@@ -1,0 +1,47 @@
+Enter file contents here
+name: android-emulator-smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download release APK
+        run: |
+          curl -L --fail --retry 2 -o app.apk \
+            "https://aka.doubaocdn.com/s/65MCjLdBT1"
+          ls -lh app.apk
+
+      - name: Install APK and capture launcher state
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: Pixel_5
+          sdcard-path-or-size: 512M
+          script: |
+            set -e
+            adb wait-for-device
+            adb install -r app.apk
+            adb shell am start -n com.roomarchive.server/.SplashActivity
+            sleep 20
+            adb exec-out screencap -p > launch.png
+            adb logcat -d -b crash -b main > crash.log || true
+
+      - name: Upload smoke artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-smoke
+          path: |
+            launch.png
+            crash.log
