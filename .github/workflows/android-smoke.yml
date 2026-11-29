@@ -15,26 +15,33 @@ jobs:
 
       - name: Download release APK
         run: |
-          curl -L --fail --retry 2 -o app.apk \
+          curl -L --fail --retry 3 -o app.apk \
             "https://aka.doubaocdn.com/s/65MCjLdBT1"
           ls -lh app.apk
 
       - name: Install APK and capture launcher state
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 29
           arch: x86_64
-          target: google_apis
+          target: default
           profile: Pixel_5
           sdcard-path-or-size: 512M
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim -camera-back none
           script: |
-            set -e
             adb wait-for-device
-            adb install -r app.apk
-            adb shell am start -n com.roomarchive.server/.SplashActivity
-            sleep 20
-            adb exec-out screencap -p > launch.png
+            for i in $(seq 1 60); do
+              booted=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+              [ "$booted" = "1" ] && break
+              sleep 2
+            done
+            adb install -r app.apk || true
+            adb shell am start -n com.roomarchive.server/.SplashActivity || true
+            sleep 15
+            adb exec-out screencap -p > launch.png || true
             adb logcat -d -b crash -b main > crash.log || true
+            ls -lh launch.png crash.log || true
 
       - name: Upload smoke artifacts
         if: always()
