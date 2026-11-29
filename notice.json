@@ -1,7 +1,7 @@
 {
-  "id": "202611290840",
-  "title": "v5.0.35：玩机指令修 Bug + 虚拟麦克风",
-  "body": "玩机指令修了状态超时、Shizuku 未授权误导、exit 255 被当成功、充电常亮只认 AC、一键还原漏项和版本号写死。新增虚拟麦克风页：录音库可选任意 M4A，支持录制、导入、循环内放、替换最近录音；普通 App 不能注入微信/游戏麦克风，页面已明确标注。实时变声器修停止竞争崩溃和缓冲区越界，UI 重做。",
-  "url": "https://aka.doubaocdn.com/s/LYG0lU2Fu9",
+  "id": "202611290928",
+  "title": "v5.0.36：华为核心图标切换修复",
+  "body": "核心升到 v1.3.1：由核心自己改自己的桌面 alias，IK 发显式广播并校验状态，不再让 Shizuku 用 pm 改别的应用组件，华为 ROM 不再报 SecurityException / Unknown command: set-component-enabled。顺带修录音重封装 sample flags，避免 MediaMuxer 失败。更新后先在「内置特权」更新核心，再换图标。",
+  "url": "https://aka.doubaocdn.com/s/ayvjIJTYGi",
   "date": "2026-11-29"
 }
