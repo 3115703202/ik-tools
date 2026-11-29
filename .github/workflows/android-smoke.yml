@@ -22,14 +22,15 @@ jobs:
             echo "== mem =="; free -h
             echo "== disk =="; df -h /
             echo "== android home =="; echo "$ANDROID_HOME"
-          } > diag.txt 2>&1
+          } | tee diag.txt
 
       - name: Download release APK
         run: |
-          curl -L --fail --retry 3 -o app.apk \
+          curl --http1.1 -L --fail --retry 5 --retry-all-errors --retry-delay 2 \
+            -C - --connect-timeout 20 --max-time 600 -o app.apk \
             "https://aka.doubaocdn.com/s/65MCjLdBT1"
           ls -lh app.apk
-          md5sum app.apk >> diag.txt 2>&1
+          md5sum app.apk | tee -a diag.txt
 
       - name: Install APK and capture launcher state
         uses: reactivecircus/android-emulator-runner@v2
@@ -37,7 +38,6 @@ jobs:
           api-level: 30
           arch: x86_64
           target: google_apis
-          profile: Pixel_5
           sdcard-path-or-size: 512M
           disable-animations: true
           emulator-options: -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim -camera-back none
