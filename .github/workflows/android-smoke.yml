@@ -7,24 +7,36 @@ on:
 
 jobs:
   smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Environment diagnostics
+        run: |
+          {
+            echo "== uname =="; uname -a
+            echo "== kvm =="; ls -l /dev/kvm 2>&1
+            echo "== cpu virt =="; grep -o -m1 -E 'vmx|svm' /proc/cpuinfo || echo "no virt flag"
+            echo "== mem =="; free -h
+            echo "== disk =="; df -h /
+            echo "== android home =="; echo "$ANDROID_HOME"
+          } > diag.txt 2>&1
 
       - name: Download release APK
         run: |
           curl -L --fail --retry 3 -o app.apk \
             "https://aka.doubaocdn.com/s/65MCjLdBT1"
           ls -lh app.apk
+          md5sum app.apk >> diag.txt 2>&1
 
       - name: Install APK and capture launcher state
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 29
+          api-level: 30
           arch: x86_64
-          target: default
+          target: google_apis
           profile: Pixel_5
           sdcard-path-or-size: 512M
           disable-animations: true
@@ -49,5 +61,6 @@ jobs:
         with:
           name: emulator-smoke
           path: |
+            diag.txt
             launch.png
             crash.log
