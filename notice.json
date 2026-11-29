@@ -1,7 +1,7 @@
 {
-  "id": "202611290928",
-  "title": "v5.0.36：华为核心图标切换修复",
-  "body": "核心升到 v1.3.1：由核心自己改自己的桌面 alias，IK 发显式广播并校验状态，不再让 Shizuku 用 pm 改别的应用组件，华为 ROM 不再报 SecurityException / Unknown command: set-component-enabled。顺带修录音重封装 sample flags，避免 MediaMuxer 失败。更新后先在「内置特权」更新核心，再换图标。",
-  "url": "https://aka.doubaocdn.com/s/ayvjIJTYGi",
+  "id": "202611291030",
+  "title": "v5.0.37：华为核心图标切换真机修复",
+  "body": "v1.3.1 只走显式广播，华为 ROM 拦截跨应用广播，核心没收到，所以真机仍失败。核心升到 v1.3.2，新增透明 IkAliasActivity 前台兜底：广播 1.4 秒没反应就拉起核心自己的 Activity，由核心用自己的包身份改 7 个 alias，不走 Shizuku / pm。另修玩机指令参数校验、假授权和虚拟麦克风文案。更新后先在「内置特权」把核心升到 v1.3.2，再换图标。",
+  "url": "https://aka.doubaocdn.com/s/7sM7wO3gw1",
   "date": "2026-11-29"
 }
