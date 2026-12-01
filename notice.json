@@ -1,11 +1,11 @@
 {
-  "id": "202612012300",
-  "title": "v5.0.58：特权通道通用化 + 五模块 60 项",
-  "body": "内置核心与 Shizuku 任一可用，来源识别与失败换边；无线调试修重复写开关与扫描退避；3D 枪战对象池与缓存等 16 项；金属探测相对阈值/中值滤波/尖峰抑制；广告拦截规则包/统计/白名单/自定义；全景方向与曝光锁定、渐变融合；AI 拍照前置人脸与构图阈值。",
+  "id": "202612012330",
+  "title": "v5.0.59：收尾 32 项全部落地",
+  "body": "3D：武器配件、波次曲线、击杀回放、触控分区、延迟补偿、观战换人、画质预设、伤害合并、敌人网格、训练场；金属：静止判定、CSV、深色、横屏、曲线降频；全景：逐帧落盘、FOV 对齐、360°/竖幅、取景栅格；AI：HDR 合成、连拍择优、滤镜水印；广告：CNAME 探测、外观过滤、站点 Top、省流估算、Worker 覆盖、规则自测。",
   "date": "2026-12-01",
-  "url": "https://aka.doubaocdn.com/s/9XPhb6x0mr",
-  "code": 301,
-  "version": "v5.0.58",
-  "md5": "a0ab9fbd05e420c1f9859d4c2add11a2",
-  "md5_url": "https://aka.doubaocdn.com/s/qfMK2MZL3J"
+  "url": "https://aka.doubaocdn.com/s/I9UbUSaWAV",
+  "code": 302,
+  "version": "v5.0.59",
+  "md5": "fb70d911005c33116a1ab9d13f54c39d",
+  "md5_url": "https://aka.doubaocdn.com/s/2a6fo97lqY"
 }

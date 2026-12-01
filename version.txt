@@ -1,3 +1,3 @@
-VERSION=v5.0.58
-URL=https://aka.doubaocdn.com/s/9XPhb6x0mr
-CODE=301
+VERSION=v5.0.59
+URL=https://aka.doubaocdn.com/s/I9UbUSaWAV
+CODE=302
