@@ -1,11 +1,11 @@
 {
-  "id": "202612022155",
-  "title": "v5.0.61：玩机指令底栏改成真玻璃",
-  "body": "底栏去掉实心黑渐变，改成低透明度 + 背景模糊 + 顶部高光的透明玻璃，滑动时透出页面底色；浅色透白玻璃、深色透暗玻璃，三个操作按钮同步玻璃化。",
+  "id": "202612022212",
+  "title": "v5.0.62：底栏改成白磨砂玻璃",
+  "body": "按参考重做玩机指令底栏：白色低透明度 + 34px 模糊 + 顶部高光；内容留白收窄，卡片会滑到玻璃下面，能真正透出内容。浅色配深字、深色配亮字。",
   "date": "2026-12-02",
-  "url": "https://aka.doubaocdn.com/s/D6VXqcIvQH",
-  "code": 304,
-  "version": "v5.0.61",
-  "md5": "3b23603b0f9a6fcdc6a464920c5d2e47",
-  "md5_url": "https://aka.doubaocdn.com/s/1QU8gOrF0L"
+  "url": "https://aka.doubaocdn.com/s/qGlbIMf0LM",
+  "code": 305,
+  "version": "v5.0.62",
+  "md5": "b4bbd120217666353c2587e08e28d9be",
+  "md5_url": "https://aka.doubaocdn.com/s/e5Sv2tRDtp"
 }
