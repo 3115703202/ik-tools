@@ -244,6 +244,69 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;heigh
 .negoGoldRow span{flex:none;width:34px}
 .negoGoldRow b{color:var(--gold);min-width:44px;text-align:right}
 
+/* ===== v5.0.68 海洋主题 + 扩展面板 ===== */
+:root{ --bg:#0a2237; }
+body{ background:radial-gradient(120% 90% at 50% 0%,#123a58 0%,#0a2237 45%,#061627 100%); }
+.top{ background:linear-gradient(180deg,rgba(6,22,39,.94),rgba(6,22,39,.5) 60%,transparent); }
+
+#xbtn{ position:fixed; left:10px; bottom:calc(env(safe-area-inset-bottom) + 330px); z-index:26;
+  width:40px;height:40px;border-radius:13px;border:1px solid rgba(120,170,220,.28);
+  background:rgba(11,41,66,.9);color:#cfe6ff;font-size:19px;line-height:1;backdrop-filter:blur(12px);
+  box-shadow:0 6px 18px rgba(0,0,0,.35); }
+#xbtn:active{ background:rgba(30,80,120,.95); }
+
+#xp{ position:fixed;inset:0;z-index:70;display:none;flex-direction:column;
+  background:linear-gradient(180deg,rgba(9,34,56,.98),rgba(5,18,32,.98));backdrop-filter:blur(20px);color:#e8f2ff }
+#xp.on{ display:flex; }
+.xhead{ display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;
+  border-bottom:1px solid rgba(120,170,220,.18);font-size:15px;letter-spacing:.4px }
+.xhead button{ padding:7px 13px;border-radius:11px;border:1px solid rgba(120,170,220,.3);background:rgba(255,255,255,.07);color:#dbe9ff;font-size:13px }
+.xbody{ flex:1;overflow-y:auto;padding:12px 14px calc(env(safe-area-inset-bottom) + 18px);-webkit-overflow-scrolling:touch }
+.xsec{ margin-bottom:14px;padding:12px 12px 10px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid rgba(120,170,220,.16) }
+.xsec h4{ font-size:13px;color:#9fc2e6;font-weight:600;margin-bottom:8px;letter-spacing:.5px }
+.xmut{ font-size:11.5px;color:#8fa8c2;line-height:1.6;margin-top:6px }
+.xh5{ font-size:12px;color:#9fc2e6;margin:10px 0 6px }
+.xgrid{ display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px }
+.xkv2{ background:rgba(255,255,255,.05);border:1px solid rgba(120,170,220,.12);border-radius:10px;padding:6px 6px;text-align:center }
+.xkv2 span{ display:block;font-size:10px;color:#8fa8c2 }
+.xkv2 b{ display:block;font-size:12px;color:#e8f2ff;margin-top:2px;font-weight:600 }
+.xrow{ display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 2px;font-size:12px;border-bottom:1px dashed rgba(120,170,220,.1) }
+.xrow b{ font-weight:600 }
+.xrow span{ color:#8fa8c2;font-size:11px }
+.xbtns{ display:flex;flex-wrap:wrap;gap:7px;margin-top:6px }
+.xbtns button{ padding:8px 11px;border-radius:11px;border:1px solid rgba(120,170,220,.26);background:rgba(255,255,255,.07);color:#dbe9ff;font-size:12px }
+.xbtns button:active{ background:rgba(80,140,200,.28) }
+.xchips{ display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px }
+.xchip{ padding:7px 11px;border-radius:10px;border:1px solid rgba(120,170,220,.24);background:rgba(255,255,255,.05);color:#b9d4ee;font-size:11.5px }
+.xchip.on{ background:rgba(232,196,106,.18);border-color:rgba(232,196,106,.6);color:#f4dda0 }
+.xprov{ display:flex;align-items:center;justify-content:space-between;padding:5px 0;font-size:11.5px;border-bottom:1px dashed rgba(120,170,220,.1) }
+.xprov span{ color:#b9d4ee }
+.xslid{ margin:8px 2px }
+.xslid label{ font-size:11.5px;color:#9fc2e6;display:flex;justify-content:space-between }
+.xslid input{ width:100%;margin-top:6px;accent-color:#e8c46a }
+.xfoot{ padding:8px 14px calc(env(safe-area-inset-bottom) + 10px);border-top:1px solid rgba(120,170,220,.16) }
+.xfoot textarea{ width:100%;height:58px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(120,170,220,.2);color:#cfe0f5;font-size:11px;padding:6px 8px;resize:none }
+
+/* 皮肤：羊皮纸 */
+body.sk-paper #map{ filter:sepia(.75) saturate(.85) brightness(1.15) }
+body.sk-paper #xp{ background:linear-gradient(180deg,#efe4cd,#dccbaa);color:#3a2c18 }
+body.sk-paper .xsec{ background:rgba(255,255,255,.5);border-color:rgba(120,90,50,.28) }
+body.sk-paper .xsec h4,body.sk-paper .xkv2 span,body.sk-paper .xmut{ color:#6a5230 }
+body.sk-paper .xkv2 b,body.sk-paper .xrow b{ color:#2c1f0d }
+body.sk-paper .xbtns button,body.sk-paper .xchip{ background:rgba(255,255,255,.6);border-color:rgba(120,90,50,.35);color:#3a2c18 }
+/* 皮肤：雷达 */
+body.sk-radar #map{ filter:hue-rotate(65deg) saturate(.6) brightness(1.02) contrast(1.1) }
+body.sk-radar #xp{ background:linear-gradient(180deg,#04170f,#020c08);color:#b9ffd8 }
+body.sk-radar .xsec{ border-color:rgba(80,255,160,.22);background:rgba(20,80,50,.12) }
+body.sk-radar .xsec h4,body.sk-radar .xmut{ color:#79d6a4 }
+/* 皮肤：极夜 */
+body.sk-night #map{ filter:brightness(.82) saturate(1.1) }
+body.sk-night #xp{ background:linear-gradient(180deg,#070d18,#03060c) }
+/* 色弱 / 大字 / 单手 */
+body.sk-big{ zoom:1.07 }
+body.sk-hand #xbtn{ bottom:calc(env(safe-area-inset-bottom) + 300px) }
+body.sk-hand .side{ bottom:calc(env(safe-area-inset-bottom) + 290px) }
+
 </style>
 </head>
 <body>
@@ -627,8 +690,9 @@ function nationColor(id){
 function drawMap(){
   var g = mctx;
   g.clearRect(0, 0, W, H);
+  var pal = (window.__pal ? window.__pal() : ['#0e3a5c','#0a2842','#061627']);
   var bg = g.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#0a1526'); bg.addColorStop(.55, '#081020'); bg.addColorStop(1, '#050a12');
+  bg.addColorStop(0, pal[0]); bg.addColorStop(.55, pal[1]); bg.addColorStop(1, pal[2]);
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
   // 海洋经纬网
@@ -2204,6 +2268,339 @@ drawSettleCanvas = function(win){
   var url = _drawSettle(win);
   return url;
 };
+
+/* ================= v5.0.68 UI 扩展层 II ================= */
+var XL = { on:false, layers:{tropic:0,tz:0,term:0,snow:0,ice:0,city:0,dens:0,heat:0,arrow:0,fog:0}, skin:'deep', big:0, hand:0, cb:0, step:1 };
+
+function xTip(t){
+  var el=document.getElementById('toast');
+  if(!el) return;
+  el.textContent=t; el.classList.add('on');
+  clearTimeout(xTip._t); xTip._t=setTimeout(function(){ el.classList.remove('on'); },1600);
+}
+
+function xApplySkin(){
+  var b=document.body;
+  b.classList.remove('sk-deep','sk-paper','sk-radar','sk-night','sk-cb','sk-big','sk-hand');
+  b.classList.add('sk-'+XL.skin);
+  if(XL.cb) b.classList.add('sk-cb');
+  if(XL.big) b.classList.add('sk-big');
+  if(XL.hand) b.classList.add('sk-hand');
+  var m=document.getElementById('map');
+  if(XL.cb) m.style.filter='hue-rotate(18deg) saturate(1.35) contrast(1.05)'; else m.style.filter='';
+  dirty=true;
+}
+
+function xMe(){ return world && world.player ? world.nations[world.player] : null; }
+
+function xOpen(){
+  if(!world) return;
+  XL.on=true; paused=true; try{updateSpeedUI();}catch(e){}
+  document.getElementById('xp').classList.add('on');
+  xRender();
+}
+function xClose(){
+  XL.on=false;
+  document.getElementById('xp').classList.remove('on');
+  paused=false; try{updateSpeedUI();}catch(e){}
+  dirty=true;
+}
+
+function xSeasonLine(){
+  var n=E.v2SeasonName(world), w=E.v2WeatherName(world);
+  return '<div class="xrow"><b>'+n+'季 · '+w+'</b><span>第 '+world.day+' 天 · 步长 '+XL.step+' 天</span></div>'+
+    '<div class="xgrid">'+
+    xkv('季节', n)+xkv('天气', w)+xkv('天气修正', Math.round(E.v2WeatherMod(world)*100)+'%')+xkv('随机种子', world.v2.seed)+
+    '</div>';
+}
+function xkv(k,v){ return '<div class="xkv2"><span>'+k+'</span><b>'+v+'</b></div>'; }
+
+function xRender(){
+  var me=xMe(), el=document.getElementById('xbody');
+  if(!me){ el.innerHTML='<div class="xsec"><h4>观战模式</h4><p class="xmut">观战下只能查看统计与地图图层。</p></div>'+xMapSec()+xStatSec(); xPaintCharts(); return; }
+  var n=me, ro=E.v2Resource(world,n.id);
+  var govs=['annex','puppet','auto'];
+  var provList=E.featuresOf(world,n.id,18);
+  var provs=provList.map(function(f){
+    return '<div class="xprov"><span>'+(f.z||'边境')+' · '+f.ter+'</span><div>'+
+      govs.map(function(g){ return '<button class="xchip'+(f.gov===g?' on':'')+'" data-x="gov" data-f="'+f.f+'" data-v="'+g+'">'+({annex:'直辖',puppet:'傀儡',auto:'自治'})[g]+'</button>'; }).join('')+
+      '</div></div>';
+  }).join('');
+
+  el.innerHTML =
+  xSeasonLine()+
+  '<div class="xsec"><h4>内政</h4><div class="xgrid">'+
+   xkv('粮食',ro['粮食'])+xkv('铁矿',ro['铁矿'])+xkv('石油',ro['石油'])+xkv('煤炭',ro['煤炭'])+
+   xkv('稀有金属',ro['稀有金属'])+xkv('动员等级',(n.mob||0)+' / 3')+
+   '</div><div class="xbtns">'+
+   '<button data-x="convert">民转军 180 金</button>'+
+   '<button data-x="mob">动员 +1 级</button>'+
+   '<button data-x="cab" data-v="dip">外交部长 '+E.v2CabinetCost(n)+'</button>'+
+   '<button data-x="cab" data-v="mil">军工部长 '+E.v2CabinetCost(n)+'</button>'+
+   '<button data-x="cab" data-v="fin">财政部长 '+E.v2CabinetCost(n)+'</button>'+
+   '</div>'+
+   '<div class="xslid"><label>关税 <b>'+Math.round((n.tariff||0)*100)+'%</b></label><input type="range" min="0" max="60" value="'+Math.round((n.tariff||0)*100)+'" oninput="window.XLsetTariff(this.value)"></div>'+
+   '<div class="xh5">占领治理（'+provList.length+' 块）</div>'+(provs||'<p class="xmut">暂无领土。</p>')+
+  '</div>'+
+
+  '<div class="xsec"><h4>军备</h4><div class="xgrid">'+
+   xkv('兵源',fmtTroops(Math.round(n.reserve||0)))+xkv('动员',(n.mob||0))+
+   xkv('铁路运力','Lv.'+(n.rail||1))+xkv('战俘','+'+Math.round(n.pow||0)+' 千')+
+   xkv('编制',n.corpsOn?'集团军群':'未编成')+xkv('战争目标',n.goal==='total'?'全面':'有限')+
+   '</div><div class="xbtns">'+
+   '<button data-x="corps">组建军团群</button>'+
+   '<button data-x="rail">升级铁路 '+(200+(n.rail||1)*160)+' 金</button>'+
+   '<button data-x="promote">晋升将领 '+(n.gens&&n.gens[0]?'':'—')+'</button>'+
+   '<button data-x="auction">名将竞拍 900</button>'+
+   '<button data-x="goal" data-v="total">全面战争</button>'+
+   '<button data-x="goal" data-v="limited">有限战争</button>'+
+   '<button data-x="pow">交换战俘</button>'+
+   '</div><p class="xmut">将领：'+(E.genTraits(n).join('、')||'暂无')+'</p>'+
+  '</div>'+
+
+  '<div class="xsec"><h4>情报与压力</h4><div class="xbtns">'+
+   '<button data-x="raid">空袭 90 金</button>'+
+   '<button data-x="block">海上封锁 70</button>'+
+   '<button data-x="spy" data-v="intel">间谍·情报 65</button>'+
+   '<button data-x="spy" data-v="sabotage">间谍·破坏</button>'+
+   '<button data-x="spy" data-v="coup">间谍·策反</button>'+
+   '<button data-x="prop">宣传战 55</button>'+
+   '<button data-x="sanc">制裁敌国</button>'+
+   '</div><p class="xmut">目标：'+(E.enemiesOf(world,n.id).map(function(e){return world.nations[e]?world.nations[e].name:e;}).join('、')||'暂无交战国')+'。情报剩余 '+(n.intel||0)+' 天。</p>'+
+  '</div>'+
+
+  xMapSec()+xStatSec()+
+  '<div class="xsec"><h4>剧本</h4><div class="xgrid">'+xkv('时代',world.era)+xkv('国库',Math.round(n.gold))+'</div>'+
+   '<div class="xbtns"><button data-x="scenario">导出剧本</button><button data-x="loadsc">导入剧本</button><button data-x="restart">重开本时代</button></div>'+
+   '<p class="xmut">导出会生成一段 JSON，可贴到「存档」页或分享给朋友复现同一开局。</p></div>';
+
+  var chart=document.getElementById('xchart');
+  if(chart) xPaintCharts();
+}
+
+function xMapSec(){
+  var L=XL.layers, keys=[['tropic','回归线'],['tz','时区带'],['term','晨昏线'],['snow','季节积雪'],['ice','极地冰盖'],['city','城市灯光'],['dens','兵力密度'],['heat','伤亡热力'],['arrow','战线箭头'],['fog','战争迷雾']];
+  return '<div class="xsec"><h4>地图</h4><div class="xchips">'+
+    ['deep','paper','radar','night'].map(function(s,i){ return '<button class="xchip'+(XL.skin===s?' on':'')+'" data-x="skin" data-v="'+s+'">'+['深海','羊皮纸','雷达','极夜'][i]+'</button>'; }).join('')+
+    '</div><div class="xchips">'+keys.map(function(k){ return '<button class="xchip'+(L[k[0]]?' on':'')+'" data-x="layer" data-v="'+k[0]+'">'+k[1]+'</button>'; }).join('')+'</div>'+
+    '<div class="xbtns"><button data-x="view" data-v="asia">聚焦亚洲</button><button data-x="view" data-v="eur">聚焦欧洲</button><button data-x="view" data-v="world">全球</button>'+
+    '<button data-x="step" data-v="1">1 天</button><button data-x="step" data-v="3">3 天</button><button data-x="step" data-v="7">7 天</button></div>'+
+    '<div class="xchips"><button class="xchip'+(XL.big?' on':'')+'" data-x="big">大字号</button><button class="xchip'+(XL.hand?' on':'')+'" data-x="hand">单手模式</button><button class="xchip'+(XL.cb?' on':'')+'" data-x="cb">色弱配色</button><button class="xchip'+(XL.layers.fog?' on':'')+'" data-x="layer" data-v="fog">迷雾</button></div>'+
+    '<p class="xmut">季节会改变积雪与海色；羊皮纸/雷达/极夜三套皮肤只改观感，不影响数值。</p></div>';
+}
+
+function xStatSec(){
+  var rk=E.ranking(world,world.player);
+  var rows=rk.list.map(function(r,i){
+    return '<div class="xrow"><b>'+(i+1)+'. '+r.name+'</b><span>'+r.feat+' 块 · '+fmtTroops(r.mil)+' 兵</span></div>';
+  }).join('');
+  return '<div class="xsec"><h4>统计</h4><div class="xgrid">'+xkv('排名',(rk.mine||'—')+' / '+rk.total)+xkv('战争分数',(world.wsc&&world.player)?(world.wsc[world.player]||0):0)+'</div>'+
+    rows+'<canvas id="xchart" width="640" height="200" style="width:100%;height:120px;margin-top:8px"></canvas>'+
+    '<div class="xbtns"><button data-x="report">导出战报图片</button><button data-x="settleimg">导出结算图</button></div></div>';
+}
+
+function xPaintCharts(){
+  var c=document.getElementById('xchart'); if(!c||!world) return;
+  var g=c.getContext('2d'), w=c.width, h=c.height;
+  g.clearRect(0,0,w,h);
+  var tl=(world.tl||[]).slice(-40), me=xMe();
+  g.strokeStyle='rgba(120,170,220,.25)'; g.lineWidth=1;
+  for(var i=0;i<=4;i++){ g.beginPath(); g.moveTo(0,h/4*i); g.lineTo(w,h/4*i); g.stroke(); }
+  var hist=world.v2.chart||[];
+  if(me) hist=hist.concat([[world.day,Math.round(me.gold||0),Math.round((me.troops||0)+(me.reserve||0))]]);
+  world.v2.chart=hist.slice(-31);
+  var max=1; world.v2.chart.forEach(function(p){ max=Math.max(max,p[1],p[2]); });
+  [[1,'#e8c46a'],[2,'#4fc08d']].forEach(function(s){
+    g.strokeStyle=s[1]; g.lineWidth=2; g.beginPath();
+    world.v2.chart.forEach(function(p,j){
+      var x=w*(j/Math.max(1,world.v2.chart.length-1)), y=h-(p[s[0]]/max)*h*0.9-4;
+      if(j) g.lineTo(x,y); else g.moveTo(x,y);
+    });
+    g.stroke();
+  });
+  g.fillStyle='rgba(232,238,248,.55)'; g.font='16px sans-serif';
+  g.fillText('金库',10,20); g.fillStyle='#4fc08d'; g.fillText('兵力',10,42);
+}
+
+function xAct(k,v,f){
+  var me=xMe(); if(!me) return;
+  var target=(E.enemiesOf(world,me.id)[0])||null;
+  var r=null;
+  if(k==='convert') r=E.v2Convert(world,me.id);
+  else if(k==='mob') r=E.v2Mobilize(world,me.id);
+  else if(k==='cab') r=E.appoint(world,me.id,v);
+  else if(k==='corps') r=E.corps(world,me.id,0);
+  else if(k==='promote') r=E.promote(world,me.id,0);
+  else if(k==='auction') r=E.auctionGen(world,me.id);
+  else if(k==='goal') r=E.setGoal(world,me.id,v);
+  else if(k==='pow') r=E.powExchange(world,me.id,target);
+  else if(k==='gov') r=E.govern(world,me.id,f,v);
+  else if(k==='raid') r=E.airRaid(world,me.id,target);
+  else if(k==='block') r=E.blockade(world,me.id,target);
+  else if(k==='spy') r=E.spy(world,me.id,target,v);
+  else if(k==='prop') r=E.propaganda(world,me.id,target);
+  else if(k==='sanc') r=E.sanction(world,me.id,target);
+  else if(k==='rail'){ var cost=200+(me.rail||1)*160; if(me.gold>=cost){ me.gold-=cost; me.rail=(me.rail||1)+1; r={ok:true,msg:'铁路运力 Lv.'+me.rail}; } else r={ok:false,msg:'需要 '+cost+' 金'}; }
+  else if(k==='layer'){ XL.layers[v]=XL.layers[v]?0:1; dirty=true; r={ok:true,msg:'图层已切换'}; }
+  else if(k==='skin'){ XL.skin=v; xApplySkin(); r={ok:true,msg:'皮肤已切换'}; }
+  else if(k==='big'){ XL.big=XL.big?0:1; xApplySkin(); r={ok:true,msg:'字号已切换'}; }
+  else if(k==='hand'){ XL.hand=XL.hand?0:1; xApplySkin(); r={ok:true,msg:'单手模式已切换'}; }
+  else if(k==='cb'){ XL.cb=XL.cb?0:1; xApplySkin(); r={ok:true,msg:'色弱配色已切换'}; }
+  else if(k==='view'){
+    var vw={asia:[100,25,1500],eur:[18,50,1500],world:[10,20,Math.max(W,H)*1.2]}[v];
+    centerOn(vw[0],vw[1],vw[2]); r={ok:true,msg:'视角已切换'};
+  }
+  else if(k==='step'){ XL.step=+v; E.setStep(world,+v); r={ok:true,msg:'步长 '+v+' 天'}; }
+  else if(k==='report'){ xReport(); r={ok:true,msg:'战报已导出'}; }
+  else if(k==='settleimg'){ try{ var u=drawSettleCanvas(true); if(u) window.open(u,'_blank'); }catch(e){} r={ok:true,msg:'结算图已生成'}; }
+  else if(k==='scenario'){ xScenario(); r={ok:true,msg:'剧本已复制到输入框'}; }
+  else if(k==='loadsc'){ xLoadScenario(); r={ok:true,msg:'等待导入'}; }
+  else if(k==='restart'){ if(confirm('重开本时代？未存档进度会丢失')){ var era=world.era, pl=world.player; var w=E.init(era,pl); world=w; mode='play'; centerOn(w.nations[pl].capital[0],w.nations[pl].capital[1],1600); } r={ok:true,msg:'已重开'}; }
+  if(r) xTip(r.msg||'完成');
+  dirty=true;
+  try{ xRender(); }catch(e){}
+}
+
+window.XLsetTariff=function(v){ var me=xMe(); if(me) E.tariff(world,me.id,+v/100); };
+window.XLsetStep=function(v){ XL.step=+v; E.setStep(world,+v); };
+
+function xReport(){
+  var me=xMe(), c=document.createElement('canvas'); c.width=720; c.height=1080;
+  var g=c.getContext('2d');
+  var bg=g.createLinearGradient(0,0,0,1080); bg.addColorStop(0,'#0b2942'); bg.addColorStop(1,'#061627');
+  g.fillStyle=bg; g.fillRect(0,0,720,1080);
+  g.fillStyle='#e8c46a'; g.font='bold 30px sans-serif'; g.fillText('世界大战 · 战报',40,70);
+  g.fillStyle='#8fa0b8'; g.font='18px sans-serif';
+  g.fillText((me?me.name:'观战')+' · 第 '+world.day+' 天 · '+E.v2SeasonName(world)+'季 · '+E.v2WeatherName(world),40,106);
+  var y=160;
+  (world.tl||[]).slice(-22).forEach(function(l){
+    g.fillStyle=l.k==='war'?'#ffb3ad':l.k==='peace'?'#a8e8c9':'#cfe0f5';
+    g.font='17px sans-serif';
+    var t=l.t; while(g.measureText(t).width>620) t=t.slice(0,-2);
+    g.fillText('D'+l.d+'  '+t,40,y); y+=30;
+  });
+  g.fillStyle='rgba(255,255,255,.25)'; g.fillRect(40,1010,640,1);
+  g.fillStyle='#8fa0b8'; g.font='15px sans-serif'; g.fillText('IK工具箱 · 世界大战模拟 v5.0.68',40,1046);
+  var url=c.toDataURL('image/png');
+  var a=document.createElement('a'); a.href=url; a.download='worldwar-report-'+world.day+'.png'; a.click();
+  return url;
+}
+
+function xScenario(){
+  var me=xMe(); if(!me) return;
+  var obj={ era:world.era, player:me.id, gold:Math.round(me.gold), reserve:Math.round(me.reserve), tech:me.tech, day:world.day, seed:world.v2.seed };
+  var s=JSON.stringify(obj);
+  var box=document.getElementById('xsc'); if(box){ box.value=s; box.focus(); box.select(); try{document.execCommand('copy');}catch(e){} }
+}
+function xLoadScenario(){
+  var box=document.getElementById('xsc'); if(!box) return;
+  try{
+    var o=JSON.parse(box.value), me=xMe();
+    if(!me) return;
+    if(o.gold) me.gold=o.gold;
+    if(o.reserve) me.reserve=o.reserve;
+    if(o.tech) me.tech=o.tech;
+    if(o.seed) E.setSeed(world,o.seed);
+    xTip('剧本已应用');
+  }catch(e){ xTip('JSON 格式不对'); }
+}
+
+/* -------- 地图叠加层 -------- */
+var _drawMap0=drawMap;
+drawMap=function(){
+  _drawMap0();
+  try{ xOverlay(); }catch(e){}
+};
+function xOverlay(){
+  var g=mctx, L=XL.layers, me=xMe();
+  // 海洋蓝统一底色由 drawMap 提供；此处只叠层
+  if(L.tropic){
+    g.strokeStyle='rgba(232,196,106,.28)'; g.lineWidth=1;
+    [23.5,-23.5].forEach(function(la){ var p=proj(0,la); g.beginPath(); g.moveTo(0,sy(p[1])); g.lineTo(W,sy(p[1])); g.stroke(); });
+    var eq=proj(0,0); g.strokeStyle='rgba(232,196,106,.45)'; g.beginPath(); g.moveTo(0,sy(eq[1])); g.lineTo(W,sy(eq[1])); g.stroke();
+  }
+  if(L.tz){
+    g.fillStyle='rgba(120,170,220,.04)';
+    for(var lo=-180;lo<180;lo+=15){ var a=proj(lo,0)[0], b=proj(lo+15,0)[0]; if((Math.floor(lo/15)+24)%2===0) g.fillRect(sx(a),0,sx(b)-sx(a),H); }
+  }
+  if(L.term){
+    var frac=(world.day%360)/360, sunLon=180-frac*360;
+    var p1=proj(sunLon,0)[0], p2=proj(sunLon+180,0)[0];
+    var gr=g.createLinearGradient(sx(p2),0,sx(p1),0);
+    gr.addColorStop(0,'rgba(3,10,22,.42)'); gr.addColorStop(.5,'rgba(3,10,22,.12)'); gr.addColorStop(1,'rgba(3,10,22,0)');
+    g.fillStyle=gr; g.fillRect(0,0,W,H);
+  }
+  if(L.snow){
+    var s=E.v2SeasonName(world)==='冬';
+    if(s){
+      var q=proj(0,38); g.fillStyle='rgba(225,240,255,.16)'; g.fillRect(0,0,W,Math.max(0,sy(q[1])));
+      var q2=proj(0,58); g.fillStyle='rgba(235,245,255,.10)'; g.fillRect(0,0,W,Math.max(0,sy(q2[1])));
+    }
+  }
+  if(L.ice){
+    var iq=proj(0,66); g.fillStyle='rgba(210,235,255,.22)'; g.fillRect(0,0,W,Math.max(0,sy(iq[1])));
+    var sq=proj(0,-66); g.fillStyle='rgba(210,235,255,.18)'; g.fillRect(0,Math.min(H,sy(sq[1])),W,H);
+  }
+  if(L.city && world.era==='modern'){
+    g.fillStyle='rgba(255,214,140,.55)';
+    world.feats.forEach(function(f){ if(f.own && world.nations[f.own] && world.nations[f.own].alive){ var p=proj(f.c[0],f.c[1]); g.beginPath(); g.arc(sx(p[0]),sy(p[1]),1.6,0,6.3); g.fill(); } });
+  }
+  if(L.dens){
+    world.armies.forEach(function(a){ if(a.troops<20) return; var p=proj(a.lon,a.lat); var r=Math.min(14,2+Math.sqrt(a.troops)/12);
+      g.fillStyle=a.owner===world.player?'rgba(232,196,106,.5)':'rgba(226,72,63,.45)'; g.beginPath(); g.arc(sx(p[0]),sy(p[1]),r,0,6.3); g.fill(); });
+  }
+  if(L.heat){
+    Object.keys(world.v2.heat||{}).forEach(function(k){
+      var n=world.nations[k], v=world.v2.heat[k]; if(!n||!v) return;
+      var p=proj(n.capital[0],n.capital[1]), r=30+Math.min(120,v)*0.6;
+      var gr=g.createRadialGradient(sx(p[0]),sy(p[1]),2,sx(p[0]),sy(p[1]),r);
+      gr.addColorStop(0,'rgba(226,72,63,.5)'); gr.addColorStop(1,'rgba(226,72,63,0)');
+      g.fillStyle=gr; g.beginPath(); g.arc(sx(p[0]),sy(p[1]),r,0,6.3); g.fill();
+    });
+  }
+  if(L.arrow){
+    for(var k in world.wars){ if(!world.wars[k]) continue; var pr=k.split('|'); var A=world.nations[pr[0]], B=world.nations[pr[1]];
+      if(!A||!B||!A.alive||!B.alive) continue;
+      var pa=proj(A.capital[0],A.capital[1]), pb=proj(B.capital[0],B.capital[1]);
+      var x1=sx(pa[0]),y1=sy(pa[1]),x2=sx(pb[0]),y2=sy(pb[1]);
+      var ang=Math.atan2(y2-y1,x2-x1), L2=Math.hypot(x2-x1,y2-y1);
+      if(L2<30) continue;
+      g.strokeStyle='rgba(226,72,63,.5)'; g.lineWidth=2;
+      g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke();
+      g.beginPath(); g.moveTo(x2,y2); g.lineTo(x2-Math.cos(ang-0.4)*12,y2-Math.sin(ang-0.4)*12); g.lineTo(x2-Math.cos(ang+0.4)*12,y2-Math.sin(ang+0.4)*12); g.stroke();
+    }
+  }
+  if(L.fog && me){
+    var pc=proj(me.capital[0],me.capital[1]), rad=Math.max(260,cam.s*3.2);
+    var gr2=g.createRadialGradient(sx(pc[0]),sy(pc[1]),rad*0.55,sx(pc[0]),sy(pc[1]),rad);
+    gr2.addColorStop(0,'rgba(4,10,20,0)'); gr2.addColorStop(1,'rgba(4,10,20,.55)');
+    g.fillStyle=gr2; g.fillRect(0,0,W,H);
+  }
+}
+
+/* -------- 面板壳 -------- */
+(function xShell(){
+  var b=document.createElement('button'); b.id='xbtn'; b.textContent='＋'; b.title='更多';
+  b.onclick=function(){ xOpen(); };
+  document.body.appendChild(b);
+
+  var p=document.createElement('div'); p.id='xp';
+  p.innerHTML='<div class="xhead"><b>世界 · 扩展</b><div><button id="xclose">关闭</button></div></div>'+
+    '<div class="xbody" id="xbody"></div>'+
+    '<div class="xfoot"><textarea id="xsc" placeholder="剧本 JSON：导出后自动填入，或粘贴别人的剧本后点「导入剧本」"></textarea></div>';
+  document.body.appendChild(p);
+  p.addEventListener('click',function(e){
+    var el=e.target.closest?e.target.closest('[data-x]'):null;
+    if(!el) return;
+    if(el.id==='xclose'){ xClose(); return; }
+    xAct(el.getAttribute('data-x'), el.getAttribute('data-v'), el.getAttribute('data-f'));
+  });
+  document.getElementById('xclose').onclick=xClose;
+  xApplySkin();
+})();
+
+window.__x = { open:xOpen, close:xClose, act:xAct, layer:function(k,v){ XL.layers[k]=v===undefined?1:v; dirty=true; }, skin:function(s){ XL.skin=s; xApplySkin(); },
+  report:xReport, render:xRender, state:function(){ return { skin:XL.skin, layers:XL.layers, step:XL.step }; } };
 
 /* ---------------- 启动 ---------------- */
 // 首屏背景：先铺一张二战地图
