@@ -6,15 +6,15 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.67 / versionCode 310 |
-| APK 直链 | https://aka.doubaocdn.com/s/9MeDwmYHzx |
-| APK 大小 / MD5 | 42.3 MB / `7b998b54f7f25e8c1c16f22eeeb03359` |
-| 官网 | https://aka.doubaocdn.com/s/jKolNGRNXA |
-| 更新公告 | https://aka.doubaocdn.com/s/qNiGVRpvSm |
-| 版本清单 | https://aka.doubaocdn.com/s/5MjrSevO4U |
-| OTA 配置 | https://aka.doubaocdn.com/s/j14q40kcCi |
+| 版本 | v5.0.68 / versionCode 311 |
+| APK 直链 | https://aka.doubaocdn.com/s/6n0DeO9NaF |
+| APK 大小 / MD5 | 44.33 MB / `3df60857b893de29d25ddd92b6adbeb6` |
+| 官网 | https://aka.doubaocdn.com/s/WMlC8QujFV |
+| 更新公告 | https://aka.doubaocdn.com/s/tmRITkbief |
+| 版本清单 | https://aka.doubaocdn.com/s/99TCSUNnQy |
+| OTA 配置 | https://aka.doubaocdn.com/s/sOORulL8Ut |
 
-本版重点：世界大战模拟扩展 28 项玩法（历史事件链、新手引导、三档难度、科技树四分支、内政建设、将领、战报时间轴、结局评级 S/A/B/C、三存档槽、国家详情、战线、谈判界面、内战分裂、兵种细分、战时简报、领袖机制、战争分数、撤销、存档导入导出、观战推演、旗帜图鉴与亡国档案、历史准确模式、时间轴回放、地图着色、国家搜索、区域聚焦、阶段任务、盟友背叛）。
+本版重点：世界大战地图底色改海洋蓝（纯黑退场），新增四套皮肤与 10 个地图图层；世界扩展面板加入季节天气、省份地形资源、补给线、民转军、三级动员、内阁部长、关税、占领治理与抵抗度、空袭/封锁/间谍/宣传/制裁、集团军群、将领晋升与竞拍、战俘交换、战争目标、排行榜、收支曲线、战报与结算图导出、剧本导入导出、1/3/7 天步长、大字号/单手/色弱模式。
 
 ## 仓库内容
 
