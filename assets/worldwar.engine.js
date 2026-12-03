@@ -1,0 +1,1131 @@
+/* 世界大战模拟 · 内核（纯逻辑，可在 node 中跑） */
+(function (global) {
+  'use strict';
+
+  var W = {};
+  var DATA = global.WW_DATA || null;
+
+  W.ERAS = {
+    modern: { key: 'modern', name: '现代', date: '2020-01-01', label: '现代世界' },
+    ww2: { key: 'ww2', name: '二战', date: '1939-09-01', label: '二战 1939' }
+  };
+
+  var PALETTE = [
+    '#c1503f', '#3f6fa8', '#4d8a5f', '#b8873c', '#7a5aa8', '#8a4a63',
+    '#4f8f96', '#9a7a3a', '#5a7f4a', '#a05a4a', '#4a6a8a', '#6f7f5a',
+    '#8f5a8f', '#3f8f7a', '#a8774a', '#5a5f9a', '#8a7a4a', '#4a8a8a',
+    '#9a4a5a', '#6a8a3a', '#7a4a3a', '#4a7a9a', '#8a6a3a', '#5f5f6f'
+  ];
+  var COLOR_FIX = {
+    CN: '#c9433f', US: '#4a6fb5', RU: '#3f8f6a', IN: '#d08a3a', BR: '#8fae3f',
+    FR: '#5b6fc0', GB: '#a060a8', DE: '#8a7f6a', JP: '#b03a52', IT: '#7f9a4a',
+    CA: '#c46a6a', AU: '#c2a05a', MX: '#4f8f5a', AR: '#6f9fc4', ZA: '#c08a4a',
+    EG: '#c2a878', TR: '#b05a4a', IR: '#4f8f86', SA: '#5f9a5a', ID: '#a85a4a',
+    KR: '#5a7fb0', NG: '#5f9a6a', PK: '#3f7a4a', UA: '#b0a04a', PL: '#c06a6a',
+    ES: '#c08a3a', SE: '#5a8aa8', NO: '#7a5a6a', FI: '#6a8aa0', DK: '#a05a5a',
+    NL: '#c07a3a', BE: '#b0a04a', CH: '#b05a5a', AT: '#c0a0a0', GR: '#5a8ab0',
+    PT: '#4f8a5a', IE: '#5a9a5a', IS: '#8aa0b0', CZ: '#9a8a6a', HU: '#a08a5a',
+    RO: '#b09a5a', BG: '#7a9a5a', RS: '#8a5a5a', HR: '#a07a5a', TH: '#a05a7a',
+    VN: '#c05a4a', PH: '#5a7ac0', MY: '#4f8a7a', SG: '#c05a6a', MM: '#b09a4a',
+    KP: '#8a5a7a', MN: '#a08a5a', KZ: '#5a9a8a', UZ: '#5a8a9a', AF: '#8a7a5a',
+    IQ: '#9a8a5a', SY: '#9a6a5a', IL: '#5a8a8a', JO: '#8a9a5a', AE: '#a08a5a',
+    YE: '#9a7a4a', OM: '#8a7a6a', LB: '#a06a6a', CU: '#c05a5a', VE: '#a08a3a',
+    CL: '#b05a4a', PE: '#b07a4a', CO: '#b0a03a', EC: '#a0a05a', BO: '#8a7a4a',
+    PY: '#a05a5a', UY: '#6f9fc4', NZ: '#5a7a9a', LK: '#b08a4a', NP: '#a05a4a',
+    BD: '#4f8a5a', ET: '#5a8a4a', KE: '#b05a4a', TZ: '#5a9a7a', SD: '#b0a05a',
+    LY: '#5a9a8a', DZ: '#5a8a7a', MA: '#b05a4a', TN: '#a07a5a', GH: '#a08a4a',
+    SN: '#5a8a5a', ML: '#8a9a4a', NE: '#a0904a', TD: '#9a8a4a', CM: '#5a8a4a',
+    AO: '#a05a4a', MZ: '#5a9a8a', ZW: '#8a9a5a', ZM: '#5a8a6a', MG: '#a07a5a',
+    CD: '#5a8a8a', CG: '#a08a5a', GA: '#5a9a6a', CF: '#9a8a5a'
+  };
+  W.COLOR_FIX = COLOR_FIX;
+
+  // ---------------- 二战 1939 ----------------
+  var SHORT_NAME = {
+    '朝鲜民主主义人民共和国': '朝鲜', '大韩民国': '韩国', '阿拉伯联合酋长国': '阿联酋',
+    '刚果民主共和国': '刚果(金)', '刚果共和国': '刚果(布)', '中非共和国': '中非',
+    '赤道几内亚': '赤几', '巴布亚新几内亚': '巴新', '特立尼达和多巴哥': '特立尼达',
+    '波斯尼亚和黑塞哥维那': '波黑', '北马其顿共和国': '北马其顿', '多米尼加共和国': '多米尼加',
+    '圣多美和普林西比': '圣多美', '南苏丹': '南苏丹', '所罗门群岛': '所罗门'
+  };
+  var MODERN_FLAG = {
+    CN: 'prc', RU: 'ru', IN: 'in', JP: 'jp', US: 'us', GB: 'uk', FR: 'fr', DE: 'de', IT: 'it',
+    BR: 'br', MX: 'mx', TR: 'tr', EG: 'eg', TH: 'th', PL: 'pl', SE: 'se', NO: 'no', DK: 'dk',
+    NL: 'nl', BE: 'be', ES: 'es', PT: 'pt', IE: 'ie', GR: 'gr', RO: 'ro', HU: 'hu', BG: 'bg',
+    AL: 'al', EE: 'ee', LV: 'lv', LT: 'lt', MN: 'mn', NP: 'np', SA: 'sa', AF: 'af', IR: 'ir',
+    IQ: 'iq', AR: 'ar', CL: 'cl', PE: 'pe', CO: 'co', VE: 've', CU: 'cu', ET: 'et', LR: 'lr',
+    OM: 'om', YE: 'ye', PS: 'ps', FI: 'fi', CH: 'ch'
+  };
+  var WW2_MAP = {
+    DE: 'DE', AT: 'DE', CZ: 'DE', SK: 'DE', PL: 'PL',
+    FR: 'FR', DZ: 'FR', MA: 'FR', TN: 'FR', SN: 'FR', ML: 'FR', NE: 'FR', TD: 'FR', CF: 'FR',
+    CG: 'FR', GA: 'FR', CI: 'FR', BF: 'FR', MR: 'FR', DJ: 'FR', MG: 'FR', VN: 'FR', LA: 'FR',
+    KH: 'FR', SY: 'FR', LB: 'FR', TF: 'FR', NC: 'FR', GF: 'FR',
+    GB: 'GB', IN: 'GB', PK: 'GB', BD: 'GB', MM: 'GB', LK: 'GB', AU: 'GB', NZ: 'GB', CA: 'GB',
+    ZA: 'GB', ZW: 'GB', ZM: 'GB', MW: 'GB', TZ: 'GB', KE: 'GB', UG: 'GB', NG: 'GB', GH: 'GB',
+    SL: 'GB', GM: 'GB', SD: 'GB', SS: 'GB', CY: 'GB', MT: 'GB', IL: 'GB', JO: 'GB', KW: 'GB',
+    QA: 'GB', BH: 'GB', AE: 'GB', SG: 'GB', MY: 'GB', BN: 'GB', GY: 'GB', TT: 'GB', JM: 'GB',
+    FJ: 'GB', PG: 'GB', SB: 'GB', VU: 'GB', FK: 'GB', BZ: 'GB', BS: 'GB', EG: 'EG', IE: 'IE',
+    IT: 'IT', LY: 'IT', ER: 'IT', SO: 'IT', AL: 'AL', ET: 'ET',
+    RU: 'SU', UA: 'SU', BY: 'SU', KZ: 'SU', UZ: 'SU', TM: 'SU', TJ: 'SU', KG: 'SU', GE: 'SU',
+    AM: 'SU', AZ: 'SU', EE: 'EE', LV: 'LV', LT: 'LT', MD: 'RO',
+    JP: 'JP', KR: 'JP', KP: 'JP', TW: 'JP', FM: 'JP', MH: 'JP', PW: 'JP',
+    CN: 'CN', MN: 'MN', NP: 'NP', BT: 'BT', PS: 'PS',
+    US: 'US', PH: 'US', PR: 'US', CU: 'CU', DO: 'DO', HT: 'HT', MX: 'MX', GT: 'GT', HN: 'HN',
+    SV: 'SV', NI: 'NI', CR: 'CR', PA: 'PA', CO: 'CO', VE: 'VE', EC: 'EC', PE: 'PE', BO: 'BO',
+    BR: 'BR', PY: 'PY', UY: 'UY', AR: 'AR', CL: 'CL',
+    SE: 'SE', NO: 'NO', DK: 'DK', IS: 'IS', FI: 'FI', NL: 'NL', SR: 'NL', ID: 'NL',
+    BE: 'BE', CD: 'BE', RW: 'BE', BI: 'BE', LU: 'LU', CH: 'CH', ES: 'ES', PT: 'PT',
+    AO: 'PT', MZ: 'PT', GW: 'PT', TL: 'PT',
+    TR: 'TR', IR: 'IR', IQ: 'IQ', SA: 'SA', YE: 'YE', OM: 'OM', AF: 'AF', TH: 'TH',
+    RS: 'YU', HR: 'YU', SI: 'YU', BA: 'YU', MK: 'YU', ME: 'YU', XK: 'YU',
+    RO: 'RO', HU: 'HU', BG: 'BG', GR: 'GR', LR: 'LR',
+    GN: 'FR', TG: 'FR', BJ: 'FR', CM: 'FR', DZ: 'FR', GQ: 'ES', EH: 'ES',
+    NA: 'GB', BW: 'GB', LS: 'GB', SZ: 'GB', SS: 'GB', BT: 'GB', PS: 'GB', IS: 'DK'
+  };
+
+  var WW2_NATIONS = {
+    DE: { z: '德国', p: 79, g: 400, t: 12000, tech: 1.4, aggr: 0.9, flag: 'reich', am: 9 },
+    SU: { z: '苏联', p: 170, g: 430, t: 9000, tech: 1.02, aggr: 0.55, flag: 'ussr', am: 8 },
+    GB: { z: '英国', p: 300, g: 380, t: 5600, tech: 1.2, aggr: 0.5, flag: 'uk', am: 6 },
+    FR: { z: '法国', p: 110, g: 250, t: 4600, tech: 0.95, aggr: 0.45, flag: 'fr' },
+    IT: { z: '意大利', p: 45, g: 140, t: 3200, tech: 0.95, aggr: 0.8, flag: 'it', am: 5 },
+    JP: { z: '日本', p: 105, g: 200, t: 7000, tech: 1.14, aggr: 0.9, flag: 'jp', am: 8 },
+    CN: { z: '中国', p: 520, g: 120, t: 8000, tech: 0.58, aggr: 0.7, flag: 'roc', am: 8 },
+    US: { z: '美国', p: 131, g: 900, t: 3000, tech: 1.26, aggr: 0.2, flag: 'us', am: 6 },
+    PL: { z: '波兰', p: 35, g: 40, t: 1300, tech: 0.85, aggr: 0.5, flag: 'pl' },
+    FI: { z: '芬兰', p: 3.7, g: 12, t: 420, tech: 1.0, aggr: 0.4, flag: 'fi' },
+    SE: { z: '瑞典', p: 6.3, g: 25, t: 380, tech: 1.1, aggr: 0.1, flag: 'se' },
+    NO: { z: '挪威', p: 2.9, g: 8, t: 160, tech: 1.0, aggr: 0.1, flag: 'no' },
+    DK: { z: '丹麦', p: 3.8, g: 10, t: 90, tech: 1.0, aggr: 0.05, flag: 'dk' },
+    NL: { z: '荷兰', p: 70, g: 40, t: 450, tech: 1.05, aggr: 0.1, flag: 'nl' },
+    BE: { z: '比利时', p: 22, g: 30, t: 420, tech: 1.05, aggr: 0.1, flag: 'be' },
+    CH: { z: '瑞士', p: 4.2, g: 15, t: 350, tech: 1.1, aggr: 0.05, flag: 'ch' },
+    ES: { z: '西班牙', p: 26, g: 30, t: 700, tech: 0.8, aggr: 0.2, flag: 'es' },
+    PT: { z: '葡萄牙', p: 15, g: 10, t: 300, tech: 0.8, aggr: 0.1, flag: 'pt' },
+    IE: { z: '爱尔兰', p: 3, g: 5, t: 90, tech: 0.9, aggr: 0.05, flag: 'ie' },
+    IS: { z: '冰岛', p: 0.12, g: 1, t: 12, tech: 0.9, aggr: 0.05, flag: 'is' },
+    TR: { z: '土耳其', p: 17.5, g: 25, t: 900, tech: 0.8, aggr: 0.2, flag: 'tr' },
+    IR: { z: '伊朗', p: 15, g: 15, t: 500, tech: 0.7, aggr: 0.08, flag: 'ir' },
+    IQ: { z: '伊拉克', p: 3.7, g: 5, t: 180, tech: 0.65, aggr: 0.08, flag: 'iq' },
+    SA: { z: '沙特阿拉伯', p: 5, g: 3, t: 120, tech: 0.5, aggr: 0.08, flag: 'sa' },
+    AF: { z: '阿富汗', p: 7, g: 3, t: 150, tech: 0.45, aggr: 0.08, flag: 'af' },
+    TH: { z: '泰国', p: 15, g: 8, t: 260, tech: 0.6, aggr: 0.08, flag: 'th' },
+    BR: { z: '巴西', p: 41, g: 30, t: 600, tech: 0.7, aggr: 0.08, flag: 'br' },
+    AR: { z: '阿根廷', p: 13, g: 20, t: 350, tech: 0.75, aggr: 0.08, flag: 'ar' },
+    MX: { z: '墨西哥', p: 19.6, g: 15, t: 320, tech: 0.7, aggr: 0.08, flag: 'mx' },
+    CL: { z: '智利', p: 5, g: 8, t: 150, tech: 0.7, aggr: 0.08, flag: 'cl' },
+    PE: { z: '秘鲁', p: 6.5, g: 5, t: 140, tech: 0.6, aggr: 0.08, flag: 'pe' },
+    CO: { z: '哥伦比亚', p: 8.7, g: 6, t: 160, tech: 0.6, aggr: 0.08, flag: 'co' },
+    VE: { z: '委内瑞拉', p: 3.7, g: 4, t: 100, tech: 0.6, aggr: 0.08, flag: 've' },
+    CU: { z: '古巴', p: 4.2, g: 3, t: 90, tech: 0.65, aggr: 0.08, flag: 'cu' },
+    EG: { z: '埃及', p: 16, g: 8, t: 280, tech: 0.6, aggr: 0.2, flag: 'eg' },
+    ET: { z: '埃塞俄比亚', p: 17, g: 3, t: 240, tech: 0.4, aggr: 0.08, flag: 'et' },
+    YU: { z: '南斯拉夫', p: 15, g: 12, t: 700, tech: 0.75, aggr: 0.3, flag: 'yu' },
+    RO: { z: '罗马尼亚', p: 19, g: 15, t: 850, tech: 0.75, aggr: 0.35, flag: 'ro' },
+    HU: { z: '匈牙利', p: 9, g: 10, t: 450, tech: 0.8, aggr: 0.45, flag: 'hu' },
+    BG: { z: '保加利亚', p: 6.3, g: 6, t: 320, tech: 0.7, aggr: 0.35, flag: 'bg' },
+    GR: { z: '希腊', p: 7.2, g: 8, t: 380, tech: 0.75, aggr: 0.25, flag: 'gr' },
+    AL: { z: '阿尔巴尼亚', p: 1.1, g: 1, t: 60, tech: 0.5, aggr: 0.2, flag: 'al' },
+    EE: { z: '爱沙尼亚', p: 1.1, g: 2, t: 60, tech: 0.8, aggr: 0.1, flag: 'ee' },
+    LV: { z: '拉脱维亚', p: 2, g: 2, t: 90, tech: 0.8, aggr: 0.1, flag: 'lv' },
+    LT: { z: '立陶宛', p: 2.4, g: 2, t: 110, tech: 0.8, aggr: 0.1, flag: 'lt' },
+    MN: { z: '蒙古', p: 0.8, g: 1, t: 40, tech: 0.5, aggr: 0.1, flag: 'mn' },
+    NP: { z: '尼泊尔', p: 5.6, g: 2, t: 70, tech: 0.4, aggr: 0.1, flag: 'np' },
+    BT: { z: '不丹', p: 0.2, g: 0.3, t: 10, tech: 0.35, aggr: 0.05, flag: 'bt' },
+    PS: { z: '巴勒斯坦', p: 1, g: 1, t: 30, tech: 0.5, aggr: 0.2, flag: 'ps' },
+    OM: { z: '阿曼', p: 0.5, g: 1, t: 15, tech: 0.4, aggr: 0.1, flag: 'om' },
+    YE: { z: '也门', p: 2, g: 1, t: 40, tech: 0.4, aggr: 0.15, flag: 'ye' },
+    LR: { z: '利比里亚', p: 1, g: 1, t: 20, tech: 0.4, aggr: 0.05, flag: 'lr' }
+  };
+
+  // 二战开局
+  var WW2_WARS = [['DE', 'PL'], ['DE', 'GB'], ['DE', 'FR'], ['JP', 'CN']];
+  var NEUTRAL = { CH: 1, SE: 1, IE: 1, PT: 1, ES: 1, TR: 1, AF: 1, SA: 1, YE: 1, OM: 1, LR: 1, IS: 1, BT: 1, NP: 1, MN: 1 };
+  var WW2_ALLIES = [['DE', 'IT'], ['DE', 'JP'], ['GB', 'FR'], ['GB', 'PL']];
+
+
+  // ---------- 一战 1914 ----------
+  var WW1_MAP = {DE:'DE', AT:'AH', HU:'AH', CZ:'AH', SK:'AH', SI:'AH', HR:'AH', BA:'AH', RU:'RU', BY:'RU', UA:'RU', MD:'RU', LT:'RU', LV:'RU', EE:'RU', FI:'RU', PL:'RU', GE:'RU', AM:'RU', AZ:'RU', KZ:'RU', UZ:'RU', TM:'RU', TJ:'RU', KG:'RU', TR:'TR', SY:'TR', IQ:'TR', IL:'TR', JO:'TR', LB:'TR', PS:'TR', SA:'TR', YE:'TR', GB:'GB', IE:'GB', IN:'GB', PK:'GB', BD:'GB', MM:'GB', LK:'GB', AU:'GB', NZ:'GB', CA:'GB', ZA:'GB', EG:'GB', SD:'GB', SS:'GB', NG:'GB', GH:'GB', KE:'GB', UG:'GB', TZ:'DE', ZM:'GB', ZW:'GB', MW:'GB', SL:'GB', GM:'GB', LS:'GB', BW:'GB', SZ:'GB', MY:'GB', SG:'GB', BN:'GB', CY:'GB', MT:'GB', AE:'GB', QA:'GB', BH:'GB', KW:'GB', GY:'GB', TT:'GB', JM:'GB', BS:'GB', BZ:'GB', FJ:'GB', PG:'DE', SB:'DE', VU:'GB', FR:'FR', DZ:'FR', MA:'FR', TN:'FR', SN:'FR', ML:'FR', NE:'FR', TD:'FR', CF:'FR', CG:'FR', GA:'FR', CI:'FR', BF:'FR', MR:'FR', DJ:'FR', MG:'FR', VN:'FR', LA:'FR', KH:'FR', NC:'FR', GF:'FR', GN:'FR', BJ:'FR', TG:'DE', CM:'DE', NA:'DE', RW:'DE', BI:'DE', CD:'BE', IT:'IT', LY:'IT', ER:'IT', SO:'IT', JP:'JP', KR:'JP', KP:'JP', TW:'JP', US:'US', PH:'US', CN:'CN', MN:'CN', RS:'RS', MK:'RS', ME:'ME', BE:'BE', PT:'PT', AO:'PT', MZ:'PT', GW:'PT', TL:'PT', NL:'NL', ID:'NL', SR:'NL', ES:'ES', GQ:'ES', IS:'DK', LU:'LU', AL:'AL', BG:'BG', RO:'RO', GR:'GR', IR:'IR', AF:'AF', TH:'TH', ET:'ET', LR:'LR', NP:'NP', BT:'BT', OM:'OM', MX:'MX', GT:'GT', HN:'HN', SV:'SV', NI:'NI', CR:'CR', PA:'PA', CO:'CO', VE:'VE', EC:'EC', PE:'PE', BR:'BR', BO:'BO', PY:'PY', UY:'UY', AR:'AR', CL:'CL', CU:'CU', DO:'DO', HT:'HT'};
+  var WW1_NATIONS = {
+    DE:{z:'德意志帝国',p:67,g:900,t:13000,tech:1.35,aggr:0.95,flag:'reich',am:9,cap:'DE'},
+    AH:{z:'奥匈帝国',p:51,g:400,t:9000,tech:0.95,aggr:0.8,flag:'ah',am:7,cap:'AT'},
+    RU:{z:'俄罗斯帝国',p:175,g:600,t:12000,tech:0.85,aggr:0.6,flag:'ru',am:9,cap:'RU'},
+    GB:{z:'大英帝国',p:45,g:1200,t:6200,tech:1.25,aggr:0.5,flag:'uk',am:6,cap:'GB'},
+    FR:{z:'法兰西',p:39,g:500,t:8600,tech:1.05,aggr:0.55,flag:'fr',am:7,cap:'FR'},
+    IT:{z:'意大利',p:36,g:250,t:4500,tech:0.9,aggr:0.6,flag:'it',am:5,cap:'IT'},
+    TR:{z:'奥斯曼帝国',p:21,g:150,t:3400,tech:0.75,aggr:0.6,flag:'tr',am:4,cap:'TR'},
+    JP:{z:'大日本帝国',p:55,g:200,t:3600,tech:1.05,aggr:0.7,flag:'jp',am:4,cap:'JP'},
+    US:{z:'美国',p:98,g:1500,t:3200,tech:1.2,aggr:0.15,flag:'us',am:4,cap:'US'},
+    RS:{z:'塞尔维亚',p:4.5,g:20,t:2600,tech:0.8,aggr:0.6,flag:'rs',am:3,cap:'RS'},
+    ME:{z:'黑山',p:0.5,g:3,t:300,tech:0.7,aggr:0.5,flag:'me',am:2,cap:'ME'},
+    BE:{z:'比利时',p:7.6,g:40,t:800,tech:1.0,aggr:0.1,flag:'be',am:2,cap:'BE'},
+    RO:{z:'罗马尼亚',p:7.5,g:30,t:1900,tech:0.8,aggr:0.35,flag:'ro',am:3,cap:'RO'},
+    BG:{z:'保加利亚',p:4.8,g:20,t:1600,tech:0.8,aggr:0.5,flag:'bg',am:3,cap:'BG'},
+    GR:{z:'希腊',p:4.8,g:20,t:1300,tech:0.8,aggr:0.3,flag:'gr',am:3,cap:'GR'},
+    PT:{z:'葡萄牙',p:6,g:20,t:700,tech:0.9,aggr:0.1,flag:'pt',am:2,cap:'PT'},
+    ES:{z:'西班牙',p:20,g:60,t:1600,tech:0.8,aggr:0.1,flag:'es',am:3,cap:'ES'},
+    NL:{z:'荷兰',p:6,g:40,t:900,tech:0.9,aggr:0.1,flag:'nl',am:2,cap:'NL'},
+    CH:{z:'瑞士',p:3.8,g:20,t:800,tech:0.95,aggr:0.05,flag:'ch',am:2,cap:'CH'},
+    SE:{z:'瑞典',p:5.7,g:25,t:1000,tech:0.9,aggr:0.08,flag:'se',am:2,cap:'SE'},
+    NO:{z:'挪威',p:2.4,g:10,t:450,tech:0.85,aggr:0.05,flag:'no',am:2,cap:'NO'},
+    DK:{z:'丹麦',p:2.9,g:12,t:350,tech:0.85,aggr:0.05,flag:'dk',am:2,cap:'DK'},
+    LU:{z:'卢森堡',p:0.26,g:2,t:60,tech:0.8,aggr:0.05,flag:'lu',am:1,cap:'LU'},
+    AL:{z:'阿尔巴尼亚',p:0.8,g:3,t:250,tech:0.7,aggr:0.2,flag:'al',am:1,cap:'AL'},
+    IR:{z:'波斯',p:10,g:20,t:900,tech:0.6,aggr:0.15,flag:'ir',am:3,cap:'IR'},
+    AF:{z:'阿富汗',p:6,g:8,t:600,tech:0.5,aggr:0.2,flag:'af',am:2,cap:'AF'},
+    CN:{z:'中华民国',p:440,g:80,t:4200,tech:0.4,aggr:0.4,flag:'cn5',am:6,cap:'CN'},
+    TH:{z:'暹罗',p:8,g:10,t:700,tech:0.55,aggr:0.15,flag:'th',am:2,cap:'TH'},
+    ET:{z:'埃塞俄比亚',p:11,g:6,t:500,tech:0.5,aggr:0.15,flag:'et',am:2,cap:'ET'},
+    LR:{z:'利比里亚',p:1.5,g:1,t:120,tech:0.4,aggr:0.05,flag:'lr',am:1,cap:'LR'},
+    NP:{z:'尼泊尔',p:5,g:4,t:250,tech:0.5,aggr:0.1,flag:'np',am:1,cap:'NP'},
+    BT:{z:'不丹',p:0.3,g:1,t:60,tech:0.4,aggr:0.05,flag:'bt',am:1,cap:'BT'},
+    OM:{z:'阿曼',p:0.5,g:2,t:150,tech:0.4,aggr:0.08,flag:'om',am:1,cap:'OM'},
+    MX:{z:'墨西哥',p:15,g:20,t:900,tech:0.6,aggr:0.15,flag:'mx',am:3,cap:'MX'},
+    BR:{z:'巴西',p:25,g:25,t:800,tech:0.6,aggr:0.12,flag:'br',am:3,cap:'BR'},
+    AR:{z:'阿根廷',p:8,g:20,t:700,tech:0.65,aggr:0.12,flag:'ar',am:3,cap:'AR'},
+    CL:{z:'智利',p:3.5,g:8,t:350,tech:0.6,aggr:0.1,flag:'cl',am:2,cap:'CL'},
+    PE:{z:'秘鲁',p:4.5,g:6,t:300,tech:0.55,aggr:0.1,flag:'pe',am:2,cap:'PE'},
+    CO:{z:'哥伦比亚',p:5,g:6,t:250,tech:0.5,aggr:0.08,flag:'co',am:2,cap:'CO'},
+    VE:{z:'委内瑞拉',p:2.5,g:5,t:200,tech:0.5,aggr:0.08,flag:'ve',am:2,cap:'VE'},
+    CU:{z:'古巴',p:2.5,g:4,t:200,tech:0.5,aggr:0.08,flag:'cu',am:2,cap:'CU'},
+    BO:{z:'玻利维亚',p:2,g:3,t:200,tech:0.45,aggr:0.06,flag:'bo',am:1,cap:'BO'},
+    PY:{z:'巴拉圭',p:0.8,g:2,t:150,tech:0.45,aggr:0.06,flag:'py',am:1,cap:'PY'},
+    UY:{z:'乌拉圭',p:1.2,g:3,t:150,tech:0.5,aggr:0.05,flag:'uy',am:1,cap:'UY'},
+    EC:{z:'厄瓜多尔',p:2,g:2,t:150,tech:0.45,aggr:0.05,flag:'ec',am:1,cap:'EC'},
+    GT:{z:'危地马拉',p:2,g:2,t:150,tech:0.4,aggr:0.05,flag:'gt',am:1,cap:'GT'},
+    HN:{z:'洪都拉斯',p:0.6,g:1,t:120,tech:0.4,aggr:0.05,flag:'hn',am:1,cap:'HN'},
+    SV:{z:'萨尔瓦多',p:1,g:1,t:100,tech:0.4,aggr:0.05,flag:'sv',am:1,cap:'SV'},
+    NI:{z:'尼加拉瓜',p:0.7,g:1,t:100,tech:0.4,aggr:0.05,flag:'ni',am:1,cap:'NI'},
+    CR:{z:'哥斯达黎加',p:0.4,g:1,t:80,tech:0.4,aggr:0.05,flag:'cr',am:1,cap:'CR'},
+    PA:{z:'巴拿马',p:0.4,g:1,t:80,tech:0.4,aggr:0.05,flag:'pa',am:1,cap:'PA'},
+    DO:{z:'多米尼加',p:0.9,g:1,t:100,tech:0.4,aggr:0.05,flag:'do',am:1,cap:'DO'},
+    HT:{z:'海地',p:2,g:1,t:100,tech:0.35,aggr:0.05,flag:'ht',am:1,cap:'HT'}
+  };
+  var WW1_WARS = [['AH','RS'],['DE','RU'],['DE','FR'],['DE','BE'],['GB','DE'],['AH','RU'],['JP','DE']];
+  var WW1_ALLIES = [['DE','AH'],['DE','TR'],['AH','TR'],['GB','FR'],['GB','RU'],['FR','RU'],['GB','BE'],['GB','JP'],['FR','BE'],['RS','ME']];
+  var WW1_NEUTRAL = { ES:1, NL:1, CH:1, SE:1, NO:1, DK:1, AL:1, IR:1, AF:1, TH:1, CN:1, US:1, LU:1, OM:1, NP:1, BT:1, LR:1, ET:1,
+    MX:1, BR:1, AR:1, CL:1, PE:1, CO:1, VE:1, CU:1, BO:1, PY:1, UY:1, EC:1, GT:1, HN:1, SV:1, NI:1, CR:1, PA:1, DO:1, HT:1 };
+
+  // ---------- 古典 117 ----------
+  var CL_MAP = {IT:'ROM', FR:'ROM', ES:'ROM', PT:'ROM', GR:'ROM', TR:'ROM', SY:'ROM', IL:'ROM', JO:'ROM', LB:'ROM', EG:'ROM', LY:'ROM', TN:'ROM', DZ:'ROM', MA:'ROM', GB:'ROM', CH:'ROM', AT:'ROM', HU:'ROM', SI:'ROM', HR:'ROM', BA:'ROM', RS:'ROM', MK:'ROM', BG:'ROM', RO:'ROM', AL:'ROM', CY:'ROM', MT:'ROM', BE:'ROM', LU:'ROM', IR:'PAR', IQ:'PAR', AM:'PAR', GE:'PAR', AZ:'PAR', TM:'PAR', CN:'HAN', MN:'HAN', KP:'HAN', VN:'HAN', IN:'KUS', PK:'KUS', AF:'KUS', TJ:'KUS', UZ:'KUS', KG:'KUS', NP:'KUS', BT:'KUS', BD:'KUS', PL:'SAR', CZ:'SAR', SK:'SAR', LT:'SAR', LV:'SAR', EE:'SAR', FI:'SAR', BY:'SAR', UA:'SAR', RU:'SAR', KZ:'SAR', MD:'SAR', DE:'GER', NL:'GER', DK:'GER', SE:'GER', NO:'GER', IE:'GER', IS:'GER', ET:'AKS', ER:'AKS', PS:'ROM', ME:'ROM',
+    SD:'TRI_NU', SS:'TRI_NU', SO:'TRI_NU', DJ:'TRI_NU',
+    NG:'TRI_WA', NE:'TRI_WA', TD:'TRI_WA', CF:'TRI_WA', CM:'TRI_WA', SN:'TRI_WA', ML:'TRI_WA', MR:'TRI_WA', GN:'TRI_WA', GW:'TRI_WA', SL:'TRI_WA', LR:'TRI_WA', CI:'TRI_WA', BF:'TRI_WA', GH:'TRI_WA', TG:'TRI_WA', BJ:'TRI_WA', GM:'TRI_WA',
+    CD:'TRI_CA', CG:'TRI_CA', GA:'TRI_CA', GQ:'TRI_CA', RW:'TRI_CA', BI:'TRI_CA', TZ:'TRI_CA', KE:'TRI_CA', UG:'TRI_CA', ZM:'TRI_CA', MW:'TRI_CA', AO:'TRI_CA',
+    ZA:'TRI_SA', ZW:'TRI_SA', MZ:'TRI_SA', SZ:'TRI_SA', LS:'TRI_SA', BW:'TRI_SA', NA:'TRI_SA', MG:'TRI_SA',
+    US:'TRI_NA', CA:'TRI_NA',
+    MX:'TRI_CM', GT:'TRI_CM', BZ:'TRI_CM', SV:'TRI_CM', HN:'TRI_CM', NI:'TRI_CM', CR:'TRI_CM', PA:'TRI_CM', CU:'TRI_CM', JM:'TRI_CM', HT:'TRI_CM', DO:'TRI_CM', TT:'TRI_CM', BS:'TRI_CM',
+    BR:'TRI_SM', GY:'TRI_SM', SR:'TRI_SM', PY:'TRI_SM', UY:'TRI_SM', AR:'TRI_SM', CO:'TRI_SM', VE:'TRI_SM', EC:'TRI_SM', PE:'TRI_SM', BO:'TRI_SM', CL:'TRI_SM',
+    TH:'TRI_SE', MM:'TRI_SE', KH:'TRI_SE', LA:'TRI_SE', MY:'TRI_SE', ID:'TRI_SE', PH:'TRI_SE', TL:'TRI_SE', PG:'TRI_SE', FJ:'TRI_SE', SB:'TRI_SE', VU:'TRI_SE', NC:'TRI_SE', BN:'TRI_SE', LK:'TRI_SE', SA:'TRI_SE', YE:'TRI_SE', OM:'TRI_SE', AE:'TRI_SE', QA:'TRI_SE', BH:'TRI_SE', KW:'TRI_SE',
+    KR:'TRI_EA', JP:'TRI_EA', NZ:'TRI_SE', AU:'TRI_SE' };
+
+  var CL_NATIONS = {
+    ROM:{z:'罗马帝国',p:60,g:900,t:16000,tech:1.3,aggr:0.85,flag:'rom',am:10,cap:'IT'},
+    HAN:{z:'大汉',p:60,g:600,t:14000,tech:1.1,aggr:0.7,flag:'han',am:10,cap:'CN'},
+    PAR:{z:'安息帝国',p:20,g:200,t:8000,tech:0.95,aggr:0.6,flag:'par',am:6,cap:'IR'},
+    KUS:{z:'贵霜帝国',p:15,g:150,t:6000,tech:0.85,aggr:0.5,flag:'kus',am:5,cap:'IN'},
+    GER:{z:'日耳曼诸部',p:8,g:40,t:7000,tech:0.7,aggr:0.6,flag:'ger',am:6,cap:'DE'},
+    SAR:{z:'萨尔马提亚',p:6,g:30,t:5000,tech:0.6,aggr:0.5,flag:'sar',am:5,cap:'RU'},
+    AKS:{z:'阿克苏姆',p:3,g:20,t:2500,tech:0.6,aggr:0.2,flag:'aks',am:3,cap:'ET'},
+    TRI_NU:{z:'努比亚部落',p:4,g:12,t:1500,tech:0.35,aggr:0.4,flag:'tri1',am:3,cap:'SD'},
+    TRI_WA:{z:'西非部落',p:9,g:16,t:2800,tech:0.3,aggr:0.55,flag:'tri2',am:5,cap:'NG'},
+    TRI_CA:{z:'中非部落',p:8,g:14,t:2400,tech:0.3,aggr:0.5,flag:'tri3',am:5,cap:'CD'},
+    TRI_SA:{z:'南非部落',p:5,g:12,t:1800,tech:0.28,aggr:0.45,flag:'tri4',am:4,cap:'ZA'},
+    TRI_NA:{z:'北美部落',p:6,g:12,t:2100,tech:0.28,aggr:0.45,flag:'tri5',am:4,cap:'US'},
+    TRI_CM:{z:'中美部落',p:6,g:12,t:1600,tech:0.25,aggr:0.4,flag:'tri6',am:4,cap:'MX'},
+    TRI_SM:{z:'南美部落',p:8,g:14,t:2300,tech:0.28,aggr:0.45,flag:'tri7',am:4,cap:'BR'},
+    TRI_SE:{z:'东南亚部落',p:12,g:20,t:2600,tech:0.3,aggr:0.5,flag:'tri8',am:5,cap:'TH'},
+    TRI_EA:{z:'东亚部落',p:6,g:12,t:1900,tech:0.32,aggr:0.45,flag:'tri9',am:4,cap:'JP'}
+  };
+    var CL_WARS = [['ROM','PAR'],['ROM','GER'],['ROM','SAR'],['HAN','SAR'],['TRI_SE','TRI_EA'],['TRI_WA','TRI_CA']];
+  var CL_ALLIES = [['ROM','AKS'],['TRI_NA','TRI_CM']];
+  var CL_NEUTRAL = { TRI_NU:1, TRI_SA:1, TRI_NA:1, TRI_CM:1, TRI_SM:1, TRI_EA:1 };
+
+  var ERA_DEFS = {
+    ww2: { map: WW2_MAP, nat: WW2_NATIONS, wars: WW2_WARS, allies: WW2_ALLIES, neutral: NEUTRAL },
+    ww1: { map: WW1_MAP, nat: WW1_NATIONS, wars: WW1_WARS, allies: WW1_ALLIES, neutral: WW1_NEUTRAL },
+    ancient: { map: CL_MAP, nat: CL_NATIONS, wars: CL_WARS, allies: CL_ALLIES, neutral: CL_NEUTRAL }
+  };
+
+  function hashColor(id) {
+    var h = 0;
+    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 0xffff;
+    return PALETTE[h % PALETTE.length];
+  }
+
+  function distLonLat(a, b) {
+    var dlon = Math.abs(a[0] - b[0]);
+    if (dlon > 180) dlon = 360 - dlon;
+    var m = (a[1] + b[1]) * Math.PI / 360;
+    return Math.hypot(dlon * Math.cos(m), a[1] - b[1]);
+  }
+
+  W.distLonLat = distLonLat;
+
+  function pairKey(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
+
+  W.init = function (era, player) {
+    if (!DATA) DATA = global.WW_DATA;
+    var world = {
+      era: era, day: 0, feats: [], nations: {}, owners: {},
+      armies: [], wars: Object.create(null), allies: Object.create(null),
+      rel: Object.create(null), log: [], player: player || null,
+      nextArmy: 1, over: false, events: [], adj: Object.create(null),
+      lastEvent: null
+    };
+    var i, f;
+    for (i = 0; i < DATA.G.length; i++) {
+      f = DATA.G[i];
+      world.feats.push({ i: i, f: f.f, o: f.o, z: f.z, c: f.c, p: f.p, r: f.r, own: f.o });
+    }
+    if (era === 'modern') {
+      Object.keys(DATA.C).forEach(function (id) {
+        var c = DATA.C[id];
+        var gdp = c.g || Math.max(2, c.p * 0.02);
+        // 现代兵力：按人口 0.85 次幂给量级，小国也有守备队，大国 3000~5200
+        var troops = Math.round(Math.min(5200, Math.max(90, Math.pow(Math.max(0.4, c.p), 0.85) * 10)));
+        var maxArm = Math.min(8, Math.max(2, Math.round(troops / 750)));
+        var tech = Math.min(1.25, 0.62 + Math.sqrt(gdp / Math.max(1, c.p * 10)) * 0.35);
+        world.nations[id] = {
+          id: id, name: SHORT_NAME[c.z] || c.z, color: COLOR_FIX[id] || hashColor(id),
+          pop: c.p, gdp: gdp, troops: troops, reserve: troops * 0.6,
+          tech: tech, aggr: 0.15 + ((id.charCodeAt(0) * 7 + id.charCodeAt(1) * 13) % 60) / 100,
+          capital: c.c, alive: true, featCount: 0, homeCount: 0,
+          flag: MODERN_FLAG[id] || 'emoji', flagCode: id, maxArmies: maxArm, warDays: 0,
+          gold: 0, fatigue: 0, cool: 0
+        };
+      });
+    } else {
+      var def = ERA_DEFS[era] || ERA_DEFS.ww2;
+      var used = Object.create(null);
+      for (i = 0; i < world.feats.length; i++) {
+        var nid = def.map[world.feats[i].o] || world.feats[i].o;
+        world.feats[i].own = nid;
+        used[nid] = (used[nid] || 0) + 1;
+      }
+      Object.keys(used).forEach(function (id) {
+        var meta = def.nat[id];
+        var c = DATA.C[id] || (meta && meta.cap && DATA.C[meta.cap]) || { z: id, p: 0, c: [0, 0] };
+        world.nations[id] = {
+          id: id, name: meta ? (SHORT_NAME[meta.z] || meta.z) : c.z, color: COLOR_FIX[id] || hashColor(id),
+          pop: meta ? meta.p : Math.max(0.3, c.p), gdp: meta ? meta.g : 2,
+          troops: meta ? meta.t : Math.round(Math.max(20, c.p * 40)),
+          reserve: meta ? meta.t * 0.5 : 100,
+          tech: meta ? meta.tech : 0.6, aggr: def.neutral[id] ? Math.min(0.05, meta ? meta.aggr : 0.05) : (meta ? meta.aggr : 0.2),
+          capital: c.c, alive: true, featCount: 0, homeCount: 0,
+          flag: meta ? meta.flag : 'emoji', flagCode: meta ? 'flag' : id,
+          maxArmies: (meta && meta.am) || (meta && meta.t > 3000 ? 5 : 3), warDays: 0,
+          gold: 0, fatigue: 0, cool: 0
+        };
+      });
+      def.wars.forEach(function (p) { W.setWar(world, p[0], p[1], true); });
+      def.allies.forEach(function (p) { world.allies[pairKey(p[0], p[1])] = true; });
+    }
+
+    // 归属统计
+    for (i = 0; i < world.feats.length; i++) {
+      var n = world.nations[world.feats[i].own];
+      if (n) n.featCount++;
+      world.owners[world.feats[i].f] = world.feats[i].own;
+    }
+    Object.keys(world.nations).forEach(function (k) {
+      world.nations[k].gold = Math.round(world.nations[k].pop * 2 + 60);
+      world.nations[k].homeCount = world.nations[k].featCount;
+      if (!world.nations[k].featCount) world.nations[k].alive = false;
+    });
+
+    // 关系初始：越近越差一点
+    var ids = Object.keys(world.nations);
+    for (i = 0; i < ids.length; i++) {
+      for (var j = i + 1; j < ids.length; j++) {
+        var a = world.nations[ids[i]], b = world.nations[ids[j]];
+        if (!a.alive || !b.alive) continue;
+        var d = distLonLat(a.capital, b.capital);
+        if (d < 55) {
+          var v = Math.round(30 - d * 0.7 + Math.random() * 30);
+          world.rel[pairKey(ids[i], ids[j])] = Math.max(-40, Math.min(60, v));
+        }
+      }
+    }
+
+    // 开局军队
+    Object.keys(world.nations).forEach(function (k) {
+      var n = world.nations[k];
+      if (!n.alive) return;
+      var cnt = Math.min(n.maxArmies, Math.max(1, Math.round(n.troops / 1200)));
+      for (var q = 0; q < cnt; q++) {
+        W.spawnArmy(world, n, n.troops / cnt * 0.55);
+      }
+      n.troops = Math.round(n.troops * 0.45);
+      n.reserve = Math.round(n.reserve);
+    });
+
+    Object.keys(world.nations).forEach(function (k) {
+      var nn = world.nations[k];
+      nn.maxT = Math.max(nn.troops, 200);
+      var bd = 1e9, bf = null;
+      for (var fi = 0; fi < world.feats.length; fi++) {
+        var f = world.feats[fi];
+        if (f.own !== k) continue;
+        var d = distLonLat(f.c, nn.capital);
+        if (d < bd) { bd = d; bf = f; }
+      }
+      if (bf) { bf.isCap = true; nn.anchor = bf.c; }
+      else nn.anchor = nn.capital;
+    });
+    buildAdj(world);
+    if (era === 'ww2') W.log(world, '1939年9月1日，德国闪击波兰，世界大战爆发。', 'war');
+    if (era === 'ww1') W.log(world, '1914年7月28日，奥匈对塞尔维亚宣战，欧洲滑向大战。', 'war');
+    if (era === 'ancient') W.log(world, '公元117年，罗马帝国疆域极盛，四境皆有强敌。', 'war');
+    else W.log(world, '世界进入多极格局，各国蠢蠢欲动。', 'info');
+    return world;
+  };
+
+  function buildAdj(world) {
+    // 国家邻接：任一领土质心相距 < 9°
+    var byNation = Object.create(null);
+    world.feats.forEach(function (f) {
+      (byNation[f.own] = byNation[f.own] || []).push(f.c);
+    });
+    var ids = Object.keys(byNation);
+    for (var i = 0; i < ids.length; i++) {
+      for (var j = i + 1; j < ids.length; j++) {
+        var A = byNation[ids[i]], B = byNation[ids[j]], near = false;
+        for (var x = 0; x < A.length && !near; x++) {
+          for (var y = 0; y < B.length; y++) {
+            if (distLonLat(A[x], B[y]) < 9) { near = true; break; }
+          }
+        }
+        if (near) {
+          (world.adj[ids[i]] = world.adj[ids[i]] || []).push(ids[j]);
+          (world.adj[ids[j]] = world.adj[ids[j]] || []).push(ids[i]);
+        }
+      }
+    }
+  }
+
+  W.spawnArmy = function (world, n, troops) {
+    if (!n || !n.alive || troops < 1) return null;
+    var cap = n.capital;
+    var a = {
+      id: world.nextArmy++, owner: n.id,
+      lon: cap[0] + (Math.random() - 0.5) * 1.2,
+      lat: cap[1] + (Math.random() - 0.5) * 1.2,
+      troops: troops, max: troops, tf: -1, siege: 0,
+      fighting: false, retreat: false
+    };
+    world.armies.push(a);
+    return a;
+  };
+
+  W.log = function (world, text, type) {
+    world.log.push({ d: world.day, t: text, k: type || 'info' });
+    if (world.log.length > 120) world.log.shift();
+    world.lastEvent = { text: text, type: type || 'info', day: world.day };
+    world.events.push(world.lastEvent);
+    if (world.events.length > 20) world.events.shift();
+  };
+
+  W.setWar = function (world, a, b, silent) {
+    if (!a || !b || a === b) return;
+    var k = pairKey(a, b);
+    if (world.wars[k]) return;
+    world.wars[k] = true;
+    world.rel[k] = -100;
+    world.nations[a] && (world.nations[a].warDays = world.day);
+    world.nations[b] && (world.nations[b].warDays = world.day);
+    if (!silent) {
+      W.log(world, (world.nations[a] ? world.nations[a].name : a) + ' 向 ' +
+        (world.nations[b] ? world.nations[b].name : b) + ' 宣战', 'war');
+    }
+  };
+
+  W.atWar = function (world, a, b) { return !!world.wars[pairKey(a, b)]; };
+
+  W.enemiesOf = function (world, id) {
+    var out = [];
+    for (var k in world.wars) {
+      if (!world.wars[k]) continue;
+      var p = k.split('|');
+      if (p[0] === id) out.push(p[1]);
+      else if (p[1] === id) out.push(p[0]);
+    }
+    return out;
+  };
+
+  function featList(world, owner) {
+    var out = [];
+    for (var i = 0; i < world.feats.length; i++) if (world.feats[i].own === owner) out.push(world.feats[i]);
+    return out;
+  }
+
+  function pickTarget(world, a) {
+    var n = world.nations[a.owner];
+    if (!n) return;
+    var enemies = W.enemiesOf(world, a.owner);
+    if (!enemies.length) { a.tf = -1; return; }
+    var best = -1, bd = 1e9;
+    for (var i = 0; i < world.feats.length; i++) {
+      var f = world.feats[i];
+      if (enemies.indexOf(f.own) < 0) continue;
+      var d = distLonLat([a.lon, a.lat], f.c);
+      if (d < bd) { bd = d; best = i; }
+    }
+    a.tf = best;
+  }
+
+  function capture(world, army, f) {
+    var old = f.own;
+    if (old === army.owner) return;
+    f.own = army.owner;
+    world.owners[f.f] = army.owner;
+    var from = world.nations[old], to = world.nations[army.owner];
+    if (from) {
+      from.featCount--;
+      from.reserve *= 0.96;
+      if (from.featCount <= 0 && from.alive) {
+        from.alive = false;
+        world.armies = world.armies.filter(function (x) { return x.owner !== old; });
+        W.log(world, from.name + ' 已灭亡，国土被 ' + (to ? to.name : '') + ' 吞并', 'die');
+      }
+    }
+    if (to) to.featCount++;
+    army.troops *= 0.97;
+    W.log(world, (to ? to.name : army.owner) + ' 占领了 ' + (from ? from.name : '') +
+      (f.z && f.z !== (from ? from.name : '') ? '·' + f.z : ''), 'cap');
+  }
+
+  // ---------------- 每日推进 ----------------
+  W.tick = function (world) {
+    if (world.over) return;
+    world.day++;
+    var ids = Object.keys(world.nations);
+
+    // 人口 / 兵源
+    for (var i = 0; i < ids.length; i++) {
+      var n = world.nations[ids[i]];
+      if (!n.alive) continue;
+      var war = world.wars && W.enemiesOf(world, n.id).length > 0;
+      var capT = n.maxT * 1.35;
+      var growth = war ? 0.013 : 0.0028;
+      n.reserve = Math.min(capT, n.reserve + n.maxT * growth * (0.5 + n.pop / 150));
+      n.pop *= 1 + (war ? 0.00002 : 0.00006);
+      // 税收：人口 + 领土，科技放大；战时略降
+      var taxK = world.era === 'modern' ? 1.3 : world.era === 'ancient' ? 0.55 : 1.0;
+      n.gold += (n.pop * 0.085 + n.featCount * 0.55) * (0.6 + n.tech * 0.5) * taxK * (war ? 0.84 : 1);
+      // 战争疲劳
+      n.fatigue = war ? Math.min(1, (n.fatigue || 0) + 0.0035) : Math.max(0, (n.fatigue || 0) - 0.0025);
+      // AI 补兵
+      if (war && n.reserve > 140 && countArmies(world, n.id) < n.maxArmies && world.day % 2 === 0) {
+        var take = Math.min(n.reserve, n.maxT * 0.22);
+        n.reserve -= take;
+        W.spawnArmy(world, n, take);
+      }
+    }
+
+    // 后勤：把兵源补进现有军团，友军靠近则合流
+    if (world.day % 4 === 0) {
+      for (i = 0; i < ids.length; i++) {
+        var nn0 = world.nations[ids[i]];
+        if (!nn0.alive) continue;
+        var mine = world.armies.filter(function (x) { return x.owner === ids[i]; });
+        if (!mine.length) continue;
+        var per = nn0.maxT / Math.max(2, nn0.maxArmies);
+        mine.sort(function (x, y) { return x.troops - y.troops; });
+        for (var q = 0; q < mine.length && nn0.reserve > 80; q++) {
+          if (mine[q].troops >= per) continue;
+          var add = Math.min(nn0.reserve, per - mine[q].troops);
+          mine[q].troops += add; mine[q].max = Math.max(mine[q].max, mine[q].troops);
+          nn0.reserve -= add;
+        }
+      }
+      // 友军合流
+      for (var p1 = 0; p1 < world.armies.length; p1++) {
+        var A1 = world.armies[p1];
+        if (!A1 || A1.troops <= 0) continue;
+        for (var p2 = p1 + 1; p2 < world.armies.length; p2++) {
+          var A2 = world.armies[p2];
+          if (!A2 || A2.troops <= 0 || A2.owner !== A1.owner) continue;
+          var capm = Math.max(600, (world.nations[A1.owner].maxT / Math.max(2, world.nations[A1.owner].maxArmies)) * 2.2);
+          if (A1.troops + A2.troops <= capm && distLonLat([A1.lon, A1.lat], [A2.lon, A2.lat]) < 0.35) {
+            A1.troops += A2.troops; A1.max += A2.max; A2.troops = 0;
+          }
+        }
+      }
+      // 残兵：并入最近的友军，没有就解散
+      for (var r1 = world.armies.length - 1; r1 >= 0; r1--) {
+        var R = world.armies[r1];
+        if (R.troops >= 200) continue;
+        var bestA = null, bdA = 6;
+        for (var r2 = 0; r2 < world.armies.length; r2++) {
+          var O = world.armies[r2];
+          if (O === R || O.owner !== R.owner) continue;
+          var dd = distLonLat([R.lon, R.lat], [O.lon, O.lat]);
+          if (dd < bdA) { bdA = dd; bestA = O; }
+        }
+        if (bestA) { bestA.troops += R.troops; R.troops = 0; }
+        else { R.troops = 0; }
+      }
+      world.armies = world.armies.filter(function (x) { return x.troops > 0; });
+    }
+
+    // AI 外交
+    for (i = 0; i < ids.length; i++) {
+      var nn = world.nations[ids[i]];
+      if (!nn.alive || world.day % 4 !== (i % 4)) continue;
+      if (nn.id === world.player) continue;
+      aiThink(world, nn);
+    }
+
+    // 军队
+    var grid = Object.create(null);
+    world.armies.forEach(function (a) {
+      a.fighting = false;
+      var k = Math.floor(a.lon / 5) + ',' + Math.floor(a.lat / 5);
+      (grid[k] = grid[k] || []).push(a);
+    });
+
+    // 交战
+    world.armies.forEach(function (a) {
+      if (!world.nations[a.owner] || !world.nations[a.owner].alive) return;
+      var cx = Math.floor(a.lon / 5), cy = Math.floor(a.lat / 5);
+      for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) {
+        var cell = grid[(cx + dx) + ',' + (cy + dy)];
+        if (!cell) continue;
+        for (var q = 0; q < cell.length; q++) {
+          var b = cell[q];
+          if (b === a || b.owner === a.owner) continue;
+          if (!W.atWar(world, a.owner, b.owner)) continue;
+          if (distLonLat([a.lon, a.lat], [b.lon, b.lat]) > 1.4) continue;
+          if (a.id > b.id) continue; // 每对只结算一次
+          resolveBattle(world, a, b);
+        }
+      }
+    });
+
+    // 移动 / 围城
+    world.armies.forEach(function (a) {
+      if (a.troops < 40) { a.troops = 0; return; }
+      var n = world.nations[a.owner];
+      if (!n || !n.alive) { a.troops = 0; return; }
+      if (a.retreat) {
+        var dc = distLonLat([a.lon, a.lat], n.capital);
+        if (dc < 1.2) { a.retreat = false; a.troops = Math.min(a.max, a.troops + a.max * 0.02); }
+        else moveTo(a, n.capital, 0.7);
+        return;
+      }
+      if (a.tf < 0 || !world.feats[a.tf] || world.feats[a.tf].own === a.owner) {
+        pickTarget(world, a);
+        a.siege = 0;
+      }
+      if (a.fighting) return;
+      if (a.tf < 0) {
+        // 无敌可打：回首都休整
+        if (distLonLat([a.lon, a.lat], n.capital) > 2) moveTo(a, n.capital, 0.5);
+        return;
+      }
+      var f = world.feats[a.tf];
+      var d = distLonLat([a.lon, a.lat], f.c);
+      // 附近有守军则先打守军，不能直接围城
+      var guard = nearestEnemyArmy(world, a, 3.2);
+      if (guard) {
+        moveTo(a, [guard.lon, guard.lat], 0.8);
+        a.siege = 0;
+        var gd = distLonLat([a.lon, a.lat], [guard.lon, guard.lat]);
+        if (gd < 1.4) { resolveBattle(world, a, guard); }
+        return;
+      }
+      if (d > 0.55) {
+        moveTo(a, f.c, 0.62);
+        a.siege = 0;
+      } else {
+        var days = 5 + Math.sqrt(Math.max(0.2, f.p)) * 2.4;
+        if (f.isCap) days *= 2.6;
+        a.siege += 1 / days;
+        if (a.siege >= 1) { a.siege = 0; capture(world, a, f); pickTarget(world, a); }
+      }
+    });
+
+    world.armies = world.armies.filter(function (a) { return a.troops > 0; });
+
+    // 和谈： AI 打不动了会求和
+    if (world.day % 6 === 0) {
+      ids.forEach(function (id) {
+        var n = world.nations[id];
+        if (!n || !n.alive || id === world.player) return;
+        var en = W.enemiesOf(world, id);
+        if (!en.length) return;
+        var field = 0;
+        world.armies.forEach(function (x) { if (x.owner === n.id) field += x.troops; });
+        var power = field + n.reserve;
+        var warLong = world.day - (n.warDays || 0) > 75;
+        var stale = (world.day - (n.warDays || 0) > 420 && Math.random() < 0.12) || ((n.fatigue || 0) > 0.62 && Math.random() < 0.45);
+        if (warLong && (n.featCount < n.homeCount * 0.62 || power < 320 || stale)) {
+          en.forEach(function (e) {
+            if (e === world.player) {
+              world.pendingPeace = world.pendingPeace || [];
+              if (world.pendingPeace.indexOf(id) < 0) {
+                world.pendingPeace.push(id);
+                W.log(world, n.name + ' 请求停战', 'peace');
+              }
+            } else if (Math.random() < 0.35) {
+              W.makePeace(world, id, e);
+            }
+          });
+        }
+      });
+      if (world.pendingPeace) {
+        world.pendingPeace = world.pendingPeace.filter(function (id) {
+          return world.nations[id] && world.nations[id].alive && W.atWar(world, id, world.player);
+        });
+      }
+    }
+
+    // 玩家灭国判定
+    if (world.player && world.nations[world.player] && !world.nations[world.player].alive) {
+      world.over = true;
+      W.log(world, '你的国家已经灭亡。', 'die');
+    }
+  };
+
+  function countArmies(world, id) {
+    var c = 0;
+    for (var i = 0; i < world.armies.length; i++) if (world.armies[i].owner === id) c++;
+    return c;
+  }
+  W.countArmies = countArmies;
+
+  function moveTo(a, target, speed) {
+    var dlon = target[0] - a.lon;
+    if (dlon > 180) dlon -= 360;
+    if (dlon < -180) dlon += 360;
+    var dlat = target[1] - a.lat;
+    var d = Math.hypot(dlon, dlat);
+    if (d < 0.001) return;
+    var st = Math.min(speed, d);
+    a.lon += dlon / d * st;
+    a.lat += dlat / d * st;
+  }
+
+  function nearestEnemyArmy(world, a, maxD) {
+    var best = null, bd = maxD;
+    for (var i = 0; i < world.armies.length; i++) {
+      var b = world.armies[i];
+      if (b === a || b.owner === a.owner || b.troops < 40) continue;
+      if (!W.atWar(world, a.owner, b.owner)) continue;
+      var d = distLonLat([a.lon, a.lat], [b.lon, b.lat]);
+      if (d < bd) { bd = d; best = b; }
+    }
+    return best;
+  }
+
+  function resolveBattle(world, a, b) {
+    a.fighting = b.fighting = true;
+    var na = world.nations[a.owner], nb = world.nations[b.owner];
+    var pa = a.troops * (na ? na.tech : 1) * (a.owner === world.player ? 1.12 : 1);
+    var pb = b.troops * (nb ? nb.tech : 1) * (b.owner === world.player ? 1.12 : 1);
+    // 守土加成：在自家领土上作战
+    var tf = a.tf >= 0 ? world.feats[a.tf] : null;
+    if (tf && tf.own === b.owner) pb *= 1.22;
+    var tf2 = b.tf >= 0 ? world.feats[b.tf] : null;
+    if (tf2 && tf2.own === a.owner) pa *= 1.22;
+    var la = 0.022 * pb * (0.85 + Math.random() * 0.3);
+    var lb = 0.022 * pa * (0.85 + Math.random() * 0.3);
+    a.troops -= la; b.troops -= lb;
+    if (a.troops < a.max * 0.3) a.retreat = true;
+    if (b.troops < b.max * 0.3) b.retreat = true;
+  }
+
+  function aiThink(world, n) {
+    var enemies = W.enemiesOf(world, n.id);
+    if (enemies.length) {
+      // 已在交战：偶尔拉盟友
+      if (Math.random() < 0.06) {
+        // 找一个邻近、未交战、关系尚可的国家结盟
+        var cands = (world.adj[n.id] || []);
+        var pickA = null;
+        for (var ci = 0; ci < cands.length; ci++) {
+          var oo = world.nations[cands[ci]];
+          if (!oo || !oo.alive || oo.id === world.player) continue;
+          if (world.allies[pairKey(n.id, oo.id)]) continue;
+          if (W.atWar(world, n.id, oo.id)) continue;
+          var rl = world.rel[pairKey(n.id, oo.id)];
+          if (rl === undefined) rl = 10;
+          if (rl > -10) pickA = oo;
+        }
+        if (pickA && Math.random() < 0.28) {
+          world.allies[pairKey(n.id, pickA.id)] = true;
+          W.log(world, n.name + ' 与 ' + pickA.name + ' 结盟', 'peace');
+        }
+      }
+      if (Math.random() < 0.05) {
+        var allies = alliesOf(world, n.id);
+        allies.forEach(function (al) {
+          if (!W.atWar(world, al, enemies[0]) && Math.random() < 0.3) {
+            W.setWar(world, al, enemies[0]);
+            W.log(world, (world.nations[al] ? world.nations[al].name : al) + ' 加入对 ' +
+              (world.nations[enemies[0]] ? world.nations[enemies[0]].name : '') + ' 的战争', 'war');
+          }
+        });
+      }
+      return;
+    }
+    if (n.cool && world.day < n.cool) return;
+    var aggr = n.aggr * (1 - (n.fatigue || 0) * 0.85);
+    if (world.era === 'modern') aggr *= 0.5;
+    if (Math.random() > aggr * 0.6) return;
+    if (n.reserve + countArmies(world, n.id) * 200 < 200) return;
+    var cand = null, cd = 1e9;
+    var neighbours = world.adj[n.id] || [];
+    neighbours.forEach(function (oid) {
+      var o = world.nations[oid];
+      if (!o || !o.alive) return;
+      if (world.allies[pairKey(n.id, oid)]) return;
+      var d = distLonLat(n.capital, o.capital);
+      var ratio = (n.reserve + n.troops) / Math.max(60, o.reserve + o.troops);
+      var rel = world.rel[pairKey(n.id, oid)];
+      if (rel === undefined) rel = 10;
+      var score = ratio * 1.4 - rel / 60 + (d < 20 ? 0.6 : 0) + Math.random() * 0.8;
+      if (o.id === world.player) score -= 0.45;
+      // 大战疲劳：越累越不想开新战线
+      score -= (n.fatigue || 0) * 1.1;
+      // 现代核威慑：大国之间互相克制
+      if (world.era === 'modern' && n.featCount >= 24 && o.featCount >= 24) score -= 1.1;
+      // 专挑软柿子
+      if (n.featCount >= 18 && o.featCount <= 5 && ratio > 2.2) score += 0.55;
+      if (score > 1.25 && ratio > 1.05 && d < cd) { cd = d; cand = o; }
+    });
+    if (cand) {
+      W.setWar(world, n.id, cand.id);
+      (world.adj[n.id] || []).forEach(function (al) {
+        if (world.allies[pairKey(n.id, al)] && Math.random() < 0.5) W.setWar(world, al, cand.id);
+      });
+    }
+  }
+
+  function alliesOf(world, id) {
+    var out = [];
+    for (var k in world.allies) {
+      if (!world.allies[k]) continue;
+      var p = k.split('|');
+      if (p[0] === id) out.push(p[1]);
+      else if (p[1] === id) out.push(p[0]);
+    }
+    return out;
+  }
+  W.alliesOf = alliesOf;
+
+  W.makePeace = function (world, a, b) {
+    var k = pairKey(a, b);
+    if (!world.wars[k]) return;
+    delete world.wars[k];
+    world.rel[k] = -20;
+    var na = world.nations[a], nb = world.nations[b];
+    var cd = 70 + Math.round(Math.random() * 110);
+    if (na) { na.cool = world.day + cd; na.warDays = world.day; }
+    if (nb) { nb.cool = world.day + cd; nb.warDays = world.day; }
+    W.log(world, (world.nations[a] ? world.nations[a].name : a) + ' 与 ' +
+      (world.nations[b] ? world.nations[b].name : b) + ' 停战', 'peace');
+  };
+
+  W.declareWar = function (world, a, b) {
+    if (!a || !b || a === b) return false;
+    if (W.atWar(world, a, b)) return false;
+    W.setWar(world, a, b);
+    alliesOf(world, b).forEach(function (al) {
+      if (al !== a && Math.random() < 0.7) W.setWar(world, al, a);
+    });
+    return true;
+  };
+
+  W.recruit = function (world, id) {
+    var n = world.nations[id];
+    if (!n || !n.alive) return false;
+    if (n.reserve < 120) return false;
+    if (countArmies(world, id) >= n.maxArmies + 1) return false;
+    var cost = 90;
+    if ((n.gold || 0) < cost) return false;
+    n.gold -= cost;
+    var take = Math.min(n.reserve, 400);
+    n.reserve -= take;
+    W.spawnArmy(world, n, take);
+    return true;
+  };
+
+  W.orderAttack = function (world, ownerId, targetNation) {
+    var mine = world.armies.filter(function (a) { return a.owner === ownerId; });
+    if (!mine.length) return false;
+    // 选离目标最近的一支
+    var tgt = world.nations[targetNation];
+    if (!tgt) return false;
+    mine.sort(function (x, y) {
+      return distLonLat([x.lon, x.lat], tgt.capital) - distLonLat([y.lon, y.lat], tgt.capital);
+    });
+    mine[0].retreat = false;
+    mine[0].tf = -1;
+    pickTarget(world, mine[0]);
+    return true;
+  };
+
+  W.featAt = function (world, lon, lat) {
+    for (var i = 0; i < world.feats.length; i++) {
+      var f = world.feats[i];
+      if (pointInFeature(f, lon, lat)) return f;
+    }
+    return null;
+  };
+
+  function pointInFeature(f, lon, lat) {
+    var rings = f.r;
+    for (var k = 0; k < rings.length; k++) {
+      var r = rings[k], inside = false;
+      var n = r.length / 2;
+      for (var i = 0, j = n - 1; i < n; j = i++) {
+        var xi = r[i * 2], yi = r[i * 2 + 1], xj = r[j * 2], yj = r[j * 2 + 1];
+        if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+      }
+      if (inside) return true;
+    }
+    return false;
+  }
+  W.pointInFeature = pointInFeature;
+
+
+  // ---------------- 经济 / 科技 ----------------
+  W.techCost = function (n) {
+    var t = Math.max(0.6, n.tech || 0.6);
+    var taxK = 1;
+    var pop = Math.max(1, n.pop || 1);
+    var inc = (pop * 0.085 + (n.featCount || 1) * 0.55) * (0.6 + t * 0.5) + 4;
+    // 约等于 N 天的税收，越晚越贵
+    var days = 16 + (t - 0.6) * 34;
+    return Math.round(inc * days);
+  };
+
+  W.upgradeTech = function (world, id) {
+    var n = world.nations[id];
+    if (!n || !n.alive) return { ok: false, msg: '国家不存在' };
+    if (n.tech >= 1.85) return { ok: false, msg: '科技已到顶' };
+    var c = W.techCost(n);
+    if ((n.gold || 0) < c) return { ok: false, msg: '金库不足，需要 ' + c };
+    n.gold -= c;
+    n.tech = Math.min(1.85, n.tech + 0.045);
+    W.log(world, n.name + ' 科技提升至 ' + n.tech.toFixed(2), 'info');
+    return { ok: true, msg: '科技 ' + n.tech.toFixed(2) + '，花费 ' + c };
+  };
+
+  // ---------------- 同盟 ----------------
+  W.makeAlliance = function (world, a, b) {
+    var A = world.nations[a], B = world.nations[b];
+    if (!A || !B || !A.alive || !B.alive) return { ok: false, msg: '国家不存在' };
+    if (a === b) return { ok: false, msg: '不能和自己结盟' };
+    if (W.atWar(world, a, b)) return { ok: false, msg: '正在交战，先和谈' };
+    if (world.allies[pairKey(a, b)]) return { ok: false, msg: '已经是盟友' };
+    var cost = 150;
+    if ((A.gold || 0) < cost) return { ok: false, msg: '金库不足，需要 ' + cost };
+    var rel = world.rel[pairKey(a, b)];
+    if (rel === undefined) rel = 10;
+    // 体量差距 + 关系决定成功率
+    var ratio = Math.min(A.featCount, B.featCount) / Math.max(A.featCount, B.featCount, 1);
+    var chance = 0.32 + rel / 200 + ratio * 0.35;
+    if (B.featCount > A.featCount * 2.4) chance -= 0.25;
+    A.gold -= cost;
+    if (Math.random() < chance) {
+      world.allies[pairKey(a, b)] = true;
+      W.log(world, A.name + ' 与 ' + B.name + ' 缔结同盟', 'peace');
+      return { ok: true, msg: '与 ' + B.name + ' 结盟成功' };
+    }
+    world.rel[pairKey(a, b)] = Math.max(-40, rel - 6);
+    return { ok: false, msg: B.name + ' 拒绝了结盟（花费 ' + cost + ' 金）' };
+  };
+
+  // 同盟阵营（连通块）
+  W.blocs = function (world) {
+    var seen = Object.create(null), out = [];
+    Object.keys(world.nations).forEach(function (id) {
+      var n = world.nations[id];
+      if (!n.alive || seen[id]) return;
+      var members = [], stack = [id];
+      seen[id] = 1;
+      while (stack.length) {
+        var cur = stack.pop();
+        members.push(cur);
+        alliesOf(world, cur).forEach(function (al) {
+          var o = world.nations[al];
+          if (o && o.alive && !seen[al]) { seen[al] = 1; stack.push(al); }
+        });
+      }
+      if (members.length > 1) out.push({ members: members });
+    });
+    return out;
+  };
+
+  // ---------------- 和谈条件 ----------------
+  function powerOf(world, id) {
+    var field = 0;
+    world.armies.forEach(function (x) { if (x.owner === id) field += x.troops; });
+    var n = world.nations[id];
+    return field + (n ? n.reserve : 0);
+  }
+
+  function transferFeat(world, from, to) {
+    var nf = world.nations[from], nt = world.nations[to];
+    var best = null, bd = 1e9;
+    for (var i = 0; i < world.feats.length; i++) {
+      var f = world.feats[i];
+      if (f.own !== from) continue;
+      var d = distLonLat(f.c, nt.capital);
+      if (d < bd) { bd = d; best = f; }
+    }
+    if (!best) return null;
+    best.own = to; world.owners[best.f] = to;
+    if (nf) { nf.featCount--; if (nf.featCount <= 0 && nf.alive) {
+      nf.alive = false;
+      world.armies = world.armies.filter(function (x) { return x.owner !== from; });
+      W.log(world, nf.name + ' 已灭亡', 'die');
+    } }
+    if (nt) nt.featCount++;
+    return best;
+  }
+
+  W.peaceDeal = function (world, a, b, type) {
+    if (!W.atWar(world, a, b)) return { ok: false, msg: '没有在交战' };
+    var A = powerOf(world, a), B = powerOf(world, b);
+    var nb = world.nations[b], na = world.nations[a];
+    var ratio = A / Math.max(60, B);
+    if (type === 'white') {
+      W.makePeace(world, a, b);
+      return { ok: true, msg: '白和平：双方无条件停火' };
+    }
+    if (ratio < 1.15) {
+      if (Math.random() < 0.3) {
+        W.makePeace(world, a, b);
+        return { ok: true, msg: nb.name + ' 勉强接受停战' };
+      }
+      return { ok: false, msg: nb.name + ' 拒绝条件：你现在打不动它' };
+    }
+    if (type === 'gold') {
+      var ask = Math.min(Math.round((nb.gold || 0) * 0.55) + 60, 420);
+      nb.gold = Math.max(0, (nb.gold || 0) - ask);
+      na.gold = (na.gold || 0) + ask;
+      W.makePeace(world, a, b);
+      world.rel[pairKey(a, b)] = -55;
+      return { ok: true, msg: '获得赔款 ' + ask + ' 金' };
+    }
+    if (type === 'land') {
+      if (nb.featCount <= 1) return { ok: false, msg: nb.name + ' 只剩最后一块地，拒绝割地' };
+      var f = transferFeat(world, b, a);
+      W.makePeace(world, a, b);
+      world.rel[pairKey(a, b)] = -80;
+      return { ok: true, msg: '割得 ' + (f ? (nb.name + '·' + (f.z || '领土')) : '一块领土') };
+    }
+    return { ok: false, msg: '未知条件' };
+  };
+
+  // ---------------- 存 / 读 ----------------
+  W.serialize = function (world) {
+    var nat = {}, own = {}, rel = {};
+    Object.keys(world.nations).forEach(function (k) {
+      var n = world.nations[k];
+      nat[k] = [n.pop, n.troops, n.reserve, n.tech, n.alive ? 1 : 0, n.featCount,
+        n.homeCount, n.warDays || 0, Math.round(n.gold || 0), Math.round((n.fatigue || 0) * 1000),
+        n.cool || 0, Math.round(n.maxT || 0), n.capital[0], n.capital[1]];
+    });
+    for (var i = 0; i < world.feats.length; i++) own[world.feats[i].f] = world.feats[i].own;
+    for (var k2 in world.rel) rel[k2] = world.rel[k2];
+    var wars = [], allies = [];
+    for (var k3 in world.wars) if (world.wars[k3]) wars.push(k3);
+    for (var k4 in world.allies) if (world.allies[k4]) allies.push(k4);
+    return {
+      v: 1, era: world.era, day: world.day, player: world.player, over: world.over,
+      nextArmy: world.nextArmy, nat: nat, own: own, rel: rel, wars: wars, allies: allies,
+      armies: world.armies.map(function (a) {
+        return [a.owner, +a.lon.toFixed(2), +a.lat.toFixed(2), Math.round(a.troops), Math.round(a.max), a.tf, +a.siege.toFixed(3), a.retreat ? 1 : 0];
+      }),
+      log: world.log.slice(-10)
+    };
+  };
+
+  W.restore = function (save) {
+    if (!save || !save.own || !save.nat) return null;
+    var world = W.init(save.era, null);
+    world.day = save.day || 0;
+    world.player = save.player || null;
+    world.over = !!save.over;
+    world.nextArmy = save.nextArmy || 1;
+    // 领土归属
+    for (var i = 0; i < world.feats.length; i++) {
+      var f = world.feats[i];
+      var o = save.own[f.f];
+      if (o && world.nations[o]) f.own = o;
+    }
+    // 国家数值
+    Object.keys(save.nat).forEach(function (k) {
+      var n = world.nations[k];
+      if (!n) return;
+      var v = save.nat[k];
+      n.pop = v[0]; n.troops = v[1]; n.reserve = v[2]; n.tech = v[3];
+      n.alive = !!v[4]; n.homeCount = v[6]; n.warDays = v[7];
+      n.gold = v[8]; n.fatigue = v[9] / 1000; n.cool = v[10];
+      n.maxT = v[11]; n.capital = [v[12], v[13]];
+      n.featCount = 0;
+    });
+    // 重新统计
+    for (var j = 0; j < world.feats.length; j++) {
+      var ff = world.feats[j], nn = world.nations[ff.own];
+      if (nn) nn.featCount++;
+      world.owners[ff.f] = ff.own;
+      ff.isCap = false;
+    }
+    Object.keys(world.nations).forEach(function (k) {
+      var n = world.nations[k];
+      if (!n.featCount) n.alive = false;
+      if (!n.maxT) n.maxT = Math.max(n.troops, 200);
+      // 首都锚点重算
+      var bd = 1e9, bf = null;
+      for (var q = 0; q < world.feats.length; q++) {
+        var fq = world.feats[q];
+        if (fq.own !== k) continue;
+        var d = distLonLat(fq.c, n.capital);
+        if (d < bd) { bd = d; bf = fq; }
+      }
+      if (bf) { bf.isCap = true; n.anchor = bf.c; } else { n.anchor = n.capital; }
+    });
+    // 军队
+    world.armies = (save.armies || []).filter(function (a) { return world.nations[a[0]]; }).map(function (a) {
+      return { id: world.nextArmy++, owner: a[0], lon: a[1], lat: a[2], troops: a[3], max: a[4],
+        tf: a[5], siege: a[6], fighting: false, retreat: !!a[7] };
+    });
+    // 外交
+    world.wars = Object.create(null);
+    world.allies = Object.create(null);
+    (save.wars || []).forEach(function (k) {
+      var p = k.split('|');
+      if (world.nations[p[0]] && world.nations[p[1]] && world.nations[p[0]].alive && world.nations[p[1]].alive) world.wars[k] = true;
+    });
+    (save.allies || []).forEach(function (k) {
+      var p = k.split('|');
+      if (world.nations[p[0]] && world.nations[p[1]]) world.allies[k] = true;
+    });
+    world.rel = Object.create(null);
+    Object.keys(save.rel || {}).forEach(function (k) { world.rel[k] = save.rel[k]; });
+    world.log = (save.log || []).slice(-10);
+    world.pendingPeace = [];
+    buildAdj(world);
+    return world;
+  };
+
+  W.stats = function (world) {
+    var alive = 0, wars = 0, armies = 0, biggest = null;
+    Object.keys(world.nations).forEach(function (k) {
+      var n = world.nations[k];
+      if (n.alive) { alive++; if (!biggest || n.featCount > biggest.featCount) biggest = n; }
+    });
+    for (var k in world.wars) if (world.wars[k]) wars++;
+    armies = world.armies.length;
+    return { alive: alive, wars: wars, armies: armies, biggest: biggest };
+  };
+
+  global.WW_ENGINE = W;
+  if (typeof module !== 'undefined' && module.exports) module.exports = W;
+})(typeof window !== 'undefined' ? window : globalThis);
