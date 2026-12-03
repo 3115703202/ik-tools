@@ -6,11 +6,15 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.66 / versionCode 309 |
-| APK 直链 | https://aka.doubaocdn.com/s/jI5KYFDh9v |
-| APK 大小 / MD5 | 42.2 MB / `84b78edfebd44b55b7e169c675f67358` |
-| 官网 | https://aka.doubaocdn.com/s/2wxO2xfHgV |
-| 更新公告 | https://aka.doubaocdn.com/s/eoJ92MZGw7 |
+| 版本 | v5.0.67 / versionCode 310 |
+| APK 直链 | https://aka.doubaocdn.com/s/9MeDwmYHzx |
+| APK 大小 / MD5 | 42.3 MB / `7b998b54f7f25e8c1c16f22eeeb03359` |
+| 官网 | https://aka.doubaocdn.com/s/jKolNGRNXA |
+| 更新公告 | https://aka.doubaocdn.com/s/qNiGVRpvSm |
+| 版本清单 | https://aka.doubaocdn.com/s/5MjrSevO4U |
+| OTA 配置 | https://aka.doubaocdn.com/s/j14q40kcCi |
+
+本版重点：世界大战模拟扩展 28 项玩法（历史事件链、新手引导、三档难度、科技树四分支、内政建设、将领、战报时间轴、结局评级 S/A/B/C、三存档槽、国家详情、战线、谈判界面、内战分裂、兵种细分、战时简报、领袖机制、战争分数、撤销、存档导入导出、观战推演、旗帜图鉴与亡国档案、历史准确模式、时间轴回放、地图着色、国家搜索、区域聚焦、阶段任务、盟友背叛）。
 
 ## 仓库内容
 
