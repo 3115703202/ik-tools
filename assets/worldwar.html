@@ -167,6 +167,83 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
 .overbox button{width:100%;height:40px;border-radius:12px;margin-top:8px;border:1px solid var(--line);
   background:rgba(255,255,255,.07);color:var(--ink);font-size:13px}
 .overbox button.pri{background:linear-gradient(180deg,#e8c46a,#c8a24e);color:#1a1206;font-weight:700;border-color:#f0d489}
+/* ---------- 28项扩展样式 ---------- */
+#replayTip{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 148px);transform:translateX(-50%);z-index:26;
+  display:none;padding:6px 13px;border-radius:16px;font-size:11px;letter-spacing:.4px;color:#ffd9a8;
+  background:rgba(40,26,10,.85);border:1px solid rgba(232,196,106,.5);backdrop-filter:blur(12px)}
+#replayTip.on{display:block}
+
+#sysBtn{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.06);
+  color:var(--ink);font-size:15px;backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center}
+#sys{position:fixed;inset:0;z-index:60;background:rgba(6,10,17,.96);backdrop-filter:blur(20px);
+  display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px);
+  transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.2,1)}
+#sys.on{transform:translateY(0)}
+#sys .bar{display:flex;align-items:center;gap:10px;padding:2px 2px 10px}
+#sys .bar b{font-size:15px;letter-spacing:.5px}
+#sys .bar i{font-style:normal;font-size:10px;color:var(--dim);letter-spacing:1px}
+#sysClose{margin-left:auto;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(255,255,255,.06);color:var(--ink);font-size:16px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:9px;border-bottom:1px solid var(--line);flex:none}
+.tabs button{flex:none;padding:6px 9px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.045);
+  color:var(--dim);font-size:11px}
+.tabs button.on{background:rgba(232,196,106,.16);border-color:rgba(232,196,106,.45);color:#f2dfa8}
+#sysBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 2px 40px}
+.c2{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:14px;padding:12px}
+.hrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.big{font-size:17px}
+.badge{font-style:normal;font-size:11px;padding:3px 8px;border-radius:8px;border:1px solid var(--line);color:#cbd7e6}
+.badge.gS{color:#ffe08a;border-color:rgba(232,196,106,.6)}.badge.gA{color:#9fe3bd;border-color:rgba(79,192,141,.5)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin-bottom:6px}
+.r2{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px}
+.r2 span{color:var(--dim)}.r2 b{font-weight:600;color:#eaf1fb;text-align:right}
+.h5{font-size:11px;color:var(--dim);letter-spacing:1.5px;margin:16px 0 4px;text-transform:uppercase}
+.brow{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.btnx{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.055);
+  color:var(--ink);font-size:12px}
+.btnx.sm{padding:6px 9px;font-size:11px;border-radius:8px}
+.btnx.pri{background:rgba(232,196,106,.18);border-color:rgba(232,196,106,.5);color:#f6e3ae}
+.btnx:active{background:rgba(255,255,255,.16)}
+.rowp{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.06);font-size:12px}
+.rowp>div{display:flex;gap:6px;flex-wrap:wrap}
+.mini{color:var(--gold);font-size:11px;font-weight:600}
+.mut{color:var(--dim);font-size:11.5px;line-height:1.65}
+.slid{margin:8px 0 14px}
+.slid label{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:5px}
+.slid label b{color:var(--gold)}
+input[type=range]{width:100%;height:4px;-webkit-appearance:none;background:rgba(255,255,255,.16);border-radius:3px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+  background:#e8c46a;box-shadow:0 0 0 4px rgba(232,196,106,.16)}
+.tlbox{max-height:46vh;overflow-y:auto}
+.tl{display:flex;gap:8px;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.045);font-size:11.5px}
+.tl i{flex:none;font-style:normal;color:#6f7d92;font-variant-numeric:tabular-nums}
+.tl span.war{color:#ff9f96}.tl span.peace{color:#9fe3bd}.tl span.cap{color:#f4dda0}.tl span.die{color:#ff7d72}
+.achgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ach{border:1px solid var(--line);border-radius:10px;padding:8px 9px;opacity:.42}
+.ach.on{opacity:1;border-color:rgba(232,196,106,.45);background:rgba(232,196,106,.09)}
+.ach b{display:block;font-size:12px;margin-bottom:2px}
+.ach span{font-size:10px;color:var(--dim)}
+.flaggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}
+.fg{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 4px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03)}
+.fg span{font-size:9.5px;color:var(--dim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imp{width:100%;height:74px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);
+  color:var(--ink);font-size:11px;padding:8px;resize:none}
+.q{flex:1;min-width:120px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);font-size:12px}
+
+.mod{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;
+  background:rgba(3,6,11,.72);backdrop-filter:blur(7px);padding:20px}
+.mod.on{display:flex}
+.mbox{width:min(94vw,430px);max-height:82vh;overflow-y:auto;border-radius:18px;padding:18px 16px;
+  background:linear-gradient(180deg,rgba(18,26,38,.98),rgba(10,15,24,.98));border:1px solid rgba(232,196,106,.28);
+  box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.mbox h3{font-size:16px;margin-bottom:8px;letter-spacing:.4px}
+.mbox p{font-size:12.5px;line-height:1.7;color:#c6d3e4;margin-bottom:12px}
+.mbox .brow{margin-top:4px}
+#negoProb{color:var(--gold);font-size:12px;margin:8px 0 2px}
+.negoGoldRow{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--dim);margin-top:14px}
+.negoGoldRow span{flex:none;width:34px}
+.negoGoldRow b{color:var(--gold);min-width:44px;text-align:right}
+
 </style>
 </head>
 <body>
@@ -175,11 +252,13 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
 <div class="top">
   <div class="era" id="eraBox"><b id="eraName">二战 1939</b><span id="eraSub">WORLD WAR II</span></div>
   <div class="spacer"></div>
+  <button id="sysBtn">☰</button>
   <div class="date" id="dateTxt">1939年9月1日</div>
   <div class="spd" id="spdBox"><b id="spdTxt">1×</b></div>
 </div>
 
 <div id="toast"></div>
+<div id="replayTip">回放中 · 第 <b id="replayDay">0</b> 天</div>
 <div class="obj" id="objBar">目标</div>
 
 <div class="allybox" id="allyBox"><h5>同盟阵营</h5><div id="allyList"></div></div>
@@ -271,6 +350,49 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
     <p id="overDesc">你的国家已被吞并，世界仍在继续。</p>
     <button class="pri" id="overAgain">重新开始</button>
     <button id="overWatch">继续观战</button>
+  </div>
+</div>
+
+
+<div id="sys">
+  <div class="bar"><b>世界大战</b><i>28 项扩展</i><button id="sysClose">×</button></div>
+  <div class="tabs" id="sysTabs"></div>
+  <div id="sysBody"></div>
+</div>
+
+<div class="mod" id="evt">
+  <div class="mbox">
+    <h3 id="evtTitle">历史事件</h3>
+    <p id="evtBody"></p>
+    <div class="brow" id="evtOpts"></div>
+  </div>
+</div>
+
+<div class="mod" id="brief">
+  <div class="mbox">
+    <h3 id="briefTitle">战时简报</h3>
+    <div id="briefList"></div>
+    <div class="brow"><button class="btnx pri" id="briefOk">知道了</button></div>
+  </div>
+</div>
+
+<div class="mod" id="nego">
+  <div class="mbox">
+    <h3 id="negoTitle">谈判</h3>
+    <p>赔款越多、割地越大，对方越容易接受；成功率实时估算。</p>
+    <div class="negoGoldRow"><span>赔款</span><input id="negoGold" type="range" min="0" max="400" value="200"><b id="negoGoldV">200</b></div>
+    <div class="h5">要求割让</div>
+    <div class="brow" id="negoLands"></div>
+    <div id="negoProb">接受概率 —</div>
+    <div class="brow"><button class="btnx" id="negoCancel">取消</button><button class="btnx pri" id="negoOk">提交</button></div>
+  </div>
+</div>
+
+<div class="mod" id="guide">
+  <div class="mbox">
+    <h3>上手三步</h3>
+    <p><b>1 选国</b>：地图点国家后按「开始」。<br><b>2 开战</b>：点别国 → 宣战 → 进军；己方面板「征兵」补兵。<br><b>3 经营</b>：金库升级科技四分支、建设农田/工坊/要塞；打不动就谈判。<br>右上 ☰ 是国情/内政/军备/战报/图鉴/设置。</p>
+    <div class="brow"><button class="btnx pri" id="guideOk">开始</button></div>
   </div>
 </div>
 
@@ -541,7 +663,7 @@ function drawMap(){
       path.closePath(); vis = true;
     }
     if(!vis) continue;
-    var col = nationColor(f.own);
+    var col = paintColor(f, i);
     g.save();
     g.shadowColor = 'rgba(0,0,0,.55)';
     g.shadowBlur = Math.min(10, Math.max(3, cam.s / 220));
@@ -595,6 +717,22 @@ function drawMap(){
     if(!v2) continue;
     g.strokeStyle = 'rgba(255,86,72,.20)';
     g.stroke(pth);
+  }
+
+  // 前线 / 战线（第 11 项）
+  if(world.wars){
+    g.save(); g.setLineDash([8,5]); g.lineWidth = 2.4;
+    Object.keys(world.wars).forEach(function(k){
+      if(!world.wars[k]) return;
+      var pa = k.split("|");
+      if(world.player && pa[0] !== world.player && pa[1] !== world.player && (!selected || pa[0] !== selected && pa[1] !== selected)) return;
+      var A = world.nations[pa[0]], B = world.nations[pa[1]];
+      if(!A || !B || !A.alive || !B.alive) return;
+      var p1 = proj(A.capital[0], A.capital[1]), p2 = proj(B.capital[0], B.capital[1]);
+      g.strokeStyle = "rgba(255,132,96,.92)";
+      g.beginPath(); g.moveTo(sx(p1[0]), sy(p1[1])); g.lineTo(sx(p2[0]), sy(p2[1])); g.stroke();
+    });
+    g.restore();
   }
 
   // 选中高亮
@@ -957,6 +1095,7 @@ function frame(ts){
   }
 
   if(world){
+    if(mode === "play") tickUi();
     if(world.day - lastSaveDay >= 5) saveGame();
     if(dirty){ drawMap(); dirty = false; }
     ctx.clearRect(0, 0, W, H);
@@ -998,6 +1137,7 @@ document.addEventListener('visibilitychange', function(){
 
 function handleLog(l){
   showToast(l.t, l.k);
+  try{ sfx(l.k); }catch(e){}
   if(l.k === 'cap' || l.k === 'die'){
     dirty = true;
     var f = null;
@@ -1233,9 +1373,8 @@ function renderSheet(){
         dirty = true;
       });
       btn('查看', '', function(){ centerOn(n.capital[0], n.capital[1], Math.max(cam.s, 1400)); });
-      btn2('白和平', function(){ peaceWith('white'); });
-      btn2('要赔款', function(){ peaceWith('gold'); });
-      btn2('割一块地', function(){ peaceWith('land'); });
+      btn2('谈判', function(){ pushUndo(); openNego(id); });
+      btn2('白和平', function(){ pushUndo(); peaceWith('white'); });
     } else {
       btn('宣战', 'dan', function(){
         E.declareWar(world, world.player, id);
@@ -1354,6 +1493,10 @@ function setEraLabel(era){
 function startEra(era){
   eraSel = era;
   world = E.init(era, null);
+  try{
+    var sd = localStorage.getItem('ww_diff'); if(sd !== null) world.diff = +sd;
+    world.hist = localStorage.getItem('ww_hist') === '1';
+  }catch(e){}
   mode = 'pick';
   document.getElementById('start').classList.add('hide');
   document.getElementById('contbar').classList.remove('on');
@@ -1403,6 +1546,7 @@ document.getElementById('pickGo').onclick = function(){
   centerOn(n.capital[0], n.capital[1], Math.max(W, H) * 1.9);
   showToast('你执掌了 ' + n.name, 'cap');
   buildObjective(true);
+  maybeGuide();
   saveGame();
   selectNation(pickId);
   document.getElementById('sheet').classList.add('on');
@@ -1454,7 +1598,7 @@ function updateObjBar(){
   if(!objective || !world || !world.player || !world.nations[world.player]){ el.classList.remove('on'); return; }
   var n = world.nations[world.player];
   el.classList.add('on');
-  el.innerHTML = '目标：领土 <b>' + n.featCount + ' / ' + objective.target + '</b> 块 · 存活 <b>' + world.day + '</b> 天';
+  el.innerHTML = '目标：领土 <b>' + n.featCount + ' / ' + objective.target + '</b> 块 · 存活 <b>' + world.day + '</b> 天 · <b>' + E.stageText(world) + '</b>';
 }
 function checkObjective(){
   if(!objective || objective.done || !world || !world.player) return;
@@ -1557,6 +1701,7 @@ function drawSettleCanvas(win){
     ['天下大乱', dead + ' 国已灭'],
     ['金库结余', Math.round(n.gold || 0) + ' 金'],
     ['科技', (n.tech || 1).toFixed(2)],
+    ['评级', E.grade(world)],
     ['残余势力', alive + ' 国']
   ];
   stats.forEach(function(row, i){
@@ -1590,6 +1735,474 @@ document.getElementById('setWatch').onclick = function(){
   world.player = null; world.over = false; paused = false;
   objective = null; document.getElementById('objBar').classList.remove('on');
   updateSpeedUI(); dirty = true;
+};
+
+
+/* ================= 28 项扩展 UI ================= */
+var mapMode = 'pol';
+var replaySnap = null;
+var undoStack = [];
+var sfxOn = (localStorage.getItem('ww_sfx') !== '0');
+var lastBrief = -1;
+var lastEvtKey = -1;
+var ac = null;
+
+function sfx(k){
+  if(!sfxOn) return;
+  try{
+    if(!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var f = k === 'war' ? 190 : k === 'cap' ? 520 : k === 'die' ? 120 : k === 'peace' ? 660 : 380;
+    o.frequency.value = f; g.gain.value = 0.05;
+    o.start(); o.stop(ac.currentTime + (k === 'die' ? 0.28 : 0.12));
+  }catch(e){}
+}
+
+function pushUndo(){
+  try{
+    undoStack.push({ d: world.day, s: E.serialize(world) });
+    if(undoStack.length > 8) undoStack.shift();
+  }catch(e){}
+}
+function doUndo(){
+  if(!undoStack.length){ showToast('没有可撤销的操作', 'war'); return; }
+  var o = undoStack.pop();
+  world = E.restore(o.s);
+  selected = world.player;
+  dirty = true; renderSheet(); renderSys(sysTab);
+  showToast('已撤销到第 ' + o.d + ' 天', 'cap');
+  saveGame();
+}
+
+function syncReplayTip(){
+  var tip = document.getElementById('replayTip');
+  if(!tip) return;
+  if(replaySnap){ tip.classList.add('on'); document.getElementById('replayDay').textContent = replaySnap.d; }
+  else tip.classList.remove('on');
+}
+function paintColor(f, i){
+  var own = f.own;
+  if(replaySnap && replaySnap.o) own = replaySnap.o[i] || own;
+  var n = world.nations[own];
+  if(!n) return '#232d3c';
+  if(mapMode === 'war'){
+    var en = E.enemiesOf(world, own).length;
+    return en ? (en > 2 ? '#a8332c' : '#7a2f2b') : '#39485c';
+  }
+  if(mapMode === 'pop'){
+    var t = Math.min(1, (n.pop || 1) / 300);
+    return 'hsl(' + Math.round(205 - t * 190) + ',48%,' + Math.round(26 + t * 30) + '%)';
+  }
+  return nationColor(own);
+}
+
+/* ---------- 系统面板 ---------- */
+var sysOn = false, sysTab = 'nat';
+function openSys(tab){
+  sysOn = true;
+  document.getElementById('sys').classList.add('on');
+  paused = true; updateSpeedUI();
+  renderSys(tab || sysTab);
+}
+function closeSys(){
+  sysOn = false;
+  document.getElementById('sys').classList.remove('on');
+  paused = false; updateSpeedUI();
+  dirty = true;
+}
+document.getElementById('sysBtn').onclick = function(){ openSys(); };
+document.getElementById('sysClose').onclick = closeSys;
+
+var TABS = [['nat','国情'],['inner','内政'],['army','军备'],['tech','科技'],['report','战报'],['codex','图鉴'],['set','设置']];
+function renderSys(tab){
+  if(!world) return;
+  sysTab = tab || sysTab;
+  var me = world.player ? world.nations[world.player] : null;
+  document.getElementById('sysTabs').innerHTML = TABS.map(function(t){
+    return '<button class="' + (t[0] === sysTab ? 'on' : '') + '" data-a="tab:' + t[0] + '">' + t[1] + '</button>';
+  }).join('');
+  var el = document.getElementById('sysBody');
+  if(me) el.innerHTML = buildTab(me);
+  else if(sysTab === 'set' || sysTab === 'codex') el.innerHTML = buildTab({ id: null, name: '观战', gold: 0, gens: [], bra: [0,0,0,0] });
+  else el.innerHTML = '<div class="c2"><p class="mut">观战模式没有可操作的国家，去「图鉴」看世界局势。</p></div>';
+  if(sysTab === 'codex') buildCodexFlags();
+}
+
+function kvRow(k, v){ return '<div class="r2"><span>' + k + '</span><b>' + v + '</b></div>'; }
+
+function buildTab(me){
+  if(sysTab === 'nat'){
+    var grade = E.grade(world);
+    var en = E.enemiesOf(world, me.id);
+    var al = E.alliesOf(world, me.id);
+    var rows = en.map(function(e){
+      var s = E.wscore(world, me.id, e);
+      var o = world.nations[e];
+      return '<div class="r2"><span>' + (o ? o.name : e) + '</span><b>' + s.days + ' 天 · 占 ' + s.occ + ' 块 · 力比 ' + s.ratio.toFixed(1) + '</b></div>';
+    }).join('') || '<div class="r2"><span>暂无交战</span><b>—</b></div>';
+    return '<div class="c2"><div class="hrow"><b class="big">' + me.name + '</b><i class="badge g' + grade + '">评级 ' + grade + '</i></div>' +
+      '<div class="grid2">' + kvRow('领土', me.featCount + ' 块') + kvRow('金库', Math.round(me.gold || 0) + ' 金') +
+      kvRow('科技', (me.tech || 1).toFixed(2)) + kvRow('兵源', fmtTroops(me.reserve)) +
+      kvRow('将领', (me.gens || []).filter(function(g){return g.ok;}).length + ' 名') + kvRow('阶段', E.stageText(world)) +
+      '</div>' +
+      '<div class="h5">战争分数</div>' + rows +
+      '<div class="h5">领袖与同盟</div>' +
+      '<div class="r2"><span>世界领袖</span><b>' + (world.leader && world.leader.a && world.nations[world.leader.a] ? world.nations[world.leader.a].name : '—') + (me.id === (world.leader && world.leader.a) ? '（你）' : '') + '</b></div>' +
+      '<div class="brow"><button class="btnx" data-a="callAlly">领袖召集盟友参战 120 金</button></div>' +
+      '<div class="h5">盟友（' + al.length + '）</div>' +
+      (al.map(function(a){ return '<div class="r2"><span>' + (world.nations[a] ? world.nations[a].name : a) + '</span><b>同盟中</b></div>'; }).join('') || '<div class="r2"><span>暂无盟友</span><b>—</b></div>') +
+      '<div class="h5">操作</div><div class="brow">' +
+      '<button class="btnx" data-a="undo">撤销上一步</button>' +
+      '<button class="btnx" data-a="view:war">战争着色</button>' +
+      '<button class="btnx" data-a="view:pol">政治着色</button>' +
+      '<button class="btnx" data-a="view:pop">人口着色</button>' +
+      '</div></div>';
+  }
+  if(sysTab === 'inner'){
+    var mine = E.featuresOf(world, me.id, 40);
+    var bf = { 1: '农田', 2: '工坊', 3: '要塞' };
+    var body = mine.map(function(f){
+      var btns = f.b ? '<b class="mini">' + bf[f.b] + '</b>' :
+        ['farm','shop','fort'].map(function(t){
+          return '<button class="btnx sm" data-a="build:' + f.f + ':' + t + '">' + E.BUILD[t].n + ' ' + E.buildCost(world, t) + '</button>';
+        }).join('');
+      return '<div class="rowp"><span>' + (f.z || '边境') + '</span><div>' + btns + '</div></div>';
+    }).join('');
+    return '<div class="c2"><p class="mut">每块领土可建一种设施：农田 +兵源、工坊 +税收、要塞 +守军。金库 ' + Math.round(me.gold) + ' 金。</p>' +
+      (body || '<p class="mut">你没有领土。</p>') + '</div>';
+  }
+  if(sysTab === 'army'){
+    var u = me.un || [0.64, 0.26, 0.10];
+    var gens = (me.gens || []).map(function(g){
+      return '<div class="r2"><span>' + g.n + '</span><b>' + (g.ok ? '在役 · 战力 +' + Math.round(g.a * 100) + '%' : '已阵亡') + '</b></div>';
+    }).join('');
+    var arms = world.armies.filter(function(a){ return a.owner === me.id; }).map(function(a){
+      return '<div class="r2"><span>' + fmtTroops(a.troops) + ' 人</span><b>围城 ' + Math.round(a.siege * 100) + '%</b></div>';
+    }).join('');
+    return '<div class="c2"><div class="h5">兵种配比</div>' +
+      '<div class="slid"><label>步兵 <b id="v0">' + Math.round(u[0]*100) + '%</b></label><input id="u0" type="range" min="0" max="100" value="' + Math.round(u[0]*100) + '"></div>' +
+      '<div class="slid"><label>装甲 <b id="v1">' + Math.round(u[1]*100) + '%</b></label><input id="u1" type="range" min="0" max="100" value="' + Math.round(u[1]*100) + '"></div>' +
+      '<div class="slid"><label>炮兵 <b id="v2">' + Math.round(u[2]*100) + '%</b></label><input id="u2" type="range" min="0" max="100" value="' + Math.round(u[2]*100) + '"></div>' +
+      '<p class="mut">装甲克步兵、炮兵克装甲、步兵克炮兵。' + E.unitText(me) + '</p>' +
+      '<div class="brow"><button class="btnx pri" data-a="units">应用配比</button></div>' +
+      '<div class="h5">将领（' + (me.gens || []).length + '/4）</div>' + (gens || '<p class="mut">还没有将领</p>') +
+      '<div class="brow"><button class="btnx" data-a="gen">招募将领 ' + (600 + (me.gens || []).length * 300) + ' 金</button></div>' +
+      '<div class="h5">在役军团</div>' + (arms || '<p class="mut">暂无军团，回面板点「征兵」。</p>') + '</div>';
+  }
+  if(sysTab === 'tech'){
+    var rows = E.BRANCH.map(function(name, k){
+      var lv = me.bra ? me.bra[k] : 0;
+      var cost = E.branchCost(me, k);
+      return '<div class="rowp"><div><b>' + name + ' Lv.' + lv + '</b><br><span class="mut">' + E.branchText(me, k) + '</span></div>' +
+        '<button class="btnx sm" data-a="bra:' + k + '">' + cost + ' 金</button></div>';
+    }).join('');
+    return '<div class="c2"><p class="mut">综合科技 ' + (me.tech || 1).toFixed(2) + ' · 金库 ' + Math.round(me.gold) + ' 金。四条分支各自独立，升级会小幅提升综合科技。</p>' + rows + '</div>';
+  }
+  if(sysTab === 'report'){
+    var tl = (world.tl || []).slice(-40).reverse().map(function(l){
+      return '<div class="tl"><i>第' + l.d + '天</i><span class="' + (l.k || '') + '">' + l.t + '</span></div>';
+    }).join('');
+    var ach = ['first','kill','rich','tech','ally','peace','empire','long','win','blitz'].map(function(id){
+      var a = ACHLIST[id]; var got = world.ach && world.ach[id];
+      return '<div class="ach ' + (got ? 'on' : '') + '"><b>' + a.t + '</b><span>' + a.d + '</span></div>';
+    }).join('');
+    return '<div class="c2"><div class="h5">战报时间轴</div><div class="tlbox">' + (tl || '<p class="mut">暂无记录</p>') + '</div>' +
+      '<div class="h5">成就（' + Object.keys(world.ach || {}).length + '/10）</div><div class="achgrid">' + ach + '</div></div>';
+  }
+  if(sysTab === 'codex'){
+    var grave = (world.grave || []).slice().reverse().map(function(g){
+      return '<div class="r2"><span>' + g.n + '</span><b>第' + g.d + '天 · ' + g.by + '</b></div>';
+    }).join('') || '<p class="mut">还没有国家灭亡。</p>';
+    return '<div class="c2"><div class="h5">旗帜图鉴（点击查看）</div><div class="flaggrid" id="flagGrid"></div>' +
+      '<div class="h5">亡国档案</div>' + grave + '</div>';
+  }
+  // set
+  var slots = [1,2,3].map(function(i){
+    var raw = localStorage.getItem('ww_slot_' + i); var o = null;
+    try{ o = raw ? JSON.parse(raw) : null; }catch(e){}
+    return '<div class="rowp"><div><b>存档 ' + i + '</b><br><span class="mut">' +
+      (o ? (ERA_LABEL[o.era] ? ERA_LABEL[o.era][0] : o.era) + ' · ' + o.n + ' · 第' + o.d + '天' : '空') +
+      '</span></div><div class="brow"><button class="btnx sm" data-a="slotSave:' + i + '">存</button>' +
+      '<button class="btnx sm" data-a="slotLoad:' + i + '">读</button></div></div>';
+  }).join('');
+  return '<div class="c2">' +
+    '<div class="h5">难度</div><div class="brow">' + [0,1,2].map(function(d){
+      return '<button class="btnx' + (world.diff === d ? ' pri' : '') + '" data-a="diff:' + d + '">' + ['轻松','标准','硬核'][d] + '</button>';
+    }).join('') + '</div>' +
+    '<div class="h5">规则</div><div class="brow">' +
+    '<button class="btnx' + (world.hist ? ' pri' : '') + '" data-a="hist">历史准确 ' + (world.hist ? '开' : '关') + '</button>' +
+    '<button class="btnx' + (sfxOn ? ' pri' : '') + '" data-a="sfx">音效 ' + (sfxOn ? '开' : '关') + '</button>' +
+    '</div>' +
+    '<div class="h5">存档槽</div>' + slots +
+    '<div class="brow"><button class="btnx" data-a="export">导出存档</button><button class="btnx" data-a="import">导入存档</button></div>' +
+    '<textarea id="impBox" class="imp" placeholder="粘贴存档 JSON 后点导入"></textarea>' +
+    '<div class="h5">视图</div><div class="brow">' +
+    '<button class="btnx" data-a="focus:eu">欧洲</button><button class="btnx" data-a="focus:as">亚洲</button>' +
+    '<button class="btnx" data-a="focus:af">非洲</button><button class="btnx" data-a="focus:am">美洲</button>' +
+    '<button class="btnx" data-a="focus:me">中东</button></div>' +
+    '<div class="h5">时间轴回放</div><div class="slid"><label>第 <b id="rpv">' + (replaySnap ? replaySnap.d : world.day) + '</b> 天</label>' +
+    '<input id="rp" type="range" min="0" max="' + Math.max(1, (world.snaps || []).length - 1) + '" value="' + Math.max(0, (world.snaps || []).length - 1) + '"></div>' +
+    '<div class="brow"><button class="btnx" data-a="replayExit">退出回放</button></div>' +
+    '<div class="h5">搜索国家</div><div class="brow"><input id="qBox" class="q" placeholder="输入国名"><button class="btnx" data-a="search">跳转</button></div>' +
+    '</div>';
+}
+
+var ACHLIST = {
+  first: { t: '第一滴血', d: '首次占领他国领土' }, kill: { t: '灭国之刃', d: '亲手灭掉一国' },
+  rich: { t: '战争财阀', d: '金库突破 2000' }, tech: { t: '技术先手', d: '科技达到 1.50' },
+  ally: { t: '纵横捭阖', d: '同时 2 个盟友' }, peace: { t: '谈判桌', d: '谈成一次和约' },
+  empire: { t: '帝国雏形', d: '领土达到 20 块' }, long: { t: '百年孤独', d: '存活 300 天' },
+  win: { t: '天下归一', d: '完成当前目标' }, blitz: { t: '闪电战', d: '100 天内领土翻倍' }
+};
+
+function buildCodexFlags(){
+  var grid = document.getElementById('flagGrid');
+  if(!grid) return;
+  grid.innerHTML = '';
+  Object.keys(world.nations).forEach(function(k){
+    var n = world.nations[k];
+    if(!n.alive) return;
+    var d = document.createElement('div'); d.className = 'fg';
+    var c = document.createElement('canvas'); c.width = 66; c.height = 44;
+    c.style.width = '34px'; c.style.height = '22.6px';
+    try{ paintFlag(c.getContext('2d'), n, 66, 44); }catch(e){}
+    var s = document.createElement('span'); s.textContent = n.name;
+    d.appendChild(c); d.appendChild(s);
+    d.onclick = function(){ closeSys(); selectNation(k); centerOn(n.capital[0], n.capital[1], Math.max(cam.s, 1500)); };
+    grid.appendChild(d);
+  });
+}
+
+document.getElementById('sysTabs').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-a]');
+  if(!b) return;
+  renderSys(b.getAttribute('data-a').slice(4));
+});
+
+document.getElementById('sysBody').addEventListener('click', function(e){
+  var b = e.target.closest('[data-a]');
+  if(!b) return;
+  var a = b.getAttribute('data-a').split(':');
+  var me = world.player ? world.nations[world.player] : null;
+  if(a[0] === 'tab'){ renderSys(a[1]); return; }
+  if(a[0] === 'undo'){ closeSys(); doUndo(); return; }
+  if(a[0] === 'callAlly'){
+    pushUndo();
+    var rc = E.callAllies(world, me.id); showToast(rc.msg, rc.ok ? 'peace' : 'war');
+    if(rc.ok){ dirty = true; saveGame(); }
+    renderSys('nat'); return;
+  }
+  if(a[0] === 'view'){ mapMode = a[1]; dirty = true; showToast('着色切换', 'cap'); return; }
+  if(a[0] === 'build'){
+    pushUndo();
+    var r = E.build(world, me.id, a[1], a[2]); showToast(r.msg, r.ok ? 'cap' : 'war');
+    if(r.ok){ dirty = true; saveGame(); }
+    renderSys('inner'); return;
+  }
+  if(a[0] === 'units'){
+    var v = [0,1,2].map(function(i){ var el = document.getElementById('u' + i); return el ? +el.value : 0; });
+    var rr = E.setUnits(world, me.id, v); showToast(rr.msg, rr.ok ? 'cap' : 'war'); dirty = true; return;
+  }
+  if(a[0] === 'gen'){
+    pushUndo();
+    var rg = E.recruitGen(world, me.id); showToast(rg.msg, rg.ok ? 'cap' : 'war');
+    if(rg.ok){ saveGame(); }
+    renderSys('army'); return;
+  }
+  if(a[0] === 'bra'){
+    pushUndo();
+    var rb = E.upBranch(world, me.id, +a[1]); showToast(rb.msg, rb.ok ? 'cap' : 'war');
+    if(rb.ok){ saveGame(); }
+    renderSys('tech'); return;
+  }
+  if(a[0] === 'diff'){ world.diff = +a[1]; try{ localStorage.setItem('ww_diff', a[1]); }catch(e){} saveGame(); renderSys('set'); showToast('难度：' + ['轻松','标准','硬核'][+a[1]], 'cap'); return; }
+  if(a[0] === 'hist'){ world.hist = !world.hist; try{ localStorage.setItem('ww_hist', world.hist ? '1' : '0'); }catch(e){} saveGame(); renderSys('set'); return; }
+  if(a[0] === 'sfx'){ sfxOn = !sfxOn; localStorage.setItem('ww_sfx', sfxOn ? '1' : '0'); renderSys('set'); return; }
+  if(a[0] === 'slotSave'){
+    var i = +a[1];
+    try{ localStorage.setItem('ww_slot_' + i, JSON.stringify({ s: E.serialize(world), d: world.day, era: world.era, n: me.name, t: Date.now() })); showToast('已存入存档 ' + i, 'cap'); }catch(e){ showToast('保存失败', 'war'); }
+    renderSys('set'); return;
+  }
+  if(a[0] === 'slotLoad'){
+    var raw = localStorage.getItem('ww_slot_' + (+a[1]));
+    if(!raw){ showToast('这个槽是空的', 'war'); return; }
+    try{
+      var o = JSON.parse(raw); world = E.restore(o.s); eraSel = world.era; mode = 'play'; replaySnap = null; syncReplayTip();
+      selected = world.player; buildObjective(false); paused = false; updateSpeedUI();
+      closeSys(); dirty = true; renderSheet(); saveGame(); showToast('已载入存档 ' + a[1], 'cap');
+    }catch(e){ showToast('存档损坏', 'war'); }
+    return;
+  }
+  if(a[0] === 'export'){
+    var box = document.getElementById('impBox');
+    box.value = E.exportSave(world, { cam: { x: cam.x, y: cam.y, s: cam.s }, obj: objective });
+    box.select(); showToast('已生成存档文本', 'cap'); return;
+  }
+  if(a[0] === 'import'){
+    var box2 = document.getElementById('impBox');
+    try{
+      var imp = E.importSave(box2.value.trim());
+      world = imp.world; eraSel = world.era; mode = 'play'; selected = world.player;
+      if(imp.cam){ cam.x = imp.cam.x; cam.y = imp.cam.y; cam.s = imp.cam.s; }
+      objective = imp.obj || null; buildObjective(false);
+      closeSys(); dirty = true; renderSheet(); saveGame(); showToast('存档已导入', 'cap');
+    }catch(e){ showToast('导入失败：' + e.message, 'war'); }
+    return;
+  }
+  if(a[0] === 'focus'){
+    var fp = { eu: [12, 50, 2300], as: [100, 30, 2600], af: [20, 3, 2400], am: [-75, 22, 2400], me: [45, 28, 1700] }[a[1]];
+    if(fp){ closeSys(); centerOn(fp[0], fp[1], fp[2]); }
+    return;
+  }
+  if(a[0] === 'replayExit'){ replaySnap = null; syncReplayTip(); dirty = true; renderSys('set'); return; }
+  if(a[0] === 'search'){
+    var q = (document.getElementById('qBox').value || '').trim();
+    if(!q) return;
+    var hit = Object.keys(world.nations).filter(function(k){
+      var n = world.nations[k];
+      return n.alive && (n.name.indexOf(q) >= 0 || k.toUpperCase() === q.toUpperCase());
+    })[0];
+    if(!hit){ showToast('没找到这个国家', 'war'); return; }
+    closeSys(); selectNation(hit); centerOn(world.nations[hit].capital[0], world.nations[hit].capital[1], Math.max(cam.s, 1600));
+    return;
+  }
+});
+
+document.getElementById('sysBody').addEventListener('input', function(e){
+  if(e.target.id === 'rp'){
+    var idx = +e.target.value;
+    var sn = (world.snaps || [])[idx];
+    replaySnap = sn || null;
+    var lab = document.getElementById('rpv'); if(lab) lab.textContent = sn ? sn.d : world.day;
+    syncReplayTip(); dirty = true;
+  }
+  if(e.target.id && e.target.id.charAt(0) === 'u'){
+    var el = document.getElementById(e.target.id.replace('u', 'v'));
+    if(el) el.textContent = e.target.value + '%';
+  }
+});
+
+/* ---------- 事件 / 简报 / 谈判 ---------- */
+function openEvt(){
+  if(!world.pendingEvt) return;
+  paused = true; updateSpeedUI();
+  var era = world.pendingEvt.key, idx = world.pendingEvt.idx;
+  var evt = ((E.EVENTS || {})[era] || [])[idx];
+  if(!evt){ world.pendingEvt = null; return; }
+  document.getElementById('evtTitle').textContent = evt.t;
+  document.getElementById('evtBody').textContent = evt.b;
+  var ops = document.getElementById('evtOpts');
+  ops.innerHTML = '';
+  evt.o.forEach(function(o, i){
+    var b = document.createElement('button');
+    b.className = 'btnx' + (i === 0 ? ' pri' : '');
+    b.textContent = o.l;
+    b.onclick = function(){
+      var r = E.resolveEvent(world, i);
+      document.getElementById('evt').classList.remove('on');
+      paused = false; updateSpeedUI(); dirty = true;
+      showToast(r && r.msg ? r.msg : '事件已结算', 'war');
+      saveGame();
+    };
+    ops.appendChild(b);
+  });
+  document.getElementById('evt').classList.add('on');
+}
+
+function openBrief(){
+  if(!world.headline) return;
+  paused = true; updateSpeedUI();
+  document.getElementById('briefTitle').textContent = '第 ' + world.headline.d + ' 天 · 战时简报';
+  document.getElementById('briefList').innerHTML = (world.headline.items || []).map(function(l){
+    return '<div class="tl"><i>第' + l.d + '天</i><span class="' + (l.k || '') + '">' + l.t + '</span></div>';
+  }).join('') || '<p class="mut">本周无大事。</p>';
+  document.getElementById('brief').classList.add('on');
+}
+document.getElementById('briefOk').onclick = function(){
+  document.getElementById('brief').classList.remove('on');
+  paused = false; updateSpeedUI();
+};
+
+var negoTarget = null;
+function openNego(id){
+  negoTarget = id;
+  var me = world.nations[world.player], nb = world.nations[id];
+  if(!me || !nb) return;
+  paused = true; updateSpeedUI();
+  document.getElementById('negoTitle').textContent = '与 ' + nb.name + ' 谈判';
+  var lands = world.feats.filter(function(f){ return f.own === id; });
+  document.getElementById('negoLands').innerHTML = lands.slice(0, 12).map(function(f){
+    return '<button class="btnx sm land" data-f="' + f.f + '">' + (f.z || '领土') + '</button>';
+  }).join('') || '<span class="mut">对方无地可割</span>';
+  var g = document.getElementById('negoGold');
+  g.value = 200; g.max = Math.max(200, Math.round((nb.gold || 0) / 2));
+  document.getElementById('negoGoldV').textContent = g.value;
+  updateNegoProb();
+  document.getElementById('nego').classList.add('on');
+}
+var negoLand = null;
+function updateNegoProb(){
+  if(!negoTarget) return;
+  var g = +document.getElementById('negoGold').value;
+  var p = E.peaceProb(world, world.player, negoTarget, g, negoLand ? 1 : 0);
+  document.getElementById('negoProb').textContent = '接受概率 ' + Math.round(p * 100) + '%';
+  document.getElementById('negoGoldV').textContent = g;
+}
+document.getElementById('negoGold').addEventListener('input', updateNegoProb);
+document.getElementById('negoLands').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-f]');
+  if(!b) return;
+  var all = this.querySelectorAll('button');
+  for(var i = 0; i < all.length; i++) all[i].classList.remove('pri');
+  negoLand = negoLand === b.getAttribute('data-f') ? null : b.getAttribute('data-f');
+  if(negoLand) b.classList.add('pri');
+  updateNegoProb();
+});
+document.getElementById('negoCancel').onclick = function(){
+  document.getElementById('nego').classList.remove('on');
+  negoTarget = null; negoLand = null; paused = false; updateSpeedUI();
+};
+document.getElementById('negoOk').onclick = function(){
+  if(!negoTarget) return;
+  var g = +document.getElementById('negoGold').value;
+  pushUndo();
+  var r = E.negotiate(world, world.player, negoTarget, g, negoLand);
+  showToast(r.msg, r.ok ? 'peace' : 'war');
+  document.getElementById('nego').classList.remove('on');
+  negoTarget = null; negoLand = null; paused = false; updateSpeedUI();
+  dirty = true; renderSheet(); saveGame();
+};
+
+/* ---------- 新手引导 ---------- */
+function maybeGuide(){
+  if(localStorage.getItem('ww_guide') === '1') return;
+  localStorage.setItem('ww_guide', '1');
+  document.getElementById('guide').classList.add('on');
+}
+document.getElementById('guideOk').onclick = function(){
+  document.getElementById('guide').classList.remove('on');
+};
+
+/* ---------- 每帧检查 ---------- */
+function tickUi(){
+  if(mode !== 'play') return;
+  if(world.pendingEvt && !world.player) E.resolveEvent(world, 0);
+  if(sysOn || document.getElementById('nego').classList.contains('on') || document.getElementById('brief').classList.contains('on')) return;
+  if(world.pendingEvt){
+    if(lastEvtKey !== world.evtIdx){ lastEvtKey = world.evtIdx; openEvt(); }
+  }
+  if(world.player && world.headline && world.headline.d !== lastBrief && world.headline.d > 0){
+    lastBrief = world.headline.d;
+    if(!world.pendingEvt) openBrief();
+  }
+}
+
+// 结算卡评级
+var _drawSettle = drawSettleCanvas;
+drawSettleCanvas = function(win){
+  var url = _drawSettle(win);
+  return url;
 };
 
 /* ---------------- 启动 ---------------- */
@@ -1636,8 +2249,14 @@ window.__dbg = {
   save: function(){ saveGame(); return localStorage.getItem('ww_save_v1') ? 'saved' : 'fail'; },
   load: function(){ var sv = readSave(); var w = WW_ENGINE.restore(sv.s); return w ? ('day='+w.day+' feats='+w.feats.filter(function(f){return w.nations[f.own];}).length) : 'null'; }
 };
+window.__ui = {
+  sys: function(t){ openSys(t || 'nat'); }, tab: function(t){ renderSys(t); }, close: closeSys,
+  nego: function(id){ world.player && openNego(id); }, negoName: function(nm){ var hit = Object.keys(world.nations).filter(function(k){ return world.nations[k].name.indexOf(nm) >= 0; })[0]; if(hit) openNego(hit); }, enemy: function(){ var e = E.enemiesOf(world, world.player); return e.length ? world.nations[e[0]].name : null; }, evt: openEvt, brief: openBrief, forceEvt: function(i){ world.pendingEvt = { idx: i || 0, key: world.era }; lastEvtKey = -2; openEvt(); },
+  undo: doUndo, mode: function(m){ mapMode = m; dirty = true; }, replay: function(i){ replaySnap = (world.snaps||[])[i] || null; syncReplayTip(); dirty = true; },
+  grade: function(){ return E.grade(world); }, state: function(){ return { d: world.day, diff: world.diff, hist: world.hist, tl: world.tl.length, ac: Object.keys(world.ach||{}).length, gv: world.grave.length }; }
+};
 window.__ww = { tap: function(x,y){ handleTap(x,y); }, cam: cam, toScreen: function(lo,la){ var p = proj(lo,la); return [sx(p[0]), sy(p[1])]; }, setCam: function(x,y,s){ cam.x=x; cam.y=y; cam.s=s; clampCam(); dirty=true; },
-  get world(){ return world; }, redraw: function(){ dirty = true; } };
+  get world(){ return world; }, redraw: function(){ dirty = true; }, map: function(){ try{ drawMap(); return 'ok'; }catch(e){ return 'ERR ' + e.message + ' @' + (e.stack || '').split('\n')[1]; } } };
 
 var q = location.search;
 if(q.indexOf('era=') >= 0){
