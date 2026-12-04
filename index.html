@@ -508,7 +508,7 @@ footer b{color:var(--muted);font-weight:600}
   <section>
     <div class="sec-head"><div><div class="sec-k">FAQ / 先看这里</div><h2>常见卡点</h2></div><div class="sec-num">06 / FAQ</div></div>
     <div class="faq">
-      <details open><summary>Shizuku 显示「已连接 · 待授权」怎么办？</summary><p>先在 Shizuku 应用管理里把 IK 的开关关掉再打开，回 IK 点「立即授权」。5.0.21 起已修正 attachApplication 事务码（17 → 18）；如果仍是待授权，把 Shizuku 停止再启动一次，服务端版本要和 App 一致。</p></details>
+      <details open><summary>Shizuku 显示「已连接 · 待授权」怎么办？</summary><p>先在 Shizuku 应用管理里把 IK 的开关关掉再打开，回 IK 点「立即授权」。5.0.27 起已修正 attachApplication 事务码（17 → 18）；如果仍是待授权，把 Shizuku 停止再启动一次，服务端版本要和 App 一致。</p></details>
       <details open><summary>Shizuku 里开关开了，IK 还显示待授权？</summary><p>5.0.27 已修。旧版 <b>attachApplication</b> 事务码写成 17，实际 AIDL 是 18，服务端没完成 attach，所以权限一直读不到。新版改回 18，连接要等 <b>bindApplication</b> 回调，授权状态也不再每 2 秒清缓存。装新版后打开无线调试页，等「已连接」再点授权；Shizuku 开关已开的话回 IK 应直接变已授权。</p></details>
       <details open><summary>切换图标后旁边又多一个原版 IK？</summary><p>5.0.26 已修。旧代码启动时只检查前 15 套 alias，选中 Theme/Cloud/Shop/Chat/Map/Mail/Translate/Health 时会被误判成没有启用任何 alias，又打开 Default。现在遍历全部 23 套，只保留当前选中的一套。装新版后重启手机或桌面，已经多出来的旧图标长按删一次即可。</p></details>
       <details open><summary>失控进化房型库 404 怎么办？</summary><p>5.0.25 已修。房型库是内置在 APK 里的单文件页面，之前被 WebView 当成外部本地文件拦掉；现在只放行 <b>android_asset</b>，外部 file:// 仍然拦截。更新到 5.0.25 后直接点房型库即可。</p></details>
