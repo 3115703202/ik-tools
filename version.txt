@@ -1,5 +1,5 @@
-VERSION=v5.0.69
-URL=https://aka.doubaocdn.com/s/uXYYhH4PSL
-CODE=312
-MD5=fc3c5f6d0fd7e377e94ac2fd9e5d22e3
-SIZE=44344307
+VERSION=v5.0.70
+URL=https://aka.doubaocdn.com/s/Dz7WuV9NKK
+CODE=313
+MD5=098b40753337be7629dd54b094420ba6
+SIZE=44351767
