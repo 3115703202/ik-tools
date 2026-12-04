@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.77 / versionCode 320 |
-| APK 直链 | https://aka.doubaocdn.com/s/9fymAA5ULA |
-| APK 大小 / MD5 | 44.42 MB / `6a97a2222fdd6d68a7d46b9ab25653de` |
+| 版本 | v5.0.78 / versionCode 321 |
+| APK 直链 | https://aka.doubaocdn.com/s/5sg7lCOVXz |
+| APK 大小 / MD5 | 45.38 MB / `9f7622361a7159cd32405e7d232c9114` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/VqFTXiiWxW |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/fxxJjRucN9 |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：第二轮复查收尾——下载中心 5 档限速、浏览器标签满自动回收与书签单条删除、广告拦截规则网址热更、我的文件回收站、设备温度/内存实时曲线、应用备份校验与 MD5。
+本版重点：安装器 Failure [null] 修复（预校验/降级提示/可读错误），本地 AI 改流式逐字输出与线程自适应并支持双模型，五子棋可停止思考，房型库搜索收藏，奶蛙提醒，世界大战加载进度，模拟通话圆头像与导出，帧率曲线与 1% Low，应用排序，壁纸模糊暗化，服务器密码，长截图续拼，全景重试，视频选帧与裁剪滑块，自动点击百分比，终端多会话。
 
 ## 仓库内容
 
