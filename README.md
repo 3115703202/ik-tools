@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.78 / versionCode 321 |
-| APK 直链 | https://aka.doubaocdn.com/s/5sg7lCOVXz |
-| APK 大小 / MD5 | 45.38 MB / `9f7622361a7159cd32405e7d232c9114` |
+| 版本 | v5.0.79 / versionCode 322 |
+| APK 直链 | https://aka.doubaocdn.com/s/oKKx5RpgF2 |
+| APK 大小 / MD5 | 44.46 MB / `99a2509430f17698e6cd90ec99869dd5` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/fxxJjRucN9 |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/5wFCtyadIc |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：安装器 Failure [null] 修复（预校验/降级提示/可读错误），本地 AI 改流式逐字输出与线程自适应并支持双模型，五子棋可停止思考，房型库搜索收藏，奶蛙提醒，世界大战加载进度，模拟通话圆头像与导出，帧率曲线与 1% Low，应用排序，壁纸模糊暗化，服务器密码，长截图续拼，全景重试，视频选帧与裁剪滑块，自动点击百分比，终端多会话。
+本版重点：本地 AI 修复 read interrupted 并改逐字符流式可中止；浏览器后台改为关于页隐藏入口、密码可改、连错锁定；黑客系统恢复直接输命令并内置纯模拟文件系统；补齐 23 个功能图标；AI 拍照修 9 处；世界大战「作战指挥台」UI 3.0 与地图性能优化，新增全线进攻；恢复官网 OTA 标记，修复反复弹更新。
 
 ## 仓库内容
 
