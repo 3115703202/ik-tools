@@ -7,15 +7,15 @@
 | 项 | 值 |
 | --- | --- |
 | 版本 | v5.0.77 / versionCode 320 |
-| APK 直链 | https://aka.doubaocdn.com/s/ypegwljns7 |
-| APK 大小 / MD5 | 44.42 MB / `700890804e8cee0c97bd05267a6b674f` |
+| APK 直链 | https://aka.doubaocdn.com/s/9fymAA5ULA |
+| APK 大小 / MD5 | 44.42 MB / `6a97a2222fdd6d68a7d46b9ab25653de` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/VURURpeTWw |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/VqFTXiiWxW |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：第二轮功能复查收尾——下载中心 5 档限速、浏览器标签满自动回收与书签单条删除、广告拦截规则网址热更、我的文件回收站、设备温度/内存实时曲线、应用备份校验与 MD5。
+本版重点：第二轮复查收尾——下载中心 5 档限速、浏览器标签满自动回收与书签单条删除、广告拦截规则网址热更、我的文件回收站、设备温度/内存实时曲线、应用备份校验与 MD5。
 
 ## 仓库内容
 
