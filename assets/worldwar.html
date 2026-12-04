@@ -307,6 +307,18 @@ body.sk-big{ zoom:1.07 }
 body.sk-hand #xbtn{ bottom:calc(env(safe-area-inset-bottom) + 300px) }
 body.sk-hand .side{ bottom:calc(env(safe-area-inset-bottom) + 290px) }
 
+/* 深水区按钮与面板补丁 */
+#xbtn2{ position:fixed; left:58px; bottom:calc(env(safe-area-inset-bottom) + 330px); z-index:26;
+  width:40px;height:40px;border-radius:13px;border:1px solid rgba(120,170,220,.28);
+  background:rgba(11,41,66,.9);color:#cfe6ff;font-size:17px;line-height:1;backdrop-filter:blur(12px); }
+#xbtn2:active{ background:rgba(30,80,120,.95); }
+#xp2{ position:fixed;inset:0;z-index:72;display:none;flex-direction:column;
+  background:linear-gradient(180deg,rgba(8,30,50,.98),rgba(4,16,28,.98));backdrop-filter:blur(20px);color:#e8f2ff }
+#xp2.on{ display:flex; }
+#xp2 .xsec{ background:rgba(255,255,255,.045) }
+.pulse{ animation:pl 1.2s ease-in-out 4; box-shadow:0 0 0 0 rgba(232,196,106,.6) }
+@keyframes pl{ 0%{ box-shadow:0 0 0 0 rgba(232,196,106,.55) } 70%{ box-shadow:0 0 0 14px rgba(232,196,106,0) } 100%{ box-shadow:0 0 0 0 rgba(232,196,106,0) } }
+
 </style>
 </head>
 <body>
@@ -2601,6 +2613,244 @@ function xOverlay(){
 
 window.__x = { open:xOpen, close:xClose, act:xAct, layer:function(k,v){ XL.layers[k]=v===undefined?1:v; dirty=true; }, skin:function(s){ XL.skin=s; xApplySkin(); },
   report:xReport, render:xRender, state:function(){ return { skin:XL.skin, layers:XL.layers, step:XL.step }; } };
+
+/* ================= v5.0.69 UI 扩展层 III ================= */
+var X3 = { filter:'', prov:null, tipShown:0 };
+
+function x3Me(){ return world && world.player ? world.nations[world.player] : null; }
+function x3Tip(t){ var el=document.getElementById('toast'); if(el){ el.textContent=t; el.classList.add('on'); clearTimeout(x3Tip._t); x3Tip._t=setTimeout(function(){ el.classList.remove('on'); },1700); } }
+
+function x3Open(){
+  if(!world) return;
+  paused=true; try{updateSpeedUI();}catch(e){}
+  document.getElementById('xp2').classList.add('on');
+  x3Render();
+}
+function x3Close(){ document.getElementById('xp2').classList.remove('on'); paused=false; try{updateSpeedUI();}catch(e){} dirty=true; }
+
+function x3Row(k,v){ return '<div class="xrow"><span>'+k+'</span><b>'+v+'</b></div>'; }
+
+function x3Render(){
+  var me=x3Me(), el=document.getElementById('x3body'); if(!el) return;
+  var en=me?E.enemiesOf(world,me.id):[], al=me?E.alliesOf(world,me.id):[];
+  var enName=en.length&&world.nations[en[0]]?world.nations[en[0]].name:'无敌国';
+  var alName=al.length&&world.nations[al[0]]?world.nations[al[0]].name:'无盟友';
+  var prov=me&&E.featuresOf(world,me.id,30)[0];
+  var provName=prov?(prov.z||'边境'):'无领土';
+  var votes=window.__x3state||{};
+  el.innerHTML=
+  '<div class="xsec"><h4>外交·条约</h4><div class="xgrid">'+
+    xkv('交战',en.length)+xkv('盟友',al.length)+xkv('附庸',me&&me.vassalOf?1:0)+
+  '</div><div class="xbtns">'+
+   '<button data-x3="pact" data-v="nap">互不侵犯</button>'+
+   '<button data-x3="pact" data-v="def">防御同盟</button>'+
+   '<button data-x3="pact" data-v="off">进攻同盟</button>'+
+   '<button data-x3="allyReq">盟友求兵</button>'+
+   '<button data-x3="allyClaim">盟友索地</button>'+
+   '<button data-x3="ult">最后通牒</button>'+
+   '<button data-x3="conf">多边和会</button>'+
+   '<button data-x3="court">国际裁决</button>'+
+   '<button data-x3="disarm">裁军</button>'+
+   '<button data-x3="lend">租借军援</button>'+
+   '<button data-x3="merc">雇佣兵</button>'+
+   '<button data-x3="buffer">非军事区</button>'+
+   '<button data-x3="vassal">收附庸</button>'+
+   '<button data-x3="exile">流亡政府</button>'+
+   '<button data-x3="decol">殖民地独立</button>'+
+   '<button data-x3="ref">民族公投</button>'+
+   '<button data-x3="civil">内战和谈</button>'+
+   '<button data-x3="coal">盟国制裁</button>'+
+  '</div><p class="xmut">对象：'+enName+' / '+alName+' / '+provName+'。点按钮直接作用于当前最近目标。</p></div>'+
+
+  '<div class="xsec"><h4>经济·社会</h4><div class="xbtns">'+
+   '<button data-x3="rebuild">重建 '+120+'</button>'+
+   '<button data-x3="rep">赔款 60 天</button>'+
+   '<button data-x3="ration">战时配给</button>'+
+   '<button data-x3="black">黑市交易</button>'+
+   '<button data-x3="strike">平息罢工 200</button>'+
+   '<button data-x3="coup">政权更替 300</button>'+
+   '<button data-x3="elect">举行大选</button>'+
+   '<button data-x3="marry">王室联姻 100</button>'+
+   '<button data-x3="ideo">转意识形态</button>'+
+   '<button data-x3="coop">科技合作</button>'+
+   '<button data-x3="steal">技术窃取 110</button>'+
+   '<button data-x3="equip">装备换代 200</button>'+
+   '<button data-x3="ammo">购入弹药 150</button>'+
+   '<button data-x3="train">新兵训练 120</button>'+
+  '</div></div>'+
+
+  '<div class="xsec"><h4>军事·投送</h4><div class="xbtns">'+
+   '<button data-x3="air">空降突袭 130</button>'+
+   '<button data-x3="port">港口管制</button>'+
+   '<button data-x3="choke">咽喉要塞</button>'+
+   '<button data-x3="ready">战备 +1</button>'+
+   '<button data-x3="joint">联合指挥</button>'+
+   '<button data-x3="hosp">野战医院 100</button>'+
+   '<button data-x3="vet">老兵晋升</button>'+
+   '<button data-x3="code">密码破译 80</button>'+
+   '<button data-x3="fake">假情报 60</button>'+
+   '<button data-x3="jam">通信干扰</button>'+
+   '<button data-x3="radar">雷达覆盖</button>'+
+  '</div></div>'+
+
+  '<div class="xsec"><h4>历史·剧本</h4><div class="xbtns">'+
+   '<button data-x3="treaty">签订历史条约</button>'+
+   '<button data-x3="alt">改写分支</button>'+
+   '<button data-x3="ending">结算结局</button>'+
+   '<button data-x3="era">跃迁时代</button>'+
+   '<button data-x3="trait">发动国家特色</button>'+
+   '<button data-x3="small">小国自保</button>'+
+  '</div><p class="xmut">已改写分支 '+(world.v3.alt||0)+' 次；结局：'+((world.v3.ending&&world.v3.ending.type)||'未结算')+'。</p></div>'+
+
+  '<div class="xsec"><h4>AI 观测</h4><div class="xgrid">'+
+    xkv('AI 性格',me?(me.pers||'balanced'):'—')+xkv('AI 记忆',me?Object.keys(me.mem||{}).length:0)+xkv('多线惩罚',me&&me.multi?'是':'否')+
+  '</div><div class="xbtns">'+
+   '<button data-x3="leverage">评估筹码</button>'+
+   '<button data-x3="split">AI 分兵</button>'+
+   '<button data-x3="priority">AI 主攻</button>'+
+   '<button data-x3="trust">提升信任</button>'+
+  '</div></div>'+
+
+  '<div class="xsec"><h4>省份与日志</h4><div class="xbtns">'+
+   (me?E.featuresOf(world,me.id,6).map(function(f){ return '<button data-x3="prov" data-f="'+f.f+'">'+(f.z||'边境')+' · '+f.ter+'</button>'; }).join(''):'')+
+  '</div><div class="xslid"><label>日志筛选</label><input type="text" id="x3f" value="'+X3.filter+'" placeholder="输入关键词" oninput="window.__x3filter(this.value)"></div>'+
+  x3Log()+
+  '<div class="xbtns"><button data-x3="share">生成分享码</button><button data-x3="stats">统计档案</button><button data-x3="ach">成就进度</button><button data-x3="scn">剧本编辑</button></div>'+
+  '<div id="x3out" class="xmut" style="word-break:break-all"></div></div>';
+}
+
+function x3Log(){
+  var list=(world.log||[]).filter(function(l){ return !X3.filter || (l.t||'').indexOf(X3.filter)>=0; }).slice(-10);
+  return list.map(function(l){ return '<div class="xrow"><span>D'+l.d+'</span><b style="font-weight:400">'+l.t+'</b></div>'; }).join('') || '<p class="xmut">没有匹配记录。</p>';
+}
+
+function x3Act(k,v,f){
+  var me=x3Me(); if(!me) return;
+  var en=E.enemiesOf(world,me.id), al=E.alliesOf(world,me.id), target=en[0], ally=al[0];
+  var prov=(E.featuresOf(world,me.id,30).filter(function(p){return String(p.f)===String(f);})[0])||E.featuresOf(world,me.id,30)[0];
+  var r=null;
+  switch(k){
+    case 'pact': r=E.pact(world,me.id,target||ally,v); break;
+    case 'allyReq': r=E.allyRequest(world,me.id); break;
+    case 'allyClaim': r=E.allyClaim(world,me.id); break;
+    case 'ult': r=target?E.ultimatum(world,me.id,target,20):{ok:false,msg:'没有目标'}; break;
+    case 'conf': r=E.conference(world,me.id); break;
+    case 'court': r=E.intlCourt(world,me.id); break;
+    case 'disarm': r=E.disarm(world,me.id); break;
+    case 'lend': r=ally?E.lendLease(world,me.id,ally):{ok:false,msg:'没有盟友'}; break;
+    case 'merc': r=E.mercenary(world,me.id); break;
+    case 'buffer': r=prov?E.buffer(world,me.id,prov.f):{ok:false,msg:'没有领土'}; break;
+    case 'vassal': r=target?E.vassal(world,me.id,target):{ok:false,msg:'没有目标'}; break;
+    case 'exile': r=E.exile(world,me.id); break;
+    case 'decol': r=E.decolonize(world); break;
+    case 'ref': r=prov?E.referendum(world,prov.f):{ok:false,msg:'没有领土'}; break;
+    case 'civil': r=E.civilTalk(world,me.id); break;
+    case 'coal': r=E.coalitionSanction(world,me.id); break;
+    case 'rebuild': r=prov?E.rebuild(world,me.id,prov.f):{ok:false,msg:'没有领土'}; break;
+    case 'rep': r=target?E.reparations(world,me.id,target):{ok:false,msg:'没有目标'}; break;
+    case 'ration': r=E.ration(world,me.id); break;
+    case 'black': r=E.blackMarket(world,me.id); break;
+    case 'strike': r=E.strikePay(world,me.id); break;
+    case 'coup': r=E.coupSupport(world,me.id); break;
+    case 'elect': r=E.election(world,me.id); break;
+    case 'marry': r=E.royalMarriage(world,me.id); break;
+    case 'ideo': r=E.ideologySet(world,me.id,me.ideology==='red'?'dem':'red'); break;
+    case 'coop': r=E.techCoop(world,me.id); break;
+    case 'steal': r=E.techSteal(world,me.id); break;
+    case 'equip': r=E.equipGen(world,me.id); break;
+    case 'ammo': r=E.buyAmmo(world,me.id); break;
+    case 'train': r=E.train(world,me.id); break;
+    case 'air': r=target?E.airborne(world,me.id,target):{ok:false,msg:'没有目标'}; break;
+    case 'port': r=E.portControl(world,me.id); break;
+    case 'choke': r=prov?E.chokepoint(world,me.id,prov.f):{ok:false,msg:'没有领土'}; break;
+    case 'ready': r=E.readiness(world,me.id,Math.min(2,(me.readiness||0)+1)); break;
+    case 'joint': r=E.jointCommand(world,me.id); break;
+    case 'hosp': r=E.hospital(world,me.id); break;
+    case 'vet': r=E.veteran(world,me.id); break;
+    case 'code': r=E.codebreak(world,me.id); break;
+    case 'fake': r=E.fakeIntel(world,me.id); break;
+    case 'jam': r=E.commDelay(world,me.id); break;
+    case 'radar': r=E.radar(world,me.id); break;
+    case 'treaty': r=E.histTreaty(world,me.id); break;
+    case 'alt': r=E.altBranch(world,me.id); break;
+    case 'ending': r=E.ending(world,me.id); break;
+    case 'era': r=E.eraAdvance(world,me.id); break;
+    case 'trait': r=E.nationalTrait(world,me.id); break;
+    case 'small': r=E.smallNation(world,me.id); break;
+    case 'leverage': r={ok:true,msg:'我方筹码 '+(target?Math.round(E.aiLeverage(world,me.id,target)*100):0)+'%'}; break;
+    case 'split': r=E.aiSplit(world,target||me.id); break;
+    case 'priority': r=E.aiPriority(world,target||me.id); break;
+    case 'trust': r=E.trustUp(world,me.id); break;
+    case 'prov': r={ok:true,msg:'省份：'+(prov.z||'边境')+' · '+prov.ter+' · 资源 '+prov.res+' · 抵抗 '+Math.round((prov.resist||0)*100)+'% · 补给 '+Math.round((prov.sup||1)*100)+'% · 归属 '+((world.nations[prov.own]||{}).name||'—')}; break;
+    case 'share': { var code=btoa(unescape(encodeURIComponent(JSON.stringify({era:world.era,p:me.id,d:world.day,s:world.v2.seed})))); r={ok:true,msg:'分享码：'+code}; var o=document.getElementById('x3out'); if(o) o.textContent=code; } break;
+    case 'stats': { var st=JSON.parse(localStorage.getItem('ww_stats')||'{"games":0,"best":0}'); st.games++; st.best=Math.max(st.best||0,world.day); localStorage.setItem('ww_stats',JSON.stringify(st)); r={ok:true,msg:'统计：第 '+st.games+' 局，最长 '+st.best+' 天'}; } break;
+    case 'ach': { var n=Object.keys(world.ach||{}).length; r={ok:true,msg:'成就 '+n+' / 20'}; } break;
+    case 'scn': { var o2=document.getElementById('x3out'); if(o2) o2.textContent='剧本参数：金 '+Math.round(me.gold)+' 兵 '+fmtTroops(Math.round(me.reserve))+' 科技 '+(me.tech||1).toFixed(2)+'（在「世界扩展」面板可导入/导出）'; r={ok:true,msg:'已显示开局参数'}; } break;
+  }
+  if(r) x3Tip(r.msg||'完成');
+  dirty=true;
+  x3Render();
+}
+
+window.__x3filter=function(v){ X3.filter=v||''; x3Render(); };
+
+/* -------- 成就扩展 -------- */
+var ACH2=[
+  ['pact','条约达人','签订任意条约'],['conf','和会主席','主持一次多边和会'],
+  ['air','空中奇袭','完成一次空降'],['code','破译者','完成密码破译'],
+  ['decol','独立浪潮','见证殖民地独立'],['coup','改朝换代','经历一次政变'],
+  ['trait','国家本色','发动国家特色'],['ending','尘埃落定','结算结局'],
+  ['share','传火者','生成分享码'],['era','跨时代','完成一次时代跃迁']
+];
+function x3AchCheck(){
+  if(!world||!world.player) return;
+  var me=world.nations[world.player]; if(!me) return;
+  var a=world.ach=world.ach||{};
+  var en=E.enemiesOf(world,me.id).length;
+  if(Object.keys(world.v3.pacts||{}).length) a['pact']=1;
+  if(world.v3.ending) a['ending']=1;
+  if(me.traitOn) a['trait']=1;
+}
+
+/* -------- 面板壳 + 快捷键 + 教程高亮 -------- */
+(function(){
+  var b=document.createElement('button'); b.id='xbtn2'; b.textContent='≡'; b.title='深水区';
+  b.onclick=x3Open; document.body.appendChild(b);
+
+  var p=document.createElement('div'); p.id='xp2';
+  p.innerHTML='<div class="xhead"><b>世界 · 深水区</b><div><button id="x3close">关闭</button></div></div><div class="xbody" id="x3body"></div>';
+  document.body.appendChild(p);
+  p.addEventListener('click',function(e){
+    var el=e.target.closest?e.target.closest('[data-x3]'):null; if(!el) return;
+    x3Act(el.getAttribute('data-x3'), el.getAttribute('data-v'), el.getAttribute('data-f'));
+  });
+  document.getElementById('x3close').onclick=x3Close;
+
+  // 快捷键
+  document.addEventListener('keydown',function(e){
+    if(e.key===' '){ paused=!paused; updateSpeedUI(); e.preventDefault(); }
+    else if(e.key==='Escape'){ if(XL.on) xClose(); if(document.getElementById('xp2').classList.contains('on')) x3Close(); }
+    else if(e.key==='1') openSys('nat');
+    else if(e.key==='2') openSys('army');
+    else if(e.key==='3') openSys('tech');
+    else if(e.key==='r'){ dirty=true; }
+  });
+
+  // 教程高亮：关掉引导后给两个入口加光圈
+  var g=document.getElementById('guide');
+  if(g){
+    var obs=new MutationObserver(function(){
+      if(!g.classList.contains('on') && !X3.tipShown){
+        X3.tipShown=1; setTimeout(function(){
+          ['xbtn','sysBtn'].forEach(function(id){ var el=document.getElementById(id); if(el){ el.classList.add('pulse'); setTimeout(function(){ el.classList.remove('pulse'); },8000); } });
+        },300);
+      }
+    });
+    obs.observe(g,{attributes:true,attributeFilter:['class']});
+  }
+  var tick=setInterval(function(){ try{ x3AchCheck(); }catch(e){} },6000);
+  window.__x3={ open:x3Open, close:x3Close, act:x3Act, state:function(){ return {filter:X3.filter}; } };
+})();
 
 /* ---------------- 启动 ---------------- */
 // 首屏背景：先铺一张二战地图
