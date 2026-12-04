@@ -319,6 +319,18 @@ body.sk-hand .side{ bottom:calc(env(safe-area-inset-bottom) + 290px) }
 .pulse{ animation:pl 1.2s ease-in-out 4; box-shadow:0 0 0 0 rgba(232,196,106,.6) }
 @keyframes pl{ 0%{ box-shadow:0 0 0 0 rgba(232,196,106,.55) } 70%{ box-shadow:0 0 0 14px rgba(232,196,106,0) } 100%{ box-shadow:0 0 0 0 rgba(232,196,106,0) } }
 
+#xbtn3{ position:fixed; left:104px; bottom:calc(env(safe-area-inset-bottom) + 330px); z-index:26;
+  width:40px;height:40px;border-radius:13px;border:1px solid rgba(120,170,220,.28);
+  background:rgba(11,41,66,.9);color:#cfe6ff;font-size:15px;line-height:1;backdrop-filter:blur(12px); }
+#xp3{ position:fixed;inset:0;z-index:73;display:none;flex-direction:column;
+  background:linear-gradient(180deg,rgba(8,30,50,.98),rgba(4,16,28,.98));backdrop-filter:blur(20px);color:#e8f2ff }
+#xp3.on{ display:flex; }
+#xp3 .xsec{ background:rgba(255,255,255,.045) }
+body.sk-eye #map{ filter:sepia(.25) saturate(.9) brightness(1.05) }
+body.sk-eye{ --bg:#101a14; background:radial-gradient(circle at 30% 20%,#16241a,#0a120e 70%) }
+body.sk-fest #map{ filter:saturate(1.15) brightness(1.03) }
+body.sk-fest{ --bg:#2a0f14; background:radial-gradient(circle at 30% 20%,#3a1418,#190a0c 70%) }
+
 </style>
 </head>
 <body>
@@ -2850,6 +2862,173 @@ function x3AchCheck(){
   }
   var tick=setInterval(function(){ try{ x3AchCheck(); }catch(e){} },6000);
   window.__x3={ open:x3Open, close:x3Close, act:x3Act, state:function(){ return {filter:X3.filter}; } };
+})();
+
+/* ================= v5.0.70 面板（播报/信誉/工程/情报/回放） ================= */
+var X4={tts:false,playing:false,keep:''};
+
+function x4Me(){ return world&&world.player?world.nations[world.player]:null; }
+function x4Tip(t){ var el=document.getElementById('toast'); if(el){ el.textContent=t; el.classList.add('on'); clearTimeout(x4Tip._t); x4Tip._t=setTimeout(function(){ el.classList.remove('on'); },1800); } }
+
+function x4Open(){ if(!world) return; paused=true; try{updateSpeedUI();}catch(e){} document.getElementById('xp3').classList.add('on'); x4Render(); }
+function x4Close(){ document.getElementById('xp3').classList.remove('on'); if(!X4.playing){ paused=false; try{updateSpeedUI();}catch(e){} } dirty=true; }
+
+function x4BriefText(b){
+  if(!b) return '还没有播报，等到第 1800 天（5 年）会自动生成。';
+  return '<div class="xmut">第 '+b.d+' 天 · 共 '+b.total+' 条</div>'+b.items.map(function(l){
+    return '<div class="xrow"><span>D'+l.d+'</span><b style="font-weight:400">'+l.t+'</b></div>';
+  }).join('');
+}
+
+function x4Render(){
+  var me=x4Me(); if(!me) return;
+  var el=document.getElementById('x4body'); if(!el) return;
+  var prov=(E.featuresOf(world,me.id,20)[0]||null);
+  var briefs=(world.briefs||[]).slice(-6).reverse();
+  var ex=E.exchange(world,me.id);
+  el.innerHTML=
+  '<div class="xsec"><h4>世界播报 · 每 5 年</h4>'+
+    '<div class="xgrid">'+xkv('已生成',(world.briefs||[]).length)+xkv('下一次',(1800-(world.day%1800))+' 天')+'</div>'+
+    '<div class="xbtns"><button data-x4="brief">立即生成播报</button><button data-x4="tts">'+(X4.tts?'语音播报：开':'语音播报：关')+'</button><button data-x4="digest">开局摘要</button></div>'+
+    '<div style="max-height:180px;overflow:auto">'+x4BriefText((world.briefs||[]).slice(-1)[0])+'</div>'+
+    '<div class="xmut">历史播报（点开可回看）</div>'+
+    (briefs.length?briefs.map(function(b,i){ return '<button class="xchip" data-x4="bopen" data-i="'+(world.briefs.length-1-i)+'">第 '+b.d+' 天 · '+b.total+' 条</button>'; }).join(''):'<span class="xmut">暂无</span>')+
+  '</div>'+
+
+  '<div class="xsec"><h4>外交信誉 · 战损</h4><div class="xgrid">'+
+    xkv('信誉',me.pres||60)+xkv('毁约惩罚','-15')+xkv('制裁',me.sanc||0)+'</div>'+
+    '<div class="xmut">战损交换（按当前兵力估算）</div>'+
+    (ex.length?ex.map(function(r){ return '<div class="xrow"><span>'+r.name+' · '+r.days+'天</span><b>兵力比 '+r.ratio.toFixed(2)+'</b></div>'; }).join(''):'<div class="xmut">当前无战事</div>')+
+    '<div class="xbtns"><button data-x4="review">失败复盘</button><button data-x4="note">查看照会</button></div>'+
+  '</div>'+
+
+  '<div class="xsec"><h4>地形工程 · 补给</h4><div class="xmut">对象：'+(prov?(prov.z||'边境'):'无领土')+'</div>'+
+    '<div class="xbtns"><button data-x4="rail">修铁路 80</button><button data-x4="canal">开运河 140</button><button data-x4="fort">筑要塞 100</button>'+
+    '<button data-x4="spy">情报网点 90</button></div>'+
+    '<div class="xgrid">'+xkv('铁路',prov&&prov.rail?'有':'无')+xkv('运河',prov&&prov.canal?'有':'无')+xkv('要塞',prov&&prov.fort?'有':'无')+'</div>'+
+  '</div>'+
+
+  '<div class="xsec"><h4>接力 · 复盘 · 导出</h4><div class="xbtns">'+
+    '<button data-x4="relay">生成接力码</button><button data-x4="relayin">应用接力码</button>'+
+    '<button data-x4="csv">整局 CSV</button><button data-x4="replay">30 秒回放</button>'+
+    '<button data-x4="rename">军团改名</button><button data-x4="codex">国家百科</button>'+
+  '</div><div id="x4out" class="xmut" style="word-break:break-all"></div></div>'+
+
+  '<div class="xsec"><h4>视觉与助手</h4><div class="xbtns">'+
+    '<button data-x4="skin-eye">护眼主题</button><button data-x4="skin-fest">节日主题</button>'+
+    '<button data-x4="skin-deep">深海</button><button data-x4="skin-paper">羊皮纸</button>'+
+  '</div><p class="xmut">播报按重要性排序：亡国/宣战/和会 > 政变/独立 > 占领 > 其他。</p></div>';
+  if(X4.keep){ var ko=document.getElementById('x4out'); if(ko) ko.innerHTML=X4.keep; }
+}
+
+function x4Act(k,i){
+  var me=x4Me(); if(!me) return; var r=null;
+  var prov=E.featuresOf(world,me.id,20)[0];
+  switch(k){
+    case 'brief': r=E.pushBrief(world)?{ok:true,msg:'已生成第 '+world.day+' 天播报'}:{ok:false,msg:'生成失败'}; break;
+    case 'tts': X4.tts=!X4.tts; r={ok:true,msg:X4.tts?'语音播报开启':'语音播报关闭'}; break;
+    case 'digest': { var d=E.digest(world); X4.keep='<div class="xmut">'+d.t+'</div>'; r={ok:true,msg:d.t}; break; }
+    case 'bopen': { var b=world.briefs[+i]; if(b){ X4.keep=x4BriefText(b); r={ok:true,msg:'第 '+b.d+' 天播报'}; } break; }
+    case 'review': { var tips=E.review(world,me.id); X4.keep=tips.map(function(t,n){return '<div class="xrow"><span>'+(n+1)+'</span><b style="font-weight:400">'+t+'</b></div>';}).join(''); r={ok:true,msg:'复盘已生成'}; break; }
+    case 'note': { var en=E.enemiesOf(world,me.id)[0]; r={ok:true,msg:en?E.warNote(world,en,me.id):'当前无交战对手'}; break; }
+    case 'rail': r=E.buildWork(world,me.id,prov.f,'rail'); break;
+    case 'canal': r=E.buildWork(world,me.id,prov.f,'canal'); break;
+    case 'fort': r=E.buildWork(world,me.id,prov.f,'fort'); break;
+    case 'spy': r=E.spyNode(world,me.id); break;
+    case 'relay': { var code=E.relay(world,me.id); X4.keep='<b>'+code+'</b>'; r={ok:true,msg:'接力码已生成'}; break; }
+    case 'relayin': { var p=prompt('粘贴接力码'); if(p){ r=E.relayApply(world,p); } break; }
+    case 'csv': x4Csv(); r={ok:true,msg:'CSV 已导出'}; break;
+    case 'replay': x4Replay(); r={ok:true,msg:'正在回放最近 20 帧'}; break;
+    case 'rename': { var nm=prompt('新军团名（12 字内）','第一军团'); if(nm) r=E.renameArmy(world,0,nm); break; }
+    case 'codex': { var t=E.enemiesOf(world,me.id)[0]||me.id; var c=E.codex(world,t); if(c) X4.keep=c.text; r={ok:true,msg:c?c.name+' 百科':''}; break; }
+    case 'skin-eye': x4Skin('sk-eye'); r={ok:true,msg:'护眼主题'}; break;
+    case 'skin-fest': x4Skin('sk-fest'); r={ok:true,msg:'节日主题'}; break;
+    case 'skin-deep': x4Skin('sk-deep'); r={ok:true,msg:'深海主题'}; break;
+    case 'skin-paper': x4Skin('sk-paper'); r={ok:true,msg:'羊皮纸主题'}; break;
+  }
+  if(r) x4Tip(r.msg||'完成');
+  dirty=true; x4Render();
+}
+
+function x4Skin(c){
+  ['sk-deep','sk-paper','sk-radar','sk-night','sk-eye','sk-fest'].forEach(function(x){ document.body.classList.remove(x); });
+  document.body.classList.add(c);
+  try{ window.__xskin=c; dirty=true; }catch(e){}
+}
+
+function x4Csv(){
+  var rows=[['国家','领土','人口','金库','兵力','科技','信誉','意识形态','特色']];
+  Object.keys(world.nations).forEach(function(k){
+    var n=world.nations[k];
+    rows.push([n.name,n.featCount||0,Math.round(n.pop||0),Math.round(n.gold||0),Math.round((n.troops||0)+(n.reserve||0)),(n.tech||1).toFixed(2),n.pres||60,n.ideology||'',n.trait||'']);
+  });
+  var csv='\ufeff'+rows.map(function(r){ return r.join(','); }).join('\n');
+  var a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='worldwar_'+world.era+'_d'+world.day+'.csv'; a.click();
+}
+
+function x4Replay(){
+  if(!world.snaps||!world.snaps.length){ x4Tip('暂无快照'); return; }
+  var frames=world.snaps.slice(-20), cur=0, owns=world.feats.map(function(f){return f.own;});
+  X4.playing=true; paused=true;
+  var timer=setInterval(function(){
+    if(cur>=frames.length){
+      clearInterval(timer);
+      world.feats.forEach(function(f,i){ f.own=owns[i]; });
+      drawMap(); X4.playing=false; paused=false; try{updateSpeedUI();}catch(e){}
+      x4Tip('回放结束'); return;
+    }
+    var fr=frames[cur++];
+    world.feats.forEach(function(f,i){ f.own=fr.o[i]; });
+    drawMap();
+  },420);
+}
+
+/* 播报语音 */
+var _openBrief=openBrief;
+openBrief=function(){
+  _openBrief();
+  if(X4.tts&&window.speechSynthesis&&world.headline){
+    try{
+      var txt='第 '+world.headline.d+' 天世界播报。'+(world.headline.items||[]).map(function(l){return l.t;}).join('。');
+      var u=new SpeechSynthesisUtterance(txt); u.lang='zh-CN'; u.rate=1.05;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }catch(e){}
+  }
+};
+
+/* 事件选项加后果预告 */
+(function(){
+  var box=document.getElementById('evtOpts');
+  if(!box) return;
+  new MutationObserver(function(){
+    if(!world||!world.pendingEvt) return;
+    var evt=((E.EVENTS||{})[world.pendingEvt.key]||[])[world.pendingEvt.idx];
+    if(!evt||!evt.o) return;
+    Array.prototype.forEach.call(box.children,function(btn,i){
+      if(!evt.o[i]||btn.getAttribute('data-pv')) return;
+      btn.setAttribute('data-pv','1');
+      var s=document.createElement('div'); s.className='xmut'; s.style.fontSize='9px';
+      s.textContent='后果：'+E.evtPreview(evt,evt.o[i]);
+      btn.appendChild(s);
+    });
+  }).observe(box,{childList:true});
+})();
+
+/* 面板壳 */
+(function(){
+  var b=document.createElement('button'); b.id='xbtn3'; b.textContent='⏻'; b.title='播报与复盘';
+  b.onclick=x4Open; document.body.appendChild(b);
+  var p=document.createElement('div'); p.id='xp3';
+  p.innerHTML='<div class="xhead"><b>世界 · 播报与复盘</b><div><button id="x4close">关闭</button></div></div><div class="xbody" id="x4body"></div>';
+  document.body.appendChild(p);
+  p.addEventListener('click',function(e){
+    var el=e.target.closest?e.target.closest('[data-x4]'):null; if(!el) return;
+    x4Act(el.getAttribute('data-x4'),el.getAttribute('data-i'));
+  });
+  document.getElementById('x4close').onclick=x4Close;
+  window.__x4={open:x4Open,close:x4Close,act:x4Act,replay:x4Replay};
 })();
 
 /* ---------------- 启动 ---------------- */

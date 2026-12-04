@@ -2559,6 +2559,249 @@ W.importSave = function (str) {
     return clamp(m,0.35,1.9);
   };
 
+  var YEAR=360, BRIEF=1800;
+  function c(v,a,b){ return v<a?a:v>b?b:v; }
+  function pair(a,b){ return a<b?a+'|'+b:b+'|'+a; }
+  function note(w,t,k){ W.log(w,t,k||'info'); }
+
+  W.v4Init=function(w){
+    w.v4={front:0,storm:0,relay:null};
+    w.briefs=[];
+    Object.keys(w.nations).forEach(function(k){
+      var n=w.nations[k];
+      n.pres=n.pres==null?60:n.pres;
+      n.spyNodes=n.spyNodes||0;
+      n.pop0=n.pop0||n.pop;
+      n.occPaid=0;
+      n.taxBase=n.taxBase||0;
+    });
+  };
+
+  // 1-3 播报（每 5 年）+ 历史回看 + 开局摘要
+  W.v4Tick=function(w){
+    var d=w.day;
+    if(d>0 && d%BRIEF===0) W.pushBrief(w);
+    // 4 占领成本随时间上升
+    if(d%10===0){
+      w.feats.forEach(function(f){
+        if(f.own && w.nations[f.own] && f.gov==='annex' && w.nations[f.own].alive){
+          f.occDays=(f.occDays||0)+10;
+          var n=w.nations[f.own];
+          if(f.occDays>30){ var cost=0.6+(f.occDays-30)*0.03; n.gold=Math.max(0,(n.gold||0)-cost); n.occPaid=(n.occPaid||0)+cost; }
+        }
+      });
+    }
+    // 5 兵员与人口
+    if(d%30===0){
+      Object.keys(w.nations).forEach(function(k){
+        var n=w.nations[k]; if(!n.alive) return;
+        if(W.enemiesOf(w,k).length){ n.pop=Math.max(n.pop0*0.55, n.pop*0.994); }
+        else if(n.pop<n.pop0) n.pop=Math.min(n.pop0,n.pop*1.006);
+      });
+    }
+    // 6 天气锋面 + 洪涝
+    if(d%45===0){
+      w.v4.front=(w.v4.front+1)%4;
+      if(w.v4.front===1){
+        w.v4.storm=d;
+        w.feats.forEach(function(f){ if(Math.abs(f.c&&f.c[1]||0)<35) f.sup=Math.min(f.sup==null?1:f.sup,0.75); });
+        note(w,'雨季锋面北上，低纬补给受阻');
+      }
+    }
+    // 7 间谍网点暴露
+    if(d%30===0){
+      Object.keys(w.nations).forEach(function(k){
+        var n=w.nations[k]; if(!n.alive||!n.spyNodes) return;
+        if(Math.random() < 0.05 + (n.sanc>0?0.05:0) + n.spyNodes*0.01){
+          n.spyNodes--; note(w,n.name+' 的一个情报网点被捣毁','war');
+        }
+      });
+    }
+  };
+
+  W.pushBrief=function(w){
+    var items=(w.log||[]).filter(function(l){ return l.d>w.day-BRIEF; });
+    items.sort(function(a,b){ return W.briefRank(b)-W.briefRank(a); });
+    var top=items.slice(0,12);
+    var b={d:w.day,items:top,total:items.length,kills:w.cnt.kill||0,wars:w.cnt.war||0};
+    w.briefs.push(b);
+    if(w.briefs.length>40) w.briefs.shift();
+    w.headline={d:w.day,items:top.slice(0,6)};
+    return b;
+  };
+  W.briefRank=function(l){
+    var t=l.t||'';
+    if(/亡国|灭亡|吞并/.test(t)) return 9;
+    if(/宣战|开战/.test(t)) return 8;
+    if(/和会|停战|和平|条约/.test(t)) return 7;
+    if(/政变|罢工|独立|公投/.test(t)) return 6;
+    if(/占领/.test(t)) return 4;
+    return 2;
+  };
+  W.digest=function(w){
+    var b=w.briefs&&w.briefs.length?w.briefs[w.briefs.length-1]:null;
+    if(!b) return {t:'尚无播报',items:[]};
+    return {t:'第 '+b.d+' 天 · 共 '+b.total+' 条，重点 '+b.items.length+' 条',items:b.items};
+  };
+
+  // 8 外交信誉
+  W.pres=function(w,id){ return w.nations[id]?w.nations[id].pres:60; };
+  W.presHit=function(w,id,v){ var n=w.nations[id]; if(!n) return; n.pres=c((n.pres||60)-v,0,100); };
+
+  // 9 战损交换
+  W.exchange=function(w,id){
+    var rows=W.enemiesOf(w,id).filter(function(e){ return W.atWar(w,id,e); }).map(function(e){
+      var s=W.wscore(w,id,e), mine=w.nations[id], his=w.nations[e];
+      return {name:his.name,days:s.days,kills:s.kills,occ:s.occ,
+        ratio:(mine.troops+1)/((his.troops||1)+1)};
+    });
+    rows.sort(function(a,b){ return b.days-a.days; });
+    return rows.slice(0,5);
+  };
+
+  // 10 失败复盘
+  W.review=function(w,id){
+    var n=w.nations[id], out=[];
+    if((n.gold||0)<60) out.push('财政见底：战前没留金库，打到后期无法补员');
+    if(W.enemiesOf(w,id).length>=3) out.push('多线开战：同时被 3 国以上牵制，战线被拉薄');
+    if((n.fatigue||0)>0.7) out.push('厌战过高：长期战争没停战回血，战力被打折');
+    var avg=0,cnt=0; Object.keys(w.nations).forEach(function(k){ if(w.nations[k].alive){avg+=w.nations[k].tech||1;cnt++;} });
+    if(cnt&&(n.tech||1)<avg/cnt-0.1) out.push('科技落后：升级慢于对手，交换比持续恶化');
+    if(!out.length) out.push('领土差距：开局体量不足，扩张速度跟不上 AI');
+    return out.slice(0,3);
+  };
+
+  // 11-13 地形改造
+  W.buildWork=function(w,id,fid,type){
+    var n=w.nations[id], f=w.feats.filter(function(x){return String(x.f)===String(fid);})[0];
+    if(!f||f.own!==id) return {ok:false,msg:'不是你的领土'};
+    var cost={rail:80,canal:140,fort:100}[type];
+    if((n.gold||0)<cost) return {ok:false,msg:'需要 '+cost+' 金'};
+    if(f[type]) return {ok:false,msg:'该工程已建成'};
+    n.gold-=cost; f[type]=1;
+    if(type==='rail') f.sup=Math.min(1,(f.sup||1)+0.15);
+    return {ok:true,msg:({rail:'铁路',canal:'运河',fort:'要塞'})[type]+'建成'};
+  };
+
+  // 14 间谍网
+  W.spyNode=function(w,id){
+    var n=w.nations[id];
+    if(n.spyNodes>=5) return {ok:false,msg:'网点已满 5 个'};
+    if((n.gold||0)<90) return {ok:false,msg:'需要 90 金'};
+    n.gold-=90; n.spyNodes++; n.intel=Math.max(n.intel||0,20);
+    return {ok:true,msg:'情报网点 +1（当前 '+n.spyNodes+'）'};
+  };
+
+  // 15 制裁下黑市加成
+  var _bm=W.blackMarket;
+  W.blackMarket=function(w,id){
+    var r=_bm(w,id), n=w.nations[id];
+    if(r&&r.ok&&(n.sanc||0)>0){ n.gold+=80; r.msg+='（第三国渠道 +80）'; }
+    return r;
+  };
+
+  // 16 事件后果预告
+  W.evtPreview=function(evt,opt){
+    var a=opt&&opt.a||{}, out=[];
+    Object.keys(a).forEach(function(k){
+      var v=a[k];
+      if(k==='war') out.push('对 '+v[1]+' 开战');
+      else if(k==='rel') out.push('关系 '+v[1]+' '+(v[2]>0?'+':'')+v[2]);
+      else if(k==='gold') out.push('金库 '+(v>0?'+':'')+v);
+      else if(k==='troops') out.push('兵力 '+(v>0?'+':'')+v);
+      else if(k==='tech') out.push('科技 +'+v);
+      else out.push(k);
+    });
+    return out.join(' · ')||'局势变动';
+  };
+
+  // 17 AI 性格照会
+  W.warNote=function(w,a,b){
+    var A=w.nations[a]||{}, B=w.nations[b]||{};
+    var tone={aggr:'我方耐心已尽，最后通牒即日生效。',dove:'我们不愿兵戎相见，但边境必须给出交代。',balanced:'局势已无法回避，只有一战。',cautious:'请立即撤军，否则后果自负。'};
+    return '《'+A.name+' → '+B.name+'》'+(tone[A.pers]||tone.balanced);
+  };
+
+  // 18 接力码
+  W.relay=function(w,id){
+    var n=w.nations[id];
+    return [w.era, w.v2.seed, w.day, id, Math.round(n.featCount||0)].join('|');
+  };
+  W.relayApply=function(w,code){
+    var p=String(code||'').split('|');
+    if(p.length<4) return {ok:false,msg:'接力码格式不对'};
+    w.v2.seed=+p[1]||w.v2.seed; w.era=p[0]||w.era;
+    return {ok:true,msg:'已载入接力参数，需用「重开」生效'};
+  };
+
+  // 19 军团改名
+  W.renameArmy=function(w,idx,name){
+    var a=w.armies.filter(function(x){return x.owner===w.player;})[idx];
+    if(!a) return {ok:false,msg:'没有这支部队'};
+    a.name=String(name||'').slice(0,12)||a.name;
+    return {ok:true,msg:'已改名：'+a.name};
+  };
+
+  // 20 国家百科
+  W.codex=function(w,id){
+    var n=w.nations[id]; if(!n) return null;
+    return {name:n.name,trait:n.trait||'无',ideo:n.ideology||'—',pop:Math.round(n.pop||0),
+      gold:Math.round(n.gold||0),tech:(n.tech||1).toFixed(2),pres:n.pres||60,
+      text:(n.name+' · '+(n.trait||'常规国家')+'。人口 '+Math.round(n.pop||0)+'，'+
+        ({red:'赤色阵营',fascist:'法西斯阵营',dem:'民主阵营',monarchy:'君主制',imperial:'帝国'}[n.ideology]||'中立')+
+        '。当前信誉 '+(n.pres||60)+'，科技 '+(n.tech||1).toFixed(2)+'。')};
+  };
+
+  // 工程收益
+  W.v4Eco=function(w){
+    Object.keys(w.nations).forEach(function(k){
+      var n=w.nations[k]; if(!n.alive) return;
+      var rail=0,canal=0;
+      w.feats.forEach(function(f){ if(f.own===k){ if(f.rail) rail++; if(f.canal) canal++; } });
+      if(rail) n.gold=(n.gold||0)+rail*0.6;
+      if(canal) n.gold=(n.gold||0)+canal*1.6;
+    });
+  };
+
+  // 序列化
+  var s4=W.serialize; W.serialize=function(w){ var o=s4(w); o.v4=W.v4Pack(w); return o; };
+  var r4=W.restore; W.restore=function(o){ var w=r4(o); if(w) W.v4Unpack(w,o.v4); return w; };
+  W.v4Pack=function(w){
+    var nat={};
+    Object.keys(w.nations).forEach(function(k){ var n=w.nations[k]; nat[k]={p:n.pres,sn:n.spyNodes,cd:n.occPaid}; });
+    return {b:w.briefs, f:w.feats.map(function(f){return [f.f,f.rail?1:0,f.canal?1:0,f.fort?1:0,f.occDays||0];}), n:nat, fr:w.v4?w.v4.front:0};
+  };
+  W.v4Unpack=function(w,p){
+    if(!p) return; w.briefs=p.b||[]; if(w.v4) w.v4.front=p.fr||0;
+    (p.f||[]).forEach(function(a){ var f=w.feats.filter(function(x){return String(x.f)===String(a[0]);})[0]; if(f){ f.rail=!!a[1]; f.canal=!!a[2]; f.fort=!!a[3]; f.occDays=a[4]||0; } });
+    Object.keys(p.n||{}).forEach(function(k){ var n=w.nations[k],x=p.n[k]; if(n){ n.pres=x.p; n.spyNodes=x.sn; n.occPaid=x.cd; } });
+  };
+
+  // 包装
+  var i4=W.init; W.init=function(e,p){ var w=i4(e,p); W.v4Init(w); return w; };
+  var t4=W.tick; W.tick=function(w){ t4(w); if(w&&!w.over){ W.v4Tick(w); W.v4Eco(w); } };
+  var dw4=W.declareWar;
+  W.declareWar=function(w,a,b){
+    var had=w.v3&&w.v3.pacts&&w.v3.pacts[pair(a,b)];
+    var r=dw4(w,a,b);
+    if(r){
+      if(had){ W.presHit(w,a,15); note(w,w.nations[a].name+' 撕毁条约，信誉下降','war'); }
+      note(w,W.warNote(w,a,b),'war');
+    }
+    return r;
+  };
+  var pp4=W.peaceProb;
+  W.peaceProb=function(w,a,b,gold,land){
+    var p=pp4(w,a,b,gold,land);
+    return c(p*(0.6+((w.nations[a]&&w.nations[a].pres)||60)/100*0.55),0,1);
+  };
+  var vf4=W.v2Field;
+  W.v2Field=function(w,n,army){
+    var m=vf4(w,n,army);
+    if(army&&army.tf>=0){ var f=w.feats[army.tf]; if(f&&f.fort) m*=0.86; if(f&&f.rail) m*=1.06; }
+    return c(m,0.35,2.0);
+  };
+
   global.WW_ENGINE = W;
   if (typeof module !== 'undefined' && module.exports) module.exports = W;
 })(typeof window !== 'undefined' ? window : globalThis);
