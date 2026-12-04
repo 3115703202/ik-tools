@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.76 / versionCode 319 |
-| APK 直链 | https://aka.doubaocdn.com/s/1EFJJH9rsF |
-| APK 大小 / MD5 | 45.31 MB / `ea39cd7723e93e8f3757d61370e4b9da` |
+| 版本 | v5.0.77 / versionCode 320 |
+| APK 直链 | https://aka.doubaocdn.com/s/ypegwljns7 |
+| APK 大小 / MD5 | 44.42 MB / `700890804e8cee0c97bd05267a6b674f` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/R35cnRXa9i |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/VURURpeTWw |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：82 项功能复查落地 32 项——天气城市搜索与空气质量、翻译 7 语言三源长文、物流自动识别与历史、单位换算双向 8 大类、手机变电脑自适应、小游戏后台暂停、小AI 流式、录屏三档、录音波形与暂停、网页应用可编辑、归属地批量、安装器签名校验等。
+本版重点：第二轮功能复查收尾——下载中心 5 档限速、浏览器标签满自动回收与书签单条删除、广告拦截规则网址热更、我的文件回收站、设备温度/内存实时曲线、应用备份校验与 MD5。
 
 ## 仓库内容
 
