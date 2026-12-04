@@ -2,12 +2,10 @@ name: android-emulator-smoke
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
   smoke:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - name: Checkout
@@ -28,7 +26,7 @@ jobs:
         run: |
           curl --http1.1 -L --fail --retry 5 --retry-all-errors --retry-delay 2 \
             -C - --connect-timeout 20 --max-time 600 -o app.apk \
-            "https://aka.doubaocdn.com/s/65MCjLdBT1"
+            "https://aka.doubaocdn.com/s/qv30PVi3zd"
           ls -lh app.apk
           md5sum app.apk | tee -a diag.txt
 
