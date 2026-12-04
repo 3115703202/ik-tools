@@ -12,7 +12,7 @@
 | 官网 | https://aka.doubaocdn.com/s/GltJUtPhZb |
 | 更新公告（仓库） | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单（仓库） | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
-| OTA 配置 | https://aka.doubaocdn.com/s/BSSDRUxv4z |
+| OTA 配置 | https://aka.doubaocdn.com/s/z11dFUXsV8 |
 
 本版重点：世界大战补齐 19 项——两栖登陆、持续制空、幽灵兵力、条约文本、五维战力雷达、通知中心、双人热座、历史/架空/末世剧本、铁人/挑战/每日种子、战术学院、内阁部长事件、贸易流向、财政 30 天预测、双击缩放、一键补兵/升科技、时代配乐、崩溃日志导出；黑客系统修复章节越界崩溃、宏递归、输出膨胀、导出编码与 help 缺项。
 
