@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.3.0 / versionCode 339 |
-| APK 直链 | https://aka.doubaocdn.com/s/7LxiGDtZxP |
-| APK 大小 / MD5 | 72.31 MB / `b0b5c43d9930cb262c46c03ef2ed37c8` |
+| 版本 | v5.4.0 / versionCode 340 |
+| APK 直链 | https://aka.doubaocdn.com/s/38soBNgRlR |
+| APK 大小 / MD5 | 72.34 MB / `bd0e5565a7992ab484645fe83a671310` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/EKEcKofbtC |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/9gJRV9V6Gp |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：网盘下载第 4 步，补齐蓝奏、蓝奏优享、小飞机、城通。蓝奏优享接入独立 apix 协议，支持目录递归、AES 签名与 302 取链；蓝奏经典版补 WebView 兜底和文件名识别；小飞机保存真实 userId，下载签名不再写死 null，并加 3 组 UA 轮换和 403/409 重试；城通只做 `/f/` 单文件，`/d/` 目录明确拒绝。网盘账号中心扩到 12 平台，仍只做官方网页登录、不保存密码，会话用 Android Keystore AES-GCM 加密。
+本版重点：媒体解析第 5 步，补齐小红书、B站、快手、微博、AcFun、Pixiv。小红书读取笔记 SSR 图集和视频并保留 xsec_token；B站走 view + playurl，DASH 音视频下载后自动合轨；快手兼容掌上页 INIT_STATE 的 mainMvUrls / coverUrls；微博走 statuses/show，图片取 pics.large，视频优先 720P；AcFun 读取 pageInfo 的 ksPlayJson，支持明文 HLS；Pixiv 读取插画原图和页数。抖音补隐藏 WebView 兜底和 motionUrl 动图，HTTP 失败时钩住详情 XHR/fetch。统一媒体下载器支持图片逐张保存、图文 ZIP、Referer/UA 和 DASH 合轨。
 
 ## 仓库内容
 
