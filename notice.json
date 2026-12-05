@@ -1,18 +1,18 @@
 {
   "id": 202612060135,
   "title": "v5.3.0 网盘下载第 4 步：蓝奏 / 蓝奏优享 / 小飞机 / 城通",
-  "content": "① 新增蓝奏优享独立解析：接入 getUuid、share/list、file/redirect，支持目录递归、AES-ECB 签名和 302 取链，与经典蓝奏彻底分开。② 蓝奏经典版补 UA 轮换、403/409/429 退避和文件名识别，页面改版或人机验证时回退应用内 WebView。③ 小飞机账号保存真实 userId，下载签名不再写死 null；3 组 UA 轮换，列表和取链遇 403/409 自动重试。④ 城通只做 /f/ 单文件，/d/ 目录明确拒绝。⑤ 账号中心扩到 12 平台；下载器补齐百度/115/迅雷/光鸭/139 连接上限，刷新直链时注入任务账号 Cookie。APK 72.31 MB，MD5 e4b8b82a50857d39b610ec0eaa18988b。",
+  "content": "① 新增蓝奏优享独立解析：接入 getUuid、share/list、file/redirect，支持目录递归、AES-ECB 签名和 302 取链，与经典蓝奏彻底分开。② 蓝奏经典版补 UA 轮换、403/409/429 退避和文件名识别，页面改版或人机验证时回退应用内 WebView。③ 小飞机账号保存真实 userId，下载签名不再写死 null；3 组 UA 轮换，列表和取链遇 403/409 自动重试。④ 城通只做 /f/ 单文件，/d/ 目录明确拒绝。⑤ 账号中心扩到 12 平台；下载器补齐百度/115/迅雷/光鸭/139 连接上限，刷新直链时注入任务账号 Cookie。APK 72.31 MB，MD5 b0b5c43d9930cb262c46c03ef2ed37c8。",
   "body": "蓝奏优享独立协议；蓝奏 WebView 兜底；小飞机 userId 与 UA 重试；城通 /f/ 单文件；12 平台账号中心。",
   "time": "2026-12-06 01:35",
   "date": "2026-12-06",
   "version": "v5.3.0",
   "versionCode": 339,
   "code": 339,
-  "url": "https://aka.doubaocdn.com/s/Pc1KHn1S3D",
-  "md5": "e4b8b82a50857d39b610ec0eaa18988b",
-  "size": 75830827,
+  "url": "https://aka.doubaocdn.com/s/7LxiGDtZxP",
+  "md5": "b0b5c43d9930cb262c46c03ef2ed37c8",
+  "size": 75830875,
   "notes": "https://aka.doubaocdn.com/s/SuvczyOmxh",
-  "full": "https://aka.doubaocdn.com/s/cwul3L43oZ",
-  "source": "https://aka.doubaocdn.com/s/bo2bpeC9LR",
-  "site": "https://aka.doubaocdn.com/s/cwul3L43oZ"
+  "full": "https://aka.doubaocdn.com/s/EKEcKofbtC",
+  "source": "https://aka.doubaocdn.com/s/PzroVfxP4e",
+  "site": "https://aka.doubaocdn.com/s/EKEcKofbtC"
 }

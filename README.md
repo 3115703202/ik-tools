@@ -7,11 +7,11 @@
 | 项 | 值 |
 | --- | --- |
 | 版本 | v5.3.0 / versionCode 339 |
-| APK 直链 | https://aka.doubaocdn.com/s/Pc1KHn1S3D |
-| APK 大小 / MD5 | 72.31 MB / `e4b8b82a50857d39b610ec0eaa18988b` |
+| APK 直链 | https://aka.doubaocdn.com/s/7LxiGDtZxP |
+| APK 大小 / MD5 | 72.31 MB / `b0b5c43d9930cb262c46c03ef2ed37c8` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/cwul3L43oZ |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/EKEcKofbtC |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
