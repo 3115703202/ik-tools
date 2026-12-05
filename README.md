@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.4.0 / versionCode 340 |
-| APK 直链 | https://aka.doubaocdn.com/s/ItPLzJk2kW |
-| APK 大小 / MD5 | 72.34 MB / `c6d3d49cd20d6f61191058efb7373590` |
+| 版本 | v5.5.0 / versionCode 341 |
+| APK 直链 | https://aka.doubaocdn.com/s/dV0V4fzLMq |
+| APK 大小 / MD5 | 72.35 MB / `cd8de579d3712b2343fcc42ffab1011f` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/ppg92yldny |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/srEyDfxVkv |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：媒体解析第 5 步，补齐小红书、B站、快手、微博、AcFun、Pixiv。小红书读取笔记 SSR 图集和视频并保留 xsec_token；B站走 view + playurl，DASH 音视频下载后自动合轨；快手兼容掌上页 INIT_STATE 的 mainMvUrls / coverUrls；微博走 statuses/show，图片取 pics.large，视频优先 720P；AcFun 读取 pageInfo 的 ksPlayJson，支持明文 HLS；Pixiv 读取插画原图和页数。抖音补隐藏 WebView 兜底和 motionUrl 动图，HTTP 失败时钩住详情 XHR/fetch。统一媒体下载器支持图片逐张保存、图文 ZIP、Referer/UA 和 DASH 合轨。
+本版重点：插件与引擎第 6 步。新增 ParserPlugin 协议和插件注册中心，内置七平台改为统一插件路由；新增“解析插件”页，支持本地导入 .apk / .jar，可启停、删除、重新加载，导入前明确提示同进程同权限风险；不做插件市场、不自动下载。插件只处理链接到媒体结果，不接触 Cookie、账号和下载内核。新增 NativeEngineSlot 引擎槽，只做能力探测与回退，未放置自研 .so 时继续由 Java 多线程、HLS、DASH 合轨接管，BT 未启用。
 
 ## 仓库内容
 
