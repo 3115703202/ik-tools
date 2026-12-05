@@ -7,11 +7,11 @@
 | 项 | 值 |
 | --- | --- |
 | 版本 | v5.4.0 / versionCode 340 |
-| APK 直链 | https://aka.doubaocdn.com/s/38soBNgRlR |
-| APK 大小 / MD5 | 72.34 MB / `bd0e5565a7992ab484645fe83a671310` |
+| APK 直链 | https://aka.doubaocdn.com/s/ItPLzJk2kW |
+| APK 大小 / MD5 | 72.34 MB / `c6d3d49cd20d6f61191058efb7373590` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/9gJRV9V6Gp |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/ppg92yldny |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
