@@ -1,18 +1,18 @@
 {
-  "id": 202612060045,
+  "id": 202612060050,
   "title": "v5.1.4 网盘下载第 2 步：夸克 / UC / 123 账号中心与临时转存",
-  "content": "① 新增「网盘账号」页，支持夸克、UC、123 云盘，多账号、主号切换、单独删除；走官方网页登录，不收集账号密码，会话用 Android Keystore AES-GCM 加密后存本机。② 解析和下载优先使用主号 Cookie，大文件不再被游客限制卡住。③ 夸克 / UC 支持临时转存：在我的网盘建「IK临时转存」目录，转存分享文件、轮询任务、从自己网盘取直链；下载完成 / 失败 / 取消后自动删除临时文件。④ 123 本版接账号直链，临时转存留到下一步。⑤ 下载链路沿用第 1 步：download_task 持久化、2MB 分片位图续传、平台连接上限、429/503 退避、401/403/410 重取链、前台服务 + WakeLock。APK 72.30 MB，MD5 d6a10fd10d693622fbabb036f5437d0c。",
+  "content": "① 新增「网盘账号」页，支持夸克、UC、123 云盘，多账号、主号切换、单独删除；走官方网页登录，不收集账号密码，会话用 Android Keystore AES-GCM 加密后存本机。② 解析和下载优先使用主号 Cookie，大文件不再被游客限制卡住；123 用 localStorage.authorToken 走 Authorization: Bearer 头。③ 夸克 / UC 支持临时转存：在我的网盘建「IK临时转存」目录，转存分享文件、轮询任务、从自己网盘取直链；下载完成 / 失败 / 取消后自动删除临时文件。④ 123 本版接账号直链，临时转存留到下一步。⑤ 下载链路沿用第 1 步：download_task 持久化、2MB 分片位图续传、平台连接上限、429/503 退避、401/403/410 重取链、前台服务 + WakeLock。APK 72.30 MB，MD5 e391f736b1624a875bba6cacb91a0737。",
   "body": "网盘账号中心；夸克 / UC / 123 主号 Cookie；多账号与主号切换；夸克 / UC 临时转存与自动清理；123 账号直链；第 1 步下载链路沿用。",
-  "time": "2026-12-06 00:45",
+  "time": "2026-12-06 00:50",
   "date": "2026-12-06",
   "version": "v5.1.4",
   "versionCode": 337,
   "code": 337,
-  "url": "https://aka.doubaocdn.com/s/lejW94nw8y",
-  "md5": "d6a10fd10d693622fbabb036f5437d0c",
-  "size": 75813551,
-  "notes": "https://aka.doubaocdn.com/s/gcuNw3lIiC",
-  "full": "https://aka.doubaocdn.com/s/uIeD2n4IkC",
-  "source": "https://aka.doubaocdn.com/s/LO9lS7KV7d",
-  "site": "https://aka.doubaocdn.com/s/uIeD2n4IkC"
+  "url": "https://aka.doubaocdn.com/s/1Sfx4UJzYp",
+  "md5": "e391f736b1624a875bba6cacb91a0737",
+  "size": 75813803,
+  "notes": "https://aka.doubaocdn.com/s/TgYeuraQTm",
+  "full": "https://aka.doubaocdn.com/s/IfFKXu9dTO",
+  "source": "https://aka.doubaocdn.com/s/o6962YNwIf",
+  "site": "https://aka.doubaocdn.com/s/IfFKXu9dTO"
 }
