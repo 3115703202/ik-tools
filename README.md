@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.5.0 / versionCode 341 |
-| APK 直链 | https://aka.doubaocdn.com/s/dV0V4fzLMq |
-| APK 大小 / MD5 | 72.35 MB / `cd8de579d3712b2343fcc42ffab1011f` |
+| 版本 | v5.5.1 / versionCode 342 |
+| APK 直链 | https://aka.doubaocdn.com/s/A5zy2QJg2D |
+| APK 大小 / MD5 | 72.35 MB / `bb2d51340c2e7108bd7181df2ff2bc71` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/NUMrtSpxRV |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/edgAoGFQw1 |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：插件与引擎第 6 步。新增 ParserPlugin 协议和插件注册中心，内置七平台改为统一插件路由；新增“解析插件”页，支持本地导入 .apk / .jar，可启停、删除、重新加载，导入前明确提示同进程同权限风险；不做插件市场、不自动下载。插件只处理链接到媒体结果，不接触 Cookie、账号和下载内核。新增 NativeEngineSlot 引擎槽，只做能力探测与回退，未放置自研 .so 时继续由 Java 多线程、HLS、DASH 合轨接管，BT 未启用。
+本版重点：入口合并。上帝模式不再单独占工具入口，直接并进「物体识别」；识别页底部新增「上帝模式」开关，打开后在同一路相机和同一套本机 TFLite 模型上显示全屏 HUD（准星/网格/地平线/刻度），临时隐藏状态栏与导航栏，关闭恢复原系统 UI。移除重复的 godmode Tool、Manifest Activity 和旧页面类，相机、模型、识别框、暂停/翻转/关闭逻辑不变。
 
 ## 仓库内容
 
