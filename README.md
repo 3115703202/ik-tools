@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.86 / versionCode 329 |
-| APK 直链 | https://aka.doubaocdn.com/s/mKuSHp01wk |
-| APK 大小 / MD5 | 44.69 MB / `ef11eff8b87f7a92c0c25adaea502682` |
+| 版本 | v5.0.87 / versionCode 330 |
+| APK 直链 | https://aka.doubaocdn.com/s/VVvaTB7SNV |
+| APK 大小 / MD5 | 44.71 MB / `d52a6b59c92ad84b0464b3e73131d705` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/NMlBMlcAbi |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/q4a1QLoCcp |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：模拟通话用 PhoneAccount + TelecomManager 真注册系统通话账号，来电交给系统电话界面；检查更新与下载重做为整页 Compose 液态玻璃更新中心；3D 枪战与世界大战解除强制横竖屏，改 FULL_SENSOR 并补转屏淡入与 IKResize 重排；玩机指令从 36 条扩到 66 条，新增显示/系统/网络/电池/应用共 30 条 settings 白名单指令，全部支持回读、快照、撤销与一键还原。
+本版重点：链接解析的抖音分支改为本机直解。粘贴分享文案或 v.douyin.com 短链后，本机展开 302、提取作品 ID、读取分享页 `window._ROUTER_DATA`，首次壳页自动带 `ttwid` Cookie 重试；视频取 `play_addr` 的 `playwm` 地址并替换为 `play`，同时把 `watermark=1` 改成 0，得到无水印 MP4；图文按 `images` 数组提取原图，支持逐张保存或打包 ZIP。解析、Cookie 与下载全部只在本机请求，已删除 `api.douyin.wtf` 与 `lz0.qaiu.top` 的调用。
 
 ## 仓库内容
 
