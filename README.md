@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.2.0 / versionCode 338 |
-| APK 直链 | https://aka.doubaocdn.com/s/MosKjuIQs8 |
-| APK 大小 / MD5 | 72.31 MB / `c7b38fc62c130a9d6f9faea15f27dae5` |
+| 版本 | v5.3.0 / versionCode 339 |
+| APK 直链 | https://aka.doubaocdn.com/s/Pc1KHn1S3D |
+| APK 大小 / MD5 | 72.31 MB / `e4b8b82a50857d39b610ec0eaa18988b` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/HmMw549q9k |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/I4vmtQ8sjW |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：网盘下载第 3 步，补齐百度、115、迅雷、光鸭、139 五个平台。五平台接入统一识别、目录和取链；百度支持提取码与 `filemetas` 直链，115 走 `share/snap` 与 `share/download`，迅雷使用账号 access token 调 `api-pan`，光鸭使用分享访问令牌，139 使用 AES 请求体与 `mcloud-sign` 签名。网盘账号中心扩到 8 平台，仍只做官方网页登录、不保存密码，会话用 Android Keystore AES-GCM 加密；夸克 / UC 临时转存和下载结束清理保留。
+本版重点：网盘下载第 4 步，补齐蓝奏、蓝奏优享、小飞机、城通。蓝奏优享接入独立 apix 协议，支持目录递归、AES 签名与 302 取链；蓝奏经典版补 WebView 兜底和文件名识别；小飞机保存真实 userId，下载签名不再写死 null，并加 3 组 UA 轮换和 403/409 重试；城通只做 `/f/` 单文件，`/d/` 目录明确拒绝。网盘账号中心扩到 12 平台，仍只做官方网页登录、不保存密码，会话用 Android Keystore AES-GCM 加密。
 
 ## 仓库内容
 
