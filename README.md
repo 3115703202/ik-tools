@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.87 / versionCode 330 |
-| APK 直链 | https://aka.doubaocdn.com/s/VVvaTB7SNV |
-| APK 大小 / MD5 | 44.71 MB / `d52a6b59c92ad84b0464b3e73131d705` |
+| 版本 | v5.0.88 / versionCode 331 |
+| APK 直链 | https://aka.doubaocdn.com/s/pIoSydz4Xb |
+| APK 大小 / MD5 | 45.73 MB / `05f97d509ecae4372026c4eee38bdaf5` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/q4a1QLoCcp |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/aRSEWq7VuF |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：链接解析的抖音分支改为本机直解。粘贴分享文案或 v.douyin.com 短链后，本机展开 302、提取作品 ID、读取分享页 `window._ROUTER_DATA`，首次壳页自动带 `ttwid` Cookie 重试；视频取 `play_addr` 的 `playwm` 地址并替换为 `play`，同时把 `watermark=1` 改成 0，得到无水印 MP4；图文按 `images` 数组提取原图，支持逐张保存或打包 ZIP。解析、Cookie 与下载全部只在本机请求，已删除 `api.douyin.wtf` 与 `lz0.qaiu.top` 的调用。
+本版重点：修复审计发现的确定性问题。下载中心改读官网 OTA / version.txt 最新直链，移除 403 旧地址；网络测速换可用 CDN 并校验 HTTP 200/206，失败不再显示 0.0 Mbps 完成；补 `READ_CONTACTS`，模拟通话可从通讯录选人；翻译改 MyMemory 优先、Google/Lingva 兜底并缓存；物流改本地号段识别，删掉缺 key 的自动识别；更新兜底同步到 v5.0.88 / 331。抖音本机直解链路保持不变。
 
 ## 仓库内容
 
