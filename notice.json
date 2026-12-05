@@ -1,17 +1,17 @@
 {
   "id": 202612051202,
   "title": "v5.0.86 系统级模拟通话、液态玻璃更新中心、双游戏自由转屏、玩机指令 66 条",
-  "content": "① 模拟通话用 PhoneAccount + TelecomManager 真注册系统通话账号，来电由系统电话界面响铃/接听/拒接，账号名取 SIM 运营商；不再认领 tel，只保留 iksimcall，系统不接管时回退本机全屏来电。② 检查更新删除旧 AlertDialog/白色进度条，新建整页 Compose 液态玻璃更新中心：当前版本卡、新版本卡、更新说明、百分比下载遮罩、完成后自动拉起安装器；主界面启动下载弹窗同步升级。③ 3D 枪战与世界大战改 FULL_SENSOR，四方向可转；Manifest 补 configChanges 不重建 Activity，转屏时 WebView 压暗淡入、ik-orient.js 注入模糊遮罩并在两帧后重排，竖屏 HUD 与短屏横屏规则同步补齐。④ 玩机指令新增 30 条到 66 条：显示 7、系统 10、网络 8、电池 2、应用 3；全部走 settings 白名单，支持回读、快照、撤销和一键还原。APK 44.69 MB，MD5 14e6a841d1178b0bbe4d0afdf755ecd5。",
+  "content": "① 模拟通话用 PhoneAccount + TelecomManager 真注册系统通话账号，来电由系统电话界面响铃/接听/拒接，账号名取 SIM 运营商；不再认领 tel，只保留 iksimcall，系统不接管时回退本机全屏来电。② 检查更新删除旧 AlertDialog/白色进度条，新建整页 Compose 液态玻璃更新中心：当前版本卡、新版本卡、更新说明、百分比下载遮罩、完成后自动拉起安装器；主界面启动下载弹窗同步升级。③ 3D 枪战与世界大战改 FULL_SENSOR，四方向可转；Manifest 补 configChanges 不重建 Activity，转屏时 WebView 压暗淡入、ik-orient.js 注入模糊遮罩并在两帧后重排，竖屏 HUD 与短屏横屏规则同步补齐。④ 玩机指令新增 30 条到 66 条：显示 7、系统 10、网络 8、电池 2、应用 3；全部走 settings 白名单，支持回读、快照、撤销和一键还原。APK 44.69 MB，MD5 ef11eff8b87f7a92c0c25adaea502682。",
   "body": "模拟通话系统级真注册、检查更新/下载液态玻璃界面、3D 枪战与世界大战自由转屏、玩机指令扩充到 66 条。",
-  "time": "2026-12-05 12:02",
+  "time": "2026-12-05 12:14",
   "date": "2026-12-05",
   "version": "v5.0.86",
   "versionCode": 329,
   "code": 329,
-  "url": "https://aka.doubaocdn.com/s/jUXr2oSjP1",
-  "md5": "14e6a841d1178b0bbe4d0afdf755ecd5",
-  "size": 44690495,
-  "notes": "https://aka.doubaocdn.com/s/QZoO4Ohge5",
-  "full": "https://aka.doubaocdn.com/s/lhTUHBNpqp",
-  "source": "https://aka.doubaocdn.com/s/q7zZNrgN4a"
+  "url": "https://aka.doubaocdn.com/s/mKuSHp01wk",
+  "md5": "ef11eff8b87f7a92c0c25adaea502682",
+  "size": 44690655,
+  "notes": "https://aka.doubaocdn.com/s/bEA4aj6ghp",
+  "full": "https://aka.doubaocdn.com/s/gk00NivYm2",
+  "source": "https://aka.doubaocdn.com/s/vonYkLrV70"
 }
