@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.5.4 / versionCode 345 |
-| APK 直链 | https://aka.doubaocdn.com/s/H13SCUZXHV |
-| APK 大小 / MD5 | 72.35 MB / `1db4646aea7d4ee9ebb7b5bfa38f08e3` |
+| 版本 | v5.5.5 / versionCode 346 |
+| APK 直链 | https://aka.doubaocdn.com/s/2mmIYQ7IUj |
+| APK 大小 / MD5 | 72.36 MB / `8ae66c32d894eb124963b5cd451858d4` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/FZVqmhjluz |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/WXC8aod1Wc |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：网盘登录页改为电脑版。账号中心内置登录 WebView 与网盘分享页统一使用桌面 Chrome UA，手机 UA 下夸克 / UC / 百度等站点会跳「下载 App」精简页而不渲染官方登录框，切到桌面 UA 后才显示扫码 / 账号登录。官网版本历史同步到 5.0.0–5.5.4 共 102 条。
+本版重点：全功能入口冲突审计与合并。个人中心改成新版玻璃页，移除旧版四栏底部导航与重复收藏页；关于与更新、深色主题、本机自检只留在「我的」页。81 个功能入口核对 ID、名称与 Activity，无重复、无缺失注册。官网版本历史同步到 5.0.0–5.5.5 共 103 条。
 
 ## 仓库内容
 
