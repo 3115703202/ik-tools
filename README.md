@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.81 / versionCode 324 |
-| APK 直链 | https://aka.doubaocdn.com/s/kGmyVdCkq1 |
-| APK 大小 / MD5 | 44.46 MB / `d5c53102a27593e8ac7d428b1bd670c6` |
+| 版本 | v5.0.82 / versionCode 325 |
+| APK 直链 | https://aka.doubaocdn.com/s/iVGUUPmpHy |
+| APK 大小 / MD5 | 44.46 MB / `96d776cc75a0bdaea3de5575cc4f304b` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/LBG29Vpp4w |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/foBapU1NzW |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：世界大战覆盖层拆层——箭头/国名/围城与军团徽标分到两张离屏画布，静态层只在相机、战局或每 12 天变化时重排，军团徽标每 tick 轻量更新；3200 档每日覆盖层重绘约 4.9ms→0.6ms，6000 档约 5.4ms→1.1ms；拖拽/缩放仍只做贴图。3D 枪战开始页作战终端化、设置折叠抽屉、HUD 重新分区。
+本版重点：删掉每帧解析 80KB 存档的旧逻辑，继续条只在开局/放弃时刷新；自动存档加 6 秒限频。关系记忆跳过低关系且未交战的组合，敌国列表按战争版本缓存，单日 tick 9.6ms→4.5ms（第 300 天）、10.2ms→3.8ms（第 860 天）。军团徽标压到国名时立即重排静态层。
 
 ## 仓库内容
 
