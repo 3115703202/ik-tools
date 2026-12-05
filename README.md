@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.85 / versionCode 328 |
-| APK 直链 | https://aka.doubaocdn.com/s/3hp3bDVvPF |
-| APK 大小 / MD5 | 44.64 MB / `805c58a528e386887525188bbc466ef3` |
+| 版本 | v5.0.86 / versionCode 329 |
+| APK 直链 | https://aka.doubaocdn.com/s/jUXr2oSjP1 |
+| APK 大小 / MD5 | 44.69 MB / `14e6a841d1178b0bbe4d0afdf755ecd5` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/5g6P5FoZIt |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/cBm7i41AIH |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：入口与稳定性收尾。个人中心与「我的」页去重；房型库处理 2 条已不可见的 B 站稿件、每条外链加「搜同款」并统一五个平台口径；世界大战换成暖橙作战档案式开始页与暖橙 HUD，低端机自动压像素比、关模糊/动画/粒子、限标签、静态不重复叠层、加 9ms 帧预算，设置可切流畅/均衡；黑客系统代码雨退后台暂停、终端刷新降频；恢复起始页「先点抖音、再点 B站」的管理后台密码入口。
+本版重点：模拟通话用 PhoneAccount + TelecomManager 真注册系统通话账号，来电交给系统电话界面；检查更新与下载重做为整页 Compose 液态玻璃更新中心；3D 枪战与世界大战解除强制横竖屏，改 FULL_SENSOR 并补转屏淡入与 IKResize 重排；玩机指令从 36 条扩到 66 条，新增显示/系统/网络/电池/应用共 30 条 settings 白名单指令，全部支持回读、快照、撤销与一键还原。
 
 ## 仓库内容
 
