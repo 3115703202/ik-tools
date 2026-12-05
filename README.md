@@ -1,21 +1,21 @@
 # IK工具箱
 
-安卓系统级工具箱：Shizuku 无线调试、内置特权核心、图标伪装、本机 GGUF 模型、世界大战 / 3D 枪战与 82 项工具。
+安卓系统级工具箱：Shizuku 无线调试、内置特权核心、图标伪装、本机 GGUF 模型、世界大战 / 3D 枪战与 81 个入口 / 82 项功能。
 
 ## 当前版本
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.5.1 / versionCode 342 |
-| APK 直链 | https://aka.doubaocdn.com/s/A5zy2QJg2D |
-| APK 大小 / MD5 | 72.35 MB / `bb2d51340c2e7108bd7181df2ff2bc71` |
+| 版本 | v5.5.2 / versionCode 343 |
+| APK 直链 | https://aka.doubaocdn.com/s/s4Vg2zR6s7 |
+| APK 大小 / MD5 | 72.35 MB / `b35472750056cdfcd1f641621323e9f2` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/edgAoGFQw1 |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/5mdMSUlFen |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：入口合并。上帝模式不再单独占工具入口，直接并进「物体识别」；识别页底部新增「上帝模式」开关，打开后在同一路相机和同一套本机 TFLite 模型上显示全屏 HUD（准星/网格/地平线/刻度），临时隐藏状态栏与导航栏，关闭恢复原系统 UI。移除重复的 godmode Tool、Manifest Activity 和旧页面类，相机、模型、识别框、暂停/翻转/关闭逻辑不变。
+本版重点：全量文本校对与版本口径统一。修正 AI 拍照页“小艺”、物体识别“退出上帝”和尺寸重复、指南针“8 字”、视频/ZIP 重复提示、壁纸服务名空格等文案；工具描述统一中英文空格与 Wi-Fi 写法；本地 AI 补齐四个 GGUF 模型；官网修复两条历史版本误标和一条记录被放到 HTML 结束标签之后的结构问题。
 
 ## 仓库内容
 
