@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.80 / versionCode 323 |
-| APK 直链 | https://aka.doubaocdn.com/s/NLwlRLmBNH |
-| APK 大小 / MD5 | 44.48 MB / `cba54b9717665de24e8376eb5c4d3baf` |
+| 版本 | v5.0.81 / versionCode 324 |
+| APK 直链 | https://aka.doubaocdn.com/s/kGmyVdCkq1 |
+| APK 大小 / MD5 | 44.46 MB / `d5c53102a27593e8ac7d428b1bd670c6` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/AWYEz3UBno |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/LBG29Vpp4w |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：世界大战地图路径改世界坐标缓存并在相机变换下绘制，世界视角 drawMap 16.24ms→1.8ms；覆盖层改为离屏缓存，只在相机或战局变化时重绘；地图层像素比降到 1.35。3D 枪战开始页重做为作战终端，设置收进折叠抽屉并统一深色控件；局内 HUD 重新分区，开镜/换弹/跳跃/蹲下/手雷/探身不再互相压盖。
+本版重点：世界大战覆盖层拆层——箭头/国名/围城与军团徽标分到两张离屏画布，静态层只在相机、战局或每 12 天变化时重排，军团徽标每 tick 轻量更新；3200 档每日覆盖层重绘约 4.9ms→0.6ms，6000 档约 5.4ms→1.1ms；拖拽/缩放仍只做贴图。3D 枪战开始页作战终端化、设置折叠抽屉、HUD 重新分区。
 
 ## 仓库内容
 
