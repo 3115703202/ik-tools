@@ -1,17 +1,17 @@
 {
-  "id": 202612051110,
+  "id": 202612051115,
   "title": "v5.0.85 入口去重、房型库死链兜底、世界大战低端机可玩",
-  "content": "① 个人中心与「我的」页去重：检查更新/关于合并为「关于与更新」，个人中心只留资料、反馈、壁纸、插件与显示缓存。② 房型库处理 2 条已不可见的 B 站稿件，每条外链加「搜同款」，修正六大平台/占位邮箱/v3.2 文案。③ 世界大战开始页改暖橙作战档案，低端机自动压像素比、关模糊/动画/粒子、限标签、静态不重复叠层、加 9ms 帧预算，设置可切流畅/均衡。④ 黑客系统代码雨退后台暂停，终端刷新降频。⑤ 恢复起始页先点抖音、再点 B站的管理后台密码入口。APK 45.60 MB，MD5 aeaf68339ff307800477e2988f02e42d。",
+  "content": "① 个人中心与「我的」页去重：检查更新/关于合并为「关于与更新」，个人中心只留资料、反馈、壁纸、插件与显示缓存。② 房型库处理 2 条已不可见的 B 站稿件，每条外链加「搜同款」，修正六大平台/占位邮箱/v3.2 文案与 APP_VERSION。③ 世界大战开始页改暖橙作战档案，低端机自动压像素比、关模糊/动画/粒子、限标签、静态不重复叠层、加 9ms 帧预算，设置可切流畅/均衡。④ 黑客系统代码雨退后台暂停，终端刷新降频。⑤ 恢复起始页先点抖音、再点 B站的管理后台密码入口。APK 44.64 MB，MD5 805c58a528e386887525188bbc466ef3。",
   "body": "入口去重、房型库死链兜底、世界大战 UI 与低端机性能、黑客后台与管理入口修复。",
-  "time": "2026-12-05 11:10",
+  "time": "2026-12-05 11:15",
   "date": "2026-12-05",
   "version": "v5.0.85",
   "versionCode": 328,
   "code": 328,
-  "url": "https://aka.doubaocdn.com/s/tVWf4pNT7X",
-  "md5": "aeaf68339ff307800477e2988f02e42d",
-  "size": 45597602,
-  "notes": "https://aka.doubaocdn.com/s/vkPjzzJ2hb",
-  "full": "https://aka.doubaocdn.com/s/dvEFP9UriX",
-  "source": "https://aka.doubaocdn.com/s/5JlfEi2B9H"
+  "url": "https://aka.doubaocdn.com/s/3hp3bDVvPF",
+  "md5": "805c58a528e386887525188bbc466ef3",
+  "size": 44638079,
+  "notes": "https://aka.doubaocdn.com/s/agkmGHFbwA",
+  "full": "https://aka.doubaocdn.com/s/TEEuq8REN9",
+  "source": "https://aka.doubaocdn.com/s/VZcsAGG0Tq"
 }
