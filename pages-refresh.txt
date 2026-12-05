@@ -1,1 +1,1 @@
-pages rebuild trigger 2026-12-04 19:45 v5.0.75
+pages rebuild trigger 2026-12-05 13:06 v5.0.87
