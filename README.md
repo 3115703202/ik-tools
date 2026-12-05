@@ -6,20 +6,20 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.84 / versionCode 327 |
-| APK 直链 | https://aka.doubaocdn.com/s/ptkUk9H32k |
-| APK 大小 / MD5 | 44.63 MB / `44d5c3f8a626c3dbdb54ef68f7280eff` |
+| 版本 | v5.0.85 / versionCode 328 |
+| APK 直链 | https://aka.doubaocdn.com/s/tVWf4pNT7X |
+| APK 大小 / MD5 | 45.60 MB / `aeaf68339ff307800477e2988f02e42d` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/ut7fmgthNo |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/NvOyuEQFqU |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：3D 枪战 UI 5.0。开始页换成全屏战术大厅，写实特遣队员、废弃仓库体积光与暖橙配色；左侧行动 / 装备 / 记录 / 设置，左下行动简报随模式改写，底部七模式横向条与橙色「开始行动」，右下五人小队槽。新增装备 / 记录弹层，局域网面板重排，暂停、结算与局内 HUD 同步暖橙；修复切回 5V5 / 局域网仍沿用上一模式。人物与场景为原创生成，未使用游戏素材。
+本版重点：入口与稳定性收尾。个人中心与「我的」页去重；房型库处理 2 条已不可见的 B 站稿件、每条外链加「搜同款」并统一五个平台口径；世界大战换成暖橙作战档案式开始页与暖橙 HUD，低端机自动压像素比、关模糊/动画/粒子、限标签、静态不重复叠层、加 9ms 帧预算，设置可切流畅/均衡；黑客系统代码雨退后台暂停、终端刷新降频；恢复起始页「先点抖音、再点 B站」的管理后台密码入口。
 
 ## 仓库内容
 
-- `index.html` / `notice.json` / `version.txt`：官网静态页与版本公告，与线上 CDN 页同源。
+- `index.html` / `notice.json` / `version.txt`：官网静态入口与版本公告，实际页面从 CDN 镜像加载。
 - `assets/worldwar.*`：世界大战模拟（页面 + 引擎 + 国界数据），对应 APK 内 `assets/` 同名文件。
 - `src/`、`res/`、`AndroidManifest.xml`：安卓源码快照。
 - APK 体积超过 GitHub 单文件 25 MB 限制，因此不作仓库内分发，统一走上面的 CDN 直链。
