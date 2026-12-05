@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.88 / versionCode 331 |
-| APK 直链 | https://aka.doubaocdn.com/s/Y440NxiTyD |
-| APK 大小 / MD5 | 45.73 MB / `f0eac85b0c570e91c6f8e91abed7a140` |
+| 版本 | v5.1.2 / versionCode 335 |
+| APK 直链 | https://aka.doubaocdn.com/s/JFEbOAubZW |
+| APK 大小 / MD5 | 72.28 MB / `92f0732be12d269cf18ebea7fb1be40b` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/lflrfgYtJs |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/wP3TR7Vynn |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：修复审计发现的确定性问题。下载中心改读官网 OTA / version.txt 最新直链，移除 403 旧地址并替换穿透内核旧链；网络测速换可用 CDN 并校验 HTTP 200/206，失败不再显示 0.0 Mbps 完成；补 `READ_CONTACTS`，模拟通话可从通讯录选人；翻译改 MyMemory 优先、Google/Lingva 兜底并缓存；物流改本地号段识别，删掉缺 key 的自动识别；更新兜底同步到 v5.0.88 / 331。抖音本机直解链路保持不变。
+本版重点：安装器「从外部导入」不再把第三方 APK 误判为 IK 本体，同包名/签名冲突会明确提示并可跳系统卸载；Shizuku / Root / 普通安装的失败原因统一翻成中文可执行提示。网盘解析完成第 0 步重构：`PlatformResolver` + 统一模型 + 7 个平台适配器，旧 `Result` / `Item` 与现有调用面保留，解析行为不变。更新兜底同步 v5.1.2 / 335，修复官网 OTA 停在 v5.0.88 / 331 导致旧版检查更新误报「已是最新」。
 
 ## 仓库内容
 
@@ -26,4 +26,4 @@
 
 ## 说明
 
-核心功能离线运行；游玩/使用数据不上传。完整源码与安装包同时备份在豆包云盘 `111` 目录。
+核心功能离线运行；游玩/使用数据不上传。完整源码与安装包同时备份在豆包云盘 `111` 目录。源码包：https://aka.doubaocdn.com/s/6U4cVehbfV
