@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.79 / versionCode 322 |
-| APK 直链 | https://aka.doubaocdn.com/s/oKKx5RpgF2 |
-| APK 大小 / MD5 | 44.46 MB / `99a2509430f17698e6cd90ec99869dd5` |
+| 版本 | v5.0.80 / versionCode 323 |
+| APK 直链 | https://aka.doubaocdn.com/s/NLwlRLmBNH |
+| APK 大小 / MD5 | 44.48 MB / `cba54b9717665de24e8376eb5c4d3baf` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/5wFCtyadIc |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/AWYEz3UBno |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：本地 AI 修复 read interrupted 并改逐字符流式可中止；浏览器后台改为关于页隐藏入口、密码可改、连错锁定；黑客系统恢复直接输命令并内置纯模拟文件系统；补齐 23 个功能图标；AI 拍照修 9 处；世界大战「作战指挥台」UI 3.0 与地图性能优化，新增全线进攻；恢复官网 OTA 标记，修复反复弹更新。
+本版重点：世界大战地图路径改世界坐标缓存并在相机变换下绘制，世界视角 drawMap 16.24ms→1.8ms；覆盖层改为离屏缓存，只在相机或战局变化时重绘；地图层像素比降到 1.35。3D 枪战开始页重做为作战终端，设置收进折叠抽屉并统一深色控件；局内 HUD 重新分区，开镜/换弹/跳跃/蹲下/手雷/探身不再互相压盖。
 
 ## 仓库内容
 
