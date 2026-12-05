@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.0.82 / versionCode 325 |
-| APK 直链 | https://aka.doubaocdn.com/s/iVGUUPmpHy |
-| APK 大小 / MD5 | 44.46 MB / `96d776cc75a0bdaea3de5575cc4f304b` |
+| 版本 | v5.0.83 / versionCode 326 |
+| APK 直链 | https://aka.doubaocdn.com/s/BHalQHp4SY |
+| APK 大小 / MD5 | 44.47 MB / `019a8d9d0c93ec5844dbbd354de0bd91` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/foBapU1NzW |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/gfGmgg4nWh |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：删掉每帧解析 80KB 存档的旧逻辑，继续条只在开局/放弃时刷新；自动存档加 6 秒限频。关系记忆跳过低关系且未交战的组合，敌国列表按战争版本缓存，单日 tick 9.6ms→4.5ms（第 300 天）、10.2ms→3.8ms（第 860 天）。军团徽标压到国名时立即重排静态层。
+本版重点：3D 枪战 UI 4.0。开始页改为战术终端视觉，模式改成 2 列编号矩阵、60 秒挑战通栏，设置收进全屏抽屉并独立滚动；局内 HUD 重排为分段血条、中央暂停、右上弹药与紧凑比分，开镜/跳跃/换弹/蹲下改为 2×2 方阵；适配 360/390 窄屏与左手模式。只动 3D 枪战界面，世界大战逻辑未改。
 
 ## 仓库内容
 
