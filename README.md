@@ -11,7 +11,7 @@
 | APK 大小 / MD5 | 72.35 MB / `cd8de579d3712b2343fcc42ffab1011f` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/srEyDfxVkv |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/NUMrtSpxRV |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
