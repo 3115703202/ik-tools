@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.1.3 / versionCode 336 |
-| APK 直链 | https://aka.doubaocdn.com/s/FCGTS42qbF |
-| APK 大小 / MD5 | 72.29 MB / `8e24752ce0877aaebd6c6b01e70a23de` |
+| 版本 | v5.1.4 / versionCode 337 |
+| APK 直链 | https://aka.doubaocdn.com/s/lejW94nw8y |
+| APK 大小 / MD5 | 72.30 MB / `d6a10fd10d693622fbabb036f5437d0c` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/q53XNEThPX |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/uIeD2n4IkC |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：网盘下载第 1 步。新增 `download_task` SQLite 持久化，任务、进度、平台、`attemptGeneration`、`refreshRef` 全部落库；`PanDownloader` 支持暂停/继续，2MB 分片 + `.part.map` 位图断点续传，重启后可从下载中心恢复。连接数按平台限制：夸克/123/小飞机/蓝奏 32，UC 16，城通/GitHub 8；429/503 按 15/45/120/240 秒退避，401/403/410 自动重新解析直链。下载期间前台服务 + 通知 + `PARTIAL_WAKE_LOCK` 保活。
+本版重点：网盘下载第 2 步。新增「网盘账号」页，支持夸克、UC、123 云盘，多账号、主号切换、单独删除；走官方网页登录，不收集账号密码，会话用 Android Keystore AES-GCM 加密后存本机。解析和下载优先使用主号 Cookie，大文件不再被游客限制卡住。夸克 / UC 支持临时转存：在我的网盘建「IK临时转存」目录，转存分享文件、轮询任务、从自己网盘取直链；下载完成 / 失败 / 取消后自动删除临时文件。123 本版接账号直链，临时转存留到下一步。
 
 ## 仓库内容
 
@@ -26,4 +26,4 @@
 
 ## 说明
 
-核心功能离线运行；游玩/使用数据不上传。完整源码与安装包同时备份在豆包云盘 `111` 目录。源码包：https://aka.doubaocdn.com/s/18bKnKtXOb
+核心功能离线运行；游玩/使用数据不上传。完整源码与安装包同时备份在豆包云盘 `111` 目录。源码包：https://aka.doubaocdn.com/s/LO9lS7KV7d
