@@ -7,15 +7,15 @@
 | 项 | 值 |
 | --- | --- |
 | 版本 | v5.0.83 / versionCode 326 |
-| APK 直链 | https://aka.doubaocdn.com/s/BHalQHp4SY |
-| APK 大小 / MD5 | 44.47 MB / `019a8d9d0c93ec5844dbbd354de0bd91` |
+| APK 直链 | https://aka.doubaocdn.com/s/o5nJKxV4kz |
+| APK 大小 / MD5 | 44.49 MB / `105c3f485f1e65714e1e44e44c0e3596` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/gfGmgg4nWh |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/L9KzQpW1S7 |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：3D 枪战 UI 4.0。开始页改为战术终端视觉，模式改成 2 列编号矩阵、60 秒挑战通栏，设置收进全屏抽屉并独立滚动；局内 HUD 重排为分段血条、中央暂停、右上弹药与紧凑比分，开镜/跳跃/换弹/蹲下改为 2×2 方阵；适配 360/390 窄屏与左手模式。只动 3D 枪战界面，世界大战逻辑未改。
+本版重点：3D 枪战 UI 4.0。开始页改为战术终端视觉，模式改成 2 列编号矩阵、60 秒挑战通栏，设置收进全屏抽屉并独立滚动；底部补四格操作说明，透视网格加深；局内 HUD 重排为分段血条、中央暂停、右上弹药与紧凑比分，开镜/跳跃/换弹/蹲下改为 2×2 方阵；适配 360/390 窄屏与左手模式。只动 3D 枪战界面，世界大战逻辑未改。
 
 ## 仓库内容
 
