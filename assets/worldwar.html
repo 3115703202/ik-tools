@@ -2190,10 +2190,49 @@ function readSave(){
 }
 function dropSave(){ try{ LS.removeItem(SAVE_KEY); }catch(e){} }
 
+function restoreSnapshot(o, label){
+  if(!o || !o.s) return false;
+  var w2 = null;
+  try{ w2 = E.restore(o.s); }catch(e){}
+  if(!w2) return false;
+  world = w2;
+  eraSel = world.era;
+  mode = 'play'; paused = false; speed = 1; speedIdx = 0;
+  updateSpeedUI();
+  document.getElementById('start').classList.add('hide');
+  document.getElementById('pickbar').classList.remove('on');
+  document.getElementById('contbar').classList.remove('on');
+  document.getElementById('over').classList.remove('on');
+  document.getElementById('settle').classList.remove('on');
+  document.getElementById('sheet').classList.remove('on');
+  try{ if(typeof closeSys === 'function') closeSys(); }catch(e){}
+  try{ if(typeof x7close === 'function') x7close(); }catch(e){}
+  setEraLabel(world.era);
+  if(o.cam){ cam.x = o.cam.x; cam.y = o.cam.y; cam.s = o.cam.s; clampCam(); }
+  selected = world.player;
+  objective = o.obj && o.obj.target ? o.obj : null;
+  buildObjective(false);
+  lastSaveDay = world.day;
+  dirty = true;
+  renderSheet();
+  document.getElementById('sheet').classList.remove('on');
+  saveGame();
+  showToast((label || '已读档') + '：第 ' + world.day + ' 天', 'cap');
+  return true;
+}
 function refreshContinueBar(){
   var sv = readSave();
   var bar = document.getElementById('contbar');
-  if(!sv || !sv.s || mode !== 'era'){ bar.classList.remove('on'); return; }
+  if(mode !== 'era'){ bar.classList.remove('on'); return; }
+  if(!sv || !sv.s){
+    var q = E.e7QuickLoad();
+    if(!q.ok){ bar.classList.remove('on'); return; }
+    var qera = q.snap.era || 'ww2';
+    document.getElementById('contTitle').textContent = '读取快速存档 · ' + (ERA_LABEL[qera] ? ERA_LABEL[qera][0] : '世界大战');
+    document.getElementById('contSub').textContent = '第 ' + (q.snap.d || 0) + ' 天' + (q.snap.n ? ' · ' + q.snap.n : '');
+    bar.classList.add('on');
+    return;
+  }
   var n = sv.s.nat && sv.s.player ? sv.s.nat[sv.s.player] : null;
   var era = sv.s.era || 'ww2';
   document.getElementById('contTitle').textContent = '继续上一局 · ' + (ERA_LABEL[era] ? ERA_LABEL[era][0] : '世界大战');
@@ -2202,26 +2241,15 @@ function refreshContinueBar(){
 }
 document.getElementById('contGo').onclick = function(){
   var sv = readSave();
-  if(!sv) return;
-  var w2 = null;
-  try{ w2 = E.restore(sv.s); }catch(e){}
-  if(!w2){ dropSave(); refreshContinueBar(); showToast('存档已损坏', 'war'); return; }
-  world = w2;
-  eraSel = world.era;
-  mode = 'play'; paused = false; speed = 1; speedIdx = 0;
-  updateSpeedUI();
-  document.getElementById('start').classList.add('hide');
-  document.getElementById('pickbar').classList.remove('on');
-  document.getElementById('contbar').classList.remove('on');
-  setEraLabel(world.era);
-  if(sv.cam){ cam.x = sv.cam.x; cam.y = sv.cam.y; cam.s = sv.cam.s; clampCam(); }
-  selected = world.player;
-  objective = sv.obj && sv.obj.target ? sv.obj : null;
-  buildObjective(false);
-  lastSaveDay = world.day;
-  dirty = true;
-  renderSheet();
-  showToast('已读档：第 ' + world.day + ' 天', 'cap');
+  if(!sv || !sv.s){
+    var q = E.e7QuickLoad();
+    if(q.ok){ restoreSnapshot(q.snap, '已读取快速存档'); }
+    else showToast(q.msg || '没有可读取的存档', 'war');
+    return;
+  }
+  if(!restoreSnapshot(sv, '已读档')){
+    dropSave(); refreshContinueBar(); showToast('存档已损坏', 'war');
+  }
 };
 document.getElementById('contDrop').onclick = function(){
   dropSave(); refreshContinueBar();
@@ -3825,12 +3853,15 @@ function x7render(){
       '<div id="x7out" class="x7out">—</div></div>';
   }
   if(t==='set'){
+    var qsi=E.e7QuickLoad(), bsi=E.e7CloudLoad();
     body='<div class="x7sec"><h4>显示</h4>'+
       '<div class="x7btns">'+x7btn('lang','语言：'+(e.lang==='zh'?'中文':'EN'))+x7btn('colorblind','色盲模式：'+(e.colorblind?'开':'关'))+
       x7btn('font+','字体 +')+x7btn('font-','字体 -')+x7btn('sound','音效：'+(e.sound?'开':'关'))+x7btn('haptic','触觉：'+(e.haptic?'开':'关'))+
       x7btn('minimap','小地图：'+(e.minimap?'开':'关'))+x7btn('nato2','NATO 图标：'+(e.nato?'开':'关'))+'</div></div>'+
       '<div class="x7sec"><h4>难度与存档</h4><div class="x7row"><span>难度</span><input type="range" min="0" max="2" value="'+(world.diff||1)+'" id="x7diff" style="flex:1"></div>'+
-      '<div class="x7btns">'+x7btn('quicksave','快速存档')+x7btn('cloud','云存档')+x7btn('tutorial','新手引导')+'</div></div>'+
+      '<div class="x7row"><span>快速存档</span><b>'+(qsi.ok?'第'+qsi.snap.d+'天':'空')+'</b></div>'+
+      '<div class="x7row"><span>本机备份</span><b>'+(bsi.ok?'第'+bsi.snap.d+'天':'空')+'</b></div>'+
+      '<div class="x7btns">'+x7btn('quicksave','快速存档')+x7btn('quickload','快速读档')+x7btn('cloud','本机备份')+x7btn('cloudload','备份读档')+x7btn('tutorial','新手引导')+'</div></div>'+
       '<div class="x7sec"><h4>成就</h4>'+E.e7AchList(world).map(function(a){ return x7row(a.k,a.got?'✔':'—'); }).join('')+'</div>'+
       '<div class="x7sec"><h4>统计</h4>'+x7row('击杀',world.e7.stats.kill)+x7row('损失',world.e7.stats.loss)+x7row('产能',E.e7Stats(world).prod)+x7row('天数',world.day)+'</div>';
   }
@@ -3950,8 +3981,10 @@ function x7act(k){
     case 'font-': world.e7.fontScale=Math.max(0.85,(world.e7.fontScale-0.1)); applyX7Style(); r={ok:true,msg:'字体 '+Math.round(world.e7.fontScale*100)+'%'}; break;
     case 'sound': world.e7.sound=world.e7.sound?0:1; r={ok:true,msg:'音效 '+(world.e7.sound?'开':'关')}; break;
     case 'haptic': world.e7.haptic=world.e7.haptic?0:1; x7haptic(30); r={ok:true,msg:'触觉 '+(world.e7.haptic?'开':'关')}; break;
-    case 'quicksave': r=E.e7QuickSave(world); break;
-    case 'cloud': r=E.e7Cloud(world); break;
+    case 'quicksave': r=E.e7QuickSave(world,{cam:{x:cam.x,y:cam.y,s:cam.s},obj:objective}); break;
+    case 'quickload': { var ql=E.e7QuickLoad(); if(!ql.ok){ r=ql; break; } r=restoreSnapshot(ql.snap,'已读取快速存档')?{ok:true,msg:'已读取快速存档'}:{ok:false,msg:'快速存档损坏'}; break; }
+    case 'cloud': r=E.e7Cloud(world,{cam:{x:cam.x,y:cam.y,s:cam.s},obj:objective}); break;
+    case 'cloudload': { var bl=E.e7CloudLoad(); if(!bl.ok){ r=bl; break; } r=restoreSnapshot(bl.snap,'已读取本机备份')?{ok:true,msg:'已读取本机备份'}:{ok:false,msg:'本机备份损坏'}; break; }
     case 'tutorial': x7close(); if(window.__tut) window.__tut(); r=null; break;
   }
   if(r){ x7tip(r.msg||'完成'); x7haptic(); }

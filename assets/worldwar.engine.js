@@ -3171,8 +3171,29 @@ W.importSave = function (str) {
   W.e7AchList=function(w){ return ['统一本洲','灭国 3 个','零失地存活 5 年','金库破万','科技 2.0','联盟 3 国'].map(function(k){ return {k:k,got:!!w.e7.ach[k]}; }); };
   W.e7Stats=function(w){ var n=me(w); return {kill:w.e7.stats.kill,loss:w.e7.stats.loss,prod:Math.round(n.prod||0),day:w.day}; };
   W.e7Set=function(w,k,v){ w.e7[k]=v; return {ok:true,msg:k+' = '+v}; };
-  W.e7Cloud=function(w){ try{ localStorage.setItem('ww7_cloud',JSON.stringify({d:w.day,era:w.era})); return {ok:true,msg:'已同步到本机云槽'}; }catch(e){ return {ok:false,msg:'同步失败'}; } };
-  W.e7QuickSave=function(w){ try{ localStorage.setItem('ww7_quick',JSON.stringify({d:w.day,t:Date.now()})); return {ok:true,msg:'快速存档完成'}; }catch(e){ return {ok:false,msg:'存档失败'}; } };
+  function e7Snapshot(w,extra){
+    var me=w&&w.player&&w.nations?w.nations[w.player]:null;
+    return {v:2,t:Date.now(),d:w.day,era:w.era,n:me?me.name:'',s:W.serialize(w),cam:extra&&extra.cam,obj:extra&&extra.obj};
+  }
+  function e7Write(key,w,extra,okMsg){
+    try{
+      var snap=e7Snapshot(w,extra);
+      localStorage.setItem(key,JSON.stringify(snap));
+      return {ok:true,msg:okMsg+'（第'+w.day+'天）',day:w.day,era:w.era,n:snap.n};
+    }catch(e){ return {ok:false,msg:'存档失败：'+e.message}; }
+  }
+  function e7Read(key){
+    try{
+      var raw=localStorage.getItem(key); if(!raw) return {ok:false,msg:'存档是空的'};
+      var o=JSON.parse(raw);
+      if(!o||o.v<2||!o.s) return {ok:false,msg:'旧存档只记录了天数，无法恢复'};
+      return {ok:true,snap:o};
+    }catch(e){ return {ok:false,msg:'存档损坏：'+e.message}; }
+  }
+  W.e7QuickSave=function(w,extra){ return e7Write('ww7_quick',w,extra,'快速存档完成'); };
+  W.e7QuickLoad=function(){ return e7Read('ww7_quick'); };
+  W.e7Cloud=function(w,extra){ return e7Write('ww7_cloud',w,extra,'已备份到本机'); };
+  W.e7CloudLoad=function(){ return e7Read('ww7_cloud'); };
 
   /* ---------- 主循环 ---------- */
   W.e7Tick=function(w){

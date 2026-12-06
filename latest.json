@@ -1,14 +1,14 @@
 {
-  "version": "v5.5.28",
-  "versionCode": 369,
-  "apkUrl": "https://aka.doubaocdn.com/s/lj6T2jS51Z",
-  "md5": "90d45c5aa265f14e6d27304832a66d50",
-  "size": 20693925,
-  "notes": "https://aka.doubaocdn.com/s/l7dIoNQBUX",
-  "full": "https://aka.doubaocdn.com/s/dlJq2pBQiz",
-  "source": "https://aka.doubaocdn.com/s/o4N9ustqXi",
+  "version": "v5.5.29",
+  "versionCode": 370,
+  "apkUrl": "https://aka.doubaocdn.com/s/niuvu7V1IU",
+  "md5": "efaa6bfc9da3f26f21d3ef51857e0769",
+  "size": 20706412,
+  "notes": "https://aka.doubaocdn.com/s/ZizaC9jKH6",
+  "full": "https://aka.doubaocdn.com/s/uiNFSnupHG",
+  "source": "https://aka.doubaocdn.com/s/1s06WOvD1T",
   "site": "https://3115703202.github.io/ik-tools/",
-  "siteZip": "https://aka.doubaocdn.com/s/JKW9YxuT9e",
+  "siteZip": "https://aka.doubaocdn.com/s/UIQYmhUr4G",
   "pluginsDoc": "https://aka.doubaocdn.com/s/N7CRCFIyi7",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
   "plugins": [
@@ -85,8 +85,8 @@
       "version": "1.0"
     }
   ],
-  "md5File": "https://aka.doubaocdn.com/s/Ks77KPyEFY",
+  "md5File": "https://aka.doubaocdn.com/s/qGkooN78qX",
   "ota": "https://3115703202.github.io/ik-tools/",
-  "acceptance": "https://aka.doubaocdn.com/s/Vusy5dhbcC",
+  "acceptance": "https://aka.doubaocdn.com/s/IHR2UHUzvZ",
   "cube": "https://aka.doubaocdn.com/s/Abdf5AztVz"
 }
