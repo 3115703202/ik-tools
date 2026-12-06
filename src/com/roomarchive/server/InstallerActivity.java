@@ -1,0 +1,578 @@
+package com.roomarchive.server;
+
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * 内置安装器：
+ * 1) Shizuku 静默安装（shell 身份 pm install，完全不弹系统界面）
+ * 2) Root 静默安装（su -c pm install）
+ * 3) 普通安装 + 自动点击安装确认（没 root 没 Shizuku 时的兜底）
+ */
+public class InstallerActivity extends BaseActivity {
+
+    private LinearLayout listBox;
+    private TextView status, log;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private volatile boolean destroyed = false;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        P0.attach(this, "安装器");
+        ScrollView sv = new ScrollView(this);
+        sv.setClipToPadding(false);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackground(Tools.bgWithGlow(this));
+        root.setPadding(dp(16), dp(20), dp(16), dp(24));
+        sv.addView(root);
+
+        TextView title = Tools.pageTitle(this, "安装器");
+        title.setGravity(Gravity.CENTER);
+        root.addView(title);
+
+        status = new TextView(this);
+        status.setTextSize(12);
+        status.setLineSpacing(dp(4), 1f);
+        status.setTextColor(Tools.subTextColor(this));
+        status.setGravity(Gravity.CENTER);
+        status.setPadding(0, dp(8), 0, dp(10));
+        root.addView(status);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER);
+
+        Button refresh = pill("刷新 APK", true);
+        refresh.setOnClickListener(v -> refreshList());
+        actions.addView(refresh);
+
+        Button pick = pill("选文件", false);
+        pick.setOnClickListener(v -> pickFile());
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(42));
+        pp.leftMargin = dp(8);
+        pick.setLayoutParams(pp);
+        actions.addView(pick);
+
+        Button a11y = pill("自动确认", false);
+        a11y.setOnClickListener(v -> {
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            Toast.makeText(this, "在无障碍里找到「IK工具箱 安装确认」开启", Toast.LENGTH_LONG).show();
+        });
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(42));
+        ap.leftMargin = dp(8);
+        a11y.setLayoutParams(ap);
+        actions.addView(a11y);
+        root.addView(actions);
+
+        status.post(this::refreshStatus);
+
+        listBox = new LinearLayout(this);
+        listBox.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lbp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lbp.topMargin = dp(12);
+        listBox.setLayoutParams(lbp);
+        root.addView(listBox);
+
+        log = new TextView(this);
+        log.setTextSize(12);
+        log.setTextColor(Tools.subTextColor(this));
+        log.setPadding(dp(10), dp(10), dp(10), dp(10));
+        log.setTextIsSelectable(true);
+        GradientDrawable lg = new GradientDrawable();
+        lg.setColor(Tools.cardColor(this));
+        lg.setCornerRadius(dp(12));
+        log.setBackground(lg);
+        LinearLayout.LayoutParams lgp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lgp.topMargin = dp(12);
+        log.setLayoutParams(lgp);
+        log.setText("日志：等待安装");
+        root.addView(log);
+
+        setContentView(sv);
+        refreshList();
+    }
+
+    private Button pill(String text, boolean primary) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(13);
+        b.setTextColor(primary ? Color.WHITE : Tools.accentColor(this));
+        b.setBackground(primary ? Tools.pillButton(this, 42, true) : Tools.pillButton(this, 42, false));
+        return b;
+    }
+
+    private void refreshStatus() {
+        boolean shizuku = PrivChannel.authorized();
+        boolean root = hasRoot();
+        boolean auto = isInstallClickOn();
+        status.setText("特权通道：" + (shizuku
+                        ? PrivChannel.statusText(this)
+                        : (PrivChannel.installed(this) ? "已装未授权" : "未安装（核心 / Shizuku 任一）"))
+                + "　Root：" + (root ? "可用" : "无")
+                + "\n自动确认点击：" + (auto ? "已开启" : "未开启")
+                + "\n静默安装需要特权通道或 Root 任一可用；都没有时用「普通安装」自动点掉确认框");
+        status.setTextColor(shizuku || root ? Tools.textColor(this) : Tools.subTextColor(this));
+    }
+
+    private boolean hasRoot() {
+        Process p = null;
+        try {
+            p = Runtime.getRuntime().exec(new String[]{"su", "-c", "id"});
+            boolean exited = Proc.waitFor(p, 2000);
+            if (!exited) return false;
+            String line;
+            try (java.io.BufferedReader r = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(p.getInputStream()))) {
+                line = r.readLine();
+            }
+            return line != null && line.contains("uid=0");
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            if (p != null) {
+                try { p.destroy(); } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    private boolean isInstallClickOn() {
+        try {
+            String e = Settings.Secure.getString(getContentResolver(),
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            return e != null && e.contains(getPackageName() + "/" + InstallClickService.class.getName());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void refreshList() {
+        listBox.removeAllViews();
+        List<File> apks = new ArrayList<>();
+        File base = FileStore.outDir(this);
+        collect(base, apks);
+        collect(new File(base, "下载"), apks);
+        if (apks.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("还没找到 APK。去「下载中心」下载，或用右上「选文件」挑一个。");
+            empty.setTextColor(Tools.subTextColor(this));
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(0, dp(20), 0, 0);
+            listBox.addView(empty);
+            return;
+        }
+        Collections.sort(apks, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        for (File f : apks) listBox.addView(row(f));
+        refreshStatus();
+    }
+
+    private void collect(File dir, List<File> out) {
+        if (dir == null || !dir.isDirectory()) return;
+        File[] fs = dir.listFiles();
+        if (fs == null) return;
+        for (File f : fs) {
+            if (f.isFile() && f.getName().toLowerCase(Locale.US).endsWith(".apk")) out.add(f);
+        }
+    }
+
+    private View row(final File apk) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(12), dp(10), dp(12), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Tools.cardColor(this));
+        bg.setCornerRadius(dp(12));
+        bg.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        row.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(4), 0, dp(4));
+        row.setLayoutParams(lp);
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView name = new TextView(this);
+        name.setText(apk.getName());
+        name.setTextSize(13);
+        name.setTextColor(Tools.textColor(this));
+        name.setSingleLine(true);
+        texts.addView(name);
+
+        TextView meta = new TextView(this);
+        meta.setText(describe(apk));
+        meta.setTextSize(11);
+        meta.setTextColor(Tools.subTextColor(this));
+        texts.addView(meta);
+        row.addView(texts);
+
+        Button install = new Button(this);
+        install.setText("安装");
+        install.setTextSize(12);
+        install.setOnClickListener(v -> chooseMethod(apk));
+        row.addView(install);
+        return row;
+    }
+
+    private String describe(File f) {
+        String base = fmtSize(f.length());
+        try {
+            PackageManager pm = getPackageManager();
+            PackageInfo info = pm.getPackageArchiveInfo(f.getAbsolutePath(), 0);
+            if (info != null) {
+                info.applicationInfo.sourceDir = f.getAbsolutePath();
+                info.applicationInfo.publicSourceDir = f.getAbsolutePath();
+                String label = pm.getApplicationLabel(info.applicationInfo).toString();
+                return label + " · " + info.packageName + " · " + info.versionName
+                        + " (" + info.versionCode + ") · " + base;
+            }
+        } catch (Throwable ignored) {
+        }
+        return base;
+    }
+
+    /**
+     * 安装前验证：解析失败=下载不完整/不是 APK。
+     * 这里只做“能不能装”的体检，不再把 APK 包名和 IK 本体绑定：
+     * 外部导入的第三方 APK 也走完整安装流程。
+     */
+    private void preflight(final File apk, final Runnable onOk) {
+        if (apk == null || !apk.isFile() || apk.length() < 4096) {
+            append("失败：安装包不存在或过小（可能没下载完）");
+            toastLong("安装包不完整，请重新下载");
+            return;
+        }
+        android.content.pm.PackageInfo pi = getPackageManager()
+                .getPackageArchiveInfo(apk.getAbsolutePath(), 0);
+        if (pi == null) {
+            append("失败：无法解析安装包 " + apk.getName() + "（" + apk.length() + " 字节）");
+            toastLong("安装包损坏或不是 APK，请重新下载");
+            return;
+        }
+        boolean self = getPackageName().equals(pi.packageName);
+        int installed = -1;
+        try { installed = getPackageManager().getPackageInfo(pi.packageName, 0).versionCode; }
+        catch (Throwable ignored) {}
+        append("校验通过：" + pi.packageName + " 目标 " + pi.versionCode
+                + (installed > 0 ? " / 已装 " + installed : " / 未安装")
+                + " · " + (self ? "IK 本体" : "第三方应用"));
+
+        if (self && installed > pi.versionCode) {
+            append("注意：这是降级安装，Android 默认拒绝覆盖（Failure [null] 多为此原因）");
+            new AlertDialog.Builder(this)
+                    .setTitle("降级安装")
+                    .setMessage("已装 " + installed + "，要装的是 " + pi.versionCode
+                            + "。系统默认不允许低版本覆盖。\n有 Root/无线调试时可尝试强制覆盖；否则先卸载再装。")
+                    .setPositiveButton("仍尝试覆盖", (d, w) -> onOk.run())
+                    .setNeutralButton("卸载后安装", (d, w) -> uninstallPackage(pi.packageName))
+                    .setNegativeButton("取消", null)
+                    .show();
+            return;
+        }
+
+        if (!self && installed > 0) {
+            // 第三方 APK 与已装应用同包名：签名相同可覆盖，签名不同系统会拒绝。
+            // 这不是 IK 的包名校验，必须让用户自己决定继续还是卸载旧版。
+            append("提示：第三方 APK 与已装应用同包名（已装 v" + installed + "），签名不同会被系统拒绝");
+            new AlertDialog.Builder(this)
+                    .setTitle("第三方应用同包名")
+                    .setMessage("要装的是第三方 APK：" + pi.packageName + "\n"
+                            + "手机里已经有同包名应用 v" + installed + "。\n\n"
+                            + "签名相同可以直接覆盖；签名不同系统会报“包名/签名冲突”，"
+                            + "需要先卸载旧版。这里不会按 IK 本体包名拦截。")
+                    .setPositiveButton("继续安装", (d, w) -> onOk.run())
+                    .setNeutralButton("卸载旧版", (d, w) -> uninstallPackage(pi.packageName))
+                    .setNegativeButton("取消", null)
+                    .show();
+            return;
+        }
+
+        onOk.run();
+    }
+
+    private void uninstallPackage(String pkg) {
+        Safety.confirm(this, "卸载旧版",
+                "将打开系统卸载页处理 " + pkg + "。\n\n卸载会清除该应用数据，确认继续？",
+                () -> {
+                    try {
+                        DiagLog.mark("安装器", "卸载旧版", pkg);
+                        startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg)));
+                    } catch (Throwable t) {
+                        DiagLog.e("安装器", "卸载跳转失败", t);
+                        toastLong("请到系统设置 → 应用管理里卸载 " + pkg);
+                    }
+                });
+    }
+
+    private void toastLong(String s) {
+        Toast.makeText(this, s, Toast.LENGTH_LONG).show();
+    }
+
+    /** 把 pm/系统安装器的原始错误翻译成能直接照做的提示。 */
+    private String friendlyInstallError(String raw) {
+        String r = raw == null ? "安装失败" : raw.trim();
+        String low = r.toLowerCase(Locale.US);
+        if (low.contains("update_incompatible") || low.contains("signatures")
+                || low.contains("signature") || r.contains("签名") || r.contains("包名")) {
+            return r + "\n\n这通常是“同包名但签名不同”（不是 IK 拦截第三方）："
+                    + "先卸载手机里已有的同包名应用，再安装这个 APK。";
+        }
+        if (low.contains("version downgrade") || r.contains("降级")) {
+            return r + "\n\n这是降级安装：先卸载已装高版本，或用 Root/无线调试强制覆盖。";
+        }
+        if (low.contains("insufficient_storage") || r.contains("空间不足")) {
+            return r + "\n\n手机存储空间不足，清理后再装。";
+        }
+        return r;
+    }
+
+    private void chooseMethod(final File apk) {
+        DiagLog.mark("安装器", "选择安装", apk == null ? "null" : apk.getName());
+        if (apk != null) P0.statePut(this, "安装器", "last_apk", apk.getAbsolutePath());
+        preflight(apk, () -> chooseMethodConfirmed(apk));
+    }
+
+    private void chooseMethodConfirmed(final File apk) {
+        // 无线调试已授权时不再弹选择框，直接走 Shizuku 静默安装
+        if (ShizukuManager.canSilentInstall()) {
+            silentByShizuku(apk);
+            return;
+        }
+        String[] items = new String[]{
+                "静默安装（无线调试 / Shizuku）", "静默安装（Root）", "普通安装 + 自动确认"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("安装 " + apk.getName())
+                .setItems(items, (d, which) -> {
+                    if (which == 0) silentByShizuku(apk);
+                    else if (which == 1) silentByRoot(apk);
+                    else normalInstall(apk);
+                })
+                .show();
+    }
+
+    private void silentByShizuku(final File apk) {
+        if (!ShizukuManager.isConnected() || !ShizukuManager.isAuthorized()) {
+            DiagLog.mark("安装器", "Shizuku 被拒", "通道未连接或未授权");
+            append("Shizuku 没连上，去「无线调试」页连一下，或先在 Shizuku App 授权");
+            ShizukuManager.requestPermission(this);
+            refreshStatus();
+            return;
+        }
+        append("Shizuku 静默安装：" + apk.getName());
+        DiagLog.mark("安装器", "Shizuku 静默安装", apk.getName());
+        new Thread(() -> {
+            String out = ShizukuManager.installApk(this, apk);
+            final String r = out == null ? "Shizuku 未连接" : friendlyInstallError(out);
+            ui.post(() -> {
+                append(r);
+                DiagLog.mark("安装器", "Shizuku 结果", r.startsWith("成功") || r.contains("Success") ? "成功" : "失败");
+                if (r.startsWith("成功") || r.contains("Success")) {
+                    P0.statePut(this, "安装器", "last_result", "成功 " + apk.getName());
+                    Toast.makeText(this, "安装完成", Toast.LENGTH_SHORT).show();
+                    refreshList();
+                } else {
+                    P0.statePut(this, "安装器", "last_result", "失败 " + apk.getName());
+                    Toast.makeText(this, "安装失败，看下面日志", Toast.LENGTH_LONG).show();
+                }
+            });
+        }).start();
+    }
+
+    private void silentByRoot(final File apk) {
+        if (!hasRoot()) {
+            append("这台机子没有 root（su 不可用），用不了 root 静默安装");
+            return;
+        }
+        append("Root 静默安装：" + apk.getName());
+        DiagLog.mark("安装器", "Root 静默安装", apk.getName());
+        new Thread(() -> {
+            String r;
+            try {
+                Process p = Runtime.getRuntime().exec(new String[]{"su", "-c",
+                        "pm install -r -d " + shellQuote(apk.getAbsolutePath())});
+                java.io.BufferedReader br = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(p.getInputStream()));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line).append('\n');
+                int code = p.waitFor();
+                r = "exit " + code + "\n" + sb.toString().trim();
+            } catch (Throwable t) {
+                r = "Root 执行失败：" + t.getMessage();
+            }
+            final String out = friendlyInstallError(r);
+            ui.post(() -> {
+                append(out);
+                DiagLog.mark("安装器", "Root 结果", out.contains("Success") || out.contains("成功") ? "成功" : "失败");
+                if (out.contains("Success") || out.contains("成功")) {
+                    Toast.makeText(this, "安装完成", Toast.LENGTH_SHORT).show();
+                    refreshList();
+                }
+            });
+        }).start();
+    }
+
+    private void normalInstall(final File apk) {
+        try {
+            if (!Safety.canInstallPackages(this)) {
+                append("系统未允许 IK 安装未知应用，先开启「安装未知应用」权限再装。");
+                DiagLog.mark("安装器", "普通安装", "缺少未知来源权限");
+                new AlertDialog.Builder(this)
+                        .setTitle("需要安装权限")
+                        .setMessage("Android 8 及以上需要单独允许本应用安装 APK。\n\n"
+                                + "点「去开启」后，在系统页面允许「IK工具箱」，返回再点安装。")
+                        .setPositiveButton("去开启", (d, w) -> Safety.openInstallPermission(this))
+                        .setNegativeButton("取消", null)
+                        .show();
+                return;
+            }
+            Uri uri = IkFileProvider.uriFor(this, apk);
+            if (uri == null) {
+                append("生成安装地址失败");
+                DiagLog.mark("安装器", "普通安装", "URI 生成失败");
+                return;
+            }
+            Intent it = new Intent(Intent.ACTION_VIEW);
+            it.setDataAndType(uri, "application/vnd.android.package-archive");
+            it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            DiagLog.mark("安装器", "普通安装", "交给系统 " + apk.getName());
+            startActivity(it);
+            append("已交给系统安装器；若没开「自动确认点击」，需要手动点安装。");
+        } catch (Throwable t) {
+            DiagLog.e("安装器", "普通安装失败", t);
+            append("普通安装失败：" + friendlyInstallError(t.getMessage()));
+        }
+    }
+
+    private String describeApk(File f) {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager()
+                    .getPackageArchiveInfo(f.getAbsolutePath(), android.content.pm.PackageManager.GET_SIGNATURES);
+            if (pi == null) return "APK 解析失败：可能不是有效安装包";
+            StringBuilder sb = new StringBuilder();
+            sb.append("APK：").append(pi.packageName)
+                    .append("  v").append(pi.versionName)
+                    .append(" (").append(pi.versionCode).append(")\n");
+            sb.append("大小：").append(String.format(java.util.Locale.US, "%.1f MB",
+                    f.length() / 1024.0 / 1024.0)).append("\n");
+            if (pi.signatures != null && pi.signatures.length > 0) {
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                byte[] d = md.digest(pi.signatures[0].toByteArray());
+                StringBuilder hex = new StringBuilder();
+                for (byte b : d) hex.append(String.format("%02x", b));
+                sb.append("签名 SHA-256：").append(hex);
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return "APK 信息读取失败：" + t.getMessage();
+        }
+    }
+
+    private void pickFile() {
+        try {
+            Intent it = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            it.addCategory(Intent.CATEGORY_OPENABLE);
+            it.setType("application/vnd.android.package-archive");
+            it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(it, 9001);
+        } catch (Throwable t) {
+            Toast.makeText(this, "打不开文件选择器：" + t.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != 9001 || res != RESULT_OK || data == null || data.getData() == null) return;
+        final Uri u = data.getData();
+        // 复制 APK 可能几百 MB，放主线程会直接 ANR
+        new Thread(() -> {
+            File tmp = null;
+            try {
+                tmp = new File(FileStore.outDir(this), "外部导入_" + System.currentTimeMillis() + ".apk");
+                try (java.io.InputStream in = getContentResolver().openInputStream(u);
+                     java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                    if (in == null) throw new java.io.IOException("无法读取所选文件");
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                }
+                final File done = tmp;
+                final String info = describeApk(done);
+                ui.post(() -> {
+                    if (destroyed) return;
+                    append(info);
+                    chooseMethod(done);
+                    refreshList();
+                });
+            } catch (Throwable t) {
+                if (tmp != null) {
+                    try { tmp.delete(); } catch (Throwable ignored) {}
+                }
+                ui.post(() -> append("导入失败：" + t.getMessage()));
+            }
+        }, "apk-import").start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        destroyed = true;
+        ui.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+
+    private void append(String s) {
+        if (destroyed || log == null) return;
+        log.setText("日志：\n" + s);
+    }
+
+    private String fmtSize(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return String.format(Locale.US, "%.1f KB", bytes / 1024.0);
+        return String.format(Locale.US, "%.1f MB", bytes / 1024.0 / 1024.0);
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+    /** 单引号包裹并转义，避免文件名里的引号/分号注入 root shell */
+    private static String shellQuote(String s) {
+        return "'" + s.replace("'", "'\\''") + "'";
+    }
+
+}

@@ -1,0 +1,845 @@
+package com.roomarchive.server;
+
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.StatFs;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.File;
+import java.util.Locale;
+
+/**
+ * 下载中心：队列化下载（并发 2）、断点续传、暂停/继续/取消、
+ * 仅 Wi-Fi、镜像重试、前台通知、灵动岛进度、文件管理与历史。
+ */
+public class DownloadActivity extends BaseActivity {
+
+    static class Plugin {
+        String name, desc, fileName;
+        String[] urls;
+
+        Plugin(String n, String d, String f, String... u) {
+            name = n;
+            desc = d;
+            urls = u;
+            fileName = f;
+        }
+    }
+
+    private static final String PREF = "ik_download";
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private SharedPreferences sp;
+    private LinearLayout listRoot, taskBox, panBox, fileBox, historyBox;
+    private TextView spaceView, latestHint;
+    private volatile boolean destroyed;
+
+    private final Plugin[] plugins = {
+            new Plugin("IK工具箱最新版", "App 本体更新包 · 自动取线上最新版，覆盖安装保留数据", "IK工具箱-latest.apk",
+                    "https://aka.doubaocdn.com/s/pIoSydz4Xb"),
+            new Plugin("穿透内核", "内网穿透必需 · cloudflared + frpc · 约 14MB", "kernel.zip",
+                    "https://aka.doubaocdn.com/s/9H8KeXpUEP"),
+    };
+
+    static class AiModel {
+        String file, title, desc, hf, mirror;
+
+        AiModel(String f, String t, String d, String repo) {
+            file = f;
+            title = t;
+            desc = d;
+            hf = "https://huggingface.co/" + repo + "/resolve/main/" + f;
+            mirror = "https://hf-mirror.com/" + repo + "/resolve/main/" + f;
+        }
+    }
+
+    private final AiModel[] aiModels = {
+            new AiModel("qwen2.5-0.5b-instruct-q4_k_m.gguf", "Qwen2.5 0.5B", "491 MB · 最快，短答约 1 秒", "Qwen/Qwen2.5-0.5B-Instruct-GGUF"),
+            new AiModel("qwen2.5-1.5b-instruct-q4_k_m.gguf", "Qwen2.5 1.5B", "约 1.1 GB · 更聪明，速度稍慢", "Qwen/Qwen2.5-1.5B-Instruct-GGUF"),
+            new AiModel("tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf", "TinyLlama 1.1B", "约 669 MB · 轻量中英文", "TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF"),
+            new AiModel("Llama-3.2-1B-Instruct-Q4_K_M.gguf", "Llama 3.2 1B", "约 800 MB · 通用对话", "bartowski/Llama-3.2-1B-Instruct-GGUF")
+    };
+
+    @Override
+    protected void onCreate(Bundle s) {
+        super.onCreate(s);
+        P0.attach(this, "下载中心");
+        sp = getSharedPreferences(PREF, MODE_PRIVATE);
+        FileStore.ensurePermission(this);
+        Tools.applyStatusBar(this);
+        DownloadCenter.init(this);
+        DownloadCenter.bind(t -> ui.post(this::renderTasks));
+
+        ScrollView sv = new ScrollView(this);
+        listRoot = new LinearLayout(this);
+        listRoot.setOrientation(LinearLayout.VERTICAL);
+        listRoot.setPadding(dp(16), dp(20), dp(16), dp(24));
+        listRoot.setBackground(Tools.bgWithGlow(this));
+        listRoot.addView(Tools.pageTitle(this, "下载中心"));
+
+        TextView hint = new TextView(this);
+        hint.setText("队列下载 · 断点续传 · 后台不中断 · 自动保存到我的文件");
+        hint.setTextSize(12);
+        hint.setTextColor(Tools.subTextColor(this));
+        hint.setPadding(0, dp(4), 0, dp(6));
+        listRoot.addView(hint);
+
+        spaceView = new TextView(this);
+        spaceView.setTextSize(11);
+        spaceView.setTextColor(Tools.subTextColor(this));
+        spaceView.setPadding(0, 0, 0, dp(10));
+        listRoot.addView(spaceView);
+        refreshSpace();
+
+        final TextView limitChip = new TextView(this);
+        limitChip.setTextSize(12);
+        limitChip.setTextColor(Tools.accentColor(this));
+        limitChip.setPadding(0, 0, 0, dp(10));
+        final int[] opts = {0, 512, 1024, 3072, 5120};
+        final String[] names = {"不限速", "512 KB/s", "1 MB/s", "3 MB/s", "5 MB/s"};
+        final int[] cur = new int[]{0};
+        for (int i = 0; i < opts.length; i++) {
+            if (opts[i] == DownloadCenter.limitKbps) cur[0] = i;
+        }
+        limitChip.setText("限速：" + names[cur[0]] + "（点一下切换）");
+        limitChip.setOnClickListener(v -> {
+            cur[0] = (cur[0] + 1) % opts.length;
+            DownloadCenter.setLimitKbps(this, opts[cur[0]]);
+            limitChip.setText("限速：" + names[cur[0]] + "（点一下切换）");
+        });
+        listRoot.addView(limitChip);
+
+        final TextView kernelChip = new TextView(this);
+        kernelChip.setTextSize(12);
+        kernelChip.setTextColor(Tools.accentColor(this));
+        kernelChip.setPadding(0, 0, 0, dp(10));
+        final String[] kernel = {DownloadKernel.get(this)};
+        kernelChip.setText("下载内核：" + DownloadKernel.label(kernel[0]) + "（点一下切换，仅影响新任务）");
+        kernelChip.setOnClickListener(v -> {
+            final String[] labels = {"IK 分片（推荐）", "兼容单线程"};
+            final String[] values = {DownloadKernel.IK, DownloadKernel.COMPAT};
+            int checked = DownloadKernel.COMPAT.equals(kernel[0]) ? 1 : 0;
+            new AlertDialog.Builder(this)
+                    .setTitle("选择下载内核")
+                    .setSingleChoiceItems(labels, checked, (d, which) -> {
+                        kernel[0] = values[which];
+                        DownloadKernel.set(this, kernel[0]);
+                        kernelChip.setText("下载内核：" + DownloadKernel.label(kernel[0]) + "（点一下切换，仅影响新任务）");
+                        d.dismiss();
+                    })
+                    .setNegativeButton("取消", null)
+                    .show();
+        });
+        listRoot.addView(kernelChip);
+
+        section("插件与更新");
+        for (Plugin p : plugins) addPluginCard(p);
+
+        section("本地 AI 模型");
+        for (AiModel m : aiModels) addAiModelCard(m);
+
+        section("下载队列");
+        taskBox = new LinearLayout(this);
+        taskBox.setOrientation(LinearLayout.VERTICAL);
+        listRoot.addView(taskBox);
+        TextView clear = smallAction("清空已完成 / 失败任务", () -> {
+            DownloadCenter.clearFinished();
+            DownloadTaskStore.get(this).clearFinished();
+            renderTasks();
+        });
+        listRoot.addView(clear);
+        renderTasks();
+
+        section("网盘下载任务");
+        panBox = new LinearLayout(this);
+        panBox.setOrientation(LinearLayout.VERTICAL);
+        listRoot.addView(panBox);
+        renderPanTasks();
+
+        section("下载设置");
+        TextView wifi = sw("仅在 Wi-Fi 下下载", sp.getBoolean("wifi_only", false), v ->
+                sp.edit().putBoolean("wifi_only", !sp.getBoolean("wifi_only", false)).apply());
+        listRoot.addView(wifi);
+
+        EditText urlInput = new EditText(this);
+        urlInput.setHint("粘贴直链 https://…");
+        urlInput.setTextSize(13);
+        urlInput.setTextColor(Tools.textColor(this));
+        urlInput.setHintTextColor(Tools.subTextColor(this));
+        urlInput.setSingleLine(true);
+        urlInput.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+        urlInput.setBackground(Tools.liquidGlassCard(this, 12));
+        urlInput.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(-1, -2);
+        ulp.topMargin = dp(8);
+        listRoot.addView(urlInput, ulp);
+        listRoot.addView(smallAction("下载这个直链", () -> {
+            String u = urlInput.getText().toString().trim();
+            if (!u.startsWith("http")) { toast("请输入 http(s) 链接"); return; }
+            String name = u.substring(u.lastIndexOf('/') + 1);
+            if (name.isEmpty() || !name.contains(".")) name = "file_" + System.currentTimeMillis();
+            File dir = new File(FileStore.outDir(this), "下载");
+            dir.mkdirs();
+            if (dir.getUsableSpace() > 0 && dir.getUsableSpace() < 50L * 1024 * 1024) {
+                P0.action("下载中心", "加入失败", "剩余空间不足");
+                toast("剩余空间不足 50MB，先清理再下载");
+                return;
+            }
+            DownloadCenter.enqueue(this, name, new File(dir, name), u);
+            P0.action("下载中心", "加入直链", name + " · " + u);
+            urlInput.setText("");
+            renderTasks();
+        }));
+
+        section("已下载文件");
+        fileBox = new LinearLayout(this);
+        fileBox.setOrientation(LinearLayout.VERTICAL);
+        listRoot.addView(fileBox);
+        refreshFiles();
+
+        section("下载历史");
+        historyBox = new LinearLayout(this);
+        historyBox.setOrientation(LinearLayout.VERTICAL);
+        listRoot.addView(historyBox);
+        refreshHistory();
+
+        sv.addView(listRoot);
+        setContentView(sv);
+        refreshLatestApkUrl();
+    }
+
+    private void section(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(16);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTextColor(Tools.textColor(this));
+        t.setPadding(0, dp(22), 0, dp(8));
+        listRoot.addView(t);
+    }
+
+    private TextView smallAction(String text, Runnable r) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(12);
+        tv.setTextColor(Tools.accentColor(this));
+        tv.setGravity(Gravity.CENTER);
+        tv.setPadding(dp(10), dp(10), dp(10), dp(10));
+        tv.setBackground(Tools.liquidGlassCard(this, 12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(6);
+        tv.setLayoutParams(lp);
+        tv.setOnClickListener(v -> r.run());
+        return tv;
+    }
+
+    private TextView sw(String text, boolean init, View.OnClickListener flip) {
+        TextView tv = new TextView(this);
+        tv.setText((init ? "☑ " : "☐ ") + text);
+        tv.setTextSize(13);
+        tv.setTextColor(Tools.textColor(this));
+        tv.setPadding(dp(12), dp(10), dp(12), dp(10));
+        tv.setBackground(Tools.glassCard(this, 12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(4);
+        tv.setLayoutParams(lp);
+        tv.setOnClickListener(v -> {
+            flip.onClick(v);
+            boolean now = !tv.getText().toString().startsWith("☑");
+            tv.setText((now ? "☑ " : "☐ ") + text);
+        });
+        return tv;
+    }
+
+    private void refreshSpace() {
+        try {
+            StatFs fs = new StatFs(FileStore.outDir(this).getAbsolutePath());
+            long free = fs.getAvailableBytes();
+            spaceView.setText(String.format(Locale.US, "剩余空间 %.1f GB · 下载前会自动检查", free / 1e9));
+        } catch (Throwable ignored) {}
+    }
+
+    private void refreshLatestApkUrl() {
+        new Thread(() -> {
+            try {
+                String url = null;
+                // 优先读官网首页的 IK-OTA 标记，再退回 version.txt；两者任一可用即可。
+                for (String source : new String[]{
+                        "https://3115703202.github.io/ik-tools/",
+                        "https://3115703202.github.io/ik-tools/version.txt"}) {
+                    try {
+                        java.net.HttpURLConnection c = (java.net.HttpURLConnection)
+                                new java.net.URL(source).openConnection();
+                        c.setConnectTimeout(6000);
+                        c.setReadTimeout(6000);
+                        c.setRequestProperty("User-Agent", "IKToolbox/5.5.3");
+                        if (c.getResponseCode() != 200) continue;
+                        StringBuilder body = new StringBuilder();
+                        String line;
+                        try (java.io.BufferedReader br = new java.io.BufferedReader(
+                                new java.io.InputStreamReader(c.getInputStream(), "UTF-8"))) {
+                            while ((line = br.readLine()) != null) body.append(line).append('\n');
+                        }
+                        String text = body.toString();
+                        int ota = text.indexOf("IK-OTA:");
+                        int at = ota >= 0 ? text.indexOf("URL=", ota) : text.indexOf("URL=");
+                        if (at >= 0) {
+                            int end = at + 4;
+                            while (end < text.length()
+                                    && "| \n\r\"'".indexOf(text.charAt(end)) < 0) end++;
+                            String u = text.substring(at + 4, end).trim();
+                            if (u.startsWith("https://")) {
+                                url = u;
+                                break;
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (url != null) plugins[0].urls = new String[]{url};
+            } catch (Throwable ignored) {
+            }
+        }).start();
+    }
+
+    private void addPluginCard(Plugin p) {
+        LinearLayout card = card();
+        TextView name = new TextView(this);
+        name.setText(p.name);
+        name.setTextSize(15);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setTextColor(Tools.textColor(this));
+        card.addView(name);
+
+        TextView desc = new TextView(this);
+        desc.setText(p.desc);
+        desc.setTextSize(12);
+        desc.setTextColor(Tools.subTextColor(this));
+        desc.setPadding(0, dp(3), 0, dp(8));
+        card.addView(desc);
+
+        final TextView status = new TextView(this);
+        status.setTextSize(11);
+        status.setTextColor(Tools.accentColor(this));
+        card.addView(status);
+
+        final TextView btn = new TextView(this);
+        btn.setTextSize(13);
+        btn.setGravity(Gravity.CENTER);
+        btn.setPadding(0, dp(10), 0, dp(10));
+        btn.setTextColor(android.graphics.Color.WHITE);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(8);
+        btn.setLayoutParams(lp);
+
+        File dest = new File(new File(FileStore.outDir(this), "下载"), p.fileName);
+        final DownloadCenter.Task[] taskRef = new DownloadCenter.Task[1];
+
+        Runnable refreshBtn = () -> {
+            DownloadCenter.Task t = taskRef[0];
+            if (dest.exists() && dest.length() > 1024 && (t == null || !t.finished)) {
+                btn.setText(p.fileName.endsWith(".zip") ? "已下载 · 点击安装内核" : "已下载 · 点击打开");
+                btn.setBackground(Tools.pillButton(this, 44, false));
+                btn.setOnClickListener(v -> {
+                    if (p.fileName.endsWith(".zip")) installKernel(dest);
+                    else openFile(dest);
+                });
+                status.setText("本地已有安装包");
+                return;
+            }
+            if (t == null) {
+                btn.setText("下载");
+                btn.setBackground(Tools.pillButton(this, 44, true));
+                btn.setOnClickListener(v -> {
+                    taskRef[0] = DownloadCenter.enqueue(this, p.fileName, dest, p.urls);
+                    status.setText("已加入队列");
+                    ui.postDelayed(this::renderTasks, 200);
+                });
+                status.setText("");
+            } else if (t.finished) {
+                btn.setText(p.fileName.endsWith(".zip") ? "已下载 · 点击安装内核" : "已下载 · 点击打开");
+                btn.setBackground(Tools.pillButton(this, 44, false));
+                btn.setOnClickListener(v -> {
+                    if (p.fileName.endsWith(".zip")) installKernel(dest);
+                    else openFile(dest);
+                });
+                status.setText("下载完成");
+            } else if (t.error != null) {
+                btn.setText("重试");
+                btn.setBackground(Tools.pillButton(this, 44, true));
+                btn.setOnClickListener(v -> {
+                    t.error = null;
+                    taskRef[0] = DownloadCenter.enqueue(this, p.fileName, dest, p.urls);
+                });
+                status.setText("失败：" + friendlyError(t.error));
+            } else {
+                btn.setText(t.paused ? "继续下载" : "暂停");
+                btn.setBackground(Tools.pillButton(this, 44, false));
+                btn.setOnClickListener(v -> {
+                    DownloadCenter.pause(t);
+                    ui.postDelayed(this::renderTasks, 100);
+                });
+                status.setText(t.display());
+            }
+        };
+
+        taskBox = taskBox == null ? new LinearLayout(this) : taskBox;
+        card.addView(btn);
+        listRoot.addView(card);
+
+        // 把按钮状态和队列变化绑在一起：用一个标记对象在 renderTasks 里刷新
+        btn.setTag(refreshBtn);
+        btnRows.add(new Runnable[]{refreshBtn, () -> {
+            for (DownloadCenter.Task t : DownloadCenter.tasks()) {
+                if (t.dest.equals(dest)) taskRef[0] = t;
+            }
+            refreshBtn.run();
+        }});
+        refreshBtn.run();
+    }
+
+    private final java.util.List<Runnable[]> btnRows = new java.util.ArrayList<>();
+
+    private void addAiModelCard(AiModel m) {
+        LinearLayout card = card();
+        TextView name = new TextView(this);
+        name.setText("本地 AI · " + m.title);
+        name.setTextSize(15);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setTextColor(Tools.textColor(this));
+        card.addView(name);
+
+        TextView desc = new TextView(this);
+        desc.setText(m.desc + " · 断点续传 / 双镜像");
+        desc.setTextSize(12);
+        desc.setTextColor(Tools.subTextColor(this));
+        desc.setPadding(0, dp(3), 0, dp(8));
+        card.addView(desc);
+
+        final TextView status = new TextView(this);
+        status.setTextSize(11);
+        status.setTextColor(Tools.accentColor(this));
+        card.addView(status);
+
+        final TextView btn = new TextView(this);
+        btn.setTextSize(13);
+        btn.setGravity(Gravity.CENTER);
+        btn.setPadding(0, dp(10), 0, dp(10));
+        btn.setTextColor(android.graphics.Color.WHITE);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(8);
+        btn.setLayoutParams(lp);
+
+        File dir = new File(FileStore.outDir(this), "models");
+        dir.mkdirs();
+        File dest = new File(dir, m.file);
+        final DownloadCenter.Task[] taskRef = new DownloadCenter.Task[1];
+
+        Runnable refreshBtn = () -> {
+            DownloadCenter.Task t = taskRef[0];
+            if (dest.exists() && dest.length() > 100_000_000L) {
+                btn.setText("已下载 · 打开本地 AI");
+                btn.setBackground(Tools.pillButton(this, 44, false));
+                btn.setOnClickListener(v -> startActivity(new Intent(this, LocalAiActivity.class)));
+                status.setText(String.format(Locale.US, "%.0f MB", dest.length() / 1e6));
+                return;
+            }
+            if (t == null) {
+                btn.setText("下载模型 · " + m.desc.split(" · ")[0]);
+                btn.setBackground(Tools.pillButton(this, 44, true));
+                btn.setOnClickListener(v -> {
+                    taskRef[0] = DownloadCenter.enqueue(this, m.file, dest, m.hf, m.mirror);
+                    ui.postDelayed(this::renderTasks, 200);
+                });
+                status.setText("");
+            } else if (t.finished) {
+                btn.setText("已下载 · 打开本地 AI");
+                btn.setBackground(Tools.pillButton(this, 44, false));
+                btn.setOnClickListener(v -> startActivity(new Intent(this, LocalAiActivity.class)));
+                status.setText("模型就绪，可离线对话");
+            } else if (t.error != null) {
+                btn.setText("重试（已换镜像）");
+                btn.setBackground(Tools.pillButton(this, 44, true));
+                btn.setOnClickListener(v -> {
+                    t.error = null;
+                    taskRef[0] = DownloadCenter.enqueue(this, m.file, dest, m.hf, m.mirror);
+                });
+                status.setText("失败：" + friendlyError(t.error));
+            } else {
+                btn.setText(t.paused ? "继续下载" : "暂停");
+                btn.setBackground(Tools.pillButton(this, 44, false));
+                btn.setOnClickListener(v -> {
+                    DownloadCenter.pause(t);
+                    ui.postDelayed(this::renderTasks, 100);
+                });
+                status.setText(t.display());
+            }
+        };
+
+        card.addView(btn);
+        listRoot.addView(card);
+        btnRows.add(new Runnable[]{refreshBtn, () -> {
+            for (DownloadCenter.Task t : DownloadCenter.tasks()) {
+                if (t.dest.equals(dest)) taskRef[0] = t;
+            }
+            refreshBtn.run();
+        }});
+        refreshBtn.run();
+    }
+
+    private LinearLayout card() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.setBackground(Tools.liquidGlassCard(this, 18));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = dp(10);
+        card.setLayoutParams(lp);
+        return card;
+    }
+
+    /** 队列与卡片按钮统一刷新；只重建队列块，不整页重建 */
+    private void renderTasks() {
+        if (destroyed) return;
+        renderPanTasks();
+        if (taskBox == null) return;
+        for (Runnable[] r : btnRows) {
+            try { r[1].run(); } catch (Throwable ignored) {}
+        }
+        taskBox.removeAllViews();
+        if (DownloadCenter.tasks().isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("队列为空");
+            empty.setTextSize(12);
+            empty.setTextColor(Tools.subTextColor(this));
+            taskBox.addView(empty);
+            return;
+        }
+        for (final DownloadCenter.Task t : DownloadCenter.tasks()) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(12), dp(9), dp(8), dp(9));
+            row.setBackground(Tools.glassCard(this, 12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = dp(5);
+            row.setLayoutParams(lp);
+
+            TextView info = new TextView(this);
+            info.setText(t.display());
+            info.setTextSize(11);
+            info.setTextColor(t.error != null ? 0xFFEF4444 : Tools.textColor(this));
+            row.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
+
+            TextView pause = new TextView(this);
+            pause.setText(t.finished || t.error != null ? "清" : (t.paused ? "继续" : "暂停"));
+            pause.setTextSize(11);
+            pause.setTextColor(Tools.accentColor(this));
+            pause.setPadding(dp(8), dp(4), dp(8), dp(4));
+            pause.setOnClickListener(v -> {
+                if (t.finished || t.error != null) {
+                    DownloadCenter.cancel(t);
+                } else {
+                    DownloadCenter.pause(t);
+                }
+                renderTasks();
+            });
+            row.addView(pause);
+            taskBox.addView(row);
+        }
+    }
+
+    private final PanDownloader.Listener panListener = new PanDownloader.Listener() {
+        @Override public void onStart(String name, long total) { ui.post(DownloadActivity.this::renderPanTasks); }
+        @Override public void onProgress(String name, int percent, long done, long total) { ui.post(DownloadActivity.this::renderPanTasks); }
+        @Override public void onState(String state) { ui.post(DownloadActivity.this::renderPanTasks); }
+        @Override public void onDone(File file) {
+            ui.post(() -> { renderPanTasks(); refreshFiles(); toast("下载完成：" + file.getName()); });
+        }
+        @Override public void onError(String msg) {
+            ui.post(() -> { renderPanTasks(); toast("下载失败：" + msg); });
+        }
+    };
+
+    private final Runnable panTick = new Runnable() {
+        @Override public void run() {
+            if (destroyed) return;
+            renderPanTasks();
+            ui.postDelayed(this, 1000);
+        }
+    };
+
+    private void renderPanTasks() {
+        if (destroyed || panBox == null) return;
+        panBox.removeAllViews();
+        java.util.List<DownloadTaskStore.Task> list = PanDownloader.tasks();
+        if (list.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("暂无网盘下载任务");
+            empty.setTextSize(12);
+            empty.setTextColor(Tools.subTextColor(this));
+            panBox.addView(empty);
+            return;
+        }
+        int shown = 0;
+        for (final DownloadTaskStore.Task t : list) {
+            if (shown++ >= 20) break;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(12), dp(9), dp(8), dp(9));
+            row.setBackground(Tools.glassCard(this, 12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = dp(5);
+            row.setLayoutParams(lp);
+
+            TextView info = new TextView(this);
+            info.setText(t.display());
+            info.setTextSize(11);
+            info.setTextColor(t.status == DownloadTaskStore.STATUS_FAILED ? 0xFFEF4444 : Tools.textColor(this));
+            row.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
+
+            TextView act = new TextView(this);
+            if (t.status == DownloadTaskStore.STATUS_DONE) {
+                act.setText("打开");
+                act.setOnClickListener(v -> openFile(t.dest()));
+            } else if ((t.status == DownloadTaskStore.STATUS_RUNNING && PanDownloader.isActive(t.id))
+                    || t.status == DownloadTaskStore.STATUS_QUEUED) {
+                act.setText("暂停");
+                act.setOnClickListener(v -> { PanDownloader.pause(t.id); ui.postDelayed(this::renderPanTasks, 200); });
+            } else if (t.status == DownloadTaskStore.STATUS_PAUSED || t.status == DownloadTaskStore.STATUS_FAILED) {
+                act.setText("继续");
+                act.setOnClickListener(v -> {
+                    PanDownloader.resume(this, t.id, panListener);
+                    ui.postDelayed(this::renderPanTasks, 300);
+                });
+            } else {
+                act.setText("");
+            }
+            act.setTextSize(11);
+            act.setTextColor(Tools.accentColor(this));
+            act.setPadding(dp(8), dp(4), dp(8), dp(4));
+            row.addView(act);
+
+            if (t.status != DownloadTaskStore.STATUS_DONE) {
+                TextView cancel = new TextView(this);
+                cancel.setText("删");
+                cancel.setTextSize(11);
+                cancel.setTextColor(0xFFEF4444);
+                cancel.setPadding(dp(4), dp(4), dp(4), dp(4));
+                cancel.setOnClickListener(v -> {
+                    PanDownloader.cancel(t.id);
+                    ui.postDelayed(this::renderPanTasks, 200);
+                });
+                row.addView(cancel);
+            }
+            panBox.addView(row);
+        }
+    }
+
+    private void refreshFiles() {
+        if (fileBox == null) return;
+        fileBox.removeAllViews();
+        final File dir = new File(FileStore.outDir(this), "下载");
+        File[] files = dir.listFiles();
+        if (files == null || files.length == 0) {
+            TextView empty = new TextView(this);
+            empty.setText("暂无下载文件");
+            empty.setTextSize(12);
+            empty.setTextColor(Tools.subTextColor(this));
+            fileBox.addView(empty);
+            return;
+        }
+        java.util.Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        for (final File f : files) {
+            if (f.getName().endsWith(".part")) continue;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(10), dp(9), dp(10), dp(9));
+            row.setBackground(Tools.glassCard(this, 12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = dp(4);
+            row.setLayoutParams(lp);
+
+            TextView icon = new TextView(this);
+            icon.setText(iconFor(f.getName()));
+            icon.setTextSize(15);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(26), -2);
+            row.addView(icon, ilp);
+
+            TextView name = new TextView(this);
+            long kb = f.length() / 1024;
+            String size = kb >= 1024 ? String.format(Locale.US, "%.1f MB", kb / 1024f) : kb + " KB";
+            name.setText(f.getName() + "\n" + size);
+            name.setTextSize(12);
+            name.setTextColor(Tools.textColor(this));
+            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+
+            row.setOnClickListener(v -> openFile(f));
+            row.setOnLongClickListener(v -> {
+                fileMenu(f);
+                return true;
+            });
+            fileBox.addView(row);
+        }
+    }
+
+    private String iconFor(String name) {
+        String n = name.toLowerCase(Locale.US);
+        if (n.endsWith(".apk")) return "📱";
+        if (n.endsWith(".zip")) return "📦";
+        if (n.endsWith(".gguf")) return "🧠";
+        if (n.matches(".*\\.(jpg|png|webp)$")) return "🖼";
+        return "📄";
+    }
+
+    private void fileMenu(final File f) {
+        String[] items = {"打开", "分享", "重命名", "删除"};
+        new AlertDialog.Builder(this).setTitle(f.getName())
+                .setItems(items, (d, w) -> {
+                    switch (w) {
+                        case 0: openFile(f); break;
+                        case 1:
+                            try {
+                                Intent i = new Intent(Intent.ACTION_SEND);
+                                i.setType("*/*");
+                                i.putExtra(Intent.EXTRA_STREAM, IkFileProvider.uriFor(this, f));
+                                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                startActivity(Intent.createChooser(i, "分享文件"));
+                            } catch (Throwable t) { toast("分享失败：" + t); }
+                            break;
+                        case 2: rename(f); break;
+                        case 3:
+                            new AlertDialog.Builder(this).setTitle("删除 " + f.getName() + "？")
+                                    .setPositiveButton("删除", (d2, w2) -> {
+                                        f.delete();
+                                        refreshFiles();
+                                    }).setNegativeButton("取消", null).show();
+                            break;
+                    }
+                }).show();
+    }
+
+    private void rename(final File f) {
+        EditText et = new EditText(this);
+        et.setText(f.getName());
+        et.setSelection(et.getText().length());
+        et.setTextColor(Tools.textColor(this));
+        new AlertDialog.Builder(this).setTitle("重命名")
+                .setView(et)
+                .setPositiveButton("确定", (d, w) -> {
+                    String n = et.getText().toString().trim();
+                    if (n.isEmpty() || n.contains("/")) { toast("名称不合法"); return; }
+                    File t = new File(f.getParentFile(), n);
+                    if (t.exists()) { toast("同名文件已存在"); return; }
+                    if (f.renameTo(t)) refreshFiles();
+                    else toast("重命名失败");
+                })
+                .setNegativeButton("取消", null).show();
+    }
+
+    private void refreshHistory() {
+        if (historyBox == null) return;
+        historyBox.removeAllViews();
+        String all = sp.getString("history", "");
+        if (all.trim().isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("还没有下载记录");
+            empty.setTextSize(12);
+            empty.setTextColor(Tools.subTextColor(this));
+            historyBox.addView(empty);
+            return;
+        }
+        for (String line : all.split("\n")) {
+            if (line.trim().isEmpty()) continue;
+            TextView t = new TextView(this);
+            t.setText(line);
+            t.setTextSize(11);
+            t.setTextColor(Tools.subTextColor(this));
+            t.setPadding(0, dp(3), 0, dp(3));
+            historyBox.addView(t);
+        }
+    }
+
+    private void installKernel(File zip) {
+        toast("正在安装穿透内核…");
+        new Thread(() -> {
+            boolean ok = KernelInstaller.installFromZip(this, zip, null);
+            ui.post(() -> toast(ok ? "穿透内核安装完成，可返回开启隧道" : "安装失败，请重新下载内核包"));
+        }).start();
+    }
+
+    private void openFile(File f) {
+        if (f.getName().toLowerCase(Locale.US).endsWith(".apk") && ShizukuManager.canSilentInstall()) {
+            toast("无线调试已授权，正在静默安装…");
+            new Thread(() -> {
+                String r = ShizukuManager.installApk(this, f);
+                ui.post(() -> toast(r != null && r.startsWith("成功") ? "已静默安装：" + f.getName() : "静默安装失败：" + r));
+            }, "ik-download-install").start();
+            return;
+        }
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            String type = f.getName().endsWith(".apk") ? "application/vnd.android.package-archive" : "*/*";
+            i.setDataAndType(IkFileProvider.uriFor(this, f), type);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            if (f.getName().endsWith(".apk")) {
+                new AlertDialog.Builder(this).setTitle("安装提示")
+                        .setMessage("如果系统提示“未知来源”，允许 IK工具箱 安装应用即可。")
+                        .setPositiveButton("知道了", null).show();
+            }
+        } catch (Exception e) {
+            toast("无法打开：" + e.getMessage());
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        DownloadCenter.bind(t -> ui.post(this::renderTasks));
+        renderTasks();
+        ui.removeCallbacks(panTick);
+        ui.post(panTick);
+        if (historyBox != null) refreshHistory();
+        if (fileBox != null) refreshFiles();
+        refreshSpace();
+    }
+
+    @Override protected void onDestroy() {
+        destroyed = true;
+        ui.removeCallbacks(panTick);
+        DownloadCenter.bind(null);
+        super.onDestroy();
+    }
+
+    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+
+    private String friendlyError(String e) {
+        if (e == null || e.trim().isEmpty()) return "未知错误，点重试";
+        String s = e.toLowerCase(Locale.US);
+        if (s.contains("enospc") || s.contains("no space")) return "存储空间不足";
+        if (s.contains("403")) return "服务器拒绝访问（403）";
+        if (s.contains("404")) return "文件不存在（404）";
+        if (s.contains("timeout") || s.contains("timed out")) return "连接超时，可重试";
+        if (s.contains("unknownhost") || s.contains("dns")) return "域名解析失败，检查网络";
+        if (s.contains("ssl") || s.contains("cert")) return "证书校验失败";
+        return P0.snip(e, 80);
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+}

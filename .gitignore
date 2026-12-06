@@ -1,0 +1,11 @@
+# 构建中间产物（不入版本库）
+build/
+
+# 系统/临时
+.DS_Store
+*.log
+
+# Gradle/local build state
+.gradle/
+.kotlin/
+local.properties

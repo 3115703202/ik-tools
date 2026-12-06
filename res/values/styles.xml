@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- 5.x 深色壳：把系统启动窗口也压成深夜蓝，消除白闪和白色导航栏 -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:colorBackground">#000000</item>
+        <item name="android:statusBarColor">#0B1222</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <!-- v5.0.60：全局页面转场（淡入 + 轻微上移） -->
+        <item name="android:windowAnimationStyle">@style/IkWindowAnim</item>
+        <item name="android:fontFamily">sans</item>
+        <!-- 全局兜底控件样式：未单独接液态玻璃的旧页面也不再出现白底彩色按钮 -->
+        <item name="android:buttonStyle">@style/IkButton</item>
+        <item name="android:editTextStyle">@style/IkEditText</item>
+    </style>
+
+    <style name="IkWindowAnim" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/ui_page_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/ui_page_out</item>
+        <item name="android:activityCloseEnterAnimation">@anim/ui_page_out</item>
+        <item name="android:activityCloseExitAnimation">@anim/ui_page_out</item>
+    </style>
+
+    <style name="IkButton" parent="@android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/ik_btn_glass</item>
+        <item name="android:textColor">#F3F7FF</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <style name="IkEditText" parent="@android:style/Widget.Material.EditText">
+        <item name="android:background">@drawable/ik_input_glass</item>
+        <item name="android:textColor">#F3F7FF</item>
+        <item name="android:textColorHint">#8A93A6</item>
+        <item name="android:padding">10dp</item>
+    </style>
+</resources>

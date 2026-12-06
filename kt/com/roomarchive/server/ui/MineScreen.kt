@@ -1,0 +1,378 @@
+package com.roomarchive.server.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.roomarchive.server.AboutActivity
+import com.roomarchive.server.Brand
+import com.roomarchive.server.NoticeCenter
+import com.roomarchive.server.SelfCheckActivity
+import com.roomarchive.server.ShizukuManager
+import com.roomarchive.server.Tools
+import com.roomarchive.server.ProfileCenterActivity
+
+/** 我的：品牌头（名称 + 版本）+ 公告 / 更新 / 主题 / 关于 / Shizuku / GitHub / 隐私玻璃行 */
+@Composable
+fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
+    val ctx = LocalContext.current
+
+    var versionName = "?"
+    var versionCode = 0
+    try {
+        val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+        versionName = pi.versionName ?: "?"
+        versionCode = pi.versionCode
+    } catch (_: Throwable) {
+    }
+
+    var dark by remember { mutableStateOf(Tools.isDark(ctx)) }
+    var showNotice by remember { mutableStateOf(false) }
+    val applyDark: (Boolean) -> Unit = { next ->
+        Tools.setDark(ctx, next)
+        dark = next
+        (ctx as? Activity)?.recreate()
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Tok.pad)
+            .padding(bottom = 8.dp)
+    ) {
+        // 品牌头：图标块 + 名称 + 版本（PackageManager 读取，不写死）
+        GlassCard(
+            shape = CardShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = Tok.pad)
+        ) {
+            Row(
+                Modifier.padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.linearGradient(listOf(Tok.accent, Tok.accentAlt))),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("IK", color = Color.White, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
+                }
+                Column(Modifier.padding(start = 14.dp)) {
+                    Text(
+                        Brand.name(ctx),
+                        fontSize = Tok.fsTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = Tok.text
+                    )
+                    Text(
+                        "$versionName / $versionCode",
+                        color = Tok.sub,
+                        fontSize = Tok.fsSub,
+                        modifier = Modifier.padding(top = 3.dp)
+                    )
+                }
+            }
+        }
+
+        // 公告：读 NoticeCenter 本地缓存，文案兜底与旧版一致
+        MineRow(
+            icon = Icons.Filled.Notifications,
+            label = "公告",
+            sub = NoticeCenter.title(ctx).ifEmpty { "最新公告与防骗提示" },
+            onClick = { showNotice = true }
+        )
+
+        // 关于与更新：合并旧「检查更新」「关于」两个重复入口
+        MineRow(
+            icon = Icons.Filled.Refresh,
+            label = "关于与更新",
+            sub = "v$versionName · 检查更新 / 版本记录 / 官网",
+            onClick = {
+                try {
+                    ctx.startActivity(Intent(ctx, AboutActivity::class.java))
+                } catch (_: Throwable) {
+                }
+            }
+        )
+
+        // 深 / 浅色切换：调 Tools.setDark，themeEpoch 由 MainActivity 监听后 recreate
+        MineRow(
+            icon = Icons.Filled.Settings,
+            label = "深色主题",
+            sub = if (dark) "当前深色 · 点击切回浅色" else "当前浅色 · 点击切换深色",
+            onClick = { applyDark(!dark) },
+            right = {
+                Switch(
+                    checked = dark,
+                    onCheckedChange = { applyDark(it) }
+                )
+            }
+        )
+
+        // 个人中心：只放资料 / 反馈 / 插件 / 壁纸，关于与自检统一留在本页
+        MineRow(
+            icon = Icons.Filled.Person,
+            label = "个人中心",
+            sub = "资料 · 反馈 · 壁纸 · 插件",
+            onClick = {
+                try {
+                    ctx.startActivity(Intent(ctx, ProfileCenterActivity::class.java))
+                } catch (_: Throwable) {
+                }
+            }
+        )
+
+        // 本机自检：保留旧版的权限/网络/传感器检查
+        MineRow(
+            icon = Icons.Filled.CheckCircle,
+            label = "本机自检",
+            sub = "权限 · 网络 · 传感器",
+            onClick = {
+                try {
+                    ctx.startActivity(Intent(ctx, SelfCheckActivity::class.java))
+                } catch (_: Throwable) {
+                }
+            }
+        )
+
+        // Shizuku 状态：只读展示 + 一键去开启
+        ShizukuRow()
+
+        // GitHub 项目页
+        MineRow(
+            icon = Icons.Filled.ArrowForward,
+            label = "GitHub 项目页",
+            sub = "github.com/3115703202/ik-tools",
+            onClick = {
+                try {
+                    ctx.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/3115703202/ik-tools"))
+                    )
+                } catch (_: Throwable) {
+                }
+            }
+        )
+
+        // 隐私说明：现有隐私检查页
+        MineRow(
+            icon = Icons.Filled.Lock,
+            label = "隐私说明",
+            sub = "敏感权限 / 悬浮窗 / 无障碍盘点",
+            onClick = {
+                ToolRepo.byId("privacy")?.let { ToolRepo.launch(ctx, it) }
+            }
+        )
+    }
+
+    if (showNotice) {
+        NoticeDialog("$versionName / $versionCode", onDismiss = { showNotice = false })
+    }
+}
+
+@Composable
+private fun ShizukuRow() {
+    val ctx = LocalContext.current
+    val connected = try { ShizukuManager.isConnected() } catch (_: Throwable) { false }
+    val authorized = try { connected && ShizukuManager.isAuthorized() } catch (_: Throwable) { false }
+    val (status, tint) = when {
+        authorized -> "已授权" to Tok.ok
+        connected -> "已连接 · 待授权" to Tok.warn
+        else -> "未运行" to Tok.dim
+    }
+    MineRow(
+        icon = Icons.Filled.CheckCircle,
+        label = "Shizuku 状态",
+        sub = status,
+        tint = tint,
+        onClick = {
+            try { ShizukuManager.openShizuku(ctx) } catch (_: Throwable) { }
+        },
+        right = {
+            Text(
+                "去开启",
+                color = Tok.accentSoft,
+                fontSize = Tok.fsSub,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        try { ShizukuManager.openShizuku(ctx) } catch (_: Throwable) { }
+                    }
+            )
+        }
+    )
+}
+
+@Composable
+private fun MineRow(
+    icon: ImageVector,
+    label: String,
+    sub: String,
+    tint: Color = Tok.accentSoft,
+    onClick: (() -> Unit)? = null,
+    right: @Composable (RowScope.() -> Unit)? = null
+) {
+    GlassCard(
+        shape = CardShape,
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        padding = PaddingValues(14.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Tok.glass),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
+            }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp)
+            ) {
+                Text(label, color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold)
+                Text(sub, color = Tok.sub, fontSize = Tok.fsSub, maxLines = 1)
+            }
+            right?.invoke(this)
+        }
+    }
+}
+
+/** 公告弹窗（深色玻璃重画，文案兜底与旧版一致） */
+@Composable
+private fun NoticeDialog(version: String, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val title = NoticeCenter.title(ctx).ifEmpty { "本软件永久免费 · 无广告 · 无收费" }
+    val bodyRaw = NoticeCenter.body(ctx).ifEmpty { "如遇到收费、卡密，是诈骗软件，请勿相信！" }
+    val bodyText = if (bodyRaw.length > 800) bodyRaw.take(800) + "…" else bodyRaw
+    val time = NoticeCenter.time(ctx).ifEmpty {
+        "v4.5.47：扫码取景修复 + 更新兜底版本码修正 + 相机/下载续传加固"
+    }
+    val timeText = if (time.length > 200) time.take(200) + "…" else time
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Tok.rSheet))
+                .background(Tok.card.copy(alpha = 0.86f))
+                .border(1.dp, Tok.glassEdge, RoundedCornerShape(Tok.rSheet))
+                .padding(22.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xFF6366F1), Color(0xFF8B5CF6)))),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("IK", color = Color.White, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
+                }
+                Column(Modifier.padding(start = 14.dp)) {
+                    Text(Brand.name(ctx), fontSize = Tok.fsH, fontWeight = FontWeight.Bold, color = Tok.text)
+                    Text(version, color = Tok.sub, fontSize = Tok.fsSub)
+                }
+            }
+            Box(Modifier.height(14.dp))
+            Column(
+                Modifier
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(title, color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.Bold)
+                Box(Modifier.height(6.dp))
+                Text(bodyText, color = Tok.danger, fontSize = Tok.fsSub)
+                Box(Modifier.height(10.dp))
+                Text(timeText, color = Tok.sub, fontSize = Tok.fsSub)
+            }
+            Box(Modifier.height(12.dp))
+            Text(
+                "在 GitHub 查看项目与最新版本",
+                color = Tok.accentSoft,
+                fontSize = Tok.fsBody,
+                modifier = Modifier.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    try {
+                        ctx.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/3115703202/ik-tools"))
+                        )
+                    } catch (_: Throwable) {
+                    }
+                }
+            )
+            Box(Modifier.height(18.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(PillShape)
+                    .background(Brush.horizontalGradient(listOf(Tok.accent, Tok.accentDeep)))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onDismiss
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("知道了", color = Color.White, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}

@@ -1,0 +1,1212 @@
+package com.roomarchive.server;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.CookieManager;
+import android.webkit.WebStorage;
+import android.webkit.DownloadListener;
+import android.app.DownloadManager;
+import android.net.Uri;
+import android.widget.ProgressBar;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.Map;
+import java.util.TreeMap;
+
+/** 内置浏览器：Via 风格轻量浏览器（多标签 / 无图模式 / 起始页） */
+public class BrowserActivity extends BaseActivity {
+
+    private LinearLayout tabBar;
+    private LinearLayout content;
+    private EditText addressBox;
+    private Button btnNoImage;
+    private List<WebView> tabs = new ArrayList<WebView>();
+    private boolean adminAllowed = false;
+    // 浏览器标识(UA)切换
+    private int uaMode = 0;
+    private static final String[] UA_NAMES = {
+            "默认(安卓)", "电脑 Windows", "电脑 Mac", "iPhone 手机",
+            "iPad 平板", "微信内置浏览器", "百度App", "谷歌搜索蜘蛛"};
+    private static final String[] UA_VALUES = {
+            "",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1",
+            "Mozilla/5.0 (iPad; CPU OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1",
+            "Mozilla/5.0 (Linux; Android 10; PEX-AL00 Build/HUAWEIPEX-AL00) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/78.0.3904.108 Mobile Safari/537.36 MicroMessenger/8.0.30.2260 WeChat/arm64 Weixin",
+            "Mozilla/5.0 (Linux; Android 10; PEX-AL00 Build/HUAWEIPEX-AL00) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/78.0.3904.108 Mobile Safari/537.36 baiduboxapp/13.31.0.10",
+            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"};
+    private int currentTab = 0;
+    // v5.0.60：进度条 / 站点标识 / 地址联想 / 无痕
+    private ProgressBar progress;
+    private TextView lockView;
+    private LinearLayout suggestPanel;
+    private boolean incognito = false;
+    private static final String BM_PREF = "browser_bookmarks";
+    private static final String INCOGNITO_KEY = "browser_incognito";
+    private boolean noImage = false;
+
+    private static final String HOME_URL = "about:start";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        P0.attach(this, "浏览器");
+        incognito = getSharedPreferences("browser", MODE_PRIVATE).getBoolean(INCOGNITO_KEY, false);
+        if (incognito) { try { CookieManager.getInstance().setAcceptCookie(false); } catch (Throwable ignored) {} }
+        buildUi();
+        adminAllowed = getIntent().getBooleanExtra("admin", false);
+        // 支持外部直达：Intent 带 url 时直接打开该网页（用于功能卡/分享）
+        String intentUrl = getIntent().getStringExtra("url");
+        if (intentUrl != null && !intentUrl.trim().isEmpty()) {
+            String intentTitle = getIntent().getStringExtra("title");
+            openTab(intentUrl.trim(), intentTitle != null ? intentTitle : "网页");
+        } else if (adminAllowed) {
+            openAdminTab();
+        } else {
+            openTab(HOME_URL, "起始页");
+        }
+        setContentView(content);
+    }
+
+    private void buildUi() {
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+
+        // ===== 顶部：地址栏 =====
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setPadding(dp(6), dp(8), dp(6), dp(8));
+        top.setBackgroundColor(Tools.isDark(this) ? 0xFF1C212E : 0xFFFFFFFF);
+
+        addressBox = new EditText(this);
+        addressBox.setHint("输入网址或搜索内容");
+        addressBox.setTextSize(14);
+        addressBox.setTextColor(Tools.textColor(this));
+        addressBox.setSingleLine(true);
+        addressBox.setSelectAllOnFocus(true);
+        GradientDrawable addrBg = new GradientDrawable();
+        addrBg.setColor(Tools.cardColor(this));
+        addrBg.setCornerRadius(Tools.dp(this, 10));
+        addrBg.setStroke(Tools.dp(this, 1),
+                Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        addressBox.setBackground(addrBg);
+        addressBox.setPadding(dp(10), dp(4), dp(10), dp(4));
+        addressBox.setOnKeyListener(new View.OnKeyListener() {
+            @Override
+            public boolean onKey(View v, int keyCode, KeyEvent event) {
+                if (keyCode == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN) {
+                    navigate();
+                    return true;
+                }
+                return false;
+            }
+        });
+        lockView = new TextView(this);
+        lockView.setText("页");
+        lockView.setTextSize(11);
+        lockView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        lockView.setGravity(android.view.Gravity.CENTER);
+        lockView.setMinWidth(dp(30));
+        lockView.setTextColor(0xFF8A94A6);
+        lockView.setPadding(dp(6), dp(3), dp(6), dp(3));
+        GradientDrawable lockBg = new GradientDrawable();
+        lockBg.setColor(Tools.cardColor(this));
+        lockBg.setCornerRadius(dp(10));
+        lockBg.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        lockView.setBackground(lockBg);
+        lockView.setContentDescription("站点标识");
+        lockView.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showSiteInfo(); }
+        });
+        top.addView(lockView);
+        top.addView(addressBox, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button go = new Button(this);
+        go.setText("前往");
+        go.setTextSize(13);
+        go.setTextColor(Tools.accentColor(this));
+        go.setBackgroundColor(0x00000000);
+        go.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                navigate();
+            }
+        });
+        top.addView(go);
+        content.addView(top);
+
+        // 加载进度条（3dp，细线）
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        progress.setProgress(0);
+        progress.setVisibility(View.GONE);
+        progress.getProgressDrawable().setColorFilter(Tools.accentColor(this),
+                android.graphics.PorterDuff.Mode.SRC_IN);
+        content.addView(progress, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(3)));
+
+        // 地址栏联想面板
+        suggestPanel = new LinearLayout(this);
+        suggestPanel.setOrientation(LinearLayout.VERTICAL);
+        suggestPanel.setVisibility(View.GONE);
+        GradientDrawable spBg = new GradientDrawable();
+        spBg.setColor(Tools.cardColor(this));
+        spBg.setCornerRadius(Tools.dp(this, 12));
+        spBg.setStroke(Tools.dp(this, 1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        suggestPanel.setBackground(spBg);
+        suggestPanel.setPadding(dp(6), dp(4), dp(6), dp(4));
+        content.addView(suggestPanel);
+
+        addressBox.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {
+                if (addressBox.hasFocus()) showSuggestions(s.toString().trim());
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        // ===== 标签栏 =====
+        HorizontalScrollView hsv = new HorizontalScrollView(this);
+        hsv.setHorizontalScrollBarEnabled(false);
+        hsv.setBackgroundColor(Tools.isDark(this) ? 0xFF161B27 : 0xFFF2F4F8);
+        tabBar = new LinearLayout(this);
+        tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        hsv.addView(tabBar);
+        content.addView(hsv, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(40)));
+
+        // ===== 网页区 =====
+        LinearLayout pageWrap = new LinearLayout(this);
+        pageWrap.setOrientation(LinearLayout.VERTICAL);
+        pageWrap.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        content.addView(pageWrap);
+
+        // 把 pageWrap 存为成员用于 addTab
+        pageContainer = pageWrap;
+        // 左缘右滑返回（v5.0.60）
+        final float[] downX = new float[1];
+        final float[] downY = new float[1];
+        pageWrap.setOnTouchListener(new View.OnTouchListener() {
+            @Override public boolean onTouch(View v, android.view.MotionEvent e) {
+                if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                    downX[0] = e.getX(); downY[0] = e.getY();
+                } else if (e.getAction() == android.view.MotionEvent.ACTION_UP) {
+                    float dx = e.getX() - downX[0], dy = Math.abs(e.getY() - downY[0]);
+                    if (downX[0] < dp(24) && dx > dp(64) && dy < dp(48)) back();
+                }
+                return false;
+            }
+        });
+
+        // ===== 底部工具栏 =====
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setPadding(dp(4), dp(4), dp(4), dp(4));
+        bottom.setBackgroundColor(Tools.isDark(this) ? 0xFF1C212E : 0xFFFFFFFF);
+
+        btnNoImage = toolButton("无图", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                toggleNoImage();
+            }
+        });
+        bottom.addView(btnNoImage, new LinearLayout.LayoutParams(0, dp(44), 1f));
+        bottom.addView(toolButton("←", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                back();
+            }
+        }), new LinearLayout.LayoutParams(0, dp(44), 1f));
+        bottom.addView(toolButton("→", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                forward();
+            }
+        }), new LinearLayout.LayoutParams(0, dp(44), 1f));
+        bottom.addView(toolButton("刷新", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                reload();
+            }
+        }), new LinearLayout.LayoutParams(0, dp(44), 1f));
+        bottom.addView(toolButton("⋯", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showMoreMenu();
+            }
+        }), new LinearLayout.LayoutParams(0, dp(44), 1f));
+        bottom.addView(toolButton("历史", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showHistory();
+            }
+        }), new LinearLayout.LayoutParams(0, dp(44), 1f));
+        bottom.addView(toolButton("＋", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openTab(HOME_URL, "起始页");
+            }
+        }), new LinearLayout.LayoutParams(0, dp(44), 1f));
+        content.addView(bottom);
+    }
+
+    private LinearLayout pageContainer;
+
+    private Button toolButton(String text, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setTextSize(13);
+        b.setPadding(0, 0, 0, 0);
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    // ================= 标签管理 =================
+
+    private void openTab(String url, String title) { openTab(url, title, false); }
+
+    private void openTab(String url, String title, boolean adminMode) {
+        if (tabs.size() >= 5) {
+            // 标签回收：优先关掉最久没看的那一个（这里用非当前的最左标签）
+            int victim = currentTab == 0 ? 1 : 0;
+            closeTab(victim);
+            Toast.makeText(this, "标签已满，自动回收最旧标签", Toast.LENGTH_SHORT).show();
+        }
+        final WebView wv = new WebView(this);
+        if (uaMode > 0 && uaMode < UA_VALUES.length) {
+            wv.getSettings().setUserAgentString(UA_VALUES[uaMode]);
+        }
+        WebSettings s = wv.getSettings();
+        s.setJavaScriptEnabled(true);
+        // 只有本地 admin 标签需要 file:// 读 assets；普通网页一律关掉文件访问，
+        // 防止外部页面通过 file:// 子资源读取本机文件
+        s.setAllowFileAccess(adminMode);
+        s.setAllowContentAccess(false);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
+        s.setDomStorageEnabled(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setBuiltInZoomControls(true);
+        s.setDisplayZoomControls(false);
+        s.setBlockNetworkImage(noImage);
+        if (adminMode) {
+            wv.setTag("admin");
+            wv.addJavascriptInterface(new AdminBridge(this), "AdminBridge");
+        }
+        wv.setDownloadListener(new DownloadListener() {
+            @Override public void onDownloadStart(String url, String userAgent, String contentDisposition,
+                                                  String mimeType, long contentLength) {
+                startDownload(url, contentDisposition, mimeType);
+            }
+        });
+        wv.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) {
+                try {
+                    WebView.HitTestResult r = wv.getHitTestResult();
+                    if (r == null) return false;
+                    int type = r.getType();
+                    String extra = r.getExtra();
+                    if (type == WebView.HitTestResult.SRC_ANCHOR_TYPE && extra != null) {
+                        showLinkMenu(extra, null); return true;
+                    }
+                    if (type == WebView.HitTestResult.IMAGE_TYPE
+                            || type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) {
+                        showLinkMenu(type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE ? extra : null, extra);
+                        return true;
+                    }
+                } catch (Throwable ignored) {}
+                return false;
+            }
+        });
+        wv.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (tabs.indexOf(view) == currentTab) {
+                    progress.setVisibility(View.VISIBLE);
+                    progress.setProgress(5);
+                    updateLock(url);
+                }
+            }
+
+            @Override public void onReceivedError(WebView view, int errorCode,
+                                                  String description, String failingUrl) {
+                if (failingUrl == null || !failingUrl.equals(view.getUrl())) return;
+                P0.action("浏览器", "加载失败", failingUrl + " · " + description + " (" + errorCode + ")");
+                String why = description == null ? "未知错误" : description;
+                String safe = failingUrl.replace("&", "&amp;").replace("<", "&lt;");
+                String html = "<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'>"
+                        + "<body style='font-family:sans-serif;padding:28px;background:#f8fafc;color:#111827'>"
+                        + "<h3>页面没加载出来</h3><p style='color:#6b7280;font-size:13px;word-break:break-all'>"
+                        + safe + "</p><p style='color:#6b7280;font-size:13px'>"
+                        + why.replace("<", "&lt;") + "</p>"
+                        + "<button onclick='history.back()' style='padding:10px 18px;border:0;border-radius:10px;background:#10b981;color:#fff'>返回上一页</button>"
+                        + "</body>";
+                view.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+            }
+
+            @Override public boolean onRenderProcessGone(WebView view,
+                                                         android.webkit.RenderProcessGoneDetail detail) {
+                String url = view.getUrl();
+                if (url == null || url.startsWith("about:")) url = HOME_URL;
+                P0.action("浏览器", "渲染进程退出", url + " · " + (detail == null ? "" : detail.toString()));
+                recoverCrashedTab(view, url);
+                return true;
+            }
+
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                WebResourceResponse r = blockAd(request, true);
+                if (r != null) return r;
+                return super.shouldInterceptRequest(view, request);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return handleUrl(view, request.getUrl().toString());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleUrl(view, url);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (tabs.indexOf(view) == currentTab) {
+                    progress.setVisibility(View.GONE);
+                    updateLock(url);
+                    addressBox.setText(url);
+                }
+                // CSS 外观过滤：把空广告位/推广位直接收起，页面不留白块
+                try {
+                    if (AdBlock.on(BrowserActivity.this) && AdBlock.cosmeticOn(BrowserActivity.this)) {
+                        view.evaluateJavascript(COSMETIC_JS, null);
+                    }
+                } catch (Throwable ignored) {}
+                updateTabTitles();
+                // 记录历史（跳过 about:start 和空 URL）
+                if (url != null && !url.startsWith("about:") && !url.startsWith("data:")) {
+                    String title = view.getTitle();
+                    if (title == null || title.isEmpty()) title = url;
+                    saveHistory(url, title);
+                    P0.statePut(BrowserActivity.this, "浏览器", "last_url", url);
+                }
+            }
+        });
+        // Worker 里的请求不走 shouldInterceptRequest，单独挂 ServiceWorkerClient
+        if (Build.VERSION.SDK_INT >= 24) {
+            try {
+                android.webkit.ServiceWorkerController.getInstance().setServiceWorkerClient(
+                        new android.webkit.ServiceWorkerClient() {
+                            @Override
+                            public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
+                                return blockAd(request, false);
+                            }
+                        });
+            } catch (Throwable ignored) {}
+        }
+        wv.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onReceivedTitle(WebView view, String title) {
+                updateTabTitles();
+            }
+            @Override
+            public void onProgressChanged(WebView view, int p) {
+                if (tabs.indexOf(view) != currentTab) return;
+                progress.setVisibility(p >= 100 ? View.GONE : View.VISIBLE);
+                progress.setProgress(p);
+            }
+        });
+
+        tabs.add(wv);
+        int idx = tabs.size() - 1;
+        pageContainer.addView(wv, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+        addTabChip(idx, title);
+        switchTo(idx);
+        if (HOME_URL.equals(url)) {
+            String startHtml = START_PAGE;
+            try {
+                String last = P0.stateGet(this, "浏览器", "last_url", "");
+                if (last != null && (last.startsWith("http://") || last.startsWith("https://"))) {
+                    String host = android.net.Uri.parse(last).getHost();
+                    if (host == null || host.isEmpty()) host = "上次页面";
+                    String card = "<div style='margin:18px 16px;padding:14px 16px;border-radius:14px;"
+                            + "background:#ffffff;border:1px solid #e5e7eb;font-family:sans-serif'>"
+                            + "<div style='font-size:12px;color:#6b7280'>继续上次</div>"
+                            + "<a href='" + last.replace("'", "%27") + "' style='display:block;margin-top:6px;"
+                            + "font-size:15px;color:#059669;text-decoration:none;word-break:break-all'>"
+                            + host.replace("<", "&lt;") + " ›</a></div>";
+                    startHtml = START_PAGE.replace("</body>", card + "</body>");
+                }
+            } catch (Throwable t) {
+                P0.fail("浏览器", "起始页恢复", t);
+            }
+            wv.loadDataWithBaseURL(null, startHtml, "text/html", "UTF-8", null);
+        } else {
+            wv.loadUrl(url);
+        }
+    }
+
+    /** 渲染进程崩溃后，销毁坏 WebView 并用同一 URL 重开，不让整页白屏。 */
+    private void recoverCrashedTab(WebView dead, String url) {
+        int idx = tabs.indexOf(dead);
+        if (idx < 0) return;
+        String title = dead.getTitle() == null ? "恢复页" : dead.getTitle();
+        try { pageContainer.removeView(dead); } catch (Throwable ignored) {}
+        try { dead.destroy(); } catch (Throwable ignored) {}
+        tabs.remove(idx);
+        if (idx < chips.size()) {
+            Button c = chips.remove(idx);
+            tabBar.removeView(c);
+        }
+        if (tabs.isEmpty()) {
+            currentTab = 0;
+            openTab(url, title + " · 恢复");
+        } else {
+            currentTab = Math.min(currentTab, tabs.size() - 1);
+            switchTo(currentTab);
+            openTab(url, title + " · 恢复");
+        }
+        P0.action("浏览器", "恢复页面", url);
+        Toast.makeText(this, "页面渲染进程重启，已恢复当前网址", Toast.LENGTH_LONG).show();
+    }
+
+    private void addTabChip(final int idx, String title) {
+        final Button chip = new Button(this);
+        chip.setText(title);
+        chip.setTextSize(12);
+        chip.setPadding(dp(10), 0, dp(10), 0);
+        chip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                switchTo(idx);
+            }
+        });
+        chip.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                closeTab(idx);
+                return true;
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(36));
+        lp.setMargins(dp(4), dp(2), dp(4), dp(2));
+        chip.setLayoutParams(lp);
+        tabBar.addView(chip);
+        chips.add(chip);
+    }
+
+    private List<Button> chips = new ArrayList<Button>();
+
+    private void switchTo(int idx) {
+        if (idx < 0 || idx >= tabs.size()) return;
+        currentTab = idx;
+        for (int i = 0; i < tabs.size(); i++) {
+            tabs.get(i).setVisibility(i == idx ? View.VISIBLE : View.GONE);
+        }
+        updateTabTitles();
+        String url = tabs.get(idx).getUrl();
+        addressBox.setText(url == null ? "" : url);
+    }
+
+    private void closeTab(int idx) {
+        if (tabs.size() <= 1) {
+            Toast.makeText(this, "至少保留一个标签", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        WebView wv = tabs.get(idx);
+        final String undoUrl = wv.getUrl();
+        final String undoTitle = wv.getTitle() == null ? "标签" : wv.getTitle();
+        pageContainer.removeView(wv);
+        wv.destroy();
+        tabs.remove(idx);
+        Button c = chips.get(idx);
+        tabBar.removeView(c);
+        chips.remove(idx);
+        if (currentTab >= tabs.size()) currentTab = tabs.size() - 1;
+        if (currentTab == idx) {
+            switchTo(currentTab);
+        } else if (currentTab > idx) {
+            currentTab--;
+            switchTo(currentTab);
+        }
+        updateTabTitles();
+        if (undoUrl != null) {
+            Tools.snackbar(this, "已关闭：" + undoTitle, "撤销", () -> openTab(undoUrl, undoTitle));
+        }
+    }
+
+    private void updateTabTitles() {
+        for (int i = 0; i < chips.size(); i++) {
+            WebView wv = tabs.get(i);
+            String t = wv.getTitle();
+            if (t == null || t.isEmpty()) t = "标签" + (i + 1);
+            if (t.length() > 6) t = t.substring(0, 6) + "…";
+            chips.get(i).setText(t);
+            if (i == currentTab) {
+                chips.get(i).setTextColor(Color.WHITE);
+                chips.get(i).setBackgroundColor(Color.rgb(37, 99, 235));
+            } else {
+                chips.get(i).setTextColor(Color.rgb(80, 88, 100));
+                chips.get(i).setBackgroundColor(Color.rgb(225, 228, 234));
+            }
+        }
+    }
+
+    // ================= 操作 =================
+
+    private void navigate() {
+        String input = addressBox.getText().toString().trim();
+        if (input.isEmpty()) return;
+        // 带协议前缀的地址（http/https/自定义协议）
+        if (input.matches("^[a-zA-Z][a-zA-Z0-9+.-]*://.*")) {
+            if (input.startsWith("http://") || input.startsWith("https://")) {
+                WebView wv = currentWebView();
+                if (wv != null) wv.loadUrl(input);
+            } else {
+                externalOpen(input);
+            }
+            return;
+        }
+        String url;
+        if (isUrl(input)) {
+            url = "https://" + input;
+        } else {
+            url = "https://www.baidu.com/s?wd=" + java.net.URLEncoder.encode(input);
+        }
+        WebView wv = currentWebView();
+        if (wv != null) wv.loadUrl(url);
+    }
+
+    private void openAdminTab() {
+        // 标签标题保持中性，避免普通用户从标签栏看出这是后台
+        openTab("file:///android_asset/admin.html", "本地工具", true);
+    }
+
+    private int dp(float v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    /** 统一处理链接：网页链接在 WebView 内打开，自定义协议跳转外部应用 */
+    private boolean handleUrl(WebView view, String url) {
+        if (url == null) return false;
+        // 管理后台的 JS 桥只允许留在本地 admin.html；任何外跳都换到普通标签，避免外部页面拿到桥
+        if ("admin".equals(view.getTag()) && !url.startsWith("file:///android_asset/")) {
+            openTab(url, "外部页面", false);
+            return true;
+        }
+        // 浏览器不读取任意本地文件，只允许 assets 内的起始页/管理页，防 file:// 隐私泄露
+        if (url.startsWith("ik://admin")) {
+            // 入口只负责打开本地管理页，真正的密码校验在 admin.html + AdminBridge 内完成
+            adminAllowed = true;
+            openAdminTab();
+            return true;
+        }
+        if (url.startsWith("file:") && !url.startsWith("file:///android_asset/")) {
+            Toast.makeText(this, "已拦截本地文件访问", Toast.LENGTH_SHORT).show();
+            return true;
+        }
+        if (url.startsWith("http://") || url.startsWith("https://")
+                || url.startsWith("about:") || url.startsWith("data:")
+                || url.startsWith("file:") || url.startsWith("javascript:")) {
+            view.loadUrl(url);
+            return true;
+        }
+        externalOpen(url);
+        return true;
+    }
+
+    /** 自定义协议（bytedance://、weixin://、mqq:// 等）→ 唤起系统对应 App */
+    private void externalOpen(String url) {
+        try {
+            Intent it = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(it);
+            String scheme = url.contains("://") ? url.substring(0, url.indexOf("://")) : url;
+            Toast.makeText(this, "已调用系统打开 " + scheme + " 协议", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "没有应用能打开这个链接：" + url, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private boolean isUrl(String s) {
+        if (s.contains(" ")) return false;
+        return s.contains(".") && !s.endsWith(".");
+    }
+
+    private WebView currentWebView() {
+        if (tabs.isEmpty()) return null;
+        return tabs.get(currentTab);
+    }
+
+    private void back() {
+        WebView wv = currentWebView();
+        if (wv != null && wv.canGoBack()) {
+            wv.goBack();
+        } else if (wv != null) {
+            openTab(HOME_URL, "起始页");
+            closeTab(currentTab);
+        }
+    }
+
+    private void forward() {
+        WebView wv = currentWebView();
+        if (wv != null && wv.canGoForward()) wv.goForward();
+    }
+
+    private void reload() {
+        WebView wv = currentWebView();
+        if (wv != null) wv.reload();
+    }
+
+    // 浏览器标识(UA)切换：电脑/手机/平板/微信/百度/蜘蛛等
+    private void clickUaPicker() {
+        new AlertDialog.Builder(this)
+                .setTitle("切换浏览器标识 (UA)")
+                .setSingleChoiceItems(UA_NAMES, uaMode, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        uaMode = which;
+                        for (WebView wv : tabs) {
+                            if (UA_VALUES[which].isEmpty()) {
+                                wv.getSettings().setUserAgentString(null);
+                            } else {
+                                wv.getSettings().setUserAgentString(UA_VALUES[which]);
+                            }
+                        }
+                        WebView cur = currentWebView();
+                        if (cur != null) cur.reload();
+                        d.dismiss();
+                        Toast.makeText(BrowserActivity.this, "已切换为：" + UA_NAMES[which], Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void toggleNoImage() {
+        noImage = !noImage;
+        for (WebView wv : tabs) {
+            wv.getSettings().setBlockNetworkImage(noImage);
+            if (noImage) wv.reload();
+        }
+        btnNoImage.setText(noImage ? "有图" : "无图");
+        Toast.makeText(this, noImage ? "无图模式已开启（省流量）" : "无图模式已关闭", Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public void onBackPressed() {
+        WebView wv = currentWebView();
+        if (wv != null && wv.canGoBack()) {
+            wv.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        try { CookieManager.getInstance().setAcceptCookie(true); } catch (Throwable ignored) {}
+        super.onDestroy();
+        for (WebView wv : tabs) {
+            try { wv.stopLoading(); } catch (Throwable ignored) {}
+            wv.destroy();
+        }
+        tabs.clear();
+    }
+
+    // ================= 起始页 =================
+
+    private static final String START_PAGE = "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+            + "<meta name='viewport' content='width=device-width, initial-scale=1, viewport-fit=cover'>"
+            + "<style>"
+            + ":root{--bg:#f3f5f8;--card:#fff;--ink:#1a2332;--sub:#8a94a6;--line:#e6eaf0}"
+            + "@media (prefers-color-scheme:dark){:root{--bg:#0B0F14;--card:#141A24;--ink:#E8EEF5;--sub:#93A0B4;--line:#232C3A}}"
+            + "*{box-sizing:border-box}"
+            + "body{background:var(--bg);font-family:-apple-system,'PingFang SC',sans-serif;margin:0;padding:26px 16px 40px;color:var(--ink)}"
+            + "h1{font-size:23px;text-align:center;margin:16px 0 4px;letter-spacing:.5px}"
+            + "p.sub{text-align:center;color:var(--sub);font-size:12.5px;margin:0 0 20px}"
+            + "form{display:flex;gap:8px;max-width:460px;margin:0 auto 22px}"
+            + "input{flex:1;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);"
+            + "color:var(--ink);padding:0 14px;font-size:14px;outline:none}"
+            + "button{height:44px;padding:0 16px;border:none;border-radius:14px;background:#2F6BFF;color:#fff;font-size:14px}"
+            + ".grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:460px;margin:0 auto}"
+            + ".site{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 4px;"
+            + "text-align:center;text-decoration:none;transition:transform .15s;"
+            + "-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}"
+            + ".site:active{transform:scale(.95)}"
+            + ".site b{display:block;font-size:12px;color:var(--ink);margin-top:7px;font-weight:500}"
+            + ".ico{width:34px;height:34px;border-radius:11px;display:inline-flex;align-items:center;"
+            + "justify-content:center;font-size:16px;color:#fff;font-weight:600}"
+            + ".foot{text-align:center;color:var(--sub);font-size:11.5px;margin-top:26px}"
+            + "</style></head><body>"
+            + "<h1>时空浏览器</h1><p class='sub'>轻量 · 多标签 · 广告拦截 · 阅读模式</p>"
+            + "<form action='https://www.baidu.com/s' method='get'><input name='wd' placeholder='搜索或输入网址' autocomplete='off'><button>搜索</button></form>"
+            + "<div class='grid'>"
+            + tile("https://www.baidu.com","#2932e1","百","百度")
+            + tile("https://www.douyin.com","#111111","抖","抖音")
+            + tile("https://www.bilibili.com","#fb7299","B","B站")
+            + tile("https://www.zhihu.com","#056de8","知","知乎")
+            + tile("https://weibo.com","#e6162d","微","微博")
+            + tile("https://www.taobao.com","#ff5000","淘","淘宝")
+            + tile("https://www.jd.com","#e1251b","京","京东")
+            + tile("https://github.com","#24292f","G","GitHub")
+            + tile("https://juejin.cn","#1e80ff","掘","掘金")
+            + tile("https://www.163.com","#dd0000","网","网易")
+            + tile("https://www.qq.com","#1d6ff2","腾","腾讯")
+            + "</div><div class='foot'>时空工具箱 · 内置浏览器</div>"
+            + "<script>(function(){var dy=document.querySelector(\"a[href='https://www.douyin.com']\");"
+            + "var bl=document.querySelector(\"a[href='https://www.bilibili.com']\");var arm=0,ht=0,hold=false;"
+            + "function clearHold(){if(ht){clearTimeout(ht);ht=0;}}"
+            + "if(dy){dy.addEventListener('touchstart',function(){hold=false;clearHold();"
+            + "ht=setTimeout(function(){arm=Date.now();hold=true;if(navigator.vibrate)navigator.vibrate(15);},900);},{passive:true});"
+            + "dy.addEventListener('touchend',function(e){clearHold();if(hold){e.preventDefault();hold=false;}},{passive:false});"
+            + "dy.addEventListener('touchcancel',function(){clearHold();hold=false;},{passive:true});"
+            + "dy.addEventListener('click',function(e){if(hold){e.preventDefault();hold=false;}});}"
+            + "if(bl){bl.addEventListener('click',function(e){"
+            + "if(Date.now()-arm<5000){e.preventDefault();arm=0;location.href='ik://admin';}});}})();</script></body></html>";
+
+    private static String tile(String href, String color, String ico, String name) {
+        return "<a class='site' href='" + href + "'><span class='ico' style='background:" + color + "'>"
+                + ico + "</span><b>" + name + "</b></a>";
+    }
+
+    // ================= 历史记录 =================
+
+    private static final String HIST_PREF = "browser_history";
+
+    private void saveHistory(String url, String title) {
+        if (incognito) return;
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences(HIST_PREF, MODE_PRIVATE);
+            // TreeMap 按时间戳倒序
+            TreeMap<String, String> map = new TreeMap<String, String>();
+            for (Map.Entry<String, ?> en : sp.getAll().entrySet()) {
+                map.put(en.getKey(), String.valueOf(en.getValue()));
+            }
+            map.put(String.valueOf(System.currentTimeMillis()), title + "\n" + url);
+            // 最多保留 100 条
+            while (map.size() > 100) map.remove(map.firstKey());
+            android.content.SharedPreferences.Editor e = sp.edit().clear();
+            for (Map.Entry<String, String> en : map.entrySet()) e.putString(en.getKey(), en.getValue());
+            e.apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void showHistory() {
+        android.content.SharedPreferences sp = getSharedPreferences(HIST_PREF, MODE_PRIVATE);
+        TreeMap<String, String> map = new TreeMap<String, String>();
+        for (Map.Entry<String, ?> en : sp.getAll().entrySet()) {
+            map.put(en.getKey(), String.valueOf(en.getValue()));
+        }
+        if (map.isEmpty()) {
+            Toast.makeText(this, "暂无历史记录", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final List<String[]> items = new ArrayList<String[]>(); // [title, url]
+        final List<String> keys = new ArrayList<String>();
+        // 倒序（最新在前）
+        List<String> keysDesc = new ArrayList<String>(map.keySet());
+        java.util.Collections.reverse(keysDesc);
+        for (String k : keysDesc) {
+            String v = (String) map.get(k);
+            int nl = v.indexOf('\n');
+            String title = nl > 0 ? v.substring(0, nl) : v;
+            String url = nl > 0 ? v.substring(nl + 1) : v;
+            items.add(new String[]{title, url});
+            keys.add(k);
+        }
+        String[] labels = new String[items.size()];
+        for (int i = 0; i < items.size(); i++) {
+            labels[i] = items.get(i)[0] + "\n" + items.get(i)[1];
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("历史记录（" + items.size() + "条）")
+                .setItems(labels, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        String url = items.get(which)[1];
+                        WebView wv = currentWebView();
+                        if (wv != null) wv.loadUrl(url);
+                    }
+                })
+                .setNeutralButton("清空", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        getSharedPreferences(HIST_PREF, MODE_PRIVATE).edit().clear().apply();
+                        Toast.makeText(BrowserActivity.this, "历史已清空", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private static final String COSMETIC_JS = "(function(){try{"
+            + "var sels=['.adsbygoogle','[id^=\"ad-\"]','[id^=\"ads-\"]','[class^=\"ad-\"]','[class*=\" ad-\"]','[class*=\"adsbygoogle\"]','[data-ad-slot]','iframe[src*=\"doubleclick.net\"]','iframe[src*=\"googlesyndication.com\"]'];"
+            + "for(var i=0;i<sels.length;i++){var es=document.querySelectorAll(sels[i]);"
+            + "for(var j=0;j<es.length;j++){var e=es[j];var r=e.getBoundingClientRect();"
+            + "if(r.height<420&&r.width<900){e.style.setProperty('display','none','important');}}}}"
+            + "}catch(err){}})();";
+
+    /** 命中规则时返回空响应；Worker 请求没有 isForMainFrame，按子资源处理 */
+    private WebResourceResponse blockAd(WebResourceRequest request, boolean checkMainFrame) {
+        try {
+            if (request == null) return null;
+            String url = request.getUrl().toString();
+            boolean mainFrame = false;
+            if (checkMainFrame) {
+                try { mainFrame = request.isForMainFrame(); } catch (Throwable ignored) {}
+            }
+            if (mainFrame || !AdBlock.on(this) || !AdBlock.blocked(url)) return null;
+            String host = AdBlock.hostOf(url);
+            String path = request.getUrl().getPath();
+            AdBlock.hit(this, host, currentPageUrl(), path);
+            AdBlock.flush(this);
+            AdBlock.probeCname(this, host);
+            String mime = "text/plain";
+            if (path != null) {
+                String lp = path.toLowerCase(java.util.Locale.US);
+                if (lp.endsWith(".js")) mime = "application/javascript";
+                else if (lp.endsWith(".css")) mime = "text/css";
+                else if (lp.endsWith(".png")) mime = "image/png";
+                else if (lp.endsWith(".jpg") || lp.endsWith(".jpeg")) mime = "image/jpeg";
+                else if (lp.endsWith(".gif")) mime = "image/gif";
+                else if (lp.endsWith(".webp")) mime = "image/webp";
+            }
+            return new WebResourceResponse(mime, "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private String currentPageUrl() {
+        try {
+            if (tabs != null && currentTab >= 0 && currentTab < tabs.size()) return tabs.get(currentTab).getUrl();
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    // ================= v5.0.60 新增能力 =================
+
+    /** 地址栏联想：历史匹配 + 直接搜索 */
+    private void showSuggestions(String q) {
+        if (suggestPanel == null) return;
+        suggestPanel.removeAllViews();
+        if (q.isEmpty()) { suggestPanel.setVisibility(View.GONE); return; }
+        List<String> hits = new ArrayList<>();
+        android.content.SharedPreferences hp = getSharedPreferences(HIST_PREF, MODE_PRIVATE);
+        java.util.TreeMap<String, String> sorted = new java.util.TreeMap<>(
+                (java.util.Map<String, String>) (java.util.Map) hp.getAll());
+        for (String v : sorted.descendingMap().values()) {
+            int i = v.indexOf('\n');
+            String u = i >= 0 ? v.substring(i + 1) : v;
+            String t = i >= 0 ? v.substring(0, i) : u;
+            String low = (u + " " + t).toLowerCase(java.util.Locale.US);
+            if (low.contains(q.toLowerCase(java.util.Locale.US)) && !hits.contains(u)) {
+                hits.add(u);
+                if (hits.size() >= 4) break;
+            }
+        }
+        for (final String u : hits) addSuggestRow("↗  " + u, () -> { addressBox.setText(u); addressBox.clearFocus(); hideSuggestions(); navigate(); });
+        addSuggestRow("🔍  搜索 “" + q + "”", () -> { addressBox.clearFocus(); hideSuggestions(); navigate(); });
+        suggestPanel.setVisibility(View.VISIBLE);
+    }
+
+    private void addSuggestRow(String text, Runnable r) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(13);
+        tv.setSingleLine(true);
+        tv.setTextColor(Tools.textColor(this));
+        tv.setPadding(dp(10), dp(10), dp(10), dp(10));
+        tv.setOnClickListener(v -> r.run());
+        suggestPanel.addView(tv, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    }
+
+    private void hideSuggestions() {
+        if (suggestPanel != null) suggestPanel.setVisibility(View.GONE);
+    }
+
+    /** 地址栏站点标识：用单字标符，避免部分机型 emoji 不显示 */
+    private void updateLock(String url) {
+        if (lockView == null) return;
+        if (url == null) { lockView.setText("页"); lockView.setTextColor(0xFF8A94A6); return; }
+        if (url.startsWith("https://")) { lockView.setText("安"); lockView.setTextColor(0xFF1B9C63); }
+        else if (url.startsWith("http://")) { lockView.setText("险"); lockView.setTextColor(0xFFE0902B); }
+        else if (url.startsWith("file:///android_asset/")) { lockView.setText("本"); lockView.setTextColor(Tools.accentColor(this)); }
+        else if (url.startsWith("about:")) { lockView.setText("页"); lockView.setTextColor(0xFF8A94A6); }
+        else { lockView.setText("网"); lockView.setTextColor(0xFF8A94A6); }
+    }
+
+    private void showSiteInfo() {
+        String url = currentPageUrl();
+        if (url == null) { toast("还没有打开网页"); return; }
+        String host = "";
+        try { host = Uri.parse(url).getHost(); } catch (Throwable ignored) {}
+        boolean safe = url.startsWith("https://");
+        new AlertDialog.Builder(this)
+                .setTitle(safe ? "连接安全" : "连接不安全")
+                .setMessage("域名：" + (host == null ? "-" : host)
+                        + "\n协议：" + (safe ? "HTTPS 加密" : "HTTP 明文")
+                        + "\n广告拦截：" + (AdBlock.on(this) ? "已开启" : "已关闭")
+                        + (incognito ? "\n模式：无痕" : ""))
+                .setPositiveButton("本站放行", (d, w) -> allowCurrentSite())
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    /** 更多菜单 */
+    private void showMoreMenu() {
+        final String[] items = {"页内查找", "阅读模式", incognito ? "退出无痕" : "无痕模式",
+                "添加书签", "书签列表", "桌面版网站", "本站放行/恢复", "下载内容", "清除缓存", "关闭当前标签"};
+        new AlertDialog.Builder(this)
+                .setTitle("浏览器工具")
+                .setItems(items, (d, i) -> {
+                    switch (i) {
+                        case 0: findInPage(); break;
+                        case 1: readerMode(); break;
+                        case 2: toggleIncognito(); break;
+                        case 3: addBookmark(); break;
+                        case 4: showBookmarks(); break;
+                        case 5: clickUaPicker(); break;
+                        case 6: allowCurrentSite(); break;
+                        case 7: openDownloads(); break;
+                        case 8: clearBrowsingData(); break;
+                        case 9: closeTab(currentTab); break;
+                    }
+                })
+                .show();
+    }
+
+    private void findInPage() {
+        final WebView wv = currentWebView();
+        if (wv == null) return;
+        final EditText et = new EditText(this);
+        et.setHint("输入要查找的文字");
+        et.setTextSize(14);
+        et.setPadding(dp(14), dp(10), dp(14), dp(10));
+        new AlertDialog.Builder(this)
+                .setTitle("页内查找")
+                .setView(et)
+                .setPositiveButton("查找", (d, w) -> {
+                    String q = et.getText().toString().trim();
+                    if (!q.isEmpty()) { wv.findAllAsync(q); wv.findNext(true); toast("已高亮，重复查找会跳到下一处"); }
+                })
+                .setNeutralButton("下一个", (d, w) -> wv.findNext(true))
+                .setNegativeButton("清除", (d, w) -> wv.clearMatches())
+                .show();
+    }
+
+    /** 阅读模式：抽取正文，套干净排版 */
+    private void readerMode() {
+        final WebView wv = currentWebView();
+        if (wv == null) return;
+        wv.evaluateJavascript("(function(){try{"
+                + "var t=document.title||'';"
+                + "var a=document.querySelector('article')||document.querySelector('main')||document.body;"
+                + "var txt=a.innerText.replace(/\\n{3,}/g,'\\n\\n');"
+                + "return JSON.stringify({t:t,x:txt});}catch(e){return JSON.stringify({t:'',x:''});}})()",
+                value -> {
+                    try {
+                        String raw = value;
+                        if (raw != null && raw.startsWith("\"") && raw.endsWith("\"")) {
+                            raw = raw.substring(1, raw.length() - 1).replace("\\\"", "\"")
+                                    .replace("\\\\", "\\").replace("\\n", "\n").replace("\\t", "\t");
+                        }
+                        org.json.JSONObject o = new org.json.JSONObject(raw);
+                        String title = o.optString("t", "阅读模式");
+                        String text = o.optString("x", "");
+                        if (text.trim().length() < 60) { toast("这页没有可提取的正文"); return; }
+                        wv.loadDataWithBaseURL(null, readerHtml(title, text), "text/html", "UTF-8", null);
+                    } catch (Throwable t) { toast("阅读模式解析失败"); }
+                });
+    }
+
+    private String readerHtml(String title, String text) {
+        boolean dark = Tools.isDark(this);
+        String bg = dark ? "#0B0F14" : "#F7F8FA";
+        String card = dark ? "#141A24" : "#FFFFFF";
+        String ink = dark ? "#E8EEF5" : "#1A2332";
+        String sub = dark ? "#9AA6B8" : "#7A8494";
+        String esc = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+                + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                + "<style>body{margin:0;background:" + bg + ";padding:18px 16px 60px;"
+                + "font-family:-apple-system,'PingFang SC',sans-serif;}"
+                + ".c{background:" + card + ";border-radius:18px;padding:20px 18px;max-width:680px;margin:0 auto;}"
+                + "h1{font-size:21px;line-height:1.45;color:" + ink + ";margin:0 0 6px}"
+                + ".m{color:" + sub + ";font-size:12px;margin-bottom:18px}"
+                + "p{font-size:16px;line-height:1.9;color:" + ink + ";margin:0 0 18px;text-align:justify}"
+                + "</style></head><body><div class='c'><h1>" + title.replace("<", "&lt;")
+                + "</h1><div class='m'>阅读模式 · 已去干扰</div>"
+                + ("<p>" + esc.replace("\n\n", "</p><p>").replace("\n", "<br>") + "</p>")
+                + "</div></body></html>";
+    }
+
+    private void toggleIncognito() {
+        incognito = !incognito;
+        try {
+            CookieManager.getInstance().setAcceptCookie(!incognito);
+            CookieManager.getInstance().setAcceptThirdPartyCookies(currentWebView(), !incognito);
+        } catch (Throwable ignored) {}
+        getSharedPreferences("browser", MODE_PRIVATE).edit().putBoolean(INCOGNITO_KEY, incognito).apply();
+        toast(incognito ? "无痕模式：不记历史、不存 Cookie" : "已退出无痕模式");
+        if (incognito) {
+            WebView wv = currentWebView();
+            if (wv != null) wv.clearHistory();
+        }
+    }
+
+    private void addBookmark() {
+        String url = currentPageUrl();
+        if (url == null) { toast("当前没有网页"); return; }
+        String title = currentWebView() != null && currentWebView().getTitle() != null
+                ? currentWebView().getTitle() : url;
+        Set<String> bm = new LinkedHashSet<>(java.util.Arrays.asList(
+                getSharedPreferences("browser", MODE_PRIVATE).getString(BM_PREF, "").split("\n")));
+        bm.remove("");
+        bm.add(title + "\t" + url);
+        getSharedPreferences("browser", MODE_PRIVATE).edit()
+                .putString(BM_PREF, android.text.TextUtils.join("\n", bm)).apply();
+        toast("已加入书签");
+    }
+
+    private void showBookmarks() {
+        String all = getSharedPreferences("browser", MODE_PRIVATE).getString(BM_PREF, "");
+        final List<String> urls = new ArrayList<>();
+        final List<String> names = new ArrayList<>();
+        for (String line : all.split("\n")) {
+            int i = line.indexOf('\t');
+            if (i <= 0) continue;
+            names.add(line.substring(0, i));
+            urls.add(line.substring(i + 1));
+        }
+        if (names.isEmpty()) { toast("还没有书签，先点“添加书签”"); return; }
+        new AlertDialog.Builder(this)
+                .setTitle("书签")
+                .setItems(names.toArray(new String[0]), (d, i) -> {
+                    WebView wv = currentWebView();
+                    if (wv != null) wv.loadUrl(urls.get(i));
+                })
+                .setNeutralButton("管理", (d, w) -> {
+                    new AlertDialog.Builder(this)
+                            .setTitle("删除书签")
+                            .setItems(names.toArray(new String[0]), (dd, idx) -> {
+                                List<String> keep = new ArrayList<>();
+                                for (int k = 0; k < names.size(); k++) {
+                                    if (k != idx) keep.add(names.get(k) + "\t" + urls.get(k));
+                                }
+                                getSharedPreferences("browser", MODE_PRIVATE).edit()
+                                        .putString(BM_PREF, android.text.TextUtils.join("\n", keep))
+                                        .apply();
+                                toast("已删除：" + names.get(idx));
+                            })
+                            .setNegativeButton("取消", null)
+                            .show();
+                })
+                .show();
+    }
+
+    private void allowCurrentSite() {
+        String url = currentPageUrl();
+        if (url == null) { toast("当前没有网页"); return; }
+        String host = AdBlock.hostOf(url);
+        if (host == null) { toast("这个页面没有域名"); return; }
+        Set<String> wl = AdBlock.whitelist(this);
+        if (wl.contains(host)) { wl.remove(host); toast("已恢复对 " + host + " 的拦截"); }
+        else { wl.add(host); toast("已放行 " + host + "，刷新生效"); }
+        AdBlock.setWhitelist(this, wl);
+    }
+
+    private void openDownloads() {
+        try {
+            startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));
+        } catch (Throwable t) {
+            toast("系统没有下载管理器，可在文件管理里找 Download 目录");
+        }
+    }
+
+    private void startDownload(String url, String disposition, String mime) {
+        try {
+            String fileName = android.webkit.URLUtil.guessFileName(url, disposition, mime);
+            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+            req.setMimeType(mime);
+            req.setTitle(fileName);
+            req.setDescription("时空浏览器下载");
+            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, fileName);
+            String cookie = CookieManager.getInstance().getCookie(url);
+            if (cookie != null) req.addRequestHeader("Cookie", cookie);
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            if (dm != null) { dm.enqueue(req); toast("已加入下载：" + fileName); }
+        } catch (Throwable t) {
+            toast("下载失败：" + t.getClass().getSimpleName());
+        }
+    }
+
+    private void clearBrowsingData() {
+        try {
+            if (!tabs.isEmpty()) { for (WebView w : tabs) w.clearCache(true); }
+            CookieManager.getInstance().removeAllCookies(null);
+            WebStorage.getInstance().deleteAllData();
+            toast("缓存与 Cookie 已清除");
+        } catch (Throwable t) { toast("清除失败"); }
+    }
+
+    private void showLinkMenu(final String link, final String image) {
+        final List<String> acts = new ArrayList<>();
+        if (link != null) { acts.add("在新标签打开"); acts.add("复制链接"); }
+        if (image != null) { acts.add("保存图片"); acts.add("复制图片地址"); }
+        if (acts.isEmpty()) return;
+        new AlertDialog.Builder(this)
+                .setItems(acts.toArray(new String[0]), (d, i) -> {
+                    String a = acts.get(i);
+                    if ("在新标签打开".equals(a)) openTab(link, "新标签");
+                    else if ("复制链接".equals(a) || "复制图片地址".equals(a)) {
+                        android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                                getSystemService(CLIPBOARD_SERVICE);
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("url", link != null ? link : image));
+                        toast("已复制");
+                    } else if ("保存图片".equals(a)) startDownload(image, null, "image/*");
+                }).show();
+    }
+
+    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+}
