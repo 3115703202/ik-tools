@@ -12,7 +12,6 @@
 ## 下载与备份
 
 - APK：https://aka.doubaocdn.com/s/GrnHFCvv0h
-- 更新说明：待补
-- 验收报告：待补
-- MD5：待补
+- 源码包：https://aka.doubaocdn.com/s/5JxPavXh5r
+- 完整包 / 更新说明 / 验收报告 / MD5：https://github.com/3115703202/ik-tools/releases/tag/v5.5.27
 - 官网：https://3115703202.github.io/ik-tools/
