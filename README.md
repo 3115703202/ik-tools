@@ -21,7 +21,8 @@
 
 - `index.html` / `notice.json` / `version.txt`：官网静态入口与版本公告，实际页面从 CDN 镜像加载。
 - `assets/worldwar.*`：世界大战模拟（页面 + 引擎 + 国界数据），对应 APK 内 `assets/` 同名文件。
-- `src/`、`res/`、`AndroidManifest.xml`：安卓源码快照。
+- `src/`、`res/`、`AndroidManifest.xml`：安卓源码快照（5.5.5 基线；5.5.6 的下载内核、网盘递归与直链捕获改动以完整源码包为准）。
+- 5.5.6 完整源码包：https://aka.doubaocdn.com/s/t3oVhJ9Uaz
 - APK 体积超过 GitHub 单文件 25 MB 限制，因此不作仓库内分发，统一走上面的 CDN 直链。
 
 ## 说明
