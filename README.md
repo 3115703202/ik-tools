@@ -15,5 +15,5 @@
 - 更新说明：https://aka.doubaocdn.com/s/P8ygtskH0L
 - 验收报告：https://aka.doubaocdn.com/s/SabCFVUNQ2
 - MD5：https://aka.doubaocdn.com/s/iTeK2nK9Bw
-- 备份检查：https://aka.doubaocdn.com/s/5yMrpk1s7U
+- 备份检查：https://aka.doubaocdn.com/s/lTa84ac6Ef
 - 官网：https://3115703202.github.io/ik-tools/
