@@ -858,6 +858,23 @@ body.low .card,body.low .sheet,body.low .top{box-shadow:none!important}
 #settle .tip button{height:38px;min-width:44px;padding:0 12px;border-radius:9px;border:1px solid rgba(232,196,106,.45);
   background:rgba(232,196,106,.12);color:#f0d489;font-size:10px;letter-spacing:.3px}
 #settle .tip button:active{background:rgba(232,196,106,.22)}
+
+/* ===== 5.5.32 扩展入口收纳 / 面板实底 ===== */
+#xbtn2,#xbtn3,#xbtn4,#xbtn5{display:none!important}
+#xbtn{left:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:44px;height:44px;border-radius:14px;
+  z-index:66;font-size:20px;line-height:42px;text-align:center;padding:0}
+#xmenu{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 64px);z-index:67;display:none;
+  flex-direction:column;gap:5px;padding:7px;border-radius:16px;background:rgba(8,20,34,.97);
+  border:1px solid rgba(120,170,220,.32);box-shadow:0 12px 30px rgba(0,0,0,.5);backdrop-filter:blur(14px)}
+#xmenu.on{display:flex}
+#xmenu button{display:flex;align-items:center;gap:8px;width:154px;height:38px;padding:0 10px;border-radius:10px;
+  border:1px solid rgba(120,170,220,.16);background:rgba(255,255,255,.045);color:#dce9f8;font-size:12px;text-align:left}
+#xmenu button:active{background:rgba(70,130,190,.3)}
+#xmenu button i{font-style:normal;width:18px;text-align:center;font-size:14px;color:#e8c46a}
+#start:not(.hide) ~ #xbtn,#sheet.on ~ #xbtn,#sys.on ~ #xbtn{display:none!important}
+#xp,#xp2,#xp3,#xp4,#xp5{background-color:#06121f}
+#xp .xfoot{padding:5px 12px calc(env(safe-area-inset-bottom) + 6px)}
+#xp .xfoot textarea{height:44px}
 </style>
 </head>
 <body>
@@ -2298,8 +2315,13 @@ function startEra(era){
 
 var pickId = null;
 function pickNation(id){
+  var n = id && world.nations ? world.nations[id] : null;
+  if(!n || !n.alive || !(n.featCount >= 1)){
+    pickId = null;
+    showToast('该国家当前不可选择', 'war');
+    return;
+  }
   pickId = id;
-  var n = world.nations[id];
   document.getElementById('pickName').textContent = n.name;
   document.getElementById('pickSub').textContent = '人口 ' + (n.pop >= 100 ? Math.round(n.pop) : n.pop.toFixed(1)) +
     'M · 兵力 ' + fmtTroops(n.maxT) + ' · 领土 ' + n.featCount + ' 块';
@@ -2323,7 +2345,10 @@ document.getElementById('pickRandom').onclick = function(){
   pickNation(ids[Math.floor(Math.random() * ids.length)]);
 };
 document.getElementById('pickGo').onclick = function(){
-  if(!pickId){ showToast('先在地图上点一个国家', 'war'); return; }
+  var chosen = pickId && world.nations ? world.nations[pickId] : null;
+  if(!pickId || !chosen || !chosen.alive || !(chosen.featCount >= 1)){
+    pickId = null; showToast('请先选择一个存活国家', 'war'); return;
+  }
   world.player = pickId;
   mode = 'play'; paused = false; speed = 1; speedIdx = 0; updateSpeedUI();
   document.getElementById('pickbar').classList.remove('on');
@@ -3449,7 +3474,7 @@ function xAct(k,v,f){
 window.XLsetTariff=function(v){ var me=xMe(); if(me) E.tariff(world,me.id,+v/100); };
 window.XLsetStep=function(v){ XL.step=+v; E.setStep(world,+v); };
 
-var WW_VER='5.0.76';
+var WW_VER='5.0.77';
 function xReport(){
   var me=xMe(), c=document.createElement('canvas'); c.width=720; c.height=1080;
   var g=c.getContext('2d');
@@ -4604,6 +4629,32 @@ if(q.indexOf('era=') >= 0){
     }
   }
 }
+})();
+</script>
+
+<script>
+(function(){
+  var old=document.getElementById('xbtn'); if(!old) return;
+  var menu=document.createElement('div'); menu.id='xmenu';
+  var items=[
+    ['＋','世界扩展','xp1'],['≡','深水区','xbtn2'],['⏻','播报与复盘','xbtn3'],
+    ['◈','战局中枢','xbtn4'],['✦','战争纵深','xbtn5']
+  ];
+  items.forEach(function(it){
+    var b=document.createElement('button'); b.type='button';
+    b.innerHTML='<i>'+it[0]+'</i><span>'+it[1]+'</span>';
+    b.onclick=function(e){ e.stopPropagation(); menu.classList.remove('on');
+      if(it[2]==='xp1'){ try{ window.__x.open(); }catch(err){} }
+      else { var t=document.getElementById(it[2]); if(t) t.click(); }
+    };
+    menu.appendChild(b);
+  });
+  document.body.appendChild(menu);
+  old.textContent='⋯'; old.title='扩展功能'; old.setAttribute('aria-label','扩展功能');
+  old.onclick=function(e){ e.stopPropagation(); menu.classList.toggle('on'); };
+  document.addEventListener('pointerdown',function(e){
+    if(menu.classList.contains('on') && !menu.contains(e.target) && e.target!==old) menu.classList.remove('on');
+  },true);
 })();
 </script>
 <script src="ik-orient.js"></script>
