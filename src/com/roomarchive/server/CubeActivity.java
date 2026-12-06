@@ -1,0 +1,156 @@
+package com.roomarchive.server;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * 魔方还原器：内置单文件 HTML（3D 上色 / 六面拍照 / 实时扫描 / 自动求解）。
+ * 页面用 https://ik.local/ 作为 base URL，保证 WebView 里 getUserMedia 处于安全上下文；
+ * 摄像头权限走 WebChromeClient.onPermissionRequest + 系统 CAMERA 运行时权限。
+ */
+public class CubeActivity extends BaseActivity {
+
+    private static final int REQ_CAMERA = 7301;
+    private WebView web;
+    private PermissionRequest pendingCameraRequest;
+
+    @SuppressLint("SetJavaScriptEnabled")
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        P0.attach(this, "魔方还原器");
+
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.rgb(6, 10, 18));
+
+        web = new WebView(this);
+        web.setBackgroundColor(Color.rgb(6, 10, 18));
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        try {
+            s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        } catch (Throwable ignored) {}
+
+        web.setWebViewClient(new WebViewClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(() -> handleWebPermission(request));
+            }
+        });
+
+        root.addView(web, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+
+        web.loadDataWithBaseURL("https://ik.local/", readAsset("cube.html"),
+                "text/html", "UTF-8", null);
+
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
+        }
+    }
+
+    private void handleWebPermission(PermissionRequest request) {
+        boolean video = false;
+        for (String r : request.getResources()) {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) {
+                video = true;
+                break;
+            }
+        }
+        if (!video) {
+            request.deny();
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+        } else {
+            pendingCameraRequest = request;
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_CAMERA || pendingCameraRequest == null) return;
+        boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        try {
+            if (ok) pendingCameraRequest.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            else pendingCameraRequest.deny();
+        } catch (Throwable ignored) {}
+        pendingCameraRequest = null;
+    }
+
+    private String readAsset(String name) {
+        try (InputStream in = getAssets().open(name);
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Throwable t) {
+            P0.fail("魔方还原器", "读取页面", t);
+            return "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+                    + "<meta name='viewport' content='width=device-width,initial-scale=1'></head>"
+                    + "<body style='background:#060a12;color:#f3f7ff;font-family:sans-serif;padding:28px'>"
+                    + "<h2>魔方页面读取失败</h2><p style='color:#93a1b8'>请重新安装或反馈问题。</p>"
+                    + "</body></html>";
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (web != null) {
+            try { web.onPause(); web.pauseTimers(); } catch (Throwable ignored) {}
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) {
+            try { web.onResume(); web.resumeTimers(); } catch (Throwable ignored) {}
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) {
+            web.goBack();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            try { web.stopLoading(); } catch (Throwable ignored) {}
+            try { web.loadUrl("about:blank"); } catch (Throwable ignored) {}
+            try { web.destroy(); } catch (Throwable ignored) {}
+            web = null;
+        }
+        super.onDestroy();
+    }
+}

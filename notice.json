@@ -1,8 +1,8 @@
 {
-  "id": "5.5.21",
-  "title": "IK工具箱 5.5.21 已发布 · 维护更新",
-  "message": "起始页 11 个站点入口恢复正常点击；默认访问密码已调整；P2 打磨与既有修复保留。版本 5.5.21 / 362。",
-  "url": "https://aka.doubaocdn.com/s/MIUaTjOe0g",
-  "version": "v5.5.21",
-  "versionCode": 362
+  "id": "5.5.23",
+  "title": "IK工具箱 5.5.23 已发布 · 魔方还原器",
+  "message": "新增内置魔方还原器：3D 点选上色、自定义中心配色方案、六面拍照、实时摄像头 3×3 自动抓取、自动求解与 3D 动画；保留浏览器 UA / 历史 / 更多修复。版本 5.5.23 / 364。",
+  "url": "https://aka.doubaocdn.com/s/IoAHWqKCUN",
+  "version": "v5.5.23",
+  "versionCode": 364
 }
