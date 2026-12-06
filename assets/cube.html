@@ -57,7 +57,23 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
 .zoom-controls button:hover{background:rgba(94,234,212,.16);border-color:rgba(94,234,212,.35)}
 .zoom-controls button:last-child{font-size:11px;width:44px;height:30px}
 .side{display:flex;flex-direction:column;gap:12px;min-width:0}
-.panel{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:15px;backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.panel{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:15px;backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);min-width:0}
+.turn-panel{padding:0;overflow:hidden}
+.turn-panel>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px;cursor:pointer;user-select:none}
+.turn-panel>summary::-webkit-details-marker{display:none}
+.turn-panel>summary .panel-title{margin:0}
+.turn-state{font-size:11px;color:var(--muted2);white-space:nowrap}
+.turn-body{padding:0 15px 15px;border-top:1px solid var(--line)}
+.turn-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 9px}
+.turn-modes .mini{padding:7px 4px;white-space:nowrap}
+.turn-modes .mini.active{border-color:rgba(94,234,212,.55);background:rgba(94,234,212,.14);color:var(--accent);box-shadow:0 0 0 1px rgba(94,234,212,.12)}
+.turn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.turn-btn{appearance:none;border:1px solid var(--line2);background:rgba(255,255,255,.045);color:var(--text);border-radius:11px;padding:8px 4px 7px;cursor:pointer;transition:.15s;min-width:0}
+.turn-btn:hover{background:rgba(94,234,212,.1);border-color:rgba(94,234,212,.35)}
+.turn-btn:active{transform:scale(.97)}
+.turn-btn:disabled{opacity:.4;cursor:not-allowed}
+.turn-btn b{display:block;font:800 15px/1.05 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.03em}
+.turn-btn small{display:block;font-size:9.5px;color:var(--muted2);margin-top:3px;white-space:nowrap}
 .panel-title{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
 .palette{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .swatch{position:relative;appearance:none;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:9px 6px 8px;background:rgba(255,255,255,.035);color:var(--text);cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:650;transition:.16s}
@@ -170,7 +186,8 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
   .app{padding:16px 12px 34px}
   .workspace{grid-template-columns:1fr}
   .stage-wrap{height:min(52vh,480px);min-height:330px}
-  .side{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;min-width:0}
+  .side>*{min-width:0}
   .side .primary,.side .status{grid-column:1/-1}
   .photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .photo-preview{grid-template-columns:80px 1fr}
@@ -179,7 +196,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
 @media (max-width:520px){
   .topbar{flex-direction:column;gap:10px}
   .progress-pill{align-self:flex-start}
-  .side{grid-template-columns:1fr}
+  .side{grid-template-columns:minmax(0,1fr)}
   .photo-grid{grid-template-columns:1fr}
   .palette{grid-template-columns:repeat(3,1fr)}
   .steps{gap:5px}
@@ -192,7 +209,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
   <header class="topbar">
     <div>
       <h1>魔方还原器 <span class="ver">3×3</span></h1>
-      <p class="sub">点选上色 · 六面拍照 · 合法性校验 · 3D 动画步骤</p>
+      <p class="sub">点选上色 · 六面拍照 · 手动转层 · 合法性校验 · 3D 动画步骤 · v5.5.33</p>
     </div>
     <div class="progress-pill" id="progressPill">已填 6/54</div>
   </header>
@@ -212,7 +229,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
             <button type="button" id="zoomOut" title="缩小">－</button>
             <button type="button" id="resetView" title="复位视角">复位</button>
           </div>
-          <div class="stage-hint" id="stageHint">拖动旋转 · 点贴纸循环六色 · 长按贴纸弹色板</div>
+          <div class="stage-hint" id="stageHint">拖动旋转 · 点贴纸上色 · 长按弹色板 · 下方可手动转层</div>
         </div>
 
         <aside class="side">
@@ -226,6 +243,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
             <div class="panel-title">操作</div>
             <div class="btn-row">
               <button class="btn" type="button" id="undoBtn">撤销</button>
+              <button class="btn" type="button" id="redoBtn">重做</button>
               <button class="btn" type="button" id="clearBtn">清空</button>
               <button class="btn" type="button" id="demoBtn">载入示例</button>
               <button class="btn" type="button" id="randomBtn">随机打乱</button>
@@ -246,6 +264,29 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
               <div class="hint">保存当前六个中心色；下次打开可一键套用。</div>
             </div>
           </div>
+
+          <details class="panel turn-panel" id="turnPanel">
+            <summary>
+              <span class="panel-title">手动转层</span>
+              <span class="turn-state" id="turnState">顺 90°</span>
+            </summary>
+            <div class="turn-body">
+              <div class="turn-modes" role="group" aria-label="转层方向">
+                <button class="mini active" type="button" data-turn-mode="cw">顺 90°</button>
+                <button class="mini" type="button" data-turn-mode="ccw">逆 90°</button>
+                <button class="mini" type="button" data-turn-mode="180">180°</button>
+              </div>
+              <div class="turn-grid" role="group" aria-label="选择要转动的层">
+                <button class="turn-btn" type="button" data-face="U"><b>U</b><small>上层</small></button>
+                <button class="turn-btn" type="button" data-face="R"><b>R</b><small>右层</small></button>
+                <button class="turn-btn" type="button" data-face="F"><b>F</b><small>前层</small></button>
+                <button class="turn-btn" type="button" data-face="D"><b>D</b><small>下层</small></button>
+                <button class="turn-btn" type="button" data-face="L"><b>L</b><small>左层</small></button>
+                <button class="turn-btn" type="button" data-face="B"><b>B</b><small>后层</small></button>
+              </div>
+              <div class="hint">点一层立即转动，会同步 3D 与求解状态；桌面可按 U/D/R/L/F/B，Shift+字母反转。</div>
+            </div>
+          </details>
 
           <button class="primary" type="button" id="solveBtn">校验并求解</button>
           <div class="status" id="status">先把中心块以外的 48 格涂满，再点“校验并求解”。</div>
@@ -280,6 +321,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
           <button class="btn" type="button" id="playBtn">播放</button>
           <button class="btn" type="button" id="pauseBtn">暂停</button>
           <button class="btn" type="button" id="replayBtn">重播</button>
+          <button class="btn" type="button" id="copySteps">复制步骤</button>
           <label class="speed">速度<input id="speed" type="range" min="150" max="700" value="360" step="10"></label>
         </div>
       </div>
@@ -2415,6 +2457,8 @@ const state = {
   customCenters: false,
   activeColor: null,
   history: [],
+  redo: [],
+  turnMode: 'cw',
   solution: [],
   solverCube: null,
   solutionStartString: '',
@@ -2452,6 +2496,7 @@ const resultEl = $('result');
 const stepsEl = $('steps');
 const solutionTitle = $('solutionTitle');
 const playProgress = $('playProgress');
+const turnState = $('turnState');
 const solveBtn = $('solveBtn');
 const playBtn = $('playBtn');
 const pauseBtn = $('pauseBtn');
@@ -2789,6 +2834,14 @@ function editBlocked() {
 function pushHistory() {
   state.history.push(state.facelets.slice());
   if (state.history.length > 80) state.history.shift();
+  state.redo = [];
+  updateHistoryButtons();
+}
+function updateHistoryButtons() {
+  const u = $('undoBtn'), r = $('redoBtn');
+  const busy = state.playing || state.moveBusy;
+  if (u) u.disabled = busy || !state.history.length;
+  if (r) r.disabled = busy || !state.redo.length;
 }
 function paintSticker(facelet, colorId) {
   if (editBlocked()) return;
@@ -2816,10 +2869,26 @@ function cycleSticker(sticker) {
 function undo() {
   if (editBlocked()) return;
   if (!state.history.length) { showToast('没有可撤销的操作'); return; }
+  state.redo.push(state.facelets.slice());
+  if (state.redo.length > 80) state.redo.shift();
   state.facelets = state.history.pop();
   updateAllStickerColors();
   updateProgress();
   hideSolution();
+  setStatus('已撤销上一步。', '');
+  updateHistoryButtons();
+}
+function redo() {
+  if (editBlocked()) return;
+  if (!state.redo.length) { showToast('没有可重做的操作'); return; }
+  state.history.push(state.facelets.slice());
+  if (state.history.length > 80) state.history.shift();
+  state.facelets = state.redo.pop();
+  updateAllStickerColors();
+  updateProgress();
+  hideSolution();
+  setStatus('已重做一步。', '');
+  updateHistoryButtons();
 }
 function clearPaint() {
   if (editBlocked()) return;
@@ -2976,6 +3045,45 @@ function applySelectedScheme() {
   if (applyCenterScheme(s.colors, true)) showToast('已套用方案：' + name);
 }
 
+/* ============ 手动转层 ============ */
+const TURN_MODE_TEXT = { cw: '顺 90°', ccw: '逆 90°', '180': '180°' };
+function setTurnMode(mode) {
+  if (!TURN_MODE_TEXT[mode]) return;
+  state.turnMode = mode;
+  document.querySelectorAll('[data-turn-mode]').forEach(b => {
+    b.classList.toggle('active', b.dataset.turnMode === mode);
+  });
+  if (turnState) turnState.textContent = TURN_MODE_TEXT[mode];
+}
+function moveForTurn(face) {
+  if (state.turnMode === 'ccw') return face + "'";
+  if (state.turnMode === '180') return face + '2';
+  return face;
+}
+async function manualTurn(move) {
+  if (!MOVE_BASE[move[0]]) return;
+  if (state.playing || state.moveBusy) {
+    showToast('动画进行中，先暂停或等它走完');
+    return;
+  }
+  state.moveBusy = true;
+  hideSolution();
+  pushHistory();
+  updatePlayProgress();
+  const info = moveLabel(move);
+  try {
+    await doMove(move, 220);
+    setStatus(`已手动转动 ${move}（${info.label}${info.how}）。继续转动或点“校验并求解”。`, '');
+    showToast(`已转动 ${move}`);
+  } finally {
+    state.moveBusy = false;
+    updatePlayProgress();
+  }
+}
+function manualTurnFace(face) {
+  manualTurn(moveForTurn(face));
+}
+
 /* ============ 校验 / 求解 ============ */
 function isVisuallySolved(facelets) {
   return FACE_DEFS.every(f => {
@@ -3020,6 +3128,22 @@ function buildFaceletString() {  const missing = state.facelets.filter(v => v < 
   return { ok: true, str, cube, letterToColor };
 }
 
+const QUICK_MOVES = ['U', 'U2', "U'", 'R', 'R2', "R'", 'F', 'F2', "F'", 'D', 'D2', "D'", 'L', 'L2', "L'", 'B', 'B2', "B'"];
+function quickSolve(cube) {
+  for (const m of QUICK_MOVES) {
+    const c = cube.clone();
+    c.move(m);
+    if (c.isSolved()) return [m];
+  }
+  for (const a of QUICK_MOVES) {
+    for (const b of QUICK_MOVES) {
+      const c = cube.clone().move(a).move(b);
+      if (c.isSolved()) return [a, b];
+    }
+  }
+  return null;
+}
+
 async function handleSolve() {
   if (state.playing || state.moveBusy) return;
   const v = buildFaceletString();
@@ -3032,6 +3156,18 @@ async function handleSolve() {
     setStatus('六个面都已经同色，这个魔方已经是复原态。', 'ok');
     showToast('已经是复原状态');
     resultEl.classList.add('hidden');
+    return;
+  }
+  const quick = quickSolve(v.cube);
+  if (quick) {
+    state.solution = quick;
+    state.solverCube = v.cube;
+    state.solutionStartString = v.str;
+    state.solutionStartFacelets = state.facelets.slice();
+    state.letterToColor = v.letterToColor;
+    state.playIndex = 0;
+    renderSolution();
+    setStatus(`已求出 ${quick.length} 步。点“播放”看 3D 动画。`, 'ok');
     return;
   }
   solveBtn.disabled = true;
@@ -3096,6 +3232,36 @@ function renderSolution() {
   });
   updatePlayProgress();
   updateLegend();
+  if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) {
+    setTimeout(() => {
+      try { resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+    }, 80);
+  }
+}
+
+async function copySolution() {
+  if (!state.solution.length) return;
+  const text = state.solution.join(' ');
+  let ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch (_) {}
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch (_) {}
+  }
+  showToast(ok ? `已复制 ${state.solution.length} 步公式` : '复制失败，请长按步骤手动选择');
 }
 
 function updateLegend() {
@@ -3111,9 +3277,16 @@ function updatePlayProgress() {
     b.classList.toggle('done', i < state.playIndex);
     b.classList.toggle('active', i === state.playIndex && state.playIndex < state.solution.length);
   });
+  const busy = state.playing || state.moveBusy;
+  const has = state.solution.length > 0;
+  if (playBtn) playBtn.disabled = busy || !has;
+  if (pauseBtn) pauseBtn.disabled = !state.playing;
+  if (replayBtn) replayBtn.disabled = busy || !has;
   const prev = $('prevStep'), next = $('nextStep');
-  if (prev) prev.disabled = state.playing || state.moveBusy || state.playIndex <= 0;
-  if (next) next.disabled = state.playing || state.moveBusy || !state.solution.length || state.playIndex >= state.solution.length;
+  if (prev) prev.disabled = busy || state.playIndex <= 0;
+  if (next) next.disabled = busy || !has || state.playIndex >= state.solution.length;
+  document.querySelectorAll('.turn-btn').forEach(b => { b.disabled = busy; });
+  updateHistoryButtons();
 }
 
 function hideSolution() {
@@ -3149,6 +3322,7 @@ function moveAngle(move) {
 function doMove(move, duration = 360) {
   const info = moveAngle(move);
   if (!info) return Promise.resolve();
+  const before = stickers.map(s => ({ sticker: s, color: state.facelets[s.userData.facelet] }));
   return new Promise(resolve => {
     const { base, angle } = info;
     const pivot = new THREE.Group();
@@ -3176,7 +3350,12 @@ function doMove(move, duration = 360) {
           try { state.solverCube.move(move); } catch (e) { console.warn(e); }
           syncStateFromCube();
         } else {
+          before.forEach(item => {
+            const idx = item.sticker.userData.facelet;
+            if (idx >= 0 && idx < 54) state.facelets[idx] = item.color;
+          });
           updateAllStickerColors();
+          updateProgress();
         }
         resolve();
       }
@@ -3247,7 +3426,9 @@ async function playSolution() {
 }
 
 function pauseSolution() {
+  if (!state.playing) return;
   state.playing = false;
+  setStatus('已暂停；当前这一转会转完，可继续播放或点步骤跳转。', '');
   updatePlayProgress();
   showToast('已暂停；当前这一转会转完');
 }
@@ -3817,6 +3998,7 @@ function drawCameraOverlay(colors, cells) {
 function applyPhotoTo3D() {
   if (editBlocked()) return;
   let missing = 0;
+  pushHistory();
   FACE_DEFS.forEach(f => {
     const arr = faceData[f.letter];
     for (let i = 0; i < 9; i++) {
@@ -3866,6 +4048,7 @@ function bindUI() {
     t.addEventListener('click', () => switchTab(t.dataset.tab));
   });
   $('undoBtn').addEventListener('click', undo);
+  $('redoBtn').addEventListener('click', redo);
   $('clearBtn').addEventListener('click', clearPaint);
   $('demoBtn').addEventListener('click', loadDemo);
   const randomBtn = $('randomBtn');
@@ -3875,6 +4058,14 @@ function bindUI() {
   playBtn.addEventListener('click', playSolution);
   pauseBtn.addEventListener('click', pauseSolution);
   replayBtn.addEventListener('click', replaySolution);
+  const copyStepsBtn = $('copySteps');
+  if (copyStepsBtn) copyStepsBtn.addEventListener('click', copySolution);
+  document.querySelectorAll('[data-turn-mode]').forEach(b => {
+    b.addEventListener('click', () => setTurnMode(b.dataset.turnMode));
+  });
+  document.querySelectorAll('.turn-btn').forEach(b => {
+    b.addEventListener('click', () => manualTurnFace(b.dataset.face));
+  });
   const prevStepBtn = $('prevStep');
   if (prevStepBtn) prevStepBtn.addEventListener('click', () => jumpToStep(state.playIndex - 1));
   const nextStepBtn = $('nextStep');
@@ -3918,6 +4109,15 @@ function bindUI() {
   if (cameraTorch) cameraTorch.addEventListener('click', toggleTorch);
   if (cameraModal) cameraModal.addEventListener('click', e => { if (e.target === cameraModal) closeCamera(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePicker(); closeCamera(); } });
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    const key = (e.key || '').toUpperCase();
+    if (!MOVE_BASE[key]) return;
+    e.preventDefault();
+    manualTurn(key + (e.shiftKey ? "'" : ''));
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && cameraState.active) closeCamera();
   });
@@ -3946,6 +4146,9 @@ function boot() {
   initThree();
   updateProgress();
   updateLegend();
+  setTurnMode('cw');
+  if (window.innerWidth >= 860 && $('turnPanel')) $('turnPanel').open = true;
+  updatePlayProgress();
   pauseBtn.disabled = true;
   setStatus('先把中心块以外的 48 格涂满；也可以点“载入示例”直接体验求解。');
   // 初始视角稍微转一点，方便看到三个面
