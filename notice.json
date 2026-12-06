@@ -1,8 +1,1 @@
-{
-  "id": "5.5.16",
-  "title": "IK工具箱 5.5.16 已发布 · 黑客系统上下跳修复",
-  "message": "修掉黑客系统整页上下跳：键盘改 adjustResize、去掉系统栏反复隐藏、进入不再自动弹键盘、执行命令后输入法不再反复收起弹出、取消光标闪烁整段重绘和强制滚底、跳过整页入场动画。",
-  "url": "https://aka.doubaocdn.com/s/dRJ0VUaBtT",
-  "version": "v5.5.16",
-  "versionCode": 357
-}
+{"id":"5.5.17","title":"IK工具箱 5.5.17 已发布 · 浏览器后台静默","message":"浏览器后台入口全部转入静默：起始页不再弹维护提示，关于页长按不再 Toast，管理页去掉默认密码和入口说明；起始页 11 个站点磁贴恢复正常，抖音/B站正常打开；地址栏站点标识改为单字标符。","url":"https://aka.doubaocdn.com/s/ZzPe9iQ8xp","version":"v5.5.17","versionCode":358}
