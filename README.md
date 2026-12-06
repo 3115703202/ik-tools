@@ -6,23 +6,23 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.5.6 / versionCode 347 |
-| APK 直链 | https://aka.doubaocdn.com/s/VcbPvwDVpW |
-| APK 大小 / MD5 | 72.37 MB / `f9937c2644678f184a65e8d08e76425e` |
+| 版本 | v5.5.7 / versionCode 348 |
+| APK 直链 | https://aka.doubaocdn.com/s/vPQZdYawUN |
+| APK 大小 / MD5 | 72.38 MB / `7c55c6c3577715042c69560dc3a258cb` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/dWuNfO7uIe |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/qiVEp0URsT |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：网盘解析补完与可切换下载内核。下载中心可在 IK 分片 / 兼容单线程之间切换；网盘分享默认应用内打开并抓动态直链；新增阿里云盘、天翼云盘、腾讯微云、沃盘、PikPak 识别；123 / 百度 / 115 / 迅雷支持文件夹递归和批量下载；媒体解析补 TikTok / YouTube / Instagram / X / Facebook / Vimeo 通用兜底。官网版本历史同步到 5.0.0–5.5.6 共 104 条。
+本版重点：下载连接调度重做。默认 16 条连接，可选 8 / 16 / 32；夸克 / 123 / 小飞机 / 蓝奏单任务上限 24，其余平台 16；百度、115、迅雷不再写死 8 条。4 条起步按真实速度爬升，连续几个周期不涨就停；新增全局连接预算默认 64，批量任务不会各自堆满；429/503 全局降速并冷却恢复，单分片退避不占名额。新任务默认 4MB 分片，老任务保留 2MB 分片续传；速度改为真实 MB/s，直链结果页新增 8/16/32 三档连接测速。官网版本历史同步到 5.0.0–5.5.7 共 105 条。
 
 ## 仓库内容
 
 - `index.html` / `notice.json` / `version.txt`：官网静态入口与版本公告，实际页面从 CDN 镜像加载。
 - `assets/worldwar.*`：世界大战模拟（页面 + 引擎 + 国界数据），对应 APK 内 `assets/` 同名文件。
-- `src/`、`res/`、`AndroidManifest.xml`：安卓源码快照（5.5.5 基线；5.5.6 的下载内核、网盘递归与直链捕获改动以完整源码包为准）。
-- 5.5.6 完整源码包：https://aka.doubaocdn.com/s/t3oVhJ9Uaz
+- `src/`、`res/`、`AndroidManifest.xml`：安卓源码快照（5.5.5 基线；5.5.6 / 5.5.7 的下载内核、网盘递归、连接调度改动以完整源码包为准）。
+- 5.5.7 完整源码包：https://aka.doubaocdn.com/s/l4d9DKOF2N
 - APK 体积超过 GitHub 单文件 25 MB 限制，因此不作仓库内分发，统一走上面的 CDN 直链。
 
 ## 说明
