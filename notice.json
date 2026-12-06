@@ -1,8 +1,8 @@
 {
   "id": "5.5.12",
   "title": "IK工具箱 5.5.12 已发布",
-  "message": "修更新包下载不完整导致系统报无效安装包；下载后校验 Content-Length 和 APK 可解析性，坏包不再交给安装器。",
-  "url": "https://aka.doubaocdn.com/s/IXmtLXA7CY",
+  "message": "修安装包 resources.arsc 被压缩导致 Android 11+ 报「无效安装包」；已改为未压缩+4字节对齐并重签，可直接覆盖安装。",
+  "url": "https://aka.doubaocdn.com/s/6osMtyQA0r",
   "version": "v5.5.12",
   "versionCode": 353
 }
