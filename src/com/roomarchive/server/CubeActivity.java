@@ -3,14 +3,20 @@ package com.roomarchive.server;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.view.View;
+import android.view.WindowManager;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ProgressBar;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -25,13 +31,16 @@ public class CubeActivity extends BaseActivity {
 
     private static final int REQ_CAMERA = 7301;
     private WebView web;
+    private ProgressBar loading;
     private PermissionRequest pendingCameraRequest;
+    private boolean backPending;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         P0.attach(this, "魔方还原器");
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(6, 10, 18));
@@ -44,11 +53,44 @@ public class CubeActivity extends BaseActivity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMediaPlaybackRequiresUserGesture(false);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
+        s.setTextZoom(100);
         try {
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         } catch (Throwable ignored) {}
 
-        web.setWebViewClient(new WebViewClient());
+        loading = new ProgressBar(this);
+        loading.setIndeterminate(true);
+        try {
+            loading.setIndeterminateTintList(ColorStateList.valueOf(Color.rgb(14, 165, 233)));
+        } catch (Throwable ignored) {}
+        web.setVisibility(View.INVISIBLE);
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                super.onPageStarted(view, url, favicon);
+                if (loading != null) loading.setVisibility(View.VISIBLE);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (loading != null) loading.setVisibility(View.GONE);
+                view.setVisibility(View.VISIBLE);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request != null && request.isForMainFrame()) {
+                    if (loading != null) loading.setVisibility(View.GONE);
+                    view.setVisibility(View.VISIBLE);
+                }
+            }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
@@ -59,6 +101,11 @@ public class CubeActivity extends BaseActivity {
         root.addView(web, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT);
+        lp.gravity = android.view.Gravity.CENTER;
+        root.addView(loading, lp);
         setContentView(root);
 
         web.loadDataWithBaseURL("https://ik.local/", readAsset("cube.html"),
@@ -122,6 +169,7 @@ public class CubeActivity extends BaseActivity {
     protected void onPause() {
         super.onPause();
         if (web != null) {
+            try { web.evaluateJavascript("try{window.closeCameraFromNative&&window.closeCameraFromNative()}catch(e){}", null); } catch (Throwable ignored) {}
             try { web.onPause(); web.pauseTimers(); } catch (Throwable ignored) {}
         }
     }
@@ -136,16 +184,27 @@ public class CubeActivity extends BaseActivity {
 
     @Override
     public void onBackPressed() {
-        if (web != null && web.canGoBack()) {
-            web.goBack();
+        if (web == null) {
+            super.onBackPressed();
             return;
         }
-        super.onBackPressed();
+        if (backPending) return;
+        backPending = true;
+        final WebView view = web;
+        view.evaluateJavascript(
+                "(function(){try{return window.handleBackFromNative&&window.handleBackFromNative()?'1':'0'}catch(e){return '0'}})()",
+                value -> {
+                    backPending = false;
+                    if ("\"1\"".equals(value)) return;
+                    if (view.canGoBack()) view.goBack();
+                    else CubeActivity.super.onBackPressed();
+                });
     }
 
     @Override
     protected void onDestroy() {
         if (web != null) {
+            try { web.evaluateJavascript("try{window.closeCameraFromNative&&window.closeCameraFromNative()}catch(e){}", null); } catch (Throwable ignored) {}
             try { web.stopLoading(); } catch (Throwable ignored) {}
             try { web.loadUrl("about:blank"); } catch (Throwable ignored) {}
             try { web.destroy(); } catch (Throwable ignored) {}

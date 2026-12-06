@@ -263,6 +263,7 @@ public class AboutActivity extends BaseActivity {
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
 
         card.addView(groupTitle("最新"));
+        card.addView(timelineRow(accent, "v5.5.24", "魔方还原器增强：新增随机打乱、步骤点击跳转、上一步/下一步和播放中锁定；内置页增加加载进度、返回键先关摄像头/色板、页面暂停自动释放相机；版本 5.5.24 / 365。\n"));
         card.addView(timelineRow(accent, "v5.5.23", "新增「魔方还原器」：内置单文件 3D 魔方，支持点选上色、长按六色板、自定义中心并保存配色方案、六面拍照识别与实时摄像头 3×3 自动抓取、合法性校验、自动求解和 3D 动画步骤；版本 5.5.23 / 364。\n"));
         card.addView(timelineRow(accent, "v5.5.22", "浏览器底部工具栏常显：新增 UA 按钮，历史/更多按钮在深色模式也能看清；UA 选择会记住，并新增随机电脑/手机/平板模式；版本 5.5.22 / 363。\n"));
         card.addView(timelineRow(accent, "v5.5.21", "默认访问密码调整；版本 5.5.21 / 362。\n"));
