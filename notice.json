@@ -1,8 +1,8 @@
 {
-  "id": "5.5.13",
-  "title": "IK工具箱 5.5.13 已发布",
-  "message": "修复「更新说明 / 公告」闪退：版本记录改为只渲染最近 40 条并加异常兜底，公告弹窗支持滚动、兼容 message 字段。可直接覆盖安装。",
-  "url": "https://aka.doubaocdn.com/s/zeDpOCiso6",
-  "version": "v5.5.13",
-  "versionCode": 354
+  "id": "5.5.14",
+  "title": "IK工具箱 5.5.14 已发布",
+  "message": "本批统一修复 12 项验收问题：图标隐身、电池/系统信息空白、广告规则扩充、LENS 模型加载、全景/拍照构图、手持弹幕、黑客输入、模拟通话系统注册、房型库外链、游戏横屏。可直接覆盖安装。",
+  "url": "https://aka.doubaocdn.com/s/IaQwBU7F5h",
+  "version": "v5.5.14",
+  "versionCode": 355
 }
