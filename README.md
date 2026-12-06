@@ -6,16 +6,16 @@
 
 | 项 | 值 |
 | --- | --- |
-| 版本 | v5.5.5 / versionCode 346 |
-| APK 直链 | https://aka.doubaocdn.com/s/2mmIYQ7IUj |
-| APK 大小 / MD5 | 72.36 MB / `8ae66c32d894eb124963b5cd451858d4` |
+| 版本 | v5.5.6 / versionCode 347 |
+| APK 直链 | https://aka.doubaocdn.com/s/q9bU7m6ysz |
+| APK 大小 / MD5 | 72.37 MB / `140bfb1319d3957fa1136246f0ca2f4e` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/WXC8aod1Wc |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/p9aHiFdVTo |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
-本版重点：全功能入口冲突审计与合并。个人中心改成新版玻璃页，移除旧版四栏底部导航与重复收藏页；关于与更新、深色主题、本机自检只留在「我的」页。81 个功能入口核对 ID、名称与 Activity，无重复、无缺失注册。官网版本历史同步到 5.0.0–5.5.5 共 103 条。
+本版重点：网盘解析补完与可切换下载内核。下载中心可在 IK 分片 / 兼容单线程之间切换；网盘分享默认应用内打开并抓动态直链；新增阿里云盘、天翼云盘、腾讯微云、沃盘、PikPak 识别；123 / 百度 / 115 / 迅雷支持文件夹递归和批量下载；媒体解析补 TikTok / YouTube / Instagram / X / Facebook / Vimeo 通用兜底。官网版本历史同步到 5.0.0–5.5.6 共 104 条。
 
 ## 仓库内容
 
