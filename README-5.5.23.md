@@ -10,10 +10,10 @@
 
 ## 下载与备份
 
-- APK：https://aka.doubaocdn.com/s/IoAHWqKCUN
-- 源码包：https://aka.doubaocdn.com/s/JXYMELVfr2
-- 完整包：https://aka.doubaocdn.com/s/S73AtJcP05
+- APK：https://aka.doubaocdn.com/s/kKaf2Ueb2M
+- 源码包：https://aka.doubaocdn.com/s/qTrOnCzBrp
+- 完整包：https://aka.doubaocdn.com/s/7LGUKhg76e
 - 魔方独立网页：https://aka.doubaocdn.com/s/EsO9WVLeV9
-- 更新说明：https://aka.doubaocdn.com/s/e9tflE9JrP
-- 验收报告：https://aka.doubaocdn.com/s/aao72JK2UL
+- 更新说明：https://aka.doubaocdn.com/s/0dTSxeoxHy
+- 验收报告：https://aka.doubaocdn.com/s/iIUc2U37RT
 - 官网：https://3115703202.github.io/ik-tools/
