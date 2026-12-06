@@ -17,7 +17,7 @@ jobs:
       - name: Download release APK
         run: |
           curl -L --fail --retry 2 -o app.apk \
-            "https://aka.doubaocdn.com/s/65MCjLdBT1"
+            "https://aka.doubaocdn.com/s/GrnHFCvv0h"
           ls -lh app.apk
 
       - name: Install APK and capture launcher state
