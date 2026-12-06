@@ -258,6 +258,24 @@ public class SkinActivity extends BaseActivity {
         card.addView(shortcut, shl);
         shortcut.setOnClickListener(v -> makeShortcut());
 
+        TextView reset = new TextView(this);
+        reset.setText("恢复默认外观（名字、图标、入口全还原）");
+        reset.setGravity(Gravity.CENTER);
+        reset.setTextSize(12);
+        reset.setTextColor(Tools.subTextColor(this));
+        reset.setBackground(Tools.pillButton(this, 40, false));
+        LinearLayout.LayoutParams rl2 = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(40));
+        rl2.topMargin = dp(10);
+        card.addView(reset, rl2);
+        reset.setOnClickListener(v -> {
+            Brand.save(this, "IK工具箱", "");
+            customName.setText("IK工具箱");
+            customPreview.setImageDrawable(null);
+            apply("Default", "IK工具箱");
+            Toast.makeText(this, "已恢复默认外观", Toast.LENGTH_SHORT).show();
+        });
+
         TextView note = new TextView(this);
         note.setText("说明：Android 不允许运行时改系统桌面图标，系统图标只能选下面预置样式；你的图片会用于开屏、App 内标识，并生成一个独立桌面快捷方式。");
         note.setTextSize(10);
@@ -274,9 +292,19 @@ public class SkinActivity extends BaseActivity {
         super.onActivityResult(req, res, data);
         if (req != REQ_CUSTOM_ICON || res != RESULT_OK || data == null || data.getData() == null) return;
         try {
-            java.io.InputStream in = getContentResolver().openInputStream(data.getData());
-            Bitmap bm = BitmapFactory.decodeStream(in);
-            in.close();
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            try (java.io.InputStream in = getContentResolver().openInputStream(data.getData())) {
+                BitmapFactory.decodeStream(in, null, o);
+            }
+            int sample = 1;
+            while (o.outWidth / sample > 1024 || o.outHeight / sample > 1024) sample *= 2;
+            o.inJustDecodeBounds = false;
+            o.inSampleSize = sample;
+            Bitmap bm;
+            try (java.io.InputStream in = getContentResolver().openInputStream(data.getData())) {
+                bm = BitmapFactory.decodeStream(in, null, o);
+            }
             if (bm == null) throw new Exception("图片解码失败");
             File f = new File(getFilesDir(), "custom_icon.png");
             java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
@@ -418,7 +446,7 @@ public class SkinActivity extends BaseActivity {
             bd.setColors(Tools.accentGradient(this));
             badge.setBackground(bd);
             badge.setLayoutParams(new FrameLayout.LayoutParams(dp(18), dp(18),
-                    Gravity.TOP | Gravity.RIGHT));
+                    Gravity.TOP | Gravity.END));
             stack.addView(badge);
         }
         box.addView(stack);
@@ -453,14 +481,17 @@ public class SkinActivity extends BaseActivity {
     private void apply(String key, String label) {
         String pkg = getPackageName();
         try {
+            // 图标隐身状态下换外观，视为主动恢复桌面图标，顺手清掉恢复通知
+            if (IconHideActivity.isSelfHidden(this)) IconHideActivity.restoreSelf(this);
             PackageManager pm = getPackageManager();
-            pm.setComponentEnabledSetting(new ComponentName(pkg, pkg + ".alias." + key),
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+            // 先关其他 alias，最后再开目标 alias，减少桌面把新旧两个入口同时加上的概率。
             for (Object[] p : PRESETS) {
                 if (((String) p[0]).equals(key)) continue;
                 pm.setComponentEnabledSetting(new ComponentName(pkg, pkg + ".alias." + p[0]),
                         PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
             }
+            pm.setComponentEnabledSetting(new ComponentName(pkg, pkg + ".alias." + key),
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
             getSharedPreferences(PREF, MODE_PRIVATE).edit().putString("alias", key).apply();
             buildGrid();
             refreshCurrent();

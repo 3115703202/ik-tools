@@ -8,7 +8,9 @@ import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
 
 /** 内嵌 HTML5 游戏容器 */
-public class GameWebActivity extends Activity {
+public class GameWebActivity extends BaseActivity {
+
+    private WebView web;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -20,6 +22,7 @@ public class GameWebActivity extends Activity {
         root.setBackgroundColor(Color.rgb(245, 247, 250));
 
         WebView wv = new WebView(this);
+        web = wv;
         wv.getSettings().setJavaScriptEnabled(true);
         wv.getSettings().setDomStorageEnabled(true);
         wv.setWebViewClient(new WebViewClient());
@@ -37,6 +40,28 @@ public class GameWebActivity extends Activity {
             html = gameSnake();
         }
         wv.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (web != null) { web.onPause(); web.pauseTimers(); }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) { web.onResume(); web.resumeTimers(); }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            try { web.stopLoading(); } catch (Throwable ignored) {}
+            try { web.destroy(); } catch (Throwable ignored) {}
+            web = null;
+        }
+        super.onDestroy();
     }
 
     private String gameSnake() {

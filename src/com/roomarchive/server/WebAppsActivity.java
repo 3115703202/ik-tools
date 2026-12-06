@@ -24,7 +24,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-public class WebAppsActivity extends Activity {
+public class WebAppsActivity extends BaseActivity {
 
     private static final String SP = "web_apps";
     private LinearLayout listBox;
@@ -149,6 +149,23 @@ public class WebAppsActivity extends Activity {
         reload();
     }
 
+    private void updateApp(int index, String name, String content) {
+        if (name.isEmpty()) name = "未命名";
+        try {
+            JSONArray arr = new JSONArray(
+                    getSharedPreferences(SP, MODE_PRIVATE).getString("list", "[]"));
+            if (index >= 0 && index < arr.length()) {
+                JSONObject o = arr.getJSONObject(index);
+                o.put("name", name);
+                o.put("content", content);
+                arr.put(index, o);
+                getSharedPreferences(SP, MODE_PRIVATE).edit().putString("list", arr.toString()).apply();
+            }
+        } catch (Exception ignored) {
+        }
+        reload();
+    }
+
     private void deleteApp(int index) {
         try {
             JSONArray arr = new JSONArray(
@@ -211,6 +228,34 @@ public class WebAppsActivity extends Activity {
         sub.setPadding(0, dp(3), 0, 0);
         info.addView(sub);
         card.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView edit = new TextView(this);
+        edit.setText("编辑");
+        edit.setTextSize(12);
+        edit.setTextColor(Tools.accentColor(this));
+        edit.setPadding(dp(10), dp(8), dp(10), dp(8));
+        final int eidx = apps.indexOf(o);
+        edit.setOnClickListener(v -> {
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(16), dp(8), dp(16), dp(8));
+            EditText n = new EditText(this);
+            n.setHint("名称");
+            n.setText(o.optString("name", ""));
+            EditText c = new EditText(this);
+            c.setHint(isUrl ? "网址" : "HTML 代码");
+            c.setText(o.optString("content", ""));
+            box.addView(n);
+            box.addView(c);
+            new AlertDialog.Builder(this)
+                    .setTitle("编辑应用")
+                    .setView(box)
+                    .setPositiveButton("保存", (d, w) -> updateApp(eidx,
+                            n.getText().toString().trim(), c.getText().toString().trim()))
+                    .setNegativeButton("取消", null)
+                    .show();
+        });
+        card.addView(edit);
 
         // 删除
         TextView del = new TextView(this);

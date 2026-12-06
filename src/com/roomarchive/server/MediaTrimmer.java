@@ -60,7 +60,15 @@ public class MediaTrimmer {
                 if (ts >= startUs - 500000) {
                     buf.position(0);
                     buf.limit(size);
-                    bi.set(0, size, ts, ex.getSampleFlags());
+                    int sampleFlags = ex.getSampleFlags();
+                    int bufferFlags = 0;
+                    if ((sampleFlags & android.media.MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
+                        bufferFlags |= android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME;
+                    }
+                    if ((sampleFlags & android.media.MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME) != 0) {
+                        bufferFlags |= android.media.MediaCodec.BUFFER_FLAG_PARTIAL_FRAME;
+                    }
+                    bi.set(0, size, ts, bufferFlags);
                     mux.writeSampleData(outTrack, buf, bi);
                     wrote++;
                 }

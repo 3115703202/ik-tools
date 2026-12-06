@@ -50,7 +50,7 @@ public class KernelInstaller {
             }
             out.close();
             in.close();
-            log.log("内核包下载完成: " + String.format("%.1f", total / 1048576f) + "MB，正在安装…");
+            log.log("内核包下载完成: " + String.format(java.util.Locale.US, "%.1f", total / 1048576f) + "MB，正在安装…");
 
             boolean ok = installFromZip(ctx, zip, log);
             zip.delete();

@@ -49,10 +49,12 @@ public class ServerActivity extends BaseActivity implements TunnelService.Listen
     private ScrollView logScroll;
     private TextView logView;
     private boolean wanRunning = false;
+    private volatile boolean destroyed = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        P0.attach(this, "服务器");
         buildUi();
         server = new MiniHttpServer(this, PORT);
         TunnelService.setListener(this);
@@ -62,12 +64,22 @@ public class ServerActivity extends BaseActivity implements TunnelService.Listen
             wanStatusView.setTextColor(Color.rgb(30, 140, 80));
             btnWan.setText("关闭公网访问");
         }
+        if ("1".equals(P0.stateGet(this, "服务器", "running", "0")) && (server == null || !server.isRunning())) {
+            P0.action("服务器", "恢复", "上次运行标记未收尾，可能被系统回收");
+            Toast.makeText(this, "上次服务器可能被系统回收；需要时重新启动即可", Toast.LENGTH_LONG).show();
+            P0.statePut(this, "服务器", "running", "0");
+        }
     }
 
     @Override
     protected void onDestroy() {
+        destroyed = true;
+        handler.removeCallbacksAndMessages(null);
+        TunnelService.clearListener(this);
         super.onDestroy();
         if (server != null) server.stop();
+        P0.statePut(this, "服务器", "running", "0");
+        P0.action("服务器", "页面关闭", "已停止本地服务");
     }
 
     private void buildUi() {
@@ -127,19 +139,54 @@ public class ServerActivity extends BaseActivity implements TunnelService.Listen
                 if (server != null && server.isRunning()) {
                     server.stop();
                     stopWanTunnel();
+                    P0.statePut(ServerActivity.this, "服务器", "running", "0");
+                    P0.action("服务器", "停止", "端口 " + PORT);
                     render();
                 } else {
                     try {
                         if (server == null) server = new MiniHttpServer(ServerActivity.this, PORT);
+                        server.setPassword(getSharedPreferences("ik_server", MODE_PRIVATE).getString("pw", ""));
                         server.start();
+                        P0.statePut(ServerActivity.this, "服务器", "running", "1");
+                        P0.action("服务器", "启动", "端口 " + PORT + " · " + lanIps());
                         render();
-                    } catch (IOException e) {
-                        Toast.makeText(ServerActivity.this, "启动失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                    } catch (Throwable e) {
+                        P0.fail("服务器", "启动失败", e);
+                        P0.statePut(ServerActivity.this, "服务器", "running", "0");
+                        Toast.makeText(ServerActivity.this, "启动失败：" + P0.errorText(e)
+                                + "；端口 " + PORT + " 可能被占用", Toast.LENGTH_LONG).show();
                     }
                 }
             }
         });
         root.addView(btnToggle);
+        root.addView(spacer(8));
+
+        TextView pwBtn = new TextView(this);
+        pwBtn.setTextSize(13);
+        pwBtn.setTextColor(Tools.accentColor(this));
+        pwBtn.setGravity(Gravity.CENTER);
+        pwBtn.setPadding(0, dp(6), 0, dp(6));
+        pwBtn.setText("访问密码：" + (getSharedPreferences("ik_server", MODE_PRIVATE)
+                .getString("pw", "").isEmpty() ? "未设置（点此设置）" : "已设置（点此修改）"));
+        pwBtn.setOnClickListener(v -> {
+            final EditText input = new EditText(this);
+            input.setHint("留空表示不设密码");
+            input.setText(getSharedPreferences("ik_server", MODE_PRIVATE).getString("pw", ""));
+            new AlertDialog.Builder(this)
+                    .setTitle("访问密码")
+                    .setMessage("设置后电脑打开页面需要先输入密码；最多同时 8 个连接。")
+                    .setView(input)
+                    .setPositiveButton("保存", (d, w) -> {
+                        String pw = input.getText().toString().trim();
+                        getSharedPreferences("ik_server", MODE_PRIVATE).edit().putString("pw", pw).apply();
+                        if (server != null) server.setPassword(pw);
+                        pwBtn.setText("访问密码：" + (pw.isEmpty() ? "未设置（点此设置）" : "已设置（点此修改）"));
+                    })
+                    .setNegativeButton("取消", null)
+                    .show();
+        });
+        root.addView(pwBtn);
         root.addView(spacer(8));
 
         btnOpen = new Button(this);
@@ -410,7 +457,7 @@ public class ServerActivity extends BaseActivity implements TunnelService.Listen
         TextView tip = new TextView(this);
         tip.setText("使用说明：\n"
                 + "1. 点【启动服务器】\n"
-                + "2. 局域网朋友：访问显示的 192.168.x.x 地址（同一 WiFi/热点）\n"
+                + "2. 局域网朋友：访问显示的 192.168.x.x 地址（同一 Wi-Fi/热点）\n"
                 + "3. 外地朋友：优先用【frp 一键穿透】（国内节点）；Cloudflare 按钮备用。\n\n"
                 + "frp：1. 注册樱花Frp(natfrp.com) 实名；2. 创建 HTTP 隧道本地端口 8080；3. 复制配置文件 → 一键识别 → 穿透。\n"
                 + "Cloudflare：免费临时隧道无需注册；若网络封锁（日志报 http: server gave HTTP response）请改用 frp。\n"
@@ -532,7 +579,7 @@ public class ServerActivity extends BaseActivity implements TunnelService.Listen
                     @Override
                     public void onClick(android.content.DialogInterface d, int w) {
                         Intent it = new Intent(ServerActivity.this, DownloadActivity.class);
-                        it.putExtra("url", "https://aka.doubaocdn.com/s/xune67xCpU");
+                        it.putExtra("url", "https://aka.doubaocdn.com/s/OpL4sb4ui0");
                         startActivity(it);
                     }
                 })
@@ -810,7 +857,16 @@ public class ServerActivity extends BaseActivity implements TunnelService.Listen
     // ================= 日志 =================
 
     private void appendLog(final String line) {
-        if (logView == null) return;
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            handler.post(new Runnable() {
+                @Override
+                public void run() {
+                    appendLog(line);
+                }
+            });
+            return;
+        }
+        if (destroyed || logView == null) return;
         String cur = logView.getText().toString();
         if (cur.equals("（暂无日志）")) cur = "";
         String text = cur + line + "\n";
@@ -856,7 +912,7 @@ public class ServerActivity extends BaseActivity implements TunnelService.Listen
                     if (i < addrs.size() - 1) sb.append("\n");
                 }
             } else {
-                sb.append("\n\n（未检测到 WiFi 地址，请确认已连接 WiFi）");
+                sb.append("\n\n（未检测到 Wi-Fi 地址，请确认已连接 Wi-Fi）");
             }
             addrView.setText(sb.toString());
         } else {

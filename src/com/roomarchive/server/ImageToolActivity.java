@@ -224,7 +224,7 @@ public class ImageToolActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(16), dp(20), dp(8));
         final TextView label = new TextView(this);
-        label.setText("质量: " + quality + " (值越低体积越小)");
+        label.setText("质量：" + quality + "（值越低体积越小）");
         label.setTextSize(14);
         box.addView(label);
         final SeekBar sb = new SeekBar(this);
@@ -233,7 +233,7 @@ public class ImageToolActivity extends BaseActivity {
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                label.setText("质量: " + progress + " (值越低体积越小)");
+                label.setText("质量：" + progress + "（值越低体积越小）");
             }
             @Override
             public void onStartTrackingTouch(SeekBar seekBar) { }
@@ -460,7 +460,7 @@ public class ImageToolActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(12), dp(20), dp(8));
         final TextView lb = new TextView(this);
-        lb.setText("亮度: 0   对比度: 0   饱和度: 0");
+        lb.setText("亮度：0   对比度：0   饱和度：0");
         lb.setTextSize(14);
         box.addView(lb);
         final SeekBar sbB = new SeekBar(this); sbB.setMax(200); sbB.setProgress(100);
@@ -470,8 +470,8 @@ public class ImageToolActivity extends BaseActivity {
         SeekBar.OnSeekBarChangeListener l = new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                lb.setText("亮度: " + (sbB.getProgress() - 100) + "   对比度: " + (sbC.getProgress() - 100)
-                        + "   饱和度: " + (sbS.getProgress() - 100));
+                lb.setText("亮度：" + (sbB.getProgress() - 100) + "   对比度：" + (sbC.getProgress() - 100)
+                        + "   饱和度：" + (sbS.getProgress() - 100));
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) { }
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }
@@ -507,14 +507,14 @@ public class ImageToolActivity extends BaseActivity {
         et.setHint("水印文字");
         box.addView(et);
         final TextView sizeLabel = new TextView(this);
-        sizeLabel.setText("字号: 40");
+        sizeLabel.setText("字号：40");
         sizeLabel.setTextSize(13);
         box.addView(sizeLabel);
         final SeekBar sizeSb = new SeekBar(this);
         sizeSb.setMax(200); sizeSb.setProgress(40);
         sizeSb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                sizeLabel.setText("字号: " + Math.max(8, progress));
+                sizeLabel.setText("字号：" + Math.max(8, progress));
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) { }
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }
@@ -552,14 +552,14 @@ public class ImageToolActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(12), dp(20), dp(8));
         final TextView label = new TextView(this);
-        label.setText("圆角半径: 60");
+        label.setText("圆角半径：60");
         label.setTextSize(14);
         box.addView(label);
         final SeekBar sb = new SeekBar(this);
         sb.setMax(400); sb.setProgress(60);
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                label.setText("圆角半径: " + progress);
+                label.setText("圆角半径：" + progress);
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) { }
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }
@@ -592,21 +592,21 @@ public class ImageToolActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(12), dp(20), dp(8));
         final TextView label = new TextView(this);
-        label.setText("边框宽度: 20 px · 颜色: 黑色");
+        label.setText("边框宽度：20 px · 颜色：黑色");
         label.setTextSize(14);
         box.addView(label);
         final SeekBar sb = new SeekBar(this);
         sb.setMax(200); sb.setProgress(20);
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                label.setText("边框宽度: " + progress + " px · 颜色: " + cnames[sel[0]]);
+                label.setText("边框宽度：" + progress + " px · 颜色：" + cnames[sel[0]]);
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) { }
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }
         });
         box.addView(sb);
         final Button colorBtn = new Button(this);
-        colorBtn.setText("选择颜色: 黑色");
+        colorBtn.setText("选择颜色：黑色");
         colorBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -616,8 +616,8 @@ public class ImageToolActivity extends BaseActivity {
                             @Override
                             public void onClick(DialogInterface d, int which) {
                                 sel[0] = which;
-                                colorBtn.setText("选择颜色: " + cnames[which]);
-                                label.setText("边框宽度: " + sb.getProgress() + " px · 颜色: " + cnames[which]);
+                                colorBtn.setText("选择颜色：" + cnames[which]);
+                                label.setText("边框宽度：" + sb.getProgress() + " px · 颜色：" + cnames[which]);
                             }
                         })
                         .show();
@@ -662,13 +662,13 @@ public class ImageToolActivity extends BaseActivity {
         if (baseBitmap == null) { needPick(); return; }
         Bitmap b = baseBitmap;
         StringBuilder sb = new StringBuilder();
-        sb.append("尺寸: ").append(b.getWidth()).append(" × ").append(b.getHeight()).append(" 像素\n");
-        sb.append("面积: ").append((long) b.getWidth() * b.getHeight()).append(" px²\n");
-        sb.append("内存占用: ").append(bitmapBytes(b) / 1024 / 1024).append(" MB\n");
-        sb.append("宽高比: ").append(String.format("%.2f", (float) b.getWidth() / b.getHeight())).append(" : 1\n");
-        sb.append("输出格式: ").append(FMT_NAMES[outFormat]).append(" · 质量 ").append(quality).append("\n");
+        sb.append("尺寸：").append(b.getWidth()).append(" × ").append(b.getHeight()).append(" 像素\n");
+        sb.append("面积：").append((long) b.getWidth() * b.getHeight()).append(" px²\n");
+        sb.append("内存占用：").append(bitmapBytes(b) / 1024 / 1024).append(" MB\n");
+        sb.append("宽高比：").append(String.format(java.util.Locale.US, "%.2f", (float) b.getWidth() / b.getHeight())).append(" : 1\n");
+        sb.append("输出格式：").append(FMT_NAMES[outFormat]).append(" · 质量 ").append(quality).append("\n");
         byte[] enc = encode(b, outFormat);
-        sb.append("预计输出体积: ").append(enc.length / 1024).append(" KB");
+        sb.append("预计输出体积：").append(enc.length / 1024).append(" KB");
         new AlertDialog.Builder(this)
                 .setTitle("图片信息")
                 .setMessage(sb.toString())
@@ -887,16 +887,16 @@ public class ImageToolActivity extends BaseActivity {
     private void saveImage() {
         try {
             File d = FileStore.outDir(ImageToolActivity.this);
-            String ext = FMT_NAMES[outFormat].toLowerCase();
+            String ext = FMT_NAMES[outFormat].toLowerCase(java.util.Locale.US);
             File out = new File(d, "图片_" + System.currentTimeMillis() + "." + ext);
             OutputStream os = new FileOutputStream(out);
             os.write(encode(baseBitmap, outFormat));
             os.flush();
             os.close();
-            Toast.makeText(this, "已保存: " + out.getName() + " (" + (out.length() / 1024) + " KB)", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "已保存：" + out.getName() + " (" + (out.length() / 1024) + " KB)", Toast.LENGTH_LONG).show();
             refreshInfo();
         } catch (Exception e) {
-            Toast.makeText(this, "保存失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -959,7 +959,7 @@ public class ImageToolActivity extends BaseActivity {
                 Toast.makeText(this, "图片已载入，可开始编辑", Toast.LENGTH_SHORT).show();
             }
         } catch (Exception e) {
-            Toast.makeText(this, "读取失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "读取失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 

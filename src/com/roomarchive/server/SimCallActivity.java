@@ -1,225 +1,626 @@
 package com.roomarchive.server;
 
-import android.app.Activity;
+import android.Manifest;
+import android.app.AlertDialog;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
-import android.media.Ringtone;
-import android.media.RingtoneManager;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioTrack;
+import android.media.MediaPlayer;
+import android.media.ToneGenerator;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.ContactsContract;
+import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
-import android.text.InputType;
-import android.net.Uri;
 import android.telecom.PhoneAccount;
 import android.telecom.PhoneAccountHandle;
 import android.telecom.TelecomManager;
+import android.text.InputType;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 
 /**
  * 模拟通话 · 悬浮来电界面。
- * 不注册 PhoneAccount、不申请系统通话权限，纯 Activity + 铃声/震动 + TTS，
- * 从根上绕开 “PhoneAccountHandle is not enabled for this user” 的 SecurityException。
+ * 默认走「本机模拟」：铃声 / 震动 / TTS / 计时，不产生真实通话；
+ * 只有系统允许时才尝试 Telecom 通道，失败会明确标注「本机模式」。
  */
-public class SimCallActivity extends Activity implements TextToSpeech.OnInitListener {
+public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInitListener {
 
+    private static final String PREF = "ik_simcall";
+    private static final int REQ_CONTACT = 21, REQ_AVATAR = 22, REQ_RING = 23;
+    private static SimCallActivity INSTANCE;
+
+    public static SimCallActivity current() { return INSTANCE; }
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private SharedPreferences sp;
     private FrameLayout root;
     private LinearLayout setupLayer;
     private FrameLayout callLayer;
-    private EditText etNumber, etName;
-    private TextView callName, callNumber, callState, avatar, btnMute, btnSpeaker, accountState;
-    private String pendingCallName = "张三", pendingCallNumber = "13800138000";
-    private int delaySec = 0;
-    private boolean ringing = false, connected = false, muted = false, speaker = false;
-    private long connectAt = 0;
-    private Ringtone ringtone;
+    private EditText etNumber, etName, etCarrier;
+    private TextView callName, callNumber, callState, avatar, btnMute, btnSpeaker, localBadge;
+    private TextView accountState, recordBtn, keypadToggle, secondText;
+    private TextView sysBtn;
+    private LinearLayout keypad;
+    private ImageView avatarImg;
+    private SignalView signal;
+    private String pendingName = "张三", pendingNumber = "13800138000";
+    private String script = "喂，你好，我这边信号有点不太好，你再说一遍。";
+    private int delaySec = 0, skin = 0, vibrateMode = 0;
+    private boolean ringing, connected, muted, speaker, recordOn, autoHangup, keepOn, fadeRing, secondCall, demoMode;
+    private boolean systemMode = true;
+    private long connectAt, ringAt;
+    private MediaPlayer ringPlayer;
+    private ToneGenerator tone;
     private Vibrator vibrator;
     private TextToSpeech tts;
-    private boolean ttsReady = false;
-    private final Handler ui = new Handler(Looper.getMainLooper());
+    private boolean ttsReady;
+    private AudioTrack noise;
+    private int savedRingVol = -1;
+
     private final Runnable tick = new Runnable() {
         @Override public void run() {
-            if (connected) {
-                long s = (System.currentTimeMillis() - connectAt) / 1000;
-                callState.setText(String.format(Locale.CHINA, "通话中  %02d:%02d", s / 60, s % 60));
-                ui.postDelayed(this, 1000);
+            if (!connected) return;
+            long s = (System.currentTimeMillis() - connectAt) / 1000;
+            callState.setText(String.format(Locale.US, "通话中 %02d:%02d", s / 60, s % 60));
+            if (autoHangup && s >= 300) {
+                toast("已达 5 分钟，自动挂断");
+                hangUp(true);
+                return;
             }
+            if (recordOn) recordBtn.setText("录音中 " + String.format(Locale.US, "%02d:%02d", s / 60, s % 60));
+            ui.postDelayed(this, 1000);
         }
-    };
-    private final Runnable startRunnable = new Runnable() {
-        @Override public void run() { showIncoming(); }
     };
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        Tools.applyStatusBar(this);
-        if (Build.VERSION.SDK_INT >= 27) {
-            setShowWhenLocked(true);
-            setTurnScreenOn(true);
-        }
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        INSTANCE = this;
+        sp = getSharedPreferences(PREF, MODE_PRIVATE);
+        skin = sp.getInt("skin", 0);
+        vibrateMode = sp.getInt("vib_mode", 0);
+        script = sp.getString("script", script);
+        autoHangup = sp.getBoolean("auto_hangup", false);
+        secondCall = sp.getBoolean("second_call", false);
+        fadeRing = sp.getBoolean("fade_ring", true);
+        systemMode = sp.getBoolean("system_mode", true);
+        SimCallConnectionService.ensureRegistered(this);
         tts = new TextToSpeech(this, this);
-        vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         root = new FrameLayout(this);
-        root.setBackground(Tools.bgWithGlow(this));
+        root.setBackgroundColor(0xFF061020);
         buildSetup();
         buildCallLayer();
         setContentView(root);
-        if (getIntent() != null && getIntent().getBooleanExtra("incoming", false)) {
-            String n = getIntent().getStringExtra("name");
-            String num = getIntent().getStringExtra("number");
-            if (n != null && !n.isEmpty()) pendingCallName = n;
-            if (num != null && !num.isEmpty()) pendingCallNumber = num;
-            showIncomingUi(pendingCallName, pendingCallNumber);
+        createShortcut();
+        if (getIntent() != null) {
+            if (getIntent().getBooleanExtra("quick", false)) {
+                etNumber.setText(sp.getString("last_number", "13800138000"));
+                etName.setText(sp.getString("last_name", "张三"));
+            }
+            if (getIntent().getBooleanExtra("incoming", false)) {
+                final String n = getIntent().getStringExtra("name");
+                final String no = getIntent().getStringExtra("number");
+                ui.post(() -> showIncomingUi(n, no));
+            }
         }
     }
 
+    // ===================== 设置页 =====================
+
     private void buildSetup() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackground(Tools.bgWithGlow(this));
         setupLayer = new LinearLayout(this);
         setupLayer.setOrientation(LinearLayout.VERTICAL);
-        setupLayer.setPadding(dp(20), dp(24), dp(20), dp(24));
+        setupLayer.setPadding(dp(18), dp(18), dp(18), dp(30));
+        scroll.addView(setupLayer);
 
         TextView title = new TextView(this);
         title.setText("模拟通话");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(26);
+        title.setTextSize(24);
+        title.setTextColor(Tools.textColor(this));
         title.setTypeface(Typeface.DEFAULT_BOLD);
+        Icons.attachToText(title, "phone", Tools.textColor(this), 22, 8);
         setupLayer.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("悬浮来电界面 · 铃声 / 接听 / 挂断 · 仅供娱乐");
-        sub.setTextColor(0xFF9FB3C8);
+        sub.setText("系统通话账号 · 真注册来电 · 铃声 / 接听 / 通话计时");
         sub.setTextSize(12);
-        sub.setPadding(0, dp(4), 0, dp(16));
+        sub.setTextColor(Tools.subTextColor(this));
+        sub.setPadding(0, dp(4), 0, dp(10));
         setupLayer.addView(sub);
 
         accountState = new TextView(this);
         accountState.setTextSize(11);
-        accountState.setTextColor(0xFF7E93AA);
-        accountState.setPadding(0, 0, 0, dp(4));
+        accountState.setTextColor(Tools.subTextColor(this));
+        accountState.setPadding(0, dp(2), 0, dp(2));
+        accountState.setOnClickListener(v -> openSystemPhoneAccounts());
         setupLayer.addView(accountState);
+
+        sysBtn = chip("注册 / 管理系统通话账号");
+        sysBtn.setOnClickListener(v -> openSystemPhoneAccounts());
+        LinearLayout.LayoutParams sysLp = new LinearLayout.LayoutParams(-2, -2);
+        sysLp.topMargin = dp(4);
+        setupLayer.addView(sysBtn, sysLp);
         refreshAccountState();
 
-        setupLayer.addView(label("来电号码"));
-        etNumber = new EditText(this);
-        etNumber.setText("13800138000");
-        etNumber.setTextColor(Color.WHITE);
-        etNumber.setTextSize(16);
-        etNumber.setInputType(InputType.TYPE_CLASS_PHONE);
-        etNumber.setSingleLine(true);
-        etNumber.setBackground(glass(0x22FFFFFF, 16));
-        etNumber.setPadding(dp(14), dp(12), dp(14), dp(12));
-        setupLayer.addView(etNumber, lp(-1, -2, 0, 8));
+        // 头像 + 联系人
+        LinearLayout idRow = new LinearLayout(this);
+        idRow.setOrientation(LinearLayout.HORIZONTAL);
+        idRow.setGravity(Gravity.CENTER_VERTICAL);
+        idRow.setPadding(0, dp(12), 0, dp(4));
 
-        setupLayer.addView(label("来电显示名称"));
-        etName = new EditText(this);
-        etName.setText("张三");
-        etName.setHint("如：张三 / 中国移动（可留空）");
-        etName.setHintTextColor(0xFF6E829A);
-        etName.setTextColor(Color.WHITE);
-        etName.setTextSize(16);
-        etName.setSingleLine(true);
-        etName.setBackground(glass(0x22FFFFFF, 16));
-        etName.setPadding(dp(14), dp(12), dp(14), dp(12));
-        setupLayer.addView(etName, lp(-1, -2, 0, 8));
+        FrameLayout avWrap = new FrameLayout(this);
+        avatar = new TextView(this);
+        avatar.setText("张");
+        avatar.setTextColor(Color.WHITE);
+        avatar.setTextSize(26);
+        avatar.setTypeface(Typeface.DEFAULT_BOLD);
+        avatar.setGravity(Gravity.CENTER);
+        GradientDrawable avBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF38BDF8, 0xFF2563EB, 0xFF7C3AED});
+        avBg.setShape(GradientDrawable.OVAL);
+        avatar.setBackground(avBg);
+        avWrap.addView(avatar, new FrameLayout.LayoutParams(dp(62), dp(62)));
+        avatarImg = new ImageView(this);
+        GradientDrawable clip = new GradientDrawable();
+        clip.setShape(GradientDrawable.OVAL);
+        clip.setColor(Color.WHITE);
+        avatarImg.setBackground(clip);
+        avatarImg.setClipToOutline(true);
+        avatarImg.setVisibility(View.GONE);
+        avatarImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        avWrap.addView(avatarImg, new FrameLayout.LayoutParams(dp(62), dp(62)));
+        idRow.addView(avWrap);
+
+        LinearLayout idCol = new LinearLayout(this);
+        idCol.setOrientation(LinearLayout.VERTICAL);
+        idCol.setPadding(dp(12), 0, 0, 0);
+        TextView pickContact = chip("从通讯录选人");
+        pickContact.setOnClickListener(v -> pickContact());
+        idCol.addView(pickContact);
+        TextView pickAvatar = chip("选头像图片");
+        pickAvatar.setOnClickListener(v -> pickAvatar());
+        idCol.addView(pickAvatar);
+        idRow.addView(idCol);
+        setupLayer.addView(idRow);
+
+        setupLayer.addView(label("来电号码"));
+        etNumber = input("13800138000", InputType.TYPE_CLASS_PHONE);
+        setupLayer.addView(etNumber);
+
+        setupLayer.addView(label("来电名称"));
+        etName = input("张三", InputType.TYPE_CLASS_TEXT);
+        setupLayer.addView(etName);
+
+        setupLayer.addView(label("运营商 / 归属地标签（可留空）"));
+        etCarrier = input("中国移动 · 广东茂名", InputType.TYPE_CLASS_TEXT);
+        setupLayer.addView(etCarrier);
+
+        setupLayer.addView(label("来电皮肤"));
+        LinearLayout skins = new LinearLayout(this);
+        skins.setOrientation(LinearLayout.HORIZONTAL);
+        String[] skinNames = {"iOS 全屏", "安卓悬浮卡", "MIUI 风"};
+        for (int i = 0; i < skinNames.length; i++) {
+            final int idx = i;
+            TextView c = chip(skinNames[i]);
+            c.setBackground(Tools.tintPill(this, skin == i ? Tools.accentColor(this) : 0x33FFFFFF, 12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+            c.setLayoutParams(lp);
+            c.setOnClickListener(v -> {
+                skin = idx;
+                sp.edit().putInt("skin", skin).apply();
+                for (int k = 0; k < skins.getChildCount(); k++) {
+                    skins.getChildAt(k).setBackground(Tools.tintPill(this,
+                            k == skin ? Tools.accentColor(this) : 0x33FFFFFF, 12));
+                }
+                applySkin();
+            });
+            skins.addView(c);
+        }
+        setupLayer.addView(skins);
 
         setupLayer.addView(label("来电时间"));
         LinearLayout delays = new LinearLayout(this);
         delays.setOrientation(LinearLayout.HORIZONTAL);
-        String[] ds = {"立即", "5秒", "15秒", "30秒"};
-        int[] dv = {0, 5, 15, 30};
+        String[] ds = {"立即", "5秒", "15秒", "30秒", "自定义"};
+        int[] dv = {0, 5, 15, 30, -1};
+        final LinearLayout delayRow = delays;
         for (int i = 0; i < ds.length; i++) {
             final int idx = i;
-            TextView chip = new TextView(this);
-            chip.setText(ds[i]);
-            chip.setTextSize(13);
-            chip.setTextColor(Color.WHITE);
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding(0, dp(9), 0, dp(9));
-            chip.setBackground(glass(i == 0 ? 0xFF2563EB : 0x22FFFFFF, 14));
-            chip.setOnClickListener(v -> {
+            TextView c = chip(ds[i]);
+            c.setBackground(Tools.tintPill(this, delaySec == dv[i] ? Tools.accentColor(this) : 0x33FFFFFF, 12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+            c.setLayoutParams(lp);
+            c.setOnClickListener(v -> {
+                if (dv[idx] < 0) {
+                    askDelay();
+                    return;
+                }
                 delaySec = dv[idx];
-                for (int k = 0; k < delays.getChildCount(); k++) {
-                    delays.getChildAt(k).setBackground(glass(k == idx ? 0xFF2563EB : 0x22FFFFFF, 14));
+                for (int k = 0; k < delayRow.getChildCount(); k++) {
+                    delayRow.getChildAt(k).setBackground(Tools.tintPill(this,
+                            k == idx ? Tools.accentColor(this) : 0x33FFFFFF, 12));
                 }
             });
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1);
-            cp.rightMargin = dp(6);
-            delays.addView(chip, cp);
+            delays.addView(c);
         }
         setupLayer.addView(delays);
 
+        setupLayer.addView(label("接听后朗读的台词"));
+        etCarrier.setHint("运营商标签");
+        EditText etScript = input(script, InputType.TYPE_CLASS_TEXT);
+        etScript.setOnFocusChangeListener((v, has) -> {
+            if (!has) {
+                script = etScript.getText().toString().trim();
+                if (script.isEmpty()) script = "喂，你好。";
+                sp.edit().putString("script", script).apply();
+            }
+        });
+        setupLayer.addView(etScript);
+
+        setupLayer.addView(label("铃声"));
+        LinearLayout rings = new LinearLayout(this);
+        rings.setOrientation(LinearLayout.HORIZONTAL);
+        String[] ringNames = {"系统铃声", "仅震动", "自定义音频"};
+        for (int i = 0; i < ringNames.length; i++) {
+            final int idx = i;
+            TextView c = chip(ringNames[i]);
+            c.setBackground(Tools.tintPill(this, sp.getInt("ring", 0) == i ? Tools.accentColor(this) : 0x33FFFFFF, 12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+            c.setLayoutParams(lp);
+            c.setOnClickListener(v -> {
+                if (idx == 2) { pickRing(); return; }
+                sp.edit().putInt("ring", idx).apply();
+                for (int k = 0; k < rings.getChildCount(); k++) {
+                    rings.getChildAt(k).setBackground(Tools.tintPill(this,
+                            k == idx ? Tools.accentColor(this) : 0x33FFFFFF, 12));
+                }
+            });
+            rings.addView(c);
+        }
+        setupLayer.addView(rings);
+
+        setupLayer.addView(label("震动节奏"));
+        LinearLayout vibs = new LinearLayout(this);
+        vibs.setOrientation(LinearLayout.HORIZONTAL);
+        String[] vibNames = {"长震", "短震", "不震动"};
+        for (int i = 0; i < vibNames.length; i++) {
+            final int idx = i;
+            TextView c = chip(vibNames[i]);
+            c.setBackground(Tools.tintPill(this, vibrateMode == i ? Tools.accentColor(this) : 0x33FFFFFF, 12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+            c.setLayoutParams(lp);
+            c.setOnClickListener(v -> {
+                vibrateMode = idx;
+                sp.edit().putInt("vib_mode", idx).apply();
+                for (int k = 0; k < vibs.getChildCount(); k++) {
+                    vibs.getChildAt(k).setBackground(Tools.tintPill(this,
+                            k == idx ? Tools.accentColor(this) : 0x33FFFFFF, 12));
+                }
+            });
+            vibs.addView(c);
+        }
+        setupLayer.addView(vibs);
+
+        setupLayer.addView(label("其他"));
+        setupLayer.addView(sw("系统通话账号（真注册，优先走系统来电）", systemMode, v -> {
+            systemMode = !systemMode;
+            sp.edit().putBoolean("system_mode", systemMode).apply();
+            refreshAccountState();
+        }));
+        setupLayer.addView(sw("二次来电（挂断 8 秒后再响）", secondCall, v -> {
+            secondCall = !secondCall;
+            sp.edit().putBoolean("second_call", secondCall).apply();
+        }));
+        setupLayer.addView(sw("5 分钟自动挂断", autoHangup, v -> {
+            autoHangup = !autoHangup;
+            sp.edit().putBoolean("auto_hangup", autoHangup).apply();
+        }));
+        setupLayer.addView(sw("铃声渐强", fadeRing, v -> {
+            fadeRing = !fadeRing;
+            sp.edit().putBoolean("fade_ring", fadeRing).apply();
+        }));
+        setupLayer.addView(sw("一键演练（接听→说三句→挂断）", demoMode, v -> {
+            demoMode = !demoMode;
+        }));
+
+        LinearLayout histTitleRow = new LinearLayout(this);
+        histTitleRow.setOrientation(LinearLayout.HORIZONTAL);
+        histTitleRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView histTitle = new TextView(this);
+        histTitle.setText("最近模拟记录（点击回放）");
+        histTitle.setTextSize(13);
+        histTitle.setTextColor(Tools.subTextColor(this));
+        histTitle.setPadding(0, dp(18), 0, dp(4));
+        histTitleRow.addView(histTitle, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView export = chip("导出");
+        export.setOnClickListener(v -> exportRecords());
+        histTitleRow.addView(export);
+        TextView clear = chip("清空");
+        clear.setOnClickListener(v -> { sp.edit().remove("records").apply(); refreshRecords(); });
+        histTitleRow.addView(clear);
+        setupLayer.addView(histTitleRow);
+        recordsBox = new LinearLayout(this);
+        recordsBox.setOrientation(LinearLayout.VERTICAL);
+        setupLayer.addView(recordsBox);
+        refreshRecords();
+
         TextView note = new TextView(this);
-        note.setText("会真实注册 PhoneAccount（self-managed），并通过系统 Telecom 发起来电；\n系统状态栏会进入来电状态，接听/挂断走 Telecom 回调，但不会真的拨号。");
-        note.setTextColor(0xFF7E93AA);
+        note.setText("说明：\n· 会在系统「通话账号」里注册一个「IK 模拟通话」账号，不是网页假界面\n"
+                + "· 优先让系统 Telecom 发起来电，系统不接管时自动切回本机全屏来电\n"
+                + "· 模拟通话不产生真实话费、不发送短信、不读取你的真实通话记录");
+        note.setTextColor(Tools.subTextColor(this));
         note.setTextSize(11);
-        note.setPadding(0, dp(14), 0, dp(18));
+        note.setPadding(0, dp(16), 0, dp(10));
         setupLayer.addView(note);
 
         TextView start = new TextView(this);
         start.setText("开始模拟来电");
         start.setTextColor(Color.WHITE);
-        start.setTextSize(17);
+        start.setTextSize(16);
         start.setTypeface(Typeface.DEFAULT_BOLD);
         start.setGravity(Gravity.CENTER);
-        start.setPadding(0, dp(16), 0, dp(16));
-        start.setBackground(glass(0xFF16A34A, 18));
+        start.setPadding(0, dp(15), 0, dp(15));
+        start.setBackground(Tools.pillButton(this, 48, true));
         start.setOnClickListener(v -> startCall());
-        setupLayer.addView(start, lp(-1, -2, 0, 8));
+        setupLayer.addView(start);
 
         TextView back = new TextView(this);
         back.setText("返回工具箱");
-        back.setTextColor(0xFF9FB3C8);
+        back.setTextColor(Tools.subTextColor(this));
         back.setTextSize(13);
         back.setGravity(Gravity.CENTER);
         back.setPadding(0, dp(12), 0, dp(12));
         back.setOnClickListener(v -> finish());
         setupLayer.addView(back);
 
-        root.addView(setupLayer, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
     }
+
+    private LinearLayout recordsBox;
+
+    private void exportRecords() {
+        String all = sp.getString("records", "");
+        if (all.trim().isEmpty()) { Toast.makeText(this, "还没有记录可导出", Toast.LENGTH_SHORT).show(); return; }
+        new Thread(() -> {
+            String msg;
+            try {
+                java.io.File dir = new java.io.File(FileStore.outDir(this), "模拟通话");
+                dir.mkdirs();
+                java.io.File f = new java.io.File(dir, "simcall_" + System.currentTimeMillis() + ".csv");
+                StringBuilder sb = new StringBuilder("\uFEFF时间,号码,时长,方向\n");
+                for (String line : all.split("\n")) {
+                    String[] p = line.split("\\|");
+                    if (p.length >= 2) {
+                        sb.append(p[3]).append(',').append(p[0]).append(',')
+                          .append(p[1]).append(',').append(p.length > 2 ? p[2] : "").append('\n');
+                    }
+                }
+                java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+                fo.write(sb.toString().getBytes("UTF-8"));
+                fo.close();
+                msg = "已导出：" + f.getName();
+                final java.io.File ff = f;
+                runOnUiThread(() -> {
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    try {
+                        android.net.Uri u = IkFileProvider.uriFor(this, ff);
+                        Intent sh = new Intent(Intent.ACTION_SEND);
+                        sh.setType("text/csv");
+                        sh.putExtra(Intent.EXTRA_STREAM, u);
+                        sh.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(sh, "导出通话记录"));
+                    } catch (Throwable ignored) {}
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> Toast.makeText(this, "导出失败：" + t.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void refreshRecords() {
+        if (recordsBox == null) return;
+        recordsBox.removeAllViews();
+        String all = sp.getString("records", "");
+        if (all.trim().isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("还没有记录");
+            empty.setTextSize(12);
+            empty.setTextColor(Tools.subTextColor(this));
+            recordsBox.addView(empty);
+            return;
+        }
+        String[] lines = all.split("\n");
+        for (int i = 0; i < Math.min(6, lines.length); i++) {
+            String line = lines[i];
+            String[] p = line.split("\\|");
+            TextView row = new TextView(this);
+            row.setText((p.length > 3 ? p[3] : "") + "  " + (p.length > 0 ? p[0] : "") + " " + (p.length > 1 ? p[1] : ""));
+            row.setTextSize(12);
+            row.setTextColor(Tools.textColor(this));
+            row.setPadding(dp(10), dp(9), dp(10), dp(9));
+            row.setBackground(Tools.glassCard(this, 12));
+            row.setOnClickListener(v -> {
+                if (p.length > 1) {
+                    etNumber.setText(p[1]);
+                    etName.setText(p[0]);
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = dp(4);
+            recordsBox.addView(row, lp);
+        }
+    }
+
+    private void saveRecord(String type) {
+        String line = pendingName + "|" + pendingNumber + "|" + type + "|"
+                + new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(new Date());
+        String all = sp.getString("records", "");
+        StringBuilder sb = new StringBuilder(line);
+        int n = 0;
+        for (String s : all.split("\n")) {
+            if (s.trim().isEmpty()) continue;
+            if (++n > 8) break;
+            sb.append('\n').append(s);
+        }
+        sp.edit().putString("records", sb.toString()).apply();
+        refreshRecords();
+    }
+
+    private void pickContact() {
+        try {
+            if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.READ_CONTACTS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, REQ_CONTACT + 100);
+                return;
+            }
+            Intent i = new Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI);
+            startActivityForResult(i, REQ_CONTACT);
+        } catch (Throwable t) { toast("打不开通讯录：" + t); }
+    }
+
+    private void pickAvatar() {
+        try {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.setType("image/*");
+            startActivityForResult(i, REQ_AVATAR);
+        } catch (Throwable t) { toast("打不开图片选择器"); }
+    }
+
+    private void pickRing() {
+        try {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.setType("audio/*");
+            startActivityForResult(i, REQ_RING);
+        } catch (Throwable t) { toast("打不开音频选择器"); }
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] p, int[] g) {
+        super.onRequestPermissionsResult(req, p, g);
+        if (req == REQ_CONTACT + 100 && g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) pickContact();
+        else if (req == REQ_CONTACT + 100) toast("没有通讯录权限，可手动输入号码");
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (res != RESULT_OK || data == null) return;
+        Uri uri = data.getData();
+        if (req == REQ_CONTACT && uri != null) {
+            try (android.database.Cursor c = getContentResolver().query(uri,
+                    new String[]{ContactsContract.Contacts.DISPLAY_NAME, ContactsContract.Contacts._ID}, null, null, null)) {
+                if (c != null && c.moveToFirst()) {
+                    String name = c.getString(0);
+                    String id = c.getString(1);
+                    etName.setText(name);
+                    try (android.database.Cursor pc = getContentResolver().query(
+                            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                            new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER},
+                            ContactsContract.CommonDataKinds.Phone.CONTACT_ID + "=?", new String[]{id}, null)) {
+                        if (pc != null && pc.moveToFirst()) etNumber.setText(pc.getString(0));
+                    }
+                    avatar.setText(name == null || name.isEmpty() ? "?" : name.substring(0, 1));
+                }
+            } catch (Throwable t) { toast("读取联系人失败：" + t); }
+        } else if (req == REQ_AVATAR && uri != null) {
+            try {
+                avatarImg.setImageURI(uri);
+                avatarImg.setVisibility(View.VISIBLE);
+                avatar.setVisibility(View.GONE);
+                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Throwable ignored) {}
+            sp.edit().putString("avatar", uri.toString()).apply();
+        } else if (req == REQ_RING && uri != null) {
+            sp.edit().putString("ring_uri", uri.toString()).putInt("ring", 2).apply();
+            toast("已选用自定义铃声");
+        }
+    }
+
+    private void askDelay() {
+        EditText et = new EditText(this);
+        et.setHint("秒数，例如 60");
+        et.setInputType(InputType.TYPE_CLASS_NUMBER);
+        et.setTextColor(Tools.textColor(this));
+        new AlertDialog.Builder(this).setTitle("自定义延迟")
+                .setView(et)
+                .setPositiveButton("确定", (d, w) -> {
+                    try { delaySec = Math.min(600, Math.max(0, Integer.parseInt(et.getText().toString().trim()))); }
+                    catch (Throwable ignored) { delaySec = 0; }
+                    toast(delaySec + " 秒后来电");
+                }).show();
+    }
+
+    // ===================== 来电页 =====================
 
     private void buildCallLayer() {
         callLayer = new FrameLayout(this);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF071426, 0xFF0B2038, 0xFF040B14});
-        callLayer.setBackground(bg);
         callLayer.setVisibility(View.GONE);
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);
-        content.setPadding(dp(24), dp(90), dp(24), dp(36));
+        content.setPadding(dp(24), dp(72), dp(24), dp(28));
 
-        avatar = new TextView(this);
-        avatar.setText("张");
-        avatar.setTextColor(Color.WHITE);
-        avatar.setTextSize(40);
-        avatar.setTypeface(Typeface.DEFAULT_BOLD);
-        avatar.setGravity(Gravity.CENTER);
+        FrameLayout avWrap = new FrameLayout(this);
+        TextView av2 = new TextView(this);
+        av2.setText("张");
+        av2.setTextColor(Color.WHITE);
+        av2.setTextSize(40);
+        av2.setTypeface(Typeface.DEFAULT_BOLD);
+        av2.setGravity(Gravity.CENTER);
         GradientDrawable av = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{0xFF38BDF8, 0xFF2563EB, 0xFF7C3AED});
         av.setShape(GradientDrawable.OVAL);
-        avatar.setBackground(av);
-        content.addView(avatar, new LinearLayout.LayoutParams(dp(110), dp(110)));
-        ((LinearLayout.LayoutParams) avatar.getLayoutParams()).bottomMargin = dp(18);
+        av2.setBackground(av);
+        avWrap.addView(av2, new FrameLayout.LayoutParams(dp(110), dp(110)));
+        avatar = av2;
+        content.addView(avWrap, new LinearLayout.LayoutParams(dp(110), dp(110)));
 
         callName = new TextView(this);
         callName.setText("张三");
@@ -227,149 +628,242 @@ public class SimCallActivity extends Activity implements TextToSpeech.OnInitList
         callName.setTextSize(30);
         callName.setTypeface(Typeface.DEFAULT_BOLD);
         callName.setGravity(Gravity.CENTER);
+        callName.setPadding(0, dp(14), 0, 0);
         content.addView(callName);
 
         callNumber = new TextView(this);
-        callNumber.setText("13800138000");
-        callNumber.setTextColor(0xFF9FB3C8);
-        callNumber.setTextSize(14);
+        callNumber.setText("138 0013 8000");
+        callNumber.setTextColor(0xFFB9C7D6);
+        callNumber.setTextSize(15);
         callNumber.setGravity(Gravity.CENTER);
-        callNumber.setPadding(0, dp(6), 0, dp(10));
+        callNumber.setPadding(0, dp(4), 0, 0);
         content.addView(callNumber);
+
+        TextView carrier = new TextView(this);
+        carrier.setId(View.generateViewId());
+        carrier.setText("中国移动 · 卡 1");
+        carrier.setTextColor(0xFF7E93AA);
+        carrier.setTextSize(11);
+        carrier.setGravity(Gravity.CENTER);
+        carrier.setPadding(0, dp(2), 0, dp(8));
+        content.addView(carrier);
+
+        localBadge = new TextView(this);
+        localBadge.setText("本机模式");
+        localBadge.setTextColor(0xFFFFD166);
+        localBadge.setTextSize(10);
+        localBadge.setGravity(Gravity.CENTER);
+        localBadge.setPadding(dp(8), dp(3), dp(8), dp(3));
+        localBadge.setBackground(Tools.tintPill(this, 0xFFFFD166, 9));
+        localBadge.setVisibility(View.GONE);
+        content.addView(localBadge);
+
+        signal = new SignalView(this);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(56), dp(22));
+        slp.topMargin = dp(8);
+        content.addView(signal, slp);
 
         callState = new TextView(this);
         callState.setText("来电中…");
         callState.setTextColor(0xFF7DD3FC);
         callState.setTextSize(15);
         callState.setGravity(Gravity.CENTER);
+        callState.setPadding(0, dp(6), 0, 0);
         content.addView(callState);
 
-        TextView hint = new TextView(this);
-        hint.setText("滑动或点击接听 · 纯本地模拟，不会产生真实通话");
-        hint.setTextColor(0xFF5F748C);
-        hint.setTextSize(11);
-        hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, dp(14), 0, 0);
-        content.addView(hint);
+        secondText = new TextView(this);
+        secondText.setText("");
+        secondText.setTextColor(0xFF9FB3C8);
+        secondText.setTextSize(11);
+        secondText.setGravity(Gravity.CENTER);
+        content.addView(secondText);
 
-        FrameLayout spacer = new FrameLayout(this);
-        content.addView(spacer, new LinearLayout.LayoutParams(-1, 0, 1));
+        keypad = new LinearLayout(this);
+        keypad.setOrientation(LinearLayout.VERTICAL);
+        keypad.setVisibility(View.GONE);
+        String[][] dtmf = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"*", "0", "#"}};
+        for (String[] rowKeys : dtmf) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (String k : rowKeys) {
+                TextView key = new TextView(this);
+                key.setText(k);
+                key.setTextSize(18);
+                key.setTextColor(Color.WHITE);
+                key.setGravity(Gravity.CENTER);
+                key.setPadding(0, dp(10), 0, dp(10));
+                key.setBackground(Tools.glassCard(this, 30));
+                LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(0, -2, 1f);
+                klp.setMargins(dp(16), dp(3), dp(16), dp(3));
+                key.setOnClickListener(v -> dtmf(k));
+                row.addView(key, klp);
+            }
+            keypad.addView(row);
+        }
+        content.addView(keypad);
 
-        LinearLayout callBtns = new LinearLayout(this);
-        callBtns.setOrientation(LinearLayout.HORIZONTAL);
-        callBtns.setGravity(Gravity.CENTER);
-
-        TextView decline = roundBtn("挂断", 0xFFDC2626, "✕");
-        decline.setOnClickListener(v -> hangUp());
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(92), dp(92));
-        dlp.rightMargin = dp(48);
-        callBtns.addView(decline, dlp);
-
-        TextView accept = roundBtn("接听", 0xFF16A34A, "✓");
-        accept.setOnClickListener(v -> acceptCall());
-        callBtns.addView(accept, new LinearLayout.LayoutParams(dp(92), dp(92)));
-        content.addView(callBtns);
+        View spacer = new View(this);
+        content.addView(spacer, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         LinearLayout toolsRow = new LinearLayout(this);
         toolsRow.setOrientation(LinearLayout.HORIZONTAL);
         toolsRow.setGravity(Gravity.CENTER);
-        toolsRow.setPadding(0, dp(28), 0, 0);
         btnMute = smallBtn("静音");
         btnMute.setOnClickListener(v -> { muted = !muted; btnMute.setText(muted ? "已静音" : "静音"); });
         btnSpeaker = smallBtn("免提");
         btnSpeaker.setOnClickListener(v -> { speaker = !speaker; btnSpeaker.setText(speaker ? "免提开" : "免提"); });
+        recordBtn = smallBtn("录音");
+        recordBtn.setOnClickListener(v -> {
+            recordOn = !recordOn;
+            recordBtn.setText(recordOn ? "录音中" : "录音");
+            toast("模拟录音按钮，不写任何音频文件");
+        });
+        keypadToggle = smallBtn("键盘");
+        keypadToggle.setOnClickListener(v -> {
+            keypad.setVisibility(keypad.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        });
         toolsRow.addView(btnMute);
         toolsRow.addView(btnSpeaker);
+        toolsRow.addView(recordBtn);
+        toolsRow.addView(keypadToggle);
         content.addView(toolsRow);
+
+        LinearLayout callBtns = new LinearLayout(this);
+        callBtns.setOrientation(LinearLayout.HORIZONTAL);
+        callBtns.setGravity(Gravity.CENTER);
+        callBtns.setPadding(0, dp(22), 0, 0);
+
+        TextView decline = roundBtn("挂断", 0xFFDC2626, "✕");
+        decline.setOnClickListener(v -> rejectOrHang());
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(88), dp(88));
+        dlp.rightMargin = dp(44);
+        callBtns.addView(decline, dlp);
+
+        TextView accept = roundBtn("接听", 0xFF16A34A, "✓");
+        accept.setOnClickListener(v -> acceptCall());
+        callBtns.addView(accept, new LinearLayout.LayoutParams(dp(88), dp(88)));
+        content.addView(callBtns);
 
         callLayer.addView(content, new FrameLayout.LayoutParams(-1, -1));
         root.addView(callLayer, new FrameLayout.LayoutParams(-1, -1));
+        applySkin();
     }
+
+    private void applySkin() {
+        if (callLayer == null) return;
+        int[] colors;
+        if (skin == 0) colors = new int[]{0xFF071426, 0xFF0B2038, 0xFF040B14};
+        else if (skin == 1) colors = new int[]{0xFF16233A, 0xFF0E1726, 0xFF0A1018};
+        else colors = new int[]{0xFF0A2540, 0xFF123B57, 0xFF061826};
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
+        callLayer.setBackground(bg);
+    }
+
+    private void dtmf(String k) {
+        try {
+            if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_VOICE_CALL, 60);
+            int t;
+            switch (k) {
+                case "1": t = ToneGenerator.TONE_DTMF_1; break;
+                case "2": t = ToneGenerator.TONE_DTMF_2; break;
+                case "3": t = ToneGenerator.TONE_DTMF_3; break;
+                case "4": t = ToneGenerator.TONE_DTMF_4; break;
+                case "5": t = ToneGenerator.TONE_DTMF_5; break;
+                case "6": t = ToneGenerator.TONE_DTMF_6; break;
+                case "7": t = ToneGenerator.TONE_DTMF_7; break;
+                case "8": t = ToneGenerator.TONE_DTMF_8; break;
+                case "9": t = ToneGenerator.TONE_DTMF_9; break;
+                case "*": t = ToneGenerator.TONE_DTMF_S; break;
+                default: t = ToneGenerator.TONE_DTMF_0; break;
+            }
+            tone.startTone(t, 90);
+        } catch (Throwable ignored) {}
+    }
+
+    // ===================== 流程 =====================
 
     private void startCall() {
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am != null && (am.getMode() == AudioManager.MODE_IN_CALL || am.getMode() == AudioManager.MODE_RINGTONE)) {
+            toast("检测到真实通话中，模拟来电已让路");
+            return;
+        }
         String num = etNumber.getText().toString().trim();
         String name = etName.getText().toString().trim();
+        // 归属地/运营商：没填或还是占位示例时，用内置 phone.dat 自动补上
+        try {
+            String carrier = etCarrier.getText().toString().trim();
+            if ((carrier.isEmpty() || carrier.equals("中国移动 · 广东茂名")) && num.length() >= 7) {
+                PhoneLocator.Result r = PhoneLocator.find(this, num);
+                if (r != null) etCarrier.setText((r.carrier == null ? "" : r.carrier) + " · " + r.province + " " + r.city);
+            }
+        } catch (Throwable ignored) {}
         if (num.isEmpty()) num = "未知号码";
         if (name.isEmpty()) name = num;
-        pendingCallName = name;
-        pendingCallNumber = num;
-        callName.setText(name);
-        callNumber.setText(num);
-        avatar.setText(name.substring(0, 1));
+        pendingName = name;
+        pendingNumber = num;
+        sp.edit().putString("last_name", name).putString("last_number", num).apply();
+        script = sp.getString("script", script);
         final String fn = name, fnum = num;
         if (delaySec > 0) {
-            accountState.setText(delaySec + " 秒后通过 Telecom 发起来电…");
-            ui.postDelayed(() -> placeRealCall(fn, fnum), delaySec * 1000L);
+            accountState.setText(delaySec + " 秒后开始系统模拟来电…（点这里取消）");
+            accountState.setOnClickListener(v -> {
+                ui.removeCallbacksAndMessages(null);
+                accountState.setText("已取消");
+                accountState.setOnClickListener(null);
+                refreshAccountState();
+            });
+            ui.postDelayed(() -> launchIncoming(fn, fnum), delaySec * 1000L);
         } else {
-            placeRealCall(fn, fnum);
+            launchIncoming(fn, fnum);
         }
     }
 
-    /** 注册 PhoneAccount 并用 TelecomManager.addNewIncomingCall 发起真实来电 */
-    private void placeRealCall(String name, String number) {
-        if (Build.VERSION.SDK_INT < 23) { showIncomingUi(name, number); return; }
-        try {
-            TelecomManager tm = (TelecomManager) getSystemService(Context.TELECOM_SERVICE);
-            PhoneAccountHandle h = SimCallConnectionService.handle(this);
-            PhoneAccount acc = tm.getPhoneAccount(h);
-            if (acc == null) {
-                PhoneAccount.Builder b = PhoneAccount.builder(h, "IK模拟通话")
-                        .setShortDescription("模拟来电 · 仅供娱乐")
-                        .setSupportedUriSchemes(java.util.Collections.singletonList("tel"));
-                if (Build.VERSION.SDK_INT >= 26) {
-                    b.setCapabilities(PhoneAccount.CAPABILITY_SELF_MANAGED);
-                } else {
-                    b.setCapabilities(PhoneAccount.CAPABILITY_CALL_PROVIDER);
+    /** 优先真注册到系统 Telecom；系统不接管时回退到本机全屏来电。 */
+    private void launchIncoming(String name, String number) {
+        SimCallConnectionService.setPending(name, number);
+        boolean registered = systemMode && SimCallConnectionService.ensureRegistered(this);
+        boolean started = registered && SimCallConnectionService.startIncoming(this, name, number);
+        if (started) {
+            accountState.setText("已交给系统通话 · 等待系统来电…");
+            final String fn = name, fnum = number;
+            ui.postDelayed(() -> {
+                if (!SimCallConnectionService.wasUiShown()) {
+                    toast("系统未接管，切回本机全屏来电");
+                    placeLocalIncoming(fn, fnum);
                 }
-                tm.registerPhoneAccount(b.build());
-                acc = tm.getPhoneAccount(h);
-            }
-            SimCallConnectionService.setPending(name, number);
-            android.os.Bundle extras = new android.os.Bundle();
-            extras.putString("ik_name", name);
-            extras.putString("ik_number", number);
-            extras.putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS,
-                    Uri.fromParts("tel", number, null));
-            tm.addNewIncomingCall(h, extras);
-            accountState.setTextColor(0xFF16A34A);
-            accountState.setText("通话账户已注册 · 正在通过 Telecom 发起来电");
-            refreshAccountState();
-        } catch (Throwable e) {
-            accountState.setTextColor(0xFFDC2626);
-            accountState.setText("通话账户调用失败：" + e.getClass().getSimpleName()
-                    + " · " + e.getMessage() + "（已切到本机悬浮界面）");
-            Toast.makeText(this, "Telecom 拒绝，已切到本机悬浮界面", Toast.LENGTH_LONG).show();
-            showIncomingUi(name, number);
+            }, 1800);
+            return;
         }
+        if (registered) {
+            toast("系统通话账号还没启用，已先走本机；点顶部「打开系统通话账号设置」启用");
+        }
+        placeLocalIncoming(name, number);
     }
 
-    private void refreshAccountState() {
-        if (accountState == null) return;
+    private void placeLocalIncoming(String name, String number) {
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
         try {
-            TelecomManager tm = (TelecomManager) getSystemService(Context.TELECOM_SERVICE);
-            PhoneAccount acc = tm.getPhoneAccount(SimCallConnectionService.handle(this));
-            if (acc == null) {
-                accountState.setTextColor(0xFF7E93AA);
-                accountState.setText("通话账户：未注册（点开始后自动注册）");
-            } else if (acc.isEnabled()) {
-                accountState.setTextColor(0xFF16A34A);
-                accountState.setText("通话账户：已注册 · 已启用（系统来电通道）");
-            } else {
-                accountState.setTextColor(0xFFF59E0B);
-                accountState.setText("通话账户：已注册 · 未启用，需到系统「通话账户」里打开");
+            if (am != null && am.getMode() != AudioManager.MODE_IN_CALL) {
+                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                am.setSpeakerphoneOn(true);
             }
-        } catch (Throwable t) {
-            accountState.setTextColor(0xFFDC2626);
-            accountState.setText("通话账户状态读取失败：" + t.getClass().getSimpleName());
-        }
+        } catch (Throwable ignored) {}
+        placeIncoming(name, number);
     }
 
-    private void showIncomingUi(String name, String number) {
-        if (name == null || name.isEmpty()) name = number != null ? number : "未知号码";
+    private void placeIncoming(String name, String number) {
         callName.setText(name);
-        callNumber.setText(number == null ? "" : number);
+        callNumber.setText(groupNumber(number));
         avatar.setText(name.substring(0, 1));
+        String savedAvatar = sp.getString("avatar", null);
         showIncoming();
+        if (demoMode) {
+            ui.postDelayed(this::acceptCall, 1500);
+            ui.postDelayed(() -> speak("我在路上了，大概十分钟到。"), 4000);
+            ui.postDelayed(() -> speak("好，那就这样，先挂了。"), 7500);
+            ui.postDelayed(() -> hangUp(true), 10000);
+        }
     }
 
     private void showIncoming() {
@@ -377,79 +871,289 @@ public class SimCallActivity extends Activity implements TextToSpeech.OnInitList
         callLayer.setVisibility(View.VISIBLE);
         callState.setText("来电中…");
         ringing = true;
+        ringAt = System.currentTimeMillis();
         playRing();
         vibrate(true);
+        saveRecord("来电");
         ui.postDelayed(() -> {
             if (ringing) callState.setText("未接来电 · 仍在响铃");
         }, 18000);
     }
 
-    private void acceptCall() {
+    private void acceptCall() { acceptCall(false); }
+
+    private void acceptCall(boolean fromSystem) {
+        if (!ringing && connected) return;
         ringing = false;
         stopRing();
         vibrate(false);
         connected = true;
-        try { SimCallConnectionService.answer(); } catch (Throwable ignored) {}
+        if (!fromSystem) {
+            try { SimCallConnectionService.answer(); } catch (Throwable ignored) {}
+        }
         connectAt = System.currentTimeMillis();
         callNumber.setVisibility(View.GONE);
-        callState.setText("通话中  00:00");
+        callState.setText("通话中 00:00");
         ui.removeCallbacks(tick);
         ui.post(tick);
-        speak("喂，你好，我这边信号有点不太好，你再说一遍。");
-        Toast.makeText(this, "已接听（模拟）", Toast.LENGTH_SHORT).show();
+        speak(script);
+        startNoise();
+        saveRecord("已接");
+        toast(fromSystem ? "系统已接听" : "已接听（模拟）");
     }
 
-    private void hangUp() {
+    public void onSystemAnswered() { acceptCall(true); }
+
+    public void onSystemDisconnected() {
+        if (!ringing && !connected) return;
+        toast("系统已挂断");
+        hangUp(true, true);
+    }
+
+    private void rejectOrHang() {
+        if (ringing) {
+            saveRecord("未接");
+            notifyMissed();
+            showRejectDialog();
+        } else {
+            hangUp(true);
+        }
+    }
+
+    private void showRejectDialog() {
+        String[] items = {"直接挂断", "回复「开会中，稍后联系你」", "回复「不方便接，稍后回」", "回复「在路上了」"};
+        new AlertDialog.Builder(this)
+                .setTitle("拒接")
+                .setItems(items, (d, w) -> {
+                    if (w > 0) toast("已选择快捷回复（仅演示，不发送短信）");
+                    hangUp(true);
+                }).show();
+    }
+
+    private void hangUp(boolean finishPage) { hangUp(finishPage, false); }
+
+    private void hangUp(boolean finishPage, boolean fromSystem) {
         ringing = false;
         connected = false;
         stopRing();
         vibrate(false);
+        stopNoise();
         ui.removeCallbacks(tick);
-        try { SimCallConnectionService.disconnect(); } catch (Throwable ignored) {}
-        Toast.makeText(this, "已挂断（模拟）", Toast.LENGTH_SHORT).show();
-        finish();
+        if (!fromSystem) {
+            try { SimCallConnectionService.disconnect(); } catch (Throwable ignored) {}
+        }
+        try {
+            AudioManager am2 = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am2 != null && am2.getMode() == AudioManager.MODE_IN_COMMUNICATION) {
+                am2.setSpeakerphoneOn(false);
+                am2.setMode(AudioManager.MODE_NORMAL);
+            }
+        } catch (Throwable ignored) {}
+        saveRecord("已挂");
+        toast("已挂断（模拟）");
+        if (secondCall && finishPage) {
+            ui.postDelayed(() -> {
+                secondText.setText("再次来电…");
+                showIncoming();
+            }, 8000);
+            ui.postDelayed(() -> { if (finishPage) finish(); }, 40000);
+        } else if (finishPage) finish();
     }
 
-    private void playRing() {
+    private void notifyMissed() {
         try {
-            if (ringtone == null) {
-                ringtone = RingtoneManager.getRingtone(this,
-                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE));
-                if (Build.VERSION.SDK_INT >= 21) {
-                    ringtone.setAudioAttributes(new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build());
-                }
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel("ik_simcall", "模拟来电", NotificationManager.IMPORTANCE_LOW);
+                nm.createNotificationChannel(ch);
             }
-            if (ringtone != null) ringtone.play();
+            Intent i = new Intent(this, SimCallActivity.class);
+            PendingIntent pi = PendingIntent.getActivity(this, 0, i,
+                    Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            Notification n = (Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(this, "ik_simcall")
+                    : new Notification.Builder(this))
+                    .setSmallIcon(R.drawable.ic_launcher)
+                    .setContentTitle("未接来电 · " + pendingName)
+                    .setContentText(groupNumber(pendingNumber) + "（模拟记录）")
+                    .setContentIntent(pi)
+                    .setAutoCancel(true)
+                    .build();
+            nm.notify(0x5C11, n);
         } catch (Throwable ignored) {}
     }
 
+    private void playRing() {
+        int mode = sp.getInt("ring", 0);
+        if (mode == 1) return;
+        try {
+            Uri uri;
+            if (mode == 2 && sp.getString("ring_uri", null) != null) {
+                uri = Uri.parse(sp.getString("ring_uri", null));
+            } else {
+                uri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE);
+            }
+            ringPlayer = new MediaPlayer();
+            ringPlayer.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build());
+            ringPlayer.setDataSource(this, uri);
+            ringPlayer.setLooping(true);
+            ringPlayer.prepare();
+            ringPlayer.start();
+            if (fadeRing) {
+                ringPlayer.setVolume(0.3f, 0.3f);
+                fadeVolume(0.3f);
+            }
+        } catch (Throwable t) {
+            // 自定义音频失效时退回系统铃声
+            try {
+                ringPlayer = MediaPlayer.create(this,
+                        android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE));
+                if (ringPlayer != null) { ringPlayer.setLooping(true); ringPlayer.start(); }
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private void fadeVolume(final float from) {
+        final long t0 = System.currentTimeMillis();
+        ui.post(new Runnable() {
+            @Override public void run() {
+                if (ringPlayer == null || !ringing) return;
+                float p = Math.min(1f, (System.currentTimeMillis() - t0) / 3000f);
+                float v = from + (1f - from) * p;
+                try { ringPlayer.setVolume(v, v); } catch (Throwable ignored) {}
+                if (p < 1f) ui.postDelayed(this, 120);
+            }
+        });
+    }
+
     private void stopRing() {
-        try { if (ringtone != null) ringtone.stop(); } catch (Throwable ignored) {}
+        try { if (ringPlayer != null) { ringPlayer.stop(); ringPlayer.release(); } } catch (Throwable ignored) {}
+        ringPlayer = null;
     }
 
     private void vibrate(boolean on) {
         try {
+            if (vibrator == null) vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
             if (vibrator == null || !vibrator.hasVibrator()) return;
-            if (on) {
-                long[] pattern = {0, 800, 600, 800, 600};
-                if (Build.VERSION.SDK_INT >= 26) {
-                    vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0));
-                } else {
-                    vibrator.vibrate(pattern, 0);
-                }
-            } else {
-                vibrator.cancel();
-            }
+            if (!on) { vibrator.cancel(); return; }
+            int mode = sp.getInt("vib_mode", 0);
+            if (mode == 2) return;
+            long[] pattern = mode == 0 ? new long[]{0, 800, 600, 800, 600} : new long[]{0, 220, 240, 220, 240};
+            if (Build.VERSION.SDK_INT >= 26) {
+                vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0));
+            } else vibrator.vibrate(pattern, 0);
         } catch (Throwable ignored) {}
     }
 
     private void speak(String text) {
         if (ttsReady) {
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "simcall");
+            try { tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "simcall"); } catch (Throwable ignored) {}
         }
+    }
+
+    /** 通话底噪：程序生成的极低音量白噪，让通话更像真的 */
+    private void startNoise() {
+        stopNoise();
+        try {
+            final int rate = 22050;
+            final int min = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            noise = new AudioTrack(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
+                    new AudioFormat.Builder().setSampleRate(rate)
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),
+                    Math.max(min, 4096), AudioTrack.MODE_STREAM, AudioManager.AUDIO_SESSION_ID_GENERATE);
+            noise.setVolume(0.04f);
+            noise.play();
+            new Thread(() -> {
+                Random r = new Random();
+                short[] buf = new short[1024];
+                while (noise != null && noise.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) {
+                    for (int i = 0; i < buf.length; i++) buf[i] = (short) (r.nextInt(1600) - 800);
+                    try { noise.write(buf, 0, buf.length); } catch (Throwable t) { break; }
+                }
+            }, "ik-call-noise").start();
+        } catch (Throwable ignored) {}
+    }
+
+    private void stopNoise() {
+        try {
+            if (noise != null) { noise.stop(); noise.release(); }
+        } catch (Throwable ignored) {}
+        noise = null;
+    }
+
+    private String groupNumber(String num) {
+        String digits = num.replaceAll("[^0-9+]", "");
+        if (digits.length() == 11) return digits.substring(0, 3) + " " + digits.substring(3, 7) + " " + digits.substring(7);
+        if (digits.length() > 7) return digits.substring(0, 3) + " " + digits.substring(3);
+        return num;
+    }
+
+    private void refreshAccountState() {
+        if (accountState == null) return;
+        try {
+            boolean registered = SimCallConnectionService.ensureRegistered(this);
+            TelecomManager tm = (TelecomManager) getSystemService(Context.TELECOM_SERVICE);
+            PhoneAccountHandle h = SimCallConnectionService.handle(this);
+            PhoneAccount acc = tm == null ? null : tm.getPhoneAccount(h);
+            boolean selfManaged = acc != null && (acc.getCapabilities() & PhoneAccount.CAPABILITY_SELF_MANAGED) != 0;
+            if (registered && acc != null && (acc.isEnabled() || selfManaged)) {
+                accountState.setTextColor(0xFF16A34A);
+                accountState.setText("★ 系统通话账号已注册并启用 · " + SimCallConnectionService.accountLabel(this)
+                        + " · 来电会走系统电话界面");
+            } else if (registered) {
+                accountState.setTextColor(0xFFF59E0B);
+                accountState.setText("● 系统账号已注册，但系统里未启用 · 点此去启用");
+            } else {
+                accountState.setTextColor(0xFF7E93AA);
+                accountState.setText("● 当前为本机模式 · 点此注册系统通话账号");
+            }
+            if (sysBtn != null) {
+                sysBtn.setText(registered ? "打开系统通话账号设置" : "注册系统通话账号");
+            }
+        } catch (Throwable t) {
+            accountState.setTextColor(0xFF7E93AA);
+            accountState.setText("● 当前为本机模式 · 点此注册系统通话账号");
+        }
+    }
+
+    private void openSystemPhoneAccounts() {
+        SimCallConnectionService.ensureRegistered(this);
+        try {
+            Intent i = new Intent("android.telecom.action.CHANGE_PHONE_ACCOUNTS");
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Throwable t) {
+            try {
+                startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private void createShortcut() {
+        try {
+            if (Build.VERSION.SDK_INT < 25) return;
+            ShortcutManager sm = (ShortcutManager) getSystemService(SHORTCUT_SERVICE);
+            if (sm == null) return;
+            Intent i = new Intent(this, SimCallActivity.class);
+            i.setAction(Intent.ACTION_VIEW);
+            i.putExtra("quick", true);
+            ShortcutInfo si = new ShortcutInfo.Builder(this, "ik_simcall_quick")
+                    .setShortLabel("模拟来电")
+                    .setLongLabel("一键模拟来电")
+                    .setIcon(Icon.createWithResource(this, R.drawable.ic_launcher))
+                    .setIntent(i)
+                    .build();
+            List<ShortcutInfo> list = new ArrayList<>();
+            list.add(si);
+            sm.setDynamicShortcuts(list);
+        } catch (Throwable ignored) {}
     }
 
     @Override public void onInit(int status) {
@@ -461,13 +1165,31 @@ public class SimCallActivity extends Activity implements TextToSpeech.OnInitList
         }
     }
 
+    @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (callLayer != null && callLayer.getVisibility() == View.VISIBLE) {
+            if (keyCode == KeyEvent.KEYCODE_VOLUME_UP && ringing) { acceptCall(); return true; }
+            if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && ringing) { hangUp(true); return true; }
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (intent != null && intent.getBooleanExtra("incoming", false)) {
-            String n = intent.getStringExtra("name");
-            String num = intent.getStringExtra("number");
-            showIncomingUi(n, num);
+            showIncomingUi(intent.getStringExtra("name"), intent.getStringExtra("number"));
         }
+    }
+
+    private void showIncomingUi(String name, String number) {
+        if (name == null || name.isEmpty()) name = number != null ? number : "未知号码";
+        pendingName = name;
+        pendingNumber = number == null ? "" : number;
+        callName.setText(name);
+        callNumber.setText(groupNumber(pendingNumber));
+        avatar.setText(name.substring(0, 1));
+        callNumber.setVisibility(View.VISIBLE);
+        connected = false;
+        showIncoming();
     }
 
     @Override protected void onResume() {
@@ -476,19 +1198,65 @@ public class SimCallActivity extends Activity implements TextToSpeech.OnInitList
     }
 
     @Override protected void onDestroy() {
+        if (INSTANCE == this) INSTANCE = null;
         ui.removeCallbacksAndMessages(null);
         stopRing();
+        stopNoise();
         vibrate(false);
         if (tts != null) { try { tts.stop(); tts.shutdown(); } catch (Throwable ignored) {} }
+        if (tone != null) { try { tone.release(); } catch (Throwable ignored) {} }
         super.onDestroy();
     }
+
+    // ===================== 小部件 =====================
 
     private TextView label(String text) {
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextColor(0xFFB9C7D6);
+        tv.setTextColor(Tools.subTextColor(this));
         tv.setTextSize(12);
         tv.setPadding(0, dp(12), 0, dp(6));
+        return tv;
+    }
+
+    private EditText input(String value, int type) {
+        EditText et = new EditText(this);
+        et.setText(value);
+        et.setTextColor(Tools.textColor(this));
+        et.setTextSize(15);
+        et.setSingleLine(true);
+        et.setInputType(type);
+        et.setBackground(Tools.liquidGlassCard(this, 14));
+        et.setPadding(dp(14), dp(11), dp(14), dp(11));
+        return et;
+    }
+
+    private TextView chip(String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(12);
+        tv.setTextColor(Tools.textColor(this));
+        tv.setGravity(Gravity.CENTER);
+        tv.setPadding(dp(10), dp(8), dp(10), dp(8));
+        tv.setBackground(Tools.liquidGlassCard(this, 12));
+        return tv;
+    }
+
+    private TextView sw(String text, boolean initial, View.OnClickListener flip) {
+        final TextView tv = new TextView(this);
+        tv.setText((initial ? "☑ " : "☐ ") + text);
+        tv.setTextSize(13);
+        tv.setTextColor(Tools.textColor(this));
+        tv.setPadding(dp(12), dp(10), dp(12), dp(10));
+        tv.setBackground(Tools.glassCard(this, 12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(4);
+        tv.setLayoutParams(lp);
+        tv.setOnClickListener(v -> {
+            flip.onClick(v);
+            boolean now = !tv.getText().toString().startsWith("☑");
+            tv.setText((now ? "☑ " : "☐ ") + text);
+        });
         return tv;
     }
 
@@ -496,60 +1264,54 @@ public class SimCallActivity extends Activity implements TextToSpeech.OnInitList
         TextView ret = new TextView(this);
         ret.setText(glyph + "\n" + label);
         ret.setTextColor(Color.WHITE);
-        ret.setTextSize(15);
+        ret.setTextSize(14);
         ret.setGravity(Gravity.CENTER);
-        GradientDrawable b2 = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{lighten(color), color});
-        b2.setShape(GradientDrawable.OVAL);
-        ret.setBackground(b2);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(color);
+        ret.setBackground(g);
+        ret.setLineSpacing(dp(2), 1f);
         return ret;
     }
 
     private TextView smallBtn(String text) {
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextColor(Color.WHITE);
         tv.setTextSize(12);
+        tv.setTextColor(Color.WHITE);
         tv.setGravity(Gravity.CENTER);
-        tv.setPadding(dp(16), dp(9), dp(16), dp(9));
-        tv.setBackground(glass(0x22FFFFFF, 14));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-        lp.rightMargin = dp(18);
+        tv.setPadding(dp(12), dp(9), dp(12), dp(9));
+        tv.setBackground(Tools.glassCard(this, 16));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+        lp.setMargins(dp(3), 0, dp(3), 0);
         tv.setLayoutParams(lp);
         return tv;
     }
 
-    private GradientDrawable glass(int color, int radius) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{color, blend(color, 0x22000000)});
-        g.setCornerRadius(dp(radius));
-        g.setStroke(dp(1), 0x33FFFFFF);
-        return g;
-    }
-
-    private static int blend(int c, int overlay) {
-        int a = (c >>> 24) & 0xFF, r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
-        int oa = (overlay >>> 24) & 0xFF;
-        float f = oa / 255f;
-        r = (int) (r * (1 - f)); g = (int) (g * (1 - f)); b = (int) (b * (1 - f));
-        return (a << 24) | (r << 16) | (g << 8) | b;
-    }
-
-    private static int lighten(int c) {
-        int r = Math.min(255, ((c >> 16) & 0xFF) + 45);
-        int g = Math.min(255, ((c >> 8) & 0xFF) + 45);
-        int b = Math.min(255, (c & 0xFF) + 45);
-        return 0xFF000000 | (r << 16) | (g << 8) | b;
-    }
-
-    private LinearLayout.LayoutParams lp(int w, int h, int top, int bottom) {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
-        p.topMargin = dp(top);
-        p.bottomMargin = dp(bottom);
-        return p;
-    }
+    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    /** 信号格：纯装饰动画 */
+    class SignalView extends View {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private long t0 = System.currentTimeMillis();
+
+        SignalView(Context c) { super(c); p.setColor(0xFF7DD3FC); }
+
+        @Override protected void onDraw(Canvas canvas) {
+            int bars = 4;
+            float w = getWidth() / (bars * 2f);
+            int active = 1 + (int) ((System.currentTimeMillis() - t0) / 900 % bars);
+            for (int i = 0; i < bars; i++) {
+                float h = getHeight() * (0.3f + i * 0.2f);
+                p.setAlpha(i < active ? 255 : 70);
+                canvas.drawRoundRect(new RectF(i * w * 2 + w / 2, getHeight() - h,
+                        i * w * 2 + w * 1.5f, getHeight()), w / 3, w / 3, p);
+            }
+            postInvalidateDelayed(500);
+        }
     }
 }

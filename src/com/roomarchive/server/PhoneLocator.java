@@ -52,7 +52,7 @@ public class PhoneLocator {
         }
         loadTried = true;
         try {
-            InputStream is = ctx.getAssets().open(ASSET);
+            InputStream is = PluginManager.open(ctx, "phonelookup", ASSET);
             ByteArrayOutputStream bos = new ByteArrayOutputStream((int) 5_000_000);
             byte[] buf = new byte[16384];
             int r;

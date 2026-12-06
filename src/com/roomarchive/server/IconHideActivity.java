@@ -1,0 +1,1115 @@
+package com.roomarchive.server;
+
+import android.app.AlertDialog;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * 图标隐身：停用第三方应用的桌面入口（activity），图标从桌面消失，
+ * 但包和全部数据都保留，可以直接从 IK 内部按组件名拉起。
+ *
+ * 第三方应用需要 Shizuku / 内置特权提供的 shell 身份执行 pm；
+ * IK 自己的图标则用 activity-alias 开关完成，不需要任何权限。
+ * 自己的恢复入口：常驻通知 + 拨号 *#*#9527#*#*。
+ */
+public class IconHideActivity extends BaseActivity {
+
+    private static final String PREF = "ik_icon_hide";
+    private static final String KEY_HIDDEN = "hidden_pkgs";
+    /** 用 pm hide 整包隐藏，桌面、设置应用列表、最近任务都看不到。 */
+    private static final String KEY_PKG_HIDDEN = "pkg_hidden";
+    /** 用 pm disable-user 整包停用，作为整包隐藏失败后的第二层兜底。 */
+    private static final String KEY_PKG_DISABLED = "pkg_disabled";
+    private static final String KEY_SELF = "self_hidden";
+    private static final String KEY_SELF_ALIAS = "self_alias";
+    private static final String KEY_TEMP = "temp_pkgs";
+    private static final String NOTIFY_CHANNEL = "ikhide";
+    private static final int NOTIFY_ID = 1001;
+    static final String ACTION_RESTORE_ICON = "com.roomarchive.server.RESTORE_ICON";
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final List<AppEntry> allApps = new ArrayList<>();
+    private boolean loading = false;
+    private String query = "";
+
+    private LinearLayout hiddenBox, appsBox;
+    private TextView hiddenCount, selfStatus, selfButton, emptyHidden, emptyApps;
+    private EditText search;
+
+    private static final class AppEntry {
+        String pkg;
+        String label;
+        Drawable icon;
+        boolean system;
+        final List<ComponentName> comps = new ArrayList<>();
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        P0.attach(this, "图标隐身");
+        buildUi();
+        loadApps();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshSelf();
+        rehideTemp();
+        if (!loading) loadApps();
+    }
+
+    private void buildUi() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackground(Tools.bgWithGlow(this));
+        scroll.setFillViewport(true);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(20), dp(16), dp(28));
+
+        TextView title = Tools.pageTitle(this, "图标隐身");
+        title.setGravity(Gravity.CENTER);
+        root.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText("桌面/抽屉消失 · 第三方连设置列表一起隐藏 · IK 内可打开");
+        sub.setTextSize(12);
+        sub.setTextColor(Tools.subTextColor(this));
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, dp(6), 0, dp(14));
+        root.addView(sub);
+
+        root.addView(buildSelfCard(), lp(0));
+        root.addView(buildHiddenCard(), lp(12));
+        root.addView(buildAppsCard(), lp(12));
+
+        scroll.addView(root);
+        setContentView(scroll);
+    }
+
+    private LinearLayout card(int radius) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(Tools.glassCard(this, radius));
+        c.setPadding(dp(16), dp(16), dp(16), dp(16));
+        return c;
+    }
+
+    private LinearLayout buildSelfCard() {
+        LinearLayout card = card(22);
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView glyph = new TextView(this);
+        glyph.setText("◈");
+        glyph.setTextSize(24);
+        glyph.setTextColor(Tools.accentColor(this));
+        glyph.setGravity(Gravity.CENTER);
+        glyph.setBackground(Tools.iconTile(this, Tools.accentColor(this), 44, 14));
+        head.addView(glyph, new LinearLayout.LayoutParams(dp(44), dp(44)));
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(12), 0, 0, 0);
+        TextView name = new TextView(this);
+        name.setText("IK工具箱（本应用）");
+        name.setTextSize(16);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setTextColor(Tools.textColor(this));
+        texts.addView(name);
+        selfStatus = new TextView(this);
+        selfStatus.setTextSize(12);
+        selfStatus.setTextColor(Tools.subTextColor(this));
+        selfStatus.setPadding(0, dp(3), 0, 0);
+        texts.addView(selfStatus);
+        head.addView(texts, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(head);
+
+        selfButton = new TextView(this);
+        selfButton.setTextSize(14);
+        selfButton.setTypeface(Typeface.DEFAULT_BOLD);
+        selfButton.setGravity(Gravity.CENTER);
+        selfButton.setPadding(0, dp(12), 0, dp(12));
+        selfButton.setClickable(true);
+        selfButton.setOnClickListener(v -> {
+            if (isSelfHidden(this)) {
+                if (restoreSelf(this)) {
+                    Toast.makeText(this, "桌面图标已恢复", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, "恢复失败，试试拨号 *#*#9527#*#*", Toast.LENGTH_LONG).show();
+                }
+                refreshSelf();
+            } else {
+                confirmHideSelf();
+            }
+        });
+        card.addView(selfButton, topLp(12));
+
+        TextView tip = new TextView(this);
+        tip.setText("IK 自己：桌面和抽屉会消失，设置应用列表仍会留一条（Android 限制，普通权限抹不掉）。恢复靠常驻通知或拨 *#*#9527#*#*；旧快捷方式会自动尝试删除，删不掉的长按删一次。");
+        tip.setTextSize(11);
+        tip.setTextColor(Tools.subTextColor(this));
+        tip.setLineSpacing(dp(2), 1.0f);
+        tip.setPadding(0, dp(10), 0, 0);
+        card.addView(tip);
+        return card;
+    }
+
+    private LinearLayout buildHiddenCard() {
+        LinearLayout card = card(20);
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(Tools.sectionTitle(this, "已隐藏"), new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        hiddenCount = new TextView(this);
+        hiddenCount.setTextSize(12);
+        hiddenCount.setTextColor(Tools.subTextColor(this));
+        titleRow.addView(hiddenCount);
+
+        TextView export = new TextView(this);
+        export.setText("导出清单");
+        export.setTextSize(11);
+        export.setTextColor(Tools.accentColor(this));
+        export.setPadding(dp(10), dp(4), dp(2), dp(4));
+        export.setClickable(true);
+        export.setOnClickListener(v -> {
+            Set<String> hs = hiddenPrefs().getStringSet(KEY_HIDDEN,
+                    new java.util.HashSet<String>());
+            StringBuilder sb = new StringBuilder("IK工具箱 隐身清单\n");
+            for (String p : hs) sb.append(p).append("\n");
+            sb.append("\n恢复命令：\n");
+            for (String p : hs) sb.append("pm enable ").append(p).append("\n");
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("ik_hide", sb.toString()));
+                Toast.makeText(this, "已复制 " + hs.size() + " 个包的清单", Toast.LENGTH_SHORT).show();
+            }
+        });
+        titleRow.addView(export);
+        card.addView(titleRow);
+
+        hiddenBox = new LinearLayout(this);
+        hiddenBox.setOrientation(LinearLayout.VERTICAL);
+        card.addView(hiddenBox, topLp(8));
+
+        TextView note = new TextView(this);
+        note.setText("第三方应用优先用 pm hide 整包隐藏，桌面、设置列表、最近任务都看不到；从 IK 点「打开」会临时恢复，回到 IK 自动重新隐藏。目标应用运行中会被结束进程，下次是冷启动。");
+        note.setTextSize(11);
+        note.setTextColor(Tools.subTextColor(this));
+        note.setLineSpacing(dp(2), 1.0f);
+        note.setPadding(0, dp(10), 0, 0);
+        card.addView(note);
+        return card;
+    }
+
+    private LinearLayout buildAppsCard() {
+        LinearLayout card = card(20);
+        card.addView(Tools.sectionTitle(this, "可隐藏的应用"));
+
+        search = new EditText(this);
+        search.setHint("搜应用名或包名");
+        search.setTextSize(13);
+        search.setTextColor(Tools.textColor(this));
+        search.setHintTextColor(Tools.subTextColor(this));
+        search.setSingleLine(true);
+        search.setPadding(dp(14), dp(10), dp(14), dp(10));
+        search.setBackground(Tools.glassCard(this, 18));
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
+            @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
+                query = s == null ? "" : s.toString().trim().toLowerCase(Locale.US);
+                renderApps();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        card.addView(search, topLp(10));
+
+        appsBox = new LinearLayout(this);
+        appsBox.setOrientation(LinearLayout.VERTICAL);
+        card.addView(appsBox, topLp(8));
+
+        emptyApps = new TextView(this);
+        emptyApps.setTextSize(12);
+        emptyApps.setTextColor(Tools.subTextColor(this));
+        emptyApps.setGravity(Gravity.CENTER);
+        emptyApps.setPadding(0, dp(18), 0, dp(8));
+        card.addView(emptyApps);
+        return card;
+    }
+
+    /** 读已装应用（含被隐藏的组件，否则恢复时找不到组件名）。 */
+    private void loadApps() {
+        if (loading) return;
+        loading = true;
+        new Thread(() -> {
+            final List<AppEntry> result = new ArrayList<>();
+            try {
+                PackageManager pm = getPackageManager();
+                Intent main = new Intent(Intent.ACTION_MAIN);
+                main.addCategory(Intent.CATEGORY_LAUNCHER);
+                List<ResolveInfo> list = pm.queryIntentActivities(main,
+                        PackageManager.MATCH_DISABLED_COMPONENTS);
+                Map<String, AppEntry> map = new LinkedHashMap<>();
+                for (ResolveInfo ri : list) {
+                    if (ri.activityInfo == null) continue;
+                    String pkg = ri.activityInfo.packageName;
+                    if (pkg == null || pkg.equals(getPackageName())) continue;
+                    AppEntry e = map.get(pkg);
+                    if (e == null) {
+                        e = new AppEntry();
+                        e.pkg = pkg;
+                        try {
+                            e.label = ri.loadLabel(pm).toString();
+                        } catch (Throwable t) {
+                            e.label = pkg;
+                        }
+                        try {
+                            e.icon = ri.loadIcon(pm);
+                        } catch (Throwable ignored) {}
+                        ApplicationInfo ai = ri.activityInfo.applicationInfo;
+                        e.system = ai != null
+                                && (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                                && (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0;
+                        map.put(pkg, e);
+                    }
+                    ComponentName cn = new ComponentName(pkg, ri.activityInfo.name);
+                    if (!e.comps.contains(cn)) e.comps.add(cn);
+                }
+                result.addAll(map.values());
+                Collections.sort(result, new Comparator<AppEntry>() {
+                    @Override public int compare(AppEntry a, AppEntry b) {
+                        return a.label.compareToIgnoreCase(b.label);
+                    }
+                });
+            } catch (Throwable ignored) {}
+            ui.post(() -> {
+                allApps.clear();
+                allApps.addAll(result);
+                loading = false;
+                syncHiddenPrefs();
+                renderAll();
+            });
+        }, "ik-iconhide-load").start();
+    }
+
+    /** 应用被卸载后，把 prefs 里的死条目清掉。 */
+    private void syncHiddenPrefs() {
+        Set<String> hidden = hiddenPrefs().getStringSet(KEY_HIDDEN,
+                new LinkedHashSet<String>());
+        Set<String> alive = new LinkedHashSet<>();
+        for (String pkg : hidden) {
+            boolean found = false;
+            for (AppEntry e : allApps) {
+                if (e.pkg.equals(pkg)) { found = true; break; }
+            }
+            if (!found) {
+                // pm hide 之后应用不会出现在普通 query 结果里，但包还在。
+                try {
+                    getPackageManager().getPackageInfo(pkg,
+                            PackageManager.MATCH_UNINSTALLED_PACKAGES
+                                    | PackageManager.MATCH_DISABLED_COMPONENTS);
+                    found = true;
+                } catch (Throwable ignored) {}
+            }
+            if (found) alive.add(pkg);
+        }
+        if (alive.size() != hidden.size()) {
+            hiddenPrefs().edit().putStringSet(KEY_HIDDEN, alive).apply();
+        }
+    }
+
+    private void renderAll() {
+        renderHidden();
+        renderApps();
+    }
+
+    private void renderHidden() {
+        hiddenBox.removeAllViews();
+        Set<String> hidden = hiddenPrefs().getStringSet(KEY_HIDDEN,
+                new LinkedHashSet<String>());
+        hiddenCount.setText(hidden.isEmpty() ? "" : hidden.size() + " 个");
+
+        if (hidden.isEmpty()) {
+            emptyHidden = new TextView(this);
+            emptyHidden.setText("还没有隐藏的应用\n隐藏后图标从桌面消失，在这里点「打开」照样进");
+            emptyHidden.setTextSize(12);
+            emptyHidden.setTextColor(Tools.subTextColor(this));
+            emptyHidden.setGravity(Gravity.CENTER);
+            emptyHidden.setLineSpacing(dp(2), 1.0f);
+            emptyHidden.setPadding(0, dp(16), 0, dp(6));
+            hiddenBox.addView(emptyHidden);
+            return;
+        }
+
+        for (String pkg : hidden) {
+            AppEntry e = findApp(pkg);
+            if (e == null) {
+                e = new AppEntry();
+                e.pkg = pkg;
+                e.label = pkg;
+            }
+            hiddenBox.addView(buildRow(e, true), topLp(8));
+        }
+    }
+
+    private void renderApps() {
+        if (appsBox == null) return;
+        appsBox.removeAllViews();
+        Set<String> hidden = hiddenPrefs().getStringSet(KEY_HIDDEN,
+                new LinkedHashSet<String>());
+
+        int shown = 0;
+        for (AppEntry e : allApps) {
+            if (hidden.contains(e.pkg)) continue;
+            if (query.length() > 0
+                    && !e.label.toLowerCase(Locale.US).contains(query)
+                    && !e.pkg.toLowerCase(Locale.US).contains(query)) continue;
+            appsBox.addView(buildRow(e, false), topLp(8));
+            shown++;
+        }
+
+        if (shown == 0) {
+            emptyApps.setVisibility(View.VISIBLE);
+            emptyApps.setText(query.length() > 0 ? "没搜到" : (loading ? "正在读取应用…" : "没有可隐藏的应用"));
+        } else {
+            emptyApps.setVisibility(View.GONE);
+            emptyApps.setText("");
+        }
+    }
+
+    private View buildRow(AppEntry e, boolean hidden) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(Tools.glassCard(this, 16));
+        row.setPadding(dp(10), dp(10), dp(10), dp(10));
+
+        ImageView icon = new ImageView(this);
+        if (e.icon != null) icon.setImageDrawable(e.icon);
+        row.addView(icon, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(10), 0, dp(6), 0);
+        TextView label = new TextView(this);
+        label.setText(e.label + (e.system ? "  ·  系统" : ""));
+        label.setTextSize(14);
+        label.setTypeface(Typeface.DEFAULT_BOLD);
+        label.setTextColor(Tools.textColor(this));
+        label.setSingleLine(true);
+        texts.addView(label);
+        TextView pkg = new TextView(this);
+        boolean temp = hidden && hiddenPrefs().getStringSet(KEY_TEMP,
+                new LinkedHashSet<String>()).contains(e.pkg);
+        boolean full = hidden && hiddenPrefs().getStringSet(KEY_PKG_HIDDEN,
+                new LinkedHashSet<String>()).contains(e.pkg);
+        pkg.setText(e.pkg + (hidden
+                ? (temp ? " · 临时恢复中" : (full ? " · 已完全隐藏" : " · 已隐藏"))
+                : ""));
+        pkg.setTextSize(10);
+        pkg.setTextColor(hidden ? Tools.accentColor(this) : Tools.subTextColor(this));
+        pkg.setSingleLine(true);
+        texts.addView(pkg);
+        row.addView(texts, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (hidden) {
+            TextView open = smallButton("打开", false);
+            open.setOnClickListener(v -> launchHidden(e));
+            row.addView(open, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)));
+            TextView restore = smallButton("恢复", true);
+            restore.setOnClickListener(v -> restoreApp(e));
+            row.addView(restore, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)));
+            ((LinearLayout.LayoutParams) restore.getLayoutParams()).leftMargin = dp(6);
+        } else {
+            TextView hide = smallButton("隐藏", true);
+            hide.setOnClickListener(v -> {
+                if (e.system) confirmHideSystem(e); else hideApp(e);
+            });
+            row.addView(hide, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)));
+        }
+        return row;
+    }
+
+    private TextView smallButton(String text, boolean filled) {
+        TextView b = new TextView(this);
+        b.setText(text);
+        b.setTextSize(12);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setGravity(Gravity.CENTER);
+        b.setTextColor(filled ? Color.WHITE : Tools.accentColor(this));
+        b.setPadding(dp(12), 0, dp(12), 0);
+        b.setBackground(Tools.pillButton(this, 34, filled));
+        b.setClickable(true);
+        Tools.addPressAnimation(b);
+        return b;
+    }
+
+    // ================= 第三方应用：隐藏 / 恢复 / 内部启动 =================
+
+    private void hideApp(AppEntry e) {
+        P0.confirm(this, "隐藏应用", "将隐藏「" + e.label + "」并从桌面/最近任务移除，目标应用会被结束进程。\n"
+                        + "需要时可在 IK 里点「打开」临时恢复，或点「恢复」彻底还原。",
+                () -> doHideApp(e));
+    }
+
+    private void doHideApp(AppEntry e) {
+        ensureShell(() -> runShell(() -> {
+            List<String> originalComps = componentNames(e.pkg);
+            // 先走整包隐藏：pm hide 之后桌面、设置应用列表、最近任务里都没有，
+            // 这才是“完全隐身”。失败再退回停用启动组件。
+            if (!e.system) {
+                String hide = ShizukuManager.execShell(this, new String[]{
+                        "pm", "hide", "--user", "0", e.pkg});
+                if (!failed(hide) && hide != null && !hide.contains("Exception")) {
+                    rememberHidden(e.pkg, KEY_PKG_HIDDEN);
+                    removeLauncherShortcuts(this, e.pkg, e.label, originalComps);
+                    P0.action("图标隐身", "整包隐藏", e.label + " · " + e.pkg);
+                    ui.post(() -> {
+                        toast("已完全隐藏「" + e.label + "」：桌面和设置里都看不到；从 IK 可打开/恢复");
+                        renderAll();
+                    });
+                    return;
+                }
+                Log.w("IconHide", "pm hide failed: " + brief(hide));
+            }
+
+            // 整包隐藏不行，再按启动组件禁用；逐个执行，避免最后一条成功掩盖前面的失败。
+            List<String> comps = originalComps;
+            if (comps.isEmpty()) {
+                if (e.system) {
+                    toast("这个系统应用没有可停用的桌面入口");
+                    return;
+                }
+                toast("找不到启动组件，试一下整包停用");
+                String dis = ShizukuManager.execShell(this, new String[]{
+                        "pm", "disable-user", "--user", "0", e.pkg});
+                if (!failed(dis)) {
+                    rememberHidden(e.pkg, KEY_PKG_DISABLED);
+                    removeLauncherShortcuts(this, e.pkg, e.label, originalComps);
+                    P0.action("图标隐身", "整包停用", e.label + " · " + e.pkg);
+                    ui.post(() -> {
+                        toast("已完全停用「" + e.label + "」，桌面图标已消失");
+                        renderAll();
+                    });
+                } else {
+                    showError("隐藏失败", dis);
+                }
+                return;
+            }
+
+            int ok = 0;
+            String lastError = null;
+            for (String c : comps) {
+                String out = ShizukuManager.execShell(this, new String[]{
+                        "pm", "disable-user", "--user", "0", c});
+                if (failed(out)) {
+                    // 有些 ROM 对组件级 disable-user 拦截，但对整包停用放行。
+                    lastError = out;
+                } else {
+                    ok++;
+                }
+            }
+            if (ok == 0 && !e.system) {
+                String dis = ShizukuManager.execShell(this, new String[]{
+                        "pm", "disable-user", "--user", "0", e.pkg});
+                if (!failed(dis)) {
+                    rememberHidden(e.pkg, KEY_PKG_DISABLED);
+                    removeLauncherShortcuts(this, e.pkg, e.label, originalComps);
+                    P0.action("图标隐身", "整包停用", e.label + " · " + e.pkg);
+                    ui.post(() -> {
+                        toast("已完全停用「" + e.label + "」，桌面图标已消失");
+                        renderAll();
+                    });
+                    return;
+                }
+                showError("隐藏失败：ROM 拦截了 shell 改组件状态", lastError);
+                return;
+            }
+            if (ok == 0) {
+                showError("隐藏失败", lastError);
+                return;
+            }
+            rememberHidden(e.pkg, null);
+            removeLauncherShortcuts(this, e.pkg, e.label, comps);
+            ui.post(() -> {
+                toast("已隐藏「" + e.label + "」，桌面图标会消失");
+                renderAll();
+            });
+        }));
+    }
+
+    private void rememberHidden(String pkg, String mode) {
+        Set<String> set = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_HIDDEN,
+                new LinkedHashSet<String>()));
+        set.add(pkg);
+        Set<String> temp = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_TEMP,
+                new LinkedHashSet<String>()));
+        temp.remove(pkg);
+        Set<String> pkgHidden = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_HIDDEN,
+                new LinkedHashSet<String>()));
+        Set<String> pkgDisabled = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_DISABLED,
+                new LinkedHashSet<String>()));
+        pkgHidden.remove(pkg);
+        pkgDisabled.remove(pkg);
+        if (KEY_PKG_HIDDEN.equals(mode)) pkgHidden.add(pkg);
+        if (KEY_PKG_DISABLED.equals(mode)) pkgDisabled.add(pkg);
+        hiddenPrefs().edit().putStringSet(KEY_HIDDEN, set)
+                .putStringSet(KEY_TEMP, temp)
+                .putStringSet(KEY_PKG_HIDDEN, pkgHidden)
+                .putStringSet(KEY_PKG_DISABLED, pkgDisabled).apply();
+    }
+
+    private void confirmHideSystem(AppEntry e) {
+        new AlertDialog.Builder(this)
+                .setTitle("隐藏系统应用？")
+                .setMessage("「" + e.label + "」是系统应用。只停用桌面入口，包和数据都保留，"
+                        + "随时可以在本页「恢复」。继续？")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("隐藏", (d, w) -> doHideApp(e))
+                .show();
+    }
+
+    private void restoreApp(AppEntry e) {
+        ensureShell(() -> runShell(() -> {
+            Set<String> pkgHidden = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_HIDDEN,
+                    new LinkedHashSet<String>()));
+            Set<String> pkgDisabled = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_DISABLED,
+                    new LinkedHashSet<String>()));
+            String out;
+            if (pkgHidden.contains(e.pkg)) {
+                out = ShizukuManager.execShell(this, new String[]{
+                        "pm", "unhide", "--user", "0", e.pkg});
+            } else if (pkgDisabled.contains(e.pkg)) {
+                out = ShizukuManager.execShell(this, new String[]{
+                        "pm", "enable", "--user", "0", e.pkg});
+            } else {
+                List<String> comps = componentNames(e.pkg);
+                if (comps.isEmpty()) {
+                    toast("找不到组件，可能应用已卸载");
+                    return;
+                }
+                StringBuilder cmd = new StringBuilder();
+                for (String c : comps) cmd.append("pm enable --user 0 ").append(q(c)).append("; ");
+                out = ShizukuManager.execShell(this, new String[]{"sh", "-c", cmd.toString()});
+            }
+            if (failed(out)) {
+                showError("恢复失败", out);
+                return;
+            }
+            Set<String> set = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_HIDDEN,
+                    new LinkedHashSet<String>()));
+            set.remove(e.pkg);
+            Set<String> temp = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_TEMP,
+                    new LinkedHashSet<String>()));
+            temp.remove(e.pkg);
+            pkgHidden.remove(e.pkg);
+            pkgDisabled.remove(e.pkg);
+            hiddenPrefs().edit().putStringSet(KEY_HIDDEN, set)
+                    .putStringSet(KEY_TEMP, temp)
+                    .putStringSet(KEY_PKG_HIDDEN, pkgHidden)
+                    .putStringSet(KEY_PKG_DISABLED, pkgDisabled).apply();
+            ui.post(() -> {
+                toast("已恢复「" + e.label + "」");
+                renderAll();
+            });
+        }));
+    }
+
+    /**
+     * 从 IK 内部启动被隐藏的应用。
+     *
+     * Android 不允许显式启动被停用的组件，而停用/启用组件都会触发 PMS 杀进程，
+     * 所以这里采用“临时恢复”策略：enable 组件 -> am start 拉起 -> 回到 IK 时再自动 disable。
+     * 应用使用期间桌面图标会短暂回来，回到 IK 后立刻消失，应用本体不受影响。
+     */
+    private void launchHidden(AppEntry e) {
+        ensureShell(() -> runShell(() -> {
+            Set<String> pkgHidden = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_HIDDEN,
+                    new LinkedHashSet<String>()));
+            Set<String> pkgDisabled = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_DISABLED,
+                    new LinkedHashSet<String>()));
+            String launch;
+            String back;
+            if (pkgHidden.contains(e.pkg)) {
+                launch = "pm unhide --user 0 " + q(e.pkg) + "; "
+                        + "monkey -p " + q(e.pkg) + " -c android.intent.category.LAUNCHER 1";
+                back = "pm hide --user 0 " + q(e.pkg);
+            } else if (pkgDisabled.contains(e.pkg)) {
+                launch = "pm enable --user 0 " + q(e.pkg) + "; "
+                        + "monkey -p " + q(e.pkg) + " -c android.intent.category.LAUNCHER 1";
+                back = "pm disable-user --user 0 " + q(e.pkg);
+            } else {
+                List<String> comps = componentNames(e.pkg);
+                if (comps.isEmpty()) {
+                    toast("找不到启动组件");
+                    return;
+                }
+                String primary = comps.get(0);
+                StringBuilder cmd = new StringBuilder();
+                for (String c : comps) cmd.append("pm enable --user 0 ").append(q(c)).append("; ");
+                cmd.append("am start --user 0 -n ").append(q(primary));
+                launch = cmd.toString();
+                StringBuilder backCmd = new StringBuilder();
+                for (String c : comps) backCmd.append("pm disable-user --user 0 ").append(q(c)).append("; ");
+                back = backCmd.toString();
+            }
+            String out = ShizukuManager.execShell(this, new String[]{"sh", "-c", launch});
+            if (failed(out)) {
+                // 启动失败就把隐藏状态加回去，保持桌面不可见。
+                ShizukuManager.execShell(this, new String[]{"sh", "-c", back});
+                showError("启动失败", out);
+                return;
+            }
+            Set<String> temp = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_TEMP,
+                    new LinkedHashSet<String>()));
+            temp.add(e.pkg);
+            hiddenPrefs().edit().putStringSet(KEY_TEMP, temp).apply();
+            ui.post(() -> {
+                toast("正在打开「" + e.label + "」，回到 IK 会自动重新隐藏");
+                renderAll();
+            });
+        }));
+    }
+
+    /** 回到 IK 时，把临时恢复过图标的隐藏应用重新停用。 */
+    private void rehideTemp() {
+        final Set<String> temp = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_TEMP,
+                new LinkedHashSet<String>()));
+        if (temp.isEmpty()) return;
+        if (!ShizukuManager.isConnected() || !ShizukuManager.isAuthorized()) return;
+        new Thread(() -> {
+            Set<String> hidden = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_HIDDEN,
+                    new LinkedHashSet<String>()));
+            Set<String> pkgHidden = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_HIDDEN,
+                    new LinkedHashSet<String>()));
+            Set<String> pkgDisabled = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_DISABLED,
+                    new LinkedHashSet<String>()));
+            for (String pkg : temp) {
+                if (!hidden.contains(pkg)) continue;
+                String cmd;
+                if (pkgHidden.contains(pkg)) {
+                    cmd = "pm hide --user 0 " + q(pkg);
+                } else if (pkgDisabled.contains(pkg)) {
+                    cmd = "pm disable-user --user 0 " + q(pkg);
+                } else {
+                    List<String> comps = componentNames(pkg);
+                    StringBuilder sb = new StringBuilder();
+                    for (String c : comps) sb.append("pm disable-user --user 0 ").append(q(c)).append("; ");
+                    if (sb.length() == 0) continue;
+                    cmd = sb.toString();
+                }
+                ShizukuManager.execShell(this, new String[]{"sh", "-c", cmd});
+            }
+            hiddenPrefs().edit().remove(KEY_TEMP).apply();
+            ui.post(this::renderAll);
+        }, "ik-iconhide-rehide").start();
+    }
+
+    private List<String> componentNames(String pkg) {
+        List<String> list = new ArrayList<>();
+        try {
+            Intent i = new Intent(Intent.ACTION_MAIN);
+            i.addCategory(Intent.CATEGORY_LAUNCHER);
+            i.setPackage(pkg);
+            List<ResolveInfo> ris = getPackageManager().queryIntentActivities(i,
+                    PackageManager.MATCH_DISABLED_COMPONENTS);
+            for (ResolveInfo ri : ris) {
+                if (ri.activityInfo == null) continue;
+                list.add(pkg + "/" + ri.activityInfo.name);
+            }
+        } catch (Throwable ignored) {}
+        return list;
+    }
+
+    /**
+     * 尝试通知桌面删除旧快捷方式。禁用组件后，部分桌面会把旧快捷方式点成“应用详情”；
+     * 这里在隐藏前先广播移除，能删掉的 ROM 就不会再残留。
+     */
+    private static void removeLauncherShortcuts(Context c, String pkg, String label, List<String> comps) {
+        try {
+            List<String> targets = new ArrayList<>();
+            List<String> names = new ArrayList<>();
+            if (comps != null && !comps.isEmpty()) {
+                for (String full : comps) {
+                    String cls = full.substring(full.indexOf('/') + 1);
+                    targets.add(cls);
+                    names.add(label);
+                }
+            } else if (c.getPackageName().equals(pkg)) {
+                for (Object[] p : SkinActivity.PRESETS) {
+                    targets.add(pkg + ".alias." + p[0]);
+                    // Default 在 Manifest 里的 label 是「IK工具箱」，不是皮肤页的说明文案。
+                    names.add("Default".equals(p[0]) ? "IK工具箱" : (String) p[1]);
+                }
+            }
+            for (int i = 0; i < targets.size(); i++) {
+                String cls = targets.get(i);
+                if (cls.startsWith(pkg)) cls = cls.substring(pkg.length());
+                Intent target = new Intent(Intent.ACTION_MAIN);
+                target.addCategory(Intent.CATEGORY_LAUNCHER);
+                target.setClassName(pkg, cls);
+                Intent remove = new Intent("com.android.launcher.action.UNINSTALL_SHORTCUT");
+                remove.putExtra(Intent.EXTRA_SHORTCUT_NAME, names.get(i));
+                remove.putExtra(Intent.EXTRA_SHORTCUT_INTENT, target);
+                remove.putExtra("duplicate", false);
+                c.sendBroadcast(remove);
+                Intent remove2 = new Intent("com.android.launcher.action.REMOVE_SHORTCUT");
+                remove2.putExtra(Intent.EXTRA_SHORTCUT_NAME, names.get(i));
+                remove2.putExtra(Intent.EXTRA_SHORTCUT_INTENT, target);
+                c.sendBroadcast(remove2);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private AppEntry findApp(String pkg) {
+        for (AppEntry e : allApps) if (e.pkg.equals(pkg)) return e;
+        return null;
+    }
+
+    // ================= 自己的图标：alias 开关 + 通知/拨号恢复 =================
+
+    static boolean isSelfHidden(Context c) {
+        return c.getSharedPreferences(PREF, 0).getBoolean(KEY_SELF, false);
+    }
+
+    private static String currentSkinAlias(Context c) {
+        return c.getSharedPreferences("ik_skin", 0).getString("alias", "Default");
+    }
+
+    /** 隐藏自己：关掉所有 launcher alias，桌面图标消失；Splash 仍然可以被显式启动。 */
+    private static boolean hideSelf(Context c) {
+        boolean allDisabled = false;
+        try {
+            PackageManager pm = c.getPackageManager();
+            String pkg = c.getPackageName();
+            String alias = currentSkinAlias(c);
+            SharedPreferences sp = c.getSharedPreferences(PREF, 0);
+            sp.edit().putString(KEY_SELF_ALIAS, alias).putBoolean(KEY_SELF, true).apply();
+            // 先广播删掉桌面旧快捷方式，再停 alias；否则旧快捷方式点开会被系统导向应用详情。
+            removeLauncherShortcuts(c, pkg, null, null);
+            removeSplashShortcuts(c);
+            for (Object[] p : SkinActivity.PRESETS) {
+                pm.setComponentEnabledSetting(
+                        new ComponentName(pkg, pkg + ".alias." + p[0]),
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP);
+            }
+            // 校验：某些 ROM 上 setComponentEnabledSetting 会静默失败，必须回读状态。
+            int left = 0;
+            for (Object[] p : SkinActivity.PRESETS) {
+                ComponentName cn = new ComponentName(pkg, pkg + ".alias." + p[0]);
+                if (pm.getComponentEnabledSetting(cn) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+                    // 第二层兜底：有 Shizuku/特权时用 shell 再停一次。
+                    try {
+                        ShizukuManager.execShell(c, new String[]{"pm", "disable-user", "--user", "0", cn.flattenToString()});
+                    } catch (Throwable ignored) { }
+                    if (pm.getComponentEnabledSetting(cn) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) left++;
+                }
+            }
+            allDisabled = left == 0;
+            // 有些桌面要等进程重启才重新读组件状态；状态确认全关后主动退出，
+            // 让桌面立刻刷新，避免“设置已隐藏但图标还挂着”。
+            if (allDisabled) {
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                    try { android.os.Process.killProcess(android.os.Process.myPid()); } catch (Throwable ignored) { }
+                }, 1200);
+            } else {
+                sp.edit().putBoolean(KEY_SELF, false).apply();
+            }
+            // 有些桌面会延迟重建快捷方式，停用后再补一次。
+            removeLauncherShortcuts(c, pkg, null, null);
+            showRecoveryNotification(c);
+            return allDisabled;
+        } catch (Throwable t) {
+            try { c.getSharedPreferences(PREF, 0).edit().putBoolean(KEY_SELF, false).apply(); } catch (Throwable ignored) { }
+            return false;
+        }
+    }
+
+    /** 兼容旧版「应用外观 → 生成桌面快捷方式」：目标指向 SplashActivity，不随 alias 一起消失。 */
+    private static void removeSplashShortcuts(Context c) {
+        try {
+            String pkg = c.getPackageName();
+            String[] names = new String[]{Brand.name(c), "IK工具箱", "IK工具箱（原版图标）"};
+            for (String name : names) {
+                Intent target = new Intent(Intent.ACTION_MAIN);
+                target.addCategory(Intent.CATEGORY_LAUNCHER);
+                target.setClassName(pkg, pkg + ".SplashActivity");
+                for (String action : new String[]{
+                        "com.android.launcher.action.UNINSTALL_SHORTCUT",
+                        "com.android.launcher.action.REMOVE_SHORTCUT"}) {
+                    Intent i = new Intent(action);
+                    i.putExtra(Intent.EXTRA_SHORTCUT_NAME, name);
+                    i.putExtra(Intent.EXTRA_SHORTCUT_INTENT, target);
+                    i.putExtra("duplicate", false);
+                    c.sendBroadcast(i);
+                }
+            }
+            if (Build.VERSION.SDK_INT >= 25) {
+                android.content.pm.ShortcutManager sm = (android.content.pm.ShortcutManager)
+                        c.getSystemService(Context.SHORTCUT_SERVICE);
+                if (sm != null) {
+                    java.util.List<String> ids = new ArrayList<>();
+                    for (android.content.pm.ShortcutInfo si : sm.getPinnedShortcuts()) {
+                        if (pkg.equals(si.getPackage())) ids.add(si.getId());
+                    }
+                    if (!ids.isEmpty()) sm.disableShortcuts(ids, "IK 图标已隐藏");
+                }
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    /** 恢复自己：只把隐藏前正在用的那套 alias 打开，保留用户的换图标设置。 */
+    static boolean restoreSelf(Context c) {
+        try {
+            PackageManager pm = c.getPackageManager();
+            String pkg = c.getPackageName();
+            SharedPreferences sp = c.getSharedPreferences(PREF, 0);
+            String alias = sp.getString(KEY_SELF_ALIAS, currentSkinAlias(c));
+            boolean exists = false;
+            for (Object[] p : SkinActivity.PRESETS) {
+                if (((String) p[0]).equals(alias)) { exists = true; break; }
+            }
+            if (!exists) alias = "Default";
+            pm.setComponentEnabledSetting(
+                    new ComponentName(pkg, pkg + ".alias." + alias),
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP);
+            sp.edit().putBoolean(KEY_SELF, false).apply();
+            cancelRecoveryNotification(c);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    static void showRecoveryNotification(Context c) {
+        try {
+            NotificationManager nm = (NotificationManager)
+                    c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel(NOTIFY_CHANNEL,
+                        "图标隐身恢复入口", NotificationManager.IMPORTANCE_LOW);
+                ch.setDescription("IK 桌面图标被隐藏时，从这里回来");
+                ch.setShowBadge(false);
+                nm.createNotificationChannel(ch);
+            }
+
+            Intent open = new Intent(c, SplashActivity.class);
+            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent openPi = PendingIntent.getActivity(c, 1002, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            Intent restore = new Intent(c, HideRestoreReceiver.class);
+            restore.setAction(ACTION_RESTORE_ICON);
+            PendingIntent restorePi = PendingIntent.getBroadcast(c, 1003, restore,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(c, NOTIFY_CHANNEL)
+                    : new Notification.Builder(c);
+            b.setSmallIcon(R.drawable.ic_launcher)
+                    .setContentTitle("IK工具箱图标已隐藏")
+                    .setContentText("点这里打开 IK；或拨 *#*#9527#*#* 恢复桌面图标")
+                    .setContentIntent(openPi)
+                    .setOngoing(true)
+                    .setOnlyAlertOnce(true)
+                    .setShowWhen(false)
+                    .addAction(new Notification.Action.Builder(
+                            android.R.drawable.ic_menu_revert, "恢复桌面图标", restorePi).build());
+            nm.notify(NOTIFY_ID, b.build());
+        } catch (Throwable ignored) {}
+    }
+
+    static void cancelRecoveryNotification(Context c) {
+        try {
+            NotificationManager nm = (NotificationManager)
+                    c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(NOTIFY_ID);
+        } catch (Throwable ignored) {}
+    }
+
+    private void confirmHideSelf() {
+        new AlertDialog.Builder(this)
+                .setTitle("隐藏 IK 的桌面图标？")
+                .setMessage("桌面会找不到 IK，隐藏后 App 会自动退出到桌面，这是正常的。\n\n"
+                        + "回来两种方式：\n"
+                        + "1. 通知栏常驻的「IK工具箱图标已隐藏」点一下；\n"
+                        + "2. 拨号盘输入 *#*#9527#*#*。\n\n"
+                        + "会尝试自动删掉桌面旧快捷方式；如果旧图标还在，点它会进应用详情，"
+                        + "长按删掉即可。应用本体和数据都在，随时可恢复。继续？")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("隐藏", (d, w) -> {
+                    if (hideSelf(this)) {
+                        toast("已隐藏。通知栏可回，或拨 *#*#9527#*#*");
+                    } else {
+                        toast("隐藏失败");
+                    }
+                    refreshSelf();
+                })
+                .show();
+    }
+
+    private void refreshSelf() {
+        if (selfButton == null) return;
+        boolean hidden = isSelfHidden(this);
+        selfStatus.setText(hidden
+                ? "桌面图标已隐藏 · 通知栏 / 拨号可恢复"
+                : "桌面图标正常 · 隐藏后仍能从 IK 内部打开");
+        selfButton.setText(hidden ? "恢复桌面图标" : "隐藏桌面图标");
+        selfButton.setTextColor(hidden ? Tools.accentColor(this) : Color.WHITE);
+        selfButton.setBackground(Tools.pillButton(this, 44, !hidden));
+    }
+
+    // ================= 工具 =================
+
+    private SharedPreferences hiddenPrefs() {
+        return getSharedPreferences(PREF, 0);
+    }
+
+    /** shell 调用放后台，避免 Shizuku 超时把 UI 卡死。 */
+    private void runShell(Runnable action) {
+        new Thread(() -> {
+            try { action.run(); } catch (Throwable t) {
+                ui.post(() -> toast("执行异常：" + t.getMessage()));
+            }
+        }, "ik-iconhide-shell").start();
+    }
+
+    private void ensureShell(Runnable action) {
+        if (ShizukuManager.isConnected() && ShizukuManager.isAuthorized()) {
+            action.run();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("需要 Shizuku 授权")
+                .setMessage("隐藏第三方应用的桌面入口要用 shell 身份执行 pm。"
+                        + "先到「无线调试」把 Shizuku 连上并授权，回来再试。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("去无线调试", (d, w) -> openWirelessDebug())
+                .show();
+    }
+
+    private void openWirelessDebug() {
+        try {
+            startActivity(new Intent(this, WirelessDebugActivity.class));
+        } catch (Throwable t) {
+            Toast.makeText(this, "无线调试页打不开，请从 IK 首页「无线调试」进入", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** shell 参数加单引号，防止组件名里的 $ 被 sh 当成变量展开。 */
+    private static String q(String s) {
+        return "'" + s.replace("'", "'\\''") + "'";
+    }
+
+    private static boolean failed(String out) {
+        if (out == null) return true;
+        String s = out.toLowerCase(Locale.US);
+        return s.contains("error") || s.contains("exception") || s.contains("失败")
+                || s.contains("invalid") || s.contains("unknown package")
+                || s.contains("denial") || s.contains("not found") || s.contains("does not exist");
+    }
+
+    private static String brief(String out) {
+        if (out == null) return "没有返回";
+        String s = out.trim().replace('\n', ' ');
+        return s.length() > 100 ? s.substring(0, 100) + "…" : s;
+    }
+
+    private void showError(String title, String out) {
+        P0.action("图标隐身", title, out);
+        String s = out == null ? "没有返回" : out.trim();
+        if (s.length() == 0) s = "没有返回";
+        if (s.length() > 1800) s = s.substring(0, 1800) + "\n…（已截断）";
+        final String msg = s;
+        ui.post(() -> new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(msg)
+                .setPositiveButton("知道了", null)
+                .show());
+    }
+
+    private void toast(String s) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            Toast.makeText(this, s, Toast.LENGTH_LONG).show();
+        } else {
+            ui.post(() -> Toast.makeText(this, s, Toast.LENGTH_LONG).show());
+        }
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private LinearLayout.LayoutParams lp(int topDp) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        p.topMargin = dp(topDp);
+        return p;
+    }
+
+    private LinearLayout.LayoutParams topLp(int topDp) {
+        return lp(topDp);
+    }
+
+    /** 通知里的「恢复桌面图标」按钮。 */
+    public static class HideRestoreReceiver extends BroadcastReceiver {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (restoreSelf(context)) {
+                Toast.makeText(context, "桌面图标已恢复", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+}

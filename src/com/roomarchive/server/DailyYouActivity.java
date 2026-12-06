@@ -56,11 +56,12 @@ public class DailyYouActivity extends BaseActivity {
             "认真生活，就能找到生活藏起来的糖果。",
     };
 
-    private TextView quoteView, dateView, historyBox;
+    private TextView quoteView, dateView, historyBox, streakView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        P2.attach(this, "每日一签");
         buildUi();
     }
 
@@ -83,6 +84,13 @@ public class DailyYouActivity extends BaseActivity {
         dateView.setTextColor(Tools.subTextColor(this));
         dateView.setGravity(Gravity.CENTER);
         root.addView(dateView);
+
+        streakView = new TextView(this);
+        streakView.setTextSize(13);
+        streakView.setTextColor(Tools.accentColor(this));
+        streakView.setGravity(Gravity.CENTER);
+        streakView.setPadding(0, dp(6), 0, 0);
+        root.addView(streakView);
 
         root.addView(spacer(10));
 
@@ -113,6 +121,15 @@ public class DailyYouActivity extends BaseActivity {
         mood.setPadding(dp(12), dp(10), dp(12), dp(10));
         mood.setMinLines(3);
         root.addView(mood);
+        mood.setText(P2.get(this, "每日一签", "draft." + todayKey(), ""));
+        mood.setSelection(mood.getText().length());
+        mood.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(android.text.Editable e) {
+                P2.put(DailyYouActivity.this, "每日一签", "draft." + todayKey(), e.toString());
+            }
+        });
 
         root.addView(spacer(8));
 
@@ -141,10 +158,27 @@ public class DailyYouActivity extends BaseActivity {
                     Toast.makeText(DailyYouActivity.this,
                             "已保存：" + f.getAbsolutePath(), Toast.LENGTH_LONG).show();
                     refreshHistory();
+                    updateStreak();
                 } catch (Exception e) {
                     Toast.makeText(DailyYouActivity.this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
                 }
             }
+        });
+
+        Button share = new Button(this);
+        share.setText("分享今日一签");
+        share.setAllCaps(false);
+        share.setTextColor(Color.WHITE);
+        share.setBackground(Tools.pillButton(this, 48, true));
+        LinearLayout.LayoutParams shp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        shp.topMargin = dp(8);
+        root.addView(share, shp);
+        share.setOnClickListener(v -> {
+            String text = dateView.getText() + "\n" + quoteView.getText()
+                    + (mood.getText().toString().trim().isEmpty() ? ""
+                    : "\n\n" + mood.getText().toString().trim());
+            P2.shareText(this, "每日一签", text);
         });
 
         root.addView(spacer(14));
@@ -161,6 +195,7 @@ public class DailyYouActivity extends BaseActivity {
         historyBox.setBackground(hb);
         root.addView(historyBox);
         refreshHistory();
+        updateStreak();
 
         Calendar c = Calendar.getInstance();
         String today = (c.get(Calendar.MONTH) + 1) + "月" + c.get(Calendar.DAY_OF_MONTH) + "日 "
@@ -171,6 +206,28 @@ public class DailyYouActivity extends BaseActivity {
 
         root.setBackground(Tools.bgWithGlow(this));
         setContentView(scroll);
+    }
+
+    private void updateStreak() {
+        try {
+            File dir = new File(FileStore.outDir(this), "每日一签");
+            SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.CHINA);
+            Calendar c = Calendar.getInstance();
+            int streak = 0;
+            // 今天没写也算昨天起的连续天数，只要不断档
+            for (int i = 0; i < 3650; i++) {
+                String key = f.format(c.getTime());
+                if (new File(dir, key + ".txt").exists()) {
+                    streak++;
+                } else if (i > 0) {
+                    break;
+                }
+                c.add(Calendar.DAY_OF_YEAR, -1);
+            }
+            streakView.setText(streak > 0 ? "已连续记录 " + streak + " 天" : "今天还没记录，写下第一句吧");
+        } catch (Exception e) {
+            streakView.setText("");
+        }
     }
 
     private void refreshHistory() {
@@ -207,6 +264,10 @@ public class DailyYouActivity extends BaseActivity {
 
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private String todayKey() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).format(new Date());
     }
 
     private View spacer(int h) {

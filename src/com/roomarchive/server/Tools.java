@@ -8,7 +8,11 @@ import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -56,9 +60,9 @@ public class Tools {
 
     public static final Tool[] ALL = {
             // ===== 娱乐 =====
-            new Tool("gobang", "AI五子棋", "gobang", "人机对战 · 五子连珠", 0xFF7C3AED,
+            new Tool("gobang", "AI 五子棋", "gobang", "人机对战 · 五子连珠", 0xFF7C3AED,
                     AIGobangActivity.class, true, SEC_ENT),
-            new Tool("shikong", "失控进化房型库", "shikong", "Rust房型检索 · 内置浏览器直达", 0xFF8B5CF6,
+            new Tool("shikong", "失控进化房型库", "shikong", "Rust 房型检索 · 内置浏览器直达", 0xFF8B5CF6,
                     ShikongActivity.class, true, SEC_ENT),
             new Tool("arcade", "怀旧街机", "arcade", "经典贪吃蛇 · 街机手感", 0xFFDB2777,
                     RetroArcadeActivity.class, true, SEC_ENT),
@@ -70,7 +74,9 @@ public class Tools {
                     HackerSystemActivity.class, true, SEC_ENT),
             new Tool("alipay", "到账提示音", "alipay", "自定义金额 · 语音播报", 0xFF2563EB,
                     AlipaySoundActivity.class, true, SEC_ENT),
-            new Tool("fps", "3D枪战", "fps", "Three.js真3D · 三兵种/爆头/自适应帧率", 0xFFE53935,
+            new Tool("worldwar", "世界大战", "worldwar", "真实地图四时代 · 历史事件链 · 科技树 / 内政 / 将领 · 谈判与评级", 0xFFEF6C00,
+                    WorldWarActivity.class, true, SEC_ENT),
+            new Tool("fps", "3D 枪战", "fps", "Three.js 真 3D · 键鼠 / 摇杆 / 陀螺仪 · 三兵种 / 爆头 / 掉落 / 雷达", 0xFFE53935,
                     FPS3DActivity.class, false, SEC_ENT),
             new Tool("snake", "贪吃蛇", "snake", "触屏滑动 · 经典街机", 0xFF00d4ff,
                     SnakeGameActivity.class, true, SEC_ENT),
@@ -80,33 +86,35 @@ public class Tools {
                     TetrisGameActivity.class, true, SEC_ENT),
 
             // ===== 工具栏 =====
-            new Tool("lens", "看见", "objdetect", "LENS 网页版 · 实时识别 · 摄像头", 0xFF14B8A6,
+            new Tool("lens", "看见", "objdetect", "LENS 网页版 · 本机推理 · 摄像头", 0xFF14B8A6,
                     LensActivity.class, true, SEC_TOOL),
-            new Tool("godmode", "上帝模式", "objdetect", "看见同款 LENS 网页 · 实时识别", 0xFFF59E0B,
-                    LensActivity.class, true, SEC_TOOL),
-            new Tool("objdetect", "物体识别", "objdetect", "实时识别人物车辆 · AI本地推理", 0xFF0EA5E9,
+            new Tool("objdetect", "物体识别", "objdetect", "实时识别人物与车辆 · 上帝模式 HUD 可切换", 0xFF0EA5E9,
                     ObjectDetectActivity.class, true, SEC_TOOL),
-            new Tool("simcall", "模拟通话", "phone", "悬浮来电界面 · 铃声/接听/挂断 · 纯娱乐", 0xFF16A34A,
+            new Tool("simcall", "模拟通话", "phone", "系统通话账号真注册 · 来电可进系统 · 不扣话费", 0xFF16A34A,
                     SimCallActivity.class, true, SEC_TOOL),
-            new Tool("island", "灵动岛", "device", "顶部胶囊 · 时间/电量/展开卡片", 0xFF06B6D4,
+            new Tool("island", "灵动岛", "device", "顶部胶囊 · 时间 / 电量 / 展开卡片", 0xFF06B6D4,
                     IslandActivity.class, true, SEC_TOOL),
-            new Tool("download", "下载中心", "download", "模型/内核/更新包 · 进度可视化", 0xFF2563EB,
+            new Tool("download", "下载中心", "download", "模型 / 内核 / 更新包 · 进度可视化", 0xFF2563EB,
                     DownloadActivity.class, true, SEC_TOOL),
-            new Tool("netdisk", "网盘解析", "netdisk", "粘贴链接 · 应用内直下 · 不跳浏览器", 0xFF0EA5E9,
+            new Tool("plugins", "扩展插件", "download", "按需下载 · 看见 / 物体识别 / 世界大战 / 3D 枪战 / 黄历 / 内核", 0xFF8B5CF6,
+                    PluginCenterActivity.class, true, SEC_TOOL),
+            new Tool("netdisk", "网盘解析", "netdisk", "蓝奏 / 蓝奏优享 / 夸克 / UC / 123 / 百度 / 115 / 迅雷 / 光鸭 / 139 / 小飞机 / 城通 / GitHub · 抖音 / 小红书 / B站 / 快手 / 微博 / AcFun / Pixiv 媒体解析", 0xFF0EA5E9,
                     NetDiskActivity.class, true, SEC_TOOL),
+            new Tool("parserplugin", "解析插件", "netdisk", "ParserPlugin 本地导入 · 启停 / 删除 · 不做插件市场", 0xFF6366F1,
+                    ParserPluginActivity.class, false, SEC_TOOL),
             new Tool("history", "历史上的今天", "history", "每天一个历史事件", 0xFF0891B2,
                     HistoryTodayActivity.class, false, SEC_TOOL),
             new Tool("timecalc", "时光计算器", "timecalc", "日期差 · 倒计时 · 年龄", 0xFF7C3AED,
                     TimeCalculatorActivity.class, false, SEC_TOOL),
             new Tool("danmu", "手持弹幕", "danmu", "全屏滚动弹幕 · 应援神器", 0xFFE11D48,
                     HandBulletActivity.class, true, SEC_TOOL),
-            new Tool("image", "图片工具箱", "image", "12项处理：压缩/转换/裁剪/滤镜/水印等", 0xFF9333EA,
+            new Tool("image", "图片工具箱", "image", "12 项处理：压缩 / 转换 / 裁剪 / 滤镜 / 水印等", 0xFF9333EA,
                     ImageToolActivity.class, true, SEC_TOOL),
-            new Tool("zip", "ZIP解压", "zip", "解压 / 压缩 / 加密加锁", 0xFFEA580C,
+            new Tool("zip", "ZIP 解压", "zip", "解压 / 压缩 / 加密加锁", 0xFFEA580C,
                     ZipToolActivity.class, true, SEC_TOOL),
-            new Tool("duo", "Duo双人弹球", "duo", "双人同屏对战 · 谁先丢分", 0xFF0EA5E9,
+            new Tool("duo", "Duo 双人弹球", "duo", "双人同屏对战 · 谁先丢分", 0xFF0EA5E9,
                     DuoActivity.class, false, SEC_TOOL),
-            new Tool("video", "视频剪辑", "video", "提取封面 / 音频 / 信息", 0xFFDC2626,
+            new Tool("video", "视频工具箱", "video", "提取封面 / 音频 / 信息", 0xFFDC2626,
                     VideoToolActivity.class, true, SEC_TOOL),
             new Tool("db", "音频分贝", "db", "实时音量检测 · 环境噪音", 0xFFD97706,
                     AudioDecibelActivity.class, true, SEC_TOOL),
@@ -114,31 +122,33 @@ public class Tools {
                     QRCodeActivity.class, true, SEC_TOOL),
             new Tool("daily", "每日一签", "daily", "每日寄语 · 心情记录", 0xFF65A30D,
                     DailyYouActivity.class, false, SEC_TOOL),
+            new Tool("almanac", "黄历", "history", "农历干支 · 宜忌冲煞 · 吉时方位", 0xFFB45309,
+                    AlmanacActivity.class, false, SEC_TOOL),
             new Tool("wifi", "局域网传文件", "wifi", "手机开网页 · 电脑浏览器互传", 0xFF0EA5E9,
                     WifiTransferActivity.class, true, SEC_TOOL),
             new Tool("speed", "网络测速", "speed", "延迟 + 实测下载速度", 0xFF0891B2,
                     SpeedTestActivity.class, true, SEC_TOOL),
             new Tool("screen", "屏幕检测", "screen", "坏点亮点 · 触摸断触", 0xFF0891B2,
                     ScreenTestActivity.class, true, SEC_TOOL),
-            new Tool("bench", "性能跑分", "bench", "CPU/内存/存储跑分", 0xFFF59E0B,
+            new Tool("bench", "性能跑分", "bench", "CPU / 内存 / 存储跑分", 0xFFF59E0B,
                     PerformanceActivity.class, true, SEC_TOOL),
             new Tool("medialab", "文件实验室", "file", "读图片视频音频 · 一键转格式", 0xFF0891B2,
                     MediaLabActivity.class, true, SEC_TOOL),
             new Tool("longshot", "长截图", "screen", "自动拼接滚动长图", 0xFF0EA5E9,
                     LongShotActivity.class, true, SEC_TOOL),
-            new Tool("videotrim", "视频剪辑", "video", "选段无损裁剪 · 不重编码", 0xFFEF4444,
+            new Tool("videotrim", "视频裁剪", "video", "选段无损裁剪 · 不重编码", 0xFFEF4444,
                     VideoTrimActivity.class, true, SEC_TOOL),
             new Tool("audiotrim", "音频剪切", "record", "无损截取 · 输出 m4a", 0xFF8B5CF6,
                     AudioTrimActivity.class, true, SEC_TOOL),
-            new Tool("metal", "金属探测", "metal", "磁力计探测 · 声音+震动反馈", 0xFFF59E0B,
+            new Tool("metal", "金属探测", "metal", "磁力计探测 · 声音 + 震动反馈", 0xFFF59E0B,
                     MetalDetectorActivity.class, true, SEC_TOOL),
             new Tool("adblock", "广告拦截", "shield", "内置浏览器请求级拦截 · 不建 VPN", 0xFFEF4444,
                     AdBlockActivity.class, true, SEC_TOOL),
-            new Tool("desktop", "手机变电脑", "device", "横屏桌面矩阵 · 键鼠/触控", 0xFF3B82F6,
+            new Tool("desktop", "手机变电脑", "device", "横屏桌面矩阵 · 键鼠 / 触控", 0xFF3B82F6,
                     DesktopActivity.class, true, SEC_TOOL),
-            new Tool("rotate", "强制横屏", "device", "改系统旋转锁 · 全局生效", 0xFF0EA5E9,
+            new Tool("rotate", "强制竖横屏", "device", "竖屏 / 横屏 / 反向 · 改系统旋转锁", 0xFF0EA5E9,
                     ForceRotateActivity.class, true, SEC_TOOL),
-            new Tool("fps", "帧率监测", "device", "悬浮 FPS / 帧耗时 · 游戏用", 0xFF22C55E,
+            new Tool("fpsmon", "帧率监测", "device", "悬浮 FPS / 帧耗时 · 游戏用", 0xFF22C55E,
                     FpsActivity.class, true, SEC_TOOL),
             new Tool("shield", "安全护盾", "shield", "本机扫描敏感权限 · 不上传", 0xFFEF4444,
                     SecurityShieldActivity.class, true, SEC_TOOL),
@@ -152,7 +162,7 @@ public class Tools {
                     ServerActivity.class, false, SEC_SYS),
             new Tool("browser", "浏览器", "browser", "轻量快速 · 无图省流", 0xFF3B82F6,
                     BrowserActivity.class, false, SEC_SYS),
-            new Tool("webapp", "网页转应用", "webapp", "网页/HTML 封装成应用", 0xFF7C3AED,
+            new Tool("webapp", "网页转应用", "webapp", "网页 / HTML 封装成应用", 0xFF7C3AED,
                     WebAppsActivity.class, false, SEC_SYS),
             new Tool("ai", "内置小AI", "ai", "离线问答 + 联网全能", 0xFF0891B2,
                     AiChatActivity.class, false, SEC_SYS),
@@ -164,17 +174,17 @@ public class Tools {
                     TextEditorActivity.class, false, SEC_SYS),
             new Tool("files", "我的文件", "files", "所有产物都在这里", 0xFF7C3AED,
                     MyFilesActivity.class, false, SEC_SYS),
-            new Tool("apps", "应用管理", "apps", "提取APK/卸载/停用", 0xFF0D9488,
+            new Tool("apps", "应用管理", "apps", "提取 APK / 卸载 / 停用", 0xFF0D9488,
                     AppListActivity.class, false, SEC_SYS),
-            new Tool("wall", "壁纸", "wall", "默认/自定义/3D视差", 0xFF1E40AF,
+            new Tool("wall", "壁纸", "wall", "默认 / 自定义 / 3D 视差", 0xFF1E40AF,
                     WallpaperActivity.class, false, SEC_SYS),
-            new Tool("device", "设备检测", "device", "机型/系统/传感器", 0xFFD97706,
+            new Tool("device", "设备检测", "device", "机型 / 系统 / 传感器", 0xFFD97706,
                     DeviceInfoActivity.class, false, SEC_SYS),
-            new Tool("sysinfo", "系统信息", "sysinfo", "电池/WiFi/网速/Ping", 0xFF0EA5E9,
+            new Tool("sysinfo", "系统信息", "sysinfo", "电池 / Wi-Fi / 网速 / Ping", 0xFF0EA5E9,
                     SystemInfoActivity.class, true, SEC_SYS),
-            new Tool("translate", "翻译", "translate", "中↔英 互译", 0xFF7C3AED,
+            new Tool("translate", "翻译", "translate", "中 ↔ 英互译", 0xFF7C3AED,
                     TranslateActivity.class, true, SEC_TOOL),
-            new Tool("weather", "天气", "weather", "实时天气+3天预报", 0xFF3B82F6,
+            new Tool("weather", "天气", "weather", "实时天气 + 3 天预报", 0xFF3B82F6,
                     WeatherActivity.class, true, SEC_TOOL),
             new Tool("express", "物流查询", "express", "快递单号查询", 0xFFF59E0B,
                     ExpressActivity.class, true, SEC_TOOL),
@@ -184,34 +194,40 @@ public class Tools {
                     AutoClickActivity.class, true, SEC_TOOL),
             new Tool("backup", "应用备份", "backup", "批量导出已装应用 APK", 0xFF0D9488,
                     AppBackupActivity.class, true, SEC_SYS),
-            new Tool("privacy", "隐私检查", "privacy", "敏感权限/悬浮窗/无障碍盘点", 0xFFB91C1C,
+            new Tool("privacy", "隐私检查", "privacy", "敏感权限 / 悬浮窗 / 无障碍盘点", 0xFFB91C1C,
                     PrivacyCheckActivity.class, true, SEC_SYS),
-            new Tool("battery", "电池健康", "battery", "容量/健康度/电流/温度", 0xFF16A34A,
+            new Tool("battery", "电池健康", "battery", "容量 / 健康度 / 电流 / 温度", 0xFF16A34A,
                     BatteryHealthActivity.class, true, SEC_SYS),
-            new Tool("installer", "安装器", "installer", "Shizuku/Root 静默装", 0xFF0F766E,
+            new Tool("installer", "安装器", "installer", "Shizuku / Root 静默装", 0xFF0F766E,
                     InstallerActivity.class, false, SEC_SYS),
-            new Tool("skin", "应用外观", "skin", "桌面名字/图标随心换", 0xFF6D28D9,
+            new Tool("skin", "应用外观", "skin", "桌面名字 / 图标随心换", 0xFF6D28D9,
                     SkinActivity.class, false, SEC_SYS),
-            new Tool("wldbg", "无线调试", "wldbg", "Shizuku 免root · 分步引导", 0xFF0EA5E9,
+            new Tool("wldbg", "无线调试", "wldbg", "Shizuku 免 root · 分步引导", 0xFF0EA5E9,
                     WirelessDebugActivity.class, true, SEC_SYS),
-            new Tool("about", "关于", "about", "版本/下载/检查更新/隐私", 0xFF64748B,
-                    AboutActivity.class, false, SEC_SYS),
-            new Tool("convert", "单位换算", "convert", "长度/重量/温度/面积/存储", 0xFF0D9488,
+            new Tool("term", "终端", "code", "甲壳虫式 ADB · 输入 IP 直连", 0xFF22D3EE,
+                    AdbTerminalActivity.class, false, SEC_SYS),
+            new Tool("playcmd", "玩机指令", "code", "动画 / 电量 / 显示 / 网络 · shell 一键调", 0xFF6EE7FF,
+                    PlayCommandsActivity.class, true, SEC_SYS),
+            new Tool("privcore", "内置特权", "shield", "自带 ADB 核心 · 不依赖 Shizuku", 0xFF6366F1,
+                    PrivilegeCoreActivity.class, false, SEC_SYS),
+            new Tool("iconhide", "图标隐身", "apps", "删桌面图标 · IK 内部照样打开", 0xFF334155,
+                    IconHideActivity.class, false, SEC_SYS),
+            new Tool("convert", "单位换算", "convert", "长度 / 重量 / 温度 / 面积 / 存储", 0xFF0D9488,
                     UnitConvertActivity.class, false, SEC_TOOL),
             new Tool("calc", "计算器", "calc", "科学计算 · 四则运算", 0xFF7C3AED,
                     CalculatorActivity.class, false, SEC_TOOL),
             new Tool("stopwatch", "秒表", "stopwatch", "计时 · 暂停 · 重置", 0xFFEA580C,
                     StopwatchActivity.class, false, SEC_TOOL),
-            new Tool("recorder", "录音机", "recorder", "录音保存为M4A", 0xFFDB2777,
+            new Tool("recorder", "录音机", "recorder", "录音保存为 M4A", 0xFFDB2777,
                     RecorderActivity.class, false, SEC_TOOL),
             new Tool("phonelookup", "手机归属地", "phonelookup", "离线号段库，秒查省市运营商", 0xFF2563EB,
                     PhoneLookupActivity.class, false, SEC_TOOL),
-            new Tool("aicamera", "AI拍照", "aicamera", "人脸检测 · 构图引导", 0xFF0EA5E9,
+            new Tool("aicamera", "AI 拍照", "aicamera", "人脸检测 · 构图引导", 0xFF0EA5E9,
                     AICameraActivity.class, false, SEC_TOOL),
-            new Tool("panorama", "全景拍照", "panorama", "360度全景 · 多张拼接", 0xFF0EA5E9,
+            new Tool("panorama", "全景拍照", "panorama", "360 度全景 · 多张拼接", 0xFF0EA5E9,
                     PanoramaActivity.class, false, SEC_TOOL),
-            new Tool("voicechanger", "变声器", "voicechanger", "录音变调 · 低沉/尖细", 0xFFDB2777,
-                    RealtimeVoiceActivity.class, false, SEC_TOOL),
+            new Tool("voicechanger", "虚拟麦克风", "voicechanger", "本机内放 / 替换录音 · 系统注入需 root", 0xFFDB2777,
+                    VirtualMicActivity.class, false, SEC_TOOL),
     };
 
     private static final String SP = "ik_tools";
@@ -259,7 +275,7 @@ public class Tools {
     }
 
     public static boolean isDark(Context c) {
-        return c.getSharedPreferences(SP, Context.MODE_PRIVATE).getInt("theme", 0) == 1;
+        return c.getSharedPreferences(SP, Context.MODE_PRIVATE).getInt("theme", 1) == 1;
     }
 
     /** 主题版本号：切换一次 +1，页面在 onResume 里对比，发现变了就重建，避免退回旧配色 */
@@ -268,11 +284,85 @@ public class Tools {
     }
 
     public static int bgColor(Context c) {
-        return isDark(c) ? 0xFF10131A : 0xFFF2F4F8;
+        // 深色模式底色保持纯黑，避免偏蓝
+        return isDark(c) ? 0xFF000000 : 0xFFF2F4F8;
+    }
+
+    // ================= v5.0.60 设计令牌 =================
+    public static final int R_SMALL = 12, R_MID = 18, R_LARGE = 24;
+
+    public static int space(Context c, int units) {
+        return dp(c, units * 4);
+    }
+
+    /** 数字等宽：计数跳动不再左右抖 */
+    public static void tabular(TextView t) {
+        try {
+            t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            if (android.os.Build.VERSION.SDK_INT >= 21) t.setFontFeatureSettings("tnum");
+        } catch (Throwable ignored) {}
+    }
+
+    /** 触控热区兜底到 48dp */
+    public static void touch48(View v) {
+        try {
+            int h = Math.max(v.getMinimumHeight(), dp(v.getContext(), 48));
+            v.setMinimumHeight(h);
+            if (v.getLayoutParams() != null && v.getLayoutParams().height > 0
+                    && v.getLayoutParams().height < h) {
+                v.getLayoutParams().height = h;
+                v.requestLayout();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** 轻量 Snackbar（带撤销），不引第三方库 */
+    public static void snackbar(Activity a, String msg, String actionText, final Runnable action) {
+        try {
+            final ViewGroup root = a.findViewById(android.R.id.content);
+            if (root == null) return;
+            LinearLayout bar = new LinearLayout(a);
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setGravity(Gravity.CENTER_VERTICAL);
+            bar.setPadding(dp(a, 16), dp(a, 12), dp(a, 10), dp(a, 12));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(isDark(a) ? 0xFF1E2634 : 0xFF20262F);
+            bg.setCornerRadius(dp(a, 16));
+            bar.setBackground(bg);
+            TextView tv = new TextView(a);
+            tv.setText(msg); tv.setTextSize(13); tv.setTextColor(0xFFF2F6FC);
+            bar.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.setMargins(dp(a, 16), 0, dp(a, 16), dp(a, 20));
+            final TextView act = new TextView(a);
+            if (actionText != null) {
+                act.setText(actionText);
+                act.setTextSize(13);
+                act.setTypeface(Typeface.DEFAULT_BOLD);
+                act.setTextColor(accentColor(a));
+                act.setPadding(dp(a, 12), dp(a, 6), dp(a, 6), dp(a, 6));
+                act.setOnClickListener(v -> {
+                    if (action != null) action.run();
+                    bar.animate().alpha(0f).translationY(dp(a, 24)).setDuration(160).withEndAction(() -> {
+                        try { root.removeView(bar); } catch (Throwable ignored) {}
+                    }).start();
+                });
+                bar.addView(act);
+            }
+            FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(-1, -2);
+            flp.gravity = Gravity.BOTTOM;
+            flp.setMargins(dp(a, 12), 0, dp(a, 12), dp(a, 8));
+            bar.setAlpha(0f);
+            bar.setTranslationY(dp(a, 24));
+            root.addView(bar, flp);
+            bar.animate().alpha(1f).translationY(0f).setDuration(200).start();
+            bar.postDelayed(() -> bar.animate().alpha(0f).translationY(dp(a, 24)).setDuration(180)
+                    .withEndAction(() -> { try { root.removeView(bar); } catch (Throwable ignored) {} }).start(), 3600);
+        } catch (Throwable ignored) {}
     }
 
     public static int cardColor(Context c) {
-        return isDark(c) ? 0xFF1C212E : 0xFFFFFFFF;
+        return isDark(c) ? 0xFF0C0E12 : 0xFFFFFFFF;
     }
 
     public static int textColor(Context c) {
@@ -387,39 +477,46 @@ public class Tools {
         float r = radiusDp * dens + 0.5f;
         int strokePx = (int) (1.5f * dens + 0.5f);
 
-        // 1. 半透明底（更通透）
+        // 1. 半透明底（更通透：暗色 27% / 亮色 47%，让背景光透上来）
         GradientDrawable base = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                dark ? new int[]{0x6E2A3246, 0x3E242B3B}
-                     : new int[]{0x90FFFFFF, 0x60FFFFFF});
+                dark ? new int[]{0x462A3246, 0x2A242B3B}
+                     : new int[]{0x78FFFFFF, 0x44FFFFFF});
         base.setCornerRadius(r);
 
         // 2. 中部玻璃反光带
         GradientDrawable midGlow = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                dark ? new int[]{0x00FFFFFF, 0x2AFFFFFF, 0x00FFFFFF}
-                     : new int[]{0x00FFFFFF, 0x42FFFFFF, 0x00FFFFFF});
+                dark ? new int[]{0x00FFFFFF, 0x4AFFFFFF, 0x00FFFFFF}
+                     : new int[]{0x00FFFFFF, 0x62FFFFFF, 0x00FFFFFF});
         midGlow.setCornerRadius(r);
 
         // 3. 顶部高光
         GradientDrawable topGlow = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                dark ? new int[]{0x7EFFFFFF, 0x00FFFFFF}
-                     : new int[]{0xC6FFFFFF, 0x00FFFFFF});
+                dark ? new int[]{0xB6FFFFFF, 0x00FFFFFF, 0x00FFFFFF}
+                     : new int[]{0xF0FFFFFF, 0x00FFFFFF, 0x00FFFFFF});
         topGlow.setCornerRadius(r);
 
         // 4. 底部内阴影
         GradientDrawable bottomShade = new GradientDrawable(
                 GradientDrawable.Orientation.BOTTOM_TOP,
-                dark ? new int[]{0x2AFFFFFF, 0x00FFFFFF}
-                     : new int[]{0x1EFFFFFF, 0x00FFFFFF});
+                dark ? new int[]{0x46FFFFFF, 0x00FFFFFF}
+                     : new int[]{0x33FFFFFF, 0x00FFFFFF});
         bottomShade.setCornerRadius(r);
 
         // 5. 边缘亮边
         GradientDrawable stroke = new GradientDrawable();
         stroke.setColor(0x00000000);
         stroke.setCornerRadius(r);
-        stroke.setStroke(strokePx, dark ? 0x6CFFFFFF : 0xE0FFFFFF);
+        stroke.setStroke(strokePx, dark ? 0x8CFFFFFF : 0xF0FFFFFF);
+
+        // 5.1 内圈彩色折射边：贴住内沿的极细冷光，立体感来自“玻璃有厚度”
+        GradientDrawable innerEdge = new GradientDrawable();
+        innerEdge.setColor(0x00000000);
+        innerEdge.setCornerRadius(Math.max(0f, r - strokePx * 1.6f));
+        innerEdge.setStroke((int) (1f * dens + 0.5f),
+                dark ? 0x3A7DD3FC : 0x338185F8);
 
         // 6. 外层光晕（底部投影）
         GradientDrawable outer = new GradientDrawable();
@@ -427,7 +524,7 @@ public class Tools {
         outer.setCornerRadius(r);
 
         return new android.graphics.drawable.LayerDrawable(
-                new android.graphics.drawable.Drawable[]{base, midGlow, topGlow, bottomShade, stroke});
+                new android.graphics.drawable.Drawable[]{base, midGlow, topGlow, bottomShade, stroke, innerEdge});
     }
 
     /** 玻璃搜索栏：半透明白底 + 大圆角 + 细白描边（顶部搜索框） */
@@ -451,28 +548,41 @@ public class Tools {
 
         GradientDrawable base = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                dark ? new int[]{0x9C2A3246, 0x6E242B3B}
-                     : new int[]{0xE6FFFFFF, 0xB8FFFFFF});
+                dark ? new int[]{0x522A3246, 0x33242B3B}
+                     : new int[]{0x8CFFFFFF, 0x52FFFFFF});
         base.setCornerRadii(radii);
 
         GradientDrawable midGlow = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                dark ? new int[]{0x00FFFFFF, 0x24FFFFFF, 0x00FFFFFF}
-                     : new int[]{0x00FFFFFF, 0x33FFFFFF, 0x00FFFFFF});
+                dark ? new int[]{0x00FFFFFF, 0x38FFFFFF, 0x00FFFFFF}
+                     : new int[]{0x00FFFFFF, 0x4AFFFFFF, 0x00FFFFFF});
         midGlow.setCornerRadii(radii);
 
         GradientDrawable topGlow = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                dark ? new int[]{0x59FFFFFF, 0x00FFFFFF}
-                     : new int[]{0x99FFFFFF, 0x00FFFFFF});
+                dark ? new int[]{0xCCFFFFFF, 0x22FFFFFF, 0x00FFFFFF}
+                     : new int[]{0xF2FFFFFF, 0x33FFFFFF, 0x00FFFFFF});
         topGlow.setCornerRadii(radii);
+
+        GradientDrawable bottomShade = new GradientDrawable(
+                GradientDrawable.Orientation.BOTTOM_TOP,
+                dark ? new int[]{0x40000000, 0x00000000}
+                     : new int[]{0x22000000, 0x00000000});
+        bottomShade.setCornerRadii(radii);
 
         GradientDrawable stroke = new GradientDrawable();
         stroke.setCornerRadii(radii);
-        stroke.setStroke((int) (1.2f * dens + 0.5f), dark ? 0x59FFFFFF : 0xE6FFFFFF);
+        stroke.setStroke((int) (1.2f * dens + 0.5f), dark ? 0x7AFFFFFF : 0xE0FFFFFF);
+
+        GradientDrawable innerEdge = new GradientDrawable();
+        innerEdge.setColor(0x00000000);
+        innerEdge.setCornerRadii(new float[]{
+                r - 1.6f * dens, r - 1.6f * dens, r - 1.6f * dens, r - 1.6f * dens,
+                r - 1.6f * dens, r - 1.6f * dens, r - 1.6f * dens, r - 1.6f * dens});
+        innerEdge.setStroke((int) (1f * dens + 0.5f), dark ? 0x3381D4FA : 0x2E8185F8);
 
         return new android.graphics.drawable.LayerDrawable(
-                new android.graphics.drawable.Drawable[]{base, midGlow, topGlow, stroke});
+                new android.graphics.drawable.Drawable[]{base, midGlow, topGlow, bottomShade, stroke, innerEdge});
     }
 
     /** 底部导航选中图标：玻璃渐变圆底（渐变 + 顶部高光 + 白描边） */
@@ -522,7 +632,15 @@ public class Tools {
     public static void applyStatusBar(Activity a) {
         boolean dark = isDark(a);
         if (Build.VERSION.SDK_INT >= 21) {
-            a.getWindow().setStatusBarColor(dark ? 0xFF10131A : 0xFFF2F4F8);
+            a.getWindow().setStatusBarColor(dark ? 0xFF0B1222 : 0xFFE8F0FC);
+            a.getWindow().setNavigationBarColor(dark ? 0xFF04050A : 0xFFF7FAFF);
+        }
+        if (Build.VERSION.SDK_INT >= 28) {
+            // Android 9+ 的三键导航分隔线跟随玻璃底色，不再默认一条突兀的黑线
+            a.getWindow().setNavigationBarDividerColor(dark ? 0x22FFFFFF : 0x22000000);
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            a.getWindow().setNavigationBarContrastEnforced(false);
         }
         if (Build.VERSION.SDK_INT >= 23) {
             int flags = a.getWindow().getDecorView().getSystemUiVisibility();
@@ -530,6 +648,13 @@ public class Tools {
                 flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
             } else {
                 flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            }
+            if (Build.VERSION.SDK_INT >= 26) {
+                if (dark) {
+                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                } else {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                }
             }
             a.getWindow().getDecorView().setSystemUiVisibility(flags);
         }
@@ -547,6 +672,15 @@ public class Tools {
                 : new int[]{0xFF2563EB, 0xFF7C3AED};
     }
 
+    /** 状态胶囊底：主题色 16% 透明填充 + 同色细描边。 */
+    public static GradientDrawable tintPill(Context c, int color, float radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor((0x28 << 24) | (color & 0x00FFFFFF));
+        g.setCornerRadius(radiusDp * c.getResources().getDisplayMetrics().density + 0.5f);
+        g.setStroke(dp(c, 1), (0x66 << 24) | (color & 0x00FFFFFF));
+        return g;
+    }
+
     /** 胶囊按钮底：filled=蓝紫渐变白字；非 filled=透明描边主题色。圆角=高度/2。 */
     public static GradientDrawable pillButton(Context c, int heightDp, boolean filled) {
         GradientDrawable g = new GradientDrawable();
@@ -561,14 +695,52 @@ public class Tools {
         return g;
     }
 
-    /** 内页统一标题：22sp bold，textColor */
+    /** 内页统一标题：26sp bold + 左侧冷光竖条 + 深浅色自适应渐变字。 */
     public static TextView pageTitle(Context c, String text) {
         TextView t = new TextView(c);
         t.setText(text);
-        t.setTextSize(22);
+        t.setTextSize(26);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setTextColor(textColor(c));
+        t.setLetterSpacing(0.01f);
+        t.setIncludeFontPadding(false);
+        GradientDrawable bar = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, accentGradient(c));
+        bar.setSize(dp(c, 4), dp(c, 26));
+        t.setCompoundDrawablesWithIntrinsicBounds(bar, null, null, null);
+        t.setCompoundDrawablePadding(dp(c, 12));
+        t.setPadding(0, dp(c, 2), 0, dp(c, 2));
+        gradientText(t, isDark(c)
+                ? new int[]{0xFFFFFFFF, 0xFFBFD2FF}
+                : new int[]{0xFF0B1526, 0xFF2455C3});
         return t;
+    }
+
+    /** 卡片 3D 倾斜按压：手指落点决定左右倾斜，松开回弹，给液态卡片一点空间感。 */
+    public static void addTiltPress(View v) {
+        final float dens = v.getResources().getDisplayMetrics().density;
+        try { v.setCameraDistance(8000f * dens); } catch (Throwable ignored) {}
+        v.setOnTouchListener((view, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                float p = event.getX() / Math.max(1f, (float) view.getWidth());
+                float ry = (p - 0.5f) * 10f;
+                float rx = (event.getY() / Math.max(1f, (float) view.getHeight()) - 0.5f) * -4f;
+                view.animate().rotationY(ry).rotationX(rx)
+                        .scaleX(0.95f).scaleY(0.95f)
+                        .setDuration(120)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                        .start();
+            } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
+                    || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                view.animate().rotationY(0f).rotationX(0f)
+                        .scaleX(1f).scaleY(1f)
+                        .setDuration(300)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(1.25f))
+                        .start();
+            }
+            return false;
+        });
     }
 
     /** 给View加按压缩放动画（按压时缩小，松开恢复） */
@@ -576,6 +748,7 @@ public class Tools {
         v.setOnTouchListener((view, event) -> {
             switch (event.getAction()) {
                 case android.view.MotionEvent.ACTION_DOWN:
+                    view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
                     view.animate().scaleX(0.95f).scaleY(0.95f).setDuration(80).start();
                     break;
                 case android.view.MotionEvent.ACTION_UP:

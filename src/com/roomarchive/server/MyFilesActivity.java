@@ -103,6 +103,14 @@ public class MyFilesActivity extends BaseActivity {
         listBox.setOrientation(LinearLayout.VERTICAL);
         root.addView(listBox);
 
+        TextView trashBtn = new TextView(this);
+        trashBtn.setText("回收站（" + TrashBin.list(this).size() + "）");
+        trashBtn.setTextSize(13);
+        trashBtn.setTextColor(Tools.accentColor(this));
+        trashBtn.setPadding(0, dp(14), 0, dp(4));
+        trashBtn.setOnClickListener(v -> showTrash());
+        root.addView(trashBtn);
+
         actionBar = new LinearLayout(this);
         actionBar.setOrientation(LinearLayout.HORIZONTAL);
         actionBar.setGravity(Gravity.CENTER);
@@ -244,17 +252,55 @@ public class MyFilesActivity extends BaseActivity {
                 .setNegativeButton("取消", null).show();
     }
 
+    private void showTrash() {
+        final java.util.List<File> items = TrashBin.list(this);
+        if (items.isEmpty()) { Toast.makeText(this, "回收站是空的", Toast.LENGTH_SHORT).show(); return; }
+        String[] names = new String[items.size()];
+        for (int i = 0; i < items.size(); i++) {
+            String n = items.get(i).getName();
+            int p = n.indexOf('_');
+            names[i] = (p > 0 ? n.substring(p + 1) : n) + " · "
+                    + android.text.format.Formatter.formatFileSize(this, items.get(i).length());
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("回收站")
+                .setItems(names, (d, i) -> new AlertDialog.Builder(this)
+                        .setTitle(names[i])
+                        .setItems(new String[]{"还原", "彻底删除"}, (dd, which) -> {
+                            File f = items.get(i);
+                            if (which == 0) {
+                                File dst = TrashBin.restore(this, f, FileStore.outDir(this));
+                                Toast.makeText(this, dst != null ? "已还原到我的文件" : "还原失败",
+                                        Toast.LENGTH_SHORT).show();
+                            } else {
+                                boolean ok = f.delete() || !f.exists();
+                                Toast.makeText(this, ok ? "已彻底删除" : "删除失败",
+                                        Toast.LENGTH_SHORT).show();
+                            }
+                            refresh();
+                        })
+                        .setNegativeButton("取消", null).show())
+                .setPositiveButton("清空", (d, w) -> {
+                    int n = 0;
+                    for (File f : items) if (f.delete() || !f.exists()) n++;
+                    Toast.makeText(this, "已清空 " + n + " 个", Toast.LENGTH_SHORT).show();
+                    refresh();
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
     private void batchDelete() {
         if (selected.isEmpty()) { Toast.makeText(this, "先选文件", Toast.LENGTH_SHORT).show(); return; }
         new AlertDialog.Builder(this)
                 .setTitle("批量删除")
-                .setMessage("删除选中的 " + selected.size() + " 个文件？不可恢复。")
+                .setMessage("删除选中的 " + selected.size() + " 个文件？会先放进回收站，可还原。")
                 .setPositiveButton("删除", (d, w) -> {
                     int ok = 0;
                     for (File f : currentFiles()) {
                         if (!selected.contains(f.getAbsolutePath())) continue;
                         try {
-                            if (f.delete() || !f.exists()) ok++;
+                            if (TrashBin.move(this, f)) ok++;
                         } catch (Throwable ignored) {}
                     }
                     Toast.makeText(this, "已删除 " + ok + " 个", Toast.LENGTH_SHORT).show();
@@ -367,7 +413,7 @@ public class MyFilesActivity extends BaseActivity {
                     Toast.makeText(MyFilesActivity.this, "已删除", Toast.LENGTH_SHORT).show();
                     refresh();
                 } else {
-                    String why = f.canWrite() ? "文件被其它应用占用" : "该目录只读，需要在系统设置里给存储权限";
+                    String why = f.canWrite() ? "文件被其他应用占用" : "该目录只读，需要在系统设置里给存储权限";
                     Toast.makeText(MyFilesActivity.this, "删除失败：" + why, Toast.LENGTH_LONG).show();
                 }
             }

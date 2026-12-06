@@ -83,6 +83,35 @@ public class VideoTrimActivity extends BaseActivity {
         times.addView(dash);
         endEd = timeField("结束秒", times);
 
+        final android.widget.SeekBar startBar = new android.widget.SeekBar(this);
+        final android.widget.SeekBar endBar = new android.widget.SeekBar(this);
+        startBar.setMax(1000);
+        endBar.setMax(1000);
+        startBar.setProgress(0);
+        endBar.setProgress(1000);
+        startBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar sb, int p, boolean u) {
+                if (!u || durationMs <= 0) return;
+                if (p > endBar.getProgress()) endBar.setProgress(p);
+                startEd.setText(String.format(java.util.Locale.US, "%.1f", durationMs * p / 1000.0 / 1000.0));
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar sb) {}
+            public void onStopTrackingTouch(android.widget.SeekBar sb) {}
+        });
+        endBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar sb, int p, boolean u) {
+                if (!u || durationMs <= 0) return;
+                if (p < startBar.getProgress()) startBar.setProgress(p);
+                endEd.setText(String.format(java.util.Locale.US, "%.1f", durationMs * p / 1000.0 / 1000.0));
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar sb) {}
+            public void onStopTrackingTouch(android.widget.SeekBar sb) {}
+        });
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
+        sl.topMargin = dp(8);
+        card.addView(startBar, sl);
+        card.addView(endBar, new LinearLayout.LayoutParams(-1, -2));
+
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(

@@ -3,7 +3,9 @@ package rikka.shizuku;
 /** Shizuku API 协议常量（与服务端 Shizuku App 保持一致） */
 public class ShizukuApiConstants {
 
-    public static final int SERVER_VERSION = 3;
+    public static final int SERVER_VERSION = 13;
+
+    public static final int SERVER_PATCH_VERSION = 6;
 
     public static final String ATTACH_APPLICATION_API_VERSION = "api_version";
     public static final String ATTACH_APPLICATION_PACKAGE_NAME = "package_name";
@@ -18,7 +20,7 @@ public class ShizukuApiConstants {
     public static final String REQUEST_PERMISSION_REPLY_ALLOWED = "allowed";
 
     /** ShizukuBinderWrapper 转发 transact 用 */
-    public static final int BINDER_TRANSACTION_transact = 2;
+    public static final int BINDER_TRANSACTION_transact = 1;
     public static final String BINDER_DESCRIPTOR = "moe.shizuku.server.IShizukuService";
 
     /** UserService 参数 */

@@ -15,21 +15,66 @@ import org.json.JSONObject;
 import java.io.File;
 import java.util.List;
 
-/** 管理后台的数据桥：只暴露本机、本 App、本机文件与本地服务记录 */
+/** 本地工具的数据桥：只暴露本机、本 App、本机文件与本地服务记录 */
 public class AdminBridge {
 
-    static final String PWD = "3115703202";
+    // 默认访问密码只在本机首次使用时生效，不在任何界面展示
+    static final String DEF_PWD = "73910426";
+    private static final String PREF = "ik_admin";
     private final Context ctx;
     private boolean unlocked = false;
 
     public AdminBridge(Context c) { ctx = c.getApplicationContext(); }
 
+    private String pwd() {
+        return ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("pwd", DEF_PWD);
+    }
+
+    @JavascriptInterface
+    public String lockState() {
+        long until = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getLong("lockUntil", 0);
+        long left = until - System.currentTimeMillis();
+        return left > 0 ? String.valueOf((left + 999) / 1000) : "0";
+    }
+
     @JavascriptInterface
     public boolean auth(String pwd) {
-        pwd = pwd == null ? "" : pwd.replaceAll("[^0-9]", "");
-        boolean ok = PWD.equals(pwd);
-        if (ok) unlocked = true;
+        String p = pwd == null ? "" : pwd.replaceAll("[^0-9]", "");
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        if (sp.getLong("lockUntil", 0) > System.currentTimeMillis()) return false;
+        boolean ok = pwd().equals(p);
+        if (ok) {
+            unlocked = true;
+            sp.edit().putInt("fail", 0).remove("lockUntil").apply();
+        } else {
+            int fail = sp.getInt("fail", 0) + 1;
+            android.content.SharedPreferences.Editor e = sp.edit().putInt("fail", fail);
+            if (fail >= 5) e.putLong("lockUntil", System.currentTimeMillis() + 60000).putInt("fail", 0);
+            e.apply();
+        }
         return ok;
+    }
+
+    @JavascriptInterface
+    public String changePwd(String oldP, String newP) {
+        if (!unlocked) return "未登录";
+        String o = oldP == null ? "" : oldP.replaceAll("[^0-9]", "");
+        String n = newP == null ? "" : newP.replaceAll("[^0-9]", "");
+        if (!pwd().equals(o)) return "原密码不对";
+        if (n.length() < 6 || n.length() > 12) return "新密码需 6-12 位数字";
+        ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+                .putString("pwd", n).putInt("fail", 0).remove("lockUntil").apply();
+        return "ok";
+    }
+
+    @JavascriptInterface
+    public boolean copy(String text) {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("ik", text == null ? "" : text));
+            return true;
+        } catch (Throwable t) { return false; }
     }
 
     @JavascriptInterface
@@ -47,7 +92,7 @@ public class AdminBridge {
     @JavascriptInterface
     public String data(String pwd) {
         String clean = pwd == null ? "" : pwd.replaceAll("[^0-9]", "");
-        if (!unlocked && !PWD.equals(clean)) return "{\"error\":\"unauthorized\"}";
+        if (!unlocked && !pwd().equals(clean)) return "{\"error\":\"unauthorized\"}";
         try {
             JSONObject o = new JSONObject();
             o.put("device", device());
@@ -135,7 +180,6 @@ public class AdminBridge {
         SharedPreferences hist = ctx.getSharedPreferences("browser_history", Context.MODE_PRIVATE);
         r.put("browserHistory", hist.getAll().size());
         r.put("outDirExists", FileStore.outDir(ctx).exists());
-        r.put("adminEntry", "抖音 → B站 → 密码 → 二次密码");
         return r;
     }
 

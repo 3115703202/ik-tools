@@ -33,10 +33,12 @@ public class PrivacyCheckActivity extends BaseActivity {
 
     private LinearLayout root;
     private TextView status;
+    private String lastData = "";
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        P0.attach(this, "隐私检查");
         ScrollView sv = new ScrollView(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -48,6 +50,16 @@ public class PrivacyCheckActivity extends BaseActivity {
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
+        TextView shield = new TextView(this);
+        shield.setText("看高危应用排行（安全护盾）→");
+        shield.setGravity(Gravity.CENTER);
+        shield.setTextSize(12);
+        shield.setTextColor(Tools.accentColor(this));
+        shield.setPadding(0, dp(4), 0, dp(4));
+        shield.setOnClickListener(v -> startActivity(
+                new android.content.Intent(this, SecurityShieldActivity.class)));
+        root.addView(shield);
+
         status = new TextView(this);
         status.setText("正在扫描…");
         status.setTextSize(12);
@@ -56,7 +68,17 @@ public class PrivacyCheckActivity extends BaseActivity {
         status.setPadding(0, dp(6), 0, dp(12));
         root.addView(status);
 
+        TextView export = new TextView(this);
+        export.setText("导出本次扫描 / 分享");
+        export.setGravity(Gravity.CENTER);
+        export.setTextSize(12);
+        export.setTextColor(Tools.accentColor(this));
+        export.setPadding(0, dp(8), 0, dp(8));
+        export.setOnClickListener(v -> shareReport());
+        root.addView(export);
+
         setContentView(sv);
+        P0.action("隐私检查", "开始扫描", "系统应用与敏感权限");
         scan();
     }
 
@@ -116,6 +138,7 @@ public class PrivacyCheckActivity extends BaseActivity {
                 try { admins = pm.getInstalledPackages(0).size(); } catch (Throwable ignored) {}
                 out.append("A|设备管理器需在系统设置里单独查看\n");
             } catch (Throwable t) {
+                P0.fail("隐私检查", "扫描", t);
                 out.append("A|扫描失败：").append(t.getMessage()).append("\n");
             }
             final String data = out.toString();
@@ -163,6 +186,8 @@ public class PrivacyCheckActivity extends BaseActivity {
     }
 
     private void render(String data) {
+        lastData = data == null ? "" : data;
+        P0.action("隐私检查", "扫描完成", "报告 " + lastData.length() + " 字符");
         root.removeView(status);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -212,6 +237,38 @@ public class PrivacyCheckActivity extends BaseActivity {
         note.setTextColor(Tools.subTextColor(this));
         note.setPadding(dp(4), dp(18), dp(4), 0);
         root.addView(note);
+    }
+
+    private void shareReport() {
+        if (lastData == null || lastData.trim().isEmpty()) {
+            android.widget.Toast.makeText(this, "还没有扫描结果", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            java.io.File dir = getExternalFilesDir("diag");
+            if (dir == null) dir = getFilesDir();
+            if (!dir.exists()) dir.mkdirs();
+            java.io.File f = new java.io.File(dir, "privacy-" + System.currentTimeMillis() + ".txt");
+            java.io.FileWriter w = new java.io.FileWriter(f);
+            w.write("IK工具箱 隐私检查\n");
+            w.write(P0.deviceSummary() + "\n");
+            w.write(P0.permissionSummary(this) + "\n\n");
+            w.write(lastData);
+            w.close();
+            android.net.Uri uri = IkFileProvider.uriFor(this, f);
+            if (uri == null) throw new IllegalStateException("无法生成分享链接");
+            android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+            send.putExtra(android.content.Intent.EXTRA_SUBJECT, "IK工具箱 隐私检查报告");
+            send.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(android.content.Intent.createChooser(send, "分享隐私检查报告"));
+            P0.action("隐私检查", "导出报告", f.getName());
+        } catch (Throwable t) {
+            P0.fail("隐私检查", "导出报告", t);
+            android.widget.Toast.makeText(this, "导出失败：" + P0.errorText(t),
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     private int dp(int v) {

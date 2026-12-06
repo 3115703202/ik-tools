@@ -1,0 +1,347 @@
+package com.roomarchive.server.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import com.roomarchive.server.Icons as AppIcons
+import kotlinx.coroutines.delay
+
+/**
+ * 全部工具：娱乐 / 工具 / 系统 三 Tab + 全局防抖搜索。
+ * 数据唯一来源 ToolRepo.all（当前 79 项），收藏读写 Tools.isFav/setFav 同一份 SP。
+ */
+@Composable
+fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
+    val ctx = LocalContext.current
+    var sectionKey by remember { mutableStateOf(ToolRepo.sections.first().first) }
+    var rawQuery by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    val focusRequester = remember { FocusRequester() }
+
+    // 160ms 防抖：输入停顿后再进搜索
+    LaunchedEffect(rawQuery) {
+        delay(160)
+        query = rawQuery.trim()
+    }
+
+    val searching = query.isNotEmpty()
+    val items = if (searching) ToolRepo.search(query) else ToolRepo.ofSection(sectionKey)
+    // 切换分类 / 搜索词时必须回到顶部，否则会沿用上一个列表的滚动位置，出现“空白页”。
+    val listState = rememberLazyListState()
+    LaunchedEffect(sectionKey, query) {
+        if (items.isNotEmpty()) listState.scrollToItem(0)
+    }
+
+    // 收藏状态本地缓存，切换即时刷新；底层仍是 Tools 的 SP
+    val favs = remember { mutableStateMapOf<String, Boolean>() }
+    LaunchedEffect(Unit) {
+        ToolRepo.all.forEach { favs[it.id] = ToolRepo.isFav(ctx, it.id) }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        // 顶栏：标题 + 搜索图标
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Tok.pad, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "全部工具",
+                fontSize = Tok.fsTitle,
+                fontWeight = FontWeight.Bold,
+                color = Tok.text,
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                Modifier
+                    .size(Tok.touchMin)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        focusRequester.requestFocus()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Filled.Search, contentDescription = "搜索", tint = Tok.sub, modifier = Modifier.size(20.dp))
+            }
+        }
+
+        // 搜索框（顶栏下方）
+        SearchField(
+            query = rawQuery,
+            onQueryChange = { rawQuery = it },
+            focusRequester = focusRequester,
+            hint = "搜索 ${ToolRepo.all.size} 项工具"
+        )
+
+        // 计数行
+        Text(
+            if (searching) "找到 ${items.size} 项" else "共 ${ToolRepo.all.size} 项",
+            fontSize = Tok.fsSub,
+            color = Tok.dim,
+            modifier = Modifier.padding(horizontal = Tok.pad, vertical = 8.dp)
+        )
+
+        if (!searching) {
+            // 分类 Tab
+            SectionTabs(
+                sections = ToolRepo.sections,
+                current = sectionKey,
+                onSelect = { sectionKey = it }
+            )
+        }
+
+        if (items.isEmpty()) {
+            EmptySearch(
+                onClear = {
+                    rawQuery = ""
+                    query = ""
+                }
+            )
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = Tok.pad, vertical = Tok.gap),
+                verticalArrangement = Arrangement.spacedBy(Tok.gap)
+            ) {
+                items(items.size) { idx ->
+                    val tool = items[idx]
+                    ToolRow(
+                        tool = tool,
+                        fav = favs[tool.id] == true,
+                        onOpen = { onOpenTool(tool) },
+                        onToggleFav = {
+                            val now = ToolRepo.toggleFav(ctx, tool.id)
+                            favs[tool.id] = now
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    focusRequester: FocusRequester,
+    hint: String
+) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Tok.pad)
+            .clip(RoundedCornerShape(Tok.rPill))
+            .background(Tok.glass)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Search, contentDescription = null, tint = Tok.dim, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.weight(1f)) {
+                if (query.isEmpty()) {
+                    Text(hint, fontSize = Tok.fsBody, color = Tok.dim)
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Tok.accentSoft),
+                    textStyle = androidx.compose.ui.text.TextStyle(color = Tok.text, fontSize = Tok.fsBody),
+                    modifier = Modifier.focusRequester(focusRequester)
+                )
+            }
+            if (query.isNotEmpty()) {
+                Box(
+                    Modifier
+                        .size(24.dp)
+                        .clip(RoundedCornerShape(50))
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                            onQueryChange("")
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.Close, contentDescription = "清空", tint = Tok.sub, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTabs(
+    sections: List<Pair<String, String>>,
+    current: String,
+    onSelect: (String) -> Unit
+) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Tok.pad, vertical = 4.dp)
+            .clip(RoundedCornerShape(Tok.rPill))
+            .background(Tok.glass)
+            .padding(4.dp)
+    ) {
+        Row(Modifier.fillMaxWidth()) {
+            sections.forEach { (key, label) ->
+                val selected = key == current
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(Tok.rPill))
+                        .background(
+                            if (selected) Brush.horizontalGradient(listOf(Tok.accent, Tok.accentAlt))
+                            else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                        )
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(key) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        label,
+                        fontSize = Tok.fsSub,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selected) Color.White else Tok.sub
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToolRow(
+    tool: ToolItem,
+    fav: Boolean,
+    onOpen: () -> Unit,
+    onToggleFav: () -> Unit
+) {
+    GlassCard(
+        onClick = onOpen,
+        padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ToolIconBlock(tool)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(tool.name, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold, color = Tok.text)
+                if (tool.desc.isNotEmpty()) {
+                    Text(tool.desc, fontSize = Tok.fsSub, color = Tok.sub, maxLines = 1)
+                }
+            }
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(50))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggleFav),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    if (fav) Icons.Filled.Star else Icons.Filled.FavoriteBorder,
+                    contentDescription = "收藏",
+                    tint = if (fav) Tok.warn else Tok.dim,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Icon(
+                Icons.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = Tok.dim,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+/** 40dp 圆角图标块：底色取工具主题色，图标由 Icons 代码绘制 */
+@Composable
+fun ToolIconBlock(tool: ToolItem, size: androidx.compose.ui.unit.Dp = 40.dp) {
+    val ctx = LocalContext.current
+    val bitmap = remember(tool.id, Tok.dark) {
+        val iconColor = if (Tok.dark) 0xFFFFFFFF.toInt() else 0xFF0B1526.toInt()
+        AppIcons.of(ctx, tool.icon, iconColor, 22).toBitmap(64, 64).asImageBitmap()
+    }
+    Box(
+        Modifier
+            .size(size)
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color(tool.color).copy(alpha = 0.32f),
+                        Color(tool.color).copy(alpha = 0.16f)
+                    )
+                )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.foundation.Image(
+            bitmap = bitmap,
+            contentDescription = tool.name,
+            modifier = Modifier.size(22.dp)
+        )
+    }
+}
+
+@Composable
+private fun EmptySearch(onClear: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(Tok.pad),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("没有匹配的工具", fontSize = Tok.fsH, color = Tok.sub)
+        Spacer(Modifier.height(Tok.gap))
+        GlassCard(
+            onClick = onClear,
+            shape = RoundedCornerShape(Tok.rPill),
+            padding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+        ) {
+            Text("清空搜索", fontSize = Tok.fsBody, color = Tok.text)
+        }
+    }
+}

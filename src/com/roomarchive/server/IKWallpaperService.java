@@ -179,7 +179,7 @@ public class IKWallpaperService extends WallpaperService {
                     p.setColor(Color.WHITE);
                     p.setTextSize(vw * 0.06f);
                     p.setTextAlign(Paint.Align.CENTER);
-                    canvas.drawText("先在 IK工具箱 → 壁纸 → 3D壁纸 中选择图片", vw / 2f, vh / 2f, p);
+                    canvas.drawText("先在 IK工具箱 → 壁纸 → 3D 壁纸 中选择图片", vw / 2f, vh / 2f, p);
                     return;
                 }
 

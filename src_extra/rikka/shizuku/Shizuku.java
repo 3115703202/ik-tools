@@ -117,7 +117,16 @@ public class Shizuku {
         return result;
     }
     public static void onBinderReceived( IBinder newBinder, String packageName) {
-        if (binder == newBinder) return;
+        if (binder == newBinder) {
+            // binder 相同但还没收到 bindApplication 回调时，重新 attach 一次。
+            // 否则调用方只看到 pingBinder=true，权限却永远停在 false。
+            if (!binderReady && newBinder != null) {
+                try {
+                    attachApplicationV13(newBinder, packageName == null ? "com.roomarchive.server" : packageName);
+                } catch (Throwable ignored) {}
+            }
+            return;
+        }
 
         if (newBinder == null) {
             binder = null;
@@ -431,6 +440,11 @@ public class Shizuku {
      */
     public static IBinder getBinder() {
         return binder;
+    }
+
+    /** Shizuku 服务端是否已回调 bindApplication（attach 完成，权限状态可信） */
+    public static boolean isBinderReady() {
+        return binderReady;
     }
 
     /**
@@ -884,6 +898,15 @@ public class Shizuku {
      * or {@link android.content.pm.PackageManager#PERMISSION_DENIED}.
      * @since Added from version 11
      */
+    /**
+     * Shizuku API 会缓存 permissionGranted：binder 首次收到时若未授权会缓存 false，
+     * 用户在 Shizuku 里手动打开开关后缓存不会自动更新，表现为一直“待授权”。
+     * 重新检测前清掉缓存，强制向服务端再查一次。
+     */
+    public static void invalidatePermissionCache() {
+        permissionGranted = false;
+    }
+
     public static int checkSelfPermission() {
         if (permissionGranted) return PackageManager.PERMISSION_GRANTED;
         try {
@@ -892,6 +915,23 @@ public class Shizuku {
             throw rethrowAsRuntimeException(e);
         }
         return permissionGranted ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED;
+    }
+
+    /**
+     * 在指定 binder 上查询本应用是否已授权，不改变当前全局 binder。
+     * 用于同时装了外部 Shizuku 和内置核心时，判断该切到哪一边。
+     */
+    public static boolean checkSelfPermissionOn(android.os.IBinder candidate, String packageName) {
+        if (candidate == null) return false;
+        try {
+            if (!attachApplicationV13(candidate, packageName)) {
+                if (!attachApplicationV11(candidate, packageName)) return false;
+            }
+            return IShizukuService.Stub.asInterface(candidate).checkSelfPermission();
+        } catch (Throwable t) {
+            Log.w("ShizukuApplication", "checkSelfPermissionOn failed", t);
+            return false;
+        }
     }
 
     /**

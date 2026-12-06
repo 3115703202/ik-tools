@@ -8,7 +8,7 @@
 *{margin:0;padding:0;box-sizing:border-box;touch-action:none;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;background:#0a0e14;font-family:system-ui,-apple-system,sans-serif;color:#fff}
 canvas{display:block;position:fixed;inset:0}
-#hud{position:fixed;top:0;left:0;right:0;padding:14px 16px;z-index:10;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#hud{font-variant-numeric:tabular-nums;font-feature-settings:'tnum';position:fixed;top:0;left:0;right:0;padding:14px 16px;z-index:10;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 #left{display:flex;flex-direction:column;gap:6px}
 #hpwrap{width:150px;height:26px;border-radius:13px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);overflow:hidden;position:relative;backdrop-filter:blur(6px)}
 #hpbar{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#16a34a);transition:width .18s ease-out}
@@ -18,6 +18,8 @@ canvas{display:block;position:fixed;inset:0}
 #ammo{font-size:26px;font-weight:800;line-height:1;text-shadow:0 2px 6px rgba(0,0,0,.85);letter-spacing:.5px}
 #ammo small{font-size:13px;font-weight:600;opacity:.65}
 #wave{font-size:11px;opacity:.8;margin-top:4px;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#meta{font-size:11px;opacity:.82;margin-top:4px;text-shadow:0 1px 3px rgba(0,0,0,.8);letter-spacing:.3px}
+#radar{position:fixed;top:92px;right:16px;width:96px;height:96px;z-index:10;pointer-events:none;opacity:.88;border-radius:50%;background:rgba(5,10,18,.55);border:1px solid rgba(125,211,252,.28);box-shadow:0 4px 18px rgba(0,0,0,.35);backdrop-filter:blur(4px)}
 #crosshair{position:fixed;top:50%;left:50%;width:22px;height:22px;transform:translate(-50%,-50%);z-index:9;pointer-events:none}
 #crosshair i{position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 3px rgba(0,0,0,.9)}
 #crosshair i:nth-child(1){left:10px;top:0;width:2px;height:7px}
@@ -25,7 +27,7 @@ canvas{display:block;position:fixed;inset:0}
 #crosshair i:nth-child(3){left:0;top:10px;width:7px;height:2px}
 #crosshair i:nth-child(4){left:15px;top:10px;width:7px;height:2px}
 #crosshair i:nth-child(5){left:10px;top:10px;width:2px;height:2px;background:rgba(255,80,80,.95)}
-#hitmarker{position:fixed;top:50%;left:50%;width:30px;height:30px;transform:translate(-50%,-50%) rotate(45deg);z-index:11;opacity:0;pointer-events:none;transition:opacity .12s}
+#hitmarker{position:fixed;top:50%;left:50%;width:30px;height:30px;transform:translate(-50%,-50%) rotate(45deg);z-index:11;opacity:0;pointer-events:none;transition:opacity .12s,transform .16s cubic-bezier(.2,.9,.3,1)}
 #hitmarker i{position:absolute;background:#fff;box-shadow:0 0 4px #000}
 #hitmarker i:nth-child(1){left:0;top:13px;width:10px;height:4px}
 #hitmarker i:nth-child(2){right:0;top:13px;width:10px;height:4px}
@@ -37,8 +39,12 @@ canvas{display:block;position:fixed;inset:0}
 #fire:active{transform:scale(.93);background:radial-gradient(circle at 35% 30%,rgba(255,140,140,.7),rgba(220,30,30,.6))}
 #reload{position:fixed;bottom:200px;right:38px;width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.35);z-index:12;display:flex;align-items:center;justify-content:center;font-size:16px;backdrop-filter:blur(4px)}
 #reload:active{transform:scale(.93)}
+#dmgpop{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:9;pointer-events:none;display:flex;flex-direction:column;align-items:center}
+.dmgnum{position:absolute;font-size:19px;font-weight:900;color:#ffd166;text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 12px rgba(255,180,60,.55);animation:dmgfloat .72s cubic-bezier(.2,.8,.3,1) forwards;white-space:nowrap}
+@keyframes dmgfloat{0%{opacity:0;transform:translateY(6px) scale(.7)}25%{opacity:1;transform:translateY(-6px) scale(1.15)}100%{opacity:0;transform:translateY(-46px) scale(1)}}
 #damage{position:fixed;inset:0;background:radial-gradient(circle,transparent 45%,rgba(220,0,0,.55) 100%);opacity:0;pointer-events:none;z-index:8;transition:opacity .25s}
 #start,#over{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(30,41,59,.92),rgba(5,8,12,.97));gap:10px;text-align:center;padding:24px}
+#start{overflow-y:auto;justify-content:flex-start;padding-top:max(28px,6vh);padding-bottom:max(28px,6vh);touch-action:pan-y}
 #start h1{font-size:30px;font-weight:800;letter-spacing:3px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 #start p{font-size:13px;line-height:1.9;opacity:.75;max-width:320px}
 #start .keys{font-size:11px;opacity:.5;margin-top:6px}
@@ -57,12 +63,153 @@ canvas{display:block;position:fixed;inset:0}
 #paused h2{font-size:22px;letter-spacing:3px}
 #paused .btn{margin-top:4px;padding:13px 40px;font-size:15px}
 #senswrap{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:12px;opacity:.85}
+/* 复选框与文字对齐：原来 input 没有 gap，方框压在第一个字上 */
+#gyrowrap label,#gyrohinvwrap label,#gyroinvwrap label{display:flex;align-items:center;gap:9px;line-height:1.2}
+#gyrowrap input[type=checkbox],#gyrohinvwrap input[type=checkbox],#gyroinvwrap input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:22px;height:22px;border-radius:7px;border:1.5px solid rgba(125,211,252,.45);background:rgba(255,255,255,.10);position:relative;margin:0}
+#gyrowrap input[type=checkbox]:checked,#gyrohinvwrap input[type=checkbox]:checked,#gyroinvwrap input[type=checkbox]:checked{background:linear-gradient(135deg,#38bdf8,#a78bfa);border-color:rgba(167,139,250,.9)}
+#gyrowrap input[type=checkbox]:checked::after,#gyrohinvwrap input[type=checkbox]:checked::after,#gyroinvwrap input[type=checkbox]:checked::after{content:'';position:absolute;left:6px;top:2px;width:6px;height:11px;border:2px solid #fff;border-top:0;border-left:0;transform:rotate(42deg)}
+
 #sens{width:150px;height:4px;-webkit-appearance:none;background:rgba(255,255,255,.25);border-radius:2px;touch-action:pan-x}
+#gyrowrap{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;opacity:.85}
+#gyrowrap input,#gyroinvwrap input,#gyrohinvwrap input{width:18px;height:18px;accent-color:#38bdf8}
+#gyroinvwrap,#gyrohinvwrap{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;opacity:.85}
+#gyrohwrap,#gyrovwrap{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;opacity:.8}
+#gyroh,#gyrov{width:118px;height:4px;-webkit-appearance:none;background:rgba(255,255,255,.25);border-radius:2px;touch-action:pan-x}
+#sens,#gyroh,#gyrov{-webkit-appearance:none;appearance:none;height:7px;border-radius:4px;background:linear-gradient(90deg,rgba(56,189,248,.60),rgba(167,139,250,.60));outline:none}
+#sens::-webkit-slider-thumb,#gyroh::-webkit-slider-thumb,#gyrov::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#eaf7ff,#38bdf8);border:1.5px solid rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(56,189,248,.55)}
+#gyroh::-webkit-slider-thumb,#gyrov::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#a855f7);box-shadow:0 0 10px rgba(99,102,241,.7)}
+#gyrohval,#gyrovval{color:#7dd3fc;font-weight:700;min-width:26px;text-align:right}
+#gyrocal{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;padding:7px 18px;border-radius:20px;border:1px solid rgba(125,211,252,.45);background:rgba(56,189,248,.10);color:#7dd3fc;font-weight:700;font-size:12px;letter-spacing:1px;cursor:pointer}
+#gyrocal:active{transform:scale(.95);background:rgba(56,189,248,.22)}
+#gyrocalstate{font-size:11px;opacity:.55;margin-left:8px}
+#gyroquick{position:fixed;top:196px;right:16px;z-index:14;width:44px;height:44px;border-radius:50%;display:none;align-items:center;justify-content:center;background:rgba(8,18,26,.62);border:1px solid rgba(125,211,252,.35);color:#7dd3fc;font-size:11px;font-weight:700;letter-spacing:1px;backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#gyroquick:active{transform:scale(.93);background:rgba(56,189,248,.22)}
+#gyrostate{color:#7dd3fc;font-weight:700;min-width:28px}
 #sens::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#a855f7);box-shadow:0 0 10px rgba(99,102,241,.7)}
+#down{position:fixed;inset:0;z-index:16;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle,rgba(120,0,0,.18),rgba(5,8,12,.72));pointer-events:none;text-align:center}
+#down h2{font-size:24px;letter-spacing:4px;color:#f87171;text-shadow:0 2px 14px rgba(0,0,0,.9)}
+#down p{font-size:13px;opacity:.7;letter-spacing:1px}
 #over{display:none}
 #over h2{font-size:26px;letter-spacing:2px;color:#f87171}
 #overscore{font-size:14px;opacity:.85}
+
+/* ===== v5.0.39 3D UI 2.0 + 跳跃/蹲下/局域网单挑：玻璃 HUD / 战斗信息流 / 响应式开始页 ===== */
+:root{--ik-glass:rgba(10,18,28,.62);--ik-line:rgba(148,197,255,.26);--ik-cyan:#7dd3fc;--ik-violet:#a78bfa}
+#hud{padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left));align-items:flex-start}
+#left{gap:7px}
+#hpwrap{width:168px;height:28px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(6,14,24,.52));border:1px solid rgba(255,255,255,.30);box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.22);backdrop-filter:blur(10px)}
+#hpbar{box-shadow:0 0 12px rgba(34,197,94,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+#hptext{font-size:11px;letter-spacing:.8px}
+#stats,#meta{font-size:11px;letter-spacing:.4px;background:rgba(3,9,16,.34);padding:3px 8px;border-radius:8px;display:inline-block}
+#right{padding:7px 10px 8px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(6,14,24,.52));border:1px solid rgba(255,255,255,.24);box-shadow:0 6px 18px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(10px);min-width:92px}
+#ammo{font-size:28px;letter-spacing:1px}
+#ammo small{font-size:12px;opacity:.55}
+#reloadbar{height:3px;margin-top:6px;border-radius:2px;background:rgba(255,255,255,.13);overflow:hidden;opacity:0;transition:opacity .15s}
+#reloadbar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#38bdf8,#a78bfa);box-shadow:0 0 8px rgba(56,189,248,.65)}
+#radar{left:auto;bottom:auto;top:calc(92px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));border:1px solid rgba(125,211,252,.32);box-shadow:0 6px 22px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.18)}
+#joystick{bottom:calc(62px + env(safe-area-inset-bottom));left:calc(24px + env(safe-area-inset-left));background:radial-gradient(circle,rgba(255,255,255,.13),rgba(255,255,255,.04));border-color:rgba(255,255,255,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 24px rgba(0,0,0,.24)}
+#stick{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.82),rgba(125,211,252,.38));border-color:rgba(255,255,255,.85);box-shadow:0 4px 16px rgba(0,0,0,.35),0 0 12px rgba(125,211,252,.25)}
+#fire{bottom:calc(92px + env(safe-area-inset-bottom));right:calc(28px + env(safe-area-inset-right));width:96px;height:96px;background:radial-gradient(circle at 34% 28%,rgba(255,120,120,.62),rgba(170,16,16,.55));border-color:rgba(255,220,220,.62);box-shadow:0 8px 26px rgba(220,38,38,.38),inset 0 1px 0 rgba(255,255,255,.35)}
+#reload{bottom:calc(100px + env(safe-area-inset-bottom));right:calc(142px + env(safe-area-inset-right));width:56px;height:56px;background:rgba(255,255,255,.10);box-shadow:0 4px 16px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.18)}
+#pause{top:calc(12px + env(safe-area-inset-top));background:rgba(4,10,18,.46);border-color:rgba(255,255,255,.28);backdrop-filter:blur(8px)}
+#gyroquick{top:auto;bottom:calc(180px + env(safe-area-inset-bottom));right:calc(142px + env(safe-area-inset-right))}
+#feed{position:fixed;top:calc(92px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));right:auto;transform:none;width:min(240px,40vw);z-index:14;pointer-events:none;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+#feed .fi{font-size:11px;line-height:1.35;padding:4px 8px;border-radius:7px;background:rgba(4,10,18,.62);border:1px solid rgba(255,255,255,.12);color:#e2e8f0;text-shadow:0 1px 3px rgba(0,0,0,.8);opacity:0;transform:translateX(10px);animation:feedIn .22s ease-out forwards;backdrop-filter:blur(6px);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#feed .fi b{font-weight:800}
+@keyframes feedIn{to{opacity:1;transform:translateX(0)}}
+
+#ads{position:fixed;right:calc(206px + env(safe-area-inset-right));bottom:calc(256px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;z-index:12;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;letter-spacing:1px;color:#dbeafe;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.20),rgba(30,48,72,.48));border:1.5px solid rgba(255,255,255,.32);box-shadow:0 6px 18px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.28);backdrop-filter:blur(8px)}
+#ads.on{background:radial-gradient(circle at 35% 28%,rgba(125,211,252,.36),rgba(12,74,110,.6));border-color:rgba(125,211,252,.75);color:#fff}
+#ads:active{transform:scale(.92)}
+#jump,#crouch{position:fixed;width:58px;height:58px;border-radius:50%;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.20),rgba(30,48,72,.48));border:1.5px solid rgba(255,255,255,.32);box-shadow:0 6px 18px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.28);backdrop-filter:blur(8px);font-size:10px;font-weight:800;letter-spacing:1px;color:#dbeafe}
+#jump{right:calc(206px + env(safe-area-inset-right));bottom:calc(188px + env(safe-area-inset-bottom))}
+#crouch{right:calc(206px + env(safe-area-inset-right));bottom:calc(120px + env(safe-area-inset-bottom))}
+#jump em,#crouch em{font-style:normal;font-size:18px;line-height:1;color:#7dd3fc}
+#jump:active,#crouch:active{transform:scale(.92);background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.30),rgba(56,189,248,.30))}
+#crouch.on{background:radial-gradient(circle at 35% 28%,rgba(196,181,253,.32),rgba(76,29,149,.46));border-color:rgba(196,181,253,.70);color:#fff}
+#crouch.on em{color:#e9d5ff}
+#start .modetabs{display:flex;gap:8px;margin-top:12px;padding:4px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+#start .mtab{padding:8px 15px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(5,12,20,.28));color:#9fb3c8;font-size:11px;font-weight:800;letter-spacing:1px}
+#start .mtab.on{background:linear-gradient(135deg,rgba(47,107,255,.42),rgba(124,92,255,.38));border-color:rgba(125,211,252,.62);color:#fff;box-shadow:0 4px 16px rgba(47,107,255,.28),inset 0 1px 0 rgba(255,255,255,.28)}
+#lanbox{display:none;width:min(520px,94vw);margin-top:10px;padding:12px 14px 13px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(6,13,22,.56));border:1px solid rgba(255,255,255,.17);box-shadow:0 10px 30px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.16);backdrop-filter:blur(12px);flex-direction:column;gap:8px}
+#lanbox.on{display:flex}
+#lanbox .shead{display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:1.2px;color:#bfdbfe;font-weight:800}
+#lanbox .shead em{font-style:normal;font-size:9px;letter-spacing:.4px;color:#fca5a5;border:1px solid rgba(252,165,165,.32);padding:2px 6px;border-radius:6px;background:rgba(248,113,113,.08)}
+#lanbox .shead em.ok{color:#86efac;border-color:rgba(134,239,172,.34);background:rgba(34,197,94,.08)}
+#lanbox .lanrow{display:flex;align-items:center;gap:7px;font-size:11px;color:#cbd5e1;min-height:30px}
+#lanbox .lanrow span{white-space:nowrap;opacity:.76}
+#lanip{font-family:ui-monospace,monospace;color:#7dd3fc;font-weight:800;font-size:11px;flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis}
+#lanaddr{flex:1;min-width:0;height:30px;border-radius:9px;border:1px solid rgba(125,211,252,.32);background:rgba(3,9,16,.48);color:#e2e8f0;font-size:11px;padding:0 9px;outline:none}
+#lanhost,#lanjoin{height:30px;padding:0 12px;border-radius:9px;border:1px solid rgba(125,211,252,.42);background:linear-gradient(180deg,rgba(56,189,248,.18),rgba(47,107,255,.16));color:#bfe9ff;font-size:10px;font-weight:800;letter-spacing:.5px;white-space:nowrap}
+#lanhost:active,#lanjoin:active{transform:scale(.96);background:rgba(56,189,248,.28)}
+#lanmsg{font-size:10px;line-height:1.5;color:#94a3b8;min-height:15px}
+#lanmsg.err{color:#fca5a5}
+#start .startbtn[disabled]{opacity:.42;filter:saturate(.55);box-shadow:none}
+#start.lanmode .quickstats{display:none}
+#start.lanmode #lanbox{margin-top:4px;padding:10px 12px}
+#start{justify-content:center;background:radial-gradient(circle at 50% 30%,rgba(20,34,54,.88),rgba(2,5,9,.98));padding:calc(26px + env(safe-area-inset-top)) calc(22px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left))}
+#start .hero{width:min(620px,92vw);display:flex;flex-direction:column;align-items:center;flex:0 0 auto}
+#start .hero > *{flex:0 0 auto}
+#start .kick{font-size:10px;letter-spacing:4px;color:var(--ik-cyan);opacity:.78;margin-bottom:8px;font-weight:700}
+#start h1{font-size:clamp(30px,6vw,48px);letter-spacing:6px;line-height:1.1;margin-bottom:8px;filter:drop-shadow(0 8px 26px rgba(99,102,241,.35))}
+#start .lede{font-size:13px;line-height:1.75;opacity:.78;max-width:460px;text-align:center}
+#start .heroline{width:100%;height:1px;margin:18px 0 14px;background:linear-gradient(90deg,transparent,rgba(125,211,252,.45),rgba(167,139,250,.45),transparent)}
+#start .quickstats{display:flex;gap:8px;width:100%;justify-content:center;flex-wrap:wrap}
+#start .qstat{min-width:96px;padding:8px 10px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.15);text-align:center}
+#start .qstat b{display:block;font-size:19px;color:#bfdbfe;line-height:1.2}
+#start .qstat span{display:block;font-size:10px;opacity:.65;margin-top:2px;letter-spacing:1px}
+#start .settingcard{width:min(520px,94vw);margin-top:13px;padding:12px 14px 13px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(6,13,22,.55));border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 30px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.16);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:7px}
+#start .shead{display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:1.5px;color:#bfdbfe;font-weight:800;margin-bottom:2px}
+#start .shead em{font-style:normal;font-size:9px;letter-spacing:.5px;color:#86efac;border:1px solid rgba(134,239,172,.35);padding:2px 6px;border-radius:6px;background:rgba(34,197,94,.08)}
+#start .srow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:#cbd5e1;min-height:28px}
+#start .srow label{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#start .srow .val{color:var(--ik-cyan);font-weight:800;min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
+#start .grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+#senswrap,#gyrowrap,#gyrohinvwrap,#gyroinvwrap,#gyrohwrap,#gyrovwrap{margin:0;opacity:1;display:flex;align-items:center;justify-content:space-between}
+#sens{width:100%;max-width:210px}
+#gyroh,#gyrov{width:132px}
+#gyrocal{width:100%;margin-top:6px;height:32px;border-radius:10px;background:linear-gradient(90deg,rgba(56,189,248,.16),rgba(167,139,250,.16));border-color:rgba(125,211,252,.38)}
+#gyrocalstate{margin:0;text-align:center;font-size:10px;color:#86efac}
+#start .adv{margin-top:2px;border-top:1px solid rgba(255,255,255,.09);padding-top:6px}
+#start .adv summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:11px;color:#bfdbfe;padding:4px 0 2px}
+#start .adv summary::-webkit-details-marker{display:none}
+#start .adv summary span{font-weight:800;letter-spacing:.5px}
+#start .adv summary em{font-style:normal;font-size:9px;opacity:.55}
+#start .adv summary::after{content:'⌄';margin-left:6px;color:#7dd3fc;font-size:14px;line-height:1}
+#start .adv[open] summary::after{content:'⌃'}
+#start .adv[open]{padding-bottom:4px}
+#best{width:100%;margin-top:12px;font-size:11px;opacity:.62;letter-spacing:.5px;text-align:center}
+#start .startbtn{margin-top:16px;width:min(300px,80vw);padding:15px 24px;border-radius:18px;background:linear-gradient(135deg,#2563eb,#7c3aed 55%,#db2777);box-shadow:0 10px 30px rgba(99,102,241,.45),inset 0 1px 0 rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;gap:10px}
+#start .startbtn span{font-size:12px;opacity:.75;letter-spacing:1px}
+#start .keys{font-size:10px;opacity:.42;margin-top:12px;letter-spacing:.5px;text-align:center}
+@media (max-height:430px){
+  #start .lede{display:none}
+  #start .heroline{margin:8px 0 6px}
+  #start .qstat{padding:4px 8px}
+  #start .settingcard{margin-top:8px;padding:8px 12px}
+  #start .startbtn{margin-top:8px}
+  #best{margin-top:5px}
+}
+@media (max-height:520px){
+  #start .hero{padding-bottom:58px}
+  #start .startbtn{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);margin-top:0;z-index:26;box-shadow:0 10px 34px rgba(0,0,0,.55),0 0 24px rgba(124,58,237,.35)}
+  #start .startbtn:active{transform:translateX(-50%) scale(.96)}
+  #start{justify-content:flex-start;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  #start h1{font-size:30px;letter-spacing:4px}
+  #start .lede{font-size:11px;line-height:1.5;max-width:420px}
+  #start .heroline{margin:10px 0 8px}
+  #start .qstat{padding:5px 9px;min-width:82px}
+  #start .qstat b{font-size:16px}
+  #start .settingcard{padding:9px 12px 10px;margin-top:9px}
+  #start .srow{min-height:24px}
+  #start .startbtn{margin-top:10px;padding:11px 20px}
+  #start .keys{display:none}
+  #best{margin-top:7px}
+}
+
 </style>
+
+
 </head>
 <body>
 
@@ -70,16 +217,21 @@ canvas{display:block;position:fixed;inset:0}
   <div id="left">
     <div id="hpwrap"><div id="hpbar"></div><div id="hptext">100 / 100</div></div>
     <div id="stats">击杀 <b id="kills">0</b> · 命中率 <b id="acc">0%</b></div>
+    <div id="meta">得分 <b id="score">0</b> · 连杀 <b id="streak">0</b></div>
   </div>
   <div id="right">
     <div id="ammo">30<small>/30</small></div>
-    <div id="wave">第 1 波</div>
+    <div id="reloadbar"><i></i></div>
+    <div id="wave">5V5 · 我方 0 : 0 敌方</div>
   </div>
 </div>
+<canvas id="radar" width="192" height="192"></canvas>
+<div id="feed"></div>
 
 <div id="crosshair"><i></i><i></i><i></i><i></i><i></i></div>
 <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
 <div id="damage"></div>
+<div id="dmgpop"></div>
 <div id="hitdir"></div>
 <div id="lowhp"></div>
 <div id="banner"></div>
@@ -90,1252 +242,644 @@ canvas{display:block;position:fixed;inset:0}
 <div id="joystick"><div id="stick"></div></div>
 <div id="reload">⟳</div>
 <div id="fire">射击</div>
+<div id="jump"><em>↑</em>跳跃</div>
+<div id="crouch"><em>↓</em>蹲下</div>
+<div id="ads">开镜</div>
+<div id="gyroquick">校准</div>
 
 <div id="start">
-  <h1>IK 3D 枪战</h1>
-  <p>左下摇杆移动 · 右侧滑动转视角 · 按住红色按钮连发</p>
-  <p>爆头 2.5 倍伤害 · 30 发打完按 ⟳ 换弹 · 顶部 ❚❚ 暂停</p>
-  <div id="best">最高纪录：--</div>
-  <div id="senswrap">灵敏度 <input id="sens" type="range" min="0.5" max="1.6" step="0.1" value="1.0"><span id="sensval">1.0</span></div>
-  <button class="btn" id="btnstart">开始游戏</button>
+  <div class="hero">
+    <div class="kick">IK TACTICAL · ARENA / LAN 1V1</div>
+    <h1>3D 枪战</h1>
+    <p class="lede">5V5：你 + 4 名 AI 队友 vs 5 名 AI 敌人，先到 20 杀。<br>局域网单挑：同一 Wi-Fi 两台手机，先到 10 杀；支持跳跃与蹲下。</p>
+    <div class="heroline"></div>
+    <div class="modetabs"><button class="mtab on" id="modeArena">5V5 战场</button><button class="mtab" id="modeLan">局域网单挑</button></div>
+    <div class="quickstats">
+      <div class="qstat"><b id="qTarget">20</b><span id="qTargetL">击杀目标</span></div>
+      <div class="qstat"><b id="qAlly">4</b><span id="qAllyL">AI 队友</span></div>
+      <div class="qstat"><b id="qEnemy">5</b><span id="qEnemyL">AI 敌人</span></div>
+      <div class="qstat"><b id="qHead">2.5×</b><span id="qHeadL">爆头伤害</span></div>
+    </div>
+    <div id="lanbox">
+      <div class="shead"><span>局域网 · 单挑房间</span><em id="lanbadge">未连接</em></div>
+      <div class="lanrow"><span>本机地址</span><b id="lanip">--</b><button id="lanhost">创建房间</button></div>
+      <div class="lanrow"><span>加入房间</span><input id="lanaddr" type="text" inputmode="decimal" autocomplete="off" placeholder="输入主机 IP，如 192.168.1.20"><button id="lanjoin">连接</button></div>
+      <div id="lanmsg">同一 Wi-Fi，固定端口 45873；主机先创建房间，另一台输入本机地址后连接。</div>
+    </div>
+    <div class="settingcard">
+      <div class="shead"><span>操作与瞄准</span><em>自动保存</em></div>
+      <div id="senswrap"><span>通用灵敏度</span><input id="sens" type="range" min="0.5" max="1.6" step="0.1" value="1.0"><span class="val" id="sensval">1.0</span></div>
+      <div id="gyrowrap"><label><input id="gyro" type="checkbox"><span>陀螺仪瞄准</span></label><span id="gyrostate">关</span></div>
+      <details class="adv" id="advbox">
+        <summary><span>高级瞄准</span><em>灵敏度 · 反转 · 校准</em></summary>
+        <div class="grid2">
+          <div id="gyrohwrap"><label>左右灵敏度</label><input id="gyroh" type="range" min="0.5" max="8.0" step="0.1" value="3.0"><span class="val" id="gyrohval">3.0</span></div>
+          <div id="gyrovwrap"><label>上下灵敏度</label><input id="gyrov" type="range" min="0.5" max="5.0" step="0.1" value="1.2"><span class="val" id="gyrovval">1.2</span></div>
+          <div id="gyrohinvwrap"><label><input id="gyrohinv" type="checkbox"><span>左右反转</span></label></div>
+          <div id="gyroinvwrap"><label><input id="gyroinv" type="checkbox"><span>上下反转</span></label></div>
+        </div>
+        <span id="gyrocal">校准归零</span><span id="gyrocalstate"></span>
+      </details>
+    </div>
+    <div id="best">最高纪录：--</div>
+    <button class="btn startbtn" id="btnstart">开始行动 <span id="startHint">按住红色按钮连发</span></button>
+    <div class="keys">键盘/鼠标：WASD 移动 · 左键射击 · R 换弹 · V 跳 · C 蹲 · Esc 暂停</div>
+  </div>
+</div>
+
+<div id="down">
+  <h2>你被击倒</h2>
+  <p id="downsub">2.6 秒后重新投入战斗</p>
 </div>
 
 <div id="over">
-  <h2 id="overtitle">你被击倒了</h2>
+  <h2 id="overtitle">战斗结束</h2>
   <div id="overscore"></div>
   <button class="btn" id="btnrestart">再来一局</button>
 </div>
 
+<style>
+#bootsk{position:fixed;inset:0;z-index:60;background:radial-gradient(120% 90% at 50% 0%,#0b1622 0%,#05080d 60%,#000 100%);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#cbd5e1;font:14px/1.6 -apple-system,"PingFang SC",sans-serif;transition:opacity .25s}
+#bootsk .ring{width:54px;height:54px;border-radius:50%;border:3px solid rgba(125,211,252,.18);border-top-color:#38bdf8;animation:skspin .9s linear infinite}
+#bootsk b{font-size:17px;letter-spacing:4px;color:#e2e8f0}
+#bootsk small{opacity:.55;font-size:12px;letter-spacing:1px}
+#bootsk.done{opacity:0;pointer-events:none}
+@keyframes skspin{to{transform:rotate(360deg)}}
+</style>
+<div id="bootsk"><div class="ring"></div><b>IK 3D</b><small>正在装载场景与武器…</small></div>
 <script src="three.min.js"></script>
+<script src="fps3d.game.js"></script>
+
+<style id="ikui3">
+/* ===== v5.0.80 3D UI 3.0：作战终端开始页 + 分区式 HUD ===== */
+#start{display:flex;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;overflow-y:auto!important;overscroll-behavior:contain;padding:calc(18px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))!important;background:radial-gradient(120% 80% at 50% 0%,#122238 0%,#070d16 55%,#04070c 100%)!important;gap:0!important}
+#start .hero{width:min(560px,100%)!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;margin:auto 0!important}
+#start .kick{text-align:center;font-size:9px!important;letter-spacing:3px!important;opacity:.62!important;margin-bottom:6px!important}
+#start h1{text-align:center;font-size:clamp(34px,10vw,44px)!important;letter-spacing:8px!important;margin-bottom:6px!important}
+#start .lede{text-align:center;font-size:12px!important;line-height:1.65!important;opacity:.62!important;max-width:100%!important}
+#start .heroline{margin:12px 0 10px!important}
+#start .modetabs{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px!important;margin-top:0!important;padding:5px!important;border-radius:14px!important}
+#start .mtab{padding:8px 4px!important;font-size:11px!important;letter-spacing:.5px!important;border-radius:10px!important;text-align:center}
+#start .quickstats{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px!important;margin-top:10px!important}
+#start .qstat{min-width:0!important;padding:7px 3px!important;border-radius:11px!important}
+#start .qstat b{font-size:17px!important}
+#start .qstat span{font-size:9px!important;letter-spacing:.5px!important}
+#start .startbtn{width:100%!important;margin-top:14px!important;padding:14px 20px!important;border-radius:16px!important;letter-spacing:2px!important;font-size:16px!important;display:flex!important;flex-direction:column!important;gap:3px!important}
+#start .startbtn span{font-size:9.5px!important;opacity:.6!important;letter-spacing:1px!important}
+#start #best{margin-top:8px!important;font-size:10px!important;text-align:center!important}
+#start .keys{margin-top:10px!important;font-size:9px!important;opacity:.34!important;text-align:center!important;line-height:1.6!important}
+#start #lanbox{margin-top:10px!important}
+
+/* 对局设置：一个折叠抽屉，内部滚动，首屏不再被设置淹没 */
+#setSheet{margin-top:12px;border-radius:16px;border:1px solid rgba(125,211,252,.16);background:linear-gradient(180deg,rgba(15,27,43,.72),rgba(6,12,20,.72));box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+#setSheet>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:14px 14px;font-size:13px;font-weight:800;letter-spacing:1px;color:#d7e9ff;cursor:pointer}
+#setSheet>summary::-webkit-details-marker{display:none}
+#setSheet>summary span{flex:0 0 auto}
+#setSheet>summary em{flex:1;font-style:normal;font-size:9px;font-weight:600;letter-spacing:.5px;color:#7f9fbe;opacity:.9}
+#setSheet>summary::after{content:'⌄';font-size:15px;color:#7dd3fc;transition:transform .2s}
+#setSheet[open]>summary::after{transform:rotate(180deg)}
+#setSheet[open]>summary{border-bottom:1px solid rgba(125,211,252,.12);position:sticky;top:0;z-index:3;background:rgba(9,17,29,.96);backdrop-filter:blur(10px)}
+#setSheet .sheetbody{padding:10px 10px 12px;display:flex;flex-direction:column;gap:10px}
+#setSheet .settingcard{width:100%!important;margin:0!important;padding:10px 12px 12px!important;border-radius:14px!important;background:rgba(10,19,31,.55)!important;border:1px solid rgba(125,211,252,.10)!important;box-shadow:none!important;gap:4px!important}
+#setSheet .shead{font-size:10px!important;letter-spacing:1.4px!important;color:#8db4d8!important;padding-bottom:6px!important;margin-bottom:2px!important;border-bottom:1px solid rgba(125,211,252,.10)}
+#setSheet .shead em{display:none!important}
+#setSheet .shead[style]{margin-top:8px!important}
+#setSheet .cap{font-size:9px!important;letter-spacing:3px!important;color:#7dd3fc!important;opacity:.55!important;margin:10px 0 2px!important;text-align:left!important}
+#setSheet .lanrow{margin-top:4px!important}
+#setSheet .lanrow button{background:rgba(56,189,248,.12)!important;border:1px solid rgba(125,211,252,.28)!important;color:#bfe9ff!important;border-radius:9px!important;height:32px!important;font-size:10px!important}
+
+/* 开始页统一深色控件，消灭原生白底 select */
+#start select{appearance:none!important;-webkit-appearance:none!important;width:auto!important;min-width:108px!important;max-width:190px!important;height:34px!important;padding:0 26px 0 10px!important;border-radius:9px!important;border:1px solid rgba(125,211,252,.24)!important;background-color:rgba(5,12,21,.92)!important;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%23c9f24d' stroke-width='1.6' stroke-linecap='round'/></svg>")!important;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:9px 6px!important;color:#dbeafe!important;font:600 11px/1.2 -apple-system,system-ui,sans-serif!important;text-overflow:ellipsis}
+#start select option{background:#0a1422;color:#dbeafe}
+#start .row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-height:38px!important;margin:0!important;padding:3px 0!important;flex-wrap:nowrap!important;border-bottom:1px solid rgba(255,255,255,.045)!important;font-size:11.5px!important;color:#c7d7e8!important;flex-wrap:nowrap!important}
+#start .row>span:first-child{flex:0 0 auto;opacity:.78;white-space:nowrap}
+#start .row label{display:flex!important;align-items:center!important;gap:7px!important;white-space:nowrap;font-size:11px!important;color:#c7d7e8!important}
+#start .row input[type=range]{flex:1 1 auto;max-width:150px;min-width:56px}
+#start .row select{flex:0 1 auto;min-width:0}
+#start .row .val{min-width:26px}
+#start input[type=range]{-webkit-appearance:none;appearance:none;height:4px!important;border-radius:3px!important;background:linear-gradient(90deg,rgba(56,189,248,.55),rgba(167,139,250,.55))!important;outline:none}
+#start input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px!important;height:16px!important;border-radius:50%!important;background:radial-gradient(circle at 35% 30%,#eaf7ff,#38bdf8)!important;border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 1px 6px rgba(56,189,248,.5)!important}
+#start input[type=checkbox]{-webkit-appearance:none!important;appearance:none!important;width:18px!important;height:18px!important;flex:none!important;border-radius:4px!important;border:1px solid rgba(255,255,255,.24)!important;background:rgba(255,255,255,.04)!important;position:relative!important;margin:0!important}
+#start input[type=checkbox]:checked{background:linear-gradient(135deg,#38bdf8,#a78bfa)!important;border-color:rgba(167,139,250,.9)!important}
+#start input[type=checkbox]:checked::after{content:'';position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:2px solid #fff;border-top:0;border-left:0;transform:rotate(42deg)}
+#start .grid2{grid-template-columns:1fr 1fr!important;gap:0 10px!important}
+#start .grid2>div{min-height:36px;display:flex;align-items:center;min-width:0}
+#start .grid2 label{font-size:11px!important;display:flex!important;align-items:center!important;gap:7px!important;min-width:0;line-height:1.25;white-space:nowrap!important}
+#start .grid2 select{min-width:84px!important;width:auto!important;max-width:112px!important;height:32px!important;font-size:10px!important;padding-left:8px!important;flex:1 1 auto!important}
+#start #sens,#start #gyroh,#start #gyrov{width:auto!important;flex:1 1 auto!important;min-width:50px!important;max-width:none!important}
+#start #senswrap>span:first-child,#start #gyrohwrap>label,#start #gyrovwrap>label{flex:0 0 auto!important;white-space:nowrap!important}
+#start #sensval,#start #gyrohval,#start #gyrovval{flex:0 0 auto!important}
+#start #senswrap,#start #gyrohwrap,#start #gyrovwrap{gap:10px!important}
+#setSheet .lanrow{display:flex!important;align-items:center!important;gap:8px!important;margin-top:6px!important}
+#start #xexport,#start #ximport{flex:1!important;height:34px!important;border-radius:9px!important;border:1px solid rgba(125,211,252,.24)!important;background:rgba(56,189,248,.10)!important;color:#bfe9ff!important;font-size:10px!important;font-weight:700!important}
+
+/* HUD：顶栏分区、右下战斗簇、左侧小队指令，消除压盖 */
+#hud{padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left))!important;align-items:flex-start!important}
+#left{max-width:47vw!important;gap:5px!important}
+#hpwrap{width:148px!important;height:24px!important;border-radius:12px!important}
+#hptext{font-size:10px!important}
+#stats,#meta{font-size:9.5px!important;padding:2px 7px!important;border-radius:7px!important;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#right{min-width:96px!important;padding:6px 10px 7px!important;border-radius:14px!important}
+#ammo{font-size:28px!important;line-height:1!important}
+#wave{font-size:9px!important;margin-top:3px!important;white-space:nowrap;opacity:.66!important;letter-spacing:0}
+#pause{top:calc(10px + env(safe-area-inset-top))!important;width:36px!important;height:36px!important}
+#radar{top:calc(84px + env(safe-area-inset-top))!important;right:calc(12px + env(safe-area-inset-right))!important;width:90px!important;height:90px!important}
+#allybar{position:fixed!important;left:calc(12px + env(safe-area-inset-left))!important;top:calc(108px + env(safe-area-inset-top))!important;right:auto!important;transform:none!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;gap:4px!important;max-width:160px!important;z-index:13!important}
+#allybar>div{padding:4px 8px!important;border-radius:7px!important;font-size:9.5px!important;letter-spacing:.3px;background:rgba(4,10,18,.44)!important;border:1px solid rgba(125,211,252,.16)!important;backdrop-filter:blur(8px)}
+#feed{top:calc(208px + env(safe-area-inset-top))!important;left:calc(12px + env(safe-area-inset-left))!important;width:min(210px,44vw)!important}
+#fire{right:calc(18px + env(safe-area-inset-right))!important;bottom:calc(72px + env(safe-area-inset-bottom))!important;width:100px!important;height:100px!important}
+#jump{right:calc(130px + env(safe-area-inset-right))!important;bottom:calc(148px + env(safe-area-inset-bottom))!important;width:58px!important;height:58px!important}
+#crouch{right:calc(130px + env(safe-area-inset-right))!important;bottom:calc(78px + env(safe-area-inset-bottom))!important;width:58px!important;height:58px!important}
+#reload{right:calc(198px + env(safe-area-inset-right))!important;bottom:calc(78px + env(safe-area-inset-bottom))!important;width:54px!important;height:54px!important}
+#ads{right:calc(198px + env(safe-area-inset-right))!important;bottom:calc(144px + env(safe-area-inset-bottom))!important;width:54px!important;height:54px!important}
+#v55nade{right:calc(130px + env(safe-area-inset-right))!important;bottom:calc(216px + env(safe-area-inset-bottom))!important;width:54px!important;height:54px!important}
+#gyroquick{right:calc(198px + env(safe-area-inset-right))!important;bottom:calc(208px + env(safe-area-inset-bottom))!important;width:46px!important;height:46px!important}
+#leanL{left:auto!important;right:calc(258px + env(safe-area-inset-right))!important;bottom:calc(254px + env(safe-area-inset-bottom))!important;width:44px!important;height:44px!important;border-radius:12px!important;opacity:.72;font-size:10px!important}
+#leanR{left:auto!important;right:calc(258px + env(safe-area-inset-right))!important;bottom:calc(200px + env(safe-area-inset-bottom))!important;width:44px!important;height:44px!important;border-radius:12px!important;opacity:.72;font-size:10px!important}
+#v55guns{right:calc(12px + env(safe-area-inset-right))!important;bottom:calc(288px + env(safe-area-inset-bottom))!important;gap:5px!important}
+#v55guns button{font-size:10px!important;padding:6px 9px!important;border-radius:9px!important}
+#v55ach{right:calc(12px + env(safe-area-inset-right))!important;bottom:auto!important;top:calc(300px + env(safe-area-inset-top))!important}
+#joystick{bottom:calc(58px + env(safe-area-inset-bottom))!important;left:calc(18px + env(safe-area-inset-left))!important;width:128px!important;height:128px!important}
+#stick{width:54px!important;height:54px!important;left:37px!important;top:37px!important}
+/* 左手模式镜像，避免覆盖 v59 布局 */
+body.v59-lefty #fire{right:auto!important;left:calc(18px + env(safe-area-inset-left))!important}
+body.v59-lefty #jump,body.v59-lefty #crouch{right:auto!important;left:calc(130px + env(safe-area-inset-left))!important}
+body.v59-lefty #reload,body.v59-lefty #ads,body.v59-lefty #gyroquick{right:auto!important;left:calc(198px + env(safe-area-inset-left))!important}
+body.v59-lefty #v55nade{right:auto!important;left:calc(130px + env(safe-area-inset-left))!important}
+body.v59-lefty #v55guns{right:auto!important;left:calc(12px + env(safe-area-inset-left))!important}
+body.v59-lefty #leanL,body.v59-lefty #leanR{right:auto!important;left:calc(266px + env(safe-area-inset-left))!important}
+body.v59-lefty #joystick{left:auto!important;right:calc(18px + env(safe-area-inset-right))!important}
+body.v59-lefty #allybar{left:auto!important;right:calc(12px + env(safe-area-inset-right))!important;align-items:flex-end!important}
+@media (max-height:700px){
+  #start h1{font-size:30px!important;letter-spacing:6px!important}
+  #start .lede{display:none!important}
+  #start .heroline{margin:8px 0 6px!important}
+  #start .quickstats{margin-top:8px!important}
+  #start .qstat{padding:5px 3px!important}
+  #start .startbtn{margin-top:10px!important;padding:12px 18px!important}
+  #start #best{margin-top:5px!important}
+}
+@media (max-height:520px){
+  #start .hero{margin:0 0 92px!important}
+  #start .startbtn{position:fixed!important;left:50%!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(420px,92vw)!important;margin:0!important;z-index:30!important}
+  #start .startbtn:active{transform:translateX(-50%) scale(.96)!important}
+}
+</style>
+<style id="ikui4">
+/* ===== v5.0.84 3D UI 4.x base：战术终端开始页 + 极简 HUD ===== */
+:root{--u-ink:#05080b;--u-panel:rgba(5,9,12,.72);--u-line:rgba(255,255,255,.12);--u-dim:#81919f;--u-acc:#c9f24d;--u-red:#ff5a52}
+#start{background:radial-gradient(130% 75% at 50% -8%,#18241c 0%,#080d0e 52%,#030506 100%)!important;padding:calc(80px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))!important;justify-content:flex-start!important}
+#start::before{content:'';position:fixed;left:-25%;right:-25%;bottom:-16%;height:72%;pointer-events:none;z-index:0;background:radial-gradient(50% 55% at 50% 78%,rgba(201,242,77,.16),transparent 72%),repeating-linear-gradient(90deg,rgba(201,242,77,.10) 0 1px,transparent 1px 42px),repeating-linear-gradient(0deg,rgba(255,255,255,.055) 0 1px,transparent 1px 42px);transform:perspective(520px) rotateX(58deg);transform-origin:50% 100%;-webkit-mask-image:linear-gradient(transparent 0%,#000 16%,#000 100%);mask-image:linear-gradient(transparent 0%,#000 16%,#000 100%);opacity:.9}
+#start .hero{position:relative!important;z-index:1!important}
+#start::after{content:'3D ENGINE  ·  BUILD 5.0.88  ·  LOCAL';position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;font:700 7.5px/1 ui-monospace,monospace;letter-spacing:2.4px;color:#3d4a55;pointer-events:none}
+#start .hero{width:min(520px,100%)!important;margin:0 auto!important}
+#start .kick{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;color:#93b25c!important;font:800 8.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace!important;letter-spacing:3px!important;margin-bottom:10px!important;opacity:1!important}
+#start .kick::before{content:'';width:6px;height:6px;background:var(--u-acc);border-radius:1px;box-shadow:0 0 10px rgba(201,242,77,.8)}
+#start h1{font:900 clamp(42px,13vw,56px)/.92 -apple-system,"PingFang SC",sans-serif!important;letter-spacing:4px!important;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:#f2f7ea!important;-webkit-text-fill-color:#f2f7ea!important;text-shadow:0 6px 34px rgba(0,0,0,.7)!important;margin-bottom:8px!important}
+#start h1 span{color:var(--u-acc)!important;-webkit-text-fill-color:var(--u-acc)!important;margin-left:12px}
+#start .lede{font-size:11.5px!important;line-height:1.7!important;color:#8796a4!important;max-width:360px!important;margin:0 auto!important;text-align:center!important;opacity:1!important}
+#start .heroline{display:none!important}
+#start .modetabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important;margin-top:18px!important;padding:0!important;border:0!important;background:none!important;border-radius:0!important;width:100%!important;counter-reset:mtab}
+#start .mtab{position:relative!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;height:44px!important;padding:0 10px!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:6px!important;background:rgba(255,255,255,.025)!important;color:#93a2b0!important;font:700 11.5px/1 -apple-system,"PingFang SC",sans-serif!important;letter-spacing:.8px!important;text-align:left!important;box-shadow:none!important}
+#start .mtab::before{counter-increment:mtab;content:"0" counter(mtab);font:700 8px/1 ui-monospace,monospace;color:rgba(201,242,77,.40);margin-right:9px;letter-spacing:0}
+#start .mtab.on{background:rgba(201,242,77,.09)!important;border-color:rgba(201,242,77,.52)!important;color:#f0ffd0!important;box-shadow:inset 2px 0 0 var(--u-acc)!important}
+#start .mtab.on::before{color:var(--u-acc)}
+#start .mtab:last-child:nth-child(odd){grid-column:1 / -1}
+#start .mtab:last-child::after{content:'TIME ATTACK';margin-left:auto;font:700 8px/1 ui-monospace,monospace;color:rgba(201,242,77,.34);letter-spacing:1.6px}
+#start .quickstats{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:0!important;margin-top:11px!important;border:1px solid var(--u-line)!important;border-radius:6px!important;background:rgba(255,255,255,.022)!important;overflow:hidden!important}
+#start .qstat{min-width:0!important;padding:9px 4px 8px!important;border:0!important;border-left:1px solid rgba(255,255,255,.07)!important;border-radius:0!important;background:none!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:4px!important}
+#start .qstat:first-child{border-left:0!important}
+#start .qstat b{font:800 18px/1 ui-monospace,SFMono-Regular,Menlo,monospace!important;color:#edf5e2!important;letter-spacing:-.5px!important}
+#start .qstat span{font:600 8px/1 -apple-system,"PingFang SC",sans-serif!important;color:#71808e!important;letter-spacing:1px!important}
+#start .startbtn{position:relative!important;width:100%!important;height:58px!important;margin-top:14px!important;padding:0 18px!important;border-radius:6px!important;background:linear-gradient(180deg,#d9ff62,#b8e531)!important;color:#0a1004!important;font:900 15px/1 -apple-system,"PingFang SC",sans-serif!important;letter-spacing:3px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;box-shadow:0 12px 30px rgba(170,220,40,.14),inset 0 1px 0 rgba(255,255,255,.5)!important;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)!important}
+#start .startbtn::after{content:'▶';position:absolute;right:17px;top:50%;transform:translateY(-50%);font:900 10px/1 sans-serif;color:rgba(10,16,4,.5)}
+#start .startbtn span{font:700 8.5px/1 -apple-system,"PingFang SC",sans-serif!important;color:rgba(10,16,4,.58)!important;letter-spacing:1.5px!important;opacity:1!important}
+#start #best{font:700 9px/1 ui-monospace,monospace!important;color:#65737f!important;letter-spacing:1.5px!important;margin-top:11px!important}
+#start #best::before{content:'BEST // ';color:rgba(201,242,77,.48)}
+#setSheet{margin-top:13px!important;border-radius:6px!important;border:1px solid var(--u-line)!important;background:rgba(255,255,255,.022)!important;box-shadow:none!important}
+#setSheet>summary{height:46px!important;padding:0 13px!important;font:800 10.5px/1 -apple-system,"PingFang SC",sans-serif!important;color:#bccbd8!important;letter-spacing:1.5px!important}
+#setSheet>summary em{font:600 8.5px/1 -apple-system,"PingFang SC",sans-serif!important;color:#677684!important;letter-spacing:.5px!important}
+#setSheet>summary::after{content:'+'!important;font:400 17px/1 ui-monospace,monospace!important;color:var(--u-acc)!important;transition:transform .18s!important}
+#setSheet[open]>summary::after{transform:rotate(45deg)!important}
+#setSheet[open]>summary{background:rgba(6,11,15,.96)!important;border-bottom:1px solid rgba(255,255,255,.08)!important}
+#setSheet .sheetbody{padding:10px!important;gap:9px!important}
+#setSheet:not([open]) .sheetbody{display:none!important}
+#setSheet[open]{position:fixed!important;left:calc(8px + env(safe-area-inset-left))!important;right:calc(8px + env(safe-area-inset-right))!important;top:calc(8px + env(safe-area-inset-top))!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;margin:0!important;z-index:80!important;display:flex!important;flex-direction:column!important;background:#070b0f!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:8px!important;box-shadow:0 30px 90px rgba(0,0,0,.8)!important;overflow:hidden!important}
+#setSheet[open]>summary{flex:0 0 50px!important;height:50px!important;background:#0a1016!important;border-bottom:1px solid rgba(255,255,255,.10)!important;color:#e6f0d6!important}
+#setSheet[open]>summary em{color:#7f8f9d!important}
+#setSheet[open] .sheetbody{display:block!important;flex:none!important;height:calc(100vh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;max-height:calc(100vh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;padding:12px 12px 24px!important}
+#setSheet[open] .settingcard{display:flex!important;flex:0 0 auto!important;margin:0 0 10px!important;padding:12px 12px 14px!important}
+#setSheet[open] .settingcard:last-child{margin-bottom:0!important}
+#setSheet .row{min-height:40px!important}
+#setSheet .shead{color:#d8e6c2!important;border-bottom-color:rgba(201,242,77,.14)!important}
+#setSheet .cap{color:#8fa85a!important;opacity:1!important}
+#setSheet select{border-color:rgba(255,255,255,.15)!important;background-color:#0b1218!important;color:#dce8d0!important}
+#setSheet input[type=range]{background:linear-gradient(90deg,rgba(201,242,77,.75),rgba(201,242,77,.18))!important}
+#setSheet input[type=range]::-webkit-slider-thumb{background:radial-gradient(circle at 35% 30%,#ffffff,#c9f24d)!important;border-color:rgba(255,255,255,.9)!important;box-shadow:0 1px 8px rgba(201,242,77,.45)!important}
+#setSheet input[type=checkbox]:checked{background:var(--u-acc)!important;border-color:var(--u-acc)!important}
+#setSheet .lanrow button{background:rgba(201,242,77,.10)!important;border-color:rgba(201,242,77,.35)!important;color:#e6ffb2!important}
+#cmdBtn{position:fixed!important;left:50%!important;bottom:calc(42px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:58px!important;height:30px!important;border-radius:4px!important;display:flex!important;align-items:center!important;justify-content:center!important;color:#c8d6e2!important;font:800 9px/1 -apple-system,'PingFang SC',sans-serif!important;letter-spacing:2px!important;z-index:15!important;background:rgba(3,7,10,.62)!important;border:1px solid rgba(255,255,255,.16)!important;backdrop-filter:none!important}
+#reload{flex-direction:column!important;gap:1px!important;font-size:19px!important;line-height:1!important}
+#reload::after{content:'换弹';font:800 8px/1 -apple-system,'PingFang SC',sans-serif;color:#c5d3df;letter-spacing:1px}
+@media (max-width:400px){
+ #joystick{width:112px!important;height:112px!important;left:14px!important}
+ #stick{width:48px!important;height:48px!important}
+ #leanL,#leanR{width:42px!important;height:40px!important}
+ #stats,#meta{font-size:9px!important}
+}
+#reload{display:flex!important;align-items:center!important;justify-content:center!important;font-size:22px!important}
+#setSheet .settingcard{border-radius:5px!important;border:1px solid rgba(255,255,255,.07)!important;background:rgba(4,8,12,.5)!important}
+#start .featline{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;margin-top:14px!important;padding:10px 2px 0!important;border-top:1px solid rgba(255,255,255,.06)!important}
+#start .featline span{display:flex!important;align-items:center!important;gap:5px!important;font:700 8px/1 -apple-system,'PingFang SC',sans-serif!important;color:#66757f!important;letter-spacing:.6px!important;white-space:nowrap!important}
+#start .featline span::before{content:'';width:3px!important;height:3px!important;background:rgba(201,242,77,.55)!important;border-radius:50%!important}
+#start .opdeck{width:100%!important;margin-top:18px!important}
+#start .opdeck-h{display:flex!important;align-items:center!important;justify-content:space-between!important;padding-bottom:7px!important;font:700 7.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace!important;letter-spacing:2px!important;color:#5f707c!important}
+#start .opdeck-h b{font-weight:700!important;color:rgba(201,242,77,.62)!important}
+#start .opdeck-grid{display:grid!important;grid-template-columns:1fr 1fr!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:6px!important;overflow:hidden!important;background:rgba(255,255,255,.02)!important}
+#start .opcell{display:flex!important;align-items:center!important;gap:9px!important;padding:10px 11px!important;border-left:1px solid rgba(255,255,255,.06)!important}
+#start .opcell:nth-child(odd){border-left:0!important}
+#start .opcell:nth-child(n+3){border-top:1px solid rgba(255,255,255,.06)!important}
+#start .opcell b{font:700 8px/1 ui-monospace,SFMono-Regular,Menlo,monospace!important;color:rgba(201,242,77,.66)!important;letter-spacing:.5px!important}
+#start .opcell span{font:600 10.5px/1.2 -apple-system,'PingFang SC',sans-serif!important;color:#a9b7c3!important;letter-spacing:.6px!important}
+
+#start .keys{margin-top:11px!important;font-size:8.5px!important;color:#4f5d69!important;letter-spacing:.4px!important}
+#start select,#start input[type=range]::-webkit-slider-thumb{box-shadow:none!important}
+#start select{border-radius:5px!important;border-color:rgba(255,255,255,.16)!important;background-color:rgba(4,8,12,.92)!important}
+#start input[type=range]{background:linear-gradient(90deg,rgba(201,242,77,.65),rgba(201,242,77,.18))!important}
+#start input[type=checkbox]:checked{background:var(--u-acc)!important;border-color:var(--u-acc)!important}
+#start input[type=checkbox]:checked::after{border-color:#0a1004!important}
+#start #xexport,#start #ximport{border-radius:5px!important;border-color:rgba(255,255,255,.16)!important;background:rgba(201,242,77,.08)!important;color:#d8f39a!important}
+
+/* HUD */
+#hud{padding:calc(13px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left))!important}
+#left{gap:6px!important;max-width:52vw!important}
+#hpwrap{width:min(170px,40vw)!important;height:18px!important;border-radius:3px!important;background:rgba(3,7,10,.72)!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:none!important;backdrop-filter:none!important;clip-path:polygon(0 0,100% 0,100% 100%,5px 100%,0 calc(100% - 5px))}
+#hpbar{box-shadow:none!important}
+#hpwrap::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 16px,rgba(0,0,0,.32) 16px 17px);pointer-events:none}
+#hptext{justify-content:flex-start!important;padding-left:8px!important;font:700 9.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace!important;letter-spacing:1px!important;color:#eef6e4!important;text-shadow:0 1px 2px rgba(0,0,0,.9)!important}
+#stats,#meta{background:none!important;padding:0!important;border-radius:0!important;font:600 9.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace!important;letter-spacing:.4px!important;color:#a2b1bf!important;text-shadow:0 1px 3px rgba(0,0,0,.9)!important}
+#stats b,#meta b{color:#eef6e4!important;font-weight:800}
+#right{padding:7px 10px 8px!important;border-radius:4px!important;background:rgba(3,7,10,.66)!important;border:1px solid rgba(255,255,255,.13)!important;border-top:1px solid rgba(201,242,77,.42)!important;box-shadow:none!important;backdrop-filter:none!important;min-width:92px!important}
+#ammo{font:800 30px/.9 ui-monospace,SFMono-Regular,Menlo,monospace!important;color:#f4f9ec!important;letter-spacing:-1px!important;text-shadow:0 2px 10px rgba(0,0,0,.9)!important}
+#ammo small{font-size:13px!important;color:#7d8c99!important;letter-spacing:0!important}
+#wave{font:700 8.5px/1.2 ui-monospace,monospace!important;color:#9db0bf!important;letter-spacing:.5px!important;margin-top:5px!important;opacity:1!important}
+#pause{width:34px!important;height:34px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;top:calc(13px + env(safe-area-inset-top))!important;border-radius:4px!important;background:rgba(3,7,10,.78)!important;border:1px solid rgba(255,255,255,.20)!important;color:#dce8f2!important;font-size:10px!important;backdrop-filter:none!important}
+#wave{font:700 8.5px/1.2 ui-monospace,monospace!important;color:#9db0bf!important;letter-spacing:.5px!important;margin-top:5px!important;opacity:1!important;white-space:nowrap!important}
+#radar{width:84px!important;height:84px!important;top:calc(92px + env(safe-area-inset-top))!important;right:calc(14px + env(safe-area-inset-right))!important;border:1px solid rgba(201,242,77,.26)!important;background:rgba(3,7,10,.66)!important;box-shadow:0 0 0 4px rgba(3,7,10,.22)!important;backdrop-filter:none!important}
+#allybar{top:calc(104px + env(safe-area-inset-top))!important;left:calc(14px + env(safe-area-inset-left))!important;gap:5px!important;max-width:150px!important}
+#allybar>div{padding:5px 8px!important;border-radius:3px!important;background:rgba(3,7,10,.5)!important;border:1px solid rgba(255,255,255,.12)!important;font:700 8.5px/1 -apple-system,"PingFang SC",sans-serif!important;color:#b7c6d3!important;letter-spacing:.8px!important;backdrop-filter:none!important}
+#feed{top:calc(178px + env(safe-area-inset-top))!important;left:calc(14px + env(safe-area-inset-left))!important;width:min(200px,44vw)!important}
+#fire{width:104px!important;height:104px!important;right:calc(16px + env(safe-area-inset-right))!important;bottom:calc(66px + env(safe-area-inset-bottom))!important;background:radial-gradient(circle at 50% 42%,rgba(255,92,80,.30),rgba(110,8,8,.58))!important;border:1px solid rgba(255,120,110,.72)!important;box-shadow:0 0 0 6px rgba(255,90,80,.07),inset 0 0 26px rgba(255,60,50,.22)!important;font:800 10px/1 -apple-system,"PingFang SC",sans-serif!important;letter-spacing:2px!important;color:#ffdad6!important}
+#fire::before{content:'';position:absolute;inset:10px;border:1px dashed rgba(255,160,150,.26);border-radius:50%}
+#jump,#crouch,#ads,#reload,#gyroquick,#v55nade{border-radius:5px!important;background:rgba(3,7,10,.55)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:none!important;backdrop-filter:none!important;color:#c5d3df!important;font:800 8px/1 -apple-system,"PingFang SC",sans-serif!important;letter-spacing:1px!important}
+#jump em,#crouch em{color:var(--u-acc)!important;font-size:15px!important}
+#ads.on{background:rgba(201,242,77,.14)!important;border-color:rgba(201,242,77,.62)!important;color:#eaffb0!important}
+#reload{font-size:14px!important;color:#cdd9e4!important}
+#joystick{border:1px solid rgba(255,255,255,.16)!important;background:radial-gradient(circle,rgba(255,255,255,.09),rgba(255,255,255,.015))!important;backdrop-filter:none!important}
+#stick{background:radial-gradient(circle at 38% 32%,#f3ffe2,#c9f24d)!important;border:1px solid rgba(255,255,255,.5)!important;box-shadow:0 0 16px rgba(201,242,77,.28)!important}
+#v55guns{bottom:calc(292px + env(safe-area-inset-bottom))!important;right:calc(14px + env(safe-area-inset-right))!important;gap:4px!important}
+#v55guns button{width:54px!important;height:24px!important;border-radius:3px!important;border:1px solid rgba(255,255,255,.14)!important;background:rgba(3,7,10,.55)!important;color:#93a3b1!important;font:700 8.5px/1 -apple-system,"PingFang SC",sans-serif!important;letter-spacing:.5px!important}
+#v55guns button.on{background:rgba(201,242,77,.14)!important;border-color:rgba(201,242,77,.55)!important;color:#eaffb0!important}
+#v55nade{background:rgba(28,18,3,.62)!important;border-color:rgba(251,191,36,.4)!important;color:#fbbf24!important}
+#leanL,#leanR{border-radius:4px!important;background:rgba(3,7,10,.5)!important;border:1px solid rgba(255,255,255,.14)!important;color:#a6b5c2!important;font-size:8.5px!important;opacity:1!important}
+#crosshair i{background:#e2ffc7!important;box-shadow:0 0 0 1px rgba(0,0,0,.55)!important}
+#crosshair i:nth-child(5){background:var(--u-acc)!important;box-shadow:0 0 7px rgba(201,242,77,.85)!important}
+#paused .btn,#over .btn{background:var(--u-acc)!important;color:#0a1004!important;border-radius:5px!important;box-shadow:none!important;letter-spacing:2px!important}
+@media (max-height:700px){
+ #start{padding-top:calc(30px + env(safe-area-inset-top))!important}
+ #start h1{font-size:34px!important}
+ #start .lede{display:none!important}
+ #start .modetabs{margin-top:10px!important}
+ #start .mtab{height:36px!important}
+ #start .startbtn{height:50px!important;margin-top:10px!important}
+ #start .quickstats{margin-top:8px!important}
+ #start #best{margin-top:7px!important}
+}
+@media (max-height:520px){
+ #start .hero{margin:0 0 82px!important}
+ #start .startbtn{position:fixed!important;width:min(420px,92vw)!important;bottom:calc(10px + env(safe-area-inset-bottom))!important}
+}
+
+/* 窄屏与左手模式收口 */
+@media (max-width:400px){
+ body:not(.v59-lefty) #joystick{width:112px!important;height:112px!important;left:14px!important}
+ #stick{width:48px!important;height:48px!important;left:32px!important;top:32px!important}
+}
+body.v59-lefty #fire{right:auto!important;left:calc(16px + env(safe-area-inset-left))!important}
+body.v59-lefty #jump,body.v59-lefty #crouch{right:auto!important;left:calc(130px + env(safe-area-inset-left))!important}
+body.v59-lefty #reload,body.v59-lefty #ads,body.v59-lefty #gyroquick{right:auto!important;left:calc(204px + env(safe-area-inset-left))!important}
+body.v59-lefty #v55nade{right:auto!important;left:calc(130px + env(safe-area-inset-left))!important}
+body.v59-lefty #v55guns{right:auto!important;left:calc(14px + env(safe-area-inset-left))!important}
+body.v59-lefty #leanL,body.v59-lefty #leanR{right:auto!important;left:calc(258px + env(safe-area-inset-left))!important}
+body.v59-lefty #allybar{left:auto!important;right:calc(14px + env(safe-area-inset-right))!important;align-items:flex-end!important}
+/* 暂停 / 结算层统一 */
+#paused h2{font:900 26px/1 -apple-system,'PingFang SC',sans-serif!important;letter-spacing:8px!important;color:#eef6e4!important;text-shadow:0 4px 24px rgba(0,0,0,.8)!important}
+#paused .btn{width:min(220px,62vw)!important;height:46px!important;padding:0!important;font:900 13px/1 -apple-system,'PingFang SC',sans-serif!important}
+#over{gap:12px!important;background:radial-gradient(120% 80% at 50% 20%,#151d13 0%,#080c0a 55%,#030505 100%)!important}
+#over h2{font:900 clamp(34px,11vw,44px)/1 -apple-system,'PingFang SC',sans-serif!important;letter-spacing:8px!important;color:#ff6a5e!important;margin:0 0 4px!important;text-shadow:0 6px 30px rgba(255,60,50,.22)!important}
+#overscore{min-width:min(300px,82vw)!important;max-width:min(340px,86vw)!important;padding:14px 18px!important;border:1px solid rgba(255,255,255,.11)!important;border-top:1px solid rgba(201,242,77,.38)!important;border-radius:5px!important;background:rgba(255,255,255,.028)!important;font:600 11.5px/2 ui-monospace,SFMono-Regular,Menlo,monospace!important;color:#b3c2cf!important;letter-spacing:.4px!important;opacity:1!important}
+#over .btn{width:min(300px,82vw)!important;height:48px!important;padding:0!important;font:900 13px/1 -apple-system,'PingFang SC',sans-serif!important;letter-spacing:2px!important}
+</style>
+
+<style id="ikui5">
+/* ===== v5.0.84 暗区式行动准备大厅：全屏人物 + 左侧行动栏 + 橙色部署 ===== */
+:root{--u-acc:#ff8a2a;--u-line:rgba(214,196,162,.18);--u-panel:rgba(9,11,10,.74)}
+#start{display:block!important;position:relative!important;height:100vh!important;min-height:100vh!important;padding:0!important;overflow:hidden!important;background:#070808!important;overscroll-behavior:none!important}
+#start::before{display:none!important}
+#start::after{display:none!important}
+#start[style*="display: none"]{display:none!important}
+#start .hero{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;display:block!important}
+#start .quickstats,#start .featline,#start .opdeck,#start .keys,#start .heroline{display:none!important}
+#setSheet:not([open]){display:none!important}
+#start .lobby-bg{position:absolute;inset:0;z-index:0;background:#080a09 url('fps3d-lobby.jpg') 64% center/cover no-repeat;filter:saturate(.84) contrast(1.04) brightness(.9);transform:scale(1.01)}
+#start .lobby-bg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,4,4,.9) 0%,rgba(3,4,4,.38) 20%,rgba(3,4,4,.06) 43%,rgba(3,4,4,.72) 68%,rgba(3,4,4,.98) 100%),linear-gradient(90deg,rgba(3,4,4,.92) 0%,rgba(3,4,4,.55) 36%,rgba(3,4,4,.04) 68%,rgba(3,4,4,.42) 100%)}
+#start .lb-top{position:absolute;left:14px;right:14px;top:calc(10px + env(safe-area-inset-top));height:44px;z-index:12;display:flex!important;align-items:center!important;justify-content:space-between!important}
+#start .lb-top::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,rgba(255,138,42,.55),rgba(255,255,255,.10) 40%,transparent)}
+#start .lb-brand{display:flex!important;align-items:center!important;gap:9px!important;min-width:0}
+#start .lb-mark{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;background:rgba(8,10,9,.66);border:1px solid rgba(255,145,64,.55);color:#ffb066;font:900 11px/1 ui-monospace,monospace;letter-spacing:-1px;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%);box-shadow:inset 0 0 18px rgba(255,138,42,.08)}
+#start .lb-name b{display:block;font:800 11px/1 -apple-system,'PingFang SC',sans-serif!important;color:#f0e6d2!important;letter-spacing:1.8px}
+#start .lb-name small{display:block;margin-top:3px;font:600 6.5px/1 ui-monospace,monospace!important;color:#8f8470!important;letter-spacing:1.8px}
+#start .lb-actions{display:flex!important;align-items:center!important;gap:6px!important}
+#start .lb-chip{height:26px;padding:0 8px;display:flex!important;align-items:center!important;gap:5px!important;border:1px solid rgba(255,255,255,.13);background:rgba(8,10,9,.55);font:700 7px/1 ui-monospace,monospace!important;color:#c6bca8!important;letter-spacing:.8px;backdrop-filter:blur(6px)}
+#start .lb-chip i{width:4px;height:4px;background:#a6e86f;border-radius:50%;box-shadow:0 0 7px rgba(166,232,111,.9)}
+#start .lb-gear{width:28px;height:26px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.16);background:rgba(8,10,9,.55);color:#d9ccb5;font:400 12px/1 sans-serif;cursor:pointer}
+#start #best{position:absolute!important;right:16px!important;top:calc(60px + env(safe-area-inset-top))!important;z-index:9;margin:0!important;font:700 7px/1 ui-monospace,monospace!important;color:#8d8270!important;letter-spacing:1.4px!important;text-align:right!important}
+#start #best::before{content:'BEST // ';color:rgba(255,138,42,.74)}
+#start h1{position:absolute!important;left:72px!important;top:calc(72px + env(safe-area-inset-top))!important;z-index:9;margin:0!important;text-align:left!important;font:900 15px/1 -apple-system,'PingFang SC',sans-serif!important;letter-spacing:2px!important;color:#d9ccb6!important;text-shadow:0 5px 24px #000!important;background:none!important;-webkit-text-fill-color:#d9ccb6!important}
+#start h1 span{display:block!important;margin:4px 0 0 -2px!important;font:900 46px/.9 -apple-system,'PingFang SC',sans-serif!important;letter-spacing:3px!important;color:#f6ead2!important;-webkit-text-fill-color:#f6ead2!important;text-shadow:0 8px 30px rgba(0,0,0,.9)!important}
+#start h1 span::after{content:'';display:inline-block;width:7px;height:7px;margin-left:10px;background:var(--u-acc);box-shadow:0 0 14px rgba(255,138,42,.8);transform:translateY(-24px)}
+#start .kick{position:absolute!important;left:74px!important;top:calc(139px + env(safe-area-inset-top))!important;z-index:9;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;margin:0!important;font:700 6.5px/1 ui-monospace,monospace!important;letter-spacing:2px!important;color:#91846f!important;opacity:1!important}
+#start .kick::before{content:'';width:4px;height:4px;background:rgba(255,138,42,.85);box-shadow:0 0 7px rgba(255,138,42,.6)}
+#start .lrail{position:absolute;left:0;top:calc(174px + env(safe-area-inset-top));width:60px;z-index:12;display:flex!important;flex-direction:column!important;gap:1px!important}
+#start .lrail-btn{width:60px;height:55px;border:0;border-left:2px solid transparent;background:linear-gradient(90deg,rgba(6,7,6,.78),rgba(6,7,6,.12));display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;color:#968b78!important;padding:0!important;cursor:pointer}
+#start .lrail-btn i{font-style:normal;font-size:14px;line-height:1;color:#b5aa96}
+#start .lrail-btn span{font:700 8px/1 -apple-system,'PingFang SC',sans-serif;letter-spacing:1.2px}
+#start .lrail-btn.on{border-left-color:var(--u-acc);background:linear-gradient(90deg,rgba(255,138,42,.20),rgba(255,138,42,.02));color:#f4e6d0!important}
+#start .lrail-btn.on i{color:var(--u-acc)}
+#start .lede{position:absolute!important;left:72px!important;right:14px!important;bottom:calc(196px + env(safe-area-inset-bottom))!important;z-index:10;max-width:none!important;max-height:78px;margin:0!important;padding:10px 12px 10px 13px!important;text-align:left!important;background:linear-gradient(90deg,rgba(7,9,8,.9),rgba(7,9,8,.46))!important;border-left:2px solid var(--u-acc)!important;border-top:1px solid rgba(255,255,255,.06)!important;backdrop-filter:blur(9px);font:500 10.5px/1.65 -apple-system,'PingFang SC',sans-serif!important;color:#cfc4b0!important;letter-spacing:.2px!important;overflow:hidden}
+#start .lede::before{content:'CURRENT OPERATION / 行动简报';display:block;margin-bottom:5px;font:700 6.5px/1 ui-monospace,monospace;color:#ff9d4d;letter-spacing:1.8px}
+#start.panelopen .lede{opacity:0!important;pointer-events:none!important}
+#start .modetabs{position:absolute!important;left:62px!important;right:0!important;bottom:calc(104px + env(safe-area-inset-bottom))!important;z-index:12;display:flex!important;gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;margin:0!important;padding:8px 14px 8px 8px!important;border:0!important;border-radius:0!important;background:linear-gradient(180deg,transparent,rgba(3,4,4,.72))!important;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#start .modetabs::-webkit-scrollbar{display:none!important}
+#start .mtab{flex:0 0 auto!important;height:35px!important;min-width:0!important;padding:0 11px!important;border:1px solid rgba(214,196,162,.18)!important;border-radius:0!important;background:rgba(7,9,8,.58)!important;color:#a99e8a!important;font:700 9.5px/1 -apple-system,'PingFang SC',sans-serif!important;letter-spacing:.6px!important;clip-path:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,0 100%)!important;box-shadow:none!important}
+#start .mtab::before{display:none!important;content:none!important}
+#start .mtab:last-child::after{display:none!important;content:none!important}
+#start .mtab:last-child:nth-child(odd){grid-column:auto!important}
+#start .mtab.on{background:rgba(255,138,42,.24)!important;border-color:rgba(255,150,70,.95)!important;color:#ffe7cb!important;box-shadow:inset 3px 0 0 var(--u-acc)!important}
+#start .startbtn{position:absolute!important;left:62px!important;right:14px!important;bottom:calc(30px + env(safe-area-inset-bottom))!important;z-index:14;width:auto!important;height:60px!important;margin:0!important;padding:0 18px!important;border:1px solid #ffbd7a!important;border-radius:2px!important;background:repeating-linear-gradient(115deg,transparent 0 13px,rgba(255,255,255,.055) 13px 14px),linear-gradient(180deg,#ffa04c,#e85c10)!important;color:#180b02!important;font:900 16px/1 -apple-system,'PingFang SC',sans-serif!important;letter-spacing:4px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)!important;box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.3)!important;cursor:pointer}
+#start .startbtn::after{content:'>>>';position:absolute;right:17px;top:50%;transform:translateY(-50%);font:900 8px/1 ui-monospace,monospace;color:rgba(24,11,2,.58);letter-spacing:1px}
+#start .startbtn span{font:600 7.5px/1 -apple-system,'PingFang SC',sans-serif!important;color:rgba(24,11,2,.62)!important;letter-spacing:1.2px!important;opacity:1!important}
+#start .startbtn:disabled{filter:grayscale(.35);opacity:.55!important}
+#start .squad{position:absolute;right:14px;bottom:calc(158px + env(safe-area-inset-bottom));z-index:10;display:flex!important;align-items:center!important;gap:4px!important;height:18px}
+#start .squad em{font:700 6.5px/1 ui-monospace,monospace!important;color:#8b806d!important;letter-spacing:1.3px;font-style:normal;margin-right:3px}
+#start .squad i{width:14px;height:14px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.18);background:rgba(7,9,8,.6);font:700 6px/1 ui-monospace,monospace!important;color:#c4b8a2;font-style:normal}
+#start .squad i.you{border-color:rgba(255,150,70,.8);color:#ffb066;background:rgba(255,138,42,.1)}
+#start #lanbox{position:absolute!important;left:72px!important;right:14px!important;bottom:calc(182px + env(safe-area-inset-bottom))!important;z-index:24;width:auto!important;max-height:244px;margin:0!important;padding:11px!important;overflow-y:auto!important;border:1px solid rgba(255,150,70,.32)!important;border-radius:3px!important;background:rgba(7,9,8,.96)!important;backdrop-filter:blur(12px);box-shadow:0 18px 50px rgba(0,0,0,.6)!important}
+#start.lanmode .lede{display:none!important}
+#start.lanmode #lanbox{display:flex!important;flex-direction:column!important;gap:7px!important}
+#start #lanbox>*{flex:0 0 auto!important;min-height:0!important}
+#start #lanbox .shead{height:auto!important;min-height:19px!important;overflow:visible!important}
+#start #lanbox .shead{color:#ffd2a4!important}
+#start #lanbox .shead em{color:#ffb38a!important;border-color:rgba(255,150,70,.35)!important;background:rgba(255,138,42,.08)!important}
+#start #lanbox .lanrow{color:#c9bda8!important}
+#start #lanbox input{border-color:rgba(255,150,70,.28)!important;background:rgba(255,255,255,.06)!important;color:#f1e4cf!important;border-radius:3px!important}
+#start #lanbox button{border:1px solid rgba(255,150,70,.35)!important;background:rgba(255,138,42,.14)!important;color:#ffd2a4!important;border-radius:3px!important}
+#start #lanbox #lanmsg{color:#9b8f7c!important}
+#start .lpanel{position:absolute;left:68px;right:14px;top:50%;transform:translateY(-50%);z-index:40;display:none;padding:14px;background:linear-gradient(180deg,rgba(18,19,16,.98),rgba(7,8,7,.99));border:1px solid rgba(255,150,70,.32);clip-path:polygon(0 0,calc(100% - 13px) 0,100% 13px,100% 100%,0 100%);box-shadow:0 24px 70px rgba(0,0,0,.8)}
+#start .lpanel.on{display:block}
+#start .lp-h{display:flex!important;align-items:center!important;justify-content:space-between!important;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08)}
+#start .lp-h span{font:800 8px/1 ui-monospace,monospace!important;color:#ff9d4d!important;letter-spacing:2px}
+#start .lp-x{width:24px;height:24px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.03);color:#d8cbb4;font:400 15px/1 sans-serif;cursor:pointer}
+#start .lp-row{display:flex!important;align-items:center!important;gap:8px!important;padding:9px 0!important;border-bottom:1px solid rgba(255,255,255,.06)}
+#start .lp-row b{min-width:52px;font:800 11px/1 -apple-system,'PingFang SC',sans-serif!important;color:#efe4d0!important;letter-spacing:.5px}
+#start .lp-row span{flex:1;font:500 9px/1.3 -apple-system,'PingFang SC',sans-serif!important;color:#9b917e!important}
+#start .lp-row em{font:700 7px/1 ui-monospace,monospace!important;color:#ff9d4d!important;font-style:normal;letter-spacing:.5px}
+#start .lp-note{margin-top:10px;font:500 8.5px/1.6 -apple-system,'PingFang SC',sans-serif!important;color:#857b69!important}
+#start .rec-big{margin:12px 0 2px;font:900 44px/1 ui-monospace,monospace!important;color:#ff9d4d!important;letter-spacing:-2px}
+#start .rec-sub{margin-bottom:9px;font:700 7px/1 ui-monospace,monospace!important;color:#8c806d!important;letter-spacing:2px}
+/* 设置与 HUD 统一成暖橙战术色 */
+#setSheet input[type=range]{background:linear-gradient(90deg,rgba(255,138,42,.78),rgba(255,138,42,.16))!important}
+#setSheet input[type=range]::-webkit-slider-thumb{background:radial-gradient(circle at 35% 30%,#ffe3c6,#ff8a2a)!important;border-color:rgba(255,255,255,.9)!important;box-shadow:0 1px 8px rgba(255,138,42,.5)!important}
+#setSheet input[type=checkbox]{accent-color:#ff8a2a!important}
+#setSheet #xexport,#setSheet #ximport{background:rgba(255,138,42,.08)!important;color:#ffd2a4!important}
+#right{border-top-color:rgba(255,138,42,.55)!important}
+#radar{border-color:rgba(255,138,42,.30)!important}
+#ads.on{background:rgba(255,138,42,.16)!important;border-color:rgba(255,138,42,.65)!important;color:#ffe0bd!important}
+#v55guns button.on{background:rgba(255,138,42,.16)!important;border-color:rgba(255,138,42,.6)!important;color:#ffe0bd!important}
+#stick{background:radial-gradient(circle at 38% 32%,#fff0dd,#ff8a2a)!important;box-shadow:0 0 16px rgba(255,138,42,.3)!important}
+#crosshair i{background:#ffe6cf!important}
+#crosshair i:nth-child(5){background:#ff9d4d!important;box-shadow:0 0 7px rgba(255,138,42,.9)!important}
+#pause{border-color:rgba(255,150,70,.28)!important}
+#paused .btn,#over .btn{background:linear-gradient(180deg,#ffa04c,#e85c10)!important;color:#180b02!important}
+#over #overscore{border-top-color:rgba(255,138,42,.45)!important}
+#over h2{color:#ff6752!important}
+@media (max-height:720px){
+ #start h1{top:calc(64px + env(safe-area-inset-top))!important}
+ #start h1 span{font-size:38px!important}
+ #start .lrail{top:calc(154px + env(safe-area-inset-top))!important}
+ #start .lrail-btn{height:47px!important}
+ #start .lede{display:block!important;max-height:64px!important;font-size:9.5px!important;bottom:calc(182px + env(safe-area-inset-bottom))!important}
+ #start .startbtn{height:54px!important;bottom:calc(24px + env(safe-area-inset-bottom))!important}
+ #start .modetabs{bottom:calc(90px + env(safe-area-inset-bottom))!important}
+ #start .squad{bottom:calc(142px + env(safe-area-inset-bottom))!important}
+ #start #lanbox{max-height:196px!important}
+}
+@media (max-width:380px){
+ #start h1{left:64px!important}
+ #start .kick{left:66px!important}
+ #start .lrail{width:54px}
+ #start .lrail-btn{width:54px}
+ #start .lede{left:64px!important}
+ #start .modetabs{left:56px!important}
+ #start .startbtn{left:56px!important}
+ #start .lpanel{left:60px!important}
+}
+<style id="ik-orient-portrait">
+/* v5.0.86 横竖屏：不再强制横屏，竖屏收紧 HUD/摇杆，横竖切换由 ik-orient.js 做淡入过渡 */
+@media (orientation:portrait){
+  #hud{padding:calc(10px + env(safe-area-inset-top)) 12px 8px}
+  #hpwrap{width:142px;height:24px}
+  #stats,#meta{font-size:10px}
+  #right{min-width:78px;padding:6px 8px 7px;border-radius:14px}
+  #ammo{font-size:23px}
+  #ammo small{font-size:11px}
+  #radar{width:76px;height:76px;top:calc(84px + env(safe-area-inset-top));right:12px;opacity:.8}
+  #pause{top:calc(8px + env(safe-area-inset-top))}
+  #feed{top:calc(168px + env(safe-area-inset-top));left:12px;width:48vw}
+  #joystick{bottom:calc(64px + env(safe-area-inset-bottom));left:18px;width:120px;height:120px}
+  #stick{width:50px;height:50px;left:35px;top:35px}
+  #fire{bottom:calc(64px + env(safe-area-inset-bottom));right:23px;width:88px;height:88px}
+  #reload{bottom:calc(164px + env(safe-area-inset-bottom));right:28px;width:50px;height:50px;font-size:14px}
+  #jump,#crouch{right:28px;width:52px;height:52px;font-size:9px}
+  #jump{bottom:calc(226px + env(safe-area-inset-bottom))}
+  #crouch{bottom:calc(286px + env(safe-area-inset-bottom))}
+  #ads{right:90px;bottom:calc(306px + env(safe-area-inset-bottom));width:50px;height:50px}
+  #gyroquick{right:28px;bottom:calc(344px + env(safe-area-inset-bottom))}
+  #start .lobby-bg{background-position:58% center;background-size:cover}
+  #start h1{left:66px!important;top:calc(76px + env(safe-area-inset-top))!important}
+  #start h1 span{font-size:38px!important;letter-spacing:2px!important}
+  #start .kick{left:68px!important;top:calc(138px + env(safe-area-inset-top))!important}
+  #start .lrail{top:calc(180px + env(safe-area-inset-top))!important;width:54px}
+  #start .lrail-btn{width:54px;height:52px}
+  #start .lede{left:66px!important;right:12px!important;bottom:calc(214px + env(safe-area-inset-bottom))!important}
+  #start .modetabs{left:56px!important;bottom:calc(108px + env(safe-area-inset-bottom))!important}
+  #start .startbtn{left:56px!important;right:12px!important;bottom:calc(34px + env(safe-area-inset-bottom))!important;height:56px!important}
+  #start .squad{bottom:calc(168px + env(safe-area-inset-bottom))!important}
+  #start #lanbox{left:66px!important;right:12px!important;bottom:calc(202px + env(safe-area-inset-bottom))!important;max-height:210px!important}
+  #start .lpanel{left:60px!important;right:12px!important;top:48%!important;max-height:66vh;overflow-y:auto}
+}
+</style>
+
 <script>
 (function(){
-'use strict';
-
-var scene, camera, renderer, clock;
-var walls = [], enemies = [], enemyBullets = [], tracers = [];
-var yaw = 0, pitch = 0;
-var moveF = 0, moveR = 0;          // 前后 / 左右，范围 -1..1
-var running = false, dead = false;
-
-var HP_MAX = 100, hp = HP_MAX, kills = 0, shots = 0, hitsCount = 0;
-var AMMO_MAX = 30, ammo = AMMO_MAX, reloading = false;
-var wave = 1, waveKills = 0;
-
-var gunGroup, muzzleFlash, muzzleLight, recoil = 0;
-var firing = false, lastShot = 0, paused = false, shake = 0, combo = 0, comboT = 0, sens = 1.0;
-var reloadT = 0, headshots = 0;
-var spawnTimers = [], corpses = [], particles = [], quality = 1;
-var GUN_BASE_Y = -0.19, GUN_BASE_Z = -0.62;
-var audioCtx = null;
-
-// ---------- 音效（纯 WebAudio 合成，无外部文件） ----------
-function initAudio(){
-  if (audioCtx) return;
-  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ audioCtx = null; }
-}
-function sfxShot(){
-  if(!audioCtx) return;
-  var t = audioCtx.currentTime;
-  var buf = audioCtx.createBuffer(1, 200, audioCtx.sampleRate);
-  var d = buf.getChannelData(0);
-  for (var i=0;i<200;i++) d[i] = (Math.random()*2-1) * (1 - i/200);
-  var src = audioCtx.createBufferSource(); src.buffer = buf;
-  var g = audioCtx.createGain(); g.gain.setValueAtTime(0.9, t);
-  g.gain.exponentialRampToValueAtTime(0.01, t+0.12);
-  var lp = audioCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1600;
-  src.connect(lp); lp.connect(g); g.connect(audioCtx.destination); src.start(t);
-  var osc = audioCtx.createOscillator(); osc.type='sine';
-  osc.frequency.setValueAtTime(220, t); osc.frequency.exponentialRampToValueAtTime(70, t+0.1);
-  var og = audioCtx.createGain(); og.gain.setValueAtTime(0.35, t);
-  og.gain.exponentialRampToValueAtTime(0.01, t+0.1);
-  osc.connect(og); og.connect(audioCtx.destination); osc.start(t); osc.stop(t+0.12);
-}
-function sfxHit(){
-  if(!audioCtx) return;
-  var t = audioCtx.currentTime;
-  var osc = audioCtx.createOscillator(); osc.type='square';
-  osc.frequency.setValueAtTime(880, t); osc.frequency.exponentialRampToValueAtTime(1320, t+0.06);
-  var g = audioCtx.createGain(); g.gain.setValueAtTime(0.18, t);
-  g.gain.exponentialRampToValueAtTime(0.01, t+0.08);
-  osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t+0.09);
-}
-function sfxHurt(){
-  if(!audioCtx) return;
-  var t = audioCtx.currentTime;
-  var osc = audioCtx.createOscillator(); osc.type='sawtooth';
-  osc.frequency.setValueAtTime(180, t); osc.frequency.exponentialRampToValueAtTime(60, t+0.22);
-  var g = audioCtx.createGain(); g.gain.setValueAtTime(0.3, t);
-  g.gain.exponentialRampToValueAtTime(0.01, t+0.24);
-  osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t+0.25);
-}
-function sfxReload(){
-  if(!audioCtx) return;
-  var t = audioCtx.currentTime;
-  [0, 0.18].forEach(function(off){
-    var osc = audioCtx.createOscillator(); osc.type='triangle';
-    osc.frequency.setValueAtTime(320, t+off);
-    var g = audioCtx.createGain(); g.gain.setValueAtTime(0.22, t+off);
-    g.gain.exponentialRampToValueAtTime(0.01, t+off+0.1);
-    osc.connect(g); g.connect(audioCtx.destination); osc.start(t+off); osc.stop(t+off+0.12);
-  });
-}
-
-// ---------- 场景 ----------
-function init(){
-  scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xaecddd, 30, 105);
-  scene.background = makeSkyTexture();
-
-  camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.05, 200);
-  camera.rotation.order = 'YXZ';
-  camera.position.set(0, 1.7, 0);
-
-  renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = false;
-  document.body.insertBefore(renderer.domElement, document.body.firstChild);
-
-  clock = new THREE.Clock();
-
-  scene.add(new THREE.HemisphereLight(0xbfe3ff, 0x3a4a35, 0.85));
-  var sun = new THREE.DirectionalLight(0xfff1d0, 0.85);
-  sun.position.set(28, 46, 18);
-  scene.add(sun);
-
-  buildGround();
-  buildWalls();
-  buildGun();
-  buildFarScenery();
-
-  setupControls();
-  addEventListener('resize', onResize);
-  requestAnimationFrame(loop);
-}
-
-function makeSkyTexture(){
-  var c = document.createElement('canvas');
-  c.width = 4; c.height = 256;
-  var ctx = c.getContext('2d');
-  var g = ctx.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0.00, '#3f7cb8');
-  g.addColorStop(0.45, '#7bb0d8');
-  g.addColorStop(0.78, '#bcd8e6');
-  g.addColorStop(1.00, '#dce8ea');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 4, 256);
-  var tex = new THREE.CanvasTexture(c);
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  return tex;
-}
-
-function buildGround(){
-  var g = new THREE.Mesh(
-    new THREE.PlaneGeometry(220, 220),
-    new THREE.MeshLambertMaterial({color:0x55694a})
-  );
-  g.rotation.x = -Math.PI/2;
-  scene.add(g);
-
-  // 地砖纹理感：撒一批深色方块，色差克制
-  var mat1 = new THREE.MeshLambertMaterial({color:0x51654a});
-  var mat2 = new THREE.MeshLambertMaterial({color:0x576b4e});
-  var geo = new THREE.PlaneGeometry(7, 7);
-  for (var i=0;i<110;i++){
-    var p = new THREE.Mesh(geo, Math.random()>0.5?mat1:mat2);
-    p.rotation.x = -Math.PI/2;
-    p.position.set(Math.floor((Math.random()-0.5)*18)*7, 0.008, Math.floor((Math.random()-0.5)*18)*7);
-    scene.add(p);
-  }
-}
-
-function buildWalls(){
-  var matA = new THREE.MeshLambertMaterial({color:0x8b7d68});
-  var matB = new THREE.MeshLambertMaterial({color:0x6f6a5e});
-  var matC = new THREE.MeshLambertMaterial({color:0x9a8b74});
-
-  // 人工布置：围绕出生点留出空地
-  var layout = [
-    [11,-4,3.2,3.6,3.0,0.2], [-11,-3,4.0,3.2,2.6,-0.3],
-    [5,-24,5.0,4.0,3.0,0], [3,14,3.0,3.0,5.0,0.1],
-    [-16,-10,3.6,4.2,3.4,0.4], [17,-8,3.0,3.0,4.4,-0.25],
-    [20,9,4.4,3.6,3.0,0.15], [-6,-32,5.0,3.0,3.0,0],
-    [-19,15,3.0,4.0,4.0,0.3], [12,19,4.0,3.0,3.2,-0.2],
-    [0,0,0,0,0,0]
-  ];
-  for (var i=0;i<layout.length;i++){
-    var L = layout[i];
-    if (L[2] === 0) continue;
-    addWall(L[0], L[1], L[2], L[3], L[4], L[5], [matA,matB,matC][i%3]);
-  }
-
-  // 随机补充（避开出生点前方 14 米扇形区域）
-  for (var j=0;j<10;j++){
-    var x, z, tries=0;
-    do {
-      x=(Math.random()-0.5)*78; z=(Math.random()-0.5)*78; tries++;
-    } while (Math.sqrt(x*x+z*z) < 12 && tries < 60);
-    var w = 2.4 + Math.random()*3.0, h = 2.4 + Math.random()*2.0, d = 1.0 + Math.random()*1.6;
-    addWall(x, z, w, h, d, Math.random()*Math.PI, [matA,matB,matC][j%3]);
-  }
-}
-
-function addWall(x, z, w, h, d, rotY, mat){
-  var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  m.position.set(x, h/2, z);
-  m.rotation.y = rotY;
-  scene.add(m);
-  // 只算一次 AABB，供碰撞使用
-  m.updateMatrixWorld(true);
-  var box = new THREE.Box3().setFromObject(m);
-  m.userData.aabb = box;
-  walls.push(m);
-}
-
-function buildFarScenery(){
-  // 远景只保留树线，山体交给雾色
-  var treeMat = new THREE.MeshLambertMaterial({color:0x2f4a2c});
-  var trunkMat = new THREE.MeshLambertMaterial({color:0x4a3728});
-  for (var i=0;i<64;i++){
-    var a = Math.random()*Math.PI*2;
-    var r = 46 + Math.random()*38;
-    var x = Math.cos(a)*r, z = Math.sin(a)*r;
-    var th = 3 + Math.random()*3.5;
-    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.3,th,6), trunkMat);
-    trunk.position.set(x, th/2, z);
-    scene.add(trunk);
-    var crown = new THREE.Mesh(new THREE.ConeGeometry(1.5 + Math.random()*0.8, 3.0 + Math.random()*2.0, 7), treeMat);
-    crown.position.set(x, th + 1.4, z);
-    scene.add(crown);
-  }
-}
-
-// ---------- 枪械视图模型 ----------
-function buildGun(){
-  gunGroup = new THREE.Group();
-  gunGroup.position.set(0.22, -0.19, -0.62);
-  gunGroup.rotation.y = 0.30;
-  gunGroup.scale.setScalar(0.62);
-  camera.add(gunGroup);
-  scene.add(camera);
-
-  var bodyMat  = new THREE.MeshPhongMaterial({color:0x4c535d, shininess:30, specular:0x9aa4b0});
-  var darkMat  = new THREE.MeshPhongMaterial({color:0x1c2025, shininess:16, specular:0x4e5761});
-  var metalMat = new THREE.MeshPhongMaterial({color:0xb3bcc7, shininess:120, specular:0xffffff});
-  var skinMat  = new THREE.MeshPhongMaterial({color:0xd8a87d, shininess:12, specular:0x8d7358});
-
-  // 机匣
-  var body = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.085, 0.36), bodyMat);
-  body.position.set(0, 0, 0.04);
-  gunGroup.add(body);
-
-  // 上导轨
-  var rail = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.014, 0.30), darkMat);
-  rail.position.set(0, 0.048, 0.02);
-  gunGroup.add(rail);
-
-  // 枪管
-  var barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0135, 0.34, 10), metalMat);
-  barrel.rotation.x = Math.PI/2;
-  barrel.position.set(0, 0.008, -0.30);
-  gunGroup.add(barrel);
-
-  // 护木
-  var handguard = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.046, 0.24), darkMat);
-  handguard.position.set(0, 0.004, -0.15);
-  gunGroup.add(handguard);
-
-  // 弹匣
-  var mag = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.15, 0.058), darkMat);
-  mag.position.set(0, -0.095, 0.0);
-  mag.rotation.x = -0.12;
-  gunGroup.add(mag);
-
-  // 握把
-  var grip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.125, 0.052), darkMat);
-  grip.position.set(0, -0.075, 0.15);
-  grip.rotation.x = 0.30;
-  gunGroup.add(grip);
-
-  // 枪托
-  var stock = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.17), bodyMat);
-  stock.position.set(0, -0.012, 0.245);
-  gunGroup.add(stock);
-
-  // 机械瞄具
-  var sightF = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.012), metalMat);
-  sightF.position.set(0, 0.062, -0.24);
-  gunGroup.add(sightF);
-  var sightR = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.024, 0.016), metalMat);
-  sightR.position.set(0, 0.06, 0.12);
-  gunGroup.add(sightR);
-
-  // 右手（握把）
-  var handR = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.07, 4, 8), skinMat);
-  handR.position.set(0.006, -0.085, 0.15);
-  handR.rotation.x = 0.30;
-  gunGroup.add(handR);
-
-  // 左手（护木）
-  var handL = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.075, 4, 8), skinMat);
-  handL.position.set(-0.004, -0.018, -0.16);
-  handL.rotation.z = Math.PI/2;
-  handL.rotation.y = 0.15;
-  gunGroup.add(handL);
-
-  // 枪口闪光
-  muzzleFlash = new THREE.Mesh(
-    new THREE.SphereGeometry(0.045, 8, 6),
-    new THREE.MeshBasicMaterial({color:0xffd25e, transparent:true, opacity:0})
-  );
-  muzzleFlash.position.set(0, 0.008, -0.47);
-  gunGroup.add(muzzleFlash);
-
-  var flash2 = new THREE.Mesh(
-    new THREE.ConeGeometry(0.05, 0.14, 6),
-    new THREE.MeshBasicMaterial({color:0xffb43c, transparent:true, opacity:0})
-  );
-  flash2.rotation.x = -Math.PI/2;
-  flash2.position.set(0, 0.008, -0.53);
-  gunGroup.add(flash2);
-  muzzleFlash.userData.cone = flash2;
-
-  muzzleLight = new THREE.PointLight(0xffbb44, 0, 7);
-  muzzleLight.position.copy(muzzleFlash.position);
-  gunGroup.add(muzzleLight);
-}
-
-// ---------- 敌人 ----------
-function spawnEnemy(){
-  var type = 'grunt';
-  if (wave >= 3 && Math.random() < 0.26) type = 'heavy';
-  else if (wave >= 2 && Math.random() < 0.40) type = 'runner';
-
-  var cfg = {
-    grunt: {hp:100, speed:2.10, dmg:9, color:0xc2332f, vest:0x3a3f44, scale:1.00, fireMin:1.10, fireMax:2.60},
-    runner:{hp:72,  speed:3.55, dmg:6,  color:0xf59e0b, vest:0x4a3520, scale:0.92, fireMin:0.70, fireMax:1.70},
-    heavy: {hp:230, speed:1.30, dmg:14, color:0x7f1d1d, vest:0x24282d, scale:1.24, fireMin:2.10, fireMax:3.30}
-  }[type];
-
-  var g = new THREE.Group();
-  g.scale.setScalar(cfg.scale);
-
-  var bodyMat = new THREE.MeshLambertMaterial({color: cfg.color});
-  var headMat = new THREE.MeshLambertMaterial({color: 0xe0b489});
-  var vestMat = new THREE.MeshLambertMaterial({color: cfg.vest});
-  var legMat  = new THREE.MeshLambertMaterial({color: 0x2a2e33});
-
-  var body = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 0.82, 4, 8), bodyMat);
-  body.position.y = 1.05;
-  g.add(body);
-
-  var vest = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.48, 0.41), vestMat);
-  vest.position.y = 1.16;
-  g.add(vest);
-
-  var head = new THREE.Mesh(new THREE.SphereGeometry(0.235, 10, 8), headMat);
-  head.position.y = 1.83;
-  head.userData.isHead = true;
-  g.add(head);
-
-  // 头盔/帽子，区分兵种
-  var helmetMat = new THREE.MeshLambertMaterial({color: type === 'heavy' ? 0x111827 : (type === 'runner' ? 0x78350f : 0x374151)});
-  var helmet = new THREE.Mesh(new THREE.SphereGeometry(0.255, 10, 6, 0, Math.PI*2, 0, Math.PI/2), helmetMat);
-  helmet.position.y = 1.88;
-  g.add(helmet);
-
-  // 双腿（可摆动）
-  var legGeo = new THREE.BoxGeometry(0.16, 0.64, 0.22);
-  var leftLeg = new THREE.Mesh(legGeo, legMat);
-  leftLeg.position.set(-0.13, 0.36, 0);
-  g.add(leftLeg);
-  var rightLeg = new THREE.Mesh(legGeo, legMat);
-  rightLeg.position.set(0.13, 0.36, 0);
-  g.add(rightLeg);
-
-  // 双臂
-  var armGeo = new THREE.BoxGeometry(0.14, 0.52, 0.16);
-  var leftArm = new THREE.Mesh(armGeo, bodyMat);
-  leftArm.position.set(-0.34, 1.16, -0.03);
-  leftArm.rotation.z = 0.22;
-  g.add(leftArm);
-  var rightArm = new THREE.Mesh(armGeo, bodyMat);
-  rightArm.position.set(0.34, 1.16, -0.05);
-  rightArm.rotation.x = -0.42;
-  rightArm.rotation.z = -0.18;
-  g.add(rightArm);
-
-  var gun = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.46), new THREE.MeshLambertMaterial({color:0x1d2126}));
-  gun.position.set(0.32, 1.24, -0.30);
-  g.add(gun);
-
-  var muzzle = new THREE.Mesh(
-    new THREE.SphereGeometry(0.075, 6, 5),
-    new THREE.MeshBasicMaterial({color:0xffcc44, transparent:true, opacity:0})
-  );
-  muzzle.position.set(0.32, 1.24, -0.56);
-  g.add(muzzle);
-
-  // 生命条
-  var barBg = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.07), new THREE.MeshBasicMaterial({color:0x221111, transparent:true, opacity:0.7}));
-  barBg.position.y = 2.12;
-  g.add(barBg);
-  var barFg = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.07), new THREE.MeshBasicMaterial({color: type === 'heavy' ? 0xf97316 : 0xef4444}));
-  barFg.position.y = 2.12;
-  barFg.position.z = 0.001;
-  g.add(barFg);
-  g.userData.bar = barFg;
-
-  // 出生位置：距玩家 18~38，且不能在墙内
-  var x, z, tries = 0;
-  do {
-    var a = Math.random()*Math.PI*2;
-    var r = 18 + Math.random()*20;
-    x = camera.position.x + Math.cos(a)*r;
-    z = camera.position.z + Math.sin(a)*r;
-    tries++;
-  } while (insideWall(x, z, 1.2) && tries < 30);
-
-  g.position.set(x, 0, z);
-  g.userData.type = type;
-  g.userData.speed = cfg.speed;
-  g.userData.dmg = cfg.dmg;
-  g.userData.fireMin = cfg.fireMin;
-  g.userData.fireMax = cfg.fireMax;
-  g.userData.hp = cfg.hp + (wave-1)*22;
-  g.userData.maxHp = g.userData.hp;
-  g.userData.fireCd = 1.0 + Math.random()*1.8;
-  g.userData.dead = false;
-  g.userData.phase = Math.random() * Math.PI * 2;
-  g.userData.leftLeg = leftLeg;
-  g.userData.rightLeg = rightLeg;
-  g.userData.leftArm = leftArm;
-  g.userData.muzzle = muzzle;
-  scene.add(g);
-  enemies.push(g);
-}
-
-function insideWall(x, z, radius){
-  for (var i=0;i<walls.length;i++){
-    var b = walls[i].userData.aabb;
-    if (x > b.min.x - radius && x < b.max.x + radius && z > b.min.z - radius && z < b.max.z + radius) return true;
-  }
-  return false;
-}
-
-// 圆 vs AABB 解算（把玩家/敌人推出墙体）
-function resolveCollision(pos, radius){
-  for (var i=0;i<walls.length;i++){
-    var b = walls[i].userData.aabb;
-    var cx = Math.max(b.min.x, Math.min(pos.x, b.max.x));
-    var cz = Math.max(b.min.z, Math.min(pos.z, b.max.z));
-    var dx = pos.x - cx, dz = pos.z - cz;
-    var d2 = dx*dx + dz*dz;
-    if (d2 < radius*radius){
-      if (d2 > 0.0001){
-        var d = Math.sqrt(d2);
-        pos.x = cx + dx/d*radius;
-        pos.z = cz + dz/d*radius;
-      } else {
-        // 圆心在盒内：沿最近边推出
-        var toL = pos.x - b.min.x, toR = b.max.x - pos.x;
-        var toB = pos.z - b.min.z, toT = b.max.z - pos.z;
-        var m = Math.min(toL, toR, toB, toT);
-        if (m === toL) pos.x = b.min.x - radius;
-        else if (m === toR) pos.x = b.max.x + radius;
-        else if (m === toB) pos.z = b.min.z - radius;
-        else pos.z = b.max.z + radius;
+  function compactWave(){
+    var w=document.getElementById('wave');
+    if(!w) return;
+    if(!w._cwObs && window.MutationObserver){ w._cwObs=new MutationObserver(compactWave); w._cwObs.observe(w,{childList:true,characterData:true,subtree:true}); }
+    var raw=w.getAttribute('data-raw')||'';
+    var t=w.textContent||'';
+    if(t.indexOf('我方')>=0){
+      w.setAttribute('data-raw',t);
+      var m=t.match(/我方\s*(\d+)\s*:\s*(\d+)\s*敌方/);
+      var f=t.match(/友\s*(\d+)/);
+      var d=t.match(/难度\s*(\d+)/);
+      if(m){
+        var out=m[1]+':'+m[2]+(f?'  ·  友'+f[1]:'')+(d?'  ·  D'+d[1]:'');
+        if(out!==t) w.textContent=out;
       }
     }
   }
-}
-
-// ---------- 控制 ----------
-var joyId = null, lookId = null, lookPrev = {x:0, y:0};
-
-function setupControls(){
-  var joy = document.getElementById('joystick');
-  var stick = document.getElementById('stick');
-  var fireBtn = document.getElementById('fire');
-  var reloadBtn = document.getElementById('reload');
-  var maxR = 38;
-
-  joy.addEventListener('touchstart', function(e){
-    e.preventDefault();
-    var t = e.changedTouches[0];
-    joyId = t.identifier;
-    updateStick(t);
-  }, {passive:false});
-
-  function updateStick(t){
-    var r = joy.getBoundingClientRect();
-    var dx = t.clientX - (r.left + r.width/2);
-    var dy = t.clientY - (r.top + r.height/2);
-    var d = Math.sqrt(dx*dx + dy*dy);
-    if (d > maxR){ dx = dx/d*maxR; dy = dy/d*maxR; }
-    stick.style.left = (38 + dx) + 'px';
-    stick.style.top  = (38 + dy) + 'px';
-    moveR = dx / maxR;              // 右为正
-    moveF = -dy / maxR;             // 上为正（前进）
-  }
-
-  document.addEventListener('touchstart', function(e){
-    initAudio();
-    for (var i=0;i<e.changedTouches.length;i++){
-      var t = e.changedTouches[i];
-      if (t.identifier === joyId) continue;
-      if (lookId === null && t.clientX > innerWidth*0.38){
-        lookId = t.identifier;
-        lookPrev.x = t.clientX; lookPrev.y = t.clientY;
+  function reorg(){
+    var start=document.getElementById('start');
+    if(!start) return;
+    var h1=start.querySelector('h1');
+    if(h1 && !h1.querySelector('span')) h1.innerHTML='3D<span>枪战</span>';
+    compactWave();
+    if(document.getElementById('setSheet')) return;
+    var cards=[].slice.call(start.querySelectorAll('.settingcard'));
+    if(!cards.length) return;
+    var sheet=document.createElement('details');
+    sheet.id='setSheet';
+    sheet.innerHTML='<summary><span>对局设置</span><em>灵敏度 · 画面 · 音频 · 配件</em></summary><div class="sheetbody"></div>';
+    var body=sheet.querySelector('.sheetbody');
+    for(var i=0;i<cards.length;i++) body.appendChild(cards[i]);
+    function lockBg(){ start.style.setProperty('overflow-y', sheet.open ? 'hidden' : 'auto', 'important'); }
+    sheet.addEventListener('toggle', lockBg);
+    try{ new MutationObserver(lockBg).observe(sheet,{attributes:true,attributeFilter:['open']}); }catch(e){}
+    sheet.querySelector('summary').addEventListener('click', function(){ setTimeout(lockBg, 0); });
+    var btn=document.getElementById('btnstart');
+    var best=document.getElementById('best');
+    var keys=start.querySelector('.keys');
+    if(keys && !start.querySelector('.featline')){
+      var feat=document.createElement('div');
+      feat.className='featline';
+      feat.innerHTML='<span>陀螺仪瞄准</span><span>贴墙探身</span><span>局域网联机</span>';
+      keys.parentNode.insertBefore(feat, keys);
+    }
+    var anchor=document.getElementById('lanbox') || (btn && btn.parentNode);
+    if(btn && anchor && anchor.parentNode){
+      anchor.parentNode.insertBefore(btn, anchor.nextSibling);
+      if(best) btn.parentNode.insertBefore(best, btn.nextSibling);
+      btn.parentNode.insertBefore(sheet, best ? best.nextSibling : btn.nextSibling);
+      if(keys) sheet.parentNode.insertBefore(keys, sheet.nextSibling);
+    }
+    if(!start.querySelector('.opdeck')){
+      var deck=document.createElement('div'); deck.className='opdeck';
+      deck.innerHTML='<div class="opdeck-h"><span>FIELD MANUAL / 操作</span><b>4 BASIC MOVES</b></div><div class="opdeck-grid"><div class="opcell"><b>01</b><span>左摇杆移动</span></div><div class="opcell"><b>02</b><span>右侧滑屏瞄准</span></div><div class="opcell"><b>03</b><span>红色按钮开火</span></div><div class="opcell"><b>04</b><span>开镜降低后坐</span></div></div>';
+      start.querySelector('.hero').appendChild(deck);
+    }
+    if(!start.querySelector('.lb-top')){
+      var hero=start.querySelector('.hero');
+      var bg=document.createElement('div'); bg.className='lobby-bg';
+      start.insertBefore(bg,start.firstChild);
+      var top=document.createElement('div'); top.className='lb-top';
+      top.innerHTML='<div class="lb-brand"><div class="lb-mark">IK</div><div class="lb-name"><b>IK 工具箱</b><small>TACTICAL OPERATIONS</small></div></div><div class="lb-actions"><div class="lb-chip"><i></i>LOCAL</div><button class="lb-gear" id="lbGear" aria-label="设置">⚙</button></div>';
+      hero.appendChild(top);
+      var rail=document.createElement('nav'); rail.className='lrail';
+      rail.innerHTML='<button class="lrail-btn on" data-p="ops"><i>▣</i><span>行动</span></button><button class="lrail-btn" data-p="load"><i>⌗</i><span>装备</span></button><button class="lrail-btn" data-p="rec"><i>▤</i><span>记录</span></button><button class="lrail-btn" data-p="set"><i>⚙</i><span>设置</span></button>';
+      hero.appendChild(rail);
+      var squad=document.createElement('div'); squad.className='squad';
+      squad.innerHTML='<em>SQUAD</em><i class="you">你</i><i>AI</i><i>AI</i><i>AI</i><i>AI</i>';
+      hero.appendChild(squad);
+      var load=document.createElement('div'); load.className='lpanel'; load.id='loadPanel';
+      load.innerHTML='<div class="lp-h"><span>LOADOUT / 当前配装</span><button class="lp-x" data-close="1">×</button></div><div class="lp-row"><b>M4A1</b><span>突击步枪 · 30 发</span><em>主武器</em></div><div class="lp-row"><b>MP5</b><span>冲锋枪 · 近距离</span><em>备用</em></div><div class="lp-row"><b>M870</b><span>霰弹枪 · 贴脸</span><em>近战</em></div><div class="lp-note">局内右侧可切换武器；本页只展示当前配装，不改动平衡。</div>';
+      hero.appendChild(load);
+      var rec=document.createElement('div'); rec.className='lpanel'; rec.id='recPanel';
+      var bestEl=document.getElementById('best');
+      var bestTxt=bestEl?String(bestEl.textContent||'').split('：').pop():'--';
+      if(!bestTxt || bestTxt==='--') bestTxt='0';
+      var qT=document.getElementById('qTarget');
+      rec.innerHTML='<div class="lp-h"><span>RECORD / 行动记录</span><button class="lp-x" data-close="1">×</button></div><div class="rec-big">'+bestTxt+'</div><div class="rec-sub">BEST / 最高纪录</div><div class="lp-row"><b>当前目标</b><span>'+((qT&&qT.textContent)||'20')+' 击杀</span><em>LOCAL</em></div><div class="lp-row"><b>存档</b><span>本机保存，覆盖安装不掉</span><em>开启</em></div><div class="lp-row"><b>联机</b><span>同一 Wi-Fi，房间码加入</span><em>LAN</em></div>';
+      hero.appendChild(rec);
+      function setRail(p){
+        var bs=rail.querySelectorAll('.lrail-btn');
+        for(var i=0;i<bs.length;i++) bs[i].classList.toggle('on',bs[i].getAttribute('data-p')===p);
       }
-    }
-  }, {passive:true});
-
-  var sensEl = document.getElementById('sens');
-  var sensVal = document.getElementById('sensval');
-  try { var sv = parseFloat(localStorage.getItem('ik_fps_sens')); if (sv >= 0.5 && sv <= 1.6) sens = sv; } catch(e) {}
-  if (sensEl) {
-    sensEl.value = sens; if (sensVal) sensVal.textContent = sens.toFixed(1);
-    sensEl.addEventListener('input', function(){
-      sens = parseFloat(sensEl.value) || 1.0;
-      if (sensVal) sensVal.textContent = sens.toFixed(1);
-      try { localStorage.setItem('ik_fps_sens', sens); } catch(e) {}
-    }, {passive:true});
-  }
-
-  document.addEventListener('touchmove', function(e){
-    for (var i=0;i<e.changedTouches.length;i++){
-      var t = e.changedTouches[i];
-      if (t.identifier === joyId){
-        updateStick(t);
-      } else if (t.identifier === lookId){
-        var dx = t.clientX - lookPrev.x;
-        var dy = t.clientY - lookPrev.y;
-        lookPrev.x = t.clientX; lookPrev.y = t.clientY;
-        yaw   -= dx * 0.0038 * sens;
-        pitch -= dy * 0.0032 * sens;
-        pitch = Math.max(-1.15, Math.min(1.15, pitch));
+      function closePanels(){
+        load.classList.remove('on'); rec.classList.remove('on'); start.classList.remove('panelopen'); setRail('ops');
       }
-    }
-  }, {passive:true});
-
-  function endTouch(e){
-    for (var i=0;i<e.changedTouches.length;i++){
-      var t = e.changedTouches[i];
-      if (t.identifier === joyId){
-        joyId = null; moveF = 0; moveR = 0;
-        stick.style.left = '38px'; stick.style.top = '38px';
+      function openSet(){
+        closePanels();
+        var sh=document.getElementById('setSheet');
+        if(sh && !sh.open) sh.querySelector('summary').click();
       }
-      if (t.identifier === lookId) lookId = null;
-    }
-  }
-  document.addEventListener('touchend', endTouch, {passive:true});
-  document.addEventListener('touchcancel', endTouch, {passive:true});
-
-  fireBtn.addEventListener('touchstart', function(e){ e.preventDefault(); e.stopPropagation(); firing = true; shoot(); }, {passive:false});
-  fireBtn.addEventListener('touchend', function(e){ e.preventDefault(); e.stopPropagation(); firing = false; }, {passive:false});
-  fireBtn.addEventListener('touchcancel', function(){ firing = false; });
-
-  document.getElementById('pause').addEventListener('touchstart', function(e){
-    e.preventDefault(); e.stopPropagation(); setPaused(true);
-  }, {passive:false});
-  document.getElementById('btnresume').addEventListener('click', function(){ setPaused(false); });
-  document.getElementById('btnreset').addEventListener('click', function(){ setPaused(false); restartGame(); });
-  reloadBtn.addEventListener('touchstart', function(e){ e.preventDefault(); e.stopPropagation(); startReload(); }, {passive:false});
-
-  document.getElementById('btnstart').addEventListener('click', startGame);
-  document.getElementById('btnrestart').addEventListener('click', restartGame);
-}
-
-function onResize(){
-  camera.aspect = innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-}
-
-// ---------- 射击 ----------
-function findAimTarget(origin, dir){
-  var best = null, bestDot = 0.982;
-  for (var i=0;i<enemies.length;i++){
-    var e = enemies[i];
-    var chest = new THREE.Vector3(e.position.x, 1.25, e.position.z);
-    var to = chest.clone().sub(origin);
-    var d = to.length();
-    if (d < 2 || d > 55) continue;
-    to.normalize();
-    var dot = dir.dot(to);
-    if (dot > bestDot){
-      var ray = new THREE.Raycaster(origin, to, 0, Math.max(0, d - 0.4));
-      if (ray.intersectObjects(walls, false).length === 0){
-        bestDot = dot; best = chest;
+      top.querySelector('#lbGear').addEventListener('click',openSet);
+      rail.addEventListener('click',function(e){
+        var b=e.target.closest('.lrail-btn'); if(!b) return;
+        var p=b.getAttribute('data-p');
+        if(p==='set'){ openSet(); return; }
+        if(p==='ops'){ closePanels(); return; }
+        start.classList.add('panelopen'); setRail(p);
+        load.classList.toggle('on',p==='load');
+        rec.classList.toggle('on',p==='rec');
+      });
+      if(!start.dataset.mtabBound){
+        start.dataset.mtabBound='1';
+        start.addEventListener('click',function(e){
+          var b=e.target.closest('.mtab'); if(!b) return;
+          setTimeout(function(){
+            try{ if(b.id==='modeArena' && typeof v55PickMode==='function') v55PickMode('arena'); else if(b.id==='modeLan' && typeof v55PickMode==='function') v55PickMode('lan'); }catch(err){}
+            var bs=start.querySelectorAll('.modetabs .mtab');
+            for(var bi=0;bi<bs.length;bi++) bs[bi].classList.toggle('on',bs[bi]===b);
+            var mtabs=start.querySelector('.modetabs');
+            if(mtabs){ try{ mtabs.scrollTo({left:Math.max(0,b.offsetLeft-mtabs.clientWidth/2+b.offsetWidth/2),behavior:'smooth'}); }catch(err){ mtabs.scrollLeft=Math.max(0,b.offsetLeft-mtabs.clientWidth/2); } }
+          },60);
+        });
       }
+      var xs=hero.querySelectorAll('.lp-x');
+      for(var xi=0;xi<xs.length;xi++) xs[xi].addEventListener('click',closePanels);
     }
+    start.querySelectorAll('select').forEach(function(sel){ if(sel.selectedIndex<0 && sel.options.length) sel.selectedIndex=0; });
+    start.scrollTop=0;
   }
-  return best;
-}
-
-function flashEnemy(root){
-  root.traverse(function(o){
-    if (o.material && o.material.emissive) o.material.emissive.setHex(0xffffff);
-  });
-  setTimeout(function(){
-    root.traverse(function(o){
-      if (o.material && o.material.emissive) o.material.emissive.setHex(0x000000);
-    });
-  }, 70);
-}
-
-function showHeadshot(){
-  var el = document.getElementById('headshot');
-  el.style.opacity = '1';
-  setTimeout(function(){ el.style.opacity = '0'; }, 420);
-}
-
-function shoot(){
-  if (!running || dead || paused) return;
-  if (reloading) return;
-  if (ammo <= 0){ startReload(); return; }
-  var now = performance.now();
-  if (now - lastShot < 105) return;
-  lastShot = now;
-
-  ammo--; shots++;
-  updateAmmoHud();
-  sfxShot();
-  if (navigator.vibrate) navigator.vibrate(18);
-
-  recoil = 1;
-  shake = Math.min(0.05, shake + 0.018);
-  muzzleFlash.material.opacity = 1;
-  if (muzzleFlash.userData.cone) muzzleFlash.userData.cone.material.opacity = 0.85;
-  muzzleLight.intensity = 2.6;
-  setTimeout(function(){
-    muzzleFlash.material.opacity = 0;
-    if (muzzleFlash.userData.cone) muzzleFlash.userData.cone.material.opacity = 0;
-    muzzleLight.intensity = 0;
-  }, 65);
-
-  camera.updateMatrixWorld(true);
-  scene.updateMatrixWorld(true);
-
-  var origin = camera.position.clone();
-  var dir = new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
-  var assist = findAimTarget(origin, dir);
-  if (assist){
-    var toTarget = assist.sub(origin).normalize();
-    dir.lerp(toTarget, 0.32).normalize();
+  function boot(){
+    reorg();
+    var timer=setInterval(reorg,300);
+    var mo=null;
+    try{ mo=new MutationObserver(reorg); mo.observe(document.body,{childList:true,subtree:true}); }catch(e){}
+    setTimeout(function(){ clearInterval(timer); if(mo) mo.disconnect(); }, 25000);
+    setTimeout(function(){ var s=document.getElementById('start'); if(s) s.scrollTop=0; }, 1200);
+    setTimeout(function(){ var s=document.getElementById('start'); if(s) s.scrollTop=0; }, 2600);
   }
-  var ray = new THREE.Raycaster(origin, dir, 0, 120);
-
-  var hitEnemy = null, hitPoint = null, enemyDist = Infinity, headshot = false;
-  var hits = ray.intersectObjects(enemies, true);
-  if (hits.length > 0){
-    var hitMesh = hits[0].object;
-    var root = hitMesh;
-    while (root && root.parent && root.userData.maxHp === undefined) root = root.parent;
-    hitEnemy = root;
-    hitPoint = hits[0].point;
-    enemyDist = hits[0].distance;
-    if (hitMesh.userData.isHead) headshot = true;
-  }
-
-  var wallHit = ray.intersectObjects(walls, false);
-  if (wallHit.length > 0 && wallHit[0].distance < enemyDist){
-    hitEnemy = null;
-    hitPoint = wallHit[0].point;
-    spawnImpact(hitPoint);
-  }
-
-  if (hitEnemy && hitPoint){
-    var dmg = headshot ? 105 : 42;
-    hitEnemy.userData.hp -= dmg;
-    hitsCount++;
-    if (headshot) headshots++;
-    showHitmarker(headshot);
-    if (headshot) showHeadshot();
-    sfxHit();
-    if (navigator.vibrate) navigator.vibrate(headshot ? [12, 20, 18] : 8);
-    spawnImpact(hitPoint);
-    flashEnemy(hitEnemy);
-
-    var ratio = Math.max(0, hitEnemy.userData.hp) / hitEnemy.userData.maxHp;
-    hitEnemy.userData.bar.scale.x = Math.max(0.001, ratio);
-    hitEnemy.userData.bar.position.x = -(0.7 * (1 - ratio)) / 2;
-
-    if (hitEnemy.userData.hp <= 0) killEnemy(hitEnemy, headshot);
-    else if (headshot) hitEnemy.userData.fireCd = Math.max(hitEnemy.userData.fireCd, 1.1);
-  }
-
-  if (hitPoint) spawnTracer(muzzleWorldPos(), hitPoint);
-  updateAcc();
-  if (ammo === 0) startReload();
-}
-
-function muzzleWorldPos(){
-  var v = new THREE.Vector3();
-  muzzleFlash.getWorldPosition(v);
-  return v;
-}
-
-function disposeObj(root){
-  if (!root) return;
-  root.traverse(function(o){
-    if (o.geometry) o.geometry.dispose();
-    if (o.material){
-      if (o.material.map) o.material.map.dispose();
-      o.material.dispose();
-    }
-  });
-}
-
-function spawnTracer(a, b){
-  var geo = new THREE.BufferGeometry().setFromPoints([a, b]);
-  var line = new THREE.Line(geo, new THREE.LineBasicMaterial({color:0xffe07a, transparent:true, opacity:0.85}));
-  scene.add(line);
-  tracers.push({obj:line, life:0.08});
-}
-
-function spawnImpact(p){
-  var s = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), new THREE.MeshBasicMaterial({color:0xffb444}));
-  s.position.copy(p);
-  scene.add(s);
-  tracers.push({obj:s, life:0.16, shrink:true});
-}
-
-function showHitmarker(headshot){
-  var hm = document.getElementById('hitmarker');
-  hm.style.opacity = '1';
-  if (headshot){
-    for (var i=0;i<hm.children.length;i++) hm.children[i].style.background = '#fbbf24';
-  } else {
-    for (var j=0;j<hm.children.length;j++) hm.children[j].style.background = '#fff';
-  }
-  setTimeout(function(){ hm.style.opacity = '0'; }, headshot ? 180 : 110);
-}
-
-function banner(txt, color){
-  var el = document.getElementById('banner');
-  el.textContent = txt;
-  if (color) el.style.color = color;
-  el.style.opacity = '1';
-  el.style.transform = 'translate(-50%,-50%) scale(1)';
-  clearTimeout(banner._t);
-  banner._t = setTimeout(function(){
-    el.style.opacity = '0';
-    el.style.transform = 'translate(-50%,-50%) scale(.92)';
-  }, 1300);
-}
-
-function comboText(n){
-  if (n === 2) return '双杀';
-  if (n === 3) return '三杀';
-  if (n === 4) return '四杀';
-  if (n >= 5) return n + ' 连杀';
-  return '';
-}
-
-function scheduleSpawn(ms){
-  var id = setTimeout(function(){
-    spawnTimers = spawnTimers.filter(function(x){ return x !== id; });
-    if (!running || dead) return;
-    if (paused){ scheduleSpawn(900); return; }
-    if (enemies.length < 10) spawnEnemy();
-  }, ms);
-  spawnTimers.push(id);
-}
-
-function clearSpawnTimers(){
-  for (var i=0;i<spawnTimers.length;i++) clearTimeout(spawnTimers[i]);
-  spawnTimers.length = 0;
-}
-
-function addCorpse(e){
-  e.userData.dead = true;
-  corpses.push({obj:e, life:0.8, max:0.8, spin:(Math.random()-0.5)*1.2});
-}
-
-function burstAt(x, y, z){
-  for (var i=0;i<12;i++){
-    var m = new THREE.Mesh(
-      new THREE.BoxGeometry(0.05,0.05,0.05),
-      new THREE.MeshBasicMaterial({color: i%3===0 ? 0xff5544 : 0xffb444})
-    );
-    m.position.set(x, y, z);
-    scene.add(m);
-    particles.push({
-      obj:m, life:0.65, max:0.65,
-      vx:(Math.random()-0.5)*4.0, vy:1.2+Math.random()*3.0, vz:(Math.random()-0.5)*4.0
-    });
-  }
-}
-
-function updateParticles(dt){
-  for (var i=particles.length-1;i>=0;i--){
-    var p = particles[i];
-    p.life -= dt;
-    p.vy -= 5.0 * dt;
-    p.obj.position.x += p.vx * dt;
-    p.obj.position.y += p.vy * dt;
-    p.obj.position.z += p.vz * dt;
-    p.obj.scale.setScalar(Math.max(0.05, p.life / p.max));
-    if (p.life <= 0){ disposeObj(p.obj); scene.remove(p.obj); particles.splice(i,1); }
-  }
-}
-
-function killEnemy(e, headshot){
-  burstAt(e.position.x, 1.15, e.position.z);
-  addCorpse(e);
-  enemies = enemies.filter(function(x){ return x !== e; });
-  kills++; waveKills++;
-  document.getElementById('kills').textContent = kills;
-
-  combo = (comboT > 0) ? combo + 1 : 1;
-  comboT = 1.6;
-  var ct = comboText(combo);
-  if (ct){
-    var el = document.getElementById('combo');
-    el.textContent = ct;
-    el.style.opacity = '1';
-    clearTimeout(killEnemy._ct);
-    killEnemy._ct = setTimeout(function(){ el.style.opacity = '0'; }, 900);
-  }
-
-  if (waveKills >= 6){
-    waveKills = 0;
-    wave++;
-    document.getElementById('wave').textContent = '第 ' + wave + ' 波';
-    var add = Math.min(3, 1 + Math.floor(wave/2));
-    banner('第 ' + wave + ' 波', '#7dd3fc');
-    for (var i=0;i<add;i++){
-      if (enemies.length < 10) spawnEnemy();
-    }
-  } else {
-    scheduleSpawn(1400);
-  }
-}
-
-function startReload(){
-  if (reloading || ammo === AMMO_MAX || !running || dead) return;
-  reloading = true;
-  reloadT = 1.1;
-  sfxReload();
-  var ammoEl = document.getElementById('ammo');
-  ammoEl.innerHTML = '...';
-  setTimeout(function(){
-    ammo = AMMO_MAX;
-    reloading = false;
-    updateAmmoHud();
-  }, 1100);
-}
-
-function updateAmmoHud(){
-  document.getElementById('ammo').innerHTML = ammo + '<small>/' + AMMO_MAX + '</small>';
-}
-function updateAcc(){
-  var acc = shots > 0 ? Math.round(hitsCount/shots*100) : 0;
-  document.getElementById('acc').textContent = acc + '%';
-}
-function updateHpHud(){
-  var pct = Math.max(0, hp)/HP_MAX*100;
-  document.getElementById('hpbar').style.width = pct + '%';
-  document.getElementById('hpbar').style.background = pct > 55
-    ? 'linear-gradient(90deg,#22c55e,#16a34a)'
-    : (pct > 25 ? 'linear-gradient(90deg,#f59e0b,#d97706)' : 'linear-gradient(90deg,#ef4444,#b91c1c)');
-  document.getElementById('hptext').textContent = Math.max(0, Math.round(hp)) + ' / ' + HP_MAX;
-  var low = document.getElementById('lowhp');
-  if (low) low.style.display = (hp > 0 && hp < 35) ? 'block' : 'none';
-}
-
-// 敌人开火
-function enemyShoot(e){
-  var from = new THREE.Vector3(e.position.x, 1.35, e.position.z);
-  var to = camera.position.clone();
-  var dirv = to.clone().sub(from).normalize();
-
-  // 视线被墙挡住就不开枪
-  var ray = new THREE.Raycaster(from, dirv, 1, 60);
-  var blocked = ray.intersectObjects(walls, false);
-  if (blocked.length > 0) return;
-
-  // 射击散布：距离越远越容易打偏，避免六个人同时百发百中
-  var spread = e.userData.type === 'heavy' ? 0.028 : (e.userData.type === 'runner' ? 0.065 : 0.048);
-  dirv.x += (Math.random()-0.5) * spread;
-  dirv.y += (Math.random()-0.5) * spread * 0.7;
-  dirv.z += (Math.random()-0.5) * spread;
-  dirv.normalize();
-
-  sfxShot();
-  if (e.userData.muzzle){
-    e.userData.muzzle.material.opacity = 1;
-    setTimeout(function(){ if (e.userData.muzzle) e.userData.muzzle.material.opacity = 0; }, 70);
-  }
-  var b = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), new THREE.MeshBasicMaterial({color:0xff5544}));
-  b.position.copy(from);
-  scene.add(b);
-  enemyBullets.push({obj:b, dir:dirv, speed:22, life:3.0, dmg:(e.userData.dmg||11)});
-}
-
-function hurtPlayer(dmg, src){
-  if (dead) return;
-  hp -= dmg;
-  updateHpHud();
-  sfxHurt();
-  shake = Math.max(shake, 0.045);
-  if (src){
-    var dx = src.x - camera.position.x;
-    var dz = src.z - camera.position.z;
-    var ang = Math.atan2(dx, -dz) - yaw;
-    var el = document.getElementById('hitdir');
-    el.style.transform = 'rotate(' + ang + 'rad)';
-    el.style.opacity = '1';
-    clearTimeout(hurtPlayer._t);
-    hurtPlayer._t = setTimeout(function(){ el.style.opacity = '0'; }, 700);
-  }
-  var d = document.getElementById('damage');
-  d.style.opacity = '1';
-  setTimeout(function(){ d.style.opacity = '0'; }, 180);
-  if (hp <= 0){ gameOver(); }
-}
-
-// ---------- 主循环 ----------
-function loop(){
-  requestAnimationFrame(loop);
-  var dt = Math.min(clock.getDelta(), 0.05);
-
-  if (running && !dead && !paused){
-    if (firing && performance.now() - lastShot > 108) shoot();
-    updatePlayer(dt);
-    updateEnemies(dt);
-    updateBullets(dt);
-    if (comboT > 0){
-      comboT -= dt;
-      if (comboT <= 0) combo = 0;
-    }
-  }
-
-  updateTracers(dt);
-  updateGun(dt);
-  updateCorpses(dt);
-  updateParticles(dt);
-
-  if (running && !dead && !paused && enemyNearDamageAcc > 0){
-    enemyNearDamageAcc -= dt;
-    if (enemyNearDamageAcc <= 0){
-      hurtPlayer(6);
-      enemyNearDamageAcc = 0.8;
-    }
-  }
-
-  // 动态分辨率：连续掉帧就降采样，优先保证流畅
-  fpsAcc += dt; fpsN++;
-  if (fpsAcc >= 1.2){
-    var fps = fpsN / fpsAcc;
-    if (fps < 42 && quality > 0.72){
-      quality = Math.max(0.72, quality - 0.14);
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75) * quality);
-    }
-    fpsAcc = 0; fpsN = 0;
-  }
-
-  var rz = 0;
-  if (shake > 0.001){
-    rz = (Math.random() - 0.5) * shake;
-    camera.rotation.z = rz;
-    shake *= 0.88;
-  } else {
-    camera.rotation.z = 0;
-  }
-  renderer.render(scene, camera);
-  camera.rotation.z = 0;
-}
-
-var enemyNearDamageAcc = 0;
-var fpsAcc = 0, fpsN = 0;
-
-function updateCorpses(dt){
-  for (var i=corpses.length-1;i>=0;i--){
-    var c = corpses[i];
-    c.life -= dt;
-    var k = Math.max(0, c.life / c.max);
-    c.obj.rotation.x = (1 - k) * 1.45;
-    c.obj.rotation.z += c.spin * dt * (1 - k);
-    c.obj.position.y = -(1 - k) * 0.12;
-    c.obj.traverse(function(o){
-      if (o.material){
-        o.material.transparent = true;
-        o.material.opacity = k;
-      }
-    });
-    if (c.life <= 0){
-      disposeObj(c.obj);
-      scene.remove(c.obj);
-      corpses.splice(i,1);
-    }
-  }
-}
-
-var enemyNearDamageAcc = 0;
-
-function updatePlayer(dt){
-  camera.rotation.y = yaw;
-  camera.rotation.x = pitch;
-
-  var speed = 4.4;
-  var fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-  var right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-
-  var p = camera.position.clone();
-  p.addScaledVector(fwd, moveF * speed * dt);
-  p.addScaledVector(right, moveR * speed * dt);
-
-  // 世界边界
-  p.x = Math.max(-100, Math.min(100, p.x));
-  p.z = Math.max(-100, Math.min(100, p.z));
-
-  resolveCollision(p, 0.55);
-  camera.position.set(p.x, 1.7, p.z);
-
-  // 移动时轻微镜头晃动
-  var m = Math.min(1, Math.abs(moveF) + Math.abs(moveR));
-  camera.position.y = 1.7 + Math.sin(clock.elapsedTime * 9) * 0.018 * m;
-}
-
-function updateEnemies(dt){
-  var anyNear = false;
-  for (var i=0;i<enemies.length;i++){
-    var e = enemies[i];
-    var dx = camera.position.x - e.position.x;
-    var dz = camera.position.z - e.position.z;
-    var dist = Math.sqrt(dx*dx + dz*dz);
-    if (dist < 0.001) continue;
-
-    e.lookAt(camera.position.x, e.position.y, camera.position.z);
-
-    var movingNow = dist > 7;
-    if (movingNow){
-      var v = e.userData.speed || 2.1;
-      var sx = -dz / dist, sz = dx / dist;
-      var strafe = Math.sin(clock.elapsedTime * 1.9 + i * 2.3) * 0.55;
-      var nx = e.position.x + (dx/dist * v + sx * strafe) * dt;
-      var nz = e.position.z + (dz/dist * v + sz * strafe) * dt;
-      var tmp = new THREE.Vector3(nx, 0, nz);
-      resolveCollision(tmp, 0.5);
-      e.position.x = tmp.x;
-      e.position.z = tmp.z;
-    }
-
-    // 步态摆动
-    var swing = movingNow ? Math.sin(clock.elapsedTime * 6.8 + e.userData.phase) * 0.55 : 0;
-    if (e.userData.leftLeg){
-      e.userData.leftLeg.rotation.x = swing;
-      e.userData.rightLeg.rotation.x = -swing;
-      e.userData.leftArm.rotation.x = -swing * 0.7;
-      e.position.y = movingNow ? Math.abs(Math.sin(clock.elapsedTime * 6.8 + e.userData.phase)) * 0.035 : 0;
-    }
-
-    // 避免敌人叠在一起
-    for (var j=0;j<enemies.length;j++){
-      if (j === i) continue;
-      var ox = e.position.x - enemies[j].position.x;
-      var oz = e.position.z - enemies[j].position.z;
-      var od = Math.sqrt(ox*ox + oz*oz);
-      if (od > 0.0001 && od < 1.05){
-        var push = (1.05 - od) * 0.6;
-        e.position.x += ox/od * push;
-        e.position.z += oz/od * push;
-      }
-    }
-
-    if (dist < 2.2) anyNear = true;
-
-    e.userData.fireCd -= dt;
-    if (e.userData.fireCd <= 0 && dist < 34){
-      e.userData.fireCd = (e.userData.fireMin || 1.1) + Math.random() * ((e.userData.fireMax || 2.6) - (e.userData.fireMin || 1.1));
-      enemyShoot(e);
-    }
-
-    // 血条朝向摄像机
-    e.userData.bar.lookAt(camera.position);
-  }
-  enemyNearDamageAcc = anyNear ? enemyNearDamageAcc : 0;
-  if (anyNear && enemyNearDamageAcc <= 0) enemyNearDamageAcc = 0.05;
-}
-
-function updateBullets(dt){
-  for (var i=enemyBullets.length-1;i>=0;i--){
-    var b = enemyBullets[i];
-    var step = b.speed * dt;
-    var prev = b.obj.position.clone();
-    b.obj.position.addScaledVector(b.dir, step);
-    b.life -= dt;
-
-    var br = new THREE.Raycaster(prev, b.dir, 0, step + 0.15);
-    if (br.intersectObjects(walls, false).length > 0){
-      spawnImpact(b.obj.position);
-      disposeObj(b.obj);
-      scene.remove(b.obj);
-      enemyBullets.splice(i,1);
-      continue;
-    }
-
-    var dx = b.obj.position.x - camera.position.x;
-    var dz = b.obj.position.z - camera.position.z;
-    var dy = b.obj.position.y - 1.4;
-    if (dx*dx + dz*dz < 0.36 && Math.abs(dy) < 1.1){
-      hurtPlayer(b.dmg || 11, b.obj.position);
-      disposeObj(b.obj);
-      scene.remove(b.obj);
-      enemyBullets.splice(i,1);
-      continue;
-    }
-    if (b.life <= 0){ disposeObj(b.obj); scene.remove(b.obj); enemyBullets.splice(i,1); }
-  }
-}
-
-function updateTracers(dt){
-  for (var i=tracers.length-1;i>=0;i--){
-    var t = tracers[i];
-    t.life -= dt;
-    if (t.shrink){
-      var s = Math.max(0.001, t.life / 0.16);
-      t.obj.scale.setScalar(s);
-    } else {
-      t.obj.material.opacity = Math.max(0, t.life / 0.08 * 0.85);
-    }
-    if (t.life <= 0){ disposeObj(t.obj); scene.remove(t.obj); tracers.splice(i,1); }
-  }
-}
-
-function updateGun(dt){
-  if (!gunGroup) return;
-  recoil = Math.max(0, recoil - dt * 6.5);
-  if (reloadT > 0) reloadT = Math.max(0, reloadT - dt);
-  var kick = recoil * 0.07;
-  gunGroup.position.z = GUN_BASE_Z + kick;
-
-  // 换弹动作：枪身下沉、侧转、再回位
-  if (reloadT > 0){
-    var k = 1 - reloadT / 1.1;
-    var dip = Math.sin(k * Math.PI);
-    gunGroup.position.y = GUN_BASE_Y - dip * 0.20;
-    gunGroup.rotation.x = -dip * 0.38;
-    gunGroup.rotation.z = dip * 0.55;
-    gunGroup.position.x = 0.22 + dip * 0.06;
-  } else {
-    gunGroup.position.y = GUN_BASE_Y + ((moveF !== 0 || moveR !== 0)
-      ? Math.sin(clock.elapsedTime * 9) * 0.010 : 0);
-    gunGroup.rotation.x = -recoil * 0.20;
-    gunGroup.rotation.z = 0;
-    gunGroup.position.x = 0.22;
-  }
-}
-
-function loadBest(){
-  try {
-    var b = JSON.parse(localStorage.getItem('ik_fps_best') || '{}');
-    if (b && b.kills >= 0) return b;
-  } catch(e) {}
-  return {kills:0, wave:1};
-}
-
-function updateBestLabel(){
-  var b = loadBest();
-  var el = document.getElementById('best');
-  if (el) el.textContent = b.kills > 0 ? ('最高纪录：击杀 ' + b.kills + ' · 第 ' + b.wave + ' 波') : '最高纪录：--';
-}
-
-// ---------- 游戏流程 ----------
-function setPaused(v){
-  if (!running || dead) return;
-  paused = v;
-  firing = false;
-  document.getElementById('paused').style.display = v ? 'flex' : 'none';
-  document.getElementById('pause').style.display = v ? 'none' : 'flex';
-}
-
-function clearWorld(){
-  for (var i=enemies.length-1;i>=0;i--){ disposeObj(enemies[i]); scene.remove(enemies[i]); }
-  enemies.length = 0;
-  for (var j=enemyBullets.length-1;j>=0;j--){ disposeObj(enemyBullets[j].obj); scene.remove(enemyBullets[j].obj); }
-  enemyBullets.length = 0;
-  for (var k=tracers.length-1;k>=0;k--){ disposeObj(tracers[k].obj); scene.remove(tracers[k].obj); }
-  tracers.length = 0;
-  for (var c=corpses.length-1;c>=0;c--){ disposeObj(corpses[c].obj); scene.remove(corpses[c].obj); }
-  corpses.length = 0;
-  for (var q=particles.length-1;q>=0;q--){ disposeObj(particles[q].obj); scene.remove(particles[q].obj); }
-  particles.length = 0;
-  clearSpawnTimers();
-}
-
-function resetRun(){
-  clearWorld();
-  hp = HP_MAX; kills = 0; shots = 0; hitsCount = 0; headshots = 0; reloadT = 0;
-  ammo = AMMO_MAX; reloading = false;
-  wave = 1; waveKills = 0; dead = false;
-  yaw = 0; pitch = 0; moveF = 0; moveR = 0;
-  firing = false; combo = 0; comboT = 0; shake = 0; lastShot = 0;
-  camera.position.set(0, 1.7, 0);
-  camera.rotation.set(0,0,0);
-  camera.rotation.order = 'YXZ';
-
-  document.getElementById('kills').textContent = '0';
-  document.getElementById('acc').textContent = '0%';
-  document.getElementById('wave').textContent = '第 1 波';
-  document.getElementById('combo').style.opacity = '0';
-  document.getElementById('headshot').style.opacity = '0';
-  document.getElementById('damage').style.opacity = '0';
-  document.getElementById('paused').style.display = 'none';
-  updateHpHud();
-  updateAmmoHud();
-  for (var n=0;n<6;n++) spawnEnemy();
-  banner('第 1 波', '#7dd3fc');
-}
-
-function startGame(){
-  initAudio();
-  document.getElementById('start').style.display = 'none';
-  document.getElementById('over').style.display = 'none';
-  resetRun();
-  running = true; paused = false; dead = false;
-  document.getElementById('pause').style.display = 'flex';
-  clock.start();
-}
-
-function restartGame(){
-  document.getElementById('over').style.display = 'none';
-  resetRun();
-  running = true; paused = false; dead = false;
-  document.getElementById('pause').style.display = 'flex';
-  clock.start();
-}
-
-function gameOver(){
-  dead = true; running = false; paused = false; firing = false;
-  clearSpawnTimers();
-  document.getElementById('pause').style.display = 'none';
-
-  var oldBest = loadBest();
-  var isBest = kills > oldBest.kills || (kills === oldBest.kills && wave > oldBest.wave);
-  if (isBest){
-    try { localStorage.setItem('ik_fps_best', JSON.stringify({kills:kills, wave:wave})); } catch(e) {}
-  }
-  updateBestLabel();
-
-  document.getElementById('overscore').innerHTML =
-    '击杀 ' + kills + ' · 爆头 ' + headshots + ' · 命中率 ' +
-    (shots>0?Math.round(hitsCount/shots*100):0) + '%<br>撑到第 ' + wave + ' 波' +
-    (isBest ? '<br><span style="color:#fbbf24">新纪录</span>' : '');
-
-  document.getElementById('over').style.display = 'flex';
-}
-
-// ---------- 启动 ----------
-init();
-resetRun();
-updateBestLabel();
-
+  var started=false;
+  function start(){ if(started) return; started=true; boot(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+  window.addEventListener('load', start);
 })();
 </script>
+<script src="ik-orient.js"></script>
+
+<style id="ik-orient-landscape-short">
+/* 短屏横屏：武器切换条原来压在弹药卡上，移到弹药左侧的顶部空位 */
+@media (orientation:landscape) and (max-height:480px){
+  #v55guns{top:calc(8px + env(safe-area-inset-top))!important;bottom:auto!important;right:calc(126px + env(safe-area-inset-right))!important}
+  #v55guns button{height:23px!important}
+  #right{min-width:84px!important}
+  #radar{width:84px!important;height:84px!important;top:calc(90px + env(safe-area-inset-top))!important}
+  #feed{top:calc(182px + env(safe-area-inset-top))!important;width:min(210px,30vw)!important}
+}
+</style>
 </body>
 </html>

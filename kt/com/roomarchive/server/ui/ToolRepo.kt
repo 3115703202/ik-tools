@@ -1,0 +1,121 @@
+package com.roomarchive.server.ui
+
+import android.content.Context
+import android.content.Intent
+import com.roomarchive.server.Tools
+
+/**
+ * Compose 与 Java 功能注册表（Tools.ALL，当前 79 项）之间的唯一桥。
+ * 收藏直接读写 Tools 的 SharedPreferences，和旧收藏页共用同一份数据。
+ */
+data class ToolItem(
+    val id: String,
+    val name: String,
+    val desc: String,
+    val section: String,
+    val color: Int,
+    val hot: Boolean,
+    val icon: String,
+    val activity: Class<*>?
+)
+
+object ToolRepo {
+
+    val all: List<ToolItem> = Tools.ALL.map { t ->
+        ToolItem(
+            id = t.id,
+            name = t.name,
+            desc = t.desc ?: "",
+            section = t.section ?: "",
+            color = t.color,
+            hot = t.hot,
+            icon = t.icon ?: t.id,
+            activity = t.activity
+        )
+    }
+
+    /** 板块顺序与标签（工具栏→工具，系统功能→系统） */
+    val sections: List<Pair<String, String>> = listOf(
+        Tools.SEC_ENT to "娱乐",
+        Tools.SEC_TOOL to "工具",
+        Tools.SEC_SYS to "系统"
+    )
+
+    fun byId(id: String?): ToolItem? = all.firstOrNull { it.id == id }
+
+    /** P0 诊断日志里存的是中文模块名，这里映射回首页可点击的工具。 */
+    fun byLabel(label: String?): ToolItem? {
+        val id = when (label) {
+            "无线调试" -> "wldbg"
+            "安装器" -> "installer"
+            "内置特权" -> "privcore"
+            "终端" -> "term"
+            "玩机指令" -> "playcmd"
+            "图标隐身" -> "iconhide"
+            "网盘解析" -> "netdisk"
+            "浏览器" -> "browser"
+            "下载中心" -> "download"
+            "本地 AI" -> "localai"
+            "录屏" -> "screenrec"
+            "自动点击" -> "autoclick"
+            "虚拟麦克风" -> "voicechanger"
+            "服务器" -> "server"
+            "应用备份" -> "backup"
+            "隐私检查" -> "privacy"
+            "世界大战" -> "worldwar"
+            "3D 枪战" -> "fps"
+            else -> null
+        }
+        return byId(id)
+    }
+
+    fun ofSection(section: String): List<ToolItem> = all.filter { it.section == section }
+
+    /** 首页 2×2 常用大卡 */
+    val quick: List<ToolItem> = listOf("fps", "lens", "localai", "server")
+        .mapNotNull { byId(it) }
+        .ifEmpty { all.take(4) }
+
+    fun hot(): List<ToolItem> = all.filter { it.hot }
+
+    fun search(q: String): List<ToolItem> {
+        val k = q.trim()
+        if (k.isEmpty()) return emptyList()
+        return all.filter {
+            it.name.contains(k, true) || it.desc.contains(k, true) || sectionLabel(it.section).contains(k, true)
+        }
+    }
+
+    fun sectionLabel(section: String): String =
+        sections.firstOrNull { it.first == section }?.second ?: section
+
+    fun isFav(c: Context, id: String): Boolean = Tools.isFav(c, id)
+
+    fun toggleFav(c: Context, id: String): Boolean {
+        val now = !Tools.isFav(c, id)
+        Tools.setFav(c, id, now)
+        return now
+    }
+
+    fun favorites(c: Context): List<ToolItem> {
+        val set = Tools.favSet(c)
+        return all.filter { set.contains(it.id) }
+    }
+
+    /** 游戏库：娱乐板块里的游戏类功能 */
+    val gameIds = listOf("fps", "gobang", "arcade", "jump", "naWa", "snake", "g2048", "tetris", "duo")
+    fun games(): List<ToolItem> = gameIds.mapNotNull { byId(it) }
+
+    /** 打开旧功能页（Java Activity），失败不闪退 */
+    fun launch(c: Context, t: ToolItem): Boolean {
+        val cls = t.activity ?: return false
+        return try {
+            val i = Intent(c, cls)
+            if (c !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            c.startActivity(i)
+            true
+        } catch (e: Throwable) {
+            false
+        }
+    }
+}

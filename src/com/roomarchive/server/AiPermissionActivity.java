@@ -66,7 +66,7 @@ public class AiPermissionActivity extends BaseActivity {
             askMedia();
             askNotify();
             if (!Settings.canDrawOverlays(this)) openOverlay();
-            if (!Environment.isExternalStorageManager()) openAllFiles();
+            if (Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()) openAllFiles();
         });
 
         TextView tip = new TextView(this);
@@ -126,7 +126,7 @@ public class AiPermissionActivity extends BaseActivity {
         set(overlayState, Settings.canDrawOverlays(this));
         set(mediaState, hasMedia());
         set(allFileState, Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager());
-        set(installState, getPackageManager().canRequestPackageInstalls());
+        set(installState, Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls());
         set(notifyState, Build.VERSION.SDK_INT < 33
                 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED);
     }
@@ -148,7 +148,8 @@ public class AiPermissionActivity extends BaseActivity {
     private boolean hasMedia() {
         if (Build.VERSION.SDK_INT >= 33) {
             return checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED
-                    && checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED;
+                    && checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED
+                    && checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED;
         }
         return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
     }
@@ -185,8 +186,13 @@ public class AiPermissionActivity extends BaseActivity {
 
     private void openInstall() {
         try {
-            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:" + getPackageName())));
+            if (Build.VERSION.SDK_INT >= 26) {
+                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName())));
+            } else {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName())));
+            }
         } catch (Throwable t) { toast("打不开设置：" + t.getMessage()); }
     }
 

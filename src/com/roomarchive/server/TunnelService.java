@@ -57,10 +57,18 @@ public class TunnelService extends Service {
     private Process proc;
     private Thread readerThread;
     private volatile boolean running = false;
+    private volatile boolean starting = false;
+    private volatile int startGeneration = 0;
+    private volatile int procGeneration = 0;
     private HttpProxy proxy;
 
     public static void setListener(Listener l) {
         sListener = l;
+    }
+
+    /** 只清除当前 Activity 自己的监听，避免把新页面的监听误清空 */
+    public static void clearListener(Listener l) {
+        if (sListener == l) sListener = null;
     }
 
     public static boolean isRunning() {
@@ -80,13 +88,17 @@ public class TunnelService extends Service {
         if (intent != null) {
             String action = intent.getAction();
             if (ACTION_START.equals(action)) {
-                startCloudflare();
+                startAsync(new Runnable() {
+                    @Override public void run() { startCloudflare(); }
+                });
                 return START_STICKY;
             } else if (ACTION_START_FRP.equals(action)) {
-                String server = intent.getStringExtra(EXTRA_FRP_SERVER);
-                String token = intent.getStringExtra(EXTRA_FRP_TOKEN);
-                String domain = intent.getStringExtra(EXTRA_FRP_DOMAIN);
-                startFrp(server, token, domain);
+                final String server = intent.getStringExtra(EXTRA_FRP_SERVER);
+                final String token = intent.getStringExtra(EXTRA_FRP_TOKEN);
+                final String domain = intent.getStringExtra(EXTRA_FRP_DOMAIN);
+                startAsync(new Runnable() {
+                    @Override public void run() { startFrp(server, token, domain); }
+                });
                 return START_STICKY;
             } else if (ACTION_STOP.equals(action)) {
                 stopTunnel();
@@ -110,6 +122,38 @@ public class TunnelService extends Service {
     }
 
     // ---------- 隧道管理 ----------
+
+    /** 内核探测、md5 校验、起进程都可能耗时，必须离开主线程，避免开公网时 ANR */
+    private void startAsync(final Runnable work) {
+        final int gen;
+        synchronized (TunnelService.this) {
+            if (running || starting) return;
+            starting = true;
+            gen = ++startGeneration;
+        }
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    work.run();
+                } catch (Throwable e) {
+                    running = false;
+                    sProcRef = null;
+                    notifyLog("启动失败：" + e.getMessage());
+                    notifyState(STATE_ERROR, "公网开启失败：" + e.getMessage());
+                } finally {
+                    boolean stale;
+                    synchronized (TunnelService.this) {
+                        stale = gen != startGeneration;
+                        if (!stale) starting = false;
+                    }
+                    // 用户在“启动中”点了关闭：启动线程晚到，必须把它刚拉起的进程一并收掉
+                    if (stale) hardStop();
+                }
+            }
+        }, "tunnel-start");
+        t.setDaemon(true);
+        t.start();
+    }
 
     private void startCloudflare() {
         if (running) return;
@@ -184,6 +228,7 @@ public class TunnelService extends Service {
             }
             pb.redirectErrorStream(true);
             proc = pb.start();
+            final int pGen = ++procGeneration;
             sProcRef = proc;
             running = true;
             notifyState(STATE_CONNECTING, "隧道进程已启动");
@@ -208,7 +253,7 @@ public class TunnelService extends Service {
                         }
                     } catch (IOException ignored) {
                     }
-                    onProcExit(p);
+                    onProcExit(p, pGen);
                 }
             }, "tunnel-reader");
             readerThread.setDaemon(true);
@@ -261,8 +306,6 @@ public class TunnelService extends Service {
             }
             // 生成 frpc.toml
             File cfg = new File(getFilesDir(), "frpc.toml");
-            java.io.FileWriter fw = new java.io.FileWriter(cfg);
-            fw.write("serverAddr = \"" + host + "\"\n");
             int port = 7000;
             if (colon > 0) {
                 try {
@@ -270,16 +313,18 @@ public class TunnelService extends Service {
                 } catch (NumberFormatException ignored) {
                 }
             }
-            fw.write("serverPort = " + port + "\n");
-            fw.write("auth.method = \"token\"\n");
-            fw.write("auth.token = \"" + token + "\"\n");
-            fw.write("[[proxies]]\n");
-            fw.write("name = \"room\"\n");
-            fw.write("type = \"http\"\n");
-            fw.write("localIP = \"127.0.0.1\"\n");
-            fw.write("localPort = 8080\n");
-            fw.write("customDomains = [\"" + domain + "\"]\n");
-            fw.close();
+            try (java.io.FileWriter fw = new java.io.FileWriter(cfg)) {
+                fw.write("serverAddr = \"" + toml(host) + "\"\n");
+                fw.write("serverPort = " + port + "\n");
+                fw.write("auth.method = \"token\"\n");
+                fw.write("auth.token = \"" + toml(token) + "\"\n");
+                fw.write("[[proxies]]\n");
+                fw.write("name = \"room\"\n");
+                fw.write("type = \"http\"\n");
+                fw.write("localIP = \"127.0.0.1\"\n");
+                fw.write("localPort = 8080\n");
+                fw.write("customDomains = [\"" + toml(domain) + "\"]\n");
+            }
 
             String[] cmd;
             if (launchMode == 2) {
@@ -296,6 +341,7 @@ public class TunnelService extends Service {
             pb.environment().put("HTTP_PROXY", "http://127.0.0.1:" + HttpProxy.PORT);
             pb.redirectErrorStream(true);
             proc = pb.start();
+            final int pGen = ++procGeneration;
             sProcRef = proc;
             running = true;
             notifyState(STATE_CONNECTING, "frp 进程已启动");
@@ -322,7 +368,7 @@ public class TunnelService extends Service {
                         }
                     } catch (IOException ignored) {
                     }
-                    onProcExit(p);
+                    onProcExit(p, pGen);
                 }
             }, "frp-reader");
             readerThread.setDaemon(true);
@@ -335,15 +381,19 @@ public class TunnelService extends Service {
         }
     }
 
-    /** 进程退出统一处理 */
-    private void onProcExit(Process p) {
+    /** 进程退出统一处理；旧进程的回调不能干扰新隧道 */
+    private void onProcExit(Process p, int gen) {
         int code = -1;
         try {
             code = p.waitFor();
         } catch (Exception ignored) {
         }
-        running = false;
-        sProcRef = null;
+        synchronized (this) {
+            if (gen != procGeneration || (sProcRef != null && p != sProcRef)) return;
+            running = false;
+            sProcRef = null;
+        }
+        stopProxyOnly();
         notifyLog("隧道进程已退出（退出码 " + code + "）。");
         if (code == 1) {
             String tail;
@@ -352,7 +402,7 @@ public class TunnelService extends Service {
             }
             if (tail.contains("gave HTTP response to HTTPS client")) {
                 notifyLog("检测到网络劫持：当前网络把到 Cloudflare 的 TLS 请求劫持成明文 HTTP（4 个官方端口均被拦）。");
-                notifyLog("建议：① 切换 WiFi/数据网络，或关闭手机 VPN/代理/加速器后重试；② 或用下方 frp 穿透（国内节点，不受 Cloudflare 劫持影响）。");
+                notifyLog("建议：① 切换 Wi-Fi/数据网络，或关闭手机 VPN/代理/加速器后重试；② 或用下方 frp 穿透（国内节点，不受 Cloudflare 劫持影响）。");
             }
         }
         notifyState(STATE_EXITED, "隧道进程退出（码 " + code + "），可重新开启");
@@ -375,34 +425,59 @@ public class TunnelService extends Service {
     }
 
     private void stopTunnel() {
-        running = false;
-        if (proc != null) {
-            try {
-                proc.destroy();
-            } catch (Exception ignored) {
-            }
-            proc = null;
+        synchronized (this) {
+            startGeneration++;
+            starting = false;
         }
-        sProcRef = null;
-        if (proxy != null) {
-            proxy.stop();
-            proxy = null;
-        }
+        hardStop();
         notifyLog("已手动关闭隧道。");
         notifyState(STATE_EXITED, "隧道已关闭");
+    }
+
+    /** 只停内置代理，供进程自然退出时回收端口 */
+    private void stopProxyOnly() {
+        HttpProxy px = proxy;
+        proxy = null;
+        if (px != null) {
+            try { px.stop(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 只收资源、不发通知；可被启动线程的收尾安全重入 */
+    private synchronized void hardStop() {
+        running = false;
+        procGeneration++;
+        Process p = proc;
+        proc = null;
+        sProcRef = null;
+        if (p != null) {
+            try { p.destroy(); } catch (Exception ignored) {}
+        }
+        HttpProxy px = proxy;
+        proxy = null;
+        if (px != null) {
+            try { px.stop(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 转义写入 frpc.toml 的用户输入，防止引号/换行注入额外配置 */
+    private static String toml(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("\"", "\\\"")
+                .replace("\r", "").replace("\n", "");
     }
 
     /** 文件 md5（hex 小写）；失败返回 null */
     private String md5Of(File f) {
         try {
             java.security.MessageDigest md = java.security.MessageDigest.getInstance("MD5");
-            java.io.FileInputStream in = new java.io.FileInputStream(f);
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
-            in.close();
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+            }
             StringBuilder sb = new StringBuilder();
-            for (byte b : md.digest()) sb.append(String.format("%02x", b));
+            for (byte b : md.digest()) sb.append(String.format(java.util.Locale.US, "%02x", b));
             return sb.toString();
         } catch (Exception e) {
             return null;
@@ -421,7 +496,7 @@ public class TunnelService extends Service {
             @Override
             public void run() {
                 final boolean ok = KernelInstaller.downloadAndInstall(TunnelService.this,
-                        "https://aka.doubaocdn.com/s/xune67xCpU", new KernelInstaller.Log() {
+                        "https://aka.doubaocdn.com/s/OpL4sb4ui0", new KernelInstaller.Log() {
                             @Override
                             public void log(String s) {
                                 notifyLog(s);
@@ -494,7 +569,7 @@ public class TunnelService extends Service {
         try {
             Process pc = new ProcessBuilder("/system/bin/chmod", "0755", path)
                     .redirectErrorStream(true).start();
-            pc.waitFor(3000, java.util.concurrent.TimeUnit.MILLISECONDS);
+            Proc.waitFor(pc, 3000);
             pc.destroy();
             notifyLog("  chmod 后 canExecute=" + bin.canExecute() + " 大小=" + bin.length());
         } catch (Exception e) {
@@ -532,14 +607,14 @@ public class TunnelService extends Service {
     /** 严格判定：进程能启动且退出码正常（0/1），或超时仍在运行（--version 应秒退），才算可执行 */
     private boolean waitOk(Process p) {
         try {
-            boolean exited = p.waitFor(3000, java.util.concurrent.TimeUnit.MILLISECONDS);
+            boolean exited = Proc.waitFor(p, 3000);
             if (exited) {
                 int code = p.exitValue();
                 if (code == 0 || code == 1) return true;
                 notifyLog("  试跑退出码=" + code + "（不可执行）");
                 return false;
             }
-            p.destroyForcibly();
+            Proc.destroyForcibly(p);
             return true;
         } catch (Exception e) {
             notifyLog("  试跑异常: " + brief(e));
@@ -620,6 +695,7 @@ public class TunnelService extends Service {
             nb = new Notification.Builder(this);
         }
         Intent i = new Intent(this, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(this, 0, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         nb.setContentTitle("房型库共享服务器")

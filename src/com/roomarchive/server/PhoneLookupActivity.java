@@ -10,16 +10,20 @@ import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.*;
 
-public class PhoneLookupActivity extends Activity {
+public class PhoneLookupActivity extends BaseActivity {
 
     private EditText input;
     private LinearLayout resultBox;
+    private TextView historyView;
+    private String lastResult = "";
     private Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle s) {
         super.onCreate(s);
+        P2.attach(this, "手机归属地");
         Tools.applyStatusBar(this);
+        if (!PluginGate.ensure(this, "phonelookup")) return;
 
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
@@ -44,10 +48,12 @@ public class PhoneLookupActivity extends Activity {
         card.setBackground(Tools.liquidGlassCard(this, 20));
 
         input = new EditText(this);
-        input.setHint("输入手机号，如 13800138000");
+        input.setHint("输入手机号，可多行/逗号分隔批量查询");
         input.setTextSize(17);
         input.setInputType(InputType.TYPE_CLASS_PHONE);
-        input.setSingleLine(true);
+        input.setSingleLine(false);
+        input.setMinLines(1);
+        input.setMaxLines(5);
         input.setTextColor(Tools.textColor(this));
         input.setHintTextColor(Tools.subTextColor(this));
         input.setBackground(null);
@@ -59,10 +65,10 @@ public class PhoneLookupActivity extends Activity {
         btn.setTextSize(16);
         btn.setTextColor(0xFFFFFFFF);
         btn.setTypeface(Typeface.DEFAULT_BOLD);
-        btn.setBackground(Tools.pillButton(this, 46, true));
+        btn.setBackground(Tools.pillButton(this, 48, true));
         btn.setAllCaps(false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
         lp.topMargin = dp(12);
         btn.setLayoutParams(lp);
         btn.setOnClickListener(v -> lookup());
@@ -76,6 +82,40 @@ public class PhoneLookupActivity extends Activity {
         resultBox.setPadding(0, dp(16), 0, 0);
         root.addView(resultBox);
 
+        Button share = new Button(this);
+        share.setText("分享查询结果");
+        share.setAllCaps(false);
+        share.setTextSize(14);
+        share.setTextColor(Tools.textColor(this));
+        share.setBackground(Tools.pillButton(this, 48, false));
+        LinearLayout.LayoutParams shp = new LinearLayout.LayoutParams(-1, dp(48));
+        shp.topMargin = dp(10);
+        root.addView(share, shp);
+        share.setOnClickListener(v -> {
+            if (lastResult.isEmpty()) {
+                tip("先查一个号码");
+                return;
+            }
+            P2.shareText(this, "手机归属地", lastResult);
+        });
+
+        TextView histTitle = new TextView(this);
+        histTitle.setText("最近查询");
+        histTitle.setTextSize(12);
+        histTitle.setTextColor(Tools.subTextColor(this));
+        histTitle.setPadding(0, dp(18), 0, dp(4));
+        root.addView(histTitle);
+        historyView = new TextView(this);
+        historyView.setTextSize(13);
+        historyView.setTextColor(Tools.textColor(this));
+        historyView.setLineSpacing(dp(3), 1f);
+        historyView.setOnLongClickListener(v -> {
+            P2.copy(this, "归属地查询历史", historyView.getText().toString());
+            return true;
+        });
+        root.addView(historyView);
+        renderHistory();
+
         sv.addView(root);
         setContentView(sv);
 
@@ -85,6 +125,16 @@ public class PhoneLookupActivity extends Activity {
 
     private void lookup() {
         String raw = input.getText().toString().trim();
+        java.util.List<String> many = new java.util.ArrayList<>();
+        for (String part : raw.split("[^0-9]+")) {
+            String p = part;
+            if (p.length() == 13 && p.startsWith("86")) p = p.substring(2);
+            if (p.length() == 11 && p.startsWith("1")) many.add(p);
+        }
+        if (many.size() > 1) {
+            batchQuery(many);
+            return;
+        }
         String phone = raw.replaceAll("[^0-9]", "");
         if (phone.length() == 13 && phone.startsWith("86")) phone = phone.substring(2);
         if (phone.length() == 0) {
@@ -115,8 +165,49 @@ public class PhoneLookupActivity extends Activity {
             final boolean loaded = PhoneLocator.recordCount() > 0;
             ui.post(() -> {
                 resultBox.removeAllViews();
-                if (res != null) showResult(res);
-                else showNotFound(p, loaded);
+                if (res != null) {
+                    showResult(res);
+                    addHistory(p + "  →  " + res.province + " " + res.city + " · " + res.carrier);
+                } else showNotFound(p, loaded);
+            });
+        }).start();
+    }
+
+    private void batchQuery(java.util.List<String> list) {
+        resultBox.removeAllViews();
+        showLoading();
+        new Thread(() -> {
+            StringBuilder sb = new StringBuilder();
+            for (String p : list) {
+                String line;
+                try {
+                    PhoneLocator.Result r = PhoneLocator.find(this, p);
+                    line = r == null ? p + "  → 未收录"
+                            : p + "  →  " + r.province + " " + r.city + " · " + r.carrier;
+                } catch (Throwable t) {
+                    line = p + "  → 查询失败";
+                }
+                sb.append(line).append("\n");
+            }
+            final String out = sb.toString().trim();
+            ui.post(() -> {
+                resultBox.removeAllViews();
+                lastResult = out;
+                TextView tv = new TextView(this);
+                tv.setText(out);
+                tv.setTextSize(14);
+                tv.setTextColor(Tools.textColor(this));
+                tv.setLineSpacing(dp(6), 1f);
+                tv.setPadding(dp(16), dp(16), dp(16), dp(16));
+                tv.setBackground(Tools.liquidGlassCard(this, 16));
+                tv.setOnLongClickListener(v -> {
+                    P2.copy(this, "归属地批量结果", out);
+                    return true;
+                });
+                resultBox.addView(tv);
+                for (String line : out.split("\n")) {
+                    if (!line.trim().isEmpty()) addHistory(line);
+                }
             });
         }).start();
     }
@@ -148,14 +239,18 @@ public class PhoneLookupActivity extends Activity {
         d.setTextColor(Tools.subTextColor(this));
         d.setPadding(0, dp(8), 0, 0);
         d.setText(dbLoaded
-                ? "号码 " + phone + " 的号段可能较新，内置库未收录。可换其它号码再试。"
-                : "assets/phone.dat 未能读取，请重新安装完整版。");
+                ? "号码 " + phone + " 的号段可能较新，内置库未收录。可换其他号码再试。"
+                : "号段库是扩展包，去「扩展插件」下载“手机归属地库”后再查。");
         card.addView(d);
 
         resultBox.addView(card);
     }
 
     private void showResult(PhoneLocator.Result r) {
+        lastResult = "手机归属地\n号码：" + r.phone + "\n归属：" + r.province + " " + r.city
+                + "\n运营商：" + r.carrier + "\n号段：" + r.prefix + "xxxx"
+                + (r.areaCode == null || r.areaCode.isEmpty() ? "" : "\n区号：" + r.areaCode)
+                + (r.zipCode == null || r.zipCode.isEmpty() ? "" : "\n邮编：" + r.zipCode);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(20), dp(18), dp(20), dp(18));
@@ -206,6 +301,24 @@ public class PhoneLookupActivity extends Activity {
         row.addView(val);
 
         parent.addView(row);
+    }
+
+    private void addHistory(String line) {
+        if (line == null || line.trim().isEmpty()) return;
+        String old = P2.get(this, "手机归属地", "history", "");
+        java.util.List<String> list = new java.util.ArrayList<>();
+        list.add(line.trim());
+        for (String s : old.split("\n")) {
+            if (!s.trim().isEmpty() && !s.equals(line.trim()) && list.size() < 8) list.add(s);
+        }
+        P2.put(this, "手机归属地", "history", android.text.TextUtils.join("\n", list));
+        renderHistory();
+    }
+
+    private void renderHistory() {
+        if (historyView == null) return;
+        String s = P2.get(this, "手机归属地", "history", "");
+        historyView.setText(s.isEmpty() ? "暂无记录（长按可复制）" : s);
     }
 
     private void tip(String msg) {

@@ -21,23 +21,31 @@ import java.util.ArrayList;
  * 屏幕检测：纯色坏点检测 + 触摸轨迹测试。
  * 工具箱类 App 的常见项目，装机验机必备。
  */
-public class ScreenTestActivity extends Activity {
+public class ScreenTestActivity extends BaseActivity {
 
     private static final int[] COLORS = {Color.WHITE, Color.BLACK, 0xFFFF0000,
-            0xFF00FF00, 0xFF0000FF, 0xFF808080, 0xFFFFFF00, 0xFF00FFFF};
-    private static final String[] NAMES = {"白", "黑", "红", "绿", "蓝", "灰", "黄", "青"};
+            0xFF00FF00, 0xFF0000FF, 0xFF808080, 0xFFFFFF00, 0xFF00FFFF,
+            0xFF333333, 0xFFCCCCCC};
+    private static final String[] NAMES = {"白", "黑", "红", "绿", "蓝", "灰", "黄", "青", "深灰", "浅灰"};
 
     private int colorIndex = 0;
     private boolean touchMode = false;
     private final ArrayList<PointF> trail = new ArrayList<>();
     private FrameLayout root;
     private TextView hint;
+    private int maxPointers = 0;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        P2.attach(this, "屏幕检测");
+        try {
+            colorIndex = Math.max(0, Math.min(COLORS.length - 1,
+                    Integer.parseInt(P2.get(this, "屏幕检测", "color", "0"))));
+        } catch (Throwable ignored) {}
         root = new FrameLayout(this);
-        root.setBackgroundColor(COLORS[0]);
+        root.setBackgroundColor(COLORS[colorIndex]);
+        root.setKeepScreenOn(true);
 
         final View touchLayer = new View(this) {
             private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -62,8 +70,18 @@ public class ScreenTestActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         touchLayer.setOnTouchListener((v, e) -> {
             if (!touchMode) return false;
-            if (e.getAction() == MotionEvent.ACTION_DOWN || e.getAction() == MotionEvent.ACTION_MOVE) {
-                trail.add(new PointF(e.getX(), e.getY()));
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN
+                    || e.getActionMasked() == MotionEvent.ACTION_MOVE
+                    || e.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN) {
+                for (int i = 0; i < e.getPointerCount(); i++) {
+                    trail.add(new PointF(e.getX(i), e.getY(i)));
+                }
+                if (e.getPointerCount() > maxPointers) {
+                    maxPointers = e.getPointerCount();
+                    if (hint != null) {
+                        hint.setText("触摸轨迹测试 · 最多 " + maxPointers + " 点触控\n双指滑动可测多点");
+                    }
+                }
                 v.invalidate();
             }
             return true;
@@ -80,7 +98,7 @@ public class ScreenTestActivity extends Activity {
         hg.setColor(0x66000000);
         hg.setCornerRadius(dp(16));
         hint.setBackground(hg);
-        hint.setText("点屏幕切换颜色 · 找坏点亮点");
+        hint.setText("当前：" + NAMES[colorIndex] + " · 点屏幕切换颜色 · 找坏点亮点");
         FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -106,7 +124,7 @@ public class ScreenTestActivity extends Activity {
             } else {
                 root.setBackgroundColor(COLORS[colorIndex]);
                 mode.setText("触摸测试");
-                hint.setText("点屏幕切换颜色 · 找坏点亮点");
+                hint.setText("当前：" + NAMES[colorIndex] + " · 点屏幕切换颜色 · 找坏点亮点");
             }
             touchLayer.invalidate();
         });
@@ -129,6 +147,7 @@ public class ScreenTestActivity extends Activity {
             colorIndex = (colorIndex + 1) % COLORS.length;
             root.setBackgroundColor(COLORS[colorIndex]);
             hint.setText("当前：" + NAMES[colorIndex] + " · 换个颜色");
+            P2.put(this, "屏幕检测", "color", String.valueOf(colorIndex));
         });
     }
 
@@ -142,7 +161,7 @@ public class ScreenTestActivity extends Activity {
         g.setColor(0xFF232B33);
         g.setCornerRadius(dp(18));
         t.setBackground(g);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(104), dp(40));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(104), dp(48));
         p.leftMargin = dp(6);
         p.rightMargin = dp(6);
         t.setLayoutParams(p);

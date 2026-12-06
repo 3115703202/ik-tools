@@ -1,0 +1,31 @@
+IK 工具箱
+Copyright (C) 2026 IK Tools contributors
+
+本程序是自由软件：你可以根据自由软件基金会发布的 GNU Affero 通用公共许可证
+（GNU Affero General Public License，版本 3 或你选择的任何更新版本）的条款
+重新发布和/或修改它。
+
+本程序基于“希望其有用”的目的发布，但不提供任何担保，甚至不提供适销性或
+特定用途适用性的默示担保。详见 GNU Affero 通用公共许可证。
+
+你应该已经收到本程序的 GNU Affero 通用公共许可证副本；如果没有，请访问
+<https://www.gnu.org/licenses/>。
+
+--------------------------------------------------------------------------------
+第三方参考与归属
+
+本项目“网盘分享解析”模块的接口调用方式、请求字段与错误码处理，参考了
+YunGet 2.7.37 的公开行为，并使用 Java 重写实现。
+
+YunGet
+- 项目：https://github.com/jiayuxuan123/YunGet
+- 上游：https://github.com/CYQawa/YunX
+- 许可证：GNU Affero General Public License v3.0（AGPL-3.0）
+- 说明：本项目未整体嵌入 YunGet 的 APK、UI、下载引擎、账号体系或插件运行时；
+  仅参考其网盘接口行为并独立重写解析逻辑。
+
+YunGet 的版权归其原作者及贡献者所有。YunGet 的 AGPL-3.0 许可证副本见
+<https://www.gnu.org/licenses/agpl-3.0.txt>。
+
+网盘服务接口可能随时变更；本项目不绕过付费、会员、登录或风控限制，
+遇到需要登录、会员、验证码或付费的分享时，会提示用户在官方页面完成。

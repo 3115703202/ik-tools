@@ -35,6 +35,15 @@ public class TextEditorActivity extends BaseActivity {
         buildUi();
     }
 
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (editor != null) {
+            getSharedPreferences("editor_draft", MODE_PRIVATE).edit()
+                    .putString("draft", editor.getText().toString()).apply();
+        }
+    }
+
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -68,6 +77,17 @@ public class TextEditorActivity extends BaseActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
         editor.setLayoutParams(elp);
         root.addView(editor);
+
+        editor.setText(getSharedPreferences("editor_draft", MODE_PRIVATE).getString("draft", ""));
+        editor.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
+            public void onTextChanged(CharSequence c, int a, int b, int d) {}
+            public void afterTextChanged(android.text.Editable e) {
+                getSharedPreferences("editor_draft", MODE_PRIVATE).edit()
+                        .putString("draft", e.toString()).apply();
+                infoView.setText("已自动存草稿 · " + e.length() + " 字");
+            }
+        });
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);

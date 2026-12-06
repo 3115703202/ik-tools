@@ -39,7 +39,7 @@ import java.util.List;
  * 完全离线：摄像头取帧 -> 内置模型检测人物/车辆/动物/日常物品
  * 叠加识别框 + 类别 + 置信度 + 估算距离/尺寸（单目估算，仅供娱乐参考）
  */
-public class ObjectDetectActivity extends Activity implements TextureView.SurfaceTextureListener, Camera.PreviewCallback {
+public class ObjectDetectActivity extends BaseActivity implements TextureView.SurfaceTextureListener, Camera.PreviewCallback {
 
     static final int INPUT_SIZE = 320;           // EfficientDet-Lite0 输入 320x320
     static final int MAX_DETECT = 25;            // EfficientDet-Lite0 最大输出 25 个检测框
@@ -72,8 +72,14 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
     OverlayView overlay;
     TextView infoView;
     TextView stateView;
+    GodHudView godHud;
+    boolean godMode;
+    private int godPrevSystemUi = View.SYSTEM_UI_FLAG_VISIBLE;
     boolean detecting = true;
+    private final Object modelLock = new Object();
     boolean firstFrame = true;
+    /** 子类可改写顶部标题（上帝模式复用同一套本机视觉能力） */
+    protected String screenTitle() { return "物体识别 · 本机视觉"; }
     int previewW = 0, previewH = 0;   // 预览帧尺寸（旋转校正后）
     int viewW = 0, viewH = 0;         // 屏幕视图尺寸
     HandlerThread inferThread;
@@ -157,6 +163,7 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Tools.applyStatusBar(this);
+        if (!PluginGate.ensure(this, "objdetect")) return;
 
         try {
             loadModel();
@@ -216,13 +223,19 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
         root.addView(overlay, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
+        // 上帝模式 HUD 与识别框共用同一路相机/模型；默认隐藏，底部开关切换。
+        godHud = new GodHudView(this);
+        godHud.setVisibility(View.GONE);
+        root.addView(godHud, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
         // 顶部标题
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(12), dp(10), dp(12), dp(10));
         TextView title = new TextView(this);
-        title.setText("看见 · 本机视觉");
+        title.setText(screenTitle());
         title.setTextSize(16);
         title.setTextColor(Color.WHITE);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -246,7 +259,7 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
         infoView.setPadding(dp(10), dp(8), dp(10), dp(8));
         root.addView(infoView, new FrameLayout.LayoutParams(
                 dp(210), FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.RIGHT | Gravity.TOP));
+                Gravity.END | Gravity.TOP));
 
         // 底部控制栏
         LinearLayout bar = new LinearLayout(this);
@@ -287,7 +300,8 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
             public void onClick(View v) {
                 detecting = !detecting;
                 ((TextView) v).setText(detecting ? "暂停" : "继续");
-                stateView.setText(detecting ? "识别中" : "已暂停");
+                stateView.setText(godMode ? (detecting ? "上帝模式 · HUD" : "上帝模式 · 已暂停")
+                        : (detecting ? "识别中 · 本机推理" : "已暂停 · 本机推理"));
             }
         });
         bar.addView(btnPause);
@@ -295,6 +309,25 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
         View gap2 = new View(this);
         gap2.setLayoutParams(new LinearLayout.LayoutParams(dp(12), 1));
         bar.addView(gap2);
+
+        TextView btnGod = new TextView(this);
+        btnGod.setText("上帝模式");
+        btnGod.setTextSize(12);
+        btnGod.setTextColor(Color.WHITE);
+        btnGod.setGravity(Gravity.CENTER);
+        btnGod.setBackground(Tools.liquidGlassCard(this, 12));
+        btnGod.setPadding(dp(10), dp(8), dp(10), dp(8));
+        btnGod.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                toggleGodMode((TextView) v);
+            }
+        });
+        bar.addView(btnGod);
+
+        View gap3 = new View(this);
+        gap3.setLayoutParams(new LinearLayout.LayoutParams(dp(8), 1));
+        bar.addView(gap3);
 
         TextView btnClose = new TextView(this);
         btnClose.setText("关闭");
@@ -318,6 +351,28 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
         setContentView(root);
     }
 
+    /** 上帝模式不再是独立页面：同一路相机上显隐 HUD，并临时进全屏观察。 */
+    private void toggleGodMode(TextView btn) {
+        godMode = !godMode;
+        if (godHud != null) godHud.setVisibility(godMode ? View.VISIBLE : View.GONE);
+        if (btn != null) btn.setText(godMode ? "关闭 HUD" : "上帝模式");
+        if (stateView != null) {
+            stateView.setText(godMode ? "上帝模式 · HUD" : (detecting ? "识别中 · 本机推理" : "已暂停 · 本机推理"));
+        }
+        View decor = getWindow().getDecorView();
+        if (godMode) {
+            godPrevSystemUi = decor.getSystemUiVisibility();
+            decor.setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                            | View.SYSTEM_UI_FLAG_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            decor.setSystemUiVisibility(godPrevSystemUi);
+        }
+    }
+
     int findBackCamera() {
         int n = Camera.getNumberOfCameras();
         for (int i = 0; i < n; i++) {
@@ -338,7 +393,9 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
             }
             camera = Camera.open(id);
             Camera.Parameters p = camera.getParameters();
-            Camera.Size sz = p.getSupportedPreviewSizes().get(0);
+            java.util.List<Camera.Size> sizes = p.getSupportedPreviewSizes();
+            Camera.Size sz = (sizes != null && !sizes.isEmpty()) ? sizes.get(0) : null;
+            if (sz == null) sz = p.getPreviewSize();
             for (Camera.Size s : p.getSupportedPreviewSizes()) {
                 if (s.width >= 640 && s.width <= 1280) { sz = s; break; }
             }
@@ -367,6 +424,13 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
             camera.addCallbackBuffer(new byte[bufSize]);
             camera.startPreview();
         } catch (Exception e) {
+            // 参数不支持/权限被拒时，把已经打开的相机释放掉，避免预览黑屏与相机占用
+            if (camera != null) {
+                try { camera.setPreviewCallback(null); } catch (Throwable ignored) {}
+                try { camera.stopPreview(); } catch (Throwable ignored) {}
+                try { camera.release(); } catch (Throwable ignored) {}
+                camera = null;
+            }
             Toast.makeText(this, "打开相机失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
@@ -396,7 +460,10 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
     @Override
     public void onSurfaceTextureAvailable(SurfaceTexture st, int w, int h) {
         viewW = w; viewH = h;
-        openCamera(cameraId);
+        // 权限还没授予时不要抢跑 openCamera，否则会先弹一条 Permission Denial 提示
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            openCamera(cameraId);
+        }
     }
 
     @Override
@@ -451,13 +518,19 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
             uiHandler.post(new Runnable() {
                 @Override
                 public void run() {
-                    infoView.setText("推理异常: " + err);
+                    infoView.setText("推理异常：" + err);
                 }
             });
         }
     }
 
     void detectInner(byte[] nv21) {
+        synchronized (modelLock) {
+            detectInnerLocked(nv21);
+        }
+    }
+
+    private void detectInnerLocked(byte[] nv21) {
         if (previewW <= 0 || previewH <= 0) return;
         if (tfLite == null) {
             uiHandler.post(() -> infoView.setText("模型未加载"));
@@ -487,7 +560,7 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
             tfLite.runForMultipleInputsOutputs(new Object[]{input}, map);
         } catch (Throwable e) {
             final String err = e.toString();
-            uiHandler.post(() -> infoView.setText("推理错误: " + err));
+            uiHandler.post(() -> infoView.setText("推理错误：" + err));
             return;
         }
 
@@ -558,20 +631,20 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
         uiHandler.post(() -> {
             StringBuilder sb = new StringBuilder();
             if (overallText != null && !overallText.isEmpty()) {
-                sb.append("整体: ").append(overallText).append("\n");
+                sb.append("整体：").append(overallText).append("\n");
             }
             if (shown.isEmpty()) {
-                sb.append("画面中物体: 未检测到\n");
+                sb.append("画面中物体：未检测到\n");
             } else {
                 for (int i = 0; i < Math.min(shown.size(), 6); i++) {
                     Detected d = shown.get(i);
                     String action = d.cls == 1 ? " · " + personAction(d.rect) : "";
-                    sb.append(String.format("#%s %s%s %.0f%%\n  距 %.1fm 约%.2fm×%.2fm\n",
+                    sb.append(String.format(java.util.Locale.US, "#%s %s%s %.0f%%\n  距 %.1fm · 宽约 %.2fm\n",
                             Integer.toHexString(d.color & 0xFFFFFF), d.label, action, d.score * 100,
-                            d.distM, d.widthM, d.widthM));
+                            d.distM, d.widthM));
                 }
             }
-            sb.append("模型: ").append(inT.dataType()).append(" ");
+            sb.append("模型：").append(inT.dataType()).append(" ");
             for (int v : inShape) sb.append(v).append("x");
             infoView.setText(sb.toString());
         });
@@ -730,7 +803,7 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
             overallText = "";
         } else {
             // 只报最高置信的一个类别，避免把画面乱猜成奇怪的东西
-            overallText = String.format("%s %.0f%%",
+            overallText = String.format(java.util.Locale.US, "%s %.0f%%",
                     cnImageLabel(clsLabels.get(top[0])), topv[0] * 100);
         }
     }
@@ -930,7 +1003,7 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
     }
 
     void loadClsModel() throws Exception {
-        InputStream is = getAssets().open("mobilenet_v2.tflite");
+        InputStream is = PluginManager.open(this, "objdetect", "mobilenet_v2.tflite");
         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
         byte[] chunk = new byte[8192];
         int r;
@@ -944,7 +1017,7 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
     }
 
     void loadClsLabels() throws Exception {
-        InputStream is = getAssets().open("imagenet_labels.txt");
+        InputStream is = PluginManager.open(this, "objdetect", "imagenet_labels.txt");
         BufferedReader br = new BufferedReader(new InputStreamReader(is));
         String line;
         while ((line = br.readLine()) != null) {
@@ -955,7 +1028,9 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
     }
 
     void loadModel() throws Exception {
-        InputStream is = getAssets().open("detect.tflite");
+        InputStream is = null;
+        try { is = PluginManager.open(this, "objdetect", "detect.tflite"); } catch (Throwable ignored) {}
+        if (is == null) is = getAssets().open("detect.tflite");
         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
         byte[] chunk = new byte[8192];
         int r;
@@ -969,7 +1044,9 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
     }
 
     void loadLabels() throws Exception {
-        InputStream is = getAssets().open("labelmap.txt");
+        InputStream is = null;
+        try { is = PluginManager.open(this, "objdetect", "labelmap.txt"); } catch (Throwable ignored) {}
+        if (is == null) is = getAssets().open("labelmap.txt");
         BufferedReader br = new BufferedReader(new InputStreamReader(is));
         String line;
         while ((line = br.readLine()) != null) {
@@ -984,19 +1061,45 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
+    protected void onPause() {
+        super.onPause();
+        // 本机视觉只在可见时使用相机：切后台立即释放，保护隐私并省电
+        releaseCamera();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (camera == null && texture != null && texture.isAvailable()
+                && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            openCamera(cameraId);
+        }
+    }
+
+    private void releaseCamera() {
         if (camera != null) {
-            camera.setPreviewCallback(null);
-            camera.stopPreview();
-            camera.release();
+            try { camera.setPreviewCallback(null); } catch (Throwable ignored) {}
+            try { camera.stopPreview(); } catch (Throwable ignored) {}
+            try { camera.release(); } catch (Throwable ignored) {}
             camera = null;
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        detecting = false;
+        releaseCamera();
+        if (inferHandler != null) inferHandler.removeMessages(MSG_DETECT);
         if (inferThread != null) {
             inferThread.quitSafely();
+            try { inferThread.join(1200); } catch (InterruptedException ignored) {}
         }
-        if (tfLite != null) tfLite.close();
-        if (clsLite != null) clsLite.close();
+        // 等最后一帧推理结束再释放模型，避免 TFLite native use-after-close
+        synchronized (modelLock) {
+            if (tfLite != null) { try { tfLite.close(); } catch (Throwable ignored) {} tfLite = null; }
+            if (clsLite != null) { try { clsLite.close(); } catch (Throwable ignored) {} clsLite = null; }
+        }
+        super.onDestroy();
     }
 
     int dp(float v) {
@@ -1055,9 +1158,9 @@ public class ObjectDetectActivity extends Activity implements TextureView.Surfac
                 canvas.drawRect(offX + l * scale, offY + t * scale,
                         offX + r * scale, offY + b * scale, boxPaint);
                 // 标签底
-                String tag = String.format("%s %.0f%%", d.label, d.score * 100);
+                String tag = String.format(java.util.Locale.US, "%s %.0f%%", d.label, d.score * 100);
                 if (d.distM > 0) {
-                    tag += String.format(" %.1fm", d.distM);
+                    tag += String.format(java.util.Locale.US, " %.1fm", d.distM);
                 }
                 Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
                 fill.setColor(d.color);

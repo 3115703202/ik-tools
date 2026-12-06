@@ -37,7 +37,7 @@ import java.util.List;
  * 自动点击器（悬浮宏版）
  * 修复点：拾取层挡住面板 / 圆点拖完误弹窗 / 状态刷新递归 / 手势超时限 / 长延时点被丢
  */
-public class AutoClickActivity extends Activity {
+public class AutoClickActivity extends BaseActivity {
 
     private static final String PREF = "ik_autoclick";
     private static final int MAX_STROKES = 8;        // 单次手势最多手指/笔画
@@ -73,6 +73,7 @@ public class AutoClickActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        P0.attach(this, "自动点击");
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), dp(26), dp(18), dp(24));
@@ -153,6 +154,11 @@ public class AutoClickActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshStatus();
+        if ("1".equals(P0.stateGet(this, "自动点击", "running", "0"))) {
+            P0.statePut(this, "自动点击", "running", "0");
+            P0.action("自动点击", "恢复", "上次运行未正常收尾，已按停止处理");
+            toast("上次自动点击可能被系统中断，已重置为停止状态");
+        }
     }
 
     private void refreshStatus() {
@@ -284,7 +290,7 @@ public class AutoClickActivity extends Activity {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
-        panelLp.gravity = Gravity.TOP | Gravity.RIGHT;
+        panelLp.gravity = Gravity.TOP | Gravity.END;
         panelLp.x = dp(8);
         panelLp.y = getSharedPreferences(PREF, MODE_PRIVATE).getInt("panelY", dp(140));
 
@@ -533,7 +539,7 @@ public class AutoClickActivity extends Activity {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        lp.gravity = Gravity.TOP | Gravity.START;
         lp.x = Math.max(0, cx - dp(17));
         lp.y = Math.max(dp(24), cy - dp(17));   // 别跑到状态栏里，否则点不到
         return lp;
@@ -578,11 +584,28 @@ public class AutoClickActivity extends Activity {
 
     // ---------------- 运行 ----------------
     private void startRun() {
-        if (pts.isEmpty()) { toast("先点「＋」加至少一个点击点"); return; }
+        if (pts.isEmpty()) { P0.action("自动点击", "开始被拒", "没有点位"); toast("先点「＋」加至少一个点击点"); return; }
         if (addMode) exitAddMode();
-        if (!AutoClickService.ready()) { toast("无障碍没连上，去设置开 IK工具箱 的自动点击服务"); return; }
+        if (!AutoClickService.ready()) {
+            P0.action("自动点击", "开始被拒", "无障碍未连接");
+            new AlertDialog.Builder(this)
+                    .setTitle("无障碍没连上")
+                    .setMessage("自动点击靠系统无障碍服务下发手势。开启后回到 IK 再点开始；如果开关已开，关掉再重开一次。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("去开启", (d, w) -> P0.openAccessibility(this))
+                    .show();
+            return;
+        }
+        P0.confirm(this, "开始自动点击", "将在当前屏幕按 " + pts.size() + " 个点"
+                + (loop == 0 ? "无限循环" : "循环 " + loop + " 轮") + "，按住 " + hold + "ms。\n"
+                + "开始后请不要再手动点屏幕，需要停止时点悬浮面板的 ■。", this::doStartRun);
+    }
+
+    private void doStartRun() {
         stopRun(false);
         running = true;
+        P0.statePut(this, "自动点击", "running", "1");
+        P0.action("自动点击", "开始", "点位 " + pts.size() + " · 循环 " + (loop == 0 ? "无限" : loop));
         clicked = 0;
         rounds = 0;
         refresh();
@@ -593,6 +616,7 @@ public class AutoClickActivity extends Activity {
                 if (!running) return;
                 if (!AutoClickService.ready()) {
                     stopRun(false);
+                    P0.action("自动点击", "异常停止", "无障碍连接断开");
                     toast("无障碍连接断了，已停止");
                     return;
                 }
@@ -608,7 +632,12 @@ public class AutoClickActivity extends Activity {
                     }, off);
                     any = true;
                 }
-                if (!any) { stopRun(false); toast("点位参数异常，已停止"); return; }
+                if (!any) {
+                    stopRun(false);
+                    P0.action("自动点击", "异常停止", "点位参数异常");
+                    toast("点位参数异常，已停止");
+                    return;
+                }
                 clicked += pts.size();
                 rounds++;
                 if (loop > 0 && rounds >= loop) {
@@ -635,6 +664,8 @@ public class AutoClickActivity extends Activity {
         boolean was = running;
         running = false;
         if (task != null) ui.removeCallbacks(task);
+        P0.statePut(this, "自动点击", "running", "0");
+        if (was) P0.action("自动点击", "停止", "已点 " + clicked + " 次，轮数 " + rounds);
         refresh();
         if (notify) toast("已停止，共 " + clicked + " 次");
     }
@@ -682,8 +713,15 @@ public class AutoClickActivity extends Activity {
                             pts.clear();
                             for (int i = 0; i < a.length(); i++) {
                                 JSONObject o = a.getJSONObject(i);
-                                pts.add(new Point((float) o.getDouble("x"),
-                                        (float) o.getDouble("y"), o.optLong("d", 120)));
+                                float px, py;
+                                if (o.has("rx")) {
+                                    px = (float) (o.getDouble("rx") * sw());
+                                    py = (float) (o.getDouble("ry") * sh());
+                                } else {
+                                    px = (float) o.getDouble("x");
+                                    py = (float) o.getDouble("y");
+                                }
+                                pts.add(new Point(px, py, o.optLong("d", 120)));
                             }
                             hold = prof.optLong("hold", 60);
                             loop = prof.optInt("loop", 0);
@@ -702,6 +740,8 @@ public class AutoClickActivity extends Activity {
             try {
                 o.put("x", (int) p.x);
                 o.put("y", (int) p.y);
+                o.put("rx", p.x / (float) Math.max(1, sw()));
+                o.put("ry", p.y / (float) Math.max(1, sh()));
                 o.put("d", p.delay);
             } catch (Throwable ignored) {}
             arr.put(o);
@@ -725,8 +765,15 @@ public class AutoClickActivity extends Activity {
             JSONArray arr = new JSONArray(sp.getString("points", "[]"));
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.getJSONObject(i);
-                pts.add(new Point((float) o.getDouble("x"), (float) o.getDouble("y"),
-                        o.optLong("d", 120)));
+                float px, py;
+                if (o.has("rx")) {
+                    px = (float) (o.getDouble("rx") * sw());
+                    py = (float) (o.getDouble("ry") * sh());
+                } else {
+                    px = (float) o.getDouble("x");
+                    py = (float) o.getDouble("y");
+                }
+                pts.add(new Point(px, py, o.optLong("d", 120)));
             }
         } catch (Throwable ignored) {}
     }
@@ -746,6 +793,10 @@ public class AutoClickActivity extends Activity {
     private void toast(String s) {
         Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
     }
+
+    private int sw() { return getResources().getDisplayMetrics().widthPixels; }
+
+    private int sh() { return getResources().getDisplayMetrics().heightPixels; }
 
     private int dp(float v) {
         return (int) (v * getResources().getDisplayMetrics().density + 0.5f);

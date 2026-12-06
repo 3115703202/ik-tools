@@ -26,6 +26,7 @@ public class PerformanceActivity extends BaseActivity {
     private Button btnRun;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean running = false;
+    private volatile boolean cancelled = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,6 +83,7 @@ public class PerformanceActivity extends BaseActivity {
             public void onClick(View v) {
                 if (running) return;
                 running = true;
+                cancelled = false;
                 btnRun.setEnabled(false);
                 btnRun.setText("跑分中…");
                 new Thread(new Runnable() {
@@ -138,7 +140,7 @@ public class PerformanceActivity extends BaseActivity {
 
             // ===== 内存读写 =====
             log("③ 内存读写测试…");
-            int[] mem = new int[16 * 1024 * 1024];   // 64MB
+            int[] mem = new int[4 * 1024 * 1024];   // 16MB，低端机不再被 64MB 临时数组打爆
             long mt0 = System.nanoTime();
             for (int i = 0; i < mem.length; i++) mem[i] = i;
             long sum = 0;
@@ -149,22 +151,23 @@ public class PerformanceActivity extends BaseActivity {
             // ===== 存储读写 =====
             log("④ 存储读写测试…");
             File f = new File(getCacheDir(), "bench_tmp.bin");
-            byte[] data = new byte[32 * 1024 * 1024];
+            byte[] data = new byte[8 * 1024 * 1024];
             for (int i = 0; i < data.length; i++) data[i] = (byte) (i & 0xff);
+            double dataMb = data.length / 1048576.0;
             long st0 = System.nanoTime();
-            FileOutputStream fos = new FileOutputStream(f);
-            fos.write(data);
-            fos.getFD().sync();
-            fos.close();
+            try (FileOutputStream fos = new FileOutputStream(f)) {
+                fos.write(data);
+                fos.getFD().sync();
+            }
             long st1 = System.nanoTime();
-            RandomAccessFile raf = new RandomAccessFile(f, "r");
-            byte[] rd = new byte[32 * 1024 * 1024];
-            raf.readFully(rd);
-            raf.close();
+            try (RandomAccessFile raf = new RandomAccessFile(f, "r")) {
+                byte[] rd = new byte[data.length];
+                raf.readFully(rd);
+            }
             long st2 = System.nanoTime();
             f.delete();
-            double writeMb = 32.0 * 1e9 / (st1 - st0);
-            double readMb = 32.0 * 1e9 / (st2 - st1);
+            double writeMb = dataMb * 1e9 / (st1 - st0);
+            double readMb = dataMb * 1e9 / (st2 - st1);
 
             // ===== 综合评分 =====
             double score = cpuSingle * 400 + cpuMulti * 120 + Math.min(memSpeed, 20000) * 0.35
@@ -177,6 +180,7 @@ public class PerformanceActivity extends BaseActivity {
             else if (total >= 1500) grade = "中端";
             else grade = "入门级";
 
+            if (cancelled) return;
             final String out = String.format(java.util.Locale.US,
                     "跑分完成！\n\n总分：%d（%s）\n\nCPU 单核：%.0f 分\nCPU 四核：%.0f 分\n内存读写：%.0f MB/s\n存储写入：%.0f MB/s\n存储读取：%.0f MB/s\n\n跑分结果仅反映本机当前状态，\n可多次测试对比（建议关闭后台应用）。",
                     total, grade, cpuSingle * 400, cpuMulti * 120, memSpeed, writeMb, readMb);
@@ -209,6 +213,7 @@ public class PerformanceActivity extends BaseActivity {
         double d = 0;
         long l = 0;
         for (int i = 0; i < 2000000; i++) {
+            if (cancelled) return;
             l += (long) i * (i & 1023);
             d += Math.sin(i * 0.0001) * 1.0000001;
         }
@@ -224,6 +229,25 @@ public class PerformanceActivity extends BaseActivity {
                 resultBox.setText(msg + "\n（正在计算，请稍候…）");
             }
         });
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (running) {
+            cancelled = true;
+            running = false;
+            handler.removeCallbacksAndMessages(null);
+            if (btnRun != null) { btnRun.setEnabled(true); btnRun.setText("开始跑分"); }
+            Toast.makeText(this, "跑分已取消", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        cancelled = true;
+        handler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     private int dp(int v) {

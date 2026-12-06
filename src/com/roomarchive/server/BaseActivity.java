@@ -2,6 +2,9 @@ package com.roomarchive.server;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 
 /** 公共基类：去标题栏，状态栏随主题自适应（深色深底深图标 / 浅色浅底浅图标） */
 public class BaseActivity extends Activity {
@@ -14,6 +17,76 @@ public class BaseActivity extends Activity {
         super.onCreate(savedInstanceState);
         themeEpoch = Tools.themeEpoch(this);
         Tools.applyStatusBar(this);
+        try {
+            // 页面入场/退场：淡入 + 轻微上浮 + 微缩放，和内容动画叠成一层过渡
+            overridePendingTransition(R.anim.ui_page_in, R.anim.ui_page_out);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 统一内容入场：轻微缩放 + 上浮淡入，让页面切换不再硬切。 */
+    @Override
+    public void onContentChanged() {
+        super.onContentChanged();
+        try {
+            android.view.ViewGroup content = (android.view.ViewGroup) findViewById(android.R.id.content);
+            if (content != null && content.getChildCount() > 0) {
+                View v = content.getChildAt(0);
+                if (P2.reduceMotion(this) || P2.skipEnterMotion(this)) {
+                    // 系统动画关闭 / 全屏取景页：直接显示，避免闪白和晕动。
+                    v.setAlpha(1f);
+                    v.setScaleX(1f);
+                    v.setScaleY(1f);
+                    v.setTranslationY(0f);
+                } else {
+                    v.setAlpha(0f);
+                    v.setScaleX(0.985f);
+                    v.setScaleY(0.985f);
+                    v.setTranslationY(dp(10));
+                    v.animate()
+                            .alpha(1f)
+                            .scaleX(1f).scaleY(1f)
+                            .translationY(0f)
+                            .setDuration(320)
+                            .setInterpolator(new DecelerateInterpolator(1.4f))
+                            .start();
+                    // 子块错峰入场：卡片一块块浮上来，不再整页一起出现
+                    if (v instanceof ViewGroup) {
+                        ViewGroup g = (ViewGroup) v;
+                        int n = Math.min(6, g.getChildCount());
+                        for (int i = 0; i < n; i++) {
+                            View c = g.getChildAt(i);
+                            if (c.getVisibility() != View.VISIBLE) continue;
+                            c.setAlpha(0f);
+                            c.setTranslationY(dp(14));
+                            try {
+                                c.setCameraDistance(6000f * getResources().getDisplayMetrics().density);
+                                c.setRotationY(3f);
+                                c.setRotationX(1.5f);
+                            } catch (Throwable ignored) {}
+                            c.animate()
+                                    .alpha(1f)
+                                    .translationY(0f)
+                                    .rotationY(0f)
+                                    .rotationX(0f)
+                                    .setStartDelay(50L + i * 45L)
+                                    .setDuration(320)
+                                    .setInterpolator(new DecelerateInterpolator(1.2f))
+                                    .start();
+                        }
+                    }
+                }
+                // 统一旧页面皮肤：内容挂载后补一层冷光底 / 玻璃卡 / 主题字色
+                // P2：再补 48dp 触控热区与无障碍描述，所有旧页面一次覆盖。
+                v.postDelayed(() -> {
+                    LegacySkin.apply(BaseActivity.this);
+                    P2.polish(v);
+                }, 30);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
     }
 
     @Override
@@ -24,6 +97,13 @@ public class BaseActivity extends Activity {
             themeEpoch = now;
             Tools.applyStatusBar(this);
             recreate();
+            return;
         }
+        // 部分页面在 onResume 里动态加卡片 / 列表，补一次轻量皮肤
+        ViewGroup content = findViewById(android.R.id.content);
+        if (content != null) content.postDelayed(() -> {
+            LegacySkin.apply(this);
+            P2.polish(content);
+        }, 60);
     }
 }

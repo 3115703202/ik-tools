@@ -32,6 +32,8 @@ public class MiniHttpServer {
     private ExecutorService pool;
     private volatile boolean running = false;
     private Thread acceptThread;
+    private volatile String password = "";
+    private final java.util.concurrent.Semaphore gate = new java.util.concurrent.Semaphore(8, true);
 
     // ---- 缓存 ----
     private byte[] cachedRaw;    // index.html 原始字节
@@ -42,6 +44,11 @@ public class MiniHttpServer {
         this.context = context.getApplicationContext();
         this.port = port;
     }
+
+    /** 访问密码；空串表示不校验 */
+    public void setPassword(String p) { this.password = p == null ? "" : p.trim(); }
+
+    public String getPassword() { return password; }
 
     public int getPort() {
         return port;
@@ -66,6 +73,10 @@ public class MiniHttpServer {
                 while (running) {
                     try {
                         final Socket sock = serverSocket.accept();
+                        if (!gate.tryAcquire()) {
+                            try { sock.close(); } catch (Exception ignored) {}
+                            continue;
+                        }
                         pool.execute(new Runnable() {
                             @Override
                             public void run() {
@@ -74,6 +85,7 @@ public class MiniHttpServer {
                                 } catch (Exception ignored) {
                                 } finally {
                                     try { sock.close(); } catch (Exception ignored) {}
+                                    gate.release();
                                 }
                             }
                         });
@@ -104,7 +116,7 @@ public class MiniHttpServer {
 
     // ---------- 缓存加载 ----------
 
-    /** 预加载 index.html（assets 或用户 webroot），并预压缩 gzip */
+    /** 预加载 index.html：用户 webroot > 扩展包 > 内置占位页。 */
     private void loadCache() {
         byte[] raw = null;
         File web = new File(context.getFilesDir(), "webroot/index.html");
@@ -112,18 +124,24 @@ public class MiniHttpServer {
             raw = readFile(web);
             cachedMtime = web.lastModified();
         }
+        File plugin = PluginManager.file(context, "shikong", "index.html");
+        if (raw == null && plugin != null) {
+            raw = readFile(plugin);
+            cachedMtime = plugin.lastModified();
+        }
         if (raw == null) {
-            raw = readAsset("index.html");
+            raw = readAsset("plugin_placeholder.html");
             cachedMtime = -1;
         }
         cachedRaw = raw;
         cachedGzip = (raw == null) ? null : gzip(raw);
     }
 
-    /** 每次请求前轻量检查：用户更换了 webroot 文件则刷新缓存 */
+    /** 每次请求前轻量检查：webroot 换文件或扩展包装好后刷新缓存 */
     private void ensureCache() {
         File web = new File(context.getFilesDir(), "webroot/index.html");
-        long mt = web.isFile() ? web.lastModified() : -1;
+        File plugin = PluginManager.file(context, "shikong", "index.html");
+        long mt = web.isFile() ? web.lastModified() : (plugin != null ? plugin.lastModified() : -1);
         if (mt != cachedMtime) loadCache();
     }
 
@@ -151,12 +169,16 @@ public class MiniHttpServer {
 
         // 读取并丢弃剩余请求头；顺带识别 Accept-Encoding
         boolean wantGzip = false;
+        String cookie = "";
         String line;
         long headerBytes = 0;
         while ((line = readLine(in)) != null && !line.isEmpty() && headerBytes < 16384) {
             headerBytes += line.length() + 2;
             if (line.length() > 16 && line.substring(0, 15).equalsIgnoreCase("Accept-Encoding:")) {
                 wantGzip = line.toLowerCase(Locale.US).contains("gzip");
+            }
+            if (line.length() > 7 && line.substring(0, 7).equalsIgnoreCase("Cookie:")) {
+                cookie = line.substring(7).trim();
             }
         }
 
@@ -169,6 +191,30 @@ public class MiniHttpServer {
         }
         if (path.contains("?")) path = path.substring(0, path.indexOf('?'));
         if (path.endsWith("/") || path.isEmpty()) path = "/index.html";
+
+        // 访问密码：?p=xxx 或 Cookie ik_p=xxx
+        String pw = password;
+        if (!pw.isEmpty()) {
+            String q = rawPath.contains("?") ? rawPath.substring(rawPath.indexOf('?') + 1) : "";
+            String given = "";
+            for (String kv : q.split("&")) {
+                if (kv.startsWith("p=")) { try { given = URLDecoder.decode(kv.substring(2), "UTF-8"); } catch (Exception ignored) {} }
+            }
+            if (given.isEmpty() && cookie.contains("ik_p=")) {
+                given = cookie.substring(cookie.indexOf("ik_p=") + 5);
+                int semi = given.indexOf(';');
+                if (semi >= 0) given = given.substring(0, semi);
+            }
+            if (!pw.equals(given)) {
+                String html = "<!doctype html><meta charset=utf-8><title>需要访问密码</title>"
+                        + "<div style='font:16px system-ui;max-width:360px;margin:20vh auto;text-align:center'>"
+                        + "<h3>IK 文件服务器</h3><p>请输入访问密码</p>"
+                        + "<form method=get><input name=p type=password autofocus style='padding:10px;width:70%'>"
+                        + "<button style='padding:10px'>进入</button></form></div>";
+                writeResponse(out, 401, "text/html; charset=utf-8", html.getBytes("UTF-8"), false);
+                return;
+            }
+        }
 
         // 安全：拒绝路径穿越
         if (path.contains("..") || path.startsWith("/../")) {
@@ -200,6 +246,10 @@ public class MiniHttpServer {
                 data = readFile(f);
             }
             if (data == null) {
+                File pf = PluginManager.file(context, "shikong", path.startsWith("/") ? path.substring(1) : path);
+                if (pf != null) data = readFile(pf);
+            }
+            if (data == null) {
                 data = readAsset(path);
             }
         }
@@ -225,7 +275,13 @@ public class MiniHttpServer {
         } catch (IOException e) {
             return null;
         }
-        if (!canonical.startsWith(root.getAbsolutePath())) return null;
+        String rootPath;
+        try {
+            rootPath = root.getCanonicalPath() + File.separator;
+        } catch (IOException e) {
+            return null;
+        }
+        if (!canonical.startsWith(rootPath)) return null;
         return f;
     }
 

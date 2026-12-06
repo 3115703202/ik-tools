@@ -49,6 +49,8 @@ public class AppListActivity extends BaseActivity {
         String pkg;
         String version;
         Drawable icon;
+        long size;
+        long installTime;
     }
 
     @Override
@@ -126,6 +128,18 @@ public class AppListActivity extends BaseActivity {
             }
         });
         root.addView(searchInput);
+        final TextView sortChip = new TextView(this);
+        sortChip.setTextSize(12);
+        sortChip.setTextColor(Tools.accentColor(this));
+        sortChip.setPadding(0, dp(8), 0, dp(2));
+        final String[] sortNames = {"排序：名称", "排序：体积从大到小", "排序：最近安装"};
+        sortChip.setText(sortNames[sortMode]);
+        sortChip.setOnClickListener(v -> {
+            sortMode = (sortMode + 1) % 3;
+            sortChip.setText(sortNames[sortMode]);
+            loadApps(searchInput.getText().toString());
+        });
+        root.addView(sortChip);
         root.addView(spacer(10));
 
         listBox = new LinearLayout(this);
@@ -134,6 +148,8 @@ public class AppListActivity extends BaseActivity {
 
         setContentView(scroll);
     }
+
+    private int sortMode = 0;
 
     private void loadApps(String keyword) {
         listBox.removeAllViews();
@@ -160,11 +176,15 @@ public class AppListActivity extends BaseActivity {
                 } catch (Exception ex) {
                     e.icon = null;
                 }
+                try { e.size = new java.io.File(ai.sourceDir).length(); } catch (Throwable t) { e.size = 0; }
+                try { e.installTime = pm.getPackageInfo(e.pkg, 0).firstInstallTime; } catch (Throwable t) { e.installTime = 0; }
                 allApps.add(e);
             }
             Collections.sort(allApps, new Comparator<AppEntry>() {
                 @Override
                 public int compare(AppEntry a, AppEntry b) {
+                    if (sortMode == 1) return Long.compare(b.size, a.size);
+                    if (sortMode == 2) return Long.compare(b.installTime, a.installTime);
                     return a.label.compareToIgnoreCase(b.label);
                 }
             });
@@ -345,14 +365,14 @@ public class AppListActivity extends BaseActivity {
 
     /** 检查 Shizuku 状态并引导，就绪后执行操作 */
     private void ensureShizuku(final Runnable action) {
-        if (!ShizukuManager.isShizukuInstalled(this)) {
+        if (!PrivChannel.installed(this)) {
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle("需要安装 Shizuku");
-            b.setMessage("强制停用/卸载需要 Shizuku（免 root 系统工具，用 adb 或无线调试激活一次即可）。\n\n点击「去下载」打开官方下载页，安装后在 Shizuku App 内激活（Android 11+ 可用「无线调试」方式，无需 root），再回来使用本功能。");
-            b.setPositiveButton("去下载", new android.content.DialogInterface.OnClickListener() {
+            b.setTitle("需要特权通道");
+            b.setMessage("强制停用/卸载需要特权通道：官方 Shizuku 或 IK 内置核心，任一即可，功能完全通用。\n\n两条路都免 root，用「无线调试」激活一次即可。");
+            b.setPositiveButton("选择通道", new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface d, int w) {
-                    ShizukuManager.openShizuku(AppListActivity.this);
+                    PrivChannel.openPicker(AppListActivity.this);
                 }
             });
             b.setNegativeButton("取消", null);
@@ -361,12 +381,12 @@ public class AppListActivity extends BaseActivity {
         }
         if (!ShizukuManager.isConnected()) {
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle("Shizuku 未运行");
-            b.setMessage("Shizuku 已安装但未激活/未运行。\n\n打开 Shizuku App：\n· 有 root：直接「通过 root 启动」\n· 无 root（Android 11+）：「通过无线调试启动」，按提示输入配对码即可\n\n注意：如果 Shizuku 界面显示「正在运行」但仍提示未运行，请在 Shizuku App 中「停止」服务后重新启动（或重启手机后重新激活），让服务重新向应用推送连接。\n\n本页会自动检测连接，连上后自动弹出授权框，无需回来再点。");
-            b.setPositiveButton("打开 Shizuku", new android.content.DialogInterface.OnClickListener() {
+            b.setTitle("特权通道未运行");
+            b.setMessage("通道已安装但未启动（官方 Shizuku 或内置核心都算）。\n\n打开对应 App：\n· 有 root：直接「通过 root 启动」\n· 无 root（Android 11+）：「通过无线调试启动」，按提示输入配对码\n\n本页会自动检测连接，连上后自动弹出授权框，无需回来再点。");
+            b.setPositiveButton("选择通道", new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface d, int w) {
-                    ShizukuManager.openShizuku(AppListActivity.this);
+                    PrivChannel.openPicker(AppListActivity.this);
                     startShizukuRetry(action);
                 }
             });
@@ -382,7 +402,7 @@ public class AppListActivity extends BaseActivity {
         }
         if (!ShizukuManager.isAuthorized()) {
             pendingAction = action;
-            Toast.makeText(this, "请在 Shizuku 授权弹窗中点击「允许」，授权后会自动执行", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "请在特权授权弹窗中点击「允许」，授权后会自动执行", Toast.LENGTH_LONG).show();
             ShizukuManager.requestPermission(this);
             return;
         }
@@ -494,8 +514,8 @@ public class AppListActivity extends BaseActivity {
                         public void run() {
                             new android.app.AlertDialog.Builder(AppListActivity.this)
                                     .setTitle("提取成功")
-                                    .setMessage("APK已保存到我的文件。\n要上传生成分享链接吗？")
-                                    .setPositiveButton("上传分享", (d, w) -> uploadApk(dst))
+                                    .setMessage("APK已保存到我的文件。")
+                                    .setPositiveButton("系统分享", (d, w) -> shareApk(dst))
                                     .setNegativeButton("关闭", null)
                                     .show();
                         }
@@ -512,96 +532,19 @@ public class AppListActivity extends BaseActivity {
         }).start();
     }
 
-    /** 上传APK生成分享链接（多服务备用） */
-    private void uploadApk(final File apkFile) {
-        final android.app.ProgressDialog pd = android.app.ProgressDialog.show(this, "上传中", "正在上传APK…", true, false);
-        new Thread(() -> {
-            String url = null;
-            String error = null;
-            // 先试 catbox.moe
-            String[] services = {"catbox", "0x0"};
-            for (String svc : services) {
-                try {
-                    if ("catbox".equals(svc)) {
-                        String boundary = "----IK" + System.currentTimeMillis();
-                        java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
-                                new java.net.URL("https://catbox.moe/user/api.php").openConnection();
-                        conn.setRequestMethod("POST");
-                        conn.setDoOutput(true);
-                        conn.setConnectTimeout(15000);
-                        conn.setReadTimeout(60000);
-                        conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
-                        java.io.OutputStream os = conn.getOutputStream();
-                        os.write(("--" + boundary + "\r\n").getBytes());
-                        os.write("Content-Disposition: form-data; name=\"reqtype\"\r\n\r\n".getBytes());
-                        os.write("fileupload\r\n".getBytes());
-                        os.write(("--" + boundary + "\r\n").getBytes());
-                        os.write(("Content-Disposition: form-data; name=\"fileToUpload\"; filename=\"" + apkFile.getName() + "\"\r\n").getBytes());
-                        os.write("Content-Type: application/vnd.android.package-archive\r\n\r\n".getBytes());
-                        java.io.FileInputStream fis = new java.io.FileInputStream(apkFile);
-                        byte[] buf = new byte[8192];
-                        int n;
-                        while ((n = fis.read(buf)) > 0) os.write(buf, 0, n);
-                        fis.close();
-                        os.write(("\r\n--" + boundary + "--\r\n").getBytes());
-                        os.flush(); os.close();
-                        int code = conn.getResponseCode();
-                        java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
-                        StringBuilder sb = new StringBuilder();
-                        String line;
-                        while ((line = br.readLine()) != null) sb.append(line);
-                        br.close();
-                        String resp = sb.toString().trim();
-                        if (code == 200 && resp.startsWith("http")) { url = resp; break; }
-                    } else {
-                        // 0x0.st 备用
-                        java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
-                                new java.net.URL("https://0x0.st").openConnection();
-                        conn.setRequestMethod("POST");
-                        conn.setDoOutput(true);
-                        conn.setConnectTimeout(15000);
-                        conn.setReadTimeout(60000);
-                        java.io.OutputStream os = conn.getOutputStream();
-                        java.io.FileInputStream fis = new java.io.FileInputStream(apkFile);
-                        byte[] buf = new byte[8192];
-                        int n;
-                        while ((n = fis.read(buf)) > 0) os.write(buf, 0, n);
-                        fis.close();
-                        os.flush(); os.close();
-                        int code = conn.getResponseCode();
-                        java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
-                        StringBuilder sb = new StringBuilder();
-                        String line;
-                        while ((line = br.readLine()) != null) sb.append(line);
-                        br.close();
-                        String resp = sb.toString().trim();
-                        if (code == 200 && resp.startsWith("http")) { url = resp; break; }
-                    }
-                } catch (Exception e) {
-                    error = e.getMessage();
-                }
-            }
-            final String fUrl = url;
-            final String fErr = error;
-            runOnUiThread(() -> {
-                pd.dismiss();
-                if (fUrl != null) {
-                    // 复制链接
-                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("apk_url", fUrl));
-                    new android.app.AlertDialog.Builder(this)
-                            .setTitle("上传成功")
-                            .setMessage("分享链接已复制：\n" + fUrl + "\n\n发给朋友，浏览器直接下载安装。")
-                            .setPositiveButton("复制", (d, w) -> {
-                                cm.setPrimaryClip(android.content.ClipData.newPlainText("apk_url", fUrl));
-                                Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show();
-                            })
-                            .show();
-                } else {
-                    Toast.makeText(this, "上传失败: " + fErr, Toast.LENGTH_LONG).show();
-                }
-            });
-        }).start();
+    /** 本地分享 APK：不再依赖 catbox / 0x0 / tmpfiles 等易失效的第三方上传站。 */
+    private void shareApk(File apkFile) {
+        try {
+            android.net.Uri uri = IkFileProvider.uriFor(this, apkFile);
+            Intent it = new Intent(Intent.ACTION_SEND);
+            it.setType("application/vnd.android.package-archive");
+            it.putExtra(Intent.EXTRA_STREAM, uri);
+            it.putExtra(Intent.EXTRA_SUBJECT, apkFile.getName());
+            it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(it, "分享 APK"));
+        } catch (Exception e) {
+            Toast.makeText(this, "分享失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     /** 停用：打开系统应用详情页（详情页内有"停用"按钮，由系统完成停用） */

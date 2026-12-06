@@ -67,6 +67,26 @@ public class NaWaActivity extends BaseActivity {
         }
     }
 
+    /** 安排一次 30 分钟后的本地提醒；状态好就取消 */
+    private void scheduleReminder() {
+        try {
+            android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+            android.content.Intent it = new android.content.Intent(this, NaWaReminderReceiver.class)
+                    .putExtra("hunger", hunger).putExtra("mood", mood);
+            android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(this, 7, it,
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT
+                            | (android.os.Build.VERSION.SDK_INT >= 23 ? android.app.PendingIntent.FLAG_IMMUTABLE : 0));
+            if (am == null) return;
+            if (hunger <= 30 || mood <= 30) {
+                long at = System.currentTimeMillis() + 30 * 60 * 1000L;
+                if (android.os.Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+                else am.set(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+            } else {
+                am.cancel(pi);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private void save() {
         getSharedPreferences(SP, MODE_PRIVATE).edit()
                 .putInt("hunger", hunger)
@@ -237,6 +257,23 @@ public class NaWaActivity extends BaseActivity {
             }
         });
         return b;
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        handler.removeCallbacks(ticker);
+        scheduleReminder();
+        save();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        load();
+        updateUi();
+        handler.removeCallbacks(ticker);
+        handler.postDelayed(ticker, 1000);
     }
 
     @Override

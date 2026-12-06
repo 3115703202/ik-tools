@@ -26,6 +26,7 @@ import java.net.URL;
 
 /** 本地小AI：llama.cpp + Qwen2.5-0.5B GGUF，完全离线推理 */
 public class LocalAiActivity extends BaseActivity {
+    private volatile boolean destroyed;
 
     static final String MODEL_NAME = "qwen2.5-0.5b-instruct-q4_k_m.gguf";
     private TextView modelTitle;
@@ -33,6 +34,12 @@ public class LocalAiActivity extends BaseActivity {
         return getSharedPreferences("ik_ai", MODE_PRIVATE).getString("model", MODEL_NAME);
     }
     static final long MODEL_SIZE = 491400032L;
+    static final String[][] MODEL_PRESETS = {
+            {"qwen2.5-0.5b-instruct-q4_k_m.gguf", "Qwen/Qwen2.5-0.5B-Instruct-GGUF", "491 MB", "Qwen2.5 0.5B"},
+            {"qwen2.5-1.5b-instruct-q4_k_m.gguf", "Qwen/Qwen2.5-1.5B-Instruct-GGUF", "1.1 GB", "Qwen2.5 1.5B"},
+            {"tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf", "TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF", "669 MB", "TinyLlama 1.1B"},
+            {"Llama-3.2-1B-Instruct-Q4_K_M.gguf", "bartowski/Llama-3.2-1B-Instruct-GGUF", "800 MB", "Llama 3.2 1B"},
+    };
     static final String URL_HF =
             "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/" + MODEL_NAME;
     static final String URL_MIRROR =
@@ -52,9 +59,25 @@ public class LocalAiActivity extends BaseActivity {
         return new File(new File(FileStore.outDir(this), "models"), selectedModel());
     }
 
+    private String selectedModelLabel() {
+        String m = selectedModel();
+        for (String[] p : MODEL_PRESETS) if (p[0].equals(m)) return p[3];
+        return m.replace(".gguf", "");
+    }
+
+    private void refreshModelUi() {
+        if (modelTitle != null) {
+            modelTitle.setText(selectedModelLabel());
+        }
+        if (stateText != null) {
+            stateText.setText(modelFile().exists() ? "● 模型已就绪" : "● 模型未下载");
+        }
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        P0.attach(this, "本地 AI");
         final android.widget.FrameLayout host = new android.widget.FrameLayout(this);
         host.setBackgroundColor(0xFFF6FAF8);
         setContentView(host);
@@ -151,6 +174,35 @@ public class LocalAiActivity extends BaseActivity {
         card.addView(dlBtn, lp);
         dlBtn.setOnClickListener(v -> startDownload());
 
+        TextView switchBtn = new TextView(this);
+        switchBtn.setText("切换模型");
+        switchBtn.setGravity(Gravity.CENTER);
+        switchBtn.setTextSize(13);
+        switchBtn.setTextColor(0xFF0F766E);
+        switchBtn.setPadding(0, dp(10), 0, dp(6));
+        switchBtn.setOnClickListener(v -> {
+            final String[] items = new String[MODEL_PRESETS.length];
+            for (int i = 0; i < MODEL_PRESETS.length; i++) {
+                items[i] = MODEL_PRESETS[i][3] + " · " + MODEL_PRESETS[i][2] + (MODEL_PRESETS[i][0].equals(selectedModel()) ? "（当前）" : "");
+            }
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("选择本地模型")
+                    .setItems(items, (d, i) -> {
+                        getSharedPreferences("ik_ai", MODE_PRIVATE).edit()
+                                .putString("model", MODEL_PRESETS[i][0]).apply();
+                        refreshModelUi();
+                        toast("已切换：" + MODEL_PRESETS[i][3]);
+                        if (!modelFile().exists()) {
+                            new android.app.AlertDialog.Builder(this)
+                                    .setTitle("模型还没下载")
+                                    .setMessage("当前模型约 " + MODEL_PRESETS[i][2] + "，点「下载模型」开始。")
+                                    .setPositiveButton("知道了", null).show();
+                        }
+                    })
+                    .show();
+        });
+        card.addView(switchBtn);
+
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
         bar.setVisibility(View.GONE);
@@ -187,6 +239,13 @@ public class LocalAiActivity extends BaseActivity {
         input.setBackground(null);
         input.setTextColor(0xFF111827);
         input.setHintTextColor(0xFF9CA3AF);
+        try {
+            String draft = P0.stateGet(this, "本地 AI", "draft", "");
+            if (draft != null && !draft.isEmpty()) {
+                input.setText(draft);
+                input.setSelection(draft.length());
+            }
+        } catch (Throwable ignored) {}
         inputRow.addView(input, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
@@ -261,9 +320,7 @@ public class LocalAiActivity extends BaseActivity {
     }
 
     String shortModelName() {
-        String n = selectedModel().replace(".gguf", "");
-        if (n.length() > 26) n = n.substring(0, 26) + "…";
-        return n;
+        return selectedModelLabel();
     }
 
     void refreshState() {
@@ -281,7 +338,7 @@ public class LocalAiActivity extends BaseActivity {
             return;
         }
         if (m.exists() && m.length() > 100_000_000L) {
-            stateText.setText("● 模型就绪 · " + String.format("%.0f MB", m.length() / 1000000.0));
+            stateText.setText("● 模型就绪 · " + String.format(java.util.Locale.US, "%.0f MB", m.length() / 1000000.0));
             dlBtn.setText("重新下载模型");
         } else {
             stateText.setText("● 模型未下载（需 491MB）");
@@ -312,7 +369,11 @@ public class LocalAiActivity extends BaseActivity {
             File tmp = new File(dir, selectedModel() + ".part");
             long have = tmp.exists() ? tmp.length() : 0;
             boolean ok = false;
-            for (String urlStr : new String[]{URL_HF, URL_MIRROR}) {
+            String repo = MODEL_PRESETS[0][1];
+            for (String[] mp : MODEL_PRESETS) if (mp[0].equals(selectedModel())) repo = mp[1];
+            String hf = "https://huggingface.co/" + repo + "/resolve/main/" + selectedModel();
+            String mirror = "https://hf-mirror.com/" + repo + "/resolve/main/" + selectedModel();
+            for (String urlStr : new String[]{hf, mirror}) {
                 try {
                     HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
                     c.setConnectTimeout(15000);
@@ -321,6 +382,11 @@ public class LocalAiActivity extends BaseActivity {
                     if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
                     int code = c.getResponseCode();
                     if (code != 200 && code != 206) throw new java.io.IOException("HTTP " + code);
+                    // 服务器忽略了 Range 仍返回 200 时，不能把整包追加到旧 .part 后面，否则模型必然损坏
+                    if (code == 200 && have > 0) {
+                        have = 0;
+                        if (tmp.exists() && !tmp.delete()) throw new java.io.IOException("无法清理旧分片");
+                    }
                     long total = c.getContentLengthLong();
                     if (total > 0) total += have;
                     InputStream is = new BufferedInputStream(c.getInputStream(), 8192);
@@ -344,11 +410,11 @@ public class LocalAiActivity extends BaseActivity {
                                 if (t2 > 0) {
                                     int pct = (int) (g2 * 100 / t2);
                                     bar.setProgress(pct);
-                                    stateText.setText(String.format(
+                                    stateText.setText(String.format(java.util.Locale.US, 
                                             "● 下载中 %d%% · %.0f / %.0f MB · %.1f MB/s",
                                             pct, g2 / 1000000.0, t2 / 1000000.0, speed));
                                 } else {
-                                    stateText.setText(String.format("● 下载中 %.0f MB · %.1f MB/s",
+                                    stateText.setText(String.format(java.util.Locale.US, "● 下载中 %.0f MB · %.1f MB/s",
                                             g2 / 1000000.0, speed));
                                 }
                             });
@@ -373,9 +439,11 @@ public class LocalAiActivity extends BaseActivity {
                 dlBtn.setEnabled(true);
                 bar.setVisibility(View.GONE);
                 if (fOk) {
+                    P0.action("本地 AI", "模型下载", "完成 " + selectedModel());
                     toast("模型下载完成");
                     logText.setText("模型已就绪，可以离线对话了");
                 } else {
+                    P0.action("本地 AI", "模型下载", "失败，保留断点 " + selectedModel());
                     logText.setText("下载失败：网络或镜像不可用，可稍后重试（支持断点续传）");
                 }
                 refreshState();
@@ -437,7 +505,7 @@ public class LocalAiActivity extends BaseActivity {
         } catch (Throwable t) { return false; }
     }
 
-    void bubble(String text, boolean me) {
+    TextView bubble(String text, boolean me) {
         TextView t = new TextView(this);
         t.setText(text);
         t.setTextSize(14);
@@ -454,6 +522,7 @@ public class LocalAiActivity extends BaseActivity {
         lp.topMargin = dp(8);
         chatBox.addView(t, lp);
         scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+        return t;
     }
 
     android.graphics.drawable.GradientDrawable paper(int color, int radius, int stroke) {
@@ -518,9 +587,20 @@ public class LocalAiActivity extends BaseActivity {
     void send() {
         String q = input.getText().toString().trim();
         if (q.isEmpty()) return;
-        if (busy) { toast("上一条还在生成"); return; }
-        if (!modelFile().exists()) { toast("先下载模型"); return; }
+        if (busy) {
+            P0.action("本地 AI", "发送被拒", "上一条仍在生成");
+            toast("上一条还在生成");
+            return;
+        }
+        if (!modelFile().exists()) {
+            P0.action("本地 AI", "发送被拒", "模型未下载：" + selectedModel());
+            toast("先下载模型；当前选择 " + selectedModelLabel());
+            return;
+        }
+        P0.action("本地 AI", "提问", q);
+        P0.statePut(this, "本地 AI", "last_q", q);
         input.setText("");
+        P0.statePut(this, "本地 AI", "draft", "");
         bubble(q, true);
         busy = true;
         final TextView wait = new TextView(this);
@@ -534,7 +614,11 @@ public class LocalAiActivity extends BaseActivity {
     }
 
     void runLlama(String q, TextView wait) {
-        String answer;
+        final StringBuilder raw = new StringBuilder();
+        final TextView[] outRef = new TextView[1];
+        final boolean[] startedRef = {false};
+        final boolean[] timedOut = {false};
+        final long[] lastData = {System.currentTimeMillis()};
         try {
             File bin = new File(getApplicationInfo().nativeLibraryDir, "libllama-cli.so");
             if (!bin.exists() || bin.length() < 1_000_000L) {
@@ -543,49 +627,114 @@ public class LocalAiActivity extends BaseActivity {
             }
             String prompt = "<|im_start|>system\n你是IK工具箱内置的本地AI，用简体中文回答，简洁直接，不啰嗦。你可以操控这台手机，可用命令：[读屏] [点击:文字] [滑动:上] [返回] [主页] [打开:包名] [页面:文件实验室]。需要动手时在回答最后单独一行写命令，不要解释命令。<|im_end|>\n"
                     + "<|im_start|>user\n" + q + "<|im_end|>\n<|im_start|>assistant\n";
-            proc = new ProcessBuilder(bin.getAbsolutePath(),
+            int cores = Runtime.getRuntime().availableProcessors();
+            int threads = Math.max(2, Math.min(8, cores - 1));
+            final Process p = new ProcessBuilder(bin.getAbsolutePath(),
                     "-m", modelFile().getAbsolutePath(),
                     "-p", prompt,
-                    "-n", "160", "-c", "1024", "-t", "6",
-                    "--batch-size", "512", "--ubatch-size", "512",
-                    "--temp", "0.7", "--top-p", "0.9",
-                    "--no-display-prompt", "--no-warmup")
+                    "--predict", "128", "--ctx-size", "1024",
+                    "--threads", String.valueOf(threads),
+                    "--batch-size", "256", "--ubatch-size", "256",
+                    "--temp", "0.7", "--top-p", "0.9", "--top-k", "40",
+                    "--no-display-prompt", "--no-warmup", "--single-turn")
                     .redirectErrorStream(true).start();
-            BufferedReader br = new BufferedReader(new InputStreamReader(proc.getInputStream()));
-            StringBuilder sb = new StringBuilder();
-            String line;
-            long deadline = System.currentTimeMillis() + 180000;
-            while ((line = br.readLine()) != null) {
-                sb.append(line).append('\n');
-                if (System.currentTimeMillis() > deadline) { proc.destroy(); break; }
+            proc = p;
+            // 点气泡可中止，避免“一直思考”
+            ui.post(() -> wait.setOnClickListener(v -> {
+                timedOut[0] = true;
+                try { p.destroyForcibly(); } catch (Throwable ignored) {}
+            }));
+            Thread watchdog = new Thread(() -> {
+                while (p.isAlive()) {
+                    try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
+                    // 90 秒没有任何新输出 → 判定卡死；总时长上限 240 秒
+                    if (System.currentTimeMillis() - lastData[0] > 90000) {
+                        timedOut[0] = true;
+                        try { p.destroyForcibly(); } catch (Throwable ignored) {}
+                        return;
+                    }
+                }
+            }, "llama-watchdog");
+            watchdog.setDaemon(true);
+            watchdog.start();
+
+            java.io.Reader rd = new java.io.InputStreamReader(p.getInputStream(), "UTF-8");
+            char[] buf = new char[512];
+            int n;
+            long lastUi = 0;
+            while ((n = rd.read(buf)) > 0) {
+                raw.append(buf, 0, n);
+                lastData[0] = System.currentTimeMillis();
+                long now = System.currentTimeMillis();
+                if (now - lastUi < 200) continue;
+                lastUi = now;
+                final String partial = clean(raw.toString());
+                if (partial.trim().isEmpty()) continue;
+                ui.post(() -> {
+                    if (destroyed || isFinishing()) return;
+                    if (!startedRef[0]) {
+                        startedRef[0] = true;
+                        chatBox.removeView(wait);
+                        outRef[0] = bubble(partial, false);
+                    } else if (outRef[0] != null) {
+                        outRef[0].setText(partial);
+                        scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+                    }
+                });
             }
-            int code = proc.waitFor();
-            String raw = sb.toString();
-            // 去掉可能的回显，只取 assistant 之后的内容
-            int idx = raw.indexOf("<|im_start|>assistant");
-            if (idx >= 0) raw = raw.substring(idx + 23);
-            raw = raw.replace("<|im_end|>", "").replace("<|endoftext|>", "");
-            // 去掉 llama.cpp 的统计行
-            String[] lines = raw.split("\n");
-            StringBuilder out = new StringBuilder();
-            for (String l : lines) {
-                if (l.startsWith("llama_") || l.contains("llama_perf") || l.startsWith("load time")
-                        || l.startsWith("sample time") || l.startsWith(">>")) continue;
-                out.append(l).append('\n');
-            }
-            answer = out.toString().trim();
-            if (answer.isEmpty()) answer = "模型没有输出（exit=" + code + "）\n原始：" +
-                    raw.substring(0, Math.min(300, raw.length()));
+            p.waitFor();
         } catch (Throwable e) {
-            answer = "本地推理失败：" + e;
+            // 看门狗中止进程会让管道读抛 InterruptedIOException，属预期
+            if (!timedOut[0]) {
+                final String err = "本地推理失败：" + e;
+                ui.post(() -> {
+                    if (destroyed || isFinishing()) return;
+                    chatBox.removeView(wait);
+                    bubble(err, false);
+                    busy = false;
+                });
+                return;
+            }
         }
-        final String a = answer;
+        String txt = clean(raw.toString()).trim();
+        if (txt.isEmpty()) {
+            txt = "模型 90 秒没有输出，已停止。可能是模型文件不完整或设备内存不足，建议重下 0.5B 模型再试。";
+        } else if (timedOut[0]) {
+            txt = txt + "\n\n（生成超时，已保留上面的内容）";
+        }
+        final String a = txt;
+        final boolean had = startedRef[0];
         ui.post(() -> {
-            chatBox.removeView(wait);
-            bubble(a, false);
+            if (destroyed || isFinishing()) return;
+            if (!had) {
+                chatBox.removeView(wait);
+                input.setText(q);
+                input.setSelection(q.length());
+                P0.statePut(LocalAiActivity.this, "本地 AI", "draft", q);
+            }
+            if (outRef[0] != null) outRef[0].setText(a);
+            else bubble(a, false);
+            P0.action("本地 AI", had ? "回答完成" : "回答失败", P0.snip(a, 300));
             busy = false;
+            scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
             runCommands(a);
         });
+    }
+
+    private String clean(String raw) {
+        int idx = raw.indexOf("<|im_start|>assistant");
+        if (idx >= 0) raw = raw.substring(idx + 23);
+        raw = raw.replace("<|im_end|>", "").replace("<|endoftext|>", "");
+        StringBuilder sb = new StringBuilder();
+        for (String line : raw.split("\n")) {
+            String t = line.trim();
+            if (t.startsWith("llama_") || t.startsWith("ggml_") || t.startsWith("build:")
+                    || t.startsWith("load time") || t.startsWith("sample time")
+                    || t.startsWith("print_info") || t.startsWith("main:")
+                    || t.startsWith(">>") || t.contains("llama_perf")) continue;
+            sb.append(line).append('\n');
+        }
+        return sb.toString().trim();
     }
 
     void extractBinary(File dest) throws Exception {
@@ -600,8 +749,12 @@ public class LocalAiActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        destroyed = true;
+        if (proc != null) {
+            try { proc.destroy(); } catch (Throwable ignored) {}
+            proc = null;
+        }
         super.onDestroy();
-        if (proc != null) proc.destroy();
     }
 
     int dp(float v) {

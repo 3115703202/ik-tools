@@ -2,6 +2,7 @@ package com.roomarchive.server;
 
 import android.app.Service;
 import android.content.Context;
+import android.os.Build;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
@@ -26,6 +27,7 @@ public class FpsService extends Service implements Choreographer.FrameCallback {
 
     @Override public void onCreate() {
         super.onCreate();
+        Fg.go(this, "overlay", "FPS 悬浮窗运行中", 31);
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         view = new TextView(this);
         view.setText("FPS  --");
@@ -37,7 +39,9 @@ public class FpsService extends Service implements Choreographer.FrameCallback {
         g.setColor(0xCC071018); g.setCornerRadius(dp(10)); g.setStroke(dp(1), 0xFF34D399);
         view.setBackground(g);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-2, -2,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                Build.VERSION.SDK_INT >= 26
+                        ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                        : WindowManager.LayoutParams.TYPE_PHONE,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.END;

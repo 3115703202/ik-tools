@@ -26,7 +26,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /** 传感器工具箱：指南针 + 水平仪 + 手电筒（3D 液态玻璃仪表盘） */
-public class SensorToolsActivity extends Activity implements SensorEventListener {
+public class SensorToolsActivity extends BaseActivity implements SensorEventListener {
 
     private SensorManager sm;
     private Sensor accel, magnet;
@@ -40,6 +40,7 @@ public class SensorToolsActivity extends Activity implements SensorEventListener
     private LevelView levelView;
     private TextView compassText, levelText;
     private Button torchBtn;
+    private TextView compassAcc;
     private boolean torchOn = false;
     private CameraManager camMgr;
     private String torchCam = null;
@@ -84,7 +85,7 @@ public class SensorToolsActivity extends Activity implements SensorEventListener
             root.setPadding(dp(20), dp(20), dp(20), dp(20));
             root.setBackground(Tools.bgWithGlow(this));
             TextView msg = new TextView(this);
-            msg.setText("传感器页面初始化失败：" + t.getMessage() + "\n部分设备不支持对应传感器，不影响其它功能");
+            msg.setText("传感器页面初始化失败：" + t.getMessage() + "\n部分设备不支持对应传感器，不影响其他功能");
             msg.setTextSize(13);
             msg.setTextColor(Tools.subTextColor(this));
             msg.setGravity(Gravity.CENTER);
@@ -126,6 +127,13 @@ public class SensorToolsActivity extends Activity implements SensorEventListener
         compassText.setTextColor(Tools.accentColor(this));
         compassText.setGravity(Gravity.CENTER);
         compassCard.addView(compassText);
+
+        compassAcc = new TextView(this);
+        compassAcc.setTextSize(11);
+        compassAcc.setTextColor(Tools.subTextColor(this));
+        compassAcc.setGravity(Gravity.CENTER);
+        compassAcc.setText("精度：等待传感器上报（不高时按 8 字形晃动校准）");
+        compassCard.addView(compassAcc);
 
         // ===== 水平仪卡片 =====
         LinearLayout levelCard = glassCard();
@@ -279,7 +287,7 @@ public class SensorToolsActivity extends Activity implements SensorEventListener
                     public void run() {
                         try {
                             levelView.setTilt(tiltX, tiltY);
-                            levelText.setText(String.format("水平：X %.1f° / Y %.1f°", tiltX, tiltY));
+                            levelText.setText(String.format(java.util.Locale.US, "水平：X %.1f° / Y %.1f°", tiltX, tiltY));
                         } catch (Throwable ignored) {
                         }
                     }
@@ -291,6 +299,18 @@ public class SensorToolsActivity extends Activity implements SensorEventListener
 
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        if (sensor == null || compassAcc == null) return;
+        if (sensor.getType() != Sensor.TYPE_MAGNETIC_FIELD) return;
+        String t;
+        switch (accuracy) {
+            case SensorManager.SENSOR_STATUS_ACCURACY_HIGH: t = "高"; break;
+            case SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM: t = "中"; break;
+            case SensorManager.SENSOR_STATUS_ACCURACY_LOW: t = "低"; break;
+            default: t = "不可信";
+        }
+        final String label = t;
+        runOnUiThread(() -> compassAcc.setText("磁力计精度：" + label
+                + (accuracy >= SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM ? "" : " · 请按 8 字形晃动校准")));
     }
 
     /** 指南针表盘：刻度 + 方位 + 指向指针（玻璃渐变盘面） */

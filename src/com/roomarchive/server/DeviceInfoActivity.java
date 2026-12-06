@@ -28,6 +28,9 @@ public class DeviceInfoActivity extends BaseActivity {
 
     private TextView deepBox;
     private LinearLayout sensorBox;
+    private TrendView trend;
+    private TextView trendLabel;
+    private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
 
     // 常见传感器检测清单：类型、中文名
     private static final int[][] SENSOR_LIST = {
@@ -58,6 +61,43 @@ public class DeviceInfoActivity extends BaseActivity {
         buildUi();
     }
 
+    private void startTrend() {
+        final Runnable r = new Runnable() {
+            @Override public void run() {
+                if (trend == null) return;
+                float t = 0, m = 0;
+                try {
+                    android.content.Intent it = registerReceiver(null,
+                            new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+                    if (it != null) {
+                        int tenths = it.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0);
+                        t = tenths / 10f;
+                    }
+                } catch (Throwable ignored) {}
+                try {
+                    android.app.ActivityManager am = (android.app.ActivityManager)
+                            getSystemService(ACTIVITY_SERVICE);
+                    android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+                    am.getMemoryInfo(mi);
+                    m = mi.totalMem > 0 ? (mi.totalMem - mi.availMem) * 100f / mi.totalMem : 0;
+                } catch (Throwable ignored) {}
+                trend.push(t, m);
+                if (trendLabel != null) {
+                    trendLabel.setText(String.format(java.util.Locale.US,
+                            "当前：%.1f℃ · 内存 %.0f%%（橙线温度 / 蓝线内存）", t, m));
+                }
+                h.postDelayed(this, 2000);
+            }
+        };
+        h.post(r);
+    }
+
+    @Override protected void onDestroy() {
+        h.removeCallbacksAndMessages(null);
+        trend = null;
+        super.onDestroy();
+    }
+
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
         scroll.setClipToPadding(false);
@@ -71,6 +111,23 @@ public class DeviceInfoActivity extends BaseActivity {
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
+        TextView copyAll = new TextView(this);
+        copyAll.setText("复制全部信息");
+        copyAll.setGravity(Gravity.CENTER);
+        copyAll.setTextSize(12);
+        copyAll.setTextColor(Tools.accentColor(this));
+        copyAll.setPadding(0, dp(6), 0, dp(6));
+        copyAll.setOnClickListener(v -> {
+            StringBuilder sb = new StringBuilder();
+            for (String line : buildBasicInfo()) sb.append(line).append("\n");
+            sb.append("\n").append(deepBox == null ? "" : deepBox.getText());
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("device", sb.toString()));
+            android.widget.Toast.makeText(this, "已复制", android.widget.Toast.LENGTH_SHORT).show();
+        });
+        root.addView(copyAll);
+
         root.addView(spacer(12));
 
         // ===== 设备基本信息（普通模式，无需权限）=====
@@ -79,6 +136,21 @@ public class DeviceInfoActivity extends BaseActivity {
         for (String line : basic) {
             root.addView(infoRow(line));
         }
+
+        root.addView(spacer(12));
+
+        // ===== 实时走势（电池温度 / 内存占用）=====
+        root.addView(sectionTitle("实时走势（每 2 秒采样）"));
+        trendLabel = new TextView(this);
+        trendLabel.setTextSize(12);
+        trendLabel.setTextColor(Tools.subTextColor(this));
+        trendLabel.setPadding(0, dp(4), 0, dp(6));
+        trendLabel.setText("橙线：电池温度 20–60℃ · 蓝线：内存占用 0–100%");
+        root.addView(trendLabel);
+        trend = new TrendView(this);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, dp(120));
+        root.addView(trend, tlp);
+        startTrend();
 
         root.addView(spacer(12));
 
@@ -245,14 +317,14 @@ public class DeviceInfoActivity extends BaseActivity {
 
     /** Shizuku 深度获取：芯片平台 / 完整内核 / CPU */
     private void fetchDeep() {
-        if (!ShizukuManager.isShizukuInstalled(this)) {
+        if (!PrivChannel.installed(this)) {
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle("需要 Shizuku");
-            b.setMessage("深度信息需要 Shizuku（免 root，无线调试激活）。\n点击「去下载」安装并激活后再试。");
-            b.setPositiveButton("去下载", new android.content.DialogInterface.OnClickListener() {
+            b.setTitle("需要特权通道");
+            b.setMessage("深度信息需要特权通道：官方 Shizuku 或 IK 内置核心，任一即可（免 root，无线调试激活）。");
+            b.setPositiveButton("选择通道", new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface d, int w) {
-                    ShizukuManager.openShizuku(DeviceInfoActivity.this);
+                    PrivChannel.openPicker(DeviceInfoActivity.this);
                 }
             });
             b.setNegativeButton("取消", null);
@@ -261,12 +333,12 @@ public class DeviceInfoActivity extends BaseActivity {
         }
         if (!ShizukuManager.isConnected()) {
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle("Shizuku 未运行");
-            b.setMessage("请在 Shizuku App 内激活（有 root 直接启动；无 root 用「无线调试启动」）。\n激活后回来重新点击。");
-            b.setPositiveButton("打开 Shizuku", new android.content.DialogInterface.OnClickListener() {
+            b.setTitle("特权通道未运行");
+            b.setMessage("请在官方 Shizuku 或内置核心里激活（有 root 直接启动；无 root 用「无线调试启动」）。\n激活后回来重新点击。");
+            b.setPositiveButton("选择通道", new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface d, int w) {
-                    ShizukuManager.openShizuku(DeviceInfoActivity.this);
+                    PrivChannel.openPicker(DeviceInfoActivity.this);
                 }
             });
             b.setNegativeButton("取消", null);
@@ -274,11 +346,11 @@ public class DeviceInfoActivity extends BaseActivity {
             return;
         }
         if (!ShizukuManager.isAuthorized()) {
-            Toast.makeText(this, "请在 Shizuku 授权弹窗中允许", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "请在特权授权弹窗中允许", Toast.LENGTH_LONG).show();
             ShizukuManager.requestPermission(this);
             return;
         }
-        deepBox.setText("正在通过 Shizuku 获取…");
+        deepBox.setText("正在通过" + ("".equals(PrivChannel.source(this)) ? "特权通道" : PrivChannel.source(this)) + "获取…");
         new Thread(new Runnable() {
             @Override
             public void run() {

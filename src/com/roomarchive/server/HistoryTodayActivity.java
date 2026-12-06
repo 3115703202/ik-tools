@@ -159,11 +159,15 @@ public class HistoryTodayActivity extends BaseActivity {
     }
 
     private TextView resultView;
+    private String currentMd = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        P2.attach(this, "历史上的今天");
         buildUi();
+        String last = P2.get(this, "历史上的今天", "last", "");
+        if (!last.isEmpty()) showDate(last);
     }
 
     private void buildUi() {
@@ -205,6 +209,59 @@ public class HistoryTodayActivity extends BaseActivity {
         resultView.setBackground(bg);
         root.addView(resultView);
         showDate(today);
+
+        Button share = new Button(this);
+        share.setText("分享这一天");
+        share.setAllCaps(false);
+        share.setTextColor(Color.WHITE);
+        share.setBackground(Tools.pillButton(this, 48, true));
+        LinearLayout.LayoutParams shp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        shp.topMargin = dp(10);
+        root.addView(share, shp);
+        share.setOnClickListener(v -> P2.shareText(this, "历史上的今天 " + currentMd,
+                resultView.getText().toString()));
+
+        final EditText search = new EditText(this);
+        search.setHint("搜索事件关键词，如 牛顿、航天、条约");
+        search.setTextSize(13);
+        search.setSingleLine(true);
+        GradientDrawable sbg = new GradientDrawable();
+        sbg.setColor(Tools.cardColor(this));
+        sbg.setCornerRadius(dp(10));
+        sbg.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        search.setBackground(sbg);
+        search.setPadding(dp(10), dp(8), dp(10), dp(8));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = dp(10);
+        root.addView(search, slp);
+
+        final TextView searchOut = new TextView(this);
+        searchOut.setTextSize(13);
+        searchOut.setTextColor(Tools.subTextColor(this));
+        searchOut.setLineSpacing(dp(4), 1f);
+        searchOut.setPadding(0, dp(8), 0, 0);
+        root.addView(searchOut);
+
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(android.text.Editable e) {
+                String q = e.toString().trim();
+                if (q.isEmpty()) { searchOut.setText(""); return; }
+                StringBuilder out = new StringBuilder();
+                int hits = 0;
+                for (Map.Entry<String, String> en : EVENTS.entrySet()) {
+                    if (en.getValue().contains(q)) {
+                        if (hits++ < 20) out.append(en.getKey()).append("  ")
+                                .append(en.getValue().replace("\n", "；")).append("\n");
+                    }
+                }
+                searchOut.setText(hits == 0 ? "没有含「" + q + "」的条目"
+                        : "命中 " + hits + " 条\n" + out.toString().trim());
+            }
+        });
 
         root.addView(spacer(12));
 
@@ -262,12 +319,20 @@ public class HistoryTodayActivity extends BaseActivity {
     }
 
     private void showDate(String md) {
-        String v = EVENTS.get(md);
+        currentMd = md == null ? "" : md.trim();
+        String v = EVENTS.get(currentMd);
         if (v == null || v.trim().isEmpty()) {
-            resultView.setText("「" + md + "」暂无内置记录。\n\n事件库正在扩充中，敬请期待。");
+            String empty = "「" + currentMd + "」暂无内置记录。\n\n可换一天查询，或输入其他日期；内置事件库已收录 104 个常见日期。";
+            resultView.setText(empty);
+            resultView.setContentDescription(empty);
+            P2.put(this, "历史上的今天", "last", currentMd);
             return;
         }
-        resultView.setText(v.trim());
+        String out = v.trim();
+        resultView.setText(out);
+        resultView.setContentDescription(currentMd + " " + out);
+        P2.put(this, "历史上的今天", "last", currentMd);
+        DiagLog.mark("历史上的今天", "query", currentMd + " hit");
     }
 
     private int dp(int v) {

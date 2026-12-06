@@ -179,10 +179,18 @@ public class LongShotActivity extends BaseActivity {
         svc.putExtra("code", res);
         svc.putExtra("data", data);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
-        startCapture(res, data);
+        boolean keep = pendingKeep;
+        pendingKeep = false;
+        startCapture(res, data, keep);
     }
 
+    private boolean pendingKeep = false;
+
     private void startCapture(int code, Intent data) {
+        startCapture(code, data, false);
+    }
+
+    private void startCapture(int code, Intent data, boolean keep) {
         try {
             projection = mpm.getMediaProjection(code, data);
             projection.registerCallback(new MediaProjection.Callback() {
@@ -191,11 +199,13 @@ public class LongShotActivity extends BaseActivity {
             reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3);
             vd = projection.createVirtualDisplay("longshot", w, h, dpi,
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.getSurface(), null, null);
-            result = Bitmap.createBitmap(w, MAX_H, Bitmap.Config.ARGB_8888);
-            canvas = new Canvas(result);
-            resultH = 0;
-            prevPix = null;
-            frames = 0;
+            if (!keep || result == null) {
+                result = Bitmap.createBitmap(w, MAX_H, Bitmap.Config.ARGB_8888);
+                canvas = new Canvas(result);
+                resultH = 0;
+                prevPix = null;
+                frames = 0;
+            }
             capturing = true;
             action.setText("截取中…（慢慢滑）");
             state.setText("正在拼接 · 0 屏");
@@ -290,7 +300,27 @@ public class LongShotActivity extends BaseActivity {
             prevPix = pix;
             frames++;
             afterFrame(frame);
-        } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            capturing = false;
+            stopCapture();
+            final String msg = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
+            ui.post(() -> showInterrupt(msg));
+        }
+    }
+
+    /** 拼接中断：保留已截部分，可继续或先保存 */
+    private void showInterrupt(String msg) {
+        state.setText("拼接中断 · 已截 " + resultH + "px");
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("拼接中断")
+                .setMessage("原因：" + msg + "\n已截部分会保留，可继续从当前高度接着拼。")
+                .setPositiveButton("继续拼接", (d, w) -> {
+                    pendingKeep = true;
+                    startActivityForResult(mpm.createScreenCaptureIntent(), REQ_PROJ);
+                })
+                .setNeutralButton("先保存", (d, w) -> stopAndSave())
+                .setNegativeButton("放弃", null)
+                .show();
     }
 
     private void afterFrame(Bitmap frame) {
@@ -354,10 +384,8 @@ public class LongShotActivity extends BaseActivity {
         File dir = new File(FileStore.outDir(this), "长截图");
         dir.mkdirs();
         File f = new File(dir, "长截图_" + System.currentTimeMillis() + ".jpg");
-        try {
-            FileOutputStream fos = new FileOutputStream(f);
+        try (FileOutputStream fos = new FileOutputStream(f)) {
             out.compress(Bitmap.CompressFormat.JPEG, 92, fos);
-            fos.close();
             preview.setImageBitmap(out);
             state.setText("已保存 · " + resultH + "px");
             toast("已保存：" + f.getAbsolutePath());
@@ -369,8 +397,10 @@ public class LongShotActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
         stopCapture();
+        if (result != null && !result.isRecycled()) result.recycle();
+        result = null;
+        super.onDestroy();
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
@@ -390,7 +420,10 @@ public class LongShotActivity extends BaseActivity {
                     NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
                     nm.createNotificationChannel(ch);
                 }
-                Notification n = new Notification.Builder(this, "ikshot")
+                Notification.Builder nb = Build.VERSION.SDK_INT >= 26
+                        ? new Notification.Builder(this, "ikshot")
+                        : new Notification.Builder(this);
+                Notification n = nb
                         .setContentTitle("IK工具箱")
                         .setContentText("长截图运行中")
                         .setSmallIcon(android.R.drawable.ic_menu_camera)

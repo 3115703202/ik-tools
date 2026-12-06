@@ -1,5 +1,6 @@
 package rikka.shizuku;
 
+import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -110,6 +111,7 @@ public class ShizukuProvider extends ContentProvider {
      *
      * @param context Context
      */
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     public static void requestBinderForNonProviderProcess( Context context) {
         if (isProviderProcess) {
             return;
@@ -129,7 +131,7 @@ public class ShizukuProvider extends ContentProvider {
         };
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.registerReceiver(receiver, new IntentFilter(ACTION_BINDER_RECEIVED), Context.RECEIVER_NOT_EXPORTED);
+            context.registerReceiver(receiver, new IntentFilter(ACTION_BINDER_RECEIVED), Context.RECEIVER_EXPORTED);
         } else {
             context.registerReceiver(receiver, new IntentFilter(ACTION_BINDER_RECEIVED));
         }

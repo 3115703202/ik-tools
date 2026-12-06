@@ -138,6 +138,32 @@ public class AudioDecibelActivity extends BaseActivity {
         tip.setGravity(Gravity.CENTER);
         root.addView(tip);
 
+        root.addView(spacer(12));
+        final TextView calibLabel = new TextView(this);
+        calibLabel.setText("校准偏移：0 dB（拿标准声级计对比后微调）");
+        calibLabel.setTextSize(11);
+        calibLabel.setTextColor(Tools.subTextColor(this));
+        calibLabel.setGravity(Gravity.CENTER);
+        root.addView(calibLabel);
+
+        int savedCalib = getSharedPreferences("ik_db", MODE_PRIVATE).getInt("calib", 0);
+        calib = savedCalib;
+        android.widget.SeekBar calibBar = new android.widget.SeekBar(this);
+        calibBar.setMax(40);
+        calibBar.setProgress(savedCalib + 20);
+        calibBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar sb, int p, boolean fromUser) {
+                calib = p - 20;
+                calibLabel.setText("校准偏移：" + (calib > 0 ? "+" : "") + calib
+                        + " dB（拿标准声级计对比后微调）");
+                if (fromUser) getSharedPreferences("ik_db", MODE_PRIVATE)
+                        .edit().putInt("calib", (int) calib).apply();
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {}
+        });
+        root.addView(calibBar);
+
         setContentView(root);
     }
 
@@ -191,8 +217,10 @@ public class AudioDecibelActivity extends BaseActivity {
         }
     }
 
+    private float calib = 0;
+
     private void updateDb(float db) {
-        float show = Math.max(0, db);
+        float show = Math.max(0, db + calib);
         dbValue.setText(String.format(java.util.Locale.US, "%.0f", show));
         if (show > maxDb) {
             maxDb = show;
@@ -217,7 +245,7 @@ public class AudioDecibelActivity extends BaseActivity {
             levelText.setText("很吵");
             levelText.setTextColor(Color.rgb(220, 38, 38));
         } else {
-            levelText.setText("极度嘈杂!");
+            levelText.setText("极度嘈杂！");
             levelText.setTextColor(Color.rgb(190, 18, 60));
         }
     }
@@ -232,11 +260,8 @@ public class AudioDecibelActivity extends BaseActivity {
             thread = null;
         }
         if (recorder != null) {
-            try {
-                recorder.stop();
-                recorder.release();
-            } catch (Exception ignored) {
-            }
+            try { recorder.stop(); } catch (Exception ignored) {}
+            try { recorder.release(); } catch (Exception ignored) {}
             recorder = null;
         }
     }

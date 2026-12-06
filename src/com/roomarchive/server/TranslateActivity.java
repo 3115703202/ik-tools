@@ -1,18 +1,21 @@
 package com.roomarchive.server;
 
-import android.app.Activity;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.Gravity;
+import android.text.TextUtils;
 import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -21,11 +24,22 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 
-/** 翻译：Google 免费接口 + MyMemory 兜底 */
-public class TranslateActivity extends Activity {
+/** 翻译：多语言、多源自动切换、长文分段 */
+public class TranslateActivity extends BaseActivity {
+
+    private static final String[][] LANGS = {
+            {"中文 → 英文", "zh-CN", "en"},
+            {"英文 → 中文", "en", "zh-CN"},
+            {"中文 → 日文", "zh-CN", "ja"},
+            {"中文 → 韩文", "zh-CN", "ko"},
+            {"中文 → 法文", "zh-CN", "fr"},
+            {"中文 → 德文", "zh-CN", "de"},
+            {"自动 → 中文", "auto", "zh-CN"}
+    };
 
     private EditText input;
     private TextView output;
+    private Spinner lang;
     private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override
@@ -40,129 +54,189 @@ public class TranslateActivity extends Activity {
 
         root.addView(Tools.pageTitle(this, "翻译"));
 
+        lang = new Spinner(this);
+        ArrayAdapter<String> la = new ArrayAdapter<String>(this,
+                android.R.layout.simple_spinner_item) {
+            @Override
+            public View getView(int position, View convertView, android.view.ViewGroup parent) {
+                TextView tv = (TextView) super.getView(position, convertView, parent);
+                tv.setTextColor(Tools.textColor(TranslateActivity.this));
+                tv.setTextSize(14);
+                return tv;
+            }
+            @Override
+            public View getDropDownView(int position, View convertView, android.view.ViewGroup parent) {
+                TextView tv = (TextView) super.getDropDownView(position, convertView, parent);
+                tv.setTextColor(0xFF111827);
+                return tv;
+            }
+        };
+        for (String[] l : LANGS) la.add(l[0]);
+        lang.setAdapter(la);
+        lang.setBackgroundColor(Tools.cardColor(this));
+        root.addView(lang, new LinearLayout.LayoutParams(-1, dp(46)));
+        root.addView(spacer(10));
+
         input = new EditText(this);
         input.setHint("输入要翻译的文本…");
         input.setMinLines(3);
         input.setTextSize(15);
         input.setTextColor(Tools.textColor(this));
         input.setHintTextColor(Tools.subTextColor(this));
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(Tools.cardColor(this));
-        bg.setCornerRadius(dp(12));
-        input.setBackground(bg);
+        input.setBackgroundColor(Tools.cardColor(this));
         input.setPadding(dp(12), dp(10), dp(12), dp(10));
-        root.addView(input);
-        root.addView(spacer(12));
+        root.addView(input, new LinearLayout.LayoutParams(-1, dp(110)));
+        root.addView(spacer(10));
 
-        android.widget.Button btn = new android.widget.Button(this);
-        btn.setText("翻译 中→英");
-        btn.setAllCaps(false);
-        btn.setTextColor(Color.WHITE);
-        btn.setBackground(Tools.pillButton(this, 44, true));
-        btn.setOnClickListener(v -> doTranslate("zh-CN", "en"));
-        root.addView(btn);
+        Button go = new Button(this);
+        go.setText("翻译");
+        go.setAllCaps(false);
+        go.setTextColor(Color.WHITE);
+        go.setBackground(Tools.pillButton(this, 46, true));
+        go.setOnClickListener(v -> {
+            int p = lang.getSelectedItemPosition();
+            if (p < 0) p = 0;
+            doTranslate(LANGS[p][1], LANGS[p][2]);
+        });
+        root.addView(go, new LinearLayout.LayoutParams(-1, dp(46)));
+        root.addView(spacer(14));
 
-        android.widget.Button btn2 = new android.widget.Button(this);
-        btn2.setText("翻译 英→中");
-        btn2.setAllCaps(false);
-        btn2.setTextColor(Color.WHITE);
-        btn2.setBackground(Tools.pillButton(this, 44, true));
-        btn2.setOnClickListener(v -> doTranslate("en", "zh-CN"));
-        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
-        lp2.setMargins(0, dp(8), 0, 0);
-        btn2.setLayoutParams(lp2);
-        root.addView(btn2);
-
-        root.addView(spacer(16));
         output = new TextView(this);
-        output.setText("结果");
+        output.setText("结果会显示在这里，长按可复制");
         output.setTextSize(15);
         output.setTextColor(Tools.textColor(this));
-        output.setPadding(dp(12), dp(12), dp(12), dp(12));
+        output.setLineSpacing(dp(3), 1f);
+        output.setPadding(dp(14), dp(14), dp(14), dp(14));
         android.graphics.drawable.GradientDrawable obg = new android.graphics.drawable.GradientDrawable();
         obg.setColor(Tools.cardColor(this));
         obg.setCornerRadius(dp(12));
         output.setBackground(obg);
+        output.setOnLongClickListener(v -> {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("translate", output.getText()));
+            Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show();
+            return true;
+        });
         root.addView(output);
 
         setContentView(sv);
     }
 
+    private final java.util.HashMap<String, String> cache = new java.util.HashMap<>();
+
     private void doTranslate(String from, String to) {
         String text = input.getText().toString().trim();
-        if (text.isEmpty()) { Toast.makeText(this, "输入文本", Toast.LENGTH_SHORT).show(); return; }
+        if (TextUtils.isEmpty(text)) {
+            Toast.makeText(this, "输入文本", Toast.LENGTH_SHORT).show();
+            return;
+        }
         output.setText("翻译中…");
         new Thread(() -> {
-            String result = null;
-            String lastErr = null;
-            for (int i = 0; i < 2 && result == null; i++) {
-                try {
-                    if (i == 0) {
-                        String api = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
-                                + from + "&tl=" + to + "&dt=t&q=" + URLEncoder.encode(text, "UTF-8");
-                        String body = get(api);
-                        result = parseGoogleTranslate(body);
-                    } else {
-                        String api = "https://api.mymemory.translated.net/get?q="
-                                + URLEncoder.encode(text, "UTF-8")
-                                + "&langpair=" + from + "|" + to;
-                        String body = get(api);
-                        org.json.JSONObject jo = new org.json.JSONObject(body);
-                        String t = jo.getJSONObject("responseData").optString("translatedText", "");
-                        if (t.length() > 0 && !t.contains("QUERY LENGTH LIMIT")) result = t;
-                    }
-                } catch (Throwable e) {
-                    lastErr = e.getClass().getSimpleName();
+            String result;
+            if (text.length() > 450) {
+                StringBuilder all = new StringBuilder();
+                for (int i = 0; i < text.length(); i += 450) {
+                    String part = text.substring(i, Math.min(text.length(), i + 450));
+                    String r = translateOnce(part, from, to);
+                    if (r == null) { all = null; break; }
+                    all.append(r);
+                    update("翻译中… " + Math.min(100, (i + 450) * 100 / text.length()) + "%");
                 }
+                result = all == null ? null : all.toString();
+            } else {
+                result = translateOnce(text, from, to);
             }
-            if (result == null) {
-                result = "翻译服务暂不可用，请检查网络后重试";
-            }
-            final String r = result;
+            final String r = result == null
+                    ? "翻译服务暂不可用。\n\n已尝试：MyMemory / Google / Lingva。\n请检查网络后重试，或换短一点的句子。"
+                    : result;
             h.post(() -> output.setText(r));
         }).start();
     }
 
-    private String get(String api) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(api).openConnection();
-        c.setConnectTimeout(12000);
-        c.setReadTimeout(12000);
-        c.setRequestProperty("User-Agent", "Mozilla/5.0");
-        BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-        StringBuilder sb = new StringBuilder();
-        String line;
-        while ((line = br.readLine()) != null) sb.append(line);
-        br.close();
-        return sb.toString();
+    private void update(String s) {
+        h.post(() -> output.setText(s));
     }
 
-    private String parseGoogleTranslate(String json) {
+    private String translateOnce(String text, String from, String to) {
+        String cacheKey = from + "|" + to + "|" + text;
+        String cached = cache.get(cacheKey);
+        if (cached != null) return cached;
+
+        // 1) MyMemory：国内直连最稳，优先走它
         try {
-            // 返回: [[["译文","原文",...],...],null,"zh-CN",...]
-            // 提取所有段的译文拼接
-            StringBuilder sb = new StringBuilder();
-            int idx = 0;
-            while (true) {
-                int p1 = json.indexOf("[[[\"", idx);
-                if (p1 < 0) p1 = json.indexOf("[[\"", idx);
-                if (p1 < 0) break;
-                int start = p1 + 3;
-                // 跳过开始引号
-                if (start < json.length() && json.charAt(start) == '"') start++;
-                int end = json.indexOf("\"", start);
-                if (end < 0) break;
-                sb.append(json, start, end);
-                idx = end + 1;
-                // 每段后面应该是 ,"原文", 找下一段
-                int next = json.indexOf("[[[\"", idx);
-                if (next < 0) break;
+            String api = "https://api.mymemory.translated.net/get?q="
+                    + URLEncoder.encode(text, "UTF-8")
+                    + "&langpair=" + from + "|" + to;
+            JSONObject jo = new JSONObject(get(api));
+            String t = jo.getJSONObject("responseData").optString("translatedText", "");
+            if (!t.isEmpty() && !t.contains("QUERY LENGTH LIMIT")
+                    && !t.contains("INVALID LANGUAGE PAIR")) {
+                cache.put(cacheKey, t);
+                return t;
             }
-            if (sb.length() > 0) return sb.toString();
-        } catch (Exception ignored) {}
-        return json.length() > 200 ? json.substring(0, 200) : json;
+        } catch (Exception ignored) {
+        }
+        // 2) Google
+        try {
+            String api = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
+                    + from + "&tl=" + to + "&dt=t&q=" + URLEncoder.encode(text, "UTF-8");
+            String body = get(api);
+            if (body != null && body.startsWith("[[")) {
+                JSONArray arr = new JSONArray(body).getJSONArray(0);
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < arr.length(); i++) {
+                    sb.append(arr.getJSONArray(i).optString(0, ""));
+                }
+                if (sb.length() > 0) {
+                    cache.put(cacheKey, sb.toString());
+                    return sb.toString();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        // 3) Lingva
+        try {
+            String api = "https://lingva.ml/api/v1/" + from + "/" + to + "/"
+                    + URLEncoder.encode(text, "UTF-8");
+            JSONObject jo = new JSONObject(get(api));
+            String t = jo.optString("translation", "");
+            if (!t.isEmpty()) {
+                cache.put(cacheKey, t);
+                return t;
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
-    private int dp(int v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
-    private View spacer(int h) { View v = new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(1, dp(h))); return v; }
+    private String get(String api) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(api).openConnection();
+            c.setConnectTimeout(4500);
+            c.setReadTimeout(5000);
+            c.setRequestProperty("User-Agent", "Mozilla/5.0");
+            if (c.getResponseCode() != 200) {
+                c.disconnect();
+                return null;
+            }
+            BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line);
+            br.close();
+            c.disconnect();
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
+
+    private View spacer(int h) {
+        View v = new View(this);
+        v.setLayoutParams(new LinearLayout.LayoutParams(1, dp(h)));
+        return v;
+    }
 }

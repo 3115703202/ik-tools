@@ -30,8 +30,13 @@ public class SplashActivity extends Activity {
         super.onCreate(savedInstanceState);
         if (Build.VERSION.SDK_INT >= 21) {
             getWindow().setStatusBarColor(0xFF0A0F1E);
-            getWindow().getDecorView().setSystemUiVisibility(
-                    getWindow().getDecorView().getSystemUiVisibility() & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+            getWindow().setNavigationBarColor(0xFF04050A);
+            int flags = getWindow().getDecorView().getSystemUiVisibility()
+                    & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) {
+                flags &= ~android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            getWindow().getDecorView().setSystemUiVisibility(flags);
         }
         buildUi();
         handler.postDelayed(new Runnable() {
@@ -40,7 +45,7 @@ public class SplashActivity extends Activity {
                 startActivity(new Intent(SplashActivity.this, MainActivity.class));
                 finish();
             }
-        }, 1400);
+        }, 850);
     }
 
     private void buildUi() {
@@ -85,13 +90,29 @@ public class SplashActivity extends Activity {
         col.addView(spacer(4));
 
         TextView ver = new TextView(this);
-        ver.setText("26 合 1 实用工具 · 永久免费无广告");
+        ver.setText(Tools.ALL.length + " 项工具 · 永久免费无广告");
         ver.setTextSize(12);
         ver.setTextColor(Color.rgb(160, 170, 190));
         ver.setGravity(Gravity.CENTER);
         col.addView(ver);
 
         setContentView(root);
+        // 开屏动效：光斑淡入、LOGO 回弹、文字上浮，避免硬切
+        glow.setAlpha(0f);
+        glow.animate().alpha(1f).setDuration(900).start();
+        icon.setAlpha(0f);
+        icon.setScaleX(0.72f);
+        icon.setScaleY(0.72f);
+        icon.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(560)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.1f)).start();
+        name.setAlpha(0f);
+        name.setTranslationY(dp(14));
+        name.animate().alpha(1f).translationY(0f).setStartDelay(180).setDuration(420)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        ver.setAlpha(0f);
+        ver.setTranslationY(dp(8));
+        ver.animate().alpha(1f).translationY(0f).setStartDelay(300).setDuration(380)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
     private android.graphics.drawable.Drawable logoGlass() {

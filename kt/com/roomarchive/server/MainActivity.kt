@@ -1,0 +1,509 @@
+package com.roomarchive.server
+
+import android.content.ClipboardManager
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.roomarchive.server.ui.GlassCard
+import com.roomarchive.server.ui.IKApp
+import com.roomarchive.server.ui.IKTheme
+import com.roomarchive.server.ui.PillShape
+import com.roomarchive.server.ui.Tab
+import com.roomarchive.server.ui.Tok
+
+/**
+ * 主界面宿主（Kotlin + Compose）。
+ * 从 legacy_ref/MainActivity.java 逐项移植：公告弹窗 / 自动检查更新 / Shizuku 检测与补授权 /
+ * 剪贴板链接识别 / 深色状态栏导航栏；弹窗用 Compose 深色玻璃重画，文案与按钮行为与旧版一致。
+ */
+class MainActivity : ComponentActivity() {
+
+    private class HostState {
+        var notice by mutableStateOf(false)
+        var updateResult by mutableStateOf<UpdateChecker.Result?>(null)
+        var shizukuAsk by mutableStateOf(false)
+        var clipText by mutableStateOf<String?>(null)
+        var downloading by mutableStateOf(false)
+        var progress by mutableStateOf(0)
+        var lastModule by mutableStateOf("")
+    }
+
+    private lateinit var host: HostState
+    private var epoch = 0
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Tok.setDarkMode(Tools.isDark(this))
+        Tools.applyStatusBar(this)
+        epoch = Tools.themeEpoch(this)
+        App.resumeCheck()
+
+        host = HostState()
+        host.lastModule = P0.lastModule(this)
+        val sp = getSharedPreferences("ik", MODE_PRIVATE)
+        // 首次安装弹一次公告（旧逻辑：noticed_v316 标记）
+        host.notice = !sp.getBoolean("noticed_v316", false)
+
+        setContent {
+            IKTheme {
+                IKApp(startTab = tabFromIntent(intent), lastModule = host.lastModule)
+
+                if (host.notice) {
+                    NoticeDialog(onDismiss = {
+                        host.notice = false
+                        sp.edit().putBoolean("noticed_v316", true).apply()
+                    })
+                }
+                host.updateResult?.let { res ->
+                    UpdateDialog(
+                        result = res,
+                        onDismiss = { host.updateResult = null },
+                        onUpdate = { startDownload(UpdateChecker.effectiveApkUrl(res)) }
+                    )
+                }
+                if (host.shizukuAsk) {
+                    ShizukuAskDialog(onDismiss = { host.shizukuAsk = false })
+                }
+                host.clipText?.let { ct ->
+                    ClipDialog(text = ct, onDismiss = { host.clipText = null })
+                }
+                if (host.downloading) {
+                    DownloadDialog(progress = host.progress)
+                }
+            }
+        }
+
+        // 后台拉取最新公告，有新版本公告再弹一次
+        NoticeCenter.fetch(this) {
+            runOnUiThread {
+                if (NoticeCenter.shouldShow(this)) {
+                    host.notice = true
+                    NoticeCenter.markShown(this)
+                }
+            }
+        }
+        autoCheckUpdate()
+    }
+
+    /** 旧 Java 页底部导航会带 tab / scroll_ent 回来，这里映射到 Compose 对应页签。 */
+    private fun tabFromIntent(i: Intent?): Tab {
+        if (i?.getBooleanExtra("scroll_ent", false) == true) return Tab.Games
+        return when (i?.getStringExtra("tab")?.lowercase()) {
+            "tools" -> Tab.Tools
+            "fav", "favorites" -> Tab.Fav
+            "games", "game" -> Tab.Games
+            "mine", "user" -> Tab.Mine
+            else -> Tab.Home
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.hasExtra("tab") || intent.hasExtra("scroll_ent")) {
+            recreate()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Tools.applyStatusBar(this)
+        Presence.ping(this)
+        // 从 P0 功能页回来时刷新“继续上次”卡片；CUR 模块已是 MainActivity 自身，不会覆盖记录。
+        host.lastModule = P0.lastModule(this)
+        // 主题版本号变化（深浅色切换）→ 重建界面
+        val now = Tools.themeEpoch(this)
+        if (now != epoch) {
+            epoch = now
+            recreate()
+            return
+        }
+        checkClipboardForLink()
+        checkShizukuStatus()
+    }
+
+    // ================= 旧逻辑移植 =================
+
+    private fun myVersion(): String = try {
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
+    } catch (_: Throwable) {
+        "?"
+    }
+
+    /** 启动后静默检查更新：发现新版本弹窗，不打扰其它操作（旧 autoCheckUpdate） */
+    private fun autoCheckUpdate() {
+        Handler(Looper.getMainLooper()).postDelayed({
+            Thread {
+                val r = try {
+                    UpdateChecker.check(UpdateChecker.defaultUrl(this), myVersion())
+                } catch (_: Throwable) {
+                    return@Thread
+                }
+                if (r.error != null || r.code <= 0) return@Thread
+                val cur = try {
+                    packageManager.getPackageInfo(packageName, 0).versionCode
+                } catch (_: Throwable) {
+                    return@Thread
+                }
+                if (r.code <= cur) return@Thread
+                runOnUiThread { host.updateResult = r }
+            }.start()
+        }, 3000)
+    }
+
+    /** 下载更新包 → 调系统安装器（旧 startDownload） */
+    private fun startDownload(apkUrl: String) {
+        host.downloading = true
+        host.progress = 0
+        Thread {
+            val apk = try {
+                UpdateChecker.download(this, apkUrl, myVersion()) { p ->
+                    if (p >= 0) runOnUiThread { host.progress = p }
+                }
+            } catch (_: Throwable) {
+                null
+            }
+            runOnUiThread {
+                host.downloading = false
+                if (apk != null) {
+                    try {
+                        UpdateChecker.install(this, apk)
+                    } catch (_: Throwable) {
+                        Toast.makeText(
+                            this,
+                            "无法打开安装器：请在系统设置中允许安装未知应用",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                } else {
+                    Toast.makeText(this, "下载失败，请检查网络后重试", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
+    /** Shizuku 主动检测：binder 拉取放后台线程，避免启动时卡 UI。 */
+    private fun checkShizukuStatus() {
+        Thread {
+            try {
+                ShizukuManager.requestBinderFromManager(applicationContext)
+                if (ShizukuManager.isConnected()) {
+                    if (!ShizukuManager.isAuthorized()) App.autoRequestPermission()
+                } else {
+                    val sp = getSharedPreferences("ik", MODE_PRIVATE)
+                    val asked = sp.getBoolean("shizuku_asked", false)
+                    if (!asked && ShizukuManager.isShizukuInstalled(applicationContext)) {
+                        sp.edit().putBoolean("shizuku_asked", true).apply()
+                        runOnUiThread { host.shizukuAsk = true }
+                    }
+                }
+            } catch (_: Throwable) {
+            }
+        }.start()
+    }
+
+    /** 剪贴板链接识别：复制分享链接就弹窗问要不要解析（旧 checkClipboardForLink） */
+    private fun checkClipboardForLink() {
+        try {
+            val cm = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+            if (!cm.hasPrimaryClip()) return
+            val cd = cm.primaryClip ?: return
+            if (cd.itemCount == 0) return
+            val text = cd.getItemAt(0).text?.toString()?.trim().orEmpty()
+            if (text.isEmpty()) return
+            val isLink = text.startsWith("http://") || text.startsWith("https://")
+                || text.startsWith("magnet:") || text.startsWith("thunder://")
+            if (!isLink) return
+            val sp = getSharedPreferences("ik", MODE_PRIVATE)
+            val last = sp.getString("last_clip", "") ?: ""
+            if (last == text) return
+            sp.edit().putString("last_clip", text).apply()
+            host.clipText = text
+        } catch (_: Throwable) {
+        }
+    }
+}
+
+// ================= Compose 深色玻璃弹窗 =================
+
+@Composable
+private fun GlassDialogShell(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .clip(RoundedCornerShape(Tok.rSheet))
+                .background(Tok.card)
+                .padding(22.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun DialogPrimaryButton(text: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(PillShape)
+            .background(Brush.horizontalGradient(listOf(Tok.accent, Tok.accentDeep)))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, color = Color.White, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun DialogGhostButton(text: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .clip(PillShape)
+            .background(Tok.glass)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, color = Tok.sub, fontSize = Tok.fsBody)
+    }
+}
+
+/** 公告弹窗：图标块 + 名称/版本 + 标题/正文/时间 + GitHub 链接（旧 showNoticeDialog 文案兜底） */
+@Composable
+private fun NoticeDialog(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val title = NoticeCenter.title(ctx).ifEmpty { "本软件永久免费 · 无广告 · 无收费" }
+    val body = NoticeCenter.body(ctx).ifEmpty { "如遇到收费、卡密，是诈骗软件，请勿相信！" }
+    val time = NoticeCenter.time(ctx).ifEmpty {
+        "v4.5.47：扫码取景修复 + 更新兜底版本码修正 + 相机/下载续传加固"
+    }
+    val version = try {
+        ctx.packageManager.getPackageInfo(ctx.packageName, 0).let { "${it.versionName ?: "?"} / ${it.versionCode}" }
+    } catch (_: Throwable) {
+        "?"
+    }
+    GlassDialogShell(onDismiss) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF6366F1), Color(0xFF8B5CF6)))),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("IK", color = Color.White, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
+            }
+            Column(Modifier.padding(start = 14.dp)) {
+                Text(Brand.name(ctx), fontSize = Tok.fsH, fontWeight = FontWeight.Bold, color = Tok.text)
+                Text(version, color = Tok.sub, fontSize = Tok.fsSub)
+            }
+        }
+        Box(Modifier.height(14.dp))
+        Text(title, color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.Bold)
+        Box(Modifier.height(6.dp))
+        Text(body, color = Tok.danger, fontSize = Tok.fsSub)
+        Box(Modifier.height(10.dp))
+        Text(time, color = Tok.sub, fontSize = Tok.fsSub)
+        Box(Modifier.height(12.dp))
+        Text(
+            "在 GitHub 查看项目与最新版本",
+            color = Tok.accentSoft,
+            fontSize = Tok.fsBody,
+            modifier = Modifier.clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {
+                try {
+                    ctx.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/3115703202/ik-tools"))
+                    )
+                } catch (_: Throwable) {
+                }
+            }
+        )
+        Box(Modifier.height(18.dp))
+        DialogPrimaryButton("知道了", onDismiss)
+    }
+}
+
+/** 更新弹窗：标题版本 + 更新说明 + 立即更新 / 稍后（旧 showUpdateDialog） */
+@Composable
+private fun UpdateDialog(
+    result: UpdateChecker.Result,
+    onDismiss: () -> Unit,
+    onUpdate: () -> Unit
+) {
+    GlassDialogShell(onDismiss) {
+        Text(
+            "发现新版本 v${result.version}",
+            color = Tok.text,
+            fontSize = Tok.fsH,
+            fontWeight = FontWeight.Bold
+        )
+        Box(Modifier.height(10.dp))
+        Text(
+            result.note.ifEmpty { "点击下载并安装" },
+            color = Tok.sub,
+            fontSize = Tok.fsBody
+        )
+        Box(Modifier.height(18.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) { DialogGhostButton("稍后", onDismiss) }
+            Box(Modifier.weight(1f)) {
+                DialogPrimaryButton("立即更新", onUpdate)
+            }
+        }
+    }
+}
+
+/** Shizuku 未运行引导弹窗（旧 checkShizukuStatus 弹窗） */
+@Composable
+private fun ShizukuAskDialog(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    GlassDialogShell(onDismiss) {
+        Text("Shizuku 未运行", color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
+        Box(Modifier.height(10.dp))
+        Text(
+            "强制卸载/停用等高级功能需要 Shizuku 授权。\n\n请打开 Shizuku App 并启动服务（无线调试或ADB）。",
+            color = Tok.sub,
+            fontSize = Tok.fsBody
+        )
+        Box(Modifier.height(18.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) { DialogGhostButton("以后再说", onDismiss) }
+            Box(Modifier.weight(1f)) {
+                DialogPrimaryButton("去开启") {
+                    try { ShizukuManager.openShizuku(ctx) } catch (_: Throwable) { }
+                    onDismiss()
+                }
+            }
+        }
+    }
+}
+
+/** 剪贴板链接弹窗（旧 checkClipboardForLink 弹窗） */
+@Composable
+private fun ClipDialog(text: String, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val shown = if (text.length > 60) text.substring(0, 60) + "…" else text
+    GlassDialogShell(onDismiss) {
+        Text("检测到分享链接", color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
+        Box(Modifier.height(10.dp))
+        Text("要打开网盘解析吗？\n\n$shown", color = Tok.sub, fontSize = Tok.fsBody)
+        Box(Modifier.height(18.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) { DialogGhostButton("忽略", onDismiss) }
+            Box(Modifier.weight(1f)) {
+                DialogPrimaryButton("去解析") {
+                    try {
+                        ctx.startActivity(Intent(ctx, NetDiskActivity::class.java))
+                    } catch (_: Throwable) {
+                    }
+                    onDismiss()
+                }
+            }
+        }
+    }
+}
+
+/** 下载进度弹窗（新版玻璃卡片，百分比 + 进度条） */
+@Composable
+private fun DownloadDialog(progress: Int) {
+    Dialog(
+        onDismissRequest = { },
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
+    ) {
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(Tok.rSheet)
+        ) {
+            Column(
+                Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("正在下载更新", color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
+                Box(Modifier.height(6.dp))
+                Text(
+                    if (progress > 0) "已下载 $progress%" else "正在连接下载服务器…",
+                    color = Tok.sub,
+                    fontSize = Tok.fsSub
+                )
+                Box(Modifier.height(18.dp))
+                Text(
+                    if (progress > 0) "$progress%" else "连接中…",
+                    color = Tok.accentSoft,
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Box(Modifier.height(14.dp))
+                LinearProgressIndicator(
+                    progress = { progress.coerceIn(0, 100) / 100f },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(Tok.rPill)),
+                    color = Tok.accent,
+                    trackColor = Tok.glassEdge
+                )
+                Box(Modifier.height(14.dp))
+                Text(
+                    "下载完成后会自动打开系统安装器\n请保持页面打开，不要退出",
+                    color = Tok.dim,
+                    fontSize = 11.sp,
+                    lineHeight = 17.sp,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}

@@ -143,15 +143,15 @@ public class MediaLabActivity extends BaseActivity {
         preview.setVisibility(android.view.View.GONE);
         durationMs = 0;
         try { mime = getContentResolver().getType(src); } catch (Throwable ignored) {}
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
         try {
-            MediaMetadataRetriever r = new MediaMetadataRetriever();
             r.setDataSource(this, src);
             if (kind == 1) {
                 BitmapFactory.Options o = new BitmapFactory.Options();
                 o.inJustDecodeBounds = true;
-                InputStream in = getContentResolver().openInputStream(src);
-                BitmapFactory.decodeStream(in, null, o);
-                in.close();
+                try (InputStream in = getContentResolver().openInputStream(src)) {
+                    BitmapFactory.decodeStream(in, null, o);
+                }
                 info.setText("图片 · " + o.outWidth + "×" + o.outHeight + " · " + sizeText());
             } else if (kind == 2) {
                 String d = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
@@ -166,17 +166,16 @@ public class MediaLabActivity extends BaseActivity {
                 durationMs = d == null ? 0 : Long.parseLong(d);
                 info.setText("音频 · " + MediaTrimmer.durationText(durationMs) + " · " + sizeText());
             }
-            r.release();
         } catch (Throwable t) {
             info.setText("读不出来：" + t.getMessage());
+        } finally {
+            try { r.release(); } catch (Throwable ignored) {}
         }
         if (kind == 1) {
-            try {
-                InputStream in = getContentResolver().openInputStream(src);
+            try (InputStream in = getContentResolver().openInputStream(src)) {
                 BitmapFactory.Options o = new BitmapFactory.Options();
                 o.inSampleSize = 4;
                 Bitmap bm = BitmapFactory.decodeStream(in, null, o);
-                in.close();
                 preview.setImageBitmap(bm);
                 preview.setVisibility(android.view.View.VISIBLE);
             } catch (Throwable ignored) {}
@@ -206,13 +205,11 @@ public class MediaLabActivity extends BaseActivity {
     }
 
     private String sizeText() {
-        try {
-            Cursor c = getContentResolver().query(src,
-                    new String[]{OpenableColumns.SIZE}, null, null, null);
-            if (c != null) {
-                long s = c.moveToFirst() ? c.getLong(0) : 0;
-                c.close();
-                if (s > 0) return String.format("%.1f MB", s / 1048576.0);
+        try (Cursor c = getContentResolver().query(src,
+                new String[]{OpenableColumns.SIZE}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                long s = c.getLong(0);
+                if (s > 0) return String.format(java.util.Locale.US, "%.1f MB", s / 1048576.0);
             }
         } catch (Throwable ignored) {}
         return "大小未知";
@@ -227,32 +224,35 @@ public class MediaLabActivity extends BaseActivity {
     private void convertImage(String fmt) {
         if (src == null) return;
         new Thread(() -> {
+            Bitmap bm = null;
             try {
-                InputStream in = getContentResolver().openInputStream(src);
                 BitmapFactory.Options o = new BitmapFactory.Options();
                 o.inJustDecodeBounds = true;
-                BitmapFactory.decodeStream(in, null, o);
-                in.close();
+                try (InputStream in = getContentResolver().openInputStream(src)) {
+                    BitmapFactory.decodeStream(in, null, o);
+                }
                 int sample = 1;
                 int max = Math.max(o.outWidth, o.outHeight);
                 while (max / sample > 4096) sample *= 2;
-                in = getContentResolver().openInputStream(src);
                 BitmapFactory.Options o2 = new BitmapFactory.Options();
                 o2.inSampleSize = sample;
-                Bitmap bm = BitmapFactory.decodeStream(in, null, o2);
-                in.close();
+                try (InputStream in = getContentResolver().openInputStream(src)) {
+                    bm = BitmapFactory.decodeStream(in, null, o2);
+                }
                 if (bm == null) throw new Exception("图片解码失败");
                 Bitmap.CompressFormat cf = fmt.equals("png") ? Bitmap.CompressFormat.PNG
                         : fmt.equals("webp") ? (android.os.Build.VERSION.SDK_INT >= 30
                         ? Bitmap.CompressFormat.WEBP_LOSSY : Bitmap.CompressFormat.WEBP)
                         : Bitmap.CompressFormat.JPEG;
                 File f = outFile("转换_" + System.currentTimeMillis() + "." + fmt);
-                FileOutputStream fos = new FileOutputStream(f);
-                bm.compress(cf, 92, fos);
-                fos.close();
+                try (FileOutputStream fos = new FileOutputStream(f)) {
+                    bm.compress(cf, 92, fos);
+                }
                 uiToast("完成：" + f.getAbsolutePath());
             } catch (Throwable t) {
                 uiToast("转换失败：" + t.getMessage());
+            } finally {
+                if (bm != null && !bm.isRecycled()) bm.recycle();
             }
         }).start();
     }

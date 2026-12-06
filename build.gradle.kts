@@ -1,0 +1,167 @@
+import org.gradle.api.GradleException
+import org.gradle.api.tasks.Copy
+
+plugins {
+    id("com.android.application") version "9.1.0"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
+}
+
+android {
+    namespace = "com.roomarchive.server"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.roomarchive.server"
+        minSdk = 24
+        targetSdk = 33
+        versionCode = 361
+        versionName = "5.5.20"
+        multiDexEnabled = true
+        ndk {
+            // 仅保留真机常用 ABI；剔除 x86 / x86_64（避免混入 androidx.graphics.path 等 x86 so）
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+    }
+
+    sourceSets["main"].apply {
+        manifest.srcFile("AndroidManifest.xml")
+        java.srcDirs("src", "src_extra")
+        kotlin.srcDirs("kt")
+        res.srcDirs("res")
+        assets.srcDirs("build-assets")
+        jniLibs.srcDirs("build-jni")
+    }
+
+    buildFeatures { compose = true }
+
+    signingConfigs {
+        create("ik") {
+            storeFile = file("keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
+    buildTypes {
+        release {
+            // 有 JS 桥 / 反射 / Shizuku，全量混淆风险高；不开 R8，也不做资源压缩
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("ik")
+        }
+        debug { signingConfig = signingConfigs.getByName("ik") }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint { abortOnError = false }
+
+    packaging {
+        resources.excludes += setOf("META-INF/*", "META-INF/versions/**", "**/module-info.class")
+        jniLibs.useLegacyPackaging = true
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 资源 / 原生库任务化
+// 旧 build.sh 里手工 cp 到 build-assets/、build-jni/ 的步骤改为 Gradle 任务：
+// 打包前由任务按白名单生成，clean 后一条命令可完整重建。
+// ---------------------------------------------------------------------------
+
+/** assets 打包白名单（与旧 build.sh 第 32-35 行严格一致，共 19 项 + 黄历分年目录） */
+val assetWhitelist = listOf(
+    // 本体只留“打开就能用”的小资源；大资源全部走扩展包。
+    "plugin_placeholder.html",
+    "admin.html", "playcmd.html", "adblock_rules.json",
+    // 世界大战必须内置，不能再依赖插件目录；插件缺文件时入口会直接退出
+    "worldwar.html", "worldwar.data.js", "worldwar.engine.js", "ik-orient.js"
+)
+
+val generateBuildAssets by tasks.registering(Copy::class) {
+    description = "按白名单把本体必需的小资源复制到 build-assets/"
+    group = "ik"
+    from("assets")
+    into("build-assets")
+    include(assetWhitelist)
+    include("LICENSE", "NOTICE", "OPEN_SOURCE.md")
+    doFirst {
+        // 清理旧产物，避免上一次构建残留的文件被打进 APK
+        file("build-assets").deleteRecursively()
+        assetWhitelist.forEach { name ->
+            val src = file("assets/$name")
+            if (!src.isFile) throw GradleException("缺少白名单资源 assets/$name")
+        }
+    }
+}
+
+val generateBuildJni by tasks.registering {
+    description = "按 ABI 组装 build-jni/（含 arm64 的 libllama-cli.so，由 assets/llama-cli 改名进入）"
+    group = "ik"
+
+    val jniRoot = layout.projectDirectory.dir("build-jni")
+    val lgJni = layout.projectDirectory.dir("libs/liquidglass/ex/jni")
+    val tfJni = layout.projectDirectory.dir("libs/ext/tflite/jni")
+    val llamaCli = layout.projectDirectory.file("assets/llama-cli")
+
+    outputs.dir(jniRoot)
+
+    doLast {
+        val abis = listOf("arm64-v8a", "armeabi-v7a")
+        // 清理旧产物，避免残留上一次构建的 so
+        jniRoot.asFile.deleteRecursively()
+
+        for (abi in abis) {
+            val outDir = jniRoot.dir(abi).asFile
+            outDir.mkdirs()
+
+            val gauss = lgJni.dir(abi).file("libnativegauss.so").asFile
+            val tflite = tfJni.dir(abi).file("libtensorflowlite_jni.so").asFile
+            listOf(gauss, tflite).forEach { f ->
+                if (!f.isFile) throw GradleException("缺少原生库 ${f.path}")
+                f.copyTo(outDir.resolve(f.name), overwrite = true)
+            }
+        }
+
+        // llama-cli 是可执行内核：Android 10+ 禁止执行应用数据目录文件，
+        // 必须作为 arm64-v8a 的原生库 libllama-cli.so 进 jniLibs，不能再当 asset 打包。
+        if (!llamaCli.asFile.isFile) throw GradleException("缺少 assets/llama-cli")
+        val llamaOut = jniRoot.dir("arm64-v8a").file("libllama-cli.so").asFile
+        llamaCli.asFile.copyTo(llamaOut, overwrite = true)
+        llamaOut.setExecutable(true)
+    }
+}
+
+// 打包流程前保证生成任务已执行（mergeAssets / mergeJniLibFolders 依赖）
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(generateBuildAssets, generateBuildJni)
+}
+
+// clean 时一并删除任务生成的目录
+tasks.named("clean") {
+    delete("build-assets", "build-jni")
+}
+
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2024.09.03"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-core")
+    implementation("androidx.activity:activity-compose:1.9.2")
+    implementation("androidx.core:core-ktx:1.13.1")
+
+    // shizuku / shared jar 与 src_extra 下的 rikka/shizuku、rikka/sui 源码完全重叠，
+    // 不再作为依赖引入（避免 mergeDexRelease duplicate classes）；对应类由源码编译。
+    // aidl 接口 jar（moe.shizuku.server.*）源码侧没有，保留。
+    implementation(files("libs/ext/aidl/classes.jar"))
+    implementation(files("libs/ext/zxing-core-3.5.3.jar"))
+    implementation(files("libs/liquidglass/ex/classes.jar"))
+    implementation(files("libs/ext/tflite/classes.jar"))
+    implementation(files("libs/ext/tflite-api/classes.jar"))
+    implementation(files("libs/jsch-0.1.55.jar"))
+    implementation(files("libs/zip4j-2.11.5.jar"))
+}

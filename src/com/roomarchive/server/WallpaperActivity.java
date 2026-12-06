@@ -82,7 +82,7 @@ public class WallpaperActivity extends BaseActivity {
         root.addView(spacer(12));
 
         TextView note = new TextView(this);
-        note.setText("3D 壁纸说明：\n· 选择图片后保存为 3D 壁纸素材，再打开系统动态壁纸列表，选中「IK 3D壁纸」启用\n· 启用后在桌面左右滑动、手机倾斜时，画面会产生景深 3D 跟随效果\n· 想换图：重新在本页选图即可，效果自动更新");
+        note.setText("3D 壁纸说明：\n· 选择图片后保存为 3D 壁纸素材，再打开系统动态壁纸列表，选中「IK 3D 壁纸」启用\n· 启用后在桌面左右滑动、手机倾斜时，画面会产生景深 3D 跟随效果\n· 想换图：重新在本页选图即可，效果自动更新");
         note.setTextSize(12);
         note.setTextColor(Tools.subTextColor(this));
         root.addView(note);
@@ -150,13 +150,47 @@ public class WallpaperActivity extends BaseActivity {
                         case 1: flag = WallpaperManager.FLAG_LOCK; break;
                         default: flag = WallpaperManager.FLAG_SYSTEM | WallpaperManager.FLAG_LOCK; break;
                     }
-                    applyWallpaper(bm, flag);
+                    chooseEffect(bm, flag);
                 }
             });
             b.show();
         } catch (Exception e) {
             Toast.makeText(this, "读取图片失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
         }
+    }
+
+    /** 设壁纸前可选：原图 / 模糊 / 暗化 / 模糊+暗化 */
+    private void chooseEffect(final Bitmap bm, final int flag) {
+        final String[] fx = {"原图", "模糊", "暗化 25%", "模糊 + 暗化"};
+        new AlertDialog.Builder(this)
+                .setTitle("画面效果")
+                .setItems(fx, (d, i) -> {
+                    Bitmap out = bm;
+                    try {
+                        if (i == 1 || i == 3) out = blur(out);
+                        if (i == 2 || i == 3) out = dim(out, 0.25f);
+                    } catch (Throwable ignored) { out = bm; }
+                    applyWallpaper(out, flag);
+                    if (out != bm && !out.isRecycled() && !bm.isRecycled()) bm.recycle();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    /** 缩放到 1/10 再放大，得到廉价但可用的模糊 */
+    private Bitmap blur(Bitmap src) {
+        int w = Math.max(1, src.getWidth() / 10), h = Math.max(1, src.getHeight() / 10);
+        Bitmap small = Bitmap.createScaledBitmap(src, w, h, true);
+        Bitmap back = Bitmap.createScaledBitmap(small, src.getWidth(), src.getHeight(), true);
+        if (small != back) small.recycle();
+        return back;
+    }
+
+    private Bitmap dim(Bitmap src, float ratio) {
+        Bitmap out = src.copy(Bitmap.Config.ARGB_8888, true);
+        android.graphics.Canvas c = new android.graphics.Canvas(out);
+        c.drawColor(android.graphics.Color.argb((int) (255 * ratio), 0, 0, 0));
+        return out;
     }
 
     private void applyWallpaper(Bitmap bm, int which) {
@@ -189,7 +223,7 @@ public class WallpaperActivity extends BaseActivity {
 
             AlertDialog.Builder b = new AlertDialog.Builder(this);
             b.setTitle("3D 壁纸素材已就绪");
-            b.setMessage("现在打开系统动态壁纸列表，选择「IK 3D壁纸」即可启用。\n启用后滑动桌面、倾斜手机就有 3D 效果。\n\n以后想换图：重新在本页选一张图即可。");
+            b.setMessage("现在打开系统动态壁纸列表，选择「IK 3D 壁纸」即可启用。\n启用后滑动桌面、倾斜手机就有 3D 效果。\n\n以后想换图：重新在本页选一张图即可。");
             b.setPositiveButton("去启用", new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface d, int w) {
@@ -203,7 +237,7 @@ public class WallpaperActivity extends BaseActivity {
         }
     }
 
-    /** 打开系统动态壁纸选择器并指向 IK 3D壁纸 */
+    /** 打开系统动态壁纸选择器并指向 IK 3D 壁纸 */
     private void enable3dWallpaper() {
         try {
             ComponentName comp = new ComponentName(this, IKWallpaperService.class);
@@ -211,7 +245,7 @@ public class WallpaperActivity extends BaseActivity {
             it.putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, comp);
             startActivity(it);
         } catch (Exception e) {
-            Toast.makeText(this, "无法直接打开动态壁纸列表，请到 桌面长按 → 壁纸 → 动态壁纸 里选「IK 3D壁纸」",
+            Toast.makeText(this, "无法直接打开动态壁纸列表，请到 桌面长按 → 壁纸 → 动态壁纸 里选「IK 3D 壁纸」",
                     Toast.LENGTH_LONG).show();
         }
     }

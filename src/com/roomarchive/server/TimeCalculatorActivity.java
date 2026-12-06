@@ -26,10 +26,20 @@ public class TimeCalculatorActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        P2.attach(this, "时光计算器");
         calA = Calendar.getInstance();
         calB = Calendar.getInstance();
         calA.add(Calendar.DAY_OF_YEAR, -100);
+        // P2：杀进程后恢复上次两个日期，避免每次都从默认值重选。
+        try {
+            long a = Long.parseLong(P2.get(this, "时光计算器", "a", "0"));
+            long b = Long.parseLong(P2.get(this, "时光计算器", "b", "0"));
+            if (a > 0) calA.setTimeInMillis(a);
+            if (b > 0) calB.setTimeInMillis(b);
+        } catch (Throwable ignored) {}
         buildUi();
+        String last = P2.get(this, "时光计算器", "result", "");
+        if (!last.isEmpty()) result.setText(last);
     }
 
     private void buildUi() {
@@ -100,6 +110,13 @@ public class TimeCalculatorActivity extends BaseActivity {
         result.setBackground(rb);
         root.addView(result);
 
+        Button share = smallButton("分享结果", Tools.accentColor(this));
+        LinearLayout.LayoutParams shareLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        shareLp.topMargin = dp(10);
+        root.addView(share, shareLp);
+        share.setOnClickListener(v -> P2.shareText(this, "时光计算器", result.getText().toString()));
+
         refreshText();
         root.setBackground(Tools.bgWithGlow(this));
         setContentView(scroll);
@@ -134,6 +151,21 @@ public class TimeCalculatorActivity extends BaseActivity {
         sb.append("· 约 ").append(months).append(" 个月\n");
         sb.append("· 约 ").append(days * 24L).append(" 小时\n");
         sb.append("· 约 ").append(days * 24L * 60L).append(" 分钟\n");
+        if (days > 0 && days <= 20000) {
+            Calendar w = Calendar.getInstance();
+            w.setTimeInMillis(Math.min(msA, msB));
+            Calendar end = Calendar.getInstance();
+            end.setTimeInMillis(Math.max(msA, msB));
+            int work = 0, weekend = 0;
+            while (w.getTimeInMillis() <= end.getTimeInMillis()) {
+                int dow = w.get(Calendar.DAY_OF_WEEK);
+                if (dow == Calendar.SATURDAY || dow == Calendar.SUNDAY) weekend++;
+                else work++;
+                w.add(Calendar.DAY_OF_YEAR, 1);
+            }
+            sb.append("\n· 其中工作日约 ").append(work).append(" 天，周末 ").append(weekend).append(" 天");
+            sb.append("\n  （按周一至周五统计，未扣除法定节假日）");
+        }
         if (days > 0) {
             Calendar now = Calendar.getInstance();
             long toNow = now.getTimeInMillis() - msA;
@@ -142,11 +174,17 @@ public class TimeCalculatorActivity extends BaseActivity {
             }
         }
         result.setText(sb.toString());
+        result.setContentDescription(sb.toString());
+        P2.put(this, "时光计算器", "result", sb.toString());
     }
 
     private void refreshText() {
         showA.setText(fmt.format(calA.getTime()));
         showB.setText(fmt.format(calB.getTime()));
+        showA.setContentDescription("日期一 " + showA.getText());
+        showB.setContentDescription("日期二 " + showB.getText());
+        P2.put(this, "时光计算器", "a", String.valueOf(calA.getTimeInMillis()));
+        P2.put(this, "时光计算器", "b", String.valueOf(calB.getTimeInMillis()));
     }
 
     private TextView label(String s) {

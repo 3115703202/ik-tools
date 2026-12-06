@@ -26,7 +26,7 @@ import com.google.zxing.common.HybridBinarizer;
 import java.util.Hashtable;
 
 /** 二维码扫码器：相机实时识别，识别结果可复制 / 打开链接 / 分享 */
-public class QrScanActivity extends Activity implements SurfaceHolder.Callback, Camera.PreviewCallback {
+public class QrScanActivity extends BaseActivity implements SurfaceHolder.Callback, Camera.PreviewCallback {
 
     private Camera camera;
     private SurfaceView preview;
@@ -58,8 +58,12 @@ public class QrScanActivity extends Activity implements SurfaceHolder.Callback, 
         root.setBackgroundColor(0xFF0A0F1E);
 
         preview = new SurfaceView(this);
+        // 之前高度写成 0，SurfaceView 不占位，扫码时只有底部面板、看不到取景画面
         root.addView(preview, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, 0, Gravity.TOP));
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.TOP));
+        android.view.SurfaceHolder sh = preview.getHolder();
+        sh.addCallback(this);
+        sh.setType(android.view.SurfaceHolder.SURFACE_TYPE_PUSH_BUFFERS);
 
         // 底部操作面板（玻璃）
         LinearLayout panel = new LinearLayout(this);
@@ -92,6 +96,18 @@ public class QrScanActivity extends Activity implements SurfaceHolder.Callback, 
         btnRow.addView(btnCopy, rowLp());
         btnRow.addView(btnOpen, rowLp());
         btnRow.addView(btnShare, rowLp());
+        Button btnAlbum = smallBtn("相册");
+        btnAlbum.setOnClickListener(v -> {
+            try {
+                android.content.Intent it = new android.content.Intent(
+                        android.content.Intent.ACTION_GET_CONTENT);
+                it.setType("image/*");
+                startActivityForResult(it, 4102);
+            } catch (Throwable t) {
+                Toast.makeText(this, "打不开相册：" + t.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+        btnRow.addView(btnAlbum, rowLp());
         panel.addView(btnRow);
 
         FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(
@@ -164,6 +180,8 @@ public class QrScanActivity extends Activity implements SurfaceHolder.Callback, 
             if (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
                 Toast.makeText(this, "需要相机权限才能扫码", Toast.LENGTH_LONG).show();
                 finish();
+            } else {
+                startCamera();
             }
         }
     }
@@ -171,16 +189,34 @@ public class QrScanActivity extends Activity implements SurfaceHolder.Callback, 
     @Override
     protected void onResume() {
         super.onResume();
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            startCamera();
+        }
+    }
+
+    /** 权限通过后才开相机；打开失败会释放，避免回到扫码页时相机被占用 */
+    private void startCamera() {
+        if (camera != null) return;
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return;
         try {
             camera = Camera.open();
             Camera.Parameters p = camera.getParameters();
             p.setFocusMode(Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE);
             camera.setParameters(p);
             SurfaceHolder sh = preview.getHolder();
-            sh.addCallback(this);
-            sh.setType(SurfaceHolder.SURFACE_TYPE_PUSH_BUFFERS);
+            if (sh.getSurface().isValid()) {
+                camera.setPreviewDisplay(sh);
+                camera.startPreview();
+                camera.setPreviewCallback(this);
+            }
             scanning = true;
         } catch (Exception e) {
+            if (camera != null) {
+                try { camera.setPreviewCallback(null); } catch (Throwable ignored) {}
+                try { camera.stopPreview(); } catch (Throwable ignored) {}
+                try { camera.release(); } catch (Throwable ignored) {}
+                camera = null;
+            }
             tipView.setText("相机打开失败：" + e.getMessage());
         }
     }

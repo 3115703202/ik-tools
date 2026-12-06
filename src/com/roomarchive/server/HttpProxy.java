@@ -10,16 +10,10 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URL;
-import java.security.SecureRandom;
-import java.security.cert.X509Certificate;
-import java.util.Base64;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import javax.net.ssl.HttpsURLConnection;
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
 
 /**
  * 内置 HTTP CONNECT 代理（127.0.0.1:18081）。
@@ -176,38 +170,24 @@ public class HttpProxy {
     /** RFC 8484 wire-format DoH，HTTPS 加密查询 223.5.5.5（运营商无法篡改 HTTPS） */
     private static java.util.List<String> dohQueryAllA(String host) throws Exception {
         byte[] q = buildDnsQuery(host, 1);
-        String b64 = Base64.getUrlEncoder().withoutPadding().encodeToString(q);
-        URL u = new URL("https://223.5.5.5/dns-query?dns=" + b64);
+        String b64 = android.util.Base64.encodeToString(q,
+                android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP | android.util.Base64.NO_PADDING);
+        // 用标准 HTTPS 证书校验，禁止 trust-all；AliDNS 的证书覆盖该域名
+        URL u = new URL("https://dns.alidns.com/dns-query?dns=" + b64);
         HttpsURLConnection conn = (HttpsURLConnection) u.openConnection();
-        SSLContext sc = SSLContext.getInstance("TLS");
-        sc.init(null, new TrustManager[]{new X509TrustManager() {
-            public void checkClientTrusted(X509Certificate[] chain, String authType) {
-            }
-
-            public void checkServerTrusted(X509Certificate[] chain, String authType) {
-            }
-
-            public X509Certificate[] getAcceptedIssuers() {
-                return new X509Certificate[0];
-            }
-        }}, new SecureRandom());
-        conn.setSSLSocketFactory(sc.getSocketFactory());
-        conn.setHostnameVerifier(new javax.net.ssl.HostnameVerifier() {
-            public boolean verify(String hostname, javax.net.ssl.SSLSession session) {
-                return true;
-            }
-        });
         conn.setRequestProperty("Accept", "application/dns-message");
         conn.setConnectTimeout(5000);
         conn.setReadTimeout(5000);
         int code = conn.getResponseCode();
-        if (code != 200) return null;
-        InputStream in = conn.getInputStream();
+        if (code != 200) { conn.disconnect(); return null; }
         java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
-        byte[] buf = new byte[1024];
-        int n;
-        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
-        in.close();
+        try (InputStream in = conn.getInputStream()) {
+            byte[] buf = new byte[1024];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+        } finally {
+            conn.disconnect();
+        }
         return parseAllA(bo.toByteArray(), bo.size());
     }
 

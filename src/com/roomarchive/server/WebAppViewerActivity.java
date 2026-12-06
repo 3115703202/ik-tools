@@ -15,7 +15,7 @@ import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-public class WebAppViewerActivity extends Activity {
+public class WebAppViewerActivity extends BaseActivity {
 
     private WebView wv;
     private String name;
@@ -96,8 +96,24 @@ public class WebAppViewerActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setBuiltInZoomControls(true);
         s.setDisplayZoomControls(false);
-        s.setAllowFileAccess(true);
-        wv.setWebViewClient(new WebViewClient());
+        // 本地 assets 页面（失控进化房型库）本身就是 file:// 地址，type=url 时也必须放行，
+        // 否则 WebView 会直接显示 404。只放行 android_asset，外部 file:// 仍拦截。
+        boolean assetPage = content != null && content.startsWith("file:///android_asset/");
+        s.setAllowFileAccess("html".equals(type) || assetPage);
+        s.setAllowFileAccessFromFileURLs(assetPage);
+        s.setAllowUniversalAccessFromFileURLs(assetPage);
+        wv.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(android.webkit.WebView v, String u) {
+                // 外部网页不能借 file:// 读本机文件；本地 assets 内的相对资源仍可用
+                if (u != null && u.startsWith("file:") && !u.startsWith("file:///android_asset/")) {
+                    android.widget.Toast.makeText(WebAppViewerActivity.this,
+                            "已拦截本地文件访问", android.widget.Toast.LENGTH_SHORT).show();
+                    return true;
+                }
+                return false;
+            }
+        });
         wv.setWebChromeClient(new WebChromeClient());
         outer.addView(wv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -111,8 +127,19 @@ public class WebAppViewerActivity extends Activity {
             wv.loadDataWithBaseURL("file:///android_asset/",
                     content, "text/html", "UTF-8", null);
         } else {
-            String u = content;
-            if (!u.startsWith("http://") && !u.startsWith("https://")) u = "https://" + u;
+            String u = content == null ? "" : content.trim();
+            if (u.startsWith("file:") && !u.startsWith("file:///android_asset/")) {
+                android.widget.Toast.makeText(this, "已拦截本地文件访问", android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            // 内置 assets 页必须保持 file:/// 原样加载。旧逻辑只判断 http/https，
+            // 会把它拼成 https://file///android_asset/index.html，WebView 报 ERR_NAME_NOT_RESOLVED。
+            if (u.startsWith("file:///android_asset/")) {
+                wv.loadUrl(u);
+                return;
+            }
+            // 只给“看起来像域名/路径”的地址补 https，已有 scheme 的地址不要重复拼。
+            if (!u.matches("^[a-zA-Z][a-zA-Z0-9+.-]*:.*")) u = "https://" + u;
             wv.loadUrl(u);
         }
     }

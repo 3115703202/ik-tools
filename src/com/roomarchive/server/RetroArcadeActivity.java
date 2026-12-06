@@ -190,6 +190,30 @@ public class RetroArcadeActivity extends BaseActivity {
         sv.invalidate();
     }
 
+    private boolean wasRunning = false;
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        wasRunning = running;
+        if (running) {
+            running = false;
+            handler.removeCallbacks(ticker);
+            Toast.makeText(this, "已暂停，切回来继续", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (wasRunning && !running) {
+            wasRunning = false;
+            running = true;
+            handler.removeCallbacks(ticker);
+            handler.postDelayed(ticker, 500);
+        }
+    }
+
     @Override
     protected void onDestroy() {
         handler.removeCallbacks(ticker);

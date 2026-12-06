@@ -89,6 +89,7 @@ public class VideoToolActivity extends BaseActivity {
                 pickVideoThen(REQ_SAVE_COVER);
             }
         }));
+        root.addView(actionButton("选帧封面（时间轴）", "image", v -> pickVideoThen(REQ_PICK_FRAME)));
         root.addView(actionButton("提取音频（m4a）", "music", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -115,6 +116,7 @@ public class VideoToolActivity extends BaseActivity {
     private void pickVideoThen(final int saveReq) {
         if (videoUri != null) {
             if (saveReq == REQ_SAVE_COVER) saveCover();
+            else if (saveReq == REQ_PICK_FRAME) chooseFrame();
             else saveAudio();
             return;
         }
@@ -147,8 +149,9 @@ public class VideoToolActivity extends BaseActivity {
     // ================= 信息 =================
 
     private void showInfo() {
+        MediaMetadataRetriever r = null;
         try {
-            MediaMetadataRetriever r = new MediaMetadataRetriever();
+            r = new MediaMetadataRetriever();
             r.setDataSource(this, videoUri);
             String dur = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
             String w = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH);
@@ -158,15 +161,87 @@ public class VideoToolActivity extends BaseActivity {
             if (dur != null) ms = Long.parseLong(dur);
             infoView.setText((w == null ? "?" : w) + " × " + (h == null ? "?" : h)
                     + " 像素 · 时长 " + fmtTime(ms) + (mime == null ? "" : " · " + mime));
-            r.release();
         } catch (Exception e) {
             infoView.setText("（读取视频信息失败）");
+        } finally {
+            if (r != null) try { r.release(); } catch (Throwable ignored) {}
         }
     }
 
     private String fmtTime(long ms) {
         long s = ms / 1000;
         return String.format(java.util.Locale.US, "%d:%02d", s / 60, s % 60);
+    }
+
+    // ================= 选帧封面 =================
+    private static final int REQ_PICK_FRAME = 9302;
+
+    private void chooseFrame() {
+        try {
+            final MediaMetadataRetriever r = new MediaMetadataRetriever();
+            r.setDataSource(this, videoUri);
+            String ds = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            final long dur = ds == null ? 0 : Long.parseLong(ds);
+            if (dur <= 0) { statusView.setText("读不到视频时长，无法选帧"); return; }
+            final android.widget.SeekBar bar = new android.widget.SeekBar(this);
+            bar.setMax(1000);
+            bar.setProgress(500);
+            final android.widget.TextView pos = new android.widget.TextView(this);
+            pos.setTextSize(13);
+            pos.setPadding(30, 20, 30, 0);
+            pos.setText("位置：00:00.0 / " + fmt(dur));
+            bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(android.widget.SeekBar sb, int p, boolean fromUser) {
+                    pos.setText("位置：" + fmt(dur * p / 1000) + " / " + fmt(dur));
+                }
+                public void onStartTrackingTouch(android.widget.SeekBar sb) {}
+                public void onStopTrackingTouch(android.widget.SeekBar sb) {}
+            });
+            final android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+            box.setOrientation(android.widget.LinearLayout.VERTICAL);
+            box.addView(bar);
+            box.addView(pos);
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("选择封面时间点")
+                    .setView(box)
+                    .setPositiveButton("保存此帧", (d, w) -> saveFrameAt(dur * bar.getProgress() / 1000))
+                    .setNegativeButton("取消", null)
+                    .show();
+        } catch (Throwable t) {
+            statusView.setText("打开时间轴失败：" + t.getMessage());
+        }
+    }
+
+    private String fmt(long ms) {
+        return String.format(java.util.Locale.US, "%02d:%02d.%d", ms / 60000, (ms / 1000) % 60, (ms % 1000) / 100);
+    }
+
+    private void saveFrameAt(final long atMs) {
+        setBusy("正在取帧…");
+        new Thread(() -> {
+            try {
+                MediaMetadataRetriever r = new MediaMetadataRetriever();
+                r.setDataSource(this, videoUri);
+                Bitmap bm = r.getFrameAtTime(atMs * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
+                r.release();
+                if (bm == null) throw new Exception("该时间点没有画面");
+                java.io.File out = new java.io.File(outDir(), "封面_" + atMs + "ms_" + System.currentTimeMillis() + ".jpg");
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
+                bm.compress(Bitmap.CompressFormat.JPEG, 92, fos);
+                fos.flush(); fos.close();
+                bm.recycle();
+                final String path = out.getAbsolutePath();
+                runOnUiThread(() -> {
+                    statusView.setText("成功：封面已保存\n" + path);
+                    statusView.setTextColor(0xFF16A34A);
+                });
+            } catch (final Exception e) {
+                runOnUiThread(() -> {
+                    statusView.setText("失败：" + e.getMessage());
+                    statusView.setTextColor(0xFFDC2626);
+                });
+            }
+        }).start();
     }
 
     // ================= 封面 =================
@@ -176,21 +251,21 @@ public class VideoToolActivity extends BaseActivity {
         new Thread(new Runnable() {
             @Override
             public void run() {
+                MediaMetadataRetriever r = null;
+                Bitmap bm = null;
                 try {
-                    MediaMetadataRetriever r = new MediaMetadataRetriever();
+                    r = new MediaMetadataRetriever();
                     r.setDataSource(VideoToolActivity.this, videoUri);
                     long durMs = 0;
                     String dur = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
                     if (dur != null) durMs = Long.parseLong(dur);
-                    Bitmap bm = r.getFrameAtTime(durMs / 2 * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-                    r.release();
+                    bm = r.getFrameAtTime(durMs / 2 * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
                     if (bm == null) throw new Exception("无法取帧（视频可能无画面轨）");
                     File out = new File(outDir(), "封面_" + System.currentTimeMillis() + ".jpg");
-                    FileOutputStream fos = new FileOutputStream(out);
-                    bm.compress(Bitmap.CompressFormat.JPEG, 90, fos);
-                    fos.flush();
-                    fos.close();
-                    if (!bm.isRecycled()) bm.recycle();
+                    try (FileOutputStream fos = new FileOutputStream(out)) {
+                        bm.compress(Bitmap.CompressFormat.JPEG, 90, fos);
+                        fos.flush();
+                    }
                     final String path = out.getAbsolutePath();
                     runOnUiThread(new Runnable() {
                         @Override
@@ -203,10 +278,13 @@ public class VideoToolActivity extends BaseActivity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText("失败：提取封面失败：" + e.getMessage());
+                            statusView.setText("提取封面失败：" + e.getMessage());
                             statusView.setTextColor(0xFFDC2626);
                         }
                     });
+                } finally {
+                    if (r != null) try { r.release(); } catch (Throwable ignored) {}
+                    if (bm != null && !bm.isRecycled()) bm.recycle();
                 }
             }
         }).start();
@@ -256,7 +334,14 @@ public class VideoToolActivity extends BaseActivity {
                             int size = extractor.readSampleData(buf, 0);
                             if (size < 0) break;
                             long t = extractor.getSampleTime();
-                            int flags = extractor.getSampleFlags();
+                            int sampleFlags = extractor.getSampleFlags();
+                            int flags = 0;
+                            if ((sampleFlags & android.media.MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
+                                flags |= android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME;
+                            }
+                            if ((sampleFlags & android.media.MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME) != 0) {
+                                flags |= android.media.MediaCodec.BUFFER_FLAG_PARTIAL_FRAME;
+                            }
                             buf.rewind();
                             info.set(0, size, t, flags);
                             muxer.writeSampleData(trackIdx, buf, info);
@@ -283,7 +368,7 @@ public class VideoToolActivity extends BaseActivity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText("失败：提取音频失败：" + e.getMessage());
+                            statusView.setText("提取音频失败：" + e.getMessage());
                             statusView.setTextColor(0xFFDC2626);
                         }
                     });
@@ -433,6 +518,9 @@ public class VideoToolActivity extends BaseActivity {
             } else if (pendingAction == REQ_SAVE_AUDIO) {
                 pendingAction = 0;
                 saveAudio();
+            } else if (pendingAction == REQ_PICK_FRAME) {
+                pendingAction = 0;
+                chooseFrame();
             }
         }
     }

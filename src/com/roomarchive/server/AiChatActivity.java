@@ -43,21 +43,21 @@ public class AiChatActivity extends BaseActivity {
 
     // ===== 离线知识库（无网络/无 Key 时兜底）=====
     private static final String[][] KB = {
-            {"你好|hi|hello|嗨|哈喽", "你好呀！我是时空净化工具箱的内置小AI～（提示：到右上角设置里填一个 AI 接口 Key，我就能联网变全能，什么都能答）"},
-            {"你是谁|你叫什么|介绍你", "我是内置小AI，住在时空净化工具箱里。默认离线运行；配置 AI 接口后可以联网问答，知识全面升级。"},
-            {"服务器|房型库|网页|共享", "点主界面的【服务器】→ 启动服务器 → 把显示的 192.168.x.x 地址发给同一 WiFi/热点的朋友就能访问房型库网页。"},
+            {"你好|hi|hello|嗨|哈喽", "你好呀！我是IK工具箱的内置小AI～（提示：到右上角设置里填一个 AI 接口 Key，我就能联网变全能，什么都能答）"},
+            {"你是谁|你叫什么|介绍你", "我是内置小AI，住在IK工具箱里。默认离线运行；配置 AI 接口后可以联网问答，知识全面升级。"},
+            {"服务器|房型库|网页|共享", "点主界面的【服务器】→ 启动服务器 → 把显示的 192.168.x.x 地址发给同一 Wi-Fi/热点的朋友就能访问房型库网页。"},
             {"公网|外网|frp|樱花|穿透", "外地朋友访问：用【服务器】里的 frp 穿透（国内节点）。注册樱花Frp(natfrp.com)，创建 HTTP 隧道本地端口 8080，复制配置文件到 App 一键识别。"},
             {"zip|解压|压缩|加密|加锁", "点【ZIP 工具】：解压选 zip 文件；压缩可多选文件；加密用 AES-256，产物是 .room 文件，密码要记牢。"},
             {"图片|照片|滤镜|裁剪|旋转", "点【图片工具】选图，可旋转、灰度、调亮度、缩小、压缩保存，全程离线。"},
             {"视频|封面|音频", "点【视频工具】选视频，可提取封面（JPEG）、提取音频（m4a）、查看时长分辨率。"},
             {"文本|记事|写|保存|txt", "点【文本编辑器】输入内容，点保存选位置即可存成 .txt 文件。"},
-            {"怎么用|不会用|教程|help", "主界面按分类排了 66 个工具，顶部搜索能直接找到；点进去每个都有说明。"},
+            {"怎么用|不会用|教程|help", "主界面按分类排了 " + Tools.ALL.length + " 个工具，顶部搜索能直接找到；点进去每个都有说明。"},
             {"网络|联网|api|key|全能|智能", "在聊天页右上角【AI设置】填入接口地址 + Key + 模型名，就能联网问答（支持火山方舟/DeepSeek/智谱等 OpenAI 兼容接口）。"},
             {"谢谢|感谢|辛苦", "不客气～有需要随时叫我！"},
             {"再见|拜拜|88", "再见！记得常来找我玩～"},
             {"能做什么|有什么功能|功能", "工具箱有：服务器分享、ZIP 解压压缩加密、图片编辑、视频提取、文本编辑、和我这个小AI。配置 AI 接口后我更全能。"},
             {"笑话|讲个笑话", "程序员最讨厌的两件事：1. 写注释；2. 别人不写注释。"},
-            {"谁做的|谁开发的", "我是时空净化工具箱自带的助手，开发者把工具箱所有功能都做成了本地离线运行。"}
+            {"谁做的|谁开发的", "我是IK工具箱自带的助手，开发者把工具箱所有功能都做成了本地离线运行。"}
     };
 
     private static final String[] FALLBACK = {
@@ -162,7 +162,7 @@ public class AiChatActivity extends BaseActivity {
 
     private void refreshMode() {
         SharedPreferences sp = getSharedPreferences(PREF, MODE_PRIVATE);
-        String key = sp.getString(KEY_KEY, "");
+        String key = SecureStore.get(this, PREF, KEY_KEY);
         if (key != null && !key.isEmpty()) {
             modeView.setText("● 联网模式已开启（全能问答）");
             modeView.setTextColor(Tools.isDark(this) ? 0xFF22C55E : 0xFF16A34A);
@@ -177,7 +177,7 @@ public class AiChatActivity extends BaseActivity {
     private void showSettings() {
         SharedPreferences sp = getSharedPreferences(PREF, MODE_PRIVATE);
         final String savedUrl = sp.getString(KEY_URL, "");
-        final String savedKey = sp.getString(KEY_KEY, "");
+        final String savedKey = SecureStore.get(this, PREF, KEY_KEY);
         final String savedModel = sp.getString(KEY_MODEL, "");
 
         AlertDialog.Builder b = new AlertDialog.Builder(this);
@@ -235,7 +235,7 @@ public class AiChatActivity extends BaseActivity {
             public void onClick(android.content.DialogInterface d, int which) {
                 SharedPreferences.Editor e = getSharedPreferences(PREF, MODE_PRIVATE).edit();
                 e.putString(KEY_URL, urlBox.getText().toString().trim());
-                e.putString(KEY_KEY, keyBox.getText().toString().trim());
+                SecureStore.put(AiChatActivity.this, PREF, KEY_KEY, keyBox.getText().toString().trim());
                 e.putString(KEY_MODEL, modelBox.getText().toString().trim());
                 e.apply();
                 refreshMode();
@@ -273,7 +273,7 @@ public class AiChatActivity extends BaseActivity {
         appendBubble(text, false);
 
         SharedPreferences sp = getSharedPreferences(PREF, MODE_PRIVATE);
-        String key = sp.getString(KEY_KEY, "");
+        String key = SecureStore.get(this, PREF, KEY_KEY);
         String url = sp.getString(KEY_URL, "");
         String model = sp.getString(KEY_MODEL, "");
 
@@ -286,7 +286,7 @@ public class AiChatActivity extends BaseActivity {
     }
 
     private String answerOffline(String q) {
-        String lower = q.toLowerCase();
+        String lower = q.toLowerCase(java.util.Locale.US);
         for (String[] item : KB) {
             String[] keys = item[0].split("\\|");
             for (String k : keys) {
@@ -320,7 +320,7 @@ public class AiChatActivity extends BaseActivity {
                     userMsg.put("content", question);
                     messages.put(userMsg);
                     body.put("messages", messages);
-                    body.put("stream", false);
+                    body.put("stream", true);
                     body.put("max_tokens", 2000);
 
                     HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
@@ -344,20 +344,45 @@ public class AiChatActivity extends BaseActivity {
                     br.close();
 
                     if (code >= 200 && code < 300) {
-                        JSONObject obj = new JSONObject(sb.toString());
-                        JSONArray choices = obj.optJSONArray("choices");
-                        if (choices != null && choices.length() > 0) {
-                            JSONObject msg = choices.optJSONObject(0);
-                            if (msg != null) {
-                                JSONObject m = msg.optJSONObject("message");
-                                if (m != null) reply = m.optString("content");
-                                if (reply == null || reply.isEmpty()) {
-                                    reply = msg.optString("text");
+                        String bodyText = sb.toString();
+                        if (bodyText.contains("data:")) {
+                            StringBuilder acc = new StringBuilder();
+                            for (String ln : bodyText.split("\n")) {
+                                ln = ln.trim();
+                                if (!ln.startsWith("data:")) continue;
+                                String data = ln.substring(5).trim();
+                                if (data.equals("[DONE]")) break;
+                                try {
+                                    JSONObject obj = new JSONObject(data);
+                                    JSONArray choices = obj.optJSONArray("choices");
+                                    if (choices == null || choices.length() == 0) continue;
+                                    JSONObject delta = choices.optJSONObject(0).optJSONObject("delta");
+                                    if (delta == null) continue;
+                                    String piece = delta.optString("content", "");
+                                    if (piece.isEmpty()) continue;
+                                    acc.append(piece);
+                                    updateThinking(acc.toString());
+                                } catch (Exception ignored) {
                                 }
                             }
-                        }
-                        if (reply == null || reply.isEmpty()) {
-                            err = "接口返回为空（请检查模型名是否正确）";
+                            reply = acc.length() > 0 ? acc.toString() : null;
+                            if (reply == null) err = "流式返回为空（请检查模型名是否正确）";
+                        } else {
+                            JSONObject obj = new JSONObject(bodyText);
+                            JSONArray choices = obj.optJSONArray("choices");
+                            if (choices != null && choices.length() > 0) {
+                                JSONObject msg = choices.optJSONObject(0);
+                                if (msg != null) {
+                                    JSONObject m = msg.optJSONObject("message");
+                                    if (m != null) reply = m.optString("content");
+                                    if (reply == null || reply.isEmpty()) {
+                                        reply = msg.optString("text");
+                                    }
+                                }
+                            }
+                            if (reply == null || reply.isEmpty()) {
+                                err = "接口返回为空（请检查模型名是否正确）";
+                            }
                         }
                     } else {
                         String detail = sb.toString();
@@ -388,7 +413,28 @@ public class AiChatActivity extends BaseActivity {
         }).start();
     }
 
+
+    private void updateThinking(final String text) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (thinkingIndex >= 0 && thinkingIndex < msgList.getChildCount()) {
+                    View row = msgList.getChildAt(thinkingIndex);
+                    if (row instanceof LinearLayout) {
+                        View bubble = ((LinearLayout) row).getChildAt(1);
+                        if (bubble instanceof TextView) ((TextView) bubble).setText(text);
+                    }
+                }
+                scroll.post(new Runnable() {
+                    @Override
+                    public void run() { scroll.fullScroll(View.FOCUS_DOWN); }
+                });
+            }
+        });
+    }
+
     // ================= UI 气泡 =================
+
 
     private void appendBubble(String text, boolean fromAi) {
         LinearLayout row = new LinearLayout(this);

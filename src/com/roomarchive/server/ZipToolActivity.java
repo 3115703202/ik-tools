@@ -24,6 +24,10 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
+import net.lingala.zip4j.model.ZipParameters;
+import net.lingala.zip4j.model.enums.AesKeyStrength;
+import net.lingala.zip4j.model.enums.EncryptionMethod;
+
 import javax.crypto.Cipher;
 import javax.crypto.CipherInputStream;
 import javax.crypto.CipherOutputStream;
@@ -34,13 +38,14 @@ import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.security.SecureRandom;
 
-/** ZIP 工具：解压 / 压缩 / AES 加密加锁 / 解密 */
+/** ZIP 工具：解压 / 压缩 / AES 文件加密（.room 私有格式）/ 解密 */
 public class ZipToolActivity extends BaseActivity {
 
     private static final int REQ_PICK_ZIP = 2001;
     private static final int REQ_PICK_FILES = 2002;   // 多选文件压缩
     private static final int REQ_PICK_ENC = 2003;     // 选文件加密
     private static final int REQ_PICK_DEC = 2004;     // 选 .room 解密
+    private static final int REQ_PICK_ZIP_ENC = 2005; // 多选文件做标准 AES ZIP
 
     private TextView statusView;
 
@@ -62,7 +67,7 @@ public class ZipToolActivity extends BaseActivity {
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("解压 / 压缩 / AES 加密加锁，全程离线，无需存储权限");
+        sub.setText("解压 / 标准 AES-256 加密 ZIP / 单文件 AES 加密（.room），全程离线");
         sub.setTextSize(13);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setGravity(Gravity.CENTER);
@@ -97,7 +102,17 @@ public class ZipToolActivity extends BaseActivity {
                 startActivityForResult(it, REQ_PICK_FILES);
             }
         }));
-        root.addView(actionButton("加密加锁（AES）", "lock", new View.OnClickListener() {
+        root.addView(actionButton("加密 ZIP（标准 AES-256）", "lock", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent it = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                it.addCategory(Intent.CATEGORY_OPENABLE);
+                it.setType("*/*");
+                it.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                startActivityForResult(it, REQ_PICK_ZIP_ENC);
+            }
+        }));
+        root.addView(actionButton("加密加锁（.room 单文件）", "lock", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 Intent it = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -159,33 +174,55 @@ public class ZipToolActivity extends BaseActivity {
                 try {
                     File dir = new File(outDir(), "解压_" + System.currentTimeMillis());
                     dir.mkdirs();
-                    InputStream in = getContentResolver().openInputStream(uri);
-                    ZipInputStream zis = new ZipInputStream(in);
-                    ZipEntry e;
+                    String root = dir.getCanonicalPath() + File.separator;
                     int count = 0;
+                    long total = 0;
                     byte[] buf = new byte[65536];
-                    while ((e = zis.getNextEntry()) != null) {
-                        File f = new File(dir, e.getName());
-                        if (e.isDirectory()) {
-                            f.mkdirs();
-                            continue;
+                    try (InputStream in = getContentResolver().openInputStream(uri);
+                         ZipInputStream zis = new ZipInputStream(in)) {
+                        ZipEntry e;
+                        while ((e = zis.getNextEntry()) != null) {
+                            String entryName = e.getName() == null ? "" : e.getName().replace('\\', '/');
+                            if (entryName.isEmpty()) { zis.closeEntry(); continue; }
+                            File f = new File(dir, entryName);
+                            // Zip Slip：规范化后必须仍在本次解压目录内
+                            if (!f.getCanonicalPath().startsWith(root)) {
+                                throw new java.io.IOException("压缩包包含越界路径：" + entryName);
+                            }
+                            if (e.isDirectory()) {
+                                f.mkdirs();
+                                zis.closeEntry();
+                                continue;
+                            }
+                            File parent = f.getParentFile();
+                            if (parent != null) parent.mkdirs();
+                            try (OutputStream os = new FileOutputStream(f)) {
+                                int n;
+                                while ((n = zis.read(buf)) > 0) {
+                                    total += n;
+                                    if (total > 4L * 1024 * 1024 * 1024) {
+                                        throw new java.io.IOException("解压后超过 4GB，已中止");
+                                    }
+                                    os.write(buf, 0, n);
+                                }
+                            }
+                            zis.closeEntry();
+                            count++;
+                            if (count % 10 == 0) {
+                                final int fc = count;
+                                final long ft = total;
+                                runOnUiThread(() -> setBusy("正在解压… " + fc + " 个文件 / "
+                                        + String.format(java.util.Locale.US, "%.1f", ft / 1024.0 / 1024.0) + " MB"));
+                            }
+                            if (count > 200000) throw new java.io.IOException("压缩包文件数过多，已中止");
                         }
-                        File parent = f.getParentFile();
-                        if (parent != null) parent.mkdirs();
-                        OutputStream os = new FileOutputStream(f);
-                        int n;
-                        while ((n = zis.read(buf)) > 0) os.write(buf, 0, n);
-                        os.close();
-                        zis.closeEntry();
-                        count++;
                     }
-                    zis.close();
                     final int c = count;
                     final String path = dir.getAbsolutePath();
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText("成功：解压完成：" + c + " 个文件\n" + path);
+                            statusView.setText("成功：已解压 " + c + " 个文件\n" + path);
                             statusView.setTextColor(0xFF16A34A);
                         }
                     });
@@ -193,7 +230,7 @@ public class ZipToolActivity extends BaseActivity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText("失败：解压失败：" + ex.getMessage());
+                            statusView.setText("解压失败：" + ex.getMessage());
                             statusView.setTextColor(0xFFDC2626);
                         }
                     });
@@ -231,7 +268,7 @@ public class ZipToolActivity extends BaseActivity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText("成功：压缩完成：" + uris.size() + " 个文件，共 " + (size / 1024) + " KB\n" + path);
+                            statusView.setText("成功：已压缩 " + uris.size() + " 个文件，共 " + (size / 1024) + " KB\n" + path);
                             statusView.setTextColor(0xFF16A34A);
                         }
                     });
@@ -239,7 +276,89 @@ public class ZipToolActivity extends BaseActivity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText("失败：压缩失败：" + ex.getMessage());
+                            statusView.setText("压缩失败：" + ex.getMessage());
+                            statusView.setTextColor(0xFFDC2626);
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    // ================= 标准 AES ZIP =================
+
+    private void askZipPassword(final java.util.List<Uri> uris) {
+        AlertDialog.Builder b = new AlertDialog.Builder(this);
+        b.setTitle("设置 ZIP 密码（AES-256）");
+        final EditText pwd = new EditText(this);
+        pwd.setHint("密码（至少 4 位，忘记无法找回）");
+        pwd.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        b.setView(pwd);
+        b.setPositiveButton("开始加密", new android.content.DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(android.content.DialogInterface d, int which) {
+                String p = pwd.getText().toString();
+                if (p == null || p.length() < 4) {
+                    Toast.makeText(ZipToolActivity.this, "密码至少 4 位", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                doZipAes(uris, p);
+            }
+        });
+        b.setNegativeButton("取消", null);
+        b.show();
+    }
+
+    private void doZipAes(final java.util.List<Uri> uris, final String password) {
+        setBusy("正在创建标准 AES ZIP…");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    File zip = new File(outDir(), "加密ZIP_" + System.currentTimeMillis() + ".zip");
+                    java.util.Set<String> used = new java.util.HashSet<>();
+                    byte[] buf = new byte[65536];
+                    try (FileOutputStream fos = new FileOutputStream(zip);
+                         net.lingala.zip4j.io.outputstream.ZipOutputStream zos =
+                                 new net.lingala.zip4j.io.outputstream.ZipOutputStream(fos, password.toCharArray())) {
+                        for (Uri uri : uris) {
+                            String name = uri.getLastPathSegment();
+                            if (name == null) name = "file";
+                            if (name.contains("/")) name = name.substring(name.lastIndexOf('/') + 1);
+                            String base = name, ext = "";
+                            int dot = name.lastIndexOf('.');
+                            if (dot > 0) { base = name.substring(0, dot); ext = name.substring(dot); }
+                            int n = 1;
+                            while (!used.add(name)) name = base + "_" + (n++) + ext;
+
+                            ZipParameters zp = new ZipParameters();
+                            zp.setFileNameInZip(name);
+                            zp.setEncryptFiles(true);
+                            zp.setEncryptionMethod(EncryptionMethod.AES);
+                            zp.setAesKeyStrength(AesKeyStrength.KEY_STRENGTH_256);
+                            zos.putNextEntry(zp);
+                            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                                int r;
+                                while ((r = in.read(buf)) > 0) zos.write(buf, 0, r);
+                            }
+                            zos.closeEntry();
+                        }
+                    }
+                    final String path = zip.getAbsolutePath();
+                    final long size = zip.length();
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            statusView.setText("成功：标准 AES-256 ZIP 已生成（WinRAR/7-Zip 可打开）\n"
+                                    + path + "\n" + (size / 1024) + " KB");
+                            statusView.setTextColor(0xFF16A34A);
+                        }
+                    });
+                } catch (final Exception ex) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            statusView.setText("AES ZIP 生成失败：" + ex.getMessage());
                             statusView.setTextColor(0xFFDC2626);
                         }
                     });
@@ -314,7 +433,7 @@ public class ZipToolActivity extends BaseActivity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText("失败：加密失败：" + ex.getMessage());
+                            statusView.setText("加密失败：" + ex.getMessage());
                             statusView.setTextColor(0xFFDC2626);
                         }
                     });
@@ -403,6 +522,16 @@ public class ZipToolActivity extends BaseActivity {
             doZip(uris);
         } else if (requestCode == REQ_PICK_ENC) {
             askPassword(data.getData(), true);
+        } else if (requestCode == REQ_PICK_ZIP_ENC) {
+            java.util.List<Uri> uris = new java.util.ArrayList<>();
+            if (data.getClipData() != null) {
+                for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                    uris.add(data.getClipData().getItemAt(i).getUri());
+                }
+            } else if (data.getData() != null) {
+                uris.add(data.getData());
+            }
+            if (!uris.isEmpty()) askZipPassword(uris);
         } else if (requestCode == REQ_PICK_DEC) {
             askPassword(data.getData(), false);
         }

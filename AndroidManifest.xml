@@ -1,46 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.roomarchive.server"
-    android:versionCode="216"
-    android:versionName="4.5.36">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.roomarchive.server">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
+    <uses-permission android:name="com.android.launcher.permission.UNINSTALL_SHORTCUT" />
+    <uses-permission android:name="com.oppo.launcher.permission.UNINSTALL_SHORTCUT" />
+    <uses-permission android:name="com.bbk.launcher.permission.UNINSTALL_SHORTCUT" />
+    <uses-permission android:name="com.huawei.launcher.permission.UNINSTALL_SHORTCUT" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
-    <uses-permission android:name="moe.shizuku.privileged.permission.API_V23" />
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
 
-    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="29" />
+    <queries>
+        <package android:name="moe.shizuku.privileged.api" />
+        <provider android:authorities="moe.shizuku.privileged.api.shizuku" />
+    </queries>
 
     <application android:requestLegacyExternalStorage="true"
         android:name=".App"
         android:label="IK工具箱"
         android:icon="@drawable/ic_launcher"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:theme="@style/AppTheme"
         android:allowBackup="false"
         android:extractNativeLibs="true"
         android:resizeableActivity="true"
         android:usesCleartextTraffic="true">
+
+        <!-- Shizuku v13 的授权管理只枚举带这个 V3 标记的客户端；
+             缺了它，即使声明了 API_V23 权限，IK 也不会出现在 Shizuku 应用管理里。 -->
+        <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true" />
 
         <activity
             android:name=".SplashActivity"
@@ -49,8 +64,16 @@
         </activity>
 
         <activity
+            android:name=".AppDisguiseActivity"
+            android:exported="false"
+            android:label="应用伪装"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|keyboardHidden">
         </activity>
 
@@ -253,14 +276,15 @@
         <activity android:name=".WallpaperActivity" android:exported="false" />
         <activity android:name=".DeviceInfoActivity" android:exported="false" />
         <activity android:name=".AboutActivity" android:exported="false" />
-        <activity android:name=".FavoritesActivity" android:exported="false" />
-        <activity android:name=".UserCenterActivity" android:exported="false" />
+        <activity android:name=".OpenSourceActivity" android:exported="false" />
+        <activity android:name=".ProfileCenterActivity" android:exported="false" />
         <activity android:name=".HistoryTodayActivity" android:exported="false" />
         <activity android:name=".TimeCalculatorActivity" android:exported="false" />
+        <activity android:name=".AlmanacActivity" android:exported="false" />
         <activity android:name=".HandBulletActivity" android:exported="false"
             android:screenOrientation="landscape" />
         <activity android:name=".AudioDecibelActivity" android:exported="false" />
-        <activity android:name=".ForceRotateActivity" android:screenOrientation="portrait" />
+        <activity android:name=".ForceRotateActivity" android:screenOrientation="unspecified" />
         <activity android:name=".FpsActivity" android:screenOrientation="portrait" />
         <activity android:name=".SecurityShieldActivity" android:screenOrientation="portrait" />
         <activity android:name=".PetActivity" android:screenOrientation="portrait" />
@@ -269,11 +293,16 @@
         <activity android:name=".LensActivity" android:screenOrientation="portrait" />
         <activity android:name=".ObjectDetectActivity" android:exported="false" />
         <activity android:name=".SimCallActivity" android:exported="false"
+            android:launchMode="singleTop"
             android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" />
         <activity android:name=".IslandActivity" android:exported="false" />
         <service android:name=".IslandService" android:exported="false" />
+        <service android:name=".DownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <service android:name=".PluginDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <service android:name=".MicKeepService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <service android:name=".FpsService" android:exported="false" />
         <service android:name=".PetService" android:exported="false" />
+        <service android:name=".RotateBallService" android:exported="false" />
         <service android:name=".IslandNotificationListener" android:exported="true"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
@@ -290,6 +319,8 @@
             </intent-filter>
         </service>
         <activity android:name=".DownloadActivity" android:exported="false" />
+        <activity android:name=".AccountCenterActivity" android:exported="false" />
+        <activity android:name=".AccountLoginActivity" android:exported="false" />
         <activity android:name=".NetDiskWebActivity" android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".NetDiskActivity" android:exported="true">
@@ -299,6 +330,7 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <activity android:name=".ParserPluginActivity" android:exported="false" />
         <activity android:name=".GameWebActivity" android:exported="false" />
         <activity android:name=".SnakeGameActivity" android:exported="false" />
         <activity android:name=".Game2048Activity" android:exported="false" />
@@ -329,21 +361,37 @@
         <activity android:name=".QrScanActivity" android:exported="false" />
         <activity android:name=".PerformanceActivity" android:exported="false" />
         <activity android:name=".SensorToolsActivity" android:exported="false" />
-        <activity android:name=".WirelessDebugActivity" android:exported="false" />
+        <activity android:name=".WirelessDebugActivity" android:exported="true" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".AdbTerminalActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".PlayCommandsActivity" android:exported="false"
+            android:label="玩机指令" android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".PrivilegeCoreActivity" android:exported="false" />
         <activity android:name=".AIGobangActivity" android:exported="false" />
         <activity android:name=".RetroArcadeActivity" android:exported="false" />
         <activity android:name=".PixelJumpActivity" android:exported="false" />
         <activity android:name=".NaWaActivity" android:exported="false" />
-        <activity android:name=".HackerSystemActivity" android:exported="false" />
+        <receiver android:name=".NaWaReminderReceiver" android:exported="false" />
+        <activity android:name=".HackerSystemActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity android:name=".AlipaySoundActivity" android:exported="false" />
         <activity android:name=".DuoActivity" android:exported="false" />
         <activity android:name=".DailyYouActivity" android:exported="false" />
         <activity android:name=".UpdateActivity" android:exported="false" />
+        <activity android:name=".IconHideActivity" android:exported="false" />
+        <activity android:name=".IconRecoverActivity" android:exported="true"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SECRET_CODE" />
+                <data android:scheme="android_secret_code" android:host="9527" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".IconHideActivity$HideRestoreReceiver" android:exported="false" />
 
         <service
             android:name=".IKWallpaperService"
             android:exported="true"
-            android:label="IK 3D壁纸"
+            android:label="IK 3D 壁纸"
             android:permission="android.permission.BIND_WALLPAPER">
             <intent-filter>
                 <action android:name="android.service.wallpaper.WallpaperService" />
@@ -358,6 +406,18 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <receiver
+            android:name=".InstallResultReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".PetBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name=".IkFileProvider"
             android:authorities="com.roomarchive.server.files"
@@ -369,12 +429,18 @@
             android:authorities="com.roomarchive.server.shizuku"
             android:multiprocess="false"
             android:enabled="true"
-            android:exported="true" />
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <activity android:name=".UnitConvertActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
         <activity android:name=".CalculatorActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
         <activity android:name=".StopwatchActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
         <activity android:name=".RecorderActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
-        <activity android:name=".FPS3DActivity" android:exported="false"/>
+        <activity android:name=".FPS3DActivity" android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".WorldWarActivity" android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".PanoramaActivity" android:exported="false"/>
         <activity android:name=".LocalAiActivity" android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden" />
@@ -391,6 +457,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".SpeedTestActivity" android:exported="false" />
         <activity android:name=".AppBackupActivity" android:exported="false" />
+        <activity android:name=".SelfCheckActivity" android:exported="false" />
         <activity android:name=".PrivacyCheckActivity" android:exported="false" />
         <activity android:name=".BatteryHealthActivity" android:exported="false" />
         <activity android:name=".ScreenTestActivity" android:exported="false"
@@ -398,7 +465,9 @@
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".AICameraActivity" android:exported="false"/>
         <activity android:name=".RealtimeVoiceActivity" android:exported="false"/>
+        <activity android:name=".VirtualMicActivity" android:exported="false"/>
         <activity android:name=".PhoneLookupActivity" android:exported="false"/>
+        <activity android:name=".PluginCenterActivity" android:exported="false"/>
     <service android:name=".LongShotActivity$ShotService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />

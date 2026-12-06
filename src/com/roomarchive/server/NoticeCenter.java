@@ -48,12 +48,19 @@ public class NoticeCenter {
 
     public static String body(Context c) {
         JSONObject o = latest(c);
-        return o == null ? "" : o.optString("content", "");
+        if (o == null) return "";
+        // 线上 notice.json 用 message，旧后台用 content，两个都兼容
+        String s = o.optString("message", "");
+        if (s == null || s.trim().isEmpty()) s = o.optString("content", "");
+        return s == null ? "" : s;
     }
 
     public static String time(Context c) {
         JSONObject o = latest(c);
-        return o == null ? "" : o.optString("time", "");
+        if (o == null) return "";
+        String s = o.optString("time", "");
+        if (s == null || s.trim().isEmpty()) s = o.optString("version", "");
+        return s == null ? "" : s;
     }
 
     /** 后台拉一次最新公告，缓存到本地 */

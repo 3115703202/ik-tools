@@ -40,12 +40,23 @@ public class IkFileProvider extends ContentProvider {
         // uri 形如 content://com.roomarchive.server.files/share/<name> 或 /dl/<name>
         String name = uri.getLastPathSegment();
         if (name == null) throw new FileNotFoundException("bad uri");
+        // 只允许文件名，禁止 ../ 或绝对路径逃出白名单目录
+        name = new File(name).getName();
+        if (name.isEmpty() || ".".equals(name) || "..".equals(name)) {
+            throw new FileNotFoundException("bad uri");
+        }
         File f = new File(base, name);
-        if (!f.exists()) throw new FileNotFoundException("file missing: " + name);
+        try {
+            String root = base.getCanonicalPath() + File.separator;
+            if (!f.getCanonicalPath().startsWith(root)) throw new FileNotFoundException("bad path");
+        } catch (java.io.IOException e) {
+            throw new FileNotFoundException("bad path");
+        }
+        if (!f.isFile()) throw new FileNotFoundException("file missing: " + name);
         return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
-    /** 为任意文件生成可分享的 content:// uri（公共目录直接映射，其它目录先拷到缓存） */
+    /** 为任意文件生成可分享的 content:// uri（公共目录直接映射，其他目录先拷到缓存） */
     public static Uri uriFor(android.content.Context c, File f) {
         try {
             File pub = FileStore.publicDir(c);
@@ -73,7 +84,7 @@ public class IkFileProvider extends ContentProvider {
     public String getType(Uri uri) {
         String name = uri.getLastPathSegment();
         if (name != null && name.endsWith(".png")) return "image/png";
-        if (name != null && name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
+        if (name != null && (name.endsWith(".jpg") || name.endsWith(".jpeg"))) return "image/jpeg";
         if (name != null && name.endsWith(".apk")) return "application/vnd.android.package-archive";
         return "application/octet-stream";
     }

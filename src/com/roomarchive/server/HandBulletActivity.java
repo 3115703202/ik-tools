@@ -94,6 +94,16 @@ public class HandBulletActivity extends BaseActivity {
         }
         root.addView(colorRow);
 
+        android.widget.CheckBox mirrorBox = new android.widget.CheckBox(this);
+        mirrorBox.setText("镜像模式（自拍提词用）");
+        mirrorBox.setTextSize(12);
+        mirrorBox.setTextColor(Tools.subTextColor(this));
+        mirrorBox.setOnCheckedChangeListener((b, checked) -> {
+            mirror = checked;
+            if (scrollText != null) scrollText.setScaleX(mirror ? -1f : 1f);
+        });
+        root.addView(mirrorBox);
+
         root.addView(spacer(8));
 
         // 字号
@@ -225,18 +235,24 @@ public class HandBulletActivity extends BaseActivity {
     }
 
     /** 全屏滚动弹幕层 */
+    private boolean mirror = false;
+
     private void startScroll(final String text) {
         stopScroll();
         running = true;
 
         final RelativeLayout overlay = new RelativeLayout(this);
-        overlay.setBackgroundColor(Color.BLACK);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF05070C, 0xFF0B1220, 0xFF05070C});
+        overlay.setBackground(bg);
 
         scrollText = new TextView(this);
+        scrollText.setScaleX(mirror ? -1f : 1f);
         scrollText.setText(text);
         scrollText.setTextSize(fontSize);
         scrollText.setTextColor(COLORS[colorIdx]);
         scrollText.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        scrollText.setShadowLayer(dp(12), 0, 0, COLORS[colorIdx]);
         scrollText.setSingleLine(true);
         scrollText.setGravity(Gravity.CENTER_VERTICAL);
         scrollText.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
@@ -252,6 +268,25 @@ public class HandBulletActivity extends BaseActivity {
         lp.leftMargin = startX;
         scrollText.setLayoutParams(lp);
         overlay.addView(scrollText);
+
+        TextView hint = new TextView(this);
+        hint.setText("点屏幕任意位置退出 · 音量键也可退出");
+        hint.setTextSize(11);
+        hint.setTextColor(0x66FFFFFF);
+        hint.setGravity(Gravity.CENTER);
+        RelativeLayout.LayoutParams hlp = new RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hlp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+        hlp.bottomMargin = dp(24);
+        overlay.addView(hint, hlp);
+
+        try {
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            overlay.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        } catch (Throwable ignored) {}
 
         final ViewGroup parent = (ViewGroup) getWindow().getDecorView();
         ViewGroup.LayoutParams full = new ViewGroup.LayoutParams(
@@ -283,6 +318,10 @@ public class HandBulletActivity extends BaseActivity {
 
     private void stopScroll() {
         running = false;
+        try {
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        } catch (Throwable ignored) {}
         if (animator != null) {
             animator.cancel();
             animator = null;

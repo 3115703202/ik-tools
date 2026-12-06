@@ -7,6 +7,11 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkInfo;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.BatteryManager;
@@ -22,14 +27,17 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.net.HttpURLConnection;
+import java.net.Inet4Address;
+import java.net.NetworkInterface;
+import java.util.Collections;
 import java.net.InetAddress;
 import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/** 系统信息：电池/WiFi/网速/网络Ping */
-public class SystemInfoActivity extends Activity {
+/** 系统信息：电池/Wi-Fi/网速/网络Ping */
+public class SystemInfoActivity extends BaseActivity {
 
     private TextView batteryView, wifiView, netView, pingView;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -48,7 +56,7 @@ public class SystemInfoActivity extends Activity {
         root.addView(Tools.pageTitle(this, "系统信息"));
 
         batteryView = infoCard(root, "电池", "读取中…");
-        wifiView = infoCard(root, "WiFi / 网络", "读取中…");
+        wifiView = infoCard(root, "Wi-Fi / 网络", "读取中…");
         netView = infoCard(root, "网速测试", "点下方按钮开始");
         pingView = infoCard(root, "Ping", "点下方按钮测试");
 
@@ -70,7 +78,11 @@ public class SystemInfoActivity extends Activity {
         root.addView(row);
         setContentView(sv);
 
-        registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        try {
+            registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        } catch (Throwable ignored) {}
+        updateBattery(null);
+        h.postDelayed(() -> updateBattery(null), 800);
         updateWifi();
     }
 
@@ -112,33 +124,99 @@ public class SystemInfoActivity extends Activity {
 
     private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            int pct = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-            int scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
-            int status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-            int health = i.getIntExtra(BatteryManager.EXTRA_HEALTH, -1);
-            float temp = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f;
-            int volt = i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
-            String charge = status == BatteryManager.BATTERY_STATUS_CHARGING ? "充电中"
-                    : status == BatteryManager.BATTERY_STATUS_DISCHARGING ? "放电中"
-                    : status == BatteryManager.BATTERY_STATUS_FULL ? "已充满" : "未知";
-            batteryView.setText(String.format(Locale.getDefault(),
-                    "电量：%d%%\n温度：%.1f°C\n电压：%dmV\n状态：%s",
-                    pct * 100 / scale, temp, volt, charge));
+            updateBattery(i);
         }
     };
 
+    private void updateBattery(Intent i) {
+        int level = i == null ? -1 : i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+        int scale = i == null ? 100 : i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+        if (scale <= 0) scale = 100;
+        int pct = level >= 0 ? (int) Math.round(level * 100.0 / scale) : -1;
+        if (pct < 0 || pct > 100) {
+            try {
+                BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
+                int cap = bm == null ? -1 : bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+                if (cap >= 0 && cap <= 100) pct = cap;
+            } catch (Throwable ignored) {}
+        }
+        if (pct < 0 || pct > 100) pct = 0;
+        int status = i == null ? -1 : i.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+        int health = i == null ? -1 : i.getIntExtra(BatteryManager.EXTRA_HEALTH, -1);
+        float temp = i == null ? 0 : i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f;
+        int volt = i == null ? 0 : i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
+        if (volt <= 0) {
+            long v = readLong("/sys/class/power_supply/battery/voltage_now");
+            if (v > 100000) v /= 1000;
+            volt = (int) Math.max(0, v);
+        }
+        String charge = status == BatteryManager.BATTERY_STATUS_CHARGING ? "充电中"
+                : status == BatteryManager.BATTERY_STATUS_DISCHARGING ? "放电中"
+                : status == BatteryManager.BATTERY_STATUS_FULL ? "已充满"
+                : status == BatteryManager.BATTERY_STATUS_NOT_CHARGING ? "未充电" : "未知";
+        String healthName = health == BatteryManager.BATTERY_HEALTH_GOOD ? "良好"
+                : health == BatteryManager.BATTERY_HEALTH_OVERHEAT ? "过热"
+                : health == BatteryManager.BATTERY_HEALTH_DEAD ? "损坏" : "未知";
+        batteryView.setText(String.format(Locale.getDefault(),
+                "电量：%d%%\n温度：%.1f°C\n电压：%dmV\n状态：%s\n健康：%s",
+                pct, temp, volt, charge, healthName));
+    }
+
+    private long readLong(String path) {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(path))) {
+            String s = r.readLine();
+            return s == null ? -1 : Long.parseLong(s.trim());
+        } catch (Throwable t) { return -1; }
+    }
+
     private void updateWifi() {
+        String ssid = "未连接 Wi-Fi";
+        String ip = "—";
+        int rssi = 0, speed = 0;
+        boolean wifi = false;
         try {
-            WifiManager wm = (WifiManager) getSystemService(WIFI_SERVICE);
-            WifiInfo wi = wm.getConnectionInfo();
-            String ip = Formatter.formatIpAddress(wi.getIpAddress());
-            int rssi = wi.getRssi();
-            int speed = wi.getLinkSpeed();
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            Network n = cm == null ? null : cm.getActiveNetwork();
+            NetworkCapabilities caps = n == null ? null : cm.getNetworkCapabilities(n);
+            wifi = caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+            if (n != null) {
+                LinkProperties lp = cm.getLinkProperties(n);
+                if (lp != null) {
+                    for (android.net.LinkAddress la : lp.getLinkAddresses()) {
+                        if (la.getAddress() instanceof Inet4Address && !la.getAddress().isLoopbackAddress()) {
+                            ip = la.getAddress().getHostAddress();
+                            break;
+                        }
+                    }
+                }
+            }
+            if (wifi) {
+                WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+                WifiInfo wi = wm == null ? null : wm.getConnectionInfo();
+                if (wi != null) {
+                    if (wi.getSSID() != null) ssid = wi.getSSID().replace("\"", "");
+                    rssi = wi.getRssi();
+                    speed = wi.getLinkSpeed();
+                }
+            }
+        } catch (Throwable ignored) {}
+        if ("—".equals(ip)) {
+            try {
+                for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                    if (!ni.isUp() || ni.isLoopback()) continue;
+                    for (java.net.InetAddress a : Collections.list(ni.getInetAddresses())) {
+                        if (a instanceof Inet4Address && !a.isLoopbackAddress()) { ip = a.getHostAddress(); break; }
+                    }
+                    if (!"—".equals(ip)) break;
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (wifi) {
             wifiView.setText(String.format(Locale.getDefault(),
-                    "IP：%s\n信号：%d dBm\n链路速率：%d Mbps",
-                    ip, rssi, speed));
-        } catch (Exception e) {
-            wifiView.setText("WiFi 不可用");
+                    "Wi-Fi：%s\nIP：%s\n信号：%d dBm\n链路速率：%d Mbps",
+                    ssid, ip, rssi, speed));
+        } else {
+            wifiView.setText("Wi-Fi：未连接\n当前网络 IP：" + ip);
         }
     }
 

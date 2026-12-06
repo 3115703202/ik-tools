@@ -22,6 +22,11 @@ public class AboutActivity extends BaseActivity {
     /** 本软件下载链接（GitHub Pages 官网下载页：他人点开即可下载最新安装包） */
     private static final String DL_URL = "https://3115703202.github.io/ik-tools/";
 
+    /** 5.5.13：版本记录只渲染最近 40 条，避免 177 条时间轴一次性建上千个 View 触发崩溃/ANR。 */
+    private int timelineCount = 0;
+    private static final int TIMELINE_MAX = 40;
+    private java.io.File lastDiagFile;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -45,13 +50,22 @@ public class AboutActivity extends BaseActivity {
         TextView ver = new TextView(this);
         String curVer = "?";
         try { curVer = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
-        ver.setText("版本 v" + curVer + " · 点击检查更新");
+        ver.setText("版本 v" + curVer + " · 点此检查更新");
         ver.setTextSize(13);
         ver.setTextColor(Tools.accentColor(this));
         ver.setGravity(Gravity.CENTER);
         ver.setPadding(0, dp(4), 0, 0);
         ver.setClickable(true);
         ver.setOnClickListener(v -> checkUpdate());
+        final int[] taps = {0};
+        ver.setOnLongClickListener(v -> {
+            if (++taps[0] >= 7) {
+                taps[0] = 0;
+                startActivity(new android.content.Intent(this, BrowserActivity.class)
+                        .putExtra("admin", true));
+            }
+            return true;
+        });
         root.addView(ver);
 
         root.addView(spacer(18));
@@ -77,40 +91,85 @@ public class AboutActivity extends BaseActivity {
 
         root.addView(spacer(8));
 
-        TextView btnCheck = new TextView(this);
-        btnCheck.setText("检查更新");
-        btnCheck.setTextSize(15);
-        btnCheck.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        btnCheck.setTextColor(Color.WHITE);
-        btnCheck.setGravity(Gravity.CENTER);
-        btnCheck.setPadding(0, dp(14), 0, dp(14));
-        btnCheck.setBackground(Tools.pillButton(this, 50, true));
-        btnCheck.setClickable(true);
-        btnCheck.setOnClickListener(v -> checkUpdate());
-        root.addView(btnCheck);
+        TextView btnDiag = new TextView(this);
+        btnDiag.setText("导出诊断信息（含日志）");
+        btnDiag.setTextSize(14);
+        btnDiag.setTextColor(Tools.accentColor(this));
+        btnDiag.setGravity(Gravity.CENTER);
+        btnDiag.setPadding(0, dp(12), 0, dp(12));
+        btnDiag.setBackground(Tools.glassCard(this, 12));
+        btnDiag.setClickable(true);
+        btnDiag.setOnClickListener(v -> exportDiagnostics());
+        root.addView(btnDiag);
+
+        TextView btnShareDiag = new TextView(this);
+        btnShareDiag.setText("分享诊断文件");
+        btnShareDiag.setTextSize(14);
+        btnShareDiag.setTextColor(Tools.accentColor(this));
+        btnShareDiag.setGravity(Gravity.CENTER);
+        btnShareDiag.setPadding(0, dp(12), 0, dp(12));
+        btnShareDiag.setBackground(Tools.glassCard(this, 12));
+        btnShareDiag.setClickable(true);
+        btnShareDiag.setOnClickListener(v -> {
+            exportDiagnostics();
+            shareDiagnostics();
+        });
+        root.addView(btnShareDiag);
+
+        root.addView(spacer(8));
+
+        TextView btnOpen = new TextView(this);
+        btnOpen.setText("开源声明与源码获取");
+        btnOpen.setTextSize(14);
+        btnOpen.setTextColor(Tools.accentColor(this));
+        btnOpen.setGravity(Gravity.CENTER);
+        btnOpen.setPadding(0, dp(12), 0, dp(12));
+        btnOpen.setBackground(Tools.glassCard(this, 12));
+        btnOpen.setClickable(true);
+        btnOpen.setOnClickListener(v -> startActivity(
+                new android.content.Intent(this, OpenSourceActivity.class)));
+        root.addView(btnOpen);
 
         root.addView(spacer(20));
 
         // ===== 更新日志（时间轴卡片）=====
         root.addView(Tools.sectionTitle(this, "版本更新记录"));
         root.addView(spacer(4));
-        root.addView(buildTimeline());
+        try {
+            root.addView(buildTimeline());
+        } catch (Throwable t) {
+            TextView err = new TextView(this);
+            err.setText("版本记录加载失败，请点下方按钮查看官网完整记录。");
+            err.setTextSize(13);
+            err.setTextColor(Tools.subTextColor(this));
+            err.setPadding(0, dp(10), 0, dp(10));
+            root.addView(err);
+        }
+        TextView more = new TextView(this);
+        more.setText("查看完整版本记录（官网）");
+        more.setTextSize(13);
+        more.setTextColor(Tools.accentColor(this));
+        more.setGravity(Gravity.CENTER);
+        more.setPadding(0, dp(10), 0, dp(4));
+        more.setClickable(true);
+        more.setOnClickListener(v -> {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(DL_URL))); }
+            catch (Throwable ignored) { }
+        });
+        root.addView(more);
 
         root.addView(spacer(20));
 
         // ===== 功能清单 =====
         root.addView(textSection("功能清单", new String[]{
-                "服务器：房型库网页一键分享（局域网）",
-                "ZIP 工具：解压、压缩、AES-256 加密加锁、解密",
-                "图片工具：旋转、灰度、亮度、缩小、压缩保存",
-                "视频工具：提取封面、提取音频、查看视频信息",
-                "浏览器：轻量快速、多标签、无图省流",
-                "内置小AI：离线问答 + 联网全能",
-                "文本编辑器：编辑并保存 .txt 文件",
-                "我的文件：查看/分享/删除所有产物",
-                "应用管理：提取 APK / 停用 / 卸载 / Shizuku 强制操作",
-                "壁纸：默认壁纸 / 自定义 / 3D 视差动态壁纸",
-                "设备检测：机型 / 系统 / 内核 / 芯片 / 传感器"
+                "系统与权限：无线调试、内置特权核心、终端、玩机指令、图标隐身、应用备份",
+                "工具：ZIP、图片、视频、音频、文件实验室、长截图、二维码、单位换算、计算器、秒表",
+                "设备：设备检测、系统信息、传感器、屏幕检测、性能跑分、电池健康、帧率监测、强制竖横屏",
+                "网络：浏览器、局域网传文件、网盘解析、网络测速、服务器、穿透内核、广告拦截",
+                "AI 与影像：内置小 AI、本地 AI、看见 LENS、物体识别、AI 拍照、全景拍照、录屏、录音机、虚拟麦克风",
+                "生活：黄历、历史上的今天、天气、物流查询、手机归属地、每日一签、手持弹幕",
+                "游戏：世界大战、3D 枪战、AI 五子棋、怀旧街机、像素跳跃、奶蛙、贪吃蛇、2048、俄罗斯方块、Duo 双人弹球",
+                "其他：模拟通话、灵动岛、下载中心、桌面宠物、网页转应用、应用外观、隐私检查"
         }));
 
         root.addView(spacer(14));
@@ -126,6 +185,74 @@ public class AboutActivity extends BaseActivity {
         setContentView(scroll);
     }
 
+    private void shareDiagnostics() {
+        java.io.File f = lastDiagFile;
+        if (f == null || !f.isFile()) {
+            android.widget.Toast.makeText(this, "没有可分享的诊断文件", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        android.net.Uri uri = IkFileProvider.uriFor(this, f);
+        if (uri == null) {
+            android.widget.Toast.makeText(this, "诊断文件准备失败", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            send.setType("application/json");
+            send.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+            send.putExtra(android.content.Intent.EXTRA_SUBJECT, "IK工具箱诊断信息");
+            send.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(android.content.Intent.createChooser(send, "分享诊断文件"));
+        } catch (Throwable t) {
+            DiagLog.e("关于", "分享诊断失败", t);
+            android.widget.Toast.makeText(this, "分享失败：" + t.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void exportDiagnostics() {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            o.put("app", "IK工具箱");
+            o.put("package", getPackageName());
+            o.put("versionName", pi.versionName);
+            o.put("versionCode", pi.versionCode);
+            o.put("android", android.os.Build.VERSION.RELEASE);
+            o.put("sdk", android.os.Build.VERSION.SDK_INT);
+            o.put("device", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
+            o.put("abis", android.text.TextUtils.join(",", android.os.Build.SUPPORTED_ABIS));
+            o.put("time", new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",
+                    java.util.Locale.CHINA).format(new java.util.Date()));
+            o.put("lastCrash", CrashLogger.last(this));
+            o.put("recentLog", DiagLog.tail(24000));
+            o.put("p0Device", P0.deviceSummary());
+            o.put("p0Permissions", P0.permissionSummary(this));
+            o.put("p0LastScreen", P0.lastModule(this));
+            o.put("p0LastScreenAt", P0.lastAt(this));
+            String json = o.toString(2);
+            java.io.File dir = getExternalFilesDir("diag");
+            if (dir != null) {
+                if (!dir.exists()) dir.mkdirs();
+                java.io.File f = new java.io.File(dir,
+                        "diag-" + System.currentTimeMillis() + ".json");
+                java.io.FileWriter w = new java.io.FileWriter(f);
+                w.write(json);
+                w.close();
+                lastDiagFile = f;
+                DiagLog.mark("关于", "导出诊断", "OK " + f.getName());
+                android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                        getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(
+                        android.content.ClipData.newPlainText("diag", json));
+                android.widget.Toast.makeText(this, "已保存并复制：" + f.getName(),
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "导出失败：" + e.getMessage(),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
     /** 更新日志时间轴：竖线贯通 + 圆点节点 + 版本胶囊徽标（DesignSpec §5.9） */
     private View buildTimeline() {
         int accent = Tools.accentColor(this);
@@ -136,7 +263,114 @@ public class AboutActivity extends BaseActivity {
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
 
         card.addView(groupTitle("最新"));
-        card.addView(timelineRow(accent, "v4.5.36", "新增上帝模式（看见同款 LENS 网页）、强制横屏、帧率悬浮监测、安全护盾本机权限扫描、桌面宠物；灵动岛补外观尺寸滑杆与音量/响铃/解锁/锁屏事件上岛"));
+        card.addView(timelineRow(accent, "v5.5.20", "第 3 步 P2 打磨：14 个轻量工具页统一补主题、48dp 触控热区、无障碍描述、统一分享与状态恢复；修复二维码分享路径，天气增加离线缓存，安全护盾改后台扫描，单位换算统一 1024 进制，计算器/秒表持久化；系统关闭动画时自动降级入场动效。版本 5.5.20 / 361。\n"));
+        card.addView(timelineRow(accent, "v5.5.19", "第 2 步 P0 批量接入：18 个 P0 页面统一接入 P0 运行时，自动记录进入/离开/低内存、设备摘要和上次模块；诊断 JSON 新增权限快照与上次页面。补录屏授权拒绝重试、自动点击开始确认、图标隐藏二次确认、应用备份批量确认与中断恢复、终端历史持久化、浏览器渲染崩溃恢复与「继续上次」、网盘解析异常兜底、下载失败分类、本地 AI 失败保留问题、服务器启停状态、虚拟麦克风权限替代路径、隐私报告分享等。首页新增「继续上次」卡片。版本 5.5.19 / 360。\n"));
+        card.addView(timelineRow(accent, "v5.5.18", "第 1 步稳定底座：新增统一诊断日志（内存 400 行 + 512KB 文件轮转，不联网），崩溃堆栈接入日志；关于页导出的诊断 JSON 现在包含最近崩溃和最近日志，并新增「分享诊断文件」，可直接把 JSON 发给维护者。安装器补 Android 8+ 未知来源权限引导，权限被拒时给「去开启」而不是只报失败；卸载旧版增加二次确认和结果日志。版本 5.5.18 / 359。\n"));
+        card.addView(timelineRow(accent, "v5.5.9", "轻量插件版：本体从 75.9MB 压到约 20MB，看见 LENS、物体识别模型、失控进化房型库、内置特权核心、黄历 1900–2100、世界大战、3D 枪战、手机归属地库改成「扩展插件」按需下载。扩展包是 zip，不装 APK、不加桌面图标，解压到应用私有目录；没装时入口会直接给下载提示。版本 5.5.9 / 350。\n"));
+        card.addView(timelineRow(accent, "v5.5.8", "兼容修复：targetSdk 从 29 升到 33，去掉过期 SDK 的 lint 阻断；补上 Android 13 通知权限与分区存储的现有权限页兜底，公共下载目录不可写时自动落应用目录。更新兜底优先读 jsDelivr 上的 latest.json 动态清单，拿不到才回 v5.5.7 稳定版快照，不再只能指向同版本中间构建。115 分享命令链（115cdn.com/swxxxx-提取码）可直接识别。版本 5.5.8 / 349。\n"));
+        card.addView(timelineRow(accent, "v5.5.7", "下载连接调度：新增全局连接预算、单平台/单任务三层配额，默认 16 条、可选 8/16/32，百度 / 115 / 迅雷不再写死 8 条；慢启动 4 条起步、按速度爬升，遇到 429/503 全局降速并冷却恢复，不再一次限流判死任务；新任务默认 4MB 分片，老任务保留 2MB 分片继续续传；修正连接数到 16 就显示“已满速”的文案，速度改为真实 MB/s；直链结果页新增 8/16/32 三档连接测速。版本 5.5.7 / 348。\n"));
+        card.addView(timelineRow(accent, "v5.5.6", "网盘解析补完：下载内核改为用户自行切换（IK 分片 / 兼容单线程），任务表升级并保留老任务；网盘分享默认在应用内网页打开，WebView 注入 fetch / XHR / window.open / 资源时序钩子捕获动态直链，顶部“直链”可查看并直接下载；新增阿里云盘、天翼云盘、腾讯微云、沃盘、PikPak 识别与应用内兜底；123 / 百度 / 115 / 迅雷支持文件夹递归，网盘结果可勾选批量下载；媒体解析新增 TikTok / YouTube / Instagram / X / Facebook / Vimeo 通用 og:video 兜底。版本 5.5.6 / 347。\n"));
+        card.addView(timelineRow(accent, "v5.5.5", "全功能入口冲突审计：合并个人中心与收藏的旧版重复页，个人中心改为新版玻璃页，去掉旧四栏底部导航；81 个入口逐一核对 ID / 名称 / Activity，确认无重复注册、无缺失页面；关于与更新、深色主题、本机自检只保留在「我的」页，资料、反馈、壁纸、插件、缓存、赞赏只保留在个人中心，减少重复入口。版本 5.5.5 / 346。\n"));
+        card.addView(timelineRow(accent, "v5.5.4", "网盘登录页改为电脑版：账号中心的内置登录 WebView 和网盘分享页统一使用桌面 Chrome UA。手机 UA 下夸克 / UC 等站点会直接跳「下载 App」精简页，不渲染官方登录框；切到桌面 UA 后才显示扫码 / 账号登录。电脑版页面保留缩放和 Cookie / localStorage 读取，保存会话逻辑不变。版本 5.5.4 / 345。\n"));
+        card.addView(timelineRow(accent, "v5.5.3", "黑客系统竖屏修复：竖屏时终端列被错误设成 0 宽 + 横向权重，实际只剩底层代码雨，启动日志和命令框全透明。改为竖屏 MATCH_PARENT 宽 + 高度权重 1，横屏仍保持 0 宽 + 横向权重；进入黑客系统即可看到启动日志、章节提示和命令输入框。版本 5.5.3 / 344。\n"));
+        card.addView(timelineRow(accent, "v5.5.2", "全量文本校对：修正 AI 拍照页残留的“小艺”品牌、物体识别“退出上帝”和尺寸重复、指南针“8 字”校准、视频与 ZIP 结果里重复的“失败/成功”、壁纸“IK 3D壁纸”空格；统一 81 个入口 / 82 项功能口径、Wi-Fi 写法与工具描述中的中英文空格；本地 AI 补齐下载中心四个 GGUF 模型并显示可读名称；后台示例版本、开源申请模板和更新兜底同步当前版本。版本 5.5.2 / 343。"));
+        card.addView(timelineRow(accent, "v5.5.1", "入口合并：上帝模式不再是独立工具，直接并进「物体识别」；识别页底部新增「上帝模式」开关，打开后在同一路相机上显示全屏 HUD（准星/网格/地平线/刻度）并临时隐藏状态栏与导航栏，关闭开关后恢复原系统 UI。Tools 注册表移除重复的 godmode 条目，Manifest 移除独立 Activity，旧页面类删除；本机模型、识别框和相机生命周期不变。版本 5.5.1 / 342。"));
+        card.addView(timelineRow(accent, "v5.5.0", "插件与引擎第 6 步：新增 ParserPlugin 协议、插件注册表和插件管理页，内置七平台改为同一套插件路由；支持从本地导入 .apk/.jar 插件，可启停、删除、重新加载，导入前明确提示同进程同权限风险；不做插件市场，不自动下载。插件只处理链接到媒体结果，不接触 Cookie、账号和下载内核。新增 Native 引擎槽位做能力协商，未放自研 .so 时继续由 Java 多线程 / HLS / 合轨接管，BT 未启用。"));
+        card.addView(timelineRow(accent, "v5.4.0", "媒体解析第 5 步：新增小红书、B站、快手、微博、AcFun、Pixiv 六个平台的本机解析；B站接 DASH 音视频并自动合轨，AcFun 支持明文 HLS，快手兼容掌上页 INIT_STATE；抖音补 WebView 兜底和动图 motionUrl，HTTP 取不到数据时用隐藏 WebView 钩住详情 XHR。图片可逐张保存或打包 ZIP，视频按平台要求带 Referer/UA 下载。"));
+        card.addView(timelineRow(accent, "v5.3.0", "网盘下载第 4 步：蓝奏 / 蓝奏优享 / 小飞机 / 城通。新增蓝奏优享独立 apix 接口，目录递归、AES 签名和 302 取链；蓝奏经典版加 WebView 兜底和文件名识别；小飞机接入账号 userId，签名不再写死 null，并加 3 组 UA 轮换和 403/409 重试；城通只做 /f/ 单文件，/d/ 目录明确拒绝。账号中心扩到 12 平台。"));
+        card.addView(timelineRow(accent, "v5.2.0", "网盘下载第 3 步：补齐百度 / 115 / 迅雷 / 光鸭 / 139。五平台加入统一识别和账号中心，登录只保存官方会话；百度、115、光鸭、139 接分享目录和取链，迅雷接 access token 取链。解析失败仍可回退浏览器，账号失效会提示重新登录。"));
+        card.addView(timelineRow(accent, "v5.1.4", "网盘下载第 2 步：夸克 / UC / 123 账号中心。新增网盘账号库，网页登录后只保存 Keystore AES-GCM 加密的会话，不保存密码；支持多账号与主号切换。解析和下载优先用主号 Cookie，大文件不再被游客限制卡住。夸克 / UC 支持临时转存：建「IK临时转存」目录、转存分享文件、轮询任务、从自己网盘取链，下载完成 / 失败 / 取消后自动删除临时文件。123 本版先走账号直链。"));
+        card.addView(timelineRow(accent, "v5.1.3", "网盘下载第 1 步：新增 download_task SQLite 持久化，任务、进度、平台、刷新引用、attemptGeneration 全部落库；PanDownloader 支持暂停/继续，2MB 分片 + 分片位图断点续传，重启后可从下载中心恢复。连接数按平台限制：夸克/123/小飞机/蓝奏 32，UC 16，城通/GitHub 8；429/503 按 15/45/120/240 秒退避，401/403/410 自动重新解析直链。下载期间启动前台服务、通知与 PARTIAL_WAKE_LOCK，切后台/锁屏继续跑。"));
+        card.addView(timelineRow(accent, "v5.1.2", "安装器解除“只能装 IK 本体”的包名限制：外部导入的第三方 APK 会按第三方应用进入安装流程；遇到同包名但签名不同，不再只说“包名不一致”，而是明确提示“签名冲突”，可直接继续尝试或卸载旧版再装；pm 安装失败会把 update_incompatible / signature / 降级 / 空间不足翻译成可执行原因。网盘解析完成第 0 步重构：新增 PlatformResolver、ShareDoc、FileNode、DownloadSource、Account 与 PlatformRegistry，夸克/UC/123/小飞机/城通/GitHub/蓝奏 7 个平台改为统一适配器，旧 NetDiskResolver.Result/Item 保留兼容，解析行为不变。"));
+        card.addView(timelineRow(accent, "v5.1.1", "小飞机网盘补完：改用官方设备标识 + 小写 chrome 设备参数 + devCode/devVersion 131，列表接口恢复返回真实文件；下载改 GET，按 YunGet 规则生成 downloadId/auth 双 AES 参数并解密 downloadUrl，公开分享可直接取直链下载；根目录与子目录递归最多 3 层。夸克/UC/123 需要登录或会员、城通需要验证码时，完整版下载统一跳系统浏览器，不再困在应用内 WebView。新增独立「开源声明与源码获取」页与 OPEN_SOURCE.md，源码索取邮箱 1693694791@qq.com；关于页重复的“进入更新中心”入口合并到版本行。"));
+        card.addView(timelineRow(accent, "v5.1.0", "接入统一网盘解析：蓝奏、夸克、UC、123、小飞机、城通、GitHub 七平台；夸克/UC 分享会话与目录递归、123 列表与取链、小飞机登录提示、城通 altcha 识别、GitHub blob 转 raw/默认分支源码 zip；解析结果与下载进度全部改为液态玻璃卡片；工程加入 AGPL-3.0 LICENSE 与 NOTICE。"));
+        card.addView(timelineRow(accent, "v5.0.88", "修复审计发现的确定性问题：下载中心首项改为读取官网 OTA / version.txt 的最新直链，不再硬编码失效地址；网络测速换用可用 CDN 节点并校验 HTTP 状态，403/断流不再显示 0.0 Mbps 完成；模拟通话补上 READ_CONTACTS 权限，通讯录选人可用；翻译改为 MyMemory 优先、Google/Lingva 兜底，超时缩短到 4.5 秒并缓存结果；物流查询改本地号段识别，不再空等缺 key 的快递100 接口；更新兜底同步到 v5.0.88 / 331。同步修正网盘、ZIP、虚拟麦克风、上帝模式文案与内置网页版本标签。"));
+        card.addView(timelineRow(accent, "v5.0.87", "「链接解析」抖音分支改为本机直解：粘贴分享文案或短链后，自动展开 v.douyin.com、提取作品 ID、读取分享页 RouterData，把 playwm 换成 play 得到无水印 MP4；图文作品提取 images 原图，支持逐张保存或打包 ZIP。解析、Cookie 与下载全部走本机，不再请求 api.douyin.wtf 等第三方解析站；结果卡显示标题、作者、封面与实时进度，支持复制直链、复制作品链接和收藏。"));
+        card.addView(timelineRow(accent, "v5.0.86", "模拟通话改成真注册：在系统「通话账号 / 拨号应用」里注册通话账号，账号名取 SIM 运营商名，用 TelecomManager.addNewIncomingCall 直接发起来电，由系统电话界面响铃、接听、挂断，不再只是 App 内假页面；上方新增账号状态与「打开系统通话账号设置」，首次需在系统里启用一次；系统不接管时仍回退本机全屏来电，不扣话费。检查更新整体换成新版液态玻璃 UI，检查、版本卡、更新说明、下载百分比统一，不再弹旧 AlertDialog 和白色进度条。3D 枪战与世界大战解除横竖屏锁定，补齐竖屏 HUD、短屏横屏武器条和横屏双栏布局；转屏时先压暗再淡入，WebView 重排不再卡在旧方向。玩机指令新增 30 条到 66 条，覆盖显示、系统、网络、电池、应用，全部支持回读、快照、撤销与一键还原。"));
+        card.addView(timelineRow(accent, "v5.0.85", "入口与稳定性收尾：个人中心与「我的」页去重——检查更新/关于合并为「关于与更新」，个人中心只保留资料、反馈、壁纸、插件与显示缓存；房型库修正 2 条已不可见的 B 站稿件、统一五个平台口径、去掉占位邮箱并给每条外链加「搜同款」兜底；浏览器起始页恢复完整站点入口，后台入口改为仅本机可用的隐藏方式；黑客系统代码雨退到后台自动暂停，终端打字改为批量刷新，低端机不再卡在启动日志；世界大战换成作战档案式开始页与暖橙指挥 HUD，低配机自动降像素比、限特效、隐藏省名与模糊层，设置里可手动切「流畅/均衡」。"));
+        card.addView(timelineRow(accent, "v5.0.84", "3D 枪战 UI 5.0：开始页改成暗区式行动准备大厅——全屏写实特遣队员、废弃仓库体积光、深灰褐与暖橙配色；左侧纵向「行动/装备/记录/设置」，顶部 IK 状态与设置，左下行动简报随模式实时改写，底部横向模式条与橙色「开始行动」，右下五人小队槽。新增装备/记录信息弹层，设置仍收在全屏抽屉；局域网面板、暂停、结算和局内 HUD 同步暖橙化。修复切回 5V5/局域网后仍沿用上一模式的问题。"));
+        card.addView(timelineRow(accent, "v5.0.82", "世界大战运行期开销：删掉每帧把 80KB 存档读出来 JSON.parse 的旧逻辑（原来每秒约 18 次），改为只在开局/放弃时刷新继续条；自动存档加 6 秒墙钟限频，高倍速不再每 0.6 秒写一次 localStorage。引擎侧关系记忆跳过 25 以下且非交战的组合，敌国列表按战争版本缓存，单日 tick 9.6ms→4.5ms（第 300 天）、10.2ms→3.8ms（第 860 天）。军团徽标压到国名时立即重排静态层，平时每 6 天刷新。"));
+        card.addView(timelineRow(accent, "v5.0.81", "世界大战覆盖层再拆层：箭头/国名/围城与军团徽标分到两张离屏画布，静态层只在相机、战局或每 12 天变化时重排，军团徽标每 tick 轻量更新；3200 档每日覆盖层重绘约 4.9ms→0.6ms，6000 档约 5.4ms→1.1ms。拖拽/缩放仍只做贴图，松手补清晰帧。"));
+        card.addView(timelineRow(accent, "v5.0.80", "世界大战性能深度优化：地图路径改世界坐标缓存 + 相机变换绘制，世界视角 drawMap 16.2ms→1.8ms、1500 档 6.6ms→0.8ms；地图层像素比降到 1.35；战争关系按天缓存；兵牌去掉模糊阴影；国名宽度缓存。3D 枪战 UI 3.0：开始页重做为作战终端，标题/模式/四项数据/开始按钮首屏可见，全部设置收进“对局设置”折叠抽屉，统一深色下拉与滑杆，修复加载后停在设置中段；局内 HUD 重新分区——左上状态与小队指令、右上弹药与雷达、右下战斗簇，开镜/换弹/跳跃/蹲下/手雷/探身不再互相压盖，武器切换独立贴右。"));
+        card.addView(timelineRow(accent, "v5.0.79", "本地 AI 修复 read interrupted：改字符级实时流式读取，90 秒无输出自动停止并保留已生成内容，思考气泡可点按中止，加 --single-turn 不再等交互输入。本地工具：入口改为本机隐藏方式，密码存本机可改、掩码输入、错 5 次锁 60 秒；一键发版联动 version.txt/首页 OTA/README/公告并回拉自检；公告支持草稿与历史；搜索命中数并自动跳转；设备区支持复制/导出诊断、长按复制字段；去掉外部统计连接。黑客系统恢复直接输命令：新增内存假文件系统，支持 ls/cd/cat/ps/uname/ifconfig/nmap/ssh/sudo/echo/find/grep 等常见命令，进页面自动聚焦并弹键盘，全部为本地模拟回显。"));
+
+        card.addView(timelineRow(accent, "v5.0.78", "安装器修复 Failure [null]：装前解析包名/版本、降级明确提示、失败给出可执行原因；五子棋可停止思考；房型库内置搜索与收藏；奶蛙饿/闷本地提醒；世界大战加载进度与失败重试；模拟通话圆形头像+记录导出；帧率 60 秒曲线与 1% Low；应用列表按体积/安装时间排序；壁纸模糊/暗化；服务器访问密码与 8 连接上限；长截图中断可续拼；全景失败可重拼；视频封面时间轴选帧；自动点击坐标按百分比存储；核心心跳检测；本地 AI 双模型切换；终端多会话；视频裁剪双滑块。"));
+
+
+        card.addView(timelineRow(accent, "v5.0.77", "第二轮复查收尾：下载中心限速（512KB–5MB/s）；浏览器满标签自动回收、书签可单条删除；广告拦截规则支持网址热更并即时生效；我的文件接入回收站（可还原/清空）；设备检测新增温度/内存实时走势；应用备份加体积校验与 MD5；历史今天关键词搜索；时光计算器工作日统计；扫码支持相册识码；看见失败重试与自定义地址。"));
+
+        card.addView(timelineRow(accent, "v5.0.76", "82 项复查落地：天气城市搜索/记忆/空气质量；翻译 7 语言三源长文；物流自动识别+内置查询+历史；单位换算双向 8 大类；手机变电脑自适应+搜索+最近；小游戏/网页游戏后台暂停；跑分可取消；小AI 流式；录屏清晰度/码率；外观恢复默认；护盾与隐私打通；秒表计次差值；计算器历史；文本编辑器草稿+字数；设备信息复制；网页应用可编辑；弹幕镜像；屏幕检测灰阶+多点；每日一签连续天数；电池续航估算；分贝校准；录音波形+暂停；测速历史；ZIP 进度；无线调试长按粘贴；关于页诊断导出；图标隐身清单导出；归属地批量；安装器包名+签名校验；宠物尺寸+开机自启；指南针精度提示。"));
+
+        card.addView(timelineRow(accent, "v5.0.75", "全站文案与版本核对：官网 79→82 项、APK 体积/MD5/更新说明指向修正，关于页补 5.0.66–5.0.75 记录，内置兜底更新信息同步到 5.0.75，世界大战战报页脚不再写死旧版本。"));
+        card.addView(timelineRow(accent, "v5.0.74", "世界大战「战争纵深」100 项全部落地：兵种细分、编成模板、经验与弹药粮秣、炮火准备、空袭工业、夜战、渡河架桥、轮换与野战医院；工厂/运输队/港口/债券/石油储备/粮食配给/劳动力/工厂后撤、四系科技/实验室/生产许可/全军维修/轨距改造；使馆/保障独立/志愿军/情报网/破译；治安/掠夺/民族政策/重建/教育/紧急状态；事件 DSL/数值偏差/种子/战报；成就/统计/多语言/色盲/字体缩放/横竖屏/小地图/NATO 图标/战线箭头/音效分级/触感/快捷存档/云存档/新手引导/难度滑杆。"));
+        card.addView(timelineRow(accent, "v5.0.73", "横屏简洁版：横屏下顶栏单行、国家卡改右侧窄面板、缩放按钮竖排居中、底部四页签压缩到 32px，战局中枢自动两栏；竖屏不变。"));
+        card.addView(timelineRow(accent, "v5.0.72", "仿《世界征服者》版式：顶部常驻资源与兵种条、左上国旗国名、地图单位小方旗 + 兵力数字、底部「概况/经济/外交/军事」四页签，数值全部取真实国家状态。"));
+        card.addView(timelineRow(accent, "v5.0.71", "世界大战补齐 19 项：两栖登陆、持续制空、幽灵兵力、和约条款正文、五维战力雷达、通知中心、财政 30 天预测、贸易流向、历史/架空/末世剧本、铁人、挑战目标、每日种子、双人热座、战术学院、内阁部长事件、双击缩放、一键补兵/升科技、时代配乐、崩溃日志导出。"));
+        card.addView(timelineRow(accent, "v5.0.70", "世界播报改每 5 年并可回看，复盘/工程/情报 24 项：信誉分、占领成本、战损交换、失败复盘、铁路运河要塞、锋面与雨季、兵员人口联动、间谍网点、制裁黑市、事件后果预告、AI 照会语气、接力码、整局 CSV、30 秒战线回放、军团改名、国家百科、护眼与节日主题。"));
+        card.addView(timelineRow(accent, "v5.0.69", "深水区 70 项收尾：盟约三型、盟友求兵索地、最后通牒、多边和会、国际裁决、裁军、租借、雇佣兵、非军事区、附庸上贡、流亡政府、殖民地独立、民族公投、内战和谈、联合制裁、重建赔款配给黑市罢工政变大选联姻、空降港口要塞战备联合指挥野战医院老兵密码破译假情报通信干扰雷达、人物登场历史条约架空分支多结局时代跃迁、AI 记忆筹码分兵主攻信任、成就与统计档案。"));
+        card.addView(timelineRow(accent, "v5.0.68", "蓝色海洋地图 + 世界扩展面板：深海/羊皮纸/雷达/极夜四套皮肤，回归线/时区/晨昏线/积雪/冰盖/城市灯光/兵力密度/伤亡热力/战线箭头/战争迷雾图层，季节天气与省份资源、补给线、民转军与三级动员、部长与关税、占领治理与抵抗度、空袭封锁间谍宣传制裁、集团军群与将领、排行榜与战报导出。"));
+        card.addView(timelineRow(accent, "v5.0.67", "世界大战 28 项：四大时代历史事件链、新手引导、三档难度、历史准确模式、四系科技树、农田工坊要塞、将领系统、战报时间轴、每周简报、成就与结局评级、三槽存档与 JSON 导入导出、谈判赔款割地、国家详情、战争分数、前线虚线、三种着色、叛军分裂、条约背叛、兵种克制、旗帜图鉴、亡国档案、国家搜索、区域聚焦、时间轴回放。"));
+        card.addView(timelineRow(accent, "v5.0.66", "世界大战 7 项：每 5 天自动存档与续玩、现代战争疲劳与冷却、古典部落拆分、金库税收征兵与科技升级、同盟同色描边与阵营面板、白和平/赔款/割地、进军箭头与围城进度、目标条与结算卡。"));
+
+        card.addView(timelineRow(accent, "v5.0.62", "玩机指令底栏按参考改成白磨砂玻璃：白色低透明度 + 34px 背景模糊 + 190% 饱和 + 顶部高光，内容区底部留白从 150px 收到 104px，卡片滑动时从玻璃下面穿过、模糊透出；浅色白玻璃配深字，深色淡白玻璃配亮字。"));
+        card.addView(timelineRow(accent, "v5.0.61", "玩机指令底栏改为真透明玻璃：低透明度分层 + 30px 背景模糊 + 顶部高光边，浅色下透出白玻璃、深色下透出暗玻璃，不再是一块实心黑；一键还原/撤销/回滚三键同步玻璃化。"));
+        card.addView(timelineRow(accent, "v5.0.60", "修复 AI 拍照相机打开失败（预览就绪后再开、失败回退默认摄头、每次拍照恢复预览、连拍节流）；浏览器加加载进度、安全锁标、地址联想、页内查找、阅读模式、无痕、左缘右滑返回、长按链接菜单、下载接管、本站放行、书签、缓存清理、新起始页；全局加设计令牌、页面转场、数字等宽、48dp 热区、关闭可撤销；本地工具加搜索、区块折叠、发布检查清单。"));
+        card.addView(timelineRow(accent, "v5.0.59", "收尾 32 项全部落地：3D 加武器配件、生存波次曲线、击杀回放、左右手触控分区、延迟补偿、观战换人、画质预设、伤害合并、敌人网格降复杂度、训练场无限弹与靶子复位；金属探测加静止判定、CSV 导出、深色主题、横屏布局、曲线降频；全景改逐帧落盘、按 FOV 精确重叠、360°/竖幅双模式、取景栅格；AI 拍照加 HDR 包围曝光合成、连拍择优、滤镜与水印；广告拦截加 CNAME 伪装探测、外观过滤、按站点 Top、省流估算、Worker 覆盖、规则自测。"));
+        card.addView(timelineRow(accent, "v5.0.57", "玩机室 25 项：撤销前校验当前值（被手动改过先问再覆盖）、快照显示时间与过期、批量事务失败自动回滚、执行前预览将改项并跳过已达标、拼音首字母搜索、历史失败筛选与一键重跑、电量/亮屏条件规则、导入配置带机型校验、高风险项 15 秒自动还原、跟随系统浅色与字号、当前状态报告一键复制、单项恢复默认、命令原文复制、root 兜底与掉线重试、快照上限提示、规则前台 15 秒检查。"));
+        card.addView(timelineRow(accent, "v5.0.56", "全项优化：下载中心改前台服务，切后台/锁屏不再被系统杀；终端输出合并 80ms 节流，logcat 不再卡 UI；图标隐身原地切换 alias 不重建任务；3D 拆成 fps3d.game.js + 启动骨架屏；局域网改 WebSocket 推送（不再轮询）；玩机室加整体回滚；黄历扩到 1900–2100 共 201 年、按年懒加载；AI 拍照前置镜像；模拟通话自动补归属地并走通话音轨；灵动岛过滤常驻通知与重复；黑客系统加成就；到账提示音加音调/引擎选择与同额去重；五子棋置换表与开局库；虚拟麦音效预设；更新包断点续传；新增崩溃本地采集。"));
+        card.addView(timelineRow(accent, "v5.0.55", "新增黄历（2024–2036 共 4749 天：农历干支、建除十二神、宜忌、冲煞、吉时、财喜福方位、彭祖百忌、值神、星宿、纳音、节气，可切日/跳日期/分享/复制）；3D 枪战 100 项：三把枪与换枪、刀/手雷（破片·闪光·烟雾）、护甲头盔、开镜/命中反馈、占点/爆破/生存/靶场/60秒挑战五种模式、AI 听觉包抄手雷狙击与 Boss 波、记分板（Tab）、成就与每日任务、击杀播报与连杀、战绩统计与分享卡、房间码联机/延迟显示/断线重连/快捷报点、3D 方位音效与脚步心跳、画质/帧率/阴影/雾/准星/灵敏度/音量设置、配置导出导入、首次引导与退出确认、高温低电自动降画质。"));
+        card.addView(timelineRow(accent, "v5.0.54", "八个内置功能共 200 项优化：黑客系统改为纯模拟（矩阵雨、四章剧情、伪造时间线、命令历史/补全/宏、导出）、到账提示音（自绘键盘、中文读法、模板、排队播报、音量还原、导出音频、联动虚拟麦）、AI 五子棋（三档强弱、α-β 四层、威胁评分、棋风、悔棋提示换边、双人/回放/禁手/让子/复盘/SGF）、模拟通话（通讯录头像、铃声震动、DTMF、记录回放、来电场景、锁屏、二次来电、降噪底噪）、灵动岛（App 图标、角标、音乐、通话、充电、下载、倒计时、网速、温度、快捷开关、皮肤/位置/透明度）、AI 拍照（比例预览、前后摄、闪光、对焦、变焦、倒计时连拍、网格人脸框、相册落盘）、下载中心（队列并发、断点续传、暂停取消、仅 Wi-Fi、镜像重试、通知与灵动岛进度、直链、文件管理、历史）、局域网传文件（PIN、二维码、mDNS、Range 断点、多选打包 zip、拖拽上传、新建/重命名/删除、连接数、实时进度、自动关闭）。"));
+        card.addView(timelineRow(accent, "v5.0.53", "玩机室整页重做并补齐 29 项：改前快照与单条撤销、改完回读校验、分辨率/密度 15 秒保护条、游戏/省电/演示场景、重启恢复标注、常用置顶、执行历史、能力探测、授权前置、值守模式、只看已改动、风险分级、冲突提示、自定义命令白名单、剧本回放、执行预演、定时与充电触发规则、多用户、配置导入导出、自然语言输入、拼音搜索、状态点、防连点、长按看原理、跳转终端、桌面快捷方式。"));
+        card.addView(timelineRow(accent, "v5.0.52", "检查更新等旧页面统一换玻璃 UI；3D 枪战加输入低延迟、抛壳弹孔、死亡血雾、光照预设、色弱高亮、探身、冲刺滑铲、队友指令、战术轮盘、LAN 房间设置、后台暂停、上下文恢复、配置导出导入。"));
+        card.addView(timelineRow(accent, "v5.0.51", "刷新桌面不再报 Permission denied：华为拦截 am force-stop 后，自动改成把 HOME 重新拉到前台让桌面重读图标，两种都无效才提示手动处理。"));
+        card.addView(timelineRow(accent, "v5.0.50", "底部导航改成真正的玻璃条：底色透明度 32%（亮色 55%），顶部三道高光、底沿内阴影、贴内沿冷光边，滚动时能看到后面的模糊背景，图标文字仍清晰。"));
+        card.addView(timelineRow(accent, "v5.0.49", "玻璃再升级：卡片底色透明度降到 27%（亮色 47%），顶部高光加强、加一条贴内沿的冷光折射边，玻璃有厚度而不只是磨砂；3D 新增开镜与命中伤害飘字（爆头单独配色），开镜时 FOV/灵敏度/后坐力联动。"));
+        card.addView(timelineRow(accent, "v5.0.48", "全量审查修复：相机预览尺寸空指针、全景拼接空列表崩溃、搜索大小写本地化、ADB 密钥空值；3D 枪战新增开镜（FOV 收窄 + 灵敏度/后坐力下降），并修好设置页复选框压字、滑杆过细的问题；内置网页修掉移动端横向溢出。"));
+        card.addView(timelineRow(accent, "v5.0.47", "终端体验优化：新增常用命令面板（改密度/恢复密度/隐藏导航/显示导航/电池/内存/杀后台/清缓存）一键填命令，本机命令显示耗时，输出可一键复制，超时给出拆分建议。"));
+        card.addView(timelineRow(accent, "v5.0.46", "终端补齐收尾：远程 ADB 每条命令执行完回到提示符，不再出现「命令敲完没反应」的错觉；本机模式提示更明确。"));
+        card.addView(timelineRow(accent, "v5.0.45", "终端改为默认本机执行：走已激活的特权核心在本机直接跑 shell，不用连电脑、不用配对；「内置特权」页新增「打开终端」入口，历史命令可回填，远程 ADB 连接保留为可选开关。"));
+        card.addView(timelineRow(accent, "v5.0.44", "新增「终端」：甲壳虫式 ADB 终端，直接输入 IP:端口 就能连目标设备跑 shell（自建 RSA 密钥，首次连接在对方设备上点「允许 USB 调试」即记住），也能切「本机模式」用 Shizuku 在本机执行命令；带快捷命令（设备型号/第三方应用/电池）和清屏。"));
+        card.addView(timelineRow(accent, "v5.0.43", "修无线调试授权状态来回跳：授权一旦确认就锁住，不再因为 Shizuku 服务端同步延迟退回「待授权」；进入页面发现待授权时只自动复查一次（0.9 秒后），不再反复刷新。状态说明里补上「关掉 IK 后核心变未激活」的处理路径：应用启动管理里把核心设为手动管理、允许自启动和后台活动。"));
+        card.addView(timelineRow(accent, "v5.0.42", "UI 特效 + 3D 手感一版：所有页面换成淡入上浮转场，页内卡片改成错峰浮入（带轻微 3D 翻角），切换不再硬切。3D 枪战摇杆加 9% 死区与推力曲线（轻推不抖、推到边缘才提速），移动输入做 10 帧平滑；连发后坐力改第一发最抬、逐发递减并左右交替，蹲下时后坐力降 22%；命中标记带弹跳、跳跃落地加镜头下沉，灵敏度按 1.25 次幂曲线（低敏更精细）。"));
+        card.addView(timelineRow(accent, "v5.0.41", "核心伪装加「隐身」：7 个 alias 全关，桌面不留任何图标，需要时回 IK 里一键恢复；伪装面板排成 8 格（原图标/隐身/计算器/相册/文件管理/相机/天气/设置），状态栏会直接显示「已隐身（桌面无图标）」。"));
+        card.addView(timelineRow(accent, "v5.0.40", "修核心伪装图标在华为上变两个图标：真机复现是「提示切换成功，桌面上原图标和伪装图标同时在」。原因是 7 个 alias 在一次刷新里同时「关旧开新」，华为桌面只加新图标、不删旧图标。改成两阶段切换（先全关 → 等 0.9 秒让桌面移除旧图标 → 再开目标别名），并新增「桌面留了旧图标？点这里刷新」，有 Shizuku 时直接重启桌面进程重建图标列表，没权限则提示长按拖走或重启一次手机。"));
+        card.addView(timelineRow(accent, "v5.0.39", "全量液态玻璃 + 3D 枪战跳跃/蹲下/局域网单挑：主界面卡片与底部导航统一改成更透的三层高光玻璃，外投影加深、边缘亮线加粗，背景补蓝紫环境光和底部暗角，不再是一层实心深色卡。3D 新增跳跃与蹲下（视高、移速、镜头同步），键盘 V/C 与触屏玻璃按钮都能用；新增真局域网 1v1，同一 Wi-Fi 一台开房、一台输入 IP 连接，TCP 直连同步位置/朝向/血量/击倒，先到 10 杀，真人对手显示在雷达上。"));
+        card.addView(timelineRow(accent, "v5.0.38", "3D 枪战 2.0 + 全量 UI 体验优化：修复难度波次从不推进的旧 Bug，现在每 4 个击杀提升一档，突击兵/重装兵按波次出场；枪口新增真实后坐力与回正曲线，不再只有枪模动画；AI 子弹复用几何与材质，连续交火不再反复创建销毁；新增击杀信息流、换弹进度条、命中反馈和 5V5 难度显示。开始页重做为玻璃战术面板：击杀目标/队友/敌人/爆头倍率一屏可见，灵敏度、陀螺仪、反转、校准收进同一张设置卡；HUD、摇杆、射击键、雷达全部适配安全区，横屏小屏不再压边。同步修纯陀螺仪机型的 X/Y 轴映射，避免只有旋转矢量机型才不飘；WebView 固定 100% 字号，系统大字体不再撑歪 HUD。"));
+        card.addView(timelineRow(accent, "v5.0.37", "华为真机核心图标仍切换失败：v1.3.1 只走显式广播，华为 ROM 把跨应用广播拦掉，核心根本没收到。核心升到 v1.3.2，新增透明 IkAliasActivity 前台兜底：广播 1.4 秒没反应就显式拉起核心自己的 Activity，由核心用自己的包身份改 7 个 alias，全程不走 Shizuku / pm；同时把核心页的错误提示改成可操作的「允许核心自启动」，并动态显示当前核心是否具备前台兜底。玩机指令补上参数校验（密度/分辨率/电量/温度/熄屏/刷新率/开关只收合法值），一键授权改为只 grant 清单里真实声明的 dangerous 权限，不再把不存在的定位权限算进去、也不再部分成功还报成功。虚拟麦克风文案收紧为只用录音库提前录好的音频。"));
+        card.addView(timelineRow(accent, "v5.0.36", "修华为/部分 ROM 核心伪装图标切换失败：旧方案让 Shizuku 用 pm 改别的应用组件，华为直接抛 SecurityException，pm / cmd package 又没有 set-component-enabled，所以必失败。核心升级到 v1.3.1，新增 IkAliasReceiver，由核心用自己的包身份改自己的 activity-alias，完全不走 Shizuku；IK 发广播后校验 7 个 alias 的真实启用状态，成功才提示。顺带修录音重封装的 sample flags，避免 MediaMuxer 把加密/部分帧标志当成 BUFFER_FLAG 写入导致封装失败。"));
+        card.addView(timelineRow(accent, "v5.0.34", "新增「玩机指令」：用 Shizuku 的 shell 身份，把动画速度、字体/密度、深色模式、触摸点、充电常亮、峰值刷新率、伪装电量、电池状态、省电白名单、沉浸状态栏、锁屏、熄屏时间、触感、Wi‑Fi/数据/飞行模式、私人 DNS、IK 权限、后台运行、模拟位置、通知权限做成 36 条免 root 指令。页面换成深色玻璃 + 冷光渐变，支持搜索、分类、状态回显、危险操作二次确认和一键还原；录音替换支持选音频重封装 M4A 覆盖最近录音，原文件自动 .bak。所有 shell 指令走 Java 白名单，页面不能执行任意命令。"));
+        card.addView(timelineRow(accent, "v5.0.35", "修玩机指令：状态读取延长到 15 秒，Shizuku 未连接/未授权先明确提示，不再让指令假装执行；执行结果判断统一拦掉 exit 255、异常和超时；充电常亮改为 AC+USB+无线都生效；一键还原补齐模拟位置、后台运行、通知、悬浮窗、未知来源和私人 DNS 指定服务器。新增「虚拟麦克风」：录音库可录制/导入/选择任意音频，支持循环内放试听和替换最近录音，原文件 .bak；明确标注第三方 App 麦克风注入需 root，不再把录音替换伪装成系统麦克风。实时变声器重做玻璃 UI，修缓冲区溢出、停止时 AudioTrack 崩溃和权限拒绝后的死状态。"));
+        card.addView(timelineRow(accent, "v5.0.34", "UI 2.0 全量统一：主界面工具数改为实时 82 项，底部导航选中态重做，工具分类改成玻璃分段控件，首页新增工具 / 指令 / 游戏数量条。早期 40+ 个 Java 功能页统一继承 BaseActivity，并加了一层兼容皮肤：浅色旧页面自动换冷光渐变背景、白卡换液态玻璃、深色主题下自动纠正深色字；广告拦截、帧率监测、安全护盾、强制旋转、灵动岛按新设计重画，补齐返回胶囊与大标题。功能逻辑不动，只改外观与交互动效。"));
+        card.addView(timelineRow(accent, "v5.0.32", "核心伪装图标换成真正能落地的方案：把内置核心升级到 1.3 并标记为可调试，Shizuku 的 shell 才有权限改它的 activity-alias；同时把核心 MainActivity 改回 exported，伪装图标点击能正常拉起。修复失控进化房型库把 file:///android_asset/index.html 拼成 https://file///... 导致 ERR_NAME_NOT_RESOLVED；Shizuku 状态不再把 attach 未完成误判成未运行，关/开授权后回来自动重新 attach 并比较外部 Shizuku 与内置核心两边的权限。"));
+        card.addView(timelineRow(accent, "v5.0.31", "3D 枪战专项优化：陀螺仪加 0.00015rad 死区，抑制手抖和零漂；玩家与 AI 不再互相穿透，AI 分离后会重新推墙；敌人中距离交火会横向拉枪线，队友会侧移而不是站桩；换弹改为游戏内计时，暂停/倒地不再偷偷完成；斜向移动不再加速；WebGL 被系统回收时给明确提示；动态分辨率会在帧率恢复后自动升回；补开始页横屏滚动、失焦清空按键、复活重置陀螺仪累计。"));
+        card.addView(timelineRow(accent, "v5.0.30", "核心伪装图标切换失败：之前先试 set-component-enabled，Android 12 的 pm 不支持这个子命令，返回后又被 fallback 误判。现在优先用 pm enable/disable 的 package/class 形式；先打开目标 alias，再关旧 alias，避免中途失败桌面没图标；失败弹完整命令返回，方便按 ROM 定位。"));
+        card.addView(timelineRow(accent, "v5.0.29", "修外部 Shizuku 已授权、IK 仍显示未授权：外部 Shizuku 和内置核心都会向 IK 送 binder，后到的会覆盖前面的。IK 之前只要 pingBinder 通了就不再向外部 Shizuku 要 binder；如果当前拿的是核心 binder，却去 Shizuku App 里授权，checkSelfPermission 查的仍是核心，所以永远未授权。现在回前台和无线调试页会同时比较两边权限：核心已授权就保留，外部已授权就切到外部，两边都授权优先外部；启动也做一次校正。"));
+        card.addView(timelineRow(accent, "v5.0.28", "内置特权页新增「核心版本与更新」：显示内置核心和已装核心版本，发现新版可直接覆盖安装，数据保留；核心升级到 1.2。新增核心伪装图标，可把桌面上的「IK 特权核心」换成计算器、相册、文件管理、相机、天气、设置；另加「应用伪装」，可给任意已安装应用生成自定义名字和图标的桌面入口，不改原应用。"));
+        card.addView(timelineRow(accent, "v5.0.27", "修 Shizuku 授权反复失败：attachApplication 事务码之前被改成 17，实际 AIDL 是 18，17 是 shouldShowRequestPermissionRationale，服务端根本没完成 attach，所以 Shizuku 里开关打开、IK 仍显示待授权，反复重启偶尔才成功。现在改回 18；连接必须等 bindApplication 回调；授权状态改成 1.5 秒缓存，id 探测移到后台，不再在 UI 线程卡 10 秒。"));
+        card.addView(timelineRow(accent, "v5.0.26", "修复切换桌面图标后，过一会儿旁边又多出一个原版 IK 图标：启动时校正 alias 的旧代码只遍历了前 15 套，选中 Theme/Cloud/Shop/Chat/Map/Mail/Translate/Health 时会被误判为「一套都没开」，又把 Default 打开。现在遍历全部 23 套，只保留当前选中的 alias；图标隐身时跳过校正。"));
+        card.addView(timelineRow(accent, "v5.0.25", "修复失控进化房型库 404：房型库是内置 assets 单文件页面，但 WebView 之前只在 type=html 时允许 file 访问，type=url 打开 file:///android_asset/index.html 被直接拦截成 404。现在只对 android_asset 地址放行，外部 file:// 仍拦截。"));
+        card.addView(timelineRow(accent, "v5.0.24", "图标隐身重做：第三方优先 pm hide 整包隐藏，桌面、设置应用列表、最近任务一起消失；pm hide 被 ROM 拦截时退回整包停用/组件停用。隐藏失败改为完整错误弹窗，不再只弹被截断的 Toast。隐藏 IK 自己会先广播删除桌面旧快捷方式，避免旧图标点开跳应用详情；隐藏后回桌面属正常，恢复走通知栏或拨号 *#*#9527#*#*。IK 自身设置列表仍会留一条，这是 Android 普通权限限制。"));
+        card.addView(timelineRow(accent, "v5.0.23", "安装/更新优先走无线调试：Shizuku 已连接且授权时，内置核心、IK 更新、安装器、备份恢复、下载 APK 全部用 pm install -S 静默装，不再要求未知来源、不再弹系统安装页；失败带原始错误回退系统安装器。"));
+        card.addView(timelineRow(accent, "v5.0.22", "图标隐身 pm disable 被 shell 拒绝（state 2 / exit 255），三处全部改为 pm disable-user（state 3）；隐藏 IK 自己先切到非 alias 的 SplashActivity 再停 alias，不再被踢回桌面、最近任务不再落到应用详情。"));
+        card.addView(timelineRow(accent, "v5.0.21", "Shizuku v13 的 attachApplication 官方事务码是 17，旧代码写成 18，事务静默失败导致 IK 从未注册成客户端；已改 17 并用 dexdump 核对编译产物。"));
+        card.addView(timelineRow(accent, "v4.5.60", "3D 枪战 88×88 竞技场重做对称地形：中心 5V5 出生广场，内圈四向矮墙、中圈四座集装箱、外圈残墙与补给箱，取消随机掩体，双方路线更公平；雷达直接绘出全部场内掩体，AI 增加绕障航点，不再卡墙、不再退到边界角落；队友近身不再后撤，交火节奏更紧凑"));
+        card.addView(timelineRow(accent, "v4.5.59", "3D 枪战地图改为 88×88 封闭竞技场：四周新增 2.25 米实体边界墙，玩家、AI、子弹和视线都过不去；边界墙带琥珀色顶灯与灯柱，雷达新增黄色虚线地图边界；地面加硬化地坪与网格，出生点、补给点和复活点都限制在场内"));
+        card.addView(timelineRow(accent, "v4.5.58", "3D 枪战陀螺仪左右方向修正，默认右转即右看；新增左右/上下独立灵敏度滑杆（左右 0.5–3.0、上下 0.5–2.5），开始页和战斗中都加了「校准归零」，校准不再把准星强行拉平"));
+        card.addView(timelineRow(accent, "v4.5.57", "3D 枪战改为 5V5 团队战：你 + 4 名 AI 队友对 5 名 AI 敌人；队友会找最近敌人、拉枪线、隔墙不开火并自动补位，敌方会转火队友；先到 20 杀，玩家倒地 2.6 秒后带 1.4 秒保护复活，雷达新增队友蓝点"));
+        card.addView(timelineRow(accent, "v4.5.56", "3D 枪战跑帧优化：移动、敌人、子弹、视线检测复用向量与射线，雷达降到 30fps 绘制；高 DPR 手机关闭 MSAA 省填充率，保留动态分辨率"));
+        card.addView(timelineRow(accent, "v4.5.55", "首页搜索改为 160ms 防抖，连续输入不再每一帧重绘全部结果；底部说明改为「核心能力本地运行 · 网页功能需联网」，看见网页版与其他功能保持不动"));
+        card.addView(timelineRow(accent, "v4.5.54", "按你的要求把「看见」改回以前的 youlongtool.com/shangdi.html 网页版，保留摄像头权限与页面交互；其他功能不动"));
+        card.addView(timelineRow(accent, "v4.5.53", "3D 枪战陀螺仪默认上下方向改为「抬头抬枪口」，保留「上下反转」与「校准」作机型兜底；应用备份补真实恢复：单 APK 走系统安装器，拆分包 ZIP 写入 PackageInstaller 会话；首页滚动视差、工具卡 3D 倾斜按压；保留本机视觉与权限修复"));
+        card.addView(timelineRow(accent, "v4.5.52", "应用备份从「只能导出」补成真正可恢复：单 APK 走系统安装器，拆分包 ZIP 解出 base + split 写入 PackageInstaller 会话；首页加滚动视差、工具卡 3D 倾斜按压；保留 4.5.51 的本机视觉、权限修复与陀螺仪反转/校准"));
+        card.addView(timelineRow(accent, "v4.5.51", "看见改为本机视觉，断网也能识别；全景拍照与实时变声补运行时相机/麦克风授权；本机自检新增「修复权限 / 打开系统设置」；3D 枪战新增陀螺仪上下反转开关与校准；首页新增斜向高光扫过、折叠面板淡入、底部导航渐变选中动画，并修正口号文案"));
+        card.addView(timelineRow(accent, "v4.5.50", "3D 枪战陀螺仪上下方向反转修正；计算器改为真实表达式解析，不再永远显示 0；录音机补运行时麦克风授权；局域网大文件上传改为流式落盘，避免 80MB 整包 OOM；应用备份补存储权限、批量进度与拆分包 ZIP；检查更新统一走内置兜底，上传新增第三个备用服务；新增「本机自检」与全站入场/卡片/按压缩放动画"));
+        card.addView(timelineRow(accent, "v4.5.49", "3D 枪战新增原生陀螺仪瞄准，开始页可开关并记住设置；我的页补回「关于 / 检查更新」入口并显示当前版本；金属探测仪补全用途与适用边界说明；APK 上传改为固定长度流式 multipart，带进度，不再整包进内存"));
+        card.addView(timelineRow(accent, "v4.5.48", "AI 构图相机修复人脸回调在相机线程直接改 TextView 导致的 CalledFromWrongThread 崩溃；补相机权限申请、后台释放与回前台自动重开；拍照回调和快门失败提示统一回主线程"));
+        card.addView(timelineRow(accent, "v4.5.47", "修复扫码页 SurfaceView 高度为 0 导致只有底部面板、看不到取景画面；权限授予后自动重开相机，打开失败立即释放。更新兜底版本码从 217 修正到 227，官网不可达时不再误判已是最新"));
+        card.addView(timelineRow(accent, "v4.5.46", "本机视觉相机改为仅前台占用：切后台立即释放、回前台自动重开；未授权时不再先弹 Permission Denial；相机参数异常会完整释放。修复本地模型断点续传遇到服务器忽略 Range 时把整包追加到旧分片、导致模型损坏的问题"));
+        card.addView(timelineRow(accent, "v4.5.45", "3D 枪战第三轮：键鼠/触控双操控、得分与连杀、弹药/医疗掉落、雷达、波次进度、掩体近战判定；修复重开后计时器串场与近身伤害穿墙；上帝模式改本机 AI 视觉，不再跳官网；文案统一 76 项/IK工具箱"));
+        card.addView(timelineRow(accent, "v4.5.44", "修复 3D枪战/帧率监测重复 id、视频剪辑重名、游戏库 tab 无响应、强制竖横屏命名；广告拦截新增本次运行拦截计数；本地工具支持免 Token 导出公告"));
+        card.addView(timelineRow(accent, "v4.5.36", "新增上帝模式（本机视觉入口）、强制横屏、帧率悬浮监测、安全护盾本机权限扫描、桌面宠物；灵动岛补外观尺寸滑杆与音量/响铃/解锁/锁屏事件上岛"));
         card.addView(timelineRow(accent, "v4.5.35", "官网全面重做：深色系统级视觉，真实能力优先，补齐本地 AI 模型表与更新记录；代码保持真实 Telecom 来电、灵动岛 5/5 权限、4 模型切换"));
         card.addView(timelineRow(accent, "v4.5.34", "模拟通话改为真实注册 PhoneAccount（self-managed），通过 TelecomManager 发起来电并回调接听/挂断；灵动岛补齐 5/5 权限门禁与通知监听、无障碍、电池白名单；本地 AI 增加模型切换与 4 个 GGUF 模型下载，推理降到 160 tokens、1024 上下文、6 线程以压缩首响应时间"));
         card.addView(timelineRow(accent, "v4.5.33", "新增「看见」本机视觉入口、悬浮窗版「模拟通话」、免无障碍的「灵动岛」；本地 AI 换成白底绿色对话界面：模型状态栏、四张推荐问题卡、左右气泡、底部模型市场/对话导航"));
@@ -236,6 +470,11 @@ public class AboutActivity extends BaseActivity {
 
     /** 单条时间轴记录：左竖线 + 圆点节点 + 版本胶囊 + 内容 */
     private View timelineRow(int accent, String version, String detail) {
+        if (timelineCount++ >= TIMELINE_MAX) {
+            View skip = new View(this);
+            skip.setVisibility(View.GONE);
+            return skip;
+        }
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.TOP);
@@ -320,98 +559,8 @@ public class AboutActivity extends BaseActivity {
     }
 
     private void checkUpdate() {
-        final Toast loading = Toast.makeText(this, "正在检查更新…", Toast.LENGTH_SHORT);
-        loading.show();
-        new Thread(() -> {
-            String latest = null;
-            String apkUrl = null;
-            try {
-                java.net.URL u = new java.net.URL("https://3115703202.github.io/ik-tools/version.txt");
-                java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(u.openStream()));
-                String line;
-                while ((line = br.readLine()) != null) {
-                    if (line.startsWith("VERSION=")) latest = line.substring(8).trim();
-                    if (line.startsWith("URL=")) apkUrl = line.substring(4).trim();
-                }
-                br.close();
-            } catch (Exception ignored) {}
-            final String fLatest = latest;
-            final String fUrl = apkUrl;
-            runOnUiThread(() -> {
-                if (fLatest == null) {
-                    Toast.makeText(this, "检查失败，请检查网络", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                String cur = UpdateChecker.FALLBACK_VERSION;
-                try {
-                    cur = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-                    if (!cur.startsWith("v")) cur = "v" + cur;
-                } catch (Exception ignored) {}
-                if (fLatest.equals(cur)) {
-                    Toast.makeText(this, "当前已是最新版 " + cur, Toast.LENGTH_SHORT).show();
-                } else {
-                    new android.app.AlertDialog.Builder(this)
-                            .setTitle("发现新版本 " + fLatest)
-                            .setMessage("当前版本：" + cur + "\n\n点击下载安装新版本。")
-                            .setPositiveButton("下载", (d, w) -> {
-                                if (fUrl != null) {
-                                    // 国内加速
-                                    String dlUrl = fUrl;
-                                    final android.app.ProgressDialog pd = new android.app.ProgressDialog(this);
-                                    pd.setTitle("下载中");
-                                    pd.setMessage("准备下载...");
-                                    pd.setProgressStyle(android.app.ProgressDialog.STYLE_HORIZONTAL);
-                                    pd.setMax(100);
-                                    pd.show();
-                                    final String finalUrl = dlUrl;
-                                    new Thread(() -> {
-                                        try {
-                                            java.net.URL u = new java.net.URL(finalUrl);
-                                            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) u.openConnection();
-                                            conn.setConnectTimeout(10000);
-                                            conn.setReadTimeout(30000);
-                                            conn.connect();
-                                            int total = conn.getContentLength();
-                                            runOnUiThread(() -> pd.setMessage("下载 " + (total/1024/1024) + "MB..."));
-                                            java.io.InputStream is = conn.getInputStream();
-                                            java.io.File dir = new java.io.File(FileStore.outDir(this), "下载");
-                                            dir.mkdirs();
-                                            java.io.File out = new java.io.File(dir, "IK工具箱-" + fLatest + ".apk");
-                                            java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
-                                            byte[] buf = new byte[8192];
-                                            int r; long done = 0;
-                                            while ((r = is.read(buf)) > 0) {
-                                                fos.write(buf, 0, r);
-                                                done += r;
-                                                if (total > 0) {
-                                                    int p = (int)(done * 100 / total);
-                                                    runOnUiThread(() -> pd.setProgress(p));
-                                                }
-                                            }
-                                            is.close(); fos.close();
-                                            runOnUiThread(() -> {
-                                                pd.dismiss();
-                                                Toast.makeText(this, "下载完成，正在安装...", Toast.LENGTH_LONG).show();
-                                                Intent install = new Intent(Intent.ACTION_VIEW);
-                                                install.setDataAndType(IkFileProvider.uriFor(this, out), "application/vnd.android.package-archive");
-                                                install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                                                install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                                startActivity(install);
-                                            });
-                                        } catch (Exception e) {
-                                            runOnUiThread(() -> {
-                                                pd.dismiss();
-                                                Toast.makeText(this, "下载失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                                            });
-                                        }
-                                    }).start();
-                                }
-                            })
-                            .setNegativeButton("取消", null)
-                            .show();
-                }
-            });
-        }).start();
+        // 统一走新版「更新中心」，不再弹旧版 AlertDialog / 白色 ProgressDialog
+        startActivity(new android.content.Intent(this, UpdateActivity.class));
     }
 
     private int dp(int v) {

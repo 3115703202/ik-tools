@@ -36,18 +36,31 @@ import java.util.Date;
 import java.util.Locale;
 
 /** 录屏：MediaProjection + MediaRecorder */
-public class ScreenRecordActivity extends Activity {
+public class ScreenRecordActivity extends BaseActivity {
 
     private static final int REQ_CODE = 1001;
     private MediaProjectionManager mpm;
     private TextView status;
     private Button toggleBtn;
     private boolean recording = false;
+    private int quality = 1; // 0 流畅 1 均衡 2 高清
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        P0.attach(this, "录屏");
         mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+
+        try {
+            quality = Integer.parseInt(P0.stateGet(this, "录屏", "quality", "1"));
+            if (quality < 0 || quality > 2) quality = 1;
+        } catch (Throwable ignored) { quality = 1; }
+        if ("1".equals(P0.stateGet(this, "录屏", "recording", "0"))) {
+            android.widget.Toast.makeText(this,
+                    "上次录屏可能因进程退出中断；文件若已生成，可在「我的文件」里找到",
+                    android.widget.Toast.LENGTH_LONG).show();
+            P0.statePut(this, "录屏", "recording", "0");
+        }
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -70,6 +83,25 @@ public class ScreenRecordActivity extends Activity {
         status.setPadding(0, dp(30), 0, dp(30));
         root.addView(status);
 
+        android.widget.Spinner qs = new android.widget.Spinner(this);
+        String[] qNames = {"流畅 540p · 3Mbps", "均衡 720p · 5Mbps", "高清 1080p · 8Mbps"};
+        android.widget.ArrayAdapter<String> qa = new android.widget.ArrayAdapter<String>(
+                this, android.R.layout.simple_spinner_item, qNames);
+        qa.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        qs.setAdapter(qa);
+        qs.setSelection(quality);
+        qs.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) {
+                quality = pos;
+                P0.statePut(ScreenRecordActivity.this, "录屏", "quality", String.valueOf(pos));
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> p) {}
+        });
+        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        qlp.bottomMargin = dp(12);
+        root.addView(qs, qlp);
+
         toggleBtn = new Button(this);
         toggleBtn.setText("开始录屏");
         toggleBtn.setAllCaps(false);
@@ -78,10 +110,18 @@ public class ScreenRecordActivity extends Activity {
         toggleBtn.setBackground(Tools.pillButton(this, 50, true));
         toggleBtn.setOnClickListener(v -> {
             if (!recording) {
+                if (mpm == null) {
+                    P0.action("录屏", "开始", "系统不支持 MediaProjection");
+                    android.widget.Toast.makeText(this, "这台设备没有系统录屏服务", android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                P0.action("录屏", "请求授权", "quality=" + quality);
                 startActivityForResult(mpm.createScreenCaptureIntent(), REQ_CODE);
             } else {
+                P0.action("录屏", "停止", "用户点击");
                 stopService(new Intent(this, RecorderService.class));
                 recording = false;
+                P0.statePut(this, "录屏", "recording", "0");
                 toggleBtn.setText("开始录屏");
                 status.setText("已停止，文件在「我的文件」");
             }
@@ -95,17 +135,28 @@ public class ScreenRecordActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req == REQ_CODE && res == RESULT_OK) {
+        if (req == REQ_CODE && res == RESULT_OK && data != null) {
             Intent svc = new Intent(this, RecorderService.class);
             svc.putExtra("result_code", res);
             svc.putExtra("result_data", data);
+            svc.putExtra("quality", quality);
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
             else startService(svc);
             recording = true;
+            P0.statePut(this, "录屏", "recording", "1");
+            P0.action("录屏", "授权", "通过");
             toggleBtn.setText("停止录屏");
             status.setText("● 正在录制… 点击停止结束");
         } else {
-            Toast.makeText(this, "需要授权录屏", Toast.LENGTH_SHORT).show();
+            P0.action("录屏", "授权", "拒绝或未返回数据");
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("需要录屏授权")
+                    .setMessage("系统需要你确认一次屏幕捕获，才能开始录制。没有授权时不会后台偷录。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("重新授权", (d, w) -> {
+                        if (mpm != null) startActivityForResult(mpm.createScreenCaptureIntent(), REQ_CODE);
+                    })
+                    .show();
         }
     }
 
@@ -117,17 +168,32 @@ public class ScreenRecordActivity extends Activity {
         private VirtualDisplay vd;
         private int resultCode;
         private Intent resultData;
+        private File currentFile;
 
         @Override public void onCreate() {
             createChannel();
         }
 
+        private int quality = 1;
+
         @Override public int onStartCommand(Intent i, int flags, int id) {
+            if (i != null) quality = i.getIntExtra("quality", 1);
+            // 系统重启服务时 intent 可能为 null；此时没有 MediaProjection 授权令牌，继续跑只会崩
+            if (i == null) {
+                P0.action("录屏", "服务重启", "缺少授权令牌，已安全停止");
+                stopSelf();
+                return START_NOT_STICKY;
+            }
             resultCode = i.getIntExtra("result_code", 0);
             resultData = i.getParcelableExtra("result_data");
+            if (resultData == null) {
+                P0.action("录屏", "服务启动", "缺少 MediaProjection 数据");
+                stopSelf();
+                return START_NOT_STICKY;
+            }
             startForeground(1, buildNotification());
-            new Thread(this::startRecording).start();
-            return START_STICKY;
+            new Thread(this::startRecording, "screen-recorder").start();
+            return START_NOT_STICKY;
         }
 
         private Notification buildNotification() {
@@ -144,6 +210,7 @@ public class ScreenRecordActivity extends Activity {
         }
 
         private void startRecording() {
+            File out = null;
             try {
                 MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
                 mp = mpm.getMediaProjection(resultCode, resultData);
@@ -151,10 +218,16 @@ public class ScreenRecordActivity extends Activity {
 
                 DisplayMetrics dm = getResources().getDisplayMetrics();
                 int w = dm.widthPixels, h = dm.heightPixels, dpi = dm.densityDpi;
+                float scale = quality == 0 ? 0.5f : (quality == 1 ? 0.75f : 1f);
+                w = ((int) (w * scale)) & ~1;
+                h = ((int) (h * scale)) & ~1;
+                int bitrate = quality == 0 ? 3 : (quality == 1 ? 5 : 8);
+                int fps = quality == 2 ? 60 : 30;
 
                 File outDir = FileStore.outDir(this);
                 String name = "录屏_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date()) + ".mp4";
-                File out = new File(outDir, name);
+                out = new File(outDir, name);
+                currentFile = out;
 
                 recorder = new MediaRecorder();
                 recorder.setVideoSource(MediaRecorder.VideoSource.SURFACE);
@@ -162,24 +235,35 @@ public class ScreenRecordActivity extends Activity {
                 recorder.setOutputFile(out.getAbsolutePath());
                 recorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
                 recorder.setVideoSize(w, h);
-                recorder.setVideoFrameRate(30);
-                recorder.setVideoEncodingBitRate(5 * 1024 * 1024);
+                recorder.setVideoFrameRate(fps);
+                recorder.setVideoEncodingBitRate(bitrate * 1024 * 1024);
                 recorder.prepare();
 
                 vd = mp.createVirtualDisplay("screen", w, h, dpi,
                         DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
                         recorder.getSurface(), null, null);
                 recorder.start();
+                P0.action("录屏", "开始录制", out.getAbsolutePath());
             } catch (Exception e) {
+                P0.fail("录屏", "开始录制失败", e);
+                if (out != null && out.isFile()) out.delete();
                 stopSelf();
             }
         }
 
         private void stopRecording() {
-            try { if (recorder != null) { recorder.stop(); recorder.release(); } } catch (Exception ignored) {}
+            File done = currentFile;
+            if (recorder != null) {
+                try { recorder.stop(); } catch (Exception ignored) {}
+                try { recorder.release(); } catch (Exception ignored) {}
+            }
             try { if (vd != null) vd.release(); } catch (Exception ignored) {}
             try { if (mp != null) mp.stop(); } catch (Exception ignored) {}
             recorder = null; vd = null; mp = null;
+            if (done != null && done.isFile()) {
+                P0.action("录屏", "停止录制", done.getName() + " · " + done.length() + " 字节");
+            }
+            currentFile = null;
             stopSelf();
         }
 

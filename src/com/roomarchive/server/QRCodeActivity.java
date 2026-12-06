@@ -35,11 +35,18 @@ public class QRCodeActivity extends BaseActivity {
 
     private ImageView qrView;
     private Bitmap qrBitmap = null;
+    private EditText inputView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        P2.attach(this, "二维码");
         buildUi();
+        String last = P2.get(this, "二维码", "last", "");
+        if (!last.isEmpty()) {
+            inputView.setText(last);
+            generate(last);
+        }
     }
 
     private void buildUi() {
@@ -57,6 +64,7 @@ public class QRCodeActivity extends BaseActivity {
         root.addView(spacer(14));
 
         final EditText input = new EditText(this);
+        inputView = input;
         input.setHint("输入文字或链接，如 https://…");
         input.setTextSize(15);
         input.setTextColor(Tools.textColor(this));
@@ -88,12 +96,7 @@ public class QRCodeActivity extends BaseActivity {
                     Toast.makeText(QRCodeActivity.this, "请输入内容", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                qrBitmap = makeQr(txt, 800);
-                if (qrBitmap != null) {
-                    qrView.setImageBitmap(qrBitmap);
-                } else {
-                    Toast.makeText(QRCodeActivity.this, "内容过长或生成失败", Toast.LENGTH_LONG).show();
-                }
+                generate(txt);
             }
         });
 
@@ -181,20 +184,16 @@ public class QRCodeActivity extends BaseActivity {
                     return;
                 }
                 try {
-                    File dir = new File(getExternalCacheDir(), "share");
+                    File dir = new File(getCacheDir(), "qr");
                     dir.mkdirs();
                     File f = new File(dir, "qr_share.png");
                     FileOutputStream fos = new FileOutputStream(f);
                     qrBitmap.compress(Bitmap.CompressFormat.PNG, 100, fos);
                     fos.close();
-                    Intent it = new Intent(Intent.ACTION_SEND);
-                    it.setType("image/png");
-                    Uri u = Uri.parse("content://com.roomarchive.server.files/share/" + f.getName());
-                    it.putExtra(Intent.EXTRA_STREAM, u);
-                    it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivity(Intent.createChooser(it, "分享二维码"));
+                    P2.shareFile(QRCodeActivity.this, f, "image/png", "分享二维码");
                 } catch (Exception e) {
-                    Toast.makeText(QRCodeActivity.this, "分享失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                    P2.error(QRCodeActivity.this, "分享失败",
+                            "二维码图片没有准备成功，请重试。", null);
                 }
             }
         });
@@ -211,6 +210,21 @@ public class QRCodeActivity extends BaseActivity {
         setContentView(scroll);
     }
 
+    /** 生成并记住输入，下次进入直接恢复；生成失败可一键重试。 */
+    private void generate(String txt) {
+        qrBitmap = makeQr(txt, 800);
+        if (qrBitmap != null) {
+            qrView.setImageBitmap(qrBitmap);
+            qrView.setContentDescription("二维码：" + txt);
+            P2.put(this, "二维码", "last", txt);
+            DiagLog.mark("二维码", "generate", "len=" + txt.length());
+        } else {
+            P2.error(this, "二维码生成失败",
+                    "内容可能过长或包含编码不支持的字符。缩短内容后重试。",
+                    () -> generate(txt));
+        }
+    }
+
     /** 用 ZXing 生成二维码位图 */
     private Bitmap makeQr(String content, int size) {
         try {
@@ -219,11 +233,14 @@ public class QRCodeActivity extends BaseActivity {
             hints.put(EncodeHintType.MARGIN, 1);
             BitMatrix matrix = new MultiFormatWriter().encode(content, BarcodeFormat.QR_CODE, size, size, hints);
             Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-            for (int x = 0; x < size; x++) {
-                for (int y = 0; y < size; y++) {
-                    bmp.setPixel(x, y, matrix.get(x, y) ? Color.BLACK : Color.WHITE);
+            int[] pixels = new int[size * size];
+            for (int y = 0; y < size; y++) {
+                int row = y * size;
+                for (int x = 0; x < size; x++) {
+                    pixels[row + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
                 }
             }
+            bmp.setPixels(pixels, 0, size, 0, 0, size, size);
             return bmp;
         } catch (Exception e) {
             return null;

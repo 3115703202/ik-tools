@@ -1,7 +1,7 @@
 package com.roomarchive.server;
 
 import android.app.Activity;
-import android.app.ProgressDialog;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -13,31 +13,76 @@ import android.view.Gravity;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 网盘应用内下载页：不跳出浏览器。
  * 分享页在本应用内打开，用户登录 / 填提取码后点页面里的「下载」，
  * 下载请求会被本 Activity 拦截并交给内置下载器，直接存进「IK工具箱」目录。
  */
-public class NetDiskWebActivity extends Activity {
+public class NetDiskWebActivity extends BaseActivity {
 
     public static final String EXTRA_URL = "url";
 
+    /** 网盘分享页 / 登录页统一用桌面 UA，避免站点返回“请下载 App”的手机精简页。 */
+    private static final String DESKTOP_UA =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+            + "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
     private WebView web;
     private TextView statusText;
-    private ProgressDialog progress;
+    private FrameLayout shell;
+    private LinearLayout downloadOverlay;
+    private TextView downloadName;
+    private TextView downloadMeta;
+    private ProgressBar downloadBar;
     private String pageUrl;
+    private final List<String> captured = new ArrayList<>();
+    private TextView captureBtn;
+
+    private static final String CAPTURE_JS =
+            "(function(){if(window.__ikCapture)return;window.__ikCapture=1;var seen={};"
+            + "function send(u){try{if(!u)return;var x=new URL(u,location.href).href;"
+            + "if(x.indexOf('http')!==0&&x.indexOf('blob:')!==0)return;if(seen[x])return;seen[x]=1;"
+            + "IkBridge.capture(x,'');}catch(e){}}"
+            + "var f=window.fetch;if(f){window.fetch=function(){var p=f.apply(this,arguments);"
+            + "try{p.then(function(r){send(r&&r.url);});}catch(e){}return p;};}"
+            + "var o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){"
+            + "try{send(u);}catch(e){}return o.apply(this,arguments);};"
+            + "var w=window.open;window.open=function(u){try{send(u);}catch(e){}return w.apply(this,arguments);};"
+            + "document.addEventListener('click',function(e){try{var a=e.target&&e.target.closest?e.target.closest('a'):null;"
+            + "if(a)send(a.href);}catch(x){}},true);"
+            + "setInterval(function(){try{var e=performance.getEntriesByType('resource');"
+            + "for(var i=0;i<e.length;i++)send(e[i].name);}catch(x){}},2500);})();";
+
+    public final class Bridge {
+        @JavascriptInterface
+        public void capture(String url, String kind) {
+            if (url == null) return;
+            synchronized (captured) {
+                if (captured.contains(url)) return;
+                if (captured.size() >= 80) captured.remove(0);
+                captured.add(url);
+            }
+            runOnUiThread(() -> {
+                if (captureBtn != null) captureBtn.setText("直链 " + captured.size());
+            });
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -91,6 +136,15 @@ public class NetDiskWebActivity extends Activity {
         });
         bar.addView(copy);
 
+        captureBtn = new TextView(this);
+        captureBtn.setText("直链 0");
+        captureBtn.setTextSize(12);
+        captureBtn.setTextColor(Tools.accentColor(this));
+        captureBtn.setPadding(dp(10), 0, 0, 0);
+        captureBtn.setClickable(true);
+        captureBtn.setOnClickListener(v -> showCaptured());
+        bar.addView(captureBtn);
+
         root.addView(bar);
 
         // 提示条
@@ -103,6 +157,7 @@ public class NetDiskWebActivity extends Activity {
 
         web = new WebView(this);
         WebSettings ws = web.getSettings();
+        ws.setUserAgentString(DESKTOP_UA);
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setDatabaseEnabled(true);
@@ -119,6 +174,7 @@ public class NetDiskWebActivity extends Activity {
             CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         } catch (Throwable ignored) {
         }
+        web.addJavascriptInterface(new Bridge(), "IkBridge");
 
         web.setWebChromeClient(new WebChromeClient() {
             // 网盘常用 window.open 触发下载，不接管就会被丢掉（点了没反应）
@@ -126,6 +182,7 @@ public class NetDiskWebActivity extends Activity {
             public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture,
                                           android.os.Message resultMsg) {
                 final WebView tmp = new WebView(NetDiskWebActivity.this);
+                tmp.getSettings().setUserAgentString(DESKTOP_UA);
                 tmp.setWebViewClient(new WebViewClient() {
                     @Override
                     public boolean shouldOverrideUrlLoading(WebView v, String u) {
@@ -143,6 +200,9 @@ public class NetDiskWebActivity extends Activity {
 
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
+                if (newProgress >= 60) {
+                    try { view.evaluateJavascript(CAPTURE_JS, null); } catch (Throwable ignored) {}
+                }
                 if (newProgress >= 100 && statusText != null) {
                     statusText.setText("登录 / 输入提取码后点页面里的下载按钮，文件会直接存进「IK工具箱」，不会跳浏览器。");
                 }
@@ -180,6 +240,7 @@ public class NetDiskWebActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String u) {
                 pageUrl = u;
+                try { view.evaluateJavascript(CAPTURE_JS, null); } catch (Throwable ignored) {}
             }
         });
 
@@ -193,43 +254,97 @@ public class NetDiskWebActivity extends Activity {
 
         root.addView(web, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(root);
+        shell = new FrameLayout(this);
+        shell.addView(root, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(shell);
 
         web.loadUrl(url);
     }
 
+    private boolean looksDownloadable(String u) {
+        String x = u == null ? "" : u.toLowerCase(java.util.Locale.US);
+        if (x.startsWith("blob:")) return true;
+        if (x.contains("download") || x.contains("/dl/") || x.contains("getfile")
+                || x.contains("file/download")) return true;
+        String p = x.split("\\?")[0];
+        for (String e : new String[]{".zip", ".rar", ".7z", ".tar", ".gz", ".apk", ".mp4",
+                ".mkv", ".avi", ".mp3", ".flac", ".m4a", ".pdf", ".doc", ".docx", ".xls",
+                ".xlsx", ".ppt", ".pptx", ".jpg", ".jpeg", ".png", ".gif", ".webp", ".txt",
+                ".iso", ".exe", ".ipa", ".m3u8", ".ts"}) {
+            if (p.endsWith(e)) return true;
+        }
+        return false;
+    }
+
+    private void showCaptured() {
+        final List<String> list = new ArrayList<>();
+        synchronized (captured) {
+            for (String u : captured) if (looksDownloadable(u)) list.add(u);
+        }
+        if (list.isEmpty()) {
+            Toast.makeText(this, "还没抓到可下载的直链，先在页面里点一次下载/播放", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String[] items = new String[list.size()];
+        for (int i = 0; i < list.size(); i++) {
+            String u = list.get(i);
+            items[i] = (u.startsWith("blob:") ? "[blob] " : "") + shortUrl(u);
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("抓到的直链（点一条开始下载）")
+                .setItems(items, (d, which) -> {
+                    String u = list.get(which);
+                    if (u.startsWith("blob:")) {
+                        Toast.makeText(this, "这是 blob 临时地址，请直接点页面里的下载按钮", Toast.LENGTH_LONG).show();
+                    } else {
+                        startDownload(u, pageUrl);
+                    }
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    private String shortUrl(String u) {
+        if (u == null) return "";
+        try {
+            String noQuery = u.split("\\?")[0];
+            String tail = noQuery.substring(noQuery.lastIndexOf('/') + 1);
+            if (tail.length() > 42) tail = tail.substring(0, 20) + "…" + tail.substring(tail.length() - 16);
+            return tail.length() == 0 ? u : tail + "  ·  " + new java.net.URL(u).getHost();
+        } catch (Throwable t) {
+            return u.length() > 80 ? u.substring(0, 80) + "…" : u;
+        }
+    }
+
     private void startDownload(final String dlUrl, final String referer) {
-        progress = new ProgressDialog(this);
-        progress.setTitle("正在下载到 IK工具箱");
-        progress.setMessage("连接中…");
-        progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        progress.setMax(100);
-        progress.setCancelable(false);
-        progress.show();
+        showDownloadCard();
 
         PanDownloader.start(this, dlUrl, referer, null, new PanDownloader.Listener() {
             @Override public void onStart(String name, long total) {
-                if (progress != null && progress.isShowing()) {
-                    progress.setMessage(name + (total > 0 ? " · " + (total / 1024 / 1024) + "MB" : ""));
+                if (downloadName != null) downloadName.setText(name);
+                if (downloadMeta != null) {
+                    downloadMeta.setText(total > 0 ? (total / 1024 / 1024) + "MB · 正在连接"
+                            : "正在连接");
                 }
             }
             @Override public void onProgress(String name, int percent, long done, long total) {
-                if (progress != null && progress.isShowing()) {
-                    if (percent >= 0) {
-                        progress.setProgress(percent);
-                        progress.setMessage(name + " · " + (done / 1024 / 1024) + "MB / "
-                                + (total / 1024 / 1024) + "MB");
-                    } else {
-                        progress.setMessage(name + " · " + (done / 1024 / 1024) + "MB");
-                    }
+                if (downloadMeta != null) {
+                    String size = (done / 1024 / 1024) + "MB"
+                            + (total > 0 ? " / " + (total / 1024 / 1024) + "MB" : "");
+                    downloadMeta.setText(percent >= 0 ? (percent + "% · " + size) : size);
+                }
+                if (downloadBar != null && percent >= 0) {
+                    downloadBar.setIndeterminate(false);
+                    downloadBar.setProgress(percent);
                 }
             }
             @Override public void onDone(File file) {
-                dismiss();
+                dismissDownloadCard();
                 showDone(file);
             }
             @Override public void onError(String msg) {
-                dismiss();
+                dismissDownloadCard();
                 Toast.makeText(NetDiskWebActivity.this,
                         "下载失败：" + msg + "\n（大文件或需要登录的网盘，请先在本页登录再点下载）",
                         Toast.LENGTH_LONG).show();
@@ -237,46 +352,150 @@ public class NetDiskWebActivity extends Activity {
         });
     }
 
-    private void dismiss() {
-        try {
-            if (progress != null && progress.isShowing()) progress.dismiss();
-        } catch (Throwable ignored) {
+    /** 液态玻璃下载卡，替代旧 ProgressDialog */
+    private void showDownloadCard() {
+        if (shell == null) return;
+        dismissDownloadCard();
+
+        LinearLayout mask = new LinearLayout(this);
+        mask.setOrientation(LinearLayout.VERTICAL);
+        mask.setGravity(Gravity.CENTER);
+        mask.setPadding(dp(24), 0, dp(24), 0);
+        mask.setBackgroundColor(Color.argb(150, 0, 0, 0));
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(20), dp(20), dp(20), dp(20));
+        card.setBackground(Tools.liquidGlassCard(this, 22));
+        Tools.setElevation(card, 12);
+
+        TextView head = new TextView(this);
+        head.setText("正在下载到 IK工具箱");
+        head.setTextSize(15);
+        head.setTypeface(Typeface.DEFAULT_BOLD);
+        head.setTextColor(Tools.accentColor(this));
+        card.addView(head);
+
+        downloadName = new TextView(this);
+        downloadName.setText("连接中…");
+        downloadName.setTextSize(12);
+        downloadName.setTextColor(Tools.textColor(this));
+        downloadName.setMaxLines(2);
+        downloadName.setPadding(0, dp(10), 0, dp(4));
+        card.addView(downloadName);
+
+        downloadMeta = new TextView(this);
+        downloadMeta.setText("正在获取文件信息");
+        downloadMeta.setTextSize(11);
+        downloadMeta.setTextColor(Tools.subTextColor(this));
+        downloadMeta.setPadding(0, 0, 0, dp(12));
+        card.addView(downloadMeta);
+
+        downloadBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        downloadBar.setIndeterminate(true);
+        downloadBar.setMax(100);
+        try { downloadBar.getProgressDrawable().setTint(Tools.accentColor(this)); } catch (Throwable ignored) {}
+        card.addView(downloadBar, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(6)));
+
+        TextView tip = new TextView(this);
+        tip.setText("完成后会显示保存路径，可返回解析继续下载其他文件。");
+        tip.setTextSize(10);
+        tip.setTextColor(Tools.subTextColor(this));
+        tip.setPadding(0, dp(12), 0, 0);
+        card.addView(tip);
+
+        mask.addView(card, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        shell.addView(mask, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        downloadOverlay = mask;
+    }
+
+    private void dismissDownloadCard() {
+        if (downloadOverlay != null && shell != null) {
+            shell.removeView(downloadOverlay);
         }
-        progress = null;
+        downloadOverlay = null;
+        downloadName = null;
+        downloadMeta = null;
+        downloadBar = null;
     }
 
     private void showDone(File f) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(4), dp(4), dp(4), dp(4));
+        if (shell == null) return;
+        dismissDownloadCard();
 
-        TextView t = new TextView(this);
-        t.setText("下载完成\n" + f.getName() + "\n" + (f.length() / 1024 / 1024) + "MB\n"
-                + f.getParent());
-        t.setTextSize(13);
-        t.setTextColor(Tools.textColor(this));
-        box.addView(t);
+        LinearLayout mask = new LinearLayout(this);
+        mask.setOrientation(LinearLayout.VERTICAL);
+        mask.setGravity(Gravity.CENTER);
+        mask.setPadding(dp(24), 0, dp(24), 0);
+        mask.setBackgroundColor(Color.argb(150, 0, 0, 0));
 
-        final android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this);
-        b.setTitle("已保存到 IK工具箱");
-        b.setMessage(f.getName() + "\n" + (f.length() / 1024 / 1024) + "MB\n" + f.getParent());
-        b.setPositiveButton("打开", (d, w) -> {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(20), dp(20), dp(20), dp(18));
+        card.setBackground(Tools.liquidGlassCard(this, 22));
+        Tools.setElevation(card, 12);
+
+        TextView head = new TextView(this);
+        head.setText("已保存到 IK工具箱");
+        head.setTextSize(15);
+        head.setTypeface(Typeface.DEFAULT_BOLD);
+        head.setTextColor(Tools.accentColor(this));
+        card.addView(head);
+
+        TextView info = new TextView(this);
+        info.setText(f.getName() + "\n" + (f.length() / 1024 / 1024) + "MB\n" + f.getParent());
+        info.setTextSize(11);
+        info.setTextColor(Tools.subTextColor(this));
+        info.setPadding(0, dp(10), 0, dp(14));
+        card.addView(info);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        Button open = glassButton("打开", true);
+        open.setOnClickListener(v -> {
             try {
                 Intent it = new Intent(Intent.ACTION_VIEW);
                 it.setDataAndType(IkFileProvider.uriFor(this, f), guessMime(f.getName()));
-                it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(it);
             } catch (Throwable e) {
                 Toast.makeText(this, "没有能打开该文件的应用", Toast.LENGTH_SHORT).show();
             }
         });
-        b.setNegativeButton("继续", null);
-        b.show();
+        actions.addView(open, new LinearLayout.LayoutParams(0, dp(42), 1f));
+
+        Button close = glassButton("继续下载", false);
+        close.setOnClickListener(v -> {
+            if (downloadOverlay != null && shell != null) shell.removeView(downloadOverlay);
+            downloadOverlay = null;
+        });
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        cp.setMarginStart(dp(8));
+        actions.addView(close, cp);
+        card.addView(actions);
+
+        mask.addView(card, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        shell.addView(mask, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        downloadOverlay = mask;
+    }
+
+    private Button glassButton(String text, boolean filled) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setTextSize(13);
+        b.setAllCaps(false);
+        b.setTextColor(filled ? Color.WHITE : Tools.textColor(this));
+        b.setBackground(Tools.pillButton(this, 42, filled));
+        return b;
     }
 
     private String guessMime(String name) {
-        String n = name.toLowerCase();
+        String n = name.toLowerCase(java.util.Locale.US);
         if (n.endsWith(".apk")) return "application/vnd.android.package-archive";
         if (n.endsWith(".mp4")) return "video/mp4";
         if (n.endsWith(".mp3")) return "audio/mpeg";
@@ -306,8 +525,14 @@ public class NetDiskWebActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        try { CookieManager.getInstance().flush(); } catch (Throwable ignored) {}
+    }
+
+    @Override
     protected void onDestroy() {
-        dismiss();
+        dismissDownloadCard();
         try {
             if (web != null) {
                 web.stopLoading();
