@@ -1,18 +1,18 @@
 {
   "id": 202612060348,
   "title": "v5.5.6 网盘解析补完与可切换下载内核",
-  "content": "① 下载内核改为用户自行切换：IK 分片 / 兼容单线程，只影响新任务；任务表升级到 v2，老任务保留。② 网盘分享默认在应用内网页打开，WebView 注入 fetch / XHR / window.open / 资源时序钩子捕获动态直链，顶部「直链」可查看并直接下载。③ 新增阿里云盘、天翼云盘、腾讯微云、沃盘、PikPak 识别与应用内兜底。④ 123 / 百度 / 115 / 迅雷支持文件夹递归，结果可勾选批量下载，单次最多 8 个。⑤ 媒体解析新增 TikTok / YouTube / Instagram / X / Facebook / Vimeo 通用 og:video 兜底。版本 5.5.6 / 347，APK 72.37 MB，MD5 140bfb1319d3957fa1136246f0ca2f4e。",
+  "content": "① 下载内核改为用户自行切换：IK 分片 / 兼容单线程，只影响新任务；任务表升级到 v2，覆盖安装保留老任务并自动补 kernel 列。② 网盘分享默认在应用内网页打开，WebView 注入 fetch / XHR / window.open / 资源时序钩子捕获动态直链，顶部「直链」可查看并直接下载。③ 新增阿里云盘、天翼云盘、腾讯微云、沃盘、PikPak 识别与应用内兜底。④ 123 / 百度 / 115 / 迅雷支持文件夹递归，结果可勾选批量下载，单次最多 8 个。⑤ 媒体解析新增 TikTok / YouTube / Instagram / X / Facebook / Vimeo 通用 og:video 兜底。版本 5.5.6 / 347，APK 72.37 MB，MD5 f9937c2644678f184a65e8d08e76425e。",
   "body": "可切换下载内核；应用内网页抓动态直链；新增 5 个网盘识别；123/百度/115/迅雷递归与批量下载；媒体通用兜底。",
-  "time": "2026-12-06 09:40",
+  "time": "2026-12-06 09:45",
   "date": "2026-12-06",
   "version": "v5.5.6",
   "versionCode": 347,
   "code": 347,
-  "url": "https://aka.doubaocdn.com/s/q9bU7m6ysz",
-  "md5": "140bfb1319d3957fa1136246f0ca2f4e",
-  "size": 75885331,
+  "url": "https://aka.doubaocdn.com/s/VcbPvwDVpW",
+  "md5": "f9937c2644678f184a65e8d08e76425e",
+  "size": 75885183,
   "notes": "https://aka.doubaocdn.com/s/N7FJ2WAdSn",
-  "full": "https://aka.doubaocdn.com/s/8JJ7n6GP7m",
-  "source": "https://aka.doubaocdn.com/s/V1AVTsibkz",
-  "site": "https://aka.doubaocdn.com/s/p9aHiFdVTo"
+  "full": "https://aka.doubaocdn.com/s/Opdhj41ffu",
+  "source": "https://aka.doubaocdn.com/s/t3oVhJ9Uaz",
+  "site": "https://aka.doubaocdn.com/s/dWuNfO7uIe"
 }
