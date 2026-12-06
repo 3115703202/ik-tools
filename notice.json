@@ -1,8 +1,8 @@
 {
-  "id": "5.5.12",
-  "title": "IK工具箱 5.5.12 已发布",
-  "message": "修安装包 resources.arsc 被压缩导致 Android 11+ 报「无效安装包」；已改为未压缩+4字节对齐并重签，可直接覆盖安装。",
-  "url": "https://aka.doubaocdn.com/s/6osMtyQA0r",
-  "version": "v5.5.12",
-  "versionCode": 353
+  "id": "5.5.13",
+  "title": "IK工具箱 5.5.13 已发布",
+  "message": "修复「更新说明 / 公告」闪退：版本记录改为只渲染最近 40 条并加异常兜底，公告弹窗支持滚动、兼容 message 字段。可直接覆盖安装。",
+  "url": "https://aka.doubaocdn.com/s/zeDpOCiso6",
+  "version": "v5.5.13",
+  "versionCode": 354
 }
