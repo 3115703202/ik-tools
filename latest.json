@@ -1,14 +1,14 @@
 {
-  "version": "v5.5.18",
-  "versionCode": 359,
-  "apkUrl": "https://aka.doubaocdn.com/s/aBc7qSsAvw",
-  "md5": "bb6cf3e717fec3633cfff535bdc86519",
-  "size": 20460391,
-  "notes": "https://aka.doubaocdn.com/s/6UGi9UpsNz",
-  "full": "https://aka.doubaocdn.com/s/uHeRIDh8MJ",
-  "source": "https://aka.doubaocdn.com/s/5Ho0Uv0Ssr",
-  "site": "https://aka.doubaocdn.com/s/5fCAIYiloq",
-  "siteZip": "https://aka.doubaocdn.com/s/vwVa9UR5jU",
+  "version": "v5.5.19",
+  "versionCode": 360,
+  "apkUrl": "https://aka.doubaocdn.com/s/cGqfE6vQ50",
+  "md5": "94017d3cdb67d7e62be38d299f14aaf5",
+  "size": 20476775,
+  "notes": "https://aka.doubaocdn.com/s/uCUJ9X0Z3e",
+  "full": "https://aka.doubaocdn.com/s/0L16wnmQDV",
+  "source": "https://aka.doubaocdn.com/s/5oNts1kcrN",
+  "site": "https://aka.doubaocdn.com/s/Wy88405ke1",
+  "siteZip": "https://aka.doubaocdn.com/s/1H6pZXVhao",
   "pluginsDoc": "https://aka.doubaocdn.com/s/SGzPlBUeyh",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
   "plugins": [
@@ -21,6 +21,6 @@
     {"id": "fps", "name": "3D 枪战", "size": 482814, "md5": "5b471ea1396818f48998033e1bbded8a", "url": "https://aka.doubaocdn.com/s/vPOvxIwPmk", "url2": "https://aka.doubaocdn.com/s/aIF7Yr7j58", "version": "1.0"},
     {"id": "phonelookup", "name": "手机归属地库", "size": 1146013, "md5": "af8fe5de8603785dd80db0f22630c629", "url": "https://aka.doubaocdn.com/s/597pLMhiM6", "url2": "https://aka.doubaocdn.com/s/pGZPudy9CU", "version": "1.0"}
   ],
-  "md5File": "https://aka.doubaocdn.com/s/bmpsM9LfNo",
-  "ota": "https://aka.doubaocdn.com/s/5fCAIYiloq"
+  "md5File": "https://aka.doubaocdn.com/s/V51mc0UVFQ",
+  "ota": "https://aka.doubaocdn.com/s/Wy88405ke1"
 }
