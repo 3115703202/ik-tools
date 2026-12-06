@@ -1,8 +1,8 @@
 {
-  "id": "5.5.25",
-  "title": "IK工具箱 5.5.25 已发布 · 魔方稳定性增强",
-  "message": "播放/跳步时锁定随机打乱、清空、撤销、套用配色等编辑，避免打断动画；摄像头支持设备手电筒；内置页返回键增加 600ms 兜底。版本 5.5.25 / 366。",
-  "url": "https://aka.doubaocdn.com/s/KQKiXUiFcM",
-  "version": "v5.5.25",
-  "versionCode": 366
+  "id": "5.5.26",
+  "title": "IK工具箱 5.5.26 已发布 · 魔方细节修复与备份校验",
+  "message": "播放/跳步时切换配色不再出现“已套用”的误提示；返回键兜底增加请求令牌，避免重复退出；重新核对本地、CDN、云盘与 GitHub 备份，官网包和备份清单已补入 Release。版本 5.5.26 / 367。",
+  "url": "https://aka.doubaocdn.com/s/26xsaS6flJ",
+  "version": "v5.5.26",
+  "versionCode": 367
 }
