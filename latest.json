@@ -1,1 +1,24 @@
-__LATEST__
+{
+  "version": "v5.5.9",
+  "versionCode": 350,
+  "apkUrl": "https://aka.doubaocdn.com/s/VMuIxTDvh3",
+  "md5": "22ce9850505a046740d81d595017d01e",
+  "size": 20122388,
+  "notes": "https://aka.doubaocdn.com/s/VhOBjsLMn8",
+  "full": "https://aka.doubaocdn.com/s/UPN0JYUa5V",
+  "source": "https://aka.doubaocdn.com/s/0QnGvf5blX",
+  "site": "https://aka.doubaocdn.com/s/ZU9UHGmIOK",
+  "siteHtml": "https://aka.doubaocdn.com/s/xH8IBeHclE",
+  "pluginsDoc": "https://aka.doubaocdn.com/s/xX8zQvVcde",
+  "plugins": [
+    {"id":"lens","name":"看见 LENS 视觉包","size":34561433,"md5":"6cdfbc27c402bcf8a76a1f60a064cdd5","url":"https://aka.doubaocdn.com/s/E3M3XEnJ6V"},
+    {"id":"objdetect","name":"物体识别模型包","size":6179448,"md5":"872499cad5a415e219ffe30ac2347208","url":"https://aka.doubaocdn.com/s/oi9Ooh5ALF"},
+    {"id":"shikong","name":"失控进化房型库","size":4634865,"md5":"43e9ab680bbcbaeabc100cb74976329f","url":"https://aka.doubaocdn.com/s/s5yIZ1NnZK"},
+    {"id":"core","name":"内置特权核心","size":4494598,"md5":"ea5907aaa54cc5230dc20616782e688e","url":"https://aka.doubaocdn.com/s/cigaaVNB76"},
+    {"id":"almanac","name":"黄历 1900–2100","size":1948370,"md5":"015656c5f30d02ac1d07ab252b3934ec","url":"https://aka.doubaocdn.com/s/5HTa2Eprul"},
+    {"id":"worldwar","name":"世界大战","size":487318,"md5":"684a7c0f8c0d4171f8292c094c11fd4f","url":"https://aka.doubaocdn.com/s/1FlH2Zf94F"},
+    {"id":"fps","name":"3D 枪战","size":482814,"md5":"5b471ea1396818f48998033e1bbded8a","url":"https://aka.doubaocdn.com/s/vPOvxIwPmk"},
+    {"id":"phonelookup","name":"手机归属地库","size":1146013,"md5":"af8fe5de8603785dd80db0f22630c629","url":"https://aka.doubaocdn.com/s/597pLMhiM6"}
+  ],
+  "date": "2026-12-06"
+}
