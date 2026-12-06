@@ -311,6 +311,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
     <label class="camera-auto"><input type="checkbox" id="cameraAutoNext" checked> 抓取后自动切到下一个未完成的面</label>
     <div class="camera-actions">
       <button class="primary" type="button" id="cameraCapture">立即抓取</button>
+      <button class="btn hidden" type="button" id="cameraTorch">手电筒</button>
       <button class="btn" type="button" id="cameraRetry">重开摄像头</button>
     </div>
   </div>
@@ -2433,6 +2434,7 @@ const cameraState = {
   stable: 0,
   pauseUntil: 0,
   active: false,
+  torch: false,
   snapshot: null
 };
 FACE_DEFS.forEach(f => { state.facelets[f.base + 4] = f.color; });
@@ -2461,6 +2463,7 @@ const cameraStatus = $('cameraStatus');
 const cameraBadge = $('cameraBadge');
 const cameraFaces = $('cameraFaces');
 const cameraAutoNext = $('cameraAutoNext');
+const cameraTorch = $('cameraTorch');
 
 /* ============ 基础工具 ============ */
 function hexToRgb(hex) {
@@ -2776,11 +2779,19 @@ function resetView() {
 }
 
 /* ============ 上色 ============ */
+function editBlocked() {
+  if (state.playing || state.moveBusy) {
+    showToast('动画进行中，先暂停或等它走完');
+    return true;
+  }
+  return false;
+}
 function pushHistory() {
   state.history.push(state.facelets.slice());
   if (state.history.length > 80) state.history.shift();
 }
 function paintSticker(facelet, colorId) {
+  if (editBlocked()) return;
   if (facelet == null || facelet < 0) return;
   if (isCenter(facelet) && !state.customCenters) {
     showToast('中心块已锁定；先勾选“自定义中心块”才能改');
@@ -2803,6 +2814,7 @@ function cycleSticker(sticker) {
   paintSticker(idx, next);
 }
 function undo() {
+  if (editBlocked()) return;
   if (!state.history.length) { showToast('没有可撤销的操作'); return; }
   state.facelets = state.history.pop();
   updateAllStickerColors();
@@ -2810,6 +2822,7 @@ function undo() {
   hideSolution();
 }
 function clearPaint() {
+  if (editBlocked()) return;
   pushHistory();
   for (let i = 0; i < 54; i++) state.facelets[i] = -1;
   FACE_DEFS.forEach(f => { state.facelets[f.base + 4] = f.color; });
@@ -2819,6 +2832,7 @@ function clearPaint() {
   showToast('已清空，只保留中心块');
 }
 function loadSolved() {
+  if (editBlocked()) return;
   pushHistory();
   state.facelets = SOLVED_FACELETS.slice();
   updateAllStickerColors();
@@ -2827,6 +2841,7 @@ function loadSolved() {
   setStatus('已填入一个复原态。可以点“校验并求解”看求解器识别。', 'ok');
 }
 function loadDemo() {
+  if (editBlocked()) return;
   if (typeof Cube === 'undefined') { showToast('求解库未加载'); return; }
   state.customCenters = false;
   $('customCenters').checked = false;
@@ -2841,6 +2856,7 @@ function loadDemo() {
   setStatus('已载入示例打乱，直接点“校验并求解”。', 'ok');
 }
 function loadRandom() {
+  if (editBlocked()) return;
   if (typeof Cube === 'undefined') { showToast('求解库未加载'); return; }
   const faces = ['U', 'R', 'F', 'D', 'L', 'B'];
   const suffixes = ['', "'", '2'];
@@ -2911,6 +2927,7 @@ function currentCenters() {
   return FACE_DEFS.map(f => state.facelets[f.base + 4]);
 }
 function applyCenterScheme(colors, custom) {
+  if (editBlocked()) return;
   pushHistory();
   FACE_DEFS.forEach((f, i) => { state.facelets[f.base + 4] = colors[i]; });
   state.customCenters = !!custom;
@@ -3593,6 +3610,7 @@ async function startCamera() {
     cameraVideo.srcObject = stream;
     cameraVideo.setAttribute('playsinline', '');
     await cameraVideo.play();
+    updateTorchButton();
     if (cameraStatus) cameraStatus.textContent = `摄像头已就绪：把 ${cameraState.face} 面放进取景框，自动抓取`;
     clearInterval(cameraState.timer);
     cameraState.timer = setInterval(() => scanCamera(false), 220);
@@ -3613,9 +3631,47 @@ function stopCameraMedia() {
     try { cameraState.stream.getTracks().forEach(t => t.stop()); } catch (_) {}
     cameraState.stream = null;
   }
+  cameraState.torch = false;
+  updateTorchButton();
   try {
     if (cameraVideo) cameraVideo.srcObject = null;
   } catch (_) {}
+}
+
+function torchTrack() {
+  if (!cameraState.stream) return null;
+  const tracks = cameraState.stream.getVideoTracks ? cameraState.stream.getVideoTracks() : [];
+  return tracks && tracks[0] ? tracks[0] : null;
+}
+
+function updateTorchButton() {
+  if (!cameraTorch) return;
+  const track = torchTrack();
+  let supported = false;
+  try {
+    const caps = track && track.getCapabilities ? track.getCapabilities() : null;
+    supported = !!(caps && caps.torch);
+  } catch (_) {}
+  if (!supported && cameraState.torch) cameraState.torch = false;
+  cameraTorch.classList.toggle('hidden', !supported);
+  cameraTorch.textContent = cameraState.torch ? '关闭手电筒' : '手电筒';
+  cameraTorch.classList.toggle('active', cameraState.torch);
+}
+
+async function toggleTorch() {
+  const track = torchTrack();
+  if (!track) { showToast('摄像头还没准备好'); return; }
+  const next = !cameraState.torch;
+  try {
+    await track.applyConstraints({ advanced: [{ torch: next }] });
+    cameraState.torch = next;
+    showToast(next ? '手电筒已打开' : '手电筒已关闭');
+  } catch (err) {
+    console.warn(err);
+    cameraState.torch = false;
+    showToast('当前设备不支持手电筒');
+  }
+  updateTorchButton();
 }
 
 function closeCamera() {
@@ -3760,6 +3816,7 @@ function drawCameraOverlay(colors, cells) {
 }
 
 function applyPhotoTo3D() {
+  if (editBlocked()) return;
   let missing = 0;
   FACE_DEFS.forEach(f => {
     const arr = faceData[f.letter];
@@ -3827,6 +3884,10 @@ function bindUI() {
   $('zoomOut').addEventListener('click', () => zoom(0.7));
   $('resetView').addEventListener('click', resetView);
   $('customCenters').addEventListener('change', e => {
+    if (editBlocked()) {
+      e.target.checked = state.customCenters;
+      return;
+    }
     state.customCenters = e.target.checked;
     if (!state.customCenters) {
       pushHistory();
@@ -3855,6 +3916,7 @@ function bindUI() {
   if (cameraRetryBtn) cameraRetryBtn.addEventListener('click', startCamera);
   const cameraCaptureBtn = $('cameraCapture');
   if (cameraCaptureBtn) cameraCaptureBtn.addEventListener('click', () => scanCamera(true));
+  if (cameraTorch) cameraTorch.addEventListener('click', toggleTorch);
   if (cameraModal) cameraModal.addEventListener('click', e => { if (e.target === cameraModal) closeCamera(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePicker(); closeCamera(); } });
   document.addEventListener('visibilitychange', () => {

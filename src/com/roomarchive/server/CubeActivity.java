@@ -6,6 +6,8 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.PermissionRequest;
@@ -34,6 +36,13 @@ public class CubeActivity extends BaseActivity {
     private ProgressBar loading;
     private PermissionRequest pendingCameraRequest;
     private boolean backPending;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Runnable backFallback = () -> {
+        if (!backPending) return;
+        backPending = false;
+        if (web != null && web.canGoBack()) web.goBack();
+        else finish();
+    };
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -190,10 +199,13 @@ public class CubeActivity extends BaseActivity {
         }
         if (backPending) return;
         backPending = true;
+        ui.removeCallbacks(backFallback);
+        ui.postDelayed(backFallback, 600);
         final WebView view = web;
         view.evaluateJavascript(
                 "(function(){try{return window.handleBackFromNative&&window.handleBackFromNative()?'1':'0'}catch(e){return '0'}})()",
                 value -> {
+                    ui.removeCallbacks(backFallback);
                     backPending = false;
                     if ("\"1\"".equals(value)) return;
                     if (view.canGoBack()) view.goBack();
@@ -203,6 +215,7 @@ public class CubeActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        ui.removeCallbacks(backFallback);
         if (web != null) {
             try { web.evaluateJavascript("try{window.closeCameraFromNative&&window.closeCameraFromNative()}catch(e){}", null); } catch (Throwable ignored) {}
             try { web.stopLoading(); } catch (Throwable ignored) {}
