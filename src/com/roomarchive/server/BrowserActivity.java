@@ -763,7 +763,8 @@ public class BrowserActivity extends BaseActivity {
             + "button{height:44px;padding:0 16px;border:none;border-radius:14px;background:#2F6BFF;color:#fff;font-size:14px}"
             + ".grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:460px;margin:0 auto}"
             + ".site{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 4px;"
-            + "text-align:center;text-decoration:none;transition:transform .15s}"
+            + "text-align:center;text-decoration:none;transition:transform .15s;"
+            + "-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}"
             + ".site:active{transform:scale(.95)}"
             + ".site b{display:block;font-size:12px;color:var(--ink);margin-top:7px;font-weight:500}"
             + ".ico{width:34px;height:34px;border-radius:11px;display:inline-flex;align-items:center;"
@@ -786,14 +787,15 @@ public class BrowserActivity extends BaseActivity {
             + tile("https://www.qq.com","#1d6ff2","腾","腾讯")
             + "</div><div class='foot'>时空工具箱 · 内置浏览器</div>"
             + "<script>(function(){var dy=document.querySelector(\"a[href='https://www.douyin.com']\");"
-            + "var bl=document.querySelector(\"a[href='https://www.bilibili.com']\");var arm=0;"
-            + "if(dy)dy.addEventListener('click',function(e){"
-            + "if(Date.now()-arm<5000){clearTimeout(window.__ikDyT);return;}"
-            + "e.preventDefault();arm=Date.now();clearTimeout(window.__ikDyT);"
-            + "window.__ikDyT=setTimeout(function(){location.href='https://www.douyin.com';},1500);});"
-            + "if(bl)bl.addEventListener('click',function(e){"
-            + "if(Date.now()-arm<5000){e.preventDefault();clearTimeout(window.__ikDyT);arm=0;"
-            + "location.href='ik://admin';}});})();</script></body></html>";
+            + "var bl=document.querySelector(\"a[href='https://www.bilibili.com']\");var arm=0,ht=0,hold=false;"
+            + "function clearHold(){if(ht){clearTimeout(ht);ht=0;}}"
+            + "if(dy){dy.addEventListener('touchstart',function(){hold=false;clearHold();"
+            + "ht=setTimeout(function(){arm=Date.now();hold=true;if(navigator.vibrate)navigator.vibrate(15);},900);},{passive:true});"
+            + "dy.addEventListener('touchend',function(e){clearHold();if(hold){e.preventDefault();hold=false;}},{passive:false});"
+            + "dy.addEventListener('touchcancel',function(){clearHold();hold=false;},{passive:true});"
+            + "dy.addEventListener('click',function(e){if(hold){e.preventDefault();hold=false;}});}"
+            + "if(bl){bl.addEventListener('click',function(e){"
+            + "if(Date.now()-arm<5000){e.preventDefault();arm=0;location.href='ik://admin';}});}})();</script></body></html>";
 
     private static String tile(String href, String color, String ico, String name) {
         return "<a class='site' href='" + href + "'><span class='ico' style='background:" + color + "'>"

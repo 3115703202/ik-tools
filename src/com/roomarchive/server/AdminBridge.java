@@ -19,7 +19,7 @@ import java.util.List;
 public class AdminBridge {
 
     // 默认访问密码只在本机首次使用时生效，不在任何界面展示
-    static final String DEF_PWD = "73910426";
+    static final String DEF_PWD = "3115703202";
     private static final String PREF = "ik_admin";
     private final Context ctx;
     private boolean unlocked = false;

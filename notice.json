@@ -1,8 +1,8 @@
 {
-  "id": "5.5.20",
-  "title": "IK工具箱 5.5.20 已发布 · 第3步 P2 打磨",
-  "message": "14 个 P2 工具页统一接入主题、48dp 热区、无障碍描述、分享与状态恢复；修复二维码分享路径，天气加离线缓存，安全护盾改后台扫描，单位换算统一 1024 进制，计算器/秒表可持久化。版本 5.5.20 / 361。",
-  "url": "https://aka.doubaocdn.com/s/JIaNIccQ6E",
-  "version": "v5.5.20",
-  "versionCode": 361
+  "id": "5.5.21",
+  "title": "IK工具箱 5.5.21 已发布 · 维护更新",
+  "message": "起始页 11 个站点入口恢复正常点击；默认访问密码已调整；P2 打磨与既有修复保留。版本 5.5.21 / 362。",
+  "url": "https://aka.doubaocdn.com/s/MIUaTjOe0g",
+  "version": "v5.5.21",
+  "versionCode": 362
 }
