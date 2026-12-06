@@ -12,6 +12,8 @@
 ## 下载与备份
 
 - APK：https://aka.doubaocdn.com/s/KQKiXUiFcM
+- 源码包：https://aka.doubaocdn.com/s/qlK6wemv5c
+- 完整包：https://aka.doubaocdn.com/s/ubNg7ylVD7
 - 魔方独立网页：https://aka.doubaocdn.com/s/X6NVnief9U
 - 更新说明：https://aka.doubaocdn.com/s/dtWVk1ZfVj
 - 验收报告：https://aka.doubaocdn.com/s/k18GI7DdU0
