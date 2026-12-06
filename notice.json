@@ -1,18 +1,18 @@
 {
   "id": 202612060350,
   "title": "v5.5.8 兼容修复",
-  "content": "targetSdk 从 29 升到 33，Android 13 通知权限、分区存储、前台服务限制按新版本走，过期 SDK 的 lint 阻断消失；公共下载目录不可写时继续自动回退应用目录。更新兜底优先读 jsDelivr 动态清单，拿不到才回 5.5.7 稳定包。115 分享命令链 115cdn.com/swxxxx-提取码 可直接识别。版本 5.5.8 / 349，APK 72.38 MB，MD5 de072d51d5676ee329aa713fc2ecc6c8。",
+  "content": "targetSdk 从 29 升到 33，Android 13 通知权限、分区存储、前台服务限制按新版本走，过期 SDK 的 lint 阻断消失；公共下载目录不可写时继续自动回退应用目录。更新兜底优先读 jsDelivr 动态清单，拿不到才回 5.5.7 稳定包。115 分享命令链 115cdn.com/swxxxx-提取码 可直接识别。版本 5.5.8 / 349，APK 72.38 MB，MD5 52f2c31c0a6e1be3169e9a8bb522f4b8。",
   "body": "targetSdk 33；动态最新清单兜底；115 命令链识别。",
   "time": "2026-12-06 12:00",
   "date": "2026-12-06",
   "version": "v5.5.8",
   "versionCode": 349,
   "code": 349,
-  "url": "https://aka.doubaocdn.com/s/Vg8wut5k7b",
-  "md5": "de072d51d5676ee329aa713fc2ecc6c8",
-  "size": 75895747,
-  "notes": "https://aka.doubaocdn.com/s/JeuTl38OgG",
-  "full": "https://aka.doubaocdn.com/s/oFrU9sb3HB",
-  "source": "https://aka.doubaocdn.com/s/NGbsg2cx5P",
-  "site": "https://aka.doubaocdn.com/s/LVWIhUgXoS"
+  "url": "https://aka.doubaocdn.com/s/7JFFGBXMQc",
+  "md5": "52f2c31c0a6e1be3169e9a8bb522f4b8",
+  "size": 75895683,
+  "notes": "https://aka.doubaocdn.com/s/UomVsFw5mT",
+  "full": "https://aka.doubaocdn.com/s/5kBrXm1hpJ",
+  "source": "https://aka.doubaocdn.com/s/yLmFSqUAkv",
+  "site": "https://aka.doubaocdn.com/s/8VPanQjzmx"
 }
