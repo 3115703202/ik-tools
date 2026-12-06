@@ -1,8 +1,8 @@
 {
-  "id": "5.5.15",
-  "title": "IK工具箱 5.5.15 已发布 · 世界大战修复",
-  "message": "修掉世界大战「点进去玩不了」：入口不再依赖插件目录、WebView 改成先布局后加载并强制 resize、去掉硬件层黑屏、战报不再强制弹窗挡地图。已实测选时代→选国→开局→进军全流程。",
-  "url": "https://aka.doubaocdn.com/s/qv10To7r8B",
-  "version": "v5.5.15",
-  "versionCode": 356
+  "id": "5.5.16",
+  "title": "IK工具箱 5.5.16 已发布 · 黑客系统上下跳修复",
+  "message": "修掉黑客系统整页上下跳：键盘改 adjustResize、去掉系统栏反复隐藏、进入不再自动弹键盘、执行命令后输入法不再反复收起弹出、取消光标闪烁整段重绘和强制滚底、跳过整页入场动画。",
+  "url": "https://aka.doubaocdn.com/s/dRJ0VUaBtT",
+  "version": "v5.5.16",
+  "versionCode": 357
 }
