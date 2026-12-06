@@ -1050,12 +1050,13 @@
 
   // ---------------- 存 / 读 ----------------
   W.serialize = function (world) {
-    var nat = {}, own = {}, rel = {};
+    var nat = {}, own = {}, rel = {}, nmeta = {};
     Object.keys(world.nations).forEach(function (k) {
       var n = world.nations[k];
       nat[k] = [n.pop, n.troops, n.reserve, n.tech, n.alive ? 1 : 0, n.featCount,
         n.homeCount, n.warDays || 0, Math.round(n.gold || 0), Math.round((n.fatigue || 0) * 1000),
         n.cool || 0, Math.round(n.maxT || 0), n.capital[0], n.capital[1]];
+      if(n.rebelOf) nmeta[k]={n:n.name,c:n.color,fc:n.flagCode||'rebel',r:n.rebelOf,cap:n.capital};
     });
     for (var i = 0; i < world.feats.length; i++) own[world.feats[i].f] = world.feats[i].own;
     for (var k2 in world.rel) rel[k2] = world.rel[k2];
@@ -1064,7 +1065,7 @@
     for (var k4 in world.allies) if (world.allies[k4]) allies.push(k4);
     return {
       v: 1, era: world.era, day: world.day, player: world.player, over: world.over,
-      nextArmy: world.nextArmy, nat: nat, own: own, rel: rel, wars: wars, allies: allies,
+      nextArmy: world.nextArmy, nat: nat, nmeta: nmeta, own: own, rel: rel, wars: wars, allies: allies,
       armies: world.armies.map(function (a) {
         return [a.owner, +a.lon.toFixed(2), +a.lat.toFixed(2), Math.round(a.troops), Math.round(a.max), a.tf, +a.siege.toFixed(3), a.retreat ? 1 : 0];
       }),
@@ -1079,6 +1080,24 @@
     world.player = save.player || null;
     world.over = !!save.over;
     world.nextArmy = save.nextArmy || 1;
+    // 叛军 / 分裂政权在基础数据里不存在，读档时按存档元数据重建
+    var nmeta = save.nmeta || {};
+    Object.keys(save.nat).forEach(function (k) {
+      if (world.nations[k]) return;
+      var base = (k.indexOf('RB') === 0) ? k.slice(2) : null;
+      var bn = base && world.nations[base];
+      var m = nmeta[k] || {};
+      world.nations[k] = {
+        id:k, name:m.n || (bn ? bn.name + '·叛军' : '独立势力'), color:m.c || '#9c3b3b',
+        pop:1, pop0:1, gdp:1, troops:0, reserve:0, tech:1, aggr:0.3,
+        capital:m.cap || (bn ? bn.capital : [0,0]), alive:true, featCount:0, homeCount:0,
+        flag:'emoji', flagCode:m.fc || 'rebel', maxArmies:2, warDays:0, gold:0, fatigue:0, cool:0,
+        maxT:200, bra:[0,0,0,0], un:[0.7,0.2,0.1], gens:[], rebelOf:m.r || base || null,
+        corrupt:0.01, infl:0.02, prod:0, pres:50, fuel:0, ammo:40, morale:0.5
+      };
+      world.adj[k] = base ? [base] : [];
+      if (base && world.adj[base] && world.adj[base].indexOf(k) < 0) world.adj[base].push(k);
+    });
     // 领土归属
     for (var i = 0; i < world.feats.length; i++) {
       var f = world.feats[i];
@@ -1094,6 +1113,8 @@
       n.alive = !!v[4]; n.homeCount = v[6]; n.warDays = v[7];
       n.gold = v[8]; n.fatigue = v[9] / 1000; n.cool = v[10];
       n.maxT = v[11]; n.capital = [v[12], v[13]];
+      if(!(n.pop > 0)) n.pop = 1;
+      n.pop0 = n.pop;
       n.featCount = 0;
     });
     // 重新统计
@@ -1278,12 +1299,14 @@ W.extTick = function (world) {
       var mine = world.feats.filter(function (f) { return f.own === k; });
       var far = mine.slice().sort(function (a, b) { return distLonLat(b.c, nn.capital) - distLonLat(a.c, nn.capital); })[0];
       if (!far) return;
+      var rpop = Math.max(1, (nn.pop || 1) * 0.12);
       world.nations[rid] = {
-        id: rid, name: nn.name + '·叛军', color: '#9c3b3b', pop: Math.max(1, nn.pop * 0.12), gdp: 1,
+        id: rid, name: nn.name + '·叛军', color: '#9c3b3b', pop: rpop, pop0: rpop, gdp: 1,
         troops: Math.max(60, nn.troops * 0.18), reserve: Math.max(40, nn.reserve * 0.2), tech: nn.tech,
         aggr: 0.3, capital: far.c, alive: true, featCount: 0, homeCount: 0, flag: 'emoji', flagCode: 'rebel',
         maxArmies: 2, warDays: d, gold: 200, fatigue: 0.2, cool: 0, maxT: Math.max(nn.maxT * 0.25, 120),
         bra: [0, 0, 0, 0], un: [0.7, 0.2, 0.1], gens: [{ n: '叛军首领', a: 0.08, ok: 1 }],
+        corrupt: 0.01, infl: 0.02, prod: 0, pres: 50, fuel: 0, ammo: 40, morale: 0.5,
         rebelOf: k
       };
       var take = mine.slice(-Math.max(1, Math.floor(mine.length * 0.25)));
@@ -2613,6 +2636,8 @@ W.importSave = function (str) {
     if(d%30===0){
       Object.keys(w.nations).forEach(function(k){
         var n=w.nations[k]; if(!n.alive) return;
+        if(!(n.pop>0)) n.pop=1;
+        if(!(n.pop0>0)) n.pop0=n.pop;
         if(W.enemiesOf(w,k).length){ n.pop=Math.max(n.pop0*0.55, n.pop*0.994); }
         else if(n.pop<n.pop0) n.pop=Math.min(n.pop0,n.pop*1.006);
       });
@@ -2883,9 +2908,10 @@ W.importSave = function (str) {
     var out=[];
     if(w.pendingEvt) out.push({k:'evt',t:'历史事件待决（第 '+w.pendingEvt.idx+' 条）'});
     (w.v3&&w.v3.ults||[]).forEach(function(u){ if(u.b===id) out.push({k:'ult',t:'最后通牒倒计时 '+(u.d-w.day)+' 天'}); });
-    var al=W.alliesOf(w,id); if(al.length) out.push({k:'ally',t:'盟友 '+w.nations[al[0]].name+' 可请求支援'});
+    var al=id?W.alliesOf(w,id):[]; if(al.length) out.push({k:'ally',t:'盟友 '+w.nations[al[0]].name+' 可请求支援'});
     if(w.v3&&w.v3.strike>0) out.push({k:'strike',t:'罢工剩余 '+w.v3.strike+' 天'});
-    if((w.nations[id].sanc||0)>0) out.push({k:'sanc',t:'被制裁剩余 '+w.nations[id].sanc+' 天'});
+    var me=id&&w.nations?w.nations[id]:null;
+    if(me&&(me.sanc||0)>0) out.push({k:'sanc',t:'被制裁剩余 '+me.sanc+' 天'});
     return out;
   };
   // 热座换人
@@ -2897,7 +2923,8 @@ W.importSave = function (str) {
   };
   // 剧本预设
   W.scenario=function(w,name){
-    var n=w.nations[w.player];
+    var n=w.player?w.nations[w.player]:null;
+    if(!n) return {ok:false,msg:'观战模式没有可用的国家'};
     if(name==='历史'){ w.diff='normal'; n.gold=(n.gold||0)+80; }
     else if(name==='架空'){ w.diff='hard'; n.tech=(n.tech||1)+0.2; Object.keys(w.nations).forEach(function(k){ w.nations[k].aggr=c((w.nations[k].aggr||0.3)+0.1,0,1); }); }
     else if(name==='末世'){ n.gold=(n.gold||0)+400; n.pop=(n.pop||0)*0.7; Object.keys(w.nations).forEach(function(k){ w.nations[k].morale=0.35; }); }
@@ -2916,7 +2943,8 @@ W.importSave = function (str) {
   // 战术学院
   W.acadCheck=function(w,id){
     var a=w.v5.acad||(w.v5.acad={});
-    var n=w.nations[id];
+    var n=id&&w.nations?w.nations[id]:null;
+    if(!n||!n.alive) return false;
     if(n.featCount>=(n.homeCount||1)+1) a.capture=1;
     if((w.cnt.peace||0)>0) a.nego=1;
     if(W.enemiesOf(w,id).length && (n.troops||0)>0 && (n.fatigue||0)<0.6) a.defend=1;
@@ -2926,7 +2954,9 @@ W.importSave = function (str) {
     if(w.day%120!==0) return null;
     var posts=['dip','mil','fin'], names={dip:'外交部长',mil:'国防部长',fin:'财政部长'};
     var p=posts[Math.floor(Math.random()*3)];
-    var n=w.nations[id]; var lvl=n.cab?n.cab[p]:0;
+    var n=id&&w.nations?w.nations[id]:null;
+    if(!n||!n.alive) return null;
+    var lvl=n.cab?n.cab[p]:0;
     if(Math.random()<0.5){ if(n.cab) n.cab[p]=Math.max(0,lvl-1); n.gold=(n.gold||0)-60; W.log(w,names[p]+' 爆出丑闻，威望与金库受损','info'); }
     else { if(n.cab) n.cab[p]=Math.min(3,lvl+1); W.log(w,names[p]+' 整顿得力，部门升级','info'); }
     return true;
@@ -2964,8 +2994,11 @@ W.importSave = function (str) {
   var t5=W.tick; W.tick=function(w){
     t5(w);
     if(w&&!w.over){
-      W.enemiesOf(w,w.player).forEach(function(e){ W.airContest(w,w.player,e); });
-      W.ghostTick(w); W.acadCheck(w,w.player); W.cabinetEvent(w,w.player);
+      if(w.player && w.nations[w.player]){
+        W.enemiesOf(w,w.player).forEach(function(e){ W.airContest(w,w.player,e); });
+        W.acadCheck(w,w.player); W.cabinetEvent(w,w.player);
+      }
+      W.ghostTick(w);
     }
   };
   var vf5=W.v2Field;
@@ -3226,6 +3259,8 @@ W.importSave = function (str) {
   W.e7Tick=function(w){
     var e=w.e7; if(!e) return;
     var ids=Object.keys(w.nations);
+    var occMap={};
+    for(var fi=0;fi<w.feats.length;fi++){ var ff=w.feats[fi]; if(ff.own&&ff.o!==ff.own) occMap[ff.own]=(occMap[ff.own]||0)+1; }
     for(var i=0;i<ids.length;i++){
       var n=w.nations[ids[i]]; if(!n.alive) continue;
       var war=W.enemiesOf(w,n.id).length>0;
@@ -3240,11 +3275,11 @@ W.importSave = function (str) {
       n.infl=c7((n.infl||0)+(war?0.0006:-0.0004)+(n.debt>600?0.0006:0),0,1);
       // 产能与税收
       n.prod=(n.prod||0)+((n.fac||0)*0.05);
-      if(w.day%30===0) n.gold+=Math.round((n.prod||0)*0.5*(1-n.corrupt*0.3)*(1-n.infl*0.3));
+      if(w.day%30===0) n.gold+=Math.round((n.prod||0)*0.5*(1-(n.corrupt||0)*0.3)*(1-(n.infl||0)*0.3));
       // 腐败与教育
       if(w.day%90===0){ n.corrupt=c7((n.corrupt||0)+0.01,0,1); if(n.eduLvl) n.corrupt=c7(n.corrupt-0.02,0,1); }
       // 抵抗与游击队
-      var occ=0; w.feats.forEach(function(f){ if(f.own===n.id && f.o!==n.id) occ++; });
+      var occ=occMap[n.id]||0;
       if(occ>0){
         n.resist=c7((n.resist||0)+0.002,0,1);
         e.parti[n.id]=(e.parti[n.id]||0)+n.resist*0.02;
