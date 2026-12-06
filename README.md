@@ -14,8 +14,8 @@
 
 - APK：https://aka.doubaocdn.com/s/8QMaocdyBE
 - 源码包：https://aka.doubaocdn.com/s/cWTlXtvq7S
-- 完整包：https://aka.doubaocdn.com/s/qFKNpQoXRQ
-- 更新说明：https://aka.doubaocdn.com/s/pva8NugwBJ
-- 验收报告：https://aka.doubaocdn.com/s/ACFRBXJ5cz
+- 完整包：https://aka.doubaocdn.com/s/amlTxUInzT
+- 更新说明：https://aka.doubaocdn.com/s/hxIT6V2Vj0
+- 验收报告：https://aka.doubaocdn.com/s/c9DjgeUdzS
 - GitHub Release：https://github.com/3115703202/ik-tools/releases/tag/v5.5.31
 - 官网：https://3115703202.github.io/ik-tools/
