@@ -1,18 +1,18 @@
 {
   "id": 202612060349,
   "title": "v5.5.7 下载连接调度重做",
-  "content": "① 默认 16 条连接，可选 8 / 16 / 32；夸克 / 123 / 小飞机 / 蓝奏单任务上限 24，其余平台 16。② 百度、115、迅雷不再写死 8 条，默认按 16 条尝试，429/503 自动降速。③ 4 条起步，按真实速度逐步加连接，连续几个周期不涨就停。④ 新增全局连接预算默认 64，批量任务不会各自堆满。⑤ 新任务默认 4MB 分片，老任务保留 2MB 分片续传；速度改为真实 MB/s，直链结果页新增 8/16/32 三档测速。版本 5.5.7 / 348，APK 72.38 MB，MD5 3dcfa05d523598cb5869d31f24510684。",
+  "content": "① 默认 16 条连接，可选 8 / 16 / 32；夸克 / 123 / 小飞机 / 蓝奏单任务上限 24，其余平台 16。② 百度、115、迅雷不再写死 8 条，默认按 16 条尝试，429/503 自动降速。③ 4 条起步，按真实速度逐步加连接，连续几个周期不涨就停。④ 新增全局连接预算默认 64，批量任务不会各自堆满。⑤ 新任务默认 4MB 分片，老任务保留 2MB 分片续传；速度改为真实 MB/s，直链结果页新增 8/16/32 三档测速。版本 5.5.7 / 348，APK 72.38 MB，MD5 813443a5fd70a3fd691de143460c9815。",
   "body": "默认 16 条可选 8/16/32；百度/115/迅雷不再写死 8；全局连接预算；429/503 降速恢复；真实 MB/s 与三档测速。",
   "time": "2026-12-06 10:36",
   "date": "2026-12-06",
   "version": "v5.5.7",
   "versionCode": 348,
   "code": 348,
-  "url": "https://aka.doubaocdn.com/s/CGFxWhVnbb",
-  "md5": "3dcfa05d523598cb5869d31f24510684",
-  "size": 75894851,
+  "url": "https://aka.doubaocdn.com/s/VPV99RO54r",
+  "md5": "813443a5fd70a3fd691de143460c9815",
+  "size": 75894931,
   "notes": "https://aka.doubaocdn.com/s/7CUWUO4KaT",
-  "full": "https://aka.doubaocdn.com/s/hXTvLPfaYb",
-  "source": "https://aka.doubaocdn.com/s/ej5KHIlEY3",
-  "site": "https://aka.doubaocdn.com/s/pTs3zgumtf"
+  "full": "https://aka.doubaocdn.com/s/npQCgcvwSi",
+  "source": "https://aka.doubaocdn.com/s/DVm2OcRNsp",
+  "site": "https://aka.doubaocdn.com/s/LyJcGVfPAt"
 }
