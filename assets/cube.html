@@ -2927,7 +2927,7 @@ function currentCenters() {
   return FACE_DEFS.map(f => state.facelets[f.base + 4]);
 }
 function applyCenterScheme(colors, custom) {
-  if (editBlocked()) return;
+  if (editBlocked()) return false;
   pushHistory();
   FACE_DEFS.forEach((f, i) => { state.facelets[f.base + 4] = colors[i]; });
   state.customCenters = !!custom;
@@ -2936,6 +2936,7 @@ function applyCenterScheme(colors, custom) {
   updateAllStickerColors();
   updateProgress();
   hideSolution();
+  return true;
 }
 function saveCenterScheme() {
   const colors = currentCenters();
@@ -2967,14 +2968,12 @@ function applySelectedScheme() {
   const sel = $('schemeSelect');
   const name = sel ? sel.value : '';
   if (!name) {
-    applyCenterScheme(FACE_DEFS.map(f => f.color), false);
-    showToast('已切回标准中心配色');
+    if (applyCenterScheme(FACE_DEFS.map(f => f.color), false)) showToast('已切回标准中心配色');
     return;
   }
   const s = centerSchemes.find(x => x.name === name);
   if (!s) return;
-  applyCenterScheme(s.colors, true);
-  showToast('已套用方案：' + name);
+  if (applyCenterScheme(s.colors, true)) showToast('已套用方案：' + name);
 }
 
 /* ============ 校验 / 求解 ============ */

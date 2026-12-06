@@ -263,6 +263,7 @@ public class AboutActivity extends BaseActivity {
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
 
         card.addView(groupTitle("最新"));
+        card.addView(timelineRow(accent, "v5.5.26", "魔方细节修复：播放/跳步时套用配色不再出现“已套用”的误提示；返回键兜底增加请求令牌，避免极晚回调导致重复退出；备份校验补全源码包、完整包与官网包哈希；版本 5.5.26 / 367。\n"));
         card.addView(timelineRow(accent, "v5.5.25", "魔方稳定性增强：播放/跳步时锁定编辑，避免随机打乱、撤销、套用配色等操作打断动画；摄像头支持设备手电筒开关；内置页返回键增加 600ms 兜底，极端情况下不会卡在页面里；版本 5.5.25 / 366。\n"));
         card.addView(timelineRow(accent, "v5.5.24", "魔方还原器增强：新增随机打乱、步骤点击跳转、上一步/下一步和播放中锁定；内置页增加加载进度、返回键先关摄像头/色板、页面暂停自动释放相机；版本 5.5.24 / 365。\n"));
         card.addView(timelineRow(accent, "v5.5.23", "新增「魔方还原器」：内置单文件 3D 魔方，支持点选上色、长按六色板、自定义中心并保存配色方案、六面拍照识别与实时摄像头 3×3 自动抓取、合法性校验、自动求解和 3D 动画步骤；版本 5.5.23 / 364。\n"));

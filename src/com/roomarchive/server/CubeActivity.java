@@ -36,13 +36,8 @@ public class CubeActivity extends BaseActivity {
     private ProgressBar loading;
     private PermissionRequest pendingCameraRequest;
     private boolean backPending;
+    private int backToken;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final Runnable backFallback = () -> {
-        if (!backPending) return;
-        backPending = false;
-        if (web != null && web.canGoBack()) web.goBack();
-        else finish();
-    };
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -199,13 +194,20 @@ public class CubeActivity extends BaseActivity {
         }
         if (backPending) return;
         backPending = true;
-        ui.removeCallbacks(backFallback);
-        ui.postDelayed(backFallback, 600);
+        final int token = ++backToken;
+        ui.removeCallbacksAndMessages(null);
+        ui.postDelayed(() -> {
+            if (!backPending || token != backToken) return;
+            backPending = false;
+            if (web != null && web.canGoBack()) web.goBack();
+            else finish();
+        }, 600);
         final WebView view = web;
         view.evaluateJavascript(
                 "(function(){try{return window.handleBackFromNative&&window.handleBackFromNative()?'1':'0'}catch(e){return '0'}})()",
                 value -> {
-                    ui.removeCallbacks(backFallback);
+                    if (!backPending || token != backToken) return;
+                    ui.removeCallbacksAndMessages(null);
                     backPending = false;
                     if ("\"1\"".equals(value)) return;
                     if (view.canGoBack()) view.goBack();
@@ -215,7 +217,8 @@ public class CubeActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
-        ui.removeCallbacks(backFallback);
+        backToken++;
+        ui.removeCallbacksAndMessages(null);
         if (web != null) {
             try { web.evaluateJavascript("try{window.closeCameraFromNative&&window.closeCameraFromNative()}catch(e){}", null); } catch (Throwable ignored) {}
             try { web.stopLoading(); } catch (Throwable ignored) {}
