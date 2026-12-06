@@ -1,21 +1,23 @@
-# IK工具箱 5.5.32 · 世界大战稳定性与入口整理
+# IK工具箱 5.5.33 轻量插件版源码
 
-- 版本：v5.5.32（versionCode 373）
-- APK MD5：`f1ac55561febff84c1d59d2020783dc5`
-- 大小：20,706,797 字节
-- 签名：v2 + v3，证书 SHA-256 与旧版一致，可直接覆盖 5.5.31
-- 修复：观战模式每帧空玩家崩溃、叛军人口/金库 NaN、无效国家 ID 选国崩溃
-- 修复：叛军政权随存档完整恢复，读档不再丢叛军地块
-- 优化：五个浮动扩展入口收进单一「⋯」菜单，面板实底、剧本栏压缩
-- 优化：占领统计预计算，长局模拟约快 10%
-- 说明：云主机无 Android 真机，真机 WebView 项未执行；已完成 Chromium WebView UA + 移动触控视口 + `file://` 验证
+- versionCode 374 / versionName 5.5.33 / targetSdk 33 / minSdk 24
+- 本体只保留主壳与小资源，大资源在 `files/plugins/<id>/` 按需下载
+- 构建：`./build.sh`，或 `gradle assembleRelease --no-daemon`
+- 5.5.33：魔方还原器支持手动转层、撤销/重做、复制公式与暂停状态，修复 360px 横向溢出并优化移动端结果可见性
+- 5.5.32：世界大战观战、叛军 NaN、叛军读档与选国防护修复；五个浮动入口收进单一菜单
+- APK：`build/outputs/apk/release/ik50-release.apk`
+- 插件说明见 `PLUGINS.md`
 
-## 下载与备份
+## 目录
 
-- APK：https://aka.doubaocdn.com/s/UUIOKFtLOC
-- 源码包：https://aka.doubaocdn.com/s/10j3qo0z3q
-- 完整包：https://aka.doubaocdn.com/s/FQeU7LQDbT
-- 更新说明：https://aka.doubaocdn.com/s/MrsvULE0yu
-- 验收报告：https://aka.doubaocdn.com/s/xD02YVZPmI
-- GitHub Release：https://github.com/3115703202/ik-tools/releases/tag/v5.5.32
-- 官网：https://3115703202.github.io/ik-tools/
+- `src/`、`kt/`：Java / Kotlin 源码
+- `res/`、`assets/`：本体资源（assets 只留白名单）
+- `libs/`：液态玻璃、TFLite、Kotlin、jsch 等依赖
+- `keystore/`：签名材料，发布包与历史版本同签名
+- `PLUGINS.md`：8 个扩展包的 id、大小、MD5、CDN
+
+## 注意
+
+- 扩展包下载/解压逻辑在 `src/com/roomarchive/server/PluginManager.java`，入口在 `PluginCenterActivity.java`
+- `llama-cli` 仍在 `lib/arm64-v8a/libllama-cli.so`，不要改成 zip 插件
+- 旧 `build.sh` 已替换为 Gradle 构建，旧手工脚本不再维护
