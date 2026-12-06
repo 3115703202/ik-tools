@@ -1,12 +1,7 @@
-# IK工具箱 5.5.19 · 第2步 P0 接入
+# IK工具箱 5.5.20 · 第3步 P2 打磨
 
-- 版本：v5.5.19 / versionCode 360
-- APK：20,476,775 字节，MD5 `94017d3cdb67d7e62be38d299f14aaf5`
-- APK 直链：https://aka.doubaocdn.com/s/cGqfE6vQ50
-- 源码包：https://aka.doubaocdn.com/s/5oNts1kcrN
-- 完整包：https://aka.doubaocdn.com/s/0L16wnmQDV
-- 更新说明：https://aka.doubaocdn.com/s/uCUJ9X0Z3e
-- GitHub Pages：https://3115703202.github.io/ik-tools/
-- 签名 SHA-256：4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
-
-> 本仓库当前保留 OTA 元数据、发布说明与 Pages 入口；完整 5.5.19 源码以源码包下载地址为准。
+- 版本：v5.5.20（versionCode 361）
+- APK MD5：7334c9d8f24ae189f3c561b04e94adb2
+- 大小：20,489,063 字节
+- 签名：v2 + v3，可直接覆盖旧版
+- 更新重点：14 个 P2 页面统一接入主题、48dp 触控热区、无障碍描述、分享与状态恢复；修复二维码分享路径；天气增加离线缓存；安全护盾改为后台扫描；单位换算统一 1024 进制；计算器/秒表持久化
