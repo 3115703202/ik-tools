@@ -7,11 +7,11 @@
 | 项 | 值 |
 | --- | --- |
 | 版本 | v5.5.7 / versionCode 348 |
-| APK 直链 | https://aka.doubaocdn.com/s/vPQZdYawUN |
-| APK 大小 / MD5 | 72.38 MB / `7c55c6c3577715042c69560dc3a258cb` |
+| APK 直链 | https://aka.doubaocdn.com/s/CGFxWhVnbb |
+| APK 大小 / MD5 | 72.38 MB / `3dcfa05d523598cb5869d31f24510684` |
 | 签名 SHA-256 | `4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598` |
 | 官网 | https://3115703202.github.io/ik-tools/ |
-| 官网镜像（CDN） | https://aka.doubaocdn.com/s/qiVEp0URsT |
+| 官网镜像（CDN） | https://aka.doubaocdn.com/s/pTs3zgumtf |
 | 更新公告 | https://raw.githubusercontent.com/3115703202/ik-tools/main/notice.json |
 | 版本清单 | https://raw.githubusercontent.com/3115703202/ik-tools/main/version.txt |
 
@@ -22,7 +22,7 @@
 - `index.html` / `notice.json` / `version.txt`：官网静态入口与版本公告，实际页面从 CDN 镜像加载。
 - `assets/worldwar.*`：世界大战模拟（页面 + 引擎 + 国界数据），对应 APK 内 `assets/` 同名文件。
 - `src/`、`res/`、`AndroidManifest.xml`：安卓源码快照（5.5.5 基线；5.5.6 / 5.5.7 的下载内核、网盘递归、连接调度改动以完整源码包为准）。
-- 5.5.7 完整源码包：https://aka.doubaocdn.com/s/l4d9DKOF2N
+- 5.5.7 完整源码包：https://aka.doubaocdn.com/s/ej5KHIlEY3
 - APK 体积超过 GitHub 单文件 25 MB 限制，因此不作仓库内分发，统一走上面的 CDN 直链。
 
 ## 说明
