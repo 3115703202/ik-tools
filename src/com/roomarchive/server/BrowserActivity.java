@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.Random;
 
 /** 内置浏览器：Via 风格轻量浏览器（多标签 / 无图模式 / 起始页） */
 public class BrowserActivity extends BaseActivity {
@@ -50,9 +51,12 @@ public class BrowserActivity extends BaseActivity {
     private boolean adminAllowed = false;
     // 浏览器标识(UA)切换
     private int uaMode = 0;
+    private static final int UA_RANDOM = 8;
+    private static final String UA_PREF_KEY = "browser_ua_mode";
     private static final String[] UA_NAMES = {
             "默认(安卓)", "电脑 Windows", "电脑 Mac", "iPhone 手机",
-            "iPad 平板", "微信内置浏览器", "百度App", "谷歌搜索蜘蛛"};
+            "iPad 平板", "微信内置浏览器", "百度App", "谷歌搜索蜘蛛",
+            "随机（每个新标签换电脑/手机/平板）"};
     private static final String[] UA_VALUES = {
             "",
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -79,6 +83,8 @@ public class BrowserActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         P0.attach(this, "浏览器");
         incognito = getSharedPreferences("browser", MODE_PRIVATE).getBoolean(INCOGNITO_KEY, false);
+        uaMode = getSharedPreferences("browser", MODE_PRIVATE).getInt(UA_PREF_KEY, 0);
+        if (uaMode < 0 || uaMode > UA_RANDOM) uaMode = 0;
         if (incognito) { try { CookieManager.getInstance().setAcceptCookie(false); } catch (Throwable ignored) {} }
         buildUi();
         adminAllowed = getIntent().getBooleanExtra("admin", false);
@@ -239,6 +245,13 @@ public class BrowserActivity extends BaseActivity {
             }
         });
         bottom.addView(btnNoImage, new LinearLayout.LayoutParams(0, dp(44), 1f));
+        Button btnUa = toolButton("UA", new View.OnClickListener() {
+            @Override public void onClick(View v) { clickUaPicker(); }
+        });
+        btnUa.setTextColor(Tools.accentColor(this));
+        btnUa.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        btnUa.setContentDescription("浏览器标识切换：电脑 / 手机 / 平板");
+        bottom.addView(btnUa, new LinearLayout.LayoutParams(0, dp(44), 1f));
         bottom.addView(toolButton("←", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -257,7 +270,7 @@ public class BrowserActivity extends BaseActivity {
                 reload();
             }
         }), new LinearLayout.LayoutParams(0, dp(44), 1f));
-        bottom.addView(toolButton("⋯", new View.OnClickListener() {
+        bottom.addView(toolButton("更多", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 showMoreMenu();
@@ -284,6 +297,11 @@ public class BrowserActivity extends BaseActivity {
         Button b = new Button(this);
         b.setText(text);
         b.setTextSize(13);
+        b.setTextColor(Tools.textColor(this));
+        b.setAllCaps(false);
+        b.setBackgroundColor(0x00000000);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
         b.setPadding(0, 0, 0, 0);
         b.setOnClickListener(l);
         return b;
@@ -301,9 +319,7 @@ public class BrowserActivity extends BaseActivity {
             Toast.makeText(this, "标签已满，自动回收最旧标签", Toast.LENGTH_SHORT).show();
         }
         final WebView wv = new WebView(this);
-        if (uaMode > 0 && uaMode < UA_VALUES.length) {
-            wv.getSettings().setUserAgentString(UA_VALUES[uaMode]);
-        }
+        applyUa(wv, uaMode);
         WebSettings s = wv.getSettings();
         s.setJavaScriptEnabled(true);
         // 只有本地 admin 标签需要 file:// 读 assets；普通网页一律关掉文件访问，
@@ -691,6 +707,20 @@ public class BrowserActivity extends BaseActivity {
     }
 
     // 浏览器标识(UA)切换：电脑/手机/平板/微信/百度/蜘蛛等
+    private int randomUaMode() {
+        return 1 + new Random().nextInt(4); // Windows / Mac / iPhone / iPad
+    }
+
+    private void applyUa(WebView wv, int mode) {
+        if (wv == null) return;
+        int m = mode == UA_RANDOM ? randomUaMode() : mode;
+        if (m <= 0 || m >= UA_VALUES.length) {
+            wv.getSettings().setUserAgentString(null);
+        } else {
+            wv.getSettings().setUserAgentString(UA_VALUES[m]);
+        }
+    }
+
     private void clickUaPicker() {
         new AlertDialog.Builder(this)
                 .setTitle("切换浏览器标识 (UA)")
@@ -698,17 +728,14 @@ public class BrowserActivity extends BaseActivity {
                     @Override
                     public void onClick(android.content.DialogInterface d, int which) {
                         uaMode = which;
-                        for (WebView wv : tabs) {
-                            if (UA_VALUES[which].isEmpty()) {
-                                wv.getSettings().setUserAgentString(null);
-                            } else {
-                                wv.getSettings().setUserAgentString(UA_VALUES[which]);
-                            }
-                        }
+                        getSharedPreferences("browser", MODE_PRIVATE).edit().putInt(UA_PREF_KEY, which).apply();
+                        for (WebView wv : tabs) applyUa(wv, which);
                         WebView cur = currentWebView();
                         if (cur != null) cur.reload();
                         d.dismiss();
-                        Toast.makeText(BrowserActivity.this, "已切换为：" + UA_NAMES[which], Toast.LENGTH_SHORT).show();
+                        Toast.makeText(BrowserActivity.this,
+                                which == UA_RANDOM ? "已切换为：随机 UA（每个新标签自动换）" : "已切换为：" + UA_NAMES[which],
+                                Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton("取消", null)
@@ -995,7 +1022,7 @@ public class BrowserActivity extends BaseActivity {
     /** 更多菜单 */
     private void showMoreMenu() {
         final String[] items = {"页内查找", "阅读模式", incognito ? "退出无痕" : "无痕模式",
-                "添加书签", "书签列表", "桌面版网站", "本站放行/恢复", "下载内容", "清除缓存", "关闭当前标签"};
+                "添加书签", "书签列表", "浏览器标识（电脑/手机/平板）", "本站放行/恢复", "下载内容", "清除缓存", "关闭当前标签"};
         new AlertDialog.Builder(this)
                 .setTitle("浏览器工具")
                 .setItems(items, (d, i) -> {

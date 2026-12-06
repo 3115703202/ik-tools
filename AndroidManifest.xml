@@ -332,6 +332,9 @@
         </activity>
         <activity android:name=".ParserPluginActivity" android:exported="false" />
         <activity android:name=".GameWebActivity" android:exported="false" />
+        <activity android:name=".CubeActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".SnakeGameActivity" android:exported="false" />
         <activity android:name=".Game2048Activity" android:exported="false" />
         <activity android:name=".TetrisGameActivity" android:exported="false" />

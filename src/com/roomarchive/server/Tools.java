@@ -156,6 +156,8 @@ public class Tools {
                     PetActivity.class, true, SEC_TOOL),
             new Tool("sensor", "传感器工具箱", "sensor", "指南针 · 水平仪 · 手电筒", 0xFF0D9488,
                     SensorToolsActivity.class, true, SEC_TOOL),
+            new Tool("cube", "魔方还原器", "cube", "3D 上色 · 六面拍照 · 实时扫描 · 自动求解", 0xFF0EA5E9,
+                    CubeActivity.class, true, SEC_TOOL),
 
             // ===== 系统功能 =====
             new Tool("server", "服务器", "server", "房型库网页一键分享", 0xFF2563EB,

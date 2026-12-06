@@ -14,8 +14,8 @@ android {
         applicationId = "com.roomarchive.server"
         minSdk = 24
         targetSdk = 33
-        versionCode = 362
-        versionName = "5.5.21"
+        versionCode = 364
+        versionName = "5.5.23"
         multiDexEnabled = true
         ndk {
             // 仅保留真机常用 ABI；剔除 x86 / x86_64（避免混入 androidx.graphics.path 等 x86 so）
@@ -77,6 +77,8 @@ val assetWhitelist = listOf(
     // 本体只留“打开就能用”的小资源；大资源全部走扩展包。
     "plugin_placeholder.html",
     "admin.html", "playcmd.html", "adblock_rules.json",
+    // 魔方还原器：单文件内置页面，支持 3D 上色 / 六面拍照 / 实时扫描
+    "cube.html",
     // 世界大战必须内置，不能再依赖插件目录；插件缺文件时入口会直接退出
     "worldwar.html", "worldwar.data.js", "worldwar.engine.js", "ik-orient.js"
 )
