@@ -1,1 +1,18 @@
-PLACEHOLDER_NOTICE
+{
+  "id": 202612060350,
+  "title": "v5.5.8 兼容修复",
+  "content": "targetSdk 从 29 升到 33，Android 13 通知权限、分区存储、前台服务限制按新版本走，过期 SDK 的 lint 阻断消失；公共下载目录不可写时继续自动回退应用目录。更新兜底改为 5.5.7 稳定版直链，不再指向同版本中间构建。115 分享命令链 115cdn.com/swxxxx-提取码 可直接识别。版本 5.5.8 / 349，APK 72.38 MB，MD5 5a2a2058758eeed780c2ebbcf29a2fbd。",
+  "body": "targetSdk 33；兜底改 5.5.7 稳定版；115 命令链识别。",
+  "time": "2026-12-06 12:00",
+  "date": "2026-12-06",
+  "version": "v5.5.8",
+  "versionCode": 349,
+  "code": 349,
+  "url": "https://aka.doubaocdn.com/s/L12hiF5Hm7",
+  "md5": "5a2a2058758eeed780c2ebbcf29a2fbd",
+  "size": 75895039,
+  "notes": "https://aka.doubaocdn.com/s/umqNP8ZJeE",
+  "full": "https://aka.doubaocdn.com/s/wDVY7muZt5",
+  "source": "https://aka.doubaocdn.com/s/XrVsRh41cJ",
+  "site": "https://aka.doubaocdn.com/s/iBynkFBfbk"
+}
