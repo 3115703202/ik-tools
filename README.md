@@ -1,8 +1,9 @@
-# IK工具箱 5.5.33 轻量插件版源码
+# IK工具箱 5.5.34 轻量插件版源码
 
-- versionCode 374 / versionName 5.5.33 / targetSdk 33 / minSdk 24
+- versionCode 375 / versionName 5.5.34 / targetSdk 33 / minSdk 24
 - 本体只保留主壳与小资源，大资源在 `files/plugins/<id>/` 按需下载
 - 构建：`./build.sh`，或 `gradle assembleRelease --no-daemon`
+- 5.5.34：魔方求解结果与播放控制移到 3D 魔方下方；上一步/下一步按当前速度单步动画，步骤条横向滑动并自动居中，手机端播放控制改为三列大按钮
 - 5.5.33：魔方还原器支持手动转层、撤销/重做、复制公式与暂停状态，修复 360px 横向溢出并优化移动端结果可见性
 - 5.5.32：世界大战观战、叛军 NaN、叛军读档与选国防护修复；五个浮动入口收进单一菜单
 - APK：`build/outputs/apk/release/ik50-release.apk`
