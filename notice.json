@@ -1,8 +1,8 @@
 {
-  "id": "5.5.11",
-  "title": "IK工具箱 5.5.11 已发布",
-  "message": "修复旧版检查更新误报最新；插件更新按钮、断点续传、原子安装、签名清单四项收尾；LENS 包 34.5MB→10.1MB。",
-  "url": "https://aka.doubaocdn.com/s/p5JtLRIhSV",
-  "version": "v5.5.11",
-  "versionCode": 352
+  "id": "5.5.12",
+  "title": "IK工具箱 5.5.12 已发布",
+  "message": "修更新包下载不完整导致系统报无效安装包；下载后校验 Content-Length 和 APK 可解析性，坏包不再交给安装器。",
+  "url": "https://aka.doubaocdn.com/s/IXmtLXA7CY",
+  "version": "v5.5.12",
+  "versionCode": 353
 }
