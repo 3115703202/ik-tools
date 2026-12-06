@@ -251,7 +251,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;heigh
 body{ background:radial-gradient(120% 90% at 50% 0%,#123a58 0%,#0a2237 45%,#061627 100%); }
 .top{ background:linear-gradient(180deg,rgba(6,22,39,.94),rgba(6,22,39,.5) 60%,transparent); }
 
-#xbtn{ position:fixed; left:10px; bottom:calc(env(safe-area-inset-bottom) + 330px); z-index:26;
+#xbtn{ position:fixed; left:10px; bottom:calc(env(safe-area-inset-bottom) + 330px); z-index:24;
   width:40px;height:40px;border-radius:13px;border:1px solid rgba(120,170,220,.28);
   background:rgba(11,41,66,.9);color:#cfe6ff;font-size:19px;line-height:1;backdrop-filter:blur(12px);
   box-shadow:0 6px 18px rgba(0,0,0,.35); }
@@ -449,7 +449,12 @@ body{ -webkit-font-smoothing:antialiased; }
 }
 .sheet::before{ content:""; display:block; width:36px; height:4px; border-radius:4px;
   background:rgba(160,190,225,.26); margin:7px auto 8px; }
-.sheet .r1{ gap:12px; }
+.sheet .r1{ gap:12px; padding-right:44px; }
+#pClose{position:absolute;top:7px;right:9px;width:34px;height:34px;padding:0;border-radius:50%;
+  border:1px solid rgba(148,178,214,.2);background:rgba(255,255,255,.04);color:#c7d7e9;
+  font:400 20px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;
+  -webkit-tap-highlight-color:transparent}
+#pClose:active{background:rgba(255,255,255,.13)}
 .fbig{ width:44px; height:30px; border-radius:5px; box-shadow:0 0 0 1px rgba(255,255,255,.2) inset,0 3px 10px rgba(0,0,0,.5); }
 .nm b{ font-size:17px; font-weight:700; letter-spacing:.4px; }
 .nm span{ font-size:10.5px; color:var(--muted); margin-top:3px; display:block; }
@@ -533,7 +538,8 @@ body #wcbar{ grid-template-columns:repeat(6,minmax(0,1fr)) !important; }
 #wc_inc{ color:#6fd3a3 !important; }
 #wctabs{ display:none !important; }
 .obj{ top:calc(env(safe-area-inset-top) + 64px); left:10px; border-radius:9px; background:rgba(10,24,39,.82); backdrop-filter:none; font-size:10px; color:#8ea4bf; }
-.sheet.on ~ #xbtn2,.sheet.on ~ #xbtn3,.sheet.on ~ #xbtn4,.sheet.on ~ #xbtn5{ display:none !important; }
+#sheet.on ~ #xbtn2,#sheet.on ~ #xbtn3,#sheet.on ~ #xbtn4,#sheet.on ~ #xbtn5,
+#sys.on ~ #xbtn4,#sys.on ~ #xbtn5{ display:none !important; }
 
 @media (max-height:680px){
   .brand h1{ font-size:30px; letter-spacing:10px; }
@@ -694,10 +700,169 @@ body.low .card,body.low .sheet,body.low .top{box-shadow:none!important}
 }
 #xbtn{left:10px;top:auto;bottom:calc(env(safe-area-inset-bottom) + 12px);width:38px;height:38px}
 #xbtn2,#xbtn3{bottom:calc(env(safe-area-inset-bottom) + 12px);width:38px;height:38px}
+
+/* ===== 5.5.31 小屏 / 字体 / 点选 / 结算收尾 ===== */
+:root{--fs:1}
+/* 小屏开始页：不再用 overflow:hidden 把页脚直接裁掉 */
+#start{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#start::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* 字体倍率真正落到正文，而不是只改一个没人使用的 rem 根字号 */
+.era b{font-size:calc(13px*var(--fs))}
+.era span{font-size:calc(8px*var(--fs))}
+.date{font-size:calc(10.5px*var(--fs))}
+.spd b{font-size:calc(12px*var(--fs))}
+.spd::after{font-size:calc(8.5px*var(--fs))}
+#toast{font-size:calc(12px*var(--fs))}
+.obj{font-size:calc(10px*var(--fs))}
+.hint{font-size:calc(11.5px*var(--fs))}
+.nm b{font-size:calc(19px*var(--fs))}
+.nm span{font-size:calc(10px*var(--fs))}
+.tag{font-size:calc(10px*var(--fs))}
+.kv i{font-size:calc(9.5px*var(--fs))}
+.kv b{font-size:calc(14.5px*var(--fs))}
+.acts button{font-size:calc(13px*var(--fs))}
+.acts2 button{font-size:calc(11.5px*var(--fs))}
+.pickbar .t{font-size:calc(12px*var(--fs))}
+.pickbar .t b{font-size:calc(14px*var(--fs))}
+.pickbar button{font-size:calc(12.5px*var(--fs))}
+#start .card h3{font-size:calc(15.5px*var(--fs))}
+#start .card p{font-size:calc(10.5px*var(--fs))}
+#start .brand p,#start .tips{font-size:calc(9.5px*var(--fs))}
+#sys .bar b{font-size:calc(17px*var(--fs))}
+#sys .bar i{font-size:calc(10px*var(--fs))}
+.tabs button{font-size:calc(11.5px*var(--fs))}
+.r2,.rowp,.slid label{font-size:calc(12px*var(--fs))}
+.h5{font-size:calc(11px*var(--fs))}
+.btnx{font-size:calc(12px*var(--fs))}
+.btnx.sm{font-size:calc(11px*var(--fs))}
+.mut{font-size:calc(11.5px*var(--fs))}
+.tl{font-size:calc(11.5px*var(--fs))}
+.ach b{font-size:calc(12px*var(--fs))}
+.ach span{font-size:calc(10px*var(--fs))}
+.fg span{font-size:calc(9.5px*var(--fs))}
+.big{font-size:calc(17px*var(--fs))}
+.badge{font-size:calc(11px*var(--fs))}
+.mbox h3{font-size:calc(16px*var(--fs))}
+.mbox p{font-size:calc(12.5px*var(--fs))}
+#contbar .t b{font-size:calc(12.5px*var(--fs))}
+#contbar .t span{font-size:calc(10px*var(--fs))}
+#contbar button{font-size:calc(11.5px*var(--fs))}
+.xhead{font-size:calc(14px*var(--fs))}
+.xhead button{font-size:calc(13px*var(--fs))}
+.xsec h4{font-size:calc(13px*var(--fs))}
+.xrow{font-size:calc(12px*var(--fs))}
+.xrow span{font-size:calc(11px*var(--fs))}
+.xbtns button{font-size:calc(12px*var(--fs))}
+.x7head{font-size:calc(14px*var(--fs))}
+.x7tabs button{font-size:calc(11px*var(--fs))}
+.x7sec h4{font-size:calc(12px*var(--fs))}
+.x7row{font-size:calc(11px*var(--fs))}
+.x7btns button{font-size:calc(11px*var(--fs))}
+#x7tut h4{font-size:calc(13px*var(--fs))}
+#x7tut p{font-size:calc(12px*var(--fs))}
+#x7tut button{font-size:calc(12px*var(--fs))}
+#settle .tip{font-size:calc(10px*var(--fs))}
+#settle .sb button{font-size:calc(12.5px*var(--fs))}
+
+/* 小屏点击目标：统一抬到 40–44px，减少“看得见点不中” */
+@media (max-width:699px),(max-height:440px){
+  #sysBtn{width:44px;height:44px}
+  #sysClose{width:42px;height:42px;font-size:18px}
+  .side button{width:44px;height:44px}
+  #xbtn,#xbtn2,#xbtn3{width:42px;height:42px;font-size:18px}
+  #xbtn4{width:42px;height:42px;font-size:17px}
+  #xbtn5{right:90px;bottom:38px;width:42px;height:42px;font-size:17px;line-height:40px}
+  .tabs button{height:42px;min-height:42px;padding:0 13px}
+  .pickbar button{height:40px}
+  .sheet .acts button{height:44px}
+  .sheet .acts2 button{height:38px}
+  #settle .sb button{height:44px}
+  #settle .box{max-width:min(520px,94vw)}
+}
+@media (max-width:699px){
+  #start .card h3{font-size:calc(13.5px*var(--fs))}
+  #start .card p{font-size:calc(9.5px*var(--fs))}
+}
+@media (max-height:440px){
+  #start{justify-content:flex-start;overflow-y:auto;
+    padding-top:calc(env(safe-area-inset-top) + 10px);
+    padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
+  .brand{margin-bottom:8px}
+  .brand::before{font-size:7.5px;letter-spacing:2.6px;margin-bottom:5px}
+  .brand h1{font-size:32px;letter-spacing:4px}
+  .brand p{font-size:8px;letter-spacing:2.4px;margin-top:5px}
+  .brand::after{width:36px;margin-top:8px}
+  .cards{gap:8px;padding-bottom:5px}
+  .card{min-height:92px;padding:9px 11px;grid-template-columns:44px 1fr auto;column-gap:9px;row-gap:3px}
+  .card .num{font-size:28px}
+  .card h3{font-size:14px;letter-spacing:.2px}
+  .card p{font-size:9.5px;line-height:1.4}
+  .card .go{font-size:7px;letter-spacing:1px}
+  .card .flags canvas{width:18px;height:12px}
+  .tips{font-size:8.5px;line-height:1.35;padding-top:5px}
+  .tips::before{font-size:10px;margin-bottom:2px}
+  .tips::after{font-size:8px;margin-top:2px}
+  #start::after{display:none}
+}
+
+/* 761px 以上国家面板在左侧，战报居中会压住面板右上关闭键 */
+@media (min-width:761px){ #sheet.on ~ #toast{ left:72%; } }
+
+/* 640/720/844 横屏：扩展面板按钮从 28–29px 提升到可点按高度 */
+@media (max-width:900px),(max-height:440px){
+  #xp2 button,#xp3 button,#xp4 button,#xp5 button{min-height:38px}
+  #xp4 .xhead button,#xp5 .xhead button{min-height:40px;padding:0 14px}
+}
+
+/* 地图点选脉冲：点中有反馈，点空不再像“没反应” */
+#tapPulse{position:fixed;z-index:29;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;
+  border:2.5px solid rgba(232,196,106,.95);box-shadow:0 0 0 10px rgba(232,196,106,.18);
+  opacity:0;pointer-events:none;transform:scale(.65)}
+#tapPulse.on{animation:tapPulse .42s ease-out}
+#tapPulse.no{border-color:rgba(226,72,63,.9);box-shadow:0 0 0 7px rgba(226,72,63,.12)}
+@keyframes tapPulse{0%{opacity:.95;transform:scale(.55)}70%{opacity:.55;transform:scale(1.25)}100%{opacity:0;transform:scale(1.45)}}
+
+/* 国家面板在字体放大后允许滚动，避免按钮被顶出屏幕 */
+.sheet{max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain}
+
+/* 640/720 横屏下双栏会把列宽压到 300px 并产生横向滚动；统一改单栏 */
+@media (max-width:760px){
+  #xp5 .x7body{column-count:auto}
+  #xp4 .xbody{column-count:auto}
+  /* 640/720 下 44vw 侧栏只有 280–316px，六格数据会换行并把按钮顶出面板 */
+  .sheet{left:0;right:0;width:auto;bottom:0;border-radius:20px 20px 0 0;
+    padding-left:18px;padding-right:18px;padding-bottom:calc(env(safe-area-inset-bottom) + 7px);
+    max-height:calc(100dvh - 84px)}
+  /* 640/720 面板铺满后，战报 toast 会压在面板标题上；压成 HUD 与面板之间的窄条 */
+  .sheet{padding-bottom:7px}
+  .sheet .grid{margin:7px 0}
+  .sheet .acts2{margin-top:4px}
+  .sheet .acts2 button{height:32px}
+  #sheet.on ~ #toast{top:calc(env(safe-area-inset-top) + 55px);height:20px;padding:0 10px;
+    line-height:18px;font-size:10px;border-radius:8px;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;max-width:calc(100vw - 36px);z-index:24}
+}
+/* 结算：小屏更宽 + 1:1 查看，不再只能看 330px 缩略图 */
+#settle .box{max-width:min(520px,94vw)}
+#settle .imgwrap{overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain}
+#settle .sb button{background:rgba(12,24,38,.96)}
+#settle img{cursor:zoom-in;touch-action:pan-x pan-y}
+#settle.zoomed img{width:720px;max-width:none;cursor:zoom-out}
+#settle .sum{display:grid;flex:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:8px;
+  border:1px solid rgba(232,196,106,.18);border-radius:11px;overflow:hidden;background:rgba(232,196,106,.08)}
+#settle .sum div{padding:5px 3px;text-align:center;background:rgba(8,17,30,.92)}
+#settle .sum span{display:block;font-size:calc(8.5px*var(--fs));color:#8fa0b8;letter-spacing:.4px}
+#settle .sum b{display:block;margin-top:1px;font-size:calc(12px*var(--fs));color:#f0d489;font-variant-numeric:tabular-nums}
+#settle .tip{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+#settle .tip button{height:38px;min-width:44px;padding:0 12px;border-radius:9px;border:1px solid rgba(232,196,106,.45);
+  background:rgba(232,196,106,.12);color:#f0d489;font-size:10px;letter-spacing:.3px}
+#settle .tip button:active{background:rgba(232,196,106,.22)}
 </style>
 </head>
 <body>
 <canvas id="map"></canvas>
+<div id="tapPulse"></div>
 
 <div class="top">
   <div class="era" id="eraBox"><b id="eraName">二战 1939</b><span id="eraSub">WORLD WAR II</span></div>
@@ -707,7 +872,6 @@ body.low .card,body.low .sheet,body.low .top{box-shadow:none!important}
   <div class="spd" id="spdBox"><b id="spdTxt">1×</b></div>
 </div>
 
-<div id="toast"></div>
 <div id="replayTip">回放中 · 第 <b id="replayDay">0</b> 天</div>
 <div class="obj" id="objBar">目标</div>
 
@@ -727,6 +891,7 @@ body.low .card,body.low .sheet,body.low .top{box-shadow:none!important}
     <div class="fbig" id="pFlag"></div>
     <div class="nm"><b id="pName">—</b><span id="pSub">—</span></div>
     <div class="tag" id="pTag">中立</div>
+    <button id="pClose" aria-label="关闭国家面板">×</button>
   </div>
   <div class="grid">
     <div class="kv"><i>人口</i><b id="pPop">—</b></div>
@@ -739,6 +904,7 @@ body.low .card,body.low .sheet,body.low .top{box-shadow:none!important}
   <div class="acts" id="pActs"></div>
   <div class="acts2" id="pActs2"></div>
 </div>
+<div id="toast"></div>
 
 <div id="contbar"><div class="t"><b id="contTitle">继续上一局</b><span id="contSub">—</span></div><button id="contDrop">放弃</button><button class="pri" id="contGo">继续</button></div>
 
@@ -786,7 +952,8 @@ body.low .card,body.low .sheet,body.low .top{box-shadow:none!important}
 <div id="settle">
   <div class="box">
     <div class="imgwrap"><img id="settleImg" alt="战绩"></div>
-    <div class="tip">上下滑动查看战绩 · 长按图片可保存</div>
+    <div class="sum" id="settleSum"></div>
+    <div class="tip"><span id="settleHint">上下滑动查看战绩 · 点击图片放大</span><button id="settleZoom" type="button">1:1</button></div>
     <div class="sb">
       <button id="setAgain">再来一局</button>
       <button class="pri" id="setWatch">继续观战</button>
@@ -871,6 +1038,11 @@ if(lowEnd) document.body.classList.add('low');
 var dpr = Math.min(lowEnd ? 1.05 : 1.5, window.devicePixelRatio || 1);
 
 var world = null, cam = { x: .5, y: .42, s: 900, oy: 0 };
+function fpx(v){
+  var f = 1;
+  try{ f = (world && world.e7 && world.e7.fontScale) || 1; }catch(e){}
+  return v * Math.max(.9, Math.min(1.3, f));
+}
 var mapValid = false, mapSnap = null;
 var dirty = true, mode = 'era', eraSel = 'ww2', selected = null, myNation = null;
 var attackMode = false, lastFrame = 0, acc = 0, speed = 1, paused = false;
@@ -1200,9 +1372,16 @@ function drawMap(){
       g.stroke(pth);
     }
     if(selected && f.own === selected){
-      g.strokeStyle = selected === world.player ? 'rgba(232,196,106,.95)' : 'rgba(255,255,255,.8)';
-      g.lineWidth = (selected === world.player ? 2.2 : 1.5) * lw;
+      g.strokeStyle = selected === world.player ? 'rgba(232,196,106,.98)' : 'rgba(255,255,255,.92)';
+      g.lineWidth = (selected === world.player ? 3.2 : 2.4) * lw;
       g.stroke(pth);
+      // 选中态再加一圈淡光，640 宽屏也能一眼看出点了哪国
+      g.save();
+      g.globalAlpha = .22;
+      g.strokeStyle = selected === world.player ? '#f0d489' : '#ffffff';
+      g.lineWidth = (selected === world.player ? 8 : 6) * lw;
+      g.stroke(pth);
+      g.restore();
     }
   }
   g.restore();
@@ -1340,7 +1519,7 @@ function drawArmies(g, clusters){
     g.fillRect(x2 - fw/2 - 1.5, y2 - fh/2 - 1.5, fw + 3, fh + 3);
     drawFlagCached(g, n, x2 - fw/2, y2 - fh/2, fw, fh);
     if(bk.n > 1){
-      g.font = '700 8px -apple-system,sans-serif';
+      g.font = '700 ' + fpx(8) + 'px -apple-system,sans-serif';
       var bt = '×' + bk.n;
       var bw = g.measureText(bt).width + 7;
       g.fillStyle = 'rgba(232,196,106,.95)';
@@ -1350,7 +1529,7 @@ function drawArmies(g, clusters){
     }
     var txt = fmtTroops(bk.troops);
     if(!compact || bk.mine || bk.troops >= 2000){
-    g.font = '600 9px -apple-system,"PingFang SC",sans-serif';
+    g.font = '600 ' + fpx(9) + 'px -apple-system,"PingFang SC",sans-serif';
     var tw = g.measureText(txt).width + 8;
     g.fillStyle = 'rgba(6,10,16,.82)';
     roundRect(g, x2 - tw/2, y2 + fh/2 + 2, tw, 12, 6); g.fill();
@@ -1391,7 +1570,7 @@ function drawLabels(g, clusters){
     var bx = sx(p[0]), by = sy(p[1]);
     if(bx < 14 || bx > W - 14 || by < 66 || by > H - 110) continue;
     var isMine = n.id === world.player;
-    var size = isMine || n.id === selected ? 12.5 : 11;
+    var size = fpx(isMine || n.id === selected ? 12.5 : 11);
     var tw = labelWidth(g, n.name, size) + 6, th = size + 6;
     var cands = [[0, -17], [0, 19], [-22, -8], [22, -8], [0, -30], [-24, 16], [24, 16]];
     var placed = null;
@@ -1439,8 +1618,9 @@ function drawLabels(g, clusters){
       var pp = proj(ft.c[0], ft.c[1]);
       var x3 = sx(pp[0]), y3 = sy(pp[1]);
       if(x3 < 20 || x3 > W - 20 || y3 < 70 || y3 > H - 110) continue;
-      g.font = '500 8.2px -apple-system,"PingFang SC",sans-serif';
-      var w3 = labelWidth(g, ft.z, 8.2) + 4;
+      var pf = fpx(8.2);
+      g.font = '500 ' + pf + 'px -apple-system,"PingFang SC",sans-serif';
+      var w3 = labelWidth(g, ft.z, pf) + 4;
       var bad3 = false;
       for(var b3 = 0; b3 < boxes.length; b3++){
         var q3 = boxes[b3];
@@ -1448,7 +1628,7 @@ function drawLabels(g, clusters){
       }
       if(bad3) continue;
       boxes.push({ x:x3, y:y3, w:w3, h:8 });
-      drawLabel(g, ft.z, x3, y3, 8.2, .5);
+      drawLabel(g, ft.z, x3, y3, pf, .5);
     }
   }
   labelBoxes = boxes;
@@ -1523,7 +1703,7 @@ function drawSieges(g){
     g.strokeStyle = a.owner === world.player ? 'rgba(232,196,106,.95)' : 'rgba(255,140,120,.9)';
     g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, a.siege)); g.stroke();
     var pc = Math.round(a.siege * 100) + '%';
-    g.font = '700 8.5px -apple-system,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '700 ' + fpx(8.5) + 'px -apple-system,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     var pw = g.measureText(pc).width + 8;
     g.fillStyle = 'rgba(6,10,16,.82)';
     roundRect(g, x - pw/2, y + r + 3, pw, 12, 5); g.fill();
@@ -1783,7 +1963,7 @@ cv.addEventListener('pointerup', function(e){
   delete pointers[e.pointerId];
   if(Object.keys(pointers).length < 2) lastDist = 0;
   var dt = Date.now() - downT;
-  if(moved < 9 && dt < 500 && downPos){
+  if(moved < 14 && dt < 650 && downPos){
     handleTap(downPos.x, downPos.y);
   }
   dragging = false; downPos = null;
@@ -1805,18 +1985,55 @@ function zoomAt(px, py, ratio){
   clampCam(); dirty = true;
 }
 
-function handleTap(px, py){
-  if(!world) return;
+function tapPulse(px, py, ok){
+  var el = document.getElementById('tapPulse');
+  if(!el) return;
+  el.classList.remove('on', 'no');
+  void el.offsetWidth;
+  el.style.left = px + 'px';
+  el.style.top = py + 'px';
+  el.classList.add('on');
+  if(!ok) el.classList.add('no');
+  clearTimeout(tapPulse._t);
+  tapPulse._t = setTimeout(function(){ el.classList.remove('on', 'no'); }, 460);
+}
+
+function nationAtTap(px, py){
+  if(!world) return null;
   var lonlat = unproj(wxOf(px), wyOf(py));
   var f = E.featAt(world, lonlat[0], lonlat[1]);
+  if(f) return { id:f.own, exact:true };
+  // 小国在 640 宽屏上可能只有几像素；精确多边形未命中时，
+  // 仅在 26px 内吸附到最近国家锚点，避免点到海岸线/微型国家没反应。
+  var best = null, bd = 26;
+  var ids = Object.keys(world.nations);
+  for(var i = 0; i < ids.length; i++){
+    var n = world.nations[ids[i]];
+    if(!n || !n.alive || !n.anchor) continue;
+    var p = proj(n.anchor[0], n.anchor[1]);
+    var d = Math.hypot(sx(p[0]) - px, sy(p[1]) - py);
+    if(d < bd){ bd = d; best = n.id || ids[i]; }
+  }
+  return best ? { id:best, exact:false, dist:bd } : null;
+}
+
+function handleTap(px, py){
+  if(!world) return;
+  var hit = nationAtTap(px, py);
   if(mode === 'pick'){
-    if(f){ pickNation(f.own); }
+    if(hit){ tapPulse(px, py, true); pickNation(hit.id); }
+    else { tapPulse(px, py, false); showToast('点在国家领土上 · 小国会自动吸附', 'cap'); }
     return;
   }
   if(mode !== 'play') return;
-  if(!f){ closeSheet(); return; }
+  if(!hit){
+    tapPulse(px, py, false);
+    if(attackMode){ showToast('这里不是国家，重新点选目标', 'war'); return; }
+    closeSheet(); return;
+  }
+  tapPulse(px, py, true);
   if(attackMode){
-    var target = f.own;
+    var target = hit.id;
     if(target === world.player){ showToast('这是你自己的领土', 'war'); return; }
     {
       if(!E.atWar(world, world.player, target)){
@@ -1830,7 +2047,7 @@ function handleTap(px, py){
     }
     return;
   }
-  selectNation(f.own);
+  selectNation(hit.id);
 }
 
 /* ---------------- 面板 ---------------- */
@@ -1968,6 +2185,9 @@ function renderSheet(){
 }
 
 document.getElementById('hintX').onclick = function(){ setAttackMode(false); };
+document.getElementById('pClose').onclick = function(){
+  document.getElementById('sheet').classList.remove('on');
+};
 function setAttackMode(on){
   attackMode = on;
   document.getElementById('hint').classList.toggle('on', on);
@@ -2326,17 +2546,53 @@ function drawSettleCanvas(win){
   return c.toDataURL('image/png');
 }
 
+var settleZoomed = false;
+function setSettleZoom(on){
+  settleZoomed = !!on;
+  var el = document.getElementById('settle');
+  var wrap = el ? el.querySelector('.imgwrap') : null;
+  if(el) el.classList.toggle('zoomed', settleZoomed);
+  var btn = document.getElementById('settleZoom');
+  if(btn) btn.textContent = settleZoomed ? '适应' : '1:1';
+  var hint = document.getElementById('settleHint');
+  if(hint) hint.textContent = settleZoomed ? '拖动查看全图 · 点击图片还原' : '上下滑动查看战绩 · 点击图片放大';
+  if(wrap){ wrap.scrollTop = 0; wrap.scrollLeft = 0; }
+}
+
 function showSettle(win){
   var settleEl = document.getElementById('settle');
   if(settleEl && settleEl.classList.contains('on')) return;
   paused = true; updateSpeedUI();
   dropSave();
+  setSettleZoom(false);
+  var me = world && world.player ? world.nations[world.player] : null;
+  var alive = 0, dead = 0;
+  if(world) Object.keys(world.nations).forEach(function(k){ if(world.nations[k].alive) alive++; else dead++; });
+  var sum = document.getElementById('settleSum');
+  if(sum) sum.innerHTML =
+    '<div><span>存活</span><b>' + (world ? world.day : 0) + ' 天</b></div>' +
+    '<div><span>领土</span><b>' + (me ? me.featCount : 0) + ' 块</b></div>' +
+    '<div><span>已灭</span><b>' + dead + ' 国</b></div>' +
+    '<div><span>评级</span><b>' + (world ? E.grade(world) : '—') + '</b></div>';
   document.getElementById('settleImg').src = drawSettleCanvas(win);
   document.getElementById('settle').classList.add('on');
 }
+document.getElementById('settleZoom').onclick = function(){ setSettleZoom(!settleZoomed); };
+(function(){
+  var img = document.getElementById('settleImg');
+  var sx0 = 0, sy0 = 0, sw = false;
+  img.addEventListener('pointerdown', function(e){ sx0 = e.clientX; sy0 = e.clientY; sw = true; });
+  img.addEventListener('pointerup', function(e){
+    if(!sw) return;
+    sw = false;
+    if(Math.hypot(e.clientX - sx0, e.clientY - sy0) < 10) setSettleZoom(!settleZoomed);
+  });
+  img.addEventListener('pointercancel', function(){ sw = false; });
+})();
 document.getElementById('setAgain').onclick = function(){ location.reload(); };
 document.getElementById('setWatch').onclick = function(){
   document.getElementById('settle').classList.remove('on');
+  setSettleZoom(false);
   world.player = null; world.over = false; paused = false;
   objective = null; document.getElementById('objBar').classList.remove('on');
   updateSpeedUI(); dirty = true;
@@ -3193,7 +3449,7 @@ function xAct(k,v,f){
 window.XLsetTariff=function(v){ var me=xMe(); if(me) E.tariff(world,me.id,+v/100); };
 window.XLsetStep=function(v){ XL.step=+v; E.setStep(world,+v); };
 
-var WW_VER='5.0.75';
+var WW_VER='5.0.76';
 function xReport(){
   var me=xMe(), c=document.createElement('canvas'); c.width=720; c.height=1080;
   var g=c.getContext('2d');
@@ -4188,11 +4444,13 @@ function x7act(k){
 function applyX7Style(){
   var e=world&&world.e7; if(!e) return;
   try{
+    document.documentElement.style.setProperty('--fs', String(e.fontScale || 1));
     document.documentElement.style.fontSize=(16*e.fontScale)+'px';
     var cv=document.getElementById('map');
     if(cv) cv.style.filter=e.colorblind?'hue-rotate(150deg) saturate(1.15)':'';
     var bar=document.getElementById('wcbar');
     if(bar) bar.style.fontSize=(9*e.fontScale)+'px';
+    dirty = true;
   }catch(err){}
 }
 
@@ -4210,7 +4468,7 @@ drawMap=function(){
         var t=world.nations[a.owner]||{};
         g.save(); g.fillStyle='rgba(10,12,16,.85)'; g.strokeStyle=t.color||'#ccc'; g.lineWidth=1.2;
         g.fillRect(x-9,y-6,18,12); g.strokeRect(x-9,y-6,18,12);
-        g.fillStyle=t.color||'#ccc'; g.font='9px monospace'; g.textAlign='center'; g.textBaseline='middle';
+        g.fillStyle=t.color||'#ccc'; g.font=fpx(9)+'px monospace'; g.textAlign='center'; g.textBaseline='middle';
         g.fillText('X', x, y);
         g.restore();
       });
@@ -4324,7 +4582,7 @@ window.__ui = {
   grade: function(){ return E.grade(world); }, state: function(){ return { d: world.day, diff: world.diff, hist: world.hist, tl: world.tl.length, ac: Object.keys(world.ach||{}).length, gv: world.grave.length }; }
 };
 try{ applyLang(); }catch(e){}
-window.__ww = { tap: function(x,y){ handleTap(x,y); }, cam: cam, toScreen: function(lo,la){ var p = proj(lo,la); return [sx(p[0]), sy(p[1])]; }, setCam: function(x,y,s){ cam.x=x; cam.y=y; cam.s=s; clampCam(); dirty=true; },
+window.__ww = { tap: function(x,y){ handleTap(x,y); }, hit: function(x,y){ return nationAtTap(x,y); }, cam: cam, toScreen: function(lo,la){ var p = proj(lo,la); return [sx(p[0]), sy(p[1])]; }, setCam: function(x,y,s){ cam.x=x; cam.y=y; cam.s=s; clampCam(); dirty=true; },
   get world(){ return world; }, redraw: function(){ dirty = true; }, map: function(){ try{ drawMap(); return 'ok'; }catch(e){ return 'ERR ' + e.message + ' @' + (e.stack || '').split('\n')[1]; } } };
 
 var q = location.search;

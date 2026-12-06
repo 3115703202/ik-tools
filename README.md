@@ -1,21 +1,21 @@
-# IK工具箱 5.5.30 · 世界大战设置真实化
+# IK工具箱 5.5.31 · 世界大战小屏与点选收尾
 
-- 版本：v5.5.30（versionCode 371）
-- APK MD5：`f0c2a8a337d3b5bbc41cc7762a8cdfea`
-- 大小：20,698,021 字节
-- 签名：v2 + v3，证书 SHA-256 与旧版一致，可直接覆盖 5.5.29
-- 新增：核心界面中英双语切换，语言选择写入存档
-- 统一：主设置与扩展设置音效同一状态，读档后恢复
-- 统一：成就 20 项（基础 10 + 扩展 10），系统战报与扩展面板同一计数
-- 补齐：语言/音效/触觉/色盲/字体/小地图/NATO/战线箭头随存档保存
-- 后续：第三步小屏与交互收尾，真机 WebView 验证
+- 版本：v5.5.31（versionCode 372）
+- APK MD5：`dc877a33f6abde1892ef4a95cf46e5ef`
+- 大小：20,702,117 字节
+- 签名：v2 + v3，证书 SHA-256 与旧版一致，可直接覆盖 5.5.30
+- 新增：640/720 开始页四时代与提示完整显示，主要按钮提升到 40–44px
+- 新增：26px 小国点选吸附、点击脉冲、更明显的选国描边
+- 新增：字体缩放真实覆盖页面与 Canvas，结算 1:1 拖动与四列摘要
+- 修复：640/720 国家面板改全宽底部抽屉，扩展面板消除横向溢出
+- 说明：云主机无 Android 真机，真机 WebView 项未执行；已完成 Chromium WebView UA + 移动触控视口 + `file://` 验证
 
 ## 下载与备份
 
-- APK：https://aka.doubaocdn.com/s/ZHgROUp9la
-- 源码包：https://aka.doubaocdn.com/s/qEVr7hDu7o
-- 完整包：https://aka.doubaocdn.com/s/24tO4hhEF2
-- 更新说明：https://aka.doubaocdn.com/s/4vUV6nsyGs
-- 验收报告：https://aka.doubaocdn.com/s/8UVrschkzw
-- GitHub Release：https://github.com/3115703202/ik-tools/releases/tag/v5.5.30
+- APK：https://aka.doubaocdn.com/s/8QMaocdyBE
+- 源码包：https://aka.doubaocdn.com/s/cWTlXtvq7S
+- 完整包：https://aka.doubaocdn.com/s/qFKNpQoXRQ
+- 更新说明：https://aka.doubaocdn.com/s/pva8NugwBJ
+- 验收报告：https://aka.doubaocdn.com/s/ACFRBXJ5cz
+- GitHub Release：https://github.com/3115703202/ik-tools/releases/tag/v5.5.31
 - 官网：https://3115703202.github.io/ik-tools/
