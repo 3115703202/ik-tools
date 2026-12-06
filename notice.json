@@ -1,8 +1,8 @@
 {
-  "id": "5.5.14",
-  "title": "IK工具箱 5.5.14 已发布",
-  "message": "本批统一修复 12 项验收问题：图标隐身、电池/系统信息空白、广告规则扩充、LENS 模型加载、全景/拍照构图、手持弹幕、黑客输入、模拟通话系统注册、房型库外链、游戏横屏。可直接覆盖安装。",
-  "url": "https://aka.doubaocdn.com/s/IaQwBU7F5h",
-  "version": "v5.5.14",
-  "versionCode": 355
+  "id": "5.5.15",
+  "title": "IK工具箱 5.5.15 已发布 · 世界大战修复",
+  "message": "修掉世界大战「点进去玩不了」：入口不再依赖插件目录、WebView 改成先布局后加载并强制 resize、去掉硬件层黑屏、战报不再强制弹窗挡地图。已实测选时代→选国→开局→进军全流程。",
+  "url": "https://aka.doubaocdn.com/s/qv10To7r8B",
+  "version": "v5.5.15",
+  "versionCode": 356
 }
