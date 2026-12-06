@@ -390,6 +390,7 @@ body.sk-fest{ --bg:#2a0f14; background:radial-gradient(circle at 30% 20%,#3a1418
 @media (orientation:landscape){
   #xbtn5{right:92px;bottom:40px;width:38px;height:38px;font-size:15px;line-height:36px}
   #xp5 .x7body{column-count:2;column-gap:12px}
+  #xp5 .x7body[data-tab="set"]{column-count:1}
   .x7sec{break-inside:avoid}
   #x7tut{left:auto;right:12px;width:340px}
 }
@@ -2172,7 +2173,7 @@ function checkObjective(){
   if(!objective || objective.done || !world || !world.player) return;
   var n = world.nations[world.player];
   if(!n) return;
-  if(n.featCount >= objective.target){ objective.done = true; showSettle(true); }
+  if(n.featCount >= objective.target){ objective.done = true; try{ E.achSet(world,'win'); E.achSync(world); }catch(e){} showSettle(true); }
 }
 
 function saveGame(){
@@ -2197,6 +2198,9 @@ function restoreSnapshot(o, label){
   if(!w2) return false;
   world = w2;
   eraSel = world.era;
+  UI_LANG = (world.e7 && world.e7.lang) ? world.e7.lang : UI_LANG;
+  sfxOn = (world.e7 && typeof world.e7.sound !== 'undefined') ? !!world.e7.sound : sfxOn;
+  try{ LS.setItem('ww_lang', UI_LANG); LS.setItem('ww_sfx', sfxOn ? '1' : '0'); }catch(e){}
   mode = 'play'; paused = false; speed = 1; speedIdx = 0;
   updateSpeedUI();
   document.getElementById('start').classList.add('hide');
@@ -2216,6 +2220,8 @@ function restoreSnapshot(o, label){
   dirty = true;
   renderSheet();
   document.getElementById('sheet').classList.remove('on');
+  try{ applyX7Style(); }catch(e){}
+  applyLang();
   saveGame();
   showToast((label || '已读档') + '：第 ' + world.day + ' 天', 'cap');
   return true;
@@ -2342,12 +2348,190 @@ var mapMode = 'pol';
 var replaySnap = null;
 var undoStack = [];
 var sfxOn = (LS.getItem('ww_sfx') !== '0');
+
+var UI_LANG = (LS.getItem('ww_lang') === 'en') ? 'en' : 'zh';
+var I18N = {
+  '世界大战':'World War','作战指挥台':'Command Center',
+  '选一个时代 · 再在地图上点选你要执掌的国家':'Choose an era, then tap the nation you will lead',
+  '国界数据 Natural Earth · 四大时代 · 166 国':'Natural Earth borders · 4 eras · 166 nations',
+  '二战 · 1939':'WWII · 1939','一战 · 1914':'WWI · 1914','现代 · 2020':'Modern · 2020','古典 · 117':'Ancient · 117',
+  '德国闪击波兰，轴心与同盟开战。':'Germany strikes Poland; the Axis and Allies go to war.',
+  '萨拉热窝枪响，堑壕吞掉一代人。':'Shots ring out at Sarajevo; the trenches swallow a generation.',
+  '166 国真实国界，AI 说了算。':'166 real borders. The AI decides.',
+  '罗马极盛，安息与大汉并立。':'Rome at its peak, beside Parthia and Han China.',
+  '进入档案 →':'Enter archive →','继续上一局':'Continue last game','放弃':'Abandon','继续':'Continue',
+  '读取快速存档':'Load quick save','快速存档':'Quick save','快速读档':'Load quick save',
+  '本机备份':'Local backup','备份读档':'Load backup','再来一局':'Play again','继续观战':'Keep watching',
+  '观战':'Watch','随机':'Random','开始':'Start','重新开始':'Restart',
+  '目标':'Objective','中立':'Neutral','人口':'Population','兵力':'Troops','领土':'Territory','兵源':'Manpower',
+  '金库':'Treasury','科技':'Tech','征兵':'Recruit','进军':'Advance','换国':'Switch','暂停':'Paused',
+  '和平':'Peace','你的国家':'Your nation','同盟阵营':'Alliance','点击要进攻的国家':'Tap a nation to attack',
+  '取消':'Cancel','国家灭亡':'Nation destroyed','你的国家已被吞并，世界仍在继续。':'Your nation has been annexed. The world moves on.',
+  '历史事件':'Historical event','战时简报':'War briefing','知道了':'Got it','谈判':'Negotiate',
+  '赔款':'Reparations','要求割让':'Demand territory','接受概率':'Acceptance chance','提交':'Submit',
+  '上手三步':'Three steps to start','关闭':'Close','回放中 · 第':'Replay · Day ',
+  '国情':'Overview','内政':'Domestic','军备':'Military','战报':'Report','图鉴':'Codex','设置':'Settings',
+  '显示':'Display','难度与存档':'Difficulty & saves','成就':'Achievements','统计':'Statistics','难度':'Difficulty',
+  '击杀':'Kills','损失':'Losses','产能':'Production','天数':'Days','新手引导':'Tutorial',
+  '语言：中文':'Language: Chinese','语言：EN':'Language: EN','色盲模式：开':'Colorblind: On','色盲模式：关':'Colorblind: Off',
+  '字体 +':'Font +','字体 -':'Font -','音效：开':'Sound: On','音效：关':'Sound: Off',
+  '触觉：开':'Haptics: On','触觉：关':'Haptics: Off','小地图：开':'Minimap: On','小地图：关':'Minimap: Off',
+  'NATO 图标：开':'NATO icons: On','NATO 图标：关':'NATO icons: Off',
+  '军事':'Military','经济':'Economy','外交':'Diplomacy','AI/内容':'AI / Content','战争纵深 · 100 项':'War in Depth · 100 systems',
+  '编成与兵种':'Formation & units','步兵':'Infantry','反坦克':'Anti-tank','防空':'Anti-air','工兵':'Engineers',
+  '主战编成':'Assault formation','均衡编成':'Balanced formation','固守编成':'Defensive formation',
+  '保存模板':'Save template','套用模板':'Apply template','战术':'Tactics','平均经验':'Avg. experience',
+  '炮火准备 90':'Artillery prep 90','空袭工业':'Industrial air raid','夜战装备 120':'Night gear 120',
+  '工兵架桥 100':'Bridge engineers 100','轮换休整':'Rotate & rest','野战医院 150':'Field hospital 150',
+  '态势':'Status','被围军团':'Encircled armies','追击中':'Pursuing','境外作战':'Expeditionary',
+  '小地图':'Minimap','NATO 标识：关':'NATO icons: Off','战线箭头：开':'Front arrows: On','战线箭头：关':'Front arrows: Off',
+  '评级':'Grade','暂无交战':'No active war','暂无盟友':'No allies','操作':'Actions','撤销上一步':'Undo last step',
+  '战争着色':'War map','政治着色':'Political map','人口着色':'Population map','兵种配比':'Unit mix',
+  '装甲':'Armor','炮兵':'Artillery','应用配比':'Apply mix','将领':'Generals','招募将领':'Recruit general',
+  '在役军团':'Active armies','暂无军团，回面板点「征兵」。':'No armies yet. Use Recruit on the nation panel.',
+  '战报时间轴':'Report timeline','暂无记录':'No records yet','旗帜图鉴（点击查看）':'Flag codex (tap to view)',
+  '亡国档案':'Fallen nations','还没有国家灭亡。':'No nations have fallen yet.','画面':'Graphics',
+  '流畅':'Performance','轻松':'Relaxed','标准':'Standard','硬核':'Hard','均衡':'Balanced','历史准确':'Historical accuracy','历史准确 开':'Historical accuracy: On','历史准确 关':'Historical accuracy: Off','规则':'Rules','低端机自动流畅；切换后重载':'Low-end devices auto-select Performance; reload after switching','音效':'Sound','存档槽':'Save slots',
+  '导出存档':'Export save','存':'Save','读':'Load','时间轴回放':'Timeline replay','退出回放':'Exit replay','导入存档':'Import save','视图':'View','欧洲':'Europe','亚洲':'Asia','非洲':'Africa',
+  '美洲':'Americas','中东':'Middle East','搜索国家':'Search nation','跳转':'Go','输入国名':'Enter nation name',
+  '观战模式没有可操作的国家，去「图鉴」看世界局势。':'Observer mode has no playable nation. Open Codex to view the world.',
+  '同盟':'Alliance','盟友':'Allies','世界领袖':'World leader','领袖召集盟友参战 120 金':'Leader calls allies to war (120 gold)',
+  '我的国家':'My nation','你的国家 · ':'Your nation · ','领土 ':'Territory ','块':'tiles','交战 ':'at war ','国':'nations',
+  '目标：领土':'Objective: territory','块 · 存活':'tiles · survive','天 ·':'days ·','① 统一本洲':'① Unify the continent',
+  '统一本洲':'Unify the continent','现代 2020':'Modern 2020','二战 1939':'WWII 1939','一战 1914':'WWI 1914','古典 117':'Ancient 117',
+  '第一滴血':'First Blood','首次占领他国领土':'Capture foreign territory for the first time',
+  '灭国之刃':'Nation Breaker','亲手灭掉一国':'Destroy a nation yourself',
+  '战争财阀':'War Magnate','金库突破 2000':'Treasury reaches 2,000',
+  '技术先手':'Tech Lead','科技达到 1.50':'Tech reaches 1.50',
+  '纵横捭阖':'Grand Alliance','同时 2 个盟友':'Have 2 allies at once',
+  '谈判桌':'Negotiating Table','谈成一次和约':'Sign a peace treaty',
+  '帝国雏形':'Embryonic Empire','领土达到 20 块':'Reach 20 territories',
+  '百年孤独':'Long Century','存活 300 天':'Survive 300 days',
+  '天下归一':'Unify the World','完成当前目标':'Complete the current objective',
+  '闪电战':'Blitzkrieg','100 天内领土翻倍':'Double territory within 100 days',
+  '条约达人':'Treaty Master','签订任意条约':'Sign any treaty',
+  '和会主席':'Conference Chair','主持一次多边和会':'Host a multilateral peace conference',
+  '空中奇袭':'Air Raid','完成一次空降':'Complete an airborne raid',
+  '破译者':'Codebreaker','完成密码破译':'Break an enemy code',
+  '独立浪潮':'Independence Wave','见证殖民地独立':'Witness a colony gain independence',
+  '改朝换代':'Regime Change','经历一次政变':'Live through a coup',
+  '国家本色':'National Character','发动国家特色':'Activate a national trait',
+  '尘埃落定':'Settled','结算结局':'Reach an ending',
+  '传火者':'Torchbearer','生成分享码':'Generate a share code',
+  '跨时代':'Cross-Era','完成一次时代跃迁':'Advance to another era',
+  '开':'On','关':'Off','空':'Empty','无':'None','是':'Yes','否':'No',
+  '语言 EN':'Language EN','语言 中文':'Language Chinese','音效 开':'Sound On','音效 关':'Sound Off'
+};
+function curLang(){ return (world && world.e7 && world.e7.lang) ? world.e7.lang : UI_LANG; }
+function langEN(){ return curLang() === 'en'; }
+function sfxEnabled(){ return (world && world.e7 && typeof world.e7.sound !== 'undefined') ? !!world.e7.sound : !!sfxOn; }
+function setSfx(on){
+  sfxOn = !!on;
+  try{ LS.setItem('ww_sfx', sfxOn ? '1' : '0'); }catch(e){}
+  if(world && world.e7) world.e7.sound = sfxOn ? 1 : 0;
+}
+function setLang(v){
+  UI_LANG = v === 'en' ? 'en' : 'zh';
+  if(world && world.e7) world.e7.lang = UI_LANG;
+  try{ LS.setItem('ww_lang', UI_LANG); }catch(e){}
+  applyLang();
+}
+var MONTH_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function i18nText(s){
+  var lead = s.match(/^\s*/)[0], trail = s.match(/\s*$/)[0], core = s.trim();
+  if(!core) return s;
+  if(I18N[core] !== undefined) return lead + I18N[core] + trail;
+  var m;
+  if((m = core.match(/^(\d{4})年(\d{1,2})月(\d{1,2})日$/))) return lead + MONTH_EN[+m[2]-1] + ' ' + (+m[3]) + ', ' + m[1] + trail;
+  if((m = core.match(/^第\s*(\d+)\s*天$/))) return lead + 'Day ' + m[1] + trail;
+  if((m = core.match(/^你执掌了\s+(.+)$/))) return lead + 'You lead ' + m[1] + trail;
+  if((m = core.match(/^([\d.]+k?)\s*\/(\d+)军$/))) return lead + m[1] + ' /' + m[2] + ' armies' + trail;
+  if((m = core.match(/^(\d+)\s*国$/))) return lead + m[1] + ' nations' + trail;
+  if((m = core.match(/^同盟\s*(\d+)\s*国$/))) return lead + 'Allies ' + m[1] + trail;
+  if((m = core.match(/^领土\s*([\d,]+)\s*块$/))) return lead + 'Territory ' + m[1] + ' tiles' + trail;
+  if((m = core.match(/^金库\s*([\d,]+)\s*金$/))) return lead + 'Treasury ' + m[1] + trail;
+  if((m = core.match(/^科技\s*([\d.]+)\s*金$/))) return lead + 'Tech ' + m[1] + ' gold' + trail;
+  if((m = core.match(/^科技\s*([\d.]+)$/))) return lead + 'Tech ' + m[1] + trail;
+  if((m = core.match(/^评级\s*([A-Z+]+)$/))) return lead + 'Grade ' + m[1] + trail;
+  if((m = core.match(/^你的国家 · 领土 (\d+) 块 · 和平$/))) return lead + 'Your nation · Territory ' + m[1] + ' tiles · Peace' + trail;
+  if((m = core.match(/^你的国家 · 领土 (\d+) 块 · 交战 (\d+) 国$/))) return lead + 'Your nation · Territory ' + m[1] + ' tiles · At war with ' + m[2] + ' nations' + trail;
+  if((m = core.match(/^领土 (\d+) 块 · 和平$/))) return lead + 'Territory ' + m[1] + ' tiles · Peace' + trail;
+  if((m = core.match(/^领土 (\d+) 块 · 交战 (\d+) 国$/))) return lead + 'Territory ' + m[1] + ' tiles · At war with ' + m[2] + ' nations' + trail;
+  if((m = core.match(/^第(\d+)天$/))) return lead + 'Day ' + m[1] + trail;
+  if((m = core.match(/^成就（(\d+)\/(\d+)）$/))) return lead + 'Achievements (' + m[1] + '/' + m[2] + ')' + trail;
+  if((m = core.match(/^存档\s*(\d+)$/))) return lead + 'Slot ' + m[1] + trail;
+  if((m = core.match(/^继续上一局 · (.+)$/))) return lead + 'Continue last game · ' + (I18N[m[1]] || m[1]) + trail;
+  if((m = core.match(/^读取快速存档 · (.+)$/))) return lead + 'Quick save · ' + (I18N[m[1]] || m[1]) + trail;
+  if((m = core.match(/^第 (\d+) 天 · 领土 (\d+) 块$/))) return lead + 'Day ' + m[1] + ' · Territory ' + m[2] + ' tiles' + trail;
+  if((m = core.match(/^第 (\d+) 天 · (.+)$/))) return lead + 'Day ' + m[1] + ' · ' + m[2] + trail;
+  if((m = core.match(/^公元 (\d+) 年 · 第 (\d+) 天$/))) return lead + 'AD ' + m[1] + ' · Day ' + m[2] + trail;
+  if((m = core.match(/^公元 (\d+) 年$/))) return lead + 'AD ' + m[1] + trail;
+  return s;
+}
+var i18nBusy = false;
+function i18nNode(node){
+  if(!node || node.nodeType !== 3 || !node.parentNode) return;
+  var tag = node.parentNode.nodeName;
+  if(tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CANVAS' || tag === 'TEXTAREA') return;
+  if(/[\u3400-\u9fff]/.test(node.nodeValue)) node.__zhText = node.nodeValue;
+  if(!langEN()) return;
+  var v = i18nText(node.nodeValue);
+  if(v !== node.nodeValue){ try{ node.nodeValue = v; }catch(e){} }
+}
+function i18nAttrs(el){
+  if(!el || !el.getAttribute) return;
+  ['placeholder','title','aria-label'].forEach(function(a){
+    if(!el.hasAttribute(a)) return;
+    var v = el.getAttribute(a); if(!/[\u3400-\u9fff]/.test(v)) return;
+    var key = 'data-zh-' + a;
+    if(!el.hasAttribute(key)) el.setAttribute(key, v);
+    if(langEN()){ var t = i18nText(v); if(t !== v) el.setAttribute(a, t); }
+  });
+}
+function walkLang(el){
+  if(!el) return;
+  if(el.nodeType === 3){ i18nNode(el); return; }
+  if(el.nodeType !== 1) return;
+  var tag = el.nodeName;
+  if(tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CANVAS' || tag === 'TEXTAREA') return;
+  i18nAttrs(el);
+  var kids = el.childNodes;
+  for(var i = 0; i < kids.length; i++) walkLang(kids[i]);
+}
+function restoreLang(el){
+  if(!el) return;
+  if(el.nodeType === 3){ if(el.__zhText !== undefined){ try{ el.nodeValue = el.__zhText; }catch(e){} delete el.__zhText; } return; }
+  if(el.nodeType !== 1) return;
+  ['placeholder','title','aria-label'].forEach(function(a){
+    var key = 'data-zh-' + a;
+    if(el.hasAttribute && el.hasAttribute(key)){ try{ el.setAttribute(a, el.getAttribute(key)); }catch(e){} el.removeAttribute(key); }
+  });
+  var kids = el.childNodes;
+  for(var i = 0; i < kids.length; i++) restoreLang(kids[i]);
+}
+function applyLang(root){
+  try{ document.documentElement.lang = langEN() ? 'en' : 'zh-CN'; }catch(e){}
+  i18nBusy = true;
+  if(langEN()) walkLang(root || document.body); else restoreLang(root || document.body);
+  i18nBusy = false;
+}
+var i18nObserver = new MutationObserver(function(muts){
+  if(i18nBusy || !langEN()) return;
+  i18nBusy = true;
+  muts.forEach(function(m){
+    if(m.type === 'characterData') i18nNode(m.target);
+    else for(var i = 0; i < m.addedNodes.length; i++) walkLang(m.addedNodes[i]);
+  });
+  i18nBusy = false;
+});
+try{ i18nObserver.observe(document.body, { childList:true, subtree:true, characterData:true }); }catch(e){}
+
 var lastBrief = -1;
 var lastEvtKey = -1;
 var ac = null;
 
 function sfx(k){
-  if(!sfxOn) return;
+  if(!sfxEnabled()) return;
   try{
     if(!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
     var o = ac.createOscillator(), g = ac.createGain();
@@ -2504,12 +2688,12 @@ function buildTab(me){
     var tl = (world.tl || []).slice(-40).reverse().map(function(l){
       return '<div class="tl"><i>第' + l.d + '天</i><span class="' + (l.k || '') + '">' + l.t + '</span></div>';
     }).join('');
-    var ach = ['first','kill','rich','tech','ally','peace','empire','long','win','blitz'].map(function(id){
-      var a = ACHLIST[id]; var got = world.ach && world.ach[id];
-      return '<div class="ach ' + (got ? 'on' : '') + '"><b>' + a.t + '</b><span>' + a.d + '</span></div>';
+    var allAch = achListAll();
+    var ach = allAch.map(function(a){
+      return '<div class="ach ' + (a.got ? 'on' : '') + '"><b>' + a.t + '</b><span>' + a.d + '</span></div>';
     }).join('');
     return '<div class="c2"><div class="h5">战报时间轴</div><div class="tlbox">' + (tl || '<p class="mut">暂无记录</p>') + '</div>' +
-      '<div class="h5">成就（' + Object.keys(world.ach || {}).length + '/10）</div><div class="achgrid">' + ach + '</div></div>';
+      '<div class="h5">成就（' + achCount() + '/' + allAch.length + '）</div><div class="achgrid">' + ach + '</div></div>';
   }
   if(sysTab === 'codex'){
     var grave = (world.grave || []).slice().reverse().map(function(g){
@@ -2537,7 +2721,7 @@ function buildTab(me){
     '<span class="mut" style="font-size:10px;align-self:center">低端机自动流畅；切换后重载</span></div>' +
     '<div class="h5">规则</div><div class="brow">' +
     '<button class="btnx' + (world.hist ? ' pri' : '') + '" data-a="hist">历史准确 ' + (world.hist ? '开' : '关') + '</button>' +
-    '<button class="btnx' + (sfxOn ? ' pri' : '') + '" data-a="sfx">音效 ' + (sfxOn ? '开' : '关') + '</button>' +
+    '<button class="btnx' + (sfxEnabled() ? ' pri' : '') + '" data-a="sfx">音效 ' + (sfxEnabled() ? '开' : '关') + '</button>' +
     '</div>' +
     '<div class="h5">存档槽</div>' + slots +
     '<div class="brow"><button class="btnx" data-a="export">导出存档</button><button class="btnx" data-a="import">导入存档</button></div>' +
@@ -2624,7 +2808,7 @@ document.getElementById('sysBody').addEventListener('click', function(e){
   }
   if(a[0] === 'diff'){ world.diff = +a[1]; try{ LS.setItem('ww_diff', a[1]); }catch(e){} saveGame(); renderSys('set'); showToast('难度：' + ['轻松','标准','硬核'][+a[1]], 'cap'); return; }
   if(a[0] === 'hist'){ world.hist = !world.hist; try{ LS.setItem('ww_hist', world.hist ? '1' : '0'); }catch(e){} saveGame(); renderSys('set'); return; }
-  if(a[0] === 'sfx'){ sfxOn = !sfxOn; LS.setItem('ww_sfx', sfxOn ? '1' : '0'); renderSys('set'); return; }
+  if(a[0] === 'sfx'){ setSfx(!sfxEnabled()); renderSys('set'); return; }
   if(a[0] === 'perf'){ try{ LS.setItem('ww_perf', a[1]); }catch(e){} location.reload(); return; }
   if(a[0] === 'slotSave'){
     var i = +a[1];
@@ -3316,9 +3500,9 @@ function x3Act(k,v,f){
     case 'priority': r=E.aiPriority(world,target||me.id); break;
     case 'trust': r=E.trustUp(world,me.id); break;
     case 'prov': r={ok:true,msg:'省份：'+(prov.z||'边境')+' · '+prov.ter+' · 资源 '+prov.res+' · 抵抗 '+Math.round((prov.resist||0)*100)+'% · 补给 '+Math.round((prov.sup||1)*100)+'% · 归属 '+((world.nations[prov.own]||{}).name||'—')}; break;
-    case 'share': { var code=btoa(unescape(encodeURIComponent(JSON.stringify({era:world.era,p:me.id,d:world.day,s:world.v2.seed})))); r={ok:true,msg:'分享码：'+code}; var o=document.getElementById('x3out'); if(o) o.textContent=code; } break;
+    case 'share': { var code=btoa(unescape(encodeURIComponent(JSON.stringify({era:world.era,p:me.id,d:world.day,s:world.v2.seed})))); world.ach=world.ach||{}; world.ach.share=1; try{E.achSync(world);}catch(e){} r={ok:true,msg:'分享码：'+code}; var o=document.getElementById('x3out'); if(o) o.textContent=code; } break;
     case 'stats': { var st=JSON.parse(LS.getItem('ww_stats')||'{"games":0,"best":0}'); st.games++; st.best=Math.max(st.best||0,world.day); LS.setItem('ww_stats',JSON.stringify(st)); r={ok:true,msg:'统计：第 '+st.games+' 局，最长 '+st.best+' 天'}; } break;
-    case 'ach': { var n=Object.keys(world.ach||{}).length; r={ok:true,msg:'成就 '+n+' / 20'}; } break;
+    case 'ach': { var n=achCount(); r={ok:true,msg:'成就 '+n+' / '+achListAll().length}; } break;
     case 'scn': { var o2=document.getElementById('x3out'); if(o2) o2.textContent='剧本参数：金 '+Math.round(me.gold)+' 兵 '+fmtTroops(Math.round(me.reserve))+' 科技 '+(me.tech||1).toFixed(2)+'（在「世界扩展」面板可导入/导出）'; r={ok:true,msg:'已显示开局参数'}; } break;
   }
   if(r) x3Tip(r.msg||'完成');
@@ -3336,6 +3520,13 @@ var ACH2=[
   ['trait','国家本色','发动国家特色'],['ending','尘埃落定','结算结局'],
   ['share','传火者','生成分享码'],['era','跨时代','完成一次时代跃迁']
 ];
+function achListAll(){
+  var out=[];
+  Object.keys(ACHLIST).forEach(function(k){ var a=ACHLIST[k]; out.push({k:k,t:a.t,d:a.d,got:!!(world&&world.ach&&world.ach[k])}); });
+  ACH2.forEach(function(a){ out.push({k:a[0],t:a[1],d:a[2],got:!!(world&&world.ach&&world.ach[a[0]])}); });
+  return out;
+}
+function achCount(){ var n=0; achListAll().forEach(function(a){ if(a.got) n++; }); return n; }
 function x3AchCheck(){
   if(!world||!world.player) return;
   var me=world.nations[world.player]; if(!me) return;
@@ -3344,6 +3535,7 @@ function x3AchCheck(){
   if(Object.keys(world.v3.pacts||{}).length) a['pact']=1;
   if(world.v3.ending) a['ending']=1;
   if(me.traitOn) a['trait']=1;
+  try{ E.achSync(world); }catch(e){}
 }
 
 /* -------- 面板壳 + 快捷键 + 教程高亮 -------- */
@@ -3804,6 +3996,8 @@ function x7render(){
   var n=x7me(); if(!n) return; if(!world.e7) E.e7Init(world);
   var el=document.getElementById('x7body'); if(!el) return;
   var e=world.e7, en=E.enemiesOf(world,n.id), al=E.alliesOf(world,n.id), t=e.tab||'mil';
+  el.setAttribute('data-tab',t);
+  if(t==='set'){ el.style.columnCount='auto'; el.style.columnWidth='auto'; } else { el.style.columnCount=''; el.style.columnWidth=''; }
   var head='<div class="x7tabs">'+[['mil','军事'],['eco','经济'],['dip','外交'],['pol','内政'],['ai','AI/内容'],['set','设置']].map(function(x){
     return '<button data-x7tab="'+x[0]+'" class="'+(t===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div>';
   var body='';
@@ -3862,7 +4056,7 @@ function x7render(){
       '<div class="x7row"><span>快速存档</span><b>'+(qsi.ok?'第'+qsi.snap.d+'天':'空')+'</b></div>'+
       '<div class="x7row"><span>本机备份</span><b>'+(bsi.ok?'第'+bsi.snap.d+'天':'空')+'</b></div>'+
       '<div class="x7btns">'+x7btn('quicksave','快速存档')+x7btn('quickload','快速读档')+x7btn('cloud','本机备份')+x7btn('cloudload','备份读档')+x7btn('tutorial','新手引导')+'</div></div>'+
-      '<div class="x7sec"><h4>成就</h4>'+E.e7AchList(world).map(function(a){ return x7row(a.k,a.got?'✔':'—'); }).join('')+'</div>'+
+      '<div class="x7sec"><h4>成就（'+achCount()+'/'+achListAll().length+'）</h4>'+achListAll().map(function(a){ return x7row(a.t,a.got?'✔':'—'); }).join('')+'</div>'+
       '<div class="x7sec"><h4>统计</h4>'+x7row('击杀',world.e7.stats.kill)+x7row('损失',world.e7.stats.loss)+x7row('产能',E.e7Stats(world).prod)+x7row('天数',world.day)+'</div>';
   }
   el.innerHTML=head+body;
@@ -3975,11 +4169,11 @@ function x7act(k){
     case 'diverge': r=E.e7Diverge(world); break;
     case 'seed': r=E.e7Seed(world,20261204+(world.day%97)); break;
     case 'report': { var txt=E.e7Report(world); if(out) out.textContent=txt; r={ok:true,msg:'战报已生成'}; break; }
-    case 'lang': world.e7.lang=world.e7.lang==='zh'?'en':'zh'; r={ok:true,msg:'语言 '+(world.e7.lang==='zh'?'中文':'EN')}; break;
+    case 'lang': setLang(world.e7.lang==='zh'?'en':'zh'); r={ok:true,msg:'语言 '+(world.e7.lang==='zh'?'中文':'EN')}; break;
     case 'colorblind': world.e7.colorblind=world.e7.colorblind?0:1; applyX7Style(); r={ok:true,msg:'色盲模式 '+(world.e7.colorblind?'开':'关')}; break;
     case 'font+': world.e7.fontScale=Math.min(1.4,(world.e7.fontScale+0.1)); applyX7Style(); r={ok:true,msg:'字体 '+Math.round(world.e7.fontScale*100)+'%'}; break;
     case 'font-': world.e7.fontScale=Math.max(0.85,(world.e7.fontScale-0.1)); applyX7Style(); r={ok:true,msg:'字体 '+Math.round(world.e7.fontScale*100)+'%'}; break;
-    case 'sound': world.e7.sound=world.e7.sound?0:1; r={ok:true,msg:'音效 '+(world.e7.sound?'开':'关')}; break;
+    case 'sound': setSfx(!sfxEnabled()); r={ok:true,msg:'音效 '+(sfxEnabled()?'开':'关')}; break;
     case 'haptic': world.e7.haptic=world.e7.haptic?0:1; x7haptic(30); r={ok:true,msg:'触觉 '+(world.e7.haptic?'开':'关')}; break;
     case 'quicksave': r=E.e7QuickSave(world,{cam:{x:cam.x,y:cam.y,s:cam.s},obj:objective}); break;
     case 'quickload': { var ql=E.e7QuickLoad(); if(!ql.ok){ r=ql; break; } r=restoreSnapshot(ql.snap,'已读取快速存档')?{ok:true,msg:'已读取快速存档'}:{ok:false,msg:'快速存档损坏'}; break; }
@@ -4129,6 +4323,7 @@ window.__ui = {
   undo: doUndo, mode: function(m){ mapMode = m; dirty = true; }, replay: function(i){ replaySnap = (world.snaps||[])[i] || null; syncReplayTip(); dirty = true; },
   grade: function(){ return E.grade(world); }, state: function(){ return { d: world.day, diff: world.diff, hist: world.hist, tl: world.tl.length, ac: Object.keys(world.ach||{}).length, gv: world.grave.length }; }
 };
+try{ applyLang(); }catch(e){}
 window.__ww = { tap: function(x,y){ handleTap(x,y); }, cam: cam, toScreen: function(lo,la){ var p = proj(lo,la); return [sx(p[0]), sy(p[1])]; }, setCam: function(x,y,s){ cam.x=x; cam.y=y; cam.s=s; clampCam(); dirty=true; },
   get world(){ return world; }, redraw: function(){ dirty = true; }, map: function(){ try{ drawMap(); return 'ok'; }catch(e){ return 'ERR ' + e.message + ' @' + (e.stack || '').split('\n')[1]; } } };
 

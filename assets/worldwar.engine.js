@@ -2220,7 +2220,7 @@ W.importSave = function (str) {
       }
       W.makePeace(w,id,e);
     });
-    w.cnt.peace=(w.cnt.peace||0)+1;
+    w.cnt.peace=(w.cnt.peace||0)+1; w.v3.conf=(w.v3.conf||0)+1;
     return {ok:true,msg:'和会落幕：获赔 '+gain+' 金，割得 '+take+' 块'};
   };
   W.intlCourt=function(w,id){
@@ -2275,6 +2275,7 @@ W.importSave = function (str) {
     var id='CL'+w.day, f=mine[mine.length-1];
     w.nations[id]={id:id,name:'独立国·'+(f.z||'殖民地'),color:'#7fa6c9',pop:Math.max(1,w.nations[big].pop*0.1),gdp:1,troops:120,reserve:80,tech:w.nations[big].tech*0.8,aggr:0.15,capital:f.c,alive:true,featCount:1,homeCount:1,flag:'emoji',flagCode:'new',maxArmies:2,warDays:w.day,gold:100,fatigue:0,cool:0,bra:[0,0,0,0],un:[0.7,0.2,0.1],gens:[]};
     f.own=id; w.nations[big].featCount--;
+    w.v3.decol=(w.v3.decol||0)+1;
     W.log(w,'殖民地 '+f.z+' 宣布独立','war');
     return {ok:true,msg:f.z+' 独立建国'};
   };
@@ -2396,7 +2397,7 @@ W.importSave = function (str) {
     if(!f.length) return {ok:false,msg:'目标无领土'};
     var t=f[Math.floor(Math.random()*f.length)];
     t.sup=Math.max(0.3,t.sup-0.3); t.resist=clamp((t.resist||0)+0.1,0,1);
-    w.v2.heat[b]=(w.v2.heat[b]||0)+40;
+    w.v2.heat[b]=(w.v2.heat[b]||0)+40; w.v3.air=(w.v3.air||0)+1;
     return {ok:true,msg:'空降突袭得手，敌后方补给受损'};
   };
   W.portControl=function(w,id){
@@ -2477,6 +2478,7 @@ W.importSave = function (str) {
     if(idx<0||idx>=order.length-1) return {ok:false,msg:'已是最后时代'};
     w.era=order[idx+1];
     w.nations[id].bra=(w.nations[id].bra||[0,0,0,0]).map(function(x){return Math.max(0,x-1);});
+    w.v3.eraAdv=(w.v3.eraAdv||0)+1;
     ass(w,'时代跃迁：进入 '+w.era);
     return {ok:true,msg:'时代跃迁至 '+w.era};
   };
@@ -2991,7 +2993,7 @@ W.importSave = function (str) {
     w.e7={seed:20261204,tab:'mil',unit:{},tpl:[],fac:{},conv:{},port:{},trade:[],bond:0,infl:0,lab:0,tech:{a:0,n:0,air:0,ind:0},
       theft:0,license:0,maint:0,gauge:0,tax:0,polic:{},parti:{},legit:{},plunder:0,ethnic:'自治',recon:0,
       council:0,oppo:0,media:0,relig:0,edu:0,corr:0,govr:{},emerg:0,ai:{},customEvt:[],divergence:0,refugee:0,
-      ach:{},lang:'zh',colorblind:0,fontScale:1,sound:1,haptic:1,minimap:1,arrows:1,nato:0,quickSave:0,cloud:0,
+      ach:{},lang:(typeof localStorage!=='undefined'&&localStorage.getItem('ww_lang')==='en')?'en':'zh',colorblind:0,fontScale:1,sound:(typeof localStorage!=='undefined'&&localStorage.getItem('ww_sfx')==='0')?0:1,haptic:1,minimap:1,arrows:1,nato:0,quickSave:0,cloud:0,
       stats:{kill:0,loss:0,prod:0},tutorial:0,diff:1,reports:[],bonds:0,oilRes:0,foodRes:0,labor:0};
     Object.keys(w.nations).forEach(function(k){
       var n=w.nations[k];
@@ -3169,6 +3171,31 @@ W.importSave = function (str) {
   /* ---------- 85-100 界面与体验 ---------- */
   W.e7Ach=function(w,k){ if(!w.e7.ach[k]){ w.e7.ach[k]=1; W.log(w,'成就解锁：'+k,'info'); } };
   W.e7AchList=function(w){ return ['统一本洲','灭国 3 个','零失地存活 5 年','金库破万','科技 2.0','联盟 3 国'].map(function(k){ return {k:k,got:!!w.e7.ach[k]}; }); };
+  W.achSet=function(w,k){ if(!w||!k) return; var a=w.ach=w.ach||{}; if(!a[k]){ a[k]=1; try{ W.log(w,'成就解锁：'+k,'info'); }catch(e){} } };
+  W.achSync=function(w){
+    if(!w||!w.player) return;
+    var me=w.nations[w.player]; if(!me) return;
+    var a=w.ach=w.ach||{};
+    if((w.cnt||{}).cap>0) a.first=1;
+    if((w.cnt||{}).kill>0) a.kill=1;
+    if((me.gold||0)>=2000) a.rich=1;
+    if((me.tech||1)>=1.5) a.tech=1;
+    if(W.alliesOf(w,me.id).length>=2) a.ally=1;
+    if((w.cnt||{}).peace>0) a.peace=1;
+    if((me.featCount||0)>=20) a.empire=1;
+    if((w.day||0)>=300) a.long=1;
+    if((me.featCount||0)>=(me.homeCount||1)*2&&(w.day||0)<=100) a.blitz=1;
+    var v=w.v3||{};
+    if(v.pacts&&Object.keys(v.pacts).length) a.pact=1;
+    if(v.conf) a.conf=1;
+    if(v.air) a.air=1;
+    if((me.codebreak||0)>0||(me.code||0)>0) a.code=1;
+    if(v.decol) a.decol=1;
+    if(v.lastCoup) a.coup=1;
+    if(me.traitOn) a.trait=1;
+    if(v.ending) a.ending=1;
+    if(v.eraAdv) a.era=1;
+  };
   W.e7Stats=function(w){ var n=me(w); return {kill:w.e7.stats.kill,loss:w.e7.stats.loss,prod:Math.round(n.prod||0),day:w.day}; };
   W.e7Set=function(w,k,v){ w.e7[k]=v; return {ok:true,msg:k+' = '+v}; };
   function e7Snapshot(w,extra){
@@ -3245,13 +3272,7 @@ W.importSave = function (str) {
     });
     // 每 60 天：成就、AI 学习
     if(w.day%60===0){
-      var p=me(w);
-      if(p){
-        if(p.featCount>=12) W.e7Ach(w,'统一本洲');
-        if(w.grave && Object.keys(w.grave).length>=3) W.e7Ach(w,'灭国 3 个');
-        if((p.gold||0)>=10000) W.e7Ach(w,'金库破万');
-        if((p.tech||1)>=2) W.e7Ach(w,'科技 2.0');
-      }
+      W.achSync(w);
       var ai=w.nations[w.player]; if(ai) e.ai[ai.id]=e.ai[ai.id]||{agg:0,def:0};
     }
   };
@@ -3281,8 +3302,8 @@ W.importSave = function (str) {
   /* ---------- 版本钩子 ---------- */
   var _i=W.init; W.init=function(era,player){ var w=_i(era,player); W.e7Init(w); return w; };
   var _t=W.tick; W.tick=function(w){ _t(w); if(w && !w.over) W.e7Tick(w); };
-  var _s=W.serialize; W.serialize=function(w){ var o=_s(w); o.e7={seed:w.e7.seed,tech:w.e7.tech,tpl:w.e7.tpl,trade:w.e7.trade,ach:w.e7.ach,stats:w.e7.stats,tax:w.e7.tax,ethnic:w.e7.ethnic,parti:w.e7.parti,lang:w.e7.lang}; return o; };
-  var _r=W.restore; W.restore=function(o){ var w=_r(o); if(w&&!w.e7) W.e7Init(w); if(w&&o.e7&&w.e7){ ['seed','tech','tpl','trade','ach','stats','tax','ethnic','parti','lang'].forEach(function(k){ if(o.e7[k]!==undefined) w.e7[k]=o.e7[k]; }); } return w; };
+  var _s=W.serialize; W.serialize=function(w){ var o=_s(w); o.e7={seed:w.e7.seed,tech:w.e7.tech,tpl:w.e7.tpl,trade:w.e7.trade,ach:w.e7.ach,stats:w.e7.stats,tax:w.e7.tax,ethnic:w.e7.ethnic,parti:w.e7.parti,lang:w.e7.lang,sound:w.e7.sound,haptic:w.e7.haptic,colorblind:w.e7.colorblind,fontScale:w.e7.fontScale,minimap:w.e7.minimap,nato:w.e7.nato,arrows:w.e7.arrows}; return o; };
+  var _r=W.restore; W.restore=function(o){ var w=_r(o); if(w&&!w.e7) W.e7Init(w); if(w&&o.e7&&w.e7){ ['seed','tech','tpl','trade','ach','stats','tax','ethnic','parti','lang','sound','haptic','colorblind','fontScale','minimap','nato','arrows'].forEach(function(k){ if(o.e7[k]!==undefined) w.e7[k]=o.e7[k]; }); } return w; };
 })();
 
   global.WW_ENGINE = W;
