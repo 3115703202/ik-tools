@@ -1,93 +1,16 @@
 {
-  "version": "v5.5.35",
-  "versionCode": 376,
-  "apkUrl": "https://aka.doubaocdn.com/s/dM6ukqFvMg",
-  "md5": "2a562c244a6c4413d127fafff64eafc6",
-  "size": 20712117,
-  "notes": "https://aka.doubaocdn.com/s/9Ex4AVmYYr",
-  "full": "https://aka.doubaocdn.com/s/VJuPDO5flR",
-  "source": "https://aka.doubaocdn.com/s/R1nKZnOHAA",
+  "version": "v5.5.36",
+  "versionCode": 377,
+  "apkUrl": "https://aka.doubaocdn.com/s/TwewWXVSto",
+  "md5": "967d7e474e5233307e1e1be03b85c488",
+  "size": 20732477,
+  "notes": "https://aka.doubaocdn.com/s/9xDMgdYobv",
+  "source": "https://aka.doubaocdn.com/s/lYPY5WqYn6",
   "site": "https://3115703202.github.io/ik-tools/",
-  "siteZip": "https://aka.doubaocdn.com/s/jJ0HlKQMy5",
-  "pluginsDoc": "https://aka.doubaocdn.com/s/N7CRCFIyi7",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
   "plugins": [
-    {
-      "id": "lens",
-      "name": "看见 LENS 视觉包",
-      "size": 10590945,
-      "md5": "fd429daa160c69e0111a77f4dde5d739",
-      "url": "https://aka.doubaocdn.com/s/Z7fOjmIbxD",
-      "url2": "https://aka.doubaocdn.com/s/Ex1n2FudXX",
-      "version": "1.1"
-    },
-    {
-      "id": "objdetect",
-      "name": "物体识别模型包",
-      "size": 6179448,
-      "md5": "872499cad5a415e219ffe30ac2347208",
-      "url": "https://aka.doubaocdn.com/s/oi9Ooh5ALF",
-      "url2": "https://aka.doubaocdn.com/s/ABvo3ADMPI",
-      "version": "1.0"
-    },
-    {
-      "id": "shikong",
-      "name": "失控进化房型库",
-      "size": 4634865,
-      "md5": "43e9ab680bbcbaeabc100cb74976329f",
-      "url": "https://aka.doubaocdn.com/s/s5yIZ1NnZK",
-      "url2": "https://aka.doubaocdn.com/s/FDknZ49G68",
-      "version": "1.0"
-    },
-    {
-      "id": "core",
-      "name": "内置特权核心",
-      "size": 4494598,
-      "md5": "ea5907aaa54cc5230dc20616782e688e",
-      "url": "https://aka.doubaocdn.com/s/cigaaVNB76",
-      "url2": "https://aka.doubaocdn.com/s/5gZXvolxDU",
-      "version": "1.0"
-    },
-    {
-      "id": "almanac",
-      "name": "黄历 1900–2100",
-      "size": 1948370,
-      "md5": "015656c5f30d02ac1d07ab252b3934ec",
-      "url": "https://aka.doubaocdn.com/s/5HTa2Eprul",
-      "url2": "https://aka.doubaocdn.com/s/nHRMNVBsJH",
-      "version": "1.0"
-    },
-    {
-      "id": "worldwar",
-      "name": "世界大战",
-      "size": 487318,
-      "md5": "684a7c0f8c0d4171f8292c094c11fd4f",
-      "url": "https://aka.doubaocdn.com/s/1FlH2Zf94F",
-      "url2": "https://aka.doubaocdn.com/s/OpCWEsPB0N",
-      "version": "1.0"
-    },
-    {
-      "id": "fps",
-      "name": "3D 枪战",
-      "size": 482814,
-      "md5": "5b471ea1396818f48998033e1bbded8a",
-      "url": "https://aka.doubaocdn.com/s/vPOvxIwPmk",
-      "url2": "https://aka.doubaocdn.com/s/aIF7Yr7j58",
-      "version": "1.0"
-    },
-    {
-      "id": "phonelookup",
-      "name": "手机归属地库",
-      "size": 1146013,
-      "md5": "af8fe5de8603785dd80db0f22630c629",
-      "url": "https://aka.doubaocdn.com/s/597pLMhiM6",
-      "url2": "https://aka.doubaocdn.com/s/pGZPudy9CU",
-      "version": "1.0"
-    }
+    {"id":"worldwar","name":"世界大战","version":"6.0.0","size":351599,"md5":"08e1bafb61f0ae3bd13e93e39d167533","url":"https://aka.doubaocdn.com/s/ceUFLokR8j"}
   ],
-  "md5File": "https://aka.doubaocdn.com/s/NJfpwQIEbf",
-  "ota": "https://3115703202.github.io/ik-tools/",
-  "acceptance": "https://aka.doubaocdn.com/s/iwcUgUR3dq",
-  "cube": "https://aka.doubaocdn.com/s/z2MHtDfNub",
-  "note": "更新中心修复：标题不再折行，OTA 三源并发取最高版本"
+  "report": "https://aka.doubaocdn.com/s/b5OGq6iEZk",
+  "md5list": "https://aka.doubaocdn.com/s/s5vS3zwQaR"
 }
