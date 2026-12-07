@@ -28,8 +28,10 @@ public class UpdateChecker {
         public String apkUrl = "";
         public String note = "";
         public String error = null;
-        /** true 表示来自内置兜底信息（官网不可达时） */
+        /** true 表示来自内置兜底快照（所有清单地址都不可达时） */
         public boolean fallback = false;
+        /** 清单来源：mirror / pages / official / custom / builtin */
+        public String source = "";
     }
 
     /** 下载进度回调（0-100；总长未知时为 -1） */
@@ -42,71 +44,126 @@ public class UpdateChecker {
             "https://3115703202.github.io/ik-tools/";
 
     /**
-     * 内置兜底更新信息：官网（github.io）在国内偶尔不稳定，检查失败时自动降级到
-     * 本组常量，保证用户始终能看到最新版本与可下载的国内直链。
-     * 每次发版必须与官网 OTA 标记同步更新。
+     * 国内加速清单：jsDelivr 的 Fastly 节点镜像仓库里的 latest.json。
+     * github.io 在国内经常连不上，先读这里能让手机直接拿到最新版本，
+     * 不用先报「官网不可达」再降级。仓库改 latest.json 即可下发给所有旧版。
      */
-    public static final String FALLBACK_VERSION = "v5.5.17";
-    public static final int FALLBACK_CODE = 358;
-    public static final String FALLBACK_URL = "https://aka.doubaocdn.com/s/OTVKM5VCic";
-    public static final String FALLBACK_NOTE = "官网暂不可达，已切换到内置更新信息；下载走国内直链（v5.5.17 稳定版）";
+    public static final String MIRROR_MANIFEST =
+            "https://fastly.jsdelivr.net/gh/3115703202/ik-tools@main/latest.json";
 
-    /** 可更新的国内镜像清单：jsDelivr 固定地址，仓库里改 latest.json 就能让旧版拿到最新 APK。 */
-    public static final String FALLBACK_MANIFEST =
+    /** 官网 JSON 清单（Pages 静态文件，镜像不可达时再试） */
+    public static final String PAGES_MANIFEST =
             "https://3115703202.github.io/ik-tools/latest.json";
 
-    /** 判断是否为官网地址（只有官网失败时才允许降级到内置信息） */
+    /**
+     * 内置兜底更新信息：三条清单地址全不可达时使用，保证用户仍能看到
+     * 一个可下载安装的国内直链。每次发版同步到上一个已验证版本。
+     */
+    public static final String FALLBACK_VERSION = "v5.5.34";
+    public static final int FALLBACK_CODE = 375;
+    public static final String FALLBACK_URL = "https://aka.doubaocdn.com/s/1VvVabYs9Y";
+    public static final String FALLBACK_NOTE = "网络受限，已切换到内置镜像 v5.5.34；装好后可再检查更新";
+
+    /** 判断是否为官网地址（递给自定义地址的失败仍如实报错） */
     private static boolean isOfficial(String url) {
-        return url != null && (url.contains("github.io") || url.contains("ik-tools"));
+        return url != null && (url.contains("github.io") || url.contains("ik-tools")
+                || url.contains("jsdelivr.net"));
     }
 
-    /** 构造一个“内置兜底”结果 */
-    static Result fallbackResult() {
-        Result remote = readManifest(FALLBACK_MANIFEST + "?ts=" + System.currentTimeMillis());
-        if (remote != null) {
-            remote.fallback = true;
-            remote.note = "官网暂不可达，已切换到国内镜像清单";
-            return remote;
-        }
+    /** 构造“内置兜底”结果 */
+    static Result builtinSnapshot() {
         Result r = new Result();
         r.version = FALLBACK_VERSION;
         r.code = FALLBACK_CODE;
         r.apkUrl = FALLBACK_URL;
         r.note = FALLBACK_NOTE;
         r.fallback = true;
+        r.source = "builtin";
         return r;
     }
 
-    /** 读最新清单（给官网失败时用），超时短，读不到就回内置快照。 */
-    private static Result readManifest(String url) {
+    /** 读清单 JSON：成功返回结果（note 按来源给出），失败返回 null */
+    private static Result readManifest(String url, String myVersion, String source) {
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(4000);
-            c.setReadTimeout(6000);
-            c.setRequestProperty("User-Agent", "IKToolbox/update");
-            c.connect();
-            if (c.getResponseCode() != 200) { c.disconnect(); return null; }
-            InputStream is = c.getInputStream();
-            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-            byte[] buf = new byte[2048];
-            int n;
-            while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
-            is.close();
-            c.disconnect();
-            JSONObject jo = new JSONObject(new String(bos.toByteArray(), "UTF-8"));
+            String body = fetch(url + (url.contains("?") ? "&" : "?") + "ts="
+                    + System.currentTimeMillis(), myVersion, 5000, 7000);
+            if (body == null) return null;
+            JSONObject jo = new JSONObject(body);
             int code = jo.optInt("versionCode", 0);
             String ver = jo.optString("version", "");
             String apk = jo.optString("apkUrl", "");
+            String note = jo.optString("note", "");
             if (code > 0 && apk.startsWith("http")) {
                 Result r = new Result();
                 r.code = code;
                 r.version = ver;
                 r.apkUrl = apk;
+                r.note = note;
+                r.source = source;
                 return r;
             }
         } catch (Throwable ignored) {
         }
         return null;
+    }
+
+    /** 读官网 HTML 里的 OTA 标记（最后一道网络兜底） */
+    private static Result readPage(String myVersion) {
+        try {
+            String body = fetch(OFFICIAL_URL, myVersion, 12000, 15000);
+            if (body == null) return null;
+            java.util.regex.Matcher m = OTA_MARK.matcher(body);
+            if (!m.find()) return null;
+            Result r = new Result();
+            r.version = m.group(1);
+            r.code = Integer.parseInt(m.group(2));
+            r.apkUrl = m.group(3);
+            r.note = "官网发布的新版本";
+            r.source = "official";
+            return r;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** 取回文本；非 200 或异常返回 null */
+    private static String fetch(String url, String myVersion, int connectMs, int readMs) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(connectMs);
+            c.setReadTimeout(readMs);
+            c.setRequestProperty("User-Agent", "IKToolbox/" + myVersion);
+            c.connect();
+            if (c.getResponseCode() != 200) {
+                c.disconnect();
+                return null;
+            }
+            InputStream is = c.getInputStream();
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+            is.close();
+            c.disconnect();
+            return new String(bos.toByteArray(), "UTF-8");
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * 官网通道：按「国内加速清单 → 官网 JSON → 官网 HTML 标记 → 内置快照」顺序取，
+     * 第一个成功的直接返回。这样手机在只有国内网络时也能一次拿到最新版本，
+     * 不会先报「官网不可达」再降级。
+     */
+    private static Result checkSources(String myVersion) {
+        Result r = readManifest(MIRROR_MANIFEST, myVersion, "mirror");
+        if (r != null) return r;
+        r = readManifest(PAGES_MANIFEST, myVersion, "pages");
+        if (r != null) return r;
+        r = readPage(myVersion);
+        if (r != null) return r;
+        return builtinSnapshot();
     }
 
     /** 从 SharedPreferences 取用户配置的清单地址；未配置给官网 OTA（也可填局域网 ik-update.json） */
@@ -131,8 +188,12 @@ public class UpdateChecker {
             java.util.regex.Pattern.compile(
                     "IK-OTA:VER=(v?[0-9.]+)\\|CODE=(\\d+)\\|URL=(\\S+)");
 
-    /** 阻塞式检查（需在子线程调用）：GET 地址 → 解析 → 拼接相对 apkUrl */
+    /** 阻塞式检查（需在子线程调用）：官网走多源顺序，自定义地址按 JSON/标记解析 */
     public static Result check(String url, String myVersion) {
+        if (isOfficial(url)) {
+            // 官网通道：国内加速清单 → 官网 JSON → 官网 HTML → 内置快照，全部失败才算失败
+            return checkSources(myVersion);
+        }
         Result r = new Result();
         try {
             URL u = new URL(url);
@@ -144,8 +205,6 @@ public class UpdateChecker {
             int code = c.getResponseCode();
             if (code != 200) {
                 c.disconnect();
-                // 官网不可达 → 自动降级到内置更新信息，保证用户仍能看到新版本
-                if (isOfficial(url)) return fallbackResult();
                 r.error = "服务器返回 " + code;
                 return r;
             }
@@ -158,13 +217,14 @@ public class UpdateChecker {
             c.disconnect();
             String body = new String(bos.toByteArray(), "UTF-8");
 
-            // 模式一：官网 HTML 内嵌 OTA 标记（机器可读，随每次发版更新）
+            // 模式一：HTML 内嵌 OTA 标记（机器可读，随每次发版更新）
             java.util.regex.Matcher m = OTA_MARK.matcher(body);
             if (m.find()) {
                 r.version = m.group(1);
                 r.code = Integer.parseInt(m.group(2));
                 r.apkUrl = m.group(3);
-                r.note = "官网发布的新版本";
+                r.note = "已从版本清单读到新版本";
+                r.source = "custom";
                 return r;
             }
 
@@ -181,13 +241,12 @@ public class UpdateChecker {
                 apk = base + "/" + (apk.startsWith("/") ? apk.substring(1) : apk);
             }
             r.apkUrl = apk;
+            r.source = "custom";
             if (r.code <= 0 || r.apkUrl.length() == 0) {
                 r.error = "清单格式不对（缺 versionCode 或 apkUrl）";
             }
             return r;
         } catch (Exception e) {
-            // 官网网络异常/被劫持 → 自动降级到内置更新信息；自定义地址失败仍如实报错
-            if (isOfficial(url)) return fallbackResult();
             r.error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             return r;
         }

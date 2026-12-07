@@ -212,7 +212,7 @@ private fun UpdateScreen(onBack: () -> Unit) {
                 }
                 Column(Modifier.padding(start = 13.dp).weight(1f)) {
                     Text("更新中心", color = Tok.text, fontSize = Tok.fsTitle, fontWeight = FontWeight.Bold)
-                    Text("OTA · 官方直连", color = Tok.sub, fontSize = Tok.fsSub)
+                    Text("OTA · 国内加速优先", color = Tok.sub, fontSize = Tok.fsSub)
                 }
                 StatusChip(phase, result)
             }
@@ -223,7 +223,7 @@ private fun UpdateScreen(onBack: () -> Unit) {
                 shape = RoundedCornerShape(Tok.rHero)
             ) {
                 Column(Modifier.padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.Top) {
                         Box(
                             Modifier
                                 .size(46.dp)
@@ -234,14 +234,40 @@ private fun UpdateScreen(onBack: () -> Unit) {
                             Text("IK", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
                         Column(Modifier.padding(start = 13.dp).weight(1f)) {
-                            Text("IK工具箱", color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
-                            Text("当前版本", color = Tok.sub, fontSize = Tok.fsSub)
+                            Text(
+                                "IK工具箱",
+                                color = Tok.text,
+                                fontSize = Tok.fsH,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                "当前版本 v$myVersion",
+                                color = Tok.sub,
+                                fontSize = Tok.fsSub,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    // 版本号单独成行：大字号系统字体下也不会把标题挤成两行
+                    Box(
+                        Modifier
+                            .clip(PillShape)
+                            .background(Tok.accent.copy(alpha = 0.13f))
+                            .border(1.dp, Tok.accent.copy(alpha = 0.30f), PillShape)
+                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                    ) {
                         Text(
                             "v$myVersion",
                             color = Tok.accentSoft,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
                         )
                     }
                     Spacer(Modifier.height(16.dp))
@@ -286,7 +312,9 @@ private fun UpdateScreen(onBack: () -> Unit) {
                                 )
                                 Spacer(Modifier.weight(1f))
                                 if (r.fallback) {
-                                    Text("内置通道", color = Tok.warn, fontSize = 11.sp)
+                                    Text("内置镜像", color = Tok.accentSoft, fontSize = 11.sp)
+                                } else if (r.source == "mirror") {
+                                    Text("加速通道", color = Tok.ok, fontSize = 11.sp)
                                 }
                             }
                             Spacer(Modifier.height(6.dp))
