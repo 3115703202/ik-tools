@@ -9,7 +9,14 @@
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
   "plugins": [
-    {"id":"worldwar","name":"世界大战","version":"6.0.0","size":351599,"md5":"08e1bafb61f0ae3bd13e93e39d167533","url":"https://aka.doubaocdn.com/s/ceUFLokR8j"}
+    {
+      "id": "worldwar",
+      "name": "世界大战",
+      "version": "6.1.0",
+      "size": 351888,
+      "md5": "bff37d8f8ede11f7f03914f0936b4e5c",
+      "url": "https://aka.doubaocdn.com/s/vgUE89FgSJ"
+    }
   ],
   "report": "https://aka.doubaocdn.com/s/b5OGq6iEZk",
   "md5list": "https://aka.doubaocdn.com/s/s5vS3zwQaR"
