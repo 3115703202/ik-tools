@@ -741,9 +741,13 @@
     if (na) pa *= (W.unitPower ? W.unitPower(na, nb) : 1) * (1 + (W.genBonus ? W.genBonus(na) : 0));
     if (na) pa *= (W.v2Field ? W.v2Field(world, na, a) : 1);
     if (na && W.stackPenalty) pa *= W.stackPenalty(world, a.tf, a.owner);
+    if (na && W.tplMul) pa *= W.tplMul(na);
+    if (na && W.airMul) pa *= W.airMul(world, na, nb);
     if (nb) pb *= (W.unitPower ? W.unitPower(nb, na) : 1) * (1 + (W.genBonus ? W.genBonus(nb) : 0));
     if (nb) pb *= (W.v2Field ? W.v2Field(world, nb, b) : 1);
     if (nb && W.stackPenalty) pb *= W.stackPenalty(world, b.tf, b.owner);
+    if (nb && W.tplMul) pb *= W.tplMul(nb);
+    if (nb && W.airMul) pb *= W.airMul(world, nb, na);
     // 守土加成：在自家领土上作战
     var tf = a.tf >= 0 ? world.feats[a.tf] : null;
     if (tf && tf.own === b.owner) pb *= (tf.b === 3 ? 1.5 : 1.22);
@@ -3781,6 +3785,433 @@ W.importSave = function (str) {
 
   /* 口袋被吃掉时给个播报 */
   var mp62 = W.makePeace;
+})();
+
+/* ============ v6.3 战争因果层：编制装备 / 空海 / 国策 / 事件链 / 迷雾 / i18n 钩子 ============ */
+(function () {
+  'use strict';
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  /* ---------------- 1. 师编制 + 装备 ---------------- */
+  var TPL = [
+    { id: 0, n: '步兵师', n_en: 'Infantry', q: 1.00, inf: 0.80, art: 0.15, arm: 0.05, cost: 0 },
+    { id: 1, n: '机械化师', n_en: 'Motorized', q: 1.12, inf: 0.55, art: 0.25, arm: 0.20, cost: 90 },
+    { id: 2, n: '装甲师', n_en: 'Panzer', q: 1.26, inf: 0.33, art: 0.14, arm: 0.53, cost: 160 }
+  ];
+  W.TPL = TPL;
+  W.tplOf = function (n) { return TPL[(n && n.tplIdx) || 0] || TPL[0]; };
+
+  /* 装备充盈度：0~1，缺装直接掉战力 */
+  W.tplMul = function (n) {
+    if (!n) return 1;
+    var t = W.tplOf(n);
+    var eq = n.eq === undefined ? 1 : clamp(n.eq, 0, 1.2);
+    return t.q * (0.62 + 0.38 * eq);
+  };
+
+  W.setTpl = function (w, id, idx) {
+    var n = w.nations[id];
+    if (!n || !n.alive) return { ok: false, msg: '国家不存在' };
+    idx = clamp(idx, 0, TPL.length - 1);
+    var t = TPL[idx];
+    var cost = t.cost * 0.6;
+    if ((n.gold || 0) < cost) return { ok: false, msg: '金库不足，换装需 ' + Math.round(cost) + ' 金' };
+    n.gold -= cost;
+    n.tplIdx = idx;
+    n.eq = Math.min(1.05, (n.eq === undefined ? 1 : n.eq) * 0.82);   /* 换装要重新补装 */
+    return { ok: true, msg: n.name + ' 换装 ' + t.n };
+  };
+
+  /* ---------------- 2. 空海实体 ---------------- */
+  /* 空军：战斗机 / 近距支援，按「战场方向」提供制空与支援 */
+  W.buildAir = function (w, id, kind) {
+    var n = w.nations[id];
+    if (!n) return { ok: false, msg: '无此国' };
+    var cost = kind === 'cas' ? 140 : 120;
+    if ((n.gold || 0) < cost) return { ok: false, msg: '需要 ' + cost + ' 金' };
+    n.gold -= cost;
+    n.air = n.air || { f: 0, c: 0 };
+    n.air[kind === 'cas' ? 'c' : 'f'] += 1;
+    return { ok: true, msg: '空军扩编：' + (kind === 'cas' ? '近距支援机' : '战斗机') + ' +1' };
+  };
+
+  W.buildShip = function (w, id, kind) {
+    var n = w.nations[id];
+    if (!n) return { ok: false, msg: '无此国' };
+    var cost = kind === 'bb' ? 260 : 150;
+    if ((n.gold || 0) < cost) return { ok: false, msg: '需要 ' + cost + ' 金' };
+    n.gold -= cost;
+    n.navy = n.navy || { dd: 0, bb: 0 };
+    n.navy[kind === 'bb' ? 'bb' : 'dd'] += 1;
+    return { ok: true, msg: '海军扩编：' + (kind === 'bb' ? '主力舰' : '驱逐舰') + ' +1' };
+  };
+
+  W.airPower = function (n) { return n && n.air ? (n.air.f || 0) * 1.0 + (n.air.c || 0) * 0.6 : 0; };
+  W.navyPower = function (n) { return n && n.navy ? (n.navy.dd || 0) * 1.0 + (n.navy.bb || 0) * 2.2 : 0; };
+
+  W.airMul = function (w, a, b) {
+    var pa = W.airPower(a), pb = W.airPower(b);
+    if (pa + pb <= 0) return 1;
+    var r = (pa - pb) / (pa + pb);
+    return clamp(1 + r * 0.22, 0.72, 1.34);
+  };
+
+  /* 制空权标签，给 UI 用 */
+  W.airText = function (w, id) {
+    var n = w.nations[id];
+    if (!n) return '—';
+    var mine = W.airPower(n), hostile = 0;
+    W.enemiesOf(w, id).forEach(function (e) { var x = w.nations[e]; if (x) hostile += W.airPower(x); });
+    if (mine + hostile <= 0) return '无航空兵';
+    var r = mine / (mine + hostile);
+    return r > 0.62 ? '掌握制空' : r > 0.42 ? '争夺制空' : '丧失制空';
+  };
+
+  /* ---------------- 3. 国策树 ---------------- */
+  var FOCUS = {
+    axis: [
+      { id: 'rearm', n: '重整军备', n_en: 'Rearmament', n_en: 'Rearmament', c: 50, e: { mil: 1 } },
+      { id: 'autobahn', n: '高速公路网', n_en: 'Autobahn', n_en: 'Autobahn', c: 45, e: { civ: 1 }, req: ['rearm'] },
+      { id: 'panzer', n: '装甲兵学说', n_en: 'Panzer Doctrine', n_en: 'Panzer Doctrine', c: 55, e: { army: 1200 }, req: ['rearm'] },
+      { id: 'luft', n: '空军扩张', n_en: 'Luftwaffe', n_en: 'Luftwaffe', c: 50, e: { air: 1 }, req: ['rearm'] },
+      { id: 'anschluss', n: '合并奥地利', n_en: 'Anschluss', n_en: 'Anschluss', c: 60, e: { claim: 'AT', war: 'AT' }, req: ['rearm'] },
+      { id: 'sudet', n: '苏台德危机', n_en: 'Sudetenland', n_en: 'Sudetenland', c: 65, e: { claim: 'CZ', war: 'CZ' }, req: ['anschluss'] },
+      { id: 'blitz', n: '闪击战', n_en: 'Blitzkrieg', n_en: 'Blitzkrieg', c: 70, e: { army: 2000, pp: 40 }, req: ['panzer'] },
+      { id: 'total', n: '总体战', n_en: 'Total War', n_en: 'Total War', c: 80, e: { mil: 2, pp: 60 }, req: ['blitz'] }
+    ],
+    allied: [
+      { id: 'navy', n: '海军优先', n_en: 'Naval Priority', c: 50, e: { navy: 1 } },
+      { id: 'radar', n: '雷达网', n_en: 'Radar Net', c: 45, e: { air: 1 }, req: ['navy'] },
+      { id: 'lend', n: '租借法案', n_en: 'Lend-Lease', c: 55, e: { civ: 1, pp: 30 }, req: ['navy'] },
+      { id: 'bomber', n: '战略轰炸', n_en: 'Strategic Bombing', c: 55, e: { air: 1 }, req: ['radar'] },
+      { id: 'convoys', n: '护航体系', n_en: 'Convoy System', c: 55, e: { navy: 2 }, req: ['navy'] },
+      { id: 'dunkirk', n: '敦刻尔克精神', n_en: 'Dunkirk Spirit', c: 60, e: { army: 1500, pp: 30 }, req: ['convoys'] },
+      { id: 'overlord', n: '第二战场', n_en: 'Second Front', c: 80, e: { army: 3000, navy: 1 }, req: ['dunkirk', 'bomber'] }
+    ],
+    comintern: [
+      { id: 'five', n: '五年计划', n_en: 'Five-Year Plan', c: 50, e: { civ: 2 } },
+      { id: 'heavy', n: '重工业转移', n_en: 'Heavy Industry', c: 55, e: { mil: 1 }, req: ['five'] },
+      { id: 'deep', n: '纵深防御', n_en: 'Defense in Depth', c: 50, e: { army: 1500 }, req: ['five'] },
+      { id: 't34', n: '新式战车', n_en: 'New Tank', c: 55, e: { army: 800 }, req: ['heavy'] },
+      { id: 'partisan', n: '敌后游击', n_en: 'Partisans', c: 50, e: { pp: 50 }, req: ['deep'] },
+      { id: 'counter', n: '大反攻', n_en: 'Great Counteroffensive', c: 80, e: { army: 3000, pp: 60 }, req: ['t34', 'partisan'] }
+    ],
+    neutral: [
+      { id: 'trade', n: '平衡贸易', n_en: 'Balanced Trade', c: 45, e: { civ: 1 } },
+      { id: 'fort', n: '边境要塞', n_en: 'Border Forts', c: 45, e: { army: 900 }, req: ['trade'] },
+      { id: 'arms', n: '军火出口', n_en: 'Arms Exports', c: 50, e: { mil: 1, pp: 20 }, req: ['trade'] },
+      { id: 'mob', n: '有限动员', n_en: 'Limited Mobilization', c: 55, e: { army: 1200 }, req: ['fort'] },
+      { id: 'arb', n: '武装中立', n_en: 'Armed Neutrality', c: 70, e: { pp: 80, army: 1200 }, req: ['mob', 'arms'] }
+    ]
+  };
+  W.FOCUS = FOCUS;
+
+  W.focusTree = function (w, id) {
+    var n = w.nations[id];
+    if (!n) return [];
+    var side = n.side || 'neutral';
+    return FOCUS[side] || FOCUS.neutral;
+  };
+
+  W.focusPick = function (w, id, fid) {
+    var n = w.nations[id];
+    if (!n) return { ok: false, msg: '无此国' };
+    var tree = W.focusTree(w, id);
+    var node = tree.filter(function (x) { return x.id === fid; })[0];
+    if (!node) return { ok: false, msg: '没有这条国策' };
+    var done = (n.focus && n.focus.done) || [];
+    if (done.indexOf(fid) >= 0) return { ok: false, msg: '已经完成' };
+    var req = node.req || [];
+    for (var i = 0; i < req.length; i++) if (done.indexOf(req[i]) < 0) return { ok: false, msg: '前置国策未完成' };
+    n.focus = n.focus || { cur: null, prog: 0, done: [] };
+    n.focus.cur = fid; n.focus.prog = 0;
+    return { ok: true, msg: '开始国策：' + node.n };
+  };
+
+  function applyFocus(w, n, node) {
+    var e = node.e || {};
+    if (e.pp) n.pp = (n.pp || 0) + e.pp;
+    if (e.mil) n.mil = (n.mil || 0) + e.mil;
+    if (e.civ) n.civ = (n.civ || 0) + e.civ;
+    if (e.army) n.reserve = (n.reserve || 0) + e.army;
+    if (e.air) { n.air = n.air || { f: 0, c: 0 }; n.air.f += 2 * e.air; }
+    if (e.navy) { n.navy = n.navy || { dd: 0, bb: 0 }; n.navy.dd += 2 * e.navy; }
+    if (e.claim) {
+      var target = w.nations[e.claim];
+      if (target && target.alive) {
+        n.justify = Math.max(n.justify || 0, 8);
+        W.log(w, n.name + ' 对 ' + target.name + ' 提出领土要求', 'war');
+      }
+    }
+    if (e.war) {
+      var t2 = w.nations[e.war];
+      if (t2 && t2.alive && !W.atWar(w, n.id, t2.id)) {
+        W.setWar(w, n.id, t2.id);
+      }
+    }
+    W.log(w, n.name + ' 完成国策：' + node.n, 'peace');
+  }
+
+  /* ---------------- 4. 事件链 ---------------- */
+  var CHAIN = [
+    {
+      id: 'danzig', era: 'ww2', involve: ['DE','PL','GB','FR'], from: 120, to: 260, once: true,
+      cond: function (w) { return w.nations.DE && w.nations.DE.alive && w.nations.PL && w.nations.PL.alive && !W.atWar(w, 'DE', 'PL'); },
+      t: '但泽危机', b: '德国要求波兰交出但泽走廊，英法已给出保证。',
+      o: [
+        { l: '强硬拒绝（紧张度 +12）', f: function (w) { w.tension = clamp((w.tension || 0) + 12, 0, 100); W.log(w, '但泽危机：波兰拒绝让步，欧洲局势紧张', 'war'); } },
+        { l: '接受割让（德国获得走廊）', f: function (w) { w.tension = clamp((w.tension || 0) + 4, 0, 100); var p2 = w.nations.PL; if (p2) p2.eq = Math.max(0.5, (p2.eq || 1) - 0.08); W.log(w, '但泽危机：波兰让步，德国取得走廊', 'peace'); } }
+      ]
+    },
+    {
+      id: 'lend', era: 'ww2', involve: ['US','EN'], from: 180, to: 400, once: true,
+      cond: function (w) { return w.nations.US && w.nations.US.alive && (w.tension || 0) > 25; },
+      t: '租借法案', b: '英国请求美国以租借方式提供军火与物资。',
+      o: [
+        { l: '通过租借法案（盟军补给 +）', f: function (w) { ['EN', 'SU', 'FR'].forEach(function (k) { var n = w.nations[k]; if (n && n.alive) { n.gold += 200; n.eq = Math.min(1.1, (n.eq || 1) + 0.06); } }); W.log(w, '租借法案通过，盟军补给改善', 'peace'); } },
+        { l: '保持中立（美国经济 +）', f: function (w) { var n = w.nations.US; if (n) n.gold += 300; W.log(w, '租借法案搁置，美国继续中立贸易', 'info'); } }
+      ]
+    },
+    {
+      id: 'barbarosa', era: 'ww2', involve: ['DE','SU'], from: 300, to: 620, once: true,
+      cond: function (w) { return w.nations.DE && w.nations.DE.alive && w.nations.SU && w.nations.SU.alive && !W.atWar(w, 'DE', 'SU'); },
+      t: '巴巴罗萨计划', b: '东线集结完成，是否撕毁互不侵犯条约，全线进攻苏联？',
+      o: [
+        { l: '发动进攻（东线开战，苏联准备不足）', f: function (w) { W.setWar(w, 'DE', 'SU'); var s = w.nations.SU; if (s) { s.eq = Math.max(0.55, (s.eq || 1) - 0.25); s.morale = 0.35; } W.log(w, '巴巴罗萨：德军全线入侵苏联', 'war'); } },
+        { l: '继续拖延（苏联加强防线）', f: function (w) { var s = w.nations.SU; if (s) { s.fortBonus = 0.12; } W.log(w, '东线暂缓，苏联加紧构筑防线', 'info'); } }
+      ]
+    },
+    {
+      id: 'pearl', era: 'ww2', involve: ['JP','US'], from: 380, to: 700, once: true,
+      cond: function (w) { return w.nations.JP && w.nations.JP.alive && w.nations.US && w.nations.US.alive && !W.atWar(w, 'JP', 'US'); },
+      t: '珍珠港', b: '日本联合舰队接近夏威夷，是否先发制人？',
+      o: [
+        { l: '偷袭珍珠港（美国参战）', f: function (w) { W.setWar(w, 'JP', 'US'); var u = w.nations.US; if (u) { u.eq = Math.max(0.6, (u.eq || 1) - 0.12); u.morale = 0.62; } W.log(w, '珍珠港事件：美国对日宣战', 'war'); } },
+        { l: '暂缓行动（美日维持和平）', f: function (w) { var u = w.nations.US; if (u) u.pp = (u.pp || 0) + 30; W.log(w, '日本暂缓南进，太平洋暂时平静', 'info'); } }
+      ]
+    },
+    {
+      id: 'stalingrad', era: 'ww2', involve: ['DE','SU'], from: 620, to: 1000, once: true,
+      cond: function (w) { return W.atWar(w, 'DE', 'SU') && (w.day > 620); },
+      t: '斯大林格勒', b: '第六集团军在斯大林格勒被合围，是否允许突围？',
+      o: [
+        { l: '死守（德军损耗）', f: function (w) { var d = w.nations.DE; if (d) { d.reserve = Math.max(0, (d.reserve || 0) * 0.88); d.morale = clamp((d.morale || 0.5) - 0.12, 0, 1); } W.log(w, '斯大林格勒：第六集团军被歼灭', 'war'); } },
+        { l: '突围（保存兵力，弃守阵地）', f: function (w) { var d = w.nations.DE; if (d) { d.reserve = Math.max(0, (d.reserve || 0) * 0.95); } W.log(w, '斯大林格勒：德军突围撤退', 'info'); } }
+      ]
+    },
+    {
+      id: 'overlord', era: 'ww2', involve: ['EN','US','DE'], from: 800, to: 1400, once: true,
+      cond: function (w) { return W.atWar(w, 'GB', 'DE') && (w.day > 800); },
+      t: '诺曼底登陆', b: '盟军集结完毕，是否在法国北部开辟第二战场？',
+      o: [
+        { l: '发起登陆（西线开辟）', f: function (w) { var e = w.nations.EN; if (e) { e.armyBonus = 0.1; e.pp = (e.pp || 0) + 20; } W.log(w, '诺曼底登陆：第二战场开辟', 'war'); } },
+        { l: '继续空袭（轰炸德国工业）', f: function (w) { var d = w.nations.DE; if (d) { d.gold = Math.max(0, (d.gold || 0) - 150); } W.log(w, '盟军持续战略轰炸，德国工业受损', 'info'); } }
+      ]
+    }
+  ];
+  W.CHAIN = CHAIN;
+
+  /* 事件链每日检查；玩家相关弹窗，其余自动选第一项 */
+  function chainTick(w) {
+    if (!w.chainDone) w.chainDone = {};
+    for (var i = 0; i < CHAIN.length; i++) {
+      var c = CHAIN[i];
+      if (w.chainDone[c.id]) continue;
+      if (w.era !== c.era) continue;
+      if (w.day < c.from || w.day > c.to) continue;
+      var ok = false;
+      try { ok = c.cond(w); } catch (e) { ok = false; }
+      if (!ok) continue;
+      w.chainDone[c.id] = w.day;
+      if (w.player && c.involve && c.involve.indexOf(w.player) >= 0) {
+        w.pendingEvt = { dyn: { t: c.t, b: c.b, o: c.o.map(function (o2) { return { l: o2.l }; }), id: c.id } };
+      } else {
+        /* AI 自动结算：按强弱择机 */
+        try { c.o[Math.random() < 0.5 ? 0 : 1].f(w); } catch (e2) { }
+      }
+    }
+  }
+
+  W.resolveDyn = function (w, idx) {
+    var p = w.pendingEvt && w.pendingEvt.dyn;
+    if (!p) return null;
+    var c = CHAIN.filter(function (x) { return x.id === p.id; })[0];
+    var op = c && c.o[idx];
+    if (op && op.f) { try { op.f(w); } catch (e) { } }
+    w.pendingEvt = null;
+    return { msg: op ? op.l : '事件已结算' };
+  };
+
+  /* ---------------- 5. 真迷雾 ---------------- */
+  /* 玩家只看得见自家/盟友/近邻/空中侦察圈；其余按「敌方轮廓」显示 */
+  W.fogUpdate = function (w) {
+    if (!w || !w.player) return;
+    var p = w.player, seen = w.seen || (w.seen = []);
+    seen.length = 0;
+    var AP = w.adjP || [];
+    var hops = 2 + (W.airPower(w.nations[p] || {}) > 6 ? 1 : 0);
+    for (var i = 0; i < w.feats.length; i++) {
+      var o = w.feats[i].own;
+      if (o === p || (o && W.alliedOr(w, p, o))) seen.push(i);
+    }
+    /* 从自家边缘向外扩 hops 跳，看得见相邻的敌国省 */
+    var frontier = seen.slice(), depth = {};
+    for (var f0 = 0; f0 < frontier.length; f0++) depth[frontier[f0]] = 0;
+    for (var h = 0; h < hops; h++) {
+      var next = [];
+      for (var k = 0; k < frontier.length; k++) {
+        var cur = frontier[k], nb = AP[cur] || [];
+        for (var j = 0; j < nb.length; j++) {
+          var x = nb[j];
+          if (depth[x] === undefined) { depth[x] = h + 1; next.push(x); seen.push(x); }
+        }
+      }
+      frontier = next;
+    }
+  };
+
+  W.alliedOr = function (w, a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (w.allies && (w.allies[a + '|' + b] || w.allies[b + '|' + a])) return true;
+    return false;
+  };
+
+  W.isFogged = function (w, idx) {
+    if (!w.fogOn || !w.player) return false;
+    var f = w.feats[idx];
+    if (!f || !f.own) return false;
+    if (f.own === w.player || W.alliedOr(w, w.player, f.own)) return false;
+    return !(w.seen && w.seen.indexOf(idx) >= 0);
+  };
+
+  /* ---------------- 6. 每日推进 ---------------- */
+  var t63 = W.tick;
+  W.tick = function (w) {
+    if (!w || w.over) { t63(w); return; }
+    var day = w.day;
+    t63(w);
+
+    var pn = w.player ? w.nations[w.player] : null;
+
+    Object.keys(w.nations).forEach(function (k) {
+      var n = w.nations[k];
+      if (!n || !n.alive) return;
+      var warNow = W.enemiesOf(w, k).length > 0;
+
+      /* 装备：军工产线每天补装 */
+      var mil = 1 + (n.cab ? n.cab.mil * 0.25 : 0) + (n.mil || 0) * 0.2;
+      n.eq = clamp((n.eq === undefined ? 1 : n.eq) + (warNow ? 0.006 : 0.004) * mil, 0, 1.1);
+      if (warNow) n.eq = Math.max(0.3, n.eq - (n.fightingNow ? 0.002 : 0));
+
+      /* 空军损耗：交战方每月掉 1~3% */
+      if (warNow && n.air) {
+        if (day % 30 === 3) {
+          n.air.f = Math.max(0, Math.round((n.air.f || 0) * (0.97 + Math.random() * 0.02)));
+          n.air.c = Math.max(0, Math.round((n.air.c || 0) * (0.97 + Math.random() * 0.02)));
+        }
+      }
+      /* 海军即航运力：封锁/交战掉船 */
+      if (n.navy) {
+        if (warNow && day % 60 === 5) n.navy.dd = Math.max(0, (n.navy.dd || 0) - Math.round(Math.random() * 1));
+        n.ships = Math.round(W.navyPower(n) * 2.5);
+      }
+
+      /* 国策推进 */
+      if (n.focus && n.focus.cur) {
+        var tree = W.focusTree(w, k);
+        var node = tree.filter(function (x) { return x.id === n.focus.cur; })[0];
+        if (!node) { n.focus = { cur: null, prog: 0, done: [] }; }
+        else {
+          var speed = 1 + (n.cab ? n.cab.dip * 0.1 : 0) + (n.pp && n.pp > 60 ? 0.1 : 0);
+          n.focus.prog += speed;
+          if (n.focus.prog >= node.c) {
+            n.focus.done = (n.focus.done || []).concat([node.id]);
+            n.focus.cur = null; n.focus.prog = 0;
+            try { applyFocus(w, n, node); } catch (e) { }
+          }
+        }
+      }
+    });
+
+    /* 事件链 */
+    if (day % 10 === 0) { try { chainTick(w); } catch (e) { } }
+
+    /* 迷雾每 3 天刷新一次 */
+    if (w.fogOn && (day % 3 === 0 || day === 1)) { try { W.fogUpdate(w); } catch (e) { } }
+  };
+
+  /* ---------------- 7. init / 存档 ---------------- */
+  var i63 = W.init;
+  W.init = function (era, player) {
+    var w = i63(era, player);
+    if (!w) return w;
+    w.fogOn = true;
+    w.chainDone = {};
+    w.seen = [];
+    Object.keys(w.nations).forEach(function (k) {
+      var n = w.nations[k];
+      if (!n) return;
+      n.tplIdx = 0;
+      n.eq = 1;
+      n.mil = n.mil || 0;
+      n.civ = n.civ || 0;
+      var scale = Math.max(1, Math.round((n.troops || 800) / 700));
+      n.air = { f: scale + 1, c: Math.round(scale * 0.6), luft: 0 };
+      n.navy = { dd: Math.round((n.ships || 0) * 0.8) + 2, bb: Math.max(0, Math.round((n.ships || 0) / 6)) };
+      n.focus = { cur: null, prog: 0, done: [] };
+      /* 阵营：按开局同盟关系粗分，供国策树使用 */
+      n.side = n.side || 'neutral';
+    });
+    /* 阵营归并：与轴心/盟约主要国家同盟的算一边 */
+    function sideOf(wx, id, depth) {
+      var n = wx.nations[id];
+      if (!n) return 'neutral';
+      if (n.side === 'axis' || n.side === 'allied' || n.side === 'comintern') return n.side;
+      return null;
+    }
+    var SEED = { DE: 'axis', IT: 'axis', JP: 'axis', GB: 'allied', FR: 'allied', US: 'allied', SU: 'comintern', CN: 'allied', PL: 'allied', FI: 'axis', RO: 'axis', HU: 'axis', ES: 'neutral', TR: 'neutral', SE: 'neutral', CH: 'neutral' };
+    Object.keys(SEED).forEach(function (k) { if (w.nations[k]) w.nations[k].side = SEED[k]; });
+    w.seen = [];
+    try { W.fogUpdate(w); } catch (e) { }
+    return w;
+  };
+
+  var s63 = W.serialize;
+  W.serialize = function (w) {
+    var s = s63(w);
+    var o = {};
+    Object.keys(w.nations).forEach(function (k) {
+      var n = w.nations[k];
+      o[k] = [n.tplIdx || 0, +(n.eq || 1).toFixed(2), n.focus ? n.focus.cur : null, n.focus ? n.focus.prog : 0, (n.focus && n.focus.done) || [], n.mil || 0, n.civ || 0, n.side || 'neutral', n.air || null, n.navy || null];
+    });
+    s.v63 = { fog: !!w.fogOn, chain: w.chainDone || {}, n: o };
+    return s;
+  };
+
+  var r63 = W.restore;
+  W.restore = function (save) {
+    var w = r63(save);
+    if (!w) return w;
+    var v = save && save.v63;
+    if (v) {
+      w.fogOn = !!v.fog;
+      w.chainDone = v.chain || {};
+      Object.keys(v.n || {}).forEach(function (k) {
+        var n = w.nations[k], a = v.n[k];
+        if (!n || !a) return;
+        n.tplIdx = a[0]; n.eq = a[1]; n.focus = { cur: a[2], prog: a[3], done: a[4] || [] };
+        n.mil = a[5]; n.civ = a[6]; n.side = a[7]; n.air = a[8] || n.air; n.navy = a[9] || n.navy;
+      });
+    }
+    try { W.fogUpdate(w); } catch (e) { }
+    return w;
+  };
+
+  if (typeof window !== 'undefined') {
+    window.__t63 = { tpl: TPL, focus: FOCUS, chain: CHAIN };
+  }
 })();
 
   global.WW_ENGINE = W;
