@@ -1057,6 +1057,7 @@ body.rpmode #xbtn,body.rpmode #xmenu{display:none!important}
 </div>
 
 <script src="worldwar.map.js"></script>
+<script src="worldwar.i18n.js"></script>
 <script src="worldwar.data.js"></script>
 <script src="worldwar.engine.js"></script>
 <script>
@@ -2902,6 +2903,7 @@ function syncReplayTip(){
   else tip.classList.remove('on');
 }
 function paintColor(f, i){
+  if(world && world.fogOn && window.WW_ENGINE && WW_ENGINE.isFogged && WW_ENGINE.isFogged(world, i)) return '#2a3240';
   var own = f.own;
   if(replaySnap && replaySnap.o) own = replaySnap.o[i] || own;
   var n = world.nations[own];
@@ -2938,13 +2940,13 @@ function closeSys(){
 document.getElementById('sysBtn').onclick = function(){ openSys(); };
 document.getElementById('sysClose').onclick = closeSys;
 
-var TABS = [['nat','国情'],['inner','内政'],['army','军备'],['tech','科技'],['report','战报'],['codex','图鉴'],['set','设置']];
+var TABS = [['nat','tab.nat'],['inner','tab.inner'],['army','tab.army'],['tech','tab.tech'],['focus','tab.focus'],['sea','tab.sea'],['report','tab.report'],['codex','tab.codex'],['set','tab.set']];
 function renderSys(tab){
   if(!world) return;
   sysTab = tab || sysTab;
   var me = world.player ? world.nations[world.player] : null;
   document.getElementById('sysTabs').innerHTML = TABS.map(function(t){
-    return '<button class="' + (t[0] === sysTab ? 'on' : '') + '" data-a="tab:' + t[0] + '">' + t[1] + '</button>';
+    return '<button class="' + (t[0] === sysTab ? 'on' : '') + '" data-a="tab:' + t[0] + '">' + T(t[1]) + '</button>';
   }).join('');
   var el = document.getElementById('sysBody');
   if(me) el.innerHTML = buildTab(me);
@@ -2983,7 +2985,40 @@ function buildTab(me){
       '<button class="btnx" data-a="view:pol">政治着色</button>' +
       '<button class="btnx" data-a="view:pop">人口着色</button>' +
       '<button class="btnx" data-a="view:sup">补给着色</button>' +
+      '<button class="btnx" data-a="fog">' + T('set.fog') + '：' + (world.fogOn ? T('set.on') : T('set.off')) + '</button>' +
+      '<button class="btnx" data-a="lang">' + T('set.lang') + '：' + (getLang() === 'zh' ? '中文' : 'EN') + '</button>' +
       '</div></div>';
+  }
+  if(sysTab === 'focus'){
+    var tree = WW_ENGINE.focusTree(world, me.id);
+    var done = (me.focus && me.focus.done) || [];
+    var cur = me.focus && me.focus.cur ? tree.filter(function(x){return x.id===me.focus.cur})[0] : null;
+    var curTxt = cur ? (cur.n + ' · ' + Math.round(me.focus.prog) + '/' + cur.c + ' 天') : T('focus.none');
+    var rows = tree.map(function(x){
+      var nm = (getLang() === 'en' && x.n_en) ? x.n_en : x.n;
+      var isDone = done.indexOf(x.id) >= 0, isCur = me.focus && me.focus.cur === x.id;
+      var reqOk = (x.req || []).every(function(r){ return done.indexOf(r) >= 0; });
+      var st = isDone ? T('focus.done') : isCur ? T('focus.cur') : reqOk ? '' : T('focus.req');
+      var btn = (isDone || isCur || !reqOk) ? '' :
+        '<button class="btnx sm" data-a="focus:' + x.id + '">' + T('focus.pick') + '</button>';
+      return '<div class="rowp"><div><b>' + nm + '</b><br><span class="mut">' + x.c + ' ' + T('focus.cost') + (x.req ? ' · ' + T('focus.req') + ' ' + x.req.map(function(r){ var q=tree.filter(function(y){return y.id===r})[0]; return q?(getLang()==='en'&&q.n_en?q.n_en:q.n):r; }).join('/') : '') + '</span></div><div>' + btn + '<b class="mini">' + st + '</b></div></div>';
+    }).join('');
+    return '<div class="c2"><div class="h5">' + T('focus.title') + '</div>' +
+      '<div class="r2"><span>' + T('focus.cur') + '</span><b>' + curTxt + '</b></div>' + rows + '</div>';
+  }
+  if(sysTab === 'sea'){
+    var air = me.air || {f:0,c:0}, navy = me.navy || {dd:0,bb:0};
+    return '<div class="c2"><div class="h5">' + T('sea.air') + '</div>' +
+      kvRow(T('sea.fighter'), (air.f||0) + ' 队') + kvRow(T('sea.cas'), (air.c||0) + ' 队') +
+      kvRow(T('sea.airSup'), WW_ENGINE.airText(world, me.id)) +
+      '<div class="brow"><button class="btnx" data-a="air:f">' + T('sea.build') + ' ' + T('sea.fighter') + ' 120</button>' +
+      '<button class="btnx" data-a="air:c">' + T('sea.build') + ' ' + T('sea.cas') + ' 140</button></div>' +
+      '<div class="h5">' + T('sea.navy') + '</div>' +
+      kvRow(T('sea.dd'), (navy.dd||0) + ' 艘') + kvRow(T('sea.bb'), (navy.bb||0) + ' 艘') +
+      kvRow(T('sea.navySup'), (me.ships||0) + ' 点') +
+      '<div class="brow"><button class="btnx" data-a="nav:dd">' + T('sea.build') + ' ' + T('sea.dd') + ' 150</button>' +
+      '<button class="btnx" data-a="nav:bb">' + T('sea.build') + ' ' + T('sea.bb') + ' 260</button></div>' +
+      '<p class="mut">没有舰船就无法渡海；海军每月可能战损，需持续补充。</p></div>';
   }
   if(sysTab === 'inner'){
     var mine = E.featuresOf(world, me.id, 40);
@@ -3008,7 +3043,15 @@ function buildTab(me){
     var arms = world.armies.filter(function(a){ return a.owner === me.id; }).map(function(a){
       return '<div class="r2"><span>' + fmtTroops(a.troops) + ' 人</span><b>围城 ' + Math.round(a.siege * 100) + '%</b></div>';
     }).join('');
-    return '<div class="c2"><div class="h5">兵种配比</div>' +
+    var tpl = WW_ENGINE.tplOf(me), eq = me.eq === undefined ? 1 : me.eq;
+    var tplRow = '<div class="h5">' + T('army.tpl') + '</div><div class="rowp"><div><b>' + tpl.n + '</b><br><span class="mut">' + T('army.eq') + ' ' + Math.round(eq*100) + '%</span></div><div>' +
+      [0,1,2].map(function(k){
+        var t2 = WW_ENGINE.TPL[k];
+        return '<button class="btnx sm' + (k===(me.tplIdx||0)?' pri':'') + '" data-a="tpl:' + k + '">' + t2.n + '</button>';
+      }).join('') + '</div></div>' +
+      (eq < 0.75 ? '<p class="mut">' + T('army.lowEq') + '</p>' : '') +
+      '<div class="brow"><button class="btnx" data-a="eq">补装 80 金（+15% 装备）</button></div>';
+    return '<div class="c2">' + tplRow + '<div class="h5">兵种配比</div>' +
       '<div class="slid"><label>步兵 <b id="v0">' + Math.round(u[0]*100) + '%</b></label><input id="u0" type="range" min="0" max="100" value="' + Math.round(u[0]*100) + '"></div>' +
       '<div class="slid"><label>装甲 <b id="v1">' + Math.round(u[1]*100) + '%</b></label><input id="u1" type="range" min="0" max="100" value="' + Math.round(u[1]*100) + '"></div>' +
       '<div class="slid"><label>炮兵 <b id="v2">' + Math.round(u[2]*100) + '%</b></label><input id="u2" type="range" min="0" max="100" value="' + Math.round(u[2]*100) + '"></div>' +
@@ -3126,6 +3169,13 @@ document.getElementById('sysBody').addEventListener('click', function(e){
     renderSys('nat'); return;
   }
   if(a[0] === 'view'){ mapMode = a[1]; dirty = true; showToast('着色切换', 'cap'); return; }
+  if(a[0] === 'tpl'){ var r1 = WW_ENGINE.setTpl(world, world.player, +a[1]); showToast(r1.msg, r1.ok ? 'peace' : 'war'); renderSys(); dirty = true; saveGame(); return; }
+  if(a[0] === 'eq'){ var me1 = world.nations[world.player]; if((me1.gold||0) < 80){ showToast('金库不足', 'war'); return; } me1.gold -= 80; me1.eq = Math.min(1.05, (me1.eq||1) + 0.15); showToast('补装完成', 'peace'); renderSys(); saveGame(); return; }
+  if(a[0] === 'focus'){ var r2 = WW_ENGINE.focusPick(world, world.player, a[1]); showToast(r2.msg, r2.ok ? 'peace' : 'war'); renderSys(); saveGame(); return; }
+  if(a[0] === 'air'){ var r3 = WW_ENGINE.buildAir(world, world.player, a[1]); showToast(r3.msg, r3.ok ? 'peace' : 'war'); renderSys(); saveGame(); return; }
+  if(a[0] === 'nav'){ var r4 = WW_ENGINE.buildShip(world, world.player, a[1]); showToast(r4.msg, r4.ok ? 'peace' : 'war'); renderSys(); saveGame(); return; }
+  if(a[0] === 'fog'){ world.fogOn = !world.fogOn; if(world.fogOn) WW_ENGINE.fogUpdate(world); dirty = true; showToast(world.fogOn ? '战争迷雾：开' : '战争迷雾：关', 'cap'); renderSys(); return; }
+  if(a[0] === 'lang'){ setLang(getLang() === 'zh' ? 'en' : 'zh'); renderSys(); showToast('Language switched', 'cap'); return; }
   if(a[0] === 'front'){ showFronts = !showFronts; dirty = true; showToast(showFronts ? '前线显示：开' : '前线显示：关', 'cap'); return; }
   if(a[0] === 'build'){
     pushUndo();
@@ -3225,6 +3275,27 @@ document.getElementById('sysBody').addEventListener('input', function(e){
 function openEvt(){
   if(!world.pendingEvt) return;
   paused = true; updateSpeedUI();
+  if(world.pendingEvt.dyn){
+    var dyn = world.pendingEvt.dyn;
+    document.getElementById('evtTitle').textContent = dyn.t;
+    document.getElementById('evtBody').textContent = dyn.b;
+    var opsd = document.getElementById('evtOpts'); opsd.innerHTML = '';
+    dyn.o.forEach(function(o, i){
+      var bd = document.createElement('button');
+      bd.className = 'btnx' + (i === 0 ? ' pri' : '');
+      bd.textContent = o.l;
+      bd.onclick = function(){
+        var rr = WW_ENGINE.resolveDyn(world, i);
+        document.getElementById('evt').classList.remove('on');
+        paused = false; updateSpeedUI(); dirty = true;
+        showToast(rr && rr.msg ? rr.msg : '事件已结算', 'war');
+        saveGame();
+      };
+      opsd.appendChild(bd);
+    });
+    document.getElementById('evt').classList.add('on');
+    return;
+  }
   var era = world.pendingEvt.key, idx = world.pendingEvt.idx;
   var evt = ((E.EVENTS || {})[era] || [])[idx];
   if(!evt){ world.pendingEvt = null; return; }
