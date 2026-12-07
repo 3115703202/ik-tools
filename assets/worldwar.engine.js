@@ -274,9 +274,13 @@
       lastEvent: null
     };
     var i, f;
-    for (i = 0; i < DATA.G.length; i++) {
-      f = DATA.G[i];
-      world.feats.push({ i: i, f: f.f, o: f.o, z: f.z, c: f.c, p: f.p, r: f.r, own: f.o });
+    var MAP = (global && global.WW_MAP) || null;
+    var SRCP = (MAP && MAP.G && MAP.G.length) ? MAP.G : DATA.G;
+    world.adjP = (MAP && MAP.G && MAP.A) ? MAP.A : null;
+    world.mapVer = (MAP && MAP.v) || '6.0';
+    for (i = 0; i < SRCP.length; i++) {
+      f = SRCP[i];
+      world.feats.push({ i: i, f: f.f, o: f.o, z: f.z, c: f.c, p: f.p, r: f.r, own: f.o, pi: f.pi === undefined ? i : f.pi });
     }
     if (era === 'modern') {
       Object.keys(DATA.C).forEach(function (id) {
@@ -736,18 +740,34 @@
     var pb = b.troops * (nb ? nb.tech : 1) * (b.owner === world.player ? 1.12 : 1);
     if (na) pa *= (W.unitPower ? W.unitPower(na, nb) : 1) * (1 + (W.genBonus ? W.genBonus(na) : 0));
     if (na) pa *= (W.v2Field ? W.v2Field(world, na, a) : 1);
+    if (na && W.stackPenalty) pa *= W.stackPenalty(world, a.tf, a.owner);
     if (nb) pb *= (W.unitPower ? W.unitPower(nb, na) : 1) * (1 + (W.genBonus ? W.genBonus(nb) : 0));
     if (nb) pb *= (W.v2Field ? W.v2Field(world, nb, b) : 1);
+    if (nb && W.stackPenalty) pb *= W.stackPenalty(world, b.tf, b.owner);
     // 守土加成：在自家领土上作战
     var tf = a.tf >= 0 ? world.feats[a.tf] : null;
     if (tf && tf.own === b.owner) pb *= (tf.b === 3 ? 1.5 : 1.22);
     var tf2 = b.tf >= 0 ? world.feats[b.tf] : null;
     if (tf2 && tf2.own === a.owner) pa *= 1.22;
-    var la = 0.022 * pb * (0.85 + Math.random() * 0.3);
+    var la = 0.022 * pb * (0.85 + Math.random() * 0.3) * (0.94 + Math.random() * 0.12);
     var lb = 0.022 * pa * (0.85 + Math.random() * 0.3);
     a.troops -= la; b.troops -= lb;
     if (a.troops < a.max * 0.3) a.retreat = true;
     if (b.troops < b.max * 0.3) b.retreat = true;
+  }
+
+  /* v6.1：AI 只能“估”对手实力，不再直接读真实兵力。
+     距本国首都越远越不准；正在交战的对手更准；玩家额外有战争迷雾加成。 */
+  function estStrength(world, n, o) {
+    var d = distLonLat(n.capital, o.capital);
+    var noise;
+    if (W.atWar(world, n.id, o.id)) noise = 0.82 + Math.random() * 0.30;
+    else if (d < 12) noise = 0.85 + Math.random() * 0.28;
+    else if (d < 40) noise = 0.70 + Math.random() * 0.55;
+    else noise = 0.52 + Math.random() * 0.80;
+    if (o.id === world.player) noise *= 0.85 + Math.random() * 0.45;
+    var real = (o.reserve || 0) + (o.troops || 0);
+    return Math.max(60, real * noise);
   }
 
   function aiThink(world, n) {
@@ -797,7 +817,7 @@
       if (!o || !o.alive) return;
       if (world.allies[pairKey(n.id, oid)]) return;
       var d = distLonLat(n.capital, o.capital);
-      var ratio = (n.reserve + n.troops) / Math.max(60, o.reserve + o.troops);
+      var ratio = (n.reserve + n.troops) / estStrength(world, n, o);
       var rel = world.rel[pairKey(n.id, oid)];
       if (rel === undefined) rel = 10;
       var score = ratio * 1.4 - rel / 60 + (d < 20 ? 0.6 : 0) + Math.random() * 0.8;
@@ -1422,7 +1442,7 @@ W.extTick = function (world) {
     var arr = [];
     for (var si = 0; si < world.feats.length; si++) arr.push(world.feats[si].own);
     world.snaps.push({ d: d, o: arr });
-    if (world.snaps.length > 60) world.snaps.shift();
+    if (world.snaps.length > 120) world.snaps.shift();
   }
 };
 
@@ -1619,7 +1639,7 @@ function packExt(world) {
   return {
     diff: world.diff, hist: world.hist, nat: nat, b: b, tl: world.tl.slice(-60), grave: world.grave.slice(-40),
     ach: world.ach, cnt: world.cnt, allySince: world.allySince, wsc: world.wsc, evtIdx: world.evtIdx,
-    snaps: world.snaps.slice(-20), leader: world.leader, phase: world.phase
+    snaps: world.snaps.slice(-60), leader: world.leader, phase: world.phase
   };
 }
 function unpackExt(world, ex) {
@@ -2071,8 +2091,10 @@ W.importSave = function (str) {
       n.doctrine=x.d||'balanced'; n.pers=x.p||'balanced'; n.mem=x.mem||{}; n.goal=x.g||'limited';
       n.rail=x.r||1; n.pow=x.pw||0; n.intel=x.intel||0; n.convert=x.cv||0; n.corpsOn=!!x.co;
     });
-    (p.feats||[]).forEach(function(a){
-      var f=world.feats.filter(function(x){ return String(x.f)===String(a[0]); })[0];
+    (p.feats||[]).forEach(function(a, ax){
+      // 老档（461 省）与新版（亚省）条数不一致时按国家回退，避免整省错位
+      var f = (p.feats.length === world.feats.length) ? world.feats[ax]
+        : world.feats.filter(function(x){ return String(x.f)===String(a[0]); })[0];
       if(!f) return; f.ter=a[1]; f.res=a[2]; f.sup=(a[3]||100)/100; f.gov=a[4]||'annex'; f.resist=(a[5]||0)/100;
     });
   };
@@ -2925,8 +2947,8 @@ W.importSave = function (str) {
   W.scenario=function(w,name){
     var n=w.player?w.nations[w.player]:null;
     if(!n) return {ok:false,msg:'观战模式没有可用的国家'};
-    if(name==='历史'){ w.diff='normal'; n.gold=(n.gold||0)+80; }
-    else if(name==='架空'){ w.diff='hard'; n.tech=(n.tech||1)+0.2; Object.keys(w.nations).forEach(function(k){ w.nations[k].aggr=c((w.nations[k].aggr||0.3)+0.1,0,1); }); }
+    if(name==='历史'){ w.diff=1; n.gold=(n.gold||0)+80; }
+    else if(name==='架空'){ w.diff=2; n.tech=(n.tech||1)+0.2; Object.keys(w.nations).forEach(function(k){ w.nations[k].aggr=c((w.nations[k].aggr||0.3)+0.1,0,1); }); }
     else if(name==='末世'){ n.gold=(n.gold||0)+400; n.pop=(n.pop||0)*0.7; Object.keys(w.nations).forEach(function(k){ w.nations[k].morale=0.35; }); }
     return {ok:true,msg:'剧本「'+name+'」已生效'};
   };
@@ -3339,6 +3361,426 @@ W.importSave = function (str) {
   var _t=W.tick; W.tick=function(w){ _t(w); if(w && !w.over) W.e7Tick(w); };
   var _s=W.serialize; W.serialize=function(w){ var o=_s(w); o.e7={seed:w.e7.seed,tech:w.e7.tech,tpl:w.e7.tpl,trade:w.e7.trade,ach:w.e7.ach,stats:w.e7.stats,tax:w.e7.tax,ethnic:w.e7.ethnic,parti:w.e7.parti,lang:w.e7.lang,sound:w.e7.sound,haptic:w.e7.haptic,colorblind:w.e7.colorblind,fontScale:w.e7.fontScale,minimap:w.e7.minimap,nato:w.e7.nato,arrows:w.e7.arrows}; return o; };
   var _r=W.restore; W.restore=function(o){ var w=_r(o); if(w&&!w.e7) W.e7Init(w); if(w&&o.e7&&w.e7){ ['seed','tech','tpl','trade','ach','stats','tax','ethnic','parti','lang','sound','haptic','colorblind','fontScale','minimap','nato','arrows'].forEach(function(k){ if(o.e7[k]!==undefined) w.e7[k]=o.e7[k]; }); } return w; };
+})();
+
+/* ================= v6.0 陆块 / 战争成本层（5.5.36 第一轮） =================
+ * 1) 陆军不能直接穿海：每 tick 检查军团是否踩在海面上，踩海即退回海岸，需「船」才能渡海
+ * 2) 渡海有航速与航程：海上 0.55 倍速，抵达目标后恢复
+ * 3) 宣战要政治点数 + 开战借口；战争紧张度累积
+ * 4) 叛军封顶与二级叛军回收
+ * 5) 海岸省统计 → 航运力；工兵入战力；资源给少量产出
+ */
+(function () {
+  'use strict';
+  function c(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  var M = null, MW = null;
+  function mask(w) {
+    if (M && MW === w) return M;
+    var L = (global && global.WW_DATA && global.WW_DATA.L) || null;
+    if (!L || !L.lm || typeof atob !== 'function') return null;
+    try {
+      var b = atob(L.lm), n = b.length, arr = new Uint8Array(n);
+      for (var i = 0; i < n; i++) arr[i] = b.charCodeAt(i);
+      M = { a: arr, cols: L.cols, rows: L.rows, step: L.step, coast: L.coast };
+      MW = w;
+      return M;
+    } catch (e) { return null; }
+  }
+
+  function landAt(m, lon, lat) {
+    if (!m) return 1;
+    var cx = Math.floor((lon + 180) / m.step), cy = Math.floor((lat + 90) / m.step);
+    for (var dy = -1; dy <= 1; dy++) {
+      var ny = cy + dy;
+      if (ny < 0 || ny >= m.rows) continue;
+      for (var dx = -1; dx <= 1; dx++) {
+        var nx = cx + dx;
+        if (nx < 0 || nx >= m.cols) continue;
+        var k = ny * m.cols + nx;
+        if (m.a[k >> 3] & (1 << (k & 7))) return 1;
+      }
+    }
+    return 0;
+  }
+
+  function shipsOf(w, n) {
+    var m = mask(w);
+    if (!m || !m.coast) return 0;
+    var cnt = 0, feats = w.feats;
+    for (var i = 0; i < feats.length; i++) {
+      if (feats[i].own === n.id && m.coast[i]) cnt++;
+    }
+    return cnt;
+  }
+  W.shipsOf = shipsOf;
+
+  function near(a, lon, lat, r) {
+    return Math.abs(a.lon - lon) < r && Math.abs(a.lat - lat) < r;
+  }
+
+  /* ---------- 初始：政治点数 / 借口 ---------- */
+  var i6 = W.init;
+  W.init = function (era, player) {
+    var w = i6(era, player);
+    if (!w) return w;
+    try {
+      w.tension = w.tension || 0;
+      Object.keys(w.nations).forEach(function (k) {
+        var n = w.nations[k];
+        if (!n) return;
+        if (n.pp === undefined) n.pp = 120;
+        if (n.justify === undefined) n.justify = 0;
+        if (n.ships === undefined) n.ships = 0;
+      });
+      Object.keys(w.nations).forEach(function (k) {
+        var n = w.nations[k];
+        if (n && n.alive) n.ships = shipsOf(w, n);
+      });
+    } catch (e) { }
+    return w;
+  };
+
+  /* ---------- 每日：点数、借口、航运力 ---------- */
+  var t6 = W.tick;
+  W.tick = function (w) {
+    if (!w || w.over) { t6(w); return; }
+    var day = w.day;
+    var m = mask(w);
+
+    /* 每 tick 前记录位置，tick 后校验是否下水 */
+    var pos = [];
+    for (var i = 0; i < w.armies.length; i++) {
+      var a0 = w.armies[i];
+      a0._px = a0.lon; a0._py = a0.lat;
+    }
+
+    t6(w);
+    if (w.over) return;
+
+    /* 1) 陆军不能踩海 */
+    if (m) {
+      for (var j = 0; j < w.armies.length; j++) {
+        var a = w.armies[j];
+        if (!a || a.troops <= 0) continue;
+        if (a._px === undefined) { a._px = a.lon; a._py = a.lat; continue; }
+        var onLand = landAt(m, a.lon, a.lat);
+        if (a.sea === 2) {
+          if (onLand) { a.sea = 0; continue; }
+          /* 航行中：限制航速 */
+          a.lon = a._px + (a.lon - a._px) * 0.55;
+          a.lat = a._py + (a.lat - a._py) * 0.55;
+          var tf = a.tf >= 0 ? w.feats[a.tf] : null;
+          if (tf && near(a, tf.c[0], tf.c[1], 1.2)) { a.sea = 0; }
+          if (w.day - (a.seaDay || 0) > 60) { a.sea = 0; }   /* 保险：超时结束航行 */
+          continue;
+        }
+        if (!onLand && !landAt(m, a._px, a._py)) {
+          /* 上一帧也在海上：说明在穿海，退回 */
+          a.lon = a._px; a.lat = a._py; a.sea = 1;
+          if (a.seaDay === undefined || a.seaDay === null) a.seaDay = day;
+          if (!w.lastNoShip || w.lastNoShip.id !== a.id) {
+            var ow = w.nations[a.owner];
+            if (ow && (ow.ships || 0) <= 0 && day % 12 === 0) {
+              W.log(w, ow.name + ' 没有可用港口，军团无法渡海', 'info');
+              w.lastNoShip = { id: a.id };
+            }
+          }
+        } else if (a.sea === 1) {
+          var own = w.nations[a.owner];
+          if (own && (own.ships || 0) > 0 && day - (a.seaDay || day) >= 3 && a.tf >= 0) {
+            a.sea = 2; a.seaDay = day;
+            if (day % 10 === 0) W.log(w, own.name + ' 的军团开始渡海', 'war');
+          } else if (day - (a.seaDay || day) >= 3) {
+            a.seaDay = day;   /* 没船，重新计时，避免刷屏 */
+          }
+        }
+      }
+    }
+
+    /* 2) 政治点数、借口、紧张度 */
+    Object.keys(w.nations).forEach(function (k) {
+      var n = w.nations[k];
+      if (!n || !n.alive) return;
+      var big = (n.featCount || 0) >= 20;
+      var warNow = W.enemiesOf(w, k).length > 0;
+      n.pp = c((n.pp || 0) + (big ? 0.8 : 0.5) * (warNow ? 1.15 : 1), 0, 420);
+      if (!warNow) n.justify = c((n.justify || 0) + 1, 0, 12);
+      else n.justify = c((n.justify || 0) - 0.5, 0, 12);
+    });
+    if (day % 15 === 0) w.tension = c((w.tension || 0) - 2, 0, 100);
+
+    /* 3) 每 30 天刷新航运力、资源产出 */
+    if (day % 30 === 7 && m) {
+      var resOwn = {};
+      for (var fi = 0; fi < w.feats.length; fi++) {
+        var f = w.feats[fi];
+        var r0 = resOwn[f.own] = resOwn[f.own] || { iron: 0, oil: 0, food: 0 };
+        if (f.res === 'iron') r0.iron++;
+        else if (f.res === 'oil') r0.oil++;
+        else if (f.res === 'food' || f.res === 'grain') r0.food++;
+      }
+      Object.keys(w.nations).forEach(function (k) {
+        var n = w.nations[k];
+        if (!n || !n.alive) return;
+        n.ships = shipsOf(w, n);
+        var r = resOwn[k];
+        if (r) {
+          if (r.iron >= 3) n.gold += 45 * (1 + (n.tech || 1) * 0.2);
+          if (r.oil >= 2) n.gold += 30;
+          if (r.food >= 5) n.reserve += 40;
+        }
+      });
+    }
+
+    /* 4) 叛军封顶与二级叛军回收 */
+    if (day % 15 === 0) {
+      Object.keys(w.nations).forEach(function (k) {
+        var n = w.nations[k];
+        if (!n || !n.rebelOf) return;
+        var base = w.nations[n.rebelOf];
+        /* 二级叛军：直接并回宗主 */
+        if (n.name && n.name.indexOf('·叛军·') >= 0 || (base && base.rebelOf)) {
+          w.feats.forEach(function (f) { if (f.own === k) f.own = n.rebelOf; });
+          if (base) base.featCount = Math.min(base.homeCount || 999, (base.featCount || 0) + (n.featCount || 0));
+          delete w.nations[k];
+          W.log(w, '一支叛军被重新收编', 'info');
+          return;
+        }
+        if (base && base.alive) {
+          var cap0 = Math.max(1, Math.floor((base.featCount || 1) * 0.3));
+          if ((n.featCount || 0) > cap0) {
+            var extra = (n.featCount || 0) - cap0;
+            var mine = w.feats.filter(function (f) { return f.own === k; });
+            for (var q = 0; q < extra && q < mine.length; q++) { mine[q].own = base.id; n.featCount--; base.featCount++; }
+            W.makePeace(w, k, base.id);
+            W.log(w, n.name + ' 被压制，退回边界', 'war');
+          }
+        }
+      });
+    }
+  };
+
+  /* ---------- 宣战成本 ---------- */
+  var dw6 = W.declareWar;
+  W.declareWar = function (w, a, b) {
+    try {
+      var na = w.nations[a], nb = w.nations[b];
+      if (na && w.player && a === w.player) {
+        if ((na.pp || 0) < 120) { W.log(w, '政治点数不足（需 120，当前 ' + Math.round(na.pp || 0) + '）', 'info'); return false; }
+        if ((na.justify || 0) < 3) { W.log(w, '还没有开战借口（' + Math.floor(na.justify || 0) + '/3 天）', 'info'); return false; }
+        na.pp = (na.pp || 0) - 120;
+        na.justify = 0;
+        w.tension = c((w.tension || 0) + ((na.featCount || 0) >= 20 ? 14 : 8), 0, 100);
+        W.log(w, '宣战成本已支付：政治点数 -120，紧张度 +' + ((na.featCount || 0) >= 20 ? 14 : 8), 'war');
+      }
+    } catch (e) { }
+    return dw6(w, a, b);
+  };
+
+  /* ---------- AI 开战也推高紧张度 ---------- */
+  if (W.setWar) {
+    var sw6 = W.setWar;
+    W.setWar = function (w, a, b, silent) {
+      var before = Object.keys(w.wars || {}).length;
+      var r = sw6(w, a, b, silent);
+      try {
+        if (Object.keys(w.wars || {}).length > before && a !== w.player) {
+          w.tension = c((w.tension || 0) + 2, 0, 100);
+        }
+      } catch (e) { }
+      return r;
+    };
+  }
+
+  /* ---------- 工兵入战力 ---------- */
+  if (W.unitPower) {
+    var up6 = W.unitPower;
+    W.unitPower = function (n, en) {
+      var v = up6(n, en);
+      var eng = (n && n.un && n.un.length > 3) ? n.un[3] : 0;
+      return v * (1 + (eng || 0) * 0.3);
+    };
+  }
+
+  /* ---------- 存档：带上新增字段 ---------- */
+  var s6 = W.serialize;
+  W.serialize = function (w) {
+    var o = s6(w);
+    try {
+      var pp = {}, jf = {}, sh = {};
+      Object.keys(w.nations).forEach(function (k) {
+        var n = w.nations[k];
+        if (!n) return;
+        pp[k] = Math.round(n.pp || 0); jf[k] = +((n.justify || 0).toFixed(1)); sh[k] = n.ships || 0;
+      });
+      o.v6 = { pp: pp, jf: jf, sh: sh, tn: Math.round(w.tension || 0) };
+    } catch (e) { o.v6 = null; }
+    return o;
+  };
+  var r6 = W.restore;
+  W.restore = function (o) {
+    var w = r6(o);
+    if (w && o && o.v6) {
+      try {
+        w.tension = o.v6.tn || 0;
+        Object.keys(o.v6.pp || {}).forEach(function (k) {
+          var n = w.nations[k];
+          if (!n) return;
+          n.pp = o.v6.pp[k];
+          n.justify = (o.v6.jf || {})[k] || 0;
+          n.ships = (o.v6.sh || {})[k] || 0;
+        });
+      } catch (e) { }
+    }
+    return w;
+  };
+})();
+
+
+/* ================= v6.2 战争空间：亚省 / 前线 / 补给网 / 堆叠宽度 / 地形 ================= */
+(function () {
+  'use strict';
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  var NCOST = { '平原': 1, '城市': 1, '丘陵': 1.6, '森林': 1.4, '山地': 2.4, '沼泽': 2.2, '沙漠': 1.8, '海岸': 1.2 };
+  var NCAP = { '平原': 4, '城市': 5, '丘陵': 3, '森林': 3, '山地': 2, '沼泽': 2, '沙漠': 2, '海岸': 3 };
+
+  /* ---------- 补给网：从首都沿「自家相邻省」做 BFS，越远补给越差 ---------- */
+  W.supplyNet = function (w) {
+    if (!w || !w.feats) return null;
+    var AP = w.adjP;
+    if (!AP) return null;
+    var out = {};
+    Object.keys(w.nations).forEach(function (k) {
+      var n = w.nations[k];
+      if (!n || !n.alive) return;
+      var own = [];
+      for (var i = 0; i < w.feats.length; i++) if (w.feats[i].own === k) own.push(i);
+      if (!own.length) return;
+      /* 首都所在省作为源 */
+      var src = -1, best = 1e9;
+      for (var a = 0; a < own.length; a++) {
+        var f0 = w.feats[own[a]];
+        var d0 = (f0.c[0] - n.capital[0]) * (f0.c[0] - n.capital[0]) + (f0.c[1] - n.capital[1]) * (f0.c[1] - n.capital[1]);
+        if (d0 < best) { best = d0; src = own[a]; }
+      }
+      var dist = {}, q = [src], head = 0;
+      dist[src] = 0;
+      var blocked = (n.block || 0) > 0;
+      while (head < q.length) {
+        var cur = q[head++], dc = dist[cur];
+        if (dc >= 12) continue;
+        var nb = AP[cur] || [];
+        for (var j = 0; j < nb.length; j++) {
+          var nx = nb[j];
+          if (dist[nx] !== undefined) continue;
+          if (w.feats[nx].own !== k) continue;          /* 补给只走自家领土 */
+          var ter = w.feats[nx].ter;
+          var step = 1 + (ter === '山地' ? 0.6 : ter === '沙漠' ? 0.4 : ter === '森林' ? 0.3 : 0) + (w.feats[nx].resist || 0) * 1.2;
+          dist[nx] = dc + step;
+          q.push(nx);
+        }
+      }
+      for (var t = 0; t < w.feats.length; t++) {
+        if (w.feats[t].own !== k) continue;
+        var dd = dist[t];
+        var sup = dd === undefined ? 0.18 : clamp(1 - dd / 13, 0.28, 1);
+        if (blocked) sup *= 0.75;
+        w.feats[t].sup = sup;
+        w.feats[t].supD = dd === undefined ? 99 : Math.round(dd * 10) / 10;
+      }
+    });
+    /* 被围的口袋：自身有补给，但四邻全在敌手 —— 标出来 */
+    for (var ii = 0; ii < w.feats.length; ii++) {
+      var f1 = w.feats[ii];
+      var nb1 = AP[ii] || [];
+      var hostile = 0, mine = 0;
+      for (var q1 = 0; q1 < nb1.length; q1++) {
+        var o1 = w.feats[nb1[q1]].own;
+        if (o1 === f1.own) mine++;
+        else if (o1 && W.atWar(w, f1.own, o1)) hostile++;
+      }
+      f1.pocket = (hostile >= 2 && mine === 0) ? 1 : 0;
+    }
+    return out;
+  };
+
+  /* ---------- 前线：我家领土里，贴着敌国的那一圈 ---------- */
+  W.fronts = function (w, id) {
+    var AP = w && w.adjP;
+    if (!AP) return [];
+    var out = [];
+    for (var i = 0; i < w.feats.length; i++) {
+      var f = w.feats[i];
+      if (id && f.own !== id) continue;
+      var nb = AP[i] || [];
+      for (var j = 0; j < nb.length; j++) {
+        var o = w.feats[nb[j]].own;
+        if (o && o !== f.own && W.atWar(w, f.own, o)) { out.push(i); break; }
+      }
+    }
+    return out;
+  };
+
+  /* ---------- 堆叠宽度：一个省塞太多军团，进攻会互相挤 ---------- */
+  W.stackPenalty = function (w, idx, owner) {
+    var f = w.feats[idx];
+    if (!f) return 1;
+    var cap = NCAP[f.ter] || 3;
+    var n = 0;
+    for (var i = 0; i < w.armies.length; i++) {
+      var a = w.armies[i];
+      if (a.tf === idx && a.troops > 0 && (!owner || a.owner === owner)) n++;
+    }
+    if (n <= cap) return 1;
+    return Math.max(0.55, 1 - (n - cap) * 0.12);
+  };
+
+  var t62 = W.tick;
+  W.tick = function (w) {
+    if (!w || w.over) { t62(w); return; }
+    var day = w.day;
+    var AP = w.adjP;
+
+    /* 记录移动前位置，用于地形限速 */
+    for (var i0 = 0; i0 < w.armies.length; i0++) {
+      var a0 = w.armies[i0];
+      a0._q = a0.lon; a0._w = a0.lat;
+    }
+
+    t62(w);
+    if (w.over) return;
+
+    if (AP) {
+      /* 地形限速：山地/沼泽行军明显慢 */
+      for (var i1 = 0; i1 < w.armies.length; i1++) {
+        var a = w.armies[i1];
+        if (!a || a.troops <= 0 || a.sea === 2) continue;
+        if (a._q === undefined) { a._q = a.lon; a._w = a.lat; continue; }
+        var src = a.tf >= 0 ? w.feats[a.tf] : null;
+        var mul = src ? (1 / (NCOST[src.ter] || 1)) * 0.85 + 0.15 : 1;
+        a.lon = a._q + (a.lon - a._q) * mul;
+        a.lat = a._w + (a.lat - a._w) * mul;
+
+        /* 断补给掉人：连续在低补给省，每天掉 0.35% */
+        var here = null;
+        if (a.tf >= 0) here = w.feats[a.tf];
+        if (here && (here.sup || 0) < 0.35) {
+          a.lowSup = (a.lowSup || 0) + 1;
+          if (a.lowSup > 3) a.troops = Math.max(0, a.troops - Math.max(1, a.troops * 0.0035));
+        } else { a.lowSup = 0; }
+      }
+    }
+
+    /* 补给网每 15 天重算一次（开局第 1 天先算一遍） */
+    if (day === 1 || (day % 15 === 0)) {
+      try { W.supplyNet(w); } catch (e) { }
+    }
+  };
+
+  /* 口袋被吃掉时给个播报 */
+  var mp62 = W.makePeace;
 })();
 
   global.WW_ENGINE = W;
