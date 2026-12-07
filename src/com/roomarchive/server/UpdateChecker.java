@@ -110,7 +110,7 @@ public class UpdateChecker {
     /** 读官网 HTML 里的 OTA 标记（最后一道网络兜底） */
     private static Result readPage(String myVersion) {
         try {
-            String body = fetch(OFFICIAL_URL, myVersion, 12000, 15000);
+            String body = fetch(OFFICIAL_URL, myVersion, 6000, 9000);
             if (body == null) return null;
             java.util.regex.Matcher m = OTA_MARK.matcher(body);
             if (!m.find()) return null;
@@ -152,18 +152,38 @@ public class UpdateChecker {
     }
 
     /**
-     * 官网通道：按「国内加速清单 → 官网 JSON → 官网 HTML 标记 → 内置快照」顺序取，
-     * 第一个成功的直接返回。这样手机在只有国内网络时也能一次拿到最新版本，
-     * 不会先报「官网不可达」再降级。
+     * 官网通道：三个来源并发取「国内加速清单 / 官网 JSON / 官网 HTML 标记」，
+     * 谁读到的版本最新就用谁。并发是为了不把用户的等待叠加成 3 次串行超时；
+     * 取最高版本是为了镜像 CDN 有 12 小时缓存时，不会被旧版本盖住新版本。
+     * 三个都读不到才回内置快照。
      */
-    private static Result checkSources(String myVersion) {
-        Result r = readManifest(MIRROR_MANIFEST, myVersion, "mirror");
-        if (r != null) return r;
-        r = readManifest(PAGES_MANIFEST, myVersion, "pages");
-        if (r != null) return r;
-        r = readPage(myVersion);
-        if (r != null) return r;
-        return builtinSnapshot();
+    private static Result checkSources(final String myVersion) {
+        final java.util.List<Result> got =
+                java.util.Collections.synchronizedList(new java.util.ArrayList<Result>());
+        java.util.concurrent.ExecutorService pool =
+                java.util.concurrent.Executors.newFixedThreadPool(3);
+        try {
+            pool.execute(() -> addIfNotNull(got, readManifest(MIRROR_MANIFEST, myVersion, "mirror")));
+            pool.execute(() -> addIfNotNull(got, readManifest(PAGES_MANIFEST, myVersion, "pages")));
+            pool.execute(() -> addIfNotNull(got, readPage(myVersion)));
+            pool.shutdown();
+            pool.awaitTermination(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Throwable ignored) {
+            pool.shutdownNow();
+        }
+        Result best = null;
+        synchronized (got) {
+            for (Result r : got) {
+                if (best == null || r.code > best.code) best = r;
+                else if (r.code == best.code && "mirror".equals(r.source)) best = r;
+            }
+        }
+        if (best == null || best.code < FALLBACK_CODE) return builtinSnapshot();
+        return best;
+    }
+
+    private static void addIfNotNull(java.util.List<Result> list, Result r) {
+        if (r != null) list.add(r);
     }
 
     /** 从 SharedPreferences 取用户配置的清单地址；未配置给官网 OTA（也可填局域网 ik-update.json） */
