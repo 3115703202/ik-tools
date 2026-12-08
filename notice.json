@@ -2,7 +2,7 @@
  "id": 2026120902,
  "title": "5.5.38 手机内 ADB 无线调试第一版已上架",
  "message": "无线调试新增「手机内直连（免 root · 新）」：不用电脑、不装 Shizuku、不需要 root，用系统 6 位配对码在手机内完成 TLS 配对，并直接执行 adbd shell。配对端口与连接端口支持自动扫描，也可手填。",
- "url": "https://aka.doubaocdn.com/s/BSHj9MAuug",
+ "url": "https://aka.doubaocdn.com/s/zpUpJcdIDI",
  "version": "v5.5.38",
  "versionCode": 379,
  "time": "2026-12-09 01:30"
