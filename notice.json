@@ -1,9 +1,9 @@
 {
- "id": 2026120902,
- "title": "5.5.38 手机内 ADB 无线调试第一版已上架",
- "message": "无线调试新增「手机内直连（免 root · 新）」：不用电脑、不装 Shizuku、不需要 root，用系统 6 位配对码在手机内完成 TLS 配对，并直接执行 adbd shell。配对端口与连接端口支持自动扫描，也可手填。",
- "url": "https://aka.doubaocdn.com/s/zpUpJcdIDI",
- "version": "v5.5.38",
- "versionCode": 379,
- "time": "2026-12-09 01:30"
+ "id": 2026120903,
+ "title": "5.5.39 无线调试第二版：免 root 应用与权限管理已上架",
+ "message": "手机内 ADB 通道新增应用停用/启用、强制停止、清数据、当前用户卸载与恢复安装；可逐项授予或撤销危险权限，并可设置悬浮窗、后台运行、安装未知应用、修改系统设置、使用统计、所有文件、精确闹钟等 AppOps，另有电池白名单、待机分组和系统动画开关。仍是 adbd shell 用户，不是 root。",
+ "url": "https://3115703202.github.io/ik-tools/release-5.5.39.txt",
+ "version": "v5.5.39",
+ "versionCode": 380,
+ "time": "2026-12-09 02:45"
 }
