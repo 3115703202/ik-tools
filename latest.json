@@ -1,0 +1,23 @@
+{
+  "version": "v5.5.36",
+  "versionCode": 377,
+  "apkUrl": "https://aka.doubaocdn.com/s/TwewWXVSto",
+  "md5": "967d7e474e5233307e1e1be03b85c488",
+  "size": 20732477,
+  "notes": "https://aka.doubaocdn.com/s/9xDMgdYobv",
+  "source": "https://aka.doubaocdn.com/s/lYPY5WqYn6",
+  "site": "https://3115703202.github.io/ik-tools/",
+  "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
+  "plugins": [
+    {
+      "id": "worldwar",
+      "name": "世界大战",
+      "version": "6.7.2",
+      "size": 532554,
+      "md5": "b76ffd170148716f6d3d405fd6fa2362",
+      "url": "https://aka.doubaocdn.com/s/EtMtWdPlgS"
+    }
+  ],
+  "report": "https://aka.doubaocdn.com/s/b5OGq6iEZk",
+  "md5list": "https://aka.doubaocdn.com/s/s5vS3zwQaR"
+}
