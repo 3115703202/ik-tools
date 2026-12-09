@@ -25,8 +25,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * 魔方还原器：内置单文件 HTML（3D 上色 / 六面拍照 / 实时扫描 / 自动求解）。
- * 页面用 https://ik.local/ 作为 base URL，保证 WebView 里 getUserMedia 处于安全上下文；
+ * 魔方还原器：插件优先的单文件 HTML（3D 上色 / 六面拍照 / 实时扫描 / 自动求解）。
+ * 已安装 cube 插件时读取 files/plugins/cube/cube.html，未安装才回退内置 assets；
+ * 页面仍用 https://ik.local/ 作为 base URL，保证 WebView 里 getUserMedia 处于安全上下文；
  * 摄像头权限走 WebChromeClient.onPermissionRequest + 系统 CAMERA 运行时权限。
  */
 public class CubeActivity extends BaseActivity {
@@ -112,7 +113,9 @@ public class CubeActivity extends BaseActivity {
         root.addView(loading, lp);
         setContentView(root);
 
-        web.loadDataWithBaseURL("https://ik.local/", readAsset("cube.html"),
+        String plugin = PluginManager.fileUrl(this, "cube", "cube.html");
+        if (plugin != null) P0.action("魔方还原器", "使用插件版", PluginManager.installedVersion(this, "cube"));
+        web.loadDataWithBaseURL("https://ik.local/", readPage(),
                 "text/html", "UTF-8", null);
 
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
@@ -152,19 +155,19 @@ public class CubeActivity extends BaseActivity {
         pendingCameraRequest = null;
     }
 
-    private String readAsset(String name) {
-        try (InputStream in = getAssets().open(name);
+    private String readPage() {
+        try (InputStream in = PluginManager.open(this, "cube", "cube.html");
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buf = new byte[8192];
             int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             return new String(out.toByteArray(), StandardCharsets.UTF_8);
         } catch (Throwable t) {
-            P0.fail("魔方还原器", "读取页面", t);
+            P0.fail("魔方还原器", "读取插件页面", t);
             return "<!DOCTYPE html><html><head><meta charset='utf-8'>"
                     + "<meta name='viewport' content='width=device-width,initial-scale=1'></head>"
                     + "<body style='background:#060a12;color:#f3f7ff;font-family:sans-serif;padding:28px'>"
-                    + "<h2>魔方页面读取失败</h2><p style='color:#93a1b8'>请重新安装或反馈问题。</p>"
+                    + "<h2>魔方页面读取失败</h2><p style='color:#93a1b8'>请到「扩展插件」重新安装魔方，或反馈问题。</p>"
                     + "</body></html>";
         }
     }

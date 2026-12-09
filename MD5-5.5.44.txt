@@ -1,0 +1,27 @@
+IK工具箱 5.5.44 文件校验
+版本：5.5.44 / versionCode 385
+生成：2026-12-09
+
+IK工具箱-5.5.44.apk
+大小：22,481,465 字节
+MD5：93da08ec42383943c45cfbb6d36fb5f1
+SHA-256：304f3758fcf42c3320ee514e0ab30a9bee6e494eed88fddf4c21af662f364c9c
+
+IK工具箱-5.5.44-源码.zip
+大小：83,609,036 字节
+MD5：604d6bd6538468fd53d3c860898c1638
+
+IK工具箱-5.5.44-完整包.zip
+大小：106,475,869 字节
+MD5：469ec84085a46229046e4bf02dbc43ed
+
+worldwar-7.5.2.zip
+大小：593,990 字节
+MD5：69c5db6e1ced5bb7767a82b9fc568d34
+
+cube-1.0.zip
+大小：206,765 字节
+MD5：bbcc5eb255c4826b190ee0a3fbce96dd
+
+APK 内置 worldwar.html MD5：0b5867d93c7b729df921420cd4f54633
+APK 内置 cube.html MD5：5f2eac65e5884fd9d49392e129b93111

@@ -14,8 +14,8 @@ android {
         applicationId = "com.roomarchive.server"
         minSdk = 24
         targetSdk = 33
-        versionCode = 376
-        versionName = "5.5.35"
+        versionCode = 385
+        versionName = "5.5.44"
         multiDexEnabled = true
         ndk {
             // 仅保留真机常用 ABI；剔除 x86 / x86_64（避免混入 androidx.graphics.path 等 x86 so）
@@ -77,7 +77,7 @@ val assetWhitelist = listOf(
     // 本体只留“打开就能用”的小资源；大资源全部走扩展包。
     "plugin_placeholder.html",
     "admin.html", "playcmd.html", "adblock_rules.json",
-    // 魔方还原器：单文件内置页面，支持 3D 上色 / 六面拍照 / 实时扫描
+    // 魔方还原器：内置兜底页面；插件 cube 已安装时优先读取插件，支持 3D 上色 / 六面拍照 / 实时扫描
     "cube.html",
     // 世界大战必须内置，不能再依赖插件目录；插件缺文件时入口会直接退出
     "worldwar.html", "worldwar.data.js", "worldwar.engine.js", "ik-orient.js"
@@ -126,6 +126,16 @@ val generateBuildJni by tasks.registering {
                 if (!f.isFile) throw GradleException("缺少原生库 ${f.path}")
                 f.copyTo(outDir.resolve(f.name), overwrite = true)
             }
+
+            // 手机内 ADB：SPAKE2 配对库 + Conscrypt TLS exporter 原生库
+            val adbPair = layout.projectDirectory.dir("libs/adb-pair").dir(abi).file("libadb.so").asFile
+            val conscrypt = layout.projectDirectory.dir("libs/ext/conscrypt")
+                .file("libconscrypt_jni-$abi.so").asFile
+            listOf(adbPair, conscrypt).forEach { f ->
+                if (!f.isFile) throw GradleException("缺少原生库 ${f.path}")
+            }
+            adbPair.copyTo(outDir.resolve("libadb.so"), overwrite = true)
+            conscrypt.copyTo(outDir.resolve("libconscrypt_jni.so"), overwrite = true)
         }
 
         // llama-cli 是可执行内核：Android 10+ 禁止执行应用数据目录文件，
@@ -166,4 +176,6 @@ dependencies {
     implementation(files("libs/ext/tflite-api/classes.jar"))
     implementation(files("libs/jsch-0.1.55.jar"))
     implementation(files("libs/zip4j-2.11.5.jar"))
+    // 手机内 ADB 配对：TLS exporter 用 Conscrypt 公共 API，避免反射平台隐藏类
+    implementation(files("libs/ext/conscrypt/classes.jar"))
 }
