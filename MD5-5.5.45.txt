@@ -1,0 +1,11 @@
+IK工具箱 5.5.45 文件校验
+
+APK：ik50-release.apk
+版本：5.5.45 / versionCode 386
+大小：22448841 字节
+MD5：a0c881509ab41f4ead6b69723e9e466d
+SHA-256：7088b699642d2adaf9eae94ad4d9a5e1488f2e7442abbb95e4b4edb0a70a2e8e
+
+说明：
+- MD5 与 latest.json 中 md5 字段一致。
+- 覆盖安装前建议核对文件大小与 MD5。
