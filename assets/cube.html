@@ -5037,7 +5037,11 @@ function ensurePhotoData(n = state.n) {
   if (![2, 3, 4, 5].includes(n)) n = 3;
   const need = n * n;
   const ok = photoOrder === n && FACE_DEFS.every(f => Array.isArray(faceData[f.letter]) && faceData[f.letter].length === need);
-  if (ok) return;
+  const ci = photoCenterIndex(n);
+  if (ok) {
+    if (ci >= 0) FACE_DEFS.forEach(f => { faceData[f.letter][ci] = faceExpectedColor(f.letter); });
+    return;
+  }
   const cache = photoCache[n];
   FACE_DEFS.forEach(f => {
     const src = cache && cache.data ? cache.data[f.letter] : null;
