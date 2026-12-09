@@ -61,6 +61,7 @@ fun HomeScreen(
     lastTool: ToolItem? = null
 ) {
     val ctx = LocalContext.current
+    val entered = rememberEntered()
     val serviceTools = remember {
         val quickIds = ToolRepo.quick.map { it.id }.toSet()
         val hot = ToolRepo.hot().filterNot { it.id in quickIds }
@@ -75,97 +76,109 @@ fun HomeScreen(
             .padding(bottom = 8.dp)
     ) {
         // 顶栏：品牌名 + 设置 / 搜索（透明浮在背景上）
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp, bottom = Tok.gap),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                Brand.name(ctx),
-                fontSize = Tok.fsTitle,
-                fontWeight = FontWeight.Bold,
-                color = Tok.text,
-                modifier = Modifier.weight(1f)
-            )
-            TopIconButton(Icons.Filled.Settings, "设置", onOpenMine)
-            Box(Modifier.width(Tok.gap))
-            TopIconButton(Icons.Filled.Search, "搜索", onSearch)
+        Reveal(entered, 0) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp, bottom = Tok.gap),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    Brand.name(ctx),
+                    fontSize = Tok.fsTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = Tok.text,
+                    modifier = Modifier.weight(1f)
+                )
+                TopIconButton(Icons.Filled.Settings, "设置", onOpenMine)
+                Box(Modifier.width(Tok.gap))
+                TopIconButton(Icons.Filled.Search, "搜索", onSearch)
+            }
         }
 
         // 搜索条：胶囊玻璃，点击跳工具页
-        GlassCard(
-            shape = PillShape,
-            onClick = onSearch,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            Row(
-                Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
+        Reveal(entered, 55) {
+            GlassCard(
+                shape = PillShape,
+                onClick = onSearch,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
             ) {
-                Icon(Icons.Filled.Search, contentDescription = null, tint = Tok.sub, modifier = Modifier.size(19.dp))
-                Text(
-                    "搜索 ${ToolRepo.all.size} 项工具",
-                    color = Tok.sub,
-                    fontSize = Tok.fsBody,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 10.dp)
-                )
-                Icon(Icons.Filled.List, contentDescription = null, tint = Tok.dim, modifier = Modifier.size(19.dp))
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.Search, contentDescription = null, tint = Tok.sub, modifier = Modifier.size(19.dp))
+                    Text(
+                        "搜索 ${ToolRepo.all.size} 项工具",
+                        color = Tok.sub,
+                        fontSize = Tok.fsBody,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 10.dp)
+                    )
+                    Icon(Icons.Filled.List, contentDescription = null, tint = Tok.dim, modifier = Modifier.size(19.dp))
+                }
             }
         }
 
         Box(Modifier.height(Tok.gap))
 
-        HeroCard(onAllTools)
+        Reveal(entered, 110) { HeroCard(onAllTools) }
 
-        HomeStats()
+        Reveal(entered, 165) { HomeStats() }
 
-        lastTool?.let {
-            Box(Modifier.height(10.dp))
-            LastUsedCard(it, onOpenTool)
+        lastTool?.let { tool ->
+            Reveal(entered, 215) {
+                Column {
+                    Box(Modifier.height(10.dp))
+                    LastUsedCard(tool, onOpenTool)
+                }
+            }
         }
 
-        SectionHeader("常用工具", onAllTools)
+        Reveal(entered, 255) { SectionHeader("常用工具", onAllTools) }
 
-        ToolRepo.quick.chunked(2).forEach { row ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                row.forEach { tool ->
-                    QuickCard(tool, Modifier.weight(1f), onOpenTool)
+        ToolRepo.quick.chunked(2).forEachIndexed { index, row ->
+            Reveal(entered, 285 + index * 42) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    row.forEach { tool ->
+                        QuickCard(tool, Modifier.weight(1f), onOpenTool)
+                    }
+                    if (row.size == 1) Box(Modifier.weight(1f))
                 }
-                if (row.size == 1) Box(Modifier.weight(1f))
             }
         }
 
         Box(Modifier.height(6.dp))
 
-        SectionHeader("全部服务", onAllTools)
+        Reveal(entered, 390) { SectionHeader("全部服务", onAllTools) }
 
-        serviceTools.chunked(4).forEach { row ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                row.forEach { tool ->
-                    ServiceTile(tool, Modifier.weight(1f), onOpenTool)
+        serviceTools.chunked(4).forEachIndexed { index, row ->
+            Reveal(entered, 420 + index * 38) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    row.forEach { tool ->
+                        ServiceTile(tool, Modifier.weight(1f), onOpenTool)
+                    }
+                    repeat(4 - row.size) { Box(Modifier.weight(1f)) }
                 }
-                repeat(4 - row.size) { Box(Modifier.weight(1f)) }
             }
         }
 
         Box(Modifier.height(14.dp))
 
-        CTA(onAllTools)
+        Reveal(entered, 540) { CTA(onAllTools) }
     }
 }
 

@@ -60,6 +60,7 @@ import com.roomarchive.server.ProfileCenterActivity
 @Composable
 fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
     val ctx = LocalContext.current
+    val entered = rememberEntered()
 
     var versionName = "?"
     var versionCode = 0
@@ -86,6 +87,7 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             .padding(bottom = 8.dp)
     ) {
         // 品牌头：图标块 + 名称 + 版本（PackageManager 读取，不写死）
+        Reveal(entered, 0) {
         GlassCard(
             shape = CardShape,
             modifier = Modifier
@@ -121,11 +123,13 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
                 }
             }
         }
+        }
 
         // 公告：读 NoticeCenter 本地缓存，文案兜底与旧版一致
         MineRow(
             icon = Icons.Filled.Notifications,
             label = "公告",
+            delayMs = 65,
             sub = NoticeCenter.title(ctx).ifEmpty { "最新公告与防骗提示" },
             onClick = { showNotice = true }
         )
@@ -134,6 +138,7 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         MineRow(
             icon = Icons.Filled.Refresh,
             label = "关于与更新",
+            delayMs = 115,
             sub = "v$versionName · 检查更新 / 版本记录 / 官网",
             onClick = {
                 try {
@@ -147,6 +152,7 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         MineRow(
             icon = Icons.Filled.Settings,
             label = "深色主题",
+            delayMs = 165,
             sub = if (dark) "当前深色 · 点击切回浅色" else "当前浅色 · 点击切换深色",
             onClick = { applyDark(!dark) },
             right = {
@@ -161,6 +167,7 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         MineRow(
             icon = Icons.Filled.Person,
             label = "个人中心",
+            delayMs = 215,
             sub = "资料 · 反馈 · 壁纸 · 插件",
             onClick = {
                 try {
@@ -174,6 +181,7 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         MineRow(
             icon = Icons.Filled.CheckCircle,
             label = "本机自检",
+            delayMs = 265,
             sub = "权限 · 网络 · 传感器",
             onClick = {
                 try {
@@ -190,6 +198,7 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         MineRow(
             icon = Icons.Filled.ArrowForward,
             label = "GitHub 项目页",
+            delayMs = 315,
             sub = "github.com/3115703202/ik-tools",
             onClick = {
                 try {
@@ -205,6 +214,7 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         MineRow(
             icon = Icons.Filled.Lock,
             label = "隐私说明",
+            delayMs = 365,
             sub = "敏感权限 / 悬浮窗 / 无障碍盘点",
             onClick = {
                 ToolRepo.byId("privacy")?.let { ToolRepo.launch(ctx, it) }
@@ -232,6 +242,7 @@ private fun ShizukuRow() {
         label = "Shizuku 状态",
         sub = status,
         tint = tint,
+        delayMs = 295,
         onClick = {
             try { ShizukuManager.openShizuku(ctx) } catch (_: Throwable) { }
         },
@@ -259,9 +270,12 @@ private fun MineRow(
     label: String,
     sub: String,
     tint: Color = Tok.accentSoft,
+    delayMs: Int = 0,
     onClick: (() -> Unit)? = null,
     right: @Composable (RowScope.() -> Unit)? = null
 ) {
+    val entered = rememberEntered()
+    Reveal(entered, delayMs) {
     GlassCard(
         shape = CardShape,
         onClick = onClick,
@@ -290,6 +304,7 @@ private fun MineRow(
             }
             right?.invoke(this)
         }
+    }
     }
 }
 

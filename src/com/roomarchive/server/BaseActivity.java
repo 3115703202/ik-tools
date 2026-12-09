@@ -39,15 +39,17 @@ public class BaseActivity extends Activity {
                     v.setTranslationY(0f);
                 } else {
                     v.setAlpha(0f);
-                    v.setScaleX(0.985f);
-                    v.setScaleY(0.985f);
-                    v.setTranslationY(dp(10));
+                    v.setScaleX(0.97f);
+                    v.setScaleY(0.97f);
+                    v.setTranslationX(dp(10));
+                    v.setTranslationY(dp(12));
                     v.animate()
                             .alpha(1f)
                             .scaleX(1f).scaleY(1f)
+                            .translationX(0f)
                             .translationY(0f)
-                            .setDuration(320)
-                            .setInterpolator(new DecelerateInterpolator(1.4f))
+                            .setDuration(360)
+                            .setInterpolator(new DecelerateInterpolator(1.6f))
                             .start();
                     // 子块错峰入场：卡片一块块浮上来，不再整页一起出现
                     if (v instanceof ViewGroup) {
@@ -57,19 +59,21 @@ public class BaseActivity extends Activity {
                             View c = g.getChildAt(i);
                             if (c.getVisibility() != View.VISIBLE) continue;
                             c.setAlpha(0f);
-                            c.setTranslationY(dp(14));
+                            c.setTranslationY(dp(18));
+                            c.setTranslationX(dp(6));
                             try {
                                 c.setCameraDistance(6000f * getResources().getDisplayMetrics().density);
-                                c.setRotationY(3f);
-                                c.setRotationX(1.5f);
+                                c.setRotationY(5.5f);
+                                c.setRotationX(2.5f);
                             } catch (Throwable ignored) {}
                             c.animate()
                                     .alpha(1f)
                                     .translationY(0f)
+                                    .translationX(0f)
                                     .rotationY(0f)
                                     .rotationX(0f)
-                                    .setStartDelay(50L + i * 45L)
-                                    .setDuration(320)
+                                    .setStartDelay(60L + i * 52L)
+                                    .setDuration(380)
                                     .setInterpolator(new DecelerateInterpolator(1.2f))
                                     .start();
                         }
@@ -87,6 +91,17 @@ public class BaseActivity extends Activity {
 
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    /** 所有旧功能页返回统一走“回退”转场，不再硬切。 */
+    @Override
+    public void finish() {
+        super.finish();
+        try {
+            if (!P2.reduceMotion(this)) {
+                overridePendingTransition(R.anim.ui_back_in, R.anim.ui_back_out);
+            }
+        } catch (Throwable ignored) {}
     }
 
     @Override

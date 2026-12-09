@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:anim/accelerate_interpolator">
+    <!-- 当前页返回时向右下沉，强调“退回上一层”的方向。 -->
+    <alpha android:fromAlpha="1.0" android:toAlpha="0.82" android:duration="230" />
+    <translate android:fromXDelta="0" android:toXDelta="10%p"
+        android:fromYDelta="0" android:toYDelta="0" android:duration="260" />
+    <scale android:fromXScale="1.0" android:toXScale="0.965"
+        android:fromYScale="1.0" android:toYScale="0.965"
+        android:pivotX="50%" android:pivotY="50%" android:duration="250" />
+</set>

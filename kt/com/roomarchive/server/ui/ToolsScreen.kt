@@ -1,10 +1,22 @@
 package com.roomarchive.server.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,11 +82,6 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
 
     val searching = query.isNotEmpty()
     val items = if (searching) ToolRepo.search(query) else ToolRepo.ofSection(sectionKey)
-    // 切换分类 / 搜索词时必须回到顶部，否则会沿用上一个列表的滚动位置，出现“空白页”。
-    val listState = rememberLazyListState()
-    LaunchedEffect(sectionKey, query) {
-        if (items.isNotEmpty()) listState.scrollToItem(0)
-    }
 
     // 收藏状态本地缓存，切换即时刷新；底层仍是 Tools 的 SP
     val favs = remember { mutableStateMapOf<String, Boolean>() }
@@ -132,31 +140,49 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
             )
         }
 
-        if (items.isEmpty()) {
-            EmptySearch(
-                onClear = {
-                    rawQuery = ""
-                    query = ""
+        val contentKey = if (searching) "search" else sectionKey
+        AnimatedContent(
+            targetState = contentKey,
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = {
+                // 分类切换：新列表从行进方向浮入，旧列表反向退场；搜索仍走轻淡入，避免每个字都闪。
+                (fadeIn(tween(260)) + slideInHorizontally(tween(320)) { it / 10 }) togetherWith
+                    (fadeOut(tween(170)) + slideOutHorizontally(tween(230)) { -it / 12 })
+            },
+            label = "toolsList"
+        ) { key ->
+            val list = if (key == "search") ToolRepo.search(query) else ToolRepo.ofSection(key)
+            if (list.isEmpty()) {
+                EmptySearch(
+                    onClear = {
+                        rawQuery = ""
+                        query = ""
+                    }
+                )
+            } else {
+                val listState = rememberLazyListState()
+                // 新内容首次展开 / 搜索词变化时回到顶部，避免沿用上一分类的滚动位置。
+                LaunchedEffect(key, query) {
+                    listState.scrollToItem(0)
                 }
-            )
-        } else {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = Tok.pad, vertical = Tok.gap),
-                verticalArrangement = Arrangement.spacedBy(Tok.gap)
-            ) {
-                items(items.size) { idx ->
-                    val tool = items[idx]
-                    ToolRow(
-                        tool = tool,
-                        fav = favs[tool.id] == true,
-                        onOpen = { onOpenTool(tool) },
-                        onToggleFav = {
-                            val now = ToolRepo.toggleFav(ctx, tool.id)
-                            favs[tool.id] = now
-                        }
-                    )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = Tok.pad, vertical = Tok.gap),
+                    verticalArrangement = Arrangement.spacedBy(Tok.gap)
+                ) {
+                    items(list.size) { idx ->
+                        val tool = list[idx]
+                        ToolRow(
+                            tool = tool,
+                            fav = favs[tool.id] == true,
+                            onOpen = { onOpenTool(tool) },
+                            onToggleFav = {
+                                val now = ToolRepo.toggleFav(ctx, tool.id)
+                                favs[tool.id] = now
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -217,6 +243,15 @@ private fun SectionTabs(
     current: String,
     onSelect: (String) -> Unit
 ) {
+    val target = sections.indexOfFirst { it.first == current }.coerceAtLeast(0)
+    val position by animateFloatAsState(
+        targetValue = target.toFloat(),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "sectionThumb"
+    )
     Box(
         Modifier
             .fillMaxWidth()
@@ -225,27 +260,42 @@ private fun SectionTabs(
             .background(Tok.glass)
             .padding(4.dp)
     ) {
-        Row(Modifier.fillMaxWidth()) {
-            sections.forEach { (key, label) ->
-                val selected = key == current
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(Tok.rPill))
-                        .background(
-                            if (selected) Brush.horizontalGradient(listOf(Tok.accent, Tok.accentAlt))
-                            else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
-                        )
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(key) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        label,
-                        fontSize = Tok.fsSub,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selected) Color.White else Tok.sub
+        BoxWithConstraints(Modifier.fillMaxWidth().height(38.dp)) {
+            val cell = maxWidth / sections.size
+            // 单个选中块横向滑动，分类切换不再靠每个按钮自己换底色。
+            Box(
+                Modifier
+                    .offset(x = cell * position)
+                    .width(cell)
+                    .height(38.dp)
+                    .clip(RoundedCornerShape(Tok.rPill))
+                    .background(Brush.horizontalGradient(listOf(Tok.accent, Tok.accentAlt)))
+            )
+            Row(Modifier.fillMaxSize()) {
+                sections.forEach { (key, label) ->
+                    val selected = key == current
+                    val color by animateColorAsState(
+                        targetValue = if (selected) Color.White else Tok.sub,
+                        animationSpec = tween(220),
+                        label = "sectionLabel"
                     )
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { onSelect(key) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            label,
+                            fontSize = Tok.fsSub,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = color
+                        )
+                    }
                 }
             }
         }
