@@ -3,7 +3,7 @@ IK工具箱 5.5.41 / 382 文件校验
 a4761990ad838a23e0317d4c8504cfe1  IK工具箱-5.5.41.apk  22468257
 726f57a818dc639775fb275ce2396a13  IK插件-fps-1.2.zip  424607
 bd5c50cb23a6ef692d86cf825fe28a25  IK工具箱-5.5.41-源码.zip  87706703
-61d955705510f31643b7429ce07a928a  IK工具箱-5.5.41-完整包.zip  109762195
+bed7102c21e2043cc788fee38044503f  IK工具箱-5.5.41-完整包.zip  109762196
 
 官网：https://3115703202.github.io/ik-tools/
 OTA：https://3115703202.github.io/ik-tools/latest.json
