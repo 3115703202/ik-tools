@@ -93,7 +93,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
 .swatch.cycle i{background:conic-gradient(#f2f5f8,#ffd60a,#e63946,#ff8c1a,#2563eb,#16a34a,#f2f5f8)}
 .palette-note{color:var(--muted2);font-size:11.5px;line-height:1.55;margin-top:10px}
 .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.btn-row #solvedBtn{grid-column:1 / -1}
+.btn-row #checkBtn{grid-column:1 / -1}
 .btn{appearance:none;border:1px solid var(--line2);background:rgba(255,255,255,.045);color:var(--text);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:650;cursor:pointer;transition:.16s}
 .btn:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.26)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -139,6 +139,9 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
 .legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--muted2);font-size:11.5px}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .legend i{width:10px;height:10px;border-radius:3px;background:var(--c);display:inline-block}
+.log-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid var(--line);color:var(--muted2);font-size:11px}
+.log-row b{color:var(--text);font-weight:800}
+.log-row .mini{height:28px;padding:4px 9px}
 /* photo */
 .photo-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
 .photo-head h2{margin:0 0 6px;font-size:19px}
@@ -240,6 +243,30 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
   .result-foot{font-size:10.5px}
   .legend{gap:7px}
 }
+
+.top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.timer-pill{white-space:nowrap;border:1px solid var(--line2);background:rgba(10,17,29,.45);color:var(--muted2);padding:9px 12px;border-radius:999px;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:.3px;cursor:default}
+.timer-pill.running{color:var(--accent);border-color:rgba(94,234,212,.42);background:rgba(94,234,212,.09)}
+.formula-row{display:flex;gap:6px;margin-top:9px}
+.formula-row input{flex:1;min-width:0;height:34px;border:1px solid var(--line2);border-radius:10px;background:rgba(10,17,29,.5);color:var(--text);padding:0 10px;font:inherit;font-size:12px;outline:none}
+.formula-row input:focus{border-color:rgba(94,234,212,.55);box-shadow:0 0 0 2px rgba(94,234,212,.12)}
+.formula-row button{height:34px;padding:0 11px}
+.formula-hint{font-size:10.5px;color:var(--muted2);line-height:1.55;margin-top:4px}
+.face-grid.n4{gap:3px}
+.face-grid.n5{gap:2px}
+.face-grid.n4 .cell,.face-grid.n5 .cell{min-height:18px;font-size:9px}
+@media (max-width:640px){.top-right{align-self:flex-start}}
+
+@media (max-height:620px) and (min-width:760px){
+  .camera-modal{padding:8px}
+  .camera-shell{width:min(900px,100%);display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto auto auto auto;gap:8px 14px;padding:12px;max-height:calc(100dvh - 16px);overflow:auto}
+  .camera-head{grid-column:1 / -1;margin-bottom:0}
+  .camera-view{grid-column:1;grid-row:2 / 6;height:min(calc(100dvh - 108px), 560px);width:auto;max-width:100%;justify-self:center}
+  .camera-faces{grid-column:2;grid-row:2;margin-top:0}
+  .camera-status{grid-column:2;grid-row:3;margin-top:0}
+  .camera-auto{grid-column:2;grid-row:4}
+  .camera-actions{grid-column:2;grid-row:5;margin-top:0}
+}
 </style>
 </head>
 <body>
@@ -247,9 +274,12 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
   <header class="topbar">
     <div>
       <h1>魔方模拟器 <span class="ver" id="orderBadge">3×3</span></h1>
-      <p class="sub">二阶 / 三阶 / 四阶 / 五阶 · 点选上色 · 手动转层 · 3D 动画 · v5.5.44</p>
+      <p class="sub">二阶 / 三阶 / 四阶 / 五阶 · 全阶拍照 · 公式打乱 · 计时 · 3D 动画 · 插件 v1.2.0</p>
     </div>
-    <div class="progress-pill" id="progressPill">已填 6/54</div>
+    <div class="top-right">
+      <div class="progress-pill" id="progressPill">已填 6/54</div>
+      <div class="timer-pill" id="timerPill" title="本次计时；复原后自动停止">00:00.0</div>
+    </div>
   </header>
   <div class="order-bar" role="group" aria-label="选择魔方阶数">
     <span>阶数</span>
@@ -309,7 +339,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
           <div class="panel">
             <div class="panel-title">颜色</div>
             <div class="palette" id="palette"></div>
-            <div class="palette-note">先点颜色再点贴纸；选“循环”时每点一次换一色。长按贴纸可直接弹六色板。阶数越高格子越多，可双指或滚轮缩放。</div>
+            <div class="palette-note">先点颜色再点贴纸；选“循环”时每点一次换一色。长按贴纸可直接弹六色板。双指捏合或滚轮缩放，单指拖动旋转。</div>
           </div>
 
           <div class="panel">
@@ -321,7 +351,12 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
               <button class="btn" type="button" id="demoBtn">载入示例</button>
               <button class="btn" type="button" id="randomBtn">随机打乱</button>
               <button class="btn" type="button" id="solvedBtn">复原态</button>
+              <button class="btn" type="button" id="checkBtn">检查配色</button>
             </div>
+            <div class="log-row"><span>转动记录 <b id="moveCount">0</b> 步</span><button class="mini" type="button" id="copyLog">复制记录</button></div>
+            <div class="formula-row"><input id="scrambleInput" maxlength="240" placeholder="粘贴打乱公式，如 R U R' U' F2" aria-label="输入打乱公式"><button class="mini" type="button" id="applyScramble">应用</button></div>
+            <div class="formula-hint">支持 U/D/R/L/F/B、Rw 宽转、3R 单层、2U 等；空格分隔，从当前状态继续转。导入公式不会自动求解。</div>
+            <div class="hint" id="saveHint">进度自动保存在本机；计时从打乱或第一次手动转层开始。</div>
             <label class="switch" id="centerTools"><input type="checkbox" id="customCenters"> 自定义中心块</label>
             <div class="hint" id="paintHint">中心块默认锁定；勾选后可改中心色。偶数阶没有单中心块，勾选后六面中心区也可改色。</div>
             <div class="scheme-box" id="schemeBox">
@@ -372,7 +407,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
       <div class="photo-head">
         <div>
           <h2>六面拍照录入</h2>
-          <p>每个面拍一张。尽量正对、光线均匀、让色块占满画面；自动识别后，点 3×3 格子可以逐格改色（拍照录入仅支持 3×3）。方向对不上就点“旋转此面”。</p>
+          <p>当前阶数每个面拍一张。尽量正对、光线均匀、让色块占满画面；识别后点格子可逐格改色，方向对不上就点“旋转此面”。2×2 / 4×4 / 5×5 已支持拍照与实时扫描。</p>
         </div>
         <button class="btn" type="button" id="openCamera">实时扫描</button>
       </div>
@@ -390,7 +425,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
     <div class="camera-head">
       <div>
         <b>实时扫描</b>
-        <small id="cameraHint">把魔方一面对准取景框，自动抓 3×3 色块</small>
+        <small id="cameraHint">把魔方一面对准取景框，自动抓当前阶数色块</small>
       </div>
       <button class="camera-close" type="button" id="cameraClose">关闭</button>
     </div>
@@ -2843,68 +2878,95 @@ function pickSticker(clientX, clientY) {
 
 function bindStageEvents() {
   const canvas = renderer.domElement;
+  const points = new Map();
+  let drag = null;
+  let pinch = null;
+
+  const pairDistance = () => {
+    const a = [...points.values()];
+    if (a.length < 2) return 0;
+    return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+  };
+
   canvas.addEventListener('pointerdown', e => {
     if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
-    const hit = pickSticker(e.clientX, e.clientY);
-    dragging = {
-      id: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      startX: e.clientX,
-      startY: e.clientY,
-      moved: false,
-      sticker: hit
-    };
-    longPressFired = false;
-    clearTimeout(longPressTimer);
-    if (hit) {
-      longPressTimer = setTimeout(() => {
-        if (dragging && !dragging.moved) {
-          longPressFired = true;
-          try { canvas.releasePointerCapture(dragging.id); } catch (_) {}
-          dragging = null;
-          openPicker(hit);
-        }
-      }, 560);
-    }
+    points.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    if (points.size === 1) {
+      const hit = pickSticker(e.clientX, e.clientY);
+      drag = {
+        id: e.pointerId, x: e.clientX, y: e.clientY,
+        startX: e.clientX, startY: e.clientY,
+        moved: false, sticker: hit
+      };
+      longPressFired = false;
+      clearTimeout(longPressTimer);
+      if (hit) {
+        longPressTimer = setTimeout(() => {
+          if (drag && drag.id === e.pointerId && !drag.moved) {
+            longPressFired = true;
+            try { canvas.releasePointerCapture(drag.id); } catch (_) {}
+            drag = null;
+            openPicker(hit);
+          }
+        }, 560);
+      }
+    } else {
+      clearTimeout(longPressTimer);
+      longPressFired = true;
+      if (drag) drag.moved = true;
+      pinch = { last: pairDistance() };
+    }
   });
 
   canvas.addEventListener('pointermove', e => {
-    if (!dragging || dragging.id !== e.pointerId) return;
-    const dx = e.clientX - dragging.x;
-    const dy = e.clientY - dragging.y;
-    const total = Math.hypot(e.clientX - dragging.startX, e.clientY - dragging.startY);
+    if (!points.has(e.pointerId)) return;
+    points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (points.size >= 2) {
+      const d = pairDistance();
+      if (pinch && pinch.last && d) zoom((pinch.last - d) * 0.017);
+      pinch = { last: d };
+      return;
+    }
+    if (!drag || drag.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    const total = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
     if (total > 4) {
-      dragging.moved = true;
+      drag.moved = true;
       clearTimeout(longPressTimer);
     }
-    if (dragging.moved) {
+    if (drag.moved) {
       cubeGroup.rotation.y += dx * 0.008;
       cubeGroup.rotation.x = clamp(cubeGroup.rotation.x + dy * 0.008, -1.35, 1.35);
-      dragging.x = e.clientX;
-      dragging.y = e.clientY;
+      drag.x = e.clientX;
+      drag.y = e.clientY;
     }
   });
 
-  const end = e => {
-    if (!dragging || dragging.id !== e.pointerId) return;
+  const finish = e => {
+    const wasSingle = points.size === 1;
+    points.delete(e.pointerId);
     clearTimeout(longPressTimer);
-    const total = Math.hypot(e.clientX - dragging.startX, e.clientY - dragging.startY);
-    if (!dragging.moved && total < 8 && !longPressFired) {
-      if (dragging.sticker) {
-        if (state.activeColor === null) cycleSticker(dragging.sticker);
-        else paintSticker(dragging.sticker.userData.facelet, state.activeColor);
+    if (wasSingle && drag && drag.id === e.pointerId) {
+      const total = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+      if (!drag.moved && total < 8 && !longPressFired && drag.sticker) {
+        if (state.activeColor === null) cycleSticker(drag.sticker);
+        else paintSticker(drag.sticker.userData.facelet, state.activeColor);
       }
     }
-    dragging = null;
-    longPressFired = false;
+    drag = null;
+    if (points.size === 0) {
+      pinch = null;
+      longPressFired = false;
+    }
   };
-  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointerup', finish);
   canvas.addEventListener('pointercancel', e => {
+    points.delete(e.pointerId);
     clearTimeout(longPressTimer);
-    dragging = null;
-    longPressFired = false;
+    drag = null;
+    if (points.size === 0) { pinch = null; longPressFired = false; }
   });
 
   canvas.addEventListener('wheel', e => {
@@ -2956,10 +3018,12 @@ function updateHistoryButtons() {
 function paintSticker(facelet, colorId) {
   if (editBlocked()) return;
   if (facelet == null || facelet < 0) return;
+  if (!Number.isInteger(colorId) || colorId < -1 || colorId > 5) return;
   if (isCenter(facelet) && !state.customCenters) {
     showToast('中心块已锁定；先勾选“自定义中心块”才能改');
     return;
   }
+  if (state.facelets[facelet] === colorId) return;
   pushHistory();
   state.moveLog = [];
   state.facelets[facelet] = colorId;
@@ -3087,7 +3151,7 @@ function loadCenterSchemes() {
     const raw = localStorage.getItem(SCHEME_KEY);
     const arr = raw ? JSON.parse(raw) : [];
     if (Array.isArray(arr)) {
-      centerSchemes = arr.filter(s => s && typeof s.name === 'string' && Array.isArray(s.colors) && s.colors.length === 6)
+      centerSchemes = arr.filter(s => s && typeof s.name === 'string' && Array.isArray(s.colors) && s.colors.length === 6 && s.colors.every(c => Number.isInteger(c) && c >= 0 && c < 6) && new Set(s.colors).size === 6)
         .slice(0, 24);
     }
   } catch (_) { centerSchemes = []; }
@@ -3260,13 +3324,18 @@ function populateLayerSelect() {
 
 /* ============ 手动转层 ============ */
 const TURN_MODE_TEXT = { cw: '顺 90°', ccw: '逆 90°', '180': '180°' };
+let turnModeBound = false;
 function setTurnMode(mode) {
   if (!TURN_MODE_TEXT[mode]) return;
   state.turnMode = mode;
   const layerSelect = $('layerSelect');
-  if (layerSelect) layerSelect.addEventListener('change', () => {
-    state.turnDepth = Number(layerSelect.value) || 0;
-  });
+  if (layerSelect && !turnModeBound) {
+    turnModeBound = true;
+    layerSelect.addEventListener('change', () => {
+      state.turnDepth = Number(layerSelect.value) || 0;
+      updateMoveLogUI();
+    });
+  }
   document.querySelectorAll('[data-turn-mode]').forEach(b => {
     b.classList.toggle('active', b.dataset.turnMode === mode);
   });
@@ -3292,6 +3361,8 @@ async function manualTurn(move) {
   try {
     await doMove(move, 220);
     state.moveLog.push(move);
+    updateMoveLogUI();
+    scheduleCubeSave();
     setStatus(`已手动转动 ${info.title}（${info.label}${info.how}）。继续转动或点“${state.n >= 4 ? '按操作记录还原' : '校验并求解'}”。`, '');
     showToast(`已转动 ${info.title}`);
   } finally {
@@ -3306,12 +3377,18 @@ function manualTurnFace(face) {
 /* ============ 校验 / 求解 ============ */
 function isVisuallySolved(facelets) {
   const area = faceArea();
-  return FACE_DEFS.every(f => {
+  if (!facelets || facelets.length !== faceletTotal()) return false;
+  const faceColors = [];
+  for (const f of FACE_DEFS) {
     const c = facelets[f.base];
     if (c < 0) return false;
     for (let i = 1; i < area; i++) if (facelets[f.base + i] !== c) return false;
-    return true;
-  });
+    faceColors.push(c);
+  }
+  if (new Set(faceColors).size !== 6) return false;
+  const counts = new Array(6).fill(0);
+  facelets.forEach(v => { if (v >= 0 && v < 6) counts[v]++; });
+  return counts.every(n => n === area);
 }
 
 function buildFaceletString() {
@@ -3588,9 +3665,13 @@ async function copySolution() {
 
 function updateLegend() {
   const legend = $('legend');
-  legend.innerHTML = FACE_DEFS.map(f =>
-    `<span><i style="--c:${PALETTE[f.color].hex}"></i>${f.letter} ${PALETTE[f.color].name}</span>`
-  ).join('');
+  if (!legend) return;
+  const centers = state.n % 2 === 1 ? FACE_DEFS.map((f, i) => state.facelets[centerFacelet(i)]) : FACE_DEFS.map(f => f.color);
+  legend.innerHTML = FACE_DEFS.map((f, i) => {
+    const c = centers[i];
+    const p = c >= 0 && c < 6 ? PALETTE[c] : null;
+    return `<span><i style="--c:${p ? p.hex : UNPAINTED}"></i>${f.letter} ${p ? p.name : '未定'}</span>`;
+  }).join('');
 }
 
 function updatePlayProgress() {
@@ -3874,6 +3955,7 @@ function renderFaceGrid(letter) {
     else b.textContent = '?';
     b.title = i === 4 ? '中心块' : '点击换色';
     b.addEventListener('click', () => {
+      if (i === 4) { showToast('中心块已固定为本面颜色'); return; }
       const cur = faceData[letter][i];
       faceData[letter][i] = cur < 0 ? 0 : (cur >= 5 ? -1 : cur + 1);
       renderFaceGrid(letter);
@@ -3935,6 +4017,7 @@ function drawFacePreview(letter) {
 function loadFacePhoto(letter, file) {
   const img = new Image();
   img.onload = () => {
+    try { URL.revokeObjectURL(img.src); } catch (_) {}
     faceImages[letter] = img;
     analyzeFace(letter, img);
     drawFacePreview(letter);
@@ -4556,18 +4639,954 @@ function boot() {
   if (window.innerWidth >= 860 && $('turnPanel')) $('turnPanel').open = true;
   updatePlayProgress();
   pauseBtn.disabled = true;
-  setStatus('3×3 先把中心块以外的 48 格涂满；也可以点“载入示例”直接体验求解。右上角可切换 2×2 / 4×4 / 5×5。');
+  setStatus('当前是 3×3 复原态。可点“随机打乱”“载入示例”，或直接给贴纸改色；右上角切换阶数。');
   // 初始视角稍微转一点，方便看到三个面
   cubeGroup.rotation.set(0.02, 0.0, 0);
 }
 
+
+/* ===== CUBE 1.1 PATCH ===== */
+let CUBE_VER = '1.2.0';
+const CUBE_STATE_KEY = 'ik_cube_state_v2';
+let cubeSaveTimer = null;
+let cubeSaveReady = false;
+let cubeBootRestored = false;
+
+function validFaceletArray(a, n) {
+  return Array.isArray(a) && a.length === 6 * n * n && a.every(v => Number.isInteger(v) && v >= -1 && v <= 5);
+}
+function validBoardArray(a, n) {
+  return validFaceletArray(a && a.facelets, n) && (!a.moveLog || (Array.isArray(a.moveLog) && a.moveLog.every(m => typeof m === 'string')));
+}
+function restoreCubeState() {
+  try {
+    const raw = localStorage.getItem(CUBE_STATE_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    const n = Number(d && d.n);
+    if (![2, 3, 4, 5].includes(n) || !validFaceletArray(d.facelets, n)) return false;
+    state.n = n;
+    initFaceBases(n);
+    state.facelets = d.facelets.slice();
+    state.moveLog = Array.isArray(d.moveLog) ? d.moveLog.filter(m => typeof m === 'string') : [];
+    state.customCenters = !!d.customCenters;
+    state.boards = {};
+    if (d.boards && typeof d.boards === 'object') {
+      for (const k of ['2', '3', '4', '5']) {
+        const b = d.boards[k];
+        if (validBoardArray(b, Number(k))) {
+          state.boards[k] = { facelets: b.facelets.slice(), moveLog: Array.isArray(b.moveLog) ? b.moveLog.slice() : [] };
+        }
+      }
+    }
+    return true;
+  } catch (_) { return false; }
+}
+function persistCubeState(force) {
+  if (!cubeSaveReady && !force) return;
+  try {
+    const boards = {};
+    for (const k of ['2', '3', '4', '5']) {
+      const b = state.boards[k];
+      if (validBoardArray(b, Number(k))) boards[k] = { facelets: b.facelets.slice(), moveLog: b.moveLog.slice() };
+    }
+    localStorage.setItem(CUBE_STATE_KEY, JSON.stringify({
+      v: 2, n: state.n, facelets: state.facelets, moveLog: state.moveLog,
+      customCenters: state.customCenters, boards, savedAt: Date.now()
+    }));
+  } catch (_) {}
+}
+function scheduleCubeSave() {
+  if (!cubeSaveReady) return;
+  clearTimeout(cubeSaveTimer);
+  cubeSaveTimer = setTimeout(() => persistCubeState(false), 240);
+}
+function updateMoveLogUI() {
+  const c = $('moveCount');
+  if (c) c.textContent = String(state.moveLog.length);
+  const copy = $('copyLog');
+  if (copy) copy.disabled = !state.moveLog.length;
+}
+const baseUpdateProgress = updateProgress;
+updateProgress = function () {
+  baseUpdateProgress();
+  updateMoveLogUI();
+  updateLegend();
+  scheduleCubeSave();
+};
+const baseUpdateLegend = updateLegend;
+updateLegend = function () {
+  baseUpdateLegend();
+};
+
+async function copyTextToClipboard(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (_) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (_) { return false; }
+}
+async function copyMoveLog() {
+  if (!state.moveLog.length) { showToast('还没有转动记录'); return; }
+  const ok = await copyTextToClipboard(state.moveLog.join(' '));
+  showToast(ok ? `已复制 ${state.moveLog.length} 步转动记录` : '复制失败，请长按步骤手动选择');
+}
+
+function checkCubeColors() {
+  const n = state.n;
+  const total = faceletTotal();
+  const area = faceArea();
+  const missing = state.facelets.filter(v => v < 0).length;
+  const counts = new Array(6).fill(0);
+  state.facelets.forEach(v => { if (v >= 0 && v < 6) counts[v]++; });
+  const issues = [];
+  if (missing) issues.push(`还有 ${missing} 格未上色`);
+  counts.forEach((c, i) => { if (c !== area) issues.push(`${PALETTE[i].name}色 ${c}/${area} 格`); });
+  if (n % 2 === 1) {
+    const centers = FACE_DEFS.map((f, i) => state.facelets[centerFacelet(i)]);
+    if (new Set(centers).size !== 6) issues.push('六个中心不是六种不同颜色');
+  }
+  if (!issues.length && n === 2) {
+    try {
+      let c = build2x2As3x3(false);
+      let cube = Cube.fromString(c.str);
+      if (cube.cornerParity && cube.cornerParity() === 1) {
+        c = build2x2As3x3(true);
+        cube = Cube.fromString(c.str);
+      }
+    } catch (e) { issues.push('2×2 角块组合或朝向不合法：' + (e && e.message ? e.message : '无法解析')); }
+  }
+  if (!issues.length && n === 3) {
+    const v = buildFaceletString();
+    if (!v.ok) issues.push(v.msg);
+  }
+  if (!issues.length && n >= 4 && !state.moveLog.length) {
+    issues.push('配色完整，但没有操作记录；4×4/5×5 任意上色暂不能自动求解');
+  }
+  if (issues.length) {
+    setStatus(`检查发现 ${issues.length} 个问题：` + issues.join('；') + '。', 'error');
+    showToast('配色还有问题');
+    return false;
+  }
+  setStatus(n >= 4
+    ? `配色检查通过：六面颜色数量正确，有 ${state.moveLog.length} 步转动记录，可按记录原路还原。`
+    : `配色检查通过：六面颜色数量正确，可以点“${solveBtn.textContent}”。`, 'ok');
+  showToast('配色检查通过');
+  return true;
+}
+
+let v11Bound = false;
+function bindV11UI() {
+  if (v11Bound) return;
+  v11Bound = true;
+  const check = $('checkBtn');
+  if (check) check.addEventListener('click', checkCubeColors);
+  const copy = $('copyLog');
+  if (copy) copy.addEventListener('click', copyMoveLog);
+  if ('ResizeObserver' in window) {
+    try { new ResizeObserver(() => resize()).observe(stageEl); } catch (_) {}
+  }
+  window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) persistCubeState(true);
+  });
+  window.addEventListener('beforeunload', () => persistCubeState(true));
+  setInterval(() => persistCubeState(false), 1600);
+  // 键盘增强：防止长按连转、弹窗时误转，补 Ctrl+Z / Ctrl+Shift+Z
+  document.addEventListener('keydown', e => {
+    const modalOpen = (cameraModal && !cameraModal.classList.contains('hidden')) || (pickerEl && !pickerEl.classList.contains('hidden'));
+    const tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
+    const typing = tag === 'input' || tag === 'select' || tag === 'textarea';
+    const key = (e.key || '').toUpperCase();
+    if (modalOpen) {
+      if (MOVE_BASE[key] && !typing) { e.preventDefault(); e.stopImmediatePropagation(); }
+      return;
+    }
+    if (e.repeat && MOVE_BASE[key] && !typing) {
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
+    if (!typing && (e.ctrlKey || e.metaKey) && !e.altKey) {
+      const k = (e.key || '').toLowerCase();
+      if (k === 'z') {
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.shiftKey) redo(); else undo();
+      } else if (k === 'y') {
+        e.preventDefault(); e.stopImmediatePropagation(); redo();
+      }
+    }
+  }, true);
+}
+const baseBootV11 = boot;
+boot = function () {
+  cubeBootRestored = restoreCubeState();
+  baseBootV11();
+  cubeSaveReady = true;
+  const cb = $('customCenters');
+  if (cb) cb.checked = !!state.customCenters;
+  bindV11UI();
+  updateMoveLogUI();
+  updateLegend();
+  updateProgress();
+  if (cubeBootRestored) {
+    setStatus(`已恢复上次的 ${state.n}×${state.n} 进度；进度也会自动保存在本机。`, 'ok');
+    setTimeout(() => showToast('已恢复上次进度'), 120);
+  } else {
+    setStatus('当前是 3×3 复原态。可点“随机打乱”“载入示例”，或直接给贴纸改色；右上角切换阶数。');
+  }
+};
+
 window.__cubeDebug = {
-  state, setCubeOrder, doMove, applyMoveToFacelets, permuteFacelets, movePermutation, faceletGeometry,
+  ver: CUBE_VER, checkCubeColors, persistCubeState, restoreCubeState, state, setCubeOrder, doMove, applyMoveToFacelets, permuteFacelets, movePermutation, faceletGeometry,
   isVisuallySolved, build2x2As3x3, layerFor, moveToken, parseMove, invertMove, solvedFacelets, MOVE_BASE,
+  get cameraDistance() { return cameraDistance; },
   get stickerCount() { return stickers.length; },
   get cubieCount() { return cubies.length; },
   get facelets() { return state.facelets.slice(); }
 };
+
+/* ===== CUBE 1.2 PATCH ===== */
+CUBE_VER = '1.2.0';
+
+/* ---- 计时与最佳成绩 ---- */
+const TIMER_KEY = 'ik_cube_timer_best_v1';
+let bestTimes = {};
+try {
+  const raw = localStorage.getItem(TIMER_KEY);
+  const d = raw ? JSON.parse(raw) : {};
+  if (d && typeof d === 'object') {
+    for (const k of ['2', '3', '4', '5']) {
+      const v = Number(d[k]);
+      if (Number.isFinite(v) && v > 0) bestTimes[k] = v;
+    }
+  }
+} catch (_) { bestTimes = {}; }
+let timerStart = 0, timerElapsed = 0, timerRunning = false, timerTick = null;
+
+function formatTimer(ms) {
+  ms = Math.max(0, ms || 0);
+  const m = Math.floor(ms / 60000);
+  const s = Math.floor(ms / 1000) % 60;
+  const t = Math.floor(ms / 100) % 10;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${t}`;
+}
+function updateTimerDisplay() {
+  const el = $('timerPill');
+  if (!el) return;
+  const cur = timerRunning ? performance.now() - timerStart : timerElapsed;
+  el.textContent = formatTimer(cur);
+  el.classList.toggle('running', timerRunning);
+  const best = bestTimes[state.n];
+  el.title = best ? `本次计时 · ${state.n}×${state.n} 最佳 ${formatTimer(best)}` : '本次计时；复原后自动停止';
+}
+function startTimer() {
+  if (timerRunning) return;
+  timerStart = performance.now() - timerElapsed;
+  timerRunning = true;
+  clearInterval(timerTick);
+  timerTick = setInterval(updateTimerDisplay, 100);
+  updateTimerDisplay();
+}
+function resetTimer() {
+  timerRunning = false;
+  timerElapsed = 0;
+  clearInterval(timerTick);
+  timerTick = null;
+  updateTimerDisplay();
+}
+function stopTimer() {
+  if (!timerRunning) return;
+  timerElapsed = performance.now() - timerStart;
+  timerRunning = false;
+  clearInterval(timerTick);
+  timerTick = null;
+  updateTimerDisplay();
+  if (isVisuallySolved(state.facelets)) {
+    const n = state.n;
+    const prev = bestTimes[n];
+    if (!prev || timerElapsed < prev) {
+      bestTimes[n] = timerElapsed;
+      try { localStorage.setItem(TIMER_KEY, JSON.stringify(bestTimes)); } catch (_) {}
+      showToast(`还原完成 · 用时 ${formatTimer(timerElapsed)} · 新的最佳成绩`);
+    } else {
+      showToast(`还原完成 · 用时 ${formatTimer(timerElapsed)}`);
+    }
+    updateTimerDisplay();
+  }
+}
+function maybeStopTimer() {
+  if (timerRunning && isVisuallySolved(state.facelets)) stopTimer();
+}
+
+/* ---- 公式解析：支持 Rw / 3R / 2U ---- */
+function parseScrambleFormula(text, n = state.n) {
+  const tokens = String(text || '').trim().split(/[\s,，、]+/).filter(Boolean);
+  if (!tokens.length) return { ok: false, msg: '先输入打乱公式，例如 R U R\' U\' F2' };
+  if (tokens.length > 120) return { ok: false, msg: '公式太长，请控制在 120 个记号以内' };
+  const moves = [];
+  for (const token of tokens) {
+    const m = token.match(/^(\d+)?([URFDLB])(w)?([2']?)$/i);
+    if (!m) return { ok: false, msg: `无法识别“${token}”；只支持 U/D/R/L/F/B、Rw 宽转、3R 单层和 2 或 ' 后缀` };
+    const face = m[2].toUpperCase();
+    const wide = !!m[3];
+    const suffix = m[4] || '';
+    const prefix = m[1] ? Number(m[1]) : (wide ? 2 : 1);
+    if (!Number.isInteger(prefix) || prefix < 1 || prefix > n) {
+      return { ok: false, msg: `“${token}”的层数超出 ${n}×${n} 范围` };
+    }
+    if (wide) {
+      for (let d = 0; d < prefix; d++) moves.push(moveToken(face, d, suffix));
+    } else {
+      moves.push(moveToken(face, prefix - 1, suffix));
+    }
+    if (moves.length > 180) return { ok: false, msg: '展开后步骤过多，请精简公式' };
+  }
+  return { ok: true, moves };
+}
+function applyScrambleFormula() {
+  if (editBlocked()) return;
+  const input = $('scrambleInput');
+  const parsed = parseScrambleFormula(input ? input.value : '', state.n);
+  if (!parsed.ok) {
+    setStatus(parsed.msg, 'error');
+    showToast('公式无法应用');
+    return;
+  }
+  pushHistory();
+  state.moveLog = [];
+  parsed.moves.forEach(move => {
+    applyMoveToFacelets(move);
+    state.moveLog.push(move);
+  });
+  buildCubeMeshes();
+  updateProgress();
+  hideSolution();
+  resetTimer();
+  startTimer();
+  setStatus(`已应用 ${parsed.moves.length} 步公式；当前 ${state.n}×${state.n} 已按公式转动。`, 'ok');
+  showToast(`已应用 ${parsed.moves.length} 步公式`);
+}
+
+/* ---- 随机打乱：避免同轴连续，四/五阶增加内层 ---- */
+function buildScramble(n, count) {
+  const faces = ['U', 'R', 'F', 'D', 'L', 'B'];
+  const suffixes = ['', "'", '2'];
+  const seq = [];
+  let lastFace = '';
+  let lastAxis = '';
+  for (let i = 0; i < count; i++) {
+    let face = faces[Math.floor(Math.random() * faces.length)];
+    let tries = 0;
+    while ((face === lastFace || MOVE_BASE[face].axis === lastAxis) && tries < 24) {
+      face = faces[Math.floor(Math.random() * faces.length)];
+      tries++;
+    }
+    const axis = MOVE_BASE[face].axis;
+    let depth = 0;
+    if (n >= 4 && Math.random() < 0.36) depth = 1 + Math.floor(Math.random() * (n - 1));
+    seq.push(moveToken(face, depth, suffixes[Math.floor(Math.random() * suffixes.length)]));
+    lastFace = face;
+    lastAxis = axis;
+  }
+  return seq;
+}
+function loadRandom() {
+  if (editBlocked()) return;
+  const count = state.n === 2 ? 12 : (state.n === 3 ? 20 : (state.n === 4 ? 40 : 50));
+  const seq = buildScramble(state.n, count);
+  pushHistory();
+  state.facelets = solvedFacelets(state.n);
+  state.moveLog = [];
+  seq.forEach(m => { applyMoveToFacelets(m); state.moveLog.push(m); });
+  updateAllStickerColors();
+  updateProgress();
+  hideSolution();
+  resetTimer();
+  startTimer();
+  setStatus(`已随机打乱 ${seq.length} 步${state.n >= 4 ? '（含内层）' : ''}。${state.n >= 4 ? '点“按操作记录还原”可原路退回。' : '点“校验并求解”。'}`, 'ok');
+  showToast('已随机打乱');
+}
+
+/* ---- 分阶拍照数据 ---- */
+let photoOrder = state.n;
+const photoCache = {};
+function photoCellCount(n = state.n) { return n * n; }
+function photoCenterIndex(n = state.n) { return n % 2 === 1 ? Math.floor(n * n / 2) : -1; }
+function faceExpectedColor(letter) {
+  const def = FACE_DEFS.find(f => f.letter === letter);
+  if (!def) return 0;
+  if (state.n % 2 === 1) {
+    const c = state.facelets[centerFacelet(FACE_DEFS.indexOf(def), state.n)];
+    if (Number.isInteger(c) && c >= 0 && c < 6) return c;
+  }
+  return def.color;
+}
+function ensurePhotoData(n = state.n) {
+  n = Number(n);
+  if (![2, 3, 4, 5].includes(n)) n = 3;
+  const need = n * n;
+  const ok = photoOrder === n && FACE_DEFS.every(f => Array.isArray(faceData[f.letter]) && faceData[f.letter].length === need);
+  if (ok) return;
+  const cache = photoCache[n];
+  FACE_DEFS.forEach(f => {
+    const src = cache && cache.data ? cache.data[f.letter] : null;
+    faceData[f.letter] = Array.isArray(src) && src.length === need ? src.slice() : new Array(need).fill(-1);
+    const ci = photoCenterIndex(n);
+    if (ci >= 0 && faceData[f.letter][ci] < 0) faceData[f.letter][ci] = faceExpectedColor(f.letter);
+    delete faceImages[f.letter];
+  });
+  if (cache && cache.images) Object.assign(faceImages, cache.images);
+  photoOrder = n;
+}
+function stashPhotoBoard() {
+  if (!photoOrder || !FACE_DEFS.every(f => Array.isArray(faceData[f.letter]))) return;
+  const data = {}, images = {};
+  FACE_DEFS.forEach(f => {
+    data[f.letter] = faceData[f.letter].slice();
+    if (faceImages[f.letter]) images[f.letter] = faceImages[f.letter];
+  });
+  photoCache[photoOrder] = { data, images };
+}
+function updatePhotoHead() {
+  const p = document.querySelector('#tab-photo .photo-head p');
+  const n = state.n;
+  if (p) {
+    p.textContent = `当前 ${n}×${n}：每个面拍一张。尽量正对、光线均匀、让色块占满画面；识别后点格子可逐格改色。${n % 2 === 0 ? `${n}×${n} 没有固定中心块，可先拍完整六面再手工校正。` : '中心块会锁定为本面颜色。'}方向对不上就点“旋转此面”。`;
+  }
+  const hint = $('cameraHint');
+  if (hint) hint.textContent = `把魔方一面对准取景框，自动抓 ${n}×${n} 色块`;
+}
+function buildPhotoUI() {
+  const grid = $('photoGrid');
+  if (!grid) return;
+  ensurePhotoData(state.n);
+  const n = state.n;
+  grid.innerHTML = '';
+  FACE_DEFS.forEach(f => {
+    const card = document.createElement('div');
+    card.className = 'photo-card';
+    card.innerHTML = `
+      <div class="photo-card-head">
+        <span class="face-badge" style="--c:${PALETTE[f.color].hex}">${f.letter}</span>
+        <div><b>${f.name} · ${n}×${n}</b><small>${f.hint}</small></div>
+      </div>
+      <div class="photo-preview">
+        <canvas width="160" height="160"></canvas>
+        <label class="file-btn">拍照 / 选图<input type="file" accept="image/*" capture="environment"></label>
+      </div>
+      <div class="face-grid" data-face="${f.letter}"></div>
+      <div class="photo-card-foot">
+        <button class="mini" type="button" data-rotate="${f.letter}">旋转此面</button>
+        <span class="mini-status" data-status="${f.letter}">未拍摄</span>
+      </div>`;
+    const input = card.querySelector('input[type=file]');
+    input.addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (file) loadFacePhoto(f.letter, file);
+      e.target.value = '';
+    });
+    card.querySelector('[data-rotate]').addEventListener('click', () => rotateFace(f.letter));
+    grid.appendChild(card);
+    renderFaceGrid(f.letter);
+    drawFacePreview(f.letter);
+  });
+  updatePhotoHead();
+}
+function renderFaceGrid(letter) {
+  const el = document.querySelector(`.face-grid[data-face="${letter}"]`);
+  if (!el) return;
+  const n = state.n;
+  const total = n * n;
+  const ci = photoCenterIndex(n);
+  ensurePhotoData(n);
+  el.className = 'face-grid n' + n;
+  el.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+  el.innerHTML = '';
+  faceData[letter].forEach((color, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cell' + (color < 0 ? ' empty' : '') + (i === ci ? ' center' : '');
+    if (color >= 0) b.style.setProperty('--c', PALETTE[color].hex);
+    else b.textContent = '?';
+    b.title = i === ci ? '中心块（固定）' : `点击换色 · 第 ${i + 1} 格`;
+    b.setAttribute('aria-label', `${letter} 面第 ${i + 1} 格${color >= 0 ? '，' + PALETTE[color].name + '色' : '，未识别'}`);
+    b.addEventListener('click', () => {
+      if (i === ci) { showToast('中心块已固定为本面颜色'); return; }
+      const cur = faceData[letter][i];
+      faceData[letter][i] = cur < 0 ? 0 : (cur >= 5 ? -1 : cur + 1);
+      renderFaceGrid(letter);
+      drawFacePreview(letter);
+      updatePhotoStatus(letter);
+    });
+    el.appendChild(b);
+  });
+}
+function rotateFace(letter) {
+  const n = state.n;
+  const a = faceData[letter];
+  const out = new Array(n * n);
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      out[r * n + c] = a[(n - 1 - c) * n + r];
+    }
+  }
+  faceData[letter] = out;
+  renderFaceGrid(letter);
+  drawFacePreview(letter);
+  updatePhotoStatus(letter);
+}
+function updatePhotoStatus(letter) {
+  const el = document.querySelector(`[data-status="${letter}"]`);
+  if (!el) return;
+  const total = state.n * state.n;
+  const filled = faceData[letter].filter(v => v >= 0).length;
+  el.textContent = filled === total ? `已填 ${total}/${total}` : `已填 ${filled}/${total}`;
+}
+function drawFacePreview(letter) {
+  const card = document.querySelector(`[data-face="${letter}"]`)?.closest('.photo-card');
+  const canvas = card?.querySelector('canvas');
+  if (!canvas) return;
+  const n = state.n;
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width;
+  ctx.clearRect(0, 0, size, size);
+  ctx.fillStyle = '#0a111d';
+  ctx.fillRect(0, 0, size, size);
+  const img = faceImages[letter];
+  if (img) {
+    const scale = Math.max(size / img.width, size / img.height);
+    const w = img.width * scale;
+    const h = img.height * scale;
+    ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+  }
+  const cell = size / n;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const color = faceData[letter][r * n + c];
+      ctx.fillStyle = color >= 0 ? PALETTE[color].hex : 'rgba(255,255,255,.08)';
+      ctx.globalAlpha = img ? 0.38 : 1;
+      ctx.fillRect(c * cell + 3, r * cell + 3, cell - 6, cell - 6);
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.35)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < n; i++) {
+    ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, size); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(size, i * cell); ctx.stroke();
+  }
+}
+
+/* ---- 动态采样与识别 ---- */
+function sampleCells(ctx, size, n = state.n) {
+  const cells = [];
+  const cellSize = size / n;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const cx = Math.round(c * cellSize + cellSize / 2);
+      const cy = Math.round(r * cellSize + cellSize / 2);
+      const half = Math.max(2, Math.round(cellSize * 0.2));
+      let data;
+      try {
+        data = ctx.getImageData(cx - half, cy - half, half * 2, half * 2).data;
+      } catch (_) {
+        cells.push({ r: 0, g: 0, b: 0, spread: 999 });
+        continue;
+      }
+      let sr = 0, sg = 0, sb = 0, cnt = 0;
+      const vals = [];
+      for (let i = 0; i < data.length; i += 4) {
+        sr += data[i]; sg += data[i + 1]; sb += data[i + 2]; cnt++;
+        if (i % 32 === 0) vals.push((data[i] + data[i + 1] + data[i + 2]) / 3);
+      }
+      const avg = (sr + sg + sb) / Math.max(1, cnt * 3);
+      let spread = 0;
+      if (vals.length) {
+        for (const v of vals) spread += Math.abs(v - avg);
+        spread /= vals.length;
+      }
+      cells.push({ r: sr / Math.max(1, cnt), g: sg / Math.max(1, cnt), b: sb / Math.max(1, cnt), spread });
+    }
+  }
+  return cells;
+}
+function classifyCells(cells, expectedColor, forceCenter, n = state.n) {
+  const ci = photoCenterIndex(n);
+  const expected = hexToRgb(PALETTE[expectedColor] ? PALETTE[expectedColor].hex : PALETTE[0].hex);
+  let gain = { r: 1, g: 1, b: 1 };
+  if (ci >= 0 && cells[ci]) {
+    const center = cells[ci];
+    gain = {
+      r: clamp(expected.r / Math.max(18, center.r), 0.45, 2.2),
+      g: clamp(expected.g / Math.max(18, center.g), 0.45, 2.2),
+      b: clamp(expected.b / Math.max(18, center.b), 0.45, 2.2)
+    };
+  }
+  const result = cells.map(cell => nearestPalette(
+    clamp(cell.r * gain.r, 0, 255),
+    clamp(cell.g * gain.g, 0, 255),
+    clamp(cell.b * gain.b, 0, 255)
+  ));
+  if (ci >= 0) result[ci] = expectedColor;
+  return result;
+}
+function analyzeFace(letter, img) {
+  const size = Math.max(320, state.n * 80);
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!drawCover(ctx, img, size)) return;
+  const expected = faceExpectedColor(letter);
+  const cells = sampleCells(ctx, size, state.n);
+  faceData[letter] = classifyCells(cells, expected, state.n % 2 === 1 ? expected : undefined, state.n);
+}
+
+/* ---- 实时摄像头支持全阶 ---- */
+function firstUnfilledFace(afterLetter) {
+  const start = Math.max(0, FACE_DEFS.findIndex(f => f.letter === afterLetter));
+  const total = state.n * state.n;
+  for (let k = 0; k < FACE_DEFS.length; k++) {
+    const f = FACE_DEFS[(start + k) % FACE_DEFS.length];
+    if (faceData[f.letter].filter(v => v >= 0).length < total) return f.letter;
+  }
+  return null;
+}
+function openCamera() {
+  if (!cameraModal) return;
+  ensurePhotoData(state.n);
+  cameraModal.classList.remove('hidden');
+  cameraState.active = true;
+  buildCameraFaces();
+  const start = firstUnfilledFace('U') || 'U';
+  setCameraFace(start);
+  updatePhotoHead();
+  startCamera();
+}
+function updateCameraSample() {
+  if (!cameraState.active || !cameraVideo || cameraVideo.readyState < 2) return null;
+  const ctx = cameraScratch();
+  ctx.clearRect(0, 0, 300, 300);
+  if (!drawCover(ctx, cameraVideo, 300)) return null;
+  const expected = faceExpectedColor(cameraState.face);
+  const cells = sampleCells(ctx, 300, state.n);
+  const colors = classifyCells(cells, expected, state.n % 2 === 1 ? expected : undefined, state.n);
+  cameraState.colors = colors;
+  cameraState.cells = cells;
+  drawCameraOverlay(colors, cells);
+  return { colors, cells };
+}
+function cameraQuality(cells) {
+  const n = state.n;
+  if (!cells || cells.length !== n * n) return false;
+  let spread = 0;
+  let bright = 0;
+  for (const c of cells) {
+    spread += Math.min(120, c.spread || 0);
+    bright += (c.r + c.g + c.b) / 3;
+  }
+  spread /= cells.length;
+  bright /= cells.length;
+  const maxSpread = n >= 4 ? 58 : 46;
+  return bright > 28 && spread < maxSpread;
+}
+function captureCamera(auto) {
+  if (!cameraState.active) return;
+  const sample = updateCameraSample();
+  if (!sample) {
+    if (cameraStatus) cameraStatus.textContent = '还没有取到画面，等摄像头就绪再抓取';
+    return;
+  }
+  const face = cameraState.face;
+  const colors = sample.colors.slice();
+  const ci = photoCenterIndex(state.n);
+  if (ci >= 0) colors[ci] = faceExpectedColor(face);
+  faceData[face] = colors;
+
+  const snap = document.createElement('canvas');
+  snap.width = 300;
+  snap.height = 300;
+  const sctx = snap.getContext('2d');
+  drawCover(sctx, cameraVideo, 300);
+  faceImages[face] = snap;
+
+  renderFaceGrid(face);
+  drawFacePreview(face);
+  updatePhotoStatus(face);
+
+  cameraState.pauseUntil = Date.now() + 1400;
+  cameraState.stable = 0;
+  cameraState.lastColors = null;
+
+  const next = cameraAutoNext && cameraAutoNext.checked ? firstUnfilledFace(face) : null;
+  if (next) {
+    if (cameraStatus) cameraStatus.textContent = `已抓取 ${face} 面，转到 ${next} 面继续`;
+    showToast(`已抓取 ${face} 面，转到 ${next} 面`);
+    setTimeout(() => { if (cameraState.active) setCameraFace(next); }, 650);
+  } else {
+    const total = state.n * state.n;
+    const left = FACE_DEFS.filter(f => faceData[f.letter].filter(v => v >= 0).length < total).length;
+    if (cameraStatus) cameraStatus.textContent = left ? `已抓取 ${face} 面；还有 ${left} 面没完成` : '六面都已抓取，可以关闭窗口去应用';
+    showToast(`已抓取 ${face} 面`);
+  }
+}
+function drawCameraOverlay(colors, cells) {
+  if (!cameraOverlay) return;
+  const n = state.n;
+  const ctx = cameraOverlay.getContext('2d');
+  ctx.clearRect(0, 0, 300, 300);
+  const cell = 300 / n;
+  if (colors) {
+    for (let i = 0; i < n * n; i++) {
+      const r = Math.floor(i / n), c = i % n;
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = PALETTE[colors[i]] ? PALETTE[colors[i]].hex : '#ffffff';
+      ctx.fillRect(c * cell + 3, r * cell + 3, cell - 6, cell - 6);
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.strokeStyle = 'rgba(94,234,212,.85)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= n; i++) {
+    ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, 300); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(300, i * cell); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.18)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < n; i++) {
+    ctx.beginPath(); ctx.moveTo(i * cell + 4, 4); ctx.lineTo(i * cell + 4, 296); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(4, i * cell + 4); ctx.lineTo(296, i * cell + 4); ctx.stroke();
+  }
+}
+
+/* ---- 应用到 3D / 示例 ---- */
+function applyPhotoTo3D() {
+  if (editBlocked()) return;
+  const n = state.n;
+  ensurePhotoData(n);
+  const total = n * n;
+  let missing = 0;
+  const counts = new Array(6).fill(0);
+  pushHistory();
+  state.moveLog = [];
+  FACE_DEFS.forEach((f, fi) => {
+    const arr = faceData[f.letter];
+    for (let i = 0; i < total; i++) {
+      const v = arr[i];
+      state.facelets[f.base + i] = v;
+      if (v < 0) missing++;
+      else if (v >= 0 && v < 6) counts[v]++;
+    }
+  });
+  updateAllStickerColors();
+  updateProgress();
+  hideSolution();
+  switchTab('paint');
+  const bad = counts.filter(c => c !== total).length;
+  if (missing) {
+    setStatus(`已应用到 3D，但还有 ${missing} 格没识别；切回拍照页补色，或直接点 3D 贴纸修改。`, 'error');
+    showToast(`还有 ${missing} 格未识别`);
+  } else if (bad) {
+    setStatus(`已应用六面，但颜色数量不标准：${counts.map((c, i) => `${PALETTE[i].name}${c}`).join(' / ')}；请检查识别结果。`, 'error');
+    showToast('颜色数量不标准，请检查');
+  } else {
+    setStatus(`六面 ${n}×${n} 已应用到 3D；检查方向后点“${n >= 4 ? '按操作记录还原' : '校验并求解'}”。`, 'ok');
+    showToast('六面已填入 3D');
+  }
+}
+function loadPhotoDemo() {
+  if (editBlocked()) return;
+  const n = state.n;
+  const savedN = state.n;
+  const savedFacelets = state.facelets.slice();
+  state.n = n;
+  initFaceBases(n);
+  state.facelets = solvedFacelets(n);
+  const seq = buildScramble(n, n === 2 ? 12 : (n === 3 ? 20 : (n === 4 ? 40 : 50)));
+  seq.forEach(m => applyMoveToFacelets(m));
+  const target = state.facelets.slice();
+  ensurePhotoData(n);
+  FACE_DEFS.forEach((f, fi) => {
+    faceData[f.letter] = [];
+    for (let i = 0; i < n * n; i++) faceData[f.letter].push(target[fi * n * n + i]);
+    delete faceImages[f.letter];
+    renderFaceGrid(f.letter);
+    drawFacePreview(f.letter);
+    updatePhotoStatus(f.letter);
+  });
+  state.n = savedN;
+  initFaceBases(savedN);
+  state.facelets = savedFacelets;
+  showToast(`已填入 ${n}×${n} 示例六面，可以点“应用到 3D”`);
+}
+
+/* ---- 阶数切换时保留各阶拍照数据 ---- */
+const baseSetCubeOrderV12 = setCubeOrder;
+setCubeOrder = function (n) {
+  n = Number(n);
+  if (![2, 3, 4, 5].includes(n) || n === state.n) return;
+  if (state.playing || state.moveBusy) { showToast('动画进行中，等它走完再换阶数'); return; }
+  const prev = state.n;
+  stashPhotoBoard();
+  baseSetCubeOrderV12(n);
+  if (state.n !== prev) {
+    ensurePhotoData(n);
+    buildPhotoUI();
+    updatePhotoAvailability();
+    updatePhotoHead();
+    resetTimer();
+  }
+};
+function updatePhotoAvailability() {
+  const tab = document.querySelector('.tab[data-tab="photo"]');
+  const panel = $('tab-photo');
+  if (tab) tab.classList.remove('hidden');
+  if (!panel) return;
+  if (panel.classList.contains('active')) buildPhotoUI();
+}
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+  if (name === 'paint') setTimeout(resize, 30);
+  if (name === 'photo') {
+    ensurePhotoData(state.n);
+    buildPhotoUI();
+    updatePhotoHead();
+  }
+}
+
+/* ---- 增强检查 ---- */
+function checkCubeColors() {
+  const n = state.n;
+  const total = faceletTotal();
+  const area = faceArea();
+  const missing = state.facelets.filter(v => v < 0).length;
+  const counts = new Array(6).fill(0);
+  state.facelets.forEach(v => { if (v >= 0 && v < 6) counts[v]++; });
+  const issues = [];
+  const notes = [];
+  if (missing) issues.push(`还有 ${missing} 格未上色`);
+  counts.forEach((c, i) => { if (c !== area) issues.push(`${PALETTE[i].name}色 ${c}/${area} 格`); });
+  if (n % 2 === 1) {
+    const centers = FACE_DEFS.map((f, i) => state.facelets[centerFacelet(i)]);
+    if (new Set(centers).size !== 6) issues.push('六个中心不是六种不同颜色');
+  }
+  if (!issues.length && n === 2) {
+    try {
+      let c = build2x2As3x3(false);
+      let cube = Cube.fromString(c.str);
+      if (cube.cornerParity && cube.cornerParity() === 1) {
+        c = build2x2As3x3(true);
+        cube = Cube.fromString(c.str);
+      }
+    } catch (e) { issues.push('2×2 角块组合或朝向不合法：' + (e && e.message ? e.message : '无法解析')); }
+  }
+  if (!issues.length && n === 3) {
+    const v = buildFaceletString();
+    if (!v.ok) issues.push(v.msg);
+  }
+  if (!issues.length && state.moveLog.length) {
+    let test = state.facelets.slice();
+    for (let i = state.moveLog.length - 1; i >= 0; i--) test = permuteFacelets(test, invertMove(state.moveLog[i]));
+    if (!isVisuallySolved(test)) issues.push('转动记录与当前状态不匹配：中途改过色或导入了外部状态，原路还原会失败');
+    else notes.push(`转动记录可逆验通过（${state.moveLog.length} 步）`);
+  }
+  if (!issues.length && n >= 4 && !state.moveLog.length) {
+    notes.push('颜色数量正确；4×4/5×5 任意上色暂不能自动求解，可粘贴打乱公式后再原路还原');
+  }
+  if (issues.length) {
+    setStatus(`检查发现 ${issues.length} 个问题：` + issues.join('；') + '。', 'error');
+    showToast('配色还有问题');
+    return false;
+  }
+  if (n >= 4 && !state.moveLog.length) {
+    setStatus(`检查通过：六面颜色数量正确。${state.n}×${state.n} 需要先“随机打乱”或粘贴公式生成转动记录，才能按记录原路还原。`, 'ok');
+  } else {
+    setStatus(`检查通过：${notes.length ? notes.join('；') + '。' : '六面颜色数量正确。'}可以点“${solveBtn.textContent}”。`, 'ok');
+  }
+  showToast('配色检查通过');
+  return true;
+}
+
+/* ---- 计时/公式 UI 绑定与启动 ---- */
+const baseManualTurnV12 = manualTurn;
+manualTurn = async function (move) {
+  if (!isVisuallySolved(state.facelets)) startTimer();
+  await baseManualTurnV12(move);
+  maybeStopTimer();
+};
+const baseLoadDemoV12 = loadDemo;
+loadDemo = function () {
+  baseLoadDemoV12();
+  if (state.n === 3) { resetTimer(); startTimer(); }
+};
+const basePlaySolutionV12 = playSolution;
+playSolution = async function () {
+  await basePlaySolutionV12();
+  maybeStopTimer();
+};
+const baseJumpToStepV12 = jumpToStep;
+jumpToStep = async function (target, opts) {
+  await baseJumpToStepV12(target, opts);
+  maybeStopTimer();
+};
+const baseHandleSolveV12 = handleSolve;
+handleSolve = async function () {
+  if (!isVisuallySolved(state.facelets)) startTimer();
+  await baseHandleSolveV12();
+};
+const baseLoadSolvedV12 = loadSolved;
+loadSolved = function () { baseLoadSolvedV12(); resetTimer(); };
+const baseClearPaintV12 = clearPaint;
+clearPaint = function () { baseClearPaintV12(); resetTimer(); };
+
+let v12Bound = false;
+function bindV12UI() {
+  if (v12Bound) return;
+  v12Bound = true;
+  const apply = $('applyScramble');
+  if (apply) apply.addEventListener('click', applyScrambleFormula);
+  const input = $('scrambleInput');
+  if (input) input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); applyScrambleFormula(); }
+  });
+  const timer = $('timerPill');
+  if (timer) timer.addEventListener('click', () => { if (timerRunning) stopTimer(); else resetTimer(); });
+  updateTimerDisplay();
+  updatePhotoHead();
+}
+const baseBootV12 = boot;
+boot = function () {
+  baseBootV12();
+  bindV12UI();
+  ensurePhotoData(state.n);
+  buildPhotoUI();
+  updatePhotoAvailability();
+  updatePhotoHead();
+  resetTimer();
+  window.__cubeDebug.ver = CUBE_VER;
+  window.__cubeDebug.parseScrambleFormula = parseScrambleFormula;
+  window.__cubeDebug.startTimer = startTimer;
+  window.__cubeDebug.stopTimer = stopTimer;
+  window.__cubeDebug.photoData = faceData;
+};
+window.__cubeDebug.ver = CUBE_VER;
+window.__cubeDebug.parseScrambleFormula = parseScrambleFormula;
+window.__cubeDebug.startTimer = startTimer;
+window.__cubeDebug.stopTimer = stopTimer;
+window.__cubeDebug.photoData = faceData;
+
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
