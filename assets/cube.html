@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b14">
-<title>魔方还原器 · 3×3 原型</title>
+<title>魔方模拟器 · 2×2 / 3×3 / 4×4 / 5×5</title>
 <style>
 :root{
   --bg:#060a12;--bg2:#0b1220;--panel:rgba(17,24,39,.82);--panel2:rgba(12,18,30,.9);
@@ -36,6 +36,15 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
 .sub{margin:8px 0 0;color:var(--muted);font-size:13px;letter-spacing:.01em}
 .progress-pill{white-space:nowrap;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--text);padding:9px 13px;border-radius:999px;font-size:13px;font-weight:650;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .progress-pill.done{border-color:rgba(94,234,212,.45);background:rgba(94,234,212,.12);color:var(--accent)}
+.order-bar{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}
+.order-bar span{font-size:11px;color:var(--muted2);letter-spacing:.08em;margin-right:2px}
+.order-btn{appearance:none;border:1px solid var(--line2);background:rgba(255,255,255,.045);color:var(--muted);border-radius:10px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;transition:.16s}
+.order-btn:hover{color:var(--text);border-color:rgba(94,234,212,.35)}
+.order-btn.active{border-color:rgba(94,234,212,.55);background:rgba(94,234,212,.14);color:var(--accent);box-shadow:0 0 0 1px rgba(94,234,212,.12)}
+.layer-row{display:flex;align-items:center;gap:8px;margin:10px 0 2px;color:var(--muted);font-size:11.5px}
+.layer-row label{white-space:nowrap;color:var(--muted2);letter-spacing:.06em}
+.layer-row select{min-width:0;flex:1;height:33px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.045);color:var(--text);padding:0 9px;font-size:12px;outline:none}
+.layer-row select:focus{border-color:rgba(94,234,212,.5)}
 .tabs{display:flex;gap:8px;padding:5px;border:1px solid var(--line);background:rgba(255,255,255,.035);border-radius:16px;width:max-content;max-width:100%;margin-bottom:16px}
 .tab{appearance:none;border:0;background:transparent;color:var(--muted);padding:10px 18px;border-radius:12px;font-size:14px;font-weight:650;cursor:pointer;transition:.18s}
 .tab.active{background:linear-gradient(180deg,rgba(94,234,212,.2),rgba(94,234,212,.09));color:var(--accent);box-shadow:inset 0 0 0 1px rgba(94,234,212,.25)}
@@ -237,11 +246,18 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
 <div class="app">
   <header class="topbar">
     <div>
-      <h1>魔方还原器 <span class="ver">3×3</span></h1>
-      <p class="sub">点选上色 · 六面拍照 · 手动转层 · 合法性校验 · 3D 动画步骤 · v5.5.34</p>
+      <h1>魔方模拟器 <span class="ver" id="orderBadge">3×3</span></h1>
+      <p class="sub">二阶 / 三阶 / 四阶 / 五阶 · 点选上色 · 手动转层 · 3D 动画 · v5.5.44</p>
     </div>
     <div class="progress-pill" id="progressPill">已填 6/54</div>
   </header>
+  <div class="order-bar" role="group" aria-label="选择魔方阶数">
+    <span>阶数</span>
+    <button class="order-btn" type="button" data-order="2">2×2</button>
+    <button class="order-btn active" type="button" data-order="3">3×3</button>
+    <button class="order-btn" type="button" data-order="4">4×4</button>
+    <button class="order-btn" type="button" data-order="5">5×5</button>
+  </div>
 
   <nav class="tabs" aria-label="输入方式">
     <button class="tab active" type="button" data-tab="paint">3D 上色</button>
@@ -293,7 +309,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
           <div class="panel">
             <div class="panel-title">颜色</div>
             <div class="palette" id="palette"></div>
-            <div class="palette-note">先点颜色再点贴纸；选“循环”时每点一次换一色。长按贴纸可直接弹六色板。</div>
+            <div class="palette-note">先点颜色再点贴纸；选“循环”时每点一次换一色。长按贴纸可直接弹六色板。阶数越高格子越多，可双指或滚轮缩放。</div>
           </div>
 
           <div class="panel">
@@ -306,9 +322,9 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
               <button class="btn" type="button" id="randomBtn">随机打乱</button>
               <button class="btn" type="button" id="solvedBtn">复原态</button>
             </div>
-            <label class="switch"><input type="checkbox" id="customCenters"> 自定义中心块</label>
-            <div class="hint" id="paintHint">中心块默认锁定；勾选后可改中心色。六个中心必须是六种不同颜色。</div>
-            <div class="scheme-box">
+            <label class="switch" id="centerTools"><input type="checkbox" id="customCenters"> 自定义中心块</label>
+            <div class="hint" id="paintHint">中心块默认锁定；勾选后可改中心色。偶数阶没有单中心块，勾选后六面中心区也可改色。</div>
+            <div class="scheme-box" id="schemeBox">
               <div class="panel-title" style="margin-bottom:2px">配色方案</div>
               <div class="scheme-row">
                 <select id="schemeSelect" aria-label="配色方案"><option value="">标准配色</option></select>
@@ -333,6 +349,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
                 <button class="mini" type="button" data-turn-mode="ccw">逆 90°</button>
                 <button class="mini" type="button" data-turn-mode="180">180°</button>
               </div>
+              <div class="layer-row"><label for="layerSelect">转动层</label><select id="layerSelect" aria-label="选择转动的层"><option value="0">外层</option></select></div>
               <div class="turn-grid" role="group" aria-label="选择要转动的层">
                 <button class="turn-btn" type="button" data-face="U"><b>U</b><small>上层</small></button>
                 <button class="turn-btn" type="button" data-face="R"><b>R</b><small>右层</small></button>
@@ -341,12 +358,12 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
                 <button class="turn-btn" type="button" data-face="L"><b>L</b><small>左层</small></button>
                 <button class="turn-btn" type="button" data-face="B"><b>B</b><small>后层</small></button>
               </div>
-              <div class="hint">点一层立即转动，会同步 3D 与求解状态；桌面可按 U/D/R/L/F/B，Shift+字母反转。</div>
+              <div class="hint" id="turnHint">先选“转动层”，再点一层立即转动；桌面可按 U/D/R/L/F/B，Shift+字母反转。</div>
             </div>
           </details>
 
           <button class="primary" type="button" id="solveBtn">校验并求解</button>
-          <div class="status" id="status">先把中心块以外的 48 格涂满，再点“校验并求解”。</div>
+          <div class="status" id="status">先把中心块以外的格子涂满，再点“校验并求解”。</div>
         </aside>
       </div>
     </section>
@@ -355,7 +372,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
       <div class="photo-head">
         <div>
           <h2>六面拍照录入</h2>
-          <p>每个面拍一张。尽量正对、光线均匀、让色块占满画面；自动识别后，点 3×3 格子可以逐格改色。方向对不上就点“旋转此面”。</p>
+          <p>每个面拍一张。尽量正对、光线均匀、让色块占满画面；自动识别后，点 3×3 格子可以逐格改色（拍照录入仅支持 3×3）。方向对不上就点“旋转此面”。</p>
         </div>
         <button class="btn" type="button" id="openCamera">实时扫描</button>
       </div>
@@ -2470,7 +2487,6 @@ const FACE_DEFS = [
   { letter: 'L', color: 3, name: '左 · 橙', base: 36, hint: '左=后 右=前' },
   { letter: 'B', color: 4, name: '后 · 蓝', base: 45, hint: '左=右 右=左' }
 ];
-const CENTER_INDICES = [4, 13, 22, 31, 40, 49];
 const MOVE_BASE = {
   U: { axis: 'y', layer: 1, sign: -1, label: '上层' },
   D: { axis: 'y', layer: -1, sign: 1, label: '下层' },
@@ -2479,29 +2495,37 @@ const MOVE_BASE = {
   F: { axis: 'z', layer: 1, sign: -1, label: '前层' },
   B: { axis: 'z', layer: -1, sign: 1, label: '后层' }
 };
-const SOLVED_FACELETS = (() => {
-  const a = new Array(54).fill(-1);
-  FACE_DEFS.forEach(f => { for (let i = 0; i < 9; i++) a[f.base + i] = f.color; });
+function initFaceBases(n) {
+  const area = n * n;
+  FACE_DEFS.forEach((f, i) => { f.base = i * area; });
+}
+function solvedFacelets(n) {
+  initFaceBases(n);
+  const a = new Array(6 * n * n).fill(-1);
+  FACE_DEFS.forEach(f => { for (let i = 0; i < n * n; i++) a[f.base + i] = f.color; });
   return a;
-})();
+}
 
 /* ============ 状态 ============ */
 const state = {
+  n: 3,
   facelets: new Array(54).fill(-1),
+  boards: {},
+  moveLog: [],
   customCenters: false,
   activeColor: null,
   history: [],
   redo: [],
   turnMode: 'cw',
   solution: [],
-  solverCube: null,
   solutionStartString: '',
   solutionStartFacelets: null,
   letterToColor: {},
   playing: false,
   playIndex: 0,
   moveBusy: false,
-  pickerTarget: null
+  pickerTarget: null,
+  turnDepth: 0
 };
 const cameraState = {
   face: 'U',
@@ -2515,7 +2539,8 @@ const cameraState = {
   torch: false,
   snapshot: null
 };
-FACE_DEFS.forEach(f => { state.facelets[f.base + 4] = f.color; });
+initFaceBases(state.n);
+state.facelets = solvedFacelets(state.n);
 
 /* ============ DOM ============ */
 const $ = id => document.getElementById(id);
@@ -2560,7 +2585,20 @@ function setStatus(msg, type = '') {
   statusEl.textContent = msg;
   statusEl.className = 'status' + (type ? ' ' + type : '');
 }
-function isCenter(facelet) { return CENTER_INDICES.includes(facelet); }
+function faceArea(n = state.n) { return n * n; }
+function faceletTotal(n = state.n) { return 6 * n * n; }
+function centerFacelet(faceIndex, n = state.n) {
+  const c = Math.floor(n / 2);
+  return faceIndex * n * n + c * n + c;
+}
+function isCenter(facelet) {
+  const n = state.n;
+  if (n % 2 === 0) return false;
+  const area = n * n;
+  const local = ((facelet % area) + area) % area;
+  const c = (n - 1) / 2;
+  return Math.floor(local / n) === c && local % n === c;
+}
 function colorHex(id) { return id >= 0 && PALETTE[id] ? PALETTE[id].hex : UNPAINTED; }
 
 /* ============ 调色板 ============ */
@@ -2602,6 +2640,8 @@ function updatePaletteActive() {
 let renderer, scene, camera, cubeGroup;
 let cubies = [];
 let stickers = [];
+let sharedBoxGeo = null;
+let sharedBoxMat = null;
 let raycaster, pointerNdc;
 let dragging = null;
 let longPressTimer = null;
@@ -2622,15 +2662,36 @@ function roundedRectGeometry(w, h, r) {
   s.quadraticCurveTo(x, y, x + r, y);
   return new THREE.ShapeGeometry(s, 8);
 }
-const STICKER_GEOM = roundedRectGeometry(0.84, 0.84, 0.085);
+let STICKER_GEOM = null;
+let CUBIE_SIZE = 0.955;
+function ensureStickerGeom() {
+  if (STICKER_GEOM) STICKER_GEOM.dispose();
+  STICKER_GEOM = roundedRectGeometry(CUBIE_SIZE * 0.88, CUBIE_SIZE * 0.88, CUBIE_SIZE * 0.088);
+}
 
-function faceletIndexFor(x, y, z, nx, ny, nz) {
-  if (ny === 1) return (z + 1) * 3 + (x + 1);
-  if (nx === 1) return 9 + (1 - y) * 3 + (1 - z);
-  if (nz === 1) return 18 + (1 - y) * 3 + (x + 1);
-  if (ny === -1) return 27 + (1 - z) * 3 + (x + 1);
-  if (nx === -1) return 36 + (1 - y) * 3 + (z + 1);
-  return 45 + (1 - y) * 3 + (1 - x);
+function faceletIndexFor(x, y, z, nx, ny, nz, n = state.n) {
+  const area = n * n;
+  const top = n - 1;
+  if (ny === 1) return z * n + x;
+  if (nx === 1) return area + (top - y) * n + (top - z);
+  if (nz === 1) return 2 * area + (top - y) * n + x;
+  if (ny === -1) return 3 * area + (top - z) * n + x;
+  if (nx === -1) return 4 * area + (top - y) * n + z;
+  return 5 * area + (top - y) * n + (top - x);
+}
+function faceletGeometry(idx, n = state.n) {
+  const area = n * n;
+  const face = Math.floor(idx / area);
+  const local = idx % area;
+  const row = Math.floor(local / n);
+  const col = local % n;
+  const top = n - 1;
+  if (face === 0) return { x: col, y: top, z: row, n: [0, 1, 0] };
+  if (face === 1) return { x: top, y: top - row, z: top - col, n: [1, 0, 0] };
+  if (face === 2) return { x: col, y: top - row, z: top, n: [0, 0, 1] };
+  if (face === 3) return { x: col, y: 0, z: top - row, n: [0, -1, 0] };
+  if (face === 4) return { x: 0, y: top - row, z: col, n: [-1, 0, 0] };
+  return { x: top - col, y: top - row, z: 0, n: [0, 0, -1] };
 }
 
 function initThree() {
@@ -2670,9 +2731,9 @@ function buildCubeMeshes() {
   if (cubeGroup) {
     scene.remove(cubeGroup);
     cubeGroup.traverse(o => {
-      if (o.isMesh && o.geometry && o.geometry !== STICKER_GEOM) o.geometry.dispose();
-      if (o.isMesh && o.material && Array.isArray(o.material)) o.material.forEach(m => m.dispose());
-      if (o.isMesh && o.material && !Array.isArray(o.material)) o.material.dispose();
+      if (!o.isMesh) return;
+      if (o.geometry && o.geometry !== STICKER_GEOM && o.geometry !== sharedBoxGeo) o.geometry.dispose();
+      if (o.material && !Array.isArray(o.material) && o.material !== sharedBoxMat) o.material.dispose();
     });
   }
   cubeGroup = new THREE.Group();
@@ -2680,11 +2741,18 @@ function buildCubeMeshes() {
   cubies = [];
   stickers = [];
 
-  const size = 1.0;
-  const cubieSize = 0.955;
-  const boxGeo = new THREE.BoxGeometry(cubieSize, cubieSize, cubieSize);
-  const boxMat = new THREE.MeshStandardMaterial({ color: 0x0a0f19, roughness: 0.6, metalness: 0.12 });
-  const offset = cubieSize / 2 + 0.002;
+  const n = state.n;
+  const span = 3.0;
+  const cell = span / n;
+  CUBIE_SIZE = cell * 0.955;
+  ensureStickerGeom();
+  const cubieSize = CUBIE_SIZE;
+  if (sharedBoxGeo) sharedBoxGeo.dispose();
+  sharedBoxGeo = new THREE.BoxGeometry(cubieSize, cubieSize, cubieSize);
+  const boxGeo = sharedBoxGeo;
+  const boxMat = sharedBoxMat || (sharedBoxMat = new THREE.MeshStandardMaterial({ color: 0x0a0f19, roughness: 0.6, metalness: 0.12 }));
+  const offset = cubieSize / 2 + Math.min(0.002, cell * 0.004);
+  const half = (n - 1) / 2;
   const faces = [
     { n: [0, 1, 0], pos: [0, offset, 0], rot: [-Math.PI / 2, 0, 0] },
     { n: [0, -1, 0], pos: [0, -offset, 0], rot: [Math.PI / 2, 0, 0] },
@@ -2694,21 +2762,22 @@ function buildCubeMeshes() {
     { n: [0, 0, -1], pos: [0, 0, -offset], rot: [0, Math.PI, 0] }
   ];
 
-  for (let x = -1; x <= 1; x++) {
-    for (let y = -1; y <= 1; y++) {
-      for (let z = -1; z <= 1; z++) {
-        if (x === 0 && y === 0 && z === 0) continue;
+  for (let x = 0; x < n; x++) {
+    for (let y = 0; y < n; y++) {
+      for (let z = 0; z < n; z++) {
+        const interior = x > 0 && x < n - 1 && y > 0 && y < n - 1 && z > 0 && z < n - 1;
+        if (interior) continue;
         const cubie = new THREE.Mesh(boxGeo, boxMat);
-        cubie.position.set(x * size, y * size, z * size);
+        cubie.position.set((x - half) * cell, (y - half) * cell, (z - half) * cell);
         cubie.userData = { x, y, z };
         cubeGroup.add(cubie);
         cubies.push(cubie);
 
         for (const f of faces) {
-          if (f.n[0] !== 0 && x !== f.n[0]) continue;
-          if (f.n[1] !== 0 && y !== f.n[1]) continue;
-          if (f.n[2] !== 0 && z !== f.n[2]) continue;
-          const idx = faceletIndexFor(x, y, z, f.n[0], f.n[1], f.n[2]);
+          if (f.n[0] !== 0 && x !== (f.n[0] > 0 ? n - 1 : 0)) continue;
+          if (f.n[1] !== 0 && y !== (f.n[1] > 0 ? n - 1 : 0)) continue;
+          if (f.n[2] !== 0 && z !== (f.n[2] > 0 ? n - 1 : 0)) continue;
+          const idx = faceletIndexFor(x, y, z, f.n[0], f.n[1], f.n[2], n);
           const mat = new THREE.MeshStandardMaterial({
             color: new THREE.Color(colorHex(state.facelets[idx])),
             roughness: 0.38,
@@ -2725,8 +2794,8 @@ function buildCubeMeshes() {
     }
   }
   updateAllStickerColors();
+  updateHistoryButtons();
 }
-
 function updateAllStickerColors() {
   for (const s of stickers) {
     const idx = s.userData.facelet;
@@ -2865,8 +2934,15 @@ function editBlocked() {
   }
   return false;
 }
+function historySnapshot() {
+  return { facelets: state.facelets.slice(), moveLog: state.moveLog.slice() };
+}
+function restoreHistorySnapshot(snap) {
+  state.facelets = snap.facelets.slice();
+  state.moveLog = snap.moveLog.slice();
+}
 function pushHistory() {
-  state.history.push(state.facelets.slice());
+  state.history.push(historySnapshot());
   if (state.history.length > 80) state.history.shift();
   state.redo = [];
   updateHistoryButtons();
@@ -2885,6 +2961,7 @@ function paintSticker(facelet, colorId) {
     return;
   }
   pushHistory();
+  state.moveLog = [];
   state.facelets[facelet] = colorId;
   updateAllStickerColors();
   updateProgress();
@@ -2903,9 +2980,9 @@ function cycleSticker(sticker) {
 function undo() {
   if (editBlocked()) return;
   if (!state.history.length) { showToast('没有可撤销的操作'); return; }
-  state.redo.push(state.facelets.slice());
+  state.redo.push(historySnapshot());
   if (state.redo.length > 80) state.redo.shift();
-  state.facelets = state.history.pop();
+  restoreHistorySnapshot(state.history.pop());
   updateAllStickerColors();
   updateProgress();
   hideSolution();
@@ -2915,9 +2992,9 @@ function undo() {
 function redo() {
   if (editBlocked()) return;
   if (!state.redo.length) { showToast('没有可重做的操作'); return; }
-  state.history.push(state.facelets.slice());
+  state.history.push(historySnapshot());
   if (state.history.length > 80) state.history.shift();
-  state.facelets = state.redo.pop();
+  restoreHistorySnapshot(state.redo.pop());
   updateAllStickerColors();
   updateProgress();
   hideSolution();
@@ -2927,24 +3004,29 @@ function redo() {
 function clearPaint() {
   if (editBlocked()) return;
   pushHistory();
-  for (let i = 0; i < 54; i++) state.facelets[i] = -1;
-  FACE_DEFS.forEach(f => { state.facelets[f.base + 4] = f.color; });
+  state.facelets = new Array(faceletTotal()).fill(-1);
+  state.moveLog = [];
+  if (state.n % 2 === 1) {
+    FACE_DEFS.forEach((f, i) => { state.facelets[centerFacelet(i)] = f.color; });
+  }
   updateAllStickerColors();
   updateProgress();
   hideSolution();
-  showToast('已清空，只保留中心块');
+  showToast(state.n % 2 === 1 ? '已清空，只保留中心块' : '已清空所有贴纸，请重新上色');
 }
 function loadSolved() {
   if (editBlocked()) return;
   pushHistory();
-  state.facelets = SOLVED_FACELETS.slice();
+  state.facelets = solvedFacelets(state.n);
+  state.moveLog = [];
   updateAllStickerColors();
   updateProgress();
   hideSolution();
-  setStatus('已填入一个复原态。可以点“校验并求解”看求解器识别。', 'ok');
+  setStatus(state.n >= 4 ? '已填入一个复原态。随机打乱或手动转动后，可用“按操作记录还原”退回。' : '已填入一个复原态。可以点“校验并求解”看求解器识别。', 'ok');
 }
 function loadDemo() {
   if (editBlocked()) return;
+  if (state.n !== 3) { loadRandom(); return; }
   if (typeof Cube === 'undefined') { showToast('求解库未加载'); return; }
   state.customCenters = false;
   $('customCenters').checked = false;
@@ -2953,6 +3035,7 @@ function loadDemo() {
   const letterToColor = { U: 0, R: 2, F: 5, D: 1, L: 3, B: 4 };
   pushHistory();
   for (let i = 0; i < 54; i++) state.facelets[i] = letterToColor[str[i]];
+  state.moveLog = [];
   updateAllStickerColors();
   updateProgress();
   hideSolution();
@@ -2960,33 +3043,38 @@ function loadDemo() {
 }
 function loadRandom() {
   if (editBlocked()) return;
-  if (typeof Cube === 'undefined') { showToast('求解库未加载'); return; }
   const faces = ['U', 'R', 'F', 'D', 'L', 'B'];
   const suffixes = ['', "'", '2'];
   const seq = [];
   let last = '';
-  for (let i = 0; i < 20; i++) {
-    let f = faces[Math.floor(Math.random() * faces.length)];
-    while (f === last) f = faces[Math.floor(Math.random() * faces.length)];
-    last = f;
-    seq.push(f + suffixes[Math.floor(Math.random() * suffixes.length)]);
+  const count = state.n === 2 ? 12 : (state.n === 3 ? 20 : 32);
+  for (let i = 0; i < count; i++) {
+    let face = faces[Math.floor(Math.random() * faces.length)];
+    let depth = 0;
+    if (state.n >= 4 && Math.random() < 0.42) depth = Math.floor(Math.random() * (state.n - 1)) + 1;
+    let key = face + '_' + depth;
+    while (key === last) {
+      face = faces[Math.floor(Math.random() * faces.length)];
+      key = face + '_' + depth;
+    }
+    last = key;
+    seq.push(moveToken(face, depth, suffixes[Math.floor(Math.random() * suffixes.length)]));
   }
-  const c = new Cube().move(seq.join(' '));
-  const str = c.asString();
-  const letterToColor = {};
-  FACE_DEFS.forEach(f => { letterToColor[f.letter] = state.facelets[f.base + 4]; });
   pushHistory();
-  for (let i = 0; i < 54; i++) state.facelets[i] = letterToColor[str[i]];
+  state.facelets = solvedFacelets(state.n);
+  state.moveLog = [];
+  seq.forEach(m => { applyMoveToFacelets(m); state.moveLog.push(m); });
   updateAllStickerColors();
   updateProgress();
   hideSolution();
-  setStatus(`已随机打乱 20 步：${seq.join(' ')}。点“校验并求解”。`, 'ok');
-  showToast('已随机打乱，可以求解');
+  setStatus(`已随机打乱 ${seq.length} 步。${state.n >= 4 ? '点“按操作记录还原”可原路退回。' : '点“校验并求解”。'}`, 'ok');
+  showToast('已随机打乱');
 }
 function updateProgress() {
+  const total = faceletTotal();
   const filled = state.facelets.filter(v => v >= 0).length;
-  progressPill.textContent = `已填 ${filled}/54`;
-  progressPill.classList.toggle('done', filled === 54);
+  progressPill.textContent = `已填 ${filled}/${total}`;
+  progressPill.classList.toggle('done', filled === total);
 }
 
 
@@ -3027,12 +3115,13 @@ function renderSchemeOptions(selected) {
   else sel.value = '';
 }
 function currentCenters() {
-  return FACE_DEFS.map(f => state.facelets[f.base + 4]);
+  return FACE_DEFS.map((f, i) => state.facelets[centerFacelet(i)]);
 }
 function applyCenterScheme(colors, custom) {
   if (editBlocked()) return false;
   pushHistory();
-  FACE_DEFS.forEach((f, i) => { state.facelets[f.base + 4] = colors[i]; });
+  state.moveLog = [];
+  FACE_DEFS.forEach((f, i) => { state.facelets[centerFacelet(i)] = colors[i]; });
   state.customCenters = !!custom;
   const cb = $('customCenters');
   if (cb) cb.checked = state.customCenters;
@@ -3079,11 +3168,105 @@ function applySelectedScheme() {
   if (applyCenterScheme(s.colors, true)) showToast('已套用方案：' + name);
 }
 
+/* ============ 转层记号 ============ */
+function moveToken(face, depth = 0, suffix = '') {
+  if (depth > 0) return face + '_' + depth + (suffix ? '.' + suffix : '');
+  return face + suffix;
+}
+function parseMove(move) {
+  if (move && typeof move === 'object') return move;
+  const text = String(move).trim();
+  const face = text[0];
+  if (!MOVE_BASE[face]) return null;
+  const rest = text.slice(1);
+  if (rest.startsWith('_')) {
+    const m = rest.match(/^_(\d+)(?:\.([2']))?$/);
+    if (!m) return null;
+    return { face, depth: Number(m[1]), suffix: m[2] || '' };
+  }
+  if (!/^[2']?$/.test(rest)) return null;
+  return { face, depth: 0, suffix: rest };
+}
+function layerFor(face, depth, n = state.n) {
+  if (face === 'U' || face === 'R' || face === 'F') return n - 1 - depth;
+  return depth;
+}
+function rotateVector(v, axis, angle) {
+  const cos = Math.round(Math.cos(angle));
+  const sin = Math.round(Math.sin(angle));
+  const { x, y, z } = v;
+  if (axis === 'x') return { x, y: y * cos - z * sin, z: y * sin + z * cos };
+  if (axis === 'y') return { x: x * cos + z * sin, y, z: -x * sin + z * cos };
+  return { x: x * cos - y * sin, y: x * sin + y * cos, z };
+}
+function movePermutation(move) {
+  const info = moveAngle(move);
+  if (!info) return null;
+  const n = state.n;
+  const total = faceletTotal(n);
+  const map = new Int32Array(total).fill(-1);
+  for (let i = 0; i < total; i++) {
+    const g = faceletGeometry(i, n);
+    if (g[info.base.axis] !== info.layer) continue;
+    const ctr = (n - 1) / 2;
+    const p0 = rotateVector({ x: g.x - ctr, y: g.y - ctr, z: g.z - ctr }, info.base.axis, info.angle);
+    const p = { x: Math.round(p0.x + ctr), y: Math.round(p0.y + ctr), z: Math.round(p0.z + ctr) };
+    const nv = rotateVector({ x: g.n[0], y: g.n[1], z: g.n[2] }, info.base.axis, info.angle);
+    map[i] = faceletIndexFor(p.x, p.y, p.z, Math.round(nv.x), Math.round(nv.y), Math.round(nv.z), n);
+  }
+  return map;
+}
+function permuteFacelets(facelets, move) {
+  const map = movePermutation(move);
+  if (!map) return facelets.slice();
+  const out = facelets.slice();
+  for (let from = 0; from < map.length; from++) {
+    const to = map[from];
+    if (to >= 0) out[to] = facelets[from];
+  }
+  return out;
+}
+function applyMoveToFacelets(move) {
+  const map = movePermutation(move);
+  if (!map) return;
+  const old = state.facelets.slice();
+  const out = old.slice();
+  for (let i = 0; i < map.length; i++) if (map[i] >= 0) out[map[i]] = old[i];
+  state.facelets = out;
+}
+function invertMove(move) {
+  const m = parseMove(move);
+  if (!m) return move;
+  let suffix = m.suffix === "'" ? '' : (m.suffix === '2' ? '2' : "'");
+  return moveToken(m.face, m.depth, suffix);
+}
+function populateLayerSelect() {
+  const sel = $('layerSelect');
+  if (!sel) return;
+  const n = state.n;
+  const cur = Math.min(state.turnDepth, n - 1);
+  sel.innerHTML = '';
+  for (let d = 0; d < n; d++) {
+    const o = document.createElement('option');
+    o.value = String(d);
+    if (d === 0) o.textContent = '外层';
+    else if (n === 3) o.textContent = '中层';
+    else o.textContent = `第 ${d + 1} 层`;
+    sel.appendChild(o);
+  }
+  state.turnDepth = cur;
+  sel.value = String(cur);
+}
+
 /* ============ 手动转层 ============ */
 const TURN_MODE_TEXT = { cw: '顺 90°', ccw: '逆 90°', '180': '180°' };
 function setTurnMode(mode) {
   if (!TURN_MODE_TEXT[mode]) return;
   state.turnMode = mode;
+  const layerSelect = $('layerSelect');
+  if (layerSelect) layerSelect.addEventListener('change', () => {
+    state.turnDepth = Number(layerSelect.value) || 0;
+  });
   document.querySelectorAll('[data-turn-mode]').forEach(b => {
     b.classList.toggle('active', b.dataset.turnMode === mode);
   });
@@ -3095,7 +3278,8 @@ function moveForTurn(face) {
   return face;
 }
 async function manualTurn(move) {
-  if (!MOVE_BASE[move[0]]) return;
+  const parsed = parseMove(move);
+  if (!parsed || !MOVE_BASE[parsed.face]) return;
   if (state.playing || state.moveBusy) {
     showToast('动画进行中，先暂停或等它走完');
     return;
@@ -3107,37 +3291,43 @@ async function manualTurn(move) {
   const info = moveLabel(move);
   try {
     await doMove(move, 220);
-    setStatus(`已手动转动 ${move}（${info.label}${info.how}）。继续转动或点“校验并求解”。`, '');
-    showToast(`已转动 ${move}`);
+    state.moveLog.push(move);
+    setStatus(`已手动转动 ${info.title}（${info.label}${info.how}）。继续转动或点“${state.n >= 4 ? '按操作记录还原' : '校验并求解'}”。`, '');
+    showToast(`已转动 ${info.title}`);
   } finally {
     state.moveBusy = false;
     updatePlayProgress();
   }
 }
 function manualTurnFace(face) {
-  manualTurn(moveForTurn(face));
+  manualTurn(moveToken(face, state.turnDepth, moveForTurn(face).slice(1)));
 }
 
 /* ============ 校验 / 求解 ============ */
 function isVisuallySolved(facelets) {
+  const area = faceArea();
   return FACE_DEFS.every(f => {
     const c = facelets[f.base];
     if (c < 0) return false;
-    for (let i = 1; i < 9; i++) if (facelets[f.base + i] !== c) return false;
+    for (let i = 1; i < area; i++) if (facelets[f.base + i] !== c) return false;
     return true;
   });
 }
 
-function buildFaceletString() {  const missing = state.facelets.filter(v => v < 0).length;
-  if (missing > 0) return { ok: false, msg: `还有 ${missing} 格没有上色，先把 54 格填满。` };
+function buildFaceletString() {
+  if (state.n !== 3) return { ok: false, msg: '3×3 求解入口只接受 3×3 状态。' };
+  const total = faceletTotal();
+  const area = faceArea();
+  const missing = state.facelets.filter(v => v < 0).length;
+  if (missing > 0) return { ok: false, msg: `还有 ${missing} 格没有上色，先把 ${total} 格填满。` };
 
   const counts = new Array(6).fill(0);
   state.facelets.forEach(v => { if (v >= 0 && v < 6) counts[v]++; });
   const bad = [];
-  counts.forEach((n, i) => { if (n !== 9) bad.push(`${PALETTE[i].name}色 ${n} 格`); });
-  if (bad.length) return { ok: false, msg: `每种颜色必须正好 9 格：${bad.join('、')}。` };
+  counts.forEach((n, i) => { if (n !== area) bad.push(`${PALETTE[i].name}色 ${n} 格`); });
+  if (bad.length) return { ok: false, msg: `每种颜色必须正好 ${area} 格：${bad.join('、')}。` };
 
-  const centerColors = FACE_DEFS.map(f => state.facelets[f.base + 4]);
+  const centerColors = FACE_DEFS.map((f, i) => state.facelets[centerFacelet(i)]);
   if (new Set(centerColors).size !== 6) {
     return { ok: false, msg: '六个中心块必须是六种不同颜色；请检查中心块。' };
   }
@@ -3148,7 +3338,7 @@ function buildFaceletString() {  const missing = state.facelets.filter(v => v < 
     letterToColor[f.letter] = centerColors[i];
   });
   let str = '';
-  for (let i = 0; i < 54; i++) {
+  for (let i = 0; i < total; i++) {
     const letter = colorToLetter[state.facelets[i]];
     if (!letter) return { ok: false, msg: `第 ${i + 1} 格的颜色不在六个中心色里。` };
     str += letter;
@@ -3178,27 +3368,124 @@ function quickSolve(cube) {
   return null;
 }
 
-async function handleSolve() {
-  if (state.playing || state.moveBusy) return;
-  const v = buildFaceletString();
-  if (!v.ok) {
-    setStatus(v.msg, 'error');
-    showToast(v.msg);
+function build2x2As3x3(withEdgeSwap) {
+  const letters = FACE_DEFS.map(f => f.letter);
+  const str = [];
+  letters.forEach(letter => { for (let i = 0; i < 9; i++) str.push(letter); });
+  const colorToLetter = {};
+  FACE_DEFS.forEach(f => { colorToLetter[f.color] = f.letter; });
+  for (let face = 0; face < 6; face++) {
+    const base2 = face * 4;
+    const base3 = face * 9;
+    for (let u = 0; u < 2; u++) {
+      for (let v = 0; v < 2; v++) {
+        const color = state.facelets[base2 + u * 2 + v];
+        const letter = colorToLetter[color];
+        if (!letter) return { ok: false, msg: `2×2 第 ${base2 + u * 2 + v + 1} 格的颜色不是标准六色之一。` };
+        str[base3 + (u * 2) * 3 + (v * 2)] = letter;
+      }
+    }
+  }
+  if (withEdgeSwap) {
+    // 交换 UR / UF 两条棱，补齐 3×3 的奇偶约束；2×2 不受棱块影响。
+    str[10] = 'F';
+    str[19] = 'R';
+  }
+  return { ok: true, str: str.join('') };
+}
+
+async function solve2x2Cube() {
+  if (typeof Cube === 'undefined') {
+    setStatus('求解库未加载，无法求解 2×2。', 'error');
     return;
   }
+  const counts = new Array(6).fill(0);
+  state.facelets.forEach(v => { if (v >= 0 && v < 6) counts[v]++; });
+  if (counts.some(c => c !== 4)) {
+    setStatus('2×2 每种颜色必须正好 4 格；请检查上色。', 'error');
+    showToast('2×2 颜色数量不对');
+    return;
+  }
+  let candidate = build2x2As3x3(false);
+  if (!candidate.ok) { setStatus(candidate.msg, 'error'); return; }
+  let cube;
+  try {
+    cube = Cube.fromString(candidate.str);
+  } catch (e) {
+    setStatus('2×2 状态无法解析：' + (e && e.message ? e.message : '请检查颜色'), 'error');
+    return;
+  }
+  if (cube.cornerParity() === 1) {
+    candidate = build2x2As3x3(true);
+    try { cube = Cube.fromString(candidate.str); } catch (e) {
+      setStatus('2×2 状态不合法：角块朝向或颜色位置有误。', 'error');
+      return;
+    }
+  }
+  solveBtn.disabled = true;
+  setStatus('正在求解 2×2…', 'busy');
+  await new Promise(r => setTimeout(r, 40));
+  try {
+    if (!window.__cubeSolverReady) {
+      Cube.initSolver();
+      window.__cubeSolverReady = true;
+    }
+    const sol = cube.solve(22);
+    if (!sol || !sol.trim()) {
+      setStatus('2×2 已经是复原态。', 'ok');
+      return;
+    }
+    state.solution = sol.trim().split(/\s+/);
+    state.solutionStartFacelets = state.facelets.slice();
+    state.playIndex = 0;
+    renderSolution();
+    setStatus(`2×2 已求出 ${state.solution.length} 步。` + (state.solution.length > 24 ? '步骤偏长，请检查是否有贴纸颜色贴反。' : ''), 'ok');
+  } catch (err) {
+    console.error(err);
+    setStatus('2×2 求解失败：这个角块状态不合法，请检查颜色数量与位置。', 'error');
+  } finally {
+    solveBtn.disabled = false;
+  }
+}
+
+function solveByHistory() {
+  if (isVisuallySolved(state.facelets)) {
+    setStatus('这个魔方已经是复原态。', 'ok');
+    return;
+  }
+  if (!state.moveLog.length) {
+    setStatus(`${state.n}×${state.n} 的任意上色状态暂不自动求解；请先“随机打乱”或手动转动，再按操作记录原路还原。`, 'error');
+    showToast('没有可回退的转动记录');
+    return;
+  }
+  const sol = state.moveLog.slice().reverse().map(invertMove);
+  state.solution = sol;
+  state.solutionStartFacelets = state.facelets.slice();
+  state.playIndex = 0;
+  renderSolution();
+  setStatus(`${state.n}×${state.n} 已生成 ${sol.length} 步原路还原方案。点“播放”看 3D 动画。`, 'ok');
+}
+
+async function handleSolve() {
+  if (state.playing || state.moveBusy) return;
   if (isVisuallySolved(state.facelets)) {
     setStatus('六个面都已经同色，这个魔方已经是复原态。', 'ok');
     showToast('已经是复原状态');
     resultEl.classList.add('hidden');
     return;
   }
+  if (state.n === 2) { await solve2x2Cube(); return; }
+  if (state.n >= 4) { solveByHistory(); return; }
+  const v = buildFaceletString();
+  if (!v.ok) {
+    setStatus(v.msg, 'error');
+    showToast(v.msg);
+    return;
+  }
   const quick = quickSolve(v.cube);
   if (quick) {
     state.solution = quick;
-    state.solverCube = v.cube;
-    state.solutionStartString = v.str;
     state.solutionStartFacelets = state.facelets.slice();
-    state.letterToColor = v.letterToColor;
     state.playIndex = 0;
     renderSolution();
     setStatus(`已求出 ${quick.length} 步。点“播放”看 3D 动画。`, 'ok');
@@ -3222,10 +3509,7 @@ async function handleSolve() {
       return;
     }
     state.solution = sol.trim().split(/\s+/);
-    state.solverCube = v.cube;
-    state.solutionStartString = v.str;
     state.solutionStartFacelets = state.facelets.slice();
-    state.letterToColor = v.letterToColor;
     state.playIndex = 0;
     renderSolution();
     setStatus(`已求出 ${state.solution.length} 步。点“播放”看 3D 动画。`, 'ok');
@@ -3239,14 +3523,15 @@ async function handleSolve() {
 }
 
 function moveLabel(move) {
-  const face = move[0];
-  const suf = move.slice(1);
-  const base = MOVE_BASE[face];
-  if (!base) return move;
-  let how = '顺';
-  if (suf === "'") how = '逆';
-  if (suf === '2') how = '180°';
-  return { title: move, label: base.label, how };
+  const m = parseMove(move);
+  if (!m) return { title: String(move), label: '', how: '' };
+  const base = MOVE_BASE[m.face];
+  if (!base) return { title: String(move), label: '', how: '' };
+  let how = '顺 90°';
+  if (m.suffix === "'") how = '逆 90°';
+  if (m.suffix === '2') how = '180°';
+  const depthText = m.depth > 0 ? ` · 第 ${m.depth + 1} 层` : '';
+  return { title: m.depth > 0 ? `${m.face}·${m.depth + 1}层${m.suffix}` : `${m.face}${m.suffix}`, label: base.label + depthText, how };
 }
 
 function renderSolution() {
@@ -3341,7 +3626,6 @@ function updatePlayProgress() {
 function hideSolution() {
   if (state.playing) return;
   state.solution = [];
-  state.solverCube = null;
   state.playIndex = 0;
   resultEl.classList.add('hidden');
   stepsEl.innerHTML = '';
@@ -3350,33 +3634,37 @@ function hideSolution() {
 
 /* ============ 动画 ============ */
 function rotateCoords(c, axis, angle) {
-  const cos = Math.round(Math.cos(angle));
-  const sin = Math.round(Math.sin(angle));
-  const { x, y, z } = c;
-  if (axis === 'x') return { x, y: y * cos - z * sin, z: y * sin + z * cos };
-  if (axis === 'y') return { x: x * cos + z * sin, y, z: -x * sin + z * cos };
-  return { x: x * cos - y * sin, y: x * sin + y * cos, z };
+  const n = state.n;
+  const ctr = (n - 1) / 2;
+  const v = rotateVector({ x: c.x - ctr, y: c.y - ctr, z: c.z - ctr }, axis, angle);
+  return { x: Math.round(v.x + ctr), y: Math.round(v.y + ctr), z: Math.round(v.z + ctr) };
 }
 
 function moveAngle(move) {
-  const face = move[0];
-  const suf = move.slice(1);
+  const m = parseMove(move);
+  if (!m) return null;
+  const face = m.face;
   const base = MOVE_BASE[face];
   if (!base) return null;
-  const dir = suf === "'" ? -1 : 1;
-  const turns = suf === '2' ? 2 : 1;
-  return { base, dir, turns, angle: base.sign * dir * turns * Math.PI / 2 };
+  if (m.depth < 0 || m.depth >= state.n) return null;
+  const dir = m.suffix === "'" ? -1 : 1;
+  const turns = m.suffix === '2' ? 2 : 1;
+  return {
+    base, dir, turns, depth: m.depth,
+    layer: layerFor(face, m.depth),
+    angle: base.sign * dir * turns * Math.PI / 2
+  };
 }
 
 function doMove(move, duration = 360) {
   const info = moveAngle(move);
   if (!info) return Promise.resolve();
-  const before = stickers.map(s => ({ sticker: s, color: state.facelets[s.userData.facelet] }));
+  const before = state.facelets.slice();
   return new Promise(resolve => {
     const { base, angle } = info;
     const pivot = new THREE.Group();
     cubeGroup.add(pivot);
-    const selected = cubies.filter(c => c.userData[base.axis] === base.layer);
+    const selected = cubies.filter(c => c.userData[base.axis] === info.layer);
     selected.forEach(c => pivot.attach(c));
 
     const start = performance.now();
@@ -3395,35 +3683,14 @@ function doMove(move, duration = 360) {
         });
         cubeGroup.remove(pivot);
         updateStickerIdentities();
-        if (state.solverCube) {
-          try { state.solverCube.move(move); } catch (e) { console.warn(e); }
-          syncStateFromCube();
-        } else {
-          before.forEach(item => {
-            const idx = item.sticker.userData.facelet;
-            if (idx >= 0 && idx < 54) state.facelets[idx] = item.color;
-          });
-          updateAllStickerColors();
-          updateProgress();
-        }
+        state.facelets = permuteFacelets(before, move);
+        updateAllStickerColors();
+        updateProgress();
         resolve();
       }
     }
     requestAnimationFrame(frame);
   });
-}
-
-function syncStateFromCube() {
-  if (!state.solverCube) return;
-  let str;
-  try { str = state.solverCube.asString(); } catch (e) { return; }
-  for (let i = 0; i < 54; i++) {
-    const color = state.letterToColor[str[i]];
-    if (color !== undefined) state.facelets[i] = color;
-  }
-  updateStickerIdentities();
-  updateAllStickerColors();
-  updateProgress();
 }
 
 function getDuration() {
@@ -3432,9 +3699,8 @@ function getDuration() {
 }
 
 async function resetToSolutionStart() {
-  if (!state.solutionStartFacelets || typeof Cube === 'undefined') return;
+  if (!state.solutionStartFacelets) return;
   state.facelets = state.solutionStartFacelets.slice();
-  state.solverCube = Cube.fromString(state.solutionStartString);
   state.playIndex = 0;
   buildCubeMeshes();
   updateProgress();
@@ -3532,13 +3798,6 @@ async function jumpToStep(target, opts = {}) {
   }
 }
 
-function invertMove(move) {
-  const face = move[0];
-  const suf = move.slice(1);
-  if (suf === '2') return move;
-  if (suf === "'") return face;
-  return face + "'";
-}
 
 /* ============ 长按取色器 ============ */
 function openPicker(sticker) {
@@ -3811,6 +4070,7 @@ function setCameraFace(letter) {
 }
 
 function openCamera() {
+  if (state.n !== 3) { showToast('实时扫描只支持 3×3'); return; }
   if (!cameraModal) return;
   cameraModal.classList.remove('hidden');
   cameraState.active = true;
@@ -4049,6 +4309,7 @@ function drawCameraOverlay(colors, cells) {
 
 function applyPhotoTo3D() {
   if (editBlocked()) return;
+  if (state.n !== 3) { showToast('拍照录入只支持 3×3'); return; }
   let missing = 0;
   pushHistory();
   FACE_DEFS.forEach(f => {
@@ -4072,6 +4333,7 @@ function applyPhotoTo3D() {
 }
 
 function loadPhotoDemo() {
+  if (state.n !== 3) { showToast('拍照示例只支持 3×3'); return; }
   if (typeof Cube === 'undefined') return;
   const c = new Cube().move("R U R' U' F2 D L2 B R2 U'");
   const str = c.asString();
@@ -4087,8 +4349,93 @@ function loadPhotoDemo() {
   showToast('已填入示例六面，可以点“应用到 3D”');
 }
 
+/* ============ 阶数切换 ============ */
+function updateOrderUI() {
+  const badge = $('orderBadge');
+  if (badge) badge.textContent = `${state.n}×${state.n}`;
+  document.querySelectorAll('.order-btn').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.order) === state.n);
+  });
+  const centerTools = $('centerTools');
+  const schemeBox = $('schemeBox');
+  const showCenters = state.n === 3 || state.n === 5;
+  if (centerTools) centerTools.classList.toggle('hidden', !showCenters);
+  if (schemeBox) schemeBox.classList.toggle('hidden', !showCenters);
+  const hint = $('paintHint');
+  if (hint) {
+    hint.textContent = state.n % 2 === 0
+      ? (state.n === 2 ? '2×2 没有中心块，直接给 24 格上色即可。' : `${state.n}×${state.n} 没有单中心块；可随机打乱后手动转层，或使用“按操作记录还原”。`)
+      : '中心块默认锁定；勾选后可改中心色。六个中心必须是六种不同颜色。';
+  }
+  const demo = $('demoBtn');
+  if (demo) {
+    demo.textContent = state.n === 3 ? '载入示例' : '随机示例';
+    demo.title = state.n === 3 ? '载入一个固定的 3×3 打乱示例' : `为 ${state.n}×${state.n} 随机打乱一次`;
+  }
+  const solve = $('solveBtn');
+  if (solve) {
+    solve.textContent = state.n >= 4 ? '按操作记录还原' : '校验并求解';
+    solve.title = state.n >= 4 ? '把本次随机打乱/手动转动的步骤原路退回' : '校验颜色并生成求解步骤';
+  }
+  const turnHint = $('turnHint');
+  if (turnHint) {
+    turnHint.textContent = state.n >= 4
+      ? '先选“转动层”，内外层都能转；桌面按 U/D/R/L/F/B，Shift+字母反转。'
+      : '先选“转动层”，再点一层立即转动；桌面可按 U/D/R/L/F/B，Shift+字母反转。';
+  }
+}
+function updatePhotoAvailability() {
+  const tab = document.querySelector('.tab[data-tab="photo"]');
+  const panel = $('tab-photo');
+  const available = state.n === 3;
+  if (tab) tab.classList.toggle('hidden', !available);
+  if (!available) {
+    if (panel) panel.classList.remove('active');
+    const paint = document.querySelector('.tab[data-tab="paint"]');
+    const paintPanel = $('tab-paint');
+    if (paint) paint.classList.add('active');
+    if (paintPanel) paintPanel.classList.add('active');
+  }
+}
+function setCubeOrder(n) {
+  n = Number(n);
+  if (![2, 3, 4, 5].includes(n) || n === state.n) return;
+  if (state.playing || state.moveBusy) {
+    showToast('动画进行中，等它走完再换阶数');
+    return;
+  }
+  state.boards[state.n] = { facelets: state.facelets.slice(), moveLog: state.moveLog.slice() };
+  state.n = n;
+  initFaceBases(n);
+  const saved = state.boards[n];
+  state.facelets = saved ? saved.facelets.slice() : solvedFacelets(n);
+  state.moveLog = saved ? saved.moveLog.slice() : [];
+  state.history = [];
+  state.redo = [];
+  state.turnDepth = 0;
+  state.customCenters = false;
+  const cb = $('customCenters');
+  if (cb) cb.checked = false;
+  hideSolution();
+  buildCubeMeshes();
+  populateLayerSelect();
+  updateOrderUI();
+  updatePhotoAvailability();
+  updateProgress();
+  updateHistoryButtons();
+  resetView();
+  setStatus(state.n <= 3
+    ? `已切换到 ${state.n}×${state.n}。${state.n === 2 ? '填满 24 格后求解。' : '填满 54 格或随机打乱后求解。'}`
+    : `已切换到 ${state.n}×${state.n}。可随机打乱、选层手动转；“还原”会按操作记录原路退回。`, '');
+  showToast(`已切换到 ${state.n}×${state.n}`);
+}
+
 /* ============ 标签页 ============ */
 function switchTab(name) {
+  if (name === 'photo' && state.n !== 3) {
+    showToast('拍照录入只支持 3×3，先切到 3×3');
+    return;
+  }
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
   if (name === 'paint') setTimeout(resize, 30);
@@ -4096,6 +4443,9 @@ function switchTab(name) {
 
 /* ============ 绑定 ============ */
 function bindUI() {
+  document.querySelectorAll('.order-btn').forEach(b => {
+    b.addEventListener('click', () => setCubeOrder(Number(b.dataset.order)));
+  });
   document.querySelectorAll('.tab').forEach(t => {
     t.addEventListener('click', () => switchTab(t.dataset.tab));
   });
@@ -4133,7 +4483,8 @@ function bindUI() {
     state.customCenters = e.target.checked;
     if (!state.customCenters) {
       pushHistory();
-      FACE_DEFS.forEach(f => { state.facelets[f.base + 4] = f.color; });
+      state.moveLog = [];
+      FACE_DEFS.forEach((f, i) => { state.facelets[centerFacelet(i)] = f.color; });
       updateAllStickerColors();
       showToast('已恢复标准中心色');
     } else {
@@ -4196,16 +4547,27 @@ function boot() {
   loadCenterSchemes();
   bindUI();
   initThree();
+  populateLayerSelect();
+  updateOrderUI();
+  updatePhotoAvailability();
   updateProgress();
   updateLegend();
   setTurnMode('cw');
   if (window.innerWidth >= 860 && $('turnPanel')) $('turnPanel').open = true;
   updatePlayProgress();
   pauseBtn.disabled = true;
-  setStatus('先把中心块以外的 48 格涂满；也可以点“载入示例”直接体验求解。');
+  setStatus('3×3 先把中心块以外的 48 格涂满；也可以点“载入示例”直接体验求解。右上角可切换 2×2 / 4×4 / 5×5。');
   // 初始视角稍微转一点，方便看到三个面
   cubeGroup.rotation.set(0.02, 0.0, 0);
 }
+
+window.__cubeDebug = {
+  state, setCubeOrder, doMove, applyMoveToFacelets, permuteFacelets, movePermutation, faceletGeometry,
+  isVisuallySolved, build2x2As3x3, layerFor, moveToken, parseMove, invertMove, solvedFacelets, MOVE_BASE,
+  get stickerCount() { return stickers.length; },
+  get cubieCount() { return cubies.length; },
+  get facelets() { return state.facelets.slice(); }
+};
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

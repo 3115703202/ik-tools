@@ -53,7 +53,7 @@ public final class PluginManager {
 
     /** 插件清单签名公钥（ECDSA P-256，X.509 DER Base64）。 */
     private static final String CATALOG_PUBKEY =
-            "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEP/3vPaDpWUH0ImGM2uEec9S4qI49e9FXDHwPC0OCoHXWKI90KyXFzDA7Sx9anILEI/aO1X6acZg5WgLFkoWpjA==";
+            "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEcjf35yl/FKTknTdFQ+bSiKy/4CgCtVh7c0YgRb6WP4BArOt+beO7dOfXXwK4KUAiy0ftVpbh4PJ5Ho4T7ew11g==";
 
     private static final String[] CATALOG_URLS = {
             "https://3115703202.github.io/ik-tools/plugins.json",
@@ -122,7 +122,10 @@ public final class PluginManager {
                     1948370L, "015656c5f30d02ac1d07ab252b3934ec", "https://aka.doubaocdn.com/s/5HTa2Eprul", "", "1.0", 350, ""),
             new Plugin("worldwar", "世界大战",
                     "真实地图四时代 · 历史事件链 · 科技树 / 内政 / 将领",
-                    487318L, "684a7c0f8c0d4171f8292c094c11fd4f", "https://aka.doubaocdn.com/s/1FlH2Zf94F", "", "1.0", 350, ""),
+                    593990L, "69c5db6e1ced5bb7767a82b9fc568d34", "https://aka.doubaocdn.com/s/Ykic7UloVH", "", "7.5.2", 350, ""),
+            new Plugin("cube", "魔方还原器",
+                    "二阶至五阶 · 3D 上色 · 六面拍照 · 操作记录还原",
+                    206765L, "bbcc5eb255c4826b190ee0a3fbce96dd", "https://aka.doubaocdn.com/s/9aHeM8pqRn", "", "1.0", 385, ""),
             new Plugin("fps", "3D 枪战",
                     "Three.js 真 3D · 三兵种 / 爆头 / 掉落 / 雷达",
                     482814L, "5b471ea1396818f48998033e1bbded8a", "https://aka.doubaocdn.com/s/vPOvxIwPmk", "", "1.0", 350, ""),
@@ -315,7 +318,21 @@ public final class PluginManager {
 
     public static boolean needsUpdate(Context c, Plugin p) {
         return p != null && isInstalled(c, p.id)
-                && !p.version.equals(installedVersion(c, p.id));
+                && compareVersion(p.version, installedVersion(c, p.id)) > 0;
+    }
+
+    /** 语义化版本比较：只比较数字段，1.1 > 1.0.9，7.0.0 > 6.8.0；非数字段忽略。 */
+    private static int compareVersion(String a, String b) {
+        String[] aa = String.valueOf(a == null ? "" : a).replaceAll("^[vV]", "").split("[^0-9]+");
+        String[] bb = String.valueOf(b == null ? "" : b).replaceAll("^[vV]", "").split("[^0-9]+");
+        int n = Math.max(aa.length, bb.length);
+        for (int i = 0; i < n; i++) {
+            int x = 0, y = 0;
+            try { if (i < aa.length && !aa[i].isEmpty()) x = Integer.parseInt(aa[i]); } catch (Throwable ignored) {}
+            try { if (i < bb.length && !bb[i].isEmpty()) y = Integer.parseInt(bb[i]); } catch (Throwable ignored) {}
+            if (x != y) return x > y ? 1 : -1;
+        }
+        return 0;
     }
 
     public static long installedBytes(Context c, String id) {
