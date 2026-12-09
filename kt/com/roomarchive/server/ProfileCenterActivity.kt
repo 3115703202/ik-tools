@@ -71,7 +71,7 @@ class ProfileCenterActivity : ComponentActivity() {
 
     override fun onBackPressed() {
         super.onBackPressed()
-        overridePendingTransition(0, 0)
+        overridePendingTransition(R.anim.ui_back_in, R.anim.ui_back_out)
     }
 }
 
