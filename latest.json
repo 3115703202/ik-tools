@@ -77,10 +77,11 @@
     {
       "id": "worldwar",
       "name": "世界大战",
-      "version": "8.3.0",
-      "size": 638582,
-      "md5": "8c69b09363d003d34dbe11f2727495d6",
-      "url": "https://aka.doubaocdn.com/s/erIRgmaXdx"
+      "version": "8.4.0",
+      "size": 639003,
+      "md5": "9a13955213859b3ab93e6522f4976477",
+      "url": "https://aka.doubaocdn.com/s/GzMIkvAKqx",
+      "notes": "https://3115703202.github.io/ik-tools/release-worldwar-8.4.0.txt"
     }
   ],
   "report": "https://aka.doubaocdn.com/s/hMrtSsIGac",
