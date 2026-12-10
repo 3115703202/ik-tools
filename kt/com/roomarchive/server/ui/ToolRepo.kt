@@ -16,7 +16,9 @@ data class ToolItem(
     val color: Int,
     val hot: Boolean,
     val icon: String,
-    val activity: Class<*>?
+    val activity: Class<*>?,
+    val group: String = "",
+    val rank: Int = Int.MAX_VALUE
 )
 
 object ToolRepo {
@@ -30,9 +32,11 @@ object ToolRepo {
             color = t.color,
             hot = t.hot,
             icon = t.icon ?: t.id,
-            activity = t.activity
+            activity = t.activity,
+            group = Tools.groupOf(t.id),
+            rank = Tools.rankOf(t.id)
         )
-    }
+    }.sortedBy { it.rank }
 
     /** 板块顺序与标签（工具栏→工具，系统功能→系统） */
     val sections: List<Pair<String, String>> = listOf(
@@ -71,12 +75,19 @@ object ToolRepo {
 
     fun ofSection(section: String): List<ToolItem> = all.filter { it.section == section }
 
-    /** 首页 2×2 常用大卡 */
-    val quick: List<ToolItem> = listOf("fps", "lens", "localai", "server")
+    /** 首页 2×2 常用大卡：按用户实际高频使用排，不再固定旧的四项 */
+    val quick: List<ToolItem> = listOf("netdisk", "worldwar", "fps", "cube")
         .mapNotNull { byId(it) }
         .ifEmpty { all.take(4) }
 
-    fun hot(): List<ToolItem> = all.filter { it.hot }
+    /** 全部服务：先放固定高频，再补充剩余热门，保证首屏不是一排游戏。 */
+    val hotIds = listOf("netdisk", "download", "worldwar", "fps", "cube", "image", "video", "wldbg")
+
+    fun hot(): List<ToolItem> {
+        val pinned = hotIds.mapNotNull { byId(it) }
+        val rest = all.filter { it.hot && it.id !in hotIds }
+        return (pinned + rest).distinctBy { it.id }
+    }
 
     fun search(q: String): List<ToolItem> {
         val k = q.trim()

@@ -171,17 +171,25 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
                     contentPadding = PaddingValues(horizontal = Tok.pad, vertical = Tok.gap),
                     verticalArrangement = Arrangement.spacedBy(Tok.gap)
                 ) {
-                    items(list.size) { idx ->
-                        val tool = list[idx]
-                        ToolRow(
-                            tool = tool,
-                            fav = favs[tool.id] == true,
-                            onOpen = { onOpenTool(tool) },
-                            onToggleFav = {
-                                val now = ToolRepo.toggleFav(ctx, tool.id)
-                                favs[tool.id] = now
-                            }
-                        )
+                    // 按「高频入口 / 影音媒体 / 设备检测 …」分组，组内按 Tools.rankOf 的顺序；
+                    // 不再把 70+ 个按钮平铺成一条没有层次的流水线。
+                    val grouped = list.groupBy { it.group.ifBlank { "其他" } }
+                    grouped.forEach { (group, tools) ->
+                        item(key = "group_$group") {
+                            GroupHeader(group, tools.size)
+                        }
+                        items(tools.size, key = { tools[it].id }) { idx ->
+                            val tool = tools[idx]
+                            ToolRow(
+                                tool = tool,
+                                fav = favs[tool.id] == true,
+                                onOpen = { onOpenTool(tool) },
+                                onToggleFav = {
+                                    val now = ToolRepo.toggleFav(ctx, tool.id)
+                                    favs[tool.id] = now
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -299,6 +307,30 @@ private fun SectionTabs(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun GroupHeader(name: String, count: Int) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 2.dp, top = 6.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(width = 3.dp, height = 16.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(Tok.accentSoft)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            name,
+            fontSize = Tok.fsBody,
+            fontWeight = FontWeight.Bold,
+            color = Tok.text,
+            modifier = Modifier.weight(1f)
+        )
+        Text("$count 项", fontSize = Tok.fsSub, color = Tok.dim)
     }
 }
 
