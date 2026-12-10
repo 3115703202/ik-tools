@@ -96,6 +96,10 @@ public class VideoToolActivity extends BaseActivity {
                 pickVideoThen(REQ_SAVE_AUDIO);
             }
         }));
+        root.addView(actionButton("视频裁剪（选段无损）", "video", v -> {
+            try { startActivity(new Intent(this, VideoTrimActivity.class)); }
+            catch (Throwable t) { Toast.makeText(this, "打不开视频裁剪：" + t.getMessage(), Toast.LENGTH_SHORT).show(); }
+        }));
 
         root.addView(spacer(12));
         TextView tip = new TextView(this);

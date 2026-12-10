@@ -74,8 +74,15 @@ public class PrivilegeCoreActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         P0.attach(this, "内置特权");
-        if (!PluginGate.ensure(this, "core")) return;
-        buildUi();
+        // 核心页本身负责「安装 / 更新 / 打开」，不能因为 core 扩展包没装就把整页关掉。
+        // 旧逻辑走 PluginGate.ensure 后直接 return，用户看到的就是闪一下立刻退出，误判成闪退。
+        try {
+            buildUi();
+        } catch (Throwable t) {
+            P0.fail("内置特权", "buildUi", t);
+            buildFallbackUi(t);
+            return;
+        }
         installReceiver = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
                 int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS,
@@ -142,6 +149,57 @@ public class PrivilegeCoreActivity extends BaseActivity {
             try { unregisterReceiver(installReceiver); } catch (Throwable ignored) {}
         }
         super.onDestroy();
+    }
+
+    /** 兜底页：即使核心页某块构造异常，也留在本页给出可执行的修复入口，而不是闪退。 */
+    private void buildFallbackUi(Throwable t) {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackground(Tools.bgWithGlow(this));
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(28), dp(20), dp(24));
+        scroll.addView(root);
+
+        TextView title = Tools.pageTitle(this, "内置特权");
+        title.setGravity(Gravity.CENTER);
+        root.addView(title);
+
+        TextView body = new TextView(this);
+        body.setText("核心页加载失败，已拦下异常没有让 App 退出。\n\n"
+                + "可以先重试；仍然失败就重新安装 IK 覆盖包，核心授权和设置会保留。\n\n"
+                + "错误：" + (t == null ? "未知" : String.valueOf(t.getMessage())));
+        body.setTextSize(13);
+        body.setTextColor(Tools.subTextColor(this));
+        body.setLineSpacing(dp(3), 1f);
+        body.setPadding(0, dp(14), 0, 0);
+        root.addView(body);
+
+        TextView retry = new TextView(this);
+        retry.setText("重新加载");
+        retry.setTextSize(15);
+        retry.setTypeface(Typeface.DEFAULT_BOLD);
+        retry.setTextColor(Color.WHITE);
+        retry.setGravity(Gravity.CENTER);
+        retry.setPadding(0, dp(14), 0, dp(14));
+        retry.setBackground(Tools.pillButton(this, 26, true));
+        retry.setClickable(true);
+        retry.setOnClickListener(v -> recreate());
+        root.addView(retry, lp(18));
+
+        TextView center = new TextView(this);
+        center.setText("打开插件中心检查核心扩展包");
+        center.setTextSize(13);
+        center.setTextColor(Tools.accentColor(this));
+        center.setGravity(Gravity.CENTER);
+        center.setPadding(0, dp(12), 0, dp(10));
+        center.setClickable(true);
+        center.setOnClickListener(v -> {
+            try { startActivity(new Intent(this, PluginCenterActivity.class)); }
+            catch (Throwable ignored) {}
+        });
+        root.addView(center, lp(8));
+
+        setContentView(scroll);
     }
 
     private void buildUi() {
@@ -466,6 +524,7 @@ public class PrivilegeCoreActivity extends BaseActivity {
     }
 
     private void refresh() {
+        if (stateTitle == null || primaryBtn == null || secondaryBtn == null || tip == null) return;
         boolean installed = isCoreInstalled();
         if (installed) {
             stateTitle.setText("核心已装");
@@ -819,16 +878,36 @@ public class PrivilegeCoreActivity extends BaseActivity {
     }
 
     private void launchCore() {
+        if (!isCoreInstalled()) {
+            Toast.makeText(this, "核心还没安装，先点上面的安装按钮", Toast.LENGTH_LONG).show();
+            return;
+        }
+        // 1) 优先用系统给出的启动页（换过 activity-alias 的机型也能正确落到当前图标）
+        Intent it = null;
+        try { it = getPackageManager().getLaunchIntentForPackage(CORE_PKG); }
+        catch (Throwable ignored) {}
+        // 2) 桌面图标被隐身 / alias 被关时系统可能给 null，直接显式拉起已导出的主 Activity
+        if (it == null) {
+            it = new Intent(Intent.ACTION_MAIN);
+            it.addCategory(Intent.CATEGORY_LAUNCHER);
+            it.setComponent(new ComponentName(CORE_PKG, CORE_PKG + ".MainActivity"));
+        }
+        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         try {
-            Intent it = getPackageManager().getLaunchIntentForPackage(CORE_PKG);
-            if (it == null) {
-                Toast.makeText(this, "核心没有启动页，卸载后重装", Toast.LENGTH_LONG).show();
-                return;
-            }
-            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(it);
         } catch (Throwable t) {
-            Toast.makeText(this, "打开核心失败：" + t.getMessage(), Toast.LENGTH_LONG).show();
+            P0.fail("内置特权", "launchCore", t);
+            // 启动页被 ROM 拦了：退到应用详情，至少让用户能打开、清缓存或卸载重装
+            try {
+                Intent detail = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + CORE_PKG));
+                detail.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(detail);
+                Toast.makeText(this, "核心启动页被系统拦截，已打开应用详情；可在这里打开或卸载重装",
+                        Toast.LENGTH_LONG).show();
+            } catch (Throwable t2) {
+                Toast.makeText(this, "打开核心失败：" + t.getMessage(), Toast.LENGTH_LONG).show();
+            }
         }
     }
 

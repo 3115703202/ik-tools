@@ -86,10 +86,10 @@ public class DownloadActivity extends BaseActivity {
         listRoot.setOrientation(LinearLayout.VERTICAL);
         listRoot.setPadding(dp(16), dp(20), dp(16), dp(24));
         listRoot.setBackground(Tools.bgWithGlow(this));
-        listRoot.addView(Tools.pageTitle(this, "下载中心"));
+        listRoot.addView(Tools.pageTitle(this, "下载与插件"));
 
         TextView hint = new TextView(this);
-        hint.setText("队列下载 · 断点续传 · 后台不中断 · 自动保存到我的文件");
+        hint.setText("队列下载 · 断点续传 · 后台不中断 · 扩展插件也在这一页");
         hint.setTextSize(12);
         hint.setTextColor(Tools.subTextColor(this));
         hint.setPadding(0, dp(4), 0, dp(6));
@@ -144,6 +144,10 @@ public class DownloadActivity extends BaseActivity {
         listRoot.addView(kernelChip);
 
         section("插件与更新");
+        listRoot.addView(smallAction("打开插件中心 · 管理全部扩展包", () -> {
+            try { startActivity(new Intent(this, PluginCenterActivity.class)); }
+            catch (Throwable t) { Toast.makeText(this, "打不开插件中心：" + t.getMessage(), Toast.LENGTH_SHORT).show(); }
+        }));
         for (Plugin p : plugins) addPluginCard(p);
 
         section("本地 AI 模型");

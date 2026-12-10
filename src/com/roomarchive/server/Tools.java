@@ -58,6 +58,66 @@ public class Tools {
     public static final String SEC_TOOL = "工具栏";
     public static final String SEC_SYS = "系统功能";
 
+    /**
+     * v5.5.46 功能分组与顺序：数组第一项是分组名，后面是该组的工具 id。
+     * 不按字母排，按「高频先用、同类归组、低频沉底」排；列表和首页都读这一份顺序。
+     */
+    private static final String[][] GROUP_TABLE = {
+            // 娱乐：先游戏，再整蛊，最后休闲
+            {"热门游戏", "worldwar", "fps", "gobang", "snake", "g2048", "tetris", "arcade", "jump"},
+            {"整蛊与模拟", "hacker", "alipay"},
+            {"休闲与内容", "shikong", "naWa"},
+
+            // 工具：高频入口放最前，影音/设备/生活/计算/文件依次沉底
+            {"高频入口", "netdisk", "download", "cube", "image", "video", "qr",
+                    "translate", "wifi", "speed", "screenrec", "autoclick", "lens"},
+            {"影音与媒体", "medialab", "audiotrim", "longshot", "db", "aicamera",
+                    "panorama", "voicechanger", "recorder", "objdetect", "danmu"},
+            {"设备与检测", "screen", "bench", "sensor", "metal", "fpsmon", "rotate",
+                    "desktop", "pet", "island", "simcall"},
+            {"同屏娱乐", "duo"},
+            {"生活与查询", "weather", "express", "phonelookup", "almanac", "history", "daily", "timecalc"},
+            {"计算与时间", "calc", "convert", "stopwatch"},
+            {"文件与安全", "zip", "adblock", "shield"},
+
+            // 系统：设备状态 → 应用安装 → 调试 → AI/文件/网页
+            {"设备与状态", "device", "sysinfo", "battery", "wall", "privacy"},
+            {"应用与安装", "apps", "backup", "installer", "iconhide", "skin"},
+            {"系统与调试", "wldbg", "term", "playcmd", "privcore"},
+            {"AI 与内容", "ai", "localai", "aiperm"},
+            {"文件与内容", "files", "text"},
+            {"网络与网页", "server", "browser", "webapp"},
+    };
+
+    private static final java.util.LinkedHashMap<String, String> GROUP_MAP =
+            new java.util.LinkedHashMap<>();
+    private static final java.util.LinkedHashMap<String, Integer> RANK_MAP =
+            new java.util.LinkedHashMap<>();
+
+    static {
+        for (String[] row : GROUP_TABLE) {
+            if (row == null || row.length < 2) continue;
+            String group = row[0];
+            for (int i = 1; i < row.length; i++) {
+                if (row[i] == null || row[i].isEmpty()) continue;
+                GROUP_MAP.put(row[i], group);
+                RANK_MAP.put(row[i], RANK_MAP.size());
+            }
+        }
+    }
+
+    /** 当前工具所属分组；未登记的新工具归入「其他」，不会从列表里消失。 */
+    public static String groupOf(String id) {
+        String g = GROUP_MAP.get(id);
+        return g == null ? "其他" : g;
+    }
+
+    /** 全局顺序；未登记的按最后处理，保证新加工具仍能显示。 */
+    public static int rankOf(String id) {
+        Integer r = RANK_MAP.get(id);
+        return r == null ? Integer.MAX_VALUE : r;
+    }
+
     public static final Tool[] ALL = {
             // ===== 娱乐 =====
             new Tool("gobang", "AI 五子棋", "gobang", "人机对战 · 五子连珠", 0xFF7C3AED,
@@ -94,14 +154,10 @@ public class Tools {
                     SimCallActivity.class, true, SEC_TOOL),
             new Tool("island", "灵动岛", "device", "顶部胶囊 · 时间 / 电量 / 展开卡片", 0xFF06B6D4,
                     IslandActivity.class, true, SEC_TOOL),
-            new Tool("download", "下载中心", "download", "模型 / 内核 / 更新包 · 进度可视化", 0xFF2563EB,
+            new Tool("download", "下载与插件", "download", "模型 / 内核 / 更新包 / 全部扩展插件", 0xFF2563EB,
                     DownloadActivity.class, true, SEC_TOOL),
-            new Tool("plugins", "扩展插件", "download", "按需下载 · 看见 / 物体识别 / 世界大战 / 3D 枪战 / 黄历 / 内核", 0xFF8B5CF6,
-                    PluginCenterActivity.class, true, SEC_TOOL),
-            new Tool("netdisk", "网盘解析", "netdisk", "蓝奏 / 蓝奏优享 / 夸克 / UC / 123 / 百度 / 115 / 迅雷 / 光鸭 / 139 / 小飞机 / 城通 / GitHub · 抖音 / 小红书 / B站 / 快手 / 微博 / AcFun / Pixiv 媒体解析", 0xFF0EA5E9,
+            new Tool("netdisk", "网盘解析", "netdisk", "蓝奏 / 夸克 / UC / 123 / 百度 / 115 / 迅雷 / 139 / 城通 / GitHub · 抖音 / 小红书 / B站 / 快手 / 微博 / AcFun / Pixiv · 内含解析插件入口", 0xFF0EA5E9,
                     NetDiskActivity.class, true, SEC_TOOL),
-            new Tool("parserplugin", "解析插件", "netdisk", "ParserPlugin 本地导入 · 启停 / 删除 · 不做插件市场", 0xFF6366F1,
-                    ParserPluginActivity.class, false, SEC_TOOL),
             new Tool("history", "历史上的今天", "history", "每天一个历史事件", 0xFF0891B2,
                     HistoryTodayActivity.class, false, SEC_TOOL),
             new Tool("timecalc", "时光计算器", "timecalc", "日期差 · 倒计时 · 年龄", 0xFF7C3AED,
@@ -136,8 +192,6 @@ public class Tools {
                     MediaLabActivity.class, true, SEC_TOOL),
             new Tool("longshot", "长截图", "screen", "自动拼接滚动长图", 0xFF0EA5E9,
                     LongShotActivity.class, true, SEC_TOOL),
-            new Tool("videotrim", "视频裁剪", "video", "选段无损裁剪 · 不重编码", 0xFFEF4444,
-                    VideoTrimActivity.class, true, SEC_TOOL),
             new Tool("audiotrim", "音频剪切", "record", "无损截取 · 输出 m4a", 0xFF8B5CF6,
                     AudioTrimActivity.class, true, SEC_TOOL),
             new Tool("metal", "金属探测", "metal", "磁力计探测 · 声音 + 震动反馈", 0xFFF59E0B,
@@ -241,6 +295,7 @@ public class Tools {
         for (Tool t : ALL) {
             if (t.section.equals(section)) list.add(t);
         }
+        java.util.Collections.sort(list, (a, b) -> Integer.compare(rankOf(a.id), rankOf(b.id)));
         return list;
     }
 
