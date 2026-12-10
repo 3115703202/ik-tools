@@ -1,0 +1,43 @@
+IK 工具箱 5.5.47 / 388
+
+黑客系统 3.2：新增 83 条模拟指令。
+
+剧情命令 12 条：
+recon 被动侦察
+portmap 端口测绘
+sniff 抓包演示
+inject 进程注入演示
+vault 凭据库浏览
+crack 哈希爆破演示
+ghost 身份伪装
+traceback 反溯源
+report 演练报告
+lab 靶场清单
+wipe 清理演练环境
+proxy 代理链演示
+
+Shell 仿真 71 条：
+arch / nproc / lscpu / lsblk / lsusb / lspci
+stat / file / du / tree / readlink / realpath / basename / dirname
+md5sum / sha1sum / cksum / xxd / hexdump / strings
+sort / uniq / cut / tr / sed / awk / diff
+tar / gzip / gunzip / zip / unzip
+route / arp / traceroute / dig / nslookup / host / whois / nc / iptables / ufw
+w / who / users / last / lastlog / groups / top / kill / pkill
+systemctl / service / journalctl / dmesg / crontab
+openssl / gpg / hashcat / john / hydra / sqlmap / nikto / msfconsole / searchsploit
+getcap / findmnt / mount / chattr / lsattr / ssh-keygen
+
+交互：
+横屏命令面板新增 12 条剧情命令；Tab 补全覆盖全部新命令；help 按剧情与 Shell 分组。
+假文件系统补充 /opt/lab 靶场、/etc/hosts、resolv.conf、sshd_config、crontab、syslog、bash_history 等演示文件。
+修复 uname -r/-m/-a 只返回 Linux、ip addr 只提示用法。
+
+边界：
+全部为本地假回显，不联网、不读真实设备、不执行系统命令、不调用 root 或 Shizuku。
+假 IP、假域名、假哈希、假漏洞编号均为演示数据。
+
+安装：覆盖安装，资料不丢。
+大小 22,471,477 字节
+MD5 0e6564bea0b5e59aee6b30ca7d9bac81
+SHA-256 e77e1baa5d5c91252e9bd5c31cd45d8d000bfb8c3c44c1877b6bfe5e7373464a
