@@ -999,6 +999,9 @@ body.rpmode #xbtn,body.rpmode #xmenu{display:none!important}
 #sysBody .pstabs button.on{border-color:#e8c46a;background:rgba(232,196,106,.16);color:#f4dfaa}
 #sysBody .psq.wait{opacity:.72}
 #sysBody .psq b em{font-style:normal;font-size:8px;color:#9fb2c5;margin-left:4px}
+#sysBody .armyrow>span{flex:1;min-width:0}
+#sysBody .armyrow b{display:inline;font-size:11px;color:#f0dcae}
+#sysBody .armyrow em{display:block;margin-top:1px;font-size:9px;color:#8fa4ba;font-style:normal}
 #sysBody .prowbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 9px;border:1px solid rgba(160,140,100,.26);border-radius:8px;background:rgba(255,255,255,.035);text-align:left;color:#e8dcc2}
 #sysBody .prowbtn:active{background:rgba(255,255,255,.11)}
 #sysBody .prowbtn .pn b{display:block;font-size:12px;color:#f1e2bd}
@@ -1859,7 +1862,7 @@ body.hoi-war #hoiWar{ display:flex; }
   </nav>
 
   <aside id="hoiOut" aria-label="作战序列">
-    <div id="hoiOutHead"><b>作战序列</b><select id="hoiStateFilter" class="hoi-mini" aria-label="按状态筛选"><option value="">全部</option><option value="war">交战</option><option value="siege">围城</option><option value="move">行军</option><option value="idle">驻防</option></select><span id="hoiOutCount">0 支</span><button id="hoiRightToggle" type="button" aria-label="收起右侧作战序列" data-tip="收起侧栏|点一下收起右侧作战序列，只留「作战序列」标签；再点展开。" data-hoi-side="right">›</button></div>
+    <div id="hoiOutHead"><b>作战序列</b><select id="hoiStateFilter" class="hoi-mini" aria-label="按状态筛选"><option value="">全部</option><option value="war">交战</option><option value="siege">围城</option><option value="move">行军</option><option value="idle">驻防</option><option value="low">欠编</option></select><span id="hoiOutCount">0 支</span><button id="hoiRightToggle" type="button" aria-label="收起右侧作战序列" data-tip="收起侧栏|点一下收起右侧作战序列，只留「作战序列」标签；再点展开。" data-hoi-side="right">›</button></div>
     <div id="hoiOutTabs">
       <button type="button" class="on" data-hoi-filter="army">陆军</button>
       <button type="button" data-hoi-filter="navy">海军</button>
@@ -5150,8 +5153,14 @@ function buildTab(me){
     var gens = (me.gens || []).map(function(g){
       return '<div class="r2"><span>' + g.n + '</span><b>' + (g.ok ? '在役 · 战力 +' + Math.round(g.a * 100) + '%' : '已阵亡') + '</b></div>';
     }).join('');
-    var arms = world.armies.filter(function(a){ return a.owner === me.id; }).map(function(a){
-      return '<div class="r2"><span>' + fmtTroops(a.troops) + ' 人</span><b>围城 ' + Math.round(a.siege * 100) + '%</b></div>';
+    var myArmies = world.armies.filter(function(a){ return a.owner === me.id; });
+    var needAll = 0, costAll = 0;
+    myArmies.forEach(function(a){ var z = E.armyReinforceInfo ? E.armyReinforceInfo(world, me.id, a) : { need:0, cost:0 }; needAll += z.need; costAll += z.cost; });
+    var arms = myArmies.map(function(a){
+      var z = E.armyReinforceInfo ? E.armyReinforceInfo(world, me.id, a) : { need:0, cost:0 };
+      var dis = !z.need || (me.reserve || 0) < z.need || (me.gold || 0) < z.cost;
+      return '<div class="r2 armyrow"><span><b>' + fmtTroops(a.troops) + ' / ' + fmtTroops(a.max) + '</b><em>围城 ' + Math.round((a.siege || 0) * 100) + '% · 缺员 ' + z.need + '</em></span>' +
+        '<button class="btnx sm' + (dis ? ' dis' : '') + '" data-a="arein:' + a.id + '"' + (dis ? ' disabled' : '') + '>' + (z.need ? ('补员 ' + z.cost + '金') : '满编') + '</button></div>';
     }).join('');
     var pl = E.planOf(world, me.id);
     var planCard = '<div class="h5">进攻计划</div><div class="planbox">' +
@@ -5163,7 +5172,8 @@ function buildTab(me){
       '<div class="h5">将领 · 在役 ' + (me.gens || []).filter(function(g){return g.ok;}).length + '/4</div>' +
       (gens || '<p class="mut">还没有将领</p>') +
       '<div class="brow"><button class="btnx" data-a="gen">招募将领 ' + (600 + (me.gens || []).length * 300) + ' 金</button></div>' +
-      '<div class="h5">在役军团</div>' + (arms || '<p class="mut">暂无军团：点自己国家 → 「征兵」。</p>') + '</div>';
+      '<div class="h5">在役军团 <span class="mut">缺员 ' + needAll + ' · 兵源 ' + Math.round(me.reserve || 0) + '</span></div>' + (arms || '<p class="mut">暂无军团：点自己国家 → 「征兵」。</p>') +
+      (myArmies.length ? '<div class="brow"><button class="btnx' + ((needAll && costAll <= (me.gold || 0) && needAll <= (me.reserve || 0)) ? ' pri' : ' dis') + '" data-a="areinall"' + ((needAll && costAll <= (me.gold || 0) && needAll <= (me.reserve || 0)) ? '' : ' disabled') + '>全军补员 · ' + costAll + ' 金</button></div>' : '') + '</div>';
   }
 
   if(sysTab === 'tech'){
@@ -5392,6 +5402,15 @@ document.getElementById('sysBody').addEventListener('click', function(e){
     showToast(rf.msg, rf.ok ? 'peace' : 'war');
     if(rf.ok){ dirty = true; saveGame(); }
     renderSys('prov');
+    return;
+  }
+  if(a[0] === 'arein' || a[0] === 'areinall'){
+    if(!me) return;
+    pushUndo();
+    var ar = a[0] === 'arein' ? E.reinforceArmy(world, me.id, +a[1]) : E.reinforceAll(world, me.id);
+    showToast(ar.msg, ar.ok ? 'peace' : 'war');
+    if(ar.ok){ dirty = true; saveGame(); }
+    renderSys('army');
     return;
   }
   if(a[0] === 'perfdiag'){
@@ -7426,6 +7445,7 @@ function hoiRender(force){
   } else {
     if(hoiStateFilter){
       list = list.filter(function(a){
+        if(hoiStateFilter === 'low') return !!(a.max && a.troops / a.max < 0.7);
         var s = hoiArmyStatus(a);
         return hoiStateFilter === 'idle' ? !s[1] : s[1] === hoiStateFilter;
       });
@@ -11163,9 +11183,9 @@ function updatePpChip(){
   console.log('[WW] 8.5.0 flow & battle readability loaded · ' + W85.items.length + ' items · single frame chain');
 })();
 
-/* ================= 8.7 省份经营与文明时代对照 ================= */
+/* ================= 8.9 军团补员与欠编筛选 ================= */
 (function(){
-  var VERSION = '8.8.0';
+  var VERSION = '8.9.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11184,7 +11204,9 @@ function updatePpChip(){
       '省务列表取消 40 条上限，新增全部/建设中/高抵抗/前线筛选',
       '建设队列每省最多 3 项，队首每日推进，失省自动取消并退半价',
       '新增征粮征兵：换金币与兵源，代价是抵抗上升、稳定下降',
-      '旧存档 v2/v3 省份状态改用省索引，修复同国多省覆盖'
+      '旧存档 v2/v3 省份状态改用省索引，修复同国多省覆盖',
+      '军事页军团列表显示实际兵力/编制上限与缺员，可单军补员或全军补员',
+      '右侧作战序列新增「欠编」筛选，低兵力军团可直接定位'
     ]
   };
 
@@ -11213,7 +11235,7 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 8.8.0 province economy & queue loaded · ' + W86.items.length + ' items · stable province ids');
+  console.log('[WW] 8.9.0 army reinforcement & low-strength filter loaded · ' + W86.items.length + ' items');
 })();
 
 

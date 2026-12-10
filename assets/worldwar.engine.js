@@ -5946,6 +5946,45 @@ W.importSave = function (str) {
     return { ok:true, msg:'征粮征兵完成：+' + g.gold + ' 金 / +' + g.mp + ' 兵源，抵抗 +8%，稳定 -1（30 天后再征）' };
   };
 
+  W.armyReinforceInfo = function(w, id, a){
+    if (!a) return { need: 0, cost: 0, troops: 0, max: 0 };
+    var need = Math.max(0, Math.round((a.max || a.troops || 0) - (a.troops || 0)));
+    return { need: need, cost: Math.round(need * 0.12), troops: Math.round(a.troops || 0), max: Math.round(a.max || a.troops || 0) };
+  };
+  W.reinforceArmy = function(w, id, aid){
+    var n = w.nations[id];
+    var a = (w.armies || []).filter(function(x){ return String(x.id) === String(aid) && x.owner === id; })[0];
+    if (!n || !a) return { ok:false, msg:'找不到这支军团' };
+    var info = W.armyReinforceInfo(w, id, a);
+    if (!info.need) return { ok:false, msg:'这支部队已经满编' };
+    if ((n.reserve || 0) < info.need) return { ok:false, msg:'兵源不足，需要 ' + info.need };
+    if ((n.gold || 0) < info.cost) return { ok:false, msg:'金库不足，需要 ' + info.cost + ' 金' };
+    n.reserve -= info.need; n.gold -= info.cost; a.troops = Math.min(a.max || (a.troops + info.need), (a.troops || 0) + info.need);
+    W.log(w, n.name + ' 为 ' + (a.name || '军团') + ' 补充 ' + info.need + ' 兵员', 'info');
+    return { ok:true, msg:'补员完成：+' + info.need + ' 兵员（-' + info.cost + ' 金 / -' + info.need + ' 兵源）' };
+  };
+  W.reinforceAll = function(w, id){
+    var n = w.nations[id];
+    if (!n) return { ok:false, msg:'国家不存在' };
+    var armies = (w.armies || []).filter(function(a){ return a.owner === id; });
+    if (!armies.length) return { ok:false, msg:'没有在役军团' };
+    var filled = 0, hit = 0, spent = 0;
+    for (var i = 0; i < armies.length; i++){
+      var info = W.armyReinforceInfo(w, id, armies[i]);
+      var take = Math.min(info.need, Math.max(0, Math.round(n.reserve || 0)));
+      if (take <= 0) continue;
+      var cost = Math.round(take * 0.12);
+      if ((n.gold || 0) < cost) break;
+      n.reserve = (n.reserve || 0) - take;
+      n.gold = (n.gold || 0) - cost;
+      armies[i].troops = Math.min(armies[i].max || (armies[i].troops + take), (armies[i].troops || 0) + take);
+      filled += take; spent += cost; hit++;
+    }
+    if (!filled) return { ok:false, msg:'兵源或金库不足，无法补员' };
+    W.log(w, n.name + ' 全军补员 ' + filled + ' 兵员，涉及 ' + hit + ' 支军团', 'info');
+    return { ok:true, msg:'全军补员：+' + filled + ' 兵员 / ' + hit + ' 支军团（-' + spent + ' 金）' };
+  };
+
   W.localRecruit = function(w, id, fid){
     var n = w.nations[id], f = featByFid(w, fid);
     if (!n || !f) return { ok:false, msg:'目标不存在' };
