@@ -1,1 +1,90 @@
-{"version":"v5.5.45","versionCode":386,"apkUrl":"https://aka.doubaocdn.com/s/hQQkkhGA78","md5":"88751e9499bd6623ec3ff223bcf9550c","size":22448865,"note":"5.5.45 整包 UI 动效改版：页面纵深层、连续液态导航、工具页滑动换场、首页/我的错峰入场、Activity 侧向转场；不是只改缩放倍数。覆盖安装资料不丢。","notes":"https://3115703202.github.io/ik-tools/release-5.5.45.txt","source":"https://github.com/3115703202/ik-tools","site":"https://3115703202.github.io/ik-tools/","pluginsManifest":"https://3115703202.github.io/ik-tools/plugins.json","plugins":[{"id":"lens","name":"看见 LENS 视觉包","version":"1.1","size":10590945,"md5":"fd429daa160c69e0111a77f4dde5d739","url":"https://aka.doubaocdn.com/s/Z7fOjmIbxD"},{"id":"objdetect","name":"物体识别模型包","version":"1.0","size":6179448,"md5":"872499cad5a415e219ffe30ac2347208","url":"https://aka.doubaocdn.com/s/oi9Ooh5ALF"},{"id":"shikong","name":"失控进化房型库","version":"1.0","size":4634865,"md5":"43e9ab680bbcbaeabc100cb74976329f","url":"https://aka.doubaocdn.com/s/s5yIZ1NnZK"},{"id":"core","name":"内置特权核心","version":"1.0","size":4494598,"md5":"ea5907aaa54cc5230dc20616782e688e","url":"https://aka.doubaocdn.com/s/cigaaVNB76"},{"id":"almanac","name":"黄历 1900–2100","version":"1.0","size":1948370,"md5":"015656c5f30d02ac1d07ab252b3934ec","url":"https://aka.doubaocdn.com/s/5HTa2Eprul"},{"id":"fps","name":"3D 枪战","version":"1.2","size":424607,"md5":"726f57a818dc639775fb275ce2396a13","url":"https://aka.doubaocdn.com/s/UbYNuwPXrV"},{"id":"cube","name":"魔方还原器","version":"1.2.0","size":217915,"md5":"5eceba695a6cf34cd98f31e5426b89ca","url":"https://aka.doubaocdn.com/s/Hf0MjV2GC7"},{"id":"phonelookup","name":"手机归属地库","version":"1.0","size":1146013,"md5":"af8fe5de8603785dd80db0f22630c629","url":"https://aka.doubaocdn.com/s/597pLMhiM6"},{"id":"worldwar","name":"世界大战","version":"8.0.0","size":609576,"md5":"96d0ea11e1aa2e5181e3c460041d41ba","url":"https://aka.doubaocdn.com/s/K9wgUIeE6u"}],"report":"https://aka.doubaocdn.com/s/hMrtSsIGac","md5list":"https://aka.doubaocdn.com/s/01bBztwUMB","full":"https://aka.doubaocdn.com/s/CBDCOPVeUM"}
+{
+  "version": "v5.5.46",
+  "versionCode": 387,
+  "apkUrl": "https://aka.doubaocdn.com/s/ATWrZrhJKV",
+  "md5": "5df0cad65854800b5679475d1b26a72b",
+  "size": 22454345,
+  "note": "5.5.46 修内置核心闪退：core 未装不再直接退出，页面异常有兜底，核心启动有显式 MainActivity 兜底；功能列表合并 3 个重复入口并按 16 个分组重排，首页常用卡改为网盘/世界大战/3D/魔方。覆盖安装资料不丢。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.46.txt",
+  "source": "https://github.com/3115703202/ik-tools",
+  "site": "https://3115703202.github.io/ik-tools/",
+  "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
+  "plugins": [
+    {
+      "id": "lens",
+      "name": "看见 LENS 视觉包",
+      "version": "1.1",
+      "size": 10590945,
+      "md5": "fd429daa160c69e0111a77f4dde5d739",
+      "url": "https://aka.doubaocdn.com/s/Z7fOjmIbxD"
+    },
+    {
+      "id": "objdetect",
+      "name": "物体识别模型包",
+      "version": "1.0",
+      "size": 6179448,
+      "md5": "872499cad5a415e219ffe30ac2347208",
+      "url": "https://aka.doubaocdn.com/s/oi9Ooh5ALF"
+    },
+    {
+      "id": "shikong",
+      "name": "失控进化房型库",
+      "version": "1.0",
+      "size": 4634865,
+      "md5": "43e9ab680bbcbaeabc100cb74976329f",
+      "url": "https://aka.doubaocdn.com/s/s5yIZ1NnZK"
+    },
+    {
+      "id": "core",
+      "name": "内置特权核心",
+      "version": "1.0",
+      "size": 4494598,
+      "md5": "ea5907aaa54cc5230dc20616782e688e",
+      "url": "https://aka.doubaocdn.com/s/cigaaVNB76"
+    },
+    {
+      "id": "almanac",
+      "name": "黄历 1900–2100",
+      "version": "1.0",
+      "size": 1948370,
+      "md5": "015656c5f30d02ac1d07ab252b3934ec",
+      "url": "https://aka.doubaocdn.com/s/5HTa2Eprul"
+    },
+    {
+      "id": "fps",
+      "name": "3D 枪战",
+      "version": "1.3",
+      "size": 427757,
+      "md5": "68c5fda2ee040a99987a42cda0a1f764",
+      "url": "https://aka.doubaocdn.com/s/4pK2Oc0Kqu"
+    },
+    {
+      "id": "cube",
+      "name": "魔方还原器",
+      "version": "1.2.0",
+      "size": 217915,
+      "md5": "5eceba695a6cf34cd98f31e5426b89ca",
+      "url": "https://aka.doubaocdn.com/s/Hf0MjV2GC7"
+    },
+    {
+      "id": "phonelookup",
+      "name": "手机归属地库",
+      "version": "1.0",
+      "size": 1146013,
+      "md5": "af8fe5de8603785dd80db0f22630c629",
+      "url": "https://aka.doubaocdn.com/s/597pLMhiM6"
+    },
+    {
+      "id": "worldwar",
+      "name": "世界大战",
+      "version": "8.6.0",
+      "size": 646919,
+      "md5": "002dea008648237cbd3f452e6f18b4a7",
+      "url": "https://aka.doubaocdn.com/s/Fmq4yicc2T",
+      "notes": "https://3115703202.github.io/ik-tools/release-worldwar-8.6.0.txt"
+    }
+  ],
+  "report": "https://aka.doubaocdn.com/s/hMrtSsIGac",
+  "md5list": "https://aka.doubaocdn.com/s/01bBztwUMB",
+  "full": "https://aka.doubaocdn.com/s/CBDCOPVeUM"
+}
