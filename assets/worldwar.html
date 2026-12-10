@@ -995,6 +995,10 @@ body.rpmode #xbtn,body.rpmode #xmenu{display:none!important}
 #sysBody .pschips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
 #sysBody .pschips span{padding:3px 7px;border:1px solid rgba(160,140,100,.28);border-radius:99px;background:rgba(255,255,255,.035);font-size:9.5px;color:#cbbd9b}
 #sysBody .pslist{display:flex;flex-direction:column;gap:5px}
+#sysBody .pstabs button{padding:4px 8px;border:1px solid rgba(160,140,100,.28);border-radius:99px;background:rgba(255,255,255,.035);font-size:9.5px;color:#cbbd9b}
+#sysBody .pstabs button.on{border-color:#e8c46a;background:rgba(232,196,106,.16);color:#f4dfaa}
+#sysBody .psq.wait{opacity:.72}
+#sysBody .psq b em{font-style:normal;font-size:8px;color:#9fb2c5;margin-left:4px}
 #sysBody .prowbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 9px;border:1px solid rgba(160,140,100,.26);border-radius:8px;background:rgba(255,255,255,.035);text-align:left;color:#e8dcc2}
 #sysBody .prowbtn:active{background:rgba(255,255,255,.11)}
 #sysBody .prowbtn .pn b{display:block;font-size:12px;color:#f1e2bd}
@@ -3417,6 +3421,7 @@ function showProvCard(px, py){
     '<div class="prow"><span>' + (EN ? 'Terrain' : '地形') + '</span><i>' + (EN ? ({'平原':'Plain','丘陵':'Hills','山地':'Mountains','森林':'Forest','沙漠':'Desert','沼泽':'Marsh','城市':'Urban','苔原':'Tundra','冰原':'Ice','高原':'Plateau'}[f.ter] || f.ter || 'Plain') : (f.ter || '平原')) + '</i></div>' +
     '<div class="prow"><span>' + (EN ? 'Supply' : '补给') + '</span><i>' + Math.round((f.sup == null ? 1 : f.sup) * 100) + '%</i></div>' +
     '<div class="prow"><span>' + (EN ? 'Buildings' : '建设') + '</span><i>' + bname + (extras.length ? ' · ' + extras.join('/') : '') + '</i></div>' +
+    ((world.player && f.own === world.player && (world.nations[world.player].bq || []).some(function(q){ return String(q.f) === String(f.i); })) ? (function(){ var qs=(world.nations[world.player].bq||[]).filter(function(q){return String(q.f)===String(f.i);}); return '<div class="prow"><span>'+(EN?'Queue':'施工')+'</span><i>'+provBuildName(qs[0].t,EN)+' '+Math.max(0,qs[0].left)+(EN?'d':'天')+(qs.length>1?' · +'+(qs.length-1):'')+'</i></div>'; })() : '') +
     '<div class="prow"><span>' + (EN ? 'Garrison' : '驻军') + '</span><i>' + armies + (EN ? '' : ' 支') + '</i></div>' +
     (f.resist ? '<div class="prow"><span>' + (EN ? 'Resistance' : '抵抗') + '</span><i>' + Math.round(f.resist * 100) + '%</i></div>' : '') +
     '<button type="button" class="pgo" data-pgo="' + f.i + '">' + (EN ? 'Province affairs ›' : '省务经营 ›') + '</button>' +
@@ -4795,7 +4800,7 @@ function renderSys(tab){
 
 function kvRow(k, v){ return '<div class="r2"><span>' + k + '</span><b>' + v + '</b></div>'; }
 
-var provSel = -1, provLast = -1;
+var provSel = -1, provLast = -1, provFilter = 'all';
 function provLabel(f){ var z = (f && f.z) || ('省 ' + (f ? f.f : '')); return z.split('·')[0].trim(); }
 function provBuildName(k, en){
   var B = (E.BUILD || {})[k] || { n: k, d: '' };
@@ -4817,21 +4822,44 @@ function buildProvList(me){
   var EN = getLang() === 'en';
   var own = world.feats.filter(function(f){ return f.own === me.id; });
   var tot = E.provTotals ? E.provTotals(world, me) : {};
-  var h = '<div class="psbar"><b>' + (EN ? 'Province affairs' : '省务') + '</b><span class="psown">' + own.length + (EN ? ' provinces' : ' 个省') + '</span></div>';
+  var frontSet = {};
+  if(E.frontSectors){
+    try{ (E.frontSectors(world, me.id) || []).forEach(function(sec){ (sec.idxs || []).forEach(function(ix){ frontSet[ix] = 1; }); }); }catch(e){}
+  }
+  var qn = (me.bq || []).length;
+  var counts = {
+    all: own.length,
+    build: own.filter(function(f){ return (me.bq || []).some(function(q){ return String(q.f) === String(f.i); }); }).length,
+    resist: own.filter(function(f){ return (f.resist || 0) >= 0.15; }).length,
+    front: own.filter(function(f){ return !!frontSet[f.i]; }).length
+  };
+  var h = '<div class="psbar"><b>' + (EN ? 'Province affairs' : '省务') + '</b><span class="psown">' + own.length + (EN ? ' provinces' : ' 个省') + '</span><span class="psown">' + qn + (EN ? ' queued' : ' 项排队') + '</span></div>';
   h += '<div class="pschips"><span>' + (EN ? 'Farm ' : '农田 ') + (tot.farm || 0) + '</span><span>' + (EN ? 'Workshop ' : '工坊 ') + (tot.shop || 0) + '</span><span>' + (EN ? 'Market ' : '市场 ') + (tot.market || 0) + '</span><span>' + (EN ? 'School ' : '学校 ') + (tot.school || 0) + '</span><span>' + (EN ? 'Invest ' : '投资 ') + (tot.invest || 0) + '</span></div>';
-  var rows = own.slice().sort(function(a, b){
-    var sa = (a.isCap ? 100 : 0) + (E.provinceBuilds ? E.provinceBuilds(a).length : 0) * 4 + (a.inv || 0);
-    var sb = (b.isCap ? 100 : 0) + (E.provinceBuilds ? E.provinceBuilds(b).length : 0) * 4 + (b.inv || 0);
+  h += '<div class="pschips pstabs">' +
+    '<button type="button" class="' + (provFilter === 'all' ? 'on' : '') + '" data-a="provFilter:all">' + (EN ? 'All ' : '全部 ') + counts.all + '</button>' +
+    '<button type="button" class="' + (provFilter === 'build' ? 'on' : '') + '" data-a="provFilter:build">' + (EN ? 'Building ' : '建设中 ') + counts.build + '</button>' +
+    '<button type="button" class="' + (provFilter === 'resist' ? 'on' : '') + '" data-a="provFilter:resist">' + (EN ? 'Resistance ' : '高抵抗 ') + counts.resist + '</button>' +
+    '<button type="button" class="' + (provFilter === 'front' ? 'on' : '') + '" data-a="provFilter:front">' + (EN ? 'Front ' : '前线 ') + counts.front + '</button></div>';
+  var rows = own.filter(function(f){
+    if(provFilter === 'build') return (me.bq || []).some(function(q){ return String(q.f) === String(f.i); });
+    if(provFilter === 'resist') return (f.resist || 0) >= 0.15;
+    if(provFilter === 'front') return !!frontSet[f.i];
+    return true;
+  }).sort(function(a, b){
+    var sa = (a.isCap ? 100 : 0) + (E.provinceBuilds ? E.provinceBuilds(a).length : 0) * 4 + (a.inv || 0) + ((a.resist || 0) >= 0.15 ? 10 : 0);
+    var sb = (b.isCap ? 100 : 0) + (E.provinceBuilds ? E.provinceBuilds(b).length : 0) * 4 + (b.inv || 0) + ((b.resist || 0) >= 0.15 ? 10 : 0);
     return sb - sa;
-  }).slice(0, 40);
+  });
   h += '<div class="pslist">';
   rows.forEach(function(f){
     var bs = E.provinceBuilds ? E.provinceBuilds(f) : [];
     var st = E.provinceStats ? E.provinceStats(world, f) : { dev: 0 };
-    h += '<button type="button" class="prowbtn" data-a="provOpen:' + f.i + '"><span class="pn"><b>' + provLabel(f) + '</b><em>' + (f.ter || (EN ? 'Plain' : '平原')) + ' · ' + bs.length + '/' + (E.buildSlots ? E.buildSlots(f) : 3) + (EN ? ' slots' : ' 槽') + (f.isCap ? ' · ' + (EN ? 'CAPITAL' : '首都') : '') + '</em></span><span class="pa">' + (EN ? 'Dev ' : '开发 ') + Math.round(st.dev) + ' ›</span></button>';
+    var bq = (me.bq || []).filter(function(q){ return String(q.f) === String(f.i); })[0];
+    h += '<button type="button" class="prowbtn" data-a="provOpen:' + f.i + '"><span class="pn"><b>' + (f.z || provLabel(f)) + '</b><em>' + (f.ter || (EN ? 'Plain' : '平原')) + ' · ' + bs.length + '/' + (E.buildSlots ? E.buildSlots(f) : 3) + (EN ? ' slots' : ' 槽') + (bq ? ' · ' + (EN ? 'Building ' : '施工 ') + Math.max(0, bq.left) + (EN ? 'd' : '天') : '') + (f.isCap ? ' · ' + (EN ? 'CAPITAL' : '首都') : '') + ((f.resist || 0) >= 0.15 ? ' · ' + (EN ? 'RESIST ' : '抵抗 ') + Math.round(f.resist * 100) + '%' : '') + '</em></span><span class="pa">' + (EN ? 'Dev ' : '开发 ') + Math.round(st.dev) + ' ›</span></button>';
   });
   h += '</div>';
-  h += '<p class="psnote">' + (EN ? 'Showing key provinces. Tap any province on the map to inspect it.' : '按首都与建设优先显示前 40 个省；地图上点选任意省份可查看全部。') + '</p>';
+  h += rows.length ? '' : '<p class="mut">' + (EN ? 'No province matches this filter.' : '当前筛选下没有省份。') + '</p>';
+  h += '<p class="psnote">' + (EN ? 'All your provinces are listed. Tap one to manage; map tap also opens it.' : '已列出本国全部省份，点任意一行进入省务；地图点选也会打开对应省。') + '</p>';
   return h;
 }
 function buildProvTab(me){
@@ -4845,7 +4873,8 @@ function buildProvTab(me){
   var st = E.provinceStats ? E.provinceStats(world, f) : { pop:0, eco:0, ind:0, dev:0 };
   var bs = E.provinceBuilds ? E.provinceBuilds(f) : [];
   var slots = E.buildSlots ? E.buildSlots(f) : 3;
-  var busy = (me.bq || []).filter(function(q){ return String(q.f) === String(f.i); })[0] || null;
+  var qall = (me.bq || []).filter(function(q){ return String(q.f) === String(f.i); });
+  var busy = qall[0] || null;
   var pn = provLabel(f), full = f.z || pn;
   var h = '';
   h += '<div class="psbar"><button type="button" class="btnx sm" data-a="provBack">‹ ' + (EN ? 'Provinces' : '省份') + '</button><b>' + full + '</b><span class="psown">' + (en ? (EN ? 'Your province' : '本国省份') : (world.nations[f.own] ? world.nations[f.own].name : (EN ? 'Foreign' : '他国'))) + '</span></div>';
@@ -4867,8 +4896,9 @@ function buildProvTab(me){
       var has = bs.indexOf(k) >= 0;
       var coastBad = (k === 'port' && E.isCoastal && !E.isCoastal(world, f.i));
       var cost = E.buildCost(world, k);
-      var dis = has || busy || coastBad || bs.length >= slots || (me.gold || 0) < cost;
-      var why = has ? (EN ? 'Built' : '已有') : (busy ? (EN ? 'Building' : '施工中') : (coastBad ? (EN ? 'Inland' : '内陆') : (bs.length >= slots ? (EN ? 'No slot' : '槽满') : ((me.gold || 0) < cost ? (EN ? 'No gold' : '金库不足') : ''))));
+      var fullSlot = (bs.length + qall.length) >= slots;
+      var dis = has || coastBad || fullSlot || qall.length >= 3 || (me.gold || 0) < cost;
+      var why = has ? (EN ? 'Built' : '已有') : (coastBad ? (EN ? 'Inland' : '内陆') : (fullSlot ? (EN ? 'No slot' : '槽不足') : (qall.length >= 3 ? (EN ? 'Queue full' : '队列满') : ((me.gold || 0) < cost ? (EN ? 'No gold' : '金库不足') : (qall.length ? (EN ? 'Queue' : '可排队') : '')))));
       h += '<button type="button" class="psb' + (dis ? ' dis' : '') + '" data-a="pbuild:' + f.i + ':' + k + '"' + (dis ? ' disabled' : '') + '><b>' + provBuildName(k, EN) + '</b><span>' + cost + (EN ? 'g' : '金') + ' · ' + ((E.BUILD_DAYS || {})[k] || 4) + (EN ? 'd' : '天') + '</span>' + (why ? '<em>' + why + '</em>' : '') + '</button>';
     });
     h += '</div>';
@@ -4877,11 +4907,15 @@ function buildProvTab(me){
     h += '<button type="button" class="btnx sm' + (icost ? '' : ' dis') + '" data-a="pinv:' + f.i + '"' + (icost ? '' : ' disabled') + '>' + (EN ? 'Invest Lv' : '地方投资 Lv') + inv + (icost ? ' · ' + icost + (EN ? 'g' : '金') : ' · ' + (EN ? 'Max' : '已满')) + '</button>';
     h += '<button type="button" class="btnx sm' + ((f.resist || 0) >= 0.04 ? '' : ' dis') + '" data-a="ppac:' + f.i + '"' + ((f.resist || 0) >= 0.04 ? '' : ' disabled') + '>' + (EN ? 'Pacify · 70g' : '安抚 · 70金') + '</button>';
     h += '<button type="button" class="btnx sm' + ((me.reserve || 0) >= 180 && (me.gold || 0) >= 110 ? '' : ' dis') + '" data-a="prec:' + f.i + '"' + ((me.reserve || 0) >= 180 && (me.gold || 0) >= 110 ? '' : ' disabled') + '>' + (EN ? 'Garrison · 110g/180mp' : '守备队 · 110金/180兵源') + '</button>';
+    var fg = E.forageGain ? E.forageGain(world, f) : { gold: 0, mp: 0 };
+    var fdays = (f.reqDay !== undefined && f.reqDay !== null) ? (world.day - f.reqDay) : 99;
+    var fready = fdays >= 30;
+    h += '<button type="button" class="btnx sm' + (fready ? '' : ' dis') + '" data-a="pforage:' + f.i + '"' + (fready ? '' : ' disabled') + '>' + (fready ? (EN ? 'Requisition +' + fg.gold + 'g/+' + fg.mp + 'mp' : '征粮征兵 +' + fg.gold + '金/+' + fg.mp + '兵源') : (EN ? 'Requisition in ' + (30 - fdays) + 'd' : '征用冷却 ' + (30 - fdays) + '天')) + '</button>';
     h += '</div>';
+    h += '<p class="psnote">' + (EN ? 'Build queue: up to 3 per province; the first advances daily. Requisition raises resistance and lowers stability.' : '建设队列：每省最多 3 项，队首每日推进；征粮征兵会提高抵抗、降低稳定。') + '</p>';
   }
-  var qs = (me.bq || []).filter(function(q){ return String(q.f) === String(f.i); });
-  h += '<div class="h5">' + (EN ? 'Construction queue' : '施工队列') + '</div>';
-  h += qs.length ? qs.map(function(q){ return '<div class="psq"><b>' + provBuildName(q.t, EN) + '</b><span>' + (EN ? 'days left ' : '剩余 ') + Math.max(0, q.left) + (EN ? 'd' : ' 天') + '</span><i style="width:' + Math.round((1 - q.left / Math.max(1, q.total)) * 100) + '%"></i></div>'; }).join('') : '<p class="mut">' + (EN ? 'No construction here.' : '本省暂无施工。') + '</p>';
+  h += '<div class="h5">' + (EN ? 'Construction queue' : '施工队列') + ' <span class="psown">' + qall.length + '/3</span></div>';
+  h += qall.length ? qall.map(function(q, qi){ return '<div class="psq' + (qi ? ' wait' : '') + '"><b>' + provBuildName(q.t, EN) + ' <em>' + (qi ? (EN ? 'Queued' : '排队中') : (EN ? 'Active' : '施工中')) + '</em></b><span>' + (EN ? 'days left ' : '剩余 ') + Math.max(0, q.left) + (EN ? 'd' : ' 天') + '</span><i style="width:' + Math.round((1 - q.left / Math.max(1, q.total)) * 100) + '%"></i></div>'; }).join('') : '<p class="mut">' + (EN ? 'No construction here.' : '本省暂无施工。') + '</p>';
   if(f.resist) h += '<div class="psnote">' + (EN ? 'Resistance ' : '当地抵抗 ') + Math.round(f.resist * 100) + '%，' + (EN ? 'garrison and pacify lower it' : '驻军与安抚可降低') + '</div>';
   if(f.isCap) h += '<div class="psnote cap">' + (EN ? 'Capital province · fall triggers a national crisis' : '首都省份 · 失守会触发全国性危机') + '</div>';
   h += '<button type="button" class="btnx sm" data-a="provBack" style="margin-top:10px">‹ ' + (EN ? 'Back to province list' : '返回省份列表') + '</button>';
@@ -5345,13 +5379,15 @@ document.getElementById('sysBody').addEventListener('click', function(e){
   var me = world.player ? world.nations[world.player] : null;
   if(a[0] === 'provOpen'){ openProvince(+a[1]); return; }
   if(a[0] === 'provBack'){ provSel = -1; renderSys('prov'); return; }
-  if(a[0] === 'pbuild' || a[0] === 'pinv' || a[0] === 'ppac' || a[0] === 'prec'){
+  if(a[0] === 'provFilter'){ provFilter = a[1] || 'all'; renderSys('prov'); return; }
+  if(a[0] === 'pbuild' || a[0] === 'pinv' || a[0] === 'ppac' || a[0] === 'prec' || a[0] === 'pforage'){
     if(!me) return;
     pushUndo();
     var rf;
     if(a[0] === 'pbuild') rf = E.build(world, me.id, a[1], a[2]);
     else if(a[0] === 'pinv') rf = E.investProvince(world, me.id, a[1]);
     else if(a[0] === 'ppac') rf = E.pacifyProvince(world, me.id, a[1]);
+    else if(a[0] === 'pforage') rf = E.forageProvince(world, me.id, a[1]);
     else rf = E.localRecruit(world, me.id, a[1]);
     showToast(rf.msg, rf.ok ? 'peace' : 'war');
     if(rf.ok){ dirty = true; saveGame(); }
@@ -11129,7 +11165,7 @@ function updatePpChip(){
 
 /* ================= 8.7 省份经营与文明时代对照 ================= */
 (function(){
-  var VERSION = '8.7.0';
+  var VERSION = '8.8.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11144,7 +11180,11 @@ function updatePpChip(){
       '地图新增「开发」图层，一眼看出建设与投资差异',
       '竖屏顶栏字号提升到 7.2/11px，资源标签可读',
       '横竖屏左侧指挥栏可滚动，不再裁掉底部按钮',
-      '修复省份按国家代码串号：建设/投资/存档改为省索引'
+      '修复省份按国家代码串号：建设/投资/存档改为省索引',
+      '省务列表取消 40 条上限，新增全部/建设中/高抵抗/前线筛选',
+      '建设队列每省最多 3 项，队首每日推进，失省自动取消并退半价',
+      '新增征粮征兵：换金币与兵源，代价是抵抗上升、稳定下降',
+      '旧存档 v2/v3 省份状态改用省索引，修复同国多省覆盖'
     ]
   };
 
@@ -11173,7 +11213,7 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 8.7.0 province management loaded · ' + W86.items.length + ' items · province ids fixed');
+  console.log('[WW] 8.8.0 province economy & queue loaded · ' + W86.items.length + ' items · stable province ids');
 })();
 
 
