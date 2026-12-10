@@ -550,6 +550,7 @@
     if (from) {
       from.featCount--;
       from.reserve *= 0.96;
+      if (W.invalidateProvTotals) W.invalidateProvTotals(from);
       if (from.featCount <= 0 && from.alive) {
         from.alive = false;
         from.conqBy = to ? to.name : '—';
@@ -558,7 +559,24 @@
         W.log(world, from.name + ' 已灭亡，国土被 ' + (to ? to.name : '') + ' 吞并', 'die');
       }
     }
-    if (to) to.featCount++;
+    if (to) { to.featCount++; if (W.invalidateProvTotals) W.invalidateProvTotals(to); }
+    /* 8.7：首都失守不再只是普通换省。攻方拿到政治冲击，守方稳定/战争支持下滑；
+       原主收复首都时给一次恢复反馈，避免“首都丢了像没发生”。 */
+    if (f.isCap) {
+      if (from && from.alive && !from.capLost) {
+        from.capLost = world.day || 1;
+        from.stab = Math.max(0, (from.stab || 50) - 12);
+        from.warSup = Math.max(0, (from.warSup || 50) - 8);
+        from.fatigue = Math.min(1, (from.fatigue || 0) + 0.06);
+        W.log(world, '★ ' + from.name + ' 首都失守：稳定 -12，战争支持 -8', 'die');
+      }
+      if (to && to.capLost) {
+        to.capLost = false;
+        to.stab = Math.min(100, (to.stab || 50) + 8);
+        to.warSup = Math.min(100, (to.warSup || 50) + 4);
+        W.log(world, '★ ' + to.name + ' 收复首都：稳定 +8，战争支持 +4', 'cap');
+      }
+    }
     if (army.owner === world.player) world.cnt.cap = (world.cnt.cap || 0) + 1;
     if (from && !from.alive && army.owner === world.player) world.cnt.kill = (world.cnt.kill || 0) + 1;
     army.troops *= 0.97;
@@ -679,6 +697,11 @@
       if (a.troops < 40) { a.troops = 0; return; }
       var n = world.nations[a.owner];
       if (!n || !n.alive) { a.troops = 0; return; }
+      if (a.garrison) {
+        var gf = a.tf >= 0 ? world.feats[a.tf] : null;
+        if (gf && gf.own === a.owner) { a.siege = 0; return; }
+        a.garrison = false;
+      }
       if (a.retreat) {
         var dc = distLonLat([a.lon, a.lat], n.capital);
         if (dc < 1.2) { a.retreat = false; a.troops = Math.min(a.max, a.troops + a.max * 0.02); }
@@ -810,11 +833,21 @@
     if (nb && W.tplMul) pb *= W.tplMul(nb);
     if (nb && W.planMul) pb *= W.planMul(world, b.owner, a.owner);
     if (nb && W.airMul) pb *= W.airMul(world, nb, na);
-    // 守土加成：在自家领土上作战
+    // 守土加成：在自家领土上作战（8.7 起按实际建筑槽计算，支持多栋要塞/瞭望塔）
     var tf = a.tf >= 0 ? world.feats[a.tf] : null;
-    if (tf && tf.own === b.owner) pb *= (tf.b === 3 ? 1.5 : 1.22);
+    if (tf && tf.own === b.owner) {
+      var tbs = provBS(tf);
+      var dfn = tbs.indexOf('fort') >= 0 ? 1.5 : 1.22;
+      if (tbs.indexOf('watch') >= 0) dfn *= 1.04;
+      pb *= dfn;
+    }
     var tf2 = b.tf >= 0 ? world.feats[b.tf] : null;
-    if (tf2 && tf2.own === a.owner) pa *= 1.22;
+    if (tf2 && tf2.own === a.owner) {
+      var tbs2 = provBS(tf2);
+      var atk = tbs2.indexOf('fort') >= 0 ? 1.30 : 1.22;
+      if (tbs2.indexOf('watch') >= 0) atk *= 1.02;
+      pa *= atk;
+    }
     var la = 0.022 * pb * (0.85 + Math.random() * 0.3) * (0.94 + Math.random() * 0.12);
     var lb = 0.022 * pa * (0.85 + Math.random() * 0.3);
     a.troops -= la; b.troops -= lb;
@@ -1639,14 +1672,54 @@ W.branchText = function (n, k) {
 };
 
 /* ---------- 内政建设（第 5 项） ---------- */
-W.BUILD = { farm: { n: '农田', c: 300, d: '兵源 +8%/块' }, shop: { n: '工坊', c: 420, d: '税收 +1.5%/块' }, fort: { n: '要塞', c: 500, d: '该省守军 +25%' } };
+/* 8.7：从“每省一栋”升级为“每省多槽”。旧存档只有 f.b，访问时自动迁移成 f.bm 数组，
+   不破坏老档；首都与城市各多一个槽，最多 4 栋。 */
+function provBS(f){
+  if(!f) return [];
+  if(!f.bm || !f.bm.length){
+    f.bm = [];
+    if(f.b === 1) f.bm.push('farm');
+    else if(f.b === 2) f.bm.push('shop');
+    else if(f.b === 3) f.bm.push('fort');
+    else if(f.b === 4) f.bm.push('market');
+    else if(f.b === 5) f.bm.push('school');
+    else if(f.b === 6) f.bm.push('port');
+    else if(f.b === 7) f.bm.push('watch');
+  }
+  return f.bm;
+}
+W.provinceBuilds = provBS;
+
+function featByFid(w, fid){
+  if(!w || !w.feats) return null;
+  for(var i=0;i<w.feats.length;i++){
+    var f=w.feats[i];
+    if(String(f.i)===String(fid)) return f;
+  }
+  for(var j=0;j<w.feats.length;j++){
+    var g=w.feats[j];
+    if(String(g.f)===String(fid)) return g;
+  }
+  return null;
+}
+W.featByFid = featByFid;
+W.buildSlots = function(f){ return 3 + (f && f.isCap ? 1 : 0) + (f && f.ter === '城市' ? 1 : 0); };
+W.BUILD = {
+  farm: { n: '农田', c: 300, d: '兵源 +8%/块' },
+  shop: { n: '工坊', c: 420, d: '税收 +1.5%/块' },
+  fort: { n: '要塞', c: 500, d: '该省守军 +25%' },
+  market: { n: '市场', c: 380, d: '税收 +0.8 金/天' },
+  school: { n: '学校', c: 520, d: '科技升级 -2%' },
+  port: { n: '港口', c: 600, d: '沿海省补给 +12%' },
+  watch: { n: '瞭望塔', c: 360, d: '守军先手 +4%' }
+};
 W.buildCost = function (world, type) {
   var base = (W.BUILD[type] || {}).c || 300;
   return Math.round(base * (world.era === 'modern' ? 1.3 : world.era === 'ancient' ? 0.8 : 1));
 };
 W.build = function (world, id, fid, type) {
   var n = world.nations[id];
-  var f = world.feats.filter(function (x) { return String(x.f) === String(fid); })[0];
+  var f = featByFid(world, fid);
   if (!n || !f) return { ok: false, msg: '目标不存在' };
   if (f.own !== id) return { ok: false, msg: '不是你的省份' };
   if (f.b && f.b !== 0) return { ok: false, msg: '这里已经建过' };
@@ -1745,12 +1818,19 @@ function packExt(world) {
   var nat = {};
   Object.keys(world.nations).forEach(function (k) {
     var n = world.nations[k];
-    nat[k] = { bra: n.bra, un: n.un, g: (n.gens || []).map(function (x) { return [x.n, x.a, x.ok]; }), m: n.morale };
+    nat[k] = { bra: n.bra, un: n.un, g: (n.gens || []).map(function (x) { return [x.n, x.a, x.ok]; }), m: n.morale,
+      bf: n.buildFarm || 0, bs: n.buildShop || 0, bm: n.buildMarket || 0, bc: n.buildSchool || 0, cl: n.capLost || 0,
+      bq: (n.bq || []).map(function (q) { return [q.t, q.f, q.left, q.total]; }) };
   });
-  var b = {};
-  world.feats.forEach(function (f) { if (f.b) b[f.f] = f.b; });
+  var b = {}, bm = {}, inv = {};
+  world.feats.forEach(function (f) {
+    if (f.b) b[f.i] = f.b;
+    var bs = f.bm || [];
+    if (bs.length) bm[f.i] = bs.slice();
+    if (f.inv) inv[f.i] = f.inv;
+  });
   return {
-    diff: world.diff, hist: world.hist, nat: nat, b: b, tl: world.tl.slice(-60), grave: world.grave.slice(-40),
+    diff: world.diff, hist: world.hist, nat: nat, b: b, bm: bm, inv: inv, tl: world.tl.slice(-60), grave: world.grave.slice(-40),
     ach: world.ach, cnt: world.cnt, allySince: world.allySince, wsc: world.wsc, evtIdx: world.evtIdx,
     pendingEvt: world.pendingEvt || null,
     evtQueue: (world.evtQueue || []).filter(function (e) { return e && (e.dyn || e.key); }),
@@ -1781,10 +1861,25 @@ function unpackExt(world, ex) {
     if (v.un) n.un = v.un;
     if (v.g) n.gens = v.g.map(function (x) { return { n: x[0], a: x[1], ok: x[2] }; });
     if (v.m !== undefined) n.morale = v.m;
+    if (v.bf) n.buildFarm = v.bf;
+    if (v.bs) n.buildShop = v.bs;
+    if (v.bm) n.buildMarket = v.bm;
+    if (v.bc) n.buildSchool = v.bc;
+    if (v.cl) n.capLost = v.cl;
+    n.bq = (v.bq || []).map(function (q) { return { t: q[0], f: q[1], left: q[2], total: q[3] }; });
+    n._provTot = null;
   });
   Object.keys(ex.b || {}).forEach(function (fid) {
-    var f = world.feats.filter(function (x) { return String(x.f) === String(fid); })[0];
+    var f = featByFid(world, fid);
     if (f) f.b = ex.b[fid];
+  });
+  Object.keys(ex.bm || {}).forEach(function (fid) {
+    var f = featByFid(world, fid);
+    if (f) f.bm = (ex.bm[fid] || []).slice();
+  });
+  Object.keys(ex.inv || {}).forEach(function (fid) {
+    var f = featByFid(world, fid);
+    if (f) f.inv = ex.inv[fid];
   });
 }
 
@@ -3344,12 +3439,12 @@ W.importSave = function (str) {
   };
   W.e7ScenarioSave=function(w){
     var s=W.serialize(w); s.e7=s.e7||{}; s.e7.customEvt=w.e7.customEvt||[]; s.e7.ai=w.e7.ai||{};
-    return JSON.stringify({v:(typeof WW_VER!=='undefined'?WW_VER:'7.5.2'),era:w.era,player:w.player,day:w.day,nats:Object.keys(w.nations).filter(function(k){return w.nations[k].alive;}),s:s});
+    return JSON.stringify({v:(typeof WW_VER!=='undefined'?WW_VER:'8.0.0'),era:w.era,player:w.player,day:w.day,nats:Object.keys(w.nations).filter(function(k){return w.nations[k].alive;}),s:s});
   };
   W.e7ScenarioLoad=function(str){
     try{
       var o=JSON.parse(str);
-      if(!o||!o.s) return {ok:false,msg:'不是完整剧本：请用 7.5.2 的“导出剧本”重新导出'};
+      if(!o||!o.s) return {ok:false,msg:'不是完整剧本：请用 8.0.0 的“导出剧本”重新导出'};
       if(o.e7){ o.s.e7=o.s.e7||{}; o.s.e7.customEvt=o.e7.customEvt||[]; o.s.e7.ai=o.e7.ai||{}; }
       return {ok:true,msg:'完整剧本读取：'+o.era+' · 第 '+o.day+' 天',snap:o};
     }catch(e){ return {ok:false,msg:'剧本 JSON 格式错误'}; }
@@ -3549,6 +3644,10 @@ W.importSave = function (str) {
     return cnt;
   }
   W.shipsOf = shipsOf;
+  W.isCoastal = function (w, i) {
+    var m = mask(w);
+    return !!(m && m.coast && m.coast[i]);
+  };
 
   function near(a, lon, lat, r) {
     return Math.abs(a.lon - lon) < r && Math.abs(a.lat - lat) < r;
@@ -3821,6 +3920,7 @@ W.importSave = function (str) {
         if (w.feats[t].own !== k) continue;
         var dd = dist[t];
         var sup = dd === undefined ? 0.18 : clamp(1 - dd / 13, 0.28, 1);
+        if (provBS(w.feats[t]).indexOf('port') >= 0) sup = clamp(sup + 0.12, 0.28, 1);
         if (blocked) sup *= 0.75;
         w.feats[t].sup = sup;
         w.feats[t].supD = dd === undefined ? 99 : Math.round(dd * 10) / 10;
@@ -4446,15 +4546,18 @@ W.importSave = function (str) {
   };
 
   /* ---------- 建设队列：先付钱，再按天推进 ---------- */
-  var BDAYS = { farm: 3, shop: 4, fort: 5 };
+  var BDAYS = { farm: 3, shop: 4, fort: 5, market: 4, school: 5, port: 6, watch: 3 };
   W.BUILD_DAYS = BDAYS;
   W.build = function (world, id, fid, type) {
     var n = world.nations[id];
-    var f = world.feats.filter(function (x) { return String(x.f) === String(fid); })[0];
+    var f = featByFid(world, fid);
     if (!n || !f) return { ok: false, msg: '目标不存在' };
     if (!W.BUILD[type]) return { ok: false, msg: '未知建筑' };
     if (f.own !== id) return { ok: false, msg: '不是你的省份' };
-    if (f.b && f.b !== 0) return { ok: false, msg: '这里已经建过' };
+    var bs = provBS(f);
+    if (bs.indexOf(type) >= 0) return { ok: false, msg: '这里已经有' + W.BUILD[type].n };
+    if (bs.length >= W.buildSlots(f)) return { ok: false, msg: '建设槽已满（' + W.buildSlots(f) + ' 格）' };
+    if (type === 'port' && !W.isCoastal(world, f.i)) return { ok: false, msg: '内陆省不能建港口' };
     n.bq = n.bq || [];
     if (n.bq.some(function (q) { return q.f === String(fid); })) return { ok: false, msg: '这块地已在施工' };
     var cost = W.buildCost(world, type);
@@ -4480,12 +4583,19 @@ W.importSave = function (str) {
         var q = n.bq[i];
         q.left = (q.left || 0) - 1;
         if (q.left > 0) continue;
-        var f = w.feats.filter(function (x) { return String(x.f) === q.f; })[0];
-        if (f && f.own === n.id && !f.b) {
-          f.b = q.t === 'farm' ? 1 : q.t === 'shop' ? 2 : 3;
-          if (q.t === 'shop') n.buildShop = (n.buildShop || 0) + 1;
-          if (q.t === 'farm') n.buildFarm = (n.buildFarm || 0) + 1;
-          W.log(w, n.name + ' 在 ' + (f.z || '边境') + ' 建成' + W.BUILD[q.t].n, 'info');
+        var f = featByFid(w, q.f);
+        if (f && f.own === n.id && provBS(f).indexOf(q.t) < 0) {
+          var bs = provBS(f);
+          if (bs.length < W.buildSlots(f)) {
+            bs.push(q.t);
+            if (!f.b) f.b = q.t === 'farm' ? 1 : q.t === 'shop' ? 2 : q.t === 'fort' ? 3 : q.t === 'market' ? 4 : q.t === 'school' ? 5 : q.t === 'port' ? 6 : 7;
+            if (q.t === 'shop') n.buildShop = (n.buildShop || 0) + 1;
+            if (q.t === 'farm') n.buildFarm = (n.buildFarm || 0) + 1;
+            if (q.t === 'market') n.buildMarket = (n.buildMarket || 0) + 1;
+            if (q.t === 'school') n.buildSchool = (n.buildSchool || 0) + 1;
+            W.log(w, n.name + ' 在 ' + (f.z || '边境') + ' 建成' + W.BUILD[q.t].n, 'info');
+            W.invalidateProvTotals(n);
+          }
         }
         n.bq.splice(i, 1);
       }
@@ -5703,6 +5813,124 @@ W.importSave = function (str) {
     }
     ensureV7(w);
     return w;
+  };
+
+  /* ================= 8.7 省份经营：多槽建设 / 地方经济 / 首都失守 ================= */
+  function phash(s){
+    s = String(s); var h = 2166136261;
+    for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0);
+  }
+  W.provinceStats = function(w, f){
+    var n = w && w.nations ? w.nations[f.own] : null;
+    var total = Math.max(6, (n && n.featCount) || 6);
+    var h = phash('p' + (f.i != null ? f.i : f.f));
+    var mult = f.isCap ? 2.6 : f.ter === '城市' ? 1.9 : f.ter === '平原' ? 1.12 : 0.86;
+    var pop = ((n && n.pop ? n.pop : 8) / total) * mult * (0.82 + (h % 37) / 100);
+    var eco = 0.55 + (h % 61) / 100 + (f.inv || 0) * 0.16 + (f.ter === '城市' ? 0.28 : 0) + (f.isCap ? 0.4 : 0);
+    var ind = 1 + (h % 3) + (f.ter === '城市' ? 1 : 0) + (f.isCap ? 1 : 0) + (f.inv || 0);
+    return {
+      pop: Math.max(0.05, pop), eco: eco, ind: ind,
+      dev: (f.inv || 0) + Math.min(3, provBS(f).length)
+    };
+  };
+  W.provTotals = function(w, n){
+    if (!w || !n) return { farm:0, shop:0, fort:0, market:0, school:0, port:0, watch:0, invest:0, taxGold:0, slots:0 };
+    if (n._provTot && n._provTot.feats === n.featCount && n._provTot.count === (n.featCount || 0)) return n._provTot;
+    var t = { farm:0, shop:0, fort:0, market:0, school:0, port:0, watch:0, invest:0, taxGold:0, slots:0 };
+    for (var i = 0; i < w.feats.length; i++){
+      var f = w.feats[i];
+      if (f.own !== n.id) continue;
+      var bs = provBS(f);
+      for (var j = 0; j < bs.length; j++){
+        if (t[bs[j]] != null) t[bs[j]]++;
+      }
+      t.invest += (f.inv || 0);
+      t.slots += bs.length;
+    }
+    t.taxGold = t.market * 0.8 + t.invest * 1.15;
+    t.feats = n.featCount;
+    t.count = n.featCount || 0;
+    n._provTot = t;
+    n._schoolCount = t.school;
+    return t;
+  };
+  W.invalidateProvTotals = function(n){ if (n) n._provTot = null; };
+  W.investProvince = function(w, id, fid){
+    var n = w.nations[id], f = featByFid(w, fid);
+    if (!n || !f) return { ok:false, msg:'目标不存在' };
+    if (f.own !== id) return { ok:false, msg:'不是你的省份' };
+    if ((f.inv || 0) >= 3) return { ok:false, msg:'该省经济已开发到上限' };
+    var cost = 180 + (f.inv || 0) * 90;
+    if ((n.gold || 0) < cost) return { ok:false, msg:'金库不足，需要 ' + cost + ' 金' };
+    n.gold -= cost; f.inv = (f.inv || 0) + 1; f.eco = W.provinceStats(w, f).eco;
+    W.invalidateProvTotals(n);
+    W.log(w, n.name + ' 向 ' + (f.z || '省份') + ' 投资 ' + cost + ' 金，地方经济提升', 'info');
+    return { ok:true, msg:'地方投资完成，经济提升（-' + cost + ' 金）' };
+  };
+  W.pacifyProvince = function(w, id, fid){
+    var n = w.nations[id], f = featByFid(w, fid);
+    if (!n || !f) return { ok:false, msg:'目标不存在' };
+    if (f.own !== id) return { ok:false, msg:'不是你的省份' };
+    if ((f.resist || 0) < 0.04) return { ok:false, msg:'当地已经没有抵抗' };
+    var cost = 70;
+    if ((n.gold || 0) < cost) return { ok:false, msg:'金库不足，需要 70 金' };
+    n.gold -= cost;
+    f.resist = Math.max(0, (f.resist || 0) - 0.16);
+    n.stab = Math.min(100, (n.stab || 50) + 1);
+    W.log(w, n.name + ' 安抚 ' + (f.z || '占领区') + '，抵抗下降', 'info');
+    return { ok:true, msg:'地方安抚完成，抵抗 -16%' };
+  };
+  W.localRecruit = function(w, id, fid){
+    var n = w.nations[id], f = featByFid(w, fid);
+    if (!n || !f) return { ok:false, msg:'目标不存在' };
+    if (f.own !== id) return { ok:false, msg:'不是你的省份' };
+    if ((n.reserve || 0) < 180) return { ok:false, msg:'兵源不足，需要 180' };
+    if ((n.gold || 0) < 110) return { ok:false, msg:'金库不足，需要 110 金' };
+    var a = W.spawnArmy(w, n, 180);
+    if (!a) return { ok:false, msg:'无法组建守备队' };
+    n.gold -= 110; n.reserve -= 180;
+    a.lon = f.c[0]; a.lat = f.c[1]; a.tf = f.i; a.garrison = true;
+    a.name = (f.z || '地方') + '守备队';
+    W.log(w, n.name + ' 在 ' + (f.z || '省份') + ' 组建地方守备队', 'info');
+    return { ok:true, msg:'地方守备队已组建（180 人）' };
+  };
+
+  var techCost0 = W.techCost;
+  W.techCost = function(n){
+    var c = techCost0(n);
+    var school = n && n._schoolCount != null ? n._schoolCount : (n && n.buildSchool ? n.buildSchool : 0);
+    return Math.round(c * (1 - Math.min(0.3, school * 0.02)));
+  };
+
+  var provTick0 = W.tick;
+  W.tick = function(w){
+    provTick0(w);
+    if (!w || w.over) return;
+    var ids = Object.keys(w.nations);
+    for (var i = 0; i < ids.length; i++){
+      var n = w.nations[ids[i]];
+      if (!n || !n.alive) continue;
+      var t = W.provTotals(w, n);
+      if (t.taxGold) n.gold += t.taxGold;
+      if (t.port) n.reserve += t.port * 1.5;
+      /* AI 地方经营：每国约 60 天一次，避免同一天几十条日志 */
+      if (n.id !== w.player && ((w.day + i * 13) % 60) === 0 && (n.gold || 0) > 520){
+        var own = [];
+        for (var fi = 0; fi < w.feats.length; fi++) if (w.feats[fi].own === n.id) own.push(w.feats[fi]);
+        if (own.length){
+          var pf = own[(Math.floor(w.day / 5) + i * 7) % own.length];
+          if ((pf.inv || 0) < 3 && (n.gold || 0) > 360){
+            n.gold -= 180 + (pf.inv || 0) * 90; pf.inv = (pf.inv || 0) + 1;
+            W.invalidateProvTotals(n);
+          }
+          if ((n.gold || 0) > 520 && provBS(pf).length < W.buildSlots(pf)){
+            var at = pf.ter === '城市' ? 'market' : pf.ter === '平原' ? 'farm' : 'watch';
+            W.build(w, n.id, pf.i, at);
+          }
+        }
+      }
+    }
   };
 
   if (typeof window !== 'undefined') window.__v7 = { ideas: IDEAS, divbat: DIVBAT, focus: FOCUS7 };
