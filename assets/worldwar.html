@@ -5073,6 +5073,18 @@ function buildTab(me){
     var u = me.un || [0.64, 0.26, 0.10];
     var eq = me.eq === undefined ? 1 : me.eq;
     var autoRepl = !!(window.W82 && W82.getAuto && W82.getAuto('repl'));
+    var replOrder = (window.W82 && W82.conf) ? W82.conf('replOrder') : 'need';
+    var replBudget = (window.W82 && W82.conf) ? W82.conf('replBudget') : 600;
+    var replPlan = (window.W82 && W82.replPlan) ? W82.replPlan(world) : { troops: 0, gold: 0, count: 0, skippedCut: 0, skippedLow: 0, skippedBudget: 0 };
+    var dayNow = world.day || 0;
+    var nextReplDay = (dayNow % 4 === 0) ? dayNow + 4 : Math.ceil(dayNow / 4) * 4;
+    var ordChips = [['need','缺员多'],['sup','补给低'],['front','前线急']].map(function(x){
+      return '<button class="' + (replOrder === x[0] ? 'on' : '') + '" data-a="replord:' + x[0] + '">' + x[1] + '</button>';
+    }).join('');
+    var budChips = [[300,'300'],[600,'600'],[0,'不限']].map(function(x){
+      return '<button class="' + (Number(replBudget) === x[0] ? 'on' : '') + '" data-a="replbud:' + x[0] + '">' + x[1] + '</button>';
+    }).join('');
+    var myArmies0 = world.armies.filter(function(a){ return a.owner === me.id; });
     var eqPct = Math.round(Math.min(1.1, eq) * 100);
     var eqBarPct = Math.min(100, eqPct);
     /* 生产队列：4 槽串行 */
@@ -5100,8 +5112,21 @@ function buildTab(me){
       qRows + '<div class="pqbtns">' + prodBtns + '</div>';
 
     var autoCard = '<div class="h5">自动补员 <span class="mut">每 4 天 · 从人力池</span></div>' +
-      '<div class="brow"><button class="btnx' + (autoRepl ? ' pri' : '') + '" data-a="autorepl">自动补员 · ' + (autoRepl ? '开' : '关') + '</button></div>' +
-      '<p class="mut">开启后每 4 天补一次缺员，按 0.12 金/兵扣费；金库不足自动停止，不会透支。</p>';
+      '<div class="brow"><button class="btnx' + (autoRepl ? ' pri' : '') + '" data-a="autorepl">自动补员 · ' + (autoRepl ? '开' : '关') + '</button>' +
+      '<span class="mut">下次第 ' + nextReplDay + ' 天</span></div>' +
+      '<div class="h5">补员顺序</div><div class="manrow">' + ordChips + '</div>' +
+      '<div class="h5">每轮金上限</div><div class="manrow">' + budChips + '</div>' +
+      '<p class="mut">' + (autoRepl ? '本轮预计' : '开启后预计') + '：+' + replPlan.troops + ' 兵 / -' + replPlan.gold + ' 金 · ' + replPlan.count + ' 支；断补跳过 ' + replPlan.skippedCut + ' 支，补给过低跳过 ' + replPlan.skippedLow + ' 支，预算跳过 ' + replPlan.skippedBudget + ' 支。</p>' +
+      '<p class="mut">断补和补给低于 25% 的军团不会自动补员；25%–100% 按补给比例限制单次补员，避免把兵员送进包围圈。</p>';
+
+    /* 补给告急 */
+    var supRows = myArmies0.map(function(a){ return { a: a, sp: (window.W82 && W82.supplyOf) ? W82.supplyOf(world, a) : { v: 1, cut: false } }; });
+    var cutN = supRows.filter(function(x){ return x.sp.cut; }).length;
+    var lowN = supRows.filter(function(x){ return !x.sp.cut && x.sp.v < .5; }).length;
+    var alertCard = '<div class="h5">补给告急 <span class="mut">断补 ' + cutN + ' · 低补给 ' + lowN + '</span></div>' +
+      (cutN || lowN
+        ? '<div class="brow"><button class="btnx pri" data-a="supfilter">在右侧筛选断补/低补给</button></div><p class="mut">断补军团失去本土补给，自动补员会跳过；先打通走廊或让它们回撤。</p>'
+        : '<p class="mut">全部军团补给正常（≥50%），暂无断补。</p>');
 
     /* 连续前线 */
     var secs = E.frontSectors(world, me.id).slice(0, 4);
@@ -5159,15 +5184,16 @@ function buildTab(me){
     var gens = (me.gens || []).map(function(g){
       return '<div class="r2"><span>' + g.n + '</span><b>' + (g.ok ? '在役 · 战力 +' + Math.round(g.a * 100) + '%' : '已阵亡') + '</b></div>';
     }).join('');
-    var myArmies = world.armies.filter(function(a){ return a.owner === me.id; });
+    var myArmies = myArmies0;
     var needAll = 0, costAll = 0;
     myArmies.forEach(function(a){ var z = E.armyReinforceInfo ? E.armyReinforceInfo(world, me.id, a) : { need:0, cost:0 }; needAll += z.need; costAll += z.cost; });
     var arms = myArmies.map(function(a){
       var z = E.armyReinforceInfo ? E.armyReinforceInfo(world, me.id, a) : { need:0, cost:0 };
       var dis = !z.need || (me.reserve || 0) < z.need || (me.gold || 0) < z.cost;
+      var sp = (window.W82 && W82.supplyOf) ? W82.supplyOf(world, a) : null;
       var tf = (a.tf >= 0 && world.feats[a.tf]) ? world.feats[a.tf] : null;
-      var sup = (tf && tf.sup != null) ? Math.round(tf.sup * 100) : null;
-      var supTxt = sup == null ? '待命' : ('补给 ' + sup + '%');
+      var sup = sp ? Math.round(sp.v * 100) : ((tf && tf.sup != null) ? Math.round(tf.sup * 100) : null);
+      var supTxt = sp && sp.cut ? ('断补 · 补给 ' + sup + '%') : (sup == null ? '待命' : ('补给 ' + sup + '%'));
       return '<div class="r2 armyrow"><span><b>' + fmtTroops(a.troops) + ' / ' + fmtTroops(a.max) + '</b><em class="' + ((sup != null && sup < 50) ? 'low' : '') + '">' + supTxt + ' · 围城 ' + Math.round((a.siege || 0) * 100) + '% · 缺员 ' + z.need + '</em></span>' +
         '<button class="btnx sm' + (dis ? ' dis' : '') + '" data-a="arein:' + a.id + '"' + (dis ? ' disabled' : '') + '>' + (z.need ? ('补员 ' + z.cost + '金') : '满编') + '</button></div>';
     }).join('');
@@ -5177,7 +5203,7 @@ function buildTab(me){
        '<div class="pt"><b>未标记目标</b><span>+0%</span></div><div class="pm">点“标记目标”后每天 +5%，3 天封顶。</div>') +
       '<div class="brow" style="margin-top:8px"><button class="btnx pri" data-a="plan:mark">' + (pl ? '换目标' : '标记目标') + '</button>' + (pl ? '<button class="btnx" data-a="plan:clear">取消</button>' : '') + '</div></div>';
 
-    return '<div class="c2">' + prodCard + autoCard + frontCard + divCard + fieldCard + planCard +
+    return '<div class="c2">' + prodCard + alertCard + autoCard + frontCard + divCard + fieldCard + planCard +
       '<div class="h5">将领 · 在役 ' + (me.gens || []).filter(function(g){return g.ok;}).length + '/4</div>' +
       (gens || '<p class="mut">还没有将领</p>') +
       '<div class="brow"><button class="btnx" data-a="gen">招募将领 ' + (600 + (me.gens || []).length * 300) + ' 金</button></div>' +
@@ -5418,6 +5444,27 @@ document.getElementById('sysBody').addEventListener('click', function(e){
     var onAR = W82.toggleAuto('repl');
     showToast(onAR ? '自动补员已开启 · 每 4 天一次' : '自动补员已关闭', onAR ? 'peace' : 'cap');
     renderSys('army');
+    return;
+  }
+  if(a[0] === 'replord' || a[0] === 'replbud'){
+    if(!window.W82 || !W82.setConf){ showToast('自动指挥模块未就绪', 'war'); return; }
+    if(a[0] === 'replord'){
+      W82.setConf('replOrder', a[1]);
+      showToast('补员顺序已切换', 'peace');
+    } else {
+      W82.setConf('replBudget', +a[1]);
+      showToast(+a[1] ? ('每轮补员上限 ' + a[1] + ' 金') : '每轮补员不设金上限', 'cap');
+    }
+    renderSys('army');
+    return;
+  }
+  if(a[0] === 'supfilter'){
+    hoiStateFilter = 'sup';
+    var hsf = document.getElementById('hoiStateFilter');
+    if(hsf) hsf.value = 'sup';
+    closeSys();
+    hoiRender(true);
+    showToast('作战序列已筛选：断补/低补给军团', 'cap');
     return;
   }
   if(a[0] === 'arein' || a[0] === 'areinall'){
@@ -9747,13 +9794,20 @@ function updatePpChip(){
   var AUTO_KEY = 'ww82_auto_v1';
   var sel = 0, msg = '', lastDay = -1;
   var actLog = [];
-  var auto = { front: false, cap: false, repl: false };
+  var auto = { front: false, cap: false, repl: false, replOrder: 'need', replBudget: 600 };
 
   W82.version = VERSION;
   W82.items = [];
   W82.auto = auto;
   W82.getAuto = function(k){ return !!auto[k]; };
   W82.toggleAuto = function(k){ auto[k] = !auto[k]; saveAuto(); return auto[k]; };
+  W82.conf = function(k){ return auto[k]; };
+  W82.setConf = function(k, v){
+    if (k === 'replOrder') auto.replOrder = (v === 'sup' || v === 'front') ? v : 'need';
+    else if (k === 'replBudget') { v = Number(v) || 0; auto.replBudget = (v > 0 && v <= 1200) ? v : 0; }
+    saveAuto();
+    return auto[k];
+  };
   W82.actLog = actLog;
   try { WW_VER = VERSION; window.WW_VER = VERSION; } catch (e) {}
 
@@ -9771,6 +9825,9 @@ function updatePpChip(){
     try {
       var s = JSON.parse(LS.getItem(AUTO_KEY) || '{}');
       auto.front = !!s.front; auto.cap = !!s.cap; auto.repl = !!s.repl;
+      auto.replOrder = (s.replOrder === 'sup' || s.replOrder === 'front') ? s.replOrder : 'need';
+      var b = Number(s.replBudget);
+      auto.replBudget = (s.replBudget === 0 || s.replBudget === '0') ? 0 : ((b > 0 && b <= 1200) ? b : 600);
     } catch (e) {}
   }
   function saveAuto() { try { LS.setItem(AUTO_KEY, JSON.stringify(auto)); } catch (e) {} }
@@ -9898,6 +9955,78 @@ function updatePpChip(){
   function ownArmies(w, id) {
     return (w.armies || []).filter(function (a) { return a.owner === id && a.troops > 0; });
   }
+  function supplyOf(w, a) {
+    var f = (a.tf >= 0 && w.feats[a.tf]) ? w.feats[a.tf] : null;
+    if (!f) return { v: 0.95, cut: false, own: false, z: '待命' };
+    var ownHere = f.own === a.owner;
+    if (ownHere) {
+      var v0 = f.sup == null ? 1 : f.sup;
+      return { v: v0, cut: !!(f._cut || f._enc), own: true, z: f.z || '本省' };
+    }
+    var nbs = (w.adjP && w.adjP[f.i]) || [];
+    var best = -1;
+    for (var i = 0; i < nbs.length; i++) {
+      var q = w.feats[nbs[i]];
+      if (!q || q.own !== a.owner) continue;
+      var vq = q.sup == null ? 1 : q.sup;
+      if (vq > best) best = vq;
+    }
+    if (best < 0) return { v: 0.18, cut: true, own: false, z: f.z || '敌省' };
+    return { v: best, cut: false, own: false, z: f.z || '敌省' };
+  }
+  W82.supplyOf = supplyOf;
+
+  function sortRepl(rows, order) {
+    rows.sort(function (a, b) {
+      if (order === 'sup') {
+        var ca = a.cut ? 0 : 1, cb = b.cut ? 0 : 1;
+        if (ca !== cb) return ca - cb;
+        if (Math.abs(a.sup - b.sup) > .001) return a.sup - b.sup;
+        return b.need - a.need;
+      }
+      if (order === 'front') {
+        var fa = a.a.fighting ? 0 : (a.a.tf >= 0 ? 1 : 2);
+        var fb = b.a.fighting ? 0 : (b.a.tf >= 0 ? 1 : 2);
+        if (fa !== fb) return fa - fb;
+        return b.need - a.need;
+      }
+      return b.need - a.need;
+    });
+    return rows;
+  }
+
+  function runRepl(w, commit) {
+    var id = w.player, me = w.nations[id];
+    var out = { troops: 0, gold: 0, count: 0, skippedCut: 0, skippedLow: 0, skippedBudget: 0, budget: 0 };
+    if (!me || !me.alive) return out;
+    var rows = ownArmies(w, id).map(function (a) {
+      var sp = supplyOf(w, a);
+      var need = Math.max(0, Math.round((a.max || a.troops || 0) - (a.troops || 0)));
+      return { a: a, need: need, sup: sp.v, cut: sp.cut, z: sp.z };
+    }).filter(function (x) { return x.need > 0; });
+    sortRepl(rows, auto.replOrder);
+    var reserveLeft = Math.max(0, Number(me.reserve) || 0);
+    var goldLeft = Math.max(0, auto.replBudget > 0 ? Math.min(auto.replBudget, Number(me.gold) || 0) : (Number(me.gold) || 0));
+    out.budget = auto.replBudget;
+    rows.forEach(function (x) {
+      if (x.cut) { out.skippedCut++; return; }
+      if (x.sup < 0.25) { out.skippedLow++; return; }
+      var eff = clamp((x.sup - 0.2) / 0.8, 0.25, 1);
+      var take = Math.min(x.need, 220, reserveLeft, Math.max(1, Math.floor(220 * eff)));
+      if (take < 1) { out.skippedBudget++; return; }
+      var cost = Math.round(take * 0.12);
+      if (cost > goldLeft) { out.skippedBudget++; return; }
+      if (commit) {
+        x.a.troops = Math.min(x.a.max || (x.a.troops + take), (x.a.troops || 0) + take);
+        me.reserve -= take;
+        me.gold = (me.gold || 0) - cost;
+      }
+      reserveLeft -= take; goldLeft -= cost;
+      out.troops += take; out.gold += cost; out.count++;
+    });
+    return out;
+  }
+  W82.replPlan = function (w) { return runRepl(w || (window.__ww && window.__ww.world), false); };
   function frontList(w, id) {
     try { return E.frontSectors(w, id) || []; } catch (e) { return []; }
   }
@@ -9927,20 +10056,15 @@ function updatePpChip(){
     var id = w.player, me = w.nations[id];
     var moved = 0;
 
-    if (auto.repl && me.reserve > 70) {
-      var budget = Math.floor(me.reserve * .18);
-      ownArmies(w, id).forEach(function (a) {
-        if (budget < 18) return;
-        var max = a.max || a.troops || 0;
-        if (a.troops >= max * .92) return;
-        var need = max - a.troops;
-        var take = Math.min(need, 220, budget);
-        if (take < 18) return;
-        var cost = Math.round(take * .12);
-        if ((me.gold || 0) < cost) return;
-        a.troops += take; me.reserve -= take; me.gold -= cost; budget -= take;
-        pushLog(w, (hoiArmyName(a, me) || '军团') + ' 自动补员 ' + nfmt(take) + '（-' + cost + ' 金）', 'good');
-      });
+    if (auto.repl && me.reserve > 0) {
+      var rr = runRepl(w, true);
+      if (rr.troops > 0 || rr.skippedCut > 0) {
+        var txt = '自动补员：' + rr.count + ' 支 +' + nfmt(rr.troops) + ' 兵（-' + rr.gold + ' 金）';
+        if (rr.skippedCut) txt += ' · 断补跳过 ' + rr.skippedCut + ' 支';
+        if (rr.skippedLow) txt += ' · 低补给跳过 ' + rr.skippedLow + ' 支';
+        if (rr.skippedBudget) txt += ' · 预算跳过 ' + rr.skippedBudget + ' 支';
+        if (rr.troops > 0) pushLog(w, txt, rr.skippedCut ? 'warn' : 'good');
+      }
     }
 
     if (auto.front) {
@@ -10189,7 +10313,7 @@ function updatePpChip(){
     body += sec82('低补给省', '低于 45%', lowHtml);
     body += sec82('前线补给', '按压力排序', frontRows);
     body += sec82('自动指挥', '每 4 天执行', '<div class="w82toggles">' + autoBtn('front', '自动补线') + autoBtn('cap', '首都回防') + autoBtn('repl', '自动补员') + '</div>' +
-      '<div class="cli">自动补线只在压力 ≥1.22× 时抽 1–2 支驻军；首都回防只在首都 6° 内出现敌军时触发；自动补员从人力池按 18% 上限补充，每兵扣 0.12 金，金库不足自动停止，不会透支。</div>');
+      '<div class="cli">自动补线只在压力 ≥1.22× 时抽 1–2 支驻军；首都回防只在首都 6° 内出现敌军时触发；自动补员受补给与每轮金上限约束：断补不补、低补给按比例限速，每兵扣 0.12 金，金库不足自动停止。</div>');
     body += sec82('指令记录', '最近 14 条', logRows);
     return body;
   }
@@ -11204,9 +11328,9 @@ function updatePpChip(){
   console.log('[WW] 8.5.0 flow & battle readability loaded · ' + W85.items.length + ' items · single frame chain');
 })();
 
-/* ================= 9.0 自动补员与补给预警 ================= */
+/* ================= 9.1 补给驱动补员与预算调度 ================= */
 (function(){
-  var VERSION = '9.0.0';
+  var VERSION = '9.1.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11230,7 +11354,15 @@ function updatePpChip(){
       '右侧作战序列新增「欠编」筛选，低兵力军团可直接定位',
       '军事页新增自动补员开关：每 4 天从人力池补缺员，按 0.12 金/兵扣费',
       '军团行显示所在省补给，低于 50% 标色',
-      '右侧作战序列新增「断补」筛选，只显示补给低于 50% 的军团'
+      '右侧作战序列新增「断补」筛选，只显示补给低于 50% 的军团',
+      '9.1 自动补员加入补给判定：断补军团不再补员，低补给按比例限速',
+      '军事页新增「补给告急」卡，直接统计断补与低补给军团并一键筛选',
+      '自动补员新增补员顺序：缺员多 / 补给低 / 前线急',
+      '自动补员新增每轮金上限：300 / 600 / 不限',
+      '自动补员显示下一次结算日与本轮预计补员、花费与跳过数',
+      '自动补员日志合并为一条，不再每支军团刷一条战报',
+      '修复自动补员跳过缺员不足 18 人的军团，导致永远差十几人满编',
+      '军团列表直接标出「断补」并显示实际可用补给'
     ]
   };
 
@@ -11259,7 +11391,7 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 9.0.0 auto reinforcement & supply warnings loaded · ' + W86.items.length + ' items');
+  console.log('[WW] 9.1.0 supply-aware reinforcement & budget loaded · ' + W86.items.length + ' items');
 })();
 
 
