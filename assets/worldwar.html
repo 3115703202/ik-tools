@@ -1002,6 +1002,7 @@ body.rpmode #xbtn,body.rpmode #xmenu{display:none!important}
 #sysBody .armyrow>span{flex:1;min-width:0}
 #sysBody .armyrow b{display:inline;font-size:11px;color:#f0dcae}
 #sysBody .armyrow em{display:block;margin-top:1px;font-size:9px;color:#8fa4ba;font-style:normal}
+#sysBody .armyrow em.low{color:#e0a06a}
 #sysBody .prowbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 9px;border:1px solid rgba(160,140,100,.26);border-radius:8px;background:rgba(255,255,255,.035);text-align:left;color:#e8dcc2}
 #sysBody .prowbtn:active{background:rgba(255,255,255,.11)}
 #sysBody .prowbtn .pn b{display:block;font-size:12px;color:#f1e2bd}
@@ -1862,7 +1863,7 @@ body.hoi-war #hoiWar{ display:flex; }
   </nav>
 
   <aside id="hoiOut" aria-label="作战序列">
-    <div id="hoiOutHead"><b>作战序列</b><select id="hoiStateFilter" class="hoi-mini" aria-label="按状态筛选"><option value="">全部</option><option value="war">交战</option><option value="siege">围城</option><option value="move">行军</option><option value="idle">驻防</option><option value="low">欠编</option></select><span id="hoiOutCount">0 支</span><button id="hoiRightToggle" type="button" aria-label="收起右侧作战序列" data-tip="收起侧栏|点一下收起右侧作战序列，只留「作战序列」标签；再点展开。" data-hoi-side="right">›</button></div>
+    <div id="hoiOutHead"><b>作战序列</b><select id="hoiStateFilter" class="hoi-mini" aria-label="按状态筛选"><option value="">全部</option><option value="war">交战</option><option value="siege">围城</option><option value="move">行军</option><option value="idle">驻防</option><option value="low">欠编</option><option value="sup">断补</option></select><span id="hoiOutCount">0 支</span><button id="hoiRightToggle" type="button" aria-label="收起右侧作战序列" data-tip="收起侧栏|点一下收起右侧作战序列，只留「作战序列」标签；再点展开。" data-hoi-side="right">›</button></div>
     <div id="hoiOutTabs">
       <button type="button" class="on" data-hoi-filter="army">陆军</button>
       <button type="button" data-hoi-filter="navy">海军</button>
@@ -5071,6 +5072,7 @@ function buildTab(me){
   if(sysTab === 'army'){
     var u = me.un || [0.64, 0.26, 0.10];
     var eq = me.eq === undefined ? 1 : me.eq;
+    var autoRepl = !!(window.W82 && W82.getAuto && W82.getAuto('repl'));
     var eqPct = Math.round(Math.min(1.1, eq) * 100);
     var eqBarPct = Math.min(100, eqPct);
     /* 生产队列：4 槽串行 */
@@ -5096,6 +5098,10 @@ function buildTab(me){
     var prodCard = '<div class="h5">生产队列 <span class="mut">' + qArr.length + '/' + E.PROD_MAX + '</span></div>' +
       '<div class="pqres"><i>原料库存</i><b>钢 ' + rs.steel + '</b><b>油 ' + rs.oil + '</b><b>粮 ' + rs.food + '</b></div>' +
       qRows + '<div class="pqbtns">' + prodBtns + '</div>';
+
+    var autoCard = '<div class="h5">自动补员 <span class="mut">每 4 天 · 从人力池</span></div>' +
+      '<div class="brow"><button class="btnx' + (autoRepl ? ' pri' : '') + '" data-a="autorepl">自动补员 · ' + (autoRepl ? '开' : '关') + '</button></div>' +
+      '<p class="mut">开启后每 4 天补一次缺员，按 0.12 金/兵扣费；金库不足自动停止，不会透支。</p>';
 
     /* 连续前线 */
     var secs = E.frontSectors(world, me.id).slice(0, 4);
@@ -5159,7 +5165,10 @@ function buildTab(me){
     var arms = myArmies.map(function(a){
       var z = E.armyReinforceInfo ? E.armyReinforceInfo(world, me.id, a) : { need:0, cost:0 };
       var dis = !z.need || (me.reserve || 0) < z.need || (me.gold || 0) < z.cost;
-      return '<div class="r2 armyrow"><span><b>' + fmtTroops(a.troops) + ' / ' + fmtTroops(a.max) + '</b><em>围城 ' + Math.round((a.siege || 0) * 100) + '% · 缺员 ' + z.need + '</em></span>' +
+      var tf = (a.tf >= 0 && world.feats[a.tf]) ? world.feats[a.tf] : null;
+      var sup = (tf && tf.sup != null) ? Math.round(tf.sup * 100) : null;
+      var supTxt = sup == null ? '待命' : ('补给 ' + sup + '%');
+      return '<div class="r2 armyrow"><span><b>' + fmtTroops(a.troops) + ' / ' + fmtTroops(a.max) + '</b><em class="' + ((sup != null && sup < 50) ? 'low' : '') + '">' + supTxt + ' · 围城 ' + Math.round((a.siege || 0) * 100) + '% · 缺员 ' + z.need + '</em></span>' +
         '<button class="btnx sm' + (dis ? ' dis' : '') + '" data-a="arein:' + a.id + '"' + (dis ? ' disabled' : '') + '>' + (z.need ? ('补员 ' + z.cost + '金') : '满编') + '</button></div>';
     }).join('');
     var pl = E.planOf(world, me.id);
@@ -5168,7 +5177,7 @@ function buildTab(me){
        '<div class="pt"><b>未标记目标</b><span>+0%</span></div><div class="pm">点“标记目标”后每天 +5%，3 天封顶。</div>') +
       '<div class="brow" style="margin-top:8px"><button class="btnx pri" data-a="plan:mark">' + (pl ? '换目标' : '标记目标') + '</button>' + (pl ? '<button class="btnx" data-a="plan:clear">取消</button>' : '') + '</div></div>';
 
-    return '<div class="c2">' + prodCard + frontCard + divCard + fieldCard + planCard +
+    return '<div class="c2">' + prodCard + autoCard + frontCard + divCard + fieldCard + planCard +
       '<div class="h5">将领 · 在役 ' + (me.gens || []).filter(function(g){return g.ok;}).length + '/4</div>' +
       (gens || '<p class="mut">还没有将领</p>') +
       '<div class="brow"><button class="btnx" data-a="gen">招募将领 ' + (600 + (me.gens || []).length * 300) + ' 金</button></div>' +
@@ -5402,6 +5411,13 @@ document.getElementById('sysBody').addEventListener('click', function(e){
     showToast(rf.msg, rf.ok ? 'peace' : 'war');
     if(rf.ok){ dirty = true; saveGame(); }
     renderSys('prov');
+    return;
+  }
+  if(a[0] === 'autorepl'){
+    if(!window.W82 || !W82.toggleAuto){ showToast('自动指挥模块未就绪', 'war'); return; }
+    var onAR = W82.toggleAuto('repl');
+    showToast(onAR ? '自动补员已开启 · 每 4 天一次' : '自动补员已关闭', onAR ? 'peace' : 'cap');
+    renderSys('army');
     return;
   }
   if(a[0] === 'arein' || a[0] === 'areinall'){
@@ -7446,6 +7462,7 @@ function hoiRender(force){
     if(hoiStateFilter){
       list = list.filter(function(a){
         if(hoiStateFilter === 'low') return !!(a.max && a.troops / a.max < 0.7);
+        if(hoiStateFilter === 'sup'){ var ww0 = window.__ww && window.__ww.world; var tf0 = (ww0 && a.tf >= 0) ? ww0.feats[a.tf] : null; return !!(tf0 && tf0.sup != null && tf0.sup < .5); }
         var s = hoiArmyStatus(a);
         return hoiStateFilter === 'idle' ? !s[1] : s[1] === hoiStateFilter;
       });
@@ -9735,6 +9752,8 @@ function updatePpChip(){
   W82.version = VERSION;
   W82.items = [];
   W82.auto = auto;
+  W82.getAuto = function(k){ return !!auto[k]; };
+  W82.toggleAuto = function(k){ auto[k] = !auto[k]; saveAuto(); return auto[k]; };
   W82.actLog = actLog;
   try { WW_VER = VERSION; window.WW_VER = VERSION; } catch (e) {}
 
@@ -9917,8 +9936,10 @@ function updatePpChip(){
         var need = max - a.troops;
         var take = Math.min(need, 220, budget);
         if (take < 18) return;
-        a.troops += take; me.reserve -= take; budget -= take;
-        pushLog(w, (hoiArmyName(a, me) || '军团') + ' 自动补员 ' + nfmt(take), 'good');
+        var cost = Math.round(take * .12);
+        if ((me.gold || 0) < cost) return;
+        a.troops += take; me.reserve -= take; me.gold -= cost; budget -= take;
+        pushLog(w, (hoiArmyName(a, me) || '军团') + ' 自动补员 ' + nfmt(take) + '（-' + cost + ' 金）', 'good');
       });
     }
 
@@ -10168,7 +10189,7 @@ function updatePpChip(){
     body += sec82('低补给省', '低于 45%', lowHtml);
     body += sec82('前线补给', '按压力排序', frontRows);
     body += sec82('自动指挥', '每 4 天执行', '<div class="w82toggles">' + autoBtn('front', '自动补线') + autoBtn('cap', '首都回防') + autoBtn('repl', '自动补员') + '</div>' +
-      '<div class="cli">自动补线只在压力 ≥1.22× 时抽 1–2 支驻军；首都回防只在首都 6° 内出现敌军时触发；自动补员从人力池按 18% 上限补充，不会透支。</div>');
+      '<div class="cli">自动补线只在压力 ≥1.22× 时抽 1–2 支驻军；首都回防只在首都 6° 内出现敌军时触发；自动补员从人力池按 18% 上限补充，每兵扣 0.12 金，金库不足自动停止，不会透支。</div>');
     body += sec82('指令记录', '最近 14 条', logRows);
     return body;
   }
@@ -11183,9 +11204,9 @@ function updatePpChip(){
   console.log('[WW] 8.5.0 flow & battle readability loaded · ' + W85.items.length + ' items · single frame chain');
 })();
 
-/* ================= 8.9 军团补员与欠编筛选 ================= */
+/* ================= 9.0 自动补员与补给预警 ================= */
 (function(){
-  var VERSION = '8.9.0';
+  var VERSION = '9.0.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11206,7 +11227,10 @@ function updatePpChip(){
       '新增征粮征兵：换金币与兵源，代价是抵抗上升、稳定下降',
       '旧存档 v2/v3 省份状态改用省索引，修复同国多省覆盖',
       '军事页军团列表显示实际兵力/编制上限与缺员，可单军补员或全军补员',
-      '右侧作战序列新增「欠编」筛选，低兵力军团可直接定位'
+      '右侧作战序列新增「欠编」筛选，低兵力军团可直接定位',
+      '军事页新增自动补员开关：每 4 天从人力池补缺员，按 0.12 金/兵扣费',
+      '军团行显示所在省补给，低于 50% 标色',
+      '右侧作战序列新增「断补」筛选，只显示补给低于 50% 的军团'
     ]
   };
 
@@ -11235,7 +11259,7 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 8.9.0 army reinforcement & low-strength filter loaded · ' + W86.items.length + ' items');
+  console.log('[WW] 9.0.0 auto reinforcement & supply warnings loaded · ' + W86.items.length + ' items');
 })();
 
 
