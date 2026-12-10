@@ -53,7 +53,9 @@ public class HackerSystemActivity extends BaseActivity {
     private static final String[] CMD_NAMES = {
             "help", "target", "status", "chapter", "hack", "trace", "scan", "decrypt",
             "exploit", "harvest", "clean", "matrix", "rain", "theme", "sound", "vib",
-            "history", "export", "alias", "macro", "run", "whoami", "clear", "exit"
+            "history", "export", "alias", "macro", "run", "whoami", "clear", "exit",
+            "recon", "portmap", "sniff", "inject", "vault", "crack", "ghost",
+            "traceback", "report", "lab", "wipe", "proxy"
     };
     private static final String[][] CHAPTERS = {
             {"侦察", "scan", "trace", "whoami"},
@@ -176,7 +178,7 @@ public class HackerSystemActivity extends BaseActivity {
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(12), dp(4), dp(12), dp(2));
         TextView title = new TextView(this);
-        title.setText("HACKER SYSTEM 3.1");
+        title.setText("HACKER SYSTEM 3.2");
         title.setTextSize(14);
         title.setTextColor(fg());
         title.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -566,6 +568,27 @@ public class HackerSystemActivity extends BaseActivity {
                 appendLine("  ping 名  模拟回显；whoami / clear / exit");
                 appendLine("  ls/cd/cat/ps/uname/ifconfig/nmap/ssh/sudo/echo/find/grep…");
                 appendLine("           常见 Linux 命令也可直接输，全部走内存假文件系统");
+                appendLine("  —— 5.5.47 新增剧本 ——");
+                appendLine("  recon     被动侦察：域名、指纹、技术栈");
+                appendLine("  portmap   端口测绘：服务与版本");
+                appendLine("  sniff     抓包演示：伪造数据包");
+                appendLine("  inject    进程注入演示：仅内存剧本");
+                appendLine("  vault     凭据库浏览：假账号与假令牌");
+                appendLine("  crack     哈希爆破演示：假哈希");
+                appendLine("  ghost     身份伪装：假 MAC 与假身份");
+                appendLine("  traceback 反溯源：假攻击链");
+                appendLine("  report    生成演练报告：本地汇总");
+                appendLine("  lab       查看演示靶场清单");
+                appendLine("  wipe      清理演练环境：清内存");
+                appendLine("  proxy     代理链演示：假跳板");
+                appendLine("  —— 新增 Linux 仿真（全部本地假回显）——");
+                appendLine("  arch nproc lscpu lsblk lsusb lspci stat file du tree");
+                appendLine("  md5sum sha1sum cksum xxd hexdump strings sort uniq cut sed awk diff");
+                appendLine("  tar gzip gunzip zip unzip readlink realpath basename dirname");
+                appendLine("  route arp traceroute dig nslookup host whois nc iptables ufw");
+                appendLine("  w who users last lastlog groups top kill pkill systemctl service");
+                appendLine("  journalctl dmesg crontab openssl gpg hashcat john hydra sqlmap");
+                appendLine("  nikto msfconsole searchsploit getcap findmnt mount chattr lsattr ssh-keygen");
                 break;
             case "ach":
                 listAch();
@@ -666,6 +689,145 @@ public class HackerSystemActivity extends BaseActivity {
                         "重写伪造时间线 …",
                         "撤销演示令牌 …",
                         "痕迹清理完成（仅清理本地内存与日志）",
+                }, 300);
+                break;
+            case "recon":
+                anim(new String[]{
+                        "被动侦察 " + codename + " · 不发送任何真实请求",
+                        "  whois  " + codename.toLowerCase(Locale.US) + ".demo · 注册商 DEMO REGISTRY",
+                        "  DNS    " + fakeIp + " · A 记录 1 条 · CNAME 0 条",
+                        "  指纹   nginx/1.24 · PHP/8.1 · OpenSSH_9.3（假）",
+                        "  证书   CN=demo.local · 自签 · 剩余 41 天",
+                        "  邮箱   ops@demo.local（虚构）",
+                        "侦察完成：全部信息由本地假数据生成",
+                }, 300);
+                break;
+            case "portmap":
+                markTask("scan");
+                anim(new String[]{
+                        "端口测绘 " + fakeIp + " · 模拟扫描",
+                        "  21/tcp   ftp      vsftpd 3.0.3（假）",
+                        "  22/tcp   ssh      OpenSSH_9.3（假）",
+                        "  80/tcp   http     nginx 1.24（假）",
+                        "  443/tcp  https    nginx 1.24 · 自签证书",
+                        "  3306/tcp mysql    过滤 · 无响应",
+                        "  6379/tcp redis    开放 · 未授权（剧本）",
+                        "  8080/tcp http-alt 管理台 /admin（剧本）",
+                        "测绘完成：6 开放 · 2 过滤 · 未连接真实主机",
+                }, 310);
+                break;
+            case "sniff":
+                markTask("trace");
+                anim(new String[]{
+                        "抓包演示 · 只展示伪造报文，不监听真实网卡",
+                        "  10.0.0.5:53122 → 10.0.0.8:22   SSHv2  banner",
+                        "  10.0.0.5:53122 → 10.0.0.8:22   KEX_ECDH_REPLY",
+                        "  10.0.0.8:22   → 10.0.0.5:53122  SSH2_MSG_USERAUTH_REQUEST",
+                        "  10.0.0.9:443  → 10.0.0.5:53122  TLS ClientHello",
+                        "  10.0.0.5:53122 → 10.0.0.9:443   TLS ServerHello",
+                        "抓包结束：5 个演示报文 · 未读取任何真实流量",
+                }, 280);
+                break;
+            case "inject":
+                markTask("exploit");
+                anim(new String[]{
+                        "进程注入演示 · 目标为本机虚构进程 demo-lab",
+                        "  PID 1201 · 架构 aarch64 · 权限 root（剧本）",
+                        "  分配远程内存 0x7f00d000 … 成功",
+                        "  写入演示载荷 4096 bytes … 成功",
+                        "  创建远程线程 … 返回 0",
+                        "  回连 10.0.0.5:4444（模拟地址）",
+                        "注入完成：仅动画与假回显，未操作真实进程",
+                }, 340);
+                break;
+            case "vault":
+                markTask("harvest");
+                anim(new String[]{
+                        "凭据库 /opt/lab/vault（本地虚构数据）",
+                        "  svc_backup  : ********（假）",
+                        "  deploy_user : ********（假）",
+                        "  api_token   : demo_9f2c…（假）",
+                        "  ssh_key     : id_demo（假指纹）",
+                        "共 4 条 · 全部为占位数据，未读取系统钥匙串",
+                }, 300);
+                break;
+            case "crack":
+                markTask("decrypt");
+                anim(new String[]{
+                        "哈希爆破演示 · 字典 /opt/lab/demo-wordlist.txt",
+                        "  加载假哈希 2 条 · 算法 SHA-256（演示）",
+                        "  字典 4 条 · 规则 0 条",
+                        "  尝试 [██░░░░░░░░] 25%",
+                        "  尝试 [██████░░░░] 60%",
+                        "  命中 demo123 → 假哈希 1",
+                        "  命中 root123 → 假哈希 2",
+                        "完成：2/2（假哈希、假字典，未读取真实密码）",
+                }, 330);
+                break;
+            case "ghost":
+                anim(new String[]{
+                        "身份伪装演示 · 仅修改显示层",
+                        "  主机名  " + codename.toLowerCase(Locale.US) + "-ghost",
+                        "  MAC     02:00:00:00:00:01（本地管理地址）",
+                        "  用户名  svc_guest",
+                        "  时区    UTC",
+                        "提示：不会修改手机真实网络身份或系统设置",
+                }, 290);
+                break;
+            case "traceback":
+                markTask("clean");
+                anim(new String[]{
+                        "反溯源演示 · 构造一条假攻击链",
+                        "  入口  10.0.0.9:443  → 反向代理",
+                        "  跳板  172.16.31.9   → 假 VPN 出口",
+                        "  落地  10.0.0.5      → 演示网关",
+                        "  归属  DEMO-ASN-0001（虚构）",
+                        "  结论  攻击源为本地剧本，不对应真实 IP",
+                }, 300);
+                break;
+            case "report":
+                anim(new String[]{
+                        "演练报告 · 本地生成",
+                        "  目标    " + codename + " / " + fakeIp,
+                        "  系统    " + fakeOs,
+                        "  章节    " + (curCh() + 1) + "/4 · " + CHAPTERS[curCh()][0],
+                        "  已完成  " + doneCount(curCh()) + "/" + (CHAPTERS[curCh()].length - 1),
+                        "  结论    演示环境，未接触真实设备、账号或网络",
+                        "  导出    输入 export 可保存本次终端日志",
+                }, 320);
+                break;
+            case "lab":
+                anim(new String[]{
+                        "演示靶场清单 /opt/lab/targets.json（虚构）",
+                        "  HQ-DEMO     10.0.0.5   gateway",
+                        "  VAULT-DEMO  10.0.0.8   storage",
+                        "  EDGE-DEMO   10.0.0.9   proxy",
+                        "  LAB-DEMO    10.0.0.12  ci-runner",
+                        "  HONEY-DEMO  10.0.0.77  honeypot",
+                        "提示：这些地址不会响应任何真实请求",
+                }, 300);
+                break;
+            case "wipe":
+                markTask("clean");
+                anim(new String[]{
+                        "清理演练环境 · 只清内存与本地日志",
+                        "  清除会话变量 12 个",
+                        "  重置假文件系统 3 个目录",
+                        "  覆盖演示令牌 4 条",
+                        "  刷新时间线 … 完成",
+                        "清理完成：未删除手机真实文件，未改系统设置",
+                }, 280);
+                break;
+            case "proxy":
+                markTask("trace");
+                anim(new String[]{
+                        "代理链演示 · 不建立真实连接",
+                        "  local  →  127.0.0.1:1080   （假）",
+                        "  hop1   →  10.0.0.9:8080    （假）",
+                        "  hop2   →  172.16.31.9:3128 （假）",
+                        "  exit   →  10.0.0.5:443     （假）",
+                        "  延迟   12 ms / 23 ms / 41 ms（生成值）",
+                        "代理链就绪：仅展示跳点，不转发任何流量",
                 }, 300);
                 break;
             case "matrix":
@@ -853,6 +1015,12 @@ public class HackerSystemActivity extends BaseActivity {
                 cmdInput.setSelection(cmdInput.getText().length());
                 return;
             }
+        }
+        String shellCmd = SimShell.matchShell(cur);
+        if (shellCmd != null) {
+            cmdInput.setText(shellCmd + " ");
+            cmdInput.setSelection(cmdInput.getText().length());
+            return;
         }
         toast("没有匹配的命令");
     }
