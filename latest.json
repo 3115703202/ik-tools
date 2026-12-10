@@ -53,10 +53,10 @@
     {
       "id": "fps",
       "name": "3D 枪战",
-      "version": "1.3",
-      "size": 427757,
-      "md5": "68c5fda2ee040a99987a42cda0a1f764",
-      "url": "https://aka.doubaocdn.com/s/4pK2Oc0Kqu"
+      "version": "1.2",
+      "size": 424607,
+      "md5": "726f57a818dc639775fb275ce2396a13",
+      "url": "https://aka.doubaocdn.com/s/UbYNuwPXrV"
     },
     {
       "id": "cube",
@@ -77,11 +77,11 @@
     {
       "id": "worldwar",
       "name": "世界大战",
-      "version": "8.6.0",
-      "size": 646919,
-      "md5": "002dea008648237cbd3f452e6f18b4a7",
-      "url": "https://aka.doubaocdn.com/s/Fmq4yicc2T",
-      "notes": "https://3115703202.github.io/ik-tools/release-worldwar-8.6.0.txt"
+      "version": "8.7.0",
+      "size": 651609,
+      "md5": "944d70836e481bc3c3f8f6cc7eb3ac26",
+      "url": "https://aka.doubaocdn.com/s/wVqI6d3Ma5",
+      "notes": "https://3115703202.github.io/ik-tools/release-worldwar-8.7.0.txt"
     }
   ],
   "report": "https://aka.doubaocdn.com/s/hMrtSsIGac",
