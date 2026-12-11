@@ -11466,7 +11466,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.6.0';
+  var VERSION = '9.7.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11528,7 +11528,11 @@ function updatePpChip(){
       '9.6 途经省断补或被围时也判当前路段失效，不再只看归属',
       '路段失效后从军团当前位置重算安全路线，最多尝试 2 次',
       '自动改道成功时卡片显示「自动改道 → 目标 · N 省 · 第 N/M 段」',
-      '两次都找不到安全路线才清空路线回首都，避免反复改道卡住'
+      '两次都找不到安全路线才清空路线回首都，避免反复改道卡住',
+      '9.7 回撤每到一个途经省，驻扎省就更新为该省',
+      '补给告急和自动补员按当前驻扎省判断，不再按出发省',
+      '改道时把当前所在省排除在目标外，避免把当前省当回撤终点',
+      '路线走完仍以最终目标省为驻扎省，和 9.6 一致'
     ]
   };
 
@@ -11557,7 +11561,7 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 9.6.0 dynamic reroute & cut waypoint check loaded · ' + W86.items.length + ' items');
+  console.log('[WW] 9.7.0 waypoint billet & current province supply loaded · ' + W86.items.length + ' items');
 })();
 
 
