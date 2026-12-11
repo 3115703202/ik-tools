@@ -77,10 +77,11 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private String rvcModelId = "", rvcModelName = "";
     private float rvcPitch = 0f, rvcIndexRate = 0.3f;
     private boolean pendingStart;
+    private boolean preflighting;
     private MediaPlayer player;
     private final Set<String> targetPackages = new HashSet<>();
 
-    private TextView shizukuChip, injectChip, statusText, targetText, pitchLabel;
+    private TextView shizukuChip, injectChip, statusText, targetText, pitchLabel, authDetail;
     private TextView rvcStatus, rvcModelText, rvcToggle, rvcPitchLabel, rvcDownload, rvcDelete;
     private ProgressBar levelBar;
     private LinearLayout presetBody;
@@ -748,10 +749,24 @@ public class RealtimeVoiceActivity extends BaseActivity {
         desc.setPadding(0, UiKit.dp(this, 6), 0, 0);
         p.addView(desc);
 
+        authDetail = new TextView(this);
+        authDetail.setText("通道：检测中…");
+        authDetail.setTextSize(11);
+        authDetail.setTextColor(Tools.subTextColor(this));
+        authDetail.setPadding(0, UiKit.dp(this, 8), 0, 0);
+        p.addView(authDetail);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 42));
+        rp.topMargin = UiKit.dp(this, 10);
         TextView auth = UiKit.button(this, "授权 / 打开 Shizuku", false, this::authShizuku);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 42));
-        lp.topMargin = UiKit.dp(this, 10);
-        p.addView(auth, lp);
+        TextView diag = UiKit.button(this, "一键检测 / 重新绑定", false, this::diagnoseShizuku);
+        row.addView(auth, new LinearLayout.LayoutParams(0, UiKit.dp(this, 42), 1));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 42), 1);
+        dlp.leftMargin = UiKit.dp(this, 6);
+        row.addView(diag, dlp);
+        p.addView(row, rp);
         return p;
     }
 
@@ -902,17 +917,133 @@ public class RealtimeVoiceActivity extends BaseActivity {
                     Uri.parse("package:" + getPackageName())));
             return;
         }
-        if (!ShizukuManager.isConnected()) {
-            toast("Shizuku 没有运行：先打开 Shizuku（无线调试启动）再回来");
-            authShizuku();
-            return;
+        // 不在这里用 isConnected 直接拦死：App 后启动时可能错过 Shizuku 的 binder 广播，
+        // 后台 preflight 会主动从 provider 拉一次，再决定是未运行还是未授权。
+        preflightThenStart();
+    }
+
+    private void preflightThenStart() {
+        if (preflighting) return;
+        preflighting = true;
+        if (startBtn != null) {
+            startBtn.setEnabled(false);
+            startBtn.setText("正在校验授权…");
         }
-        if (!ShizukuManager.isAuthorized()) {
-            ShizukuManager.requestPermission(this);
-            toast("已发起 Shizuku 授权，请在弹窗里点允许后再点开始");
-            return;
+        if (statusText != null) {
+            statusText.setTextColor(Tools.textColor(this));
+            statusText.setText("正在校验 Shizuku 授权与注入通道，请稍候…");
         }
-        VoiceChangerService.start(this, buildConfig());
+        new Thread(() -> {
+            int auth = ShizukuManager.AUTH_NOT_ATTACHED;
+            String error = "";
+            try {
+                auth = ShizukuManager.ensureAuthorized(this);
+            } catch (Throwable t) {
+                error = t.getClass().getSimpleName()
+                        + (t.getMessage() == null ? "" : "：" + t.getMessage());
+            }
+            final int result = auth;
+            final String err = error;
+            main.post(() -> {
+                preflighting = false;
+                if (isFinishing() || isDestroyed()) return;
+                if (startBtn != null) {
+                    startBtn.setEnabled(true);
+                    startBtn.setText(VoiceState.running || VoiceState.starting ? "停止变声" : "开始变声");
+                }
+                if (result == ShizukuManager.AUTH_OK) {
+                    VoiceState.error = "";
+                    VoiceState.message = "授权通过，正在启动注入通道…";
+                    VoiceChangerService.start(this, buildConfig());
+                    return;
+                }
+                if (result == ShizukuManager.AUTH_DENIED) {
+                    try { ShizukuManager.requestPermission(this); } catch (Throwable ignored) {}
+                }
+                String msg = ShizukuManager.authMessage(result);
+                if (!err.isEmpty()) msg += "\n\n底层错误：" + err;
+                VoiceState.error = msg;
+                VoiceState.message = msg;
+                VoiceState.notifyAllListeners();
+                showAuthFixDialog(msg, result);
+            });
+        }, "ik-voice-preflight").start();
+    }
+
+    private void showAuthFixDialog(String msg, int auth) {
+        if (isFinishing() || isDestroyed()) return;
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle("Shizuku 注入通道没准备好")
+                .setMessage(msg)
+                .setPositiveButton("重新绑定", (d, w) -> {
+                    ShizukuManager.invalidateAuthCache();
+                    ShizukuManager.invalidateSourceCache();
+                    preflightThenStart();
+                })
+                .setNegativeButton("打开 Shizuku", (d, w) -> authShizuku());
+        if (auth == ShizukuManager.AUTH_DENIED) {
+            b.setNeutralButton("申请授权", (d, w) -> ShizukuManager.requestPermission(this));
+        }
+        b.show();
+    }
+
+    /** 一键诊断：把安装、权限声明、binder、attach、授权、通道来源逐项列出来。 */
+    private void diagnoseShizuku() {
+        toast("正在检测 Shizuku 通道…");
+        new Thread(() -> {
+            StringBuilder sb = new StringBuilder();
+            try {
+                boolean installed = ShizukuManager.isShizukuInstalled(this);
+                sb.append(installed ? "✓ 已安装 Shizuku" : "✗ 没有安装 Shizuku").append('\n');
+                sb.append(ShizukuManager.isClientPermissionDeclared(this)
+                        ? "✓ 已声明 API_V23 权限" : "✗ Manifest 缺少 API_V23 权限").append('\n');
+                boolean connected = ShizukuManager.isConnected();
+                sb.append(connected ? "✓ binder 已连通" : "✗ binder 未连通").append('\n');
+                sb.append(ShizukuManager.isReady()
+                        ? "✓ 已建立 client record" : "· client record 未确认，准备重绑").append('\n');
+                boolean authorized = ShizukuManager.isAuthorized();
+                sb.append(authorized ? "✓ 服务端已授权" : "· 服务端未授权").append('\n');
+                int auth = ShizukuManager.ensureAuthorized(this);
+                sb.append("\n修复结果：").append(auth == ShizukuManager.AUTH_OK
+                        ? "通道可用" : ShizukuManager.authMessage(auth)).append('\n');
+                String source = ShizukuManager.sourceLabel(this);
+                int ver = ShizukuManager.getServiceVersion();
+                sb.append("通道来源：").append(source.isEmpty() ? "未识别" : source).append('\n');
+                sb.append("服务端版本：").append(ver < 0 ? "未知" : String.valueOf(ver)).append('\n');
+                sb.append("binder ready：").append(ShizukuManager.isReady() ? "是" : "否").append('\n');
+                sb.append("当前授权：").append(ShizukuManager.isAuthorized() ? "已授权" : "未授权");
+            } catch (Throwable t) {
+                sb.append("\n检测异常：").append(t.getClass().getSimpleName())
+                        .append(t.getMessage() == null ? "" : "：" + t.getMessage());
+            }
+            final String text = sb.toString();
+            main.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                TextView tv = new TextView(this);
+                tv.setText(text);
+                tv.setTextSize(13);
+                tv.setTextColor(Tools.textColor(this));
+                tv.setLineSpacing(UiKit.dp(this, 3), 1f);
+                tv.setPadding(UiKit.dp(this, 18), UiKit.dp(this, 12),
+                        UiKit.dp(this, 18), UiKit.dp(this, 12));
+                ScrollView sv = new ScrollView(this);
+                sv.addView(tv);
+                AlertDialog.Builder b = new AlertDialog.Builder(this)
+                        .setTitle("Shizuku 通道诊断")
+                        .setView(sv)
+                        .setPositiveButton("重新绑定", (d, w) -> {
+                            ShizukuManager.invalidateAuthCache();
+                            ShizukuManager.invalidateSourceCache();
+                            preflightThenStart();
+                        })
+                        .setNegativeButton("关闭", null);
+                if (text.contains("✗")) {
+                    b.setNeutralButton("打开 Shizuku", (d, w) -> authShizuku());
+                }
+                b.show();
+                refreshState();
+            });
+        }, "ik-voice-diagnose").start();
     }
 
     private VoiceConfig buildConfig() {
@@ -964,13 +1095,17 @@ public class RealtimeVoiceActivity extends BaseActivity {
             toast("没有安装 Shizuku，请先安装并无线调试启动");
             return;
         }
-        if (ShizukuManager.isConnected() && ShizukuManager.isAuthorized()) {
-            toast("Shizuku 已连接且已授权");
+        if (ShizukuManager.isConnected() && ShizukuManager.isAuthorized() && ShizukuManager.isReady()) {
+            toast("Shizuku 已连接且已授权，注入通道可用");
             return;
         }
         if (ShizukuManager.isConnected()) {
-            ShizukuManager.requestPermission(this);
-            toast("已发起授权，请在 Shizuku 弹窗点允许");
+            if (ShizukuManager.isAuthorized()) {
+                diagnoseShizuku();
+            } else {
+                ShizukuManager.requestPermission(this);
+                toast("已发起授权，请在 Shizuku 弹窗点允许");
+            }
         } else {
             ShizukuManager.openShizuku(this);
             toast("请先在 Shizuku 里用无线调试启动服务");
@@ -1014,15 +1149,34 @@ public class RealtimeVoiceActivity extends BaseActivity {
     }
 
     private void refreshState() {
-        boolean connected = false, authorized = false;
+        boolean connected = false, authorized = false, ready = false;
         try {
             connected = ShizukuManager.isConnected();
+            ready = connected && ShizukuManager.isReady();
             authorized = connected && ShizukuManager.isAuthorized();
         } catch (Throwable ignored) {}
         if (shizukuChip != null) {
-            shizukuChip.setText(connected ? (authorized ? "Shizuku 已授权" : "Shizuku 待授权") : "Shizuku 未运行");
+            String chip = !connected ? "Shizuku 未运行"
+                    : (authorized && ready ? "Shizuku 已授权"
+                    : (authorized ? "授权待绑定" : "Shizuku 待授权"));
+            shizukuChip.setText(chip);
             shizukuChip.setBackground(Tools.tintPill(this,
-                    authorized ? 0xFF16A34A : (connected ? 0xFFF59E0B : 0xFFEF4444), 12));
+                    authorized && ready ? 0xFF16A34A
+                            : (connected ? 0xFFF59E0B : 0xFFEF4444), 12));
+        }
+        if (authDetail != null) {
+            String source = "";
+            try { source = ShizukuManager.sourceLabel(this); } catch (Throwable ignored) {}
+            int ver = -1;
+            try { ver = ShizukuManager.getServiceVersion(); } catch (Throwable ignored) {}
+            String text;
+            if (!connected) text = "通道：Shizuku 未运行";
+            else if (!authorized) text = "通道：已连接，等待授权" + (source.isEmpty() ? "" : " · " + source);
+            else if (!ready) text = "通道：授权已记录，client record 未绑定，点右侧一键检测";
+            else text = "通道：" + (source.isEmpty() ? "Shizuku" : source)
+                    + (ver > 0 ? " · 服务端 v" + ver : "") + " · 注入可用";
+            authDetail.setText(text);
+            authDetail.setTextColor(ready ? 0xFF16A34A : Tools.subTextColor(this));
         }
         if (injectChip != null) {
             injectChip.setText(VoiceState.running ? "注入运行中" : (VoiceState.starting ? "注入启动中" : "注入未启动"));

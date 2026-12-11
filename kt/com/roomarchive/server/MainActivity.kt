@@ -14,9 +14,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -267,21 +269,30 @@ class MainActivity : ComponentActivity() {
 // ================= Compose 深色玻璃弹窗 =================
 
 @Composable
-private fun GlassDialogShell(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {    Dialog(
+private fun GlassDialogShell(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Column(
+        BoxWithConstraints(
             Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .clip(RoundedCornerShape(Tok.rSheet))
-                .background(Tok.card)
-                .heightIn(max = 460.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(22.dp),
-            content = content
-        )
+                .fillMaxSize()
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxHeight * 0.86f)
+                    .clip(RoundedCornerShape(Tok.rSheet))
+                    .background(Tok.card)
+                    // 只保留这一层滚动。之前公告正文里又套了一层 verticalScroll，
+                    // 内外同向嵌套会抢手势，长公告看起来“划不动”。
+                    .verticalScroll(rememberScrollState())
+                    .padding(22.dp),
+                content = content
+            )
+        }
     }
 }
 
@@ -354,16 +365,20 @@ private fun NoticeDialog(onDismiss: () -> Unit) {
             }
         }
         Box(Modifier.height(14.dp))
-        Column(
-            Modifier
-                .heightIn(max = 440.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
+        Column {
             Text(title, color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.Bold)
             Box(Modifier.height(6.dp))
             Text(body, color = Tok.danger, fontSize = Tok.fsSub)
             Box(Modifier.height(10.dp))
             Text(time, color = Tok.sub, fontSize = Tok.fsSub)
+            if (body.length > 320) {
+                Box(Modifier.height(8.dp))
+                Text(
+                    "内容较长，可在弹窗内上下滑动查看全文",
+                    color = Tok.accentSoft,
+                    fontSize = Tok.fsSub
+                )
+            }
         }
         Box(Modifier.height(12.dp))
         Text(

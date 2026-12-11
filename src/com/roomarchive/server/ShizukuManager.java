@@ -81,6 +81,15 @@ public class ShizukuManager {
         }
     }
 
+    /** binder 已连通且服务端已建立本应用 client record。 */
+    public static boolean isReady() {
+        try {
+            return Shizuku.isBinderReady();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /**
      * 保证当前 binder 已完成 attachApplication。
      * 从 Shizuku App 开关授权后回来，binder 可能还在、但 attach 状态丢了；
@@ -90,14 +99,22 @@ public class ShizukuManager {
         try {
             if (!Shizuku.pingBinder()) {
                 requestBinderFromManager(ctx);
+                Shizuku.waitBinderReady(120);
                 return;
             }
             if (!Shizuku.isBinderReady()) {
                 IBinder current = Shizuku.getBinder();
                 if (current != null) {
                     Shizuku.onBinderReceived(current, ctx.getPackageName());
+                    if (!Shizuku.isBinderReady()) {
+                        Shizuku.attachCurrent(ctx.getPackageName());
+                    }
                 }
-                if (!Shizuku.isBinderReady()) requestBinderFromManager(ctx);
+                Shizuku.waitBinderReady(120);
+                if (!Shizuku.isBinderReady()) {
+                    requestBinderFromManager(ctx);
+                    Shizuku.waitBinderReady(160);
+                }
             }
         } catch (Throwable t) {
             Log.w(TAG, "ensureAttached failed", t);
@@ -125,6 +142,8 @@ public class ShizukuManager {
                         && Shizuku.checkSelfPermissionOn(official, ctx.getPackageName())) {
                     invalidateAuthCache();
                     Shizuku.onBinderReceived(official, ctx.getPackageName());
+                    Shizuku.attachCurrent(ctx.getPackageName());
+                    Shizuku.waitBinderReady(400);
                     lastSourcePkg = SHIZUKU_PACKAGE;
                     lastSourceAt = SystemClock.elapsedRealtime();
                 }
@@ -139,7 +158,10 @@ public class ShizukuManager {
         if (first == AUTH_OK) { stickyAuthorized = true; return AUTH_OK; }
 
         // 服务端没有本应用的 client record：强 attach 当前 binder 再查一次
-        try { Shizuku.attachCurrent(ctx.getPackageName()); } catch (Throwable t) {
+        try {
+            Shizuku.attachCurrent(ctx.getPackageName());
+            Shizuku.waitBinderReady(500);
+        } catch (Throwable t) {
             Log.w(TAG, "attachCurrent failed", t);
         }
         int second = probePermission();
@@ -153,6 +175,7 @@ public class ShizukuManager {
                 invalidateAuthCache();
                 Shizuku.onBinderReceived(external, ctx.getPackageName());
                 Shizuku.attachCurrent(ctx.getPackageName());
+                Shizuku.waitBinderReady(600);
                 int third = probePermission();
                 if (third == AUTH_OK) {
                     stickyAuthorized = true;
@@ -171,7 +194,10 @@ public class ShizukuManager {
     /** 直接查服务端权限，保留异常类型用于区分“未授权”和“未 attach”。 */
     private static int probePermission() {
         try {
-            return Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+            int result = Shizuku.checkSelfPermission();
+            // checkSelfPermission 没有抛 “Not an attached client”，说明 client record 已建立。
+            Shizuku.markBinderReady();
+            return result == PackageManager.PERMISSION_GRANTED
                     ? AUTH_OK : AUTH_DENIED;
         } catch (Throwable t) {
             String m = t.getMessage();
@@ -192,7 +218,7 @@ public class ShizukuManager {
             case AUTH_DENIED:
                 return "IK 还没有 Shizuku 授权，请在弹窗里点允许后再开始";
             case AUTH_NOT_ATTACHED:
-                return "Shizuku 连接未完成注册。请在 Shizuku 里关闭再打开 IK 的授权开关，或重启 Shizuku 后重试";
+                return "Shizuku 已授权，但注入通道没有完成绑定。点下方“一键检测”重新绑定；仍失败就在 Shizuku 里关闭再打开 IK 的授权开关，或重启 Shizuku 服务。";
             default:
                 return "";
         }
