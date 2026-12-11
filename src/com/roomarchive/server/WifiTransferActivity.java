@@ -19,6 +19,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.widget.EditText;
@@ -56,6 +57,15 @@ public class WifiTransferActivity extends BaseActivity {
 
     @Override
     protected void onCreate(Bundle b) {
+        try {
+            onCreateSafe(b);
+        } catch (Throwable t) {
+            Log.e("IKLanTransfer", "onCreate failed", t);
+            showFatalUi("页面初始化失败", t);
+        }
+    }
+
+    private void onCreateSafe(Bundle b) {
         super.onCreate(b);
         pin = getSharedPreferences("ik_lan", MODE_PRIVATE).getString("pin", "");
         if (pin == null) pin = "";
@@ -195,6 +205,46 @@ public class WifiTransferActivity extends BaseActivity {
         setContentView(sv);
         refreshPin();
         refreshQr();
+    }
+
+    /**
+     * 极简兜底页：即使本机 ROM 在液态玻璃/二维码/大图这些可选 UI 上抛异常，
+     * 也先把页面留在前台并显示原因，而不是直接闪退。
+     */
+    private void showFatalUi(String where, Throwable t) {
+        try {
+            String msg = where + "\n\n" + messageOf(t)
+                    + "\n\n可先返回重进；若仍闪退，请到「我的 → 关于 → 分享诊断」把最近日志发来。";
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(24), dp(48), dp(24), dp(24));
+            box.setBackgroundColor(0xFF101826);
+            TextView title = new TextView(this);
+            title.setText("局域网传文件");
+            title.setTextSize(22);
+            title.setTextColor(0xFFFFFFFF);
+            title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            box.addView(title);
+            TextView body = new TextView(this);
+            body.setText(msg);
+            body.setTextSize(13);
+            body.setTextColor(0xFFB7C4D8);
+            body.setLineSpacing(dp(4), 1f);
+            body.setPadding(0, dp(16), 0, dp(20));
+            box.addView(body);
+            TextView back = new TextView(this);
+            back.setText("返回");
+            back.setGravity(Gravity.CENTER);
+            back.setTextSize(15);
+            back.setTextColor(0xFFFFFFFF);
+            back.setBackgroundColor(0xFF2563EB);
+            back.setOnClickListener(v -> finish());
+            box.addView(back, new LinearLayout.LayoutParams(-1, dp(46)));
+            setContentView(box);
+        } catch (Throwable ignored) {
+            // 兜底页本身都失败时只能结束页面，至少不让进程崩。
+            finish();
+        }
     }
 
     private LinearLayout.LayoutParams weight() {

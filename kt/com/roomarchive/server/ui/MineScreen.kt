@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -319,74 +320,95 @@ private fun NoticeDialog(version: String, onDismiss: () -> Unit) {
         "v4.5.47：扫码取景修复 + 更新兜底版本码修正 + 相机/下载续传加固"
     }
     val timeText = time
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Column(
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
             Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Tok.rSheet))
-                .background(Tok.card.copy(alpha = 0.86f))
-                .border(1.dp, Tok.glassEdge, RoundedCornerShape(Tok.rSheet))
-                .padding(22.dp)
+                .fillMaxSize()
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFF6366F1), Color(0xFF8B5CF6)))),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("IK", color = Color.White, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
-                }
-                Column(Modifier.padding(start = 14.dp)) {
-                    Text(Brand.name(ctx), fontSize = Tok.fsH, fontWeight = FontWeight.Bold, color = Tok.text)
-                    Text(version, color = Tok.sub, fontSize = Tok.fsSub)
-                }
-            }
-            Box(Modifier.height(14.dp))
             Column(
                 Modifier
-                    .heightIn(max = 440.dp)
-                    .verticalScroll(rememberScrollState())
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.88f)
+                    .clip(RoundedCornerShape(Tok.rSheet))
+                    .background(Tok.card.copy(alpha = 0.86f))
+                    .border(1.dp, Tok.glassEdge, RoundedCornerShape(Tok.rSheet))
+                    .padding(22.dp)
             ) {
-                Text(title, color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.Bold)
-                Box(Modifier.height(6.dp))
-                Text(bodyText, color = Tok.danger, fontSize = Tok.fsSub)
-                Box(Modifier.height(10.dp))
-                Text(timeText, color = Tok.sub, fontSize = Tok.fsSub)
-            }
-            Box(Modifier.height(12.dp))
-            Text(
-                "在 GitHub 查看项目与最新版本",
-                color = Tok.accentSoft,
-                fontSize = Tok.fsBody,
-                modifier = Modifier.clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) {
-                    try {
-                        ctx.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/3115703202/ik-tools"))
-                        )
-                    } catch (_: Throwable) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF6366F1), Color(0xFF8B5CF6)))),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("IK", color = Color.White, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
+                    }
+                    Column(Modifier.padding(start = 14.dp)) {
+                        Text(Brand.name(ctx), fontSize = Tok.fsH, fontWeight = FontWeight.Bold, color = Tok.text)
+                        Text(version, color = Tok.sub, fontSize = Tok.fsSub)
                     }
                 }
-            )
-            Box(Modifier.height(18.dp))
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(PillShape)
-                    .background(Brush.horizontalGradient(listOf(Tok.accent, Tok.accentDeep)))
-                    .clickable(
+                Box(Modifier.height(14.dp))
+                // 正文独立滚动，标题和底部按钮固定，长公告不再把“知道了”顶出屏幕。
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(title, color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.Bold)
+                    Box(Modifier.height(6.dp))
+                    Text(bodyText, color = Tok.danger, fontSize = Tok.fsSub)
+                    Box(Modifier.height(10.dp))
+                    Text(timeText, color = Tok.sub, fontSize = Tok.fsSub)
+                    if (bodyRaw.length > 320) {
+                        Box(Modifier.height(8.dp))
+                        Text(
+                            "内容较长，可在弹窗内上下滑动查看全文",
+                            color = Tok.accentSoft,
+                            fontSize = Tok.fsSub
+                        )
+                    }
+                }
+                Box(Modifier.height(12.dp))
+                Text(
+                    "在 GitHub 查看项目与最新版本",
+                    color = Tok.accentSoft,
+                    fontSize = Tok.fsBody,
+                    modifier = Modifier.clickable(
                         interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onDismiss
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("知道了", color = Color.White, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold)
+                        indication = null
+                    ) {
+                        try {
+                            ctx.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/3115703202/ik-tools"))
+                            )
+                        } catch (_: Throwable) {
+                        }
+                    }
+                )
+                Box(Modifier.height(18.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(PillShape)
+                        .background(Brush.horizontalGradient(listOf(Tok.accent, Tok.accentDeep)))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onDismiss
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("知道了", color = Color.White, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }

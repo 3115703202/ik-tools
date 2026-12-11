@@ -166,7 +166,36 @@ public class Shizuku {
             Log.w("ShizukuApplication", "force attach failed: " + Log.getStackTraceString(e));
             return false;
         }
+        // attachApplication 成功只代表事务送达；真正的 client record 以服务端能回答
+        // checkSelfPermission 为准。这里主动探一次，避免某些 ROM 的 bindApplication
+        // 回调延迟或丢失时，UI 一直停在“未完成注册”。
+        if (!binderReady) {
+            try {
+                IShizukuService.Stub.asInterface(current).checkSelfPermission();
+                binderReady = true;
+            } catch (Throwable ignored) {
+                // 仍由调用方重试 / 换 binder
+            }
+        }
         return binderReady;
+    }
+
+    /** 等待 bindApplication 回调；服务端同步回调时几乎立即返回。 */
+    public static boolean waitBinderReady(long timeoutMs) {
+        long end = android.os.SystemClock.uptimeMillis() + Math.max(0, timeoutMs);
+        do {
+            if (binderReady) return true;
+            try { Thread.sleep(20); } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return binderReady;
+            }
+        } while (android.os.SystemClock.uptimeMillis() < end);
+        return binderReady;
+    }
+
+    /** 服务端已确认过权限查询（无论允许/拒绝），说明 client record 已建立。 */
+    public static void markBinderReady() {
+        binderReady = true;
     }
 
     public static void onBinderReceived( IBinder newBinder, String packageName) {        if (binder == newBinder) {
@@ -970,6 +999,9 @@ public class Shizuku {
         if (permissionGranted) return PackageManager.PERMISSION_GRANTED;
         try {
             permissionGranted = requireService().checkSelfPermission();
+            // 服务端能回答权限查询，说明 attachApplication 的 client record 已存在；
+            // 即使权限是 denied，也不再是 “Not an attached client”。
+            binderReady = true;
         } catch (RemoteException e) {
             throw rethrowAsRuntimeException(e);
         }
