@@ -8,14 +8,14 @@ plugins {
 
 android {
     namespace = "com.roomarchive.server"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.roomarchive.server"
         minSdk = 24
         targetSdk = 33
-        versionCode = 388
-        versionName = "5.5.47"
+        versionCode = 389
+        versionName = "5.5.48"
         multiDexEnabled = true
         ndk {
             // 仅保留真机常用 ABI；剔除 x86 / x86_64（避免混入 androidx.graphics.path 等 x86 so）
@@ -158,13 +158,17 @@ tasks.named("clean") {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2024.09.03"))
+    // Compose 1.8.0：与 Haze 1.6.x 的编译基线对齐（Haze 2.x 需要 Compose 1.12 / Kotlin 2.4，暂不升级）
+    implementation(platform("androidx.compose:compose-bom:2025.04.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.core:core-ktx:1.13.1")
+
+    // 真实背景模糊玻璃：仅用于底部导航栏等少量悬浮玻璃面
+    implementation("dev.chrisbanes.haze:haze:1.6.10")
 
     // shizuku / shared jar 与 src_extra 下的 rikka/shizuku、rikka/sui 源码完全重叠，
     // 不再作为依赖引入（避免 mergeDexRelease duplicate classes）；对应类由源码编译。

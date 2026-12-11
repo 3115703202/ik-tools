@@ -23,6 +23,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 
 /**
  * 液态玻璃共用组件（全项目统一外观，页面不要自己拼背景）。
@@ -34,6 +38,8 @@ fun GlassCard(
     shape: Shape = CardShape,
     tint: Color = Tok.glass,
     edge: Color = Tok.glassEdge,
+    // 只有传了采样源才走真实背景模糊；普通卡片保持原来的轻量绘制，不全局铺玻璃。
+    hazeState: HazeState? = null,
     padding: PaddingValues = PaddingValues(0.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
@@ -42,9 +48,17 @@ fun GlassCard(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.968f else 1f, tween(90), label = "press")
     // v5.0.39：更透的底 + 顶部高光 + 底部内阴影 + 外投影，做出真实玻璃厚度。
-    val fill = if (pressed) 0.64f else 0.48f
-    val sheen = if (pressed) 0.26f else 0.18f
-    val base = modifier
+    val fill = when {
+        hazeState != null -> if (pressed) 0.30f else 0.20f
+        pressed -> 0.64f
+        else -> 0.48f
+    }
+    val sheen = when {
+        hazeState != null -> if (pressed) 0.20f else 0.13f
+        pressed -> 0.26f
+        else -> 0.18f
+    }
+    var base = modifier
         .scale(scale)
         .shadow(
             16.dp,
@@ -54,6 +68,19 @@ fun GlassCard(
             spotColor = Tok.accent.copy(alpha = 0.24f)
         )
         .clip(shape)
+    if (hazeState != null) {
+        base = base.hazeEffect(
+            state = hazeState,
+            style = HazeStyle(
+                backgroundColor = Tok.card.copy(alpha = if (Tok.dark) 0.34f else 0.48f),
+                tints = listOf(HazeTint(Color.White.copy(alpha = 0.08f))),
+                blurRadius = 20.dp,
+                noiseFactor = 0.06f,
+                fallbackTint = HazeTint(Tok.card.copy(alpha = 0.92f))
+            )
+        )
+    }
+    base = base
         .background(Tok.card.copy(alpha = fill), shape)
         .background(
             Brush.verticalGradient(

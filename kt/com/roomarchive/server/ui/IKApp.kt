@@ -1,5 +1,6 @@
 package com.roomarchive.server.ui
 
+import android.app.ActivityManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -51,6 +52,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -76,6 +83,14 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
     val pager = rememberPagerState(initialPage = startTab.ordinal) { Tab.entries.size }
     val scope = rememberCoroutineScope()
     val motion = rememberMotionEnabled()
+    val ctx = LocalContext.current
+    // Haze 采样只挂在背景层：导航栏悬浮时模糊的是它下面真实的环境光，
+    // 不把整页列表注册成采样源，避免滚动时每帧重录全屏内容。
+    // 低内存机型直接走半透明磨砂兜底，不强行开 RenderEffect。
+    val lowRam = remember(ctx) {
+        (ctx.getSystemService(ActivityManager::class.java))?.isLowRamDevice == true
+    }
+    val hazeState = rememberHazeState(blurEnabled = !lowRam)
     val tab = Tab.entries[pager.currentPage]
     val goTab: (Tab) -> Unit = { target ->
         if (target.ordinal != pager.currentPage) {
@@ -86,7 +101,6 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
         }
     }
     BackHandler(enabled = tab != Tab.Home) { goTab(Tab.Home) }
-    val ctx = LocalContext.current
     val onOpen: (ToolItem) -> Unit = remember(ctx) {
         { t ->
             if (!ToolRepo.launch(ctx, t)) {
@@ -96,7 +110,7 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
     }
 
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Tok.bgTop, Tok.bgMid, Tok.bgBottom)))) {
-        AnimatedBackdrop(pager, motion)
+        AnimatedBackdrop(pager, motion, hazeState)
         Column(Modifier.fillMaxSize()) {
             HorizontalPager(
                 state = pager,
@@ -116,6 +130,7 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
                             onAllTools = { goTab(Tab.Tools) },
                             onSearch = { goTab(Tab.Tools) },
                             onOpenMine = { goTab(Tab.Mine) },
+                            hazeState = hazeState,
                             lastTool = ToolRepo.byLabel(lastModule)
                         )
                         Tab.Tools -> ToolsScreen(onOpenTool = onOpen)
@@ -129,14 +144,19 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
                 current = tab,
                 onSelect = goTab,
                 pager = pager,
-                motion = motion
+                motion = motion,
+                hazeState = hazeState
             )
         }
     }
 }
 
 @Composable
-private fun AnimatedBackdrop(pager: androidx.compose.foundation.pager.PagerState, motion: Boolean) {
+private fun AnimatedBackdrop(
+    pager: androidx.compose.foundation.pager.PagerState,
+    motion: Boolean,
+    hazeState: HazeState
+) {
     val pagePosition = if (motion) pager.currentPage + pager.currentPageOffsetFraction else pager.currentPage.toFloat()
     // 画刷只建一次；拖动时每帧只改变换矩阵，避免反复分配全屏渐变。
     val accentBrush = remember {
@@ -161,6 +181,8 @@ private fun AnimatedBackdrop(pager: androidx.compose.foundation.pager.PagerState
         )
     }
     // 环境光不是固定贴图：它随当前页连续漂移，翻页时背景和前景产生视差。
+    // 只有这一层注册为 Haze 采样源：成本固定，不随列表内容/滚动帧变化。
+    Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
     Box(
         Modifier
             .fillMaxSize()
@@ -207,6 +229,7 @@ private fun AnimatedBackdrop(pager: androidx.compose.foundation.pager.PagerState
                 )
             )
     )
+    }
 }
 
 @Composable
@@ -214,7 +237,8 @@ private fun IKNavBar(
     current: Tab,
     onSelect: (Tab) -> Unit,
     pager: androidx.compose.foundation.pager.PagerState,
-    motion: Boolean
+    motion: Boolean,
+    hazeState: HazeState
 ) {
     val pagePosition = pager.currentPage + pager.currentPageOffsetFraction
     val dragFraction = if (motion) abs(pager.currentPageOffsetFraction) else 0f
@@ -232,12 +256,27 @@ private fun IKNavBar(
                 spotColor = Tok.accent.copy(alpha = 0.28f)
             )
             .clip(RoundedCornerShape(Tok.rPill))
+            // 真正的 RenderEffect 背景模糊；API 24-30 自动退化为半透明磨砂，不闪白也不黑屏。
+            .hazeEffect(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = Tok.navBar.copy(alpha = if (Tok.dark) 0.42f else 0.52f),
+                    tints = listOf(
+                        HazeTint(Color.White.copy(alpha = 0.10f)),
+                        HazeTint(Tok.accent.copy(alpha = 0.05f))
+                    ),
+                    blurRadius = 24.dp,
+                    noiseFactor = 0.08f,
+                    fallbackTint = HazeTint(Tok.navBar.copy(alpha = 0.92f))
+                )
+            )
+            // 保留原有高光/边缘，但压低底色，让后面的模糊透出来。
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.12f),
-                        Tok.navBar.copy(alpha = 0.64f),
-                        Tok.navBar2.copy(alpha = 0.80f)
+                        Color.White.copy(alpha = 0.10f),
+                        Tok.navBar.copy(alpha = 0.18f),
+                        Tok.navBar2.copy(alpha = 0.26f)
                     )
                 )
             )

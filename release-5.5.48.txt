@@ -1,0 +1,20 @@
+IK 工具箱 5.5.48（389）更新说明
+
+一、接入开源 Haze 真实背景模糊
+- 选用 chrisbanes/haze（Apache-2.0），导航栏改为真正的 RenderEffect 背景模糊，不再是单纯叠半透明色。
+- 模糊采样只挂在背景环境光层，不给整页列表做逐帧采样，避免滚动时重复录制全屏内容。
+- API 31 及以上走真实模糊；API 24–30 自动退化为半透明磨砂底色，不会黑屏或闪白。
+- 低内存机型通过 ActivityManager.isLowRamDevice 自动关闭 RenderEffect，只保留磨砂兜底。
+
+二、范围克制，不全局铺玻璃
+- 仅底部五页签导航栏、首页搜索胶囊使用真实模糊。
+- 普通功能卡片、列表项、弹窗保持原有轻量绘制，避免整机 GPU 负担和“到处糊成一片”。
+
+三、兼容性调整
+- Compose BOM 升至 2025.04.01（Compose UI 1.8.0），与 Haze 1.6.10 的编译基线对齐。
+- compileSdk 升至 36；minSdk 24、targetSdk 33 不变。
+- 未引入 Haze 2.x，因为其要求 Compose 1.12 / Kotlin 2.4，会牵动整套运行时，风险过高。
+
+四、验证
+- Gradle assembleRelease 通过，APK 版本码 389、版本名 5.5.48。
+- 覆盖安装不清理数据；本次只改 Compose UI 层，不动插件、下载、无线调试等业务逻辑。
