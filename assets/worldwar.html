@@ -8359,6 +8359,62 @@ try{ applyLang(); }catch(e){}
 window.__ww = { provCard: function(x,y){ showProvCard(x,y); }, prov: function(fid){ openProvince(fid); }, tap: function(x,y){ handleTap(x,y); }, hit: function(x,y){ return nationAtTap(x,y); }, cam: cam, toScreen: function(lo,la){ var p = proj(lo,la); return [SP(p[0], p[1])[0], SP(p[0], p[1])[1]]; }, setCam: function(x,y,s){ cam.x=x; cam.y=y; cam.s=s; clampCam(); dirty=true; },
   get world(){ return world; }, redraw: function(){ dirty = true; }, map: function(){ try{ drawMap(); return 'ok'; }catch(e){ return 'ERR ' + e.message + ' @' + (e.stack || '').split('\n')[1]; } } };
 
+
+/* 9.11 对外桥接：速控/态势/回首都只走这里，避免 HUD 脚本碰主闭包变量 */
+window.__ww911 = {
+  state: function(){ return { paused:!!paused, speed:speed, speedIdx:speedIdx, filter:hoiStateFilter || '', day:world?world.day:0, mode:mode }; },
+  setPaused: function(v){
+    paused = !!v;
+    if(!paused) speed = SPEEDS[speedIdx];
+    updateSpeedUI();
+    try{ if(world && mode === 'play') hoiRender(true); }catch(e){}
+    dirty = true;
+    return { paused:!!paused, speed:speed };
+  },
+  setSpeed: function(i){
+    speedIdx = Math.max(0, Math.min(SPEEDS.length - 1, +i || 0));
+    speed = SPEEDS[speedIdx];
+    paused = false;
+    updateSpeedUI();
+    try{ if(world && mode === 'play') hoiRender(true); }catch(e){}
+    dirty = true;
+    return { paused:false, speed:speed, speedIdx:speedIdx };
+  },
+  home: function(){
+    if(!world || !world.player || mode !== 'play') return false;
+    var n = world.nations[world.player];
+    if(!n || !n.capital) return false;
+    var z = Math.max(900, Math.min(1800, Math.max(W, H) * 1.55));
+    centerOn(n.capital[0], n.capital[1], z);
+    return true;
+  },
+  counts: function(){
+    var me = world && world.player ? world.nations[world.player] : null;
+    var list = (world && world.armies || []).filter(function(a){ return me ? a.owner === me.id : true; });
+    var c = { war:0, siege:0, low:0, sup:0 };
+    list.forEach(function(a){
+      var st = hoiArmyStatus(a);
+      if(st[1] === 'war') c.war++;
+      if(st[1] === 'siege') c.siege++;
+      if(a.max && (a.troops || 0) / a.max < .7) c.low++;
+      var sp = (window.W82 && W82.supplyOf) ? W82.supplyOf(world, a) : null;
+      if(sp && sp.cut) c.sup++;
+    });
+    return { n:list.length, c:c };
+  },
+  setFilter: function(k){
+    hoiFilter = 'army';
+    hoiStateFilter = (hoiStateFilter === k ? '' : k);
+    var sel = document.getElementById('hoiStateFilter');
+    if(sel){ sel.style.display = ''; sel.value = hoiStateFilter; }
+    var tabs = document.querySelectorAll('#hoiOutTabs button');
+    for(var i=0;i<tabs.length;i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-hoi-filter') === 'army');
+    hoiOutSig = '';
+    try{ hoiRender(true); }catch(e){}
+    return hoiStateFilter;
+  }
+};
+
 var q = location.search;
 if(q.indexOf('era=') >= 0){
   var era = /era=(\w+)/.exec(q)[1];
@@ -11488,7 +11544,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.10.0';
+  var VERSION = '9.11.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11591,7 +11647,7 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 9.10.0 commander HUD loaded · ' + W86.items.length + ' items');
+  console.log('[WW] 9.11.0 commander HUD loaded · ' + W86.items.length + ' items');
 })();
 
 
@@ -11602,7 +11658,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.10.0';
+  var VERSION = '9.11.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -11749,7 +11805,7 @@ function updatePpChip(){
         W910.items.forEach(function(x){ if(window.__ww86.items.indexOf(x) < 0) window.__ww86.items.push(x); });
       }
     }catch(e){}
-    console.log('[WW] 9.10.0 HUD fit & readability loaded · ' + W910.items.length + ' items');
+    console.log('[WW] 9.11.0 HUD fit & readability loaded · ' + W910.items.length + ' items');
   });
 })();
 </script>
@@ -11781,6 +11837,241 @@ function updatePpChip(){
   },true);
 })();
 </script>
+
+<script>
+/* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
+(function(){
+  'use strict';
+  var VERSION = '9.11.0';
+  var W911 = window.W911 = window.W911 || {};
+  W911.version = VERSION;
+  W911.items = [
+    '顶部时间按钮改为速控菜单，可直接暂停、继续和选择 1×/2×/4×/8×/16×',
+    '速控菜单显示当前档位，点空白处或 Esc 自动关闭，不再只能循环切换',
+    '作战序列新增态势摘要：交战、围城、欠编、断补四项数量',
+    '点态势摘要可直接筛选军团，再点一次恢复全部，不必展开状态下拉框',
+    '右侧作战序列改为不透明底色并加轻微背景模糊，地图国名不再透进列表',
+    '竖屏地图模式按钮字号从 7.5px 提到 8.5px，按钮最小宽度 32px',
+    '地图模式条可横向滑动，小屏不再把「开发/战线/地形」挤成一条细缝',
+    '右下角新增「回到首都」按钮，一键回到本国首都并恢复常用缩放',
+    'Home 键同样回到首都；输入框聚焦时不抢按键',
+    '态势摘要与速度菜单都走现有暂停栈，不会破坏手动暂停和系统面板暂停',
+    '速控菜单关闭后立即刷新顶栏时间状态，暂停时日期不再悄悄推进',
+    '9.11 只改指挥 HUD，不动地图数据、存档字段与战争结算',
+    '帮助项同步到 9.11.0，新增 12 条速控与态势说明',
+    '保留 9.10 侧栏滚动、无军团底栏、四键一行与全部旧功能'
+  ];
+  var style = document.createElement('style');
+  style.id = 'w911style';
+  style.textContent = [
+    '/* 右侧序列：不透明底，避免地图国名透进军团列表 */',
+    '#hoiOut{ background:linear-gradient(180deg,#191e20 0%,#0b0f11 100%) !important; backdrop-filter:blur(6px) saturate(.82); isolation:isolate; }',
+    '/* 态势摘要：四项会直接改变筛选 */',
+    '#w911Summary{ display:grid; grid-template-columns:repeat(4,1fr); gap:3px; padding:4px 4px 3px; border-top:1px solid #4a402e; background:rgba(255,255,255,.025); flex:0 0 auto; }',
+    '#w911Summary button{ min-width:0; height:32px; padding:1px 0; border:1px solid #493f2c; background:linear-gradient(180deg,#202526,#111618); color:#a99b7f; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; cursor:pointer; }',
+    '#w911Summary button b{ font-size:12px; line-height:1; color:#e1cda1; font-weight:600; font-family:"Bahnschrift","DIN Alternate",sans-serif; }',
+    '#w911Summary button i{ font-style:normal; font-size:6.8px; line-height:1; letter-spacing:.4px; color:#92856c; }',
+    '#w911Summary button.warn b{ color:#dc9a84; }',
+    '#w911Summary button.on{ border-color:#a1814c; background:linear-gradient(180deg,#3b3020,#1f1a12); box-shadow:inset 0 -2px 0 #a5854d; }',
+    '#w911Summary button.on i{ color:#e0c691; }',
+    'body.hoi-no-army #w911Summary{ display:none; }',
+    '/* 速控菜单 */',
+    '#w911SpeedPop{ position:fixed; z-index:80; width:104px; padding:4px; display:none; flex-direction:column; gap:2px; border:1px solid #8c7145; background:linear-gradient(180deg,#242a2b,#101516); box-shadow:0 8px 24px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,240,200,.08); }',
+    '#w911SpeedPop.on{ display:flex; }',
+    '#w911SpeedPop button{ height:28px; border:1px solid #4d432f; background:#151b1d; color:#c7b997; font-size:9.5px; letter-spacing:.6px; cursor:pointer; }',
+    '#w911SpeedPop button:hover{ border-color:#a1814c; color:#f0d9a8; }',
+    '#w911SpeedPop button.pause{ color:#dd9b8e; border-color:#70443d; background:#211717; }',
+    '#w911SpeedPop button.on{ border-color:#a5854d; color:#f2ddae; background:linear-gradient(180deg,#40331f,#241d12); box-shadow:inset 0 -2px 0 #a5854d; }',
+    '#w911SpeedPop .cap{ padding:2px 3px 4px; font-size:7px; color:#8f8268; letter-spacing:1px; text-align:center; }',
+    '/* 地图模式条：小屏把 7.5px 的细字提到 8.5px，并允许横滑 */',
+    '@media (max-width:560px){',
+    '  #hoiMapbar{ overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:none; }',
+    '  #hoiMapbar::-webkit-scrollbar{ display:none; }',
+    '  #hoiMapbar button{ min-width:32px; font-size:8.5px; padding:0 3px; }',
+    '  #hoiZoom button{ min-width:24px; }',
+    '}',
+    '/* 竖屏：自动存档提示再上移，避开补给标签和全宽模式条 */',
+    '@media (max-width:560px) and (orientation:portrait){ #saveBadge{ bottom:calc(env(safe-area-inset-bottom) + 152px); } }',
+    '/* 竖屏右栏展开：底部军团条隐藏，把模式条挪到整屏底部，按钮全部可见 */',
+    '@media (max-width:560px) and (orientation:portrait){',
+    '  body.hoi-right-open #hoiMapbar{ left:calc(env(safe-area-inset-left) + 4px); right:calc(env(safe-area-inset-right) + 4px); max-width:none; bottom:calc(env(safe-area-inset-bottom) + 10px); }',
+    '  body.hoi-right-collapsed #hoiMapbar{ left:calc(env(safe-area-inset-left) + 4px); right:calc(env(safe-area-inset-right) + 4px); max-width:none; }',
+    '}',
+    '/* 横屏：模式条铺在底部军团条上方，不再挤在右半段 */',
+    '@media (orientation:landscape) and (max-height:560px){',
+    '  #hoiMapbar{ left:calc(env(safe-area-inset-left) + 46px); right:180px; max-width:none; }',
+    '  #hoiMapbar button{ min-width:36px; font-size:8.5px; padding:0 7px; }',
+    '  body.hoi-right-collapsed #hoiMapbar{ right:36px; }',
+    '}',
+    '/* 回到首都：放在缩放组前面，不占独立一行 */',
+    '#w911Home{ min-width:24px; font-size:11px; color:#d6c39a; }',
+    '/* 右侧序列展开时，底部条不压住态势摘要 */',
+    '@media (orientation:landscape) and (max-height:560px){ #w911Summary{ padding:3px; } #w911Summary button{ height:30px; } }'
+  ].join('\n');
+  document.head.appendChild(style);
+
+  function ready(fn){
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+    else fn();
+  }
+  function el(id){ return document.getElementById(id); }
+  function txt(e){ return (e && e.textContent || '').trim(); }
+  function supplyOf(a){
+    var ww = window.__ww && window.__ww.world;
+    if(ww && window.W82 && W82.supplyOf) return W82.supplyOf(ww, a);
+    var tf = (ww && a.tf >= 0) ? ww.feats[a.tf] : null;
+    return { v: (tf && tf.sup != null) ? tf.sup : 1, cut: false };
+  }
+  ready(function(){
+    /* ---- 速控菜单：暂停 / 继续 / 直接选档 ---- */
+    var sp = el('hoiSpeed');
+    var pop = document.createElement('div');
+    pop.id = 'w911SpeedPop';
+    pop.setAttribute('role','menu');
+    pop.innerHTML = '<div class="cap">时间控制</div>' +
+      '<button type="button" data-sp="pause" class="pause">暂停</button>' +
+      '<button type="button" data-sp="0">1×</button>' +
+      '<button type="button" data-sp="1">2×</button>' +
+      '<button type="button" data-sp="2">4×</button>' +
+      '<button type="button" data-sp="3">8×</button>' +
+      '<button type="button" data-sp="4">16×</button>';
+    document.body.appendChild(pop);
+
+    function syncPop(){
+      var st = window.__ww911 ? window.__ww911.state() : { paused:false, speedIdx:0 };
+      var pauseBtn = pop.querySelector('[data-sp="pause"]');
+      if(pauseBtn) pauseBtn.textContent = st.paused ? '继续' : '暂停';
+      var bs = pop.querySelectorAll('[data-sp]:not([data-sp="pause"])');
+      for(var i=0;i<bs.length;i++){
+        var idx = +bs[i].getAttribute('data-sp');
+        bs[i].classList.toggle('on', !st.paused && idx === st.speedIdx);
+      }
+      if(sp) sp.setAttribute('aria-expanded', pop.classList.contains('on') ? 'true' : 'false');
+    }
+    function placePop(){
+      if(!sp) return;
+      var r = sp.getBoundingClientRect();
+      pop.style.top = Math.round(r.bottom + 4) + 'px';
+      pop.style.left = Math.round(Math.max(6, Math.min(window.innerWidth - 110, r.right - 104))) + 'px';
+    }
+    function openPop(){
+      placePop();
+      pop.classList.add('on');
+      try{ var tip = document.getElementById('hoiTip'); if(tip) tip.style.display = 'none'; }catch(e){}
+      syncPop();
+    }
+    function closePop(){ pop.classList.remove('on'); syncPop(); }
+    if(sp){
+      sp.onclick = function(ev){ ev.stopPropagation(); if(pop.classList.contains('on')) closePop(); else openPop(); };
+      sp.setAttribute('aria-haspopup','menu');
+      sp.setAttribute('aria-expanded','false');
+      sp.setAttribute('data-tip','时间控制|暂停、继续，或直接选择 1×/2×/4×/8×/16×。');
+    }
+    pop.addEventListener('click', function(ev){
+      var b = ev.target.closest ? ev.target.closest('[data-sp]') : null;
+      if(!b) return;
+      ev.stopPropagation();
+      var v = b.getAttribute('data-sp');
+      var api = window.__ww911;
+      var res = (v === 'pause')
+        ? api.setPaused(!api.state().paused)
+        : api.setSpeed(+v);
+      closePop();
+      try{ showToast(res.paused ? '已暂停' : ('时间速度 ' + res.speed + '×'), 'cap'); }catch(e){}
+    });
+    document.addEventListener('pointerdown', function(ev){
+      if(pop.classList.contains('on') && !pop.contains(ev.target) && ev.target !== sp) closePop();
+    }, true);
+    document.addEventListener('keydown', function(ev){
+      if(ev.key === 'Escape' && pop.classList.contains('on')){ closePop(); ev.preventDefault(); }
+    });
+
+    /* ---- 态势摘要：交战 / 围城 / 欠编 / 断补 ---- */
+    var out = el('hoiOut');
+    if(out && !el('w911Summary')){
+      var box = document.createElement('div');
+      box.id = 'w911Summary';
+      box.innerHTML =
+        '<button type="button" data-w911-filter="war" title="只看交战中、被围或退却的军团"><b>0</b><i>交战</i></button>' +
+        '<button type="button" data-w911-filter="siege" title="只看正在围城的军团"><b>0</b><i>围城</i></button>' +
+        '<button type="button" data-w911-filter="low" title="只看兵力低于编制 70% 的军团"><b>0</b><i>欠编</i></button>' +
+        '<button type="button" data-w911-filter="sup" title="只看真正断补的军团"><b>0</b><i>断补</i></button>';
+      var foot = el('hoiOutFoot');
+      if(foot) out.insertBefore(box, foot); else out.appendChild(box);
+    }
+    var sum = el('w911Summary');
+    function summarySig(){
+      var api = window.__ww911;
+      return api ? api.counts() : { n:0, c:{war:0,siege:0,low:0,sup:0} };
+    }
+    var lastSum = '';
+    function syncSummary(){
+      if(!sum) return;
+      var r = summarySig(), flt = window.__ww911 ? window.__ww911.state().filter : '';
+      var sig = r.n + '|' + r.c.war + '|' + r.c.siege + '|' + r.c.low + '|' + r.c.sup + '|' + (flt || '');
+      if(sig === lastSum) return;
+      lastSum = sig;
+      var keys = ['war','siege','low','sup'];
+      keys.forEach(function(k){
+        var b = sum.querySelector('[data-w911-filter="' + k + '"]');
+        if(!b) return;
+        b.querySelector('b').textContent = r.c[k];
+        b.classList.toggle('on', (flt || '') === k);
+        b.classList.toggle('warn', (k === 'war' || k === 'sup') && r.c[k] > 0);
+        b.setAttribute('aria-pressed', (flt || '') === k ? 'true' : 'false');
+        b.disabled = !r.n;
+      });
+    }
+    if(sum){
+      sum.addEventListener('click', function(ev){
+        var b = ev.target.closest ? ev.target.closest('[data-w911-filter]') : null;
+        if(!b) return;
+        var k = b.getAttribute('data-w911-filter');
+        var api = window.__ww911;
+        if(!api || !api.counts().n) return;
+        var flt = api.setFilter(k);
+        syncSummary();
+        try{ showToast(flt ? ('已筛选：' + txt(b)) : '已恢复全部军团', 'cap'); }catch(e){}
+      });
+    }
+    window.setInterval(syncSummary, 900);
+
+    /* ---- 回到首都 ---- */
+    var zoom = el('hoiZoom');
+    if(zoom && !el('w911Home')){
+      var home = document.createElement('button');
+      home.id = 'w911Home';
+      home.type = 'button';
+      home.textContent = '◎';
+      home.setAttribute('aria-label','回到首都');
+      home.setAttribute('data-tip','回到首都|一键回到本国首都，并恢复常用缩放。');
+      zoom.insertBefore(home, zoom.firstChild);
+    }
+    function homeView(){
+      var ok = window.__ww911 && window.__ww911.home();
+      try{ showToast(ok ? '已回到首都' : '开局后才能回到首都', 'cap'); }catch(e){}
+    }
+    var hb = el('w911Home');
+    if(hb) hb.onclick = function(ev){ ev.stopPropagation(); homeView(); };
+    document.addEventListener('keydown', function(ev){
+      if(ev.key !== 'Home') return;
+      var t = ev.target;
+      if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      var api = window.__ww911;
+      if(!api || api.state().mode !== 'play') return;
+      ev.preventDefault();
+      homeView();
+    });
+
+    try{ window.WW_VER = VERSION; }catch(e){}
+    try{ if(window.__ww86 && window.__ww86.items){ W911.items.forEach(function(x){ if(window.__ww86.items.indexOf(x) < 0) window.__ww86.items.push(x); }); } }catch(e){}
+    try{ var hv = el('hoiHelpVer'); if(hv) hv.textContent = VERSION; }catch(e){}
+    syncSummary();
+    console.log('[WW] 9.11.0 tactical quick control loaded · ' + W911.items.length + ' items');
+  });
+})();
+</script>
+
 <script src="ik-orient.js"></script>
 </body>
 </html>
