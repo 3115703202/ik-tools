@@ -50,6 +50,8 @@ public class NetDiskActivity extends BaseActivity {
     private LinearLayout resultBox;
     private LinearLayout historyBox;
     private LinearLayout favBox;
+    private LinearLayout accountBox;
+    private TextView accountStatus;
     private volatile boolean douyinBusy;
     private volatile boolean douyinDownloading;
 
@@ -76,6 +78,12 @@ public class NetDiskActivity extends BaseActivity {
         }
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (accountBox != null) renderAccounts();
+    }
+
     private void buildUi() {
         ScrollView sv = new ScrollView(this);
         sv.setBackground(Tools.bgWithGlow(this));
@@ -84,8 +92,55 @@ public class NetDiskActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(20));
         sv.addView(root);
 
-        TextView title = Tools.pageTitle(this, "链接解析");
+        TextView title = Tools.pageTitle(this, "网盘解析");
         root.addView(title);
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText("链接解析 · 12 平台账号 · 批量下载");
+        subtitle.setTextSize(11);
+        subtitle.setTextColor(Tools.subTextColor(this));
+        subtitle.setPadding(0, dp(4), 0, dp(12));
+        root.addView(subtitle);
+
+        // 账号区前置：登录按钮不再藏在解析按钮下面
+        LinearLayout accountCard = new LinearLayout(this);
+        accountCard.setOrientation(LinearLayout.VERTICAL);
+        accountCard.setPadding(dp(14), dp(14), dp(14), dp(12));
+        accountCard.setBackground(Tools.liquidGlassCard(this, 20));
+        Tools.setElevation(accountCard, 8);
+
+        LinearLayout accountHead = new LinearLayout(this);
+        accountHead.setOrientation(LinearLayout.HORIZONTAL);
+        accountHead.setGravity(Gravity.CENTER_VERTICAL);
+        TextView accountTitle = new TextView(this);
+        accountTitle.setText("网盘账号");
+        accountTitle.setTextSize(15);
+        accountTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        accountTitle.setTextColor(Tools.textColor(this));
+        accountHead.addView(accountTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        Button manage = pillButton("管理全部", false);
+        manage.setOnClickListener(v -> startActivity(new Intent(NetDiskActivity.this, AccountCenterActivity.class)));
+        accountHead.addView(manage, new LinearLayout.LayoutParams(dp(92), dp(34)));
+        accountCard.addView(accountHead);
+
+        accountStatus = new TextView(this);
+        accountStatus.setTextSize(11);
+        accountStatus.setTextColor(Tools.subTextColor(this));
+        accountStatus.setPadding(0, dp(4), 0, dp(8));
+        accountCard.addView(accountStatus);
+
+        accountBox = new LinearLayout(this);
+        accountBox.setOrientation(LinearLayout.VERTICAL);
+        accountCard.addView(accountBox);
+
+        TextView accountHint = new TextView(this);
+        accountHint.setText("点平台名直接登录；登录后大文件走你的账号取链，只保存官方会话，不保存密码。");
+        accountHint.setTextSize(10);
+        accountHint.setTextColor(Tools.subTextColor(this));
+        accountHint.setPadding(0, dp(8), 0, 0);
+        accountCard.addView(accountHint);
+        root.addView(accountCard);
+        root.addView(spacer(12));
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -99,10 +154,17 @@ public class NetDiskActivity extends BaseActivity {
         lbl.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         lbl.setTextColor(Tools.textColor(this));
         card.addView(lbl);
+        card.addView(spacer(6));
+
+        TextView linkHint = new TextView(this);
+        linkHint.setText("提取码可一起粘贴，解析时自动识别；支持网盘链接与短视频链接。");
+        linkHint.setTextSize(10);
+        linkHint.setTextColor(Tools.subTextColor(this));
+        card.addView(linkHint);
         card.addView(spacer(8));
 
         input = new EditText(this);
-        input.setHint("粘贴分享链接：蓝奏 / 蓝奏优享 / 夸克 / UC / 123 / 百度 / 115 / 迅雷 / 光鸭 / 139 / 小飞机 / 城通 / GitHub 直接解析；抖音 / 小红书 / B站 / 快手 / 微博 / AcFun / Pixiv 本机解析");
+        input.setHint("粘贴分享链接：蓝奏 / 夸克 / UC / 123 / 百度 / 115 / 迅雷 / 光鸭 / 139 / 小飞机 / 城通；抖音 / 小红书 / B站 / 快手 / 微博 / AcFun / Pixiv 也可");
         input.setTextSize(13);
         input.setSingleLine(false);
         input.setMinLines(2);
@@ -138,23 +200,7 @@ public class NetDiskActivity extends BaseActivity {
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, dp(44), 1f);
         pp.setMarginStart(dp(10));
         btnRow.addView(parseBtn, pp);
-
         card.addView(btnRow);
-
-        Button account = pillButton("网盘账号（12 平台）", false);
-        account.setOnClickListener(v -> startActivity(new Intent(NetDiskActivity.this, AccountCenterActivity.class)));
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(40));
-        al.topMargin = dp(10);
-        card.addView(account, al);
-
-        Button plugins = pillButton("解析插件（ParserPlugin）", false);
-        plugins.setOnClickListener(v -> startActivity(new Intent(NetDiskActivity.this, ParserPluginActivity.class)));
-        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(40));
-        pl.topMargin = dp(8);
-        card.addView(plugins, pl);
-
         root.addView(card);
         root.addView(spacer(16));
 
@@ -182,9 +228,72 @@ public class NetDiskActivity extends BaseActivity {
         favBox = new LinearLayout(this);
         favBox.setOrientation(LinearLayout.VERTICAL);
         root.addView(favBox);
+        root.addView(spacer(18));
+
+        Button plugins = pillButton("解析插件（ParserPlugin）", false);
+        plugins.setOnClickListener(v -> startActivity(new Intent(NetDiskActivity.this, ParserPluginActivity.class)));
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
+        root.addView(plugins, pl);
+        TextView pluginHint = new TextView(this);
+        pluginHint.setText("解析插件可扩展第三方解析源；不需要时保持关闭。");
+        pluginHint.setTextSize(10);
+        pluginHint.setTextColor(Tools.subTextColor(this));
+        pluginHint.setPadding(dp(2), dp(6), dp(2), 0);
+        root.addView(pluginHint);
 
         setContentView(sv);
+        renderAccounts();
         refreshLists();
+    }
+
+    private void renderAccounts() {
+        if (accountBox == null || accountStatus == null) return;
+        accountBox.removeAllViews();
+        String[][] platforms = new String[][]{
+                {"quark", "夸克"}, {"uc", "UC"}, {"pan123", "123"},
+                {"baidu", "百度"}, {"pan115", "115"}, {"xunlei", "迅雷"},
+                {"guangya", "光鸭"}, {"c139", "139"}, {"lanzou", "蓝奏"},
+                {"ilanzou", "蓝奏优享"}, {"feijipan", "小飞机"}, {"ctfile", "城通"}
+        };
+        int logged = 0;
+        for (String[] p : platforms) if (AccountStore.get(this).has(p[0])) logged++;
+        accountStatus.setText("已登录 " + logged + " / 12 个平台" + (logged == 0 ? " · 先登录再解析大文件" : " · 主号会自动用于取链"));
+
+        LinearLayout row = null;
+        for (int i = 0; i < platforms.length; i++) {
+            if (i % 3 == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                if (i > 0) rlp.topMargin = dp(7);
+                accountBox.addView(row, rlp);
+            }
+            final String id = platforms[i][0];
+            final boolean has = AccountStore.get(this).has(id);
+            Button chip = new Button(this);
+            chip.setText(platforms[i][1] + (has ? "  ✓" : "  登录"));
+            chip.setAllCaps(false);
+            chip.setTextSize(11);
+            chip.setMinHeight(0);
+            chip.setMinWidth(0);
+            chip.setPadding(dp(4), 0, dp(4), 0);
+            chip.setTextColor(has ? Color.WHITE : Tools.textColor(this));
+            chip.setBackground(Tools.pillButton(this, 34, has));
+            chip.setOnClickListener(v -> {
+                if (has) {
+                    startActivity(new Intent(NetDiskActivity.this, AccountCenterActivity.class));
+                } else {
+                    Intent it = new Intent(NetDiskActivity.this, AccountLoginActivity.class);
+                    it.putExtra(AccountLoginActivity.EXTRA_PLATFORM, id);
+                    startActivity(it);
+                }
+            });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(38), 1f);
+            cp.setMarginEnd(dp(6));
+            row.addView(chip, cp);
+        }
     }
 
     private void parse() {
