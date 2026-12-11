@@ -1,11 +1,11 @@
 {
- "version": "v5.5.59",
- "versionCode": 400,
- "apkUrl": "https://aka.doubaocdn.com/s/3S9PUcCVX6",
- "md5": "6d0a194025d4ed307572284c98ba74c9",
- "size": 37569215,
- "note": "5.5.59 实时变声器 UI 重排：状态卡内置开始/停止，打开就能操作；页面顺序改为 状态 → Shizuku 授权 → 注入目标 → 音色与模式 → RVC 进阶 → 运行选项。音色卡增加 RVC 模式开关，开启后自动收起普通音色与音高；RVC 拆成基础模型、音色模型、参数三段；录音试听和虚拟麦克风归到运行选项。仅改 UI 与排列，不改音频链路。",
- "notes": "https://3115703202.github.io/ik-tools/release-5.5.59.txt",
+ "version": "v5.5.60",
+ "versionCode": 401,
+ "apkUrl": "https://aka.doubaocdn.com/s/8XhCPbKAsM",
+ "md5": "38c7a894062acae1cceb289284590230",
+ "size": 37584127,
+ "note": "5.5.60 继续收实时变声器：开始前强校验 Shizuku 注入通道，attach 后等待 client record，修“已授权但 Not an attached client”；页面新增一键检测/重新绑定。开屏与“我的”公告改为单层滚动，长公告能上下滑、按钮不再被顶出屏幕。局域网传文件加页面初始化兜底，出错不再直接闪退并显示失败阶段。",
+ "notes": "https://3115703202.github.io/ik-tools/release-5.5.60.txt",
  "source": "https://github.com/3115703202/ik-tools",
  "site": "https://3115703202.github.io/ik-tools/",
  "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -85,7 +85,7 @@
    "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.13.0.txt"
   }
  ],
- "report": "https://aka.doubaocdn.com/s/lKeFT0daUa",
- "md5list": "https://aka.doubaocdn.com/s/cF5ozyIkuU",
- "full": "https://aka.doubaocdn.com/s/3S9PUcCVX6"
+ "report": "https://aka.doubaocdn.com/s/lB7acF8HtB",
+ "md5list": "https://aka.doubaocdn.com/s/wGiFlI7f55",
+ "full": "https://aka.doubaocdn.com/s/8XhCPbKAsM"
 }
