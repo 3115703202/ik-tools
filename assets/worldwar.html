@@ -1863,7 +1863,7 @@ body.hoi-war #hoiWar{ display:flex; }
   </nav>
 
   <aside id="hoiOut" aria-label="作战序列">
-    <div id="hoiOutHead"><b>作战序列</b><select id="hoiStateFilter" class="hoi-mini" aria-label="按状态筛选"><option value="">全部</option><option value="war">交战</option><option value="siege">围城</option><option value="move">行军</option><option value="idle">驻防</option><option value="low">欠编</option><option value="slow">低补给</option><option value="sup">断补</option></select><span id="hoiOutCount">0 支</span><button id="hoiRightToggle" type="button" aria-label="收起右侧作战序列" data-tip="收起侧栏|点一下收起右侧作战序列，只留「作战序列」标签；再点展开。" data-hoi-side="right">›</button></div>
+    <div id="hoiOutHead"><b>作战序列</b><select id="hoiStateFilter" class="hoi-mini" aria-label="按状态筛选"><option value="">全部</option><option value="war">交战</option><option value="siege">围城</option><option value="move">行军</option><option value="idle">驻防</option><option value="low">欠编</option><option value="slow">低补给</option><option value="ret">回撤</option><option value="sup">断补</option></select><span id="hoiOutCount">0 支</span><button id="hoiRightToggle" type="button" aria-label="收起右侧作战序列" data-tip="收起侧栏|点一下收起右侧作战序列，只留「作战序列」标签；再点展开。" data-hoi-side="right">›</button></div>
     <div id="hoiOutTabs">
       <button type="button" class="on" data-hoi-filter="army">陆军</button>
       <button type="button" data-hoi-filter="navy">海军</button>
@@ -5120,7 +5120,11 @@ function buildTab(me){
       '<p class="mut">断补和补给低于 25% 的军团不会自动补员；25%–100% 按补给比例限制单次补员，避免把兵员送进包围圈。</p>';
 
     /* 补给告急 */
-    var supRows = myArmies0.map(function(a){ return { a: a, sp: (window.W82 && W82.supplyOf) ? W82.supplyOf(world, a) : { v: 1, cut: false, why: '补给正常' } }; });
+    var supRows = myArmies0.map(function(a){
+      var sp = (window.W82 && W82.supplyOf) ? W82.supplyOf(world, a) : { v: 1, cut: false, why: '补给正常' };
+      var safe = (sp.cut && window.W82 && W82.safeRetreat) ? W82.safeRetreat(world, a) : null;
+      return { a: a, sp: sp, safe: safe };
+    });
     var cutN = supRows.filter(function(x){ return x.sp.cut; }).length;
     var retreatN = supRows.filter(function(x){ return x.sp.cut && x.a.retreat; }).length;
     var cutNeed = cutN - retreatN;
@@ -5129,7 +5133,13 @@ function buildTab(me){
       .sort(function(a,b){ var ca = a.sp.cut ? (a.a.retreat ? 0.5 : 0) : 1, cb = b.sp.cut ? (b.a.retreat ? 0.5 : 0) : 1; return ca - cb || a.sp.v - b.sp.v; }).slice(0,3);
     var badHtml = badRows.map(function(x){
       var pctv = Math.round(x.sp.v * 100);
-      var tag = x.sp.cut ? ('断补' + (x.a.retreat ? ' · 回撤中' : '') + ' · ' + x.sp.why) : ('补给 ' + pctv + '% · ' + x.sp.why);
+      var tgt = '';
+      if(x.sp.cut){
+        tgt = x.a.retreat
+          ? (' · 回撤中 → ' + ((window.W82 && W82.retreatName) ? W82.retreatName(world, x.a) : '首都'))
+          : (x.safe ? (' · 目标 ' + x.safe.name) : ' · 目标 首都');
+      }
+      var tag = x.sp.cut ? ('断补' + tgt + ' · ' + x.sp.why) : ('补给 ' + pctv + '% · ' + x.sp.why);
       return '<div class="mut">军团 ' + x.a.id + ' · ' + hoiEsc(x.sp.z || '—') + ' · ' + tag + '</div>';
     }).join('');
     var alertCard = '<div class="h5">补给告急 <span class="mut">断补 ' + cutN + (retreatN ? '（回撤 ' + retreatN + '）' : '') + ' · 低补给 ' + lowN + '</span></div>' +
@@ -5140,7 +5150,7 @@ function buildTab(me){
           '</div>' + badHtml +
           (cutNeed ? '<div class="brow"><button class="btnx pri" data-a="supretreat">断补军团回撤 · ' + cutNeed + ' 支</button></div>' : '') +
           (retreatN ? '<div class="mut">已下令 ' + retreatN + ' 支断补军团回撤，移动完成前仍会显示断补。</div>' : '') +
-          '<p class="mut">' + (cutNeed ? '断补军团失去本土补给，自动补员会跳过；回撤会让它们脱离包围、向首都方向退。' : '') + (lowN ? '低补给军团仍可自动补员，但按补给比例限速。' : '') + '</p>'
+          '<p class="mut">' + (cutNeed ? '断补军团失去本土补给，自动补员会跳过；回撤优先选最近的 ≥50% 补给省，没有安全省才回首都。' : '') + (lowN ? '低补给军团仍可自动补员，但按补给比例限速。' : '') + '</p>'
         : '<p class="mut">全部军团补给正常（≥50%），暂无断补。</p>');
 
     /* 连续前线 */
@@ -5493,10 +5503,23 @@ document.getElementById('sysBody').addEventListener('click', function(e){
     });
     if(cutAr.length){
       pushUndo();
-      cutAr.forEach(function(ar){ ar.retreat = true; ar.siege = 0; });
+      var dests = [];
+      cutAr.forEach(function(ar){
+        var tg = (window.W82 && W82.safeRetreat) ? W82.safeRetreat(world, ar) : null;
+        if(tg && tg.rt >= 0){
+          ar.rtx = tg.lon; ar.rty = tg.lat; ar.rt = tg.rt; ar.rto = tg.name;
+          if(dests.indexOf(tg.name) < 0) dests.push(tg.name);
+        } else {
+          ar.rtx = null; ar.rty = null; ar.rt = -1; ar.rto = tg ? tg.name : '首都';
+          if(tg && dests.indexOf(tg.name) < 0) dests.push(tg.name);
+        }
+        ar.retreat = true; ar.siege = 0;
+      });
       dirty = true; saveGame();
+      showToast('已下令 ' + cutAr.length + ' 支断补军团回撤 · ' + (dests.length === 1 ? dests[0] : '最近补给省'), 'peace');
+    } else {
+      showToast('没有断补军团需要回撤', 'cap');
     }
-    showToast(cutAr.length ? ('已下令 ' + cutAr.length + ' 支断补军团回撤') : '没有断补军团需要回撤', cutAr.length ? 'peace' : 'cap');
     renderSys('army');
     return;
   }
@@ -7542,6 +7565,7 @@ function hoiRender(force){
     if(hoiStateFilter){
       list = list.filter(function(a){
         if(hoiStateFilter === 'low') return !!(a.max && a.troops / a.max < 0.7);
+        if(hoiStateFilter === 'ret') return !!a.retreat;
         if(hoiStateFilter === 'sup' || hoiStateFilter === 'slow'){
           var ww0 = window.__ww && window.__ww.world;
           var sp0 = (ww0 && window.W82 && W82.supplyOf) ? W82.supplyOf(ww0, a) : null;
@@ -7578,6 +7602,7 @@ function hoiRender(force){
         var supCut = !!(spR && spR.cut);
         var supLow = supCut || (supV != null && supV < .5);
         var supTxt = supCut ? ' · 断补' : (supV != null ? ' · 补' + Math.round(supV * 100) + '%' : '');
+        if(a.retreat) supTxt += ' · 回撤';
         return '<div class="hoi-army' + (hoiSel === a.id ? ' sel' : '') + '" data-hoi-army="' + a.id + '">' +
           '<span class="ic">' + (g ? hoiEsc((langEN() ? (I18N[g.n] || g.n) : g.n).slice(0,1)) : (langEN()?'A':'军')) + '</span>' +
           '<span class="nm">' + hoiEsc(hoiArmyName(a, n)) + '</span>' +
@@ -10018,6 +10043,32 @@ function updatePpChip(){
   }
   W82.supplyOf = supplyOf;
 
+  function safeRetreat(w, a) {
+    var me = w.nations[a.owner];
+    if (!me) return null;
+    var best = null, bd = 1e9;
+    for (var i = 0; i < w.feats.length; i++) {
+      var f = w.feats[i];
+      if (f.own !== a.owner || f.i === a.tf) continue;
+      if (f._cut || f._enc) continue;
+      var sup = f.sup == null ? 1 : f.sup;
+      if (sup < .5) continue;
+      var dx = f.c[0] - a.lon; if (dx > 180) dx -= 360; if (dx < -180) dx += 360;
+      dx *= Math.cos(((a.lat + f.c[1]) / 2) * Math.PI / 180);
+      var dy = f.c[1] - a.lat;
+      var d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = f; }
+    }
+    if (best) return { lon: best.c[0], lat: best.c[1], rt: best.i, name: best.z || ('省 ' + best.i) };
+    if (me.capital) return { lon: me.capital[0], lat: me.capital[1], rt: -1, name: '首都（无安全省）' };
+    return null;
+  }
+  W82.safeRetreat = safeRetreat;
+  W82.retreatName = function (w, a) {
+    if (a.rt != null && a.rt >= 0 && w.feats[a.rt]) return w.feats[a.rt].z || ('省 ' + a.rt);
+    return a.rto || '首都';
+  };
+
   function sortRepl(rows, order) {
     rows.sort(function (a, b) {
       if (order === 'sup') {
@@ -11370,9 +11421,9 @@ function updatePpChip(){
   console.log('[WW] 8.5.0 flow & battle readability loaded · ' + W85.items.length + ' items · single frame chain');
 })();
 
-/* ================= 9.2 补给诊断与断补回撤 ================= */
+/* ================= 9.3 安全回撤与回撤筛选 ================= */
 (function(){
-  var VERSION = '9.2.0';
+  var VERSION = '9.3.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11412,7 +11463,15 @@ function updatePpChip(){
       '新增断补军团一键回撤，脱离包围并向首都方向退',
       '补给诊断区分本土断开、被围、无相邻本土、邻省补给过低',
       '右侧军团行直接显示「断补」，不再只显示低补给百分比',
-      '修复 9.1 右侧「断补」筛选把补给 50% 以下但补给线正常的军团也筛出'
+      '修复 9.1 右侧「断补」筛选把补给 50% 以下但补给线正常的军团也筛出',
+      '9.3 回撤目标改为最近的安全补给省，不再一律往首都撤',
+      '安全省要求本省未断补、未被围且补给 ≥50%，避免撤进另一个口袋',
+      '首都断补时不再把军团往首都送，改为最近安全省',
+      '每支断补军团显示回撤目标，回撤中显示「回撤中 → 目标省」',
+      '回撤目标坐标与省份索引写入存档，读档后继续向同一目标撤',
+      '新增「回撤」状态筛选，右侧作战序列可直接筛出正在撤退的军团',
+      '引擎支持自定义回撤坐标，抵达目标 0.5° 内停止并清除目标',
+      '没有安全省时才回首都，并在目标名后标注「无安全省」'
     ]
   };
 
@@ -11441,7 +11500,7 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 9.2.0 supply diagnosis & pocket retreat loaded · ' + W86.items.length + ' items');
+  console.log('[WW] 9.3.0 safe retreat routing & retreat filter loaded · ' + W86.items.length + ' items');
 })();
 
 
