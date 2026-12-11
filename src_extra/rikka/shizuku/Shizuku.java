@@ -8,7 +8,17 @@ import static rikka.shizuku.ShizukuApiConstants.BIND_APPLICATION_SERVER_SECONTEX
 import static rikka.shizuku.ShizukuApiConstants.BIND_APPLICATION_SERVER_UID;
 import static rikka.shizuku.ShizukuApiConstants.BIND_APPLICATION_SERVER_VERSION;
 import static rikka.shizuku.ShizukuApiConstants.BIND_APPLICATION_SHOULD_SHOW_REQUEST_PERMISSION_RATIONALE;
+import static rikka.shizuku.ShizukuApiConstants.LEGACY_ATTACH_APPLICATION_API_VERSION;
+import static rikka.shizuku.ShizukuApiConstants.LEGACY_ATTACH_APPLICATION_PACKAGE_NAME;
+import static rikka.shizuku.ShizukuApiConstants.LEGACY_BIND_APPLICATION_PERMISSION_GRANTED;
+import static rikka.shizuku.ShizukuApiConstants.LEGACY_BIND_APPLICATION_SERVER_PATCH_VERSION;
+import static rikka.shizuku.ShizukuApiConstants.LEGACY_BIND_APPLICATION_SERVER_SECONTEXT;
+import static rikka.shizuku.ShizukuApiConstants.LEGACY_BIND_APPLICATION_SERVER_UID;
+import static rikka.shizuku.ShizukuApiConstants.LEGACY_BIND_APPLICATION_SERVER_VERSION;
+import static rikka.shizuku.ShizukuApiConstants.LEGACY_BIND_APPLICATION_SHOULD_SHOW_REQUEST_PERMISSION_RATIONALE;
+import static rikka.shizuku.ShizukuApiConstants.LEGACY_REQUEST_PERMISSION_REPLY_ALLOWED;
 import static rikka.shizuku.ShizukuApiConstants.REQUEST_PERMISSION_REPLY_ALLOWED;
+import static rikka.shizuku.ShizukuApiConstants.REQUEST_PERMISSION_REPLY_IS_ONETIME;
 
 import android.content.ComponentName;
 import android.content.ServiceConnection;
@@ -47,19 +57,19 @@ public class Shizuku {
 
         @Override
         public void bindApplication(Bundle data) {
-            serverUid = data.getInt(BIND_APPLICATION_SERVER_UID, -1);
-            serverApiVersion = data.getInt(BIND_APPLICATION_SERVER_VERSION, -1);
-            serverPatchVersion = data.getInt(BIND_APPLICATION_SERVER_PATCH_VERSION, -1);
-            serverContext = data.getString(BIND_APPLICATION_SERVER_SECONTEXT);
-            permissionGranted = data.getBoolean(BIND_APPLICATION_PERMISSION_GRANTED, false);
-            shouldShowRequestPermissionRationale = data.getBoolean(BIND_APPLICATION_SHOULD_SHOW_REQUEST_PERMISSION_RATIONALE, false);
+            serverUid = getIntAny(data, BIND_APPLICATION_SERVER_UID, LEGACY_BIND_APPLICATION_SERVER_UID, -1);
+            serverApiVersion = getIntAny(data, BIND_APPLICATION_SERVER_VERSION, LEGACY_BIND_APPLICATION_SERVER_VERSION, -1);
+            serverPatchVersion = getIntAny(data, BIND_APPLICATION_SERVER_PATCH_VERSION, LEGACY_BIND_APPLICATION_SERVER_PATCH_VERSION, -1);
+            serverContext = getStringAny(data, BIND_APPLICATION_SERVER_SECONTEXT, LEGACY_BIND_APPLICATION_SERVER_SECONTEXT);
+            permissionGranted = getBooleanAny(data, BIND_APPLICATION_PERMISSION_GRANTED, LEGACY_BIND_APPLICATION_PERMISSION_GRANTED, false);
+            shouldShowRequestPermissionRationale = getBooleanAny(data, BIND_APPLICATION_SHOULD_SHOW_REQUEST_PERMISSION_RATIONALE, LEGACY_BIND_APPLICATION_SHOULD_SHOW_REQUEST_PERMISSION_RATIONALE, false);
 
             scheduleBinderReceivedListeners();
         }
 
         @Override
         public void dispatchRequestPermissionResult(int requestCode, Bundle data) {
-            boolean allowed = data.getBoolean(REQUEST_PERMISSION_REPLY_ALLOWED, false);
+            boolean allowed = getBooleanAny(data, REQUEST_PERMISSION_REPLY_ALLOWED, LEGACY_REQUEST_PERMISSION_REPLY_ALLOWED, false);
             scheduleRequestPermissionResultListener(requestCode, allowed ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED);
         }
 
@@ -74,12 +84,33 @@ public class Shizuku {
         onBinderReceived(null, null);
     };
 
+    private static int getIntAny(Bundle data, String key, String legacyKey, int def) {
+        if (data == null) return def;
+        if (data.containsKey(key)) return data.getInt(key, def);
+        return data.getInt(legacyKey, def);
+    }
+
+    private static String getStringAny(Bundle data, String key, String legacyKey) {
+        if (data == null) return null;
+        String value = data.getString(key);
+        return value != null ? value : data.getString(legacyKey);
+    }
+
+    private static boolean getBooleanAny(Bundle data, String key, String legacyKey, boolean def) {
+        if (data == null) return def;
+        if (data.containsKey(key)) return data.getBoolean(key, def);
+        return data.getBoolean(legacyKey, def);
+    }
+
     private static boolean attachApplicationV13(IBinder binder, String packageName) throws RemoteException {
         boolean result;
 
         Bundle args = new Bundle();
+        // 官方 13 与旧版/内置核心的 key 同时写入，哪套服务端都能读到包名。
         args.putInt(ATTACH_APPLICATION_API_VERSION, ShizukuApiConstants.SERVER_VERSION);
+        args.putInt(LEGACY_ATTACH_APPLICATION_API_VERSION, ShizukuApiConstants.SERVER_VERSION);
         args.putString(ATTACH_APPLICATION_PACKAGE_NAME, packageName);
+        args.putString(LEGACY_ATTACH_APPLICATION_PACKAGE_NAME, packageName);
 
         Parcel data = Parcel.obtain();
         Parcel reply = Parcel.obtain();
