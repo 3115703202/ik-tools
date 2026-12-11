@@ -7,6 +7,10 @@ public class VoiceConfig implements Cloneable {
     public float pitch = 1.0f;
     public boolean robot;
     public float gain = 1.0f;
+    /** 自动增益：把忽大忽小的麦克风拉到稳定音量，默认开启。 */
+    public boolean autoGain = true;
+    /** 系统降噪/AEC；通话必须开，录干声或音乐会关。 */
+    public boolean noiseSuppress = true;
     public boolean monitor;
     public boolean bluetooth;
     public int[] targetUids = new int[0];

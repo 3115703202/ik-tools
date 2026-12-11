@@ -68,8 +68,19 @@ public final class RvcModelStore {
     }
 
     public static Model find(Context ctx, String id) {
-        for (Model m : list(ctx)) if (m.id.equals(id)) return m;
-        return null;
+        if (id == null || id.isEmpty()) return null;
+        // 直接按 id 定位，避免页面每 0.7 秒刷新时把所有 model.json 都读一遍。
+        File d = new File(root(ctx), id);
+        File meta = new File(d, "model.json");
+        if (!d.isDirectory() || !meta.isFile()) return null;
+        try {
+            JSONObject j = new JSONObject(readText(meta));
+            return new Model(d.getName(), d, j.optString("name", d.getName()),
+                    j.optString("version", "RVC"), j.optInt("tgt_sr", 40000),
+                    j.optBoolean("has_index", false), j.optInt("n_spk", 1));
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     public static Model importModel(Context ctx, Uri pth, Uri index, String title) throws Exception {
