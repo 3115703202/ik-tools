@@ -3247,7 +3247,7 @@ function centerOn(lon, lat, s){
 /* ---------------- 交互 ---------------- */
 var pointers = {}, dragging = false, lastDist = 0, lastAng = null, moved = 0, downT = 0, downPos = null;
 var lpTimer = 0, lpFired = false, provCardTimer = 0;
-var pinchSeen = false, tapClean = false, lastPinchAt = 0;
+var pinchSeen = false, tapClean = false, lastPinchAt = 0, pinchMode = 'none', pinchStartDist = 0, pinchStartAng = null;
 
 function clearLongPress(){ if(lpTimer){ clearTimeout(lpTimer); lpTimer = 0; } }
 
@@ -3264,7 +3264,8 @@ cv.addEventListener('pointerdown', function(e){
     lastAng = Math.atan2(b.y - a.y, b.x - a.x);
     /* 双指落下即视为缩放/旋转手势：之后任何一根手指抬起都不再补发点击，
        避免捏合结束时误触省份、误开面板或触发双击复位。 */
-    pinchSeen = true; tapClean = false; lastPinchAt = Date.now();
+    pinchSeen = true; tapClean = false; lastPinchAt = Date.now(); pinchMode = 'pending';
+    pinchStartDist = lastDist; pinchStartAng = lastAng;
     clearLongPress();
   } else {
     pinchSeen = false; tapClean = true;
@@ -3291,26 +3292,43 @@ cv.addEventListener('pointermove', function(e){
   if(ks.length === 2){
     var a = pointers[ks[0]], b = pointers[ks[1]];
     var d = Math.hypot(a.x - b.x, a.y - b.y);
+    var ang = Math.atan2(b.y - a.y, b.x - a.x), da = 0;
     pinchSeen = true; tapClean = false; lastPinchAt = Date.now();
     if(d > 8) clearLongPress();
-    if(lastDist > 0){
-      var ratio = d / lastDist;
-      zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, ratio);
-    }
-    lastDist = d;
-    var ang = Math.atan2(b.y - a.y, b.x - a.x);
     if(lastAng !== null){
-      var da = ang - lastAng;
+      da = ang - lastAng;
       while(da > Math.PI) da -= Math.PI * 2;
       while(da < -Math.PI) da += Math.PI * 2;
-      if(Math.abs(da) > 0.004){
-        cam.rot = ((cam.rot || 0) + da);
+    }
+    var zoomDelta = (lastDist > 0) ? Math.abs(Math.log(d / lastDist)) : 0;
+    var rotDelta = Math.abs(da), modeSet = false, netRot = 0;
+    var baseAng = (typeof pinchStartAng === 'number') ? pinchStartAng : ang;
+    /* 9.8：用“相对手势起点”的累计距离与角度判定意图，而不是单帧变化。
+       这样一根手指固定、另一根手指捏合也能缩放；双指旋转也不会被误锁成缩放。 */
+    if(pinchMode === 'pending' && pinchStartDist > 0){
+      var netZoom = Math.abs(Math.log(d / pinchStartDist));
+      netRot = ang - baseAng;
+      while(netRot > Math.PI) netRot -= Math.PI * 2;
+      while(netRot < -Math.PI) netRot += Math.PI * 2;
+      netRot = Math.abs(netRot);
+      if(netZoom > Math.max(0.015, netRot * 1.2)) pinchMode = 'zoom';
+      else if(netRot > 0.035) pinchMode = 'rotate';
+      modeSet = pinchMode !== 'pending';
+    }
+    if(pinchMode === 'zoom'){
+      if(lastDist > 0) zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, modeSet ? d / pinchStartDist : d / lastDist);
+    } else if(pinchMode === 'rotate'){
+      var useDa = modeSet ? (ang - baseAng) : da;
+      while(useDa > Math.PI) useDa -= Math.PI * 2;
+      while(useDa < -Math.PI) useDa += Math.PI * 2;
+      if(Math.abs(useDa) > 0.012){
+        cam.rot = ((cam.rot || 0) + useDa);
         while(cam.rot > Math.PI) cam.rot -= Math.PI * 2;
         while(cam.rot < -Math.PI) cam.rot += Math.PI * 2;
         dragging = false; dirty = true; overlayDirty = true;
       }
     }
-    lastAng = ang; moved = 99;
+    lastDist = d; lastAng = ang; moved = 99;
     return;
   }
   if(!dragging) return;
@@ -3330,7 +3348,7 @@ cv.addEventListener('pointermove', function(e){
 cv.addEventListener('pointerup', function(e){
   delete pointers[e.pointerId];
   var left = Object.keys(pointers).length;
-  if(left){ lastDist = 0; lastAng = null; clearLongPress(); dirty = true; return; }
+  if(left){ lastDist = 0; lastAng = null; pinchMode = 'none'; clearLongPress(); dirty = true; return; }
   clearLongPress();
   var dt = Date.now() - downT;
   /* 只有“单指按下→没有第二根手指→位移很小→时间够短”才算点击。
@@ -3339,14 +3357,14 @@ cv.addEventListener('pointerup', function(e){
     handleTap(downPos.x, downPos.y);
   }
   if(pinchSeen) lastPinchAt = Date.now();
-  pinchSeen = false; tapClean = false;
+  pinchSeen = false; tapClean = false; pinchMode = 'none';
   dragging = false; downPos = null;
   dirty = true;
 });
 cv.addEventListener('pointercancel', function(e){
   delete pointers[e.pointerId];
   if(pinchSeen) lastPinchAt = Date.now();
-  pinchSeen = false; tapClean = false;
+  pinchSeen = false; tapClean = false; pinchMode = 'none';
   clearLongPress(); dragging = false; downPos = null; dirty = true;
 });
 
@@ -11466,7 +11484,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.7.0';
+  var VERSION = '9.8.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11532,7 +11550,11 @@ function updatePpChip(){
       '9.7 回撤每到一个途经省，驻扎省就更新为该省',
       '补给告急和自动补员按当前驻扎省判断，不再按出发省',
       '改道时把当前所在省排除在目标外，避免把当前省当回撤终点',
-      '路线走完仍以最终目标省为驻扎省，和 9.6 一致'
+      '路线走完仍以最终目标省为驻扎省，和 9.6 一致',
+      '9.8 双指手势先判定意图：捏合缩放时锁定旋转',
+      '双指缩放不再因为两指角度轻微漂移而转动镜头',
+      '双指旋转必须两指都移动且角度变化足够，避免和缩放抢手势',
+      '缩放松手后重置手势状态，不把捏合误判成点击'
     ]
   };
 
@@ -11561,7 +11583,7 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 9.7.0 waypoint billet & current province supply loaded · ' + W86.items.length + ' items');
+  console.log('[WW] 9.8.0 pinch zoom rotation lock loaded · ' + W86.items.length + ' items');
 })();
 
 
