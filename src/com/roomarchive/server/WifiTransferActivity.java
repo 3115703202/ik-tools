@@ -272,9 +272,9 @@ public class WifiTransferActivity extends BaseActivity {
                             actionBtn.setEnabled(true);
                             actionBtn.setText("停止服务");
                             actionBtn.setBackground(Tools.pillButton(this, 48, false));
-                            // 通知 / mDNS 都是可选增强，任何一项失败都不应影响 HTTP 服务
-                            try { startNotification(); } catch (Throwable ignored) {}
-                            try { registerNsd(realPort); } catch (Throwable ignored) {}
+                            // 部分 ROM 的 NSD / 通知接口会在启动瞬间把进程带崩；
+                            // 这两项都不是传文件的必需能力，默认关闭，先保证启动稳定。
+                            // 需要局域网发现时再单独打开。
                             startTimer();
                             logText.setText("");
                             appendLog("已启动 http://" + finalIp + ":" + realPort);
