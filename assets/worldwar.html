@@ -1416,9 +1416,9 @@ body.hoi-mode #hoiHud{ display:block; }
 #hoiRail{ position:absolute; left:0; top:calc(env(safe-area-inset-top) + 62px); width:48px;
   display:flex; flex-direction:column; gap:5px; pointer-events:auto; padding:4px 3px; z-index:2; }
 .hoi-rail{ width:42px; height:40px; border:1px solid #554a36; border-left-color:#8c764d; background:linear-gradient(180deg,#24292b,#111619);
-  color:#bfb497; font-size:13px; letter-spacing:1px; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,240,200,.07); position:relative; }
+  color:#bfb497; font-size:11.5px; letter-spacing:0; padding:0 1px; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,240,200,.07); position:relative; }
 .hoi-rail:hover{ color:#f0dfb5; border-color:#a58a55; background:linear-gradient(180deg,#33362f,#171c1e); }
-.hoi-rail small{ position:absolute; right:2px; bottom:1px; font-size:6px; color:#837557; letter-spacing:0; }
+.hoi-rail small{ position:absolute; right:2px; top:1px; font-size:5.5px; color:#837557; letter-spacing:0; opacity:.8; }
 #hoiLeftToggle{ width:42px; height:15px; border:1px solid rgba(140,118,77,.45); background:rgba(20,25,26,.72); color:#9b8b6c; font-size:10px; line-height:13px; cursor:pointer; padding:0; }
 #hoiLeftToggle:hover{ color:#eed69f; border-color:#a1814c; background:#24291f; }
 body.hoi-left-collapsed #hoiRail{ width:26px; padding:0; gap:0; }
@@ -1851,14 +1851,14 @@ body.hoi-war #hoiWar{ display:flex; }
 
   <nav id="hoiRail" aria-label="国家指挥">
     <button id="hoiLeftToggle" type="button" aria-label="收起左侧指挥栏" data-tip="收起侧栏|点一下收起左侧指挥栏，只留「指挥」标签；再点展开。" data-hoi-side="left"><span>‹</span></button>
-    <button class="hoi-rail" type="button" data-hoi-open="nat" data-tip="政府|查看领袖、意识形态、稳定度、战争支持与内阁。">政<small>Q</small></button>
-    <button class="hoi-rail" type="button" data-hoi-open="inner" data-tip="生产与建设|民用工厂、军用工厂、建设队列与租借法案。">产<small>W</small></button>
-    <button class="hoi-rail" type="button" data-hoi-open="tech" data-tip="科研|陆军、海军、空军与工业科技；经验可加速研究。">研<small>E</small></button>
-    <button class="hoi-rail" type="button" data-hoi-open="dip" data-tip="外交|宣战借口、同盟、保障独立、志愿军与和谈。">外<small>R</small></button>
-    <button class="hoi-rail" type="button" data-hoi-open="prov" data-tip="省务|省份建筑槽、地方投资、安抚抵抗、地方守备队；先在地图长按省份。">省<small>O</small></button>
-    <button class="hoi-rail" type="button" data-hoi-open="army" data-tip="军事|师编制、将领、生产队列、征兵与部署。">军<small>T</small></button>
-    <button class="hoi-rail" type="button" data-hoi-open="focus" data-tip="国策|按树状顺序解锁工业、军政与扩张路线。">策<small>Y</small></button>
-    <button class="hoi-rail" type="button" data-hoi-open="log" data-tip="后勤|补给、运输队、港口与战区补给状况。">后<small>U</small></button>
+    <button class="hoi-rail" type="button" data-hoi-open="nat" data-tip="政府|查看领袖、意识形态、稳定度、战争支持与内阁。">政治<small>Q</small></button>
+    <button class="hoi-rail" type="button" data-hoi-open="inner" data-tip="生产与建设|民用工厂、军用工厂、建设队列与租借法案。">生产<small>W</small></button>
+    <button class="hoi-rail" type="button" data-hoi-open="tech" data-tip="科研|陆军、海军、空军与工业科技；经验可加速研究。">科研<small>E</small></button>
+    <button class="hoi-rail" type="button" data-hoi-open="dip" data-tip="外交|宣战借口、同盟、保障独立、志愿军与和谈。">外交<small>R</small></button>
+    <button class="hoi-rail" type="button" data-hoi-open="prov" data-tip="省务|省份建筑槽、地方投资、安抚抵抗、地方守备队；先在地图长按省份。">省务<small>O</small></button>
+    <button class="hoi-rail" type="button" data-hoi-open="army" data-tip="军事|师编制、将领、生产队列、征兵与部署。">军事<small>T</small></button>
+    <button class="hoi-rail" type="button" data-hoi-open="focus" data-tip="国策|按树状顺序解锁工业、军政与扩张路线。">国策<small>Y</small></button>
+    <button class="hoi-rail" type="button" data-hoi-open="log" data-tip="后勤|补给、运输队、港口与战区补给状况。">后勤<small>U</small></button>
     <button class="hoi-rail" type="button" data-hoi-open="help" data-tip="指挥手册|查看 HUD 操作、地图模式与战斗计划说明。">?<small>I</small></button>
   </nav>
 
@@ -11488,7 +11488,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.9.0';
+  var VERSION = '9.10.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11591,10 +11591,166 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 9.9.0 sharp map render loaded · ' + W86.items.length + ' items');
+  console.log('[WW] 9.10.0 commander HUD loaded · ' + W86.items.length + ' items');
 })();
 
 
+})();
+</script>
+
+<script>
+/* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
+(function(){
+  'use strict';
+  var VERSION = '9.10.0';
+  var W910 = window.W910 = window.W910 || {};
+  W910.version = VERSION;
+  W910.items = [
+    '横屏左侧指挥栏增加底部安全边界，滚到底不会被军团卡挡住',
+    '指挥栏溢出时显示细滚动条，触摸滚动更跟手',
+    '横屏资源条标签从 6px 提到 7px，数值保持 11.5px',
+    '无军团时底部选中卡压缩为 34px，不再占半屏',
+    '无军团卡只保留「暂无军团」和「去征兵」入口',
+    '无军团时地图模式条同步下移，地图可视面积增加',
+    '自动存档提示上移，不再压住地图模式条和缩放按钮',
+    '提示条最大宽度收敛，长提示最多两行，不横向截断',
+    '提示条字号与内边距统一，横屏不再横跨地图中心',
+    '地图模式按钮小屏最小 34×26px，触摸命中更稳',
+    '横屏右侧作战序列空状态增加「去军事页征兵」按钮',
+    '面板正文统一 overscroll 包含，滚动不会带动地图',
+    '版本与帮助项同步到 9.10.0，新增 12 条界面适配说明',
+    '保留 9.9 地图清晰度、9.8 手势与全部存档字段'
+  ];
+  var style = document.createElement('style');
+  style.id = 'w910style';
+  style.textContent = [
+    '/* 横屏：指挥栏到军团卡上沿为止，内部滚动 */',
+    '@media (orientation:landscape) and (max-height:560px){',
+    '  #hoiRail{ max-height:none; bottom:calc(env(safe-area-inset-bottom) + 66px); padding-bottom:2px; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:#7d6844 transparent; }',
+    '  #hoiRail::-webkit-scrollbar{ width:4px; display:block; }',
+    '  #hoiRail::-webkit-scrollbar-thumb{ background:#7d6844; border-radius:2px; }',
+    '  #hoiRail::-webkit-scrollbar-track{ background:transparent; }',
+    '  #hoiRail > *{ flex:0 0 auto; }',
+    '}',
+    '@media (orientation:landscape) and (max-height:560px) and (min-width:700px){',
+    '  .hoi-stat i{ font-size:7px; }',
+    '  .hoi-stat b{ font-size:11.5px; }',
+    '}',
+    '/* 无军团：底部卡压缩，只留提示和征兵 */',
+    'body.hoi-no-army #hoiBottom{ height:34px; padding:3px 8px; gap:6px; }',
+    'body.hoi-no-army #hoiBottom #hoiSelFlag{ width:22px; height:15px; }',
+    'body.hoi-no-army #hoiBottom #hoiSelBox{ min-width:0; max-width:none; flex:1; }',
+    'body.hoi-no-army #hoiBottom #hoiSelBox b{ font-size:10px; }',
+    'body.hoi-no-army #hoiBottom #hoiSelBox em{ font-size:7px; margin-top:0; }',
+    'body.hoi-no-army #hoiBottom #hoiSelHpWrap,body.hoi-no-army #hoiBottom #hoiGenBtn,body.hoi-no-army #hoiBottom .hoi-stance,body.hoi-no-army #hoiBottom .hoi-btns{ display:none; }',
+    'body.hoi-no-army #hoiBottom{ padding-left:8px; }',
+    'body.hoi-no-army #hoiMapbar{ bottom:calc(env(safe-area-inset-bottom) + 38px); }',
+    'body.hoi-no-army #hoiOut{ bottom:calc(env(safe-area-inset-bottom) + 38px); }',
+    'body.hoi-no-army #hoiOut[data-w910-empty] .w910-empty{ display:flex; }',
+    '#w910Recruit{ display:none; flex:0 0 auto; height:26px; padding:0 10px; border:1px solid #8c7145; background:linear-gradient(180deg,#3a2e1b,#211b11); color:#ecd39e; font-size:10px; letter-spacing:.5px; }',
+    'body.hoi-no-army #w910Recruit{ display:block; }',
+    '/* 自动存档提示上移，避免压住模式条 */',
+    '#saveBadge{ bottom:calc(env(safe-area-inset-bottom) + 128px); left:calc(env(safe-area-inset-left) + 54px); }',
+    '@media (max-width:560px){ #saveBadge{ bottom:calc(env(safe-area-inset-bottom) + 128px); } }',
+    '/* 提示条：最多两行，不横向占满地图 */',
+    '#toast{ max-width:min(78vw,420px); padding:6px 12px; font-size:11px; line-height:1.3; white-space:normal; overflow:hidden; text-overflow:clip; text-align:center; }',
+    'body.hoi-mode #toast{ top:calc(env(safe-area-inset-top) + 128px) !important; }',
+    '@media (orientation:landscape){ #toast{ max-width:56vw; } }',
+    '/* 竖屏：军团操作单独一行，四键等宽 */',
+    '@media (orientation:portrait) and (max-width:560px){',
+    '  #hoiBottom{ flex-wrap:wrap; align-content:center; }',
+    '  #hoiBottom .hoi-btns{ flex:1 0 100%; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:2px; }',
+    '  #hoiBottom .hoi-btns .hoi-btn{ width:100%; }',
+    '}',
+    '#hoiBottom .w910-dup{ display:none !important; }',
+    '/* 指挥栏滚动提示 */',
+    '#w910RailHint{ position:fixed; left:0; width:40px; height:16px; bottom:calc(env(safe-area-inset-bottom) + 36px); z-index:4; display:none; pointer-events:none; text-align:center; line-height:15px; font-size:9px; color:#e2c98f; background:#0d1113; border:1px solid rgba(140,118,77,.35); }',
+    '@media (orientation:landscape) and (max-height:560px){ #w910RailHint.on{ display:block; } }',
+    '/* 小屏模式条按钮命中面积 */',
+    '@media (max-width:560px){ #hoiMapbar{ height:26px; } #hoiMapbar button{ min-width:34px; font-size:7.5px; } #hoiZoom button{ min-width:28px; } }',
+    '/* 面板滚动不带动地图 */',
+    '#sysBody,#hoiOut,#xp5 .x7body,#xp4 .xbody{ overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }',
+    '/* 右侧空状态 */',
+    '#hoiOut .w910-empty{ display:none; flex-direction:column; gap:8px; padding:10px 8px; border-top:1px solid rgba(150,125,80,.16); color:#9b8b6e; font-size:9px; line-height:1.5; }',
+    'body.hoi-no-army #hoiOut[data-w910-empty] #hoiArmyList{ display:none; }',
+    'body.hoi-no-army #hoiOut[data-w910-empty] .w910-empty{ position:absolute; left:0; right:0; top:92px; bottom:76px; justify-content:center; padding:12px 14px; border-top:0; }',
+    '#hoiOut .w910-empty button{ height:30px; border:1px solid #6d5836; background:linear-gradient(180deg,#30291c,#17150f); color:#dcc28d; font-size:9px; }'
+  ].join('\n');
+  document.head.appendChild(style);
+
+  function ready(fn){
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+    else fn();
+  }
+  function txt(el){ return (el && el.textContent || '').trim(); }
+  function isNoArmy(){
+    var s = txt(document.getElementById('hoiSelName'));
+    return s === '未选中军团' || s === 'No army selected';
+  }
+  function syncEmpty(){
+    var no = isNoArmy();
+    document.body.classList.toggle('hoi-no-army', no);
+    var out = document.getElementById('hoiOut');
+    if(out){
+      var zero = /^0\s*支$|^0\s*units$/i.test(txt(document.getElementById('hoiOutCount')));
+      out.toggleAttribute('data-w910-empty', no && zero);
+    }
+  }
+  ready(function(){
+    var bottom = document.getElementById('hoiBottom');
+    if(bottom && !document.getElementById('w910Recruit')){
+      var b = document.createElement('button');
+      b.id = 'w910Recruit';
+      b.type = 'button';
+      b.textContent = '去征兵';
+      b.setAttribute('data-hoi-open', 'army');
+      b.setAttribute('data-tip', '征兵|打开军事页，征召新军团并部署到前线。');
+      bottom.appendChild(b);
+    }
+    var out = document.getElementById('hoiOut');
+    if(out && !out.querySelector('.w910-empty')){
+      var box = document.createElement('div');
+      box.className = 'w910-empty';
+      box.innerHTML = '<span>当前没有陆军军团。先在军事页征兵，再把军团部署到前线。</span><button type="button" data-hoi-open="army">去军事页征兵</button>';
+      out.appendChild(box);
+    }
+    var name = document.getElementById('hoiSelName');
+    if(name && window.MutationObserver){
+      new MutationObserver(syncEmpty).observe(name, { childList:true, subtree:true, characterData:true });
+    }
+    var cnt = document.getElementById('hoiOutCount');
+    if(cnt && window.MutationObserver){
+      new MutationObserver(syncEmpty).observe(cnt, { childList:true, subtree:true, characterData:true });
+    }
+    var rail = document.getElementById('hoiRail');
+    var hint = document.createElement('div');
+    hint.id = 'w910RailHint'; hint.textContent = '▼ 滑动';
+    document.body.appendChild(hint);
+    function syncRail(){
+      if(!rail){ hint.classList.remove('on'); return; }
+      var max = rail.scrollHeight - rail.clientHeight;
+      var bot = document.getElementById('hoiBottom');
+      var gap = bot ? bot.getBoundingClientRect().top - rail.getBoundingClientRect().bottom : 99;
+      hint.classList.toggle('on', max > 4 && rail.scrollTop < max - 4 && gap >= 18);
+    }
+    if(rail){ rail.addEventListener('scroll', syncRail, { passive:true }); window.addEventListener('resize', syncRail); }
+    function syncDup(){
+      var st = document.getElementById('hoiStance'), stop = document.getElementById('hoiStop');
+      if(st && stop) st.classList.toggle('w910-dup', txt(st) === txt(stop));
+    }
+    window.setInterval(function(){ syncDup(); syncRail(); }, 500);
+    syncEmpty(); syncDup(); syncRail();
+    setInterval(syncEmpty, 900);
+    var hv = document.getElementById('hoiHelpVer');
+    if(hv) hv.textContent = VERSION;
+    try{
+      window.WW_VER = VERSION;
+      if(window.__ww86 && window.__ww86.items){
+        W910.items.forEach(function(x){ if(window.__ww86.items.indexOf(x) < 0) window.__ww86.items.push(x); });
+      }
+    }catch(e){}
+    console.log('[WW] 9.10.0 HUD fit & readability loaded · ' + W910.items.length + ' items');
+  });
 })();
 </script>
 
