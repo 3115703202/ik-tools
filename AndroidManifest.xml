@@ -20,6 +20,10 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -300,6 +304,8 @@
         <service android:name=".DownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".PluginDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".MicKeepService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".voice.VoiceChangerService" android:exported="false"
+            android:foregroundServiceType="microphone" />
         <service android:name=".FpsService" android:exported="false" />
         <service android:name=".PetService" android:exported="false" />
         <service android:name=".RotateBallService" android:exported="false" />

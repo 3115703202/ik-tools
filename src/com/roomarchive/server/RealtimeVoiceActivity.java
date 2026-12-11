@@ -1,42 +1,96 @@
 package com.roomarchive.server;
 
 import android.Manifest;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.media.AudioFormat;
-import android.media.AudioManager;
-import android.media.AudioRecord;
-import android.media.AudioTrack;
-import android.media.MediaRecorder;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import com.roomarchive.server.voice.VoiceAppPicker;
+import com.roomarchive.server.voice.VoiceChangerService;
+import com.roomarchive.server.voice.VoiceConfig;
+import com.roomarchive.server.voice.VoicePreset;
+import com.roomarchive.server.voice.VoiceState;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
-/** 实时变声：麦克风输入 → 变调 → 扬声器内放。不能注入其他 App 的麦克风。 */
+/**
+ * 实时变声器第一版：Shizuku 免 root 把变声后的 PCM 注入目标 App 的麦克风。
+ * 页面只负责配置和启停；真正的录音/变声/注入在 VoiceChangerService 里跑，退出页面也能继续。
+ */
 public class RealtimeVoiceActivity extends BaseActivity {
 
-    private static final int REQ_MIC = 1001;
-    private static final int SAMPLE_RATE = 44100;
+    private static final int REQ_MIC = 2201;
+    private static final int REQ_BT = 2202;
+    private static final int REQ_NOTIF = 2203;
+    private static final String SP = "ik_voice_changer";
+    private static final String KEY_TARGETS = "targets";
+    private static final String KEY_PRESET = "preset";
+    private static final String KEY_PITCH = "pitch";
+    private static final String KEY_ROBOT = "robot";
+    private static final String KEY_MONITOR = "monitor";
+    private static final String KEY_BLUETOOTH = "bluetooth";
+    private static final String KEY_FLOAT = "floating";
 
-    private AudioRecord recorder;
-    private AudioTrack player;
-    private Thread thread;
-    private volatile boolean running;
-    private volatile float speed = 1.0f;
-    private int bufferSize;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private SharedPreferences sp;
 
-    private TextView startBtn;
-    private TextView status;
-    private TextView pitchLabel;
+    private String presetId = "original";
+    private float pitch = 1.0f;
+    private boolean robot, monitor, bluetooth, floating;
+    private boolean pendingStart;
+    private MediaPlayer player;
+    private final Set<String> targetPackages = new HashSet<>();
+
+    private TextView shizukuChip, injectChip, statusText, targetText, pitchLabel;
+    private ProgressBar levelBar;
+    private SeekBar pitchBar;
+    private TextView startBtn, robotToggle, monitorToggle, btToggle, floatToggle, recordBtn;
+    private final List<TextView> presetButtons = new ArrayList<>();
+    private final List<TextView> quickChips = new ArrayList<>();
+    private final List<String> quickPackages = Arrays.asList(
+            "com.tencent.mm", "com.tencent.mobileqq", "com.ss.android.ugc.aweme",
+            "com.tencent.tmgp.sgame", "com.tencent.tmgp.pubgmhd");
+    private final List<String> quickLabels = Arrays.asList(
+            "微信", "QQ", "抖音", "王者荣耀", "和平精英");
+
+    private final VoiceState.Listener stateListener = () -> main.post(this::refreshState);
+
+    private final Runnable ticker = new Runnable() {
+        @Override public void run() {
+            refreshState();
+            main.postDelayed(this, 700);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        P0.attach(this, "实时变声器");
         Tools.applyStatusBar(this);
+        sp = getSharedPreferences(SP, MODE_PRIVATE);
+        loadPrefs();
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackground(Tools.bgWithGlow(this));
@@ -45,209 +99,630 @@ public class RealtimeVoiceActivity extends BaseActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(UiKit.dp(this, 20), UiKit.dp(this, 18),
-                UiKit.dp(this, 20), UiKit.dp(this, 34));
+                UiKit.dp(this, 20), UiKit.dp(this, 40));
         scroll.addView(root);
 
-        root.addView(UiKit.header(this, "VOICE LAB", "实时变声",
-                "麦克风输入，变调后从扬声器内放。戴耳机避免啸叫；这不是系统麦克风注入。"));
+        root.addView(UiKit.header(this, "VOICE INJECT", "实时变声器",
+                "Shizuku 免 root · 把变声后的声音写进微信/QQ/游戏的麦克风。第一版普通变声，RVC 模型放第二版。"));
 
-        LinearLayout panel = UiKit.panel(this);
-        pitchLabel = new TextView(this);
-        pitchLabel.setText("变调 " + String.format(Locale.US, "%.2fx", speed));
-        pitchLabel.setTextSize(16);
-        pitchLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        pitchLabel.setTextColor(Tools.textColor(this));
-        panel.addView(pitchLabel);
-
-        SeekBar bar = new SeekBar(this);
-        bar.setMax(150);
-        bar.setProgress(50);
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar sb, int v, boolean fromUser) {
-                speed = 0.5f + v / 100f;
-                pitchLabel.setText("变调 " + String.format(Locale.US, "%.2fx", speed));
-            }
-            public void onStartTrackingTouch(SeekBar sb) {}
-            public void onStopTrackingTouch(SeekBar sb) {}
-        });
-        panel.addView(bar);
-
-        LinearLayout presets = new LinearLayout(this);
-        presets.setOrientation(LinearLayout.HORIZONTAL);
-        presets.setGravity(Gravity.CENTER_VERTICAL);
-        String[] names = {"原声", "萝莉", "大叔", "机器人"};
-        float[] speeds = {1.0f, 1.5f, 0.7f, 1.18f};
-        for (int i = 0; i < names.length; i++) {
-            final float sp = speeds[i];
-            TextView chip = UiKit.chip(this, names[i], Tools.accentColor(this));
-            chip.setOnClickListener(v -> {
-                speed = sp;
-                bar.setProgress((int) ((sp - 0.5f) * 100));
-                pitchLabel.setText("变调 " + String.format(Locale.US, "%.2fx", speed));
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-            if (i > 0) lp.leftMargin = UiKit.dp(this, 6);
-            presets.addView(chip, lp);
-        }
-        panel.addView(presets, topParams(10));
-        root.addView(panel, topParams(12));
-
-        LinearLayout run = UiKit.panel(this);
-        status = new TextView(this);
-        status.setText("点开始，对着手机说话");
-        status.setTextSize(12);
-        status.setTextColor(Tools.subTextColor(this));
-        status.setLineSpacing(UiKit.dp(this, 2), 1f);
-        run.addView(status);
-
-        startBtn = UiKit.button(this, "开始实时变声", true, this::toggle);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 48));
-        blp.topMargin = UiKit.dp(this, 12);
-        run.addView(startBtn, blp);
-
-        TextView note = new TextView(this);
-        note.setText("说明：Android 普通应用无法把内放声音写进微信/游戏的麦克风；要系统级虚拟麦克风，必须 root + 音频底层模块。");
-        note.setTextSize(10);
-        note.setTextColor(Tools.subTextColor(this));
-        note.setLineSpacing(UiKit.dp(this, 2), 1f);
-        note.setPadding(0, UiKit.dp(this, 11), 0, 0);
-        run.addView(note);
-        root.addView(run, topParams(12));
+        root.addView(statusPanel(), block(12));
+        root.addView(presetPanel(), block(12));
+        root.addView(targetPanel(), block(12));
+        root.addView(controlPanel(), block(12));
+        root.addView(shizukuPanel(), block(12));
+        root.addView(notePanel(), block(12));
 
         setContentView(scroll);
+        refreshAll();
+        refreshState();
+        if (!hasMic()) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
     }
 
-    private LinearLayout.LayoutParams topParams(int top) {
+    private LinearLayout.LayoutParams block(int top) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = UiKit.dp(this, top);
         return lp;
     }
 
-    private void toggle() {
-        if (running) {
-            stop();
+    private LinearLayout statusPanel() {
+        LinearLayout p = UiKit.panel(this);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        shizukuChip = UiKit.chip(this, "Shizuku 检查中", Tools.accentColor(this));
+        injectChip = UiKit.chip(this, "注入未启动", Tools.subTextColor(this));
+        row.addView(shizukuChip);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.leftMargin = UiKit.dp(this, 6);
+        row.addView(injectChip, lp);
+        p.addView(row);
+
+        statusText = new TextView(this);
+        statusText.setText("点开始，按提示授权 Shizuku 和麦克风");
+        statusText.setTextSize(13);
+        statusText.setTextColor(Tools.textColor(this));
+        statusText.setLineSpacing(UiKit.dp(this, 2), 1f);
+        statusText.setPadding(0, UiKit.dp(this, 10), 0, 0);
+        p.addView(statusText);
+
+        levelBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        levelBar.setMax(100);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 5));
+        llp.topMargin = UiKit.dp(this, 10);
+        p.addView(levelBar, llp);
+        return p;
+    }
+
+    private LinearLayout presetPanel() {
+        LinearLayout p = UiKit.panel(this);
+        TextView title = new TextView(this);
+        title.setText("音色");
+        title.setTextSize(15);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setTextColor(Tools.textColor(this));
+        p.addView(title);
+
+        for (int row = 0; row < 2; row++) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            for (int col = 0; col < 4; col++) {
+                int idx = row * 4 + col;
+                if (idx >= VoicePreset.ALL.length) break;
+                VoicePreset vp = VoicePreset.ALL[idx];
+                TextView btn = UiKit.chip(this, vp.name, Tools.textColor(this));
+                btn.setTextSize(12);
+                btn.setPadding(0, UiKit.dp(this, 9), 0, UiKit.dp(this, 9));
+                btn.setOnClickListener(v -> selectPreset(vp.id));
+                presetButtons.add(btn);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+                if (col > 0) lp.leftMargin = UiKit.dp(this, 6);
+                line.addView(btn, lp);
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = UiKit.dp(this, row == 0 ? 10 : 6);
+            p.addView(line, lp);
+        }
+
+        pitchLabel = new TextView(this);
+        pitchLabel.setTextSize(11);
+        pitchLabel.setTextColor(Tools.subTextColor(this));
+        pitchLabel.setPadding(0, UiKit.dp(this, 12), 0, 0);
+        p.addView(pitchLabel);
+
+        pitchBar = new SeekBar(this);
+        pitchBar.setMax(150);
+        pitchBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
+                pitch = 0.5f + progress / 100f;
+                if (fromUser) presetId = "custom";
+                updatePitchLabel();
+                if (fromUser) {
+                    refreshPresetButtons();
+                    savePrefs();
+                    pushUpdate();
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        p.addView(pitchBar, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout toggles = new LinearLayout(this);
+        toggles.setOrientation(LinearLayout.HORIZONTAL);
+        toggles.setPadding(0, UiKit.dp(this, 6), 0, 0);
+        robotToggle = makeToggle("电音 关", v -> {
+            robot = !robot;
+            updateToggles();
+            savePrefs();
+            pushUpdate();
+        });
+        monitorToggle = makeToggle("耳返 关", v -> {
+            monitor = !monitor;
+            updateToggles();
+            savePrefs();
+            pushUpdate();
+        });
+        toggles.addView(robotToggle, new LinearLayout.LayoutParams(0, UiKit.dp(this, 34), 1));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 34), 1);
+        mlp.leftMargin = UiKit.dp(this, 6);
+        toggles.addView(monitorToggle, mlp);
+        p.addView(toggles);
+        return p;
+    }
+
+    private LinearLayout targetPanel() {
+        LinearLayout p = UiKit.panel(this);
+        TextView title = new TextView(this);
+        title.setText("注入目标");
+        title.setTextSize(15);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setTextColor(Tools.textColor(this));
+        p.addView(title);
+
+        targetText = new TextView(this);
+        targetText.setTextSize(11);
+        targetText.setTextColor(Tools.subTextColor(this));
+        targetText.setPadding(0, UiKit.dp(this, 6), 0, UiKit.dp(this, 10));
+        p.addView(targetText);
+
+        LinearLayout quick = new LinearLayout(this);
+        quick.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < quickPackages.size(); i++) {
+            final String pkg = quickPackages.get(i);
+            TextView chip = UiKit.chip(this, quickLabels.get(i), Tools.textColor(this));
+            chip.setOnClickListener(v -> togglePackage(pkg));
+            quickChips.add(chip);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            if (i > 0) lp.leftMargin = UiKit.dp(this, 5);
+            quick.addView(chip, lp);
+        }
+        p.addView(quick);
+
+        TextView more = UiKit.button(this, "选择更多应用（支持搜索）", false, this::showPicker);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 42));
+        mlp.topMargin = UiKit.dp(this, 10);
+        p.addView(more, mlp);
+        return p;
+    }
+
+    private LinearLayout controlPanel() {
+        LinearLayout p = UiKit.panel(this);
+        TextView title = new TextView(this);
+        title.setText("运行控制");
+        title.setTextSize(15);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setTextColor(Tools.textColor(this));
+        p.addView(title);
+
+        LinearLayout toggles = new LinearLayout(this);
+        toggles.setOrientation(LinearLayout.HORIZONTAL);
+        toggles.setPadding(0, UiKit.dp(this, 10), 0, 0);
+        btToggle = makeToggle("蓝牙收放 关", v -> {
+            bluetooth = !bluetooth;
+            updateToggles();
+            savePrefs();
+            pushUpdate();
+        });
+        floatToggle = makeToggle("悬浮窗 关", v -> {
+            floating = !floating;
+            updateToggles();
+            savePrefs();
+            VoiceChangerService.toggleFloat(this, floating);
+        });
+        toggles.addView(btToggle, new LinearLayout.LayoutParams(0, UiKit.dp(this, 34), 1));
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 34), 1);
+        flp.leftMargin = UiKit.dp(this, 6);
+        toggles.addView(floatToggle, flp);
+        p.addView(toggles);
+
+        startBtn = UiKit.button(this, "开始变声", true, this::toggleSession);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 50));
+        slp.topMargin = UiKit.dp(this, 12);
+        p.addView(startBtn, slp);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setPadding(0, UiKit.dp(this, 10), 0, 0);
+        recordBtn = UiKit.button(this, "录 10 秒试听", false, this::recordTenSeconds);
+        TextView playBtn = UiKit.button(this, "播放最近录音", false, this::playLast);
+        actions.addView(recordBtn, new LinearLayout.LayoutParams(0, UiKit.dp(this, 42), 1));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 42), 1);
+        plp.leftMargin = UiKit.dp(this, 6);
+        actions.addView(playBtn, plp);
+        p.addView(actions);
+
+        TextView vm = UiKit.button(this, "打开虚拟麦克风（录音库/内放）", false, () ->
+                startActivity(new Intent(this, VirtualMicActivity.class)));
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 42));
+        vlp.topMargin = UiKit.dp(this, 8);
+        p.addView(vm, vlp);
+        return p;
+    }
+
+    private LinearLayout shizukuPanel() {
+        LinearLayout p = UiKit.panel(this);
+        TextView title = new TextView(this);
+        title.setText("Shizuku 免 root 授权");
+        title.setTextSize(15);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setTextColor(Tools.textColor(this));
+        p.addView(title);
+
+        TextView desc = new TextView(this);
+        desc.setText("需要 Android 10+、arm64 手机，用 Shizuku（无线调试启动）授权。"
+                + "不是 root，也不刷模块；部分 ROM 的 shell 没有音频路由权限，会在这里直接提示。");
+        desc.setTextSize(11);
+        desc.setTextColor(Tools.subTextColor(this));
+        desc.setLineSpacing(UiKit.dp(this, 2), 1f);
+        desc.setPadding(0, UiKit.dp(this, 6), 0, 0);
+        p.addView(desc);
+
+        TextView auth = UiKit.button(this, "授权 / 打开 Shizuku", false, this::authShizuku);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 42));
+        lp.topMargin = UiKit.dp(this, 10);
+        p.addView(auth, lp);
+        return p;
+    }
+
+    private LinearLayout notePanel() {
+        LinearLayout p = UiKit.panel(this);
+        TextView t = new TextView(this);
+        t.setText("使用顺序：先授权 Shizuku → 选目标 App → 开始变声 → 打开微信/QQ 的语音或通话页面说话。"
+                + "目标 App 如果已经在通话中，先挂断重开，让它重新拿麦克风。\n\n"
+                + "第一版是普通变声（音高/电音/增益），不加载 RVC 模型；模型导入、角色音训练放第二版。"
+                + "戴耳机可减少外放被麦克风二次收录。");
+        t.setTextSize(11);
+        t.setTextColor(Tools.subTextColor(this));
+        t.setLineSpacing(UiKit.dp(this, 2.5f), 1f);
+        p.addView(t);
+        return p;
+    }
+
+    private TextView makeToggle(String text, android.view.View.OnClickListener l) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(11);
+        t.setGravity(Gravity.CENTER);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setTextColor(Tools.textColor(this));
+        t.setBackground(Tools.pillButton(this, 34, false));
+        t.setOnClickListener(l);
+        Tools.addPressAnimation(t);
+        return t;
+    }
+
+    private void selectPreset(String id) {
+        presetId = id;
+        VoicePreset p = VoicePreset.byId(id);
+        if (!"custom".equals(id)) pitch = p.pitch;
+        robot = p.robot;
+        pitchBar.setProgress((int) ((pitch - 0.5f) * 100));
+        updatePitchLabel();
+        updateToggles();
+        refreshPresetButtons();
+        savePrefs();
+        pushUpdate();
+    }
+
+    private void updatePitchLabel() {
+        if (pitchLabel == null) return;
+        VoicePreset p = VoicePreset.byId(presetId);
+        pitchLabel.setText(String.format(Locale.US, "音高 %.2fx · %s%s",
+                pitch, p.name, "custom".equals(presetId) ? "（拖动滑杆即自定义）" : ""));
+    }
+
+    private void refreshPresetButtons() {
+        for (int i = 0; i < presetButtons.size() && i < VoicePreset.ALL.length; i++) {
+            VoicePreset p = VoicePreset.ALL[i];
+            boolean on = p.id.equals(presetId);
+            TextView b = presetButtons.get(i);
+            b.setBackground(on ? Tools.pillButton(this, 40, true) : Tools.pillButton(this, 40, false));
+            b.setTextColor(on ? 0xFFFFFFFF : Tools.textColor(this));
+        }
+    }
+
+    private void updateToggles() {
+        if (robotToggle == null) return;
+        robotToggle.setText(robot ? "电音 开" : "电音 关");
+        monitorToggle.setText(monitor ? "耳返 开" : "耳返 关");
+        btToggle.setText(bluetooth ? "蓝牙收放 开" : "蓝牙收放 关");
+        floatToggle.setText(floating ? "悬浮窗 开" : "悬浮窗 关");
+        robotToggle.setBackground(robot ? Tools.pillButton(this, 34, true) : Tools.pillButton(this, 34, false));
+        monitorToggle.setBackground(monitor ? Tools.pillButton(this, 34, true) : Tools.pillButton(this, 34, false));
+        btToggle.setBackground(bluetooth ? Tools.pillButton(this, 34, true) : Tools.pillButton(this, 34, false));
+        floatToggle.setBackground(floating ? Tools.pillButton(this, 34, true) : Tools.pillButton(this, 34, false));
+    }
+
+    private void refreshAll() {
+        updatePitchLabel();
+        updateToggles();
+        refreshPresetButtons();
+        refreshTargets();
+    }
+
+    private void refreshTargets() {
+        if (targetText == null) return;
+        List<String> names = new ArrayList<>();
+        for (String pkg : targetPackages) names.add(labelOf(pkg));
+        targetText.setText(targetPackages.isEmpty() ? "还没有选择目标，默认会尝试微信和 QQ"
+                : "已选 " + targetPackages.size() + " 个：" + join(names));
+        for (int i = 0; i < quickChips.size(); i++) {
+            boolean on = targetPackages.contains(quickPackages.get(i));
+            TextView c = quickChips.get(i);
+            c.setText(quickLabels.get(i) + (on ? " ✓" : ""));
+            c.setBackground(Tools.tintPill(this, on ? Tools.accentColor(this) : Tools.subTextColor(this), 12));
+            c.setTextColor(on ? 0xFFFFFFFF : Tools.textColor(this));
+        }
+    }
+
+    private void togglePackage(String pkg) {
+        if (targetPackages.contains(pkg)) targetPackages.remove(pkg);
+        else targetPackages.add(pkg);
+        refreshTargets();
+        savePrefs();
+        pushUpdate();
+    }
+
+    private void showPicker() {
+        VoiceAppPicker.show(this, targetPackages, pkgs -> {
+            targetPackages.clear();
+            targetPackages.addAll(pkgs);
+            refreshTargets();
+            savePrefs();
+            pushUpdate();
+        });
+    }
+
+    private void toggleSession() {
+        if (VoiceState.running || VoiceState.starting) {
+            VoiceChangerService.stop(this);
             return;
         }
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            status.setText("需要麦克风权限才能实时变声");
+        if (!hasMic()) {
+            pendingStart = true;
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
             return;
         }
-        start();
+        if (Build.VERSION.SDK_INT >= 31 && bluetooth
+                && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            pendingStart = true;
+            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, REQ_BT);
+            return;
+        }
+        if (floating && !Settings.canDrawOverlays(this)) {
+            pendingStart = true;
+            toast("请先允许 IK 显示在其他应用上层，再回来开始");
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        if (!ShizukuManager.isConnected()) {
+            toast("Shizuku 没有运行：先打开 Shizuku（无线调试启动）再回来");
+            authShizuku();
+            return;
+        }
+        if (!ShizukuManager.isAuthorized()) {
+            ShizukuManager.requestPermission(this);
+            toast("已发起 Shizuku 授权，请在弹窗里点允许后再点开始");
+            return;
+        }
+        VoiceChangerService.start(this, buildConfig());
+    }
+
+    private VoiceConfig buildConfig() {
+        VoiceConfig c = new VoiceConfig();
+        c.presetId = presetId;
+        c.pitch = pitch;
+        c.robot = robot;
+        c.monitor = monitor;
+        c.bluetooth = bluetooth;
+        c.floating = floating;
+        c.targetUids = resolveUids();
+        return c;
+    }
+
+    private int[] resolveUids() {
+        int[] out = new int[0];
+        for (String pkg : targetPackages) {
+            try {
+                ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
+                int[] n = new int[out.length + 1];
+                System.arraycopy(out, 0, n, 0, out.length);
+                n[out.length] = ai.uid;
+                out = n;
+            } catch (Throwable ignored) {
+            }
+        }
+        return out;
+    }
+
+    private void pushUpdate() {
+        if (VoiceState.running || VoiceState.starting) {
+            VoiceChangerService.update(this, buildConfig());
+        }
+    }
+
+    private void authShizuku() {
+        if (!ShizukuManager.isShizukuInstalled(this)) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse(ShizukuManager.SHIZUKU_DOWNLOAD_URL)));
+            } catch (Throwable ignored) {}
+            toast("没有安装 Shizuku，请先安装并无线调试启动");
+            return;
+        }
+        if (ShizukuManager.isConnected() && ShizukuManager.isAuthorized()) {
+            toast("Shizuku 已连接且已授权");
+            return;
+        }
+        if (ShizukuManager.isConnected()) {
+            ShizukuManager.requestPermission(this);
+            toast("已发起授权，请在 Shizuku 弹窗点允许");
+        } else {
+            ShizukuManager.openShizuku(this);
+            toast("请先在 Shizuku 里用无线调试启动服务");
+        }
+    }
+
+    private void recordTenSeconds() {
+        if (!VoiceState.running) {
+            toast("请先开始变声，再录试听");
+            return;
+        }
+        Intent i = new Intent(this, VoiceChangerService.class)
+                .setAction(VoiceChangerService.ACTION_RECORD)
+                .putExtra(VoiceChangerService.EXTRA_SECONDS, 10);
+        startService(i);
+        toast("正在录 10 秒变声后的声音");
+    }
+
+    private void playLast() {
+        String path = VoiceState.lastRecordPath;
+        if (path == null || path.isEmpty() || !new File(path).isFile()) {
+            toast("还没有录音，先开始变声并录 10 秒");
+            return;
+        }
+        try {
+            releasePlayer();
+            MediaPlayer mp = new MediaPlayer();
+            player = mp;
+            mp.setDataSource(path);
+            mp.setOnCompletionListener(m -> {
+                if (player == m) player = null;
+                try { m.release(); } catch (Throwable ignored) {}
+            });
+            mp.prepare();
+            mp.start();
+            toast("播放最近录音");
+        } catch (Throwable t) {
+            releasePlayer();
+            toast("播放失败：" + t.getMessage());
+        }
+    }
+
+    private void refreshState() {
+        boolean connected = false, authorized = false;
+        try {
+            connected = ShizukuManager.isConnected();
+            authorized = connected && ShizukuManager.isAuthorized();
+        } catch (Throwable ignored) {}
+        if (shizukuChip != null) {
+            shizukuChip.setText(connected ? (authorized ? "Shizuku 已授权" : "Shizuku 待授权") : "Shizuku 未运行");
+            shizukuChip.setBackground(Tools.tintPill(this,
+                    authorized ? 0xFF16A34A : (connected ? 0xFFF59E0B : 0xFFEF4444), 12));
+        }
+        if (injectChip != null) {
+            injectChip.setText(VoiceState.running ? "注入运行中" : (VoiceState.starting ? "注入启动中" : "注入未启动"));
+            injectChip.setBackground(Tools.tintPill(this,
+                    VoiceState.running ? 0xFF16A34A : Tools.subTextColor(this), 12));
+        }
+        if (statusText != null) {
+            String msg = VoiceState.message == null ? "" : VoiceState.message;
+            if (VoiceState.error != null && !VoiceState.error.isEmpty()) msg = VoiceState.error;
+            statusText.setText(msg);
+            statusText.setTextColor(VoiceState.error != null && !VoiceState.error.isEmpty()
+                    ? 0xFFFF6B6B : Tools.textColor(this));
+        }
+        if (levelBar != null) levelBar.setProgress((int) (VoiceState.level * 100));
+        if (startBtn != null) startBtn.setText(VoiceState.running || VoiceState.starting ? "停止变声" : "开始变声");
+        if (recordBtn != null) {
+            recordBtn.setText(VoiceState.lastRecordPath != null && !VoiceState.lastRecordPath.isEmpty()
+                    ? "再录 10 秒" : "录 10 秒试听");
+        }
+    }
+
+    private boolean hasMic() {
+        return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] p, int[] r) {
         super.onRequestPermissionsResult(code, p, r);
-        if (code == REQ_MIC) {
-            if (r != null && r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) {
-                start();
-            } else {
-                status.setText("未授权麦克风，无法变声；可在系统设置中开启");
+        if (code == REQ_BT && r != null && r.length > 0
+                && r[0] != PackageManager.PERMISSION_GRANTED) {
+            bluetooth = false;
+            updateToggles();
+            savePrefs();
+        }
+        if (code == REQ_MIC || code == REQ_BT || code == REQ_NOTIF) {
+            if (pendingStart && hasMic()) {
+                pendingStart = false;
+                main.postDelayed(this::toggleSession, 200);
             }
         }
     }
 
-    private void start() {
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            status.setText("未授权麦克风，无法变声；可在系统设置中开启");
-            return;
-        }
-        try {
-            int minIn = AudioRecord.getMinBufferSize(SAMPLE_RATE,
-                    AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-            int minOut = AudioTrack.getMinBufferSize(SAMPLE_RATE,
-                    AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
-            if (minIn <= 0 || minOut <= 0) throw new IllegalStateException("设备不支持 44.1kHz 单声道");
-            bufferSize = Math.max(minIn, minOut) * 2;
-
-            recorder = new AudioRecord(MediaRecorder.AudioSource.MIC, SAMPLE_RATE,
-                    AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize);
-            player = new AudioTrack(AudioManager.STREAM_MUSIC, SAMPLE_RATE,
-                    AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT,
-                    bufferSize, AudioTrack.MODE_STREAM);
-            if (recorder.getState() != AudioRecord.STATE_INITIALIZED
-                    || player.getState() != AudioTrack.STATE_INITIALIZED) {
-                throw new IllegalStateException("麦克风或扬声器初始化失败");
-            }
-
-            recorder.startRecording();
-            player.play();
-            running = true;
-            startBtn.setText("停止");
-            status.setText("实时变声中… 建议戴耳机，避免外放被麦克风再次收进去");
-            thread = new Thread(() -> {
-                short[] in = new short[Math.max(1, bufferSize / 2)];
-                short[] out = new short[in.length * 2 + 2];
-                while (running) {
-                    int read;
-                    try {
-                        read = recorder.read(in, 0, in.length);
-                    } catch (Throwable t) {
-                        break;
-                    }
-                    if (read <= 0) {
-                        try { Thread.sleep(8); } catch (InterruptedException ignored) { break; }
-                        continue;
-                    }
-                    int outLen = Math.max(1, (int) (read / speed));
-                    if (outLen > out.length) out = new short[outLen];
-                    for (int i = 0; i < outLen; i++) {
-                        int idx = Math.min((int) (i * speed), read - 1);
-                        out[i] = in[idx];
-                    }
-                    try {
-                        player.write(out, 0, outLen);
-                    } catch (Throwable t) {
-                        break;
-                    }
-                }
-            }, "ik-realtime-voice");
-            thread.start();
-        } catch (Throwable e) {
-            running = false;
-            release();
-            startBtn.setText("开始实时变声");
-            status.setText("启动失败：" + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
-        }
+    @Override
+    protected void onResume() {
+        super.onResume();
+        VoiceState.addListener(stateListener);
+        main.removeCallbacks(ticker);
+        main.post(ticker);
+        refreshState();
     }
 
-    private void stop() {
-        running = false;
-        Thread t = thread;
-        thread = null;
-        if (player != null) {
-            try { player.pause(); } catch (Throwable ignored) {}
-            try { player.flush(); } catch (Throwable ignored) {}
-        }
-        if (t != null) {
-            try { t.join(900); } catch (InterruptedException ignored) {}
-        }
-        release();
-        if (startBtn != null) startBtn.setText("开始实时变声");
-        if (status != null) status.setText("已停止");
-    }
-
-    private void release() {
-        try {
-            if (recorder != null) {
-                try { recorder.stop(); } catch (Throwable ignored) {}
-                recorder.release();
-            }
-        } catch (Throwable ignored) {}
-        recorder = null;
-        try {
-            if (player != null) {
-                try { player.stop(); } catch (Throwable ignored) {}
-                player.release();
-            }
-        } catch (Throwable ignored) {}
-        player = null;
+    @Override
+    protected void onPause() {
+        VoiceState.removeListener(stateListener);
+        main.removeCallbacks(ticker);
+        super.onPause();
     }
 
     @Override
     protected void onDestroy() {
-        stop();
+        main.removeCallbacks(ticker);
+        releasePlayer();
         super.onDestroy();
+    }
+
+    private void releasePlayer() {
+        MediaPlayer mp = player;
+        player = null;
+        if (mp != null) {
+            try { mp.stop(); } catch (Throwable ignored) {}
+            try { mp.release(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private void loadPrefs() {
+        presetId = sp.getString(KEY_PRESET, "original");
+        pitch = sp.getFloat(KEY_PITCH, VoicePreset.byId(presetId).pitch);
+        robot = sp.getBoolean(KEY_ROBOT, VoicePreset.byId(presetId).robot);
+        monitor = sp.getBoolean(KEY_MONITOR, false);
+        bluetooth = sp.getBoolean(KEY_BLUETOOTH, false);
+        floating = sp.getBoolean(KEY_FLOAT, false);
+        String saved = sp.getString(KEY_TARGETS, "");
+        targetPackages.clear();
+        if (saved != null && !saved.isEmpty()) {
+            for (String s : saved.split(",")) if (!s.trim().isEmpty()) targetPackages.add(s.trim());
+        } else {
+            for (String pkg : new String[]{"com.tencent.mm", "com.tencent.mobileqq"}) {
+                if (installed(pkg)) targetPackages.add(pkg);
+            }
+        }
+    }
+
+    private void savePrefs() {
+        sp.edit()
+                .putString(KEY_PRESET, presetId)
+                .putFloat(KEY_PITCH, pitch)
+                .putBoolean(KEY_ROBOT, robot)
+                .putBoolean(KEY_MONITOR, monitor)
+                .putBoolean(KEY_BLUETOOTH, bluetooth)
+                .putBoolean(KEY_FLOAT, floating)
+                .putString(KEY_TARGETS, TextUtils.join(",", targetPackages))
+                .apply();
+    }
+
+    private boolean installed(String pkg) {
+        try {
+            getPackageManager().getApplicationInfo(pkg, 0);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private String labelOf(String pkg) {
+        try {
+            return getPackageManager().getApplicationLabel(
+                    getPackageManager().getApplicationInfo(pkg, 0)).toString();
+        } catch (Throwable t) {
+            return pkg;
+        }
+    }
+
+    private static String join(List<String> list) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) sb.append("、");
+            sb.append(list.get(i));
+        }
+        return sb.toString();
+    }
+
+    private void toast(String s) {
+        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
     }
 }

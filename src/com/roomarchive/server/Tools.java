@@ -72,7 +72,7 @@ public class Tools {
             {"高频入口", "netdisk", "download", "cube", "image", "video", "qr",
                     "translate", "wifi", "speed", "screenrec", "autoclick", "lens"},
             {"影音与媒体", "medialab", "audiotrim", "longshot", "db", "aicamera",
-                    "panorama", "voicechanger", "recorder", "objdetect", "danmu"},
+                    "panorama", "realtimevoice", "voicechanger", "recorder", "objdetect", "danmu"},
             {"设备与检测", "screen", "bench", "sensor", "metal", "fpsmon", "rotate",
                     "desktop", "pet", "island", "simcall"},
             {"同屏娱乐", "duo"},
@@ -282,7 +282,9 @@ public class Tools {
                     AICameraActivity.class, false, SEC_TOOL),
             new Tool("panorama", "全景拍照", "panorama", "360 度全景 · 多张拼接", 0xFF0EA5E9,
                     PanoramaActivity.class, false, SEC_TOOL),
-            new Tool("voicechanger", "虚拟麦克风", "voicechanger", "本机内放 / 替换录音 · 系统注入需 root", 0xFFDB2777,
+            new Tool("realtimevoice", "实时变声器", "voicechanger", "Shizuku 免 root · 注入微信 / QQ / 游戏", 0xFFDB2777,
+                    RealtimeVoiceActivity.class, false, SEC_TOOL),
+            new Tool("voicechanger", "虚拟麦克风", "voicechanger", "本机内放 / 录音库 / 替换录音", 0xFFDB2777,
                     VirtualMicActivity.class, false, SEC_TOOL),
     };
 
