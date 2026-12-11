@@ -184,6 +184,7 @@ public final class P0 {
             case "ScreenRecordActivity":
             case "AutoClickActivity":
             case "VirtualMicActivity":
+            case "RealtimeVoiceActivity":
             case "ServerActivity":
             case "AppBackupActivity":
             case "PrivacyCheckActivity":
@@ -211,6 +212,7 @@ public final class P0 {
             case "ScreenRecordActivity": return "录屏";
             case "AutoClickActivity": return "自动点击";
             case "VirtualMicActivity": return "虚拟麦克风";
+            case "RealtimeVoiceActivity": return "实时变声器";
             case "ServerActivity": return "服务器";
             case "AppBackupActivity": return "应用备份";
             case "PrivacyCheckActivity": return "隐私检查";

@@ -1,0 +1,450 @@
+package com.roomarchive.server.voice;
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.graphics.Color;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.provider.Settings;
+import android.util.Log;
+
+import com.roomarchive.server.R;
+import com.roomarchive.server.RealtimeVoiceActivity;
+import com.roomarchive.server.ShizukuManager;
+
+import rikka.shizuku.Shizuku;
+
+/** 实时变声前台服务：持有 Shizuku 注入连接、音频引擎和悬浮窗。 */
+public class VoiceChangerService extends Service {
+
+    private static final String TAG = "IKVoiceService";
+    public static final String ACTION_START = "com.roomarchive.server.voice.START";
+    public static final String ACTION_STOP = "com.roomarchive.server.voice.STOP";
+    public static final String ACTION_UPDATE = "com.roomarchive.server.voice.UPDATE";
+    public static final String ACTION_FLOAT_ON = "com.roomarchive.server.voice.FLOAT_ON";
+    public static final String ACTION_FLOAT_OFF = "com.roomarchive.server.voice.FLOAT_OFF";
+    public static final String ACTION_RECORD = "com.roomarchive.server.voice.RECORD";
+    public static final String EXTRA_SECONDS = "seconds";
+
+    private static final int NOTIF_ID = 9201;
+    private static final String CHANNEL = "ik_voice_changer";
+
+    private static volatile VoiceConfig sharedConfig = new VoiceConfig();
+    private static volatile VoiceChangerService instance;
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private VoiceInjectClient injector;
+    private VoiceEngine engine;
+    private VoiceFloatWindow floating;
+    private volatile boolean starting;
+    private volatile boolean started;
+    private int[] lastUids = new int[0];
+    private boolean foregroundStarted;
+    private boolean failed;
+
+    public static VoiceConfig config() {
+        return sharedConfig.clone();
+    }
+
+    public static boolean isRunning() {
+        return VoiceState.running;
+    }
+
+    public static void start(Context ctx, VoiceConfig config) {
+        sharedConfig = config.clone();
+        Intent i = new Intent(ctx, VoiceChangerService.class).setAction(ACTION_START);
+        try {
+            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
+            else ctx.startService(i);
+        } catch (Throwable t) {
+            VoiceState.publishError("启动前台服务失败：" + t.getClass().getSimpleName());
+        }
+    }
+
+    public static void update(Context ctx, VoiceConfig config) {
+        sharedConfig = config.clone();
+        Intent i = new Intent(ctx, VoiceChangerService.class).setAction(ACTION_UPDATE);
+        try { ctx.startService(i); } catch (Throwable ignored) {}
+    }
+
+    public static void stop(Context ctx) {
+        Intent i = new Intent(ctx, VoiceChangerService.class).setAction(ACTION_STOP);
+        try { ctx.startService(i); } catch (Throwable ignored) {}
+    }
+
+    public static void toggleFloat(Context ctx, boolean on) {
+        Intent i = new Intent(ctx, VoiceChangerService.class)
+                .setAction(on ? ACTION_FLOAT_ON : ACTION_FLOAT_OFF);
+        try { ctx.startService(i); } catch (Throwable ignored) {}
+    }
+
+    public static void stopFromNotification(Context ctx) {
+        stop(ctx);
+    }
+
+    public static VoiceChangerService get() {
+        return instance;
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        instance = this;
+        createChannel();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        String action = intent == null ? null : intent.getAction();
+        if (ACTION_START.equals(action)) {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                VoiceState.publishError("没有麦克风权限：请回到页面点允许，再开始变声");
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+            ensureForeground();
+            begin();
+        } else if (ACTION_STOP.equals(action)) {
+            shutdown(true);
+        } else if (ACTION_UPDATE.equals(action)) {
+            applyUpdate();
+        } else if (ACTION_FLOAT_ON.equals(action)) {
+            showFloat();
+        } else if (ACTION_FLOAT_OFF.equals(action)) {
+            hideFloat();
+        } else if (ACTION_RECORD.equals(action)) {
+            int sec = intent == null ? 0 : intent.getIntExtra(EXTRA_SECONDS, 0);
+            toggleRecord(sec);
+        }
+        return START_NOT_STICKY;
+    }
+
+    private void ensureForeground() {
+        try {
+            Notification n = buildNotification("实时变声准备中", "正在连接 Shizuku 注入通道");
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+            } else {
+                startForeground(NOTIF_ID, n);
+            }
+            foregroundStarted = true;
+        } catch (Throwable t) {
+            Log.w(TAG, "startForeground failed", t);
+            VoiceState.publishError("前台服务启动失败：" + t.getClass().getSimpleName());
+        }
+    }
+
+    private void begin() {
+        if (starting || started) return;
+        failed = false;
+        starting = true;
+        VoiceState.starting = true;
+        VoiceState.error = "";
+        VoiceState.publish("正在连接 Shizuku…");
+
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            fail("没有麦克风权限：请回到页面点允许，再开始变声");
+            return;
+        }
+        try {
+            ShizukuManager.ensureAttached(this);
+            if (!Shizuku.pingBinder()) {
+                fail("Shizuku 没有运行。请先打开 Shizuku（无线调试启动）再回来");
+                return;
+            }
+            if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+                try { Shizuku.requestPermission(ShizukuManager.REQ_PERMISSION); } catch (Throwable ignored) {}
+                fail("IK 还没有 Shizuku 授权，请在弹窗里点允许后再开始");
+                return;
+            }
+        } catch (Throwable t) {
+            fail("检查 Shizuku 失败：" + describe(t));
+            return;
+        }
+
+        VoiceConfig cfg = sharedConfig.clone();
+        if (cfg.targetUids == null || cfg.targetUids.length == 0) {
+            cfg.targetUids = defaultTargets();
+            sharedConfig = cfg.clone();
+        }
+        if (cfg.targetUids.length == 0) {
+            fail("没有可注入的目标应用：请先选微信、QQ 或游戏");
+            return;
+        }
+
+        injector = new VoiceInjectClient(this);
+        injector.setListener(new VoiceInjectClient.Listener() {
+            @Override public void onReady() {
+                main.post(() -> startInjecting(cfg));
+            }
+
+            @Override public void onError(String message) {
+                main.post(() -> fail(message));
+            }
+
+            @Override public void onDisconnected() {
+                main.post(() -> {
+                    if (started || starting) fail("注入通道断开，请重新开始");
+                });
+            }
+        });
+        injector.connect();
+        VoiceState.publish("正在启动 shell 注入服务…");
+    }
+
+    private void startInjecting(VoiceConfig cfg) {
+        if (!starting || started) return;
+        lastUids = cfg.targetUids.clone();
+        String err = injector.start(cfg.targetUids, VoiceEngine.SR, 1);
+        if (err != null) {
+            fail(err);
+            return;
+        }
+        engine = new VoiceEngine(this, injector, cfg, new VoiceEngine.Callback() {
+            @Override public void onError(String message) {
+                main.post(() -> fail(message));
+            }
+
+            @Override public void onStopped() {
+                main.post(() -> {
+                    VoiceState.running = false;
+                    VoiceState.publish("已停止");
+                    shutdown(true);
+                });
+            }
+
+            @Override public void onRecordingChanged(boolean recording, String path) {
+                VoiceState.lastRecordPath = path == null ? "" : path;
+                VoiceState.notifyAllListeners();
+            }
+        });
+        VoiceEngine startingEngine = engine;
+        new Thread(() -> {
+            String err2 = startingEngine.start();
+            main.post(() -> {
+                if (!starting && !started) {
+                    return;
+                }
+                if (err2 != null) {
+                    fail(err2);
+                    return;
+                }
+                started = true;
+        starting = false;
+        VoiceState.starting = false;
+        VoiceState.running = true;
+        VoiceState.presetId = cfg.presetId;
+        VoiceState.monitor = cfg.monitor;
+        VoiceState.bluetooth = cfg.bluetooth;
+        VoiceState.targetUids = cfg.targetUids.clone();
+                VoiceState.publish("变声中 · 去微信/QQ/游戏里说话试试");
+                updateNotification();
+                if (cfg.floating) showFloat();
+            });
+        }, "ik-voice-start").start();
+    }
+
+    private void applyUpdate() {
+        VoiceConfig cfg = sharedConfig.clone();
+        if (engine != null) engine.update(cfg);
+        if (injector != null && started && !sameUids(lastUids, cfg.targetUids)) {
+            lastUids = cfg.targetUids.clone();
+            String err = injector.setTargets(cfg.targetUids);
+            if (err != null) VoiceState.publishError(err);
+        }
+        VoiceState.presetId = cfg.presetId;
+        VoiceState.monitor = cfg.monitor;
+        VoiceState.bluetooth = cfg.bluetooth;
+        VoiceState.targetUids = cfg.targetUids.clone();
+        if (cfg.floating) showFloat();
+        else hideFloat();
+        if (floating != null) floating.sync(cfg);
+        updateNotification();
+        VoiceState.notifyAllListeners();
+    }
+
+    private static boolean sameUids(int[] a, int[] b) {
+        if (a == null || b == null || a.length != b.length) return false;
+        for (int i = 0; i < a.length; i++) if (a[i] != b[i]) return false;
+        return true;
+    }
+
+    private int[] defaultTargets() {
+        int[] out = new int[0];
+        for (String pkg : new String[]{"com.tencent.mm", "com.tencent.mobileqq"}) {
+            try {
+                int uid = getPackageManager().getApplicationInfo(pkg, 0).uid;
+                int[] n = new int[out.length + 1];
+                System.arraycopy(out, 0, n, 0, out.length);
+                n[out.length] = uid;
+                out = n;
+            } catch (Throwable ignored) {
+            }
+        }
+        return out;
+    }
+
+    private void toggleRecord(int seconds) {
+        if (engine == null) {
+            VoiceState.publishError("请先开始变声，再录音");
+            return;
+        }
+        if (engine.isRecording()) {
+            engine.stopRecording();
+            VoiceState.publish("录音已保存，可在页面试听");
+        } else {
+            engine.startRecording(seconds == 0 ? -1 : seconds);
+            VoiceState.publish(seconds > 0 ? "正在录 " + seconds + " 秒…" : "正在录音…");
+        }
+    }
+
+    private void fail(String msg) {
+        failed = true;
+        starting = false;
+        started = false;
+        VoiceState.starting = false;
+        VoiceState.running = false;
+        VoiceState.publishError(msg);
+        if (injector != null) {
+            injector.disconnect();
+            injector = null;
+        }
+        if (engine != null) {
+            engine.stop();
+            engine = null;
+        }
+        hideFloat();
+        VoiceState.level = 0f;
+        updateNotification();
+        if (foregroundStarted) {
+            try { stopForeground(true); } catch (Throwable ignored) {}
+            foregroundStarted = false;
+        }
+        stopSelf();
+    }
+
+    private void shutdown(boolean stopSelf) {
+        starting = false;
+        started = false;
+        VoiceState.starting = false;
+        VoiceState.running = false;
+        if (engine != null) {
+            engine.stop();
+            engine = null;
+        }
+        if (injector != null) {
+            injector.disconnect();
+            injector = null;
+        }
+        hideFloat();
+        if (!failed) {
+            VoiceState.error = "";
+            VoiceState.publish("已停止");
+        }
+        VoiceState.level = 0f;
+        if (foregroundStarted) {
+            try { stopForeground(true); } catch (Throwable ignored) {}
+            foregroundStarted = false;
+        }
+        if (stopSelf) stopSelf();
+    }
+
+    private void showFloat() {
+        if (!Settings.canDrawOverlays(this)) {
+            VoiceState.publishError("没有悬浮窗权限：请在系统设置里允许 IK 显示在其他应用上层");
+            try {
+                Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:" + getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Throwable ignored) {}
+            return;
+        }
+        if (floating == null) floating = new VoiceFloatWindow(this);
+        floating.show(sharedConfig);
+    }
+
+    private void hideFloat() {
+        if (floating != null) {
+            floating.hide();
+            floating = null;
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        instance = null;
+        shutdown(false);
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    private void createChannel() {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        NotificationChannel ch = new NotificationChannel(CHANNEL, "实时变声", NotificationManager.IMPORTANCE_LOW);
+        ch.setDescription("Shizuku 麦克风注入运行状态");
+        ch.setShowBadge(false);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        nm.createNotificationChannel(ch);
+    }
+
+    private Notification buildNotification(String title, String text) {
+        Intent open = new Intent(this, RealtimeVoiceActivity.class);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(this, 1, open,
+                Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                        : PendingIntent.FLAG_UPDATE_CURRENT);
+        Intent stop = new Intent(this, VoiceChangerService.class).setAction(ACTION_STOP);
+        PendingIntent ps = PendingIntent.getService(this, 2, stop,
+                Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                        : PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(this, CHANNEL);
+        else b = new Notification.Builder(this);
+        b.setContentTitle(title)
+                .setContentText(text)
+                .setSmallIcon(R.drawable.ic_launcher)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(pi)
+                .addAction(new Notification.Action.Builder(
+                        android.R.drawable.ic_media_pause, "停止", ps).build());
+        if (Build.VERSION.SDK_INT >= 21) b.setColor(Color.rgb(99, 102, 241));
+        return b.build();
+    }
+
+    private void updateNotification() {
+        if (!foregroundStarted) return;
+        try {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm != null) {
+                String title = VoiceState.running ? "实时变声运行中" : "实时变声已停止";
+                nm.notify(NOTIF_ID, buildNotification(title, VoiceState.message));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static String describe(Throwable t) {
+        Throwable root = t;
+        while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+        return root.getClass().getSimpleName()
+                + (root.getMessage() == null ? "" : ": " + root.getMessage());
+    }
+}
