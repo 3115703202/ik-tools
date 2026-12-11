@@ -2148,18 +2148,19 @@ var cv = document.getElementById('map'), ctx = cv.getContext('2d');
 var mapCv = document.createElement('canvas'), mctx = mapCv.getContext('2d');
 var ovCv = document.createElement('canvas'), octx = ovCv.getContext('2d');
 var stCv = document.createElement('canvas'), stctx = stCv.getContext('2d');
-var overlayDirty = true, staticDirty = true, ovSnap = null;
+var overlayDirty = true, staticDirty = true, ovSnap = null, zoomActive = false, lastZoomAt = 0;
 var W = 0, H = 0;
-var lowEnd = true;
+var lowEnd = true, weakDevice = true;
 try{
   var mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4, dpr0 = window.devicePixelRatio || 1;
   lowEnd = mem <= 4 || cores <= 6 || dpr0 >= 2.5;
+  weakDevice = mem <= 2;
   var pp = LS.getItem('ww_perf');
-  if(pp === 'high') lowEnd = false;
-  if(pp === 'low') lowEnd = true;
+  if(pp === 'high'){ lowEnd = false; weakDevice = false; }
+  if(pp === 'low'){ lowEnd = true; weakDevice = true; }
 }catch(e){}
 if(lowEnd) document.body.classList.add('low');
-var dpr = Math.min(lowEnd ? 1.05 : 1.5, window.devicePixelRatio || 1);
+var dpr = Math.min(weakDevice ? 1.5 : 3, window.devicePixelRatio || 1);
 
 var world = null, cam = { x: .5, y: .42, s: 900, oy: 0, rot: 0 };
 function fpx(v){
@@ -2237,12 +2238,12 @@ function wxOf(px){ return WP(px, H / 2 + cam.oy)[0]; }
 function wyOf(py){ return WP(W / 2, py)[1]; }
 
 function resize(){
-  W = window.innerWidth; H = window.innerHeight; dpr = Math.min(lowEnd ? 1.05 : 1.5, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight; dpr = Math.min(weakDevice ? 1.5 : 3, window.devicePixelRatio || 1);
   cv.width = W * dpr; cv.height = H * dpr;
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  // 地图层用较低像素比渲染再放大：纯色块几乎看不出差别，填充像素少一半
-  var mdp = Math.min(lowEnd ? 1 : 1.35, dpr);
+  // 9.9：地图层与主画布同像素比，放大后省界和国名不再被二次放大糊掉；低端机保留 1.4 倍地图层
+  var mdp = weakDevice ? Math.min(1.4, dpr) : dpr;
   mapCv.width = W * mdp; mapCv.height = H * mdp;
   mctx.setTransform(mdp, 0, 0, mdp, 0, 0);
   ovCv.width = W * dpr; ovCv.height = H * dpr;
@@ -3077,13 +3078,15 @@ function frame(ts){
   if(world){
     if(mode === "play") tickUi();
     if(world.day - lastSaveDay >= 5 && performance.now() - lastSaveAt > 6000) queueSave();
-    // 拖拽/缩放过程中不重画整张地图，只把上一帧结果按相机增量变换贴上去，松手再补一张清晰的
+    // 拖拽/缩放过程中先贴上一帧快照；捏合停住 90ms 就补画一张高清地图，松手也会补画
     if(dirty){ overlayDirty = true; staticDirty = true; }
     var justMapped = false;
-    if(dirty && !dragging){
+    var zoomIdle = zoomActive && (ts - lastZoomAt > 90);
+    if(dirty && (!dragging || zoomIdle)){
       drawMap();
       justMapped = true;
       dirty = false; mapValid = true;
+      zoomActive = false;
       mapSnap = { x: cam.x, y: cam.y, s: cam.s, oy: cam.oy };
     }
     var paintNeeded = justMapped || dirty || overlayDirty || dragging || effects.length > 0 || !mapValid;
@@ -3108,7 +3111,7 @@ function frame(ts){
     }
     // 覆盖层（箭头/军团/国名/围城）只在相机或战局变化时重绘，
     // 静止与拖拽帧只做一次贴图，避免每帧重复排版文字与徽标
-    if((overlayDirty || staticDirty) && !dragging){
+    if((overlayDirty || staticDirty) && (!dragging || zoomIdle)){
       var overlayDue = (ts - lastOverlayAt) > (lowEnd ? 150 : 85);
       var cl = computeClusters();
       if(!staticDirty && labelBoxes.length){
@@ -3138,7 +3141,7 @@ function frame(ts){
         ovSnap = { x: cam.x, y: cam.y, s: cam.s, oy: cam.oy };
       }
     }
-    if(dragging && ovSnap){
+    if(dragging && !zoomIdle && ovSnap){
       var ok = cam.s / ovSnap.s;
       var orc = Math.cos(cam.rot || 0), ors = Math.sin(cam.rot || 0);
       var odx = (ovSnap.x - cam.x) * cam.s, ody = (ovSnap.y - cam.y) * cam.s;
@@ -3268,7 +3271,7 @@ cv.addEventListener('pointerdown', function(e){
     pinchStartDist = lastDist; pinchStartAng = lastAng;
     clearLongPress();
   } else {
-    pinchSeen = false; tapClean = true;
+    pinchSeen = false; tapClean = true; zoomActive = false;
     lastAng = null;
     lpFired = false;
     clearLongPress();
@@ -3348,7 +3351,7 @@ cv.addEventListener('pointermove', function(e){
 cv.addEventListener('pointerup', function(e){
   delete pointers[e.pointerId];
   var left = Object.keys(pointers).length;
-  if(left){ lastDist = 0; lastAng = null; pinchMode = 'none'; clearLongPress(); dirty = true; return; }
+  if(left){ lastDist = 0; lastAng = null; pinchMode = 'none'; zoomActive = false; clearLongPress(); dirty = true; return; }
   clearLongPress();
   var dt = Date.now() - downT;
   /* 只有“单指按下→没有第二根手指→位移很小→时间够短”才算点击。
@@ -3357,14 +3360,14 @@ cv.addEventListener('pointerup', function(e){
     handleTap(downPos.x, downPos.y);
   }
   if(pinchSeen) lastPinchAt = Date.now();
-  pinchSeen = false; tapClean = false; pinchMode = 'none';
+  pinchSeen = false; tapClean = false; pinchMode = 'none'; zoomActive = false;
   dragging = false; downPos = null;
   dirty = true;
 });
 cv.addEventListener('pointercancel', function(e){
   delete pointers[e.pointerId];
   if(pinchSeen) lastPinchAt = Date.now();
-  pinchSeen = false; tapClean = false; pinchMode = 'none';
+  pinchSeen = false; tapClean = false; pinchMode = 'none'; zoomActive = false;
   clearLongPress(); dragging = false; downPos = null; dirty = true;
 });
 
@@ -3375,6 +3378,7 @@ cv.addEventListener('wheel', function(e){
 
 function zoomAt(px, py, ratio, keepDbl){
   if(!keepDbl) cam._dblBase = 0;
+  zoomActive = true; lastZoomAt = performance.now();
   var minS = Math.max(W, 260) * 0.95, maxS = minS * 14;
   var oldS = cam.s;
   var wantS = Math.max(minS, Math.min(maxS, oldS * ratio));
@@ -11484,7 +11488,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.8.0';
+  var VERSION = '9.9.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11554,7 +11558,11 @@ function updatePpChip(){
       '9.8 双指手势先判定意图：捏合缩放时锁定旋转',
       '双指缩放不再因为两指角度轻微漂移而转动镜头',
       '双指旋转必须两指都移动且角度变化足够，避免和缩放抢手势',
-      '缩放松手后重置手势状态，不把捏合误判成点击'
+      '缩放松手后重置手势状态，不把捏合误判成点击',
+      '9.9 地图清晰度独立于低端机模式，按屏幕像素比渲染（最高 3 倍）',
+      '地图层与主画布同像素比，放大后省界和国名不再二次放大发糊',
+      '仅 2GB 内存设备降级到 1.4 倍地图层，其余设备按屏幕像素比',
+      '捏合停住 90ms 自动补画高清地图，松手也会立即补画'
     ]
   };
 
@@ -11583,7 +11591,7 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 9.8.0 pinch zoom rotation lock loaded · ' + W86.items.length + ' items');
+  console.log('[WW] 9.9.0 sharp map render loaded · ' + W86.items.length + ' items');
 })();
 
 
