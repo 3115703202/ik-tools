@@ -258,7 +258,11 @@ public class VoiceChangerService extends Service {
         if (injector != null && started && !sameUids(lastUids, cfg.targetUids)) {
             lastUids = cfg.targetUids.clone();
             String err = injector.setTargets(cfg.targetUids);
-            if (err != null) VoiceState.publishError(err);
+            if (err != null) {
+                // 重建注入策略失败时音频引擎还在写旧轨道，必须完整停掉，避免假运行
+                fail(err);
+                return;
+            }
         }
         VoiceState.presetId = cfg.presetId;
         VoiceState.monitor = cfg.monitor;
@@ -433,7 +437,11 @@ public class VoiceChangerService extends Service {
             NotificationManager nm = getSystemService(NotificationManager.class);
             if (nm != null) {
                 String title = VoiceState.running ? "实时变声运行中" : "实时变声已停止";
-                nm.notify(NOTIF_ID, buildNotification(title, VoiceState.message));
+                String text = VoiceState.message;
+                if (VoiceState.running && sharedConfig != null && !sharedConfig.rvcEnabled) {
+                    text = text + " · 低延迟链路";
+                }
+                nm.notify(NOTIF_ID, buildNotification(title, text));
             }
         } catch (Throwable ignored) {
         }

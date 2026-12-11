@@ -60,6 +60,10 @@ public class VoiceEngine {
     private float robotPhase;
     private long frameCount;
     private int ditherState = 0x1234567;
+    /** 自动增益的平滑系数，避免逐块跳变产生“抽气”感。 */
+    private float agcGain = 1f;
+    /** 普通变声是否绕过颗粒变调（原声/纯电音时省掉一整段延迟）。 */
+    private boolean shifterBypassed;
 
     public VoiceEngine(Context context, VoiceInjectClient injector, VoiceConfig config, Callback callback) {
         this.context = context.getApplicationContext();
@@ -84,7 +88,12 @@ public class VoiceEngine {
         boolean btChanged = config.bluetooth != next.bluetooth;
         boolean monitorChanged = config.monitor != next.monitor;
         boolean rvcModeChanged = config.rvcEnabled != next.rvcEnabled;
+        boolean noiseChanged = config.noiseSuppress != next.noiseSuppress;
         this.config = next.clone();
+        if (running && noiseChanged) {
+            applyNoiseSuppression(next.noiseSuppress);
+        }
+        if (!next.autoGain) agcGain = 1f;
         if (rvcModeChanged && running && callback != null) {
             callback.onError("切换普通变声/RVC 音色需要先停止，再重新开始");
         }
@@ -130,7 +139,7 @@ public class VoiceEngine {
             AudioDeviceInfo bt = c.bluetooth ? findBluetoothInput() : null;
             int minIn = AudioRecord.getMinBufferSize(SR, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT);
-            int inBuf = Math.max(minIn, CHUNK * 2 * 8); // 约 80 ms，抗抖动
+            int inBuf = Math.max(minIn, CHUNK * 2 * 4); // 约 40 ms，低延迟与抗抖动折中
             AudioRecord.Builder rb = new AudioRecord.Builder()
                     .setAudioSource(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
                     .setAudioFormat(new AudioFormat.Builder()
@@ -151,17 +160,7 @@ public class VoiceEngine {
                 throw new IllegalStateException("麦克风初始化失败");
             }
             if (bt != null) record.setPreferredDevice(bt);
-            try {
-                if (AcousticEchoCanceler.isAvailable()) {
-                    aec = AcousticEchoCanceler.create(record.getAudioSessionId());
-                    if (aec != null) aec.setEnabled(true);
-                }
-                if (NoiseSuppressor.isAvailable()) {
-                    ns = NoiseSuppressor.create(record.getAudioSessionId());
-                    if (ns != null) ns.setEnabled(true);
-                }
-            } catch (Throwable ignored) {
-            }
+            if (c.noiseSuppress) applyNoiseSuppression(true);
 
             if (c.monitor) {
                 try { createMonitor(bt); } catch (Throwable t) {
@@ -172,6 +171,8 @@ public class VoiceEngine {
             if (c.recordSeconds != 0) startRecording(c.recordSeconds > 0 ? c.recordSeconds : -1);
 
             shifter.reset();
+            shifterBypassed = false;
+            agcGain = 1f;
             robotPhase = 0f;
             frameCount = 0;
             record.startRecording();
@@ -193,6 +194,7 @@ public class VoiceEngine {
         byte[] bytes = new byte[CHUNK * 2];
         long lastLevelAt = 0;
         while (running) {
+            VoiceConfig cfg = config;
             int read;
             try {
                 read = record.read(in, 0, CHUNK);
@@ -203,6 +205,10 @@ public class VoiceEngine {
             if (read < 0) {
                 fail("麦克风读取错误码 " + read);
                 break;
+            }
+            if (read == 0) {
+                // 某些 ROM 的 AudioRecord 会返回 0 而不是阻塞，空转会把一个核心打满
+                try { Thread.sleep(2); } catch (InterruptedException ignored) {}
             }
             if (read < CHUNK) {
                 for (int i = Math.max(0, read); i < CHUNK; i++) in[i] = 0;
@@ -221,14 +227,46 @@ public class VoiceEngine {
                     break;
                 }
             } else {
-                shifter.push(fin, CHUNK);
-                int n = shifter.process(fout, CHUNK, config.effectivePitch());
-                if (n < CHUNK) {
-                    for (int i = Math.max(0, n); i < CHUNK; i++) fout[i] = 0f;
+                float ratio = cfg.effectivePitch();
+                boolean unity = Math.abs(ratio - 1f) < 0.005f;
+                if (unity) {
+                    // 原声/纯电音不需要颗粒变调：直接直通，省掉约 40ms 的固定延迟
+                    if (!shifterBypassed) {
+                        shifter.reset();
+                        shifterBypassed = true;
+                    }
+                    System.arraycopy(fin, 0, fout, 0, CHUNK);
+                } else {
+                    if (shifterBypassed) {
+                        shifter.reset();
+                        shifterBypassed = false;
+                    }
+                    shifter.push(fin, CHUNK);
+                    int n = shifter.process(fout, CHUNK, ratio);
+                    if (n < CHUNK) {
+                        for (int i = Math.max(0, n); i < CHUNK; i++) fout[i] = 0f;
+                    }
                 }
             }
-            boolean robot = activeRvc == null && config.effectiveRobot();
-            float gain = config.effectiveGain();
+            boolean robot = activeRvc == null && cfg.effectiveRobot();
+            float gain = cfg.effectiveGain();
+
+            // 自动增益：先测这一块的 RMS，再平滑推增益；静音时缓慢回到 1x，避免把底噪放大。
+            if (cfg.autoGain) {
+                float rawRms = 0f;
+                for (int i = 0; i < CHUNK; i++) rawRms += fout[i] * fout[i];
+                rawRms = (float) Math.sqrt(rawRms / CHUNK);
+                float target = 1f;
+                if (rawRms > 0.004f) {
+                    target = 0.11f / rawRms;
+                    target = Math.max(0.55f, Math.min(3.0f, target));
+                }
+                float atk = target > agcGain ? 0.10f : 0.025f;
+                agcGain += (target - agcGain) * atk;
+                agcGain = Math.max(0.55f, Math.min(3.0f, agcGain));
+            } else if (!cfg.autoGain) {
+                agcGain = 1f;
+            }
             float rms = 0f;
             for (int i = 0; i < CHUNK; i++) {
                 float v = fout[i];
@@ -237,7 +275,7 @@ public class VoiceEngine {
                     if (robotPhase > Math.PI * 2) robotPhase -= (float) (Math.PI * 2);
                     v *= 0.55f + 0.45f * (float) Math.sin(robotPhase);
                 }
-                v *= gain;
+                v *= gain * agcGain;
                 // 软限幅，避免角色音叠加增益后爆音
                 if (v > 0.95f) v = 0.95f + (v - 0.95f) / (1f + (v - 0.95f) * 18f);
                 if (v < -0.95f) v = -0.95f + (v + 0.95f) / (1f - (v + 0.95f) * 18f);
@@ -267,7 +305,7 @@ public class VoiceEngine {
             writeRecordChunk(bytes);
             frameCount += CHUNK;
             long now = System.currentTimeMillis();
-            if (now - lastLevelAt > 60) {
+            if (now - lastLevelAt > 100) {
                 lastLevelAt = now;
                 float level = (float) Math.sqrt(rms / CHUNK);
                 VoiceState.level = Math.min(1f, level * 3.2f);
@@ -299,6 +337,27 @@ public class VoiceEngine {
         if (callback != null) callback.onError(msg);
     }
 
+    private void applyNoiseSuppression(boolean enable) {
+        try {
+            if (!enable) {
+                if (aec != null) { try { aec.setEnabled(false); } catch (Throwable ignored) {} aec.release(); aec = null; }
+                if (ns != null) { try { ns.setEnabled(false); } catch (Throwable ignored) {} ns.release(); ns = null; }
+                return;
+            }
+            if (record == null) return;
+            int session = record.getAudioSessionId();
+            if (aec == null && AcousticEchoCanceler.isAvailable()) {
+                aec = AcousticEchoCanceler.create(session);
+                if (aec != null) aec.setEnabled(true);
+            }
+            if (ns == null && NoiseSuppressor.isAvailable()) {
+                ns = NoiseSuppressor.create(session);
+                if (ns != null) ns.setEnabled(true);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void createMonitor(AudioDeviceInfo bt) throws Exception {
         int minOut = AudioTrack.getMinBufferSize(SR, AudioFormat.CHANNEL_OUT_MONO,
                 AudioFormat.ENCODING_PCM_16BIT);
@@ -324,6 +383,7 @@ public class VoiceEngine {
             throw new IllegalStateException("耳返轨道初始化失败");
         }
         if (bt != null) monitor.setPreferredDevice(bt);
+        try { monitor.setVolume(0.72f); } catch (Throwable ignored) {}
         monitor.play();
     }
 
@@ -420,7 +480,7 @@ public class VoiceEngine {
             try { bridge.close(); } catch (Throwable ignored) {}
         }
         if (t != null) {
-            try { t.join(700); } catch (InterruptedException ignored) {}
+            try { t.join(180); } catch (InterruptedException ignored) {}
         }
         stopRecording();
         release();

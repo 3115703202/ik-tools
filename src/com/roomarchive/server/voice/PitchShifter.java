@@ -6,7 +6,7 @@ import java.util.Arrays;
  * 流式颗粒变调器：输入 48 kHz 单声道 float，输出同长度，音高按 ratio 改变、时长不变。
  *
  * 原理：把输入切成 20 ms 颗粒，颗粒内部按 ratio 重采样，再以 50% 重叠做 Hann 窗叠加。
- * 每输出 10 ms 只推进 10 ms 输入，因此不会越跑越快/越慢；代价是约 85 ms 固定延迟。
+ * 每输出 10 ms 只推进 10 ms 输入，因此不会越跑越快/越慢；代价是约 43 ms 固定延迟。
  * 第一版不做共振峰迁移，音色会偏“电子”，但比直接改播放速率自然，也不会改变语速。
  */
 public final class PitchShifter {
@@ -16,7 +16,7 @@ public final class PitchShifter {
     private static final int HOP = FRAME / 2;      // 10 ms
     private static final int CAP = 32768;          // 约 0.68 s
     private static final int MASK = CAP - 1;
-    private static final int DELAY = 4096;         // 约 85 ms 固定延迟
+    private static final int DELAY = 2048;         // 约 43 ms 固定延迟，ratio=2 时仍留 124 样本余量
 
     private final float[] ring = new float[CAP];
     private final float[] ola = new float[FRAME];

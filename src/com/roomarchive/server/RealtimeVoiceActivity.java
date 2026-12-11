@@ -56,6 +56,8 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private static final String KEY_PRESET = "preset";
     private static final String KEY_PITCH = "pitch";
     private static final String KEY_ROBOT = "robot";
+    private static final String KEY_AUTO_GAIN = "auto_gain";
+    private static final String KEY_NOISE = "noise_suppress";
     private static final String KEY_MONITOR = "monitor";
     private static final String KEY_BLUETOOTH = "bluetooth";
     private static final String KEY_FLOAT = "floating";
@@ -70,7 +72,8 @@ public class RealtimeVoiceActivity extends BaseActivity {
 
     private String presetId = "original";
     private float pitch = 1.0f;
-    private boolean robot, monitor, bluetooth, floating, rvcEnabled;
+    private boolean robot, autoGain = true, noiseSuppress = true;
+    private boolean monitor, bluetooth, floating, rvcEnabled;
     private String rvcModelId = "", rvcModelName = "";
     private float rvcPitch = 0f, rvcIndexRate = 0.3f;
     private boolean pendingStart;
@@ -81,7 +84,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private TextView rvcStatus, rvcModelText, rvcToggle, rvcPitchLabel, rvcDownload, rvcDelete;
     private ProgressBar levelBar;
     private SeekBar pitchBar, rvcPitchBar, rvcIndexBar;
-    private TextView startBtn, robotToggle, monitorToggle, btToggle, floatToggle, recordBtn;
+    private TextView startBtn, robotToggle, monitorToggle, agcToggle, noiseToggle, btToggle, floatToggle, recordBtn;
     private final List<TextView> presetButtons = new ArrayList<>();
     private final List<TextView> quickChips = new ArrayList<>();
     private final List<String> quickPackages = Arrays.asList(
@@ -95,7 +98,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
             refreshState();
-            main.postDelayed(this, 700);
+            main.postDelayed(this, 1000);
         }
     };
 
@@ -583,6 +586,27 @@ public class RealtimeVoiceActivity extends BaseActivity {
         mlp.leftMargin = UiKit.dp(this, 6);
         toggles.addView(monitorToggle, mlp);
         p.addView(toggles);
+
+        LinearLayout toggles2 = new LinearLayout(this);
+        toggles2.setOrientation(LinearLayout.HORIZONTAL);
+        toggles2.setPadding(0, UiKit.dp(this, 6), 0, 0);
+        agcToggle = makeToggle("自动增益 开", v -> {
+            autoGain = !autoGain;
+            updateToggles();
+            savePrefs();
+            pushUpdate();
+        });
+        noiseToggle = makeToggle("降噪 开", v -> {
+            noiseSuppress = !noiseSuppress;
+            updateToggles();
+            savePrefs();
+            pushUpdate();
+        });
+        toggles2.addView(agcToggle, new LinearLayout.LayoutParams(0, UiKit.dp(this, 34), 1));
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 34), 1);
+        nlp.leftMargin = UiKit.dp(this, 6);
+        toggles2.addView(noiseToggle, nlp);
+        p.addView(toggles2);
         return p;
     }
 
@@ -706,6 +730,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
         t.setText("使用顺序：先授权 Shizuku → 选目标 App → 开始变声 → 打开微信/QQ 的语音或通话页面说话。"
                 + "目标 App 如果已经在通话中，先挂断重开，让它重新拿麦克风。\n\n"
                 + "第二版加入 RVC 本地推理：需先下载约 232MB 基础模型，再导入你有权使用的 .pth 音色。"
+                + "普通变声已做低延迟直通与 40ms 采集缓冲，原声/电音几乎无额外延迟；变调约 40–50ms。"
                 + "RVC 延迟比普通变声高（约 0.4–0.8 秒），微信语音/游戏建议先用普通变声试链路。"
                 + "戴耳机可减少外放被麦克风二次收录。");
         t.setTextSize(11);
@@ -762,10 +787,14 @@ public class RealtimeVoiceActivity extends BaseActivity {
         if (robotToggle == null) return;
         robotToggle.setText(robot ? "电音 开" : "电音 关");
         monitorToggle.setText(monitor ? "耳返 开" : "耳返 关");
+        if (agcToggle != null) agcToggle.setText(autoGain ? "自动增益 开" : "自动增益 关");
+        if (noiseToggle != null) noiseToggle.setText(noiseSuppress ? "降噪 开" : "降噪 关");
         btToggle.setText(bluetooth ? "蓝牙收放 开" : "蓝牙收放 关");
         floatToggle.setText(floating ? "悬浮窗 开" : "悬浮窗 关");
         robotToggle.setBackground(robot ? Tools.pillButton(this, 34, true) : Tools.pillButton(this, 34, false));
         monitorToggle.setBackground(monitor ? Tools.pillButton(this, 34, true) : Tools.pillButton(this, 34, false));
+        if (agcToggle != null) agcToggle.setBackground(autoGain ? Tools.pillButton(this, 34, true) : Tools.pillButton(this, 34, false));
+        if (noiseToggle != null) noiseToggle.setBackground(noiseSuppress ? Tools.pillButton(this, 34, true) : Tools.pillButton(this, 34, false));
         btToggle.setBackground(bluetooth ? Tools.pillButton(this, 34, true) : Tools.pillButton(this, 34, false));
         floatToggle.setBackground(floating ? Tools.pillButton(this, 34, true) : Tools.pillButton(this, 34, false));
     }
@@ -859,6 +888,8 @@ public class RealtimeVoiceActivity extends BaseActivity {
         c.presetId = presetId;
         c.pitch = pitch;
         c.robot = robot;
+        c.autoGain = autoGain;
+        c.noiseSuppress = noiseSuppress;
         c.monitor = monitor;
         c.bluetooth = bluetooth;
         c.floating = floating;
@@ -1049,6 +1080,8 @@ public class RealtimeVoiceActivity extends BaseActivity {
         presetId = sp.getString(KEY_PRESET, "original");
         pitch = sp.getFloat(KEY_PITCH, VoicePreset.byId(presetId).pitch);
         robot = sp.getBoolean(KEY_ROBOT, VoicePreset.byId(presetId).robot);
+        autoGain = sp.getBoolean(KEY_AUTO_GAIN, true);
+        noiseSuppress = sp.getBoolean(KEY_NOISE, true);
         monitor = sp.getBoolean(KEY_MONITOR, false);
         bluetooth = sp.getBoolean(KEY_BLUETOOTH, false);
         floating = sp.getBoolean(KEY_FLOAT, false);
@@ -1073,6 +1106,8 @@ public class RealtimeVoiceActivity extends BaseActivity {
                 .putString(KEY_PRESET, presetId)
                 .putFloat(KEY_PITCH, pitch)
                 .putBoolean(KEY_ROBOT, robot)
+                .putBoolean(KEY_AUTO_GAIN, autoGain)
+                .putBoolean(KEY_NOISE, noiseSuppress)
                 .putBoolean(KEY_MONITOR, monitor)
                 .putBoolean(KEY_BLUETOOTH, bluetooth)
                 .putBoolean(KEY_FLOAT, floating)

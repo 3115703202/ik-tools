@@ -41,6 +41,7 @@ public class VoiceInjectService extends Binder {
     private AudioManager audioManager;
     private Object policy;
     private AudioTrack track;
+    private int trackChannels = 1;
     private volatile boolean running;
     private volatile int[] targetUids = new int[0];
     private volatile String status = "未启动";
@@ -199,6 +200,7 @@ public class VoiceInjectService extends Binder {
             }
             policy = pol;
             track = createTrack(pol, mix);
+            trackChannels = channels == 1 ? 1 : 2;
             if (track == null || track.getState() != AudioTrack.STATE_INITIALIZED) {
                 try { if (track != null) track.release(); } catch (Throwable ignored) {}
                 track = null;
@@ -289,12 +291,17 @@ public class VoiceInjectService extends Binder {
                 int hi = pcm[i * 2 + 1];
                 mono[i] = (short) ((hi << 8) | lo);
             }
-            short[] stereo = new short[frames * 2];
-            for (int i = 0; i < frames; i++) {
-                stereo[i * 2] = mono[i];
-                stereo[i * 2 + 1] = mono[i];
+            short[] data;
+            if (trackChannels == 1) {
+                data = mono;
+            } else {
+                data = new short[frames * 2];
+                for (int i = 0; i < frames; i++) {
+                    data[i * 2] = mono[i];
+                    data[i * 2 + 1] = mono[i];
+                }
             }
-            int written = track.write(stereo, 0, stereo.length, AudioTrack.WRITE_NON_BLOCKING);
+            int written = track.write(data, 0, data.length, AudioTrack.WRITE_NON_BLOCKING);
             if (written == AudioTrack.ERROR_DEAD_OBJECT) {
                 return new IllegalStateException("注入轨道已断开，请重新开始");
             }
@@ -314,7 +321,7 @@ public class VoiceInjectService extends Binder {
         }
         // 目标变化最稳的是重建策略；先停再起，避免旧 mix 残留
         int sr = SR;
-        int ch = 2;
+        int ch = trackChannels;
         stop();
         return start(uids, sr, ch);
     }
