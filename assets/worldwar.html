@@ -1435,6 +1435,9 @@ body.hoi-right-collapsed #hoiMapbar{ right:36px; }
 #hoiRightTab b{ display:block; margin-top:4px; font-size:8px; color:#9b8b6c; writing-mode:horizontal-tb; }
 #hoiRightTab:hover{ color:#f0d9a8; border-color:#9c7d48; }
 #hoiRightTab.danger{ border-color:#8f4c3d; box-shadow:-2px 0 12px rgba(180,70,50,.35); }
+@keyframes w913Pulse{0%{box-shadow:-2px 0 12px rgba(180,70,50,.35)}45%{box-shadow:-2px 0 22px rgba(220,95,65,.9)}100%{box-shadow:-2px 0 12px rgba(180,70,50,.35)}}
+#hoiRightTab.w913-pulse{animation:w913Pulse 1.1s ease-out 2}
+#w913NextDanger{border-color:#6f4638!important;color:#e0a08f!important}
 #w912TabWarn{ position:absolute; top:-3px; left:-5px; display:none; min-width:14px; height:14px; padding:0 3px;
   border-radius:8px; background:#a84e3f; color:#ffe6dd; font-style:normal; font-size:8px; line-height:14px;
   text-align:center; box-shadow:0 1px 5px rgba(0,0,0,.6); }
@@ -1475,8 +1478,9 @@ body.hoi-right-collapsed #hoiRightTab{ display:flex; flex-direction:column; alig
 .hoi-army .hp i{ display:block; height:100%; background:#a98a53; }
 .hoi-army .hp.low i{ background:#c96f5e; } .hoi-army .hp.mid i{ background:#c9a85e; } .hoi-army .hp.ok i{ background:#7e9e69; }
 .hoi-army .st.war{ color:#d78d7d; } .hoi-army .st.siege{ color:#dcb676; } .hoi-army .st.move{ color:#8faec5; }
-#hoiOutFoot{ padding:5px 7px; border-top:1px solid #4a402e; display:flex; gap:4px; }
+#hoiOutFoot{ padding:5px 7px; border-top:1px solid #4a402e; display:flex; flex-wrap:wrap; gap:4px; }
 #hoiOutFoot button{ flex:1; height:24px; border:1px solid #524734; background:#1a2022; color:#b5a98e; font-size:8.5px; cursor:pointer; }
+#w913NextDanger{ flex:1 0 100% !important; height:26px !important; font-size:9.5px !important; font-weight:700; }
 #hoiOutFoot button:hover{ color:#ead9b4; border-color:#91794e; }
 
 /* 底部军团条 */
@@ -1873,7 +1877,7 @@ body.hoi-war #hoiWar{ display:flex; }
   </nav>
 
   <aside id="hoiOut" aria-label="作战序列">
-    <div id="hoiOutHead"><b>作战序列</b><select id="hoiStateFilter" class="hoi-mini" aria-label="按状态筛选"><option value="">全部</option><option value="war">交战</option><option value="siege">围城</option><option value="move">行军</option><option value="idle">驻防</option><option value="low">欠编</option><option value="slow">低补给</option><option value="ret">回撤</option><option value="sup">断补</option></select><span id="hoiOutCount">0 支</span><button id="hoiRightToggle" type="button" aria-label="收起右侧作战序列" data-tip="收起侧栏|点一下收起右侧作战序列，只留「作战序列」标签；再点展开。" data-hoi-side="right">›</button></div>
+    <div id="hoiOutHead"><b>作战序列</b><select id="hoiStateFilter" class="hoi-mini" aria-label="按状态筛选"><option value="">全部</option><option value="danger" id="w913DangerOpt">危险</option><option value="war">交战</option><option value="siege">围城</option><option value="move">行军</option><option value="idle">驻防</option><option value="low">欠编</option><option value="slow">低补给</option><option value="ret">回撤</option><option value="sup">断补</option></select><span id="hoiOutCount">0 支</span><button id="hoiRightToggle" type="button" aria-label="收起右侧作战序列" data-tip="收起侧栏|点一下收起右侧作战序列，只留「作战序列」标签；再点展开。" data-hoi-side="right">›</button></div>
     <div id="hoiOutTabs">
       <button type="button" class="on" data-hoi-filter="army">陆军</button>
       <button type="button" data-hoi-filter="navy">海军</button>
@@ -1881,6 +1885,7 @@ body.hoi-war #hoiWar{ display:flex; }
     </div>
     <div id="hoiArmyList"></div>
     <div id="hoiOutFoot">
+      <button type="button" id="w913NextDanger" title="按危险优先级选择下一支军团；桌面按 D" aria-label="选择下一个危险军团">下个危险</button>
       <button type="button" id="hoiLocateAll">全线定位</button>
       <button type="button" id="hoiAllAttack">全线进攻</button>
     </div>
@@ -7502,6 +7507,96 @@ function hoiSelectArmy(id){
   hoiCenterArmy(a);
   hoiRender(true);
 }
+/* ===== 9.13.0 危险导航（必须在主闭包内，才能读写 hoiSel / hoiStateFilter / world） ===== */
+function w913OverlayOpen(){
+  var mods = document.querySelectorAll('.mod.on');
+  for(var mi=0; mi<mods.length; mi++){ if(getComputedStyle(mods[mi]).display !== 'none') return true; }
+  if(document.body.classList.contains('hoi-battle')) return true;
+  var ids = ['hoiHelp','evt','settle','over','sys'];
+  for(var i=0;i<ids.length;i++){ var e=document.getElementById(ids[i]); if(e && e.classList.contains('on')) return true; }
+  var start = document.getElementById('start');
+  if(start && !start.classList.contains('hide')) return true;
+  return false;
+}
+function w913DangerList(){
+  if(!world || !world.armies || !world.player) return [];
+  var me = world.nations[world.player];
+  if(!me) return [];
+  return world.armies.filter(function(a){
+    if(a.owner !== me.id) return false;
+    try{ return w912Risk(a) === 0; }catch(e){ return !!(a.encircled || a.retreat); }
+  });
+}
+function w913EnsureRail(){
+  if(hoiRightCollapsed) hoiToggleSide('right');
+}
+function w913SetFilter(on){
+  hoiStateFilter = on ? 'danger' : '';
+  var sel = document.getElementById('hoiStateFilter');
+  if(sel){ sel.style.display = ''; sel.value = hoiStateFilter; }
+  hoiOutSig = '';
+  hoiRender(true);
+}
+function w913ScrollSelected(){
+  var listEl = document.getElementById('hoiArmyList'); if(!listEl) return;
+  var row = listEl.querySelector('.hoi-army.sel'); if(!row) return;
+  var rr = row.getBoundingClientRect(), lr = listEl.getBoundingClientRect();
+  if(rr.top < lr.top) listEl.scrollTop -= (lr.top - rr.top) + 4;
+  else if(rr.bottom > lr.bottom) listEl.scrollTop += (rr.bottom - lr.bottom) + 4;
+}
+function w913NextDanger(){
+  if(!world || mode !== 'play'){ showToast('开局后才能选择军团', 'cap'); return false; }
+  var list = w913DangerList();
+  if(!list.length){ showToast('当前没有危险军团', 'cap'); return false; }
+  var prevSel = hoiSel;
+  w913EnsureRail();
+  if(hoiStateFilter !== 'danger') w913SetFilter(true);
+  list.sort(function(a,b){ return (b.troops || 0) - (a.troops || 0); });
+  var idx = -1;
+  for(var i=0;i<list.length;i++){ if(list[i].id === prevSel){ idx = i; break; } }
+  var target = list[(idx + 1) % list.length];
+  hoiSelectArmy(target.id);
+  setTimeout(w913ScrollSelected, 40);
+  setTimeout(w913ScrollSelected, 160);
+  return true;
+}
+function w913ToggleDanger(){
+  if(!world || mode !== 'play'){ showToast('开局后才能筛选军团', 'cap'); return false; }
+  w913EnsureRail();
+  if(hoiStateFilter === 'danger'){
+    w913SetFilter(false);
+    showToast('作战序列：全部军团', 'cap');
+    return true;
+  }
+  if(!w913DangerList().length){ showToast('当前没有危险军团', 'cap'); return false; }
+  w913SetFilter(true);
+  showToast('作战序列：只看危险', 'war');
+  setTimeout(w913ScrollSelected, 60);
+  return true;
+}
+var w913LastEnc = null, w913LastCut = null;
+function w913RiskWatch(){
+  if(!world || mode !== 'play'){ w913LastEnc = null; w913LastCut = null; return; }
+  var r;
+  try{ r = window.__ww911 && window.__ww911.counts(); }catch(e){ return; }
+  if(!r || !r.n){ w913LastEnc = null; w913LastCut = null; return; }
+  var c = r.c || {}, enc = c.enc || 0, cut = c.sup || 0;
+  if(w913LastEnc === null){ w913LastEnc = enc; w913LastCut = cut; return; }
+  if(enc > w913LastEnc || cut > w913LastCut){
+    var parts = [];
+    if(enc > w913LastEnc) parts.push('新被围 ' + (enc - w913LastEnc) + ' 支');
+    if(cut > w913LastCut) parts.push('新断补 ' + (cut - w913LastCut) + ' 支');
+    showToast(parts.join(' · ') + '，按 D 查看', 'war');
+    var tab = document.getElementById('hoiRightTab');
+    if(tab){
+      tab.classList.remove('w913-pulse');
+      void tab.offsetWidth;
+      tab.classList.add('w913-pulse');
+      setTimeout(function(){ tab.classList.remove('w913-pulse'); }, 2600);
+    }
+  }
+  w913LastEnc = enc; w913LastCut = cut;
+}
 var helpPauseToken = null;
 function hoiOpen(what){
   if(!world) return;
@@ -7626,6 +7721,7 @@ function hoiRender(force){
   } else {
     if(hoiStateFilter){
       list = list.filter(function(a){
+        if(hoiStateFilter === 'danger') return w912Risk(a) === 0;
         if(hoiStateFilter === 'low') return !!(a.max && a.troops / a.max < 0.7);
         if(hoiStateFilter === 'ret') return !!a.retreat;
         if(hoiStateFilter === 'sup' || hoiStateFilter === 'slow'){
@@ -7670,7 +7766,9 @@ function hoiRender(force){
           '<span class="hp ' + hpc + '" title="' + (langEN() ? 'Strength ' : '兵力 ') + Math.round(hp * 100) + '%"><i style="width:' + Math.round(hp * 100) + '%"></i></span>' +
           '<span class="st ' + st[1] + '">' + hoiEsc(st[0]) + '</span></div>';
       }).join('');
-      if(!rowsHtml) rowsHtml = '<div style="padding:12px 8px;color:#8c8067;font-size:9px">没有陆军部队。去「军事」页征兵。</div>';
+      if(!rowsHtml) rowsHtml = hoiStateFilter
+        ? '<div style="padding:12px 8px;color:#8c8067;font-size:9px">没有符合筛选的军团。</div>'
+        : '<div style="padding:12px 8px;color:#8c8067;font-size:9px">没有陆军部队。去「军事」页征兵。</div>';
       var listEl = document.getElementById('hoiArmyList');
       var sc = listEl ? listEl.scrollTop : 0;
       if(list.length > shown.length){
@@ -7853,6 +7951,20 @@ function hoiPlanClick(px, py){
   document.getElementById('hoiPlan').onclick = function(){ hoiSetPlan(!hoiPlanMode); if(hoiPlanMode) showToast('计划模式：点敌方省份下达箭头', 'war'); };
   document.getElementById('hoiLocateAll').onclick = function(){ var a = (world.armies||[]).filter(function(x){ return x.owner===world.player; })[0]; if(a) hoiCenterArmy(a); };
   document.getElementById('hoiAllAttack').onclick = hoiAllAttack;
+  var w913NextBtn = document.getElementById('w913NextDanger');
+  if(w913NextBtn) w913NextBtn.onclick = function(ev){ ev.stopPropagation(); w913NextDanger(); };
+  document.addEventListener('keydown', function(ev){
+    if(ev.code !== 'KeyD' && ev.code !== 'KeyF') return;
+    var t = ev.target;
+    if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+    if(mode !== 'play' || !world) return;
+    if(w913OverlayOpen()) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    if(ev.code === 'KeyD') w913NextDanger(); else w913ToggleDanger();
+  }, true);
+  window.__w913 = { nextDanger: w913NextDanger, toggleDanger: w913ToggleDanger, dangerList: w913DangerList, risk: w912Risk, sup: w912Sup, filter: function(){ return hoiStateFilter; } };
+  window.setInterval(w913RiskWatch, 900);
   document.getElementById('hoiHelpClose').onclick = function(){ document.getElementById('hoiHelp').classList.remove('on'); pausePop(helpPauseToken); helpPauseToken=null; };
   var cs = document.getElementById('hoiClassicSwitch');
   if(cs) cs.onclick = function(){ document.getElementById('hoiHelp').classList.remove('on'); pausePop(helpPauseToken); helpPauseToken=null; hoiSetMode(false); };
@@ -11593,7 +11705,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.12.0';
+  var VERSION = '9.13.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11707,7 +11819,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.12.0';
+  var VERSION = '9.13.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -11891,7 +12003,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.12.0';
+  var VERSION = '9.13.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -12125,7 +12237,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.12.0';
+  var VERSION = '9.13.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -12217,6 +12329,33 @@ function updatePpChip(){
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
   else attach();
+})();
+</script>
+
+
+<script>
+/* ===== 9.13.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
+(function(){
+  var VERSION='9.13.0';
+  var W913=[
+    ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
+    ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
+    ['D 键导航','桌面按 D 依次选择危险军团；每按一次都会跳到下一支，并把它滚进列表可视区。'],
+    ['F 键筛选','桌面按 F 在「只看危险」和「全部」之间切换；右栏收起时会自动展开。'],
+    ['新危险提示','新出现被围或断补时弹出提示，右栏标签闪动两次；不会强制暂停，仍由玩家控制时间。'],
+    ['空态说明','筛选后没有军团时显示「没有符合筛选的军团」，不再误报「没有陆军部队」。'],
+    ['危险口径','危险筛选、角标和 D/F 导航共用被围/回撤/断补口径，和 9.12 的危险排序一致。'],
+    ['列表定位','按 D 选中危险军团后，列表只滚动到该行，不把整页或地图拉走。'],
+    ['不抢输入','输入框、下拉框、弹窗、帮助和作战预演打开时，D/F 不抢键。'],
+    ['兼容','不改存档字段；9.12 的危险角标、30 支展开、滚动保持、Space 与 1–5 切速全部保留。']
+  ];
+  function attach(){
+    try{ window.WW_VER=VERSION; }catch(e){}
+    try{ if(window.__ww86 && window.__ww86.items){ W913.forEach(function(x){ if(window.__ww86.items.indexOf(x)<0) window.__ww86.items.push(x); }); } }catch(e){}
+    try{ var hv=document.getElementById('hoiHelpVer'); if(hv) hv.textContent=VERSION; }catch(e){}
+    console.log('[WW] 9.13.0 danger navigation loaded · '+W913.length+' items');
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',attach); else attach();
 })();
 </script>
 
