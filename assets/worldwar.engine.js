@@ -703,13 +703,26 @@
         a.garrison = false;
       }
       if (a.retreat) {
-        var rt = (a.rtx != null && a.rty != null) ? [a.rtx, a.rty] : n.capital;
+        var rp = (a.rpath && a.rpath.length) ? a.rpath : null;
+        var wp = null;
+        if (rp) {
+          if (a.rpi == null || a.rpi < 0) a.rpi = 0;
+          var wf = (a.rpi < rp.length) ? world.feats[rp[a.rpi]] : null;
+          if (wf && wf.own === a.owner) wp = [wf.c[0], wf.c[1]];
+          else {
+            a.rpath = null; a.rpi = 0; rp = null;
+            a.rtx = null; a.rty = null; a.rt = -1; a.rto = '首都（路线中断）';
+          }
+        }
+        var rt = wp || ((a.rtx != null && a.rty != null) ? [a.rtx, a.rty] : n.capital);
         var dc = distLonLat([a.lon, a.lat], rt);
-        var arrive = (a.rtx != null && a.rty != null) ? 0.5 : 1.2;
+        var arrive = (wp || (a.rtx != null && a.rty != null)) ? 0.5 : 1.2;
         if (dc < arrive) {
+          if (wp && a.rpi < rp.length - 1) { a.rpi++; return; }
           if (a.rt != null && a.rt >= 0 && world.feats[a.rt]) a.tf = a.rt;
           else a.tf = -1;
           a.retreat = false; a.rtx = null; a.rty = null; a.rt = -1; a.rto = '';
+          a.rpath = null; a.rpi = 0;
           a.troops = Math.min(a.max, a.troops + a.max * 0.02);
         }
         else moveTo(a, rt, 0.7);
@@ -1205,7 +1218,8 @@
       armies: world.armies.map(function (a) {
         return [a.owner, +a.lon.toFixed(2), +a.lat.toFixed(2), Math.round(a.troops), Math.round(a.max), a.tf, +a.siege.toFixed(3), a.retreat ? 1 : 0,
           null, null, null,
-          (a.rtx != null ? +a.rtx.toFixed(2) : null), (a.rty != null ? +a.rty.toFixed(2) : null), (a.rt != null && a.rt >= 0 ? a.rt : -1), (a.rto || '')];
+          (a.rtx != null ? +a.rtx.toFixed(2) : null), (a.rty != null ? +a.rty.toFixed(2) : null), (a.rt != null && a.rt >= 0 ? a.rt : -1), (a.rto || ''),
+          (a.rpath && a.rpath.length ? a.rpath.slice() : null), (a.rpi || 0)];
       }),
       log: world.log.slice(-10)
     };
@@ -1280,7 +1294,8 @@
     world.armies = (save.armies || []).filter(function (a) { return world.nations[a[0]]; }).map(function (a) {
       return { id: world.nextArmy++, owner: a[0], lon: a[1], lat: a[2], troops: a[3], max: a[4],
         tf: a[5], siege: a[6], fighting: false, retreat: !!a[7],
-        rtx: (a[11] == null ? null : a[11]), rty: (a[12] == null ? null : a[12]), rt: (a[13] == null ? -1 : a[13]), rto: (a[14] || '') };
+        rtx: (a[11] == null ? null : a[11]), rty: (a[12] == null ? null : a[12]), rt: (a[13] == null ? -1 : a[13]), rto: (a[14] || ''),
+        rpath: (a[15] && a[15].length ? a[15] : null), rpi: (a[16] || 0) };
     });
     // 外交
     world.wars = Object.create(null);
