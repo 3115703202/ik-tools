@@ -1,6 +1,7 @@
 package com.roomarchive.server;
 
 import android.Manifest;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
@@ -21,6 +22,9 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.roomarchive.server.voice.RvcAssets;
+import com.roomarchive.server.voice.RvcBridge;
+import com.roomarchive.server.voice.RvcModelStore;
 import com.roomarchive.server.voice.VoiceAppPicker;
 import com.roomarchive.server.voice.VoiceChangerService;
 import com.roomarchive.server.voice.VoiceConfig;
@@ -44,6 +48,9 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private static final int REQ_MIC = 2201;
     private static final int REQ_BT = 2202;
     private static final int REQ_NOTIF = 2203;
+    private static final int REQ_RVC_PTH = 2210;
+    private static final int REQ_RVC_INDEX = 2211;
+    private static final int REQ_RVC_BASE = 2212;
     private static final String SP = "ik_voice_changer";
     private static final String KEY_TARGETS = "targets";
     private static final String KEY_PRESET = "preset";
@@ -52,20 +59,28 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private static final String KEY_MONITOR = "monitor";
     private static final String KEY_BLUETOOTH = "bluetooth";
     private static final String KEY_FLOAT = "floating";
+    private static final String KEY_RVC = "rvc_enabled";
+    private static final String KEY_RVC_MODEL = "rvc_model";
+    private static final String KEY_RVC_MODEL_NAME = "rvc_model_name";
+    private static final String KEY_RVC_PITCH = "rvc_pitch";
+    private static final String KEY_RVC_INDEX = "rvc_index";
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private SharedPreferences sp;
 
     private String presetId = "original";
     private float pitch = 1.0f;
-    private boolean robot, monitor, bluetooth, floating;
+    private boolean robot, monitor, bluetooth, floating, rvcEnabled;
+    private String rvcModelId = "", rvcModelName = "";
+    private float rvcPitch = 0f, rvcIndexRate = 0.3f;
     private boolean pendingStart;
     private MediaPlayer player;
     private final Set<String> targetPackages = new HashSet<>();
 
     private TextView shizukuChip, injectChip, statusText, targetText, pitchLabel;
+    private TextView rvcStatus, rvcModelText, rvcToggle, rvcPitchLabel, rvcDownload, rvcDelete;
     private ProgressBar levelBar;
-    private SeekBar pitchBar;
+    private SeekBar pitchBar, rvcPitchBar, rvcIndexBar;
     private TextView startBtn, robotToggle, monitorToggle, btToggle, floatToggle, recordBtn;
     private final List<TextView> presetButtons = new ArrayList<>();
     private final List<TextView> quickChips = new ArrayList<>();
@@ -103,9 +118,10 @@ public class RealtimeVoiceActivity extends BaseActivity {
         scroll.addView(root);
 
         root.addView(UiKit.header(this, "VOICE INJECT", "实时变声器",
-                "Shizuku 免 root · 把变声后的声音写进微信/QQ/游戏的麦克风。第一版普通变声，RVC 模型放第二版。"));
+                "Shizuku 免 root · 把变声后的声音写进微信/QQ/游戏的麦克风。第二版加入 RVC 音色导入与本地推理。"));
 
         root.addView(statusPanel(), block(12));
+        root.addView(rvcPanel(), block(12));
         root.addView(presetPanel(), block(12));
         root.addView(targetPanel(), block(12));
         root.addView(controlPanel(), block(12));
@@ -151,6 +167,345 @@ public class RealtimeVoiceActivity extends BaseActivity {
         llp.topMargin = UiKit.dp(this, 10);
         p.addView(levelBar, llp);
         return p;
+    }
+
+    private LinearLayout rvcPanel() {
+        LinearLayout p = UiKit.panel(this);
+        TextView title = new TextView(this);
+        title.setText("RVC 音色（AI 变声）");
+        title.setTextSize(15);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setTextColor(Tools.textColor(this));
+        p.addView(title);
+
+        rvcStatus = new TextView(this);
+        rvcStatus.setTextSize(11);
+        rvcStatus.setTextColor(Tools.subTextColor(this));
+        rvcStatus.setLineSpacing(UiKit.dp(this, 2), 1f);
+        rvcStatus.setPadding(0, UiKit.dp(this, 6), 0, 0);
+        p.addView(rvcStatus);
+
+        rvcModelText = new TextView(this);
+        rvcModelText.setTextSize(12);
+        rvcModelText.setTextColor(Tools.textColor(this));
+        rvcModelText.setPadding(0, UiKit.dp(this, 8), 0, 0);
+        p.addView(rvcModelText);
+
+        LinearLayout modelRow = new LinearLayout(this);
+        modelRow.setOrientation(LinearLayout.HORIZONTAL);
+        modelRow.setPadding(0, UiKit.dp(this, 8), 0, 0);
+        TextView choose = UiKit.button(this, "选择音色", false, this::chooseRvcModel);
+        rvcDelete = UiKit.button(this, "删除当前", false, this::deleteCurrentRvcModel);
+        modelRow.addView(choose, new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1);
+        dlp.leftMargin = UiKit.dp(this, 6);
+        modelRow.addView(rvcDelete, dlp);
+        p.addView(modelRow);
+
+        LinearLayout importRow = new LinearLayout(this);
+        importRow.setOrientation(LinearLayout.HORIZONTAL);
+        importRow.setPadding(0, UiKit.dp(this, 8), 0, 0);
+        TextView addPth = UiKit.button(this, "导入 .pth 音色", false, () -> openRvcFile(REQ_RVC_PTH, "选择 RVC .pth 模型"));
+        TextView addIndex = UiKit.button(this, "给当前加 .index", false, () -> openRvcFile(REQ_RVC_INDEX, "选择 .index 索引"));
+        importRow.addView(addPth, new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1);
+        ilp.leftMargin = UiKit.dp(this, 6);
+        importRow.addView(addIndex, ilp);
+        p.addView(importRow);
+
+        LinearLayout baseRow = new LinearLayout(this);
+        baseRow.setOrientation(LinearLayout.HORIZONTAL);
+        baseRow.setPadding(0, UiKit.dp(this, 8), 0, 0);
+        rvcDownload = UiKit.button(this, "下载基础模型 232MB", false, this::downloadRvcBase);
+        TextView importBase = UiKit.button(this, "导入基础包", false, () -> openRvcFile(REQ_RVC_BASE, "选择 rvc-base.zip"));
+        baseRow.addView(rvcDownload, new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1);
+        blp.leftMargin = UiKit.dp(this, 6);
+        baseRow.addView(importBase, blp);
+        p.addView(baseRow);
+
+        TextView sample = UiKit.button(this, "下载示例女声 VCTK（53MB，Apache-2.0）", false,
+                this::downloadRvcSample);
+        LinearLayout.LayoutParams smp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 40));
+        smp.topMargin = UiKit.dp(this, 8);
+        p.addView(sample, smp);
+
+        rvcToggle = makeToggle("RVC 音色 关", v -> toggleRvc());
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 36));
+        tlp.topMargin = UiKit.dp(this, 10);
+        p.addView(rvcToggle, tlp);
+
+        rvcPitchLabel = new TextView(this);
+        rvcPitchLabel.setTextSize(11);
+        rvcPitchLabel.setTextColor(Tools.subTextColor(this));
+        rvcPitchLabel.setPadding(0, UiKit.dp(this, 10), 0, 0);
+        p.addView(rvcPitchLabel);
+
+        rvcPitchBar = new SeekBar(this);
+        rvcPitchBar.setMax(24);
+        rvcPitchBar.setProgress(12);
+        rvcPitchBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
+                rvcPitch = progress - 12;
+                updateRvcLabels();
+                if (fromUser) { savePrefs(); pushUpdate(); }
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        p.addView(rvcPitchBar, new LinearLayout.LayoutParams(-1, -2));
+
+        rvcIndexBar = new SeekBar(this);
+        rvcIndexBar.setMax(100);
+        rvcIndexBar.setProgress(30);
+        rvcIndexBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
+                rvcIndexRate = progress / 100f;
+                updateRvcLabels();
+                if (fromUser) { savePrefs(); pushUpdate(); }
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        p.addView(rvcIndexBar, new LinearLayout.LayoutParams(-1, -2));
+        return p;
+    }
+
+    private void toggleRvc() {
+        if (VoiceState.running || VoiceState.starting) {
+            toast("切换普通变声/RVC 需要先停止，再重新开始");
+            return;
+        }
+        if (!rvcEnabled) {
+            if (Build.VERSION.SDK_INT < 29) { toast("RVC 音色需要 Android 10 及以上"); return; }
+            if (!RvcBridge.available()) { toast("RVC 引擎不可用：" + RvcBridge.loadError()); return; }
+            if (!RvcAssets.ready(this)) { toast("请先下载基础模型，或从本地导入 rvc-base.zip"); return; }
+            if (currentRvcModel() == null) { toast("请先导入并选择一个 .pth 音色"); return; }
+        }
+        rvcEnabled = !rvcEnabled;
+        updateRvcUi();
+        savePrefs();
+        pushUpdate();
+    }
+
+    private RvcModelStore.Model currentRvcModel() {
+        return RvcModelStore.find(this, rvcModelId);
+    }
+
+    private void chooseRvcModel() {
+        List<RvcModelStore.Model> models = RvcModelStore.list(this);
+        if (models.isEmpty()) {
+            toast("还没有音色：点“导入 .pth 音色”导入一个你有权使用的模型");
+            return;
+        }
+        String[] names = new String[models.size()];
+        for (int i = 0; i < models.size(); i++) names[i] = models.get(i).summary();
+        new AlertDialog.Builder(this)
+                .setTitle("选择 RVC 音色")
+                .setItems(names, (d, which) -> {
+                    RvcModelStore.Model m = models.get(which);
+                    rvcModelId = m.id;
+                    rvcModelName = m.name;
+                    rvcEnabled = true;
+                    updateRvcUi();
+                    savePrefs();
+                    pushUpdate();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void deleteCurrentRvcModel() {
+        RvcModelStore.Model m = currentRvcModel();
+        if (m == null) { toast("当前没有选中音色"); return; }
+        new AlertDialog.Builder(this)
+                .setTitle("删除音色")
+                .setMessage("删除 “" + m.name + "” 及其索引？原 .pth 文件不会被删除。")
+                .setPositiveButton("删除", (d, w) -> {
+                    if (VoiceState.running || VoiceState.starting) {
+                        toast("请先停止变声再删除模型");
+                        return;
+                    }
+                    RvcModelStore.delete(m);
+                    rvcModelId = "";
+                    rvcModelName = "";
+                    rvcEnabled = false;
+                    updateRvcUi();
+                    savePrefs();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void openRvcFile(int code, String title) {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            i.putExtra(Intent.EXTRA_TITLE, title);
+            startActivityForResult(i, code);
+        } catch (Throwable t) {
+            toast("无法打开文件选择器：" + t.getMessage());
+        }
+    }
+
+    private void downloadRvcBase() {
+        if (RvcAssets.ready(this)) { toast("基础模型已经就绪"); return; }
+        if (VoiceState.running || VoiceState.starting) { toast("请先停止变声，再下载基础模型"); return; }
+        rvcDownload.setEnabled(false);
+        rvcDownload.setText("下载中 0%");
+        new Thread(() -> {
+            try {
+                RvcAssets.download(this, (done, total, stage) -> runOnUiThread(() ->
+                        rvcDownload.setText(stage + " " + Math.min(99, (int) (done * 100 / Math.max(1, total))) + "%")));
+                runOnUiThread(() -> {
+                    rvcDownload.setEnabled(true);
+                    updateRvcUi();
+                    toast("RVC 基础模型已就绪");
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> {
+                    rvcDownload.setEnabled(true);
+                    rvcDownload.setText("下载基础模型 232MB");
+                    updateRvcUi();
+                    toast("基础模型下载失败：" + rootMessage(t));
+                });
+            }
+        }, "ik-rvc-base-download").start();
+    }
+
+    private void importRvcBase(Uri uri) {
+        if (VoiceState.running || VoiceState.starting) { toast("请先停止变声，再导入基础模型"); return; }
+        new Thread(() -> {
+            try {
+                java.io.InputStream in = getContentResolver().openInputStream(uri);
+                if (in == null) throw new java.io.IOException("无法读取所选文件");
+                RvcAssets.installZip(this, in, (done, total, stage) -> runOnUiThread(() ->
+                        rvcDownload.setText(stage + " " + Math.min(99, (int) (done * 100 / Math.max(1, total))) + "%")));
+                runOnUiThread(() -> {
+                    rvcDownload.setText("下载基础模型 232MB");
+                    updateRvcUi();
+                    toast("RVC 基础包已导入");
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> {
+                    rvcDownload.setText("下载基础模型 232MB");
+                    updateRvcUi();
+                    toast("导入基础包失败：" + rootMessage(t));
+                });
+            }
+        }, "ik-rvc-base-import").start();
+    }
+
+    private void downloadRvcSample() {
+        if (!RvcAssets.ready(this)) { toast("先下载基础模型，再下载示例音色"); return; }
+        if (VoiceState.running || VoiceState.starting) { toast("请先停止变声，再下载示例音色"); return; }
+        rvcStatus.setText("正在下载示例音色 0%…");
+        new Thread(() -> {
+            try {
+                java.io.File f = RvcAssets.downloadSample(this, (done, total, stage) ->
+                        runOnUiThread(() -> rvcStatus.setText(stage + " " +
+                                Math.min(99, (int) (done * 100 / Math.max(1, total))) + "%")));
+                runOnUiThread(() -> rvcStatus.setText("正在转换示例音色…"));
+                RvcModelStore.Model m = RvcModelStore.importModelFiles(this, f, null, "示例女声 VCTK p231");
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
+                runOnUiThread(() -> {
+                    rvcModelId = m.id;
+                    rvcModelName = m.name;
+                    rvcEnabled = true;
+                    updateRvcUi();
+                    savePrefs();
+                    toast("示例音色已就绪：" + m.summary());
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> {
+                    updateRvcUi();
+                    toast("示例音色失败：" + rootMessage(t));
+                });
+            }
+        }, "ik-rvc-sample").start();
+    }
+
+    private void importRvcModel(Uri uri) {
+        if (VoiceState.running || VoiceState.starting) { toast("请先停止变声，再导入音色"); return; }
+        rvcStatus.setText("正在转换 .pth（首次可能需要几十秒）…");
+        new Thread(() -> {
+            try {
+                RvcModelStore.Model m = RvcModelStore.importModel(this, uri, null, null);
+                runOnUiThread(() -> {
+                    rvcModelId = m.id;
+                    rvcModelName = m.name;
+                    rvcEnabled = true;
+                    updateRvcUi();
+                    savePrefs();
+                    toast("已导入：" + m.summary());
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> {
+                    updateRvcUi();
+                    toast("导入音色失败：" + rootMessage(t));
+                });
+            }
+        }, "ik-rvc-import").start();
+    }
+
+    private void importRvcIndex(Uri uri) {
+        RvcModelStore.Model m = currentRvcModel();
+        if (m == null) { toast("先选择要加索引的音色"); return; }
+        if (VoiceState.running || VoiceState.starting) { toast("请先停止变声，再加索引"); return; }
+        rvcStatus.setText("正在写入索引…");
+        new Thread(() -> {
+            try {
+                RvcModelStore.attachIndex(this, m, uri);
+                runOnUiThread(() -> {
+                    updateRvcUi();
+                    toast("索引已写入 " + m.name);
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> {
+                    updateRvcUi();
+                    toast("索引导入失败：" + rootMessage(t));
+                });
+            }
+        }, "ik-rvc-index").start();
+    }
+
+    private void updateRvcUi() {
+        if (rvcStatus == null) return;
+        if (Build.VERSION.SDK_INT < 29) {
+            rvcStatus.setText("当前系统低于 Android 10，RVC 音色不可用；普通变声仍可使用。");
+        } else if (!RvcBridge.available()) {
+            rvcStatus.setText("RVC 引擎加载失败（多为 32 位系统或不支持 arm64）：" + RvcBridge.loadError());
+        } else {
+            rvcStatus.setText(RvcAssets.status(this) + (VoiceState.running ? " · 运行中" : ""));
+        }
+        RvcModelStore.Model m = currentRvcModel();
+        if (m == null && !rvcModelId.isEmpty()) {
+            rvcModelId = "";
+            rvcModelName = "";
+        }
+        rvcModelText.setText(m == null ? "当前音色：未选择"
+                : "当前音色：" + m.summary() + (m.hasIndex ? "" : "（无索引）"));
+        if (rvcToggle != null) {
+            rvcToggle.setText(rvcEnabled ? "RVC 音色 开" : "RVC 音色 关");
+            rvcToggle.setBackground(rvcEnabled ? Tools.pillButton(this, 36, true) : Tools.pillButton(this, 36, false));
+            rvcToggle.setTextColor(rvcEnabled ? 0xFFFFFFFF : Tools.textColor(this));
+        }
+        if (rvcDelete != null) rvcDelete.setEnabled(m != null);
+        updateRvcLabels();
+    }
+
+    private void updateRvcLabels() {
+        if (rvcPitchLabel == null) return;
+        rvcPitchLabel.setText(String.format(Locale.US, "RVC 音高 %+.0f 半音 · 索引混合 %.0f%% · 延迟会比普通变声高",
+                rvcPitch, rvcIndexRate * 100));
+    }
+
+    private static String rootMessage(Throwable t) {
+        Throwable r = t;
+        while (r.getCause() != null && r.getCause() != r) r = r.getCause();
+        return r.getClass().getSimpleName() + (r.getMessage() == null ? "" : ": " + r.getMessage());
     }
 
     private LinearLayout presetPanel() {
@@ -350,7 +705,8 @@ public class RealtimeVoiceActivity extends BaseActivity {
         TextView t = new TextView(this);
         t.setText("使用顺序：先授权 Shizuku → 选目标 App → 开始变声 → 打开微信/QQ 的语音或通话页面说话。"
                 + "目标 App 如果已经在通话中，先挂断重开，让它重新拿麦克风。\n\n"
-                + "第一版是普通变声（音高/电音/增益），不加载 RVC 模型；模型导入、角色音训练放第二版。"
+                + "第二版加入 RVC 本地推理：需先下载约 232MB 基础模型，再导入你有权使用的 .pth 音色。"
+                + "RVC 延迟比普通变声高（约 0.4–0.8 秒），微信语音/游戏建议先用普通变声试链路。"
                 + "戴耳机可减少外放被麦克风二次收录。");
         t.setTextSize(11);
         t.setTextColor(Tools.subTextColor(this));
@@ -419,6 +775,9 @@ public class RealtimeVoiceActivity extends BaseActivity {
         updateToggles();
         refreshPresetButtons();
         refreshTargets();
+        if (rvcPitchBar != null) rvcPitchBar.setProgress((int) (rvcPitch + 12));
+        if (rvcIndexBar != null) rvcIndexBar.setProgress((int) (rvcIndexRate * 100));
+        updateRvcUi();
     }
 
     private void refreshTargets() {
@@ -459,6 +818,11 @@ public class RealtimeVoiceActivity extends BaseActivity {
             VoiceChangerService.stop(this);
             return;
         }
+        if (rvcEnabled) {
+            if (Build.VERSION.SDK_INT < 29) { toast("RVC 音色需要 Android 10 及以上"); return; }
+            if (!RvcAssets.ready(this)) { toast("请先下载或导入 RVC 基础模型"); return; }
+            if (currentRvcModel() == null) { toast("请先选择 RVC 音色模型"); return; }
+        }
         if (!hasMic()) {
             pendingStart = true;
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
@@ -498,6 +862,11 @@ public class RealtimeVoiceActivity extends BaseActivity {
         c.monitor = monitor;
         c.bluetooth = bluetooth;
         c.floating = floating;
+        c.rvcEnabled = rvcEnabled;
+        c.rvcModelId = rvcModelId;
+        c.rvcModelName = rvcModelName;
+        c.rvcPitch = rvcPitch;
+        c.rvcIndexRate = rvcIndexRate;
         c.targetUids = resolveUids();
         return c;
     }
@@ -610,10 +979,21 @@ public class RealtimeVoiceActivity extends BaseActivity {
             recordBtn.setText(VoiceState.lastRecordPath != null && !VoiceState.lastRecordPath.isEmpty()
                     ? "再录 10 秒" : "录 10 秒试听");
         }
+        updateRvcUi();
     }
 
     private boolean hasMic() {
         return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    protected void onActivityResult(int req, int result, Intent data) {
+        super.onActivityResult(req, result, data);
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (req == REQ_RVC_PTH) importRvcModel(uri);
+        else if (req == REQ_RVC_INDEX) importRvcIndex(uri);
+        else if (req == REQ_RVC_BASE) importRvcBase(uri);
     }
 
     @Override
@@ -672,6 +1052,11 @@ public class RealtimeVoiceActivity extends BaseActivity {
         monitor = sp.getBoolean(KEY_MONITOR, false);
         bluetooth = sp.getBoolean(KEY_BLUETOOTH, false);
         floating = sp.getBoolean(KEY_FLOAT, false);
+        rvcEnabled = sp.getBoolean(KEY_RVC, false);
+        rvcModelId = sp.getString(KEY_RVC_MODEL, "");
+        rvcModelName = sp.getString(KEY_RVC_MODEL_NAME, "");
+        rvcPitch = sp.getFloat(KEY_RVC_PITCH, 0f);
+        rvcIndexRate = sp.getFloat(KEY_RVC_INDEX, 0.3f);
         String saved = sp.getString(KEY_TARGETS, "");
         targetPackages.clear();
         if (saved != null && !saved.isEmpty()) {
@@ -691,6 +1076,11 @@ public class RealtimeVoiceActivity extends BaseActivity {
                 .putBoolean(KEY_MONITOR, monitor)
                 .putBoolean(KEY_BLUETOOTH, bluetooth)
                 .putBoolean(KEY_FLOAT, floating)
+                .putBoolean(KEY_RVC, rvcEnabled)
+                .putString(KEY_RVC_MODEL, rvcModelId)
+                .putString(KEY_RVC_MODEL_NAME, rvcModelName)
+                .putFloat(KEY_RVC_PITCH, rvcPitch)
+                .putFloat(KEY_RVC_INDEX, rvcIndexRate)
                 .putString(KEY_TARGETS, TextUtils.join(",", targetPackages))
                 .apply();
     }

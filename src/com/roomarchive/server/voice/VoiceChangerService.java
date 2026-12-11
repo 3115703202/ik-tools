@@ -247,7 +247,7 @@ public class VoiceChangerService extends Service {
         VoiceState.monitor = cfg.monitor;
         VoiceState.bluetooth = cfg.bluetooth;
         VoiceState.targetUids = cfg.targetUids.clone();
-                VoiceState.publish("变声中 · 去微信/QQ/游戏里说话试试");
+                VoiceState.publish((cfg.rvcEnabled ? "RVC 变声中 · " : "变声中 · ") + "去微信/QQ/游戏里说话试试");
                 updateNotification();
                 if (cfg.floating) showFloat();
             });

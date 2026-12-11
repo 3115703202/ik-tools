@@ -282,7 +282,7 @@ public class Tools {
                     AICameraActivity.class, false, SEC_TOOL),
             new Tool("panorama", "全景拍照", "panorama", "360 度全景 · 多张拼接", 0xFF0EA5E9,
                     PanoramaActivity.class, false, SEC_TOOL),
-            new Tool("realtimevoice", "实时变声器", "voicechanger", "Shizuku 免 root · 注入微信 / QQ / 游戏", 0xFFDB2777,
+            new Tool("realtimevoice", "实时变声器", "voicechanger", "Shizuku 免 root · 普通变声 / RVC 音色", 0xFFDB2777,
                     RealtimeVoiceActivity.class, false, SEC_TOOL),
             new Tool("voicechanger", "虚拟麦克风", "voicechanger", "本机内放 / 录音库 / 替换录音", 0xFFDB2777,
                     VirtualMicActivity.class, false, SEC_TOOL),
