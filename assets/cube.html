@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b14">
-<title>魔方模拟器 · 2×2 / 3×3 / 4×4 / 5×5</title>
+<title>魔方模拟器 · 标准 / 齿轮 / 金字塔</title>
 <style>
 :root{
   --bg:#060a12;--bg2:#0b1220;--panel:rgba(17,24,39,.82);--panel2:rgba(12,18,30,.9);
@@ -267,6 +267,36 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
   .camera-auto{grid-column:2;grid-row:4}
   .camera-actions{grid-column:2;grid-row:5;margin-top:0}
 }
+
+/* ==== IK 1.3 特殊玩法 ==== */
+.mode-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;background:rgba(16,24,38,.7);border:1px solid var(--line);border-radius:16px}
+.mode-bar>span{font-size:12px;color:var(--muted);letter-spacing:.12em}
+.mode-btn{border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--text);border-radius:11px;padding:8px 14px;font-size:13px;cursor:pointer;transition:.18s}
+.mode-btn:hover{border-color:rgba(94,234,212,.38)}
+.mode-btn.active{background:linear-gradient(135deg,#5eead4,#3b82f6);border-color:transparent;color:#04121d;font-weight:800}
+body[data-puzzle="gear"] .order-bar,body[data-puzzle="pyra"] .order-bar{display:none}
+body[data-puzzle="gear"] #colorPanel,body[data-puzzle="pyra"] #colorPanel,
+body[data-puzzle="gear"] #schemeBox,body[data-puzzle="pyra"] #schemeBox,
+body[data-puzzle="gear"] #centerTools,body[data-puzzle="pyra"] #centerTools,
+body[data-puzzle="gear"] #paintHint,body[data-puzzle="pyra"] #paintHint,
+body[data-puzzle="gear"] .formula-row,body[data-puzzle="pyra"] .formula-row,
+body[data-puzzle="gear"] .formula-hint,body[data-puzzle="pyra"] .formula-hint,
+body[data-puzzle="gear"] #demoBtn,body[data-puzzle="pyra"] #demoBtn,
+body[data-puzzle="gear"] #clearBtn,body[data-puzzle="pyra"] #clearBtn,
+body[data-puzzle="gear"] #checkBtn,body[data-puzzle="pyra"] #checkBtn,
+body[data-puzzle="gear"] #copyLog,body[data-puzzle="pyra"] #copyLog,
+body[data-puzzle="gear"] .turn-modes,body[data-puzzle="pyra"] .turn-modes,
+body[data-puzzle="gear"] .layer-row,body[data-puzzle="pyra"] .layer-row,
+body[data-puzzle="gear"] .turn-grid,body[data-puzzle="pyra"] .turn-grid,
+body[data-puzzle="pyra"] #result{display:none!important}
+.special-turn-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:9px}
+.special-turn-grid.hidden{display:none}
+.special-turn-btn{padding:9px 4px;min-height:52px}
+.special-turn-btn b{font-size:15px}
+.special-turn-btn small{font-size:10px;opacity:.72}
+body[data-puzzle="gear"] .tabs,body[data-puzzle="pyra"] .tabs{display:none!important}
+body[data-puzzle="gear"] #progressPill,body[data-puzzle="pyra"] #progressPill{min-width:112px;text-align:center}
+
 </style>
 </head>
 <body>
@@ -274,7 +304,7 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
   <header class="topbar">
     <div>
       <h1>魔方模拟器 <span class="ver" id="orderBadge">3×3</span></h1>
-      <p class="sub">二阶 / 三阶 / 四阶 / 五阶 · 全阶拍照 · 公式打乱 · 计时 · 3D 动画 · 插件 v1.2.0</p>
+      <p class="sub">二阶 / 三阶 / 四阶 / 五阶 · 齿轮 · 金字塔 · 全阶拍照 · 公式打乱 · 计时 · 3D 动画 · 插件 v1.3.0</p>
     </div>
     <div class="top-right">
       <div class="progress-pill" id="progressPill">已填 6/54</div>
@@ -287,6 +317,12 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
     <button class="order-btn active" type="button" data-order="3">3×3</button>
     <button class="order-btn" type="button" data-order="4">4×4</button>
     <button class="order-btn" type="button" data-order="5">5×5</button>
+  </div>
+  <div class="mode-bar" role="group" aria-label="选择玩法">
+    <span>玩法</span>
+    <button class="mode-btn active" type="button" data-puzzle="cube">标准魔方</button>
+    <button class="mode-btn" type="button" data-puzzle="gear">齿轮魔方</button>
+    <button class="mode-btn" type="button" data-puzzle="pyra">金字塔魔方</button>
   </div>
 
   <nav class="tabs" aria-label="输入方式">
@@ -336,13 +372,13 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
         </div>
 
         <aside class="side">
-          <div class="panel">
+          <div class="panel" id="colorPanel">
             <div class="panel-title">颜色</div>
             <div class="palette" id="palette"></div>
             <div class="palette-note">先点颜色再点贴纸；选“循环”时每点一次换一色。长按贴纸可直接弹六色板。双指捏合或滚轮缩放，单指拖动旋转。</div>
           </div>
 
-          <div class="panel">
+          <div class="panel" id="opPanel">
             <div class="panel-title">操作</div>
             <div class="btn-row">
               <button class="btn" type="button" id="undoBtn">撤销</button>
@@ -393,6 +429,8 @@ h1 .ver{font-size:.42em;vertical-align:middle;margin-left:8px;padding:4px 9px;bo
                 <button class="turn-btn" type="button" data-face="L"><b>L</b><small>左层</small></button>
                 <button class="turn-btn" type="button" data-face="B"><b>B</b><small>后层</small></button>
               </div>
+              <div class="special-turn-grid hidden" id="gearTurnGrid" aria-label="齿轮魔方 180 度转层"></div>
+              <div class="special-turn-grid hidden" id="pyraTurnGrid" aria-label="金字塔魔方转层与角尖"></div>
               <div class="hint" id="turnHint">先选“转动层”，再点一层立即转动；桌面可按 U/D/R/L/F/B，Shift+字母反转。</div>
             </div>
           </details>
@@ -2767,7 +2805,7 @@ function buildCubeMeshes() {
     scene.remove(cubeGroup);
     cubeGroup.traverse(o => {
       if (!o.isMesh) return;
-      if (o.geometry && o.geometry !== STICKER_GEOM && o.geometry !== sharedBoxGeo) o.geometry.dispose();
+      if (o.geometry && o.geometry !== STICKER_GEOM && o.geometry !== GEAR_GEOM && o.geometry !== sharedBoxGeo) o.geometry.dispose();
       if (o.material && !Array.isArray(o.material) && o.material !== sharedBoxMat) o.material.dispose();
     });
   }
@@ -2781,6 +2819,8 @@ function buildCubeMeshes() {
   const cell = span / n;
   CUBIE_SIZE = cell * 0.955;
   ensureStickerGeom();
+  if (GEAR_GEOM) { GEAR_GEOM.dispose(); GEAR_GEOM = null; }
+  if (state.puzzle === 'gear') ikEnsureGearGeometry();
   const cubieSize = CUBIE_SIZE;
   if (sharedBoxGeo) sharedBoxGeo.dispose();
   sharedBoxGeo = new THREE.BoxGeometry(cubieSize, cubieSize, cubieSize);
@@ -2804,7 +2844,8 @@ function buildCubeMeshes() {
         if (interior) continue;
         const cubie = new THREE.Mesh(boxGeo, boxMat);
         cubie.position.set((x - half) * cell, (y - half) * cell, (z - half) * cell);
-        cubie.userData = { x, y, z };
+        const boundaryCount = (x === 0 || x === n - 1 ? 1 : 0) + (y === 0 || y === n - 1 ? 1 : 0) + (z === 0 || z === n - 1 ? 1 : 0);
+        cubie.userData = { x, y, z, boundaryCount };
         cubeGroup.add(cubie);
         cubies.push(cubie);
 
@@ -2818,10 +2859,12 @@ function buildCubeMeshes() {
             roughness: 0.38,
             metalness: 0.04
           });
-          const sticker = new THREE.Mesh(STICKER_GEOM, mat);
+          const gearSticker = state.puzzle === 'gear' && boundaryCount < 3;
+          const sticker = new THREE.Mesh(gearSticker ? GEAR_GEOM : STICKER_GEOM, mat);
           sticker.position.set(...f.pos);
           sticker.rotation.set(...f.rot);
-          sticker.userData = { facelet: idx, normal: f.n, isCenter: isCenter(idx) };
+          if (gearSticker) sticker.position.addScaledVector(new THREE.Vector3(...f.n), 0.006);
+          sticker.userData = { facelet: idx, normal: f.n, isCenter: isCenter(idx), gear: gearSticker };
           cubie.add(sticker);
           stickers.push(sticker);
         }
@@ -2937,8 +2980,8 @@ function bindStageEvents() {
       clearTimeout(longPressTimer);
     }
     if (drag.moved) {
-      cubeGroup.rotation.y += dx * 0.008;
-      cubeGroup.rotation.x = clamp(cubeGroup.rotation.x + dy * 0.008, -1.35, 1.35);
+      activeViewGroup().rotation.y += dx * 0.008;
+      activeViewGroup().rotation.x = clamp(activeViewGroup().rotation.x + dy * 0.008, -1.35, 1.35);
       drag.x = e.clientX;
       drag.y = e.clientY;
     }
@@ -4646,7 +4689,7 @@ function boot() {
 
 
 /* ===== CUBE 1.1 PATCH ===== */
-let CUBE_VER = '1.2.0';
+let CUBE_VER = '1.3.0';
 const CUBE_STATE_KEY = 'ik_cube_state_v2';
 let cubeSaveTimer = null;
 let cubeSaveReady = false;
@@ -4857,7 +4900,7 @@ window.__cubeDebug = {
 };
 
 /* ===== CUBE 1.2 PATCH ===== */
-CUBE_VER = '1.2.0';
+CUBE_VER = '1.3.0';
 
 /* ---- 计时与最佳成绩 ---- */
 const TIMER_KEY = 'ik_cube_timer_best_v1';
@@ -5585,6 +5628,902 @@ boot = function () {
   window.__cubeDebug.stopTimer = stopTimer;
   window.__cubeDebug.photoData = faceData;
 };
+/* ============================================================
+   IK 魔方 1.3 · 齿轮魔方 + 金字塔魔方
+   ============================================================ */
+function activeViewGroup() {
+  return state.puzzle === 'pyra' && IK_SPECIAL.pyra ? IK_SPECIAL.pyra.group : cubeGroup;
+}
+
+const IK_SPECIAL = {
+  mode: 'cube',
+  snapCube: null,
+  snapGear: null,
+  pyra: null,
+  pyraBusy: false,
+  gearBusy: false,
+  bound: false
+};
+state.puzzle = 'cube';
+
+/* ---------- 齿轮外观 ---------- */
+let GEAR_GEOM = null;
+function ikBuildGearGeometry(radius, teeth, depth) {
+  const shape = new THREE.Shape();
+  const steps = teeth * 4;
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2 - Math.PI / 2;
+    const r = (i % 4 === 2 || i % 4 === 3) ? Math.max(0.05, radius - depth) : radius;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  const hole = new THREE.Path();
+  hole.absarc(0, 0, Math.max(0.06, radius * 0.22), 0, Math.PI * 2, true);
+  shape.holes.push(hole);
+  return new THREE.ShapeGeometry(shape, 2);
+}
+function ikEnsureGearGeometry() {
+  if (GEAR_GEOM) GEAR_GEOM.dispose();
+  GEAR_GEOM = ikBuildGearGeometry(CUBIE_SIZE * 0.48, 12, CUBIE_SIZE * 0.12);
+}
+
+/* ---------- 金字塔魔方 ---------- */
+const IK_PYRA_R = 2.12;
+const IK_PYRA_COLORS = [2, 5, 4, 1];
+const IK_PYRA_FACE_VERTS = [
+  [1, 2, 3],
+  [0, 2, 3],
+  [0, 1, 3],
+  [0, 1, 2]
+];
+
+function ikPyraGeometryData() {
+  const R = IK_PYRA_R;
+  const verts = [
+    new THREE.Vector3(1, 1, 1),
+    new THREE.Vector3(1, -1, -1),
+    new THREE.Vector3(-1, 1, -1),
+    new THREE.Vector3(-1, -1, 1)
+  ].map(v => v.normalize().multiplyScalar(R));
+  function midpoint(a, b) { return verts[a].clone().add(verts[b]).multiplyScalar(0.5); }
+  return { verts, midpoint };
+}
+
+function ikTriangleNormal(p0, p1, p2) {
+  return new THREE.Vector3().subVectors(p1, p0).cross(new THREE.Vector3().subVectors(p2, p0)).normalize();
+}
+
+function ikBuildPyraminx() {
+  const old = IK_SPECIAL.pyra;
+  if (old && old.group) {
+    scene.remove(old.group);
+    old.group.traverse(o => {
+      if (o.isMesh) {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          if (Array.isArray(o.material)) o.material.forEach(m => m.dispose());
+          else o.material.dispose();
+        }
+      }
+    });
+  }
+
+  const { verts, midpoint } = ikPyraGeometryData();
+  const group = new THREE.Group();
+  group.userData.kind = 'pyra';
+  group.visible = state.puzzle === 'pyra';
+  scene.add(group);
+
+  const faceNormals = verts.map(v => v.clone().negate().normalize());
+  const faceCenters = IK_PYRA_FACE_VERTS.map((vs, f) => {
+    const c = new THREE.Vector3();
+    vs.forEach(i => c.add(verts[i]));
+    return c.multiplyScalar(1 / 3);
+  });
+
+  /* 深色四面体本体 */
+  const corePos = [];
+  IK_PYRA_FACE_VERTS.forEach((vs, f) => {
+    const n = faceNormals[f];
+    const a = verts[vs[0]], b = verts[vs[1]], c = verts[vs[2]];
+    const inset = 0.975;
+    const aa = a.clone().multiplyScalar(inset);
+    const bb = b.clone().multiplyScalar(inset);
+    const cc = c.clone().multiplyScalar(inset);
+    let nrm = ikTriangleNormal(aa, bb, cc);
+    if (nrm.dot(n) < 0) corePos.push(aa.x, aa.y, aa.z, cc.x, cc.y, cc.z, bb.x, bb.y, bb.z);
+    else corePos.push(aa.x, aa.y, aa.z, bb.x, bb.y, bb.z, cc.x, cc.y, cc.z);
+  });
+  const coreGeom = new THREE.BufferGeometry();
+  coreGeom.setAttribute('position', new THREE.Float32BufferAttribute(corePos, 3));
+  coreGeom.computeVertexNormals();
+  const core = new THREE.Mesh(coreGeom, new THREE.MeshStandardMaterial({
+    color: 0x070c15, roughness: 0.82, metalness: 0.16, side: THREE.DoubleSide
+  }));
+  group.add(core);
+
+  /* 所有可动块 */
+  const tips = [];
+  const edges = [];
+  const centers = [];
+  const tipMap = new Map();
+  const edgeMap = new Map();
+  const centerMap = new Map();
+  function tipGroup(i) {
+    if (!tipMap.has(i)) {
+      const g = new THREE.Group();
+      g.position.copy(verts[i]);
+      g.userData = { kind: 'tip', vertex: i, pieces: [] };
+      group.add(g); tips.push(g); tipMap.set(i, g);
+    }
+    return tipMap.get(i);
+  }
+  function edgeGroup(a, b) {
+    const key = a < b ? a + '-' + b : b + '-' + a;
+    if (!edgeMap.has(key)) {
+      const g = new THREE.Group();
+      g.position.copy(midpoint(a, b));
+      g.userData = { kind: 'edge', a: Math.min(a, b), b: Math.max(a, b), pieces: [] };
+      group.add(g); edges.push(g); edgeMap.set(key, g);
+    }
+    return edgeMap.get(key);
+  }
+  function centerGroup(f) {
+    if (!centerMap.has(f)) {
+      const g = new THREE.Group();
+      g.position.copy(faceCenters[f]);
+      g.userData = { kind: 'center', face: f, pieces: [] };
+      group.add(g); centers.push(g); centerMap.set(f, g);
+    }
+    return centerMap.get(f);
+  }
+
+  const stickers = [];
+  const stickerMats = IK_PYRA_COLORS.map(c => new THREE.MeshStandardMaterial({
+    color: new THREE.Color(PALETTE[c].hex), roughness: 0.4, metalness: 0.04,
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+  }));
+
+  IK_PYRA_FACE_VERTS.forEach((vs, f) => {
+    const A = verts[vs[0]], B = verts[vs[1]], C = verts[vs[2]];
+    const center = faceCenters[f];
+    const normal = faceNormals[f];
+    function P(i, j) {
+      const u = i / 3, v = j / 3;
+      return new THREE.Vector3()
+        .addScaledVector(A, 1 - u - v)
+        .addScaledVector(B, u)
+        .addScaledVector(C, v);
+    }
+    const tris = [];
+    for (let j = 0; j <= 2; j++) {
+      for (let i = 0; i <= 2 - j; i++) tris.push([P(i, j), P(i + 1, j), P(i, j + 1)]);
+    }
+    for (let j = 0; j <= 1; j++) {
+      for (let i = 0; i <= 1 - j; i++) tris.push([P(i + 1, j), P(i, j + 1), P(i + 1, j + 1)]);
+    }
+    const edgeMids = [
+      midpoint(vs[0], vs[1]),
+      midpoint(vs[1], vs[2]),
+      midpoint(vs[2], vs[0])
+    ];
+    const landmarks = [
+      { kind: 'tip', v: vs[0], pos: A },
+      { kind: 'tip', v: vs[1], pos: B },
+      { kind: 'tip', v: vs[2], pos: C },
+      { kind: 'edge', v: [vs[0], vs[1]], pos: edgeMids[0] },
+      { kind: 'edge', v: [vs[1], vs[2]], pos: edgeMids[1] },
+      { kind: 'edge', v: [vs[2], vs[0]], pos: edgeMids[2] },
+      { kind: 'center', v: f, pos: center }
+    ];
+
+    tris.forEach(tri => {
+      let rawC = new THREE.Vector3();
+      tri.forEach(p => rawC.add(p));
+      rawC.multiplyScalar(1 / 3);
+      let best = landmarks[0], bestD = Infinity;
+      landmarks.forEach(l => {
+        const d = rawC.distanceToSquared(l.pos);
+        if (d < bestD) { bestD = d; best = l; }
+      });
+      let piece, key;
+      if (best.kind === 'tip') { piece = tipGroup(best.v); key = 'tip' + best.v; }
+      else if (best.kind === 'edge') { piece = edgeGroup(best.v[0], best.v[1]); key = 'edge' + Math.min(best.v[0], best.v[1]) + '-' + Math.max(best.v[0], best.v[1]); }
+      else { piece = centerGroup(best.v); key = 'center' + best.v; }
+
+      let p0 = tri[0].clone(), p1 = tri[1].clone(), p2 = tri[2].clone();
+      let nrm = ikTriangleNormal(p0, p1, p2);
+      if (nrm.dot(normal) < 0) { const tmp = p1; p1 = p2; p2 = tmp; }
+      const c = new THREE.Vector3().add(p0).add(p1).add(p2).multiplyScalar(1 / 3);
+      const shrink = 0.925;
+      p0.lerp(c, 1 - shrink).addScaledVector(normal, 0.022);
+      p1.lerp(c, 1 - shrink).addScaledVector(normal, 0.022);
+      p2.lerp(c, 1 - shrink).addScaledVector(normal, 0.022);
+      const pos = [
+        p0.x - piece.position.x, p0.y - piece.position.y, p0.z - piece.position.z,
+        p1.x - piece.position.x, p1.y - piece.position.y, p1.z - piece.position.z,
+        p2.x - piece.position.x, p2.y - piece.position.y, p2.z - piece.position.z
+      ];
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geom.computeVertexNormals();
+      const mat = stickerMats[f].clone();
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.userData = { kind: 'pyra-sticker', color: IK_PYRA_COLORS[f], normal: normal.clone(), face: f, pieceKey: key };
+      piece.add(mesh);
+      piece.userData.pieces.push(mesh);
+      stickers.push(mesh);
+    });
+  });
+
+  /* 棱线 */
+  const edgePos = [];
+  const pairs = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
+  pairs.forEach(([a, b]) => {
+    const A = verts[a], B = verts[b];
+    edgePos.push(A.x, A.y, A.z, B.x, B.y, B.z);
+  });
+  const edgesGeom = new THREE.BufferGeometry();
+  edgesGeom.setAttribute('position', new THREE.Float32BufferAttribute(edgePos, 3));
+  const edgeLines = new THREE.LineSegments(edgesGeom, new THREE.LineBasicMaterial({
+    color: 0x8fb7e8, transparent: true, opacity: 0.22
+  }));
+  group.add(edgeLines);
+
+  group.rotation.set(0, 0, 0);
+
+  IK_SPECIAL.pyra = {
+    group, verts, faceNormals, faceCenters, tips, edges, centers, stickers,
+    log: [], redo: [], busy: false,
+    kinds: {
+      tips: tips.length,
+      edges: edges.length,
+      centers: centers.length,
+      stickers: stickers.length
+    }
+  };
+  return IK_SPECIAL.pyra;
+}
+
+function ikPyraSolved() {
+  const p = IK_SPECIAL.pyra;
+  if (!p) return false;
+  const counts = [0, 0, 0, 0];
+  const colors = [[], [], [], []];
+  p.stickers.forEach(s => {
+    const q = s.parent.quaternion;
+    const n = s.userData.normal.clone().applyQuaternion(q).normalize();
+    let best = 0, dot = -Infinity;
+    p.faceNormals.forEach((fn, i) => {
+      const d = n.dot(fn);
+      if (d > dot) { dot = d; best = i; }
+    });
+    counts[best]++; colors[best].push(s.userData.color);
+  });
+  return counts.every(c => c === 9) && colors.every(arr => arr.length && arr.every(c => c === arr[0]));
+}
+
+function ikPyraApplyRaw(move, animate = true) {
+  const p = IK_SPECIAL.pyra;
+  if (!p) return Promise.resolve(false);
+  const letter = move[0];
+  const suffix = move.slice(1);
+  const tipOnly = letter >= 'a' && letter <= 'z';
+  const upper = letter.toUpperCase();
+  const defs = { U: 0, L: 1, R: 2, B: 3 };
+  const vi = defs[upper];
+  if (vi === undefined) return Promise.resolve(false);
+  const sign = suffix === "'" ? 1 : -1;
+  const angle = sign * Math.PI * 2 / 3;
+  const tip = p.tips.find(g => g.position.distanceToSquared(p.verts[vi]) < 0.02);
+  if (!tip) return Promise.resolve(false);
+  const selected = [tip];
+  if (!tipOnly) {
+    const near = p.edges
+      .map(g => ({ g, d: g.position.distanceToSquared(p.verts[vi]) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 3);
+    near.forEach(o => selected.push(o.g));
+  }
+
+  const axis = p.verts[vi].clone().normalize();
+  const pivot = new THREE.Group();
+  pivot.position.copy(p.verts[vi]);
+  p.group.add(pivot);
+  selected.forEach(g => pivot.attach(g));
+  pivot.updateMatrixWorld(true);
+
+  function finish() {
+    selected.forEach(g => p.group.attach(g));
+    p.group.remove(pivot);
+    pivot.quaternion.identity();
+    p.group.updateMatrixWorld(true);
+    return true;
+  }
+
+  if (!animate) {
+    pivot.quaternion.setFromAxisAngle(axis, angle);
+    finish();
+    return Promise.resolve(true);
+  }
+
+  return new Promise(resolve => {
+    const start = performance.now();
+    const dur = 210;
+    function frame(now) {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      pivot.quaternion.setFromAxisAngle(axis, angle * eased);
+      if (t < 1) requestAnimationFrame(frame);
+      else { finish(); resolve(true); }
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+function ikPyraUpdateUI() {
+  const p = IK_SPECIAL.pyra;
+  const count = $('moveCount');
+  if (count) count.textContent = String(p ? p.log.length : 0);
+  const copy = $('copyLog');
+  if (copy) copy.disabled = !p || !p.log.length;
+  if (progressPill) progressPill.textContent = '金字塔 · 36 片';
+  const badge = $('orderBadge');
+  if (badge) badge.textContent = '金字塔';
+  const stateEl = $('turnState');
+  if (stateEl) stateEl.textContent = '轴 120°';
+  updateHistoryButtons();
+}
+
+function ikPyraAfterTurn() {
+  const p = IK_SPECIAL.pyra;
+  if (!p) return;
+  ikPyraUpdateUI();
+  if (ikPyraSolved()) {
+    setStatus('金字塔四色归位，已复原！', 'ok');
+    showToast('金字塔复原完成');
+  } else {
+    setStatus('金字塔魔方：整层 U/L/R/B，角尖 u/l/r/b；四面各自同色即完成。', '');
+  }
+}
+
+async function ikPyraTurn(move, record = true) {
+  const p = IK_SPECIAL.pyra;
+  if (!p || p.busy) return;
+  p.busy = true;
+  try {
+    await ikPyraApplyRaw(move, true);
+    if (record) {
+      p.log.push(move);
+      p.redo = [];
+    }
+    ikPyraAfterTurn();
+  } finally {
+    p.busy = false;
+    ikPyraUpdateUI();
+  }
+}
+
+async function ikPyraScramble() {
+  const p = IK_SPECIAL.pyra;
+  if (!p || p.busy) return;
+  p.busy = true;
+  try {
+    ikBuildPyraminx();
+    const np = IK_SPECIAL.pyra;
+    np.busy = true;
+    const faces = ['U', 'L', 'R', 'B'];
+    const tips = ['u', 'l', 'r', 'b'];
+    const seq = [];
+    let last = '';
+    for (let i = 0; i < 20; i++) {
+      const tip = Math.random() < 0.32;
+      const base = tip ? tips[Math.floor(Math.random() * 4)] : faces[Math.floor(Math.random() * 4)];
+      const key = (tip ? 't' : 'a') + base.toUpperCase();
+      let cur = base;
+      let tries = 0;
+      while (key === last && tries < 8) {
+        cur = tip ? tips[Math.floor(Math.random() * 4)] : faces[Math.floor(Math.random() * 4)];
+        tries++;
+      }
+      const sign = Math.random() < 0.5 ? "'" : '';
+      const mv = cur + sign;
+      seq.push(mv);
+      await ikPyraApplyRaw(mv, false);
+      np.log.push(mv);
+      last = key;
+    }
+    np.redo = [];
+    if (progressPill) progressPill.textContent = '金字塔 · 36 片';
+  } finally {
+    p.busy = false;
+    if (IK_SPECIAL.pyra) IK_SPECIAL.pyra.busy = false;
+    ikPyraUpdateUI();
+    setStatus('金字塔已随机打乱 20 步，点“按操作记录还原”可原路退回。', 'ok');
+    showToast('金字塔已打乱');
+  }
+}
+
+async function ikPyraSolveByHistory() {
+  const p = IK_SPECIAL.pyra;
+  if (!p || p.busy) return;
+  if (ikPyraSolved()) { setStatus('金字塔已经是复原态。', 'ok'); return; }
+  if (!p.log.length) { setStatus('没有可回退的转动记录。', 'error'); return; }
+  p.busy = true;
+  try {
+    const seq = p.log.slice().reverse().map(m => m.endsWith("'") ? m.slice(0, -1) : m + "'");
+    p.log = [];
+    for (const mv of seq) await ikPyraApplyRaw(mv, true);
+    p.redo = [];
+    ikPyraAfterTurn();
+    setStatus('金字塔已按操作记录原路还原。', 'ok');
+    showToast('金字塔已还原');
+  } finally {
+    p.busy = false;
+    ikPyraUpdateUI();
+  }
+}
+
+async function ikPyraUndo() {
+  const p = IK_SPECIAL.pyra;
+  if (!p || p.busy) return;
+  if (!p.log.length) { showToast('没有可撤销的转动'); return; }
+  const mv = p.log.pop();
+  p.redo.push(mv);
+  p.busy = true;
+  try {
+    await ikPyraApplyRaw(mv.endsWith("'") ? mv.slice(0, -1) : mv + "'", true);
+    ikPyraAfterTurn();
+    setStatus('已撤销一步金字塔转动。', '');
+  } finally { p.busy = false; ikPyraUpdateUI(); }
+}
+
+async function ikPyraRedo() {
+  const p = IK_SPECIAL.pyra;
+  if (!p || p.busy) return;
+  if (!p.redo.length) { showToast('没有可重做的转动'); return; }
+  const mv = p.redo.pop();
+  p.busy = true;
+  try {
+    await ikPyraApplyRaw(mv, true);
+    p.log.push(mv);
+    ikPyraAfterTurn();
+    setStatus('已重做一步金字塔转动。', '');
+  } finally { p.busy = false; ikPyraUpdateUI(); }
+}
+
+/* ---------- 齿轮撤销 / 重做 ---------- */
+async function ikGearUndo() {
+  if (IK_SPECIAL.gearBusy) return;
+  if (!state.moveLog.length) { showToast('没有可撤销的转动'); return; }
+  const mv = state.moveLog.pop();
+  state.redo.push(mv);
+  IK_SPECIAL.gearBusy = true;
+  try {
+    await doMove(invertMove(mv), 200);
+    setStatus('已撤销上一步齿轮转动。', '');
+  } finally {
+    IK_SPECIAL.gearBusy = false;
+    updateHistoryButtons();
+  }
+}
+async function ikGearRedo() {
+  if (IK_SPECIAL.gearBusy) return;
+  if (!state.redo.length) { showToast('没有可重做的转动'); return; }
+  const mv = state.redo.pop();
+  state.moveLog.push(mv);
+  IK_SPECIAL.gearBusy = true;
+  try {
+    await doMove(mv, 200);
+    setStatus('已重做上一步齿轮转动。', '');
+  } finally {
+    IK_SPECIAL.gearBusy = false;
+    updateHistoryButtons();
+  }
+}
+
+/* ---------- 模式切换 ---------- */
+function ikRestoreCubeSnapshot() {
+  const snap = IK_SPECIAL.snapCube;
+  state.puzzle = 'cube';
+  if (snap) {
+    state.n = snap.n;
+    initFaceBases(snap.n);
+    state.facelets = snap.facelets.slice();
+    state.moveLog = snap.moveLog.slice();
+    state.customCenters = snap.customCenters;
+    state.turnMode = 'cw';
+  } else {
+    state.n = 3; initFaceBases(3);
+    state.facelets = solvedFacelets(3);
+    state.moveLog = [];
+    state.turnMode = 'cw';
+  }
+  state.history = []; state.redo = [];
+  IK_SPECIAL.snapCube = null;
+  hideSolution();
+  buildCubeMeshes();
+  populateLayerSelect();
+}
+
+function ikSetPuzzle(mode, silent) {
+  if (state.playing || state.moveBusy) { showToast('动画进行中，等它走完再换玩法'); return; }
+  if (mode === state.puzzle && !silent) return;
+  if (mode !== 'cube' && state.puzzle === 'cube' && !IK_SPECIAL.snapCube) {
+    IK_SPECIAL.snapCube = {
+      n: state.n, facelets: state.facelets.slice(), moveLog: state.moveLog.slice(),
+      customCenters: state.customCenters
+    };
+  }
+  if (mode !== 'gear' && state.puzzle === 'gear') {
+    IK_SPECIAL.snapGear = { facelets: state.facelets.slice(), moveLog: state.moveLog.slice() };
+  }
+  if (mode === 'cube') {
+    ikRestoreCubeSnapshot();
+  } else if (mode === 'gear') {
+    state.puzzle = 'gear';
+    state.n = 3;
+    initFaceBases(3);
+    if (IK_SPECIAL.snapGear) {
+      state.facelets = IK_SPECIAL.snapGear.facelets.slice();
+      state.moveLog = IK_SPECIAL.snapGear.moveLog.slice();
+    } else {
+      state.facelets = solvedFacelets(3);
+      state.moveLog = [];
+    }
+    state.customCenters = false;
+    state.turnMode = '180';
+    state.history = []; state.redo = [];
+    hideSolution();
+    buildCubeMeshes();
+    populateLayerSelect();
+  } else if (mode === 'pyra') {
+    state.puzzle = 'pyra';
+    state.n = 3;
+    initFaceBases(3);
+    state.turnMode = 'cw';
+    state.history = []; state.redo = [];
+    hideSolution();
+    if (!IK_SPECIAL.pyra) ikBuildPyraminx();
+    else IK_SPECIAL.pyra.group.visible = true;
+  }
+  state.activeColor = null;
+  document.body.dataset.puzzle = state.puzzle;
+  const tp = $('turnPanel');
+  if (tp && state.puzzle !== 'cube') tp.open = true;
+  updateOrderUI();
+  ikSyncPuzzleUI();
+  resetView();
+  updateProgress();
+  updateHistoryButtons();
+  if (state.puzzle === 'gear') {
+    setStatus('齿轮魔方：每次只能转 180°。点 U/R/F/D/L/B 转对应层；打乱和还原都按 180° 记录。', 'ok');
+  } else if (state.puzzle === 'pyra') {
+    setStatus('金字塔魔方：U/L/R/B 转整层，u/l/r/b 只拧角尖；四面各自同色即完成。', 'ok');
+  } else {
+    setStatus('已回到标准魔方，之前的进度已恢复。', 'ok');
+  }
+}
+
+function ikSyncPuzzleUI() {
+  const mode = state.puzzle;
+  const special = mode !== 'cube';
+  const gear = mode === 'gear';
+  const pyra = mode === 'pyra';
+  if (cubeGroup) cubeGroup.visible = !pyra;
+  if (IK_SPECIAL.pyra && IK_SPECIAL.pyra.group) IK_SPECIAL.pyra.group.visible = pyra;
+  document.body.dataset.puzzle = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.puzzle === mode));
+  const gt = $('gearTurnGrid');
+  const pt = $('pyraTurnGrid');
+  if (gt) gt.classList.toggle('hidden', !gear);
+  if (pt) pt.classList.toggle('hidden', !pyra);
+  const solve = $('solveBtn');
+  if (solve && special) { solve.textContent = '按操作记录还原'; solve.title = '把本次打乱/手动转动原路退回'; }
+  const badge = $('orderBadge');
+  if (badge) {
+    if (gear) badge.textContent = '齿轮';
+    else if (pyra) badge.textContent = '金字塔';
+    else badge.textContent = `${state.n}×${state.n}`;
+  }
+  const stageHint = $('stageHint');
+  if (stageHint) {
+    stageHint.textContent = pyra
+      ? '拖动旋转视角 · 下方按钮转整层或角尖 · 四面同色即完成'
+      : (gear ? '拖动旋转视角 · 只能 180° · 下方按钮转对应层' : '拖动旋转 · 点贴纸上色 · 长按弹色板 · 下方可手动转层');
+  }
+  const saveHint = $('saveHint');
+  if (saveHint && special) saveHint.textContent = pyra ? '金字塔记录不写入标准魔方存档；切回标准会恢复原进度。' : '齿轮魔方单独记录；切回标准会恢复原进度。';
+  const turnHint = $('turnHint');
+  if (turnHint) {
+    if (pyra) turnHint.textContent = 'U/L/R/B 转整层，u/l/r/b 只拧角尖；带撇号是反方向。';
+    else if (gear) turnHint.textContent = '齿轮魔方只能 180°：点 U/R/F/D/L/B 各转一次，没有 90°。';
+  }
+  const stateLabel = $('turnState');
+  if (stateLabel) stateLabel.textContent = pyra ? '轴 120°' : (gear ? '仅 180°' : TURN_MODE_TEXT[state.turnMode] || '顺 90°');
+  const tabs = document.querySelector('.tabs');
+  if (tabs) tabs.classList.toggle('hidden', special);
+  if (special) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    const paint = $('tab-paint'); if (paint) paint.classList.add('active');
+    const tabPaint = document.querySelector('.tab[data-tab="paint"]'); if (tabPaint) tabPaint.classList.add('active');
+  }
+  updatePhotoAvailability();
+}
+
+/* ---------- 齿轮操作 ---------- */
+async function ikGearTurn(face) {
+  if (IK_SPECIAL.gearBusy) return;
+  await manualTurn(face + '2');
+}
+
+/* ---------- 包装现有逻辑 ---------- */
+const ikBaseLoadRandom = loadRandom;
+loadRandom = function () {
+  if (state.puzzle === 'pyra') { ikPyraScramble(); return; }
+  if (state.puzzle === 'gear') {
+    if (editBlocked()) return;
+    const seq = [];
+    const faces = ['U', 'R', 'F', 'D', 'L', 'B'];
+    let last = '';
+    for (let i = 0; i < 12; i++) {
+      let face = faces[Math.floor(Math.random() * 6)];
+      while (face === last) face = faces[Math.floor(Math.random() * 6)];
+      last = face;
+      seq.push(face + '2');
+    }
+    pushHistory();
+    state.facelets = solvedFacelets(3);
+    state.moveLog = [];
+    seq.forEach(m => { applyMoveToFacelets(m); state.moveLog.push(m); });
+    updateAllStickerColors();
+    updateProgress();
+    hideSolution();
+    setStatus('齿轮魔方已随机打乱 12 步（全部 180°），点“按操作记录还原”可原路退回。', 'ok');
+    showToast('齿轮魔方已打乱');
+    return;
+  }
+  ikBaseLoadRandom();
+};
+
+const ikBaseLoadSolved = loadSolved;
+loadSolved = function () {
+  if (state.puzzle === 'pyra') {
+    ikBuildPyraminx();
+    IK_SPECIAL.pyra.group.visible = true;
+    updateProgress();
+    setStatus('金字塔已重置为复原态。', 'ok');
+    showToast('已重置金字塔');
+    return;
+  }
+  if (state.puzzle === 'gear') {
+    if (editBlocked()) return;
+    state.facelets = solvedFacelets(3);
+    state.moveLog = [];
+    state.history = []; state.redo = [];
+    hideSolution();
+    buildCubeMeshes();
+    updateProgress();
+    setStatus('齿轮魔方已重置为复原态。', 'ok');
+    showToast('已重置齿轮魔方');
+    return;
+  }
+  ikBaseLoadSolved();
+};
+
+const ikBaseLoadDemo = loadDemo;
+loadDemo = function () {
+  if (state.puzzle !== 'cube') { loadRandom(); return; }
+  ikBaseLoadDemo();
+};
+
+const ikBaseManualTurn = manualTurn;
+manualTurn = async function (move) {
+  if (state.puzzle === 'pyra') {
+    const letter = move[0];
+    const suffix = move.slice(1);
+    const valid = /^[ULRBulrb]$/.test(letter) && (suffix === '' || suffix === "'");
+    if (!valid) return;
+    await ikPyraTurn(letter + suffix);
+    return;
+  }
+  if (state.puzzle === 'gear') {
+    move = move[0] + '2';
+  }
+  await ikBaseManualTurn(move);
+};
+
+const ikBaseSetTurnMode = setTurnMode;
+setTurnMode = function (mode) {
+  if (state.puzzle === 'gear') { mode = '180'; }
+  if (state.puzzle === 'pyra') return;
+  ikBaseSetTurnMode(mode);
+};
+
+const ikBaseUpdateOrderUI = updateOrderUI;
+updateOrderUI = function () {
+  ikBaseUpdateOrderUI();
+  if (state.puzzle === 'gear') {
+    const badge = $('orderBadge'); if (badge) badge.textContent = '齿轮';
+    const solve = $('solveBtn'); if (solve) { solve.textContent = '按操作记录还原'; solve.title = '按 180° 操作记录原路退回'; }
+    const th = $('turnHint'); if (th) th.textContent = '齿轮魔方只能 180°：点 U/R/F/D/L/B 各转一次，没有 90°。';
+  } else if (state.puzzle === 'pyra') {
+    const badge = $('orderBadge'); if (badge) badge.textContent = '金字塔';
+    const solve = $('solveBtn'); if (solve) { solve.textContent = '按操作记录还原'; solve.title = '按转动记录原路退回'; }
+    const th = $('turnHint'); if (th) th.textContent = 'U/L/R/B 转整层，u/l/r/b 只拧角尖；带撇号是反方向。';
+  } else {
+    const badge = $('orderBadge'); if (badge) badge.textContent = `${state.n}×${state.n}`;
+  }
+};
+
+const ikBaseUpdatePhotoAvailability = updatePhotoAvailability;
+updatePhotoAvailability = function () {
+  if (state.puzzle !== 'cube') {
+    const tab = document.querySelector('.tab[data-tab="photo"]');
+    if (tab) tab.classList.add('hidden');
+    return;
+  }
+  ikBaseUpdatePhotoAvailability();
+};
+
+const ikBaseHandleSolve = handleSolve;
+handleSolve = async function () {
+  if (state.puzzle === 'gear') {
+    if (isVisuallySolved(state.facelets)) { setStatus('齿轮魔方已经是复原态。', 'ok'); showToast('已经是复原状态'); return; }
+    if (!state.moveLog.length) { setStatus('没有可回退的记录，先随机打乱或手动转层。', 'error'); return; }
+    solveByHistory();
+    setStatus('齿轮魔方已生成按 180° 记录的原路还原方案，点“播放”观看。', 'ok');
+    return;
+  }
+  if (state.puzzle === 'pyra') { await ikPyraSolveByHistory(); return; }
+  await ikBaseHandleSolve();
+};
+
+const ikBaseUndo = undo;
+undo = function () {
+  if (state.puzzle === 'pyra') { ikPyraUndo(); return; }
+  if (state.puzzle === 'gear') { ikGearUndo(); return; }
+  ikBaseUndo();
+};
+const ikBaseRedo = redo;
+redo = function () {
+  if (state.puzzle === 'pyra') { ikPyraRedo(); return; }
+  if (state.puzzle === 'gear') { ikGearRedo(); return; }
+  ikBaseRedo();
+};
+
+const ikBaseUpdateHistoryButtons = updateHistoryButtons;
+updateHistoryButtons = function () {
+  if (state.puzzle === 'pyra') {
+    const p = IK_SPECIAL.pyra;
+    const u = $('undoBtn'), r = $('redoBtn');
+    if (u) u.disabled = !p || p.busy || !p.log.length;
+    if (r) r.disabled = !p || p.busy || !p.redo.length;
+    return;
+  }
+  if (state.puzzle === 'gear') {
+    const u = $('undoBtn'), r = $('redoBtn');
+    if (u) u.disabled = IK_SPECIAL.gearBusy || !state.moveLog.length;
+    if (r) r.disabled = IK_SPECIAL.gearBusy || !state.redo.length;
+    return;
+  }
+  ikBaseUpdateHistoryButtons();
+};
+
+const ikBaseUpdateProgress = updateProgress;
+updateProgress = function () {
+  if (state.puzzle === 'pyra') { ikPyraUpdateUI(); return; }
+  ikBaseUpdateProgress();
+  if (state.puzzle === 'gear' && progressPill) progressPill.textContent = '齿轮 · 54 片';
+};
+
+const ikBaseUpdateMoveLogUI = updateMoveLogUI;
+updateMoveLogUI = function () {
+  if (state.puzzle === 'pyra') { ikPyraUpdateUI(); return; }
+  ikBaseUpdateMoveLogUI();
+};
+
+const ikBaseResetView = resetView;
+resetView = function () {
+  ikBaseResetView();
+  if (state.puzzle === 'pyra' && IK_SPECIAL.pyra) {
+    cameraDistance = 8.4;
+    camera.position.set(5.2, 5.2, 5.2).normalize().multiplyScalar(cameraDistance);
+    camera.lookAt(0, 0, 0);
+    IK_SPECIAL.pyra.group.rotation.set(0, 0, 0);
+  }
+};
+
+const ikBaseSetCubeOrder = setCubeOrder;
+setCubeOrder = function (n) {
+  if (state.puzzle !== 'cube') {
+    ikSetPuzzle('cube');
+  }
+  ikBaseSetCubeOrder(n);
+  if (document.body) document.body.dataset.puzzle = 'cube';
+};
+
+/* ---------- 按钮与启动 ---------- */
+function ikBindSpecialUI() {
+  if (IK_SPECIAL.bound) return;
+  IK_SPECIAL.bound = true;
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.addEventListener('click', () => ikSetPuzzle(b.dataset.puzzle));
+  });
+  const gt = $('gearTurnGrid');
+  if (gt && !gt.children.length) {
+    ['U', 'R', 'F', 'D', 'L', 'B'].forEach(face => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'turn-btn special-turn-btn';
+      b.innerHTML = `<b>${face}</b><small>180°</small>`;
+      b.addEventListener('click', () => ikGearTurn(face));
+      gt.appendChild(b);
+    });
+  }
+  const pt = $('pyraTurnGrid');
+  if (pt && !pt.children.length) {
+    const defs = [
+      ['U', '整层'], ['L', '整层'], ['R', '整层'], ['B', '整层'],
+      ['U\'', '逆向'], ['L\'', '逆向'], ['R\'', '逆向'], ['B\'', '逆向'],
+      ['u', '角尖'], ['l', '角尖'], ['r', '角尖'], ['b', '角尖'],
+      ['u\'', '角尖逆'], ['l\'', '角尖逆'], ['r\'', '角尖逆'], ['b\'', '角尖逆']
+    ];
+    defs.forEach(([mv, desc]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'turn-btn special-turn-btn';
+      b.innerHTML = `<b>${mv}</b><small>${desc}</small>`;
+      b.addEventListener('click', () => ikPyraTurn(mv));
+      pt.appendChild(b);
+    });
+  }
+  document.body.dataset.puzzle = state.puzzle;
+  ikSyncPuzzleUI();
+}
+
+const ikBaseBootSpecial = boot;
+boot = function () {
+  ikBaseBootSpecial();
+  ikBindSpecialUI();
+  if (document.body) document.body.dataset.puzzle = state.puzzle;
+  ikSyncPuzzleUI();
+  window.__cubeDebug.pyraInfo = () => {
+    const p = IK_SPECIAL.pyra;
+    return p ? {
+      kinds: p.kinds, log: p.log.slice(), solved: ikPyraSolved(),
+      tips: p.tips.map(g => ({ pos: g.position.toArray(), quat: g.quaternion.toArray() })),
+      counts: p.stickers.reduce((acc, s) => {
+        const q = s.parent.quaternion;
+        const n = s.userData.normal.clone().applyQuaternion(q);
+        let best = 0, dot = -Infinity;
+        p.faceNormals.forEach((fn, i) => { const d = n.dot(fn); if (d > dot) { dot = d; best = i; } });
+        acc[best] = (acc[best] || 0) + 1;
+        return acc;
+      }, {})
+    } : null;
+  };
+  window.__cubeDebug.cameraInfo = () => ({ pos: camera.position.toArray(), dist: cameraDistance, pyraRot: IK_SPECIAL.pyra ? IK_SPECIAL.pyra.group.rotation.toArray() : null });
+  window.__cubeDebug.setPuzzle = ikSetPuzzle;
+  window.__cubeDebug.pyraTurn = ikPyraTurn;
+  window.__cubeDebug.pyraScramble = ikPyraScramble;
+  window.__cubeDebug.pyraSolve = ikPyraSolveByHistory;
+  window.__cubeDebug.ikSpecial = IK_SPECIAL;
+};
+
+window.__cubeDebug.ikSpecial = IK_SPECIAL;
+window.__cubeDebug.pyraInfo = () => {
+  const p = IK_SPECIAL.pyra;
+  return p ? { kinds: p.kinds, log: p.log.slice(), solved: ikPyraSolved() } : null;
+};
+window.__cubeDebug.setPuzzle = ikSetPuzzle;
+window.__cubeDebug.pyraTurn = ikPyraTurn;
+window.__cubeDebug.pyraScramble = ikPyraScramble;
+window.__cubeDebug.pyraSolve = ikPyraSolveByHistory;
+
+
 window.__cubeDebug.ver = CUBE_VER;
 window.__cubeDebug.parseScrambleFormula = parseScrambleFormula;
 window.__cubeDebug.startTimer = startTimer;
