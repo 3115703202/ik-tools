@@ -104,6 +104,84 @@ public class ShizukuManager {
         }
     }
 
+    public static final int AUTH_OK = 0;
+    public static final int AUTH_NO_BINDER = 1;
+    public static final int AUTH_DENIED = 2;
+    public static final int AUTH_NOT_ATTACHED = 3;
+
+    /**
+     * 给“开始变声 / 注入”这类关键动作用的强校验：
+     * 不信任 isAuthorized 的 sticky 缓存，直接向服务端查权限；
+     * 遇到 Not an attached client 时强制重 attach、再尝试拉外部 Shizuku binder 重试。
+     * 返回 AUTH_*，调用方按原因给用户可操作提示，绝不把 IllegalStateException 直接抛到 UI。
+     */
+    public static int ensureAuthorized(Context ctx) {
+        ensureAttached(ctx);
+        if (!isConnected()) return AUTH_NO_BINDER;
+
+        int first = probePermission();
+        if (first == AUTH_OK) { stickyAuthorized = true; return AUTH_OK; }
+
+        // 服务端没有本应用的 client record：强 attach 当前 binder 再查一次
+        try { Shizuku.attachCurrent(ctx.getPackageName()); } catch (Throwable t) {
+            Log.w(TAG, "attachCurrent failed", t);
+        }
+        int second = probePermission();
+        if (second == AUTH_OK) { stickyAuthorized = true; return AUTH_OK; }
+        if (second == AUTH_DENIED) return AUTH_DENIED;
+
+        // 当前 binder 可能是内置核心/旧通道，换外部 Shizuku 的 binder 再 attach 重试
+        try {
+            IBinder external = fetchBinderFromManager(ctx);
+            if (external != null && external.pingBinder()) {
+                invalidateAuthCache();
+                Shizuku.onBinderReceived(external, ctx.getPackageName());
+                Shizuku.attachCurrent(ctx.getPackageName());
+                int third = probePermission();
+                if (third == AUTH_OK) {
+                    stickyAuthorized = true;
+                    lastSourcePkg = SHIZUKU_PACKAGE;
+                    lastSourceAt = SystemClock.elapsedRealtime();
+                    return AUTH_OK;
+                }
+                if (third == AUTH_DENIED) return AUTH_DENIED;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "ensureAuthorized external retry failed", t);
+        }
+        return AUTH_NOT_ATTACHED;
+    }
+
+    /** 直接查服务端权限，保留异常类型用于区分“未授权”和“未 attach”。 */
+    private static int probePermission() {
+        try {
+            return Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+                    ? AUTH_OK : AUTH_DENIED;
+        } catch (Throwable t) {
+            String m = t.getMessage();
+            if (m != null && (m.contains("attached") || m.contains("client"))) {
+                Log.w(TAG, "permission probe not attached", t);
+                return AUTH_NOT_ATTACHED;
+            }
+            Log.w(TAG, "permission probe failed", t);
+            return AUTH_NOT_ATTACHED;
+        }
+    }
+
+    /** 给 UI 的可操作提示，避免直接展示英文异常。 */
+    public static String authMessage(int auth) {
+        switch (auth) {
+            case AUTH_NO_BINDER:
+                return "Shizuku 没有运行。请先打开 Shizuku（无线调试启动）再回来";
+            case AUTH_DENIED:
+                return "IK 还没有 Shizuku 授权，请在弹窗里点允许后再开始";
+            case AUTH_NOT_ATTACHED:
+                return "Shizuku 连接未完成注册。请在 Shizuku 里关闭再打开 IK 的授权开关，或重启 Shizuku 后重试";
+            default:
+                return "";
+        }
+    }
+
     /**
      * 主动向 Shizuku App 请求 binder。
      * Shizuku 启动时只发一次广播；App 后启动会错过，导致"Shizuku 在跑但 App 检测不到"。

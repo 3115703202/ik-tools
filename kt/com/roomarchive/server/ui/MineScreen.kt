@@ -314,11 +314,11 @@ private fun NoticeDialog(version: String, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val title = NoticeCenter.title(ctx).ifEmpty { "本软件永久免费 · 无广告 · 无收费" }
     val bodyRaw = NoticeCenter.body(ctx).ifEmpty { "如遇到收费、卡密，是诈骗软件，请勿相信！" }
-    val bodyText = if (bodyRaw.length > 800) bodyRaw.take(800) + "…" else bodyRaw
+    val bodyText = bodyRaw
     val time = NoticeCenter.time(ctx).ifEmpty {
         "v4.5.47：扫码取景修复 + 更新兜底版本码修正 + 相机/下载续传加固"
     }
-    val timeText = if (time.length > 200) time.take(200) + "…" else time
+    val timeText = time
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
@@ -346,7 +346,7 @@ private fun NoticeDialog(version: String, onDismiss: () -> Unit) {
             Box(Modifier.height(14.dp))
             Column(
                 Modifier
-                    .heightIn(max = 360.dp)
+                    .heightIn(max = 440.dp)
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(title, color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.Bold)

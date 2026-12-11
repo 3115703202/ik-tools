@@ -20,8 +20,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -274,6 +277,8 @@ private fun GlassDialogShell(onDismiss: () -> Unit, content: @Composable ColumnS
                 .padding(horizontal = 24.dp)
                 .clip(RoundedCornerShape(Tok.rSheet))
                 .background(Tok.card)
+                .heightIn(max = 460.dp)
+                .verticalScroll(rememberScrollState())
                 .padding(22.dp),
             content = content
         )
