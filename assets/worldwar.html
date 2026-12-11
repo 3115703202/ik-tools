@@ -1434,6 +1434,11 @@ body.hoi-right-collapsed #hoiMapbar{ right:36px; }
 #hoiRightTab span{ writing-mode:vertical-rl; text-orientation:upright; font-size:9.5px; letter-spacing:2px; }
 #hoiRightTab b{ display:block; margin-top:4px; font-size:8px; color:#9b8b6c; writing-mode:horizontal-tb; }
 #hoiRightTab:hover{ color:#f0d9a8; border-color:#9c7d48; }
+#hoiRightTab.danger{ border-color:#8f4c3d; box-shadow:-2px 0 12px rgba(180,70,50,.35); }
+#w912TabWarn{ position:absolute; top:-3px; left:-5px; display:none; min-width:14px; height:14px; padding:0 3px;
+  border-radius:8px; background:#a84e3f; color:#ffe6dd; font-style:normal; font-size:8px; line-height:14px;
+  text-align:center; box-shadow:0 1px 5px rgba(0,0,0,.6); }
+#w912TabWarn.on{ display:block; }
 body.hoi-right-collapsed #hoiOut{ display:none; }
 body.hoi-right-collapsed #hoiRightTab{ display:flex; flex-direction:column; align-items:center; justify-content:flex-start; }
 #hoiRightToggle{ width:18px; height:18px; border:0; background:transparent; color:#8f8268; font-size:11px; line-height:16px; cursor:pointer; padding:0; flex:0 0 18px; }
@@ -1457,6 +1462,10 @@ body.hoi-right-collapsed #hoiRightTab{ display:flex; flex-direction:column; alig
   border:1px solid transparent; border-bottom-color:rgba(150,125,80,.14); cursor:pointer; }
 .hoi-army:hover{ background:rgba(199,167,106,.08); border-color:rgba(199,167,106,.34); }
 .hoi-army.sel{ background:linear-gradient(90deg,rgba(145,110,54,.24),rgba(145,110,54,.04)); border-color:#8f7444; }
+.hoi-army.danger{ border-left:2px solid #a85345; background:linear-gradient(90deg,rgba(168,83,69,.13),rgba(168,83,69,.02)); }
+.hoi-army.danger.sel{ border-left-color:#d1846d; }
+.w912-more{ display:block; width:calc(100% - 8px); margin:4px; height:24px; border:1px dashed #5a4a33; background:#171d1f; color:#b8a57d; font-size:8.5px; cursor:pointer; }
+.w912-more:hover{ color:#efd9ac; border-color:#9a7b49; }
 .hoi-army .ic{ grid-row:1/4; width:18px; height:26px; display:flex; align-items:center; justify-content:center; font-size:10px; color:#d6c39a; background:#20272a; border:1px solid #4f4634; }
 .hoi-army .nm{ font-size:10px; color:#d9cfb8; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .hoi-army .st{ grid-column:3; grid-row:1/4; font-size:8px; color:#9b8b6b; align-self:center; text-align:right; }
@@ -1479,6 +1488,7 @@ body.hoi-right-collapsed #hoiRightTab{ display:flex; flex-direction:column; alig
 #hoiSelBox{ min-width:120px; max-width:190px; display:flex; flex-direction:column; line-height:1.1; }
 #hoiSelBox b{ font-size:11px; color:#e0d5bb; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #hoiSelBox em{ font-style:normal; font-size:8px; color:#918267; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#hoiSelBox em.danger{ color:#d78d7d; } #hoiSelBox em.low{ color:#c9a85e; }
 #hoiSelHpWrap{ height:3px; margin-top:3px; background:rgba(255,255,255,.08); overflow:hidden; }
 #hoiSelHp{ display:block; height:100%; width:100%; background:#a98a53; transition:width .18s linear; }
 #hoiSelHp.low{ background:#c96f5e; } #hoiSelHp.mid{ background:#c9a85e; } #hoiSelHp.ok{ background:#7e9e69; }
@@ -1875,7 +1885,7 @@ body.hoi-war #hoiWar{ display:flex; }
       <button type="button" id="hoiAllAttack">全线进攻</button>
     </div>
   </aside>
-  <button id="hoiRightTab" type="button" data-hoi-side="right" aria-label="展开右侧作战序列" data-tip="展开侧栏|点一下展开右侧作战序列；再点右栏顶部箭头收起。"><span>作战序列</span><b id="hoiRightTabCount">0</b></button>
+  <button id="hoiRightTab" type="button" data-hoi-side="right" aria-label="展开右侧作战序列" data-tip="展开侧栏|点一下展开右侧作战序列；再点右栏顶部箭头收起。"><span>作战序列</span><b id="hoiRightTabCount">0</b><i id="w912TabWarn" aria-hidden="true"></i></button>
 
   <div id="hoiMapbar" aria-label="地图模式">
     <button type="button" class="on" data-hoi-mode="pol">政治</button>
@@ -6541,6 +6551,7 @@ function x3AchCheck(){
 
   // 快捷键
   document.addEventListener('keydown',function(e){
+    if(e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if(e.key===' '){ if(pauseStack.length) return; paused=!paused; updateSpeedUI(); e.preventDefault(); }
     else if(e.key==='Escape'){ if(XL.on) xClose(); if(document.getElementById('xp2').classList.contains('on')) x3Close(); }
     else if(e.key==='1') openSys('nat');
@@ -7375,7 +7386,7 @@ window.__tut=function(){
 
 /* ================= HOI4-STYLE COMMAND HUD (7.1) ================= */
 var hoiOn = (localStorage.getItem('ww_hoi_ui') !== '0');
-var hoiSel = null, hoiFilter = 'army', hoiStateFilter = '', hoiOutSig = '', hoiAlertSig = '';
+var hoiSel = null, hoiFilter = 'army', hoiStateFilter = '', hoiOutSig = '', hoiAlertSig = '', w912RosterAll = false;
 var hoiPlanMode = false, hoiPlanTarget = -1;
 var hoiLeftCollapsed = false, hoiRightCollapsed = false;
 
@@ -7449,6 +7460,24 @@ function hoiArmyStatus(a){
   if(a.siege > 0) return ['围城 '+Math.round(a.siege*100)+'%','siege'];
   if(a.tf >= 0) return ['行军','move'];
   return ['驻防',''];
+}
+function w912Sup(a){
+  try{
+    if(window.W82 && W82.supplyOf && world) return W82.supplyOf(world, a);
+  }catch(e){}
+  var tf = (a && a.tf >= 0 && world && world.feats) ? world.feats[a.tf] : null;
+  return { v: (tf && tf.sup != null) ? tf.sup : 1, cut: false };
+}
+function w912Risk(a){
+  if(!a) return 9;
+  var sp = w912Sup(a);
+  if(a.encircled || a.retreat || (sp && sp.cut)) return 0;
+  var st = hoiArmyStatus(a)[1];
+  if(st === 'war') return 1;
+  if(st === 'siege') return 2;
+  if(a.max && (a.troops || 0) / a.max < .7) return 3;
+  if(st === 'move') return 4;
+  return 5;
 }
 function hoiGenOf(a, n){
   var gens = (n && n.gens) || [];
@@ -7609,40 +7638,52 @@ function hoiRender(force){
         return hoiStateFilter === 'idle' ? !s[1] : s[1] === hoiStateFilter;
       });
     }
-    /* 选中项置顶；其余按交战→围城→行军→驻防排，再按兵力。
-       8.4 说明写了这个顺序，但实际代码仍只按兵力排，8.5 补上。 */
-    var stRank = { war: 0, siege: 1, move: 2, idle: 3 };
+    /* 选中项置顶；危险项（被围/回撤/断补）优先，其后交战→围城→欠编→行军→驻防。 */
     list.sort(function(a,b){
       if(a.id === hoiSel) return -1;
       if(b.id === hoiSel) return 1;
-      var ra = stRank[hoiArmyStatus(a)[1]] != null ? stRank[hoiArmyStatus(a)[1]] : 3;
-      var rb = stRank[hoiArmyStatus(b)[1]] != null ? stRank[hoiArmyStatus(b)[1]] : 3;
+      var ra = w912Risk(a), rb = w912Risk(b);
       if(ra !== rb) return ra - rb;
       return (b.troops||0) - (a.troops||0);
     });
-    var shown = list.slice(0, 18);
-    var sig = shown.map(function(a){ var s = hoiArmyStatus(a); return a.id + ':' + s[0] + ':' + Math.round(a.troops||0) + ':' + (hoiSel===a.id?1:0); }).join('|') + '|' + (me ? me.id : '') + '|' + hoiFilter + '|' + hoiStateFilter;
+    var shown = list.slice(0, w912RosterAll ? list.length : 30);
+    var sig = shown.map(function(a){ var s = hoiArmyStatus(a); return a.id + ':' + s[0] + ':' + Math.round(a.troops||0) + ':' + (hoiSel===a.id?1:0); }).join('|') + '|' + (me ? me.id : '') + '|' + hoiFilter + '|' + hoiStateFilter + '|' + (w912RosterAll?1:0) + '|' + shown.length;
     if(sig !== hoiOutSig || force){
       hoiOutSig = sig;
       hoiUpdateOutCount(list.length);
-      document.getElementById('hoiArmyList').innerHTML = shown.map(function(a){
+      var rowsHtml = shown.map(function(a){
         var n = world.nations[a.owner] || {}, st = hoiArmyStatus(a), g = hoiGenOf(a, n);
         var tf = (a.tf >= 0 && world.feats[a.tf]) ? world.feats[a.tf] : null;
         var hp = a.max ? Math.max(0, Math.min(1, (a.troops || 0) / a.max)) : 0;
         var hpc = hp < .35 ? 'low' : hp < .7 ? 'mid' : 'ok';
-        var spR = (window.W82 && W82.supplyOf) ? W82.supplyOf(world, a) : null;
+        var spR = w912Sup(a);
         var supV = spR ? spR.v : ((tf && tf.sup != null) ? tf.sup : null);
         var supCut = !!(spR && spR.cut);
         var supLow = supCut || (supV != null && supV < .5);
         var supTxt = supCut ? ' · 断补' : (supV != null ? ' · 补' + Math.round(supV * 100) + '%' : '');
         if(a.retreat) supTxt += ' · 回撤';
-        return '<div class="hoi-army' + (hoiSel === a.id ? ' sel' : '') + '" data-hoi-army="' + a.id + '">' +
+        var danger = !!(a.retreat || a.encircled || supCut);
+        return '<div class="hoi-army' + (hoiSel === a.id ? ' sel' : '') + (danger ? ' danger' : '') + '" data-hoi-army="' + a.id + '">' +
           '<span class="ic">' + (g ? hoiEsc((langEN() ? (I18N[g.n] || g.n) : g.n).slice(0,1)) : (langEN()?'A':'军')) + '</span>' +
           '<span class="nm">' + hoiEsc(hoiArmyName(a, n)) + '</span>' +
           '<span class="mt' + (supLow ? ' low' : '') + '">' + hoiTroops(a.troops) + ' · ' + hoiEsc(tf ? (tf.z || tf.f || '前线') : '待命') + supTxt + '</span>' +
           '<span class="hp ' + hpc + '" title="' + (langEN() ? 'Strength ' : '兵力 ') + Math.round(hp * 100) + '%"><i style="width:' + Math.round(hp * 100) + '%"></i></span>' +
           '<span class="st ' + st[1] + '">' + hoiEsc(st[0]) + '</span></div>';
-      }).join('') || '<div style="padding:12px 8px;color:#8c8067;font-size:9px">没有陆军部队。去「军事」页征兵。</div>';
+      }).join('');
+      if(!rowsHtml) rowsHtml = '<div style="padding:12px 8px;color:#8c8067;font-size:9px">没有陆军部队。去「军事」页征兵。</div>';
+      var listEl = document.getElementById('hoiArmyList');
+      var sc = listEl ? listEl.scrollTop : 0;
+      if(list.length > shown.length){
+        rowsHtml += '<button type="button" class="w912-more" data-w912-more="1">还有 ' + (list.length - shown.length) + ' 支 · 显示全部</button>';
+      } else if(w912RosterAll && list.length > 30){
+        rowsHtml += '<button type="button" class="w912-more" data-w912-more="1">收起，只显示 30 支</button>';
+      }
+      if(listEl){
+        listEl.innerHTML = rowsHtml;
+        listEl.scrollTop = sc;
+        var mb = listEl.querySelector('[data-w912-more]');
+        if(mb) mb.onclick = function(ev){ ev.stopPropagation(); w912RosterAll = !w912RosterAll; hoiOutSig = ''; hoiRender(true); };
+      }
       if(hoiSel && list.length && !list.some(function(a){ return a.id === hoiSel; })) hoiSel = list[0].id;
     }
   }
@@ -7656,7 +7697,13 @@ function hoiRender(force){
     var tf2 = (sel.tf >= 0 && world.feats[sel.tf]) ? world.feats[sel.tf] : null;
     try{ var gs = document.getElementById('hoiSelFlag').getContext('2d'); gs.clearRect(0,0,64,44); paintFlag(gs, sn, 64, 44); }catch(e){}
     document.getElementById('hoiSelName').textContent = hoiArmyName(sel, sn);
-    document.getElementById('hoiSelMeta').textContent = hoiTroops(sel.troops) + ' / ' + hoiTroops(sel.max) + ' · ' + st2[0] + (tf2 ? ' · ' + (tf2.z || tf2.f) : '');
+    var spSel = w912Sup(sel), supSelCut = !!(spSel && spSel.cut), supSelV = spSel ? spSel.v : null;
+    var supSelTxt = supSelCut ? ' · 断补' : (supSelV != null ? ' · 补' + Math.round(supSelV * 100) + '%' : '');
+    var metaEl = document.getElementById('hoiSelMeta');
+    metaEl.textContent = hoiTroops(sel.troops) + ' / ' + hoiTroops(sel.max) + ' · ' + st2[0] + supSelTxt + (tf2 ? ' · ' + (tf2.z || tf2.f) : '');
+    var metaDanger = (st2[1] === 'war' || supSelCut);
+    metaEl.classList.toggle('danger', metaDanger);
+    metaEl.classList.toggle('low', !metaDanger && supSelV != null && supSelV < .5);
     var selhp = sel.max ? Math.max(0, Math.min(1, (sel.troops || 0) / sel.max)) : 0;
     var selbar = document.getElementById('hoiSelHp');
     if(selbar){ selbar.style.width = Math.round(selhp * 100) + '%'; selbar.className = selhp < .35 ? 'low' : selhp < .7 ? 'mid' : 'ok'; }
@@ -7665,6 +7712,7 @@ function hoiRender(force){
   } else {
     document.getElementById('hoiSelName').textContent = '未选中军团';
     document.getElementById('hoiSelMeta').textContent = me ? '从右侧作战序列选择' : '观战模式';
+    document.getElementById('hoiSelMeta').classList.remove('danger','low');
     var selbar0 = document.getElementById('hoiSelHp');
     if(selbar0){ selbar0.style.width = '0%'; selbar0.className = ''; }
     document.getElementById('hoiGenName').textContent = '—';
@@ -8391,11 +8439,12 @@ window.__ww911 = {
   counts: function(){
     var me = world && world.player ? world.nations[world.player] : null;
     var list = (world && world.armies || []).filter(function(a){ return me ? a.owner === me.id : true; });
-    var c = { war:0, siege:0, low:0, sup:0 };
+    var c = { war:0, siege:0, low:0, sup:0, enc:0 };
     list.forEach(function(a){
       var st = hoiArmyStatus(a);
       if(st[1] === 'war') c.war++;
       if(st[1] === 'siege') c.siege++;
+      if(a.encircled) c.enc = (c.enc || 0) + 1;
       if(a.max && (a.troops || 0) / a.max < .7) c.low++;
       var sp = (window.W82 && W82.supplyOf) ? W82.supplyOf(world, a) : null;
       if(sp && sp.cut) c.sup++;
@@ -11544,7 +11593,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.11.0';
+  var VERSION = '9.12.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11658,7 +11707,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.11.0';
+  var VERSION = '9.12.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -11842,7 +11891,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.11.0';
+  var VERSION = '9.12.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -12069,6 +12118,105 @@ function updatePpChip(){
     syncSummary();
     console.log('[WW] 9.11.0 tactical quick control loaded · ' + W911.items.length + ' items');
   });
+})();
+</script>
+
+
+<script>
+/* ===== 9.12.0 危险雷达 ===== */
+(function(){
+  var VERSION = '9.12.0';
+  var W912 = [
+    ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
+    ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
+    ['30 支上限','一次显示 30 支；超过 30 支时列表底部出现「还有 N 支 · 显示全部」，展开后可收起。'],
+    ['滚动保持','列表刷新时保留原滚动位置，不会每 300 毫秒跳回顶部。'],
+    ['断补行标记','被围、回撤、断补的军团行左侧有红色竖线，补给百分比同步变红。'],
+    ['选中卡警示','底部选中卡显示补给率；被围或断补时文字变红，低补给时变黄。'],
+    ['Space 暂停','游戏中按空格暂停或继续；输入框、弹窗和作战预演打开时不抢键。'],
+    ['1-5 切速','按数字 1/2/3/4/5 直接切到 1×/2×/4×/8×/16×。'],
+    ['危险统计','右栏摘要和折叠角标共用同一份统计，被围按 encircled 口径。'],
+    ['筛选后排序','切换交战、围城、欠编、断补筛选后，危险优先排序继续生效。'],
+    ['长局名单','超过 30 支时首次只渲染 30 行，减少低端机每帧重绘；展开后显示全部。'],
+    ['兼容','不改存档字段；9.11 的速控菜单、态势摘要、全宽模式条、Home 回首都全部保留。']
+  ];
+  function el(id){ return document.getElementById(id); }
+  function editable(t){
+    return !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable));
+  }
+  function overlayOpen(){
+    var mods = document.querySelectorAll('.mod.on');
+    for(var mi=0; mi<mods.length; mi++){
+      if(getComputedStyle(mods[mi]).display !== 'none') return true;
+    }
+    if(document.body.classList.contains('hoi-battle')) return true;
+    var ids = ['hoiHelp','evt','settle','over','sys'];
+    for(var i=0;i<ids.length;i++){
+      var e = el(ids[i]);
+      if(e && e.classList.contains('on')) return true;
+    }
+    var start = el('start');
+    if(start && !start.classList.contains('hide')) return true;
+    return false;
+  }
+  function syncTab(){
+    var api = window.__ww911;
+    if(!api) return;
+    var r;
+    try{ r = api.counts(); }catch(e){ return; }
+    var c = (r && r.c) || {};
+    var enc = c.enc || 0, cut = c.sup || 0;
+    var badge = el('w912TabWarn'), tab = el('hoiRightTab');
+    if(badge){
+      badge.textContent = enc > 0 ? (enc > 99 ? '99+' : String(enc)) : '';
+      badge.classList.toggle('on', enc > 0);
+    }
+    if(tab){
+      tab.classList.toggle('danger', enc > 0 || cut > 0);
+      var txt = [];
+      if(enc) txt.push(enc + ' 支被围');
+      if(cut) txt.push(cut + ' 支断补');
+      tab.setAttribute('data-tip', '展开侧栏|作战序列 ' + (r.n || 0) + ' 支' + (txt.length ? ' · ' + txt.join(' · ') : '') + '。点一下展开右侧作战序列。');
+      tab.setAttribute('aria-label', '展开右侧作战序列' + (txt.length ? '（' + txt.join('，') + '）' : ''));
+    }
+  }
+  document.addEventListener('keydown', function(ev){
+    var code = ev.code || '';
+    var isSpace = code === 'Space';
+    var digit = /^(?:Digit|Numpad)([1-5])$/.exec(code);
+    if(!isSpace && !digit) return;
+    if(ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if(editable(ev.target)){ ev.stopImmediatePropagation(); return; }
+    var api = window.__ww911;
+    if(!api) return;
+    var st;
+    try{ st = api.state(); }catch(e){ return; }
+    if(!st || st.mode !== 'play') return;
+    if(overlayOpen()){
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      return;
+    }
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    if(isSpace){
+      try{ api.setPaused(!api.state().paused); }catch(e){}
+      return;
+    }
+    if(digit){
+      try{ api.setSpeed(parseInt(digit[1], 10) - 1); }catch(e){}
+    }
+  }, true);
+  function attach(){
+    syncTab();
+    window.setInterval(syncTab, 400);
+    try{ if(window.__ww86 && window.__ww86.items){ W912.forEach(function(x){ if(window.__ww86.items.indexOf(x) < 0) window.__ww86.items.push(x); }); } }catch(e){}
+    try{ var hv = el('hoiHelpVer'); if(hv) hv.textContent = VERSION; }catch(e){}
+    try{ window.WW_VER = VERSION; }catch(e){}
+    console.log('[WW] 9.12.0 danger radar loaded · ' + W912.length + ' items');
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
+  else attach();
 })();
 </script>
 
