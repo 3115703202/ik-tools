@@ -1,0 +1,35 @@
+IK工具箱 5.5.55（versionCode 396）修复版
+
+一、实时变声器：修复 Shizuku「Not an attached client」
+- 症状：页面显示 Shizuku 已授权，但点开始变声后红字报
+  IllegalStateException: Not an attached client，注入无法启动。
+- 根因：Shizuku 客户端在新 binder 到达时没有清掉上一根 binder 的
+  binderReady / permissionGranted 缓存，导致 ensureAttached 误判已就绪、
+  跳过 attachApplication；服务端没有本应用的 client record，
+  checkSelfPermission 直接抛异常。另外 isAuthorized 的 sticky 缓存也会
+  把“曾经授权”误显示成当前已授权。
+- 修复：
+  1. 新 binder 到达先重置 binderReady 和权限缓存，再执行 attach；
+  2. 新增强制 attachCurrent，不再依赖缓存判断；
+  3. 新增 ensureAuthorized：直接向服务端查权限，遇 Not attached 自动
+     重 attach，仍失败则改拉外部 Shizuku binder 再 attach 重试；
+  4. 开始变声和注入连接都改为走 ensureAuthorized，不再把异常抛给界面；
+  5. 失败时给中文可操作提示：重新开关 Shizuku 授权，或重启 Shizuku。
+
+二、公告弹窗：长公告可上下滑动，不再截断
+- 首启公告弹窗整体加高度上限与垂直滚动，正文再长也能滑到底部按钮。
+- “我的”页公告去掉 800 字正文截断和 200 字时间截断，完整显示，滚动查看。
+
+三、局域网传文件：启动服务不再闪退
+- 共享目录准备从主线程移到后台，避免目录扫描/迁移拖死主线程。
+- 整个启动流程与启动后的界面刷新都加 Throwable 兜底，异常只显示
+  “启动失败”原因，不再让进程崩溃。
+- mDNS 回调统一切回主线程再写日志，避免系统回调线程直接操作 View。
+- 通知、mDNS、多播锁不再随启动自动开启；部分 ROM 的 NSD/通知接口会在启动瞬间带崩进程，先保证传文件稳定，功能本身保留。
+- 共享目录/PIN 读取增加空值兜底。
+
+四、安装
+- 直接覆盖安装，资料不丢。
+- 仅 arm64 设备；Android 10+ 可使用 RVC 本地推理。
+- 如果实时变声仍提示未注册：到 Shizuku 里把 IK 工具箱的授权开关关掉再打开，
+  或重启 Shizuku 后再点开始。
