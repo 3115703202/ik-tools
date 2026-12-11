@@ -14,8 +14,8 @@ android {
         applicationId = "com.roomarchive.server"
         minSdk = 24
         targetSdk = 33
-        versionCode = 393
-        versionName = "5.5.52"
+        versionCode = 394
+        versionName = "5.5.53"
         multiDexEnabled = true
         ndk {
             // 仅保留真机常用 ABI；剔除 x86 / x86_64（避免混入 androidx.graphics.path 等 x86 so）
@@ -144,6 +144,14 @@ val generateBuildJni by tasks.registering {
         val llamaOut = jniRoot.dir("arm64-v8a").file("libllama-cli.so").asFile
         llamaCli.asFile.copyTo(llamaOut, overwrite = true)
         llamaOut.setExecutable(true)
+
+        // RVC 引擎：mobile-rvc 的 arm64 原生库（MIT）。32 位设备不支持 RVC，普通变声不受影响。
+        val rvcRoot = layout.projectDirectory.dir("libs/rvc/arm64-v8a")
+        for (name in listOf("librvc.so", "libonnxruntime.so", "libc++_shared.so")) {
+            val f = rvcRoot.file(name).asFile
+            if (!f.isFile) throw GradleException("缺少 RVC 原生库 ${f.path}")
+            f.copyTo(jniRoot.dir("arm64-v8a").file(name).asFile, overwrite = true)
+        }
     }
 }
 

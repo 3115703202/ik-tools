@@ -9,3 +9,8 @@ build/
 .gradle/
 .kotlin/
 local.properties
+
+# 发布产物与构建缓存（APK 不进入源码库）
+IK工具箱-*.apk
+build-assets/
+build-jni/

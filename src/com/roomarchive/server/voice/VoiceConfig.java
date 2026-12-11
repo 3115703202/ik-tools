@@ -11,6 +11,14 @@ public class VoiceConfig implements Cloneable {
     public boolean bluetooth;
     public int[] targetUids = new int[0];
     public boolean floating;
+    /** RVC 音色：需要先下载基础模型并导入 .pth 音色。 */
+    public boolean rvcEnabled;
+    public String rvcModelId = "";
+    public String rvcModelName = "";
+    /** RVC 音高，单位半音；0 保持原音高。 */
+    public float rvcPitch = 0f;
+    /** 检索索引混合比例 0..1；没有 .index 时设 0 最稳。 */
+    public float rvcIndexRate = 0.3f;
     /** 0 不录音；>0 录固定秒数；-1 一直录到手动停止 */
     public int recordSeconds = 0;
 

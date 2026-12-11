@@ -54,6 +54,7 @@
         android:theme="@style/AppTheme"
         android:allowBackup="false"
         android:extractNativeLibs="true"
+        android:largeHeap="true"
         android:resizeableActivity="true"
         android:usesCleartextTraffic="true">
 

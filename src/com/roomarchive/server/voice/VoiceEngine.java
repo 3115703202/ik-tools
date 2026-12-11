@@ -56,6 +56,7 @@ public class VoiceEngine {
     private long recordLimitFrames;
 
     private final PitchShifter shifter = new PitchShifter();
+    private RvcBridge rvc;
     private float robotPhase;
     private long frameCount;
     private int ditherState = 0x1234567;
@@ -82,7 +83,14 @@ public class VoiceEngine {
     public synchronized void update(VoiceConfig next) {
         boolean btChanged = config.bluetooth != next.bluetooth;
         boolean monitorChanged = config.monitor != next.monitor;
+        boolean rvcModeChanged = config.rvcEnabled != next.rvcEnabled;
         this.config = next.clone();
+        if (rvcModeChanged && running && callback != null) {
+            callback.onError("切换普通变声/RVC 音色需要先停止，再重新开始");
+        }
+        if (rvc != null && next.rvcEnabled) {
+            rvc.setParams(next.rvcPitch, next.rvcIndexRate);
+        }
         if (btChanged && running) {
             // 蓝牙开关涉及录音设备切换，最稳的是重启录音；由服务层负责，这里只抛错提示
             if (callback != null) callback.onError("蓝牙开关已改变，请停止后重新开始以切换麦克风");
@@ -103,6 +111,21 @@ public class VoiceEngine {
         VoiceConfig c = config;
         if (c.targetUids.length == 0) return "没有选择目标应用";
         try {
+            if (c.rvcEnabled) {
+                if (Build.VERSION.SDK_INT < 29) return "RVC 音色需要 Android 10 及以上";
+                if (!RvcBridge.available()) return "RVC 引擎不可用：" + RvcBridge.loadError();
+                RvcModelStore.Model model = RvcModelStore.find(context, c.rvcModelId);
+                if (model == null) return "请先导入并选择一个 RVC 音色模型";
+                if (!RvcAssets.ready(context)) return "请先下载或导入 RVC 基础模型（约 232MB）";
+                rvc = new RvcBridge();
+                try {
+                    rvc.open(context, model.dir, c.rvcPitch, c.rvcIndexRate);
+                } catch (Throwable t) {
+                    try { rvc.close(); } catch (Throwable ignored) {}
+                    rvc = null;
+                    return "RVC 启动失败：" + describe(t);
+                }
+            }
             setupAudioMode(c.bluetooth);
             AudioDeviceInfo bt = c.bluetooth ? findBluetoothInput() : null;
             int minIn = AudioRecord.getMinBufferSize(SR, AudioFormat.CHANNEL_IN_MONO,
@@ -187,12 +210,24 @@ public class VoiceEngine {
             for (int i = 0; i < CHUNK; i++) {
                 fin[i] = in[i] / 32768f;
             }
-            shifter.push(fin, CHUNK);
-            int n = shifter.process(fout, CHUNK, config.effectivePitch());
-            if (n < CHUNK) {
-                for (int i = Math.max(0, n); i < CHUNK; i++) fout[i] = 0f;
+            RvcBridge activeRvc = rvc;
+            if (activeRvc != null) {
+                // RVC 自己维护模型/分块/交叉淡化；这里只负责把 48k mono 送进去、取出来。
+                try {
+                    activeRvc.feed(in, CHUNK);
+                    activeRvc.read(fout, CHUNK);
+                } catch (Throwable t) {
+                    fail("RVC 音频管道断开：" + describe(t));
+                    break;
+                }
+            } else {
+                shifter.push(fin, CHUNK);
+                int n = shifter.process(fout, CHUNK, config.effectivePitch());
+                if (n < CHUNK) {
+                    for (int i = Math.max(0, n); i < CHUNK; i++) fout[i] = 0f;
+                }
             }
-            boolean robot = config.effectiveRobot();
+            boolean robot = activeRvc == null && config.effectiveRobot();
             float gain = config.effectiveGain();
             float rms = 0f;
             for (int i = 0; i < CHUNK; i++) {
@@ -380,6 +415,10 @@ public class VoiceEngine {
         if (record != null) {
             try { record.stop(); } catch (Throwable ignored) {}
         }
+        RvcBridge bridge = rvc;
+        if (bridge != null) {
+            try { bridge.close(); } catch (Throwable ignored) {}
+        }
         if (t != null) {
             try { t.join(700); } catch (InterruptedException ignored) {}
         }
@@ -388,6 +427,11 @@ public class VoiceEngine {
     }
 
     private void release() {
+        RvcBridge bridge = rvc;
+        rvc = null;
+        if (bridge != null) {
+            try { bridge.close(); } catch (Throwable ignored) {}
+        }
         try { if (record != null) record.release(); } catch (Throwable ignored) {}
         record = null;
         try { if (monitor != null) { monitor.stop(); monitor.release(); } } catch (Throwable ignored) {}
