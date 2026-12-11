@@ -116,8 +116,29 @@ public class Shizuku {
 
         return result;
     }
-    public static void onBinderReceived( IBinder newBinder, String packageName) {
-        if (binder == newBinder) {
+    /**
+     * 强制把当前 binder 重新 attach 一次，不管 binderReady 缓存是什么。
+     * 用于服务端提示 Not an attached client 时兜底：旧缓存可能让 ensureAttached 跳过 attach。
+     */
+    public static boolean attachCurrent(String packageName) {
+        IBinder current = binder;
+        if (current == null || !current.pingBinder()) return false;
+        String pkg = packageName == null || packageName.isEmpty()
+                ? "com.roomarchive.server" : packageName;
+        binderReady = false;
+        permissionGranted = false;
+        try {
+            boolean ok = attachApplicationV13(current, pkg);
+            if (!ok) ok = attachApplicationV11(current, pkg);
+            Log.i("ShizukuApplication", "force attachApplication " + pkg + " ok=" + ok);
+        } catch (Throwable e) {
+            Log.w("ShizukuApplication", "force attach failed: " + Log.getStackTraceString(e));
+            return false;
+        }
+        return binderReady;
+    }
+
+    public static void onBinderReceived( IBinder newBinder, String packageName) {        if (binder == newBinder) {
             // binder 相同但还没收到 bindApplication 回调时，重新 attach 一次。
             // 否则调用方只看到 pingBinder=true，权限却永远停在 false。
             if (!binderReady && newBinder != null) {
@@ -134,12 +155,19 @@ public class Shizuku {
             serverUid = -1;
             serverApiVersion = -1;
             serverContext = null;
+            binderReady = false;
+            permissionGranted = false;
 
             scheduleBinderDeadListeners();
         } else {
             if (binder != null) {
                 binder.unlinkToDeath(DEATH_RECIPIENT, 0);
             }
+            // 新 binder 还没完成 attach，必须清掉旧 binder 的 ready/权限缓存。
+            // 否则 ensureAttached 会误判“已就绪”而跳过 attach，服务端没有 client record，
+            // checkSelfPermission 直接抛 IllegalStateException: Not an attached client。
+            binderReady = false;
+            permissionGranted = false;
             binder = newBinder;
             service = IShizukuService.Stub.asInterface(newBinder);
 

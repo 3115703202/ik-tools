@@ -9,6 +9,8 @@ import android.os.Parcel;
 import android.os.RemoteException;
 import android.util.Log;
 
+import com.roomarchive.server.ShizukuManager;
+
 import rikka.shizuku.Shizuku;
 
 /** App 侧：通过 Shizuku 拉起 shell 进程里的 VoiceInjectService，并发送 PCM。 */
@@ -58,12 +60,9 @@ public class VoiceInjectClient {
             return;
         }
         try {
-            if (!Shizuku.pingBinder()) {
-                fail("Shizuku 没有运行，请先启动 Shizuku 并授权");
-                return;
-            }
-            if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-                fail("IK 还没有 Shizuku 授权");
+            int auth = ShizukuManager.ensureAuthorized(context);
+            if (auth != ShizukuManager.AUTH_OK) {
+                fail(ShizukuManager.authMessage(auth));
                 return;
             }
             Shizuku.bindUserService(args(), connection);

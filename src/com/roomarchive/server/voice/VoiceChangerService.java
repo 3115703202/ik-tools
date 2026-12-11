@@ -157,14 +157,12 @@ public class VoiceChangerService extends Service {
             return;
         }
         try {
-            ShizukuManager.ensureAttached(this);
-            if (!Shizuku.pingBinder()) {
-                fail("Shizuku 没有运行。请先打开 Shizuku（无线调试启动）再回来");
-                return;
-            }
-            if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-                try { Shizuku.requestPermission(ShizukuManager.REQ_PERMISSION); } catch (Throwable ignored) {}
-                fail("IK 还没有 Shizuku 授权，请在弹窗里点允许后再开始");
+            int auth = ShizukuManager.ensureAuthorized(this);
+            if (auth != ShizukuManager.AUTH_OK) {
+                if (auth == ShizukuManager.AUTH_DENIED) {
+                    try { Shizuku.requestPermission(ShizukuManager.REQ_PERMISSION); } catch (Throwable ignored) {}
+                }
+                fail(ShizukuManager.authMessage(auth));
                 return;
             }
         } catch (Throwable t) {

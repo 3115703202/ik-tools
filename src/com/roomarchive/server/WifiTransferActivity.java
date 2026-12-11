@@ -58,8 +58,10 @@ public class WifiTransferActivity extends BaseActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         pin = getSharedPreferences("ik_lan", MODE_PRIVATE).getString("pin", "");
+        if (pin == null) pin = "";
         autoStop = getSharedPreferences("ik_lan", MODE_PRIVATE).getBoolean("auto_stop", true);
         shareDir = getSharedPreferences("ik_lan", MODE_PRIVATE).getString("dir", "传文件");
+        if (shareDir == null || shareDir.trim().isEmpty()) shareDir = "传文件";
 
         ScrollView sv = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
@@ -214,78 +216,83 @@ public class WifiTransferActivity extends BaseActivity {
     }
 
     private void toggle() {
-        if (server != null && server.isRunning()) {
-            stopAll();
-            return;
-        }
-        lastActive = System.currentTimeMillis();
-        final File dir;
         try {
-            dir = new File(FileStore.outDir(this), shareDir);
-        } catch (Throwable t) {
-            failStart("共享目录不可用：" + messageOf(t));
-            return;
-        }
-        actionBtn.setEnabled(false);
-        actionBtn.setText("正在启动…");
-        stateText.setText("正在申请端口并启动 HTTP 服务…");
-        new Thread(() -> {
-            TransferServer s = null;
-            try {
-                s = new TransferServer(dir, 8088, pin, new TransferServer.Listener() {
-                    @Override public void onLog(String line) {
-                        lastActive = System.currentTimeMillis();
-                        ui.post(() -> { if (!destroyed) appendLog(line); });
-                    }
-
-                    @Override public void onProgress(String name, long done, long total) {
-                        lastActive = System.currentTimeMillis();
-                        ui.post(() -> { if (!destroyed) progressText.setText(String.format(Locale.US,
-                                "正在接收 %s · %.1f MB", name, done / 1e6)); });
-                    }
-
-                    @Override public void onClients(int count) {
-                        lastActive = System.currentTimeMillis();
-                        ui.post(() -> { if (!destroyed) clientText.setText(count > 0
-                                ? "在线设备 " + count + " 台" : "暂无设备连接"); });
-                    }
-                });
-                s.start();
-                String ip = TransferServer.localIp();
-                if (ip == null || ip.isEmpty() || ip.startsWith("0.0.0.0") || ip.startsWith("127.")) {
-                    throw new java.io.IOException("没有检测到局域网 IP，请先连接同一 Wi-Fi");
-                }
-                int realPort = s.getPort();
-                String url = "http://" + ip + ":" + realPort
-                        + (pin.isEmpty() ? "/" : "/?pin=" + pin);
-                final TransferServer started = s;
-                ui.post(() -> {
-                    if (destroyed) {
-                        started.stop();
-                        return;
-                    }
-                    server = started;
-                    urlText.setText("http://" + ip + ":" + realPort);
-                    urlText.setTextColor(Tools.accentColor(this));
-                    qrView.setVisibility(android.view.View.VISIBLE);
-                    refreshQr();
-                    stateText.setText("运行中 · 端口 " + realPort + " · " + shareDir);
-                    actionBtn.setEnabled(true);
-                    actionBtn.setText("停止服务");
-                    actionBtn.setBackground(Tools.pillButton(this, 48, false));
-                    startNotification();
-                    registerNsd(realPort);
-                    startTimer();
-                    logText.setText("");
-                    appendLog("已启动 http://" + ip + ":" + realPort);
-                    toast("已启动，浏览器打开 " + urlText.getText());
-                });
-            } catch (Throwable t) {
-                if (s != null) s.stop();
-                String msg = messageOf(t);
-                ui.post(() -> { if (!destroyed) failStart(msg); });
+            if (server != null && server.isRunning()) {
+                stopAll();
+                return;
             }
-        }, "ik-transfer-start").start();
+            lastActive = System.currentTimeMillis();
+            actionBtn.setEnabled(false);
+            actionBtn.setText("正在启动…");
+            stateText.setText("正在申请端口并启动 HTTP 服务…");
+            new Thread(() -> {
+                TransferServer s = null;
+                try {
+                    // 目录准备也可能扫描/迁移文件，放后台，避免主线程被拖死或抛异常闪退
+                    File dir = new File(FileStore.outDir(this), shareDir);
+                    if (!dir.exists()) dir.mkdirs();
+                    s = new TransferServer(dir, 8088, pin, new TransferServer.Listener() {
+                        @Override public void onLog(String line) {
+                            lastActive = System.currentTimeMillis();
+                            ui.post(() -> { if (!destroyed) appendLog(line); });
+                        }
+
+                        @Override public void onProgress(String name, long done, long total) {
+                            lastActive = System.currentTimeMillis();
+                            ui.post(() -> { if (!destroyed) progressText.setText(String.format(Locale.US,
+                                    "正在接收 %s · %.1f MB", name, done / 1e6)); });
+                        }
+
+                        @Override public void onClients(int count) {
+                            lastActive = System.currentTimeMillis();
+                            ui.post(() -> { if (!destroyed) clientText.setText(count > 0
+                                    ? "在线设备 " + count + " 台" : "暂无设备连接"); });
+                        }
+                    });
+                    s.start();
+                    String ip = TransferServer.localIp();
+                    if (ip == null || ip.isEmpty() || ip.startsWith("0.0.0.0") || ip.startsWith("127.")) {
+                        throw new java.io.IOException("没有检测到局域网 IP，请先连接同一 Wi-Fi");
+                    }
+                    final int realPort = s.getPort();
+                    final String finalIp = ip;
+                    final TransferServer started = s;
+                    ui.post(() -> {
+                        try {
+                            if (destroyed) {
+                                started.stop();
+                                return;
+                            }
+                            server = started;
+                            urlText.setText("http://" + finalIp + ":" + realPort);
+                            urlText.setTextColor(Tools.accentColor(this));
+                            qrView.setVisibility(android.view.View.VISIBLE);
+                            refreshQr();
+                            stateText.setText("运行中 · 端口 " + realPort + " · " + shareDir);
+                            actionBtn.setEnabled(true);
+                            actionBtn.setText("停止服务");
+                            actionBtn.setBackground(Tools.pillButton(this, 48, false));
+                            // 通知 / mDNS 都是可选增强，任何一项失败都不应影响 HTTP 服务
+                            try { startNotification(); } catch (Throwable ignored) {}
+                            try { registerNsd(realPort); } catch (Throwable ignored) {}
+                            startTimer();
+                            logText.setText("");
+                            appendLog("已启动 http://" + finalIp + ":" + realPort);
+                            toast("已启动，浏览器打开 " + urlText.getText());
+                        } catch (Throwable t) {
+                            try { started.stop(); } catch (Throwable ignored) {}
+                            failStart("启动后刷新界面失败：" + messageOf(t));
+                        }
+                    });
+                } catch (Throwable t) {
+                    try { if (s != null) s.stop(); } catch (Throwable ignored) {}
+                    String msg = messageOf(t);
+                    ui.post(() -> { if (!destroyed) failStart(msg); });
+                }
+            }, "ik-transfer-start").start();
+        } catch (Throwable t) {
+            failStart("启动服务失败：" + messageOf(t));
+        }
     }
 
     private void failStart(String msg) {
@@ -458,7 +465,8 @@ public class WifiTransferActivity extends BaseActivity {
             if (mgr == null) return;
             nsdListener = new NsdManager.RegistrationListener() {
                 @Override public void onServiceRegistered(NsdServiceInfo i) {
-                    appendLog("已在局域网广播：" + i.getServiceName());
+                    // mDNS 回调可能是系统线程，不能直接碰 View
+                    ui.post(() -> { if (!destroyed) appendLog("已在局域网广播：" + i.getServiceName()); });
                 }
                 @Override public void onRegistrationFailed(NsdServiceInfo i, int e) {}
                 @Override public void onServiceUnregistered(NsdServiceInfo i) {}
