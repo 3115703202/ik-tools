@@ -354,11 +354,17 @@ private fun NoticeDialog(onDismiss: () -> Unit) {
             }
         }
         Box(Modifier.height(14.dp))
-        Text(title, color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.Bold)
-        Box(Modifier.height(6.dp))
-        Text(body, color = Tok.danger, fontSize = Tok.fsSub)
-        Box(Modifier.height(10.dp))
-        Text(time, color = Tok.sub, fontSize = Tok.fsSub)
+        Column(
+            Modifier
+                .heightIn(max = 440.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Text(title, color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.Bold)
+            Box(Modifier.height(6.dp))
+            Text(body, color = Tok.danger, fontSize = Tok.fsSub)
+            Box(Modifier.height(10.dp))
+            Text(time, color = Tok.sub, fontSize = Tok.fsSub)
+        }
         Box(Modifier.height(12.dp))
         Text(
             "在 GitHub 查看项目与最新版本",
