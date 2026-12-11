@@ -703,9 +703,16 @@
         a.garrison = false;
       }
       if (a.retreat) {
-        var dc = distLonLat([a.lon, a.lat], n.capital);
-        if (dc < 1.2) { a.retreat = false; a.troops = Math.min(a.max, a.troops + a.max * 0.02); }
-        else moveTo(a, n.capital, 0.7);
+        var rt = (a.rtx != null && a.rty != null) ? [a.rtx, a.rty] : n.capital;
+        var dc = distLonLat([a.lon, a.lat], rt);
+        var arrive = (a.rtx != null && a.rty != null) ? 0.5 : 1.2;
+        if (dc < arrive) {
+          if (a.rt != null && a.rt >= 0 && world.feats[a.rt]) a.tf = a.rt;
+          else a.tf = -1;
+          a.retreat = false; a.rtx = null; a.rty = null; a.rt = -1; a.rto = '';
+          a.troops = Math.min(a.max, a.troops + a.max * 0.02);
+        }
+        else moveTo(a, rt, 0.7);
         return;
       }
       if (a.tf < 0 || !world.feats[a.tf] || world.feats[a.tf].own === a.owner) {
@@ -1196,7 +1203,9 @@
       v: 1, era: world.era, day: world.day, player: world.player, over: world.over,
       nextArmy: world.nextArmy, nat: nat, nmeta: nmeta, own: own, rel: rel, wars: wars, allies: allies,
       armies: world.armies.map(function (a) {
-        return [a.owner, +a.lon.toFixed(2), +a.lat.toFixed(2), Math.round(a.troops), Math.round(a.max), a.tf, +a.siege.toFixed(3), a.retreat ? 1 : 0];
+        return [a.owner, +a.lon.toFixed(2), +a.lat.toFixed(2), Math.round(a.troops), Math.round(a.max), a.tf, +a.siege.toFixed(3), a.retreat ? 1 : 0,
+          null, null, null,
+          (a.rtx != null ? +a.rtx.toFixed(2) : null), (a.rty != null ? +a.rty.toFixed(2) : null), (a.rt != null && a.rt >= 0 ? a.rt : -1), (a.rto || '')];
       }),
       log: world.log.slice(-10)
     };
@@ -1270,7 +1279,8 @@
     // 军队
     world.armies = (save.armies || []).filter(function (a) { return world.nations[a[0]]; }).map(function (a) {
       return { id: world.nextArmy++, owner: a[0], lon: a[1], lat: a[2], troops: a[3], max: a[4],
-        tf: a[5], siege: a[6], fighting: false, retreat: !!a[7] };
+        tf: a[5], siege: a[6], fighting: false, retreat: !!a[7],
+        rtx: (a[11] == null ? null : a[11]), rty: (a[12] == null ? null : a[12]), rt: (a[13] == null ? -1 : a[13]), rto: (a[14] || '') };
     });
     // 外交
     world.wars = Object.create(null);
