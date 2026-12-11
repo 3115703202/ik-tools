@@ -708,10 +708,25 @@
         if (rp) {
           if (a.rpi == null || a.rpi < 0) a.rpi = 0;
           var wf = (a.rpi < rp.length) ? world.feats[rp[a.rpi]] : null;
-          if (wf && wf.own === a.owner) wp = [wf.c[0], wf.c[1]];
+          var wok = !!(wf && wf.own === a.owner);
+          if (wok && a.rpi > 0 && (wf._cut || wf._enc)) wok = false;
+          if (wok) wp = [wf.c[0], wf.c[1]];
           else {
-            a.rpath = null; a.rpi = 0; rp = null;
-            a.rtx = null; a.rty = null; a.rt = -1; a.rto = '首都（路线中断）';
+            // 9.6：当前路段失守/断补，先从当前位置重算安全路线，最多 2 次
+            if ((a.rtr || 0) < 2 && window.W82 && W82.safeRetreat) {
+              var nr = W82.safeRetreat(world, a);
+              if (nr && nr.rt >= 0 && nr.path && nr.path.length) {
+                a.rpath = nr.path.slice(); a.rpi = 0; a.rtx = nr.lon; a.rty = nr.lat;
+                a.rt = nr.rt; a.rto = nr.name; a.rtr = (a.rtr || 0) + 1; a.rnew = true;
+                rp = a.rpath;
+                var nf0 = world.feats[rp[0]];
+                if (nf0 && nf0.own === a.owner) wp = [nf0.c[0], nf0.c[1]];
+              }
+            }
+            if (!wp) {
+              a.rpath = null; a.rpi = 0; rp = null;
+              a.rtx = null; a.rty = null; a.rt = -1; a.rto = '首都（路线中断）';
+            }
           }
         }
         var rt = wp || ((a.rtx != null && a.rty != null) ? [a.rtx, a.rty] : n.capital);
@@ -722,7 +737,7 @@
           if (a.rt != null && a.rt >= 0 && world.feats[a.rt]) a.tf = a.rt;
           else a.tf = -1;
           a.retreat = false; a.rtx = null; a.rty = null; a.rt = -1; a.rto = '';
-          a.rpath = null; a.rpi = 0;
+          a.rpath = null; a.rpi = 0; a.rtr = 0; a.rnew = false;
           a.troops = Math.min(a.max, a.troops + a.max * 0.02);
         }
         else moveTo(a, rt, 0.7);
@@ -1219,7 +1234,7 @@
         return [a.owner, +a.lon.toFixed(2), +a.lat.toFixed(2), Math.round(a.troops), Math.round(a.max), a.tf, +a.siege.toFixed(3), a.retreat ? 1 : 0,
           null, null, null,
           (a.rtx != null ? +a.rtx.toFixed(2) : null), (a.rty != null ? +a.rty.toFixed(2) : null), (a.rt != null && a.rt >= 0 ? a.rt : -1), (a.rto || ''),
-          (a.rpath && a.rpath.length ? a.rpath.slice() : null), (a.rpi || 0)];
+          (a.rpath && a.rpath.length ? a.rpath.slice() : null), (a.rpi || 0), (a.rtr || 0), (a.rnew ? 1 : 0)];
       }),
       log: world.log.slice(-10)
     };
@@ -1295,7 +1310,7 @@
       return { id: world.nextArmy++, owner: a[0], lon: a[1], lat: a[2], troops: a[3], max: a[4],
         tf: a[5], siege: a[6], fighting: false, retreat: !!a[7],
         rtx: (a[11] == null ? null : a[11]), rty: (a[12] == null ? null : a[12]), rt: (a[13] == null ? -1 : a[13]), rto: (a[14] || ''),
-        rpath: (a[15] && a[15].length ? a[15] : null), rpi: (a[16] || 0) };
+        rpath: (a[15] && a[15].length ? a[15] : null), rpi: (a[16] || 0), rtr: (a[17] || 0), rnew: !!a[18] };
     });
     // 外交
     world.wars = Object.create(null);

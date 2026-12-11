@@ -5142,7 +5142,7 @@ function buildTab(me){
           segTxt = ' · 第 ' + (pi + 1) + '/' + x.a.rpath.length + ' 段';
         }
         tgt = x.a.retreat
-          ? (' · 回撤中 → ' + ((window.W82 && W82.retreatName) ? W82.retreatName(world, x.a) : '首都') + hopTxt + segTxt)
+          ? (' · ' + (x.a.rnew ? '自动改道 → ' : '回撤中 → ') + ((window.W82 && W82.retreatName) ? W82.retreatName(world, x.a) : '首都') + hopTxt + segTxt)
           : (x.safe ? (' · 目标 ' + x.safe.name + hopTxt) : ' · 目标 首都');
       }
       var tag = x.sp.cut ? ('断补' + tgt + ' · ' + x.sp.why) : ('补给 ' + pctv + '% · ' + x.sp.why);
@@ -11466,7 +11466,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.5.0';
+  var VERSION = '9.6.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11524,7 +11524,11 @@ function updatePpChip(){
       '到达途经省中心后自动切下一段路线，不会跳过中间省',
       '回撤路线与当前路段写入存档，读档后从当前路段继续',
       '走完整条路线才停止并恢复兵力；无路线时仍按首都兜底',
-      '途经省失守或断补时清除路线，回首都并标注「路线中断」'
+      '途经省失守或断补时先自动改道，改道失败才回首都并标注「路线中断」',
+      '9.6 途经省断补或被围时也判当前路段失效，不再只看归属',
+      '路段失效后从军团当前位置重算安全路线，最多尝试 2 次',
+      '自动改道成功时卡片显示「自动改道 → 目标 · N 省 · 第 N/M 段」',
+      '两次都找不到安全路线才清空路线回首都，避免反复改道卡住'
     ]
   };
 
@@ -11553,7 +11557,7 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 9.5.0 waypoint retreat & route persistence loaded · ' + W86.items.length + ' items');
+  console.log('[WW] 9.6.0 dynamic reroute & cut waypoint check loaded · ' + W86.items.length + ' items');
 })();
 
 
