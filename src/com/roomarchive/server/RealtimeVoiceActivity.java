@@ -83,6 +83,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private TextView shizukuChip, injectChip, statusText, targetText, pitchLabel;
     private TextView rvcStatus, rvcModelText, rvcToggle, rvcPitchLabel, rvcDownload, rvcDelete;
     private ProgressBar levelBar;
+    private LinearLayout presetBody;
     private SeekBar pitchBar, rvcPitchBar, rvcIndexBar;
     private TextView startBtn, robotToggle, monitorToggle, agcToggle, noiseToggle, btToggle, floatToggle, recordBtn;
     private final List<TextView> presetButtons = new ArrayList<>();
@@ -121,14 +122,15 @@ public class RealtimeVoiceActivity extends BaseActivity {
         scroll.addView(root);
 
         root.addView(UiKit.header(this, "VOICE INJECT", "实时变声器",
-                "Shizuku 免 root · 把变声后的声音写进微信/QQ/游戏的麦克风。第二版加入 RVC 音色导入与本地推理。"));
+                "按顺序：授权 Shizuku → 选注入目标 → 调音色/模式 → 开始变声。把处理后的声音写进微信、QQ 或游戏的麦克风。"));
 
+        // 顺序按真实操作链路排：状态与开始 → 授权 → 目标 → 音色/模式 → RVC 进阶 → 运行选项 → 说明
         root.addView(statusPanel(), block(12));
-        root.addView(rvcPanel(), block(12));
-        root.addView(presetPanel(), block(12));
-        root.addView(targetPanel(), block(12));
-        root.addView(controlPanel(), block(12));
         root.addView(shizukuPanel(), block(12));
+        root.addView(targetPanel(), block(12));
+        root.addView(presetPanel(), block(12));
+        root.addView(rvcPanel(), block(12));
+        root.addView(controlPanel(), block(12));
         root.addView(notePanel(), block(12));
 
         setContentView(scroll);
@@ -169,13 +171,18 @@ public class RealtimeVoiceActivity extends BaseActivity {
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 5));
         llp.topMargin = UiKit.dp(this, 10);
         p.addView(levelBar, llp);
+
+        startBtn = UiKit.button(this, "开始变声", true, this::toggleSession);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 50));
+        slp.topMargin = UiKit.dp(this, 12);
+        p.addView(startBtn, slp);
         return p;
     }
 
     private LinearLayout rvcPanel() {
         LinearLayout p = UiKit.panel(this);
         TextView title = new TextView(this);
-        title.setText("RVC 音色（AI 变声）");
+        title.setText("进阶 · RVC 音色（AI 变声）");
         title.setTextSize(15);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -194,31 +201,10 @@ public class RealtimeVoiceActivity extends BaseActivity {
         rvcModelText.setPadding(0, UiKit.dp(this, 8), 0, 0);
         p.addView(rvcModelText);
 
-        LinearLayout modelRow = new LinearLayout(this);
-        modelRow.setOrientation(LinearLayout.HORIZONTAL);
-        modelRow.setPadding(0, UiKit.dp(this, 8), 0, 0);
-        TextView choose = UiKit.button(this, "选择音色", false, this::chooseRvcModel);
-        rvcDelete = UiKit.button(this, "删除当前", false, this::deleteCurrentRvcModel);
-        modelRow.addView(choose, new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1));
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1);
-        dlp.leftMargin = UiKit.dp(this, 6);
-        modelRow.addView(rvcDelete, dlp);
-        p.addView(modelRow);
-
-        LinearLayout importRow = new LinearLayout(this);
-        importRow.setOrientation(LinearLayout.HORIZONTAL);
-        importRow.setPadding(0, UiKit.dp(this, 8), 0, 0);
-        TextView addPth = UiKit.button(this, "导入 .pth 音色", false, () -> openRvcFile(REQ_RVC_PTH, "选择 RVC .pth 模型"));
-        TextView addIndex = UiKit.button(this, "给当前加 .index", false, () -> openRvcFile(REQ_RVC_INDEX, "选择 .index 索引"));
-        importRow.addView(addPth, new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1));
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1);
-        ilp.leftMargin = UiKit.dp(this, 6);
-        importRow.addView(addIndex, ilp);
-        p.addView(importRow);
-
+        p.addView(sectionLabel("1. 基础模型"));
         LinearLayout baseRow = new LinearLayout(this);
         baseRow.setOrientation(LinearLayout.HORIZONTAL);
-        baseRow.setPadding(0, UiKit.dp(this, 8), 0, 0);
+        baseRow.setPadding(0, UiKit.dp(this, 6), 0, 0);
         rvcDownload = UiKit.button(this, "下载基础模型 232MB", false, this::downloadRvcBase);
         TextView importBase = UiKit.button(this, "导入基础包", false, () -> openRvcFile(REQ_RVC_BASE, "选择 rvc-base.zip"));
         baseRow.addView(rvcDownload, new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1));
@@ -230,18 +216,37 @@ public class RealtimeVoiceActivity extends BaseActivity {
         TextView sample = UiKit.button(this, "下载示例女声 VCTK（53MB，Apache-2.0）", false,
                 this::downloadRvcSample);
         LinearLayout.LayoutParams smp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 40));
-        smp.topMargin = UiKit.dp(this, 8);
+        smp.topMargin = UiKit.dp(this, 6);
         p.addView(sample, smp);
 
-        rvcToggle = makeToggle("RVC 音色 关", v -> toggleRvc());
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 36));
-        tlp.topMargin = UiKit.dp(this, 10);
-        p.addView(rvcToggle, tlp);
+        p.addView(sectionLabel("2. 音色模型"));
+        LinearLayout modelRow = new LinearLayout(this);
+        modelRow.setOrientation(LinearLayout.HORIZONTAL);
+        modelRow.setPadding(0, UiKit.dp(this, 6), 0, 0);
+        TextView choose = UiKit.button(this, "选择音色", false, this::chooseRvcModel);
+        rvcDelete = UiKit.button(this, "删除当前", false, this::deleteCurrentRvcModel);
+        modelRow.addView(choose, new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1);
+        dlp.leftMargin = UiKit.dp(this, 6);
+        modelRow.addView(rvcDelete, dlp);
+        p.addView(modelRow);
 
+        LinearLayout importRow = new LinearLayout(this);
+        importRow.setOrientation(LinearLayout.HORIZONTAL);
+        importRow.setPadding(0, UiKit.dp(this, 6), 0, 0);
+        TextView addPth = UiKit.button(this, "导入 .pth 音色", false, () -> openRvcFile(REQ_RVC_PTH, "选择 RVC .pth 模型"));
+        TextView addIndex = UiKit.button(this, "给当前加 .index", false, () -> openRvcFile(REQ_RVC_INDEX, "选择 .index 索引"));
+        importRow.addView(addPth, new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1);
+        ilp.leftMargin = UiKit.dp(this, 6);
+        importRow.addView(addIndex, ilp);
+        p.addView(importRow);
+
+        p.addView(sectionLabel("3. RVC 参数"));
         rvcPitchLabel = new TextView(this);
         rvcPitchLabel.setTextSize(11);
         rvcPitchLabel.setTextColor(Tools.subTextColor(this));
-        rvcPitchLabel.setPadding(0, UiKit.dp(this, 10), 0, 0);
+        rvcPitchLabel.setPadding(0, UiKit.dp(this, 6), 0, 0);
         p.addView(rvcPitchLabel);
 
         rvcPitchBar = new SeekBar(this);
@@ -272,6 +277,16 @@ public class RealtimeVoiceActivity extends BaseActivity {
         });
         p.addView(rvcIndexBar, new LinearLayout.LayoutParams(-1, -2));
         return p;
+    }
+
+    private TextView sectionLabel(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(12);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setTextColor(Tools.accentColor(this));
+        t.setPadding(0, UiKit.dp(this, 14), 0, 0);
+        return t;
     }
 
     private void toggleRvc() {
@@ -496,6 +511,10 @@ public class RealtimeVoiceActivity extends BaseActivity {
             rvcToggle.setTextColor(rvcEnabled ? 0xFFFFFFFF : Tools.textColor(this));
         }
         if (rvcDelete != null) rvcDelete.setEnabled(m != null);
+        if (presetBody != null) {
+            // RVC 模式只保留上方模式开关，普通音色/音高滑杆收起，避免同一页两套音色参数互相干扰。
+            presetBody.setVisibility(rvcEnabled ? android.view.View.GONE : android.view.View.VISIBLE);
+        }
         updateRvcLabels();
     }
 
@@ -514,11 +533,28 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private LinearLayout presetPanel() {
         LinearLayout p = UiKit.panel(this);
         TextView title = new TextView(this);
-        title.setText("音色");
+        title.setText("第三步 · 音色与模式");
         title.setTextSize(15);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
         p.addView(title);
+
+        TextView modeHint = new TextView(this);
+        modeHint.setText("普通变声延迟低，适合游戏/语音；RVC 音色更自然，但延迟约 0.4–0.8 秒。");
+        modeHint.setTextSize(11);
+        modeHint.setTextColor(Tools.subTextColor(this));
+        modeHint.setLineSpacing(UiKit.dp(this, 2), 1f);
+        modeHint.setPadding(0, UiKit.dp(this, 6), 0, 0);
+        p.addView(modeHint);
+
+        rvcToggle = makeToggle("RVC 音色 关", v -> toggleRvc());
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 38));
+        tlp.topMargin = UiKit.dp(this, 10);
+        p.addView(rvcToggle, tlp);
+
+        presetBody = new LinearLayout(this);
+        presetBody.setOrientation(LinearLayout.VERTICAL);
+        p.addView(presetBody, new LinearLayout.LayoutParams(-1, -2));
 
         for (int row = 0; row < 2; row++) {
             LinearLayout line = new LinearLayout(this);
@@ -539,14 +575,14 @@ public class RealtimeVoiceActivity extends BaseActivity {
             }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
             lp.topMargin = UiKit.dp(this, row == 0 ? 10 : 6);
-            p.addView(line, lp);
+            presetBody.addView(line, lp);
         }
 
         pitchLabel = new TextView(this);
         pitchLabel.setTextSize(11);
         pitchLabel.setTextColor(Tools.subTextColor(this));
         pitchLabel.setPadding(0, UiKit.dp(this, 12), 0, 0);
-        p.addView(pitchLabel);
+        presetBody.addView(pitchLabel);
 
         pitchBar = new SeekBar(this);
         pitchBar.setMax(150);
@@ -564,7 +600,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
             @Override public void onStartTrackingTouch(SeekBar sb) {}
             @Override public void onStopTrackingTouch(SeekBar sb) {}
         });
-        p.addView(pitchBar, new LinearLayout.LayoutParams(-1, -2));
+        presetBody.addView(pitchBar, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout toggles = new LinearLayout(this);
         toggles.setOrientation(LinearLayout.HORIZONTAL);
@@ -585,7 +621,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 34), 1);
         mlp.leftMargin = UiKit.dp(this, 6);
         toggles.addView(monitorToggle, mlp);
-        p.addView(toggles);
+        presetBody.addView(toggles);
 
         LinearLayout toggles2 = new LinearLayout(this);
         toggles2.setOrientation(LinearLayout.HORIZONTAL);
@@ -606,14 +642,14 @@ public class RealtimeVoiceActivity extends BaseActivity {
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 34), 1);
         nlp.leftMargin = UiKit.dp(this, 6);
         toggles2.addView(noiseToggle, nlp);
-        p.addView(toggles2);
+        presetBody.addView(toggles2);
         return p;
     }
 
     private LinearLayout targetPanel() {
         LinearLayout p = UiKit.panel(this);
         TextView title = new TextView(this);
-        title.setText("注入目标");
+        title.setText("第二步 · 注入目标");
         title.setTextSize(15);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -648,7 +684,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private LinearLayout controlPanel() {
         LinearLayout p = UiKit.panel(this);
         TextView title = new TextView(this);
-        title.setText("运行控制");
+        title.setText("运行选项 · 录音 / 悬浮窗");
         title.setTextSize(15);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -675,11 +711,6 @@ public class RealtimeVoiceActivity extends BaseActivity {
         toggles.addView(floatToggle, flp);
         p.addView(toggles);
 
-        startBtn = UiKit.button(this, "开始变声", true, this::toggleSession);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 50));
-        slp.topMargin = UiKit.dp(this, 12);
-        p.addView(startBtn, slp);
-
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setPadding(0, UiKit.dp(this, 10), 0, 0);
@@ -702,7 +733,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private LinearLayout shizukuPanel() {
         LinearLayout p = UiKit.panel(this);
         TextView title = new TextView(this);
-        title.setText("Shizuku 免 root 授权");
+        title.setText("第一步 · Shizuku 授权");
         title.setTextSize(15);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -727,7 +758,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private LinearLayout notePanel() {
         LinearLayout p = UiKit.panel(this);
         TextView t = new TextView(this);
-        t.setText("使用顺序：先授权 Shizuku → 选目标 App → 开始变声 → 打开微信/QQ 的语音或通话页面说话。"
+        t.setText("使用顺序：先在第一步完成 Shizuku 授权 → 第二步勾选目标 App → 第三步调普通音色或打开 RVC → 回到顶部点开始变声 → 打开微信/QQ 的语音或通话页面说话。"
                 + "目标 App 如果已经在通话中，先挂断重开，让它重新拿麦克风。\n\n"
                 + "第二版加入 RVC 本地推理：需先下载约 232MB 基础模型，再导入你有权使用的 .pth 音色。"
                 + "普通变声已做低延迟直通与 40ms 采集缓冲，原声/电音几乎无额外延迟；变调约 40–50ms。"
