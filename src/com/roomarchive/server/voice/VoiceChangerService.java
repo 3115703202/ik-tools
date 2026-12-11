@@ -48,6 +48,11 @@ public class VoiceChangerService extends Service {
     private VoiceFloatWindow floating;
     private volatile boolean starting;
     private volatile boolean started;
+    private final Runnable connectTimeout = () -> {
+        if (starting && !started) {
+            fail("注入服务连接超时：请确认 Shizuku 仍在运行，关闭再打开 IK 的授权开关后重试");
+        }
+    };
     private int[] lastUids = new int[0];
     private boolean foregroundStarted;
     private boolean failed;
@@ -197,11 +202,15 @@ public class VoiceChangerService extends Service {
             }
         });
         injector.connect();
+        if (failed || !starting) return;
+        main.removeCallbacks(connectTimeout);
+        main.postDelayed(connectTimeout, 5000);
         VoiceState.publish("正在启动 shell 注入服务…");
     }
 
     private void startInjecting(VoiceConfig cfg) {
         if (!starting || started) return;
+        main.removeCallbacks(connectTimeout);
         lastUids = cfg.targetUids.clone();
         String err = injector.start(cfg.targetUids, VoiceEngine.SR, 1);
         if (err != null) {
@@ -311,6 +320,7 @@ public class VoiceChangerService extends Service {
     }
 
     private void fail(String msg) {
+        main.removeCallbacks(connectTimeout);
         failed = true;
         starting = false;
         started = false;
@@ -336,6 +346,7 @@ public class VoiceChangerService extends Service {
     }
 
     private void shutdown(boolean stopSelf) {
+        main.removeCallbacks(connectTimeout);
         starting = false;
         started = false;
         VoiceState.starting = false;
