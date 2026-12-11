@@ -304,7 +304,7 @@ body[data-puzzle="gear"] #progressPill,body[data-puzzle="pyra"] #progressPill{mi
   <header class="topbar">
     <div>
       <h1>魔方模拟器 <span class="ver" id="orderBadge">3×3</span></h1>
-      <p class="sub">二阶 / 三阶 / 四阶 / 五阶 · 齿轮 · 金字塔 · 全阶拍照 · 公式打乱 · 计时 · 3D 动画 · 插件 v1.3.0</p>
+      <p class="sub">二阶 / 三阶 / 四阶 / 五阶 · 齿轮 · 金字塔 · 全阶拍照 · 公式打乱 · 计时 · 3D 动画 · 插件 v1.4.0</p>
     </div>
     <div class="top-right">
       <div class="progress-pill" id="progressPill">已填 6/54</div>
@@ -2566,7 +2566,10 @@ const MOVE_BASE = {
   R: { axis: 'x', layer: 1, sign: -1, label: '右层' },
   L: { axis: 'x', layer: -1, sign: 1, label: '左层' },
   F: { axis: 'z', layer: 1, sign: -1, label: '前层' },
-  B: { axis: 'z', layer: -1, sign: 1, label: '后层' }
+  B: { axis: 'z', layer: -1, sign: 1, label: '后层' },
+  M: { axis: 'x', layer: 0, sign: 1, label: '中层 M' },
+  E: { axis: 'y', layer: 0, sign: 1, label: '中层 E' },
+  S: { axis: 'z', layer: 0, sign: 1, label: '中层 S' }
 };
 function initFaceBases(n) {
   const area = n * n;
@@ -3291,6 +3294,7 @@ function parseMove(move) {
     if (!m) return null;
     return { face, depth: Number(m[1]), suffix: m[2] || '' };
   }
+  if (/^2[+-]$/.test(rest)) return { face, depth: 0, suffix: '2', gearSign: rest[1] };
   if (!/^[2']?$/.test(rest)) return null;
   return { face, depth: 0, suffix: rest };
 }
@@ -3392,6 +3396,10 @@ function moveForTurn(face) {
 async function manualTurn(move) {
   const parsed = parseMove(move);
   if (!parsed || !MOVE_BASE[parsed.face]) return;
+  if (state.puzzle !== 'gear' && /^[MES]/.test(String(move).trim())) {
+    showToast('中层联动只在齿轮魔方中启用');
+    return;
+  }
   if (state.playing || state.moveBusy) {
     showToast('动画进行中，先暂停或等它走完');
     return;
@@ -4689,7 +4697,7 @@ function boot() {
 
 
 /* ===== CUBE 1.1 PATCH ===== */
-let CUBE_VER = '1.3.0';
+let CUBE_VER = '1.4.0';
 const CUBE_STATE_KEY = 'ik_cube_state_v2';
 let cubeSaveTimer = null;
 let cubeSaveReady = false;
@@ -4900,7 +4908,7 @@ window.__cubeDebug = {
 };
 
 /* ===== CUBE 1.2 PATCH ===== */
-CUBE_VER = '1.3.0';
+CUBE_VER = '1.4.0';
 
 /* ---- 计时与最佳成绩 ---- */
 const TIMER_KEY = 'ik_cube_timer_best_v1';
@@ -6124,6 +6132,31 @@ async function ikGearRedo() {
   }
 }
 
+/* ---------- 齿轮移动包装 ---------- */
+const ikBaseDoMoveGear = doMove;
+doMove = async function (move, duration = 360) {
+  if (state.puzzle === 'gear' && /^[URFDLB]2[+-]$/.test(String(move))) {
+    return ikGearDoMove(move, duration);
+  }
+  return ikBaseDoMoveGear(move, duration);
+};
+const ikBaseInvertGear = invertMove;
+invertMove = function (move) {
+  if (/^[URFDLB]2[+-]$/.test(String(move))) {
+    return String(move).slice(0, -1) + (String(move).endsWith('+') ? '-' : '+');
+  }
+  return ikBaseInvertGear(move);
+};
+const ikBaseMoveLabelGear = moveLabel;
+moveLabel = function (move) {
+  const m = /^([URFDLB])2([+-])$/.exec(String(move));
+  if (m) {
+    const partner = { U: 'E', D: 'E', R: 'M', L: 'M', F: 'S', B: 'S' }[m[1]];
+    return { title: m[1] + '2', label: (MOVE_BASE[m[1]] || {}).label + ' · 联动 ' + partner, how: m[2] === '+' ? '正向' : '反向' };
+  }
+  return ikBaseMoveLabelGear(move);
+};
+
 /* ---------- 模式切换 ---------- */
 function ikRestoreCubeSnapshot() {
   const snap = IK_SPECIAL.snapCube;
@@ -6199,7 +6232,7 @@ function ikSetPuzzle(mode, silent) {
   updateProgress();
   updateHistoryButtons();
   if (state.puzzle === 'gear') {
-    setStatus('齿轮魔方：每次只能转 180°。点 U/R/F/D/L/B 转对应层；打乱和还原都按 180° 记录。', 'ok');
+    setStatus('齿轮联动：点 U/R/F/D/L/B 转外层 180°，相邻中层会自动跟转 90°，棱齿自转 60°。', 'ok');
   } else if (state.puzzle === 'pyra') {
     setStatus('金字塔魔方：U/L/R/B 转整层，u/l/r/b 只拧角尖；四面各自同色即完成。', 'ok');
   } else {
@@ -6235,11 +6268,11 @@ function ikSyncPuzzleUI() {
       : (gear ? '拖动旋转视角 · 只能 180° · 下方按钮转对应层' : '拖动旋转 · 点贴纸上色 · 长按弹色板 · 下方可手动转层');
   }
   const saveHint = $('saveHint');
-  if (saveHint && special) saveHint.textContent = pyra ? '金字塔记录不写入标准魔方存档；切回标准会恢复原进度。' : '齿轮魔方单独记录；切回标准会恢复原进度。';
+  if (saveHint && special) saveHint.textContent = pyra ? '金字塔记录不写入标准魔方存档；切回标准会恢复原进度。' : '齿轮联动单独记录；切回标准会恢复原进度。';
   const turnHint = $('turnHint');
   if (turnHint) {
     if (pyra) turnHint.textContent = 'U/L/R/B 转整层，u/l/r/b 只拧角尖；带撇号是反方向。';
-    else if (gear) turnHint.textContent = '齿轮魔方只能 180°：点 U/R/F/D/L/B 各转一次，没有 90°。';
+    else if (gear) turnHint.textContent = '齿轮联动：外层只转 180°，相邻中层自动跟转 90°，没有单独 90°。';
   }
   const stateLabel = $('turnState');
   if (stateLabel) stateLabel.textContent = pyra ? '轴 120°' : (gear ? '仅 180°' : TURN_MODE_TEXT[state.turnMode] || '顺 90°');
@@ -6253,11 +6286,82 @@ function ikSyncPuzzleUI() {
   updatePhotoAvailability();
 }
 
-/* ---------- 齿轮操作 ---------- */
+/* ---------- 齿轮操作：外层 180° + 相邻中层 90° 联动 ---------- */
+function ikGearParts(token) {
+  const m = /^([URFDLB])2([+-])$/.exec(String(token));
+  if (!m) return null;
+  const face = m[1];
+  const dir = m[2] === '+' ? 1 : -1;
+  const partner = { U: 'E', D: 'E', R: 'M', L: 'M', F: 'S', B: 'S' }[face];
+  const base = MOVE_BASE[face];
+  // 同一旋转方向：外层 180° 的转向决定中层 90° 的转向
+  let suffix = base.sign > 0 ? '' : "'";
+  if (dir < 0) suffix = suffix === "'" ? '' : "'";
+  return { face, dir, partner, outer: face + '2', partnerMove: partner + suffix };
+}
+function ikGearApplyFacelets(token, baseFacelets) {
+  const p = ikGearParts(token);
+  if (!p) return baseFacelets ? baseFacelets.slice() : state.facelets.slice();
+  const start = baseFacelets ? baseFacelets.slice() : state.facelets.slice();
+  return permuteFacelets(permuteFacelets(start, p.outer), p.partnerMove);
+}
+function ikGearSpinPartner(selected, angle) {
+  const spin = -Math.sign(angle) * Math.PI / 3;
+  selected.forEach(c => {
+    if (c.userData.boundaryCount !== 2) return;
+    c.children.forEach(st => {
+      if (st.userData && st.userData.gear && !st.userData.isCenter) st.rotateZ(spin);
+    });
+  });
+}
+function ikGearDoMove(token, duration = 280) {
+  const p = ikGearParts(token);
+  if (!p) return Promise.resolve();
+  const outerInfo = moveAngle(p.outer);
+  const partnerInfo = moveAngle(p.partnerMove);
+  if (!outerInfo || !partnerInfo) return Promise.resolve();
+  const before = state.facelets.slice();
+  return new Promise(resolve => {
+    const pivotA = new THREE.Group();
+    const pivotB = new THREE.Group();
+    cubeGroup.add(pivotA); cubeGroup.add(pivotB);
+    const selectedA = cubies.filter(c => c.userData[outerInfo.base.axis] === outerInfo.layer);
+    const selectedB = cubies.filter(c => c.userData[partnerInfo.base.axis] === partnerInfo.layer);
+    selectedA.forEach(c => pivotA.attach(c));
+    selectedB.forEach(c => pivotB.attach(c));
+    const start = performance.now();
+    const dur = Math.max(1, duration);
+    function frame(now) {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      pivotA.rotation[outerInfo.base.axis] = outerInfo.angle * eased;
+      pivotB.rotation[partnerInfo.base.axis] = partnerInfo.angle * eased;
+      if (t < 1) { requestAnimationFrame(frame); return; }
+      pivotA.updateMatrixWorld(true); pivotB.updateMatrixWorld(true);
+      selectedA.forEach(c => {
+        cubeGroup.attach(c);
+        c.userData = rotateCoords(c.userData, outerInfo.base.axis, outerInfo.angle);
+      });
+      selectedB.forEach(c => {
+        cubeGroup.attach(c);
+        c.userData = rotateCoords(c.userData, partnerInfo.base.axis, partnerInfo.angle);
+      });
+      cubeGroup.remove(pivotA); cubeGroup.remove(pivotB);
+      ikGearSpinPartner(selectedB, partnerInfo.angle);
+      updateStickerIdentities();
+      state.facelets = permuteFacelets(permuteFacelets(before, p.outer), p.partnerMove);
+      updateAllStickerColors();
+      updateProgress();
+      resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
 async function ikGearTurn(face) {
   if (IK_SPECIAL.gearBusy) return;
-  await manualTurn(face + '2');
+  await manualTurn(face + '2+');
 }
+
 
 /* ---------- 包装现有逻辑 ---------- */
 const ikBaseLoadRandom = loadRandom;
@@ -6272,16 +6376,16 @@ loadRandom = function () {
       let face = faces[Math.floor(Math.random() * 6)];
       while (face === last) face = faces[Math.floor(Math.random() * 6)];
       last = face;
-      seq.push(face + '2');
+      seq.push(face + '2' + (Math.random() < 0.5 ? '+' : '-'));
     }
     pushHistory();
     state.facelets = solvedFacelets(3);
     state.moveLog = [];
-    seq.forEach(m => { applyMoveToFacelets(m); state.moveLog.push(m); });
+    seq.forEach(m => { state.facelets = ikGearApplyFacelets(m); state.moveLog.push(m); });
     updateAllStickerColors();
     updateProgress();
     hideSolution();
-    setStatus('齿轮魔方已随机打乱 12 步（全部 180°），点“按操作记录还原”可原路退回。', 'ok');
+    setStatus('齿轮魔方已随机打乱 12 步：外层 180° 会联动相邻中层 90°，棱齿同时自转 60°。', 'ok');
     showToast('齿轮魔方已打乱');
     return;
   }
@@ -6330,7 +6434,7 @@ manualTurn = async function (move) {
     return;
   }
   if (state.puzzle === 'gear') {
-    move = move[0] + '2';
+    if (!/^[URFDLB]2[+-]$/.test(String(move))) move = move[0] + '2+';
   }
   await ikBaseManualTurn(move);
 };
@@ -6348,7 +6452,7 @@ updateOrderUI = function () {
   if (state.puzzle === 'gear') {
     const badge = $('orderBadge'); if (badge) badge.textContent = '齿轮';
     const solve = $('solveBtn'); if (solve) { solve.textContent = '按操作记录还原'; solve.title = '按 180° 操作记录原路退回'; }
-    const th = $('turnHint'); if (th) th.textContent = '齿轮魔方只能 180°：点 U/R/F/D/L/B 各转一次，没有 90°。';
+    const th = $('turnHint'); if (th) th.textContent = '齿轮联动：外层只转 180°，相邻中层自动跟转 90°，没有单独 90°。';
   } else if (state.puzzle === 'pyra') {
     const badge = $('orderBadge'); if (badge) badge.textContent = '金字塔';
     const solve = $('solveBtn'); if (solve) { solve.textContent = '按操作记录还原'; solve.title = '按转动记录原路退回'; }
@@ -6374,7 +6478,7 @@ handleSolve = async function () {
     if (isVisuallySolved(state.facelets)) { setStatus('齿轮魔方已经是复原态。', 'ok'); showToast('已经是复原状态'); return; }
     if (!state.moveLog.length) { setStatus('没有可回退的记录，先随机打乱或手动转层。', 'error'); return; }
     solveByHistory();
-    setStatus('齿轮魔方已生成按 180° 记录的原路还原方案，点“播放”观看。', 'ok');
+    setStatus('齿轮联动已生成原路还原方案，点“播放”观看。', 'ok');
     return;
   }
   if (state.puzzle === 'pyra') { await ikPyraSolveByHistory(); return; }
