@@ -12034,7 +12034,7 @@ function updatePpChip(){
         try{ showToast(flt ? ('已筛选：' + txt(b)) : '已恢复全部军团', 'cap'); }catch(e){}
       });
     }
-    window.setInterval(syncSummary, 900);
+    window.setInterval(syncSummary, 300);
 
     /* ---- 回到首都 ---- */
     var zoom = el('hoiZoom');
