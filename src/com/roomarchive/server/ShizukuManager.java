@@ -116,6 +116,22 @@ public class ShizukuManager {
      * 返回 AUTH_*，调用方按原因给用户可操作提示，绝不把 IllegalStateException 直接抛到 UI。
      */
     public static int ensureAuthorized(Context ctx) {
+        // 双通道兜底：只要官方 Shizuku 在、且本应用在官方那边已授权，优先切到官方 binder。
+        // 避免当前拿的是内置核心 binder、用户却在官方 Shizuku 里开了开关，最后报“未完成注册”。
+        if (isShizukuInstalled(ctx)) {
+            try {
+                IBinder official = fetchBinderFromManager(ctx);
+                if (official != null && official.pingBinder()
+                        && Shizuku.checkSelfPermissionOn(official, ctx.getPackageName())) {
+                    invalidateAuthCache();
+                    Shizuku.onBinderReceived(official, ctx.getPackageName());
+                    lastSourcePkg = SHIZUKU_PACKAGE;
+                    lastSourceAt = SystemClock.elapsedRealtime();
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "prefer official shizuku failed", t);
+            }
+        }
         ensureAttached(ctx);
         if (!isConnected()) return AUTH_NO_BINDER;
 

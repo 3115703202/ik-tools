@@ -84,6 +84,8 @@ public class App extends Application {
                 @Override
                 public void onBinderReceived() {
                     Log.d(TAG, "Shizuku binder received (listener)");
+                    // binder 可能从内置核心切到官方 Shizuku，旧的“已授权”缓存不能继续沿用。
+                    ShizukuManager.invalidateAuthCache();
                     notifyShizukuChanged();
                     autoRequestPermission();
                 }

@@ -62,8 +62,14 @@ public class VoiceEngine {
     private int ditherState = 0x1234567;
     /** 自动增益的平滑系数，避免逐块跳变产生“抽气”感。 */
     private float agcGain = 1f;
+    /** 轻噪声门：静音时把底噪压到 35%，说话时快速恢复。 */
+    private float gateGain = 1f;
     /** 普通变声是否绕过颗粒变调（原声/纯电音时省掉一整段延迟）。 */
     private boolean shifterBypassed;
+    private int savedAudioMode = AudioManager.MODE_NORMAL;
+    private boolean savedSpeakerphone;
+    private boolean savedSco;
+    private boolean audioModeChanged;
 
     public VoiceEngine(Context context, VoiceInjectClient injector, VoiceConfig config, Callback callback) {
         this.context = context.getApplicationContext();
@@ -93,7 +99,7 @@ public class VoiceEngine {
         if (running && noiseChanged) {
             applyNoiseSuppression(next.noiseSuppress);
         }
-        if (!next.autoGain) agcGain = 1f;
+        if (!next.autoGain) { agcGain = 1f; gateGain = 1f; }
         if (rvcModeChanged && running && callback != null) {
             callback.onError("切换普通变声/RVC 音色需要先停止，再重新开始");
         }
@@ -135,8 +141,8 @@ public class VoiceEngine {
                     return "RVC 启动失败：" + describe(t);
                 }
             }
-            setupAudioMode(c.bluetooth);
             AudioDeviceInfo bt = c.bluetooth ? findBluetoothInput() : null;
+            setupAudioMode(c.bluetooth && bt != null);
             int minIn = AudioRecord.getMinBufferSize(SR, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT);
             int inBuf = Math.max(minIn, CHUNK * 2 * 4); // 约 40 ms，低延迟与抗抖动折中
@@ -173,6 +179,7 @@ public class VoiceEngine {
             shifter.reset();
             shifterBypassed = false;
             agcGain = 1f;
+            gateGain = 1f;
             robotPhase = 0f;
             frameCount = 0;
             record.startRecording();
@@ -264,8 +271,18 @@ public class VoiceEngine {
                 float atk = target > agcGain ? 0.10f : 0.025f;
                 agcGain += (target - agcGain) * atk;
                 agcGain = Math.max(0.55f, Math.min(3.0f, agcGain));
-            } else if (!cfg.autoGain) {
+
+                // 轻噪声门：不硬切，只把持续底噪压到 35%，避免“微信一直开着麦克风”的沙沙声。
+                float gateTarget;
+                if (rawRms >= 0.004f) gateTarget = 1f;
+                else if (rawRms <= 0.0012f) gateTarget = 0.35f;
+                else gateTarget = 0.35f + 0.65f * (rawRms - 0.0012f) / 0.0028f;
+                float gateAtk = gateTarget > gateGain ? 0.30f : 0.06f;
+                gateGain += (gateTarget - gateGain) * gateAtk;
+                gateGain = Math.max(0.35f, Math.min(1f, gateGain));
+            } else {
                 agcGain = 1f;
+                gateGain = 1f;
             }
             float rms = 0f;
             for (int i = 0; i < CHUNK; i++) {
@@ -275,7 +292,8 @@ public class VoiceEngine {
                     if (robotPhase > Math.PI * 2) robotPhase -= (float) (Math.PI * 2);
                     v *= 0.55f + 0.45f * (float) Math.sin(robotPhase);
                 }
-                v *= gain * agcGain;
+                float outGain = Math.min(4f, gain * agcGain * gateGain);
+                v *= outGain;
                 // 软限幅，避免角色音叠加增益后爆音
                 if (v > 0.95f) v = 0.95f + (v - 0.95f) / (1f + (v - 0.95f) * 18f);
                 if (v < -0.95f) v = -0.95f + (v + 0.95f) / (1f - (v + 0.95f) * 18f);
@@ -362,8 +380,9 @@ public class VoiceEngine {
         int minOut = AudioTrack.getMinBufferSize(SR, AudioFormat.CHANNEL_OUT_MONO,
                 AudioFormat.ENCODING_PCM_16BIT);
         int outBuf = Math.max(minOut, CHUNK * 2 * 8);
+        int usage = bt != null ? AudioAttributes.USAGE_VOICE_COMMUNICATION : AudioAttributes.USAGE_MEDIA;
         AudioAttributes attrs = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                .setUsage(usage)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build();
         AudioTrack.Builder tb = new AudioTrack.Builder()
@@ -391,25 +410,32 @@ public class VoiceEngine {
         try {
             AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return;
+            // 只有蓝牙 SCO 才需要改通话模式。普通变声不再强制 MODE_IN_COMMUNICATION，
+            // 否则游戏/微信的外放会被系统切到听筒，用户会以为“变声器把声音弄没了”。
+            if (!bluetooth) return;
+            savedAudioMode = am.getMode();
+            savedSpeakerphone = am.isSpeakerphoneOn();
+            savedSco = am.isBluetoothScoOn();
+            audioModeChanged = true;
             am.setMode(AudioManager.MODE_IN_COMMUNICATION);
             am.setSpeakerphoneOn(false);
-            if (bluetooth) {
-                try { am.startBluetoothSco(); } catch (Throwable ignored) {}
-                try { am.setBluetoothScoOn(true); } catch (Throwable ignored) {}
-                try { Thread.sleep(350); } catch (InterruptedException ignored) {}
-            }
+            try { am.startBluetoothSco(); } catch (Throwable ignored) {}
+            try { am.setBluetoothScoOn(true); } catch (Throwable ignored) {}
+            try { Thread.sleep(350); } catch (InterruptedException ignored) {}
         } catch (Throwable ignored) {
         }
     }
 
     private void restoreAudioMode() {
+        if (!audioModeChanged) return;
+        audioModeChanged = false;
         try {
             AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return;
             try { am.stopBluetoothSco(); } catch (Throwable ignored) {}
-            try { am.setBluetoothScoOn(false); } catch (Throwable ignored) {}
-            am.setMode(AudioManager.MODE_NORMAL);
-            am.setSpeakerphoneOn(false);
+            try { am.setBluetoothScoOn(savedSco); } catch (Throwable ignored) {}
+            am.setMode(savedAudioMode);
+            am.setSpeakerphoneOn(savedSpeakerphone);
         } catch (Throwable ignored) {
         }
     }
