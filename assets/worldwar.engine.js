@@ -718,6 +718,7 @@
               if (nr && nr.rt >= 0 && nr.path && nr.path.length) {
                 a.rpath = nr.path.slice(); a.rpi = 0; a.rtx = nr.lon; a.rty = nr.lat;
                 a.rt = nr.rt; a.rto = nr.name; a.rtr = (a.rtr || 0) + 1; a.rnew = true;
+                if (nr.path.length && world.feats[nr.path[0]] && world.feats[nr.path[0]].own === a.owner) a.tf = nr.path[0];
                 rp = a.rpath;
                 var nf0 = world.feats[rp[0]];
                 if (nf0 && nf0.own === a.owner) wp = [nf0.c[0], nf0.c[1]];
@@ -733,7 +734,7 @@
         var dc = distLonLat([a.lon, a.lat], rt);
         var arrive = (wp || (a.rtx != null && a.rty != null)) ? 0.5 : 1.2;
         if (dc < arrive) {
-          if (wp && a.rpi < rp.length - 1) { a.rpi++; return; }
+          if (wp && a.rpi < rp.length - 1) { a.tf = rp[a.rpi]; a.rpi++; return; }
           if (a.rt != null && a.rt >= 0 && world.feats[a.rt]) a.tf = a.rt;
           else a.tf = -1;
           a.retreat = false; a.rtx = null; a.rty = null; a.rt = -1; a.rto = '';
