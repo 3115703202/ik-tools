@@ -50,6 +50,7 @@ import androidx.core.graphics.drawable.toBitmap
 import com.roomarchive.server.Brand
 import com.roomarchive.server.Icons as ServerIcons
 import com.roomarchive.server.R
+import dev.chrisbanes.haze.HazeState
 
 /** 首页：顶栏 → 搜索胶囊 → 188dp 液态玻璃主视觉 → 2×2 常用大卡 → 全部服务 → 全部工具 CTA */
 @Composable
@@ -58,6 +59,7 @@ fun HomeScreen(
     onAllTools: () -> Unit,
     onSearch: () -> Unit,
     onOpenMine: () -> Unit,
+    hazeState: HazeState,
     lastTool: ToolItem? = null
 ) {
     val ctx = LocalContext.current
@@ -101,6 +103,7 @@ fun HomeScreen(
             GlassCard(
                 shape = PillShape,
                 onClick = onSearch,
+                hazeState = hazeState,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
