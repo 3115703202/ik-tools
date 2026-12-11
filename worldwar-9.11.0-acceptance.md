@@ -3,7 +3,10 @@
 ## 交付物
 
 - 插件包：`worldwar-9.11.0.zip`
-- 包内 6 个文件：`worldwar.html` 与 5 个依赖脚本
+- 大小：672,864 字节
+- MD5：`e39e1f2b10675658850a6eb67f87c599`
+- SHA-256：`034d54234d6ffe1a443f7e2d750c807fcf98f46f743caeb423d5002c252ebca2`
+- 包内 6 个文件：`worldwar.html` 705,129 字节，与 5 个依赖脚本
 - 只改 `worldwar.html`，其余 5 个与 9.10 一致
 
 ## 版本
