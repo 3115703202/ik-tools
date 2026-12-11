@@ -5122,8 +5122,7 @@ function buildTab(me){
     /* 补给告急 */
     var supRows = myArmies0.map(function(a){
       var sp = (window.W82 && W82.supplyOf) ? W82.supplyOf(world, a) : { v: 1, cut: false, why: '补给正常' };
-      var safe = (sp.cut && window.W82 && W82.safeRetreat) ? W82.safeRetreat(world, a) : null;
-      return { a: a, sp: sp, safe: safe };
+      return { a: a, sp: sp, safe: null };
     });
     var cutN = supRows.filter(function(x){ return x.sp.cut; }).length;
     var retreatN = supRows.filter(function(x){ return x.sp.cut && x.a.retreat; }).length;
@@ -5131,13 +5130,15 @@ function buildTab(me){
     var lowN = supRows.filter(function(x){ return !x.sp.cut && x.sp.v < .5; }).length;
     var badRows = supRows.filter(function(x){ return x.sp.cut || x.sp.v < .5; })
       .sort(function(a,b){ var ca = a.sp.cut ? (a.a.retreat ? 0.5 : 0) : 1, cb = b.sp.cut ? (b.a.retreat ? 0.5 : 0) : 1; return ca - cb || a.sp.v - b.sp.v; }).slice(0,3);
+    badRows.forEach(function(x){ if(x.sp.cut && window.W82 && W82.safeRetreat) x.safe = W82.safeRetreat(world, x.a); });
     var badHtml = badRows.map(function(x){
       var pctv = Math.round(x.sp.v * 100);
       var tgt = '';
       if(x.sp.cut){
+        var hopTxt = (x.safe && x.safe.land && x.safe.hops >= 0) ? (' · ' + x.safe.hops + ' 省') : '';
         tgt = x.a.retreat
-          ? (' · 回撤中 → ' + ((window.W82 && W82.retreatName) ? W82.retreatName(world, x.a) : '首都'))
-          : (x.safe ? (' · 目标 ' + x.safe.name) : ' · 目标 首都');
+          ? (' · 回撤中 → ' + ((window.W82 && W82.retreatName) ? W82.retreatName(world, x.a) : '首都') + hopTxt)
+          : (x.safe ? (' · 目标 ' + x.safe.name + hopTxt) : ' · 目标 首都');
       }
       var tag = x.sp.cut ? ('断补' + tgt + ' · ' + x.sp.why) : ('补给 ' + pctv + '% · ' + x.sp.why);
       return '<div class="mut">军团 ' + x.a.id + ' · ' + hoiEsc(x.sp.z || '—') + ' · ' + tag + '</div>';
@@ -5150,7 +5151,7 @@ function buildTab(me){
           '</div>' + badHtml +
           (cutNeed ? '<div class="brow"><button class="btnx pri" data-a="supretreat">断补军团回撤 · ' + cutNeed + ' 支</button></div>' : '') +
           (retreatN ? '<div class="mut">已下令 ' + retreatN + ' 支断补军团回撤，移动完成前仍会显示断补。</div>' : '') +
-          '<p class="mut">' + (cutNeed ? '断补军团失去本土补给，自动补员会跳过；回撤优先选最近的 ≥50% 补给省，没有安全省才回首都。' : '') + (lowN ? '低补给军团仍可自动补员，但按补给比例限速。' : '') + '</p>'
+          '<p class="mut">' + (cutNeed ? '断补军团失去本土补给，自动补员会跳过；回撤沿本国省邻接选最近的安全省，不穿过断补/被围省，没有陆上路线才回首都。' : '') + (lowN ? '低补给军团仍可自动补员，但按补给比例限速。' : '') + '</p>'
         : '<p class="mut">全部军团补给正常（≥50%），暂无断补。</p>');
 
     /* 连续前线 */
@@ -5508,10 +5509,12 @@ document.getElementById('sysBody').addEventListener('click', function(e){
         var tg = (window.W82 && W82.safeRetreat) ? W82.safeRetreat(world, ar) : null;
         if(tg && tg.rt >= 0){
           ar.rtx = tg.lon; ar.rty = tg.lat; ar.rt = tg.rt; ar.rto = tg.name;
-          if(dests.indexOf(tg.name) < 0) dests.push(tg.name);
+          var dlab = tg.name + (tg.land && tg.hops > 0 ? '（' + tg.hops + ' 省）' : '');
+          if(dests.indexOf(dlab) < 0) dests.push(dlab);
         } else {
           ar.rtx = null; ar.rty = null; ar.rt = -1; ar.rto = tg ? tg.name : '首都';
-          if(tg && dests.indexOf(tg.name) < 0) dests.push(tg.name);
+          var dlab2 = tg ? tg.name : '首都';
+          if(dests.indexOf(dlab2) < 0) dests.push(dlab2);
         }
         ar.retreat = true; ar.siege = 0;
       });
@@ -10046,21 +10049,53 @@ function updatePpChip(){
   function safeRetreat(w, a) {
     var me = w.nations[a.owner];
     if (!me) return null;
-    var best = null, bd = 1e9;
-    for (var i = 0; i < w.feats.length; i++) {
-      var f = w.feats[i];
-      if (f.own !== a.owner || f.i === a.tf) continue;
-      if (f._cut || f._enc) continue;
-      var sup = f.sup == null ? 1 : f.sup;
-      if (sup < .5) continue;
-      var dx = f.c[0] - a.lon; if (dx > 180) dx -= 360; if (dx < -180) dx += 360;
-      dx *= Math.cos(((a.lat + f.c[1]) / 2) * Math.PI / 180);
-      var dy = f.c[1] - a.lat;
-      var d = dx * dx + dy * dy;
-      if (d < bd) { bd = d; best = f; }
+    // 9.4：沿本国省邻接选路，优先保证“陆路可达”，不再按直线距离跨敌省/跨海选点
+    var here = provinceOf(w, a);
+    var start = here;
+    if (!start || start.own !== a.owner) {
+      var sd = 1e9;
+      for (var si = 0; si < w.feats.length; si++) {
+        var sf = w.feats[si];
+        if (sf.own !== a.owner) continue;
+        var sdx = sf.c[0] - a.lon; if (sdx > 180) sdx -= 360; if (sdx < -180) sdx += 360;
+        var sdy = sf.c[1] - a.lat;
+        var sdd = sdx * sdx + sdy * sdy;
+        if (sdd < sd) { sd = sdd; start = sf; }
+      }
     }
-    if (best) return { lon: best.c[0], lat: best.c[1], rt: best.i, name: best.z || ('省 ' + best.i) };
-    if (me.capital) return { lon: me.capital[0], lat: me.capital[1], rt: -1, name: '首都（无安全省）' };
+    if (start) {
+      var q = [start.i], seen = {}, prev = {};
+      seen[start.i] = 1;
+      var best = null, bestHops = 1e9, bestD = 1e9;
+      for (var head = 0; head < q.length; head++) {
+        var cur = q[head], cf = w.feats[cur];
+        var sup = cf.sup == null ? 1 : cf.sup;
+        if (cur !== a.tf && !cf._cut && !cf._enc && sup >= .5) {
+          var hops = 0, pp = cur;
+          while (pp != null && pp !== start.i) { hops++; pp = prev[pp]; }
+          var dx = cf.c[0] - a.lon; if (dx > 180) dx -= 360; if (dx < -180) dx += 360;
+          dx *= Math.cos(((a.lat + cf.c[1]) / 2) * Math.PI / 180);
+          var dy = cf.c[1] - a.lat;
+          var dd = dx * dx + dy * dy;
+          if (hops < bestHops || (hops === bestHops && dd < bestD)) {
+            best = cf; bestHops = hops; bestD = dd;
+          }
+        }
+        var nb = (w.adjP && w.adjP[cur]) || [];
+        for (var ni = 0; ni < nb.length; ni++) {
+          var nx = nb[ni], nf = w.feats[nx];
+          if (!nf || nf.own !== a.owner || seen[nx]) continue;
+          if (nx !== start.i && (nf._cut || nf._enc)) continue; // 不穿过断补/被围省
+          seen[nx] = 1; prev[nx] = cur; q.push(nx);
+        }
+      }
+      if (best) {
+        var path = [], pp2 = best.i;
+        while (pp2 != null) { path.unshift(pp2); if (pp2 === start.i) break; pp2 = prev[pp2]; }
+        return { lon: best.c[0], lat: best.c[1], rt: best.i, name: best.z || ('省 ' + best.i), path: path, hops: bestHops, land: true };
+      }
+    }
+    if (me.capital) return { lon: me.capital[0], lat: me.capital[1], rt: -1, name: '首都（无陆上路线）', path: [], hops: -1, land: false };
     return null;
   }
   W82.safeRetreat = safeRetreat;
@@ -11421,9 +11456,9 @@ function updatePpChip(){
   console.log('[WW] 8.5.0 flow & battle readability loaded · ' + W85.items.length + ' items · single frame chain');
 })();
 
-/* ================= 9.3 安全回撤与回撤筛选 ================= */
+/* ================= 9.4 陆路回撤路线与路程提示 ================= */
 (function(){
-  var VERSION = '9.3.0';
+  var VERSION = '9.4.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11471,7 +11506,12 @@ function updatePpChip(){
       '回撤目标坐标与省份索引写入存档，读档后继续向同一目标撤',
       '新增「回撤」状态筛选，右侧作战序列可直接筛出正在撤退的军团',
       '引擎支持自定义回撤坐标，抵达目标 0.5° 内停止并清除目标',
-      '没有安全省时才回首都，并在目标名后标注「无安全省」'
+      '没有安全省时才回首都，并在目标名后标注「无安全省」',
+      '9.4 回撤改为沿本国省邻接选路，不再按直线距离跨敌省、跨海选点',
+      '回撤路径不穿过断补省和被围省，避免撤进另一个口袋',
+      '告急卡显示目标省的陆路路程，例如「目标 捷克·西 · 2 省」',
+      '没有陆上安全路线时回首都，并标注「首都（无陆上路线）」',
+      '岛屿、飞地或邻接断开时不再假装直线可达，提示无陆上路线'
     ]
   };
 
@@ -11500,7 +11540,7 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 9.3.0 safe retreat routing & retreat filter loaded · ' + W86.items.length + ' items');
+  console.log('[WW] 9.4.0 land route retreat & hop display loaded · ' + W86.items.length + ' items');
 })();
 
 
