@@ -1863,7 +1863,7 @@ body.hoi-war #hoiWar{ display:flex; }
   </nav>
 
   <aside id="hoiOut" aria-label="作战序列">
-    <div id="hoiOutHead"><b>作战序列</b><select id="hoiStateFilter" class="hoi-mini" aria-label="按状态筛选"><option value="">全部</option><option value="war">交战</option><option value="siege">围城</option><option value="move">行军</option><option value="idle">驻防</option><option value="low">欠编</option><option value="sup">断补</option></select><span id="hoiOutCount">0 支</span><button id="hoiRightToggle" type="button" aria-label="收起右侧作战序列" data-tip="收起侧栏|点一下收起右侧作战序列，只留「作战序列」标签；再点展开。" data-hoi-side="right">›</button></div>
+    <div id="hoiOutHead"><b>作战序列</b><select id="hoiStateFilter" class="hoi-mini" aria-label="按状态筛选"><option value="">全部</option><option value="war">交战</option><option value="siege">围城</option><option value="move">行军</option><option value="idle">驻防</option><option value="low">欠编</option><option value="slow">低补给</option><option value="sup">断补</option></select><span id="hoiOutCount">0 支</span><button id="hoiRightToggle" type="button" aria-label="收起右侧作战序列" data-tip="收起侧栏|点一下收起右侧作战序列，只留「作战序列」标签；再点展开。" data-hoi-side="right">›</button></div>
     <div id="hoiOutTabs">
       <button type="button" class="on" data-hoi-filter="army">陆军</button>
       <button type="button" data-hoi-filter="navy">海军</button>
@@ -5120,12 +5120,27 @@ function buildTab(me){
       '<p class="mut">断补和补给低于 25% 的军团不会自动补员；25%–100% 按补给比例限制单次补员，避免把兵员送进包围圈。</p>';
 
     /* 补给告急 */
-    var supRows = myArmies0.map(function(a){ return { a: a, sp: (window.W82 && W82.supplyOf) ? W82.supplyOf(world, a) : { v: 1, cut: false } }; });
+    var supRows = myArmies0.map(function(a){ return { a: a, sp: (window.W82 && W82.supplyOf) ? W82.supplyOf(world, a) : { v: 1, cut: false, why: '补给正常' } }; });
     var cutN = supRows.filter(function(x){ return x.sp.cut; }).length;
+    var retreatN = supRows.filter(function(x){ return x.sp.cut && x.a.retreat; }).length;
+    var cutNeed = cutN - retreatN;
     var lowN = supRows.filter(function(x){ return !x.sp.cut && x.sp.v < .5; }).length;
-    var alertCard = '<div class="h5">补给告急 <span class="mut">断补 ' + cutN + ' · 低补给 ' + lowN + '</span></div>' +
+    var badRows = supRows.filter(function(x){ return x.sp.cut || x.sp.v < .5; })
+      .sort(function(a,b){ var ca = a.sp.cut ? (a.a.retreat ? 0.5 : 0) : 1, cb = b.sp.cut ? (b.a.retreat ? 0.5 : 0) : 1; return ca - cb || a.sp.v - b.sp.v; }).slice(0,3);
+    var badHtml = badRows.map(function(x){
+      var pctv = Math.round(x.sp.v * 100);
+      var tag = x.sp.cut ? ('断补' + (x.a.retreat ? ' · 回撤中' : '') + ' · ' + x.sp.why) : ('补给 ' + pctv + '% · ' + x.sp.why);
+      return '<div class="mut">军团 ' + x.a.id + ' · ' + hoiEsc(x.sp.z || '—') + ' · ' + tag + '</div>';
+    }).join('');
+    var alertCard = '<div class="h5">补给告急 <span class="mut">断补 ' + cutN + (retreatN ? '（回撤 ' + retreatN + '）' : '') + ' · 低补给 ' + lowN + '</span></div>' +
       (cutN || lowN
-        ? '<div class="brow"><button class="btnx pri" data-a="supfilter">在右侧筛选断补/低补给</button></div><p class="mut">断补军团失去本土补给，自动补员会跳过；先打通走廊或让它们回撤。</p>'
+        ? '<div class="brow">' +
+          (cutN ? '<button class="btnx" data-a="supfilter:sup">筛选断补 ' + cutN + '</button>' : '') +
+          (lowN ? '<button class="btnx" data-a="supfilter:slow">筛选低补给 ' + lowN + '</button>' : '') +
+          '</div>' + badHtml +
+          (cutNeed ? '<div class="brow"><button class="btnx pri" data-a="supretreat">断补军团回撤 · ' + cutNeed + ' 支</button></div>' : '') +
+          (retreatN ? '<div class="mut">已下令 ' + retreatN + ' 支断补军团回撤，移动完成前仍会显示断补。</div>' : '') +
+          '<p class="mut">' + (cutNeed ? '断补军团失去本土补给，自动补员会跳过；回撤会让它们脱离包围、向首都方向退。' : '') + (lowN ? '低补给军团仍可自动补员，但按补给比例限速。' : '') + '</p>'
         : '<p class="mut">全部军团补给正常（≥50%），暂无断补。</p>');
 
     /* 连续前线 */
@@ -5459,12 +5474,30 @@ document.getElementById('sysBody').addEventListener('click', function(e){
     return;
   }
   if(a[0] === 'supfilter'){
-    hoiStateFilter = 'sup';
+    hoiStateFilter = (a[1] === 'slow') ? 'slow' : 'sup';
     var hsf = document.getElementById('hoiStateFilter');
-    if(hsf) hsf.value = 'sup';
+    if(hsf) hsf.value = hoiStateFilter;
     closeSys();
+    var rtab = document.getElementById('hoiRightTab');
+    if(rtab && document.body.classList.contains('hoi-right-collapsed')) rtab.click();
     hoiRender(true);
-    showToast('作战序列已筛选：断补/低补给军团', 'cap');
+    return;
+  }
+  if(a[0] === 'supretreat'){
+    if(!me) return;
+    var cutAr = [];
+    world.armies.forEach(function(ar){
+      if(ar.owner !== me.id) return;
+      var sp0 = (window.W82 && W82.supplyOf) ? W82.supplyOf(world, ar) : null;
+      if(sp0 && sp0.cut && !ar.retreat) cutAr.push(ar);
+    });
+    if(cutAr.length){
+      pushUndo();
+      cutAr.forEach(function(ar){ ar.retreat = true; ar.siege = 0; });
+      dirty = true; saveGame();
+    }
+    showToast(cutAr.length ? ('已下令 ' + cutAr.length + ' 支断补军团回撤') : '没有断补军团需要回撤', cutAr.length ? 'peace' : 'cap');
+    renderSys('army');
     return;
   }
   if(a[0] === 'arein' || a[0] === 'areinall'){
@@ -7509,7 +7542,12 @@ function hoiRender(force){
     if(hoiStateFilter){
       list = list.filter(function(a){
         if(hoiStateFilter === 'low') return !!(a.max && a.troops / a.max < 0.7);
-        if(hoiStateFilter === 'sup'){ var ww0 = window.__ww && window.__ww.world; var tf0 = (ww0 && a.tf >= 0) ? ww0.feats[a.tf] : null; return !!(tf0 && tf0.sup != null && tf0.sup < .5); }
+        if(hoiStateFilter === 'sup' || hoiStateFilter === 'slow'){
+          var ww0 = window.__ww && window.__ww.world;
+          var sp0 = (ww0 && window.W82 && W82.supplyOf) ? W82.supplyOf(ww0, a) : null;
+          if(!sp0){ var tf0 = (ww0 && a.tf >= 0) ? ww0.feats[a.tf] : null; sp0 = { v: (tf0 && tf0.sup != null) ? tf0.sup : 1, cut: false }; }
+          return hoiStateFilter === 'sup' ? !!sp0.cut : (!!sp0.cut ? false : sp0.v < .5);
+        }
         var s = hoiArmyStatus(a);
         return hoiStateFilter === 'idle' ? !s[1] : s[1] === hoiStateFilter;
       });
@@ -7535,8 +7573,11 @@ function hoiRender(force){
         var tf = (a.tf >= 0 && world.feats[a.tf]) ? world.feats[a.tf] : null;
         var hp = a.max ? Math.max(0, Math.min(1, (a.troops || 0) / a.max)) : 0;
         var hpc = hp < .35 ? 'low' : hp < .7 ? 'mid' : 'ok';
-        var supLow = tf && tf.sup != null && tf.sup < .5;
-        var supTxt = tf && tf.sup != null ? ' · 补' + Math.round(tf.sup * 100) + '%' : '';
+        var spR = (window.W82 && W82.supplyOf) ? W82.supplyOf(world, a) : null;
+        var supV = spR ? spR.v : ((tf && tf.sup != null) ? tf.sup : null);
+        var supCut = !!(spR && spR.cut);
+        var supLow = supCut || (supV != null && supV < .5);
+        var supTxt = supCut ? ' · 断补' : (supV != null ? ' · 补' + Math.round(supV * 100) + '%' : '');
         return '<div class="hoi-army' + (hoiSel === a.id ? ' sel' : '') + '" data-hoi-army="' + a.id + '">' +
           '<span class="ic">' + (g ? hoiEsc((langEN() ? (I18N[g.n] || g.n) : g.n).slice(0,1)) : (langEN()?'A':'军')) + '</span>' +
           '<span class="nm">' + hoiEsc(hoiArmyName(a, n)) + '</span>' +
@@ -9957,22 +9998,23 @@ function updatePpChip(){
   }
   function supplyOf(w, a) {
     var f = (a.tf >= 0 && w.feats[a.tf]) ? w.feats[a.tf] : null;
-    if (!f) return { v: 0.95, cut: false, own: false, z: '待命' };
+    if (!f) return { v: 0.95, cut: false, own: false, z: '待命', why: '待命' };
     var ownHere = f.own === a.owner;
     if (ownHere) {
       var v0 = f.sup == null ? 1 : f.sup;
-      return { v: v0, cut: !!(f._cut || f._enc), own: true, z: f.z || '本省' };
+      var cut0 = !!(f._cut || f._enc);
+      return { v: v0, cut: cut0, own: true, z: f.z || '本省', why: cut0 ? (f._enc ? '被围' : '与首都断开') : '本土补给' };
     }
     var nbs = (w.adjP && w.adjP[f.i]) || [];
-    var best = -1;
+    var best = -1, src = null;
     for (var i = 0; i < nbs.length; i++) {
       var q = w.feats[nbs[i]];
       if (!q || q.own !== a.owner) continue;
       var vq = q.sup == null ? 1 : q.sup;
-      if (vq > best) best = vq;
+      if (vq > best) { best = vq; src = q; }
     }
-    if (best < 0) return { v: 0.18, cut: true, own: false, z: f.z || '敌省' };
-    return { v: best, cut: false, own: false, z: f.z || '敌省' };
+    if (best < 0) return { v: 0.18, cut: true, own: false, z: f.z || '敌省', why: '无相邻本土', src: null };
+    return { v: best, cut: false, own: false, z: f.z || '敌省', why: best < .25 ? '邻省补给过低' : '经邻省补给', src: (src && src.z) || '' };
   }
   W82.supplyOf = supplyOf;
 
@@ -11328,9 +11370,9 @@ function updatePpChip(){
   console.log('[WW] 8.5.0 flow & battle readability loaded · ' + W85.items.length + ' items · single frame chain');
 })();
 
-/* ================= 9.1 补给驱动补员与预算调度 ================= */
+/* ================= 9.2 补给诊断与断补回撤 ================= */
 (function(){
-  var VERSION = '9.1.0';
+  var VERSION = '9.2.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11354,7 +11396,7 @@ function updatePpChip(){
       '右侧作战序列新增「欠编」筛选，低兵力军团可直接定位',
       '军事页新增自动补员开关：每 4 天从人力池补缺员，按 0.12 金/兵扣费',
       '军团行显示所在省补给，低于 50% 标色',
-      '右侧作战序列新增「断补」筛选，只显示补给低于 50% 的军团',
+      '右侧作战序列新增「断补」筛选入口，9.2 起只显示真正断补的军团',
       '9.1 自动补员加入补给判定：断补军团不再补员，低补给按比例限速',
       '军事页新增「补给告急」卡，直接统计断补与低补给军团并一键筛选',
       '自动补员新增补员顺序：缺员多 / 补给低 / 前线急',
@@ -11362,7 +11404,15 @@ function updatePpChip(){
       '自动补员显示下一次结算日与本轮预计补员、花费与跳过数',
       '自动补员日志合并为一条，不再每支军团刷一条战报',
       '修复自动补员跳过缺员不足 18 人的军团，导致永远差十几人满编',
-      '军团列表直接标出「断补」并显示实际可用补给'
+      '军团列表直接标出「断补」并显示实际可用补给',
+      '9.2 断补筛选只统计真正断补，不再把低补给一起算成断补',
+      '新增「低补给」筛选：补给低于 50% 且未断补的军团单独列出',
+      '军事页补给告急与右侧作战序列改用同一套补给判定',
+      '补给告急卡显示最差 3 支军团：省份、补给值与断补原因',
+      '新增断补军团一键回撤，脱离包围并向首都方向退',
+      '补给诊断区分本土断开、被围、无相邻本土、邻省补给过低',
+      '右侧军团行直接显示「断补」，不再只显示低补给百分比',
+      '修复 9.1 右侧「断补」筛选把补给 50% 以下但补给线正常的军团也筛出'
     ]
   };
 
@@ -11391,7 +11441,7 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 9.1.0 supply-aware reinforcement & budget loaded · ' + W86.items.length + ' items');
+  console.log('[WW] 9.2.0 supply diagnosis & pocket retreat loaded · ' + W86.items.length + ' items');
 })();
 
 
