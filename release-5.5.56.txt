@@ -1,0 +1,30 @@
+IK工具箱 5.5.56（versionCode 397）修复版
+
+一、实时变声器：真正修复 Shizuku「Not an attached client」
+- 5.5.55 的缓存修复只解决了一半，这次找到了真正的根因：
+  Shizuku 13 服务端读取 Bundle 的 key 是带前缀的
+  “shizuku:attach-package-name” / “shizuku:attach-api-version”，
+  而旧客户端写的是裸 “package_name” / “api_version”。
+  服务端读不到包名就直接 return：不建 client record，也不报错；
+  客户端以为 attach 完成，随后 checkSelfPermission 就抛
+  Not an attached client。
+- 修复：
+  1. 协议常量全部改成官方 Shizuku 13 的 key；
+  2. attach 时同时写入官方 key 和旧 key，兼容官方 Shizuku 与内置核心；
+  3. 服务端 bindApplication 回包的 uid/version/权限字段也按官方 key 读取，
+     并保留旧 key 兜底；
+  4. 授权结果 allowed 同时兼容官方 key 与旧 key；
+  5. 保留上一版的强制 attachCurrent、换 binder 重试与中文错误提示。
+- 现在 attach 后服务端能真正建立本应用的 client record，授权状态与
+  权限查询才一致；不再需要靠反复开关授权碰运气。
+
+二、公告弹窗与局域网传文件
+- 公告长内容可上下滚动，正文与时间不再被截断（延续 5.5.55 修复）。
+- 局域网传文件启动继续保留后台目录准备、全链路异常兜底、
+  mDNS 主线程回调，并默认不启用非必需 NSD/通知初始化。
+
+三、安装
+- 直接覆盖安装，资料不丢。
+- 仅 arm64 设备；Android 10+ 可使用 RVC 本地推理。
+- 安装后进入实时变声器，授权状态应为可用；若系统仍保留旧的错误状态，
+  重启一次 IK 工具箱即可重新走正确的 attach 流程。
