@@ -5136,8 +5136,13 @@ function buildTab(me){
       var tgt = '';
       if(x.sp.cut){
         var hopTxt = (x.safe && x.safe.land && x.safe.hops >= 0) ? (' · ' + x.safe.hops + ' 省') : '';
+        var segTxt = '';
+        if(x.a.retreat && x.a.rpath && x.a.rpath.length > 1){
+          var pi = Math.max(0, Math.min((x.a.rpi || 0), x.a.rpath.length - 1));
+          segTxt = ' · 第 ' + (pi + 1) + '/' + x.a.rpath.length + ' 段';
+        }
         tgt = x.a.retreat
-          ? (' · 回撤中 → ' + ((window.W82 && W82.retreatName) ? W82.retreatName(world, x.a) : '首都') + hopTxt)
+          ? (' · 回撤中 → ' + ((window.W82 && W82.retreatName) ? W82.retreatName(world, x.a) : '首都') + hopTxt + segTxt)
           : (x.safe ? (' · 目标 ' + x.safe.name + hopTxt) : ' · 目标 首都');
       }
       var tag = x.sp.cut ? ('断补' + tgt + ' · ' + x.sp.why) : ('补给 ' + pctv + '% · ' + x.sp.why);
@@ -5509,10 +5514,13 @@ document.getElementById('sysBody').addEventListener('click', function(e){
         var tg = (window.W82 && W82.safeRetreat) ? W82.safeRetreat(world, ar) : null;
         if(tg && tg.rt >= 0){
           ar.rtx = tg.lon; ar.rty = tg.lat; ar.rt = tg.rt; ar.rto = tg.name;
+          ar.rpath = (tg.path && tg.path.length) ? tg.path.slice() : null;
+          ar.rpi = 0;
           var dlab = tg.name + (tg.land && tg.hops > 0 ? '（' + tg.hops + ' 省）' : '');
           if(dests.indexOf(dlab) < 0) dests.push(dlab);
         } else {
           ar.rtx = null; ar.rty = null; ar.rt = -1; ar.rto = tg ? tg.name : '首都';
+          ar.rpath = null; ar.rpi = 0;
           var dlab2 = tg ? tg.name : '首都';
           if(dests.indexOf(dlab2) < 0) dests.push(dlab2);
         }
@@ -11456,9 +11464,9 @@ function updatePpChip(){
   console.log('[WW] 8.5.0 flow & battle readability loaded · ' + W85.items.length + ' items · single frame chain');
 })();
 
-/* ================= 9.4 陆路回撤路线与路程提示 ================= */
+/* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.4.0';
+  var VERSION = '9.5.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11511,7 +11519,12 @@ function updatePpChip(){
       '回撤路径不穿过断补省和被围省，避免撤进另一个口袋',
       '告急卡显示目标省的陆路路程，例如「目标 捷克·西 · 2 省」',
       '没有陆上安全路线时回首都，并标注「首都（无陆上路线）」',
-      '岛屿、飞地或邻接断开时不再假装直线可达，提示无陆上路线'
+      '岛屿、飞地或邻接断开时不再假装直线可达，提示无陆上路线',
+      '9.5 回撤按陆路路线逐省移动，不再只朝终点走直线',
+      '到达途经省中心后自动切下一段路线，不会跳过中间省',
+      '回撤路线与当前路段写入存档，读档后从当前路段继续',
+      '走完整条路线才停止并恢复兵力；无路线时仍按首都兜底',
+      '途经省失守或断补时清除路线，回首都并标注「路线中断」'
     ]
   };
 
@@ -11540,7 +11553,7 @@ function updatePpChip(){
 
   window.__ww86 = W86;
   try { if (window.__ww85) window.__ww85.next = W86; } catch (e) {}
-  console.log('[WW] 9.4.0 land route retreat & hop display loaded · ' + W86.items.length + ' items');
+  console.log('[WW] 9.5.0 waypoint retreat & route persistence loaded · ' + W86.items.length + ' items');
 })();
 
 
