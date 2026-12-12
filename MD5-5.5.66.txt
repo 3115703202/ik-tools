@@ -1,0 +1,6 @@
+IK工具箱-5.5.66.apk  39987784  eef89c09b7128c1b22572ef70ca67a9f
+adguard_dns.bin  1622028  185d984fe17ec1d899d40f33939d71b7
+adguard_mobile.bin  7492  f8d9c6ec66bdd1d11e7464f03f91a3c3
+anti_ad.bin  778572  58b81a96f46ad7318fcef339a90d909a
+easylist_cn.bin  49332  dbab3bcef1c43f38f463fde017332293
+lists.json  2346  5012977a945d5a7124e6a2f4e1ae89b5

@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.65",
-  "versionCode": 406,
-  "apkUrl": "https://aka.doubaocdn.com/s/AOb94h9i3O",
-  "md5": "667ca9af43c2e3cfc53cffdf9922f593",
-  "size": 37592535,
-  "note": "全插件自动联网更新：主界面启动和进入任意插件页都会检查已安装插件，发现新版弹汇总框，可一次全部更新；同一批版本点“稍后”静默 24 小时；打开魔方仍单独检查魔方。同步修正 3D 枪战 catalog 仍停在 1.2 的问题，catalog 升级 52。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.65.txt",
+  "version": "v5.5.66",
+  "versionCode": 407,
+  "apkUrl": "https://aka.doubaocdn.com/s/3y1UrL6hEP",
+  "md5": "eef89c09b7128c1b22572ef70ca67a9f",
+  "size": 39987784,
+  "note": "广告拦截接入 4 套开源基线：内置域名从 249 条扩到 226,533 个唯一域名，支持逐列表开关；匹配改为 64 位哈希 + 二分，不再把 20 多万个域名字符串常驻内存。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.66.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -84,7 +84,7 @@
       "url": "https://aka.doubaocdn.com/s/6SzjWGpvqr"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/5.5.65-验收报告.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.65.txt",
-  "full": "https://aka.doubaocdn.com/s/AOb94h9i3O"
+  "report": "https://3115703202.github.io/ik-tools/5.5.66-验收报告.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.66.txt",
+  "full": "https://aka.doubaocdn.com/s/3y1UrL6hEP"
 }

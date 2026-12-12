@@ -14,8 +14,8 @@ android {
         applicationId = "com.roomarchive.server"
         minSdk = 24
         targetSdk = 33
-        versionCode = 406
-        versionName = "5.5.65"
+        versionCode = 407
+        versionName = "5.5.66"
         multiDexEnabled = true
         ndk {
             // 仅保留真机常用 ABI；剔除 x86 / x86_64（避免混入 androidx.graphics.path 等 x86 so）
@@ -72,11 +72,13 @@ android {
 // 打包前由任务按白名单生成，clean 后一条命令可完整重建。
 // ---------------------------------------------------------------------------
 
-/** assets 打包白名单（与旧 build.sh 第 32-35 行严格一致，共 19 项 + 黄历分年目录） */
+/** assets 打包白名单（本体资源 + 广告拦截规则；大资源走扩展包） */
 val assetWhitelist = listOf(
     // 本体只留“打开就能用”的小资源；大资源全部走扩展包。
     "plugin_placeholder.html",
     "admin.html", "playcmd.html", "adblock_rules.json",
+    "adblock/lists.json", "adblock/README.txt",
+    "adblock/adguard_dns.bin", "adblock/adguard_mobile.bin", "adblock/anti_ad.bin", "adblock/easylist_cn.bin",
     // 魔方还原器：内置兜底页面；插件 cube 已安装时优先读取插件，支持 3D 上色 / 六面拍照 / 实时扫描
     "cube.html",
     // 世界大战必须内置，不能再依赖插件目录；插件缺文件时入口会直接退出

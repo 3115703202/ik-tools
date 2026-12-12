@@ -14,6 +14,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /** 广告拦截 · 内置浏览器：按域名 + 路径直接拦掉广告请求，不建 VPN、不改系统。 */
@@ -36,7 +37,7 @@ public class AdBlockActivity extends BaseActivity {
         sv.addView(root, new ScrollView.LayoutParams(-1, -2));
 
         root.addView(UiKit.header(this, "AD BLOCK", "广告拦截",
-                "只在 IK 内置浏览器里生效：按域名和路径拦掉广告请求，不建 VPN、不改系统。"));
+                "只在 IK 内置浏览器里生效：4 套开源规则、20 万级域名，按域名和路径拦掉广告请求，不建 VPN、不改系统。"));
 
         LinearLayout hero = UiKit.panel(this);
         hero.addView(UiKit.chip(this, "本次运行", Tools.accentColor(this)), new LinearLayout.LayoutParams(-2, -2));
@@ -105,6 +106,7 @@ public class AdBlockActivity extends BaseActivity {
         row2.addView(sw2);
         panel.addView(row2);
         root.addView(panel, lp());
+        root.addView(buildListsPanel(), lp());
 
         TextView addBtn = UiKit.button(this, "添加自定义规则", false, this::askCustom);
         root.addView(addBtn, buttonLp());
@@ -117,8 +119,10 @@ public class AdBlockActivity extends BaseActivity {
             refreshStats();
         });
         root.addView(reset, buttonLp());
-        TextView selfTest = UiKit.button(this, "规则自测（6 条样例）", false, this::runSelfTest);
+        TextView selfTest = UiKit.button(this, "规则自测（10 条样例）", false, this::runSelfTest);
         root.addView(selfTest, buttonLp());
+        TextView sources = UiKit.button(this, "规则来源与许可", false, this::showSources);
+        root.addView(sources, buttonLp());
         TextView rulesBtn = UiKit.button(this, "规则热更（从网址拉取）", false, this::askRemoteRules);
         root.addView(rulesBtn, buttonLp());
 
@@ -163,7 +167,7 @@ public class AdBlockActivity extends BaseActivity {
 
         LinearLayout info = UiKit.panel(this);
         TextView t2 = new TextView(this);
-        t2.setText("适用范围\n这是 IK 内置浏览器的请求级拦截，不是系统级 VPN；其他 App 内的广告不在范围内。被拦的请求不会上传任何浏览记录。");
+        t2.setText("适用范围\n这是 IK 内置浏览器的请求级拦截，不是系统级 VPN；其他 App 内的广告不在范围内。被拦的请求不会上传任何浏览记录。\n\n内置 4 套开源域名规则，默认约 22.6 万个唯一域名；可逐列表关闭，也可以继续叠加自定义域名与远端规则。");
         t2.setTextSize(12);
         t2.setTextColor(Tools.subTextColor(this));
         t2.setLineSpacing(dp(4), 1f);
@@ -186,14 +190,93 @@ public class AdBlockActivity extends BaseActivity {
         return p;
     }
 
+    private LinearLayout buildListsPanel() {
+        LinearLayout panel = UiKit.panel(this);
+        TextView title = new TextView(this);
+        title.setText("规则列表");
+        title.setTextSize(16);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(Tools.textColor(this));
+        panel.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText("默认开启 4 套基线；切换后立即重建匹配表，不重启浏览器。");
+        sub.setTextSize(11);
+        sub.setTextColor(Tools.subTextColor(this));
+        sub.setPadding(0, dp(4), 0, dp(6));
+        panel.addView(sub);
+
+        List<AdBlock.ListDef> lists = AdBlock.lists(this);
+        for (AdBlock.ListDef def : lists) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(9), 0, dp(9));
+
+            LinearLayout texts = new LinearLayout(this);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            TextView name = new TextView(this);
+            name.setText(def.name);
+            name.setTextSize(14);
+            name.setTypeface(Typeface.DEFAULT_BOLD);
+            name.setTextColor(Tools.textColor(this));
+            texts.addView(name);
+
+            TextView meta = new TextView(this);
+            meta.setText(String.format(Locale.US, "%,d 个域名 · %s", def.count, def.license));
+            meta.setTextSize(11);
+            meta.setTextColor(Tools.subTextColor(this));
+            meta.setPadding(0, dp(2), 0, 0);
+            texts.addView(meta);
+
+            TextView desc = new TextView(this);
+            desc.setText(def.desc);
+            desc.setTextSize(11);
+            desc.setTextColor(Tools.subTextColor(this));
+            desc.setPadding(0, dp(2), 0, 0);
+            texts.addView(desc);
+            row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
+
+            Switch sw = new Switch(this);
+            sw.setChecked(def.enabled);
+            sw.setOnCheckedChangeListener((v, ok) -> {
+                AdBlock.setListEnabled(this, def.id, ok);
+                refreshStats();
+                toast(def.name + (ok ? " 已启用" : " 已关闭"));
+            });
+            row.addView(sw);
+            panel.addView(row);
+        }
+        return panel;
+    }
+
+    private void showSources() {
+        StringBuilder sb = new StringBuilder();
+        for (AdBlock.ListDef def : AdBlock.lists(this)) {
+            sb.append(def.name).append('\n')
+              .append(String.format(Locale.US, "%,d 个域名 · %s", def.count, def.license)).append('\n')
+              .append(def.source).append('\n')
+              .append(def.homepage).append("\n\n");
+        }
+        sb.append("规则只用于 IK 内置浏览器的请求级拦截；原始列表版权归各作者所有。");
+        new AlertDialog.Builder(this)
+                .setTitle("规则来源与许可")
+                .setMessage(sb.toString())
+                .setPositiveButton("好", null)
+                .show();
+    }
+
     private void runSelfTest() {
         String[][] cases = {
                 {"https://doubleclick.net/ad.js", "1", "经典广告域名"},
                 {"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js", "1", "Google 广告脚本"},
-                {"https://s3.amazonaws.com/umeng/push", "1", "路径片段命中"},
+                {"https://example.com/adserver/banner.js", "1", "路径片段命中"},
                 {"https://example.com/index.html", "0", "普通站点放行"},
-                {"https://www.baidu.com/", "0", "主站放行"},
-                {"https://api.map.baidu.com/getscript", "0", "地图 SDK 不误伤"}
+                {"https://www.baidu.com/", "0", "百度主站放行"},
+                {"https://api.map.baidu.com/getscript", "0", "地图 SDK 不误伤"},
+                {"https://www.youtube.com/", "0", "视频主站不误伤"},
+                {"https://www.taobao.com/", "0", "电商主站不误伤"},
+                {"https://github.com/", "0", "代码站放行"},
+                {"https://ad.azure.com/", "0", "规则例外放行"}
         };
         int pass = 0;
         StringBuilder sb = new StringBuilder();
@@ -206,7 +289,9 @@ public class AdBlockActivity extends BaseActivity {
               .append(c[2]).append("：").append(got ? "拦截" : "放行")
               .append(want == got ? "" : "（应为 " + (want ? "拦截" : "放行") + "）").append('\n');
         }
-        sb.append('\n').append("域名规则 ").append(AdBlock.ruleCount(this)).append(" 条 · 规则 v").append(AdBlock.version(this))
+        sb.append('\n').append("域名规则 ").append(String.format(Locale.US, "%,d", AdBlock.domainCount(this))).append(" 个")
+          .append(" · 列表 ").append(AdBlock.activeListCount(this)).append("/").append(AdBlock.lists(this).size())
+          .append(" · 规则 v").append(AdBlock.version(this))
           .append("\nCNAME 伪装拦截 ").append(AdBlock.cnameCount(this)).append(" 个");
         new AlertDialog.Builder(this)
                 .setTitle("规则自测 " + pass + "/" + cases.length)
@@ -343,8 +428,10 @@ public class AdBlockActivity extends BaseActivity {
         int today = AdBlock.todayHits(this);
         hitBig.setText(String.valueOf(total));
         statText.setText("个广告请求已被拦下");
-        todayText.setText("今日 " + today + " 次 · 规则 v" + AdBlock.version(this)
-                + "（" + AdBlock.ruleCount(this) + " 条）· 约省 " + AdBlock.savedText(this)
+        todayText.setText("今日 " + today + " 次 · " + String.format(Locale.US, "%,d", AdBlock.domainCount(this))
+                + " 个域名 · " + AdBlock.activeListCount(this) + "/" + AdBlock.lists(this).size()
+                + " 列表 · 规则 v" + AdBlock.version(this)
+                + " · 约省 " + AdBlock.savedText(this)
                 + (AdBlock.updated(this).isEmpty() ? "" : " · " + AdBlock.updated(this)));
         if (topBox != null) {
             topBox.removeAllViews();

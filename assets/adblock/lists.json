@@ -1,0 +1,66 @@
+{
+  "version": "4.0",
+  "updated": "2026-12-12",
+  "built": "2026-12-12T02:31:21Z",
+  "rawCount": 306811,
+  "uniqueCount": 226448,
+  "allowCount": 346,
+  "lists": [
+    {
+      "id": "adguard_dns",
+      "name": "AdGuard DNS 过滤",
+      "desc": "AdGuard 官方 DNS 级综合过滤，覆盖展示、追踪与恶意广告域名。",
+      "license": "GPLv3",
+      "source": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt",
+      "homepage": "https://github.com/AdguardTeam/AdGuardSDNSFilter",
+      "default": true,
+      "count": 202568,
+      "allow": 184,
+      "file": "adguard_dns.bin",
+      "sha256": "044c0ff4c41ea2adef595935bf9cbcd0b2113ba3618741c59e0dca7ec2177ea2",
+      "sourceBytes": 4912476
+    },
+    {
+      "id": "adguard_mobile",
+      "name": "AdGuard 移动广告过滤",
+      "desc": "针对手机端广告网络与 App 内嵌广告 SDK 的域名规则。",
+      "license": "GPLv3",
+      "source": "https://filters.adtidy.org/android/filters/11.txt",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters",
+      "default": true,
+      "count": 933,
+      "allow": 2,
+      "file": "adguard_mobile.bin",
+      "sha256": "2da67360bc3be8095c7b8996589ca2b06b99068676f92e40bddbe60913c74d11",
+      "sourceBytes": 646285
+    },
+    {
+      "id": "anti_ad",
+      "name": "anti-AD 中国规则",
+      "desc": "国内广告、追踪与统计域名，含少量放行例外。",
+      "license": "MIT",
+      "source": "https://anti-ad.net/easylist.txt",
+      "homepage": "https://github.com/privacy-protection-tools/anti-AD",
+      "default": true,
+      "count": 97213,
+      "allow": 107,
+      "file": "anti_ad.bin",
+      "sha256": "1a4464659eef0ef4eea6289ebedb6047f54d149b1cc46dead34ef8cc0a697cd8",
+      "sourceBytes": 2137137
+    },
+    {
+      "id": "easylist_cn",
+      "name": "EasyList China",
+      "desc": "中文网站补充规则，主要补齐国内页面广告域名。",
+      "license": "GPLv3 / CC BY-SA 3.0",
+      "source": "https://easylist-downloads.adblockplus.org/easylistchina.txt",
+      "homepage": "https://github.com/easylist/easylistchina",
+      "default": true,
+      "count": 6097,
+      "allow": 68,
+      "file": "easylist_cn.bin",
+      "sha256": "5d640f34aa3a22f85a3e680e03695b37469a60a9b0267b3d99e5ff9560686d64",
+      "sourceBytes": 498591
+    }
+  ]
+}
