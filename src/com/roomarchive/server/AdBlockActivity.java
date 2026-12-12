@@ -1,10 +1,13 @@
 package com.roomarchive.server;
 
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.net.VpnService;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
@@ -17,11 +20,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** 广告拦截 · 内置浏览器：按域名 + 路径直接拦掉广告请求，不建 VPN、不改系统。 */
+/** 广告拦截：内置浏览器请求级 + 本地 VPN 的全局 DNS 过滤。 */
 public class AdBlockActivity extends BaseActivity {
+    private static final int REQ_VPN = 8801;
+
     private TextView hitBig, todayText, statText, recentBox;
     private LinearLayout listBox, topBox;
     private TextView topEmpty;
+    private Switch vpnSwitch;
+    private TextView vpnStatus, vpnHint;
+    private boolean vpnSwitchUpdating;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -37,7 +45,7 @@ public class AdBlockActivity extends BaseActivity {
         sv.addView(root, new ScrollView.LayoutParams(-1, -2));
 
         root.addView(UiKit.header(this, "AD BLOCK", "广告拦截",
-                "只在 IK 内置浏览器里生效：4 套开源规则、20 万级域名，按域名和路径拦掉广告请求，不建 VPN、不改系统。"));
+                "双模式：内置浏览器请求级拦截 + 本地 VPN 的全局 DNS 过滤。开了全局模式，其他 App 里的独立广告域名也会被拦，不接管全部流量。"));
 
         LinearLayout hero = UiKit.panel(this);
         hero.addView(UiKit.chip(this, "本次运行", Tools.accentColor(this)), new LinearLayout.LayoutParams(-2, -2));
@@ -72,7 +80,7 @@ public class AdBlockActivity extends BaseActivity {
         title.setTextColor(Tools.textColor(this));
         texts.addView(title);
         TextView sub = new TextView(this);
-        sub.setText("规则随版本更新 · 支持自定义域名与白名单");
+        sub.setText("浏览器与全局 VPN 共用这套规则 · 支持自定义/白名单");
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setPadding(0, dp(4), 0, 0);
@@ -106,6 +114,7 @@ public class AdBlockActivity extends BaseActivity {
         row2.addView(sw2);
         panel.addView(row2);
         root.addView(panel, lp());
+        root.addView(buildVpnPanel(), lp());
         root.addView(buildListsPanel(), lp());
 
         TextView addBtn = UiKit.button(this, "添加自定义规则", false, this::askCustom);
@@ -167,7 +176,7 @@ public class AdBlockActivity extends BaseActivity {
 
         LinearLayout info = UiKit.panel(this);
         TextView t2 = new TextView(this);
-        t2.setText("适用范围\n这是 IK 内置浏览器的请求级拦截，不是系统级 VPN；其他 App 内的广告不在范围内。被拦的请求不会上传任何浏览记录。\n\n内置 4 套开源域名规则，默认约 22.6 万个唯一域名；可逐列表关闭，也可以继续叠加自定义域名与远端规则。");
+        t2.setText("适用范围\n内置浏览器模式按域名和路径拦请求；全局 VPN 模式只过滤系统 DNS，能管其他 App 的独立广告域名，但不接管全部流量。两种模式共用同一套规则与计数，被拦的请求不会上传任何浏览记录。\n\n内置 4 套开源域名规则，默认约 22.6 万个唯一域名；可逐列表关闭，也可以继续叠加自定义域名与远端规则。");
         t2.setTextSize(12);
         t2.setTextColor(Tools.subTextColor(this));
         t2.setLineSpacing(dp(4), 1f);
@@ -178,6 +187,7 @@ public class AdBlockActivity extends BaseActivity {
 
         setContentView(sv);
         refreshStats();
+        refreshVpn();
     }
 
     private LinearLayout.LayoutParams lp() {
@@ -188,6 +198,172 @@ public class AdBlockActivity extends BaseActivity {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(48));
         p.topMargin = dp(12);
         return p;
+    }
+
+    private LinearLayout buildVpnPanel() {
+        LinearLayout panel = UiKit.panel(this);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = new TextView(this);
+        title.setText("全局拦截（VPN）");
+        title.setTextSize(17);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(Tools.textColor(this));
+        top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        top.addView(UiKit.chip(this, "DNS 级", Tools.accentColor(this)), new LinearLayout.LayoutParams(-2, -2));
+        panel.addView(top);
+
+        vpnStatus = new TextView(this);
+        vpnStatus.setTextSize(12);
+        vpnStatus.setPadding(0, dp(7), 0, 0);
+        panel.addView(vpnStatus);
+
+        TextView desc = new TextView(this);
+        desc.setText("开启后建立本地 VPN，只接管 DNS 查询：命中广告域名直接返回 NXDOMAIN，其余查询原样转发。网页、视频、下载仍走原网络，不降速。");
+        desc.setTextSize(11);
+        desc.setTextColor(Tools.subTextColor(this));
+        desc.setPadding(0, dp(5), 0, dp(8));
+        desc.setLineSpacing(dp(3), 1f);
+        panel.addView(desc);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        t.setText("启用全局 DNS 拦截");
+        t.setTextSize(15);
+        t.setTextColor(Tools.textColor(this));
+        texts.addView(t);
+        TextView s = new TextView(this);
+        s.setText("首次开启需系统 VPN 授权；通知栏常驻，可随时关闭");
+        s.setTextSize(11);
+        s.setTextColor(Tools.subTextColor(this));
+        s.setPadding(0, dp(3), 0, 0);
+        texts.addView(s);
+        row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
+
+        vpnSwitch = new Switch(this);
+        vpnSwitch.setOnCheckedChangeListener((v, ok) -> {
+            if (vpnSwitchUpdating) return;
+            if (ok) requestVpn();
+            else {
+                AdBlockVpnService.stop(this);
+                vpnStatus.postDelayed(this::refreshVpn, 450);
+            }
+        });
+        row.addView(vpnSwitch);
+        panel.addView(row);
+
+        vpnHint = new TextView(this);
+        vpnHint.setTextSize(11);
+        vpnHint.setLineSpacing(dp(3), 1f);
+        vpnHint.setPadding(0, dp(10), 0, 0);
+        panel.addView(vpnHint);
+
+        TextView guide = UiKit.button(this, "为什么有的广告还拦不掉？", false, () ->
+                new AlertDialog.Builder(this)
+                        .setTitle("全局模式的边界")
+                        .setMessage("能拦：广告 SDK、统计上报、开屏广告等使用独立域名的请求。\n\n"
+                                + "拦不了：\n"
+                                + "· 广告和正文同一个域名（例如部分信息流、YouTube 视频内广告）\n"
+                                + "· HTTPS 路径级广告（需要 MITM 证书，风险和兼容性都高，暂不做）\n"
+                                + "· App 使用 DoH / 私人 DNS 绕过系统 DNS\n\n"
+                                + "全局模式只改 DNS，不读取你的网页内容，也不上传浏览记录。")
+                        .setPositiveButton("知道了", null)
+                        .show());
+        panel.addView(guide, buttonLp());
+        return panel;
+    }
+
+    private void requestVpn() {
+        try {
+            Intent prep = VpnService.prepare(this);
+            if (prep != null) {
+                startActivityForResult(prep, REQ_VPN);
+                return;
+            }
+            startVpnNow();
+        } catch (Throwable t) {
+            setVpnSwitch(false);
+            toast("无法请求 VPN 授权：" + t.getMessage());
+        }
+    }
+
+    private void startVpnNow() {
+        AdBlockVpnService.start(this);
+        setVpnSwitch(true);
+        vpnStatus.postDelayed(this::refreshVpn, 900);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_VPN) {
+            if (res == RESULT_OK) {
+                startVpnNow();
+            } else {
+                setVpnSwitch(false);
+                AdBlockVpnService.stop(this);
+                toast("未授权 VPN，全局拦截没有开启");
+                refreshVpn();
+            }
+        }
+    }
+
+    private void setVpnSwitch(boolean on) {
+        if (vpnSwitch == null) return;
+        vpnSwitchUpdating = true;
+        vpnSwitch.setChecked(on);
+        vpnSwitchUpdating = false;
+    }
+
+    private void refreshVpn() {
+        if (vpnStatus == null) return;
+        boolean running = AdBlockVpnService.isRunning();
+        boolean wanted = getSharedPreferences("ik_adblock", MODE_PRIVATE).getBoolean("vpn_on", false);
+        setVpnSwitch(running || wanted);
+
+        if (running) {
+            vpnStatus.setText("● 已开启 · DNS 过滤运行中");
+            vpnStatus.setTextColor(0xFF22C55E);
+        } else if (wanted) {
+            vpnStatus.setText("● 正在建立 VPN…");
+            vpnStatus.setTextColor(Tools.accentColor(this));
+        } else {
+            vpnStatus.setText("○ 未开启 · 目前只拦内置浏览器");
+            vpnStatus.setTextColor(Tools.subTextColor(this));
+        }
+
+        String err = AdBlockVpnService.lastError();
+        if (!running && !err.isEmpty()) {
+            vpnStatus.setText("● 启动失败：" + err);
+            vpnStatus.setTextColor(0xFFEF4444);
+        }
+
+        if (privateDnsOn()) {
+            vpnHint.setText("⚠ 系统“私人 DNS”已开启，会绕过本机 DNS 过滤。请到系统设置 → 网络 → 私人 DNS 选择“关闭”，否则全局模式基本无效。");
+            vpnHint.setTextColor(0xFFF59E0B);
+        } else {
+            vpnHint.setText("全局模式只过滤 DNS 域名，不接管全部流量；同域广告、HTTPS 路径广告拦不了。若某个 App 广告没少，通常是它用了 DoH 或广告与正文同域。");
+            vpnHint.setTextColor(Tools.subTextColor(this));
+        }
+
+        // 建立 VPN 有几百毫秒到一两秒的延迟，页面开着时轻量轮询一次状态。
+        if (!running && wanted) {
+            vpnStatus.postDelayed(this::refreshVpn, 1200);
+        }
+    }
+
+    private boolean privateDnsOn() {
+        if (Build.VERSION.SDK_INT < 28) return false;
+        try {
+            String mode = Settings.Global.getString(getContentResolver(), "private_dns_mode");
+            return mode != null && !"off".equals(mode);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private LinearLayout buildListsPanel() {
@@ -420,6 +596,7 @@ public class AdBlockActivity extends BaseActivity {
     @Override protected void onResume() {
         super.onResume();
         refreshStats();
+        refreshVpn();
     }
 
     private void refreshStats() {

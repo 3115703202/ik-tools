@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.67",
-  "versionCode": 408,
-  "apkUrl": "https://aka.doubaocdn.com/s/AVp5LBeP7t",
-  "md5": "3771ddf9d5b253bae2018fade2aa351f",
-  "size": 39993740,
-  "note": "3D 枪战改为公网单挑：房主开发者密码开房、6 位房间码加入、服务端同步开局；世界大战接入私有云存档；新增开发者运营后台与匿名统计开关。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.67.txt",
+  "version": "v5.5.68",
+  "versionCode": 409,
+  "apkUrl": "https://aka.doubaocdn.com/s/Dx2ZgWRfUK",
+  "md5": "63da710b3fda52ec653a1da3dc130dc8",
+  "size": 40002112,
+  "note": "广告拦截新增全局 VPN 模式：本地 DNS 过滤，4 套开源规则约 22.6 万个域名，其他 App 的独立广告域名也能拦；浏览器请求级拦截保留，二者共用规则、白名单与计数。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.68.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -84,7 +84,7 @@
       "url": "https://aka.doubaocdn.com/s/6SzjWGpvqr"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/5.5.66-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.66.txt",
-  "full": "https://aka.doubaocdn.com/s/3y1UrL6hEP"
+  "report": "https://3115703202.github.io/ik-tools/5.5.68-验收报告.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.68.txt",
+  "full": "https://aka.doubaocdn.com/s/Dx2ZgWRfUK"
 }
