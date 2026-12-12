@@ -7016,7 +7016,7 @@ var x7PauseToken=null, x7OutText='', x7OutImg='', x7ScenarioText='', x7DslExpr='
 function x7me(){ return world&&world.player?world.nations[world.player]:null; }
 function x7tip(t){ var el=document.getElementById('toast'); if(el){ el.textContent=t; el.classList.add('on'); clearTimeout(x7tip._t); x7tip._t=setTimeout(function(){el.classList.remove('on');},1600);} }
 function x7haptic(ms){ try{ if(world&&world.e7&&world.e7.haptic&&navigator.vibrate) navigator.vibrate(ms||12);}catch(e){} }
-function x7open(){ if(!world) return; if(world.pendingEvt){ try{ openEvt(); }catch(e){} return; } if(!world.e7) E.e7Init(world); try{document.getElementById('evt').classList.remove('on');document.getElementById('guide').classList.remove('on'); if(typeof evtPauseToken!=='undefined' && evtPauseToken){ pausePop(evtPauseToken); evtPauseToken=null; }}catch(e){} if(!document.getElementById('xp5').classList.contains('on')){ document.getElementById('xp5').classList.add('on'); x7PauseToken=pausePush('x7'); } x7render(); }
+function x7open(){ if(!world) return; if(world.pendingEvt){ try{ openEvt(); }catch(e){} return; } if(!world.e7) E.e7Init(world); try{document.getElementById('evt').classList.remove('on');document.getElementById('guide').classList.remove('on'); if(typeof evtPauseToken!=='undefined' && evtPauseToken){ pausePop(evtPauseToken); evtPauseToken=null; }}catch(e){} if(!document.getElementById('xp5').classList.contains('on')){ document.getElementById('xp5').classList.add('on'); x7PauseToken=pausePush('x7'); } try{ E.e7CloudLoadConfig(); }catch(e){} x7render(); }
 function x7close(){ if(!document.getElementById('xp5').classList.contains('on') && !x7PauseToken) return; document.getElementById('xp5').classList.remove('on'); pausePop(x7PauseToken); x7PauseToken=null; dirty=true; }
 function x7row(a,b){ return '<div class="x7row"><span>'+a+'</span><b>'+b+'</b></div>'; }
 function x7btn(k,t){ return '<button data-x7="'+k+'">'+t+'</button>'; }
@@ -7090,6 +7090,8 @@ function x7render(){
   if(t==='set'){
     var qsi=E.e7QuickLoad(), bsi=E.e7CloudLoad();
     var qst = wwSaveStamp(qsi.ok ? qsi.snap : null), bst = wwSaveStamp(bsi.ok ? bsi.snap : null);
+    var cm = E.e7CloudMeta ? E.e7CloudMeta() : {configured:false,base:'',updated:0};
+    var cst = cm.configured ? (cm.updated ? ('已配置 · '+new Date(cm.updated).toLocaleString()) : '已配置 · 还没上传') : '未配置服务器';
     var mode = LANG_MODE;
     body='<div class="x7sec"><h4>显示</h4>'+
       '<div class="x7btns">'+x7btn('langauto','跟随系统'+(mode==='auto'?' ✓':''))+x7btn('langzh','中文'+(mode==='zh'?' ✓':''))+x7btn('langen','EN'+(mode==='en'?' ✓':''))+
@@ -7098,8 +7100,12 @@ function x7render(){
       x7btn('minimap','小地图：'+(e.minimap?'开':'关'))+x7btn('nato2','NATO 标识：'+(e.nato?'开':'关'))+'</div></div>'+
       '<div class="x7sec"><h4>难度与存档</h4><div class="x7row"><span>难度：<b id="x7diffTxt">'+['轻松','标准','硬核'][world.diff||1]+'</b></span><input type="range" min="0" max="2" value="'+(world.diff||1)+'" id="x7diff" style="flex:1"></div>'+
       '<div class="x7row"><span>快速存档</span><b style="text-align:right;font-size:10px;line-height:1.35">'+qst+'</b></div>'+
-      '<div class="x7row"><span>本机备份</span><b style="text-align:right;font-size:10px;line-height:1.35">'+bst+'</b></div>'+
-      '<div class="x7btns">'+x7btn('quicksave','快速存档')+x7btn('quickload','快速读档')+x7btn('qdel','删除快存')+x7btn('cloud','本机备份')+x7btn('cloudload','备份读档')+x7btn('cdel','删除备份')+x7btn('tutorial','新手引导')+'</div></div>'+
+      '<div class="x7row"><span>私有云存档</span><b style="text-align:right;font-size:10px;line-height:1.35">'+cst+'</b></div>'+
+      '<div class="x7row"><span>云端服务器</span><input id="x7cloudbase" class="x7inp" value="'+hoiEsc(cm.base||'')+'" placeholder="https://你的应用.altare.gg"></div>'+
+      '<div class="x7row"><span>本机旧备份</span><b style="text-align:right;font-size:10px;line-height:1.35">'+bst+'</b></div>'+
+      '<div class="x7btns">'+x7btn('quicksave','快速存档')+x7btn('quickload','快速读档')+x7btn('qdel','删除快存')+
+      x7btn('cloudbase','保存服务器')+x7btn('cloud','上传云端')+x7btn('cloudload','读取云端')+x7btn('cdel','删除云端')+
+      x7btn('localcloud','本机备份')+x7btn('tutorial','新手引导')+'</div></div>'+
       '<div class="x7sec"><h4>成就（'+achCount()+'/'+achListAll().length+'）</h4>'+achListAll().map(function(a){ return x7row(a.t,a.got?'✔':'—'); }).join('')+'</div>'+
       '<div class="x7sec"><h4>统计</h4>'+x7row('击杀',world.e7.stats.kill)+x7row('损失',world.e7.stats.loss)+x7row('产能',E.e7Stats(world).prod)+x7row('天数',world.day)+'</div>';
   }
@@ -7289,10 +7295,12 @@ function x7act(k){
     case 'haptic': world.e7.haptic=world.e7.haptic?0:1; x7haptic(30); r={ok:true,msg:'触觉 '+(world.e7.haptic?'开':'关')}; break;
     case 'quicksave': r=E.e7QuickSave(world,{cam:{x:cam.x,y:cam.y,s:cam.s},obj:objective}); break;
     case 'quickload': { var ql=E.e7QuickLoad(); if(!ql.ok){ r=ql; break; } r=restoreSnapshot(ql.snap,'已读取快速存档')?{ok:true,msg:'已读取快速存档'}:{ok:false,msg:'快速存档损坏'}; break; }
-    case 'cloud': r=E.e7Cloud(world,{cam:{x:cam.x,y:cam.y,s:cam.s},obj:objective}); break;
+    case 'cloudbase': { var cbEl=document.getElementById('x7cloudbase'); var cbVal=String((cbEl&&cbEl.value)||'').trim().replace(/\/+$/,''); if(cbVal && !/^https?:\/\//i.test(cbVal)) cbVal='https://'+cbVal; try{ window.IK_CLOUD_BASE=cbVal; if(cbVal) localStorage.setItem('ik_cloud_base',cbVal); else localStorage.removeItem('ik_cloud_base'); }catch(err){} try{ if(window.IKCloud&&IKCloud.setCloudBase) IKCloud.setCloudBase(cbVal); }catch(err){} r=cbVal?{ok:true,msg:'云端服务器已保存：'+cbVal}:{ok:false,msg:'服务器地址不能为空'}; break; }
+    case 'cloud': r=E.e7CloudPush(world,{cam:{x:cam.x,y:cam.y,s:cam.s},obj:objective},function(x){ try{ showToast(x.msg,'war'); if(x.ok) x7render(); }catch(err){} }); break;
+    case 'localcloud': r=E.e7Cloud(world,{cam:{x:cam.x,y:cam.y,s:cam.s},obj:objective}); break;
     case 'qdel': try{ LS.removeItem('ww7_quick'); r={ok:true,msg:'快速存档已删除'}; }catch(e){ r={ok:false,msg:'删除失败：'+e.message}; } break;
-    case 'cdel': try{ LS.removeItem('ww7_cloud'); r={ok:true,msg:'本机备份已删除'}; }catch(e){ r={ok:false,msg:'删除失败：'+e.message}; } break;
-    case 'cloudload': { var bl=E.e7CloudLoad(); if(!bl.ok){ r=bl; break; } r=restoreSnapshot(bl.snap,'已读取本机备份')?{ok:true,msg:'已读取本机备份'}:{ok:false,msg:'本机备份损坏'}; break; }
+    case 'cdel': r=E.e7CloudDelete(function(x){ try{ showToast(x.msg,'war'); if(x.ok) x7render(); }catch(err){} }); break;
+    case 'cloudload': r=E.e7CloudPull(function(x){ try{ if(!x.ok){ showToast(x.msg,'war'); return; } var ok=restoreSnapshot(x.snap,'已读取私有云存档'); showToast(ok?'已读取私有云存档':'云端存档损坏','war'); if(ok){ x7close(); x7render(); } }catch(err){} }); break;
     case 'tutorial': x7close(); if(window.__tut) window.__tut(); r=null; break;
   }
   if(r){ x7tip(r.msg||'完成'); x7haptic(); }
@@ -7507,7 +7515,7 @@ function hoiSelectArmy(id){
   hoiCenterArmy(a);
   hoiRender(true);
 }
-/* ===== 9.13.0 危险导航（必须在主闭包内，才能读写 hoiSel / hoiStateFilter / world） ===== */
+/* ===== 9.14.0 危险导航（必须在主闭包内，才能读写 hoiSel / hoiStateFilter / world） ===== */
 function w913OverlayOpen(){
   var mods = document.querySelectorAll('.mod.on');
   for(var mi=0; mi<mods.length; mi++){ if(getComputedStyle(mods[mi]).display !== 'none') return true; }
@@ -11705,7 +11713,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.13.0';
+  var VERSION = '9.14.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11819,7 +11827,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.13.0';
+  var VERSION = '9.14.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12003,7 +12011,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.13.0';
+  var VERSION = '9.14.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -12237,7 +12245,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.13.0';
+  var VERSION = '9.14.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -12334,9 +12342,9 @@ function updatePpChip(){
 
 
 <script>
-/* ===== 9.13.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
+/* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.13.0';
+  var VERSION='9.14.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -12347,13 +12355,17 @@ function updatePpChip(){
     ['危险口径','危险筛选、角标和 D/F 导航共用被围/回撤/断补口径，和 9.12 的危险排序一致。'],
     ['列表定位','按 D 选中危险军团后，列表只滚动到该行，不把整页或地图拉走。'],
     ['不抢输入','输入框、下拉框、弹窗、帮助和作战预演打开时，D/F 不抢键。'],
-    ['兼容','不改存档字段；9.12 的危险角标、30 支展开、滚动保持、Space 与 1–5 切速全部保留。']
+    ['存档补全','存档补写燃油、弹药、产能、通胀、腐败、士气、债务、抵抗、教育、威望等国家经济字段。'],
+    ['腐败归零','腐败为 0 不再被读档误改成默认 10，真实归零状态可以长期保留。'],
+    ['军团状态','军团疲劳、预备、桥梁、被围、交战状态写入存档，读档后继续保持。'],
+    ['旧档兼容','旧存档缺新增字段时保留当前默认值，不整局报错或强制重置。'],
+    ['长局稳定','180 天长局模拟未捕获引擎异常；9.12 的危险角标、30 支展开、滚动保持、Space 与 1–5 切速全部保留。']
   ];
   function attach(){
     try{ window.WW_VER=VERSION; }catch(e){}
     try{ if(window.__ww86 && window.__ww86.items){ W913.forEach(function(x){ if(window.__ww86.items.indexOf(x)<0) window.__ww86.items.push(x); }); } }catch(e){}
     try{ var hv=document.getElementById('hoiHelpVer'); if(hv) hv.textContent=VERSION; }catch(e){}
-    console.log('[WW] 9.13.0 danger navigation loaded · '+W913.length+' items');
+    console.log('[WW] 9.14.0 danger navigation loaded · '+W913.length+' items');
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',attach); else attach();
 })();
