@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.69",
-  "versionCode": 410,
-  "apkUrl": "https://aka.doubaocdn.com/s/U6PVLIUAKv",
-  "md5": "6a81f0ef0292f4bcef89591c897067b8",
-  "size": 40003720,
-  "note": "无障碍改为一个总开关：系统设置里只保留「IK工具箱 · 无障碍总开关」，AI 操控、自动点击、安装确认、灵动岛共用，不再需要逐个打开 4 个开关。App 内各功能入口仍独立。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.69.txt",
+  "version": "v5.5.70",
+  "versionCode": 411,
+  "apkUrl": "https://aka.doubaocdn.com/s/UBhEZ35Cnd",
+  "md5": "93bacf5cc4b6ac7caa1e87f9c21d0c6d",
+  "size": 40005636,
+  "note": "底部导航栏支持手指横滑切页，玻璃选中块跟手并自动吸附；修复匿名统计开关不刷新；新增全局前台 60 秒心跳和云端地址 10 分钟刷新，后台在线人数恢复真实。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.70.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -84,7 +84,7 @@
       "url": "https://aka.doubaocdn.com/s/6SzjWGpvqr"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/5.5.68-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.68.txt",
-  "full": "https://aka.doubaocdn.com/s/Dx2ZgWRfUK"
+  "report": "https://3115703202.github.io/ik-tools/5.5.70-验收报告.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.70.txt",
+  "full": "https://aka.doubaocdn.com/s/UBhEZ35Cnd"
 }
