@@ -303,7 +303,7 @@ body[data-puzzle="gear"] #progressPill,body[data-puzzle="pyra"] #progressPill{mi
   <header class="topbar">
     <div>
       <h1>魔方模拟器 <span class="ver" id="orderBadge">3×3</span></h1>
-      <p class="sub">二阶 / 三阶 / 四阶 / 五阶 · 齿轮 · 金字塔 · 全阶拍照 · 公式打乱 · 计时 · 3D 动画 · 插件 v1.4.3</p>
+      <p class="sub">二阶 / 三阶 / 四阶 / 五阶 · 齿轮 · 金字塔 · 全阶拍照 · 公式打乱 · 计时 · 3D 动画 · 插件 v1.4.5</p>
     </div>
     <div class="top-right">
       <div class="progress-pill" id="progressPill">已填 6/54</div>
@@ -477,6 +477,7 @@ body[data-puzzle="gear"] #progressPill,body[data-puzzle="pyra"] #progressPill{mi
     <div class="camera-actions">
       <button class="primary" type="button" id="cameraCapture">立即抓取</button>
       <button class="btn hidden" type="button" id="cameraTorch">手电筒</button>
+      <button class="btn" type="button" id="cameraSwitch">切换镜头</button>
       <button class="btn" type="button" id="cameraRetry">重开摄像头</button>
     </div>
   </div>
@@ -2612,6 +2613,7 @@ const cameraState = {
   pauseUntil: 0,
   active: false,
   torch: false,
+  facing: 'environment',
   snapshot: null
 };
 initFaceBases(state.n);
@@ -2721,7 +2723,7 @@ let raycaster, pointerNdc;
 let dragging = null;
 let longPressTimer = null;
 let longPressFired = false;
-let cameraDistance = 9.4;
+let cameraDistance = 7.2;
 
 function roundedRectGeometry(w, h, r) {
   const x = -w / 2, y = -h / 2;
@@ -2777,7 +2779,7 @@ function initThree() {
 
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-  camera.position.set(4.6, 4.2, 6.6);
+  camera.position.set(4.2, 3.3, 6.4).normalize().multiplyScalar(7.2);
   camera.lookAt(0, 0, 0);
   cameraDistance = camera.position.length();
 
@@ -2861,7 +2863,7 @@ function buildCubeMeshes() {
             roughness: 0.38,
             metalness: 0.04
           });
-          const gearSticker = state.puzzle === 'gear' && boundaryCount < 3;
+          const gearSticker = state.puzzle === 'gear' && !isCenter(idx);
           const sticker = new THREE.Mesh(gearSticker ? GEAR_GEOM : STICKER_GEOM, mat);
           sticker.position.set(...f.pos);
           sticker.rotation.set(...f.rot);
@@ -3022,13 +3024,13 @@ function bindStageEvents() {
 
 function zoom(delta) {
   const dir = new THREE.Vector3().copy(camera.position).normalize();
-  cameraDistance = clamp(cameraDistance + delta, 6.2, 15);
+  cameraDistance = clamp(cameraDistance + delta, 4.8, 15);
   camera.position.copy(dir.multiplyScalar(cameraDistance));
   camera.lookAt(0, 0, 0);
 }
 function resetView() {
-  cameraDistance = 9.4;
-  camera.position.set(4.6, 4.2, 6.6).normalize().multiplyScalar(cameraDistance);
+  cameraDistance = 7.2;
+  camera.position.set(4.2, 3.3, 6.4).normalize().multiplyScalar(cameraDistance);
   camera.lookAt(0, 0, 0);
   cubeGroup.rotation.set(0, 0, 0);
 }
@@ -4233,7 +4235,11 @@ async function startCamera() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      video: {
+        facingMode: { ideal: cameraState.facing },
+        width: { ideal: 1280 }, height: { ideal: 720 },
+        advanced: [{ focusMode: 'continuous' }]
+      }
     });
     cameraState.stream = stream;
     cameraVideo.srcObject = stream;
@@ -4644,6 +4650,13 @@ function bindUI() {
   if (cameraCloseBtn) cameraCloseBtn.addEventListener('click', closeCamera);
   const cameraRetryBtn = $('cameraRetry');
   if (cameraRetryBtn) cameraRetryBtn.addEventListener('click', startCamera);
+  const cameraSwitchBtn = $('cameraSwitch');
+  if (cameraSwitchBtn) cameraSwitchBtn.addEventListener('click', async () => {
+    cameraState.facing = cameraState.facing === 'environment' ? 'user' : 'environment';
+    if (cameraStatus) cameraStatus.textContent = cameraState.facing === 'environment' ? '正在切换后置镜头…' : '正在切换前置镜头…';
+    await startCamera();
+    if (cameraState.active) showToast(cameraState.facing === 'environment' ? '已切到后置镜头' : '已切到前置镜头');
+  });
   const cameraCaptureBtn = $('cameraCapture');
   if (cameraCaptureBtn) cameraCaptureBtn.addEventListener('click', () => scanCamera(true));
   if (cameraTorch) cameraTorch.addEventListener('click', toggleTorch);
@@ -4700,7 +4713,7 @@ function boot() {
 
 
 /* ===== CUBE 1.1 PATCH ===== */
-let CUBE_VER = '1.4.3';
+let CUBE_VER = '1.4.4';
 const CUBE_STATE_KEY = 'ik_cube_state_v2';
 let cubeSaveTimer = null;
 let cubeSaveReady = false;
@@ -4918,7 +4931,7 @@ window.__cubeDebug = {
 };
 
 /* ===== CUBE 1.2 PATCH ===== */
-CUBE_VER = '1.4.3';
+CUBE_VER = '1.4.4';
 
 /* ---- 计时与最佳成绩 ---- */
 const TIMER_KEY = 'ik_cube_timer_best_v1';
@@ -5691,7 +5704,7 @@ function ikBuildGearGeometry(radius, teeth, depth) {
 }
 function ikEnsureGearGeometry() {
   if (GEAR_GEOM) GEAR_GEOM.dispose();
-  GEAR_GEOM = ikBuildGearGeometry(CUBIE_SIZE * 0.48, 12, CUBIE_SIZE * 0.12);
+  GEAR_GEOM = ikBuildGearGeometry(CUBIE_SIZE * 0.40, 14, CUBIE_SIZE * 0.085);
 }
 
 /* ---------- 金字塔魔方 ---------- */
@@ -5718,6 +5731,30 @@ function ikPyraGeometryData() {
 
 function ikTriangleNormal(p0, p1, p2) {
   return new THREE.Vector3().subVectors(p1, p0).cross(new THREE.Vector3().subVectors(p2, p0)).normalize();
+}
+
+function ikPyraMakePolygon(points, normal, piece, material, pieceKey, color, face) {
+  const local = points.map(p => p.clone().sub(piece.position));
+  const c = new THREE.Vector3();
+  local.forEach(p => c.add(p));
+  c.multiplyScalar(1 / local.length);
+  const shrink = points.length > 3 ? 0.9 : 0.925;
+  const shrunk = local.map(p => p.lerp(c, 1 - shrink).addScaledVector(normal, 0.022));
+  const pos = [];
+  for (let i = 1; i < points.length - 1; i++) {
+    const tri = [shrunk[0], shrunk[i], shrunk[i + 1]];
+    let nrm = ikTriangleNormal(tri[0], tri[1], tri[2]);
+    if (nrm.dot(normal) < 0) { const t = tri[1]; tri[1] = tri[2]; tri[2] = t; }
+    tri.forEach(p => pos.push(p.x, p.y, p.z));
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geom.computeVertexNormals();
+  const mesh = new THREE.Mesh(geom, material.clone());
+  mesh.userData = { kind: 'pyra-sticker', color, normal: normal.clone(), face, pieceKey };
+  piece.add(mesh);
+  piece.userData.pieces.push(mesh);
+  return mesh;
 }
 
 function ikBuildPyraminx() {
@@ -5813,74 +5850,31 @@ function ikBuildPyraminx() {
 
   IK_PYRA_FACE_VERTS.forEach((vs, f) => {
     const A = verts[vs[0]], B = verts[vs[1]], C = verts[vs[2]];
-    const center = faceCenters[f];
     const normal = faceNormals[f];
-    function P(i, j) {
-      const u = i / 3, v = j / 3;
-      return new THREE.Vector3()
-        .addScaledVector(A, 1 - u - v)
-        .addScaledVector(B, u)
-        .addScaledVector(C, v);
-    }
-    const tris = [];
-    for (let j = 0; j <= 2; j++) {
-      for (let i = 0; i <= 2 - j; i++) tris.push([P(i, j), P(i + 1, j), P(i, j + 1)]);
-    }
-    for (let j = 0; j <= 1; j++) {
-      for (let i = 0; i <= 1 - j; i++) tris.push([P(i + 1, j), P(i, j + 1), P(i + 1, j + 1)]);
-    }
-    const edgeMids = [
-      midpoint(vs[0], vs[1]),
-      midpoint(vs[1], vs[2]),
-      midpoint(vs[2], vs[0])
-    ];
-    const landmarks = [
-      { kind: 'tip', v: vs[0], pos: A },
-      { kind: 'tip', v: vs[1], pos: B },
-      { kind: 'tip', v: vs[2], pos: C },
-      { kind: 'edge', v: [vs[0], vs[1]], pos: edgeMids[0] },
-      { kind: 'edge', v: [vs[1], vs[2]], pos: edgeMids[1] },
-      { kind: 'edge', v: [vs[2], vs[0]], pos: edgeMids[2] },
-      { kind: 'center', v: f, pos: center }
-    ];
+    const P = (u, v) => new THREE.Vector3()
+      .addScaledVector(A, 1 - u - v)
+      .addScaledVector(B, u)
+      .addScaledVector(C, v);
 
-    tris.forEach(tri => {
-      let rawC = new THREE.Vector3();
-      tri.forEach(p => rawC.add(p));
-      rawC.multiplyScalar(1 / 3);
-      let best = landmarks[0], bestD = Infinity;
-      landmarks.forEach(l => {
-        const d = rawC.distanceToSquared(l.pos);
-        if (d < bestD) { bestD = d; best = l; }
-      });
-      let piece, key;
-      if (best.kind === 'tip') { piece = tipGroup(best.v); key = 'tip' + best.v; }
-      else if (best.kind === 'edge') { piece = edgeGroup(best.v[0], best.v[1]); key = 'edge' + Math.min(best.v[0], best.v[1]) + '-' + Math.max(best.v[0], best.v[1]); }
-      else { piece = centerGroup(best.v); key = 'center' + best.v; }
+    const D = P(1 / 3, 0), E = P(2 / 3, 0);
+    const H = P(0, 1 / 3), J = P(0, 2 / 3);
+    const F = P(2 / 3, 1 / 3), G = P(1 / 3, 2 / 3);
+    const O = P(1 / 3, 1 / 3);
 
-      let p0 = tri[0].clone(), p1 = tri[1].clone(), p2 = tri[2].clone();
-      let nrm = ikTriangleNormal(p0, p1, p2);
-      if (nrm.dot(normal) < 0) { const tmp = p1; p1 = p2; p2 = tmp; }
-      const c = new THREE.Vector3().add(p0).add(p1).add(p2).multiplyScalar(1 / 3);
-      const shrink = 0.925;
-      p0.lerp(c, 1 - shrink).addScaledVector(normal, 0.022);
-      p1.lerp(c, 1 - shrink).addScaledVector(normal, 0.022);
-      p2.lerp(c, 1 - shrink).addScaledVector(normal, 0.022);
-      const pos = [
-        p0.x - piece.position.x, p0.y - piece.position.y, p0.z - piece.position.z,
-        p1.x - piece.position.x, p1.y - piece.position.y, p1.z - piece.position.z,
-        p2.x - piece.position.x, p2.y - piece.position.y, p2.z - piece.position.z
-      ];
-      const geom = new THREE.BufferGeometry();
-      geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geom.computeVertexNormals();
-      const mat = stickerMats[f].clone();
-      const mesh = new THREE.Mesh(geom, mat);
-      mesh.userData = { kind: 'pyra-sticker', color: IK_PYRA_COLORS[f], normal: normal.clone(), face: f, pieceKey: key };
-      piece.add(mesh);
-      piece.userData.pieces.push(mesh);
+    const add = (points, piece, key) => {
+      const mesh = ikPyraMakePolygon(points, normal, piece, stickerMats[f], key, IK_PYRA_COLORS[f], f);
       stickers.push(mesh);
-    });
+    };
+
+    add([A, D, H], tipGroup(vs[0]), 'tip' + vs[0]);
+    add([B, E, F], tipGroup(vs[1]), 'tip' + vs[1]);
+    add([C, G, J], tipGroup(vs[2]), 'tip' + vs[2]);
+
+    add([D, E, O], edgeGroup(vs[0], vs[1]), 'edge' + Math.min(vs[0], vs[1]) + '-' + Math.max(vs[0], vs[1]));
+    add([F, G, O], edgeGroup(vs[1], vs[2]), 'edge' + Math.min(vs[1], vs[2]) + '-' + Math.max(vs[1], vs[2]));
+    add([H, J, O], edgeGroup(vs[2], vs[0]), 'edge' + Math.min(vs[2], vs[0]) + '-' + Math.max(vs[2], vs[0]));
+
+    add([D, E, F, G, J, H], centerGroup(f), 'center' + f);
   });
 
   /* 棱线 */
@@ -5897,7 +5891,7 @@ function ikBuildPyraminx() {
   }));
   group.add(edgeLines);
 
-  group.rotation.set(0, 0, 0);
+  group.rotation.set(0.08, -0.18, 0);
 
   IK_SPECIAL.pyra = {
     group, verts, faceNormals, faceCenters, tips, edges, centers, stickers,
@@ -5954,9 +5948,12 @@ function ikPyraApplyRaw(move, animate = true) {
     axis = p.verts[vi].clone().normalize();
     pivotPos = p.verts[vi];
   } else {
-    // 大写转整层：绕该面的法线转，选该面 3 个角尖 + 3 条棱 + 面心。
+    // 大写 = 绕该角的两层一起转：本角的角尖 + 该面 3 条棱 + 面心。
+    // 注意只带走“本角”的角尖；该面另外两个顶点各有独立轴，不能被一起拧，
+    // 否则角尖会多转 120°，表现为角尖朝向错、四面看着同色却判未复原。
     const vs = IK_PYRA_FACE_VERTS[vi];
-    selected = p.tips.filter(g => vs.includes(g.userData.vertex));
+    const tip = p.tips.find(g => g.userData.vertex === vi);
+    if (tip) selected.push(tip);
     p.edges.forEach(g => {
       if (vs.includes(g.userData.a) && vs.includes(g.userData.b)) selected.push(g);
     });
@@ -6004,7 +6001,7 @@ function ikPyraUpdateUI() {
   if (count) count.textContent = String(p ? p.log.length : 0);
   const copy = $('copyLog');
   if (copy) copy.disabled = state.moveBusy || !p || !p.log.length;
-  if (progressPill) progressPill.textContent = '金字塔 · 36 片';
+  if (progressPill) progressPill.textContent = '金字塔 · 28 片';
   const badge = $('orderBadge');
   if (badge) badge.textContent = '金字塔';
   const stateEl = $('turnState');
@@ -6072,7 +6069,7 @@ async function ikPyraScramble() {
       last = key;
     }
     np.redo = [];
-    if (progressPill) progressPill.textContent = '金字塔 · 36 片';
+    if (progressPill) progressPill.textContent = '金字塔 · 28 片';
     startTimer();
   } finally {
     p.busy = false;
@@ -6349,10 +6346,11 @@ function ikGearParts(token) {
   const dir = m[2] === '+' ? 1 : -1;
   const partner = { U: 'E', D: 'E', R: 'M', L: 'M', F: 'S', B: 'S' }[face];
   const base = MOVE_BASE[face];
-  // 同一旋转方向：外层 180° 的转向决定中层 90° 的转向
-  let suffix = base.sign > 0 ? '' : "'";
-  if (dir < 0) suffix = suffix === "'" ? '' : "'";
-  return { face, dir, partner, outer: face + '2', partnerMove: partner + suffix };
+  // 齿轮联动：外层 180° 与相邻中层 90° 的转向必须相反（两排齿咬合）。
+  // 旧逻辑按 face 的 base.sign 拼后缀，U/L/B 是反的、D/R/F 却同向，导致一半面的中层倒转、块错位。
+  const outerSign = -dir * base.sign;   // 与 moveAngle(face+'2') 的实际转向一致
+  const partnerSign = -outerSign;
+  return { face, dir, partner, outer: face + '2', partnerMove: partner + (partnerSign > 0 ? '' : "'") };
 }
 function ikGearApplyFacelets(token, baseFacelets) {
   const p = ikGearParts(token);
@@ -6630,10 +6628,10 @@ const ikBaseResetView = resetView;
 resetView = function () {
   ikBaseResetView();
   if (state.puzzle === 'pyra' && IK_SPECIAL.pyra) {
-    cameraDistance = 8.4;
-    camera.position.set(5.2, 5.2, 5.2).normalize().multiplyScalar(cameraDistance);
+    cameraDistance = 6.0;
+    camera.position.set(4.2, 3.3, 6.4).normalize().multiplyScalar(cameraDistance);
     camera.lookAt(0, 0, 0);
-    IK_SPECIAL.pyra.group.rotation.set(0, 0, 0);
+    IK_SPECIAL.pyra.group.rotation.set(0.08, -0.18, 0);
   }
 };
 

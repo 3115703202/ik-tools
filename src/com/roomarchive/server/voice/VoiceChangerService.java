@@ -18,6 +18,9 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import com.roomarchive.server.R;
 import com.roomarchive.server.RealtimeVoiceActivity;
 import com.roomarchive.server.ShizukuManager;
@@ -291,18 +294,8 @@ public class VoiceChangerService extends Service {
     }
 
     private int[] defaultTargets() {
-        int[] out = new int[0];
-        for (String pkg : new String[]{"com.tencent.mm", "com.tencent.mobileqq"}) {
-            try {
-                int uid = getPackageManager().getApplicationInfo(pkg, 0).uid;
-                int[] n = new int[out.length + 1];
-                System.arraycopy(out, 0, n, 0, out.length);
-                n[out.length] = uid;
-                out = n;
-            } catch (Throwable ignored) {
-            }
-        }
-        return out;
+        Set<String> pkgs = new HashSet<>(VoiceAppPicker.QUICK_PACKAGES);
+        return VoiceAppPicker.resolveUids(this, pkgs);
     }
 
     private void toggleRecord(int seconds) {

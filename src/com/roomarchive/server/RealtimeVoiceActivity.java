@@ -4,7 +4,6 @@ import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
@@ -33,7 +32,6 @@ import com.roomarchive.server.voice.VoiceState;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -89,11 +87,8 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private TextView startBtn, robotToggle, monitorToggle, agcToggle, noiseToggle, btToggle, floatToggle, recordBtn;
     private final List<TextView> presetButtons = new ArrayList<>();
     private final List<TextView> quickChips = new ArrayList<>();
-    private final List<String> quickPackages = Arrays.asList(
-            "com.tencent.mm", "com.tencent.mobileqq", "com.ss.android.ugc.aweme",
-            "com.tencent.tmgp.sgame", "com.tencent.tmgp.pubgmhd");
-    private final List<String> quickLabels = Arrays.asList(
-            "微信", "QQ", "抖音", "王者荣耀", "和平精英");
+    private final List<String> quickPackages = VoiceAppPicker.QUICK_PACKAGES;
+    private final List<String> quickLabels = VoiceAppPicker.QUICK_LABELS;
 
     private final VoiceState.Listener stateListener = () -> main.post(this::refreshState);
 
@@ -899,6 +894,14 @@ public class RealtimeVoiceActivity extends BaseActivity {
             if (!RvcAssets.ready(this)) { toast("请先下载或导入 RVC 基础模型"); return; }
             if (currentRvcModel() == null) { toast("请先选择 RVC 音色模型"); return; }
         }
+        if (targetPackages.isEmpty()) {
+            toast("请先选择要注入的目标应用");
+            return;
+        }
+        if (resolveUids().length == 0) {
+            toast("系统读不到已选目标，请在“选择更多应用”里重新勾选");
+            return;
+        }
         if (!hasMic()) {
             pendingStart = true;
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
@@ -1066,18 +1069,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
     }
 
     private int[] resolveUids() {
-        int[] out = new int[0];
-        for (String pkg : targetPackages) {
-            try {
-                ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
-                int[] n = new int[out.length + 1];
-                System.arraycopy(out, 0, n, 0, out.length);
-                n[out.length] = ai.uid;
-                out = n;
-            } catch (Throwable ignored) {
-            }
-        }
-        return out;
+        return VoiceAppPicker.resolveUids(this, targetPackages);
     }
 
     private void pushUpdate() {
@@ -1281,7 +1273,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
         if (saved != null && !saved.isEmpty()) {
             for (String s : saved.split(",")) if (!s.trim().isEmpty()) targetPackages.add(s.trim());
         } else {
-            for (String pkg : new String[]{"com.tencent.mm", "com.tencent.mobileqq"}) {
+            for (String pkg : quickPackages) {
                 if (installed(pkg)) targetPackages.add(pkg);
             }
         }
