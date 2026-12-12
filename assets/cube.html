@@ -477,6 +477,7 @@ body[data-puzzle="gear"] #progressPill,body[data-puzzle="pyra"] #progressPill{mi
     <div class="camera-actions">
       <button class="primary" type="button" id="cameraCapture">立即抓取</button>
       <button class="btn hidden" type="button" id="cameraTorch">手电筒</button>
+      <button class="btn" type="button" id="cameraSwitch">切换镜头</button>
       <button class="btn" type="button" id="cameraRetry">重开摄像头</button>
     </div>
   </div>
@@ -2612,6 +2613,7 @@ const cameraState = {
   pauseUntil: 0,
   active: false,
   torch: false,
+  facing: 'environment',
   snapshot: null
 };
 initFaceBases(state.n);
@@ -2721,7 +2723,7 @@ let raycaster, pointerNdc;
 let dragging = null;
 let longPressTimer = null;
 let longPressFired = false;
-let cameraDistance = 9.4;
+let cameraDistance = 7.2;
 
 function roundedRectGeometry(w, h, r) {
   const x = -w / 2, y = -h / 2;
@@ -2777,7 +2779,7 @@ function initThree() {
 
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-  camera.position.set(4.6, 4.2, 6.6);
+  camera.position.set(4.2, 3.3, 6.4).normalize().multiplyScalar(7.2);
   camera.lookAt(0, 0, 0);
   cameraDistance = camera.position.length();
 
@@ -3022,13 +3024,13 @@ function bindStageEvents() {
 
 function zoom(delta) {
   const dir = new THREE.Vector3().copy(camera.position).normalize();
-  cameraDistance = clamp(cameraDistance + delta, 6.2, 15);
+  cameraDistance = clamp(cameraDistance + delta, 4.8, 15);
   camera.position.copy(dir.multiplyScalar(cameraDistance));
   camera.lookAt(0, 0, 0);
 }
 function resetView() {
-  cameraDistance = 9.4;
-  camera.position.set(4.6, 4.2, 6.6).normalize().multiplyScalar(cameraDistance);
+  cameraDistance = 7.2;
+  camera.position.set(4.2, 3.3, 6.4).normalize().multiplyScalar(cameraDistance);
   camera.lookAt(0, 0, 0);
   cubeGroup.rotation.set(0, 0, 0);
 }
@@ -4233,7 +4235,11 @@ async function startCamera() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      video: {
+        facingMode: { ideal: cameraState.facing },
+        width: { ideal: 1280 }, height: { ideal: 720 },
+        advanced: [{ focusMode: 'continuous' }]
+      }
     });
     cameraState.stream = stream;
     cameraVideo.srcObject = stream;
@@ -4644,6 +4650,13 @@ function bindUI() {
   if (cameraCloseBtn) cameraCloseBtn.addEventListener('click', closeCamera);
   const cameraRetryBtn = $('cameraRetry');
   if (cameraRetryBtn) cameraRetryBtn.addEventListener('click', startCamera);
+  const cameraSwitchBtn = $('cameraSwitch');
+  if (cameraSwitchBtn) cameraSwitchBtn.addEventListener('click', async () => {
+    cameraState.facing = cameraState.facing === 'environment' ? 'user' : 'environment';
+    if (cameraStatus) cameraStatus.textContent = cameraState.facing === 'environment' ? '正在切换后置镜头…' : '正在切换前置镜头…';
+    await startCamera();
+    if (cameraState.active) showToast(cameraState.facing === 'environment' ? '已切到后置镜头' : '已切到前置镜头');
+  });
   const cameraCaptureBtn = $('cameraCapture');
   if (cameraCaptureBtn) cameraCaptureBtn.addEventListener('click', () => scanCamera(true));
   if (cameraTorch) cameraTorch.addEventListener('click', toggleTorch);
@@ -4700,7 +4713,7 @@ function boot() {
 
 
 /* ===== CUBE 1.1 PATCH ===== */
-let CUBE_VER = '1.4.3';
+let CUBE_VER = '1.4.4';
 const CUBE_STATE_KEY = 'ik_cube_state_v2';
 let cubeSaveTimer = null;
 let cubeSaveReady = false;
@@ -4918,7 +4931,7 @@ window.__cubeDebug = {
 };
 
 /* ===== CUBE 1.2 PATCH ===== */
-CUBE_VER = '1.4.3';
+CUBE_VER = '1.4.4';
 
 /* ---- 计时与最佳成绩 ---- */
 const TIMER_KEY = 'ik_cube_timer_best_v1';
@@ -5954,9 +5967,12 @@ function ikPyraApplyRaw(move, animate = true) {
     axis = p.verts[vi].clone().normalize();
     pivotPos = p.verts[vi];
   } else {
-    // 大写转整层：绕该面的法线转，选该面 3 个角尖 + 3 条棱 + 面心。
+    // 大写 = 绕该角的两层一起转：本角的角尖 + 该面 3 条棱 + 面心。
+    // 注意只带走“本角”的角尖；该面另外两个顶点各有独立轴，不能被一起拧，
+    // 否则角尖会多转 120°，表现为角尖朝向错、四面看着同色却判未复原。
     const vs = IK_PYRA_FACE_VERTS[vi];
-    selected = p.tips.filter(g => vs.includes(g.userData.vertex));
+    const tip = p.tips.find(g => g.userData.vertex === vi);
+    if (tip) selected.push(tip);
     p.edges.forEach(g => {
       if (vs.includes(g.userData.a) && vs.includes(g.userData.b)) selected.push(g);
     });
@@ -6349,10 +6365,11 @@ function ikGearParts(token) {
   const dir = m[2] === '+' ? 1 : -1;
   const partner = { U: 'E', D: 'E', R: 'M', L: 'M', F: 'S', B: 'S' }[face];
   const base = MOVE_BASE[face];
-  // 同一旋转方向：外层 180° 的转向决定中层 90° 的转向
-  let suffix = base.sign > 0 ? '' : "'";
-  if (dir < 0) suffix = suffix === "'" ? '' : "'";
-  return { face, dir, partner, outer: face + '2', partnerMove: partner + suffix };
+  // 齿轮联动：外层 180° 与相邻中层 90° 的转向必须相反（两排齿咬合）。
+  // 旧逻辑按 face 的 base.sign 拼后缀，U/L/B 是反的、D/R/F 却同向，导致一半面的中层倒转、块错位。
+  const outerSign = -dir * base.sign;   // 与 moveAngle(face+'2') 的实际转向一致
+  const partnerSign = -outerSign;
+  return { face, dir, partner, outer: face + '2', partnerMove: partner + (partnerSign > 0 ? '' : "'") };
 }
 function ikGearApplyFacelets(token, baseFacelets) {
   const p = ikGearParts(token);
@@ -6630,8 +6647,8 @@ const ikBaseResetView = resetView;
 resetView = function () {
   ikBaseResetView();
   if (state.puzzle === 'pyra' && IK_SPECIAL.pyra) {
-    cameraDistance = 8.4;
-    camera.position.set(5.2, 5.2, 5.2).normalize().multiplyScalar(cameraDistance);
+    cameraDistance = 6.0;
+    camera.position.set(4.2, 3.3, 6.4).normalize().multiplyScalar(cameraDistance);
     camera.lookAt(0, 0, 0);
     IK_SPECIAL.pyra.group.rotation.set(0, 0, 0);
   }
