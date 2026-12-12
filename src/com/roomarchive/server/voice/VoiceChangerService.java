@@ -50,7 +50,7 @@ public class VoiceChangerService extends Service {
     private volatile boolean started;
     private final Runnable connectTimeout = () -> {
         if (starting && !started) {
-            fail("注入服务连接超时：请确认 Shizuku 仍在运行，关闭再打开 IK 的授权开关后重试");
+            fail("注入服务连接超时：服务端没有在 15 秒内返回通道。请确认 Shizuku 仍在运行；先点“一键检测 / 重新绑定”，失败就在 Shizuku 里关闭再打开 IK 的授权开关后重试");
         }
     };
     private int[] lastUids = new int[0];
@@ -204,7 +204,7 @@ public class VoiceChangerService extends Service {
         injector.connect();
         if (failed || !starting) return;
         main.removeCallbacks(connectTimeout);
-        main.postDelayed(connectTimeout, 5000);
+        main.postDelayed(connectTimeout, 15000);
         VoiceState.publish("正在启动 shell 注入服务…");
     }
 

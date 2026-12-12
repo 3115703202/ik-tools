@@ -34,6 +34,7 @@ public class VoiceInjectService extends Binder {
     public static final int TX_STOP = 4;
     public static final int TX_STATUS = 5;
     public static final int TX_TARGETS = 6;
+    public static final int TX_DESTROY = 16777115;
 
     private static final int SR = 48000;
 
@@ -111,6 +112,14 @@ public class VoiceInjectService extends Binder {
                     }
                     return true;
                 }
+                case TX_DESTROY:
+                    stop();
+                    if (reply != null) {
+                        reply.writeNoException();
+                        reply.writeInt(0);
+                    }
+                    System.exit(0);
+                    return true;
                 default:
                     return super.onTransact(code, data, reply, flags);
             }
