@@ -1,0 +1,5 @@
+IK工具箱-5.5.65.apk  37592535  667ca9af43c2e3cfc53cffdf9922f593
+cube-1.4.3.zip  228373  19926297f5c8fa02c6a4f9435b4569f9
+fps-1.3.zip  427757  68c5fda2ee040a99987a42cda0a1f764
+worldwar-9.13.0.zip  677173  81d2f5b459abb6c99a81506eee11d448
+plugins-catalog52.json  以 plugins.json 签名为准
