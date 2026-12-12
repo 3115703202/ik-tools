@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.66",
-  "versionCode": 407,
-  "apkUrl": "https://aka.doubaocdn.com/s/3y1UrL6hEP",
-  "md5": "eef89c09b7128c1b22572ef70ca67a9f",
-  "size": 39987784,
-  "note": "广告拦截接入 4 套开源基线：内置域名从 249 条扩到 226,533 个唯一域名，支持逐列表开关；匹配改为 64 位哈希 + 二分，不再把 20 多万个域名字符串常驻内存。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.66.txt",
+  "version": "v5.5.67",
+  "versionCode": 408,
+  "apkUrl": "https://aka.doubaocdn.com/s/AVp5LBeP7t",
+  "md5": "3771ddf9d5b253bae2018fade2aa351f",
+  "size": 39993740,
+  "note": "3D 枪战改为公网单挑：房主开发者密码开房、6 位房间码加入、服务端同步开局；世界大战接入私有云存档；新增开发者运营后台与匿名统计开关。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.67.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -53,10 +53,10 @@
     {
       "id": "fps",
       "name": "3D 枪战",
-      "version": "1.3",
-      "size": 427757,
-      "md5": "68c5fda2ee040a99987a42cda0a1f764",
-      "url": "https://aka.doubaocdn.com/s/xY06UX87q6"
+      "version": "1.4",
+      "size": 564395,
+      "md5": "1b9aa19c7cde20c731370fbdebcc34c2",
+      "url": "https://aka.doubaocdn.com/s/VVtKqztbsq"
     },
     {
       "id": "cube",
