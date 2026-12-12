@@ -1,9 +1,9 @@
 {
-  "id": "202612121000",
-  "title": "5.5.65 全插件自动更新",
-  "version": "v5.5.65",
-  "versionCode": 406,
-  "time": "2026-12-12 10:00",
-  "url": "https://3115703202.github.io/ik-tools/release-5.5.65.txt",
-  "body": "主界面启动、进入任意插件页都会检查已安装插件；发现新版可一次全部更新，稍后 24 小时内不再提示。catalog 升级 52，修正 3D 枪战 1.2 的旧条目。"
+  "id": "202612121030",
+  "title": "5.5.66 广告拦截 4 套基线",
+  "version": "v5.5.66",
+  "versionCode": 407,
+  "time": "2026-12-12 10:30",
+  "url": "https://3115703202.github.io/ik-tools/release-5.5.66.txt",
+  "body": "广告拦截从 249 条扩到 226,533 个唯一域名，接入 AdGuard DNS/移动广告、anti-AD、EasyList China 四套基线；新增逐列表开关，匹配改为 64 位哈希 + 二分。"
 }
