@@ -649,15 +649,17 @@
       for (var r1 = world.armies.length - 1; r1 >= 0; r1--) {
         var R = world.armies[r1];
         if (R.troops >= 200) continue;
-        var bestA = null, bdA = 6;
+        var bestA = null, bdA = 6, hasFriendly = false;
         for (var r2 = 0; r2 < world.armies.length; r2++) {
           var O = world.armies[r2];
           if (O === R || O.owner !== R.owner) continue;
+          hasFriendly = true;
           var dd = distLonLat([R.lon, R.lat], [O.lon, O.lat]);
           if (dd < bdA) { bdA = dd; bestA = O; }
         }
         if (bestA) { bestA.troops += R.troops; R.troops = 0; }
-        else { R.troops = 0; }
+        else if (hasFriendly) { R.troops = 0; }
+        /* 本国只剩这一支残兵时保留，避免开局被后勤合并逻辑整队解散 */
       }
       world.armies = world.armies.filter(function (x) { return x.troops > 0; });
     }
@@ -1245,7 +1247,11 @@
         (a.rpath && a.rpath.length ? a.rpath.slice() : null), (a.rpi || 0), (a.rtr || 0), (a.rnew ? 1 : 0)];
     });
     world.armies.forEach(function (a, i) {
-      armEx[i] = { ft: round2(a.fatigue), pr: Math.round(a.prep || 0), br: Math.round(a.bridge || 0), en: a.encircled ? 1 : 0, st: a.fighting ? 1 : 0 };
+      armEx[i] = {
+        ft: round2(a.fatigue), pr: Math.round(a.prep || 0), br: Math.round(a.bridge || 0),
+        en: a.encircled ? 1 : 0, st: a.fighting ? 1 : 0, ex: round2(a.exp || 0),
+        sea: a.sea || 0, g: a.garrison ? 1 : 0, name: a.name || '', sd: a.seaDay || null
+      };
     });
     return {
       v: 1, era: world.era, day: world.day, player: world.player, over: world.over,
@@ -1344,7 +1350,8 @@
         var e = save.armEx[i];
         if (!e) return;
         a.fatigue = num(e.ft, 0); a.prep = Math.round(num(e.pr, 0)); a.bridge = Math.round(num(e.br, 0));
-        a.encircled = !!e.en; a.fighting = !!e.st;
+        a.encircled = !!e.en; a.fighting = !!e.st; a.exp = num(e.ex, 0);
+        a.sea = e.sea || 0; a.garrison = !!e.g; a.name = e.name || ''; a.seaDay = e.sd || null;
       });
     }
     // 外交
