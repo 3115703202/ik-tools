@@ -99,7 +99,10 @@ class MainActivity : ComponentActivity() {
                 host.updateResult?.let { res ->
                     UpdateDialog(
                         result = res,
-                        onDismiss = { host.updateResult = null },
+                        onDismiss = {
+                            host.updateResult = null
+                            if (!host.downloading) PluginAutoUpdater.maybeCheck(this@MainActivity, null)
+                        },
                         onUpdate = { startDownload(UpdateChecker.effectiveApkUrl(res)) }
                     )
                 }
@@ -181,13 +184,20 @@ class MainActivity : ComponentActivity() {
                 } catch (_: Throwable) {
                     return@Thread
                 }
-                if (r.error != null || r.code <= 0) return@Thread
+                if (r.error != null || r.code <= 0) {
+                    runOnUiThread { PluginAutoUpdater.maybeCheck(this@MainActivity, null) }
+                    return@Thread
+                }
                 val cur = try {
                     packageManager.getPackageInfo(packageName, 0).versionCode
                 } catch (_: Throwable) {
+                    runOnUiThread { PluginAutoUpdater.maybeCheck(this@MainActivity, null) }
                     return@Thread
                 }
-                if (r.code <= cur) return@Thread
+                if (r.code <= cur) {
+                    runOnUiThread { PluginAutoUpdater.maybeCheck(this@MainActivity, null) }
+                    return@Thread
+                }
                 runOnUiThread { host.updateResult = r }
             }.start()
         }, 3000)

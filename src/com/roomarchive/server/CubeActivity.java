@@ -230,14 +230,10 @@ public class CubeActivity extends BaseActivity {
         return 0;
     }
 
-    /** 先看本地缓存清单，避免离线时白等十几秒；再后台刷新一次线上清单。 */
+    /** 交给全局插件更新器：打开魔方时只检查魔方插件，不重复实现一套下载逻辑。 */
     private void beginPluginUpdateCheck() {
-        if (isFinishing() || updatingPlugin) return;
-        PluginManager.loadCatalog(this);
-        offerCubeUpdateIfAny();
-        new Thread(() -> PluginManager.refreshCatalog(this,
-                (updated, message) -> runOnUiThread(this::offerCubeUpdateIfAny)),
-                "cube-plugin-update").start();
+        if (isFinishing()) return;
+        PluginAutoUpdater.maybeCheck(this, "cube");
     }
 
     private void offerCubeUpdateIfAny() {
@@ -247,6 +243,9 @@ public class CubeActivity extends BaseActivity {
         if (p == null || !p.compatible(PluginManager.appCode(this))) return;
         final String installed = PluginManager.installedVersion(this, "cube");
         if (compareVersion(p.version, installed) <= 0) return;
+        int st = PluginManager.state(this, "cube");
+        if (st == PluginManager.STATE_QUEUED || st == PluginManager.STATE_DOWNLOADING
+                || st == PluginManager.STATE_INSTALLING || st == PluginManager.STATE_WAITING_WIFI) return;
 
         SharedPreferences sp = getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE);
         if (p.version.equals(sp.getString("skip_version", ""))

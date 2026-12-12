@@ -12,7 +12,10 @@ public final class PluginGate {
     public static boolean ensure(final Activity a, String id) {
         PluginManager.loadCatalog(a);
         PluginManager.recoverPending(a, id);
-        if (PluginManager.isInstalled(a, id)) return true;
+        if (PluginManager.isInstalled(a, id)) {
+            PluginAutoUpdater.maybeCheck(a, id);
+            return true;
+        }
         final PluginManager.Plugin p = PluginManager.find(id);
         String name = p == null ? "扩展包" : p.name;
         String size = p == null ? "" : "（约 " + PluginManager.formatSize(p.bytes) + "）";
