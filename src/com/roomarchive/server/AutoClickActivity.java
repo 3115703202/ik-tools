@@ -95,7 +95,7 @@ public class AutoClickActivity extends BaseActivity {
         status.setBackground(Tools.liquidGlassCard(this, 16));
         root.addView(status);
 
-        root.addView(btn("① 开启无障碍服务（点击靠它下发）", true, v ->
+        root.addView(btn("① 开启无障碍总开关（AI/点击/安装/灵动岛共用）", true, v ->
                 startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))), gap(12));
         root.addView(btn("② 允许悬浮窗", false, v -> {
             if (!Settings.canDrawOverlays(this)) {
@@ -166,13 +166,13 @@ public class AutoClickActivity extends BaseActivity {
         boolean o = Settings.canDrawOverlays(this);
         status.setText((a ? "✅ 无障碍已开启" : "❌ 无障碍未开启")
                 + "    " + (o ? "✅ 悬浮窗已允许" : "❌ 悬浮窗未允许")
-                + "\n" + (a && !AutoClickService.ready()
+                + "\n" + (a && !AiAgentService.ready()
                 ? "服务还没连上，关掉再重开一次无障碍开关"
                 : "已存 " + pts.size() + " 个点 · 按住 " + hold + "ms")
                 + " · " + (loop == 0 ? "无限循环" : "循环 " + loop + " 轮"));
         status.setTextColor(a && o ? Tools.textColor(this) : 0xFFB44A4A);
         // 只重试 3 次，绝不递归自己
-        if (a && !AutoClickService.ready() && retryCount < 3) {
+        if (a && !AiAgentService.ready() && retryCount < 3) {
             retryCount++;
             ui.postDelayed(this::refreshStatus, 1000);
         }
@@ -182,7 +182,7 @@ public class AutoClickActivity extends BaseActivity {
         try {
             String e = Settings.Secure.getString(getContentResolver(),
                     Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-            return e != null && e.contains(getPackageName() + "/" + AutoClickService.class.getName());
+            return e != null && e.contains(getPackageName() + "/" + IkAccessibilityService.class.getName());
         } catch (Throwable t) {
             return false;
         }
@@ -586,7 +586,7 @@ public class AutoClickActivity extends BaseActivity {
     private void startRun() {
         if (pts.isEmpty()) { P0.action("自动点击", "开始被拒", "没有点位"); toast("先点「＋」加至少一个点击点"); return; }
         if (addMode) exitAddMode();
-        if (!AutoClickService.ready()) {
+        if (!AiAgentService.ready()) {
             P0.action("自动点击", "开始被拒", "无障碍未连接");
             new AlertDialog.Builder(this)
                     .setTitle("无障碍没连上")
@@ -614,7 +614,7 @@ public class AutoClickActivity extends BaseActivity {
             @Override
             public void run() {
                 if (!running) return;
-                if (!AutoClickService.ready()) {
+                if (!AiAgentService.ready()) {
                     stopRun(false);
                     P0.action("自动点击", "异常停止", "无障碍连接断开");
                     toast("无障碍连接断了，已停止");
@@ -628,7 +628,7 @@ public class AutoClickActivity extends BaseActivity {
                     final GestureDescription gd = (GestureDescription) seg[0];
                     ui.postDelayed(() -> {
                         if (!running) return;
-                        AutoClickService.dispatch(gd);
+                        AiAgentService.dispatchRaw(gd);
                     }, off);
                     any = true;
                 }
@@ -806,7 +806,7 @@ public class AutoClickActivity extends BaseActivity {
     public static class AutoClickService extends AccessibilityService {
         private static AutoClickService instance;
 
-        public static boolean ready() { return instance != null; }
+        public static boolean ready() { return AiAgentService.ready(); }
 
         @Override
         public void onServiceConnected() {
@@ -827,9 +827,7 @@ public class AutoClickActivity extends BaseActivity {
         }
 
         static boolean dispatch(GestureDescription gd) {
-            if (instance == null) return false;
-            try { return instance.dispatchGesture(gd, null, null); }
-            catch (Throwable t) { return false; }
+            return AiAgentService.dispatchRaw(gd);
         }
 
         /** 返回 [{GestureDescription, 绝对起始偏移}]，按 850ms/8 指切片 */

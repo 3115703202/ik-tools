@@ -85,7 +85,7 @@ public class InstallerActivity extends BaseActivity {
         Button a11y = pill("自动确认", false);
         a11y.setOnClickListener(v -> {
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-            Toast.makeText(this, "在无障碍里找到「IK工具箱 安装确认」开启", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "在无障碍里找到「IK工具箱 · 无障碍总开关」开启一次", Toast.LENGTH_LONG).show();
         });
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, dp(42));
@@ -172,7 +172,7 @@ public class InstallerActivity extends BaseActivity {
         try {
             String e = Settings.Secure.getString(getContentResolver(),
                     Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-            return e != null && e.contains(getPackageName() + "/" + InstallClickService.class.getName());
+            return e != null && e.contains(getPackageName() + "/" + IkAccessibilityService.class.getName());
         } catch (Throwable t) {
             return false;
         }
