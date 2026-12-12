@@ -44,16 +44,17 @@ public final class MediaDownloader {
             File tmpVideo = null, tmpAudio = null;
             try {
                 if (isEmpty(r.videoUrl)) throw new Exception("没有解析到视频直链");
-                File dir = FileStore.outDir(ctx);
                 String base = r.safeBaseName();
                 UI.post(() -> l.onStart(r.platform + " 视频"));
 
                 if (r.videoUrl.toLowerCase(Locale.US).contains(".m3u8")) {
-                    File out = uniqueFile(dir, base + ".ts");
+                    File out = mediaTemp(ctx, ".ts", "hls");
                     Hls.download(r.videoUrl, out, r, (percent, done, total) ->
                             UI.post(() -> l.onProgress(percent, "HLS " + human(done) + " / " + human(total))));
-                    scan(ctx, out);
-                    UI.post(() -> l.onDone("已保存到 IK工具箱：" + out.getName()));
+                    String where = MediaStoreSaver.saveVideo(ctx, out, base + ".ts");
+                    delete(out);
+                    if (where == null) throw new Exception("视频写入相册失败");
+                    UI.post(() -> l.onDone("已保存到" + where));
                     return;
                 }
 
@@ -68,27 +69,33 @@ public final class MediaDownloader {
                             UI.post(() -> l.onProgress(percent < 0 ? -1 : 70 + percent * 20 / 100,
                                     "音频流 " + human(done) + " / " + human(total))));
                     UI.post(() -> l.onProgress(92, "正在合并音视频"));
-                    File out = uniqueFile(dir, base + ".mp4");
+                    File out = mediaTemp(ctx, ".mp4", "mux");
                     try {
                         Muxer.merge(tmpVideo, tmpAudio, out);
                     } catch (Throwable t) {
                         // 合轨失败不让用户空手而归：保留视频轨，明确标注无声。
-                        File silent = uniqueFile(dir, base + "_无声.mp4");
+                        File silent = mediaTemp(ctx, "_无声.mp4", "silent");
                         if (!tmpVideo.renameTo(silent)) copy(tmpVideo, silent);
-                        scan(ctx, silent);
-                        UI.post(() -> l.onDone("音轨合并失败，已保存无声视频：" + silent.getName()));
+                        String where = MediaStoreSaver.saveVideo(ctx, silent, base + "_无声.mp4");
+                        delete(silent);
+                        if (where == null) throw new Exception("视频写入相册失败");
+                        UI.post(() -> l.onDone("音轨合并失败，已保存无声视频到" + where));
                         return;
                     }
-                    scan(ctx, out);
-                    UI.post(() -> l.onDone("已保存到 IK工具箱：" + out.getName()));
+                    String where = MediaStoreSaver.saveVideo(ctx, out, base + ".mp4");
+                    delete(out);
+                    if (where == null) throw new Exception("视频写入相册失败");
+                    UI.post(() -> l.onDone("已保存到" + where));
                     return;
                 }
 
-                File out = uniqueFile(dir, base + ".mp4");
+                File out = mediaTemp(ctx, ".mp4", "video");
                 downloadTo(r.videoUrl, out, headers(r, r.referer), (percent, done, total) ->
                         UI.post(() -> l.onProgress(percent, human(done) + " / " + human(total))));
-                scan(ctx, out);
-                UI.post(() -> l.onDone("已保存到 IK工具箱：" + out.getName()));
+                String where = MediaStoreSaver.saveVideo(ctx, out, base + ".mp4");
+                delete(out);
+                if (where == null) throw new Exception("视频写入相册失败");
+                UI.post(() -> l.onDone("已保存到" + where));
             } catch (Throwable t) {
                 UI.post(() -> l.onError(msg(t)));
             } finally {
@@ -102,20 +109,20 @@ public final class MediaDownloader {
         new Thread(() -> {
             try {
                 if (r.images.isEmpty()) throw new Exception("这篇作品没有图片");
-                File dir = FileStore.outDir(ctx);
                 int n = r.images.size();
                 for (int i = 0; i < n; i++) {
                     final int index = i + 1;
                     String ext = extOf(r.images.get(i));
-                    File out = uniqueFile(dir, r.safeBaseName() + "_" + index + ext);
+                    File out = mediaTemp(ctx, ext, "img" + index);
                     UI.post(() -> l.onStart("第 " + index + " / " + n + " 张"));
                     downloadTo(r.images.get(i), out, headers(r, r.referer), (percent, done, total) -> {
                         int overall = (int) (((index - 1) + Math.max(0, percent) / 100.0) * 100 / n);
                         UI.post(() -> l.onProgress(overall, "第 " + index + " / " + n + " 张"));
                     });
-                    scan(ctx, out);
+                    MediaStoreSaver.saveImage(ctx, out, r.safeBaseName() + "_" + index + ext);
+                    delete(out);
                 }
-                UI.post(() -> l.onDone("已保存 " + n + " 张图片到 IK工具箱"));
+                UI.post(() -> l.onDone("已保存 " + n + " 张图片到相册 Pictures/" + MediaStoreSaver.ALBUM));
             } catch (Throwable t) {
                 UI.post(() -> l.onError(msg(t)));
             }
@@ -126,20 +133,20 @@ public final class MediaDownloader {
         new Thread(() -> {
             try {
                 if (!hasMotion(r)) throw new Exception("这篇作品没有动图");
-                File dir = FileStore.outDir(ctx);
                 int n = 0;
                 for (int i = 0; i < r.motionUrls.size(); i++) {
                     if (isEmpty(r.motionUrls.get(i))) continue;
                     n++;
                     final int index = n;
-                    File out = uniqueFile(dir, r.safeBaseName() + "_动图_" + index + ".mp4");
+                    File out = mediaTemp(ctx, ".mp4", "motion" + index);
                     UI.post(() -> l.onStart("动图 " + index));
                     downloadTo(r.motionUrls.get(i), out, headers(r, r.referer), (percent, done, total) ->
                             UI.post(() -> l.onProgress(percent, "动图 " + index + " " + human(done))));
-                    scan(ctx, out);
+                    MediaStoreSaver.saveVideo(ctx, out, r.safeBaseName() + "_动图_" + index + ".mp4");
+                    delete(out);
                 }
                 final int count = n;
-                UI.post(() -> l.onDone("已保存 " + count + " 个动图到 IK工具箱"));
+                UI.post(() -> l.onDone("已保存 " + count + " 个动图到相册 Movies/" + MediaStoreSaver.ALBUM));
             } catch (Throwable t) {
                 UI.post(() -> l.onError(msg(t)));
             }
@@ -451,6 +458,12 @@ public final class MediaDownloader {
     private static void scan(Context ctx, File f) {
         try { MediaScannerConnection.scanFile(ctx, new String[]{f.getAbsolutePath()}, null, null); }
         catch (Throwable ignored) {}
+    }
+
+    /** 下载先落缓存，成功后再交给相册，避免半截文件出现在相册里。 */
+    private static File mediaTemp(Context ctx, String ext, String tag) {
+        String e = ext == null || ext.isEmpty() ? ".bin" : ext;
+        return new File(ctx.getCacheDir(), "ik_media_" + tag + "_" + System.currentTimeMillis() + e);
     }
 
     private static File uniqueFile(File dir, String name) {

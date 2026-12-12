@@ -504,27 +504,43 @@ public class InstallerActivity extends BaseActivity {
     }
 
     private void pickFile() {
+        // 很多文件管理器会把 .apk 报成 application/octet-stream，只筛 APK MIME 会看不到文件。
+        // 用 */* + EXTRA_MIME_TYPES，再补一个 ACTION_GET_CONTENT 兜底。
+        Intent it = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        it.addCategory(Intent.CATEGORY_OPENABLE);
+        it.setType("*/*");
+        it.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                "application/vnd.android.package-archive", "application/octet-stream", "*/*"
+        });
+        it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try {
-            Intent it = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            it.addCategory(Intent.CATEGORY_OPENABLE);
-            it.setType("application/vnd.android.package-archive");
-            it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivityForResult(it, 9001);
-        } catch (Throwable t) {
-            Toast.makeText(this, "打不开文件选择器：" + t.getMessage(), Toast.LENGTH_LONG).show();
+        } catch (Throwable first) {
+            try {
+                Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+                fallback.addCategory(Intent.CATEGORY_OPENABLE);
+                fallback.setType("*/*");
+                fallback.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(fallback, 9002);
+            } catch (Throwable t) {
+                Toast.makeText(this, "打不开文件选择器：" + t.getMessage(), Toast.LENGTH_LONG).show();
+            }
         }
     }
 
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req != 9001 || res != RESULT_OK || data == null || data.getData() == null) return;
+        if ((req != 9001 && req != 9002) || res != RESULT_OK || data == null || data.getData() == null) return;
         final Uri u = data.getData();
         // 复制 APK 可能几百 MB，放主线程会直接 ANR
         new Thread(() -> {
             File tmp = null;
             try {
-                tmp = new File(FileStore.outDir(this), "外部导入_" + System.currentTimeMillis() + ".apk");
+                // 放应用缓存：不污染公共下载目录，也不会被文件管理器/相册扫到；
+                // 安装完成后由 preflight/安装流程继续读取这个真实路径。
+                tmp = new File(getCacheDir(), "外部导入_" + System.currentTimeMillis() + ".apk");
                 try (java.io.InputStream in = getContentResolver().openInputStream(u);
                      java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
                     if (in == null) throw new java.io.IOException("无法读取所选文件");
@@ -532,11 +548,16 @@ public class InstallerActivity extends BaseActivity {
                     int n;
                     while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
                 }
+                if (tmp.length() < 4096) throw new java.io.IOException("所选文件不是有效的 APK（内容为空）");
+                try (java.io.FileInputStream in = new java.io.FileInputStream(tmp)) {
+                    int p = in.read(), k = in.read();
+                    if (p != 'P' || k != 'K') throw new java.io.IOException("所选文件不是 APK（缺少 ZIP 头）");
+                }
                 final File done = tmp;
                 final String info = describeApk(done);
                 ui.post(() -> {
                     if (destroyed) return;
-                    append(info);
+                    append("已导入：" + info);
                     chooseMethod(done);
                     refreshList();
                 });
@@ -544,7 +565,8 @@ public class InstallerActivity extends BaseActivity {
                 if (tmp != null) {
                     try { tmp.delete(); } catch (Throwable ignored) {}
                 }
-                ui.post(() -> append("导入失败：" + t.getMessage()));
+                ui.post(() -> append("导入失败：" + t.getMessage()
+                        + "；请确认选的是 .apk 文件，而不是压缩包或改名文件"));
             }
         }, "apk-import").start();
     }
