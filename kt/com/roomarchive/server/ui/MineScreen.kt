@@ -75,6 +75,13 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
 
     var dark by remember { mutableStateOf(Tools.isDark(ctx)) }
     var showNotice by remember { mutableStateOf(false) }
+    // 开关状态必须进 Compose state：之前只写 SharedPreferences，界面不会重组，
+    // 点了像没反应，实际下次进来才变，容易被当成“按钮坏了”。
+    var statsOn by remember { mutableStateOf(Telemetry.isEnabled(ctx)) }
+    val setStats: (Boolean) -> Unit = { on ->
+        Telemetry.setEnabled(ctx, on)
+        statsOn = on
+    }
     val applyDark: (Boolean) -> Unit = { next ->
         Tools.setDark(ctx, next)
         dark = next
@@ -170,12 +177,12 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             icon = Icons.Filled.Lock,
             label = "匿名使用统计",
             delayMs = 185,
-            sub = if (Telemetry.isEnabled(ctx)) "开启 · 只报工具 ID / 版本" else "已关闭 · 不再上报",
-            onClick = { Telemetry.setEnabled(ctx, !Telemetry.isEnabled(ctx)) },
+            sub = if (statsOn) "开启 · 只报工具 ID / 版本" else "已关闭 · 不再上报",
+            onClick = { setStats(!statsOn) },
             right = {
                 Switch(
-                    checked = Telemetry.isEnabled(ctx),
-                    onCheckedChange = { Telemetry.setEnabled(ctx, it) }
+                    checked = statsOn,
+                    onCheckedChange = { setStats(it) }
                 )
             }
         )
