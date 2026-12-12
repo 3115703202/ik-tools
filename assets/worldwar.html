@@ -7515,7 +7515,7 @@ function hoiSelectArmy(id){
   hoiCenterArmy(a);
   hoiRender(true);
 }
-/* ===== 9.13.0 危险导航（必须在主闭包内，才能读写 hoiSel / hoiStateFilter / world） ===== */
+/* ===== 9.14.0 危险导航（必须在主闭包内，才能读写 hoiSel / hoiStateFilter / world） ===== */
 function w913OverlayOpen(){
   var mods = document.querySelectorAll('.mod.on');
   for(var mi=0; mi<mods.length; mi++){ if(getComputedStyle(mods[mi]).display !== 'none') return true; }
@@ -11713,7 +11713,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.13.0';
+  var VERSION = '9.14.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11827,7 +11827,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.13.0';
+  var VERSION = '9.14.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12011,7 +12011,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.13.0';
+  var VERSION = '9.14.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -12245,7 +12245,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.13.0';
+  var VERSION = '9.14.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -12342,9 +12342,9 @@ function updatePpChip(){
 
 
 <script>
-/* ===== 9.13.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
+/* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.13.0';
+  var VERSION='9.14.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -12355,13 +12355,17 @@ function updatePpChip(){
     ['危险口径','危险筛选、角标和 D/F 导航共用被围/回撤/断补口径，和 9.12 的危险排序一致。'],
     ['列表定位','按 D 选中危险军团后，列表只滚动到该行，不把整页或地图拉走。'],
     ['不抢输入','输入框、下拉框、弹窗、帮助和作战预演打开时，D/F 不抢键。'],
-    ['兼容','不改存档字段；9.12 的危险角标、30 支展开、滚动保持、Space 与 1–5 切速全部保留。']
+    ['存档补全','存档补写燃油、弹药、产能、通胀、腐败、士气、债务、抵抗、教育、威望等国家经济字段。'],
+    ['腐败归零','腐败为 0 不再被读档误改成默认 10，真实归零状态可以长期保留。'],
+    ['军团状态','军团疲劳、预备、桥梁、被围、交战状态写入存档，读档后继续保持。'],
+    ['旧档兼容','旧存档缺新增字段时保留当前默认值，不整局报错或强制重置。'],
+    ['长局稳定','180 天长局模拟未捕获引擎异常；9.12 的危险角标、30 支展开、滚动保持、Space 与 1–5 切速全部保留。']
   ];
   function attach(){
     try{ window.WW_VER=VERSION; }catch(e){}
     try{ if(window.__ww86 && window.__ww86.items){ W913.forEach(function(x){ if(window.__ww86.items.indexOf(x)<0) window.__ww86.items.push(x); }); } }catch(e){}
     try{ var hv=document.getElementById('hoiHelpVer'); if(hv) hv.textContent=VERSION; }catch(e){}
-    console.log('[WW] 9.13.0 danger navigation loaded · '+W913.length+' items');
+    console.log('[WW] 9.14.0 danger navigation loaded · '+W913.length+' items');
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',attach); else attach();
 })();
