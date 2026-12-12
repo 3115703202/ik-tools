@@ -68,6 +68,15 @@
 - ECDSA P-256 / SHA256withECDSA 验签通过；
 - worldwar 条目版本、大小、MD5、CDN URL 与本地包一致。
 
+## 发布链路回读
+
+- main：`1ff1fa6d2f900de8cdc00dbf529bee854ab9dd53`，已推送到远端；
+- gh-pages：`f270b2d9443ec60ae7eab3f5e7a4ab7cc83156cf`，已推送到远端；
+- CDN 包下载回读 MD5 `fd83022b7af17e21a87393dcb1a73312`，与本地包二进制一致；
+- GitHub Release `worldwar-9.19.0` 内 zip 下载回读 MD5 与本地包一致；
+- GitHub Pages 回读 `latest.json`、`plugins.json`、`release-worldwar-9.19.0.txt`，与本地文件二进制一致；
+- 飞书 111 备份回读 zip、`latest.json`、`plugins.json`、发布说明、验收记录与笔记，均与本地文件二进制一致。
+
 ## 限制
 
 - 无 Android 真机，未测真实触屏滚动、长按和低端机长局帧率；
