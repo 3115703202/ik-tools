@@ -32,9 +32,12 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,8 +51,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.roomarchive.server.AboutActivity
+import com.roomarchive.server.AdminBridge
 import com.roomarchive.server.Brand
 import com.roomarchive.server.NoticeCenter
 import com.roomarchive.server.SelfCheckActivity
@@ -75,6 +80,9 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
 
     var dark by remember { mutableStateOf(Tools.isDark(ctx)) }
     var showNotice by remember { mutableStateOf(false) }
+    var devGate by remember { mutableStateOf(false) }
+    var devUnlocked by remember { mutableStateOf(false) }
+    var devPanel by remember { mutableStateOf(false) }
     // 开关状态必须进 Compose state：之前只写 SharedPreferences，界面不会重组，
     // 点了像没反应，实际下次进来才变，容易被当成“按钮坏了”。
     var statsOn by remember { mutableStateOf(Telemetry.isEnabled(ctx)) }
@@ -215,6 +223,15 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             }
         )
 
+        // 开发者入口：复用后台口令，进入后集中打开内置网页
+        MineRow(
+            icon = Icons.Filled.Lock,
+            label = "开发者入口",
+            delayMs = 245,
+            sub = "密码进入 · 内置网页 / 测试页",
+            onClick = { if (devUnlocked) devPanel = true else devGate = true }
+        )
+
         // Shizuku 状态：只读展示 + 一键去开启
         ShizukuRow()
 
@@ -248,6 +265,19 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
 
     if (showNotice) {
         NoticeDialog("$versionName / $versionCode", onDismiss = { showNotice = false })
+    }
+    if (devGate) {
+        DevGateDialog(
+            onClose = { devGate = false },
+            onSuccess = {
+                devGate = false
+                devUnlocked = true
+                devPanel = true
+            }
+        )
+    }
+    if (devPanel) {
+        DevPanelDialog(onClose = { devPanel = false }, onOpenTool = onOpenTool)
     }
 }
 
@@ -285,6 +315,78 @@ private fun ShizukuRow() {
                     }
             )
         }
+    )
+}
+
+/** 开发者口令弹窗：复用后台口令与失败锁定规则，不在界面展示口令。 */
+@Composable
+private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
+    val ctx = LocalContext.current
+    var pwd by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("开发者入口", color = Tok.text, fontWeight = FontWeight.Bold) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = pwd,
+                    onValueChange = { pwd = it.filter { ch -> ch.isDigit() }; error = "" },
+                    label = { Text("开发者密码") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true
+                )
+                if (error.isNotEmpty()) {
+                    Box(Modifier.height(8.dp))
+                    Text(error, color = Tok.danger, fontSize = Tok.fsSub)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (AdminBridge(ctx).auth(pwd)) onSuccess()
+                else error = "密码不正确，失败多次将临时锁定"
+            }) { Text("进入") }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text("取消") } }
+    )
+}
+
+/** 开发者网页集中列表：按既有注册表启动内置网页壳，避免另造一套打开链路。 */
+@Composable
+private fun DevPanelDialog(onClose: () -> Unit, onOpenTool: (ToolItem) -> Unit) {
+    val devIds = listOf("worldwar", "fps", "cube", "shikong", "browser", "webapp")
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("开发者网页", color = Tok.text, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                devIds.mapNotNull { ToolRepo.byId(it) }.forEach { t ->
+                    GlassCard(
+                        shape = CardShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp),
+                        padding = PaddingValues(14.dp),
+                        onClick = { onOpenTool(t) }
+                    ) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(t.name, color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold)
+                                Text(t.desc, color = Tok.sub, fontSize = Tok.fsSub, maxLines = 2)
+                            }
+                            Icon(
+                                Icons.Filled.ArrowForward,
+                                contentDescription = t.name,
+                                tint = Tok.accentSoft,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("关闭") } }
     )
 }
 

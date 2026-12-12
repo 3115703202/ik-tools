@@ -264,6 +264,7 @@ public class AboutActivity extends BaseActivity {
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
 
         card.addView(groupTitle("最新"));
+        card.addView(timelineRow(accent, "v5.5.74", "「我的」页新增开发者入口：口令校验通过后集中打开世界大战、3D 枪战、魔方还原器、失控进化房型库、浏览器和网页转应用；复用既有功能注册表启动链路，不申请 root、不刷模块。版本 5.5.74 / 415。\n"));
         card.addView(timelineRow(accent, "v5.5.47", "黑客系统 3.2：新增 12 条剧本命令（recon、portmap、sniff、inject、vault、crack、ghost、traceback、report、lab、wipe、proxy），并把模拟 Shell 扩到 70 余条 Linux 仿真指令，覆盖系统信息、假文件系统检查、哈希/十六进制、文本处理、归档、DNS/路由/抓包、会话与进程、服务/日志、密码工具、挂载与密钥等；全部只返回本地假回显，不联网、不读真实设备、不执行系统命令。新增 /opt/lab 靶场假文件与 /etc/hosts、resolv.conf、sshd_config、crontab、syslog、bash_history 等演示数据；横屏命令面板与 Tab 补全同步收录新命令。版本 5.5.47 / 388。\n"));
         card.addView(timelineRow(accent, "v5.5.46", "修「内置核心」点进去就闪退：内置特权页不再因为 core 扩展包未安装被 PluginGate 直接 finish，页面构造异常也会留在本页给出重试/插件中心入口；核心启动页被 alias 隐藏时改为显式拉起 MainActivity，仍失败则退到系统应用详情，不再只弹一句 Toast。功能列表按高频与场景重排为 16 个分组：网盘、下载、魔方、图片、视频等排在最前；「解析插件」并入网盘解析页，「扩展插件」并入下载与插件页，「视频裁剪」并入视频工具箱，删掉 3 个重复入口；首页 2×2 常用卡改为网盘 / 世界大战 / 3D 枪战 / 魔方。版本 5.5.46 / 387。\n"));
         card.addView(timelineRow(accent, "v5.5.44", "世界大战 7.5.2：左侧指挥栏与右侧作战序列支持一键收起/展开，收起后只留竖排标签；状态分别记忆，小屏默认收起、横屏默认展开，[ / ] 可快捷切换，窄屏两边互斥展开；小屏底栏改为两行并上移地图条，修掉按钮被裁切；同时修掉 HOI 模式提示条同时继承 top 与 bottom 被拉成整屏暗色圆角层的问题。魔方改为插件优先加载，已安装 cube 插件时读取插件页面，未安装才回退内置；扩展清单收录魔方 1.0 与世界大战 7.5.2，以后独立更新插件。版本 5.5.44 / 385。\n"));
