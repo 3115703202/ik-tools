@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.73",
-  "versionCode": 414,
-  "apkUrl": "https://aka.doubaocdn.com/s/ZGktlOverI",
-  "md5": "405dffcfb6294b19f61199eaa6300a07",
-  "size": 40007644,
-  "note": "修复已选目标应用仍报没有选择目标应用的问题：UID 先从本机已安装应用列表解析并兼容 OEM 隐藏包名；默认目标补齐微信、QQ、抖音、王者荣耀、和平精英；开始前增加空目标与读不到目标的本地提示。魔方 1.4.5 修正齿轮贴纸轮廓，金字塔中心块合并为完整面并调整三可视角度。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.73.txt",
+  "version": "v5.5.74",
+  "versionCode": 415,
+  "apkUrl": "https://aka.doubaocdn.com/s/5aI9VT2MJH",
+  "md5": "e7ed68befec1648172a21152b64a6cf2",
+  "size": 40019572,
+  "note": "「我的」页新增开发者入口：口令校验通过后集中打开世界大战、3D枪战、魔方还原器、房型库、浏览器和网页转应用；复用既有功能注册表启动链路，不申请 root、不刷模块。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.74.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -87,7 +87,7 @@
       "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.17.0.txt"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/5.5.73-验收报告.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.73.txt",
-  "full": "https://aka.doubaocdn.com/s/ZGktlOverI"
+  "report": "https://3115703202.github.io/ik-tools/5.5.74-验收报告.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.74.txt",
+  "full": "https://aka.doubaocdn.com/s/5aI9VT2MJH"
 }
