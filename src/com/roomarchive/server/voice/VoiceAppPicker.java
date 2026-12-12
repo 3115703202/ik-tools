@@ -24,15 +24,23 @@ import com.roomarchive.server.Tools;
 import com.roomarchive.server.UiKit;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /** 选择要注入的目标 App：只列能启动的应用，支持搜索和多选。 */
 public class VoiceAppPicker {
+    public static final List<String> QUICK_PACKAGES = Collections.unmodifiableList(Arrays.asList(
+            "com.tencent.mm", "com.tencent.mobileqq", "com.ss.android.ugc.aweme",
+            "com.tencent.tmgp.sgame", "com.tencent.tmgp.pubgmhd"));
+    public static final List<String> QUICK_LABELS = Collections.unmodifiableList(Arrays.asList(
+            "微信", "QQ", "抖音", "王者荣耀", "和平精英"));
 
     public interface OnDone {
         void done(Set<String> packages);
@@ -167,6 +175,35 @@ public class VoiceAppPicker {
             w.setDimAmount(0.55f);
             w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         }
+    }
+
+    /** 先从已安装应用列表取 UID，兼容部分 OEM 直接 getApplicationInfo 不可见的情况。 */
+    public static int[] resolveUids(Context context, Set<String> packages) {
+        if (packages == null || packages.isEmpty()) return new int[0];
+        PackageManager pm = context.getPackageManager();
+        Map<String, Integer> uidByPkg = new HashMap<>();
+        try {
+            for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
+                uidByPkg.put(ai.packageName, ai.uid);
+            }
+        } catch (Throwable ignored) {
+        }
+        List<Integer> uids = new ArrayList<>();
+        Set<Integer> seen = new HashSet<>();
+        for (String pkg : packages) {
+            if (pkg == null || pkg.trim().isEmpty()) continue;
+            Integer uid = uidByPkg.get(pkg);
+            if (uid == null) {
+                try {
+                    uid = pm.getApplicationInfo(pkg, 0).uid;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (uid != null && seen.add(uid)) uids.add(uid);
+        }
+        int[] out = new int[uids.size()];
+        for (int i = 0; i < out.length; i++) out[i] = uids.get(i);
+        return out;
     }
 
     private static List<Entry> loadApps(Context context) {
