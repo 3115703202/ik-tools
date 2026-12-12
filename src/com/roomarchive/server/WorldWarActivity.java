@@ -100,6 +100,10 @@ public class WorldWarActivity extends BaseActivity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (url == null || !url.contains("worldwar.html")) return;
                 P0.action("世界大战", "加载完成", url);
+                String cb = Telemetry.getBase(WorldWarActivity.this);
+                if (!cb.isEmpty()) {
+                    view.evaluateJavascript("window.IK_CLOUD_BASE=" + org.json.JSONObject.quote(cb), null);
+                }
                 mask.animate().alpha(0f).setDuration(220).withEndAction(() -> {
                     mask.setVisibility(View.GONE);
                     mask.setAlpha(1f);
@@ -150,9 +154,20 @@ public class WorldWarActivity extends BaseActivity {
         // 先 setContentView 让 WebView 完成测量，再 loadUrl；否则 innerWidth/innerHeight 可能是 0。
         setContentView(wrap);
         hideSystemBars();
+        wv.addJavascriptInterface(new CloudBridge(), "IKCloud");
         wv.postDelayed(() -> {
             if (wv != null) wv.loadUrl(pageUrl);
         }, 80);
+    }
+
+    /** 只负责把私有云地址交给 APK 统计模块；不读取任何设备数据。 */
+    static class CloudBridge {
+        @android.webkit.JavascriptInterface public void setCloudBase(String base) {
+            if (App.get() != null) Telemetry.setBase(App.get(), base);
+        }
+        @android.webkit.JavascriptInterface public String getCloudBase() {
+            return App.get() == null ? "" : Telemetry.getBase(App.get());
+        }
     }
 
     private void hideSystemBars() {

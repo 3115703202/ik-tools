@@ -3,6 +3,7 @@ package com.roomarchive.server.ui
 import android.content.Context
 import android.content.Intent
 import com.roomarchive.server.Tools
+import com.roomarchive.server.Telemetry
 
 /**
  * Compose 与 Java 功能注册表（Tools.ALL，当前 81 项）之间的唯一桥。
@@ -121,6 +122,8 @@ object ToolRepo {
     fun launch(c: Context, t: ToolItem): Boolean {
         val cls = t.activity ?: return false
         return try {
+            Telemetry.event(c, t.id, "open")
+            Telemetry.ping(c, t.id)
             val i = Intent(c, cls)
             if (c !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             c.startActivity(i)

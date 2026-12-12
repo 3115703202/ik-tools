@@ -55,6 +55,7 @@ import com.roomarchive.server.NoticeCenter
 import com.roomarchive.server.SelfCheckActivity
 import com.roomarchive.server.ShizukuManager
 import com.roomarchive.server.Tools
+import com.roomarchive.server.Telemetry
 import com.roomarchive.server.ProfileCenterActivity
 
 /** 我的：品牌头（名称 + 版本）+ 公告 / 更新 / 主题 / 关于 / Shizuku / GitHub / 隐私玻璃行 */
@@ -160,6 +161,21 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
                 Switch(
                     checked = dark,
                     onCheckedChange = { applyDark(it) }
+                )
+            }
+        )
+
+        // 匿名使用统计：只上报工具 ID / 版本 / 时间，不读取已安装应用列表
+        MineRow(
+            icon = Icons.Filled.Lock,
+            label = "匿名使用统计",
+            delayMs = 185,
+            sub = if (Telemetry.isEnabled(ctx)) "开启 · 只报工具 ID / 版本" else "已关闭 · 不再上报",
+            onClick = { Telemetry.setEnabled(ctx, !Telemetry.isEnabled(ctx)) },
+            right = {
+                Switch(
+                    checked = Telemetry.isEnabled(ctx),
+                    onCheckedChange = { Telemetry.setEnabled(ctx, it) }
                 )
             }
         )
