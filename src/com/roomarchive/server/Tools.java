@@ -196,7 +196,7 @@ public class Tools {
                     AudioTrimActivity.class, true, SEC_TOOL),
             new Tool("metal", "金属探测", "metal", "磁力计探测 · 声音 + 震动反馈", 0xFFF59E0B,
                     MetalDetectorActivity.class, true, SEC_TOOL),
-            new Tool("adblock", "广告拦截", "shield", "内置浏览器请求级拦截 · 不建 VPN", 0xFFEF4444,
+            new Tool("adblock", "广告拦截", "shield", "浏览器请求级 + 全局 DNS VPN", 0xFFEF4444,
                     AdBlockActivity.class, true, SEC_TOOL),
             new Tool("desktop", "手机变电脑", "device", "横屏桌面矩阵 · 键鼠 / 触控", 0xFF3B82F6,
                     DesktopActivity.class, true, SEC_TOOL),

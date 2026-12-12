@@ -542,7 +542,27 @@ public final class AdBlock {
             android.net.Uri u = android.net.Uri.parse(url);
             String host = u.getHost();
             if (host == null) return false;
-            host = host.toLowerCase(Locale.US);
+            if (blockedHost(host)) return true;
+
+            String path = u.getPath();
+            if (path != null) {
+                String p = path.toLowerCase(Locale.US);
+                for (String seg : PATHS) if (p.contains(seg)) return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /**
+     * 只按域名判断，不做 URL/Uri 解析与路径匹配。
+     * 全局 VPN 的 DNS 查询每个包都会走这里，避免高频 Uri.parse 拖慢解析。
+     */
+    static boolean blockedHost(String host) {
+        if (host == null) return false;
+        try {
+            host = host.trim().toLowerCase(Locale.US);
+            if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+            if (host.isEmpty()) return false;
             if (isWhitelisted(host)) return false;
             if (CNAME.contains(host)) return true;
 
@@ -555,13 +575,7 @@ public final class AdBlock {
                 if (HOSTS.contains(h)) return true;
                 h = h.substring(h.indexOf('.') + 1);
             }
-            if (hashHit(BLOCK, host)) return true;
-
-            String path = u.getPath();
-            if (path != null) {
-                String p = path.toLowerCase(Locale.US);
-                for (String seg : PATHS) if (p.contains(seg)) return true;
-            }
+            return hashHit(BLOCK, host);
         } catch (Throwable ignored) {}
         return false;
     }
