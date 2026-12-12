@@ -1,9 +1,9 @@
 {
-  "id": 202612110045,
-  "title": "黑客系统 3.2：新增 83 条模拟指令",
-  "message": "新增 12 条剧情命令 recon / portmap / sniff / inject / vault / crack / ghost / traceback / report / lab / wipe / proxy，并把模拟 Shell 扩到 71 条 Linux 仿真指令，覆盖系统信息、假文件检查、哈希与十六进制、文本处理、归档、DNS/路由、会话进程、服务日志、密码工具与密钥。Tab 补全覆盖全部新命令，help 分组展示；修复 uname 参数与 ip addr/route 回显。全部本地假回显，不联网、不读真实设备、不执行系统命令。版本 5.5.47 / 388。",
-  "url": "https://3115703202.github.io/ik-tools/release-5.5.47.txt",
-  "version": "v5.5.47",
-  "versionCode": 388,
-  "time": "2026-12-11 00:55"
+  "id": "202612121500",
+  "title": "5.5.67 公网单挑与私有云存档",
+  "version": "v5.5.67",
+  "versionCode": 408,
+  "time": "2026-12-12 15:00",
+  "url": "https://3115703202.github.io/ik-tools/release-5.5.67.txt",
+  "body": "3D 枪战插件 1.4 改为公网单挑：房主用开发者密码开房，朋友只凭 6 位房间码加入，房间最多 2 人，开局由服务端同步。世界大战新增私有云存档：上传、读取、删除，存档 key 只存本机。新增开发者运营后台：实时在线、工具使用排行、版本分布、3D 房间状态。新增匿名使用统计开关，可在“我的”页关闭。"
 }
