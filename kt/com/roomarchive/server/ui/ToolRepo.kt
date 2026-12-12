@@ -5,7 +5,7 @@ import android.content.Intent
 import com.roomarchive.server.Tools
 
 /**
- * Compose 与 Java 功能注册表（Tools.ALL，当前 79 项）之间的唯一桥。
+ * Compose 与 Java 功能注册表（Tools.ALL，当前 81 项）之间的唯一桥。
  * 收藏直接读写 Tools 的 SharedPreferences，和旧收藏页共用同一份数据。
  */
 data class ToolItem(

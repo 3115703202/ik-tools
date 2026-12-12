@@ -64,7 +64,7 @@ import kotlinx.coroutines.delay
 
 /**
  * 全部工具：娱乐 / 工具 / 系统 三 Tab + 全局防抖搜索。
- * 数据唯一来源 ToolRepo.all（当前 79 项），收藏读写 Tools.isFav/setFav 同一份 SP。
+ * 数据唯一来源 ToolRepo.all（当前 81 项），收藏读写 Tools.isFav/setFav 同一份 SP。
  */
 @Composable
 fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {

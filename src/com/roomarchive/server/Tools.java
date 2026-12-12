@@ -63,29 +63,29 @@ public class Tools {
      * 不按字母排，按「高频先用、同类归组、低频沉底」排；列表和首页都读这一份顺序。
      */
     private static final String[][] GROUP_TABLE = {
-            // 娱乐：先游戏，再整蛊，最后休闲
-            {"热门游戏", "worldwar", "fps", "gobang", "snake", "g2048", "tetris", "arcade", "jump"},
-            {"整蛊与模拟", "hacker", "alipay"},
+            // 娱乐：游戏集中，模拟类合并，内容类沉底
+            {"游戏大厅", "worldwar", "fps", "gobang", "snake", "g2048", "tetris", "arcade", "jump", "duo"},
+            {"整蛊与模拟", "hacker", "alipay", "simcall"},
             {"休闲与内容", "shikong", "naWa"},
 
-            // 工具：高频入口放最前，影音/设备/生活/计算/文件依次沉底
+            // 工具：严格按“常用 → 声音 → 视觉 → 屏幕 → 检测 → 生活 → 计算 → 文件 → 网络”走
             {"高频入口", "netdisk", "download", "cube", "image", "video", "qr",
-                    "translate", "wifi", "speed", "screenrec", "autoclick", "lens"},
-            {"影音与媒体", "medialab", "audiotrim", "longshot", "db", "aicamera",
-                    "panorama", "realtimevoice", "voicechanger", "recorder", "objdetect", "danmu"},
-            {"设备与检测", "screen", "bench", "sensor", "metal", "fpsmon", "rotate",
-                    "desktop", "pet", "island", "simcall"},
-            {"同屏娱乐", "duo"},
-            {"生活与查询", "weather", "express", "phonelookup", "almanac", "history", "daily", "timecalc"},
-            {"计算与时间", "calc", "convert", "stopwatch"},
-            {"文件与安全", "zip", "adblock", "shield"},
+                    "translate", "wifi", "speed", "screenrec", "autoclick"},
+            {"声音与语音", "realtimevoice", "voicechanger", "recorder", "audiotrim", "db"},
+            {"视觉与拍摄", "lens", "objdetect", "aicamera", "panorama"},
+            {"屏幕与桌面", "screen", "longshot", "danmu", "rotate", "desktop", "island", "pet", "fpsmon"},
+            {"设备与检测", "bench", "sensor", "metal"},
+            {"生活与查询", "weather", "express", "phonelookup", "almanac", "history", "daily"},
+            {"计算与时间", "calc", "convert", "stopwatch", "timecalc"},
+            {"文件与媒体", "medialab", "zip"},
+            {"网络与安全", "adblock", "shield"},
 
-            // 系统：设备状态 → 应用安装 → 调试 → AI/文件/网页
+            // 系统：设备状态 → 应用安装 → 玩机调试 → AI/文件/网页
             {"设备与状态", "device", "sysinfo", "battery", "wall", "privacy"},
             {"应用与安装", "apps", "backup", "installer", "iconhide", "skin"},
-            {"系统与调试", "wldbg", "term", "playcmd", "privcore"},
+            {"玩机与调试", "wldbg", "term", "playcmd", "privcore"},
             {"AI 与内容", "ai", "localai", "aiperm"},
-            {"文件与内容", "files", "text"},
+            {"文件与文本", "files", "text"},
             {"网络与网页", "server", "browser", "webapp"},
     };
 
@@ -151,7 +151,7 @@ public class Tools {
             new Tool("objdetect", "物体识别", "objdetect", "实时识别人物与车辆 · 上帝模式 HUD 可切换", 0xFF0EA5E9,
                     ObjectDetectActivity.class, true, SEC_TOOL),
             new Tool("simcall", "模拟通话", "phone", "系统通话账号真注册 · 来电可进系统 · 不扣话费", 0xFF16A34A,
-                    SimCallActivity.class, true, SEC_TOOL),
+                    SimCallActivity.class, true, SEC_ENT),
             new Tool("island", "灵动岛", "device", "顶部胶囊 · 时间 / 电量 / 展开卡片", 0xFF06B6D4,
                     IslandActivity.class, true, SEC_TOOL),
             new Tool("download", "下载与插件", "download", "模型 / 内核 / 更新包 / 全部扩展插件", 0xFF2563EB,
@@ -169,7 +169,7 @@ public class Tools {
             new Tool("zip", "ZIP 解压", "zip", "解压 / 压缩 / 加密加锁", 0xFFEA580C,
                     ZipToolActivity.class, true, SEC_TOOL),
             new Tool("duo", "Duo 双人弹球", "duo", "双人同屏对战 · 谁先丢分", 0xFF0EA5E9,
-                    DuoActivity.class, false, SEC_TOOL),
+                    DuoActivity.class, false, SEC_ENT),
             new Tool("video", "视频工具箱", "video", "提取封面 / 音频 / 信息", 0xFFDC2626,
                     VideoToolActivity.class, true, SEC_TOOL),
             new Tool("db", "音频分贝", "db", "实时音量检测 · 环境噪音", 0xFFD97706,

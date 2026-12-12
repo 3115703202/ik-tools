@@ -113,8 +113,6 @@ public class CubeActivity extends BaseActivity {
         root.addView(loading, lp);
         setContentView(root);
 
-        String plugin = PluginManager.fileUrl(this, "cube", "cube.html");
-        if (plugin != null) P0.action("魔方还原器", "使用插件版", PluginManager.installedVersion(this, "cube"));
         web.loadDataWithBaseURL("https://ik.local/", readPage(),
                 "text/html", "UTF-8", null);
 
@@ -156,7 +154,37 @@ public class CubeActivity extends BaseActivity {
     }
 
     private String readPage() {
-        try (InputStream in = PluginManager.open(this, "cube", "cube.html");
+        String asset = readAssetPage();
+        String plugin = readPluginPage();
+        if (plugin != null) {
+            String av = pageVersion(asset);
+            String pv = pageVersion(plugin);
+            if (compareVersion(pv, av) >= 0) {
+                P0.action("魔方还原器", "使用插件版", pv);
+                return plugin;
+            }
+            P0.action("魔方还原器", "插件版本较旧，使用内置版", pv + " < " + av);
+        }
+        return asset;
+    }
+
+    private String readAssetPage() {
+        try (InputStream in = getAssets().open("cube.html");
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Throwable t) {
+            P0.fail("魔方还原器", "读取内置页面", t);
+            return errorPage();
+        }
+    }
+
+    private String readPluginPage() {
+        java.io.File f = PluginManager.file(this, "cube", "cube.html");
+        if (f == null) return null;
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f);
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buf = new byte[8192];
             int n;
@@ -164,12 +192,37 @@ public class CubeActivity extends BaseActivity {
             return new String(out.toByteArray(), StandardCharsets.UTF_8);
         } catch (Throwable t) {
             P0.fail("魔方还原器", "读取插件页面", t);
-            return "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-                    + "<meta name='viewport' content='width=device-width,initial-scale=1'></head>"
-                    + "<body style='background:#060a12;color:#f3f7ff;font-family:sans-serif;padding:28px'>"
-                    + "<h2>魔方页面读取失败</h2><p style='color:#93a1b8'>请到「扩展插件」重新安装魔方，或反馈问题。</p>"
-                    + "</body></html>";
+            return null;
         }
+    }
+
+    private static String pageVersion(String html) {
+        if (html == null) return "0";
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("CUBE_VER\\s*=\\s*['\"]([0-9.]+)['\"]")
+                .matcher(html);
+        return m.find() ? m.group(1) : "0";
+    }
+
+    private static int compareVersion(String a, String b) {
+        String[] aa = String.valueOf(a == null ? "" : a).replaceAll("^[vV]", "").split("[^0-9]+");
+        String[] bb = String.valueOf(b == null ? "" : b).replaceAll("^[vV]", "").split("[^0-9]+");
+        int n = Math.max(aa.length, bb.length);
+        for (int i = 0; i < n; i++) {
+            int x = 0, y = 0;
+            try { if (i < aa.length && aa[i].length() > 0) x = Integer.parseInt(aa[i]); } catch (Throwable ignored) {}
+            try { if (i < bb.length && bb[i].length() > 0) y = Integer.parseInt(bb[i]); } catch (Throwable ignored) {}
+            if (x != y) return x < y ? -1 : 1;
+        }
+        return 0;
+    }
+
+    private static String errorPage() {
+        return "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+                + "<meta name='viewport' content='width=device-width,initial-scale=1'></head>"
+                + "<body style='background:#060a12;color:#f3f7ff;font-family:sans-serif;padding:28px'>"
+                + "<h2>魔方页面读取失败</h2><p style='color:#93a1b8'>请到「扩展插件」重新安装魔方，或反馈问题。</p>"
+                + "</body></html>";
     }
 
     @Override
