@@ -21,6 +21,13 @@ public class AiAgentService extends AccessibilityService {
 
     public static AiAgentService get() { return INSTANCE; }
 
+    /** 统一无障碍服务下发已构建好的手势（自动点击分片用） */
+    public static boolean dispatchRaw(GestureDescription gd) {
+        AiAgentService s = INSTANCE;
+        if (s == null || gd == null) return false;
+        try { return s.dispatchGesture(gd, null, null); } catch (Throwable t) { return false; }
+    }
+
     @Override public void onServiceConnected() {
         super.onServiceConnected();
         INSTANCE = this;

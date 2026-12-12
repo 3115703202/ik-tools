@@ -45,7 +45,7 @@ public class AiPermissionActivity extends BaseActivity {
         Tools.setElevation(card, 10);
         root.addView(card);
 
-        a11yState = row(card, "无障碍服务", "AI 读屏、点击、滑动、返回、开应用", v -> openA11y());
+        a11yState = row(card, "无障碍总开关", "AI 读屏/点击/滑动 + 自动点击 + 安装确认 + 灵动岛共用", v -> openA11y());
         overlayState = row(card, "悬浮窗", "AI 操作时显示悬浮控制条", v -> openOverlay());
         mediaState = row(card, "图片 / 视频 / 音频", "读取相册与媒体文件做识别和转换", v -> askMedia());
         allFileState = row(card, "所有文件访问", "读写 Download、任意目录里的文件", v -> openAllFiles());
@@ -141,7 +141,7 @@ public class AiPermissionActivity extends BaseActivity {
         try {
             String s = Settings.Secure.getString(getContentResolver(),
                     Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-            return s != null && s.contains(getPackageName() + "/.") && s.contains("AiAgentService");
+            return s != null && s.contains(getPackageName() + "/.") && s.contains("IkAccessibilityService");
         } catch (Throwable t) { return false; }
     }
 
@@ -157,7 +157,7 @@ public class AiPermissionActivity extends BaseActivity {
     private void openA11y() {
         try {
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-            toast("在列表里找到 IK工具箱 AI 操控，打开开关");
+            toast("在列表里找到「IK工具箱 · 无障碍总开关」，打开一次即可");
         } catch (Throwable t) { toast("打不开设置：" + t.getMessage()); }
     }
 

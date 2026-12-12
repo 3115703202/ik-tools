@@ -106,7 +106,7 @@ public class IslandActivity extends BaseActivity {
     }
     private boolean access() {
         String s = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        return s != null && s.contains(getPackageName() + "/" + IslandAccessibilityService.class.getName());
+        return s != null && s.contains(getPackageName() + "/" + IkAccessibilityService.class.getName());
     }
     private boolean battery() {
         try {
@@ -139,7 +139,7 @@ public class IslandActivity extends BaseActivity {
             if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 9);
             else Toast.makeText(this, "当前系统无需单独通知权限", Toast.LENGTH_SHORT).show();
         });
-        addRow("无障碍权限（必须开启）", access(), () -> {
+        addRow("无障碍总开关（必须开启）", access(), () -> {
             try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
             catch (Throwable t) { Toast.makeText(this, "请到系统设置开启无障碍", Toast.LENGTH_LONG).show(); }
         });

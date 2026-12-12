@@ -314,10 +314,11 @@
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>
-        <service android:name=".IslandAccessibilityService" android:exported="true"
+        <service android:name=".IkAccessibilityService" android:exported="true"
+            android:label="@string/ik_a11y_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/island_accessibility" />
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/ik_a11y" />
         </service>
         <service android:name=".SimCallConnectionService" android:exported="true"
             android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE">
@@ -353,20 +354,7 @@
         <activity android:name=".AutoClickActivity" android:exported="false" />
         <activity android:name=".InstallerActivity" android:exported="false" />
         <activity android:name=".SkinActivity" android:exported="false" />
-        <service android:name=".InstallClickService" android:exported="false" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/install_a11y" />
-        </service>
         <service android:name=".ScreenRecordActivity$RecorderService" android:exported="false" android:foregroundServiceType="mediaProjection" />
-        <service android:name=".AiAgentService" android:exported="false"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/ai_agent_a11y" />
-        </service>
-        <service android:name=".AutoClickActivity$AutoClickService" android:exported="false" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_config" />
-        </service>
         <activity android:name=".QRCodeActivity" android:exported="false" />
         <activity android:name=".QrScanActivity" android:exported="false" />
         <activity android:name=".PerformanceActivity" android:exported="false" />
