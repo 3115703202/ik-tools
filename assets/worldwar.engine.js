@@ -5,6 +5,10 @@
   var W = {};
   var DATA = global.WW_DATA || null;
 
+  function num(v, d) { return typeof v === 'number' && isFinite(v) ? v : d; }
+  function round2(v) { var n = num(v, 0); return Math.round(n * 100) / 100; }
+  function round4(v) { var n = num(v, 0); return Math.round(n * 10000) / 10000; }
+
   W.ERAS = {
     modern: { key: 'modern', name: '现代', date: '2020-01-01', label: '现代世界' },
     ww2: { key: 'ww2', name: '二战', date: '1939-09-01', label: '二战 1939' }
@@ -1215,12 +1219,18 @@
 
   // ---------------- 存 / 读 ----------------
   W.serialize = function (world) {
-    var nat = {}, own = {}, rel = {}, nmeta = {};
+    var nat = {}, own = {}, rel = {}, nmeta = {}, natEx = {}, armEx = {};
     Object.keys(world.nations).forEach(function (k) {
       var n = world.nations[k];
       nat[k] = [n.pop, n.troops, n.reserve, n.tech, n.alive ? 1 : 0, n.featCount,
         n.homeCount, n.warDays || 0, Math.round(n.gold || 0), Math.round((n.fatigue || 0) * 1000),
         n.cool || 0, Math.round(n.maxT || 0), n.capital[0], n.capital[1]];
+      natEx[k] = {
+        f: round2(n.fuel), am: round2(n.ammo), pr: round2(n.prod), inf: round4(n.infl),
+        co: round4(n.corrupt), mo: round4(n.morale), db: round4(n.debt), rs: round4(n.resist),
+        ed: round4(n.eduLvl), pp: round4(n.prop), ex: round4(n.expAvg), pw: round4(n.power),
+        fc: Math.round(n.fac || 0), lp: Math.round(n.portCap || 0)
+      };
       if(n.rebelOf) nmeta[k]={n:n.name,c:n.color,fc:n.flagCode||'rebel',r:n.rebelOf,cap:n.capital};
     });
     for (var i = 0; i < world.feats.length; i++) own[world.feats[i].f] = world.feats[i].own;
@@ -1228,15 +1238,19 @@
     var wars = [], allies = [];
     for (var k3 in world.wars) if (world.wars[k3]) wars.push(k3);
     for (var k4 in world.allies) if (world.allies[k4]) allies.push(k4);
+    var armies = world.armies.map(function (a) {
+      return [a.owner, +a.lon.toFixed(2), +a.lat.toFixed(2), Math.round(a.troops), Math.round(a.max), a.tf, +a.siege.toFixed(3), a.retreat ? 1 : 0,
+        null, null, null,
+        (a.rtx != null ? +a.rtx.toFixed(2) : null), (a.rty != null ? +a.rty.toFixed(2) : null), (a.rt != null && a.rt >= 0 ? a.rt : -1), (a.rto || ''),
+        (a.rpath && a.rpath.length ? a.rpath.slice() : null), (a.rpi || 0), (a.rtr || 0), (a.rnew ? 1 : 0)];
+    });
+    world.armies.forEach(function (a, i) {
+      armEx[i] = { ft: round2(a.fatigue), pr: Math.round(a.prep || 0), br: Math.round(a.bridge || 0), en: a.encircled ? 1 : 0, st: a.fighting ? 1 : 0 };
+    });
     return {
       v: 1, era: world.era, day: world.day, player: world.player, over: world.over,
-      nextArmy: world.nextArmy, nat: nat, nmeta: nmeta, own: own, rel: rel, wars: wars, allies: allies,
-      armies: world.armies.map(function (a) {
-        return [a.owner, +a.lon.toFixed(2), +a.lat.toFixed(2), Math.round(a.troops), Math.round(a.max), a.tf, +a.siege.toFixed(3), a.retreat ? 1 : 0,
-          null, null, null,
-          (a.rtx != null ? +a.rtx.toFixed(2) : null), (a.rty != null ? +a.rty.toFixed(2) : null), (a.rt != null && a.rt >= 0 ? a.rt : -1), (a.rto || ''),
-          (a.rpath && a.rpath.length ? a.rpath.slice() : null), (a.rpi || 0), (a.rtr || 0), (a.rnew ? 1 : 0)];
-      }),
+      nextArmy: world.nextArmy, nat: nat, nmeta: nmeta, natEx: natEx, own: own, rel: rel, wars: wars, allies: allies,
+      armies: armies, armEx: armEx,
       log: world.log.slice(-10)
     };
   };
@@ -1285,6 +1299,18 @@
       n.pop0 = n.pop;
       n.featCount = 0;
     });
+    // 扩展经济/士气字段：旧档缺字段时保留当前默认值
+    if (save.natEx) {
+      Object.keys(save.natEx).forEach(function (k) {
+        var n = world.nations[k], e = save.natEx[k];
+        if (!n || !e) return;
+        n.fuel = num(e.f, n.fuel); n.ammo = num(e.am, n.ammo); n.prod = num(e.pr, n.prod);
+        n.infl = num(e.inf, n.infl); n.corrupt = num(e.co, n.corrupt); n.morale = num(e.mo, n.morale);
+        n.debt = num(e.db, n.debt || 0); n.resist = num(e.rs, n.resist || 0); n.eduLvl = num(e.ed, n.eduLvl || 0);
+        n.prop = num(e.pp, n.prop || 0); n.expAvg = num(e.ex, n.expAvg || 0); n.power = num(e.pw, n.power || 1);
+        n.fac = Math.round(num(e.fc, n.fac || 0)); n.portCap = Math.round(num(e.lp, n.portCap || 1));
+      });
+    }
     // 重新统计
     for (var j = 0; j < world.feats.length; j++) {
       var ff = world.feats[j], nn = world.nations[ff.own];
@@ -1313,6 +1339,14 @@
         rtx: (a[11] == null ? null : a[11]), rty: (a[12] == null ? null : a[12]), rt: (a[13] == null ? -1 : a[13]), rto: (a[14] || ''),
         rpath: (a[15] && a[15].length ? a[15] : null), rpi: (a[16] || 0), rtr: (a[17] || 0), rnew: !!a[18] };
     });
+    if (save.armEx) {
+      world.armies.forEach(function (a, i) {
+        var e = save.armEx[i];
+        if (!e) return;
+        a.fatigue = num(e.ft, 0); a.prep = Math.round(num(e.pr, 0)); a.bridge = Math.round(num(e.br, 0));
+        a.encircled = !!e.en; a.fighting = !!e.st;
+      });
+    }
     // 外交
     world.wars = Object.create(null);
     world.allies = Object.create(null);
@@ -5933,12 +5967,12 @@ W.importSave = function (str) {
         var n = w.nations[k];
         if (!n) return;
         nn[k] = {
-          st: Math.round(n.stab || 50), lg: Math.round(n.legit || 50), co: Math.round(n.corrupt || 10),
+          st: Math.round(n.stab || 50), lg: Math.round(n.legit || 50), co: round4(n.corrupt || 0),
           ws: Math.round(n.warSup || 50), mp: Math.round(n.mpPool || 0), mpp: n.mpPolicy || 'volunteer',
           tr: n.tariff || 0, id: n.ideas || [], ic: n.ideaCool || 0, io: n.ideaOffer || null,
           ds: n.divs, di: n.divIdx || 0, ai: n.air, nv: n.navy,
           ad: n.airDoc || 0, nd: n.navDoc || 0, am: n.airMission || 'sup', nm: n.navMission || 'patrol',
-          ru: n.tradeRoutes || [], fo: n.frontOrders || {}, fx: n.x7focus || {},
+          ru: n.tradeRoutes || [], fo: n.frontOrders || {}, fx: n.x7focus || {}, fc: n.focus || { cur: null, prog: 0, done: [] },
           im: [n.ideaProd || 0, n.ideaMp || 0, n.ideaTrade || 0, n.ideaArmy || 0, n.ideaNavy || 0, n.ideaAir || 0, n.ideaStab || 0, n.ideaIntel || 0, n.ideaDiv || 0, n.ideaRes || 0]
         };
       });
@@ -5965,6 +5999,7 @@ W.importSave = function (str) {
         n.airDoc = a.ad || 0; n.navDoc = a.nd || 0;
         n.airMission = a.am || 'sup'; n.navMission = a.nm || 'patrol';
         n.tradeRoutes = a.ru || []; n.frontOrders = a.fo || {}; n.x7focus = a.fx || {};
+        n.focus = a.fc && typeof a.fc === 'object' ? a.fc : { cur: null, prog: 0, done: [] };
         var im = a.im || [];
         n.ideaProd = im[0] || 0; n.ideaMp = im[1] || 0; n.ideaTrade = im[2] || 0;
         n.ideaArmy = im[3] || 0; n.ideaNavy = im[4] || 0; n.ideaAir = im[5] || 0;
