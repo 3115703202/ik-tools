@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.71",
-  "versionCode": 412,
-  "apkUrl": "https://aka.doubaocdn.com/s/jJPcydYOYH",
-  "md5": "09ae6a61e8e5bd06c2cea0912aab0e49",
-  "size": 40007320,
-  "note": "外部导入 APK 修复（文件选择器、缓存复制、ZIP 头校验）；网盘图片/视频改存系统相册 Pictures/Movies/IK工具箱；魔方 1.4.4 修金字塔角尖多转、齿轮中层反向咬合、3D 镜头拉近并加前后镜头切换。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.71.txt",
+  "version": "v5.5.72",
+  "versionCode": 413,
+  "apkUrl": "https://aka.doubaocdn.com/s/BEVpmlQepe",
+  "md5": "d18f543375cf4336f477a769aa28eb2e",
+  "size": 40006784,
+  "note": "修复 Shizuku 已授权但实时变声注入服务连接超时：清理残留 UserService 记录、按本机版本号强制重建 shell 服务、连接超时放宽到 15 秒、停止后退出残留 shell 进程，并修正错误的 Manifest 声明。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.72.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -84,7 +84,7 @@
       "url": "https://aka.doubaocdn.com/s/6SzjWGpvqr"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/5.5.71-验收报告.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.71.txt",
-  "full": "https://aka.doubaocdn.com/s/jJPcydYOYH"
+  "report": "https://3115703202.github.io/ik-tools/5.5.72-验收报告.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.72.txt",
+  "full": "https://aka.doubaocdn.com/s/BEVpmlQepe"
 }

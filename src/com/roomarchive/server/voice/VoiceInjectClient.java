@@ -42,12 +42,20 @@ public class VoiceInjectClient {
         listener = l;
     }
 
+    private int installedVersionCode() {
+        try {
+            return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionCode;
+        } catch (Throwable t) {
+            return 1;
+        }
+    }
+
     private Shizuku.UserServiceArgs args() {
         if (args == null) {
             args = new Shizuku.UserServiceArgs(
                     new ComponentName(context, VoiceInjectService.class))
                     .daemon(false)
-                    .version(1)
+                    .version(installedVersionCode())
                     .processNameSuffix("voice")
                     .tag("ik-voice");
         }
@@ -55,8 +63,8 @@ public class VoiceInjectClient {
     }
 
     public void connect() {
-        if (bound) {
-            if (isReady() && listener != null) listener.onReady();
+        if (bound && isReady()) {
+            if (listener != null) listener.onReady();
             return;
         }
         try {
@@ -65,11 +73,17 @@ public class VoiceInjectClient {
                 fail(ShizukuManager.authMessage(auth));
                 return;
             }
+            // 清理上一次崩溃/卡住留下的旧 UserService 记录，避免服务端一直认为还在启动，
+            // 新的 bind 请求收不到 connected 回调。
+            try { Shizuku.unbindUserService(args(), connection, true); } catch (Throwable ignored) {}
+            bound = false;
+            binder = null;
             Shizuku.bindUserService(args(), connection);
             bound = true;
             Log.i(TAG, "bindUserService requested");
         } catch (Throwable t) {
             bound = false;
+            binder = null;
             fail("启动注入服务失败：" + describe(t));
         }
     }
