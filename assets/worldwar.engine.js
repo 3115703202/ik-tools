@@ -613,8 +613,10 @@
       n.gold += (n.pop * 0.085 + n.featCount * 0.55) * (0.6 + n.tech * 0.5) * taxK * (war ? 0.84 : 1);
       // 战争疲劳
       n.fatigue = war ? Math.min(1, (n.fatigue || 0) + 0.0035) : Math.max(0, (n.fatigue || 0) - 0.0025);
-      // AI 补兵
-      if (war && n.reserve > 140 && countArmies(world, n.id) < n.maxArmies && world.day % 2 === 0) {
+      // AI 补兵：战时补充；和平时期守备队被打空后也重建，避免无国防国家被瞬间吞并
+      var armyCount = countArmies(world, n.id);
+      var autoRecruit = (war && n.reserve > 140) || (n.id !== world.player && !war && armyCount === 0 && n.reserve > 90);
+      if (autoRecruit && armyCount < n.maxArmies && world.day % 2 === 0) {
         var take = Math.min(n.reserve, n.maxT * 0.22);
         n.reserve -= take;
         W.spawnArmy(world, n, take);
@@ -1368,10 +1370,16 @@
       var max = Math.max(troops, Math.round(clampNum(a[4], troops, 1, 1000000)));
       var tf = Math.round(num(a[5], -1));
       if (tf < 0 || !world.feats[tf]) tf = -1;
+      var rt = Math.round(num(a[13], -1));
+      if (rt < 0 || !world.feats[rt]) rt = -1;
+      var rpath = Array.isArray(a[15]) ? a[15].map(function (x) { return Math.round(num(x, -1)); }).filter(function (x) { return x >= 0 && !!world.feats[x]; }).slice(0, 24) : null;
+      var rpi = Math.max(0, Math.round(num(a[16], 0)));
+      if (rpath && rpi > rpath.length - 1) rpi = rpath.length - 1;
+      if (!rpath) rpi = 0;
       return { id: world.nextArmy++, owner: a[0], lon: clampLon(a[1], 0), lat: clampLat(a[2], 0), troops: troops, max: max,
         tf: tf, siege: clampNum(a[6], 0, 0, 1), fighting: false, retreat: !!a[7],
-        rtx: (a[11] == null || !isFinite(a[11]) ? null : a[11]), rty: (a[12] == null || !isFinite(a[12]) ? null : a[12]), rt: (a[13] == null || !isFinite(a[13]) ? -1 : a[13]), rto: String(a[14] || ''),
-        rpath: (a[15] && a[15].length ? a[15].slice(0, 24) : null), rpi: Math.max(0, Math.round(num(a[16], 0))), rtr: Math.max(0, Math.round(num(a[17], 0))), rnew: !!a[18] };
+        rtx: (a[11] == null || !isFinite(a[11]) ? null : a[11]), rty: (a[12] == null || !isFinite(a[12]) ? null : a[12]), rt: rt, rto: String(a[14] || ''),
+        rpath: rpath, rpi: rpi, rtr: Math.max(0, Math.round(num(a[17], 0))), rnew: !!a[18] };
     });
     if (save.armEx) {
       world.armies.forEach(function (a, i) {
@@ -1391,11 +1399,16 @@
       if (world.nations[p[0]] && world.nations[p[1]] && world.nations[p[0]].alive && world.nations[p[1]].alive) world.wars[k] = true;
     });
     (save.allies || []).forEach(function (k) {
-      var p = k.split('|');
-      if (world.nations[p[0]] && world.nations[p[1]]) world.allies[k] = true;
+      var p = String(k || '').split('|');
+      if (p[0] && p[1] && p[0] !== p[1] && world.nations[p[0]] && world.nations[p[1]] && world.nations[p[0]].alive && world.nations[p[1]].alive) world.allies[pairKey(p[0], p[1])] = true;
     });
     world.rel = Object.create(null);
-    Object.keys(save.rel || {}).forEach(function (k) { world.rel[k] = save.rel[k]; });
+    Object.keys(save.rel || {}).forEach(function (k) {
+      var p = String(k || '').split('|');
+      if (p[0] && p[1] && p[0] !== p[1] && world.nations[p[0]] && world.nations[p[1]] && world.nations[p[0]].alive && world.nations[p[1]].alive) {
+        world.rel[pairKey(p[0], p[1])] = clampNum(save.rel[k], 0, -100, 100);
+      }
+    });
     world.log = (save.log || []).slice(-10);
     world.pendingPeace = [];
     if (world.player) {
@@ -1914,7 +1927,7 @@ W.peaceProb = function (world, a, b, gold, land) {
   var p = 0.18 + Math.min(0.45, Math.max(0, ratio - 1) * 0.3);
   p += Math.min(0.25, (gold || 0) / 1600);
   if (land) p += 0.22;
-  p -= (nb.fatigue || 0) * -0.1;
+  p += (nb.fatigue || 0) * 0.1;
   return Math.max(0.05, Math.min(0.95, p));
 };
 
@@ -1972,20 +1985,21 @@ function unpackExt(world, ex) {
   world.snaps = ex.snaps || [];
   world.leader = ex.leader || {};
   world.phase = ex.phase || 0;
+  var buildTypes = ['shop', 'farm', 'market', 'school'];
   Object.keys(ex.nat || {}).forEach(function (k) {
     var n = world.nations[k];
     if (!n) return;
     var v = ex.nat[k];
-    if (v.bra) n.bra = v.bra;
-    if (v.un) n.un = v.un;
-    if (v.g) n.gens = v.g.map(function (x) { return { n: x[0], a: x[1], ok: x[2] }; });
-    if (v.m !== undefined) n.morale = v.m;
-    if (v.bf) n.buildFarm = v.bf;
-    if (v.bs) n.buildShop = v.bs;
-    if (v.bm) n.buildMarket = v.bm;
-    if (v.bc) n.buildSchool = v.bc;
-    if (v.cl) n.capLost = v.cl;
-    n.bq = (v.bq || []).map(function (q) { return { t: q[0], f: q[1], left: q[2], total: q[3] }; });
+    if (Array.isArray(v.bra) && v.bra.length === 4) n.bra = v.bra.map(function (x) { return Math.max(0, Math.min(1, +x || 0)); });
+    if (Array.isArray(v.un) && v.un.length >= 3) n.un = v.un.slice(0, 4).map(function (x) { return Math.max(0, Math.min(1, +x || 0)); });
+    if (Array.isArray(v.g)) n.gens = v.g.filter(function (x) { return x && typeof x[0] === 'string' && isFinite(+x[1]) && +x[1] >= 0; }).map(function (x) { return { n: x[0].slice(0, 24), a: Math.max(0, Math.min(0.26, +x[1])), ok: !!x[2] }; });
+    if (v.m !== undefined) n.morale = Math.max(0, Math.min(1, +v.m || 0));
+    n.buildFarm = Math.max(0, Math.round(+v.bf || 0)); n.buildShop = Math.max(0, Math.round(+v.bs || 0));
+    n.buildMarket = Math.max(0, Math.round(+v.bm || 0)); n.buildSchool = Math.max(0, Math.round(+v.bc || 0));
+    n.capLost = !!v.cl;
+    n.bq = (v.bq || []).filter(function (q) {
+      return q && buildTypes.indexOf(q[0]) >= 0 && featByFid(world, String(q[1])) && isFinite(+q[2]) && +q[2] > 0 && isFinite(+q[3]) && +q[3] > 0;
+    }).map(function (q) { var total = Math.max(1, Math.round(+q[3])); return { t: q[0], f: String(q[1]), left: Math.min(total, Math.max(1, Math.round(+q[2]))), total: total }; });
     n._provTot = null;
   });
   Object.keys(ex.b || {}).forEach(function (fid) {
@@ -4646,8 +4660,15 @@ W.importSave = function (str) {
       Object.keys(v.n || {}).forEach(function (k) {
         var n = w.nations[k], a = v.n[k];
         if (!n || !a) return;
-        n.tplIdx = a[0]; n.eq = a[1]; n.focus = { cur: a[2], prog: a[3], done: a[4] || [] };
-        n.mil = a[5]; n.civ = a[6]; n.side = a[7]; n.air = a[8] || n.air; n.navy = a[9] || n.navy;
+        n.tplIdx = Math.max(0, Math.min(TPL.length - 1, Math.round(+a[0] || 0)));
+        n.eq = isFinite(+a[1]) ? Math.max(0, Math.min(1.1, +a[1])) : 1;
+        n.focus = { cur: typeof a[2] === 'string' ? a[2] : null, prog: isFinite(+a[3]) ? Math.max(0, +a[3]) : 0, done: Array.isArray(a[4]) ? a[4].filter(function (x) { return typeof x === 'string'; }).slice(0, 30) : [] };
+        n.mil = Math.max(0, Math.round(+a[5] || 0)); n.civ = Math.max(0, Math.round(+a[6] || 0));
+        n.side = ['axis', 'allied', 'comintern', 'neutral'].indexOf(a[7]) >= 0 ? a[7] : 'neutral';
+        var rawAir = a[8] || n.air || {};
+        n.air = { f: Math.max(0, Math.round(+rawAir.f || 0)), c: Math.max(0, Math.round(+rawAir.c || 0)), b: Math.max(0, Math.round(+rawAir.b || 0)), t: Math.max(0, Math.round(+rawAir.t || 0)) };
+        var rawNavy = a[9] || n.navy || {};
+        n.navy = { dd: Math.max(0, Math.round(+rawNavy.dd || 0)), bb: Math.max(0, Math.round(+rawNavy.bb || 0)), cv: Math.max(0, Math.round(+rawNavy.cv || 0)), ss: Math.max(0, Math.round(+rawNavy.ss || 0)) };
       });
     }
     try { W.fogUpdate(w); } catch (e) { }
@@ -5219,16 +5240,22 @@ W.importSave = function (str) {
     if (w && o && o.v68 && o.v68.q) {
       Object.keys(o.v68.q).forEach(function (k) {
         var n = w.nations[k];
-        if (n) n.prodQ = o.v68.q[k];
+        if (!n || !Array.isArray(o.v68.q[k])) return;
+        n.prodQ = o.v68.q[k].filter(function (it) {
+          return it && K[it.k] && isFinite(it.left) && isFinite(it.d) && it.left > 0 && it.d > 0;
+        }).slice(0, W.PROD_MAX).map(function (it) {
+          var d = Math.max(1, Math.round(+it.d || K[it.k].d));
+          return { k: it.k, left: Math.min(d, Math.max(1, Math.round(+it.left || d))), d: d };
+        });
       });
     }
     if (w && o && o.v68 && o.v68.r) {
       Object.keys(o.v68.r).forEach(function (k) {
         var n = w.nations[k];
         if (!n || !o.v68.r[k]) return;
-        n.rSt = o.v68.r[k][0] || 0;
-        n.rOil = o.v68.r[k][1] || 0;
-        n.rFood = o.v68.r[k][2] || 0;
+        n.rSt = Math.max(0, Math.min(400, +o.v68.r[k][0] || 0));
+        n.rOil = Math.max(0, Math.min(200, +o.v68.r[k][1] || 0));
+        n.rFood = Math.max(0, Math.min(300, +o.v68.r[k][2] || 0));
       });
     }
     initRes(w);
@@ -6025,6 +6052,10 @@ W.importSave = function (str) {
   };
 
   var r7 = W.restore;
+  function int0100(v, d) { var n = Number(v); return isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : d; }
+  function ideaNum(v) { var n = Number(v); return isFinite(n) ? Math.max(0, Math.min(5, n)) : 0; }
+  function cleanAir(v) { var a = v || {}; return { f: int0100(a.f, 0), c: int0100(a.c, 0), b: int0100(a.b, 0), t: int0100(a.t, 0) }; }
+  function cleanNavy(v) { var s = v || {}; return { dd: int0100(s.dd, 0), bb: int0100(s.bb, 0), cv: int0100(s.cv, 0), ss: int0100(s.ss, 0) }; }
   W.restore = function (o) {
     var w = r7(o);
     if (!w) return w;
@@ -6034,19 +6065,30 @@ W.importSave = function (str) {
       Object.keys(v).forEach(function (k) {
         var n = nOf(w, k), a = v[k];
         if (!n || !a) return;
-        n.stab = a.st; n.legit = a.lg; n.corrupt = a.co; n.warSup = a.ws;
-        n.mpPool = a.mp; n.mpPolicy = a.mpp; n.tariff = a.tr;
-        n.ideas = a.id || []; n.ideaCool = a.ic || 0; n.ideaOffer = a.io || null;
+        n.stab = int0100(a.st, 50); n.legit = int0100(a.lg, 50); n.corrupt = int0100(a.co, 0); n.warSup = int0100(a.ws, 50);
+        n.mpPool = int0100(a.mp, 0); n.mpPolicy = MPPOL[a.mpp] ? a.mpp : 'volunteer'; n.tariff = int0100(a.tr, 0);
+        n.ideas = Array.isArray(a.id) ? a.id.filter(function (x) { return typeof x === 'string'; }).slice(0, 12) : [];
+        n.ideaCool = isFinite(Number(a.ic)) ? Math.max(0, Math.min(100000, Math.round(+a.ic))) : 0;
+        n.ideaOffer = Array.isArray(a.io) ? a.io.filter(function (x) { return typeof x === 'string'; }) : null;
         n.divs = a.ds || defaultDivs(); n.divIdx = a.di || 0; n.divDraft = null;
-        n.air = a.ai || { f: 0, c: 0 }; n.navy = a.nv || { dd: 0, bb: 0 };
-        n.airDoc = a.ad || 0; n.navDoc = a.nd || 0;
-        n.airMission = a.am || 'sup'; n.navMission = a.nm || 'patrol';
-        n.tradeRoutes = a.ru || []; n.frontOrders = a.fo || {}; n.x7focus = a.fx || {};
-        n.focus = a.fc && typeof a.fc === 'object' ? a.fc : { cur: null, prog: 0, done: [] };
-        var im = a.im || [];
-        n.ideaProd = im[0] || 0; n.ideaMp = im[1] || 0; n.ideaTrade = im[2] || 0;
-        n.ideaArmy = im[3] || 0; n.ideaNavy = im[4] || 0; n.ideaAir = im[5] || 0;
-        n.ideaStab = im[6] || 0; n.ideaIntel = im[7] || 0; n.ideaDiv = im[8] || 0; n.ideaRes = im[9] || 0;
+        n.air = cleanAir(a.ai); n.navy = cleanNavy(a.nv);
+        n.airDoc = Math.max(0, Math.min(2, Math.round(+a.ad || 0))); n.navDoc = Math.max(0, Math.min(2, Math.round(+a.nd || 0)));
+        n.airMission = ['sup', 'int', 'cas'].indexOf(a.am) >= 0 ? a.am : 'sup';
+        n.navMission = ['patrol', 'escort', 'blockade'].indexOf(a.nm) >= 0 ? a.nm : 'patrol';
+        n.tradeRoutes = Array.isArray(a.ru) ? a.ru.filter(function (rt) {
+          return rt && nOf(w, rt.p) && nOf(w, rt.p).alive && ['steel', 'oil', 'food'].indexOf(rt.r) >= 0 &&
+            isFinite(+rt.a) && +rt.a >= 0 && isFinite(+rt.left) && +rt.left > 0;
+        }).slice(0, 6).map(function (rt) { return { p: rt.p, r: rt.r, a: Math.max(0, +rt.a), left: Math.max(1, Math.round(+rt.left)) }; }) : [];
+        n.frontOrders = {};
+        if (a.fo && typeof a.fo === 'object') Object.keys(a.fo).forEach(function (key) {
+          if (['assault', 'hold', 'reserve'].indexOf(a.fo[key]) >= 0) n.frontOrders[key] = a.fo[key];
+        });
+        n.x7focus = a.fx && typeof a.fx === 'object' ? a.fx : {};
+        n.focus = a.fc && typeof a.fc === 'object' ? { cur: typeof a.fc.cur === 'string' ? a.fc.cur : null, prog: ideaNum(a.fc.prog), done: Array.isArray(a.fc.done) ? a.fc.done.filter(function (x) { return typeof x === 'string'; }).slice(0, 30) : [] } : { cur: null, prog: 0, done: [] };
+        var im = Array.isArray(a.im) ? a.im : [];
+        n.ideaProd = ideaNum(im[0]); n.ideaMp = ideaNum(im[1]); n.ideaTrade = ideaNum(im[2]);
+        n.ideaArmy = ideaNum(im[3]); n.ideaNavy = ideaNum(im[4]); n.ideaAir = ideaNum(im[5]);
+        n.ideaStab = ideaNum(im[6]); n.ideaIntel = ideaNum(im[7]); n.ideaDiv = ideaNum(im[8]); n.ideaRes = ideaNum(im[9]);
       });
     }
     ensureV7(w);
