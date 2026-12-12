@@ -6,8 +6,11 @@
   var DATA = global.WW_DATA || null;
 
   function num(v, d) { return typeof v === 'number' && isFinite(v) ? v : d; }
+  function clampNum(v, d, min, max) { var n = num(v, d); if (min !== undefined && n < min) n = min; if (max !== undefined && n > max) n = max; return n; }
   function round2(v) { var n = num(v, 0); return Math.round(n * 100) / 100; }
   function round4(v) { var n = num(v, 0); return Math.round(n * 10000) / 10000; }
+  function clampLon(v, d) { var n = clampNum(v, d, -180, 180); return n; }
+  function clampLat(v, d) { var n = clampNum(v, d, -90, 90); return n; }
 
   W.ERAS = {
     modern: { key: 'modern', name: '现代', date: '2020-01-01', label: '现代世界' },
@@ -300,6 +303,8 @@
 
   W.init = function (era, player) {
     if (!DATA) DATA = global.WW_DATA;
+    var ERA_KEYS = ['ww2', 'ww1', 'modern', 'ancient'];
+    if (ERA_KEYS.indexOf(era) < 0) era = 'ww2';
     var world = {
       era: era, day: 0, feats: [], nations: {}, owners: {},
       armies: [], wars: Object.create(null), allies: Object.create(null),
@@ -1292,18 +1297,33 @@
       var o = save.own[f.f];
       if (o && world.nations[o]) f.own = o;
     }
-    // 国家数值
+    // 国家数值：旧档/坏档字段先做数值与边界消毒，避免 NaN/Infinity 进入推演
     Object.keys(save.nat).forEach(function (k) {
       var n = world.nations[k];
       if (!n) return;
-      var v = save.nat[k];
-      n.pop = v[0]; n.troops = v[1]; n.reserve = v[2]; n.tech = v[3];
-      n.alive = !!v[4]; n.homeCount = v[6]; n.warDays = v[7];
-      n.gold = v[8]; n.fatigue = v[9] / 1000; n.cool = v[10];
-      n.maxT = v[11]; n.capital = [v[12], v[13]];
-      if(!(n.pop > 0)) n.pop = 1;
+      var v = save.nat[k] || [];
+      n.pop = clampNum(v[0], 1, 0.05, 10000);
+      n.troops = Math.round(clampNum(v[1], 0, 0, 1000000));
+      n.reserve = Math.round(clampNum(v[2], 0, 0, 1000000));
+      n.tech = clampNum(v[3], 0.6, 0.1, 3);
+      n.alive = !!v[4]; n.homeCount = Math.max(0, Math.round(num(v[6], 0))); n.warDays = Math.max(0, Math.round(num(v[7], 0)));
+      n.gold = clampNum(v[8], 0, 0, 100000000); n.fatigue = clampNum(v[9] / 1000, 0, 0, 1); n.cool = Math.max(0, Math.round(num(v[10], 0)));
+      n.maxT = Math.max(1, Math.round(clampNum(v[11], Math.max(n.troops, 200), 1, 1000000)));
+      n.capital = [clampLon(v[12], n.capital[0]), clampLat(v[13], n.capital[1])];
       n.pop0 = n.pop;
       n.featCount = 0;
+      if (!Array.isArray(n.bra) || n.bra.length !== 4) n.bra = [0, 0, 0, 0];
+      if (!Array.isArray(n.un) || n.un.length < 3) n.un = [0.64, 0.26, 0.10, 0];
+      if (!Array.isArray(n.gens)) n.gens = [];
+      if (!Array.isArray(n.ideas)) n.ideas = [];
+      if (!Array.isArray(n.bq)) n.bq = [];
+      if (!Array.isArray(n.prodQ)) n.prodQ = [];
+      if (!n.focus || typeof n.focus !== 'object') n.focus = { cur: null, prog: 0, done: [] };
+      if (!n.frontOrders || typeof n.frontOrders !== 'object') n.frontOrders = {};
+      if (!n.x7focus || typeof n.x7focus !== 'object') n.x7focus = {};
+      if (!Array.isArray(n.tradeRoutes)) n.tradeRoutes = [];
+      if (!n.air || typeof n.air !== 'object') n.air = { f: 0, c: 0 };
+      if (!n.navy || typeof n.navy !== 'object') n.navy = { dd: 0, bb: 0 };
     });
     // 扩展经济/士气字段：旧档缺字段时保留当前默认值
     if (save.natEx) {
@@ -1338,20 +1358,29 @@
       }
       if (bf) { bf.isCap = true; n.anchor = bf.c; } else { n.anchor = n.capital; }
     });
-    // 军队
-    world.armies = (save.armies || []).filter(function (a) { return world.nations[a[0]]; }).map(function (a) {
-      return { id: world.nextArmy++, owner: a[0], lon: a[1], lat: a[2], troops: a[3], max: a[4],
-        tf: a[5], siege: a[6], fighting: false, retreat: !!a[7],
-        rtx: (a[11] == null ? null : a[11]), rty: (a[12] == null ? null : a[12]), rt: (a[13] == null ? -1 : a[13]), rto: (a[14] || ''),
-        rpath: (a[15] && a[15].length ? a[15] : null), rpi: (a[16] || 0), rtr: (a[17] || 0), rnew: !!a[18] };
+    // 军队：校验归属、坐标、兵力与目标省份；坏档中的悬空军团直接丢弃
+    world.armies = (save.armies || []).filter(function (a) {
+      if (!a || !world.nations[a[0]]) return false;
+      if (!isFinite(a[1]) || !isFinite(a[2]) || !isFinite(a[3]) || a[3] <= 0) return false;
+      return true;
+    }).map(function (a) {
+      var troops = Math.round(clampNum(a[3], 0, 1, 1000000));
+      var max = Math.max(troops, Math.round(clampNum(a[4], troops, 1, 1000000)));
+      var tf = Math.round(num(a[5], -1));
+      if (tf < 0 || !world.feats[tf]) tf = -1;
+      return { id: world.nextArmy++, owner: a[0], lon: clampLon(a[1], 0), lat: clampLat(a[2], 0), troops: troops, max: max,
+        tf: tf, siege: clampNum(a[6], 0, 0, 1), fighting: false, retreat: !!a[7],
+        rtx: (a[11] == null || !isFinite(a[11]) ? null : a[11]), rty: (a[12] == null || !isFinite(a[12]) ? null : a[12]), rt: (a[13] == null || !isFinite(a[13]) ? -1 : a[13]), rto: String(a[14] || ''),
+        rpath: (a[15] && a[15].length ? a[15].slice(0, 24) : null), rpi: Math.max(0, Math.round(num(a[16], 0))), rtr: Math.max(0, Math.round(num(a[17], 0))), rnew: !!a[18] };
     });
     if (save.armEx) {
       world.armies.forEach(function (a, i) {
         var e = save.armEx[i];
         if (!e) return;
-        a.fatigue = num(e.ft, 0); a.prep = Math.round(num(e.pr, 0)); a.bridge = Math.round(num(e.br, 0));
-        a.encircled = !!e.en; a.fighting = !!e.st; a.exp = num(e.ex, 0);
-        a.sea = e.sea || 0; a.garrison = !!e.g; a.name = e.name || ''; a.seaDay = e.sd || null;
+        a.fatigue = clampNum(e.ft, 0, 0, 1); a.prep = Math.max(0, Math.round(num(e.pr, 0))); a.bridge = Math.max(0, Math.round(num(e.br, 0)));
+        a.encircled = !!e.en; a.fighting = !!e.st; a.exp = clampNum(e.ex, 0, 0, 3);
+        a.sea = clampNum(e.sea, 0, 0, 2); a.garrison = !!e.g; a.name = String(e.name || '').slice(0, 24);
+        a.seaDay = (e.sd == null || !isFinite(e.sd) ? null : Math.max(0, Math.round(e.sd)));
       });
     }
     // 外交
@@ -1369,6 +1398,13 @@
     Object.keys(save.rel || {}).forEach(function (k) { world.rel[k] = save.rel[k]; });
     world.log = (save.log || []).slice(-10);
     world.pendingPeace = [];
+    if (world.player) {
+      var pn = world.nations[world.player];
+      if (!pn || !pn.alive || pn.featCount <= 0) world.player = null;
+    }
+    var maxId = 0;
+    world.armies.forEach(function (a) { if (a.id > maxId) maxId = a.id; });
+    world.nextArmy = Math.max(world.nextArmy || 1, maxId + 1);
     buildAdj(world);
     return world;
   };
