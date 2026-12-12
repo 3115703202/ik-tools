@@ -1,6 +1,8 @@
 package com.roomarchive.server;
 
 import android.Manifest;
+import android.app.AlertDialog;
+import android.content.SharedPreferences;
 import android.annotation.SuppressLint;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
@@ -18,7 +20,10 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -38,6 +43,11 @@ public class CubeActivity extends BaseActivity {
     private PermissionRequest pendingCameraRequest;
     private boolean backPending;
     private int backToken;
+    private boolean updateDialogShown;
+    private boolean updatingPlugin;
+    private AlertDialog updateProgress;
+    private static final String UPDATE_PREFS = "cube_update_prompt";
+    private static final long SNOOZE_MS = 24L * 60L * 60L * 1000L;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -115,6 +125,9 @@ public class CubeActivity extends BaseActivity {
 
         web.loadDataWithBaseURL("https://ik.local/", readPage(),
                 "text/html", "UTF-8", null);
+
+        // 打开魔方后自动检查插件更新；只提示已安装的插件，内置页面不打扰。
+        ui.postDelayed(this::beginPluginUpdateCheck, 1200L);
 
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
@@ -217,6 +230,151 @@ public class CubeActivity extends BaseActivity {
         return 0;
     }
 
+    /** 先看本地缓存清单，避免离线时白等十几秒；再后台刷新一次线上清单。 */
+    private void beginPluginUpdateCheck() {
+        if (isFinishing() || updatingPlugin) return;
+        PluginManager.loadCatalog(this);
+        offerCubeUpdateIfAny();
+        new Thread(() -> PluginManager.refreshCatalog(this,
+                (updated, message) -> runOnUiThread(this::offerCubeUpdateIfAny)),
+                "cube-plugin-update").start();
+    }
+
+    private void offerCubeUpdateIfAny() {
+        if (isFinishing() || isDestroyed() || updatingPlugin || updateDialogShown) return;
+        if (!PluginManager.isInstalled(this, "cube")) return;
+        final PluginManager.Plugin p = PluginManager.find("cube");
+        if (p == null || !p.compatible(PluginManager.appCode(this))) return;
+        final String installed = PluginManager.installedVersion(this, "cube");
+        if (compareVersion(p.version, installed) <= 0) return;
+
+        SharedPreferences sp = getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE);
+        if (p.version.equals(sp.getString("skip_version", ""))
+                && System.currentTimeMillis() < sp.getLong("skip_until", 0L)) return;
+
+        updateDialogShown = true;
+        try {
+            new AlertDialog.Builder(this)
+                    .setTitle("发现魔方插件新版本")
+                    .setMessage("已安装 v" + installed + "，线上已更新到 v" + p.version + "。\n"
+                            + "更新包 " + PluginManager.formatSize(p.bytes)
+                            + "，下载完成后自动刷新魔方页面；存档、成绩和设置都会保留。")
+                    .setPositiveButton("立即更新", (d, w) -> startPluginUpdate(p))
+                    .setNegativeButton("稍后", (d, w) -> snoozeCubeUpdate(p.version))
+                    .setOnCancelListener(d -> snoozeCubeUpdate(p.version))
+                    .show();
+        } catch (Throwable t) {
+            updateDialogShown = false;
+            P0.fail("魔方还原器", "显示插件更新提示", t);
+        }
+    }
+
+    private void startPluginUpdate(final PluginManager.Plugin p) {
+        if (isFinishing() || updatingPlugin) return;
+        if (PluginManager.wifiOnly(this) && !PluginManager.isWifiConnected(this)) {
+            new AlertDialog.Builder(this)
+                    .setTitle("当前不是 Wi-Fi")
+                    .setMessage("你开启了「仅 Wi-Fi 下载」。魔方插件只有 "
+                            + PluginManager.formatSize(p.bytes) + "，可以本次改用移动网络立即更新。")
+                    .setPositiveButton("本次用流量", (d, w) -> {
+                        PluginManager.setWifiOnly(this, false);
+                        runPluginInstall(p);
+                    })
+                    .setNegativeButton("等 Wi-Fi", (d, w) -> snoozeCubeUpdate(p.version))
+                    .show();
+            return;
+        }
+        runPluginInstall(p);
+    }
+
+    private void runPluginInstall(final PluginManager.Plugin p) {
+        if (isFinishing() || updatingPlugin) return;
+        updatingPlugin = true;
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), dp(4));
+        TextView line = new TextView(this);
+        line.setTextSize(12.5f);
+        line.setTextColor(0xFF475569);
+        line.setText("准备下载 v" + p.version + "…");
+        box.addView(line);
+        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(1000);
+        bar.setProgress(0);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(4));
+        blp.topMargin = dp(12);
+        box.addView(bar, blp);
+
+        updateProgress = new AlertDialog.Builder(this)
+                .setTitle("正在更新魔方插件")
+                .setView(box)
+                .setCancelable(false)
+                .create();
+        try { updateProgress.show(); } catch (Throwable ignored) {}
+
+        new Thread(() -> {
+            try {
+                PluginManager.downloadAndInstall(getApplicationContext(), p,
+                        (done, total) -> runOnUiThread(() -> {
+                            if (updateProgress == null || !updatingPlugin) return;
+                            int pct = total > 0 ? (int) Math.min(100, done * 100 / total) : 0;
+                            line.setText("下载中 " + PluginManager.formatSize(done) + " / "
+                                    + PluginManager.formatSize(total) + " · " + pct + "%");
+                            bar.setProgress(total > 0 ? (int) Math.min(1000, done * 1000 / total) : 0);
+                        }));
+                runOnUiThread(() -> finishPluginInstall(p));
+            } catch (Throwable t) {
+                String msg = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
+                runOnUiThread(() -> failPluginInstall(p, msg));
+            }
+        }, "cube-plugin-install").start();
+    }
+
+    private void finishPluginInstall(PluginManager.Plugin p) {
+        updatingPlugin = false;
+        if (updateProgress != null) {
+            try { updateProgress.dismiss(); } catch (Throwable ignored) {}
+            updateProgress = null;
+        }
+        getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE).edit()
+                .remove("skip_version").remove("skip_until").apply();
+        P0.action("魔方还原器", "插件自动更新完成", "v" + p.version);
+        Toast.makeText(this, "魔方插件已更新到 v" + p.version, Toast.LENGTH_SHORT).show();
+        if (web != null && !isFinishing() && !isDestroyed()) {
+            web.setVisibility(View.INVISIBLE);
+            web.loadDataWithBaseURL("https://ik.local/", readPage(),
+                    "text/html", "UTF-8", null);
+        }
+    }
+
+    private void failPluginInstall(PluginManager.Plugin p, String msg) {
+        updatingPlugin = false;
+        if (updateProgress != null) {
+            try { updateProgress.dismiss(); } catch (Throwable ignored) {}
+            updateProgress = null;
+        }
+        P0.fail("魔方还原器", "插件自动更新失败", new RuntimeException(msg));
+        if (isFinishing() || isDestroyed()) return;
+        new AlertDialog.Builder(this)
+                .setTitle("更新失败")
+                .setMessage(msg + "\n已下载的部分会保留，可以重试。")
+                .setPositiveButton("重试", (d, w) -> runPluginInstall(p))
+                .setNegativeButton("稍后", (d, w) -> snoozeCubeUpdate(p.version))
+                .show();
+    }
+
+    private void snoozeCubeUpdate(String version) {
+        getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE).edit()
+                .putString("skip_version", version)
+                .putLong("skip_until", System.currentTimeMillis() + SNOOZE_MS)
+                .apply();
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
     private static String errorPage() {
         return "<!DOCTYPE html><html><head><meta charset='utf-8'>"
                 + "<meta name='viewport' content='width=device-width,initial-scale=1'></head>"
@@ -275,6 +433,10 @@ public class CubeActivity extends BaseActivity {
     protected void onDestroy() {
         backToken++;
         ui.removeCallbacksAndMessages(null);
+        if (updateProgress != null) {
+            try { updateProgress.dismiss(); } catch (Throwable ignored) {}
+            updateProgress = null;
+        }
         if (web != null) {
             try { web.evaluateJavascript("try{window.closeCameraFromNative&&window.closeCameraFromNative()}catch(e){}", null); } catch (Throwable ignored) {}
             try { web.stopLoading(); } catch (Throwable ignored) {}
