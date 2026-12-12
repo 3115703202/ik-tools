@@ -607,7 +607,12 @@
       var capT = n.maxT * 1.35;
       var growth = war ? 0.013 : 0.0028;
       n.reserve = Math.min(capT, n.reserve + n.maxT * growth * (0.5 + n.pop / 150));
-      n.pop *= 1 + (war ? 0.00002 : 0.00006);
+      // 人口增长：和平时期受稳定度、科技与工业加成；战争期间缓慢损耗，不再固定按同一系数增长。
+      var stabK = ((n.stab === undefined ? 50 : n.stab) - 50) / 50;
+      var techK = Math.max(0, (n.tech || 1) - 1);
+      var prodK = Math.min(1, (n.prod || 0) / 180);
+      var peacePopGrowth = 0.000045 + stabK * 0.00002 + techK * 0.000018 + prodK * 0.000012;
+      n.pop *= 1 + (war ? -0.000015 : peacePopGrowth);
       // 税收：人口 + 领土，科技放大；战时略降
       var taxK = world.era === 'modern' ? 1.3 : world.era === 'ancient' ? 0.55 : 1.0;
       n.gold += (n.pop * 0.085 + n.featCount * 0.55) * (0.6 + n.tech * 0.5) * taxK * (war ? 0.84 : 1);
@@ -5993,6 +5998,17 @@ W.importSave = function (str) {
         rt.left--;
         return rt.left > 0;
       });
+
+      /* 军费维持：军团、空军、海军每日实际扣钱；国库不足时优先压弹药与装备状态。 */
+      var cs = W.countryStats(w, k);
+      var rawUpkeep = cs.income.upkeep;
+      var paid = Math.min(rawUpkeep, Math.max(0, n.gold));
+      n.gold = Math.max(0, n.gold - paid);
+      var upkeepGap = rawUpkeep - paid;
+      if (upkeepGap > 0) {
+        n.ammo = Math.max(0, (n.ammo || 40) - upkeepGap * 0.08);
+        n.equip = Math.max(0.85, (n.equip || 1) - upkeepGap * 0.004);
+      }
 
       /* 国策额外效果 */
       if (n.focus && n.focus.done && n.focus.done.length) {
