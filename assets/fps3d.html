@@ -139,7 +139,8 @@ canvas{display:block;position:fixed;inset:0}
 #lanbox .lanrow{display:flex;align-items:center;gap:7px;font-size:11px;color:#cbd5e1;min-height:30px}
 #lanbox .lanrow span{white-space:nowrap;opacity:.76}
 #lanip{font-family:ui-monospace,monospace;color:#7dd3fc;font-weight:800;font-size:11px;flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis}
-#lanaddr{flex:1;min-width:0;height:30px;border-radius:9px;border:1px solid rgba(125,211,252,.32);background:rgba(3,9,16,.48);color:#e2e8f0;font-size:11px;padding:0 9px;outline:none}
+#lanaddr,#lanpwd,#lancloud{flex:1;min-width:0;height:30px;border-radius:9px;border:1px solid rgba(125,211,252,.32);background:rgba(3,9,16,.48);color:#e2e8f0;font-size:11px;padding:0 9px;outline:none}
+#lanip{font-size:10px;font-weight:800;color:#7fe9ff;white-space:nowrap}
 #lanhost,#lanjoin{height:30px;padding:0 12px;border-radius:9px;border:1px solid rgba(125,211,252,.42);background:linear-gradient(180deg,rgba(56,189,248,.18),rgba(47,107,255,.16));color:#bfe9ff;font-size:10px;font-weight:800;letter-spacing:.5px;white-space:nowrap}
 #lanhost:active,#lanjoin:active{transform:scale(.96);background:rgba(56,189,248,.28)}
 #lanmsg{font-size:10px;line-height:1.5;color:#94a3b8;min-height:15px}
@@ -251,9 +252,9 @@ canvas{display:block;position:fixed;inset:0}
   <div class="hero">
     <div class="kick">IK TACTICAL · ARENA / LAN 1V1</div>
     <h1>3D 枪战</h1>
-    <p class="lede">5V5：你 + 4 名 AI 队友 vs 5 名 AI 敌人，先到 20 杀。<br>局域网单挑：同一 Wi-Fi 两台手机，先到 10 杀；支持跳跃与蹲下。</p>
+    <p class="lede">5V5：你 + 4 名 AI 队友 vs 5 名 AI 敌人，先到 20 杀。<br>私有单挑：你开房，朋友只输房间码；最多 2 人，先到 10 杀。</p>
     <div class="heroline"></div>
-    <div class="modetabs"><button class="mtab on" id="modeArena">5V5 战场</button><button class="mtab" id="modeLan">局域网单挑</button></div>
+    <div class="modetabs"><button class="mtab on" id="modeArena">5V5 战场</button><button class="mtab" id="modeLan">联机单挑</button></div>
     <div class="quickstats">
       <div class="qstat"><b id="qTarget">20</b><span id="qTargetL">击杀目标</span></div>
       <div class="qstat"><b id="qAlly">4</b><span id="qAllyL">AI 队友</span></div>
@@ -261,10 +262,11 @@ canvas{display:block;position:fixed;inset:0}
       <div class="qstat"><b id="qHead">2.5×</b><span id="qHeadL">爆头伤害</span></div>
     </div>
     <div id="lanbox">
-      <div class="shead"><span>局域网 · 单挑房间</span><em id="lanbadge">未连接</em></div>
-      <div class="lanrow"><span>本机地址</span><b id="lanip">--</b><button id="lanhost">创建房间</button></div>
-      <div class="lanrow"><span>加入房间</span><input id="lanaddr" type="text" inputmode="decimal" autocomplete="off" placeholder="输入主机 IP，如 192.168.1.20"><button id="lanjoin">连接</button></div>
-      <div id="lanmsg">同一 Wi-Fi，固定端口 45873；主机先创建房间，另一台输入本机地址后连接。</div>
+      <div class="shead"><span>私有中转 · 单挑房间</span><em id="lanbadge">未连接</em></div>
+      <div class="lanrow"><span>开发者密码</span><input id="lanpwd" type="password" autocomplete="off" placeholder="只有房主填写，朋友不用"><button id="lanhost">开房</button></div>
+      <div class="lanrow"><span>房间码</span><input id="lanaddr" type="text" inputmode="text" autocomplete="off" maxlength="8" placeholder="输入房主给你的 6 位房间码"><button id="lanjoin">加入</button></div>
+      <div class="lanrow"><span>服务器</span><input id="lancloud" type="url" autocomplete="off" placeholder="https://你的应用.altare.gg"><b id="lanip">--</b></div>
+      <div id="lanmsg">只有房主填开发者密码；朋友只输房间码。房间最多 2 人，第三个会被拒绝。</div>
     </div>
     <div class="settingcard">
       <div class="shead"><span>操作与瞄准</span><em>自动保存</em></div>

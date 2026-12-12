@@ -93,6 +93,10 @@ public class FPS3DActivity extends BaseActivity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (url != null && url.contains("fps3d.html")) {
                     P0.action("3D 枪战", "加载完成", url);
+                    String cb = Telemetry.getBase(FPS3DActivity.this);
+                    if (!cb.isEmpty()) {
+                        view.evaluateJavascript("window.IK_CLOUD_BASE=" + org.json.JSONObject.quote(cb), null);
+                    }
                 }
             }
 
@@ -271,6 +275,10 @@ public class FPS3DActivity extends BaseActivity {
         @JavascriptInterface public int port() { return PORT; }
 
         @JavascriptInterface public String status() { return state + "|" + detail; }
+
+        @JavascriptInterface public void setCloudBase(String base) {
+            if (App.get() != null) Telemetry.setBase(App.get(), base);
+        }
 
         @JavascriptInterface public String localIp() {
             try {

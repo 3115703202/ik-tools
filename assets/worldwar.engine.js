@@ -3563,6 +3563,85 @@ W.importSave = function (str) {
   W.e7Cloud=function(w,extra){ return e7Write('ww7_cloud',w,extra,'已备份到本机'); };
   W.e7CloudLoad=function(){ return e7Read('ww7_cloud'); };
 
+  /* ---------- 私有云端存档 ---------- */
+  function wwCloudBase(){
+    var b='';
+    try{ b=window.IK_CLOUD_BASE||''; }catch(e){}
+    if(!b){ try{ b=localStorage.getItem('ik_cloud_base')||''; }catch(e){} }
+    if(!b && (location.protocol==='http:'||location.protocol==='https:')) b=location.origin;
+    b=String(b||'').trim().replace(/\/+$/,'');
+    if(b && !/^https?:\/\//i.test(b)) b='https://'+b;
+    return b;
+  }
+  var wwCloudConfigLoading=false;
+  function wwCloudLoadConfig(){
+    if(wwCloudConfigLoading || wwCloudBase()) return;
+    wwCloudConfigLoading=true;
+    fetch('https://3115703202.github.io/ik-tools/cloud.json',{cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if(j && j.base){
+          try{ localStorage.setItem('ik_cloud_base',String(j.base).replace(/\/+$/,'')); }catch(e){}
+          try{ window.IK_CLOUD_BASE=j.base; }catch(e){}
+          var el=document.getElementById('x7cloudbase'); if(el) el.value=j.base;
+          try{ x7render(); }catch(e){}
+        }
+      }).catch(function(){}).then(function(){ wwCloudConfigLoading=false; });
+  }
+  W.e7CloudLoadConfig=wwCloudLoadConfig;
+  function wwCloudKey(){
+    try{ var k=localStorage.getItem('ww7_cloud_key'); if(k&&k.length>=24) return k; }catch(e){}
+    var k='';
+    try{
+      var a=new Uint8Array(24);
+      if(window.crypto&&crypto.getRandomValues) crypto.getRandomValues(a);
+      else for(var i=0;i<a.length;i++) a[i]=Math.floor(Math.random()*256);
+      for(var j=0;j<a.length;j++) k+=('0'+a[j].toString(16)).slice(-2);
+    }catch(e){ k='ww'+Date.now().toString(36)+Math.random().toString(36).slice(2); }
+    try{ localStorage.setItem('ww7_cloud_key',k); }catch(e){}
+    return k;
+  }
+  W.e7CloudMeta=function(){
+    var b=wwCloudBase(), k='', u=0;
+    try{ k=localStorage.getItem('ww7_cloud_key')||''; u=Number(localStorage.getItem('ww7_cloud_updated')||0); }catch(e){}
+    return {configured:!!b, base:b, keyed:!!k, updated:u};
+  };
+  W.e7CloudPush=function(w,extra,cb){
+    var base=wwCloudBase();
+    if(!base){ if(cb) cb({ok:false,msg:'先在设置里填私有云服务器地址'}); return {ok:false,msg:'还没有配置私有云'}; }
+    var key=wwCloudKey(), snap=e7Snapshot(w,extra);
+    fetch(base+'/api/ww/save',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({key:key,snap:snap})
+    }).then(function(r){ return r.json().catch(function(){return {ok:false,msg:'服务器返回异常'}}); })
+      .then(function(j){
+        if(j&&j.ok){ try{localStorage.setItem('ww7_cloud_updated',String(j.updated||Date.now()));}catch(e){} }
+        if(cb) cb(j&&j.ok?{ok:true,msg:'已上传到私有云（第'+w.day+'天）',updated:j.updated}:{ok:false,msg:(j&&j.error)||'上传失败'});
+      }).catch(function(e){ if(cb) cb({ok:false,msg:'连不上私有云：'+e.message}); });
+    return {ok:true,msg:'正在上传到私有云…'};
+  };
+  W.e7CloudPull=function(cb){
+    var base=wwCloudBase();
+    if(!base){ if(cb) cb({ok:false,msg:'先在设置里填私有云服务器地址'}); return {ok:false,msg:'还没有配置私有云'}; }
+    var key=''; try{ key=localStorage.getItem('ww7_cloud_key')||''; }catch(e){}
+    if(!key){ if(cb) cb({ok:false,msg:'云端还没有存档'}); return {ok:false,msg:'云端还没有存档'}; }
+    fetch(base+'/api/ww/load?key='+encodeURIComponent(key)).then(function(r){ return r.json().catch(function(){return {ok:false,msg:'服务器返回异常'}}); })
+      .then(function(j){
+        if(cb) cb(j&&j.ok?{ok:true,msg:'已读取私有云存档',snap:j.snap}:{ok:false,msg:(j&&j.error)||'读取失败'});
+      }).catch(function(e){ if(cb) cb({ok:false,msg:'连不上私有云：'+e.message}); });
+    return {ok:true,msg:'正在读取私有云存档…'};
+  };
+  W.e7CloudDelete=function(cb){
+    var base=wwCloudBase(), key='';
+    try{ key=localStorage.getItem('ww7_cloud_key')||''; }catch(e){}
+    if(!base||!key){ if(cb) cb({ok:false,msg:'云端还没有存档'}); return {ok:false,msg:'云端还没有存档'}; }
+    fetch(base+'/api/ww/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:key})})
+      .then(function(r){ return r.json().catch(function(){return {ok:false}}); })
+      .then(function(j){ if(cb) cb(j&&j.ok?{ok:true,msg:'云端存档已删除'}:{ok:false,msg:(j&&j.error)||'删除失败'}); })
+      .catch(function(e){ if(cb) cb({ok:false,msg:'连不上私有云：'+e.message}); });
+    return {ok:true,msg:'正在删除云端存档…'};
+  };
+
   /* ---------- 主循环 ---------- */
   W.e7Tick=function(w){
     var e=w.e7; if(!e) return;

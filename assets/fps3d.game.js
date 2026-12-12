@@ -17,6 +17,7 @@ var score = 0, pickups = [], keys = {}, reloadTimeout = null, pointerLocked = fa
 var AMMO_MAX = 30, ammo = AMMO_MAX, reloading = false;
 var wave = 1, waveKills = 0;
 var lanRole = null, lanManualClose = false, lanConnected = false, lanStatus = 'idle', lanPeer = '', lanRemote = null, lanKills = 0, lanDeaths = 0, lanSendAcc = 0, lanPollAcc = 0, lanRespawnTimer = null, lanStarted = false;
+var CLOUD = { ws: null, code: '', role: '', connected: false, peer: false, hostToken: '', base: '', manualClose: false, retryTimer: null };
 var jumpY = 0, jumpV = 0, jumpCd = 0, crouched = false, eyeH = 1.7;
 var _botBulletGeo = null, _botBulletMatAlly = null, _botBulletMatEnemy = null;
 
@@ -885,7 +886,7 @@ function setupControls(){
   }
 
   document.getElementById('btnstart').addEventListener('click', function(){
-    if (MODE === 'lan') startLanGame();
+    if (MODE === 'lan' || (typeof V55 !== 'undefined' && V55.mode === 'lan') || CLOUD.ws) startLanGame();
     else startGame();
   });
   document.getElementById('btnrestart').addEventListener('click', restartGame);
@@ -2324,7 +2325,196 @@ function lanAvailable(){
   try { return !!(a && a.startHost && a.join && a.poll && a.send); } catch(e){ return false; }
 }
 var LANWS = { sock: null, ip: '', connected: false };
+
+/* ---------- 私有云端中转 ---------- */
+function cloudNormalizeBase(s){
+  s = String(s || '').trim().replace(/\/+$/, '');
+  if (!s) return '';
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+  return s;
+}
+function cloudBase(){
+  if (CLOUD.base) return CLOUD.base;
+  var s = '';
+  try { s = window.IK_CLOUD_BASE || ''; } catch (e) {}
+  if (!s) { try { s = localStorage.getItem('ik_cloud_base') || ''; } catch (e) {} }
+  if (!s && (location.protocol === 'http:' || location.protocol === 'https:')) s = location.origin;
+  CLOUD.base = cloudNormalizeBase(s);
+  return CLOUD.base;
+}
+function cloudLoadConfig(){
+  if (cloudBase()) return;
+  if (CLOUD.configLoading) return;
+  CLOUD.configLoading = true;
+  fetch('https://3115703202.github.io/ik-tools/cloud.json', { cache: 'no-store' })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if (j && j.base) {
+        cloudSetBase(j.base);
+        var el = document.getElementById('lancloud');
+        if (el) el.value = CLOUD.base;
+        if (typeof refreshLanStatus === 'function') refreshLanStatus();
+      }
+    })
+    .catch(function(){})
+    .then(function(){ CLOUD.configLoading = false; });
+}
+function cloudSetBase(s){
+  var v = cloudNormalizeBase(s);
+  CLOUD.base = v;
+  try { window.IK_CLOUD_BASE = v; } catch (e) {}
+  try { if (v) localStorage.setItem('ik_cloud_base', v); } catch (e) {}
+  try { var a = lanApi(); if (a && a.setCloudBase) a.setCloudBase(v); } catch (e) {}
+}
+function cloudApi(path){ return cloudBase() + path; }
+function cloudWsUrl(base, code, role){
+  var ws = String(base || '').replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
+  return ws + '/fps/ws?code=' + encodeURIComponent(code) + '&role=' + encodeURIComponent(role);
+}
+function cloudHostToken(){
+  try { return localStorage.getItem('ik_host_token') || ''; } catch (e) { return ''; }
+}
+function cloudSetHostToken(t){
+  try { if (t) localStorage.setItem('ik_host_token', t); else localStorage.removeItem('ik_host_token'); } catch (e) {}
+}
+function cloudPost(path, body, token){
+  return fetch(cloudApi(path), {
+    method: 'POST',
+    headers: token ? { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token } : { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  }).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (j) {
+      j._status = r.status;
+      return j;
+    });
+  });
+}
+function cloudDisconnect(){
+  CLOUD.manualClose = true;
+  if (CLOUD.retryTimer) { clearTimeout(CLOUD.retryTimer); CLOUD.retryTimer = null; }
+  try { if (CLOUD.ws) CLOUD.ws.close(); } catch (e) {}
+  CLOUD.ws = null; CLOUD.connected = false; CLOUD.peer = false;
+  lanConnected = false;
+}
+function cloudCreateRoom(){
+  var base = cloudBase();
+  if (!base) { setLanMsg('先填服务器地址，例如 https://你的应用.altare.gg', true); return; }
+  var pwdEl = document.getElementById('lanpwd');
+  var pwd = pwdEl ? String(pwdEl.value || '').trim() : '';
+  var token = cloudHostToken();
+  setLanMsg('正在开房…', false);
+  var go = function (tk) {
+    return cloudPost('/api/fps/room', {}, tk).then(function (j) {
+      if (!j.ok) {
+        if (j._status === 401) {
+          cloudSetHostToken('');
+          setLanMsg('开发者密码不对或已过期，请重新填写', true);
+          return;
+        }
+        setLanMsg(j.error || '开房失败', true);
+        return;
+      }
+      if (pwdEl) pwdEl.value = '';
+      CLOUD.code = j.code; CLOUD.role = 'host'; CLOUD.hostToken = tk;
+      lanRole = 'host';
+      cloudConnect(j.code, 'host');
+      setLanMsg('房间已创建：' + j.code + '，把房间码发给朋友', false);
+    });
+  };
+  var run = function () {
+    if (pwd) {
+      return cloudPost('/api/auth', { password: pwd }).then(function (j) {
+        if (!j.ok || !j.hostToken) { setLanMsg(j.error || '开发者密码不对', true); return; }
+        cloudSetHostToken(j.hostToken);
+        token = j.hostToken;
+        return go(token);
+      });
+    }
+    if (!token) { setLanMsg('第一次开房要填开发者密码；之后会自动记住令牌', true); return; }
+    return go(token);
+  };
+  run().catch(function (e) { setLanMsg('开房失败：' + (e.message || e), true); });
+}
+function cloudJoinRoom(){
+  var base = cloudBase();
+  if (!base) { setLanMsg('先填服务器地址，例如 https://你的应用.altare.gg', true); return; }
+  var el = document.getElementById('lanaddr');
+  var code = String(el ? el.value : '').trim().toUpperCase();
+  if (!code || code.length < 4) { setLanMsg('请输入房主给你的房间码', true); return; }
+  setLanMsg('正在加入房间 ' + code + '…', false);
+  cloudPost('/api/fps/join', { code: code }).then(function (j) {
+    if (!j.ok) { setLanMsg(j.error || '加入失败', true); return; }
+    CLOUD.code = j.code; CLOUD.role = 'guest'; CLOUD.hostToken = '';
+    lanRole = 'guest';
+    cloudConnect(j.code, 'guest');
+    setLanMsg('已加入房间 ' + j.code + '，等房主开始', false);
+  }).catch(function (e) { setLanMsg('加入失败：' + (e.message || e), true); });
+}
+function cloudConnect(code, role){
+  cloudDisconnect();
+  CLOUD.manualClose = false;
+  CLOUD.code = code; CLOUD.role = role;
+  CLOUD.connected = false; CLOUD.peer = false;
+  var base = cloudBase();
+  var ws;
+  try { ws = new WebSocket(cloudWsUrl(base, code, role)); } catch (e) { setLanMsg('连接中转失败：' + e, true); return; }
+  CLOUD.ws = ws;
+  ws.onopen = function () {
+    CLOUD.connected = true;
+    if (role === 'host') {
+      var tk = CLOUD.hostToken || cloudHostToken();
+      if (tk) { try { ws.send(JSON.stringify({ t: 'auth', token: tk })); } catch (e) {} }
+    }
+    refreshLanStatus();
+    setLanMsg(role === 'host' ? '已连上中转，等待朋友加入…' : '已连上中转，等待房主开始…', false);
+  };
+  ws.onmessage = function (ev) {
+    var m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m && m.t === 'sys') {
+      if (m.ev === 'peer') {
+        CLOUD.peer = true; lanConnected = true; lanPeer = '房间 ' + CLOUD.code;
+        refreshLanStatus();
+        setLanMsg('对手已加入房间 ' + CLOUD.code + ' · 可以开始', false);
+        banner('对手已加入', '#86efac');
+      } else if (m.ev === 'waiting') {
+        CLOUD.peer = false; lanConnected = false;
+        refreshLanStatus();
+      } else if (m.ev === 'peer-left') {
+        CLOUD.peer = false; lanConnected = false;
+        refreshLanStatus();
+        setLanMsg('对手已离开，房间还在，等他重新加入', true);
+      } else if (m.ev === 'room-closed') {
+        CLOUD.connected = false; CLOUD.peer = false; lanConnected = false;
+        refreshLanStatus();
+        setLanMsg(m.reason || '房间已关闭', true);
+      } else if (m.ev === 'error') {
+        setLanMsg(m.reason || '中转提示错误', true);
+      } else if (m.ev === 'authed') {
+        setLanMsg('开发者身份已确认，等待朋友加入…', false);
+      }
+      return;
+    }
+    try { handleLanMessage(m); } catch (e) {}
+  };
+  ws.onclose = function () {
+    CLOUD.connected = false; CLOUD.peer = false; lanConnected = false;
+    CLOUD.ws = null;
+    refreshLanStatus();
+    if (CLOUD.manualClose) return;
+    setLanMsg('中转已断开，正在重连…', true);
+    if (CLOUD.code) {
+      CLOUD.retryTimer = setTimeout(function () {
+        if (!CLOUD.manualClose && CLOUD.code) cloudConnect(CLOUD.code, CLOUD.role);
+      }, 2000);
+    }
+  };
+  ws.onerror = function () { setLanMsg('连不上中转，检查服务器地址和网络', true); };
+}
 function netSendRaw(str){
+  try {
+    if (CLOUD.ws && CLOUD.ws.readyState === 1) { CLOUD.ws.send(str); return; }
+  } catch (e) {}
   try {
     if (LANWS.sock && LANWS.sock.readyState === 1) { LANWS.sock.send(str); return; }
   } catch (e) {}
@@ -2334,6 +2524,7 @@ function netSendRaw(str){
 function lanConnect(ip){
   var host = String(ip || '').trim();
   if (!host) { setLanMsg('IP 为空', true); return; }
+  if (CLOUD.ws) cloudDisconnect();
   lanManualClose = true;
   try { if (LANWS.sock) { LANWS.sock.onclose = null; LANWS.sock.close(); } } catch (e) {}
   lanManualClose = false;
@@ -2386,7 +2577,12 @@ function refreshLanStatus(){
   var parts = String(raw).split('|');
   st = parts[0] || 'idle';
   detail = parts[1] || '';
-  if (LANWS.connected) { st = 'connected'; detail = LANWS.ip; }
+  if (CLOUD.ws && CLOUD.connected) {
+    st = CLOUD.peer ? 'connected' : (CLOUD.role === 'host' ? 'hosting' : 'connecting');
+    detail = '房间 ' + CLOUD.code;
+  } else if (LANWS.connected) {
+    st = 'connected'; detail = LANWS.ip;
+  }
   lanStatus = st;
   lanConnected = (st === 'connected');
   lanPeer = detail;
@@ -2394,12 +2590,14 @@ function refreshLanStatus(){
   var badge = document.getElementById('lanbadge');
   if (badge){
     var map = {idle:'未连接', hosting:'等待对手', connecting:'连接中', connected:'已连接', closed:'已断开', error:'连接失败'};
-    badge.textContent = map[st] || st;
+    badge.textContent = CLOUD.ws ? (CLOUD.peer ? '已连接' : (CLOUD.connected ? '等待对手' : '重连中')) : (map[st] || st);
     badge.classList.toggle('ok', st === 'connected');
   }
   var ipEl = document.getElementById('lanip');
   if (ipEl){
-    if (st === 'hosting'){
+    if (CLOUD.ws || CLOUD.code){
+      ipEl.textContent = CLOUD.code ? ('房间 ' + CLOUD.code) : '--';
+    } else if (st === 'hosting'){
       var ip = '';
       try { ip = a ? a.localIp() : ''; } catch(e){}
       var port = LAN_PORT;
@@ -2411,8 +2609,14 @@ function refreshLanStatus(){
       ipEl.textContent = '--';
     }
   }
-  if (!lanAvailable()){
-    setLanMsg('局域网单挑需要在 IK 工具箱 App 内打开；浏览器预览没有 IKLan 通道。', true);
+  if (CLOUD.ws && CLOUD.connected) {
+    if (st === 'connected') setLanMsg('对手已加入房间 ' + CLOUD.code + ' · 可以开始单挑', false);
+    else if (st === 'hosting') setLanMsg('房间 ' + CLOUD.code + ' 已创建，把房间码发给朋友', false);
+    else setLanMsg('正在进入房间 ' + CLOUD.code + '…', false);
+  } else if (CLOUD.code && !CLOUD.manualClose) {
+    setLanMsg('中转断开，正在重连房间 ' + CLOUD.code + '…', true);
+  } else if (!lanAvailable()) {
+    setLanMsg('浏览器预览没有局域网通道；公网单挑请填服务器地址和房间码。', true);
   } else if (st === 'error'){
     setLanMsg('连接失败：' + (detail || '检查两台手机是否在同一 Wi-Fi'), true);
   } else if (st === 'connected'){
@@ -2477,25 +2681,24 @@ function setupLanUI(){
   var hostBtn = document.getElementById('lanhost');
   var joinBtn = document.getElementById('lanjoin');
   var addr = document.getElementById('lanaddr');
+  var baseEl = document.getElementById('lancloud');
+  if (baseEl) {
+    var b = cloudBase();
+    if (b) baseEl.value = b;
+    else cloudLoadConfig();
+    baseEl.addEventListener('change', function(){ cloudSetBase(baseEl.value); });
+  }
   if (arenaBtn) arenaBtn.addEventListener('click', function(e){ e.preventDefault(); setGameMode('arena'); if (typeof v55PickMode === 'function') v55PickMode('arena'); });
   if (lanBtn) lanBtn.addEventListener('click', function(e){ e.preventDefault(); setGameMode('lan'); if (typeof v55PickMode === 'function') v55PickMode('lan'); });
   if (hostBtn) hostBtn.addEventListener('click', function(e){
     e.preventDefault();
-    if (!lanAvailable()){ setLanMsg('当前预览环境没有 IKLan 通道，请在 App 内使用。', true); return; }
-    lanRole = 'host';
-    try { lanApi().startHost(); } catch(err){ setLanMsg('创建房间失败：' + err, true); return; }
-    setLanMsg('正在创建房间…', false);
-    setTimeout(refreshLanStatus, 400);
+    if (baseEl && baseEl.value) cloudSetBase(baseEl.value);
+    cloudCreateRoom();
   });
   if (joinBtn) joinBtn.addEventListener('click', function(e){
     e.preventDefault();
-    if (!lanAvailable()){ setLanMsg('当前预览环境没有 IKLan 通道，请在 App 内使用。', true); return; }
-    var ip = addr ? String(addr.value || '').trim() : '';
-    if (!ip || ip.indexOf('.') < 0){ setLanMsg('请输入主机的局域网 IP，例如 192.168.1.20', true); return; }
-    lanRole = 'guest';
-    try { lanConnect(ip); } catch(err){ setLanMsg('连接失败：' + err, true); return; }
-    setLanMsg('正在连接 ' + ip + '…', false);
-    setTimeout(refreshLanStatus, 600);
+    if (baseEl && baseEl.value) cloudSetBase(baseEl.value);
+    cloudJoinRoom();
   });
   setInterval(function(){
     if (MODE === 'lan' && !running) refreshLanStatus();
@@ -2503,7 +2706,7 @@ function setupLanUI(){
   refreshLanStatus();
 }
 function startLanGame(fromRemote){
-  if (!fromRemote && (!lanConnected || !lanAvailable())){
+  if (!fromRemote && !lanConnected){
     setLanMsg('还没连上对手，先创建或加入房间。', true);
     return;
   }
@@ -2537,6 +2740,7 @@ function sendLanState(){
 function spawnLanAvatar(){
   if (lanRemote) return;
   lanRemote = spawnBot('enemy');
+  if (!lanRemote) { setLanMsg('对手模型创建失败，请重开房间', true); return; }
   enemies = enemies.filter(function(x){ return x !== lanRemote; });
   lanRemote.userData.type = 'lan';
   lanRemote.userData.hp = 100;
@@ -2651,7 +2855,7 @@ function handleLanMessage(m){
   } else if (m.t === 'ko'){
     lanDownPlayer();
   } else if (m.t === 'begin'){
-    if (!running && MODE === 'lan' && lanConnected) startLanGame(true);
+    if (!running && lanConnected) { MODE = 'lan'; lanStarted = true; startLanGame(true); }
   }
 }
 function updateLan(dt){
@@ -3709,24 +3913,10 @@ function v55BuildModeUI() {
   }
   var lb = document.getElementById('lanbox');
   if (lb) {
-    var row = document.createElement('div');
-    row.className = 'lanrow';
-    row.innerHTML = '<span>房间码</span><input id="v55code" type="text" maxlength="8" placeholder="7 位房间码"><button id="v55codejoin">加入</button>';
-    lb.appendChild(row);
     var chat = document.createElement('div');
     chat.className = 'lanrow';
     chat.innerHTML = '<span>快捷</span><button id="v55c1">报点</button><button id="v55c2">集合</button><button id="v55c3">撤退</button>';
     lb.appendChild(chat);
-    v55el('v55codejoin').onclick = function () {
-      var code = String(v55el('v55code').value || '').trim().toUpperCase();
-      var ip = v55DecodeRoom(code);
-      if (!ip) { setLanMsg('房间码不对，应为 7 位', true); return; }
-      if (!lanAvailable()) { setLanMsg('当前环境没有联机通道，请在 App 内使用', true); return; }
-      lanRole = 'guest';
-      try { lanConnect(ip); } catch (err) { setLanMsg('连接失败：' + err, true); return; }
-      setLanMsg('正在连接 ' + ip + '…', false);
-      setTimeout(refreshLanStatus, 600);
-    };
     v55el('v55c1').onclick = function () { v55QuickChat('注意这里'); };
     v55el('v55c2').onclick = function () { v55QuickChat('向我集合'); };
     v55el('v55c3').onclick = function () { v55QuickChat('先撤退'); };
@@ -3746,7 +3936,7 @@ function v55PickMode(mode) {
   if (lede) {
     var txt = {
       arena: '5V5：你 + 4 名 AI 队友 vs 5 名 AI 敌人，先到目标击杀数。',
-      lan: '局域网：同一 Wi-Fi 两台手机，房间码一键加入，先到 10 杀。',
+      lan: '私有中转：你开房，朋友只输 6 位房间码，最多 2 人，先到 10 杀。',
       koth: '占点：站进圆环持续得分，先到 200 分，敌方也会抢点。',
       bomb: '爆破：到点位长按 E 安放炸弹，守住 30 秒即胜。',
       survival: '生存：没有队友，敌人一波接一波，看你撑多久。',

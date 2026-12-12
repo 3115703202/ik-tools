@@ -7016,7 +7016,7 @@ var x7PauseToken=null, x7OutText='', x7OutImg='', x7ScenarioText='', x7DslExpr='
 function x7me(){ return world&&world.player?world.nations[world.player]:null; }
 function x7tip(t){ var el=document.getElementById('toast'); if(el){ el.textContent=t; el.classList.add('on'); clearTimeout(x7tip._t); x7tip._t=setTimeout(function(){el.classList.remove('on');},1600);} }
 function x7haptic(ms){ try{ if(world&&world.e7&&world.e7.haptic&&navigator.vibrate) navigator.vibrate(ms||12);}catch(e){} }
-function x7open(){ if(!world) return; if(world.pendingEvt){ try{ openEvt(); }catch(e){} return; } if(!world.e7) E.e7Init(world); try{document.getElementById('evt').classList.remove('on');document.getElementById('guide').classList.remove('on'); if(typeof evtPauseToken!=='undefined' && evtPauseToken){ pausePop(evtPauseToken); evtPauseToken=null; }}catch(e){} if(!document.getElementById('xp5').classList.contains('on')){ document.getElementById('xp5').classList.add('on'); x7PauseToken=pausePush('x7'); } x7render(); }
+function x7open(){ if(!world) return; if(world.pendingEvt){ try{ openEvt(); }catch(e){} return; } if(!world.e7) E.e7Init(world); try{document.getElementById('evt').classList.remove('on');document.getElementById('guide').classList.remove('on'); if(typeof evtPauseToken!=='undefined' && evtPauseToken){ pausePop(evtPauseToken); evtPauseToken=null; }}catch(e){} if(!document.getElementById('xp5').classList.contains('on')){ document.getElementById('xp5').classList.add('on'); x7PauseToken=pausePush('x7'); } try{ E.e7CloudLoadConfig(); }catch(e){} x7render(); }
 function x7close(){ if(!document.getElementById('xp5').classList.contains('on') && !x7PauseToken) return; document.getElementById('xp5').classList.remove('on'); pausePop(x7PauseToken); x7PauseToken=null; dirty=true; }
 function x7row(a,b){ return '<div class="x7row"><span>'+a+'</span><b>'+b+'</b></div>'; }
 function x7btn(k,t){ return '<button data-x7="'+k+'">'+t+'</button>'; }
@@ -7090,6 +7090,8 @@ function x7render(){
   if(t==='set'){
     var qsi=E.e7QuickLoad(), bsi=E.e7CloudLoad();
     var qst = wwSaveStamp(qsi.ok ? qsi.snap : null), bst = wwSaveStamp(bsi.ok ? bsi.snap : null);
+    var cm = E.e7CloudMeta ? E.e7CloudMeta() : {configured:false,base:'',updated:0};
+    var cst = cm.configured ? (cm.updated ? ('已配置 · '+new Date(cm.updated).toLocaleString()) : '已配置 · 还没上传') : '未配置服务器';
     var mode = LANG_MODE;
     body='<div class="x7sec"><h4>显示</h4>'+
       '<div class="x7btns">'+x7btn('langauto','跟随系统'+(mode==='auto'?' ✓':''))+x7btn('langzh','中文'+(mode==='zh'?' ✓':''))+x7btn('langen','EN'+(mode==='en'?' ✓':''))+
@@ -7098,8 +7100,12 @@ function x7render(){
       x7btn('minimap','小地图：'+(e.minimap?'开':'关'))+x7btn('nato2','NATO 标识：'+(e.nato?'开':'关'))+'</div></div>'+
       '<div class="x7sec"><h4>难度与存档</h4><div class="x7row"><span>难度：<b id="x7diffTxt">'+['轻松','标准','硬核'][world.diff||1]+'</b></span><input type="range" min="0" max="2" value="'+(world.diff||1)+'" id="x7diff" style="flex:1"></div>'+
       '<div class="x7row"><span>快速存档</span><b style="text-align:right;font-size:10px;line-height:1.35">'+qst+'</b></div>'+
-      '<div class="x7row"><span>本机备份</span><b style="text-align:right;font-size:10px;line-height:1.35">'+bst+'</b></div>'+
-      '<div class="x7btns">'+x7btn('quicksave','快速存档')+x7btn('quickload','快速读档')+x7btn('qdel','删除快存')+x7btn('cloud','本机备份')+x7btn('cloudload','备份读档')+x7btn('cdel','删除备份')+x7btn('tutorial','新手引导')+'</div></div>'+
+      '<div class="x7row"><span>私有云存档</span><b style="text-align:right;font-size:10px;line-height:1.35">'+cst+'</b></div>'+
+      '<div class="x7row"><span>云端服务器</span><input id="x7cloudbase" class="x7inp" value="'+hoiEsc(cm.base||'')+'" placeholder="https://你的应用.altare.gg"></div>'+
+      '<div class="x7row"><span>本机旧备份</span><b style="text-align:right;font-size:10px;line-height:1.35">'+bst+'</b></div>'+
+      '<div class="x7btns">'+x7btn('quicksave','快速存档')+x7btn('quickload','快速读档')+x7btn('qdel','删除快存')+
+      x7btn('cloudbase','保存服务器')+x7btn('cloud','上传云端')+x7btn('cloudload','读取云端')+x7btn('cdel','删除云端')+
+      x7btn('localcloud','本机备份')+x7btn('tutorial','新手引导')+'</div></div>'+
       '<div class="x7sec"><h4>成就（'+achCount()+'/'+achListAll().length+'）</h4>'+achListAll().map(function(a){ return x7row(a.t,a.got?'✔':'—'); }).join('')+'</div>'+
       '<div class="x7sec"><h4>统计</h4>'+x7row('击杀',world.e7.stats.kill)+x7row('损失',world.e7.stats.loss)+x7row('产能',E.e7Stats(world).prod)+x7row('天数',world.day)+'</div>';
   }
@@ -7289,10 +7295,12 @@ function x7act(k){
     case 'haptic': world.e7.haptic=world.e7.haptic?0:1; x7haptic(30); r={ok:true,msg:'触觉 '+(world.e7.haptic?'开':'关')}; break;
     case 'quicksave': r=E.e7QuickSave(world,{cam:{x:cam.x,y:cam.y,s:cam.s},obj:objective}); break;
     case 'quickload': { var ql=E.e7QuickLoad(); if(!ql.ok){ r=ql; break; } r=restoreSnapshot(ql.snap,'已读取快速存档')?{ok:true,msg:'已读取快速存档'}:{ok:false,msg:'快速存档损坏'}; break; }
-    case 'cloud': r=E.e7Cloud(world,{cam:{x:cam.x,y:cam.y,s:cam.s},obj:objective}); break;
+    case 'cloudbase': { var cbEl=document.getElementById('x7cloudbase'); var cbVal=String((cbEl&&cbEl.value)||'').trim().replace(/\/+$/,''); if(cbVal && !/^https?:\/\//i.test(cbVal)) cbVal='https://'+cbVal; try{ window.IK_CLOUD_BASE=cbVal; if(cbVal) localStorage.setItem('ik_cloud_base',cbVal); else localStorage.removeItem('ik_cloud_base'); }catch(err){} try{ if(window.IKCloud&&IKCloud.setCloudBase) IKCloud.setCloudBase(cbVal); }catch(err){} r=cbVal?{ok:true,msg:'云端服务器已保存：'+cbVal}:{ok:false,msg:'服务器地址不能为空'}; break; }
+    case 'cloud': r=E.e7CloudPush(world,{cam:{x:cam.x,y:cam.y,s:cam.s},obj:objective},function(x){ try{ showToast(x.msg,'war'); if(x.ok) x7render(); }catch(err){} }); break;
+    case 'localcloud': r=E.e7Cloud(world,{cam:{x:cam.x,y:cam.y,s:cam.s},obj:objective}); break;
     case 'qdel': try{ LS.removeItem('ww7_quick'); r={ok:true,msg:'快速存档已删除'}; }catch(e){ r={ok:false,msg:'删除失败：'+e.message}; } break;
-    case 'cdel': try{ LS.removeItem('ww7_cloud'); r={ok:true,msg:'本机备份已删除'}; }catch(e){ r={ok:false,msg:'删除失败：'+e.message}; } break;
-    case 'cloudload': { var bl=E.e7CloudLoad(); if(!bl.ok){ r=bl; break; } r=restoreSnapshot(bl.snap,'已读取本机备份')?{ok:true,msg:'已读取本机备份'}:{ok:false,msg:'本机备份损坏'}; break; }
+    case 'cdel': r=E.e7CloudDelete(function(x){ try{ showToast(x.msg,'war'); if(x.ok) x7render(); }catch(err){} }); break;
+    case 'cloudload': r=E.e7CloudPull(function(x){ try{ if(!x.ok){ showToast(x.msg,'war'); return; } var ok=restoreSnapshot(x.snap,'已读取私有云存档'); showToast(ok?'已读取私有云存档':'云端存档损坏','war'); if(ok){ x7close(); x7render(); } }catch(err){} }); break;
     case 'tutorial': x7close(); if(window.__tut) window.__tut(); r=null; break;
   }
   if(r){ x7tip(r.msg||'完成'); x7haptic(); }
