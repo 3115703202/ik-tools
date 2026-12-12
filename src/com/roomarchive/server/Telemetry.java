@@ -29,6 +29,8 @@ public final class Telemetry {
     /** 公共配置：只放服务器地址，改这里不用重新发 APK。 */
     private static final String CONFIG_URL = "https://3115703202.github.io/ik-tools/cloud.json";
     private static final long PING_GAP = 55_000L;
+    /** 云端地址缓存 10 分钟：换服务器后老用户最多 10 分钟自动跟过去，不会一直打旧机器。 */
+    private static final long BASE_TTL = 10 * 60 * 1000L;
     private static final Object BASE_LOCK = new Object();
 
     private Telemetry() {}
@@ -54,7 +56,9 @@ public final class Telemetry {
             String v = base == null ? "" : base.trim();
             while (v.endsWith("/")) v = v.substring(0, v.length() - 1);
             c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
-                    .putString("base", v).apply();
+                    .putString("base", v)
+                    .putLong("base_ts", System.currentTimeMillis())
+                    .apply();
         } catch (Throwable ignored) {}
     }
 
@@ -71,11 +75,21 @@ public final class Telemetry {
 
     /** 本地没有地址时，从 GitHub Pages 的 cloud.json 读取，避免换服务器还要重发 APK。 */
     public static String resolveBaseBlocking(Context c) {
-        String b = base(c);
-        if (b != null && b.startsWith("http")) return b;
+        SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         synchronized (BASE_LOCK) {
-            b = base(c);
-            if (b != null && b.startsWith("http")) return b;
+            long now = System.currentTimeMillis();
+            // 显式设置的地址只信任 10 分钟；旧版本留下的 Sealos 地址会自动过期，
+            // 不会再让老用户一直上报到已经下线的服务器。
+            String explicit = sp.getString("base", "");
+            long explicitTs = sp.getLong("base_ts", 0L);
+            if (isHttp(explicit) && explicitTs > 0 && now - explicitTs < BASE_TTL) {
+                return explicit;
+            }
+            String cached = sp.getString("remote_base", "");
+            long cachedTs = sp.getLong("remote_base_ts", 0L);
+            if (isHttp(cached) && cachedTs > 0 && now - cachedTs < BASE_TTL) {
+                return cached;
+            }
             HttpURLConnection conn = null;
             try {
                 conn = (HttpURLConnection) new URL(CONFIG_URL).openConnection();
@@ -91,17 +105,26 @@ public final class Telemetry {
                 JSONObject o = new JSONObject(sb.toString());
                 String v = o.optString("base", "").trim();
                 while (v.endsWith("/")) v = v.substring(0, v.length() - 1);
-                if (v.startsWith("http")) {
-                    c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
-                            .putString("remote_base", v).apply();
+                if (isHttp(v)) {
+                    sp.edit()
+                            .putString("remote_base", v)
+                            .putLong("remote_base_ts", now)
+                            .apply();
                     return v;
                 }
             } catch (Throwable ignored) {
             } finally {
                 if (conn != null) conn.disconnect();
             }
+            // 云端暂时拉不到时，退回上一次可用地址，别直接断掉统计。
+            if (isHttp(explicit)) return explicit;
+            if (isHttp(cached)) return cached;
             return "";
         }
+    }
+
+    private static boolean isHttp(String v) {
+        return v != null && v.startsWith("http");
     }
 
     public static String getBase(Context c) {
@@ -134,7 +157,6 @@ public final class Telemetry {
 
     public static void ping(Context c, String tool) {
         if (c == null || !isEnabled(c)) return;
-        final String b = base(c);
         final Context app = c.getApplicationContext();
         try {
             SharedPreferences sp = app.getSharedPreferences(PREF, Context.MODE_PRIVATE);
@@ -146,14 +168,13 @@ public final class Telemetry {
         final String v = version(app);
         final String t = tool == null ? "" : tool;
         new Thread(() -> {
-            String target = b.startsWith("http") ? b : resolveBaseBlocking(app);
+            String target = resolveBaseBlocking(app);
             if (!target.isEmpty()) post(target + "/api/ping", id, v, t);
         }, "ik-telemetry-ping").start();
     }
 
     public static void event(Context c, String tool, String ev) {
         if (c == null || !isEnabled(c)) return;
-        final String b = base(c);
         final Context app = c.getApplicationContext();
         final String id = installId(app);
         final String v = version(app);
@@ -164,7 +185,7 @@ public final class Telemetry {
                     .putString("lastTool", t).apply();
         } catch (Throwable ignored) {}
         new Thread(() -> {
-            String target = b.startsWith("http") ? b : resolveBaseBlocking(app);
+            String target = resolveBaseBlocking(app);
             if (!target.isEmpty()) post(target + "/api/event", id, v, t, e);
         }, "ik-telemetry-event").start();
     }

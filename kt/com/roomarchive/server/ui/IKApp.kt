@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.animateColorAsState
@@ -40,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +50,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +64,7 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** 主壳五个页签 */
 enum class Tab(val label: String) {
@@ -241,7 +246,11 @@ private fun IKNavBar(
     hazeState: HazeState
 ) {
     val pagePosition = pager.currentPage + pager.currentPageOffsetFraction
-    val dragFraction = if (motion) abs(pager.currentPageOffsetFraction) else 0f
+    // 导航条自己也能横向拖动：手指按住图标左右滑，选中块跟手走，松手吸附到最近页签。
+    var navDragStart by remember { mutableStateOf<Float?>(null) }
+    var navDragPx by remember { mutableStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
     Box(
         Modifier
             .fillMaxWidth()
@@ -287,16 +296,58 @@ private fun IKNavBar(
                 ),
                 RoundedCornerShape(Tok.rPill)
             )
+            // 手指落在导航栏任意位置都能横滑切页，不必只点图标。
+            .pointerInput(Unit) {
+                val sidePx = 6.dp.toPx()
+                val unitPx = (size.width - sidePx * 2f) / Tab.entries.size
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        navDragStart = pager.currentPage + pager.currentPageOffsetFraction
+                        navDragPx = 0f
+                    },
+                    onHorizontalDrag = { change, amount ->
+                        change.consume()
+                        navDragPx += amount
+                    },
+                    onDragEnd = {
+                        val start = navDragStart
+                            ?: (pager.currentPage + pager.currentPageOffsetFraction)
+                        val target = (start + navDragPx / unitPx)
+                            .roundToInt()
+                            .coerceIn(0, Tab.entries.lastIndex)
+                        navDragStart = null
+                        navDragPx = 0f
+                        if (target != pager.currentPage) {
+                            scope.launch {
+                                if (motion) pager.animateScrollToPage(target)
+                                else pager.scrollToPage(target)
+                            }
+                        }
+                    },
+                    onDragCancel = {
+                        navDragStart = null
+                        navDragPx = 0f
+                    }
+                )
+            }
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val side = 6.dp
             val indicatorW = 44.dp
             val indicatorH = 30.dp
             val unit = (maxWidth - side * 2) / Tab.entries.size
-            val rawX = side + unit * pagePosition + (unit - indicatorW) / 2
+            val unitPx = with(density) { unit.toPx() }
+            val displayPosition = navDragStart?.let {
+                (it + navDragPx / unitPx).coerceIn(0f, Tab.entries.lastIndex.toFloat())
+            } ?: pagePosition
+            val focusIndex = if (navDragStart != null) {
+                displayPosition.roundToInt().coerceIn(0, Tab.entries.lastIndex)
+            } else current.ordinal
+            val navDragAmount = abs(displayPosition - pagePosition).coerceAtMost(1f)
+            val rawX = side + unit * displayPosition + (unit - indicatorW) / 2
             val indicatorX = rawX.coerceIn(side, maxWidth - indicatorW - side)
-            val stretch = if (motion) 1f + dragFraction * 0.26f else 1f
-            val squash = if (motion) 1f - dragFraction * 0.08f else 1f
+            val stretch = if (motion) 1f + navDragAmount * 0.26f else 1f
+            val squash = if (motion) 1f - navDragAmount * 0.08f else 1f
 
             // 全栏唯一的选中块：跨页时连续滑动，拖动时横向拉伸，不再每格各自变背景。
             Box(
@@ -332,7 +383,7 @@ private fun IKNavBar(
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 Tab.entries.forEach { t ->
-                    val sel = t == current
+                    val sel = t.ordinal == focusIndex
                     val interaction = remember { MutableInteractionSource() }
                     val iconScale by animateFloatAsState(
                         targetValue = if (sel) 1.06f else 0.92f,

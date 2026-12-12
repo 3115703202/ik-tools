@@ -29,6 +29,16 @@ public class App extends Application {
     private static App instance;
     private final Handler main = new Handler(Looper.getMainLooper());
 
+    /** 任意页面在前台时每 60 秒补一次匿名心跳，游戏页/工具页也算在线。 */
+    private final Handler heartbeatHandler = new Handler(Looper.getMainLooper());
+    private int resumedActivities = 0;
+    private final Runnable heartbeat = new Runnable() {
+        @Override public void run() {
+            Presence.ping(App.this);
+            heartbeatHandler.postDelayed(this, 60_000L);
+        }
+    };
+
     /** 包内取 Application Context（插件注册表等无 Activity 场景使用）。 */
     static Context get() {
         return instance == null ? null : instance.getApplicationContext();
@@ -62,6 +72,7 @@ public class App extends Application {
         DiagLog.init(this);
         P0.install(this);
         CrashLogger.install(this);
+        registerPresenceHeartbeat();
         // 5.x Compose 主壳是深色蓝调；首次安装若用户从未设置过主题，直接落到深色，
         // 避免旧 Java 页面、状态栏仍是浅色导致一打开就割裂。
         try {
@@ -182,6 +193,29 @@ public class App extends Application {
         } catch (Throwable t) {
             Log.w(TAG, "ensureLauncherAlias failed", t);
         }
+    }
+
+    /** 任意 Activity 在前台就保持心跳；退出全部页面立即停，不后台偷跑。 */
+    private void registerPresenceHeartbeat() {
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override public void onActivityCreated(android.app.Activity a, android.os.Bundle b) {}
+            @Override public void onActivityStarted(android.app.Activity a) {}
+            @Override public void onActivityResumed(android.app.Activity a) {
+                resumedActivities++;
+                heartbeatHandler.removeCallbacks(heartbeat);
+                heartbeatHandler.post(heartbeat);
+            }
+            @Override public void onActivityPaused(android.app.Activity a) {
+                resumedActivities--;
+                if (resumedActivities <= 0) {
+                    resumedActivities = 0;
+                    heartbeatHandler.removeCallbacks(heartbeat);
+                }
+            }
+            @Override public void onActivityStopped(android.app.Activity a) {}
+            @Override public void onActivitySaveInstanceState(android.app.Activity a, android.os.Bundle b) {}
+            @Override public void onActivityDestroyed(android.app.Activity a) {}
+        });
     }
 
     /** 所有二级页面自动挂一个左上角返回箭头 */
