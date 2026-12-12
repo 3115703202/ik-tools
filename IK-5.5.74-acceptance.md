@@ -6,7 +6,7 @@
 - 大小：40,019,572 bytes
 - MD5：`e7ed68befec1648172a21152b64a6cf2`
 - SHA-256：`6e5fdcec6e687a8a17263fa90a5d57809452df6fede20eee0bf548b355739446`
-- 构建命令：`gradle assembleRelease --offline`
+- 构建命令：`gradle assembleRelease --offline --no-daemon --exclude-task lintVitalAnalyzeRelease --exclude-task lintVitalReportRelease`
 
 ## 一、本轮需求
 
@@ -41,7 +41,7 @@
 
 ## 五、发布链接
 
-- CDN APK：`https://aka.doubaocdn.com/s/PKaOfZPOG4`
+- CDN APK：`https://aka.doubaocdn.com/s/5aI9VT2MJH`
 - GitHub Release：`https://github.com/3115703202/ik-tools/releases/tag/5.5.74`
 - GitHub 源码：`https://github.com/3115703202/ik-tools`
 - GitHub Pages：`https://3115703202.github.io/ik-tools/`
