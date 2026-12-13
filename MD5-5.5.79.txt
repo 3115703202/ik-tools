@@ -1,0 +1,10 @@
+IK工具箱 5.5.79 哈希清单
+版本：5.5.79（versionCode 420）
+构建时间：2026-12-13 16:16
+
+APK：IK工具箱-5.5.79.apk / IK-5.5.79.apk
+大小：40,029,696 bytes
+MD5：64f2722b320f3fe2d1069436db16db26
+SHA-256：233b7ff18a521b077bf4d92146336acb3db565e1d58a4c93e1f4e6ee2a6f1b7f
+
+CDN：https://aka.doubaocdn.com/s/ulvTQbYSzR
