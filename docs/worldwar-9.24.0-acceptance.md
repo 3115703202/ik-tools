@@ -54,11 +54,11 @@
 
 ## 发布链路回读
 
-- main 代码提交：待回填；
-- gh-pages 元数据提交：待回填；
+- main 代码提交：`6bbbf26`（完整 SHA `6bbbf26376946b8ba3c6aff283ddbe0eb339f7da`）；
+- gh-pages 元数据提交：`37ac7db`（完整 SHA `37ac7dbc7b979e28b9ea2465ad574a15878ee168`）；
 - CDN 包下载回读 MD5 `8a1f202e07ffea5ebe8d4027f15823a2`，与本地包一致；
-- GitHub Release 包下载回读 MD5 待回填；
-- GitHub Pages 远端 `gh-pages` 分支回读 `latest.json`、`plugins.json`、发布说明、笔记与验收记录后回填；
+- GitHub Release `worldwar-9.24.0` 包下载回读 MD5 `8a1f202e07ffea5ebe8d4027f15823a2`，与本地包一致；
+- GitHub Pages 公开 URL 回读 `latest.json`、`plugins.json`、`release-worldwar-9.24.0.txt`、`worldwar-9.24.0-notes.md`、`worldwar-9.24.0-acceptance.md`，MD5 与本地文档一致；
 - 飞书 111 备份回读结果待回填。
 
 ## 限制
