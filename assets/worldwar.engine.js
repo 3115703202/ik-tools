@@ -329,7 +329,7 @@
       armies: [], wars: Object.create(null), allies: Object.create(null),
       rel: Object.create(null), log: [], player: player || null,
       nextArmy: 1, over: false, events: [], adj: Object.create(null),
-      lastEvent: null
+      lastEvent: null, aiLog: [], lastBattles: []
     };
     var i, f;
     var MAP = (global && global.WW_MAP) || null;
@@ -391,9 +391,13 @@
       world.owners[world.feats[i].f] = world.feats[i].own;
     }
     Object.keys(world.nations).forEach(function (k) {
-      world.nations[k].gold = Math.round(world.nations[k].pop * 2 + 60);
-      world.nations[k].homeCount = world.nations[k].featCount;
-      if (!world.nations[k].featCount) { world.nations[k].alive = false; dropDiploOf(world, k); }
+      var n0 = world.nations[k];
+      n0.gold = Math.round(n0.pop * 2 + 60);
+      n0.homeCount = n0.featCount;
+      n0.grain = clampNum(n0.pop * 1.2 + n0.featCount * 2, 20, 0, 100000);
+      n0.steel = clampNum(n0.featCount * 4 + (n0.prod || 0) * 0.5, 10, 0, 100000);
+      n0.coal = clampNum(n0.featCount * 3 + (n0.prod || 0) * 0.4, 10, 0, 100000);
+      if (!n0.featCount) { n0.alive = false; dropDiploOf(world, k); }
     });
 
     // 关系初始：越近越差一点
@@ -474,7 +478,7 @@
       lon: cap[0] + (Math.random() - 0.5) * 1.2,
       lat: cap[1] + (Math.random() - 0.5) * 1.2,
       troops: troops, max: troops, tf: -1, siege: 0,
-      fighting: false, retreat: false
+      fighting: false, retreat: false, fatigue: 0, exp: 0
     };
     world.armies.push(a);
     return a;
@@ -486,6 +490,16 @@
     world.lastEvent = { text: text, type: type || 'info', day: world.day };
     world.events.push(world.lastEvent);
     if (world.events.length > 20) world.events.shift();
+  };
+
+  W.aiLog = function (world, n, action, reason, target) {
+    if (!world || !n) return;
+    world.aiLog = world.aiLog || [];
+    world.aiLog.push({
+      d: world.day, nation: n.name || n.id, action: action,
+      reason: reason || '', target: target || ''
+    });
+    if (world.aiLog.length > 30) world.aiLog.shift();
   };
 
   W.setWar = function (world, a, b, silent) {
@@ -638,6 +652,9 @@
     // 人口 / 兵源
     for (var i = 0; i < ids.length; i++) {
       var n = world.nations[ids[i]];
+      if (!Number.isFinite(n.grain)) n.grain = 20;
+      if (!Number.isFinite(n.steel)) n.steel = 10;
+      if (!Number.isFinite(n.coal)) n.coal = 10;
       if (!n.alive) continue;
       var war = world.wars && W.enemyCountOf(world, n.id) > 0;
       var capT = n.maxT * 1.35;
@@ -657,20 +674,31 @@
       n.gold = Math.max(0, n.gold - overhead);
       // 和平期疲劳更快回落；战争期厌战由 v2Tick 按战争长度累加。
       if (!war) n.fatigue = Math.max(0, (n.fatigue || 0) - 0.006);
-      // AI 补兵：战时补充；和平时期守备队被打空后也重建，避免无国防国家被瞬间吞并。
-      // 9.22：征兵必须同时负担人力、金库、弹药与燃油，不再只扣后备。
       var armyCount = (byOwner[n.id] || EMPTY_ARMIES).length;
+      // 9.23：粮食 / 钢铁 / 煤炭进入国家库存，战时消耗加快；低库存会压制士气与补员。
+      n.grain = clampNum(n.grain + n.pop * 0.012 + n.featCount * 0.12 - armyCount * 0.8 - n.reserve * 0.002, 0, 0, 100000);
+      n.steel = clampNum(n.steel + n.featCount * 0.10 + (n.prod || 0) * 0.02 - armyCount * 0.25 - n.reserve * 0.0006, 0, 0, 100000);
+      n.coal = clampNum(n.coal + n.featCount * 0.08 + (n.prod || 0) * 0.015 - armyCount * 0.18 - n.reserve * 0.0005, 0, 0, 100000);
+      var resourceLow = n.grain < 10 || n.steel < 5 || n.coal < 5;
+      if (resourceLow) n.morale = Math.max(0.15, Math.min(1, (n.morale == null ? 0.5 : n.morale) - 0.0005));
+      // AI 补兵：战时补充；和平时期守备队被打空后也重建，避免无国防国家被瞬间吞并。
+      // 9.22：征兵必须同时负担人力、金库、弹药与燃油；9.23 再加粮食/钢铁/煤炭。
       var autoRecruit = (war && n.reserve > 140) || (n.id !== world.player && !war && armyCount === 0 && n.reserve > 90);
       if (autoRecruit && armyCount < n.maxArmies && world.day % 2 === 0) {
         var take = Math.min(n.reserve, n.maxT * 0.22);
         var recruitCost = Math.round(28 + take * 0.12);
         var ammoNeed = war ? 12 : 6;
         var fuelNeed = war ? 8 : 4;
-        if (take >= 20 && (n.gold || 0) >= recruitCost && (n.ammo || 0) >= ammoNeed && (n.fuel || 0) >= fuelNeed) {
+        var matNeed = war ? 4 : 2;
+        if (take >= 20 && (n.gold || 0) >= recruitCost && (n.ammo || 0) >= ammoNeed && (n.fuel || 0) >= fuelNeed &&
+            n.grain >= matNeed && n.steel >= 2 && n.coal >= 2) {
           n.reserve -= take;
           n.gold -= recruitCost;
           n.ammo = Math.max(0, (n.ammo || 0) - ammoNeed);
           n.fuel = Math.max(0, (n.fuel || 0) - fuelNeed);
+          n.grain = Math.max(0, n.grain - matNeed);
+          n.steel = Math.max(0, n.steel - 2);
+          n.coal = Math.max(0, n.coal - 2);
           W.spawnArmy(world, n, take);
         }
       }
@@ -679,6 +707,7 @@
       var lowSupply = 0;
       mine0.forEach(function (ar) {
         var sp0 = supplyState(world, n, ar);
+        ar.fatigue = Math.max(0, (ar.fatigue || 0) - (ar.fighting ? 0.001 : 0.004));
         if (sp0.cut || sp0.v < 0.45) {
           lowSupply++;
           ar.troops = Math.max(0, ar.troops * (1 - 0.012));
@@ -712,7 +741,7 @@
           if (need <= 0) continue;
           var sp = supplyState(world, nn0, ar);
           if (sp.cut) continue;
-          var materialLow = (nn0.ammo || 0) < 15 || (nn0.fuel || 0) < 10;
+          var materialLow = (nn0.ammo || 0) < 15 || (nn0.fuel || 0) < 10 || nn0.grain < 8 || nn0.steel < 4 || nn0.coal < 4;
           var eff = Math.max(0.25, Math.min(1, sp.v)) * (materialLow ? 0.55 : 1);
           var add = Math.min(nn0.reserve, need, Math.max(1, Math.floor(220 * eff)));
           var replCost = Math.round(add * 0.10);
@@ -724,6 +753,9 @@
           if (materialLow) {
             nn0.ammo = Math.max(0, (nn0.ammo || 0) - 2);
             nn0.fuel = Math.max(0, (nn0.fuel || 0) - 1);
+            nn0.grain = Math.max(0, nn0.grain - 1);
+            nn0.steel = Math.max(0, nn0.steel - 1);
+            nn0.coal = Math.max(0, nn0.coal - 1);
           }
         }
       }
@@ -1028,6 +1060,11 @@
       if (tbs2.indexOf('watch') >= 0) atk *= 1.02;
       pa *= atk;
     }
+    // 9.23：疲劳折损战力，久经战阵的部队获得经验加成；两者都进入战报说明。
+    var ea = Math.max(0, Math.min(1, (a.exp || 0) / 3));
+    var eb = Math.max(0, Math.min(1, (b.exp || 0) / 3));
+    pa *= Math.max(0.75, 1 - (a.fatigue || 0) * 0.18) * (1 + ea * 0.12);
+    pb *= Math.max(0.75, 1 - (b.fatigue || 0) * 0.18) * (1 + eb * 0.12);
     // 9.22：把士气、补给进入可解释的战斗结果；面板可据此说明胜负原因。
     var spA = supplyState(world, na, a);
     var spB = supplyState(world, nb, b);
@@ -1040,14 +1077,22 @@
     var lb = 0.022 * pa * (0.85 + Math.random() * 0.3);
     a.troops -= la; b.troops -= lb;
     if (W.casNote) W.casNote(world, a.owner, b.owner, la, lb);
+    var scaleA = Math.max(1, a.max || a.troops + la);
+    var scaleB = Math.max(1, b.max || b.troops + lb);
+    a.fatigue = Math.min(1, (a.fatigue || 0) + la / scaleA * 0.12 + 0.012);
+    b.fatigue = Math.min(1, (b.fatigue || 0) + lb / scaleB * 0.12 + 0.012);
+    a.exp = Math.min(3, (a.exp || 0) + 0.008 + la / scaleA * 0.03);
+    b.exp = Math.min(3, (b.exp || 0) + 0.008 + lb / scaleB * 0.03);
 
     var whyA = [], whyB = [];
     if (spA.cut) whyA.push('断补被围'); else if (spA.v < 0.6) whyA.push('补给偏低');
     if (spB.cut) whyB.push('断补被围'); else if (spB.v < 0.6) whyB.push('补给偏低');
     if (morA < 0.35) whyA.push('士气低落'); else if (morA > 0.7) whyA.push('士气高昂');
     if (morB < 0.35) whyB.push('士气低落'); else if (morB > 0.7) whyB.push('士气高昂');
-    if ((a.exp || 0) > 0.8) whyA.push('经验丰富');
-    if ((b.exp || 0) > 0.8) whyB.push('经验丰富');
+    if (((a.exp || 0) / 3) > 0.8) whyA.push('经验丰富');
+    if (((b.exp || 0) / 3) > 0.8) whyB.push('经验丰富');
+    if ((a.fatigue || 0) > 0.55) whyA.push('疲劳疲敝');
+    if ((b.fatigue || 0) > 0.55) whyB.push('疲劳疲敝');
 
     a.lastFight = {
       day: world.day, foe: b.owner, own: Math.round(a.troops + la), foeTroops: Math.round(b.troops + lb),
@@ -1125,6 +1170,7 @@
         if (pickA && Math.random() < (outmatched ? 0.42 : 0.22)) {
           world.allies[pairKey(n.id, pickA.id)] = true;
           W.log(world, n.name + ' 与 ' + pickA.name + ' 结盟以应对战争', 'peace');
+          W.aiLog(world, n, '结盟', outmatched ? '实力不敌，需要邻近盟友分担战线' : '巩固周边关系', pickA.name);
         }
       }
       if (Math.random() < 0.05) {
@@ -1189,6 +1235,7 @@
 
     if (cand) {
       W.setWar(world, n.id, cand.id);
+      W.aiLog(world, n, '宣战', role === 'weak' ? '边境摩擦且判断可取胜' : role === 'strong' ? '强国扩张，目标体量较弱' : '边境邻国关系紧张，军力占优', cand.name);
       (world.adj[n.id] || []).forEach(function (al) {
         if (world.allies[pairKey(n.id, al)] && Math.random() < 0.5) W.setWar(world, al, cand.id);
       });
@@ -1220,6 +1267,9 @@
     if (nb) { nb.cool = world.day + cd; nb.warDays = world.day; }
     W.log(world, (world.nations[a] ? world.nations[a].name : a) + ' 与 ' +
       (world.nations[b] ? world.nations[b].name : b) + ' 停战', 'peace');
+    var peaceA = world.nations[a], peaceB = world.nations[b];
+    if (peaceA) W.aiLog(world, peaceA, '停战', '战线僵持、厌战或实力不足，选择议和', peaceB ? peaceB.name : b);
+    if (peaceB) W.aiLog(world, peaceB, '停战', '战线僵持、厌战或实力不足，选择议和', peaceA ? peaceA.name : a);
     if ((a === world.player || b === world.player) && world.cnt) world.cnt.peace = (world.cnt.peace || 0) + 1;
   };
 
@@ -1271,6 +1321,37 @@
     if (!mine.length || !tgt) return false;
     mine.forEach(function (a) { a.retreat = false; a.tf = -1; pickTarget(world, a, targetNation); });
     return true;
+  };
+
+  W.provinceSummary = function (world, f) {
+    if (!world || !f) return null;
+    var owner = world.nations[f.own];
+    var garrison = 0;
+    (world.armies || []).forEach(function (a) { if (a.tf === f.i) garrison++; });
+    return {
+      id: f.i, name: f.z || ('省 ' + (f.i + 1)), owner: f.own,
+      ownerName: owner ? owner.name : (f.own || '无主'),
+      pop: f.p || 0, terrain: f.ter || '平原',
+      supply: f.sup == null ? 1 : f.sup, garrison: garrison,
+      resistance: f.resist || 0, capital: !!f.isCap,
+      grain: owner ? Math.round(owner.grain || 0) : 0,
+      steel: owner ? Math.round(owner.steel || 0) : 0,
+      coal: owner ? Math.round(owner.coal || 0) : 0
+    };
+  };
+
+  W.perfSummary = function (world) {
+    if (!world) return null;
+    var alive = 0, wars = 0, allies = 0;
+    Object.keys(world.nations || {}).forEach(function (k) { if (world.nations[k].alive) alive++; });
+    for (var k in world.wars) if (world.wars[k]) wars++;
+    for (var k2 in world.allies) if (world.allies[k2]) allies++;
+    return {
+      day: world.day || 0, alive: alive,
+      armies: (world.armies || []).length, wars: wars, alliances: allies,
+      log: (world.log || []).length, aiLog: (world.aiLog || []).length,
+      battles: (world.lastBattles || []).length
+    };
   };
 
   W.featAt = function (world, lon, lat) {
@@ -1442,7 +1523,8 @@
         f: round2(n.fuel), am: round2(n.ammo), pr: round2(n.prod), inf: round4(n.infl),
         co: round4(n.corrupt), mo: round4(n.morale), db: round4(n.debt), rs: round4(n.resist),
         ed: round4(n.eduLvl), pp: round4(n.prop), ex: round4(n.expAvg), pw: round4(n.power),
-        fc: Math.round(n.fac || 0), lp: Math.round(n.portCap || 0)
+        fc: Math.round(n.fac || 0), lp: Math.round(n.portCap || 0),
+        gr: round2(n.grain), st: round2(n.steel), cl: round2(n.coal)
       };
       if(n.rebelOf) nmeta[k]={n:n.name,c:n.color,fc:n.flagCode||'rebel',r:n.rebelOf,cap:n.capital};
     });
@@ -1468,7 +1550,9 @@
       v: 1, era: world.era, day: world.day, player: world.player, over: world.over,
       nextArmy: world.nextArmy, nat: nat, nmeta: nmeta, natEx: natEx, own: own, rel: rel, wars: wars, allies: allies, wd: world._warDay || null,
       armies: armies, armEx: armEx,
-      log: world.log.slice(-10)
+      log: world.log.slice(-10),
+      aiLog: (world.aiLog || []).slice(-12),
+      lastBattles: (world.lastBattles || []).slice(-12)
     };
   };
 
@@ -1492,7 +1576,8 @@
         capital:m.cap || (bn ? bn.capital : [0,0]), alive:true, featCount:0, homeCount:0,
         flag:'emoji', flagCode:m.fc || 'rebel', maxArmies:2, warDays:0, gold:0, fatigue:0, cool:0,
         maxT:200, bra:[0,0,0,0], un:[0.7,0.2,0.1], gens:[], rebelOf:m.r || base || null,
-        corrupt:0.01, infl:0.02, prod:0, pres:50, fuel:0, ammo:40, morale:0.5
+        corrupt:0.01, infl:0.02, prod:0, pres:50, fuel:0, ammo:40, morale:0.5,
+        grain:12, steel:6, coal:6
       };
       world.adj[k] = base ? [base] : [];
       if (base && world.adj[base] && world.adj[base].indexOf(k) < 0) world.adj[base].push(k);
@@ -1542,8 +1627,20 @@
         n.debt = num(e.db, n.debt || 0); n.resist = num(e.rs, n.resist || 0); n.eduLvl = num(e.ed, n.eduLvl || 0);
         n.prop = num(e.pp, n.prop || 0); n.expAvg = num(e.ex, n.expAvg || 0); n.power = num(e.pw, n.power || 1);
         n.fac = Math.round(num(e.fc, n.fac || 0)); n.portCap = Math.round(num(e.lp, n.portCap || 1));
+        n.grain = clampNum(num(e.gr, Number.isFinite(n.grain) ? n.grain : 20), 0, 0, 100000);
+        n.steel = clampNum(num(e.st, Number.isFinite(n.steel) ? n.steel : 10), 0, 0, 100000);
+        n.coal = clampNum(num(e.cl, Number.isFinite(n.coal) ? n.coal : 10), 0, 0, 100000);
       });
     }
+    Object.keys(world.nations).forEach(function (k) {
+      var n = world.nations[k];
+      if (!n) return;
+      n.grain = clampNum(Number.isFinite(n.grain) ? n.grain : 20, 0, 0, 100000);
+      n.steel = clampNum(Number.isFinite(n.steel) ? n.steel : 10, 0, 0, 100000);
+      n.coal = clampNum(Number.isFinite(n.coal) ? n.coal : 10, 0, 0, 100000);
+    });
+    world.aiLog = Array.isArray(save.aiLog) ? save.aiLog.slice(-30) : [];
+    world.lastBattles = Array.isArray(save.lastBattles) ? save.lastBattles.slice(-12) : [];
     // 重新统计
     for (var j = 0; j < world.feats.length; j++) {
       var ff = world.feats[j], nn = world.nations[ff.own];
@@ -1802,7 +1899,7 @@ W.extTick = function (world) {
         maxArmies: 2, warDays: d, gold: 200, fatigue: 0.2, cool: 0, maxT: Math.max(nn.maxT * 0.25, 120),
         bra: [0, 0, 0, 0], un: [0.7, 0.2, 0.1], gens: [{ n: '叛军首领', a: 0.08, ok: 1 }],
         corrupt: 0.01, infl: 0.02, prod: 0, pres: 50, fuel: 0, ammo: 40, morale: 0.5,
-        rebelOf: k
+        grain: 12, steel: 6, coal: 6, rebelOf: k
       };
       var take = mine.slice(-Math.max(1, Math.floor(mine.length * 0.25)));
       take.forEach(function (f2) { f2.own = rid; });
@@ -2913,7 +3010,7 @@ W.importSave = function (str) {
     var mine=w.feats.filter(function(f){return f.own===big;});
     if(mine.length<6) return {ok:false,msg:'殖民地不够'};
     var id='CL'+w.day, f=mine[mine.length-1];
-    w.nations[id]={id:id,name:'独立国·'+(f.z||'殖民地'),color:'#7fa6c9',pop:Math.max(1,w.nations[big].pop*0.1),gdp:1,troops:120,reserve:80,tech:w.nations[big].tech*0.8,aggr:0.15,capital:f.c,alive:true,featCount:1,homeCount:1,flag:'emoji',flagCode:'new',maxArmies:2,warDays:w.day,gold:100,fatigue:0,cool:0,bra:[0,0,0,0],un:[0.7,0.2,0.1],gens:[]};
+    w.nations[id]={id:id,name:'独立国·'+(f.z||'殖民地'),color:'#7fa6c9',pop:Math.max(1,w.nations[big].pop*0.1),gdp:1,troops:120,reserve:80,tech:w.nations[big].tech*0.8,aggr:0.15,capital:f.c,alive:true,featCount:1,homeCount:1,flag:'emoji',flagCode:'new',maxArmies:2,warDays:w.day,gold:100,fatigue:0,cool:0,bra:[0,0,0,0],un:[0.7,0.2,0.1],grain:15,steel:8,coal:8,gens:[]};
     f.own=id; w.nations[big].featCount--;
     invalidateOwnerFeats(w);
     w.v3.decol=(w.v3.decol||0)+1;
