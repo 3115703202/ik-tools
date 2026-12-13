@@ -51,8 +51,8 @@
 
 ## 发布链路回读
 
-- main 代码提交：`4770f19`（完整 SHA `4770f192092137bf0318adfb9377e62eff1fdf7d`）；
-- gh-pages 元数据提交：`a4f3d09`（完整 SHA `a4f3d094343a40da2fa1402e8c6cc29cfb9fa338`）；
+- main 代码提交：`75bd828`（完整 SHA `75bd828d4d45f80841e060cb99580c22d87a23ea`）；
+- gh-pages 元数据提交：`8bb3677`（完整 SHA `8bb36772974b1424e0bae89deae423e117fa3929`）；
 - CDN 包下载回读 MD5 `ae4e989968a709e31d2b7d8056e9f616`，与本地包一致；
 - GitHub Release `worldwar-9.23.0` 内 zip 下载回读 MD5 `ae4e989968a709e31d2b7d8056e9f616`，与本地包一致；
 - GitHub Pages 远端 `gh-pages` 分支回读 `latest.json`、`plugins.json`、`release-worldwar-9.23.0.txt`、笔记与验收记录，MD5 与本地一致；公开 Pages 页面可能受 GitHub 传播缓存影响短时延迟；
