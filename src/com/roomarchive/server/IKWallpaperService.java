@@ -52,7 +52,14 @@ public class IKWallpaperService extends WallpaperService {
         private int vh = 1;
 
         private final float[] rotation = new float[9];
+        private final float[] smoothRotation = new float[9];
+        private boolean smoothReady = false;
+        private int smoothTick = 0;
         private final Random random = new Random(20261213L);
+
+        private Shader cachedBgShader;
+        private int cachedBgW = 0;
+        private int cachedBgH = 0;
 
         private float[][] stars;
         private float[][][] cubes;
@@ -104,6 +111,21 @@ public class IKWallpaperService extends WallpaperService {
             rotation[0] = 1f;
             rotation[4] = 1f;
             rotation[8] = 1f;
+            System.arraycopy(rotation, 0, smoothRotation, 0, 9);
+            smoothReady = true;
+        }
+
+        private void smoothSensorRotation(float[] target) {
+            if (!smoothReady || ++smoothTick >= 30) {
+                System.arraycopy(target, 0, smoothRotation, 0, 9);
+                smoothReady = true;
+                smoothTick = 0;
+                return;
+            }
+            float k = 0.25f;
+            for (int i = 0; i < 9; i++) {
+                smoothRotation[i] += k * (target[i] - smoothRotation[i]);
+            }
         }
 
         private void generateScene() {
@@ -230,7 +252,18 @@ public class IKWallpaperService extends WallpaperService {
                 worldW = worldH * Math.max(0.1f, imageAspect);
             }
 
-            backdropRect.set(0, 0, vw, vh);
+            float imageRectW;
+            float imageRectH;
+            if (imageAspect >= viewAspect) {
+                imageRectW = vw;
+                imageRectH = vw / Math.max(0.1f, imageAspect);
+            } else {
+                imageRectH = vh;
+                imageRectW = vh * Math.max(0.1f, imageAspect);
+            }
+            float left = (vw - imageRectW) / 2f;
+            float top = (vh - imageRectH) / 2f;
+            backdropRect.set(left, top, left + imageRectW, top + imageRectH);
             canvas.drawBitmap(customBitmap, null, backdropRect, null);
 
             for (int r = 0; r <= rows; r++) {
@@ -316,6 +349,7 @@ public class IKWallpaperService extends WallpaperService {
             if (event.values.length < 3) return;
             try {
                 SensorManager.getRotationMatrixFromVector(rotation, event.values);
+                smoothSensorRotation(rotation);
             } catch (Exception ignored) {
                 return;
             }
@@ -329,9 +363,9 @@ public class IKWallpaperService extends WallpaperService {
         private float[] project(float x, float y, float z, float[] out) {
             // R 是设备坐标 -> 世界坐标；世界场景点进入相机/设备坐标要使用 R^T。
             // 行优先下标：R[0,3,6] 是 R^T 第一行，R[1,4,7] 是第二行，R[2,5,8] 是第三行。
-            float vx = rotation[0] * x + rotation[3] * y + rotation[6] * z;
-            float vy = rotation[1] * x + rotation[4] * y + rotation[7] * z;
-            float vz = rotation[2] * x + rotation[5] * y + rotation[8] * z;
+            float vx = smoothRotation[0] * x + smoothRotation[3] * y + smoothRotation[6] * z;
+            float vy = smoothRotation[1] * x + smoothRotation[4] * y + smoothRotation[7] * z;
+            float vz = smoothRotation[2] * x + smoothRotation[5] * y + smoothRotation[8] * z;
             if (vz > -0.25f) return null;
 
             float dist = -vz;
@@ -342,6 +376,16 @@ public class IKWallpaperService extends WallpaperService {
             return out;
         }
 
+        private void ensureBackground() {
+            if (cachedBgShader == null || cachedBgW != vw || cachedBgH != vh) {
+                cachedBgShader = new LinearGradient(0, 0, 0, vh,
+                        Color.rgb(5, 8, 18), Color.rgb(14, 20, 38), Shader.TileMode.CLAMP);
+                cachedBgW = vw;
+                cachedBgH = vh;
+            }
+            bgPaint.setShader(cachedBgShader);
+        }
+
         private void draw() {
             SurfaceHolder holder = getSurfaceHolder();
             if (holder == null) return;
@@ -350,8 +394,7 @@ public class IKWallpaperService extends WallpaperService {
                 canvas = holder.lockCanvas();
                 if (canvas == null) return;
 
-                bgPaint.setShader(new LinearGradient(0, 0, 0, vh,
-                        Color.rgb(5, 8, 18), Color.rgb(14, 20, 38), Shader.TileMode.CLAMP));
+                ensureBackground();
                 canvas.drawRect(0, 0, vw, vh, bgPaint);
 
                 if (customBitmap != null) {

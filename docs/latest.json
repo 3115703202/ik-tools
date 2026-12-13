@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.78",
-  "versionCode": 419,
-  "apkUrl": "https://aka.doubaocdn.com/s/z6qdvicJLo",
-  "md5": "c1f07b14ecfb1ac0b7f6a5bdd02d680e",
-  "size": 40028792,
-  "note": "壁纸页支持从相册/文件导入图片生成 3D 动态壁纸：按 14×22 网格和亮度起伏做真实透视投影，保留原图/暗化/模糊暗化效果，可清除自定义素材；公告正文兼容 message/body/content 字段。5.5.77 第三方 APK 静默安装修复保留。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.78.txt",
+  "version": "v5.5.79",
+  "versionCode": 420,
+  "apkUrl": "https://aka.doubaocdn.com/s/ulvTQbYSzR",
+  "md5": "64f2722b320f3fe2d1069436db16db26",
+  "size": 40029696,
+  "note": "5.5.79 继续优化 3D 壁纸与安装器：陀螺仪姿态增加低通平滑并定期回正原始矩阵，减少传感器抖动造成的画面跳变；自定义图片按屏幕比例对齐，背景与三维面片错位问题修复；背景渐变着色器缓存复用，导入图片位图及时释放；安装器启动时清理旧外部导入临时 APK。保留 5.5.78 图片 3D 壁纸、公告字段兼容和 5.5.77 第三方 APK 静默安装修复。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.79.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -87,7 +87,7 @@
       "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.21.0.txt"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/IK-5.5.78-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.78.txt",
-  "full": "https://aka.doubaocdn.com/s/z6qdvicJLo"
+  "report": "https://3115703202.github.io/ik-tools/IK-5.5.79-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.79.txt",
+  "full": "https://aka.doubaocdn.com/s/ulvTQbYSzR"
 }
