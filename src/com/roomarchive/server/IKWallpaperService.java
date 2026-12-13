@@ -1,12 +1,11 @@
 package com.roomarchive.server;
 
 import android.content.Context;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Rect;
+import android.graphics.Shader;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -14,9 +13,14 @@ import android.hardware.SensorManager;
 import android.service.wallpaper.WallpaperService;
 import android.view.SurfaceHolder;
 
-import java.io.File;
+import java.util.Arrays;
+import java.util.Random;
 
-/** IK 3D 壁纸：视差动态壁纸——主屏滑动 + 手机倾斜时画面产生 3D 跟随效果 */
+/**
+ * IK 真实 3D 动态壁纸：
+ * 场景内的星野、网格线与线框物体都有独立三维坐标；手机姿态矩阵直接驱动相机视角。
+ * 不再使用两张位图反向平移来伪造视差。
+ */
 public class IKWallpaperService extends WallpaperService {
 
     @Override
@@ -26,72 +30,87 @@ public class IKWallpaperService extends WallpaperService {
 
     private class IKEngine extends Engine implements SensorEventListener {
 
-        private Bitmap base;
-        private Bitmap blurLayer;
-        private int vw = 1, vh = 1;
-        private float offX = 0.5f, offY = 0.5f;
-        private float tiltX = 0f, tiltY = 0f;
+        private static final int STAR_COUNT = 240;
+        private static final int CUBE_COUNT = 12;
+
         private SensorManager sm;
-        private Sensor rot;
+        private Sensor sensor;
         private boolean visible = false;
-        private boolean hasSensor = false;
-        private final Paint paint = new Paint();
+        private int vw = 1;
+        private int vh = 1;
+
+        private final float[] rotation = new float[9];
+        private final Random random = new Random(20261213L);
+
+        private float[][] stars;
+        private float[][][] cubes;
+
+        private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint starPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint boxPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        private final float[] p1 = new float[3];
+        private final float[] p2 = new float[3];
+
+        private final int[] palette = new int[] {
+                0xFF56CCF2, 0xFF7B61FF, 0xFF2F80ED, 0xFF6FCF97, 0xFFBB6BD9
+        };
 
         @Override
         public void onCreate(SurfaceHolder surfaceHolder) {
             super.onCreate(surfaceHolder);
-            paint.setFilterBitmap(true);
-            paint.setAntiAlias(true);
+            identityRotation();
+            generateScene();
+
             sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
             if (sm != null) {
-                rot = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
-                hasSensor = rot != null;
+                sensor = sm.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR);
+                if (sensor == null) sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+                if (sensor == null) sensor = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
             }
-            loadBitmap();
+
+            starPaint.setStyle(Paint.Style.FILL);
+            gridPaint.setStyle(Paint.Style.STROKE);
+            boxPaint.setStyle(Paint.Style.STROKE);
+            boxPaint.setStrokeWidth(Math.max(1f, vw / 360f));
         }
 
-        private void loadBitmap() {
-            try {
-                File dir = FileStore.outDir(IKWallpaperService.this);
-                File f = new File(new File(dir, "3D壁纸"), "current.jpg");
-                if (f.exists()) {
-                    BitmapFactory.Options opt = new BitmapFactory.Options();
-                    opt.inJustDecodeBounds = true;
-                    BitmapFactory.decodeFile(f.getAbsolutePath(), opt);
-                    int sample = 1;
-                    while (opt.outWidth / sample > 2880 || opt.outHeight / sample > 2880) sample *= 2;
-                    BitmapFactory.Options o2 = new BitmapFactory.Options();
-                    o2.inSampleSize = sample;
-                    base = BitmapFactory.decodeFile(f.getAbsolutePath(), o2);
-                    // 预生成模糊背景层（缩小再放大实现高斯模糊感），增强景深
-                    blurLayer = makeBlur(base, 10);
-                }
-            } catch (Exception ignored) {
-                base = null;
-                blurLayer = null;
-            }
+        private void identityRotation() {
+            Arrays.fill(rotation, 0f);
+            rotation[0] = 1f;
+            rotation[4] = 1f;
+            rotation[8] = 1f;
         }
 
-        private Bitmap makeBlur(Bitmap src, int factor) {
-            if (src == null) return null;
-            try {
-                int w = src.getWidth(), h = src.getHeight();
-                Bitmap small = Bitmap.createScaledBitmap(src, Math.max(1, w / factor), Math.max(1, h / factor), true);
-                Bitmap big = Bitmap.createScaledBitmap(small, w, h, true);
-                if (small != big) small.recycle();
-                return big;
-            } catch (Exception e) {
-                return src;
+        private void generateScene() {
+            stars = new float[STAR_COUNT][5];
+            for (int i = 0; i < STAR_COUNT; i++) {
+                float z = random.nextFloat() * 2f - 1f;
+                float phi = random.nextFloat() * (float) Math.PI * 2f;
+                float r = 10f + random.nextFloat() * 13f;
+                float ring = (float) Math.sqrt(Math.max(0f, 1f - z * z));
+                stars[i][0] = r * ring * (float) Math.cos(phi);
+                stars[i][1] = r * z;
+                stars[i][2] = r * ring * (float) Math.sin(phi);
+                stars[i][3] = 0.8f + random.nextFloat() * 1.8f;
+                stars[i][4] = 0.35f + random.nextFloat() * 0.65f;
+            }
+
+            cubes = new float[CUBE_COUNT][3][3];
+            for (int i = 0; i < CUBE_COUNT; i++) {
+                cubes[i][0][0] = (random.nextFloat() - 0.5f) * 10f;
+                cubes[i][0][1] = (random.nextFloat() - 0.5f) * 5.5f;
+                cubes[i][0][2] = -3f - random.nextFloat() * 5.5f;
+                cubes[i][1][0] = 0.35f + random.nextFloat() * 0.55f;
+                cubes[i][1][1] = i % palette.length;
+                cubes[i][2][0] = 0f;
             }
         }
 
         @Override
         public void onDestroy() {
             unregister();
-            if (base != null && !base.isRecycled()) base.recycle();
-            if (blurLayer != null && !blurLayer.isRecycled()) blurLayer.recycle();
-            base = null;
-            blurLayer = null;
             super.onDestroy();
         }
 
@@ -110,20 +129,21 @@ public class IKWallpaperService extends WallpaperService {
         public void onSurfaceChanged(SurfaceHolder holder, int format, int width, int height) {
             vw = Math.max(1, width);
             vh = Math.max(1, height);
+            boxPaint.setStrokeWidth(Math.max(1f, vw / 360f));
             draw();
         }
 
         @Override
         public void onOffsetsChanged(float x, float y, float xStep, float yStep, int xPixels, int yPixels) {
-            offX = x;
-            offY = y;
+            // 真实 3D 只跟随手机姿态；桌面左右滑动不主动平移场景，避免又回到假视差。
             draw();
         }
 
         private void register() {
-            if (!hasSensor || sm == null) return;
+            if (sm == null || sensor == null) return;
             try {
-                sm.registerListener(this, rot, SensorManager.SENSOR_DELAY_GAME);
+                sm.unregisterListener(this);
+                sm.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
             } catch (Exception ignored) {
             }
         }
@@ -138,17 +158,18 @@ public class IKWallpaperService extends WallpaperService {
 
         @Override
         public void onSensorChanged(SensorEvent event) {
-            if (event.sensor.getType() == Sensor.TYPE_ROTATION_VECTOR) {
+            if (event == null || event.values == null || sensor == null) return;
+            int type = sensor.getType();
+            if (type == Sensor.TYPE_ROTATION_VECTOR || type == Sensor.TYPE_GAME_ROTATION_VECTOR) {
+                if (event.values.length < 3) return;
                 try {
-                    float[] rm = new float[9];
-                    SensorManager.getRotationMatrixFromVector(rm, event.values);
-                    float[] orient = new float[3];
-                    SensorManager.getOrientation(rm, orient);
-                    // roll 绕 Z（左右倾）、pitch 绕 X（前后倾），归一化到 -1..1
-                    tiltX = clamp(-orient[1] / 1.2f, -1f, 1f);
-                    tiltY = clamp(orient[2] / 1.2f, -1f, 1f);
+                    SensorManager.getRotationMatrixFromVector(rotation, event.values);
                 } catch (Exception ignored) {
+                    return;
                 }
+                draw();
+            } else if (type == Sensor.TYPE_GYROSCOPE) {
+                // 纯陀螺仪没有绝对朝向参考，仅作为降级占位；真实姿态同步以旋转向量为准。
                 draw();
             }
         }
@@ -157,68 +178,35 @@ public class IKWallpaperService extends WallpaperService {
         public void onAccuracyChanged(Sensor sensor, int accuracy) {
         }
 
-        private float clamp(float v, float lo, float hi) {
-            if (v < lo) return lo;
-            if (v > hi) return hi;
-            return v;
+        private float[] project(float x, float y, float z, float[] out) {
+            float vx = rotation[0] * x + rotation[3] * y + rotation[6] * z;
+            float vy = rotation[1] * x + rotation[4] * y + rotation[7] * z;
+            float vz = rotation[2] * x + rotation[5] * y + rotation[8] * z;
+            if (vz > -0.25f) return null;
+
+            float dist = -vz;
+            float focal = Math.min(vw, vh) * 1.35f;
+            out[0] = vw * 0.5f + focal * vx / dist;
+            out[1] = vh * 0.5f + focal * vy / dist;
+            out[2] = dist;
+            return out;
         }
 
         private void draw() {
             SurfaceHolder holder = getSurfaceHolder();
+            if (holder == null) return;
             Canvas canvas = null;
             try {
                 canvas = holder.lockCanvas();
                 if (canvas == null) return;
-                // 背景铺满
-                canvas.drawColor(Color.rgb(8, 10, 18));
 
-                if (base == null) {
-                    Paint p = new Paint();
-                    p.setColor(Color.rgb(30, 60, 120));
-                    canvas.drawRect(0, 0, vw, vh, p);
-                    p.setColor(Color.WHITE);
-                    p.setTextSize(vw * 0.06f);
-                    p.setTextAlign(Paint.Align.CENTER);
-                    canvas.drawText("先在 IK工具箱 → 壁纸 → 3D 壁纸 中选择图片", vw / 2f, vh / 2f, p);
-                    return;
-                }
+                bgPaint.setShader(new LinearGradient(0, 0, 0, vh,
+                        Color.rgb(5, 8, 18), Color.rgb(14, 20, 38), Shader.TileMode.CLAMP));
+                canvas.drawRect(0, 0, vw, vh, bgPaint);
 
-                int bw = base.getWidth(), bh = base.getHeight();
-                float scale = Math.max((float) vw / bw, (float) vh / bh) * 1.18f;
-                float sw = bw * scale, sh = bh * scale;
-                float maxDx = Math.max(0, (sw - vw) / 2f);
-                float maxDy = Math.max(0, (sh - vh) / 2f);
-
-                float dx = (offX - 0.5f) * 2f * maxDx * 1.1f + tiltX * maxDx * 0.55f;
-                float dy = (offY - 0.5f) * 2f * maxDy * 1.1f + tiltY * maxDy * 0.55f;
-                dx = clamp(dx, -maxDx, maxDx);
-                dy = clamp(dy, -maxDy, maxDy);
-
-                // 景深背景层：模糊层反向微移（不动感），增强 3D 立体
-                if (blurLayer != null) {
-                    float bdx = -dx * 0.35f;
-                    float bdy = -dy * 0.35f;
-                    Rect srcB = new Rect(0, 0, blurLayer.getWidth(), blurLayer.getHeight());
-                    Rect dstB = new Rect((int) (vw * 0.5f - sw * 0.5f + bdx - sw * 0.06f),
-                            (int) (vh * 0.5f - sh * 0.5f + bdy - sh * 0.06f),
-                            (int) (vw * 0.5f + sw * 0.5f + bdx - sw * 0.06f),
-                            (int) (vh * 0.5f + sh * 0.5f + bdy - sh * 0.06f));
-                    canvas.drawBitmap(blurLayer, srcB, dstB, paint);
-                }
-
-                // 前景清晰层：视差移动
-                Rect src = new Rect(0, 0, bw, bh);
-                Rect dst = new Rect((int) (vw * 0.5f - sw * 0.5f + dx),
-                        (int) (vh * 0.5f - sh * 0.5f + dy),
-                        (int) (vw * 0.5f + sw * 0.5f + dx),
-                        (int) (vh * 0.5f + sh * 0.5f + dy));
-                canvas.drawBitmap(base, src, dst, paint);
-
-                // 顶部柔光渐变，提升质感
-                Paint g = new Paint();
-                g.setShader(new android.graphics.LinearGradient(0, 0, 0, vh,
-                        Color.argb(70, 0, 0, 0), Color.TRANSPARENT, android.graphics.Shader.TileMode.CLAMP));
-                canvas.drawRect(0, 0, vw, vh, g);
+                drawStars(canvas);
+                drawFloorGrid(canvas);
+                drawCubes(canvas);
             } catch (Exception ignored) {
             } finally {
                 if (canvas != null) {
@@ -228,6 +216,94 @@ public class IKWallpaperService extends WallpaperService {
                     }
                 }
             }
+        }
+
+        private void drawStars(Canvas canvas) {
+            for (float[] star : stars) {
+                float[] p = project(star[0], star[1], star[2], p1);
+                if (p == null) continue;
+                float depth = clamp(1.6f / p[2], 0.25f, 0.95f);
+                starPaint.setAlpha((int) (255 * star[4] * depth));
+                float radius = star[3] * clamp(2.4f / p[2], 0.45f, 1.15f);
+                canvas.drawCircle(p[0], p[1], radius, starPaint);
+            }
+        }
+
+        private void drawFloorGrid(Canvas canvas) {
+            float floorY = -2.6f;
+            float extent = 9f;
+            float step = 1.5f;
+            gridPaint.setStrokeWidth(Math.max(0.8f, vw / 520f));
+
+            for (float x = -extent; x <= extent + 0.01f; x += step) {
+                drawSegment(canvas, x, floorY, -extent, x, floorY, extent, 0x1E5B86);
+            }
+            for (float z = -extent; z <= extent + 0.01f; z += step) {
+                drawSegment(canvas, -extent, floorY, z, extent, floorY, z, 0x1E5B86);
+            }
+        }
+
+        private void drawSegment(Canvas canvas,
+                                 float x1, float y1, float z1,
+                                 float x2, float y2, float z2,
+                                 int color) {
+            if (project(x1, y1, z1, p1) == null) return;
+            if (project(x2, y2, z2, p2) == null) return;
+            float depth = clamp(2.2f / ((p1[2] + p2[2]) * 0.5f), 0.18f, 0.72f);
+            int alpha = (int) (255 * depth);
+            gridPaint.setColor((color & 0x00FFFFFF) | (alpha << 24));
+            canvas.drawLine(p1[0], p1[1], p2[0], p2[1], gridPaint);
+        }
+
+        private void drawCubes(Canvas canvas) {
+            Integer[] order = new Integer[CUBE_COUNT];
+            final float[] centerDepth = new float[CUBE_COUNT];
+
+            for (int i = 0; i < CUBE_COUNT; i++) {
+                order[i] = i;
+                float[] center = cubes[i][0];
+                float[] p = project(center[0], center[1], center[2], p1);
+                centerDepth[i] = p == null ? 9999f : p[2];
+            }
+
+            Arrays.sort(order, (a, b) -> Float.compare(centerDepth[a], centerDepth[b]));
+
+            for (int i = 0; i < CUBE_COUNT; i++) {
+                int idx = order[i];
+                float[] center = cubes[idx][0];
+                float half = cubes[idx][1][0];
+                int color = palette[(int) cubes[idx][1][1] % palette.length];
+                drawBox(canvas, center[0], center[1], center[2], half, color);
+            }
+        }
+
+        private void drawBox(Canvas canvas, float cx, float cy, float cz, float half, int color) {
+            float[][] v = new float[8][3];
+            v[0][0] = cx - half; v[0][1] = cy - half; v[0][2] = cz - half;
+            v[1][0] = cx + half; v[1][1] = cy - half; v[1][2] = cz - half;
+            v[2][0] = cx + half; v[2][1] = cy + half; v[2][2] = cz - half;
+            v[3][0] = cx - half; v[3][1] = cy + half; v[3][2] = cz - half;
+            v[4][0] = cx - half; v[4][1] = cy - half; v[4][2] = cz + half;
+            v[5][0] = cx + half; v[5][1] = cy - half; v[5][2] = cz + half;
+            v[6][0] = cx + half; v[6][1] = cy + half; v[6][2] = cz + half;
+            v[7][0] = cx - half; v[7][1] = cy + half; v[7][2] = cz + half;
+
+            int[][] edges = new int[][] {
+                    {0, 1}, {1, 2}, {2, 3}, {3, 0},
+                    {4, 5}, {5, 6}, {6, 7}, {7, 4},
+                    {0, 4}, {1, 5}, {2, 6}, {3, 7}
+            };
+
+            boxPaint.setColor(color);
+            for (int[] edge : edges) {
+                if (project(v[edge[0]][0], v[edge[0]][1], v[edge[0]][2], p1) == null) continue;
+                if (project(v[edge[1]][0], v[edge[1]][1], v[edge[1]][2], p2) == null) continue;
+                canvas.drawLine(p1[0], p1[1], p2[0], p2[1], boxPaint);
+            }
+        }
+
+        private float clamp(float v, float lo, float hi) {
+            return Math.max(lo, Math.min(hi, v));
         }
     }
 }

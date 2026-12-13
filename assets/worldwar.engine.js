@@ -497,6 +497,8 @@
     world.wars[k] = true;
     world._wv = (world._wv || 0) + 1;
     world.rel[k] = -100;
+    world._warDay = world._warDay || Object.create(null);
+    world._warDay[k] = world.day;
     world.nations[a] && (world.nations[a].warDays = world.day);
     world.nations[b] && (world.nations[b].warDays = world.day);
     if (!silent) {
@@ -650,8 +652,11 @@
       // 税收：人口 + 领土，科技放大；战时略降
       var taxK = world.era === 'modern' ? 1.3 : world.era === 'ancient' ? 0.55 : 1.0;
       n.gold += (n.pop * 0.085 + n.featCount * 0.55) * (0.6 + n.tech * 0.5) * taxK * (war ? 0.84 : 1);
-      // 战争疲劳
-      n.fatigue = war ? Math.min(1, (n.fatigue || 0) + 0.0035) : Math.max(0, (n.fatigue || 0) - 0.0025);
+      // 国家日常开支：人口治理、领土行政与守备队；避免长期挂机只堆金库。
+      var overhead = (n.pop * 0.033 + n.featCount * 0.25) * taxK * (war ? 1.15 : 1);
+      n.gold = Math.max(0, n.gold - overhead);
+      // 和平期疲劳更快回落；战争期厌战由 v2Tick 按战争长度累加。
+      if (!war) n.fatigue = Math.max(0, (n.fatigue || 0) - 0.006);
       // AI 补兵：战时补充；和平时期守备队被打空后也重建，避免无国防国家被瞬间吞并
       var armyCount = (byOwner[n.id] || EMPTY_ARMIES).length;
       var autoRecruit = (war && n.reserve > 140) || (n.id !== world.player && !war && armyCount === 0 && n.reserve > 90);
@@ -675,11 +680,14 @@
         var mine = byOwner[ids[i]] || EMPTY_ARMIES;
         if (!mine.length) continue;
         var per = nn0.maxT / Math.max(2, nn0.maxArmies);
+        var replenishCap = per * 1.35;
         mine.sort(function (x, y) { return x.troops - y.troops; });
         for (var q = 0; q < mine.length && nn0.reserve > 80; q++) {
-          if (mine[q].troops >= per) continue;
-          var add = Math.min(nn0.reserve, per - mine[q].troops);
-          mine[q].troops += add; mine[q].max = Math.max(mine[q].max, mine[q].troops);
+          var need = Math.max(0, mine[q].max - mine[q].troops);
+          if (need <= 0) continue;
+          var add = Math.min(nn0.reserve, need);
+          mine[q].troops += add;
+          mine[q].max = Math.max(mine[q].max, mine[q].troops);
           nn0.reserve -= add;
         }
       }
@@ -700,7 +708,9 @@
             var A2 = arr[p2];
             if (!A2 || A2.troops <= 0) continue;
             if (A1.troops + A2.troops <= capm && distLonLat([A1.lon, A1.lat], [A2.lon, A2.lat]) < 0.35) {
-              A1.troops += A2.troops; A1.max += A2.max; A2.troops = 0;
+              A1.troops += A2.troops;
+              A1.max = Math.min(Math.max(A1.max, A1.troops), capm * 1.15);
+              A2.max = 0; A2.troops = 0;
             }
           }
         }
@@ -843,7 +853,7 @@
 
     world.armies = world.armies.filter(function (a) { return a.troops > 0; });
 
-    // 和谈： AI 打不动了会求和
+    // 和谈：长期僵局、厌战、丢地或军力悬殊时主动求和，避免战争无限拖成泥潭。
     if (world.day % 6 === 0) {
       var peaceArmyTroop = Object.create(null);
       world.armies.forEach(function (x) {
@@ -857,21 +867,30 @@
         if (!en.length) return;
         var field = peaceArmyTroop[n.id] || 0;
         var power = field + n.reserve;
-        var warLong = world.day - (n.warDays || 0) > 75;
-        var stale = (world.day - (n.warDays || 0) > 420 && Math.random() < 0.12) || ((n.fatigue || 0) > 0.62 && Math.random() < 0.45);
-        if (warLong && (n.featCount < n.homeCount * 0.62 || power < 320 || stale)) {
-          en.forEach(function (e) {
-            if (e === world.player) {
-              world.pendingPeace = world.pendingPeace || [];
-              if (world.pendingPeace.indexOf(id) < 0) {
-                world.pendingPeace.push(id);
-                W.log(world, n.name + ' 请求停战', 'peace');
-              }
-            } else if (Math.random() < 0.35) {
-              W.makePeace(world, id, e);
+        en.forEach(function (e) {
+          var foe = world.nations[e];
+          if (!foe || !foe.alive) return;
+          var foeField = peaceArmyTroop[e] || 0;
+          var foePower = foeField + foe.reserve;
+          var peaceKey = pairKey(n.id, e);
+          var warStart = world._warDay && world._warDay[peaceKey] ? world._warDay[peaceKey] : n.warDays || 0;
+          var warLen = world.day - warStart;
+          var lostGround = n.featCount < (n.homeCount || n.featCount) * 0.78;
+          var stalemate = Math.min(power, foePower) / Math.max(60, Math.max(power, foePower)) > 0.58;
+          var outmatched = e === world.player && foePower / Math.max(60, power) > 1.3;
+          var stale = warLen > 300 && Math.random() < 0.16;
+          var suePeace = warLen > 90 && (n.fatigue > 0.45 || lostGround || power < 320 || stalemate || outmatched || stale);
+          if (!suePeace) return;
+          if (e === world.player) {
+            world.pendingPeace = world.pendingPeace || [];
+            if (world.pendingPeace.indexOf(id) < 0) {
+              world.pendingPeace.push(id);
+              W.log(world, n.name + ' 请求停战', 'peace');
             }
-          });
-        }
+          } else if (Math.random() < 0.45) {
+            W.makePeace(world, id, e);
+          }
+        });
       });
       if (world.pendingPeace) {
         world.pendingPeace = world.pendingPeace.filter(function (id) {
@@ -1063,6 +1082,7 @@
     var k = pairKey(a, b);
     if (!world.wars[k]) return;
     delete world.wars[k];
+    if (world._warDay) delete world._warDay[k];
     world._wv = (world._wv || 0) + 1;
     world.rel[k] = -20;
     var na = world.nations[a], nb = world.nations[b];
@@ -1317,7 +1337,7 @@
     });
     return {
       v: 1, era: world.era, day: world.day, player: world.player, over: world.over,
-      nextArmy: world.nextArmy, nat: nat, nmeta: nmeta, natEx: natEx, own: own, rel: rel, wars: wars, allies: allies,
+      nextArmy: world.nextArmy, nat: nat, nmeta: nmeta, natEx: natEx, own: own, rel: rel, wars: wars, allies: allies, wd: world._warDay || null,
       armies: armies, armEx: armEx,
       log: world.log.slice(-10)
     };
@@ -1450,9 +1470,14 @@
     // 外交
     world.wars = Object.create(null);
     world.allies = Object.create(null);
+    world._warDay = Object.create(null);
+    var saveWarDay = save.wd || Object.create(null);
     (save.wars || []).forEach(function (k) {
       var p = k.split('|');
-      if (world.nations[p[0]] && world.nations[p[1]] && world.nations[p[0]].alive && world.nations[p[1]].alive) world.wars[k] = true;
+      if (world.nations[p[0]] && world.nations[p[1]] && world.nations[p[0]].alive && world.nations[p[1]].alive) {
+        world.wars[k] = true;
+        world._warDay[k] = Math.max(0, Math.round(num(saveWarDay[k], (world.nations[p[0]].warDays || world.day))));
+      }
     });
     (save.allies || []).forEach(function (k) {
       var p = String(k || '').split('|');
@@ -2480,10 +2505,24 @@ W.importSave = function (str) {
       n.gold += (n.pop*0.02+n.featCount*0.05)*Math.max(0,k2-1)*0.6;
       // 民转军产兵
       if(n.convert) n.reserve=(n.reserve||0)+n.convert*3;
-      // 厌战
-      if(W.enemiesOf(world,k).length) n.fatigue=clamp((n.fatigue||0)+(n.goal==='total'?0.0035:0.0022)*(1+(n.mob||0)*0.3),0,1);
-      else n.fatigue=clamp((n.fatigue||0)-0.002,0,1);
-      n.morale=clamp((n.morale||0.5)+0.0008-(n.fatigue||0)*0.004,0,1);
+      // 厌战：战争越长疲劳缓慢累积；疲劳偏高后增速放缓，无野战兵力时略回落。
+      var warEnemies = W.enemiesOf(world,k);
+      if(warEnemies.length){
+        var warStartNow = world.day;
+        warEnemies.forEach(function(ek){
+          var sk = world._warDay && world._warDay[pairKey(k, ek)];
+          if(sk != null) warStartNow = Math.min(warStartNow, sk);
+        });
+        var warLenNow = Math.max(0, world.day - warStartNow);
+        var hasField = world.armies.some(function(a){ return a.owner === k && (a.troops || 0) > 0; });
+        var wearRate = (n.fatigue || 0) > 0.55 ? 0.55 : 1;
+        var fatigueDelta = (0.0012 + Math.min(0.0012, warLenNow / 180000)) * (1 + (n.mob || 0) * 0.3) * wearRate;
+        if(!hasField) fatigueDelta -= 0.0006;
+        n.fatigue = clamp((n.fatigue || 0) + fatigueDelta, 0, 1);
+      }
+      var fatNow=n.fatigue||0;
+      var moraleDelta = fatNow<0.45 ? 0.0012 : (fatNow<0.7 ? -0.0007 : -0.0018);
+      n.morale=clamp((n.morale||0.5)+moraleDelta+((n.stab||50)-50)/50*0.0008,0,1);
       // 抵抗度上升 / 自治回落（省份遍历在循环外统一完成）
       if (k === ids[0]) {
         world.feats.forEach(function(f){
