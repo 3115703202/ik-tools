@@ -357,6 +357,15 @@ public class InstallerActivity extends BaseActivity {
         if (low.contains("insufficient_storage") || r.contains("空间不足")) {
             return r + "\n\n手机存储空间不足，清理后再装。";
         }
+        if (low.contains("older_sdk") || low.contains("failed_older")) {
+            return r + "\n\n这个 APK 要求更高的 Android 系统版本，当前手机版本过低。";
+        }
+        if (low.contains("no_matching_abis") || low.contains("abis")) {
+            return r + "\n\n这个 APK 的 CPU 架构与手机不匹配，请下载对应架构版本。";
+        }
+        if (low.contains("user_restricted") || low.contains("blocked")) {
+            return r + "\n\n系统限制了当前安装方式：请在系统设置允许本应用安装未知应用，或改用系统安装器。";
+        }
         return r;
     }
 
@@ -407,7 +416,13 @@ public class InstallerActivity extends BaseActivity {
                     refreshList();
                 } else {
                     P0.statePut(this, "安装器", "last_result", "失败 " + apk.getName());
-                    Toast.makeText(this, "安装失败，看下面日志", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "静默安装失败，可改用系统安装器", Toast.LENGTH_LONG).show();
+                    new AlertDialog.Builder(this)
+                            .setTitle("静默安装失败")
+                            .setMessage(r + "\n\n是否改用系统安装器手动完成？")
+                            .setPositiveButton("改用系统安装器", (d, w) -> normalInstall(apk))
+                            .setNegativeButton("取消", null)
+                            .show();
                 }
             });
         }).start();
@@ -424,7 +439,7 @@ public class InstallerActivity extends BaseActivity {
             String r;
             try {
                 Process p = Runtime.getRuntime().exec(new String[]{"su", "-c",
-                        "pm install -r -d " + shellQuote(apk.getAbsolutePath())});
+                        "pm install -r -d -t " + shellQuote(apk.getAbsolutePath())});
                 java.io.BufferedReader br = new java.io.BufferedReader(
                         new java.io.InputStreamReader(p.getInputStream()));
                 StringBuilder sb = new StringBuilder();
