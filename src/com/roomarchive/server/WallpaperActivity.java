@@ -173,9 +173,11 @@ public class WallpaperActivity extends BaseActivity {
             }
             final Bitmap bm = downscale(source, 720);
             if (bm == null) {
+                if (!source.isRecycled()) source.recycle();
                 Toast.makeText(this, "无法处理该图片", Toast.LENGTH_LONG).show();
                 return;
             }
+            if (source != bm && !source.isRecycled()) source.recycle();
             String[] fx = {"原图", "暗化 25%", "模糊 + 暗化"};
             new AlertDialog.Builder(this)
                     .setTitle("图片 3D 效果")

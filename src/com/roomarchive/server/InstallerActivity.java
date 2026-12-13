@@ -95,6 +95,7 @@ public class InstallerActivity extends BaseActivity {
         root.addView(actions);
 
         status.post(this::refreshStatus);
+        cleanImportedApks();
 
         listBox = new LinearLayout(this);
         listBox.setOrientation(LinearLayout.VERTICAL);
@@ -584,6 +585,19 @@ public class InstallerActivity extends BaseActivity {
                         + "；请确认选的是 .apk 文件，而不是压缩包或改名文件"));
             }
         }, "apk-import").start();
+    }
+
+    private void cleanImportedApks() {
+        try {
+            File dir = getCacheDir();
+            File[] fs = dir.listFiles();
+            if (fs == null) return;
+            for (File f : fs) {
+                if (f.isFile() && f.getName().startsWith("外部导入_") && f.getName().endsWith(".apk")) {
+                    try { f.delete(); } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
     @Override
