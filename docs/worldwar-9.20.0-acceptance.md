@@ -77,11 +77,11 @@
 
 ## 发布链路回读
 
-- main：待回填；
-- gh-pages：待回填；
+- main：`1f58a12020854570d9a610f5cd0d1b24e80c9ec8`，已推送到远端；
+- gh-pages：`e77f8006d30cb78ffe20cf78b8f5f690434c9b10`，已推送到远端；
 - CDN 包下载回读 MD5 `1cdd5ba554593785cbdc1fc3ae996b7e`，与本地包二进制一致；
-- GitHub Release `worldwar-9.20.0` 内 zip 下载回读 MD5 与本地包一致；
-- GitHub Pages 回读 `latest.json`、`plugins.json`、`release-worldwar-9.20.0.txt`，与本地文件二进制一致；
+- GitHub Release `worldwar-9.20.0` 内 zip 下载回读 MD5 `1cdd5ba554593785cbdc1fc3ae996b7e`，与本地包一致；
+- GitHub Pages 回读 `latest.json`、`plugins.json`、`release-worldwar-9.20.0.txt`、验收记录与笔记，与本地文件二进制一致；
 - 飞书 111 备份回读 zip、`latest.json`、`plugins.json`、发布说明、验收记录与笔记，均与本地文件二进制一致。
 
 ## 限制
