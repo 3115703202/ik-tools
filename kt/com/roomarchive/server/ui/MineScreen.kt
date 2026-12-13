@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.roomarchive.server.AboutActivity
 import com.roomarchive.server.AdminBridge
 import com.roomarchive.server.Brand
+import com.roomarchive.server.BrowserActivity
 import com.roomarchive.server.NoticeCenter
 import com.roomarchive.server.SelfCheckActivity
 import com.roomarchive.server.ShizukuManager
@@ -352,23 +353,68 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
     )
 }
 
-/** 开发者网页集中列表：按既有注册表启动内置网页壳，避免另造一套打开链路。 */
+/** 开发者后台：集中接入本地管理后台、云端运营后台和本机服务器/传输入口。 */
 @Composable
 private fun DevPanelDialog(onClose: () -> Unit, onOpenTool: (ToolItem) -> Unit) {
-    val devIds = listOf("worldwar", "fps", "cube", "shikong", "browser", "webapp")
+    val ctx = LocalContext.current
+
+    fun openLocalAdmin() {
+        val i = Intent(ctx, BrowserActivity::class.java).putExtra("admin", true)
+        if (ctx !is Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(i)
+    }
+
+    fun openCloudAdmin() {
+        val base = Telemetry.getBase(ctx).trim().trimEnd('/')
+        val url = if (base.isEmpty()) "" else "$base/admin"
+        if (url.isEmpty()) {
+            android.widget.Toast.makeText(ctx, "云端地址尚未同步，请先联网打开一次工具箱", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        val i = Intent(ctx, BrowserActivity::class.java)
+            .putExtra("url", url)
+            .putExtra("title", "云端后台")
+        if (ctx !is Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(i)
+    }
+
+    val localAdmin = ToolRepo.byId("browser")?.copy(
+        name = "本地管理后台",
+        desc = "本机设备 · 存储 · 产物文件 · 服务配置记录"
+    )
+    val cloudAdmin = ToolItem(
+        id = "cloudAdmin",
+        name = "云端运营后台",
+        desc = "实时在线 · 工具排行 · 3D 房间 · 云存档",
+        section = Tools.SEC_SYS,
+        color = 0xFF2563EB.toInt(),
+        hot = false,
+        icon = "server",
+        activity = BrowserActivity::class.java
+    )
+    val server = ToolRepo.byId("server")
+    val wifi = ToolRepo.byId("wifi")
+
+    val rows: List<Pair<ToolItem, () -> Unit>> = listOfNotNull(
+        localAdmin?.let { it to ::openLocalAdmin },
+        cloudAdmin to ::openCloudAdmin,
+        server?.let { it to { onOpenTool(it) } },
+        wifi?.let { it to { onOpenTool(it) } }
+    )
+
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("开发者网页", color = Tok.text, fontWeight = FontWeight.Bold) },
+        title = { Text("开发者 · 后台与服务器", color = Tok.text, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                devIds.mapNotNull { ToolRepo.byId(it) }.forEach { t ->
+                rows.forEach { (t, action) ->
                     GlassCard(
                         shape = CardShape,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 6.dp),
                         padding = PaddingValues(14.dp),
-                        onClick = { onOpenTool(t) }
+                        onClick = action
                     ) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {

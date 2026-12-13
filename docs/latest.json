@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.75",
-  "versionCode": 416,
-  "apkUrl": "https://aka.doubaocdn.com/s/lTdTgWjzqN",
-  "md5": "544c46e2ec34875bfbc50e514de05306",
-  "size": 40023632,
-  "note": "3D 壁纸改为真实三维投影：星野、地面网格和线框立方体跟随手机旋转向量姿态同步转动；不再使用两张位图做假视差，免 root。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.75.txt",
+  "version": "v5.5.76",
+  "versionCode": 417,
+  "apkUrl": "https://aka.doubaocdn.com/s/HUUdQ2GXyN",
+  "md5": "82a12af3f8799cd73e03fa7863290396",
+  "size": 40024908,
+  "note": "修正 3D 壁纸姿态矩阵换算造成的上下左右反向；开发者入口接入本地后台、云端后台、本地服务器和传文件，免 root。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.76.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -87,7 +87,7 @@
       "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.21.0.txt"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/IK-5.5.75-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.75.txt",
-  "full": "https://aka.doubaocdn.com/s/lTdTgWjzqN"
+  "report": "https://3115703202.github.io/ik-tools/IK-5.5.76-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.76.txt",
+  "full": "https://aka.doubaocdn.com/s/HUUdQ2GXyN"
 }
