@@ -6,7 +6,6 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -17,10 +16,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.File;
-import java.io.FileOutputStream;
-
-/** 壁纸工具：系统默认壁纸 / 自定义壁纸（设为主屏/锁屏）/ 3D 视差动态壁纸 */
+/** 壁纸工具：系统默认壁纸 / 自定义壁纸 / 真实 3D 陀螺仪动态壁纸 */
 public class WallpaperActivity extends BaseActivity {
 
     private static final int REQ_PICK = 1001;
@@ -45,7 +41,7 @@ public class WallpaperActivity extends BaseActivity {
         root.addView(title);
 
         TextView tip = new TextView(this);
-        tip.setText("三种方式：\n① 系统默认壁纸：直接打开手机系统壁纸库\n② 自定义壁纸：从相册选图，设为桌面/锁屏壁纸\n③ 3D 壁纸：普通图片变视差动态壁纸——滑桌面、晃手机都有 3D 跟随效果");
+        tip.setText("三种方式：\n① 系统默认壁纸：直接打开手机系统壁纸库\n② 自定义壁纸：从相册选图，设为桌面/锁屏壁纸\n③ 真实 3D 壁纸：三维星野、网格与线框物体，手机转哪里，相机视角同步转动");
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         root.addView(tip);
@@ -65,24 +61,24 @@ public class WallpaperActivity extends BaseActivity {
         btnCustom.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                pickImage(false);
+                pickImage();
             }
         });
         root.addView(btnCustom);
         root.addView(spacer(12));
 
-        LinearLayout btn3d = bigButton("3D 壁纸", "把普通图片变成 3D 视差动态壁纸");
+        LinearLayout btn3d = bigButton("真实 3D 陀螺仪壁纸", "进入系统动态壁纸列表，启用 IK 3D 壁纸");
         btn3d.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                pickImage(true);
+                enable3dWallpaper();
             }
         });
         root.addView(btn3d);
         root.addView(spacer(12));
 
         TextView note = new TextView(this);
-        note.setText("3D 壁纸说明：\n· 选择图片后保存为 3D 壁纸素材，再打开系统动态壁纸列表，选中「IK 3D 壁纸」启用\n· 启用后在桌面左右滑动、手机倾斜时，画面会产生景深 3D 跟随效果\n· 想换图：重新在本页选图即可，效果自动更新");
+        note.setText("3D 壁纸说明：\n· 场景里的星点、地面网格和线框立方体都有独立三维坐标\n· 使用旋转向量传感器计算手机姿态矩阵，抬头、低头、左右转、横倾时视角同步\n· 这是真实 3D 投影，不是两张图片做假视差；无传感器的设备会停留在默认视角");
         note.setTextSize(12);
         note.setTextColor(Tools.subTextColor(this));
         root.addView(note);
@@ -97,7 +93,6 @@ public class WallpaperActivity extends BaseActivity {
             startActivity(it);
         } catch (Exception e) {
             try {
-                // 备选：跳系统设置里的显示/壁纸相关页
                 Intent it = new Intent(android.provider.Settings.ACTION_SETTINGS);
                 startActivity(it);
                 Toast.makeText(this, "已打开系统设置，请在「显示与壁纸」中选择", Toast.LENGTH_LONG).show();
@@ -108,12 +103,12 @@ public class WallpaperActivity extends BaseActivity {
         }
     }
 
-    private void pickImage(final boolean for3d) {
+    private void pickImage() {
         try {
             Intent it = new Intent(Intent.ACTION_GET_CONTENT);
             it.setType("image/*");
             it.addCategory(Intent.CATEGORY_OPENABLE);
-            startActivityForResult(it, for3d ? REQ_PICK + 1 : REQ_PICK);
+            startActivityForResult(it, REQ_PICK);
         } catch (Exception e) {
             Toast.makeText(this, "无法打开相册：" + e.getMessage(), Toast.LENGTH_LONG).show();
         }
@@ -125,8 +120,6 @@ public class WallpaperActivity extends BaseActivity {
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
         if (requestCode == REQ_PICK) {
             setupCustomWallpaper(data.getData());
-        } else if (requestCode == REQ_PICK + 1) {
-            setup3dWallpaper(data.getData());
         }
     }
 
@@ -201,39 +194,6 @@ public class WallpaperActivity extends BaseActivity {
             Toast.makeText(this, "壁纸已设置", Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             Toast.makeText(this, "设置失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    /** 3D 壁纸：保存素材 → 打开系统动态壁纸选择器启用 */
-    private void setup3dWallpaper(final Uri uri) {
-        try {
-            final Bitmap bm = decodeLimited(uri);
-            if (bm == null) {
-                Toast.makeText(this, "无法解码该图片", Toast.LENGTH_LONG).show();
-                return;
-            }
-            File dir = new File(FileStore.outDir(this), "3D壁纸");
-            dir.mkdirs();
-            File f = new File(dir, "current.jpg");
-            FileOutputStream os = new FileOutputStream(f);
-            bm.compress(Bitmap.CompressFormat.JPEG, 92, os);
-            os.flush();
-            os.close();
-            if (!bm.isRecycled()) bm.recycle();
-
-            AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle("3D 壁纸素材已就绪");
-            b.setMessage("现在打开系统动态壁纸列表，选择「IK 3D 壁纸」即可启用。\n启用后滑动桌面、倾斜手机就有 3D 效果。\n\n以后想换图：重新在本页选一张图即可。");
-            b.setPositiveButton("去启用", new android.content.DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(android.content.DialogInterface d, int w) {
-                    enable3dWallpaper();
-                }
-            });
-            b.setNegativeButton("稍后", null);
-            b.show();
-        } catch (Exception e) {
-            Toast.makeText(this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
