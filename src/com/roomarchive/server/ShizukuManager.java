@@ -724,7 +724,8 @@ public class ShizukuManager {
 
     /**
      * 通过 Shizuku 的 shell 身份静默安装/更新 APK。
-     * 用 pm install -S 把文件从应用进程流进 shell，避免 shell 读不到 /data 下私有文件。
+     * 先把应用私有目录里的 APK 流传到 shell 可读写的 /data/local/tmp，再执行 pm install；
+     * 不再指定 -i 安装者归属，也不写死 user 0，避免新安装第三方应用时被 ROM 拒绝。
      * 返回 null 表示 Shizuku 没连上；返回以「失败」开头表示安装失败。
      */
     public static String installApk(Context ctx, File apk) {
@@ -733,12 +734,17 @@ public class ShizukuManager {
         final IRemoteProcess[] procRef = new IRemoteProcess[1];
         Future<String> future = CMD_EXEC.submit(() -> {
             Thread errThread = null;
+            String temp = "/data/local/tmp/ik_install_" + System.currentTimeMillis() + ".apk";
             try {
                 IBinder binder = Shizuku.getBinder();
                 IShizukuService svc = IShizukuService.Stub.asInterface(binder);
+                if (!pushFileToShellTemp(svc, apk, temp)) {
+                    return "失败：特权通道无法写入临时安装目录，可改用系统安装器";
+                }
+
                 IRemoteProcess proc = svc.newProcess(new String[]{
-                        "pm", "install", "-r", "-d", "--user", "0",
-                        "-i", ctx.getPackageName(), "-S", String.valueOf(apk.length())
+                        "pm", "install", "-r", "-d", "-t",
+                        "--user", currentUser(), temp
                 }, null, null);
                 procRef[0] = proc;
                 if (proc == null) return "失败：Shizuku 拒绝执行安装";
@@ -750,19 +756,6 @@ public class ShizukuManager {
                 }, "ik-shizuku-install-err");
                 errThread.setDaemon(true);
                 errThread.start();
-
-                OutputStream os = new android.os.ParcelFileDescriptor.AutoCloseOutputStream(
-                        proc.getOutputStream());
-                FileInputStream in = new FileInputStream(apk);
-                try {
-                    byte[] buf = new byte[65536];
-                    int n;
-                    while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
-                    os.flush();
-                } finally {
-                    try { in.close(); } catch (Throwable ignored) {}
-                    try { os.close(); } catch (Throwable ignored) {}
-                }
 
                 String out = readAll(proc.getInputStream(), MAX_OUTPUT);
                 try { errThread.join(3000); } catch (Throwable ignored) {}
@@ -784,6 +777,10 @@ public class ShizukuManager {
                 return "失败：" + t.getMessage();
             } finally {
                 if (errThread != null) errThread.interrupt();
+                try {
+                    IShizukuService svc = IShizukuService.Stub.asInterface(Shizuku.getBinder());
+                    if (svc != null) runRemote(new String[]{"rm", "-f", temp}, "install-cleanup");
+                } catch (Throwable ignored) {}
             }
         });
         try {
@@ -797,6 +794,39 @@ public class ShizukuManager {
         } catch (Throwable t) {
             future.cancel(true);
             return "失败：" + t.getMessage();
+        }
+    }
+
+    /** 把 APK 流传到 Shizuku shell 可读写的临时目录，避免直接读应用私有目录被 SELinux/权限拦截。 */
+    private static boolean pushFileToShellTemp(IShizukuService svc, File apk, String temp) {
+        IRemoteProcess proc = null;
+        try {
+            proc = svc.newProcess(new String[]{"sh", "-c", "cat > '" + temp + "'"}, null, null);
+            if (proc == null) return false;
+            OutputStream os = new android.os.ParcelFileDescriptor.AutoCloseOutputStream(
+                    proc.getOutputStream());
+            FileInputStream in = new FileInputStream(apk);
+            try {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                os.flush();
+            } finally {
+                try { in.close(); } catch (Throwable ignored) {}
+                try { os.close(); } catch (Throwable ignored) {}
+            }
+            int code = proc.waitFor();
+            String err = readAll(proc.getErrorStream(), MAX_OUTPUT);
+            if (code != 0) {
+                Log.w(TAG, "push apk temp failed: " + err);
+                return false;
+            }
+            return true;
+        } catch (Throwable t) {
+            Log.e(TAG, "push apk temp failed", t);
+            return false;
+        } finally {
+            if (proc != null) try { proc.destroy(); } catch (Throwable ignored) {}
         }
     }
 

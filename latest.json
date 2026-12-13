@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.76",
-  "versionCode": 417,
-  "apkUrl": "https://aka.doubaocdn.com/s/HUUdQ2GXyN",
-  "md5": "82a12af3f8799cd73e03fa7863290396",
-  "size": 40024908,
-  "note": "修正 3D 壁纸姿态矩阵换算造成的上下左右反向；开发者入口接入本地后台、云端后台、本地服务器和传文件，免 root。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.76.txt",
+  "version": "v5.5.77",
+  "versionCode": 418,
+  "apkUrl": "https://aka.doubaocdn.com/s/OnWTwMDgUd",
+  "md5": "fd361cde91bdfbfe1a2609c4ef9ac8ff",
+  "size": 40025320,
+  "note": "修复第三方 APK 静默安装报错：移除安装者归属限制、改用当前用户、APK 先落到特权临时目录再安装，失败可转系统安装器。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.77.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -87,7 +87,7 @@
       "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.21.0.txt"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/IK-5.5.76-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.76.txt",
-  "full": "https://aka.doubaocdn.com/s/HUUdQ2GXyN"
+  "report": "https://3115703202.github.io/ik-tools/IK-5.5.77-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.77.txt",
+  "full": "https://aka.doubaocdn.com/s/OnWTwMDgUd"
 }
