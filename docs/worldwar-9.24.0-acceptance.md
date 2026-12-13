@@ -59,7 +59,7 @@
 - CDN 包下载回读 MD5 `8a1f202e07ffea5ebe8d4027f15823a2`，与本地包一致；
 - GitHub Release `worldwar-9.24.0` 包下载回读 MD5 `8a1f202e07ffea5ebe8d4027f15823a2`，与本地包一致；
 - GitHub Pages 公开 URL 回读 `latest.json`、`plugins.json`、`release-worldwar-9.24.0.txt`、`worldwar-9.24.0-notes.md`、`worldwar-9.24.0-acceptance.md`，MD5 与本地文档一致；
-- 飞书 111 备份回读结果待回填。
+- 飞书 111 备份：插件包 `VmJvbL2uyotMqlxxSHYc7qyRne0`、`latest.json` `Mo7vb1js2oENTdxzmgFcrR0nnUf`、`plugins.json` `XAaVbcoByoN9tOxoxc6cywqzndg`、发布说明 `XwD7bWM8PoI5gFxGKKgccKHSnlg`、笔记 `Dkppbym4EoXQBPxcZf5clzo5nrh`、验收记录 `SRnkbTYfBoN0SlxKGxFcxhIhnAe`；下载回读 MD5 与本地一致。
 
 ## 限制
 
