@@ -67,10 +67,10 @@ public class IKWallpaperService extends WallpaperService {
             if (sm != null) {
                 sensor = sm.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR);
                 if (sensor == null) sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
-                if (sensor == null) sensor = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
             }
 
             starPaint.setStyle(Paint.Style.FILL);
+            starPaint.setColor(Color.WHITE);
             gridPaint.setStyle(Paint.Style.STROKE);
             boxPaint.setStyle(Paint.Style.STROKE);
             boxPaint.setStrokeWidth(Math.max(1f, vw / 360f));
@@ -160,18 +160,14 @@ public class IKWallpaperService extends WallpaperService {
         public void onSensorChanged(SensorEvent event) {
             if (event == null || event.values == null || sensor == null) return;
             int type = sensor.getType();
-            if (type == Sensor.TYPE_ROTATION_VECTOR || type == Sensor.TYPE_GAME_ROTATION_VECTOR) {
-                if (event.values.length < 3) return;
-                try {
-                    SensorManager.getRotationMatrixFromVector(rotation, event.values);
-                } catch (Exception ignored) {
-                    return;
-                }
-                draw();
-            } else if (type == Sensor.TYPE_GYROSCOPE) {
-                // 纯陀螺仪没有绝对朝向参考，仅作为降级占位；真实姿态同步以旋转向量为准。
-                draw();
+            if (type != Sensor.TYPE_ROTATION_VECTOR && type != Sensor.TYPE_GAME_ROTATION_VECTOR) return;
+            if (event.values.length < 3) return;
+            try {
+                SensorManager.getRotationMatrixFromVector(rotation, event.values);
+            } catch (Exception ignored) {
+                return;
             }
+            draw();
         }
 
         @Override
@@ -179,15 +175,17 @@ public class IKWallpaperService extends WallpaperService {
         }
 
         private float[] project(float x, float y, float z, float[] out) {
-            float vx = rotation[0] * x + rotation[3] * y + rotation[6] * z;
-            float vy = rotation[1] * x + rotation[4] * y + rotation[7] * z;
-            float vz = rotation[2] * x + rotation[5] * y + rotation[8] * z;
+            // getRotationMatrixFromVector 把设备坐标映射到世界坐标；相机随设备运动，
+            // 这里取转置，把世界场景点还原到设备/相机坐标，避免镜像和反向转动。
+            float vx = rotation[0] * x + rotation[1] * y + rotation[2] * z;
+            float vy = rotation[3] * x + rotation[4] * y + rotation[5] * z;
+            float vz = rotation[6] * x + rotation[7] * y + rotation[8] * z;
             if (vz > -0.25f) return null;
 
             float dist = -vz;
             float focal = Math.min(vw, vh) * 1.35f;
             out[0] = vw * 0.5f + focal * vx / dist;
-            out[1] = vh * 0.5f + focal * vy / dist;
+            out[1] = vh * 0.5f - focal * vy / dist;
             out[2] = dist;
             return out;
         }
