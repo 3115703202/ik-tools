@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.77",
-  "versionCode": 418,
-  "apkUrl": "https://aka.doubaocdn.com/s/OnWTwMDgUd",
-  "md5": "fd361cde91bdfbfe1a2609c4ef9ac8ff",
-  "size": 40025320,
-  "note": "修复第三方 APK 静默安装报错：移除安装者归属限制、改用当前用户、APK 先落到特权临时目录再安装，失败可转系统安装器。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.77.txt",
+  "version": "v5.5.78",
+  "versionCode": 419,
+  "apkUrl": "https://aka.doubaocdn.com/s/z6qdvicJLo",
+  "md5": "c1f07b14ecfb1ac0b7f6a5bdd02d680e",
+  "size": 40028792,
+  "note": "壁纸页支持从相册/文件导入图片生成 3D 动态壁纸：按 14×22 网格和亮度起伏做真实透视投影，保留原图/暗化/模糊暗化效果，可清除自定义素材；公告正文兼容 message/body/content 字段。5.5.77 第三方 APK 静默安装修复保留。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.78.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -87,7 +87,7 @@
       "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.21.0.txt"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/IK-5.5.77-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.77.txt",
-  "full": "https://aka.doubaocdn.com/s/OnWTwMDgUd"
+  "report": "https://3115703202.github.io/ik-tools/IK-5.5.78-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.78.txt",
+  "full": "https://aka.doubaocdn.com/s/z6qdvicJLo"
 }

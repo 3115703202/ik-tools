@@ -49,8 +49,9 @@ public class NoticeCenter {
     public static String body(Context c) {
         JSONObject o = latest(c);
         if (o == null) return "";
-        // 线上 notice.json 用 message，旧后台用 content，两个都兼容
+        // 线上 notice.json 用 message/body，旧后台用 content，三个字段都兼容
         String s = o.optString("message", "");
+        if (s == null || s.trim().isEmpty()) s = o.optString("body", "");
         if (s == null || s.trim().isEmpty()) s = o.optString("content", "");
         return s == null ? "" : s;
     }

@@ -1,10 +1,13 @@
 package com.roomarchive.server;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -13,6 +16,8 @@ import android.hardware.SensorManager;
 import android.service.wallpaper.WallpaperService;
 import android.view.SurfaceHolder;
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.util.Arrays;
 import java.util.Random;
 
@@ -22,6 +27,13 @@ import java.util.Random;
  * 不再使用两张位图反向平移来伪造视差。
  */
 public class IKWallpaperService extends WallpaperService {
+
+    /** 自定义 3D 壁纸图片放在应用私有目录，壁纸服务重启后仍可读取。 */
+    public static File customImageFile(Context context) {
+        File dir = new File(context.getFilesDir(), "wallpaper");
+        if (!dir.exists()) dir.mkdirs();
+        return new File(dir, "custom3d.jpg");
+    }
 
     @Override
     public Engine onCreateEngine() {
@@ -57,11 +69,22 @@ public class IKWallpaperService extends WallpaperService {
                 0xFF56CCF2, 0xFF7B61FF, 0xFF2F80ED, 0xFF6FCF97, 0xFFBB6BD9
         };
 
+        private File customFile;
+        private Bitmap customBitmap;
+        private long customLastModified;
+        private float[] customVerts;
+        private float[][] customRelief;
+        private final RectF backdropRect = new RectF();
+        private static final int CUSTOM_COLS = 14;
+        private static final int CUSTOM_ROWS = 22;
+
         @Override
         public void onCreate(SurfaceHolder surfaceHolder) {
             super.onCreate(surfaceHolder);
             identityRotation();
             generateScene();
+            customFile = customImageFile(getApplicationContext());
+            reloadCustomBitmap();
 
             sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
             if (sm != null) {
@@ -108,9 +131,136 @@ public class IKWallpaperService extends WallpaperService {
             }
         }
 
+        private void reloadCustomBitmap() {
+            if (customFile == null) return;
+            try {
+                if (!customFile.exists()) {
+                    recycleCustomBitmap();
+                    return;
+                }
+                long modified = customFile.lastModified();
+                if (customBitmap != null && customLastModified == modified && !customBitmap.isRecycled()) {
+                    return;
+                }
+                recycleCustomBitmap();
+
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                FileInputStream probe = new FileInputStream(customFile);
+                BitmapFactory.decodeStream(probe, null, bounds);
+                probe.close();
+
+                int sample = 1;
+                while (bounds.outWidth / sample > 720 || bounds.outHeight / sample > 720) sample *= 2;
+                BitmapFactory.Options opts = new BitmapFactory.Options();
+                opts.inSampleSize = sample;
+                FileInputStream in = new FileInputStream(customFile);
+                Bitmap decoded = BitmapFactory.decodeStream(in, null, opts);
+                in.close();
+                if (decoded == null) return;
+
+                int maxSide = 720;
+                if (decoded.getWidth() > maxSide || decoded.getHeight() > maxSide) {
+                    float scale = maxSide / (float) Math.max(decoded.getWidth(), decoded.getHeight());
+                    int nw = Math.max(1, Math.round(decoded.getWidth() * scale));
+                    int nh = Math.max(1, Math.round(decoded.getHeight() * scale));
+                    Bitmap scaled = Bitmap.createScaledBitmap(decoded, nw, nh, true);
+                    if (scaled != decoded) decoded.recycle();
+                    decoded = scaled;
+                }
+                customBitmap = decoded;
+                customLastModified = modified;
+                customVerts = null;
+                computeCustomRelief();
+            } catch (Exception ignored) {
+                recycleCustomBitmap();
+            }
+        }
+
+        private void recycleCustomBitmap() {
+            if (customBitmap != null && !customBitmap.isRecycled()) customBitmap.recycle();
+            customBitmap = null;
+            customLastModified = 0L;
+            customVerts = null;
+            customRelief = null;
+        }
+
+        private void computeCustomRelief() {
+            customRelief = new float[CUSTOM_ROWS + 1][CUSTOM_COLS + 1];
+            if (customBitmap == null) return;
+            for (int r = 0; r <= CUSTOM_ROWS; r++) {
+                float v = r / (float) CUSTOM_ROWS;
+                for (int c = 0; c <= CUSTOM_COLS; c++) {
+                    float u = c / (float) CUSTOM_COLS;
+                    customRelief[r][c] = textureBrightness(u, v);
+                }
+            }
+        }
+
+        private float textureBrightness(float u, float v) {
+            if (customBitmap == null) return 0f;
+            int x = Math.max(0, Math.min(customBitmap.getWidth() - 1, (int) (u * (customBitmap.getWidth() - 1))));
+            int y = Math.max(0, Math.min(customBitmap.getHeight() - 1, (int) (v * (customBitmap.getHeight() - 1))));
+            int px = customBitmap.getPixel(x, y);
+            if (Color.alpha(px) < 24) return 0.15f;
+            int lum = (30 * Color.red(px) + 59 * Color.green(px) + 11 * Color.blue(px)) / 100;
+            return lum / 255f;
+        }
+
+        private void drawCustomWallpaper(Canvas canvas) {
+            if (customBitmap == null) return;
+            int cols = CUSTOM_COLS;
+            int rows = CUSTOM_ROWS;
+            int vertCount = (cols + 1) * (rows + 1);
+            if (customVerts == null || customVerts.length != vertCount * 2) {
+                customVerts = new float[vertCount * 2];
+            }
+
+            float imageAspect = (float) customBitmap.getWidth() / Math.max(1, customBitmap.getHeight());
+            float viewAspect = (float) vw / Math.max(1, vh);
+            float viewHalfHeight = 3.0f;
+            float viewHalfWidth = viewHalfHeight * viewAspect;
+            float worldW;
+            float worldH;
+            if (imageAspect >= viewAspect) {
+                worldW = viewHalfWidth * 2f;
+                worldH = worldW / Math.max(0.1f, imageAspect);
+            } else {
+                worldH = viewHalfHeight * 2f;
+                worldW = worldH * Math.max(0.1f, imageAspect);
+            }
+
+            backdropRect.set(0, 0, vw, vh);
+            canvas.drawBitmap(customBitmap, null, backdropRect, null);
+
+            for (int r = 0; r <= rows; r++) {
+                float v = r / (float) rows;
+                float wy = (v - 0.5f) * worldH;
+                for (int c = 0; c <= cols; c++) {
+                    float u = c / (float) cols;
+                    float wx = (u - 0.5f) * worldW;
+                    float relief = customRelief != null ? customRelief[r][c] : textureBrightness(u, v);
+                    float z = -6.4f - relief * 0.9f;
+                    float[] p = project(wx, wy, z, p1);
+                    int idx = (r * (cols + 1) + c) * 2;
+                    if (p == null) {
+                        customVerts[idx] = vw * 0.5f;
+                        customVerts[idx + 1] = vh * 0.5f;
+                    } else {
+                        customVerts[idx] = p[0];
+                        customVerts[idx + 1] = p[1];
+                    }
+                }
+            }
+
+            canvas.drawBitmapMesh(customBitmap, cols, rows, customVerts, 0, null, 0, null);
+            drawStars(canvas);
+        }
+
         @Override
         public void onDestroy() {
             unregister();
+            recycleCustomBitmap();
             super.onDestroy();
         }
 
@@ -118,6 +268,7 @@ public class IKWallpaperService extends WallpaperService {
         public void onVisibilityChanged(boolean isVisible) {
             visible = isVisible;
             if (isVisible) {
+                reloadCustomBitmap();
                 register();
                 draw();
             } else {
@@ -130,6 +281,7 @@ public class IKWallpaperService extends WallpaperService {
             vw = Math.max(1, width);
             vh = Math.max(1, height);
             boxPaint.setStrokeWidth(Math.max(1f, vw / 360f));
+            reloadCustomBitmap();
             draw();
         }
 
@@ -202,9 +354,13 @@ public class IKWallpaperService extends WallpaperService {
                         Color.rgb(5, 8, 18), Color.rgb(14, 20, 38), Shader.TileMode.CLAMP));
                 canvas.drawRect(0, 0, vw, vh, bgPaint);
 
-                drawStars(canvas);
-                drawFloorGrid(canvas);
-                drawCubes(canvas);
+                if (customBitmap != null) {
+                    drawCustomWallpaper(canvas);
+                } else {
+                    drawStars(canvas);
+                    drawFloorGrid(canvas);
+                    drawCubes(canvas);
+                }
             } catch (Exception ignored) {
             } finally {
                 if (canvas != null) {

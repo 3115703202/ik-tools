@@ -171,7 +171,7 @@ private fun ProfileCenterScreen(onBack: () -> Unit) {
 
             ProfileRow("资", "个人资料", "昵称：$nick") { dialog = ProfileDialog.NICK }
             ProfileRow("反", "意见反馈", "保存到「我的文件 / 反馈」") { dialog = ProfileDialog.FEEDBACK }
-            ProfileRow("壁", "壁纸随心换", "默认 / 自定义 / 3D 视差") {
+            ProfileRow("壁", "壁纸随心换", "默认 / 自定义 / 图片 3D") {
                 try {
                     ctx.startActivity(Intent(ctx, WallpaperActivity::class.java))
                 } catch (_: Throwable) {
