@@ -52,8 +52,8 @@
 
 ## 发布链路回读
 
-- main：`64b1898d62bbc2aac4fc2bbab58fee04d6c0a659`，已推送到远端；
-- gh-pages：`98f59c0dcc3bb4c8c6fd2f8c81c34820ff7041c3`，已推送到远端；
+- main 代码提交：`64b1898d62bbc2aac4fc2bbab58fee04d6c0a659`；
+- gh-pages 元数据提交：`98f59c0dcc3bb4c8c6fd2f8c81c34820ff7041c3`；
 - CDN 包下载回读 MD5 `27de949a54378a1208a7264625f784e3`，与本地包一致；
 - GitHub Release `worldwar-9.22.0` 内 zip 下载回读 MD5 `27de949a54378a1208a7264625f784e3`，与本地包一致；
 - GitHub Pages 回读 `latest.json`、`plugins.json`、`release-worldwar-9.22.0.txt`、笔记，与本地文件二进制一致；
