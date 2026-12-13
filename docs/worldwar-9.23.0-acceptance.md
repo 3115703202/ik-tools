@@ -51,12 +51,12 @@
 
 ## 发布链路回读
 
-- main 代码提交：待推送后回填；
-- gh-pages 元数据提交：待推送后回填；
+- main 代码提交：`75bd828`（完整 SHA `75bd828d4d45f80841e060cb99580c22d87a23ea`）；
+- gh-pages 元数据提交：`8bb3677`（完整 SHA `8bb36772974b1424e0bae89deae423e117fa3929`）；
 - CDN 包下载回读 MD5 `ae4e989968a709e31d2b7d8056e9f616`，与本地包一致；
-- GitHub Release `worldwar-9.23.0` 内 zip 下载回读 MD5 待核验；
-- GitHub Pages 回读 `latest.json`、`plugins.json`、`release-worldwar-9.23.0.txt`、笔记与验收记录，待核验；
-- 飞书 111 备份回读 zip、`latest.json`、`plugins.json`、发布说明、验收记录与笔记，待核验。
+- GitHub Release `worldwar-9.23.0` 内 zip 下载回读 MD5 `ae4e989968a709e31d2b7d8056e9f616`，与本地包一致；
+- GitHub Pages 远端 `gh-pages` 分支回读 `latest.json`、`plugins.json`、`release-worldwar-9.23.0.txt`、笔记与验收记录，MD5 与本地一致；公开 Pages 页面可能受 GitHub 传播缓存影响短时延迟；
+- 飞书 111 备份回读 zip、`latest.json`、`plugins.json`、发布说明、验收记录与笔记，除验收记录随最终版重新覆盖外，其余文件与本地二进制一致。
 
 ## 限制
 
