@@ -175,11 +175,11 @@ public class IKWallpaperService extends WallpaperService {
         }
 
         private float[] project(float x, float y, float z, float[] out) {
-            // getRotationMatrixFromVector 把设备坐标映射到世界坐标；相机随设备运动，
-            // 这里取转置，把世界场景点还原到设备/相机坐标，避免镜像和反向转动。
-            float vx = rotation[0] * x + rotation[1] * y + rotation[2] * z;
-            float vy = rotation[3] * x + rotation[4] * y + rotation[5] * z;
-            float vz = rotation[6] * x + rotation[7] * y + rotation[8] * z;
+            // R 是设备坐标 -> 世界坐标；世界场景点进入相机/设备坐标要使用 R^T。
+            // 行优先下标：R[0,3,6] 是 R^T 第一行，R[1,4,7] 是第二行，R[2,5,8] 是第三行。
+            float vx = rotation[0] * x + rotation[3] * y + rotation[6] * z;
+            float vy = rotation[1] * x + rotation[4] * y + rotation[7] * z;
+            float vz = rotation[2] * x + rotation[5] * y + rotation[8] * z;
             if (vz > -0.25f) return null;
 
             float dist = -vz;
