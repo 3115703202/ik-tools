@@ -1,0 +1,6 @@
+IK-5.5.78.apk
+size: 40028792 bytes
+MD5: c1f07b14ecfb1ac0b7f6a5bdd02d680e
+SHA-256: b456d00a5a3f5f9085c01797b6077ef1e91bf639051894101855f6f73f27ca49
+versionCode: 419
+versionName: 5.5.78

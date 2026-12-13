@@ -232,7 +232,7 @@ public class Tools {
                     MyFilesActivity.class, false, SEC_SYS),
             new Tool("apps", "应用管理", "apps", "提取 APK / 卸载 / 停用", 0xFF0D9488,
                     AppListActivity.class, false, SEC_SYS),
-            new Tool("wall", "壁纸", "wall", "默认 / 自定义 / 3D 视差", 0xFF1E40AF,
+            new Tool("wall", "壁纸", "wall", "默认 / 自定义 / 图片 3D", 0xFF1E40AF,
                     WallpaperActivity.class, false, SEC_SYS),
             new Tool("device", "设备检测", "device", "机型 / 系统 / 传感器", 0xFFD97706,
                     DeviceInfoActivity.class, false, SEC_SYS),

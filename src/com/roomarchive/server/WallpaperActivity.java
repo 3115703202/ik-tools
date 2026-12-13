@@ -9,6 +9,9 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
+
+import java.io.File;
+import java.io.FileOutputStream;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -20,6 +23,7 @@ import android.widget.Toast;
 public class WallpaperActivity extends BaseActivity {
 
     private static final int REQ_PICK = 1001;
+    private static final int REQ_PICK_CUSTOM_3D = 1002;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,7 +45,7 @@ public class WallpaperActivity extends BaseActivity {
         root.addView(title);
 
         TextView tip = new TextView(this);
-        tip.setText("三种方式：\n① 系统默认壁纸：直接打开手机系统壁纸库\n② 自定义壁纸：从相册选图，设为桌面/锁屏壁纸\n③ 真实 3D 壁纸：三维星野、网格与线框物体，手机转哪里，相机视角同步转动");
+        tip.setText("四种方式：\n① 系统默认壁纸：直接打开手机系统壁纸库\n② 自定义壁纸：从相册选图，设为桌面/锁屏静态壁纸\n③ 真实 3D 壁纸：三维星野、网格与线框物体，手机转哪里，相机视角同步转动\n④ 图片 3D 壁纸：从相册或文件导入图片，按亮度生成三维起伏纹理并跟随陀螺仪转动");
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         root.addView(tip);
@@ -57,7 +61,7 @@ public class WallpaperActivity extends BaseActivity {
         root.addView(btnDefault);
         root.addView(spacer(12));
 
-        LinearLayout btnCustom = bigButton("自定义壁纸", "从相册选图，设为壁纸（可选手桌/锁屏）");
+        LinearLayout btnCustom = bigButton("自定义壁纸", "从相册选图，设为壁纸（可选主屏/锁屏）");
         btnCustom.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -77,11 +81,27 @@ public class WallpaperActivity extends BaseActivity {
         root.addView(btn3d);
         root.addView(spacer(12));
 
+        LinearLayout btnCustom3d = bigButton("导入图片生成 3D 壁纸", "从相册/文件选图，生成跟随陀螺仪的自定义动态壁纸");
+        btnCustom3d.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickCustom3DImage();
+            }
+        });
+        root.addView(btnCustom3d);
+        root.addView(spacer(12));
+
         TextView note = new TextView(this);
-        note.setText("3D 壁纸说明：\n· 场景里的星点、地面网格和线框立方体都有独立三维坐标\n· 使用旋转向量传感器计算手机姿态矩阵，抬头、低头、左右转、横倾时视角同步\n· 这是真实 3D 投影，不是两张图片做假视差；无传感器的设备会停留在默认视角");
+        note.setText("3D 壁纸说明：\n· 默认场景里的星点、地面网格和线框立方体都有独立三维坐标\n· 导入图片后，画面按亮度生成三维起伏纹理，手机姿态矩阵直接驱动投影\n· 使用旋转向量传感器计算抬头、低头、左右转、横倾；无传感器的设备会停留在默认视角\n· 图片只保存在应用私有目录，卸载或清除壁纸自定义图片后才会移除");
         note.setTextSize(12);
         note.setTextColor(Tools.subTextColor(this));
         root.addView(note);
+        root.addView(spacer(12));
+
+        Button clearCustom3d = new Button(this);
+        clearCustom3d.setText("清除已导入的 3D 图片");
+        clearCustom3d.setOnClickListener(v -> confirmClearCustom3D());
+        root.addView(clearCustom3d);
 
         setContentView(scroll);
     }
@@ -114,13 +134,109 @@ public class WallpaperActivity extends BaseActivity {
         }
     }
 
+    private void pickCustom3DImage() {
+        try {
+            Intent it = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            it.setType("image/*");
+            it.addCategory(Intent.CATEGORY_OPENABLE);
+            startActivityForResult(it, REQ_PICK_CUSTOM_3D);
+        } catch (Exception e) {
+            try {
+                Intent it = new Intent(Intent.ACTION_GET_CONTENT);
+                it.setType("image/*");
+                it.addCategory(Intent.CATEGORY_OPENABLE);
+                startActivityForResult(it, REQ_PICK_CUSTOM_3D);
+            } catch (Exception ex) {
+                Toast.makeText(this, "无法打开相册：" + ex.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
         if (requestCode == REQ_PICK) {
             setupCustomWallpaper(data.getData());
+        } else if (requestCode == REQ_PICK_CUSTOM_3D) {
+            prepareCustom3D(data.getData());
         }
+    }
+
+    /** 导入图片作为 3D 动态壁纸素材：解码 → 选择画面效果 → 存入私有目录 */
+    private void prepareCustom3D(final Uri uri) {
+        try {
+            final Bitmap source = decodeLimited(uri);
+            if (source == null) {
+                Toast.makeText(this, "无法解码该图片", Toast.LENGTH_LONG).show();
+                return;
+            }
+            final Bitmap bm = downscale(source, 720);
+            if (bm == null) {
+                Toast.makeText(this, "无法处理该图片", Toast.LENGTH_LONG).show();
+                return;
+            }
+            String[] fx = {"原图", "暗化 25%", "模糊 + 暗化"};
+            new AlertDialog.Builder(this)
+                    .setTitle("图片 3D 效果")
+                    .setItems(fx, (d, i) -> {
+                        Bitmap out = bm;
+                        try {
+                            if (i == 1) out = dim(out, 0.25f);
+                            if (i == 2) out = dim(blur(out), 0.22f);
+                            saveCustom3DWallpaper(out);
+                        } catch (Throwable ignored) {
+                            saveCustom3DWallpaper(bm);
+                        } finally {
+                            if (out != bm && !out.isRecycled()) out.recycle();
+                            if (!bm.isRecycled()) bm.recycle();
+                        }
+                        promptEnableCustom3D();
+                    })
+                    .setNegativeButton("取消", null)
+                    .show();
+        } catch (Exception e) {
+            Toast.makeText(this, "读取图片失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void saveCustom3DWallpaper(Bitmap bm) {
+        try (FileOutputStream fos = new FileOutputStream(IKWallpaperService.customImageFile(this))) {
+            bm.compress(Bitmap.CompressFormat.JPEG, 84, fos);
+            fos.flush();
+        } catch (Exception e) {
+            Toast.makeText(this, "保存素材失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void promptEnableCustom3D() {
+        new AlertDialog.Builder(this)
+                .setTitle("图片已保存为 3D 壁纸素材")
+                .setMessage("现在启用 IK 动态壁纸，导入图片会替换默认星野场景；之后可在系统动态壁纸列表中切换。")
+                .setPositiveButton("启用动态壁纸", (d, w) -> enable3dWallpaper())
+                .setNegativeButton("稍后", null)
+                .show();
+    }
+
+    private void confirmClearCustom3D() {
+        File file = IKWallpaperService.customImageFile(this);
+        if (!file.exists()) {
+            Toast.makeText(this, "当前没有已导入的 3D 图片", Toast.LENGTH_LONG).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("清除 3D 图片")
+                .setMessage("清除后动态壁纸将恢复默认星野场景；该操作不会删除相册原图。")
+                .setPositiveButton("清除", (d, w) -> {
+                    try {
+                        if (file.delete()) Toast.makeText(this, "已清除 3D 图片", Toast.LENGTH_LONG).show();
+                        else Toast.makeText(this, "清除失败，请重试", Toast.LENGTH_LONG).show();
+                    } catch (Exception e) {
+                        Toast.makeText(this, "清除失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
     /** 自定义壁纸：解码 → 选择主屏/锁屏/两者 → 设为壁纸 */
@@ -168,6 +284,17 @@ public class WallpaperActivity extends BaseActivity {
                 })
                 .setNegativeButton("取消", null)
                 .show();
+    }
+
+    /** 3D 壁纸素材只保留 720px 长边，避免私有目录过大和壁纸服务卡顿。 */
+    private Bitmap downscale(Bitmap src, int maxSide) {
+        if (src.getWidth() <= maxSide && src.getHeight() <= maxSide) return src;
+        float scale = maxSide / (float) Math.max(src.getWidth(), src.getHeight());
+        int nw = Math.max(1, Math.round(src.getWidth() * scale));
+        int nh = Math.max(1, Math.round(src.getHeight() * scale));
+        Bitmap out = Bitmap.createScaledBitmap(src, nw, nh, true);
+        if (out != src) src.recycle();
+        return out;
     }
 
     /** 缩放到 1/10 再放大，得到廉价但可用的模糊 */
