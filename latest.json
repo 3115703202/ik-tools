@@ -79,12 +79,12 @@
     {
       "id": "worldwar",
       "name": "世界大战",
-      "version": "9.23.0",
-      "size": 691217,
-      "md5": "ae4e989968a709e31d2b7d8056e9f616",
-      "url": "https://aka.doubaocdn.com/s/0XT7JrTT2Q",
-      "url2": "https://aka.doubaocdn.com/s/0XT7JrTT2Q",
-      "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.23.0.txt"
+      "version": "9.24.0",
+      "size": 692246,
+      "md5": "8a1f202e07ffea5ebe8d4027f15823a2",
+      "url": "https://aka.doubaocdn.com/s/7GrK7xCUSh",
+      "url2": "https://aka.doubaocdn.com/s/7GrK7xCUSh",
+      "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.24.0.txt"
     }
   ],
   "report": "https://3115703202.github.io/ik-tools/IK-5.5.79-acceptance.md",
