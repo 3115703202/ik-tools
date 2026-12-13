@@ -657,13 +657,37 @@
       n.gold = Math.max(0, n.gold - overhead);
       // 和平期疲劳更快回落；战争期厌战由 v2Tick 按战争长度累加。
       if (!war) n.fatigue = Math.max(0, (n.fatigue || 0) - 0.006);
-      // AI 补兵：战时补充；和平时期守备队被打空后也重建，避免无国防国家被瞬间吞并
+      // AI 补兵：战时补充；和平时期守备队被打空后也重建，避免无国防国家被瞬间吞并。
+      // 9.22：征兵必须同时负担人力、金库、弹药与燃油，不再只扣后备。
       var armyCount = (byOwner[n.id] || EMPTY_ARMIES).length;
       var autoRecruit = (war && n.reserve > 140) || (n.id !== world.player && !war && armyCount === 0 && n.reserve > 90);
       if (autoRecruit && armyCount < n.maxArmies && world.day % 2 === 0) {
         var take = Math.min(n.reserve, n.maxT * 0.22);
-        n.reserve -= take;
-        W.spawnArmy(world, n, take);
+        var recruitCost = Math.round(28 + take * 0.12);
+        var ammoNeed = war ? 12 : 6;
+        var fuelNeed = war ? 8 : 4;
+        if (take >= 20 && (n.gold || 0) >= recruitCost && (n.ammo || 0) >= ammoNeed && (n.fuel || 0) >= fuelNeed) {
+          n.reserve -= take;
+          n.gold -= recruitCost;
+          n.ammo = Math.max(0, (n.ammo || 0) - ammoNeed);
+          n.fuel = Math.max(0, (n.fuel || 0) - fuelNeed);
+          W.spawnArmy(world, n, take);
+        }
+      }
+      // 断补/低补给军团缓慢减员并拉低士气；补给闭环不再只影响面板。
+      var mine0 = byOwner[n.id] || EMPTY_ARMIES;
+      var lowSupply = 0;
+      mine0.forEach(function (ar) {
+        var sp0 = supplyState(world, n, ar);
+        if (sp0.cut || sp0.v < 0.45) {
+          lowSupply++;
+          ar.troops = Math.max(0, ar.troops * (1 - 0.012));
+        }
+      });
+      if (lowSupply > 0) {
+        n.morale = Math.max(0.15, Math.min(1, (n.morale == null ? 0.5 : n.morale) - 0.0009 * lowSupply));
+      } else if (!war) {
+        n.morale = Math.max(0.15, Math.min(1, (n.morale == null ? 0.5 : n.morale) + 0.0006));
       }
     }
 
@@ -683,12 +707,24 @@
         var replenishCap = per * 1.35;
         mine.sort(function (x, y) { return x.troops - y.troops; });
         for (var q = 0; q < mine.length && nn0.reserve > 80; q++) {
-          var need = Math.max(0, mine[q].max - mine[q].troops);
+          var ar = mine[q];
+          var need = Math.max(0, ar.max - ar.troops);
           if (need <= 0) continue;
-          var add = Math.min(nn0.reserve, need);
-          mine[q].troops += add;
-          mine[q].max = Math.max(mine[q].max, mine[q].troops);
+          var sp = supplyState(world, nn0, ar);
+          if (sp.cut) continue;
+          var materialLow = (nn0.ammo || 0) < 15 || (nn0.fuel || 0) < 10;
+          var eff = Math.max(0.25, Math.min(1, sp.v)) * (materialLow ? 0.55 : 1);
+          var add = Math.min(nn0.reserve, need, Math.max(1, Math.floor(220 * eff)));
+          var replCost = Math.round(add * 0.10);
+          if (replCost > (nn0.gold || 0)) continue;
+          ar.troops += add;
+          ar.max = Math.max(ar.max, ar.troops);
           nn0.reserve -= add;
+          nn0.gold -= replCost;
+          if (materialLow) {
+            nn0.ammo = Math.max(0, (nn0.ammo || 0) - 2);
+            nn0.fuel = Math.max(0, (nn0.fuel || 0) - 1);
+          }
         }
       }
       // 友军合流：只在同国军团之间比较，避免跨国 O(n²) 扫表
@@ -938,6 +974,28 @@
     return best;
   }
 
+  function supplyState(world, n, a) {
+    if (global.W82 && typeof global.W82.supplyOf === 'function') {
+      try { return global.W82.supplyOf(world, a); } catch (e) {}
+    }
+    var f = (a.tf >= 0 && world.feats[a.tf]) ? world.feats[a.tf] : null;
+    if (!f) return { v: 0.95, cut: false, own: false, z: '待命', why: '待命' };
+    if (f.own === n.id) {
+      var v0 = f.sup == null ? 1 : f.sup;
+      var cut0 = !!(f._cut || f._enc);
+      return { v: v0, cut: cut0, own: true, z: f.z || '本省', why: cut0 ? (f._enc ? '被围' : '与首都断开') : '本土补给' };
+    }
+    var best = -1, src = null;
+    ((world.adjP && world.adjP[f.i]) || []).forEach(function (j) {
+      var q = world.feats[j];
+      if (!q || q.own !== n.id) return;
+      var vq = q.sup == null ? 1 : q.sup;
+      if (vq > best) { best = vq; src = q; }
+    });
+    if (best < 0) return { v: 0.18, cut: true, own: false, z: f.z || '敌省', why: '无相邻本土', src: null };
+    return { v: best, cut: false, own: false, z: f.z || '敌省', why: best < 0.25 ? '邻省补给过低' : '经邻省补给', src: (src && src.z) || '' };
+  }
+
   function resolveBattle(world, a, b) {
     a.fighting = b.fighting = true;
     var na = world.nations[a.owner], nb = world.nations[b.owner];
@@ -970,10 +1028,48 @@
       if (tbs2.indexOf('watch') >= 0) atk *= 1.02;
       pa *= atk;
     }
+    // 9.22：把士气、补给进入可解释的战斗结果；面板可据此说明胜负原因。
+    var spA = supplyState(world, na, a);
+    var spB = supplyState(world, nb, b);
+    var morA = na ? (na.morale == null ? 0.5 : na.morale) : 0.5;
+    var morB = nb ? (nb.morale == null ? 0.5 : nb.morale) : 0.5;
+    pa *= Math.max(0.55, Math.min(1.25, 0.72 + morA * 0.56)) * Math.max(0.35, Math.min(1, spA.v));
+    pb *= Math.max(0.55, Math.min(1.25, 0.72 + morB * 0.56)) * Math.max(0.35, Math.min(1, spB.v));
+
     var la = 0.022 * pb * (0.85 + Math.random() * 0.3) * (0.94 + Math.random() * 0.12);
     var lb = 0.022 * pa * (0.85 + Math.random() * 0.3);
     a.troops -= la; b.troops -= lb;
     if (W.casNote) W.casNote(world, a.owner, b.owner, la, lb);
+
+    var whyA = [], whyB = [];
+    if (spA.cut) whyA.push('断补被围'); else if (spA.v < 0.6) whyA.push('补给偏低');
+    if (spB.cut) whyB.push('断补被围'); else if (spB.v < 0.6) whyB.push('补给偏低');
+    if (morA < 0.35) whyA.push('士气低落'); else if (morA > 0.7) whyA.push('士气高昂');
+    if (morB < 0.35) whyB.push('士气低落'); else if (morB > 0.7) whyB.push('士气高昂');
+    if ((a.exp || 0) > 0.8) whyA.push('经验丰富');
+    if ((b.exp || 0) > 0.8) whyB.push('经验丰富');
+
+    a.lastFight = {
+      day: world.day, foe: b.owner, own: Math.round(a.troops + la), foeTroops: Math.round(b.troops + lb),
+      pow: pa, foePow: pb, sup: spA.why, foeSup: spB.why, morale: morA, foeMorale: morB,
+      loss: Math.round(la), foeLoss: Math.round(lb), why: whyA
+    };
+    b.lastFight = {
+      day: world.day, foe: a.owner, own: Math.round(b.troops + lb), foeTroops: Math.round(a.troops + la),
+      pow: pb, foePow: pa, sup: spB.why, foeSup: spA.why, morale: morB, foeMorale: morA,
+      loss: Math.round(lb), foeLoss: Math.round(la), why: whyB
+    };
+    if (a.owner === world.player || b.owner === world.player) {
+      world.lastBattles = world.lastBattles || [];
+      world.lastBattles.push({
+        day: world.day, a: a.owner, b: b.owner,
+        lossA: Math.round(la), lossB: Math.round(lb),
+        supA: spA.why, supB: spB.why,
+        why: a.owner === world.player ? whyA : whyB
+      });
+      if (world.lastBattles.length > 12) world.lastBattles.shift();
+    }
+
     if (a.troops < a.max * 0.3) a.retreat = true;
     if (b.troops < b.max * 0.3) b.retreat = true;
   }
@@ -992,14 +1088,29 @@
     return Math.max(60, real * noise);
   }
 
+  function nationPower(n) {
+    return (n.reserve || 0) + (n.troops || 0) + (n.featCount || 0) * 12 + (n.gold || 0) * 0.08;
+  }
+
+  function allyPower(world, id) {
+    return alliesOf(world, id).reduce(function (sum, al) {
+      return sum + nationPower(world.nations[al] || {});
+    }, 0);
+  }
+
   function aiThink(world, n) {
     var enemies = W.enemiesOf(world, n.id);
+    var ownPower = nationPower(n);
+
     if (enemies.length) {
-      // 已在交战：偶尔拉盟友
-      if (Math.random() < 0.06) {
-        // 找一个邻近、未交战、关系尚可的国家结盟
-        var cands = (world.adj[n.id] || []);
-        var pickA = null;
+      // 已在交战：弱国优先找盟友，避免单独被两线压垮；强国也会拉邻近同盟。
+      var enemyPower = enemies.reduce(function (sum, e) {
+        return sum + nationPower(world.nations[e] || {});
+      }, 0);
+      var outmatched = enemyPower > ownPower + allyPower(world, n.id) * 0.6;
+      if ((outmatched && Math.random() < 0.12) || Math.random() < 0.05) {
+        var cands = world.adj[n.id] || [];
+        var pickA = null, bestHelp = -1;
         for (var ci = 0; ci < cands.length; ci++) {
           var oo = world.nations[cands[ci]];
           if (!oo || !oo.alive || oo.id === world.player) continue;
@@ -1007,16 +1118,17 @@
           if (W.atWar(world, n.id, oo.id)) continue;
           var rl = world.rel[pairKey(n.id, oo.id)];
           if (rl === undefined) rl = 10;
-          if (rl > -10) pickA = oo;
+          if (rl <= -20) continue;
+          var help = nationPower(oo);
+          if (help > bestHelp) { bestHelp = help; pickA = oo; }
         }
-        if (pickA && Math.random() < 0.28) {
+        if (pickA && Math.random() < (outmatched ? 0.42 : 0.22)) {
           world.allies[pairKey(n.id, pickA.id)] = true;
-          W.log(world, n.name + ' 与 ' + pickA.name + ' 结盟', 'peace');
+          W.log(world, n.name + ' 与 ' + pickA.name + ' 结盟以应对战争', 'peace');
         }
       }
       if (Math.random() < 0.05) {
-        var allies = alliesOf(world, n.id);
-        allies.forEach(function (al) {
+        alliesOf(world, n.id).forEach(function (al) {
           if (!W.atWar(world, al, enemies[0]) && Math.random() < 0.3) {
             W.setWar(world, al, enemies[0]);
             W.log(world, (world.nations[al] ? world.nations[al].name : al) + ' 加入对 ' +
@@ -1026,38 +1138,55 @@
       }
       return;
     }
+
     if (n.cool && world.day < n.cool) return;
     if (world.hist) return;
+    // 已有敌人或高疲劳时不开第二战场；这是 AI 战略分层，不是随机宣战。
+    if (enemies.length > 0 || (n.fatigue || 0) > 0.55) return;
+    if (ownPower < 180) return;
+
     var st = n.stance || 'opp';
+    var neighbours = world.adj[n.id] || [];
+    var neighborPower = 0, neighborCount = 0;
+    neighbours.forEach(function (oid) {
+      var o = world.nations[oid];
+      if (o && o.alive) { neighborPower += nationPower(o); neighborCount++; }
+    });
+    var avgNeighbor = neighborCount > 0 ? neighborPower / neighborCount : ownPower;
+    var role = ownPower < avgNeighbor * 0.75 ? 'weak' : (ownPower > avgNeighbor * 1.35 && n.featCount >= 8 ? 'strong' : 'balanced');
+
     var stAggr = st === 'blitz' ? 1.28 : st === 'fort' ? 0.55 : st === 'naval' ? 0.72 : 0.95;
-    var aggr = n.aggr * stAggr * (1 - (n.fatigue || 0) * 0.85) * (world.diff === 0 ? 0.88 : world.diff === 2 ? 1.22 : 1);
+    var roleAggr = role === 'weak' ? 0.55 : role === 'strong' ? 1.15 : 0.95;
+    var aggr = n.aggr * stAggr * roleAggr * (1 - (n.fatigue || 0) * 0.85) * (world.diff === 0 ? 0.88 : world.diff === 2 ? 1.22 : 1);
     if (world.era === 'modern') aggr *= 0.5;
     if (Math.random() > aggr * 0.6) return;
-    if (n.reserve + countArmies(world, n.id) * 200 < 200) return;
+
     var cand = null, cd = 1e9;
-    var neighbours = world.adj[n.id] || [];
     neighbours.forEach(function (oid) {
       var o = world.nations[oid];
       if (!o || !o.alive) return;
       if (world.allies[pairKey(n.id, oid)]) return;
       var d = distLonLat(n.capital, o.capital);
-      var ratio = (n.reserve + n.troops) / estStrength(world, n, o);
+      var est = estStrength(world, n, o);
+      var ratio = ownPower / Math.max(60, est);
       var rel = world.rel[pairKey(n.id, oid)];
       if (rel === undefined) rel = 10;
-      var score = ratio * 1.4 - rel / 60 + (d < 20 ? 0.6 : 0) + Math.random() * 0.8;
+      var score = ratio * 1.3 - rel / 60 + (d < 20 ? 0.6 : 0) + Math.random() * 0.8;
       if (o.id === world.player) score -= 0.45;
-      // 大战疲劳：越累越不想开新战线
       score -= (n.fatigue || 0) * 1.1;
-      // 现代核威慑：大国之间互相克制
+      if (role === 'weak') score -= 0.45;
+      if (role === 'strong') score += 0.30;
+      // 对方有强援时不主动碰；现代大国之间保留核威慑克制。
+      if (allyPower(world, o.id) > ownPower * 1.1) score -= 0.5;
       if (world.era === 'modern' && n.featCount >= 24 && o.featCount >= 24) score -= 1.1;
-      // 专挑软柿子
-      if (n.featCount >= 18 && o.featCount <= 5 && ratio > 2.2) score += 0.55;
+      if (role === 'strong' && n.featCount >= 18 && o.featCount <= 5 && ratio > 2.2) score += 0.55;
       if (st === 'blitz') score += (ratio > 1.3 ? 0.3 : 0) + (d < 12 ? 0.25 : 0);
       if (st === 'naval') score += (o.featCount <= 8 ? 0.22 : 0) + (oid === 'GB' || oid === 'JP' || oid === 'US' ? 0.15 : 0);
       if (st === 'fort') score -= 0.35;
-      var gate = st === 'fort' ? 1.55 : st === 'blitz' ? 1.0 : 1.2;
+      var gate = role === 'weak' ? 2.4 : st === 'fort' ? 1.55 : st === 'blitz' ? 1.0 : role === 'strong' ? 1.05 : 1.2;
       if (score > 1.25 && ratio > gate && d < cd) { cd = d; cand = o; }
     });
+
     if (cand) {
       W.setWar(world, n.id, cand.id);
       (world.adj[n.id] || []).forEach(function (al) {
