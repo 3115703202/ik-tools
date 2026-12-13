@@ -3589,7 +3589,14 @@ function renderSheet(){
   document.getElementById('pGold').textContent = Math.round(n.gold || 0);
   document.getElementById('pTech').textContent = (n.tech || 1).toFixed(2);
   var stockEl = document.getElementById('pStock');
-  if (stockEl) stockEl.textContent = '粮 ' + Math.round(n.grain || 0) + ' · 钢 ' + Math.round(n.steel || 0) + ' · 煤 ' + Math.round(n.coal || 0);
+  if (stockEl) {
+    var stockLow = [];
+    if ((n.grain || 0) < 10) stockLow.push('粮缺');
+    if ((n.steel || 0) < 5) stockLow.push('钢缺');
+    if ((n.coal || 0) < 5) stockLow.push('煤缺');
+    stockEl.textContent = '粮 ' + Math.round(n.grain || 0) + ' · 钢 ' + Math.round(n.steel || 0) + ' · 煤 ' + Math.round(n.coal || 0) + (stockLow.length ? ' · ' + stockLow.join('/') : '');
+    stockEl.style.color = stockLow.length ? '#e86a6a' : '';
+  }
 
   var acts = document.getElementById('pActs');
   var acts2 = document.getElementById('pActs2');
@@ -3625,6 +3632,11 @@ function renderSheet(){
       btn('和谈', '', function(){
         showToast('点开交战国，选 白和 / 赔款 / 割地', 'peace');
       });
+      btn2('召集盟友 120 金', function(){
+        var r = E.callAllies(world, id);
+        showToast(r.msg, r.ok ? 'peace' : 'war');
+        dirty = true; renderSheet();
+      }, (n.gold || 0) < 120);
     } else {
       btn('换国', '', function(){ startPick(); });
     }
@@ -3835,7 +3847,14 @@ function syncSheetNumbers(){
   document.getElementById('pGold').textContent = Math.round(n.gold || 0);
   document.getElementById('pTech').textContent = (n.tech || 1).toFixed(2);
   var stockEl = document.getElementById('pStock');
-  if (stockEl) stockEl.textContent = '粮 ' + Math.round(n.grain || 0) + ' · 钢 ' + Math.round(n.steel || 0) + ' · 煤 ' + Math.round(n.coal || 0);
+  if (stockEl) {
+    var stockLow = [];
+    if ((n.grain || 0) < 10) stockLow.push('粮缺');
+    if ((n.steel || 0) < 5) stockLow.push('钢缺');
+    if ((n.coal || 0) < 5) stockLow.push('煤缺');
+    stockEl.textContent = '粮 ' + Math.round(n.grain || 0) + ' · 钢 ' + Math.round(n.steel || 0) + ' · 煤 ' + Math.round(n.coal || 0) + (stockLow.length ? ' · ' + stockLow.join('/') : '');
+    stockEl.style.color = stockLow.length ? '#e86a6a' : '';
+  }
   var enemies = E.enemiesOf(world, selected).length;
   document.getElementById('pSub').textContent = langEN()
     ? ((selected === world.player ? 'Your nation · ' : '') + n.featCount + ' tiles' + (enemies ? ' · at war with ' + enemies : ' · peace'))
@@ -5043,8 +5062,8 @@ function buildTab(me){
       return '<button class="' + (curPol === k ? 'on' : '') + '" data-a="mp:' + k + '">' + pol[k].n + '</button>';
     }).join('');
     var partnerRows = partners.slice(0, 3).map(function(p){
-      return '<div class="traderow"><div class="tn">' + p.name + '<span>关系 ' + p.rel + ' · 钢 ' + p.surplus.steel + ' 油 ' + p.surplus.oil + ' 粮 ' + p.surplus.food + '</span></div>' +
-        ['steel','oil','food'].map(function(r){ return '<button data-a="trd:' + p.id + ':' + r + '"' + (routes.length >= (cs.routeCap || 3) ? ' disabled' : '') + '>' + (E.TRES[r] || r) + '</button>'; }).join('') + '</div>';
+      return '<div class="traderow"><div class="tn">' + p.name + '<span>关系 ' + p.rel + ' · 钢 ' + p.surplus.steel + ' 油 ' + p.surplus.oil + ' 粮 ' + p.surplus.food + ' 煤 ' + p.surplus.coal + '</span></div>' +
+        ['steel','oil','food','coal'].map(function(r){ return '<button data-a="trd:' + p.id + ':' + r + '"' + (routes.length >= (cs.routeCap || 3) ? ' disabled' : '') + '>' + (E.TRES[r] || r) + '</button>'; }).join('') + '</div>';
     }).join('') || '<p class="mut">附近没有愿意供货的国家。</p>';
     return '<div class="c2">' +
       '<div class="v7head"><b>贸易与人力</b><span class="v7gov">' + (cs.gov || '') + '</span></div>' +
@@ -10939,8 +10958,8 @@ function updatePpChip(){
   var W83 = window.W83 = window.W83 || {};
   var LS = window.localStorage;
   var GKEY = 'ww83_guide_v1';
-  var RES = { steel: '钢', oil: '油', food: '粮' };
-  var RESMAX = { steel: 400, oil: 200, food: 300 };
+  var RES = { steel: '钢', oil: '油', food: '粮', grain: '粮', coal: '煤' };
+  var RESMAX = { steel: 400, oil: 200, food: 300, coal: 300 };
   var selDip = null, dipFilter = 'all', lastTab = 'over';
   var econLog = [];
   var guide = loadGuide();
@@ -10968,7 +10987,7 @@ function updatePpChip(){
   function atWar(w, a, b) { try { return !!(E.atWar && E.atWar(w, a, b)); } catch (e) { return false; } }
   function allyOf(w, a, b) { return !!(w && w.allies && (w.allies[pair(a, b)] || w.allies[a + '|' + b])); }
   function guarOf(w, a, b) { return !!(w && w.e7 && w.e7.guar && w.e7.guar[pair(a, b)]); }
-  function stockKey(r) { return r === 'steel' ? 'rSt' : r === 'oil' ? 'rOil' : 'rFood'; }
+  function stockKey(r) { return r === 'steel' ? 'steel' : r === 'oil' ? 'fuel' : (r === 'coal' ? 'coal' : 'grain'); }
   function cool(name) { var w = window.__ww && window.__ww.world; var at = w && w.w83cd ? (w.w83cd[name] || 0) : 0; return Math.max(0, (at || 0) - ((w && w.day) || 0)); }
   function setCool(name, days) { var w = window.__ww && window.__ww.world; if (!w) return; w.w83cd = w.w83cd || {}; w.w83cd[name] = (w.day || 0) + days; }
   function ensureE7(w) { try { if (!w.e7 && E.e7Init) E.e7Init(w); } catch (e) {} }
@@ -10980,8 +10999,9 @@ function updatePpChip(){
   function troopsN(w, id) { var s = 0; (w.armies || []).forEach(function (a) { if (a.owner === id) s += (a.troops || 0); }); return s; }
 
   function stockBar(me, key) {
-    var val = me[key] || 0, max = RESMAX[ key === 'rSt' ? 'steel' : key === 'rOil' ? 'oil' : 'food' ] || 1;
-    return '<div class="w83stock"><span>' + RES[ key === 'rSt' ? 'steel' : key === 'rOil' ? 'oil' : 'food' ] + '</span><div class="w83track"><i style="width:' + Math.min(100, Math.round(val / max * 100)) + '%"></i></div><b>' + nfmt(val) + '/' + nfmt(max) + '</b></div>';
+    var res = key === 'steel' ? 'steel' : key === 'fuel' ? 'oil' : (key === 'coal' ? 'coal' : 'food');
+    var val = me[key] || 0, max = RESMAX[res] || 1;
+    return '<div class="w83stock"><span>' + RES[res] + '</span><div class="w83track"><i style="width:' + Math.min(100, Math.round(val / max * 100)) + '%"></i></div><b>' + nfmt(val) + '/' + nfmt(max) + '</b></div>';
   }
 
   function routesOf(w, me) {
@@ -10998,7 +11018,7 @@ function updatePpChip(){
       else if (days <= 5) risk = '即将到期';
       return { i: i, p: p, res: rt.r, label: RES[rt.r] || rt.r, amount: rt.a || 0, days: days, cost: cost, income: income, risk: risk };
     });
-    var total = { steel: 0, oil: 0, food: 0 };
+    var total = { steel: 0, oil: 0, food: 0, coal: 0 };
     var cost = 0, income = 0;
     rows.forEach(function (r) { total[r.res] = (total[r.res] || 0) + r.amount; cost += r.cost; income += r.income; });
     return { cap: cap, rows: rows, total: total, cost: Math.round(cost * 10) / 10, income: Math.round(income * 10) / 10 };
@@ -11012,7 +11032,7 @@ function updatePpChip(){
       var p = ps[i];
       if (p.id === me.id || routes.some(function (r) { return r.p === p.id; })) continue;
       var s = p.surplus || {};
-      var res = (s.steel >= s.oil && s.steel >= s.food) ? 'steel' : (s.oil >= s.food ? 'oil' : 'food');
+      var res = (s.steel >= s.oil && s.steel >= s.food && s.steel >= s.coal) ? 'steel' : (s.oil >= s.food && s.oil >= s.coal ? 'oil' : (s.food >= s.coal ? 'food' : 'coal'));
       if ((s[res] || 0) < 8) continue;
       return { p: p, res: res, amount: 15, cost: 55, surplus: s[res] };
     }
@@ -11037,7 +11057,7 @@ function updatePpChip(){
     var inc = r.income || {};
     var body = '<div class="w83sum">' +
       '<div><span>路线</span><b>' + rd.rows.length + '/' + rd.cap + '</b></div>' +
-      '<div><span>每日进口</span><b>' + nfmt(rd.total.steel + rd.total.oil + rd.total.food) + '</b></div>' +
+      '<div><span>每日进口</span><b>' + nfmt(rd.total.steel + rd.total.oil + rd.total.food + rd.total.coal) + '</b></div>' +
       '<div><span>每日成本</span><b>' + nfmt(rd.cost) + ' 金</b></div>' +
       '<div><span>贸易净收益</span><b>' + money(rd.income - rd.cost) + ' 金</b></div>' +
       '</div>';
@@ -11065,7 +11085,7 @@ function updatePpChip(){
         '<button type="button" data-w83="trade:' + esc(rec.p.id) + ':' + rec.res + '"' + (needGold ? ' disabled' : '') + '>' + (rd.rows.length >= rd.cap ? '路线已满' : '签约') + '</button></div>';
     } else recHtml = '<div class="empty">当前没有可签约的伙伴：可能已全部签约、关系过低或对方库存不足。</div>';
     body += sec('下一笔贸易', '按库存与关系推荐', recHtml);
-    body += sec('资源库存', '进口会补给库存，上限固定', '<div class="w83stocks">' + stockBar(me, 'rSt') + stockBar(me, 'rOil') + stockBar(me, 'rFood') + '</div>');
+    body += sec('资源库存', '进口会补给库存，上限固定', '<div class="w83stocks">' + stockBar(me, 'steel') + stockBar(me, 'fuel') + stockBar(me, 'grain') + stockBar(me, 'coal') + '</div>');
 
     var tariff = me.tariff || 0;
     var tNow = tariffAt(me, tariff), tUp = tariffAt(me, tariff + 5), tDown = tariffAt(me, Math.max(0, tariff - 5));
@@ -11754,7 +11774,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.23.0';
+  var VERSION = '9.24.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11868,7 +11888,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.23.0';
+  var VERSION = '9.24.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12052,7 +12072,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.23.0';
+  var VERSION = '9.24.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -12286,7 +12306,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.23.0';
+  var VERSION = '9.24.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -12385,7 +12405,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.23.0';
+  var VERSION='9.24.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -12415,7 +12435,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.23.0';
+  var VERSION='9.24.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -12437,7 +12457,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.23.0';
+  var VERSION='9.24.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -12458,7 +12478,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.23.0';
+  var VERSION='9.24.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -12482,7 +12502,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.23.0';
+  var VERSION='9.24.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],

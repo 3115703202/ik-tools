@@ -1878,6 +1878,43 @@ W.extTick = function (world) {
     if (n.un) n.un = n.un;
   }
 
+  // 9.24：盟友之间调剂剩余粮钢煤，避免前线盟国因断补直接崩盘。
+  if (d % 8 === 0) {
+    var seenPair = Object.create(null);
+    ids.forEach(function (a) {
+      alliesOf(world, a).forEach(function (b) {
+        var pk = pairKey(a, b);
+        if (seenPair[pk]) return;
+        seenPair[pk] = 1;
+        var na = world.nations[a], nb = world.nations[b];
+        if (!na || !nb || !na.alive || !nb.alive || W.atWar(world, a, b)) return;
+        ['grain', 'steel', 'coal'].forEach(function (res) {
+          var base = res === 'grain' ? 15 : 8;
+          var supplier = na[res] > nb[res] ? na : nb;
+          var receiver = supplier === na ? nb : na;
+          if (supplier[res] <= base || receiver[res] >= base) return;
+          var amt = Math.min(5, Math.round((supplier[res] - base) * 0.25), Math.round(base - receiver[res]));
+          if (amt > 0) { supplier[res] -= amt; receiver[res] += amt; }
+        });
+      });
+    });
+  }
+
+  // 9.24：AI 预备队调度：交战国若前线军团不足，把空闲守备队投向最近战线。
+  ids.forEach(function (id) {
+    var n = world.nations[id];
+    if (!n.alive || id === world.player) return;
+    var enemies = W.enemiesOf(world, id);
+    if (!enemies.length) return;
+    var mine = world.armies.filter(function (a) { return a.owner === id; });
+    var active = mine.filter(function (a) {
+      var f = a.tf >= 0 ? world.feats[a.tf] : null;
+      return a.fighting || (!!f && f.own !== id);
+    });
+    var idle = mine.filter(function (a) { return active.indexOf(a) < 0; });
+    if (active.length < 2 && idle.length) pickTarget(world, idle[0], enemies[0]);
+  });
+
   // —— 叛军 / 分裂（第 12 项）
   if (d % 30 === 0) {
     var maxFeat = 1;
@@ -5462,20 +5499,35 @@ W.importSave = function (str) {
   W.PROD = K;
   W.PROD_MAX = 4;
 
+  function resStock(n, kind) {
+    if (!n) return 0;
+    if (kind === 'st') return Number.isFinite(n.steel) ? n.steel : (n.rSt || 0);
+    if (kind === 'oil') return Number.isFinite(n.fuel) ? n.fuel : (n.rOil || 0);
+    return Number.isFinite(n.grain) ? n.grain : (n.rFood || 0);
+  }
+  function resSet(n, kind, v) {
+    v = clampNum(v, 0, 0, 100000);
+    if (kind === 'st') { n.steel = v; n.rSt = v; }
+    else if (kind === 'oil') { n.fuel = v; n.rOil = v; }
+    else { n.grain = v; n.rFood = v; }
+  }
   function initRes(w) {
     if (!w || !w.nations) return;
     Object.keys(w.nations).forEach(function (k) {
       var n = w.nations[k];
       if (!n || !n.alive) return;
-      if (n.rSt === undefined) n.rSt = 80;
-      if (n.rOil === undefined) n.rOil = 40;
-      if (n.rFood === undefined) n.rFood = 80;
+      if (!Number.isFinite(n.steel)) n.steel = Number.isFinite(n.rSt) ? n.rSt : 80;
+      if (!Number.isFinite(n.fuel)) n.fuel = Number.isFinite(n.rOil) ? n.rOil : 40;
+      if (!Number.isFinite(n.grain)) n.grain = Number.isFinite(n.rFood) ? n.rFood : 80;
+      n.rSt = Math.round(n.steel || 0);
+      n.rOil = Math.round(n.fuel || 0);
+      n.rFood = Math.round(n.grain || 0);
     });
   }
   W.prodRes = function (w, id) {
     var n = w && w.nations && w.nations[id];
     if (!n) return { steel: 0, oil: 0, food: 0 };
-    return { steel: Math.round(n.rSt || 0), oil: Math.round(n.rOil || 0), food: Math.round(n.rFood || 0) };
+    return { steel: Math.round(resStock(n, 'st')), oil: Math.round(resStock(n, 'oil')), food: Math.round(resStock(n, 'food')) };
   };
 
   function queueOf(w, id) {
@@ -5496,14 +5548,14 @@ W.importSave = function (str) {
     if (queueOf(w, id).length >= W.PROD_MAX) return { ok: false, msg: '生产队列已满（最多 4 项）' };
     if ((n.gold || 0) < k.c) return { ok: false, msg: '金库不足，需要 ' + k.c + ' 金' };
     var needs = [];
-    if ((n.rSt || 0) < (k.st || 0)) needs.push('钢 ' + (k.st || 0));
-    if ((n.rOil || 0) < (k.oil || 0)) needs.push('油 ' + (k.oil || 0));
-    if ((n.rFood || 0) < (k.food || 0)) needs.push('粮 ' + (k.food || 0));
+    if (resStock(n, 'st') < (k.st || 0)) needs.push('钢 ' + (k.st || 0));
+    if (resStock(n, 'oil') < (k.oil || 0)) needs.push('油 ' + (k.oil || 0));
+    if (resStock(n, 'food') < (k.food || 0)) needs.push('粮 ' + (k.food || 0));
     if (needs.length) return { ok: false, msg: '原料不足：需要 ' + needs.join(' / ') };
     n.gold -= k.c;
-    n.rSt = (n.rSt || 0) - (k.st || 0);
-    n.rOil = (n.rOil || 0) - (k.oil || 0);
-    n.rFood = (n.rFood || 0) - (k.food || 0);
+    resSet(n, 'st', resStock(n, 'st') - (k.st || 0));
+    resSet(n, 'oil', resStock(n, 'oil') - (k.oil || 0));
+    resSet(n, 'food', resStock(n, 'food') - (k.food || 0));
     n.prodQ.push({ k: kind, left: k.d, d: k.d });
     return { ok: true, msg: '已下单：' + k.n + '（' + k.d + ' 天，-' + k.c + ' 金）' };
   };
@@ -5514,9 +5566,9 @@ W.importSave = function (str) {
     var it = n.prodQ[i], k = K[it.k];
     var refund = Math.round((k ? k.c : 0) * 0.6);
     n.gold = (n.gold || 0) + refund;
-    n.rSt = (n.rSt || 0) + (k ? k.st : 0) * 0.5;
-    n.rOil = (n.rOil || 0) + (k ? k.oil : 0) * 0.5;
-    n.rFood = (n.rFood || 0) + (k ? k.food : 0) * 0.5;
+    resSet(n, 'st', resStock(n, 'st') + (k ? k.st : 0) * 0.5);
+    resSet(n, 'oil', resStock(n, 'oil') + (k ? k.oil : 0) * 0.5);
+    resSet(n, 'food', resStock(n, 'food') + (k ? k.food : 0) * 0.5);
     n.prodQ.splice(i, 1);
     return { ok: true, msg: '已取消，退回 ' + refund + ' 金和一半原料' };
   };
@@ -5565,11 +5617,10 @@ W.importSave = function (str) {
     for (var i = 0; i < ids.length; i++) {
       var n = w.nations[ids[i]];
       if (!n || !n.alive) continue;
-      /* 钢 / 油 / 粮：领土越大日产量越高，给生产队列当原料 */
-      var fc = n.featCount || 1;
-      n.rSt = Math.min(400, (n.rSt || 0) + 0.8 + fc * 0.16);
-      n.rOil = Math.min(200, (n.rOil || 0) + 0.35 + fc * 0.05);
-      n.rFood = Math.min(300, (n.rFood || 0) + 0.8 + fc * 0.3);
+      /* 旧生产队列只保留兼容字段，实际库存以新粮钢煤体系为准 */
+      n.rSt = Math.round(n.steel || 0);
+      n.rOil = Math.round(n.fuel || 0);
+      n.rFood = Math.round(n.grain || 0);
       if (!n.prodQ || !n.prodQ.length) continue;
       /* 严格串行：只有队首推进，完成后自动接下一项 */
       var it = n.prodQ[0];
@@ -5592,7 +5643,7 @@ W.importSave = function (str) {
         if (n.prodQ && n.prodQ.length) {
           qq[k] = n.prodQ.map(function (x) { return { k: x.k, left: x.left, d: x.d }; });
         }
-        rr[k] = [Math.round(n.rSt || 0), Math.round(n.rOil || 0), Math.round(n.rFood || 0)];
+        rr[k] = [Number(n.steel || n.rSt || 0), Number(n.fuel || n.rOil || 0), Number(n.grain || n.rFood || 0)];
       });
       o.v68 = { q: qq, r: rr };
     } catch (e) { o.v68 = null; }
@@ -5618,9 +5669,13 @@ W.importSave = function (str) {
       Object.keys(o.v68.r).forEach(function (k) {
         var n = w.nations[k];
         if (!n || !o.v68.r[k]) return;
-        n.rSt = Math.max(0, Math.min(400, +o.v68.r[k][0] || 0));
-        n.rOil = Math.max(0, Math.min(200, +o.v68.r[k][1] || 0));
-        n.rFood = Math.max(0, Math.min(300, +o.v68.r[k][2] || 0));
+        var st = Math.max(0, Math.min(400, +o.v68.r[k][0] || 0));
+        var oil = Math.max(0, Math.min(200, +o.v68.r[k][1] || 0));
+        var food = Math.max(0, Math.min(300, +o.v68.r[k][2] || 0));
+        n.rSt = st; n.rOil = oil; n.rFood = food;
+        n.steel = Math.max(0, Math.min(100000, +o.v68.r[k][0] || 0));
+        n.fuel = Math.max(0, Math.min(100000, +o.v68.r[k][1] || 0));
+        n.grain = Math.max(0, Math.min(100000, +o.v68.r[k][2] || 0));
       });
     }
     initRes(w);
@@ -6009,8 +6064,24 @@ W.importSave = function (str) {
     return { ok: true, msg: '征召 ' + take + ' 人进入兵源（稳定 -3）' };
   };
 
-  var TRES = { steel: '钢', oil: '油', food: '粮' };
+  var TRES = { steel: '钢', oil: '油', food: '粮', grain: '粮', coal: '煤' };
   W.TRES = TRES;
+
+  function tradeStock(n, res) {
+    if (!n) return 0;
+    if (res === 'steel') return Number.isFinite(n.steel) ? n.steel : (n.rSt || 0);
+    if (res === 'coal') return Number.isFinite(n.coal) ? n.coal : 0;
+    if (res === 'oil') return Number.isFinite(n.fuel) ? n.fuel : (n.rOil || 0);
+    return Number.isFinite(n.grain) ? n.grain : (n.rFood || 0);
+  }
+  function tradeSetStock(n, res, v) {
+    v = clampNum(v, 0, 0, 100000);
+    if (res === 'steel') n.steel = v;
+    else if (res === 'coal') n.coal = v;
+    else if (res === 'oil') { n.fuel = v; n.rOil = v; }
+    else { n.grain = v; n.rFood = v; }
+  }
+  W.tradeStock = tradeStock;
 
   W.tradePartners = function (w, id) {
     var me = nOf(w, id), out = [];
@@ -6023,11 +6094,12 @@ W.importSave = function (str) {
       if (rel === undefined) rel = 10;
       if (rel < -10) return;
       var surplus = {
-        steel: Math.max(0, Math.round((o.rSt || 0) - 55)),
-        oil: Math.max(0, Math.round((o.rOil || 0) - 30)),
-        food: Math.max(0, Math.round((o.rFood || 0) - 55))
+        steel: Math.max(0, Math.round(tradeStock(o, 'steel') - 8)),
+        oil: Math.max(0, Math.round(tradeStock(o, 'oil') - 8)),
+        food: Math.max(0, Math.round(tradeStock(o, 'food') - 15)),
+        coal: Math.max(0, Math.round(tradeStock(o, 'coal') - 8))
       };
-      var best = Math.max(surplus.steel, surplus.oil, surplus.food);
+      var best = Math.max(surplus.steel, surplus.oil, surplus.food, surplus.coal);
       if (best < 8) return;
       out.push({ id: k, name: o.name, rel: rel, surplus: surplus, dist: distLonLat(me.capital, o.capital), best: best });
     });
@@ -6044,7 +6116,7 @@ W.importSave = function (str) {
     var cap = 3 + (n.ideaTrade || 0);
     if (n.tradeRoutes.length >= cap) return { ok: false, msg: '贸易路线已满（' + cap + ' 条）' };
     var amt = 15, days = 60, cost = 55;
-    if ((o['r' + (res === 'steel' ? 'St' : res === 'oil' ? 'Oil' : 'Food')] || 0) < amt) return { ok: false, msg: o.name + ' 库存不足' };
+    if (tradeStock(o, res) < amt) return { ok: false, msg: o.name + ' 库存不足' };
     if ((n.gold || 0) < cost) return { ok: false, msg: '签约需要 ' + cost + ' 金' };
     n.gold -= cost;
     n.tradeRoutes.push({ p: pid, r: res, a: amt, left: days });
@@ -6326,9 +6398,11 @@ W.importSave = function (str) {
     if (x.mp) n.mpPool = (n.mpPool || 0) + x.mp;
     if (x.trade) n.ideaTrade = (n.ideaTrade || 0) + x.trade;
     if (x.res) for (var k in x.res) {
-      if (k === 'steel') n.rSt = Math.min(400, (n.rSt || 0) + x.res[k]);
-      if (k === 'oil') n.rOil = Math.min(200, (n.rOil || 0) + x.res[k]);
-      if (k === 'food') n.rFood = Math.min(300, (n.rFood || 0) + x.res[k]);
+      var amt = Math.max(0, +x.res[k] || 0);
+      if (k === 'steel') n.steel = Math.min(400, (n.steel || 0) + amt);
+      if (k === 'oil') n.fuel = Math.min(200, (n.fuel || 0) + amt);
+      if (k === 'food' || k === 'grain') n.grain = Math.min(300, (n.grain || 0) + amt);
+      if (k === 'coal') n.coal = Math.min(300, (n.coal || 0) + amt);
     }
   }
 
@@ -6357,10 +6431,12 @@ W.importSave = function (str) {
       n.tradeRoutes = (n.tradeRoutes || []).filter(function (rt) {
         var p = nOf(w, rt.p);
         if (!p || !p.alive || W.atWar(w, k, rt.p)) return false;
-        var pk = 'r' + (rt.r === 'steel' ? 'St' : rt.r === 'oil' ? 'Oil' : 'Food');
-        if ((p[pk] || 0) < rt.a * 0.2) return false;
-        p[pk] = Math.max(0, (p[pk] || 0) - rt.a * 0.2);
-        n[pk] = Math.min(rt.r === 'steel' ? 400 : rt.r === 'oil' ? 200 : 300, (n[pk] || 0) + rt.a);
+        var res = (rt.r === 'grain' || rt.r === 'food') ? 'food' : rt.r;
+        if (tradeStock(p, res) < rt.a * 0.2) return false;
+        var supplierStock = tradeStock(p, res) - rt.a * 0.2;
+        tradeSetStock(p, res, supplierStock);
+        var receiverCap = res === 'steel' ? 400 : res === 'oil' ? 200 : 300;
+        tradeSetStock(n, res, Math.min(receiverCap, tradeStock(n, res) + rt.a));
         n.gold = Math.max(0, (n.gold || 0) - rt.a * 0.35);
         rt.left--;
         return rt.left > 0;
@@ -6461,7 +6537,7 @@ W.importSave = function (str) {
         n.airMission = ['sup', 'int', 'cas'].indexOf(a.am) >= 0 ? a.am : 'sup';
         n.navMission = ['patrol', 'escort', 'blockade'].indexOf(a.nm) >= 0 ? a.nm : 'patrol';
         n.tradeRoutes = Array.isArray(a.ru) ? a.ru.filter(function (rt) {
-          return rt && nOf(w, rt.p) && nOf(w, rt.p).alive && ['steel', 'oil', 'food'].indexOf(rt.r) >= 0 &&
+          return rt && nOf(w, rt.p) && nOf(w, rt.p).alive && ['steel', 'oil', 'food', 'grain', 'coal'].indexOf(rt.r) >= 0 &&
             isFinite(+rt.a) && +rt.a >= 0 && isFinite(+rt.left) && +rt.left > 0;
         }).slice(0, 6).map(function (rt) { return { p: rt.p, r: rt.r, a: Math.max(0, +rt.a), left: Math.max(1, Math.round(+rt.left)) }; }) : [];
         n.frontOrders = {};
