@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.74",
-  "versionCode": 415,
-  "apkUrl": "https://aka.doubaocdn.com/s/5aI9VT2MJH",
-  "md5": "e7ed68befec1648172a21152b64a6cf2",
-  "size": 40019572,
-  "note": "「我的」页新增开发者入口：口令校验通过后集中打开世界大战、3D枪战、魔方还原器、房型库、浏览器和网页转应用；复用既有功能注册表启动链路，不申请 root、不刷模块。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.74.txt",
+  "version": "v5.5.75",
+  "versionCode": 416,
+  "apkUrl": "https://aka.doubaocdn.com/s/lTdTgWjzqN",
+  "md5": "544c46e2ec34875bfbc50e514de05306",
+  "size": 40023632,
+  "note": "3D 壁纸改为真实三维投影：星野、地面网格和线框立方体跟随手机旋转向量姿态同步转动；不再使用两张位图做假视差，免 root。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.75.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -87,7 +87,7 @@
       "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.21.0.txt"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/IK-5.5.74-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.74.txt",
-  "full": "https://aka.doubaocdn.com/s/5aI9VT2MJH"
+  "report": "https://3115703202.github.io/ik-tools/IK-5.5.75-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.75.txt",
+  "full": "https://aka.doubaocdn.com/s/lTdTgWjzqN"
 }
