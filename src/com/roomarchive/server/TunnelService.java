@@ -496,7 +496,7 @@ public class TunnelService extends Service {
             @Override
             public void run() {
                 final boolean ok = KernelInstaller.downloadAndInstall(TunnelService.this,
-                        "https://aka.doubaocdn.com/s/OpL4sb4ui0", new KernelInstaller.Log() {
+                        "https://aka.doubaocdn.com/s/Oeg0Yn6mk6", new KernelInstaller.Log() {
                             @Override
                             public void log(String s) {
                                 notifyLog(s);

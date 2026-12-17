@@ -579,7 +579,7 @@ public class ServerActivity extends BaseActivity implements TunnelService.Listen
                     @Override
                     public void onClick(android.content.DialogInterface d, int w) {
                         Intent it = new Intent(ServerActivity.this, DownloadActivity.class);
-                        it.putExtra("url", "https://aka.doubaocdn.com/s/OpL4sb4ui0");
+                        it.putExtra("url", "https://aka.doubaocdn.com/s/Oeg0Yn6mk6");
                         startActivity(it);
                     }
                 })
