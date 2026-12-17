@@ -284,6 +284,19 @@ public class InstallerActivity extends BaseActivity {
             toastLong("安装包损坏或不是 APK，请重新下载");
             return;
         }
+        // 空间预检：安装过程需要解压与 dex2oat，按包体 1.5 倍预留，不够就直接说清楚
+        try {
+            long need = (long) (apk.length() * 1.5);
+            android.os.StatFs stat = new android.os.StatFs(apk.getParentFile().getAbsolutePath());
+            long free = stat.getAvailableBytes();
+            if (free < need) {
+                append("失败：存储空间不足，需要约 " + (need / 1048576) + " MB，可用 "
+                        + (free / 1048576) + " MB");
+                toastLong("存储空间不足，清理后再装（安装包 " + (apk.length() / 1048576) + " MB，建议留 1.5 倍空间）");
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
         boolean self = getPackageName().equals(pi.packageName);
         int installed = -1;
         try { installed = getPackageManager().getPackageInfo(pi.packageName, 0).versionCode; }
