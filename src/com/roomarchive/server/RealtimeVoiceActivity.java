@@ -152,6 +152,9 @@ public class RealtimeVoiceActivity extends BaseActivity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.leftMargin = UiKit.dp(this, 6);
         row.addView(injectChip, lp);
+        // 状态条直接进诊断：以前要先往下翻到按钮，出问题的人往往就在这一屏
+        shizukuChip.setOnClickListener(v -> diagnoseShizuku());
+        injectChip.setOnClickListener(v -> diagnoseShizuku());
         p.addView(row);
 
         statusText = new TextView(this);

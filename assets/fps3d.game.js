@@ -4500,6 +4500,7 @@ window.IKPerf = function (level, why) {
 /* ====================== v5.0.59 · 收尾项（配件 / 训练场 / 回放 / 补偿 / 分区） ====================== */
 var V59 = {
   att: { muzzle: 'none', grip: 'none', mag: 'std' },
+  ui: { joy: 1.0, btn: 1.0, hudA: 1.0 },
   preset: 'high',
   lefty: false, lookEdge: 0.38,
   spectate: 0, killer: null, killT: 0,
@@ -4511,10 +4512,11 @@ try {
   if (_o59.preset) V59.preset = _o59.preset;
   if (_o59.lefty !== undefined) V59.lefty = !!_o59.lefty;
   if (_o59.lookEdge) V59.lookEdge = _o59.lookEdge;
+  if (_o59.ui) for (var _uk in V59.ui) if (_o59.ui[_uk] !== undefined) V59.ui[_uk] = +_o59.ui[_uk];
 } catch (e) {}
 function v59Save() {
   try {
-    localStorage.setItem('ik_fps_v59', JSON.stringify({ att: V59.att, preset: V59.preset, lefty: V59.lefty, lookEdge: V59.lookEdge }));
+    localStorage.setItem('ik_fps_v59', JSON.stringify({ att: V59.att, preset: V59.preset, lefty: V59.lefty, lookEdge: V59.lookEdge, ui: V59.ui }));
   } catch (e) {}
 }
 function v59AttEffect() {
@@ -4548,6 +4550,20 @@ function v59InLookZone(x) {
 function v59ApplyLayout() {
   document.body.classList.toggle('v59-lefty', !!V59.lefty);
   window.__v59LookEdge = V59.lookEdge;
+  v59ApplyUI();
+}
+
+/* 键位自定义：摇杆大小 / 按钮大小 / HUD 透明度，直接落在 DOM 上，不改布局锚点 */
+function v59ApplyUI() {
+  var u = V59.ui || { joy: 1, btn: 1, hudA: 1 };
+  var joy = document.getElementById('joystick');
+  if (joy) joy.style.zoom = (u.joy || 1);
+  ['fire', 'reload', 'jump', 'crouch', 'ads', 'gyroquick'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.style.zoom = (u.btn || 1);
+  });
+  var hud = document.getElementById('hud');
+  if (hud) hud.style.opacity = (u.hudA || 1);
 }
 
 /* ---------- 空间网格（敌人分离 O(n)） ---------- */
@@ -4675,7 +4691,11 @@ function v59BuildUI() {
     '<div class="row"><span>画质预设</span><select id="v59preset"><option value="low">低（省电 / 稳帧）</option><option value="mid">中（均衡）</option><option value="high">高（清晰 / 阴影）</option></select></div>' +
     '<div class="row"><span>持机手</span><select id="v59hand"><option value="right">右手（摇杆左 / 开火右）</option><option value="left">左手（镜像布局）</option></select></div>' +
     '<div class="row"><span>视角区起点</span><input id="v59edge" type="range" min="0.30" max="0.55" step="0.02"><span id="v59edgev">0.38</span></div>' +
-    '<div class="row"><label><input type="checkbox" id="v59merge"> 伤害数字合并</label><span id="v59ping" style="opacity:.6"></span></div>';
+    '<div class="row"><label><input type="checkbox" id="v59merge"> 伤害数字合并</label><span id="v59ping" style="opacity:.6"></span></div>' +
+    '<div class="shead" style="margin-top:12px"><span>键位自定义</span><button type="button" id="v59uireset" style="background:none;border:0;color:#5eead4;font-size:11px">恢复默认</button></div>' +
+    '<div class="row"><span>摇杆大小</span><input id="v59joy" type="range" min="0.7" max="1.4" step="0.05"><span id="v59joyv">1.00</span></div>' +
+    '<div class="row"><span>按钮大小</span><input id="v59btn" type="range" min="0.7" max="1.4" step="0.05"><span id="v59btnv">1.00</span></div>' +
+    '<div class="row"><span>HUD 透明</span><input id="v59huda" type="range" min="0.45" max="1" step="0.05"><span id="v59hudav">1.00</span></div>';
   card.appendChild(box);
   var tr = document.createElement('div');
   tr.id = 'v59train';
@@ -4696,6 +4716,31 @@ function v59BuildUI() {
   v55el('v59mag').onchange = function () { V59.att.mag = this.value; v59ApplyAtt(); v59Save(); };
   v55el('v59preset').onchange = function () { V59.preset = this.value; v59ApplyPreset(V59.preset); v59Save(); };
   v55el('v59hand').onchange = function () { V59.lefty = this.value === 'left'; v59ApplyLayout(); v59Save(); };
+  function bindUI(id, key, out) {
+    var el = v55el(id);
+    if (!el) return;
+    el.oninput = function () {
+      V59.ui[key] = parseFloat(this.value) || 1;
+      var o = v55el(out);
+      if (o) o.textContent = V59.ui[key].toFixed(2);
+      v59ApplyUI();
+      v59Save();
+    };
+    var o = v55el(out);
+    if (o) o.textContent = Number(V59.ui[key] || 1).toFixed(2);
+    el.value = V59.ui[key] || 1;
+  }
+  bindUI('v59joy', 'joy', 'v59joyv');
+  bindUI('v59btn', 'btn', 'v59btnv');
+  bindUI('v59huda', 'hudA', 'v59hudav');
+  var uiReset = v55el('v59uireset');
+  if (uiReset) uiReset.onclick = function () {
+    V59.ui = { joy: 1, btn: 1, hudA: 1 };
+    ['v59joy', 'v59btn', 'v59huda'].forEach(function (id) { var el = v55el(id); if (el) el.value = 1; });
+    ['v59joyv', 'v59btnv', 'v59hudav'].forEach(function (id) { var el = v55el(id); if (el) el.textContent = '1.00'; });
+    v59ApplyUI();
+    v59Save();
+  };
   v55el('v59edge').oninput = function () {
     V59.lookEdge = parseFloat(this.value) || 0.38;
     v55el('v59edgev').textContent = V59.lookEdge.toFixed(2);
