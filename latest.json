@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.80",
-  "versionCode": 421,
-  "apkUrl": "https://aka.doubaocdn.com/s/USWjqq4g80",
-  "md5": "c529d3f3374c27aa7780fe0422e351fe",
-  "size": 40035496,
-  "note": "5.5.80 修复穿透内核、下载中心、网络测速与更新兜底的 CDN 短链过期问题，全部换成新上传直链；内置插件兜底清单同步新链接，世界大战兜底提到 9.24.0、3D 枪战兜底提到 1.4。保留 5.5.79 的 3D 壁纸平滑、自定义图片对齐与安装器清理。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.80.txt",
+  "version": "v5.5.81",
+  "versionCode": 422,
+  "apkUrl": "https://aka.doubaocdn.com/s/YIVSkmPgle",
+  "md5": "5182742f4486a9b121e79570a4e6ce29",
+  "size": 40035784,
+  "note": "5.5.81 是三批次计划第一批「止血」：安装器加空间预检与失败原因直说，更新兜底版本号与下载链接对齐、多源清单取最高版本避免缓存旧值，发布链路新增 tools/release-check.sh 自动校验版本一致性/清单签名/12 个下载点探活/官网与镜像同步状态；官网同步 5.5.81。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.81.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -87,8 +87,9 @@
       "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.24.0.txt"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/IK-5.5.80-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.80.txt",
-  "full": "https://aka.doubaocdn.com/s/USWjqq4g80",
-  "updated": "2026-12-17"
+  "report": "https://3115703202.github.io/ik-tools/IK-5.5.81-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.81.txt",
+  "full": "https://aka.doubaocdn.com/s/YIVSkmPgle",
+  "updated": "2026-12-17",
+  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.81/IK-5.5.81.apk"
 }

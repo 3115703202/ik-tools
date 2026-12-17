@@ -59,10 +59,10 @@ public class UpdateChecker {
      * 内置兜底更新信息：三条清单地址全不可达时使用，保证用户仍能看到
      * 一个可下载安装的国内直链。每次发版同步到上一个已验证版本。
      */
-    public static final String FALLBACK_VERSION = "v5.5.45";
-    public static final int FALLBACK_CODE = 386;
-    public static final String FALLBACK_URL = "https://aka.doubaocdn.com/s/UJHdONTjaZ";
-    public static final String FALLBACK_NOTE = "网络受限，已切换到内置镜像 v5.5.45；装好后可再检查更新";
+    public static final String FALLBACK_VERSION = "v5.5.81";
+    public static final int FALLBACK_CODE = 422;
+    public static final String FALLBACK_URL = "https://aka.doubaocdn.com/s/USWjqq4g80";
+    public static final String FALLBACK_NOTE = "网络受限，已切换到内置镜像；装好后可再检查更新";
 
     /** 判断是否为官网地址（递给自定义地址的失败仍如实报错） */
     private static boolean isOfficial(String url) {
