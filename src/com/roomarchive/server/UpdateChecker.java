@@ -61,7 +61,7 @@ public class UpdateChecker {
      */
     public static final String FALLBACK_VERSION = "v5.5.45";
     public static final int FALLBACK_CODE = 386;
-    public static final String FALLBACK_URL = "https://aka.doubaocdn.com/s/vU3LfRaPbM";
+    public static final String FALLBACK_URL = "https://aka.doubaocdn.com/s/UJHdONTjaZ";
     public static final String FALLBACK_NOTE = "网络受限，已切换到内置镜像 v5.5.45；装好后可再检查更新";
 
     /** 判断是否为官网地址（递给自定义地址的失败仍如实报错） */
