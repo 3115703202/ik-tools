@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IK工具箱 · 83 项系统级安卓工具</title>
 <meta name="description" content="IK工具箱：83 项安卓工具，Shizuku 无线调试、内置特权核心、图标隐身、本机 GGUF 大模型、3D 枪战、局域网互传。核心功能离线运行。">
-<!-- IK-OTA:VER=v5.5.81|CODE=422|URL=https://aka.doubaocdn.com/s/YIVSkmPgle -->
+<!-- IK-OTA:VER=v5.5.82|CODE=423|URL=https://aka.doubaocdn.com/s/Bqg4ZnsoGF -->
 <meta name="theme-color" content="#05070d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23070b12'/%3E%3Cpath d='M17 46V18h8v28zM31 46V18h18v8h-10v5h9v7h-9v8z' fill='%235eead4'/%3E%3C/svg%3E">
 <style>
@@ -272,6 +272,29 @@ footer b{color:var(--muted);font-weight:600}
   h1{font-size:39px}
   .actions .btn{padding:12px 16px;font-size:12.5px}
 }
+
+/* 小屏吸底下载条：手机打开官网第一屏就能点到下载，不用滑到底 */
+.bottom-cta{display:none}
+@media (max-width:640px){
+  body{padding-bottom:76px}
+  .bottom-cta{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;gap:10px;
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(5,7,13,.72),rgba(5,7,13,.96));
+    border-top:1px solid var(--line);backdrop-filter:blur(14px);
+  }
+  .bottom-cta .b-main{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
+    height:46px;border-radius:14px;text-decoration:none;font-size:14px;font-weight:700;
+    color:#04120f;background:linear-gradient(135deg,var(--mint),var(--cyan));
+    box-shadow:0 10px 24px rgba(94,234,212,.28);
+  }
+  .bottom-cta .b-git{
+    display:flex;align-items:center;justify-content:center;height:46px;padding:0 16px;
+    border-radius:14px;text-decoration:none;font-size:13px;color:var(--ink);
+    border:1px solid var(--line2);background:var(--glass);
+  }
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -282,8 +305,8 @@ footer b{color:var(--muted);font-weight:600}
     <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round"><path d="M4 17V7h3v10M11 17V7h6v3h-4v2h3v2h-3v3"/></svg></div>
     <div class="brand">IK工具箱<small>IK TOOLBOX</small></div>
     <div class="links"><a href="#core">核心</a><a href="#ability">能力</a><a href="#priority">安装</a><a href="#download">下载</a><a href="#log">更新</a></div>
-    <span class="ver">v5.5.81 · 422</span>
-    <a class="dl-top" href="https://aka.doubaocdn.com/s/YIVSkmPgle">下载 APK</a>
+    <span class="ver">v5.5.82 · 423</span>
+    <a class="dl-top" href="https://aka.doubaocdn.com/s/Bqg4ZnsoGF" aria-label="下载 APK 安装包">下载 APK</a>
   </div>
 </nav>
 
@@ -294,7 +317,7 @@ footer b{color:var(--muted);font-weight:600}
       <h1>手机里<br>真正能用的<br><span>系统级工具</span></h1>
       <p class="lede">不是网页套壳。Shizuku 无线调试、内置特权核心、图标隐身、本机 GGUF 大模型、3D 5V5、局域网互传，全部接真实系统能力。<b>核心功能离线运行，文件不上传。</b></p>
       <div class="actions">
-        <a class="btn btn-main" href="https://aka.doubaocdn.com/s/YIVSkmPgle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载最新 APK</a>
+        <a class="btn btn-main" href="https://aka.doubaocdn.com/s/Bqg4ZnsoGF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载最新 APK</a>
         <a class="btn btn-ghost" href="#ability">看看能做什么</a>
       </div>
       <div class="meta"><span><b>83</b>项工具</span><span><b>4</b>个本地模型</span><span><b>0</b>广告</span><span><b>Android 7+</b></span></div>
@@ -433,7 +456,7 @@ footer b{color:var(--muted);font-weight:600}
 
   <section id="download">
     <div class="sec-head">
-      <div><div class="sec-k">DOWNLOAD / 422</div><h2>下载 IK工具箱 v5.5.81</h2><p>覆盖安装保留数据；装完先开无线调试授权，再装核心。</p></div>
+      <div><div class="sec-k">DOWNLOAD / 423</div><h2>下载 IK工具箱 5.5.82</h2><p>覆盖安装保留数据；装完先开无线调试授权，再装核心。</p></div>
       <div class="sec-num">04 / DOWNLOAD</div>
     </div>
     <div class="download">
@@ -441,19 +464,19 @@ footer b{color:var(--muted);font-weight:600}
         <h2>一个 APK，<br>83 项工具。</h2>
         <p>Android 7.0 及以上 · targetSdk 33 · 38.18 MB · 不用 root。签名与内置核心一致，覆盖安装不会掉数据。</p>
         <div class="actions">
-          <a class="btn btn-main" href="https://aka.doubaocdn.com/s/YIVSkmPgle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载 APK</a>
-          <a class="btn btn-ghost" href="https://github.com/3115703202/ik-tools/releases/tag/5.5.81">完整包（源码+APK+内核）</a>
+          <a class="btn btn-main" href="https://aka.doubaocdn.com/s/Bqg4ZnsoGF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载 APK</a>
+          <a class="btn btn-ghost" href="https://github.com/3115703202/ik-tools/releases/tag/5.5.82">完整包（源码+APK+内核）</a>
         </div>
-        <div class="hash"><b>MD5</b> c529d3f3374c27aa7780fe0422e351fe<br><b>签名 SHA-256</b> 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598</div>
+        <div class="hash"><b>MD5</b> 112d23ac70cbef916073a68b75d4d2a6<br><b>签名 SHA-256</b> 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598</div>
       </div>
       <div class="dl-list">
-        <div class="dl-row"><div><b>APK 直链</b><small>38.18 MB · v5.5.81 / 422</small></div><a href="https://aka.doubaocdn.com/s/YIVSkmPgle">下载</a></div>
-        <div class="dl-row"><div><b>完整包与源码</b><small>GitHub Release / 仓库</small></div><a href="https://github.com/3115703202/ik-tools/releases/tag/5.5.81">打开</a></div>
+        <div class="dl-row"><div><b>APK 直链</b><small>38.18 MB · 5.5.82 / 423</small></div><a href="https://aka.doubaocdn.com/s/Bqg4ZnsoGF">下载</a></div>
+        <div class="dl-row"><div><b>完整包与源码</b><small>GitHub Release / 仓库</small></div><a href="https://github.com/3115703202/ik-tools/releases/tag/5.5.82">打开</a></div>
         <div class="dl-row"><div><b>内置特权核心 1.0</b><small>插件包 · 4.3 MB · 免 Shizuku 换图标</small></div><a href="https://aka.doubaocdn.com/s/H5Sy7EgsaM">下载</a></div>
         <div class="dl-row"><div><b>穿透内核</b><small>cloudflared + frpc · arm64 · 14.2 MB</small></div><a href="https://aka.doubaocdn.com/s/Oeg0Yn6mk6">下载</a></div>
-        <div class="dl-row"><div><b>更新说明</b><small>v5.5.81 改了什么</small></div><a href="release-5.5.81.txt">查看</a></div>
+        <div class="dl-row"><div><b>更新说明</b><small>5.5.82 改了什么</small></div><a href="release-5.5.82.txt">查看</a></div>
         <div class="dl-row"><div><b>源码备份</b><small>GitHub 仓库 main 分支</small></div><a href="https://github.com/3115703202/ik-tools">打开</a></div>
-        <div class="dl-row"><div><b>MD5 校验</b><small>APK 的 MD5 与签名指纹</small></div><a href="MD5-5.5.81.txt">查看</a></div>
+        <div class="dl-row"><div><b>MD5 校验</b><small>APK 的 MD5 与签名指纹</small></div><a href="MD5-5.5.82.txt">查看</a></div>
         <div class="dl-row"><div><b>魔方还原器 · 网页版</b><small>2×2 / 3×3 / 4×4 / 5×5 · 齿轮 180° · 金字塔 · 免安装</small></div><a href="cube.html">打开</a></div>
         <div class="dl-row"><div><b>世界大战 9.24.0 · 在线体验</b><small>真实世界地图 · 四大时代 · 浏览器直接玩</small></div><a href="assets/worldwar.html">打开</a></div>
       </div>
@@ -462,12 +485,13 @@ footer b{color:var(--muted);font-weight:600}
 
   <section id="log">
     <div class="sec-head">
-      <div><div class="sec-k">CHANGELOG / 版本日志 41 条</div><h2>每次只修真问题</h2><p>不写“优化体验”这种废话，写清楚是哪个调用、哪条命令、哪个状态错了。</p></div>
+      <div><div class="sec-k">CHANGELOG / 版本日志 42 条</div><h2>每次只修真问题</h2><p>不写“优化体验”这种废话，写清楚是哪个调用、哪条命令、哪个状态错了。</p></div>
       <div class="sec-num">05 / LOG</div>
     </div>
     <div class="timeline">
+<div class="tl"><div class="v">v5.5.82 · 423</div><h4>第二批体验第一版：下载三段兜底、官网 404 与手机吸底下载</h4><p>更新下载改成三段：清单主地址 → 清单里的 GitHub Release 备用地址 → 内置直链，主源 403 或超时不再直接报失败，DiagLog 会记下换了哪个源；官网新增 404 页（版本号写错或旧链接失效时不再是白页），手机端加吸底「下载最新版 APK」条，第一屏就能点；所有下载按钮补 aria-label。官网同步 5.5.82。</p><small>2026-12-17</small></div>
 <div class="tl"><div class="v">v5.5.81 · 422</div><h4>第一批「止血」：安装前空间预检、更新兜底对齐、发布自检脚本</h4><p>安装器在解析 APK 后先算 1.5 倍空间，空间不足直接说明“需要多少 MB / 现在可用多少 MB”，不再等到系统报 -110；更新兜底的内置版本号与下载链接统一到同一版本，避免“显示 5.5.45、实际下 5.5.79”的错位；多源清单继续取最高 versionCode，防 CDN 旧缓存盖住新版；新增 tools/release-check.sh：一条命令校验 version.txt / latest.json / index.html OTA 三处一致、plugins.json 签名、APK MD5 与签名、全部下载点探活、官网与 raw 镜像同步。官网同步 5.5.81。</p><small>2026-12-17</small></div>
-<div class="tl"><div class="v">v5.5.81 · 422</div><h4>全站下载链接换新：6 个插件、穿透内核、下载中心、网络测速、更新兜底</h4><p>CDN 短链到期导致 6 个插件（看见、物体识别、失控进化、内置核心、黄历、手机归属地）和内核/测速/兜底全部 403；这一版把 6 个插件、3D 枪战 1.4、内核包重新上传并重签插件清单（catalogVersion 66），把内核、下载中心、网络测速、更新兜底的直链换新写进包内；世界大战兜底提到 9.24.0、3D 枪战兜底提到 1.4；官网首页恢复完整版式并同步 5.5.81。</p><small>2026-12-17</small></div>
+<div class="tl"><div class="v">v5.5.80 · 421</div><h4>全站下载链接换新：6 个插件、穿透内核、下载中心、网络测速、更新兜底</h4><p>CDN 短链到期导致 6 个插件（看见、物体识别、失控进化、内置核心、黄历、手机归属地）和内核/测速/兜底全部 403；这一版把 6 个插件、3D 枪战 1.4、内核包重新上传并重签插件清单（catalogVersion 66），把内核、下载中心、网络测速、更新兜底的直链换新写进包内；世界大战兜底提到 9.24.0、3D 枪战兜底提到 1.4；官网首页恢复完整版式并同步 5.5.80。</p><small>2026-12-17</small></div>
 <div class="tl"><div class="v">v5.5.79 · 420</div><h4>3D 陀螺仪壁纸：非假 3D 透视 + 自定义图片导入</h4><p>壁纸跟随陀螺仪做真实透视旋转，修正上下左右方向反转；支持从相册或文件导入图片生成 3D 壁纸并做边缘对齐；静默安装器修复安装非 IK 本体应用报错；开发者后台网页入口归位。</p><small>2026-12-16</small></div>
 <div class="tl"><div class="v">v5.0.75 · 318</div><h4>全站文案与版本核对：工具数、体积、MD5、更新说明全部对齐</h4><p>官网「79 项」统一改为实际 82 项，APK 体积改为 44.38 MB，MD5 与签名指纹换成当前包；「更新说明」「MD5 校验」改指本版文件；修复 FAQ 里 attachApplication 事务码方向写反（17 → 18）；补齐 5.0.71/5.0.72 版本记录，重复的 5.0.74 条目标回 5.0.71；App 关于页补齐 5.0.66–5.0.75 记录并合并重复的 5.0.35，内置兜底更新同步到 5.0.75，世界大战战报页脚不再写死 5.0.68。</p><small>2026-12-04</small></div>
 <div class="tl"><div class="v">v5.0.75 · 318</div><h4>战争纵深 100 项全部落地</h4><p>军事：兵种细分、编成模板、经验、弹药粮秣、炮火准备、空袭工业、夜战、渡河工兵、轮换整备、野战医院等；经济：工厂/运输队/港口/债券/石油储备/粮食配给/劳动力/工厂后撤、四系科技/实验室/生产许可/全军维修/轨距改造；外交情报：使馆、保障、志愿军、情报网、破译；内政占领：治安、掠夺、民族政策、重建、教育、紧急状态；AI 与内容：事件 DSL、数值偏差、种子、战报；系统与界面：成就、战绩统计面板、多语言、色盲、字体缩放、横竖屏、小地图跳转、NATO 图标、战线箭头、音效分级、触感、快捷存档、云存档、新手引导、难度滑杆。</p><small>2026-12-04</small></div>
@@ -539,5 +563,9 @@ document.querySelectorAll('a[href^="#"]').forEach(function(a){
   });
 });
 </script>
+<div class="bottom-cta" role="region" aria-label="下载最新版">
+  <a class="b-main" href="https://aka.doubaocdn.com/s/Bqg4ZnsoGF" aria-label="下载 IK工具箱 5.5.82 安装包">下载最新版 APK</a>
+  <a class="b-git" href="https://github.com/3115703202/ik-tools/releases" aria-label="打开 GitHub Releases">GitHub</a>
+</div>
 </body>
 </html>

@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.81",
-  "versionCode": 422,
-  "apkUrl": "https://aka.doubaocdn.com/s/YIVSkmPgle",
-  "md5": "5182742f4486a9b121e79570a4e6ce29",
-  "size": 40035784,
-  "note": "5.5.81 是三批次计划第一批「止血」：安装器加空间预检与失败原因直说，更新兜底版本号与下载链接对齐、多源清单取最高版本避免缓存旧值，发布链路新增 tools/release-check.sh 自动校验版本一致性/清单签名/12 个下载点探活/官网与镜像同步状态；官网同步 5.5.81。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.81.txt",
+  "version": "v5.5.82",
+  "versionCode": 423,
+  "apkUrl": "https://aka.doubaocdn.com/s/Bqg4ZnsoGF",
+  "md5": "112d23ac70cbef916073a68b75d4d2a6",
+  "size": 40036140,
+  "note": "5.5.82 第二批体验第一版：更新下载加「主源→GitHub Release 备用源→内置直链」三段兜底，短链再 403 也能装上；官网新增 404 页与手机端吸底下载条，无障碍补 aria-label；同步 5.5.82。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.82.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -87,9 +87,9 @@
       "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.24.0.txt"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/IK-5.5.81-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.81.txt",
-  "full": "https://aka.doubaocdn.com/s/YIVSkmPgle",
+  "report": "https://3115703202.github.io/ik-tools/IK-5.5.82-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.82.txt",
+  "full": "https://aka.doubaocdn.com/s/Bqg4ZnsoGF",
   "updated": "2026-12-17",
-  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.81/IK-5.5.81.apk"
+  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.82/IK-5.5.82.apk"
 }

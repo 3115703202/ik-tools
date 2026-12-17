@@ -26,6 +26,8 @@ public class UpdateChecker {
         public String version = "";
         public int code = 0;
         public String apkUrl = "";
+        /** 清单里的备用下载地址（GitHub Release 直链）；主地址失败时按顺序试 */
+        public String mirrorUrl = "";
         public String note = "";
         public String error = null;
         /** true 表示来自内置兜底快照（所有清单地址都不可达时） */
@@ -61,7 +63,7 @@ public class UpdateChecker {
      */
     public static final String FALLBACK_VERSION = "v5.5.81";
     public static final int FALLBACK_CODE = 422;
-    public static final String FALLBACK_URL = "https://aka.doubaocdn.com/s/USWjqq4g80";
+    public static final String FALLBACK_URL = "https://aka.doubaocdn.com/s/YIVSkmPgle";
     public static final String FALLBACK_NOTE = "网络受限，已切换到内置镜像；装好后可再检查更新";
 
     /** 判断是否为官网地址（递给自定义地址的失败仍如实报错） */
@@ -98,6 +100,7 @@ public class UpdateChecker {
                 r.code = code;
                 r.version = ver;
                 r.apkUrl = apk;
+                r.mirrorUrl = jo.optString("mirror", "");
                 r.note = note;
                 r.source = source;
                 return r;
@@ -179,6 +182,7 @@ public class UpdateChecker {
             }
         }
         if (best == null || best.code < FALLBACK_CODE) return builtinSnapshot();
+        rememberMirror(best.mirrorUrl);
         return best;
     }
 
@@ -285,10 +289,29 @@ public class UpdateChecker {
     public static File download(Context ctx, String apkUrl, String myVersion, Progress progress) {
         File f = doDownload(ctx, apkUrl, myVersion, progress);
         if (f == null && apkUrl != null && !apkUrl.equals(FALLBACK_URL)) {
-            // 主下载地址失败（GitHub 被墙/超时）→ 自动切国内直链
+            // 主下载地址失败（短链到期 403 / 签名超时）→ 先试清单里的 GitHub Release 备用源
+            String mirror = mirrorFor(ctx);
+            if (mirror != null && mirror.length() > 0 && !mirror.equals(apkUrl)) {
+                DiagLog.mark("更新", "主源失败换备用源", mirror);
+                f = doDownload(ctx, mirror, myVersion, progress);
+            }
+        }
+        if (f == null && apkUrl != null && !apkUrl.equals(FALLBACK_URL)) {
+            // 两路都失败 → 内置国内直链兜底
+            DiagLog.mark("更新", "备用源失败换内置", FALLBACK_URL);
             f = doDownload(ctx, FALLBACK_URL, myVersion, progress);
         }
         return f;
+    }
+
+    /** 缓存最近一次清单里的备用下载地址，供 download() 在主源 403 时使用 */
+    private static String lastMirror = "";
+    static void rememberMirror(String url) {
+        if (url != null && url.startsWith("http")) lastMirror = url;
+    }
+    private static String mirrorFor(Context ctx) {
+        if (lastMirror != null && lastMirror.length() > 0) return lastMirror;
+        return "";
     }
 
     private static File doDownload(Context ctx, String apkUrl, String myVersion, Progress progress) {
