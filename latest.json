@@ -1,7 +1,7 @@
 {
   "version": "v5.5.79",
   "versionCode": 420,
-  "apkUrl": "https://aka.doubaocdn.com/s/ulvTQbYSzR",
+  "apkUrl": "https://aka.doubaocdn.com/s/UJHdONTjaZ",
   "md5": "64f2722b320f3fe2d1069436db16db26",
   "size": 40029696,
   "note": "5.5.79 继续优化 3D 壁纸与安装器：陀螺仪姿态增加低通平滑并定期回正原始矩阵，减少传感器抖动造成的画面跳变；自定义图片按屏幕比例对齐，背景与三维面片错位问题修复；背景渐变着色器缓存复用，导入图片位图及时释放；安装器启动时清理旧外部导入临时 APK。保留 5.5.78 图片 3D 壁纸、公告字段兼容和 5.5.77 第三方 APK 静默安装修复。",
@@ -16,7 +16,7 @@
       "version": "1.1",
       "size": 10590945,
       "md5": "fd429daa160c69e0111a77f4dde5d739",
-      "url": "https://aka.doubaocdn.com/s/Z7fOjmIbxD"
+      "url": "https://aka.doubaocdn.com/s/VrQfifMofQ"
     },
     {
       "id": "objdetect",
@@ -24,7 +24,7 @@
       "version": "1.0",
       "size": 6179448,
       "md5": "872499cad5a415e219ffe30ac2347208",
-      "url": "https://aka.doubaocdn.com/s/oi9Ooh5ALF"
+      "url": "https://aka.doubaocdn.com/s/wsss7b3msx"
     },
     {
       "id": "shikong",
@@ -32,7 +32,7 @@
       "version": "1.0",
       "size": 4634865,
       "md5": "43e9ab680bbcbaeabc100cb74976329f",
-      "url": "https://aka.doubaocdn.com/s/s5yIZ1NnZK"
+      "url": "https://aka.doubaocdn.com/s/e04Um25mHO"
     },
     {
       "id": "core",
@@ -40,7 +40,7 @@
       "version": "1.0",
       "size": 4494598,
       "md5": "ea5907aaa54cc5230dc20616782e688e",
-      "url": "https://aka.doubaocdn.com/s/cigaaVNB76"
+      "url": "https://aka.doubaocdn.com/s/H5Sy7EgsaM"
     },
     {
       "id": "almanac",
@@ -48,7 +48,7 @@
       "version": "1.0",
       "size": 1948370,
       "md5": "015656c5f30d02ac1d07ab252b3934ec",
-      "url": "https://aka.doubaocdn.com/s/5HTa2Eprul"
+      "url": "https://aka.doubaocdn.com/s/ZaxewKMz0A"
     },
     {
       "id": "fps",
@@ -56,7 +56,7 @@
       "version": "1.4",
       "size": 564395,
       "md5": "1b9aa19c7cde20c731370fbdebcc34c2",
-      "url": "https://aka.doubaocdn.com/s/VVtKqztbsq"
+      "url": "https://aka.doubaocdn.com/s/crLB29vsPd"
     },
     {
       "id": "cube",
@@ -74,7 +74,7 @@
       "version": "1.0",
       "size": 1146013,
       "md5": "af8fe5de8603785dd80db0f22630c629",
-      "url": "https://aka.doubaocdn.com/s/597pLMhiM6"
+      "url": "https://aka.doubaocdn.com/s/pYuZ8ncrt4"
     },
     {
       "id": "worldwar",
@@ -89,5 +89,6 @@
   ],
   "report": "https://3115703202.github.io/ik-tools/IK-5.5.79-acceptance.md",
   "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.79.txt",
-  "full": "https://aka.doubaocdn.com/s/ulvTQbYSzR"
+  "full": "https://aka.doubaocdn.com/s/UJHdONTjaZ",
+  "updated": "2026-12-17"
 }
