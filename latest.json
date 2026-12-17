@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.79",
-  "versionCode": 420,
-  "apkUrl": "https://aka.doubaocdn.com/s/UJHdONTjaZ",
-  "md5": "64f2722b320f3fe2d1069436db16db26",
-  "size": 40029696,
-  "note": "5.5.79 继续优化 3D 壁纸与安装器：陀螺仪姿态增加低通平滑并定期回正原始矩阵，减少传感器抖动造成的画面跳变；自定义图片按屏幕比例对齐，背景与三维面片错位问题修复；背景渐变着色器缓存复用，导入图片位图及时释放；安装器启动时清理旧外部导入临时 APK。保留 5.5.78 图片 3D 壁纸、公告字段兼容和 5.5.77 第三方 APK 静默安装修复。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.79.txt",
+  "version": "v5.5.80",
+  "versionCode": 421,
+  "apkUrl": "https://aka.doubaocdn.com/s/USWjqq4g80",
+  "md5": "c529d3f3374c27aa7780fe0422e351fe",
+  "size": 40035496,
+  "note": "5.5.80 修复穿透内核、下载中心、网络测速与更新兜底的 CDN 短链过期问题，全部换成新上传直链；内置插件兜底清单同步新链接，世界大战兜底提到 9.24.0、3D 枪战兜底提到 1.4。保留 5.5.79 的 3D 壁纸平滑、自定义图片对齐与安装器清理。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.80.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -87,8 +87,8 @@
       "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.24.0.txt"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/IK-5.5.79-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.79.txt",
-  "full": "https://aka.doubaocdn.com/s/UJHdONTjaZ",
+  "report": "https://3115703202.github.io/ik-tools/IK-5.5.80-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.80.txt",
+  "full": "https://aka.doubaocdn.com/s/USWjqq4g80",
   "updated": "2026-12-17"
 }
