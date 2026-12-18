@@ -106,6 +106,101 @@ public class Tools {
         }
     }
 
+    /**
+     * v5.5.85 拼音检索表：id → 「全拼 声母首字母」。
+     * 只覆盖功能名，手写维护；新加工具漏写不会报错，只是拼音搜不到，仍可按中文/描述/id 搜。
+     */
+    private static final java.util.HashMap<String, String> PINYIN = new java.util.HashMap<>();
+    static {
+        PINYIN.put("gobang", "aiwuziqi awzq");
+        PINYIN.put("shikong", "shikongjinhua fangxingku skjhfxk");
+        PINYIN.put("arcade", "huaijiujieji hjjj");
+        PINYIN.put("jump", "xiangsutiaoyue xstj");
+        PINYIN.put("naWa", "naiwa nw");
+        PINYIN.put("hacker", "heike xitong hkxt");
+        PINYIN.put("alipay", "daozhangtishiyin dztsy");
+        PINYIN.put("worldwar", "shijiedazhan sjdz");
+        PINYIN.put("fps", "qiangzhan 3dqiangzhan qz");
+        PINYIN.put("snake", "tanchishe tcs");
+        PINYIN.put("g2048", "2048");
+        PINYIN.put("tetris", "eluosifangkuai elsfk");
+        PINYIN.put("lens", "kanjian kj");
+        PINYIN.put("objdetect", "wutishibie wtsb");
+        PINYIN.put("simcall", "monitonghua mnth");
+        PINYIN.put("island", "lingdongdao ldd");
+        PINYIN.put("download", "xiazai chajian xzycj");
+        PINYIN.put("netdisk", "wangpanjiexi wpjx");
+        PINYIN.put("history", "lishishangdejintian lsdjt");
+        PINYIN.put("timecalc", "shiguangjisuanqi sgjsq");
+        PINYIN.put("danmu", "shouchidanmu scdm");
+        PINYIN.put("image", "tupiangongjuxiang tpgjx");
+        PINYIN.put("zip", "zipjieya jieya zipjy");
+        PINYIN.put("duo", "shuangrentanqiu dsrtq");
+        PINYIN.put("video", "shipingongjuxiang spgjx");
+        PINYIN.put("db", "yinpinfenbei ypfb");
+        PINYIN.put("qr", "erweima ewm");
+        PINYIN.put("daily", "meiriyiqian mryq");
+        PINYIN.put("almanac", "huangli hl");
+        PINYIN.put("wifi", "juyuwangchuanwenjian jywcwj");
+        PINYIN.put("speed", "wangluocesu wlcs");
+        PINYIN.put("screen", "pingmujiance pmjc");
+        PINYIN.put("bench", "xingnengpaofen xnpt");
+        PINYIN.put("medialab", "wenjianshiyanshi wjsys");
+        PINYIN.put("longshot", "changjietu cjt");
+        PINYIN.put("audiotrim", "yinpinjianqie ypjq");
+        PINYIN.put("metal", "jinshutance jstc");
+        PINYIN.put("adblock", "guanggaolanjie gglj");
+        PINYIN.put("desktop", "shoujibiandiannao sjbdn");
+        PINYIN.put("rotate", "qiangzhishuhengping qzshp");
+        PINYIN.put("fpsmon", "zhenlvjiance zljc");
+        PINYIN.put("shield", "anquanhudun aqhd");
+        PINYIN.put("pet", "zhuomianchongwu zmcw");
+        PINYIN.put("sensor", "chuanganqigongjuxiang cgqgjx");
+        PINYIN.put("cube", "mofanghuanyuanqi mfhyq");
+        PINYIN.put("server", "fuwuqi fwq");
+        PINYIN.put("browser", "liulanqi llq");
+        PINYIN.put("webapp", "wangyezhuanyingyong wyzyy");
+        PINYIN.put("ai", "neizhixiaoai nzxa");
+        PINYIN.put("aiperm", "aiquanxian aqx");
+        PINYIN.put("localai", "bendiai bdai");
+        PINYIN.put("text", "wenbenbianjiqi wbbjq");
+        PINYIN.put("files", "wodewenjian wdwj");
+        PINYIN.put("apps", "yingyongguanli yygl");
+        PINYIN.put("wall", "bizhi bz");
+        PINYIN.put("device", "shebeijiance sbjc");
+        PINYIN.put("sysinfo", "xitongxinxi xtxx");
+        PINYIN.put("translate", "fanyi fy");
+        PINYIN.put("weather", "tianqi tq");
+        PINYIN.put("express", "wuliuchaxun wlcx");
+        PINYIN.put("screenrec", "luping lp");
+        PINYIN.put("autoclick", "zidongdianji zddj");
+        PINYIN.put("backup", "yingyongbeifen yybf");
+        PINYIN.put("privacy", "yinsijiancha ysjc");
+        PINYIN.put("battery", "dianchijiankang dcjk");
+        PINYIN.put("installer", "anzhuangqi azq");
+        PINYIN.put("skin", "yingyongwaiguan yywg");
+        PINYIN.put("wldbg", "wuxiantiaoshi wxts");
+        PINYIN.put("term", "zhongduan zd");
+        PINYIN.put("playcmd", "wanjizhiling wjzl");
+        PINYIN.put("privcore", "neizhitequan nztq");
+        PINYIN.put("iconhide", "tubiaoyinshen tbys");
+        PINYIN.put("convert", "danweihuansuan dwhs");
+        PINYIN.put("calc", "jisuanqi jsq");
+        PINYIN.put("stopwatch", "miaobiao mb");
+        PINYIN.put("recorder", "luyinji lyj");
+        PINYIN.put("phonelookup", "shoujiguishudi sjgsd");
+        PINYIN.put("aicamera", "aipaizhao apz");
+        PINYIN.put("panorama", "quanjingpaizhao qjpz");
+        PINYIN.put("realtimevoice", "shishibianshengqi ssbsq");
+        PINYIN.put("voicechanger", "xunimaikefeng xmkf");
+    }
+
+    /** 拼音索引（全拼 + 首字母，空格分隔）；没有登记返回空串。 */
+    public static String pinyinOf(String id) {
+        String s = PINYIN.get(id);
+        return s == null ? "" : s;
+    }
+
     /** 当前工具所属分组；未登记的新工具归入「其他」，不会从列表里消失。 */
     public static String groupOf(String id) {
         String g = GROUP_MAP.get(id);
