@@ -27,6 +27,12 @@ import json,base64,subprocess,sys
 d=json.load(open('plugins.json'));pl=d['payload'];sig=d['signature']
 open('/tmp/_pl.bin','wb').write(base64.b64decode(pl))
 open('/tmp/_sig.bin','wb').write(base64.b64decode(sig))
+key='../.secrets/catalog_ec.key'
+if not __import__('os').path.exists('/tmp/_pub.pem'):
+    try:
+        open('/tmp/_pub.pem','wb').write(subprocess.check_output(['openssl','ec','-in',key,'-pubout'],stderr=subprocess.DEVNULL))
+    except Exception:
+        pass
 r=subprocess.run(['openssl','dgst','-sha256','-verify','/tmp/_pub.pem','-signature','/tmp/_sig.bin','/tmp/_pl.bin'],capture_output=True,text=True)
 sys.exit(0 if r.returncode==0 else 1)
 PY
