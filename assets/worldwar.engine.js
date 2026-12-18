@@ -363,6 +363,7 @@
       for (i = 0; i < world.feats.length; i++) {
         var nid = def.map[world.feats[i].o] || world.feats[i].o;
         world.feats[i].own = nid;
+        world._ownV = (world._ownV || 0) + 1;
         used[nid] = (used[nid] || 0) + 1;
       }
       Object.keys(used).forEach(function (id) {
@@ -524,6 +525,11 @@
   W.atWar = function (world, a, b) { return !!world.wars[pairKey(a, b)]; };
 
   W.enemiesOf = function (world, id) {
+    /* 9.25：同一版本内同一国家的敌国列表只拷贝一次（军团多的长局每天会问上百次） */
+    if (world._enCopy && world._enV === (world._wv || 0)) {
+      var cached = world._enCopy[id];
+      if (cached) return cached;
+    }
     if (!world._enCache || world._enV !== (world._wv || 0)) {
       var m = {};
       for (var k in world.wars) {
@@ -534,7 +540,13 @@
       }
       world._enCache = m; world._enV = world._wv || 0;
     }
-    return (world._enCache[id] || []).slice();
+    if (!world._enCopy || world._enV !== (world._wv || 0)) {
+      world._enCopy = Object.create(null);
+      world._enV = world._wv || 0;
+    }
+    var out = (world._enCache[id] || []).slice();
+    world._enCopy[id] = out;
+    return out;
   };
   W.enemyCountOf = function (world, id) {
     if (!world._enCache || world._enV !== (world._wv || 0)) {
@@ -549,6 +561,24 @@
     for (var i = 0; i < world.feats.length; i++) if (world.feats[i].own === owner) out.push(world.feats[i]);
     return out;
   }
+
+  /* 9.25 性能：省份按归属索引。占领一次只让版本号 +1，索引下次使用时重建；
+     选目标 / 包围判定不再每军团、每月全表扫 3000+ 省。 */
+  var EMPTY_FEATS = [];
+  function featsOfOwner(world, owner) {
+    var idx = world._fByOwn;
+    if (!idx || idx._v !== (world._ownV || 0)) {
+      idx = world._fByOwn = Object.create(null);
+      idx._v = world._ownV || 0;
+      var fs = world.feats;
+      for (var i = 0; i < fs.length; i++) {
+        var o = fs[i].own;
+        (idx[o] || (idx[o] = [])).push(fs[i]);
+      }
+    }
+    return idx[owner] || EMPTY_FEATS;
+  }
+  W.featsOfOwner = featsOfOwner;
 
   function pickTarget(world, a, focus) {
     var n = world.nations[a.owner];
@@ -573,11 +603,15 @@
       var ti = world[key];
       if (ti === undefined || ti < 0 || !world.feats[ti] || !enemySet[world.feats[ti].own]) {
         var hp = -1, hi = -1;
-        for (var q = 0; q < world.feats.length; q++) {
-          var ff = world.feats[q];
-          if (!enemySet[ff.own]) continue;
-          var val = (ff.pop || 0) + (ff.dev || 0) * 12;
-          if (val > hp) { hp = val; hi = q; }
+        /* 9.25：只扫敌国省份（索引），不再全表 3000+ 省 */
+        for (var eq = 0; eq < enemies.length; eq++) {
+          var poolq = featsOfOwner(world, enemies[eq]);
+          for (var qq = 0; qq < poolq.length; qq++) {
+            var ff = poolq[qq];
+            if (!enemySet[ff.own]) continue;
+            var val = (ff.pop || 0) + (ff.dev || 0) * 12;
+            if (val > hp) { hp = val; hi = ff.i; }
+          }
         }
         ti = world[key] = hi;
       }
@@ -585,11 +619,15 @@
       return;
     }
     var bd = 1e9;
-    for (var i = 0; i < world.feats.length; i++) {
-      var f = world.feats[i];
-      if (!enemySet[f.own]) continue;
-      var d = distLonLat([a.lon, a.lat], f.c);
-      if (d < bd) { bd = d; best = i; }
+    /* 9.25：同样改成只在该国敌国省份池里找最近目标，长局军团多时省掉大量距离计算 */
+    for (var ei2 = 0; ei2 < enemies.length; ei2++) {
+      var pool = featsOfOwner(world, enemies[ei2]);
+      for (var pi2 = 0; pi2 < pool.length; pi2++) {
+        var f = pool[pi2];
+        if (!enemySet[f.own]) continue;
+        var d = distLonLat([a.lon, a.lat], f.c);
+        if (d < bd) { bd = d; best = f.i; }
+      }
     }
     a.tf = best;
   }
@@ -599,6 +637,7 @@
     if (old === army.owner) return;
     f.own = army.owner;
     world.owners[f.f] = army.owner;
+    world._ownV = (world._ownV || 0) + 1;
     invalidateOwnerFeats(world);
     var from = world.nations[old], to = world.nations[army.owner];
     if (from) {
@@ -636,6 +675,8 @@
     army.troops *= 0.97;
     W.log(world, (to ? to.name : army.owner) + ' 占领了 ' + (from ? from.name : '') +
       (f.z && f.z !== (from ? from.name : '') ? '·' + f.z : ''), 'cap');
+    /* 9.25：占领点坐标随事件带出来，界面不用再按省名全表反查（长局每次占领省掉一次 3000 省扫描） */
+    world._capFx = { z: f.z || '', c: [f.c[0], f.c[1]], d: world.day };
   }
 
   // ---------------- 每日推进 ----------------
@@ -1006,12 +1047,22 @@
     return best;
   }
 
+  /* 9.25 性能：同一天内同一支军团的补给状态只算一次（补兵、战斗、移动都会问）。
+     补给依赖省份归属/包围状态，按天缓存足够安全；day 变了自动重算。 */
   function supplyState(world, n, a) {
+    if (a && a._spD === world.day && a._spV) return a._spV;
+    var res = supplyStateRaw(world, n, a);
+    if (a) { a._spD = world.day; a._spV = res; }
+    return res;
+  }
+
+  function supplyStateRaw(world, n, a) {
     if (global.W82 && typeof global.W82.supplyOf === 'function') {
       try { return global.W82.supplyOf(world, a); } catch (e) {}
     }
     var f = (a.tf >= 0 && world.feats[a.tf]) ? world.feats[a.tf] : null;
     if (!f) return { v: 0.95, cut: false, own: false, z: '待命', why: '待命' };
+    if (!n) return { v: 0.5, cut: false, own: false, z: f.z || '—', why: '无国家' };
     if (f.own === n.id) {
       var v0 = f.sup == null ? 1 : f.sup;
       var cut0 = !!(f._cut || f._enc);
@@ -1466,6 +1517,7 @@
     }
     if (!best) return null;
     best.own = to; world.owners[best.f] = to;
+    world._ownV = (world._ownV || 0) + 1;
     invalidateOwnerFeats(world);
     if (nf) { nf.featCount--; if (nf.featCount <= 0 && nf.alive) {
       nf.alive = false;
@@ -1588,6 +1640,7 @@
       var o = save.own[f.f];
       if (o && world.nations[o]) f.own = o;
     }
+    world._ownV = (world._ownV || 0) + 1;
     invalidateOwnerFeats(world);
     // 国家数值：旧档/坏档字段先做数值与边界消毒，避免 NaN/Infinity 进入推演
     Object.keys(save.nat).forEach(function (k) {
@@ -1940,6 +1993,7 @@ W.extTick = function (world) {
       };
       var take = mine.slice(-Math.max(1, Math.floor(mine.length * 0.25)));
       take.forEach(function (f2) { f2.own = rid; });
+      world._ownV = (world._ownV || 0) + 1;
       invalidateOwnerFeats(world);
       world.nations[rid].featCount = take.length;
       world.nations[rid].homeCount = take.length;
@@ -2426,6 +2480,7 @@ function unpackExt(world, ex) {
       var f = world.feats.filter(function (x) { return String(x.f) === String(landFid); })[0];
       if (f && f.own === b && nb.featCount > 1) {
         f.own = a; world.owners[f.f] = a; nb.featCount--; na.featCount++; f.b = 0; got = f;
+        world._ownV = (world._ownV || 0) + 1;
         invalidateOwnerFeats(world);
       }
     }
@@ -2757,6 +2812,9 @@ W.importSave = function (str) {
     if(d%7===0) W.v2ComputeSupply(world);
     // 战后统计
     var ids=Object.keys(world.nations);
+    /* 9.25：军团按国家先数一遍，避免每个国家都扫全量军团（长局 50 国 × 数百军团） */
+    var fieldByOwner=Object.create(null);
+    world.armies.forEach(function(a){ if((a.troops||0)>0) fieldByOwner[a.owner]=1; });
     ids.forEach(function(k){
       var n=world.nations[k];
       if(!n.alive) return;
@@ -2777,7 +2835,7 @@ W.importSave = function (str) {
           if(sk != null) warStartNow = Math.min(warStartNow, sk);
         });
         var warLenNow = Math.max(0, world.day - warStartNow);
-        var hasField = world.armies.some(function(a){ return a.owner === k && (a.troops || 0) > 0; });
+        var hasField = !!fieldByOwner[k];
         var wearRate = (n.fatigue || 0) > 0.55 ? 0.55 : 1;
         var fatigueDelta = (0.0012 + Math.min(0.0012, warLenNow / 180000)) * (1 + (n.mob || 0) * 0.3) * wearRate;
         if(!hasField) fatigueDelta -= 0.0006;
@@ -2802,7 +2860,14 @@ W.importSave = function (str) {
         var t=a.tf>=0?world.feats[a.tf]:null;
         if(!t) { a.encircled=false; return; }
         var en=W.enemiesOf(world,a.owner);
-        var near=world.feats.filter(function(f){ return en.indexOf(f.own)>=0 && W.distLonLat(f.c,t.c)<12; }).length;
+        /* 9.25：只在敌国省份里数包围圈，替代每月全表 filter + indexOf */
+        var near=0;
+        for(var ei=0; ei<en.length && near<3; ei++){
+          var pool=featsOfOwner(world,en[ei]);
+          for(var qi=0; qi<pool.length; qi++){
+            if(W.distLonLat(pool[qi].c,t.c)<12){ near++; if(near>=3) break; }
+          }
+        }
         a.encircled = near>=3;
         if(a.encircled && Math.random()<0.25){ a.troops*=0.85; }
       });
