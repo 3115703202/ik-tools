@@ -15,12 +15,12 @@
   ];
   // 爆炸伤害（对建筑块），硫磺为等效成本
   var EXPL = {
-    c4:      { name: 'C4',     short: 'C4',   sulfur: 2200, dmg: [550, 550, 250, 250, 125] },
-    rocket:  { name: '火箭',   short: '火箭', sulfur: 1400, dmg: [275, 275, 125, 125, 62.5] },
-    satchel: { name: '布袋炸药', short: '布袋', sulfur: 480,  dmg: [250, 250, 125, 100, 62.5] },
-    incen:   { name: '燃烧火箭', short: '燃烧', sulfur: 1050, dmg: [120, 120, 60, 30, 15] },
-    he:      { name: '40mm 高爆', short: 'HE', sulfur: 60,   dmg: [60, 60, 30, 20, 10] },
-    pick:    { name: '镐',     short: '镐',   sulfur: 0,    dmg: [10, 6, 3, 1.5, 0.8] }
+    c4:      { name: 'C4',     short: 'C4',   sulfur: 2200, sec: 8.0, dmg: [550, 550, 250, 250, 125] },
+    rocket:  { name: '火箭',   short: '火箭', sulfur: 1400, sec: 2.6, dmg: [275, 275, 125, 125, 62.5] },
+    satchel: { name: '布袋炸药', short: '布袋', sulfur: 480,  sec: 4.2, dmg: [250, 250, 125, 100, 62.5] },
+    incen:   { name: '燃烧火箭', short: '燃烧', sulfur: 1050, sec: 3.4, dmg: [120, 120, 60, 30, 15] },
+    he:      { name: '40mm 高爆', short: 'HE', sulfur: 60,   sec: 1.6, dmg: [60, 60, 30, 20, 10] },
+    pick:    { name: '镐',     short: '镐',   sulfur: 0,    sec: 12,  dmg: [10, 6, 3, 1.5, 0.8] }
   };
   var BLAST = ['c4', 'rocket', 'satchel', 'incen'];   // 路线计算只用这四种
   // 建造配方（twig 起步，逐级累加）
@@ -705,7 +705,8 @@
     var btn = document.getElementById('btnRoute');
     if (btn) btn.classList.remove('on');
   }
-  function blastCost(piece) {
+  var raidMode = 'cheap';                       // cheap = 省硫磺 | fast = 省时间
+  function blastCost(piece, byTime) {
     if (!piece) return null;
     var gi = piece.g < 0 ? 1 : piece.g;
     var best = Infinity, bw = 'c4', bs = 0;
@@ -713,12 +714,13 @@
       var e = EXPL[k];
       var dmg = e.dmg[gi] || 0.001;
       var shots = Math.ceil(piece.hp / dmg);
-      var cost = shots * e.sulfur;
+      var cost = (byTime === undefined ? raidMode === 'fast' : byTime) ? shots * e.sec : shots * e.sulfur;
       if (cost < best) { best = cost; bw = k; bs = shots; }
     });
-    return { sulfur: best, weapon: bw, shots: bs };
+    return { sulfur: bs * EXPL[bw].sulfur, weapon: bw, shots: bs, sec: bs * EXPL[bw].sec };
   }
   function edgeInfo(a, b) {
+    var byTime = raidMode === 'fast';
     var dx = b.x - a.x, dz = b.z - a.z;
     if (dx === 0 && dz === 0) {
       var up = b.l > a.l;
@@ -727,7 +729,7 @@
                    : (at(cellKey(a.x, a.z, a.l, 'floor')) || at(cellKey(a.x, a.z, a.l, 'roof')));
       if (!tgt) return { cost: 0, breaks: [] };
       var bc = blastCost(tgt);
-      return { cost: bc.sulfur, breaks: [{ key: tgt.key, piece: tgt, w: bc.weapon, shots: bc.shots, sulfur: bc.sulfur }] };
+      return { cost: byTime ? bc.sec : bc.sulfur, breaks: [{ key: tgt.key, piece: tgt, w: bc.weapon, shots: bc.shots, sulfur: bc.sulfur, sec: bc.sec }] };
     }
     var sides = [];
     if (dx === 1) sides = [[a.x, a.z, a.l, 1], [b.x, b.z, b.l, 3]];
@@ -742,8 +744,8 @@
       if (!p) return;
       if (p.kind === 'doorway' && !dr) return; // 纯门框可以走过去
       var b2 = blastCost(p);
-      total += b2.sulfur;
-      list.push({ key: p.key, piece: p, w: b2.weapon, shots: b2.shots, sulfur: b2.sulfur });
+      total += byTime ? b2.sec : b2.sulfur;
+      list.push({ key: p.key, piece: p, w: b2.weapon, shots: b2.shots, sulfur: b2.sulfur, sec: b2.sec });
     });
     return { cost: total, breaks: list };
   }
@@ -830,9 +832,17 @@
       walker = walker.prev;
     }
     breaks.sort(function (a, b) { return b.sulfur - a.sulfur; });
-    return { ok: true, total: goalNode.cost, cells: cells, breaks: breaks, goal: goal };
+    var sulfurSum = 0, secSum = 0;
+    breaks.forEach(function (b) { sulfurSum += b.sulfur; secSum += (b.sec || 0); });
+    secSum += Math.max(0, cells.length - 1) * 3 + 25;    // 走位 + 集合准备
+    return { ok: true, total: goalNode.cost, sulfur: sulfurSum, sec: secSum, cells: cells, breaks: breaks, goal: goal };
   }
 
+  function fmtT(sec) {
+    sec = Math.max(0, Math.round(sec));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m ? (m + '分' + (s < 10 ? '0' : '') + s + '秒') : (s + '秒');
+  }
   function routeExposure(cells) {
     var ts = turrets();
     if (!ts.length || !cells) return 0;
@@ -894,6 +904,9 @@
 
     var card = document.getElementById('routeCard');
     var html = '<span class="x" onclick="window.__h3d.routeOff()">✕</span><h4>最省炸家路线</h4>';
+    html += '<div class="seg2">' +
+      '<button class="' + (raidMode === 'cheap' ? 'on' : '') + '" onclick="window.__h3d.raidMode(\'cheap\')">省钱</button>' +
+      '<button class="' + (raidMode === 'fast' ? 'on' : '') + '" onclick="window.__h3d.raidMode(\'fast\')">省时</button></div>';
     if (!rt.ok) {
       html += '<div class="sum">' + rt.reason + '</div>';
     } else if (!rt.breaks.length) {
@@ -901,8 +914,11 @@
     } else {
       var shots = 0;
       rt.breaks.forEach(function (b) { shots += b.shots; });
-      html += '<div class="sum">总硫磺 <b>' + rt.total.toLocaleString() + '</b><br>' +
-        '炸 ' + rt.breaks.length + ' 块 · 共 ' + shots + ' 发</div><ol>';
+      html += '<div class="sum">总硫磺 <b>' + rt.sulfur.toLocaleString() + '</b><br>' +
+        '炸 ' + rt.breaks.length + ' 块 · 共 ' + shots + ' 发</div>';
+      var t1 = rt.sec;
+      html += '<div class="sum" style="color:#8fa0b8">含准备走位 · 单人 <b style="color:#e8c46a">' + fmtT(t1) + '</b> · 2 人 ' + fmtT(t1 / 2) +
+        ' · 4 人 ' + fmtT(t1 / 4) + '</div><ol>';
       rt.breaks.forEach(function (b) {
         var nm;
         if (DEPLOY_MAP[b.piece.kind]) nm = DEPLOY_MAP[b.piece.kind].n;
@@ -915,7 +931,7 @@
             b.piece.kind === 'stairs' ? '楼梯' : b.piece.kind);
         }
         html += '<li><b>' + nm + '</b> ' + EXPL[b.w].short + '×' + b.shots +
-          ' · ' + b.sulfur.toLocaleString() + ' 硫</li>';
+          ' · ' + b.sulfur.toLocaleString() + ' 硫 · ' + fmtT(b.sec || 0) + '</li>';
       });
       html += '</ol>';
     }
@@ -923,6 +939,8 @@
     if (exN) html += '<div class="sum" style="color:#ff8d84;margin-top:4px">⚠ 这条进路会穿过 ' + exN + ' 座炮塔的射界</div>';
     card.innerHTML = html;
     card.classList.add('on');
+    var rb = document.getElementById('btnRoute');
+    if (rb) rb.classList.add('on');
   }
   // ---------------- 炮塔火力覆盖 ----------------
   var TURRET_RANGE = 30;
@@ -938,16 +956,54 @@
         if (p.l !== lv) continue;
         if (p.kind !== 'wall' && p.kind !== 'window' && p.kind !== 'door') continue;
         var rc = wallRect(p);
-        if (x > rc.x0 && x < rc.x1 && z > rc.z0 && z < rc.z1) return true;
+        if (x > rc.x0 - 0.12 && x < rc.x1 + 0.12 && z > rc.z0 - 0.12 && z < rc.z1 + 0.12) return true;
+      }
+    }
+    return false;
+  }
+  function floorCrossBlock(x0, y0, z0, x1, y1, z1) {
+    if (Math.abs(y1 - y0) < 0.02) return false;
+    var lo = Math.min(y0, y1), hi = Math.max(y0, y1);
+    for (var lv = Math.floor(lo / H); lv <= Math.ceil(hi / H); lv++) {
+      var yp = lv * H + 0.2;
+      if (yp < lo + 0.05 || yp > hi - 0.05) continue;
+      var t = (yp - y0) / (y1 - y0);
+      if (t <= 0.02 || t >= 0.98) continue;
+      var X = x0 + (x1 - x0) * t, Z = z0 + (z1 - z0) * t;
+      var gx = Math.floor(X / CELL), gz = Math.floor(Z / CELL);
+      if (at(cellKey(gx, gz, lv, 'floor')) || at(cellKey(gx, gz, lv, 'foundation'))) return true;
+    }
+    return false;
+  }
+  function blockedSeg3(x0, y0, z0, x1, y1, z1) {
+    if (floorCrossBlock(x0, y0, z0, x1, y1, z1)) return true;
+    var len = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+    var steps = Math.max(3, Math.ceil(len / 0.45));
+    var levels = {};
+    for (var i = 0; i < state.pieces.length; i++) {
+      var p = state.pieces[i];
+      if (p.kind !== 'wall' && p.kind !== 'window' && p.kind !== 'door') continue;
+      (levels[p.l] || (levels[p.l] = [])).push(p);
+    }
+    for (var s = 1; s < steps; s++) {
+      var t = s / steps;
+      var X = x0 + (x1 - x0) * t, Y = y0 + (y1 - y0) * t, Z = z0 + (z1 - z0) * t;
+      var lv = Math.floor(Y / H), ly = Y - lv * H;
+      var arr = levels[lv];
+      if (arr) {
+        for (var j = 0; j < arr.length; j++) {
+          var rc = wallRect(arr[j]);
+          if (X > rc.x0 - 0.12 && X < rc.x1 + 0.12 && Z > rc.z0 - 0.12 && Z < rc.z1 + 0.12) return true;
+        }
       }
     }
     return false;
   }
   function turretSees(t, x, z, l) {
-    if (t.l !== l) return false;             // 只判同层（跨层视线不做假判定）
     var cx = t.x * CELL + CELL / 2, cz = t.z * CELL + CELL / 2;
-    if (Math.hypot(x - cx, z - cz) > TURRET_RANGE) return false;
-    return !wallBlock(cx, cz, x, z, l);
+    var y0 = t.l * H + 1.2, y1 = l * H + 1.2;
+    if (Math.hypot(x - cx, z - cz, y1 - y0) > TURRET_RANGE) return false;
+    return !blockedSeg3(cx, y0, cz, x, y1, z);
   }
   function coverAt(x, z, l) {
     var hits = [];
@@ -985,7 +1041,7 @@
     var tc = state.pieces.filter(function (p) { return p.kind === 'tc'; })[0];
     var card = document.getElementById('routeCard');
     var html = '<span class="x" onclick="window.__h3d.fireOff()">✕</span><h4>炮塔火力覆盖</h4>';
-    html += '<div class="sum">' + ts.length + ' 座 · 射程 <b>' + TURRET_RANGE + 'm</b>（同层判定，墙会挡视线）</div>';
+    html += '<div class="sum">' + ts.length + ' 座 · 射程 <b>' + TURRET_RANGE + 'm</b>（墙和楼板会挡，可跨层）</div>';
     var rt = computeRoute();
     if (rt && rt.ok && rt.cells && rt.cells.length) {
       var expo = 0;
@@ -1002,7 +1058,7 @@
       var gx = tc.x * CELL + CELL / 2, gz = tc.z * CELL + CELL / 2, cov = coverAt(gx, gz, tc.l);
       html += cov.length
         ? '<div class="sum">领地柜同层被 <b>' + cov.length + '</b> 座炮塔看到</div>'
-        : '<div class="sum" style="color:#8fa0b8">领地柜不在任何炮塔同层射界内</div>';
+        : '<div class="sum" style="color:#8fa0b8">领地柜被墙或楼板挡住，不在射界内</div>';
     } else {
       html += '<div class="sum" style="color:#8fa0b8">还没放领地柜</div>';
     }
@@ -1015,6 +1071,13 @@
     card.classList.add('on');
     document.getElementById('btnFire').classList.add('on');
     toast(ts.length + ' 座炮塔射界已画出');
+  }
+  function setRaidMode(m) {
+    raidMode = m === 'fast' ? 'fast' : 'cheap';
+    clearRouteVisual();
+    var rt = computeRoute();
+    if (rt) drawRoute(rt);
+    toast(raidMode === 'fast' ? '按“省时间”算：优先用 C4' : '按“省硫磺”算：能用布袋就不用 C4');
   }
   function fireOff() {
     clearFire();
@@ -1687,6 +1750,13 @@
       };
     },
     tpl: function (k) { tplBuild(k); return state.pieces.length; },
+    raidMode: setRaidMode,
+    routeInfo: function () {
+      var rt = computeRoute();
+      if (!rt || !rt.ok) return null;
+      return { sulfur: rt.sulfur, sec: Math.round(rt.sec), breaks: rt.breaks.length, cells: rt.cells.length,
+        mode: raidMode, detail: rt.breaks.map(function (b) { return b.w + 'x' + b.shots; }) };
+    },
     tplList: function () { return TPL.map(function (t) { return t.k; }); },
     mirrorX: mirrorX, duplicate: duplicate,
     exposure: function () { var rt = computeRoute(); return rt && rt.ok ? routeExposure(rt.cells) : -1; },
