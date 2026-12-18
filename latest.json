@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.83",
-  "versionCode": 424,
-  "apkUrl": "https://aka.doubaocdn.com/s/fgvd9NBWUi",
-  "md5": "101e1bdf183a5fdea9c66a249a24c4b8",
-  "size": 40036572,
-  "note": "5.5.83 第二批体验第二版：3D 枪战新增键位自定义（摇杆大小、按钮大小、HUD 透明度，带恢复默认），变声器状态条点击直达 Shizuku 诊断；官网与全套清单同步 5.5.83；3D 枪战插件同步 1.5（键位自定义：摇杆/按钮大小、HUD 透明度，可恢复默认）。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.83.txt",
+  "version": "v5.5.84",
+  "versionCode": 425,
+  "apkUrl": "https://aka.doubaocdn.com/s/uW8CRKYiOU",
+  "md5": "0da19e002959a2593b4e5290ac28dfde",
+  "size": 40037720,
+  "note": "5.5.84 打开方式直达静默安装：下载页长按 APK → 打开方式 → IK工具箱，导入后自动走特权通道/Root 静默装，没有通道才退系统安装器，装完清理临时包；安装页顶部加了用法提示。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.84.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -87,9 +87,9 @@
       "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.24.0.txt"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/IK-5.5.83-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.83.txt",
-  "full": "https://aka.doubaocdn.com/s/fgvd9NBWUi",
+  "report": "https://3115703202.github.io/ik-tools/IK-5.5.84-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.84.txt",
+  "full": "https://aka.doubaocdn.com/s/uW8CRKYiOU",
   "updated": "2026-12-18",
-  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.83/IK-5.5.83.apk"
+  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.84/IK-5.5.84.apk"
 }

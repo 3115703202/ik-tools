@@ -123,6 +123,70 @@ public class InstallerActivity extends BaseActivity {
 
         setContentView(sv);
         refreshList();
+        handleIncoming(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIncoming(intent);
+    }
+
+    /** 从系统「打开方式 / 分享」进来：取 URI，导入后直接走静默安装，不再弹方式选择。 */
+    private void handleIncoming(Intent it) {
+        if (it == null) return;
+        String action = it.getAction();
+        if (!Intent.ACTION_VIEW.equals(action) && !Intent.ACTION_SEND.equals(action)) return;
+        Uri u = it.getData();
+        if (u == null) u = it.getParcelableExtra(Intent.EXTRA_STREAM);
+        if (u == null) return;
+        String name = displayName(u);
+        String low = name == null ? "" : name.toLowerCase(Locale.US);
+        boolean apk = low.endsWith(".apk");
+        if (!apk) {
+            String mime = it.getType();
+            apk = mime != null && mime.contains("android.package-archive");
+        }
+        if (!apk) {
+            append("收到 " + (name == null ? u.toString() : name) + "：不是 APK，压缩包请先解压再装");
+            toastLong("只处理 .apk；7z / zip 先解压");
+            return;
+        }
+        append("外部打开：" + (name == null ? "APK" : name) + "，准备静默安装");
+        DiagLog.mark("安装器", "外部打开", String.valueOf(name));
+        importUri(u, true);
+    }
+
+    private String displayName(Uri u) {
+        try (android.database.Cursor c = getContentResolver().query(u,
+                new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                String n = c.getString(0);
+                if (n != null && !n.isEmpty()) return n;
+            }
+        } catch (Throwable ignored) {
+        }
+        String p = u.getLastPathSegment();
+        return p == null ? null : p.substring(p.lastIndexOf('/') + 1);
+    }
+
+    /** 没有特权通道时按 Root → 普通安装逐级退，不静默失败 */
+    private void autoSilentInstall(final File apk) {
+        preflight(apk, () -> {
+            if (ShizukuManager.canSilentInstall()) {
+                append("检测到特权通道，直接静默安装");
+                silentByShizuku(apk);
+                return;
+            }
+            if (hasRoot()) {
+                append("检测到 Root，直接静默安装");
+                silentByRoot(apk);
+                return;
+            }
+            append("没有特权通道也没有 Root，改走系统安装器（会弹安装界面）");
+            normalInstall(apk);
+        });
     }
 
     private Button pill(String text, boolean primary) {
@@ -139,7 +203,7 @@ public class InstallerActivity extends BaseActivity {
         boolean shizuku = PrivChannel.authorized();
         boolean root = hasRoot();
         boolean auto = isInstallClickOn();
-        status.setText("特权通道：" + (shizuku
+        status.setText("从下载页长按 APK → 打开方式 → IK工具箱，可直接静默安装。\n特权通道：" + (shizuku
                         ? PrivChannel.statusText(this)
                         : (PrivChannel.installed(this) ? "已装未授权" : "未安装（核心 / Shizuku 任一）"))
                 + "　Root：" + (root ? "可用" : "无")
@@ -426,6 +490,7 @@ public class InstallerActivity extends BaseActivity {
                 DiagLog.mark("安装器", "Shizuku 结果", r.startsWith("成功") || r.contains("Success") ? "成功" : "失败");
                 if (r.startsWith("成功") || r.contains("Success")) {
                     P0.statePut(this, "安装器", "last_result", "成功 " + apk.getName());
+                    cleanupImported(apk);
                     Toast.makeText(this, "安装完成", Toast.LENGTH_SHORT).show();
                     refreshList();
                 } else {
@@ -469,6 +534,7 @@ public class InstallerActivity extends BaseActivity {
                 append(out);
                 DiagLog.mark("安装器", "Root 结果", out.contains("Success") || out.contains("成功") ? "成功" : "失败");
                 if (out.contains("Success") || out.contains("成功")) {
+                    cleanupImported(apk);
                     Toast.makeText(this, "安装完成", Toast.LENGTH_SHORT).show();
                     refreshList();
                 }
@@ -562,13 +628,15 @@ public class InstallerActivity extends BaseActivity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if ((req != 9001 && req != 9002) || res != RESULT_OK || data == null || data.getData() == null) return;
-        final Uri u = data.getData();
+        importUri(data.getData(), false);
+    }
+
+    /** 把外部 URI 复制成本地 APK，再交给安装流程；autoSilent=true 表示直接静默装 */
+    private void importUri(final Uri u, final boolean autoSilent) {
         // 复制 APK 可能几百 MB，放主线程会直接 ANR
         new Thread(() -> {
             File tmp = null;
             try {
-                // 放应用缓存：不污染公共下载目录，也不会被文件管理器/相册扫到；
-                // 安装完成后由 preflight/安装流程继续读取这个真实路径。
                 tmp = new File(getCacheDir(), "外部导入_" + System.currentTimeMillis() + ".apk");
                 try (java.io.InputStream in = getContentResolver().openInputStream(u);
                      java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
@@ -587,7 +655,8 @@ public class InstallerActivity extends BaseActivity {
                 ui.post(() -> {
                     if (destroyed) return;
                     append("已导入：" + info);
-                    chooseMethod(done);
+                    if (autoSilent) autoSilentInstall(done);
+                    else chooseMethod(done);
                     refreshList();
                 });
             } catch (Throwable t) {
@@ -598,6 +667,17 @@ public class InstallerActivity extends BaseActivity {
                         + "；请确认选的是 .apk 文件，而不是压缩包或改名文件"));
             }
         }, "apk-import").start();
+    }
+
+    /** 外部打开进来的临时包，装完就删，别在缓存里越堆越多 */
+    private void cleanupImported(File f) {
+        try {
+            if (f != null && f.getName().startsWith("外部导入_") && f.getParentFile() != null
+                    && f.getParentFile().getAbsolutePath().equals(getCacheDir().getAbsolutePath())) {
+                if (f.delete()) DiagLog.mark("安装器", "清理临时包", f.getName());
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private void cleanImportedApks() {
