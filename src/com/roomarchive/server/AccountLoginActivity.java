@@ -44,6 +44,24 @@ public class AccountLoginActivity extends BaseActivity {
 
     private String platform = "quark";
     private WebView web;
+
+    @Override protected void onPause() {
+        super.onPause();
+        if (web != null) { try { web.onPause(); } catch (Throwable ignored) {} }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (web != null) { try { web.onResume(); } catch (Throwable ignored) {} }
+    }
+
+    @Override protected void onDestroy() {
+        if (web != null) {
+            try { web.stopLoading(); web.loadUrl("about:blank"); web.destroy(); } catch (Throwable ignored) {}
+            web = null;
+        }
+        super.onDestroy();
+    }
     private TextView status;
     private Button saveBtn;
     private volatile boolean saving;

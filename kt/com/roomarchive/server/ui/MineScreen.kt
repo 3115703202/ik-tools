@@ -181,6 +181,21 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             }
         )
 
+        // 语言：壳层英文（导航 / 桌面分类 / 通用按钮 / 空态），切换后整页重建生效
+        var en by remember { mutableStateOf(com.roomarchive.server.I18n.isEn(ctx)) }
+        MineRow(
+            icon = Icons.Filled.Info,
+            label = "语言 / Language",
+            delayMs = 175,
+            sub = if (en) "English (shell) · 点一下切回中文" else "中文 · 点一下切英文界面",
+            onClick = {
+                val next = !en
+                com.roomarchive.server.I18n.setEn(ctx, next)
+                en = next
+                (ctx as? Activity)?.recreate()
+            }
+        )
+
         // 匿名使用统计：只上报工具 ID / 版本 / 时间，不读取已安装应用列表
         MineRow(
             icon = Icons.Filled.Lock,

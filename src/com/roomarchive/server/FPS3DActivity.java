@@ -10,7 +10,10 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.app.ActivityManager;
 import android.os.BatteryManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Surface;
@@ -46,6 +49,15 @@ public class FPS3DActivity extends BaseActivity {
     private GyroBridge gyro;
     private LanBridge lan;
     private boolean loadErrorShown = false;
+    /** 温度轮询：每 20 秒读一次机身温度，分级推给页面做降档（原来只在 onResume 查一次）。 */
+    private final Handler thermalH = new Handler(Looper.getMainLooper());
+    private int thermalRunnableLevel = -1;
+    private final Runnable thermalTick = new Runnable() {
+        @Override public void run() {
+            pushThermal();
+            thermalH.postDelayed(this, 20000);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle s) {
@@ -97,6 +109,9 @@ public class FPS3DActivity extends BaseActivity {
                     if (!cb.isEmpty()) {
                         view.evaluateJavascript("window.IK_CLOUD_BASE=" + org.json.JSONObject.quote(cb), null);
                     }
+                    // 设备分级：把真实 RAM / 核数 / 像素密度推给页面，WebView 里的 navigator 常缺这些
+                    view.evaluateJavascript("window.IKDeviceInfo&&IKDeviceInfo(" + deviceInfoJson() + ")", null);
+                    view.evaluateJavascript("window.IKThermal&&IKThermal(0,0)", null);
                 }
             }
 
@@ -168,6 +183,7 @@ public class FPS3DActivity extends BaseActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        thermalH.removeCallbacks(thermalTick);
         if (gyro != null) gyro.pause();
         if (wv != null) {
             // 切到后台先让游戏暂停，回来不会已经被打死
@@ -186,6 +202,63 @@ public class FPS3DActivity extends BaseActivity {
             wv.resumeTimers();
         }
         checkThermal();
+        thermalH.removeCallbacks(thermalTick);
+        thermalH.postDelayed(thermalTick, 12000);
+    }
+
+    /** 真实硬件信息：RAM(GB) / 逻辑核数 / 像素密度 / 屏幕尺寸，页面据此定档位。 */
+    private String deviceInfoJson() {
+        float ramGB = 0f;
+        boolean low = false;
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            if (am != null) {
+                ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                ramGB = mi.totalMem / 1073741824f;
+                low = mi.lowMemory;
+            }
+        } catch (Throwable ignored) {}
+        int cores = Runtime.getRuntime().availableProcessors();
+        float dpr = getResources().getDisplayMetrics().density;
+        int wdp = getResources().getConfiguration().screenWidthDp;
+        int hdp = getResources().getConfiguration().screenHeightDp;
+        return "{\"ramGB\":" + String.format(Locale.US, "%.1f", ramGB)
+                + ",\"cores\":" + cores
+                + ",\"dpr\":" + String.format(Locale.US, "%.2f", dpr)
+                + ",\"w\":" + wdp + ",\"h\":" + hdp
+                + ",\"low\":" + low + "}";
+    }
+
+    /** 每 20 秒一次：温度 0–3 级推给页面，级别变了页面才真正改像素比，避免反复重排。 */
+    private void pushThermal() {
+        if (wv == null) return;
+        try {
+            Intent it = registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (it == null) return;
+            int deci = it.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
+            int level = it.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+            int scale = it.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+            int plugged = it.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
+            int pct = scale > 0 ? Math.round(level * 100f / scale) : 100;
+            int lv = thermalLevel(deci, pct, plugged);
+            thermalRunnableLevel = lv;
+            // 级别没变也推一次：页面按当前温度刷新读数，只有级别变化才真正改像素比
+            wv.evaluateJavascript("window.IKThermal&&IKThermal(" + lv + ","
+                    + (deci > 0 ? String.format(Locale.US, "%.1f", deci / 10f) : "0") + ")", null);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 温度分级：<38 正常 0，38–41 温热 1，41–43.5 偏热 2，≥43.5 过热 3；低电量无充电至少 2 级。 */
+    private static int thermalLevel(int deciC, int pct, int plugged) {
+        int lv;
+        if (deciC <= 0) lv = 0;
+        else if (deciC < 380) lv = 0;
+        else if (deciC < 410) lv = 1;
+        else if (deciC < 435) lv = 2;
+        else lv = 3;
+        if (pct <= 15 && plugged == 0) lv = Math.max(lv, 2);
+        return lv;
     }
 
     /** 温度过高或低电量时自动降画质，避免掉帧、发烫、突然关机 */
@@ -241,6 +314,7 @@ public class FPS3DActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        thermalH.removeCallbacks(thermalTick);
         if (gyro != null) gyro.close();
         if (lan != null) lan.close();
         if (wv != null) {

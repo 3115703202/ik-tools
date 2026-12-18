@@ -462,6 +462,9 @@ public class Tools {
         try {
             int h = Math.max(v.getMinimumHeight(), dp(v.getContext(), 48));
             v.setMinimumHeight(h);
+            // 宽度也要够 48dp：之前只补高度，图标按钮（24dp 方块）横向依然点不准
+            int w = Math.max(v.getMinimumWidth(), dp(v.getContext(), 48));
+            v.setMinimumWidth(w);
             if (v.getLayoutParams() != null && v.getLayoutParams().height > 0
                     && v.getLayoutParams().height < h) {
                 v.getLayoutParams().height = h;

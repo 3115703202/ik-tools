@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# 插件独立 CI：校验 → CDN 探活 → 清单改版重签 → 说明落盘 → git 推送 → GitHub Release →（可选）飞书 111
+# 用法：
+#   tools/release-plugin.sh fps IK插件-fps-1.6.zip 1.6 --url https://aka.doubaocdn.com/s/xxxx \
+#       --name "3D 枪战" --desc "..." --notes notes-fps-1.6.md --feishu
+# 参数：
+#   --url URL         CDN 下载地址（真发必填；--dry-run 可省）
+#   --mirror URL      备用地址（可选，写 url2）
+#   --name / --desc   清单里的展示名与一句话描述（不填则沿用旧值）
+#   --min-app N       minApp（默认沿用旧值/350）
+#   --notes FILE      发布说明 Markdown，落为 release-<id>-<ver>.txt 并作为 Release 正文
+#   --no-bump         不递增 catalogVersion
+#   --no-release      不建 GitHub Release（只提交清单）
+#   --feishu          同步飞书 111 文件夹（上传 zip + 清单/公告），旧件同 id 保留上一版
+#   --dry-run         只做本地校验，不改任何文件、不推送
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+ID="${1:-}"; ZIP="${2:-}"; VER="${3:-}"
+shift 3 2>/dev/null || true
+
+NAME=""; DESC=""; NOTES=""; URL=""; MIRROR=""; MINAPP=""
+BUMP="--bump"; RELEASE=1; FEISHU=0; DRY=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --url) URL="$2"; shift 2;;
+    --mirror) MIRROR="$2"; shift 2;;
+    --name) NAME="$2"; shift 2;;
+    --desc) DESC="$2"; shift 2;;
+    --min-app) MINAPP="$2"; shift 2;;
+    --notes) NOTES="$2"; shift 2;;
+    --no-bump) BUMP=""; shift;;
+    --no-release) RELEASE=0; shift;;
+    --feishu) FEISHU=1; shift;;
+    --dry-run) DRY=1; shift;;
+    *) echo "未知参数：$1" >&2; exit 2;;
+  esac
+done
+
+die() { echo "✗ $*" >&2; exit 1; }
+ok()  { echo "✓ $*"; }
+say() { echo "· $*"; }
+
+[ -n "$ID" ] && [ -n "$ZIP" ] && [ -n "$VER" ] || die "用法：release-plugin.sh <id> <zip> <version> [--url ...]"
+[ -f "$ZIP" ] || die "找不到 zip：$ZIP"
+command -v python3 >/dev/null || die "缺 python3"
+PY="$ROOT/tools/plugin_catalog.py"
+
+echo "== 1/7 包体校验 =="
+python3 - "$ZIP" "$VER" "$ID" <<'PY'
+import sys, zipfile, hashlib, re, json
+z, ver, pid = sys.argv[1], sys.argv[2], sys.argv[3]
+try:
+    zf = zipfile.ZipFile(z)
+    names = zf.namelist()
+    bad = zf.testzip()
+    if bad:
+        sys.exit("zip 损坏：%s" % bad)
+except zipfile.BadZipFile:
+    sys.exit("不是合法 zip：%s" % z)
+if not names:
+    sys.exit("zip 为空")
+if any(n.startswith("/") or ".." in n.split("/") for n in names):
+    sys.exit("zip 内含越界路径")
+h = hashlib.md5()
+size = 0
+with open(z, "rb") as f:
+    while True:
+        b = f.read(1 << 20)
+        if not b:
+            break
+        size += len(b)
+        h.update(b)
+print(json.dumps({"md5": h.hexdigest(), "size": size, "files": len(names), "first": names[:3]},
+                 ensure_ascii=False))
+PY
+BODY_MD5=$(python3 -c "
+import hashlib,sys
+h=hashlib.md5(); n=0
+f=open(sys.argv[1],'rb')
+while True:
+    b=f.read(1<<20)
+    if not b: break
+    n+=len(b); h.update(b)
+print(h.hexdigest(), n)
+" "$ZIP")
+MD5=$(echo "$BODY_MD5" | awk '{print $1}')
+SIZE=$(echo "$BODY_MD5" | awk '{print $2}')
+ok "MD5=$MD5  大小=$SIZE"
+
+echo "== 2/7 CDN 探活 =="
+if [ -z "$URL" ]; then
+  if [ "$DRY" = "1" ]; then
+    say "dry-run 跳过探活（未给 --url）"
+  else
+    die "缺 --url：先把 zip 传到 CDN（豆包文件上传），再带地址重跑"
+  fi
+else
+  CODE=$(curl -sS -o /dev/null -w '%{http_code}' -L --max-time 25 "$URL" || echo 000)
+  [ "$CODE" = "200" ] || die "CDN 探活失败 HTTP $CODE  $URL"
+  REMOTE=$(curl -sS -L --max-time 60 "$URL" | wc -c | tr -d ' ')
+  [ "$REMOTE" = "$SIZE" ] || die "远程长度 $REMOTE ≠ 本地 $SIZE，疑似传到一半或缓存了旧包"
+  ok "CDN 200，字节一致（$REMOTE）"
+fi
+
+echo "== 3/7 清单改版并重签 =="
+ARGS=(set --id "$ID" --version "$VER" --md5 "$MD5" --size "$SIZE" --generated "$(date +%F)")
+[ -n "$URL" ] && ARGS+=(--url "$URL")
+[ -n "$MIRROR" ] && ARGS+=(--mirror "$MIRROR")
+[ -n "$NAME" ] && ARGS+=(--name "$NAME")
+[ -n "$DESC" ] && ARGS+=(--desc "$DESC")
+[ -n "$MINAPP" ] && ARGS+=(--min-app "$MINAPP")
+[ -n "$NOTES" ] && ARGS+=(--notes "https://3115703202.github.io/ik-tools/release-$ID-$VER.txt")
+[ -n "$BUMP" ] && ARGS+=("$BUMP")
+if [ "$DRY" = "1" ]; then
+  cp plugins.json /tmp/plugins.json.bak.$$
+  python3 "$PY" "${ARGS[@]}" | tee /tmp/catalog-set.out
+  python3 "$PY" verify | tail -1
+  mv /tmp/plugins.json.bak.$$ plugins.json
+  say "dry-run 已还原 plugins.json"
+else
+  python3 "$PY" "${ARGS[@]}" | tee /tmp/catalog-set.out
+  python3 "$PY" verify | tail -1
+  ok "清单签名校验通过"
+fi
+CATVER=$(python3 "$PY" catver)
+
+echo "== 4/7 发布说明 =="
+NOTEFILE="release-$ID-$VER.txt"
+[ "$DRY" = "1" ] && NOTEFILE="/tmp/release-$ID-$VER.txt"
+if [ -n "$NOTES" ]; then
+  cp "$NOTES" "$NOTEFILE"; ok "写入 $NOTEFILE（来自 $NOTES）"
+else
+  printf '%s %s 插件更新\n\n- 版本：%s\n- 大小：%s 字节\n- MD5：%s\n- 下载：%s\n' \
+    "$ID" "$VER" "$VER" "$SIZE" "$MD5" "${URL:-<待填>}" > "$NOTEFILE"
+  say "未给 --notes，已生成模板 $NOTEFILE"
+fi
+
+echo "== 5/7 归档 zip 进仓库 =="
+LOCAL_COPY="IK插件-$ID-$VER.zip"
+[ "$DRY" = "1" ] && LOCAL_COPY="/tmp/IK插件-$ID-$VER.zip"
+[ "$ZIP" = "$LOCAL_COPY" ] || cp -f "$ZIP" "$LOCAL_COPY"
+ok "$LOCAL_COPY"
+
+echo "== 6/7 git 提交与推送 =="
+if [ "$DRY" = "1" ]; then
+  say "dry-run 跳过提交"
+else
+  git add plugins.json "release-$ID-$VER.txt" "$LOCAL_COPY"
+  git commit -q -m "plugin $ID $VER: catalog $CATVER" || say "无改动可提交"
+  git push -q origin HEAD || die "git push 失败"
+  ok "已推送 $(git rev-parse --short HEAD)"
+fi
+
+echo "== 7/7 GitHub Release =="
+if [ "$RELEASE" = "1" ] && [ "$DRY" != "1" ]; then
+  if gh release view "$ID-$VER" >/dev/null 2>&1; then
+    say "Release $ID-$VER 已存在，跳过"
+  else
+    gh release create "$ID-$VER" "$LOCAL_COPY" --title "$ID $VER" --notes-file "$NOTEFILE" >/dev/null
+    ok "Release $ID-$VER 已创建"
+  fi
+elif [ "$DRY" = "1" ]; then
+  say "dry-run 跳过 Release"
+fi
+
+echo "== 收尾：飞书 111 =="
+if [ "$FEISHU" = "1" ] && [ "$DRY" != "1" ]; then
+  if command -v lark-cli >/dev/null 2>&1; then
+    say "lark-cli 可用，执行上传（失败请手动补传）"
+    lark-cli drive +upload --folder-token EMNufKgQBl6dB0d18UMcfC1Mnxh --file "$LOCAL_COPY" || say "上传失败，请手动补传"
+  else
+    say "本机无 lark-cli，跳过；需要时手动上传 $LOCAL_COPY 到 111"
+  fi
+fi
+
+echo
+echo "──────────────────────────────"
+echo "插件发布完成：$ID $VER"
+echo "  catalogVersion : $CATVER"
+echo "  size / md5     : $SIZE / $MD5"
+echo "  url            : ${URL:-<未填>}"
+echo "  下一步          : 官网日志补一条、必要时同步 APK 侧 minApp"

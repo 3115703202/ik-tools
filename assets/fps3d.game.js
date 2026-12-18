@@ -30,6 +30,7 @@ var burstN = 0, lastShotPrev = 0;   // 连发计数，用于后坐力递减
 var moveFS = 0, moveRS = 0;         // 平滑后的移动输入
 var landPunch = 0;                  // 落地镜头下沉
 var spawnTimers = [], corpses = [], particles = [], quality = 1;
+var fpsLowN = 0, fpsHighN = 0;      // 动态分辨率滞回：连续掉帧/连续富余才调档
 var muzzleTimeout = null;
 var GUN_BASE_Y = -0.19, GUN_BASE_Z = -0.62;
 var audioCtx = null;
@@ -128,7 +129,21 @@ function init(){
     else if (devMem <= 4 || cores <= 6) prCap = 1.55;
   } catch(e) {}
   window.__PR_CAP = prCap;
-  renderer.setPixelRatio(Math.min(dpr, prCap));
+  // 设备分级（0 低 / 1 中 / 2 高）：先按 WebView 自报硬件估一档，
+  // 安卓端 onPageFinished 会用真实 RAM、核数覆盖（WebView 里 navigator 信息经常缺）
+  window.__TIER = 1;
+  window.__TIER_RES = 0.92;
+  window.__THERMAL = 0;
+  window.__PR_NOW = Math.min(dpr, prCap);
+  function fpsTierApply(level) {
+    window.__TIER = level;
+    var cap = level >= 2 ? 1.75 : (level === 1 ? 1.5 : 1.2);
+    window.__PR_CAP = Math.min(window.__PR_CAP || cap, cap);
+    window.__TIER_RES = level >= 2 ? 1.0 : (level === 1 ? 0.92 : 0.8);
+  }
+  fpsTierApply(prCap >= 1.75 ? 2 : (prCap >= 1.5 ? 1 : 0));
+
+  renderer.setPixelRatio(Math.min(dpr, window.__PR_CAP));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = false;
   document.body.insertBefore(renderer.domElement, document.body.firstChild);
@@ -900,6 +915,73 @@ function onResize(){
   renderer.setSize(innerWidth, innerHeight);
 }
 window.IKResize = onResize;
+
+/* ---------- v5.5.86 性能层：设备分级 / 动态分辨率 / 温度降档 ---------- */
+// 真正生效的像素比 = min(dpr, 设备上限) × 档位系数 × 用户画质 × 动态系数 × 温度系数
+function fpsApplyPR() {
+  try {
+    if (!renderer) return;
+    var dpr = devicePixelRatio || 1;
+    var userRes = 1.0;
+    if (typeof V55 !== 'undefined' && V55.s) userRes = Math.max(0.5, Math.min(1.0, +V55.s.res || 1.0));
+    var thermal = [1, 0.94, 0.84, 0.72][Math.max(0, Math.min(3, window.__THERMAL | 0))] || 1;
+    var cap = Math.min(dpr, window.__PR_CAP || 1.75);
+    var base = cap * (window.__TIER_RES || 1) * userRes;
+    var pr = base * quality * thermal;
+    // 下限：再卡也不能低于像素比 0.5，否则画面糊成一片
+    pr = Math.max(0.5, Math.min(cap, pr));
+    renderer.setPixelRatio(pr);
+    renderer.setSize(innerWidth, innerHeight);
+    window.__PR_NOW = pr;
+  } catch (e) {}
+}
+window.fpsApplyPR = fpsApplyPR;
+
+// 安卓侧把真实硬件推过来：{ramGB, cores, dpr, w, h, low}
+window.IKDeviceInfo = function (json) {
+  try {
+    var o = typeof json === 'string' ? JSON.parse(json) : (json || {});
+    var ram = +o.ramGB || 0, cores = +o.cores || 0;
+    var lv;
+    if (ram > 0) {
+      if (ram >= 7 && cores >= 8) lv = 2;
+      else if (ram >= 4 && cores >= 5) lv = 1;
+      else lv = 0;
+    } else {
+      lv = cores >= 8 ? 2 : (cores >= 5 ? 1 : 0);
+    }
+    if (o.low) lv = Math.min(lv, 0);
+    window.__TIER = lv;
+    window.__PR_CAP = lv >= 2 ? 1.75 : (lv === 1 ? 1.5 : 1.2);
+    window.__TIER_RES = lv >= 2 ? 1.0 : (lv === 1 ? 0.92 : 0.8);
+    fpsApplyPR();
+    window.__DEV = { ramGB: ram, cores: cores, tier: lv };
+    return lv;
+  } catch (e) { return -1; }
+};
+
+// 安卓侧每 20 秒推一次机身温度：0 正常 / 1 温热 / 2 偏热 / 3 过热
+window.IKThermal = function (level, tempC) {
+  try {
+    var lv = Math.max(0, Math.min(3, parseInt(level, 10) || 0));
+    var changed = lv !== (window.__THERMAL | 0);
+    window.__THERMAL = lv;
+    if (lv >= 2) {
+      try { if (typeof V55 !== 'undefined' && V55.s) V55.s.shadow = false; } catch (e) {}
+    }
+    if (changed) fpsApplyPR();
+    if (changed) {
+      var t = tempC ? (' ' + tempC + '℃') : '';
+      var txt = lv >= 3 ? ('机身' + t + ' 过热，已切最低画质')
+              : lv === 2 ? ('机身偏热' + t + '，已降分辨率')
+              : lv === 1 ? ('机身温热' + t + '，轻降载')
+              : '温度回落，画质回升';
+      try { v55Banner(txt, lv >= 2 ? '#fbbf24' : '#7dd3fc'); } catch (e) {}
+    }
+    return lv;
+  } catch (e) { return -1; }
+};
+
 
 // 桌面 / OTG 键鼠：WebView 里也能用鼠标转向、左键射击、R 换弹
 function setupDesktopControls(){
@@ -1723,18 +1805,23 @@ function loop(){
     }
   }
 
-  // 动态分辨率：连续掉帧就降采样，优先保证流畅
+  // 动态分辨率（滞回）：连续两窗掉帧才降，连续三窗富余才升，避免来回抖
   fpsAcc += dt; fpsN++;
   if (fpsAcc >= 1.2){
     var fps = fpsN / fpsAcc;
-    if (fps < 42 && quality > 0.72){
-      quality = Math.max(0.72, quality - 0.14);
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, window.__PR_CAP || 1.55) * quality);
-    } else if (fps > 56 && quality < 1.0){
-      quality = Math.min(1.0, quality + 0.08);
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, window.__PR_CAP || 1.55) * quality);
-    }
     fpsAcc = 0; fpsN = 0;
+    if (fps < 42){ fpsLowN++; fpsHighN = 0; }
+    else if (fps > 55){ fpsHighN++; fpsLowN = 0; }
+    else { fpsLowN = 0; fpsHighN = 0; }
+    if (fpsLowN >= 2 && quality > 0.6){
+      quality = Math.max(0.6, quality - 0.12);
+      fpsLowN = 0;
+      fpsApplyPR();
+    } else if (fpsHighN >= 3 && quality < 1.0){
+      quality = Math.min(1.0, quality + 0.06);
+      fpsHighN = 0;
+      fpsApplyPR();
+    }
   }
 
   var rz = 0;
@@ -2950,7 +3037,8 @@ function resetRun(){
   firing = false; shake = 0; lastShot = 0; keys = {}; viewKickX = 0; viewKickY = 0;
   joyId = null; lookId = null; moveF = 0; moveR = 0;
   var st = document.getElementById('stick'); if (st){ st.style.left = '38px'; st.style.top = '38px'; }
-  enemyNearDamageAcc = 0; fpsAcc = 0; fpsN = 0; quality = 1; invulnT = 0;
+  enemyNearDamageAcc = 0; fpsAcc = 0; fpsN = 0; quality = 1; fpsLowN = 0; fpsHighN = 0; invulnT = 0;
+  try { fpsApplyPR(); } catch (e) {}
   if (reloadTimeout){ clearTimeout(reloadTimeout); reloadTimeout = null; }
   if (renderer) renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
   if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
@@ -3581,9 +3669,9 @@ v55Load();
 /* ---------- 画质 / 性能 ---------- */
 function v55ApplyGraphics() {
   try {
-    var dpr = Math.min(devicePixelRatio || 1, 1.75);
     if (renderer) {
-      renderer.setPixelRatio(dpr * V55.s.res);
+      // 统一走分级+动态+温度算法，用户画质只作为其中一个乘数
+      fpsApplyPR();
       renderer.shadowMap.enabled = !!V55.s.shadow;
       if (V55.s.shadow) {
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -3599,8 +3687,11 @@ function v55ApplyGraphics() {
           if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
         });
         if (hemiRef) hemiRef.intensity = 0.7;
-      } else if (sunRef) {
-        sunRef.castShadow = false;
+      } else {
+        if (sunRef) sunRef.castShadow = false;
+        scene.traverse(function (o) {
+          if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; }
+        });
       }
     }
     if (scene) {
@@ -3636,6 +3727,17 @@ function v55Crosshair() {
   ch.style.transform = 'translate(-50%,-50%) scale(' + sz + ')';
 }
 
+function v55TierText() {
+  var e = document.getElementById('v55tier');
+  if (!e) return;
+  var lv = window.__TIER | 0;
+  var name = lv >= 2 ? '高' : (lv === 1 ? '中' : '低');
+  var th = window.__THERMAL | 0;
+  var thTxt = th >= 3 ? '过热' : (th === 2 ? '偏热' : (th === 1 ? '温热' : '正常'));
+  var pr = window.__PR_NOW ? window.__PR_NOW.toFixed(2) : '1.00';
+  e.textContent = name + ' 档 · 像素比 ' + pr + ' · 温度' + thTxt;
+}
+
 /* ---------- 设置面板 ---------- */
 function v55BuildSettings() {
   var card = document.querySelector('#start .settingcard');
@@ -3645,6 +3747,7 @@ function v55BuildSettings() {
   box.innerHTML =
     '<div class="shead" style="margin-top:14px"><span>画面与性能</span><em>自动保存</em></div>' +
     '<div class="row"><span>画质档</span><select id="v55res"><option value="0.7">流畅 0.7</option><option value="0.85">均衡 0.85</option><option value="1">清晰 1.0</option></select></div>' +
+    '<div class="row"><span>设备分级</span><em id="v55tier" style="opacity:.75;font-size:11px">自动</em></div>' +
     '<div class="row"><span>帧率上限</span><select id="v55fps"><option value="0">跟随屏幕</option><option value="60">60</option><option value="90">90</option><option value="120">120</option></select></div>' +
     '<div class="row"><label><input type="checkbox" id="v55shadow"> 阴影</label><label><input type="checkbox" id="v55fog"> 远景雾</label></div>' +
     '<div class="row"><span>HUD 缩放</span><input id="v55hud" type="range" min="0.8" max="1.3" step="0.05"><span id="v55hudv">1.0</span></div>' +
@@ -3660,6 +3763,10 @@ function v55BuildSettings() {
     '<div class="row"><span>辅助瞄准</span><input id="v55assist" type="range" min="0" max="0.6" step="0.05"><span id="v55assistv">0.32</span></div>' +
     '<div class="row"><span id="v55rec"></span></div>';
   card.appendChild(box);
+  v55TierText();
+  setInterval(function () {
+    if (document.getElementById('v55tier')) v55TierText();
+  }, 1500);
 
   function bind(id, key, isCheck, isNum) {
     var e = v55el(id);
@@ -4486,10 +4593,12 @@ function v55Tutorial() {
 window.IKPerf = function (level, why) {
   try {
     if (level !== 'low') return;
-    V55.s.quality = 0;
-    V55.s.shadows = false;
+    V55.s.shadow = false;
+    V55.s.fog = false;
     V55.s.fps = Math.min(V55.s.fps || 60, 45);
+    window.__THERMAL = Math.max(window.__THERMAL | 0, 2);
     v55ApplyGraphics();
+    fpsApplyPR();
     v55Banner((why || '性能模式') + '，已自动降画质', '#fbbf24');
     v55Save();
   } catch (e) {}

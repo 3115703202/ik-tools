@@ -264,6 +264,9 @@ public class AboutActivity extends BaseActivity {
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
 
         card.addView(groupTitle("最新"));
+        card.addView(timelineRow(accent, "v5.5.86", "第三批·长线与性能收尾：3D 枪战接设备分级（安卓把真实 RAM/核数推给页面定档）、每 20 秒温度轮询按 0–3 级降分辨率与阴影、动态分辨率改双窗迟滞不再来回抖，设置页实时显示档位/像素比/温度；浏览器、网盘网页、网页应用、快件查询、失空、登录等页面统一接管 WebView 生命周期，切后台停渲染与定时器、销毁时释放，后台不再空转；无障碍补 48dp 最小触控宽、图标按钮与卡片的朗读文案、选中态朗读；新增英文壳层与「我的 → 语言」切换；开发者后台加 12 分钟会话超时、失败锁定指数升级、操作记录与一键回滚上一版；新增 tools/release-plugin.sh 一条命令发插件。版本 5.5.86 / 427。\n"));
+        card.addView(timelineRow(accent, "v5.5.85", "第二批收尾·桌面检索层：功能桌面加分类 tab（按注册顺序生成，含全部）、拼音全拼与首字母搜索、结果计数、空态三态，最近使用上限 8 条可置顶可清空。版本 5.5.85 / 426。\n"));
+        card.addView(timelineRow(accent, "v5.5.84", "文件管理长按 APK 选「IK工具箱」即可直达静默安装：注册 ACTION_VIEW / ACTION_SEND / octet-stream 四条入口，Shizuku 或核心 → Root → 系统安装器逐级回落，装完自动清理外部导入临时包；压缩包提示先解压。版本 5.5.84 / 425。\n"));
         card.addView(timelineRow(accent, "v5.5.79", "3D 壁纸姿态低通平滑并定期回正原始矩阵，减少传感器抖动造成的画面跳变；自定义图片按屏幕比例对齐，背景与三维面片错位修复；背景渐变着色器缓存复用，导入图片临时位图及时释放；安装器启动清理旧外部导入临时 APK。保留 5.5.78 图片 3D 壁纸、公告字段兼容和第三方 APK 静默安装修复。版本 5.5.79 / 420。\n"));
         card.addView(timelineRow(accent, "v5.5.74", "「我的」页新增开发者入口：口令校验通过后集中打开世界大战、3D 枪战、魔方还原器、失控进化房型库、浏览器和网页转应用；复用既有功能注册表启动链路，不申请 root、不刷模块。版本 5.5.74 / 415。\n"));
         card.addView(timelineRow(accent, "v5.5.47", "黑客系统 3.2：新增 12 条剧本命令（recon、portmap、sniff、inject、vault、crack、ghost、traceback、report、lab、wipe、proxy），并把模拟 Shell 扩到 70 余条 Linux 仿真指令，覆盖系统信息、假文件系统检查、哈希/十六进制、文本处理、归档、DNS/路由/抓包、会话与进程、服务/日志、密码工具、挂载与密钥等；全部只返回本地假回显，不联网、不读真实设备、不执行系统命令。新增 /opt/lab 靶场假文件与 /etc/hosts、resolv.conf、sshd_config、crontab、syslog、bash_history 等演示数据；横屏命令面板与 Tab 补全同步收录新命令。版本 5.5.47 / 388。\n"));
