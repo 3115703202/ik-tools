@@ -352,7 +352,29 @@
         <activity android:name=".ExpressActivity" android:exported="false" />
         <activity android:name=".ScreenRecordActivity" android:exported="false" />
         <activity android:name=".AutoClickActivity" android:exported="false" />
-        <activity android:name=".InstallerActivity" android:exported="false" />
+        <!-- 系统「打开方式」入口：在文件管理器/浏览器里选 IK工具箱，直接进静默安装 -->
+        <activity android:name=".InstallerActivity" android:exported="true"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="false">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
+                <data android:scheme="file" android:mimeType="application/vnd.android.package-archive" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.android.package-archive" />
+            </intent-filter>
+            <!-- 部分文件管理器只报 octet-stream，用 .apk 后缀兜一层 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="*/*" android:pathPattern=".*\\.apk" />
+                <data android:scheme="file" android:mimeType="*/*" android:pathPattern=".*\\.apk" />
+            </intent-filter>
+        </activity>
         <activity android:name=".SkinActivity" android:exported="false" />
         <service android:name=".ScreenRecordActivity$RecorderService" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <activity android:name=".QRCodeActivity" android:exported="false" />
