@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.84",
-  "versionCode": 425,
-  "apkUrl": "https://aka.doubaocdn.com/s/uW8CRKYiOU",
-  "md5": "0da19e002959a2593b4e5290ac28dfde",
-  "size": 40037720,
-  "note": "5.5.84 打开方式直达静默安装：下载页长按 APK → 打开方式 → IK工具箱，导入后自动走特权通道/Root 静默装，没有通道才退系统安装器，装完清理临时包；安装页顶部加了用法提示。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.84.txt",
+  "version": "v5.5.85",
+  "versionCode": 426,
+  "apkUrl": "https://aka.doubaocdn.com/s/y0btx3MTO9",
+  "md5": "f17b96e6822de03f96ac121813c67947",
+  "size": 40041124,
+  "note": "5.5.85 第二批收尾（首页）：桌面页加分类 tab、拼音搜索（bianse / mf 都能搜到）、结果计数、空态三态与「清空搜索」，最近使用支持长按置顶和一键清空。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.85.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -87,9 +87,9 @@
       "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.24.0.txt"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/IK-5.5.84-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.84.txt",
-  "full": "https://aka.doubaocdn.com/s/uW8CRKYiOU",
+  "report": "https://3115703202.github.io/ik-tools/IK-5.5.85-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.85.txt",
+  "full": "https://aka.doubaocdn.com/s/y0btx3MTO9",
   "updated": "2026-12-18",
-  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.84/IK-5.5.84.apk"
+  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.85/IK-5.5.85.apk"
 }
