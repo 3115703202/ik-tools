@@ -50,7 +50,7 @@
   var DEPLOY = [
     { k: 'tc',     n: '领地柜', i: '▣', hp: 250,  color: 0x8a6a3a, note: '炸家目标' },
     { k: 'box',    n: '箱子',   i: '▤', hp: 250,  color: 0xa0723c, note: '战利品' },
-    { k: 'turret', n: '炮塔',   i: '◉', hp: 1000, color: 0x6f7a88, note: '12m 射程' },
+    { k: 'turret', n: '炮塔',   i: '◉', hp: 1000, color: 0x6f7a88, note: '30m 射程', range: 30 },
     { k: 'trap',   n: '地雷',   i: '◈', hp: 100,  color: 0x5a6270, note: '地面' }
   ];
   var DEPLOY_MAP = {};
@@ -282,7 +282,7 @@
     p.key = keyOf(p);
     if (state.index[p.key]) return null;
     var dep = DEPLOY_MAP[p.kind];
-    p.hp = p.hpMax = dep ? dep.hp : GRADES[p.g].hp;
+    p.hp = p.hpMax = dep ? dep.hp : (p.kind === 'door' ? 250 : GRADES[p.g].hp);
     var pos = posOf(p);
     var mesh = new THREE.Mesh(geoOf(p.kind, p.t), dep ? matDeploy(p.kind) : matOf(p.g));
     mesh.position.set(pos.x, pos.y, pos.z);
@@ -729,20 +729,21 @@
       var bc = blastCost(tgt);
       return { cost: bc.sulfur, breaks: [{ key: tgt.key, piece: tgt, w: bc.weapon, shots: bc.shots, sulfur: bc.sulfur }] };
     }
-    var keys = [];
-    if (dx === 1) keys = [wallKey(a.x, a.z, a.l, 1), wallKey(b.x, b.z, b.l, 3)];
-    else if (dx === -1) keys = [wallKey(a.x, a.z, a.l, 3), wallKey(b.x, b.z, b.l, 1)];
-    else if (dz === 1) keys = [wallKey(a.x, a.z, a.l, 2), wallKey(b.x, b.z, b.l, 0)];
-    else if (dz === -1) keys = [wallKey(a.x, a.z, a.l, 0), wallKey(b.x, b.z, b.l, 2)];
+    var sides = [];
+    if (dx === 1) sides = [[a.x, a.z, a.l, 1], [b.x, b.z, b.l, 3]];
+    else if (dx === -1) sides = [[a.x, a.z, a.l, 3], [b.x, b.z, b.l, 1]];
+    else if (dz === 1) sides = [[a.x, a.z, a.l, 2], [b.x, b.z, b.l, 0]];
+    else if (dz === -1) sides = [[a.x, a.z, a.l, 0], [b.x, b.z, b.l, 2]];
     var total = 0, list = [];
-    keys.forEach(function (k) {
-      var p = at(k);
+    sides.forEach(function (q) {
+      var dr = at(doorKey(q[0], q[1], q[2], q[3]));
+      var wl = at(wallKey(q[0], q[1], q[2], q[3]));
+      var p = dr || wl;                       // 有门扇先算门扇（门框只是洞）
       if (!p) return;
-      if (p.kind === 'doorway') return;   // 门框是空的，人能直接走过去
-      if (p.kind === 'door') return;
+      if (p.kind === 'doorway' && !dr) return; // 纯门框可以走过去
       var b2 = blastCost(p);
       total += b2.sulfur;
-      list.push({ key: k, piece: p, w: b2.weapon, shots: b2.shots, sulfur: b2.sulfur });
+      list.push({ key: p.key, piece: p, w: b2.weapon, shots: b2.shots, sulfur: b2.sulfur });
     });
     return { cost: total, breaks: list };
   }
@@ -832,6 +833,16 @@
     return { ok: true, total: goalNode.cost, cells: cells, breaks: breaks, goal: goal };
   }
 
+  function routeExposure(cells) {
+    var ts = turrets();
+    if (!ts.length || !cells) return 0;
+    var hit = {}, n = 0;
+    cells.forEach(function (c) {
+      var cx = c.x * CELL + CELL / 2, cz = c.z * CELL + CELL / 2;
+      ts.forEach(function (t, i) { if (!hit[i] && turretSees(t, cx, cz, c.l)) { hit[i] = 1; n++; } });
+    });
+    return n;
+  }
   function drawRoute(rt) {
     clearRouteVisual();
     routeGroup = new THREE.Group();
@@ -893,17 +904,240 @@
       html += '<div class="sum">总硫磺 <b>' + rt.total.toLocaleString() + '</b><br>' +
         '炸 ' + rt.breaks.length + ' 块 · 共 ' + shots + ' 发</div><ol>';
       rt.breaks.forEach(function (b) {
-        var nm = DEPLOY_MAP[b.piece.kind] ? DEPLOY_MAP[b.piece.kind].n : (GRADES[b.piece.g] ? GRADES[b.piece.g].name : '') +
-          (b.piece.kind === 'wall' ? '墙' : b.piece.kind === 'window' ? '窗' : b.piece.kind === 'doorway' ? '门框' :
-           b.piece.kind === 'floor' ? '楼板' : b.piece.kind === 'roof' ? '屋顶' : b.piece.kind === 'stairs' ? '楼梯' : b.piece.kind);
+        var nm;
+        if (DEPLOY_MAP[b.piece.kind]) nm = DEPLOY_MAP[b.piece.kind].n;
+        else if (b.piece.kind === 'door') nm = '门（250）';
+        else if (b.piece.kind === 'doorway') nm = '门框';
+        else {
+          var gn = GRADES[b.piece.g] ? GRADES[b.piece.g].name : '';
+          nm = gn + (b.piece.kind === 'wall' ? '墙' : b.piece.kind === 'window' ? '窗' :
+            b.piece.kind === 'floor' ? '楼板' : b.piece.kind === 'roof' ? '屋顶' :
+            b.piece.kind === 'stairs' ? '楼梯' : b.piece.kind);
+        }
         html += '<li><b>' + nm + '</b> ' + EXPL[b.w].short + '×' + b.shots +
           ' · ' + b.sulfur.toLocaleString() + ' 硫</li>';
       });
       html += '</ol>';
     }
+    var exN = rt.ok ? routeExposure(rt.cells) : 0;
+    if (exN) html += '<div class="sum" style="color:#ff8d84;margin-top:4px">⚠ 这条进路会穿过 ' + exN + ' 座炮塔的射界</div>';
     card.innerHTML = html;
     card.classList.add('on');
   }
+  // ---------------- 炮塔火力覆盖 ----------------
+  var TURRET_RANGE = 30;
+  var fireGroup = null;
+  function turrets() { return state.pieces.filter(function (p) { return p.kind === 'turret'; }); }
+  function wallBlock(x0, z0, x1, z1, lv) {
+    var dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
+    var steps = Math.max(2, Math.ceil(len / 0.4));
+    for (var s = 1; s < steps; s++) {
+      var t = s / steps, x = x0 + dx * t, z = z0 + dz * t;
+      for (var i = 0; i < state.pieces.length; i++) {
+        var p = state.pieces[i];
+        if (p.l !== lv) continue;
+        if (p.kind !== 'wall' && p.kind !== 'window' && p.kind !== 'door') continue;
+        var rc = wallRect(p);
+        if (x > rc.x0 && x < rc.x1 && z > rc.z0 && z < rc.z1) return true;
+      }
+    }
+    return false;
+  }
+  function turretSees(t, x, z, l) {
+    if (t.l !== l) return false;             // 只判同层（跨层视线不做假判定）
+    var cx = t.x * CELL + CELL / 2, cz = t.z * CELL + CELL / 2;
+    if (Math.hypot(x - cx, z - cz) > TURRET_RANGE) return false;
+    return !wallBlock(cx, cz, x, z, l);
+  }
+  function coverAt(x, z, l) {
+    var hits = [];
+    turrets().forEach(function (t) { if (turretSees(t, x, z, l)) hits.push(t); });
+    return hits;
+  }
+  function clearFire() {
+    if (fireGroup) {
+      scene.remove(fireGroup);
+      fireGroup.traverse(function (o) { if (o.geometry) o.geometry.dispose(); });
+      fireGroup = null;
+    }
+    var btn = document.getElementById('btnFire');
+    if (btn) btn.classList.remove('on');
+  }
+  function fireOn() {
+    var ts = turrets();
+    if (!ts.length) { toast('先到「部署」放一座炮塔'); return; }
+    clearRouteVisual();
+    clearFire();
+    fireGroup = new THREE.Group();
+    ts.forEach(function (t) {
+      var cx = t.x * CELL + CELL / 2, cz = t.z * CELL + CELL / 2, y = t.l * H + 0.05;
+      var disc = new THREE.Mesh(new THREE.CircleGeometry(TURRET_RANGE, 64),
+        new THREE.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: 0.045, side: THREE.DoubleSide, depthWrite: false }));
+      disc.rotation.x = -Math.PI / 2; disc.position.set(cx, y, cz);
+      fireGroup.add(disc);
+      var ring = new THREE.Mesh(new THREE.RingGeometry(TURRET_RANGE - 0.28, TURRET_RANGE, 72),
+        new THREE.MeshBasicMaterial({ color: 0xff6a55, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(cx, y + 0.01, cz);
+      fireGroup.add(ring);
+    });
+    scene.add(fireGroup);
+
+    var tc = state.pieces.filter(function (p) { return p.kind === 'tc'; })[0];
+    var card = document.getElementById('routeCard');
+    var html = '<span class="x" onclick="window.__h3d.fireOff()">✕</span><h4>炮塔火力覆盖</h4>';
+    html += '<div class="sum">' + ts.length + ' 座 · 射程 <b>' + TURRET_RANGE + 'm</b>（同层判定，墙会挡视线）</div>';
+    var rt = computeRoute();
+    if (rt && rt.ok && rt.cells && rt.cells.length) {
+      var expo = 0;
+      rt.cells.forEach(function (c) {
+        var cx = c.x * CELL + CELL / 2, cz = c.z * CELL + CELL / 2;
+        for (var i = 0; i < ts.length; i++) if (turretSees(ts[i], cx, cz, c.l)) { expo++; break; }
+      });
+      html += expo
+        ? '<div class="sum" style="color:#ff8d84">抄家进路 <b>' + expo + '/' + rt.cells.length + '</b> 步在射界内（' +
+          Math.round(expo * 100 / rt.cells.length) + '%）</div>'
+        : '<div class="sum" style="color:#7ee0a8">抄家进路完全在死角里（0/' + rt.cells.length + ' 步暴露）</div>';
+    }
+    if (tc) {
+      var gx = tc.x * CELL + CELL / 2, gz = tc.z * CELL + CELL / 2, cov = coverAt(gx, gz, tc.l);
+      html += cov.length
+        ? '<div class="sum">领地柜同层被 <b>' + cov.length + '</b> 座炮塔看到</div>'
+        : '<div class="sum" style="color:#8fa0b8">领地柜不在任何炮塔同层射界内</div>';
+    } else {
+      html += '<div class="sum" style="color:#8fa0b8">还没放领地柜</div>';
+    }
+    html += '<ol>';
+    ts.forEach(function (t, i) {
+      html += '<li>炮塔 #' + (i + 1) + ' @' + t.x + ',' + t.z + ' · ' + (t.l + 1) + 'F</li>';
+    });
+    html += '</ol>';
+    card.innerHTML = html;
+    card.classList.add('on');
+    document.getElementById('btnFire').classList.add('on');
+    toast(ts.length + ' 座炮塔射界已画出');
+  }
+  function fireOff() {
+    clearFire();
+    var card = document.getElementById('routeCard');
+    if (card) card.classList.remove('on');
+  }
+
+  // ---------------- 现成模板 ----------------
+  var TPL = [
+    { k: 'box3',  n: '3×3 石屋',  d: '9 地基 · 石墙 · 门+窗 · 二层楼板' },
+    { k: 'honey', n: '5×5 蜂窝',  d: '核心 3×3 + 外圈 16 格独立小间（要炸 16 次）' },
+    { k: 'tower', n: '炮塔堡垒',  d: '5×5 地基 · 金属核心 · 四角炮塔' }
+  ];
+  function tplBuild(k) {
+    pushHistory();
+    clearAll();
+    var add = function (kind, x, z, l, g, d, t) {
+      addPiece({ kind: kind, x: x, z: z, l: l, g: (g == null ? 2 : g), d: d || 0, t: t || 0 }, true);
+    };
+    // 同一段墙在相邻两格上有两个 key（A 的东面 / B 的西面），模板里按"边界"去重，避免叠墙
+    var seenE = {};
+    function eidOf(x, z, d) {
+      if (d === 0) return 'hz:' + x + ',' + z;
+      if (d === 2) return 'hz:' + x + ',' + (z + 1);
+      if (d === 3) return 'vx:' + x + ',' + z;
+      return 'vx:' + (x + 1) + ',' + z;
+    }
+    function putW(x, z, d, g) {
+      var id = eidOf(x, z, d);
+      if (seenE[id]) return;
+      seenE[id] = 1;
+      add('wall', x, z, 0, g == null ? 2 : g, d);
+    }
+    var doors = [];
+    function markDoor(x, z, d, g) {
+      seenE[eidOf(x, z, d)] = 1;
+      doors.push({ x: x, z: z, d: d, g: g });
+    }
+    function flushDoors() {
+      doors.forEach(function (o) {
+        add('doorway', o.x, o.z, 0, o.g == null ? 2 : o.g, o.d);
+        add('door', o.x, o.z, 0, 0, o.d);
+      });
+      doors = [];
+    }
+    var x, z, dd;
+    if (k === 'box3') {
+      for (x = 0; x < 3; x++) for (z = 0; z < 3; z++) add('foundation', x, z, 0, 2);
+      markDoor(1, 2, 2);                       // 南面中间开门
+      seenE[eidOf(0, 1, 3)] = 1;               // 西面中间换窗
+      for (x = 0; x < 3; x++) { putW(x, 0, 0); putW(x, 2, 2); }
+      for (z = 0; z < 3; z++) { putW(0, z, 3); putW(2, z, 1); }
+      flushDoors();
+      add('window', 0, 1, 0, 2, 3);
+      for (x = 0; x < 3; x++) for (z = 0; z < 3; z++) add('floor', x, z, 1, 2);
+      add('roof', 1, 1, 1, 2, 0);
+      add('tc', 1, 1, 0, -1, 0);
+    } else if (k === 'honey') {
+      for (x = 0; x < 5; x++) for (z = 0; z < 5; z++) add('foundation', x, z, 0, 2);
+      markDoor(2, 3, 2);                       // 核心内门
+      markDoor(2, 4, 2);                       // 走廊外门
+      for (x = 0; x < 5; x++) for (z = 0; z < 5; z++) {
+        if (x >= 1 && x <= 3 && z >= 1 && z <= 3) continue;
+        for (dd = 0; dd < 4; dd++) putW(x, z, dd);
+      }
+      flushDoors();
+      add('tc', 2, 2, 0, -1, 0);
+      add('box', 1, 2, 0, -1, 0); add('box', 3, 2, 0, -1, 0);
+    } else if (k === 'tower') {
+      for (x = 0; x < 5; x++) for (z = 0; z < 5; z++) add('foundation', x, z, 0, 2);
+      markDoor(2, 3, 2, 3);
+      for (x = 1; x <= 3; x++) { putW(x, 1, 0, 3); putW(x, 3, 2, 3); }
+      for (z = 1; z <= 3; z++) { putW(1, z, 3, 3); putW(3, z, 1, 3); }
+      flushDoors();
+      add('tc', 2, 2, 0, -1, 0);
+      add('turret', 0, 0, 0, -1); add('turret', 4, 0, 0, -1);
+      add('turret', 0, 4, 0, -1); add('turret', 4, 4, 0, -1);
+    }
+    recomputeSupport(); refreshCost(); focusBase();
+    var nm = (TPL.filter(function (t) { return t.k === k; })[0] || {}).n || '模板';
+    toast('已生成 ' + nm + ' · 共 ' + state.pieces.length + ' 块，可继续改');
+  }
+
+  // ---------------- 镜像 / 复制 ----------------
+  function pieceData(p, nx) {
+    var o = { kind: p.kind, x: nx, z: p.z, l: p.l, g: p.g, d: p.d || 0, t: p.t || 0 };
+    if (p.hp && p.hpMax) { o.hp = p.hp; o.hpMax = p.hpMax; }
+    return o;
+  }
+  function mirrorX() {
+    var bp = state.pieces.slice();
+    if (!bp.length) { toast('还没有东西可镜像'); return null; }
+    var mn = 1e9, mx = -1e9;
+    bp.forEach(function (p) { mn = Math.min(mn, p.x); mx = Math.max(mx, p.x); });
+    var data = bp.map(function (p) {
+      var o = pieceData(p, mn + mx - p.x);
+      if (p.kind === 'tri') o.t = [1, 0, 3, 2][p.t | 0];
+      else if (p.kind === 'roof') o.d = (4 - (p.d || 0)) % 4;
+      else if (isDeploy(p.kind)) o.d = (4 - (p.d || 0)) % 4;
+      else o.d = [0, 3, 2, 1][p.d || 0];      // N↔N E↔W S↔S W↔E
+      return o;
+    });
+    pushHistory();
+    clearAll();
+    data.forEach(function (o) { addPiece(o, true); });
+    recomputeSupport(); refreshCost(); focusBase();
+    toast('已沿 X 轴镜像（门/窗/三角一起翻）');
+    return state.pieces.length;
+  }
+  function duplicate() {
+    var bp = state.pieces.slice();
+    if (!bp.length) { toast('还没有东西可复制'); return null; }
+    var mn = 1e9, mx = -1e9;
+    bp.forEach(function (p) { mn = Math.min(mn, p.x); mx = Math.max(mx, p.x); });
+    var off = mx - mn + 3;
+    var data = bp.map(function (p) { return pieceData(p, p.x + off); });
+    pushHistory();
+    data.forEach(function (o) { addPiece(o, true); });
+    recomputeSupport(); refreshCost(); focusBase();
+    toast('已复制一份到右边（间隔 1 格）');
+    return state.pieces.length;
+  }
+
   function focusBase() {
     var bp = state.pieces.filter(function (p) { return !isDeploy(p.kind); });
     if (!bp.length) return;
@@ -1215,8 +1449,20 @@
       box.appendChild(b);
     });
   }
-  function buildGrades() {
-    var box = $('#grades');
+  function buildTpl() {
+    var box = document.getElementById('tplPanel');
+    if (!box) return;
+    box.innerHTML = '';
+    TPL.forEach(function (t) {
+      var b = document.createElement('button');
+      b.className = 'part';
+      b.dataset.k = t.k;
+      b.innerHTML = '<em>＋</em>' + t.n + '<small>' + t.d + '</small>';
+      b.onclick = function () { tplBuild(t.k); };
+      box.appendChild(b);
+    });
+  }
+  function buildGrades() {    var box = $('#grades');
     box.innerHTML = '';
     GRADES.forEach(function (g, i) {
       var b = document.createElement('button');
@@ -1295,10 +1541,14 @@
     });
     $('#parts').style.display = mode === 'raid' ? 'none' : (tab === 'build' ? '' : 'none');
     $('#deploys').classList.toggle('on', mode !== 'raid' && tab === 'deploy');
+    var tp = document.getElementById('tplPanel');
+    if (tp) tp.classList.toggle('on', mode !== 'raid' && tab === 'tpl');
   }
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     tab = b.dataset.tab;
+    if (mode === 'raid') setMode('build');
+    if (tab === 'tpl') { syncTab(); return; }
     curPart = tab === 'build' ? 'foundation' : 'tc';
     tool = 'place';
     document.querySelectorAll('.part').forEach(function (x) { x.classList.remove('on'); });
@@ -1319,13 +1569,19 @@
     this.classList.add('on');
   };
   $('#btnReplay').onclick = replayOn;
+  $('#btnFire').onclick = function () {
+    if (fireGroup) { fireOff(); return; }
+    fireOn();
+  };
   $('#btnFile').onclick = function () {
-    openSheet('<h3>存档与分享</h3>' +
+    openSheet('<h3>存档与编辑</h3>' +
       '<p>存档存在本机浏览器里，双槽备份：新存档会先把上一份挪到备份槽。</p>' +
       '<div class="row"><button class="pri" onclick="window.__h3d.save()">存档</button>' +
       '<button onclick="window.__h3d.load()">读档</button></div>' +
       '<div class="row"><button onclick="window.__h3d.share()">分享码</button>' +
       '<button onclick="window.__h3d.importSheet()">导入码</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.mirrorX()">镜像左右</button>' +
+      '<button onclick="window.__h3d.duplicate()">复制一份</button></div>' +
       '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
   };
 
@@ -1422,11 +1678,23 @@
     },
     walkState: function () { return { on: walk.on, x: walk.x, z: walk.z, l: walk.l, eye: camera.position.y }; },
     keyOfAt: function (x, z, l, d) { return wallKey(x, z, l, d); },
+    fireOn: fireOn, fireOff: fireOff,
+    fireInfo: function () {
+      var tc = state.pieces.filter(function (p) { return p.kind === 'tc'; })[0];
+      return {
+        turrets: turrets().length,
+        covered: tc ? coverAt(tc.x * CELL + CELL / 2, tc.z * CELL + CELL / 2, tc.l).length : -1
+      };
+    },
+    tpl: function (k) { tplBuild(k); return state.pieces.length; },
+    tplList: function () { return TPL.map(function (t) { return t.k; }); },
+    mirrorX: mirrorX, duplicate: duplicate,
+    exposure: function () { var rt = computeRoute(); return rt && rt.ok ? routeExposure(rt.cells) : -1; },
     clear: clearAll
   };
 
   // ---------------- 启动 ----------------
-  buildParts(); buildDeploys(); buildGrades(); buildRaidbar();
+  buildParts(); buildDeploys(); buildTpl(); buildGrades(); buildRaidbar();
   onResize(); updateCamera(); refreshCost(); refreshHud();
   // 默认演示小屋：2x2 地基 + 四面墙 + 门 + 二层
   (function demo() {
