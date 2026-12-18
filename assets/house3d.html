@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D</title>
+<title>建家模拟器 · 3D 1.1</title>
 <style>
 :root{
   --bg:#070b12; --ink:#e9eef8; --dim:#8fa0b8; --line:rgba(255,255,255,.10);
@@ -17,68 +17,78 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 
 /* 顶栏 */
-.top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:8px;
-  padding:calc(env(safe-area-inset-top) + 8px) 12px 10px;
+.top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:6px;
+  padding:calc(env(safe-area-inset-top) + 8px) 10px 9px;
   background:linear-gradient(180deg,rgba(4,7,12,.94),rgba(4,7,12,.5) 70%,transparent);pointer-events:none}
 .top>*{pointer-events:auto}
-.brand{font-size:13px;letter-spacing:.6px;font-weight:600}
-.brand i{font-style:normal;color:var(--gold);font-size:12px;margin-left:4px}
+.brand{font-size:12px;letter-spacing:.4px;font-weight:600;white-space:nowrap}
+.brand i{font-style:normal;color:var(--gold);font-size:11px;margin-left:3px}
 .sp{flex:1}
-.chip{display:flex;align-items:center;gap:4px;padding:5px 9px;border-radius:10px;font-size:11px;
+.chip{display:flex;align-items:center;gap:3px;padding:5px 8px;border-radius:10px;font-size:11px;
   background:rgba(255,255,255,.06);border:1px solid var(--line);backdrop-filter:blur(12px);
   font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip b{color:var(--gold);font-weight:600}
 .chip.bad b{color:var(--red)}
 .seg{display:flex;padding:3px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
-.seg button{border:0;background:none;color:var(--dim);font-size:12px;padding:5px 11px;border-radius:8px;
+.seg button{border:0;background:none;color:var(--dim);font-size:12px;padding:5px 10px;border-radius:8px;
   font-family:inherit}
 .seg button.on{background:rgba(232,196,106,.18);color:var(--gold)}
 
 /* 右侧材质列 */
-.right{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 58px);z-index:20;
-  display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-.grades{display:flex;flex-direction:column;gap:6px}
-.grade{width:44px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--glass2);
+.right{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 54px);z-index:20;
+  display:flex;flex-direction:column;gap:5px;align-items:flex-end;max-height:calc(100% - 190px);
+  overflow-y:auto;scrollbar-width:none}
+.right::-webkit-scrollbar{display:none}
+.grades{display:flex;flex-direction:column;gap:5px}
+.grade{width:44px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--glass2);
   color:var(--dim);font-size:10px;line-height:1.1;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:1px;backdrop-filter:blur(10px)}
+  align-items:center;justify-content:center;gap:1px;backdrop-filter:blur(10px);font-family:inherit}
 .grade i{display:block;width:12px;height:3px;border-radius:2px;background:currentColor;opacity:.9}
 .grade.on{border-color:rgba(232,196,106,.55);color:var(--gold);background:rgba(232,196,106,.14)}
-.tools{display:flex;flex-direction:column;gap:6px;margin-top:2px}
-.tools button{width:44px;height:34px;border-radius:10px;border:1px solid var(--line);
+.tools{display:flex;flex-direction:column;gap:5px;margin-top:1px}
+.tools button{width:44px;height:31px;border-radius:9px;border:1px solid var(--line);
   background:var(--glass2);color:var(--ink);font-size:10px;font-family:inherit;backdrop-filter:blur(10px)}
 .tools button.on{border-color:rgba(90,169,255,.5);color:var(--blue);background:rgba(90,169,255,.12)}
+.tools button.warn.on{border-color:rgba(226,72,63,.55);color:#ff8d84;background:rgba(226,72,63,.14)}
+.tools .div{height:1px;background:var(--line);margin:1px 4px}
 
-/* 底部部件条 */
+/* 底部 */
 .bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;
-  padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);
+  padding:0 8px calc(env(safe-area-inset-bottom) + 8px);
   background:linear-gradient(0deg,rgba(4,7,12,.96),rgba(4,7,12,.5) 70%,transparent);pointer-events:none}
 .bottom>*{pointer-events:auto}
-.parts{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
-.parts::-webkit-scrollbar{display:none}
-.part{flex:0 0 auto;min-width:58px;height:52px;border-radius:12px;border:1px solid var(--line);
+.tabs{display:flex;gap:6px;padding:0 2px 6px}
+.tabs button{height:24px;padding:0 12px;border-radius:8px;border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--dim);font-size:11px;font-family:inherit}
+.tabs button.on{color:var(--gold);border-color:rgba(232,196,106,.5);background:rgba(232,196,106,.13)}
+.parts,.deploys,.raidbar{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
+.parts::-webkit-scrollbar,.deploys::-webkit-scrollbar,.raidbar::-webkit-scrollbar{display:none}
+.deploys{display:none}
+.deploys.on{display:flex}
+.raidbar{display:none}
+.raidbar.on{display:flex}
+.part{flex:0 0 auto;min-width:56px;height:50px;border-radius:12px;border:1px solid var(--line);
   background:var(--glass2);color:var(--dim);font-size:11px;font-family:inherit;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  padding:0 10px;backdrop-filter:blur(10px);white-space:nowrap}
+  padding:0 9px;backdrop-filter:blur(10px);white-space:nowrap}
 .part em{font-style:normal;font-size:15px;line-height:1}
 .part.on{border-color:rgba(232,196,106,.55);color:var(--gold);background:rgba(232,196,106,.14)}
-.raidbar{display:none;gap:6px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
-.raidbar.on{display:flex}
-.raidbar::-webkit-scrollbar{display:none}
-.wpn{flex:0 0 auto;height:44px;padding:0 12px;border-radius:11px;border:1px solid var(--line);
+.part small{font-size:8px;opacity:.6}
+.wpn{flex:0 0 auto;height:44px;padding:0 11px;border-radius:11px;border:1px solid var(--line);
   background:var(--glass2);color:var(--dim);font-size:11px;font-family:inherit;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;backdrop-filter:blur(10px)}
 .wpn small{font-size:9px;opacity:.7}
 .wpn.on{border-color:rgba(226,72,63,.55);color:#ff8d84;background:rgba(226,72,63,.14)}
 
 /* 造价面板 */
-.cost{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 58px);z-index:19;
-  min-width:118px;padding:8px 10px;border-radius:12px;background:var(--glass);
-  border:1px solid var(--line);backdrop-filter:blur(14px);font-size:10px;color:var(--dim);line-height:1.7}
+.cost{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 54px);z-index:19;
+  min-width:112px;padding:7px 9px;border-radius:12px;background:var(--glass);
+  border:1px solid var(--line);backdrop-filter:blur(14px);font-size:10px;color:var(--dim);line-height:1.65}
 .cost b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .cost .h{font-size:10px;color:var(--dim);letter-spacing:1px;margin-bottom:2px}
 
 /* 提示 */
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 100px);transform:translate(-50%,-6px);
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 96px);transform:translate(-50%,-6px);
   z-index:30;padding:7px 14px;border-radius:20px;font-size:12px;
   background:rgba(10,16,26,.92);border:1px solid var(--line);backdrop-filter:blur(14px);
   opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis}
@@ -91,15 +101,59 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
 .sheet .box{width:100%;max-width:520px;max-height:82vh;overflow:auto;background:#0d1420;
   border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)}
 .sheet h3{font-size:14px;margin-bottom:10px;letter-spacing:.5px}
+.sheet p{font-size:11px;color:var(--dim);line-height:1.75;margin:6px 0}
 .sheet table{width:100%;border-collapse:collapse;font-size:11px}
 .sheet th,.sheet td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.06);text-align:right}
 .sheet th:first-child,.sheet td:first-child{text-align:left;color:var(--dim)}
+.sheet td.hi{color:var(--gold);font-weight:600}
+.sheet td.bad{color:#ff8d84}
 .sheet textarea{width:100%;height:88px;margin-top:8px;background:#0a111b;color:var(--ink);
   border:1px solid var(--line);border-radius:10px;padding:8px;font-size:11px;font-family:ui-monospace,Menlo,monospace}
 .sheet .row{display:flex;gap:8px;margin-top:10px}
 .sheet .row button{flex:1;height:40px;border-radius:11px;border:1px solid var(--line);
   background:rgba(255,255,255,.06);color:var(--ink);font-size:12px;font-family:inherit}
 .sheet .row button.pri{background:rgba(232,196,106,.2);border-color:rgba(232,196,106,.5);color:var(--gold)}
+.sheet .row button.gray{color:var(--dim)}
+
+/* 路线卡 */
+#routeCard{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 236px);z-index:21;width:196px;
+  display:none;padding:10px;border-radius:13px;background:rgba(12,18,28,.9);border:1px solid rgba(232,196,106,.35);
+  backdrop-filter:blur(14px);font-size:11px;line-height:1.6;max-height:46vh;overflow:auto}
+#routeCard.on{display:block}
+#routeCard h4{font-size:11px;color:var(--gold);letter-spacing:.5px;margin-bottom:4px}
+#routeCard .sum{color:var(--ink);font-size:12px;margin-bottom:6px}
+#routeCard .sum b{color:var(--gold)}
+#routeCard ol{padding-left:16px;color:var(--dim)}
+#routeCard li{margin:2px 0}
+#routeCard li b{color:var(--ink);font-weight:600}
+#routeCard .x{position:absolute;right:8px;top:6px;color:var(--dim);font-size:14px;padding:2px 4px}
+
+/* 回放条 */
+#replayBar{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:22;
+  display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;
+  background:rgba(12,18,28,.94);border:1px solid rgba(226,72,63,.4);backdrop-filter:blur(14px)}
+#replayBar.on{display:flex}
+#replayBar .t{font-size:11px;color:var(--dim);flex:1;font-variant-numeric:tabular-nums}
+#replayBar .t b{color:#ff8d84}
+#replayBar button{height:30px;padding:0 12px;border-radius:9px;border:1px solid var(--line);
+  background:rgba(255,255,255,.06);color:var(--ink);font-size:11px;font-family:inherit}
+#replayBar .prog{position:absolute;left:0;bottom:0;height:2px;background:var(--red);border-radius:0 2px 2px 0;width:0}
+
+/* 漫游 HUD */
+#walkHud{position:fixed;left:0;right:0;bottom:0;z-index:23;display:none;height:0}
+#walkHud.on{display:block}
+#stick{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:104px;height:104px;
+  border-radius:50%;background:rgba(255,255,255,.05);border:1px solid var(--line);backdrop-filter:blur(10px);
+  touch-action:none}
+#stick i{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;
+  background:rgba(232,196,106,.28);border:1px solid rgba(232,196,106,.55)}
+#walkInfo{position:fixed;right:62px;bottom:calc(env(safe-area-inset-bottom) + 24px);z-index:24;
+  display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+#walkInfo button{width:46px;height:38px;border-radius:10px;border:1px solid var(--line);
+  background:var(--glass2);color:var(--ink);font-size:11px;font-family:inherit;backdrop-filter:blur(10px)}
+#walkInfo button.exit{width:46px;height:32px;font-size:10px;color:#ff8d84;border-color:rgba(226,72,63,.45)}
+#walkInfo .chip{font-size:11px}
+body.walking .cost{display:none}
 </style>
 </head>
 <body>
@@ -130,15 +184,41 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
     <button id="btnUp">升级</button>
     <button id="btnDel">拆除</button>
     <button id="btnUndo">撤销</button>
-    <button id="btnSave">存档</button>
-    <button id="btnLoad">读档</button>
-    <button id="btnShare">分享</button>
+    <div class="div"></div>
+    <button id="btnWalk">进屋</button>
+    <button id="btnRoute">路线</button>
+    <button id="btnReplay" class="warn">回放</button>
+    <button id="btnFile">存档</button>
   </div>
 </div>
 
 <div class="bottom">
+  <div class="tabs" id="tabs">
+    <button data-tab="build" class="on">建筑</button>
+    <button data-tab="deploy">部署</button>
+  </div>
   <div class="parts" id="parts"></div>
+  <div class="deploys" id="deploys"></div>
   <div class="raidbar" id="raidbar"></div>
+</div>
+
+<div id="routeCard"></div>
+
+<div id="replayBar">
+  <div class="t">回放 <b>0/0</b></div>
+  <button id="rpPause">暂停</button>
+  <button id="rpExit">退出</button>
+  <div class="prog" id="rpProg"></div>
+</div>
+
+<div id="walkHud">
+  <div id="stick"><i></i></div>
+  <div id="walkInfo">
+    <div class="chip" id="walkLevel">1F</div>
+    <button id="walkUp">▲</button>
+    <button id="walkDown">▼</button>
+    <button id="walkExit" class="exit">退出</button>
+  </div>
 </div>
 
 <div id="toast"></div>

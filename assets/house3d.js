@@ -1,5 +1,6 @@
 /* 建家模拟器 · 3D  ——  three.js 单页引擎
  * 数值口径：Rust 现行建筑 HP 与爆炸伤害（见 GRADES / EXPL）
+ * 1.1.0：部署物 / 最省路线 / 爆炸回放 / 第一人称漫游 / 朝向按钮 / 按住连铺
  */
 (function () {
   'use strict';
@@ -14,13 +15,14 @@
   ];
   // 爆炸伤害（对建筑块），硫磺为等效成本
   var EXPL = {
-    c4:      { name: 'C4',     short: 'C4', sulfur: 2200, dmg: [550, 550, 250, 250, 125] },
+    c4:      { name: 'C4',     short: 'C4',   sulfur: 2200, dmg: [550, 550, 250, 250, 125] },
     rocket:  { name: '火箭',   short: '火箭', sulfur: 1400, dmg: [275, 275, 125, 125, 62.5] },
     satchel: { name: '布袋炸药', short: '布袋', sulfur: 480,  dmg: [250, 250, 125, 100, 62.5] },
     incen:   { name: '燃烧火箭', short: '燃烧', sulfur: 1050, dmg: [120, 120, 60, 30, 15] },
     he:      { name: '40mm 高爆', short: 'HE', sulfur: 60,   dmg: [60, 60, 30, 20, 10] },
     pick:    { name: '镐',     short: '镐',   sulfur: 0,    dmg: [10, 6, 3, 1.5, 0.8] }
   };
+  var BLAST = ['c4', 'rocket', 'satchel', 'incen'];   // 路线计算只用这四种
   // 建造配方（twig 起步，逐级累加）
   var RECIPE = {
     foundation: { wood: 50, stone: 200, metal: 150, hqm: 25 },
@@ -44,6 +46,15 @@
     { k: 'stairs',     n: '楼梯',   i: '◣' },
     { k: 'roof',       n: '屋顶',   i: '△' }
   ];
+  // 部署物：不参与材质与支撑传播，HP 固定
+  var DEPLOY = [
+    { k: 'tc',     n: '领地柜', i: '▣', hp: 250,  color: 0x8a6a3a, note: '炸家目标' },
+    { k: 'box',    n: '箱子',   i: '▤', hp: 250,  color: 0xa0723c, note: '战利品' },
+    { k: 'turret', n: '炮塔',   i: '◉', hp: 1000, color: 0x6f7a88, note: '12m 射程' },
+    { k: 'trap',   n: '地雷',   i: '◈', hp: 100,  color: 0x5a6270, note: '地面' }
+  ];
+  var DEPLOY_MAP = {};
+  DEPLOY.forEach(function (d) { DEPLOY_MAP[d.k] = d; });
   var DIRN = ['N', 'E', 'S', 'W'];
 
   // ---------------- 场景 ----------------
@@ -80,6 +91,10 @@
   sun.shadow.bias = -0.0012;
   scene.add(sun);
 
+  var walkLight = new THREE.PointLight(0xffe7bd, 1.7, 22, 2);
+  walkLight.position.set(0, 2, 0);
+  scene.add(walkLight);
+
   // 地面
   var groundMat = new THREE.MeshBasicMaterial({ color: 0x111c2b, transparent: true, opacity: 0.95 });
   var ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), groundMat);
@@ -96,6 +111,11 @@
   function box(w, h, d, x, y, z) {
     var g = new THREE.BoxGeometry(w, h, d);
     g.translate(x || 0, y || 0, z || 0);
+    return g;
+  }
+  function cyl(r1, r2, h, y) {
+    var g = new THREE.CylinderGeometry(r1, r2, h, 14);
+    g.translate(0, y || 0, 0);
     return g;
   }
   function mergeGeos(list) {
@@ -135,7 +155,30 @@
     g.translate(-CELL / 2, 0.3, CELL / 2);
     return g;
   }
+  function deployGeo(kind) {
+    if (kind === 'tc') return mergeGeos([
+      cyl(0.52, 0.58, 0.1, 0.05),
+      cyl(0.34, 0.34, 0.78, 0.49),
+      box(0.72, 0.09, 0.72, 0, 0.92, 0)
+    ]);
+    if (kind === 'box') return mergeGeos([
+      box(0.92, 0.62, 0.66, 0, 0.31, 0),
+      box(0.96, 0.07, 0.7, 0, 0.66, 0)
+    ]);
+    if (kind === 'turret') return mergeGeos([
+      cyl(0.36, 0.44, 0.22, 0.11),
+      cyl(0.16, 0.2, 0.62, 0.53),
+      box(0.34, 0.26, 0.44, 0, 0.9, 0),
+      box(0.1, 0.1, 0.72, 0, 0.95, 0.36)
+    ]);
+    if (kind === 'trap') return mergeGeos([
+      cyl(0.44, 0.44, 0.06, 0.03),
+      cyl(0.1, 0.1, 0.1, 0.09)
+    ]);
+    return box(0.6, 0.6, 0.6, 0, 0.3, 0);
+  }
   function partGeo(kind, sub) {
+    if (DEPLOY_MAP[kind]) return deployGeo(kind);
     if (kind === 'foundation') return box(CELL, 0.3, CELL, 0, 0.15, 0);
     if (kind === 'tri') return triGeo(sub | 0);
     if (kind === 'floor') return box(CELL, 0.15, CELL, 0, 0, 0);
@@ -182,6 +225,15 @@
     }
     return matCache[grade];
   }
+  function matDeploy(kind) {
+    var k = 'd:' + kind;
+    if (!matCache[k]) {
+      var d = DEPLOY_MAP[kind];
+      matCache[k] = new THREE.MeshPhongMaterial({ color: d.color, shininess: 24, flatShading: true, specular: 0x223040 });
+      matCache[k].userData = { base: d.color };
+    }
+    return matCache[k];
+  }
   var edgeCache = {}, edgeMat = new THREE.LineBasicMaterial({ color: 0x0b121c, transparent: true, opacity: 0.55 });
   function edgeOf(kind, sub) {
     var key = kind + ':' + (sub || 0);
@@ -194,20 +246,25 @@
   var state = { pieces: [], index: {}, name: '我的基地', seq: 1 };
   var history = [], future = [];
 
+  function isDeploy(kind) { return !!DEPLOY_MAP[kind]; }
   function keyOf(p) {
-    if (p.kind === 'wall' || p.kind === 'doorway' || p.kind === 'window' || p.kind === 'door')
+    if (isDeploy(p.kind)) return 'd:' + p.x + ',' + p.z + ',' + p.l + ':' + p.kind;
+    if (p.kind === 'door') return 'dr:' + p.x + ',' + p.z + ',' + p.l + ',' + p.d;
+    if (p.kind === 'wall' || p.kind === 'doorway' || p.kind === 'window')
       return 'w:' + p.x + ',' + p.z + ',' + p.l + ',' + p.d;
     if (p.kind === 'tri') return 'c:' + p.x + ',' + p.z + ',' + p.l + ':tri' + (p.t | 0);
     return 'c:' + p.x + ',' + p.z + ',' + p.l + ':' + p.kind;
   }
   function cellKey(x, z, l, kind) { return 'c:' + x + ',' + z + ',' + l + ':' + kind; }
   function wallKey(x, z, l, d) { return 'w:' + x + ',' + z + ',' + l + ',' + d; }
+  function doorKey(x, z, l, d) { return 'dr:' + x + ',' + z + ',' + l + ',' + d; }
   function at(key) { return state.index[key]; }
 
   function posOf(p) {
     var cx = p.x * CELL + CELL / 2, cz = p.z * CELL + CELL / 2, y = p.l * H;
+    if (isDeploy(p.kind)) return { x: cx, y: y + 0.3, z: cz, rot: p.d ? p.d * (Math.PI / 2) : 0 };
     if (p.kind === 'wall' || p.kind === 'doorway' || p.kind === 'window' || p.kind === 'door') {
-      var rot = [0, Math.PI / 2, Math.PI, -Math.PI / 2][p.d];
+      var rot = p.kind === 'door' ? [0, Math.PI / 2, Math.PI, -Math.PI / 2][p.d] : [0, Math.PI / 2, Math.PI, -Math.PI / 2][p.d];
       var px = [cx, p.x * CELL + CELL, cx, p.x * CELL][p.d];
       var pz = [p.z * CELL, cz, p.z * CELL + CELL, cz][p.d];
       return { x: px, y: y + H / 2, z: pz, rot: rot };
@@ -222,11 +279,12 @@
 
   function addPiece(p, silent) {
     p.id = state.seq++;
-    p.hp = p.hpMax = GRADES[p.g].hp;
     p.key = keyOf(p);
     if (state.index[p.key]) return null;
+    var dep = DEPLOY_MAP[p.kind];
+    p.hp = p.hpMax = dep ? dep.hp : GRADES[p.g].hp;
     var pos = posOf(p);
-    var mesh = new THREE.Mesh(geoOf(p.kind, p.t), matOf(p.g));
+    var mesh = new THREE.Mesh(geoOf(p.kind, p.t), dep ? matDeploy(p.kind) : matOf(p.g));
     mesh.position.set(pos.x, pos.y, pos.z);
     mesh.rotation.y = pos.rot;
     mesh.userData.piece = p;
@@ -250,6 +308,7 @@
   function clearAll() {
     state.pieces.slice().forEach(function (p) { removePiece(p, true); });
     state.pieces = []; state.index = {}; state.seq = 1;
+    raidLog.length = 0; raidBase = null;
     recomputeSupport(); refreshHud();
   }
 
@@ -258,13 +317,14 @@
     var i, p;
     for (i = 0; i < state.pieces.length; i++) {
       p = state.pieces[i];
+      if (isDeploy(p.kind)) { p.support = 6; continue; }
       p.support = (p.kind === 'foundation' || p.kind === 'tri') ? 6 : -99;
     }
     for (var it = 0; it < 40; it++) {
       var changed = false;
       for (i = 0; i < state.pieces.length; i++) {
         p = state.pieces[i];
-        if (p.kind === 'foundation' || p.kind === 'tri') continue;
+        if (isDeploy(p.kind) || p.kind === 'foundation' || p.kind === 'tri') continue;
         var best = -99;
         var cellGround = at(cellKey(p.x, p.z, p.l, 'foundation')) || at(cellKey(p.x, p.z, p.l, 'floor')) ||
           at(cellKey(p.x, p.z, p.l, 'stairs'));
@@ -286,6 +346,7 @@
     }
     for (i = 0; i < state.pieces.length; i++) {
       p = state.pieces[i];
+      if (isDeploy(p.kind)) continue;
       var mat = p.mesh && p.mesh.material;
       if (!mat) continue;
       var unstable = p.support <= 0;
@@ -296,6 +357,7 @@
 
   // ---------------- 造价 ----------------
   function costOf(p) {
+    if (isDeploy(p.kind)) return { wood: 0, stone: 0, metal: 0, hqm: 0 };
     var r = RECIPE[p.kind] || RECIPE.wall, out = { wood: 0, stone: 0, metal: 0, hqm: 0 };
     out.wood += r.wood;
     if (p.g >= 1) out.wood += r.wood;
@@ -340,12 +402,16 @@
     if (kind === 'foundation' || kind === 'tri') {
       return { x: gx, z: gz, l: 0, g: curGrade, kind: kind, t: kind === 'tri' ? curTri : 0, d: 0 };
     }
+    if (isDeploy(kind)) {
+      var lv = Math.max(0, Math.floor(p.y / H));
+      return { x: gx, z: gz, l: lv, g: -1, kind: kind, t: 0, d: curDir };
+    }
     if (kind === 'roof') {
       return { x: gx, z: gz, l: Math.max(0, Math.floor(p.y / H)), g: curGrade, kind: kind, t: 0, d: curDir };
     }
     if (kind === 'floor' || kind === 'stairs') {
       var l = Math.max(1, Math.floor(p.y / H) + 1);
-      return { x: gx, z: gz, l: l, g: curGrade, kind: kind, t: 0, d: kind === 'roof' ? curDir : 0 };
+      return { x: gx, z: gz, l: l, g: curGrade, kind: kind, t: 0, d: 0 };
     }
     // 墙类：找最近的格边
     var lx = p.x - gx * CELL, lz = p.z - gz * CELL;
@@ -360,9 +426,15 @@
   }
 
   function canPlace(p) {
+    if (isDeploy(p.kind)) {
+      var g0 = at(cellKey(p.x, p.z, p.l, 'foundation')) || at(cellKey(p.x, p.z, p.l, 'floor')) ||
+        at(cellKey(p.x, p.z, p.l, 'stairs'));
+      if (!g0) return '部署物要放在地基或楼板上';
+      return null;
+    }
     if (p.kind === 'door') {
-      if (!at(wallKey(p.x, p.z, p.l, p.d))) return '先放门框';
       var frame = at(wallKey(p.x, p.z, p.l, p.d));
+      if (!frame) return '先放门框';
       if (frame.kind !== 'doorway') return '这里不是门框';
       return null;
     }
@@ -411,16 +483,22 @@
   var curPart = 'foundation', curGrade = 1, curTri = 0, curDir = 0;
   var mode = 'build', tool = 'place', wpn = 'c4';
   var raidStats = { swings: 0, sulfur: 0, broke: 0, by: {} };
+  var raidLog = [], raidBase = null, replay = null;
 
   var pointers = {}, dragging = false, moved = 0, lastX = 0, lastY = 0, pinchD = 0, downTime = 0;
+  var holdStart = 0, holdLast = 0, holdKey = '', holdHist = false;
 
   function pointDist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 
   canvas.addEventListener('pointerdown', function (e) {
+    if (walk.on) return;
     canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
     var n = Object.keys(pointers).length;
-    if (n === 1) { dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY; downTime = Date.now(); }
+    if (n === 1) {
+      dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY; downTime = Date.now();
+      holdStart = Date.now(); holdKey = ''; holdHist = false;
+    }
     if (n === 2) { var ids = Object.keys(pointers); pinchD = pointDist(pointers[ids[0]], pointers[ids[1]]); }
   });
 
@@ -443,22 +521,43 @@
       }
       pinchD = d;
     }
-    if (mode === 'build' && tool === 'place' && dragging && moved < 10) {
-      var hit = pick(e.clientX, e.clientY);
-      showGhost(hit ? resolvePlace(curPart, hit) : null);
+    if (mode === 'build' && tool === 'place' && dragging) {
+      // 按住连铺：超过 380ms 且指针基本没移动，就在经过的格子上连续放
+      var held = Date.now() - holdStart;
+      if (held > 380 && moved < 400) {
+        var now = Date.now();
+        if (now - holdLast > 55) {
+          holdLast = now;
+          var hit2 = pick(e.clientX, e.clientY);
+          var pp = hit2 ? resolvePlace(curPart, hit2) : null;
+          if (pp && !canPlace(pp)) {
+            var k2 = keyOf(pp);
+            if (k2 !== holdKey && !state.index[k2]) {
+              if (!holdHist) { pushHistory(); holdHist = true; }
+              if (addPiece(pp)) { refreshCost(); holdKey = k2; hideGhost(); }
+            }
+          }
+        }
+        return;
+      }
+      if (moved < 12) {
+        var hit = pick(e.clientX, e.clientY);
+        showGhost(hit ? resolvePlace(curPart, hit) : null);
+      }
     }
   });
 
   canvas.addEventListener('pointerup', function (e) {
+    if (walk.on) return;
     var ids = Object.keys(pointers);
     delete pointers[e.pointerId];
     if (ids.length <= 1) {
       var isTap = dragging && moved < 10 && (Date.now() - downTime) < 500;
-      dragging = false; pinchD = 0;
+      dragging = false; pinchD = 0; holdKey = '';
       if (isTap) onTap(e.clientX, e.clientY);
     }
   });
-  canvas.addEventListener('pointercancel', function (e) { delete pointers[e.pointerId]; dragging = false; pinchD = 0; });
+  canvas.addEventListener('pointercancel', function (e) { delete pointers[e.pointerId]; dragging = false; pinchD = 0; holdKey = ''; });
 
   function onTap(cx, cy) {
     var hit = pick(cx, cy);
@@ -469,6 +568,7 @@
     }
     if (tool === 'upgrade') {
       if (!hit.piece) return toast('点一块建筑升级');
+      if (isDeploy(hit.piece.kind)) return toast('部署物不能升级');
       if (hit.piece.g >= 4) return toast('已经是装甲了');
       hit.piece.g++;
       hit.piece.hpMax = GRADES[hit.piece.g].hp;
@@ -490,13 +590,18 @@
     pushHistory(); refreshCost();
   }
 
-  function doExplode(piece, w) {
-    var d = EXPL[w].dmg[piece.g];
-    var before = piece.hp;
+  function doExplode(piece, w, quiet) {
+    if (!piece || !piece.mesh) return;
+    var gi = piece.g < 0 ? 1 : piece.g;
+    var d = EXPL[w].dmg[gi];
     piece.hp -= d;
-    raidStats.swings++;
-    raidStats.sulfur += EXPL[w].sulfur;
-    raidStats.by[w] = (raidStats.by[w] || 0) + 1;
+    if (!quiet) {
+      if (!raidBase) raidBase = snapshot();
+      raidStats.swings++;
+      raidStats.sulfur += EXPL[w].sulfur;
+      raidStats.by[w] = (raidStats.by[w] || 0) + 1;
+      raidLog.push({ w: w, key: piece.key });
+    }
     // 溅射
     var c = piece.mesh ? piece.mesh.position : null;
     if (c) {
@@ -510,16 +615,16 @@
       });
     }
     if (piece.hp <= 0) {
-      raidStats.broke++;
+      if (!quiet) raidStats.broke++;
       removePiece(piece, true);
-      toast('打穿一块（' + EXPL[w].name + ' ×' + raidStats.swings + '）');
-    } else {
-      toast(GRADES[piece.g].name + ' 剩 ' + Math.max(0, Math.round(piece.hp)) + ' / ' + piece.hpMax +
+      if (!quiet) toast('打穿一块（' + EXPL[w].name + ' ×' + raidStats.swings + '）');
+    } else if (!quiet) {
+      toast(GRADES[piece.g < 0 ? 1 : piece.g].name + ' 剩 ' + Math.max(0, Math.round(piece.hp)) + ' / ' + piece.hpMax +
         '，还差 ' + Math.ceil(piece.hp / d) + ' 发');
     }
     // 清理被打碎的邻居
-    state.pieces.slice().forEach(function (o) { if (o.hp <= 0) { raidStats.broke++; removePiece(o, true); } });
-    recomputeSupport(); refreshRaid();
+    state.pieces.slice().forEach(function (o) { if (o.hp <= 0) { if (!quiet) raidStats.broke++; removePiece(o, true); } });
+    recomputeSupport(); if (!quiet) refreshRaid();
   }
 
   // ---------------- 撤销 ----------------
@@ -557,7 +662,7 @@
 
   // ---------------- 存档 ----------------
   function save() {
-    var data = { v: 1, name: state.name, at: Date.now(), pieces: JSON.parse(snapshot()) };
+    var data = { v: 2, name: state.name, at: Date.now(), pieces: JSON.parse(snapshot()) };
     try {
       var a = localStorage.getItem('ik_h3d_a');
       if (a) localStorage.setItem('ik_h3d_b', a);
@@ -591,6 +696,472 @@
     } catch (e) { toast('码无效'); }
   }
 
+  // ---------------- 最省炸家路线 ----------------
+  var routeGroup = null;
+  function clearRouteVisual() {
+    if (routeGroup) { scene.remove(routeGroup); routeGroup.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); routeGroup = null; }
+    var card = document.getElementById('routeCard');
+    if (card) card.classList.remove('on');
+    var btn = document.getElementById('btnRoute');
+    if (btn) btn.classList.remove('on');
+  }
+  function blastCost(piece) {
+    if (!piece) return null;
+    var gi = piece.g < 0 ? 1 : piece.g;
+    var best = Infinity, bw = 'c4', bs = 0;
+    BLAST.forEach(function (k) {
+      var e = EXPL[k];
+      var dmg = e.dmg[gi] || 0.001;
+      var shots = Math.ceil(piece.hp / dmg);
+      var cost = shots * e.sulfur;
+      if (cost < best) { best = cost; bw = k; bs = shots; }
+    });
+    return { sulfur: best, weapon: bw, shots: bs };
+  }
+  function edgeInfo(a, b) {
+    var dx = b.x - a.x, dz = b.z - a.z;
+    if (dx === 0 && dz === 0) {
+      var up = b.l > a.l;
+      if (at(cellKey(a.x, a.z, a.l, 'stairs'))) return { cost: 0, breaks: [] };
+      var tgt = up ? (at(cellKey(b.x, b.z, b.l, 'floor')) || at(cellKey(b.x, b.z, b.l, 'roof')))
+                   : (at(cellKey(a.x, a.z, a.l, 'floor')) || at(cellKey(a.x, a.z, a.l, 'roof')));
+      if (!tgt) return { cost: 0, breaks: [] };
+      var bc = blastCost(tgt);
+      return { cost: bc.sulfur, breaks: [{ key: tgt.key, piece: tgt, w: bc.weapon, shots: bc.shots, sulfur: bc.sulfur }] };
+    }
+    var keys = [];
+    if (dx === 1) keys = [wallKey(a.x, a.z, a.l, 1), wallKey(b.x, b.z, b.l, 3)];
+    else if (dx === -1) keys = [wallKey(a.x, a.z, a.l, 3), wallKey(b.x, b.z, b.l, 1)];
+    else if (dz === 1) keys = [wallKey(a.x, a.z, a.l, 2), wallKey(b.x, b.z, b.l, 0)];
+    else if (dz === -1) keys = [wallKey(a.x, a.z, a.l, 0), wallKey(b.x, b.z, b.l, 2)];
+    var total = 0, list = [];
+    keys.forEach(function (k) {
+      var p = at(k);
+      if (!p) return;
+      if (p.kind === 'doorway') return;   // 门框是空的，人能直接走过去
+      if (p.kind === 'door') return;
+      var b2 = blastCost(p);
+      total += b2.sulfur;
+      list.push({ key: k, piece: p, w: b2.weapon, shots: b2.shots, sulfur: b2.sulfur });
+    });
+    return { cost: total, breaks: list };
+  }
+
+  function computeRoute() {
+    var bp = state.pieces.filter(function (p) { return !isDeploy(p.kind); });
+    if (!bp.length) { toast('先搭点东西'); return null; }
+    var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9, maxL = 0;
+    bp.forEach(function (p) {
+      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+      minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z);
+      maxL = Math.max(maxL, p.l);
+    });
+    minX -= 2; maxX += 2; minZ -= 2; maxZ += 2;
+    var L0 = 0, L1 = maxL + 1;
+
+    // 目标：领地柜所在格，没有就取中心
+    var tc = state.pieces.filter(function (p) { return p.kind === 'tc'; })[0];
+    var goal;
+    if (tc) goal = { x: tc.x, z: tc.z, l: tc.l };
+    else goal = { x: Math.round((minX + maxX) / 2), z: Math.round((minZ + maxZ) / 2), l: 0 };
+
+    var nodes = [], map = {};
+    function nid(x, z, l) { return x + ',' + z + ',' + l; }
+    function nodeAt(x, z, l) {
+      var id = nid(x, z, l);
+      if (map[id]) return map[id];
+      var n = { x: x, z: z, l: l, id: id, cost: Infinity, prev: null, brk: null, done: false };
+      map[id] = n; nodes.push(n);
+      return n;
+    }
+    // 起点：外圈一圈
+    for (var x = minX; x <= maxX; x++) {
+      for (var z = minZ; z <= maxZ; z++) {
+        if (x === minX || x === maxX || z === minZ || z === maxZ) {
+          for (var l = L0; l <= L1; l++) { var n0 = nodeAt(x, z, l); n0.cost = 0; }
+        }
+      }
+    }
+    var goalNode = nodeAt(goal.x, goal.z, goal.l);
+
+    var guard = 0;
+    while (guard++ < 20000) {
+      var cur = null;
+      for (var i = 0; i < nodes.length; i++) {
+        var nn = nodes[i];
+        if (!nn.done && nn.cost < Infinity) { if (!cur || nn.cost < cur.cost) cur = nn; }
+      }
+      if (!cur) break;
+      if (cur === goalNode) break;
+      cur.done = true;
+      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (var d = 0; d < 4; d++) {
+        var nx = cur.x + dirs[d][0], nz = cur.z + dirs[d][1];
+        if (nx < minX || nx > maxX || nz < minZ || nz > maxZ) continue;
+        var nb = nodeAt(nx, nz, cur.l);
+        if (nb.done) continue;
+        var ei = edgeInfo(cur, nb);
+        if (cur.cost + ei.cost < nb.cost) {
+          nb.cost = cur.cost + ei.cost; nb.prev = cur; nb.brk = ei.breaks;
+        }
+      }
+      // 垂直：楼梯免费 / 破楼板
+      [-1, 1].forEach(function (dl) {
+        var nl = cur.l + dl;
+        if (nl < L0 || nl > L1) return;
+        if (!at(cellKey(cur.x, cur.z, cur.l, 'stairs')) && !at(cellKey(cur.x, cur.z, nl, 'floor')) && !at(cellKey(cur.x, cur.z, nl, 'roof'))) return;
+        var nv = nodeAt(cur.x, cur.z, nl);
+        if (nv.done) return;
+        var ei2 = edgeInfo(cur, nv);
+        if (cur.cost + ei2.cost < nv.cost) {
+          nv.cost = ei2.cost === 0 ? cur.cost : cur.cost + ei2.cost; nv.prev = cur; nv.brk = ei2.breaks;
+        }
+      });
+    }
+
+    if (!goalNode || goalNode.cost === Infinity) return { ok: false, reason: '没找到能进去的路线（可能四周没有落脚点）' };
+
+    var cells = [], breaks = [], seen = {};
+    var walker = goalNode;
+    while (walker) {
+      cells.unshift({ x: walker.x, z: walker.z, l: walker.l });
+      if (walker.brk) walker.brk.forEach(function (b) { if (!seen[b.key]) { seen[b.key] = 1; breaks.push(b); } });
+      walker = walker.prev;
+    }
+    breaks.sort(function (a, b) { return b.sulfur - a.sulfur; });
+    return { ok: true, total: goalNode.cost, cells: cells, breaks: breaks, goal: goal };
+  }
+
+  function drawRoute(rt) {
+    clearRouteVisual();
+    routeGroup = new THREE.Group();
+    // 路径点 + 连线
+    var dotGeo = new THREE.BoxGeometry(0.62, 0.06, 0.62);
+    var dotMat = new THREE.MeshBasicMaterial({ color: 0xe8c46a, transparent: true, opacity: 0.6 });
+    var pts = [];
+    rt.cells.forEach(function (c) {
+      var y = floorTopAt(c.x, c.z, c.l) + 0.09;
+      var m = new THREE.Mesh(dotGeo, dotMat);
+      m.position.set(c.x * CELL + CELL / 2, y, c.z * CELL + CELL / 2);
+      routeGroup.add(m);
+      pts.push(new THREE.Vector3(c.x * CELL + CELL / 2, y + 0.35, c.z * CELL + CELL / 2));
+    });
+    if (pts.length > 1) {
+      var lg = new THREE.BufferGeometry().setFromPoints(pts);
+      var lm = new THREE.LineBasicMaterial({ color: 0xe8c46a, transparent: true, opacity: 0.75, depthTest: false });
+      var line = new THREE.Line(lg, lm);
+      line.renderOrder = 5;
+      routeGroup.add(line);
+    }
+    // 需要破的块：红框
+    rt.breaks.forEach(function (b) {
+      if (!b.piece || !b.piece.mesh) return;
+      var bb = new THREE.BoxHelper(b.piece.mesh, 0xff4d4d);
+      bb.material.depthTest = false;
+      bb.material.transparent = true;
+      bb.material.opacity = 0.9;
+      bb.renderOrder = 6;
+      routeGroup.add(bb);
+    });
+    // 目标标记：细旗杆
+    var gx = rt.goal.x * CELL + CELL / 2, gz = rt.goal.z * CELL + CELL / 2;
+    var base = floorTopAt(rt.goal.x, rt.goal.z, rt.goal.l);
+    var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8),
+      new THREE.MeshBasicMaterial({ color: 0xb06bff, transparent: true, opacity: 0.55 }));
+    pole.position.set(gx, base + 1.1, gz);
+    routeGroup.add(pole);
+    var knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xb06bff, transparent: true, opacity: 0.85 }));
+    knob.position.set(gx, base + 2.25, gz);
+    routeGroup.add(knob);
+    var ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 24),
+      new THREE.MeshBasicMaterial({ color: 0xb06bff, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(gx, base + 0.03, gz);
+    routeGroup.add(ring);
+    scene.add(routeGroup);
+
+    var card = document.getElementById('routeCard');
+    var html = '<span class="x" onclick="window.__h3d.routeOff()">✕</span><h4>最省炸家路线</h4>';
+    if (!rt.ok) {
+      html += '<div class="sum">' + rt.reason + '</div>';
+    } else if (!rt.breaks.length) {
+      html += '<div class="sum">总硫磺 <b>0</b> · 不用炸<br><span style="color:#8fa0b8">从外面直接走进去就行（门/门框是通的）</span></div>';
+    } else {
+      var shots = 0;
+      rt.breaks.forEach(function (b) { shots += b.shots; });
+      html += '<div class="sum">总硫磺 <b>' + rt.total.toLocaleString() + '</b><br>' +
+        '炸 ' + rt.breaks.length + ' 块 · 共 ' + shots + ' 发</div><ol>';
+      rt.breaks.forEach(function (b) {
+        var nm = DEPLOY_MAP[b.piece.kind] ? DEPLOY_MAP[b.piece.kind].n : (GRADES[b.piece.g] ? GRADES[b.piece.g].name : '') +
+          (b.piece.kind === 'wall' ? '墙' : b.piece.kind === 'window' ? '窗' : b.piece.kind === 'doorway' ? '门框' :
+           b.piece.kind === 'floor' ? '楼板' : b.piece.kind === 'roof' ? '屋顶' : b.piece.kind === 'stairs' ? '楼梯' : b.piece.kind);
+        html += '<li><b>' + nm + '</b> ' + EXPL[b.w].short + '×' + b.shots +
+          ' · ' + b.sulfur.toLocaleString() + ' 硫</li>';
+      });
+      html += '</ol>';
+    }
+    card.innerHTML = html;
+    card.classList.add('on');
+  }
+  function focusBase() {
+    var bp = state.pieces.filter(function (p) { return !isDeploy(p.kind); });
+    if (!bp.length) return;
+    var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+    bp.forEach(function (p) {
+      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+      minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z);
+    });
+    cam.tx = (minX + maxX + 1) * CELL / 2;
+    cam.tz = (minZ + maxZ + 1) * CELL / 2;
+    var span = Math.max(maxX - minX + 1, maxZ - minZ + 1) * CELL;
+    var aspect = Math.max(0.45, window.innerWidth / Math.max(1, window.innerHeight));
+    cam.dist = Math.max(20, Math.min(72, span * 1.5 / aspect));
+    updateCamera();
+  }
+  function routeOn() {
+    if (mode === 'walk') exitWalk();
+    focusBase();
+    var rt = computeRoute();
+    if (!rt) return;
+    drawRoute(rt);
+    if (rt.ok) toast(rt.breaks.length ? '最省：' + rt.total.toLocaleString() + ' 硫 · 破 ' + rt.breaks.length + ' 块' : '不用炸，直接进去');
+    else toast(rt.reason);
+    return rt;
+  }
+  function routeOff() { clearRouteVisual(); }
+
+  // ---------------- 爆炸回放 ----------------
+  function replayOn() {
+    if (replay) { replayOff(); return; }
+    if (!raidLog.length || !raidBase) return toast('还没有抄家记录，先打几发');
+    restore(raidBase);
+    raidLog = raidLog.slice();
+    replay = { i: 0, n: raidLog.length, timer: 0, paused: false, t0: Date.now() };
+    document.getElementById('replayBar').classList.add('on');
+    document.getElementById('btnReplay').classList.add('on');
+    tickReplay();
+  }
+  function tickReplay() {
+    if (!replay) return;
+    var bar = document.getElementById('replayBar');
+    bar.querySelector('.t').innerHTML = '回放 <b>' + replay.i + '/' + replay.n + '</b>' +
+      (replay.paused ? ' · 暂停' : '');
+    var prog = document.getElementById('rpProg');
+    prog.style.width = (replay.n ? (replay.i / replay.n * 100) : 0) + '%';
+    if (replay.i >= replay.n) {
+      toast('回放结束');
+      setTimeout(function () { if (replay) replayOff(); }, 700);
+      return;
+    }
+    if (replay.paused) { replay.timer = setTimeout(tickReplay, 300); return; }
+    var ev = raidLog[replay.i++];
+    var p = at(ev.key);
+    if (p) doExplode(p, ev.w, true);
+    flashBoom(p);
+    replay.timer = setTimeout(tickReplay, 520);
+  }
+  function replayOff() {
+    if (!replay) return;
+    clearTimeout(replay.timer);
+    replay = null;
+    document.getElementById('replayBar').classList.remove('on');
+    document.getElementById('btnReplay').classList.remove('on');
+    refreshHud(); refreshCost();
+  }
+  var boomPool = [];
+  function flashBoom(p) {
+    if (!p || !p.mesh) return;
+    var g = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffb457, transparent: true, opacity: 0.85 }));
+    g.position.copy(p.mesh.position);
+    scene.add(g);
+    boomPool.push({ m: g, t: Date.now() });
+  }
+  function tickBoom() {
+    var now = Date.now();
+    for (var i = boomPool.length - 1; i >= 0; i--) {
+      var b = boomPool[i], age = (now - b.t) / 420;
+      if (age >= 1) { scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); boomPool.splice(i, 1); continue; }
+      b.m.scale.setScalar(1 + age * 2.2);
+      b.m.material.opacity = 0.85 * (1 - age);
+    }
+  }
+
+  // ---------------- 第一人称漫游 ----------------
+  var walk = { on: false, x: 0, z: 0, l: 0, yaw: 0.6, pitch: -0.05, eye: 1.62, vx: 0, vz: 0, stick: { x: 0, y: 0 } };
+  function wallRect(p) {
+    var t = 0.2;
+    if (p.d === 0) return { x0: p.x * CELL, x1: (p.x + 1) * CELL, z0: p.z * CELL - t, z1: p.z * CELL + t };
+    if (p.d === 2) return { x0: p.x * CELL, x1: (p.x + 1) * CELL, z0: (p.z + 1) * CELL - t, z1: (p.z + 1) * CELL + t };
+    if (p.d === 1) return { x0: (p.x + 1) * CELL - t, x1: (p.x + 1) * CELL + t, z0: p.z * CELL, z1: (p.z + 1) * CELL };
+    return { x0: p.x * CELL - t, x1: p.x * CELL + t, z0: p.z * CELL, z1: (p.z + 1) * CELL };
+  }
+  function hitWallAt(x, z, l) {
+    var r = 0.32;
+    for (var i = 0; i < state.pieces.length; i++) {
+      var p = state.pieces[i];
+      if (p.l !== l) continue;
+      if (p.kind !== 'wall' && p.kind !== 'window') continue;
+      var rc = wallRect(p);
+      var cx = Math.max(rc.x0, Math.min(x, rc.x1));
+      var cz = Math.max(rc.z0, Math.min(z, rc.z1));
+      if (Math.hypot(x - cx, z - cz) < r) return true;
+    }
+    return false;
+  }
+  function floorTopAt(x, z, l) {
+    if (at(cellKey(x, z, l, 'foundation'))) return l * H + 0.3;
+    if (at(cellKey(x, z, l, 'floor'))) return l * H + 0.075;
+    if (at(cellKey(x, z, l, 'stairs'))) return l * H;
+    return l * H + 0.02;
+  }
+  function enterWalk() {
+    if (mode === 'raid') setMode('build');
+    clearRouteVisual();
+    var bases = state.pieces.filter(function (p) { return p.kind === 'foundation' || p.kind === 'floor'; });
+    var cx = 0, cz = 0;
+    if (bases.length) {
+      // 起点放在第一块"干净"地基中心：不站柜子上，也不骑墙缝
+      var cands = bases.filter(function (p) {
+        if (p.l !== 0) return false;
+        for (var i = 0; i < state.pieces.length; i++) {
+          var q = state.pieces[i];
+          if (isDeploy(q.kind) && q.x === p.x && q.z === p.z && q.l === p.l) return false;
+        }
+        return true;
+      });
+      var f0 = cands[0] || bases[0];
+      cx = f0.x * CELL + CELL / 2; cz = f0.z * CELL + CELL / 2;
+    }
+    walk.on = true; walk.l = 0; walk.x = cx; walk.z = cz;
+    // 落点卡墙就挪到格中心
+    var gx = Math.floor(walk.x / CELL), gz = Math.floor(walk.z / CELL);
+    if (hitWallAt(walk.x, walk.z, 0)) { walk.x = gx * CELL + CELL / 2; walk.z = gz * CELL + CELL / 2; }
+    // 朝向：有领地柜就朝柜子看，没有就挑一个前面最空旷的方向
+    var tcP = state.pieces.filter(function (p) { return p.kind === 'tc'; })[0];
+    var bestYaw = 0.6, bestD = -1;
+    for (var k = 0; k < 8; k++) {
+      var y = k * Math.PI / 4, d = 0;
+      for (var t = 0.6; t <= 3.2; t += 0.4) {
+        var tx = walk.x - Math.sin(y) * t, tz = walk.z - Math.cos(y) * t;
+        if (hitWallAt(tx, tz, 0)) break;
+        d = t;
+      }
+      if (d > bestD) { bestD = d; bestYaw = y; }
+    }
+    if (tcP) {
+      var tcx = tcP.x * CELL + CELL / 2 - walk.x, tcz = tcP.z * CELL + CELL / 2 - walk.z;
+      if (Math.abs(tcx) + Math.abs(tcz) > 0.5) bestYaw = Math.atan2(-tcx, -tcz);
+    }
+    walk.yaw = bestYaw; walk.pitch = -0.05;
+    camera.fov = 72; camera.updateProjectionMatrix();
+    document.body.classList.add('walking');
+    document.getElementById('walkHud').classList.add('on');
+    document.querySelector('.bottom').style.display = 'none';
+    document.querySelector('.right').style.display = 'none';
+    document.getElementById('btnWalk').classList.add('on');
+    if (mode !== 'build') setMode('build');
+    updateWalkLevel();
+    toast('进屋了：左下摇杆走路，右侧拖动看');
+  }
+  function exitWalk() {
+    walk.on = false; walk.stick.x = 0; walk.stick.y = 0;
+    camera.fov = 50; camera.updateProjectionMatrix();
+    document.body.classList.remove('walking');
+    document.getElementById('walkHud').classList.remove('on');
+    document.querySelector('.bottom').style.display = '';
+    document.querySelector('.right').style.display = '';
+    document.getElementById('btnWalk').classList.remove('on');
+    var stickDot = document.querySelector('#stick i');
+    stickDot.style.transform = '';
+    updateCamera();
+  }
+  function updateWalkLevel() {
+    var el = document.getElementById('walkLevel');
+    if (el) el.textContent = (walk.l + 1) + 'F';
+  }
+  function walkChangeLevel(dl) {
+    var nl = walk.l + dl;
+    if (nl < 0) return;
+    var ok = at(cellKey(Math.floor(walk.x / CELL), Math.floor(walk.z / CELL), nl, 'foundation')) ||
+      at(cellKey(Math.floor(walk.x / CELL), Math.floor(walk.z / CELL), nl, 'floor')) ||
+      at(cellKey(Math.floor(walk.x / CELL), Math.floor(walk.z / CELL), nl, 'stairs'));
+    if (!ok) return toast(nl > walk.l ? '上面没地板' : '下面没地板');
+    walk.l = nl; updateWalkLevel();
+  }
+  function walkStep(dt) {
+    if (!walk.on) return;
+    var sp = 3.6;
+    var mF = -walk.stick.y, mR = walk.stick.x;
+    var len = Math.hypot(mF, mR);
+    if (len > 1) { mF /= len; mR /= len; len = 1; }
+    if (len > 0.08) {
+      var fx = -Math.sin(walk.yaw), fz = -Math.cos(walk.yaw);
+      var rx = Math.cos(walk.yaw), rz = -Math.sin(walk.yaw);
+      var dx = (fx * mF + rx * mR) * sp * dt;
+      var dz = (fz * mF + rz * mR) * sp * dt;
+      var nx = walk.x + dx, nz = walk.z + dz;
+      if (!hitWallAt(nx, nz, walk.l)) { walk.x = nx; walk.z = nz; }
+      else if (!hitWallAt(walk.x + dx, walk.z, walk.l)) { walk.x += dx; }
+      else if (!hitWallAt(walk.x, walk.z + dz, walk.l)) { walk.z += dz; }
+    }
+    var gx = Math.floor(walk.x / CELL), gz = Math.floor(walk.z / CELL);
+    var gy = floorTopAt(gx, gz, walk.l);
+    camera.position.set(walk.x, gy + walk.eye, walk.z);
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = walk.yaw;
+    camera.rotation.x = walk.pitch;
+    camera.rotation.z = 0;
+    walkLight.position.set(walk.x, gy + 2.1, walk.z);
+    walkLight.intensity = 1.7;
+  }
+
+  // 摇杆
+  (function bindStick() {
+    var box = document.getElementById('stick'), dot = box.querySelector('i');
+    var active = false, cx = 0, cy = 0, R = 36;
+    function setDot(dx, dy) {
+      dot.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    }
+    box.addEventListener('pointerdown', function (e) {
+      active = true; box.setPointerCapture && box.setPointerCapture(e.pointerId);
+      var r = box.getBoundingClientRect();
+      cx = r.left + r.width / 2; cy = r.top + r.height / 2;
+      onMove(e);
+    });
+    function onMove(e) {
+      var dx = e.clientX - cx, dy = e.clientY - cy;
+      var d = Math.hypot(dx, dy);
+      if (d > R) { dx = dx / d * R; dy = dy / d * R; }
+      setDot(dx, dy);
+      walk.stick.x = dx / R; walk.stick.y = dy / R;
+    }
+    box.addEventListener('pointermove', function (e) { if (active) onMove(e); });
+    function end() { active = false; walk.stick.x = 0; walk.stick.y = 0; setDot(0, 0); }
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+  })();
+
+  // 漫游转头
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!walk.on) return;
+    walk._drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!walk.on || !walk._drag || e.pointerId !== walk._drag.id) return;
+    var dx = e.clientX - walk._drag.x, dy = e.clientY - walk._drag.y;
+    walk._drag.x = e.clientX; walk._drag.y = e.clientY;
+    walk.yaw -= dx * 0.004;
+    walk.pitch = Math.max(-1.1, Math.min(1.1, walk.pitch - dy * 0.004));
+  });
+  canvas.addEventListener('pointerup', function (e) { if (walk._drag && e.pointerId === walk._drag.id) walk._drag = null; });
+
+  document.getElementById('walkUp').onclick = function () { walkChangeLevel(1); };
+  document.getElementById('walkDown').onclick = function () { walkChangeLevel(-1); };
+  document.getElementById('walkExit').onclick = function () { exitWalk(); };
+
   // ---------------- UI ----------------
   var $ = function (s) { return document.querySelector(s); };
   var toastEl = $('#toast'), toastT = 0;
@@ -608,13 +1179,38 @@
     PARTS.forEach(function (p) {
       var b = document.createElement('button');
       b.className = 'part' + (p.k === curPart ? ' on' : '');
-      b.innerHTML = '<em>' + p.i + '</em>' + p.n;
+      b.dataset.k = p.k;
+      b.innerHTML = '<em>' + p.i + '</em>' + p.n + (p.k === 'tri' ? '<small id="triDir">◺1</small>' : '');
       b.onclick = function () {
+        if (p.k === 'tri' && curPart === 'tri') {   // 再点一次 = 换朝向
+          curTri = (curTri + 1) % 4;
+          var sd = document.getElementById('triDir');
+          if (sd) sd.textContent = '◺' + (curTri + 1);
+          toast('三角朝向 ' + (curTri + 1) + '/4');
+          return;
+        }
         curPart = p.k; tool = 'place';
         document.querySelectorAll('.part').forEach(function (x) { x.classList.remove('on'); });
         b.classList.add('on');
         document.querySelectorAll('.tools button').forEach(function (x) { x.classList.remove('on'); });
-        if (p.k === 'tri') toast('三角地基：点一下换朝向');
+        if (p.k === 'tri') toast('三角地基：再点一次换朝向');
+      };
+      box.appendChild(b);
+    });
+  }
+  function buildDeploys() {
+    var box = $('#deploys');
+    box.innerHTML = '';
+    DEPLOY.forEach(function (d) {
+      var b = document.createElement('button');
+      b.className = 'part' + (d.k === curPart ? ' on' : '');
+      b.dataset.k = d.k;
+      b.innerHTML = '<em>' + d.i + '</em>' + d.n + '<small>' + d.note + '</small>';
+      b.onclick = function () {
+        curPart = d.k; tool = 'place';
+        document.querySelectorAll('.part').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        toast(d.n + '：' + d.note + ' · ' + d.hp + ' HP');
       };
       box.appendChild(b);
     });
@@ -651,8 +1247,9 @@
     });
   }
   function refreshHud() {
-    var unstable = state.pieces.filter(function (p) { return p.support <= 0; }).length;
-    $('#cBlocks').innerHTML = '块 <b>' + state.pieces.length + '</b>';
+    var unstable = state.pieces.filter(function (p) { return !isDeploy(p.kind) && p.support <= 0; }).length;
+    var dep = state.pieces.filter(function (p) { return isDeploy(p.kind); }).length;
+    $('#cBlocks').innerHTML = '块 <b>' + state.pieces.length + '</b>' + (dep ? ' <span style="color:#8fa0b8">/' + dep + ' 部署</span>' : '');
     var st = $('#cStab');
     st.className = 'chip' + (unstable ? ' bad' : '');
     st.innerHTML = '稳定 <b>' + (unstable ? unstable + ' 块不稳' : '全部') + '</b>';
@@ -671,31 +1268,83 @@
     toast('已打 ' + raidStats.swings + ' 次 · 破 ' + raidStats.broke + ' 块 · 硫磺 ' + raidStats.sulfur.toLocaleString());
   }
 
+  function setMode(m) {
+    if (walk.on && m !== 'walk') exitWalk();
+    mode = m;
+    document.querySelectorAll('#modeSeg button').forEach(function (x) {
+      x.classList.toggle('on', x.dataset.mode === m);
+    });
+    var raid = m === 'raid';
+    $('#raidbar').classList.toggle('on', raid);
+    $('#parts').style.display = raid ? 'none' : '';
+    $('#tabs').style.display = raid ? 'none' : '';
+    if (!raid) syncTab();
+    $('#deploys').classList.toggle('on', !raid && tab === 'deploy');
+    hideGhost(); clearRouteVisual();
+    if (raid) toast('抄家模式：选炸药，点建筑');
+  }
   $('#modeSeg').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    mode = b.dataset.mode;
-    document.querySelectorAll('#modeSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
-    $('#raidbar').classList.toggle('on', mode === 'raid');
-    document.querySelectorAll('.part').forEach(function (x) { x.style.display = mode === 'raid' ? 'none' : ''; });
-    hideGhost();
-    if (mode === 'raid') toast('抄家模式：选炸药，点建筑');
+    setMode(b.dataset.mode);
+  });
+
+  var tab = 'build';
+  function syncTab() {
+    document.querySelectorAll('#tabs button').forEach(function (x) {
+      x.classList.toggle('on', x.dataset.tab === tab);
+    });
+    $('#parts').style.display = mode === 'raid' ? 'none' : (tab === 'build' ? '' : 'none');
+    $('#deploys').classList.toggle('on', mode !== 'raid' && tab === 'deploy');
+  }
+  document.getElementById('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    tab = b.dataset.tab;
+    curPart = tab === 'build' ? 'foundation' : 'tc';
+    tool = 'place';
+    document.querySelectorAll('.part').forEach(function (x) { x.classList.remove('on'); });
+    var sel = document.querySelector('#parts .part[data-k="' + curPart + '"]') ||
+      document.querySelector('#deploys .part[data-k="' + curPart + '"]');
+    if (sel) sel.classList.add('on');
+    syncTab();
   });
 
   $('#btnUp').onclick = function () { tool = tool === 'upgrade' ? 'place' : 'upgrade'; this.classList.toggle('on', tool === 'upgrade'); };
   $('#btnDel').onclick = function () { tool = tool === 'del' ? 'place' : 'del'; this.classList.toggle('on', tool === 'del'); };
   $('#btnUndo').onclick = undo;
-  $('#btnSave').onclick = save;
-  $('#btnLoad').onclick = load;
-  $('#btnShare').onclick = share;
+  $('#btnWalk').onclick = function () { if (walk.on) exitWalk(); else enterWalk(); };
+  $('#btnRoute').onclick = function () {
+    var card = document.getElementById('routeCard');
+    if (card.classList.contains('on')) { clearRouteVisual(); this.classList.remove('on'); return; }
+    routeOn();
+    this.classList.add('on');
+  };
+  $('#btnReplay').onclick = replayOn;
+  $('#btnFile').onclick = function () {
+    openSheet('<h3>存档与分享</h3>' +
+      '<p>存档存在本机浏览器里，双槽备份：新存档会先把上一份挪到备份槽。</p>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.save()">存档</button>' +
+      '<button onclick="window.__h3d.load()">读档</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.share()">分享码</button>' +
+      '<button onclick="window.__h3d.importSheet()">导入码</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  };
+
+  $('#rpPause').onclick = function () {
+    if (!replay) return;
+    replay.paused = !replay.paused;
+    this.textContent = replay.paused ? '继续' : '暂停';
+  };
+  $('#rpExit').onclick = replayOff;
 
   window.addEventListener('resize', onResize);
   function onResize() {
     var w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    updateCamera();
+    if (!walk.on) updateCamera();
   }
   function updateCamera() {
+    if (walk.on) return;
     var x = cam.tx + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw);
     var z = cam.tz + cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw);
     var y = cam.ty + cam.dist * Math.sin(cam.pitch);
@@ -703,51 +1352,83 @@
     camera.lookAt(cam.tx, cam.ty, cam.tz);
   }
 
-  // 三角朝向 & 屋顶朝向需要循环键
-  var triTap = 0;
   document.addEventListener('keydown', function (e) {
     if (e.key === 'r' || e.key === 'R') {
       if (curPart === 'tri') { curTri = (curTri + 1) % 4; toast('三角朝向 ' + (curTri + 1)); }
       else { curDir = (curDir + 1) % 4; toast('朝向 ' + DIRN[curDir]); }
     }
-    if (e.key === 'Escape') closeSheet();
+    if (e.key === 'Escape') { closeSheet(); if (walk.on) exitWalk(); }
   });
 
   // 对外
   window.__h3d = {
     closeSheet: closeSheet,
     importCode: importCode,
+    importSheet: function () {
+      openSheet('<h3>导入分享码</h3><textarea placeholder="粘贴分享码"></textarea>' +
+        '<div class="row"><button class="pri" onclick="window.__h3d.importCode()">导入</button>' +
+        '<button onclick="window.__h3d.closeSheet()">关闭</button></div>');
+    },
+    save: save, load: load, share: share,
     copyShare: function () {
       var ta = document.querySelector('#sheetBox textarea');
       if (!ta) return;
       ta.select();
       try { document.execCommand('copy'); toast('已复制'); } catch (e) {}
     },
+    routeOn: routeOn, routeOff: routeOff,
+    replayOn: replayOn, replayOff: replayOff,
+    walkOn: enterWalk, walkOff: exitWalk,
     /* ---- 调试 / 自检钩子 ---- */
     addAt: function (kind, x, z, l, g, d, t) {
       return addPiece({ kind: kind, x: x, z: z, l: l, g: g == null ? 1 : g, d: d || 0, t: t || 0 });
     },
+    addDeploy: function (kind, x, z, l) {
+      return addPiece({ kind: kind, x: x, z: z, l: l, g: -1, d: 0, t: 0 });
+    },
     stats: function () {
       return {
         pieces: state.pieces.length,
-        unstable: state.pieces.filter(function (p) { return p.support <= 0; }).length,
+        deployed: state.pieces.filter(function (p) { return isDeploy(p.kind); }).length,
+        unstable: state.pieces.filter(function (p) { return !isDeploy(p.kind) && p.support <= 0; }).length,
         cost: totalCost(),
         supports: state.pieces.map(function (p) { return p.kind + '@' + p.x + ',' + p.z + ',' + p.l + '=' + p.support; })
       };
     },
-    hitFirst: function (w) {
-      var p = state.pieces.filter(function (q) { return q.kind !== 'foundation'; })[0];
+    hitFirst: function (w, kind) {
+      var list = state.pieces.filter(function (q) {
+        if (q.kind === 'foundation') return false;
+        if (kind) return q.kind === kind;
+        return true;
+      });
+      var p = list[0];
       if (p) doExplode(p, w || 'c4');
       return p ? p.kind : null;
     },
-    raid: function () { return raidStats; },
+    blow: function (key, w) {
+      var p = at(key);
+      if (p) doExplode(p, w || 'c4');
+      return !!p;
+    },
+    raid: function () { return { stats: raidStats, log: raidLog.length, base: !!raidBase }; },
+    route: function () {
+      var rt = computeRoute();
+      if (!rt) return null;
+      return {
+        ok: rt.ok, total: rt.total, cells: rt.cells ? rt.cells.length : 0,
+        breaks: rt.breaks ? rt.breaks.map(function (b) { return b.key + '|' + b.w + 'x' + b.shots + '|' + b.sulfur; }) : [],
+        goal: rt.goal
+      };
+    },
+    walkState: function () { return { on: walk.on, x: walk.x, z: walk.z, l: walk.l, eye: camera.position.y }; },
+    keyOfAt: function (x, z, l, d) { return wallKey(x, z, l, d); },
     clear: clearAll
   };
 
   // ---------------- 启动 ----------------
-  buildParts(); buildGrades(); buildRaidbar();
+  buildParts(); buildDeploys(); buildGrades(); buildRaidbar();
   onResize(); updateCamera(); refreshCost(); refreshHud();
-  // 默认演示小屋：2x2 地基 + 四面墙 + 门 + 二层 + 屋顶
+  // 默认演示小屋：2x2 地基 + 四面墙 + 门 + 二层
   (function demo() {
     var i, j;
     for (i = 0; i < 2; i++) for (j = 0; j < 2; j++) addPiece({ kind: 'foundation', x: i, z: j, l: 0, g: 2, d: 0, t: 0 }, true);
@@ -763,13 +1444,21 @@
     addPiece({ kind: 'wall', x: 0, z: 1, l: 0, g: 2, d: 0 }, true);
     addPiece({ kind: 'floor', x: 0, z: 0, l: 1, g: 2 }, true);
     addPiece({ kind: 'floor', x: 1, z: 1, l: 1, g: 2 }, true);
+    addPiece({ kind: 'tc', x: 0, z: 1, l: 0, g: -1, d: 0 }, true);
+    addPiece({ kind: 'box', x: 1, z: 1, l: 0, g: -1, d: 0 }, true);
 
     recomputeSupport();
   })();
   refreshCost(); pushHistory();
 
-  (function loop() {
+  var lastT = performance.now();
+  (function loop(now) {
     requestAnimationFrame(loop);
+    var t = (typeof now === 'number') ? now : performance.now();
+    var dt = Math.min(0.05, (t - lastT) / 1000);
+    lastT = t;
+    if (walk.on) walkStep(dt);
+    tickBoom();
     renderer.render(scene, camera);
-  })();
+  })(performance.now());
 })();
