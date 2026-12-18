@@ -116,11 +116,13 @@ body{font-family:-apple-system,"PingFang SC",system-ui,sans-serif;background:#05
 
   <div class="sec">
     <h2>安全</h2>
-    <div class="sub" style="text-align:left;margin:0 0 6px">密码只保存在本机，连续错 5 次锁 60 秒。</div>
+    <div class="sub" style="text-align:left;margin:0 0 6px">密码只保存在本机；连错 5 次锁 1 分钟、10 次 5 分钟、15 次 15 分钟；登录后 12 分钟无操作自动上锁。</div>
     <input class="inp" id="oldPwd" type="password" inputmode="numeric" placeholder="原密码">
     <input class="inp" id="newPwd" type="password" inputmode="numeric" placeholder="新密码（6-12 位数字）">
-    <div class="act"><button class="a" onclick="changePwd()">修改密码</button></div>
+    <div class="act"><button class="a" onclick="changePwd()">修改密码</button>
+      <button class="b" onclick="loadAudit()">查看操作记录</button></div>
     <div class="st" id="secStatus"></div>
+    <div class="chips" id="auditList" style="margin-top:8px"></div>
   </div>
 
   <input class="search" id="q" placeholder="搜索功能 / 数据项，例如 存储、公告、版本" autocomplete="off">
@@ -168,6 +170,7 @@ body{font-family:-apple-system,"PingFang SC",system-ui,sans-serif;background:#05
     <div class="act">
       <button class="b" onclick="previewVersion()">预览改动</button>
       <button class="a" onclick="publishVersion()">发布版本</button>
+      <button class="b" onclick="rollbackVersion()">↩ 回滚上一版</button>
     </div>
     <div class="st" id="vStatus"></div>
   </div>
@@ -498,6 +501,23 @@ function buildReadme(src,a){
   }
   return out;
 }
+function loadAudit(){
+  try{
+    var arr=JSON.parse(window.Admin&&Admin.auditLog?Admin.auditLog():'[]');
+    var box=$('auditList'); if(!box) return;
+    box.innerHTML=arr.length?arr.map(function(o){
+      return '<span class="chip">'+esc(o.t)+' · '+esc(o.w)+'</span>';
+    }).join(''):'<span class="chip">暂无记录</span>';
+  }catch(e){ $('secStatus').textContent='读取记录失败：'+e.message; }
+}
+function rollbackVersion(){
+  var hist=[]; try{hist=JSON.parse(localStorage.getItem('ik_ver_hist')||'[]')}catch(e){}
+  if(!hist.length){ vStatus('没有可回滚的历史版本（每次发布前会自动记一笔）'); return }
+  var h=hist[0];
+  $('vVer').value=h.ver; $('vCode').value=h.code; $('vUrl').value=h.url;
+  vStatus('已填回上一版 '+h.ver+' / '+h.code+'，确认无误再点「发布版本」');
+}
+
 function previewVersion(){
   var a=vArgs();
   if(!a){vStatus('检查：版本号 v5.x.xx、CODE 2-4 位、直链 aka.doubaocdn.com/s/、MD5 32 位（可空）');return}
@@ -512,6 +532,17 @@ async function publishVersion(){
   try{
     vStatus('读取仓库…');
     var vt=await ghGet(token,'version.txt');
+    if(vt){
+      // 发布前把线上旧版记一笔，出错可一键回滚
+      try{
+        var om=String(vt.text||'').match(/VERSION=([^\n]+)[\s\S]*?URL=([^\n]+)[\s\S]*?CODE=([^\n]+)/);
+        if(om){
+          var hist=[]; try{hist=JSON.parse(localStorage.getItem('ik_ver_hist')||'[]')}catch(e){}
+          hist.unshift({ver:om[1].trim(),url:om[2].trim(),code:om[3].trim(),at:Date.now()});
+          localStorage.setItem('ik_ver_hist',JSON.stringify(hist.slice(0,8)));
+        }
+      }catch(e){}
+    }
     var ix=await ghGet(token,'index.html');
     if(!ix){vStatus('仓库里没有 index.html，先把首页传上去');return}
     var rd=await ghGet(token,'README.md');

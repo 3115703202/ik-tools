@@ -66,9 +66,13 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** 主壳五个页签 */
-enum class Tab(val label: String) {
-    Home("首页"), Tools("工具"), Fav("收藏"), Games("游戏库"), Mine("我的")
+/** 主壳五个页签（label 走 I18n：英文界面下切 Home / Tools / …） */
+enum class Tab(val labelZh: String, val labelEn: String) {
+    Home("首页", "Home"), Tools("工具", "Tools"), Fav("收藏", "Favorites"),
+    Games("游戏库", "Games"), Mine("我的", "Mine");
+
+    fun label(ctx: android.content.Context): String =
+        if (com.roomarchive.server.I18n.isEn(ctx)) labelEn else labelZh
 }
 
 private fun tabIcon(t: Tab): ImageVector = when (t) {
@@ -245,6 +249,7 @@ private fun IKNavBar(
     motion: Boolean,
     hazeState: HazeState
 ) {
+    val ctx = LocalContext.current
     val pagePosition = pager.currentPage + pager.currentPageOffsetFraction
     // 导航条自己也能横向拖动：手指按住图标左右滑，选中块跟手走，松手吸附到最近页签。
     var navDragStart by remember { mutableStateOf<Float?>(null) }
@@ -418,7 +423,7 @@ private fun IKNavBar(
                         ) {
                             Icon(
                                 tabIcon(t),
-                                contentDescription = t.label,
+                                contentDescription = t.label(ctx),
                                 tint = iconTint,
                                 modifier = Modifier
                                     .size(18.dp)
@@ -429,7 +434,7 @@ private fun IKNavBar(
                             )
                         }
                         Text(
-                            t.label,
+                            t.label(ctx),
                             color = labelColor,
                             fontSize = Tok.fsNav,
                             fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,

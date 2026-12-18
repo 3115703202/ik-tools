@@ -102,12 +102,37 @@ public final class P2 {
         try {
             if (v.isClickable()) {
                 Tools.touch48(v);
-                if (v.getContentDescription() == null && v instanceof TextView) {
-                    CharSequence text = ((TextView) v).getText();
+                if (v.getContentDescription() == null) {
+                    CharSequence text = null;
+                    if (v instanceof TextView) {
+                        text = ((TextView) v).getText();
+                    } else {
+                        // 图标按钮 / 卡片容器：TalkBack 之前只会读「按钮」，什么都不说
+                        String agg = labelOf(v, 0);
+                        if (agg != null) text = agg;
+                    }
                     if (text != null && text.length() > 0) v.setContentDescription(text);
                 }
                 if (Build.VERSION.SDK_INT >= 16) {
                     v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+                }
+                // 选中态（桌面分类、底部 tab、筛选 chip）要能被读出来
+                if (Build.VERSION.SDK_INT >= 30) {
+                    try {
+                        if (v.isSelected() || v.isActivated()) v.setStateDescription("已选中");
+                        else if (v.isSelected() == false && v.getStateDescription() != null) v.setStateDescription(null);
+                    } catch (Throwable ignored) {}
+                }
+                // 容器自己已经有朗读文案了，就别再逐个子控件念一遍
+                if (v.getContentDescription() != null && v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        View c = g.getChildAt(i);
+                        if (c == null || c.getContentDescription() != null) continue;
+                        if (Build.VERSION.SDK_INT >= 16) {
+                            c.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                        }
+                    }
                 }
             }
             if (v instanceof EditText) {
@@ -119,6 +144,33 @@ public final class P2 {
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), depth + 1);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** 聚合子控件里的文字，作为图标按钮 / 卡片的朗读文案。 */
+    private static String labelOf(View v, int depth) {
+        if (v == null || depth > 6) return null;
+        StringBuilder sb = new StringBuilder();
+        collectLabel(v, sb, depth);
+        String out = sb.toString().trim();
+        return out.isEmpty() ? null : out;
+    }
+
+    private static void collectLabel(View v, StringBuilder sb, int depth) {
+        if (v == null || depth > 6 || sb.length() > 80) return;
+        try {
+            if (v instanceof TextView) {
+                CharSequence t = ((TextView) v).getText();
+                if (t != null && t.length() > 0) {
+                    if (sb.length() > 0) sb.append(' ');
+                    sb.append(t);
+                }
+                return;
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) collectLabel(g.getChildAt(i), sb, depth + 1);
             }
         } catch (Throwable ignored) {}
     }

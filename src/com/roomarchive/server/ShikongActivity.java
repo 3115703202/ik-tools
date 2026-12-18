@@ -25,6 +25,24 @@ public class ShikongActivity extends BaseActivity {
 
     private static final String SP = "ik_shikong_fav";
     private WebView wv;
+
+    @Override protected void onPause() {
+        super.onPause();
+        if (wv != null) { try { wv.onPause(); } catch (Throwable ignored) {} }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (wv != null) { try { wv.onResume(); } catch (Throwable ignored) {} }
+    }
+
+    @Override protected void onDestroy() {
+        if (wv != null) {
+            try { wv.stopLoading(); wv.loadUrl("about:blank"); wv.destroy(); } catch (Throwable ignored) {}
+            wv = null;
+        }
+        super.onDestroy();
+    }
     private EditText search;
 
     @Override protected void onCreate(Bundle b) {

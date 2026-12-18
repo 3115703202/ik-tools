@@ -84,6 +84,7 @@ public class BaseActivity extends Activity {
                 v.postDelayed(() -> {
                     LegacySkin.apply(BaseActivity.this);
                     P2.polish(v);
+                    I18n.apply(v);
                 }, 30);
             }
         } catch (Throwable ignored) {}
@@ -104,9 +105,17 @@ public class BaseActivity extends Activity {
         } catch (Throwable ignored) {}
     }
 
+    /** 切后台：所有页面里的 WebView 一起停渲染与定时器，回来再恢复。 */
+    @Override
+    protected void onPause() {
+        super.onPause();
+        WebViews.pause(this);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        WebViews.resume(this);
         int now = Tools.themeEpoch(this);
         if (themeEpoch >= 0 && now != themeEpoch) {
             themeEpoch = now;
@@ -119,6 +128,7 @@ public class BaseActivity extends Activity {
         if (content != null) content.postDelayed(() -> {
             LegacySkin.apply(this);
             P2.polish(content);
+            I18n.apply(content);
         }, 60);
     }
 }

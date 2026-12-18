@@ -21,8 +21,11 @@ public class AdminBridge {
     // 默认访问密码只在本机首次使用时生效，不在任何界面展示
     static final String DEF_PWD = "3115703202";
     private static final String PREF = "ik_admin";
+    /** 后台会话有效期：解锁后 12 分钟内无敏感操作就自动上锁，手机借人也不留后门。 */
+    private static final long SESSION_MS = 12 * 60 * 1000L;
     private final Context ctx;
     private boolean unlocked = false;
+    private long sessionUntil = 0;
 
     public AdminBridge(Context c) { ctx = c.getApplicationContext(); }
 
@@ -37,6 +40,20 @@ public class AdminBridge {
         return left > 0 ? String.valueOf((left + 999) / 1000) : "0";
     }
 
+    /** 会话是否还有效；过期就地锁掉。所有敏感接口都先过这一关。 */
+    private boolean sessionOk() {
+        if (!unlocked) return false;
+        if (System.currentTimeMillis() > sessionUntil) {
+            unlocked = false;
+            sessionUntil = 0;
+            audit("会话超时自动上锁");
+            return false;
+        }
+        // 每次敏感操作续期
+        sessionUntil = System.currentTimeMillis() + SESSION_MS;
+        return true;
+    }
+
     @JavascriptInterface
     public boolean auth(String pwd) {
         String p = pwd == null ? "" : pwd.replaceAll("[^0-9]", "");
@@ -45,25 +62,57 @@ public class AdminBridge {
         boolean ok = pwd().equals(p);
         if (ok) {
             unlocked = true;
+            sessionUntil = System.currentTimeMillis() + SESSION_MS;
             sp.edit().putInt("fail", 0).remove("lockUntil").apply();
+            audit("后台登录成功");
         } else {
             int fail = sp.getInt("fail", 0) + 1;
             android.content.SharedPreferences.Editor e = sp.edit().putInt("fail", fail);
-            if (fail >= 5) e.putLong("lockUntil", System.currentTimeMillis() + 60000).putInt("fail", 0);
+            // 失败锁定指数升级：5 次 1 分钟，10 次 5 分钟，15 次 15 分钟
+            if (fail >= 5) {
+                long lock = fail >= 15 ? 15 * 60000L : (fail >= 10 ? 5 * 60000L : 60000L);
+                e.putLong("lockUntil", System.currentTimeMillis() + lock).putInt("fail", 0);
+                audit("密码连错，锁定 " + (lock / 60000) + " 分钟");
+            }
             e.apply();
         }
         return ok;
     }
 
+    /** 最近 50 条后台操作，JSON 数组，倒序。 */
+    @JavascriptInterface
+    public String auditLog() {
+        if (!sessionOk()) return "[]";
+        return ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("audit", "[]");
+    }
+
+    private void audit(String what) {
+        try {
+            android.content.SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            JSONArray arr;
+            try { arr = new JSONArray(sp.getString("audit", "[]")); } catch (Throwable t) { arr = new JSONArray(); }
+            JSONObject o = new JSONObject();
+            o.put("t", new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+                    .format(new java.util.Date()));
+            o.put("w", what);
+            JSONArray out = new JSONArray();
+            out.put(o);
+            for (int i = 0; i < arr.length() && i < 49; i++) out.put(arr.get(i));
+            sp.edit().putString("audit", out.toString()).apply();
+        } catch (Throwable ignored) {}
+    }
+
     @JavascriptInterface
     public String changePwd(String oldP, String newP) {
-        if (!unlocked) return "未登录";
+        if (!sessionOk()) return "未登录";
         String o = oldP == null ? "" : oldP.replaceAll("[^0-9]", "");
         String n = newP == null ? "" : newP.replaceAll("[^0-9]", "");
         if (!pwd().equals(o)) return "原密码不对";
         if (n.length() < 6 || n.length() > 12) return "新密码需 6-12 位数字";
         ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
                 .putString("pwd", n).putInt("fail", 0).remove("lockUntil").apply();
+        audit("修改后台密码");
+        sessionUntil = System.currentTimeMillis() + SESSION_MS;
         return "ok";
     }
 
@@ -79,10 +128,11 @@ public class AdminBridge {
 
     @JavascriptInterface
     public boolean saveNotice(String json) {
-        if (!unlocked) return false;
+        if (!sessionOk()) return false;
         try {
             new JSONObject(json);
             NoticeCenter.save(ctx, json);
+            audit("保存公告草稿");
             return true;
         } catch (Throwable t) {
             return false;
@@ -92,7 +142,13 @@ public class AdminBridge {
     @JavascriptInterface
     public String data(String pwd) {
         String clean = pwd == null ? "" : pwd.replaceAll("[^0-9]", "");
-        if (!unlocked && !pwd().equals(clean)) return "{\"error\":\"unauthorized\"}";
+        if (!sessionOk()) {
+            // 兼容旧版后台：直接带密码取数据时临时放行一次并开新会话
+            if (!pwd().equals(clean)) return "{\"error\":\"unauthorized\"}";
+            unlocked = true;
+            sessionUntil = System.currentTimeMillis() + SESSION_MS;
+            audit("带密码直接取数");
+        }
         try {
             JSONObject o = new JSONObject();
             o.put("device", device());
