@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.85",
-  "versionCode": 426,
-  "apkUrl": "https://aka.doubaocdn.com/s/y0btx3MTO9",
-  "md5": "f17b96e6822de03f96ac121813c67947",
-  "size": 40041124,
-  "note": "5.5.85 第二批收尾（首页）：桌面页加分类 tab、拼音搜索（bianse / mf 都能搜到）、结果计数、空态三态与「清空搜索」，最近使用支持长按置顶和一键清空。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.85.txt",
+  "version": "v5.5.86",
+  "versionCode": 427,
+  "apkUrl": "https://aka.doubaocdn.com/s/ykJMvVVtyu",
+  "md5": "4c903335e8223aa0286f44dbf3e62d00",
+  "size": 40049376,
+  "note": "5.5.86 第三批收尾：3D 枪战接设备分级与 20 秒温度降档、动态分辨率改双窗迟滞；全站 WebView 生命周期统一接管，切后台不再空转；无障碍补 48dp 触控、图标朗读与选中态；新增英文壳层与「我的 → 语言」；开发者后台加会话超时、失败锁定升级、操作记录与一键回滚。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.86.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -53,10 +53,11 @@
     {
       "id": "fps",
       "name": "3D 枪战",
-      "version": "1.5",
-      "size": 565041,
-      "md5": "6a23d5c3bdf053e680b3259b63f42213",
-      "url": "https://aka.doubaocdn.com/s/7GJ98ig6we"
+      "version": "1.6",
+      "size": 487916,
+      "md5": "f1d5feba910f9c107104f14bcd069323",
+      "url": "https://aka.doubaocdn.com/s/CvJHTqJTIl",
+      "notes": "https://3115703202.github.io/ik-tools/release-fps-1.6.txt"
     },
     {
       "id": "cube",
@@ -79,17 +80,17 @@
     {
       "id": "worldwar",
       "name": "世界大战",
-      "version": "9.24.0",
-      "size": 692246,
-      "md5": "8a1f202e07ffea5ebe8d4027f15823a2",
-      "url": "https://aka.doubaocdn.com/s/7GrK7xCUSh",
-      "url2": "https://aka.doubaocdn.com/s/7GrK7xCUSh",
-      "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.24.0.txt"
+      "version": "9.25.0",
+      "size": 690785,
+      "md5": "b25de69cb50d45de5abec1383e9cd9ad",
+      "url": "https://aka.doubaocdn.com/s/CgnsUSWUP5",
+      "url2": "https://aka.doubaocdn.com/s/CgnsUSWUP5",
+      "notes": "https://3115703202.github.io/ik-tools/release-worldwar-9.25.0.txt"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/IK-5.5.85-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.85.txt",
-  "full": "https://aka.doubaocdn.com/s/y0btx3MTO9",
+  "report": "https://3115703202.github.io/ik-tools/IK-5.5.86-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.86.txt",
+  "full": "https://aka.doubaocdn.com/s/ykJMvVVtyu",
   "updated": "2026-12-18",
-  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.85/IK-5.5.85.apk"
+  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.86/IK-5.5.86.apk"
 }
