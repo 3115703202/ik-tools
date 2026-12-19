@@ -146,18 +146,18 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         // 公告：读 NoticeCenter 本地缓存，文案兜底与旧版一致
         MineRow(
             icon = Icons.Filled.Notifications,
-            label = "公告",
+            label = tr("公告"),
             delayMs = 65,
-            sub = NoticeCenter.title(ctx).ifEmpty { "最新公告与防骗提示" },
+            sub = NoticeCenter.title(ctx).ifEmpty { tr("最新公告与防骗提示") },
             onClick = { showNotice = true }
         )
 
         // 关于与更新：合并旧「检查更新」「关于」两个重复入口
         MineRow(
             icon = Icons.Filled.Refresh,
-            label = "关于与更新",
+            label = tr("关于与更新"),
             delayMs = 115,
-            sub = "v$versionName · 检查更新 / 版本记录 / 官网",
+            sub = trf("v{n} · 检查更新 / 版本记录 / 官网", versionName),
             onClick = {
                 try {
                     ctx.startActivity(Intent(ctx, AboutActivity::class.java))
@@ -169,9 +169,9 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         // 深 / 浅色切换：调 Tools.setDark，themeEpoch 由 MainActivity 监听后 recreate
         MineRow(
             icon = Icons.Filled.Settings,
-            label = "深色主题",
+            label = tr("深色主题"),
             delayMs = 165,
-            sub = if (dark) "当前深色 · 点击切回浅色" else "当前浅色 · 点击切换深色",
+            sub = if (dark) tr("当前深色 · 点击切回浅色") else tr("当前浅色 · 点击切换深色"),
             onClick = { applyDark(!dark) },
             right = {
                 Switch(
@@ -185,9 +185,9 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         var en by remember { mutableStateOf(com.roomarchive.server.I18n.isEn(ctx)) }
         MineRow(
             icon = Icons.Filled.Info,
-            label = "语言 / Language",
+            label = tr("语言 / Language"),
             delayMs = 175,
-            sub = if (en) "English (shell) · 点一下切回中文" else "中文 · 点一下切英文界面",
+            sub = if (en) tr("English (shell) · 点一下切回中文") else tr("中文 · 点一下切英文界面"),
             onClick = {
                 val next = !en
                 com.roomarchive.server.I18n.setEn(ctx, next)
@@ -199,9 +199,9 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         // 匿名使用统计：只上报工具 ID / 版本 / 时间，不读取已安装应用列表
         MineRow(
             icon = Icons.Filled.Lock,
-            label = "匿名使用统计",
+            label = tr("匿名使用统计"),
             delayMs = 185,
-            sub = if (statsOn) "开启 · 只报工具 ID / 版本" else "已关闭 · 不再上报",
+            sub = if (statsOn) tr("开启 · 只报工具 ID / 版本") else tr("已关闭 · 不再上报"),
             onClick = { setStats(!statsOn) },
             right = {
                 Switch(
@@ -214,9 +214,9 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         // 个人中心：只放资料 / 反馈 / 插件 / 壁纸，关于与自检统一留在本页
         MineRow(
             icon = Icons.Filled.Person,
-            label = "个人中心",
+            label = tr("个人中心"),
             delayMs = 215,
-            sub = "资料 · 反馈 · 壁纸 · 插件",
+            sub = tr("资料 · 反馈 · 壁纸 · 插件"),
             onClick = {
                 try {
                     ctx.startActivity(Intent(ctx, ProfileCenterActivity::class.java))
@@ -228,9 +228,9 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         // 本机自检：保留旧版的权限/网络/传感器检查
         MineRow(
             icon = Icons.Filled.CheckCircle,
-            label = "本机自检",
+            label = tr("本机自检"),
             delayMs = 265,
-            sub = "权限 · 网络 · 传感器",
+            sub = tr("权限 · 网络 · 传感器"),
             onClick = {
                 try {
                     ctx.startActivity(Intent(ctx, SelfCheckActivity::class.java))
@@ -242,9 +242,9 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         // 开发者入口：复用后台口令，进入后集中打开内置网页
         MineRow(
             icon = Icons.Filled.Lock,
-            label = "开发者入口",
+            label = tr("开发者入口"),
             delayMs = 245,
-            sub = "密码进入 · 内置网页 / 测试页",
+            sub = tr("密码进入 · 内置网页 / 测试页"),
             onClick = { if (devUnlocked) devPanel = true else devGate = true }
         )
 
@@ -254,7 +254,7 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         // GitHub 项目页
         MineRow(
             icon = Icons.Filled.ArrowForward,
-            label = "GitHub 项目页",
+            label = tr("GitHub 项目页"),
             delayMs = 315,
             sub = "github.com/3115703202/ik-tools",
             onClick = {
@@ -270,9 +270,9 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         // 隐私说明：现有隐私检查页
         MineRow(
             icon = Icons.Filled.Lock,
-            label = "隐私说明",
+            label = tr("隐私说明"),
             delayMs = 365,
-            sub = "敏感权限 / 悬浮窗 / 无障碍盘点",
+            sub = tr("敏感权限 / 悬浮窗 / 无障碍盘点"),
             onClick = {
                 ToolRepo.byId("privacy")?.let { ToolRepo.launch(ctx, it) }
             }
@@ -303,13 +303,13 @@ private fun ShizukuRow() {
     val connected = try { ShizukuManager.isConnected() } catch (_: Throwable) { false }
     val authorized = try { connected && ShizukuManager.isAuthorized() } catch (_: Throwable) { false }
     val (status, tint) = when {
-        authorized -> "已授权" to Tok.ok
-        connected -> "已连接 · 待授权" to Tok.warn
-        else -> "未运行" to Tok.dim
+        authorized -> tr("已授权") to Tok.ok
+        connected -> tr("已连接 · 待授权") to Tok.warn
+        else -> tr("未运行") to Tok.dim
     }
     MineRow(
         icon = Icons.Filled.CheckCircle,
-        label = "Shizuku 状态",
+        label = tr("Shizuku 状态"),
         sub = status,
         tint = tint,
         delayMs = 295,
@@ -317,8 +317,7 @@ private fun ShizukuRow() {
             try { ShizukuManager.openShizuku(ctx) } catch (_: Throwable) { }
         },
         right = {
-            Text(
-                "去开启",
+            Text(tr("去开启"),
                 color = Tok.accentSoft,
                 fontSize = Tok.fsSub,
                 modifier = Modifier
@@ -342,13 +341,13 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
     var error by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("开发者入口", color = Tok.text, fontWeight = FontWeight.Bold) },
+        title = { Text(tr("开发者入口"), color = Tok.text, fontWeight = FontWeight.Bold) },
         text = {
             Column {
                 OutlinedTextField(
                     value = pwd,
                     onValueChange = { pwd = it.filter { ch -> ch.isDigit() }; error = "" },
-                    label = { Text("开发者密码") },
+                    label = { Text(tr("开发者密码")) },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true
                 )
@@ -361,10 +360,10 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
         confirmButton = {
             TextButton(onClick = {
                 if (AdminBridge(ctx).auth(pwd)) onSuccess()
-                else error = "密码不正确，失败多次将临时锁定"
-            }) { Text("进入") }
+                else error = tr(ctx, "密码不正确，失败多次将临时锁定")
+            }) { Text(tr("进入")) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("取消") } }
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("取消")) } }
     )
 }
 
@@ -383,24 +382,24 @@ private fun DevPanelDialog(onClose: () -> Unit, onOpenTool: (ToolItem) -> Unit) 
         val base = Telemetry.getBase(ctx).trim().trimEnd('/')
         val url = if (base.isEmpty()) "" else "$base/admin"
         if (url.isEmpty()) {
-            android.widget.Toast.makeText(ctx, "云端地址尚未同步，请先联网打开一次工具箱", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(ctx, tr(ctx, "云端地址尚未同步，请先联网打开一次工具箱"), android.widget.Toast.LENGTH_SHORT).show()
             return
         }
         val i = Intent(ctx, BrowserActivity::class.java)
             .putExtra("url", url)
-            .putExtra("title", "云端后台")
+            .putExtra("title", tr(ctx, "云端后台"))
         if (ctx !is Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         ctx.startActivity(i)
     }
 
     val localAdmin = ToolRepo.byId("browser")?.copy(
-        name = "本地管理后台",
-        desc = "本机设备 · 存储 · 产物文件 · 服务配置记录"
+        name = tr("本地管理后台"),
+        desc = tr("本机设备 · 存储 · 产物文件 · 服务配置记录")
     )
     val cloudAdmin = ToolItem(
         id = "cloudAdmin",
-        name = "云端运营后台",
-        desc = "实时在线 · 工具排行 · 3D 房间 · 云存档",
+        name = tr("云端运营后台"),
+        desc = tr("实时在线 · 工具排行 · 3D 房间 · 云存档"),
         section = Tools.SEC_SYS,
         color = 0xFF2563EB.toInt(),
         hot = false,
@@ -419,7 +418,7 @@ private fun DevPanelDialog(onClose: () -> Unit, onOpenTool: (ToolItem) -> Unit) 
 
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("开发者 · 后台与服务器", color = Tok.text, fontWeight = FontWeight.Bold) },
+        title = { Text(tr("开发者 · 后台与服务器"), color = Tok.text, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 rows.forEach { (t, action) ->
@@ -433,12 +432,12 @@ private fun DevPanelDialog(onClose: () -> Unit, onOpenTool: (ToolItem) -> Unit) 
                     ) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(t.name, color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold)
-                                Text(t.desc, color = Tok.sub, fontSize = Tok.fsSub, maxLines = 2)
+                                Text(t.enName(), color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold)
+                                Text(t.enDesc(), color = Tok.sub, fontSize = Tok.fsSub, maxLines = 2)
                             }
                             Icon(
                                 Icons.Filled.ArrowForward,
-                                contentDescription = t.name,
+                                contentDescription = t.enName(),
                                 tint = Tok.accentSoft,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -447,7 +446,7 @@ private fun DevPanelDialog(onClose: () -> Unit, onOpenTool: (ToolItem) -> Unit) 
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("关闭") } }
+        confirmButton = { TextButton(onClick = onClose) { Text(tr("关闭")) } }
     )
 }
 
@@ -499,11 +498,11 @@ private fun MineRow(
 @Composable
 private fun NoticeDialog(version: String, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    val title = NoticeCenter.title(ctx).ifEmpty { "本软件永久免费 · 无广告 · 无收费" }
-    val bodyRaw = NoticeCenter.body(ctx).ifEmpty { "如遇到收费、卡密，是诈骗软件，请勿相信！" }
+    val title = NoticeCenter.title(ctx).ifEmpty { tr("本软件永久免费 · 无广告 · 无收费") }
+    val bodyRaw = NoticeCenter.body(ctx).ifEmpty { tr("如遇到收费、卡密，是诈骗软件，请勿相信！") }
     val bodyText = bodyRaw
     val time = NoticeCenter.time(ctx).ifEmpty {
-        "v4.5.47：扫码取景修复 + 更新兜底版本码修正 + 相机/下载续传加固"
+        tr("v4.5.47：扫码取景修复 + 更新兜底版本码修正 + 相机/下载续传加固")
     }
     val timeText = time
     androidx.compose.ui.window.Dialog(
@@ -555,16 +554,14 @@ private fun NoticeDialog(version: String, onDismiss: () -> Unit) {
                     Text(timeText, color = Tok.sub, fontSize = Tok.fsSub)
                     if (bodyRaw.length > 320) {
                         Box(Modifier.height(8.dp))
-                        Text(
-                            "内容较长，可在弹窗内上下滑动查看全文",
+                        Text(tr("内容较长，可在弹窗内上下滑动查看全文"),
                             color = Tok.accentSoft,
                             fontSize = Tok.fsSub
                         )
                     }
                 }
                 Box(Modifier.height(12.dp))
-                Text(
-                    "在 GitHub 查看项目与最新版本",
+                Text(tr("在 GitHub 查看项目与最新版本"),
                     color = Tok.accentSoft,
                     fontSize = Tok.fsBody,
                     modifier = Modifier.clickable(
@@ -593,7 +590,7 @@ private fun NoticeDialog(version: String, onDismiss: () -> Unit) {
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("知道了", color = Color.White, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold)
+                    Text(tr("知道了"), color = Color.White, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

@@ -95,8 +95,7 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
             Modifier.fillMaxWidth().padding(horizontal = Tok.pad, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "全部工具",
+            Text(tr("全部工具"),
                 fontSize = Tok.fsTitle,
                 fontWeight = FontWeight.Bold,
                 color = Tok.text,
@@ -111,7 +110,7 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.Search, contentDescription = "搜索", tint = Tok.sub, modifier = Modifier.size(20.dp))
+                Icon(Icons.Filled.Search, contentDescription = tr("搜索"), tint = Tok.sub, modifier = Modifier.size(20.dp))
             }
         }
 
@@ -120,12 +119,12 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
             query = rawQuery,
             onQueryChange = { rawQuery = it },
             focusRequester = focusRequester,
-            hint = "搜索 ${ToolRepo.all.size} 项工具"
+            hint = trf("搜索 {n} 项工具", ToolRepo.all.size)
         )
 
         // 计数行
         Text(
-            if (searching) "找到 ${items.size} 项" else "共 ${ToolRepo.all.size} 项",
+            if (searching) tr("找到 ${items.size} 项") else tr("共 ${ToolRepo.all.size} 项"),
             fontSize = Tok.fsSub,
             color = Tok.dim,
             modifier = Modifier.padding(horizontal = Tok.pad, vertical = 8.dp)
@@ -176,7 +175,7 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
                     val grouped = list.groupBy { it.group.ifBlank { "其他" } }
                     grouped.forEach { (group, tools) ->
                         item(key = "group_$group") {
-                            GroupHeader(group, tools.size)
+                            GroupHeader(tr(group), tools.size)
                         }
                         items(tools.size, key = { tools[it].id }) { idx ->
                             val tool = tools[idx]
@@ -238,7 +237,7 @@ private fun SearchField(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.Close, contentDescription = "清空", tint = Tok.sub, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.Close, contentDescription = tr("清空"), tint = Tok.sub, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -330,7 +329,7 @@ private fun GroupHeader(name: String, count: Int) {
             color = Tok.text,
             modifier = Modifier.weight(1f)
         )
-        Text("$count 项", fontSize = Tok.fsSub, color = Tok.dim)
+        Text(trf("{n} 项", count), fontSize = Tok.fsSub, color = Tok.dim)
     }
 }
 
@@ -350,9 +349,9 @@ private fun ToolRow(
             ToolIconBlock(tool)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(tool.name, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold, color = Tok.text)
-                if (tool.desc.isNotEmpty()) {
-                    Text(tool.desc, fontSize = Tok.fsSub, color = Tok.sub, maxLines = 1)
+                Text(tool.enName(), fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold, color = Tok.text)
+                if (tool.enDesc().isNotEmpty()) {
+                    Text(tool.enDesc(), fontSize = Tok.fsSub, color = Tok.sub, maxLines = 1)
                 }
             }
             Box(
@@ -364,7 +363,7 @@ private fun ToolRow(
             ) {
                 Icon(
                     if (fav) Icons.Filled.Star else Icons.Filled.FavoriteBorder,
-                    contentDescription = "收藏",
+                    contentDescription = tr("收藏"),
                     tint = if (fav) Tok.warn else Tok.dim,
                     modifier = Modifier.size(20.dp)
                 )
@@ -403,7 +402,7 @@ fun ToolIconBlock(tool: ToolItem, size: androidx.compose.ui.unit.Dp = 40.dp) {
     ) {
         androidx.compose.foundation.Image(
             bitmap = bitmap,
-            contentDescription = tool.name,
+            contentDescription = tool.enName(),
             modifier = Modifier.size(22.dp)
         )
     }
@@ -416,14 +415,14 @@ private fun EmptySearch(onClear: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("没有匹配的工具", fontSize = Tok.fsH, color = Tok.sub)
+        Text(tr("没有匹配的工具"), fontSize = Tok.fsH, color = Tok.sub)
         Spacer(Modifier.height(Tok.gap))
         GlassCard(
             onClick = onClear,
             shape = RoundedCornerShape(Tok.rPill),
             padding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
         ) {
-            Text("清空搜索", fontSize = Tok.fsBody, color = Tok.text)
+            Text(tr("清空搜索"), fontSize = Tok.fsBody, color = Tok.text)
         }
     }
 }

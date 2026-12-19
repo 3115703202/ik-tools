@@ -57,6 +57,8 @@ import com.roomarchive.server.ui.GlassCard
 import com.roomarchive.server.ui.IKTheme
 import com.roomarchive.server.ui.PillShape
 import com.roomarchive.server.ui.Tok
+import com.roomarchive.server.ui.tr
+import com.roomarchive.server.ui.trf
 
 /**
  * 更新中心（新版液态玻璃 UI）。
@@ -113,7 +115,7 @@ private fun UpdateScreen(onBack: () -> Unit) {
             (ctx as? android.app.Activity)?.runOnUiThread {
                 if (r.error != null) {
                     phase = Phase.Error
-                    errorText = r.error ?: "网络不可用"
+                    errorText = r.error ?: tr(ctx, "网络不可用")
                 } else if (r.code > myCode) {
                     result = r
                     phase = Phase.Update
@@ -142,10 +144,10 @@ private fun UpdateScreen(onBack: () -> Unit) {
                     try {
                         UpdateChecker.install(ctx, apk)
                     } catch (_: Throwable) {
-                        Toast.makeText(ctx, "无法打开安装器：请在系统设置中允许安装未知应用", Toast.LENGTH_LONG).show()
+                        Toast.makeText(ctx, tr(ctx, "无法打开安装器：请在系统设置中允许安装未知应用"), Toast.LENGTH_LONG).show()
                     }
                 } else {
-                    Toast.makeText(ctx, "下载失败或安装包校验未通过，请重试", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, tr(ctx, "下载失败或安装包校验未通过，请重试"), Toast.LENGTH_LONG).show()
                 }
             }
         }.start()
@@ -211,8 +213,8 @@ private fun UpdateScreen(onBack: () -> Unit) {
                     Text("←", color = Tok.text, fontSize = 21.sp, fontWeight = FontWeight.Medium)
                 }
                 Column(Modifier.padding(start = 13.dp).weight(1f)) {
-                    Text("更新中心", color = Tok.text, fontSize = Tok.fsTitle, fontWeight = FontWeight.Bold)
-                    Text("OTA · 国内加速优先", color = Tok.sub, fontSize = Tok.fsSub)
+                    Text(tr("更新中心"), color = Tok.text, fontSize = Tok.fsTitle, fontWeight = FontWeight.Bold)
+                    Text(tr("OTA · 国内加速优先"), color = Tok.sub, fontSize = Tok.fsSub)
                 }
                 StatusChip(phase, result)
             }
@@ -234,8 +236,7 @@ private fun UpdateScreen(onBack: () -> Unit) {
                             Text("IK", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
                         Column(Modifier.padding(start = 13.dp).weight(1f)) {
-                            Text(
-                                "IK工具箱",
+                            Text(tr("IK工具箱"),
                                 color = Tok.text,
                                 fontSize = Tok.fsH,
                                 fontWeight = FontWeight.Bold,
@@ -244,8 +245,7 @@ private fun UpdateScreen(onBack: () -> Unit) {
                                 overflow = TextOverflow.Ellipsis
                             )
                             Spacer(Modifier.height(3.dp))
-                            Text(
-                                "当前版本 v$myVersion",
+                            Text(trf("当前版本 v{n}", myVersion),
                                 color = Tok.sub,
                                 fontSize = Tok.fsSub,
                                 maxLines = 1,
@@ -280,11 +280,11 @@ private fun UpdateScreen(onBack: () -> Unit) {
                     Spacer(Modifier.height(14.dp))
                     Text(
                         when (phase) {
-                            Phase.Checking -> "正在读取官网版本清单…"
-                            Phase.Latest -> "已是最新版本，无需更新"
-                            Phase.Update -> "发现新版本 ${result?.version ?: ""}，可直接覆盖安装"
-                            Phase.Error -> "检查失败：$errorText"
-                            Phase.Idle -> "准备检查更新"
+                            Phase.Checking -> tr("正在读取官网版本清单…")
+                            Phase.Latest -> tr("已是最新版本，无需更新")
+                            Phase.Update -> tr("发现新版本 ${result?.version ?: ")tr("}，可直接覆盖安装")
+                            Phase.Error -> tr("检查失败：$errorText")
+                            Phase.Idle -> tr("准备检查更新")
                         },
                         color = if (phase == Phase.Error) Tok.danger else Tok.sub,
                         fontSize = Tok.fsBody
@@ -304,17 +304,16 @@ private fun UpdateScreen(onBack: () -> Unit) {
                     ) {
                         Column(Modifier.padding(20.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "新版本",
+                                Text(tr("新版本"),
                                     color = Tok.accentSoft,
                                     fontSize = Tok.fsSub,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(Modifier.weight(1f))
                                 if (r.fallback) {
-                                    Text("内置镜像", color = Tok.accentSoft, fontSize = 11.sp)
+                                    Text(tr("内置镜像"), color = Tok.accentSoft, fontSize = 11.sp)
                                 } else if (r.source == "mirror") {
-                                    Text("加速通道", color = Tok.ok, fontSize = 11.sp)
+                                    Text(tr("加速通道"), color = Tok.ok, fontSize = 11.sp)
                                 }
                             }
                             Spacer(Modifier.height(6.dp))
@@ -325,8 +324,7 @@ private fun UpdateScreen(onBack: () -> Unit) {
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(Modifier.height(4.dp))
-                            Text(
-                                "版本码 ${r.code} · 覆盖安装，资料不丢",
+                            Text(trf("版本码 {n} · 覆盖安装，资料不丢", r.code),
                                 color = Tok.sub,
                                 fontSize = Tok.fsSub
                             )
@@ -339,7 +337,7 @@ private fun UpdateScreen(onBack: () -> Unit) {
                                     .padding(14.dp)
                             ) {
                                 Text(
-                                    r.note.ifEmpty { "点击下方按钮下载并安装新版本。" },
+                                    r.note.ifEmpty { tr("点击下方按钮下载并安装新版本。") },
                                     color = Tok.sub,
                                     fontSize = Tok.fsBody,
                                     lineHeight = 22.sp
@@ -347,12 +345,12 @@ private fun UpdateScreen(onBack: () -> Unit) {
                             }
                             Spacer(Modifier.height(16.dp))
                             GradientButton(
-                                text = "立即更新",
+                                text = tr("立即更新"),
                                 enabled = !downloading,
                                 onClick = { startDownload(r) }
                             )
                             Spacer(Modifier.height(9.dp))
-                            GhostButton(text = "稍后再说") { phase = Phase.Idle; result = null }
+                            GhostButton(text = tr("稍后再说")) { phase = Phase.Idle; result = null }
                         }
                     }
                     Spacer(Modifier.height(14.dp))
@@ -372,8 +370,7 @@ private fun UpdateScreen(onBack: () -> Unit) {
                             tint = Tok.accentSoft,
                             modifier = Modifier.size(19.dp)
                         )
-                        Text(
-                            "检查更新",
+                        Text(tr("检查更新"),
                             color = Tok.text,
                             fontSize = Tok.fsBody,
                             fontWeight = FontWeight.SemiBold,
@@ -385,8 +382,7 @@ private fun UpdateScreen(onBack: () -> Unit) {
                                 strokeWidth = 2.dp,
                                 color = Tok.accentSoft
                             )
-                            Text(
-                                "检查中",
+                            Text(tr("检查中"),
                                 color = Tok.sub,
                                 fontSize = Tok.fsSub,
                                 modifier = Modifier.padding(start = 7.dp)
@@ -395,13 +391,12 @@ private fun UpdateScreen(onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(12.dp))
                     GradientButton(
-                        text = if (phase == Phase.Checking) "正在检查…" else "检查最新版本",
+                        text = if (phase == Phase.Checking) tr("正在检查…") else tr("检查最新版本"),
                         enabled = phase != Phase.Checking,
                         onClick = { runCheck() }
                     )
                     Spacer(Modifier.height(8.dp))
-                    Text(
-                        "从官网读取版本清单，下载完成后自动打开系统安装器。",
+                    Text(tr("从官网读取版本清单，下载完成后自动打开系统安装器。"),
                         color = Tok.dim,
                         fontSize = 11.sp,
                         lineHeight = 16.sp
@@ -424,14 +419,13 @@ private fun UpdateScreen(onBack: () -> Unit) {
                         ) { showAdvanced = !showAdvanced },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            "高级 · 版本清单地址",
+                        Text(tr("高级 · 版本清单地址"),
                             color = Tok.sub,
                             fontSize = Tok.fsSub,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            if (showAdvanced) "收起" else "展开",
+                            if (showAdvanced) tr("收起") else tr("展开"),
                             color = Tok.accentSoft,
                             fontSize = Tok.fsSub
                         )
@@ -455,8 +449,7 @@ private fun UpdateScreen(onBack: () -> Unit) {
                             )
                         }
                         Spacer(Modifier.height(7.dp))
-                        Text(
-                            "默认官网；局域网自建时填 ik-update.json 地址。",
+                        Text(tr("默认官网；局域网自建时填 ik-update.json 地址。"),
                             color = Tok.dim,
                             fontSize = 11.sp
                         )
@@ -465,8 +458,7 @@ private fun UpdateScreen(onBack: () -> Unit) {
             }
 
             Spacer(Modifier.height(16.dp))
-            Text(
-                "永久免费 · 无广告 · 无收费",
+            Text(tr("永久免费 · 无广告 · 无收费"),
                 color = Tok.dim,
                 fontSize = 11.sp,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -480,11 +472,11 @@ private fun UpdateScreen(onBack: () -> Unit) {
 @Composable
 private fun StatusChip(phase: Phase, result: UpdateChecker.Result?) {
     val (label, color) = when (phase) {
-        Phase.Checking -> "检查中" to Tok.sub
-        Phase.Latest -> "已最新" to Tok.ok
-        Phase.Update -> (result?.version ?: "可更新") to Tok.accentSoft
-        Phase.Error -> "连接失败" to Tok.danger
-        Phase.Idle -> "待检查" to Tok.sub
+        Phase.Checking -> tr("检查中") to Tok.sub
+        Phase.Latest -> tr("已最新") to Tok.ok
+        Phase.Update -> (result?.version ?: tr("可更新")) to Tok.accentSoft
+        Phase.Error -> tr("连接失败") to Tok.danger
+        Phase.Idle -> tr("待检查") to Tok.sub
     }
     Box(
         Modifier
@@ -557,16 +549,16 @@ private fun DownloadOverlay(progress: Int) {
                 Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("正在下载更新", color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
+                Text(tr("正在下载更新"), color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    if (progress > 0) "已下载 $progress%" else "正在连接下载服务器…",
+                    if (progress > 0) tr("已下载 $progress%") else tr("正在连接下载服务器…"),
                     color = Tok.sub,
                     fontSize = Tok.fsSub
                 )
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    if (progress > 0) "$progress%" else "连接中…",
+                    if (progress > 0) "$progress%" else tr("连接中…"),
                     color = Tok.accentSoft,
                     fontSize = 42.sp,
                     fontWeight = FontWeight.Bold
@@ -582,8 +574,7 @@ private fun DownloadOverlay(progress: Int) {
                     trackColor = Tok.glassEdge
                 )
                 Spacer(Modifier.height(16.dp))
-                Text(
-                    "下载完成后会自动打开系统安装器\n请保持页面打开，不要退出",
+                Text(tr("下载完成后会自动打开系统安装器\n请保持页面打开，不要退出"),
                     color = Tok.dim,
                     fontSize = 11.sp,
                     lineHeight = 17.sp,

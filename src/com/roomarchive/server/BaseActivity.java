@@ -11,11 +11,14 @@ public class BaseActivity extends Activity {
 
     /** onCreate 时的主题版本号，onResume 发现不一致就整页重建 */
     private int themeEpoch = -1;
+    /** onCreate 时的语言版本号，切中英文后让所有已开的页面自己重建 */
+    private int langEpoch = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         themeEpoch = Tools.themeEpoch(this);
+        langEpoch = I18n.epoch(this);
         Tools.applyStatusBar(this);
         try {
             // 页面入场/退场：340ms 原版曲线，系统关动画时直接跳过
@@ -122,6 +125,12 @@ public class BaseActivity extends Activity {
         if (themeEpoch >= 0 && now != themeEpoch) {
             themeEpoch = now;
             Tools.applyStatusBar(this);
+            recreate();
+            return;
+        }
+        int langNow = I18n.epoch(this);
+        if (langEpoch >= 0 && langNow != langEpoch) {
+            langEpoch = langNow;
             recreate();
             return;
         }
