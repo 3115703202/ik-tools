@@ -1,0 +1,13 @@
+IK 工具箱 5.5.95（versionCode 436）
+
+「流体玻璃」入口重做：不再移植算法，直接跑 fluidglass-ui 原版（Apache-2.0）
+
+· assets 内置该仓库 references/canonical-demo-single-file.html 原文件，WebGL 引擎、材质 CSS、七层结构与 alpha 预算全为上游原样
+· 只按上游 INTEGRATION_GUIDE「方式 B」改三处业务外壳：页面标题/品牌行、FLUID_GLASS_CONFIG（storageKey + 三张卡文案）、设置面板英文标签中文化
+· 原版设置面板完整可用：4 套配色预设（Cyan/Original/Klein/Chrome）、A/B/C 自定义三色、底材不透明度、流体强度、流速、指针影响、质量档（自动/高/均衡/省电/降级）
+· IK 通过 JS 桥把本地真实数字喂进去：沙箱应用数、沙箱占用 MB、插件数，只改数值文本不动材质
+· onPause 调 FluidGlassMaterial.pause() 停掉 rAF，onResume 恢复；WebView 硬件加速
+· 5.5.94 那套 Java 仿写实现（玻璃实验室 + 4 个类 + 8 个交互小件）已从本体摘除
+
+许可：fluidglass-ui 为 Apache-2.0，LICENSE 随包内置，页面保留署名；未使用 DawnUI 任何代码。
+上游更新：替换 assets/fluidglass/index.html 后重新应用三处外壳即可，详见《流体玻璃直跑说明-5.5.95.md》。

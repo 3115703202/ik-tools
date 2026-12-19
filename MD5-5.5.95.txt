@@ -1,0 +1,6 @@
+IK-5.5.95.apk
+size: 40366413 bytes (38.49 MB)
+md5:  065a3fea8388e9adc373169f50bbf1a4
+versionCode: 436
+versionName: 5.5.95
+signer SHA-256: 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598

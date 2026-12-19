@@ -83,7 +83,7 @@ public class Tools {
             // 系统：设备状态 → 应用安装 → 玩机调试 → AI/文件/网页
             {"设备与状态", "device", "sysinfo", "battery", "wall", "privacy"},
             {"应用与安装", "apps", "backup", "installer", "iconhide", "skin"},
-            {"玩机与调试", "phonectrl", "phonehost", "sandbox", "glasslab", "wldbg", "term", "playcmd", "privcore"},
+            {"玩机与调试", "phonectrl", "phonehost", "sandbox", "fluidglass", "wldbg", "term", "playcmd", "privcore"},
             {"AI 与内容", "ai", "localai", "aiperm"},
             {"文件与文本", "files", "text"},
             {"网络与网页", "server", "browser", "webapp"},
@@ -184,7 +184,7 @@ public class Tools {
         PINYIN.put("phonectrl", "shoujikongshouji sjksj");
         PINYIN.put("phonehost", "beikongduan bkd");
         PINYIN.put("sandbox", "xuniji xnj shaxiang");
-        PINYIN.put("glasslab", "bolishiyanshi blsy boli");
+        PINYIN.put("fluidglass", "liutiboli ltbl fluidglass");
         PINYIN.put("term", "zhongduan zd");
         PINYIN.put("playcmd", "wanjizhiling wjzl");
         PINYIN.put("privcore", "neizhitequan nztq");
@@ -366,8 +366,8 @@ public class Tools {
                     RemoteHostActivity.class, true, SEC_SYS),
             new Tool("sandbox", "虚拟机", "sandbox", "选 APK 进沙箱跑 · 不装进系统", 0xFF8B5CF6,
                     SandboxActivity.class, true, SEC_SYS),
-            new Tool("glasslab", "玻璃实验室", "glass", "流体玻璃材质 · 8 个交互小件 · 可直接复用", 0xFF22D3EE,
-                    GlassLabActivity.class, true, SEC_SYS),
+            new Tool("fluidglass", "流体玻璃", "glass", "fluidglass-ui 原版引擎 · WebGL 实时流体", 0xFF22D3EE,
+                    FluidGlassActivity.class, false, SEC_SYS),
             new Tool("wldbg", "无线调试", "wldbg", "Shizuku 免 root · 分步引导", 0xFF0EA5E9,
                     WirelessDebugActivity.class, true, SEC_SYS),
             new Tool("term", "终端", "code", "甲壳虫式 ADB · 输入 IP 直连", 0xFF22D3EE,
