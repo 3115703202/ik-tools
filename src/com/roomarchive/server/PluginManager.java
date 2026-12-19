@@ -129,6 +129,9 @@ public final class PluginManager {
             new Plugin("fps", "3D 枪战",
                     "Three.js 真 3D · 三兵种 / 爆头 / 掉落 / 雷达",
                     564395L, "1b9aa19c7cde20c731370fbdebcc34c2", "https://aka.doubaocdn.com/s/crLB29vsPd", "https://aka.doubaocdn.com/s/crLB29vsPd", "1.4", 350, ""),
+            new Plugin("house3d", "3D 建家模拟器",
+                    "Rust 真表 · 真 3D 蜂窝/炮塔/拆家 · 实战推演与施工清单",
+                    218232L, "bbd6591d9f592eaccb84f6acd33fc424", "https://aka.doubaocdn.com/s/zDOjLVXKAV", "https://aka.doubaocdn.com/s/zDOjLVXKAV", "1.7.1", 350, ""),
             new Plugin("phonelookup", "手机归属地库",
                     "离线号段库 · 省市 / 运营商 / 区号查询",
                     1146013L, "af8fe5de8603785dd80db0f22630c629", "https://aka.doubaocdn.com/s/pYuZ8ncrt4", "", "1.0", 350, "")

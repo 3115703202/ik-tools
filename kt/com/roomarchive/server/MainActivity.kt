@@ -165,6 +165,10 @@ class MainActivity : ComponentActivity() {
         }
         checkClipboardForLink()
         checkShizukuStatus()
+        // 回前台顺手检查扩展包更新：内部有 10 分钟节流，不会每次回来都弹
+        if (host.updateResult == null && !host.notice) {
+            PluginAutoUpdater.maybeCheck(this, null)
+        }
     }
 
     // ================= 旧逻辑移植 =================
