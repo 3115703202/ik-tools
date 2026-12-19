@@ -65,7 +65,7 @@ public class FluidGlassActivity extends BaseActivity {
                         + "try{"
                         + "var d=JSON.parse(window.IK.stats());"
                         + "var cards=document.querySelectorAll('.fg-card');"
-                        + "var vals=[d.apps, d.mb, d.plugins];"
+                        + "var vals=[d.apps, d.mb, d.plugins, d.rules, d.cache, d.ver];"
                         + "for(var i=0;i<cards.length && i<vals.length;i++){"
                         + "  var el=cards[i].querySelector('.fg-value');"
                         + "  if(el) el.textContent=String(vals[i]);"
@@ -89,14 +89,51 @@ public class FluidGlassActivity extends BaseActivity {
                 o.put("apps", apps.size());
                 o.put("mb", Math.round(bytes / 1048576.0 * 10) / 10.0);
                 o.put("plugins", pluginCount());
+                o.put("rules", blockRules());
+                o.put("cache", Math.round(dirSize(getCacheDir()) / 1048576.0 * 10) / 10.0);
+                o.put("ver", versionName());
             } catch (Throwable t) {
                 try {
                     o.put("apps", 0);
                     o.put("mb", 0);
                     o.put("plugins", 0);
+                    o.put("rules", 0);
+                    o.put("cache", 0);
+                    o.put("ver", "?");
                 } catch (Throwable ignored) {}
             }
             return o.toString();
+        }
+    }
+
+    /** 广告拦截规则条数：hosts + paths 两段之和 */
+    private int blockRules() {
+        try (InputStream in = getAssets().open("adblock_rules.json")) {
+            byte[] buf = new byte[in.available()];
+            int n = in.read(buf);
+            JSONObject o = new JSONObject(new String(buf, 0, Math.max(0, n), "UTF-8"));
+            int hosts = o.optJSONArray("hosts") == null ? 0 : o.optJSONArray("hosts").length();
+            int paths = o.optJSONArray("paths") == null ? 0 : o.optJSONArray("paths").length();
+            return hosts + paths;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    private static long dirSize(java.io.File dir) {
+        if (dir == null || !dir.exists()) return 0;
+        java.io.File[] kids = dir.listFiles();
+        if (kids == null) return dir.length();
+        long sum = 0;
+        for (java.io.File f : kids) sum += f.isDirectory() ? dirSize(f) : f.length();
+        return sum;
+    }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable t) {
+            return "?";
         }
     }
 
