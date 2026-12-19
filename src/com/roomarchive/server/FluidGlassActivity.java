@@ -3,10 +3,18 @@ package com.roomarchive.server;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.TextView;
 
 
 
@@ -24,6 +32,9 @@ public class FluidGlassActivity extends BaseActivity {
     private static final String URL = "file:///android_asset/fluidglass/index.html";
 
     private WebView web;
+    private FrameLayout content;
+    private TextView deadTip;
+    private boolean qualityApplied;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -36,6 +47,8 @@ public class FluidGlassActivity extends BaseActivity {
 
         web = new WebView(this);
         web.setBackgroundColor(0xFF050706);
+        content = new FrameLayout(this);
+        content.setBackgroundColor(0xFF050706);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -48,10 +61,65 @@ public class FluidGlassActivity extends BaseActivity {
             @Override
             public void onPageFinished(WebView v, String url) {
                 feed();
+                applyQualityOnce();
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) {
+                // P3：渲染进程退出不要连带宿主闪退，换成可重建的静态提示
+                showDeadTip();
+                try { if (v.getParent() instanceof FrameLayout) ((FrameLayout) v.getParent()).removeView(v); } catch (Throwable ignored) {}
+                try { v.destroy(); } catch (Throwable ignored) {}
+                web = null;
+                return true;
             }
         });
         web.loadUrl(URL);
-        setContentView(web);
+        content.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        deadTip = buildDeadTip();
+        content.addView(deadTip, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(content);
+    }
+
+    /** 按设备状况给一次档位：省电给 eco，低内存给 fallback；auto 不动。 */
+    private void applyQualityOnce() {
+        if (qualityApplied || web == null) return;
+        qualityApplied = true;
+        String q = GlassQuality.decide(this);
+        boolean rm = GlassQuality.reduced(this);
+        StringBuilder js = new StringBuilder("(function(){try{");
+        if (!GlassQuality.AUTO.equals(q)) {
+            js.append("window.FluidGlassMaterial&&window.FluidGlassMaterial.setQuality('").append(q).append("');");
+        }
+        if (rm) {
+            js.append("var st=document.createElement('style');st.id='ikReduce';");
+            js.append("st.textContent='.fg-card{transition:none!important}.fg-fluid-fallback{animation:none!important}';");
+            js.append("if(!document.getElementById('ikReduce'))document.head.appendChild(st);");
+        }
+        js.append("}catch(e){}})();");
+        web.evaluateJavascript(js.toString(), null);
+    }
+
+    /** 渲染进程没了之后的静态页：说明 + 重建按钮，不留黑屏。 */
+    private TextView buildDeadTip() {
+        TextView tv = new TextView(this);
+        tv.setGravity(Gravity.CENTER);
+        tv.setText("玻璃渲染进程已退出\n点此重新加载");
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tv.setTextColor(0xFFC8E6DF);
+        tv.setLineSpacing(dp(6), 1f);
+        tv.setVisibility(View.GONE);
+        tv.setOnClickListener(v -> recreate());
+        return tv;
+    }
+
+    private float dp(float v) { return v * getResources().getDisplayMetrics().density; }
+
+    private void showDeadTip() {
+        try {
+            if (deadTip != null) deadTip.setVisibility(View.VISIBLE);
+            if (content != null) content.setBackgroundColor(Color.BLACK);
+        } catch (Throwable ignored) {}
     }
 
     /** 把 IK 的本地数字推给页面：只改卡片的数值文本，不动材质参数。 */

@@ -21,7 +21,7 @@ import android.widget.Toast;
 public class AboutActivity extends BaseActivity {
 
     /** P1-2：页头下方的横滑玻璃（本页唯一一个 WebView 实例） */
-    private WebView glassStrip;
+    private GlassStrip.Host glassStrip;
 
     /** 本软件下载链接（GitHub Pages 官网下载页：他人点开即可下载最新安装包） */
     private static final String DL_URL = "https://3115703202.github.io/ik-tools/";
@@ -81,7 +81,7 @@ public class AboutActivity extends BaseActivity {
         // P1-2：页头下方一条横滑玻璃，显示本机的真实运行数字
         int stripH = Math.round(getResources().getDimension(R.dimen.glass_card_height_strip_page)
                 / getResources().getDisplayMetrics().density);
-        glassStrip = GlassStrip.create(this, stripH, 46);
+        glassStrip = GlassStrip.createHost(this, stripH, 46);
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1,
                 getResources().getDimensionPixelSize(R.dimen.glass_card_height_strip_page) + dp(8));
         glp.topMargin = dp(10);
@@ -284,6 +284,7 @@ public class AboutActivity extends BaseActivity {
 
         card.addView(groupTitle("最新"));
         card.addView(timelineRow(accent, "v5.5.87", "3D 建家模拟器进本体：功能列表「游戏大厅」新增「3D 建家模拟器」入口（房屋图标），插件 house3d 优先、没装插件时用内置页直接玩；扩展插件清单加入 house3d 1.7.1，下载/更新走同一套校验。修自动检查插件更新：冷启动拿不到窗口焦点时不再直接放弃（最多重试 5 次）、回前台 10 分钟内不重复拉清单，插件中心顶部显示「N 个可更新 / 已是最新」并新增「检查插件更新」按钮，检查到更新直接弹统一更新框。版本 5.5.87 / 428。\n"));
+        card.addView(timelineRow(accent, "v5.5.100", "第四批·降级与无障碍（P3）：玻璃新增设备档位判定，低内存机与 3GB 以下机型自动降到 fallback（不建 GL 上下文，只跑 CSS 漂移底），省电模式降到 eco（降帧降粒子仍流动），其余交给引擎自判；系统把动画关掉时玻璃取消卡片过渡与漂移动画；三条玻璃条与独立玻璃页全部内置原生兜底，渲染进程被杀、1.6 秒没出卡片就换成「静态玻璃·已降档」文字条，点一下进完整玻璃页，绝不留白屏；渲染进程退出不再连带 App 闪退。版本 5.5.100 / 441。\n"));
         card.addView(timelineRow(accent, "v5.5.86", "第三批·长线与性能收尾：3D 枪战接设备分级（安卓把真实 RAM/核数推给页面定档）、每 20 秒温度轮询按 0–3 级降分辨率与阴影、动态分辨率改双窗迟滞不再来回抖，设置页实时显示档位/像素比/温度；浏览器、网盘网页、网页应用、快件查询、失空、登录等页面统一接管 WebView 生命周期，切后台停渲染与定时器、销毁时释放，后台不再空转；无障碍补 48dp 最小触控宽、图标按钮与卡片的朗读文案、选中态朗读；新增英文壳层与「我的 → 语言」切换；开发者后台加 12 分钟会话超时、失败锁定指数升级、操作记录与一键回滚上一版；新增 tools/release-plugin.sh 一条命令发插件。版本 5.5.86 / 427。\n"));
         card.addView(timelineRow(accent, "v5.5.85", "第二批收尾·桌面检索层：功能桌面加分类 tab（按注册顺序生成，含全部）、拼音全拼与首字母搜索、结果计数、空态三态，最近使用上限 8 条可置顶可清空。版本 5.5.85 / 426。\n"));
         card.addView(timelineRow(accent, "v5.5.84", "文件管理长按 APK 选「IK工具箱」即可直达静默安装：注册 ACTION_VIEW / ACTION_SEND / octet-stream 四条入口，Shizuku 或核心 → Root → 系统安装器逐级回落，装完自动清理外部导入临时包；压缩包提示先解压。版本 5.5.84 / 425。\n"));
