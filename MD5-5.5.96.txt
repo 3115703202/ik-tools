@@ -1,0 +1,6 @@
+APK: IK-5.5.96.apk
+MD5: c20f67de5307f994dc2fea49b300722f
+SHA-256(签名证书): 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
+大小: 40366705 字节（38.50 MB）
+versionCode: 437  versionName: 5.5.96
+覆盖安装保留数据
