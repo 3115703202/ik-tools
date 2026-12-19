@@ -1,0 +1,1028 @@
+package com.roomarchive.server;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.net.wifi.WifiManager;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.Socket;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * 手机控手机（主控端）
+ * 无线 / USB 两种接入，走标准 ADB 通道：
+ * 投屏 + 触摸镜像操作、按键、文字、文件互传 / 装 APK / 卸载、脚本录制回放。
+ */
+public class RemoteControlActivity extends BaseActivity {
+
+    private static final String PREF = "ik_remote_ctrl";
+    private static final int REQ_PICK_PUSH = 1001;
+    private static final int REQ_PICK_APK = 1002;
+
+    private final AdbRemote adb = new AdbRemote();
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+
+    private EditText hostIn, portIn;
+    private TextView stateTv, hintTv, fpsTv, recordTv, overlayTv;
+    private ImageView screenView;
+    private FrameLayout screenBox;
+
+    private volatile boolean mirroring = false;
+    private Thread mirrorThread;
+    private Bitmap lastBmp;
+    private byte[] lastPng;
+    private int devW = 0, devH = 0;
+    private int physW = 0, physH = 0;
+    private int intervalMs = 260;
+    private int sampleSize = 1;
+    private volatile long frames = 0;
+    private volatile long fpsT0 = 0;
+
+    private boolean recording = false;
+    private final List<JSONObject> recorded = new ArrayList<>();
+    private long recordT0 = 0;
+    private volatile boolean playing = false;
+
+    private boolean pushingApk = false;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        P0.attach(this, "手机控手机");
+        setContentView(buildUi());
+        SharedPreferences sp = getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        hostIn.setText(sp.getString("host", ""));
+        portIn.setText(sp.getString("port", "5555"));
+        intervalMs = sp.getInt("interval", 260);
+        sampleSize = sp.getInt("sample", 1);
+    }
+
+    // ================= UI =================
+
+    private int col(int c) { return c; }
+
+    private View buildUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(12), dp(10), dp(12), dp(8));
+        root.setBackground(Tools.bgWithGlow(this));
+
+        // 顶栏
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        TextView back = new TextView(this);
+        back.setText("‹");
+        back.setTextSize(30);
+        back.setTextColor(Tools.textColor(this));
+        back.setPadding(dp(6), 0, dp(14), dp(2));
+        back.setOnClickListener(v -> finish());
+        bar.addView(back);
+        TextView title = new TextView(this);
+        title.setText("手机控手机");
+        title.setTextSize(19);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setTextColor(Tools.textColor(this));
+        bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        stateTv = new TextView(this);
+        stateTv.setText("未连接");
+        stateTv.setTextSize(11);
+        stateTv.setTextColor(Tools.subTextColor(this));
+        stateTv.setPadding(dp(10), dp(5), dp(10), dp(5));
+        stateTv.setBackground(pill(0x3322D3EE, 20));
+        bar.addView(stateTv);
+        root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+
+        // 连接卡
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(10), dp(8), dp(10), dp(8));
+        card.setBackground(Tools.liquidGlassCard(this, 16));
+        hostIn = new EditText(this);
+        hostIn.setHint("对方 IP，如 192.168.1.23");
+        hostIn.setHintTextColor(Tools.subTextColor(this));
+        hostIn.setTextColor(Tools.textColor(this));
+        hostIn.setTextSize(13);
+        hostIn.setSingleLine(true);
+        hostIn.setInputType(InputType.TYPE_CLASS_TEXT);
+        hostIn.setBackground(null);
+        card.addView(hostIn, new LinearLayout.LayoutParams(0, -2, 1f));
+        portIn = new EditText(this);
+        portIn.setText("5555");
+        portIn.setTextColor(Tools.textColor(this));
+        portIn.setTextSize(13);
+        portIn.setSingleLine(true);
+        portIn.setInputType(InputType.TYPE_CLASS_NUMBER);
+        portIn.setBackground(null);
+        card.addView(portIn, new LinearLayout.LayoutParams(dp(52), -2));
+        TextView connBtn = pillBtn("连接", 0xFF0EA5E9);
+        connBtn.setOnClickListener(v -> {
+            if (adb.isReady()) { disconnect(); } else { doConnect(); }
+        });
+        card.addView(connBtn);
+        root.addView(card, lp(-1, -2, 0, 8, 0, 0));
+
+        // 扫描 / 保存提示行
+        LinearLayout tipRow = new LinearLayout(this);
+        tipRow.setGravity(Gravity.CENTER_VERTICAL);
+        hintTv = new TextView(this);
+        hintTv.setText("对方开「无线调试」或插 USB 后再连；不会静默，首次要在那台机上点允许");
+        hintTv.setTextSize(10.5f);
+        hintTv.setTextColor(Tools.subTextColor(this));
+        tipRow.addView(hintTv, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView scan = pillBtn("扫局域网", 0x9922D3EE);
+        scan.setOnClickListener(v -> scanLan());
+        tipRow.addView(scan);
+        root.addView(tipRow, lp(-1, -2, 0, 6, 0, 6));
+
+        // 镜像区
+        screenBox = new FrameLayout(this);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF05070A);
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(dp(1), 0x33FFFFFF);
+        screenBox.setBackground(bg);
+        screenView = new ImageView(this);
+        screenView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        screenBox.addView(screenView, new FrameLayout.LayoutParams(-1, -1));
+        overlayTv = new TextView(this);
+        overlayTv.setText("连接后画面会出现在这里\n点一下＝点屏幕，拖动＝滑动，长按＝长按");
+        overlayTv.setTextSize(12);
+        overlayTv.setGravity(Gravity.CENTER);
+        overlayTv.setTextColor(0x66FFFFFF);
+        screenBox.addView(overlayTv, new FrameLayout.LayoutParams(-1, -1));
+        fpsTv = new TextView(this);
+        fpsTv.setTextSize(10);
+        fpsTv.setTextColor(0x88FFFFFF);
+        fpsTv.setPadding(dp(8), dp(4), dp(8), dp(4));
+        FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(-2, -2);
+        flp.gravity = Gravity.TOP | Gravity.END;
+        screenBox.addView(fpsTv, flp);
+        attachTouch();
+        root.addView(screenBox, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        // 按键行
+        LinearLayout keys = new LinearLayout(this);
+        keys.setGravity(Gravity.CENTER);
+        String[] names = {"◀ 返回", "● 主页", "■ 任务", "⏻ 电源", "音量+", "音量-"};
+        int[] codes = {4, 3, 187, 26, 24, 25};
+        for (int i = 0; i < names.length; i++) {
+            final int code = codes[i];
+            TextView t = pillBtn(names[i], 0x22FFFFFF);
+            t.setTextSize(11.5f);
+            t.setOnClickListener(v -> keyAsync(code));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
+            p.setMargins(dp(2), 0, dp(2), 0);
+            keys.addView(t, p);
+        }
+        root.addView(keys, lp(-1, -2, 0, 8, 0, 6));
+
+        // 功能行
+        LinearLayout funcs = new LinearLayout(this);
+        funcs.setGravity(Gravity.CENTER);
+        TextView fileBtn = pillBtn("文件", 0x33A78BFA);
+        fileBtn.setOnClickListener(v -> showFileMenu());
+        TextView scriptBtn = pillBtn("脚本", 0x33F59E0B);
+        scriptBtn.setOnClickListener(v -> showScriptMenu());
+        TextView inputBtn = pillBtn("输入", 0x3322D3EE);
+        inputBtn.setOnClickListener(v -> showInputDialog());
+        TextView qBtn = pillBtn("画质", 0x3310B981);
+        qBtn.setOnClickListener(v -> showQuality());
+        TextView moreBtn = pillBtn("更多", 0x33FFFFFF);
+        moreBtn.setOnClickListener(v -> showMore());
+        recordTv = pillBtn("● 录制", 0x33EF4444);
+        recordTv.setOnClickListener(v -> toggleRecord());
+        View[] all = {fileBtn, scriptBtn, inputBtn, qBtn, moreBtn, recordTv};
+        for (View v : all) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
+            p.setMargins(dp(2), 0, dp(2), 0);
+            funcs.addView(v, p);
+        }
+        root.addView(funcs, new LinearLayout.LayoutParams(-1, -2));
+        return root;
+    }
+
+    private LinearLayout.LayoutParams lp(int w, int h, int l, int t, int r, int b) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
+        p.setMargins(dp(l), dp(t), dp(r), dp(b));
+        return p;
+    }
+
+    private GradientDrawable pill(int color, float radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(radiusDp));
+        g.setStroke(dp(1), 0x22FFFFFF);
+        return g;
+    }
+
+    private TextView pillBtn(String text, int color) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(12.5f);
+        t.setTextColor(Tools.textColor(this));
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(10), dp(9), dp(10), dp(9));
+        t.setBackground(pill(color, 14));
+        return t;
+    }
+
+    private int dp(float v) { return Tools.dp(this, v); }
+
+    private void toast(String s) {
+        ui.post(() -> Toast.makeText(this, s, Toast.LENGTH_SHORT).show());
+    }
+
+    // ================= 连接 =================
+
+    private void doConnect() {
+        String host = hostIn.getText().toString().trim();
+        String ps = portIn.getText().toString().trim();
+        if (host.isEmpty()) { toast("先填对方 IP"); return; }
+        int port;
+        try { port = Integer.parseInt(ps.isEmpty() ? "5555" : ps); } catch (Throwable t) { port = 5555; }
+        getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+                .putString("host", host).putString("port", String.valueOf(port)).apply();
+        setState("连接中…", 0x33F59E0B);
+        hintTv.setText("正在连接 " + host + ":" + port + " …");
+        // USB：127.0.0.1 走 adb forward 由外部提供；这里直接按 IP
+        adb.connect(this, host, port, (state, msg) -> ui.post(() -> {
+            if ("ready".equals(state)) {
+                setState("已连接", 0x3310B981);
+                hintTv.setText("已连上，开始取画面…");
+                startMirror();
+                queryDevice();
+            } else if ("auth".equals(state)) {
+                setState("待授权", 0x33F59E0B);
+                hintTv.setText(msg);
+                showAuthTip();
+            } else if ("connecting".equals(state)) {
+                hintTv.setText(msg);
+            } else {
+                setState("未连接", 0x33EF4444);
+                hintTv.setText(msg);
+                stopMirror();
+            }
+        }));
+    }
+
+    private boolean authTipShown = false;
+
+    private void showAuthTip() {
+        if (authTipShown) return;
+        authTipShown = true;
+        new AlertDialog.Builder(this)
+                .setTitle("去那台手机上点「允许」")
+                .setMessage("第一次连接时，被控手机屏幕会弹「允许 USB 调试吗？」\n\n"
+                        + "· 勾选「始终允许」再点允许，下次就不用再弹\n"
+                        + "· 如果一直没弹窗：把开发者选项里的「撤销 USB 调试授权」点一下，再重连\n"
+                        + "· 无线调试（Android 11+）需要在那台机上「使用配对码配对」，配对端口不是 5555")
+                .setPositiveButton("知道了", null)
+                .show();
+    }
+
+    private void disconnect() {
+        stopMirror();
+        adb.close();
+        setState("未连接", 0x33EF4444);
+    }
+
+    private void setState(String s, int color) {
+        stateTv.setText(s);
+        stateTv.setBackground(pill(color, 20));
+    }
+
+    private void queryDevice() {
+        worker.submit(() -> {
+            String size = adb.exec("wm size");
+            String model = adb.exec("getprop ro.product.model");
+            parseSize(size);
+            String battery = adb.exec("dumpsys battery | grep level");
+            ui.post(() -> hintTv.setText("设备：" + model.trim() + " · " + size.replace("\n", " ").trim()
+                    + " · " + battery.trim()));
+        });
+    }
+
+    private void parseSize(String out) {
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("(Override|Physical) size:\\s*(\\d+)x(\\d+)").matcher(out == null ? "" : out);
+            int ox = 0, oy = 0, px = 0, py = 0;
+            while (m.find()) {
+                int w = Integer.parseInt(m.group(2)), h = Integer.parseInt(m.group(3));
+                if ("Override".equals(m.group(1))) { ox = w; oy = h; } else { px = w; py = h; }
+            }
+            int w = ox > 0 ? ox : px, h = ox > 0 ? oy : py;
+            if (w > 0 && h > 0) { physW = w; physH = h; devW = w; devH = h; }
+        } catch (Throwable ignored) {}
+    }
+
+    // ================= 局域网扫描 =================
+
+    private void scanLan() {
+        setState("扫描中…", 0x33F59E0B);
+        hintTv.setText("正在扫本网段 5555 端口…");
+        worker.submit(() -> {
+            List<String> found = new ArrayList<>();
+            try {
+                String self = localIp();
+                String prefix = self.substring(0, self.lastIndexOf('.') + 1);
+                List<Thread> ts = new ArrayList<>();
+                for (int i = 1; i <= 254; i++) {
+                    final String ip = prefix + i;
+                    Thread t = new Thread(() -> {
+                        try (Socket s = new Socket()) {
+                            s.connect(new InetSocketAddress(ip, 5555), 260);
+                            synchronized (found) { found.add(ip); }
+                        } catch (Throwable ignored) {}
+                    });
+                    t.start();
+                    ts.add(t);
+                }
+                for (Thread t : ts) t.join(1200);
+            } catch (Throwable ignored) {}
+            ui.post(() -> {
+                setState("未连接", 0x33EF4444);
+                if (found.isEmpty()) {
+                    hintTv.setText("没扫到。确认对方开了「无线调试（网络端口 5555）」并和本机同 Wi-Fi，或直接插 USB");
+                    return;
+                }
+                String[] arr = found.toArray(new String[0]);
+                hintTv.setText("扫到 " + arr.length + " 台，点选一台连接");
+                new AlertDialog.Builder(this)
+                        .setTitle("发现设备")
+                        .setItems(arr, (d, which) -> {
+                            hostIn.setText(arr[which]);
+                            portIn.setText("5555");
+                            doConnect();
+                        }).show();
+            });
+        });
+    }
+
+    private String localIp() {
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            int ip = wm.getConnectionInfo().getIpAddress();
+            if (ip != 0) {
+                return (ip & 0xFF) + "." + ((ip >> 8) & 0xFF) + "." + ((ip >> 16) & 0xFF) + "." + ((ip >> 24) & 0xFF);
+            }
+        } catch (Throwable ignored) {}
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                for (InetAddress a : Collections.list(ni.getInetAddresses())) {
+                    if (!a.isLoopbackAddress() && a.getHostAddress() != null && a.getHostAddress().indexOf(':') < 0) {
+                        return a.getHostAddress();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return "192.168.1.1";
+    }
+
+    // ================= 投屏 =================
+
+    private void startMirror() {
+        if (mirroring) return;
+        mirroring = true;
+        frames = 0;
+        fpsT0 = System.currentTimeMillis();
+        mirrorThread = new Thread(() -> {
+            BitmapFactory.Options opt = new BitmapFactory.Options();
+            opt.inSampleSize = sampleSize;
+            while (mirroring && adb.isReady()) {
+                long t0 = System.currentTimeMillis();
+                byte[] png = adb.screencap();
+                if (png != null) {
+                    Bitmap bmp = null;
+                    try { bmp = BitmapFactory.decodeByteArray(png, 0, png.length, opt); } catch (Throwable ignored) {}
+                    if (bmp != null) {
+                        lastPng = png;
+                        if (devW <= 0) { devW = bmp.getWidth(); devH = bmp.getHeight(); }
+                        final Bitmap fb = bmp;
+                        frames++;
+                        long now = System.currentTimeMillis();
+                        final long spent = now - fpsT0;
+                        ui.post(() -> {
+                            lastBmp = fb;
+                            screenView.setImageBitmap(fb);
+                            if (overlayTv.getVisibility() == View.VISIBLE) overlayTv.setVisibility(View.GONE);
+                            if (spent > 1500) {
+                                fpsTv.setText(String.format("%.1f fps · %dx%d", frames * 1000f / spent, devW, devH));
+                                frames = 0;
+                                fpsT0 = System.currentTimeMillis();
+                            }
+                        });
+                    }
+                }
+                long cost = System.currentTimeMillis() - t0;
+                long sleep = Math.max(20, intervalMs - cost);
+                try { Thread.sleep(sleep); } catch (InterruptedException e) { break; }
+            }
+            mirroring = false;
+        }, "mirror");
+        mirrorThread.start();
+    }
+
+    private void stopMirror() {
+        mirroring = false;
+        if (mirrorThread != null) mirrorThread.interrupt();
+        mirrorThread = null;
+        ui.post(() -> {
+            screenView.setImageDrawable(null);
+            fpsTv.setText("");
+            overlayTv.setVisibility(View.VISIBLE);
+        });
+    }
+
+    private void showQuality() {
+        final String[] names = {"流畅（约 5 fps，费点流量）", "标准（约 3 fps）", "省流（约 2 fps，缩小一半）"};
+        int checked = intervalMs <= 200 ? 0 : intervalMs <= 320 ? 1 : 2;
+        new AlertDialog.Builder(this)
+                .setTitle("画面")
+                .setSingleChoiceItems(names, checked, (d, which) -> {
+                    if (which == 0) { intervalMs = 180; sampleSize = 1; }
+                    else if (which == 1) { intervalMs = 280; sampleSize = 1; }
+                    else { intervalMs = 460; sampleSize = 2; }
+                    getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+                            .putInt("interval", intervalMs).putInt("sample", sampleSize).apply();
+                    d.dismiss();
+                    if (mirroring) { stopMirror(); ui.postDelayed(this::startMirror, 260); }
+                }).show();
+    }
+
+    // ================= 触摸 → 注入 =================
+
+    private float downX, downY;
+    private long downT;
+
+    private void attachTouch() {
+        screenView.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getX(); downY = e.getY(); downT = System.currentTimeMillis();
+                    return true;
+                case MotionEvent.ACTION_UP: {
+                    float ux = e.getX(), uy = e.getY();
+                    long dt = System.currentTimeMillis() - downT;
+                    int[] a = mapToDevice(downX, downY);
+                    int[] b2 = mapToDevice(ux, uy);
+                    if (a == null || b2 == null) { toast("还没画面"); return true; }
+                    float dist = (float) Math.hypot(ux - downX, uy - downY);
+                    if (dist < dp(9)) {
+                        if (dt >= 520) {
+                            injectSwipe(a[0], a[1], a[0], a[1], 780, true);
+                        } else {
+                            injectTap(a[0], a[1], true);
+                        }
+                    } else {
+                        int dur = (int) Math.max(120, Math.min(1400, dt));
+                        injectSwipe(a[0], a[1], b2[0], b2[1], dur, true);
+                    }
+                    return true;
+                }
+            }
+            return true;
+        });
+    }
+
+    private int[] mapToDevice(float vx, float vy) {
+        if (lastBmp == null || screenView.getWidth() == 0) return null;
+        float bw = lastBmp.getWidth(), bh = lastBmp.getHeight();
+        float vw = screenView.getWidth(), vh = screenView.getHeight();
+        float scale = Math.min(vw / bw, vh / bh);
+        float ox = (vw - bw * scale) / 2f, oy = (vh - bh * scale) / 2f;
+        float bx = (vx - ox) / scale, by = (vy - oy) / scale;
+        if (bx < 0 || by < 0 || bx > bw || by > bh) return null;
+        int tw = devW, th = devH;
+        if (physW > 0 && physH > 0) {
+            boolean land = bw > bh;
+            tw = land ? Math.max(physW, physH) : Math.min(physW, physH);
+            th = land ? Math.min(physW, physH) : Math.max(physW, physH);
+        }
+        int px = (int) (bx * tw / bw);
+        int py = (int) (by * th / bh);
+        return new int[]{px, py};
+    }
+
+    private void injectTap(int x, int y, boolean recordIt) {
+        worker.submit(() -> adb.tap(x, y));
+        if (recordIt) addEvent("tap", x, y, 0, 0, 0);
+    }
+
+    private void injectSwipe(int x1, int y1, int x2, int y2, int ms, boolean recordIt) {
+        worker.submit(() -> adb.swipe(x1, y1, x2, y2, ms));
+        if (recordIt) addEvent("swipe", x1, y1, x2, y2, ms);
+    }
+
+    private void keyAsync(int code) {
+        worker.submit(() -> adb.key(code));
+        if (recording) addEvent("key", code, 0, 0, 0, 0);
+    }
+
+    private void showInputDialog() {
+        EditText et = new EditText(this);
+        et.setHint("英文 / 数字可以直接打；中文请在那台机上长按输入框粘贴");
+        et.setTextColor(Tools.textColor(this));
+        new AlertDialog.Builder(this)
+                .setTitle("远程输入")
+                .setView(et)
+                .setPositiveButton("发送", (d, w) -> {
+                    String s = et.getText().toString();
+                    if (!s.isEmpty()) {
+                        worker.submit(() -> adb.text(s));
+                        if (recording) addEvent("text", 0, 0, 0, 0, 0, s);
+                    }
+                })
+                .setNeutralButton("清空框", (d, w) -> worker.submit(() -> {
+                    for (int i = 0; i < 60; i++) adb.key(67);
+                }))
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    // ================= 脚本 =================
+
+    private void addEvent(String k, int x, int y, int x2, int y2, int d) {
+        addEvent(k, x, y, x2, y2, d, null);
+    }
+
+    private void addEvent(String k, int x, int y, int x2, int y2, int d, String text) {
+        if (!recording) return;
+        try {
+            JSONObject o = new JSONObject();
+            o.put("k", k);
+            o.put("t", (int) (System.currentTimeMillis() - recordT0));
+            if ("tap".equals(k)) { o.put("x", x); o.put("y", y); }
+            else if ("swipe".equals(k)) { o.put("x", x); o.put("y", y); o.put("x2", x2); o.put("y2", y2); o.put("d", d); }
+            else if ("key".equals(k)) { o.put("c", x); }
+            else if ("text".equals(k)) { o.put("s", text); }
+            synchronized (recorded) { recorded.add(o); }
+            int n = recorded.size();
+            ui.post(() -> recordTv.setText("● 录制 " + n));
+        } catch (Throwable ignored) {}
+    }
+
+    private void toggleRecord() {
+        if (playing) { toast("回放中，先停"); return; }
+        if (!recording) {
+            recorded.clear();
+            recording = true;
+            recordT0 = System.currentTimeMillis();
+            recordTv.setText("● 录制 0");
+            recordTv.setBackground(pill(0x66EF4444, 14));
+            toast("开始录制：接下来你的点击 / 滑动都会被记下");
+        } else {
+            recording = false;
+            recordTv.setText("● 录制");
+            recordTv.setBackground(pill(0x33EF4444, 14));
+            int n = recorded.size();
+            if (n == 0) { toast("没录到动作"); return; }
+            saveScriptDialog(n);
+        }
+    }
+
+    private void saveScriptDialog(int n) {
+        EditText et = new EditText(this);
+        et.setText("动作 " + n + " 步");
+        et.setTextColor(Tools.textColor(this));
+        new AlertDialog.Builder(this)
+                .setTitle("保存脚本")
+                .setView(et)
+                .setPositiveButton("保存", (d, w) -> {
+                    String name = et.getText().toString().trim();
+                    if (name.isEmpty()) name = "脚本 " + System.currentTimeMillis() % 10000;
+                    saveScript(name);
+                })
+                .setNegativeButton("不保存", null)
+                .show();
+    }
+
+    private void saveScript(String name) {
+        try {
+            JSONArray arr = new JSONArray();
+            synchronized (recorded) { for (JSONObject o : recorded) arr.put(o); }
+            SharedPreferences sp = getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            JSONObject all = new JSONObject(sp.getString("scripts", "{}"));
+            all.put(name, arr);
+            sp.edit().putString("scripts", all.toString()).apply();
+            toast("已保存：" + name + "（" + arr.length() + " 步）");
+        } catch (Throwable t) {
+            toast("保存失败：" + t.getMessage());
+        }
+    }
+
+    private void showScriptMenu() {
+        String[] items = {"回放上次录的", "脚本列表 / 回放 / 删除", "录制说明"};
+        new AlertDialog.Builder(this)
+                .setTitle("自动化脚本")
+                .setItems(items, (d, which) -> {
+                    if (which == 0) {
+                        synchronized (recorded) {
+                            if (recorded.isEmpty()) { toast("还没录"); return; }
+                        }
+                        askLoop();
+                    } else if (which == 1) {
+                        listScripts();
+                    } else {
+                        new AlertDialog.Builder(this)
+                                .setMessage("1. 点「● 录制」开始\n2. 在镜像画面上正常操作对方手机（点击 / 滑动 / 按键 / 输入都会记下）\n"
+                                        + "3. 再点一次停止 → 起名保存\n4. 回放：按原节奏重放，可设循环次数\n\n"
+                                        + "适合：每日签到、重复点按流程、批量测试。")
+                                .setPositiveButton("知道了", null).show();
+                    }
+                }).show();
+    }
+
+    private void listScripts() {
+        try {
+            SharedPreferences sp = getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            JSONObject all = new JSONObject(sp.getString("scripts", "{}"));
+            List<String> names = new ArrayList<>();
+            java.util.Iterator<String> it = all.keys();
+            while (it.hasNext()) names.add(it.next());
+            if (names.isEmpty()) { toast("还没有脚本"); return; }
+            Collections.sort(names);
+            String[] arr = names.toArray(new String[0]);
+            new AlertDialog.Builder(this)
+                    .setTitle("脚本")
+                    .setItems(arr, (d, which) -> {
+                        String name = arr[which];
+                        new AlertDialog.Builder(this)
+                                .setTitle(name)
+                                .setItems(new String[]{"回放", "删除"}, (d2, w2) -> {
+                                    if (w2 == 0) {
+                                        try {
+                                            JSONArray a = all.getJSONArray(name);
+                                            List<JSONObject> list = new ArrayList<>();
+                                            for (int i = 0; i < a.length(); i++) list.add(a.getJSONObject(i));
+                                            synchronized (recorded) {
+                                                recorded.clear();
+                                                recorded.addAll(list);
+                                            }
+                                            askLoop();
+                                        } catch (Throwable ignored) {}
+                                    } else {
+                                        try {
+                                            all.remove(name);
+                                            sp.edit().putString("scripts", all.toString()).apply();
+                                            toast("已删");
+                                        } catch (Throwable ignored) {}
+                                    }
+                                }).show();
+                    }).show();
+        } catch (Throwable ignored) {}
+    }
+
+    private void askLoop() {
+        final String[] items = {"1 次", "3 次", "5 次", "10 次", "无限循环（点停止结束）"};
+        final int[] loops = {1, 3, 5, 10, -1};
+        new AlertDialog.Builder(this)
+                .setTitle("循环次数")
+                .setItems(items, (d, which) -> playScript(loops[which])).show();
+    }
+
+    private void playScript(int loops) {
+        if (!adb.isReady()) { toast("先连接"); return; }
+        List<JSONObject> ev;
+        synchronized (recorded) { ev = new ArrayList<>(recorded); }
+        if (ev.isEmpty()) { toast("没有动作"); return; }
+        playing = true;
+        toast("开始回放" + (loops < 0 ? "（无限）" : " ×" + loops));
+        new Thread(() -> {
+            int round = 0;
+            while (playing && (loops < 0 || round < loops)) {
+                round++;
+                long base = System.currentTimeMillis();
+                for (JSONObject o : ev) {
+                    if (!playing) break;
+                    try {
+                        long target = base + o.optInt("t", 0);
+                        long now = System.currentTimeMillis();
+                        if (target > now) Thread.sleep(target - now);
+                        String k = o.optString("k");
+                        if ("tap".equals(k)) adb.tap(o.optInt("x"), o.optInt("y"));
+                        else if ("swipe".equals(k)) adb.swipe(o.optInt("x"), o.optInt("y"),
+                                o.optInt("x2"), o.optInt("y2"), Math.max(80, o.optInt("d", 200)));
+                        else if ("key".equals(k)) adb.key(o.optInt("c"));
+                        else if ("text".equals(k)) adb.text(o.optString("s"));
+                    } catch (InterruptedException e) {
+                        playing = false;
+                    } catch (Throwable ignored) {}
+                }
+            }
+            playing = false;
+            ui.post(() -> {
+                recordTv.setText("● 录制");
+                toast("回放结束");
+            });
+        }, "replay").start();
+        recordTv.setText("■ 停止");
+        recordTv.setOnClickListener(v -> {
+            playing = false;
+            recordTv.setText("● 录制");
+            recordTv.setOnClickListener(v2 -> toggleRecord());
+        });
+    }
+
+    // ================= 文件 =================
+
+    private void showFileMenu() {
+        String[] items = {"浏览对方文件并下载", "上传文件到对方", "安装 APK", "卸载应用", "把当前画面存本地"};
+        new AlertDialog.Builder(this)
+                .setTitle("文件与安装")
+                .setItems(items, (d, which) -> {
+                    if (!adb.isReady()) { toast("先连接"); return; }
+                    if (which == 0) browse("/sdcard");
+                    else if (which == 1) pickFile(REQ_PICK_PUSH);
+                    else if (which == 2) pickFile(REQ_PICK_APK);
+                    else if (which == 3) listPackages();
+                    else saveLastShot();
+                }).show();
+    }
+
+    private void browse(String path) {
+        worker.submit(() -> {
+            String out = adb.exec("ls -1p " + path + " 2>/dev/null");
+            List<String> items = new ArrayList<>();
+            String parent = path.contains("/") ? path.substring(0, path.lastIndexOf('/')) : path;
+            if (parent.isEmpty()) parent = "/";
+            items.add("⬆ 上一级  " + parent);
+            for (String line : out.split("\n")) {
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("ls:")) continue;
+                items.add(line);
+            }
+            final String parentF = parent;
+            final String base = path;
+            final String[] arr = items.toArray(new String[0]);
+            ui.post(() -> new AlertDialog.Builder(this)
+                    .setTitle(base)
+                    .setItems(arr, (d, which) -> {
+                        String pick = arr[which];
+                        if (which == 0) { browse(parentF); return; }
+                        String full = base.endsWith("/") ? base + pick : base + "/" + pick;
+                        if (pick.endsWith("/")) browse(full.replaceAll("/+$", ""));
+                        else askDownload(full);
+                    }).show());
+        });
+    }
+
+    private void askDownload(String remote) {
+        new AlertDialog.Builder(this)
+                .setTitle("下载")
+                .setMessage(remote)
+                .setPositiveButton("拉到本机", (d, w) -> download(remote))
+                .setNeutralButton("删除它", (d, w) -> new AlertDialog.Builder(this)
+                        .setMessage("确定删掉对方机器上的这个文件？")
+                        .setPositiveButton("删", (d2, w2) -> worker.submit(() -> {
+                            adb.exec("rm -f '" + remote + "'", 8000);
+                            toast("已删");
+                        }))
+                        .setNegativeButton("算了", null).show())
+                .setNegativeButton("取消", null).show();
+    }
+
+    private void download(String remote) {
+        setState("下载中", 0x33F59E0B);
+        worker.submit(() -> {
+            try {
+                byte[] data = adb.pull(remote);
+                String name = remote.substring(remote.lastIndexOf('/') + 1);
+                java.io.File dir = getExternalFilesDir("remote");
+                if (dir == null) dir = getFilesDir();
+                java.io.File f = new java.io.File(dir, name);
+                try (OutputStream o = new java.io.FileOutputStream(f)) { o.write(data); }
+                final java.io.File ff = f;
+                ui.post(() -> {
+                    setState("已连接", 0x3310B981);
+                    toast("已存到 " + ff.getAbsolutePath());
+                });
+            } catch (Throwable t) {
+                ui.post(() -> {
+                    setState("已连接", 0x3310B981);
+                    toast("下载失败：" + t.getMessage());
+                });
+            }
+        });
+    }
+
+    private void pickFile(int req) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType(req == REQ_PICK_APK ? "application/vnd.android.package-archive" : "*/*");
+        try { startActivityForResult(i, req); } catch (Throwable t) { toast("打不开文件选择器"); }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (res != Activity.RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (req == REQ_PICK_PUSH) upload(uri);
+        else if (req == REQ_PICK_APK) installApk(uri);
+    }
+
+    private void upload(Uri uri) {
+        setState("上传中", 0x33F59E0B);
+        worker.submit(() -> {
+            try {
+                byte[] data = readAll(uri);
+                String name = queryName(uri);
+                String remote = "/sdcard/Download/" + name;
+                adb.push(data, remote);
+                ui.post(() -> {
+                    setState("已连接", 0x3310B981);
+                    toast("已传到 " + remote);
+                });
+            } catch (Throwable t) {
+                ui.post(() -> {
+                    setState("已连接", 0x3310B981);
+                    toast("上传失败：" + t.getMessage());
+                });
+            }
+        });
+    }
+
+    private void installApk(Uri uri) {
+        setState("安装中", 0x33F59E0B);
+        worker.submit(() -> {
+            try {
+                byte[] data = readAll(uri);
+                adb.push(data, "/data/local/tmp/ik_push.apk");
+                String out = adb.exec("pm install -r /data/local/tmp/ik_push.apk", 120000);
+                adb.exec("rm -f /data/local/tmp/ik_push.apk", 5000);
+                ui.post(() -> {
+                    setState("已连接", 0x3310B981);
+                    new AlertDialog.Builder(this)
+                            .setTitle("安装结果")
+                            .setMessage(out.trim().isEmpty() ? "无输出" : out.trim())
+                            .setPositiveButton("好", null).show();
+                });
+            } catch (Throwable t) {
+                ui.post(() -> {
+                    setState("已连接", 0x3310B981);
+                    toast("安装失败：" + t.getMessage());
+                });
+            }
+        });
+    }
+
+    private byte[] readAll(Uri uri) throws Exception {
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            return bo.toByteArray();
+        }
+    }
+
+    private String queryName(Uri uri) {
+        try (android.database.Cursor c = getContentResolver().query(uri, null, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0) {
+                    String s = c.getString(idx);
+                    if (s != null && !s.isEmpty()) return s;
+                }
+            }
+        } catch (Throwable ignored) {}
+        String s = uri.getLastPathSegment();
+        return s == null ? "file_" + System.currentTimeMillis() : s.replaceAll(".*/", "");
+    }
+
+    private void listPackages() {
+        worker.submit(() -> {
+            String out = adb.exec("pm list packages -3", 15000);
+            List<String> pkgs = new ArrayList<>();
+            for (String line : out.split("\n")) {
+                line = line.trim();
+                if (line.startsWith("package:")) pkgs.add(line.substring(8));
+            }
+            Collections.sort(pkgs);
+            final String[] arr = pkgs.toArray(new String[0]);
+            ui.post(() -> {
+                if (arr.length == 0) { toast("没读到第三方应用"); return; }
+                new AlertDialog.Builder(this)
+                        .setTitle("卸载（第三方应用 " + arr.length + "）")
+                        .setItems(arr, (d, which) -> {
+                            final String p = arr[which];
+                            worker.submit(() -> {
+                                String r = adb.exec("pm uninstall --user 0 " + p, 30000);
+                                ui.post(() -> new AlertDialog.Builder(this)
+                                        .setTitle(p)
+                                        .setMessage(r.trim().isEmpty() ? "无输出" : r.trim())
+                                        .setPositiveButton("好", null).show());
+                            });
+                        }).show();
+            });
+        });
+    }
+
+    private void saveLastShot() {
+        if (lastPng == null) { toast("还没有画面"); return; }
+        try {
+            java.io.File dir = getExternalFilesDir("shots");
+            if (dir == null) dir = getFilesDir();
+            java.io.File f = new java.io.File(dir, "remote_" + System.currentTimeMillis() + ".png");
+            try (OutputStream o = new java.io.FileOutputStream(f)) { o.write(lastPng); }
+            toast("已存 " + f.getAbsolutePath());
+        } catch (Throwable t) {
+            toast("保存失败");
+        }
+    }
+
+    // ================= 更多 =================
+
+    private void showMore() {
+        String[] items = {"锁屏 / 亮屏", "解锁（上滑）", "回主桌面", "重启对方设备（需授权）", "连接说明", "我这台当被控端"};
+        new AlertDialog.Builder(this)
+                .setTitle("更多")
+                .setItems(items, (d, which) -> {
+                    if (!adb.isReady()) { toast("先连接"); return; }
+                    if (which == 0) keyAsync(26);
+                    else if (which == 1) {
+                        worker.submit(() -> adb.swipe(devW / 2, (int) (devH * 0.8), devW / 2, (int) (devH * 0.2), 260));
+                    } else if (which == 2) keyAsync(3);
+                    else if (which == 3) new AlertDialog.Builder(this)
+                            .setMessage("会让对方手机立刻重启，没保存的东西可能丢。继续？")
+                            .setPositiveButton("重启", (d2, w2) -> worker.submit(() -> adb.exec("reboot", 5000)))
+                            .setNegativeButton("取消", null).show();
+                    else if (which == 4) showHelp();
+                    else startActivity(new Intent(this, RemoteHostActivity.class));
+                }).show();
+    }
+
+    private void showHelp() {
+        new AlertDialog.Builder(this)
+                .setMessage("【无线】两台在同一 Wi-Fi：\n"
+                        + "1. 对方进「开发者选项 → 无线调试」，打开\n"
+                        + "2. 点「使用配对码配对设备」拿到配对码（配对端口和 5555 不是同一个）\n"
+                        + "3. 对方「无线调试」页面上会显示 IP:端口（形如 192.168.1.23:5555）\n"
+                        + "4. 这里填 IP 和端口连，第一次对方要点「允许」\n\n"
+                        + "【USB】对方插上本机：\n"
+                        + "用 OTG 或经电脑 adb forward 到 127.0.0.1:5555 后，填 127.0.0.1:5555\n\n"
+                        + "【为什么还要点允许】Android 系统级的调试授权，任何 App 都不能绕过。")
+                .setPositiveButton("知道了", null).show();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (mirroring) stopMirror();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (adb.isReady() && !mirroring) startMirror();
+    }
+
+    @Override
+    protected void onDestroy() {
+        playing = false;
+        recording = false;
+        stopMirror();
+        adb.close();
+        worker.shutdownNow();
+        super.onDestroy();
+    }
+}
