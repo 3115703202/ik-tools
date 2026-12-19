@@ -1,0 +1,28 @@
+IK 工具箱 5.5.99 / versionCode 440
+
+这一版做 P2：设计令牌落地。画面与 5.5.98 一致，变的是"以后改视觉不用改两处"。
+
+新增唯一来源：
+- res/values/colors.xml：三色 A #00E7D2 / B #3CC8FF / C #075F68，克莱因蓝与铬灰两套预设，卡面 8% 白底、18% 边、四档文字色
+- res/values/dimens.xml：卡高 144dp、圆角 30dp、间距 14dp、模糊 16dp，条带用 104dp / 116dp
+- UiTokens.java：Java 镜像 + surface 0.08 / blur 16 / noise 0.075 + 条带换算
+
+真正接上的六处：
+1. 条带圆角：写死 20px → UiTokens.stripRadius(高度)，104→20、116→22、144→27（与上游 30/144 同比例）
+2. 条带卡间距：10px → UiTokens.STRIP_GAP
+3. 条带数值字号：0.30 → UiTokens.VALUE_FONT_RATIO
+4-6. 首页 / 关于 / 插件中心三处条带高度 → 读 R.dimen.glass_card_height_strip_*
+
+禁止项审计（DESIGN_SYSTEM.md）：
+- 方形卡片：无
+- 粗重边框：无 ≥2dp 描边，卡片一律 1dp
+- 高频大理石纹：无（纹理来自 WebGL 流体，不是贴图）
+- 默认折线图：六卡 chart.enabled 全 false
+
+产物：
+APK 40369257 B
+MD5 81c57728c0bbac0d51abf33595cca8ef
+签名 SHA-256 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
+
+完整包（源码+APK）
+https://aka.doubaocdn.com/s/VOOMKUHY6C
