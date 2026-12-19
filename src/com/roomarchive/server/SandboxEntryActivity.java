@@ -15,6 +15,11 @@ public class SandboxEntryActivity extends Activity {
         super.onCreate(b);
         String pkg = getIntent().getStringExtra("pkg");
         String cls = getIntent().getStringExtra("cls");
+        // 桌面图标进来的：iksandbox://open?pkg=xxx&cls=yyy
+        if ((pkg == null || pkg.isEmpty()) && getIntent().getData() != null) {
+            pkg = getIntent().getData().getQueryParameter("pkg");
+            if (cls == null) cls = getIntent().getData().getQueryParameter("cls");
+        }
         if (pkg == null || pkg.isEmpty()) { finish(); return; }
         try {
             SandboxRuntime.SandboxEnv env = SandboxRuntime.create(this, pkg);
