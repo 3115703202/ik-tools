@@ -3089,8 +3089,10 @@
   };
   $('#rpExit').onclick = replayOff;
 
-  window.addEventListener('resize', onResize);
-  function onResize() {
+  window.addEventListener('resize', function () { applySize(); if (!walk.on) focusBaseSoon(); });
+  var refitT = 0;
+  function focusBaseSoon() { clearTimeout(refitT); refitT = setTimeout(function () { focusBase(); }, 160); }
+  function applySize() {
     var w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -3306,7 +3308,7 @@
   // ---------------- 启动 ----------------
   buildScatter();
   buildParts(); buildDeploys(); buildTpl(); buildGrades(); buildRaidbar();
-  onResize(); fitCamera(0.8); refreshCost(); refreshHud();
+  applySize(); fitCamera(0.8); refreshCost(); refreshHud();
   // 默认演示房：3x3 石屋，双门 + 两窗 + 内隔间 + 半层楼板（开顶方便看内部）
   (function demo() {
     var i, x, z, G = 2;
@@ -3364,7 +3366,7 @@
         sun.shadow.mapSize.set(size, size);
         if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
       }
-      onResize();
+      applySize();
       window.__h3dQuality = quality;
     }
     applyEdges();
@@ -3667,7 +3669,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.8 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.8.1 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
