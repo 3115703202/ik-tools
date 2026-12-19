@@ -8,11 +8,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
 
-import java.io.InputStream;
-import java.util.List;
 
 /**
  * 流体玻璃：直接跑 fluidglass-ui 的原版实现（Apache-2.0）。
@@ -76,78 +72,11 @@ public class FluidGlassActivity extends BaseActivity {
         web.evaluateJavascript(js, null);
     }
 
+    /** 数据来自 GlassStats，与首页/关于/插件中心的玻璃面同一份口径 */
     public class Bridge {
         @JavascriptInterface
         public String stats() {
-            JSONObject o = new JSONObject();
-            try {
-                List<SandboxStore.App> apps = SandboxStore.list(FluidGlassActivity.this);
-                long bytes = 0;
-                for (SandboxStore.App a : apps) {
-                    bytes += SandboxStore.dataSize(FluidGlassActivity.this, a.pkg);
-                }
-                o.put("apps", apps.size());
-                o.put("mb", Math.round(bytes / 1048576.0 * 10) / 10.0);
-                o.put("plugins", pluginCount());
-                o.put("rules", blockRules());
-                o.put("cache", Math.round(dirSize(getCacheDir()) / 1048576.0 * 10) / 10.0);
-                o.put("ver", versionName());
-            } catch (Throwable t) {
-                try {
-                    o.put("apps", 0);
-                    o.put("mb", 0);
-                    o.put("plugins", 0);
-                    o.put("rules", 0);
-                    o.put("cache", 0);
-                    o.put("ver", "?");
-                } catch (Throwable ignored) {}
-            }
-            return o.toString();
-        }
-    }
-
-    /** 广告拦截规则条数：hosts + paths 两段之和 */
-    private int blockRules() {
-        try (InputStream in = getAssets().open("adblock_rules.json")) {
-            byte[] buf = new byte[in.available()];
-            int n = in.read(buf);
-            JSONObject o = new JSONObject(new String(buf, 0, Math.max(0, n), "UTF-8"));
-            int hosts = o.optJSONArray("hosts") == null ? 0 : o.optJSONArray("hosts").length();
-            int paths = o.optJSONArray("paths") == null ? 0 : o.optJSONArray("paths").length();
-            return hosts + paths;
-        } catch (Throwable t) {
-            return 0;
-        }
-    }
-
-    private static long dirSize(java.io.File dir) {
-        if (dir == null || !dir.exists()) return 0;
-        java.io.File[] kids = dir.listFiles();
-        if (kids == null) return dir.length();
-        long sum = 0;
-        for (java.io.File f : kids) sum += f.isDirectory() ? dirSize(f) : f.length();
-        return sum;
-    }
-
-    private String versionName() {
-        try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (Throwable t) {
-            return "?";
-        }
-    }
-
-    private int pluginCount() {
-        try (InputStream in = getAssets().open("plugins.json")) {
-            byte[] buf = new byte[in.available()];
-            int n = in.read(buf);
-            String txt = new String(buf, 0, Math.max(0, n), "UTF-8").trim();
-            if (txt.startsWith("[")) return new JSONArray(txt).length();
-            JSONObject o = new JSONObject(txt);
-            JSONArray arr = o.optJSONArray("plugins");
-            return arr == null ? 0 : arr.length();
-        } catch (Throwable t) {
-            return 0;
+            return GlassStats.json(FluidGlassActivity.this);
         }
     }
 

@@ -15,6 +15,7 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -35,6 +36,7 @@ public class PluginCenterActivity extends BaseActivity {
     private final Map<String, TextView> buttons = new HashMap<>();
     private volatile boolean alive = true;
     private String autoId;
+    private WebView glassStrip;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private BroadcastReceiver receiver;
     private final Runnable ticker = new Runnable() {
@@ -72,6 +74,12 @@ public class PluginCenterActivity extends BaseActivity {
         sv.addView(root);
 
         root.addView(Tools.pageTitle(this, "扩展插件"));
+
+        // P1-3：插件中心页头下方一条横滑玻璃
+        glassStrip = GlassStrip.create(this, 116, 46);
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, dp(124));
+        glp.topMargin = dp(6);
+        root.addView(glassStrip, glp);
 
         TextView tip = new TextView(this);
         tip.setText("本体已经瘦身，下面的功能改成安装后再下载。\n"
@@ -384,6 +392,7 @@ public class PluginCenterActivity extends BaseActivity {
         alive = false;
         ui.removeCallbacks(ticker);
         try { if (receiver != null) unregisterReceiver(receiver); } catch (Throwable ignored) {}
+        try { if (glassStrip != null) { glassStrip.destroy(); glassStrip = null; } } catch (Throwable ignored) {}
         super.onDestroy();
     }
 

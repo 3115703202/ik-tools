@@ -44,6 +44,8 @@ public class WebViews {
         List<WebView> list = find(a);
         for (WebView w : list) {
             try { w.onPause(); } catch (Throwable ignored) {}
+            // 嵌了流体玻璃的页面：手动停掉引擎的 rAF，onPause 不一定覆盖到
+            try { w.evaluateJavascript("window.FluidGlassMaterial&&window.FluidGlassMaterial.pause();", null); } catch (Throwable ignored) {}
         }
         callTimers("pauseTimers", list.isEmpty() ? null : list.get(0));
     }
@@ -53,6 +55,7 @@ public class WebViews {
         callTimers("resumeTimers", list.isEmpty() ? null : list.get(0));
         for (WebView w : list) {
             try { w.onResume(); } catch (Throwable ignored) {}
+            try { w.evaluateJavascript("window.FluidGlassMaterial&&window.FluidGlassMaterial.resume();", null); } catch (Throwable ignored) {}
         }
     }
 
