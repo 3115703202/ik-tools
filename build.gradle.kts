@@ -14,8 +14,8 @@ android {
         applicationId = "com.roomarchive.server"
         minSdk = 24
         targetSdk = 33
-        versionCode = 435
-        versionName = "5.5.94"
+        versionCode = 436
+        versionName = "5.5.95"
         multiDexEnabled = true
         ndk {
             // 仅保留真机常用 ABI；剔除 x86 / x86_64（避免混入 androidx.graphics.path 等 x86 so）
@@ -84,7 +84,9 @@ val assetWhitelist = listOf(
     // 3D 建家模拟器：内置兜底页面；插件 house3d 已安装时优先读取插件
     "house3d.html", "house3d.js", "three.min.js",
     // 世界大战必须内置，不能再依赖插件目录；插件缺文件时入口会直接退出
-    "worldwar.html", "worldwar.data.js", "worldwar.engine.js", "ik-orient.js"
+    "worldwar.html", "worldwar.data.js", "worldwar.engine.js", "ik-orient.js",
+    // 流体玻璃：fluidglass-ui 原版单文件 Demo + 许可与说明，Apache-2.0 原件直跑
+    "fluidglass/index.html", "fluidglass/LICENSE", "fluidglass/README.zh-CN.md"
 )
 
 val generateBuildAssets by tasks.registering(Copy::class) {
