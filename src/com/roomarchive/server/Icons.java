@@ -375,6 +375,21 @@ public class Icons {
                 poly(p, 50, 47, 71, 57, 50, 67, 29, 57);
                 break;
 
+            case "glass": // 玻璃卡片 + 里面一道流体波
+                rr(p, 8, 22, 92, 78, 12);
+                { Path inner = P(); rr(inner, 15, 29, 85, 71, 8); hole(p, inner); }
+                {
+                    Path wave = P();
+                    wave.moveTo(17, 58);
+                    wave.cubicTo(33, 44, 45, 70, 60, 56);
+                    wave.cubicTo(72, 45, 80, 62, 84, 55);
+                    wave.lineTo(84, 69);
+                    wave.cubicTo(70, 76, 40, 74, 17, 69);
+                    wave.close();
+                    p.addPath(wave);
+                }
+                break;
+
             // ===== 导航类 =====
             case "home":
                 poly(p, 50, 10, 88, 44, 78, 44, 78, 90, 22, 90, 22, 44, 12, 44);
