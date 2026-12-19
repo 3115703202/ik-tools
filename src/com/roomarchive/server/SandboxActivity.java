@@ -28,6 +28,8 @@ public class SandboxActivity extends BaseActivity {
 
     private LinearLayout list;
     private TextView empty, statTv;
+    private android.widget.EditText search;
+    private List<SandboxStore.App> all = new java.util.ArrayList<>();
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
@@ -106,6 +108,23 @@ public class SandboxActivity extends BaseActivity {
         tools.addView(clearAll);
         root.addView(tools);
 
+        search = new android.widget.EditText(this);
+        search.setHint("搜应用名或包名");
+        search.setHintTextColor(Tools.subTextColor(this));
+        search.setTextColor(Tools.textColor(this));
+        search.setTextSize(12.5f);
+        search.setSingleLine(true);
+        search.setBackground(Tools.liquidGlassCard(this, 12));
+        search.setPadding(dp(12), dp(8), dp(12), dp(8));
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) { render(); }
+            public void afterTextChanged(android.text.Editable s) {}
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
+        slp.topMargin = dp(8);
+        root.addView(search, slp);
+
         empty = new TextView(this);
         empty.setText("沙箱是空的。点上面那个按钮选个 APK 试试。");
         empty.setTextSize(12);
@@ -165,15 +184,32 @@ public class SandboxActivity extends BaseActivity {
     }
 
     private void refresh() {
-        List<SandboxStore.App> apps = SandboxStore.list(this);
+        all = SandboxStore.list(this);
+        List<SandboxStore.App> apps = all;
         long total = 0;
         for (SandboxStore.App a : apps) total += SandboxStore.dataSize(this, a.pkg);
         if (statTv != null) {
             statTv.setText(apps.size() + " 个应用 · 共占 " + String.format("%.1f MB", total / 1048576f));
         }
+        render();
+    }
+
+    /** 按搜索框过滤后重画列表。 */
+    private void render() {
+        String q = search == null ? "" : search.getText().toString().trim().toLowerCase();
         list.removeAllViews();
-        empty.setVisibility(apps.isEmpty() ? View.VISIBLE : View.GONE);
-        for (SandboxStore.App a : apps) list.addView(row(a));
+        int shown = 0;
+        for (SandboxStore.App a : all) {
+            if (!q.isEmpty()
+                    && !a.label.toLowerCase().contains(q)
+                    && !a.pkg.toLowerCase().contains(q)) continue;
+            list.addView(row(a));
+            shown++;
+        }
+        empty.setText(all.isEmpty()
+                ? "沙箱是空的。点上面那个按钮选个 APK 试试。"
+                : "没有匹配「" + q + "」的应用");
+        empty.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
     }
 
     private View row(final SandboxStore.App a) {
