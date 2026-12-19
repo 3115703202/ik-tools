@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.6</title>
+<title>建家模拟器 · 3D 1.7</title>
 <style>
 :root{
   --bg0:#05080e; --ink:#eaf1fb; --dim:#93a7c0; --dim2:#65798f;
@@ -274,6 +274,24 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
   background:var(--glass-soft);border:1px solid var(--line2);font-variant-numeric:tabular-nums;
   box-shadow:var(--shadow)}
 body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{display:none}
+/* ============ 实战推演条 ============ */
+#simBar{position:fixed;left:9px;right:9px;top:calc(env(safe-area-inset-top) + 52px);z-index:24;display:none;
+  padding:9px 11px 11px;border-radius:16px;background:var(--glass);border:1px solid rgba(243,203,132,.36);
+  box-shadow:var(--shadow),var(--inset);backdrop-filter:blur(18px) saturate(150%);overflow:hidden}
+#simBar.on{display:block;animation:up .22s cubic-bezier(.2,.9,.3,1)}
+#simBar .r1{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+#simBar .r1 b{color:#ffe2b0;font-size:12px;letter-spacing:.4px}
+#simBar .r1 .spflex{flex:1}
+#simHp{display:flex;gap:4px}
+#simHp .who{display:flex;align-items:center;gap:2px;padding:2px 5px;border-radius:7px;
+  font-size:9.5px;color:var(--c);background:rgba(255,255,255,.06);border:1px solid var(--c)}
+#simHp .who b{color:#eaf1fb;font-size:9.5px;font-weight:600;font-variant-numeric:tabular-nums}
+#simBar .r2{display:flex;gap:6px;margin-top:7px}
+#simBar .r2 button{flex:1;height:30px;border-radius:10px;border:1px solid var(--line2);
+  background:rgba(255,255,255,.06);color:var(--ink);font-family:inherit;font-size:11px}
+#simBar .r2 button.on{background:linear-gradient(160deg,#ffe1a8,#e2b266);color:#20180a;border:0;font-weight:600}
+#simBar .prog{position:absolute;left:0;bottom:0;height:2px;width:0;
+  background:linear-gradient(90deg,#f3cb84,#ff7364);box-shadow:0 0 10px rgba(243,203,132,.7)}
 </style>
 </head>
 <body>
@@ -361,6 +379,18 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
     <button id="walkDown">▼</button>
     <button id="walkExit" class="exit">退出</button>
   </div>
+</div>
+
+
+<div id="simBar">
+  <div class="r1"><b id="simPhase">接近</b><span id="simTime">0:00</span><div class="spflex"></div><span id="simHp"></span></div>
+  <div class="r2">
+    <button id="simPause">暂停</button>
+    <button id="simSpeed">2×</button>
+    <button id="simFollow" class="on">跟拍</button>
+    <button id="simExit">退出</button>
+  </div>
+  <div class="prog" id="simProg"></div>
 </div>
 
 <div id="toast"></div>
