@@ -14,8 +14,8 @@ android {
         applicationId = "com.roomarchive.server"
         minSdk = 24
         targetSdk = 33
-        versionCode = 427
-        versionName = "5.5.86"
+        versionCode = 428
+        versionName = "5.5.87"
         multiDexEnabled = true
         ndk {
             // 仅保留真机常用 ABI；剔除 x86 / x86_64（避免混入 androidx.graphics.path 等 x86 so）
@@ -81,6 +81,8 @@ val assetWhitelist = listOf(
     "adblock/adguard_dns.bin", "adblock/adguard_mobile.bin", "adblock/anti_ad.bin", "adblock/easylist_cn.bin",
     // 魔方还原器：内置兜底页面；插件 cube 已安装时优先读取插件，支持 3D 上色 / 六面拍照 / 实时扫描
     "cube.html",
+    // 3D 建家模拟器：内置兜底页面；插件 house3d 已安装时优先读取插件
+    "house3d.html", "house3d.js", "three.min.js",
     // 世界大战必须内置，不能再依赖插件目录；插件缺文件时入口会直接退出
     "worldwar.html", "worldwar.data.js", "worldwar.engine.js", "ik-orient.js"
 )

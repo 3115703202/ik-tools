@@ -48,12 +48,54 @@ public final class PluginAutoUpdater {
     /**
      * @param onlyId null 表示检查全部已安装插件；非 null 时只检查该插件（PluginGate / 魔方页使用）。
      */
+    /** 自动检查节流：同一次启动/回前台 10 分钟内不重复拉清单。 */
+    private static final long AUTO_INTERVAL_MS = 10L * 60L * 1000L;
+    private static long lastAutoAt = 0L;
+
     public static void maybeCheck(final Activity a, final String onlyId) {
+        if (a == null) return;
+        if (onlyId == null) {
+            long now = System.currentTimeMillis();
+            if (now - lastAutoAt < AUTO_INTERVAL_MS) return;
+            lastAutoAt = now;
+        }
+        attempt(a, onlyId, 5);
+    }
+
+    /** 手动检查（插件中心按钮）：不走 10 分钟节流，仍然只弹一个框。 */
+    public static void forceCheck(final Activity a) {
+        lastAutoAt = System.currentTimeMillis();
+        attempt(a, null, 6);
+    }
+
+    /** 当前已装且可更新的数量（插件中心汇总用，不联网）。 */
+    public static int pendingCount(Context c) {
+        int n = 0;
+        for (PluginManager.Plugin p : PluginManager.CATALOG) {
+            if (p == null || !PluginManager.isInstalled(c, p.id)) continue;
+            if (!p.compatible(PluginManager.appCode(c))) continue;
+            if (PluginManager.needsUpdate(c, p)) n++;
+        }
+        return n;
+    }
+
+    /**
+     * 窗口焦点来得晚（冷启动 / 从别的页回来）时不能直接放弃：
+     * 原来这里一次拿不到焦点就 checking=false 退出，导致“自动检查”看起来没实现。
+     */
+    private static void attempt(final Activity a, final String onlyId, final int tries) {
         if (a == null || checking || active) return;
         checking = true;
         UI.postDelayed(() -> {
+            if (!alive(a)) {
+                checking = false;
+                return;
+            }
             if (!canPrompt(a)) {
                 checking = false;
+                if (tries > 0) {
+                    UI.postDelayed(() -> attempt(a, onlyId, tries - 1), 1200L);
+                }
                 return;
             }
             try {

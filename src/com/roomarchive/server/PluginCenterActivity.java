@@ -99,6 +99,37 @@ public class PluginCenterActivity extends BaseActivity {
 
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
+        TextView check = new TextView(this);
+        final TextView checkBtn = check;
+        checkBtn.setText("检查插件更新");
+        checkBtn.setTextSize(12.5f);
+        checkBtn.setTextColor(Tools.accentColor(this));
+        checkBtn.setGravity(Gravity.CENTER);
+        checkBtn.setPadding(dp(14), dp(8), dp(14), dp(8));
+        checkBtn.setBackground(Tools.pillButton(this, 32, false));
+        LinearLayout.LayoutParams ckp = new LinearLayout.LayoutParams(-2, -2);
+        ckp.topMargin = dp(2);
+        ckp.bottomMargin = dp(10);
+        root.addView(checkBtn, ckp);
+        checkBtn.setOnClickListener(v -> {
+            checkBtn.setEnabled(false);
+            checkBtn.setAlpha(0.5f);
+            checkBtn.setText("检查中…");
+            new Thread(() -> PluginManager.refreshCatalog(this, (ok, msg) -> runOnUiThread(() -> {
+                checkBtn.setEnabled(true);
+                checkBtn.setAlpha(1f);
+                checkBtn.setText("检查插件更新");
+                renderAll();
+                int n = PluginAutoUpdater.pendingCount(this);
+                if (n > 0) {
+                    PluginAutoUpdater.forceCheck(this);
+                } else {
+                    Toast.makeText(this, ok ? "检查完成：全部已是最新版本" : "检查失败：" + msg,
+                            Toast.LENGTH_SHORT).show();
+                }
+            })), "ik-plugin-check").start();
+        });
+
         root.addView(list);
 
         setContentView(sv);
@@ -120,8 +151,10 @@ public class PluginCenterActivity extends BaseActivity {
                 used += PluginManager.installedBytes(this, p.id);
             }
         }
+        int updates = PluginAutoUpdater.pendingCount(this);
         summary.setText("已装 " + installed + " / " + PluginManager.CATALOG.length
                 + " 个扩展 · 占用 " + PluginManager.formatSize(used)
+                + (updates > 0 ? " · " + updates + " 个可更新" : " · 已是最新")
                 + " · 不装扩展也能正常用本体");
 
         list.removeAllViews();

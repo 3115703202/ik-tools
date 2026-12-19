@@ -64,7 +64,7 @@ public class Tools {
      */
     private static final String[][] GROUP_TABLE = {
             // 娱乐：游戏集中，模拟类合并，内容类沉底
-            {"游戏大厅", "worldwar", "fps", "gobang", "snake", "g2048", "tetris", "arcade", "jump", "duo"},
+            {"游戏大厅", "worldwar", "fps", "house3d", "gobang", "snake", "g2048", "tetris", "arcade", "jump", "duo"},
             {"整蛊与模拟", "hacker", "alipay", "simcall"},
             {"休闲与内容", "shikong", "naWa"},
 
@@ -121,6 +121,7 @@ public class Tools {
         PINYIN.put("alipay", "daozhangtishiyin dztsy");
         PINYIN.put("worldwar", "shijiedazhan sjdz");
         PINYIN.put("fps", "qiangzhan 3dqiangzhan qz");
+        PINYIN.put("house3d", "jianjiamoniqi 3djianjia jjmjq");
         PINYIN.put("snake", "tanchishe tcs");
         PINYIN.put("g2048", "2048");
         PINYIN.put("tetris", "eluosifangkuai elsfk");
@@ -233,6 +234,8 @@ public class Tools {
                     WorldWarActivity.class, true, SEC_ENT),
             new Tool("fps", "3D 枪战", "fps", "Three.js 真 3D · 键鼠 / 摇杆 / 陀螺仪 · 三兵种 / 爆头 / 掉落 / 雷达", 0xFFE53935,
                     FPS3DActivity.class, false, SEC_ENT),
+            new Tool("house3d", "3D 建家模拟器", "home", "Rust 真表 · 真 3D 蜂窝/炮塔/拆家 · 实战推演与施工清单", 0xFFF59E0B,
+                    House3DActivity.class, true, SEC_ENT),
             new Tool("snake", "贪吃蛇", "snake", "触屏滑动 · 经典街机", 0xFF00d4ff,
                     SnakeGameActivity.class, true, SEC_ENT),
             new Tool("g2048", "2048", "g2048", "数字合并 · 益智消磨", 0xFFbbada0,
