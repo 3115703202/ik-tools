@@ -39,6 +39,11 @@ public class RemotePickActivity extends BaseActivity {
         back.setPadding(dp(6), 0, dp(14), dp(2));
         back.setOnClickListener(v -> finish());
         bar.addView(back);
+        android.widget.ImageView logo = new android.widget.ImageView(this);
+        logo.setImageDrawable(Icons.of(this, "phonectrl", 0xFF06B6D4, 20));
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(20), dp(20));
+        llp.rightMargin = dp(8);
+        bar.addView(logo, llp);
         TextView title = new TextView(this);
         title.setText("手机控手机");
         title.setTextSize(19);

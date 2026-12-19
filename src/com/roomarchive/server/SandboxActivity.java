@@ -55,6 +55,11 @@ public class SandboxActivity extends BaseActivity {
         back.setPadding(dp(6), 0, dp(14), dp(2));
         back.setOnClickListener(v -> finish());
         bar.addView(back);
+        ImageView logo = new ImageView(this);
+        logo.setImageDrawable(Icons.of(this, "sandbox", 0xFF8B5CF6, 20));
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(20), dp(20));
+        llp.rightMargin = dp(8);
+        bar.addView(logo, llp);
         TextView title = new TextView(this);
         title.setText("虚拟机");
         title.setTextSize(19);
@@ -237,6 +242,7 @@ public class SandboxActivity extends BaseActivity {
         acts.addView(del);
 
         card.addView(acts);
+        card.setOnClickListener(v -> launch(a));
         return card;
     }
 
@@ -295,7 +301,10 @@ public class SandboxActivity extends BaseActivity {
                 .setTitle("清空全部沙箱应用？")
                 .setMessage("沙箱里的 APK 和它们的数据会一起删掉，系统里本来就没装过。")
                 .setPositiveButton("清空", (d, w) -> {
-                    for (SandboxStore.App a : SandboxStore.list(this)) SandboxStore.delete(this, a.pkg);
+                    for (SandboxStore.App a : SandboxStore.list(this)) {
+                        SandboxRuntime.forget(a.pkg);
+                        SandboxStore.delete(this, a.pkg);
+                    }
                     refresh();
                 })
                 .setNegativeButton("取消", null)
@@ -343,6 +352,7 @@ public class SandboxActivity extends BaseActivity {
                 .setTitle("删除 " + a.label + "？")
                 .setMessage("APK 和它在沙箱里的数据一起删掉，系统里本来就没装过。")
                 .setPositiveButton("删除", (d, w) -> {
+                    SandboxRuntime.forget(a.pkg);
                     SandboxStore.delete(this, a.pkg);
                     refresh();
                 })

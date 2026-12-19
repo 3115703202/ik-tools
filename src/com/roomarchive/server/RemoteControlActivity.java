@@ -320,6 +320,13 @@ public class RemoteControlActivity extends BaseActivity {
             if ("ready".equals(state)) {
                 setState("已连接", 0x3310B981);
                 collapsePanel(true);
+                try {
+                    android.view.inputmethod.InputMethodManager imm =
+                            (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                    if (imm != null) imm.hideSoftInputFromWindow(hostIn.getWindowToken(), 0);
+                    hostIn.clearFocus();
+                    portIn.clearFocus();
+                } catch (Throwable ignored) {}
                 overlayTv.setText("正在取第一帧…");
                 startMirror();
                 queryDevice();

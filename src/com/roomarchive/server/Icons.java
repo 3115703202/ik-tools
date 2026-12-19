@@ -346,6 +346,35 @@ public class Icons {
                 poly(p, 44, 68, 58, 84, 50, 80, 44, 92);
                 break;
 
+            case "phonectrl": // 两台手机 + 双向箭头
+                rr(p, 6, 20, 34, 80, 5);
+                { Path s1 = P(); rr(s1, 11, 27, 29, 71, 3); hole(p, s1); }
+                rr(p, 66, 20, 94, 80, 5);
+                { Path s2 = P(); rr(s2, 71, 27, 89, 71, 3); hole(p, s2); }
+                poly(p, 38, 40, 50, 48, 38, 56);
+                poly(p, 62, 40, 50, 48, 62, 56);
+                break;
+            case "phonehost": // 手机 + 向外信号弧
+                rr(p, 8, 10, 52, 90, 7);
+                { Path sc = P(); rr(sc, 14, 18, 46, 80, 4); hole(p, sc); }
+                rr(p, 22, 82, 38, 86, 2);
+                {
+                    Path a1 = P(); a1.addArc(new RectF(46, 26, 92, 72), -58, 116);
+                    Path b1 = P(); b1.addArc(new RectF(56, 36, 82, 62), -58, 116);
+                    a1.op(b1, Path.Op.DIFFERENCE); p.addPath(a1);
+                    Path a2 = P(); a2.addArc(new RectF(58, 38, 80, 60), -58, 116);
+                    Path b2 = P(); b2.addArc(new RectF(64, 44, 74, 54), -58, 116);
+                    a2.op(b2, Path.Op.DIFFERENCE); p.addPath(a2);
+                    c(p, 62, 49, 4);
+                }
+                break;
+            case "sandbox": // 沙箱：带盖的箱子 + 里面一个方块
+                rr(p, 12, 36, 88, 88, 8);
+                { Path inner = P(); rr(inner, 21, 45, 79, 79, 4); hole(p, inner); }
+                r(p, 8, 26, 92, 36);
+                poly(p, 50, 47, 71, 57, 50, 67, 29, 57);
+                break;
+
             // ===== 导航类 =====
             case "home":
                 poly(p, 50, 10, 88, 44, 78, 44, 78, 90, 22, 90, 22, 44, 12, 44);
