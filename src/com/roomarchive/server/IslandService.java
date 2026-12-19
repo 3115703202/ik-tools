@@ -653,7 +653,7 @@ public class IslandService extends Service {
             if (badgeView != null) badgeView.setVisibility(View.GONE);
             detailBox.setScaleY(0.6f);
             detailBox.setAlpha(0f);
-            detailBox.animate().scaleY(1f).alpha(1f).setDuration(240)
+            detailBox.animate().scaleY(1f).alpha(1f).setDuration(UiMotion.FADE).setInterpolator(UiMotion.EASE_OUT)
                     .setInterpolator(new OvershootInterpolator(1.2f)).start();
         }
         applySize();

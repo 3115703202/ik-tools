@@ -49,5 +49,42 @@ public final class UiMotion {
         }
     };
 
+
+    /** 按下：缩到 0.98，PRESS 时长，原版曲线 */
+    public static void pressIn(android.view.View v) {
+        v.animate().scaleX(0.98f).scaleY(0.98f)
+                .setDuration(PRESS).setInterpolator(EASE_OUT).start();
+    }
+
+    /** 松开：回到 1，用 CARD 时长收尾，比按下慢一点，手感不弹跳 */
+    public static void pressOut(android.view.View v) {
+        v.animate().scaleX(1f).scaleY(1f)
+                .setDuration(CARD).setInterpolator(EASE_OUT).start();
+    }
+
+    /** 子块错峰入场：用于列表/栅格渲染完之后，超出 12 个不再延迟，避免长列表拖尾 */
+    public static void staggerIn(android.view.ViewGroup group) {
+        int n = Math.min(group.getChildCount(), 12);
+        for (int i = 0; i < n; i++) {
+            android.view.View c = group.getChildAt(i);
+            if (c == null || c.getVisibility() != android.view.View.VISIBLE) continue;
+            c.setAlpha(0f);
+            c.setTranslationY(group.getResources().getDisplayMetrics().density * 10f);
+            c.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(i * STAGGER)
+                    .setDuration(CARD)
+                    .setInterpolator(EASE_OUT)
+                    .start();
+        }
+    }
+
+    /** 选中反馈：给当前 tab 一个轻微放大回位，替代没有指示器的硬切 */
+    public static void select(android.view.View v) {
+        v.setScaleX(0.94f);
+        v.setScaleY(0.94f);
+        v.animate().scaleX(1f).scaleY(1f)
+                .setDuration(CARD).setInterpolator(EASE_OUT).start();
+    }
+
     private UiMotion() {}
 }

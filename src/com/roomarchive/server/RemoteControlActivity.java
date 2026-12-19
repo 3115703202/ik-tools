@@ -821,7 +821,7 @@ public class RemoteControlActivity extends BaseActivity {
             lp2.leftMargin = (int) (x - size / 2f);
             lp2.topMargin = (int) (y - size / 2f);
             screenBox.addView(dot, lp2);
-            dot.animate().alpha(0f).scaleX(1.6f).scaleY(1.6f).setDuration(180)
+            dot.animate().alpha(0f).scaleX(1.6f).scaleY(1.6f).setDuration(UiMotion.PRESS).setInterpolator(UiMotion.EASE_OUT)
                     .withEndAction(() -> screenBox.removeView(dot)).start();
         } catch (Throwable ignored) {}
     }

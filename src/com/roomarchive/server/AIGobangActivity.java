@@ -320,8 +320,8 @@ public class AIGobangActivity extends BaseActivity {
             thinkView.setText("");
             status.setText("已停止思考，轮到你");
         });
-        thinkView.animate().alpha(0.35f).setDuration(300).withEndAction(() ->
-                thinkView.animate().alpha(1f).setDuration(300).start()).start();
+        thinkView.animate().alpha(0.35f).setDuration(UiMotion.FADE).setInterpolator(UiMotion.EASE).withEndAction(() ->
+                thinkView.animate().alpha(1f).setDuration(UiMotion.FADE).setInterpolator(UiMotion.EASE).start()).start();
         long begin = System.currentTimeMillis();
         ui.postDelayed(() -> {
             if (gameOver || gen != thinkGen) return;

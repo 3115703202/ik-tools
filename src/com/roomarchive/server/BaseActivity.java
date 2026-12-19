@@ -18,8 +18,10 @@ public class BaseActivity extends Activity {
         themeEpoch = Tools.themeEpoch(this);
         Tools.applyStatusBar(this);
         try {
-            // 页面入场/退场：淡入 + 轻微上浮 + 微缩放，和内容动画叠成一层过渡
-            overridePendingTransition(R.anim.ui_page_in, R.anim.ui_page_out);
+            // 页面入场/退场：340ms 原版曲线，系统关动画时直接跳过
+            if (!P2.reduceMotion(this)) {
+                overridePendingTransition(R.anim.ui_page_in, R.anim.ui_page_out);
+            }
         } catch (Throwable ignored) {}
     }
 

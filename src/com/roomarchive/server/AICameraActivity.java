@@ -233,7 +233,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
             @Override public void run() {
                 if (destroyed) return;
                 boolean hide = !autoOn;
-                topBar.animate().alpha(hide ? 0.15f : 1f).setDuration(300).start();
+                topBar.animate().alpha(hide ? 0.15f : 1f).setDuration(UiMotion.FADE).setInterpolator(UiMotion.EASE).start();
                 uiHandler.postDelayed(this, 4000);
             }
         }, 4000);
@@ -461,7 +461,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
         if (!isFront() || screenFlash == null) return;
         screenFlash.setVisibility(View.VISIBLE);
         screenFlash.setAlpha(0.85f);
-        screenFlash.animate().alpha(0f).setDuration(260).withEndAction(() ->
+        screenFlash.animate().alpha(0f).setDuration(UiMotion.FADE).setInterpolator(UiMotion.EASE).withEndAction(() ->
                 screenFlash.setVisibility(View.GONE)).start();
     }
 

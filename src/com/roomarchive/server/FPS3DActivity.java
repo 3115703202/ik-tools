@@ -287,8 +287,8 @@ public class FPS3DActivity extends BaseActivity {
         // 系统转屏是瞬切，先压暗再淡回，遮住 WebView 重排的一帧错位
         wv.animate().cancel();
         wv.setAlpha(0.35f);
-        wv.animate().alpha(1f).setStartDelay(90).setDuration(300)
-                .setInterpolator(new DecelerateInterpolator()).start();
+        wv.animate().alpha(1f).setStartDelay(90).setDuration(UiMotion.FADE)
+                .setInterpolator(UiMotion.EASE_OUT).start();
         wv.postDelayed(() -> {
             if (wv != null) {
                 wv.evaluateJavascript("(function(){try{window.IKOrientation&&IKOrientation.refresh();" +
