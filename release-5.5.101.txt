@@ -1,0 +1,25 @@
+IK 工具箱 5.5.101 / versionCode 442
+发布日期：2026-12-20
+APK：40,430,706 字节（38.56 MB）
+MD5：23b1fb65fb1449d05634098461933f33
+签名 SHA-256：4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
+
+一、这版修的是什么
+你反馈「切到英文以后很多地方还是中文」。上一版只在壳层切了导航和几个通用按钮，其余全是中文。根因有三层：
+1) 翻译层是遍历 Android View 树替换 TextView，而首页、工具、收藏、游戏库、我的、更新、个人中心全是 Kotlin Compose，完全不在替换路径上；
+2) 词典只有 79 条内置兜底，86 个工具名与描述、页面标题、说明长句、Toast 都不在表里；
+3) 切语言只 recreate 当前页，其它页面要退出重进才生效。
+
+二、改法
+1) I18n 重写：词典外置到 assets/i18n_en.json，中文原文当 key；带数字的句子先归一成 {n} 模板再查表；精确命中 > 模板命中 > 原样返回，不机翻、不猜译。
+2) 新增 Compose 侧入口 Tr.kt：tr()/trf()（Composable 与非 Composable 两套重载），工具名 enName()、描述 enDesc()、分组 enSection()。
+3) 八个 Compose 文件的中文字面量全部包上 tr()/trf()：HomeScreen、ToolsScreen、MineScreen、LibraryScreen、IKApp、MainActivity、ProfileCenterActivity、UpdateActivity。
+4) 工具页分组标题、板块标签、个人中心首字图标、更新页状态文案一并走词条表。
+5) 语言切换写语言版本号（lang_epoch），BaseActivity.onResume 比对到变化就整页重建；切一次语言，所有已打开的页面回到前台自动变英文 / 中文，不再需要退出重进。
+6) 词典从 79 条补到 1803 条，覆盖：主界面全部文案、86 个工具名与描述、18 个分组标题、Java 页面里的标题 / 按钮 / 状态 / Toast / 说明长句（含无线调试、沙箱、变声、网盘解析、广告拦截等页面的引导文字）。
+
+三、范围
+插件网页（世界大战、3D 枪战、魔方还原器、3D 建家、流体玻璃、黑客模拟）是各自 WebView 里的界面，语言开关不接管，本轮未动。
+
+四、安装
+覆盖安装保留数据与设置。装完进「我的 → 语言 / Language」切换，切完不用退出。

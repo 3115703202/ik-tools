@@ -1,9 +1,9 @@
 {
-  "version": "5.5.100",
-  "versionCode": 441,
-  "url": "https://aka.doubaocdn.com/s/VAKnh2dyJf",
-  "md5": "f23a70ea53d1fceefeb067077f6637a1",
-  "size": "38.50 MB",
-  "notes": "P3 降级与无障碍：低内存/3GB 以下机型自动降到 fallback（不建 GL，只跑 CSS 漂移底），省电模式降到 eco；系统关动画时玻璃取消卡片过渡与漂移动画；三条玻璃条与独立玻璃页内置原生兜底，渲染进程被杀或 1.6 秒没出卡片即换成「静态玻璃·已降档」文字条，点开进完整玻璃页，不再白屏、不再连带闪退。",
+  "version": "5.5.101",
+  "versionCode": 442,
+  "url": "https://aka.doubaocdn.com/s/GXT7rYsl1X",
+  "md5": "23b1fb65fb1449d05634098461933f33",
+  "size": "38.56 MB",
+  "notes": "英文界面重做：词典外置 assets/i18n_en.json，1803 条词条覆盖主界面、86 个工具名与描述、Java 页面标题/按钮/状态/Toast/说明长句；Compose 主界面接 tr()/trf()，切语言所有页面自动重建，不再需要退出重进。",
   "date": "2026-12-20"
 }
