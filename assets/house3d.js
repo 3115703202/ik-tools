@@ -840,7 +840,18 @@
       box(0.42, 1.15, 0.18, -CELL / 2 + 0.21, 0.08, 0),
       box(0.42, 1.15, 0.18, CELL / 2 - 0.21, 0.08, 0)
     ]);
-    if (kind === 'door') return box(1.16, 2.34, 0.1, -0.62, -0.32, 0);
+    if (kind === 'door') {
+      // 木板门：五块竖板 + 两道横撑 + 门把手，避免一整块"木板贴片"的廉价感
+      var parts = [], pi;
+      for (pi = 0; pi < 5; pi++) {
+        parts.push(box(0.205, 2.26, 0.085, -0.62 - 0.92 + 0.215 + pi * 0.222, -0.32, (pi % 2) ? 0.006 : -0.006));
+      }
+      parts.push(box(1.10, 0.13, 0.13, -0.62, 0.52, 0));
+      parts.push(box(1.10, 0.13, 0.13, -0.62, -1.12, 0));
+      parts.push(box(0.07, 0.07, 0.15, -0.22, -0.36, 0.11));
+      parts.push(box(0.10, 0.26, 0.03, -0.24, -0.36, 0.04));
+      return mergeGeos(parts);
+    }
     if (kind === 'stairs') {
       var list = [];
       for (var i = 0; i < 8; i++) {
@@ -1851,7 +1862,7 @@
     });
     return n;
   }
-  var lastRoute = null, seqBoxes = [], seqRows = [], seqIdx = -1, seqTimer = null, routeView = 'seq', squadGroup = null;
+  var lastRoute = null, seqBoxes = [], seqRows = [], seqIdx = -1, seqTimer = null, routeView = 'seq', squadGroup = null, arrowTex = null;
 
   function labelSprite(text, color, px) {
     var c = document.createElement('canvas'); c.width = 96; c.height = 96;
@@ -2076,11 +2087,44 @@
       pts.push(new THREE.Vector3(c.x * CELL + CELL / 2, y + 0.35, c.z * CELL + CELL / 2));
     });
     if (pts.length > 1) {
-      var lg = new THREE.BufferGeometry().setFromPoints(pts);
-      var lm = new THREE.LineBasicMaterial({ color: 0xe8c46a, transparent: true, opacity: 0.75, depthTest: false });
-      var line = new THREE.Line(lg, lm);
-      line.renderOrder = 5;
-      routeGroup.add(line);
+      // 地面流光箭头带：比一条细线更像"作战路线"
+      var verts = [], uvs = [], idx = [], dist = 0;
+      for (var i = 0; i < pts.length - 1; i++) {
+        var a = pts[i], b2 = pts[i + 1];
+        var dx = b2.x - a.x, dz = b2.z - a.z, len = Math.hypot(dx, dz) || 0.001;
+        var nx = -dz / len * 0.32, nz = dx / len * 0.32;
+        var y0 = a.y - 0.35 + 0.02, y1 = b2.y - 0.35 + 0.02;
+        var vi = verts.length / 3;
+        verts.push(a.x + nx, y0, a.z + nz, a.x - nx, y0, a.z - nz,
+                   b2.x + nx, y1, b2.z + nz, b2.x - nx, y1, b2.z - nz);
+        var v0 = dist / 1.5, v1 = (dist + len) / 1.5;
+        uvs.push(0, v0, 1, v0, 0, v1, 1, v1);
+        idx.push(vi, vi + 1, vi + 2, vi + 1, vi + 3, vi + 2);
+        dist += len;
+      }
+      var rg = new THREE.BufferGeometry();
+      rg.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      rg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      rg.setIndex(idx);
+      if (!arrowTex) {
+        var ac = cv(64), ax = ac.getContext('2d');
+        ax.clearRect(0, 0, 64, 64);
+        ax.strokeStyle = 'rgba(255,214,138,0.95)'; ax.lineWidth = 13; ax.lineCap = 'round'; ax.lineJoin = 'round';
+        ax.beginPath(); ax.moveTo(16, 44); ax.lineTo(42, 22); ax.lineTo(16, 0); ax.stroke();
+        ax.globalCompositeOperation = 'destination-out';
+        ax.fillRect(0, 52, 64, 12);
+        arrowTex = new THREE.CanvasTexture(ac);
+        arrowTex.wrapS = arrowTex.wrapT = THREE.RepeatWrapping;
+        if (THREE.SRGBColorSpace) arrowTex.colorSpace = THREE.SRGBColorSpace;
+      }
+      var rm = new THREE.MeshBasicMaterial({
+        map: arrowTex, color: 0xffcf7a, transparent: true, opacity: 1, depthWrite: false,
+        blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: -2
+      });
+      var rib = new THREE.Mesh(rg, rm);
+      rib.renderOrder = 5;
+      routeGroup.add(rib);
     }
     seqBoxes = [];
     (rt.seq || []).forEach(function (b, i) {
@@ -3532,6 +3576,12 @@
     buildPlan: buildPlan, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
+    routeDbg: function () {
+      if (!routeGroup) return null;
+      return routeGroup.children.map(function (o) {
+        return { t: o.type, y: +(o.position ? o.position.y : 0).toFixed(2), vis: o.visible, geo: o.geometry && o.geometry.attributes.position ? o.geometry.attributes.position.count : 0 };
+      });
+    },
     loot: totalLoot,
     tcOut: function () { return window.__h3dOut || 0; },
     addAt2: function (kind, x, z, l, g, d) { return addPiece({ kind: kind, x: x, z: z, l: l, g: g == null ? 1 : g, d: d || 0 }); },
@@ -4093,7 +4143,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.11.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.12.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
@@ -4158,7 +4208,7 @@
     var raw = (t - lastT) / 1000;
     var dt = Math.min(0.05, raw);
     lastT = t;
-    var animating = SIM.on || walk.on || FX.length > 0 || shakeT > 0 || fadeBusy();
+    var animating = SIM.on || walk.on || FX.length > 0 || shakeT > 0 || fadeBusy() || (routeGroup && arrowTex);
     if (!dirty && !animating && (t - lastDraw) < 700) return;
     if (walk.on) walkStep(dt);
     updateFade(dt);
@@ -4170,6 +4220,7 @@
       shakeOff = new THREE.Vector3((Math.random() - .5) * sk, (Math.random() - .5) * sk * .7, (Math.random() - .5) * sk);
       camera.position.add(shakeOff);
     }
+    if (arrowTex && routeGroup) arrowTex.offset.y = (arrowTex.offset.y - dt * 1.15) % 1;
     tickBoom();
     renderer.render(scene, camera);
     dirty = false; lastDraw = t;
