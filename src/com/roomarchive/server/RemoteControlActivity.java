@@ -84,6 +84,10 @@ public class RemoteControlActivity extends BaseActivity {
     private volatile boolean playing = false;
 
     private boolean pushingApk = false;
+    private int zoomMode = 0;              // 0 适应 1 填满 2 原尺寸
+    private int failStreak = 0;            // 连续取帧失败次数
+    private boolean reconnecting = false;
+    private WifiManager.WifiLock wifiLock;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -117,6 +121,24 @@ public class RemoteControlActivity extends BaseActivity {
         } else if (mode == 1) {
             hintTv.setText("对方 IK 开「被控端」会直接显示 IP:5555，照抄填上面；第一次连要在那台点允许");
         }
+    }
+
+    private void keepAlive(boolean on) {
+        try {
+            if (on) {
+                getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                if (wm != null && wifiLock == null) {
+                    wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ik:remote");
+                    wifiLock.setReferenceCounted(false);
+                    wifiLock.acquire();
+                }
+            } else {
+                getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                if (wifiLock != null && wifiLock.isHeld()) wifiLock.release();
+                wifiLock = null;
+            }
+        } catch (Throwable ignored) {}
     }
 
     private void collapsePanel(boolean hidden) {
@@ -320,6 +342,8 @@ public class RemoteControlActivity extends BaseActivity {
             if ("ready".equals(state)) {
                 setState("已连接", 0x3310B981);
                 collapsePanel(true);
+                keepAlive(true);
+                failStreak = 0;
                 try {
                     android.view.inputmethod.InputMethodManager imm =
                             (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
@@ -380,6 +404,7 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void disconnect() {
+        keepAlive(false);
         collapsePanel(false);
         overlayTv.setText("已断开。改地址或换台手机再连。");
         fpsTv.setText("");
@@ -517,6 +542,14 @@ public class RemoteControlActivity extends BaseActivity {
                         });
                     }
                 }
+                if (png == null) {
+                    if (++failStreak >= 8) {
+                        failStreak = 0;
+                        if (mirroring) autoReconnect();
+                    }
+                } else {
+                    failStreak = 0;
+                }
                 long cost = System.currentTimeMillis() - t0;
                 long sleep = Math.max(20, intervalMs - cost);
                 try { Thread.sleep(sleep); } catch (InterruptedException e) { break; }
@@ -524,6 +557,44 @@ public class RemoteControlActivity extends BaseActivity {
             mirroring = false;
         }, "mirror");
         mirrorThread.start();
+    }
+
+    /** 取帧连续失败就自己重连一次，最多连三轮，连不上就退回连接栏让用户改地址。 */
+    private void autoReconnect() {
+        if (reconnecting) return;
+        reconnecting = true;
+        final String host = hostIn.getText().toString().trim();
+        final int port = Integer.parseInt(portIn.getText().toString().trim().isEmpty()
+                ? "5555" : portIn.getText().toString().trim());
+        ui.post(() -> setState("重连中…", 0x33F59E0B));
+        new Thread(() -> {
+            boolean ok = false;
+            for (int i = 0; i < 3 && !ok; i++) {
+                try {
+                    inputAdb.close();
+                    adb.close();
+                    final boolean[] done = {false};
+                    adb.connect(this, host, port, (state, msg) -> { if ("ready".equals(state)) done[0] = true; });
+                    for (int w = 0; w < 40 && !done[0]; w++) Thread.sleep(100);
+                    ok = done[0];
+                } catch (Throwable ignored) {}
+            }
+            final boolean good = ok;
+            ui.post(() -> {
+                reconnecting = false;
+                if (good) {
+                    setState("已连接", 0x3310B981);
+                    openInputChannel(host, port);
+                    if (!mirroring) startMirror();
+                } else {
+                    mirroring = false;
+                    keepAlive(false);
+                    collapsePanel(false);
+                    overlayTv.setText("连接断了，重连三次没成功。\n换地址或让对方重新开一次调试再连。");
+                    setState("已断开", 0x33EF4444);
+                }
+            });
+        }, "reconnect").start();
     }
 
     private void stopMirror() {
@@ -538,6 +609,23 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void showQuality() {
+        new AlertDialog.Builder(this)
+                .setTitle("缩放")
+                .setSingleChoiceItems(new String[]{"适应屏宽（推荐）", "填满裁切（看细节）", "原尺寸 1:1"}, zoomMode,
+                        (d, w) -> {
+                            zoomMode = w;
+                            applyZoom();
+                            d.dismiss();
+                            ui.postDelayed(this::showQualityMenu, 180);
+                        }).show();
+    }
+
+    private void applyZoom() {
+        screenView.setScaleType(zoomMode == 0 ? ImageView.ScaleType.FIT_CENTER
+                : zoomMode == 1 ? ImageView.ScaleType.CENTER_CROP : ImageView.ScaleType.CENTER);
+    }
+
+    private void showQualityMenu() {
         final String[] names = {"流畅（约 5 fps，费点流量）", "标准（约 3 fps）", "省流（约 2 fps，缩小一半）"};
         int checked = intervalMs <= 200 ? 0 : intervalMs <= 320 ? 1 : 2;
         new AlertDialog.Builder(this)
@@ -572,6 +660,7 @@ public class RemoteControlActivity extends BaseActivity {
                     if (a == null || b2 == null) { toast("还没画面"); return true; }
                     float dist = (float) Math.hypot(ux - downX, uy - downY);
                     if (dist < dp(9)) {
+                        flashAt(ux, uy);
                         if (dt >= 520) {
                             injectSwipe(a[0], a[1], a[0], a[1], 780, true);
                         } else {
@@ -588,11 +677,31 @@ public class RemoteControlActivity extends BaseActivity {
         });
     }
 
+    /** 点下去的地方闪一下，手上反馈不用等画面回来。 */
+    private void flashAt(float x, float y) {
+        try {
+            screenView.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            final View dot = new View(this);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            g.setColor(0x55FFFFFF);
+            dot.setBackground(g);
+            int size = dp(26);
+            FrameLayout.LayoutParams lp2 = new FrameLayout.LayoutParams(size, size);
+            lp2.leftMargin = (int) (x - size / 2f);
+            lp2.topMargin = (int) (y - size / 2f);
+            screenBox.addView(dot, lp2);
+            dot.animate().alpha(0f).scaleX(1.6f).scaleY(1.6f).setDuration(180)
+                    .withEndAction(() -> screenBox.removeView(dot)).start();
+        } catch (Throwable ignored) {}
+    }
+
     private int[] mapToDevice(float vx, float vy) {
         if (lastBmp == null || screenView.getWidth() == 0) return null;
         float bw = lastBmp.getWidth(), bh = lastBmp.getHeight();
         float vw = screenView.getWidth(), vh = screenView.getHeight();
-        float scale = Math.min(vw / bw, vh / bh);
+        float scale = zoomMode == 0 ? Math.min(vw / bw, vh / bh)
+                : zoomMode == 1 ? Math.max(vw / bw, vh / bh) : 1f;
         float ox = (vw - bw * scale) / 2f, oy = (vh - bh * scale) / 2f;
         float bx = (vx - ox) / scale, by = (vy - oy) / scale;
         if (bx < 0 || by < 0 || bx > bw || by > bh) return null;
