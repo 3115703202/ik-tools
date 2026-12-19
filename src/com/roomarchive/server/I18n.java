@@ -7,28 +7,80 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
 
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * 轻量英文界面（壳层）。
+ * 英文界面。
  *
- * 这个 App 的文案大量硬编码在 185 个 Java 页面里，一次性抽 strings.xml 不现实；
- * 这里用「精确匹配词典 + 挂载后统一替换」的方式，把通用按钮、标题、空态、导航、
- * 桌面分类等高频文案换成英文，其余长句保持中文（不猜、不机翻）。
- * 选择「英文」后需要重建页面才生效，所以切换语言统一走 recreate。
+ * 这个 App 的文案大量硬编码在 240 多个页面里，一次性抽 strings.xml 不现实。
+ * 做法是「一份词典 + 两处落地」：
+ *   1) Java 页面：页面挂载后遍历 View 树，把 TextView / hint 换成英文；
+ *   2) Compose 页面：界面里用 tr("中文") 取当前语言文案，工具名与描述也走同一个 t()。
+ *
+ * 词条来自 assets/i18n_en.json（中文原文 -> 英文），加一份内置兜底，改词不用动代码。
+ * 数字会先归一成 {n} 再查表，所以「共 12 项」也能命中「共 {n} 项」。
  */
-public class I18n {
+public final class I18n {
 
     private static final String SP = "ik";
     private static final String KEY_LANG = "lang_en";
+    private static final String KEY_EPOCH = "lang_epoch";
 
-    private static Map<String, String> DICT;
+    private static Map<String, String> CACHE;
+    /** 语言切换计数：页面 onResume 里比对，发现变了就重建自己 */
+    private static int epochSeen = -1;
 
-    private static Map<String, String> dict() {
-        if (DICT != null) return DICT;
+    private static final Pattern NUM = Pattern.compile("\\d+(?:\\.\\d+)?");
+
+    private I18n() {}
+
+    // ===== 词典 =====
+
+    private static Map<String, String> dict(Context c) {
+        Map<String, String> d = CACHE;
+        if (d != null) return d;
+        d = new HashMap<>(builtin());
+        try {
+            if (c != null) {
+                String json = read(c.getAssets().open("i18n_en.json"));
+                JSONObject o = new JSONObject(json);
+                Iterator<String> it = o.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    String v = o.optString(k, null);
+                    if (k != null && v != null && !v.isEmpty()) d.put(k, v);
+                }
+            }
+        } catch (Throwable ignored) {}
+        CACHE = d;
+        return d;
+    }
+
+    private static String read(InputStream in) throws Exception {
+        try {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            return new String(bo.toByteArray(), "UTF-8");
+        } finally {
+            try { in.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 兜底词表：assets 读失败时，导航与通用按钮也还是英文。 */
+    private static Map<String, String> builtin() {
         Map<String, String> d = new HashMap<>();
-        // 导航 / 壳层
         d.put("首页", "Home");
         d.put("工具", "Tools");
         d.put("收藏", "Favorites");
@@ -38,7 +90,6 @@ public class I18n {
         d.put("最近使用", "Recent");
         d.put("清空", "Clear");
         d.put("搜索", "Search");
-        d.put("搜索功能", "Search tools");
         d.put("设置", "Settings");
         d.put("更多", "More");
         d.put("详情", "Details");
@@ -55,7 +106,6 @@ public class I18n {
         d.put("编辑", "Edit");
         d.put("添加", "Add");
         d.put("复制", "Copy");
-        d.put("粘贴", "Paste");
         d.put("分享", "Share");
         d.put("导出", "Export");
         d.put("导入", "Import");
@@ -64,7 +114,6 @@ public class I18n {
         d.put("卸载", "Uninstall");
         d.put("更新", "Update");
         d.put("重置", "Reset");
-        d.put("默认", "Default");
         d.put("开始", "Start");
         d.put("停止", "Stop");
         d.put("暂停", "Pause");
@@ -72,62 +121,18 @@ public class I18n {
         d.put("完成", "Done");
         d.put("历史", "History");
         d.put("记录", "Records");
-        d.put("清空记录", "Clear history");
         d.put("已复制", "Copied");
         d.put("加载中", "Loading");
-        d.put("加载中…", "Loading…");
         d.put("暂无数据", "No data");
         d.put("暂无记录", "No records");
-        d.put("没有数据", "No data");
-        d.put("失败", "Failed");
-        d.put("成功", "Success");
-        d.put("已完成", "Done");
-        d.put("进行中", "In progress");
-        d.put("等待中", "Waiting");
-        d.put("已开启", "On");
-        d.put("已关闭", "Off");
-        d.put("开启", "On");
-        d.put("开启中", "Enabling");
-        d.put("关于", "About");
-        d.put("关于与更新", "About & updates");
-        d.put("帮助", "Help");
-        d.put("使用说明", "Guide");
-        d.put("常见问题", "FAQ");
-        d.put("反馈", "Feedback");
-        d.put("隐私政策", "Privacy policy");
-        d.put("用户协议", "Terms");
-        d.put("版本", "Version");
-        d.put("语言", "Language");
-        d.put("深色主题", "Dark theme");
-        d.put("匿名使用统计", "Anonymous usage stats");
-        d.put("公告", "Notices");
-        d.put("通知", "Notifications");
-        d.put("权限", "Permissions");
-        d.put("需要权限", "Permission required");
-        d.put("去授权", "Grant");
-        d.put("已授权", "Granted");
-        d.put("未授权", "Not granted");
-        // 桌面 / 列表
-        d.put("找到", "Found");
-        d.put("个功能", "tools");
-        d.put("没有找到相关功能", "No matching tools");
-        d.put("换个关键词试试", "Try another keyword");
-        d.put("这个分类还没有功能", "No tools in this category");
-        d.put("看全部功能", "Show all tools");
-        d.put("最近用过的功能会出现在这里", "Recently used tools show up here");
-        // 插件 / 下载中心
-        d.put("插件中心", "Plugin center");
         d.put("下载中心", "Downloads");
         d.put("下载中", "Downloading");
-        d.put("已暂停", "Paused");
         d.put("已安装", "Installed");
         d.put("未安装", "Not installed");
         d.put("可更新", "Update available");
         d.put("检查更新", "Check for updates");
-        d.put("插件", "Plugin");
-        d.put("扩展", "Extension");
+        d.put("插件", "Plugins");
         d.put("内核", "Kernel");
-        // 相机 / 媒体
         d.put("拍照", "Photo");
         d.put("相册", "Gallery");
         d.put("视频", "Video");
@@ -135,8 +140,6 @@ public class I18n {
         d.put("图片", "Image");
         d.put("录音", "Record");
         d.put("播放", "Play");
-        d.put("停止播放", "Stop");
-        // 网络 / 调试
         d.put("无线调试", "Wireless debugging");
         d.put("已连接", "Connected");
         d.put("未连接", "Disconnected");
@@ -148,19 +151,12 @@ public class I18n {
         d.put("端口", "Port");
         d.put("地址", "Address");
         d.put("状态", "Status");
-        d.put("正常", "OK");
-        d.put("异常", "Abnormal");
-        // 时间 / 单位
         d.put("今天", "Today");
         d.put("昨天", "Yesterday");
-        d.put("明天", "Tomorrow");
-        d.put("小时", "h");
-        d.put("分钟", "min");
-        d.put("秒", "s");
-        d.put("毫秒", "ms");
-        DICT = d;
         return d;
     }
+
+    // ===== 开关 =====
 
     public static boolean isEn(Context c) {
         try {
@@ -173,52 +169,101 @@ public class I18n {
 
     public static void setEn(Context c, boolean en) {
         try {
-            c.getSharedPreferences(SP, Context.MODE_PRIVATE).edit().putBoolean(KEY_LANG, en).apply();
+            SharedPreferences sp = c.getSharedPreferences(SP, Context.MODE_PRIVATE);
+            sp.edit().putBoolean(KEY_LANG, en)
+                    .putInt(KEY_EPOCH, sp.getInt(KEY_EPOCH, 0) + 1)
+                    .apply();
         } catch (Throwable ignored) {}
     }
 
-    /** 精确匹配翻译；没命中就原样返回（长句不猜）。 */
+    /** 语言版本号：页面 onResume 比对，不一致就重建自己，保证切换后全局同步。 */
+    public static int epoch(Context c) {
+        try {
+            return c.getSharedPreferences(SP, Context.MODE_PRIVATE).getInt(KEY_EPOCH, 0);
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    /** 首次调用只记基线；之后变了返回 true，调用方应重建当前页。 */
+    public static boolean takeEpochChanged(Context c) {
+        int now = epoch(c);
+        if (epochSeen < 0 || epochSeen == now) {
+            epochSeen = now;
+            return false;
+        }
+        epochSeen = now;
+        return true;
+    }
+
+    // ===== 翻译 =====
+
+    /** 精确匹配；带数字的句子按模板匹配；都没命中原样返回（不猜、不机翻）。 */
     public static String t(Context c, String zh) {
         if (zh == null || zh.isEmpty()) return zh;
         if (!isEn(c)) return zh;
-        String en = dict().get(zh);
-        return en == null ? zh : en;
+        Map<String, String> d = dict(c);
+        String hit = d.get(zh);
+        if (hit != null) return hit;
+
+        Matcher m = NUM.matcher(zh);
+        if (!m.find()) return zh;
+        StringBuilder key = new StringBuilder();
+        List<String> nums = new ArrayList<>();
+        int last = 0;
+        m.reset();
+        while (m.find()) {
+            key.append(zh, last, m.start()).append("{n}");
+            nums.add(m.group());
+            last = m.end();
+        }
+        key.append(zh.substring(last));
+        String tpl = d.get(key.toString());
+        if (tpl == null) return zh;
+        String out = tpl;
+        for (String n : nums) out = out.replaceFirst("\\{n}", Matcher.quoteReplacement(n));
+        return out;
     }
 
-    /** 把一棵视图树里的 TextView 文案换成英文（只换词典里有的，避免半句英文半句中文）。 */
+    /** Compose / 数据层用的入口：拿不到 Context 时退回全局 App。 */
+    public static String tr(Context c, String zh) {
+        if (c == null) c = App.get();
+        return c == null ? zh : t(c, zh);
+    }
+
+    // ===== View 树替换 =====
+
     public static void apply(View root) {
         if (root == null) return;
         Context c = root.getContext();
         if (c == null || !isEn(c)) return;
-        walk(root, 0);
+        walk(root, c, 0);
     }
 
-    private static void walk(View v, int depth) {
+    private static void walk(View v, Context c, int depth) {
         if (v == null || depth > 80) return;
         try {
             if (v instanceof TextView && !(v instanceof EditText)) {
                 TextView tv = (TextView) v;
                 CharSequence cur = tv.getText();
-                if (cur != null) {
-                    String s = cur.toString();
-                    String en = dict().get(s);
-                    if (en != null && !en.equals(s)) {
+                if (cur != null && cur.length() > 0) {
+                    String en = t(c, cur.toString());
+                    if (!en.contentEquals(cur)) {
                         tv.setText(en);
-                        // 已经替换成英文的控件，无障碍描述也同步，避免朗读中文
                         tv.setContentDescription(en);
                     }
                 }
             } else if (v instanceof EditText) {
                 EditText e = (EditText) v;
                 CharSequence hint = e.getHint();
-                if (hint != null) {
-                    String en = dict().get(hint.toString());
-                    if (en != null) e.setHint(en);
+                if (hint != null && hint.length() > 0) {
+                    String en = t(c, hint.toString());
+                    if (!en.contentEquals(hint)) e.setHint(en);
                 }
             }
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), depth + 1);
+                for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), c, depth + 1);
             }
         } catch (Throwable ignored) {}
     }

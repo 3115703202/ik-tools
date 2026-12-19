@@ -92,9 +92,9 @@ fun HomeScreen(
                     color = Tok.text,
                     modifier = Modifier.weight(1f)
                 )
-                TopIconButton(Icons.Filled.Settings, "设置", onOpenMine)
+                TopIconButton(Icons.Filled.Settings, tr("设置"), onOpenMine)
                 Box(Modifier.width(Tok.gap))
-                TopIconButton(Icons.Filled.Search, "搜索", onSearch)
+                TopIconButton(Icons.Filled.Search, tr("搜索"), onSearch)
             }
         }
 
@@ -113,8 +113,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Filled.Search, contentDescription = null, tint = Tok.sub, modifier = Modifier.size(19.dp))
-                    Text(
-                        "搜索 ${ToolRepo.all.size} 项工具",
+                    Text(trf("搜索 {n} 项工具", ToolRepo.all.size),
                         color = Tok.sub,
                         fontSize = Tok.fsBody,
                         modifier = Modifier
@@ -141,7 +140,7 @@ fun HomeScreen(
             }
         }
 
-        Reveal(entered, 255) { SectionHeader("常用工具", onAllTools) }
+        Reveal(entered, 255) { SectionHeader(tr("常用工具"), onAllTools) }
 
         ToolRepo.quick.chunked(2).forEachIndexed { index, row ->
             Reveal(entered, 285 + index * 42) {
@@ -161,7 +160,7 @@ fun HomeScreen(
 
         Box(Modifier.height(6.dp))
 
-        Reveal(entered, 390) { SectionHeader("全部服务", onAllTools) }
+        Reveal(entered, 390) { SectionHeader(tr("全部服务"), onAllTools) }
 
         serviceTools.chunked(4).forEachIndexed { index, row ->
             Reveal(entered, 420 + index * 38) {
@@ -222,21 +221,20 @@ private fun LastUsedCard(tool: ToolItem, onOpenTool: (ToolItem) -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    tool.name.take(1),
+                    tool.enName().take(1),
                     color = Color.White,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(
-                    "继续上次 · ${tool.name}",
+                Text(trf("继续上次 · {n}", tool.enName()),
                     color = Tok.text,
                     fontSize = Tok.fsBody,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    tool.desc.ifBlank { "回到刚才的页面" },
+                    tool.enDesc().ifBlank { tr("回到刚才的页面") },
                     color = Tok.sub,
                     fontSize = 11.sp,
                     maxLines = 1,
@@ -268,8 +266,7 @@ private fun SectionHeader(title: String, onAll: () -> Unit) {
             color = Tok.text,
             modifier = Modifier.weight(1f)
         )
-        Text(
-            "全部 →",
+        Text(tr("全部 →"),
             color = Tok.accentSoft,
             fontSize = Tok.fsSub,
             modifier = Modifier.clickable(
@@ -315,20 +312,17 @@ private fun HeroCard(onClick: () -> Unit) {
                 .align(Alignment.BottomStart)
                 .padding(18.dp)
         ) {
-            Text(
-                "${ToolRepo.all.size} 项工具 · 全部能用",
+            Text(trf("{n} 项工具 · 全部能用", ToolRepo.all.size),
                 color = Color.White,
                 fontSize = Tok.fsTitle,
                 fontWeight = FontWeight.Bold
             )
-            Text(
-                "本地优先 · 不做空壳 · 持续更新",
+            Text(tr("本地优先 · 不做空壳 · 持续更新"),
                 color = Tok.accentSoft,
                 fontSize = Tok.fsSub,
                 modifier = Modifier.padding(top = 5.dp)
             )
-            Text(
-                "查看全部  →",
+            Text(tr("查看全部  →"),
                 color = Tok.accentSoft,
                 fontSize = Tok.fsBody,
                 fontWeight = FontWeight.SemiBold,
@@ -350,11 +344,11 @@ private fun HomeStats() {
         padding = PaddingValues(vertical = 12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            StatCell("${ToolRepo.all.size}", "项工具", Modifier.weight(1f))
+            StatCell("${ToolRepo.all.size}", tr("项工具"), Modifier.weight(1f))
             StatDivider()
-            StatCell("36", "条指令", Modifier.weight(1f))
+            StatCell("36", tr("条指令"), Modifier.weight(1f))
             StatDivider()
-            StatCell("${ToolRepo.games().size}", "款游戏", Modifier.weight(1f))
+            StatCell("${ToolRepo.games().size}", tr("款游戏"), Modifier.weight(1f))
         }
     }
 }
@@ -398,20 +392,20 @@ private fun QuickCard(tool: ToolItem, modifier: Modifier, onOpenTool: (ToolItem)
             ) {
                 Image(
                     rememberToolIcon(tool),
-                    contentDescription = tool.name,
+                    contentDescription = tool.enName(),
                     modifier = Modifier.size(21.dp)
                 )
             }
             Box(Modifier.height(8.dp))
             Text(
-                tool.name,
+                tool.enName(),
                 color = Tok.text,
                 fontSize = Tok.fsBody,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1
             )
             Text(
-                tool.desc,
+                tool.enDesc(),
                 color = Tok.sub,
                 fontSize = Tok.fsSub,
                 maxLines = 1
@@ -419,7 +413,7 @@ private fun QuickCard(tool: ToolItem, modifier: Modifier, onOpenTool: (ToolItem)
         }
         Icon(
             Icons.Filled.Star,
-            contentDescription = "收藏",
+            contentDescription = tr("收藏"),
             tint = if (fav) Color(0xFFFBBF24) else Tok.sub,
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -457,12 +451,12 @@ private fun ServiceTile(tool: ToolItem, modifier: Modifier, onOpenTool: (ToolIte
             ) {
                 Image(
                     rememberToolIcon(tool),
-                    contentDescription = tool.name,
+                    contentDescription = tool.enName(),
                     modifier = Modifier.size(20.dp)
                 )
             }
             Text(
-                tool.name,
+                tool.enName(),
                 color = Tok.text,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -503,8 +497,7 @@ private fun CTA(onClick: () -> Unit) {
                     tint = Color.White,
                     modifier = Modifier.size(18.dp)
                 )
-                Text(
-                    "查看全部 ${ToolRepo.all.size} 项工具",
+                Text(trf("查看全部 {n} 项工具", ToolRepo.all.size),
                     color = Color.White,
                     fontSize = Tok.fsBody,
                     fontWeight = FontWeight.SemiBold,

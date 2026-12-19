@@ -50,6 +50,8 @@ import com.roomarchive.server.ui.IKTheme
 import com.roomarchive.server.ui.Tok
 import com.roomarchive.server.ui.ToolRepo
 import java.io.File
+import com.roomarchive.server.ui.tr
+import com.roomarchive.server.ui.trf
 
 /**
  * 新版个人中心（Compose）。
@@ -81,7 +83,7 @@ private enum class ProfileDialog { NICK, FEEDBACK, DONATE, PLUGINS }
 private fun ProfileCenterScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     val sp = remember { ctx.getSharedPreferences("ik_tools", Context.MODE_PRIVATE) }
-    var nick by remember { mutableStateOf(sp.getString("nick", "IK 用户") ?: "IK 用户") }
+    var nick by remember { mutableStateOf(sp.getString("nick", tr(ctx, "IK 用户")) ?: tr(ctx, "IK 用户")) }
     var dialog by remember { mutableStateOf<ProfileDialog?>(null) }
     var cacheSize by remember { mutableStateOf(dirSize(ctx.cacheDir)) }
 
@@ -132,8 +134,8 @@ private fun ProfileCenterScreen(onBack: () -> Unit) {
                     }
                 }
                 Column(Modifier.padding(start = 12.dp)) {
-                    Text("个人中心", color = Tok.text, fontSize = Tok.fsTitle, fontWeight = FontWeight.Bold)
-                    Text("资料 · 反馈 · 壁纸 · 插件", color = Tok.sub, fontSize = Tok.fsSub)
+                    Text(tr("个人中心"), color = Tok.text, fontSize = Tok.fsTitle, fontWeight = FontWeight.Bold)
+                    Text(tr("资料 · 反馈 · 壁纸 · 插件"), color = Tok.sub, fontSize = Tok.fsSub)
                 }
             }
 
@@ -161,42 +163,41 @@ private fun ProfileCenterScreen(onBack: () -> Unit) {
                     }
                     Column(Modifier.padding(start = 14.dp).weight(1f)) {
                         Text(nick, color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
-                        Text("点击修改昵称", color = Tok.sub, fontSize = Tok.fsSub)
+                        Text(tr("点击修改昵称"), color = Tok.sub, fontSize = Tok.fsSub)
                     }
-                    Text("编辑", color = Tok.accentSoft, fontSize = Tok.fsSub)
+                    Text(tr("编辑"), color = Tok.accentSoft, fontSize = Tok.fsSub)
                 }
             }
 
             Spacer(Modifier.height(4.dp))
 
-            ProfileRow("资", "个人资料", "昵称：$nick") { dialog = ProfileDialog.NICK }
-            ProfileRow("反", "意见反馈", "保存到「我的文件 / 反馈」") { dialog = ProfileDialog.FEEDBACK }
-            ProfileRow("壁", "壁纸随心换", "默认 / 自定义 / 图片 3D") {
+            ProfileRow(tr("资"), tr("个人资料"), tr("昵称：$nick")) { dialog = ProfileDialog.NICK }
+            ProfileRow(tr("反"), tr("意见反馈"), tr("保存到「我的文件 / 反馈」")) { dialog = ProfileDialog.FEEDBACK }
+            ProfileRow(tr("壁"), tr("壁纸随心换"), tr("默认 / 自定义 / 图片 3D")) {
                 try {
                     ctx.startActivity(Intent(ctx, WallpaperActivity::class.java))
                 } catch (_: Throwable) {
-                    Toast.makeText(ctx, "壁纸页打开失败", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(ctx, tr(ctx, "壁纸页打开失败"), Toast.LENGTH_SHORT).show()
                 }
             }
-            ProfileRow("插", "插件管理", "已内置 ${ToolRepo.all.size} 个功能模块") {
+            ProfileRow(tr("插"), tr("插件管理"), tr("已内置 ${ToolRepo.all.size} 个功能模块")) {
                 dialog = ProfileDialog.PLUGINS
             }
-            ProfileRow("缓", "清除缓存", "当前 ${fmt(cacheSize)}，点击释放空间") {
+            ProfileRow(tr("缓"), tr("清除缓存"), tr("当前 ${fmt(cacheSize)}，点击释放空间")) {
                 Thread {
                     val before = dirSize(ctx.cacheDir)
                     deleteDir(ctx.cacheDir)
                     cacheSize = dirSize(ctx.cacheDir)
                     (ctx as? android.app.Activity)?.runOnUiThread {
-                        Toast.makeText(ctx, "已清理 ${fmt(before)} 缓存", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(ctx, trf(ctx, "已清理 {n} 缓存", fmt(before)), Toast.LENGTH_SHORT).show()
                     }
                 }.start()
             }
-            ProfileRow("赏", "赞赏我们", "永久免费 · 无广告 · 无收费") {
+            ProfileRow(tr("赏"), tr("赞赏我们"), tr("永久免费 · 无广告 · 无收费")) {
                 dialog = ProfileDialog.DONATE
             }
 
-            Text(
-                "关于与更新、深色主题、本机自检统一在「我的」页，个人中心不再重复。",
+            Text(tr("关于与更新、深色主题、本机自检统一在「我的」页，个人中心不再重复。"),
                 color = Tok.dim,
                 fontSize = Tok.fsSub,
                 modifier = Modifier.padding(top = 16.dp, start = 4.dp, end = 4.dp)
@@ -206,42 +207,42 @@ private fun ProfileCenterScreen(onBack: () -> Unit) {
 
     when (dialog) {
         ProfileDialog.NICK -> InputDialog(
-            title = "个人资料",
-            hint = "输入昵称",
+            title = tr("个人资料"),
+            hint = tr("输入昵称"),
             initial = nick,
-            confirm = "保存",
+            confirm = tr("保存"),
             onDismiss = { dialog = null },
             onConfirm = { value ->
-                val n = value.trim().ifEmpty { "IK 用户" }
+                val n = value.trim().ifEmpty { tr(ctx, "IK 用户") }
                 sp.edit().putString("nick", n).apply()
                 nick = n
                 dialog = null
-                Toast.makeText(ctx, "昵称已保存", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, tr(ctx, "昵称已保存"), Toast.LENGTH_SHORT).show()
             }
         )
 
         ProfileDialog.FEEDBACK -> InputDialog(
-            title = "意见反馈",
-            hint = "写下你的建议或遇到的问题…",
+            title = tr("意见反馈"),
+            hint = tr("写下你的建议或遇到的问题…"),
             initial = "",
-            confirm = "保存到我的文件",
+            confirm = tr("保存到我的文件"),
             singleLine = false,
             onDismiss = { dialog = null },
             onConfirm = { value ->
                 val txt = value.trim()
                 if (txt.isEmpty()) {
-                    Toast.makeText(ctx, "内容不能为空", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(ctx, tr(ctx, "内容不能为空"), Toast.LENGTH_SHORT).show()
                 } else {
                     dialog = null
                     Thread {
                         val message = try {
-                            val dir = File(FileStore.outDir(ctx), "反馈")
+                            val dir = File(FileStore.outDir(ctx), tr(ctx, "反馈"))
                             dir.mkdirs()
                             val f = File(dir, "feedback_" + System.currentTimeMillis() + ".txt")
                             f.writeText(txt, Charsets.UTF_8)
-                            "已保存到「我的文件 / 反馈」"
+                            tr(ctx, "已保存到「我的文件 / 反馈」")
                         } catch (e: Throwable) {
-                            "保存失败：${e.message}"
+                            trf(ctx, "保存失败：{n}", e.message)
                         }
                         (ctx as? android.app.Activity)?.runOnUiThread {
                             Toast.makeText(ctx, message, Toast.LENGTH_LONG).show()
@@ -253,15 +254,14 @@ private fun ProfileCenterScreen(onBack: () -> Unit) {
 
         ProfileDialog.PLUGINS -> AlertDialog(
             onDismissRequest = { dialog = null },
-            title = { Text("插件管理") },
+            title = { Text(tr("插件管理")) },
             text = {
                 Column(
                     Modifier
                         .heightIn(max = 420.dp)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    Text(
-                        "已内置 ${ToolRepo.all.size} 个功能模块，全部免费、离线可用。\n",
+                    Text(trf("已内置 {n} 个功能模块，全部免费、离线可用。\n", ToolRepo.all.size),
                         color = Tok.text,
                         fontSize = Tok.fsBody
                     )
@@ -271,22 +271,21 @@ private fun ProfileCenterScreen(onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { dialog = null }) { Text("知道了") }
+                TextButton(onClick = { dialog = null }) { Text(tr("知道了")) }
             }
         )
 
         ProfileDialog.DONATE -> AlertDialog(
             onDismissRequest = { dialog = null },
-            title = { Text("赞赏我们") },
+            title = { Text(tr("赞赏我们")) },
             text = {
-                Text(
-                    "感谢你的喜欢！\n\nIK工具箱坚持永久免费、无广告、无收费。\n\n支持我们的最好方式：\n· 把软件分享给需要的朋友\n· 通过「意见反馈」告诉我们使用体验\n· 在应用商店给个好评\n\n如遇到收费卡密均为诈骗，请勿相信！",
+                Text(tr("感谢你的喜欢！\n\nIK工具箱坚持永久免费、无广告、无收费。\n\n支持我们的最好方式：\n· 把软件分享给需要的朋友\n· 通过「意见反馈」告诉我们使用体验\n· 在应用商店给个好评\n\n如遇到收费卡密均为诈骗，请勿相信！"),
                     color = Tok.text,
                     fontSize = Tok.fsBody
                 )
             },
             confirmButton = {
-                TextButton(onClick = { dialog = null }) { Text("知道了") }
+                TextButton(onClick = { dialog = null }) { Text(tr("知道了")) }
             }
         )
 
@@ -354,7 +353,7 @@ private fun InputDialog(
             )
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text("取消") }
+                TextButton(onClick = onDismiss) { Text(tr("取消")) }
                 Spacer(Modifier.width(6.dp))
                 TextButton(onClick = { onConfirm(value) }) { Text(confirm) }
             }

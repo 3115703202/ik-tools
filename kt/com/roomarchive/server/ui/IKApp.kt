@@ -113,7 +113,7 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
     val onOpen: (ToolItem) -> Unit = remember(ctx) {
         { t ->
             if (!ToolRepo.launch(ctx, t)) {
-                Toast.makeText(ctx, "「${t.name}」打开失败，请重试", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, trf(ctx, "「{n}」打开失败，请重试", t.name), Toast.LENGTH_SHORT).show()
             }
         }
     }

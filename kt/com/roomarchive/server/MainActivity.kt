@@ -52,6 +52,8 @@ import com.roomarchive.server.ui.IKTheme
 import com.roomarchive.server.ui.PillShape
 import com.roomarchive.server.ui.Tab
 import com.roomarchive.server.ui.Tok
+import com.roomarchive.server.ui.tr
+import com.roomarchive.server.ui.trf
 
 /**
  * 主界面宿主（Kotlin + Compose）。
@@ -226,13 +228,11 @@ class MainActivity : ComponentActivity() {
                         UpdateChecker.install(this, apk)
                     } catch (_: Throwable) {
                         Toast.makeText(
-                            this,
-                            "无法打开安装器：请在系统设置中允许安装未知应用",
-                            Toast.LENGTH_LONG
+                            this, tr(this, "无法打开安装器：请在系统设置中允许安装未知应用"), Toast.LENGTH_LONG
                         ).show()
                     }
                 } else {
-                    Toast.makeText(this, "下载失败，请检查网络后重试", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, tr(this, "下载失败，请检查网络后重试"), Toast.LENGTH_LONG).show()
                 }
             }
         }.start()
@@ -352,10 +352,10 @@ private fun DialogGhostButton(text: String, onClick: () -> Unit) {
 @Composable
 private fun NoticeDialog(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    val title = NoticeCenter.title(ctx).ifEmpty { "本软件永久免费 · 无广告 · 无收费" }
-    val body = NoticeCenter.body(ctx).ifEmpty { "如遇到收费、卡密，是诈骗软件，请勿相信！" }
+    val title = NoticeCenter.title(ctx).ifEmpty { tr("本软件永久免费 · 无广告 · 无收费") }
+    val body = NoticeCenter.body(ctx).ifEmpty { tr("如遇到收费、卡密，是诈骗软件，请勿相信！") }
     val time = NoticeCenter.time(ctx).ifEmpty {
-        "v4.5.47：扫码取景修复 + 更新兜底版本码修正 + 相机/下载续传加固"
+        tr("v4.5.47：扫码取景修复 + 更新兜底版本码修正 + 相机/下载续传加固")
     }
     val version = try {
         ctx.packageManager.getPackageInfo(ctx.packageName, 0).let { "${it.versionName ?: "?"} / ${it.versionCode}" }
@@ -387,16 +387,14 @@ private fun NoticeDialog(onDismiss: () -> Unit) {
             Text(time, color = Tok.sub, fontSize = Tok.fsSub)
             if (body.length > 320) {
                 Box(Modifier.height(8.dp))
-                Text(
-                    "内容较长，可在弹窗内上下滑动查看全文",
+                Text(tr("内容较长，可在弹窗内上下滑动查看全文"),
                     color = Tok.accentSoft,
                     fontSize = Tok.fsSub
                 )
             }
         }
         Box(Modifier.height(12.dp))
-        Text(
-            "在 GitHub 查看项目与最新版本",
+        Text(tr("在 GitHub 查看项目与最新版本"),
             color = Tok.accentSoft,
             fontSize = Tok.fsBody,
             modifier = Modifier.clickable(
@@ -412,7 +410,7 @@ private fun NoticeDialog(onDismiss: () -> Unit) {
             }
         )
         Box(Modifier.height(18.dp))
-        DialogPrimaryButton("知道了", onDismiss)
+        DialogPrimaryButton(tr("知道了"), onDismiss)
     }
 }
 
@@ -424,23 +422,22 @@ private fun UpdateDialog(
     onUpdate: () -> Unit
 ) {
     GlassDialogShell(onDismiss) {
-        Text(
-            "发现新版本 v${result.version}",
+        Text(trf("发现新版本 v{n}", result.version),
             color = Tok.text,
             fontSize = Tok.fsH,
             fontWeight = FontWeight.Bold
         )
         Box(Modifier.height(10.dp))
         Text(
-            result.note.ifEmpty { "点击下载并安装" },
+            result.note.ifEmpty { tr("点击下载并安装") },
             color = Tok.sub,
             fontSize = Tok.fsBody
         )
         Box(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.weight(1f)) { DialogGhostButton("稍后", onDismiss) }
+            Box(Modifier.weight(1f)) { DialogGhostButton(tr("稍后"), onDismiss) }
             Box(Modifier.weight(1f)) {
-                DialogPrimaryButton("立即更新", onUpdate)
+                DialogPrimaryButton(tr("立即更新"), onUpdate)
             }
         }
     }
@@ -451,18 +448,17 @@ private fun UpdateDialog(
 private fun ShizukuAskDialog(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     GlassDialogShell(onDismiss) {
-        Text("Shizuku 未运行", color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
+        Text(tr("Shizuku 未运行"), color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
         Box(Modifier.height(10.dp))
-        Text(
-            "强制卸载/停用等高级功能需要 Shizuku 授权。\n\n请打开 Shizuku App 并启动服务（无线调试或ADB）。",
+        Text(tr("强制卸载/停用等高级功能需要 Shizuku 授权。\n\n请打开 Shizuku App 并启动服务（无线调试或ADB）。"),
             color = Tok.sub,
             fontSize = Tok.fsBody
         )
         Box(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.weight(1f)) { DialogGhostButton("以后再说", onDismiss) }
+            Box(Modifier.weight(1f)) { DialogGhostButton(tr("以后再说"), onDismiss) }
             Box(Modifier.weight(1f)) {
-                DialogPrimaryButton("去开启") {
+                DialogPrimaryButton(tr("去开启")) {
                     try { ShizukuManager.openShizuku(ctx) } catch (_: Throwable) { }
                     onDismiss()
                 }
@@ -477,14 +473,14 @@ private fun ClipDialog(text: String, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val shown = if (text.length > 60) text.substring(0, 60) + "…" else text
     GlassDialogShell(onDismiss) {
-        Text("检测到分享链接", color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
+        Text(tr("检测到分享链接"), color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
         Box(Modifier.height(10.dp))
-        Text("要打开网盘解析吗？\n\n$shown", color = Tok.sub, fontSize = Tok.fsBody)
+        Text(trf("要打开网盘解析吗？\n\n{n}", shown), color = Tok.sub, fontSize = Tok.fsBody)
         Box(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.weight(1f)) { DialogGhostButton("忽略", onDismiss) }
+            Box(Modifier.weight(1f)) { DialogGhostButton(tr("忽略"), onDismiss) }
             Box(Modifier.weight(1f)) {
-                DialogPrimaryButton("去解析") {
+                DialogPrimaryButton(tr("去解析")) {
                     try {
                         ctx.startActivity(Intent(ctx, NetDiskActivity::class.java))
                     } catch (_: Throwable) {
@@ -511,16 +507,16 @@ private fun DownloadDialog(progress: Int) {
                 Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("正在下载更新", color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
+                Text(tr("正在下载更新"), color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)
                 Box(Modifier.height(6.dp))
                 Text(
-                    if (progress > 0) "已下载 $progress%" else "正在连接下载服务器…",
+                    if (progress > 0) tr("已下载 $progress%") else tr("正在连接下载服务器…"),
                     color = Tok.sub,
                     fontSize = Tok.fsSub
                 )
                 Box(Modifier.height(18.dp))
                 Text(
-                    if (progress > 0) "$progress%" else "连接中…",
+                    if (progress > 0) "$progress%" else tr("连接中…"),
                     color = Tok.accentSoft,
                     fontSize = 42.sp,
                     fontWeight = FontWeight.Bold
@@ -536,8 +532,7 @@ private fun DownloadDialog(progress: Int) {
                     trackColor = Tok.glassEdge
                 )
                 Box(Modifier.height(14.dp))
-                Text(
-                    "下载完成后会自动打开系统安装器\n请保持页面打开，不要退出",
+                Text(tr("下载完成后会自动打开系统安装器\n请保持页面打开，不要退出"),
                     color = Tok.dim,
                     fontSize = 11.sp,
                     lineHeight = 17.sp,

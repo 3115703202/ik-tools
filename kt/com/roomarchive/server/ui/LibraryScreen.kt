@@ -52,14 +52,13 @@ fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
             Modifier.fillMaxWidth().padding(horizontal = Tok.pad, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "收藏",
+            Text(tr("收藏"),
                 fontSize = Tok.fsTitle,
                 fontWeight = FontWeight.Bold,
                 color = Tok.text,
                 modifier = Modifier.weight(1f)
             )
-            Text("已收藏 ${favList.size} 项", fontSize = Tok.fsSub, color = Tok.dim)
+            Text(trf("已收藏 {n} 项", favList.size), fontSize = Tok.fsSub, color = Tok.dim)
         }
 
         if (favList.isEmpty()) {
@@ -78,16 +77,16 @@ fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
                     Icon(Icons.Filled.Star, contentDescription = null, tint = Tok.dim, modifier = Modifier.size(28.dp))
                 }
                 Spacer(Modifier.height(Tok.gap))
-                Text("还没有收藏工具", fontSize = Tok.fsH, color = Tok.sub)
+                Text(tr("还没有收藏工具"), fontSize = Tok.fsH, color = Tok.sub)
                 Spacer(Modifier.height(6.dp))
-                Text("常用功能点星收藏，这里随时找到", fontSize = Tok.fsSub, color = Tok.dim)
+                Text(tr("常用功能点星收藏，这里随时找到"), fontSize = Tok.fsSub, color = Tok.dim)
                 Spacer(Modifier.height(Tok.gap))
                 GlassCard(
                     onClick = onAllTools,
                     shape = RoundedCornerShape(Tok.rPill),
                     padding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
                 ) {
-                    Text("去全部工具挑几个", fontSize = Tok.fsBody, color = Tok.text)
+                    Text(tr("去全部工具挑几个"), fontSize = Tok.fsBody, color = Tok.text)
                 }
             }
         } else {
@@ -107,9 +106,9 @@ fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
                             ToolIconBlock(tool)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(tool.name, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold, color = Tok.text)
-                                if (tool.desc.isNotEmpty()) {
-                                    Text(tool.desc, fontSize = Tok.fsSub, color = Tok.sub, maxLines = 1)
+                                Text(tool.enName(), fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold, color = Tok.text)
+                                if (tool.enDesc().isNotEmpty()) {
+                                    Text(tool.enDesc(), fontSize = Tok.fsSub, color = Tok.sub, maxLines = 1)
                                 }
                             }
                             Box(
@@ -127,7 +126,7 @@ fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
                             ) {
                                 Icon(
                                     Icons.Filled.Star,
-                                    contentDescription = "取消收藏",
+                                    contentDescription = tr("取消收藏"),
                                     tint = Tok.warn,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -149,14 +148,13 @@ fun GamesScreen(onOpenTool: (ToolItem) -> Unit) {
             Modifier.fillMaxWidth().padding(horizontal = Tok.pad, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "游戏库",
+            Text(tr("游戏库"),
                 fontSize = Tok.fsTitle,
                 fontWeight = FontWeight.Bold,
                 color = Tok.text,
                 modifier = Modifier.weight(1f)
             )
-            Text("共 ${games.size} 款", fontSize = Tok.fsSub, color = Tok.dim)
+            Text(trf("共 {n} 款", games.size), fontSize = Tok.fsSub, color = Tok.dim)
         }
 
         LazyVerticalGrid(
@@ -180,9 +178,9 @@ private fun GameCard(tool: ToolItem, onClick: () -> Unit) {
             Column {
                 ToolIconBlock(tool, size = 44.dp)
                 Spacer(Modifier.height(10.dp))
-                Text(tool.name, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold, color = Tok.text)
-                if (tool.desc.isNotEmpty()) {
-                    Text(tool.desc, fontSize = Tok.fsSub, color = Tok.sub, maxLines = 1)
+                Text(tool.enName(), fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold, color = Tok.text)
+                if (tool.enDesc().isNotEmpty()) {
+                    Text(tool.enDesc(), fontSize = Tok.fsSub, color = Tok.sub, maxLines = 1)
                 }
             }
             if (tool.hot) {
@@ -195,7 +193,7 @@ private fun GameCard(tool: ToolItem, onClick: () -> Unit) {
                         )
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
-                    Text("火爆", fontSize = Tok.fsNav, fontWeight = FontWeight.SemiBold, color = Color.White)
+                    Text(tr("火爆"), fontSize = Tok.fsNav, fontWeight = FontWeight.SemiBold, color = Color.White)
                 }
             }
         }
