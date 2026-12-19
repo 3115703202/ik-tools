@@ -48,8 +48,8 @@ public class BaseActivity extends Activity {
                             .scaleX(1f).scaleY(1f)
                             .translationX(0f)
                             .translationY(0f)
-                            .setDuration(360)
-                            .setInterpolator(new DecelerateInterpolator(1.6f))
+                            .setDuration(UiMotion.PANEL)
+                            .setInterpolator(UiMotion.EASE_OUT)
                             .start();
                     // 子块错峰入场：卡片一块块浮上来，不再整页一起出现
                     if (v instanceof ViewGroup) {
@@ -72,9 +72,9 @@ public class BaseActivity extends Activity {
                                     .translationX(0f)
                                     .rotationY(0f)
                                     .rotationX(0f)
-                                    .setStartDelay(60L + i * 52L)
-                                    .setDuration(380)
-                                    .setInterpolator(new DecelerateInterpolator(1.2f))
+                                    .setStartDelay(40L + i * UiMotion.STAGGER)
+                                    .setDuration(UiMotion.CARD)
+                                    .setInterpolator(UiMotion.EASE_OUT)
                                     .start();
                         }
                     }
