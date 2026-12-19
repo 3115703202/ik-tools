@@ -125,7 +125,16 @@ public final class SandboxRuntime {
     public static SandboxEnv env() { return env; }
 
     /** 建环境：资源、ClassLoader、Application 一次性装好。 */
+    private static final java.util.HashMap<String, SandboxEnv> CACHE = new java.util.HashMap<>();
+
+    public static void forget(String pkg) {
+        CACHE.remove(pkg);
+        if (env != null && env.pkg.equals(pkg)) { env = null; targetClass = ""; }
+    }
+
     public static SandboxEnv create(Context host, String pkg) throws Exception {
+        SandboxEnv hit = CACHE.get(pkg);
+        if (hit != null) return hit;
         SandboxStore.App meta = SandboxStore.get(host, pkg);
         if (meta == null) throw new Exception("沙箱里没有 " + pkg);
         String apk = meta.apk;
@@ -180,7 +189,9 @@ public final class SandboxRuntime {
         } catch (Throwable t) {
             throw new Exception("Application.onCreate 崩了（这个 APK 第一版跑不了）：" + t);
         }
-        return new SandboxEnv(pkg, apk, meta.launch, loader, res, app, box, dataDir);
+        SandboxEnv made = new SandboxEnv(pkg, apk, meta.launch, loader, res, app, box, dataDir);
+        CACHE.put(pkg, made);
+        return made;
     }
 
     /** 把 APK 里当前架构的 .so 解到沙箱目录，让 System.loadLibrary 有机会找到。 */
