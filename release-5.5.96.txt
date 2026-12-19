@@ -1,0 +1,8 @@
+IK 工具箱 5.5.96 (versionCode 437)
+
+- BaseActivity 整页入场 360ms/Decelerate(1.6) -> 340ms/UiMotion.EASE_OUT
+- 子块错峰 60+i*52/380ms -> 40+i*34/280ms
+- 新增 UiMotion.java：CARD 280 / PANEL 340 / FADE 240 / PRESS 200 / STAGGER 34 / cubic-bezier(.2,.8,.2,1)
+- 流体玻璃页 3 卡 -> 6 卡（沙箱应用/沙箱占用/插件/广告规则/缓存/版本），cyan/klein/chrome 三套预设
+- 新增广告规则条数、cacheDir 递归大小、versionName 三个桥取值
+- APK 40366705 B  MD5 c20f67de5307f994dc2fea49b300722f
