@@ -372,7 +372,7 @@
       top: { value: new THREE.Color(0x1d4a7c) },
       mid: { value: new THREE.Color(0x3d76a6) },
       low: { value: new THREE.Color(0x9dbdd2) },
-      hor: { value: new THREE.Color(0xd7d3bd) }
+      hor: { value: new THREE.Color(0xcbd9dd) }
     };
     var mat = new THREE.ShaderMaterial({
       uniforms: uni, side: THREE.BackSide, depthWrite: false, fog: false,
@@ -395,7 +395,7 @@
     scene.add(skyDome);
     scene.background = new THREE.Color(0x9dbdd2);
   })();
-  scene.fog = new THREE.Fog(0xc6d3d6, 150, 420);
+  scene.fog = new THREE.Fog(0xc9d6d9, 130, 380);
 
   var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 720);
   var cam = { yaw: 0.66, pitch: 0.40, dist: 24, tx: 0, ty: 1.4, tz: 0, ox: null, oy: null };
@@ -475,10 +475,10 @@
   // 地面
   var gtex = texGround(); gtex.repeat.set(110, 110); gtex.anisotropy = 8;
   var groundMat = new THREE.MeshStandardMaterial({ map: gtex, roughness: 1, metalness: 0, color: 0xffffff });
-  // 缓坡地形：基地 22m 内压平，外圈渐起伏，远处像丘陵
+  // 缓坡地形：基地 34m 内压平（够放 10×10），外圈渐起伏，远处像丘陵
   function terrainY(x, z) {
     var r = Math.sqrt(x * x + z * z);
-    var k = Math.max(0, Math.min(1, (r - 22) / 26));
+    var k = Math.max(0, Math.min(1, (r - 34) / 26));
     k = k * k * (3 - 2 * k);
     if (k <= 0) return 0;
     var h = Math.sin(x * 0.052) * Math.cos(z * 0.047) * 0.9 +
@@ -559,31 +559,7 @@
   grid.material.transparent = true; grid.material.opacity = 0.08;
   grid.position.y = -9; scene.add(grid);
 
-  // 远景山脊：把空荡的地平线垫起来，雾里只留剪影
-  (function ridges() {
-    var seed = 21;
-    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    var g1 = new THREE.Group();
-    for (var layer = 0; layer < 2; layer++) {
-      var mat = new THREE.MeshStandardMaterial({
-        color: layer ? 0x0d1720 : 0x111e29, roughness: 1, metalness: 0, flatShading: true
-      });
-      var n = layer ? 26 : 20;
-      var rad = layer ? 235 : 175;
-      for (var i = 0; i < n; i++) {
-        var hgt = (layer ? 22 : 16) + rnd() * (layer ? 26 : 20);
-        var rr = 18 + rnd() * 26;
-        var m = new THREE.Mesh(new THREE.ConeGeometry(rr, hgt, 5 + (i % 3), 1), mat);
-        var a = (i / n) * Math.PI * 2 + rnd() * .18;
-        var d = rad + rnd() * 30;
-        m.position.set(Math.cos(a) * d, hgt / 2 - 6, Math.sin(a) * d);
-        m.rotation.y = rnd() * 6.3;
-        g1.add(m);
-      }
-    }
-    scene.add(g1);
-  })();
-
+  // 远景不再放锥体山脊：雾把地平线糊匀，比一排假山干净
   // ---------------- 外景植被 / 岩石（实例化，不拖帧） ----------------
   var propGroup = null;
   // 草簇贴图/几何（外景与院子共用）
@@ -822,10 +798,13 @@
       box(0.3, 0.1, 0.04, 0, 0.74, 0)
     ]);
     if (kind === 'turret') return mergeGeos([
-      cyl(0.36, 0.44, 0.22, 0.11),
-      cyl(0.16, 0.2, 0.62, 0.53),
-      box(0.34, 0.26, 0.44, 0, 0.9, 0),
-      box(0.1, 0.1, 0.72, 0, 0.95, 0.36)
+      cyl(0.42, 0.50, 0.18, 0.09),            // 三脚底盘
+      cyl(0.12, 0.16, 0.50, 0.40),            // 立柱
+      box(0.46, 0.30, 0.50, 0, 0.80, 0),      // 机头
+      box(0.12, 0.12, 0.66, 0, 0.84, 0.42),   // 炮管
+      box(0.14, 0.06, 0.12, 0, 0.98, 0.14),   // 顶部瞄准镜
+      box(0.20, 0.18, 0.22, -0.30, 0.74, -0.08), // 侧挂弹箱
+      cyl(0.015, 0.015, 0.42, 1.10)           // 天线
     ]);
     if (kind === 'trap') return mergeGeos([
       cyl(0.44, 0.44, 0.06, 0.03),
@@ -929,9 +908,9 @@
       var woodish = (kind === 'tc' || kind === 'box');
       matCache[k] = new THREE.MeshStandardMaterial({
         map: woodish ? TEX.wood : TEX.metal,
-        color: woodish ? 0xffe0b8 : 0x9aa3ad,
-        roughness: woodish ? .85 : .45, metalness: woodish ? 0 : .65,
-        envMapIntensity: woodish ? .3 : .7
+        color: woodish ? 0xffe0b8 : 0x6f757c,
+        roughness: woodish ? .85 : .58, metalness: woodish ? 0 : .18,
+        envMapIntensity: woodish ? .3 : .3
       });
     }
     return matCache[k];
@@ -987,6 +966,12 @@
   }
 
   function addPiece(p, silent) {
+    // 平地施工范围：超过 31m 地面开始起伏，落上去会陷进土里
+    var ccx = (p.x + 0.5) * CELL, ccz = (p.z + 0.5) * CELL;
+    if (Math.hypot(ccx, ccz) > 31.5) {
+      if (!silent) toast('超出平地施工范围（半径 31m），往中间挪一点');
+      return null;
+    }
     p.id = state.seq++;
     p.key = keyOf(p);
     if (state.index[p.key]) return null;
@@ -1693,6 +1678,23 @@
     }
   }
 
+  var _routeSig = '', _routeCache = '__none__';
+  function baseSignature() {
+    var a = [];
+    for (var i = 0; i < state.pieces.length; i++) {
+      var p = state.pieces[i];
+      a.push(p.kind.charAt(0) + p.x + ',' + p.z + ',' + p.l + ',' + p.g + ',' + (p.d || 0));
+    }
+    return a.join(';');
+  }
+  function computeRoute() {
+    var sig = baseSignature();
+    if (sig === _routeSig && _routeCache !== '__none__') return _routeCache;
+    var rt = computeRouteRaw();
+    _routeSig = sig; _routeCache = rt;
+    return rt;
+  }
+
   function blastCost(piece, byTime) {
     if (!piece) return null;
     var gi = piece.g < 0 ? 1 : piece.g;
@@ -1740,7 +1742,7 @@
     return { cost: total, breaks: list };
   }
 
-  function computeRoute() {
+  function computeRouteRaw() {
     var bp = state.pieces.filter(function (p) { return !isDeploy(p.kind); });
     if (!bp.length) { toast('先搭点东西'); return null; }
     var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9, maxL = 0;
@@ -2747,6 +2749,7 @@
     return tt;
   }
   function setTerrain(k) {
+    markDirty();
     var t = TERRAIN.filter(function (x) { return x.k === k; })[0] || TERRAIN[0];
     terrain = t.k;
     groundMat.map = (t.k === 'grass') ? gtex : terrTexOf(t.k);
@@ -3008,6 +3011,7 @@
     return l * H + 0.02;
   }
   function enterWalk() {
+    markDirty();
     if (mode === 'raid') setMode('build');
     clearRouteVisual();
     var bases = state.pieces.filter(function (p) { return p.kind === 'foundation' || p.kind === 'floor'; });
@@ -3058,6 +3062,7 @@
     toast('进屋了：左下摇杆走路，右侧拖动看');
   }
   function exitWalk() {
+    markDirty();
     walk.on = false; walk.stick.x = 0; walk.stick.y = 0;
     camera.fov = 44; camera.updateProjectionMatrix();
     document.body.classList.remove('walking');
@@ -3270,6 +3275,7 @@
     });
   }
   function refreshHud() {
+    markDirty();
     var unstable = state.pieces.filter(function (p) { return !isDeploy(p.kind) && p.support <= 0; }).length;
     var dep = state.pieces.filter(function (p) { return isDeploy(p.kind); }).length;
     var minStab = 100; state.pieces.forEach(function (p) { if (!isDeploy(p.kind) && p.stab != null && p.stab < minStab) minStab = p.stab; });
@@ -3295,6 +3301,7 @@
     return (n / 1000000).toFixed(1) + 'M';
   }
   function refreshCost() {
+    markDirty();
     var t = totalCost();
     $('#kWood').textContent = fmtN(t.wood);
     $('#kStone').textContent = fmtN(t.stone);
@@ -3442,6 +3449,7 @@
     }
   }
   function updateCamera() {
+    markDirty();
     if (walk.on) return;
     placeCamera(false);
     // 太阳阴影跟着看的中心走，近处才有细节
@@ -3463,8 +3471,15 @@
       (k & 2) ? box.max.y : box.min.y,
       (k & 4) ? box.max.z : box.min.z));
     var W = innerWidth, H = innerHeight, aspect = W / Math.max(1, H), ui = uiInsets();
-    var ax0 = ui.lw + 12, ax1 = W - ui.rw - 12, ay0 = 16, ay1 = H - ui.dh - 16;
-    var cx = (ax0 + ax1) / 2, cy = (ay0 + ay1) / 2;
+    var portrait = aspect < 0.72;
+    // 竖屏离得近且压低视角：楼看起来更高，前方空草地少一截
+    if (portrait && pad > 0.9) cam.pitch = 0.33;
+    // 竖屏两侧面板只在上半段，允许画面压到面板下半截下面去，别把房子缩成一小团
+    var ax0 = portrait ? (ui.lw * 0.45 + 8) : (ui.lw + 12);
+    var ax1 = W - (portrait ? (ui.rw * 0.5 + 10) : (ui.rw + 12));
+    var ay0 = 16, ay1 = H - ui.dh - 16;
+    var cx = (ax0 + ax1) / 2;
+    var cy = portrait ? (ay0 + (ay1 - ay0) * 0.64) : (ay0 + ay1) / 2;
     var hx = Math.max(40, (ax1 - ax0) / 2), hy = Math.max(40, (ay1 - ay0) / 2);
     var fill = Math.min(0.94, Math.max(0.5, pad || 0.88));
     cam.ox = cx - W / 2; cam.oy = cy - H / 2;
@@ -3486,7 +3501,7 @@
     }
     // 二分给的是"绝对不裁"的保守解，实际会缩得过远；按 UI 安全区再收紧一档
     // 竖屏两张侧栏吃宽，收得少一点；横屏收得狠一点
-    cam.dist = Math.max(9, hi * (aspect < 0.72 ? 0.92 : 0.80));
+    cam.dist = Math.max(9, hi * (portrait ? 0.80 : 0.80));
     updateCamera();
   }
 
@@ -3763,6 +3778,7 @@
     try { var m = /[?&]q=(low|mid|high)/.exec(location.search); return m ? m[1] : null; } catch (e) { return null; }
   })();
   function setQuality(q) {
+    markDirty();
     if (q !== quality) {
       quality = q;
       renderer.setPixelRatio(q === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, q === 'mid' ? 1.35 : 2));
@@ -4077,7 +4093,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.10.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.11.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
@@ -4132,12 +4148,18 @@
 
   var lastT = performance.now();
   var fpsAcc = 0, fpsFrames = 0, fpsWarm = 3.5;
+  // 按需渲染：没人动、没有推演/碎块/震屏/淡入淡出时不必每帧重画，手机省电省热
+  var dirty = true, lastDraw = 0;
+  function markDirty() { dirty = true; }
+  function fadeBusy() { return false; }
   (function loop(now) {
     requestAnimationFrame(loop);
     var t = (typeof now === 'number') ? now : performance.now();
     var raw = (t - lastT) / 1000;
     var dt = Math.min(0.05, raw);
     lastT = t;
+    var animating = SIM.on || walk.on || FX.length > 0 || shakeT > 0 || fadeBusy();
+    if (!dirty && !animating && (t - lastDraw) < 700) return;
     if (walk.on) walkStep(dt);
     updateFade(dt);
     updateFX(dt);
@@ -4150,6 +4172,7 @@
     }
     tickBoom();
     renderer.render(scene, camera);
+    dirty = false; lastDraw = t;
     // 自适应画质：只看降档，不来回抖（3.5s 预热后开始统计）
     if (fpsWarm > 0) { fpsWarm -= raw; return; }
     fpsAcc += raw; fpsFrames++;
