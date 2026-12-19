@@ -1,8 +1,8 @@
 {
-  "version": "5.5.96",
-  "versionCode": 437,
-  "url": "https://aka.doubaocdn.com/s/LPUtGMO5Zk",
-  "md5": "c20f67de5307f994dc2fea49b300722f",
-  "size": 40366705,
-  "notes": "动效数值对齐 fluidglass 原版，玻璃页扩到 6 卡 3 预设 6 项真实数据"
+  "version": "5.5.97",
+  "versionCode": 438,
+  "url": "https://aka.doubaocdn.com/s/Qm6OD4gXzi",
+  "md5": "64a5f5c025196c4170eac19c8bc924e2",
+  "size": 40366813,
+  "notes": "P0 动效统一：全应用接入 UiMotion，页面切换 340/280，tab 选中回位与栅格 34ms 错峰"
 }

@@ -1,0 +1,5 @@
+APK: IK-5.5.97.apk
+MD5: 64a5f5c025196c4170eac19c8bc924e2
+大小: 40366813 字节（38.50 MB）
+versionCode: 438  versionName: 5.5.97
+覆盖安装保留数据
