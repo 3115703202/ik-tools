@@ -586,6 +586,33 @@
 
   // ---------------- 外景植被 / 岩石（实例化，不拖帧） ----------------
   var propGroup = null;
+  // 草簇贴图/几何（外景与院子共用）
+  var _tuftTex = null, _tuftGeo = null;
+  function tuftTexture() {
+    if (_tuftTex) return _tuftTex;
+    var snowy = terrain === 'snow', beach = terrain === 'beach';
+    var gc = cv(64), gx = gc.getContext('2d');
+    for (var gi = 0; gi < 22; gi++) {
+      var bx0 = 8 + Math.random() * 48, len0 = 22 + Math.random() * 34, lean0 = (Math.random() - .5) * 22;
+      var gcol = snowy ? '210,224,238' : (beach ? '150,138,92' : '96,132,74');
+      gx.strokeStyle = 'rgba(' + gcol + ',' + (.55 + Math.random() * .4).toFixed(2) + ')';
+      gx.lineWidth = 1.2 + Math.random() * 1.6;
+      gx.beginPath(); gx.moveTo(bx0, 64);
+      gx.quadraticCurveTo(bx0 + lean0 * .5, 64 - len0 * .6, bx0 + lean0, 64 - len0); gx.stroke();
+    }
+    var t = new THREE.CanvasTexture(gc);
+    if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    _tuftTex = t;
+    return t;
+  }
+  function tuftGeoPieces() {
+    if (_tuftGeo) return _tuftGeo;
+    var b1 = new THREE.PlaneGeometry(1.2, 1.0); b1.translate(0, .5, 0);
+    var b2 = b1.clone(); b2.rotateY(Math.PI / 2);
+    _tuftGeo = mergeGeos([b1, b2]);
+    return _tuftGeo;
+  }
+
   function buildScatter() {
     if (propGroup) {
       scene.remove(propGroup);
@@ -902,7 +929,7 @@
       var woodish = (kind === 'tc' || kind === 'box');
       matCache[k] = new THREE.MeshStandardMaterial({
         map: woodish ? TEX.wood : TEX.metal,
-        color: woodish ? 0xffe0b8 : 0xd6e2ee,
+        color: woodish ? 0xffe0b8 : 0x9aa3ad,
         roughness: woodish ? .85 : .45, metalness: woodish ? 0 : .65,
         envMapIntensity: woodish ? .3 : .7
       });
@@ -982,6 +1009,7 @@
     state.pieces.push(p);
     state.index[p.key] = p;
     if (!silent) recomputeSupport();
+    if (p.kind === 'foundation' || p.kind === 'floor') scheduleAO();
     return p;
   }
   function removePiece(p, silent) {
@@ -990,6 +1018,7 @@
     delete state.index[p.key];
     if (p.mesh) { scene.remove(p.mesh); p.mesh = null; }
     if (!silent) recomputeSupport();
+    if (p.kind === 'foundation' || p.kind === 'floor') scheduleAO();
   }
   function clearAll() {
     state.pieces.slice().forEach(function (p) { removePiece(p, true); });
@@ -1199,6 +1228,125 @@
       return null;
     }
     return null;
+  }
+
+  // ---------------- 地面对接暗角（墙脚 AO，全基地合成 1 个 draw call） ----------------
+  var aoMesh = null, aoTex = null, aoTimer = 0;
+  function aoTexture() {
+    if (aoTex) return aoTex;
+    var S = 128, c = cv(S), x = c.getContext('2d');
+    x.clearRect(0, 0, S, S);
+    var w = S * 0.30;
+    function edge(x0, y0, x1, y1) {
+      var g = x.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, 'rgba(10,9,7,.62)');
+      g.addColorStop(.45, 'rgba(10,9,7,.22)');
+      g.addColorStop(1, 'rgba(10,9,7,0)');
+      return g;
+    }
+    x.fillStyle = edge(0, 0, w, 0); x.fillRect(0, 0, w, S);
+    x.fillStyle = edge(S, 0, S - w, 0); x.fillRect(S - w, 0, w, S);
+    x.fillStyle = edge(0, 0, 0, w); x.fillRect(0, 0, S, w);
+    x.fillStyle = edge(0, S, 0, S - w); x.fillRect(0, S - w, S, w);
+    aoTex = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) aoTex.colorSpace = THREE.SRGBColorSpace;
+    aoTex.anisotropy = 4;
+    return aoTex;
+  }
+  function rebuildAO() {
+    if (aoMesh) { scene.remove(aoMesh); aoMesh.geometry.dispose(); aoMesh = null; }
+    var tiles = state.pieces.filter(function (q) { return q.kind === 'foundation' || q.kind === 'floor'; });
+    if (!tiles.length || tiles.length > 420) return;
+    var n = tiles.length, pos = new Float32Array(n * 12), uv = new Float32Array(n * 8), idx = new Uint16Array(n * 6);
+    var half = CELL / 2 + 0.01;
+    for (var i = 0; i < n; i++) {
+      var q = tiles[i];
+      var cx2 = q.x * CELL + CELL / 2, cz2 = q.z * CELL + CELL / 2;
+      var y = (q.kind === 'foundation' ? q.l * H + 0.302 : q.l * H + 0.078);
+      var b = i * 12;
+      pos[b] = cx2 - half; pos[b + 1] = y; pos[b + 2] = cz2 - half;
+      pos[b + 3] = cx2 + half; pos[b + 4] = y; pos[b + 5] = cz2 - half;
+      pos[b + 6] = cx2 + half; pos[b + 7] = y; pos[b + 8] = cz2 + half;
+      pos[b + 9] = cx2 - half; pos[b + 10] = y; pos[b + 11] = cz2 + half;
+      var u = i * 8;
+      uv[u] = 0; uv[u + 1] = 0; uv[u + 2] = 1; uv[u + 3] = 0;
+      uv[u + 4] = 1; uv[u + 5] = 1; uv[u + 6] = 0; uv[u + 7] = 1;
+      var k = i * 6, v0 = i * 4;
+      idx[k] = v0; idx[k + 1] = v0 + 1; idx[k + 2] = v0 + 2;
+      idx[k + 3] = v0; idx[k + 4] = v0 + 2; idx[k + 5] = v0 + 3;
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.computeVertexNormals();
+    var mat = new THREE.MeshBasicMaterial({
+      map: aoTexture(), transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    });
+    aoMesh = new THREE.Mesh(g, mat);
+    aoMesh.renderOrder = 3;
+    aoMesh.frustumCulled = false;
+    scene.add(aoMesh);
+  }
+  // 墙根落地阴影：沿外露的地基边向外铺一条渐隐暗带，房子不再像浮在草地上
+  var gsMesh = null, gsTex = null;
+  function gsTexture() {
+    if (gsTex) return gsTex;
+    var c = cv(8, 64), x = c.getContext('2d');
+    var g = x.createLinearGradient(0, 0, 0, 64);
+    g.addColorStop(0, 'rgba(8,8,6,.46)');
+    g.addColorStop(.35, 'rgba(8,8,6,.22)');
+    g.addColorStop(1, 'rgba(8,8,6,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 8, 64);
+    gsTex = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) gsTex.colorSpace = THREE.SRGBColorSpace;
+    return gsTex;
+  }
+  function rebuildGroundShadow() {
+    if (gsMesh) { scene.remove(gsMesh); gsMesh.geometry.dispose(); gsMesh = null; }
+    var fs = {}, list = [];
+    state.pieces.forEach(function (q) {
+      if (q.kind !== 'foundation') return;
+      fs[q.x + ',' + q.z + ',' + q.l] = 1; list.push(q);
+    });
+    if (!list.length) return;
+    var W = 1.5, verts = [], uvs = [], ind = [], vi = 0;
+    function strip(x0, z0, x1, z1, nx, nz) {
+      // 内边贴地基边，外边向外推 W
+      var ax = x0, az = z0, bx = x1, bz = z1;
+      var cx2 = x0 + nx * W, cz2 = z0 + nz * W, dx2 = x1 + nx * W, dz2 = z1 + nz * W;
+      verts.push(ax, 0.006, az, bx, 0.006, bz, dx2, 0.006, dz2, cx2, 0.006, cz2);
+      uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
+      ind.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3); vi += 4;
+    }
+    list.forEach(function (q) {
+      var x0 = q.x * CELL, z0 = q.z * CELL, x1 = x0 + CELL, z1 = z0 + CELL;
+      if (!fs[q.x + ',' + (q.z - 1) + ',' + q.l]) strip(x0, z0, x1, z0, 0, -1);
+      if (!fs[q.x + ',' + (q.z + 1) + ',' + q.l]) strip(x0, z1, x1, z1, 0, 1);
+      if (!fs[(q.x - 1) + ',' + q.z + ',' + q.l]) strip(x0, z0, x0, z1, -1, 0);
+      if (!fs[(q.x + 1) + ',' + q.z + ',' + q.l]) strip(x1, z0, x1, z1, 1, 0);
+    });
+    if (!verts.length) return;
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.setIndex(ind);
+    var m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
+      map: gsTexture(), transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    }));
+    m.renderOrder = 2;
+    m.frustumCulled = false;
+    gsMesh = m;
+    scene.add(m);
+  }
+  function scheduleAO() {
+    if (aoTimer) clearTimeout(aoTimer);
+    aoTimer = setTimeout(function () {
+      aoTimer = 0;
+      try { rebuildAO(); rebuildGroundShadow(); } catch (e) { }
+    }, 90);
   }
 
   // ---------------- 幽灵 ----------------
@@ -3314,7 +3462,7 @@
       (k & 1) ? box.max.x : box.min.x,
       (k & 2) ? box.max.y : box.min.y,
       (k & 4) ? box.max.z : box.min.z));
-    var W = innerWidth, H = innerHeight, ui = uiInsets();
+    var W = innerWidth, H = innerHeight, aspect = W / Math.max(1, H), ui = uiInsets();
     var ax0 = ui.lw + 12, ax1 = W - ui.rw - 12, ay0 = 16, ay1 = H - ui.dh - 16;
     var cx = (ax0 + ax1) / 2, cy = (ay0 + ay1) / 2;
     var hx = Math.max(40, (ax1 - ax0) / 2), hy = Math.max(40, (ay1 - ay0) / 2);
@@ -3337,7 +3485,8 @@
       if (overflow(mid) > 1) lo = mid; else hi = mid;
     }
     // 二分给的是"绝对不裁"的保守解，实际会缩得过远；按 UI 安全区再收紧一档
-    cam.dist = Math.max(9, hi * 0.80);
+    // 竖屏两张侧栏吃宽，收得少一点；横屏收得狠一点
+    cam.dist = Math.max(9, hi * (aspect < 0.72 ? 0.92 : 0.80));
     updateCamera();
   }
 
@@ -3470,7 +3619,7 @@
   // ---------------- 启动 ----------------
   buildScatter();
   buildParts(); buildDeploys(); buildTpl(); buildGrades(); buildRaidbar();
-  applySize(); fitCamera(0.86); refreshCost(); refreshHud();
+  applySize(); fitCamera((innerWidth / Math.max(1, innerHeight)) < 0.72 ? 0.96 : 0.86); refreshCost(); refreshHud();
   // 默认演示房：3x3 石屋，双门 + 两窗 + 内隔间 + 半层楼板（开顶方便看内部）
   (function demo() {
     var i, x, z, G = 2;
@@ -3497,6 +3646,15 @@
     addPiece({ kind: 'tc', x: 0, z: 1, l: 0, g: -1, d: 0 }, true);
     addPiece({ kind: 'box', x: 1, z: 0, l: 0, g: -1, d: 0 }, true);
     addPiece({ kind: 'box', x: 1, z: 1, l: 0, g: -1, d: 0 }, true);
+    // 东南角蜂窝：外面再包一层地基和墙，抄家得先破两道
+    var hc = [[3, 0], [3, 1], [3, 2], [3, 3], [2, 3], [1, 3], [0, 3]];
+    hc.forEach(function (c2) { addPiece({ kind: 'foundation', x: c2[0], z: c2[1], l: 0, g: G }, true); });
+    for (z = 0; z <= 3; z++) addPiece({ kind: 'wall', x: 3, z: z, l: 0, g: G, d: 1 }, true);
+    for (x = 0; x <= 3; x++) { if (x === 2) continue; addPiece({ kind: 'wall', x: x, z: 3, l: 0, g: G, d: 2 }, true); }
+    addPiece({ kind: 'wall', x: 3, z: 0, l: 0, g: G, d: 0 }, true);
+    addPiece({ kind: 'wall', x: 0, z: 3, l: 0, g: G, d: 3 }, true);
+    addPiece({ kind: 'turret', x: 2, z: 2, l: 1, g: -1, d: 0 }, true);
+    addPiece({ kind: 'turret', x: 2, z: 0, l: 1, g: -1, d: 0 }, true);
     recomputeSupport();
   })();
   // ---------------- 院子杂物：木箱 / 油桶 / 木板，让基地像有人在住 ----------------
@@ -3542,6 +3700,33 @@
       pl.castShadow = pl.receiveShadow = true;
       g.add(pl);
     }
+    // 机位正前方的近景杂物：手机竖屏下半屏不再是空地
+    crate(cx - 6.4, 0, cz + 7.0, .95, .42);
+    crate(cx - 7.5, 0, cz + 7.9, .8, -.24, woodMat2);
+    barrel(cx + 9.4, cz + 2.6, .95);
+    var frontPl = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.08, 0.36), woodMat2);
+    frontPl.position.set(cx - 8.2, 0.06, cz + 6.1); frontPl.rotation.y = -0.5 + 0.3;
+    frontPl.castShadow = frontPl.receiveShadow = true;
+    g.add(frontPl);
+    // 近景草丛
+    var fgTex = tuftTexture();
+    var fgMat = new THREE.MeshStandardMaterial({
+      map: fgTex, transparent: true, alphaTest: .42, side: THREE.DoubleSide,
+      roughness: 1, metalness: 0, envMapIntensity: .15
+    });
+    var fgGeo = tuftGeoPieces();
+    var fg = new THREE.InstancedMesh(fgGeo, fgMat, 26);
+    var m4b = new THREE.Matrix4(), qb = new THREE.Quaternion(), vb = new THREE.Vector3(), sb = new THREE.Vector3();
+    for (var t2 = 0; t2 < 26; t2++) {
+      var ang2 = 0.55 + Math.random() * 0.9, rr2 = 7.5 + Math.random() * 7;
+      vb.set(cx + Math.cos(ang2) * rr2, terrainY(cx + Math.cos(ang2) * rr2, cz + Math.sin(ang2) * rr2) + 0.01, cz + Math.sin(ang2) * rr2);
+      qb.setFromEuler(new THREE.Euler(0, Math.random() * 6.3, 0));
+      var s4 = .7 + Math.random() * .8; sb.set(s4, s4, s4);
+      m4b.compose(vb, qb, sb); fg.setMatrixAt(t2, m4b);
+    }
+    fg.receiveShadow = true;
+    g.add(fg);
+
     // 散落碎石
     var rubble = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0),
       new THREE.MeshStandardMaterial({ color: 0x6b675e, roughness: .98, flatShading: true }), 10);
@@ -3561,7 +3746,7 @@
   try { buildYard(); } catch (e) { /* 贴图未就绪就跳过 */ }
 
   focusBase();
-  refreshCost(); pushHistory();
+  refreshCost(); pushHistory(); rebuildAO(); rebuildGroundShadow();
 
 
   // ---------------- 画质分级（大基地自动降载） ----------------
@@ -3892,7 +4077,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.9.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.10.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
