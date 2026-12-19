@@ -36,7 +36,7 @@ public class PluginCenterActivity extends BaseActivity {
     private final Map<String, TextView> buttons = new HashMap<>();
     private volatile boolean alive = true;
     private String autoId;
-    private WebView glassStrip;
+    private GlassStrip.Host glassStrip;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private BroadcastReceiver receiver;
     private final Runnable ticker = new Runnable() {
@@ -78,7 +78,7 @@ public class PluginCenterActivity extends BaseActivity {
         // P1-3：插件中心页头下方一条横滑玻璃
         int stripH = Math.round(getResources().getDimension(R.dimen.glass_card_height_strip_page)
                 / getResources().getDisplayMetrics().density);
-        glassStrip = GlassStrip.create(this, stripH, 46);
+        glassStrip = GlassStrip.createHost(this, stripH, 46);
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1,
                 getResources().getDimensionPixelSize(R.dimen.glass_card_height_strip_page) + dp(8));
         glp.topMargin = dp(6);
