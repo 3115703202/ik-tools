@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -19,6 +20,9 @@ import android.widget.Toast;
  *  v3.0 重设计：主题自适应 + 更新日志卡片化时间轴（竖线 + 圆点 + 版本胶囊徽标）。 */
 public class AboutActivity extends BaseActivity {
 
+    /** P1-2：页头下方的横滑玻璃（本页唯一一个 WebView 实例） */
+    private WebView glassStrip;
+
     /** 本软件下载链接（GitHub Pages 官网下载页：他人点开即可下载最新安装包） */
     private static final String DL_URL = "https://3115703202.github.io/ik-tools/";
 
@@ -26,6 +30,12 @@ public class AboutActivity extends BaseActivity {
     private int timelineCount = 0;
     private static final int TIMELINE_MAX = 40;
     private java.io.File lastDiagFile;
+
+    @Override
+    protected void onDestroy() {
+        try { if (glassStrip != null) { glassStrip.destroy(); glassStrip = null; } } catch (Throwable ignored) {}
+        super.onDestroy();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,7 +78,13 @@ public class AboutActivity extends BaseActivity {
         });
         root.addView(ver);
 
-        root.addView(spacer(18));
+        // P1-2：页头下方一条横滑玻璃，显示本机的真实运行数字
+        glassStrip = GlassStrip.create(this, 116, 46);
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, dp(124));
+        glp.topMargin = dp(10);
+        root.addView(glassStrip, glp);
+
+        root.addView(spacer(12));
 
         // ===== 下载链接区块 =====
         root.addView(Tools.sectionTitle(this, "下载本软件"));

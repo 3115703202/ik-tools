@@ -10,6 +10,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
+import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
@@ -36,6 +37,7 @@ public class DesktopActivity extends BaseActivity {
     private LinearLayout recentRow;
     private LinearLayout tabRow;
     private HorizontalScrollView hsTabs;
+    private WebView glassTop;
     private GridLayout grid;
     private LinearLayout emptyBox;
     private TextView emptyTitle;
@@ -48,6 +50,12 @@ public class DesktopActivity extends BaseActivity {
 
     private String category = ALL;
     private String query = "";
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        GlassStrip.refresh(glassTop);
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -65,6 +73,10 @@ public class DesktopActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF0A1018);
         root.setPadding(dp(18), dp(12), dp(18), dp(10));
+
+        // P1-1：首页顶部一条横滑玻璃（原版 fluidglass 直跑，只换业务外壳）
+        glassTop = GlassStrip.create(this, 104, 24);
+        root.addView(glassTop, new LinearLayout.LayoutParams(-1, dp(112)));
 
         root.addView(buildBar(), new LinearLayout.LayoutParams(-1, dp(48)));
         root.addView(buildTabs(), new LinearLayout.LayoutParams(-1, dp(40)));
