@@ -145,8 +145,11 @@ public final class SandboxRuntime {
         // 类加载：parent 挂到 BootClassLoader 链，避免宿主类污染
         File dexOut = new File(dataDir, "dex");
         dexOut.mkdirs();
+        File libDir = new File(dataDir, "lib");
+        extractSo(apk, libDir);
         ClassLoader parent = ClassLoader.getSystemClassLoader().getParent();
-        DexClassLoader loader = new DexClassLoader(apk, dexOut.getAbsolutePath(), null, parent);
+        DexClassLoader loader = new DexClassLoader(apk, dexOut.getAbsolutePath(),
+                libDir.getAbsolutePath(), parent);
 
         Box box = new Box(host.getApplicationContext(), pkg, res, dataDir);
 
@@ -180,6 +183,28 @@ public final class SandboxRuntime {
         return new SandboxEnv(pkg, apk, meta.launch, loader, res, app, box, dataDir);
     }
 
+    /** 把 APK 里当前架构的 .so 解到沙箱目录，让 System.loadLibrary 有机会找到。 */
+    private static void extractSo(String apk, File libDir) {
+        libDir.mkdirs();
+        String abi = android.os.Build.SUPPORTED_ABIS != null && android.os.Build.SUPPORTED_ABIS.length > 0
+                ? android.os.Build.SUPPORTED_ABIS[0] : "arm64-v8a";
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(apk)) {
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> en = z.entries();
+            byte[] buf = new byte[64 * 1024];
+            while (en.hasMoreElements()) {
+                java.util.zip.ZipEntry e = en.nextElement();
+                String n = e.getName();
+                if (!n.startsWith("lib/" + abi + "/") || !n.endsWith(".so")) continue;
+                File out = new File(libDir, n.substring(n.lastIndexOf('/') + 1));
+                try (java.io.InputStream in = z.getInputStream(e);
+                     java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+                    int r;
+                    while ((r = in.read(buf)) > 0) os.write(buf, 0, r);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
     // ================= Instrumentation 接管 =================
 
     static final class SandboxInstr extends Instrumentation {
@@ -195,6 +220,14 @@ public final class SandboxRuntime {
                 if (e == null) throw new InstantiationException("沙箱环境已释放");
                 Activity a = (Activity) e.loader.loadClass(targetClass).newInstance();
                 lastSandboxActivity = a;
+                Intent orig = intent == null ? null : (Intent) intent.getParcelableExtra("orig");
+                if (orig != null) {
+                    try {
+                        java.lang.reflect.Field fi = Activity.class.getDeclaredField("mIntent");
+                        fi.setAccessible(true);
+                        fi.set(a, orig);
+                    } catch (Throwable ignored) {}
+                }
                 return a;
             }
             try {
@@ -209,7 +242,29 @@ public final class SandboxRuntime {
             if (activity == lastSandboxActivity) {
                 try { env.fixActivity(activity); } catch (Throwable ignored) {}
             }
-            base.callActivityOnCreate(activity, icicle);
+            try {
+                base.callActivityOnCreate(activity, icicle);
+            } catch (Throwable t) {
+                fail(activity, t);
+            }
+        }
+
+        @Override
+        public void callActivityOnResume(Activity activity) {
+            try {
+                base.callActivityOnResume(activity);
+            } catch (Throwable t) {
+                fail(activity, t);
+            }
+        }
+
+        private void fail(Activity activity, Throwable t) {
+            try {
+                String msg = t.getClass().getSimpleName() + (t.getMessage() == null ? "" : "：" + t.getMessage());
+                android.widget.Toast.makeText(activity.getApplicationContext(),
+                        "这个页面在沙箱里崩了：" + msg, android.widget.Toast.LENGTH_LONG).show();
+                activity.finish();
+            } catch (Throwable ignored) {}
         }
 
         @Override
@@ -231,6 +286,7 @@ public final class SandboxRuntime {
                     Intent p = new Intent(who, SandboxProxyActivity.class);
                     p.putExtra("pkg", e.pkg);
                     p.putExtra("cls", targetClass);
+                    p.putExtra("orig", new Intent(intent));
                     who.startActivity(p);
                     return true;
                 }

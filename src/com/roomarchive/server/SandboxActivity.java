@@ -27,7 +27,7 @@ public class SandboxActivity extends BaseActivity {
     private static final int REQ_APK = 1201;
 
     private LinearLayout list;
-    private TextView empty;
+    private TextView empty, statTv;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
@@ -79,6 +79,27 @@ public class SandboxActivity extends BaseActivity {
         add.setBackground(Tools.liquidGlassCard(this, 14));
         add.setOnClickListener(v -> pickApk());
         root.addView(add);
+
+        LinearLayout tools = new LinearLayout(this);
+        tools.setGravity(Gravity.CENTER_VERTICAL);
+        tools.setPadding(0, dp(10), 0, 0);
+        statTv = new TextView(this);
+        statTv.setTextSize(11);
+        statTv.setTextColor(Tools.subTextColor(this));
+        tools.addView(statTv, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView fromInstalled = pillMini("从已装应用加");
+        fromInstalled.setOnClickListener(v -> pickInstalled());
+        tools.addView(fromInstalled);
+
+        TextView clearAll = pillMini("清空全部");
+        clearAll.setTextColor(0xFFFF8A80);
+        LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(-2, -2);
+        clp2.leftMargin = dp(8);
+        clearAll.setLayoutParams(clp2);
+        clearAll.setOnClickListener(v -> clearAll());
+        tools.addView(clearAll);
+        root.addView(tools);
 
         empty = new TextView(this);
         empty.setText("沙箱是空的。点上面那个按钮选个 APK 试试。");
@@ -140,6 +161,11 @@ public class SandboxActivity extends BaseActivity {
 
     private void refresh() {
         List<SandboxStore.App> apps = SandboxStore.list(this);
+        long total = 0;
+        for (SandboxStore.App a : apps) total += SandboxStore.dataSize(this, a.pkg);
+        if (statTv != null) {
+            statTv.setText(apps.size() + " 个应用 · 共占 " + String.format("%.1f MB", total / 1048576f));
+        }
         list.removeAllViews();
         empty.setVisibility(apps.isEmpty() ? View.VISIBLE : View.GONE);
         for (SandboxStore.App a : apps) list.addView(row(a));
@@ -174,7 +200,9 @@ public class SandboxActivity extends BaseActivity {
         mid.addView(name);
         TextView meta = new TextView(this);
         meta.setText(a.pkg + " · " + (a.ver.isEmpty() ? "?" : a.ver) + " · "
-                + String.format("%.1f MB", a.size / 1048576f) + " · target " + a.targetSdk);
+                + String.format("%.1f MB", a.size / 1048576f)
+                + "（沙箱占 " + String.format("%.1f MB", SandboxStore.dataSize(this, a.pkg) / 1048576f) + "）"
+                + " · target " + a.targetSdk);
         meta.setTextSize(10.5f);
         meta.setTextColor(Tools.subTextColor(this));
         meta.setPadding(0, dp(3), 0, 0);
@@ -210,6 +238,68 @@ public class SandboxActivity extends BaseActivity {
 
         card.addView(acts);
         return card;
+    }
+
+    private TextView pillMini(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(11.5f);
+        t.setTextColor(Tools.textColor(this));
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(12), dp(6), dp(12), dp(6));
+        t.setBackground(Tools.liquidGlassCard(this, 11));
+        return t;
+    }
+
+    /** 从本机已安装应用里挑一个进沙箱，省得先去文件管理器找 APK。 */
+    private void pickInstalled() {
+        final java.util.List<android.content.pm.ApplicationInfo> apps = new java.util.ArrayList<>();
+        final java.util.List<String> names = new java.util.ArrayList<>();
+        for (android.content.pm.ApplicationInfo ai : getPackageManager().getInstalledApplications(0)) {
+            if (ai.packageName.equals(getPackageName())) continue;
+            if ((ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0) continue;
+            apps.add(ai);
+            names.add(String.valueOf(ai.loadLabel(getPackageManager())) + "\n" + ai.packageName);
+        }
+        if (apps.isEmpty()) {
+            Tools.snackbar(this, "这台机器上没有第三方应用可选", null, null);
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("从已装应用里挑一个进沙箱")
+                .setItems(names.toArray(new String[0]), (d, which) -> importFrom(apps.get(which)))
+                .show();
+    }
+
+    private void importFrom(final android.content.pm.ApplicationInfo ai) {
+        Tools.snackbar(this, "正在拷贝 " + ai.loadLabel(getPackageManager()) + "…", null, null);
+        new Thread(() -> {
+            String err = null;
+            SandboxStore.App app = null;
+            try {
+                app = SandboxStore.importInstalled(this, ai.sourceDir);
+            } catch (Throwable t) {
+                err = t.getMessage() == null ? t.toString() : t.getMessage();
+            }
+            final String e = err;
+            final SandboxStore.App a = app;
+            ui.post(() -> {
+                Tools.snackbar(this, e != null ? "导入失败：" + e : "已装进沙箱：" + a.label, null, null);
+                refresh();
+            });
+        }, "sandbox-import").start();
+    }
+
+    private void clearAll() {
+        new AlertDialog.Builder(this)
+                .setTitle("清空全部沙箱应用？")
+                .setMessage("沙箱里的 APK 和它们的数据会一起删掉，系统里本来就没装过。")
+                .setPositiveButton("清空", (d, w) -> {
+                    for (SandboxStore.App a : SandboxStore.list(this)) SandboxStore.delete(this, a.pkg);
+                    refresh();
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
     private TextView pill(String text) {
