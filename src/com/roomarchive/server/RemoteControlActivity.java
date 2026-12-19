@@ -61,6 +61,8 @@ public class RemoteControlActivity extends BaseActivity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
 
     private EditText hostIn, portIn;
+    private LinearLayout connectCard, tipRowView;
+    private int mode = 0;
     private TextView stateTv, hintTv, fpsTv, recordTv, overlayTv;
     private ImageView screenView;
     private FrameLayout screenBox;
@@ -87,12 +89,39 @@ public class RemoteControlActivity extends BaseActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         P0.attach(this, "手机控手机");
+        mode = getIntent().getIntExtra("mode", 0);
         setContentView(buildUi());
         SharedPreferences sp = getSharedPreferences(PREF, Context.MODE_PRIVATE);
         hostIn.setText(sp.getString("host", ""));
         portIn.setText(sp.getString("port", "5555"));
         intervalMs = sp.getInt("interval", 260);
         sampleSize = sp.getInt("sample", 1);
+        applyMode();
+    }
+
+    /** 按入口页选的模式调初始值和提示，少让用户自己猜。 */
+    private void applyMode() {
+        stateTv.setOnClickListener(v -> {
+            if (adb.isReady()) {
+                new AlertDialog.Builder(this).setTitle("断开连接？")
+                        .setPositiveButton("断开", (d, w) -> disconnect())
+                        .setNegativeButton("继续用", null).show();
+            }
+        });
+        if (mode == 3) {
+            hostIn.setText("127.0.0.1");
+            portIn.setText("5555");
+            hintTv.setText("数据线模式：先在电脑上跑 adb forward tcp:5555 tcp:5555，再点连接");
+        } else if (mode == 2) {
+            hintTv.setText("无线调试模式：对方在开发者选项开「无线调试」，把 IP 和端口填上面；11 以上要配对码（在这台配对一次）");
+        } else if (mode == 1) {
+            hintTv.setText("对方 IK 开「被控端」会直接显示 IP:5555，照抄填上面；第一次连要在那台点允许");
+        }
+    }
+
+    private void collapsePanel(boolean hidden) {
+        if (connectCard != null) connectCard.setVisibility(hidden ? View.GONE : View.VISIBLE);
+        if (tipRowView != null) tipRowView.setVisibility(hidden ? View.GONE : View.VISIBLE);
     }
 
     // ================= UI =================
@@ -158,6 +187,7 @@ public class RemoteControlActivity extends BaseActivity {
             if (adb.isReady()) { disconnect(); } else { doConnect(); }
         });
         card.addView(connBtn);
+        connectCard = card;
         root.addView(card, lp(-1, -2, 0, 8, 0, 0));
 
         // 扫描 / 保存提示行
@@ -171,6 +201,7 @@ public class RemoteControlActivity extends BaseActivity {
         TextView scan = pillBtn("扫局域网", 0x9922D3EE);
         scan.setOnClickListener(v -> scanLan());
         tipRow.addView(scan);
+        tipRowView = tipRow;
         root.addView(tipRow, lp(-1, -2, 0, 6, 0, 6));
 
         // 镜像区
@@ -288,7 +319,8 @@ public class RemoteControlActivity extends BaseActivity {
         adb.connect(this, host, fport, (state, msg) -> ui.post(() -> {
             if ("ready".equals(state)) {
                 setState("已连接", 0x3310B981);
-                hintTv.setText("已连上，开始取画面…");
+                collapsePanel(true);
+                overlayTv.setText("正在取第一帧…");
                 startMirror();
                 queryDevice();
                 openInputChannel(hostIn.getText().toString().trim(), fport);
@@ -341,6 +373,9 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void disconnect() {
+        collapsePanel(false);
+        overlayTv.setText("已断开。改地址或换台手机再连。");
+        fpsTv.setText("");
         stopMirror();
         inputAdb.close();
         adb.close();

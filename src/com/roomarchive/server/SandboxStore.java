@@ -36,7 +36,7 @@ public final class SandboxStore {
         public Bitmap icon;
 
         public String why() {
-            if (nativeLib) return "带 native 库（.so），第一版沙箱不跑";
+            if (nativeLib) return "带 native 库，已自动解压试试；多数能加载，失败会提示";
             if (multiProc) return "需要多进程，第一版沙箱不跑";
             if (targetSdk > 30) return "targetSdk " + targetSdk + "，高版本限制多，可能起不来";
             return "";
@@ -113,6 +113,22 @@ public final class SandboxStore {
             int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
         }
+        return finishImport(c, tmp);
+    }
+
+    /** 从本机已安装应用里挑一个，把它的 APK 拷进沙箱。 */
+    public static App importInstalled(Context c, String apkPath) throws Exception {
+        File tmp = new File(c.getCacheDir(), "sandbox_import.apk");
+        try (InputStream in = new java.io.FileInputStream(apkPath);
+             OutputStream out = new FileOutputStream(tmp)) {
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        }
+        return finishImport(c, tmp);
+    }
+
+    private static App finishImport(Context c, File tmp) throws Exception {
         App parsed = parse(c, tmp.getAbsolutePath());
         if (parsed == null) { tmp.delete(); throw new Exception("不是有效 APK，或解析失败"); }
 
@@ -285,6 +301,20 @@ public final class SandboxStore {
         d.setBounds(0, 0, bw, bh);
         d.draw(cv);
         return bmp;
+    }
+
+    /** 沙箱里这个应用占了多大（含解出来的 so 和它自己的数据）。 */
+    public static long dataSize(Context c, String pkg) {
+        return sizeOf(dirOf(c, pkg));
+    }
+
+    private static long sizeOf(File f) {
+        if (f == null || !f.exists()) return 0;
+        if (f.isFile()) return f.length();
+        long n = 0;
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) n += sizeOf(k);
+        return n;
     }
 
     public static void delete(Context c, String pkg) {

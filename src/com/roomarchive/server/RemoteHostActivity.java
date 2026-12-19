@@ -159,7 +159,7 @@ public class RemoteHostActivity extends BaseActivity {
         help.setTextColor(Tools.subTextColor(this));
         help.setLineSpacing(dp(4), 1f);
         help.setPadding(dp(6), dp(8), dp(6), 0);
-        help.setText("怎么被控：\n"
+        help.setText("对方不用装 IK，填上面这个地址就能连。\n\n怎么被控：\n"
                 + "① 这台打开「无线调试」（Android 11+），点「使用配对码配对设备」，把配对码和 IP:配对端口给主控端；\n"
                 + "② 配对成功后，主控端填上面这个 IP:5555 连接，这台会弹「允许 USB 调试吗」，勾「始终允许」再点允许；\n"
                 + "③ 之后主控端就能投屏、点屏幕、传文件、装包。\n\n"
