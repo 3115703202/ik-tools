@@ -1,11 +1,11 @@
 {
-  "version": "v5.5.93",
-  "versionCode": 434,
-  "apkUrl": "https://aka.doubaocdn.com/s/oENHYTARtj",
-  "md5": "94921aefe5a41e2ee8c060729400ab98",
-  "size": 40339605,
-  "note": "5.5.93 手机控手机：投屏改 H.264 视频流硬解（20fps 上下，断流/不支持自动退回逐帧），实时显示帧率码率，画质可切 6/4/2.5 Mbps；虚拟机支持一键在桌面建图标，点图标免安装直接打开。",
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.93.txt",
+  "version": "v5.5.94",
+  "versionCode": 435,
+  "apkUrl": "https://aka.doubaocdn.com/s/wVZ5Jxrloe",
+  "md5": "46c071d316f90cbf588c564b8ee85171",
+  "size": 40353137,
+  "note": "5.5.94 玻璃实验室：fluidglass-ui 流体玻璃材质移植为 Java 版（20 项材质要点齐全），3 张 144dp 指标卡三档配色、可按压推开液体；DawnUI 8 个交互重写为原生控件（融合水滴/橡皮搜索/翘板开关/柱状淡入/吸附网格/花开开关/液体高度计/粘滞按钮）。",
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.94.txt",
   "source": "https://github.com/3115703202/ik-tools",
   "site": "https://3115703202.github.io/ik-tools/",
   "pluginsManifest": "https://3115703202.github.io/ik-tools/plugins.json",
@@ -91,9 +91,9 @@
       "version": "1.12.0"
     }
   ],
-  "report": "https://3115703202.github.io/ik-tools/IK-5.5.93-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.93.txt",
-  "full": "https://aka.doubaocdn.com/s/ykJMvVVtyu",
+  "report": "https://3115703202.github.io/ik-tools/IK-5.5.94-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.94.txt",
+  "full": "https://aka.doubaocdn.com/s/zdkD9ENyUV",
   "updated": "2026-12-20",
-  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.93/IK-5.5.93.apk"
+  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.94/IK-5.5.94.apk"
 }
