@@ -1,8 +1,8 @@
 {
-  "version": "5.5.98",
-  "versionCode": 439,
-  "url": "https://aka.doubaocdn.com/s/ZjKmqLQ2VS",
-  "md5": "9188fafe6c0eeee799f687300a89d8fa",
-  "size": 40368653,
-  "notes": "P1 玻璃上「面」：首页 / 关于 / 插件中心三处横滑玻璃条，原版直跑只注入外壳，六项数字统一口径，切后台停引擎"
+  "version": "5.5.99",
+  "versionCode": 440,
+  "url": "https://aka.doubaocdn.com/s/a8Uv2MUKMl",
+  "md5": "81c57728c0bbac0d51abf33595cca8ef",
+  "size": 40369257,
+  "notes": "P2 设计令牌落地：玻璃三色/材质/几何收进 colors.xml + dimens.xml + UiTokens，条带圆角/间距/字号与三处高度改为引用资源"
 }

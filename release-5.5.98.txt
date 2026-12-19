@@ -20,3 +20,6 @@ APK 40368653 B
 MD5 9188fafe6c0eeee799f687300a89d8fa
 签名 SHA-256 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
 覆盖安装保留数据。
+
+完整包（源码+APK，144 MB）
+https://aka.doubaocdn.com/s/PQrmdVoX3o
