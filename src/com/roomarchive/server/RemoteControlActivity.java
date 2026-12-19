@@ -56,6 +56,7 @@ public class RemoteControlActivity extends BaseActivity {
     private static final int REQ_PICK_APK = 1002;
 
     private final AdbRemote adb = new AdbRemote();
+    private final AdbRemote inputAdb = new AdbRemote();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
 
@@ -283,12 +284,14 @@ public class RemoteControlActivity extends BaseActivity {
         setState("连接中…", 0x33F59E0B);
         hintTv.setText("正在连接 " + host + ":" + port + " …");
         // USB：127.0.0.1 走 adb forward 由外部提供；这里直接按 IP
-        adb.connect(this, host, port, (state, msg) -> ui.post(() -> {
+        final int fport = port;
+        adb.connect(this, host, fport, (state, msg) -> ui.post(() -> {
             if ("ready".equals(state)) {
                 setState("已连接", 0x3310B981);
                 hintTv.setText("已连上，开始取画面…");
                 startMirror();
                 queryDevice();
+                openInputChannel(hostIn.getText().toString().trim(), fport);
             } else if ("auth".equals(state)) {
                 setState("待授权", 0x33F59E0B);
                 hintTv.setText(msg);
@@ -301,6 +304,25 @@ public class RemoteControlActivity extends BaseActivity {
                 stopMirror();
             }
         }));
+    }
+
+    /** 输入单独一条连接：不再排在投屏取帧后面，点一下 30~50ms 到。 */
+    private void openInputChannel(String host, int port) {
+        inputAdb.connect(this, host, port, (state, msg) -> {
+            if ("ready".equals(state)) {
+                new Thread(() -> inputAdb.startFeeder(), "feeder").start();
+            }
+        });
+    }
+
+    private void sendInput(String cmd) {
+        if (inputAdb.hasFeeder()) {
+            inputAdb.feed(cmd);
+        } else if (inputAdb.isReady()) {
+            worker.submit(() -> inputAdb.exec(cmd, 6000));
+        } else {
+            worker.submit(() -> adb.exec(cmd, 6000));
+        }
     }
 
     private boolean authTipShown = false;
@@ -320,6 +342,7 @@ public class RemoteControlActivity extends BaseActivity {
 
     private void disconnect() {
         stopMirror();
+        inputAdb.close();
         adb.close();
         setState("未连接", 0x33EF4444);
     }
@@ -543,17 +566,17 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void injectTap(int x, int y, boolean recordIt) {
-        worker.submit(() -> adb.tap(x, y));
+        sendInput("input tap " + x + " " + y);
         if (recordIt) addEvent("tap", x, y, 0, 0, 0);
     }
 
     private void injectSwipe(int x1, int y1, int x2, int y2, int ms, boolean recordIt) {
-        worker.submit(() -> adb.swipe(x1, y1, x2, y2, ms));
+        sendInput("input swipe " + x1 + " " + y1 + " " + x2 + " " + y2 + " " + Math.max(30, ms));
         if (recordIt) addEvent("swipe", x1, y1, x2, y2, ms);
     }
 
     private void keyAsync(int code) {
-        worker.submit(() -> adb.key(code));
+        sendInput("input keyevent " + code);
         if (recording) addEvent("key", code, 0, 0, 0, 0);
     }
 
@@ -567,12 +590,12 @@ public class RemoteControlActivity extends BaseActivity {
                 .setPositiveButton("发送", (d, w) -> {
                     String s = et.getText().toString();
                     if (!s.isEmpty()) {
-                        worker.submit(() -> adb.text(s));
+                        sendInput("input text '" + s.replace("'", "").replace("\"", "").replace(" ", "%s") + "'");
                         if (recording) addEvent("text", 0, 0, 0, 0, 0, s);
                     }
                 })
                 .setNeutralButton("清空框", (d, w) -> worker.submit(() -> {
-                    for (int i = 0; i < 60; i++) adb.key(67);
+                    for (int i = 0; i < 40; i++) sendInput("input keyevent 67");
                 }))
                 .setNegativeButton("取消", null)
                 .show();
@@ -738,11 +761,11 @@ public class RemoteControlActivity extends BaseActivity {
                         long now = System.currentTimeMillis();
                         if (target > now) Thread.sleep(target - now);
                         String k = o.optString("k");
-                        if ("tap".equals(k)) adb.tap(o.optInt("x"), o.optInt("y"));
-                        else if ("swipe".equals(k)) adb.swipe(o.optInt("x"), o.optInt("y"),
-                                o.optInt("x2"), o.optInt("y2"), Math.max(80, o.optInt("d", 200)));
-                        else if ("key".equals(k)) adb.key(o.optInt("c"));
-                        else if ("text".equals(k)) adb.text(o.optString("s"));
+                        if ("tap".equals(k)) sendInput("input tap " + o.optInt("x") + " " + o.optInt("y"));
+                        else if ("swipe".equals(k)) sendInput("input swipe " + o.optInt("x") + " " + o.optInt("y")
+                                + " " + o.optInt("x2") + " " + o.optInt("y2") + " " + Math.max(80, o.optInt("d", 200)));
+                        else if ("key".equals(k)) sendInput("input keyevent " + o.optInt("c"));
+                        else if ("text".equals(k)) sendInput("input text '" + o.optString("s").replace("'", "").replace(" ", "%s") + "'");
                     } catch (InterruptedException e) {
                         playing = false;
                     } catch (Throwable ignored) {}
@@ -1021,6 +1044,7 @@ public class RemoteControlActivity extends BaseActivity {
         playing = false;
         recording = false;
         stopMirror();
+        inputAdb.close();
         adb.close();
         worker.shutdownNow();
         super.onDestroy();

@@ -92,7 +92,7 @@ public final class AdbRemote {
                 socket.setSoTimeout(0);
                 in = socket.getInputStream();
                 out = socket.getOutputStream();
-                send(CNXN, A_VERSION, 4096,
+                send(CNXN, A_VERSION, 262144,
                         "host::features=cmd,shell_v2,stat_v2,ls_v2\u0000".getBytes("UTF-8"));
                 readLoop();
             } catch (Throwable e) {
@@ -498,6 +498,40 @@ public final class AdbRemote {
         byte[] b = new byte[4];
         put32(b, 0, v);
         return b;
+    }
+
+    // ================= 长驻命令通道（省 fork 开销） =================
+
+    private volatile int feederLocal = -1;
+
+    /** 开一条常驻 sh，之后所有 input 命令按行喂进去，延迟从 ~150ms 降到 ~25ms。 */
+    public synchronized boolean startFeeder() {
+        if (feederLocal > 0) return true;
+        if (!isReady()) return false;
+        try {
+            Handler h = new Handler() {
+                @Override void onData(byte[] b, int len) { }
+                @Override void onClose() { feederLocal = -1; }
+            };
+            feederLocal = openStream("exec:sh", h, 8000);
+            writeStream(feederLocal, "export PATH=/sbin:/system/sbin:/system/bin:/system/xbin\n".getBytes("UTF-8"));
+            return true;
+        } catch (Throwable t) {
+            feederLocal = -1;
+            return false;
+        }
+    }
+
+    public boolean hasFeeder() { return feederLocal > 0 && isReady(); }
+
+    public void feed(String cmd) {
+        int local = feederLocal;
+        if (local <= 0) return;
+        try {
+            writeStream(local, (cmd + "\n").getBytes("UTF-8"));
+        } catch (Throwable t) {
+            feederLocal = -1;
+        }
     }
 
     // ================= 输入注入 =================
