@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P2 设计令牌：尺寸。上游 canonical 卡片是 144dp 高 / 30dp 圆角，条带模式按高度等比缩。 -->
+<resources>
+    <dimen name="glass_card_height">144dp</dimen>
+    <dimen name="glass_card_height_strip_home">104dp</dimen>
+    <dimen name="glass_card_height_strip_page">116dp</dimen>
+    <dimen name="glass_card_radius">30dp</dimen>
+    <dimen name="glass_gap">14dp</dimen>
+    <dimen name="glass_blur">16dp</dimen>
+</resources>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    P2 设计令牌：把上游 fluidglass-ui 的固定值落到资源里，原生侧不再各写各的十六进制。
+    来源：references/fluid-glass-material.css :root 与 docs/DESIGN_SYSTEM.md
+    禁止项（DESIGN_SYSTEM.md 原文）：方形卡片、粗重边框、高频大理石纹、默认折线图。
+-->
+<resources>
+    <!-- 三色：A 主光 / B 次光 / C 底材 -->
+    <color name="glass_a">#FF00E7D2</color>
+    <color name="glass_b">#FF3CC8FF</color>
+    <color name="glass_c">#FF075F68</color>
+
+    <!-- 克莱因蓝预设 -->
+    <color name="glass_klein_a">#FF3158FF</color>
+    <color name="glass_klein_b">#FFFF6531</color>
+    <color name="glass_klein_c">#FF20252E</color>
+
+    <!-- 铬灰预设 -->
+    <color name="glass_chrome_a">#FFEEF2F3</color>
+    <color name="glass_chrome_b">#FF6C7780</color>
+    <color name="glass_chrome_c">#FF11171D</color>
+
+    <!-- 卡面与文字（对应 CSS 变量 surface-opacity / stat-*） -->
+    <color name="glass_surface">#14FFFFFF</color>      <!-- 白 8% -->
+    <color name="glass_edge">#2E99FFED</color>         <!-- 边 18% -->
+    <color name="glass_text">#FFF3FFFB</color>
+    <color name="glass_text_title">#FFD8EEE8</color>
+    <color name="glass_text_muted">#FF8FA9A2</color>
+    <color name="glass_text_eyebrow">#FF82A69D</color>
+
+    <!-- 页面底 -->
+    <color name="glass_page_bg">#FF050706</color>
+</resources>

@@ -79,8 +79,11 @@ public class AboutActivity extends BaseActivity {
         root.addView(ver);
 
         // P1-2：页头下方一条横滑玻璃，显示本机的真实运行数字
-        glassStrip = GlassStrip.create(this, 116, 46);
-        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, dp(124));
+        int stripH = Math.round(getResources().getDimension(R.dimen.glass_card_height_strip_page)
+                / getResources().getDisplayMetrics().density);
+        glassStrip = GlassStrip.create(this, stripH, 46);
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1,
+                getResources().getDimensionPixelSize(R.dimen.glass_card_height_strip_page) + dp(8));
         glp.topMargin = dp(10);
         root.addView(glassStrip, glp);
 

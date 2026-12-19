@@ -28,7 +28,7 @@ public final class GlassStrip {
 
     /**
      * @param a        宿主页面
-     * @param heightDp 这条玻璃的视觉高度（dp），卡片高度也跟着它走
+     * @param heightDp 这条玻璃的视觉高度（dp），卡片高度也跟着它走；取值见 res/values/dimens.xml 的 glass_card_height_strip_*
      * @param cardPct  每张卡占视口的百分比，横屏首页给 22，竖屏给 42
      */
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -65,17 +65,17 @@ public final class GlassStrip {
     /** 注入适配层 + 真实数字。只动业务外壳（布局、隐藏按钮），不碰材质参数。 */
     public static void inject(WebView w, int heightDp, int cardPct) {
         if (w == null) return;
-        String css = ":root{--fg-card-height:var(--ik-h,104px);--fg-card-radius:20px}"
+        String css = ":root{--fg-card-height:var(--ik-h,104px);--fg-card-radius:" + UiTokens.stripRadius(heightDp) + "px}"
                 + "html,body{background:transparent!important;overflow:hidden!important}"
                 + ".fg-shell{display:block!important;padding:0!important;margin:0!important;max-width:none!important;min-height:0!important;height:auto!important}"
                 + ".fg-toolbar{display:none!important}"
-                + ".fg-grid{display:flex!important;grid-template-columns:none!important;gap:10px!important;"
+                + ".fg-grid{display:flex!important;grid-template-columns:none!important;gap:" + UiTokens.STRIP_GAP + "px!important;"
                 + "overflow-x:auto!important;overflow-y:hidden!important;max-width:none!important;width:100%!important;"
                 + "padding:2px 0 6px!important;scroll-snap-type:x mandatory}"
                 + ".fg-grid::-webkit-scrollbar{display:none}"
                 + ".fg-card{flex:0 0 var(--ik-card,60%)!important;height:var(--fg-card-height)!important;min-height:0!important;scroll-snap-align:center}"
                 + ".fg-content{padding:12px 14px 12px 16px!important}"
-                + ".fg-value{font-size:calc(var(--ik-h,104px)*0.30)!important;line-height:1!important}"+ ".ik-row{white-space:nowrap!important;overflow:hidden!important;max-width:100%!important}"+ ".fg-unit{position:absolute!important;top:11px!important;right:12px!important;bottom:auto!important;margin:0!important;font-size:9px!important;line-height:1!important;opacity:.55}"
+                + ".fg-value{font-size:calc(var(--ik-h,104px)*" + UiTokens.VALUE_FONT_RATIO + ")!important;line-height:1!important}"+ ".ik-row{white-space:nowrap!important;overflow:hidden!important;max-width:100%!important}"+ ".fg-unit{position:absolute!important;top:11px!important;right:12px!important;bottom:auto!important;margin:0!important;font-size:9px!important;line-height:1!important;opacity:.55}"
                 + ".fg-title{font-size:13px!important;margin-bottom:3px!important}"
                 + ".fg-eyebrow{font-size:9px!important;margin-bottom:2px!important}"
                 + ".fg-change{display:none!important}";
