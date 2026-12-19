@@ -2082,7 +2082,7 @@
         x.beginPath(); x.moveTo(0, y0); x.lineTo(S, y0 + Math.random() * 5 - 2); x.stroke();
       }
     }
-    var tt = tex(c); tt.repeat.set(100, 100);
+    var tt = tex(c); tt.repeat.set(34, 34);
     terrTex[k] = tt;
     return tt;
   }
@@ -2097,11 +2097,13 @@
     if (waterPlane) { scene.remove(waterPlane); waterPlane.geometry.dispose(); waterPlane = null; }
     if (t.water) {
       var wm = new THREE.MeshStandardMaterial({ color: 0x1d4f6b, roughness: .18, metalness: .35, transparent: true, opacity: 0.82 });
-      waterPlane = new THREE.Mesh(new THREE.PlaneGeometry(420, 170), wm);
+      waterPlane = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), wm);
       waterPlane.rotation.x = -Math.PI / 2;
-      waterPlane.position.set(0, 0.002, 150);
+      waterPlane.position.set(0, -0.03, 0);
       scene.add(waterPlane);
     }
+    ground.scale.setScalar(t.water ? 0.17 : 1);
+    grid.visible = !t.water;
     if (rockGroup) { scene.remove(rockGroup); rockGroup = null; }
     if (t.rocks) {
       rockGroup = new THREE.Group();
