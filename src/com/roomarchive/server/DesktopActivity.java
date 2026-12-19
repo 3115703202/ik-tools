@@ -75,8 +75,11 @@ public class DesktopActivity extends BaseActivity {
         root.setPadding(dp(18), dp(12), dp(18), dp(10));
 
         // P1-1：首页顶部一条横滑玻璃（原版 fluidglass 直跑，只换业务外壳）
-        glassTop = GlassStrip.create(this, 104, 24);
-        root.addView(glassTop, new LinearLayout.LayoutParams(-1, dp(112)));
+        int stripHome = Math.round(getResources().getDimension(R.dimen.glass_card_height_strip_home)
+                / getResources().getDisplayMetrics().density);
+        glassTop = GlassStrip.create(this, stripHome, 24);
+        root.addView(glassTop, new LinearLayout.LayoutParams(-1,
+                getResources().getDimensionPixelSize(R.dimen.glass_card_height_strip_home) + dp(8)));
 
         root.addView(buildBar(), new LinearLayout.LayoutParams(-1, dp(48)));
         root.addView(buildTabs(), new LinearLayout.LayoutParams(-1, dp(40)));
