@@ -1,0 +1,291 @@
+package com.roomarchive.server;
+
+import android.app.Activity;
+import android.app.Application;
+import android.app.Instrumentation;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.res.AssetManager;
+import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.os.Bundle;
+import android.os.IBinder;
+import android.util.DisplayMetrics;
+import android.view.ContextThemeWrapper;
+
+import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+
+import dalvik.system.DexClassLoader;
+
+/**
+ * 沙箱运行时：一套 APK 的 ClassLoader / Resources / Application / 假 Context，
+ * 再把宿主 ActivityThread 的 Instrumentation 换掉，让桩 Activity 真正变成目标 Activity。
+ *
+ * 第一版定位：单进程、单栈、无 native 的普通 APK 先跑通；跑不了的要报原因，不白屏。
+ */
+public final class SandboxRuntime {
+
+    private static volatile SandboxEnv env;
+    private static volatile String targetClass = "";
+    private static volatile Instrumentation original;
+    private static volatile Activity lastSandboxActivity;
+
+    // ================= 环境 =================
+
+    public static final class SandboxEnv {
+        public final String pkg;
+        public final String apk;
+        public final String launch;
+        public final ClassLoader loader;
+        public final Resources res;
+        public final Application app;
+        public final Context ctx;
+        private final File dataDir;
+
+        private SandboxEnv(String pkg, String apk, String launch, ClassLoader loader,
+                           Resources res, Application app, Context ctx, File dataDir) {
+            this.pkg = pkg; this.apk = apk; this.launch = launch;
+            this.loader = loader; this.res = res; this.app = app; this.ctx = ctx;
+            this.dataDir = dataDir;
+        }
+
+        void fixActivity(Activity a) {
+            try {
+                Field f = ContextThemeWrapper.class.getDeclaredField("mResources");
+                f.setAccessible(true);
+                f.set(a, res);
+            } catch (Throwable ignored) {}
+            try {
+                Field f = ContextWrapper.class.getDeclaredField("mBase");
+                f.setAccessible(true);
+                Object base = f.get(a);
+                if (base != null) {
+                    Field r = base.getClass().getDeclaredField("mResources");
+                    r.setAccessible(true);
+                    r.set(base, res);
+                }
+            } catch (Throwable ignored) {}
+            try {
+                Field f = Activity.class.getDeclaredField("mApplication");
+                f.setAccessible(true);
+                f.set(a, app);
+            } catch (Throwable ignored) {}
+        }
+
+        File data() { return dataDir; }
+    }
+
+    /** 假 Context：包名、资源、目录全指向沙箱，系统里查不到这个应用。 */
+    static final class Box extends ContextWrapper {
+        private final String pkg;
+        private final Resources res;
+        private final File data;
+
+        Box(Context base, String pkg, Resources res, File data) {
+            super(base);
+            this.pkg = pkg; this.res = res; this.data = data;
+        }
+
+        @Override public String getPackageName() { return pkg; }
+        @Override public String getOpPackageName() { return pkg; }
+        @Override public Resources getResources() { return res; }
+        @Override public AssetManager getAssets() { return res.getAssets(); }
+        @Override public Context getApplicationContext() { return this; }
+
+        @Override public File getFilesDir() { return mk("files"); }
+        @Override public File getCacheDir() { return mk("cache"); }
+        @Override public File getNoBackupFilesDir() { return mk("nobackup"); }
+        @Override public File getDir(String name, int mode) { return mk("app_" + name); }
+        @Override public File getDatabasePath(String name) { return new File(mk("databases"), name); }
+        @Override public File getExternalFilesDir(String type) {
+            File f = new File(data, "external" + (type == null ? "" : "/" + type));
+            f.mkdirs();
+            return f;
+        }
+        @Override public File getExternalCacheDir() {
+            File f = new File(data, "external_cache");
+            f.mkdirs();
+            return f;
+        }
+
+        private File mk(String name) {
+            File f = new File(data, name);
+            if (!f.exists()) f.mkdirs();
+            return f;
+        }
+    }
+
+    public static SandboxEnv env() { return env; }
+
+    /** 建环境：资源、ClassLoader、Application 一次性装好。 */
+    public static SandboxEnv create(Context host, String pkg) throws Exception {
+        SandboxStore.App meta = SandboxStore.get(host, pkg);
+        if (meta == null) throw new Exception("沙箱里没有 " + pkg);
+        String apk = meta.apk;
+
+        File dataDir = new File(SandboxStore.dirOf(host, pkg), "data");
+        dataDir.mkdirs();
+
+        // 资源
+        AssetManager am = AssetManager.class.getConstructor().newInstance();
+        Method addPath = AssetManager.class.getMethod("addAssetPath", String.class);
+        Object cookie = addPath.invoke(am, apk);
+        if (cookie instanceof Integer && ((Integer) cookie) == 0) throw new Exception("APK 资源挂载失败");
+        DisplayMetrics dm = host.getResources().getDisplayMetrics();
+        Configuration cfg = new Configuration(host.getResources().getConfiguration());
+        Resources res = new Resources(am, dm, cfg);
+
+        // 类加载：parent 挂到 BootClassLoader 链，避免宿主类污染
+        File dexOut = new File(dataDir, "dex");
+        dexOut.mkdirs();
+        ClassLoader parent = ClassLoader.getSystemClassLoader().getParent();
+        DexClassLoader loader = new DexClassLoader(apk, dexOut.getAbsolutePath(), null, parent);
+
+        Box box = new Box(host.getApplicationContext(), pkg, res, dataDir);
+
+        // Application
+        PackageInfo pi = host.getPackageManager().getPackageArchiveInfo(apk,
+                PackageManager.GET_ACTIVITIES | PackageManager.GET_SERVICES);
+        ApplicationInfo ai = pi == null ? null : pi.applicationInfo;
+        if (ai != null) {
+            ai.sourceDir = apk;
+            ai.publicSourceDir = apk;
+        }
+        Application app;
+        String appCls = ai == null ? null : ai.className;
+        if (appCls != null && !appCls.isEmpty() && !"android.app.Application".equals(appCls)) {
+            app = (Application) loader.loadClass(appCls).newInstance();
+        } else {
+            app = new Application();
+        }
+        try {
+            Method attach = Application.class.getDeclaredMethod("attach", Context.class);
+            attach.setAccessible(true);
+            attach.invoke(app, box);
+        } catch (Throwable t) {
+            throw new Exception("Application 初始化失败：" + t);
+        }
+        try {
+            app.onCreate();
+        } catch (Throwable t) {
+            throw new Exception("Application.onCreate 崩了（这个 APK 第一版跑不了）：" + t);
+        }
+        return new SandboxEnv(pkg, apk, meta.launch, loader, res, app, box, dataDir);
+    }
+
+    // ================= Instrumentation 接管 =================
+
+    static final class SandboxInstr extends Instrumentation {
+        final Instrumentation base;
+
+        SandboxInstr(Instrumentation base) { this.base = base; }
+
+        @Override
+        public Activity newActivity(ClassLoader cl, String className, Intent intent)
+                throws InstantiationException, IllegalAccessException, ClassNotFoundException {
+            if (SandboxProxyActivity.class.getName().equals(className)) {
+                SandboxEnv e = env;
+                if (e == null) throw new InstantiationException("沙箱环境已释放");
+                Activity a = (Activity) e.loader.loadClass(targetClass).newInstance();
+                lastSandboxActivity = a;
+                return a;
+            }
+            try {
+                return base.newActivity(cl, className, intent);
+            } catch (Throwable t) {
+                return super.newActivity(cl, className, intent);
+            }
+        }
+
+        @Override
+        public void callActivityOnCreate(Activity activity, Bundle icicle) {
+            if (activity == lastSandboxActivity) {
+                try { env.fixActivity(activity); } catch (Throwable ignored) {}
+            }
+            base.callActivityOnCreate(activity, icicle);
+        }
+
+        @Override
+        public void callActivityOnDestroy(Activity activity) {
+            try { base.callActivityOnDestroy(activity); } catch (Throwable ignored) {}
+            if (activity == lastSandboxActivity) {
+                lastSandboxActivity = null;
+                restore();
+            }
+        }
+
+        public boolean execStartActivity(Context who, IBinder contextThread, IBinder token,
+                                         Activity target, Intent intent, int requestCode, Bundle options) {
+            try {
+                ComponentName cn = intent == null ? null : intent.getComponent();
+                SandboxEnv e = env;
+                if (e != null && cn != null && e.pkg.equals(cn.getPackageName())) {
+                    targetClass = cn.getClassName();
+                    Intent p = new Intent(who, SandboxProxyActivity.class);
+                    p.putExtra("pkg", e.pkg);
+                    p.putExtra("cls", targetClass);
+                    who.startActivity(p);
+                    return true;
+                }
+            } catch (Throwable ignored) {}
+            try {
+                Method m = Instrumentation.class.getMethod("execStartActivity", Context.class,
+                        IBinder.class, IBinder.class, Activity.class, Intent.class, int.class, Bundle.class);
+                m.setAccessible(true);
+                Object r = m.invoke(base, who, contextThread, token, target, intent, requestCode, options);
+                return r instanceof Boolean && (Boolean) r;
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+    }
+
+    private static Object activityThread() throws Exception {
+        Class<?> c = Class.forName("android.app.ActivityThread");
+        Method m = c.getMethod("currentActivityThread");
+        return m.invoke(null);
+    }
+
+    private static Field instrField() throws Exception {
+        Class<?> c = Class.forName("android.app.ActivityThread");
+        Field f = c.getDeclaredField("mInstrumentation");
+        f.setAccessible(true);
+        return f;
+    }
+
+    public static void install(SandboxEnv e, String cls) throws Exception {
+        env = e;
+        targetClass = cls;
+        Object at = activityThread();
+        Field f = instrField();
+        Instrumentation cur = (Instrumentation) f.get(at);
+        if (cur instanceof SandboxInstr) return;
+        original = cur;
+        f.set(at, new SandboxInstr(cur));
+    }
+
+    public static void restore() {
+        try {
+            Object at = activityThread();
+            Field f = instrField();
+            Instrumentation cur = (Instrumentation) f.get(at);
+            if (cur instanceof SandboxInstr) {
+                f.set(at, ((SandboxInstr) cur).base);
+            }
+        } catch (Throwable ignored) {}
+        original = null;
+    }
+
+    public static void release() {
+        restore();
+        env = null;
+        targetClass = "";
+    }
+}

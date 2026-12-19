@@ -83,7 +83,7 @@ public class Tools {
             // 系统：设备状态 → 应用安装 → 玩机调试 → AI/文件/网页
             {"设备与状态", "device", "sysinfo", "battery", "wall", "privacy"},
             {"应用与安装", "apps", "backup", "installer", "iconhide", "skin"},
-            {"玩机与调试", "phonectrl", "phonehost", "wldbg", "term", "playcmd", "privcore"},
+            {"玩机与调试", "phonectrl", "phonehost", "sandbox", "wldbg", "term", "playcmd", "privcore"},
             {"AI 与内容", "ai", "localai", "aiperm"},
             {"文件与文本", "files", "text"},
             {"网络与网页", "server", "browser", "webapp"},
@@ -183,6 +183,7 @@ public class Tools {
         PINYIN.put("wldbg", "wuxiantiaoshi wxts");
         PINYIN.put("phonectrl", "shoujikongshouji sjksj");
         PINYIN.put("phonehost", "beikongduan bkd");
+        PINYIN.put("sandbox", "xuniji xnj shaxiang");
         PINYIN.put("term", "zhongduan zd");
         PINYIN.put("playcmd", "wanjizhiling wjzl");
         PINYIN.put("privcore", "neizhitequan nztq");
@@ -362,6 +363,8 @@ public class Tools {
                     RemoteControlActivity.class, true, SEC_SYS),
             new Tool("phonehost", "被控端", "phonehost", "把这台交给别人操控 · 一键开通道", 0xFF0891B2,
                     RemoteHostActivity.class, true, SEC_SYS),
+            new Tool("sandbox", "虚拟机", "sandbox", "选 APK 进沙箱跑 · 不装进系统", 0xFF8B5CF6,
+                    SandboxActivity.class, true, SEC_SYS),
             new Tool("wldbg", "无线调试", "wldbg", "Shizuku 免 root · 分步引导", 0xFF0EA5E9,
                     WirelessDebugActivity.class, true, SEC_SYS),
             new Tool("term", "终端", "code", "甲壳虫式 ADB · 输入 IP 直连", 0xFF22D3EE,
