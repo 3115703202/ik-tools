@@ -1,8 +1,9 @@
 {
-  "version": "5.5.99",
-  "versionCode": 440,
-  "url": "https://aka.doubaocdn.com/s/a8Uv2MUKMl",
-  "md5": "81c57728c0bbac0d51abf33595cca8ef",
-  "size": 40369257,
-  "notes": "P2 设计令牌落地：玻璃三色/材质/几何收进 colors.xml + dimens.xml + UiTokens，条带圆角/间距/字号与三处高度改为引用资源"
+  "version": "5.5.100",
+  "versionCode": 441,
+  "url": "https://aka.doubaocdn.com/s/VAKnh2dyJf",
+  "md5": "f23a70ea53d1fceefeb067077f6637a1",
+  "size": "38.50 MB",
+  "notes": "P3 降级与无障碍：低内存/3GB 以下机型自动降到 fallback（不建 GL，只跑 CSS 漂移底），省电模式降到 eco；系统关动画时玻璃取消卡片过渡与漂移动画；三条玻璃条与独立玻璃页内置原生兜底，渲染进程被杀或 1.6 秒没出卡片即换成「静态玻璃·已降档」文字条，点开进完整玻璃页，不再白屏、不再连带闪退。",
+  "date": "2026-12-20"
 }
