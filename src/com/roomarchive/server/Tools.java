@@ -515,7 +515,7 @@ public class Tools {
                 act.setPadding(dp(a, 12), dp(a, 6), dp(a, 6), dp(a, 6));
                 act.setOnClickListener(v -> {
                     if (action != null) action.run();
-                    bar.animate().alpha(0f).translationY(dp(a, 24)).setDuration(160).withEndAction(() -> {
+                    bar.animate().alpha(0f).translationY(dp(a, 24)).setDuration(UiMotion.FADE).setInterpolator(UiMotion.EASE).withEndAction(() -> {
                         try { root.removeView(bar); } catch (Throwable ignored) {}
                     }).start();
                 });
@@ -527,8 +527,8 @@ public class Tools {
             bar.setAlpha(0f);
             bar.setTranslationY(dp(a, 24));
             root.addView(bar, flp);
-            bar.animate().alpha(1f).translationY(0f).setDuration(200).start();
-            bar.postDelayed(() -> bar.animate().alpha(0f).translationY(dp(a, 24)).setDuration(180)
+            bar.animate().alpha(1f).translationY(0f).setDuration(UiMotion.FADE).setInterpolator(UiMotion.EASE).start();
+            bar.postDelayed(() -> bar.animate().alpha(0f).translationY(dp(a, 24)).setDuration(UiMotion.FADE).setInterpolator(UiMotion.EASE)
                     .withEndAction(() -> { try { root.removeView(bar); } catch (Throwable ignored) {} }).start(), 3600);
         } catch (Throwable ignored) {}
     }
@@ -899,16 +899,16 @@ public class Tools {
                 float ry = (p - 0.5f) * 10f;
                 float rx = (event.getY() / Math.max(1f, (float) view.getHeight()) - 0.5f) * -4f;
                 view.animate().rotationY(ry).rotationX(rx)
-                        .scaleX(0.95f).scaleY(0.95f)
-                        .setDuration(120)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                        .scaleX(0.98f).scaleY(0.98f)
+                        .setDuration(UiMotion.PRESS)
+                        .setInterpolator(UiMotion.EASE_OUT)
                         .start();
             } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
                     || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
                 view.animate().rotationY(0f).rotationX(0f)
                         .scaleX(1f).scaleY(1f)
-                        .setDuration(300)
-                        .setInterpolator(new android.view.animation.OvershootInterpolator(1.25f))
+                        .setDuration(UiMotion.CARD)
+                        .setInterpolator(UiMotion.EASE_OUT)
                         .start();
             }
             return false;
@@ -921,11 +921,11 @@ public class Tools {
             switch (event.getAction()) {
                 case android.view.MotionEvent.ACTION_DOWN:
                     view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
-                    view.animate().scaleX(0.95f).scaleY(0.95f).setDuration(80).start();
+                    UiMotion.pressIn(view);
                     break;
                 case android.view.MotionEvent.ACTION_UP:
                 case android.view.MotionEvent.ACTION_CANCEL:
-                    view.animate().scaleX(1f).scaleY(1f).setDuration(80).start();
+                    UiMotion.pressOut(view);
                     break;
             }
             return false;

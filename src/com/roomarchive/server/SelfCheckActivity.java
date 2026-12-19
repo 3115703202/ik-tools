@@ -147,8 +147,8 @@ public class SelfCheckActivity extends BaseActivity {
             rows.addView(row);
             row.setAlpha(0f);
             row.setTranslationX(dp(12));
-            row.animate().alpha(1f).translationX(0f).setDuration(260)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            row.animate().alpha(1f).translationX(0f).setDuration(UiMotion.CARD)
+                    .setInterpolator(UiMotion.EASE_OUT).start();
         });
     }
 

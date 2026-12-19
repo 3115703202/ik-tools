@@ -35,6 +35,7 @@ public class DesktopActivity extends BaseActivity {
 
     private LinearLayout recentRow;
     private LinearLayout tabRow;
+    private HorizontalScrollView hsTabs;
     private GridLayout grid;
     private LinearLayout emptyBox;
     private TextView emptyTitle;
@@ -200,7 +201,7 @@ public class DesktopActivity extends BaseActivity {
             public void afterTextChanged(Editable e) {
                 query = e.toString().trim();
                 clearBtn.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
-                render();
+                render(false);
             }
         });
         return bar;
@@ -208,6 +209,7 @@ public class DesktopActivity extends BaseActivity {
 
     private View buildTabs() {
         HorizontalScrollView hs = new HorizontalScrollView(this);
+        hsTabs = hs;
         hs.setHorizontalScrollBarEnabled(false);
         hs.setFillViewport(false);
         tabRow = new LinearLayout(this);
@@ -242,6 +244,10 @@ public class DesktopActivity extends BaseActivity {
             chip.setTextColor(on ? Color.WHITE : 0xFF8FA5B8);
             chip.setBackground(bg(on ? 0xFF1E3A52 : 0xFF121D29, 16));
             chip.setTypeface(on ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
+            if (on) {
+                UiMotion.select(chip);
+                try { hsTabs.smoothScrollTo(Math.max(0, chip.getLeft() - dp(40)), 0); } catch (Throwable ignored) {}
+            }
         }
     }
 
@@ -285,7 +291,10 @@ public class DesktopActivity extends BaseActivity {
         }
     }
 
-    private void render() {
+    private void render() { render(true); }
+
+    /** animate=false 用于搜索输入这种高频刷新，避免每敲一个字全表闪一遍 */
+    private void render(boolean animate) {
         grid.removeAllViews();
         int count = 0;
         String q = norm(query);
@@ -319,6 +328,7 @@ public class DesktopActivity extends BaseActivity {
                 });
             }
         }
+        if (animate && count > 0) UiMotion.staggerIn(grid);
     }
 
     /** 归一化：小写、去空格与连接符，中文全角空格也清掉。 */

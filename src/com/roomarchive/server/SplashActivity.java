@@ -103,16 +103,16 @@ public class SplashActivity extends Activity {
         icon.setAlpha(0f);
         icon.setScaleX(0.72f);
         icon.setScaleY(0.72f);
-        icon.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(560)
+        icon.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(560).setInterpolator(UiMotion.EASE_OUT)
                 .setInterpolator(new android.view.animation.OvershootInterpolator(1.1f)).start();
         name.setAlpha(0f);
         name.setTranslationY(dp(14));
-        name.animate().alpha(1f).translationY(0f).setStartDelay(180).setDuration(420)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        name.animate().alpha(1f).translationY(0f).setStartDelay(180).setDuration(UiMotion.PANEL)
+                .setInterpolator(UiMotion.EASE_OUT).start();
         ver.setAlpha(0f);
         ver.setTranslationY(dp(8));
-        ver.animate().alpha(1f).translationY(0f).setStartDelay(300).setDuration(380)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        ver.animate().alpha(1f).translationY(0f).setStartDelay(300).setDuration(UiMotion.PANEL)
+                .setInterpolator(UiMotion.EASE_OUT).start();
     }
 
     private android.graphics.drawable.Drawable logoGlass() {

@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 退场：比入场快一档（CARD 280），压暗后退，别和入场抢时长 -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:interpolator="@android:anim/accelerate_interpolator">
-    <!-- 旧页后退：向左下退场并压暗，让新页有明确的前后关系。 -->
-    <alpha android:fromAlpha="1.0" android:toAlpha="0.82" android:duration="250" />
-    <translate android:fromXDelta="0" android:toXDelta="-5%p"
-        android:fromYDelta="0" android:toYDelta="1%p" android:duration="270" />
-    <scale android:fromXScale="1.0" android:toXScale="0.975"
-        android:fromYScale="1.0" android:toYScale="0.975"
-        android:pivotX="50%" android:pivotY="50%" android:duration="260" />
+    android:interpolator="@android:anim/linear_interpolator">
+    <alpha android:fromAlpha="1.0" android:toAlpha="0.84" android:duration="240"
+        android:interpolator="@android:interpolator/linear_out_slow_in" />
+    <translate android:fromXDelta="0" android:toXDelta="-4%p"
+        android:fromYDelta="0" android:toYDelta="0.8%p" android:duration="280"
+        android:interpolator="@android:interpolator/linear_out_slow_in" />
+    <scale android:fromXScale="1.0" android:toXScale="0.978"
+        android:fromYScale="1.0" android:toYScale="0.978"
+        android:pivotX="50%" android:pivotY="50%" android:duration="280"
+        android:interpolator="@android:interpolator/linear_out_slow_in" />
 </set>

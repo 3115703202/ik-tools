@@ -104,7 +104,7 @@ public class WorldWarActivity extends BaseActivity {
                 if (!cb.isEmpty()) {
                     view.evaluateJavascript("window.IK_CLOUD_BASE=" + org.json.JSONObject.quote(cb), null);
                 }
-                mask.animate().alpha(0f).setDuration(220).withEndAction(() -> {
+                mask.animate().alpha(0f).setDuration(UiMotion.FADE).setInterpolator(UiMotion.EASE).withEndAction(() -> {
                     mask.setVisibility(View.GONE);
                     mask.setAlpha(1f);
                 }).start();
@@ -188,8 +188,8 @@ public class WorldWarActivity extends BaseActivity {
         if (wv == null) return;
         wv.animate().cancel();
         wv.setAlpha(0.35f);
-        wv.animate().alpha(1f).setStartDelay(90).setDuration(300)
-                .setInterpolator(new DecelerateInterpolator()).start();
+        wv.animate().alpha(1f).setStartDelay(90).setDuration(UiMotion.FADE)
+                .setInterpolator(UiMotion.EASE_OUT).start();
         wv.postDelayed(() -> {
             if (wv != null) {
                 wv.evaluateJavascript("(function(){try{window.IKOrientation&&IKOrientation.refresh();" +

@@ -653,8 +653,8 @@ public class AlipaySoundActivity extends BaseActivity {
 
     private void pulseEdge() {
         if (displayAmount == null) return;
-        displayAmount.animate().scaleX(1.08f).scaleY(1.08f).setDuration(140).withEndAction(() ->
-                displayAmount.animate().scaleX(1f).scaleY(1f).setDuration(420).start()).start();
+        displayAmount.animate().scaleX(1.08f).scaleY(1.08f).setDuration(UiMotion.PRESS).setInterpolator(UiMotion.EASE_OUT).withEndAction(() ->
+                displayAmount.animate().scaleX(1f).scaleY(1f).setDuration(UiMotion.CARD).setInterpolator(UiMotion.EASE_OUT).start()).start();
     }
 
     private void pushHistory(String text) {
