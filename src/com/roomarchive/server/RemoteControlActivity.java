@@ -66,6 +66,12 @@ public class RemoteControlActivity extends BaseActivity {
     private TextView stateTv, hintTv, fpsTv, recordTv, overlayTv;
     private ImageView screenView;
     private FrameLayout screenBox;
+    private android.view.SurfaceView surfaceView;
+    private RemoteStream vstream;
+    private volatile boolean streaming = false;     // 视频流模式跑着
+    private boolean useStream = true;               // true 走 H.264，false 走逐帧 PNG
+    private int vidW = 0, vidH = 0;                 // 视频流真实画面尺寸
+    private boolean streamFirstFrame = false;
 
     private volatile boolean mirroring = false;
     private Thread mirrorThread;
@@ -100,6 +106,7 @@ public class RemoteControlActivity extends BaseActivity {
         portIn.setText(sp.getString("port", "5555"));
         intervalMs = sp.getInt("interval", 260);
         sampleSize = sp.getInt("sample", 1);
+        useStream = sp.getBoolean("stream", true);
         applyMode();
     }
 
@@ -407,6 +414,8 @@ public class RemoteControlActivity extends BaseActivity {
         keepAlive(false);
         collapsePanel(false);
         overlayTv.setText("已断开。改地址或换台手机再连。");
+        overlayTv.setVisibility(View.VISIBLE);
+        if (surfaceView != null) surfaceView.setVisibility(View.GONE);
         fpsTv.setText("");
         stopMirror();
         inputAdb.close();
@@ -511,7 +520,113 @@ public class RemoteControlActivity extends BaseActivity {
 
     private void startMirror() {
         if (mirroring) return;
+        if (!adb.isReady()) return;
         mirroring = true;
+        frames = 0;
+        fpsT0 = System.currentTimeMillis();
+        if (useStream) startVideo(); else startPng();
+    }
+
+    /** 视频流：对方跑 screenrecord 吐 H.264，这边硬解到 Surface，帧率比逐帧高一个量级。 */
+    private void startVideo() {
+        streaming = true;
+        streamFirstFrame = false;
+        if (surfaceView == null) {
+            surfaceView = new android.view.SurfaceView(this);
+            screenBox.addView(surfaceView, 0, fitParams(devW, devH));
+            surfaceView.getHolder().addCallback(new android.view.SurfaceHolder.Callback() {
+                @Override public void surfaceCreated(android.view.SurfaceHolder h) {
+                    beginStream(h.getSurface());
+                }
+                @Override public void surfaceChanged(android.view.SurfaceHolder h, int fmt, int w, int hh) {
+                    if (vstream == null) beginStream(h.getSurface());
+                }
+                @Override public void surfaceDestroyed(android.view.SurfaceHolder h) {}
+            });
+            surfaceView.post(() -> {
+                if (surfaceView != null) surfaceView.setLayoutParams(fitParams(devW, devH));
+                beginStream(surfaceView.getHolder().getSurface());
+            });
+        } else {
+            surfaceView.setVisibility(View.VISIBLE);
+            beginStream(surfaceView.getHolder().getSurface());
+        }
+        attachTouch();
+        screenView.setVisibility(View.GONE);
+        overlayTv.setText("正在建立视频流…");
+        overlayTv.setVisibility(View.VISIBLE);
+        ui.postDelayed(() -> {
+            if (streaming && !streamFirstFrame) {
+                toast("这台没配合视频流，自动换成逐帧模式");
+                switchToPng();
+            }
+        }, 5000);
+    }
+
+    /** 画面区域按真实比例居中，缩放档位在这里生效。 */
+    private FrameLayout.LayoutParams fitParams(int w, int h) {
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, -1);
+        p.gravity = Gravity.CENTER;
+        int bw = screenBox.getWidth(), bh = screenBox.getHeight();
+        if (w > 0 && h > 0 && bw > 0 && bh > 0) {
+            float s = zoomMode == 0 ? Math.min(bw / (float) w, bh / (float) h)
+                    : zoomMode == 1 ? Math.max(bw / (float) w, bh / (float) h) : 1f;
+            p.width = Math.max(1, Math.round(w * s));
+            p.height = Math.max(1, Math.round(h * s));
+        }
+        return p;
+    }
+
+    private void beginStream(android.view.Surface s) {
+        if (!streaming || vstream != null || s == null || !s.isValid()) return;
+        final int bitrate = intervalMs <= 200 ? 6000 : intervalMs <= 320 ? 4000 : 2500;
+        vstream = new RemoteStream(adb, s, devW, devH, new RemoteStream.Cb() {
+            @Override public void onFirstFrame(int w, int h) {
+                ui.post(() -> {
+                    streamFirstFrame = true;
+                    vidW = w; vidH = h;
+                    overlayTv.setVisibility(View.GONE);
+                    if (surfaceView != null) surfaceView.setLayoutParams(fitParams(w, h));
+                    setState("已连接 · 视频流", 0x3310B981);
+                });
+            }
+            @Override public void onStopped(String why) {
+                ui.post(() -> {
+                    if (!streaming) return;
+                    streaming = false;
+                    releaseStream();
+                    toast("视频流断了：" + why);
+                    switchToPng();
+                });
+            }
+            @Override public void onStats(final float fps, final int kbps) {
+                ui.post(() -> fpsTv.setText(String.format("%.0f fps · %d kbps · 视频流", fps, kbps)));
+            }
+        });
+        vstream.start(bitrate);
+    }
+
+    private void releaseStream() {
+        RemoteStream v = vstream;
+        vstream = null;
+        if (v != null) { try { v.stop(); } catch (Throwable ignored) {} }
+    }
+
+    /** 回退逐帧模式（兼容旧设备，画面变慢但一定能出图）。 */
+    private void switchToPng() {
+        streaming = false;
+        streamFirstFrame = false;
+        releaseStream();
+        useStream = false;
+        if (surfaceView != null) surfaceView.setVisibility(View.GONE);
+        screenView.setVisibility(View.VISIBLE);
+        getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean("stream", false).apply();
+        if (mirroring) startPng(); else { overlayTv.setVisibility(View.VISIBLE); overlayTv.setText("已断开"); }
+    }
+
+    /** 逐帧模式：一帧 PNG 一张图，兼容性最好。 */
+    private void startPng() {
+        if (mirrorThread != null) return;
         frames = 0;
         fpsT0 = System.currentTimeMillis();
         mirrorThread = new Thread(() -> {
@@ -535,7 +650,7 @@ public class RemoteControlActivity extends BaseActivity {
                             screenView.setImageBitmap(fb);
                             if (overlayTv.getVisibility() == View.VISIBLE) overlayTv.setVisibility(View.GONE);
                             if (spent > 1500) {
-                                fpsTv.setText(String.format("%.1f fps · %dx%d", frames * 1000f / spent, devW, devH));
+                                fpsTv.setText(String.format("%.1f fps · %dx%d · 逐帧", frames * 1000f / spent, devW, devH));
                                 frames = 0;
                                 fpsT0 = System.currentTimeMillis();
                             }
@@ -554,7 +669,7 @@ public class RemoteControlActivity extends BaseActivity {
                 long sleep = Math.max(20, intervalMs - cost);
                 try { Thread.sleep(sleep); } catch (InterruptedException e) { break; }
             }
-            mirroring = false;
+            mirrorThread = null;
         }, "mirror");
         mirrorThread.start();
     }
@@ -586,11 +701,13 @@ public class RemoteControlActivity extends BaseActivity {
                     setState("已连接", 0x3310B981);
                     openInputChannel(host, port);
                     if (!mirroring) startMirror();
+                    else { if (useStream) startVideo(); else startPng(); }
                 } else {
                     mirroring = false;
                     keepAlive(false);
                     collapsePanel(false);
                     overlayTv.setText("连接断了，重连三次没成功。\n换地址或让对方重新开一次调试再连。");
+                    overlayTv.setVisibility(View.VISIBLE);
                     setState("已断开", 0x33EF4444);
                 }
             });
@@ -599,6 +716,9 @@ public class RemoteControlActivity extends BaseActivity {
 
     private void stopMirror() {
         mirroring = false;
+        streaming = false;
+        streamFirstFrame = false;
+        releaseStream();
         if (mirrorThread != null) mirrorThread.interrupt();
         mirrorThread = null;
         ui.post(() -> {
@@ -623,21 +743,30 @@ public class RemoteControlActivity extends BaseActivity {
     private void applyZoom() {
         screenView.setScaleType(zoomMode == 0 ? ImageView.ScaleType.FIT_CENTER
                 : zoomMode == 1 ? ImageView.ScaleType.CENTER_CROP : ImageView.ScaleType.CENTER);
+        if (surfaceView != null && vidW > 0) surfaceView.setLayoutParams(fitParams(vidW, vidH));
     }
 
     private void showQualityMenu() {
-        final String[] names = {"流畅（约 5 fps，费点流量）", "标准（约 3 fps）", "省流（约 2 fps，缩小一半）"};
-        int checked = intervalMs <= 200 ? 0 : intervalMs <= 320 ? 1 : 2;
+        final String[] names = {"视频流 · 高清（6 Mbps，推荐）", "视频流 · 标准（4 Mbps）",
+                "视频流 · 省流（2.5 Mbps）", "逐帧兼容（老设备 / 视频流不出画时才用）"};
+        int checked;
+        if (useStream) checked = intervalMs <= 200 ? 0 : intervalMs <= 320 ? 1 : 2;
+        else checked = 3;
         new AlertDialog.Builder(this)
                 .setTitle("画面")
                 .setSingleChoiceItems(names, checked, (d, which) -> {
-                    if (which == 0) { intervalMs = 180; sampleSize = 1; }
-                    else if (which == 1) { intervalMs = 280; sampleSize = 1; }
-                    else { intervalMs = 460; sampleSize = 2; }
+                    if (which == 0) { useStream = true; intervalMs = 180; }
+                    else if (which == 1) { useStream = true; intervalMs = 280; }
+                    else if (which == 2) { useStream = true; intervalMs = 460; }
+                    else { useStream = false; sampleSize = 1; }
                     getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+                            .putBoolean("stream", useStream)
                             .putInt("interval", intervalMs).putInt("sample", sampleSize).apply();
                     d.dismiss();
-                    if (mirroring) { stopMirror(); ui.postDelayed(this::startMirror, 260); }
+                    if (mirroring) {
+                        stopMirror();
+                        ui.postDelayed(this::startMirror, 300);
+                    }
                 }).show();
     }
 
@@ -647,7 +776,8 @@ public class RemoteControlActivity extends BaseActivity {
     private long downT;
 
     private void attachTouch() {
-        screenView.setOnTouchListener((v, e) -> {
+        if (screenBox == null) return;
+        screenBox.setOnTouchListener((v, e) -> {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     downX = e.getX(); downY = e.getY(); downT = System.currentTimeMillis();
@@ -662,7 +792,7 @@ public class RemoteControlActivity extends BaseActivity {
                     if (dist < dp(9)) {
                         flashAt(ux, uy);
                         if (dt >= 520) {
-                            injectSwipe(a[0], a[1], a[0], a[1], 780, true);
+                            injectSwipe(a[0], a[1], a[0], a[1], (int) Math.min(2000, dt), true);
                         } else {
                             injectTap(a[0], a[1], true);
                         }
@@ -697,6 +827,15 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private int[] mapToDevice(float vx, float vy) {
+        int tw = devW > 0 ? devW : vidW, th = devH > 0 ? devH : vidH;
+        if (tw <= 0 || th <= 0) return null;
+        if (streaming && surfaceView != null && vidW > 0) {
+            float w = surfaceView.getWidth(), h = surfaceView.getHeight();
+            if (w <= 0 || h <= 0) return null;
+            float bx = (vx - surfaceView.getLeft()) / w, by = (vy - surfaceView.getTop()) / h;
+            if (bx < 0 || by < 0 || bx > 1 || by > 1) return null;
+            return new int[]{(int) (bx * tw), (int) (by * th)};
+        }
         if (lastBmp == null || screenView.getWidth() == 0) return null;
         float bw = lastBmp.getWidth(), bh = lastBmp.getHeight();
         float vw = screenView.getWidth(), vh = screenView.getHeight();
@@ -705,12 +844,6 @@ public class RemoteControlActivity extends BaseActivity {
         float ox = (vw - bw * scale) / 2f, oy = (vh - bh * scale) / 2f;
         float bx = (vx - ox) / scale, by = (vy - oy) / scale;
         if (bx < 0 || by < 0 || bx > bw || by > bh) return null;
-        int tw = devW, th = devH;
-        if (physW > 0 && physH > 0) {
-            boolean land = bw > bh;
-            tw = land ? Math.max(physW, physH) : Math.min(physW, physH);
-            th = land ? Math.min(physW, physH) : Math.max(physW, physH);
-        }
         int px = (int) (bx * tw / bw);
         int py = (int) (by * th / bh);
         return new int[]{px, py};

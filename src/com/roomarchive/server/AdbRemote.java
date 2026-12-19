@@ -303,6 +303,32 @@ public final class AdbRemote {
         try { send(CLSE, local, remote == null ? 0 : remote, new byte[0]); } catch (Throwable ignored) {}
     }
 
+    /** 流式回调：screenrecord 这种一直吐数据、不知道什么时候结束的命令用。 */
+    public interface StreamListener {
+        void onData(byte[] data, int len);
+        void onClose();
+    }
+
+    /** 一条长连接流，close() 关掉对应 ADB 通道。 */
+    public final class Stream {
+        private final int local;
+        Stream(int local) { this.local = local; }
+        public void close() { closeStream(local); }
+    }
+
+    /** 打开一条持续输出的流（exec: 语义，二进制原样回调）。 */
+    public Stream openBinaryStream(String service, final StreamListener l) throws IOException {
+        Handler h = new Handler() {
+            @Override void onData(byte[] b, int len) {
+                try { l.onData(b, len); } catch (Throwable ignored) {}
+            }
+            @Override void onClose() {
+                try { l.onClose(); } catch (Throwable ignored) {}
+            }
+        };
+        return new Stream(openStream(service, h, 10000));
+    }
+
     /** 跑一条 service 命令，把二进制输出整段收回来（exec-out 语义）。 */
     public byte[] execBytes(String service, int timeoutMs) throws IOException {
         synchronized (execLock) {

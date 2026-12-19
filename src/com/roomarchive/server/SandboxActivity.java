@@ -177,6 +177,7 @@ public class SandboxActivity extends BaseActivity {
                     Tools.snackbar(this, "导入失败：" + e, null, null);
                 } else {
                     Tools.snackbar(this, "已装进沙箱：" + a.label, null, null);
+                    askPin(a);
                 }
                 refresh();
             });
@@ -269,6 +270,13 @@ public class SandboxActivity extends BaseActivity {
         open.setOnClickListener(v -> launch(a));
         acts.addView(open);
 
+        TextView pin = pill("建桌面图标");
+        pin.setOnClickListener(v -> pinShortcut(a));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
+        plp.leftMargin = dp(8);
+        pin.setLayoutParams(plp);
+        acts.addView(pin);
+
         TextView del = pill("删除");
         del.setTextColor(0xFFFF8A80);
         del.setOnClickListener(v -> confirmDelete(a));
@@ -328,6 +336,7 @@ public class SandboxActivity extends BaseActivity {
             ui.post(() -> {
                 Tools.snackbar(this, e != null ? "导入失败：" + e : "已装进沙箱：" + a.label, null, null);
                 refresh();
+                if (e == null && a != null) askPin(a);
             });
         }, "sandbox-import").start();
     }
@@ -356,6 +365,26 @@ public class SandboxActivity extends BaseActivity {
         t.setPadding(dp(16), dp(7), dp(16), dp(7));
         t.setBackground(Tools.liquidGlassCard(this, 12));
         return t;
+    }
+
+    /** 导入完先问一句，省得用户自己去找按钮。 */
+    private void askPin(final SandboxStore.App a) {
+        if (isFinishing()) return;
+        new AlertDialog.Builder(this)
+                .setTitle("在桌面建个图标？")
+                .setMessage(a.label + "\n建好以后点桌面图标就直接打开，不用再进工具箱。")
+                .setPositiveButton("建", (d, w) -> pinShortcut(a))
+                .setNegativeButton("不用", null)
+                .show();
+    }
+
+    private void pinShortcut(final SandboxStore.App a) {
+        boolean ok = Shortcuts.install(this, a.pkg, a.label, a.launch, a.icon);
+        if (ok) {
+            Tools.snackbar(this, "已请求系统添加图标，确认一下就行", null, null);
+        } else {
+            Tools.snackbar(this, "这个桌面不支持自动添加：长按 IK 图标能在快捷方式里找到它", null, null);
+        }
     }
 
     private void launch(SandboxStore.App a) {
