@@ -49,14 +49,39 @@ public class SimCallConnectionService extends ConnectionService {
         return "手机";
     }
 
-    /** 注册系统通话账号。重复调用是幂等的，不会弹出多余的授权框。 */
+    /** 最近一次注册失败的原因，给页面直接显示，不再静默失败 */
+    public static volatile String lastError = "";
+
+    /**
+     * 读账号。部分 ROM/系统版本上 getPhoneAccount 需要 READ_PHONE_STATE，
+     * 没授权时抛 SecurityException——这里吞掉，当作"读不到"而不是"没注册"。
+     */
+    private static PhoneAccount safeGet(TelecomManager tm, PhoneAccountHandle h) {
+        try { return tm.getPhoneAccount(h); } catch (Throwable t) { return null; }
+    }
+
+    /**
+     * 注册系统通话账号。重复调用是幂等的。
+     *
+     * v5.5.106 修：以前注册成功后还要跟系统回读的 label 逐字比对，
+     * 只要系统返回的 label 不是同一个 String 实现（或换了 SIM 导致运营商名变了），
+     * 就会判定"旧账号不对"→撤销→重注册。而 onResume / 每次进来都调这个方法，
+     * 结果就是账号被反复撤销注册，来电直接起不来，页面看着像"注册不上"。
+     * 现在自管账号只要存在且带自定义 scheme 就直接认，不再比对 label。
+     */
     public static boolean ensureRegistered(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return false;
+        if (Build.VERSION.SDK_INT < 26) {
+            lastError = "系统版本低于 8.0，不支持注册通话账号";
+            return false;
+        }
         try {
             TelecomManager tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
-            if (tm == null) return false;
+            if (tm == null) {
+                lastError = "系统没有 Telecom 服务";
+                return false;
+            }
             PhoneAccountHandle h = handle(c);
-            PhoneAccount existing = tm.getPhoneAccount(h);
+            PhoneAccount existing = safeGet(tm, h);
             if (existing != null) {
                 boolean selfManaged = (existing.getCapabilities() & PhoneAccount.CAPABILITY_SELF_MANAGED) != 0;
                 boolean customScheme = true;
@@ -64,20 +89,35 @@ public class SimCallConnectionService extends ConnectionService {
                     List<String> schemes = existing.getSupportedUriSchemes();
                     customScheme = schemes != null && !schemes.contains(PhoneAccount.SCHEME_TEL);
                 } catch (Throwable ignored) {}
-                if (selfManaged && customScheme && accountLabel(c).equals(existing.getLabel())) return true;
-                // 旧版可能注册成了 self-managed 或把 tel 当成可拨号账号，先撤掉再重注册
+                if (selfManaged && customScheme) {
+                    lastError = "";
+                    return true;
+                }
+                // 旧版注册成了非自管账号（会出现在系统通话账号里、认领 tel:），撤掉重建
                 try { tm.unregisterPhoneAccount(h); } catch (Throwable ignored) {}
             }
             PhoneAccount account = PhoneAccount.builder(h, accountLabel(c))
                     .setCapabilities(PhoneAccount.CAPABILITY_SELF_MANAGED)
                     .setShortDescription("系统级模拟来电")
-                    // 不认领 tel:，否则拨真实电话时系统会多问“用哪张卡”
+                    // 不认领 tel:，否则拨真实电话时系统会多问"用哪张卡"
                     .setSupportedUriSchemes(Collections.singletonList(URI_SCHEME))
                     .setIcon(Icon.createWithResource(c, R.drawable.ic_launcher))
                     .build();
             tm.registerPhoneAccount(account);
-            return tm.getPhoneAccount(h) != null;
-        } catch (Throwable ignored) {
+            lastError = "";
+            // 回读只做参考：读不到（缺 READ_PHONE_STATE / ROM 限制）不等于注册失败
+            try {
+                if (tm.getPhoneAccount(h) == null) {
+                    lastError = "系统没有保存这个通话账号，可能被系统或安全软件拦截";
+                    return false;
+                }
+            } catch (SecurityException se) {
+                return true;
+            }
+            return true;
+        } catch (Throwable t) {
+            String m = t.getMessage();
+            lastError = t.getClass().getSimpleName() + (m == null ? "" : "：" + m);
             return false;
         }
     }
@@ -121,7 +161,9 @@ public class SimCallConnectionService extends ConnectionService {
                     Uri.fromParts("tel", number == null ? "" : number, null));
             tm.addNewIncomingCall(handle(c), extras);
             return true;
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            String m = t.getMessage();
+            lastError = "发起来电失败 · " + t.getClass().getSimpleName() + (m == null ? "" : "：" + m);
             return false;
         }
     }
