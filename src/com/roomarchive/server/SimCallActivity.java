@@ -83,6 +83,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private EditText etNumber, etName, etCarrier;
     private TextView callName, callNumber, callState, avatar, btnMute, btnSpeaker, localBadge;
     private TextView accountState, recordBtn, keypadToggle, secondText;
+    private TextView popLine;
+    private String verName = "";
     private TextView sysBtn;
     private TextView systemToggle;
     private LinearLayout keypad;
@@ -191,6 +193,17 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             return true;
         });
         setupLayer.addView(accountState);
+
+        try {
+            verName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable ignored) {}
+        popLine = new TextView(this);
+        popLine.setTextSize(11);
+        popLine.setTextColor(Tools.subTextColor(this));
+        popLine.setPadding(0, dp(2), 0, dp(2));
+        popLine.setOnClickListener(v -> showPopupDiag());
+        setupLayer.addView(popLine);
+        refreshPopLine();
 
         LinearLayout accRow = new LinearLayout(this);
         accRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -372,12 +385,12 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(vibs);
 
         setupLayer.addView(label("其他"));
-        systemToggle = sw("系统拨号来电（仅默认拨号应用可接管）", systemMode, v -> {
+        systemToggle = sw(systemLabel(systemMode), systemMode, v -> {
             boolean want = !systemMode;
             if (want && !SimCallConnectionService.canUseSystemCall(this)) {
-                toast("这台机型不支持系统接管，来电直接用全屏界面弹出（锁屏也能弹）");
+                toast("本机不用系统电话接管，来电由 IK 全屏界面弹出（锁屏/后台/息屏都能弹）");
                 v.post(() -> {
-                    if (systemToggle != null) systemToggle.setText("☐ 系统拨号来电（这台机型不支持，已自动关闭）");
+                    if (systemToggle != null) systemToggle.setText(systemLabel(false));
                 });
                 return;
             }
@@ -830,12 +843,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private void startCall() {
         // 先用 TelephonyManager 判断有没有真电话在打；AudioManager 的模式会被我们自己的
         // 残留模拟通话污染（RINGTONE/IN_CALL），以前就是靠它判断，导致点一次之后永远进不去
-        if (SimCallConnectionService.isRealCallInProgress(this)) {
-            toast("检测到真实通话中，模拟来电已让路");
-            return;
-        }
+        // v5.5.117：这里以前会直接 return，结果上一版留下的残留通话把
+        // TelephonyManager.getCallState() 按在 RINGING 上，之后就再也弹不出来。
+        // 模拟来电本来就不占用系统的通话通道，所以先清残留，再复查，最多提示，不拦。
         if (SimCallConnectionService.abortStale(this)) {
             toast("已清掉上一次残留的模拟通话，继续");
+        }
+        if (SimCallConnectionService.isRealCallInProgress(this)) {
+            toast("系统报告有通话正在进行，模拟来电仍照常弹出");
         }
 
         String num = etNumber.getText().toString().trim();
@@ -1009,19 +1024,38 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         notifyFullScreen(this, name, number);
     }
 
-    static void notifyFullScreen(Context ctx, String name, String number) {
+    static final String CH_FULLSCREEN_V2 = "ik_simcall_full_v2";
+
+    /**
+     * 发一条"来电"高优先级通知并带 fullScreenIntent。
+     * 返回空串表示发出去了，否则返回发不出去的原因（不再静默吞掉，页面上能直接看到）。
+     */
+    static String notifyFullScreen(Context ctx, String name, String number) {
         try {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(NOTIFICATION_SERVICE);
-            if (nm == null) return;
+            if (nm == null) return "系统没有通知服务";
+            String title = name == null || name.isEmpty() ? "模拟来电" : name;
+            if (Build.VERSION.SDK_INT >= 33) {
+                try {
+                    if (ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        return "没有通知权限（设置里给 IK 开通知）";
+                    }
+                } catch (Throwable ignored) {}
+            }
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel(CH_FULLSCREEN, "模拟来电（全屏）",
-                        NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("锁屏或用其他应用时，以全屏来电样式弹出");
-                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-                ch.enableVibration(false);
-                ch.setSound(null, null);
-                ch.setShowBadge(false);
-                nm.createNotificationChannel(ch);
+                // 用新渠道 id：老渠道一旦被系统或用户降过等级，改 importance 是不生效的
+                NotificationChannel ch = nm.getNotificationChannel(CH_FULLSCREEN_V2);
+                if (ch == null) {
+                    ch = new NotificationChannel(CH_FULLSCREEN_V2, "模拟来电（全屏）",
+                            NotificationManager.IMPORTANCE_HIGH);
+                    ch.setDescription("锁屏或用其他应用时，以全屏来电样式弹出");
+                    ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                    ch.enableVibration(false);
+                    ch.setSound(null, null);
+                    ch.setShowBadge(false);
+                    nm.createNotificationChannel(ch);
+                }
             }
             Intent full = new Intent(ctx, SimCallActivity.class)
                     .putExtra("incoming", true)
@@ -1033,23 +1067,164 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                     | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
             PendingIntent pi = PendingIntent.getActivity(ctx, NOTI_CALL, full, piFlags);
             Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                    ? new Notification.Builder(ctx, CH_FULLSCREEN)
+                    ? new Notification.Builder(ctx, CH_FULLSCREEN_V2)
                     : new Notification.Builder(ctx);
-            b.setSmallIcon(R.drawable.ic_launcher)
-                    .setContentTitle(name == null || name.isEmpty() ? "模拟来电" : name)
+            b.setSmallIcon(R.drawable.ic_simcall)
+                    .setContentTitle(title)
                     .setContentText("模拟来电 · 点击接听")
                     .setCategory(Notification.CATEGORY_CALL)
                     .setPriority(Notification.PRIORITY_MAX)
                     .setVisibility(Notification.VISIBILITY_PUBLIC)
                     .setOngoing(true)
                     .setAutoCancel(false)
+                    .setOnlyAlertOnce(true)
                     .setContentIntent(pi)
                     .setFullScreenIntent(pi, true);
+            try {
+                Intent hang = new Intent(ctx, SimCallAlarmReceiver.class)
+                        .setAction(SimCallAlarmReceiver.ACTION_HANGUP)
+                        .putExtra("noti", NOTI_CALL);
+                PendingIntent hpi = PendingIntent.getBroadcast(ctx, 3002, hang, piFlags);
+                b.addAction(new Notification.Action.Builder(
+                        Icon.createWithResource(ctx, R.drawable.ic_simcall), "挂断", hpi).build());
+            } catch (Throwable ignored) {}
             if (Build.VERSION.SDK_INT >= 21) {
                 try { b.setColor(0xFF2563EB); } catch (Throwable ignored) {}
             }
             nm.notify(NOTI_CALL, b.build());
+            return "";
+        } catch (Throwable t) {
+            String m = t.getMessage();
+            return "通知没发出去 · " + t.getClass().getSimpleName() + (m == null || m.isEmpty() ? "" : "：" + m);
+        }
+    }
+
+    /**
+     * 从后台把界面拉起来（红米/小米等 ROM 默认禁止后台启动 Activity）。
+     *
+     * 手法：先给自己挂一个 1×1 的不可见悬浮窗，让进程拿到"有可见窗口"的豁免身份，
+     * 再 startActivity，最后把这块悬浮窗摘掉。这是模拟来电类 App 常用的绕行方式，
+     * 前提是「显示在其他应用上层」已经允许——用户那边这项已经给了。
+     */
+    static boolean startFromBackground(Context ctx, Intent intent) {
+        WindowManager wm = null;
+        android.view.View shim = null;
+        try {
+            wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
+            if (wm != null) {
+                shim = new android.view.View(ctx);
+                int type = Build.VERSION.SDK_INT >= 26
+                        ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                        : WindowManager.LayoutParams.TYPE_PHONE;
+                WindowManager.LayoutParams lp = new WindowManager.LayoutParams(1, 1, type,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                        android.graphics.PixelFormat.TRANSLUCENT);
+                lp.gravity = Gravity.TOP | Gravity.START;
+                wm.addView(shim, lp);
+            }
         } catch (Throwable ignored) {}
+        try {
+            ctx.startActivity(intent);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            try { if (wm != null && shim != null) wm.removeView(shim); } catch (Throwable ignored) {}
+        }
+    }
+
+    static String systemLabel(boolean on) {
+        return on ? "☑ 系统电话接管来电（需设为默认拨号应用）"
+                : "☐ 系统电话接管来电（本机由 IK 全屏界面弹出）";
+    }
+
+    /** 上一次弹出通道的结果，进页面就能看到，不用再猜 */
+    void reportPop(String what) {
+        try {
+            sp.edit().putString("pop_result", what == null ? "" : what)
+                    .putLong("pop_at", System.currentTimeMillis()).apply();
+        } catch (Throwable ignored) {}
+        refreshPopLine();
+    }
+
+    private String popResult() {
+        try { return sp.getString("pop_result", ""); } catch (Throwable t) { return ""; }
+    }
+
+    private boolean hasOverlay() {
+        try { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this); } catch (Throwable t) { return false; }
+    }
+
+    private void refreshPopLine() {
+        if (popLine == null) return;
+        String v = verName == null || verName.isEmpty() ? "" : "v" + verName + " · ";
+        String r = popResult();
+        String head = v + "本机全屏来电";
+        if (r.isEmpty() || "全屏通知已发 · 锁屏/后台可弹".equals(r)) {
+            popLine.setTextColor(Tools.subTextColor(this));
+            popLine.setText(head + " · 通道就绪（点这里看诊断）");
+        } else {
+            popLine.setTextColor(0xFFF59E0B);
+            popLine.setText(head + " · 上次：" + r + "（点这里看诊断）");
+        }
+    }
+
+    /** 弹出通道诊断：哪一环卡住，一眼看出来 */
+    private void showPopupDiag() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("版本：").append(verName == null || verName.isEmpty() ? "未知" : verName).append('\n');
+        sb.append("悬浮窗（显示在其他应用上层）：").append(hasOverlay() ? "已开" : "未开").append('\n');
+        boolean noti = true;
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            noti = nm != null && nm.areNotificationsEnabled();
+        } catch (Throwable ignored) {}
+        sb.append("通知总开关：").append(noti ? "已开" : "被关掉（系统设置里打开）").append('\n');
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26 && nm != null) {
+                NotificationChannel ch = nm.getNotificationChannel(CH_FULLSCREEN_V2);
+                if (ch == null) {
+                    sb.append("来电通知渠道：还没建（点一次模拟来电就会自动建）\n");
+                } else {
+                    int im = ch.getImportance();
+                    sb.append("来电通知渠道：").append(im >= NotificationManager.IMPORTANCE_HIGH ? "高（能全屏）"
+                            : "被降到 " + im + "（去通知设置里把「模拟来电（全屏）」调回「紧急/允许打扰」）").append('\n');
+                }
+            }
+        } catch (Throwable ignored) {}
+        if (Build.VERSION.SDK_INT >= 34) {
+            boolean fs = true;
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                fs = nm == null || nm.canUseFullScreenIntent();
+            } catch (Throwable ignored) {}
+            sb.append("全屏通知权限：").append(fs ? "已允许" : "未允许（去系统设置 → 通知 → 全屏通知 打开）").append('\n');
+        }
+        try {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            boolean ign = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+            sb.append("电池优化：").append(ign ? "已忽略（后台不被限）" : "未忽略（红米会清后台，建议加到「无限制」）").append('\n');
+        } catch (Throwable ignored) {}
+        sb.append("系统拨号接管：").append(SimCallConnectionService.canUseSystemCall(this) ? "可以" : "不走系统（用 IK 全屏界面）").append('\n');
+        String r = popResult();
+        sb.append("上次弹出结果：").append(r.isEmpty() ? "还没有记录" : r).append('\n');
+        sb.append("\n同一台机器上另一个电话模拟 App 能弹，说明系统这道门是开着的；\n");
+        sb.append("IK 这边只要能拿到通知或悬浮窗其中一项，就一样能弹。");
+        final String text = sb.toString();
+        new AlertDialog.Builder(this)
+                .setTitle("来电弹出诊断")
+                .setMessage(text)
+                .setPositiveButton("知道了", null)
+                .setNeutralButton("去开悬浮窗", (d, w) -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:" + getPackageName())));
+                    } catch (Throwable t) { toast("这个机型没有悬浮窗设置页"); }
+                })
+                .show();
     }
 
     private void cancelFullScreenCall() {
@@ -1116,8 +1291,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         ringing = true;
         ringAt = System.currentTimeMillis();
         wakeScreen();
-        showFullScreenCall(pendingName == null || pendingName.isEmpty() ? "未知号码" : pendingName,
+        String popErr = notifyFullScreen(this,
+                pendingName == null || pendingName.isEmpty() ? "未知号码" : pendingName,
                 pendingNumber == null ? "" : pendingNumber);
+        reportPop(popErr.isEmpty() ? "全屏通知已发 · 锁屏/后台可弹" : popErr);
         playRing();
         vibrate(true);
         saveRecord("来电");
@@ -1372,7 +1549,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             // 系统模式在这种机器上只会留下点不开的「返回通话」，自动关掉
             systemMode = false;
             sp.edit().putBoolean("system_mode", false).apply();
-            if (systemToggle != null) systemToggle.setText("☐ 系统拨号来电（这台机型不支持，已自动关闭）");
+            if (systemToggle != null) systemToggle.setText(systemLabel(false));
         } catch (Throwable t) {
             accountState.setTextColor(0xFF7E93AA);
             accountState.setText("● 全屏来电已就绪");
@@ -1446,19 +1623,25 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     /** 账号 / 自检 / 清理残留，全收在一个入口，别让用户到处找 */
     private void showAccountMenu() {
-        String[] items = {"来电弹出权限（锁屏 / 后台必弹）", "自检（逐项体检）", "清理残留的模拟通话",
+        String[] items = {"来电弹出权限（锁屏 / 后台必弹）", "弹出诊断（为什么没弹）",
+                "3 秒后弹一次（回桌面看效果）", "自检（逐项体检）", "清理残留的模拟通话",
                 "注册 / 修正通话账号", "打开系统「通话账号」页"};
         new AlertDialog.Builder(this)
                 .setTitle("模拟通话")
                 .setItems(items, (d, w) -> {
                     if (w == 0) openPopupPermissionHelp();
-                    else if (w == 1) runSelfCheck();
+                    else if (w == 1) showPopupDiag();
                     else if (w == 2) {
+                        delaySec = 3;
+                        toast("3 秒后弹出 · 现在按 Home 回桌面等它");
+                        startCall();
+                    } else if (w == 3) runSelfCheck();
+                    else if (w == 4) {
                         boolean had = SimCallConnectionService.abortStale(this);
                         SimCallConnectionService.listAccountOk = false;
                         refreshAccountState();
                         toast(had ? "已清理残留通话，音频模式已复位" : "没有残留通话");
-                    } else if (w == 3) registerNow();
+                    } else if (w == 5) registerNow();
                     else openSystemPhoneAccounts();
                 }).show();
     }
@@ -1534,6 +1717,19 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             boolean mm = SimCallConnectionService.accountLabel(this) != null;
             sb.append("【8 账号显示名】").append(mm ? SimCallConnectionService.accountLabel(this) : "空").append('\n');
         } catch (Throwable ignored) {}
+
+        sb.append("【9 弹出通道】\n");
+        sb.append("　悬浮窗：").append(hasOverlay() ? "已开" : "未开").append('\n');
+        try {
+            NotificationManager nm2 = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            sb.append("　通知：").append(nm2 != null && nm2.areNotificationsEnabled() ? "已开" : "被关").append('\n');
+            if (Build.VERSION.SDK_INT >= 26 && nm2 != null) {
+                NotificationChannel c2 = nm2.getNotificationChannel(CH_FULLSCREEN_V2);
+                sb.append("　渠道：").append(c2 == null ? "未建" : ("importance=" + c2.getImportance())).append('\n');
+            }
+        } catch (Throwable ignored) {}
+        String lastPop = popResult();
+        sb.append("　上次弹出：").append(lastPop.isEmpty() ? "无记录" : lastPop).append('\n');
 
         sb.append("\n建议：");
         if (Build.VERSION.SDK_INT < 26) sb.append("系统太老，模拟来电只能用应用内自绘界面。");
