@@ -296,9 +296,39 @@ footer b{color:var(--muted);font-weight:600}
   }
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ===== v2 视觉层：进度条 / 渐显 / 光斑 / 卡片光跟随 ===== */
+#pgbar{position:fixed;left:0;top:0;height:2px;z-index:99;width:0;
+  background:linear-gradient(90deg,var(--mint),var(--cyan),var(--blue));
+  box-shadow:0 0 12px rgba(94,234,212,.65);transition:width .08s linear}
+.nav{transition:background .3s,box-shadow .3s,border-color .3s}
+.nav.solid{background:rgba(5,7,13,.82);box-shadow:0 8px 30px rgba(0,0,0,.45);border-bottom:1px solid var(--line)}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.22,.7,.2,1),transform .7s cubic-bezier(.22,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1{position:relative}
+.hero h1::after{content:"";position:absolute;left:-40%;top:0;width:36%;height:100%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);
+  filter:blur(6px);animation:sweep 7s ease-in-out infinite}
+@keyframes sweep{0%,55%{transform:translateX(0);opacity:0}62%{opacity:.9}80%,100%{transform:translateX(320%);opacity:0}}
+.card{transition:transform .35s cubic-bezier(.22,.7,.2,1),border-color .35s,box-shadow .35s}
+.card:hover{transform:translateY(-3px);border-color:var(--line2);box-shadow:0 22px 48px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+.card .spot{position:absolute;width:340px;height:340px;border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,rgba(94,234,212,.16),transparent 65%);transition:opacity .35s;z-index:0}
+.card:hover .spot{opacity:1}
+.tl{transition:transform .3s,border-color .3s}
+.tl:hover{transform:translateY(-2px);border-color:var(--line2)}
+.dl-row{transition:border-color .25s,background .25s,transform .25s}
+.dl-row:hover{border-color:var(--line2);background:rgba(255,255,255,.045);transform:translateX(2px)}
+.download{position:relative;overflow:hidden}
+.download::after{content:"";position:absolute;right:-120px;top:-140px;width:420px;height:420px;border-radius:50%;
+  background:radial-gradient(circle,rgba(103,216,255,.16),transparent 62%);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.hero h1::after{animation:none}}
 </style>
 </head>
 <body>
+<div id="pgbar"></div>
 
 <nav class="nav">
   <div class="nav-in">
@@ -306,7 +336,7 @@ footer b{color:var(--muted);font-weight:600}
     <div class="brand">IK工具箱<small>IK TOOLBOX</small></div>
     <div class="links"><a href="#core">核心</a><a href="#ability">能力</a><a href="#priority">安装</a><a href="#download">下载</a><a href="#log">更新</a></div>
     <span class="ver">v5.5.127 · 468</span>
-    <a class="dl-top" href="https://aka.doubaocdn.com/s/7FvyCLHTlC" aria-label="下载 APK 安装包">下载 APK</a>
+    <a class="dl-top" href="https://aka.doubaocdn.com/s/lf2gwxS7bC" aria-label="下载 APK 安装包">下载 APK</a>
   </div>
 </nav>
 
@@ -317,7 +347,7 @@ footer b{color:var(--muted);font-weight:600}
       <h1>手机里<br>真正能用的<br><span>系统级工具</span></h1>
       <p class="lede">不是网页套壳。Shizuku 无线调试、内置特权核心、图标隐身、本机 GGUF 大模型、3D 5V5、局域网互传，全部接真实系统能力。<b>核心功能离线运行，文件不上传。</b></p>
       <div class="actions">
-        <a class="btn btn-main" href="https://aka.doubaocdn.com/s/7FvyCLHTlC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载最新 APK</a>
+        <a class="btn btn-main" href="https://aka.doubaocdn.com/s/lf2gwxS7bC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载最新 APK</a>
         <a class="btn btn-ghost" href="#ability">看看能做什么</a>
       </div>
       <div class="meta"><span><b>83</b>项工具</span><span><b>4</b>个本地模型</span><span><b>0</b>广告</span><span><b>Android 7+</b></span></div>
@@ -464,14 +494,14 @@ footer b{color:var(--muted);font-weight:600}
         <h2>一个 APK，<br>83 项工具。</h2>
         <p>Android 7.0 及以上 · targetSdk 33 · 38.65 MB · 不用 root。签名与内置核心一致，覆盖安装不会掉数据。</p>
         <div class="actions">
-          <a class="btn btn-main" href="https://aka.doubaocdn.com/s/7FvyCLHTlC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载 APK</a>
-          <a class="btn btn-ghost" href="https://aka.doubaocdn.com/s/0TsqueXBpQ">完整包（源码，210 MB）</a>
+          <a class="btn btn-main" href="https://aka.doubaocdn.com/s/lf2gwxS7bC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载 APK</a>
+          <a class="btn btn-ghost" href="https://aka.doubaocdn.com/s/AqOrAqi3R2">完整包（源码，212 MB）</a>
         </div>
         <div class="hash"><b>MD5</b> 64a6182473ef781854f3d7572ca21224<br><b>签名 SHA-256</b> 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598</div>
       </div>
       <div class="dl-list">
         <div class="dl-row"><div><b>APK 直链</b><small>38.68 MB · 5.5.127 / 468</small></div><a href="https://aka.doubaocdn.com/s/lf2gwxS7bC">下载</a></div>
-        <div class="dl-row"><div><b>完整包与源码</b><small>全部源码与文档，210 MB</small></div><a href="https://aka.doubaocdn.com/s/0TsqueXBpQ">打开</a></div>
+        <div class="dl-row"><div><b>完整包与源码</b><small>全部源码与文档，212 MB</small></div><a href="https://aka.doubaocdn.com/s/AqOrAqi3R2">打开</a></div>
         <div class="dl-row"><div><b>内置特权核心 1.0</b><small>插件包 · 4.3 MB · 免 Shizuku 换图标</small></div><a href="https://aka.doubaocdn.com/s/H5Sy7EgsaM">下载</a></div>
         <div class="dl-row"><div><b>穿透内核</b><small>cloudflared + frpc · arm64 · 14.2 MB</small></div><a href="https://aka.doubaocdn.com/s/Oeg0Yn6mk6">下载</a></div>
         <div class="dl-row"><div><b>更新说明</b><small>5.5.127 改了什么</small></div><a href="release-5.5.127.txt">查看</a></div>
@@ -607,5 +637,37 @@ document.querySelectorAll('a[href^="#"]').forEach(function(a){
   <a class="b-main" href="https://aka.doubaocdn.com/s/lf2gwxS7bC" aria-label="下载 IK工具箱 5.5.127 安装包">下载最新版 APK</a>
   <a class="b-git" href="https://github.com/3115703202/ik-tools/releases" aria-label="打开 GitHub Releases">GitHub</a>
 </div>
+
+<script>
+(function(){
+  var bar=document.getElementById('pgbar'),nav=document.querySelector('.nav');
+  function onScroll(){
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    var y=window.scrollY||document.documentElement.scrollTop;
+    if(bar) bar.style.width=(h>0?(y/h*100):0)+'%';
+    if(nav) nav.classList.toggle('solid',y>24);
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+  var els=document.querySelectorAll('.card,.tl,.cap,.download,.stat,.circle');
+  els.forEach(function(el){el.classList.add('reveal')});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}});
+    },{rootMargin:'0px 0px -8% 0px',threshold:.08});
+    els.forEach(function(el){io.observe(el)});
+  }else{els.forEach(function(el){el.classList.add('in')})}
+  setTimeout(function(){document.querySelectorAll('.reveal:not(.in)').forEach(function(el){
+    var r=el.getBoundingClientRect(); if(r.top<window.innerHeight) el.classList.add('in');});},2500);
+  if(window.matchMedia('(pointer:fine)').matches){
+    document.querySelectorAll('.card').forEach(function(c){
+      var sp=document.createElement('div');sp.className='spot';c.appendChild(sp);
+      c.addEventListener('pointermove',function(e){
+        var r=c.getBoundingClientRect();
+        sp.style.left=(e.clientX-r.left-170)+'px';sp.style.top=(e.clientY-r.top-170)+'px';
+      });
+    });
+  }
+})();
+</script>
 </body>
 </html>
