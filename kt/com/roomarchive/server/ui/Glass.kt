@@ -54,55 +54,70 @@ fun GlassCard(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.968f else 1f, tween(90), label = "press")
-    // v5.0.39：更透的底 + 顶部高光 + 底部内阴影 + 外投影，做出真实玻璃厚度。
-    val fill = when {
-        hazeState != null -> if (pressed) 0.30f else 0.20f
-        pressed -> 0.64f
-        else -> 0.48f
+
+    // v5.5.103：浅色与深色分两套材质。
+    // 浅色以前拿 48% 的 Tok.card（近白）当底，叠在同样近白的背景上，结果就是一块灰白，
+    // 看上去跟没做玻璃一样；现在浅色改纯白 + 低透明，靠顶部高光、亮边和更轻的阴影立体积。
+    val baseColor = if (Tok.dark) {
+        Color(0xFF1A2334).copy(
+            alpha = when {
+                hazeState != null -> if (pressed) 0.34f else 0.24f
+                pressed -> 0.60f
+                else -> 0.44f
+            }
+        )
+    } else {
+        Color.White.copy(
+            alpha = when {
+                hazeState != null -> if (pressed) 0.46f else 0.32f
+                pressed -> 0.64f
+                else -> 0.42f
+            }
+        )
     }
-    val sheen = when {
-        hazeState != null -> if (pressed) 0.20f else 0.13f
-        pressed -> 0.26f
-        else -> 0.18f
-    }
+    val sheen = if (Tok.dark) (if (pressed) 0.30f else 0.21f) else (if (pressed) 0.46f else 0.38f)
+    val bottomShade = if (Tok.dark) 0.26f else 0.075f
     var base = modifier
         .scale(scale)
         .shadow(
-            16.dp,
+            if (Tok.dark) 14.dp else 10.dp,
             shape,
             clip = false,
-            ambientColor = Color.Black.copy(alpha = 0.55f),
-            spotColor = Tok.accent.copy(alpha = 0.24f)
+            ambientColor = Color.Black.copy(alpha = if (Tok.dark) 0.42f else 0.10f),
+            spotColor = Tok.accent.copy(alpha = if (Tok.dark) 0.24f else 0.11f)
         )
         .clip(shape)
     if (hazeState != null) {
         base = base.hazeEffect(
             state = hazeState,
             style = HazeStyle(
-                backgroundColor = Tok.card.copy(alpha = if (Tok.dark) 0.34f else 0.48f),
-                tints = listOf(HazeTint(Color.White.copy(alpha = 0.08f))),
+                backgroundColor = baseColor,
+                tints = listOf(
+                    HazeTint(Color.White.copy(alpha = if (Tok.dark) 0.08f else 0.22f)),
+                    HazeTint(Tok.accent.copy(alpha = if (Tok.dark) 0.04f else 0.07f))
+                ),
                 blurRadius = 20.dp,
                 noiseFactor = 0.06f,
-                fallbackTint = HazeTint(Tok.card.copy(alpha = 0.92f))
+                fallbackTint = HazeTint(baseColor.copy(alpha = if (Tok.dark) 0.92f else 0.94f))
             )
         )
     }
     base = base
-        .background(Tok.card.copy(alpha = fill), shape)
+        .background(baseColor, shape)
         .background(
             Brush.verticalGradient(
                 0f to Color.White.copy(alpha = sheen),
-                0.30f to Color.White.copy(alpha = 0.045f),
+                0.28f to Color.White.copy(alpha = if (Tok.dark) 0.045f else 0.12f),
                 0.62f to Color.Transparent,
-                1f to Color.Black.copy(alpha = 0.22f)
+                1f to Color.Black.copy(alpha = bottomShade)
             ), shape
         )
         .background(
             Brush.horizontalGradient(
                 listOf(
-                    Color.White.copy(alpha = 0.055f),
+                    Color.White.copy(alpha = if (Tok.dark) 0.05f else 0.10f),
                     Color.Transparent,
-                    Color.White.copy(alpha = 0.035f)
+                    Tok.accent.copy(alpha = if (Tok.dark) 0.02f else 0.05f)
                 )
             ), shape
         )
@@ -110,9 +125,9 @@ fun GlassCard(
             1.2.dp,
             Brush.verticalGradient(
                 listOf(
-                    Color.White.copy(alpha = 0.58f),
-                    edge.copy(alpha = 0.42f),
-                    Color.White.copy(alpha = 0.08f)
+                    Color.White.copy(alpha = if (Tok.dark) 0.58f else 0.98f),
+                    edge.copy(alpha = if (Tok.dark) 0.42f else 0.58f),
+                    Color.White.copy(alpha = if (Tok.dark) 0.08f else 0.34f)
                 )
             ), shape
         )
@@ -147,21 +162,21 @@ fun Modifier.glassSurface(
         .drawBehind {
             val r = CornerRadius(radius.toPx(), radius.toPx())
             val dark = Tok.dark
-            // 1 底：深色偏蓝的透明玻璃 / 浅色雾白玻璃
+            // 1 底：深色蓝黑玻璃 / 浅色纯白低透明（浅色背景加深后才透得出层次）
             drawRoundRect(
                 brush = Brush.verticalGradient(
                     listOf(
-                        if (dark) Color(0xFF2A3246).copy(alpha = 0.27f) else Color.White.copy(alpha = 0.47f),
-                        if (dark) Color(0xFF242B3B).copy(alpha = 0.17f) else Color.White.copy(alpha = 0.28f)
+                        if (dark) Color(0xFF2A3246).copy(alpha = 0.27f) else Color.White.copy(alpha = 0.46f),
+                        if (dark) Color(0xFF242B3B).copy(alpha = 0.17f) else Color.White.copy(alpha = 0.26f)
                     )
                 ),
                 cornerRadius = r
             )
-            // 2 顶部高光
+            // 2 顶部高光：浅色下这是玻璃“反光”的主要来源
             drawRoundRect(
                 brush = Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = 0.17f * s),
-                    0.34f to Color.White.copy(alpha = 0.035f * s),
+                    0f to Color.White.copy(alpha = if (dark) 0.17f * s else 0.42f * s),
+                    0.34f to Color.White.copy(alpha = if (dark) 0.035f * s else 0.12f * s),
                     0.72f to Color.Transparent
                 ),
                 cornerRadius = r
@@ -170,42 +185,42 @@ fun Modifier.glassSurface(
             drawRoundRect(
                 brush = Brush.horizontalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.035f * s),
-                        Color.White.copy(alpha = 0.075f * s),
-                        Color.White.copy(alpha = 0.03f * s)
+                        Color.White.copy(alpha = if (dark) 0.035f * s else 0.10f * s),
+                        Color.White.copy(alpha = if (dark) 0.075f * s else 0.16f * s),
+                        Color.White.copy(alpha = if (dark) 0.03f * s else 0.08f * s)
                     )
                 ),
                 cornerRadius = r
             )
-            // 4 底部内阴影：玻璃厚度的下沿
+            // 4 底部内阴影：浅色压得很淡，否则就成灰块
             drawRoundRect(
                 brush = Brush.verticalGradient(
                     0.55f to Color.Transparent,
-                    1f to Color.Black.copy(alpha = if (dark) 0.20f else 0.10f)
+                    1f to Color.Black.copy(alpha = if (dark) 0.20f else 0.05f)
                 ),
                 cornerRadius = r
             )
             if (border) {
-                // 5 亮边：上亮下暗，光从上面来
+                // 5 亮边：浅色是白到透明的强反光，深色保留冷灰
                 drawRoundRect(
                     brush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.55f * s),
-                            Tok.glassEdge.copy(alpha = 0.38f),
-                            Color.White.copy(alpha = 0.07f)
+                            Color.White.copy(alpha = if (dark) 0.55f * s else 0.95f * s),
+                            if (dark) Tok.glassEdge.copy(alpha = 0.38f) else Color(0xFF2F6BFF).copy(alpha = 0.20f * s),
+                            Color.White.copy(alpha = if (dark) 0.07f else 0.42f * s)
                         )
                     ),
                     cornerRadius = r,
                     style = Stroke(width = 1.2.dp.toPx())
                 )
-                // 6 冷光内圈：贴内沿的极细冷色，玻璃有厚度
+                // 6 冷光内圈
                 val inset = 1.6.dp.toPx()
                 drawRoundRect(
                     brush = Brush.verticalGradient(
                         listOf(
-                            Tok.accentSoft.copy(alpha = 0.20f * s),
+                            Tok.accentSoft.copy(alpha = if (dark) 0.20f * s else 0.16f * s),
                             Color.Transparent,
-                            Tok.accentAlt.copy(alpha = 0.10f * s)
+                            Tok.accentAlt.copy(alpha = if (dark) 0.10f * s else 0.07f * s)
                         )
                     ),
                     topLeft = Offset(inset, inset),

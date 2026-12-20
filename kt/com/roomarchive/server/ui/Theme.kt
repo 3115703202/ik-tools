@@ -29,15 +29,16 @@ object Tok {
     }
 
     // 背景（深色夜晚 / 浅色雾蓝）
-    val bgTop: Color get() = if (dark) Color(0xFF0B1222) else Color(0xFFE8F0FC)
-    val bgMid: Color get() = if (dark) Color(0xFF070B14) else Color(0xFFF1F6FD)
-    val bgBottom: Color get() = if (dark) Color(0xFF04050A) else Color(0xFFFBFDFF)
+    // v5.5.103：浅色底不再接近纯白，否则玻璃卡叠上去只能变成一块灰白，看不出通透。
+    val bgTop: Color get() = if (dark) Color(0xFF0B1222) else Color(0xFFD5E4F8)
+    val bgMid: Color get() = if (dark) Color(0xFF070B14) else Color(0xFFE6F0FC)
+    val bgBottom: Color get() = if (dark) Color(0xFF04050A) else Color(0xFFF6FAFF)
 
     // 玻璃 / 卡片
-    val glass: Color get() = if (dark) Color(0x1FFFFFFF) else Color(0x14000000)
-    val glassHi: Color get() = if (dark) Color(0x33FFFFFF) else Color(0x1A000000)
-    val glassEdge: Color get() = if (dark) Color(0x33FFFFFF) else Color(0x33000000)
-    val card: Color get() = if (dark) Color(0xFF12161F) else Color(0xFFF3F7FE)
+    val glass: Color get() = if (dark) Color(0x1FFFFFFF) else Color(0x1F2F6BFF)
+    val glassHi: Color get() = if (dark) Color(0x33FFFFFF) else Color(0x33FFFFFF)
+    val glassEdge: Color get() = if (dark) Color(0x33FFFFFF) else Color(0x2E2F6BFF)
+    val card: Color get() = if (dark) Color(0xFF12161F) else Color(0xFFFFFFFF)
     val cardHi: Color get() = if (dark) Color(0xFF1A2030) else Color(0xFFFFFFFF)
     val navBar: Color get() = if (dark) Color(0xFF0A0D14) else Color(0xFFFDFEFF)
     val navBar2: Color get() = if (dark) Color(0xFF06080F) else Color(0xFFEAF1FB)

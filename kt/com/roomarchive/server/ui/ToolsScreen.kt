@@ -12,6 +12,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -274,7 +275,31 @@ private fun SectionTabs(
                     .width(cell)
                     .height(38.dp)
                     .clip(RoundedCornerShape(Tok.rPill))
-                    .background(Brush.horizontalGradient(listOf(Tok.accent, Tok.accentAlt)))
+                    // v5.5.103：选中块从实色改成玻璃——半透明蓝紫 + 顶部高光 + 亮边
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Tok.accent.copy(alpha = if (Tok.dark) 0.86f else 0.72f),
+                                Tok.accentAlt.copy(alpha = if (Tok.dark) 0.78f else 0.58f)
+                            )
+                        )
+                    )
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.32f),
+                                Color.White.copy(alpha = 0.05f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+                    .border(
+                        1.dp,
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.10f))
+                        ),
+                        RoundedCornerShape(Tok.rPill)
+                    )
             )
             Row(Modifier.fillMaxSize()) {
                 sections.forEach { (key, label) ->

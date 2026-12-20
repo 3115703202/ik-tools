@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">IK Toolbox</string>
+    <string name="accessibility_desc">IK Toolbox auto clicker, used to simulate screen taps</string>
+    <string name="install_a11y_desc">Install confirm auto tap: taps Continue/Install on the system installer</string>
+    <string name="ai_a11y_desc">Screen reading channel for IK Toolbox local AI: reads on-screen text and taps, swipes, goes back or opens apps for you. Only runs on your explicit command.</string>
+    <string name="ik_a11y_label">IK Toolbox · Accessibility master switch</string>
+    <string name="ik_a11y_desc">One master switch for local AI control, auto click, install confirm and dynamic island; reads the screen or performs gestures only when those features trigger.</string>
+</resources>
