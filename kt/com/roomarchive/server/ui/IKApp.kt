@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -103,7 +104,8 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
     }
     val hazeState = rememberHazeState(blurEnabled = !lowRam)
     // v5.5.104：全局流体相位，12.5fps 推进；低内存机只保留静态流体，不跑动画
-    FluidClock.enabled = !lowRam
+    // 5.5.111：写全局状态从组合体里挪进副作用，避免组合期副作用再触发重组。
+    LaunchedEffect(lowRam) { FluidClock.enabled = !lowRam }
     LaunchedEffect(Unit) {
         while (true) {
             delay(80)
@@ -112,7 +114,12 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
             }
         }
     }
-    val tab = Tab.entries[pager.currentPage]
+    // 5.5.111：页码越界不再直接抛 IndexOutOfBounds（翻页动画被打断时出现过），统一兜底首页。
+    val tab = Tab.entries.getOrElse(pager.currentPage) { Tab.Home }
+    // 5.5.111：语言版本变化时整棵页子树重建，而不是在旧树上就地换文案。
+    // 之前是「bump 版本号让 tr() 自己重组」，大量 remember 状态原地失效，
+    // 首页重新组合时渲染层直接崩（切英文回首页秒退就是这么来的）。
+    val langTick = LangTick.version
     val goTab: (Tab) -> Unit = { target ->
         if (target.ordinal != pager.currentPage) {
             scope.launch {
@@ -139,13 +146,14 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
                 // 预组合相邻页，翻页时不会等到半途才出现内容。
                 beyondViewportPageCount = 1
             ) { page ->
+                key(langTick) {
                 Box(
                     Modifier
                         .fillMaxSize()
                         .pageDepth(pager, page, motion)
                         .pageEdgeShade(pager, page, motion)
                 ) {
-                    when (Tab.entries[page]) {
+                    when (Tab.entries.getOrElse(page) { Tab.Home }) {
                         Tab.Home -> HomeScreen(
                             onOpenTool = onOpen,
                             onAllTools = { goTab(Tab.Tools) },
@@ -159,6 +167,7 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
                         Tab.Games -> GamesScreen(onOpenTool = onOpen)
                         Tab.Mine -> MineScreen(onOpenTool = onOpen)
                     }
+                }
                 }
             }
             IKNavBar(
