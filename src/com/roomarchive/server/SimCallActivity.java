@@ -108,6 +108,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private float voicePitch = 1f;
     private int noiseLevel = 1;
     private boolean onHold;
+    private boolean myVoice = true;
+    private TextView btnSilenceRing;
+    private final java.util.List<String> saidLines = new java.util.ArrayList<>();
     private int holdTone;
     private TextView btnHold;
     private TextView statLine;
@@ -173,6 +176,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         talkRate = sp.getFloat("talk_rate", 1f);
         voicePitch = sp.getFloat("voice_pitch", 1f);
         noiseLevel = sp.getInt("noise_level", 1);
+        myVoice = sp.getBoolean("my_voice", true);
         statCount = sp.getLong("stat_count", 0);
         statSeconds = sp.getLong("stat_seconds", 0);
         autoHangup = sp.getBoolean("auto_hangup", false);
@@ -425,6 +429,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(scenePreview, prevLp);
         updateScenePreview();
 
+        android.widget.HorizontalScrollView talkScroll = new android.widget.HorizontalScrollView(this);
+        talkScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout talkRow = new LinearLayout(this);
         talkRow.setOrientation(LinearLayout.HORIZONTAL);
         TextView autoChip = chip(autoTalk ? "自动对白：开" : "自动对白：关");
@@ -458,7 +464,19 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
         plp.leftMargin = dp(6);
         talkRow.addView(pitchChip, plp);
-        setupLayer.addView(talkRow);
+
+        TextView myChip = chip(myVoice ? "我也说话：开" : "我也说话：关");
+        myChip.setOnClickListener(v -> {
+            myVoice = !myVoice;
+            sp.edit().putBoolean("my_voice", myVoice).apply();
+            myChip.setText(myVoice ? "我也说话：开" : "我也说话：关");
+            toast(myVoice ? "对白之间会插「嗯，你说」" : "只播对方的话");
+        });
+        LinearLayout.LayoutParams mvp = new LinearLayout.LayoutParams(-2, -2);
+        mvp.leftMargin = dp(6);
+        talkRow.addView(myChip, mvp);
+        talkScroll.addView(talkRow);
+        setupLayer.addView(talkScroll);
 
         setupLayer.addView(label("接听后朗读的台词（自定义时用这行）"));
         etCarrier.setHint("运营商标签");
@@ -1027,6 +1045,19 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(-1, -2);
         subLp.topMargin = dp(10);
         content.addView(subtitle, subLp);
+
+        btnSilenceRing = smallBtn("静音铃声");
+        btnSilenceRing.setVisibility(View.GONE);
+        btnSilenceRing.setOnClickListener(v -> {
+            stopRing();
+            vibrate(false);
+            btnSilenceRing.setText("铃声已静音");
+            btnSilenceRing.setEnabled(false);
+            toast("铃声静音，来电还在（可继续接听或挂断）");
+        });
+        LinearLayout.LayoutParams srp = new LinearLayout.LayoutParams(-2, -2);
+        srp.topMargin = dp(8);
+        content.addView(btnSilenceRing, srp);
 
         secondText = new TextView(this);
         secondText.setText("");
@@ -1649,17 +1680,37 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     /** 挂断后的复盘卡：时长、对白句数，可一键再来一次 */
     private void showSummary(long dur, int said) {
-        String msg = "对方：" + pendingName + "\n号码：" + pendingNumber
-                + "\n通话时长：" + String.format(Locale.US, "%02d:%02d", dur / 60, dur % 60)
-                + "\n本次对白：" + said + " 句";
+        StringBuilder msg = new StringBuilder();
+        msg.append("对方：").append(pendingName).append("\n号码：").append(pendingNumber)
+                .append("\n通话时长：").append(String.format(Locale.US, "%02d:%02d", dur / 60, dur % 60))
+                .append("\n本次对白：").append(said).append(" 句");
+        if (!saidLines.isEmpty()) {
+            msg.append("\n\n这次说的：");
+            int n = 0;
+            for (String line : saidLines) {
+                if (++n > 6) { msg.append("\n…"); break; }
+                msg.append("\n").append(n).append(". ").append(line);
+            }
+        }
+        final String full = msg.toString();
         new AlertDialog.Builder(this)
                 .setTitle("通话结束")
-                .setMessage(msg)
+                .setMessage(full)
                 .setPositiveButton("再来一次", (d, w) -> {
                     callLayer.setVisibility(View.GONE);
                     setupLayer.setVisibility(View.VISIBLE);
                     delaySec = 0;
                     startCall();
+                })
+                .setNeutralButton("复制台词", (d, w) -> {
+                    try {
+                        android.content.ClipboardManager cm =
+                                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                        if (cm != null) cm.setPrimaryClip(
+                                android.content.ClipData.newPlainText("模拟通话", full));
+                        toast("台词已复制");
+                    } catch (Throwable ignored) {}
+                    finish();
                 })
                 .setNegativeButton("关闭", (d, w) -> finish())
                 .setOnCancelListener(d -> finish())
@@ -1788,6 +1839,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private void showLine(int i) {
         if (subtitle == null || curLines == null || i >= curLines.length) return;
         subtitle.setText("「" + curLines[i] + "」");
+        if (!saidLines.contains(curLines[i])) saidLines.add(curLines[i]);
     }
 
     private void playLine(final int i) {
@@ -1799,8 +1851,20 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         int gap = 2200 + curLines[i].length() * 220;
         ui.postDelayed(() -> {
             if (!connected || !autoTalk || onHold) return;
-            if (i + 1 < curLines.length) playLine(i + 1);
-            else if (subtitle != null) subtitle.setText("（对方沉默…）");
+            if (i + 1 < curLines.length) {
+                boolean insertMe = myVoice && (i == 0 || i == 2);
+                if (insertMe) {
+                    if (subtitle != null) subtitle.setText("（你）嗯，你说");
+                    speak("嗯，你说");
+                    ui.postDelayed(() -> {
+                        if (connected && !onHold) playLine(i + 1);
+                    }, 1100);
+                } else {
+                    playLine(i + 1);
+                }
+            } else if (subtitle != null) {
+                subtitle.setText("（对方沉默…）");
+            }
         }, gap);
     }
 
@@ -1898,6 +1962,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 pendingName == null || pendingName.isEmpty() ? "未知号码" : pendingName,
                 pendingNumber == null ? "" : pendingNumber);
         reportPop(popErr.isEmpty() ? "全屏通知已发 · 锁屏/后台可弹" : popErr);
+        if (btnSilenceRing != null) {
+            btnSilenceRing.setText("静音铃声");
+            btnSilenceRing.setEnabled(true);
+            btnSilenceRing.setVisibility(View.VISIBLE);
+        }
         playRing();
         vibrate(true);
         saveRecord("来电");
@@ -1913,6 +1982,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         ringing = false;
         stopRing();
         vibrate(false);
+        if (btnSilenceRing != null) btnSilenceRing.setVisibility(View.GONE);
         cancelFullScreenCall();
         connected = true;
         connectAt = System.currentTimeMillis();
@@ -1932,8 +2002,13 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         lineIdx = 0;
         curLines = buildLines();
         subtitle.setVisibility(View.VISIBLE);
+        saidLines.clear();
         if (autoTalk) {
-            playLine(0);
+            subtitle.setText("（你）喂？");
+            speak("喂？");
+            ui.postDelayed(() -> {
+                if (connected && !onHold) playLine(0);
+            }, 1200);
         } else {
             showLine(0);
         }
