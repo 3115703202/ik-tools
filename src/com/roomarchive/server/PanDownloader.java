@@ -62,6 +62,8 @@ public class PanDownloader {
         private volatile boolean canceled;
         /** 线程已经真正在跑（排队中的任务为 false） */
         volatile boolean active;
+        /** 这个任务允许"切到移动数据就自动暂停"（本来是 Wi-Fi 起的任务才开） */
+        volatile boolean guardMetered;
         private volatile int generation;
 
         Handle(Context c, long id, Listener l) {
@@ -116,6 +118,8 @@ public class PanDownloader {
     private static final Map<Long, Listener> WAIT = new java.util.LinkedHashMap<>();
 
     private static final class PauseSignal extends Exception {}
+    /** 下载中从 Wi-Fi 切到移动数据，自动暂停不让流量闷头烧 */
+    private static final class MeteredSignal extends Exception {}
     private static final class RefreshSignal extends Exception {}
     private static final class RetrySignal extends Exception {
         final int code;
@@ -319,6 +323,10 @@ public class PanDownloader {
         if (l != null) UI.post(() -> l.onStart(t.fileName, t.total));
         DownloadService.syncPan(ctx, t.fileName, -1, 0);
 
+        long tStart = System.currentTimeMillis();
+        boolean startedMetered = meteredNow(ctx);
+        h.guardMetered = !startedMetered && DownloadTuning.isPauseOnMetered(ctx);
+
         int hardErrors = 0;
         int refreshes = 0;
         int retries = 0;
@@ -338,11 +346,22 @@ public class PanDownloader {
                     }
                     if (h.paused) throw new PauseSignal();
                     finishFile(ctx, h, l, store, id, gen, t, src);
+                    File out = store.get(id) == null ? null : store.get(id).dest();
+                    long cost = Math.max(1, System.currentTimeMillis() - tStart);
+                    double mbps = (out != null && out.length() > 0)
+                            ? (out.length() / 1048576.0) / (cost / 1000.0) : 0;
+                    DownloadNotifier.done(ctx, t.fileName, out == null ? 0 : out.length(), cost, mbps);
                     return;
                 } catch (PauseSignal ps) {
                     store.pause(id);
                     final String state = "已暂停";
                     UI.post(() -> { if (l != null) l.onState(state); });
+                    return;
+                } catch (MeteredSignal ms) {
+                    store.pause(id);
+                    final String state = "已切到移动数据，自动暂停了；连回 Wi-Fi 或点继续可以接着下";
+                    UI.post(() -> { if (l != null) l.onState(state); });
+                    DownloadNotifier.meteredPaused(ctx, t.fileName);
                     return;
                 } catch (RefreshSignal rs) {
                     if (++refreshes > 4) throw new Exception("直链失效，自动重取 4 次仍失败，请回原页面再点一次下载");
@@ -378,6 +397,7 @@ public class PanDownloader {
                 UI.post(() -> { if (l != null) l.onState("已暂停"); });
             } else {
                 String msg = brief(e);
+                if (!(e instanceof MeteredSignal)) DownloadNotifier.failed(ctx, t.fileName, msg);
                 store.fail(id, gen, msg);
                 if (t != null) AccountTransfer.cleanupAsync(ctx, t.cleanupId);
                 final String m = msg;
@@ -480,9 +500,10 @@ public class PanDownloader {
             store.progress(id, gen, have, total);
             InputStream in = c.getInputStream();
             FileOutputStream out = new FileOutputStream(part, code == 206 && have > 0);
-            byte[] buf = new byte[32 * 1024];
+            byte[] buf = new byte[128 * 1024];
             long done = have, lastUi = 0, lastStore = 0;
             long lastBytes = have, lastTime = System.currentTimeMillis();
+            long lastNet = System.currentTimeMillis();
             try {
                 int r;
                 while ((r = in.read(buf)) > 0) {
@@ -490,6 +511,10 @@ public class PanDownloader {
                     out.write(buf, 0, r);
                     done += r;
                     long now = System.currentTimeMillis();
+                    if (h.guardMetered && total > 5 * 1048576L && now - lastNet > 1500) {
+                        lastNet = now;
+                        if (meteredNow(ctx)) throw new MeteredSignal();
+                    }
                     if (now - lastUi > 250) {
                         lastUi = now;
                         double mbps = (done - lastBytes) / 1048576.0
@@ -572,7 +597,9 @@ public class PanDownloader {
 
         ConcurrentLinkedQueue<Integer> queue = new ConcurrentLinkedQueue<>();
         for (int i = 0; i < chunks; i++) if (map[i] != 1) queue.add(i);
-        int start = Math.min(max, Math.max(1, Math.min(START_CONN, queue.size())));
+        // Wi-Fi 下开局就上 8 条，别让爬坡白等十几秒；流量下老实 4 条起
+        int startConn = meteredNow(ctx) ? START_CONN : 8;
+        int start = Math.min(max, Math.max(1, Math.min(startConn, queue.size())));
         DownloadBudget.TaskWindow window = DownloadBudget.get().newWindow(start, max);
         ThreadPoolExecutor pool = new ThreadPoolExecutor(0, max, 30L, TimeUnit.SECONDS,
                 new SynchronousQueue<Runnable>(), new ThreadFactory() {
@@ -641,6 +668,7 @@ public class PanDownloader {
         for (int i = 0; i < start; i++) spawn(pool, worker, workers, max);
 
         ScheduledExecutorService tick = Executors.newSingleThreadScheduledExecutor();
+        final AtomicBoolean meteredHit = new AtomicBoolean(false);
         tick.scheduleWithFixedDelay(() -> {
             long now = System.currentTimeMillis();
             long d = done.get();
@@ -665,6 +693,13 @@ public class PanDownloader {
             store.progress(id, gen, d, total);
             DownloadService.syncPan(ctx, src.fileName, pv, d);
             if (h.stopped()) {
+                stop.set(true);
+                tick.shutdown();
+                pool.shutdownNow();
+                return;
+            }
+            if (h.guardMetered && total > 5 * 1048576L && meteredNow(ctx)) {
+                meteredHit.set(true);
                 stop.set(true);
                 tick.shutdown();
                 pool.shutdownNow();
@@ -719,6 +754,7 @@ public class PanDownloader {
             pool.shutdownNow();
             try { mapRaf.close(); } catch (Throwable ignored) {}
         }
+        if (meteredHit.get() && !h.canceled) throw new MeteredSignal();
         if (h.stopped()) throw new PauseSignal();
         Throwable err = fatal.get();
         if (err != null) {
@@ -932,6 +968,22 @@ public class PanDownloader {
             if (v == null) return 0;
             return Math.max(0, Math.min(300, Integer.parseInt(v.trim())));
         } catch (Throwable t) { return 0; }
+    }
+
+    /** 当前是不是计费网络（移动数据/热点计费）。拿不到就当成不是，宁可不误暂停。 */
+    static boolean meteredNow(Context ctx) {
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            android.net.Network n = cm.getActiveNetwork();
+            if (n == null) return false;
+            android.net.NetworkCapabilities cap = cm.getNetworkCapabilities(n);
+            if (cap == null) return false;
+            return !cap.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static int maxConn(DownloadSource src, String platform, String kernel) {

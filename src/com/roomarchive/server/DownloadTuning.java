@@ -22,6 +22,8 @@ public final class DownloadTuning {
     public static final String KEY_TASKS = "concurrent_tasks";
     /** 智能分片：按文件大小自动定分片，避免小文件切不出足够分片、大文件切太碎 */
     public static final String KEY_SMART = "smart_chunk";
+    /** Wi-Fi 断掉切到移动数据时，自动暂停大文件，别把流量闷头烧完 */
+    public static final String KEY_PAUSE_METERED = "pause_on_metered";
 
     private static final long MB = 1024L * 1024L;
     public static final boolean DEF_SMART = true;
@@ -111,6 +113,19 @@ public final class DownloadTuning {
         } catch (Throwable t) {
             return DEF_SMART;
         }
+    }
+
+    public static boolean isPauseOnMetered(Context c) {
+        try {
+            return sp(c).getBoolean(KEY_PAUSE_METERED, true);
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    public static void setPauseOnMetered(Context c, boolean on) {
+        if (c == null) return;
+        sp(c).edit().putBoolean(KEY_PAUSE_METERED, on).apply();
     }
 
     public static void setSmart(Context c, boolean on) {

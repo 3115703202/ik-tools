@@ -68,6 +68,9 @@ public class DownloadActivity extends BaseActivity {
     private static final String[] TASK_NAMES = {"1 个", "2 个", "3 个", "4 个", "6 个"};
     private TextView tasksChip;
 
+    /** 下载中心是不是正在屏幕上：在的话就不弹结果通知 */
+    public static volatile boolean VISIBLE;
+
     private final AiModel[] aiModels = {
             new AiModel("qwen2.5-0.5b-instruct-q4_k_m.gguf", "Qwen2.5 0.5B", "491 MB · 最快，短答约 1 秒", "Qwen/Qwen2.5-0.5B-Instruct-GGUF"),
             new AiModel("qwen2.5-1.5b-instruct-q4_k_m.gguf", "Qwen2.5 1.5B", "约 1.1 GB · 更聪明，速度稍慢", "Qwen/Qwen2.5-1.5B-Instruct-GGUF"),
@@ -201,6 +204,23 @@ public class DownloadActivity extends BaseActivity {
                     : "已关智能分片：所有文件固定 4MB 一片", Toast.LENGTH_SHORT).show();
         });
         listRoot.addView(smartChip);
+
+        final TextView meteredChip = new TextView(this);
+        meteredChip.setTextSize(12);
+        meteredChip.setTextColor(Tools.accentColor(this));
+        meteredChip.setPadding(0, 0, 0, dp(10));
+        final Runnable paintMetered = () -> meteredChip.setText(
+                "切到移动数据：" + (DownloadTuning.isPauseOnMetered(this) ? "自动暂停" : "继续下")
+                        + "（点一下切换，只对大文件生效）");
+        paintMetered.run();
+        meteredChip.setOnClickListener(v -> {
+            DownloadTuning.setPauseOnMetered(this, !DownloadTuning.isPauseOnMetered(this));
+            paintMetered.run();
+            toast(DownloadTuning.isPauseOnMetered(this)
+                    ? "已开：下载中 Wi-Fi 断了，超过 5MB 的任务先停住，不烧流量"
+                    : "已关：切到移动数据也照下，注意流量");
+        });
+        listRoot.addView(meteredChip);
 
         section("插件与更新");
         listRoot.addView(smallAction("打开插件中心 · 管理全部扩展包", () -> {
@@ -881,6 +901,7 @@ public class DownloadActivity extends BaseActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        VISIBLE = true;
         DownloadCenter.bind(t -> ui.post(this::renderTasks));
         renderTasks();
         ui.removeCallbacks(panTick);
@@ -890,8 +911,14 @@ public class DownloadActivity extends BaseActivity {
         refreshSpace();
     }
 
+    @Override protected void onPause() {
+        VISIBLE = false;
+        super.onPause();
+    }
+
     @Override protected void onDestroy() {
         destroyed = true;
+        VISIBLE = false;
         ui.removeCallbacks(panTick);
         DownloadCenter.bind(null);
         super.onDestroy();
