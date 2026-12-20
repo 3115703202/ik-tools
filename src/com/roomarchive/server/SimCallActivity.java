@@ -109,6 +109,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private int noiseLevel = 1;
     private boolean onHold;
     private boolean myVoice = true;
+    private boolean manualPace = false;
+    private TextView btnNextRef;
+    private static final int NOTI_ONGOING = 2002;
     private TextView btnSilenceRing;
     private final java.util.List<String> saidLines = new java.util.ArrayList<>();
     private int holdTone;
@@ -177,6 +180,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         voicePitch = sp.getFloat("voice_pitch", 1f);
         noiseLevel = sp.getInt("noise_level", 1);
         myVoice = sp.getBoolean("my_voice", true);
+        manualPace = sp.getBoolean("manual_pace", false);
         statCount = sp.getLong("stat_count", 0);
         statSeconds = sp.getLong("stat_seconds", 0);
         autoHangup = sp.getBoolean("auto_hangup", false);
@@ -475,6 +479,17 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         LinearLayout.LayoutParams mvp = new LinearLayout.LayoutParams(-2, -2);
         mvp.leftMargin = dp(6);
         talkRow.addView(myChip, mvp);
+
+        TextView paceChip = chip(manualPace ? "节奏：手动（练）" : "节奏：自动");
+        paceChip.setOnClickListener(v -> {
+            manualPace = !manualPace;
+            sp.edit().putBoolean("manual_pace", manualPace).apply();
+            paceChip.setText(manualPace ? "节奏：手动（练）" : "节奏：自动");
+            toast(manualPace ? "对方说一句就停，等你接话后点「下一句」" : "对白自动连续播放");
+        });
+        LinearLayout.LayoutParams pcp = new LinearLayout.LayoutParams(-2, -2);
+        pcp.leftMargin = dp(6);
+        talkRow.addView(paceChip, pcp);
         talkScroll.addView(talkRow);
         setupLayer.addView(talkScroll);
 
@@ -1166,6 +1181,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         TextView btnNext = smallBtn("下一句");
         btnNext.setOnClickListener(v -> nextLine());
         toolsRow.addView(btnNext);
+        btnNextRef = btnNext;
         toolsRow.addView(btnHold);
         toolsRow.addView(btnMute);
         toolsRow.addView(btnSpeaker);
@@ -1681,7 +1697,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     /** 挂断后的复盘卡：时长、对白句数，可一键再来一次 */
     private void showSummary(long dur, int said) {
         StringBuilder msg = new StringBuilder();
-        msg.append("对方：").append(pendingName).append("\n号码：").append(pendingNumber)
+        msg.append("场景：").append(sceneLabel())
+                .append("\n对方：").append(pendingName).append("\n号码：").append(pendingNumber)
                 .append("\n通话时长：").append(String.format(Locale.US, "%02d:%02d", dur / 60, dur % 60))
                 .append("\n本次对白：").append(said).append(" 句");
         if (!saidLines.isEmpty()) {
@@ -1812,6 +1829,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         scenePreview.setText(sb.toString());
     }
 
+    /** 当前演练场景名，用于来电界面的小标签和复盘 */
+    private String sceneLabel() {
+        int my = SCENES.length + 1;
+        if (sceneIdx == my) return "我的剧本";
+        if (sceneIdx >= 1 && sceneIdx <= SCENES.length) return SCENES[sceneIdx - 1][0];
+        return "随机对白";
+    }
+
     private String[] buildLines() {
         int my = SCENES.length + 1;
         if (sceneIdx == my) {
@@ -1851,6 +1876,15 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         int gap = 2200 + curLines[i].length() * 220;
         ui.postDelayed(() -> {
             if (!connected || !autoTalk || onHold) return;
+            if (manualPace) {
+                if (subtitle != null && i + 1 < curLines.length) {
+                    subtitle.setText("「" + curLines[i] + "」\n（轮到你说，说完点「下一句」）");
+                }
+                if (btnNextRef != null) {
+                    btnNextRef.setTextColor(0xFF7FE7DA);
+                }
+                return;
+            }
             if (i + 1 < curLines.length) {
                 boolean insertMe = myVoice && (i == 0 || i == 2);
                 if (insertMe) {
@@ -1872,12 +1906,64 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private void nextLine() {
         if (!connected) { toast("接通后才能翻台词"); return; }
         if (curLines == null) curLines = buildLines();
+        if (btnNextRef != null) btnNextRef.setTextColor(0xFFE8F0FF);
         int nxt = lineIdx + 1;
         if (nxt >= curLines.length) {
             toast("这段说完了，可以挂断了");
             return;
         }
         playLine(nxt);
+    }
+
+    /** 通话中的常驻通知：切出去也能挂断、点回来 */
+    private void notifyOngoing() {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            String chId = "ik_simcall_ongoing";
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = nm.getNotificationChannel(chId);
+                if (ch == null) {
+                    ch = new NotificationChannel(chId, "模拟通话中", NotificationManager.IMPORTANCE_LOW);
+                    ch.setDescription("通话进行中的状态条，可挂断或回到通话界面");
+                    ch.setShowBadge(false);
+                    ch.setSound(null, null);
+                    nm.createNotificationChannel(ch);
+                }
+            }
+            Intent back = new Intent(this, SimCallActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
+                    | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            PendingIntent pi = PendingIntent.getActivity(this, NOTI_ONGOING, back, piFlags);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(this, chId)
+                    : new Notification.Builder(this);
+            b.setSmallIcon(R.drawable.ic_simcall)
+                    .setContentTitle("模拟通话中 · " + pendingName)
+                    .setContentText(pendingNumber + " · 点回来继续")
+                    .setOngoing(true)
+                    .setAutoCancel(false)
+                    .setOnlyAlertOnce(true)
+                    .setContentIntent(pi);
+            try {
+                Intent hang = new Intent(this, SimCallAlarmReceiver.class)
+                        .setAction(SimCallAlarmReceiver.ACTION_HANGUP)
+                        .putExtra("noti", NOTI_ONGOING);
+                PendingIntent hpi = PendingIntent.getBroadcast(this, 3003, hang, piFlags);
+                b.addAction(new Notification.Action.Builder(
+                        Icon.createWithResource(this, R.drawable.ic_simcall), "挂断", hpi).build());
+            } catch (Throwable ignored) {}
+            nm.notify(NOTI_ONGOING, b.build());
+        } catch (Throwable ignored) {}
+    }
+
+    private void cancelOngoing() {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(NOTI_ONGOING);
+        } catch (Throwable ignored) {}
     }
 
     private void cancelFullScreenCall() {
@@ -1984,6 +2070,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         vibrate(false);
         if (btnSilenceRing != null) btnSilenceRing.setVisibility(View.GONE);
         cancelFullScreenCall();
+        cancelOngoing();
         connected = true;
         connectAt = System.currentTimeMillis();
         spoken = 0;
@@ -1994,6 +2081,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         if (!fromSystem) {
             try { SimCallConnectionService.answer(); } catch (Throwable ignored) {}
         }
+        // 接通了就撤掉 45 秒防残留保险，否则练长一点会被系统半路掐断
+        try { SimCallConnectionService.cancelAutoKill(); } catch (Throwable ignored) {}
+        notifyOngoing();
         connectAt = System.currentTimeMillis();
         callNumber.setVisibility(View.GONE);
         callState.setText("通话中 00:00");
@@ -2615,6 +2705,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         callNumber.setText(groupNumber(pendingNumber));
         avatar.setText(name.substring(0, 1));
         callNumber.setVisibility(View.VISIBLE);
+        if (localBadge != null) {
+            String sc = sceneLabel();
+            localBadge.setText(sc + (secondScene ? " · 第二次来电" : " · 演练"));
+            localBadge.setVisibility(View.VISIBLE);
+        }
         connected = false;
         showIncoming();
     }
@@ -2633,6 +2728,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         releaseWakeScreen();
         holdProximity(false);
         cancelFullScreenCall();
+        cancelOngoing();
         ui.removeCallbacksAndMessages(null);
         stopRing();
         stopNoise();
