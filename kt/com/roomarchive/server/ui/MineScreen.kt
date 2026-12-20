@@ -199,22 +199,14 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
                 en = next
                 // 用户主动切语言 = 明确要再试一次，先退出稳定模式（否则动画与模糊一直是关的）
                 com.roomarchive.server.SafeMode.clearCalm(ctx)
-                // 5.5.112：语言切换改成「延后一帧重建整个 Activity」，不再在原地重组 Compose 树。
-                // 5.5.109 是在点击回调里同步 recreate（宿主当场销毁，下一帧访问已拆的 composition）；
-                // 5.5.110/111 改成 bump 版本号原地重组（新旧语言混在一棵树里，组合期状态不一致）。
-                // 两条都崩。现在是事件出栈后、下一帧才 recreate，整棵 Compose 树从零构建。
-                val act = ctx as? android.app.Activity
-                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    if (act != null) {
-                        try {
-                            act.recreate()
-                        } catch (t: Throwable) {
-                            LangTick.bump()
-                        }
-                    } else {
-                        LangTick.bump()
-                    }
-                }
+                // 5.5.114：不 recreate、不重建整棵树，只 bump 语言版本号。
+                // 之前三种写法都崩：点击回调里同步 recreate（宿主当场销毁）、
+                // 延后一帧 recreate（Recomposer 在 frame 中被取消，堆栈尾是
+                // MotionDurationScaleImpl + StandaloneCoroutine{Cancelling}）、
+                // key(langTick) 整树换 key（Pager 动画中拆页）。
+                // 现在所有 tr() 自己订阅版本号，文案局部重算，页面与滚动位置全保留。
+                // 推到下一帧再 bump，避免在点击事件的 Compose 分发栈里触发重组。
+                android.os.Handler(android.os.Looper.getMainLooper()).post { LangTick.bump() }
             }
         )
 

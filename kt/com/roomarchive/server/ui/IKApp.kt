@@ -117,9 +117,12 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
     }
     // 5.5.111：页码越界不再直接抛 IndexOutOfBounds（翻页动画被打断时出现过），统一兜底首页。
     val tab = Tab.entries.getOrElse(pager.currentPage) { Tab.Home }
-    // 5.5.111：语言版本变化时整棵页子树重建，而不是在旧树上就地换文案。
-    // 之前是「bump 版本号让 tr() 自己重组」，大量 remember 状态原地失效，
-    // 首页重新组合时渲染层直接崩（切英文回首页秒退就是这么来的）。
+    // 5.5.114：语言切换不再整页重建，也不再重建 Activity。
+    // 崩的那条路是「重建」本身：recreate 会让 Recomposer 在 frame 中途被取消
+    // （堆栈尾就是 MotionDurationScaleImpl + StandaloneCoroutine{Cancelling}），
+    // 而 key(langTick) 整树换 key 会在 Pager 滚动/图形层动画中拆页，同样会崩。
+    // 现在只读一次版本号建立依赖：所有 tr() 各自按新语言重算，页面结构、滚动位置、动画全部保留。
+    @Suppress("UNUSED_VARIABLE")
     val langTick = LangTick.version
     val goTab: (Tab) -> Unit = { target ->
         if (target.ordinal != pager.currentPage) {
@@ -136,6 +139,11 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
                 }
             }
         }
+    }
+    // 5.5.114：老 Java 页返回时请求的页签，直接翻过去，不再重建宿主
+    LaunchedEffect(TabJump.pending) {
+        val jumpTo = TabJump.consume() ?: return@LaunchedEffect
+        goTab(jumpTo)
     }
     BackHandler(enabled = tab != Tab.Home) { goTab(Tab.Home) }
     val onOpen: (ToolItem) -> Unit = remember(ctx) {
@@ -155,7 +163,8 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
                 // 预组合相邻页，翻页时不会等到半途才出现内容。
                 beyondViewportPageCount = 1
             ) { page ->
-                key(langTick) {
+                // 固定 key：语言变化不换 key，页内容不重建，只做文案重算
+                key(page) {
                 Box(
                     Modifier
                         .fillMaxSize()

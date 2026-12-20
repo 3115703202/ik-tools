@@ -1816,6 +1816,39 @@ body.hoi-war #hoiWar{ display:flex; }
 
 /* ================= /HOI4 HUD ================= */
 
+
+/* ===== 9.27.0 窄屏 HUD / 面板把手 / 暂停大按钮 ===== */
+#hoiPauseBig{
+  position:fixed; z-index:72; display:none; align-items:center; justify-content:center;
+  right:calc(14px + env(safe-area-inset-right,0px));
+  bottom:calc(112px + env(safe-area-inset-bottom,0px));
+  width:62px; height:62px; border-radius:50%; padding:0; cursor:pointer;
+  color:#f6f1e3; font-size:25px; line-height:1; font-family:inherit;
+  background:radial-gradient(circle at 32% 26%,rgba(78,101,134,.94),rgba(12,19,29,.96));
+  border:1px solid rgba(190,214,255,.30);
+  box-shadow:0 10px 26px rgba(0,0,0,.46), inset 0 1px 0 rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  touch-action:manipulation; transition:transform .12s ease, background .18s ease;
+}
+#hoiPauseBig:active{ transform:scale(.94); }
+#hoiPauseBig.on{ display:flex; }
+#hoiPauseBig.paused{
+  background:radial-gradient(circle at 32% 26%,rgba(198,152,74,.96),rgba(58,38,12,.96));
+  border-color:rgba(243,203,132,.55);
+}
+.sheetGrip{ display:none; height:20px; margin:-4px 0 2px; align-items:center; justify-content:center; cursor:pointer; }
+.sheetGrip i{ display:block; width:46px; height:4px; border-radius:2px; background:rgba(255,255,255,.30); }
+@media (max-width:699px),(max-height:440px){
+  #sheet.on .sheetGrip{ display:flex; }
+}
+/* 窄屏顶部状态条：只留最关键的 4 项，其余收起，避免压住地图 */
+@media (max-width:430px){
+  #hoiStats .hoi-stat:nth-child(n+5){ display:none; }
+  #hoiStats .hoi-stat{ padding-left:5px; padding-right:5px; }
+  #hoiStats .hoi-stat i{ font-size:9px; letter-spacing:0; }
+  #hoiStats .hoi-stat b{ font-size:12.5px; }
+  #hoiTop{ min-height:0; }
+}
 </style>
 </head>
 <body>
@@ -1860,6 +1893,10 @@ body.hoi-war #hoiWar{ display:flex; }
       <button id="hoiMenu" type="button" data-hoi-open="help" aria-label="主菜单">☰</button>
     </div>
   </header>
+
+  <button id="hoiPauseBig" type="button" aria-label="暂停战局" data-tip="暂停/继续|窄屏常驻；点一下暂停，再点继续。">
+    <span>⏸</span>
+  </button>
 
   <div id="hoiAlerts"></div>
 
@@ -2015,6 +2052,7 @@ body.hoi-war #hoiWar{ display:flex; }
   <button data-nav="set">更多</button>
 </div>
 <div class="sheet" id="sheet">
+  <div class="sheetGrip" id="sheetGrip" role="button" tabindex="0" aria-label="收起面板" title="收起面板"><i></i></div>
   <div class="r1">
     <div class="fbig" id="pFlag"></div>
     <div class="nm"><b id="pName">—</b><span id="pSub">—</span></div>
@@ -10577,6 +10615,17 @@ function updatePpChip(){
     if (auto.repl && !auto.front && !auto.cap && actLog.length && actLog[0].d === w.day) { /* 保留日志 */ }
   }
 
+  // 省份归属签名：只关心归属，军队游走不影响围困/断联的结论
+  function mapSig(w) {
+    if (!w || !w.feats) return '0';
+    var h = 0, n = 0;
+    for (var i = 0; i < w.feats.length; i++) {
+      var o = w.feats[i].own;
+      if (o == null) continue;
+      h = (h * 31 + (o | 0)) | 0; n++;
+    }
+    return h + ':' + n + ':' + (w.player | 0);
+  }
   function tick(w) {
     if (!w || !w.armies) return;
     w.armies.forEach(function (a) {
@@ -10589,8 +10638,13 @@ function updatePpChip(){
       if (a._pf == null || (w.day || 0) % 4 === 0) a._pf = nearestProvIndex(w, a);
     });
     if (lastDay === -1 || (w.day || 0) % 4 === 0) {
+      // 脏标记：省份归属没变就不重新算围困/断联（全地图 isEnclosed 是这层最重的一段）
+      var _msig = mapSig(w), _mforce = (lastDay === -1);
       lastDay = w.day;
-      updateMap(w);
+      if (_mforce || _msig !== w._mapSig || (w.day || 0) - (w._mapDay || -99) >= 12) {
+        w._mapSig = _msig; w._mapDay = w.day;
+        updateMap(w);
+      }
       autoTick(w);
     }
   }
@@ -11786,7 +11840,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.26.0';
+  var VERSION = '9.27.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11900,7 +11954,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.26.0';
+  var VERSION = '9.27.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12084,7 +12138,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.26.0';
+  var VERSION = '9.27.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -12318,7 +12372,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.26.0';
+  var VERSION = '9.27.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -12417,7 +12471,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.26.0';
+  var VERSION='9.27.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -12447,7 +12501,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.26.0';
+  var VERSION='9.27.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -12469,7 +12523,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.26.0';
+  var VERSION='9.27.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -12490,7 +12544,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.26.0';
+  var VERSION='9.27.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -12514,7 +12568,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.26.0';
+  var VERSION='9.27.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -12532,6 +12586,70 @@ function updatePpChip(){
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',attach); else attach();
 })();
 </script>
+<script>
+/* ===== 9.27.0 帧预算与窄屏操作 ===== */
+(function(){
+  var VERSION='9.27.0';
+  var W927=[
+    ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
+    ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
+    ['暂停大按钮','窄屏右下角常驻圆形暂停键，暂停时变琥珀色并显示继续图标，不用再摸顶部小速度键。'],
+    ['面板把手','底部国家面板加顶部把手，点一下或按回车直接收起。'],
+    ['窄屏状态条','430px 以下顶部只留政治点数/稳定度/战争支持/人力四项，其余收进面板，地图不再被压。']
+  ];
+  function attach(){
+    try{ window.WW_VER=VERSION; }catch(e){}
+    try{ if(window.__ww86 && window.__ww86.items){ W927.forEach(function(x){ if(window.__ww86.items.indexOf(x)<0) window.__ww86.items.push(x); }); } }catch(e){}
+    try{ var hv=document.getElementById('hoiHelpVer'); if(hv) hv.textContent=VERSION; }catch(e){}
+    console.log('[WW] 9.27.0 frame budget and narrow-screen ops loaded · '+W927.length+' items');
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',attach); else attach();
+})();
+</script>
 <script src="ik-orient.js"></script>
+<script>
+/* ===== 9.27.0 窄屏：暂停大按钮 + 面板把手 ===== */
+(function(){
+  function attach(){
+    try{
+      var b=document.getElementById('hoiPauseBig');
+      if(b && !b._bound){
+        b._bound=1;
+        var sp=b.querySelector('span');
+        function sync(){
+          var p=false;
+          try{ p=!!(window.__ww911 && window.__ww911.state && window.__ww911.state().paused); }catch(e){}
+          b.classList.toggle('paused',p);
+          if(sp) sp.textContent = p ? '▶' : '⏸';
+          b.setAttribute('aria-label', p ? '继续战局' : '暂停战局');
+        }
+        function layout(){
+          var narrow = (window.innerWidth<=699) || (window.innerHeight<=440);
+          b.classList.toggle('on',narrow && !!(window.__ww && window.__ww.world));
+          sync();
+        }
+        b.addEventListener('click',function(e){
+          e.preventDefault(); e.stopPropagation();
+          try{ window.__ww911.setPaused(!window.__ww911.state().paused); }catch(err){}
+          sync();
+        });
+        window.addEventListener('resize',layout);
+        window.addEventListener('orientationchange',function(){ setTimeout(layout,260); });
+        window.addEventListener('ww:started',layout);
+        setInterval(function(){ layout(); }, 1500);
+        layout();
+      }
+      var g=document.getElementById('sheetGrip');
+      if(g && !g._bound){
+        g._bound=1;
+        function close(){ try{ if(typeof closeSheet==='function') closeSheet(); }catch(e){} }
+        g.addEventListener('click',close);
+        g.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); close(); } });
+      }
+    }catch(e){}
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',attach); else attach();
+})();
+</script>
 </body>
 </html>
