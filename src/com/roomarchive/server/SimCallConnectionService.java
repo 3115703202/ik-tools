@@ -34,6 +34,7 @@ public class SimCallConnectionService extends ConnectionService {
     public static final String ACCOUNT_LABEL = "IK 模拟通话";
     private static final String URI_SCHEME = "iksimcall";
     private static SimConnection current;
+    private static Runnable autoKill;
     private static String pendingName = "张三";
     private static String pendingNumber = "13800138000";
     private static boolean uiShown;
@@ -255,6 +256,47 @@ public class SimCallConnectionService extends ConnectionService {
      * 点它也没用，而且这通卡住的 call 会把音频模式按在 RINGTONE/IN_CALL，下次再点就报「检测到真实通话中」。
      * 所以这条路彻底关掉：非默认拨号应用一律走本机全屏来电。
      */
+    /**
+     * 真的把这通电话交给系统通话通道（v5.5.118）。
+     *
+     * 用的是自管账号（CAPABILITY_SELF_MANAGED）—— 就是「游龙电话模拟」在系统
+     * 「通话帐户」里占掉的那个位置。这类账号允许普通应用调 addNewIncomingCall：
+     * 电话会真的进系统，通话记录、勿扰、通话音量、蓝牙耳机切换都正常；
+     * 唯一区别是界面归应用自己画（这就是自管通话的定义），所以我们照样弹全屏界面。
+     *
+     * 想让「系统电话界面」亲自来画，只有设为默认拨号应用这一条路，那条会把系统电话顶掉。
+     */
+    public static boolean startIncomingSelfManaged(Context c, String name, String number) {
+        if (Build.VERSION.SDK_INT < 26) {
+            lastError = "系统版本低于 8.0，不支持系统通话通道";
+            return false;
+        }
+        TelecomManager tm;
+        try {
+            tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
+        } catch (Throwable t) {
+            lastError = describe(t);
+            return false;
+        }
+        if (tm == null) {
+            lastError = "系统没有 Telecom 服务";
+            return false;
+        }
+        setPending(name, number);
+        uiShown = false;
+        Bundle extras = new Bundle();
+        extras.putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS,
+                Uri.fromParts("tel", number == null ? "" : number, null));
+        try {
+            tm.addNewIncomingCall(handle(c), extras);
+            lastError = "";
+            return true;
+        } catch (Throwable t) {
+            lastError = "系统没接这通电话 · " + describe(t);
+            return false;
+        }
+    }
+
     public static boolean startIncoming(Context c, String name, String number) {
         if (Build.VERSION.SDK_INT < 26) {
             lastError = "系统版本低于 8.0";
@@ -301,6 +343,7 @@ public class SimCallConnectionService extends ConnectionService {
      * 只在我们确实还有残留 call、且系统里没有真实通话时才动音频，避免误伤真电话。
      */
     public static boolean abortStale(Context c) {
+        cancelAutoKill();
         boolean had = false;
         if (current != null) {
             had = true;
@@ -354,7 +397,15 @@ public class SimCallConnectionService extends ConnectionService {
         return false;
     }
 
+    public static void cancelAutoKill() {
+        if (autoKill != null) {
+            try { main.removeCallbacks(autoKill); } catch (Throwable ignored) {}
+            autoKill = null;
+        }
+    }
+
     public static boolean answer() {
+        cancelAutoKill();
         if (current == null) return false;
         try {
             current.onAnswer();
@@ -365,6 +416,7 @@ public class SimCallConnectionService extends ConnectionService {
     }
 
     public static void disconnect() {
+        cancelAutoKill();
         if (current != null) {
             try {
                 current.setDisconnected(new DisconnectCause(DisconnectCause.LOCAL));
@@ -377,11 +429,14 @@ public class SimCallConnectionService extends ConnectionService {
     @Override
     public Connection onCreateIncomingConnection(PhoneAccountHandle account, ConnectionRequest request) {
         /*
-         * 非默认拨号应用根本不该走到这：系统不会为 self-managed 通话画界面，
-         * 收下只会留下一条点不开的「返回通话」并占住音频模式。
-         * 这里直接返回「已取消的通话」，让 Telecom 立刻收干净。
+         * v5.5.118：自管账号（ACCOUNT_ID）放行——电话真的进系统通话通道，界面由我们的
+         * 全屏 Activity 画（自管通话的界面本来就归应用）。挂断/接听都会 destroy，
+         * 不会像 5.5.107 那样留下点不开的「返回通话」。
+         * 只有默认拨号应用专属的 CALL_PROVIDER 账号、且本机不是默认拨号应用时才直接取消。
          */
-        if (!isDefaultDialer(this)) {
+        String accId = account == null ? "" : account.getId();
+        boolean selfManaged = ACCOUNT_ID.equals(accId);
+        if (!selfManaged && !isDefaultDialer(this)) {
             lastError = "系统电话界面未接管（IK 不是默认拨号应用）· 已自动改用本机全屏来电";
             uiShown = false;
             try {
@@ -414,10 +469,11 @@ public class SimCallConnectionService extends ConnectionService {
         c.setCallerDisplayName(pendingName, TelecomManager.PRESENTATION_ALLOWED);
         c.setRinging();
         current = c;
-        // 默认拨号应用时系统 InCallUI 会接手，这里才算真的「UI 已显示」
+        // 自管通话：系统收下了这通电话，界面由 IK 自己画
         uiShown = true;
         // 防残留：45 秒还挂着就自己断掉，别把这通电话一直留在系统里
-        main.postDelayed(() -> {
+        if (autoKill != null) { try { main.removeCallbacks(autoKill); } catch (Throwable ignored) {} }
+        autoKill = () -> {
             if (current == c) {
                 try {
                     c.setDisconnected(new DisconnectCause(DisconnectCause.CANCELED));
@@ -426,7 +482,8 @@ public class SimCallConnectionService extends ConnectionService {
                 current = null;
                 uiShown = false;
             }
-        }, 45000);
+        };
+        main.postDelayed(autoKill, 45000);
         return c;
     }
 

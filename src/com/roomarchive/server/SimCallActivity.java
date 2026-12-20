@@ -386,17 +386,17 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
         setupLayer.addView(label("其他"));
         systemToggle = sw(systemLabel(systemMode), systemMode, v -> {
-            boolean want = !systemMode;
-            if (want && !SimCallConnectionService.canUseSystemCall(this)) {
-                toast("本机不用系统电话接管，来电由 IK 全屏界面弹出（锁屏/后台/息屏都能弹）");
-                v.post(() -> {
-                    if (systemToggle != null) systemToggle.setText(systemLabel(false));
-                });
-                return;
-            }
-            systemMode = want;
+            systemMode = !systemMode;
             sp.edit().putBoolean("system_mode", systemMode).apply();
-            if (want) refreshAccountState();
+            if (systemToggle != null) systemToggle.setText(systemLabel(systemMode));
+            if (systemMode) {
+                boolean ok = SimCallConnectionService.ensureRegistered(this);
+                toast(ok ? "已开：电话真的进系统通话通道，界面仍由 IK 全屏显示（跟同类 App 一样）"
+                        : "账号没登记上（原因看自检），先按本机全屏来电走");
+            } else {
+                toast("已关：只在本机模拟，不进系统通话记录");
+            }
+            refreshAccountState();
         });
         setupLayer.addView(systemToggle);
         setupLayer.addView(sw("二次来电（挂断 8 秒后再响）", secondCall, v -> {
@@ -887,25 +887,36 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         }
     }
 
-    /** 只有默认拨号应用才能让系统电话界面响铃；否则一律本机全屏来电。 */
+    /**
+     * v5.5.118：跟同类 App 一样走「自管账号真呼叫 + 自己画界面」。
+     *
+     * 系统电话通道能收下这通电话（通话记录、勿扰、音频焦点、蓝牙都在），
+     * 但界面按 Android 的定义归应用自己画，所以这边照旧弹全屏来电。
+     * 系统收不收都不影响界面显示——不会再有"点了没反应"。
+     */
     private void launchIncoming(String name, String number) {
         SimCallConnectionService.setPending(name, number);
-        boolean systemOk = systemMode
-                && SimCallConnectionService.canUseSystemCall(this)
-                && SimCallConnectionService.ensureRegistered(this)
-                && SimCallConnectionService.startIncoming(this, name, number);
-        if (systemOk) {
-            accountState.setText("已交给系统通话 · 等待系统来电…");
-            final String fn = name, fnum = number;
-            ui.postDelayed(() -> {
-                if (!SimCallConnectionService.wasUiShown()) {
-                    toast("系统未接管，切回本机全屏来电");
-                    placeLocalIncoming(fn, fnum);
+        boolean sys = false;
+        String why = "";
+        if (systemMode) {
+            try {
+                if (SimCallConnectionService.ensureRegistered(this)
+                        && SimCallConnectionService.startIncomingSelfManaged(this, name, number)) {
+                    sys = true;
+                } else {
+                    why = SimCallConnectionService.lastError;
                 }
-            }, 900);
-            return;
+            } catch (Throwable t) {
+                why = t.getClass().getSimpleName();
+            }
         }
         placeLocalIncoming(name, number);
+        if (sys) {
+            reportPop("已进系统通话通道 · 界面由 IK 全屏显示");
+            accountState.setText("● 这通电话已走系统通话（通话记录 / 勿扰 / 通话音量生效）· 界面由 IK 显示");
+        } else if (systemMode) {
+            reportPop("系统通道未收（已用本机全屏界面）" + (why == null || why.isEmpty() ? "" : " · " + why));
+        }
     }
 
     private void placeLocalIncoming(String name, String number) {
@@ -1136,8 +1147,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     }
 
     static String systemLabel(boolean on) {
-        return on ? "☑ 系统电话接管来电（需设为默认拨号应用）"
-                : "☐ 系统电话接管来电（本机由 IK 全屏界面弹出）";
+        return on ? "☑ 系统通话接管（真呼叫进系统 · 界面 IK 全屏显示）"
+                : "☐ 系统通话接管（关：只在本机模拟）";
     }
 
     /** 上一次弹出通道的结果，进页面就能看到，不用再猜 */
@@ -1541,15 +1552,13 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 if (sysBtn != null) sysBtn.setText("管理通话账号");
                 return;
             }
-            // 普通应用（红米/小米/绝大多数机型走这里）：系统不会接管第三方来电
+            // 非默认拨号应用：走自管账号，电话能进系统通道，界面由 IK 自己画（跟同类 App 一样）
             accountState.setTextColor(0xFF38BDF8);
-            accountState.setText("● 全屏来电已就绪 · 锁屏 / 后台 / 息屏都能弹（铃声、接听、计时、对白齐全）");
+            accountState.setText(systemMode && listOk
+                    ? "● 系统通话接管已开 · 通话记录 / 勿扰 / 通话音量生效 · 界面由 IK 全屏显示"
+                    : "● 本机全屏来电 · 锁屏 / 后台 / 息屏都能弹（铃声、接听、计时、对白齐全）");
             if (sysBtn != null) sysBtn.setText("通话账号与自检");
-            if (!systemMode) return;
-            // 系统模式在这种机器上只会留下点不开的「返回通话」，自动关掉
-            systemMode = false;
-            sp.edit().putBoolean("system_mode", false).apply();
-            if (systemToggle != null) systemToggle.setText(systemLabel(false));
+            if (systemToggle != null) systemToggle.setText(systemLabel(systemMode));
         } catch (Throwable t) {
             accountState.setTextColor(0xFF7E93AA);
             accountState.setText("● 全屏来电已就绪");
@@ -1676,9 +1685,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         sb.append("　拨号账号 CALL_PROVIDER：")
                 .append(SimCallConnectionService.providerOk ? "注册成功"
                         : "未注册成（" + text2(SimCallConnectionService.providerError) + "）").append('\n');
-        sb.append("　能否让系统电话界面响铃：")
+        sb.append("　系统通话通道：")
                 .append(SimCallConnectionService.canUseSystemCall(this)
-                        ? "可以（IK 是默认拨号应用）" : "不行，走本机全屏来电").append('\n');
+                        ? "默认拨号应用，系统电话界面会亲自响铃"
+                        : (systemMode ? "自管账号真呼叫（电话进系统通道，界面 IK 自己画）" : "已关闭，只在本机模拟"))
+                .append('\n');
         try {
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
             sb.append("　音频模式：").append(am == null ? "读不到" : String.valueOf(am.getMode()))
@@ -1844,7 +1855,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     @Override protected void onResume() {
         super.onResume();
-        SimCallConnectionService.abortStale(this);
+        // 只有当前没在响铃、也没接通时才清残留；否则会把正在进行的这通（真进系统的那通）误杀
+        if (!ringing && !connected) {
+            SimCallConnectionService.abortStale(this);
+        }
         refreshAccountState();
     }
 
