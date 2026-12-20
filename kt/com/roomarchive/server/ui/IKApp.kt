@@ -372,11 +372,29 @@ private fun IKNavBar(
                         spotColor = Tok.accent.copy(alpha = 0.55f)
                     )
                     .clip(RoundedCornerShape(Tok.rPill))
-                    .background(Brush.horizontalGradient(listOf(Tok.accent, Tok.accentAlt)))
-                    .border(
-                        1.dp,
+                    // v5.5.102：选中块也走玻璃——半透明蓝紫底透出后面的模糊背景，
+                    // 再叠一层顶部高光与亮边，整条导航栏没有任何一处是实色块。
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Tok.accent.copy(alpha = 0.78f),
+                                Tok.accentAlt.copy(alpha = 0.66f)
+                            )
+                        )
+                    )
+                    .background(
                         Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.60f), Color.White.copy(alpha = 0.10f))
+                            listOf(
+                                Color.White.copy(alpha = 0.26f),
+                                Color.White.copy(alpha = 0.05f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+                    .border(
+                        1.2.dp,
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.62f), Color.White.copy(alpha = 0.10f))
                         ),
                         RoundedCornerShape(Tok.rPill)
                     )

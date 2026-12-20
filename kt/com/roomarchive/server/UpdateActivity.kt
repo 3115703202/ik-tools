@@ -54,6 +54,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.roomarchive.server.ui.CardShape
 import com.roomarchive.server.ui.GlassCard
+import com.roomarchive.server.ui.glassSurface
 import com.roomarchive.server.ui.IKTheme
 import com.roomarchive.server.ui.PillShape
 import com.roomarchive.server.ui.Tok
@@ -201,9 +202,7 @@ private fun UpdateScreen(onBack: () -> Unit) {
                 Box(
                     Modifier
                         .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Tok.glass)
-                        .border(1.dp, Tok.glassEdge, CircleShape)
+                        .glassSurface(radius = 20.dp, strength = 0.9f)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
@@ -521,9 +520,7 @@ private fun GhostButton(text: String, onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .clip(PillShape)
-            .background(Tok.glass)
-            .border(1.dp, Tok.glassEdge, PillShape)
+            .glassSurface(radius = Tok.rPill, strength = 0.9f)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null

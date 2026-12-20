@@ -117,11 +117,7 @@ public class BrowserActivity extends BaseActivity {
         addressBox.setTextColor(Tools.textColor(this));
         addressBox.setSingleLine(true);
         addressBox.setSelectAllOnFocus(true);
-        GradientDrawable addrBg = new GradientDrawable();
-        addrBg.setColor(Tools.cardColor(this));
-        addrBg.setCornerRadius(Tools.dp(this, 10));
-        addrBg.setStroke(Tools.dp(this, 1),
-                Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable addrBg = Tools.liquidGlassCard(this, 10);
         addressBox.setBackground(addrBg);
         addressBox.setPadding(dp(10), dp(4), dp(10), dp(4));
         addressBox.setOnKeyListener(new View.OnKeyListener() {
@@ -142,10 +138,7 @@ public class BrowserActivity extends BaseActivity {
         lockView.setMinWidth(dp(30));
         lockView.setTextColor(0xFF8A94A6);
         lockView.setPadding(dp(6), dp(3), dp(6), dp(3));
-        GradientDrawable lockBg = new GradientDrawable();
-        lockBg.setColor(Tools.cardColor(this));
-        lockBg.setCornerRadius(dp(10));
-        lockBg.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable lockBg = Tools.liquidGlassCard(this, 10);
         lockView.setBackground(lockBg);
         lockView.setContentDescription("站点标识");
         lockView.setOnClickListener(new View.OnClickListener() {
@@ -182,10 +175,7 @@ public class BrowserActivity extends BaseActivity {
         suggestPanel = new LinearLayout(this);
         suggestPanel.setOrientation(LinearLayout.VERTICAL);
         suggestPanel.setVisibility(View.GONE);
-        GradientDrawable spBg = new GradientDrawable();
-        spBg.setColor(Tools.cardColor(this));
-        spBg.setCornerRadius(Tools.dp(this, 12));
-        spBg.setStroke(Tools.dp(this, 1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable spBg = Tools.liquidGlassCard(this, 12);
         suggestPanel.setBackground(spBg);
         suggestPanel.setPadding(dp(6), dp(4), dp(6), dp(4));
         content.addView(suggestPanel);

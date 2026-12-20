@@ -100,10 +100,7 @@ public class DailyYouActivity extends BaseActivity {
         quoteView.setGravity(Gravity.CENTER);
         quoteView.setLineSpacing(dp(6), 1.0f);
         quoteView.setPadding(dp(18), dp(22), dp(18), dp(22));
-        GradientDrawable qb = new GradientDrawable();
-        qb.setColor(Tools.cardColor(this));
-        qb.setCornerRadius(dp(16));
-        qb.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable qb = Tools.liquidGlassCard(this, 16);
         quoteView.setBackground(qb);
         root.addView(quoteView);
 
@@ -113,10 +110,7 @@ public class DailyYouActivity extends BaseActivity {
         mood.setHint("写下今天的心情（本地保存）…");
         mood.setTextSize(14);
         mood.setTextColor(Tools.textColor(this));
-        GradientDrawable inBg = new GradientDrawable();
-        inBg.setColor(Tools.cardColor(this));
-        inBg.setCornerRadius(dp(12));
-        inBg.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable inBg = Tools.liquidGlassCard(this, 12);
         mood.setBackground(inBg);
         mood.setPadding(dp(12), dp(10), dp(12), dp(10));
         mood.setMinLines(3);
@@ -188,10 +182,7 @@ public class DailyYouActivity extends BaseActivity {
         historyBox.setTextColor(Tools.subTextColor(this));
         historyBox.setLineSpacing(dp(3), 1.0f);
         historyBox.setPadding(dp(12), dp(12), dp(12), dp(12));
-        GradientDrawable hb = new GradientDrawable();
-        hb.setColor(Tools.cardColor(this));
-        hb.setCornerRadius(dp(12));
-        hb.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable hb = Tools.liquidGlassCard(this, 12);
         historyBox.setBackground(hb);
         root.addView(historyBox);
         refreshHistory();

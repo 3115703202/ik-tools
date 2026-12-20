@@ -170,10 +170,7 @@ public class NetDiskActivity extends BaseActivity {
         input.setMinLines(2);
         input.setTextColor(Tools.textColor(this));
         input.setHintTextColor(Tools.subTextColor(this));
-        GradientDrawable ibg = new GradientDrawable();
-        ibg.setColor(Tools.cardColor(this));
-        ibg.setCornerRadius(dp(12));
-        ibg.setStroke(dp(1), Color.rgb(220, 225, 235));
+        android.graphics.drawable.Drawable ibg = Tools.liquidGlassCard(this, 12);
         input.setBackground(ibg);
         input.setPadding(dp(12), dp(10), dp(12), dp(10));
         card.addView(input);
@@ -1217,9 +1214,7 @@ public class NetDiskActivity extends BaseActivity {
         if (r.cover != null && r.cover.length() > 0) {
             ImageView iv = new ImageView(this);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(Tools.cardColor(this));
-            bg.setCornerRadius(dp(14));
+            android.graphics.drawable.Drawable bg = Tools.liquidGlassCard(this, 14);
             iv.setBackground(bg);
             iv.setClipToOutline(true);
             LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(
@@ -1620,9 +1615,7 @@ public class NetDiskActivity extends BaseActivity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(12), dp(10), dp(12), dp(10));
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(Tools.cardColor(this));
-            bg.setCornerRadius(dp(10));
+            android.graphics.drawable.Drawable bg = Tools.liquidGlassCard(this, 10);
             row.setBackground(bg);
             TextView t = new TextView(this);
             t.setText(detectPlatform(url) + "\n" + (url.length() > 50 ? url.substring(0, 50) + "…" : url));

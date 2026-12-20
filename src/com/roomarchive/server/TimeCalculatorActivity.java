@@ -103,10 +103,7 @@ public class TimeCalculatorActivity extends BaseActivity {
         result.setTextColor(Tools.textColor(this));
         result.setLineSpacing(dp(4), 1.0f);
         result.setPadding(dp(14), dp(14), dp(14), dp(14));
-        GradientDrawable rb = new GradientDrawable();
-        rb.setColor(Tools.cardColor(this));
-        rb.setCornerRadius(dp(14));
-        rb.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable rb = Tools.liquidGlassCard(this, 14);
         result.setBackground(rb);
         root.addView(result);
 
@@ -201,10 +198,7 @@ public class TimeCalculatorActivity extends BaseActivity {
         t.setTextSize(16);
         t.setTextColor(Tools.textColor(this));
         t.setPadding(dp(12), dp(12), dp(12), dp(12));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Tools.cardColor(this));
-        bg.setCornerRadius(dp(12));
-        bg.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable bg = Tools.liquidGlassCard(this, 12);
         t.setBackground(bg);
         return t;
     }

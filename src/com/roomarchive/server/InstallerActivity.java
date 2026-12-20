@@ -110,9 +110,7 @@ public class InstallerActivity extends BaseActivity {
         log.setTextColor(Tools.subTextColor(this));
         log.setPadding(dp(10), dp(10), dp(10), dp(10));
         log.setTextIsSelectable(true);
-        GradientDrawable lg = new GradientDrawable();
-        lg.setColor(Tools.cardColor(this));
-        lg.setCornerRadius(dp(12));
+        android.graphics.drawable.Drawable lg = Tools.liquidGlassCard(this, 12);
         log.setBackground(lg);
         LinearLayout.LayoutParams lgp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -277,10 +275,7 @@ public class InstallerActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(12), dp(10), dp(12), dp(10));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Tools.cardColor(this));
-        bg.setCornerRadius(dp(12));
-        bg.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable bg = Tools.liquidGlassCard(this, 12);
         row.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
