@@ -1,0 +1,7 @@
+IK 工具箱 5.5.133（versionCode 474）校验值
+文件：IK-5.5.133.apk
+大小：40581310 字节（38.70 MB）
+MD5：2bdbfbdc9bb8097d0953aa5899f7a8da
+SHA-256（签名证书）：4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
+完整包：IK-5.5.133-full.zip
+生成时间：2026-12-20

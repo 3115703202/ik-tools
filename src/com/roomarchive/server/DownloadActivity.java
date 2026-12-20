@@ -590,7 +590,7 @@ public class DownloadActivity extends BaseActivity {
         java.util.List<DownloadTaskStore.Task> list = PanDownloader.tasks();
         if (list.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("暂无网盘下载任务");
+            empty.setText("暂无下载任务（内置浏览器抓到的直链下载也会出现在这里）");
             empty.setTextSize(12);
             empty.setTextColor(Tools.subTextColor(this));
             panBox.addView(empty);

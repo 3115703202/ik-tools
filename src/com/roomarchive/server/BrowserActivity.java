@@ -1346,24 +1346,43 @@ public class BrowserActivity extends BaseActivity {
         toast("这条下载链接跟到的是网页，已打开它，在页面里点真正的下载按钮");
     }
 
-    /** 下载状态条：有活任务就显示进度，点一下进下载中心 */
+    /** 下载状态条：数据取自真正在跑的分片内核（PanDownloader），800ms 刷一次 */
     private void refreshDownloadBar() {
         if (dlBar == null) return;
-        DownloadCenter.Task cur = null;
-        int n = 0;
-        for (DownloadCenter.Task t : DownloadCenter.tasks()) {
-            if (t.finished || t.canceled || t.error != null) continue;
-            n++;
-            if (cur == null) cur = t;
-        }
-        if (cur == null) {
-            dlBar.setVisibility(View.GONE);
+        int pan = PanDownloader.activeCount();
+        DownloadCenter.Task legacy = null;
+        int legacyN = 0;
+        try {
+            for (DownloadCenter.Task t : DownloadCenter.tasks()) {
+                if (t.finished || t.canceled || t.error != null) continue;
+                legacyN++;
+                if (legacy == null) legacy = t;
+            }
+        } catch (Throwable ignored) {}
+
+        if (pan <= 0 && legacy == null) {
+            if (dlBar.getVisibility() != View.GONE) dlBar.setVisibility(View.GONE);
             return;
         }
-        dlBar.setVisibility(View.VISIBLE);
-        String prefix = n > 1 ? "（共 " + n + " 个）" : "";
-        dlBar.setText("↓ " + prefix + cur.display() + " · 点这里看下载中心");
+        String txt;
+        if (pan > 0) {
+            txt = PanDownloader.activeSummary();
+            if (pan > 1) txt = "共 " + pan + " 个 · " + txt;
+        } else {
+            txt = (legacyN > 1 ? "共 " + legacyN + " 个 · " : "") + legacy.display();
+        }
+        dlBar.setText("↓ " + txt + " · 点这里看下载中心");
+        if (dlBar.getVisibility() != View.VISIBLE) dlBar.setVisibility(View.VISIBLE);
     }
+
+    private final android.os.Handler barHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable barTick = new Runnable() {
+        @Override public void run() {
+            refreshDownloadBar();
+            barHandler.postDelayed(this, 800);
+        }
+    };
 
     @Override
     protected void onResume() {
@@ -1372,11 +1391,14 @@ public class BrowserActivity extends BaseActivity {
             DownloadCenter.init(this);
             DownloadCenter.bind(t -> runOnUiThread(BrowserActivity.this::refreshDownloadBar));
             refreshDownloadBar();
+            barHandler.removeCallbacks(barTick);
+            barHandler.postDelayed(barTick, 400);
         } catch (Throwable ignored) {}
     }
 
     @Override
     protected void onPause() {
+        try { barHandler.removeCallbacks(barTick); } catch (Throwable ignored) {}
         try { DownloadCenter.bind(null); } catch (Throwable ignored) {}
         super.onPause();
     }

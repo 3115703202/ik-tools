@@ -83,7 +83,9 @@ public final class DownloadTaskStore extends SQLiteOpenHelper {
             String size = total > 0
                     ? String.format(java.util.Locale.US, "%.1f/%.1f MB", downloaded / 1e6, total / 1e6)
                     : String.format(java.util.Locale.US, "%.1f MB", downloaded / 1e6);
-            String tag = DownloadKernel.COMPAT.equals(kernel) ? " · 兼容" : "";
+            // 让"多线程/单连接"在列表里看得见，而不是只说"下载中"
+            String tag = DownloadKernel.COMPAT.equals(kernel) ? " · 兼容单连接"
+                    : (connections > 1 ? " · " + connections + " 线程" : "");
             if (status == STATUS_DONE) return fileName + " · 已完成" + tag + " · " + size;
             if (status == STATUS_FAILED) return fileName + " · 失败" + tag + "：" + error;
             if (status == STATUS_CANCELED) return fileName + " · 已取消" + tag;
