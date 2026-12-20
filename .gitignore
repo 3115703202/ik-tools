@@ -15,3 +15,9 @@ IK工具箱-*.apk
 build-assets/
 build-jni/
 __pycache__/
+
+# 发布安装包/完整包不入源码库（>100MB 会被 GitHub 拒收）
+*.apk
+*.zip
+IK-*.apk
+IK-*-full.zip
