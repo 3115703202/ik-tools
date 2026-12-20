@@ -1,9 +1,9 @@
 {
-  "version": "5.5.103",
-  "versionCode": 444,
-  "url": "https://aka.doubaocdn.com/s/iEGnxCr9VQ",
-  "md5": "329f00d72268bb72b361d0158f732424",
+  "version": "5.5.104",
+  "versionCode": 445,
+  "url": "https://aka.doubaocdn.com/s/5LnefQkeLP",
+  "md5": "27a32285a88d740853c0d32be6d639b4",
   "size": "38.56 MB",
-  "notes": "浅色主题玻璃重做：卡片底 42% 纯白 + 顶部高光 38% + 阴影 10dp/10%，背景改淡雾蓝并加深光晕，浅色下终于看得出通透与亮边；底部导航与分类条选中块改成半透明玻璃；Java 页面底色、导航条、搜索栏同步；桌面应用名从「一一一」修回「IK工具箱」/「IK Toolbox」。",
+  "notes": "全部玻璃换成流体玻璃：深色近黑底 + 青绿/蓝/紫/品红流体缓慢漂移，GlassCard 全量带流体、底部导航整条带流体，Java 侧卡片加同色系染色；深色背景压到近黑，低内存机自动静态化。",
   "date": "2026-12-20"
 }
