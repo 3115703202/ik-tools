@@ -1,9 +1,9 @@
 {
-  "version": "5.5.105",
-  "versionCode": 446,
-  "url": "https://aka.doubaocdn.com/s/NpaLnBgHx4",
-  "md5": "6a9123969403c544b73306508c7b9649",
+  "version": "5.5.106",
+  "versionCode": 447,
+  "url": "https://aka.doubaocdn.com/s/MnoVEovSim",
+  "md5": "03e08ba8760765f560def6885076c1e7",
   "size": "38.57 MB",
-  "notes": "参考 React Bits 补了四个动效：卡片触点冷光（SpotlightCard）、松手两圈水波（SplashCursor）、入场模糊收拢（BlurText）、首页数字从 0 滚动（CountUp）；WebGL 类组件不搬，避免列表掉帧。",
+  "notes": "修好模拟来电注册不上的问题：自管通话账号不再因为 SIM 运营商名变化被反复撤销重注册，回读账号缺 READ_PHONE_STATE 不再误判失败，注册失败会把真实原因显示在页面上。",
   "date": "2026-12-20"
 }
