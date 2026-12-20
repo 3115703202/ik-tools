@@ -29,6 +29,8 @@ public class SimCallConnectionService extends ConnectionService {
     public static final String ACCOUNT_ID = "ik_sim_call";
     /** 自管兜底账号：不出现在系统列表，用来保证来电一定能响 */
     public static final String ACCOUNT_ID_SM = "ik_sim_call_sm";
+    /** 真·拨号账号（CAPABILITY_CALL_PROVIDER），只有默认拨号应用才有资格让系统弹来电界面 */
+    public static final String ACCOUNT_ID_CP = "ik_sim_call_cp";
     public static final String ACCOUNT_LABEL = "IK 模拟通话";
     private static final String URI_SCHEME = "iksimcall";
     private static SimConnection current;
@@ -44,6 +46,37 @@ public class SimCallConnectionService extends ConnectionService {
     /** 自管兜底账号的 handle，系统「通话账户」列表里不会显示 */
     public static PhoneAccountHandle handleSelfManaged(Context c) {
         return new PhoneAccountHandle(new ComponentName(c, SimCallConnectionService.class), ACCOUNT_ID_SM);
+    }
+
+    /** 真·拨号账号（CALL_PROVIDER）的 handle，只有默认拨号应用才能用它让系统弹来电界面 */
+    public static PhoneAccountHandle handleProvider(Context c) {
+        return new PhoneAccountHandle(new ComponentName(c, SimCallConnectionService.class), ACCOUNT_ID_CP);
+    }
+
+    /**
+     * 本应用是不是系统当前默认拨号应用。
+     *
+     * 这一条决定了「能不能让系统电话界面替我们响铃」：
+     * Android 10 起，普通应用注册的 CALL_PROVIDER 账号会被拒；就算注册上了，
+     * addNewIncomingCall 也只允许 self-managed（应用自己画界面）或默认拨号应用调用。
+     * 也就是说第三方 App 想让系统弹来电，只有「被设成默认拨号应用」这一种可能。
+     */
+    public static boolean isDefaultDialer(Context c) {
+        try {
+            TelecomManager tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
+            return tm != null && c.getPackageName().equals(tm.getDefaultDialerPackage());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** CALL_PROVIDER 账号是否真的注册成功（默认拨号应用才可能为 true） */
+    public static volatile boolean providerOk = false;
+    public static volatile String providerError = "";
+
+    /** 能不能走「系统电话界面响铃」这条路 */
+    public static boolean canUseSystemCall(Context c) {
+        return providerOk && isDefaultDialer(c);
     }
 
     /** 列表里显示的名字，跟「游龙电话模拟」占同一个展示位 */
@@ -166,9 +199,19 @@ public class SimCallConnectionService extends ConnectionService {
             }
             listAccountOk = err == null;
 
-            // 5) 附加：CALL_PROVIDER 账号（默认拨号应用才有资格，普通机型会被拒，拒了不算错）
-            registerAccount(c, tm, handleSelfManaged(c),
-                    PhoneAccount.CAPABILITY_CALL_PROVIDER, false, false, false);
+            // 5) CALL_PROVIDER 账号：只有默认拨号应用才注册得上；注册成功系统才会替我们弹来电界面
+            String cpErr = registerAccount(c, tm, handleProvider(c),
+                    PhoneAccount.CAPABILITY_CALL_PROVIDER, true, true, true);
+            if (cpErr != null) {
+                cpErr = registerAccount(c, tm, handleProvider(c),
+                        PhoneAccount.CAPABILITY_CALL_PROVIDER, false, false, true);
+            }
+            if (cpErr != null) {
+                cpErr = registerAccount(c, tm, handleProvider(c),
+                        PhoneAccount.CAPABILITY_CALL_PROVIDER, false, false, false);
+            }
+            providerOk = cpErr == null;
+            providerError = providerOk ? "" : (cpErr == null ? "" : cpErr);
 
             if (listAccountOk) {
                 lastError = "";
@@ -205,14 +248,28 @@ public class SimCallConnectionService extends ConnectionService {
 
     /**
      * 让系统 Telecom 发起一通「来电」。
-     * 成功后系统电话界面会直接响铃，接听/挂断由系统通话界面完成。
+     *
+     * v5.5.115：只在「IK 是默认拨号应用 且 CALL_PROVIDER 账号注册成功」时才走系统。
+     * 之前用 self-managed 账号硬调 addNewIncomingCall，系统会收下这通电话但**不会画任何界面**
+     * （self-managed 通话的界面归应用自己），结果就是：屏幕没反应、系统电话里多一条「返回通话」、
+     * 点它也没用，而且这通卡住的 call 会把音频模式按在 RINGTONE/IN_CALL，下次再点就报「检测到真实通话中」。
+     * 所以这条路彻底关掉：非默认拨号应用一律走本机全屏来电。
      */
     public static boolean startIncoming(Context c, String name, String number) {
         if (Build.VERSION.SDK_INT < 26) {
             lastError = "系统版本低于 8.0";
             return false;
         }
-        if (!ensureRegistered(c)) return false;
+        ensureRegistered(c);
+        abortStale(c);
+        if (!canUseSystemCall(c)) {
+            if (!isDefaultDialer(c)) {
+                lastError = "IK 不是默认拨号应用，系统不会接管第三方来电（本机全屏来电不受影响）";
+            } else {
+                lastError = "系统不允许注册拨号账号：" + (providerError == null || providerError.isEmpty() ? "被系统拒绝" : providerError);
+            }
+            return false;
+        }
         TelecomManager tm;
         try {
             tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
@@ -229,25 +286,72 @@ public class SimCallConnectionService extends ConnectionService {
         Bundle extras = new Bundle();
         extras.putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS,
                 Uri.fromParts("tel", number == null ? "" : number, null));
-        String first = "";
         try {
-            // 先走「通话账户」里那个可见账号，用户开了开关就是这条路
-            tm.addNewIncomingCall(handle(c), extras);
-            return true;
-        } catch (Throwable t) {
-            first = describe(t);
-        }
-        // 账号被用户关掉 / 没给 MANAGE_OWN_CALLS / ROM 拦截：重注册一次再用备用 id 试
-        try {
-            registerAccount(c, tm, handleSelfManaged(c),
-                    PhoneAccount.CAPABILITY_SELF_MANAGED, false, false, true);
-            tm.addNewIncomingCall(handleSelfManaged(c), extras);
+            tm.addNewIncomingCall(handleProvider(c), extras);
             lastError = "";
             return true;
-        } catch (Throwable t2) {
-            lastError = "发起来电失败 · " + first + "；备用通道：" + describe(t2);
+        } catch (Throwable t) {
+            lastError = "发起来电失败 · " + describe(t);
             return false;
         }
+    }
+
+    /**
+     * 清掉自己上一通没收拾干净的模拟通话，并把被它按住的音频模式复位。
+     * 只在我们确实还有残留 call、且系统里没有真实通话时才动音频，避免误伤真电话。
+     */
+    public static boolean abortStale(Context c) {
+        boolean had = false;
+        if (current != null) {
+            had = true;
+            try {
+                current.setDisconnected(new DisconnectCause(DisconnectCause.CANCELED));
+                current.destroy();
+            } catch (Throwable ignored) {}
+            current = null;
+        }
+        try {
+            boolean real = isRealCallInProgress(c);
+            if (!real) {
+                // 音频模式若被我们那通残留 call 按在响铃/通话上，一起拉回来
+                android.media.AudioManager am =
+                        (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+                if (am != null) {
+                    int mode = am.getMode();
+                    if (mode == android.media.AudioManager.MODE_RINGTONE
+                            || mode == android.media.AudioManager.MODE_IN_CALL) {
+                        try {
+                            am.setSpeakerphoneOn(false);
+                            am.setMode(android.media.AudioManager.MODE_NORMAL);
+                        } catch (Throwable ignored) {}
+                        had = true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        if (had) uiShown = false;
+        return had;
+    }
+
+    /**
+     * 是否真有电话在打（SIM 卡真通话）。
+     * 用 TelephonyManager 的通话状态判断，不再用 AudioManager.getMode()——
+     * 后者会被我们自己那通残留的模拟来电污染，导致永远提示「检测到真实通话中」。
+     */
+    public static boolean isRealCallInProgress(Context c) {
+        try {
+            TelephonyManager tpm = (TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
+            if (tpm != null) {
+                int st = tpm.getCallState();
+                if (st != TelephonyManager.CALL_STATE_IDLE) return true;
+                return false;
+            }
+        } catch (Throwable ignored) {}
+        try {
+            TelecomManager tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
+            return tm != null && tm.isInCall() && current == null;
+        } catch (Throwable ignored) {}
+        return false;
     }
 
     public static boolean answer() {
@@ -272,6 +376,25 @@ public class SimCallConnectionService extends ConnectionService {
 
     @Override
     public Connection onCreateIncomingConnection(PhoneAccountHandle account, ConnectionRequest request) {
+        /*
+         * 非默认拨号应用根本不该走到这：系统不会为 self-managed 通话画界面，
+         * 收下只会留下一条点不开的「返回通话」并占住音频模式。
+         * 这里直接返回「已取消的通话」，让 Telecom 立刻收干净。
+         */
+        if (!isDefaultDialer(this)) {
+            lastError = "系统电话界面未接管（IK 不是默认拨号应用）· 已自动改用本机全屏来电";
+            uiShown = false;
+            try {
+                return Connection.createCanceledConnection();
+            } catch (Throwable t) {
+                SimConnection dead = new SimConnection();
+                try {
+                    dead.setDisconnected(new DisconnectCause(DisconnectCause.CANCELED));
+                    dead.destroy();
+                } catch (Throwable ignored) {}
+                return dead;
+            }
+        }
         if (current != null) {
             try {
                 current.setDisconnected(new DisconnectCause(DisconnectCause.CANCELED));
@@ -279,7 +402,7 @@ public class SimCallConnectionService extends ConnectionService {
             } catch (Throwable ignored) {}
             current = null;
         }
-        SimConnection c = new SimConnection();
+        final SimConnection c = new SimConnection();
         c.setConnectionCapabilities(Connection.CAPABILITY_MUTE | Connection.CAPABILITY_SUPPORT_HOLD);
         try { c.setConnectionProperties(Connection.PROPERTY_SELF_MANAGED); } catch (Throwable ignored) {}
         String number = pendingNumber;
@@ -291,8 +414,19 @@ public class SimCallConnectionService extends ConnectionService {
         c.setCallerDisplayName(pendingName, TelecomManager.PRESENTATION_ALLOWED);
         c.setRinging();
         current = c;
-        // 系统电话界面由 Telecom / 默认拨号应用负责，这里不再拉起 App 自己的全屏页
+        // 默认拨号应用时系统 InCallUI 会接手，这里才算真的「UI 已显示」
         uiShown = true;
+        // 防残留：45 秒还挂着就自己断掉，别把这通电话一直留在系统里
+        main.postDelayed(() -> {
+            if (current == c) {
+                try {
+                    c.setDisconnected(new DisconnectCause(DisconnectCause.CANCELED));
+                    c.destroy();
+                } catch (Throwable ignored) {}
+                current = null;
+                uiShown = false;
+            }
+        }, 45000);
         return c;
     }
 

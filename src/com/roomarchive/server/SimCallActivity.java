@@ -81,6 +81,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private TextView callName, callNumber, callState, avatar, btnMute, btnSpeaker, localBadge;
     private TextView accountState, recordBtn, keypadToggle, secondText;
     private TextView sysBtn;
+    private TextView systemToggle;
     private LinearLayout keypad;
     private ImageView avatarImg;
     private SignalView signal;
@@ -125,6 +126,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         secondCall = sp.getBoolean("second_call", false);
         fadeRing = sp.getBoolean("fade_ring", true);
         systemMode = sp.getBoolean("system_mode", true);
+        // 进页面先把上一版可能留下的「点不开的返回通话」清掉，并复位被它按住的音频模式
+        SimCallConnectionService.abortStale(this);
         SimCallConnectionService.ensureRegistered(this);
         tts = new TextToSpeech(this, this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -166,7 +169,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("系统通话账号 · 真注册来电 · 铃声 / 接听 / 通话计时");
+        sub.setText("本机全屏来电 · 铃声 / 接听通话 / 通话计时 · 支持系统拨号（仅默认拨号应用）");
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setPadding(0, dp(4), 0, dp(10));
@@ -188,8 +191,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         LinearLayout accRow = new LinearLayout(this);
         accRow.setOrientation(LinearLayout.HORIZONTAL);
         accRow.setGravity(Gravity.CENTER_VERTICAL);
-        sysBtn = chip("注册 / 管理系统通话账号");
-        sysBtn.setOnClickListener(v -> registerNow());
+        sysBtn = chip("通话账号 · 自检 · 清理");
+        sysBtn.setOnClickListener(v -> showAccountMenu());
         accRow.addView(sysBtn, new LinearLayout.LayoutParams(-2, -2));
         TextView diagBtn = chip("自检");
         diagBtn.setOnClickListener(v -> runSelfCheck());
@@ -365,11 +368,20 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(vibs);
 
         setupLayer.addView(label("其他"));
-        setupLayer.addView(sw("系统通话账号（真注册，优先走系统来电）", systemMode, v -> {
-            systemMode = !systemMode;
+        systemToggle = sw("系统拨号来电（仅默认拨号应用可接管）", systemMode, v -> {
+            boolean want = !systemMode;
+            if (want && !SimCallConnectionService.canUseSystemCall(this)) {
+                toast("这台机器不允许第三方接管系统来电，保持本机全屏来电（效果一样）");
+                v.post(() -> {
+                    if (systemToggle != null) systemToggle.setText("☐ 系统拨号来电（本机不行，已自动关闭）");
+                });
+                return;
+            }
+            systemMode = want;
             sp.edit().putBoolean("system_mode", systemMode).apply();
-            refreshAccountState();
-        }));
+            if (want) refreshAccountState();
+        });
+        setupLayer.addView(systemToggle);
         setupLayer.addView(sw("二次来电（挂断 8 秒后再响）", secondCall, v -> {
             secondCall = !secondCall;
             sp.edit().putBoolean("second_call", secondCall).apply();
@@ -812,11 +824,16 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     // ===================== 流程 =====================
 
     private void startCall() {
-        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
-        if (am != null && (am.getMode() == AudioManager.MODE_IN_CALL || am.getMode() == AudioManager.MODE_RINGTONE)) {
+        // 先用 TelephonyManager 判断有没有真电话在打；AudioManager 的模式会被我们自己的
+        // 残留模拟通话污染（RINGTONE/IN_CALL），以前就是靠它判断，导致点一次之后永远进不去
+        if (SimCallConnectionService.isRealCallInProgress(this)) {
             toast("检测到真实通话中，模拟来电已让路");
             return;
         }
+        if (SimCallConnectionService.abortStale(this)) {
+            toast("已清掉上一次残留的模拟通话，继续");
+        }
+
         String num = etNumber.getText().toString().trim();
         String name = etName.getText().toString().trim();
         // 归属地/运营商：没填或还是占位示例时，用内置 phone.dat 自动补上
@@ -848,12 +865,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         }
     }
 
-    /** 优先真注册到系统 Telecom；系统不接管时回退到本机全屏来电。 */
+    /** 只有默认拨号应用才能让系统电话界面响铃；否则一律本机全屏来电。 */
     private void launchIncoming(String name, String number) {
         SimCallConnectionService.setPending(name, number);
-        boolean registered = systemMode && SimCallConnectionService.ensureRegistered(this);
-        boolean started = registered && SimCallConnectionService.startIncoming(this, name, number);
-        if (started) {
+        boolean systemOk = systemMode
+                && SimCallConnectionService.canUseSystemCall(this)
+                && SimCallConnectionService.ensureRegistered(this)
+                && SimCallConnectionService.startIncoming(this, name, number);
+        if (systemOk) {
             accountState.setText("已交给系统通话 · 等待系统来电…");
             final String fn = name, fnum = number;
             ui.postDelayed(() -> {
@@ -861,11 +880,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                     toast("系统未接管，切回本机全屏来电");
                     placeLocalIncoming(fn, fnum);
                 }
-            }, 1800);
+            }, 900);
             return;
-        }
-        if (registered) {
-            toast("系统通话账号还没启用，已先走本机；点顶部「打开系统通话账号设置」启用");
         }
         placeLocalIncoming(name, number);
     }
@@ -973,9 +989,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         }
         try {
             AudioManager am2 = (AudioManager) getSystemService(AUDIO_SERVICE);
-            if (am2 != null && am2.getMode() == AudioManager.MODE_IN_COMMUNICATION) {
-                am2.setSpeakerphoneOn(false);
-                am2.setMode(AudioManager.MODE_NORMAL);
+            if (am2 != null && !SimCallConnectionService.isRealCallInProgress(this)) {
+                int md = am2.getMode();
+                if (md == AudioManager.MODE_IN_COMMUNICATION
+                        || md == AudioManager.MODE_RINGTONE
+                        || md == AudioManager.MODE_IN_CALL) {
+                    am2.setSpeakerphoneOn(false);
+                    am2.setMode(AudioManager.MODE_NORMAL);
+                }
             }
         } catch (Throwable ignored) {}
         saveRecord("已挂");
@@ -1127,36 +1148,30 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private void refreshAccountState() {
         if (accountState == null) return;
         try {
-            boolean usable = SimCallConnectionService.ensureRegistered(this);
+            SimCallConnectionService.ensureRegistered(this);
             boolean listOk = SimCallConnectionService.listAccountOk;
-            android.util.Log.i("IK-SimCall", "ensureRegistered=" + usable + " listOk=" + listOk
-                    + " err=" + SimCallConnectionService.lastError);
-            TelecomManager tm = (TelecomManager) getSystemService(Context.TELECOM_SERVICE);
-            PhoneAccountHandle h = SimCallConnectionService.handle(this);
-            PhoneAccount acc = null;
-            try { acc = tm == null ? null : tm.getPhoneAccount(h); } catch (Throwable ignored) {}
-            if (acc != null && acc.isEnabled()) {
+            boolean providerOk = SimCallConnectionService.providerOk;
+            boolean dialer = SimCallConnectionService.isDefaultDialer(this);
+            android.util.Log.i("IK-SimCall", "listOk=" + listOk + " providerOk=" + providerOk
+                    + " defaultDialer=" + dialer + " err=" + SimCallConnectionService.lastError);
+            if (dialer && providerOk) {
                 accountState.setTextColor(0xFF16A34A);
-                accountState.setText("★ 已注册并开启 · 系统「通话账户」里能看到「IK 模拟通话」");
-            } else if (acc != null) {
-                accountState.setTextColor(0xFFF59E0B);
-                accountState.setText("● 已注册，但「通话账户」里的开关还没打开 · 点此去打开");
-            } else if (listOk) {
-                accountState.setTextColor(0xFFF59E0B);
-                accountState.setText("● 已注册，系统没返回账号状态 · 点此打开系统通话账户确认");
-            } else {
-                accountState.setTextColor(0xFFDC2626);
-                String why = SimCallConnectionService.lastError;
-                if (why == null || why.isEmpty()) why = "当前为本机模式 · 点此注册系统通话账户";
-                if (why.length() > 90) why = why.substring(0, 90) + "…";
-                accountState.setText("● " + why + (why.endsWith("…") ? "（长按看全文）" : ""));
+                accountState.setText("★ IK 已是默认拨号应用 · 来电由系统电话界面响铃");
+                if (sysBtn != null) sysBtn.setText("管理通话账号");
+                return;
             }
-            if (sysBtn != null) {
-                sysBtn.setText(acc != null ? "去系统「通话账户」里开关" : "注册系统通话账户");
-            }
+            // 普通应用（红米/小米/绝大多数机型走这里）：系统不会接管第三方来电
+            accountState.setTextColor(0xFF38BDF8);
+            accountState.setText("● 本机全屏来电模式 · 系统不允许第三方弹来电界面，来电由 IK 自己全屏显示（铃声/接听/计时应答齐全）");
+            if (sysBtn != null) sysBtn.setText("通话账号与自检");
+            if (!systemMode) return;
+            // 系统模式在这种机器上只会留下点不开的「返回通话」，自动关掉
+            systemMode = false;
+            sp.edit().putBoolean("system_mode", false).apply();
+            if (systemToggle != null) systemToggle.setText("☐ 系统拨号来电（本机不行，已自动关闭）");
         } catch (Throwable t) {
             accountState.setTextColor(0xFF7E93AA);
-            accountState.setText("● 当前为本机模式 · 点此注册系统通话账户");
+            accountState.setText("● 本机全屏来电模式");
         }
     }
 
@@ -1215,13 +1230,32 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         } catch (Throwable ignored) {}
         boolean ok = SimCallConnectionService.ensureRegistered(this);
         String err = SimCallConnectionService.lastError;
-        if (ok) {
-            toast("已注册，进系统「通话账户」打开 IK 模拟通话的开关");
+        if (SimCallConnectionService.canUseSystemCall(this)) {
+            toast("已注册为默认拨号账号，来电能由系统电话界面响铃");
+        } else if (ok) {
+            toast("账号已登记；这台机器系统不接管第三方来电，来电由 IK 全屏显示（效果一样）");
         } else {
             showRegError("注册失败", text2(err));
         }
         refreshAccountState();
-        openSystemPhoneAccounts();
+    }
+
+    /** 账号 / 自检 / 清理残留，全收在一个入口，别让用户到处找 */
+    private void showAccountMenu() {
+        String[] items = {"注册 / 修正通话账号", "打开系统「通话账号」页", "自检（逐项体检）", "清理残留的模拟通话"};
+        new AlertDialog.Builder(this)
+                .setTitle("模拟通话 · 账号")
+                .setItems(items, (d, w) -> {
+                    if (w == 0) registerNow();
+                    else if (w == 1) openSystemPhoneAccounts();
+                    else if (w == 2) runSelfCheck();
+                    else {
+                        boolean had = SimCallConnectionService.abortStale(this);
+                        SimCallConnectionService.listAccountOk = false;
+                        refreshAccountState();
+                        toast(had ? "已清理残留通话，音频模式已复位" : "没有残留通话");
+                    }
+                }).show();
     }
 
     /**
@@ -1251,6 +1285,18 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         boolean listOk = SimCallConnectionService.listAccountOk;
         sb.append("【4 账号注册】").append(ok ? "成功" : "失败：").append(ok ? "" : text2(SimCallConnectionService.lastError)).append('\n');
         sb.append("　列表可见（自管账号）：").append(listOk ? "是" : "否").append('\n');
+        sb.append("　拨号账号 CALL_PROVIDER：")
+                .append(SimCallConnectionService.providerOk ? "注册成功"
+                        : "未注册成（" + text2(SimCallConnectionService.providerError) + "）").append('\n');
+        sb.append("　能否让系统电话界面响铃：")
+                .append(SimCallConnectionService.canUseSystemCall(this)
+                        ? "可以（IK 是默认拨号应用）" : "不行，走本机全屏来电").append('\n');
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            sb.append("　音频模式：").append(am == null ? "读不到" : String.valueOf(am.getMode()))
+                    .append("　真通话中：").append(SimCallConnectionService.isRealCallInProgress(this) ? "是" : "否")
+                    .append('\n');
+        } catch (Throwable ignored) {}
 
         PhoneAccount acc = null;
         try { acc = tm == null ? null : tm.getPhoneAccount(SimCallConnectionService.handle(this)); } catch (Throwable ignored) {}
@@ -1286,9 +1332,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
         sb.append("\n建议：");
         if (Build.VERSION.SDK_INT < 26) sb.append("系统太老，模拟来电只能用应用内自绘界面。");
-        else if (!ok) sb.append("先点「注册 / 管理系统通话账号」把权限给全；仍失败就把这份报告复制发我。");
-        else if (acc != null && !acc.isEnabled()) sb.append("账号已在系统里，去「通话账户」把 IK 模拟通话的开关打开。");
-        else sb.append("注册链路正常，直接点「模拟来电」应该会走系统电话界面响铃。");
+        else if (SimCallConnectionService.canUseSystemCall(this))
+            sb.append("IK 已是默认拨号应用，来电会交给系统电话界面响铃。");
+        else
+            sb.append("这台机器不允许第三方接管系统来电，来电由 IK 全屏显示：铃声、接听、通话计时、对白全都有，直接点「模拟来电」即可。如果之前点过没反应，先点菜单里的「清理残留的模拟通话」。");
 
         final String report = sb.toString();
         AlertDialog d = new AlertDialog.Builder(this)
@@ -1392,6 +1439,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     @Override protected void onResume() {
         super.onResume();
+        SimCallConnectionService.abortStale(this);
         refreshAccountState();
     }
 
