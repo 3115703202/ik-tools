@@ -1,0 +1,313 @@
+package com.roomarchive.server;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.webkit.CookieManager;
+import android.webkit.URLUtil;
+import android.widget.Toast;
+
+import com.roomarchive.server.netdisk.DownloadSource;
+
+import java.io.File;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Locale;
+
+/**
+ * v5.5.131：浏览器下载直链抓取 + 转交 IK 分片内核。
+ *
+ * 以前浏览器点「下载」是丢给系统 DownloadManager：单连接、慢、还经常因为防盗链下成 0 字节。
+ * 现在改成：
+ *   1) 先按浏览器拿到的地址自己跟一遍 301/302/307，拿到真正的文件地址（下载站基本都给中间页）；
+ *   2) 顺手把最终地址的 Content-Length、Accept-Ranges、Content-Disposition 取回来，
+ *      判断服务器吃不吃 Range（吃就能多线程分段）；
+ *   3) 把「真直链 + Referer + Cookie + UA」交给 IK 的 PanDownloader 分片内核，多连接并发拉，
+ *      带断点、前台服务通知，下完 .apk 直接拉起安装。
+ * 只有解析失败（拿不到地址或服务器拒绝）才回落到系统下载。
+ */
+public final class BrowserDownloadBridge {
+
+    private BrowserDownloadBridge() {}
+
+    /** 解析结果 */
+    static final class Info {
+        String url;        // 跟随重定向后的真直链
+        String name;       // 文件名
+        String mime;
+        long size;         // 字节数，未知为 -1
+        boolean ranged;    // 服务器吃 Range，可分段
+        String error;      // 非空表示失败原因
+        int hops;          // 跳了几次
+    }
+
+    /**
+     * 点下载时调用。返回 true 表示已接管（异步解析并交给内核），false 表示应回落系统下载。
+     */
+    public static boolean handOff(final Activity act, final String rawUrl, final String pageUrl,
+                                  final String ua, final String disposition, final String mime,
+                                  long knownLen) {
+        if (act == null || rawUrl == null) return false;
+        final String u = rawUrl.trim();
+        if (u.isEmpty()) return false;
+        String lower = u.toLowerCase(Locale.US);
+        if (lower.startsWith("blob:") || lower.startsWith("data:") || lower.startsWith("javascript:")) {
+            // 页面自己生成的 blob/data 链接没有网络地址，内核拿不到，只能回落系统下载
+            toast(act, "这个下载是网页临时生成的（blob），抓不到直链，已交给系统下载");
+            return false;
+        }
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false;
+
+        final String cookie = safeCookie(u);
+        new Thread(() -> {
+            final Info info = resolve(u, pageUrl, ua, cookie);
+            if (info.url == null) {
+                act.runOnUiThread(() -> {
+                    toast(act, "直链没抓到（" + info.error + "），已改用系统下载");
+                    startSystem(act, u, disposition, mime);
+                });
+                return;
+            }
+            String name = info.name;
+            if (name == null || name.trim().isEmpty()) {
+                name = URLUtil.guessFileName(u, disposition, mime);
+            }
+            if (name == null || name.trim().isEmpty()) name = "download.bin";
+            name = sanitize(name);
+            String lowerName = name.toLowerCase(Locale.US);
+            // 地址没扩展名、但服务器明说是安装包：补上 .apk，后面才能自动拉起安装器
+            if (info.mime != null && info.mime.contains("package-archive") && !lowerName.endsWith(".apk")) {
+                name = name + ".apk";
+            } else if (!lowerName.contains(".") && info.size > 1024) {
+                String guess = URLUtil.guessFileName(info.url, disposition, info.mime);
+                if (guess != null) {
+                    String gl = guess.toLowerCase(Locale.US);
+                    if (gl.endsWith(".apk") || gl.endsWith(".zip")) name = sanitize(guess);
+                }
+            }
+
+            DownloadSource src = new DownloadSource();
+            src.url = info.url;
+            src.referer = pageUrl == null ? "" : pageUrl;
+            src.cookie = cookie == null ? "" : cookie;
+            src.fileName = name;
+            src.size = info.size;
+            if (ua != null && !ua.isEmpty()) src.headers.put("User-Agent", ua);
+            if (cookie != null && !cookie.isEmpty()) src.headers.put("Cookie", cookie);
+            if (pageUrl != null && !pageUrl.isEmpty()) src.headers.put("Referer", pageUrl);
+            // 服务器不吃 Range 或者长度不明，就老实单连接，免得内核反复重试
+            if (!info.ranged || info.size <= 0) {
+                src.connections = 1;
+                src.kernel = DownloadKernel.COMPAT;
+            }
+
+            final boolean isApk = name.toLowerCase(Locale.US).endsWith(".apk")
+                    || (info.mime != null && info.mime.contains("package-archive"));
+            PanDownloader.Listener l = new PanDownloader.Listener() {
+                @Override public void onStart(String n, long total) {
+                    if (isApk) act.runOnUiThread(() -> toast(act, "开始下载安装包：" + n));
+                }
+                @Override public void onProgress(String n, int percent, long done, long total) {}
+                @Override public void onDone(File file) {
+                    act.runOnUiThread(() -> afterDone(act, file));
+                }
+                @Override public void onError(String msg) {
+                    act.runOnUiThread(() -> toast(act, "下载失败：" + msg));
+                }
+            };
+            try {
+                PanDownloader.start(act, src, "", l);
+            } catch (Throwable t) {
+                final String why = t.getClass().getSimpleName();
+                act.runOnUiThread(() -> {
+                    toast(act, "交给下载内核失败：" + why + "，已改用系统下载");
+                    startSystem(act, u, disposition, mime);
+                });
+                return;
+            }
+            final String speed = info.ranged && info.size > 3L * 1024 * 1024 ? "多线程分段" : "单连接";
+            final String sizeTxt = info.size > 0
+                    ? String.format(Locale.US, "%.1f MB", info.size / 1048576.0) : "大小未知";
+            final String hops = info.hops > 0 ? " · 跳过 " + info.hops + " 次跳转" : "";
+            final String finalName = name;
+            act.runOnUiThread(() -> toast(act, "已抓直链 · " + sizeTxt + " · " + speed + hops + "\n" + finalName));
+        }, "ik-dl-resolve").start();
+        return true;
+    }
+
+    // ===================== 直链解析 =====================
+
+    static Info resolve(String url, String referer, String ua, String cookie) {
+        Info info = new Info();
+        info.size = -1;
+        String cur = url;
+        for (int hop = 0; hop < 8; hop++) {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(cur).openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(12000);
+                c.setReadTimeout(15000);
+                c.setRequestMethod("GET");
+                // 只要头不要体：Range 0-0 能拿到 Content-Range（总长度）又不把整个文件拉下来
+                c.setRequestProperty("Range", "bytes=0-0");
+                c.setRequestProperty("Accept-Encoding", "identity");
+                if (ua != null && !ua.isEmpty()) c.setRequestProperty("User-Agent", ua);
+                if (referer != null && !referer.isEmpty()) c.setRequestProperty("Referer", referer);
+                if (cookie != null && !cookie.isEmpty()) c.setRequestProperty("Cookie", cookie);
+
+                int code = c.getResponseCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String loc = c.getHeaderField("Location");
+                    if (loc == null || loc.isEmpty()) {
+                        info.error = "跳转没给地址";
+                        return info;
+                    }
+                    cur = new URL(new URL(cur), loc).toString();
+                    info.hops++;
+                    c.disconnect();
+                    continue;
+                }
+                if (code != 200 && code != 206) {
+                    info.error = "HTTP " + code;
+                    return info;
+                }
+                info.url = cur;
+                info.mime = c.getContentType();
+                String cd = c.getHeaderField("Content-Disposition");
+                long len = c.getContentLengthLong();
+                if (code == 206) {
+                    info.ranged = true;
+                    String cr = c.getHeaderField("Content-Range"); // bytes 0-0/1234567
+                    long total = parseTotal(cr);
+                    if (total > 0) len = total;
+                } else {
+                    String ar = c.getHeaderField("Accept-Ranges");
+                    info.ranged = ar != null && ar.toLowerCase(Locale.US).contains("bytes");
+                }
+                info.size = len;
+                info.name = URLUtil.guessFileName(cur, cd, info.mime);
+                if (info.name != null) info.name = sanitize(info.name);
+                return info;
+            } catch (Throwable t) {
+                info.error = brief(t);
+                return info;
+            } finally {
+                if (c != null) {
+                    try { c.disconnect(); } catch (Throwable ignored) {}
+                }
+            }
+        }
+        info.error = "跳转太多（超过 8 次）";
+        return info;
+    }
+
+    private static long parseTotal(String contentRange) {
+        if (contentRange == null) return -1;
+        int slash = contentRange.lastIndexOf('/');
+        if (slash < 0 || slash == contentRange.length() - 1) return -1;
+        try { return Long.parseLong(contentRange.substring(slash + 1).trim()); }
+        catch (Throwable t) { return -1; }
+    }
+
+    private static String brief(Throwable e) {
+        String m = e.getMessage();
+        if (m == null) m = e.getClass().getSimpleName();
+        if (m.contains("Unable to resolve host")) return "域名解析失败";
+        if (e instanceof java.net.SocketTimeoutException) return "连接超时";
+        if (m.contains("Cleartext")) return "明文 HTTP 被系统拦了";
+        return m.length() > 50 ? m.substring(0, 50) : m;
+    }
+
+    static String sanitize(String name) {
+        String n = name.replace('/', '_').replace('\\', '_').replace(':', '_')
+                .replace('*', '_').replace('?', '_').replace('"', '_')
+                .replace('<', '_').replace('>', '_').replace('|', '_');
+        n = n.replace("..", "_").trim();
+        if (n.isEmpty()) n = "download.bin";
+        if (n.length() > 120) {
+            String ext = "";
+            int dot = n.lastIndexOf('.');
+            if (dot > 0) ext = n.substring(dot);
+            n = n.substring(0, 120 - ext.length()) + ext;
+        }
+        return n;
+    }
+
+    private static String safeCookie(String url) {
+        try { return CookieManager.getInstance().getCookie(url); }
+        catch (Throwable t) { return null; }
+    }
+
+    // ===================== 下载完成后 =====================
+
+    private static void afterDone(Activity act, File f) {
+        if (f == null || !f.exists()) {
+            toast(act, "下载完成但文件不见了：" + (f == null ? "?" : f.getAbsolutePath()));
+            return;
+        }
+        String n = f.getName().toLowerCase(Locale.US);
+        if (!n.endsWith(".apk")) {
+            toast(act, "下载完成：" + f.getName() + " · " + (f.length() / 1048576) + " MB");
+            return;
+        }
+        try {
+            if (ShizukuManager.canSilentInstall()) {
+                toast(act, "安装包下好了，正在静默安装：" + f.getName());
+                new Thread(() -> {
+                    String r = ShizukuManager.installApk(act, f);
+                    boolean ok = r != null && r.startsWith("成功");
+                    act.runOnUiThread(() -> toast(act,
+                            ok ? "已装好：" + f.getName() : "静默安装没成功，弹安装器：" + r));
+                    if (!ok) act.runOnUiThread(() -> openInstaller(act, f));
+                }, "ik-browser-install").start();
+                return;
+            }
+        } catch (Throwable ignored) {}
+        openInstaller(act, f);
+    }
+
+    private static void openInstaller(Activity act, File f) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(IkFileProvider.uriFor(act, f), "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            act.startActivity(i);
+            toast(act, "已拉起安装器；若提示未知来源，允许 IK工具箱 安装应用即可");
+        } catch (Throwable t) {
+            toast(act, "打不开安装器：" + t.getClass().getSimpleName());
+        }
+    }
+
+    // ===================== 兜底：系统下载 =====================
+
+    static void startSystem(Activity act, String url, String disposition, String mime) {
+        try {
+            String fileName = URLUtil.guessFileName(url, disposition, mime);
+            android.app.DownloadManager.Request req =
+                    new android.app.DownloadManager.Request(Uri.parse(url));
+            if (mime != null) req.setMimeType(mime);
+            req.setTitle(fileName);
+            req.setDescription("IK 浏览器下载");
+            req.setNotificationVisibility(
+                    android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            req.setDestinationInExternalPublicDir(
+                    android.os.Environment.DIRECTORY_DOWNLOADS, fileName);
+            String cookie = safeCookie(url);
+            if (cookie != null) req.addRequestHeader("Cookie", cookie);
+            android.app.DownloadManager dm =
+                    (android.app.DownloadManager) act.getSystemService(Activity.DOWNLOAD_SERVICE);
+            if (dm != null) {
+                dm.enqueue(req);
+                toast(act, "已交给系统下载：" + fileName);
+            }
+        } catch (Throwable t) {
+            toast(act, "下载失败：" + t.getClass().getSimpleName());
+        }
+    }
+
+    private static void toast(android.content.Context c, String msg) {
+        try { Toast.makeText(c, msg, Toast.LENGTH_LONG).show(); } catch (Throwable ignored) {}
+    }
+}

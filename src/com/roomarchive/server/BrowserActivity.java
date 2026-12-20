@@ -331,6 +331,9 @@ public class BrowserActivity extends BaseActivity {
         wv.setDownloadListener(new DownloadListener() {
             @Override public void onDownloadStart(String url, String userAgent, String contentDisposition,
                                                   String mimeType, long contentLength) {
+                // v5.5.131：先自己跟跳转抓真直链，再交给 IK 分片内核多线程下；抓不到才回落系统下载
+                if (BrowserDownloadBridge.handOff(BrowserActivity.this, url, wv.getUrl(),
+                        userAgent, contentDisposition, mimeType, contentLength)) return;
                 startDownload(url, contentDisposition, mimeType);
             }
         });
@@ -1209,13 +1212,23 @@ public class BrowserActivity extends BaseActivity {
 
     private void showLinkMenu(final String link, final String image) {
         final List<String> acts = new ArrayList<>();
-        if (link != null) { acts.add("在新标签打开"); acts.add("复制链接"); }
+        if (link != null) {
+            acts.add("在新标签打开");
+            acts.add("用 IK 加速下载（抓直链多线程）");
+            acts.add("复制链接");
+        }
         if (image != null) { acts.add("保存图片"); acts.add("复制图片地址"); }
         if (acts.isEmpty()) return;
         new AlertDialog.Builder(this)
                 .setItems(acts.toArray(new String[0]), (d, i) -> {
                     String a = acts.get(i);
                     if ("在新标签打开".equals(a)) openTab(link, "新标签");
+                    else if ("用 IK 加速下载（抓直链多线程）".equals(a)) {
+                        if (!BrowserDownloadBridge.handOff(BrowserActivity.this, link, currentPageUrl(),
+                                null, null, null, -1)) {
+                            toast("这个链接抓不到直链，先点开页面再点下载");
+                        }
+                    }
                     else if ("复制链接".equals(a) || "复制图片地址".equals(a)) {
                         android.content.ClipboardManager cm = (android.content.ClipboardManager)
                                 getSystemService(CLIPBOARD_SERVICE);

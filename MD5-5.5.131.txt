@@ -1,0 +1,6 @@
+IK 工具箱 5.5.131（472）校验
+APK：IK-5.5.131.apk
+大小：40,579,250 字节
+MD5：78b49c62d72a100d7f3d62dfe45d8be5
+签名 SHA-256：4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
+versionCode：472　versionName：5.5.131　minSdk 24 / targetSdk 33
