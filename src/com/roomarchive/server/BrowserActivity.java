@@ -1280,6 +1280,7 @@ public class BrowserActivity extends BaseActivity {
         if (link != null) {
             acts.add("在新标签打开");
             acts.add("用 IK 加速下载（抓直链多线程）");
+            acts.add("诊断这个链接（抓不到时用）");
             acts.add("复制链接");
         }
         if (image != null) { acts.add("保存图片"); acts.add("复制图片地址"); }
@@ -1292,6 +1293,15 @@ public class BrowserActivity extends BaseActivity {
                         if (!BrowserDownloadBridge.handOff(BrowserActivity.this, link, currentPageUrl(),
                                 null, null, null, -1)) {
                             toast("这个链接抓不到直链，先点开页面再点下载");
+                        }
+                    }
+                    else if ("诊断这个链接（抓不到时用）".equals(a)) {
+                        try {
+                            Intent di = new Intent(BrowserActivity.this, DownloadDiagActivity.class);
+                            di.putExtra("url", link);
+                            startActivity(di);
+                        } catch (Throwable t) {
+                            toast("打不开诊断：" + t.getMessage());
                         }
                     }
                     else if ("复制链接".equals(a) || "复制图片地址".equals(a)) {

@@ -99,6 +99,17 @@ public class DownloadActivity extends BaseActivity {
         hint.setPadding(0, dp(4), 0, dp(6));
         listRoot.addView(hint);
 
+        TextView diag = new TextView(this);
+        diag.setText("下不动的链接？点这里做「直链诊断」");
+        diag.setTextSize(12);
+        diag.setTextColor(Tools.accentColor(this));
+        diag.setPadding(0, dp(2), 0, dp(8));
+        diag.setOnClickListener(v -> {
+            try { startActivity(new Intent(this, DownloadDiagActivity.class)); }
+            catch (Throwable t) { Toast.makeText(this, "打不开诊断：" + t.getMessage(), Toast.LENGTH_SHORT).show(); }
+        });
+        listRoot.addView(diag);
+
         spaceView = new TextView(this);
         spaceView.setTextSize(11);
         spaceView.setTextColor(Tools.subTextColor(this));

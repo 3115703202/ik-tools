@@ -105,6 +105,7 @@ public final class BrowserDownloadBridge {
         String error;      // 非空表示失败原因
         int hops;          // 跳了几次
         long at;           // 缓存时间
+        final java.util.List<String> chain = new java.util.ArrayList<>(); // 逐跳记录，诊断用
     }
 
     /**
@@ -308,10 +309,12 @@ public final class BrowserDownloadBridge {
         if (cached != null && System.currentTimeMillis() - cached.at < CACHE_TTL) return cached;
         String useUa = (ua == null || ua.trim().isEmpty()) ? DEFAULT_UA : ua;
         Info fresh = resolve0(url, referer, useUa, cookie);
+        String firstErr = null;
 
         // 被防盗链挡了（401/403）就换姿势再来，别一次失败就回落系统下载
         String err = fresh.error == null ? "" : fresh.error;
         if (err.contains("401") || err.contains("403")) {
+            firstErr = err;
             Info alt = resolve0(url, "", useUa, cookie);                       // 1) 干脆不带 Referer
             if (alt.error == null && alt.url != null) fresh = alt;
             else if (referer != null && !referer.isEmpty()) {
@@ -327,6 +330,9 @@ public final class BrowserDownloadBridge {
             }
         }
         if (fresh.url != null) {
+            if (firstErr != null) {
+                fresh.chain.add(0, "首个请求被拒（" + firstErr + "），已自动换 Referer/UA 重试后抓到");
+            }
             fresh.at = System.currentTimeMillis();
             if (CACHE.size() > 40) CACHE.clear();
             CACHE.put(cacheKey, fresh);
@@ -370,13 +376,17 @@ public final class BrowserDownloadBridge {
                         info.error = "跳转没给地址";
                         return info;
                     }
-                    cur = new URL(new URL(cur), loc).toString();
+                    String next = new URL(new URL(cur), loc).toString();
+                    info.chain.add("第 " + (info.hops + 1) + " 跳 · " + code + " → " + next);
+                    cur = next;
                     info.hops++;
                     c.disconnect();
                     continue;
                 }
                 if (code != 200 && code != 206) {
                     info.error = "HTTP " + code;
+                    info.chain.add("最终 · " + code + " · " + cur
+                            + (code == 403 || code == 401 ? "（被防盗链拦了，已试过换 Referer/UA）" : ""));
                     return info;
                 }
                 info.url = cur;
@@ -393,6 +403,10 @@ public final class BrowserDownloadBridge {
                     info.ranged = ar != null && ar.toLowerCase(Locale.US).contains("bytes");
                 }
                 info.size = len;
+                info.chain.add("最终 · " + code + " · " + cur);
+                info.chain.add("类型 " + (info.mime == null ? "未知" : info.mime)
+                        + " · 大小 " + (len > 0 ? String.format(Locale.US, "%.2f MB", len / 1048576.0) : "未知")
+                        + " · " + (info.ranged ? "服务器支持分段（可多线程）" : "不支持分段（只能单连接）"));
                 info.name = URLUtil.guessFileName(cur, cd, info.mime);
                 if (info.name != null) info.name = sanitize(info.name);
                 return info;
@@ -441,7 +455,7 @@ public final class BrowserDownloadBridge {
         return n;
     }
 
-    private static String safeCookie(String url) {
+    static String safeCookie(String url) {
         try { return CookieManager.getInstance().getCookie(url); }
         catch (Throwable t) { return null; }
     }

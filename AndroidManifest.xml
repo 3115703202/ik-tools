@@ -363,6 +363,7 @@
             </intent-filter>
         </receiver>
         <activity android:name=".DownloadActivity" android:exported="false" />
+        <activity android:name=".DownloadDiagActivity" android:exported="false" />
         <activity android:name=".AccountCenterActivity" android:exported="false" />
         <activity android:name=".AccountLoginActivity" android:exported="false" />
         <activity android:name=".NetDiskWebActivity" android:exported="false"
