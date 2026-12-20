@@ -86,6 +86,8 @@ public class DownloadActivity extends BaseActivity {
         FileStore.ensurePermission(this);
         Tools.applyStatusBar(this);
         DownloadCenter.init(this);
+        // 上次被系统清进程时留下的"假下载中"，先改成可续传的暂停态，避免卡在 0% 还没按钮
+        try { PanDownloader.reconcileStale(this); } catch (Throwable ignored) {}
         DownloadCenter.bind(t -> ui.post(this::renderTasks));
 
         ScrollView sv = new ScrollView(this);
@@ -221,6 +223,47 @@ public class DownloadActivity extends BaseActivity {
                     : "已关：切到移动数据也照下，注意流量");
         });
         listRoot.addView(meteredChip);
+
+        LinearLayout bulkRow = new LinearLayout(this);
+        bulkRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView pauseAll = new TextView(this);
+        pauseAll.setText("全部暂停");
+        pauseAll.setTextSize(12);
+        pauseAll.setTextColor(Tools.accentColor(this));
+        pauseAll.setPadding(0, 0, dp(18), dp(10));
+        pauseAll.setOnClickListener(v -> {
+            int n = 0;
+            for (DownloadTaskStore.Task t : DownloadTaskStore.get(this).list()) {
+                if (t.status == DownloadTaskStore.STATUS_RUNNING
+                        || t.status == DownloadTaskStore.STATUS_QUEUED) {
+                    PanDownloader.pause(t.id);
+                    n++;
+                }
+            }
+            toast(n > 0 ? "已暂停 " + n + " 个任务，点继续能接着下" : "现在没有在下的任务");
+            ui.postDelayed(this::renderPanTasks, 250);
+        });
+        bulkRow.addView(pauseAll);
+
+        TextView resumeAll = new TextView(this);
+        resumeAll.setText("全部继续");
+        resumeAll.setTextSize(12);
+        resumeAll.setTextColor(Tools.accentColor(this));
+        resumeAll.setPadding(0, 0, dp(18), dp(10));
+        resumeAll.setOnClickListener(v -> {
+            int n = 0;
+            for (DownloadTaskStore.Task t : DownloadTaskStore.get(this).list()) {
+                if (t.status == DownloadTaskStore.STATUS_PAUSED
+                        || t.status == DownloadTaskStore.STATUS_FAILED) {
+                    PanDownloader.resume(this, t.id, panListener);
+                    n++;
+                }
+            }
+            toast(n > 0 ? "已让 " + n + " 个任务接着下，多的会排队" : "没有需要继续的任务");
+            ui.postDelayed(this::renderPanTasks, 350);
+        });
+        bulkRow.addView(resumeAll);
+        listRoot.addView(bulkRow);
 
         section("插件与更新");
         listRoot.addView(smallAction("打开插件中心 · 管理全部扩展包", () -> {
@@ -697,7 +740,7 @@ public class DownloadActivity extends BaseActivity {
             row.setLayoutParams(lp);
 
             TextView info = new TextView(this);
-            info.setText(t.display());
+            info.setText(withEta(t));
             info.setTextSize(11);
             info.setTextColor(t.status == DownloadTaskStore.STATUS_FAILED ? 0xFFEF4444 : Tools.textColor(this));
             row.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -717,7 +760,13 @@ public class DownloadActivity extends BaseActivity {
                     ui.postDelayed(this::renderPanTasks, 300);
                 });
             } else {
-                act.setText("");
+                // 状态对不上（典型是进程被杀留下的僵尸"下载中"）：给个继续，点了先自愈再续传
+                act.setText("继续");
+                act.setOnClickListener(v -> {
+                    PanDownloader.reconcileStale(this);
+                    PanDownloader.resume(this, t.id, panListener);
+                    ui.postDelayed(this::renderPanTasks, 300);
+                });
             }
             act.setTextSize(11);
             act.setTextColor(Tools.accentColor(this));
@@ -738,6 +787,28 @@ public class DownloadActivity extends BaseActivity {
             }
             panBox.addView(row);
         }
+    }
+
+    /** 行文案 + 剩余时间（只在真在跑、且速度有意义时加） */
+    private String withEta(DownloadTaskStore.Task t) {
+        String line = t.display();
+        try {
+            if (t.status == DownloadTaskStore.STATUS_RUNNING && PanDownloader.isActive(t.id)
+                    && t.total > t.downloaded) {
+                double sp = PanDownloader.speedOf(t.id);
+                if (sp > 0.02) {
+                    long sec = (long) ((t.total - t.downloaded) / (sp * 1048576.0));
+                    if (sec > 0) line += " · 剩 " + humanSec(sec);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return line;
+    }
+
+    private String humanSec(long sec) {
+        if (sec < 60) return sec + " 秒";
+        if (sec < 3600) return (sec / 60) + " 分 " + (sec % 60) + " 秒";
+        return (sec / 3600) + " 小时 " + ((sec % 3600) / 60) + " 分";
     }
 
     private void refreshFiles() {
