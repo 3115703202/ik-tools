@@ -1,9 +1,16 @@
 {
-  "version": "5.5.109",
-  "versionCode": 450,
+  "version": "v5.5.110",
+  "versionCode": 451,
   "url": "https://aka.doubaocdn.com/s/QL21QrAco7",
-  "md5": "5add38c83a7426c8010ab9cd3568b8a7",
-  "size": "38.63 MB",
-  "notes": "修切英文回首页闪退：语言切换不再同步重建 Activity，改走可观察的 LangTick，所有文案当场重组；手机控手机新增 16 项（多设备与批量下发、配对二维码、文件与应用管理升级、远程录屏与截图、脚本等文字/找图点击、通用定时、快手小红书视频号专区、实时体检、远程系统开关、读通知、一键换机）。",
-  "date": "2026-12-20"
+  "md5": "64a6182473ef781854f3d7572ca21224",
+  "size": 40524678,
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.110.txt",
+  "date": "2026-12-20",
+  "apkUrl": "https://aka.doubaocdn.com/s/uVBR42up8x",
+  "note": "5.5.110 整合优化：模拟来电注册改走自管账号（修 IllegalArgumentException）+ 自检面板；手机控手机传文件全流式防 OOM、批量下发 3 路并发带进度、体检面板分频、投屏弱网自动降档、触摸四角校准、文件搜索与最近目录；新增崩溃记录入口与纯逻辑自检。",
+  "report": "https://3115703202.github.io/ik-tools/5.5.110-验收报告.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.110.txt",
+  "full": "https://aka.doubaocdn.com/s/0TsqueXBpQ",
+  "updated": "2026-12-20",
+  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.110/IK-5.5.110.apk"
 }
