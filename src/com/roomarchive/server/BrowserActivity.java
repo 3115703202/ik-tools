@@ -45,6 +45,8 @@ public class BrowserActivity extends BaseActivity {
 
     private LinearLayout tabBar;
     private LinearLayout content;
+    /** v5.5.132：页面顶部的下载状态条，点一下进下载中心 */
+    private TextView dlBar;
     private EditText addressBox;
     private Button btnNoImage;
     private List<WebView> tabs = new ArrayList<WebView>();
@@ -170,6 +172,23 @@ public class BrowserActivity extends BaseActivity {
                 android.graphics.PorterDuff.Mode.SRC_IN);
         content.addView(progress, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(3)));
+
+        // v5.5.132：下载中在页面顶部常驻一条，进度/速度/文件名一目了然
+        dlBar = new TextView(this);
+        dlBar.setTextSize(11);
+        dlBar.setTextColor(0xFFFFFFFF);
+        dlBar.setBackgroundColor(0xFF2563EB);
+        dlBar.setPadding(dp(10), dp(5), dp(10), dp(5));
+        dlBar.setSingleLine(true);
+        dlBar.setVisibility(View.GONE);
+        dlBar.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try { startActivity(new Intent(BrowserActivity.this, DownloadActivity.class)); }
+                catch (Throwable ignored) {}
+            }
+        });
+        content.addView(dlBar, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         // 地址栏联想面板
         suggestPanel = new LinearLayout(this);
@@ -324,13 +343,24 @@ public class BrowserActivity extends BaseActivity {
         s.setBuiltInZoomControls(true);
         s.setDisplayZoomControls(false);
         s.setBlockNetworkImage(noImage);
+        // v5.5.132：下载站基本用 window.open 开下载页，不开多窗口会把当前页顶掉
+        s.setSupportMultipleWindows(true);
+        s.setJavaScriptCanOpenWindowsAutomatically(true);
         if (adminMode) {
             wv.setTag("admin");
             wv.addJavascriptInterface(new AdminBridge(this), "AdminBridge");
+        } else {
+            // 只记录页面里出现过的文件直链，不接触文件和本地数据
+            wv.addJavascriptInterface(new BrowserDownloadBridge.JsBridge(), "IKDL");
         }
         wv.setDownloadListener(new DownloadListener() {
             @Override public void onDownloadStart(String url, String userAgent, String contentDisposition,
                                                   String mimeType, long contentLength) {
+                String low = url == null ? "" : url.toLowerCase(java.util.Locale.US);
+                // v5.5.132：页面给的是 blob/data（临时生成），但钩子前面抓到过真文件地址，就用真地址
+                if (low.startsWith("blob:") || low.startsWith("data:")) {
+                    if (BrowserDownloadBridge.handOffCandidate(BrowserActivity.this, wv.getUrl(), userAgent)) return;
+                }
                 // v5.5.131：先自己跟跳转抓真直链，再交给 IK 分片内核多线程下；抓不到才回落系统下载
                 if (BrowserDownloadBridge.handOff(BrowserActivity.this, url, wv.getUrl(),
                         userAgent, contentDisposition, mimeType, contentLength)) return;
@@ -362,6 +392,10 @@ public class BrowserActivity extends BaseActivity {
                     progress.setVisibility(View.VISIBLE);
                     progress.setProgress(5);
                     updateLock(url);
+                }
+                // 页面自己的脚本执行前先装钩子，才能抓到 fetch/XHR/window.open 里的下载地址
+                if (!"admin".equals(view.getTag())) {
+                    try { view.evaluateJavascript(HOOK_JS, null); } catch (Throwable ignored) {}
                 }
             }
 
@@ -453,6 +487,37 @@ public class BrowserActivity extends BaseActivity {
                 if (tabs.indexOf(view) != currentTab) return;
                 progress.setVisibility(p >= 100 ? View.GONE : View.VISIBLE);
                 progress.setProgress(p);
+            }
+
+            @Override
+            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture,
+                                          android.os.Message resultMsg) {
+                // 下载站十有八九是 window.open('down.php?...')：这里把新窗口的地址接住，
+                // 像文件就抓直链交给内核，不像文件就老实开个新标签，绝不顶掉当前页
+                final WebView bridge = new WebView(BrowserActivity.this);
+                bridge.getSettings().setJavaScriptEnabled(true);
+                bridge.setWebViewClient(new WebViewClient() {
+                    @Override public boolean shouldOverrideUrlLoading(WebView v, String u) {
+                        popupUrl(u, v);
+                        return true;
+                    }
+                    @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                        popupUrl(r.getUrl() == null ? null : r.getUrl().toString(), v);
+                        return true;
+                    }
+                    @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap b) {
+                        if (u != null && !u.startsWith("about:")) popupUrl(u, v);
+                    }
+                });
+                try {
+                    WebView.WebViewTransport t = (WebView.WebViewTransport) resultMsg.obj;
+                    t.setWebView(bridge);
+                    resultMsg.sendToTarget();
+                } catch (Throwable t) {
+                    try { bridge.destroy(); } catch (Throwable ignored) {}
+                    return false;
+                }
+                return true;
             }
         });
 
@@ -1236,6 +1301,84 @@ public class BrowserActivity extends BaseActivity {
                         toast("已复制");
                     } else if ("保存图片".equals(a)) startDownload(image, null, "image/*");
                 }).show();
+    }
+
+    /** 装给页面的钩子：fetch / XHR / a[download] 点击 / window.open 里的地址都回传一次 */
+    private static final String HOOK_JS =
+            "(function(){if(window.__ikdl)return;window.__ikdl=1;"
+            + "var send=function(u){try{if(u&&/^https?:/i.test(u))IKDL.candidate(String(u).slice(0,2000));}catch(e){}};"
+            + "var of=window.fetch;if(of)window.fetch=function(){var a=arguments[0];"
+            + "var u=(typeof a==='string')?a:(a&&a.url);if(u)send(u);return of.apply(this,arguments);};"
+            + "var ox=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){if(u)send(u);"
+            + "return ox.apply(this,arguments);};"
+            + "var oc=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){"
+            + "if(this.href)send(this.href);return oc.apply(this,arguments);};"
+            + "document.addEventListener('click',function(e){var t=e.target;while(t&&t.tagName!=='A')t=t.parentElement;"
+            + "if(t&&t.href)send(t.href);},true);"
+            + "var oo=window.open;window.open=function(u){if(u)send(u);return oo.apply(this,arguments);};"
+            + "})();";
+
+    /** 新窗口里的地址：像文件就抓直链交给内核，否则开新标签 */
+    private void popupUrl(String u, final WebView bridge) {
+        if (u == null || u.isEmpty() || u.startsWith("about:")) return;
+        final String url = u;
+        final String low = url.toLowerCase(java.util.Locale.US);
+        runOnUiThread(() -> {
+            boolean looksFile = low.contains(".apk") || low.contains(".xapk") || low.contains(".apks")
+                    || low.contains(".zip") || low.contains("down.php") || low.contains("/download")
+                    || low.contains("downloading");
+            if (looksFile) {
+                if (!BrowserDownloadBridge.handOff(BrowserActivity.this, url, currentPageUrl(),
+                        null, null, null, -1)) {
+                    openTab(url, "新标签");
+                }
+            } else {
+                openTab(url, "新标签");
+            }
+            try { bridge.destroy(); } catch (Throwable ignored) {}
+        });
+    }
+
+    /** 点下载结果其实是个网页：打开它，让用户在页面里点真正的下载按钮 */
+    public void openDownloadLanding(String url) {
+        if (url == null || url.isEmpty()) return;
+        openTab(url, "下载页");
+        toast("这条下载链接跟到的是网页，已打开它，在页面里点真正的下载按钮");
+    }
+
+    /** 下载状态条：有活任务就显示进度，点一下进下载中心 */
+    private void refreshDownloadBar() {
+        if (dlBar == null) return;
+        DownloadCenter.Task cur = null;
+        int n = 0;
+        for (DownloadCenter.Task t : DownloadCenter.tasks()) {
+            if (t.finished || t.canceled || t.error != null) continue;
+            n++;
+            if (cur == null) cur = t;
+        }
+        if (cur == null) {
+            dlBar.setVisibility(View.GONE);
+            return;
+        }
+        dlBar.setVisibility(View.VISIBLE);
+        String prefix = n > 1 ? "（共 " + n + " 个）" : "";
+        dlBar.setText("↓ " + prefix + cur.display() + " · 点这里看下载中心");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        try {
+            DownloadCenter.init(this);
+            DownloadCenter.bind(t -> runOnUiThread(BrowserActivity.this::refreshDownloadBar));
+            refreshDownloadBar();
+        } catch (Throwable ignored) {}
+    }
+
+    @Override
+    protected void onPause() {
+        try { DownloadCenter.bind(null); } catch (Throwable ignored) {}
+        super.onPause();
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
