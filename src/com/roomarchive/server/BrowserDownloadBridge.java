@@ -88,11 +88,33 @@ public final class BrowserDownloadBridge {
         }
     }
 
+    /** 页面里累计记下的候选直链（去重、最近的在前），给"批量抓这一页"用 */
+    public static java.util.List<String> candidates() {
+        synchronized (CANDIDATES) {
+            return new java.util.ArrayList<>(CANDIDATES);
+        }
+    }
+
     /** 页面里全是 blob 时用：把候选直链交给内核 */
     public static boolean handOffCandidate(Activity act, String pageUrl, String ua) {
         String c = lastCandidate();
         if (c == null) return false;
         return handOff(act, c, pageUrl, ua, null, null, -1);
+    }
+
+    /** 队列里/正在下的任务是不是同一个入口地址（浏览器抓的直链会把入口写进 refreshRef） */
+    private static String activeDuplicate(android.content.Context ctx, String entry) {
+        try {
+            java.util.List<DownloadTaskStore.Task> list = DownloadTaskStore.get(ctx).list();
+            for (DownloadTaskStore.Task t : list) {
+                if (t == null) continue;
+                if (t.status != DownloadTaskStore.STATUS_RUNNING
+                        && t.status != DownloadTaskStore.STATUS_QUEUED) continue;
+                String ref = t.refreshRef == null ? "" : t.refreshRef;
+                if (ref.contains(entry)) return t.fileName;
+            }
+        } catch (Throwable ignored) {}
+        return null;
     }
 
     /** 解析结果 */
@@ -126,6 +148,14 @@ public final class BrowserDownloadBridge {
         if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false;
 
         final String cookie = safeCookie(u);
+        // 这个入口已经在队列里或者正在下：拦一下，别重复建任务（已完成的不拦，允许重下）
+        try {
+            String dup = activeDuplicate(act, u);
+            if (dup != null) {
+                toast(act, "这个文件已经在下了：" + dup);
+                return true;
+            }
+        } catch (Throwable ignored) {}
         // 同一地址正在解析时别再起一份，否则连点会冒出好几个同样的任务
         if (!INFLIGHT.add(u)) {
             toast(act, "这个链接正在抓真实地址，稍等一下，别重复点");

@@ -84,11 +84,13 @@ public class DownloadCenter {
         if (app != null) {
             limitKbps = app.getSharedPreferences("ik_dl", Context.MODE_PRIVATE)
                     .getInt("limit_kbps", 0);
+            BandwidthLimiter.setKbps(limitKbps);
         }
     }
 
     public static void setLimitKbps(Context c, int kbps) {
         limitKbps = Math.max(0, kbps);
+        BandwidthLimiter.setKbps(limitKbps);
         c.getSharedPreferences("ik_dl", Context.MODE_PRIVATE).edit()
                 .putInt("limit_kbps", limitKbps).apply();
     }

@@ -508,6 +508,7 @@ public class PanDownloader {
                 int r;
                 while ((r = in.read(buf)) > 0) {
                     if (h.stopped()) throw new PauseSignal();
+                    BandwidthLimiter.acquire(r, h);
                     out.write(buf, 0, r);
                     done += r;
                     long now = System.currentTimeMillis();
@@ -816,6 +817,7 @@ public class PanDownloader {
                 try {
                     while ((r = in.read(buf)) > 0) {
                         if (h.stopped()) throw new PauseSignal();
+                        BandwidthLimiter.acquire(r, h);
                         ByteBuffer bb = ByteBuffer.wrap(buf, 0, r);
                         while (bb.hasRemaining()) pos += ch.write(bb, pos);
                     }
@@ -848,6 +850,15 @@ public class PanDownloader {
         File part = store.get(id).part();
         File dest = store.get(id).dest();
         if (part.length() < 1024) throw new Exception("文件内容为空");
+        long expect = src.size > 0 ? src.size : t.total;
+        if (expect > 0) {
+            long real = part.length();
+            long diff = Math.abs(real - expect);
+            if (diff > Math.max(65536L, expect / 100)) {
+                throw new Exception("大小对不上：服务器说 " + mb(expect) + "，实际 " + mb(real)
+                        + "，文件可能被截断，断点已保留");
+            }
+        }
         if (dest.exists()) dest.delete();
         if (!part.renameTo(dest)) throw new Exception("文件写入失败");
         File map = store.get(id).map();
@@ -1000,6 +1011,10 @@ public class PanDownloader {
     private static long chunkLen(int idx, long total, int chunks, long chunk) {
         long start = (long) idx * chunk;
         return Math.min(chunk, total - start);
+    }
+
+    private static String mb(long bytes) {
+        return String.format(java.util.Locale.US, "%.2f MB", bytes / 1048576.0);
     }
 
     private static String md5(File f) {
