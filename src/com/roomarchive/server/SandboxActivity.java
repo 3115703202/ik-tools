@@ -258,6 +258,16 @@ public class SandboxActivity extends BaseActivity {
             warn.setPadding(0, dp(3), 0, 0);
             mid.addView(warn);
         }
+        if (a.lastError != null && !a.lastError.isEmpty()) {
+            TextView err = new TextView(this);
+            err.setText("上次没起来：" + a.lastError);
+            err.setTextSize(10.5f);
+            err.setTextColor(0xFFFF8A80);
+            err.setMaxLines(2);
+            err.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            err.setPadding(0, dp(3), 0, 0);
+            mid.addView(err);
+        }
         top.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
 
         card.addView(top);

@@ -36,6 +36,7 @@ public final class SandboxRuntime {
     private static volatile String targetClass = "";
     private static volatile Instrumentation original;
     private static volatile Activity lastSandboxActivity;
+    private static volatile Context hostRef;
 
     // ================= 环境 =================
 
@@ -48,12 +49,15 @@ public final class SandboxRuntime {
         public final Application app;
         public final Context ctx;
         private final File dataDir;
+        /** 降级启动的原因：非空表示 Application 没按原样跑起来，但页面已经拉起来了。 */
+        public final String degraded;
 
         private SandboxEnv(String pkg, String apk, String launch, ClassLoader loader,
-                           Resources res, Application app, Context ctx, File dataDir) {
+                           Resources res, Application app, Context ctx, File dataDir, String degraded) {
             this.pkg = pkg; this.apk = apk; this.launch = launch;
             this.loader = loader; this.res = res; this.app = app; this.ctx = ctx;
             this.dataDir = dataDir;
+            this.degraded = degraded == null ? "" : degraded;
         }
 
         void fixActivity(Activity a) {
@@ -133,6 +137,7 @@ public final class SandboxRuntime {
     }
 
     public static SandboxEnv create(Context host, String pkg) throws Exception {
+        hostRef = host.getApplicationContext();
         SandboxEnv hit = CACHE.get(pkg);
         if (hit != null) return hit;
         SandboxStore.App meta = SandboxStore.get(host, pkg);
@@ -155,14 +160,16 @@ public final class SandboxRuntime {
         File dexOut = new File(dataDir, "dex");
         dexOut.mkdirs();
         File libDir = new File(dataDir, "lib");
-        extractSo(apk, libDir);
+        int soCount = extractSo(apk, libDir);
+        int preloaded = soCount > 0 ? preloadBaseSo(libDir) : 0;
+        int preloadedAll = soCount > 0 ? preloadAllSo(libDir) : 0;
         ClassLoader parent = ClassLoader.getSystemClassLoader().getParent();
         DexClassLoader loader = new DexClassLoader(apk, dexOut.getAbsolutePath(),
                 libDir.getAbsolutePath(), parent);
 
         Box box = new Box(host.getApplicationContext(), pkg, res, dataDir);
 
-        // Application
+        // Application：尽量按原样跑；跑不动就降级，别让整个包直接判死。
         PackageInfo pi = host.getPackageManager().getPackageArchiveInfo(apk,
                 PackageManager.GET_ACTIVITIES | PackageManager.GET_SERVICES);
         ApplicationInfo ai = pi == null ? null : pi.applicationInfo;
@@ -170,33 +177,142 @@ public final class SandboxRuntime {
             ai.sourceDir = apk;
             ai.publicSourceDir = apk;
         }
-        Application app;
+        String degraded = "";
+        Application app = null;
         String appCls = ai == null ? null : ai.className;
         if (appCls != null && !appCls.isEmpty() && !"android.app.Application".equals(appCls)) {
-            app = (Application) loader.loadClass(appCls).newInstance();
-        } else {
-            app = new Application();
+            try {
+                app = (Application) loader.loadClass(appCls).newInstance();
+            } catch (Throwable t) {
+                degraded = "它的启动类 " + appCls + " 装不上（" + deepReason(t) + "）";
+            }
         }
+        if (app == null) app = new Application();
+
+        boolean attached = false;
+        String attachErr = "";
         try {
-            Method attach = Application.class.getDeclaredMethod("attach", Context.class);
-            attach.setAccessible(true);
-            attach.invoke(app, box);
+            attachApp(app, box);
+            attached = true;
         } catch (Throwable t) {
-            throw new Exception("Application 初始化失败：" + t);
+            attachErr = deepReason(t);
+        }
+        if (!attached) {
+            // 只把 base context 塞进去，跳过 attach 里的 LoadedApk 绑定：能救回一大半
+            // 在 Application 阶段炸掉的包（MultiDex、加固校验、统计 SDK 初始化……）。
+            try {
+                Method abc = ContextWrapper.class.getDeclaredMethod("attachBaseContext", Context.class);
+                abc.setAccessible(true);
+                abc.invoke(app, box);
+                attached = true;
+                degraded = joinReason(degraded, "启动流程在 Application 阶段报错，已用半绑定模式继续（" + attachErr + "）");
+            } catch (Throwable t2) {
+                degraded = joinReason(degraded, "Application 初始化失败：" + attachErr);
+            }
+        }
+        if (!attached) {
+            Application fallback = new Application();
+            try {
+                attachApp(fallback, box);
+                app = fallback;
+                attached = true;
+            } catch (Throwable t3) {
+                throw new Exception("Application 初始化失败：" + attachErr
+                        + "\n系统兜底也失败：" + deepReason(t3));
+            }
         }
         try {
             app.onCreate();
         } catch (Throwable t) {
-            throw new Exception("Application.onCreate 崩了（这个 APK 第一版跑不了）：" + t);
+            degraded = joinReason(degraded, "Application.onCreate 崩了：" + deepReason(t));
         }
-        SandboxEnv made = new SandboxEnv(pkg, apk, meta.launch, loader, res, app, box, dataDir);
+        SandboxEnv made = new SandboxEnv(pkg, apk, meta.launch, loader, res, app, box, dataDir,
+                degraded + (soCount == 0 ? "" : "（原生库 " + soCount + " 个，基础库预装 " + preloaded
+                        + " 个，整包预装 " + preloadedAll + " 个）"));
         CACHE.put(pkg, made);
         return made;
     }
 
+    /** 常见 C++ 运行时/基础库先按顺序装上；App 自己的 so 仍交给它自己的 ClassLoader 去找。 */
+    private static final String[] BASE_SO = {
+            "libc++_shared.so", "libgnustl_shared.so", "libstdc++.so",
+            "liblog.so", "libandroid.so", "libjnigraphics.so", "libz.so",
+            "libGLESv2.so", "libEGL.so", "libOpenSLES.so", "libOpenMAXAL.so", "libmediandk.so"
+    };
+
+    /**
+     * 把这个包里所有 so 都按绝对路径试着装一遍（多轮，先装依赖已就绪的）。
+     * 这样 App 自己调 System.loadLibrary 时命中已加载的库，绕开它自己找不到沙箱目录的问题；
+     * 装不上的（JNI_OnLoad 里找不到它自己的类）就留给它自己按正常路径加载。
+     */
+    private static int preloadAllSo(File libDir) {
+        File[] files = libDir.listFiles((d, n) -> n.endsWith(".so"));
+        if (files == null || files.length == 0) return 0;
+        java.util.ArrayList<File> left = new java.util.ArrayList<>();
+        for (File f : files) left.add(f);
+        int ok = 0;
+        for (int pass = 0; pass < 3 && !left.isEmpty(); pass++) {
+            java.util.Iterator<File> it = left.iterator();
+            while (it.hasNext()) {
+                File f = it.next();
+                try {
+                    System.load(f.getAbsolutePath());
+                    ok++;
+                    it.remove();
+                } catch (Throwable ignored) {}
+            }
+        }
+        return ok;
+    }
+
+    private static int preloadBaseSo(File libDir) {
+        int ok = 0;
+        for (String name : BASE_SO) {
+            File f = new File(libDir, name);
+            if (!f.isFile()) continue;
+            try { System.load(f.getAbsolutePath()); ok++; } catch (Throwable ignored) {}
+        }
+        return ok;
+    }
+
+    private static void attachApp(Application app, Context base) throws Exception {
+        Method attach = Application.class.getDeclaredMethod("attach", Context.class);
+        attach.setAccessible(true);
+        attach.invoke(app, base);
+    }
+
+    private static String joinReason(String a, String b) {
+        if (a == null || a.isEmpty()) return b;
+        if (b == null || b.isEmpty()) return a;
+        return a + "；" + b;
+    }
+
+    /** 把异常链展开成一句人话：最内层原因在前，外层包一层往右追。 */
+    public static String deepReason(Throwable t) {
+        if (t == null) return "";
+        java.util.ArrayList<String> chain = new java.util.ArrayList<>();
+        Throwable cur = t;
+        int guard = 0;
+        while (cur != null && guard++ < 8) {
+            String one = cur.getClass().getSimpleName();
+            if (cur.getMessage() != null && !cur.getMessage().isEmpty()) one += "：" + cur.getMessage();
+            chain.add(one);
+            Throwable next = cur.getCause();
+            if (next == cur) break;
+            cur = next;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = chain.size() - 1; i >= 0; i--) {
+            if (sb.length() > 0) sb.append(" ← ");
+            sb.append(chain.get(i));
+        }
+        return sb.toString();
+    }
+
     /** 把 APK 里当前架构的 .so 解到沙箱目录，让 System.loadLibrary 有机会找到。 */
-    private static void extractSo(String apk, File libDir) {
+    private static int extractSo(String apk, File libDir) {
         libDir.mkdirs();
+        int count = 0;
         String abi = android.os.Build.SUPPORTED_ABIS != null && android.os.Build.SUPPORTED_ABIS.length > 0
                 ? android.os.Build.SUPPORTED_ABIS[0] : "arm64-v8a";
         try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(apk)) {
@@ -212,8 +328,10 @@ public final class SandboxRuntime {
                     int r;
                     while ((r = in.read(buf)) > 0) os.write(buf, 0, r);
                 }
+                count++;
             }
         } catch (Throwable ignored) {}
+        return count;
     }
 
     // ================= Instrumentation 接管 =================
@@ -271,9 +389,11 @@ public final class SandboxRuntime {
 
         private void fail(Activity activity, Throwable t) {
             try {
-                String msg = t.getClass().getSimpleName() + (t.getMessage() == null ? "" : "：" + t.getMessage());
+                String msg = deepReason(t);
                 android.widget.Toast.makeText(activity.getApplicationContext(),
                         "这个页面在沙箱里崩了：" + msg, android.widget.Toast.LENGTH_LONG).show();
+                SandboxEnv e = env;
+                if (e != null) SandboxStore.setLastError(hostRef, e.pkg, msg);
                 activity.finish();
             } catch (Throwable ignored) {}
         }
