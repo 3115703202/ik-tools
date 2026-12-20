@@ -48,6 +48,8 @@ fun GlassCard(
     // 只有传了采样源才走真实背景模糊；普通卡片保持原来的轻量绘制，不全局铺玻璃。
     hazeState: HazeState? = null,
     padding: PaddingValues = PaddingValues(0.dp),
+    // v5.5.104：默认每张玻璃卡都带流体色团；极小的按钮传 false 免得糊
+    fluid: Boolean = true,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -59,11 +61,12 @@ fun GlassCard(
     // 浅色以前拿 48% 的 Tok.card（近白）当底，叠在同样近白的背景上，结果就是一块灰白，
     // 看上去跟没做玻璃一样；现在浅色改纯白 + 低透明，靠顶部高光、亮边和更轻的阴影立体积。
     val baseColor = if (Tok.dark) {
-        Color(0xFF1A2334).copy(
+        // v5.5.104：深色底压到近黑，流体色团才透得出来（照 fluidglass-ui 的观感）
+        Color(0xFF070B12).copy(
             alpha = when {
-                hazeState != null -> if (pressed) 0.34f else 0.24f
-                pressed -> 0.60f
-                else -> 0.44f
+                hazeState != null -> if (pressed) 0.50f else 0.40f
+                pressed -> 0.72f
+                else -> 0.62f
             }
         )
     } else {
@@ -75,7 +78,7 @@ fun GlassCard(
             }
         )
     }
-    val sheen = if (Tok.dark) (if (pressed) 0.30f else 0.21f) else (if (pressed) 0.46f else 0.38f)
+    val sheen = if (Tok.dark) (if (pressed) 0.18f else 0.11f) else (if (pressed) 0.46f else 0.38f)
     val bottomShade = if (Tok.dark) 0.26f else 0.075f
     var base = modifier
         .scale(scale)
@@ -135,7 +138,12 @@ fun GlassCard(
         base.clickable(interactionSource = interaction, indication = null) { onClick() }
     } else base
 
-    Box(clickMod.padding(padding)) { content() }
+    val seed = remember { (0..11).random() }
+    Box(clickMod) {
+        // 流体层在底色之上、文字之下；按下时加亮一点
+        if (fluid) FluidLayer(seed = seed, dark = Tok.dark, intensity = if (pressed) 1.18f else 1f)
+        Box(Modifier.padding(padding)) { content() }
+    }
 }
 
 /**

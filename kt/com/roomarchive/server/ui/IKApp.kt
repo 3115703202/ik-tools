@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,7 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -100,6 +102,16 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
         (ctx.getSystemService(ActivityManager::class.java))?.isLowRamDevice == true
     }
     val hazeState = rememberHazeState(blurEnabled = !lowRam)
+    // v5.5.104：全局流体相位，12.5fps 推进；低内存机只保留静态流体，不跑动画
+    FluidClock.enabled = !lowRam
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(80)
+            if (FluidClock.enabled) {
+                FluidClock.phase.floatValue = (FluidClock.phase.floatValue + 0.0055f) % 1f
+            }
+        }
+    }
     val tab = Tab.entries[pager.currentPage]
     val goTab: (Tab) -> Unit = { target ->
         if (target.ordinal != pager.currentPage) {
@@ -170,13 +182,13 @@ private fun AnimatedBackdrop(
     // 画刷只建一次；拖动时每帧只改变换矩阵，避免反复分配全屏渐变。
     val accentBrush = remember {
         Brush.radialGradient(
-            listOf(Tok.accent.copy(alpha = if (Tok.dark) 0.30f else 0.26f), Color.Transparent),
+            listOf(Tok.accent.copy(alpha = if (Tok.dark) 0.14f else 0.26f), Color.Transparent),
             radius = 980f
         )
     }
     val altBrush = remember {
         Brush.radialGradient(
-            listOf(Tok.accentAlt.copy(alpha = if (Tok.dark) 0.17f else 0.18f), Color.Transparent),
+            listOf(Tok.accentAlt.copy(alpha = if (Tok.dark) 0.10f else 0.18f), Color.Transparent),
             radius = 820f
         )
     }
@@ -203,7 +215,7 @@ private fun AnimatedBackdrop(
             }
             .background(
                 Brush.radialGradient(
-                    listOf(Tok.accent.copy(alpha = if (Tok.dark) 0.30f else 0.26f), Color.Transparent),
+                    listOf(Tok.accent.copy(alpha = if (Tok.dark) 0.14f else 0.26f), Color.Transparent),
                     radius = 980f
                 )
             )
@@ -219,7 +231,7 @@ private fun AnimatedBackdrop(
             }
             .background(
                 Brush.radialGradient(
-                    listOf(Tok.accentAlt.copy(alpha = if (Tok.dark) 0.17f else 0.18f), Color.Transparent),
+                    listOf(Tok.accentAlt.copy(alpha = if (Tok.dark) 0.10f else 0.18f), Color.Transparent),
                     radius = 820f
                 )
             )
@@ -336,6 +348,7 @@ private fun IKNavBar(
                 )
             }
     ) {
+        FluidLayer(seed = 5, dark = Tok.dark, intensity = 0.9f)
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val side = 6.dp
             val indicatorW = 44.dp
