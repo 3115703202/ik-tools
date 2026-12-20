@@ -83,7 +83,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private EditText etNumber, etName, etCarrier;
     private TextView callName, callNumber, callState, avatar, btnMute, btnSpeaker, localBadge;
     private TextView accountState, recordBtn, keypadToggle, secondText;
-    private TextView popLine;
+    private TextView popLine, swipeHint;
+    private int spoken;
+    private PowerManager.WakeLock proxWake;
     private String verName = "";
     private TextView sysBtn;
     private TextView systemToggle;
@@ -265,6 +267,12 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(label("来电号码"));
         etNumber = input("13800138000", InputType.TYPE_CLASS_PHONE);
         setupLayer.addView(etNumber);
+
+        recentBox = new LinearLayout(this);
+        recentBox.setOrientation(LinearLayout.HORIZONTAL);
+        recentBox.setPadding(0, dp(6), 0, 0);
+        setupLayer.addView(recentBox);
+        refreshRecent();
 
         setupLayer.addView(label("来电名称"));
         etName = input("张三", InputType.TYPE_CLASS_TEXT);
@@ -468,7 +476,39 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
     }
 
-    private LinearLayout recordsBox;
+    private LinearLayout recordsBox, recentBox;
+
+    /** 最近联系人：从记录里去重取前 4 个，点一下直接填好姓名和号码 */
+    private void refreshRecent() {
+        if (recentBox == null) return;
+        recentBox.removeAllViews();
+        java.util.LinkedHashMap<String, String> seen = new java.util.LinkedHashMap<>();
+        String all = sp.getString("records", "");
+        for (String line : all.split("\n")) {
+            String[] p = line.split("\\|");
+            if (p.length < 2 || p[1].trim().isEmpty()) continue;
+            if (!seen.containsKey(p[1])) seen.put(p[1], p[0]);
+            if (seen.size() >= 4) break;
+        }
+        if (seen.isEmpty()) return;
+        TextView tip = new TextView(this);
+        tip.setText("最近");
+        tip.setTextSize(11);
+        tip.setTextColor(Tools.subTextColor(this));
+        tip.setPadding(0, 0, dp(8), 0);
+        recentBox.addView(tip);
+        for (java.util.Map.Entry<String, String> e : seen.entrySet()) {
+            TextView chipV = chip(e.getValue() == null || e.getValue().isEmpty() ? e.getKey() : e.getValue());
+            chipV.setOnClickListener(v -> {
+                etName.setText(e.getValue());
+                etNumber.setText(e.getKey());
+                toast("已填入 " + e.getValue());
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = dp(6);
+            recentBox.addView(chipV, lp);
+        }
+    }
 
     private void exportRecords() {
         String all = sp.getString("records", "");
@@ -526,7 +566,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             String line = lines[i];
             String[] p = line.split("\\|");
             TextView row = new TextView(this);
-            row.setText((p.length > 3 ? p[3] : "") + "  " + (p.length > 0 ? p[0] : "") + " " + (p.length > 1 ? p[1] : ""));
+            String kind = p.length > 2 ? p[2] : "";
+            String iconMark = "未接".equals(kind) ? "✆ " : ("已接".equals(kind) ? "☎ " : "↘ ");
+            row.setText(iconMark + (p.length > 3 ? p[3] : "") + "  " + (p.length > 0 ? p[0] : "") + " " + (p.length > 1 ? p[1] : ""));
             row.setTextSize(12);
             row.setTextColor(Tools.textColor(this));
             row.setPadding(dp(10), dp(9), dp(10), dp(9));
@@ -537,10 +579,32 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                     etName.setText(p[0]);
                 }
             });
+            final String raw = line;
+            row.setOnLongClickListener(v -> {
+                new AlertDialog.Builder(this).setTitle("删掉这条记录？")
+                        .setMessage(raw.replace("|", "  "))
+                        .setPositiveButton("删除", (d, w) -> removeRecord(raw))
+                        .setNegativeButton("取消", null).show();
+                return true;
+            });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
             lp.topMargin = dp(4);
             recordsBox.addView(row, lp);
         }
+    }
+
+    private void removeRecord(String raw) {
+        StringBuilder sb = new StringBuilder();
+        for (String line : sp.getString("records", "").split("\n")) {
+            if (line.trim().isEmpty() || line.equals(raw)) continue;
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(line);
+        }
+        sp.edit().putString("records", sb.toString()).apply();
+        refreshRecords();
+        refreshRecent();
+        refreshRecent();
+        toast("已删除");
     }
 
     private void saveRecord(String type) {
@@ -656,8 +720,33 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     // ===================== 来电页 =====================
 
+    /** 来电时上滑接听、下滑挂断；不抢子控件的点击，只旁听手势 */
+    private class CallFrame extends FrameLayout {
+        private float y0;
+        private long t0;
+
+        CallFrame(Context c) { super(c); }
+
+        @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+            if (ringing) {
+                try {
+                    if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                        y0 = e.getY();
+                        t0 = System.currentTimeMillis();
+                    } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                        float dy = e.getY() - y0;
+                        if (Math.abs(dy) > dp(90) && System.currentTimeMillis() - t0 < 1400) {
+                            if (dy < 0) acceptCall(); else rejectOrHang();
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+            return super.dispatchTouchEvent(e);
+        }
+    }
+
     private void buildCallLayer() {
-        callLayer = new FrameLayout(this);
+        callLayer = new CallFrame(this);
         callLayer.setVisibility(View.GONE);
 
         LinearLayout content = new LinearLayout(this);
@@ -801,6 +890,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         accept.setOnClickListener(v -> acceptCall());
         callBtns.addView(accept, new LinearLayout.LayoutParams(dp(88), dp(88)));
         content.addView(callBtns);
+
+        swipeHint = new TextView(this);
+        swipeHint.setText("上滑接听 · 下滑挂断");
+        swipeHint.setTextSize(11);
+        swipeHint.setTextColor(0x99FFFFFF);
+        swipeHint.setGravity(Gravity.CENTER);
+        swipeHint.setPadding(0, dp(12), 0, 0);
+        content.addView(swipeHint);
 
         callLayer.addView(content, new FrameLayout.LayoutParams(-1, -1));
         root.addView(callLayer, new FrameLayout.LayoutParams(-1, -1));
@@ -1238,6 +1335,42 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 .show();
     }
 
+    /** 接通后靠近耳朵自动熄屏（省电，也像真手机），挂断立刻恢复 */
+    private void holdProximity(boolean on) {
+        try {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            if (pm == null) return;
+            if (on) {
+                if (proxWake == null) {
+                    proxWake = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "IK:simcall-prox");
+                    proxWake.setReferenceCounted(false);
+                }
+                if (!proxWake.isHeld()) proxWake.acquire();
+            } else if (proxWake != null && proxWake.isHeld()) {
+                proxWake.release();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** 挂断后的复盘卡：时长、对白句数，可一键再来一次 */
+    private void showSummary(long dur, int said) {
+        String msg = "对方：" + pendingName + "\n号码：" + pendingNumber
+                + "\n通话时长：" + String.format(Locale.US, "%02d:%02d", dur / 60, dur % 60)
+                + "\n本次对白：" + said + " 句";
+        new AlertDialog.Builder(this)
+                .setTitle("通话结束")
+                .setMessage(msg)
+                .setPositiveButton("再来一次", (d, w) -> {
+                    callLayer.setVisibility(View.GONE);
+                    setupLayer.setVisibility(View.VISIBLE);
+                    delaySec = 0;
+                    startCall();
+                })
+                .setNegativeButton("关闭", (d, w) -> finish())
+                .setOnCancelListener(d -> finish())
+                .show();
+    }
+
     private void cancelFullScreenCall() {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -1323,6 +1456,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         vibrate(false);
         cancelFullScreenCall();
         connected = true;
+        connectAt = System.currentTimeMillis();
+        spoken = 0;
+        holdProximity(true);
         if (!fromSystem) {
             try { SimCallConnectionService.answer(); } catch (Throwable ignored) {}
         }
@@ -1368,8 +1504,13 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private void hangUp(boolean finishPage) { hangUp(finishPage, false); }
 
     private void hangUp(boolean finishPage, boolean fromSystem) {
+        boolean wasConnected = connected;
+        long dur = wasConnected && connectAt > 0 ? (System.currentTimeMillis() - connectAt) / 1000 : 0;
+        final int said = spoken;
         ringing = false;
         connected = false;
+        connectAt = 0;
+        holdProximity(false);
         stopRing();
         vibrate(false);
         stopNoise();
@@ -1399,7 +1540,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 showIncoming();
             }, 8000);
             ui.postDelayed(() -> { if (finishPage) finish(); }, 40000);
-        } else if (finishPage) finish();
+        } else if (finishPage) {
+            if (wasConnected) showSummary(dur, said);
+            else finish();
+        }
     }
 
     private void notifyMissed() {
@@ -1492,6 +1636,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     }
 
     private void speak(String text) {
+        spoken++;
         if (ttsReady) {
             try { tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "simcall"); } catch (Throwable ignored) {}
         }
@@ -1865,6 +2010,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     @Override protected void onDestroy() {
         if (INSTANCE == this) INSTANCE = null;
         releaseWakeScreen();
+        holdProximity(false);
         cancelFullScreenCall();
         ui.removeCallbacksAndMessages(null);
         stopRing();
