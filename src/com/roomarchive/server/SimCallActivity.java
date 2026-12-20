@@ -1180,6 +1180,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         });
         TextView btnNext = smallBtn("下一句");
         btnNext.setOnClickListener(v -> nextLine());
+        btnNext.setOnLongClickListener(v -> {
+            replayPrev();
+            return true;
+        });
         toolsRow.addView(btnNext);
         btnNextRef = btnNext;
         toolsRow.addView(btnHold);
@@ -1187,7 +1191,13 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         toolsRow.addView(btnSpeaker);
         toolsRow.addView(recordBtn);
         toolsRow.addView(keypadToggle);
-        content.addView(toolsRow);
+        TextView btnRemoteEnd = smallBtn("对方挂断");
+        btnRemoteEnd.setOnClickListener(v -> remoteHangup());
+        toolsRow.addView(btnRemoteEnd);
+        android.widget.HorizontalScrollView toolsScroll = new android.widget.HorizontalScrollView(this);
+        toolsScroll.setHorizontalScrollBarEnabled(false);
+        toolsScroll.addView(toolsRow);
+        content.addView(toolsScroll);
 
         LinearLayout callBtns = new LinearLayout(this);
         callBtns.setOrientation(LinearLayout.HORIZONTAL);
@@ -1883,6 +1893,15 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 if (btnNextRef != null) {
                     btnNextRef.setTextColor(0xFF7FE7DA);
                 }
+                // 停太久对面会追问，跟真人一样
+                final int at = i;
+                ui.postDelayed(() -> {
+                    if (!connected || !manualPace || onHold || lineIdx != at) return;
+                    if (subtitle != null && at + 1 < curLines.length) {
+                        subtitle.setText("「" + curLines[at] + "」\n（喂？还在吗？）");
+                    }
+                    speak("喂？还在吗？");
+                }, 9000);
                 return;
             }
             if (i + 1 < curLines.length) {
@@ -1900,6 +1919,33 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 subtitle.setText("（对方沉默…）");
             }
         }, gap);
+    }
+
+    /** 对方先挂：演练被拒绝/被挂断的场面 */
+    private void remoteHangup() {
+        if (!connected) { toast("接通后才能用"); return; }
+        ui.removeCallbacksAndMessages(null);
+        try {
+            if (tts != null) tts.stop();
+        } catch (Throwable ignored) {}
+        stopNoise();
+        if (subtitle != null) subtitle.setText("（对方已挂断）");
+        callState.setText("对方已挂断");
+        try {
+            if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_VOICE_CALL, 70);
+            tone.startTone(ToneGenerator.TONE_SUP_BUSY, 1200);
+        } catch (Throwable ignored) {}
+        ui.postDelayed(() -> hangUp(true, false), 1600);
+    }
+
+    /** 长按「下一句」重听上一句，练的时候卡住了用得上 */
+    private void replayPrev() {
+        if (!connected) { toast("接通后才能重听"); return; }
+        if (curLines == null) curLines = buildLines();
+        int pv = Math.max(0, lineIdx - 1);
+        if (pv == lineIdx && lineIdx == 0) { toast("已经是第一句了"); }
+        if (btnNextRef != null) btnNextRef.setTextColor(0xFFE8F0FF);
+        playLine(pv);
     }
 
     /** 手动「下一句」：不想等就点一下 */
@@ -2059,6 +2105,19 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         ui.postDelayed(() -> {
             if (ringing) callState.setText("未接来电 · 仍在响铃");
         }, 18000);
+        // 60 秒没人接就按未接处理，跟真电话一致，也免得一直响下去
+        ui.postDelayed(() -> {
+            if (!ringing) return;
+            ringing = false;
+            stopRing();
+            vibrate(false);
+            if (btnSilenceRing != null) btnSilenceRing.setVisibility(View.GONE);
+            cancelFullScreenCall();
+            saveRecord("未接");
+            notifyMissed();
+            toast("响铃 60 秒无人接听，已记为未接来电");
+            finish();
+        }, 60000);
     }
 
     private void acceptCall() { acceptCall(false); }
