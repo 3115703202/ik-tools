@@ -10,6 +10,9 @@
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowNoTitle">true</item>
+        <!-- 5.5.141：这一版重写 AppTheme 时漏了全局转场，Android 12+ 只剩 BaseActivity 用代码兜，
+             不继承 BaseActivity 的页面（沙箱入口、图标恢复等）等于裸切。补回来。 -->
+        <item name="android:windowAnimationStyle">@style/IkWindowAnim</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:windowSplashScreenBackground">#070B14</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
@@ -17,5 +20,7 @@
         <item name="android:windowSplashScreenAnimationDuration">180</item>
         <item name="android:buttonStyle">@style/IkButton</item>
         <item name="android:editTextStyle">@style/IkEditText</item>
+        <!-- 5.5.142：v31 也补弹窗主题，否则 12+ 的 AlertDialog 还是系统白卡 -->
+        <item name="android:alertDialogTheme">@style/IkDialogTheme</item>
     </style>
 </resources>

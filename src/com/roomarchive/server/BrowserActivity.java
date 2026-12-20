@@ -445,7 +445,19 @@ public class BrowserActivity extends BaseActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 if (tabs.indexOf(view) == currentTab) {
-                    progress.setVisibility(View.GONE);
+                    // 5.5.142：进度条走完不硬切，180ms 淡出后收起
+                    try {
+                        progress.animate().alpha(0f).setDuration(180)
+                                .setInterpolator(UiMotion.EASE)
+                                .withEndAction(() -> {
+                                    try {
+                                        progress.setVisibility(View.GONE);
+                                        progress.setAlpha(1f);
+                                    } catch (Throwable ignored) {}
+                                }).start();
+                    } catch (Throwable ignored) {
+                        progress.setVisibility(View.GONE);
+                    }
                     updateLock(url);
                     addressBox.setText(url);
                 }
@@ -485,8 +497,18 @@ public class BrowserActivity extends BaseActivity {
             @Override
             public void onProgressChanged(WebView view, int p) {
                 if (tabs.indexOf(view) != currentTab) return;
-                progress.setVisibility(p >= 100 ? View.GONE : View.VISIBLE);
-                progress.setProgress(p);
+                // 5.5.142：进度用带过渡的 setProgress(int, boolean)，不再一格一格硬跳；
+                // 到 100 先不隐藏，交给 onPageFinished 做淡出，避免"进度条突然消失"。
+                if (p < 100) {
+                    if (progress.getVisibility() != View.VISIBLE) {
+                        progress.setAlpha(0f);
+                        progress.setVisibility(View.VISIBLE);
+                        progress.animate().alpha(1f).setDuration(120).start();
+                    }
+                    try { progress.setProgress(p, true); } catch (Throwable ignored) { progress.setProgress(p); }
+                } else {
+                    try { progress.setProgress(100, true); } catch (Throwable ignored) { progress.setProgress(100); }
+                }
             }
 
             @Override
@@ -1454,7 +1476,17 @@ public class BrowserActivity extends BaseActivity {
         } catch (Throwable ignored) {}
 
         if (pan <= 0 && legacy == null) {
-            if (dlBar.getVisibility() != View.GONE) dlBar.setVisibility(View.GONE);
+            if (dlBar.getVisibility() == View.VISIBLE) {
+                dlBar.animate().alpha(0f).translationY(-dp(8)).setDuration(200)
+                        .setInterpolator(UiMotion.EASE)
+                        .withEndAction(() -> {
+                            try {
+                                dlBar.setVisibility(View.GONE);
+                                dlBar.setAlpha(1f);
+                                dlBar.setTranslationY(0f);
+                            } catch (Throwable ignored) {}
+                        }).start();
+            }
             return;
         }
         String txt;
@@ -1465,7 +1497,16 @@ public class BrowserActivity extends BaseActivity {
             txt = (legacyN > 1 ? "共 " + legacyN + " 个 · " : "") + legacy.display();
         }
         dlBar.setText("↓ " + txt + " · 点这里看下载中心");
-        if (dlBar.getVisibility() != View.VISIBLE) dlBar.setVisibility(View.VISIBLE);
+        if (dlBar.getVisibility() != View.VISIBLE) {
+            // 5.5.142：抓到直链时下载条从上方滑入，不再凭空出现
+            dlBar.setVisibility(View.VISIBLE);
+            dlBar.setAlpha(0f);
+            dlBar.setTranslationY(-dp(10));
+            dlBar.animate().alpha(1f).translationY(0f)
+                    .setDuration(UiMotion.CARD)
+                    .setInterpolator(UiMotion.EASE_OUT)
+                    .start();
+        }
     }
 
     private final android.os.Handler barHandler =
@@ -1496,5 +1537,8 @@ public class BrowserActivity extends BaseActivity {
         super.onPause();
     }
 
-    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+    private void toast(String s) {
+        // 5.5.142：页面内提示改用玻璃条，和整体 UI 一致（后台/跨页提示仍用系统 Toast）
+        GlassToast.show(this, s);
+    }
 }

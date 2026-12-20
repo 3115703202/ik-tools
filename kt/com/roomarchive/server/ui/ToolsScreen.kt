@@ -2,6 +2,7 @@ package com.roomarchive.server.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -51,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -384,11 +386,21 @@ private fun ToolRow(
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggleFav),
                 contentAlignment = Alignment.Center
             ) {
+                // 5.5.142：收藏时星标"咚"一下（放大 1.3 再弹回），取消收藏直接复位，不弹。
+                val starScale = remember { Animatable(1f) }
+                LaunchedEffect(fav) {
+                    if (fav) {
+                        starScale.animateTo(1.3f, tween(110))
+                        starScale.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMediumLow))
+                    } else {
+                        starScale.snapTo(1f)
+                    }
+                }
                 Icon(
                     if (fav) Icons.Filled.Star else Icons.Filled.FavoriteBorder,
                     contentDescription = tr("收藏"),
                     tint = if (fav) Tok.warn else Tok.dim,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp).scale(starScale.value)
                 )
             }
             Icon(

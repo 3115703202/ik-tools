@@ -41,7 +41,22 @@ public class BaseActivity extends Activity {
                     v.setAlpha(1f);
                     v.setScaleX(1f);
                     v.setScaleY(1f);
+                    v.setTranslationX(0f);
                     v.setTranslationY(0f);
+                } else if (isScrollContainer(v)) {
+                    // 5.5.141：滚动页只做淡入，不再整页位移缩放。
+                    // 之前 ScrollView 自己位移一次、里面那层 LinearLayout 又被当成"卡片"位移一次，
+                    // 两层叠在一起看着像整页浮了两遍，真正的卡片反而没动。
+                    v.setAlpha(0f);
+                    v.setScaleX(1f);
+                    v.setScaleY(1f);
+                    v.setTranslationX(0f);
+                    v.setTranslationY(0f);
+                    v.animate().alpha(1f)
+                            .setDuration(UiMotion.FADE)
+                            .setInterpolator(UiMotion.EASE)
+                            .start();
+                    staggerCards(v);
                 } else {
                     v.setAlpha(0f);
                     v.setScaleX(0.97f);
@@ -56,45 +71,80 @@ public class BaseActivity extends Activity {
                             .setDuration(UiMotion.PANEL)
                             .setInterpolator(UiMotion.EASE_OUT)
                             .start();
-                    // 子块错峰入场：卡片一块块浮上来，不再整页一起出现
-                    if (v instanceof ViewGroup) {
-                        ViewGroup g = (ViewGroup) v;
-                        int n = Math.min(6, g.getChildCount());
-                        for (int i = 0; i < n; i++) {
-                            View c = g.getChildAt(i);
-                            if (c.getVisibility() != View.VISIBLE) continue;
-                            c.setAlpha(0f);
-                            c.setTranslationY(dp(18));
-                            c.setTranslationX(dp(6));
-                            try {
-                                c.setCameraDistance(6000f * getResources().getDisplayMetrics().density);
-                                c.setRotationY(5.5f);
-                                c.setRotationX(2.5f);
-                            } catch (Throwable ignored) {}
-                            c.animate()
-                                    .alpha(1f)
-                                    .translationY(0f)
-                                    .translationX(0f)
-                                    .rotationY(0f)
-                                    .rotationX(0f)
-                                    .setStartDelay(40L + i * UiMotion.STAGGER)
-                                    .setDuration(UiMotion.CARD)
-                                    .setInterpolator(UiMotion.EASE_OUT)
-                                    .start();
-                        }
-                    }
+                    staggerCards(v);
                 }
                 // 统一旧页面皮肤：内容挂载后补一层冷光底 / 玻璃卡 / 主题字色
                 // P2：再补 48dp 触控热区与无障碍描述，所有旧页面一次覆盖。
                 v.postDelayed(() -> {
                     LegacySkin.apply(BaseActivity.this);
                     P2.polish(v);
+                    Tools.installPressFeedback(v);
                     I18n.apply(v);
                 }, 30);
             }
         } catch (Throwable ignored) {}
     }
 
+    /** ScrollView / HorizontalScrollView 这类整页滚动容器 */
+    private boolean isScrollContainer(View v) {
+        return v instanceof android.widget.ScrollView
+                || v instanceof android.widget.HorizontalScrollView;
+    }
+
+    /**
+     * 找到真正装着卡片的容器再错峰。
+     * 页面普遍是 ScrollView → LinearLayout → 卡片，错峰要落在最后一层的子节点上，
+     * 之前只取 content 第一个子 View 的子节点，滚动页里等于每页只有一层在动。
+     * 这里最多往下钻三层：滚动容器穿过去，单壳容器也穿过去，直到遇到有多子节点的容器。
+     */
+    private ViewGroup findStaggerHost(View v) {
+        View cur = v;
+        for (int depth = 0; depth < 3; depth++) {
+            if (!(cur instanceof ViewGroup)) return null;
+            ViewGroup g = (ViewGroup) cur;
+            if (g.getChildCount() == 0) return null;
+            if (g.getChildCount() == 1) {
+                View inner = g.getChildAt(0);
+                if (inner instanceof ViewGroup) {
+                    cur = inner;
+                    continue;
+                }
+                return g;
+            }
+            return g;
+        }
+        return cur instanceof ViewGroup ? (ViewGroup) cur : null;
+    }
+
+    /** 卡片错峰入场：首屏最多 8 块，一块块浮上来 */
+    private void staggerCards(View pageRoot) {
+        ViewGroup host = findStaggerHost(pageRoot);
+        if (host == null) return;
+        int n = Math.min(8, host.getChildCount());
+        for (int i = 0; i < n; i++) {
+            View c = host.getChildAt(i);
+            if (c == null || c.getVisibility() != View.VISIBLE) continue;
+            if (c == pageRoot) continue;
+            c.setAlpha(0f);
+            c.setTranslationY(dp(18));
+            c.setTranslationX(dp(6));
+            try {
+                c.setCameraDistance(6000f * getResources().getDisplayMetrics().density);
+                c.setRotationY(5.5f);
+                c.setRotationX(2.5f);
+            } catch (Throwable ignored) {}
+            c.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .translationX(0f)
+                    .rotationY(0f)
+                    .rotationX(0f)
+                    .setStartDelay(40L + i * UiMotion.STAGGER)
+                    .setDuration(UiMotion.CARD)
+                    .setInterpolator(UiMotion.EASE_OUT)
+                    .start();
+        }
+    }
     /** 重建前先确认自己还活着：已经 finish / 已销毁时再调 recreate 会直接抛异常。 */
     private void safeRecreate() {
         try {
@@ -148,6 +198,7 @@ public class BaseActivity extends Activity {
         if (content != null) content.postDelayed(() -> {
             LegacySkin.apply(this);
             P2.polish(content);
+            Tools.installPressFeedback(content);
             I18n.apply(content);
         }, 60);
     }

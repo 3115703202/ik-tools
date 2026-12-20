@@ -45,6 +45,15 @@ public class DownloadActivity extends BaseActivity {
     private TextView spaceView, latestHint;
     private volatile boolean destroyed;
 
+    // 5.5.142：任务列表增量刷新用的缓存。
+    // 之前每次进度回调都 removeAllViews 重建整列，一秒一次，队列长了会一直闪、一直重新测量。
+    private String taskSig = "";
+    private final java.util.HashMap<Integer, TextView> taskInfoViews = new java.util.HashMap<>();
+    private final java.util.HashSet<Integer> taskLastIds = new java.util.HashSet<>();
+    private String panSig = "";
+    private final java.util.HashMap<Long, TextView> panInfoViews = new java.util.HashMap<>();
+    private final java.util.HashSet<Long> panLastIds = new java.util.HashSet<>();
+
     private final Plugin[] plugins = {
             new Plugin("IK工具箱最新版", "App 本体更新包 · 自动取线上最新版，覆盖安装保留数据", "IK工具箱-latest.apk",
                     "https://aka.doubaocdn.com/s/UJHdONTjaZ"),
@@ -652,13 +661,31 @@ public class DownloadActivity extends BaseActivity {
         for (Runnable[] r : btnRows) {
             try { r[1].run(); } catch (Throwable ignored) {}
         }
+        // 5.5.142：只有"任务集合或状态变了"才重建整列。
+        // 纯进度回调（一秒好几次）只刷新对应行的文字，避免整列反复 remove/add 造成闪烁与重排。
+        StringBuilder sigb = new StringBuilder();
+        for (DownloadCenter.Task t : DownloadCenter.tasks()) {
+            sigb.append(t.id).append(':').append(t.status)
+                    .append(t.paused ? 'p' : '-')
+                    .append(t.finished ? 'f' : '-')
+                    .append(t.error != null ? 'e' : '-')
+                    .append('|');
+        }
+        String sig = sigb.toString();
+        if (sig.equals(taskSig) && !taskInfoViews.isEmpty()) {
+            for (DownloadCenter.Task t : DownloadCenter.tasks()) {
+                TextView v = taskInfoViews.get(t.id);
+                if (v != null) v.setText(t.display());
+            }
+            return;
+        }
+        taskSig = sig;
         taskBox.removeAllViews();
+        java.util.HashSet<Integer> aliveIds = new java.util.HashSet<>();
         if (DownloadCenter.tasks().isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText("队列为空");
-            empty.setTextSize(12);
-            empty.setTextColor(Tools.subTextColor(this));
-            taskBox.addView(empty);
+            taskInfoViews.clear();
+            taskLastIds.clear();
+            taskBox.addView(Skeleton.empty(this, "队列为空", "浏览器抓到的直链、网盘解析的下载都会出现在这里"));
             return;
         }
         for (final DownloadCenter.Task t : DownloadCenter.tasks()) {
@@ -692,7 +719,20 @@ public class DownloadActivity extends BaseActivity {
             });
             row.addView(pause);
             taskBox.addView(row);
+            taskInfoViews.put(t.id, info);
+            aliveIds.add(t.id);
+            if (!taskLastIds.contains(t.id)) {
+                // 新任务进场：淡入 + 上浮 10dp
+                row.setAlpha(0f);
+                row.setTranslationY(dp(10));
+                row.animate().alpha(1f).translationY(0f)
+                        .setDuration(UiMotion.CARD)
+                        .setInterpolator(UiMotion.EASE_OUT)
+                        .start();
+            }
         }
+        taskLastIds.clear();
+        taskLastIds.addAll(aliveIds);
     }
 
     private final PanDownloader.Listener panListener = new PanDownloader.Listener() {
@@ -717,14 +757,28 @@ public class DownloadActivity extends BaseActivity {
 
     private void renderPanTasks() {
         if (destroyed || panBox == null) return;
-        panBox.removeAllViews();
         java.util.List<DownloadTaskStore.Task> list = PanDownloader.tasks();
+        // 5.5.142：这条列表以前每秒 removeAllViews 重建一次，进度条会闪、长队列会一直重排。
+        // 现在只有任务集合/状态变化才重建，纯进度变化只改那一行的文字。
+        StringBuilder sigb = new StringBuilder();
+        for (DownloadTaskStore.Task t : list) {
+            sigb.append(t.id).append(':').append(t.status).append('|');
+        }
+        String sig = sigb.toString();
+        if (sig.equals(panSig) && !panInfoViews.isEmpty()) {
+            for (DownloadTaskStore.Task t : list) {
+                TextView v = panInfoViews.get(t.id);
+                if (v != null) v.setText(withEta(t));
+            }
+            return;
+        }
+        panSig = sig;
+        panBox.removeAllViews();
+        java.util.HashSet<Long> panAlive = new java.util.HashSet<>();
         if (list.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText("暂无下载任务（内置浏览器抓到的直链下载也会出现在这里）");
-            empty.setTextSize(12);
-            empty.setTextColor(Tools.subTextColor(this));
-            panBox.addView(empty);
+            panInfoViews.clear();
+            panLastIds.clear();
+            panBox.addView(Skeleton.empty(this, "还没有下载任务", "内置浏览器抓到直链、或在网盘页点解析后，任务会出现在这里"));
             return;
         }
         int shown = 0;
@@ -786,7 +840,19 @@ public class DownloadActivity extends BaseActivity {
                 row.addView(cancel);
             }
             panBox.addView(row);
+            panInfoViews.put(t.id, info);
+            panAlive.add(t.id);
+            if (!panLastIds.contains(t.id)) {
+                row.setAlpha(0f);
+                row.setTranslationY(dp(10));
+                row.animate().alpha(1f).translationY(0f)
+                        .setDuration(UiMotion.CARD)
+                        .setInterpolator(UiMotion.EASE_OUT)
+                        .start();
+            }
         }
+        panLastIds.clear();
+        panLastIds.addAll(panAlive);
     }
 
     /** 行文案 + 剩余时间（只在真在跑、且速度有意义时加） */
@@ -995,7 +1061,10 @@ public class DownloadActivity extends BaseActivity {
         super.onDestroy();
     }
 
-    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+    private void toast(String s) {
+        // 5.5.142：页面内提示改用玻璃条，和整体 UI 一致（后台/跨页提示仍用系统 Toast）
+        GlassToast.show(this, s);
+    }
 
     private String friendlyError(String e) {
         if (e == null || e.trim().isEmpty()) return "未知错误，点重试";

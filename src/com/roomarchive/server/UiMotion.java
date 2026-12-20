@@ -26,28 +26,16 @@ public final class UiMotion {
     /** 子块错峰间隔，按 1/10 个 PANEL 取整 */
     public static final int STAGGER = 34;
 
-    /** cubic-bezier(.2,.8,.2,1)：起步快、收尾软，原版所有 transform 都用这条 */
-    public static final TimeInterpolator EASE_OUT = new TimeInterpolator() {
-        @Override
-        public float getInterpolation(float t) {
-            // 三次贝塞尔 (0.2,0.8) (0.2,1) 的解析解太贵，这里用等价的近似：先快后慢的双段幂函数
-            if (t <= 0f) return 0f;
-            if (t >= 1f) return 1f;
-            float fast = 1f - (float) Math.pow(1f - t, 3.2f);   // 主要位移
-            float tail = (float) Math.sin(t * Math.PI * .5);     // 收尾压平
-            return fast * .72f + tail * .28f;
-        }
-    };
+    /** cubic-bezier(.2,.8,.2,1)：起步快、收尾软，原版所有 transform 都用这条。
+     *  5.5.141：原来这里是双段幂函数拼出来的近似曲线，和 XML 转场用的系统
+     *  fast_out_slow_in 不是同一条。现在统一成 PathInterpolator，曲线本体与
+     *  res/interpolator/ik_ease_out.xml 完全一致，页面转场和页面内入场手感才对得上。 */
+    public static final TimeInterpolator EASE_OUT =
+            new android.view.animation.PathInterpolator(0.2f, 0.8f, 0.2f, 1f);
 
-    /** 原版的 linear/ease 段：用于透明度变化 */
-    public static final TimeInterpolator EASE = new TimeInterpolator() {
-        @Override
-        public float getInterpolation(float t) {
-            if (t <= 0f) return 0f;
-            if (t >= 1f) return 1f;
-            return t * t * (3f - 2f * t);
-        }
-    };
+    /** 原版的 linear/ease 段：用于透明度变化（CSS ease 同曲线） */
+    public static final TimeInterpolator EASE =
+            new android.view.animation.PathInterpolator(0.25f, 0.1f, 0.25f, 1f);
 
 
     /** 按下：缩到 0.98，PRESS 时长，原版曲线 */

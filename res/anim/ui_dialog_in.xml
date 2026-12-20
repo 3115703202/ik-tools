@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 弹窗进场：淡入 240ms + 从 0.94 放大到 1，同一套 EASE_OUT -->
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+    <alpha
+        android:duration="240"
+        android:fromAlpha="0"
+        android:interpolator="@interpolator/ik_ease_out"
+        android:toAlpha="1" />
+    <scale
+        android:duration="280"
+        android:fromXScale="0.94"
+        android:fromYScale="0.94"
+        android:interpolator="@interpolator/ik_ease_out"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toXScale="1"
+        android:toYScale="1" />
+</set>

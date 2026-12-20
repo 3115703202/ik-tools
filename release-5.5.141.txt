@@ -1,0 +1,17 @@
+IK 工具箱 5.5.141（第一批：动效地基）
+版本：5.5.141 / versionCode 482
+基线：5.5.140 / 481
+签名：SHA-256 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598（与历史版本一致，可覆盖安装，存档保留）
+
+本批改动
+1. values-v31 补回 windowAnimationStyle，修 Android 12+ 全局转场丢失
+2. 新增 res/interpolator/ik_ease_out.xml，四个转场 XML 与 UiMotion.EASE_OUT 统一为 cubic-bezier(.2,.8,.2,1)
+3. IkWindowAnim 返回方向修正：closeEnter→ui_back_in、closeExit→ui_back_out
+4. BaseActivity 错峰宿主最多下钻三层到卡片层，滚动页只淡入不位移，首屏最多 8 块错峰
+5. Tools.installPressFeedback 统一按压反馈（StateListAnimator，0.975/200ms）
+
+本批不含
+弹层体系、玻璃 Toast、骨架屏与空态、RecyclerView 改造、逐页动效细节（第二批）
+
+发布状态
+仅本机验证包，未推官网/CDN/飞书 111，线上仍为 5.5.140

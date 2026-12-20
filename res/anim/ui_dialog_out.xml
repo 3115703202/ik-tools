@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 弹窗退场：压暗到 0.88 并缩到 0.97，比进场快一档 -->
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+    <alpha
+        android:duration="180"
+        android:fromAlpha="1"
+        android:interpolator="@interpolator/ik_ease_out"
+        android:toAlpha="0" />
+    <scale
+        android:duration="200"
+        android:fromXScale="1"
+        android:fromYScale="1"
+        android:interpolator="@interpolator/ik_ease_out"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toXScale="0.97"
+        android:toYScale="0.97" />
+</set>

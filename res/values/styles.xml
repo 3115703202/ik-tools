@@ -16,13 +16,34 @@
         <!-- 全局兜底控件样式：未单独接液态玻璃的旧页面也不再出现白底彩色按钮 -->
         <item name="android:buttonStyle">@style/IkButton</item>
         <item name="android:editTextStyle">@style/IkEditText</item>
+        <!-- 5.5.142：全局弹窗统一样式。全工程 218 处 AlertDialog 不必逐页改，这里一次换皮 -->
+        <item name="android:alertDialogTheme">@style/IkDialogTheme</item>
+    </style>
+
+    <style name="IkDialogTheme" parent="@android:style/Theme.Material.Dialog.NoActionBar">
+        <item name="android:windowBackground">@drawable/ik_dialog_glass</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:colorAccent">#5B8CFF</item>
+        <item name="android:textColorPrimary">#F3F7FF</item>
+        <item name="android:textColorSecondary">#9AA6BD</item>
+        <item name="android:windowAnimationStyle">@style/IkDialogAnim</item>
+        <item name="android:buttonStyle">@style/IkButton</item>
+        <item name="android:editTextStyle">@style/IkEditText</item>
+    </style>
+
+    <style name="IkDialogAnim" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/ui_dialog_in</item>
+        <item name="android:windowExitAnimation">@anim/ui_dialog_out</item>
     </style>
 
     <style name="IkWindowAnim" parent="@android:style/Animation.Activity">
         <item name="android:activityOpenEnterAnimation">@anim/ui_page_in</item>
         <item name="android:activityOpenExitAnimation">@anim/ui_page_out</item>
-        <item name="android:activityCloseEnterAnimation">@anim/ui_page_out</item>
-        <item name="android:activityCloseExitAnimation">@anim/ui_page_out</item>
+        <!-- 5.5.141：返回时是「当前页向右让位 + 上一页从左侧回位」，
+             之前两项都指向 ui_page_out（向左退），两页一起往左跑，方向是反的。 -->
+        <item name="android:activityCloseEnterAnimation">@anim/ui_back_in</item>
+        <item name="android:activityCloseExitAnimation">@anim/ui_back_out</item>
     </style>
 
     <style name="IkButton" parent="@android:style/Widget.Material.Button">

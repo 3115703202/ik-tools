@@ -488,8 +488,59 @@ public class Tools {
         } catch (Throwable ignored) {}
     }
 
-    /** 轻量 Snackbar（带撤销），不引第三方库 */
-    public static void snackbar(Activity a, String msg, String actionText, final Runnable action) {
+    /**
+     * 5.5.141：统一按压反馈基线。
+     * 之前全工程没有 RippleDrawable，UiMotion.pressIn 只有一处调用，点下去有没有回弹
+     * 全看页面作者当时写没写。这里给所有可点击控件挂一份 StateListAnimator：
+     * 按下缩到 0.975、PRESS 200ms，松手 CARD 280ms 回到 1。
+     * 只动 scale 属性，不换背景、不碰 OnClickListener，因此不影响既有触摸逻辑
+     * （游戏摇杆、悬浮窗拖动、连点器这些自己接管 ACTION_DOWN 的地方照旧）。
+     */
+    public static void installPressFeedback(View root) {
+        if (root == null || Build.VERSION.SDK_INT < 21) return;
+        applyPressFeedback(root, 0);
+    }
+
+    private static void applyPressFeedback(View v, int depth) {
+        if (v == null || depth > 12) return;
+        try {
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                int n = g.getChildCount();
+                for (int i = 0; i < n; i++) applyPressFeedback(g.getChildAt(i), depth + 1);
+            }
+            if (!v.isClickable()) return;
+            if (v.getStateListAnimator() != null) return;
+            // 必须有底：透明遮罩（点外部关闭那种全屏 View）缩一下会露边，不能动。
+            if (v.getBackground() == null) return;
+            // 只处理按钮/行/小卡片这一档高度；大面板和全屏容器不缩放。
+            int h = v.getHeight();
+            if (h <= 0 || h > dp(v.getContext(), 120)) return;
+            if (v instanceof android.webkit.WebView || v instanceof android.widget.EditText
+                    || v instanceof android.widget.CompoundButton
+                    || v instanceof android.widget.SeekBar
+                    || v instanceof android.widget.AbsListView
+                    || v instanceof android.widget.ScrollView
+                    || v instanceof android.widget.HorizontalScrollView) {
+                return;
+            }
+            android.animation.StateListAnimator sla = new android.animation.StateListAnimator();
+            sla.addState(new int[]{android.R.attr.state_pressed}, pressAnimator(v, 0.975f, UiMotion.PRESS));
+            sla.addState(new int[]{}, pressAnimator(v, 1f, UiMotion.CARD));
+            v.setStateListAnimator(sla);
+        } catch (Throwable ignored) {}
+    }
+
+    private static android.animation.ObjectAnimator pressAnimator(View v, float scale, int duration) {
+        android.animation.ObjectAnimator a = android.animation.ObjectAnimator.ofPropertyValuesHolder(v,
+                android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, scale),
+                android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, scale));
+        a.setDuration(duration);
+        a.setInterpolator(UiMotion.EASE_OUT);
+        return a;
+    }
+
+    /** 轻量 Snackbar（带撤销），不引第三方库 */    public static void snackbar(Activity a, String msg, String actionText, final Runnable action) {
         try {
             final ViewGroup root = a.findViewById(android.R.id.content);
             if (root == null) return;
