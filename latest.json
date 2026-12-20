@@ -1,9 +1,9 @@
 {
-  "version": "5.5.102",
-  "versionCode": 443,
-  "url": "https://aka.doubaocdn.com/s/7Vt7YfRkok",
-  "md5": "ab8589133d312666db535b1bba94bc92",
+  "version": "5.5.103",
+  "versionCode": 444,
+  "url": "https://aka.doubaocdn.com/s/iEGnxCr9VQ",
+  "md5": "329f00d72268bb72b361d0158f732424",
   "size": "38.56 MB",
-  "notes": "玻璃铺满全应用：新增统一材质 glassSurface（六层，与 Java liquidGlassCard 对齐），工具页搜索框与分类条、我的页图标块、公告与输入弹窗、更新页按钮、游戏库空态，以及 Java 侧 19 处手绘卡底全部换成玻璃；底部导航栏选中块改成半透明玻璃；首页 hero 加 5.6 秒一轮的斜向扫光。列表卡不做逐卡模糊，低内存机自动降档。",
+  "notes": "浅色主题玻璃重做：卡片底 42% 纯白 + 顶部高光 38% + 阴影 10dp/10%，背景改淡雾蓝并加深光晕，浅色下终于看得出通透与亮边；底部导航与分类条选中块改成半透明玻璃；Java 页面底色、导航条、搜索栏同步；桌面应用名从「一一一」修回「IK工具箱」/「IK Toolbox」。",
   "date": "2026-12-20"
 }
