@@ -105,6 +105,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private TextView carrierText;
     private TextView scenePreview;
     private boolean ttsLangMissing;
+    private float voicePitch = 1f;
     private AudioManager.OnAudioFocusChangeListener afListener;
 
     private static final String[][] SCENES = {
@@ -162,6 +163,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         sceneIdx = sp.getInt("scene", 0);
         autoTalk = sp.getBoolean("auto_talk", true);
         talkRate = sp.getFloat("talk_rate", 1f);
+        voicePitch = sp.getFloat("voice_pitch", 1f);
         autoHangup = sp.getBoolean("auto_hangup", false);
         secondCall = sp.getBoolean("second_call", false);
         fadeRing = sp.getBoolean("fade_ring", true);
@@ -427,10 +429,24 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             rateChip.setText("语速：" + rateLabel(talkRate));
             applyRate();
         });
+        TextView pitchChip = chip("音色：" + pitchLabel(voicePitch));
+        pitchChip.setOnClickListener(v -> {
+            if (voicePitch > 1.1f) voicePitch = 1f;
+            else if (voicePitch >= 0.95f) voicePitch = 0.82f;
+            else if (voicePitch >= 0.75f) voicePitch = 1.22f;
+            else voicePitch = 0.6f;
+            sp.edit().putFloat("voice_pitch", voicePitch).apply();
+            pitchChip.setText("音色：" + pitchLabel(voicePitch));
+            applyRate();
+            toast("音色：" + pitchLabel(voicePitch));
+        });
         talkRow.addView(autoChip);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, -2);
         rlp.leftMargin = dp(6);
         talkRow.addView(rateChip, rlp);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
+        plp.leftMargin = dp(6);
+        talkRow.addView(pitchChip, plp);
         setupLayer.addView(talkRow);
 
         setupLayer.addView(label("接听后朗读的台词（自定义时用这行）"));
@@ -680,11 +696,28 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             row.setTextColor(Tools.textColor(this));
             row.setPadding(dp(10), dp(9), dp(10), dp(9));
             row.setBackground(Tools.glassCard(this, 12));
+            final String rn = p.length > 0 ? p[0] : "";
+            final String rnum = p.length > 1 ? p[1] : "";
+            final String rkind = p.length > 2 ? p[2] : "";
+            final String rtime = p.length > 3 ? p[3] : "";
             row.setOnClickListener(v -> {
-                if (p.length > 1) {
-                    etNumber.setText(p[1]);
-                    etName.setText(p[0]);
-                }
+                new AlertDialog.Builder(this)
+                        .setTitle("这条模拟记录")
+                        .setMessage("对方：" + rn + "\n号码：" + rnum + "\n类型：" + rkind + "\n时间：" + rtime)
+                        .setPositiveButton("重演一次", (d, w) -> {
+                            etName.setText(rn);
+                            etNumber.setText(rnum);
+                            pendingName = rn;
+                            pendingNumber = rnum;
+                            launchIncoming(rn, rnum);
+                        })
+                        .setNeutralButton("只填进去", (d, w) -> {
+                            etName.setText(rn);
+                            etNumber.setText(rnum);
+                            toast("已填到输入框");
+                        })
+                        .setNegativeButton("删除", (d, w) -> removeRecord(line))
+                        .show();
             });
             final String raw = line;
             row.setOnLongClickListener(v -> {
@@ -973,9 +1006,31 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         toolsRow.setOrientation(LinearLayout.HORIZONTAL);
         toolsRow.setGravity(Gravity.CENTER);
         btnMute = smallBtn("静音");
-        btnMute.setOnClickListener(v -> { muted = !muted; btnMute.setText(muted ? "已静音" : "静音"); });
+        btnMute.setOnClickListener(v -> {
+            muted = !muted;
+            btnMute.setText(muted ? "已静音" : "静音");
+            if (muted) {
+                try { if (tts != null) tts.stop(); } catch (Throwable ignored) {}
+                stopNoise();
+                toast("已静音：只走字幕，不出声");
+            } else {
+                if (connected) startNoise();
+                toast("已恢复声音");
+            }
+        });
         btnSpeaker = smallBtn("免提");
-        btnSpeaker.setOnClickListener(v -> { speaker = !speaker; btnSpeaker.setText(speaker ? "免提开" : "免提"); });
+        btnSpeaker.setOnClickListener(v -> {
+            speaker = !speaker;
+            btnSpeaker.setText(speaker ? "免提开" : "免提");
+            try {
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                if (am != null) {
+                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    am.setSpeakerphoneOn(speaker);
+                }
+            } catch (Throwable ignored) {}
+            toast(speaker ? "已开免提（声音走外放）" : "已切回听筒");
+        });
         recordBtn = smallBtn("录音");
         recordBtn.setOnClickListener(v -> {
             recordOn = !recordOn;
@@ -1498,7 +1553,19 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     }
 
     private void applyRate() {
-        try { if (tts != null) tts.setSpeechRate(talkRate); } catch (Throwable ignored) {}
+        try {
+            if (tts != null) {
+                tts.setSpeechRate(talkRate);
+                tts.setPitch(voicePitch);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private String pitchLabel(float v) {
+        if (v < 0.7f) return "低沉";
+        if (v < 0.95f) return "偏低";
+        if (v > 1.15f) return "尖细";
+        return "正常";
     }
 
     /** 当前该说哪几句：自定义场景用输入框那句；内置场景第一通取前 3 句，第二通接后 3 句 */
@@ -1611,7 +1678,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         // 按句子长度估个间隔：短句 3 秒起，长句按 0.22 秒/字往上加
         int gap = 2200 + curLines[i].length() * 220;
         ui.postDelayed(() -> {
-            if (connected && autoTalk) playLine(i + 1);
+            if (!connected || !autoTalk) return;
+            if (i + 1 < curLines.length) playLine(i + 1);
+            else if (subtitle != null) subtitle.setText("（对方沉默…）");
         }, gap);
     }
 
@@ -1946,6 +2015,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     private void speak(String text) {
         spoken++;
+        if (muted) return;
         if (ttsReady) {
             try { tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "simcall"); } catch (Throwable ignored) {}
         }
