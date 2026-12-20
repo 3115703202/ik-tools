@@ -62,6 +62,15 @@ public class SimCallAlarmReceiver extends BroadcastReceiver {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
                             | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
+            // v5.5.128：先把全屏悬浮层铺出来（不受后台启动限制，成功率最高），
+            // 铺不上再用后台拉起 Activity / 全屏通知兜底。
+            String ovErr = SimCallOverlay.isShowing() ? "" : SimCallOverlay.show(ctx, name, number);
+            if (ovErr.isEmpty()) {
+                sp.edit().putString("pop_result", "延时来电 · 全屏悬浮层已铺上")
+                        .putLong("pop_at", System.currentTimeMillis()).apply();
+                return;
+            }
+
             boolean canPop = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx);
             String report;
             if (canPop) {
@@ -80,7 +89,7 @@ public class SimCallAlarmReceiver extends BroadcastReceiver {
                 report = ne.isEmpty() ? "" : ne;
             }
             sp.edit().putString("pop_result",
-                    report.isEmpty() ? "延时来电 · 已通过系统通知/悬浮窗弹出" : report)
+                    report.isEmpty() ? "延时来电 · 已通过系统通知/悬浮窗弹出" : (ovErr + " · " + report))
                     .putLong("pop_at", System.currentTimeMillis()).apply();
         } catch (Throwable ignored) {}
     }

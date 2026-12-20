@@ -1,0 +1,5 @@
+c9d25fa2e22dbfb260965fa51ff8bc76  IK-5.5.128.apk
+
+5.5.127  IK-5.5.127.apk  md5=1d6cf242af36244388a23db1e3c4c5be  size=40564154
+签名证书 SHA-256（全部版本一致，可直接覆盖安装）:
+4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598

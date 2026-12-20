@@ -73,6 +73,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private static final String PREF = "ik_simcall";
     private static final int REQ_CONTACT = 21, REQ_AVATAR = 22, REQ_RING = 23, REQ_PHONE_STATE = 24;
     private static SimCallActivity INSTANCE;
+    /** 页面是否在前台：决定"模拟来电"走页面内界面，还是走全屏悬浮层 */
+    static boolean VISIBLE = false;
 
     public static SimCallActivity current() { return INSTANCE; }
 
@@ -148,6 +150,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private int delaySec = 0, skin = 0, vibrateMode = 0;
     private boolean ringing, connected, muted, speaker, recordOn, autoHangup, keepOn, fadeRing, secondCall, demoMode;
     private boolean systemMode = true;
+    private TextView heatLine;
     private long connectAt, ringAt;
     private MediaPlayer ringPlayer;
     private ToneGenerator tone;
@@ -216,7 +219,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             if (getIntent().getBooleanExtra("incoming", false)) {
                 final String n = getIntent().getStringExtra("name");
                 final String no = getIntent().getStringExtra("number");
+                final boolean answered = getIntent().getBooleanExtra("answered", false);
                 ui.post(() -> showIncomingUi(n, no));
+                if (answered) {
+                    // 从全屏悬浮层点了接听进来的：界面上来就直接进通话中
+                    ui.postDelayed(() -> {
+                        if (ringing) acceptCall();
+                    }, 260);
+                }
             }
         }
     }
@@ -569,6 +579,31 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(vibs);
 
         setupLayer.addView(label("其他"));
+
+        // 全屏悬浮层通道：真正决定"点了模拟来电会不会看到画面"的就是这一项
+        heatLine = new TextView(this);
+        heatLine.setTextSize(12.5f);
+        heatLine.setPadding(dp(12), dp(11), dp(12), dp(11));
+        heatLine.setBackground(Tools.glassCard(this, 12));
+        LinearLayout.LayoutParams hlp2 = new LinearLayout.LayoutParams(-1, -2);
+        hlp2.topMargin = dp(4);
+        heatLine.setLayoutParams(hlp2);
+        heatLine.setOnClickListener(v -> {
+            if (!SimCallOverlay.supported(this)) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:" + getPackageName())));
+                    toast("把「显示在其他应用上层」打开，全屏来电就能铺满屏幕");
+                } catch (Throwable t) {
+                    toast("打不开悬浮窗设置，去系统设置里搜「悬浮窗」");
+                }
+            } else {
+                showPopupDiag();
+            }
+        });
+        setupLayer.addView(heatLine);
+        refreshHeatLine();
+
         systemToggle = sw(systemLabel(systemMode), systemMode, v -> {
             systemMode = !systemMode;
             sp.edit().putBoolean("system_mode", systemMode).apply();
@@ -1367,6 +1402,22 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
      * 系统收不收都不影响界面显示——不会再有"点了没反应"。
      */
     private void launchIncoming(String name, String number) {
+        // v5.5.128：页面不在前台时，先走全屏悬浮层。
+        // 这一层只受「显示在其他应用上层」约束，不受后台启动 Activity 限制，
+        // 也不看系统电话的脸色——游龙这类 App 能在各家 ROM 上稳定弹出来就是走的这条。
+        if (!VISIBLE || SimCallOverlay.isShowing()) {
+            if (!SimCallOverlay.isShowing()) {
+                String err = SimCallOverlay.show(this, name, number);
+                if (err.isEmpty()) {
+                    reportPop("全屏悬浮层已铺上 · 不受后台启动限制");
+                    return;
+                }
+                reportPop(err + " · 已退回系统通知通道");
+            } else {
+                reportPop("全屏悬浮层正在响铃");
+                return;
+            }
+        }
         SimCallConnectionService.setPending(name, number);
         boolean sys = false;
         String why = "";
@@ -2870,7 +2921,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             setIntent(intent);
             final String n = intent.getStringExtra("name");
             final String no = intent.getStringExtra("number");
+            final boolean answered = intent.getBooleanExtra("answered", false);
             ui.post(() -> showIncomingUi(n, no));
+            if (answered) {
+                ui.postDelayed(() -> { if (ringing) acceptCall(); }, 260);
+            }
         }
     }
 
@@ -2891,8 +2946,22 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         showIncoming();
     }
 
+    /** 全屏通道状态行：有权限就是绿的，没有就明显提示去开 */
+    private void refreshHeatLine() {
+        if (heatLine == null) return;
+        if (SimCallOverlay.supported(this)) {
+            heatLine.setTextColor(0xFF3DDC97);
+            heatLine.setText("● 全屏来电通道就绪（悬浮层）· 锁屏/切后台都能盖满屏幕 · 点这里看诊断");
+        } else {
+            heatLine.setTextColor(0xFFF5A524);
+            heatLine.setText("▲ 全屏来电通道没开 · 点这里去打开「显示在其他应用上层」，点开就立刻生效");
+        }
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        VISIBLE = true;
+        refreshHeatLine();
         // 只有当前没在响铃、也没接通时才清残留；否则会把正在进行的这通（真进系统的那通）误杀
         if (!ringing && !connected) {
             SimCallConnectionService.abortStale(this);
@@ -2900,8 +2969,15 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         refreshAccountState();
     }
 
+    @Override protected void onPause() {
+        super.onPause();
+        VISIBLE = false;
+    }
+
     @Override protected void onDestroy() {
         if (INSTANCE == this) INSTANCE = null;
+        VISIBLE = false;
+        try { if (SimCallOverlay.isShowing()) SimCallOverlay.dismiss(); } catch (Throwable ignored) {}
         releaseWakeScreen();
         holdProximity(false);
         cancelFullScreenCall();
