@@ -70,8 +70,7 @@ fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
                 Box(
                     Modifier
                         .size(64.dp)
-                        .clip(RoundedCornerShape(Tok.rCard))
-                        .background(Tok.glass),
+                        .glassSurface(radius = Tok.rCard, strength = 0.9f),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Filled.Star, contentDescription = null, tint = Tok.dim, modifier = Modifier.size(28.dp))

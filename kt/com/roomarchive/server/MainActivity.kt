@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.roomarchive.server.ui.GlassCard
+import com.roomarchive.server.ui.glassSurface
 import com.roomarchive.server.ui.IKApp
 import com.roomarchive.server.ui.IKTheme
 import com.roomarchive.server.ui.PillShape
@@ -298,8 +299,7 @@ private fun GlassDialogShell(onDismiss: () -> Unit, content: @Composable ColumnS
                 Modifier
                     .fillMaxWidth()
                     .heightIn(max = maxHeight * 0.86f)
-                    .clip(RoundedCornerShape(Tok.rSheet))
-                    .background(Tok.card)
+                    .glassSurface(radius = Tok.rSheet, strength = 1.25f)
                     // 只保留这一层滚动。之前公告正文里又套了一层 verticalScroll，
                     // 内外同向嵌套会抢手势，长公告看起来“划不动”。
                     .verticalScroll(rememberScrollState())
@@ -335,8 +335,7 @@ private fun DialogGhostButton(text: String, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .height(44.dp)
-            .clip(PillShape)
-            .background(Tok.glass)
+            .glassSurface(radius = Tok.rPill, strength = 0.9f)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

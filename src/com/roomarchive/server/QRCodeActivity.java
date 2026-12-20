@@ -68,10 +68,7 @@ public class QRCodeActivity extends BaseActivity {
         input.setHint("输入文字或链接，如 https://…");
         input.setTextSize(15);
         input.setTextColor(Tools.textColor(this));
-        GradientDrawable inBg = new GradientDrawable();
-        inBg.setColor(Tools.cardColor(this));
-        inBg.setCornerRadius(dp(12));
-        inBg.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable inBg = Tools.liquidGlassCard(this, 12);
         input.setBackground(inBg);
         input.setPadding(dp(12), dp(10), dp(12), dp(10));
         input.setMinLines(3);

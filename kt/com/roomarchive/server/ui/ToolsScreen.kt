@@ -207,8 +207,7 @@ private fun SearchField(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = Tok.pad)
-            .clip(RoundedCornerShape(Tok.rPill))
-            .background(Tok.glass)
+            .glassSurface(radius = Tok.rPill, strength = 0.9f)
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -263,8 +262,7 @@ private fun SectionTabs(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = Tok.pad, vertical = 4.dp)
-            .clip(RoundedCornerShape(Tok.rPill))
-            .background(Tok.glass)
+            .glassSurface(radius = Tok.rPill, strength = 0.85f)
             .padding(4.dp)
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().height(38.dp)) {

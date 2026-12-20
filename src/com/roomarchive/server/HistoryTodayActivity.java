@@ -202,10 +202,7 @@ public class HistoryTodayActivity extends BaseActivity {
         resultView.setTextColor(Tools.textColor(this));
         resultView.setLineSpacing(dp(4), 1.0f);
         resultView.setPadding(dp(14), dp(14), dp(14), dp(14));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Tools.cardColor(this));
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable bg = Tools.liquidGlassCard(this, 14);
         resultView.setBackground(bg);
         root.addView(resultView);
         showDate(today);
@@ -226,10 +223,7 @@ public class HistoryTodayActivity extends BaseActivity {
         search.setHint("搜索事件关键词，如 牛顿、航天、条约");
         search.setTextSize(13);
         search.setSingleLine(true);
-        GradientDrawable sbg = new GradientDrawable();
-        sbg.setColor(Tools.cardColor(this));
-        sbg.setCornerRadius(dp(10));
-        sbg.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable sbg = Tools.liquidGlassCard(this, 10);
         search.setBackground(sbg);
         search.setPadding(dp(10), dp(8), dp(10), dp(8));
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
@@ -277,10 +271,7 @@ public class HistoryTodayActivity extends BaseActivity {
         final EditText input = new EditText(this);
         input.setHint("如 10-15");
         input.setTextSize(14);
-        GradientDrawable inBg = new GradientDrawable();
-        inBg.setColor(Tools.cardColor(this));
-        inBg.setCornerRadius(dp(10));
-        inBg.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable inBg = Tools.liquidGlassCard(this, 10);
         input.setBackground(inBg);
         input.setPadding(dp(10), dp(8), dp(10), dp(8));
         row.addView(input, new LinearLayout.LayoutParams(0,

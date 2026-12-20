@@ -1,5 +1,11 @@
 package com.roomarchive.server.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -189,8 +197,7 @@ private fun TopIconButton(icon: ImageVector, desc: String, onClick: () -> Unit) 
     Box(
         Modifier
             .size(38.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Tok.glass)
+            .glassSurface(radius = 12.dp, strength = 0.85f)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -295,6 +302,39 @@ private fun HeroCard(onClick: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .clip(HeroShape)
+        )
+        // 液态扫光：一条斜向高光沿卡片缓慢掠过，玻璃有“在流动”的观感。
+        // 只有 hero 这一处用无限动画，列表卡保持纯材质绘制，滚动不加帧。
+        val sweep by rememberInfiniteTransition(label = "heroSweep").animateFloat(
+            initialValue = -0.35f,
+            targetValue = 1.35f,
+            animationSpec = infiniteRepeatable(
+                tween(5600, easing = LinearEasing),
+                RepeatMode.Restart
+            ),
+            label = "heroSheen"
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clip(HeroShape)
+                .drawBehind {
+                    val w = size.width
+                    val h = size.height
+                    val cx = w * sweep
+                    drawRect(
+                        Brush.linearGradient(
+                            listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = 0.20f),
+                                Color.White.copy(alpha = 0.04f),
+                                Color.Transparent
+                            ),
+                            start = Offset(cx - w * 0.42f, 0f),
+                            end = Offset(cx + w * 0.18f, h)
+                        )
+                    )
+                }
         )
         // 深蓝遮罩：顶部透明 → 底部压暗，保证正文对比度
         Box(

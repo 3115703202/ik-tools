@@ -63,10 +63,7 @@ public class PerformanceActivity extends BaseActivity {
         resultBox.setTextColor(Tools.textColor(this));
         resultBox.setLineSpacing(dp(4), 1.0f);
         resultBox.setPadding(dp(14), dp(14), dp(14), dp(14));
-        GradientDrawable rb = new GradientDrawable();
-        rb.setColor(Tools.cardColor(this));
-        rb.setCornerRadius(dp(14));
-        rb.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable rb = Tools.liquidGlassCard(this, 14);
         resultBox.setBackground(rb);
         root.addView(resultBox);
 

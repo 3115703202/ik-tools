@@ -57,10 +57,7 @@ public class HandBulletActivity extends BaseActivity {
         input.setHint("输入弹幕内容，如：我爱你！");
         input.setTextSize(15);
         input.setTextColor(Tools.textColor(this));
-        GradientDrawable inBg = new GradientDrawable();
-        inBg.setColor(Tools.cardColor(this));
-        inBg.setCornerRadius(dp(12));
-        inBg.setStroke(dp(1), Tools.isDark(this) ? 0xFF2A3040 : 0xFFE4E8EE);
+        android.graphics.drawable.Drawable inBg = Tools.liquidGlassCard(this, 12);
         input.setBackground(inBg);
         input.setPadding(dp(12), dp(10), dp(12), dp(10));
         root.addView(input);

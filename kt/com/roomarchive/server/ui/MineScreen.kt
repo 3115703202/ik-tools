@@ -474,8 +474,7 @@ private fun MineRow(
             Box(
                 Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Tok.glass),
+                    .glassSurface(radius = 12.dp, strength = 0.85f),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
@@ -519,9 +518,7 @@ private fun NoticeDialog(version: String, onDismiss: () -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .fillMaxHeight(0.88f)
-                    .clip(RoundedCornerShape(Tok.rSheet))
-                    .background(Tok.card.copy(alpha = 0.86f))
-                    .border(1.dp, Tok.glassEdge, RoundedCornerShape(Tok.rSheet))
+                    .glassSurface(radius = Tok.rSheet, strength = 1.25f)
                     .padding(22.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

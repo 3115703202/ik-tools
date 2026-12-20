@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.roomarchive.server.ui.CardShape
 import com.roomarchive.server.ui.GlassCard
+import com.roomarchive.server.ui.glassSurface
 import com.roomarchive.server.ui.IKTheme
 import com.roomarchive.server.ui.Tok
 import com.roomarchive.server.ui.ToolRepo
@@ -307,8 +308,7 @@ private fun ProfileRow(mark: String, title: String, sub: String, onClick: () -> 
             Box(
                 Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Tok.glass),
+                    .glassSurface(radius = 12.dp, strength = 0.85f),
                 contentAlignment = Alignment.Center
             ) {
                 Text(mark, color = Tok.accentSoft, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -337,8 +337,7 @@ private fun InputDialog(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(Tok.rSheet))
-                .background(Tok.card.copy(alpha = 0.94f))
+                .glassSurface(radius = Tok.rSheet, strength = 1.25f)
                 .padding(20.dp)
         ) {
             Text(title, color = Tok.text, fontSize = Tok.fsH, fontWeight = FontWeight.Bold)

@@ -17,12 +17,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.max
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -116,10 +123,103 @@ fun GlassCard(
     Box(clickMod.padding(padding)) { content() }
 }
 
+/**
+ * 全应用统一玻璃材质（v5.5.102 起）。
+ *
+ * 所有卡片、胶囊、输入框、顶栏、导航块都用这一个修饰符，材质与 Java 侧
+ * Tools.liquidGlassCard() 的六层完全对齐：
+ *   半透明底 → 顶部高光 → 中部横向反光 → 底部内阴影 → 亮边 → 冷光内圈
+ * 纯 canvas 绘制，不吃 RenderEffect，列表滚动不额外掉帧；需要真背景模糊的浮层
+ * 再叠 hazeEffect（导航栏、首页 hero 这类数量固定的位置）。
+ *
+ * @param radius   圆角，跟卡片令牌对齐
+ * @param strength 材质强度，1f 为卡片；小胶囊 0.8f，浮层 1.15f
+ * @param border   是否画亮边与冷光内圈（纯色底块可关）
+ */
+fun Modifier.glassSurface(
+    radius: Dp = Tok.rCard,
+    strength: Float = 1f,
+    border: Boolean = true
+): Modifier {
+    val s = strength.coerceIn(0.35f, 1.6f)
+    return this
+        .clip(RoundedCornerShape(radius))
+        .drawBehind {
+            val r = CornerRadius(radius.toPx(), radius.toPx())
+            val dark = Tok.dark
+            // 1 底：深色偏蓝的透明玻璃 / 浅色雾白玻璃
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    listOf(
+                        if (dark) Color(0xFF2A3246).copy(alpha = 0.27f) else Color.White.copy(alpha = 0.47f),
+                        if (dark) Color(0xFF242B3B).copy(alpha = 0.17f) else Color.White.copy(alpha = 0.28f)
+                    )
+                ),
+                cornerRadius = r
+            )
+            // 2 顶部高光
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = 0.17f * s),
+                    0.34f to Color.White.copy(alpha = 0.035f * s),
+                    0.72f to Color.Transparent
+                ),
+                cornerRadius = r
+            )
+            // 3 中部横向反光带
+            drawRoundRect(
+                brush = Brush.horizontalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.035f * s),
+                        Color.White.copy(alpha = 0.075f * s),
+                        Color.White.copy(alpha = 0.03f * s)
+                    )
+                ),
+                cornerRadius = r
+            )
+            // 4 底部内阴影：玻璃厚度的下沿
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    0.55f to Color.Transparent,
+                    1f to Color.Black.copy(alpha = if (dark) 0.20f else 0.10f)
+                ),
+                cornerRadius = r
+            )
+            if (border) {
+                // 5 亮边：上亮下暗，光从上面来
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.55f * s),
+                            Tok.glassEdge.copy(alpha = 0.38f),
+                            Color.White.copy(alpha = 0.07f)
+                        )
+                    ),
+                    cornerRadius = r,
+                    style = Stroke(width = 1.2.dp.toPx())
+                )
+                // 6 冷光内圈：贴内沿的极细冷色，玻璃有厚度
+                val inset = 1.6.dp.toPx()
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Tok.accentSoft.copy(alpha = 0.20f * s),
+                            Color.Transparent,
+                            Tok.accentAlt.copy(alpha = 0.10f * s)
+                        )
+                    ),
+                    topLeft = Offset(inset, inset),
+                    size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                    cornerRadius = CornerRadius(max(0f, radius.toPx() - inset)),
+                    style = Stroke(width = 1.dp.toPx())
+                )
+            }
+        }
+}
+
 /** 纯装饰的顶部内高光条 */
 @Composable
-fun TopSheen(modifier: Modifier = Modifier, alpha: Float = 0.18f) {
-    Box(
+fun TopSheen(modifier: Modifier = Modifier, alpha: Float = 0.18f) {    Box(
         modifier
             .background(
                 Brush.verticalGradient(listOf(Color.White.copy(alpha = alpha), Color.Transparent)),
