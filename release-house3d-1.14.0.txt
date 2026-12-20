@@ -1,0 +1,32 @@
+# house3d 1.14.0
+
+第二版（三个模块分两版做完，这是第二版）。
+
+## 改了什么
+
+1. **真地形碰撞**
+   新增 `groundSmoothAt(x,z,l)`：地形高度按格子四角做双线性插值，再叠地面厚度。第一人称漫游改成按这个平滑高度走，配 `dt*16` 的阻尼跟随。
+   之前人是按格子台阶式顶上去的，走斜坡一颠一颠；现在上坡下坡是连贯的，脚底下不会突然窜高 0.4 米。
+2. **路线搜索换成二叉堆 Dijkstra + 后台线程**
+   - `ROUTE_DIJ`：手写二叉堆版 Dijkstra，导出源码字符串，供 Web Worker 里直接跑。
+   - `buildRouteGraph()` 把基地压成「节点 + 扁平边表 + 破墙索引」，`finishRoute()` 再还原成格子/破点/顺序。
+   - `computeRouteAsync(cb)`：把图丢进 Blob Worker，20 万格的基地算最省炸家路线时主线程不卡，算完回调。
+   - 正确性：300 组随机图与暴力算法对拍，0 失败。
+   - 同步版 `computeRoute()` 保留作缓存命中与 Worker 不可用时的兜底。
+3. **合批（draw call 削减）**
+   `__h3dBatch(v)`：同一 `geometry.id + material.id` 的件数 ≥120、且不是漫游/推演/淡出状态时，合成一个 `InstancedMesh`，原 mesh 只置 `visible=false`。
+   - 少于 6 件的桶不合并，避免大量只有一个实例的 InstancedMesh 反而更慢。
+   - 拾取仍走原 mesh，点选、拆除、升级一个不丢。
+   - 渲染循环里 `render` 前调 `syncBatch()`，按需重建。
+4. **离线 PWA**
+   新增 `house3d.webmanifest`、`house3d.sw.js`、512×512 `house3d-icon.png`：断网能开，装到桌面像原生应用（fullscreen、深色底）。
+   Service Worker 只缓存同源 GET，`install` 时预取首页与依赖，`activate` 清旧版本缓存；只在 http(s)/localhost 下注册，`file://` 和 APK 内 `assets` 场景自动跳过，不会报错。
+5. 版本水印统一 1.14.0。
+
+## 怎么验
+
+- 走上坡/下坡：相机高度应平滑跟随，不再一格一格跳。
+- 建一个 30×30 以上的大房子，点「最省炸家路线」：界面不卡顿（计算在后台），算完路线照常高亮。
+- 建 200 面同材质墙：帧率应比之前高（draw call 合并），点单面墙仍能选中并拆除。
+- 浏览器打开后断网刷新：应仍能进游戏。
+- 手机浏览器菜单里「添加到主屏幕」：应以建家模拟器图标出现，打开是全屏无地址栏。

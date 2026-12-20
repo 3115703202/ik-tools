@@ -1,0 +1,16 @@
+{
+  "name": "建家模拟器 · IK工具箱",
+  "short_name": "建家模拟器",
+  "description": "Rust 真表 3D 建家 / 抄家推演，离线可玩",
+  "start_url": "./house3d.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#05080e",
+  "theme_color": "#05080e",
+  "icons": [
+    { "src": "./house3d-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./house3d-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
