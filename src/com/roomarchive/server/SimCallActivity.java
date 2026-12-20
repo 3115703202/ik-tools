@@ -67,7 +67,7 @@ import java.util.Random;
 public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInitListener {
 
     private static final String PREF = "ik_simcall";
-    private static final int REQ_CONTACT = 21, REQ_AVATAR = 22, REQ_RING = 23;
+    private static final int REQ_CONTACT = 21, REQ_AVATAR = 22, REQ_RING = 23, REQ_PHONE_STATE = 24;
     private static SimCallActivity INSTANCE;
 
     public static SimCallActivity current() { return INSTANCE; }
@@ -180,7 +180,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(accountState);
 
         sysBtn = chip("注册 / 管理系统通话账号");
-        sysBtn.setOnClickListener(v -> openSystemPhoneAccounts());
+        sysBtn.setOnClickListener(v -> registerNow());
         LinearLayout.LayoutParams sysLp = new LinearLayout.LayoutParams(-2, -2);
         sysLp.topMargin = dp(4);
         setupLayer.addView(sysBtn, sysLp);
@@ -546,6 +546,17 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         super.onRequestPermissionsResult(req, p, g);
         if (req == REQ_CONTACT + 100 && g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) pickContact();
         else if (req == REQ_CONTACT + 100) toast("没有通讯录权限，可手动输入号码");
+        else if (req == REQ_PHONE_STATE) {
+            if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) {
+                registerNow();
+            } else {
+                // 拒绝也能注册，只是状态回读可能拿不到，直接尝试并给结果
+                boolean ok = SimCallConnectionService.ensureRegistered(this);
+                toast(ok ? "通话账号已注册（未授予电话状态权限，系统里可能看不到状态）"
+                        : "注册失败：" + SimCallConnectionService.lastError);
+                refreshAccountState();
+            }
+        }
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
@@ -1111,8 +1122,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 accountState.setTextColor(0xFFF59E0B);
                 accountState.setText("● 系统账号已注册，但系统里未启用 · 点此去启用");
             } else {
-                accountState.setTextColor(0xFF7E93AA);
-                accountState.setText("● 当前为本机模式 · 点此注册系统通话账号");
+                accountState.setTextColor(0xFFDC2626);
+                String why = SimCallConnectionService.lastError;
+                accountState.setText(why == null || why.isEmpty()
+                        ? "● 当前为本机模式 · 点此注册系统通话账号"
+                        : "● 注册失败：" + why);
             }
             if (sysBtn != null) {
                 sysBtn.setText(registered ? "打开系统通话账号设置" : "注册系统通话账号");
@@ -1121,6 +1135,30 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             accountState.setTextColor(0xFF7E93AA);
             accountState.setText("● 当前为本机模式 · 点此注册系统通话账号");
         }
+    }
+
+    /**
+     * v5.5.106：点按钮先真正注册一次，并当场告诉结果；
+     * 失败会带上具体原因（SecurityException / 被拦截 / 版本不支持），不再静默回落到本机模式。
+     */
+    private void registerNow() {
+        try {
+            if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
+                    != PackageManager.PERMISSION_GRANTED) {
+                // 没有 READ_PHONE_STATE 也能注册，但读不到账号状态；先要一次，便于回读校验
+                requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, REQ_PHONE_STATE);
+                return;
+            }
+        } catch (Throwable ignored) {}
+        boolean ok = SimCallConnectionService.ensureRegistered(this);
+        String err = SimCallConnectionService.lastError;
+        if (ok) {
+            toast("系统通话账号已注册，来电会走系统电话界面");
+        } else {
+            toast("注册失败：" + (err == null || err.isEmpty() ? "系统未返回原因" : err));
+        }
+        refreshAccountState();
+        openSystemPhoneAccounts();
     }
 
     private void openSystemPhoneAccounts() {
