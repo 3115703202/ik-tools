@@ -1,0 +1,42 @@
+IK 工具箱 5.5.112（versionCode 453）更新说明
+
+一、先纠正上一版的判断
+5.5.111 我按「渲染线程 native 崩溃」去修的（撤掉 RenderEffect 嵌套模糊）。这张堆栈推翻了这个判断：
+  kotlinx.coroutines.DispatchedTask.run → androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch → Handler.dispatchMessage → ActivityThread.main
+  Suppressed: DiagnosticCoroutineContextException [MotionDurationScaleImpl, BroadcastFrameClock, StandaloneCoroutine{Cancelling}, AndroidUiDispatcher]
+这说明异常是从 Compose 的 UI 调度器里抛出来的普通 Java/Kotlin 异常，发生在主线程帧回调上，不是 native 崩溃。CrashLogger 能抓到它，所以「崩溃记录」里这次有内容。
+
+二、这版把「切语言」这条路的做法整个换掉
+1. 语言切换改成「事件出栈后下一帧重建整个 Activity」。
+   - 5.5.109 是在点击回调里同步 recreate：宿主当场销毁，下一帧访问已拆的 composition → 崩。
+   - 5.5.110/111 改成 bump 版本号原地重组：新旧语言混在一棵树里，组合期状态不一致 → 崩（就是这次这张堆栈）。
+   - 现在不在 Compose 里改任何语言状态，也不原地重组，直接整棵 Activity 重来。
+2. 在别的页面切过语言后回到主界面，同样走「延后一帧重建」，并加了一次性闸门，不会重复排队。
+3. 退路：如果 recreate 本身失败，回落到原来的版本号刷新，界面不会卡死在旧语言。
+
+三、稳定模式（新增）
+- 安全模式回落到中文时，同时打开「稳定模式」：关掉全部入场动画、关掉背景模糊、背景层按低内存机型处理。
+- 目的很直接：英文那条路上如果还有我没定位到的组合期异常，稳定模式下这些动画/模糊/重绘路径全不走，界面能开就能用。
+- 用户在「我的 → 语言」主动再切一次，会自动退出稳定模式，重新给一次机会。
+- 「我的 → 崩溃记录」里也能看到状态，随时可以再来一次。
+
+四、翻页协程兜底
+- 底部导航切页的动画跑在 Compose 的 UI 调度器上，以前这个协程没有异常处理，抛出来就直接崩进程。现在两处翻页都包了 try/catch，失败退化为直接跳页。
+
+五、真机验证
+1. 装 5.5.112（453），覆盖安装，存档不动。
+2. 我的 → 语言 切英文：应当整页重建一次（会闪一下，正常），停在「我的」页，文案变英文。
+3. 立刻点底部 Home 回首页，重复 5 次。
+4. 英文下 Home / Tools / Favorites / Games / Mine 来回切 10 次，每页滚到底再回。
+5. 英文下按 Home 键回桌面再切回来，重复 3 次。
+6. 英文下最近任务上滑杀掉，重开，确认语言仍是英文且界面正常。
+7. 若任何一步崩了：重开 App 会自动回落中文并进稳定模式；进「我的 → 崩溃记录」，往上滑到最顶部，把 time、thread、version 和第一行异常类型 截图或复制发出来 —— 顶部那几行才是真正的崩点，这次截图只拍到下半截的调度栈。
+
+六、没动的部分
+模拟来电（自管通话账号）、手机控手机全部功能、崩溃记录、纯逻辑自检，沿用 5.5.110；插件一个没动。
+
+版本信息
+- versionCode 453 / versionName 5.5.112
+- APK 大小 40,527,758 字节
+- MD5 63abe34194e660073cfc7e7a33dbbcc9
+- 签名 SHA-256 4018e1d2…b2598（与 5.5.101 起一致，可覆盖安装）

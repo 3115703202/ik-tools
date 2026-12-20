@@ -43,7 +43,8 @@ import kotlin.math.abs
 @Composable
 fun rememberMotionEnabled(): Boolean {
     val ctx = LocalContext.current
-    return remember(ctx) { !P2.reduceMotion(ctx) }
+    // 稳定模式（崩溃回落后自动打开）下一律不动画，先把界面能开这件事保住。
+    return remember(ctx) { !P2.reduceMotion(ctx) && !com.roomarchive.server.SafeMode.calm(ctx) }
 }
 
 /** 直接读 Pager 状态，状态变化只触发图层重绘，不重组整页内容。 */

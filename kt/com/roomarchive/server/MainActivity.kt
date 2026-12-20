@@ -76,6 +76,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var host: HostState
     private var epoch = 0
     private var langEpoch = 0
+    /** 语言切换触发的重建只允许发起一次，避免 onResume 反复排队 */
+    private var recreating = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -176,8 +178,18 @@ class MainActivity : ComponentActivity() {
         val langNow = I18n.epoch(this)
         if (langNow != langEpoch) {
             langEpoch = langNow
-            // 5.5.111：onResume 里不直接改 Compose 状态，等这一帧的生命周期走完再换语言。
-            Handler(Looper.getMainLooper()).post { com.roomarchive.server.ui.LangTick.bump() }
+            // 5.5.112：语言在别的页面被改过 → 延后一帧重建本页。
+            // 不再用「bump 版本号原地重组」，那条路会在组合期拿到不一致的状态直接抛异常。
+            if (!recreating) {
+                recreating = true
+                Handler(Looper.getMainLooper()).post {
+                    try {
+                        recreate()
+                    } catch (t: Throwable) {
+                        recreating = false
+                    }
+                }
+            }
         }
         // 5.5.111：上次英文界面崩在启动阶段、已被安全模式回落中文时，明确告诉用户去哪看堆栈
         if (SafeMode.consumeFallback(this)) {

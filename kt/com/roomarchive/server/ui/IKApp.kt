@@ -100,7 +100,8 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
     // 不把整页列表注册成采样源，避免滚动时每帧重录全屏内容。
     // 低内存机型直接走半透明磨砂兜底，不强行开 RenderEffect。
     val lowRam = remember(ctx) {
-        (ctx.getSystemService(ActivityManager::class.java))?.isLowRamDevice == true
+        (ctx.getSystemService(ActivityManager::class.java))?.isLowRamDevice == true ||
+            com.roomarchive.server.SafeMode.calm(ctx)
     }
     val hazeState = rememberHazeState(blurEnabled = !lowRam)
     // v5.5.104：全局流体相位，12.5fps 推进；低内存机只保留静态流体，不跑动画
@@ -123,8 +124,16 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
     val goTab: (Tab) -> Unit = { target ->
         if (target.ordinal != pager.currentPage) {
             scope.launch {
-                if (motion) pager.animateScrollToPage(target.ordinal)
-                else pager.scrollToPage(target.ordinal)
+                // 5.5.112：翻页动画抛任何异常都不许冒到主线程（UI 调度器上的未捕获异常会直接崩进程）
+                try {
+                    if (motion) pager.animateScrollToPage(target.ordinal)
+                    else pager.scrollToPage(target.ordinal)
+                } catch (t: Throwable) {
+                    try {
+                        pager.scrollToPage(target.ordinal)
+                    } catch (_: Throwable) {
+                    }
+                }
             }
         }
     }
@@ -352,8 +361,11 @@ private fun IKNavBar(
                         navDragPx = 0f
                         if (target != pager.currentPage) {
                             scope.launch {
-                                if (motion) pager.animateScrollToPage(target)
-                                else pager.scrollToPage(target)
+                                try {
+                                    if (motion) pager.animateScrollToPage(target)
+                                    else pager.scrollToPage(target)
+                                } catch (_: Throwable) {
+                                }
                             }
                         }
                     },
