@@ -64,6 +64,8 @@ public class PanDownloader {
         volatile boolean active;
         /** 这个任务允许"切到移动数据就自动暂停"（本来是 Wi-Fi 起的任务才开） */
         volatile boolean guardMetered;
+        /** 最近一次采样的瞬时速度（MB/s），给界面算剩余时间 */
+        volatile double speedMbps;
         private volatile int generation;
 
         Handle(Context c, long id, Listener l) {
@@ -201,6 +203,30 @@ public class PanDownloader {
     public static boolean isActive(long taskId) {
         Handle h = RUNNING.get(taskId);
         return h != null && h.active && !h.paused && !h.canceled;
+    }
+
+    /** 这个任务当前的瞬时速度（MB/s），没有在跑就是 0 */
+    public static double speedOf(long taskId) {
+        Handle h = RUNNING.get(taskId);
+        return h == null ? 0 : h.speedMbps;
+    }
+
+    /**
+     * 自愈：进程被系统清掉后，任务表里还留着"下载中"，但内存里早就没有对应的线程了。
+     * 这种任务以前在界面上既不动、也没有"继续"按钮，等于死在那儿。启动时统一改成"已暂停"。
+     */
+    public static int reconcileStale(Context ctx) {
+        int n = 0;
+        try {
+            DownloadTaskStore store = DownloadTaskStore.get(ctx);
+            for (DownloadTaskStore.Task t : store.list()) {
+                if (t == null || t.status != DownloadTaskStore.STATUS_RUNNING) continue;
+                if (isActive(t.id)) continue;
+                store.markInterrupted(t.id);
+                n++;
+            }
+        } catch (Throwable ignored) {}
+        return n;
     }
 
     /** 排队中的任务数（给界面显示"还有几个在等"） */
@@ -523,6 +549,7 @@ public class PanDownloader {
                         lastBytes = done; lastTime = now;
                         final long d = done, t = total;
                         final int pv = total > 0 ? (int) (done * 100 / total) : -1;
+                        h.speedMbps = mbps;
                         UI.post(() -> { if (l != null) { l.onProgress(src.fileName, pv, d, t); l.onSpeed(mbps, 1, 1); } });
                     }
                     if (now - lastStore > 1000) {
@@ -685,6 +712,7 @@ public class PanDownloader {
                 rampTicks[0] = 6;
             }
             lastTarget[0] = target;
+            h.speedMbps = mbps;
             UI.post(() -> {
                 if (l != null) {
                     l.onProgress(src.fileName, pv, d, total);

@@ -95,7 +95,10 @@ public final class DownloadTaskStore extends SQLiteOpenHelper {
             if (status == STATUS_DONE) return fileName + " · 已完成" + tag + " · " + size;
             if (status == STATUS_FAILED) return fileName + " · 失败" + tag + "：" + error;
             if (status == STATUS_CANCELED) return fileName + " · 已取消" + tag;
-            if (status == STATUS_PAUSED) return fileName + " · 已暂停" + tag + " " + pct() + "% · " + size;
+            if (status == STATUS_PAUSED) {
+                String hint = (error != null && !error.isEmpty()) ? " · " + error : "";
+                return fileName + " · 已暂停" + tag + hint + " " + pct() + "% · " + size;
+            }
             return fileName + " · " + (status == STATUS_QUEUED ? "排队中" : "下载中") + tag
                     + " " + pct() + "% · " + size;
         }
@@ -245,6 +248,15 @@ public final class DownloadTaskStore extends SQLiteOpenHelper {
         getWritableDatabase().update("download_task", v,
                 "id=? AND attempt_generation=? AND status=?",
                 new String[]{String.valueOf(id), String.valueOf(gen), String.valueOf(STATUS_RUNNING)});
+    }
+
+    /** 进程被结束后留下的"假下载中"，改成可续传的暂停态 */
+    public synchronized void markInterrupted(long id) {
+        ContentValues v = new ContentValues();
+        v.put("status", STATUS_PAUSED);
+        v.put("error", "上次下载被系统中断，点继续可续传");
+        v.put("updated_at", System.currentTimeMillis());
+        getWritableDatabase().update("download_task", v, "id=?", new String[]{String.valueOf(id)});
     }
 
     public synchronized void pause(long id) {
