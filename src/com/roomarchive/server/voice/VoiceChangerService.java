@@ -51,11 +51,53 @@ public class VoiceChangerService extends Service {
     private VoiceFloatWindow floating;
     private volatile boolean starting;
     private volatile boolean started;
-    private final Runnable connectTimeout = () -> {
+    private static final long FIRST_TIMEOUT = 30000L;
+    private static final long RETRY_TIMEOUT = 20000L;
+    private volatile int bindAttempt = 0;
+
+    private final Runnable slowHint = () -> {
         if (starting && !started) {
-            fail("注入服务连接超时：服务端没有在 15 秒内返回通道。请确认 Shizuku 仍在运行；先点“一键检测 / 重新绑定”，失败就在 Shizuku 里关闭再打开 IK 的授权开关后重试");
+            VoiceState.publish("注入进程还在启动：Shizuku 第一次拉起要几秒，最多等 30 秒");
         }
     };
+
+    private final Runnable retryOrFail = new Runnable() {
+        @Override public void run() {
+            if (!starting || started) return;
+            if (bindAttempt < 1) {
+                bindAttempt++;
+                VoiceState.publish("第一次没接到注入通道，自动再试一次…");
+                try {
+                    final VoiceInjectClient c = injector;
+                    if (c != null) new Thread(c::connect, "ik-voice-rebind").start();
+                } catch (Throwable ignored) {}
+                if (starting && !started) {
+                    main.removeCallbacks(this);
+                    main.postDelayed(this, RETRY_TIMEOUT);
+                }
+                return;
+            }
+            fail("注入服务连接超时：等了 " + (FIRST_TIMEOUT + RETRY_TIMEOUT) / 1000 + " 秒，Shizuku 也没把注入进程的通道交回来。\n\n"
+                    + "当前状态：" + diag() + "\n\n"
+                    + "按这个顺序试：\n"
+                    + "1. 打开 Shizuku，确认它显示“正在运行”，不是“已停止”\n"
+                    + "2. 回来点“一键检测 / 重新绑定”，会清掉旧记录重新拉一次\n"
+                    + "3. 还不行：Shizuku 里把 IK 的授权关掉再打开，退后台重开 IK\n"
+                    + "4. 小米/红米：应用管理 → IK → 省电策略改成“无限制”，否则注入进程刚起就被系统杀");
+        }
+    };
+
+    /** 超时那一刻的底层状态，直接写进提示，省得用户再来回问。 */
+    private String diag() {
+        StringBuilder sb = new StringBuilder();
+        try { sb.append("Shizuku v").append(Shizuku.getVersion()); } catch (Throwable t) { sb.append("Shizuku 版本读不到"); }
+        try { sb.append(Shizuku.pingBinder() ? "，binder 通" : "，binder 断"); } catch (Throwable t) { sb.append("，binder 读不到"); }
+        try {
+            sb.append(Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED ? "，授权已给" : "，授权没给");
+        } catch (Throwable t) { sb.append("，授权状态读不到"); }
+        sb.append("，注入进程拉了 ").append(bindAttempt + 1).append(" 次都没回执");
+        return sb.toString();
+    }
     private int[] lastUids = new int[0];
     private boolean foregroundStarted;
     private boolean failed;
@@ -206,14 +248,21 @@ public class VoiceChangerService extends Service {
         });
         injector.connect();
         if (failed || !starting) return;
-        main.removeCallbacks(connectTimeout);
-        main.postDelayed(connectTimeout, 15000);
+        bindAttempt = 0;
+        clearConnTimers();
+        main.postDelayed(slowHint, 8000);
+        main.postDelayed(retryOrFail, FIRST_TIMEOUT);
         VoiceState.publish("正在启动 shell 注入服务…");
+    }
+
+    private void clearConnTimers() {
+        main.removeCallbacks(slowHint);
+        main.removeCallbacks(retryOrFail);
     }
 
     private void startInjecting(VoiceConfig cfg) {
         if (!starting || started) return;
-        main.removeCallbacks(connectTimeout);
+        clearConnTimers();
         lastUids = cfg.targetUids.clone();
         String err = injector.start(cfg.targetUids, VoiceEngine.SR, 1);
         if (err != null) {
@@ -313,7 +362,7 @@ public class VoiceChangerService extends Service {
     }
 
     private void fail(String msg) {
-        main.removeCallbacks(connectTimeout);
+        clearConnTimers();
         failed = true;
         starting = false;
         started = false;
@@ -339,7 +388,7 @@ public class VoiceChangerService extends Service {
     }
 
     private void shutdown(boolean stopSelf) {
-        main.removeCallbacks(connectTimeout);
+        clearConnTimers();
         starting = false;
         started = false;
         VoiceState.starting = false;

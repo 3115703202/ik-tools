@@ -33,11 +33,12 @@ public final class SandboxStore {
         public int code = 0, targetSdk = 0;
         public long size = 0;
         public boolean nativeLib = false, multiProc = false;
+        public String lastError = "";
         public Bitmap icon;
 
         public String why() {
-            if (nativeLib) return "带 native 库，已自动解压试试；多数能加载，失败会提示";
-            if (multiProc) return "需要多进程，第一版沙箱不跑";
+            if (nativeLib) return "带原生库：会自动解压并预装基础库，它自己的 so 仍需它自己按沙箱路径加载";
+            if (multiProc) return "需要多进程，单进程沙箱跑不了它的分进程组件";
             if (targetSdk > 30) return "targetSdk " + targetSdk + "，高版本限制多，可能起不来";
             return "";
         }
@@ -71,6 +72,21 @@ public final class SandboxStore {
         return d.isDirectory() ? read(c, d) : null;
     }
 
+    /** 记下上一次在沙箱里崩的原因，回列表能直接看到，不用再猜。 */
+    public static void setLastError(Context c, String pkg, String err) {
+        if (c == null || pkg == null || pkg.isEmpty()) return;
+        try {
+            File meta = new File(dirOf(c, pkg), "meta.json");
+            JSONObject o = meta.exists()
+                    ? new JSONObject(new String(readAll(new java.io.FileInputStream(meta)), "UTF-8"))
+                    : new JSONObject();
+            o.put("lastError", err == null ? "" : err);
+            try (OutputStream out = new FileOutputStream(meta)) {
+                out.write(o.toString().getBytes("UTF-8"));
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private static App read(Context c, File d) {
         try {
             File apk = new File(d, "app.apk");
@@ -89,6 +105,7 @@ public final class SandboxStore {
                 a.launch = o.optString("launch", "");
                 a.nativeLib = o.optBoolean("nativeLib");
                 a.multiProc = o.optBoolean("multiProc");
+                a.lastError = o.optString("lastError", "");
             }
             File icon = new File(d, "icon.png");
             if (icon.exists()) {
