@@ -454,7 +454,7 @@ public class Tools {
 
     public static int bgColor(Context c) {
         // 深色模式底色保持纯黑，避免偏蓝
-        return isDark(c) ? 0xFF000000 : 0xFFF2F4F8;
+        return isDark(c) ? 0xFF000000 : 0xFFE3EDFB;
     }
 
     // ================= v5.0.60 设计令牌 =================
@@ -653,42 +653,42 @@ public class Tools {
         GradientDrawable base = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 dark ? new int[]{0x462A3246, 0x2A242B3B}
-                     : new int[]{0x78FFFFFF, 0x44FFFFFF});
+                     : new int[]{0x5CFFFFFF, 0x2BFFFFFF});
         base.setCornerRadius(r);
 
         // 2. 中部玻璃反光带
         GradientDrawable midGlow = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
                 dark ? new int[]{0x00FFFFFF, 0x4AFFFFFF, 0x00FFFFFF}
-                     : new int[]{0x00FFFFFF, 0x62FFFFFF, 0x00FFFFFF});
+                     : new int[]{0x00FFFFFF, 0x52FFFFFF, 0x00FFFFFF});
         midGlow.setCornerRadius(r);
 
         // 3. 顶部高光
         GradientDrawable topGlow = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 dark ? new int[]{0xB6FFFFFF, 0x00FFFFFF, 0x00FFFFFF}
-                     : new int[]{0xF0FFFFFF, 0x00FFFFFF, 0x00FFFFFF});
+                     : new int[]{0x8CFFFFFF, 0x00FFFFFF, 0x00FFFFFF});
         topGlow.setCornerRadius(r);
 
         // 4. 底部内阴影
         GradientDrawable bottomShade = new GradientDrawable(
                 GradientDrawable.Orientation.BOTTOM_TOP,
                 dark ? new int[]{0x46FFFFFF, 0x00FFFFFF}
-                     : new int[]{0x33FFFFFF, 0x00FFFFFF});
+                     : new int[]{0x14FFFFFF, 0x00FFFFFF});
         bottomShade.setCornerRadius(r);
 
         // 5. 边缘亮边
         GradientDrawable stroke = new GradientDrawable();
         stroke.setColor(0x00000000);
         stroke.setCornerRadius(r);
-        stroke.setStroke(strokePx, dark ? 0x8CFFFFFF : 0xF0FFFFFF);
+        stroke.setStroke(strokePx, dark ? 0x8CFFFFFF : 0xFAFFFFFF);
 
         // 5.1 内圈彩色折射边：贴住内沿的极细冷光，立体感来自“玻璃有厚度”
         GradientDrawable innerEdge = new GradientDrawable();
         innerEdge.setColor(0x00000000);
         innerEdge.setCornerRadius(Math.max(0f, r - strokePx * 1.6f));
         innerEdge.setStroke((int) (1f * dens + 0.5f),
-                dark ? 0x3A7DD3FC : 0x338185F8);
+                dark ? 0x3A7DD3FC : 0x2E2F6BFF);
 
         // 6. 外层光晕（底部投影）
         GradientDrawable outer = new GradientDrawable();
@@ -705,7 +705,7 @@ public class Tools {
         float dens = c.getResources().getDisplayMetrics().density;
         float r = 20f * dens + 0.5f;
         GradientDrawable g = new GradientDrawable();
-        g.setColor(dark ? 0xB02A3246 : 0xBFFFFFFF);
+        g.setColor(dark ? 0xB02A3246 : 0x8CFFFFFF);
         g.setCornerRadius(r);
         g.setStroke((int) (1f * dens + 0.5f), dark ? 0x66FFFFFF : 0xDFFFFFFF);
         return g;
@@ -733,7 +733,7 @@ public class Tools {
         GradientDrawable topGlow = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 dark ? new int[]{0xCCFFFFFF, 0x22FFFFFF, 0x00FFFFFF}
-                     : new int[]{0xF2FFFFFF, 0x33FFFFFF, 0x00FFFFFF});
+                     : new int[]{0x9EFFFFFF, 0x33FFFFFF, 0x00FFFFFF});
         topGlow.setCornerRadii(radii);
 
         GradientDrawable bottomShade = new GradientDrawable(
@@ -744,7 +744,7 @@ public class Tools {
 
         GradientDrawable stroke = new GradientDrawable();
         stroke.setCornerRadii(radii);
-        stroke.setStroke((int) (1.2f * dens + 0.5f), dark ? 0x7AFFFFFF : 0xE0FFFFFF);
+        stroke.setStroke((int) (1.2f * dens + 0.5f), dark ? 0x7AFFFFFF : 0xFAFFFFFF);
 
         GradientDrawable innerEdge = new GradientDrawable();
         innerEdge.setColor(0x00000000);
@@ -804,7 +804,7 @@ public class Tools {
     public static void applyStatusBar(Activity a) {
         boolean dark = isDark(a);
         if (Build.VERSION.SDK_INT >= 21) {
-            a.getWindow().setStatusBarColor(dark ? 0xFF0B1222 : 0xFFE8F0FC);
+            a.getWindow().setStatusBarColor(dark ? 0xFF0B1222 : 0xFFD5E4F8);
             a.getWindow().setNavigationBarColor(dark ? 0xFF04050A : 0xFFF7FAFF);
         }
         if (Build.VERSION.SDK_INT >= 28) {

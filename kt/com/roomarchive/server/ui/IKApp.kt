@@ -170,13 +170,13 @@ private fun AnimatedBackdrop(
     // 画刷只建一次；拖动时每帧只改变换矩阵，避免反复分配全屏渐变。
     val accentBrush = remember {
         Brush.radialGradient(
-            listOf(Tok.accent.copy(alpha = if (Tok.dark) 0.30f else 0.14f), Color.Transparent),
+            listOf(Tok.accent.copy(alpha = if (Tok.dark) 0.30f else 0.26f), Color.Transparent),
             radius = 980f
         )
     }
     val altBrush = remember {
         Brush.radialGradient(
-            listOf(Tok.accentAlt.copy(alpha = if (Tok.dark) 0.17f else 0.08f), Color.Transparent),
+            listOf(Tok.accentAlt.copy(alpha = if (Tok.dark) 0.17f else 0.18f), Color.Transparent),
             radius = 820f
         )
     }
@@ -203,7 +203,7 @@ private fun AnimatedBackdrop(
             }
             .background(
                 Brush.radialGradient(
-                    listOf(Tok.accent.copy(alpha = if (Tok.dark) 0.30f else 0.14f), Color.Transparent),
+                    listOf(Tok.accent.copy(alpha = if (Tok.dark) 0.30f else 0.26f), Color.Transparent),
                     radius = 980f
                 )
             )
@@ -219,7 +219,7 @@ private fun AnimatedBackdrop(
             }
             .background(
                 Brush.radialGradient(
-                    listOf(Tok.accentAlt.copy(alpha = if (Tok.dark) 0.17f else 0.08f), Color.Transparent),
+                    listOf(Tok.accentAlt.copy(alpha = if (Tok.dark) 0.17f else 0.18f), Color.Transparent),
                     radius = 820f
                 )
             )
@@ -377,8 +377,8 @@ private fun IKNavBar(
                     .background(
                         Brush.horizontalGradient(
                             listOf(
-                                Tok.accent.copy(alpha = 0.78f),
-                                Tok.accentAlt.copy(alpha = 0.66f)
+                                Tok.accent.copy(alpha = if (Tok.dark) 0.74f else 0.62f),
+                                Tok.accentAlt.copy(alpha = if (Tok.dark) 0.62f else 0.48f)
                             )
                         )
                     )
