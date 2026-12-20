@@ -1,9 +1,9 @@
 {
-  "version": "5.5.106",
-  "versionCode": 447,
-  "url": "https://aka.doubaocdn.com/s/MnoVEovSim",
-  "md5": "03e08ba8760765f560def6885076c1e7",
+  "version": "5.5.107",
+  "versionCode": 448,
+  "url": "https://aka.doubaocdn.com/s/bDoPHdr3xJ",
+  "md5": "b731c208519e863abc997f3728302698",
   "size": "38.57 MB",
-  "notes": "修好模拟来电注册不上的问题：自管通话账号不再因为 SIM 运营商名变化被反复撤销重注册，回读账号缺 READ_PHONE_STATE 不再误判失败，注册失败会把真实原因显示在页面上。",
+  "notes": "模拟来电改成 CALL_PROVIDER 账号，现在会像「游龙电话模拟」一样出现在系统「通话账户」列表里可开关；同时保留自管账号兜底，主账号没开也能响。新增 CALL_PHONE 权限，页面状态与系统开关对齐。",
   "date": "2026-12-20"
 }
