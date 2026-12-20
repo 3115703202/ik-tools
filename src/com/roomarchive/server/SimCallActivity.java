@@ -106,6 +106,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private TextView scenePreview;
     private boolean ttsLangMissing;
     private float voicePitch = 1f;
+    private int noiseLevel = 1;
+    private boolean onHold;
+    private int holdTone;
+    private TextView btnHold;
+    private TextView statLine;
+    private android.telephony.PhoneStateListener psl;
+    private long statCount;
+    private long statSeconds;
     private AudioManager.OnAudioFocusChangeListener afListener;
 
     private static final String[][] SCENES = {
@@ -164,6 +172,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         autoTalk = sp.getBoolean("auto_talk", true);
         talkRate = sp.getFloat("talk_rate", 1f);
         voicePitch = sp.getFloat("voice_pitch", 1f);
+        noiseLevel = sp.getInt("noise_level", 1);
+        statCount = sp.getLong("stat_count", 0);
+        statSeconds = sp.getLong("stat_seconds", 0);
         autoHangup = sp.getBoolean("auto_hangup", false);
         secondCall = sp.getBoolean("second_call", false);
         fadeRing = sp.getBoolean("fade_ring", true);
@@ -546,6 +557,43 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             demoMode = !demoMode;
         }));
 
+        statLine = new TextView(this);
+        statLine.setTextSize(11);
+        statLine.setTextColor(Tools.subTextColor(this));
+        statLine.setPadding(0, dp(14), 0, 0);
+        setupLayer.addView(statLine);
+        refreshStatLine();
+
+        LinearLayout noiseRow = new LinearLayout(this);
+        noiseRow.setOrientation(LinearLayout.HORIZONTAL);
+        noiseRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView noiseLabel = label("背景噪声");
+        noiseLabel.setPadding(0, dp(10), dp(8), 0);
+        noiseRow.addView(noiseLabel);
+        final TextView[] noiseChips = new TextView[3];
+        String[] nl = {"关", "轻", "重"};
+        for (int i = 0; i < 3; i++) {
+            final int idx = i;
+            TextView c = chip(nl[i]);
+            c.setBackground(Tools.tintPill(this, i == noiseLevel ? Tools.accentColor(this) : 0x33FFFFFF, 12));
+            c.setOnClickListener(v -> {
+                noiseLevel = idx;
+                sp.edit().putInt("noise_level", noiseLevel).apply();
+                for (int k = 0; k < 3; k++) {
+                    noiseChips[k].setBackground(Tools.tintPill(this,
+                            k == idx ? Tools.accentColor(this) : 0x33FFFFFF, 12));
+                }
+                if (connected) startNoise();
+                toast(idx == 0 ? "已关闭背景噪声" : ("背景噪声：" + nl[idx]));
+            });
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
+            nlp.rightMargin = dp(6);
+            nlp.topMargin = dp(10);
+            noiseRow.addView(c, nlp);
+            noiseChips[i] = c;
+        }
+        setupLayer.addView(noiseRow);
+
         LinearLayout histTitleRow = new LinearLayout(this);
         histTitleRow.setOrientation(LinearLayout.HORIZONTAL);
         histTitleRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -670,6 +718,18 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 runOnUiThread(() -> Toast.makeText(this, "导出失败：" + t.getMessage(), Toast.LENGTH_LONG).show());
             }
         }).start();
+    }
+
+    private void refreshStatLine() {
+        if (statLine == null) return;
+        if (statCount <= 0) {
+            statLine.setText("还没模拟过。接通一次就会开始统计。");
+            return;
+        }
+        long m = statSeconds / 60;
+        long sec = statSeconds % 60;
+        statLine.setText("累计模拟 " + statCount + " 次 · 通话共 "
+                + (m > 0 ? (m + " 分 " + sec + " 秒") : (sec + " 秒")));
     }
 
     private void refreshRecords() {
@@ -992,7 +1052,19 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 key.setBackground(Tools.glassCard(this, 30));
                 LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(0, -2, 1f);
                 klp.setMargins(dp(16), dp(3), dp(16), dp(3));
-                key.setOnClickListener(v -> dtmf(k));
+                final String kk = k;
+                key.setOnTouchListener((vv, ev) -> {
+                    if (ev.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                        dtmfHold(kk, true);
+                        return true;
+                    }
+                    if (ev.getAction() == android.view.MotionEvent.ACTION_UP
+                            || ev.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                        dtmfHold(kk, false);
+                        return true;
+                    }
+                    return false;
+                });
                 row.addView(key, klp);
             }
             keypad.addView(row);
@@ -1041,9 +1113,29 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         keypadToggle.setOnClickListener(v -> {
             keypad.setVisibility(keypad.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
         });
+        btnHold = smallBtn("保留");
+        btnHold.setOnClickListener(v -> {
+            if (!connected) { toast("接通后才能保留"); return; }
+            onHold = !onHold;
+            btnHold.setText(onHold ? "恢复" : "保留");
+            if (onHold) {
+                try { if (tts != null) tts.stop(); } catch (Throwable ignored) {}
+                stopNoise();
+                if (subtitle != null) subtitle.setText("通话保留中…");
+                toast("已保留，对方听不到你说话");
+            } else {
+                startNoise();
+                if (curLines != null) {
+                    int nxt = Math.min(lineIdx + 1, curLines.length - 1);
+                    playLine(nxt);
+                }
+                toast("已恢复通话");
+            }
+        });
         TextView btnNext = smallBtn("下一句");
         btnNext.setOnClickListener(v -> nextLine());
         toolsRow.addView(btnNext);
+        toolsRow.addView(btnHold);
         toolsRow.addView(btnMute);
         toolsRow.addView(btnSpeaker);
         toolsRow.addView(recordBtn);
@@ -1106,7 +1198,35 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 case "*": t = ToneGenerator.TONE_DTMF_S; break;
                 default: t = ToneGenerator.TONE_DTMF_0; break;
             }
-            tone.startTone(t, 90);
+            holdTone = t;
+            tone.startTone(t, 100);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 按下持续响、松手即停，跟真拨号盘一样 */
+    private void dtmfHold(String k, boolean down) {
+        try {
+            if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_VOICE_CALL, 60);
+            if (down) {
+                int t;
+                switch (k) {
+                    case "1": t = ToneGenerator.TONE_DTMF_1; break;
+                    case "2": t = ToneGenerator.TONE_DTMF_2; break;
+                    case "3": t = ToneGenerator.TONE_DTMF_3; break;
+                    case "4": t = ToneGenerator.TONE_DTMF_4; break;
+                    case "5": t = ToneGenerator.TONE_DTMF_5; break;
+                    case "6": t = ToneGenerator.TONE_DTMF_6; break;
+                    case "7": t = ToneGenerator.TONE_DTMF_7; break;
+                    case "8": t = ToneGenerator.TONE_DTMF_8; break;
+                    case "9": t = ToneGenerator.TONE_DTMF_9; break;
+                    case "*": t = ToneGenerator.TONE_DTMF_S; break;
+                    default: t = ToneGenerator.TONE_DTMF_0; break;
+                }
+                holdTone = t;
+                tone.startTone(t);
+            } else {
+                tone.stopTone();
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -1678,7 +1798,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         // 按句子长度估个间隔：短句 3 秒起，长句按 0.22 秒/字往上加
         int gap = 2200 + curLines[i].length() * 220;
         ui.postDelayed(() -> {
-            if (!connected || !autoTalk) return;
+            if (!connected || !autoTalk || onHold) return;
             if (i + 1 < curLines.length) playLine(i + 1);
             else if (subtitle != null) subtitle.setText("（对方沉默…）");
         }, gap);
@@ -1799,6 +1919,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         spoken = 0;
         holdProximity(true);
         takeAudioFocus();
+        startCallWatch();
         if (ttsLangMissing) toast("本机没有中文语音包，只有字幕没声音，去设置里装一个");
         if (!fromSystem) {
             try { SimCallConnectionService.answer(); } catch (Throwable ignored) {}
@@ -1864,6 +1985,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         if (subtitle != null) subtitle.setVisibility(View.GONE);
         ui.removeCallbacksAndMessages(null);
         secondScene = false;
+        onHold = false;
+        if (btnHold != null) btnHold.setText("保留");
+        stopCallWatch();
         vibrate(false);
         stopNoise();
         cancelFullScreenCall();
@@ -1884,6 +2008,12 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 }
             }
         } catch (Throwable ignored) {}
+        if (wasConnected) {
+            statCount++;
+            statSeconds += dur;
+            sp.edit().putLong("stat_count", statCount).putLong("stat_seconds", statSeconds).apply();
+            refreshStatLine();
+        }
         saveRecord("已挂");
         toast("已挂断（模拟）");
         if (secondCall && finishPage) {
@@ -1995,6 +2125,38 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         } catch (Throwable ignored) {}
     }
 
+    /** 接通期间盯一下系统通话状态：真有电话打进来就让路，别占着通道 */
+    @SuppressWarnings("deprecation")
+    private void startCallWatch() {
+        stopCallWatch();
+        try {
+            android.telephony.TelephonyManager tm =
+                    (android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+            if (tm == null) return;
+            psl = new android.telephony.PhoneStateListener() {
+                @Override public void onCallStateChanged(int state, String incoming) {
+                    if (state == android.telephony.TelephonyManager.CALL_STATE_RINGING
+                            && connected && !ringing) {
+                        toast("检测到真实来电，模拟通话已结束");
+                        hangUp(true, true);
+                    }
+                }
+            };
+            tm.listen(psl, android.telephony.PhoneStateListener.LISTEN_CALL_STATE);
+        } catch (Throwable ignored) {}
+    }
+
+    @SuppressWarnings("deprecation")
+    private void stopCallWatch() {
+        try {
+            if (psl == null) return;
+            android.telephony.TelephonyManager tm =
+                    (android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+            if (tm != null) tm.listen(psl, android.telephony.PhoneStateListener.LISTEN_NONE);
+        } catch (Throwable ignored) {}
+        psl = null;
+    }
+
     /** 接通时抢一下通话音频焦点，别让后台音乐盖着走；挂断归还 */
     private void takeAudioFocus() {
         try {
@@ -2024,6 +2186,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     /** 通话底噪：程序生成的极低音量白噪，让通话更像真的 */
     private void startNoise() {
         stopNoise();
+        if (noiseLevel <= 0) return;
         try {
             final int rate = 22050;
             final int min = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
@@ -2034,7 +2197,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),
                     Math.max(min, 4096), AudioTrack.MODE_STREAM, AudioManager.AUDIO_SESSION_ID_GENERATE);
-            noise.setVolume(0.04f);
+            noise.setVolume(noiseLevel >= 2 ? 0.11f : 0.04f);
             noise.play();
             new Thread(() -> {
                 Random r = new Random();
