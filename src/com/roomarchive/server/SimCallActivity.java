@@ -31,8 +31,11 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.app.AlarmManager;
+import android.app.KeyguardManager;
 import android.provider.ContactsContract;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
@@ -131,6 +134,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         SimCallConnectionService.ensureRegistered(this);
         tts = new TextToSpeech(this, this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        applyLockScreenFlags();
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFF061020);
         buildSetup();
@@ -371,9 +375,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         systemToggle = sw("系统拨号来电（仅默认拨号应用可接管）", systemMode, v -> {
             boolean want = !systemMode;
             if (want && !SimCallConnectionService.canUseSystemCall(this)) {
-                toast("这台机器不允许第三方接管系统来电，保持本机全屏来电（效果一样）");
+                toast("这台机型不支持系统接管，来电直接用全屏界面弹出（锁屏也能弹）");
                 v.post(() -> {
-                    if (systemToggle != null) systemToggle.setText("☐ 系统拨号来电（本机不行，已自动关闭）");
+                    if (systemToggle != null) systemToggle.setText("☐ 系统拨号来电（这台机型不支持，已自动关闭）");
                 });
                 return;
             }
@@ -852,9 +856,12 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         script = sp.getString("script", script);
         final String fn = name, fnum = num;
         if (delaySec > 0) {
-            accountState.setText(delaySec + " 秒后开始系统模拟来电…（点这里取消）");
+            // 交给系统闹钟：以前用 Handler 计时，红米清后台/息屏后到点就不响了
+            scheduleAlarm(fn, fnum, System.currentTimeMillis() + delaySec * 1000L);
+            accountState.setText(delaySec + " 秒后来电 · 已交给系统闹钟，锁屏或切后台也会响（点这里取消）");
             accountState.setOnClickListener(v -> {
                 ui.removeCallbacksAndMessages(null);
+                cancelAlarm();
                 accountState.setText("已取消");
                 accountState.setOnClickListener(null);
                 refreshAccountState();
@@ -911,12 +918,206 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         }
     }
 
+    // ===================== 锁屏 / 全屏弹出（v5.5.116） =====================
+
+    /**
+     * 让来电界面能盖在锁屏上、并把屏幕点亮。
+     * 别的电话模拟 App 能在锁屏上"正常显示"，靠的就是这三件：showWhenLocked、turnScreenOn、
+     * 以及一条带 fullScreenIntent 的高优先级通知。以前 IK 只有 KEEP_SCREEN_ON，
+     * 锁屏或息屏时界面被挡在后面，用户看到的就是"点了没反应"。
+     */
+    private void scheduleAlarm(String name, String number, long at) {
+        try {
+            sp.edit().putBoolean("alarm_pending", true)
+                    .putString("alarm_name", name)
+                    .putString("alarm_number", number)
+                    .putLong("alarm_at", at).apply();
+            AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+            if (am == null) return;
+            PendingIntent pi = alarmIntent();
+            if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            } else if (Build.VERSION.SDK_INT >= 23) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            } else {
+                am.set(AlarmManager.RTC_WAKEUP, at, pi);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void cancelAlarm() {
+        try {
+            sp.edit().putBoolean("alarm_pending", false).apply();
+            AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+            PendingIntent pi = alarmIntent();
+            if (am != null) am.cancel(pi);
+            pi.cancel();
+        } catch (Throwable ignored) {}
+    }
+
+    private PendingIntent alarmIntent() {
+        Intent i = new Intent(this, SimCallAlarmReceiver.class).setAction(SimCallAlarmReceiver.ACTION_FIRE);
+        int fl = PendingIntent.FLAG_UPDATE_CURRENT
+                | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        return PendingIntent.getBroadcast(this, 3001, i, fl);
+    }
+
+    private void applyLockScreenFlags() {
+        try {
+            if (Build.VERSION.SDK_INT >= 27) {
+                setShowWhenLocked(true);
+                setTurnScreenOn(true);
+            } else {
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                        | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                        | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private PowerManager.WakeLock screenWake;
+
+    /** 把屏幕点亮（锁屏/息屏状态下来电必须先亮屏，否则界面出来用户也看不见） */
+    private void wakeScreen() {
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (pm == null) return;
+            if (screenWake == null) {
+                screenWake = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK
+                        | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE, "IK:simcall-screen");
+                screenWake.setReferenceCounted(false);
+            }
+            if (!screenWake.isHeld()) screenWake.acquire(20000);
+        } catch (Throwable ignored) {}
+    }
+
+    private void releaseWakeScreen() {
+        try {
+            if (screenWake != null && screenWake.isHeld()) screenWake.release();
+        } catch (Throwable ignored) {}
+    }
+
+    private static final int NOTI_CALL = 2001;
+    private static final String CH_FULLSCREEN = "ik_simcall_full";
+
+    /**
+     * 发一条"来电"高优先级通知并带 fullScreenIntent。
+     * Android 10 之后，应用在后台/锁屏想拉起全屏界面，官方只认这条通道；
+     * 系统看到 CATEGORY_CALL + fullScreenIntent 会直接全屏展示，跟真实来电一个待遇。
+     */
+    private void showFullScreenCall(String name, String number) {
+        notifyFullScreen(this, name, number);
+    }
+
+    static void notifyFullScreen(Context ctx, String name, String number) {
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel(CH_FULLSCREEN, "模拟来电（全屏）",
+                        NotificationManager.IMPORTANCE_HIGH);
+                ch.setDescription("锁屏或用其他应用时，以全屏来电样式弹出");
+                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                ch.enableVibration(false);
+                ch.setSound(null, null);
+                ch.setShowBadge(false);
+                nm.createNotificationChannel(ch);
+            }
+            Intent full = new Intent(ctx, SimCallActivity.class)
+                    .putExtra("incoming", true)
+                    .putExtra("name", name)
+                    .putExtra("number", number)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
+                    | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            PendingIntent pi = PendingIntent.getActivity(ctx, NOTI_CALL, full, piFlags);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(ctx, CH_FULLSCREEN)
+                    : new Notification.Builder(ctx);
+            b.setSmallIcon(R.drawable.ic_launcher)
+                    .setContentTitle(name == null || name.isEmpty() ? "模拟来电" : name)
+                    .setContentText("模拟来电 · 点击接听")
+                    .setCategory(Notification.CATEGORY_CALL)
+                    .setPriority(Notification.PRIORITY_MAX)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC)
+                    .setOngoing(true)
+                    .setAutoCancel(false)
+                    .setContentIntent(pi)
+                    .setFullScreenIntent(pi, true);
+            if (Build.VERSION.SDK_INT >= 21) {
+                try { b.setColor(0xFF2563EB); } catch (Throwable ignored) {}
+            }
+            nm.notify(NOTI_CALL, b.build());
+        } catch (Throwable ignored) {}
+    }
+
+    private void cancelFullScreenCall() {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(NOTI_CALL);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 当前能不能画出"盖在别的应用/锁屏上面"的界面（红米叫「后台弹出界面」） */
+    private boolean canPopOnTop() {
+        try {
+            return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    /** 手动开权限：全屏通知 + 悬浮窗，两个入口都给 */
+    private void openPopupPermissionHelp() {
+        String[] items = {
+                "允许「显示在其他应用上层」（锁屏/前台也能盖上来）",
+                "允许全屏通知（Android 14 起需要单独开）",
+                "锁屏来电测试（5 秒后响，先锁屏）"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("让来电必弹出来")
+                .setItems(items, (d, w) -> {
+                    if (w == 0) {
+                        try {
+                            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:" + getPackageName()));
+                            startActivity(i);
+                        } catch (Throwable t) { toast("这个机型没有悬浮窗设置页"); }
+                    } else if (w == 1) {
+                        try {
+                            Intent i;
+                            if (Build.VERSION.SDK_INT >= 34) {
+                                i = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                        Uri.parse("package:" + getPackageName()));
+                            } else {
+                                i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                            }
+                            startActivity(i);
+                        } catch (Throwable t) {
+                            try {
+                                startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+                            } catch (Throwable ignored) {}
+                        }
+                    } else {
+                        delaySec = 5;
+                        toast("5 秒后响铃，现在按电源键锁屏试试");
+                        startCall();
+                    }
+                }).show();
+    }
+
     private void showIncoming() {
         setupLayer.setVisibility(View.GONE);
         callLayer.setVisibility(View.VISIBLE);
         callState.setText("来电中…");
         ringing = true;
         ringAt = System.currentTimeMillis();
+        wakeScreen();
+        showFullScreenCall(pendingName == null || pendingName.isEmpty() ? "未知号码" : pendingName,
+                pendingNumber == null ? "" : pendingNumber);
         playRing();
         vibrate(true);
         saveRecord("来电");
@@ -932,6 +1133,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         ringing = false;
         stopRing();
         vibrate(false);
+        cancelFullScreenCall();
         connected = true;
         if (!fromSystem) {
             try { SimCallConnectionService.answer(); } catch (Throwable ignored) {}
@@ -983,6 +1185,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         stopRing();
         vibrate(false);
         stopNoise();
+        cancelFullScreenCall();
+        releaseWakeScreen();
         ui.removeCallbacks(tick);
         if (!fromSystem) {
             try { SimCallConnectionService.disconnect(); } catch (Throwable ignored) {}
@@ -1162,16 +1366,16 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             }
             // 普通应用（红米/小米/绝大多数机型走这里）：系统不会接管第三方来电
             accountState.setTextColor(0xFF38BDF8);
-            accountState.setText("● 本机全屏来电模式 · 系统不允许第三方弹来电界面，来电由 IK 自己全屏显示（铃声/接听/计时应答齐全）");
+            accountState.setText("● 全屏来电已就绪 · 锁屏 / 后台 / 息屏都能弹（铃声、接听、计时、对白齐全）");
             if (sysBtn != null) sysBtn.setText("通话账号与自检");
             if (!systemMode) return;
             // 系统模式在这种机器上只会留下点不开的「返回通话」，自动关掉
             systemMode = false;
             sp.edit().putBoolean("system_mode", false).apply();
-            if (systemToggle != null) systemToggle.setText("☐ 系统拨号来电（本机不行，已自动关闭）");
+            if (systemToggle != null) systemToggle.setText("☐ 系统拨号来电（这台机型不支持，已自动关闭）");
         } catch (Throwable t) {
             accountState.setTextColor(0xFF7E93AA);
-            accountState.setText("● 本机全屏来电模式");
+            accountState.setText("● 全屏来电已就绪");
         }
     }
 
@@ -1242,19 +1446,20 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     /** 账号 / 自检 / 清理残留，全收在一个入口，别让用户到处找 */
     private void showAccountMenu() {
-        String[] items = {"注册 / 修正通话账号", "打开系统「通话账号」页", "自检（逐项体检）", "清理残留的模拟通话"};
+        String[] items = {"来电弹出权限（锁屏 / 后台必弹）", "自检（逐项体检）", "清理残留的模拟通话",
+                "注册 / 修正通话账号", "打开系统「通话账号」页"};
         new AlertDialog.Builder(this)
-                .setTitle("模拟通话 · 账号")
+                .setTitle("模拟通话")
                 .setItems(items, (d, w) -> {
-                    if (w == 0) registerNow();
-                    else if (w == 1) openSystemPhoneAccounts();
-                    else if (w == 2) runSelfCheck();
-                    else {
+                    if (w == 0) openPopupPermissionHelp();
+                    else if (w == 1) runSelfCheck();
+                    else if (w == 2) {
                         boolean had = SimCallConnectionService.abortStale(this);
                         SimCallConnectionService.listAccountOk = false;
                         refreshAccountState();
                         toast(had ? "已清理残留通话，音频模式已复位" : "没有残留通话");
-                    }
+                    } else if (w == 3) registerNow();
+                    else openSystemPhoneAccounts();
                 }).show();
     }
 
@@ -1335,7 +1540,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         else if (SimCallConnectionService.canUseSystemCall(this))
             sb.append("IK 已是默认拨号应用，来电会交给系统电话界面响铃。");
         else
-            sb.append("这台机器不允许第三方接管系统来电，来电由 IK 全屏显示：铃声、接听、通话计时、对白全都有，直接点「模拟来电」即可。如果之前点过没反应，先点菜单里的「清理残留的模拟通话」。");
+            sb.append("来电由 IK 全屏界面弹出：铃声、接听、通话计时、对白全都有，锁屏/后台/息屏也会弹；若点了没反应，先开「来电弹出权限」里的悬浮窗与全屏通知，再试菜单里的锁屏来电测试。");
 
         final String report = sb.toString();
         AlertDialog d = new AlertDialog.Builder(this)
@@ -1420,12 +1625,16 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        // 从全屏通知 / 闹钟点进来（实例还在）时复用当前页面，不新开一个
         if (intent != null && intent.getBooleanExtra("incoming", false)) {
-            showIncomingUi(intent.getStringExtra("name"), intent.getStringExtra("number"));
+            setIntent(intent);
+            final String n = intent.getStringExtra("name");
+            final String no = intent.getStringExtra("number");
+            ui.post(() -> showIncomingUi(n, no));
         }
     }
 
-    private void showIncomingUi(String name, String number) {
+    public void showIncomingUi(String name, String number) {
         if (name == null || name.isEmpty()) name = number != null ? number : "未知号码";
         pendingName = name;
         pendingNumber = number == null ? "" : number;
@@ -1445,6 +1654,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     @Override protected void onDestroy() {
         if (INSTANCE == this) INSTANCE = null;
+        releaseWakeScreen();
+        cancelFullScreenCall();
         ui.removeCallbacksAndMessages(null);
         stopRing();
         stopNoise();
