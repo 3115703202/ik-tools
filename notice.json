@@ -1,9 +1,11 @@
 {
   "id": "2026122016250",
-  "title": "IK 工具箱 5.5.116 已发布（锁屏/后台全屏来电）",
-  "version": "5.5.116",
+  "title": "5.5.117 已发布",
+  "version": "5.5.117",
   "versionCode": 457,
   "time": "2026-12-20 16:25",
   "url": "https://3115703202.github.io/ik-tools/release-5.5.116.txt",
-  "body": "补上锁屏/后台/息屏都能弹全屏来电的三件套：带 fullScreenIntent 的高优先级来电通知、showWhenLocked + turnScreenOn、ACQUIRE_CAUSES_WAKEUP 点亮屏幕（Android 10 起后台拉起全屏界面，官方只认全屏通知这一条通道）。延时来电改 AlarmManager + 广播接收器，红米清后台也不会丢。新增「来电弹出权限」菜单：一键跳悬浮窗与全屏通知设置，还有 5 秒锁屏来电测试。同类电话模拟 App 能正常显示，靠的正是这套。"
+  "body": "补上锁屏/后台/息屏都能弹全屏来电的三件套：带 fullScreenIntent 的高优先级来电通知、showWhenLocked + turnScreenOn、ACQUIRE_CAUSES_WAKEUP 点亮屏幕（Android 10 起后台拉起全屏界面，官方只认全屏通知这一条通道）。延时来电改 AlarmManager + 广播接收器，红米清后台也不会丢。新增「来电弹出权限」菜单：一键跳悬浮窗与全屏通知设置，还有 5 秒锁屏来电测试。同类电话模拟 App 能正常显示，靠的正是这套。",
+  "content": "模拟来电改为三通道硬保证：去掉通话状态拦截、重建全屏来电通知（新渠道+专用图标+挂断按钮）、后台用悬浮窗垫起再拉界面；新增「弹出诊断」和「3 秒后弹一次」自测。",
+  "date": "2026-12-20"
 }
