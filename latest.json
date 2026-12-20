@@ -1,16 +1,16 @@
 {
-  "version": "v5.5.112",
-  "versionCode": 453,
-  "url": "https://aka.doubaocdn.com/s/7FvyCLHTlC",
-  "md5": "63abe34194e660073cfc7e7a33dbbcc9",
-  "size": 40527758,
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.112.txt",
+  "version": "v5.5.113",
+  "versionCode": 454,
+  "url": "https://aka.doubaocdn.com/s/zUnQ2kWk4o",
+  "md5": "0e551e954d28081d60d62d6723edf450",
+  "size": 40529590,
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.113.txt",
   "date": "2026-12-20",
-  "apkUrl": "https://aka.doubaocdn.com/s/7FvyCLHTlC",
-  "note": "5.5.112 按回传堆栈推翻上一版判断：崩点是 Compose UI 调度器上的协程异常（组合期），不是渲染线程。语言切换改为事件出栈后下一帧重建整个 Activity，不再在 Compose 里改语言状态；新增稳定模式（崩溃回落中文时自动关动效关模糊）；两处翻页协程加异常兜底。",
-  "report": "https://3115703202.github.io/ik-tools/5.5.112-验收报告.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.112.txt",
-  "full": "https://aka.doubaocdn.com/s/mykH2f8zsC",
+  "apkUrl": "https://aka.doubaocdn.com/s/zUnQ2kWk4o",
+  "note": "5.5.113（第一版）：手机控手机修链路缺陷——非 adb 端口不再永久卡在「连接中」（握手 12 秒超时）、失败原因不再被「已断开」覆盖、转屏不重建不断投屏、补 ACTION_CANCEL 与多指复位、fixPoint 双重钳制、退出清延时任务。同版插件：house3d 1.13.0、worldwar 9.26.0。",
+  "report": "https://3115703202.github.io/ik-tools/5.5.113-验收报告.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.113.txt",
+  "full": "https://aka.doubaocdn.com/s/VIJE3JUlME",
   "updated": "2026-12-20",
-  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.112/IK-5.5.112.apk"
+  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.113/IK-5.5.113.apk"
 }
