@@ -77,26 +77,52 @@ public class SimCallConnectionService extends ConnectionService {
         }
     }
 
-    /** 注册（或修正）一个通话账号；能力不对或认领 tel: 就重建，避免抢拨号 */
-    private static void registerAccount(Context c, TelecomManager tm, PhoneAccountHandle h, int capabilities) {
-        PhoneAccount existing = safeGet(tm, h);
-        if (existing != null
-                && (existing.getCapabilities() & capabilities) == capabilities
-                && !claimsTel(existing)) {
-            return;
-        }
-        if (existing != null) {
-            try { tm.unregisterPhoneAccount(h); } catch (Throwable ignored) {}
-        }
-        PhoneAccount account = PhoneAccount.builder(h, ACCOUNT_LABEL)
+    /**
+     * 拼一个 PhoneAccount。
+     * v5.5.108：图标 / 短描述做成可选——部分 ROM（尤其 Android 15/16）在注册
+     * CALL_PROVIDER 账号时会因为 adaptive icon 抛 IllegalArgumentException，
+     * 注册时按「带图标 → 去图标 → 去图标和描述」逐级降级重试。
+     */
+    private static PhoneAccount buildAccount(Context c, PhoneAccountHandle h, int capabilities,
+                                             boolean withIcon, boolean withDesc) {
+        PhoneAccount.Builder b = PhoneAccount.builder(h, ACCOUNT_LABEL)
                 .setCapabilities(capabilities)
-                .setShortDescription("IK 工具箱 · 系统级模拟来电")
                 // 不认领 tel:，否则拨真电话时系统会多问"用哪张卡"
-                .setSupportedUriSchemes(Collections.singletonList(URI_SCHEME))
-                .setIcon(Icon.createWithResource(c, R.drawable.ic_launcher))
-                .build();
-        tm.registerPhoneAccount(account);
+                .setSupportedUriSchemes(Collections.singletonList(URI_SCHEME));
+        if (withDesc) {
+            try { b.setShortDescription("IK 工具箱 · 系统级模拟来电"); } catch (Throwable ignored) {}
+        }
+        if (withIcon) {
+            try { b.setIcon(Icon.createWithResource(c, R.drawable.ic_launcher)); } catch (Throwable ignored) {}
+        }
+        return b.build();
     }
+
+    /**
+     * 注册（或修正）一个通话账号；能力不对或认领 tel: 就重建，避免抢拨号。
+     * 返回 null 表示成功，否则返回系统抛出的完整异常文本（不再吞掉）。
+     */
+    private static String registerAccount(Context c, TelecomManager tm, PhoneAccountHandle h,
+                                          int capabilities, boolean withIcon, boolean withDesc) {
+        try {
+            PhoneAccount existing = safeGet(tm, h);
+            if (existing != null
+                    && (existing.getCapabilities() & capabilities) == capabilities
+                    && !claimsTel(existing)) {
+                return null;
+            }
+            if (existing != null) {
+                try { tm.unregisterPhoneAccount(h); } catch (Throwable ignored) {}
+            }
+            tm.registerPhoneAccount(buildAccount(c, h, capabilities, withIcon, withDesc));
+            return null;
+        } catch (Throwable t) {
+            return describe(t);
+        }
+    }
+
+    /** 列表里的可见账号（CAPABILITY_CALL_PROVIDER）是否真的注册成功 */
+    public static volatile boolean listAccountOk = false;
 
     /**
      * 注册系统通话账号。
@@ -116,15 +142,38 @@ public class SimCallConnectionService extends ConnectionService {
                 lastError = "系统没有 Telecom 服务";
                 return false;
             }
-            lastError = "";
-            registerAccount(c, tm, handle(c), PhoneAccount.CAPABILITY_CALL_PROVIDER);
-            try {
-                registerAccount(c, tm, handleSelfManaged(c), PhoneAccount.CAPABILITY_SELF_MANAGED);
-            } catch (Throwable ignored) {
-                // 兜底账号失败不影响主账号，来电时还会再试一次
+            // 1) 标准写法：CALL_PROVIDER + 图标 + 短描述（正常机型走这条，会进系统「通话账户」列表）
+            String listErr = registerAccount(c, tm, handle(c),
+                    PhoneAccount.CAPABILITY_CALL_PROVIDER, true, true);
+            // 2) 去掉图标重试：adaptive icon 是部分 ROM 抛 IllegalArgumentException 的常见原因
+            if (listErr != null) {
+                listErr = registerAccount(c, tm, handle(c),
+                        PhoneAccount.CAPABILITY_CALL_PROVIDER, false, true);
             }
-            return true;
+            // 3) 连短描述一起去掉，最简形态（只有 label + 能力 + 自定义 scheme）
+            if (listErr != null) {
+                listErr = registerAccount(c, tm, handle(c),
+                        PhoneAccount.CAPABILITY_CALL_PROVIDER, false, false);
+            }
+            listAccountOk = listErr == null;
+
+            // 4) 兜底自管账号：按 Android 设计不进列表，但保证不管主账号怎样都能响铃
+            String smErr = registerAccount(c, tm, handleSelfManaged(c),
+                    PhoneAccount.CAPABILITY_SELF_MANAGED, false, true);
+            if (smErr != null) {
+                smErr = registerAccount(c, tm, handleSelfManaged(c),
+                        PhoneAccount.CAPABILITY_SELF_MANAGED, false, false);
+            }
+
+            if (listAccountOk) {
+                lastError = "";
+                return true;
+            }
+            lastError = "列表账号被系统拒绝（" + listErr + "）"
+                    + (smErr == null ? "；已启用不进列表的兜底通道，模拟来电照样能响" : "");
+            return smErr == null;
         } catch (Throwable t) {
+            listAccountOk = false;
             lastError = "注册失败 · " + describe(t);
             return false;
         }
@@ -186,7 +235,8 @@ public class SimCallConnectionService extends ConnectionService {
         }
         // 账号没启用 / 没给 CALL_PHONE / ROM 拦截，换自管账号再试一次
         try {
-            registerAccount(c, tm, handleSelfManaged(c), PhoneAccount.CAPABILITY_SELF_MANAGED);
+            registerAccount(c, tm, handleSelfManaged(c),
+                    PhoneAccount.CAPABILITY_SELF_MANAGED, false, true);
             tm.addNewIncomingCall(handleSelfManaged(c), extras);
             lastError = "";
             return true;
