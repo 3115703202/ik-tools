@@ -352,7 +352,16 @@ private fun HeroCard(onClick: () -> Unit) {
                 .align(Alignment.BottomStart)
                 .padding(18.dp)
         ) {
-            Text(trf("{n} 项工具 · 全部能用", ToolRepo.all.size),
+            // v5.5.105：数字从 0 滚到真实值（React Bits CountUp 那一下），文案仍走 trf 词典
+            val entered = rememberEntered()
+            val shownCount by androidx.compose.animation.core.animateIntAsState(
+                targetValue = if (entered) ToolRepo.all.size else 0,
+                animationSpec = androidx.compose.animation.core.tween(
+                    900, 140, easing = androidx.compose.animation.core.FastOutSlowInEasing
+                ),
+                label = "heroCount"
+            )
+            Text(trf("{n} 项工具 · 全部能用", shownCount),
                 color = Color.White,
                 fontSize = Tok.fsTitle,
                 fontWeight = FontWeight.Bold

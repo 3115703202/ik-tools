@@ -1,10 +1,15 @@
 package com.roomarchive.server.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -14,9 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -30,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
+import kotlinx.coroutines.launch
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -139,10 +149,31 @@ fun GlassCard(
     } else base
 
     val seed = remember { (0..11).random() }
-    Box(clickMod) {
+    // v5.5.105：参考 React Bits 的 SpotlightCard / SplashCursor —— 按下处亮一团冷白光，
+    // 松手走两圈水波。位置只观察不消费，clickable 照常触发。
+    val scope = rememberCoroutineScope()
+    var pressPos by remember { mutableStateOf(Offset.Unspecified) }
+    val spot = remember { Animatable(0f) }
+    val ripple = remember { Animatable(1f) }
+    val touch = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            pressPos = down.position
+            scope.launch { spot.animateTo(1f, tween(110)) }
+            waitForUpOrCancellation()
+            scope.launch {
+                spot.animateTo(0f, tween(240))
+                ripple.snapTo(0f)
+                ripple.animateTo(1f, tween(680, easing = LinearOutSlowInEasing))
+            }
+        }
+    }
+    Box(clickMod.then(touch)) {
         // 流体层在底色之上、文字之下；按下时加亮一点
         if (fluid) FluidLayer(seed = seed, dark = Tok.dark, intensity = if (pressed) 1.18f else 1f)
+        SpotlightLayer(center = pressPos, alpha = spot.value)
         Box(Modifier.padding(padding)) { content() }
+        RippleLayer(center = pressPos, t = ripple.value)
     }
 }
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -93,5 +94,52 @@ fun BoxScope.FluidLayer(seed: Int, dark: Boolean, intensity: Float = 1f) {
     val t = FluidClock.phase.floatValue
     Canvas(Modifier.matchParentSize()) {
         drawFluidGlass(seed, if (FluidClock.enabled) t else 0.35f, dark, intensity)
+    }
+}
+
+/**
+ * 触点高光（参照 React Bits 的 SpotlightCard）：手指按在哪，哪里亮一团冷白光，
+ * 松开 240ms 内淡掉。位置来自 GlassCard 的 pointerInput。
+ */
+@Composable
+fun BoxScope.SpotlightLayer(center: Offset, alpha: Float) {
+    if (alpha <= 0.01f || center == Offset.Unspecified) return
+    Canvas(Modifier.matchParentSize()) {
+        val r = 240.dp.toPx()
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.26f * alpha),
+                    Color(0xFF8FD9FF).copy(alpha = 0.12f * alpha),
+                    Color.Transparent
+                ),
+                center = center,
+                radius = r
+            ),
+            radius = r,
+            center = center
+        )
+    }
+}
+
+/**
+ * 点击水波（参照 SplashCursor）：松手时从触点往外走两圈细光环，680ms 走完，
+ * 只画描边不填充，压在内容之上，不挡点击。
+ */
+@Composable
+fun BoxScope.RippleLayer(center: Offset, t: Float) {
+    if (t >= 1f || center == Offset.Unspecified) return
+    Canvas(Modifier.matchParentSize()) {
+        for (i in 0..1) {
+            val p = t - i * 0.16f
+            if (p <= 0f || p >= 1f) continue
+            val r = size.minDimension * 0.52f * p
+            drawCircle(
+                color = Color.White.copy(alpha = 0.30f * (1f - p)),
+                radius = r,
+                center = center,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(1.6.dp.toPx())
+            )
+        }
     }
 }
