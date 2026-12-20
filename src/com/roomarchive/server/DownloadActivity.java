@@ -184,6 +184,24 @@ public class DownloadActivity extends BaseActivity {
         });
         listRoot.addView(kernelChip);
 
+        // 智能分片：按文件大小自动定分片粒度，小包也能切够片把并发喂满
+        final TextView smartChip = new TextView(this);
+        smartChip.setTextSize(12);
+        smartChip.setTextColor(Tools.accentColor(this));
+        smartChip.setPadding(0, 0, 0, dp(10));
+        final Runnable paintSmart = () -> smartChip.setText(
+                "智能分片：" + (DownloadTuning.isSmart(this) ? "开（按大小自动定分片）" : "关（固定 4MB）")
+                        + "（点一下切换，仅影响新任务）");
+        paintSmart.run();
+        smartChip.setOnClickListener(v -> {
+            DownloadTuning.setSmart(this, !DownloadTuning.isSmart(this));
+            paintSmart.run();
+            Toast.makeText(this, DownloadTuning.isSmart(this)
+                    ? "已开智能分片：8MB 以下切 1MB、64MB 以下切 2MB，片数够才能喂满线程"
+                    : "已关智能分片：所有文件固定 4MB 一片", Toast.LENGTH_SHORT).show();
+        });
+        listRoot.addView(smartChip);
+
         section("插件与更新");
         listRoot.addView(smallAction("打开插件中心 · 管理全部扩展包", () -> {
             try { startActivity(new Intent(this, PluginCenterActivity.class)); }

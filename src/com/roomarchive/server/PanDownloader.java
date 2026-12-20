@@ -529,14 +529,23 @@ public class PanDownloader {
         File mapFile = store.get(id).map();
         File dir = part.getParentFile();
         if (dir != null && !dir.exists()) dir.mkdirs();
+        boolean smart = DownloadTuning.isSmart(ctx);
         long chunkTmp = src.chunkSize > 0 ? src.chunkSize : DownloadTuning.DEF_CHUNK;
+        // 只在分片还没定过的任务上自动挑粒度；续传必须沿用原来那套分片，否则位图对不上会白下
+        if (smart && total > 0 && src.chunkSize <= 0) chunkTmp = DownloadTuning.smartChunk(total);
         if (chunkTmp < 1024L * 1024L) chunkTmp = 1024L * 1024L;
         final long chunk = chunkTmp;
-        int max = maxConn(src, platform, src.kernel);
+        int maxTry = maxConn(src, platform, src.kernel);
+        if (smart && total > 0) maxTry = DownloadTuning.smartConn(total, chunk, maxTry);
+        final int max = maxTry;
         if (max <= 1) {
             single(ctx, h, l, store, id, gen, src, total, platform);
             return;
         }
+        // 把真正生效的分片/线程数写回任务，列表里显示的就是实话
+        src.chunkSize = chunk;
+        src.connections = max;
+        try { store.updateSource(id, src); } catch (Throwable ignored) {}
         if (!part.exists() || part.length() != total) {
             RandomAccessFile rf = new RandomAccessFile(part, "rw");
             try { rf.setLength(total); } finally { rf.close(); }
@@ -579,6 +588,8 @@ public class PanDownloader {
         AtomicInteger workers = new AtomicInteger();
         AtomicInteger noGain = new AtomicInteger();
         AtomicBoolean growStopped = new AtomicBoolean(false);
+        final AtomicInteger chunkFails = new AtomicInteger();
+        final int failCap = Math.max(8, chunks / 4);
         final double[] bestMbps = {0};
         final long[] lastBytes = {already};
         final int[] rampTicks = {0};
@@ -600,6 +611,14 @@ public class PanDownloader {
                     if (lease == null) throw new PauseSignal();
                     try {
                         downloadChunk(ctx, src, part, h, window, platform, from, to);
+                    } catch (RefreshSignal | PauseSignal | RetrySignal e) {
+                        throw e;
+                    } catch (Exception e) {
+                        // 一片卡死不连累整个任务：放回队列让别的线程再试，失败太多次才认账
+                        if (chunkFails.incrementAndGet() > failCap) throw e;
+                        queue.add(idx);
+                        sleep(h, 2);
+                        continue;
                     } finally {
                         lease.close();
                     }
@@ -728,13 +747,15 @@ public class PanDownloader {
                                       long start, long end) throws Exception {
         Exception last = null;
         RetrySignal rateLimited = null;
+        // 断点接在分片内部：中途断了就从断的地方接着要，而不是把整片重拉一遍
+        long pos = start;
         for (int attempt = 0; attempt < 4; attempt++) {
             if (h.stopped()) throw new PauseSignal();
             DownloadBudget.Lease lease = DownloadBudget.get().acquire(platform, window, h);
             if (lease == null) throw new PauseSignal();
             HttpURLConnection c = null;
             try {
-                c = open(ctx, src, start, end);
+                c = open(ctx, src, pos, end);
                 c.connect();
                 int code = c.getResponseCode();
                 if (code == 401 || code == 403 || code == 410) throw new RefreshSignal();
@@ -749,14 +770,12 @@ public class PanDownloader {
                     sleep(h, wait > 0 ? Math.min(30, wait) : backoffSeconds(attempt + 1));
                     continue;
                 }
-                if (code != 206 && !(code == 200 && start == 0))
+                if (code != 206 && !(code == 200 && pos == 0))
                     throw new Exception("分片 HTTP " + code);
-                long expected = end - start + 1;
                 InputStream in = c.getInputStream();
                 RandomAccessFile f = new RandomAccessFile(part, "rw");
                 FileChannel ch = f.getChannel();
                 byte[] buf = new byte[64 * 1024];
-                long pos = start;
                 int r;
                 try {
                     while ((r = in.read(buf)) > 0) {
@@ -769,12 +788,13 @@ public class PanDownloader {
                     try { f.close(); } catch (Throwable ignored) {}
                     try { in.close(); } catch (Throwable ignored) {}
                 }
-                if (pos - start < expected) throw new Exception("分片长度不足");
-                return;
+                if (pos >= end + 1) return;
+                throw new Exception("分片长度不足");
             } catch (RefreshSignal | PauseSignal e) {
                 throw e;
             } catch (Exception e) {
                 last = e;
+                // 卡住/超时：已经落盘的部分保留，退避一下从 pos 接着要
                 if (attempt < 3) sleep(h, backoffSeconds(attempt + 1));
             } finally {
                 if (c != null) {
@@ -808,7 +828,8 @@ public class PanDownloader {
         String url = src.url.replace(" ", "%20");
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(20000);
-        c.setReadTimeout(45000);
+        // 分段请求自带断点，卡住就早点重连把这段接上；单连接整条流不能随便掐，给足 45 秒
+        c.setReadTimeout(end >= 0 ? 18000 : 45000);
         c.setRequestMethod("GET");
         c.setInstanceFollowRedirects(true);
         c.setRequestProperty("User-Agent", UA);
