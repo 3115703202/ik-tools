@@ -656,6 +656,13 @@ public class Tools {
                      : new int[]{0x5CFFFFFF, 0x2BFFFFFF});
         base.setCornerRadius(r);
 
+        // 1.1 v5.5.104 流体色团：青绿 → 蓝紫的斜向染色，和 Compose 侧 FluidLayer 同色系
+        GradientDrawable fluid = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                dark ? new int[]{0x4D22E3C3, 0x3322D3EE, 0x3D8B5CF6, 0x00000000}
+                     : new int[]{0x2422C7B0, 0x1E3B82F6, 0x1EA78BFA, 0x00000000});
+        fluid.setCornerRadius(r);
+
         // 2. 中部玻璃反光带
         GradientDrawable midGlow = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
@@ -696,7 +703,7 @@ public class Tools {
         outer.setCornerRadius(r);
 
         return new android.graphics.drawable.LayerDrawable(
-                new android.graphics.drawable.Drawable[]{base, midGlow, topGlow, bottomShade, stroke, innerEdge});
+                new android.graphics.drawable.Drawable[]{base, fluid, midGlow, topGlow, bottomShade, stroke, innerEdge});
     }
 
     /** 玻璃搜索栏：半透明白底 + 大圆角 + 细白描边（顶部搜索框） */

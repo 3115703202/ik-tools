@@ -30,9 +30,9 @@ object Tok {
 
     // 背景（深色夜晚 / 浅色雾蓝）
     // v5.5.103：浅色底不再接近纯白，否则玻璃卡叠上去只能变成一块灰白，看不出通透。
-    val bgTop: Color get() = if (dark) Color(0xFF0B1222) else Color(0xFFD5E4F8)
-    val bgMid: Color get() = if (dark) Color(0xFF070B14) else Color(0xFFE6F0FC)
-    val bgBottom: Color get() = if (dark) Color(0xFF04050A) else Color(0xFFF6FAFF)
+    val bgTop: Color get() = if (dark) Color(0xFF060A11) else Color(0xFFD5E4F8)
+    val bgMid: Color get() = if (dark) Color(0xFF04060B) else Color(0xFFE6F0FC)
+    val bgBottom: Color get() = if (dark) Color(0xFF020306) else Color(0xFFF6FAFF)
 
     // 玻璃 / 卡片
     val glass: Color get() = if (dark) Color(0x1FFFFFFF) else Color(0x1F2F6BFF)
