@@ -65,6 +65,20 @@ public class RemoteControlActivity extends BaseActivity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
 
+    /** 画面双指缩放 / 平移：只动显示层，注入坐标照旧走反变换，点哪还是哪。 */
+    private float viewS = 1f, viewTx = 0f, viewTy = 0f;
+    private boolean pinching = false;
+    private float pinchD0 = 1f, pinchS0 = 1f, pinchTx0 = 0f, pinchTy0 = 0f, pinchMX0 = 0f, pinchMY0 = 0f;
+
+    /** 顶部设备状态条：电量 / 温度 / 内存 / 存储，12 秒刷一次。 */
+    private TextView statusTv;
+    private final Runnable statusTick = new Runnable() {
+        @Override public void run() {
+            refreshStatus();
+            ui.postDelayed(this, 12000);
+        }
+    };
+
     private EditText hostIn, portIn;
     private LinearLayout connectCard, tipRowView;
     private int mode = 0;
@@ -290,6 +304,21 @@ public class RemoteControlActivity extends BaseActivity {
         FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(-2, -2);
         flp.gravity = Gravity.TOP | Gravity.END;
         screenBox.addView(fpsTv, flp);
+
+        statusTv = new TextView(this);
+        statusTv.setTextSize(10);
+        statusTv.setTextColor(0xCCEAF1FB);
+        statusTv.setPadding(dp(8), dp(5), dp(8), dp(5));
+        GradientDrawable stBg = new GradientDrawable();
+        stBg.setColor(0x7705070A);
+        stBg.setCornerRadius(dp(9));
+        statusTv.setBackground(stBg);
+        statusTv.setVisibility(View.GONE);
+        FrameLayout.LayoutParams stlp = new FrameLayout.LayoutParams(-2, -2);
+        stlp.gravity = Gravity.TOP | Gravity.START;
+        stlp.setMargins(dp(8), dp(8), 0, 0);
+        screenBox.addView(statusTv, stlp);
+
         attachTouch();
         root.addView(screenBox, new LinearLayout.LayoutParams(-1, 0, 1f));
 
@@ -318,8 +347,8 @@ public class RemoteControlActivity extends BaseActivity {
         scriptBtn.setOnClickListener(v -> showScriptMenu());
         TextView inputBtn = pillBtn("输入", 0x3322D3EE);
         inputBtn.setOnClickListener(v -> showInputDialog());
-        TextView qBtn = pillBtn("画质", 0x3310B981);
-        qBtn.setOnClickListener(v -> showQuality());
+        TextView qBtn = pillBtn("快捷", 0x3310B981);
+        qBtn.setOnClickListener(v -> showQuickMenu());
         TextView moreBtn = pillBtn("工具台", 0x33F472B6);
         moreBtn.setOnClickListener(v -> showToolbox());
         recordTv = pillBtn("● 录制", 0x33EF4444);
@@ -395,6 +424,7 @@ public class RemoteControlActivity extends BaseActivity {
                 overlayTv.setText("正在取第一帧…");
                 startMirror();
                 queryDevice();
+                startStatus();
                 openInputChannel(hostIn.getText().toString().trim(), fport);
             } else if ("auth".equals(state)) {
                 setState("待授权", 0x33F59E0B);
@@ -451,6 +481,8 @@ public class RemoteControlActivity extends BaseActivity {
         overlayTv.setVisibility(View.VISIBLE);
         if (surfaceView != null) surfaceView.setVisibility(View.GONE);
         fpsTv.setText("");
+        stopStatus();
+        resetView();
         stopMirror();
         inputAdb.close();
         adb.close();
@@ -555,6 +587,8 @@ public class RemoteControlActivity extends BaseActivity {
     private void startMirror() {
         if (mirroring) return;
         if (!adb.isReady()) return;
+        // 换画面层（串流 ↔ 截图）先把缩放复位，免得上一次的变换留在新层上
+        viewS = 1f; viewTx = 0f; viewTy = 0f;
         mirroring = true;
         frames = 0;
         fpsT0 = System.currentTimeMillis();
@@ -788,6 +822,7 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void stopMirror() {
+        viewS = 1f; viewTx = 0f; viewTy = 0f;
         mirroring = false;
         streaming = false;
         streamFirstFrame = false;
@@ -798,6 +833,7 @@ public class RemoteControlActivity extends BaseActivity {
             screenView.setImageDrawable(null);
             fpsTv.setText("");
             overlayTv.setVisibility(View.VISIBLE);
+            applyViewTransform();
         });
     }
 
@@ -860,11 +896,53 @@ public class RemoteControlActivity extends BaseActivity {
                     downX = e.getX(); downY = e.getY(); downT = System.currentTimeMillis();
                     return true;
                 case MotionEvent.ACTION_CANCEL:
-                case MotionEvent.ACTION_POINTER_DOWN:
-                    // 手势被父容器接管 / 第二根手指按下：复位按下点，避免下一次点击按旧坐标算位移
+                    // 手势被父容器接管：复位按下点，避免下一次点击按旧坐标算位移
+                    pinching = false;
                     downX = -1; downY = -1; downT = 0;
                     return true;
+                case MotionEvent.ACTION_POINTER_DOWN: {
+                    downX = -1; downY = -1; downT = 0;
+                    if (e.getPointerCount() >= 2) {
+                        View layer = mirrorLayer();
+                        if (layer != null) {
+                            pinching = true;
+                            pinchD0 = Math.max(1f, pointerDist(e));
+                            pinchMX0 = (e.getX(0) + e.getX(1)) / 2f;
+                            pinchMY0 = (e.getY(0) + e.getY(1)) / 2f;
+                            pinchS0 = viewS; pinchTx0 = viewTx; pinchTy0 = viewTy;
+                        }
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_MOVE: {
+                    if (!pinching || e.getPointerCount() < 2) return true;
+                    View layer = mirrorLayer();
+                    if (layer == null) { pinching = false; return true; }
+                    float d = Math.max(1f, pointerDist(e));
+                    float mx = (e.getX(0) + e.getX(1)) / 2f;
+                    float my = (e.getY(0) + e.getY(1)) / 2f;
+                    float ns = Math.max(1f, Math.min(4f, pinchS0 * d / pinchD0));
+                    // 以按下时的中点为锚：那一点在图上原地不动，两指再带着走
+                    float left = layer.getLeft(), top = layer.getTop();
+                    float px = layer.getWidth() / 2f, py = layer.getHeight() / 2f;
+                    float ux = px + (pinchMX0 - left - pinchTx0 - px) / pinchS0;
+                    float uy = py + (pinchMY0 - top - pinchTy0 - py) / pinchS0;
+                    viewS = ns;
+                    viewTx = mx - left - px - ns * (ux - px);
+                    viewTy = my - top - py - ns * (uy - py);
+                    clampViewPan();
+                    applyViewTransform();
+                    return true;
+                }
+                case MotionEvent.ACTION_POINTER_UP: {
+                    if (e.getPointerCount() <= 2) {
+                        pinching = false;
+                        downX = -1; downY = -1; downT = 0;
+                    }
+                    return true;
+                }
                 case MotionEvent.ACTION_UP: {
+                    if (pinching) { pinching = false; return true; }
                     if (downX < 0 || downT <= 0) return true;
                     float ux = e.getX(), uy = e.getY();
                     long dt = System.currentTimeMillis() - downT;
@@ -876,7 +954,10 @@ public class RemoteControlActivity extends BaseActivity {
                     }
                     int[] a = mapToDevice(downX, downY);
                     int[] b2 = mapToDevice(ux, uy);
-                    if (a == null || b2 == null) { toast("还没画面"); return true; }
+                    if (a == null || b2 == null) {
+                        if (lastBmp == null && !streaming) toast("还没画面");
+                        return true;
+                    }
                     float dist = (float) Math.hypot(ux - downX, uy - downY);
                     if (dist < dp(9)) {
                         flashAt(ux, uy);
@@ -894,6 +975,167 @@ public class RemoteControlActivity extends BaseActivity {
             }
             return true;
         });
+    }
+
+    private float pointerDist(MotionEvent e) {
+        if (e.getPointerCount() < 2) return 1f;
+        return (float) Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1));
+    }
+
+    /** 当前画面层：串流时是 SurfaceView，截图时是 ImageView。 */
+    private View mirrorLayer() {
+        if (streaming && surfaceView != null) return surfaceView;
+        return screenView;
+    }
+
+    /** 屏幕坐标 → 未缩放时的画面层坐标。没缩放时原样返回。 */
+    private float[] unmapBox(float vx, float vy) {
+        if (viewS == 1f && viewTx == 0f && viewTy == 0f) return new float[]{vx, vy};
+        View v = mirrorLayer();
+        if (v == null) return new float[]{vx, vy};
+        float left = v.getLeft(), top = v.getTop();
+        float px = v.getWidth() / 2f, py = v.getHeight() / 2f;
+        float ux = px + (vx - left - viewTx - px) / viewS;
+        float uy = py + (vy - top - viewTy - py) / viewS;
+        return new float[]{left + ux, top + uy};
+    }
+
+    private void applyViewTransform() {
+        View v = mirrorLayer();
+        if (v == null) return;
+        v.setPivotX(v.getWidth() / 2f);
+        v.setPivotY(v.getHeight() / 2f);
+        v.setScaleX(viewS);
+        v.setScaleY(viewS);
+        v.setTranslationX(viewTx);
+        v.setTranslationY(viewTy);
+    }
+
+    /** 放大后别把画面拖出框：边缘停在框边就停手。 */
+    private void clampViewPan() {
+        View v = mirrorLayer();
+        if (v == null || screenBox == null) return;
+        float bw = screenBox.getWidth(), bh = screenBox.getHeight();
+        float w = v.getWidth(), h = v.getHeight();
+        if (bw <= 0 || bh <= 0 || w <= 0 || h <= 0) return;
+        float left = v.getLeft(), top = v.getTop();
+        float minX = bw - left - w * (1 + viewS) / 2f, maxX = (viewS - 1) * w / 2f - left;
+        float minY = bh - top - h * (1 + viewS) / 2f, maxY = (viewS - 1) * h / 2f - top;
+        viewTx = minX > maxX ? 0f : Math.max(minX, Math.min(maxX, viewTx));
+        viewTy = minY > maxY ? 0f : Math.max(minY, Math.min(maxY, viewTy));
+    }
+
+    private void resetView() {
+        viewS = 1f;
+        viewTx = 0f;
+        viewTy = 0f;
+        applyViewTransform();
+        toast("画面已复位 1×");
+    }
+
+    // ================= 设备状态条 =================
+
+    private void startStatus() {
+        ui.removeCallbacks(statusTick);
+        ui.post(statusTick);
+    }
+
+    private void stopStatus() {
+        ui.removeCallbacks(statusTick);
+        if (statusTv != null) statusTv.setVisibility(View.GONE);
+    }
+
+    private void refreshStatus() {
+        if (statusTv == null) return;
+        if (!adb.isReady()) { statusTv.setVisibility(View.GONE); return; }
+        worker.submit(() -> {
+            final RemoteStatus.Info inf = RemoteStatus.read(adb);
+            ui.post(() -> {
+                if (statusTv == null) return;
+                String s = inf.line();
+                if (s.isEmpty()) { statusTv.setVisibility(View.GONE); return; }
+                statusTv.setText(s);
+                statusTv.setVisibility(View.VISIBLE);
+            });
+        });
+    }
+
+    // ================= 快捷指令面板 =================
+
+    private void showQuickMenu() {
+        final String[] items = {
+                "锁屏 / 唤醒（电源键）", "回桌面", "返回键", "最近任务",
+                "截屏（存到对方 /sdcard）", "音量 +", "音量 -", "静音切换",
+                "亮度 30%", "亮度 70%", "亮度 100%", "自动旋转 开/关",
+                "把本机剪贴板打进对方", "画面复位 1×", "画质设置"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("快捷指令")
+                .setItems(items, (d, w) -> {
+                    switch (w) {
+                        case 0: keyAsync(26); break;
+                        case 1: keyAsync(3); break;
+                        case 2: keyAsync(4); break;
+                        case 3: keyAsync(187); break;
+                        case 4: quickScreenshot(); break;
+                        case 5: keyAsync(24); break;
+                        case 6: keyAsync(25); break;
+                        case 7: keyAsync(164); break;
+                        case 8: setBrightness(76); break;
+                        case 9: setBrightness(178); break;
+                        case 10: setBrightness(255); break;
+                        case 11: toggleAutoRotate(); break;
+                        case 12: pasteClipboardToDevice(); break;
+                        case 13: resetView(); break;
+                        case 14: showQuality(); break;
+                    }
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    private void setBrightness(int v) {
+        // 先切手动亮度，否则自动亮度会立刻把值改回去
+        sendInput("settings put system screen_brightness_mode 0; settings put system screen_brightness " + v);
+        toast("亮度已设为 " + Math.round(v * 100f / 255f) + "%");
+    }
+
+    private void toggleAutoRotate() {
+        worker.submit(() -> {
+            String cur = adb.exec("settings get system accelerometer_rotation", 6000);
+            String nv = "1".equals(cur == null ? "" : cur.trim()) ? "0" : "1";
+            adb.exec("settings put system accelerometer_rotation " + nv, 6000);
+            toast("自动旋转：" + ("1".equals(nv) ? "开" : "关"));
+        });
+    }
+
+    private void quickScreenshot() {
+        final String p = "/sdcard/ik_shot_" + (System.currentTimeMillis() / 1000L) + ".png";
+        worker.submit(() -> {
+            adb.exec("screencap -p " + p, 20000);
+            String ls = adb.exec("ls -l " + p, 8000);
+            boolean ok = ls != null && ls.contains(p);
+            toast(ok ? "截屏已存：" + p : "截屏失败，被控端可能没写权限");
+        });
+    }
+
+    private void pasteClipboardToDevice() {
+        try {
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            CharSequence cs = cm == null ? null : cm.getText();
+            String s = cs == null ? "" : cs.toString().trim();
+            if (s.isEmpty()) { toast("本机剪贴板是空的"); return; }
+            boolean cut = s.length() > 900;
+            if (cut) s = s.substring(0, 900);
+            final String txt = s.replace("'", "").replace("\"", "").replace(" ", "%s");
+            sendInput("input text '" + txt + "'");
+            if (recording) addEvent("text", 0, 0, 0, 0, 0, s);
+            toast((cut ? "太长，只发前 900 字" : "已发 " + s.length() + " 个字符")
+                    + "（中文请用对方输入法粘贴）");
+        } catch (Throwable t) {
+            toast("剪贴板读不到：" + t.getMessage());
+        }
     }
 
     /** 点下去的地方闪一下，手上反馈不用等画面回来。 */
@@ -916,6 +1158,9 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private int[] mapToDevice(float vx, float vy) {
+        float[] uv = unmapBox(vx, vy);
+        vx = uv[0];
+        vy = uv[1];
         int tw = devW > 0 ? devW : vidW, th = devH > 0 ? devH : vidH;
         if (tw <= 0 || th <= 0) return null;
         if (streaming && surfaceView != null && vidW > 0) {
@@ -3520,6 +3765,7 @@ public class RemoteControlActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        stopStatus();
         try { ui.removeCallbacksAndMessages(null); } catch (Throwable ignored) {}
         playing = false;
         recording = false;

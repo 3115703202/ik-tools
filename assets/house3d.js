@@ -1749,62 +1749,120 @@
     }
     return a.join(';');
   }
+  // ---------------- 路线搜索（Worker + 二叉堆） ----------------
+  // 纯图算法：输入节点数 n、扁平边表 e=[a,b,c,...]、起点集、目标点，输出最短代价与前驱。
+  // 主线程直接调用同一份函数，WebView 支持 Worker 时丢到 Blob Worker 里跑，避免大基地算路线卡 UI。
+  var ROUTE_DIJ = function (m) {
+    var n = m.n, E = m.e, S = m.starts, G = m.goal;
+    var cost = new Float64Array(n), prev = new Int32Array(n), i;
+    for (i = 0; i < n; i++) { cost[i] = Infinity; prev[i] = -1; }
+    var head = new Int32Array(n);
+    for (i = 0; i < n; i++) head[i] = -1;
+    var ec = (E.length / 3) | 0, to = new Int32Array(ec), nxt = new Int32Array(ec), w = new Float64Array(ec);
+    for (i = 0; i < ec; i++) {
+      var a = E[i * 3], b = E[i * 3 + 1];
+      to[i] = b; w[i] = E[i * 3 + 2]; nxt[i] = head[a]; head[a] = i;
+    }
+    var heapI = [], heapC = [];
+    function hpush(idx, c) {
+      var k = heapI.length;
+      heapI.push(idx); heapC.push(c);
+      while (k > 0) {
+        var p = (k - 1) >> 1;
+        if (heapC[p] <= heapC[k]) break;
+        var ti = heapI[p], tc = heapC[p];
+        heapI[p] = heapI[k]; heapC[p] = heapC[k]; heapI[k] = ti; heapC[k] = tc;
+        k = p;
+      }
+    }
+    function hpop() {
+      if (!heapI.length) return -1;
+      var top = heapI[0], li = heapI.length - 1;
+      heapI[0] = heapI[li]; heapC[0] = heapC[li];
+      heapI.pop(); heapC.pop();
+      var k = 0, len = heapI.length;
+      for (;;) {
+        var l = k * 2 + 1, r = l + 1, s = k;
+        if (l < len && heapC[l] < heapC[s]) s = l;
+        if (r < len && heapC[r] < heapC[s]) s = r;
+        if (s === k) break;
+        var ti = heapI[s], tc = heapC[s];
+        heapI[s] = heapI[k]; heapC[s] = heapC[k]; heapI[k] = ti; heapC[k] = tc;
+        k = s;
+      }
+      return top;
+    }
+    for (i = 0; i < S.length; i++) { var st = S[i]; if (cost[st] > 0) { cost[st] = 0; hpush(st, 0); } }
+    var done = new Uint8Array(n), guard = 0;
+    while (heapI.length && guard++ < n * 16) {
+      var cur = hpop();
+      if (cur < 0) break;
+      if (done[cur]) continue;
+      done[cur] = 1;
+      if (cur === G) break;
+      var base = cost[cur];
+      for (var e2 = head[cur]; e2 >= 0; e2 = nxt[e2]) {
+        var nb = to[e2];
+        if (done[nb]) continue;
+        var nc = base + w[e2];
+        if (nc < cost[nb]) { cost[nb] = nc; prev[nb] = cur; hpush(nb, nc); }
+      }
+    }
+    return { cost: Array.prototype.slice.call(cost), prev: Array.prototype.slice.call(prev) };
+  };
+  var ROUTE_DIJ_SRC = ROUTE_DIJ.toString();
+  var routeWorker = null, routeJob = 0;
+  (function bootRouteWorker() {
+    try {
+      if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') return;
+      var src = 'self.onmessage=function(ev){try{var f=(' + ROUTE_DIJ_SRC + ');var r=f(ev.data);self.postMessage(r);}catch(e){self.postMessage({err:String(e&&e.message||e)});}};';
+      var url = URL.createObjectURL(new Blob([src], { type: 'application/javascript' }));
+      routeWorker = new Worker(url);
+      routeWorker.onmessage = function (ev) {
+        var g = routeWorker._g, cb = routeWorker._cb, sig = routeWorker._sig;
+        routeWorker._g = null; routeWorker._cb = null;
+        if (!g || !cb) return;
+        var d = ev.data;
+        if (!d || d.err) { cb(null); return; }
+        try {
+          var rt = finishRoute(g, d);
+          _routeSig = sig; _routeCache = rt;
+          cb(rt);
+        } catch (e) { cb(null); }
+      };
+      routeWorker.onerror = function () { routeWorker = null; };
+    } catch (e) { routeWorker = null; }
+  })();
+
+  function packDij(g) { return { n: g.n, e: g.flat, starts: g.starts, goal: g.goal }; }
+
   function computeRoute() {
     var sig = baseSignature();
     if (sig === _routeSig && _routeCache !== '__none__') return _routeCache;
-    var rt = computeRouteRaw();
+    var g = buildRouteGraph();
+    if (!g) return null;
+    var rt = finishRoute(g, ROUTE_DIJ(packDij(g)));
     _routeSig = sig; _routeCache = rt;
     return rt;
   }
-
-  function blastCost(piece, byTime) {
-    if (!piece) return null;
-    var gi = piece.g < 0 ? 1 : piece.g;
-    var best = Infinity, bw = 'c4', bs = 0;
-    BLAST.forEach(function (k) {
-      var e = EXPL[k];
-      var dmg = e.dmg[gi] || 0.001;
-      var shots = Math.ceil(piece.hp / dmg);
-      var cost = (byTime === undefined ? raidMode === 'fast' : byTime) ? shots * e.sec : shots * e.sulfur;
-      if (cost < best) { best = cost; bw = k; bs = shots; }
-    });
-    return { sulfur: bs * EXPL[bw].sulfur, weapon: bw, shots: bs, sec: bs * EXPL[bw].sec };
-  }
-  function edgeInfo(a, b) {
-    var byTime = raidMode === 'fast';
-    var dx = b.x - a.x, dz = b.z - a.z;
-    if (dx === 0 && dz === 0) {
-      var up = b.l > a.l;
-      if (at(cellKey(a.x, a.z, a.l, 'stairs')) || at(cellKey(a.x, a.z, a.l, 'ramp'))) return { cost: 0, breaks: [] };
-      var ldr = at('ld:' + a.x + ',' + a.z + ',' + a.l + ',0') || at('ld:' + a.x + ',' + a.z + ',' + a.l + ',1') ||
-        at('ld:' + a.x + ',' + a.z + ',' + a.l + ',2') || at('ld:' + a.x + ',' + a.z + ',' + a.l + ',3');
-      if (ldr) return { cost: 0, breaks: [] };
-      var tgt = up ? (at(cellKey(b.x, b.z, b.l, 'floor')) || at(cellKey(b.x, b.z, b.l, 'roof')))
-                   : (at(cellKey(a.x, a.z, a.l, 'floor')) || at(cellKey(a.x, a.z, a.l, 'roof')));
-      if (!tgt) return { cost: 0, breaks: [] };
-      var bc = blastCost(tgt);
-      return { cost: byTime ? bc.sec : bc.sulfur, breaks: [{ key: tgt.key, piece: tgt, w: bc.weapon, shots: bc.shots, sulfur: bc.sulfur, sec: bc.sec }] };
+  // 异步版：能开 Worker 就丢后台，大基地点「最省路线」不再卡一下
+  function computeRouteAsync(cb) {
+    var sig = baseSignature();
+    if (sig === _routeSig && _routeCache !== '__none__') { cb(_routeCache); return; }
+    var g = buildRouteGraph();
+    if (!g) { cb(null); return; }
+    var job = ++routeJob;
+    if (routeWorker && g.n >= 500) {
+      routeWorker._g = g; routeWorker._cb = function (rt) { if (job === routeJob) cb(rt); }; routeWorker._sig = sig;
+      try { routeWorker.postMessage(packDij(g)); return; } catch (e) { routeWorker = null; }
     }
-    var sides = [];
-    if (dx === 1) sides = [[a.x, a.z, a.l, 1], [b.x, b.z, b.l, 3]];
-    else if (dx === -1) sides = [[a.x, a.z, a.l, 3], [b.x, b.z, b.l, 1]];
-    else if (dz === 1) sides = [[a.x, a.z, a.l, 2], [b.x, b.z, b.l, 0]];
-    else if (dz === -1) sides = [[a.x, a.z, a.l, 0], [b.x, b.z, b.l, 2]];
-    var total = 0, list = [];
-    sides.forEach(function (q) {
-      var dr = at(doorKey(q[0], q[1], q[2], q[3]));
-      var wl = at(wallKey(q[0], q[1], q[2], q[3]));
-      var p = dr || wl;                       // 有门扇先算门扇（门框只是洞）
-      if (!p) return;
-      if (p.kind === 'doorway' && !dr) return; // 纯门框可以走过去
-      var b2 = blastCost(p);
-      total += byTime ? b2.sec : b2.sulfur;
-      list.push({ key: p.key, piece: p, w: b2.weapon, shots: b2.shots, sulfur: b2.sulfur, sec: b2.sec });
-    });
-    return { cost: total, breaks: list };
+    var rt = finishRoute(g, ROUTE_DIJ(packDij(g)));
+    _routeSig = sig; _routeCache = rt;
+    cb(rt);
   }
-
-  function computeRouteRaw() {
+  // 兜底入口：老调用点仍可同步拿结果
+  // 把当前基地压成一张图（节点 + 边代价），搜索本身交给 ROUTE_DIJ
+  function buildRouteGraph() {
     var bp = state.pieces.filter(function (p) { return !isDeploy(p.kind); });
     if (!bp.length) { toast('先搭点东西'); return null; }
     var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9, maxL = 0;
@@ -1815,87 +1873,75 @@
     });
     minX -= 2; maxX += 2; minZ -= 2; maxZ += 2;
     var L0 = 0, L1 = maxL + 1;
-
-    // 目标：领地柜所在格，没有就取中心
     var tc = state.pieces.filter(function (p) { return p.kind === 'tc'; })[0];
-    var goal;
-    if (tc) goal = { x: tc.x, z: tc.z, l: tc.l };
-    else goal = { x: Math.round((minX + maxX) / 2), z: Math.round((minZ + maxZ) / 2), l: 0 };
+    var goal = tc ? { x: tc.x, z: tc.z, l: tc.l }
+                  : { x: Math.round((minX + maxX) / 2), z: Math.round((minZ + maxZ) / 2), l: 0 };
 
-    var nodes = [], map = {};
-    function nid(x, z, l) { return x + ',' + z + ',' + l; }
-    function nodeAt(x, z, l) {
-      var id = nid(x, z, l);
-      if (map[id]) return map[id];
-      var n = { x: x, z: z, l: l, id: id, cost: Infinity, prev: null, brk: null, done: false };
-      map[id] = n; nodes.push(n);
-      return n;
+    var nodes = [], map = {}, n = 0, x, z, l;
+    function idAt(px, pz, pl) {
+      var k = px + ',' + pz + ',' + pl;
+      var v = map[k];
+      if (v === undefined) { v = n++; map[k] = v; nodes.push({ x: px, z: pz, l: pl }); }
+      return v;
     }
-    // 起点：外圈一圈
-    for (var x = minX; x <= maxX; x++) {
-      for (var z = minZ; z <= maxZ; z++) {
-        if (x === minX || x === maxX || z === minZ || z === maxZ) {
-          for (var l = L0; l <= L1; l++) { var n0 = nodeAt(x, z, l); n0.cost = 0; }
-        }
-      }
+    for (x = minX; x <= maxX; x++) for (z = minZ; z <= maxZ; z++) for (l = L0; l <= L1; l++) idAt(x, z, l);
+    var starts = [];
+    for (x = minX; x <= maxX; x++) for (z = minZ; z <= maxZ; z++) {
+      if (x === minX || x === maxX || z === minZ || z === maxZ) for (l = L0; l <= L1; l++) starts.push(idAt(x, z, l));
     }
-    var goalNode = nodeAt(goal.x, goal.z, goal.l);
+    var goalI = idAt(goal.x, goal.z, goal.l);
 
-    var guard = 0;
-    while (guard++ < 20000) {
-      var cur = null;
-      for (var i = 0; i < nodes.length; i++) {
-        var nn = nodes[i];
-        if (!nn.done && nn.cost < Infinity) { if (!cur || nn.cost < cur.cost) cur = nn; }
-      }
-      if (!cur) break;
-      if (cur === goalNode) break;
-      cur.done = true;
-      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    var flat = [], brkOf = {}, dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    function link(a, b, ei) {
+      if (a === b || !ei) return;
+      flat.push(a, b, ei.cost);
+      if (ei.breaks && ei.breaks.length) brkOf[a + '>' + b] = ei.breaks;
+    }
+    for (var i = 0; i < nodes.length; i++) {
+      var cur = nodes[i];
       for (var d = 0; d < 4; d++) {
         var nx = cur.x + dirs[d][0], nz = cur.z + dirs[d][1];
         if (nx < minX || nx > maxX || nz < minZ || nz > maxZ) continue;
-        var nb = nodeAt(nx, nz, cur.l);
-        if (nb.done) continue;
-        var ei = edgeInfo(cur, nb);
-        if (cur.cost + ei.cost < nb.cost) {
-          nb.cost = cur.cost + ei.cost; nb.prev = cur; nb.brk = ei.breaks;
-        }
+        link(i, idAt(nx, nz, cur.l), edgeInfo(cur, { x: nx, z: nz, l: cur.l }));
       }
-      // 垂直：楼梯免费 / 破楼板
-      [-1, 1].forEach(function (dl) {
-        var nl = cur.l + dl;
-        if (nl < L0 || nl > L1) return;
-        var ladders = ['ld:' + cur.x + ',' + cur.z + ',' + cur.l + ',0', 'ld:' + cur.x + ',' + cur.z + ',' + cur.l + ',1',
-          'ld:' + cur.x + ',' + cur.z + ',' + cur.l + ',2', 'ld:' + cur.x + ',' + cur.z + ',' + cur.l + ',3'];
-        if (!at(cellKey(cur.x, cur.z, cur.l, 'stairs')) && !at(cellKey(cur.x, cur.z, cur.l, 'ramp')) &&
-          !ladders.some(function (k) { return at(k); }) &&
-          !at(cellKey(cur.x, cur.z, nl, 'floor')) && !at(cellKey(cur.x, cur.z, nl, 'roof'))) return;
-        var nv = nodeAt(cur.x, cur.z, nl);
-        if (nv.done) return;
-        var ei2 = edgeInfo(cur, nv);
-        if (cur.cost + ei2.cost < nv.cost) {
-          nv.cost = ei2.cost === 0 ? cur.cost : cur.cost + ei2.cost; nv.prev = cur; nv.brk = ei2.breaks;
-        }
-      });
+      (function (c, ci) {
+        [-1, 1].forEach(function (dl) {
+          var nl = c.l + dl;
+          if (nl < L0 || nl > L1) return;
+          var ladders = ['ld:' + c.x + ',' + c.z + ',' + c.l + ',0', 'ld:' + c.x + ',' + c.z + ',' + c.l + ',1',
+            'ld:' + c.x + ',' + c.z + ',' + c.l + ',2', 'ld:' + c.x + ',' + c.z + ',' + c.l + ',3'];
+          if (!at(cellKey(c.x, c.z, c.l, 'stairs')) && !at(cellKey(c.x, c.z, c.l, 'ramp')) &&
+            !ladders.some(function (k) { return at(k); }) &&
+            !at(cellKey(c.x, c.z, nl, 'floor')) && !at(cellKey(c.x, c.z, nl, 'roof'))) return;
+          link(ci, idAt(c.x, c.z, nl), edgeInfo(c, { x: c.x, z: c.z, l: nl }));
+        });
+      })(cur, i);
     }
+    return { n: n, nodes: nodes, flat: flat, brkOf: brkOf, starts: starts, goal: goalI, goalInfo: goal };
+  }
 
-    if (!goalNode || goalNode.cost === Infinity) return { ok: false, reason: '没找到能进去的路线（可能四周没有落脚点）' };
-
+  // 把搜索结果还原成路线 / 破拆清单
+  function finishRoute(g, res) {
+    var prev = res.prev, cost = res.cost, nodes = g.nodes, goalI = g.goal;
+    if (goalI < 0 || !isFinite(cost[goalI])) return { ok: false, reason: '没找到能进去的路线（可能四周没有落脚点）' };
+    var chain = [], i = goalI, guard = 0;
+    while (i >= 0 && guard++ < 200000) { chain.push(i); i = prev[i]; }
+    chain.reverse();
     var cells = [], seq = [], seen = {};
-    var walker = goalNode;
-    while (walker) {
-      cells.unshift({ x: walker.x, z: walker.z, l: walker.l });
-      if (walker.brk) walker.brk.forEach(function (b) { if (!seen[b.key]) { seen[b.key] = 1; seq.push(b); } });
-      walker = walker.prev;
-    }
-    seq.reverse();                                   // 从外面往里走遇到的顺序
-    seq.forEach(function (b, i) { b.order = i + 1; });
+    chain.forEach(function (idx, k) {
+      var nd = nodes[idx];
+      cells.push({ x: nd.x, z: nd.z, l: nd.l });
+      if (k > 0) {
+        var pb = g.brkOf[chain[k - 1] + '>' + idx];
+        if (pb) pb.forEach(function (b) { if (!seen[b.key]) { seen[b.key] = 1; seq.push(b); } });
+      }
+    });
+    seq.forEach(function (b, k) { b.order = k + 1; });
     var breaks = seq.slice().sort(function (a, b) { return b.sulfur - a.sulfur; });
     var sulfurSum = 0, secSum = 0;
     breaks.forEach(function (b) { sulfurSum += b.sulfur; secSum += (b.sec || 0); });
     secSum += Math.max(0, cells.length - 1) * 3 + 25;    // 走位 + 集合准备
-    return { ok: true, total: goalNode.cost, sulfur: sulfurSum, sec: secSum, cells: cells, breaks: breaks, seq: seq, goal: goal };
+    return { ok: true, total: cost[goalI], sulfur: sulfurSum, sec: secSum, cells: cells, breaks: breaks, seq: seq, goal: g.goalInfo };
   }
 
   function fmtT(sec) {
@@ -3009,12 +3055,17 @@
   function routeOn() {
     if (mode === 'walk') exitWalk();
     focusBase();
-    var rt = computeRoute();
-    if (!rt) return;
+    var sig = baseSignature();
+    if (sig === _routeSig && _routeCache !== '__none__') { applyRoute(_routeCache); return _routeCache; }
+    toast('正在算最省路线…');
+    computeRouteAsync(applyRoute);
+  }
+  function applyRoute(rt) {
+    if (!rt) { toast('这个基地算不出路线'); return; }
     drawRoute(rt);
     if (rt.ok) toast(rt.breaks.length ? '最省：' + rt.total.toLocaleString() + ' 硫 · 破 ' + rt.breaks.length + ' 块' : '不用炸，直接进去');
     else toast(rt.reason);
-    return rt;
+    markDirty();
   }
   function routeOff() { clearRouteVisual(); }
 
@@ -3076,7 +3127,7 @@
   }
 
   // ---------------- 第一人称漫游 ----------------
-  var walk = { on: false, x: 0, z: 0, l: 0, yaw: 0.6, pitch: -0.05, eye: 1.62, vx: 0, vz: 0, stick: { x: 0, y: 0 } };
+  var walk = { on: false, x: 0, z: 0, l: 0, yaw: 0.6, pitch: -0.05, eye: 1.62, vx: 0, vz: 0, h: 0, hInit: false, stick: { x: 0, y: 0 } };
   function wallRect(p) {
     var t = 0.2;
     if (p.d === 0) return { x0: p.x * CELL, x1: (p.x + 1) * CELL, z0: p.z * CELL - t, z1: p.z * CELL + t };
@@ -3105,6 +3156,17 @@
     if (at(cellKey(x, z, l, 'stairs'))) return l * H;
     return l * H + 0.02;
   }
+  // 连续地面高度：格心双线性插值 + 地形起伏叠加。
+  // 走路落脚面用它，室内外不再一格格跳变，出到外圈会顺着丘陵上下。
+  function groundSmoothAt(x, z, l) {
+    var cx = x / CELL - 0.5, cz = z / CELL - 0.5;
+    var x0 = Math.floor(cx), z0 = Math.floor(cz);
+    var fx = cx - x0, fz = cz - z0;
+    var h00 = floorTopAt(x0, z0, l), h10 = floorTopAt(x0 + 1, z0, l);
+    var h01 = floorTopAt(x0, z0 + 1, l), h11 = floorTopAt(x0 + 1, z0 + 1, l);
+    var a = h00 + (h10 - h00) * fx, b = h01 + (h11 - h01) * fx;
+    return a + (b - a) * fz + terrainY(x, z);
+  }
   function enterWalk() {
     markDirty();
     if (mode === 'raid') setMode('build');
@@ -3130,6 +3192,7 @@
       cx = f0.x * CELL + CELL / 2; cz = f0.z * CELL + CELL / 2;
     }
     walk.on = true; walk.l = baseL; walk.x = cx; walk.z = cz;
+    walk.hInit = false;   // 第一帧直接落到脚下真实地面，不做从 0 开始的过渡
     // 落点卡墙就挪到格中心
     var gx = Math.floor(walk.x / CELL), gz = Math.floor(walk.z / CELL);
     if (hitWallAt(walk.x, walk.z, baseL)) { walk.x = gx * CELL + CELL / 2; walk.z = gz * CELL + CELL / 2; }
@@ -3204,13 +3267,16 @@
       else if (!hitWallAt(walk.x, walk.z + dz, walk.l)) { walk.z += dz; }
     }
     var gx = Math.floor(walk.x / CELL), gz = Math.floor(walk.z / CELL);
-    var gy = floorTopAt(gx, gz, walk.l);
-    camera.position.set(walk.x, gy + walk.eye, walk.z);
+    // 真地面：插值后的连续面 + 地形起伏，再对相机高度做阻尼，上下楼不瞬移
+    var gy = groundSmoothAt(walk.x, walk.z, walk.l);
+    if (!walk.hInit) { walk.h = gy; walk.hInit = true; }
+    else walk.h += (gy - walk.h) * Math.min(1, dt * 16);
+    camera.position.set(walk.x, walk.h + walk.eye, walk.z);
     camera.rotation.order = 'YXZ';
     camera.rotation.y = walk.yaw;
     camera.rotation.x = walk.pitch;
     camera.rotation.z = 0;
-    walkLight.position.set(walk.x, gy + 2.1, walk.z);
+    walkLight.position.set(walk.x, walk.h + 2.1, walk.z);
     walkLight.intensity = 1.7;
   }
 
@@ -4199,7 +4265,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.13.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.14.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
@@ -4252,6 +4318,91 @@
     fireOn();
   }
 
+  // ---------------- 静态构件合批 ----------------
+  // 件数一多，每块墙一个 Mesh 会堆出上百次 draw call。这里把「同几何 + 同材质」的静态件
+  // 收进 InstancedMesh，一次画完一批；本体 mesh 只隐藏不删，拾取仍走它，逻辑零改动。
+  var BATCH = { on: true, min: 120, sig: '', groups: [], warned: false };
+  function batchAllowed() {
+    if (!BATCH.on) return false;
+    if (typeof THREE.InstancedMesh !== 'function') return false;
+    if (walk.on || SIM.on) return false;                       // 漫游/推演时材质与位置都在变，不合
+    if ((fadeSet || []).length) return false;                  // 正在剖切淡出
+    return true;
+  }
+  function batchSig() {
+    if (!batchAllowed()) return 'off';
+    var n = state.pieces.length, s = n + '#1:';
+    for (var i = 0; i < n; i++) {
+      var m = state.pieces[i].mesh;
+      s += (m && m.geometry && m.material) ? (m.geometry.id + '.' + m.material.id + ',') : 'x,';
+    }
+    return s;
+  }
+  function clearBatch() {
+    for (var i = 0; i < BATCH.groups.length; i++) {
+      var g = BATCH.groups[i];
+      scene.remove(g.mesh);
+      try { g.mesh.dispose(); } catch (e) { }
+      for (var k = 0; k < g.list.length; k++) { if (g.list[k].mesh) g.list[k].mesh.visible = true; }
+    }
+    BATCH.groups = [];
+  }
+  function rebuildBatch() {
+    clearBatch();
+    if (!batchAllowed() || state.pieces.length < BATCH.min) return;
+    var map = {}, order = [];
+    state.pieces.forEach(function (p) {
+      var m = p.mesh;
+      if (!m || !m.geometry || !m.material) return;
+      var key = m.geometry.id + '|' + m.material.id;
+      var b = map[key];
+      if (!b) { b = map[key] = { geo: m.geometry, mat: m.material, list: [] }; order.push(b); }
+      b.list.push(p);
+    });
+    var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), e = new THREE.Euler();
+    var made = 0;
+    order.forEach(function (b) {
+      if (b.list.length < 6) return;                 // 零散几件不值得，继续走原 mesh（描边也在）
+      var im;
+      try { im = new THREE.InstancedMesh(b.geo, b.mat, b.list.length); } catch (err) { return; }
+      im.castShadow = true;
+      im.receiveShadow = true;
+      im.frustumCulled = false;                      // 合批后整体推翻包围盒判定，交给 GPU
+      b.list.forEach(function (p, i2) {
+        e.set(0, p.mesh.rotation.y, 0);
+        q.setFromEuler(e);
+        m4.compose(p.mesh.position, q, sc);
+        im.setMatrixAt(i2, m4);
+        p.mesh.visible = false;
+      });
+      im.instanceMatrix.needsUpdate = true;
+      scene.add(im);
+      BATCH.groups.push({ mesh: im, list: b.list });
+      made++;
+    });
+    if (made && !BATCH.warned) {
+      BATCH.warned = true;
+      toast('构件较多：已自动合并绘制、精简描边以保帧率');
+    }
+  }
+  function syncBatch() {
+    var sig;
+    try { sig = batchSig(); } catch (e) { return; }
+    if (sig === BATCH.sig) return;
+    BATCH.sig = sig;
+    try { rebuildBatch(); }
+    catch (e) {
+      BATCH.on = false; BATCH.sig = '';
+      try { clearBatch(); } catch (e2) { }
+    }
+  }
+  window.__h3dBatch = function (v) {
+    BATCH.on = (v !== false);
+    BATCH.sig = ''; BATCH.warned = false;
+    syncBatch(); markDirty();
+    return { on: BATCH.on, groups: BATCH.groups.length, pieces: state.pieces.length };
+  };
+
   var lastT = performance.now();
   var fpsAcc = 0, fpsFrames = 0, fpsWarm = 3.5;
   // 按需渲染：没人动、没有推演/碎块/震屏/淡入淡出时不必每帧重画，手机省电省热
@@ -4278,6 +4429,7 @@
     }
     if (arrowTex && routeGroup) arrowTex.offset.y = (arrowTex.offset.y - dt * 1.15) % 1;
     tickBoom();
+    syncBatch();
     renderer.render(scene, camera);
     dirty = false; lastDraw = t;
     // 自适应画质：只看降档，不来回抖（3.5s 预热后开始统计）

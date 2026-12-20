@@ -842,12 +842,31 @@
       world.armies = world.armies.filter(function (x) { return x.troops > 0; });
     }
 
-    // AI 外交
-    for (i = 0; i < ids.length; i++) {
-      var nn = world.nations[ids[i]];
-      if (!nn.alive || world.day % 4 !== (i % 4)) continue;
-      if (nn.id === world.player) continue;
-      aiThink(world, nn);
+    // AI 外交：小局（<=24 国）保持原节奏；大局改成分帧——符合当天条件的国家先进队列，
+    // 每 tick 只跑 3 个 aiThink，剩下的下一帧接着跑，避免单个 tick 连跑七八国把帧顶爆。
+    if (ids.length <= 24) {
+      for (i = 0; i < ids.length; i++) {
+        var nn = world.nations[ids[i]];
+        if (!nn.alive || world.day % 4 !== (i % 4)) continue;
+        if (nn.id === world.player) continue;
+        aiThink(world, nn);
+      }
+      if (world._aiQ && world._aiQ.length) world._aiQ.length = 0;
+    } else {
+      var aiQ = world._aiQ || (world._aiQ = []);
+      for (i = 0; i < ids.length; i++) {
+        var nn2 = world.nations[ids[i]];
+        if (!nn2.alive || world.day % 4 !== (i % 4)) continue;
+        if (nn2.id === world.player) continue;
+        if (aiQ.indexOf(ids[i]) < 0) aiQ.push(ids[i]);
+      }
+      if (aiQ.length > ids.length * 2) aiQ.length = ids.length * 2;
+      var aiBudget = 3;
+      while (aiBudget-- > 0 && aiQ.length) {
+        var aid = aiQ.shift();
+        var nn3 = world.nations[aid];
+        if (nn3 && nn3.alive && nn3.id !== world.player) aiThink(world, nn3);
+      }
     }
 
     // 军队

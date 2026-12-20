@@ -3,8 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.13.0</title>
+<title>建家模拟器 · 3D 1.14.0</title>
 <link rel="icon" href="data:,">
+<link rel="manifest" href="house3d.webmanifest">
+<meta name="theme-color" content="#05080e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
   --bg0:#05080e; --ink:#eaf1fb; --dim:#93a7c0; --dim2:#65798f;
@@ -404,5 +409,17 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
 
 <script src="three.min.js"></script>
 <script src="house3d.js"></script>
+<script>
+(function () {
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    var http = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!http) return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('house3d.sw.js').catch(function () { });
+    });
+  } catch (e) { }
+})();
+</script>
 </body>
 </html>

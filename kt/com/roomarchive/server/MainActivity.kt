@@ -50,6 +50,7 @@ import com.roomarchive.server.ui.GlassCard
 import com.roomarchive.server.ui.glassSurface
 import com.roomarchive.server.ui.IKApp
 import com.roomarchive.server.ui.IKTheme
+import com.roomarchive.server.ui.LangTick
 import com.roomarchive.server.ui.PillShape
 import com.roomarchive.server.ui.Tab
 import com.roomarchive.server.ui.Tok
@@ -76,8 +77,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var host: HostState
     private var epoch = 0
     private var langEpoch = 0
-    /** 语言切换触发的重建只允许发起一次，避免 onResume 反复排队 */
-    private var recreating = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -156,7 +155,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.hasExtra("tab") || intent.hasExtra("scroll_ent")) {
-            recreate()
+            // 5.5.114：老页面回来不再重建宿主（重建时 Compose frame 协程被取消会崩），
+            // 只记一个目标页，IKApp 里直接翻过去。
+            com.roomarchive.server.ui.TabJump.request(tabFromIntent(intent))
         }
     }
 
@@ -178,18 +179,10 @@ class MainActivity : ComponentActivity() {
         val langNow = I18n.epoch(this)
         if (langNow != langEpoch) {
             langEpoch = langNow
-            // 5.5.112：语言在别的页面被改过 → 延后一帧重建本页。
-            // 不再用「bump 版本号原地重组」，那条路会在组合期拿到不一致的状态直接抛异常。
-            if (!recreating) {
-                recreating = true
-                Handler(Looper.getMainLooper()).post {
-                    try {
-                        recreate()
-                    } catch (t: Throwable) {
-                        recreating = false
-                    }
-                }
-            }
+            // 5.5.114：语言在别的页面被改过 → 只 bump 版本号让文案重算，不 recreate。
+            // recreate 会打断 Compose 的 frame 协程（切英文回首页秒退的根因），
+            // 而 tr() 已经订阅版本号，局部重组即可，页面结构与滚动位置都保住。
+            Handler(Looper.getMainLooper()).post { LangTick.bump() }
         }
         // 5.5.111：上次英文界面崩在启动阶段、已被安全模式回落中文时，明确告诉用户去哪看堆栈
         if (SafeMode.consumeFallback(this)) {
