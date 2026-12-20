@@ -1,0 +1,156 @@
+package com.roomarchive.server;
+
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.io.File;
+
+/**
+ * 崩溃记录。
+ *
+ * 原来堆栈只写进 files/crash/last.txt，用户根本看不到，报 Bug 只能靠猜。
+ * 这里把最近一次崩溃完整显示出来，可选/可复制/可分享/可清空。
+ */
+public class CrashLogActivity extends BaseActivity {
+
+    private TextView body;
+    private TextView stateTv;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        ScrollView sv = new ScrollView(this);
+        sv.setBackground(Tools.bgWithGlow(this));
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(20), dp(16), dp(24));
+        sv.addView(root);
+
+        root.addView(Tools.pageTitle(this, "崩溃记录"));
+
+        stateTv = new TextView(this);
+        stateTv.setTextSize(12);
+        stateTv.setTextColor(Tools.subTextColor(this));
+        stateTv.setPadding(0, dp(6), 0, dp(10));
+        root.addView(stateTv);
+
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setGravity(Gravity.CENTER_VERTICAL);
+        btnRow.addView(btn("复制", 0x3310B981, v -> copy()));
+        btnRow.addView(btn("分享", 0x3310B981, v -> share()));
+        btnRow.addView(btn("清空", 0x33EF4444, v -> clearAll()));
+        root.addView(btnRow);
+
+        body = new TextView(this);
+        body.setTextSize(11.5f);
+        body.setTextColor(Tools.textColor(this));
+        body.setTextIsSelectable(true);
+        body.setPadding(dp(14), dp(12), dp(14), dp(12));
+        body.setBackground(cardBg());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(12);
+        root.addView(body, lp);
+
+        setContentView(sv);
+        refresh();
+    }
+
+    private void refresh() {
+        String text = CrashLogger.last(this);
+        File dir = new File(getFilesDir(), "crash");
+        int n = 0;
+        File[] fs = dir.listFiles();
+        if (fs != null) n = fs.length;
+        if (text == null || text.trim().isEmpty()) {
+            stateTv.setText("还没有崩溃记录。当前运行正常，这条链路只在对端真的崩过一次之后才有内容。");
+            body.setText("（空）");
+        } else {
+            String first = text.contains("\n") ? text.substring(0, text.indexOf('\n')) : text;
+            stateTv.setText("最近一次崩溃：" + first.replace("time: ", "")
+                    + "\n目录文件数 " + n + "（只留最近 3 份，不上传）");
+            body.setText(text);
+        }
+    }
+
+    private void copy() {
+        String text = CrashLogger.last(this);
+        if (text == null || text.trim().isEmpty()) { toast("没有可复制的记录"); return; }
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik_crash", text));
+            toast("已复制完整堆栈");
+        } catch (Throwable t) {
+            toast("复制失败");
+        }
+    }
+
+    private void share() {
+        String text = CrashLogger.last(this);
+        if (text == null || text.trim().isEmpty()) { toast("没有可分享的记录"); return; }
+        try {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_SUBJECT, "IK 工具箱 崩溃记录");
+            i.putExtra(Intent.EXTRA_TEXT, text);
+            startActivity(Intent.createChooser(i, "分享崩溃记录"));
+        } catch (Throwable t) {
+            toast("没有可用的分享目标");
+        }
+    }
+
+    private void clearAll() {
+        new android.app.AlertDialog.Builder(this)
+                .setMessage("会删掉本机所有崩溃记录，删了不能恢复。继续？")
+                .setPositiveButton("清空", (d, w) -> {
+                    CrashLogger.clear(this);
+                    refresh();
+                    toast("已清空");
+                })
+                .setNegativeButton("取消", null).show();
+    }
+
+    private TextView btn(String label, int bg, View.OnClickListener l) {
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextSize(12.5f);
+        t.setTextColor(0xFFFFFFFF);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(16), dp(8), dp(16), dp(8));
+        t.setBackground(pillBg(bg));
+        t.setOnClickListener(l);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.rightMargin = dp(8);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private void toast(String s) {
+        android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    private android.graphics.drawable.GradientDrawable cardBg() {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        g.setCornerRadius(dp(14));
+        g.setColor(Tools.cardColor(this));
+        return g;
+    }
+
+    private android.graphics.drawable.GradientDrawable pillBg(int color) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        g.setCornerRadius(dp(20));
+        g.setColor(color);
+        return g;
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+}

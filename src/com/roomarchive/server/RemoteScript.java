@@ -97,7 +97,10 @@ public final class RemoteScript {
     private static boolean findAndTap(AdbRemote adb, String imgPath, float th, long timeoutMs,
                                       AtomicBoolean stop) {
         if (imgPath == null || imgPath.isEmpty()) return false;
-        Bitmap tpl = BitmapFactory.decodeFile(imgPath);
+        Bitmap raw = BitmapFactory.decodeFile(imgPath);
+        if (raw == null) return false;
+        // 模板只编译一次：灰度数组按倍率缓存，整轮找图复用
+        final ImageMatch.Tpl tpl = ImageMatch.compile(raw);
         if (tpl == null) return false;
         long end = System.currentTimeMillis() + timeoutMs;
         try {
@@ -118,7 +121,7 @@ public final class RemoteScript {
                 DouyinRemote.sleep(600, stop);
             }
         } finally {
-            try { tpl.recycle(); } catch (Throwable ignored) {}
+            try { raw.recycle(); } catch (Throwable ignored) {}
         }
         return false;
     }

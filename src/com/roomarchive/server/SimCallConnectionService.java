@@ -84,11 +84,14 @@ public class SimCallConnectionService extends ConnectionService {
      * 注册时按「带图标 → 去图标 → 去图标和描述」逐级降级重试。
      */
     private static PhoneAccount buildAccount(Context c, PhoneAccountHandle h, int capabilities,
-                                             boolean withIcon, boolean withDesc) {
+                                             boolean withIcon, boolean withDesc, boolean withTel) {
         PhoneAccount.Builder b = PhoneAccount.builder(h, ACCOUNT_LABEL)
                 .setCapabilities(capabilities)
-                // 不认领 tel:，否则拨真电话时系统会多问"用哪张卡"
-                .setSupportedUriSchemes(Collections.singletonList(URI_SCHEME));
+                // tel 必须带上：不带 tel 的账号系统「通话账户」列表里不显示，
+                // 自定义 scheme 留给「IK 自己拨给自己」这类内部链路用
+                .setSupportedUriSchemes(withTel
+                        ? java.util.Arrays.asList(PhoneAccount.SCHEME_TEL, URI_SCHEME)
+                        : Collections.singletonList(URI_SCHEME));
         if (withDesc) {
             try { b.setShortDescription("IK 工具箱 · 系统级模拟来电"); } catch (Throwable ignored) {}
         }
@@ -99,38 +102,39 @@ public class SimCallConnectionService extends ConnectionService {
     }
 
     /**
-     * 注册（或修正）一个通话账号；能力不对或认领 tel: 就重建，避免抢拨号。
+     * 注册（或修正）一个通话账号；能力不对就重建。
      * 返回 null 表示成功，否则返回系统抛出的完整异常文本（不再吞掉）。
      */
     private static String registerAccount(Context c, TelecomManager tm, PhoneAccountHandle h,
-                                          int capabilities, boolean withIcon, boolean withDesc) {
+                                          int capabilities, boolean withIcon, boolean withDesc,
+                                          boolean withTel) {
         try {
             PhoneAccount existing = safeGet(tm, h);
             if (existing != null
                     && (existing.getCapabilities() & capabilities) == capabilities
-                    && !claimsTel(existing)) {
+                    && (!withTel || claimsTel(existing))) {
                 return null;
             }
             if (existing != null) {
                 try { tm.unregisterPhoneAccount(h); } catch (Throwable ignored) {}
             }
-            tm.registerPhoneAccount(buildAccount(c, h, capabilities, withIcon, withDesc));
+            tm.registerPhoneAccount(buildAccount(c, h, capabilities, withIcon, withDesc, withTel));
             return null;
         } catch (Throwable t) {
             return describe(t);
         }
     }
 
-    /** 列表里的可见账号（CAPABILITY_CALL_PROVIDER）是否真的注册成功 */
+    /**
+     * 「系统通话账户」里能不能看到 IK。
+     *
+     * 从 Android 10 起，非默认拨号应用注册的 CAPABILITY_CALL_PROVIDER 账号会被系统拒掉
+     * （抛 IllegalArgumentException，就是用户看到的那个报错），只有 SELF_MANAGED
+     * 账号才会正经出现在「设置 → 通话账户」里——「游龙电话模拟」能出现在那里，走的也是自管账号。
+     * 所以这里把主账号改成 SELF_MANAGED + tel，CAPABILITY_CALL_PROVIDER 只当附加尝试。
+     */
     public static volatile boolean listAccountOk = false;
 
-    /**
-     * 注册系统通话账号。
-     *
-     * 主账号用 CAPABILITY_CALL_PROVIDER：这样它会像「游龙电话模拟」一样出现在系统
-     * 「通话账户」列表里，用户能看到、能开关；self-managed 账号按 Android 设计不进列表，
-     * 所以单独再注册一个自管账号做兜底，保证来电无论如何能响。
-     */
     public static boolean ensureRegistered(Context c) {
         if (Build.VERSION.SDK_INT < 26) {
             lastError = "系统版本低于 8.0，不支持注册通话账号";
@@ -142,39 +146,39 @@ public class SimCallConnectionService extends ConnectionService {
                 lastError = "系统没有 Telecom 服务";
                 return false;
             }
-            // 1) 标准写法：CALL_PROVIDER + 图标 + 短描述（正常机型走这条，会进系统「通话账户」列表）
-            String listErr = registerAccount(c, tm, handle(c),
-                    PhoneAccount.CAPABILITY_CALL_PROVIDER, true, true);
-            // 2) 去掉图标重试：adaptive icon 是部分 ROM 抛 IllegalArgumentException 的常见原因
-            if (listErr != null) {
-                listErr = registerAccount(c, tm, handle(c),
-                        PhoneAccount.CAPABILITY_CALL_PROVIDER, false, true);
+            // 1) 主账号：自管 + tel + 图标 + 描述 —— 这条才会出现在系统「通话账户」里
+            String err = registerAccount(c, tm, handle(c),
+                    PhoneAccount.CAPABILITY_SELF_MANAGED, true, true, true);
+            // 2) 图标可能是自适应图标导致 IllegalArgumentException，去掉重试
+            if (err != null) {
+                err = registerAccount(c, tm, handle(c),
+                        PhoneAccount.CAPABILITY_SELF_MANAGED, false, true, true);
             }
-            // 3) 连短描述一起去掉，最简形态（只有 label + 能力 + 自定义 scheme）
-            if (listErr != null) {
-                listErr = registerAccount(c, tm, handle(c),
-                        PhoneAccount.CAPABILITY_CALL_PROVIDER, false, false);
+            // 3) 再退一步：连短描述都不要
+            if (err != null) {
+                err = registerAccount(c, tm, handle(c),
+                        PhoneAccount.CAPABILITY_SELF_MANAGED, false, false, true);
             }
-            listAccountOk = listErr == null;
+            // 4) 最后保底：不带 tel，只保留自定义 scheme（列表里不显示，但来电照样能响）
+            if (err != null) {
+                err = registerAccount(c, tm, handle(c),
+                        PhoneAccount.CAPABILITY_SELF_MANAGED, false, false, false);
+            }
+            listAccountOk = err == null;
 
-            // 4) 兜底自管账号：按 Android 设计不进列表，但保证不管主账号怎样都能响铃
-            String smErr = registerAccount(c, tm, handleSelfManaged(c),
-                    PhoneAccount.CAPABILITY_SELF_MANAGED, false, true);
-            if (smErr != null) {
-                smErr = registerAccount(c, tm, handleSelfManaged(c),
-                        PhoneAccount.CAPABILITY_SELF_MANAGED, false, false);
-            }
+            // 5) 附加：CALL_PROVIDER 账号（默认拨号应用才有资格，普通机型会被拒，拒了不算错）
+            registerAccount(c, tm, handleSelfManaged(c),
+                    PhoneAccount.CAPABILITY_CALL_PROVIDER, false, false, false);
 
             if (listAccountOk) {
                 lastError = "";
                 return true;
             }
-            lastError = "列表账号被系统拒绝（" + listErr + "）"
-                    + (smErr == null ? "；已启用不进列表的兜底通道，模拟来电照样能响" : "");
-            return smErr == null;
+            lastError = "系统拒绝了通话账号（" + err + "）";
+            return false;
         } catch (Throwable t) {
             listAccountOk = false;
-            lastError = "注册失败 · " + describe(t);
+            lastError = "系统拒绝 · " + describe(t);
             return false;
         }
     }
@@ -233,10 +237,10 @@ public class SimCallConnectionService extends ConnectionService {
         } catch (Throwable t) {
             first = describe(t);
         }
-        // 账号没启用 / 没给 CALL_PHONE / ROM 拦截，换自管账号再试一次
+        // 账号被用户关掉 / 没给 MANAGE_OWN_CALLS / ROM 拦截：重注册一次再用备用 id 试
         try {
             registerAccount(c, tm, handleSelfManaged(c),
-                    PhoneAccount.CAPABILITY_SELF_MANAGED, false, true);
+                    PhoneAccount.CAPABILITY_SELF_MANAGED, false, false, true);
             tm.addNewIncomingCall(handleSelfManaged(c), extras);
             lastError = "";
             return true;

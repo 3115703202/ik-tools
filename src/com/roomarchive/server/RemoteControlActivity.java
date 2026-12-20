@@ -112,6 +112,10 @@ public class RemoteControlActivity extends BaseActivity {
     private boolean pushingApk = false;
     private int zoomMode = 0;              // 0 适应 1 填满 2 原尺寸
     private int failStreak = 0;            // 连续取帧失败次数
+    private int streamLevel = 3;           // 视频档位 3 高清 / 2 标准 / 1 省流 / 0 低延迟
+    private float calDx = 0, calDy = 0;    // 触摸偏移微调（像素，基于被控机分辨率）
+    private float calSx = 1f, calSy = 1f;  // 触摸比例微调（多数设备是 1.0）
+    private int slowTicks = 0;             // 连续低帧次数，用来触发自动降档
     private boolean reconnecting = false;
     private WifiManager.WifiLock wifiLock;
 
@@ -125,6 +129,11 @@ public class RemoteControlActivity extends BaseActivity {
         hostIn.setText(sp.getString("host", ""));
         portIn.setText(sp.getString("port", "5555"));
         intervalMs = sp.getInt("interval", 260);
+        streamLevel = sp.getInt("stream_level", 3);
+        calDx = sp.getFloat("touch_dx", 0f);
+        calDy = sp.getFloat("touch_dy", 0f);
+        calSx = sp.getFloat("touch_sx", 1f);
+        calSy = sp.getFloat("touch_sy", 1f);
         sampleSize = sp.getInt("sample", 1);
         useStream = sp.getBoolean("stream", true);
         applyMode();
@@ -604,7 +613,7 @@ public class RemoteControlActivity extends BaseActivity {
 
     private void beginStream(android.view.Surface s) {
         if (!streaming || vstream != null || s == null || !s.isValid()) return;
-        final int bitrate = intervalMs <= 200 ? 6000 : intervalMs <= 320 ? 4000 : 2500;
+        final int bitrate = streamBitrate();
         vstream = new RemoteStream(adb, s, devW, devH, new RemoteStream.Cb() {
             @Override public void onFirstFrame(int w, int h) {
                 ui.post(() -> {
@@ -625,10 +634,49 @@ public class RemoteControlActivity extends BaseActivity {
                 });
             }
             @Override public void onStats(final float fps, final int kbps) {
-                ui.post(() -> fpsTv.setText(String.format("%.0f fps · %d kbps · 视频流", fps, kbps)));
+                ui.post(() -> {
+                    fpsTv.setText(String.format("%.0f fps · %d kbps · 视频流 · %s",
+                            fps, kbps, levelName(streamLevel)));
+                    // 弱网自降：连续三拍 fps 个位数且码率上不去，说明链路撑不住当前档位
+                    if (fps < 10 && kbps < 900) slowTicks++;
+                    else slowTicks = 0;
+                    if (slowTicks >= 3 && streamLevel > 0) {
+                        slowTicks = 0;
+                        streamLevel--;
+                        toast("网速跟不上，自动降到" + levelName(streamLevel));
+                        ui.postDelayed(RemoteControlActivity.this::reopenStream, 400);
+                    }
+                });
             }
         });
         vstream.start(bitrate);
+    }
+
+    private int streamBitrate() {
+        switch (streamLevel) {
+            case 3: return 6000;
+            case 2: return 4000;
+            case 1: return 2500;
+            default: return 1500;
+        }
+    }
+
+    private String levelName(int lv) {
+        if (lv >= 3) return "高清档";
+        if (lv == 2) return "标准档";
+        if (lv == 1) return "省流档";
+        return "低延迟档";
+    }
+
+    /** 换档 = 停掉旧流再按新码率重开，不重新握手 ADB */
+    private void reopenStream() {
+        if (!streaming || surfaceView == null) return;
+        releaseStream();
+        ui.postDelayed(() -> {
+            if (streaming && surfaceView != null) {
+                beginStream(surfaceView.getHolder().getSurface());
+            }
+        }, 300);
     }
 
     private void releaseStream() {
@@ -773,20 +821,24 @@ public class RemoteControlActivity extends BaseActivity {
 
     private void showQualityMenu() {
         final String[] names = {"视频流 · 高清（6 Mbps，推荐）", "视频流 · 标准（4 Mbps）",
-                "视频流 · 省流（2.5 Mbps）", "逐帧兼容（老设备 / 视频流不出画时才用）"};
+                "视频流 · 省流（2.5 Mbps）", "视频流 · 低延迟（1.5 Mbps，卡的时候用）",
+                "逐帧兼容（老设备 / 视频流不出画时才用）"};
         int checked;
-        if (useStream) checked = intervalMs <= 200 ? 0 : intervalMs <= 320 ? 1 : 2;
-        else checked = 3;
+        if (!useStream) checked = 4;
+        else checked = 3 - Math.max(0, Math.min(3, streamLevel));
         new AlertDialog.Builder(this)
-                .setTitle("画面")
+                .setTitle("画面（弱网会自动往下掉档）")
                 .setSingleChoiceItems(names, checked, (d, which) -> {
-                    if (which == 0) { useStream = true; intervalMs = 180; }
-                    else if (which == 1) { useStream = true; intervalMs = 280; }
-                    else if (which == 2) { useStream = true; intervalMs = 460; }
+                    if (which == 0) { useStream = true; intervalMs = 180; streamLevel = 3; }
+                    else if (which == 1) { useStream = true; intervalMs = 280; streamLevel = 2; }
+                    else if (which == 2) { useStream = true; intervalMs = 460; streamLevel = 1; }
+                    else if (which == 3) { useStream = true; intervalMs = 520; streamLevel = 0; }
                     else { useStream = false; sampleSize = 1; }
+                    slowTicks = 0;
                     getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
                             .putBoolean("stream", useStream)
-                            .putInt("interval", intervalMs).putInt("sample", sampleSize).apply();
+                            .putInt("interval", intervalMs).putInt("sample", sampleSize)
+                            .putInt("stream_level", streamLevel).apply();
                     d.dismiss();
                     if (mirroring) {
                         stopMirror();
@@ -865,7 +917,7 @@ public class RemoteControlActivity extends BaseActivity {
             if (w <= 0 || h <= 0) return null;
             float bx = (vx - surfaceView.getLeft()) / w, by = (vy - surfaceView.getTop()) / h;
             if (bx < 0 || by < 0 || bx > 1 || by > 1) return null;
-            return new int[]{(int) (bx * tw), (int) (by * th)};
+            return fixPoint((int) (bx * tw), (int) (by * th), tw, th);
         }
         if (lastBmp == null || screenView.getWidth() == 0) return null;
         float bw = lastBmp.getWidth(), bh = lastBmp.getHeight();
@@ -877,7 +929,125 @@ public class RemoteControlActivity extends BaseActivity {
         if (bx < 0 || by < 0 || bx > bw || by > bh) return null;
         int px = (int) (bx * tw / bw);
         int py = (int) (by * th / bh);
-        return new int[]{px, py};
+        return fixPoint(px, py, tw, th);
+    }
+
+    /**
+     * 触摸四角校准的落地：以画面中心为原点做比例缩放，再叠一个整体偏移。
+     * 默认 sx=sy=1、dx=dy=0 时结果和原来完全一致。
+     */
+    private int[] fixPoint(int x, int y, int tw, int th) {
+        if (calSx == 1f && calSy == 1f && calDx == 0f && calDy == 0f) return new int[]{x, y};
+        float cx = tw / 2f, cy = th / 2f;
+        int nx = Math.round((x - cx) * calSx + cx + calDx);
+        int ny = Math.round((y - cy) * calSy + cy + calDy);
+        nx = Math.max(0, Math.min(tw - 1, nx));
+        ny = Math.max(0, Math.min(th - 1, ny));
+        return new int[]{nx, ny};
+    }
+
+    /**
+     * 触摸四角校准面板。
+     *
+     * 有些机器（尤其被改过 DPI、或者刘海屏把画面裁掉一点）点按钮总差几个像素，
+     * 越靠边缘偏得越多——那就是比例不对；整体一致偏，那就是纯偏移。
+     * 这里给两组微调：偏移按像素挪，比例按中心缩放，改完立刻写盘。
+     */
+    private void showTouchCalib() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(12), dp(18), dp(6));
+
+        final TextView val = new TextView(this);
+        val.setTextSize(12);
+        val.setTextColor(Tools.textColor(this));
+        val.setText(calibText());
+        box.addView(val);
+
+        TextView tip = new TextView(this);
+        tip.setTextSize(10.5f);
+        tip.setTextColor(Tools.subTextColor(this));
+        tip.setText("点哪都整体偏一点 → 调「偏移」；越靠边偏得越多 → 调「比例」。每步 4 px / 0.5%。");
+        tip.setPadding(0, dp(6), 0, dp(4));
+        box.addView(tip);
+
+        final Runnable redraw = () -> val.setText(calibText());
+
+        LinearLayout row1 = new LinearLayout(this);
+        row1.setGravity(Gravity.CENTER);
+        TextView left = pillBtn("← 左移", 0x3310B981);
+        left.setOnClickListener(v -> { calDx -= 4; redraw.run(); });
+        TextView right = pillBtn("右移 →", 0x3310B981);
+        right.setOnClickListener(v -> { calDx += 4; redraw.run(); });
+        TextView up = pillBtn("↑ 上移", 0x3310B981);
+        up.setOnClickListener(v -> { calDy -= 4; redraw.run(); });
+        TextView down = pillBtn("下移 ↓", 0x3310B981);
+        down.setOnClickListener(v -> { calDy += 4; redraw.run(); });
+        for (View v : new View[]{left, right, up, down}) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            lp.setMargins(dp(2), dp(4), dp(2), dp(4));
+            row1.addView(v, lp);
+        }
+        box.addView(row1);
+
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setGravity(Gravity.CENTER);
+        TextView sxm = pillBtn("X 缩", 0x33F59E0B);
+        sxm.setOnClickListener(v -> { calSx = round3(calSx - 0.005f); redraw.run(); });
+        TextView sxp = pillBtn("X 放", 0x33F59E0B);
+        sxp.setOnClickListener(v -> { calSx = round3(calSx + 0.005f); redraw.run(); });
+        TextView sym = pillBtn("Y 缩", 0x33F59E0B);
+        sym.setOnClickListener(v -> { calSy = round3(calSy - 0.005f); redraw.run(); });
+        TextView syp = pillBtn("Y 放", 0x33F59E0B);
+        syp.setOnClickListener(v -> { calSy = round3(calSy + 0.005f); redraw.run(); });
+        for (View v : new View[]{sxm, sxp, sym, syp}) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            lp.setMargins(dp(2), dp(2), dp(2), dp(4));
+            row2.addView(v, lp);
+        }
+        box.addView(row2);
+
+        LinearLayout row3 = new LinearLayout(this);
+        row3.setGravity(Gravity.CENTER);
+        TextView test = pillBtn("在四角各点一下试试", 0x3310B981);
+        test.setOnClickListener(v -> toast("现在去点屏幕四角，看落点是不是跟你手指对得上"));
+        TextView reset = pillBtn("恢复默认", 0x33EF4444);
+        reset.setOnClickListener(v -> {
+            calDx = 0; calDy = 0; calSx = 1f; calSy = 1f;
+            redraw.run();
+        });
+        LinearLayout.LayoutParams lpA = new LinearLayout.LayoutParams(0, -2, 1.4f);
+        lpA.setMargins(dp(2), dp(4), dp(2), dp(4));
+        row3.addView(test, lpA);
+        LinearLayout.LayoutParams lpB = new LinearLayout.LayoutParams(0, -2, 1f);
+        lpB.setMargins(dp(2), dp(4), dp(2), dp(4));
+        row3.addView(reset, lpB);
+        box.addView(row3);
+
+        new AlertDialog.Builder(this).setTitle("触摸四角校准")
+                .setView(box)
+                .setPositiveButton("保存", (d, w) -> {
+                    getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+                            .putFloat("touch_dx", calDx).putFloat("touch_dy", calDy)
+                            .putFloat("touch_sx", calSx).putFloat("touch_sy", calSy).apply();
+                    toast("已保存：" + calibText());
+                })
+                .setNegativeButton("取消", (d, w) -> {
+                    SharedPreferences sp = getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                    calDx = sp.getFloat("touch_dx", 0f);
+                    calDy = sp.getFloat("touch_dy", 0f);
+                    calSx = sp.getFloat("touch_sx", 1f);
+                    calSy = sp.getFloat("touch_sy", 1f);
+                }).show();
+    }
+
+    private float round3(float v) {
+        return Math.round(v * 1000f) / 1000f;
+    }
+
+    private String calibText() {
+        return String.format(java.util.Locale.US, "偏移 X %+.0f px · Y %+.0f px   比例 X %.3f · Y %.3f",
+                calDx, calDy, calSx, calSy);
     }
 
     private void injectTap(int x, int y, boolean recordIt) {
@@ -1172,16 +1342,22 @@ public class RemoteControlActivity extends BaseActivity {
         setState("下载中", 0x33F59E0B);
         worker.submit(() -> {
             try {
-                byte[] data = adb.pull(remote);
                 String name = remote.substring(remote.lastIndexOf('/') + 1);
                 java.io.File dir = getExternalFilesDir("remote");
                 if (dir == null) dir = getFilesDir();
-                java.io.File f = new java.io.File(dir, name);
-                try (OutputStream o = new java.io.FileOutputStream(f)) { o.write(data); }
-                final java.io.File ff = f;
+                RemoteTransfer.dir(dir);
+                // 同名不覆盖：自动加 (1)(2)，避免重复下载把上一份冲掉
+                final java.io.File f = RemoteTransfer.uniqueFile(dir, name);
+                // 流式落盘：几百 MB 的录屏也不会把内存撑爆
+                RemoteTransfer.pullToFile(adb, remote, f, new RemoteTransfer.Progress() {
+                    @Override public void onProgress(long done, long total) {
+                        ui.post(() -> setState("下载 " + RemoteTransfer.label(done, total), 0x33F59E0B));
+                    }
+                    @Override public boolean cancelled() { return isFinishing(); }
+                });
                 ui.post(() -> {
                     setState("已连接", 0x3310B981);
-                    toast("已存到 " + ff.getAbsolutePath());
+                    toast("已存到 " + f.getAbsolutePath() + "（" + RemoteFiles.human(f.length()) + "）");
                 });
             } catch (Throwable t) {
                 ui.post(() -> {
@@ -1233,22 +1409,38 @@ public class RemoteControlActivity extends BaseActivity {
     private void upload(Uri uri) {
         setState("上传中", 0x33F59E0B);
         worker.submit(() -> {
+            java.io.File tmp = null;
             try {
-                byte[] data = readAll(uri);
                 String name = queryName(uri);
                 String remote = pendingUploadDir.endsWith("/")
                         ? pendingUploadDir + name : pendingUploadDir + "/" + name;
                 pendingUploadDir = "/sdcard/Download/";
-                adb.push(data, remote);
+                // 先把内容系统选择器给的文件落到私有缓存，再流式推，避免整包进内存
+                tmp = new java.io.File(getCacheDir(), "up_" + System.currentTimeMillis() + ".bin");
+                try (InputStream in = getContentResolver().openInputStream(uri);
+                     OutputStream out = new java.io.FileOutputStream(tmp)) {
+                    if (in == null) throw new java.io.IOException("读不到所选文件");
+                    RemoteTransfer.copy(in, out);
+                }
+                final java.io.File f = tmp;
+                RemoteTransfer.pushFile(adb, f, remote, new RemoteTransfer.Progress() {
+                    @Override public void onProgress(long done, long total) {
+                        ui.post(() -> setState("上传 " + RemoteTransfer.label(done, total), 0x33F59E0B));
+                    }
+                    @Override public boolean cancelled() { return isFinishing(); }
+                });
+                final String r = remote;
                 ui.post(() -> {
                     setState("已连接", 0x3310B981);
-                    toast("已传到 " + remote);
+                    toast("已传到 " + r);
                 });
             } catch (Throwable t) {
                 ui.post(() -> {
                     setState("已连接", 0x3310B981);
                     toast("上传失败：" + t.getMessage());
                 });
+            } finally {
+                if (tmp != null) tmp.delete();
             }
         });
     }
@@ -1677,10 +1869,12 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void showMore() {
-        String[] items = {"锁屏 / 亮屏", "解锁（上滑）", "回主桌面", "重启对方设备（需授权）", "连接说明", "我这台当被控端"};
+        String[] items = {"锁屏 / 亮屏", "解锁（上滑）", "回主桌面", "重启对方设备（需授权）",
+                "电池优化白名单（防后台被杀）", "连接说明", "我这台当被控端"};
         new AlertDialog.Builder(this)
                 .setTitle("更多")
                 .setItems(items, (d, which) -> {
+                    if (which == 4) { showBatteryGuide(); return; }
                     if (!adb.isReady()) { toast("先连接"); return; }
                     if (which == 0) keyAsync(26);
                     else if (which == 1) {
@@ -1690,9 +1884,72 @@ public class RemoteControlActivity extends BaseActivity {
                             .setMessage("会让对方手机立刻重启，没保存的东西可能丢。继续？")
                             .setPositiveButton("重启", (d2, w2) -> worker.submit(() -> adb.exec("reboot", 5000)))
                             .setNegativeButton("取消", null).show();
-                    else if (which == 4) showHelp();
+                    else if (which == 5) showHelp();
                     else startActivity(new Intent(this, RemoteHostActivity.class));
                 }).show();
+    }
+
+    /**
+     * 电池优化白名单。
+     *
+     * 手机控手机断线一半是系统把 IK 或者被控端进程掐了：息屏十分钟就进
+     * doze，socket 被回收。这里两头都给入口：本机 IK 直接申请豁免；
+     * 被控机用 deviceidle 白名单把包名加进去。
+     */
+    private void showBatteryGuide() {
+        final String[] status = new String[2];
+        boolean selfOk = false;
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            selfOk = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+        } catch (Throwable ignored) {}
+        status[0] = "本机 IK：" + (selfOk ? "已豁免（不会被冻结）" : "未豁免（息屏可能被掐）");
+        status[1] = "被控机白名单：点下面「检测」再决定";
+
+        new AlertDialog.Builder(this).setTitle("电池优化白名单")
+                .setMessage(status[0] + "\n\n" + status[1] + "\n\n" +
+                        "说明：本机豁免后，投屏和脚本在息屏时还能跑；被控机进了 doze 白名单，" +
+                        "系统才不会在熄屏十分钟后回收 ADB 连接。")
+                .setPositiveButton("本机申请豁免", (d, w) -> {
+                    try {
+                        Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                        i.setData(Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                    } catch (Throwable t) {
+                        try {
+                            startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                        } catch (Throwable t2) {
+                            toast("这台系统没有开放该设置页");
+                        }
+                    }
+                })
+                .setNeutralButton("检查被控机", (d, w) -> {
+                    if (!ready()) return;
+                    worker.submit(() -> {
+                        String out = adb.exec("dumpsys deviceidle whitelist 2>/dev/null", 12000);
+                        String pkg = "";
+                        try {
+                            pkg = adb.exec("pm list packages | grep -i roomarchive", 10000).trim();
+                        } catch (Throwable ignored) {}
+                        final String white = out == null ? "" : out.trim();
+                        final boolean hasIk = pkg.contains("roomarchive");
+                        ui.post(() -> new AlertDialog.Builder(this)
+                                .setTitle("被控机 doze 白名单")
+                                .setMessage((white.isEmpty() ? "读不到白名单（部分 ROM 屏蔽了 deviceidle）" : white)
+                                        + "\n\n被控机" + (hasIk ? "已装 IK（com.roomarchive.server）" : "没装 IK，只有 ADB 通道"))
+                                .setPositiveButton(hasIk ? "把 IK 加进白名单" : "关闭", (d2, w2) -> {
+                                    if (!hasIk) return;
+                                    worker.submit(() -> {
+                                        adb.exec("dumpsys deviceidle whitelist +com.roomarchive.server", 10000);
+                                        ui.post(() -> toast("已尝试加入白名单"));
+                                    });
+                                })
+                                .setNegativeButton("打开对方设置页", (d2, w2) -> worker.submit(() ->
+                                        adb.exec("am start -a android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS", 10000)))
+                                .show());
+                    });
+                })
+                .setNegativeButton("关闭", null).show();
     }
 
     private void showHelp() {
@@ -1726,8 +1983,8 @@ public class RemoteControlActivity extends BaseActivity {
                 "① 设备与文件 · 多设备 / 配对码 / 文件 / 应用 / 录屏 / 截图",
                 "② 自动化 · 脚本步骤 / 找图点击 / 定时 / 模板",
                 "③ 多平台专区 · 快手 / 小红书 / 视频号 / 抖音",
-                "④ 监控与体检 · 性能 / 系统开关 / 通知 / 换机",
-                "⑤ 更多 · 锁屏 / 解锁 / 重启 / 被控端 / 连接说明"
+                "④ 监控与体检 · 性能 / 系统开关 / 通知 / 换机 / 触摸校准",
+                "⑤ 更多 · 锁屏 / 解锁 / 重启 / 被控端 / 电池白名单 / 连接说明"
         };
         new AlertDialog.Builder(this)
                 .setTitle("工具台")
@@ -1828,7 +2085,7 @@ public class RemoteControlActivity extends BaseActivity {
                 .setPositiveButton("执行", (d, w) -> {
                     String cmd = et.getText().toString().trim();
                     if (cmd.isEmpty()) return;
-                    runOnAllDevices("命令：" + cmd, (a) -> a.exec(cmd, 15000));
+                    runOnAllDevices("命令：" + cmd, (a, note) -> a.exec(cmd, 15000));
                 })
                 .setNegativeButton("取消", null).show();
     }
@@ -1851,9 +2108,10 @@ public class RemoteControlActivity extends BaseActivity {
                             for (int i = 0; i < a.length(); i++) steps.add(a.getJSONObject(i));
                         } catch (Throwable ignored) {}
                         final List<JSONObject> fsteps = steps;
-                        runOnAllDevices("脚本：" + name, (a) -> {
-                            RemoteScript.run(a, fsteps, 1, false, null, s -> {});
-                            return "ok";
+                        runOnAllDevices("脚本：" + name, (a, note) -> {
+                            note.accept("执行脚本");
+                            RemoteScript.run(a, fsteps, 1, false, null, st -> note.accept(st));
+                            return "完成";
                         });
                     }).show();
         } catch (Throwable t) {
@@ -1861,60 +2119,156 @@ public class RemoteControlActivity extends BaseActivity {
         }
     }
 
-    private interface DevTask { String run(AdbRemote a); }
+    private interface DevTask { String run(AdbRemote a, java.util.function.Consumer<String> note); }
 
+    /** 批量下发的实时进度弹窗（每台一行） */
+    private AlertDialog batchDialog;
+    private TextView batchTv;
+    private volatile boolean batchCancel = false;
+
+    /**
+     * 对所有存下的设备执行同一个动作。
+     *
+     * 原来是串行，一台离线要白等 15 秒，五六台就像卡死。现在 3 路并发、
+     * 每台一行实时状态（排队 / 连接 / 推送百分比 / 结果），随时可以中断。
+     */
     private void runOnAllDevices(final String what, final DevTask task) {
         final List<RemoteDevices.Dev> list = RemoteDevices.load(this);
         if (list.isEmpty()) { toast("还没有存设备"); return; }
+        batchCancel = false;
+        final String[] lines = new String[list.size()];
+        for (int i = 0; i < lines.length; i++) lines[i] = list.get(i).label() + "：排队中";
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(12), dp(18), dp(8));
+        batchTv = new TextView(this);
+        batchTv.setTextSize(12);
+        batchTv.setTextColor(Tools.textColor(this));
+        batchTv.setText(joinLines(lines));
+        batchTv.setTextIsSelectable(true);
+        ScrollView sc = new ScrollView(this);
+        sc.addView(batchTv);
+        box.addView(sc, new LinearLayout.LayoutParams(-1, dp(220)));
+        TextView tipTv = new TextView(this);
+        tipTv.setTextSize(10.5f);
+        tipTv.setTextColor(Tools.subTextColor(this));
+        tipTv.setText("3 台并发，跑完自动断开；中途点「中断」会在当前这一步停下。");
+        box.addView(tipTv);
+
+        batchDialog = new AlertDialog.Builder(this).setTitle("批量下发 · " + what + " · " + list.size() + " 台")
+                .setView(box)
+                .setPositiveButton("中断", (d, w) -> {
+                    batchCancel = true;
+                    toast("已发中断，正在收尾");
+                })
+                .setNegativeButton("收起", null)
+                .create();
+        batchDialog.show();
+
         setState("批量下发中", 0x33F59E0B);
         worker.submit(() -> {
-            StringBuilder rep = new StringBuilder();
-            for (RemoteDevices.Dev dev : list) {
-                AdbRemote tmp = new AdbRemote();
-                boolean ok = connectSync(tmp, dev.host, dev.port, 15000);
-                if (!ok) {
-                    rep.append(dev.label()).append("：连不上（").append(tmp.lastError()).append("）\n");
-                    tmp.close();
-                    continue;
-                }
-                try {
-                    String r = task.run(tmp);
-                    rep.append(dev.label()).append("：").append(r == null ? "完成" : r.trim()).append('\n');
-                } catch (Throwable t) {
-                    rep.append(dev.label()).append("：出错 ").append(t.getMessage()).append('\n');
-                } finally {
-                    tmp.close();
-                }
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(3);
+            final java.util.concurrent.CountDownLatch latch =
+                    new java.util.concurrent.CountDownLatch(list.size());
+            for (int i = 0; i < list.size(); i++) {
+                final int idx = i;
+                final RemoteDevices.Dev dev = list.get(i);
+                pool.submit(() -> {
+                    try {
+                        if (batchCancel) {
+                            lines[idx] = dev.label() + "：已取消";
+                            refreshBatch(lines);
+                            return;
+                        }
+                        lines[idx] = dev.label() + "：连接中…";
+                        refreshBatch(lines);
+                        AdbRemote tmp = new AdbRemote();
+                        if (!connectSync(tmp, dev.host, dev.port, 15000)) {
+                            lines[idx] = dev.label() + "：连不上（" + tmp.lastError() + "）";
+                            tmp.close();
+                            return;
+                        }
+                        try {
+                            String r = task.run(tmp, note -> {
+                                lines[idx] = dev.label() + "：" + note;
+                                refreshBatch(lines);
+                            });
+                            lines[idx] = dev.label() + "：" + (r == null ? "完成" : r.trim());
+                        } catch (Throwable t) {
+                            lines[idx] = dev.label() + "：出错 " + t.getMessage();
+                        } finally {
+                            tmp.close();
+                        }
+                    } finally {
+                        refreshBatch(lines);
+                        latch.countDown();
+                    }
+                });
             }
-            final String text = rep.toString().trim();
+            try { latch.await(); } catch (Throwable ignored) {}
+            pool.shutdownNow();
+            final String text = joinLines(lines);
             ui.post(() -> {
                 setState("已连接", 0x3310B981);
-                new AlertDialog.Builder(this)
-                        .setTitle("批量结果 · " + what)
-                        .setMessage(text.isEmpty() ? "没有结果" : text)
-                        .setPositiveButton("好", null).show();
+                if (batchTv != null) batchTv.setText(text);
+                if (batchDialog != null) {
+                    batchDialog.setTitle("批量完成 · " + what);
+                    try {
+                        batchDialog.getButton(AlertDialog.BUTTON_POSITIVE).setText("关闭");
+                    } catch (Throwable ignored) {}
+                }
             });
         });
     }
 
+    private String joinLines(String[] lines) {
+        StringBuilder sb = new StringBuilder();
+        for (String l : lines) {
+            if (l == null) continue;
+            sb.append(l).append('\n');
+        }
+        return sb.toString().trim();
+    }
+
+    private void refreshBatch(final String[] lines) {
+        final String t = joinLines(lines);
+        ui.post(() -> { if (batchTv != null) batchTv.setText(t); });
+    }
+
     private void batchPushApk(Uri uri) {
+        java.io.File tmp = null;
         try {
-            final byte[] data = readAll(uri);
-            runOnAllDevices("装 APK", (a) -> {
-                try {
-                    a.push(data, "/data/local/tmp/ik_push.apk");
-                } catch (Throwable t) {
-                    return "推送失败：" + t.getMessage();
-                }
-                String out = a.exec("pm install -r /data/local/tmp/ik_push.apk", 180000);
-                a.exec("rm -f /data/local/tmp/ik_push.apk", 5000);
-                String s = out == null ? "" : out.trim();
-                if (s.contains("Success")) return "安装成功";
-                return s.isEmpty() ? "无输出" : s;
-            });
+            tmp = new java.io.File(getCacheDir(), "batch_" + System.currentTimeMillis() + ".apk");
+            try (InputStream in = getContentResolver().openInputStream(uri);
+                 OutputStream out = new java.io.FileOutputStream(tmp)) {
+                if (in == null) throw new java.io.IOException("读不到所选安装包");
+                RemoteTransfer.copy(in, out);
+            }
         } catch (Throwable t) {
             toast("读文件失败：" + t.getMessage());
+            return;
         }
+        final java.io.File apk = tmp;
+        runOnAllDevices("装 APK", (a, note) -> {
+            try {
+                note.accept("推送安装包 " + RemoteFiles.human(apk.length()));
+                RemoteTransfer.pushFile(a, apk, "/data/local/tmp/ik_push.apk", new RemoteTransfer.Progress() {
+                    @Override public void onProgress(long done, long total) {
+                        note.accept("推送 " + RemoteTransfer.label(done, total));
+                    }
+                    @Override public boolean cancelled() { return batchCancel; }
+                });
+            } catch (Throwable t) {
+                return "推送失败：" + t.getMessage();
+            }
+            note.accept("安装中…");
+            String out = a.exec("pm install -r /data/local/tmp/ik_push.apk", 180000);
+            a.exec("rm -f /data/local/tmp/ik_push.apk", 5000);
+            String r = out == null ? "" : out.trim();
+            if (r.contains("Success")) return "安装成功";
+            return r.isEmpty() ? "无输出" : r;
+        });
     }
 
     // ---------- 配对二维码 ----------
@@ -2020,41 +2374,123 @@ public class RemoteControlActivity extends BaseActivity {
     // ---------- 文件管理 ----------
 
     private void fileBrowser(final String path) {
+        pushRecent(path);
         worker.submit(() -> {
             final List<RemoteFiles.Entry> entries = RemoteFiles.list(adb, path);
             final String parent = RemoteFiles.parentOf(path);
-            List<String> items = new ArrayList<>();
+            final List<String> items = new ArrayList<>();
+            final List<Runnable> acts = new ArrayList<>();
             items.add("⬆ 上一级  " + parent);
-            for (RemoteFiles.Entry e : entries) items.add(e.label());
+            acts.add(() -> fileBrowser(parent));
+            for (RemoteFiles.Entry e : entries) {
+                final String full = RemoteFiles.join(path, e.name);
+                items.add(e.label());
+                acts.add(() -> {
+                    if (e.dir) fileBrowser(full);
+                    else askDownload(full);
+                });
+            }
+            items.add("🔍 搜索这一层及以下");
+            acts.add(() -> askSearch(path));
+            items.add("⭐ 最近去过的目录");
+            acts.add(this::showRecent);
             items.add("＋ 新建文件夹");
+            acts.add(() -> askMkdir(path));
             items.add("✎ 重命名这一层");
+            acts.add(() -> askRename(path));
             items.add("🗑 删除这一层目录");
+            acts.add(() -> confirmDeleteDir(path));
             items.add("📦 整目录打包下载");
+            acts.add(() -> tarDownload(path));
             items.add("⬆ 上传文件到这里");
+            acts.add(() -> uploadTo(path));
+
             final String[] arr = items.toArray(new String[0]);
+            final Runnable[] fa = acts.toArray(new Runnable[0]);
             ui.post(() -> new AlertDialog.Builder(this)
                     .setTitle(path + "（" + entries.size() + " 项）")
                     .setItems(arr, (d, which) -> {
-                        if (which == 0) {
-                            fileBrowser(parent);
-                        } else if (which <= entries.size()) {
-                            RemoteFiles.Entry e = entries.get(which - 1);
-                            String full = RemoteFiles.join(path, e.name);
-                            if (e.dir) fileBrowser(full);
-                            else askDownload(full);
-                        } else if (which == entries.size() + 1) {
-                            askMkdir(path);
-                        } else if (which == entries.size() + 2) {
-                            askRename(path);
-                        } else if (which == entries.size() + 3) {
-                            confirmDeleteDir(path);
-                        } else if (which == entries.size() + 4) {
-                            tarDownload(path);
-                        } else {
-                            uploadTo(path);
-                        }
+                        if (which >= 0 && which < fa.length && fa[which] != null) fa[which].run();
                     }).show());
         });
+    }
+
+    /** 记最近访问的目录，最多 10 条 */
+    private void pushRecent(String path) {
+        if (path == null || path.isEmpty() || "/".equals(path)) return;
+        try {
+            SharedPreferences sp = getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            JSONArray old = new JSONArray(sp.getString("recent_dirs", "[]"));
+            JSONArray now = new JSONArray();
+            now.put(path);
+            for (int i = 0; i < old.length() && now.length() < 10; i++) {
+                String p = old.optString(i, "");
+                if (!p.isEmpty() && !p.equals(path)) now.put(p);
+            }
+            sp.edit().putString("recent_dirs", now.toString()).apply();
+        } catch (Throwable ignored) {}
+    }
+
+    private void showRecent() {
+        try {
+            SharedPreferences sp = getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            JSONArray a = new JSONArray(sp.getString("recent_dirs", "[]"));
+            if (a.length() == 0) { toast("还没有记录"); return; }
+            final List<String> items = new ArrayList<>();
+            for (int i = 0; i < a.length(); i++) items.add(a.optString(i, ""));
+            items.add("🧹 清空记录");
+            final String[] arr = items.toArray(new String[0]);
+            new AlertDialog.Builder(this).setTitle("最近去过的目录")
+                    .setItems(arr, (d, which) -> {
+                        if (which == arr.length - 1) {
+                            sp.edit().remove("recent_dirs").apply();
+                            toast("已清空");
+                        } else {
+                            fileBrowser(arr[which]);
+                        }
+                    }).show();
+        } catch (Throwable t) {
+            toast("读记录失败");
+        }
+    }
+
+    /** 在当前目录下按名字搜（-maxdepth 3，避免整盘扫太久） */
+    private void askSearch(final String path) {
+        EditText et = new EditText(this);
+        et.setHint("文件名关键词，例如 mp4 / 微信");
+        et.setTextColor(Tools.textColor(this));
+        new AlertDialog.Builder(this).setTitle("搜索 " + path)
+                .setView(et)
+                .setPositiveButton("搜", (d, w) -> {
+                    String kw = et.getText().toString().trim();
+                    if (kw.isEmpty()) return;
+                    setState("搜索中", 0x33F59E0B);
+                    worker.submit(() -> {
+                        String out = adb.exec("find " + RemoteFiles.quote(path)
+                                + " -maxdepth 3 -iname '*" + kw.replace("'", "") + "*' 2>/dev/null | head -80", 20000);
+                        List<String> hits = new ArrayList<>();
+                        if (out != null) {
+                            for (String line : out.split("\n")) {
+                                line = line.trim();
+                                if (!line.isEmpty()) hits.add(line);
+                            }
+                        }
+                        final String[] arr = hits.toArray(new String[0]);
+                        ui.post(() -> {
+                            setState("已连接", 0x3310B981);
+                            if (arr.length == 0) { toast("没搜到"); return; }
+                            new AlertDialog.Builder(this)
+                                    .setTitle("找到 " + arr.length + " 项")
+                                    .setItems(arr, (d2, w2) -> {
+                                        String full = arr[w2];
+                                        String name = full.substring(full.lastIndexOf('/') + 1);
+                                        if (name.contains(".")) askDownload(full);
+                                        else fileBrowser(full);
+                                    }).show();
+                        });
+                    });
+                })
+                .setNegativeButton("取消", null).show();
     }
 
     private void askMkdir(final String path) {
@@ -2116,11 +2552,16 @@ public class RemoteControlActivity extends BaseActivity {
                 return;
             }
             try {
-                byte[] data = adb.pull(tar);
                 java.io.File outDir = getExternalFilesDir("remote");
                 if (outDir == null) outDir = getFilesDir();
-                java.io.File f = new java.io.File(outDir, new java.io.File(tar).getName());
-                try (OutputStream o = new java.io.FileOutputStream(f)) { o.write(data); }
+                RemoteTransfer.dir(outDir);
+                java.io.File f = RemoteTransfer.uniqueFile(outDir, new java.io.File(tar).getName());
+                RemoteTransfer.pullToFile(adb, tar, f, new RemoteTransfer.Progress() {
+                    @Override public void onProgress(long done, long total) {
+                        ui.post(() -> setState("打包下载 " + RemoteTransfer.label(done, total), 0x33F59E0B));
+                    }
+                    @Override public boolean cancelled() { return isFinishing(); }
+                });
                 adb.exec("rm -f " + tar, 5000);
                 ui.post(() -> {
                     setState("已连接", 0x3310B981);
@@ -2279,12 +2720,16 @@ public class RemoteControlActivity extends BaseActivity {
             String remote = "/sdcard/ik_rec_" + System.currentTimeMillis() + ".mp4";
             adb.exec("screenrecord --time-limit " + sec + " --bit-rate 6000000 " + remote, sec * 1000 + 20000);
             try {
-                byte[] data = adb.pull(remote);
                 java.io.File dir = getExternalFilesDir("record");
                 if (dir == null) dir = getFilesDir();
-                if (!dir.exists()) dir.mkdirs();
+                RemoteTransfer.dir(dir);
                 java.io.File f = new java.io.File(dir, "rec_" + System.currentTimeMillis() + ".mp4");
-                try (OutputStream o = new java.io.FileOutputStream(f)) { o.write(data); }
+                RemoteTransfer.pullToFile(adb, remote, f, new RemoteTransfer.Progress() {
+                    @Override public void onProgress(long done, long total) {
+                        ui.post(() -> setState("拉回录屏 " + RemoteTransfer.label(done, total), 0x33EF4444));
+                    }
+                    @Override public boolean cancelled() { return isFinishing(); }
+                });
                 adb.exec("rm -f " + remote, 5000);
                 ui.post(() -> {
                     setState("已连接", 0x3310B981);
@@ -2913,14 +3358,15 @@ public class RemoteControlActivity extends BaseActivity {
     // ---------- 监控与体检（D 组） ----------
 
     private void showGroupD() {
-        String[] items = {"实时性能面板（2 秒刷新）", "远程系统开关（音量 / 亮度 / Wi-Fi / 蓝牙 / 飞行 / 定位）",
-                "读通知", "一键换机"};
+        String[] items = {"实时性能面板（快档 1.5 秒 / 慢档 6 秒）", "远程系统开关（音量 / 亮度 / Wi-Fi / 蓝牙 / 飞行 / 定位）",
+                "读通知", "一键换机", "触摸四角校准（点不准时用）"};
         new AlertDialog.Builder(this).setTitle("监控与体检")
                 .setItems(items, (d, w) -> {
                     if (w == 0) { if (ready()) showPerf(); }
                     else if (w == 1) { if (ready()) showSwitches(); }
                     else if (w == 2) { if (ready()) showNotifs(); }
-                    else showMigrate();
+                    else if (w == 3) showMigrate();
+                    else showTouchCalib();
                 }).show();
     }
 
@@ -2946,22 +3392,34 @@ public class RemoteControlActivity extends BaseActivity {
         startPerf();
     }
 
+    /**
+     * 体检面板分频。
+     *
+     * 原来 2 秒跑一次全量 dumpsys（温度 + 存储 + 电池 + 前台应用），
+     * 一次十来回 shell，被控机自己先卡起来。现在拆两档：
+     * 快档 1.5 秒（前台应用 / 电池 / 负载 / 内存 / 频率），
+     * 慢档 6 秒一次（温度 / 存储 / 进程数），两段拼在一屏显示。
+     */
     private void startPerf() {
         stopPerf();
         perfRunning = true;
         perfThread = new Thread(() -> {
+            String slowText = "";
+            int tick = 0;
             while (perfRunning) {
-                final String text;
                 try {
-                    text = RemoteMonitor.snapshot(adb);
+                    String fast = RemoteMonitor.snapshotFast(adb);
+                    if (tick % 4 == 0) slowText = RemoteMonitor.snapshotSlow(adb);
+                    final String text = slowText.isEmpty() ? fast : (fast + "\n" + slowText);
+                    ui.post(() -> {
+                        if (perfTv != null) perfTv.setText(text);
+                    });
                 } catch (Throwable t) {
                     ui.post(this::stopPerf);
                     return;
                 }
-                ui.post(() -> {
-                    if (perfTv != null) perfTv.setText(text);
-                });
-                for (int i = 0; i < 20 && perfRunning; i++) {
+                tick++;
+                for (int i = 0; i < 15 && perfRunning; i++) {
                     try { Thread.sleep(100); } catch (InterruptedException e) { break; }
                 }
             }

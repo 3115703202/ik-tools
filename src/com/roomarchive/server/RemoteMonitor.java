@@ -9,28 +9,49 @@ public final class RemoteMonitor {
 
     private RemoteMonitor() {}
 
-    /** 一次快照，多行文本，直接丢给 TextView 显示 */
-    public static String snapshot(AdbRemote adb) {
+    /**
+     * 快档：只跑便宜的命令（前台应用、电池、负载、CPU 频率、内存），1~2 秒刷一次不心疼。
+     */
+    public static String snapshotFast(AdbRemote adb) {
         if (adb == null || !adb.isReady()) return "未连接";
         StringBuilder sb = new StringBuilder();
         sb.append("【前台应用】\n").append(first(adb,
                 "dumpsys activity activities | grep -m1 mResumedActivity", 12000)).append('\n');
         sb.append("【电池】\n").append(adb.exec(
-                "dumpsys battery | grep -E 'level|status|temperature|voltage'", 12000).trim()).append('\n');
+                "dumpsys battery | grep -E 'level|status'", 10000).trim()).append('\n');
         sb.append("【内存】\n").append(adb.exec(
                 "cat /proc/meminfo | head -4", 10000).trim()).append('\n');
-        sb.append("【存储 /data】\n").append(adb.exec("df -h /data | tail -1", 10000).trim()).append('\n');
         sb.append("【负载】\n").append(adb.exec("cat /proc/loadavg", 8000).trim()).append('\n');
         String cpu = adb.exec("cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq", 8000).trim();
         if (!cpu.isEmpty()) {
             try {
                 sb.append("【CPU0 频率】").append(Integer.parseInt(cpu) / 1000).append(" MHz\n");
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) {}
         }
+        return sb.toString().trim();
+    }
+
+    /**
+     * 慢档：温度、存储、进程数这些 dumpsys 重的，几秒到十几秒才需要一次。
+     */
+    public static String snapshotSlow(AdbRemote adb) {
+        if (adb == null || !adb.isReady()) return "";
+        StringBuilder sb = new StringBuilder();
+        String level = adb.exec("dumpsys battery | grep -E 'temperature|voltage'", 12000).trim();
+        if (!level.isEmpty()) sb.append("【电池细节】\n").append(level).append('\n');
         String temp = adb.exec("dumpsys thermalservice | grep -m3 'Temperature{' ", 12000).trim();
         if (!temp.isEmpty()) sb.append("【温度】\n").append(temp).append('\n');
+        sb.append("【存储 /data】\n").append(adb.exec("df -h /data | tail -1", 10000).trim()).append('\n');
+        sb.append("【进程数】\n").append(adb.exec("ls /proc | grep -c '^[0-9]'", 8000).trim()).append('\n');
         return sb.toString().trim();
+    }
+
+    /** 一次性全量快照（导出用） */
+    public static String snapshot(AdbRemote adb) {
+        if (adb == null || !adb.isReady()) return "未连接";
+        String fast = snapshotFast(adb);
+        String slow = snapshotSlow(adb);
+        return slow.isEmpty() ? fast : (fast + "\n" + slow);
     }
 
     private static String first(AdbRemote adb, String cmd, int timeout) {

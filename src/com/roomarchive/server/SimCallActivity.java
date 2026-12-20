@@ -185,11 +185,20 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         });
         setupLayer.addView(accountState);
 
+        LinearLayout accRow = new LinearLayout(this);
+        accRow.setOrientation(LinearLayout.HORIZONTAL);
+        accRow.setGravity(Gravity.CENTER_VERTICAL);
         sysBtn = chip("注册 / 管理系统通话账号");
         sysBtn.setOnClickListener(v -> registerNow());
+        accRow.addView(sysBtn, new LinearLayout.LayoutParams(-2, -2));
+        TextView diagBtn = chip("自检");
+        diagBtn.setOnClickListener(v -> runSelfCheck());
+        LinearLayout.LayoutParams diagLp = new LinearLayout.LayoutParams(-2, -2);
+        diagLp.leftMargin = dp(8);
+        accRow.addView(diagBtn, diagLp);
         LinearLayout.LayoutParams sysLp = new LinearLayout.LayoutParams(-2, -2);
         sysLp.topMargin = dp(4);
-        setupLayer.addView(sysBtn, sysLp);
+        setupLayer.addView(accRow, sysLp);
         refreshAccountState();
 
         // 头像 + 联系人
@@ -1120,6 +1129,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         try {
             boolean usable = SimCallConnectionService.ensureRegistered(this);
             boolean listOk = SimCallConnectionService.listAccountOk;
+            android.util.Log.i("IK-SimCall", "ensureRegistered=" + usable + " listOk=" + listOk
+                    + " err=" + SimCallConnectionService.lastError);
             TelecomManager tm = (TelecomManager) getSystemService(Context.TELECOM_SERVICE);
             PhoneAccountHandle h = SimCallConnectionService.handle(this);
             PhoneAccount acc = null;
@@ -1204,18 +1215,110 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         } catch (Throwable ignored) {}
         boolean ok = SimCallConnectionService.ensureRegistered(this);
         String err = SimCallConnectionService.lastError;
-        boolean listOk = SimCallConnectionService.listAccountOk;
-        if (ok && listOk) {
-            toast("系统通话账号已注册，来电会走系统电话界面");
-        } else if (ok) {
-            // 列表账号被 ROM 拒绝，但兜底通道可用：模拟来电照常能响，把原因完整显示
-            showRegError("「通话账户」列表里没能注册上（模拟来电仍可用）",
-                    text2(err));
+        if (ok) {
+            toast("已注册，进系统「通话账户」打开 IK 模拟通话的开关");
         } else {
             showRegError("注册失败", text2(err));
         }
         refreshAccountState();
         openSystemPhoneAccounts();
+    }
+
+    /**
+     * 模拟来电自检。
+     *
+     * 注册这一环涉及权限、账号能力、系统默认拨号应用、ROM 拦截四层，
+     * 出问题时只看一句 toast 根本判断不了是哪层。这里逐项体检，一条条列出来，
+     * 有问题的直接给原因和下一步，最后可以一键复制发给开发者。
+     */
+    private void runSelfCheck() {
+        final StringBuilder sb = new StringBuilder();
+        sb.append("【1 系统版本】SDK ").append(Build.VERSION.SDK_INT)
+                .append(Build.VERSION.SDK_INT >= 26 ? " · 支持通话账号" : " · 低于 8.0，不支持").append('\n');
+
+        String p1 = permLine(Manifest.permission.MANAGE_OWN_CALLS);
+        String p2 = permLine(Manifest.permission.READ_PHONE_STATE);
+        String p3 = permLine(Manifest.permission.CALL_PHONE);
+        String p4 = permLine(Manifest.permission.READ_PHONE_NUMBERS);
+        sb.append("【2 权限】\n").append(p1).append('\n').append(p2).append('\n')
+                .append(p3).append('\n').append(p4).append('\n');
+
+        TelecomManager tm = null;
+        try { tm = (TelecomManager) getSystemService(Context.TELECOM_SERVICE); } catch (Throwable ignored) {}
+        sb.append("【3 Telecom】").append(tm == null ? "拿不到 TelecomManager（系统异常）" : "正常").append('\n');
+
+        boolean ok = SimCallConnectionService.ensureRegistered(this);
+        boolean listOk = SimCallConnectionService.listAccountOk;
+        sb.append("【4 账号注册】").append(ok ? "成功" : "失败：").append(ok ? "" : text2(SimCallConnectionService.lastError)).append('\n');
+        sb.append("　列表可见（自管账号）：").append(listOk ? "是" : "否").append('\n');
+
+        PhoneAccount acc = null;
+        try { acc = tm == null ? null : tm.getPhoneAccount(SimCallConnectionService.handle(this)); } catch (Throwable ignored) {}
+        sb.append("【5 账号状态】");
+        if (acc == null) {
+            sb.append("系统里查不到这个账号（多半是权限没给或注册被拦）\n");
+        } else {
+            sb.append(acc.isEnabled() ? "已启用" : "已注册但被关掉（去系统「通话账户」打开）").append('\n');
+            try {
+                sb.append("　能力：").append(acc.getCapabilities() == 0 ? "0（异常）" : String.valueOf(acc.getCapabilities())).append('\n');
+                sb.append("　支持 scheme：").append(acc.getSupportedUriSchemes()).append('\n');
+            } catch (Throwable ignored) {}
+        }
+
+        try {
+            String dialer = tm == null ? null : tm.getDefaultDialerPackage();
+            sb.append("【6 默认拨号应用】").append(dialer == null ? "读不到" : dialer).append('\n');
+        } catch (Throwable t) {
+            sb.append("【6 默认拨号应用】读不到（缺权限）\n");
+        }
+
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            Intent probe = new Intent("android.telecom.action.CHANGE_PHONE_ACCOUNTS");
+            boolean canOpen = !pm.queryIntentActivities(probe, 0).isEmpty();
+            sb.append("【7 系统「通话账户」页】").append(canOpen ? "可打开" : "这个 ROM 没有该页面，只能靠自检确认").append('\n');
+        } catch (Throwable ignored) {}
+
+        try {
+            boolean mm = SimCallConnectionService.accountLabel(this) != null;
+            sb.append("【8 账号显示名】").append(mm ? SimCallConnectionService.accountLabel(this) : "空").append('\n');
+        } catch (Throwable ignored) {}
+
+        sb.append("\n建议：");
+        if (Build.VERSION.SDK_INT < 26) sb.append("系统太老，模拟来电只能用应用内自绘界面。");
+        else if (!ok) sb.append("先点「注册 / 管理系统通话账号」把权限给全；仍失败就把这份报告复制发我。");
+        else if (acc != null && !acc.isEnabled()) sb.append("账号已在系统里，去「通话账户」把 IK 模拟通话的开关打开。");
+        else sb.append("注册链路正常，直接点「模拟来电」应该会走系统电话界面响铃。");
+
+        final String report = sb.toString();
+        AlertDialog d = new AlertDialog.Builder(this)
+                .setTitle("模拟来电自检")
+                .setMessage(report)
+                .setPositiveButton("知道了", null)
+                .setNeutralButton("复制报告", (dd, w) -> {
+                    try {
+                        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik_simcall_check", report));
+                        toast("已复制");
+                    } catch (Throwable ignored) {}
+                })
+                .create();
+        d.show();
+        try {
+            android.widget.TextView tv = d.findViewById(android.R.id.message);
+            if (tv != null) { tv.setTextIsSelectable(true); tv.setTextSize(11.5f); }
+        } catch (Throwable ignored) {}
+        refreshAccountState();
+    }
+
+    private String permLine(String perm) {
+        try {
+            if (Build.VERSION.SDK_INT < 23) return "　" + perm.substring(perm.lastIndexOf('.') + 1) + "：安装即授予";
+            boolean g = checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED;
+            return "　" + perm.substring(perm.lastIndexOf('.') + 1) + "：" + (g ? "已给" : "未给");
+        } catch (Throwable t) {
+            return "　" + perm + "：读取失败";
+        }
     }
 
     private void openSystemPhoneAccounts() {
