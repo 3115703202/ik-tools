@@ -27,6 +27,8 @@ import java.util.List;
 public class SimCallConnectionService extends ConnectionService {
 
     public static final String ACCOUNT_ID = "ik_sim_call";
+    /** 自管兜底账号：不出现在系统列表，用来保证来电一定能响 */
+    public static final String ACCOUNT_ID_SM = "ik_sim_call_sm";
     public static final String ACCOUNT_LABEL = "IK 模拟通话";
     private static final String URI_SCHEME = "iksimcall";
     private static SimConnection current;
@@ -39,18 +41,24 @@ public class SimCallConnectionService extends ConnectionService {
         return new PhoneAccountHandle(new ComponentName(c, SimCallConnectionService.class), ACCOUNT_ID);
     }
 
-    /** 系统电话界面会显示“via 账号名”；用 SIM 运营商名，避免暴露“IK 模拟通话”。 */
-    public static String accountLabel(Context c) {
-        try {
-            TelephonyManager tm = (TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
-            String name = tm == null ? "" : tm.getSimOperatorName();
-            if (name != null && !name.trim().isEmpty()) return name.trim();
-        } catch (Throwable ignored) {}
-        return "手机";
+    /** 自管兜底账号的 handle，系统「通话账户」列表里不会显示 */
+    public static PhoneAccountHandle handleSelfManaged(Context c) {
+        return new PhoneAccountHandle(new ComponentName(c, SimCallConnectionService.class), ACCOUNT_ID_SM);
     }
 
-    /** 最近一次注册失败的原因，给页面直接显示，不再静默失败 */
+    /** 列表里显示的名字，跟「游龙电话模拟」占同一个展示位 */
+    public static String accountLabel(Context c) {
+        return ACCOUNT_LABEL;
+    }
+
+    /** 最近一次注册/来电失败的原因，给页面直接显示，不再静默失败 */
     public static volatile String lastError = "";
+
+    private static String describe(Throwable t) {
+        if (t == null) return "未知原因";
+        String m = t.getMessage();
+        return t.getClass().getSimpleName() + (m == null || m.isEmpty() ? "" : "：" + m);
+    }
 
     /**
      * 读账号。部分 ROM/系统版本上 getPhoneAccount 需要 READ_PHONE_STATE，
@@ -60,14 +68,42 @@ public class SimCallConnectionService extends ConnectionService {
         try { return tm.getPhoneAccount(h); } catch (Throwable t) { return null; }
     }
 
+    private static boolean claimsTel(PhoneAccount a) {
+        try {
+            List<String> schemes = a.getSupportedUriSchemes();
+            return schemes != null && schemes.contains(PhoneAccount.SCHEME_TEL);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 注册（或修正）一个通话账号；能力不对或认领 tel: 就重建，避免抢拨号 */
+    private static void registerAccount(Context c, TelecomManager tm, PhoneAccountHandle h, int capabilities) {
+        PhoneAccount existing = safeGet(tm, h);
+        if (existing != null
+                && (existing.getCapabilities() & capabilities) == capabilities
+                && !claimsTel(existing)) {
+            return;
+        }
+        if (existing != null) {
+            try { tm.unregisterPhoneAccount(h); } catch (Throwable ignored) {}
+        }
+        PhoneAccount account = PhoneAccount.builder(h, ACCOUNT_LABEL)
+                .setCapabilities(capabilities)
+                .setShortDescription("IK 工具箱 · 系统级模拟来电")
+                // 不认领 tel:，否则拨真电话时系统会多问"用哪张卡"
+                .setSupportedUriSchemes(Collections.singletonList(URI_SCHEME))
+                .setIcon(Icon.createWithResource(c, R.drawable.ic_launcher))
+                .build();
+        tm.registerPhoneAccount(account);
+    }
+
     /**
-     * 注册系统通话账号。重复调用是幂等的。
+     * 注册系统通话账号。
      *
-     * v5.5.106 修：以前注册成功后还要跟系统回读的 label 逐字比对，
-     * 只要系统返回的 label 不是同一个 String 实现（或换了 SIM 导致运营商名变了），
-     * 就会判定"旧账号不对"→撤销→重注册。而 onResume / 每次进来都调这个方法，
-     * 结果就是账号被反复撤销注册，来电直接起不来，页面看着像"注册不上"。
-     * 现在自管账号只要存在且带自定义 scheme 就直接认，不再比对 label。
+     * 主账号用 CAPABILITY_CALL_PROVIDER：这样它会像「游龙电话模拟」一样出现在系统
+     * 「通话账户」列表里，用户能看到、能开关；self-managed 账号按 Android 设计不进列表，
+     * 所以单独再注册一个自管账号做兜底，保证来电无论如何能响。
      */
     public static boolean ensureRegistered(Context c) {
         if (Build.VERSION.SDK_INT < 26) {
@@ -80,44 +116,16 @@ public class SimCallConnectionService extends ConnectionService {
                 lastError = "系统没有 Telecom 服务";
                 return false;
             }
-            PhoneAccountHandle h = handle(c);
-            PhoneAccount existing = safeGet(tm, h);
-            if (existing != null) {
-                boolean selfManaged = (existing.getCapabilities() & PhoneAccount.CAPABILITY_SELF_MANAGED) != 0;
-                boolean customScheme = true;
-                try {
-                    List<String> schemes = existing.getSupportedUriSchemes();
-                    customScheme = schemes != null && !schemes.contains(PhoneAccount.SCHEME_TEL);
-                } catch (Throwable ignored) {}
-                if (selfManaged && customScheme) {
-                    lastError = "";
-                    return true;
-                }
-                // 旧版注册成了非自管账号（会出现在系统通话账号里、认领 tel:），撤掉重建
-                try { tm.unregisterPhoneAccount(h); } catch (Throwable ignored) {}
-            }
-            PhoneAccount account = PhoneAccount.builder(h, accountLabel(c))
-                    .setCapabilities(PhoneAccount.CAPABILITY_SELF_MANAGED)
-                    .setShortDescription("系统级模拟来电")
-                    // 不认领 tel:，否则拨真实电话时系统会多问"用哪张卡"
-                    .setSupportedUriSchemes(Collections.singletonList(URI_SCHEME))
-                    .setIcon(Icon.createWithResource(c, R.drawable.ic_launcher))
-                    .build();
-            tm.registerPhoneAccount(account);
             lastError = "";
-            // 回读只做参考：读不到（缺 READ_PHONE_STATE / ROM 限制）不等于注册失败
+            registerAccount(c, tm, handle(c), PhoneAccount.CAPABILITY_CALL_PROVIDER);
             try {
-                if (tm.getPhoneAccount(h) == null) {
-                    lastError = "系统没有保存这个通话账号，可能被系统或安全软件拦截";
-                    return false;
-                }
-            } catch (SecurityException se) {
-                return true;
+                registerAccount(c, tm, handleSelfManaged(c), PhoneAccount.CAPABILITY_SELF_MANAGED);
+            } catch (Throwable ignored) {
+                // 兜底账号失败不影响主账号，来电时还会再试一次
             }
             return true;
         } catch (Throwable t) {
-            String m = t.getMessage();
-            lastError = t.getClass().getSimpleName() + (m == null ? "" : "：" + m);
+            lastError = "注册失败 · " + describe(t);
             return false;
         }
     }
@@ -147,23 +155,43 @@ public class SimCallConnectionService extends ConnectionService {
      * 成功后系统电话界面会直接响铃，接听/挂断由系统通话界面完成。
      */
     public static boolean startIncoming(Context c, String name, String number) {
-        if (Build.VERSION.SDK_INT < 26) return false;
+        if (Build.VERSION.SDK_INT < 26) {
+            lastError = "系统版本低于 8.0";
+            return false;
+        }
         if (!ensureRegistered(c)) return false;
+        TelecomManager tm;
         try {
-            TelecomManager tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
-            if (tm == null) return false;
-            PhoneAccount a = tm.getPhoneAccount(handle(c));
-            if (a == null) return false;
-            setPending(name, number);
-            uiShown = false;
-            Bundle extras = new Bundle();
-            extras.putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS,
-                    Uri.fromParts("tel", number == null ? "" : number, null));
+            tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
+        } catch (Throwable t) {
+            lastError = describe(t);
+            return false;
+        }
+        if (tm == null) {
+            lastError = "系统没有 Telecom 服务";
+            return false;
+        }
+        setPending(name, number);
+        uiShown = false;
+        Bundle extras = new Bundle();
+        extras.putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS,
+                Uri.fromParts("tel", number == null ? "" : number, null));
+        String first = "";
+        try {
+            // 先走「通话账户」里那个可见账号，用户开了开关就是这条路
             tm.addNewIncomingCall(handle(c), extras);
             return true;
         } catch (Throwable t) {
-            String m = t.getMessage();
-            lastError = "发起来电失败 · " + t.getClass().getSimpleName() + (m == null ? "" : "：" + m);
+            first = describe(t);
+        }
+        // 账号没启用 / 没给 CALL_PHONE / ROM 拦截，换自管账号再试一次
+        try {
+            registerAccount(c, tm, handleSelfManaged(c), PhoneAccount.CAPABILITY_SELF_MANAGED);
+            tm.addNewIncomingCall(handleSelfManaged(c), extras);
+            lastError = "";
+            return true;
+        } catch (Throwable t2) {
+            lastError = "发起来电失败 · " + first + "；备用通道：" + describe(t2);
             return false;
         }
     }
