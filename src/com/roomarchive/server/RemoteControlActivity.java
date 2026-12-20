@@ -68,6 +68,14 @@ public class RemoteControlActivity extends BaseActivity {
     private FrameLayout screenBox;
     private android.view.SurfaceView surfaceView;
     private RemoteStream vstream;
+    // 抖音专区
+    private String calibKey = null;
+    private final java.util.concurrent.atomic.AtomicBoolean douyinStop =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private volatile boolean douyinRunning = false;
+    private TextView douyinStatusTv;
+    private AlertDialog douyinDialog;
+    private final ExecutorService douyinWorker = Executors.newSingleThreadExecutor();
     private volatile boolean streaming = false;     // 视频流模式跑着
     private boolean useStream = true;               // true 走 H.264，false 走逐帧 PNG
     private int vidW = 0, vidH = 0;                 // 视频流真实画面尺寸
@@ -785,6 +793,12 @@ public class RemoteControlActivity extends BaseActivity {
                 case MotionEvent.ACTION_UP: {
                     float ux = e.getX(), uy = e.getY();
                     long dt = System.currentTimeMillis() - downT;
+                    if (calibKey != null) {
+                        int[] cp = mapToDevice(ux, uy);
+                        if (cp == null) { toast("画面还没出来，等出来再点"); return true; }
+                        saveCalib(calibKey, cp[0] / (float) Math.max(1, devW), cp[1] / (float) Math.max(1, devH));
+                        return true;
+                    }
                     int[] a = mapToDevice(downX, downY);
                     int[] b2 = mapToDevice(ux, uy);
                     if (a == null || b2 == null) { toast("还没画面"); return true; }
@@ -1279,6 +1293,331 @@ public class RemoteControlActivity extends BaseActivity {
 
     // ================= 更多 =================
 
+    // ================= 抖音专区 =================
+
+    private EditText numIn(int v) {
+        EditText e = new EditText(this);
+        e.setText(String.valueOf(v));
+        e.setTextColor(Tools.textColor(this));
+        e.setTextSize(14);
+        e.setSingleLine(true);
+        e.setInputType(InputType.TYPE_CLASS_NUMBER);
+        e.setPadding(dp(10), dp(7), dp(10), dp(7));
+        e.setBackground(Tools.liquidGlassCard(this, 10));
+        return e;
+    }
+
+    private TextView capOf(String s) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(10.5f);
+        t.setTextColor(Tools.subTextColor(this));
+        t.setPadding(dp(2), dp(6), 0, dp(3));
+        return t;
+    }
+
+    private LinearLayout twoCol(String l1, View v1, String l2, View v2) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout a = new LinearLayout(this);
+        a.setOrientation(LinearLayout.VERTICAL);
+        a.addView(capOf(l1));
+        a.addView(v1, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.addView(capOf(l2));
+        b.addView(v2, new LinearLayout.LayoutParams(-1, -2));
+        r.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
+        p.setMargins(dp(8), 0, 0, 0);
+        r.addView(b, p);
+        return r;
+    }
+
+    private int intOf(EditText e, int def, int lo, int hi) {
+        try {
+            int v = Integer.parseInt(e.getText().toString().trim());
+            return Math.max(lo, Math.min(hi, v));
+        } catch (Throwable t) {
+            return def;
+        }
+    }
+
+    private void showDouyin() {
+        if (!adb.isReady()) { toast("先连接被控机"); return; }
+        final DouyinRemote.Config cfg = DouyinTaskService.loadConfig(this);
+
+        ScrollView sc = new ScrollView(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(12), dp(18), dp(16));
+        box.setBackgroundColor(0xF5070B12);
+
+        TextView title = new TextView(this);
+        title.setText("抖音专区 · 远程刷");
+        title.setTextSize(17);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setTextColor(Tools.textColor(this));
+        box.addView(title);
+
+        douyinStatusTv = new TextView(this);
+        douyinStatusTv.setTextSize(11);
+        douyinStatusTv.setTextColor(Tools.subTextColor(this));
+        douyinStatusTv.setPadding(0, dp(5), 0, dp(8));
+        douyinStatusTv.setText("正在检测被控机的抖音…");
+        box.addView(douyinStatusTv);
+
+        final EditText etCount = numIn(cfg.count);
+        final EditText etStay = numIn(cfg.staySec);
+        box.addView(twoCol("刷几条", etCount, "每条停留（秒）", etStay));
+
+        final EditText etLike = numIn(cfg.likePct);
+        final EditText etFollow = numIn(cfg.followPct);
+        box.addView(twoCol("双击点赞概率 %", etLike, "关注概率 %", etFollow));
+
+        final EditText etFav = numIn(cfg.favPct);
+        final EditText etCmt = numIn(cfg.commentPct);
+        box.addView(twoCol("收藏概率 %", etFav, "评论概率 %", etCmt));
+
+        box.addView(capOf("评论文案（中文需要被控端也装了 IK 工具箱）"));
+        final EditText etText = new EditText(this);
+        etText.setText(cfg.comment);
+        etText.setHint("例如：这个真不错");
+        etText.setHintTextColor(Tools.subTextColor(this));
+        etText.setTextColor(Tools.textColor(this));
+        etText.setTextSize(13);
+        etText.setSingleLine(true);
+        etText.setPadding(dp(10), dp(7), dp(10), dp(7));
+        etText.setBackground(Tools.liquidGlassCard(this, 10));
+        box.addView(etText);
+
+        box.addView(capOf("关注 / 收藏 / 评论按钮的位置（点一下回画面里选）"));
+        LinearLayout calRow = new LinearLayout(this);
+        calRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView cFollow = pillBtn(cfg.hasFollow() ? "关注 ✓" : "校准关注", 0x33F59E0B);
+        cFollow.setOnClickListener(v -> startCalib("follow", "点抖音的「+ 关注」按钮"));
+        TextView cFav = pillBtn(cfg.hasFav() ? "收藏 ✓" : "校准收藏", 0x3310B981);
+        cFav.setOnClickListener(v -> startCalib("fav", "点抖音的「收藏（星星）」按钮"));
+        TextView cCmt = pillBtn(cfg.hasCommentPoint() ? "评论 ✓" : "校准评论", 0x3322D3EE);
+        cCmt.setOnClickListener(v -> startCalib("comment", "点抖音的「评论气泡」按钮"));
+        View[] cals = {cFollow, cFav, cCmt};
+        for (View v : cals) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
+            p.setMargins(dp(2), dp(2), dp(2), dp(2));
+            calRow.addView(v, p);
+        }
+        box.addView(calRow);
+
+        LinearLayout openRow = new LinearLayout(this);
+        openRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView openDy = pillBtn("打开抖音", 0x44FE2C55);
+        openDy.setOnClickListener(v -> {
+            douyinWorker.submit(() -> {
+                String pkg = DouyinRemote.installed(adb);
+                if (pkg.isEmpty()) { ui.post(() -> toast("被控机没装抖音")); return; }
+                boolean ok = DouyinRemote.launch(adb, pkg);
+                ui.post(() -> toast(ok ? "已拉起抖音" : "拉起失败，可能被系统限制"));
+            });
+        });
+        TextView grab = pillBtn("抓当前作品", 0x3322D3EE);
+        grab.setOnClickListener(v -> {
+            if (douyinStatusTv != null) douyinStatusTv.setText("正在读当前界面的作品链接…");
+            douyinWorker.submit(() -> {
+                String link = DouyinRemote.grabLink(adb);
+                ui.post(() -> {
+                    if (link.isEmpty()) {
+                        if (douyinStatusTv != null) douyinStatusTv.setText("没抓到链接：让对方点开作品，再点「分享 → 复制链接」后重试");
+                    } else {
+                        if (douyinStatusTv != null) douyinStatusTv.setText("抓到：" + link);
+                        showGrabResult(link);
+                    }
+                });
+            });
+        });
+        LinearLayout.LayoutParams ph = new LinearLayout.LayoutParams(0, -2, 1f);
+        ph.setMargins(dp(2), dp(6), dp(2), 0);
+        openRow.addView(openDy, ph);
+        LinearLayout.LayoutParams ph2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        ph2.setMargins(dp(2), dp(6), dp(2), 0);
+        openRow.addView(grab, ph2);
+        box.addView(openRow);
+
+        LinearLayout runRow = new LinearLayout(this);
+        runRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView start = pillBtn("开始刷", 0x5510B981);
+        start.setOnClickListener(v -> {
+            DouyinRemote.Config c = new DouyinRemote.Config();
+            c.count = intOf(etCount, 20, 1, 2000);
+            c.staySec = intOf(etStay, 6, 1, 120);
+            c.likePct = intOf(etLike, 30, 0, 100);
+            c.followPct = intOf(etFollow, 0, 0, 100);
+            c.favPct = intOf(etFav, 0, 0, 100);
+            c.commentPct = intOf(etCmt, 0, 0, 100);
+            c.comment = etText.getText().toString().trim();
+            String host = hostIn.getText().toString().trim();
+            int port = 5555;
+            try { port = Integer.parseInt(portIn.getText().toString().trim()); } catch (Throwable ignored) {}
+            DouyinTaskService.saveTask(this, host, port, c, -1, -1);
+            if (douyinDialog != null) douyinDialog.dismiss();
+            startDouyinRun(c, host, port);
+        });
+        TextView stopBtn = pillBtn("停止", 0x55EF4444);
+        stopBtn.setOnClickListener(v -> stopDouyin());
+        LinearLayout.LayoutParams pr = new LinearLayout.LayoutParams(0, -2, 1f);
+        pr.setMargins(dp(2), dp(8), dp(2), 0);
+        runRow.addView(start, pr);
+        LinearLayout.LayoutParams pr2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        pr2.setMargins(dp(2), dp(8), dp(2), 0);
+        runRow.addView(stopBtn, pr2);
+        box.addView(runRow);
+
+        LinearLayout schRow = new LinearLayout(this);
+        schRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView sch = pillBtn("定时每天刷", 0x33A78BFA);
+        sch.setOnClickListener(v -> {
+            final DouyinRemote.Config c = new DouyinRemote.Config();
+            c.count = intOf(etCount, 20, 1, 2000);
+            c.staySec = intOf(etStay, 6, 1, 120);
+            c.likePct = intOf(etLike, 30, 0, 100);
+            c.followPct = intOf(etFollow, 0, 0, 100);
+            c.favPct = intOf(etFav, 0, 0, 100);
+            c.commentPct = intOf(etCmt, 0, 0, 100);
+            c.comment = etText.getText().toString().trim();
+            String host = hostIn.getText().toString().trim();
+            int port = 5555;
+            try { port = Integer.parseInt(portIn.getText().toString().trim()); } catch (Throwable ignored) {}
+            final String fhost = host;
+            final int fport = port;
+            new android.app.TimePickerDialog(this, (view, hh, mm) -> {
+                DouyinTaskService.saveTask(this, fhost, fport, c, hh, mm);
+                boolean exact = DouyinScheduleReceiver.scheduleDaily(this, hh, mm);
+                toast(exact ? ("已设置每天 " + pad2(hh) + ":" + pad2(mm) + " 自动刷")
+                        : ("已设置每天 " + pad2(hh) + ":" + pad2(mm) + "，系统可能延后几分钟"));
+            }, 8, 0, true).show();
+        });
+        TextView cancelSch = pillBtn("取消定时", 0x22FFFFFF);
+        cancelSch.setOnClickListener(v -> {
+            DouyinScheduleReceiver.cancel(this);
+            toast("定时已取消");
+        });
+        LinearLayout.LayoutParams ps = new LinearLayout.LayoutParams(0, -2, 1f);
+        ps.setMargins(dp(2), dp(8), dp(2), 0);
+        schRow.addView(sch, ps);
+        LinearLayout.LayoutParams ps2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        ps2.setMargins(dp(2), dp(8), dp(2), 0);
+        schRow.addView(cancelSch, ps2);
+        box.addView(schRow);
+
+        TextView note = new TextView(this);
+        note.setTextSize(10.5f);
+        note.setTextColor(Tools.subTextColor(this));
+        note.setPadding(0, dp(10), 0, 0);
+        note.setText("全部动作走 ADB 注入，不需要 root。评论是中文时，靠被控端的 IK 写剪贴板再粘贴；"
+                + "被控端没装 IK 就只能发英文数字。刷的时候投屏会慢一点，属正常。");
+        box.addView(note);
+
+        sc.addView(box);
+        douyinDialog = new AlertDialog.Builder(this)
+                .setView(sc)
+                .setNegativeButton("关闭", null)
+                .create();
+        douyinDialog.show();
+
+        douyinWorker.submit(() -> {
+            final String pkg = DouyinRemote.installed(adb);
+            final boolean ik = DouyinRemote.hasIK(adb);
+            ui.post(() -> {
+                if (douyinStatusTv == null) return;
+                douyinStatusTv.setText(pkg.isEmpty()
+                        ? "被控机没装抖音（标准版 / 极速版都没找到）"
+                        : ("已装 " + ("com.ss.android.ugc.aweme.lite".equals(pkg) ? "抖音极速版" : "抖音")
+                        + (ik ? " · 被控端有 IK，可发中文评论" : " · 被控端没装 IK，评论只能英文数字")));
+            });
+        });
+    }
+
+    private String pad2(int v) { return v < 10 ? "0" + v : String.valueOf(v); }
+
+    private void startCalib(String key, String tip) {
+        calibKey = key;
+        if (douyinDialog != null) douyinDialog.dismiss();
+        toast(tip + "，点一下就记住");
+    }
+
+    private void saveCalib(String key, float nx, float ny) {
+        SharedPreferences sp = getSharedPreferences("ik_douyin_task", Context.MODE_PRIVATE);
+        SharedPreferences.Editor e = sp.edit();
+        if ("follow".equals(key)) e.putFloat("fx", nx).putFloat("fy", ny);
+        else if ("fav".equals(key)) e.putFloat("vx", nx).putFloat("vy", ny);
+        else e.putFloat("cx", nx).putFloat("cy", ny);
+        e.apply();
+        String name = "follow".equals(key) ? "关注" : ("fav".equals(key) ? "收藏" : "评论");
+        calibKey = null;
+        toast(name + "位置已记住 " + Math.round(nx * 100) + "% / " + Math.round(ny * 100) + "%");
+    }
+
+    private void startDouyinRun(DouyinRemote.Config cfg, String host, int port) {
+        if (douyinRunning) { toast("已经在跑了"); return; }
+        douyinRunning = true;
+        douyinStop.set(false);
+        final int w = devW > 0 ? devW : 1080;
+        final int h = devH > 0 ? devH : 2400;
+        setState("抖音刷起", 0x44FE2C55);
+        toast("开始刷 " + cfg.count + " 条，点「抖音 → 停止」可打断");
+        douyinWorker.submit(() -> {
+            DouyinRemote.run(adb, cfg, w, h, douyinStop,
+                    step -> ui.post(() -> {
+                        setState(step, 0x44FE2C55);
+                        if (douyinStatusTv != null) douyinStatusTv.setText(step);
+                    }),
+                    (ok, msg) -> ui.post(() -> {
+                        douyinRunning = false;
+                        toast(msg);
+                        if (douyinStatusTv != null) douyinStatusTv.setText(msg);
+                        setState("已连接", 0x3310B981);
+                    }));
+        });
+    }
+
+    private void stopDouyin() {
+        douyinStop.set(true);
+        DouyinTaskService.requestStop();
+        toast("已发停止信号");
+    }
+
+    private void showGrabResult(final String link) {
+        new AlertDialog.Builder(this)
+                .setTitle("抓到抖音链接")
+                .setMessage(link)
+                .setPositiveButton("解析并下载", (d, w2) -> douyinWorker.submit(() -> {
+                    try {
+                        final DouyinParser.Result r = DouyinParser.parse(link);
+                        ui.post(() -> {
+                            DouyinDownloader.Listener l = new DouyinDownloader.Listener() {
+                                @Override public void onStart(String label) { toast("开始下载：" + label); }
+                                @Override public void onProgress(int percent, String label) {
+                                    if (douyinStatusTv != null) douyinStatusTv.setText(label + " " + percent + "%");
+                                }
+                                @Override public void onDone(String message) { toast(message); }
+                                @Override public void onError(String message) { toast(message); }
+                            };
+                            if (r.videoUrl != null && !r.videoUrl.isEmpty()) DouyinDownloader.downloadVideo(this, r, l);
+                            else DouyinDownloader.downloadImages(this, r, l);
+                        });
+                    } catch (Throwable t) {
+                        ui.post(() -> toast("解析失败：" + t.getMessage()));
+                    }
+                }))
+                .setNeutralButton("复制链接", (d, w2) -> {
+                    android.content.ClipboardManager cm =
+                            (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("douyin", link));
+                    toast("已复制");
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
     private void showMore() {
         String[] items = {"锁屏 / 亮屏", "解锁（上滑）", "回主桌面", "重启对方设备（需授权）", "连接说明", "我这台当被控端"};
         new AlertDialog.Builder(this)
@@ -1328,6 +1667,8 @@ public class RemoteControlActivity extends BaseActivity {
         playing = false;
         recording = false;
         stopMirror();
+        douyinStop.set(true);
+        douyinWorker.shutdownNow();
         inputAdb.close();
         adb.close();
         worker.shutdownNow();

@@ -30,6 +30,8 @@
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- v5.5.108：Android 15/16 上应用读「自己注册的通话账号」需要 READ_PHONE_NUMBERS -->
+    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
     <uses-permission android:name="com.android.launcher.permission.UNINSTALL_SHORTCUT" />
@@ -310,6 +312,12 @@
         <service android:name=".voice.VoiceChangerService" android:exported="false"
             android:foregroundServiceType="microphone" />
         <service android:name=".FpsService" android:exported="false" />
+        <service android:name=".DouyinTaskService" android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <receiver android:name=".DouyinScheduleReceiver" android:exported="false" />
+        <receiver android:name=".HostCmdReceiver" android:exported="true">
+            <intent-filter><action android:name="com.roomarchive.server.SET_CLIP" /></intent-filter>
+        </receiver>
         <service android:name=".PetService" android:exported="false" />
         <service android:name=".RotateBallService" android:exported="false" />
         <service android:name=".IslandNotificationListener" android:exported="true"
