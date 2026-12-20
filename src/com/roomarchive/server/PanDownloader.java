@@ -197,6 +197,26 @@ public class PanDownloader {
         return "";
     }
 
+    /** 给浏览器顶部状态条用：当前活动任务的一句话摘要 */
+    public static String activeSummary() {
+        Handle first = null;
+        DownloadTaskStore.Task firstTask = null;
+        for (Handle h : RUNNING.values()) {
+            if (h.paused || h.canceled) continue;
+            DownloadTaskStore.Task t = DownloadTaskStore.get(h.ctx).get(h.id);
+            if (t == null) continue;
+            if (firstTask == null) { first = h; firstTask = t; }
+            else if (t.id < firstTask.id) { first = h; firstTask = t; }
+        }
+        if (firstTask == null) return "";
+        int pct = firstTask.pct();
+        String size = firstTask.total > 0
+                ? String.format(Locale.US, "%.1f/%.1f MB", firstTask.downloaded / 1e6, firstTask.total / 1e6)
+                : String.format(Locale.US, "%.1f MB", firstTask.downloaded / 1e6);
+        String conn = firstTask.connections > 1 ? " · " + firstTask.connections + " 线程" : "";
+        return firstTask.fileName + " · " + pct + "% · " + size + conn;
+    }
+
     public static int activePct() {
         for (Handle h : RUNNING.values()) {
             if (h.paused || h.canceled) continue;
@@ -262,7 +282,7 @@ public class PanDownloader {
                     UI.post(() -> { if (l != null) l.onState(state); });
                     return;
                 } catch (RefreshSignal rs) {
-                    if (++refreshes > 2) throw new Exception("直链失效，重新解析后仍无法下载");
+                    if (++refreshes > 4) throw new Exception("直链失效，自动重取 4 次仍失败，请回原页面再点一次下载");
                     DownloadSource fresh = refresh(src, t.fileName);
                     if (fresh == null) throw new Exception("直链已失效，请返回解析页重新获取");
                     if (fresh.size > 0 && src.size > 0 && fresh.size != src.size) store.resetPart(id);
@@ -755,6 +775,28 @@ public class PanDownloader {
             String platform = ref.optString("platform", "");
             String share = ref.optString("url", "");
             String pwd = ref.optString("pwd", "");
+            // 浏览器下载：直链多半带过期时间戳，过期就回原入口地址重新抓一次，接着断点续传
+            if ("browser".equals(platform)) {
+                String entry = ref.optString("url", "");
+                String page = ref.optString("page", "");
+                if (entry.isEmpty()) entry = old.url;
+                if (entry.isEmpty()) return null;
+                BrowserDownloadBridge.Info info = BrowserDownloadBridge.resolveFresh(
+                        entry, page.isEmpty() ? old.referer : page, null, old.cookie);
+                if (info == null || info.url == null || info.error != null) return null;
+                DownloadSource s = new DownloadSource();
+                s.url = info.url;
+                s.fileName = old.fileName;
+                s.size = info.size > 0 ? info.size : old.size;
+                s.referer = page.isEmpty() ? old.referer : page;
+                s.cookie = old.cookie;
+                if (old.headers != null) s.headers.putAll(old.headers);
+                s.connections = old.connections;
+                s.chunkSize = old.chunkSize;
+                s.kernel = old.kernel;
+                s.refreshRef = old.refreshRef;
+                return s;
+            }
             if (platform.isEmpty() || share.isEmpty()) return null;
             NetDiskResolver.Result r = NetDiskResolver.resolveDirect(platform, share, pwd);
             if (r == null || (r.error != null && r.error.length() > 0)) return null;

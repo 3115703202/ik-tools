@@ -153,6 +153,14 @@ public final class BrowserDownloadBridge {
             if (ua != null && !ua.isEmpty()) src.headers.put("User-Agent", ua);
             if (cookie != null && !cookie.isEmpty()) src.headers.put("Cookie", cookie);
             if (pageUrl != null && !pageUrl.isEmpty()) src.headers.put("Referer", pageUrl);
+            // 记下"用户点的是哪个入口地址、从哪个页面点的"，直链过期后内核靠它自动重抓
+            try {
+                org.json.JSONObject ref = new org.json.JSONObject();
+                ref.put("platform", "browser");
+                ref.put("url", u);
+                ref.put("page", pageUrl == null ? "" : pageUrl);
+                src.refreshRef = ref.toString();
+            } catch (Throwable ignored) {}
             // 服务器不吃 Range 或者长度不明，就老实单连接，免得内核反复重试
             if (!info.ranged || info.size <= 0) {
                 src.connections = 1;
@@ -204,6 +212,16 @@ public final class BrowserDownloadBridge {
             fresh.at = System.currentTimeMillis();
             if (CACHE.size() > 40) CACHE.clear();
             CACHE.put(cacheKey, fresh);
+        }
+        return fresh;
+    }
+
+    /** 不吃缓存：直链过期重取时必须拿新的 */
+    static Info resolveFresh(String url, String referer, String ua, String cookie) {
+        Info fresh = resolve0(url, referer, ua, cookie);
+        if (fresh != null && fresh.url != null) {
+            fresh.at = System.currentTimeMillis();
+            CACHE.put(url + "|" + (referer == null ? "" : referer), fresh);
         }
         return fresh;
     }
