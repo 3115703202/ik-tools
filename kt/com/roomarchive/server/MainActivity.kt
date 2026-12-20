@@ -123,6 +123,9 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // 5.5.111：界面真正画出来之后再标记「这次启动是好的」，安全模式靠它判断上次是否异常退出
+        Handler(Looper.getMainLooper()).postDelayed({ SafeMode.onUiReady(this) }, 1200L)
+
         // 后台拉取最新公告，有新版本公告再弹一次
         NoticeCenter.fetch(this) {
             runOnUiThread {
@@ -173,7 +176,16 @@ class MainActivity : ComponentActivity() {
         val langNow = I18n.epoch(this)
         if (langNow != langEpoch) {
             langEpoch = langNow
-            com.roomarchive.server.ui.LangTick.bump()
+            // 5.5.111：onResume 里不直接改 Compose 状态，等这一帧的生命周期走完再换语言。
+            Handler(Looper.getMainLooper()).post { com.roomarchive.server.ui.LangTick.bump() }
+        }
+        // 5.5.111：上次英文界面崩在启动阶段、已被安全模式回落中文时，明确告诉用户去哪看堆栈
+        if (SafeMode.consumeFallback(this)) {
+            Toast.makeText(
+                this,
+                tr(this, "上次英文界面异常退出，已自动切回中文。堆栈在「我的 → 崩溃记录」"),
+                Toast.LENGTH_LONG
+            ).show()
         }
         checkClipboardForLink()
         checkShizukuStatus()

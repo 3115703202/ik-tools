@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -26,7 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import android.os.Build
 import androidx.compose.ui.unit.dp
 import com.roomarchive.server.P2
 import kotlin.math.abs
@@ -116,22 +114,27 @@ fun Reveal(
     content: @Composable () -> Unit
 ) {
     val motion = rememberMotionEnabled()
-    val show = visible || !motion
-    // v5.5.105：参考 React Bits BlurText —— 除了淡入上移，再加一次模糊收拢。
-    // 只在开了动效且 API 31+ 时用 RenderEffect 模糊，老机器直接跳过。
+    // 5.5.111：切过一次语言之后不再重播入场，避免整页重组和动画叠在一起。
+    val langTick = LangTick.version
+    val show = visible || !motion || langTick > 0
+    // v5.5.105 的 RenderEffect 模糊收拢在 5.5.111 撤掉：
+    // 它会在这块内容外面挂一层 RenderEffect，而卡片内部还有 Haze 的 RenderEffect，
+    // 两层硬件层嵌套在部分机型上直接崩在渲染线程（日志里没有 Java 堆栈，正是切完
+    // 英文回首页时首页重新组合、模糊层重新套上的那一瞬间）。淡入 + 上浮保留。
     val t by animateFloatAsState(
         targetValue = if (show) 1f else 0f,
-        animationSpec = tween(460, delayMs, easing = FastOutSlowInEasing),
+        animationSpec = tween(if (langTick > 0) 0 else 460, delayMs, easing = FastOutSlowInEasing),
         label = "reveal"
     )
-    val blurDp = if (motion && Build.VERSION.SDK_INT >= 31) (1f - t) * 9f else 0f
     Box(
         modifier
             .graphicsLayer {
                 alpha = if (motion) t else 1f
-                translationY = (1f - t) * 22f
+                translationY = (1f - t) * 16f
+                val s = 1f - (1f - t) * 0.02f
+                scaleX = s
+                scaleY = s
             }
-            .then(if (blurDp > 0.35f) Modifier.blur(blurDp.dp) else Modifier)
     ) { content() }
 }
 

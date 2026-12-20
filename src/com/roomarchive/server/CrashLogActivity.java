@@ -22,6 +22,7 @@ public class CrashLogActivity extends BaseActivity {
 
     private TextView body;
     private TextView stateTv;
+    private TextView enBtn;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -46,6 +47,17 @@ public class CrashLogActivity extends BaseActivity {
         btnRow.addView(btn("分享", 0x3310B981, v -> share()));
         btnRow.addView(btn("清空", 0x33EF4444, v -> clearAll()));
         root.addView(btnRow);
+
+        // 5.5.111：留一个自助出口。英文界面真崩在渲染线程时（Java 抓不到），
+        // 这里能一键切回中文并重启，不至于被卡在闪退循环里。
+        LinearLayout btnRow2 = new LinearLayout(this);
+        btnRow2.setGravity(Gravity.CENTER_VERTICAL);
+        btnRow2.setPadding(0, dp(8), 0, 0);
+        btnRow2.addView(btn("切回中文并重启", 0x33F59E0B, v -> forceZh()));
+        enBtn = btn("复制英文留档", 0x3310B981, v -> copyEn());
+        enBtn.setVisibility(android.view.View.GONE);
+        btnRow2.addView(enBtn);
+        root.addView(btnRow2);
 
         body = new TextView(this);
         body.setTextSize(11.5f);
@@ -75,6 +87,53 @@ public class CrashLogActivity extends BaseActivity {
             stateTv.setText("最近一次崩溃：" + first.replace("time: ", "")
                     + "\n目录文件数 " + n + "（只留最近 3 份，不上传）");
             body.setText(text);
+        }
+        String en = readCrash("last_en.txt");
+        if (enBtn != null) enBtn.setVisibility(en.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        if (!en.isEmpty()) {
+            stateTv.setText(stateTv.getText() + "\n另有英文界面崩溃留档 last_en.txt（安全模式自动回落前存下的那份）");
+        }
+    }
+
+    /** 读 crash 目录下指定文件，没有就返回空串 */
+    private String readCrash(String name) {
+        try {
+            File f = new File(new File(getFilesDir(), "crash"), name);
+            if (!f.exists()) return "";
+            byte[] b = new byte[(int) Math.min(f.length(), 64 * 1024)];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                int off = 0, r;
+                while (off < b.length && (r = in.read(b, off, b.length - off)) > 0) off += r;
+                return new String(b, 0, off, "UTF-8");
+            }
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** 一键回落中文并重启到主界面 */
+    private void forceZh() {
+        try {
+            I18n.setEn(this, false);
+            Intent i = new Intent(this, MainActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            finish();
+            toast("已切回中文，正在重启界面");
+        } catch (Throwable t) {
+            toast("切换失败：" + t);
+        }
+    }
+
+    private void copyEn() {
+        String text = readCrash("last_en.txt");
+        if (text.trim().isEmpty()) { toast("没有英文留档"); return; }
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik_crash_en", text));
+            toast("已复制英文留档");
+        } catch (Throwable t) {
+            toast("复制失败");
         }
     }
 

@@ -197,9 +197,10 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
                 val next = !en
                 com.roomarchive.server.I18n.setEn(ctx, next)
                 en = next
-                // 只 bump 语言版本号：所有 tr() 文案自己重组。
-                // 原来这里同步 recreate()，Compose 宿主在点击回调里被销毁，下一帧就闪退。
-                LangTick.bump()
+                // 5.5.111：bump 放到点击事件出栈之后的下一帧。
+                // 原来在回调里同步改语言状态，整棵页子树会在这个手势的事件分发栈里被重建，
+                // 渲染层拿到半新半旧的图层就直接崩（切英文回首页秒退）。
+                android.os.Handler(android.os.Looper.getMainLooper()).post { LangTick.bump() }
             }
         )
 
