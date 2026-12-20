@@ -89,7 +89,9 @@ public final class AdbRemote {
                 socket = new Socket();
                 socket.connect(new InetSocketAddress(host, port), 6000);
                 socket.setTcpNoDelay(true);
-                socket.setSoTimeout(0);
+                // 握手阶段给 12 秒：对方端口开着但不是 adb（或 adbd 无响应）时要能失败退出，
+                // 否则界面会永远停在"连接中"。收到 CNXN / AUTH 后改回无限等待。
+                socket.setSoTimeout(12000);
                 in = socket.getInputStream();
                 out = socket.getOutputStream();
                 send(CNXN, A_VERSION, 262144,
@@ -117,6 +119,7 @@ public final class AdbRemote {
 
     public void close() {
         closed = true;
+        lastError = "";
         shutdown();
     }
 
@@ -127,7 +130,8 @@ public final class AdbRemote {
         for (CountDownLatch l : openLatches.values()) l.countDown();
         for (Handler h : handlers.values()) h.onClose();
         handlers.clear(); remoteIds.clear(); openLatches.clear();
-        if (cb != null) cb.onState("closed", "已断开");
+        // 有失败原因就报原因，别用"已断开"把超时/拒绝覆盖掉
+        if (cb != null) cb.onState("closed", lastError == null || lastError.isEmpty() ? "已断开" : lastError);
     }
 
     // ================= 收包 =================
@@ -150,8 +154,11 @@ public final class AdbRemote {
 
             if (cmd.equals(CNXN)) {
                 ready = true;
+                try { socket.setSoTimeout(0); } catch (Throwable ignored) {}
                 if (cb != null) cb.onState("ready", "已连接");
             } else if (cmd.equals(AUTH)) {
+                // 已进入授权流程：等用户点「允许」可能很久，取消握手超时
+                try { socket.setSoTimeout(0); } catch (Throwable ignored) {}
                 if (arg0 == A_AUTH_TOKEN) {
                     authTokens++;
                     if (authTokens == 1) {

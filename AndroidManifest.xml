@@ -396,7 +396,7 @@
         <activity android:name=".SensorToolsActivity" android:exported="false" />
         <activity android:name=".WirelessDebugActivity" android:exported="true" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".RemotePickActivity" android:exported="false" />
-        <activity android:name=".RemoteControlActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".RemoteControlActivity" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
         <activity android:name=".RemoteHostActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".SandboxActivity" android:exported="false" />
         <activity android:name=".FluidGlassActivity" android:exported="false" android:hardwareAccelerated="true" />
