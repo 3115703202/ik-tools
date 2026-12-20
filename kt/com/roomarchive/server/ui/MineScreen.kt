@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -240,6 +241,20 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             onClick = {
                 try {
                     ctx.startActivity(Intent(ctx, SelfCheckActivity::class.java))
+                } catch (_: Throwable) {
+                }
+            }
+        )
+
+        // 崩溃记录：把 files/crash/last.txt 里那份堆栈露出来，报 Bug 不用再猜
+        MineRow(
+            icon = Icons.Filled.Warning,
+            label = tr("崩溃记录"),
+            delayMs = 275,
+            sub = tr("看最近一次崩溃堆栈 · 可复制 / 分享 / 清空"),
+            onClick = {
+                try {
+                    ctx.startActivity(Intent(ctx, com.roomarchive.server.CrashLogActivity::class.java))
                 } catch (_: Throwable) {
                 }
             }

@@ -78,6 +78,12 @@ public class SelfCheckActivity extends BaseActivity {
         flp.topMargin = dp(8);
         root.addView(fix, flp);
 
+        // 纯逻辑自检：不碰网络和权限，只跑底层纯函数，改坏了能立刻看出来
+        TextView logic = UiKit.button(this, "跑一遍纯逻辑自检", false, this::runLogicCheck);
+        LinearLayout.LayoutParams llp2 = new LinearLayout.LayoutParams(-1, dp(48));
+        llp2.topMargin = dp(8);
+        root.addView(logic, llp2);
+
         rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
@@ -150,6 +156,34 @@ public class SelfCheckActivity extends BaseActivity {
             row.animate().alpha(1f).translationX(0f).setDuration(UiMotion.CARD)
                     .setInterpolator(UiMotion.EASE_OUT).start();
         });
+    }
+
+    /**
+     * 纯逻辑自检：格式换算、名字去重、路径拼接、JSON 往返、二维码编解码、
+     * 找图自匹配这些纯函数跑一遍，全绿说明底层没被改坏。
+     */
+    private void runLogicCheck() {
+        summary.setText("逻辑自检跑着…");
+        new Thread(() -> {
+            final java.util.List<LogicSelfTest.Case> list = LogicSelfTest.run((c2, done, total) -> {});
+            int okCount = 0;
+            StringBuilder bad = new StringBuilder();
+            for (LogicSelfTest.Case c2 : list) {
+                if (c2.ok) okCount++;
+                else bad.append("· ").append(c2.name).append("：").append(c2.detail).append('\n');
+            }
+            final int ok = okCount;
+            final int total = list.size();
+            final String failText = bad.toString().trim();
+            ui.post(() -> {
+                summary.setText(ok == total
+                        ? ("逻辑自检全部通过 · " + ok + "/" + total + " 项")
+                        : ("逻辑自检 " + ok + "/" + total + " 项通过\n" + failText));
+                summary.setTextColor(ok == total ? Tools.textColor(this) : 0xFFDC2626);
+                Toast.makeText(this, ok == total ? ("逻辑自检 " + total + " 项全通过")
+                        : ("有 " + (total - ok) + " 项没过，详情见顶部"), Toast.LENGTH_SHORT).show();
+            });
+        }, "ik-logic-check").start();
     }
 
     private void showFixMenu() {

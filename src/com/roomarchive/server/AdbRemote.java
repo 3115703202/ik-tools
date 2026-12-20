@@ -490,6 +490,79 @@ public final class AdbRemote {
         push(data, path, 0644);
     }
 
+    /** 边收边写的目标：每块数据到了就交出去，绝不整文件堆内存。 */
+    public interface ChunkSink {
+        void onChunk(byte[] data, int len) throws IOException;
+    }
+
+    /** 边读边发的来源。返回 -1 表示读完。 */
+    public interface ChunkSource {
+        int read(byte[] buf, int off, int len) throws IOException;
+    }
+
+    /** 流式拉文件：几百 MB 的录屏也不会把内存撑爆，返回实际字节数。 */
+    public long pullStream(String path, ChunkSink sink) throws IOException {
+        if (!isReady()) throw new IOException("未连接");
+        synchronized (syncLock) {
+            SyncHandler h = new SyncHandler();
+            int local = openStream("sync:", h, 8000);
+            long total = 0;
+            try {
+                byte[] p = path.getBytes("UTF-8");
+                writeStream(local, concat(syncHeader("RECV", p.length), p));
+                while (true) {
+                    Msg m = h.next(30000);
+                    if ("DATA".equals(m.id)) {
+                        sink.onChunk(m.data, m.data.length);
+                        total += m.data.length;
+                    } else if ("DONE".equals(m.id)) {
+                        break;
+                    } else if ("FAIL".equals(m.id)) {
+                        throw new IOException("远端读取失败：" + new String(m.data, "UTF-8"));
+                    } else if ("CLSE".equals(m.id)) {
+                        throw new IOException("连接断开");
+                    }
+                }
+                return total;
+            } finally {
+                closeStream(local);
+            }
+        }
+    }
+
+    /** 流式推文件：total 是文件长度，来源按块喂，返回实际发送字节数。 */
+    public long pushStream(String path, int mode, long total, ChunkSource src) throws IOException {
+        if (!isReady()) throw new IOException("未连接");
+        synchronized (syncLock) {
+            SyncHandler h = new SyncHandler();
+            int local = openStream("sync:", h, 8000);
+            long sent = 0;
+            try {
+                byte[] p = path.getBytes("UTF-8");
+                writeStream(local, concat(syncHeader("SEND", p.length + 4), p, intBytes(mode)));
+                byte[] buf = new byte[32 * 1024];
+                while (true) {
+                    int n = src.read(buf, 0, buf.length);
+                    if (n < 0) break;
+                    if (n == 0) continue;
+                    byte[] part = new byte[n];
+                    System.arraycopy(buf, 0, part, 0, n);
+                    writeStream(local, concat(syncHeader("DATA", n), part));
+                    sent += n;
+                }
+                writeStream(local, syncHeader("DONE", 0));
+                while (true) {
+                    Msg m = h.next(30000);
+                    if ("OKAY".equals(m.id)) return sent;
+                    if ("FAIL".equals(m.id)) throw new IOException("写入失败：" + new String(m.data, "UTF-8"));
+                    if ("CLSE".equals(m.id)) throw new IOException("连接断开");
+                }
+            } finally {
+                closeStream(local);
+            }
+        }
+    }
+
     public void push(byte[] data, String path, int mode) throws IOException {
         if (!isReady()) throw new IOException("未连接");
         synchronized (syncLock) {
