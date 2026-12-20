@@ -859,7 +859,13 @@ public class RemoteControlActivity extends BaseActivity {
                 case MotionEvent.ACTION_DOWN:
                     downX = e.getX(); downY = e.getY(); downT = System.currentTimeMillis();
                     return true;
+                case MotionEvent.ACTION_CANCEL:
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    // 手势被父容器接管 / 第二根手指按下：复位按下点，避免下一次点击按旧坐标算位移
+                    downX = -1; downY = -1; downT = 0;
+                    return true;
                 case MotionEvent.ACTION_UP: {
+                    if (downX < 0 || downT <= 0) return true;
                     float ux = e.getX(), uy = e.getY();
                     long dt = System.currentTimeMillis() - downT;
                     if (calibKey != null) {
@@ -937,7 +943,9 @@ public class RemoteControlActivity extends BaseActivity {
      * 默认 sx=sy=1、dx=dy=0 时结果和原来完全一致。
      */
     private int[] fixPoint(int x, int y, int tw, int th) {
-        if (calSx == 1f && calSy == 1f && calDx == 0f && calDy == 0f) return new int[]{x, y};
+        if (calSx == 1f && calSy == 1f && calDx == 0f && calDy == 0f) {
+            return new int[]{Math.max(0, Math.min(tw - 1, x)), Math.max(0, Math.min(th - 1, y))};
+        }
         float cx = tw / 2f, cy = th / 2f;
         int nx = Math.round((x - cx) * calSx + cx + calDx);
         int ny = Math.round((y - cy) * calSy + cy + calDy);
@@ -3512,6 +3520,7 @@ public class RemoteControlActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        try { ui.removeCallbacksAndMessages(null); } catch (Throwable ignored) {}
         playing = false;
         recording = false;
         perfRunning = false;
