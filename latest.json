@@ -1,9 +1,9 @@
 {
-  "version": "5.5.101",
-  "versionCode": 442,
-  "url": "https://aka.doubaocdn.com/s/GXT7rYsl1X",
-  "md5": "23b1fb65fb1449d05634098461933f33",
+  "version": "5.5.102",
+  "versionCode": 443,
+  "url": "https://aka.doubaocdn.com/s/7Vt7YfRkok",
+  "md5": "ab8589133d312666db535b1bba94bc92",
   "size": "38.56 MB",
-  "notes": "英文界面重做：词典外置 assets/i18n_en.json，1803 条词条覆盖主界面、86 个工具名与描述、Java 页面标题/按钮/状态/Toast/说明长句；Compose 主界面接 tr()/trf()，切语言所有页面自动重建，不再需要退出重进。",
+  "notes": "玻璃铺满全应用：新增统一材质 glassSurface（六层，与 Java liquidGlassCard 对齐），工具页搜索框与分类条、我的页图标块、公告与输入弹窗、更新页按钮、游戏库空态，以及 Java 侧 19 处手绘卡底全部换成玻璃；底部导航栏选中块改成半透明玻璃；首页 hero 加 5.6 秒一轮的斜向扫光。列表卡不做逐卡模糊，低内存机自动降档。",
   "date": "2026-12-20"
 }
