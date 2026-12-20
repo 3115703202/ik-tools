@@ -30,6 +30,50 @@ public final class BrowserDownloadBridge {
 
     private BrowserDownloadBridge() {}
 
+    /** 同一个地址 5 分钟内重复点，直接复用上次解析结果（下载站解析一次要跳好几跳） */
+    private static final java.util.HashMap<String, Info> CACHE = new java.util.HashMap<>();
+    private static final long CACHE_TTL = 5 * 60 * 1000L;
+
+    /** 页面里出现过的文件直链（fetch/XHR/a[download]/window.open 抓到的），给 blob 兜底用 */
+    private static final java.util.LinkedList<String> CANDIDATES = new java.util.LinkedList<>();
+
+    /** JS 侧把候选直链回传进来；只收 http(s)，只做记录，不碰文件 */
+    public static class JsBridge {
+        @android.webkit.JavascriptInterface
+        public void candidate(String url) { noteCandidate(url); }
+    }
+
+    static void noteCandidate(String url) {
+        if (url == null) return;
+        String u = url.trim();
+        if (u.length() < 8 || u.length() > 2000) return;
+        String low = u.toLowerCase(Locale.US);
+        if (!low.startsWith("http://") && !low.startsWith("https://")) return;
+        boolean looksFile = low.contains(".apk") || low.contains(".zip") || low.contains(".xapk")
+                || low.contains(".apks") || low.contains(".exe") || low.contains("download")
+                || low.contains("down.php") || low.contains("/file/");
+        if (!looksFile) return;
+        synchronized (CANDIDATES) {
+            CANDIDATES.remove(u);
+            CANDIDATES.addFirst(u);
+            while (CANDIDATES.size() > 30) CANDIDATES.removeLast();
+        }
+    }
+
+    /** 最近一次页面里出现过的文件直链 */
+    public static String lastCandidate() {
+        synchronized (CANDIDATES) {
+            return CANDIDATES.isEmpty() ? null : CANDIDATES.getFirst();
+        }
+    }
+
+    /** 页面里全是 blob 时用：把候选直链交给内核 */
+    public static boolean handOffCandidate(Activity act, String pageUrl, String ua) {
+        String c = lastCandidate();
+        if (c == null) return false;
+        return handOff(act, c, pageUrl, ua, null, null, -1);
+    }
+
     /** 解析结果 */
     static final class Info {
         String url;        // 跟随重定向后的真直链
@@ -39,6 +83,7 @@ public final class BrowserDownloadBridge {
         boolean ranged;    // 服务器吃 Range，可分段
         String error;      // 非空表示失败原因
         int hops;          // 跳了几次
+        long at;           // 缓存时间
     }
 
     /**
@@ -68,6 +113,19 @@ public final class BrowserDownloadBridge {
                 });
                 return;
             }
+            // 跟到的其实是一个网页（下载站常见：中间页 HTML 冒充下载），别把 HTML 当文件存下来
+            String mt = info.mime == null ? "" : info.mime.toLowerCase(Locale.US);
+            if (mt.contains("text/html") && (info.size < 0 || info.size < 512 * 1024)) {
+                act.runOnUiThread(() -> {
+                    if (act instanceof BrowserActivity) {
+                        ((BrowserActivity) act).openDownloadLanding(info.url);
+                    } else {
+                        toast(act, "这条链接跟到的是网页，不是文件；请在页面里点真正的下载按钮");
+                    }
+                });
+                return;
+            }
+
             String name = info.name;
             if (name == null || name.trim().isEmpty()) {
                 name = URLUtil.guessFileName(u, disposition, mime);
@@ -91,7 +149,7 @@ public final class BrowserDownloadBridge {
             src.referer = pageUrl == null ? "" : pageUrl;
             src.cookie = cookie == null ? "" : cookie;
             src.fileName = name;
-            src.size = info.size;
+            src.size = info.size > 0 ? info.size : Math.max(0, knownLen);
             if (ua != null && !ua.isEmpty()) src.headers.put("User-Agent", ua);
             if (cookie != null && !cookie.isEmpty()) src.headers.put("Cookie", cookie);
             if (pageUrl != null && !pageUrl.isEmpty()) src.headers.put("Referer", pageUrl);
@@ -138,6 +196,19 @@ public final class BrowserDownloadBridge {
     // ===================== 直链解析 =====================
 
     static Info resolve(String url, String referer, String ua, String cookie) {
+        String cacheKey = url + "|" + (referer == null ? "" : referer);
+        Info cached = CACHE.get(cacheKey);
+        if (cached != null && System.currentTimeMillis() - cached.at < CACHE_TTL) return cached;
+        Info fresh = resolve0(url, referer, ua, cookie);
+        if (fresh.url != null) {
+            fresh.at = System.currentTimeMillis();
+            if (CACHE.size() > 40) CACHE.clear();
+            CACHE.put(cacheKey, fresh);
+        }
+        return fresh;
+    }
+
+    private static Info resolve0(String url, String referer, String ua, String cookie) {
         Info info = new Info();
         info.size = -1;
         String cur = url;
