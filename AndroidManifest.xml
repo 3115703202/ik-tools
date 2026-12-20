@@ -315,6 +315,9 @@
         <service android:name=".DouyinTaskService" android:exported="false"
             android:foregroundServiceType="dataSync" />
         <receiver android:name=".DouyinScheduleReceiver" android:exported="false" />
+        <service android:name=".RemoteScriptService" android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <receiver android:name=".ScriptAlarmReceiver" android:exported="false" />
         <receiver android:name=".HostCmdReceiver" android:exported="true">
             <intent-filter><action android:name="com.roomarchive.server.SET_CLIP" /></intent-filter>
         </receiver>

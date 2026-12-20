@@ -75,12 +75,14 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var host: HostState
     private var epoch = 0
+    private var langEpoch = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Tok.setDarkMode(Tools.isDark(this))
         Tools.applyStatusBar(this)
         epoch = Tools.themeEpoch(this)
+        langEpoch = I18n.epoch(this)
         App.resumeCheck()
 
         host = HostState()
@@ -165,6 +167,13 @@ class MainActivity : ComponentActivity() {
             epoch = now
             recreate()
             return
+        }
+        // 语言版本号变化（可能在 Java 页面里切的）→ 只刷新 Compose 文案，不重建。
+        // 之前这里没有监听，页面留在旧语言；改成重建又会闪退，所以统一走 LangTick。
+        val langNow = I18n.epoch(this)
+        if (langNow != langEpoch) {
+            langEpoch = langNow
+            com.roomarchive.server.ui.LangTick.bump()
         }
         checkClipboardForLink()
         checkShizukuStatus()

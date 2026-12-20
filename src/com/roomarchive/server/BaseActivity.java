@@ -95,6 +95,15 @@ public class BaseActivity extends Activity {
         } catch (Throwable ignored) {}
     }
 
+    /** 重建前先确认自己还活着：已经 finish / 已销毁时再调 recreate 会直接抛异常。 */
+    private void safeRecreate() {
+        try {
+            if (isFinishing()) return;
+            if (android.os.Build.VERSION.SDK_INT >= 17 && isDestroyed()) return;
+            recreate();
+        } catch (Throwable ignored) {}
+    }
+
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
     }
@@ -125,13 +134,13 @@ public class BaseActivity extends Activity {
         if (themeEpoch >= 0 && now != themeEpoch) {
             themeEpoch = now;
             Tools.applyStatusBar(this);
-            recreate();
+            safeRecreate();
             return;
         }
         int langNow = I18n.epoch(this);
         if (langEpoch >= 0 && langNow != langEpoch) {
             langEpoch = langNow;
-            recreate();
+            safeRecreate();
             return;
         }
         // 部分页面在 onResume 里动态加卡片 / 列表，补一次轻量皮肤
