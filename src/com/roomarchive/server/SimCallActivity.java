@@ -102,6 +102,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private String[] curLines;
     private boolean secondScene;
     private TextView subtitle;
+    private TextView carrierText;
+    private TextView scenePreview;
+    private boolean ttsLangMissing;
+    private AudioManager.OnAudioFocusChangeListener afListener;
 
     private static final String[][] SCENES = {
             // name, 第一通三句, 第二通三句
@@ -369,19 +373,23 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         LinearLayout sceneRow = new LinearLayout(this);
         sceneRow.setOrientation(LinearLayout.HORIZONTAL);
         final java.util.List<TextView> sceneChips = new java.util.ArrayList<>();
-        String[] names = new String[SCENES.length + 1];
+        final int MY_SCENE = SCENES.length + 1;
+        String[] names = new String[SCENES.length + 2];
         names[0] = "自定义";
         for (int i = 0; i < SCENES.length; i++) names[i + 1] = SCENES[i][0];
+        names[MY_SCENE] = "我的剧本";
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
             TextView c = chip(names[i]);
             c.setOnClickListener(v -> {
+                if (idx == MY_SCENE) { editCustomScript(); return; }
                 sceneIdx = idx;
                 sp.edit().putInt("scene", sceneIdx).apply();
                 for (int k = 0; k < sceneChips.size(); k++) {
                     sceneChips.get(k).setBackground(Tools.tintPill(this,
                             k == idx ? Tools.accentColor(this) : 0x33FFFFFF, 12));
                 }
+                updateScenePreview();
                 toast(idx == 0 ? "自定义：用下面那行台词" : "场景已切换：" + names[idx]);
             });
             c.setBackground(Tools.tintPill(this, i == sceneIdx ? Tools.accentColor(this) : 0x33FFFFFF, 12));
@@ -392,6 +400,17 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         }
         sceneScroll.addView(sceneRow);
         setupLayer.addView(sceneScroll);
+
+        scenePreview = new TextView(this);
+        scenePreview.setTextSize(11);
+        scenePreview.setTextColor(0xFF9FB3C8);
+        scenePreview.setLineSpacing(dp(2), 1f);
+        scenePreview.setPadding(dp(12), dp(8), dp(12), dp(8));
+        scenePreview.setBackground(Tools.glassCard(this, 12));
+        LinearLayout.LayoutParams prevLp = new LinearLayout.LayoutParams(-1, -2);
+        prevLp.topMargin = dp(6);
+        setupLayer.addView(scenePreview, prevLp);
+        updateScenePreview();
 
         LinearLayout talkRow = new LinearLayout(this);
         talkRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -417,6 +436,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(label("接听后朗读的台词（自定义时用这行）"));
         etCarrier.setHint("运营商标签");
         EditText etScript = input(script, InputType.TYPE_CLASS_TEXT);
+        etScript.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
+            @Override public void onTextChanged(CharSequence c, int a, int b, int d) {}
+            @Override public void afterTextChanged(android.text.Editable e) {
+                script = e.toString().trim();
+                if (sceneIdx == 0) updateScenePreview();
+            }
+        });
         etScript.setOnFocusChangeListener((v, has) -> {
             if (!has) {
                 script = etScript.getText().toString().trim();
@@ -866,14 +893,13 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         callNumber.setPadding(0, dp(4), 0, 0);
         content.addView(callNumber);
 
-        TextView carrier = new TextView(this);
-        carrier.setId(View.generateViewId());
-        carrier.setText("中国移动 · 卡 1");
-        carrier.setTextColor(0xFF7E93AA);
-        carrier.setTextSize(11);
-        carrier.setGravity(Gravity.CENTER);
-        carrier.setPadding(0, dp(2), 0, dp(8));
-        content.addView(carrier);
+        carrierText = new TextView(this);
+        carrierText.setText("中国移动 · 广东 茂名");
+        carrierText.setTextColor(0xFF7E93AA);
+        carrierText.setTextSize(11);
+        carrierText.setGravity(Gravity.CENTER);
+        carrierText.setPadding(0, dp(2), 0, dp(8));
+        content.addView(carrierText);
 
         localBadge = new TextView(this);
         localBadge.setText("本机模式");
@@ -1476,7 +1502,90 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     }
 
     /** 当前该说哪几句：自定义场景用输入框那句；内置场景第一通取前 3 句，第二通接后 3 句 */
+    /** 我的剧本：每行一句，最多 12 句 */
+    private String[] customLines() {
+        String raw = sp.getString("custom_script", "");
+        if (raw == null || raw.trim().isEmpty()) return new String[0];
+        java.util.List<String> list = new java.util.ArrayList<>();
+        for (String line : raw.split("\n")) {
+            String t = line.trim();
+            if (!t.isEmpty() && list.size() < 12) list.add(t);
+        }
+        return list.toArray(new String[0]);
+    }
+
+    private void editCustomScript() {
+        final EditText ed = new EditText(this);
+        ed.setText(sp.getString("custom_script", ""));
+        ed.setHint("每行一句，最多 12 句\n第一通说前 3 句，第二通接后 3 句");
+        ed.setMinLines(6);
+        ed.setMaxLines(12);
+        ed.setGravity(Gravity.TOP | Gravity.START);
+        ed.setTextSize(14);
+        ed.setTextColor(0xFFFFFFFF);
+        ed.setHintTextColor(0xFF7E93AA);
+        ed.setBackground(Tools.glassCard(this, 12));
+        ed.setPadding(dp(12), dp(12), dp(12), dp(12));
+        new AlertDialog.Builder(this)
+                .setTitle("我的剧本")
+                .setView(ed)
+                .setPositiveButton("保存并使用", (d, w) -> {
+                    sp.edit().putString("custom_script", ed.getText().toString().trim()).apply();
+                    sceneIdx = SCENES.length + 1;
+                    sp.edit().putInt("scene", sceneIdx).apply();
+                    updateScenePreview();
+                    int n = customLines().length;
+                    toast(n == 0 ? "剧本是空的，先写几句" : "已保存 " + n + " 句，接通后按这个说");
+                })
+                .setNegativeButton("取消", null)
+                .setNeutralButton("清空", (d, w) -> {
+                    sp.edit().putString("custom_script", "").apply();
+                    updateScenePreview();
+                    toast("已清空我的剧本");
+                })
+                .show();
+    }
+
+    private void updateScenePreview() {
+        if (scenePreview == null) return;
+        int my = SCENES.length + 1;
+        StringBuilder sb = new StringBuilder();
+        if (sceneIdx == 0) {
+            sb.append("自定义单句：").append(script);
+        } else if (sceneIdx == my) {
+            String[] ls = customLines();
+            if (ls.length == 0) {
+                sb.append("我的剧本还是空的，点「我的剧本」写几句，每行一句");
+            } else {
+                sb.append("我的剧本（").append(ls.length).append(" 句）\n");
+                for (int i = 0; i < ls.length; i++) {
+                    sb.append(i + 1).append(". ").append(ls[i]);
+                    if (i < ls.length - 1) sb.append('\n');
+                }
+            }
+        } else if (sceneIdx > 0 && sceneIdx <= SCENES.length) {
+            String[] sc = SCENES[sceneIdx - 1];
+            sb.append("场景：").append(sc[0]).append("（第一通 1-3 句，第二通 4-6 句）\n");
+            for (int i = 1; i < sc.length; i++) {
+                sb.append(i).append(". ").append(sc[i]);
+                if (i < sc.length - 1) sb.append('\n');
+            }
+        }
+        scenePreview.setText(sb.toString());
+    }
+
     private String[] buildLines() {
+        int my = SCENES.length + 1;
+        if (sceneIdx == my) {
+            String[] ls = customLines();
+            if (ls.length == 0) return new String[]{script};
+            int from = secondScene ? Math.min(3, ls.length) : 0;
+            int n = Math.min(3, ls.length - from);
+            if (n <= 0) return new String[]{ls[ls.length - 1]};
+            String[] out = new String[n];
+            System.arraycopy(ls, from, out, 0, n);
+            return out;
+        }
         if (sceneIdx <= 0 || SCENES.length < sceneIdx) {
             return new String[]{script};
         }
@@ -1579,6 +1688,20 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.setVisibility(View.GONE);
         callLayer.setVisibility(View.VISIBLE);
         callState.setText("来电中…");
+        try {
+            if (carrierText != null) {
+                String extra = "";
+                try {
+                    PhoneLocator.Result r = PhoneLocator.find(SimCallActivity.this, pendingNumber);
+                    if (r != null) {
+                        String c = r.carrier == null ? "" : r.carrier;
+                        String loc = ((r.province == null ? "" : r.province) + " " + (r.city == null ? "" : r.city)).trim();
+                        extra = (" · " + c + " " + loc).trim();
+                    }
+                } catch (Throwable ignored2) {}
+                carrierText.setText("模拟来电" + (extra.isEmpty() ? "" : extra));
+            }
+        } catch (Throwable ignored) {}
         ringing = true;
         ringAt = System.currentTimeMillis();
         wakeScreen();
@@ -1606,6 +1729,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         connectAt = System.currentTimeMillis();
         spoken = 0;
         holdProximity(true);
+        takeAudioFocus();
+        if (ttsLangMissing) toast("本机没有中文语音包，只有字幕没声音，去设置里装一个");
         if (!fromSystem) {
             try { SimCallConnectionService.answer(); } catch (Throwable ignored) {}
         }
@@ -1665,6 +1790,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         connected = false;
         connectAt = 0;
         holdProximity(false);
+        dropAudioFocus();
         stopRing();
         if (subtitle != null) subtitle.setVisibility(View.GONE);
         ui.removeCallbacksAndMessages(null);
@@ -1797,6 +1923,24 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             if (Build.VERSION.SDK_INT >= 26) {
                 vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0));
             } else vibrator.vibrate(pattern, 0);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 接通时抢一下通话音频焦点，别让后台音乐盖着走；挂断归还 */
+    private void takeAudioFocus() {
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am == null) return;
+            if (afListener == null) afListener = focusChange -> {};
+            am.requestAudioFocus(afListener, AudioManager.STREAM_VOICE_CALL,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+        } catch (Throwable ignored) {}
+    }
+
+    private void dropAudioFocus() {
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am != null && afListener != null) am.abandonAudioFocus(afListener);
         } catch (Throwable ignored) {}
     }
 
@@ -2126,7 +2270,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     @Override public void onInit(int status) {
         if (status == TextToSpeech.SUCCESS) {
             try {
-                tts.setLanguage(Locale.CHINESE);
+                int avail = tts.setLanguage(Locale.CHINESE);
+                if (avail == TextToSpeech.LANG_MISSING_DATA || avail == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    ttsLangMissing = true;
+                }
                 applyRate();
                 ttsReady = true;
             } catch (Throwable ignored) {}
