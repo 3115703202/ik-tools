@@ -1,9 +1,9 @@
 {
-  "version": "5.5.107",
-  "versionCode": 448,
-  "url": "https://aka.doubaocdn.com/s/bDoPHdr3xJ",
-  "md5": "b731c208519e863abc997f3728302698",
-  "size": "38.57 MB",
-  "notes": "模拟来电改成 CALL_PROVIDER 账号，现在会像「游龙电话模拟」一样出现在系统「通话账户」列表里可开关；同时保留自管账号兜底，主账号没开也能响。新增 CALL_PHONE 权限，页面状态与系统开关对齐。",
+  "version": "5.5.108",
+  "versionCode": 449,
+  "url": "https://aka.doubaocdn.com/s/slMmRNjk1S",
+  "md5": "8ad8d729cf069360443f50d21e35e78c",
+  "size": "38.58 MB",
+  "notes": "模拟来电注册改成三级降级（带图标→去图标→去图标和描述），失败弹完整可复制错误，兜底自管通道保证能响，补 READ_PHONE_NUMBERS；手机控手机新增抖音专区：一键开抖音自动刷、点赞关注收藏评论、抓作品下载无水印、定时自动刷。",
   "date": "2026-12-20"
 }
