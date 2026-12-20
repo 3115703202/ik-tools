@@ -197,10 +197,24 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
                 val next = !en
                 com.roomarchive.server.I18n.setEn(ctx, next)
                 en = next
-                // 5.5.111：bump 放到点击事件出栈之后的下一帧。
-                // 原来在回调里同步改语言状态，整棵页子树会在这个手势的事件分发栈里被重建，
-                // 渲染层拿到半新半旧的图层就直接崩（切英文回首页秒退）。
-                android.os.Handler(android.os.Looper.getMainLooper()).post { LangTick.bump() }
+                // 用户主动切语言 = 明确要再试一次，先退出稳定模式（否则动画与模糊一直是关的）
+                com.roomarchive.server.SafeMode.clearCalm(ctx)
+                // 5.5.112：语言切换改成「延后一帧重建整个 Activity」，不再在原地重组 Compose 树。
+                // 5.5.109 是在点击回调里同步 recreate（宿主当场销毁，下一帧访问已拆的 composition）；
+                // 5.5.110/111 改成 bump 版本号原地重组（新旧语言混在一棵树里，组合期状态不一致）。
+                // 两条都崩。现在是事件出栈后、下一帧才 recreate，整棵 Compose 树从零构建。
+                val act = ctx as? android.app.Activity
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    if (act != null) {
+                        try {
+                            act.recreate()
+                        } catch (t: Throwable) {
+                            LangTick.bump()
+                        }
+                    } else {
+                        LangTick.bump()
+                    }
+                }
             }
         )
 

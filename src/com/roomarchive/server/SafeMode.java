@@ -27,6 +27,7 @@ public final class SafeMode {
     private static final String KEY_BOOT = "boot_at";
     private static final String KEY_READY = "ui_ready_at";
     private static final String KEY_FELL_BACK = "fell_back";
+    private static final String KEY_CALM = "calm";
 
     private static boolean fellBackThisRun = false;
 
@@ -55,7 +56,9 @@ public final class SafeMode {
                 copyCrash(app, "last.txt", "last_en.txt");
                 I18n.setEn(app, false);
                 fellBackThisRun = true;
-                p.edit().putBoolean(KEY_FELL_BACK, true).apply();
+                // 同时进稳定模式：关掉全部动效与背景模糊，只保证能用。
+                // 英文这条路上如果还有没定位到的组合期异常，稳定模式下也不会再撞上。
+                p.edit().putBoolean(KEY_FELL_BACK, true).putBoolean(KEY_CALM, true).apply();
             }
             p.edit()
                     .putLong(KEY_BOOT, System.currentTimeMillis())
@@ -90,6 +93,22 @@ public final class SafeMode {
             }
         } catch (Throwable ignored) {}
         return false;
+    }
+
+    /** 稳定模式：崩溃回落后自动打开，关动效关模糊，只为保证界面能开。 */
+    public static boolean calm(Context c) {
+        try {
+            return sp(c.getApplicationContext()).getBoolean(KEY_CALM, false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 用户在「崩溃记录」里重试英文时调用：退出稳定模式，重新给一次机会。 */
+    public static void clearCalm(Context c) {
+        try {
+            sp(c.getApplicationContext()).edit().putBoolean(KEY_CALM, false).apply();
+        } catch (Throwable ignored) {}
     }
 
     private static long crashFileAt(Context c) {
