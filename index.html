@@ -199,11 +199,11 @@ section{padding-top:86px;scroll-margin-top:76px}
 
 /* updates */
 .timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.tl{border:1px solid var(--line);border-radius:16px;padding:20px;background:rgba(255,255,255,.022)}
+.tl{border:1px solid var(--line);border-radius:16px;padding:20px;background:rgba(255,255,255,.022);display:flex;flex-direction:column}
 .tl .v{font-size:12px;font-weight:900;color:var(--mint);font-variant-numeric:tabular-nums;margin-bottom:6px}
 .tl h4{font-size:14px;margin-bottom:5px}
 .tl p{font-size:10.5px;color:var(--muted);line-height:1.7}
-.tl small{display:block;color:var(--dim);font-size:9px;margin-top:9px}
+.tl small{display:block;color:var(--dim);font-size:9px;margin-top:auto;padding-top:10px}
 
 /* faq */
 .faq{border-top:1px solid var(--line)}
@@ -497,7 +497,7 @@ h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue)
           <a class="btn btn-main" href="https://aka.doubaocdn.com/s/lf2gwxS7bC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载 APK</a>
           <a class="btn btn-ghost" href="https://aka.doubaocdn.com/s/AqOrAqi3R2">完整包（源码，212 MB）</a>
         </div>
-        <div class="hash"><b>MD5</b> 64a6182473ef781854f3d7572ca21224<br><b>签名 SHA-256</b> 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598</div>
+        <div class="hash"><b>MD5</b> 1d6cf242af36244388a23db1e3c4c5be<br><b>签名 SHA-256</b> 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598</div>
       </div>
       <div class="dl-list">
         <div class="dl-row"><div><b>APK 直链</b><small>38.68 MB · 5.5.127 / 468</small></div><a href="https://aka.doubaocdn.com/s/lf2gwxS7bC">下载</a></div>
@@ -516,7 +516,7 @@ h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue)
   <section id="log">
     <div class="sec-head">
       <div><div class="sec-k">CHANGELOG / 版本日志 59 条</div><h2>每次只修真问题</h2><p>不写“优化体验”这种废话，写清楚是哪个调用、哪条命令、哪个状态错了。</p></div>
-      <div class="sec-num">05 / LOG</div>
+      <div class="sec-num">05 / LOG<br><a href="https://github.com/3115703202/ik-tools/releases" style="color:var(--mint);border-bottom:1px dashed rgba(94,234,212,.45)">全部历史版本 →</a></div>
     </div>
     <div class="timeline">
 <div class="tl"><div class="v">v5.5.127 · 468</div><h4>录音是真录了，练完能回听自己怎么说的</h4><p>以前点「录音」只改文字、还写着"不写任何音频文件"，现在真的录你这一侧麦克风：按钮变红点走秒，挂断自动停，存 m4a 在本机。挂断后那条记录会标「录音：有」，点开多了「回放录音」，练完听自己卡在哪、语气对不对。记录菜单整成列表（重演/只填进去/回放录音/删除）。「我的剧本」加「从剪贴板导入」，一整段台词按句号换行自动拆成最多 12 句，不用一句句敲。</p><small>2026-12-20</small></div>
