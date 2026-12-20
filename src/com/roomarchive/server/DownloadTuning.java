@@ -18,15 +18,31 @@ public final class DownloadTuning {
     public static final String KEY_SLOW_START = "slow_start";
     public static final String KEY_CHUNK_MB = "chunk_mb";
     public static final String KEY_SCHEDULER = "scheduler_v2";
+    /** 同时下几个任务（任务级并发，跟单任务开几条连接不是一回事） */
+    public static final String KEY_TASKS = "concurrent_tasks";
 
     public static final int DEF_CONNECTIONS = 16;
     public static final int DEF_GLOBAL = 64;
     public static final long DEF_CHUNK = 4L * 1024L * 1024L;
+    public static final int DEF_TASKS = 3;
 
     private DownloadTuning() {}
 
     private static SharedPreferences sp(Context c) {
         return c.getApplicationContext().getSharedPreferences(PREF, Context.MODE_PRIVATE);
+    }
+
+    /** 同时下载任务数：连点一堆下载时，多的老实排队，避免每个都半速 */
+    public static int getConcurrentTasks(Context c) {
+        try {
+            return clamp(sp(c).getInt(KEY_TASKS, DEF_TASKS), 1, 6);
+        } catch (Throwable t) {
+            return DEF_TASKS;
+        }
+    }
+
+    public static void setConcurrentTasks(Context c, int v) {
+        sp(c).edit().putInt(KEY_TASKS, clamp(v, 1, 6)).apply();
     }
 
     public static int getConnections(Context c) {

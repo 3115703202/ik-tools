@@ -60,6 +60,8 @@ public class PanDownloader {
         private final Listener listener;
         private volatile boolean paused;
         private volatile boolean canceled;
+        /** 线程已经真正在跑（排队中的任务为 false） */
+        volatile boolean active;
         private volatile int generation;
 
         Handle(Context c, long id, Listener l) {
@@ -85,6 +87,7 @@ public class PanDownloader {
         public void cancel() {
             canceled = true;
             paused = true;
+            synchronized (WAIT) { WAIT.remove(id); }
             DownloadTaskStore.Task t = DownloadTaskStore.get(ctx).get(id);
             DownloadTaskStore.get(ctx).cancel(id);
             if (t != null) {
@@ -108,6 +111,9 @@ public class PanDownloader {
     private static final int SEG_MIN = 1024 * 1024;
     private static final int MAX_CONN = 32;
     private static final Map<Long, Handle> RUNNING = new ConcurrentHashMap<>();
+
+    /** 任务级排队：超并发上限的任务先在这等着，有槽位再拉起来 */
+    private static final Map<Long, Listener> WAIT = new java.util.LinkedHashMap<>();
 
     private static final class PauseSignal extends Exception {}
     private static final class RefreshSignal extends Exception {}
@@ -160,13 +166,24 @@ public class PanDownloader {
 
     public static void pause(long taskId) {
         Handle h = RUNNING.get(taskId);
-        if (h != null) h.pause();
+        if (h != null) { h.pause(); return; }
+        Listener l;
+        synchronized (WAIT) { l = WAIT.remove(taskId); }
+        if (l != null) {
+            Context c = AppCtx.get();
+            if (c != null) {
+                DownloadTaskStore.get(c).pause(taskId);
+                DownloadService.syncPan(c, null, -1, 0);
+            }
+            UI.post(() -> l.onState("已暂停"));
+        }
     }
 
     public static void cancel(long taskId) {
         Handle h = RUNNING.get(taskId);
         if (h != null) h.cancel();
         else {
+            synchronized (WAIT) { WAIT.remove(taskId); }
             Context c = AppCtx.get();
             if (c != null) DownloadTaskStore.get(c).cancel(taskId);
         }
@@ -179,18 +196,23 @@ public class PanDownloader {
 
     public static boolean isActive(long taskId) {
         Handle h = RUNNING.get(taskId);
-        return h != null && !h.paused && !h.canceled;
+        return h != null && h.active && !h.paused && !h.canceled;
+    }
+
+    /** 排队中的任务数（给界面显示"还有几个在等"） */
+    public static int waitingCount() {
+        synchronized (WAIT) { return WAIT.size(); }
     }
 
     public static int activeCount() {
         int n = 0;
-        for (Handle h : RUNNING.values()) if (!h.paused && !h.canceled) n++;
+        for (Handle h : RUNNING.values()) if (h.active && !h.paused && !h.canceled) n++;
         return n;
     }
 
     public static String activeName() {
         for (Handle h : RUNNING.values()) {
-            if (h.paused || h.canceled) continue;
+            if (!h.active || h.paused || h.canceled) continue;
             DownloadTaskStore.Task t = DownloadTaskStore.get(h.ctx).get(h.id);
             if (t != null) return t.fileName;
         }
@@ -202,7 +224,7 @@ public class PanDownloader {
         Handle first = null;
         DownloadTaskStore.Task firstTask = null;
         for (Handle h : RUNNING.values()) {
-            if (h.paused || h.canceled) continue;
+            if (!h.active || h.paused || h.canceled) continue;
             DownloadTaskStore.Task t = DownloadTaskStore.get(h.ctx).get(h.id);
             if (t == null) continue;
             if (firstTask == null) { first = h; firstTask = t; }
@@ -219,7 +241,7 @@ public class PanDownloader {
 
     public static int activePct() {
         for (Handle h : RUNNING.values()) {
-            if (h.paused || h.canceled) continue;
+            if (!h.active || h.paused || h.canceled) continue;
             DownloadTaskStore.Task t = DownloadTaskStore.get(h.ctx).get(h.id);
             if (t != null) return t.pct();
         }
@@ -228,7 +250,48 @@ public class PanDownloader {
 
     private static void startTask(Context ctx, long id, Listener l) {
         DownloadService.start(ctx);
-        new Thread(() -> run(ctx, id, l), "ik-pan-download").start();
+        final Context app = ctx.getApplicationContext();
+        final int cap = DownloadTuning.getConcurrentTasks(app);
+        synchronized (WAIT) {
+            int running = 0;
+            for (Handle h : RUNNING.values()) if (h.active) running++;
+            if (running >= cap) {
+                WAIT.put(id, l);
+                final int total = WAIT.size();
+                UI.post(() -> { if (l != null) l.onState("排队中（前面还有 " + (total - 1) + " 个）"); });
+                DownloadService.syncPan(app, null, -1, 0);
+                return;
+            }
+        }
+        Handle h = RUNNING.get(id);
+        if (h != null) h.active = true;
+        new Thread(() -> run(app, id, l), "ik-pan-download").start();
+    }
+
+    /** 有槽位了就把队列里最早的那个拉起来 */
+    private static void pump() {
+        long nextId;
+        Listener l;
+        synchronized (WAIT) {
+            if (WAIT.isEmpty()) return;
+            java.util.Iterator<Map.Entry<Long, Listener>> it = WAIT.entrySet().iterator();
+            Map.Entry<Long, Listener> e = it.next();
+            it.remove();
+            nextId = e.getKey();
+            l = e.getValue();
+        }
+        Context c = AppCtx.get();
+        if (c == null) return;
+        DownloadTaskStore.Task t = DownloadTaskStore.get(c).get(nextId);
+        if (t == null || t.status == DownloadTaskStore.STATUS_CANCELED
+                || t.status == DownloadTaskStore.STATUS_DONE
+                || t.status == DownloadTaskStore.STATUS_PAUSED) {
+            pump();
+            return;
+        }
+        Handle h = new Handle(c, nextId, l);
+        RUNNING.put(nextId, h);
+        startTask(c, nextId, l);
     }
 
     private static void run(Context ctx, long id, Listener l) {
@@ -322,8 +385,11 @@ public class PanDownloader {
                 DownloadService.syncPan(ctx, null, -1, 0);
             }
         } finally {
+            Handle self = RUNNING.get(id);
+            if (self != null) self.active = false;
             RUNNING.remove(id);
             DownloadService.syncPan(ctx, null, -1, 0);
+            try { pump(); } catch (Throwable ignored) {}
         }
     }
 

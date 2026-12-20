@@ -64,6 +64,10 @@ public class DownloadActivity extends BaseActivity {
         }
     }
 
+    private static final int[] TASK_OPTS = {1, 2, 3, 4, 6};
+    private static final String[] TASK_NAMES = {"1 个", "2 个", "3 个", "4 个", "6 个"};
+    private TextView tasksChip;
+
     private final AiModel[] aiModels = {
             new AiModel("qwen2.5-0.5b-instruct-q4_k_m.gguf", "Qwen2.5 0.5B", "491 MB · 最快，短答约 1 秒", "Qwen/Qwen2.5-0.5B-Instruct-GGUF"),
             new AiModel("qwen2.5-1.5b-instruct-q4_k_m.gguf", "Qwen2.5 1.5B", "约 1.1 GB · 更聪明，速度稍慢", "Qwen/Qwen2.5-1.5B-Instruct-GGUF"),
@@ -119,6 +123,32 @@ public class DownloadActivity extends BaseActivity {
             limitChip.setText("限速：" + names[cur[0]] + "（点一下切换）");
         });
         listRoot.addView(limitChip);
+
+        // 同时下载几个任务：连点一堆下载时，多的排队，避免每个都掉速
+        tasksChip = new TextView(this);
+        tasksChip.setTextSize(12);
+        tasksChip.setTextColor(Tools.accentColor(this));
+        tasksChip.setPadding(0, 0, 0, dp(10));
+        final int[] taskOpts = {1, 2, 3, 4, 6};
+        final int[] taskCur = {DownloadTuning.getConcurrentTasks(this)};
+        final String[] taskNames = {"1 个", "2 个", "3 个", "4 个", "6 个"};
+        final Runnable paintTasks = () -> {
+            int idx = 0;
+            for (int i = 0; i < taskOpts.length; i++) if (taskOpts[i] == taskCur[0]) idx = i;
+            String extra = PanDownloader.waitingCount() > 0 ? " · 排队 " + PanDownloader.waitingCount() + " 个" : "";
+            tasksChip.setText("同时下载：" + taskNames[idx] + extra + "（点一下切换，多的排队）");
+        };
+        paintTasks.run();
+        tasksChip.setOnClickListener(v -> {
+            int idx = 0;
+            for (int i = 0; i < taskOpts.length; i++) if (taskOpts[i] == taskCur[0]) idx = i;
+            idx = (idx + 1) % taskOpts.length;
+            taskCur[0] = taskOpts[idx];
+            DownloadTuning.setConcurrentTasks(this, taskCur[0]);
+            paintTasks.run();
+            renderTasks();
+        });
+        listRoot.addView(tasksChip);
 
         final TextView kernelChip = new TextView(this);
         kernelChip.setTextSize(12);
@@ -516,6 +546,15 @@ public class DownloadActivity extends BaseActivity {
     /** 队列与卡片按钮统一刷新；只重建队列块，不整页重建 */
     private void renderTasks() {
         if (destroyed) return;
+        try {
+            if (tasksChip != null) {
+                int idx = 0;
+                for (int i = 0; i < TASK_OPTS.length; i++) if (TASK_OPTS[i] == DownloadTuning.getConcurrentTasks(this)) idx = i;
+                int wait = PanDownloader.waitingCount();
+                tasksChip.setText("同时下载：" + TASK_NAMES[idx] + (wait > 0 ? " · 排队 " + wait + " 个" : "")
+                        + "（点一下切换，多的排队）");
+            }
+        } catch (Throwable ignored) {}
         renderPanTasks();
         if (taskBox == null) return;
         for (Runnable[] r : btnRows) {

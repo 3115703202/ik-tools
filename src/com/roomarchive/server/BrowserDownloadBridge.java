@@ -34,6 +34,21 @@ public final class BrowserDownloadBridge {
     private static final java.util.HashMap<String, Info> CACHE = new java.util.HashMap<>();
     private static final long CACHE_TTL = 5 * 60 * 1000L;
 
+    /** 页面没给 UA 或对方不认时用这个，别拿 Java 默认 UA 去请求（一多半站直接 403） */
+    private static final String DEFAULT_UA =
+            "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) "
+                    + "Chrome/122.0.0.0 Mobile Safari/537.36";
+
+    private static String originOf(String page) {
+        try {
+            java.net.URL u = new java.net.URL(page);
+            String port = u.getPort() > 0 ? ":" + u.getPort() : "";
+            return u.getProtocol() + "://" + u.getHost() + port + "/";
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
     /** 页面里出现过的文件直链（fetch/XHR/a[download]/window.open 抓到的），给 blob 兜底用 */
     private static final java.util.LinkedList<String> CANDIDATES = new java.util.LinkedList<>();
 
@@ -167,6 +182,7 @@ public final class BrowserDownloadBridge {
                 src.kernel = DownloadKernel.COMPAT;
             }
 
+            final long t0 = System.currentTimeMillis();
             final boolean isApk = name.toLowerCase(Locale.US).endsWith(".apk")
                     || (info.mime != null && info.mime.contains("package-archive"));
             PanDownloader.Listener l = new PanDownloader.Listener() {
@@ -175,7 +191,15 @@ public final class BrowserDownloadBridge {
                 }
                 @Override public void onProgress(String n, int percent, long done, long total) {}
                 @Override public void onDone(File file) {
-                    act.runOnUiThread(() -> afterDone(act, file));
+                    long ms = Math.max(1, System.currentTimeMillis() - t0);
+                    double mb = file == null ? 0 : file.length() / 1048576.0;
+                    double sp = mb * 1000.0 / ms;
+                    String stat = String.format(Locale.US, "下载完成：%.1f MB · %.1f 秒 · 平均 %.1f MB/s",
+                            mb, ms / 1000.0, sp);
+                    act.runOnUiThread(() -> {
+                        toast(act, stat);
+                        afterDone(act, file);
+                    });
                 }
                 @Override public void onError(String msg) {
                     act.runOnUiThread(() -> toast(act, "下载失败：" + msg));
@@ -207,7 +231,26 @@ public final class BrowserDownloadBridge {
         String cacheKey = url + "|" + (referer == null ? "" : referer);
         Info cached = CACHE.get(cacheKey);
         if (cached != null && System.currentTimeMillis() - cached.at < CACHE_TTL) return cached;
-        Info fresh = resolve0(url, referer, ua, cookie);
+        String useUa = (ua == null || ua.trim().isEmpty()) ? DEFAULT_UA : ua;
+        Info fresh = resolve0(url, referer, useUa, cookie);
+
+        // 被防盗链挡了（401/403）就换姿势再来，别一次失败就回落系统下载
+        String err = fresh.error == null ? "" : fresh.error;
+        if (err.contains("401") || err.contains("403")) {
+            Info alt = resolve0(url, "", useUa, cookie);                       // 1) 干脆不带 Referer
+            if (alt.error == null && alt.url != null) fresh = alt;
+            else if (referer != null && !referer.isEmpty()) {
+                String origin = originOf(referer);
+                if (!origin.isEmpty()) {
+                    alt = resolve0(url, origin, useUa, cookie);                // 2) 只带站点根当 Referer
+                    if (alt.error == null && alt.url != null) fresh = alt;
+                }
+            }
+            if ((fresh.error != null) && DEFAULT_UA.equals(useUa) == false) {
+                Info desktop = resolve0(url, referer, DEFAULT_UA, cookie);     // 3) 换标准移动 UA
+                if (desktop.error == null && desktop.url != null) fresh = desktop;
+            }
+        }
         if (fresh.url != null) {
             fresh.at = System.currentTimeMillis();
             if (CACHE.size() > 40) CACHE.clear();
