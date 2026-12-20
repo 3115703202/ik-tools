@@ -1,6 +1,7 @@
 package com.roomarchive.server;
 
 import android.Manifest;
+import java.io.File;
 import android.app.AlertDialog;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -110,6 +111,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private boolean onHold;
     private boolean myVoice = true;
     private boolean manualPace = false;
+    private android.media.MediaRecorder recorder;
+    private String recPath;
+    private long recAt;
+    private String pendingRec;
+    private android.media.MediaPlayer recPlayer;
     private TextView btnNextRef;
     private static final int NOTI_ONGOING = 2002;
     private TextView btnSilenceRing;
@@ -161,7 +167,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 hangUp(true);
                 return;
             }
-            if (recordOn) recordBtn.setText("录音中 " + String.format(Locale.US, "%02d:%02d", s / 60, s % 60));
+            if (recordOn && recAt > 0) {
+                long rs = (System.currentTimeMillis() - recAt) / 1000;
+                recordBtn.setText("● " + String.format(Locale.US, "%02d:%02d", rs / 60, rs % 60));
+            }
             ui.postDelayed(this, 1000);
         }
     };
@@ -794,22 +803,34 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             final String rkind = p.length > 2 ? p[2] : "";
             final String rtime = p.length > 3 ? p[3] : "";
             row.setOnClickListener(v -> {
+                final String rrec = p.length > 4 ? p[4] : "";
+                final boolean hasRec = !rrec.isEmpty() && new File(rrec).exists();
+                String head = "对方：" + rn + "\n号码：" + rnum + "\n类型：" + rkind + "\n时间：" + rtime
+                        + (hasRec ? "\n录音：有" : "");
+                String[] acts = hasRec
+                        ? new String[]{"重演一次", "只填进去", "回放录音", "删除这条"}
+                        : new String[]{"重演一次", "只填进去", "删除这条"};
                 new AlertDialog.Builder(this)
                         .setTitle("这条模拟记录")
-                        .setMessage("对方：" + rn + "\n号码：" + rnum + "\n类型：" + rkind + "\n时间：" + rtime)
-                        .setPositiveButton("重演一次", (d, w) -> {
-                            etName.setText(rn);
-                            etNumber.setText(rnum);
-                            pendingName = rn;
-                            pendingNumber = rnum;
-                            launchIncoming(rn, rnum);
+                        .setMessage(head)
+                        .setItems(acts, (d, w) -> {
+                            String a = acts[w];
+                            if ("重演一次".equals(a)) {
+                                etName.setText(rn);
+                                etNumber.setText(rnum);
+                                pendingName = rn;
+                                pendingNumber = rnum;
+                                launchIncoming(rn, rnum);
+                            } else if ("只填进去".equals(a)) {
+                                etName.setText(rn);
+                                etNumber.setText(rnum);
+                                toast("已填到输入框");
+                            } else if ("回放录音".equals(a)) {
+                                playRec(rrec);
+                            } else {
+                                removeRecord(line);
+                            }
                         })
-                        .setNeutralButton("只填进去", (d, w) -> {
-                            etName.setText(rn);
-                            etNumber.setText(rnum);
-                            toast("已填到输入框");
-                        })
-                        .setNegativeButton("删除", (d, w) -> removeRecord(line))
                         .show();
             });
             final String raw = line;
@@ -842,7 +863,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     private void saveRecord(String type) {
         String line = pendingName + "|" + pendingNumber + "|" + type + "|"
-                + new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(new Date());
+                + new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(new Date())
+                + "|" + (pendingRec == null ? "" : pendingRec);
+        pendingRec = null;
         String all = sp.getString("records", "");
         StringBuilder sb = new StringBuilder(line);
         int n = 0;
@@ -1151,9 +1174,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         });
         recordBtn = smallBtn("录音");
         recordBtn.setOnClickListener(v -> {
-            recordOn = !recordOn;
-            recordBtn.setText(recordOn ? "录音中" : "录音");
-            toast("模拟录音按钮，不写任何音频文件");
+            if (!connected) { toast("接通后才能录音"); return; }
+            if (recorder != null) stopRec(true);
+            else startRec();
         });
         keypadToggle = smallBtn("键盘");
         keypadToggle.setOnClickListener(v -> {
@@ -1803,10 +1826,33 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                     toast(n == 0 ? "剧本是空的，先写几句" : "已保存 " + n + " 句，接通后按这个说");
                 })
                 .setNegativeButton("取消", null)
-                .setNeutralButton("清空", (d, w) -> {
-                    sp.edit().putString("custom_script", "").apply();
-                    updateScenePreview();
-                    toast("已清空我的剧本");
+                .setNeutralButton("从剪贴板导入", (d, w) -> {
+                    try {
+                        android.content.ClipboardManager cm =
+                                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                        CharSequence cs = (cm == null || cm.getPrimaryClip() == null
+                                || cm.getPrimaryClip().getItemCount() == 0) ? null
+                                : cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+                        String txt = cs == null ? "" : cs.toString().trim();
+                        if (txt.isEmpty()) { toast("剪贴板是空的"); return; }
+                        String[] parts = txt.split("[\r\n。！？!?]+");
+                        StringBuilder sb = new StringBuilder();
+                        int n = 0;
+                        for (String one : parts) {
+                            String t = one.trim();
+                            if (t.isEmpty()) continue;
+                            if (++n > 12) break;
+                            if (sb.length() > 0) sb.append('\n');
+                            sb.append(t);
+                        }
+                        sp.edit().putString("custom_script", sb.toString()).apply();
+                        sceneIdx = SCENES.length + 1;
+                        sp.edit().putInt("scene", sceneIdx).apply();
+                        updateScenePreview();
+                        toast("导入 " + n + " 句，已切到我的剧本");
+                    } catch (Throwable t) {
+                        toast("导入失败：" + t.getMessage());
+                    }
                 })
                 .show();
     }
@@ -1919,6 +1965,77 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 subtitle.setText("（对方沉默…）");
             }
         }, gap);
+    }
+
+    /** 真录音：录你这一侧的麦克风，练完能回听自己怎么说的 */
+    private void startRec() {
+        try {
+            if (Build.VERSION.SDK_INT >= 23
+                    && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 77);
+                toast("给一下麦克风权限，再点一次录音");
+                return;
+            }
+            File dir = new File(getFilesDir(), "simcall");
+            if (!dir.exists()) dir.mkdirs();
+            recPath = new File(dir, "rec-" + new SimpleDateFormat("MMdd-HHmmss", Locale.US).format(new Date()) + ".m4a").getAbsolutePath();
+            recorder = new android.media.MediaRecorder();
+            recorder.setAudioSource(android.media.MediaRecorder.AudioSource.MIC);
+            recorder.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4);
+            recorder.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC);
+            recorder.setAudioChannels(1);
+            recorder.setAudioSamplingRate(44100);
+            recorder.setAudioEncodingBitRate(64000);
+            recorder.setOutputFile(recPath);
+            recorder.prepare();
+            recorder.start();
+            recordOn = true;
+            recAt = System.currentTimeMillis();
+            recordBtn.setText("● 00:00");
+            toast("开始录音（只录你这边）");
+        } catch (Throwable t) {
+            try { if (recorder != null) recorder.release(); } catch (Throwable ignored) {}
+            recorder = null;
+            recordOn = false;
+            recAt = 0;
+            recordBtn.setText("录音");
+            toast("录音启动失败：" + t.getMessage());
+        }
+    }
+
+    private void stopRec(boolean tip) {
+        if (recorder == null) { recordOn = false; return; }
+        try { recorder.stop(); } catch (Throwable ignored) {}
+        try { recorder.release(); } catch (Throwable ignored) {}
+        recorder = null;
+        recordOn = false;
+        long sec = recAt > 0 ? (System.currentTimeMillis() - recAt) / 1000 : 0;
+        recAt = 0;
+        recordBtn.setText("录音");
+        if (recPath != null) {
+            sp.edit().putString("last_rec", recPath).apply();
+            pendingRec = recPath;
+            if (tip) toast("录音已存（" + sec + " 秒），记录里点开可回放");
+        }
+    }
+
+    private void playRec(String path) {
+        try {
+            File f = new File(path);
+            if (!f.exists()) { toast("录音文件不见了"); return; }
+            if (recPlayer != null) { try { recPlayer.release(); } catch (Throwable ignored) {} recPlayer = null; }
+            recPlayer = new android.media.MediaPlayer();
+            recPlayer.setDataSource(path);
+            recPlayer.setOnCompletionListener(mp -> {
+                try { mp.release(); } catch (Throwable ignored) {}
+                if (recPlayer == mp) recPlayer = null;
+            });
+            recPlayer.prepare();
+            recPlayer.start();
+            toast("回放中…");
+        } catch (Throwable t) {
+            toast("回放失败：" + t.getMessage());
+        }
     }
 
     /** 对方先挂：演练被拒绝/被挂断的场面 */
@@ -2205,6 +2322,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         connectAt = 0;
         holdProximity(false);
         dropAudioFocus();
+        stopRec(false);
         stopRing();
         if (subtitle != null) subtitle.setVisibility(View.GONE);
         ui.removeCallbacksAndMessages(null);
