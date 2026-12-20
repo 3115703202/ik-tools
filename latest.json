@@ -1,16 +1,16 @@
 {
-  "version": "v5.5.114",
-  "versionCode": 455,
-  "url": "https://aka.doubaocdn.com/s/PGGD283Yfp",
-  "md5": "8b81a92ad00a86d82c1d7430b2aa5d77",
-  "size": 40538458,
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.114.txt",
+  "version": "v5.5.115",
+  "versionCode": 456,
+  "url": "https://aka.doubaocdn.com/s/wpxmQZEqju",
+  "md5": "1d25e8fd82cff05615a5e396965d834b",
+  "size": 40538722,
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.115.txt",
   "date": "2026-12-20",
-  "apkUrl": "https://aka.doubaocdn.com/s/PGGD283Yfp",
-  "note": "5.5.114（第二版）：手机控新增设备状态条（电量/温度/内存/存储，12 秒一刷）、15 项快捷指令面板、投屏 1×~4× 双指缩放与平移（注入坐标走反变换）、剪贴板直输；英文切回首页闪退从根上拆掉——不再重建 Activity、不再 key 整树、老页返回改翻页不重建。同版插件：house3d 1.14.0（真地形碰撞 / Worker 路线 / 合批 / 离线 PWA）、worldwar 9.27.0（tick 脏标记 / AI 分帧 / 窄屏暂停大按钮与把手）。",
-  "report": "https://3115703202.github.io/ik-tools/5.5.114-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.114.txt",
-  "full": "https://aka.doubaocdn.com/s/xJ22IeoPLN",
+  "apkUrl": "https://aka.doubaocdn.com/s/wpxmQZEqju",
+  "note": "5.5.115：修模拟来电点下去没反应——非默认拨号应用用自管账号调 addNewIncomingCall 时系统会收下通话却不画界面，旧代码还谎报「UI 已显示」，于是屏幕空白、系统电话里留一条点不开的「返回通话」，残留 call 把音频模式按在 RINGTONE/IN_CALL，再点就报「检测到真实通话中」。现在只有 IK 真被设为默认拨号应用才走系统界面，否则一律本机全屏来电；进页面/每次开始前自动清理残留通话并复位音频，真通话判断改用 TelephonyManager.getCallState()。",
+  "report": "https://3115703202.github.io/ik-tools/5.5.115-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.115.txt",
+  "full": "https://aka.doubaocdn.com/s/yJL7vE7jTU",
   "updated": "2026-12-20",
-  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.114/IK-5.5.114.apk"
+  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.115/IK-5.5.115.apk"
 }
