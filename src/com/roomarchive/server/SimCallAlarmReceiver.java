@@ -22,11 +22,24 @@ public class SimCallAlarmReceiver extends BroadcastReceiver {
     public static final String ACTION_FIRE = "com.roomarchive.server.SIMCALL_FIRE";
     /** 通知上的「挂断」按钮 */
     public static final String ACTION_HANGUP = "com.roomarchive.server.SIMCALL_HANGUP";
+    /** v5.5.130：系统通话样式通知上的「拒绝」（挂断并记未接） */
+    public static final String ACTION_DECLINE = "com.roomarchive.server.SIMCALL_DECLINE";
 
     @Override
     public void onReceive(Context ctx, Intent intent) {
         if (ctx == null || intent == null) return;
         SharedPreferences sp = ctx.getSharedPreferences("ik_simcall", Context.MODE_PRIVATE);
+        if (ACTION_DECLINE.equals(intent.getAction())) {
+            // 系统通话样式通知上的挂断：撤通知、停铃、记一条未接、关掉可能开着的页面
+            SimCallNotifier.saveMissed(ctx, sp.getString("noti_name", ""), sp.getString("noti_number", ""));
+            SimCallNotifier.dismiss(ctx);
+            try {
+                SimCallActivity a = SimCallActivity.current();
+                if (a != null) a.finish();
+            } catch (Throwable ignored) {}
+            sp.edit().putBoolean("alarm_pending", false).apply();
+            return;
+        }
         if (ACTION_HANGUP.equals(intent.getAction())) {
             // 通知栏上的「挂断」：撤通知 + 关掉来电界面
             try {
@@ -61,6 +74,22 @@ public class SimCallAlarmReceiver extends BroadcastReceiver {
                     .putExtra("number", number)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
                             | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+
+            // v5.5.130：选了「系统来电界面」就先发系统通话样式通知，到点由系统在锁屏整屏展示。
+            boolean uiSystem = "system".equals(sp.getString("ui_mode", "system"));
+            if (uiSystem) {
+                String ne = SimCallNotifier.show(ctx, name, number);
+                if (ne.isEmpty()) {
+                    try {
+                        if (SimCallConnectionService.ensureRegistered(ctx)) {
+                            SimCallConnectionService.startIncomingSelfManaged(ctx, name, number);
+                        }
+                    } catch (Throwable ignored) {}
+                    sp.edit().putString("pop_result", "延时来电 · 系统通话样式通知已发（锁屏整屏）")
+                            .putLong("pop_at", System.currentTimeMillis()).apply();
+                    return;
+                }
+            }
 
             // v5.5.128：先把全屏悬浮层铺出来（不受后台启动限制，成功率最高），
             // 铺不上再用后台拉起 Activity / 全屏通知兜底。

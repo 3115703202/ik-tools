@@ -150,6 +150,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private int delaySec = 0, skin = 0, vibrateMode = 0;
     private boolean ringing, connected, muted, speaker, recordOn, autoHangup, keepOn, fadeRing, secondCall, demoMode;
     private boolean systemMode = true;
+    /** v5.5.130：true = 来电交给系统通话样式通知渲染；false = IK 自己画全屏界面 */
+    private boolean uiSystem = true;
+    private TextView uiToggle;
     private TextView heatLine;
     private long connectAt, ringAt;
     private MediaPlayer ringPlayer;
@@ -199,6 +202,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         secondCall = sp.getBoolean("second_call", false);
         fadeRing = sp.getBoolean("fade_ring", true);
         systemMode = sp.getBoolean("system_mode", true);
+        uiSystem = "system".equals(sp.getString("ui_mode", "system"));
         // 进页面先把上一版可能留下的「点不开的返回通话」清掉，并复位被它按住的音频模式
         SimCallConnectionService.abortStale(this);
         SimCallConnectionService.ensureRegistered(this);
@@ -618,6 +622,32 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             refreshAccountState();
         });
         setupLayer.addView(systemToggle);
+
+        // v5.5.130：来电界面二选一 —— 系统通话样式通知（系统画） / IK 全屏界面（自己画）
+        uiToggle = new TextView(this);
+        uiToggle.setTextSize(13);
+        uiToggle.setTextColor(Tools.textColor(this));
+        uiToggle.setPadding(dp(12), dp(10), dp(12), dp(10));
+        uiToggle.setBackground(Tools.glassCard(this, 12));
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(-1, -2);
+        ulp.topMargin = dp(4);
+        uiToggle.setLayoutParams(ulp);
+        uiToggle.setOnClickListener(v -> {
+            uiSystem = !uiSystem;
+            sp.edit().putString("ui_mode", uiSystem ? "system" : "overlay").apply();
+            refreshUiToggle();
+            if (uiSystem) {
+                String bad = SimCallNotifier.why(this);
+                toast(bad.isEmpty()
+                        ? "来电改用系统通话样式：锁屏是系统来电界面，接听/挂断是系统按钮，点接听才进 IK 通话页"
+                        : "系统样式现在用不了：" + bad + "（仍会退回 IK 全屏界面）");
+            } else {
+                toast("来电改回 IK 全屏界面");
+            }
+        });
+        setupLayer.addView(uiToggle);
+        refreshUiToggle();
+
         setupLayer.addView(sw("二次来电（挂断 8 秒后再响）", secondCall, v -> {
             secondCall = !secondCall;
             sp.edit().putBoolean("second_call", secondCall).apply();
@@ -1402,6 +1432,25 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
      * 系统收不收都不影响界面显示——不会再有"点了没反应"。
      */
     private void launchIncoming(String name, String number) {
+        // v5.5.130：选了「系统来电界面」就直接交给系统渲染，不再弹 IK 自己画的全屏页。
+        // 系统通话样式通知：锁屏整屏是系统来电界面，亮屏是系统横幅，接听/挂断按钮都是系统的；
+        // 点接听才拉起这个页面进入通话流程（对白、录音、统计照旧）。
+        if (uiSystem && !demoMode) {
+            String ne = SimCallNotifier.show(this, name, number);
+            if (ne.isEmpty()) {
+                if (systemMode) {
+                    try {
+                        if (SimCallConnectionService.ensureRegistered(this)) {
+                            SimCallConnectionService.startIncomingSelfManaged(this, name, number);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+                reportPop("已发系统通话样式通知 · 锁屏整屏 / 亮屏横幅，点接听才进通话页");
+                return;
+            }
+            reportPop("系统样式发不出去（" + ne + "）· 已退回 IK 全屏界面");
+        }
+
         // v5.5.128：页面不在前台时，先走全屏悬浮层。
         // 这一层只受「显示在其他应用上层」约束，不受后台启动 Activity 限制，
         // 也不看系统电话的脸色——游龙这类 App 能在各家 ROM 上稳定弹出来就是走的这条。
@@ -2757,6 +2806,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         TelecomManager tm = null;
         try { tm = (TelecomManager) getSystemService(Context.TELECOM_SERVICE); } catch (Throwable ignored) {}
         sb.append("【3 Telecom】").append(tm == null ? "拿不到 TelecomManager（系统异常）" : "正常").append('\n');
+        sb.append("【3.5 来电界面】").append(uiSystem
+                ? ("系统通话样式 · " + (SimCallNotifier.supported(this) ? "可用" : "不可用：" + SimCallNotifier.why(this)))
+                : "IK 全屏界面（自己画）").append('\n');
 
         boolean ok = SimCallConnectionService.ensureRegistered(this);
         boolean listOk = SimCallConnectionService.listAccountOk;
@@ -2768,7 +2820,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         sb.append("　系统通话通道：")
                 .append(SimCallConnectionService.canUseSystemCall(this)
                         ? "默认拨号应用，系统电话界面会亲自响铃"
-                        : (systemMode ? "自管账号真呼叫（电话进系统通道，界面 IK 自己画）" : "已关闭，只在本机模拟"))
+                        : (systemMode ? "自管账号真呼叫（进系统通话记录，界面按下面的来电界面设置）" : "已关闭，只在本机模拟"))
                 .append('\n');
         try {
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
@@ -2930,6 +2982,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     }
 
     public void showIncomingUi(String name, String number) {
+        SimCallNotifier.dismiss(this);
         if (name == null || name.isEmpty()) name = number != null ? number : "未知号码";
         pendingName = name;
         pendingNumber = number == null ? "" : number;
@@ -2946,9 +2999,33 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         showIncoming();
     }
 
+    /** 来电界面那一行的文案与可用状态 */
+    private void refreshUiToggle() {
+        if (uiToggle == null) return;
+        if (uiSystem) {
+            String bad = SimCallNotifier.why(this);
+            uiToggle.setText(bad.isEmpty()
+                    ? "☑ 来电界面：系统通话样式（系统画，锁屏整屏）"
+                    : "☐ 来电界面：系统样式不可用（" + bad + "），当前用 IK 全屏");
+        } else {
+            uiToggle.setText("☐ 来电界面：IK 全屏（自己画）");
+        }
+    }
+
     /** 全屏通道状态行：有权限就是绿的，没有就明显提示去开 */
     private void refreshHeatLine() {
         if (heatLine == null) return;
+        if (uiSystem) {
+            String bad = SimCallNotifier.why(this);
+            if (bad.isEmpty()) {
+                heatLine.setTextColor(0xFF3DDC97);
+                heatLine.setText("● 来电走系统通话样式：锁屏整屏、系统接听/挂断，点接听才进这里 · 点这里看诊断");
+            } else {
+                heatLine.setTextColor(0xFFF5A524);
+                heatLine.setText("▲ 系统样式用不了（" + bad + "）· 先退回 IK 全屏界面，点这里看诊断");
+            }
+            return;
+        }
         if (SimCallOverlay.supported(this)) {
             heatLine.setTextColor(0xFF3DDC97);
             heatLine.setText("● 全屏来电通道就绪（悬浮层）· 锁屏/切后台都能盖满屏幕 · 点这里看诊断");
