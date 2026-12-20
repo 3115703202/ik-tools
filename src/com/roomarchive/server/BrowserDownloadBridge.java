@@ -1,5 +1,7 @@
 package com.roomarchive.server;
 
+import android.app.AlertDialog;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
@@ -51,6 +53,10 @@ public final class BrowserDownloadBridge {
 
     /** 页面里出现过的文件直链（fetch/XHR/a[download]/window.open 抓到的），给 blob 兜底用 */
     private static final java.util.LinkedList<String> CANDIDATES = new java.util.LinkedList<>();
+
+    /** 正在解析的地址，防连点重复建任务 */
+    private static final java.util.Set<String> INFLIGHT =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
 
     /** JS 侧把候选直链回传进来；只收 http(s)，只做记录，不碰文件 */
     public static class JsBridge {
@@ -119,7 +125,14 @@ public final class BrowserDownloadBridge {
         if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false;
 
         final String cookie = safeCookie(u);
+        // 同一地址正在解析时别再起一份，否则连点会冒出好几个同样的任务
+        if (!INFLIGHT.add(u)) {
+            toast(act, "这个链接正在抓真实地址，稍等一下，别重复点");
+            return true;
+        }
+        toast(act, "正在抓真实下载地址…");
         new Thread(() -> {
+            try {
             final Info info = resolve(u, pageUrl, ua, cookie);
             if (info.url == null) {
                 act.runOnUiThread(() -> {
@@ -159,11 +172,13 @@ public final class BrowserDownloadBridge {
                 }
             }
 
+            final String fname = name;
+            final Runnable launch = () -> {
             DownloadSource src = new DownloadSource();
             src.url = info.url;
             src.referer = pageUrl == null ? "" : pageUrl;
             src.cookie = cookie == null ? "" : cookie;
-            src.fileName = name;
+            src.fileName = fname;
             src.size = info.size > 0 ? info.size : Math.max(0, knownLen);
             if (ua != null && !ua.isEmpty()) src.headers.put("User-Agent", ua);
             if (cookie != null && !cookie.isEmpty()) src.headers.put("Cookie", cookie);
@@ -183,7 +198,7 @@ public final class BrowserDownloadBridge {
             }
 
             final long t0 = System.currentTimeMillis();
-            final boolean isApk = name.toLowerCase(Locale.US).endsWith(".apk")
+            final boolean isApk = fname.toLowerCase(Locale.US).endsWith(".apk")
                     || (info.mime != null && info.mime.contains("package-archive"));
             PanDownloader.Listener l = new PanDownloader.Listener() {
                 @Override public void onStart(String n, long total) {
@@ -219,10 +234,70 @@ public final class BrowserDownloadBridge {
             final String sizeTxt = info.size > 0
                     ? String.format(Locale.US, "%.1f MB", info.size / 1048576.0) : "大小未知";
             final String hops = info.hops > 0 ? " · 跳过 " + info.hops + " 次跳转" : "";
-            final String finalName = name;
+            final String finalName = fname;
             act.runOnUiThread(() -> toast(act, "已抓直链 · " + sizeTxt + " · " + speed + hops + "\n" + finalName));
+            };
+
+            gateStart(act, info, name, launch, u, disposition, mime);
+            } finally {
+                INFLIGHT.remove(u);
+            }
         }, "ik-dl-resolve").start();
         return true;
+    }
+
+    /** 启动前把关：空间不够直接说清楚；移动数据下大文件先问一句 */
+    private static void gateStart(final Activity act, final Info info, String name,
+                                  final Runnable launch, final String rawUrl,
+                                  final String disposition, final String mime) {
+        final long need = info.size > 0 ? info.size : 0;
+        if (need > 0) {
+            try {
+                File dir = FileStore.outDir(act);
+                android.os.StatFs st = new android.os.StatFs(dir.getAbsolutePath());
+                long free = st.getAvailableBytes();
+                if (free < need + 32L * 1024 * 1024) {
+                    final long f = free;
+                    act.runOnUiThread(() -> toast(act, String.format(Locale.US,
+                            "存储空间不够：要 %.1f MB，只剩 %.1f MB，先清点空间", need / 1048576.0, f / 1048576.0)));
+                    return;
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (need > 5L * 1024 * 1024 && isMetered(act)) {
+            act.runOnUiThread(() -> {
+                try {
+                    new AlertDialog.Builder(act)
+                            .setTitle("正在用移动数据")
+                            .setMessage(String.format(Locale.US,
+                                    "这个文件 %.1f MB，下完大概吃掉同样多的流量。", need / 1048576.0))
+                            .setPositiveButton("就用流量下", (d, w) -> new Thread(launch).start())
+                            .setNeutralButton("交给系统下载", (d, w) -> startSystem(act, rawUrl, disposition, mime))
+                            .setNegativeButton("取消", null)
+                            .show();
+                } catch (Throwable t) {
+                    new Thread(launch).start();
+                }
+            });
+            return;
+        }
+        launch.run();
+    }
+
+    private static boolean isMetered(android.content.Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                    c.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            android.net.Network n = cm.getActiveNetwork();
+            if (n == null) return false;
+            android.net.NetworkCapabilities caps = cm.getNetworkCapabilities(n);
+            if (caps == null) return false;
+            if (!caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false;
+            return !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     // ===================== 直链解析 =====================
