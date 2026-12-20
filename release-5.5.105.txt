@@ -1,0 +1,26 @@
+IK 工具箱 5.5.105（versionCode 446）
+
+一、参考 React Bits 的动效，落到本体
+看了 ReactBits × GSAP 演示站，挑了三样能原生实现、且不伤性能的搬进来：
+
+1. SpotlightCard → 每张玻璃卡都有触点高光
+   手指按在卡片哪里，那里就亮一团冷白光（240dp 径向，白 26% + 淡蓝 12%），110ms 淡入，松手 240ms 淡出。位置来自 pointerInput，只观察不消费，点击照常触发。
+
+2. SplashCursor → 松手水波
+   抬起时从触点往外走两圈细光环，680ms，两圈错开 16%，只画 1.6dp 描边不填充，压在内容之上。
+
+3. BlurText → 入场模糊收拢
+   首页/我的页的 Reveal 原来只有淡入 + 上移 22dp，现在加一次 9dp→0 的模糊收拢，460ms。只在开启动效且 API 31+ 时用 RenderEffect，老机器与关动效时自动跳过。
+
+4. CountUp → 首页数字滚动
+   hero 卡的「N 项工具 · 全部能用」从 0 滚到真实值，900ms、延迟 140ms；文案仍走 trf 词典，英文界面不受影响。
+
+二、没有搬的东西与原因
+- LightRays / Aurora / DotGrid / PixelCard：WebGL2 着色器，Android Compose 里只能用 GLSurfaceView 或 WebView 承载，列表滚动场景撑不住，不做。
+- MagicBento / GlareHover：和现有的流动玻璃、扫光重复，再加会显得乱。
+- ScrollReveal：列表滚动入场在中低端机上要逐项计算可见性，收益不抵成本。
+
+三、保留
+5.5.104 的流体玻璃、5.5.103 的浅色材质与桌面名修复全部保留。
+
+覆盖安装保留数据，签名 SHA-256 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598。

@@ -1,9 +1,9 @@
 {
-  "version": "5.5.104",
-  "versionCode": 445,
-  "url": "https://aka.doubaocdn.com/s/5LnefQkeLP",
-  "md5": "27a32285a88d740853c0d32be6d639b4",
-  "size": "38.56 MB",
-  "notes": "全部玻璃换成流体玻璃：深色近黑底 + 青绿/蓝/紫/品红流体缓慢漂移，GlassCard 全量带流体、底部导航整条带流体，Java 侧卡片加同色系染色；深色背景压到近黑，低内存机自动静态化。",
+  "version": "5.5.105",
+  "versionCode": 446,
+  "url": "https://aka.doubaocdn.com/s/NpaLnBgHx4",
+  "md5": "6a9123969403c544b73306508c7b9649",
+  "size": "38.57 MB",
+  "notes": "参考 React Bits 补了四个动效：卡片触点冷光（SpotlightCard）、松手两圈水波（SplashCursor）、入场模糊收拢（BlurText）、首页数字从 0 滚动（CountUp）；WebGL 类组件不搬，避免列表掉帧。",
   "date": "2026-12-20"
 }
