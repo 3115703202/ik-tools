@@ -1,16 +1,16 @@
 {
-  "version": "v5.5.115",
-  "versionCode": 456,
-  "url": "https://aka.doubaocdn.com/s/wpxmQZEqju",
-  "md5": "1d25e8fd82cff05615a5e396965d834b",
-  "size": 40538722,
-  "notes": "https://3115703202.github.io/ik-tools/release-5.5.115.txt",
+  "version": "v5.5.116",
+  "versionCode": 457,
+  "url": "https://aka.doubaocdn.com/s/jUHyDzvgcY",
+  "md5": "be1fb9b7ce15ef60562651bb9aa3072e",
+  "size": 40541378,
+  "notes": "https://3115703202.github.io/ik-tools/release-5.5.116.txt",
   "date": "2026-12-20",
-  "apkUrl": "https://aka.doubaocdn.com/s/wpxmQZEqju",
-  "note": "5.5.115：修模拟来电点下去没反应——非默认拨号应用用自管账号调 addNewIncomingCall 时系统会收下通话却不画界面，旧代码还谎报「UI 已显示」，于是屏幕空白、系统电话里留一条点不开的「返回通话」，残留 call 把音频模式按在 RINGTONE/IN_CALL，再点就报「检测到真实通话中」。现在只有 IK 真被设为默认拨号应用才走系统界面，否则一律本机全屏来电；进页面/每次开始前自动清理残留通话并复位音频，真通话判断改用 TelephonyManager.getCallState()。",
-  "report": "https://3115703202.github.io/ik-tools/5.5.115-acceptance.md",
-  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.115.txt",
-  "full": "https://aka.doubaocdn.com/s/yJL7vE7jTU",
+  "apkUrl": "https://aka.doubaocdn.com/s/jUHyDzvgcY",
+  "note": "5.5.116：补上「锁屏/后台/息屏也能弹全屏来电」的三件套——CATEGORY_CALL + fullScreenIntent 的高优先级通知、showWhenLocked + turnScreenOn、唤醒屏幕；延时来电从 Handler 计时改成 AlarmManager + 广播接收器，进程被清也能响；新增「来电弹出权限」菜单（跳悬浮窗/全屏通知、5 秒锁屏来电测试）。同类电话模拟 App 能在锁屏正常显示，靠的正是这套，不是系统私有接口。",
+  "report": "https://3115703202.github.io/ik-tools/5.5.116-acceptance.md",
+  "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.116.txt",
+  "full": "https://aka.doubaocdn.com/s/UDYiuID9L3",
   "updated": "2026-12-20",
-  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.115/IK-5.5.115.apk"
+  "mirror": "https://github.com/3115703202/ik-tools/releases/download/5.5.116/IK-5.5.116.apk"
 }
