@@ -94,7 +94,11 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
     val applyDark: (Boolean) -> Unit = { next ->
         Tools.setDark(ctx, next)
         dark = next
-        (ctx as? Activity)?.recreate()
+        // 主题要连 Java 旧页面一起换肤，仍然得重建；但推到点击回调之后，
+        // 不在 Compose 的事件分发栈里同步销毁宿主，避免切主题时闪退。
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            (ctx as? Activity)?.recreate()
+        }
     }
 
     Column(
@@ -192,7 +196,9 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
                 val next = !en
                 com.roomarchive.server.I18n.setEn(ctx, next)
                 en = next
-                (ctx as? Activity)?.recreate()
+                // 只 bump 语言版本号：所有 tr() 文案自己重组。
+                // 原来这里同步 recreate()，Compose 宿主在点击回调里被销毁，下一帧就闪退。
+                LangTick.bump()
             }
         )
 

@@ -253,6 +253,11 @@ private fun AnimatedBackdrop(
     }
 }
 
+/** 标签文案：跟着语言版本号刷新，避免底部导航残留旧语言。 */
+@Composable
+private fun rememberedLabel(t: Tab, ctx: android.content.Context, tick: Int): String =
+    androidx.compose.runtime.remember(t, tick) { t.label(ctx) }
+
 @Composable
 private fun IKNavBar(
     current: Tab,
@@ -262,6 +267,8 @@ private fun IKNavBar(
     hazeState: HazeState
 ) {
     val ctx = LocalContext.current
+    // 订阅语言版本：切中英文后底部标签要当场变，不能等重建
+    val langTick = LangTick.version
     val pagePosition = pager.currentPage + pager.currentPageOffsetFraction
     // 导航条自己也能横向拖动：手指按住图标左右滑，选中块跟手走，松手吸附到最近页签。
     var navDragStart by remember { mutableStateOf<Float?>(null) }
@@ -454,7 +461,7 @@ private fun IKNavBar(
                         ) {
                             Icon(
                                 tabIcon(t),
-                                contentDescription = t.label(ctx),
+                                contentDescription = rememberedLabel(t, ctx, langTick),
                                 tint = iconTint,
                                 modifier = Modifier
                                     .size(18.dp)
@@ -465,7 +472,7 @@ private fun IKNavBar(
                             )
                         }
                         Text(
-                            t.label(ctx),
+                            rememberedLabel(t, ctx, langTick),
                             color = labelColor,
                             fontSize = Tok.fsNav,
                             fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
