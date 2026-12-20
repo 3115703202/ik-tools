@@ -1080,7 +1080,8 @@ public class BrowserActivity extends BaseActivity {
     /** 更多菜单 */
     private void showMoreMenu() {
         final String[] items = {"页内查找", "阅读模式", incognito ? "退出无痕" : "无痕模式",
-                "添加书签", "书签列表", "浏览器标识（电脑/手机/平板）", "本站放行/恢复", "下载内容", "清除缓存", "关闭当前标签"};
+                "添加书签", "书签列表", "浏览器标识（电脑/手机/平板）", "本站放行/恢复", "下载内容", "清除缓存", "关闭当前标签",
+                "抓这一页的全部下载链接（可多选）"};
         new AlertDialog.Builder(this)
                 .setTitle("浏览器工具")
                 .setItems(items, (d, i) -> {
@@ -1095,9 +1096,91 @@ public class BrowserActivity extends BaseActivity {
                         case 7: openDownloads(); break;
                         case 8: clearBrowsingData(); break;
                         case 9: closeTab(currentTab); break;
+                        case 10: batchGrabLinks(); break;
                     }
                 })
                 .show();
+    }
+
+    /** 资源页/分卷页常见一次要下十几个文件：扫整页链接，勾选后批量交给分片内核 */
+    private void batchGrabLinks() {
+        final WebView wv = currentWebView();
+        if (wv == null) { toast("先打开一个网页"); return; }
+        toast("正在扫这一页的文件链接…");
+        final String js = "(function(){var out=[],seen={};"
+                + "var ok=function(u){if(!u)return false;u=String(u);if(!/^https?:/i.test(u))return false;"
+                + "return /(\\.apk|\\.xapk|\\.apks|\\.zip|\\.rar|\\.7z|\\.tar\\.gz|\\.tgz|\\.exe|\\.pdf|\\.mp4|\\.mkv|\\.iso|\\.ipa|down\\.php|\\/download|downloading)/i.test(u);};"
+                + "var add=function(u){if(!ok(u))return;u=String(u).slice(0,2000);if(seen[u])return;seen[u]=1;out.push(u);};"
+                + "try{var as=document.querySelectorAll('a[href]');for(var i=0;i<as.length;i++){add(as[i].href);}}catch(e){}"
+                + "try{var ds=document.querySelectorAll('[data-url],[data-href],[data-download],[data-src]');"
+                + "for(var j=0;j<ds.length;j++){add(ds[j].getAttribute('data-url'));add(ds[j].getAttribute('data-href'));"
+                + "add(ds[j].getAttribute('data-download'));add(ds[j].getAttribute('data-src'));}}catch(e){}"
+                + "return JSON.stringify(out.slice(0,60));})()";
+        try {
+            wv.evaluateJavascript(js, value -> {
+                java.util.List<String> urls = new java.util.ArrayList<>();
+                try {
+                    String inner = value;
+                    if (inner != null && inner.length() > 1) {
+                        if (inner.startsWith("\"")) inner = (String) new org.json.JSONTokener(inner).nextValue();
+                        org.json.JSONArray arr = new org.json.JSONArray(inner);
+                        for (int i = 0; i < arr.length(); i++) {
+                            String u = arr.optString(i, "");
+                            if (!u.isEmpty() && !urls.contains(u)) urls.add(u);
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                for (String c : BrowserDownloadBridge.candidates()) if (!urls.contains(c)) urls.add(c);
+                if (urls.isEmpty()) { toast("这一页没扫到文件链接，长按具体那个链接点下载试试"); return; }
+                showBatchDialog(urls);
+            });
+        } catch (Throwable t) {
+            toast("扫链接失败：" + t.getMessage());
+        }
+    }
+
+    private void showBatchDialog(final java.util.List<String> urls) {
+        final String[] labels = new String[urls.size()];
+        final boolean[] checked = new boolean[urls.size()];
+        for (int i = 0; i < urls.size(); i++) {
+            labels[i] = shortLink(urls.get(i));
+            checked[i] = false;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("这一页扫到 " + urls.size() + " 个链接，勾上要下的")
+                .setMultiChoiceItems(labels, checked, (d, which, on) -> checked[which] = on)
+                .setPositiveButton("全部勾选", (d, w) -> {
+                    for (int i = 0; i < checked.length; i++) checked[i] = true;
+                    enqueueBatch(urls, checked);
+                })
+                .setNeutralButton("只下勾上的", (d, w) -> enqueueBatch(urls, checked))
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void enqueueBatch(java.util.List<String> urls, boolean[] checked) {
+        String page = currentPageUrl();
+        int n = 0;
+        for (int i = 0; i < urls.size(); i++) {
+            if (!checked[i]) continue;
+            BrowserDownloadBridge.handOff(this, urls.get(i), page, null, null, null, -1);
+            n++;
+        }
+        if (n == 0) toast("一个都没勾，先勾上再点");
+        else toast("已加入 " + n + " 个下载任务，下载中心能看到进度（同时下几个可在那里调）");
+    }
+
+    private String shortLink(String u) {
+        try {
+            java.net.URL url = new java.net.URL(u);
+            String p = url.getPath();
+            String name = p.substring(p.lastIndexOf('/') + 1);
+            if (name.isEmpty()) name = p;
+            if (name.length() > 42) name = name.substring(0, 39) + "…";
+            return url.getHost() + " / " + name;
+        } catch (Throwable t) {
+            return u.length() > 48 ? u.substring(0, 45) + "…" : u;
+        }
     }
 
     private void findInPage() {
