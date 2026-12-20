@@ -20,12 +20,28 @@ import android.provider.Settings;
 public class SimCallAlarmReceiver extends BroadcastReceiver {
 
     public static final String ACTION_FIRE = "com.roomarchive.server.SIMCALL_FIRE";
+    /** 通知上的「挂断」按钮 */
+    public static final String ACTION_HANGUP = "com.roomarchive.server.SIMCALL_HANGUP";
 
     @Override
     public void onReceive(Context ctx, Intent intent) {
-        if (ctx == null) return;
+        if (ctx == null || intent == null) return;
+        SharedPreferences sp = ctx.getSharedPreferences("ik_simcall", Context.MODE_PRIVATE);
+        if (ACTION_HANGUP.equals(intent.getAction())) {
+            // 通知栏上的「挂断」：撤通知 + 关掉来电界面
+            try {
+                android.app.NotificationManager nm =
+                        (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) nm.cancel(intent.getIntExtra("noti", 2001));
+            } catch (Throwable ignored) {}
+            try {
+                SimCallActivity a = SimCallActivity.current();
+                if (a != null) a.finish();
+            } catch (Throwable ignored) {}
+            sp.edit().putBoolean("alarm_pending", false).apply();
+            return;
+        }
         try {
-            SharedPreferences sp = ctx.getSharedPreferences("ik_simcall", Context.MODE_PRIVATE);
             if (!sp.getBoolean("alarm_pending", false)) return;
             String name = sp.getString("alarm_name", "张三");
             String number = sp.getString("alarm_number", "13800138000");
@@ -47,16 +63,25 @@ public class SimCallAlarmReceiver extends BroadcastReceiver {
                             | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
             boolean canPop = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx);
+            String report;
             if (canPop) {
-                try {
-                    ctx.startActivity(full);
-                } catch (Throwable t) {
-                    SimCallActivity.notifyFullScreen(ctx, name, number);
+                // 有悬浮窗权限：系统对这类应用豁免后台启动限制，直接拉起全屏界面最稳
+                if (SimCallActivity.startFromBackground(ctx, full)) {
+                    report = "";
+                } else {
+                    report = "后台拉起界面被拦（已用全屏通知兜底）";
                 }
+                // 界面拉起来的同时也发一条全屏通知兜底：万一被拦，系统还能替我们弹
+                String ne = SimCallActivity.notifyFullScreen(ctx, name, number);
+                if (!report.isEmpty()) report = report + (ne.isEmpty() ? "" : " · " + ne);
             } else {
                 // 没有悬浮窗权限：交给系统用全屏通知展示
-                SimCallActivity.notifyFullScreen(ctx, name, number);
+                String ne = SimCallActivity.notifyFullScreen(ctx, name, number);
+                report = ne.isEmpty() ? "" : ne;
             }
+            sp.edit().putString("pop_result",
+                    report.isEmpty() ? "延时来电 · 已通过系统通知/悬浮窗弹出" : report)
+                    .putLong("pop_at", System.currentTimeMillis()).apply();
         } catch (Throwable ignored) {}
     }
 }
