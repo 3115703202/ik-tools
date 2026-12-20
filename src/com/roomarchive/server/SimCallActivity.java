@@ -94,6 +94,32 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private SignalView signal;
     private String pendingName = "张三", pendingNumber = "13800138000";
     private String script = "喂，你好，我这边信号有点不太好，你再说一遍。";
+    /** 对白场景：0 自定义，其余为内置剧本（每段 3 句，第二通接下半段） */
+    private int sceneIdx;
+    private boolean autoTalk = true;
+    private float talkRate = 1f;
+    private int lineIdx;
+    private String[] curLines;
+    private boolean secondScene;
+    private TextView subtitle;
+
+    private static final String[][] SCENES = {
+            // name, 第一通三句, 第二通三句
+            {"快递", "喂，你的快递到楼下了，能下来拿一下吗？", "是个文件袋，要本人签收。", "我等你五分钟，超时就放驿站了。",
+                    "刚才忘了说，还有一个大件在车上。", "要搬上去吗？加十块钱。", "那我给你放门口了。"},
+            {"外卖", "你好，你的外卖到了，在小区门口。", "保安不让进，你下来拿一下。", "汤有点洒了，我给你换一份？",
+                    "那份已经重新做了，五分钟到。", "多送了你一个卤蛋。", "麻烦给个好评。"},
+            {"领导", "小张，那个方案改完了吗？", "客户明天早上要看，今晚发我。", "顺便把数据也核一遍。",
+                    "对了，明天的会你也参加。", "九点，别迟到。", "把上周的报表一起带上。"},
+            {"推销", "您好，我们是某某银行的，有个低息贷款了解一下？", "只要身份证就能办，当天放款。", "不需要也没关系，先加个微信？",
+                    "最后确认一下，真的不考虑吗？", "那我不打扰您了。", "祝您生活愉快。"},
+            {"家人", "吃饭了没有？", "天冷了，记得加件衣服。", "周末回来一趟吧，你妈做了你爱吃的。",
+                    "车票买了吗？", "到了给我说一声。", "路上注意安全。"},
+            {"面试通知", "您好，这里是某某公司人事部。", "您投的岗位我们看了，想约个面试。", "周四下午两点方便吗？",
+                    "地点发您短信了。", "带一份简历和身份证。", "到了前台说找我就行。"},
+            {"骚扰/练拒绝", "喂，是本人吗？你有个包裹涉嫌违规。", "需要你配合核查，先转账到安全账户。", "不配合我们要报警了。",
+                    "你确定要挂电话？", "后果自负。", "嘟——"}
+    };
     private int delaySec = 0, skin = 0, vibrateMode = 0;
     private boolean ringing, connected, muted, speaker, recordOn, autoHangup, keepOn, fadeRing, secondCall, demoMode;
     private boolean systemMode = true;
@@ -129,6 +155,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         skin = sp.getInt("skin", 0);
         vibrateMode = sp.getInt("vib_mode", 0);
         script = sp.getString("script", script);
+        sceneIdx = sp.getInt("scene", 0);
+        autoTalk = sp.getBoolean("auto_talk", true);
+        talkRate = sp.getFloat("talk_rate", 1f);
         autoHangup = sp.getBoolean("auto_hangup", false);
         secondCall = sp.getBoolean("second_call", false);
         fadeRing = sp.getBoolean("fade_ring", true);
@@ -334,7 +363,58 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         }
         setupLayer.addView(delays);
 
-        setupLayer.addView(label("接听后朗读的台词"));
+        setupLayer.addView(label("对话场景（接听后自动往下说）"));
+        android.widget.HorizontalScrollView sceneScroll = new android.widget.HorizontalScrollView(this);
+        sceneScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout sceneRow = new LinearLayout(this);
+        sceneRow.setOrientation(LinearLayout.HORIZONTAL);
+        final java.util.List<TextView> sceneChips = new java.util.ArrayList<>();
+        String[] names = new String[SCENES.length + 1];
+        names[0] = "自定义";
+        for (int i = 0; i < SCENES.length; i++) names[i + 1] = SCENES[i][0];
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            TextView c = chip(names[i]);
+            c.setOnClickListener(v -> {
+                sceneIdx = idx;
+                sp.edit().putInt("scene", sceneIdx).apply();
+                for (int k = 0; k < sceneChips.size(); k++) {
+                    sceneChips.get(k).setBackground(Tools.tintPill(this,
+                            k == idx ? Tools.accentColor(this) : 0x33FFFFFF, 12));
+                }
+                toast(idx == 0 ? "自定义：用下面那行台词" : "场景已切换：" + names[idx]);
+            });
+            c.setBackground(Tools.tintPill(this, i == sceneIdx ? Tools.accentColor(this) : 0x33FFFFFF, 12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = dp(6);
+            sceneRow.addView(c, lp);
+            sceneChips.add(c);
+        }
+        sceneScroll.addView(sceneRow);
+        setupLayer.addView(sceneScroll);
+
+        LinearLayout talkRow = new LinearLayout(this);
+        talkRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView autoChip = chip(autoTalk ? "自动对白：开" : "自动对白：关");
+        autoChip.setOnClickListener(v -> {
+            autoTalk = !autoTalk;
+            sp.edit().putBoolean("auto_talk", autoTalk).apply();
+            autoChip.setText(autoTalk ? "自动对白：开" : "自动对白：关");
+        });
+        TextView rateChip = chip("语速：" + rateLabel(talkRate));
+        rateChip.setOnClickListener(v -> {
+            talkRate = talkRate >= 1.2f ? 0.85f : (talkRate < 0.95f ? 1f : 1.2f);
+            sp.edit().putFloat("talk_rate", talkRate).apply();
+            rateChip.setText("语速：" + rateLabel(talkRate));
+            applyRate();
+        });
+        talkRow.addView(autoChip);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, -2);
+        rlp.leftMargin = dp(6);
+        talkRow.addView(rateChip, rlp);
+        setupLayer.addView(talkRow);
+
+        setupLayer.addView(label("接听后朗读的台词（自定义时用这行）"));
         etCarrier.setHint("运营商标签");
         EditText etScript = input(script, InputType.TYPE_CLASS_TEXT);
         etScript.setOnFocusChangeListener((v, has) -> {
@@ -818,6 +898,17 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         callState.setPadding(0, dp(6), 0, 0);
         content.addView(callState);
 
+        subtitle = new TextView(this);
+        subtitle.setTextSize(15);
+        subtitle.setTextColor(0xFFE5F2FF);
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setPadding(dp(14), dp(10), dp(14), dp(10));
+        subtitle.setBackground(Tools.glassCard(this, 14));
+        subtitle.setVisibility(View.GONE);
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(-1, -2);
+        subLp.topMargin = dp(10);
+        content.addView(subtitle, subLp);
+
         secondText = new TextView(this);
         secondText.setText("");
         secondText.setTextColor(0xFF9FB3C8);
@@ -869,6 +960,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         keypadToggle.setOnClickListener(v -> {
             keypad.setVisibility(keypad.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
         });
+        TextView btnNext = smallBtn("下一句");
+        btnNext.setOnClickListener(v -> nextLine());
+        toolsRow.addView(btnNext);
         toolsRow.addView(btnMute);
         toolsRow.addView(btnSpeaker);
         toolsRow.addView(recordBtn);
@@ -1371,6 +1465,59 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 .show();
     }
 
+    private String rateLabel(float r) {
+        if (r < 0.95f) return "慢";
+        if (r > 1.1f) return "快";
+        return "正常";
+    }
+
+    private void applyRate() {
+        try { if (tts != null) tts.setSpeechRate(talkRate); } catch (Throwable ignored) {}
+    }
+
+    /** 当前该说哪几句：自定义场景用输入框那句；内置场景第一通取前 3 句，第二通接后 3 句 */
+    private String[] buildLines() {
+        if (sceneIdx <= 0 || SCENES.length < sceneIdx) {
+            return new String[]{script};
+        }
+        String[] sc = SCENES[sceneIdx - 1];
+        int from = secondScene ? 4 : 1;
+        int n = Math.min(3, sc.length - from);
+        if (n <= 0) return new String[]{script};
+        String[] out = new String[n];
+        System.arraycopy(sc, from, out, 0, n);
+        return out;
+    }
+
+    private void showLine(int i) {
+        if (subtitle == null || curLines == null || i >= curLines.length) return;
+        subtitle.setText("「" + curLines[i] + "」");
+    }
+
+    private void playLine(final int i) {
+        if (curLines == null || i >= curLines.length) return;
+        lineIdx = i;
+        showLine(i);
+        speak(curLines[i]);
+        // 按句子长度估个间隔：短句 3 秒起，长句按 0.22 秒/字往上加
+        int gap = 2200 + curLines[i].length() * 220;
+        ui.postDelayed(() -> {
+            if (connected && autoTalk) playLine(i + 1);
+        }, gap);
+    }
+
+    /** 手动「下一句」：不想等就点一下 */
+    private void nextLine() {
+        if (!connected) { toast("接通后才能翻台词"); return; }
+        if (curLines == null) curLines = buildLines();
+        int nxt = lineIdx + 1;
+        if (nxt >= curLines.length) {
+            toast("这段说完了，可以挂断了");
+            return;
+        }
+        playLine(nxt);
+    }
+
     private void cancelFullScreenCall() {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -1467,7 +1614,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         callState.setText("通话中 00:00");
         ui.removeCallbacks(tick);
         ui.post(tick);
-        speak(script);
+        lineIdx = 0;
+        curLines = buildLines();
+        subtitle.setVisibility(View.VISIBLE);
+        if (autoTalk) {
+            playLine(0);
+        } else {
+            showLine(0);
+        }
         startNoise();
         saveRecord("已接");
         toast(fromSystem ? "系统已接听" : "已接听（模拟）");
@@ -1512,6 +1666,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         connectAt = 0;
         holdProximity(false);
         stopRing();
+        if (subtitle != null) subtitle.setVisibility(View.GONE);
+        ui.removeCallbacksAndMessages(null);
+        secondScene = false;
         vibrate(false);
         stopNoise();
         cancelFullScreenCall();
@@ -1537,9 +1694,17 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         if (secondCall && finishPage) {
             ui.postDelayed(() -> {
                 secondText.setText("再次来电…");
+                secondScene = true;   // 第二通接同一场景的后半段，剧情连得上
                 showIncoming();
             }, 8000);
-            ui.postDelayed(() -> { if (finishPage) finish(); }, 40000);
+            // 第二通一旦接起来就续命，别在通话中被 40 秒定时器强关
+            ui.postDelayed(new Runnable() {
+                @Override public void run() {
+                    if (!finishPage) return;
+                    if (connected) { ui.postDelayed(this, 20000); return; }
+                    finish();
+                }
+            }, 40000);
         } else if (finishPage) {
             if (wasConnected) showSummary(dur, said);
             else finish();
@@ -1962,6 +2127,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         if (status == TextToSpeech.SUCCESS) {
             try {
                 tts.setLanguage(Locale.CHINESE);
+                applyRate();
                 ttsReady = true;
             } catch (Throwable ignored) {}
         }
