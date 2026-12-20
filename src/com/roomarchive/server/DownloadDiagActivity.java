@@ -13,6 +13,10 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.roomarchive.server.netdisk.DownloadSource;
+
+import org.json.JSONObject;
+
 import java.util.Locale;
 
 /**
@@ -25,6 +29,9 @@ public class DownloadDiagActivity extends BaseActivity {
     private EditText input;
     private TextView result;
     private Button run;
+    private Button dl;
+    private BrowserDownloadBridge.Info lastInfo;
+    private String lastRaw = "";
 
     @Override
     protected void onCreate(Bundle s) {
@@ -66,6 +73,18 @@ public class DownloadDiagActivity extends BaseActivity {
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, dp(44));
         rlp.topMargin = dp(12);
         root.addView(run, rlp);
+
+        dl = new Button(this);
+        dl.setText("用这条直链加速下载");
+        dl.setAllCaps(false);
+        dl.setTextSize(14);
+        dl.setTextColor(0xFF10141C);
+        dl.setBackgroundColor(Tools.accentColor(this));
+        dl.setVisibility(View.GONE);
+        dl.setOnClickListener(v -> download());
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-1, dp(44));
+        dlp.topMargin = dp(8);
+        root.addView(dl, dlp);
 
         Button copy = new Button(this);
         copy.setText("复制诊断结果");
@@ -145,15 +164,70 @@ public class DownloadDiagActivity extends BaseActivity {
                 if (!info.ranged) {
                     sb.append("\n说明：服务器没给 Accept-Ranges，或者长度不明。强开多线程只会反复失败，"
                             + "所以 IK 会老实单连接，这不是没提速，是对方不让。\n");
+                } else {
+                    sb.append("\n下面那个按钮可以直接拿这条真直链开始加速下载，不用再回原页面点一次。\n");
                 }
             }
+            final BrowserDownloadBridge.Info ok = info;
             final String text = sb.toString();
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 run.setEnabled(true);
                 result.setText(text);
+                if (ok != null && ok.url != null) {
+                    lastInfo = ok;
+                    lastRaw = raw;
+                    dl.setVisibility(View.VISIBLE);
+                } else {
+                    lastInfo = null;
+                    dl.setVisibility(View.GONE);
+                }
             });
         }, "ik-diag").start();
+    }
+
+    /** 诊断已经拿到真直链，就别让人再回原页面折腾一遍，直接丢给分片内核。 */
+    private void download() {
+        BrowserDownloadBridge.Info info = lastInfo;
+        if (info == null || info.url == null) {
+            Toast.makeText(this, "还没有抓到可用的直链", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            DownloadSource src = new DownloadSource();
+            src.url = info.url;
+            String name = info.name;
+            if (name == null || name.trim().isEmpty()) {
+                name = "下载文件_" + System.currentTimeMillis();
+            }
+            src.fileName = name;
+            src.size = info.size;
+            src.referer = lastRaw;
+            src.cookie = BrowserDownloadBridge.safeCookie(info.url);
+            src.kernel = info.ranged ? DownloadKernel.IK : DownloadKernel.COMPAT;
+            src.connections = info.ranged ? DownloadTuning.getConnections(this) : 1;
+            JSONObject ref = new JSONObject();
+            ref.put("platform", "browser");
+            ref.put("url", lastRaw);
+            ref.put("page", lastRaw);
+            src.refreshRef = ref.toString();
+
+            PanDownloader.start(this, src, "browser", new PanDownloader.Listener() {
+                @Override public void onStart(String n, long total) {
+                    Toast.makeText(DownloadDiagActivity.this, "开始下载：" + n, Toast.LENGTH_SHORT).show();
+                }
+                @Override public void onProgress(String n, int percent, long done, long total) {}
+                @Override public void onDone(java.io.File f) {
+                    Toast.makeText(DownloadDiagActivity.this, "下载完成：" + f.getName(), Toast.LENGTH_LONG).show();
+                }
+                @Override public void onError(String msg) {
+                    Toast.makeText(DownloadDiagActivity.this, "下载失败：" + msg, Toast.LENGTH_LONG).show();
+                }
+            });
+            startActivity(new Intent(this, DownloadActivity.class));
+        } catch (Throwable t) {
+            Toast.makeText(this, "起不来下载任务：" + t.getMessage(), Toast.LENGTH_SHORT).show();
+        }
     }
 
     private String suggest(String why) {

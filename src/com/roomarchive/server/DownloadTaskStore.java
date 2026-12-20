@@ -84,8 +84,14 @@ public final class DownloadTaskStore extends SQLiteOpenHelper {
                     ? String.format(java.util.Locale.US, "%.1f/%.1f MB", downloaded / 1e6, total / 1e6)
                     : String.format(java.util.Locale.US, "%.1f MB", downloaded / 1e6);
             // 让"多线程/单连接"在列表里看得见，而不是只说"下载中"
+            String chunkTag = "";
+            if (connections > 1 && chunkSize > 0) {
+                long mb = chunkSize / (1024L * 1024L);
+                chunkTag = mb >= 1 ? " · " + mb + "MB 分片"
+                        : " · " + (chunkSize / 1024L) + "KB 分片";
+            }
             String tag = DownloadKernel.COMPAT.equals(kernel) ? " · 兼容单连接"
-                    : (connections > 1 ? " · " + connections + " 线程" : "");
+                    : (connections > 1 ? " · " + connections + " 线程" + chunkTag : "");
             if (status == STATUS_DONE) return fileName + " · 已完成" + tag + " · " + size;
             if (status == STATUS_FAILED) return fileName + " · 失败" + tag + "：" + error;
             if (status == STATUS_CANCELED) return fileName + " · 已取消" + tag;

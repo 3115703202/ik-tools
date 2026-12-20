@@ -20,6 +20,11 @@ public final class DownloadTuning {
     public static final String KEY_SCHEDULER = "scheduler_v2";
     /** 同时下几个任务（任务级并发，跟单任务开几条连接不是一回事） */
     public static final String KEY_TASKS = "concurrent_tasks";
+    /** 智能分片：按文件大小自动定分片，避免小文件切不出足够分片、大文件切太碎 */
+    public static final String KEY_SMART = "smart_chunk";
+
+    private static final long MB = 1024L * 1024L;
+    public static final boolean DEF_SMART = true;
 
     public static final int DEF_CONNECTIONS = 16;
     public static final int DEF_GLOBAL = 64;
@@ -98,6 +103,44 @@ public final class DownloadTuning {
         } catch (Throwable t) {
             return DEF_CHUNK;
         }
+    }
+
+    public static boolean isSmart(Context c) {
+        try {
+            return sp(c).getBoolean(KEY_SMART, DEF_SMART);
+        } catch (Throwable t) {
+            return DEF_SMART;
+        }
+    }
+
+    public static void setSmart(Context c, boolean on) {
+        if (c == null) return;
+        sp(c).edit().putBoolean(KEY_SMART, on).apply();
+    }
+
+    /**
+     * 智能分片：按文件大小挑分片粒度。
+     *
+     * <p>原来固定 4MB，一个 20MB 的包只切出 5 个分片，就算开了 16 条线程也只有 5 条在干活；
+     * 反过来几百 MB 的包切 4MB 会切出上百片，位图和小请求开销又不划算。</p>
+     */
+    public static long smartChunk(long total) {
+        if (total <= 0) return DEF_CHUNK;
+        long chunk;
+        if (total < 8 * MB) chunk = MB;
+        else if (total < 64 * MB) chunk = 2 * MB;
+        else if (total < 256 * MB) chunk = 4 * MB;
+        else chunk = 8 * MB;
+        // 至少切出 8 片，不然并发上不去；最小 512KB 兜底
+        while (chunk > 512L * 1024L && total / chunk < 8) chunk /= 2;
+        return chunk;
+    }
+
+    /** 分片数够不够撑满并发：分片太少时把连接数压回去，别开一堆空转线程。 */
+    public static int smartConn(long total, long chunk, int max) {
+        if (total <= 0 || chunk <= 0) return max;
+        long chunks = (total + chunk - 1) / chunk;
+        return (int) Math.max(1, Math.min(max, chunks));
     }
 
     /** 平台单任务硬上限：夸克/123/小飞机/蓝奏给 24，其余统一 16。 */
