@@ -8,7 +8,7 @@
   "date": "2026-12-20",
   "apkUrl": "https://aka.doubaocdn.com/s/zUnQ2kWk4o",
   "note": "5.5.113（第一版）：手机控手机修链路缺陷——非 adb 端口不再永久卡在「连接中」（握手 12 秒超时）、失败原因不再被「已断开」覆盖、转屏不重建不断投屏、补 ACTION_CANCEL 与多指复位、fixPoint 双重钳制、退出清延时任务。同版插件：house3d 1.13.0、worldwar 9.26.0。",
-  "report": "https://3115703202.github.io/ik-tools/5.5.113-验收报告.md",
+  "report": "https://3115703202.github.io/ik-tools/5.5.113-acceptance.md",
   "md5list": "https://3115703202.github.io/ik-tools/MD5-5.5.113.txt",
   "full": "https://aka.doubaocdn.com/s/VIJE3JUlME",
   "updated": "2026-12-20",
