@@ -96,6 +96,8 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
     val scope = rememberCoroutineScope()
     val motion = rememberMotionEnabled()
     val ctx = LocalContext.current
+    // 5.5.142：低端机把翻页 3D 侧倾降档，位移/透明度不变
+    val depthScale = remember(ctx) { depthFactor(ctx) }
     // Haze 采样只挂在背景层：导航栏悬浮时模糊的是它下面真实的环境光，
     // 不把整页列表注册成采样源，避免滚动时每帧重录全屏内容。
     // 低内存机型直接走半透明磨砂兜底，不强行开 RenderEffect。
@@ -168,7 +170,7 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .pageDepth(pager, page, motion)
+                        .pageDepth(pager, page, motion, depthScale)
                         .pageEdgeShade(pager, page, motion)
                 ) {
                     when (Tab.entries.getOrElse(page) { Tab.Home }) {

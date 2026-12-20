@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  UiMotion 的统一缓动曲线：cubic-bezier(.2,.8,.2,1)，与 fluidglass-ui 的 transform 过渡一致。
+  5.5.141：之前四个转场 XML 用的是系统 fast_out_slow_in（cubic-bezier(.4,0,.2,1)），
+  和 UiMotion.EASE_OUT 不是同一条曲线，导致页面转场和页面内入场的加速手感对不上。
+  这里用 PathInterpolator 写死同一条，XML 与代码共用。
+-->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:controlX1="0.2"
+    android:controlY1="0.8"
+    android:controlX2="0.2"
+    android:controlY2="1" />

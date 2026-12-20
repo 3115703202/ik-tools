@@ -47,15 +47,34 @@ fun rememberMotionEnabled(): Boolean {
     return remember(ctx) { !P2.reduceMotion(ctx) && !com.roomarchive.server.SafeMode.calm(ctx) }
 }
 
+/**
+ * 翻页侧倾强度的设备系数（5.5.142）：
+ * 3D 旋转在低端机/低内存机上是真金白银的 GPU 开销，这里按低内存与 isLowRamDevice 降档，
+ * 只减弱角度，不取消翻页本身（位移和透明度保留，观感不会突变）。
+ */
+fun depthFactor(ctx: android.content.Context): Float = try {
+    val am = ctx.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+    val info = android.app.ActivityManager.MemoryInfo()
+    am.getMemoryInfo(info)
+    val totalGb = info.totalMem / 1024.0 / 1024.0 / 1024.0
+    when {
+        am.isLowRamDevice -> 0.3f
+        totalGb < 3.5 -> 0.55f
+        totalGb < 4.5 -> 0.8f
+        else -> 1f
+    }
+} catch (t: Throwable) { 1f }
+
 /** 直接读 Pager 状态，状态变化只触发图层重绘，不重组整页内容。 */
-fun Modifier.pageDepth(pager: PagerState, page: Int, enabled: Boolean): Modifier = graphicsLayer {
+fun Modifier.pageDepth(pager: PagerState, page: Int, enabled: Boolean, depth: Float = 1f): Modifier = graphicsLayer {
     if (!enabled) return@graphicsLayer
     val offset = (page - (pager.currentPage + pager.currentPageOffsetFraction)).coerceIn(-1.2f, 1.2f)
     val a = abs(offset).coerceIn(0f, 1f)
     translationX = 0f
     translationY = a * 10.dp.toPx()
     alpha = (1f - a * 0.16f).coerceAtLeast(0.84f)
-    rotationY = (-offset * 3f).coerceIn(-3f, 3f)
+    val tilt = 3f * depth
+    rotationY = (-offset * tilt).coerceIn(-tilt, tilt)
     cameraDistance = 14f * density
     clip = true
 }
@@ -77,14 +96,15 @@ fun Modifier.pageEdgeShade(pager: PagerState, page: Int, enabled: Boolean): Modi
 }
 
 /** 页面纵深层：只改位移/透明度/角度，不做夸张缩放。 */
-fun Modifier.pageDepth(offset: Float, enabled: Boolean): Modifier = graphicsLayer {
+fun Modifier.pageDepth(offset: Float, enabled: Boolean, depth: Float = 1f): Modifier = graphicsLayer {
     if (!enabled) return@graphicsLayer
     val a = abs(offset).coerceIn(0f, 1f)
     // 横向位移交给 Pager；这里只做纵向下沉与轻微 3D 侧倾，避免两页内容互相叠字。
     translationX = 0f
     translationY = a * 10.dp.toPx()
     alpha = (1f - a * 0.16f).coerceAtLeast(0.84f)
-    rotationY = (-offset * 3f).coerceIn(-3f, 3f)
+    val tilt = 3f * depth
+    rotationY = (-offset * tilt).coerceIn(-tilt, tilt)
     cameraDistance = 14f * density
     clip = true
     transformOrigin = TransformOrigin(0.5f, 0.5f)

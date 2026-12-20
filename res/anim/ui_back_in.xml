@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 返回：上一页从左侧回位，PANEL 340ms，同一条曲线 -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:interpolator="@android:anim/linear_interpolator">
+    android:interpolator="@interpolator/ik_ease_out">
     <alpha android:fromAlpha="0.88" android:toAlpha="1.0" android:duration="240"
-        android:interpolator="@android:interpolator/fast_out_slow_in" />
+        android:interpolator="@interpolator/ik_ease_out" />
     <translate android:fromXDelta="-4%p" android:toXDelta="0"
         android:fromYDelta="0.8%p" android:toYDelta="0" android:duration="340"
-        android:interpolator="@android:interpolator/fast_out_slow_in" />
+        android:interpolator="@interpolator/ik_ease_out" />
     <scale android:fromXScale="0.984" android:toXScale="1.0"
         android:fromYScale="0.984" android:toYScale="1.0"
         android:pivotX="50%" android:pivotY="50%" android:duration="340"
-        android:interpolator="@android:interpolator/fast_out_slow_in" />
+        android:interpolator="@interpolator/ik_ease_out" />
 </set>
