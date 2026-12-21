@@ -572,6 +572,34 @@ public class ShizukuManager {
     }
 
     /** 通用 shell 命令执行（Shizuku shell 身份），返回 stdout 摘要；失败返回 null */
+    /**
+     * 5.5.143：注入子进程（:voice）现在还在不在。
+     * 用来区分两种失败：进程根本没起（Shizuku 没能拉起）和进程起了但没交出 binder（类初始化/权限问题）。
+     */
+    public static boolean voiceUserServiceAlive(Context ctx) {
+        try {
+            String out = execShell(ctx, new String[]{"sh", "-c",
+                    "ps -A -o NAME 2>/dev/null | grep -c 'com.roomarchive.server:voice'"});
+            if (out == null) return false;
+            for (String line : out.split("\n")) {
+                String s = line.trim();
+                if (s.matches("\\d+")) return Integer.parseInt(s) > 0;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /** 5.5.143：杀掉卡死的注入子进程，只针对 IK 自己的 :voice 进程，给下一次 bind 腾干净状态。 */
+    public static boolean killVoiceUserService(Context ctx) {
+        try {
+            String out = execShell(ctx, new String[]{"sh", "-c",
+                    "pkill -9 -f 'com.roomarchive.server:voice' 2>/dev/null; echo ok"});
+            return out != null && out.contains("ok");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public static String execShell(Context ctx, String[] args) {
         String out = isConnected() ? runRemote(args, "execShell") : null;
         if (badOutput(out) && failover(ctx)) {

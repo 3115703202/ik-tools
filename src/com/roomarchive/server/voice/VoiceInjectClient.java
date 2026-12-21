@@ -25,6 +25,8 @@ public class VoiceInjectClient {
     }
 
     private final Context context;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private volatile long lastBindAt;
     private volatile IBinder binder;
     private volatile boolean bound;
     private Listener listener;
@@ -63,29 +65,67 @@ public class VoiceInjectClient {
     }
 
     public void connect() {
+        connect(0);
+    }
+
+    /**
+     * 5.5.143：bind 改到主线程，unbind 与 bind 之间留缓冲。
+     *
+     * 原来是 unbind 和 bind 背靠背调用。Shizuku 服务端清理 user service 记录是异步的，
+     * 紧接着的 bind 有时被当成"这个服务还在启动中"直接忽略，表现就是 bind 已经发出，
+     * onServiceConnected 却永远不来（日志里只剩 bindUserService requested）。
+     */
+    private void connect(final long bindDelayMs) {
         if (bound && isReady()) {
             if (listener != null) listener.onReady();
             return;
         }
-        try {
-            int auth = ShizukuManager.ensureAuthorized(context);
+        final long askedAt = android.os.SystemClock.elapsedRealtime();
+        main.post(() -> {
+            int auth;
+            try {
+                auth = ShizukuManager.ensureAuthorized(context);
+            } catch (Throwable t) {
+                fail("启动注入服务失败：" + describe(t));
+                return;
+            }
             if (auth != ShizukuManager.AUTH_OK) {
                 fail(ShizukuManager.authMessage(auth));
                 return;
             }
-            // 清理上一次崩溃/卡住留下的旧 UserService 记录，避免服务端一直认为还在启动，
-            // 新的 bind 请求收不到 connected 回调。
             try { Shizuku.unbindUserService(args(), connection, true); } catch (Throwable ignored) {}
             bound = false;
             binder = null;
-            Shizuku.bindUserService(args(), connection);
-            bound = true;
-            Log.i(TAG, "bindUserService requested");
-        } catch (Throwable t) {
-            bound = false;
-            binder = null;
-            fail("启动注入服务失败：" + describe(t));
-        }
+            Runnable doBind = () -> {
+                try {
+                    Shizuku.bindUserService(args(), connection);
+                    bound = true;
+                    lastBindAt = askedAt;
+                    Log.i(TAG, "bindUserService requested, delay=" + bindDelayMs);
+                } catch (Throwable t) {
+                    bound = false;
+                    binder = null;
+                    fail("启动注入服务失败：" + describe(t));
+                }
+            };
+            if (bindDelayMs > 0) main.postDelayed(doBind, bindDelayMs);
+            else doBind.run();
+        });
+    }
+
+    /**
+     * 5.5.143：硬重置。
+     *
+     * 另一种卡法是上一次的 :voice 进程还挂着（音频策略那边卡住），Shizuku 认为服务还活着，
+     * 就不再拉新进程，binder 自然永远不回。这里先用 shell 把旧进程杀掉，再延时重新 bind。
+     */
+    public void hardReset() {
+        try { ShizukuManager.killVoiceUserService(context); } catch (Throwable ignored) {}
+        connect(320);
+    }
+
+    public long lastBindAt() {
+        return lastBindAt;
     }
 
     private final ServiceConnection connection = new ServiceConnection() {

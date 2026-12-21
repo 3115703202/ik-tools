@@ -1012,6 +1012,14 @@ public class RealtimeVoiceActivity extends BaseActivity {
                 int auth = ShizukuManager.ensureAuthorized(this);
                 sb.append("\n修复结果：").append(auth == ShizukuManager.AUTH_OK
                         ? "通道可用" : ShizukuManager.authMessage(auth)).append('\n');
+                // 5.5.143：注入进程现状直接列出来，省得用户猜是"没拉起"还是"起了没回执"
+                try {
+                    sb.append("注入进程：").append(ShizukuManager.voiceUserServiceAlive(this) ? "在" : "不在").append('\n');
+                } catch (Throwable ignored) {}
+                if (auth == ShizukuManager.AUTH_OK) {
+                    boolean reset = com.roomarchive.server.voice.VoiceChangerService.resetInject(this);
+                    sb.append("注入通道：").append(reset ? "已要求重置（杀掉旧进程重新绑定）" : "当前没有在跑的注入通道").append('\n');
+                }
                 String source = ShizukuManager.sourceLabel(this);
                 int ver = ShizukuManager.getServiceVersion();
                 sb.append("通道来源：").append(source.isEmpty() ? "未识别" : source).append('\n');
