@@ -1066,6 +1066,32 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         }
     }
 
+    private View avRing;
+    private boolean pulseOn;
+
+    /** 头像光晕呼吸：来电与通话中缓慢扩散，挂断/销毁立刻停。 */
+    private void startAvatarPulse() {
+        if (avRing == null || pulseOn) return;
+        pulseOn = true;
+        pulseStep();
+    }
+
+    private void pulseStep() {
+        if (!pulseOn || avRing == null) return;
+        avRing.setScaleX(1f); avRing.setScaleY(1f); avRing.setAlpha(1f);
+        avRing.animate().scaleX(1.22f).scaleY(1.22f).alpha(0.15f)
+                .setDuration(1500).setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .withEndAction(() -> { if (pulseOn) pulseStep(); }).start();
+    }
+
+    private void stopAvatarPulse() {
+        pulseOn = false;
+        if (avRing != null) {
+            avRing.animate().cancel();
+            avRing.setScaleX(1f); avRing.setScaleY(1f); avRing.setAlpha(1f);
+        }
+    }
+
     private void buildCallLayer() {
         callLayer = new CallFrame(this);
         callLayer.setVisibility(View.GONE);
@@ -1076,6 +1102,15 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         content.setPadding(dp(24), dp(72), dp(24), dp(28));
 
         FrameLayout avWrap = new FrameLayout(this);
+        // 5.5.144：头像外圈加一层呼吸光晕，来电/接通时缓慢扩散，一眼能看出"正在响"
+        TextView ring = new TextView(this);
+        android.graphics.drawable.GradientDrawable ringBg = new android.graphics.drawable.GradientDrawable();
+        ringBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        ringBg.setColor(0x3338BDF8);
+        ringBg.setStroke(dp(1), 0x66FFFFFF);
+        ring.setBackground(ringBg);
+        avWrap.addView(ring, new FrameLayout.LayoutParams(dp(110), dp(110)));
+        avRing = ring;
         TextView av2 = new TextView(this);
         av2.setText("张");
         av2.setTextColor(Color.WHITE);
@@ -1133,10 +1168,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         callState = new TextView(this);
         callState.setText("来电中…");
         callState.setTextColor(0xFF7DD3FC);
-        callState.setTextSize(15);
+        callState.setTextSize(13);
+        callState.setTypeface(Typeface.DEFAULT_BOLD);
         callState.setGravity(Gravity.CENTER);
-        callState.setPadding(0, dp(6), 0, 0);
-        content.addView(callState);
+        callState.setPadding(dp(14), dp(6), dp(14), dp(6));
+        callState.setBackground(Tools.tintPill(this, 0xFF7DD3FC, 12));
+        LinearLayout.LayoutParams csLp = new LinearLayout.LayoutParams(-2, -2);
+        csLp.topMargin = dp(8);
+        content.addView(callState, csLp);
 
         subtitle = new TextView(this);
         subtitle.setTextSize(15);
@@ -1184,8 +1223,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 key.setGravity(Gravity.CENTER);
                 key.setPadding(0, dp(10), 0, dp(10));
                 key.setBackground(Tools.glassCard(this, 30));
-                LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(0, -2, 1f);
-                klp.setMargins(dp(16), dp(3), dp(16), dp(3));
+                LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(0, dp(50), 1f);
+                klp.setMargins(dp(10), dp(4), dp(10), dp(4));
                 final String kk = k;
                 key.setOnTouchListener((vv, ev) -> {
                     if (ev.getAction() == android.view.MotionEvent.ACTION_DOWN) {
@@ -2289,6 +2328,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private void showIncoming() {
         setupLayer.setVisibility(View.GONE);
         callLayer.setVisibility(View.VISIBLE);
+        startAvatarPulse();
         callState.setText("来电中…");
         try {
             if (carrierText != null) {
@@ -2362,6 +2402,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         notifyOngoing();
         connectAt = System.currentTimeMillis();
         callNumber.setVisibility(View.GONE);
+        startAvatarPulse();
         callState.setText("通话中 00:00");
         ui.removeCallbacks(tick);
         ui.post(tick);
@@ -2414,6 +2455,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private void hangUp(boolean finishPage) { hangUp(finishPage, false); }
 
     private void hangUp(boolean finishPage, boolean fromSystem) {
+        stopAvatarPulse();
         boolean wasConnected = connected;
         long dur = wasConnected && connectAt > 0 ? (System.currentTimeMillis() - connectAt) / 1000 : 0;
         final int said = spoken;
@@ -3060,6 +3102,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         cancelFullScreenCall();
         cancelOngoing();
         ui.removeCallbacksAndMessages(null);
+        stopAvatarPulse();
         stopRing();
         stopNoise();
         vibrate(false);

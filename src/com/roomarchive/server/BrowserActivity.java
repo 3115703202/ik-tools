@@ -108,10 +108,13 @@ public class BrowserActivity extends BaseActivity {
         content.setOrientation(LinearLayout.VERTICAL);
 
         // ===== 顶部：地址栏 =====
+        // 5.5.144：原来是"实色长条 + 三个裸控件"，现在收成一条玻璃胶囊，
+        // 地址框单独圆角，前往键做成圆形主色按钮，和首页的玻璃语言对齐。
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setPadding(dp(6), dp(8), dp(6), dp(8));
-        top.setBackgroundColor(Tools.isDark(this) ? 0xFF1C212E : 0xFFFFFFFF);
+        top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        top.setPadding(dp(6), dp(6), dp(6), dp(6));
+        top.setBackground(Tools.liquidGlassCard(this, 20));
 
         addressBox = new EditText(this);
         addressBox.setHint("输入网址或搜索内容");
@@ -121,7 +124,8 @@ public class BrowserActivity extends BaseActivity {
         addressBox.setSelectAllOnFocus(true);
         android.graphics.drawable.Drawable addrBg = Tools.liquidGlassCard(this, 10);
         addressBox.setBackground(addrBg);
-        addressBox.setPadding(dp(10), dp(4), dp(10), dp(4));
+        addressBox.setPadding(dp(12), dp(4), dp(12), dp(4));
+        addressBox.setHintTextColor(0xFF7E8AA0);
         addressBox.setOnKeyListener(new View.OnKeyListener() {
             @Override
             public boolean onKey(View v, int keyCode, KeyEvent event) {
@@ -137,31 +141,42 @@ public class BrowserActivity extends BaseActivity {
         lockView.setTextSize(11);
         lockView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         lockView.setGravity(android.view.Gravity.CENTER);
-        lockView.setMinWidth(dp(30));
-        lockView.setTextColor(0xFF8A94A6);
-        lockView.setPadding(dp(6), dp(3), dp(6), dp(3));
+        lockView.setTextColor(Tools.accentColor(this));
+        lockView.setPadding(0, 0, 0, 0);
         android.graphics.drawable.Drawable lockBg = Tools.liquidGlassCard(this, 10);
         lockView.setBackground(lockBg);
         lockView.setContentDescription("站点标识");
         lockView.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { showSiteInfo(); }
         });
-        top.addView(lockView);
-        top.addView(addressBox, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams lockLp = new LinearLayout.LayoutParams(dp(34), dp(34));
+        lockLp.rightMargin = dp(6);
+        top.addView(lockView, lockLp);
+        top.addView(addressBox, new LinearLayout.LayoutParams(0, dp(40), 1f));
 
-        Button go = new Button(this);
-        go.setText("前往");
-        go.setTextSize(13);
-        go.setTextColor(Tools.accentColor(this));
-        go.setBackgroundColor(0x00000000);
+        TextView go = new TextView(this);
+        go.setText("→");
+        go.setTextSize(17);
+        go.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        go.setTextColor(0xFFFFFFFF);
+        go.setGravity(android.view.Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable goBg = new android.graphics.drawable.GradientDrawable();
+        goBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        goBg.setColor(Tools.accentColor(this));
+        go.setBackground(goBg);
+        go.setContentDescription("打开这个网址");
         go.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(View v) {
-                navigate();
-            }
+            public void onClick(View v) { navigate(); }
         });
-        top.addView(go);
-        content.addView(top);
+        LinearLayout.LayoutParams goLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        goLp.leftMargin = dp(6);
+        top.addView(go, goLp);
+
+        LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        topLp.setMargins(dp(8), dp(8), dp(8), dp(2));
+        content.addView(top, topLp);
 
         // 加载进度条（3dp，细线）
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -170,15 +185,20 @@ public class BrowserActivity extends BaseActivity {
         progress.setVisibility(View.GONE);
         progress.getProgressDrawable().setColorFilter(Tools.accentColor(this),
                 android.graphics.PorterDuff.Mode.SRC_IN);
-        content.addView(progress, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(3)));
+        LinearLayout.LayoutParams progLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(2));
+        progLp.setMargins(dp(16), dp(2), dp(16), 0);
+        content.addView(progress, progLp);
 
         // v5.5.132：下载中在页面顶部常驻一条，进度/速度/文件名一目了然
         dlBar = new TextView(this);
         dlBar.setTextSize(11);
         dlBar.setTextColor(0xFFFFFFFF);
-        dlBar.setBackgroundColor(0xFF2563EB);
-        dlBar.setPadding(dp(10), dp(5), dp(10), dp(5));
+        android.graphics.drawable.GradientDrawable dlBg = new android.graphics.drawable.GradientDrawable();
+        dlBg.setCornerRadius(dp(14));
+        dlBg.setColor(0xE62563EB);
+        dlBar.setBackground(dlBg);
+        dlBar.setPadding(dp(14), dp(7), dp(14), dp(7));
         dlBar.setSingleLine(true);
         dlBar.setVisibility(View.GONE);
         dlBar.setOnClickListener(new View.OnClickListener() {
@@ -187,8 +207,10 @@ public class BrowserActivity extends BaseActivity {
                 catch (Throwable ignored) {}
             }
         });
-        content.addView(dlBar, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams dlLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        dlLp.setMargins(dp(8), dp(4), dp(8), dp(2));
+        content.addView(dlBar, dlLp);
 
         // 地址栏联想面板
         suggestPanel = new LinearLayout(this);
@@ -214,8 +236,9 @@ public class BrowserActivity extends BaseActivity {
         tabBar = new LinearLayout(this);
         tabBar.setOrientation(LinearLayout.HORIZONTAL);
         hsv.addView(tabBar);
-        content.addView(hsv, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(40)));
+        LinearLayout.LayoutParams tabLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        content.addView(hsv, tabLp);
 
         // ===== 网页区 =====
         LinearLayout pageWrap = new LinearLayout(this);
@@ -244,8 +267,9 @@ public class BrowserActivity extends BaseActivity {
         // ===== 底部工具栏 =====
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.HORIZONTAL);
-        bottom.setPadding(dp(4), dp(4), dp(4), dp(4));
-        bottom.setBackgroundColor(Tools.isDark(this) ? 0xFF1C212E : 0xFFFFFFFF);
+        bottom.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        bottom.setPadding(dp(6), dp(6), dp(6), dp(6));
+        bottom.setBackground(Tools.liquidGlassCard(this, 20));
 
         btnNoImage = toolButton("无图", new View.OnClickListener() {
             @Override
@@ -297,7 +321,10 @@ public class BrowserActivity extends BaseActivity {
                 openTab(HOME_URL, "起始页");
             }
         }), new LinearLayout.LayoutParams(0, dp(44), 1f));
-        content.addView(bottom);
+        LinearLayout.LayoutParams bottomLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bottomLp.setMargins(dp(8), dp(2), dp(8), dp(8));
+        content.addView(bottom, bottomLp);
     }
 
     private LinearLayout pageContainer;
@@ -305,13 +332,17 @@ public class BrowserActivity extends BaseActivity {
     private Button toolButton(String text, View.OnClickListener l) {
         Button b = new Button(this);
         b.setText(text);
-        b.setTextSize(13);
+        b.setTextSize(12);
         b.setTextColor(Tools.textColor(this));
         b.setAllCaps(false);
         b.setBackgroundColor(0x00000000);
         b.setMinWidth(0);
         b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
         b.setPadding(0, 0, 0, 0);
+        b.setIncludeFontPadding(false);
+        b.setGravity(android.view.Gravity.CENTER);
         b.setOnClickListener(l);
         return b;
     }
@@ -598,10 +629,15 @@ public class BrowserActivity extends BaseActivity {
     }
 
     private void addTabChip(final int idx, String title) {
+        // 5.5.144：标签改成玻璃胶囊，当前标签用主色描边；长按仍是关闭
         final Button chip = new Button(this);
         chip.setText(title);
         chip.setTextSize(12);
-        chip.setPadding(dp(10), 0, dp(10), 0);
+        chip.setAllCaps(false);
+        chip.setIncludeFontPadding(false);
+        chip.setPadding(dp(12), 0, dp(12), 0);
+        chip.setTextColor(Tools.textColor(this));
+        chip.setBackground(Tools.liquidGlassCard(this, 14));
         chip.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -616,14 +652,34 @@ public class BrowserActivity extends BaseActivity {
             }
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(36));
-        lp.setMargins(dp(4), dp(2), dp(4), dp(2));
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(32));
+        lp.setMargins(dp(6), dp(6), dp(0), dp(6));
         chip.setLayoutParams(lp);
         tabBar.addView(chip);
         chips.add(chip);
+        paintTabChips();
     }
 
     private List<Button> chips = new ArrayList<Button>();
+
+    /** 5.5.144：当前标签用主色描边，其余保持玻璃底，切换时一眼看出在哪一页。 */
+    private void paintTabChips() {
+        for (int i = 0; i < chips.size(); i++) {
+            Button c = chips.get(i);
+            if (c == null) continue;
+            if (i == currentTab) {
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setCornerRadius(dp(14));
+                g.setColor(Tools.isDark(this) ? 0x33FFFFFF : 0x1A000000);
+                g.setStroke(dp(1), Tools.accentColor(this));
+                c.setBackground(g);
+                c.setTextColor(Tools.accentColor(this));
+            } else {
+                c.setBackground(Tools.liquidGlassCard(this, 14));
+                c.setTextColor(Tools.textColor(this));
+            }
+        }
+    }
 
     private void switchTo(int idx) {
         if (idx < 0 || idx >= tabs.size()) return;
@@ -631,6 +687,7 @@ public class BrowserActivity extends BaseActivity {
         for (int i = 0; i < tabs.size(); i++) {
             tabs.get(i).setVisibility(i == idx ? View.VISIBLE : View.GONE);
         }
+        paintTabChips();
         updateTabTitles();
         String url = tabs.get(idx).getUrl();
         addressBox.setText(url == null ? "" : url);
