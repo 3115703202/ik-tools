@@ -51,13 +51,13 @@ public class VoiceChangerService extends Service {
     private VoiceFloatWindow floating;
     private volatile boolean starting;
     private volatile boolean started;
-    private static final long FIRST_TIMEOUT = 30000L;
-    private static final long RETRY_TIMEOUT = 20000L;
+    private static final long FIRST_TIMEOUT = 12000L;
+    private static final long RETRY_TIMEOUT = 12000L;
     private volatile int bindAttempt = 0;
 
     private final Runnable slowHint = () -> {
         if (starting && !started) {
-            VoiceState.publish("注入进程还在启动：Shizuku 第一次拉起要几秒，最多等 30 秒");
+            VoiceState.publish("注入进程还在启动：Shizuku 第一次拉起要几秒，最多等 12 秒");
         }
     };
 
@@ -69,7 +69,8 @@ public class VoiceChangerService extends Service {
                 VoiceState.publish("第一次没接到注入通道，自动再试一次…");
                 try {
                     final VoiceInjectClient c = injector;
-                    if (c != null) new Thread(c::connect, "ik-voice-rebind").start();
+                    // 5.5.143：重试不再只是再 bind 一次，而是先杀掉可能卡死的 :voice 进程再重来
+                    if (c != null) c.hardReset();
                 } catch (Throwable ignored) {}
                 if (starting && !started) {
                     main.removeCallbacks(this);
@@ -96,6 +97,11 @@ public class VoiceChangerService extends Service {
             sb.append(Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED ? "，授权已给" : "，授权没给");
         } catch (Throwable t) { sb.append("，授权状态读不到"); }
         sb.append("，注入进程拉了 ").append(bindAttempt + 1).append(" 次都没回执");
+        try {
+            sb.append(ShizukuManager.voiceUserServiceAlive(this)
+                    ? "（:voice 进程在，说明进程起了但没交出 binder）"
+                    : "（:voice 进程不在，说明 Shizuku 没能把它拉起来）");
+        } catch (Throwable ignored) {}
         return sb.toString();
     }
     private int[] lastUids = new int[0];
@@ -144,6 +150,21 @@ public class VoiceChangerService extends Service {
 
     public static VoiceChangerService get() {
         return instance;
+    }
+
+    /**
+     * 5.5.143：把当前的注入通道整个重置一次（杀 :voice 进程 + 重新 bind）。
+     * 「一键检测 / 重新绑定」会调它，让那个按钮真的能救"bind 发出去但没回执"的状态。
+     */
+    public static boolean resetInject(Context ctx) {
+        VoiceChangerService s = instance;
+        if (s == null || s.injector == null) return false;
+        try {
+            s.injector.hardReset();
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     @Override
