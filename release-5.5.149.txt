@@ -1,0 +1,10 @@
+5.5.149 修好应用管理「恢复」报 MANAGE_USERS
+
+- 根因：pm hide/unhide 需要系统级 MANAGE_USERS，Shizuku 的 shell(uid 2000) 在华为/荣耀类 ROM 上拿不到，exit 255；叠加旧版记录判定不严留下的脏记录，一点恢复必然报错
+- 恢复改为三级：先 pm unhide（Shizuku），失败走 root 通道 su -c pm unhide，再失败用 dumpsys package 查 hidden= 真值
+- 系统里其实没隐藏（失效记录）：记日志并清掉四处记录，直接算恢复成功，不再永远报错
+- 确实被隐藏且无 root：先 pm enable 把组件恢复可用，再弹中文说明页讲清 MANAGE_USERS 与解决办法，提供「仅清除 IK 记录」按钮
+- 启动隐藏应用同一套逻辑：失效记录直接 monkey 拉起，真隐藏无 root 才提示「启动失败：ROM 不给 shell 解除隐藏」
+- 新增 WirelessDebugHelper.execSu(String)（su -c，8s 超时）作为 root 兜底通道
+- 说明页不再是原样英文堆栈，改成一句人话讲原因 + 按有无 root 给建议
+- 隐藏三态、已隐藏列表、批量、搜索等其余行为不变；本版不动其他功能

@@ -310,8 +310,38 @@ public final class WirelessDebugHelper {
         }
     }
 
-    /** 已安装的 root 管理器名称，用于诊断 root 分支；没装返回 null。 */
-    public static String rootManagerLabel(Context ctx) {
+    /**
+     * 以 root 执行一条 shell 命令，返回 stdout+stderr 合并文本。
+     * 只在确实是 uid 0 时使用；没有 root、超时或异常都返回带错误字样的字符串，调用方按失败处理。
+     */
+    public static String execSu(String shellCmd) {
+        if (!hasRoot()) return "no root";
+        Process p = null;
+        BufferedReader br = null;
+        try {
+            p = Runtime.getRuntime().exec(new String[]{"su", "-c", shellCmd});
+            if (!Proc.waitFor(p, 8000)) return "root timeout";
+            StringBuilder sb = new StringBuilder();
+            br = new BufferedReader(new InputStreamReader(p.getInputStream()));
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line).append('\n');
+            // pm 的拒绝原因有时只写到 stderr
+            try {
+                BufferedReader er = new BufferedReader(new InputStreamReader(p.getErrorStream()));
+                String el;
+                while ((el = er.readLine()) != null) sb.append(el).append('\n');
+                er.close();
+            } catch (Throwable ignored) {}
+            return sb.toString();
+        } catch (Throwable t) {
+            return "root error: " + t;
+        } finally {
+            if (br != null) try { br.close(); } catch (Throwable ignored) {}
+            if (p != null) try { p.destroy(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 已安装的 root 管理器名称，用于诊断 root 分支；没装返回 null。 */    public static String rootManagerLabel(Context ctx) {
         if (isPackageInstalled(ctx, "me.weishu.kernelsu")) return "KernelSU";
         if (isPackageInstalled(ctx, "me.balthasar.apatch")) return "APatch";
         if (isPackageInstalled(ctx, "com.topjohnwu.magisk")) return "Magisk";

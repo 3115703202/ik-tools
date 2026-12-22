@@ -1,0 +1,6 @@
+5.5.149
+versionCode=490
+package=com.roomarchive.server
+apk=IK-5.5.149.apk
+size=40645132
+md5=4ac41ea05cec6281c7f11194eb83682c

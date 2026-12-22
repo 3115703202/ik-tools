@@ -624,44 +624,123 @@ public class IconHideActivity extends BaseActivity {
                     new LinkedHashSet<String>()));
             Set<String> pkgDisabled = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_DISABLED,
                     new LinkedHashSet<String>()));
-            String out;
             if (pkgHidden.contains(e.pkg)) {
-                out = ShizukuManager.execShell(this, new String[]{
-                        "pm", "unhide", "--user", "0", e.pkg});
-            } else if (pkgDisabled.contains(e.pkg)) {
-                out = ShizukuManager.execShell(this, new String[]{
-                        "pm", "enable", "--user", "0", e.pkg});
+                String out = unhidePkg(e.pkg);
+                if (failed(out)) {
+                    // 5.5.149：先把「到底有没有被隐藏」问清楚。
+                    // 旧版本 hide 的成败判定不严，可能只留下一条没实际生效的记录，
+                    // 这时候再死磕 pm unhide 只会一直报 MANAGE_USERS。
+                    Boolean real = reallyHidden(e.pkg);
+                    if (Boolean.TRUE.equals(real)) {
+                        // 真被整包隐藏了，而 shell 又没有 MANAGE_USERS：先把组件恢复可用，再明确告知
+                        ShizukuManager.execShell(this, new String[]{"pm", "enable", "--user", "0", e.pkg});
+                        final String raw = out;
+                        ui.post(() -> showRestoreBlocked(e, raw));
+                        return;
+                    }
+                    P0.action("图标隐身", "清除失效隐藏记录",
+                            e.label + " · " + e.pkg + " · " + (real == null ? "状态未知" : "系统里并未隐藏"));
+                }
             } else {
-                List<String> comps = componentNames(e.pkg);
-                if (comps.isEmpty()) {
-                    toast("找不到组件，可能应用已卸载");
+                String out;
+                if (pkgDisabled.contains(e.pkg)) {
+                    out = ShizukuManager.execShell(this, new String[]{
+                            "pm", "enable", "--user", "0", e.pkg});
+                } else {
+                    List<String> comps = componentNames(e.pkg);
+                    if (comps.isEmpty()) {
+                        toast("找不到组件，可能应用已卸载");
+                        return;
+                    }
+                    StringBuilder cmd = new StringBuilder();
+                    for (String c : comps) cmd.append("pm enable --user 0 ").append(q(c)).append("; ");
+                    out = ShizukuManager.execShell(this, new String[]{"sh", "-c", cmd.toString()});
+                }
+                if (failed(out)) {
+                    showError("恢复失败", out);
                     return;
                 }
-                StringBuilder cmd = new StringBuilder();
-                for (String c : comps) cmd.append("pm enable --user 0 ").append(q(c)).append("; ");
-                out = ShizukuManager.execShell(this, new String[]{"sh", "-c", cmd.toString()});
             }
-            if (failed(out)) {
-                showError("恢复失败", out);
-                return;
-            }
-            Set<String> set = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_HIDDEN,
-                    new LinkedHashSet<String>()));
-            set.remove(e.pkg);
-            Set<String> temp = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_TEMP,
-                    new LinkedHashSet<String>()));
-            temp.remove(e.pkg);
-            pkgHidden.remove(e.pkg);
-            pkgDisabled.remove(e.pkg);
-            hiddenPrefs().edit().putStringSet(KEY_HIDDEN, set)
-                    .putStringSet(KEY_TEMP, temp)
-                    .putStringSet(KEY_PKG_HIDDEN, pkgHidden)
-                    .putStringSet(KEY_PKG_DISABLED, pkgDisabled).apply();
+            clearHiddenRecord(e, false);
             ui.post(() -> {
                 toast("已恢复「" + e.label + "」");
                 renderAll();
             });
         }));
+    }
+
+    /**
+     * 解除整包隐藏：先走 Shizuku 的 shell，被 ROM 拦（MANAGE_USERS 不在 shell 手里）再用 root 兜底。
+     * 返回最后一条命令的输出，调用方用 failed() 判断。
+     */
+    private String unhidePkg(String pkg) {
+        String out = ShizukuManager.execShell(this, new String[]{"pm", "unhide", "--user", "0", pkg});
+        if (!failed(out)) return out;
+        String viaRoot = WirelessDebugHelper.execSu("pm unhide --user 0 " + q(pkg));
+        if (!failed(viaRoot)) {
+            P0.action("图标隐身", "root 解除隐藏", pkg);
+            return viaRoot;
+        }
+        return out;
+    }
+
+    /**
+     * 读系统里这个包的 hidden 标记。
+     * 返回 TRUE = 确实被整包隐藏，FALSE = 系统里没隐藏，null = 读不到（当未知处理）。
+     */
+    private Boolean reallyHidden(String pkg) {
+        try {
+            String dump = ShizukuManager.execShell(this, new String[]{"dumpsys", "package", pkg});
+            if (dump == null || dump.isEmpty()) return null;
+            int i = dump.indexOf("User 0:");
+            String seg = i >= 0 ? dump.substring(i, Math.min(dump.length(), i + 4000)) : dump;
+            if (seg.contains("hidden=true")) return true;
+            if (seg.contains("hidden=false")) return false;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    /** 恢复失败且确实被隐藏时的说明页：给出原因和能做的事，不再只丢一串英文堆栈。 */
+    private void showRestoreBlocked(AppEntry e, String raw) {
+        boolean root = WirelessDebugHelper.hasRoot();
+        String msg = "系统拒绝了「pm unhide」：\n" + brief(raw) + "\n\n"
+                + "原因：整包隐藏/解除隐藏都锁在 MANAGE_USERS 这个系统级权限后面。Shizuku 的身份是 shell（uid 2000），"
+                + "华为/荣耀这类 ROM 只把它给系统组件，所以 shell 直接被拒。"
+                + (root
+                ? "\n\nroot 通道也试过了，仍然没成功。可以去系统「设置 → 应用」里手动启用这个应用，再回来点一次「恢复」。"
+                : "\n\n这台机器没有 root，shell 解不开这个隐藏。如果应用在系统「设置 → 应用」里还能看到，进去手动启用即可；"
+                + "如果设置里也找不到，就只能靠 root 或重装系统级别的手段了。")
+                + "\n\n要不要只清除 IK 里的隐藏记录？清掉之后它就不再出现在「已隐藏」列表，IK 也不会再拦着它。";
+        new AlertDialog.Builder(this)
+                .setTitle("恢复失败：ROM 不给 shell 解除隐藏")
+                .setMessage(msg)
+                .setNegativeButton("关闭", null)
+                .setPositiveButton("仅清除 IK 记录", (d, w) -> clearHiddenRecord(e, true))
+                .show();
+    }
+
+    /** 把某个包从 IK 的三份隐藏记录里摘掉；quiet=false 时由调用方统一提示。 */
+    private void clearHiddenRecord(AppEntry e, boolean announce) {
+        Set<String> set = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_HIDDEN,
+                new LinkedHashSet<String>()));
+        set.remove(e.pkg);
+        Set<String> temp = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_TEMP,
+                new LinkedHashSet<String>()));
+        temp.remove(e.pkg);
+        Set<String> pkgHidden = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_HIDDEN,
+                new LinkedHashSet<String>()));
+        pkgHidden.remove(e.pkg);
+        Set<String> pkgDisabled = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_DISABLED,
+                new LinkedHashSet<String>()));
+        pkgDisabled.remove(e.pkg);
+        hiddenPrefs().edit().putStringSet(KEY_HIDDEN, set)
+                .putStringSet(KEY_TEMP, temp)
+                .putStringSet(KEY_PKG_HIDDEN, pkgHidden)
+                .putStringSet(KEY_PKG_DISABLED, pkgDisabled).apply();
+        if (announce) {
+            toast("已清除「" + e.label + "」的隐藏记录");
+            renderAll();
+        }
     }
 
     /**
@@ -680,8 +759,14 @@ public class IconHideActivity extends BaseActivity {
             String launch;
             String back;
             if (pkgHidden.contains(e.pkg)) {
-                launch = "pm unhide --user 0 " + q(e.pkg) + "; "
-                        + "monkey -p " + q(e.pkg) + " -c android.intent.category.LAUNCHER 1";
+                // 5.5.149：同恢复流程，先尝试 shell，再 root；两者都失败但系统里其实没隐藏，就直接拉起
+                String uh = unhidePkg(e.pkg);
+                if (failed(uh) && Boolean.TRUE.equals(reallyHidden(e.pkg))) {
+                    final String raw = uh;
+                    ui.post(() -> showError("启动失败：ROM 不给 shell 解除隐藏", raw));
+                    return;
+                }
+                launch = "monkey -p " + q(e.pkg) + " -c android.intent.category.LAUNCHER 1";
                 back = "pm hide --user 0 " + q(e.pkg);
             } else if (pkgDisabled.contains(e.pkg)) {
                 launch = "pm enable --user 0 " + q(e.pkg) + "; "
