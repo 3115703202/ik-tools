@@ -1,0 +1,7 @@
+5.5.145 修提取安装包（拆分包成套提取 + 可直接安装）
+
+- 拆分包应用（App Bundle）原来只拷 base.apk，提取出来是残缺包；现在 base + 全部 split 打成 zip
+- 新增「安装」按钮：单包 pm install，拆分包 pm install-multiple（走 Shizuku），未授权回落系统安装器
+- 文件名截断 + 非法字符过滤，修长名字应用 ENAMETOOLONG
+- .part 临时文件 + 字节校验 + fsync，不再留半截成品
+- 进度每 10% 重 show，不再卡在 0；成功弹窗给出大小/MD5/目录
