@@ -1,0 +1,10 @@
+IK 工具箱 5.5.149
+文件名：IK-5.5.149.apk
+大小：40645132 字节
+MD5：4ac41ea05cec6281c7f11194eb83682c
+versionCode：490
+编译：BUILD SUCCESSFUL in 1m 47s
+
+本轮改动：IconHideActivity 恢复链路（unhide 三级兜底 + dumpsys 核实 + 清失效记录 + 中文说明页）
+新增：WirelessDebugHelper.execSu(String)，root 通道 su -c，8s 超时
+后台加密未变：assets/ik_panel.bin（32619 字节）/ libikguard.so 双 ABI 就位
