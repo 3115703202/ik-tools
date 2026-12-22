@@ -472,64 +472,204 @@ public class AppListActivity extends BaseActivity {
     }
 
     /** 提取 APK 到工具箱目录 */
+    /**
+     * 提取安装包。
+     * 5.5.145 修三个真问题：
+     * 1) 拆分包（App Bundle）原来只复制 base.apk，装到别的手机上必然失败——现在 base + 所有 split 打成 zip；
+     * 2) 文件名不截断，长应用名加版本号会超 255 字节，直接 FileNotFoundException；
+     * 3) 直接写目标文件，中途失败留半截"成品"——现在先写 .part，校验字节数再改名。
+     */
     private void extractApk(final AppEntry e) {
         final Toast wait = Toast.makeText(this, "正在提取安装包…", Toast.LENGTH_LONG);
         wait.show();
         new Thread(new Runnable() {
             @Override
             public void run() {
+                final StringBuilder msg = new StringBuilder();
                 try {
-                    File src = new File(e.info.sourceDir);
+                    final String[] splits = e.info.splitSourceDirs;
+                    final boolean multi = splits != null && splits.length > 0;
                     File dir = new File(FileStore.outDir(AppListActivity.this), "提取APK");
-                    dir.mkdirs();
-                    String safe = e.label.replaceAll("[\\\\/:*?\"<>|]", "_");
-                    File dst = new File(dir, safe + "_v" + e.version + ".apk");
-                    FileInputStream is = new FileInputStream(src);
-                    OutputStream os = new FileOutputStream(dst);
-                    byte[] buf = new byte[65536];
-                    int n;
-                    long total = src.length();
-                    long done = 0;
-                    int lastPct = -1;
-                    while ((n = is.read(buf)) > 0) {
-                        os.write(buf, 0, n);
-                        done += n;
-                        int pct = (int) (done * 100 / total);
-                        if (pct != lastPct && pct % 10 == 0) {
-                            lastPct = pct;
-                            final int fp = pct;
-                            runOnUiThread(new Runnable() {
-                                @Override
-                                public void run() {
-                                    wait.setText("正在提取安装包… " + fp + "%");
-                                }
-                            });
+                    if (!dir.exists() && !dir.mkdirs()) throw new Exception("无法创建目录 " + dir.getAbsolutePath());
+                    String safe = e.label == null ? e.pkg : e.label.replaceAll("[\\\\/:*?\"<>|\\s]", "_");
+                    if (safe.length() > 40) safe = safe.substring(0, 40);
+                    String ver = e.version == null ? "" : e.version.replaceAll("[\\\\/:*?\"<>|\\s]", "_");
+                    if (ver.length() > 16) ver = ver.substring(0, 16);
+                    String baseName = safe + (ver.isEmpty() ? "" : "_v" + ver);
+                    final java.util.List<File> parts = new ArrayList<File>();
+                    final File dst;
+                    if (multi) {
+                        dst = new File(dir, baseName + "_拆分" + (splits.length + 1) + "件.zip");
+                        File tmp = new File(dir, dst.getName() + ".part");
+                        java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(
+                                new java.io.BufferedOutputStream(new FileOutputStream(tmp), 65536));
+                        try {
+                            addZipEntry(zos, "base.apk", new File(e.info.sourceDir));
+                            for (String sp : splits) {
+                                if (sp == null) continue;
+                                addZipEntry(zos, "split_" + new File(sp).getName(), new File(sp));
+                            }
+                            zos.finish();
+                        } finally {
+                            try { zos.close(); } catch (Throwable ignored) {}
                         }
+                        if (tmp.length() <= 0) throw new Exception("打包结果为空");
+                        if (dst.exists()) dst.delete();
+                        if (!tmp.renameTo(dst)) throw new Exception("无法落盘 " + dst.getName());
+                        msg.append("类型：拆分包（App Bundle）\n分片：").append(splits.length + 1).append(" 个\n");
+                    } else {
+                        dst = new File(dir, baseName + ".apk");
+                        File src = new File(e.info.sourceDir);
+                        long total = src.length();
+                        if (total <= 0) throw new Exception("源文件为空：" + src.getAbsolutePath());
+                        File tmp = new File(dir, dst.getName() + ".part");
+                        FileInputStream is = new FileInputStream(src);
+                        OutputStream os = new FileOutputStream(tmp);
+                        byte[] buf = new byte[65536];
+                        int n;
+                        long done = 0;
+                        int lastStep = -1;
+                        try {
+                            while ((n = is.read(buf)) > 0) {
+                                os.write(buf, 0, n);
+                                done += n;
+                                int pct = (int) (done * 100 / total);
+                                if (pct / 10 != lastStep) {
+                                    lastStep = pct / 10;
+                                    final int fp = pct;
+                                    runOnUiThread(new Runnable() {
+                                        @Override public void run() {
+                                            wait.setText("正在提取安装包… " + fp + "%");
+                                            wait.show();
+                                        }
+                                    });
+                                }
+                            }
+                            os.flush();
+                            if (os instanceof FileOutputStream) {
+                                try { ((FileOutputStream) os).getFD().sync(); } catch (Throwable ignored) {}
+                            }
+                        } finally {
+                            try { os.close(); } catch (Throwable ignored) {}
+                            try { is.close(); } catch (Throwable ignored) {}
+                        }
+                        if (done != total) throw new Exception("写入不完整 " + done + "/" + total + " 字节");
+                        if (dst.exists()) dst.delete();
+                        if (!tmp.renameTo(dst)) throw new Exception("无法落盘 " + dst.getName());
+                        msg.append("类型：单包 APK\n");
                     }
-                    os.flush();
-                    os.close();
-                    is.close();
+                    if (multi) {
+                        // 安装要用原始的 base + split 文件流，不能拿 zip 去 install-multiple
+                        parts.add(new File(e.info.sourceDir));
+                        for (String sp : splits) if (sp != null) parts.add(new File(sp));
+                    } else {
+                        parts.add(dst);
+                    }
+                    final String md5 = md5Of(dst);
+                    final long size = dst.length();
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            new android.app.AlertDialog.Builder(AppListActivity.this)
+                            wait.cancel();
+                            new AlertDialog.Builder(AppListActivity.this)
                                     .setTitle("提取成功")
-                                    .setMessage("APK已保存到我的文件。")
-                                    .setPositiveButton("系统分享", (d, w) -> shareApk(dst))
+                                    .setMessage(msg + "文件：" + dst.getName()
+                                            + "\n大小：" + fmtSize(size)
+                                            + "\nMD5：" + md5
+                                            + "\n目录：" + dst.getParent())
+                                    .setPositiveButton("安装", (d, w) -> installExtracted(e, parts, multi))
+                                    .setNeutralButton("分享", (d, w) -> shareApk(dst))
                                     .setNegativeButton("关闭", null)
                                     .show();
                         }
                     });
-                } catch (final Exception ex) {
+                } catch (final Throwable ex) {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
+                            wait.cancel();
                             Toast.makeText(AppListActivity.this, "提取失败：" + ex.getMessage(), Toast.LENGTH_LONG).show();
                         }
                     });
                 }
             }
-        }).start();
+        }, "ik-extract-apk").start();
+    }
+
+    /** 提取完直接装：有 Shizuku 走特权通道（拆分包用 install-multiple），没有再回落系统安装器。 */
+    private void installExtracted(final AppEntry e, final java.util.List<File> parts, final boolean multi) {
+        final Toast t = Toast.makeText(this, "正在安装 " + e.label + " …", Toast.LENGTH_SHORT);
+        t.show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String r;
+                if (multi) r = ShizukuManager.installSplitApks(AppListActivity.this, parts);
+                else r = ShizukuManager.installApk(AppListActivity.this, parts.get(0));
+                if (r == null) {
+                    if (!multi) {
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                t.cancel();
+                                try {
+                                    Intent it = new Intent(Intent.ACTION_VIEW);
+                                    it.setDataAndType(IkFileProvider.uriFor(AppListActivity.this, parts.get(0)),
+                                            "application/vnd.android.package-archive");
+                                    it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                                    startActivity(it);
+                                } catch (Throwable e2) {
+                                    Toast.makeText(AppListActivity.this, "系统安装器打不开：" + e2.getMessage(),
+                                            Toast.LENGTH_LONG).show();
+                                }
+                            }
+                        });
+                        return;
+                    }
+                    r = "没有可用的 Shizuku 特权通道。拆分包必须成套安装：把 zip 里的 base.apk 和 split_*.apk 一起交给 MT 管理器，或到「应用备份」用这个应用重新备份后安装。";
+                }
+                final String res = r;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        t.cancel();
+                        Toast.makeText(AppListActivity.this,
+                                res.startsWith("成功") ? "安装完成：" + e.label : "安装结果：" + res,
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        }, "ik-install-extracted").start();
+    }
+
+    private void addZipEntry(java.util.zip.ZipOutputStream zos, String name, File f) throws Exception {
+        zos.putNextEntry(new java.util.zip.ZipEntry(name));
+        FileInputStream in = new FileInputStream(f);
+        try {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) zos.write(buf, 0, n);
+        } finally {
+            try { in.close(); } catch (Throwable ignored) {}
+        }
+        zos.closeEntry();
+    }
+
+    private String md5Of(File f) {
+        try {
+            FileInputStream in = new FileInputStream(f);
+            try {
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("MD5");
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+                StringBuilder sb = new StringBuilder();
+                for (byte b : md.digest()) sb.append(String.format("%02x", b));
+                return sb.toString();
+            } finally {
+                try { in.close(); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable t) {
+            return "-";
+        }
     }
 
     /** 本地分享 APK：不再依赖 catbox / 0x0 / tmpfiles 等易失效的第三方上传站。 */

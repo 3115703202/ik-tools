@@ -825,6 +825,92 @@ public class ShizukuManager {
         }
     }
 
+    /**
+     * 拆分包（App Bundle）多文件安装：base.apk + 各 split 一起 pm install-multiple。
+     * 商店装的微信/抖音这类应用只有一个 base.apk 是装不起来的，必须成套提交。
+     * 返回 null 表示 Shizuku 没连上；返回以「失败」开头表示安装失败。
+     */
+    public static String installSplitApks(Context ctx, java.util.List<File> apks) {
+        if (apks == null || apks.isEmpty()) return "失败：没有安装包";
+        if (!isConnected() || !isAuthorized()) return null;
+        final IRemoteProcess[] procRef = new IRemoteProcess[1];
+        Future<String> future = CMD_EXEC.submit(() -> {
+            Thread errThread = null;
+            final java.util.List<String> temps = new java.util.ArrayList<>();
+            try {
+                IBinder binder = Shizuku.getBinder();
+                IShizukuService svc = IShizukuService.Stub.asInterface(binder);
+                long ts = System.currentTimeMillis();
+                for (int i = 0; i < apks.size(); i++) {
+                    File f = apks.get(i);
+                    String temp = "/data/local/tmp/ik_split_" + ts + "_" + i + ".apk";
+                    if (!pushFileToShellTemp(svc, f, temp)) {
+                        return "失败：特权通道无法写入临时安装目录（" + f.getName() + "）";
+                    }
+                    temps.add(temp);
+                }
+                java.util.List<String> cmd = new java.util.ArrayList<>();
+                cmd.add("pm");
+                cmd.add("install-multiple");
+                cmd.add("-r");
+                cmd.add("-d");
+                cmd.add("-t");
+                cmd.add("--user");
+                cmd.add(currentUser());
+                cmd.addAll(temps);
+                IRemoteProcess proc = svc.newProcess(cmd.toArray(new String[0]), null, null);
+                procRef[0] = proc;
+                if (proc == null) return "失败：Shizuku 拒绝执行安装";
+
+                final String[] errRef = new String[]{""};
+                errThread = new Thread(() -> {
+                    try { errRef[0] = readAll(proc.getErrorStream(), MAX_OUTPUT); }
+                    catch (Throwable ignored) {}
+                }, "ik-shizuku-split-err");
+                errThread.setDaemon(true);
+                errThread.start();
+
+                String out = readAll(proc.getInputStream(), MAX_OUTPUT);
+                try { errThread.join(3000); } catch (Throwable ignored) {}
+                int code = proc.waitFor();
+                String err = errRef[0] == null ? "" : errRef[0].trim();
+                String all = (out + "\n" + err).trim();
+                boolean bad = all.contains("Failure") || all.contains("INSTALL_FAILED")
+                        || all.contains("Error") || all.contains("Exception")
+                        || all.contains("失败");
+                if (code == 0 && !bad) return "成功";
+                if (all.contains("Failure [null]")) {
+                    return "失败：系统没返回原因。常见于分片不齐（缺 base 或某个 split）、与已装版本签名不一致。";
+                }
+                return "失败(exit " + code + ") " + (all.length() > 0 ? all : "没有输出");
+            } catch (Throwable t) {
+                Log.e(TAG, "installSplitApks failed", t);
+                return "失败：" + t.getMessage();
+            } finally {
+                if (errThread != null) errThread.interrupt();
+                try {
+                    IShizukuService svc = IShizukuService.Stub.asInterface(Shizuku.getBinder());
+                    if (svc != null && !temps.isEmpty()) {
+                        StringBuilder rm = new StringBuilder("rm -f");
+                        for (String t : temps) rm.append(" '").append(t).append("'");
+                        runRemote(new String[]{"sh", "-c", rm.toString()}, "split-install-cleanup");
+                    }
+                } catch (Throwable ignored) {}
+            }
+        });
+        try {
+            return future.get(120, TimeUnit.SECONDS);
+        } catch (TimeoutException te) {
+            future.cancel(true);
+            IRemoteProcess p = procRef[0];
+            if (p != null) try { p.destroy(); } catch (Throwable ignored) {}
+            return "失败：安装超时（120 秒）";
+        } catch (Throwable t) {
+            future.cancel(true);
+            return "失败：" + t.getMessage();
+        }
+    }
+
     /** 把 APK 流传到 Shizuku shell 可读写的临时目录，避免直接读应用私有目录被 SELinux/权限拦截。 */
     private static boolean pushFileToShellTemp(IShizukuService svc, File apk, String temp) {
         IRemoteProcess proc = null;
