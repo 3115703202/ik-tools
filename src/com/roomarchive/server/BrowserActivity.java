@@ -349,9 +349,12 @@ public class BrowserActivity extends BaseActivity {
 
     // ================= 标签管理 =================
 
-    private void openTab(String url, String title) { openTab(url, title, false); }
+    private void openTab(String url, String title) { openTab(url, title, false, null); }
 
-    private void openTab(String url, String title, boolean adminMode) {
+    private void openTab(String url, String title, boolean adminMode) { openTab(url, title, adminMode, null); }
+
+    /** adminHtml 非空时直接把内存里的页面源码交给 WebView，不读磁盘上的明文文件。 */
+    private void openTab(String url, String title, boolean adminMode, String adminHtml) {
         if (tabs.size() >= 5) {
             // 标签回收：优先关掉最久没看的那一个（这里用非当前的最左标签）
             int victim = currentTab == 0 ? 1 : 0;
@@ -362,9 +365,9 @@ public class BrowserActivity extends BaseActivity {
         applyUa(wv, uaMode);
         WebSettings s = wv.getSettings();
         s.setJavaScriptEnabled(true);
-        // 只有本地 admin 标签需要 file:// 读 assets；普通网页一律关掉文件访问，
-        // 防止外部页面通过 file:// 子资源读取本机文件
-        s.setAllowFileAccess(adminMode);
+        // 管理后台改为内存解密加载（密文在 assets），不再需要 file:// 读 assets；
+        // 普通网页也一律关掉文件访问，防止外部页面通过 file:// 子资源读取本机文件
+        s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setAllowFileAccessFromFileURLs(false);
         s.setAllowUniversalAccessFromFileURLs(false);
@@ -599,6 +602,9 @@ public class BrowserActivity extends BaseActivity {
                 P0.fail("浏览器", "起始页恢复", t);
             }
             wv.loadDataWithBaseURL(null, startHtml, "text/html", "UTF-8", null);
+        } else if (adminHtml != null) {
+            // 管理页：源码只在内存里，origin 固定为虚拟域名，方便页面内相对路径与 localStorage
+            wv.loadDataWithBaseURL(PanelLoader.BASE_URL, adminHtml, "text/html", "UTF-8", null);
         } else {
             wv.loadUrl(url);
         }
@@ -763,8 +769,15 @@ public class BrowserActivity extends BaseActivity {
     }
 
     private void openAdminTab() {
+        // 管理页源码以密文存放，这里现解现用；解不开说明签名或资源被动过，直接拒绝打开
+        String html = PanelLoader.html(this);
+        if (html == null) {
+            Toast.makeText(this, "本地工具打不开：" + PanelLoader.lastError(), Toast.LENGTH_LONG).show();
+            openTab(HOME_URL, "起始页");
+            return;
+        }
         // 标签标题保持中性，避免普通用户从标签栏看出这是后台
-        openTab("file:///android_asset/admin.html", "本地工具", true);
+        openTab(PanelLoader.BASE_URL, "本地工具", true, html);
     }
 
     private int dp(float v) {
@@ -774,9 +787,15 @@ public class BrowserActivity extends BaseActivity {
     /** 统一处理链接：网页链接在 WebView 内打开，自定义协议跳转外部应用 */
     private boolean handleUrl(WebView view, String url) {
         if (url == null) return false;
-        // 管理后台的 JS 桥只允许留在本地 admin.html；任何外跳都换到普通标签，避免外部页面拿到桥
-        if ("admin".equals(view.getTag()) && !url.startsWith("file:///android_asset/")) {
+        // 管理后台的 JS 桥只允许留在内存加载的管理页里；任何外跳都换到普通标签，避免外部页面拿到桥
+        if ("admin".equals(view.getTag()) && !url.startsWith(PanelLoader.BASE_URL)
+                && !url.startsWith("about:") && !url.startsWith("javascript:")
+                && !url.startsWith("data:")) {
             openTab(url, "外部页面", false);
+            return true;
+        }
+        // 内存加载的管理页没有真实资源服务：页面内同源跳转直接吞掉，避免点出白页
+        if ("admin".equals(view.getTag()) && url.startsWith(PanelLoader.BASE_URL)) {
             return true;
         }
         // 浏览器不读取任意本地文件，只允许 assets 内的起始页/管理页，防 file:// 隐私泄露

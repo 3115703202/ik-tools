@@ -14,8 +14,8 @@ android {
         applicationId = "com.roomarchive.server"
         minSdk = 24
         targetSdk = 33
-        versionCode = 488
-        versionName = "5.5.147"
+        versionCode = 489
+        versionName = "5.5.148"
         multiDexEnabled = true
         ndk {
             // 仅保留真机常用 ABI；剔除 x86 / x86_64（避免混入 androidx.graphics.path 等 x86 so）
@@ -76,7 +76,9 @@ android {
 val assetWhitelist = listOf(
     // 本体只留“打开就能用”的小资源；大资源全部走扩展包。
     "plugin_placeholder.html",
-    "admin.html", "playcmd.html", "adblock_rules.json",
+    // 开发者后台不再是明文 HTML：assets 里只放 AES-GCM 密文 ik_panel.bin，
+    // 运行时由 libikguard.so 按 APK 签名派生密钥、内存解密（见 PanelLoader.java）
+    "ik_panel.bin", "playcmd.html", "adblock_rules.json",
     // 英文界面词典：中文原文 -> 英文，改词不用动代码
     "i18n_en.json",
     "adblock/lists.json", "adblock/README.txt",
@@ -144,6 +146,11 @@ val generateBuildJni by tasks.registering {
             }
             adbPair.copyTo(outDir.resolve("libadb.so"), overwrite = true)
             conscrypt.copyTo(outDir.resolve("libconscrypt_jni.so"), overwrite = true)
+
+            // 本地管理页密钥派生模块（jni/ikguard.c 编译产物，脚本：scripts/build-ikguard.sh）
+            val guard = layout.projectDirectory.dir("libs/ikguard").dir(abi).file("libikguard.so").asFile
+            if (!guard.isFile) throw GradleException("缺少原生库 ${guard.path}（先跑 scripts/build-ikguard.sh）")
+            guard.copyTo(outDir.resolve("libikguard.so"), overwrite = true)
         }
 
         // llama-cli 是可执行内核：Android 10+ 禁止执行应用数据目录文件，
