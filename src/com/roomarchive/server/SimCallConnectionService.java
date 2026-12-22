@@ -29,10 +29,18 @@ public class SimCallConnectionService extends ConnectionService {
     public static final String ACCOUNT_ID = "ik_sim_call";
     /** 自管兜底账号：不出现在系统列表，用来保证来电一定能响 */
     public static final String ACCOUNT_ID_SM = "ik_sim_call_sm";
-    /** 真·拨号账号（CAPABILITY_CALL_PROVIDER），只有默认拨号应用才有资格让系统弹来电界面 */
+    /**
+     * 通话提供方账号（CAPABILITY_CALL_PROVIDER），v5.5.147 起升为主账号。
+     * 对齐「游龙工具插件」的做法：只有这个能力的账号，系统才会把它当"运营商/拨号提供方"，
+     * 用各 ROM 自己的来电界面（InCallUI）画响铃页，切后台还有系统的"返回通话"图标。
+     */
     public static final String ACCOUNT_ID_CP = "ik_sim_call_cp";
     public static final String ACCOUNT_LABEL = "IK 模拟通话";
+    /** 主账号（CP）注册时用的展示名，跟系统「通话账户」里看到的完全一致 */
+    public static String accountLabel(Context c) { return ACCOUNT_LABEL; }
     private static final String URI_SCHEME = "iksimcall";
+    /** 应用 Context，给 Connection 回调里拉起 Activity 用 */
+    static Context appCtx;
     private static SimConnection current;
     private static Runnable autoKill;
     private static String pendingName = "张三";
@@ -62,6 +70,15 @@ public class SimCallConnectionService extends ConnectionService {
      * addNewIncomingCall 也只允许 self-managed（应用自己画界面）或默认拨号应用调用。
      * 也就是说第三方 App 想让系统弹来电，只有「被设成默认拨号应用」这一种可能。
      */
+    /**
+     * 这一条决定了「能不能让系统电话界面替我们响铃」。
+     *
+     * v5.5.147 修正：旧版这里要求「IK 是默认拨号应用」，把绝大多数机器直接排除了。
+     * 拆开「游龙工具插件」看，它注册的是 CAPABILITY_CALL_PROVIDER 账号，
+     * 然后 TelecomManager.addNewIncomingCall 把电话丢给系统，界面完全由系统 Telecom 画
+     * （所以每台机器长得都不一样）。它同样不是默认拨号应用。
+     * 现在 IK 走同一条路：只要 CP 账号注册上了，就让系统画。
+     */
     public static boolean isDefaultDialer(Context c) {
         try {
             TelecomManager tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
@@ -71,18 +88,15 @@ public class SimCallConnectionService extends ConnectionService {
         }
     }
 
-    /** CALL_PROVIDER 账号是否真的注册成功（默认拨号应用才可能为 true） */
+    /** CALL_PROVIDER 账号是否真的注册成功 */
     public static volatile boolean providerOk = false;
     public static volatile String providerError = "";
+    /** CP 账号注册上但被用户在系统「通话账户」里关掉了 */
+    public static volatile boolean providerDisabled = false;
 
-    /** 能不能走「系统电话界面响铃」这条路 */
+    /** 能不能走「系统电话界面响铃」这条路：只看 CP 账号，不再要求默认拨号 */
     public static boolean canUseSystemCall(Context c) {
-        return providerOk && isDefaultDialer(c);
-    }
-
-    /** 列表里显示的名字，跟「游龙电话模拟」占同一个展示位 */
-    public static String accountLabel(Context c) {
-        return ACCOUNT_LABEL;
+        return providerOk;
     }
 
     /** 最近一次注册/来电失败的原因，给页面直接显示，不再静默失败 */
@@ -160,12 +174,14 @@ public class SimCallConnectionService extends ConnectionService {
     }
 
     /**
-     * 「系统通话账户」里能不能看到 IK。
+     * 注册通话账号。
      *
-     * 从 Android 10 起，非默认拨号应用注册的 CAPABILITY_CALL_PROVIDER 账号会被系统拒掉
-     * （抛 IllegalArgumentException，就是用户看到的那个报错），只有 SELF_MANAGED
-     * 账号才会正经出现在「设置 → 通话账户」里——「游龙电话模拟」能出现在那里，走的也是自管账号。
-     * 所以这里把主账号改成 SELF_MANAGED + tel，CAPABILITY_CALL_PROVIDER 只当附加尝试。
+     * v5.5.147 起顺序反过来，跟「游龙工具插件」保持一致：
+     *   1) 先注册 CAPABILITY_CALL_PROVIDER 主账号 —— 这个能力才让系统把它当"通话提供方"，
+     *      来电交给系统 Telecom 画（各 ROM 自己的 InCallUI），切后台有系统的"返回通话"图标。
+     *      注册时逐级降级：带图标+描述+tel → 去图标 → 去描述 → 去 tel。
+     *   2) 再把 SELF_MANAGED 账号登记上，当 CP 被系统拒绝时的兜底通道。
+     * 两个账号共用同一个 ConnectionService，靠 PhoneAccountHandle 的 id 区分归属。
      */
     public static volatile boolean listAccountOk = false;
 
@@ -180,29 +196,14 @@ public class SimCallConnectionService extends ConnectionService {
                 lastError = "系统没有 Telecom 服务";
                 return false;
             }
-            // 1) 主账号：自管 + tel + 图标 + 描述 —— 这条才会出现在系统「通话账户」里
-            String err = registerAccount(c, tm, handle(c),
-                    PhoneAccount.CAPABILITY_SELF_MANAGED, true, true, true);
-            // 2) 图标可能是自适应图标导致 IllegalArgumentException，去掉重试
-            if (err != null) {
-                err = registerAccount(c, tm, handle(c),
-                        PhoneAccount.CAPABILITY_SELF_MANAGED, false, true, true);
-            }
-            // 3) 再退一步：连短描述都不要
-            if (err != null) {
-                err = registerAccount(c, tm, handle(c),
-                        PhoneAccount.CAPABILITY_SELF_MANAGED, false, false, true);
-            }
-            // 4) 最后保底：不带 tel，只保留自定义 scheme（列表里不显示，但来电照样能响）
-            if (err != null) {
-                err = registerAccount(c, tm, handle(c),
-                        PhoneAccount.CAPABILITY_SELF_MANAGED, false, false, false);
-            }
-            listAccountOk = err == null;
 
-            // 5) CALL_PROVIDER 账号：只有默认拨号应用才注册得上；注册成功系统才会替我们弹来电界面
+            // ===== 1) 主账号：通话提供方（CALL_PROVIDER）=====
             String cpErr = registerAccount(c, tm, handleProvider(c),
                     PhoneAccount.CAPABILITY_CALL_PROVIDER, true, true, true);
+            if (cpErr != null) {
+                cpErr = registerAccount(c, tm, handleProvider(c),
+                        PhoneAccount.CAPABILITY_CALL_PROVIDER, false, true, true);
+            }
             if (cpErr != null) {
                 cpErr = registerAccount(c, tm, handleProvider(c),
                         PhoneAccount.CAPABILITY_CALL_PROVIDER, false, false, true);
@@ -213,12 +214,46 @@ public class SimCallConnectionService extends ConnectionService {
             }
             providerOk = cpErr == null;
             providerError = providerOk ? "" : (cpErr == null ? "" : cpErr);
+            providerDisabled = false;
 
-            if (listAccountOk) {
+            // 注册上了但被用户在系统「通话账户」里关掉：自己再打开一次（账户所有者有权 enable）
+            if (providerOk) {
+                PhoneAccount cp = safeGet(tm, handleProvider(c));
+                if (cp != null && !cp.isEnabled()) {
+                    providerDisabled = true;
+                    // enablePhoneAccount 是 @SystemApi，公开 SDK 里没有，只能反射；
+                    // 账户所有者通常能自己打开，被拒就保持"被关掉"让页面提示用户手动开
+                    try {
+                        java.lang.reflect.Method m = TelecomManager.class.getMethod(
+                                "enablePhoneAccount", PhoneAccountHandle.class, boolean.class);
+                        Object r = m.invoke(tm, handleProvider(c), Boolean.TRUE);
+                        if (r instanceof Boolean && (Boolean) r) providerDisabled = false;
+                    } catch (Throwable ignored) {}
+                }
+            }
+
+            // ===== 2) 兜底账号：自管（SELF_MANAGED）=====
+            String err = registerAccount(c, tm, handle(c),
+                    PhoneAccount.CAPABILITY_SELF_MANAGED, true, true, true);
+            if (err != null) {
+                err = registerAccount(c, tm, handle(c),
+                        PhoneAccount.CAPABILITY_SELF_MANAGED, false, true, true);
+            }
+            if (err != null) {
+                err = registerAccount(c, tm, handle(c),
+                        PhoneAccount.CAPABILITY_SELF_MANAGED, false, false, true);
+            }
+            if (err != null) {
+                err = registerAccount(c, tm, handle(c),
+                        PhoneAccount.CAPABILITY_SELF_MANAGED, false, false, false);
+            }
+            listAccountOk = err == null;
+
+            if (providerOk || listAccountOk) {
                 lastError = "";
                 return true;
             }
-            lastError = "系统拒绝了通话账号（" + err + "）";
+            lastError = "系统拒绝了通话账号（" + (err != null ? err : "无返回") + "）";
             return false;
         } catch (Throwable t) {
             listAccountOk = false;
@@ -241,30 +276,84 @@ public class SimCallConnectionService extends ConnectionService {
     public static void setPending(String name, String number) {
         pendingName = name == null || name.isEmpty() ? "未知号码" : name;
         pendingNumber = number == null ? "" : number;
+        connectionCreated = false;
     }
+
+    /** 最近一次发起后，系统有没有真的把 Connection 建出来（Telecom 受理的标志） */
+    public static volatile boolean connectionCreated = false;
 
     public static boolean wasUiShown() {
         return uiShown;
     }
 
     /**
-     * 让系统 Telecom 发起一通「来电」。
-     *
-     * v5.5.115：只在「IK 是默认拨号应用 且 CALL_PROVIDER 账号注册成功」时才走系统。
-     * 之前用 self-managed 账号硬调 addNewIncomingCall，系统会收下这通电话但**不会画任何界面**
-     * （self-managed 通话的界面归应用自己），结果就是：屏幕没反应、系统电话里多一条「返回通话」、
-     * 点它也没用，而且这通卡住的 call 会把音频模式按在 RINGTONE/IN_CALL，下次再点就报「检测到真实通话中」。
-     * 所以这条路彻底关掉：非默认拨号应用一律走本机全屏来电。
+     * 拼 addNewIncomingCall 的参数，字段跟「游龙工具插件」的 TelecomHelper 一模一样：
+     * INCOMING_CALL_ADDRESS= tel:号码，同时还往顶层和 INCOMING_CALL_EXTRAS 里各塞一份
+     * incoming_number / incoming_name —— 系统来电页显示「张三」靠的就是这两个键。
      */
+    private static Bundle buildIncomingExtras(String name, String number) {
+        String num = number == null ? "" : number;
+        String nm = name == null ? "" : name;
+        Bundle extras = new Bundle();
+        extras.putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS,
+                Uri.fromParts("tel", num, null));
+        extras.putString("incoming_number", num);
+        if (!nm.isEmpty()) extras.putString("incoming_name", nm);
+        Bundle sub = new Bundle();
+        sub.putString("incoming_number", num);
+        if (!nm.isEmpty()) sub.putString("incoming_name", nm);
+        extras.putBundle(TelecomManager.EXTRA_INCOMING_CALL_EXTRAS, sub);
+        return extras;
+    }
+
+    /** 走 CP 账号把来电交给系统 Telecom，由各 ROM 自己的来电界面响铃 */
+    public static boolean startIncomingSystem(Context c, String name, String number) {
+        if (Build.VERSION.SDK_INT < 26) {
+            lastError = "系统版本低于 8.0，不支持系统通话通道";
+            return false;
+        }
+        TelecomManager tm;
+        try {
+            tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
+        } catch (Throwable t) {
+            lastError = describe(t);
+            return false;
+        }
+        if (tm == null) {
+            lastError = "系统没有 Telecom 服务";
+            return false;
+        }
+        if (!providerOk) {
+            lastError = "通话提供方账号没注册上" + (providerError.isEmpty() ? "" : "（" + providerError + "）");
+            return false;
+        }
+        PhoneAccount cp = safeGet(tm, handleProvider(c));
+        if (cp == null) {
+            providerOk = false;
+            lastError = "系统里查不到 IK 的通话账号（可能被 ROM 拦截）";
+            return false;
+        }
+        if (!cp.isEnabled()) {
+            providerDisabled = true;
+            lastError = "IK 的通话账户被关掉了 · 去 设置→通话账户 把「" + ACCOUNT_LABEL + "」打开";
+            return false;
+        }
+        setPending(name, number);
+        uiShown = false;
+        try {
+            tm.addNewIncomingCall(handleProvider(c), buildIncomingExtras(name, number));
+            lastError = "";
+            return true;
+        } catch (Throwable t) {
+            lastError = "系统没接这通电话 · " + describe(t);
+            return false;
+        }
+    }
+
     /**
-     * 真的把这通电话交给系统通话通道（v5.5.118）。
-     *
-     * 用的是自管账号（CAPABILITY_SELF_MANAGED）—— 就是「游龙电话模拟」在系统
-     * 「通话帐户」里占掉的那个位置。这类账号允许普通应用调 addNewIncomingCall：
-     * 电话会真的进系统，通话记录、勿扰、通话音量、蓝牙耳机切换都正常；
-     * 唯一区别是界面归应用自己画（这就是自管通话的定义），所以我们照样弹全屏界面。
-     *
-     * 想让「系统电话界面」亲自来画，只有设为默认拨号应用这一条路，那条会把系统电话顶掉。
+     * 兜底：把电话塞进自管账号（CAPABILITY_SELF_MANAGED）。
+     * 电话会真的进系统（通话记录、勿扰、通话音量生效），但按定义界面归应用自己画，
+     * 所以调用方拿到 true 之后要自己弹全屏来电页。
      */
     public static boolean startIncomingSelfManaged(Context c, String name, String number) {
         if (Build.VERSION.SDK_INT < 26) {
@@ -284,11 +373,8 @@ public class SimCallConnectionService extends ConnectionService {
         }
         setPending(name, number);
         uiShown = false;
-        Bundle extras = new Bundle();
-        extras.putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS,
-                Uri.fromParts("tel", number == null ? "" : number, null));
         try {
-            tm.addNewIncomingCall(handle(c), extras);
+            tm.addNewIncomingCall(handle(c), buildIncomingExtras(name, number));
             lastError = "";
             return true;
         } catch (Throwable t) {
@@ -297,6 +383,12 @@ public class SimCallConnectionService extends ConnectionService {
         }
     }
 
+    /**
+     * 发起来电的统一入口：先按「系统来电界面」发（CP 账号），
+     * 系统不收再退到自管通道。返回值 true 表示**已经进了系统**，
+     * 但要不要自己再弹全屏页，看 {@link #wasUiShown()}：
+     * CP 通道为 false（系统画），自管通道为 true（我们画）。
+     */
     public static boolean startIncoming(Context c, String name, String number) {
         if (Build.VERSION.SDK_INT < 26) {
             lastError = "系统版本低于 8.0";
@@ -304,38 +396,22 @@ public class SimCallConnectionService extends ConnectionService {
         }
         ensureRegistered(c);
         abortStale(c);
-        if (!canUseSystemCall(c)) {
-            if (!isDefaultDialer(c)) {
-                lastError = "IK 不是默认拨号应用，系统不会接管第三方来电（本机全屏来电不受影响）";
-            } else {
-                lastError = "系统不允许注册拨号账号：" + (providerError == null || providerError.isEmpty() ? "被系统拒绝" : providerError);
+        String cpWhy = "";
+        if (providerOk) {
+            if (startIncomingSystem(c, name, number)) {
+                lastError = "";
+                return true;
             }
-            return false;
+            cpWhy = lastError;
+        } else {
+            cpWhy = "通话提供方账号没注册上" + (providerError.isEmpty() ? "" : "（" + providerError + "）");
         }
-        TelecomManager tm;
-        try {
-            tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
-        } catch (Throwable t) {
-            lastError = describe(t);
-            return false;
-        }
-        if (tm == null) {
-            lastError = "系统没有 Telecom 服务";
-            return false;
-        }
-        setPending(name, number);
-        uiShown = false;
-        Bundle extras = new Bundle();
-        extras.putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS,
-                Uri.fromParts("tel", number == null ? "" : number, null));
-        try {
-            tm.addNewIncomingCall(handleProvider(c), extras);
-            lastError = "";
+        if (listAccountOk && startIncomingSelfManaged(c, name, number)) {
+            lastError = cpWhy;
             return true;
-        } catch (Throwable t) {
-            lastError = "发起来电失败 · " + describe(t);
-            return false;
         }
+        lastError = cpWhy.isEmpty() ? lastError : cpWhy;
+        return false;
     }
 
     /**
@@ -353,6 +429,7 @@ public class SimCallConnectionService extends ConnectionService {
             } catch (Throwable ignored) {}
             current = null;
         }
+        SimCallForegroundService.stop(c);
         try {
             boolean real = isRealCallInProgress(c);
             if (!real) {
@@ -424,32 +501,24 @@ public class SimCallConnectionService extends ConnectionService {
             } catch (Throwable ignored) {}
             current = null;
         }
+        if (appCtx != null) SimCallForegroundService.stop(appCtx);
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        appCtx = getApplicationContext();
     }
 
     @Override
     public Connection onCreateIncomingConnection(PhoneAccountHandle account, ConnectionRequest request) {
         /*
-         * v5.5.118：自管账号（ACCOUNT_ID）放行——电话真的进系统通话通道，界面由我们的
-         * 全屏 Activity 画（自管通话的界面本来就归应用）。挂断/接听都会 destroy，
-         * 不会像 5.5.107 那样留下点不开的「返回通话」。
-         * 只有默认拨号应用专属的 CALL_PROVIDER 账号、且本机不是默认拨号应用时才直接取消。
+         * 两个账号走两套界面归属：
+         *   ACCOUNT_ID_CP（通话提供方）→ 交给系统 Telecom，各 ROM 自己的来电界面响铃（v5.5.147）
+         *   ACCOUNT_ID（自管兜底）    → 电话进系统通道，但界面按定义归应用，我们自己弹全屏页
          */
         String accId = account == null ? "" : account.getId();
-        boolean selfManaged = ACCOUNT_ID.equals(accId);
-        if (!selfManaged && !isDefaultDialer(this)) {
-            lastError = "系统电话界面未接管（IK 不是默认拨号应用）· 已自动改用本机全屏来电";
-            uiShown = false;
-            try {
-                return Connection.createCanceledConnection();
-            } catch (Throwable t) {
-                SimConnection dead = new SimConnection();
-                try {
-                    dead.setDisconnected(new DisconnectCause(DisconnectCause.CANCELED));
-                    dead.destroy();
-                } catch (Throwable ignored) {}
-                return dead;
-            }
-        }
+        boolean systemDrawn = ACCOUNT_ID_CP.equals(accId);
         if (current != null) {
             try {
                 current.setDisconnected(new DisconnectCause(DisconnectCause.CANCELED));
@@ -459,7 +528,10 @@ public class SimCallConnectionService extends ConnectionService {
         }
         final SimConnection c = new SimConnection();
         c.setConnectionCapabilities(Connection.CAPABILITY_MUTE | Connection.CAPABILITY_SUPPORT_HOLD);
-        try { c.setConnectionProperties(Connection.PROPERTY_SELF_MANAGED); } catch (Throwable ignored) {}
+        if (!systemDrawn) {
+            // 自管通话才标这个属性；CP 通话标了就变回"应用自己画"，系统界面反而不出来
+            try { c.setConnectionProperties(Connection.PROPERTY_SELF_MANAGED); } catch (Throwable ignored) {}
+        }
         String number = pendingNumber;
         Uri addr = request == null ? null : request.getAddress();
         if (addr != null && addr.getSchemeSpecificPart() != null && !addr.getSchemeSpecificPart().isEmpty()) {
@@ -469,8 +541,13 @@ public class SimCallConnectionService extends ConnectionService {
         c.setCallerDisplayName(pendingName, TelecomManager.PRESENTATION_ALLOWED);
         c.setRinging();
         current = c;
-        // 自管通话：系统收下了这通电话，界面由 IK 自己画
-        uiShown = true;
+        connectionCreated = true;
+        uiShown = !systemDrawn;
+        // 系统画的那种：挂个前台服务，切后台/锁屏时系统的"返回通话"图标有据可依
+        if (systemDrawn) {
+            SimCallForegroundService.start(this, pendingName, number);
+            return c;
+        }
         // 防残留：45 秒还挂着就自己断掉，别把这通电话一直留在系统里
         if (autoKill != null) { try { main.removeCallbacks(autoKill); } catch (Throwable ignored) {} }
         autoKill = () -> {
@@ -499,6 +576,10 @@ public class SimCallConnectionService extends ConnectionService {
                 try {
                     SimCallActivity a = SimCallActivity.current();
                     if (a != null) a.onSystemAnswered();
+                    else if (appCtx != null) {
+                        // 系统界面响铃的那种：IK 页面没开着，接听后把它拉起来跑对白/录音
+                        SimCallActivity.startAnswered(appCtx, pendingName, pendingNumber);
+                    }
                 } catch (Throwable ignored) {}
             });
         }
@@ -507,6 +588,7 @@ public class SimCallConnectionService extends ConnectionService {
             setDisconnected(new DisconnectCause(DisconnectCause.REJECTED));
             destroy();
             current = null;
+            if (appCtx != null) SimCallForegroundService.stop(appCtx);
             main.post(() -> {
                 try {
                     SimCallActivity a = SimCallActivity.current();
@@ -519,6 +601,7 @@ public class SimCallConnectionService extends ConnectionService {
             setDisconnected(new DisconnectCause(DisconnectCause.LOCAL));
             destroy();
             current = null;
+            if (appCtx != null) SimCallForegroundService.stop(appCtx);
             main.post(() -> {
                 try {
                     SimCallActivity a = SimCallActivity.current();
@@ -531,6 +614,7 @@ public class SimCallConnectionService extends ConnectionService {
             setDisconnected(new DisconnectCause(DisconnectCause.CANCELED));
             destroy();
             current = null;
+            if (appCtx != null) SimCallForegroundService.stop(appCtx);
         }
     }
 }
