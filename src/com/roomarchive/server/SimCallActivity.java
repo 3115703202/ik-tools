@@ -78,6 +78,23 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     public static SimCallActivity current() { return INSTANCE; }
 
+    /**
+     * 从系统来电界面点了接听后把页面拉起来（v5.5.147）。
+     * 走系统来电界面时 IK 自己没弹全屏页，接听后需要对白、录音、计时照旧，
+     * 所以这里带 answered=true 进来，页面直接落到通话中。
+     */
+    public static void startAnswered(Context c, String name, String number) {
+        try {
+            Intent i = new Intent(c, SimCallActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            i.putExtra("incoming", true);
+            i.putExtra("answered", true);
+            i.putExtra("name", name);
+            i.putExtra("number", number);
+            c.startActivity(i);
+        } catch (Throwable ignored) {}
+    }
+
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences sp;
     private FrameLayout root;
@@ -1471,20 +1488,45 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
      * 系统收不收都不影响界面显示——不会再有"点了没反应"。
      */
     private void launchIncoming(String name, String number) {
-        // v5.5.130：选了「系统来电界面」就直接交给系统渲染，不再弹 IK 自己画的全屏页。
-        // 系统通话样式通知：锁屏整屏是系统来电界面，亮屏是系统横幅，接听/挂断按钮都是系统的；
-        // 点接听才拉起这个页面进入通话流程（对白、录音、统计照旧）。
+        // v5.5.147：系统来电界面优先。CP 账号把电话交给系统 Telecom，由各 ROM 自己的
+        // 来电界面响铃（跟「游龙工具插件」同一套做法）；系统受理了就不再弹 IK 自己的页面。
+        String sysWhy = "";
+        if (systemMode && !demoMode) {
+            try {
+                if (SimCallConnectionService.ensureRegistered(this)
+                        && SimCallConnectionService.startIncoming(this, name, number)
+                        && !SimCallConnectionService.wasUiShown()) {
+                    reportPop("已交给系统来电界面响铃 · 各机型样式不同，切后台有系统「返回通话」");
+                    if (accountState != null) {
+                        accountState.setTextColor(0xFF38BDF8);
+                        accountState.setText("● 这通已交给系统电话界面 · 来电页由系统绘制");
+                    }
+                    // 2.6 秒后确认 Telecom 真受理了：受理会回调 onCreateIncomingConnection。
+                    // 有些 ROM 收下电话却什么都不画，这种就退回系统样式通知兜底。
+                    ui.postDelayed(() -> {
+                        if (SimCallConnectionService.connectionCreated) return;
+                        String ne2 = SimCallNotifier.show(this, name, number);
+                        if (ne2.isEmpty()) {
+                            reportPop("系统没画来电页 · 已改用系统通话样式通知兜底");
+                        } else {
+                            reportPop("系统没受理（" + ne2 + "）· 已退回 IK 全屏界面");
+                            placeLocalIncoming(name, number);
+                        }
+                    }, 2600);
+                    return;
+                }
+                sysWhy = SimCallConnectionService.lastError;
+            } catch (Throwable t) {
+                sysWhy = t.getClass().getSimpleName();
+            }
+        }
+
+        // 系统画不了：退回系统通话样式通知（锁屏整屏 / 亮屏横幅 / 接听键都是系统的）
         if (uiSystem && !demoMode) {
             String ne = SimCallNotifier.show(this, name, number);
             if (ne.isEmpty()) {
-                if (systemMode) {
-                    try {
-                        if (SimCallConnectionService.ensureRegistered(this)) {
-                            SimCallConnectionService.startIncomingSelfManaged(this, name, number);
-                        }
-                    } catch (Throwable ignored) {}
-                }
-                reportPop("已发系统通话样式通知 · 锁屏整屏 / 亮屏横幅，点接听才进通话页");
+                reportPop("已发系统通话样式通知 · 锁屏整屏 / 亮屏横幅，点接听才进通话页"
+                        + (sysWhy == null || sysWhy.isEmpty() ? "" : "（系统来电界面：" + sysWhy + "）"));
                 return;
             }
             reportPop("系统样式发不出去（" + ne + "）· 已退回 IK 全屏界面");
@@ -1511,6 +1553,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         String why = "";
         if (systemMode) {
             try {
+                // 用户选的是 IK 全屏界面：电话照旧进系统通话记录，但界面归 IK，走自管通道
                 if (SimCallConnectionService.ensureRegistered(this)
                         && SimCallConnectionService.startIncomingSelfManaged(this, name, number)) {
                     sys = true;
@@ -1830,7 +1873,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             boolean ign = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
             sb.append("电池优化：").append(ign ? "已忽略（后台不被限）" : "未忽略（红米会清后台，建议加到「无限制」）").append('\n');
         } catch (Throwable ignored) {}
-        sb.append("系统拨号接管：").append(SimCallConnectionService.canUseSystemCall(this) ? "可以" : "不走系统（用 IK 全屏界面）").append('\n');
+        sb.append("系统来电界面：").append(SimCallConnectionService.canUseSystemCall(this)
+                ? "已接管（来电由系统电话界面响铃）" : "系统不接受第三方来电，用 IK 全屏界面").append('\n');
         String r = popResult();
         sb.append("上次弹出结果：").append(r.isEmpty() ? "还没有记录" : r).append('\n');
         sb.append("\n同一台机器上另一个电话模拟 App 能弹，说明系统这道门是开着的；\n");
@@ -2716,17 +2760,30 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             boolean providerOk = SimCallConnectionService.providerOk;
             boolean dialer = SimCallConnectionService.isDefaultDialer(this);
             android.util.Log.i("IK-SimCall", "listOk=" + listOk + " providerOk=" + providerOk
+                    + " providerDisabled=" + SimCallConnectionService.providerDisabled
                     + " defaultDialer=" + dialer + " err=" + SimCallConnectionService.lastError);
-            if (dialer && providerOk) {
+            // v5.5.147：主路径变成「通话提供方账号 + 系统来电界面」，不再要求默认拨号应用
+            if (providerOk && !SimCallConnectionService.providerDisabled) {
                 accountState.setTextColor(0xFF16A34A);
-                accountState.setText("★ IK 已是默认拨号应用 · 来电由系统电话界面响铃");
+                accountState.setOnClickListener(null);
+                accountState.setText("★ 系统来电界面已接管 · 来电由系统电话界面响铃"
+                        + "（各机型样式不同，切后台有系统「返回通话」）");
                 if (sysBtn != null) sysBtn.setText("管理通话账号");
                 return;
             }
-            // 非默认拨号应用：走自管账号，电话能进系统通道，界面由 IK 自己画（跟同类 App 一样）
+            if (providerOk) {
+                accountState.setTextColor(0xFFF59E0B);
+                accountState.setText("⚠ IK 的通话账户被关掉了 · 点这里去系统「通话账户」把「"
+                        + SimCallConnectionService.ACCOUNT_LABEL + "」打开");
+                accountState.setOnClickListener(v -> openSystemPhoneAccounts());
+                if (sysBtn != null) sysBtn.setText("通话账号与自检");
+                return;
+            }
+            // CP 账号没注册上：走自管账号，电话能进系统通道，界面由 IK 自己画
             accountState.setTextColor(0xFF38BDF8);
+            accountState.setOnClickListener(null);
             accountState.setText(systemMode && listOk
-                    ? "● 系统通话接管已开 · 通话记录 / 勿扰 / 通话音量生效 · 界面由 IK 全屏显示"
+                    ? "● 已进系统通话通道 · 本机不允许系统画第三方来电，界面由 IK 全屏显示"
                     : "● 本机全屏来电 · 锁屏 / 后台 / 息屏都能弹（铃声、接听、计时、对白齐全）");
             if (sysBtn != null) sysBtn.setText("通话账号与自检");
             if (systemToggle != null) systemToggle.setText(systemLabel(systemMode));
@@ -2791,10 +2848,12 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         } catch (Throwable ignored) {}
         boolean ok = SimCallConnectionService.ensureRegistered(this);
         String err = SimCallConnectionService.lastError;
-        if (SimCallConnectionService.canUseSystemCall(this)) {
-            toast("已注册为默认拨号账号，来电能由系统电话界面响铃");
+        if (SimCallConnectionService.providerOk) {
+            toast("已注册通话提供方账号 · 来电能由系统电话界面响铃");
         } else if (ok) {
-            toast("账号已登记；这台机器系统不接管第三方来电，来电由 IK 全屏显示（效果一样）");
+            toast("账号已登记，但本机不让系统画第三方来电，来电由 IK 全屏显示（效果一样）"
+                    + (SimCallConnectionService.providerError.isEmpty()
+                        ? "" : " · 系统原话：" + text2(SimCallConnectionService.providerError)));
         } else {
             showRegError("注册失败", text2(err));
         }
@@ -2854,15 +2913,22 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
         boolean ok = SimCallConnectionService.ensureRegistered(this);
         boolean listOk = SimCallConnectionService.listAccountOk;
+        boolean cpOk = SimCallConnectionService.providerOk;
         sb.append("【4 账号注册】").append(ok ? "成功" : "失败：").append(ok ? "" : text2(SimCallConnectionService.lastError)).append('\n');
-        sb.append("　列表可见（自管账号）：").append(listOk ? "是" : "否").append('\n');
-        sb.append("　拨号账号 CALL_PROVIDER：")
-                .append(SimCallConnectionService.providerOk ? "注册成功"
-                        : "未注册成（" + text2(SimCallConnectionService.providerError) + "）").append('\n');
+        sb.append("　自管兜底账号：").append(listOk ? "已注册" : "没注册上").append('\n');
+        sb.append("　通话提供方账号（系统来电界面）：")
+                .append(cpOk ? "已注册" : "未注册（" + text2(SimCallConnectionService.providerError) + "）").append('\n');
+        if (cpOk && tm != null) {
+            PhoneAccount cp = null;
+            try { cp = tm.getPhoneAccount(SimCallConnectionService.handleProvider(this)); } catch (Throwable ignored) {}
+            sb.append("　　CP 账号状态：").append(cp == null ? "查不到（ROM 拦截）"
+                    : (cp.isEnabled() ? "已启用 · 能力 " + cp.getCapabilities() : "被关掉（去系统「通话账户」打开）"))
+                    .append('\n');
+        }
         sb.append("　系统通话通道：")
                 .append(SimCallConnectionService.canUseSystemCall(this)
-                        ? "默认拨号应用，系统电话界面会亲自响铃"
-                        : (systemMode ? "自管账号真呼叫（进系统通话记录，界面按下面的来电界面设置）" : "已关闭，只在本机模拟"))
+                        ? "走通话提供方账号，系统电话界面亲自响铃"
+                        : (systemMode ? "走自管账号（进系统通话记录，界面按下面的来电界面设置）" : "已关闭，只在本机模拟"))
                 .append('\n');
         try {
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
@@ -2919,7 +2985,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         sb.append("\n建议：");
         if (Build.VERSION.SDK_INT < 26) sb.append("系统太老，模拟来电只能用应用内自绘界面。");
         else if (SimCallConnectionService.canUseSystemCall(this))
-            sb.append("IK 已是默认拨号应用，来电会交给系统电话界面响铃。");
+            sb.append("IK 的通话提供方账号已注册，来电会交给系统电话界面响铃；如果系统界面被你在「通话账户」里关掉，记得打开。");
         else
             sb.append("来电由 IK 全屏界面弹出：铃声、接听、通话计时、对白全都有，锁屏/后台/息屏也会弹；若点了没反应，先开「来电弹出权限」里的悬浮窗与全屏通知，再试菜单里的锁屏来电测试。");
 
