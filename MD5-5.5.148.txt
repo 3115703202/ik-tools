@@ -1,0 +1,10 @@
+IK 工具箱 5.5.148
+文件名：IK-5.5.148.apk
+大小：40643744 字节
+MD5：c77ed3a20abcfc17b72679e1c9e5c807
+versionCode：489
+编译：BUILD SUCCESSFUL in 2m 48s
+
+开发者后台密文资源：assets/ik_panel.bin（32619 字节）
+原生模块：lib/arm64-v8a/libikguard.so / lib/armeabi-v7a/libikguard.so
+默认密码：已从 dex 常量池移除，改为分段异或拼装
