@@ -1,0 +1,12 @@
+5.5.148 开发者后台整体加密
+
+- assets 里不再有明文 admin.html，换成 AES-256-GCM 密文 ik_panel.bin（32619 字节），unzip / apktool 直接读只有乱码
+- 32 字节密钥不写在 Java、不在 assets、不在配置里：由新增 libikguard.so（arm64-v8a + armeabi-v7a）用 APK 签名证书 SHA-1 派生；so 里只存两份必须异或才有意义的常量
+- 换签名重打包 → 密钥不对 → GCM 认证失败 → 后台打不开；密文拷给别的 App 同样解不出
+- 解密结果只在内存，loadDataWithBaseURL 直接交给 WebView，磁盘上不落地任何可读 HTML
+- 后台标签不再开启 setAllowFileAccess，外部页面无法借 file:// 反查后台
+- 源码仓库 assets/admin.html 已删除，并重写 main 历史清除其所有旧版本（旧 commit 哈希因此变化）
+- 入口/密码/桥接口/页面功能全不变；默认密码仍为 3115703202，改过的保持你改的
+- 以后改后台：改 .priv/panel/admin.html 后跑 scripts/enc-panel.sh 重新生成密文再编译
+- 局限：客户端加密挡的是"解包直读"，root + 动态调试 dump 内存仍可能拿到明文；5.5.147 及更早 APK 内的明文无法回收
+- 顺带：默认访问密码不再以字符串常量出现在 dex 里（改成两组整数异或拼装），旧版 strings 一搜就有

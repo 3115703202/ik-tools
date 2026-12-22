@@ -18,8 +18,21 @@ import java.util.List;
 /** 本地工具的数据桥：只暴露本机、本 App、本机文件与本地服务记录 */
 public class AdminBridge {
 
-    // 默认访问密码只在本机首次使用时生效，不在任何界面展示
-    static final String DEF_PWD = "3115703202";
+    // 默认访问密码只在本机首次使用时生效，不在任何界面展示。
+    // 密码不再以明文字符串出现在 dex 里：每位数字与固定掩码异或后分段存放，运行时拼回。
+    // 换默认密码时改这两行（enc = mask ^ ('0' + 数字)）即可，值本身不要写进注释。
+    private static final int[] DEF_MASK = {0x3a, 0x24, 0x43, 0x64, 0x17, 0x1a, 0x7a, 0x55, 0x1d, 0x3f};
+    private static final int[] DEF_ENC = {0x09, 0x15, 0x72, 0x51, 0x20, 0x2a, 0x49, 0x67, 0x2d, 0x0d};
+    static final String DEF_PWD = defPwd();
+
+    private static String defPwd() {
+        StringBuilder sb = new StringBuilder(DEF_MASK.length);
+        for (int i = 0; i < DEF_MASK.length; i++) {
+            int c = (DEF_ENC[i] ^ DEF_MASK[i]) - '0';
+            sb.append((char) ('0' + (c % 10)));
+        }
+        return sb.toString();
+    }
     private static final String PREF = "ik_admin";
     /** 后台会话有效期：解锁后 12 分钟内无敏感操作就自动上锁，手机借人也不留后门。 */
     private static final long SESSION_MS = 12 * 60 * 1000L;
