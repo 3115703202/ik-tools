@@ -1,0 +1,12 @@
+5.5.147 模拟来电改走系统电话界面（对标游龙工具插件）
+
+- 拆包结论：游龙用 CAPABILITY_CALL_PROVIDER 账号 + addNewIncomingCall 把电话交给系统，自己零绘制，界面由各 ROM 的 InCallUI 画
+- IK 旧版主账号是 CAPABILITY_SELF_MANAGED，该能力的语义就是"界面归应用自己画"，所以系统收下电话却不渲染
+- 现在注册顺序反转为 CP 优先（4 级降级），SM 保留兜底
+- addNewIncomingCall 补齐 incoming_number / incoming_name 与 INCOMING_CALL_EXTRAS，系统来电页能显示姓名
+- CP 通话不再设 PROPERTY_SELF_MANAGED，否则系统不画
+- 新增 SimCallForegroundService（foregroundServiceType=phoneCall），切后台有系统「返回通话」
+- 系统接听后自动拉起 IK 页面跑对白/录音/计时
+- 通话账户被关掉时反射 enablePhoneAccount 自动打开，打不开则页面黄条提示并可点跳转
+- 兜底链路：系统来电界面 → 系统通话样式通知 → 全屏悬浮层 → IK 全屏页；2.6 秒未受理自动降级
+- 真电话零改动：不实现 InCallService、不申请默认拨号角色
