@@ -1,0 +1,9 @@
+5.5.146 修分享安装包显示"无文件名"、华为分享卡 60 秒报超时
+
+- 根因：IkFileProvider.query() 直接返回 null，分享面板读不到 DISPLAY_NAME / SIZE，既显示"无文件名"，部分 ROM 还会等到 60 秒报「执行时间超过一分钟」
+- 现在 query 返回真实文件名与字节数
+- uriFor 支持公共目录多级子路径（提取APK、应用备份），零拷贝，不再点分享就同步拷 40MB
+- 缓存改用 mtime 校验，.share.tmp + fsync，避免半截文件被分享
+- 分享准备放后台线程，先提示"正在准备分享…"
+- getType 补全 zip/txt/md/json/pdf/webp/mp4/mp3
+- 系统安装器入口不再硬编码 /dl/ 路径
