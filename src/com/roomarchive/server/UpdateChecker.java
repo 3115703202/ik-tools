@@ -429,7 +429,9 @@ public class UpdateChecker {
 
     private static void installSystem(Context ctx, File apk) {
         try {
-            Uri u = Uri.parse("content://com.roomarchive.server.files/dl/" + apk.getName());
+            // 5.5.146：不再硬编码 /dl/ 路径，统一走 uriFor，apk 落在哪个目录都能被系统安装器读到
+            Uri u = IkFileProvider.uriFor(ctx, apk);
+            if (u == null) throw new RuntimeException("无法生成安装包地址：" + apk.getName());
             ctx.grantUriPermission(ctx.getPackageName(), u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             Intent it = new Intent(Intent.ACTION_VIEW);
             it.setDataAndType(u, "application/vnd.android.package-archive");

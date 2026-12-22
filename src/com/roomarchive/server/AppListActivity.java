@@ -673,18 +673,36 @@ public class AppListActivity extends BaseActivity {
     }
 
     /** 本地分享 APK：不再依赖 catbox / 0x0 / tmpfiles 等易失效的第三方上传站。 */
-    private void shareApk(File apkFile) {
-        try {
-            android.net.Uri uri = IkFileProvider.uriFor(this, apkFile);
-            Intent it = new Intent(Intent.ACTION_SEND);
-            it.setType("application/vnd.android.package-archive");
-            it.putExtra(Intent.EXTRA_STREAM, uri);
-            it.putExtra(Intent.EXTRA_SUBJECT, apkFile.getName());
-            it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(it, "分享 APK"));
-        } catch (Exception e) {
-            Toast.makeText(this, "分享失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
+    private void shareApk(final File apkFile) {
+        final Toast t = Toast.makeText(this, "正在准备分享…", Toast.LENGTH_SHORT);
+        t.show();
+        // 5.5.146：uriFor 在私有目录要整份拷缓存，40MB 的包不能放主线程做，否则分享面板迟迟不出
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final android.net.Uri uri = IkFileProvider.uriFor(AppListActivity.this, apkFile);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        t.cancel();
+                        if (uri == null) {
+                            Toast.makeText(AppListActivity.this, "分享失败：无法生成文件地址", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        try {
+                            Intent it = new Intent(Intent.ACTION_SEND);
+                            it.setType("application/vnd.android.package-archive");
+                            it.putExtra(Intent.EXTRA_STREAM, uri);
+                            it.putExtra(Intent.EXTRA_SUBJECT, apkFile.getName());
+                            it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(Intent.createChooser(it, "分享 APK"));
+                        } catch (Throwable e) {
+                            Toast.makeText(AppListActivity.this, "分享失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                        }
+                    }
+                });
+            }
+        }, "ik-share-apk").start();
     }
 
     /** 停用：打开系统应用详情页（详情页内有"停用"按钮，由系统完成停用） */

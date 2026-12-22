@@ -1,11 +1,11 @@
 {
-  "id": "2026122212000",
-  "title": "5.5.145 修提取安装包：拆分包成套提取并可一键安装",
-  "version": "5.5.145",
-  "versionCode": 486,
-  "time": "2026-12-22 12:00",
-  "url": "https://3115703202.github.io/ik-tools/release-5.5.145.txt",
-  "body": "提取安装包原来只复制 base.apk，商店装的拆分包应用（App Bundle）提取出来是残缺包，换机安装必失败。现在检测到 split 就把 base 与全部 split 打成 zip，并在成功弹窗给出「安装」：单包 pm install，拆分包 pm install-multiple，均走 Shizuku，未授权时单包回落系统安装器、分片包明确说明替代办法。另修文件名超长报 ENAMETOOLONG、半截文件（改 .part + 字节校验 + fsync）、进度卡 0%（Toast 重 show）。",
+  "id": "2026122221000",
+  "title": "5.5.146 修分享安装包「无文件名」与华为分享 60 秒超时",
+  "version": "5.5.146",
+  "versionCode": 487,
+  "time": "2026-12-22 21:00",
+  "url": "https://3115703202.github.io/ik-tools/release-5.5.146.txt",
+  "body": "分享面板显示「无文件名」、华为分享卡到 60 秒报「执行时间超过一分钟」，根因是 IkFileProvider.query() 返回 null：面板读不到 DISPLAY_NAME 与 SIZE。现在 query 返回真实文件名和字节数。同时 uriFor 支持公共目录多级子路径，提取APK / 应用备份里的文件直接映射、零拷贝，不再点分享就同步整份拷缓存；分享准备移到后台线程，缓存改 mtime 校验 + .share.tmp 落盘，getType 补全常见类型，系统安装器入口不再硬编码 /dl/ 路径。",
   "content": "修实时变声注入超时：bind 竞态与卡死进程清理。",
   "date": "2026-12-21"
 }
