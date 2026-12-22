@@ -1,11 +1,11 @@
 {
-  "id": "2026122222300",
-  "title": "5.5.147 模拟来电改走系统电话界面",
-  "version": "5.5.147",
-  "versionCode": 488,
-  "time": "2026-12-22 22:30",
-  "url": "https://3115703202.github.io/ik-tools/release-5.5.147.txt",
-  "body": "拆了游龙 v2.0.0：它注册 CAPABILITY_CALL_PROVIDER 通话提供方账号，用 addNewIncomingCall 把来电交给系统 Telecom，界面由各 ROM 自己的 InCallUI 画，自己零绘制。IK 以前主账号用的是 CAPABILITY_SELF_MANAGED，这个能力的语义就是「界面归应用自己画」，所以系统收下电话却不渲染。这版注册顺序反转为 CP 优先（四级降级）、SM 兜底；addNewIncomingCall 补齐 incoming_number / incoming_name；CP 通话不再设 PROPERTY_SELF_MANAGED；新增 phoneCall 前台服务；接听后自动拉起 IK 页面；账户被关掉可反射自开或页面提示跳转；兜底链路系统界面→系统样式通知→悬浮层→IK 全屏。真电话零改动。",
-  "content": "模拟来电改走系统电话界面，对标游龙工具插件。",
+  "id": "2026122222550",
+  "title": "5.5.148 开发者后台整体加密",
+  "version": "5.5.148",
+  "versionCode": 489,
+  "time": "2026-12-22 22:55",
+  "url": "https://3115703202.github.io/ik-tools/release-5.5.148.txt",
+  "body": "后台页面不再以明文 HTML 打包：assets 里只剩 AES-256-GCM 密文 ik_panel.bin，密钥由新增的 libikguard.so 用 APK 签名证书 SHA-1 派生，换签名重打包就解不开；解密结果只在内存里交给 WebView，磁盘不落地可读页面；后台标签同时关掉了 file:// 访问。源码仓库的明文 admin.html 已删除，并重写了 main 历史把它的旧版本一并清掉。入口、密码、桥接口、页面功能完全不变。局限：客户端加密挡的是「解包直读」，root 加动态调试 dump 内存仍可能拿到明文。",
+  "content": "开发者后台整体加密，解包 APK 读不到可读页面。",
   "date": "2026-12-22"
 }
