@@ -267,6 +267,26 @@ public class AppDisguiseActivity extends BaseActivity {
             Toast.makeText(this, "Android 8.0 以下不支持固定桌面快捷方式", Toast.LENGTH_LONG).show();
             return;
         }
+        // 以前 id 里拼了 System.currentTimeMillis()，同一个应用点几次就在桌面加几个图标，
+        // 桌面上一排一模一样的「微信」「相册」，也是「图标重复」的来源之一。
+        // 现在 id 固定到包名，并记住已经加过哪几个应用，重复点先问一句。
+        String slot = "disguise_" + item.pkg;
+        android.content.SharedPreferences sp = getSharedPreferences("ik_disguise", MODE_PRIVATE);
+        String already = sp.getString(slot, null);
+        if (already != null) {
+            new AlertDialog.Builder(this)
+                    .setTitle("「" + already + "」已经加过桌面图标了")
+                    .setMessage("再点一次会在桌面上再加一个同样外观的图标。\n\n"
+                            + "想去掉旧的，长按桌面那个图标删掉即可；想换个名字重加，也可以直接继续。")
+                    .setPositiveButton("再加一个", (d, w) -> pinShortcut(item, newName, iconRes, slot))
+                    .setNegativeButton("取消", null)
+                    .show();
+            return;
+        }
+        pinShortcut(item, newName, iconRes, slot);
+    }
+
+    private void pinShortcut(AppItem item, String newName, int iconRes, String slot) {
         try {
             ShortcutManager sm = (ShortcutManager) getSystemService(SHORTCUT_SERVICE);
             if (sm == null || !sm.isRequestPinShortcutSupported()) {
@@ -285,8 +305,7 @@ public class AppDisguiseActivity extends BaseActivity {
                     : getResources().getDrawable(iconRes, getTheme());
             Bitmap bmp = drawableToBitmap(d);
 
-            ShortcutInfo info = new ShortcutInfo.Builder(this,
-                    "disguise_" + item.pkg + "_" + System.currentTimeMillis())
+            ShortcutInfo info = new ShortcutInfo.Builder(this, slot)
                     .setShortLabel(newName)
                     .setLongLabel(newName)
                     .setIcon(Icon.createWithBitmap(bmp))
@@ -294,6 +313,10 @@ public class AppDisguiseActivity extends BaseActivity {
                     .setActivity(new ComponentName(this, SplashActivity.class))
                     .build();
             boolean ok = sm.requestPinShortcut(info, null);
+            if (ok) {
+                getSharedPreferences("ik_disguise", MODE_PRIVATE)
+                        .edit().putString(slot, newName).apply();
+            }
             Toast.makeText(this, ok ? "已请求添加到桌面，点桌面上的「添加」确认"
                             : "请求失败，桌面可能不允许添加快捷方式",
                     Toast.LENGTH_LONG).show();

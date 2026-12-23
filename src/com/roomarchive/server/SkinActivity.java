@@ -1,5 +1,6 @@
 package com.roomarchive.server;
 
+import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -94,6 +95,8 @@ public class SkinActivity extends BaseActivity {
         grid.setOrientation(LinearLayout.VERTICAL);
         root.addView(grid);
 
+        root.addView(spacer(16));
+        root.addView(refreshRow());
         root.addView(spacer(16));
         root.addView(customCard());
         root.addView(spacer(16));
@@ -332,6 +335,27 @@ public class SkinActivity extends BaseActivity {
         if (name.isEmpty()) name = "IK工具箱";
         Bitmap bm = Brand.icon(this, 288);
         if (bm == null) { Toast.makeText(this, "先选一张图片", Toast.LENGTH_SHORT).show(); return; }
+        // 同一个固定 id 反复 pin，桌面只会越加越多，这就是「桌面上好几个 IK 图标」的另一条来源。
+        // 已经加过一次就先问清楚，避免误点变成一堆重复图标。
+        String pinned = getSharedPreferences(PREF, MODE_PRIVATE).getString("pinned_custom", null);
+        final String fname = name;
+        final Bitmap fbm = bm;
+        if (pinned != null) {
+            new AlertDialog.Builder(this)
+                    .setTitle("桌面上已经有一个自定义 IK 图标了")
+                    .setMessage("上次加的是「" + pinned + "」。再点一次会在桌面上再加一个同样的图标。\n\n"
+                            + "想换名字的话，先长按桌面那个旧图标删掉，再加新的；或者直接点下面「换成这套样式」，"
+                            + "样式切换不会往桌面多塞图标。")
+                    .setPositiveButton("再加一个", (d, w) -> pinCustomShortcut(fname, fbm))
+                    .setNeutralButton("先刷新桌面", (d, w) -> refreshLauncherNow())
+                    .setNegativeButton("取消", null)
+                    .show();
+            return;
+        }
+        pinCustomShortcut(fname, fbm);
+    }
+
+    private void pinCustomShortcut(String name, Bitmap bm) {
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26) {
                 android.content.pm.ShortcutManager sm =
@@ -344,6 +368,7 @@ public class SkinActivity extends BaseActivity {
                         .build();
                 if (sm != null) {
                     sm.requestPinShortcut(info, null);
+                    getSharedPreferences(PREF, MODE_PRIVATE).edit().putString("pinned_custom", name).apply();
                     Toast.makeText(this, "已请求固定到桌面，按桌面提示确认", Toast.LENGTH_LONG).show();
                 }
             } else {
@@ -351,7 +376,9 @@ public class SkinActivity extends BaseActivity {
                 i.putExtra(Intent.EXTRA_SHORTCUT_NAME, name);
                 i.putExtra(Intent.EXTRA_SHORTCUT_ICON, bm);
                 i.putExtra(Intent.EXTRA_SHORTCUT_INTENT, new Intent(this, SplashActivity.class));
+                i.putExtra("duplicate", false);
                 sendBroadcast(i);
+                getSharedPreferences(PREF, MODE_PRIVATE).edit().putString("pinned_custom", name).apply();
                 Toast.makeText(this, "已添加桌面快捷方式", Toast.LENGTH_SHORT).show();
             }
         } catch (Throwable t) {
@@ -474,31 +501,65 @@ public class SkinActivity extends BaseActivity {
         return box;
     }
 
+    /** 桌面残留旧图标时的收拾入口：先重启桌面进程，华为拦了就重拉 HOME，最后才提示手动。 */
+    private View refreshRow() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(14), dp(16), dp(14));
+        box.setBackground(Tools.liquidGlassCard(this, 18));
+
+        TextView btn = new TextView(this);
+        btn.setText("桌面上还挂着旧图标？点这里刷新");
+        btn.setTextSize(13);
+        btn.setTextColor(Tools.accentColor(this));
+        btn.setGravity(Gravity.CENTER);
+        btn.setPadding(0, dp(6), 0, dp(6));
+        btn.setOnClickListener(v -> refreshLauncherNow());
+        box.addView(btn);
+
+        TextView hint = new TextView(this);
+        hint.setText("切换样式后桌面上同时出现两个 IK，是桌面没删旧图标。这里会重读组件状态；"
+                + "没开无线调试/Shizuku 时只能长按旧图标拖走，或重启一次手机。");
+        hint.setTextSize(11);
+        hint.setTextColor(Tools.subTextColor(this));
+        hint.setLineSpacing(dp(2), 1.0f);
+        hint.setPadding(0, dp(6), 0, 0);
+        box.addView(hint);
+        return box;
+    }
+
     private int withAlpha(int color, int alpha) {
         return (alpha << 24) | (color & 0x00FFFFFF);
     }
 
     private void apply(String key, String label) {
-        String pkg = getPackageName();
-        try {
-            // 图标隐身状态下换外观，视为主动恢复桌面图标，顺手清掉恢复通知
-            if (IconHideActivity.isSelfHidden(this)) IconHideActivity.restoreSelf(this);
-            PackageManager pm = getPackageManager();
-            // 先关其他 alias，最后再开目标 alias，减少桌面把新旧两个入口同时加上的概率。
-            for (Object[] p : PRESETS) {
-                if (((String) p[0]).equals(key)) continue;
-                pm.setComponentEnabledSetting(new ComponentName(pkg, pkg + ".alias." + p[0]),
-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        // 图标隐身状态下换外观，视为主动恢复桌面图标，顺手清掉恢复通知
+        if (IconHideActivity.isSelfHidden(this)) IconHideActivity.restoreSelf(this);
+        Toast.makeText(this, "正在换成「" + label + "」…", Toast.LENGTH_SHORT).show();
+        // 两阶段切换：先全关、等桌面把旧图标摘掉、再开目标。
+        // 旧实现是同一个批次里「关旧开新」，华为/荣耀桌面只加新图标不删旧的，
+        // 结果桌面上同时挂着原版 IK 和伪装图标，也就是老用户反复遇到的「图标重复」。
+        LauncherAlias.switchTo(this, key, (ok, k, detail) -> {
+            if (!ok) {
+                Toast.makeText(this, "切换失败：" + detail, Toast.LENGTH_LONG).show();
+                buildGrid();
+                refreshCurrent();
+                return;
             }
-            pm.setComponentEnabledSetting(new ComponentName(pkg, pkg + ".alias." + key),
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
-            getSharedPreferences(PREF, MODE_PRIVATE).edit().putString("alias", key).apply();
             buildGrid();
             refreshCurrent();
             Toast.makeText(this, "已换成「" + label + "」，回桌面看", Toast.LENGTH_SHORT).show();
-        } catch (Throwable t) {
-            Toast.makeText(this, "切换失败：" + t.getMessage(), Toast.LENGTH_LONG).show();
-        }
+        });
+    }
+
+    /** 桌面上还挂着旧图标时的手动收拾入口。 */
+    private void refreshLauncherNow() {
+        Toast.makeText(this, "正在刷新桌面…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            int mode = LauncherAlias.refreshLauncher(this);
+            runOnUiThread(() -> Toast.makeText(this, LauncherAlias.refreshHint(mode),
+                    mode == 1 ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show());
+        }, "skin-launcher-refresh").start();
     }
 
     private String currentKey() {

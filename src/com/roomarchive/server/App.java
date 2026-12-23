@@ -169,30 +169,13 @@ public class App extends Application {
      * 启动时校正桌面 alias：只保留用户当前选中的那一套。
      * 旧实现只检查前 15 套 alias，用户选到 Theme/Cloud/Shop/Chat/Map/Mail/Translate/Health
      * 时会被误判成「一套都没开」，于是又把 Default 打开，桌面上就多出一个原版 IK 图标。
-     * 这里改成遍历全部 PRESETS，并且 IK 自身处于图标隐身状态时直接跳过，避免把隐身图标顶回来。
+     * 5.5.150 起交给 LauncherAlias：先回读真实启用集合，只有「不是恰好一个且等于目标」才动手，
+     * 并且走两阶段（全关 → 0.9s → 开目标），避免华为/荣耀桌面只加新图标不删旧图标。
      */
     private void ensureLauncherAlias() {
         try {
             if (IconHideActivity.isSelfHidden(this)) return;
-            String pkg = getPackageName();
-            android.content.pm.PackageManager pm = getPackageManager();
-            android.content.SharedPreferences sp =
-                    getSharedPreferences("ik_skin", MODE_PRIVATE);
-            String selected = sp.getString("alias", "Default");
-            boolean valid = false;
-            for (Object[] p : SkinActivity.PRESETS) {
-                if (((String) p[0]).equals(selected)) { valid = true; break; }
-            }
-            if (!valid) selected = "Default";
-            for (Object[] p : SkinActivity.PRESETS) {
-                String key = (String) p[0];
-                pm.setComponentEnabledSetting(
-                        new android.content.ComponentName(pkg, pkg + ".alias." + key),
-                        key.equals(selected)
-                                ? android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                                : android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                        android.content.pm.PackageManager.DONT_KILL_APP);
-            }
+            LauncherAlias.reconcileIfNeeded(this);
         } catch (Throwable t) {
             Log.w(TAG, "ensureLauncherAlias failed", t);
         }

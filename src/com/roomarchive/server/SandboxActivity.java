@@ -389,8 +389,26 @@ public class SandboxActivity extends BaseActivity {
     }
 
     private void pinShortcut(final SandboxStore.App a) {
+        // 沙箱图标以前每点一次就往桌面加一个（固定 id 也拦不住桌面重复 pin），
+        // 同一个应用点三次桌面就有三个，这也是「图标重复」的常见来源。记下已建的包，重复先问。
+        android.content.SharedPreferences sp = getSharedPreferences("ik_sandbox_icon", MODE_PRIVATE);
+        String slot = "pin_" + a.pkg;
+        if (sp.getBoolean(slot, false)) {
+            new AlertDialog.Builder(this)
+                    .setTitle("桌面上已经有「" + a.label + "」的图标了")
+                    .setMessage("再点一次会再加一个。旧的不要了，长按桌面图标删掉就行。")
+                    .setPositiveButton("再加一个", (d, w) -> {
+                        boolean ok2 = Shortcuts.install(this, a.pkg, a.label, a.launch, a.icon);
+                        Tools.snackbar(this, ok2 ? "已请求系统添加图标，确认一下就行"
+                                : "这个桌面不支持自动添加：长按 IK 图标能在快捷方式里找到它", null, null);
+                    })
+                    .setNegativeButton("取消", null)
+                    .show();
+            return;
+        }
         boolean ok = Shortcuts.install(this, a.pkg, a.label, a.launch, a.icon);
         if (ok) {
+            sp.edit().putBoolean(slot, true).apply();
             Tools.snackbar(this, "已请求系统添加图标，确认一下就行", null, null);
         } else {
             Tools.snackbar(this, "这个桌面不支持自动添加：长按 IK 图标能在快捷方式里找到它", null, null);
