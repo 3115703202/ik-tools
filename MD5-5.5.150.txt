@@ -1,0 +1,9 @@
+IK 工具箱 5.5.150
+文件名：IK-5.5.150.apk
+大小：40649364 字节
+MD5：be6b39001806dc1698709505bfa2260f
+versionCode：491
+编译：BUILD SUCCESSFUL in 1m 28s
+
+本轮改动：LauncherAlias 两阶段切换 + 回读校验 + 桌面刷新；启动校正改条件触发；三处快捷方式去重
+后台加密未变：assets/ik_panel.bin（32619 字节）
