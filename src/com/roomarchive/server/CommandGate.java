@@ -1,0 +1,489 @@
+package com.roomarchive.server;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * 5.5.151 命令网关。
+ *
+ * 本机所有 root（su）与 Shizuku 通道的 shell 指令，执行前先过这里：
+ * 解析命令 → 定风险等级 → 按当前模式决定放行/拦截 → 落一条审计。
+ *
+ * 分级规则移植自游龙安全护盾的 OpClassifier，按 IK 工具箱的实际用途裁剪，
+ * 默认策略是「不打断正常功能」：低/中风险静默执行，高风险执行但留痕，
+ * 毁灭级（格机、改内核、关 SELinux、动 IK 自己）一律拒绝，除非在安全中心显式放开。
+ */
+public final class CommandGate {
+
+    public enum Risk { LOW, MEDIUM, HIGH, EXTREME }
+
+    public static final class Verdict {
+        public final Risk risk;
+        public final String kind;
+        public final String reason;
+        public final String target;
+        public final String effect;
+        public final String recover;
+        public final boolean allowed;
+        public final String denyText;
+
+        Verdict(Risk risk, String kind, String reason, String target, String effect, String recover,
+                boolean allowed, String denyText) {
+            this.risk = risk;
+            this.kind = kind == null ? "" : kind;
+            this.reason = reason == null ? "" : reason;
+            this.target = target == null ? "" : target;
+            this.effect = effect == null ? "" : effect;
+            this.recover = recover == null ? "" : recover;
+            this.allowed = allowed;
+            this.denyText = denyText == null ? "" : denyText;
+        }
+    }
+
+    private static final String PREF = "ik_cmd_gate";
+    private static final int MAX_LOG = 300;
+    private static final Object LOCK = new Object();
+    private static final Set<String> ONCE = new HashSet<>();
+
+    private static final String[] READONLY = {
+            "id", "ls", "cat", "getprop", "setprop", "getenforce", "getenforcing", "ps", "pidof",
+            "pgrep", "df", "du", "stat", "wc", "head", "tail", "uptime", "uname", "echo", "free",
+            "which", "pwd", "whoami", "md5sum", "sha256sum", "cmp", "diff", "sort", "uniq", "cut",
+            "tr", "grep", "true", "false", "sleep", "printenv", "readlink", "realpath", "basename",
+            "dirname", "hostname", "logcat", "date", "dumpsys", "top", "netstat", "ifconfig", "ip"
+    };
+
+    /** 中风险动作：会改变系统/应用状态，但都在正常工具使用范围内。 */
+    private static final String[] MEDIUM_HEADS = {
+            "pm", "am", "settings", "svc", "cmd", "appops", "input", "ime", "screencap", "screenrecord",
+            "mount", "umount", "remount", "kill", "killall", "pkill", "dd", "curl", "wget", "chmod",
+            "chown", "ln", "mv", "cp", "rm", "mkdir", "touch", "unzip", "tar", "gzip", "fastboot"
+    };
+
+    /** 危险目标路径：出现就直接升级。 */
+    private static final String[] SYSTEM_PATHS = {
+            "/system", "/vendor", "/product", "/odm", "/data/adb", "/dev/block", "/dev/mem",
+            "/dev/kmem", "/proc/kcore", "/sys/fs/selinux", "/data/system", "/data/misc"
+    };
+
+    private CommandGate() {}
+
+    // ---------------------------------------------------------------- 对外入口
+
+    /**
+     * 判定并落审计，返回 Verdict。真正执行与否由调用方看 allowed。
+     */
+    public static Verdict check(Context ctx, String cmd, String channel) {
+        Verdict base;
+        try {
+            base = classify(cmd);
+        } catch (Throwable t) {
+            base = new Verdict(Risk.MEDIUM, "PARSE_FAIL", "命令解析失败，按中风险处理", "", "", "", true, "");
+        }
+        boolean allow = decide(ctx, base);
+        String deny = allow ? "" : denyText(base);
+        Verdict v = new Verdict(base.risk, base.kind, base.reason, base.target, base.effect, base.recover,
+                allow, deny);
+        record(ctx, v, channel, allow, cmd);
+        return v;
+    }
+
+    /** 便捷判断：允许返回 null；拒绝返回中文提示（调用方直接展示/返回）。 */
+    public static String blockReason(Context ctx, String cmd, String channel) {
+        try {
+            Verdict v = check(ctx, cmd, channel);
+            if (v.allowed) return null;
+            if (ctx != null && I18n.isEn(ctx)) {
+                return "Blocked by the IK command gateway (" + v.risk + ", " + v.kind + "). "
+                        + "Destructive operations stay refused unless enabled in Security Center → Command gateway; "
+                        + "commands touching IK itself are always refused.";
+            }
+            return v.denyText;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 受信操作的一次性放行令牌：调用方=用户已经在页面上点过确认。 */
+    public static void grantOnce(String kind) {
+        if (kind == null) return;
+        synchronized (LOCK) { ONCE.add(kind); }
+    }
+
+    static boolean consumeOnce(String kind) {
+        if (kind == null) return false;
+        synchronized (LOCK) { return ONCE.remove(kind); }
+    }
+
+    // ---------------------------------------------------------------- 分级
+
+    public static Verdict classify(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return new Verdict(Risk.LOW, "EMPTY", "空命令", "", "", "", true, "");
+        }
+        String cmd = raw.trim();
+        // 剥掉 su -c 外壳，按内层判
+        String inner = stripSuWrapper(cmd);
+        if (inner != null && !inner.equals(cmd)) {
+            Verdict v = classifyDepth(inner, 1);
+            return v;
+        }
+        return classifyDepth(cmd, 0);
+    }
+
+    private static Verdict classifyDepth(String cmd, int depth) {
+        if (depth > 3) {
+            return new Verdict(Risk.HIGH, "NESTED_DEEP", "嵌套层级过深，视为高风险", cmd, "无法静态确认实际执行内容", "视内容而定", true, "");
+        }
+        String trimmed = cmd.trim();
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+
+        // 1) 毁灭级关键字，优先级最高
+        Verdict extreme = extremeByKeyword(trimmed, lower);
+        if (extreme != null) return extreme;
+
+        // 2) 分段（; && || |），逐段判，取最高
+        List<String> segs = splitSegments(trimmed);
+        Verdict worst = null;
+        for (String seg : segs) {
+            Verdict v = judgeSegment(seg.trim(), depth);
+            if (worst == null || v.risk.ordinal() > worst.risk.ordinal()) worst = v;
+        }
+        return worst != null ? worst
+                : new Verdict(Risk.MEDIUM, "UNKNOWN", "未知命令", "", "可能产生副作用", "不可确定", true, "");
+    }
+
+    private static Verdict extremeByKeyword(String cmd, String lower) {
+        // IK 自身：任何卸载/停用/清数据/删文件都算绝不允许
+        if (lower.contains("com.roomarchive.server")) {
+            String[] danger = {"uninstall", "disable", "clear", "force-stop", "kill", "chmod", "chown",
+                    "rm ", "mv ", "cp ", "pm hide", "truncate"};
+            for (String d : danger) {
+                if (lower.contains(d)) {
+                    return new Verdict(Risk.EXTREME, "SHIELD_SELF", "改动 IK 工具箱自身",
+                            "com.roomarchive.server", "IK 会被停用或删坏", "需要重新安装", false, "");
+                }
+            }
+        }
+        String[][] rules = {
+                {"mkfs", "FORMAT_DISK", "格式化分区"},
+                {"fdisk", "FORMAT_DISK", "改写分区表"},
+                {"parted", "FORMAT_DISK", "改写分区"},
+                {"wipe", "WIPE", "擦除数据"},
+                {"flash ", "FLASH", "刷写分区"},
+                {"fastboot flash", "FLASH", "刷写分区"},
+                {"insmod", "KERNEL_MODULE", "加载内核模块"},
+                {"rmmod", "KERNEL_MODULE", "卸载内核模块"},
+                {"kexec", "KERNEL_MODULE", "切换内核"},
+                {"setenforce", "SELINUX", "改 SELinux 强制状态"},
+                {"/sys/fs/selinux", "SELINUX", "写 SELinux 策略节点"},
+                {"/dev/block", "BLOCK_DEVICE", "直接写块设备"},
+                {"/dev/mem", "DEVICE_MEM", "写物理内存"},
+                {"/dev/kmem", "DEVICE_MEM", "写内核内存"},
+                {"/proc/kcore", "DEVICE_MEM", "读写内核内存"},
+                {"rm -rf /data ", "WIPE_DATA", "递归删整个数据区"},
+                {"rm -rf /data/", "WIPE_DATA", "递归删数据区路径"},
+                {"rm -rf /system", "WIPE_DATA", "递归删系统分区"}
+        };
+        for (String[] r : rules) {
+            if (lower.contains(r[0])) {
+                // rm -rf /data/local/tmp 这种临时目录放行到中风险，别一刀切
+                if ("WIPE_DATA".equals(r[1]) && lower.contains("/data/local/tmp")) continue;
+                if ("WIPE_DATA".equals(r[1]) && lower.contains("/data/data/com.roomarchive.server")) continue;
+                return new Verdict(Risk.EXTREME, r[1], r[2], "", "可能造成不可恢复的系统损坏", "不可恢复", false, "");
+            }
+        }
+        return null;
+    }
+
+    private static Verdict judgeSegment(String seg, int depth) {
+        if (seg.isEmpty()) return new Verdict(Risk.LOW, "EMPTY", "空段", "", "", "", true, "");
+        String lower = seg.toLowerCase(Locale.ROOT);
+        String[] tokens = seg.split("\\s+");
+        if (tokens.length == 0) return new Verdict(Risk.LOW, "EMPTY", "空段", "", "", "", true, "");
+        int i = 0;
+        // 跳过环境变量前缀与包装命令
+        while (i < tokens.length && (tokens[i].contains("=") || tokens[i].equals("nohup")
+                || tokens[i].equals("setsid") || tokens[i].equals("time") || tokens[i].equals("env"))) i++;
+        if (i >= tokens.length) return new Verdict(Risk.LOW, "PREFIX", "仅前缀", "", "", "", true, "");
+        String head = baseName(tokens[i]);
+
+        // sh -c "..." 递归
+        if (isShell(head)) {
+            String script = afterFlag(seg, "-c");
+            if (script == null) script = afterFlag(seg, "--command");
+            if (script != null && !script.trim().isEmpty()) {
+                Verdict v = classifyDepth(unquote(script), depth + 1);
+                if (v.risk.ordinal() >= Risk.MEDIUM.ordinal()) {
+                    return new Verdict(v.risk, "SCRIPT_" + v.kind, "以 shell 执行业务命令：" + v.reason,
+                            v.target, v.effect, v.recover, true, "");
+                }
+                return v;
+            }
+            return new Verdict(Risk.HIGH, "SCRIPT_RUN", "以 shell 执行脚本", "", "脚本里的命令都会生效", "不可自动撤销", true, "");
+        }
+        if (head.equals("su") || head.equals("sudo")) {
+            if (seg.startsWith("su ") || seg.equals("su") || seg.contains(" su ")) {
+                return new Verdict(Risk.HIGH, "SU_NESTED", "命令里再次提权", "", "绕过上层审批直接拿 root", "不可确定", true, "");
+            }
+        }
+        if (head.equals("reboot") || head.equals("shutdown") || head.equals("poweroff")) {
+            return new Verdict(Risk.HIGH, "POWER", "重启/关机", "", "正在进行的操作会中断", "可恢复（重新开机）", true, "");
+        }
+        // 系统路径写操作升到高
+        boolean touchesSystem = false;
+        for (String p : SYSTEM_PATHS) {
+            if (lower.contains(p)) { touchesSystem = true; break; }
+        }
+        if (touchesSystem && (head.equals("rm") || head.equals("mv") || head.equals("cp")
+                || head.equals("chmod") || head.equals("chown") || head.equals("ln") || head.equals("dd"))) {
+            return new Verdict(Risk.HIGH, "SYSTEM_WRITE", "写入系统/防篡改路径", firstPath(seg),
+                    "系统文件被改动可能导致设备异常", "需要备份或重刷恢复", true, "");
+        }
+        // dd 特殊
+        if (head.equals("dd")) {
+            return new Verdict(Risk.MEDIUM, "DD_COPY", "dd 复制/写数据", firstPath(seg), "可能大量读写", "不可确定", true, "");
+        }
+        // 只读
+        for (String r : READONLY) {
+            if (head.equals(r)) return new Verdict(Risk.LOW, "READ", "只读查询", "", "", "", true, "");
+        }
+        // 中风险动作细化
+        if (head.equals("pm")) {
+            String sub = tokenAt(tokens, i + 1);
+            if (sub == null || sub.equals("list") || sub.equals("path") || sub.equals("dump")
+                    || sub.equals("query-activities") || sub.startsWith("get-") || sub.equals("help")
+                    || sub.equals("resolve-activity")) {
+                return new Verdict(Risk.LOW, "PM_QUERY", "查询应用信息", "", "", "", true, "");
+            }
+            if (sub.equals("install") || sub.equals("uninstall") || sub.equals("disable-user")
+                    || sub.equals("disable") || sub.equals("enable") || sub.equals("clear")
+                    || sub.equals("hide") || sub.equals("unhide") || sub.equals("set-user-restriction")) {
+                return new Verdict(Risk.MEDIUM, "PM_WRITE", "改动应用安装/启用状态：" + sub, "", "应用可能被停用或卸载", "可恢复（重新启用/重装）", true, "");
+            }
+            return new Verdict(Risk.MEDIUM, "PM_OTHER", "pm " + (sub == null ? "" : sub), "", "可能改动应用状态", "视子命令而定", true, "");
+        }
+        if (head.equals("am")) {
+            String sub = tokenAt(tokens, i + 1);
+            if (sub != null && (sub.equals("force-stop") || sub.equals("start") || sub.equals("broadcast")
+                    || sub.equals("kill") || sub.equals("startservice"))) {
+                return new Verdict(Risk.MEDIUM, "AM_WRITE", "活动管理器：" + sub, "", "应用进程会被启动或杀掉", "可恢复", true, "");
+            }
+            return new Verdict(Risk.MEDIUM, "AM", "调用 am", "", "可能改动前台状态", "视参数而定", true, "");
+        }
+        for (String m : MEDIUM_HEADS) {
+            if (head.equals(m)) {
+                return new Verdict(Risk.MEDIUM, "ACTION_" + head.toUpperCase(Locale.ROOT),
+                        "执行 " + head, firstPath(seg), "会改变文件或系统状态", "视目标而定", true, "");
+            }
+        }
+        // 未知命令按中风险，不误杀但留痕
+        return new Verdict(Risk.MEDIUM, "UNKNOWN", "未分类命令：" + head, "", "可能产生副作用", "不可确定", true, "");
+    }
+
+    // ---------------------------------------------------------------- 策略
+
+    private static boolean decide(Context ctx, Verdict v) {
+        switch (v.risk) {
+            case EXTREME:
+                if ("SHIELD_SELF".equals(v.kind)) return false;
+                return allowExtreme(ctx);
+            case HIGH:
+                return !strict(ctx);
+            default:
+                return true;
+        }
+    }
+
+    private static String denyText(Verdict v) {
+        StringBuilder sb = new StringBuilder("IK 安全网关已拦截：");
+        sb.append(v.reason.isEmpty() ? "高风险命令" : v.reason);
+        if (!v.effect.isEmpty()) sb.append("\n影响：").append(v.effect);
+        if (!v.recover.isEmpty()) sb.append("\n恢复：").append(v.recover);
+        if (v.risk == Risk.EXTREME) sb.append("\n如确实需要，请到「安全中心 → 命令网关」里开启毁灭级命令再执行。");
+        else sb.append("\n如需执行，请关闭「严格模式」。");
+        return sb.toString();
+    }
+
+    // ---------------------------------------------------------------- 审计
+
+    private static void record(Context ctx, Verdict v, String channel, boolean ok, String cmd) {
+        if (ctx == null) return;
+        if (v.risk == Risk.LOW) return; // 只读不记，避免把日志刷满
+        append(ctx, new SimpleDateFormat("MM-dd HH:mm:ss", Locale.CHINA).format(new Date())
+                + " | " + v.risk + " | " + (channel == null ? "-" : channel)
+                + " | " + (ok ? "放行" : "拦截")
+                + " | " + clip(cmd, 110)
+                + (v.reason.isEmpty() ? "" : " | " + v.reason));
+    }
+
+    /** 受信操作（模块安装、模块卸载）：跳过判定但照样留一条，别让审计出现黑洞。 */
+    public static void auditTrusted(Context ctx, String cmd, String note) {
+        if (ctx == null) return;
+        append(ctx, new SimpleDateFormat("MM-dd HH:mm:ss", Locale.CHINA).format(new Date())
+                + " | TRUSTED | ui | 放行 | " + clip(cmd, 110)
+                + (note == null || note.isEmpty() ? "" : " | " + note));
+    }
+
+    private static void append(Context ctx, String line) {
+        try {
+            synchronized (LOCK) {
+                SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                String old = sp.getString("log", "");
+                String[] arr = old.isEmpty() ? new String[0] : old.split("\n");
+                StringBuilder sb = new StringBuilder(line).append('\n');
+                int keep = Math.min(arr.length, MAX_LOG - 1);
+                for (int i = 0; i < keep; i++) {
+                    if (arr[i].isEmpty()) continue;
+                    sb.append(arr[i]).append('\n');
+                }
+                sp.edit().putString("log", sb.toString()).apply();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static List<String> recent(Context ctx, int n) {
+        List<String> out = new ArrayList<>();
+        if (ctx == null) return out;
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            String log = sp.getString("log", "");
+            if (log.isEmpty()) return out;
+            for (String s : log.split("\n")) {
+                if (s.trim().isEmpty()) continue;
+                out.add(s);
+                if (out.size() >= n) break;
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    public static int count(Context ctx, String risk) {
+        int n = 0;
+        for (String s : recent(ctx, MAX_LOG)) {
+            if (s.contains("| " + risk + " |")) n++;
+        }
+        return n;
+    }
+
+    public static void clearLog(Context ctx) {
+        if (ctx == null) return;
+        try {
+            ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("log", "").apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---------------------------------------------------------------- 模式
+
+    public static boolean strict(Context ctx) {
+        return ctx != null && ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean("strict", false);
+    }
+
+    public static void setStrict(Context ctx, boolean on) {
+        if (ctx != null) ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean("strict", on).apply();
+    }
+
+    public static boolean allowExtreme(Context ctx) {
+        return ctx != null && ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean("allow_extreme", false);
+    }
+
+    public static void setAllowExtreme(Context ctx, boolean on) {
+        if (ctx != null) ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean("allow_extreme", on).apply();
+    }
+
+    // ---------------------------------------------------------------- 工具
+
+    private static boolean isShell(String head) {
+        return head.equals("sh") || head.equals("bash") || head.equals("ash") || head.equals("dash")
+                || head.equals("mksh") || head.equals("busybox");
+    }
+
+    private static String stripSuWrapper(String cmd) {
+        String s = cmd.trim();
+        if (s.startsWith("su ") && s.contains(" -c ")) {
+            int idx = s.indexOf(" -c ");
+            String rest = s.substring(idx + 4).trim();
+            return unquote(rest);
+        }
+        return null;
+    }
+
+    private static String afterFlag(String seg, String flag) {
+        int idx = seg.indexOf(" " + flag + " ");
+        if (idx < 0) {
+            if (seg.endsWith(" " + flag)) return "";
+            return null;
+        }
+        return seg.substring(idx + flag.length() + 2).trim();
+    }
+
+    private static String unquote(String s) {
+        if (s == null) return "";
+        String t = s.trim();
+        if (t.length() >= 2) {
+            char a = t.charAt(0), b = t.charAt(t.length() - 1);
+            if ((a == '"' && b == '"') || (a == '\'' && b == '\'')) {
+                t = t.substring(1, t.length() - 1);
+            }
+        }
+        return t;
+    }
+
+    private static List<String> splitSegments(String cmd) {
+        List<String> out = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        char quote = 0;
+        for (int i = 0; i < cmd.length(); i++) {
+            char c = cmd.charAt(i);
+            if (quote != 0) {
+                cur.append(c);
+                if (c == quote) quote = 0;
+                continue;
+            }
+            if (c == '\'' || c == '"') { quote = c; cur.append(c); continue; }
+            if (c == ';' || c == '|' || c == '&') {
+                if (cur.toString().trim().length() > 0) out.add(cur.toString());
+                cur.setLength(0);
+                continue;
+            }
+            cur.append(c);
+        }
+        if (cur.toString().trim().length() > 0) out.add(cur.toString());
+        return out;
+    }
+
+    private static String baseName(String token) {
+        if (token == null) return "";
+        int slash = token.lastIndexOf('/');
+        String s = slash >= 0 ? token.substring(slash + 1) : token;
+        return s.toLowerCase(Locale.ROOT);
+    }
+
+    private static String tokenAt(String[] tokens, int i) {
+        return i < tokens.length ? tokens[i] : null;
+    }
+
+    private static String firstPath(String seg) {
+        for (String t : seg.split("\\s+")) {
+            if (t.startsWith("/")) return t;
+        }
+        return "";
+    }
+
+    private static String clip(String s, int n) {
+        if (s == null) return "";
+        String t = s.replace('\n', ' ');
+        return t.length() <= n ? t : t.substring(0, n) + "…";
+    }
+}

@@ -306,7 +306,7 @@ public class Tools {
                     ForceRotateActivity.class, true, SEC_TOOL),
             new Tool("fpsmon", "帧率监测", "device", "悬浮 FPS / 帧耗时 · 游戏用", 0xFF22C55E,
                     FpsActivity.class, true, SEC_TOOL),
-            new Tool("shield", "安全护盾", "shield", "本机扫描敏感权限 · 不上传", 0xFFEF4444,
+            new Tool("shield", "安全中心", "shield", "命令网关 · 能力档位 · 自检 · 应用评分", 0xFFEF4444,
                     SecurityShieldActivity.class, true, SEC_TOOL),
             new Tool("pet", "桌面宠物", "device", "液态小龙 · 桌面悬浮可拖动", 0xFF14B8A6,
                     PetActivity.class, true, SEC_TOOL),

@@ -563,12 +563,31 @@ public class ShizukuManager {
         String[] cmd = new String[args.length + 1];
         cmd[0] = "pm";
         System.arraycopy(args, 0, cmd, 1, args.length);
+        try {
+            String block = CommandGate.blockReason(ctx, joinCmd(cmd), "shizuku:pm");
+            if (block != null) return block;
+        } catch (Throwable ignored) {
+        }
         String out = isConnected() ? runRemote(cmd, "execPm") : null;
         if (badOutput(out) && failover(ctx)) {
             Log.d(TAG, "execPm retry on " + currentSourcePackage(ctx));
             out = runRemote(cmd, "execPm@alt");
         }
         return out;
+    }
+
+    /** 5.5.151：把命令行拼回一条字符串，交给 CommandGate 判风险；sh -c 只取脚本本体。 */
+    private static String joinCmd(String[] args) {
+        if (args == null || args.length == 0) return "";
+        if (args.length >= 3 && ("sh".equals(args[0]) || "bash".equals(args[0])) && "-c".equals(args[1])) {
+            return args[2];
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < args.length; i++) {
+            if (i > 0) sb.append(' ');
+            sb.append(args[i]);
+        }
+        return sb.toString();
     }
 
     /** 通用 shell 命令执行（Shizuku shell 身份），返回 stdout 摘要；失败返回 null */
@@ -601,6 +620,11 @@ public class ShizukuManager {
     }
 
     public static String execShell(Context ctx, String[] args) {
+        try {
+            String block = CommandGate.blockReason(ctx, joinCmd(args), "shizuku");
+            if (block != null) return block;
+        } catch (Throwable ignored) {
+        }
         String out = isConnected() ? runRemote(args, "execShell") : null;
         if (badOutput(out) && failover(ctx)) {
             Log.d(TAG, "execShell retry on " + currentSourcePackage(ctx));

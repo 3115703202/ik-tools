@@ -313,9 +313,28 @@ public final class WirelessDebugHelper {
     /**
      * 以 root 执行一条 shell 命令，返回 stdout+stderr 合并文本。
      * 只在确实是 uid 0 时使用；没有 root、超时或异常都返回带错误字样的字符串，调用方按失败处理。
+     * 5.5.151：执行前先过 CommandGate，毁灭级命令直接返回中文拦截说明。
      */
     public static String execSu(String shellCmd) {
         if (!hasRoot()) return "no root";
+        try {
+            String block = CommandGate.blockReason(App.get(), shellCmd, "su");
+            if (block != null) return block;
+        } catch (Throwable ignored) {
+        }
+        return execSuRaw(shellCmd);
+    }
+
+    /**
+     * 受信执行：跳过网关判定，但仍然由调用方写审计。
+     * 只给"用户已经在页面上点过确认"的操作使用（安全模块安装/卸载、自检）。
+     */
+    public static String execSuTrusted(String shellCmd) {
+        if (!hasRoot()) return "no root";
+        return execSuRaw(shellCmd);
+    }
+
+    private static String execSuRaw(String shellCmd) {
         Process p = null;
         BufferedReader br = null;
         try {

@@ -292,6 +292,33 @@ public class DownloadCenter {
         t.pct = 100;
         t.status = "已完成";
         notifyChanged(t);
+        // 5.5.151 下载即查：落地的是 APK 就当场按权限组合打分，可疑才提示（不拦、不删）
+        try {
+            String lower = t.name == null ? "" : t.name.toLowerCase(Locale.ROOT);
+            if (lower.endsWith(".apk") && ff != null && ff.exists()) {
+                final Context app = c.getApplicationContext();
+                final File apk = ff;
+                new Thread(() -> {
+                    try {
+                        AppRiskScanner.Item it = AppRiskScanner.scanApk(app, apk);
+                        DiagLog.mark("下载即查", it.level(), apk.getName() + " score=" + it.score);
+                        if (it.score >= AppRiskScanner.MID) {
+                            AppRiskScanner.saveLast(app, AppRiskScanner.report(it));
+                            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                                try {
+                                    Toast.makeText(app, "这个 APK 权限组合有点可疑：" + it.score
+                                                    + " 分（" + it.level() + "风险），装之前先去安全中心看理由",
+                                            Toast.LENGTH_LONG).show();
+                                } catch (Throwable ignored) {
+                                }
+                            });
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }, "apk-risk").start();
+            }
+        } catch (Throwable ignored) {
+        }
         cancelNotification(c);
         island(c, -1, null);
         SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);

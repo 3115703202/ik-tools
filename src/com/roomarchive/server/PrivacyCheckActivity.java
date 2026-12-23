@@ -51,7 +51,7 @@ public class PrivacyCheckActivity extends BaseActivity {
         root.addView(title);
 
         TextView shield = new TextView(this);
-        shield.setText("看高危应用排行（安全护盾）→");
+        shield.setText("看高危应用排行（安全中心）→");
         shield.setGravity(Gravity.CENTER);
         shield.setTextSize(12);
         shield.setTextColor(Tools.accentColor(this));
