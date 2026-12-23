@@ -1,0 +1,19 @@
+5.5.151 安全中心（命令网关 / 能力档位 / 自检 / 安全模块 / 风险评分）
+
+- 原「安全护盾」升级为「安全中心」，入口文案与图标名同步改为安全中心
+- 新增 CommandGate 命令网关：IK 自己发的 root / Shizuku 命令按 LOW / MEDIUM / HIGH / EXTREME 分级
+  · LOW 只读命令直接放行、不记日志（pm list packages、getprop、cat、dumpsys）
+  · MEDIUM 改包状态放行并写审计（pm enable / disable-user / unhide、am force-stop）
+  · HIGH 标准模式放行并记审计，严格模式直接拦（mount -o rw、setprop、写 /system、rm -rf）
+  · EXTREME 一律拒绝（mkfs、dd of=/dev/block、flash、清 recovery、insmod）；要放行需在安全中心开「允许毁灭级」且每条单独确认
+  · 动 IK 自身（com.roomarchive.server）的命令永远拒
+  · sh -c 先拆内层脚本单独判级，下载器与脚本宿主不会被整片误杀
+- 新增 PrivilegeTier 能力档位：S0 仅审计 / S1 路径接管 / S2 完全接管，页面直接写清「现在能管到什么程度、哪些还管不了」
+- 新增 ApkSelfCheck 安装包自检：classes*.dex 的 CRC 与 dex\n 魔数、签名证书 SHA-256 与首启基线比对；异常只红条告警不杀进程，可一键重建基线（二次确认）
+- 新增 RootModuleInstaller 安全模块安装器：Magisk → KernelSU → APatch 依次尝试，全失败退回直接写模块目录；模块只建 /data/adb/ik_shield 记录安装时间/机型/开机状态，不改系统分区、不 hook、不动 SELinux
+- 新增 AppRiskScanner 应用风险评分：权限组合 + 无障碍服务 + 悬浮窗 + 自装应用 + 隐藏图标 + 安装来源 + 老 targetSdk 加权，≥8 分进列表、≥12 分算高风险，点条目跳系统应用信息
+- 下载中心落地 APK 时当场扫描，可疑才提示，不拦不删不上传
+- 安全中心页面重做：档位卡 / 自检卡 / 模块卡（含装卸按钮）/ 网关卡（严格模式、允许毁灭级、审计列表、清空）/ 风险评分卡
+- 英文词典新增 110 条，安全中心整页切英文不残留中文；动态文本按语言生成
+- 修复自检对 v2 签名 APK 的误报（v2/v3 不写 META-INF 的 .RSA/.SF，改为「有签名文件或能读到证书」）
+- 本版不动 3D 枪战 / 世界大战 / house3d / 魔方 / 变声器 / 手机控手机 / 模拟通话，不动桌面图标去重逻辑，不动开发者后台加密
