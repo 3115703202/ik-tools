@@ -74,6 +74,8 @@ public class App extends Application {
         CrashLogger.install(this);
         // 5.5.151：启动后后台核对一次 dex 与签名基线，异常只记审计不打断
         ApkSelfCheck.ensureAsync(this);
+        // 5.5.153：每周一次后台静默巡检，只有出现高风险应用才发一条通知
+        SecuritySweep.maybeRun(this);
         // 5.5.111：启动安全模式。上次没活到界面出来（含渲染线程 native 崩溃）且当前是英文时，
         // 自动回落中文，避免「一开就退」的死循环；崩溃原文另存 crash/last_en.txt。
         SafeMode.onAppStart(this);

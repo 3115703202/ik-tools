@@ -28,6 +28,9 @@ public final class RootModuleInstaller {
         public String version = "";
         public String status = "";
         public String raw = "";
+        /** root 管理器（Magisk / KernelSU / APatch）与版本，S2 的实据。 */
+        public String tool = "";
+        public String toolVer = "";
 
         public String summary() {
             if (!installed) return "未安装";
@@ -41,6 +44,7 @@ public final class RootModuleInstaller {
             if (!installed) return I18n.t(c, "未安装");
             StringBuilder sb = new StringBuilder(I18n.t(c, "已安装"));
             if (!version.isEmpty()) sb.append(" · ").append(version);
+            if (!tool.isEmpty()) sb.append(" · ").append(tool).append(' ').append(toolVer);
             return sb.toString();
         }
     }
@@ -87,6 +91,9 @@ public final class RootModuleInstaller {
             "    echo \"model=$(getprop ro.product.model)\"\n" +
             "    echo \"android=$(getprop ro.build.version.release)\"\n" +
             "    echo \"kernel=$(uname -r)\"\n" +
+            "    if command -v magisk >/dev/null 2>&1; then echo \"tool=Magisk $(magisk -v 2>/dev/null)\"; " +
+            "elif command -v ksud >/dev/null 2>&1; then echo \"tool=KernelSU $(ksud -V 2>/dev/null)\"; " +
+            "elif command -v apd >/dev/null 2>&1; then echo \"tool=APatch $(apd -V 2>/dev/null)\"; fi\n" +
             "    echo \"module=" + MOD_VERSION + "\"\n" +
             "  } > " + DATA_DIR + "/status.txt 2>/dev/null\n" +
             "  chmod 0644 " + DATA_DIR + "/status.txt 2>/dev/null\n" +
@@ -209,6 +216,12 @@ public final class RootModuleInstaller {
                     if (s.startsWith("boot=")) sb.append("上次开机：").append(s.substring(5));
                     else if (s.startsWith("model=")) sb.append("　机型：").append(s.substring(6));
                     else if (s.startsWith("module=")) sb.append("　模块：").append(s.substring(7));
+                    else if (s.startsWith("tool=")) {
+                        String t = s.substring(5).trim();
+                        st.tool = t.split(" ")[0];
+                        st.toolVer = t.contains(" ") ? t.substring(t.indexOf(' ') + 1) : "";
+                        sb.append("　管理器：").append(t);
+                    }
                 }
                 st.status = sb.toString();
             }
@@ -223,6 +236,54 @@ public final class RootModuleInstaller {
         // 只在确实有 root 时才去读，避免无 root 设备上白白卡 8 秒
         if (!WirelessDebugHelper.hasRoot()) return new State();
         return readState(ctx);
+    }
+
+    /**
+     * 不依赖模块是否已装，直接问设备是哪个 root 管理器。
+     * 结果缓存 10 分钟：探测要跑 3 条 su，进页面不该每次都跑。
+     */
+    public static String toolName(Context ctx) {
+        if (ctx == null) return "";
+        try {
+            android.content.SharedPreferences sp =
+                    ctx.getSharedPreferences("ik_shield_tool", Context.MODE_PRIVATE);
+            String cached = sp.getString("name", "");
+            long at = sp.getLong("at", 0L);
+            if (!cached.isEmpty() && System.currentTimeMillis() - at < 600_000L) return cached;
+            String name = probeTool();
+            if (!name.isEmpty()) {
+                sp.edit().putString("name", name).putLong("at", System.currentTimeMillis()).apply();
+            }
+            return name;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static String probeTool() {
+        try {
+            String m = WirelessDebugHelper.execSuTrusted("magisk -v 2>/dev/null");
+            if (m != null && !m.trim().isEmpty() && !m.contains("not found")) {
+                return "Magisk " + firstLine(m);
+            }
+            String k = WirelessDebugHelper.execSuTrusted("ksud -V 2>/dev/null");
+            if (k != null && !k.trim().isEmpty() && !k.contains("not found")) {
+                return "KernelSU " + firstLine(k);
+            }
+            String a = WirelessDebugHelper.execSuTrusted("apd -V 2>/dev/null");
+            if (a != null && !a.trim().isEmpty() && !a.contains("not found")) {
+                return "APatch " + firstLine(a);
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
+    }
+
+    private static String firstLine(String s) {
+        String t = s.trim();
+        int i = t.indexOf('\n');
+        if (i > 0) t = t.substring(0, i).trim();
+        return t.length() > 40 ? t.substring(0, 40) + "…" : t;
     }
 
     private static String oneLine(String s) {

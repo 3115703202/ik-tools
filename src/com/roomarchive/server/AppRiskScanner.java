@@ -27,6 +27,8 @@ public final class AppRiskScanner {
     public static final class Item {
         public String name = "";
         public String pkg = "";
+        /** 签名证书 SHA-256，只对入选候选集计算（全设备逐个读签名太贵）。 */
+        public String sig = "";
         public int score;
         public boolean system;
         public final List<String> reasons = new ArrayList<>();
@@ -85,10 +87,75 @@ public final class AppRiskScanner {
             } catch (Throwable ignored) {
             }
         }
+        crossCheck(pm, out);
         Collections.sort(out, new Comparator<Item>() {
             @Override public int compare(Item a, Item b) { return b.score - a.score; }
         });
         return out;
+    }
+
+    /**
+     * 交叉校验（5.5.153）：同名不同包、同签名多包。
+     * 只在已经入选候选集的应用之间比对，避免为了全设备签名把扫描拖到十几秒。
+     */
+    private static void crossCheck(PackageManager pm, List<Item> items) {
+        if (items == null || items.size() < 2) return;
+        for (Item a : items) a.sig = sigOf(pm, a.pkg);
+        for (int i = 0; i < items.size(); i++) {
+            for (int j = i + 1; j < items.size(); j++) {
+                Item a = items.get(i), b = items.get(j);
+                if (a.pkg.equals(b.pkg)) continue;
+                String na = norm(a.name), nb = norm(b.name);
+                if (!na.isEmpty() && na.equals(nb)) {
+                    add(a, 3, "与另一个已装应用同名");
+                    add(b, 3, "与另一个已装应用同名");
+                }
+                if (!a.sig.isEmpty() && a.sig.equals(b.sig)) {
+                    add(a, 1, "与另一个已装应用同一签名");
+                    add(b, 1, "与另一个已装应用同一签名");
+                }
+            }
+        }
+    }
+
+    private static String norm(String s) {
+        if (s == null) return "";
+        return s.replace(" ", "").replace("\u3000", "").trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** 取签名证书 SHA-256；取不到返回空串（不参与比对，也不误报）。 */
+    private static String sigOf(PackageManager pm, String pkg) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                PackageInfo pi = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES);
+                if (pi.signingInfo == null) return "";
+                android.content.pm.Signature[] arr = pi.signingInfo.hasMultipleSigners()
+                        ? pi.signingInfo.getApkContentsSigners()
+                        : pi.signingInfo.getSigningCertificateHistory();
+                return sha256(arr);
+            }
+            PackageInfo pi = pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES);
+            return sha256(pi.signatures);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static String sha256(android.content.pm.Signature[] arr) {
+        if (arr == null || arr.length == 0) return "";
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] d = md.digest(arr[0].toByteArray());
+            StringBuilder sb = new StringBuilder(d.length * 2);
+            for (byte b : d) {
+                String h = Integer.toHexString(b & 0xFF);
+                if (h.length() == 1) sb.append('0');
+                sb.append(h);
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return "";
+        }
     }
 
     private static Item score(Context ctx, PackageManager pm, PackageInfo pi) {

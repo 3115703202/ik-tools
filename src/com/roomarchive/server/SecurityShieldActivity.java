@@ -13,6 +13,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -44,6 +46,10 @@ public class SecurityShieldActivity extends BaseActivity {
 
     private PrivilegeTier.Info tierInfo;
     private ApkSelfCheck.Result selfResult;
+    /** 审计按级别过滤：空串=全部。 */
+    private String logFilter = "";
+    /** root 管理器（Magisk / KernelSU / APatch），S1/S2 时给出实据。 */
+    private String rootTool = "";
 
     private volatile boolean scanning = false;
 
@@ -140,12 +146,23 @@ public class SecurityShieldActivity extends BaseActivity {
 
     private void loadTier(boolean force) {
         if (force) PrivilegeTier.invalidate();
-        PrivilegeTier.detectAsync(this, force, info -> runOnUiThread(() -> {
-            if (isFinishing()) return;
-            tierInfo = info;
-            renderTier(info);
-            updateShareReady();
-        }));
+        PrivilegeTier.detectAsync(this, force, info -> {
+            String tool = "";
+            try {
+                if (info != null && info.tier != PrivilegeTier.Tier.S0) {
+                    tool = RootModuleInstaller.toolName(this);
+                }
+            } catch (Throwable ignored) {
+            }
+            final String ft = tool;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                tierInfo = info;
+                rootTool = ft;
+                renderTier(info);
+                updateShareReady();
+            });
+        });
     }
 
     private void renderTier(PrivilegeTier.Info info) {
@@ -200,6 +217,15 @@ public class SecurityShieldActivity extends BaseActivity {
         detail.setLineSpacing(dp(3), 1f);
         detail.setPadding(0, dp(8), 0, 0);
         tierCard.addView(detail);
+
+        if (!rootTool.isEmpty()) {
+            TextView tool = new TextView(this);
+            tool.setText("root 管理器：" + rootTool + "（实测，不是读配置猜的）");
+            tool.setTextSize(11);
+            tool.setTextColor(0xFF22C55E);
+            tool.setPadding(0, dp(6), 0, 0);
+            tierCard.addView(tool);
+        }
     }
 
     // ================================================================ 自检
@@ -456,17 +482,43 @@ public class SecurityShieldActivity extends BaseActivity {
         counts.setPadding(0, dp(10), 0, 0);
         gateCard.addView(counts);
 
-        List<String> log = CommandGate.recent(this, 8);
+        LinearLayout frow = new LinearLayout(this);
+        frow.setOrientation(LinearLayout.HORIZONTAL);
+        frow.setPadding(0, dp(10), 0, 0);
+        final String[][] filters = {{"", "全部"}, {"HIGH", "HIGH"}, {"EXTREME", "EXTREME"}, {"MEDIUM", "MEDIUM"}};
+        for (int i = 0; i < filters.length; i++) {
+            final String key = filters[i][0];
+            boolean on = logFilter.equals(key);
+            TextView chip = UiKit.chip(this, filters[i][1],
+                    on ? Tools.accentColor(this) : 0xFF334155);
+            if (i > 0) {
+                LinearLayout.LayoutParams lp0 = new LinearLayout.LayoutParams(-2, -2);
+                lp0.leftMargin = dp(6);
+                frow.addView(chip, lp0);
+            } else {
+                frow.addView(chip);
+            }
+            chip.setOnClickListener(v -> {
+                logFilter = key;
+                renderGate();
+            });
+        }
+        gateCard.addView(frow);
+
+        List<String> log = CommandGate.recentFiltered(this, logFilter, 8);
         if (log.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("还没有拦截或敏感操作记录。");
+            empty.setText(logFilter.isEmpty() ? "还没有拦截或敏感操作记录。"
+                    : "这个级别最近 " + CommandGate.KEEP_DAYS + " 天没有记录。");
             empty.setTextSize(11);
             empty.setTextColor(Tools.subTextColor(this));
             empty.setPadding(0, dp(6), 0, 0);
             gateCard.addView(empty);
         } else {
             TextView head = new TextView(this);
-            head.setText("最近 " + log.size() + " 条");
+            head.setText("最近 " + log.size() + " 条"
+                    + (logFilter.isEmpty() ? "" : " · " + logFilter)
+                    + "　保留 " + CommandGate.KEEP_DAYS + " 天");
             head.setTextSize(11);
             head.setTextColor(Tools.textColor(this));
             head.setPadding(0, dp(10), 0, dp(4));
@@ -549,13 +601,81 @@ public class SecurityShieldActivity extends BaseActivity {
             gateCard.addView(bn);
         }
 
+        LinearLayout act = new LinearLayout(this);
+        act.setOrientation(LinearLayout.HORIZONTAL);
+        TextView export = UiKit.button(this, "导出审计", false, this::showExport);
+        act.addView(export, new LinearLayout.LayoutParams(0, dp(42), 1));
         TextView clear = UiKit.button(this, "清空审计", false, () -> UiKit.sheet(this, "清空审计",
                 "只清掉展示用的日志，不会改变任何开关状态。",
                 "清空", () -> {
                     CommandGate.clearLog(this);
                     renderGate();
                 }, "取消", null));
-        gateCard.addView(clear, topGap(10, 42));
+        LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(0, dp(42), 1);
+        clp2.leftMargin = dp(10);
+        act.addView(clear, clp2);
+        gateCard.addView(act, topGap(10));
+
+        // ---- 每周静默巡检
+        LinearLayout sweepRow = new LinearLayout(this);
+        sweepRow.setGravity(Gravity.CENTER_VERTICAL);
+        sweepRow.setPadding(0, dp(12), 0, 0);
+        final TextView sweepChip = UiKit.chip(this,
+                "每周巡检 · " + (SecuritySweep.enabled(this) ? "开" : "关"),
+                SecuritySweep.enabled(this) ? 0xFF22C55E : 0xFF334155);
+        sweepChip.setOnClickListener(v -> {
+            boolean next = !SecuritySweep.enabled(this);
+            SecuritySweep.setEnabled(this, next);
+            P2.toast(this, next ? "已开：每 7 天后台扫一次，只有高危才通知" : "已关：不再后台巡检");
+            renderGate();
+        });
+        sweepRow.addView(sweepChip);
+        TextView sweepNote = new TextView(this);
+        sweepNote.setText("上次：" + SecuritySweep.lastText(this) + "　只通知高风险，不弹窗、不卸载");
+        sweepNote.setTextSize(10);
+        sweepNote.setTextColor(Tools.subTextColor(this));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, -2, 1);
+        slp.leftMargin = dp(8);
+        sweepRow.addView(sweepNote, slp);
+        TextView sweepNow = UiKit.chip(this, "立即巡检", Tools.accentColor(this));
+        sweepNow.setOnClickListener(v -> {
+            SecuritySweep.runNow(this, false);
+            P2.toast(this, "已在后台巡检，跑完回这一页看结果");
+            DiagLog.mark("安全中心", "sweep-now", "manual");
+        });
+        sweepRow.addView(sweepNow);
+        gateCard.addView(sweepRow);
+    }
+
+    private void showExport() {
+        final String text = CommandGate.exportText(this);
+        int lines = text.split("\n").length;
+        UiKit.sheet(this, "导出审计",
+                "共 " + lines + " 行，保留最近 " + CommandGate.KEEP_DAYS + " 天。"
+                        + "复制可以直接贴给客服；存文件会落在本应用私有目录，不进相册、不联网。",
+                "存成文件", () -> saveAudit(text), "复制", () -> {
+                    P2.copy(this, "命令网关审计", text);
+                    P2.toast(this, "已复制到剪贴板");
+                });
+    }
+
+    private void saveAudit(String text) {
+        try {
+            File dir = new File(getExternalFilesDir(null), "audit");
+            if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("建目录失败");
+            File f = new File(dir, "ik-audit-"
+                    + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.CHINA).format(new Date()) + ".txt");
+            FileOutputStream fos = new FileOutputStream(f);
+            try {
+                fos.write(text.getBytes("UTF-8"));
+            } finally {
+                fos.close();
+            }
+            P2.toast(this, "已保存：" + f.getAbsolutePath());
+            DiagLog.mark("安全中心", "audit-export", f.getAbsolutePath());
+        } catch (Throwable t) {
+            P2.toast(this, "保存失败：" + P0.errorText(t));
+        }
     }
 
     // ================================================================ 风险评分

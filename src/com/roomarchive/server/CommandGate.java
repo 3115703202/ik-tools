@@ -50,6 +50,8 @@ public final class CommandGate {
 
     private static final String PREF = "ik_cmd_gate";
     private static final int MAX_LOG = 300;
+    /** 审计只保留最近 7 天，超窗的行在写入时滚掉，避免 SharedPreferences 越用越大。 */
+    public static final int KEEP_DAYS = 7;
     private static final Object LOCK = new Object();
     /** kind -> 放行失效时刻。只放内存：进程被杀即失效，不留长期后门。 */
     private static final java.util.Map<String, Long> ONCE = new java.util.HashMap<>();
@@ -91,7 +93,7 @@ public final class CommandGate {
             base = new Verdict(Risk.MEDIUM, "PARSE_FAIL", "命令解析失败，按中风险处理", "", "", "", true, "");
         }
         boolean allow = decide(ctx, base);
-        String deny = allow ? "" : denyText(base);
+        String deny = allow ? "" : (I18n.isEn(ctx) ? denyTextEn(base) : denyText(base));
         Verdict v = new Verdict(base.risk, base.kind, base.reason, base.target, base.effect, base.recover,
                 allow, deny);
         record(ctx, v, channel, allow, cmd);
@@ -104,11 +106,6 @@ public final class CommandGate {
             Verdict v = check(ctx, cmd, channel);
             if (v.allowed) return null;
             noteBlocked(ctx, v, cmd);
-            if (ctx != null && I18n.isEn(ctx)) {
-                return "Blocked by the IK command gateway (" + v.risk + ", " + v.kind + "). "
-                        + "Destructive operations stay refused unless enabled in Security Center → Command gateway; "
-                        + "commands touching IK itself are always refused.";
-            }
             return v.denyText;
         } catch (Throwable t) {
             return null;
@@ -329,6 +326,27 @@ public final class CommandGate {
         return sb.toString();
     }
 
+    /** 英文拦截说明：effect / recover 在分类表里是中文，这里按等级给等价的英文后果描述。 */
+    private static String denyTextEn(Verdict v) {
+        StringBuilder sb = new StringBuilder("IK command gateway blocked this: ")
+                .append(v.risk).append(" · ").append(v.kind).append('.');
+        if (v.risk == Risk.EXTREME) {
+            sb.append("\nImpact: destructive — can brick the device or break its boot.");
+            sb.append("\nRecovery: usually needs a factory image or a full reflash.");
+            if ("SHIELD_SELF".equals(v.kind)) {
+                sb.append("\nThis one touches IK itself, so it stays refused — no once-only permit exists for it.");
+            } else {
+                sb.append("\nNext: enable \"Allow destructive\" in Security Center → Command gateway, "
+                        + "or allow this kind once (15 min) from the blocked box.");
+            }
+        } else {
+            sb.append("\nImpact: changes system or app state; usually reversible.");
+            sb.append("\nNext: turn off Strict mode, or allow this kind once (15 min) "
+                    + "from the blocked box in Security Center.");
+        }
+        return sb.toString();
+    }
+
     // ---------------------------------------------------------------- 审计
 
     private static void record(Context ctx, Verdict v, String channel, boolean ok, String cmd) {
@@ -446,9 +464,12 @@ public final class CommandGate {
                 String old = sp.getString("log", "");
                 String[] arr = old.isEmpty() ? new String[0] : old.split("\n");
                 StringBuilder sb = new StringBuilder(line).append('\n');
+                long cutoff = System.currentTimeMillis() - KEEP_DAYS * 86400000L;
                 int keep = Math.min(arr.length, MAX_LOG - 1);
                 for (int i = 0; i < keep; i++) {
                     if (arr[i].isEmpty()) continue;
+                    long ts = parseMillis(arr[i]);
+                    if (ts > 0 && ts < cutoff) continue; // 超出保留窗口，滚掉
                     sb.append(arr[i]).append('\n');
                 }
                 sp.edit().putString("log", sb.toString()).apply();
@@ -472,6 +493,59 @@ public final class CommandGate {
         } catch (Throwable ignored) {
         }
         return out;
+    }
+
+    /** 解析审计行开头的 “MM-dd HH:mm:ss”；跨年按「比现在晚一天以上就是去年」处理。 */
+    private static long parseMillis(String line) {
+        try {
+            String head = line.length() > 14 ? line.substring(0, 14) : line;
+            SimpleDateFormat f = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.CHINA);
+            f.setLenient(true);
+            Date dt = f.parse(head);
+            if (dt == null) return 0L;
+            java.util.Calendar now = java.util.Calendar.getInstance();
+            java.util.Calendar c = java.util.Calendar.getInstance();
+            c.setTime(dt);
+            c.set(java.util.Calendar.YEAR, now.get(java.util.Calendar.YEAR));
+            if (c.getTimeInMillis() > now.getTimeInMillis() + 86400000L) {
+                c.add(java.util.Calendar.YEAR, -1);
+            }
+            return c.getTimeInMillis();
+        } catch (Throwable t) {
+            return 0L;
+        }
+    }
+
+    /** 按级别取：risk 为空或 null 表示不过滤。 */
+    public static List<String> recentFiltered(Context ctx, String risk, int n) {
+        List<String> out = new ArrayList<>();
+        boolean all = risk == null || risk.isEmpty();
+        for (String s : recent(ctx, MAX_LOG)) {
+            if (!all && !s.contains("| " + risk + " |")) continue;
+            out.add(s);
+            if (out.size() >= n) break;
+        }
+        return out;
+    }
+
+    /** 导出全部审计：带表头，方便直接贴给客服或自己存档。 */
+    public static String exportText(Context ctx) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("IK 工具箱 · 命令网关审计\n");
+        sb.append("导出时间：").append(new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
+                .format(new Date())).append('\n');
+        sb.append("保留窗口：最近 ").append(KEEP_DAYS).append(" 天 · 上限 ").append(MAX_LOG).append(" 条\n");
+        sb.append("严格模式：").append(strict(ctx) ? "开" : "关")
+                .append(" · 毁灭级：").append(allowExtreme(ctx) ? "允许" : "禁止").append('\n');
+        sb.append("计数：HIGH ").append(count(ctx, "HIGH"))
+                .append(" · EXTREME ").append(count(ctx, "EXTREME"))
+                .append(" · MEDIUM ").append(count(ctx, "MEDIUM")).append('\n');
+        sb.append("----\n");
+        for (String s : recent(ctx, MAX_LOG)) sb.append(s).append('\n');
+        if (count(ctx, "HIGH") + count(ctx, "EXTREME") + count(ctx, "MEDIUM") == 0) {
+            sb.append("（暂无记录）\n");
+        }
+        return sb.toString();
     }
 
     public static int count(Context ctx, String risk) {
