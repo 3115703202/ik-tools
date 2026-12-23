@@ -518,14 +518,29 @@ public final class CommandGate {
 
     /** 按级别取：risk 为空或 null 表示不过滤。 */
     public static List<String> recentFiltered(Context ctx, String risk, int n) {
+        return recentFiltered(ctx, risk, "", n);
+    }
+
+    /**
+     * 按级别 + 关键词取（5.5.154）：risk 空 = 全部级别；query 空 = 不过滤文本。
+     * 关键词按整行小写包含匹配，包名、命令、通道都能搜到。
+     */
+    public static List<String> recentFiltered(Context ctx, String risk, String query, int n) {
         List<String> out = new ArrayList<>();
         boolean all = risk == null || risk.isEmpty();
+        String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         for (String s : recent(ctx, MAX_LOG)) {
             if (!all && !s.contains("| " + risk + " |")) continue;
+            if (!q.isEmpty() && !s.toLowerCase(Locale.ROOT).contains(q)) continue;
             out.add(s);
             if (out.size() >= n) break;
         }
         return out;
+    }
+
+    /** 供页面显示「共 N 条」用，不受展示条数限制，最多数到上限。 */
+    public static int countFiltered(Context ctx, String risk, String query) {
+        return recentFiltered(ctx, risk, query, MAX_LOG).size();
     }
 
     /** 导出全部审计：带表头，方便直接贴给客服或自己存档。 */

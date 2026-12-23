@@ -1959,5 +1959,15 @@
  "root 管理器：": "Root manager: ",
  "（实测，不是读配置猜的）": " (probed, not guessed from config)",
  "与另一个已装应用同名": "Same name as another installed app",
- "与另一个已装应用同一签名": "Same signing certificate as another installed app"
+ "与另一个已装应用同一签名": "Same signing certificate as another installed app",
+ "安全巡检": "Security sweep",
+ "每周一次的应用风险巡检结果": "Weekly app-risk sweep result",
+ "有 {n} 个高风险应用": "{n} high-risk apps found",
+ "存到哪里": "Save where",
+ "存到「下载」": "Save to Downloads",
+ "另存到…": "Save elsewhere…",
+ "搜命令关键词，比如包名、mount、pm": "Search command, e.g. package name, mount, pm",
+ "展开全部 {n}": "Show all {n}",
+ "已取消保存": "Save cancelled",
+ "已保存到你选的位置": "Saved to the location you picked"
 }

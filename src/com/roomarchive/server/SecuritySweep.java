@@ -86,9 +86,9 @@ public final class SecuritySweep {
                     (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel(CHANNEL, "安全巡检",
-                        NotificationManager.IMPORTANCE_DEFAULT);
-                ch.setDescription("每周一次的应用风险巡检结果");
+                NotificationChannel ch = new NotificationChannel(CHANNEL,
+                        I18n.t(c, "安全巡检"), NotificationManager.IMPORTANCE_DEFAULT);
+                ch.setDescription(I18n.t(c, "每周一次的应用风险巡检结果"));
                 nm.createNotificationChannel(ch);
             }
             Intent i = new Intent(c, SecurityShieldActivity.class);
@@ -101,8 +101,10 @@ public final class SecuritySweep {
             Notification.Builder b = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
             b.setSmallIcon(android.R.drawable.stat_sys_warning)
-                    .setContentTitle("有 " + count + " 个高风险应用")
-                    .setContentText("例如：" + sample + "　点开看评分理由，不会自动卸载")
+                    .setContentTitle(I18n.t(c, "有 " + count + " 个高风险应用"))
+                    .setContentText(I18n.isEn(c)
+                            ? "e.g. " + sample + "　tap for reasons; nothing is uninstalled"
+                            : "例如：" + sample + "　点开看评分理由，不会自动卸载")
                     .setAutoCancel(true)
                     .setContentIntent(pi);
             nm.notify(NOTIFY_ID, b.build());

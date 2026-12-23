@@ -1,20 +1,29 @@
 package com.roomarchive.server;
 
+import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -48,6 +57,13 @@ public class SecurityShieldActivity extends BaseActivity {
     private ApkSelfCheck.Result selfResult;
     /** 审计按级别过滤：空串=全部。 */
     private String logFilter = "";
+    /** 审计关键词搜索（5.5.154）：空串=不搜。 */
+    private String logQuery = "";
+    /** 是否展开全部审计（默认只显示最近 8 条）。 */
+    private boolean logShowAll = false;
+    /** 等用户用系统面板选位置的审计文本。 */
+    private String pendingAudit = "";
+    private static final int REQ_AUDIT_SAF = 0x9A31;
     /** root 管理器（Magisk / KernelSU / APatch），S1/S2 时给出实据。 */
     private String rootTool = "";
 
@@ -505,24 +521,85 @@ public class SecurityShieldActivity extends BaseActivity {
         }
         gateCard.addView(frow);
 
-        List<String> log = CommandGate.recentFiltered(this, logFilter, 8);
+        // ---- 搜索行（5.5.154）：回车或点放大镜生效，避免每敲一个字就重建整页
+        LinearLayout srow = new LinearLayout(this);
+        srow.setGravity(Gravity.CENTER_VERTICAL);
+        srow.setPadding(0, dp(10), 0, 0);
+        final EditText search = new EditText(this);
+        search.setSingleLine(true);
+        search.setHint("搜命令关键词，比如包名、mount、pm");
+        search.setText(logQuery);
+        search.setTextSize(11);
+        search.setHintTextColor(Tools.subTextColor(this));
+        search.setTextColor(Tools.textColor(this));
+        search.setBackground(Tools.tintPill(this, 0xFF1E293B, 16));
+        search.setPadding(dp(12), dp(6), dp(12), dp(6));
+        search.setInputType(InputType.TYPE_CLASS_TEXT);
+        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        search.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH
+                    || (event != null && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER)) {
+                logQuery = search.getText().toString().trim();
+                logShowAll = !logQuery.isEmpty();
+                renderGate();
+                return true;
+            }
+            return false;
+        });
+        srow.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
+        if (!logQuery.isEmpty()) {
+            TextView reset = UiKit.chip(this, "清空搜索", 0xFF334155);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, -2);
+            rlp.leftMargin = dp(8);
+            reset.setOnClickListener(v -> {
+                logQuery = "";
+                renderGate();
+            });
+            srow.addView(reset, rlp);
+        }
+        gateCard.addView(srow);
+
+        final int limit = logShowAll ? 60 : 8;
+        List<String> log = CommandGate.recentFiltered(this, logFilter, logQuery, limit);
+        final int hitTotal = CommandGate.countFiltered(this, logFilter, logQuery);
         if (log.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText(logFilter.isEmpty() ? "还没有拦截或敏感操作记录。"
-                    : "这个级别最近 " + CommandGate.KEEP_DAYS + " 天没有记录。");
+            empty.setText(logQuery.isEmpty()
+                    ? (logFilter.isEmpty() ? "还没有拦截或敏感操作记录。"
+                        : "这个级别最近 " + CommandGate.KEEP_DAYS + " 天没有记录。")
+                    : "没有包含「" + logQuery + "」的记录。");
             empty.setTextSize(11);
             empty.setTextColor(Tools.subTextColor(this));
             empty.setPadding(0, dp(6), 0, 0);
             gateCard.addView(empty);
         } else {
+            LinearLayout hrow = new LinearLayout(this);
+            hrow.setGravity(Gravity.CENTER_VERTICAL);
+            hrow.setPadding(0, dp(10), 0, dp(4));
             TextView head = new TextView(this);
-            head.setText("最近 " + log.size() + " 条"
+            head.setText("显示 " + log.size() + " / 共 " + hitTotal + " 条"
                     + (logFilter.isEmpty() ? "" : " · " + logFilter)
+                    + (logQuery.isEmpty() ? "" : " · 搜「" + logQuery + "」")
                     + "　保留 " + CommandGate.KEEP_DAYS + " 天");
             head.setTextSize(11);
             head.setTextColor(Tools.textColor(this));
-            head.setPadding(0, dp(10), 0, dp(4));
-            gateCard.addView(head);
+            hrow.addView(head, new LinearLayout.LayoutParams(0, -2, 1));
+            if (hitTotal > limit) {
+                TextView more = UiKit.chip(this, "展开全部 " + Math.min(hitTotal, 60), Tools.accentColor(this));
+                more.setOnClickListener(v -> {
+                    logShowAll = true;
+                    renderGate();
+                });
+                hrow.addView(more);
+            } else if (logShowAll && hitTotal > 8) {
+                TextView less = UiKit.chip(this, "收起", 0xFF334155);
+                less.setOnClickListener(v -> {
+                    logShowAll = false;
+                    renderGate();
+                });
+                hrow.addView(less);
+            }
+            gateCard.addView(hrow);
             for (String line : log) {
                 TextView t = new TextView(this);
                 t.setText(line);
@@ -652,27 +729,102 @@ public class SecurityShieldActivity extends BaseActivity {
         int lines = text.split("\n").length;
         UiKit.sheet(this, "导出审计",
                 "共 " + lines + " 行，保留最近 " + CommandGate.KEEP_DAYS + " 天。"
-                        + "复制可以直接贴给客服；存文件会落在本应用私有目录，不进相册、不联网。",
-                "存成文件", () -> saveAudit(text), "复制", () -> {
+                        + "复制可以直接贴给别人；存成文件可以存到「下载」，文件管理器和电脑连 USB 都能直接看到。",
+                "复制", () -> {
                     P2.copy(this, "命令网关审计", text);
                     P2.toast(this, "已复制到剪贴板");
-                });
+                },
+                "存成文件", () -> chooseWhere(text));
     }
 
-    private void saveAudit(String text) {
+    /** 5.5.154：私有目录在 Android 11+ 用系统文件管理器基本进不去，改成存公共「下载」或让用户自己选。 */
+    private void chooseWhere(final String text) {
+        UiKit.sheet(this, "存到哪里",
+                "「下载/IK」：文件管理器、电脑连 USB 都能直接看到。"
+                        + "另存到：自己挑任意位置（网盘、U 盘、社交软件都能收）。",
+                "存到「下载」", () -> saveAuditPublic(text),
+                "另存到…", () -> saveAuditSaf(text));
+    }
+
+    private String auditName() {
+        return "ik-audit-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.CHINA)
+                .format(new Date()) + ".txt";
+    }
+
+    /** 存公共下载目录：API29+ 走 MediaStore（不需要存储权限）；更低版本写 Download/IK，失败自动转「另存到…」。 */
+    private void saveAuditPublic(String text) {
+        final String name = auditName();
         try {
-            File dir = new File(getExternalFilesDir(null), "audit");
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                cv.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                cv.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/IK");
+                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                if (uri == null) throw new java.io.IOException("系统没有给出写入位置");
+                OutputStream os = getContentResolver().openOutputStream(uri);
+                if (os == null) throw new java.io.IOException("打不开写入流");
+                try {
+                    os.write(text.getBytes("UTF-8"));
+                } finally {
+                    os.close();
+                }
+                P2.toast(this, "已存到「下载/IK/" + name + "」，文件管理器能看到");
+                DiagLog.mark("安全中心", "audit-export", "MediaStore:" + uri);
+                return;
+            }
+            File dir = new File(Environment.getExternalStoragePublicDirectory(
+                    Environment.DIRECTORY_DOWNLOADS), "IK");
             if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("建目录失败");
-            File f = new File(dir, "ik-audit-"
-                    + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.CHINA).format(new Date()) + ".txt");
+            File f = new File(dir, name);
             FileOutputStream fos = new FileOutputStream(f);
             try {
                 fos.write(text.getBytes("UTF-8"));
             } finally {
                 fos.close();
             }
-            P2.toast(this, "已保存：" + f.getAbsolutePath());
+            P2.toast(this, "已存到 " + f.getAbsolutePath());
             DiagLog.mark("安全中心", "audit-export", f.getAbsolutePath());
+        } catch (Throwable t) {
+            P2.toast(this, "存到「下载」失败：" + P0.errorText(t) + "，改用自己选位置");
+            saveAuditSaf(text);
+        }
+    }
+
+    /** 系统「另存为」面板（SAF），任何版本都不需要权限。 */
+    private void saveAuditSaf(String text) {
+        pendingAudit = text == null ? "" : text;
+        try {
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TITLE, auditName());
+            startActivityForResult(i, REQ_AUDIT_SAF);
+        } catch (Throwable t) {
+            pendingAudit = "";
+            P2.toast(this, "打不开保存面板：" + P0.errorText(t));
+        }
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_AUDIT_SAF) return;
+        final String text = pendingAudit == null ? "" : pendingAudit;
+        pendingAudit = "";
+        if (res != RESULT_OK || data == null || data.getData() == null) {
+            P2.toast(this, "已取消保存");
+            return;
+        }
+        try {
+            OutputStream os = getContentResolver().openOutputStream(data.getData());
+            if (os == null) throw new java.io.IOException("打不开目标文件");
+            try {
+                os.write(text.getBytes("UTF-8"));
+            } finally {
+                os.close();
+            }
+            P2.toast(this, "已保存到你选的位置");
+            DiagLog.mark("安全中心", "audit-saf", data.getData().toString());
         } catch (Throwable t) {
             P2.toast(this, "保存失败：" + P0.errorText(t));
         }
