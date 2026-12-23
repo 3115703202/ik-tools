@@ -372,6 +372,14 @@ public class BrowserActivity extends BaseActivity {
         s.setAllowFileAccessFromFileURLs(false);
         s.setAllowUniversalAccessFromFileURLs(false);
         s.setDomStorageEnabled(true);
+        // 5.5.155：后台页面不需要这些能力，一律关掉，缩小攻击面
+        s.setDatabaseEnabled(false);
+        s.setSaveFormData(false);
+        s.setGeolocationEnabled(false);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        if (Build.VERSION.SDK_INT >= 21) {
+            s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        }
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setBuiltInZoomControls(true);
@@ -614,6 +622,17 @@ public class BrowserActivity extends BaseActivity {
     private void recoverCrashedTab(WebView dead, String url) {
         int idx = tabs.indexOf(dead);
         if (idx < 0) return;
+        if (url != null && url.startsWith(PanelLoader.BASE_URL)) {
+            // 本地工具页没有真实资源，恢复只能重新解密
+            try { pageContainer.removeView(dead); } catch (Throwable ignored) {}
+            try { dead.destroy(); } catch (Throwable ignored) {}
+            if (idx < tabs.size()) tabs.remove(idx);
+            if (idx < chips.size()) { Button c = chips.remove(idx); tabBar.removeView(c); }
+            if (tabs.isEmpty()) currentTab = 0; else currentTab = Math.min(currentTab, tabs.size() - 1);
+            openAdminTab();
+            P0.action("浏览器", "恢复本地工具页", "reload");
+            return;
+        }
         String title = dead.getTitle() == null ? "恢复页" : dead.getTitle();
         try { pageContainer.removeView(dead); } catch (Throwable ignored) {}
         try { dead.destroy(); } catch (Throwable ignored) {}
@@ -707,6 +726,8 @@ public class BrowserActivity extends BaseActivity {
         WebView wv = tabs.get(idx);
         final String undoUrl = wv.getUrl();
         final String undoTitle = wv.getTitle() == null ? "标签" : wv.getTitle();
+        // 5.5.155：关掉本地工具页就把解密出来的明文从内存里擦掉，别留着等别人 dump
+        if ("admin".equals(wv.getTag())) PanelLoader.clear();
         pageContainer.removeView(wv);
         wv.destroy();
         tabs.remove(idx);
@@ -722,7 +743,11 @@ public class BrowserActivity extends BaseActivity {
         }
         updateTabTitles();
         if (undoUrl != null) {
-            Tools.snackbar(this, "已关闭：" + undoTitle, "撤销", () -> openTab(undoUrl, undoTitle));
+            Tools.snackbar(this, "已关闭：" + undoTitle, "撤销", () -> {
+                // 本地工具页的源码只在内存里，撤销要重新解密打开，直接 loadUrl 会白屏
+                if (undoUrl.startsWith(PanelLoader.BASE_URL)) openAdminTab();
+                else openTab(undoUrl, undoTitle);
+            });
         }
     }
 

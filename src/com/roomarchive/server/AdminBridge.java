@@ -46,6 +46,76 @@ public class AdminBridge {
         return ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("pwd", DEF_PWD);
     }
 
+    /**
+     * 5.5.155：密码不再以明文数字躺在 SharedPreferences 里。
+     * 存法改成 PBKDF2（随机 16 字节盐 + 12 万次迭代 + SHA-256，低版本回退 SHA-1），
+     * 字段 pwd_h = "迭代次数:盐hex:摘要hex"。root 拿到 prefs 也只是一段哈希。
+     * 老用户第一次登录成功时自动迁移，原来的明文 pwd 字段随即删掉。
+     */
+    private static final int PBKDF2_ITER = 120_000;
+
+    private static String pbkdf2(String pwd, byte[] salt, int iter) {
+        try {
+            javax.crypto.SecretKeyFactory f;
+            try {
+                f = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            } catch (Throwable t) {
+                f = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1");
+            }
+            javax.crypto.spec.PBEKeySpec spec = new javax.crypto.spec.PBEKeySpec(
+                    pwd.toCharArray(), salt, iter, 256);
+            byte[] raw = f.generateSecret(spec).getEncoded();
+            spec.clearPassword();
+            return hex(raw);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static String hex(byte[] b) {
+        StringBuilder sb = new StringBuilder(b.length * 2);
+        for (byte x : b) sb.append(Character.forDigit((x >> 4) & 0xf, 16)).append(Character.forDigit(x & 0xf, 16));
+        return sb.toString();
+    }
+
+    private static byte[] unhex(String s) {
+        if (s == null) return new byte[0];
+        int n = s.length() / 2;
+        byte[] out = new byte[n];
+        for (int i = 0; i < n; i++) {
+            out[i] = (byte) Integer.parseInt(s.substring(i * 2, i * 2 + 2), 16);
+        }
+        return out;
+    }
+
+    /** 把新密码写成哈希；同时删掉旧的明文字段。 */
+    private void storePwd(android.content.SharedPreferences.Editor e, String pwd) {
+        byte[] salt = new byte[16];
+        new java.security.SecureRandom().nextBytes(salt);
+        e.putString("pwd_h", PBKDF2_ITER + ":" + hex(salt) + ":" + pbkdf2(pwd, salt, PBKDF2_ITER))
+                .remove("pwd");
+    }
+
+    /** 是否已经迁移成哈希存法。 */
+    private boolean hasHash(java.util.Map<String, ?> all) {
+        Object h = all == null ? null : all.get("pwd_h");
+        return h instanceof String && ((String) h).split(":").length == 3;
+    }
+
+    /** 比对：新格式走 PBKDF2，老格式（明文数字）先直比，成功后由调用方迁移。 */
+    private boolean matches(String clean) {
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        String h = sp.getString("pwd_h", "");
+        if (h != null && h.split(":").length == 3) {
+            String[] p = h.split(":");
+            int iter = PBKDF2_ITER;
+            try { iter = Integer.parseInt(p[0]); } catch (Throwable ignored) {}
+            String calc = pbkdf2(clean, unhex(p[1]), iter);
+            return !calc.isEmpty() && calc.equals(p[2]);
+        }
+        return pwd().equals(clean);
+    }
+
     @JavascriptInterface
     public String lockState() {
         long until = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getLong("lockUntil", 0);
@@ -70,14 +140,28 @@ public class AdminBridge {
     @JavascriptInterface
     public boolean auth(String pwd) {
         String p = pwd == null ? "" : pwd.replaceAll("[^0-9]", "");
+        boolean ok = verify(p);
+        if (ok) audit("后台登录成功");
+        return ok;
+    }
+
+    /**
+     * 5.5.155：密码校验只走这一个入口。
+     * 以前 data(pwd) 自带一条"带对密码就临时放行"的分支，不经过失败计数、也不看 lockUntil，
+     * 等于给暴力猜密码开了个不限速的后门；现在两个入口共用同一套计数与锁定。
+     */
+    private boolean verify(String clean) {
         android.content.SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         if (sp.getLong("lockUntil", 0) > System.currentTimeMillis()) return false;
-        boolean ok = pwd().equals(p);
+        final String v = clean == null ? "" : clean;
+        boolean ok = matches(v);
         if (ok) {
             unlocked = true;
             sessionUntil = System.currentTimeMillis() + SESSION_MS;
-            sp.edit().putInt("fail", 0).remove("lockUntil").apply();
-            audit("后台登录成功");
+            android.content.SharedPreferences.Editor e = sp.edit().putInt("fail", 0).remove("lockUntil");
+            // 老格式（明文数字）登录成功后顺手迁移成哈希，之后明文不再落盘
+            if (!hasHash(sp.getAll())) storePwd(e, v);
+            e.apply();
         } else {
             int fail = sp.getInt("fail", 0) + 1;
             android.content.SharedPreferences.Editor e = sp.edit().putInt("fail", fail);
@@ -120,10 +204,12 @@ public class AdminBridge {
         if (!sessionOk()) return "未登录";
         String o = oldP == null ? "" : oldP.replaceAll("[^0-9]", "");
         String n = newP == null ? "" : newP.replaceAll("[^0-9]", "");
-        if (!pwd().equals(o)) return "原密码不对";
+        if (!matches(o)) return "原密码不对";
         if (n.length() < 6 || n.length() > 12) return "新密码需 6-12 位数字";
-        ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
-                .putString("pwd", n).putInt("fail", 0).remove("lockUntil").apply();
+        android.content.SharedPreferences.Editor ce = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+                .edit().putInt("fail", 0).remove("lockUntil");
+        storePwd(ce, n);
+        ce.apply();
         audit("修改后台密码");
         sessionUntil = System.currentTimeMillis() + SESSION_MS;
         return "ok";
@@ -156,10 +242,8 @@ public class AdminBridge {
     public String data(String pwd) {
         String clean = pwd == null ? "" : pwd.replaceAll("[^0-9]", "");
         if (!sessionOk()) {
-            // 兼容旧版后台：直接带密码取数据时临时放行一次并开新会话
-            if (!pwd().equals(clean)) return "{\"error\":\"unauthorized\"}";
-            unlocked = true;
-            sessionUntil = System.currentTimeMillis() + SESSION_MS;
+            // 兼容旧版后台：直接带密码取数时开新会话，但必须走同一个计数 + 锁定入口
+            if (!verify(clean)) return "{\"error\":\"unauthorized\"}";
             audit("带密码直接取数");
         }
         try {

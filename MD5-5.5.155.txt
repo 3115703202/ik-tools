@@ -1,0 +1,10 @@
+IK 工具箱 5.5.155
+文件名：IK-5.5.155.apk
+大小：40694524 字节
+MD5：d504c2d70da1cf00de3b080ef08fc207
+versionCode：496
+编译：BUILD SUCCESSFUL in 59s
+
+后台加固：密文升 IKP2（GCM AAD 绑定包名+签名指纹）；native 反调试/反注入（frida/gum/gadget/gdb/ida，Xposed 只告警）；密钥常量拆 4 段；明文缓存 60 秒 + 关页擦除 + byte[] 清零；密码改 PBKDF2（12 万次 + 随机盐，旧格式自动迁移）；修 data(pwd) 绕过失败锁定的无限试探漏洞；WebView 关闭数据库/表单/定位/自动播放与混合内容
+assets/ik_panel.bin：32619 字节（IKP2）
+libikguard.so：arm64-v8a 8016 B / armeabi-v7a 7464 B（新增 nativeProbe）
