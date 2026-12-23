@@ -51,7 +51,9 @@ public final class CommandGate {
     private static final String PREF = "ik_cmd_gate";
     private static final int MAX_LOG = 300;
     private static final Object LOCK = new Object();
-    private static final Set<String> ONCE = new HashSet<>();
+    /** kind -> 放行失效时刻。只放内存：进程被杀即失效，不留长期后门。 */
+    private static final java.util.Map<String, Long> ONCE = new java.util.HashMap<>();
+    private static final long ONCE_TTL = 15 * 60_000L;
 
     private static final String[] READONLY = {
             "id", "ls", "cat", "getprop", "setprop", "getenforce", "getenforcing", "ps", "pidof",
@@ -101,6 +103,7 @@ public final class CommandGate {
         try {
             Verdict v = check(ctx, cmd, channel);
             if (v.allowed) return null;
+            noteBlocked(ctx, v, cmd);
             if (ctx != null && I18n.isEn(ctx)) {
                 return "Blocked by the IK command gateway (" + v.risk + ", " + v.kind + "). "
                         + "Destructive operations stay refused unless enabled in Security Center → Command gateway; "
@@ -113,14 +116,18 @@ public final class CommandGate {
     }
 
     /** 受信操作的一次性放行令牌：调用方=用户已经在页面上点过确认。 */
+    /** 放行一次：15 分钟内有效，用掉即失效。 */
     public static void grantOnce(String kind) {
         if (kind == null) return;
-        synchronized (LOCK) { ONCE.add(kind); }
+        synchronized (LOCK) { ONCE.put(kind, System.currentTimeMillis() + ONCE_TTL); }
     }
 
     static boolean consumeOnce(String kind) {
         if (kind == null) return false;
-        synchronized (LOCK) { return ONCE.remove(kind); }
+        synchronized (LOCK) {
+            Long until = ONCE.remove(kind);
+            return until != null && System.currentTimeMillis() <= until;
+        }
     }
 
     // ---------------------------------------------------------------- 分级
@@ -292,15 +299,21 @@ public final class CommandGate {
     // ---------------------------------------------------------------- 策略
 
     private static boolean decide(Context ctx, Verdict v) {
+        boolean base;
         switch (v.risk) {
             case EXTREME:
+                // 动 IK 自己：没有例外，一次性令牌也不认
                 if ("SHIELD_SELF".equals(v.kind)) return false;
-                return allowExtreme(ctx);
+                base = allowExtreme(ctx);
+                break;
             case HIGH:
-                return !strict(ctx);
+                base = !strict(ctx);
+                break;
             default:
                 return true;
         }
+        if (!base && consumeOnce(v.kind)) return true; // 用户刚在安全中心点过「放行一次」
+        return base;
     }
 
     private static String denyText(Verdict v) {
@@ -308,8 +321,11 @@ public final class CommandGate {
         sb.append(v.reason.isEmpty() ? "高风险命令" : v.reason);
         if (!v.effect.isEmpty()) sb.append("\n影响：").append(v.effect);
         if (!v.recover.isEmpty()) sb.append("\n恢复：").append(v.recover);
-        if (v.risk == Risk.EXTREME) sb.append("\n如确实需要，请到「安全中心 → 命令网关」里开启毁灭级命令再执行。");
-        else sb.append("\n如需执行，请关闭「严格模式」。");
+        if (v.risk == Risk.EXTREME) {
+            sb.append("\n如确实需要，到「安全中心 → 命令网关」可对这一类操作放行一次（仍会留审计）。");
+        } else {
+            sb.append("\n如需执行，可关「严格模式」，或在安全中心对这一类操作放行一次。");
+        }
         return sb.toString();
     }
 
@@ -323,6 +339,96 @@ public final class CommandGate {
                 + " | " + (ok ? "放行" : "拦截")
                 + " | " + clip(cmd, 110)
                 + (v.reason.isEmpty() ? "" : " | " + v.reason));
+    }
+
+    // ---------------------------------------------------------------- 阻断箱
+
+    private static final String KEY_BLOCKED = "blocked";
+
+    private static void noteBlocked(Context ctx, Verdict v, String cmd) {
+        if (ctx == null) return;
+        try {
+            synchronized (LOCK) {
+                SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                String old = sp.getString(KEY_BLOCKED, "");
+                String line = v.kind + "\u0001" + v.risk + "\u0001" + clip(cmd, 120) + "\u0001"
+                        + new SimpleDateFormat("MM-dd HH:mm:ss", Locale.CHINA).format(new Date());
+                StringBuilder sb = new StringBuilder(line).append('\n');
+                int n = 0;
+                for (String s2 : old.split("\n")) {
+                    if (s2.trim().isEmpty()) continue;
+                    if (++n > 8) break;
+                    sb.append(s2).append('\n');
+                }
+                sp.edit().putString(KEY_BLOCKED, sb.toString()).apply();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 最近被拦的命令：每项 {kind, risk, cmd, time}。 */
+    public static List<String[]> blocked(Context ctx) {
+        List<String[]> out = new ArrayList<>();
+        if (ctx == null) return out;
+        try {
+            String all = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_BLOCKED, "");
+            for (String line : all.split("\n")) {
+                if (line.trim().isEmpty()) continue;
+                String[] f = line.split("\u0001");
+                if (f.length >= 4) out.add(new String[]{f[0], f[1], f[2], f[3]});
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    /** 放行一次后把这一条从阻断箱撤掉，避免用户重复点。 */
+    public static void dropBlocked(Context ctx, String kind, String cmd) {
+        if (ctx == null) return;
+        try {
+            synchronized (LOCK) {
+                SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                String all = sp.getString(KEY_BLOCKED, "");
+                StringBuilder sb = new StringBuilder();
+                boolean removed = false;
+                for (String line : all.split("\n")) {
+                    if (line.trim().isEmpty()) continue;
+                    String[] f = line.split("\u0001");
+                    if (!removed && f.length >= 3
+                            && f[0].equals(kind == null ? "" : kind)
+                            && f[2].equals(cmd == null ? "" : cmd)) {
+                        removed = true;
+                        continue;
+                    }
+                    sb.append(line).append('\n');
+                }
+                sp.edit().putString(KEY_BLOCKED, sb.toString()).apply();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void clearBlocked(Context ctx) {
+        if (ctx == null) return;
+        try {
+            ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+                    .remove(KEY_BLOCKED).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 把 String[] 命令拼回一条，sh -c 只取脚本本体，供网关判级。 */
+    public static String joinArgs(String[] args) {
+        if (args == null || args.length == 0) return "";
+        if (args.length >= 3 && ("sh".equals(args[0]) || "bash".equals(args[0])) && "-c".equals(args[1])) {
+            return args[2];
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < args.length; i++) {
+            if (i > 0) sb.append(' ');
+            sb.append(args[i]);
+        }
+        return sb.toString();
     }
 
     /** 受信操作（模块安装、模块卸载）：跳过判定但照样留一条，别让审计出现黑洞。 */

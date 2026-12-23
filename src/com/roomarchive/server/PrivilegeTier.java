@@ -82,10 +82,39 @@ public final class PrivilegeTier {
         }
     }
 
+    /** 30 秒缓存：进页面不必每次都跑 su 探测；语言切换会让缓存失效。 */
+    private static Info CACHE;
+    private static long CACHE_AT;
+    private static boolean CACHE_EN;
+    private static final long TTL = 30_000L;
+
     private PrivilegeTier() {}
 
-    /** 主线程也能调：root 结果走 WirelessDebugHelper 的缓存，Shizuku 状态是内存判断。 */
+    /** 主线程也能调：命中缓存直接返回，未命中才真正探测。 */
     public static Info detect(Context ctx) {
+        boolean en = ctx != null && I18n.isEn(ctx);
+        synchronized (PrivilegeTier.class) {
+            if (CACHE != null && CACHE_EN == en && System.currentTimeMillis() - CACHE_AT < TTL) {
+                return CACHE;
+            }
+        }
+        Info info = detectFresh(ctx);
+        synchronized (PrivilegeTier.class) {
+            CACHE = info;
+            CACHE_AT = System.currentTimeMillis();
+            CACHE_EN = en;
+        }
+        return info;
+    }
+
+    public static void invalidate() {
+        synchronized (PrivilegeTier.class) {
+            CACHE = null;
+            CACHE_AT = 0L;
+        }
+    }
+
+    public static Info detectFresh(Context ctx) {
         boolean root = false;
         String mgr = "";
         try {
@@ -153,11 +182,12 @@ public final class PrivilegeTier {
         return new Info(tier, root, shizuku, module, mgr, modVer, tierText, promiseText, note);
     }
 
-    /** 后台探测一次，避免首次进页面时 su 探测卡住 UI。 */
-    public static void detectAsync(Context ctx, Callback cb) {
+    /** 后台探测一次，避免首次进页面时 su 探测卡住 UI。force=true 跳过缓存。 */
+    public static void detectAsync(Context ctx, final boolean force, Callback cb) {
         new Thread(() -> {
             Info info;
             try {
+                if (force) invalidate();
                 info = detect(ctx);
             } catch (Throwable t) {
                 info = new Info(Tier.S0, false, false, false, "", "", null, null,
@@ -166,6 +196,10 @@ public final class PrivilegeTier {
             final Info f = info;
             if (cb != null) cb.onResult(f);
         }, "ik-tier").start();
+    }
+
+    public static void detectAsync(Context ctx, Callback cb) {
+        detectAsync(ctx, false, cb);
     }
 
     public interface Callback { void onResult(Info info); }

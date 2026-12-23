@@ -136,8 +136,11 @@ public class SecurityShieldActivity extends BaseActivity {
 
     // ================================================================ 档位
 
-    private void loadTier() {
-        PrivilegeTier.detectAsync(this, info -> runOnUiThread(() -> {
+    private void loadTier() { loadTier(false); }
+
+    private void loadTier(boolean force) {
+        if (force) PrivilegeTier.invalidate();
+        PrivilegeTier.detectAsync(this, force, info -> runOnUiThread(() -> {
             if (isFinishing()) return;
             tierInfo = info;
             renderTier(info);
@@ -158,7 +161,7 @@ public class SecurityShieldActivity extends BaseActivity {
         TextView re = UiKit.chip(this, "重新检测", Tools.accentColor(this));
         re.setOnClickListener(v -> {
             P2.toast(this, "正在检测 root / Shizuku / 模块…");
-            loadTier();
+            loadTier(true);
         });
         top.addView(re);
         tierCard.addView(top);
@@ -478,6 +481,72 @@ public class SecurityShieldActivity extends BaseActivity {
                 t.setPadding(dp(2), dp(3), dp(2), 0);
                 gateCard.addView(t);
             }
+        }
+
+        // ---- 阻断箱：被拦下的命令，可对这一类操作放行一次
+        List<String[]> blocked = CommandGate.blocked(this);
+        if (!blocked.isEmpty()) {
+            TextView bh = new TextView(this);
+            bh.setText("等你决定的拦截 · " + blocked.size() + " 条");
+            bh.setTextSize(11);
+            bh.setTextColor(0xFFF59E0B);
+            bh.setPadding(0, dp(14), 0, dp(4));
+            gateCard.addView(bh);
+
+            for (int i = 0; i < blocked.size() && i < 3; i++) {
+                final String[] b = blocked.get(i);
+                final String kind = b[0];
+                final String risk = b[1];
+                final String cmd = b[2];
+
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.VERTICAL);
+                row.setPadding(dp(10), dp(8), dp(10), dp(8));
+                row.setBackground(Tools.liquidGlassCard(this, 16));
+
+                TextView head = new TextView(this);
+                head.setText(risk + " · " + b[3]);
+                head.setTextSize(10);
+                head.setTextColor(0xFFEF4444);
+                row.addView(head);
+
+                TextView c = new TextView(this);
+                c.setText(cmd);
+                c.setTextSize(11);
+                c.setTextColor(Tools.textColor(this));
+                c.setLineSpacing(dp(2), 1f);
+                c.setPadding(0, dp(3), 0, dp(6));
+                row.addView(c);
+
+                if ("SHIELD_SELF".equals(kind)) {
+                    TextView no = new TextView(this);
+                    no.setText("这条动的是 IK 自己，没有放行选项。");
+                    no.setTextSize(10);
+                    no.setTextColor(Tools.subTextColor(this));
+                    row.addView(no);
+                } else {
+                    TextView once = UiKit.button(this, "这一类操作放行一次", false, () -> UiKit.sheet(this,
+                            I18n.t(this, "放行一次？"),
+                            I18n.t(this, "这一类操作只放行一次，15 分钟内重做那个功能才有效，执行完自动失效，照样写审计。"
+                                    + "具体这条命令不会自动重跑，你需要回去自己再点一次。"),
+                            I18n.t(this, "放行一次"), () -> {
+                                CommandGate.grantOnce(kind);
+                                CommandGate.dropBlocked(this, kind, cmd);
+                                P2.toast(this, I18n.t(this, "已放行一次，回去重做刚才那个操作即可"));
+                                renderGate();
+                            }, I18n.t(this, "算了"), null));
+                    row.addView(once, topGap(4, 38));
+                }
+                gateCard.addView(row, topGap(6));
+            }
+
+            TextView bn = new TextView(this);
+            bn.setText("「放行一次」只放同一类操作、只放一次、15 分钟内有效；动 IK 自身的命令永远没有这个选项。");
+            bn.setTextSize(10);
+            bn.setTextColor(Tools.subTextColor(this));
+            bn.setLineSpacing(dp(2), 1f);
+            bn.setPadding(0, dp(6), 0, 0);
+            gateCard.addView(bn);
         }
 
         TextView clear = UiKit.button(this, "清空审计", false, () -> UiKit.sheet(this, "清空审计",

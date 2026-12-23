@@ -2081,6 +2081,9 @@ public class PlayCommandsActivity extends BaseActivity {
     }
 
     private String execSu(String[] args) throws Exception {
+        // 5.5.152：玩机指令的 su 通道也要过网关，这是最后一条能绕过的口子
+        String block = CommandGate.blockReason(this, CommandGate.joinArgs(args), "playcmd");
+        if (block != null) return block;
         StringBuilder c = new StringBuilder();
         for (String a : args) {
             if (c.length() > 0) c.append(" ");

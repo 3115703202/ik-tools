@@ -576,18 +576,9 @@ public class ShizukuManager {
         return out;
     }
 
-    /** 5.5.151：把命令行拼回一条字符串，交给 CommandGate 判风险；sh -c 只取脚本本体。 */
+    /** 把命令行拼回一条字符串交给 CommandGate 判风险；sh -c 只取脚本本体（实现见 CommandGate.joinArgs）。 */
     private static String joinCmd(String[] args) {
-        if (args == null || args.length == 0) return "";
-        if (args.length >= 3 && ("sh".equals(args[0]) || "bash".equals(args[0])) && "-c".equals(args[1])) {
-            return args[2];
-        }
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < args.length; i++) {
-            if (i > 0) sb.append(' ');
-            sb.append(args[i]);
-        }
-        return sb.toString();
+        return CommandGate.joinArgs(args);
     }
 
     /** 通用 shell 命令执行（Shizuku shell 身份），返回 stdout 摘要；失败返回 null */

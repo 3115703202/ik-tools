@@ -1924,5 +1924,18 @@
  "安装异常": "Install error",
  "已移除安全模块，重启后彻底生效。": "Security module removed; fully gone after a reboot.",
  "移除失败": "Remove failed",
- "移除异常": "Remove error"
+ "移除异常": "Remove error",
+ "等你决定的拦截 · {n} 条": "Blocked, waiting for you · {n}",
+ "这一类操作放行一次": "Allow this kind once",
+ "放行一次？": "Allow once?",
+ "放行一次": "Allow once",
+ "算了": "Cancel",
+ "已放行一次，回去重做刚才那个操作即可": "Allowed once — go back and repeat that action",
+ "这条动的是 IK 自己，没有放行选项。": "This one touches IK itself and can never be allowed.",
+ "「放行一次」只放同一类操作、只放一次；动 IK 自身的命令永远没有这个选项。": "Allow once covers one kind of operation, one time only. Commands that touch IK itself never get this option.",
+ "如确实需要，到「安全中心 → 命令网关」可对这一类操作放行一次（仍会留审计）。": "If you really need it, Security Center → Command gateway can allow this kind of operation once (still audited).",
+ "如需执行，可关「严格模式」，或在安全中心对这一类操作放行一次。": "To run it, turn off Strict mode, or allow this kind of operation once in Security Center.",
+ "IK 安全网关已拦截：": "Blocked by IK command gateway: ",
+ "这一类操作只放行一次，15 分钟内重做那个功能才有效，执行完自动失效，照样写审计。具体这条命令不会自动重跑，你需要回去自己再点一次。": "This kind of operation is allowed once, only for 15 minutes, then the permit expires and the audit entry is still written. The exact command is not re-run — go back and trigger the feature yourself.",
+ "「放行一次」只放同一类操作、只放一次、15 分钟内有效；动 IK 自身的命令永远没有这个选项。": "Allow once covers one kind of operation, one time, within 15 minutes. Commands that touch IK itself never get this option."
 }
