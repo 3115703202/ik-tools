@@ -141,6 +141,20 @@ public class AdminBridge {
         return sb.toString();
     }
 
+    /** 是否含有会被 norm() 丢掉的字符（全角数字/字母不算，它们会被正常转成半角）。 */
+    private static boolean hasIllegal(String v) {
+        if (v == null) return false;
+        for (int i = 0; i < v.length(); i++) {
+            char c = v.charAt(i);
+            if (c >= '\uFF10' && c <= '\uFF19') continue;
+            if (c >= '\uFF21' && c <= '\uFF3A') continue;
+            if (c >= '\uFF41' && c <= '\uFF5A') continue;
+            if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) continue;
+            return true;
+        }
+        return false;
+    }
+
     /**
      * 5.5.159：失败计数与锁定时间原来只存 SharedPreferences，清一下 prefs 就能绕过锁定无限试密码。
      * 现在同时写一份到私有目录的 lock.st，读的时候两边取最严（大的那个），清掉任意一份都不生效。
@@ -408,7 +422,24 @@ public class AdminBridge {
 
     /** 「我的」页面口令框用：只验密码，不建立会话（后台页自己要再验一次）。 */
     public static boolean verifyPassword(Context c, String pwd) {
-        return new AdminBridge(c, null).auth(pwd);
+        // 5.5.177：这里原来直接调 auth()，验对就把全局会话建起来了 ——
+        // 于是「我的」页只是试了下密码、随后点了取消（根本没进后台），后台会话却还挂着 12 分钟，
+        // 这段时间里后台标签里的任何脚本都能调 data()。现在只做校验，验完把会话状态原样还回去：
+        // 原来没有会话，验完也没有；原来已经有会话（人在后台里），不会被这条路径顺手清掉。
+        boolean wasUnlocked = unlocked;
+        long wasUntil = sessionUntil, wasStart = sessionStart;
+        boolean ok;
+        try {
+            ok = new AdminBridge(c, null).verify(norm(pwd));
+        } finally {
+            unlocked = wasUnlocked;
+            sessionUntil = wasUntil;
+            sessionStart = wasStart;
+        }
+        if (ok) {
+            try { new AdminBridge(c, null).audit("开发者入口校验通过（未建立会话）"); } catch (Throwable ignored) {}
+        }
+        return ok;
     }
 
     /** 会话是否还有效；过期就地锁掉。所有敏感接口都先过这一关。 */
@@ -427,10 +458,14 @@ public class AdminBridge {
         if (!unlocked) return false;
         long now = System.currentTimeMillis();
         if (now > sessionUntil) {
-            unlocked = false;
-            sessionUntil = 0;
-            sessionStart = 0;
-            audit("会话超时自动上锁");
+            // 5.5.177：这里原来把 sessionUntil 清成 0，而前台巡检（barTick / onResume）判断“曾经有过会话、
+            // 现在已经过期”靠的就是 sessionUntil>0 && 超时——一清就再也看不见，只剩页面自己下一次敲桥才发现。
+            // 现在保留 until 作为“过期但未显式上锁”的痕迹，只关 unlocked；显式上锁（lockNow/invalidate）才清零。
+            if (unlocked) {
+                unlocked = false;
+                sessionStart = 0;
+                audit("会话超时自动上锁");
+            }
             return false;
         }
         long len = sessionLen();
@@ -688,6 +723,7 @@ public class AdminBridge {
 
     /** 5.5.168：给原生自检弹窗用的复制（不需要会话，内容本来就不含密钥）。 */
     public static void copyText(Context c, String t) {
+        clipDirty = true;   // 5.5.177：诊断文本也进了剪贴板，上锁时要一起清
         try {
             android.content.ClipboardManager cm =
                     (android.content.ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -867,6 +903,9 @@ public class AdminBridge {
         if (!sessionOk()) return "未登录";
         String o = norm(oldP);
         String n = norm(newP);
+        // 5.5.177：norm() 会把符号、空格、下划线统统剥掉，于是“P@ssw0rd!”被静默存成“Pssw0rd”，
+        // 用户以为设了个带符号的强密码，实际强度掉了还不知情。改密时直接说清楚，别默默改人的密码。
+        if (hasIllegal(newP)) return "新密码只能用数字和字母（符号和空格不会被保存）";
         if (!matches(o)) return "原密码不对";
         if (n.length() < 8 || n.length() > 16) return "新密码需 8-16 位数字或字母";
         // 5.5.176：改成同一个密码等于没改，还白记一条“修改后台密码”
