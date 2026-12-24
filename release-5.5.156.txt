@@ -1,0 +1,23 @@
+IK 工具箱 5.5.156（497）— 开发者后台加固第二版
+
+上一版换了好锁，这一版把锁装进保险柜，并堵住「打开之后」的环节。功能、入口、密码本身都没动。
+
+1) 密文升 IKP3：页面明文先 gzip 压缩再加密，AAD 跟版本走。assets/ik_panel.bin 从 32,619 字节降到 10,916 字节，翻包看不到页面规模；dump 出载荷还得再解一层。v1/v2/v3 三种格式都能读，老密文不变砖。
+
+2) 每次加载注入 CSP：default-src 'none'，只放行 api.github.com / raw.githubusercontent.com / aka.doubaocdn.com 三个发布域。页面被塞脚本也发不出去；form-action、frame-src、object-src、base-uri 全关。
+
+3) 页面内容不给取：禁右键、禁拖拽、禁长按选中（输入框除外）、拦 copy 并清空剪贴板数据，window.open 置空；后台 WebView 强制关闭多窗口。页面里的「复制」按钮走 Java 桥，照常可用。
+
+4) WebView 远程调试彻底关掉：setWebContentsDebuggingEnabled(false)，chrome://inspect 再也看不到后台 DOM 与输入框。
+
+5) 退到后台就擦明文：onPause 时若还开着本地工具标签，立即清掉内存里的解密结果（已渲染页面不受影响）。
+
+6) 装了 Xposed / LSPosed / Zygisk 的机器：后台会话从 12 分钟缩到 5 分钟，不拦、不锁门，只加密验证频率。
+
+7) 登录失败开始留痕：每一次输错都记「密码错误（连续第 N 次）」，不用等连错 5 次。
+
+8) 复制内容标敏感：Android 13+ 剪贴板条目带 EXTRA_IS_SENSITIVE，系统浮层不显示明文。
+
+挡不住的照说：内核级 dump、改内核绕过 maps 检测、直接 patch 解密流程仍能拿到明文；页面明文必然在内存出现，只是残留更短、渠道更少；默认密码在第一次改掉之前不算秘密。
+
+安装包：40,674,288 字节，MD5 70558a4536b4cae46320a26cb00945a8，签名 SHA-256 未变，覆盖安装保留存档。

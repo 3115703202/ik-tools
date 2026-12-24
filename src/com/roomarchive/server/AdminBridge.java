@@ -36,6 +36,12 @@ public class AdminBridge {
     private static final String PREF = "ik_admin";
     /** 后台会话有效期：解锁后 12 分钟内无敏感操作就自动上锁，手机借人也不留后门。 */
     private static final long SESSION_MS = 12 * 60 * 1000L;
+
+    /**
+     * 5.5.156：实际会话时长按运行环境算。装了 Xposed / LSPosed / Zygisk 的机器缩到 5 分钟——
+     * 不拦、不锁门，只是让敏感操作更频繁地重新验证（见 PanelLoader.sessionMs）。
+     */
+    private long sessionLen() { return PanelLoader.sessionMs(SESSION_MS); }
     private final Context ctx;
     private boolean unlocked = false;
     private long sessionUntil = 0;
@@ -133,7 +139,7 @@ public class AdminBridge {
             return false;
         }
         // 每次敏感操作续期
-        sessionUntil = System.currentTimeMillis() + SESSION_MS;
+        sessionUntil = System.currentTimeMillis() + sessionLen();
         return true;
     }
 
@@ -157,7 +163,7 @@ public class AdminBridge {
         boolean ok = matches(v);
         if (ok) {
             unlocked = true;
-            sessionUntil = System.currentTimeMillis() + SESSION_MS;
+            sessionUntil = System.currentTimeMillis() + sessionLen();
             android.content.SharedPreferences.Editor e = sp.edit().putInt("fail", 0).remove("lockUntil");
             // 老格式（明文数字）登录成功后顺手迁移成哈希，之后明文不再落盘
             if (!hasHash(sp.getAll())) storePwd(e, v);
@@ -170,7 +176,11 @@ public class AdminBridge {
                 long lock = fail >= 15 ? 15 * 60000L : (fail >= 10 ? 5 * 60000L : 60000L);
                 e.putLong("lockUntil", System.currentTimeMillis() + lock).putInt("fail", 0);
                 audit("密码连错，锁定 " + (lock / 60000) + " 分钟");
+            } else {
+                // 5.5.156：单次输错也留痕，事后能看出是不是有人在试
+                audit("密码错误（连续第 " + fail + " 次）");
             }
+            DiagLog.mark("本地工具", "auth-fail", "n=" + fail);
             e.apply();
         }
         return ok;
@@ -211,7 +221,7 @@ public class AdminBridge {
         storePwd(ce, n);
         ce.apply();
         audit("修改后台密码");
-        sessionUntil = System.currentTimeMillis() + SESSION_MS;
+        sessionUntil = System.currentTimeMillis() + sessionLen();
         return "ok";
     }
 
@@ -220,7 +230,16 @@ public class AdminBridge {
         try {
             android.content.ClipboardManager cm = (android.content.ClipboardManager)
                     ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("ik", text == null ? "" : text));
+            android.content.ClipData cd = android.content.ClipData.newPlainText("ik", text == null ? "" : text);
+            if (Build.VERSION.SDK_INT >= 33) {
+                // 敏感标记：系统剪贴板预览不显示内容，也挡住部分自动读取
+                try {
+                    android.os.PersistableBundle ex = new android.os.PersistableBundle();
+                    ex.putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true);
+                    cd.getDescription().setExtras(ex);
+                } catch (Throwable ignored) {}
+            }
+            cm.setPrimaryClip(cd);
             return true;
         } catch (Throwable t) { return false; }
     }

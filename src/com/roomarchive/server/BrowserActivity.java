@@ -82,6 +82,8 @@ public class BrowserActivity extends BaseActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // 5.5.156：关掉 WebView 远程调试端口（debuggable 包默认会开，chrome://inspect 能直接读 DOM）
+        try { WebView.setWebContentsDebuggingEnabled(false); } catch (Throwable ignored) {}
         super.onCreate(savedInstanceState);
         P0.attach(this, "浏览器");
         incognito = getSharedPreferences("browser", MODE_PRIVATE).getBoolean(INCOGNITO_KEY, false);
@@ -390,6 +392,9 @@ public class BrowserActivity extends BaseActivity {
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         if (adminMode) {
             wv.setTag("admin");
+            // 5.5.156：本地工具页不需要多窗口/新开窗，页面里 window.open 一律不开（注入脚本也置空了）
+            s.setSupportMultipleWindows(false);
+            s.setJavaScriptCanOpenWindowsAutomatically(false);
             wv.addJavascriptInterface(new AdminBridge(this), "AdminBridge");
         } else {
             // 只记录页面里出现过的文件直链，不接触文件和本地数据
@@ -813,6 +818,10 @@ public class BrowserActivity extends BaseActivity {
     private boolean handleUrl(WebView view, String url) {
         if (url == null) return false;
         // 管理后台的 JS 桥只允许留在内存加载的管理页里；任何外跳都换到普通标签，避免外部页面拿到桥
+        if ("admin".equals(view.getTag()) && url.startsWith("intent:") ) {
+            P0.action("浏览器", "拦截 intent 跳转", url);
+            return true;
+        }
         if ("admin".equals(view.getTag()) && !url.startsWith(PanelLoader.BASE_URL)
                 && !url.startsWith("about:") && !url.startsWith("javascript:")
                 && !url.startsWith("data:")) {
@@ -1633,6 +1642,10 @@ public class BrowserActivity extends BaseActivity {
 
     @Override
     protected void onPause() {
+        // 5.5.156：退到后台就把解密出来的页面明文擦掉（页面已渲染的不受影响，重载会重新解密）
+        for (WebView v : tabs) {
+            if (v != null && "admin".equals(v.getTag())) { PanelLoader.clear(); break; }
+        }
         try { barHandler.removeCallbacks(barTick); } catch (Throwable ignored) {}
         try { DownloadCenter.bind(null); } catch (Throwable ignored) {}
         super.onPause();

@@ -29,6 +29,13 @@ import javax.crypto.spec.SecretKeySpec;
  *  2) 解密前先在 native 侧探一遍调试/注入（TracerPid、frida、gadget、gdb/lldb），命中就拒绝解密；
  *     Xposed / LSPosed 只记一笔不拦——玩机用户自己就装，拦了等于把用户锁在门外。
  *  3) 明文不再永久驻留：只缓存 60 秒，页面关掉主动擦；解出来的 byte[] 用完立刻清零。
+ *
+ * 5.5.156 加固：
+ *  4) 密文升到 IKP3：解出来的明文先 gzip 压缩再加密，APK 里那段密文既没有 HTML 结构也没法直接
+ *     看出页面规模（32,583 B 明文压到 10,880 B）；dump 到明文也要多过一道解压。
+ *  5) 每次交给 WebView 前注入 CSP（default-src 'none'，只放行 api.github.com / raw.githubusercontent.com /
+ *     aka.doubaocdn.com 三个发布域），页面被注入了脚本也发不出去。
+ *  6) 同时注入一段防取页面内容的小脚本：禁右键、禁拖拽、禁选中、拦 copy，window.open 置空。
  */
 public final class PanelLoader {
 
@@ -45,6 +52,26 @@ public final class PanelLoader {
     private static final long CACHE_MS = 60_000L;
     private static String lastError = "";
     private static boolean nativeReady;
+    /** 最近一次环境探测的位掩码，-1 表示还没探过。会话策略要用它（见 sessionMs）。 */
+    private static volatile int lastProbe = -1;
+
+    /** 只放行发布链路要用的三个域：页面被注入脚本也发不出去。 */
+    private static final String CSP = "<meta http-equiv=\"Content-Security-Policy\" content=\""
+            + "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+            + "img-src data: blob: https:; font-src data:; "
+            + "connect-src https://api.github.com https://raw.githubusercontent.com https://aka.doubaocdn.com; "
+            + "form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'\">";
+
+    /** 页面级防取内容：右键/拖拽/长按选中/复制一律关掉，window.open 置空。输入框不受影响。 */
+    private static final String GUARD_JS = "<script>(function(){try{"
+            + "var ok=function(t){return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA')};"
+            + "document.addEventListener('contextmenu',function(e){e.preventDefault()},true);"
+            + "document.addEventListener('dragstart',function(e){e.preventDefault()},true);"
+            + "document.addEventListener('selectstart',function(e){if(!ok(e.target))e.preventDefault()},true);"
+            + "document.addEventListener('copy',function(e){if(ok(e.target))return;"
+            + "try{e.clipboardData&&e.clipboardData.setData('text/plain','')}catch(_){}e.preventDefault()},true);"
+            + "window.open=function(){return null};"
+            + "}catch(_){}})();</script>";
 
     static {
         try {
@@ -68,6 +95,28 @@ public final class PanelLoader {
 
     public static String lastError() { return lastError; }
 
+    /** 最近一次探测的位掩码（1 ptrace / 2 frida / 4 gadget / 8 gdb / 16 xposed），-1 未探测。 */
+    public static int riskFlags() { return lastProbe; }
+
+    /**
+     * 会话时长：检测到 Xposed / LSPosed / Zygisk 时缩到 5 分钟。
+     * 不锁门（玩机用户自己就装），只是让敏感操作更频繁地重新验证。
+     */
+    public static long sessionMs(long normal) {
+        int p = lastProbe;
+        return (p > 0 && (p & 16) != 0) ? 5 * 60 * 1000L : normal;
+    }
+
+    /** 把 CSP 与防取内容脚本插到 <head> 后面；页面里本来就没有 CSP，注入不会顶掉别的头。 */
+    private static String inject(String html) {
+        if (html == null) return null;
+        int i = html.indexOf("<head>");
+        if (i < 0) i = html.indexOf("<HEAD>");
+        if (i < 0) return CSP + GUARD_JS + html;
+        int at = i + 6;
+        return html.substring(0, at) + CSP + GUARD_JS + html.substring(at);
+    }
+
     /** 主动清掉内存里的明文（页面关掉、切走时调）。 */
     public static synchronized void clear() {
         cache = null;
@@ -90,6 +139,7 @@ public final class PanelLoader {
         } catch (Throwable t) {
             probe = -1; // 探针本身坏了不能反过来把用户锁在外面
         }
+        lastProbe = probe;
         if (probe >= 0 && (probe & 0x0F) != 0) {
             lastError = "检测到调试或注入环境（frida / gadget / 调试器），本地工具已锁定";
             DiagLog.mark("本地工具", "guard-block", "probe=" + probe);
@@ -138,8 +188,8 @@ public final class PanelLoader {
         byte[] ct = new byte[ctLen];
         System.arraycopy(blob, 8 + ivLen, ct, 0, ctLen);
 
-        // v2 起把密文与宿主绑定：包名 + 签名指纹 + 固定域串做 AAD
-        final byte[] aad = ver >= 2 ? aad(ctx) : null;
+        // v2 起把密文与宿主绑定：包名 + 签名指纹 + 版本域串做 AAD
+        final byte[] aad = ver >= 2 ? aad(ctx, ver) : null;
 
         byte[] key = new byte[32];
         byte[] plain = null;
@@ -149,7 +199,10 @@ public final class PanelLoader {
             c.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, iv));
             if (aad != null) c.updateAAD(aad);
             plain = c.doFinal(ct);
-            String text = new String(plain, StandardCharsets.UTF_8);
+            byte[] body = ver >= 3 ? gunzip(plain) : plain;
+            if (body == null) { lastError = "资源解压失败"; return null; }
+            String text = inject(new String(body, StandardCharsets.UTF_8));
+            if (body != plain) java.util.Arrays.fill(body, (byte) 0);
             cache = text;
             cacheAt = System.currentTimeMillis();
             return text;
@@ -164,9 +217,27 @@ public final class PanelLoader {
         }
     }
 
-    /** AAD = "IKP2|包名|签名SHA1小写十六进制"，与加密端脚本完全一致。 */
-    private static byte[] aad(Context ctx) {
-        return ("IKP2|" + ctx.getPackageName() + "|" + SIG_SHA1).getBytes(StandardCharsets.UTF_8);
+    /** AAD = "IKP<版本>|包名|签名SHA1小写十六进制"，与加密端脚本完全一致（v2/v3 各一份）。 */
+    private static byte[] aad(Context ctx, int ver) {
+        return ("IKP" + ver + "|" + ctx.getPackageName() + "|" + SIG_SHA1)
+                .getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** IKP3 的载荷是 gzip，解压失败按资源损坏处理，不抛到上层。 */
+    private static byte[] gunzip(byte[] in) {
+        java.util.zip.GZIPInputStream gz = null;
+        try {
+            gz = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(in), 16 * 1024);
+            ByteArrayOutputStream out = new ByteArrayOutputStream(64 * 1024);
+            byte[] buf = new byte[16 * 1024];
+            int n;
+            while ((n = gz.read(buf)) > 0) out.write(buf, 0, n);
+            return out.toByteArray();
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (gz != null) try { gz.close(); } catch (Throwable ignored) {}
+        }
     }
 
     private static byte[] signSha1(Context ctx) throws Exception {
