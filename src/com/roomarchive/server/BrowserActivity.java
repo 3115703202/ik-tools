@@ -929,6 +929,10 @@ public class BrowserActivity extends BaseActivity {
     private void openAdminTab() {
         // 5.5.157：每次打开换一个新的会话 token，然后只解第一段（登录页）；
         // 数据页要等密码过了才由 AdminBridge.stage2 触发解密加载
+        // 5.5.179：重开后台要真“重开”——以前只换 token 不动会话，
+        // 于是后台里点「重新加载」/再从入口进一次，页面回到登录框，全局会话却还是“已登录”，
+        // 桥里的 data() 照样能调。现在重开就作废上一轮。
+        if (AdminBridge.sessionAlive()) AdminBridge.invalidate(this, "重新打开后台，上一轮会话作废");
         PanelLoader.newSession();
         String html = PanelLoader.stage0(this);
         if (html == null) {
@@ -1106,8 +1110,10 @@ public class BrowserActivity extends BaseActivity {
         WebView wv = currentWebView();
         // 5.5.166：后台标签按返回键不再「退回上一页」，直接作废会话并退出，页面历史里不留明文。
         if (wv != null && "admin".equals(wv.getTag())) {
-            AdminBridge.invalidate(this, "按返回键离开后台");
-            AdminBridge.wipeClipNow(this);
+            // 5.5.179：这里原来先 invalidate() 再 lockAdminTabs()，
+            // 而 178 给 lockAdminTabs 加了“没有会话/过期痕迹就跳过”的前置判断——
+            // 先作废会话，判断就永远为假，页面不再换回登录页，解密出来的明文就留在历史里。
+            // lockAdminTabs 内部本来就会 invalidate + 清剪贴板（且只清自己复制过的），这里只调它。
             lockAdminTabs("按返回键离开后台");
             super.onBackPressed();
             return;
@@ -1122,6 +1128,10 @@ public class BrowserActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         try { CookieManager.getInstance().setAcceptCookie(true); } catch (Throwable ignored) {}
+        // 5.5.179：barTick / pendingBgLock / adminBgLock 都是 postDelayed 在跑，
+        // 以前销毁时没撤，runnable 一直持有 Activity（连 WebView 一起泄漏），
+        // 析构后还有可能被调起来刷新下载栏。这里统一清掉。
+        try { barHandler.removeCallbacksAndMessages(null); } catch (Throwable ignored) {}
         super.onDestroy();
         for (WebView wv : tabs) {
             try { wv.stopLoading(); } catch (Throwable ignored) {}
@@ -1791,7 +1801,7 @@ public class BrowserActivity extends BaseActivity {
     private final Runnable barTick = new Runnable() {
         private int n = 0;
         @Override public void run() {
-            refreshDownloadBar();
+            try { refreshDownloadBar(); } catch (Throwable ignored) {}
             // 5.5.171：前台巡检——会话到期后不要把解密出来的数据页继续摆在屏幕上。
             // 800ms 一跳太密，每 5 跳（约 4 秒）查一次即可。
             if (++n % 5 == 0) {

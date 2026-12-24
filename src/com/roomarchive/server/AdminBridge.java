@@ -637,6 +637,25 @@ public class AdminBridge {
     }
 
     /** 5.5.166：开发者入口里的「环境自检」——只报状态，不含密钥，方便直接截图排查打不开的原因。 */
+    /* 5.5.179：自检按钮点一次就要 PBKDF2 30 万次（约 0.2-0.4 秒，还在 UI 线程上），
+     * 而结果只取决于 pwd_h 这串哈希本身。按哈希串缓存，改密后串变了自然重算。 */
+    private static volatile String defCacheKey = null;
+    private static volatile boolean defCacheVal = true;
+
+    private static boolean isDefaultHash(Context c, String hash) {
+        if (hash == null || hash.isEmpty()) return true;
+        if (hash.equals(defCacheKey)) return defCacheVal;
+        boolean v;
+        try {
+            v = new AdminBridge(c, null).matches(DEF_PWD);
+        } catch (Throwable t) {
+            v = true;
+        }
+        defCacheKey = hash;
+        defCacheVal = v;
+        return v;
+    }
+
     public static String diag(Context c) {
         StringBuilder b = new StringBuilder();
         String ver = "?", code = "?";
@@ -708,7 +727,8 @@ public class AdminBridge {
         boolean defPwd;
         try {
             android.content.SharedPreferences sp2 = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-            defPwd = !hasHash(sp2.getAll()) || new AdminBridge(c, null).matches(DEF_PWD);
+            String h = sp2.getString("pwd_h", "");
+            defPwd = !hasHash(sp2.getAll()) || isDefaultHash(c, h);
         } catch (Throwable t) { defPwd = true; }
         int auditN = 0;
         try {
