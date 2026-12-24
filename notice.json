@@ -1,11 +1,11 @@
 {
-  "id": "202612242215",
-  "title": "5.5.156 后台加固第二版",
-  "version": "5.5.156",
-  "versionCode": 497,
-  "time": "2026-12-24 22:15",
-  "url": "https://3115703202.github.io/ik-tools/release-5.5.156.txt",
-  "body": "后台再加固一层。密文升 IKP3，页面明文先 gzip 再 AES-GCM（bin 从 32,619 降到 10,916 字节），三种格式都兼容。每次加载注入 CSP，只放行三个发布域，页面被塞脚本也发不出去；同时禁右键、禁拖拽、禁长按选中、拦 copy、window.open 置空。WebView 远程调试彻底关闭。退到后台即擦解密明文。装了 Xposed/LSPosed 的机器会话缩到 5 分钟，不拦不锁门。登录失败逐次留痕；Android 13+ 复制内容标敏感。",
-  "content": "IKP3 压缩加密 + CSP 白名单 + 页面防取内容 + 关远程调试 + 后台即擦 + 会话缩短 + 失败留痕",
+  "id": "202612242300",
+  "title": "5.5.157 后台加固第三版",
+  "version": "5.5.157",
+  "versionCode": 498,
+  "time": "2026-12-24 23:00",
+  "url": "https://3115703202.github.io/ik-tools/release-5.5.157.txt",
+  "body": "开发者后台再硬一层。解密下沉 native：AES-256-GCM、gzip 解压、SHA-256 校验全在 libikguard.so 里做，Java 层不再有 Cipher，hook 系统加解密拿明文的路子断了；两段明文的 SHA-256 写死在 so 里，源码被改一个字节就判损坏。密文升 IKP4，登录页与数据页两段独立密文，密码没过数据页解不出来。JS 桥收成一个 call(token,方法,参数)，页面只见 Proxy，token 不符或调用方不在本地后台页直接拒。CSP 强制 Trusted Types；粘贴 Token 后自动清剪贴板；后台关自动填充；改密码、发公告走系统弹窗确认。PBKDF2 30 万次、密码 8-16 位，旧哈希登录时自动升级。",
+  "content": "native 解密 + 双段密文 + 桥 token 与调用方校验 + Trusted Types + 剪贴板清理 + 二次确认 + PBKDF2 30 万",
   "date": "2026-12-24"
 }
