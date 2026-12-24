@@ -392,10 +392,16 @@ public class BrowserActivity extends BaseActivity {
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         if (adminMode) {
             wv.setTag("admin");
+            // 5.5.157：后台页面不吃自动填充，别让输入法/密码管理器把内容记下来
+            try {
+                if (Build.VERSION.SDK_INT >= 26) {
+                    wv.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+                }
+            } catch (Throwable ignored) {}
             // 5.5.156：本地工具页不需要多窗口/新开窗，页面里 window.open 一律不开（注入脚本也置空了）
             s.setSupportMultipleWindows(false);
             s.setJavaScriptCanOpenWindowsAutomatically(false);
-            wv.addJavascriptInterface(new AdminBridge(this), "AdminBridge");
+            wv.addJavascriptInterface(new AdminBridge(this, wv), "AdminBridge");
         } else {
             // 只记录页面里出现过的文件直链，不接触文件和本地数据
             wv.addJavascriptInterface(new BrowserDownloadBridge.JsBridge(), "IKDL");
@@ -537,6 +543,30 @@ public class BrowserActivity extends BaseActivity {
             } catch (Throwable ignored) {}
         }
         wv.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onJsConfirm(WebView view, String url, String message,
+                                       final android.webkit.JsResult result) {
+                if (!"admin".equals(view.getTag())) {
+                    return super.onJsConfirm(view, url, message, result);
+                }
+                // 5.5.157：后台里的二次确认走系统弹窗，确定才继续
+                try {
+                    new android.app.AlertDialog.Builder(BrowserActivity.this)
+                            .setTitle("请确认")
+                            .setMessage(message)
+                            .setPositiveButton("确定", (d, w) -> {
+                                DiagLog.mark("本地工具", "confirm", message);
+                                result.confirm();
+                            })
+                            .setNegativeButton("取消", (d, w) -> result.cancel())
+                            .setOnCancelListener(d -> result.cancel())
+                            .show();
+                } catch (Throwable t) {
+                    result.cancel();
+                }
+                return true;
+            }
+
             @Override
             public void onReceivedTitle(WebView view, String title) {
                 updateTabTitles();
@@ -799,8 +829,10 @@ public class BrowserActivity extends BaseActivity {
     }
 
     private void openAdminTab() {
-        // 管理页源码以密文存放，这里现解现用；解不开说明签名或资源被动过，直接拒绝打开
-        String html = PanelLoader.html(this);
+        // 5.5.157：每次打开换一个新的会话 token，然后只解第一段（登录页）；
+        // 数据页要等密码过了才由 AdminBridge.stage2 触发解密加载
+        PanelLoader.newSession();
+        String html = PanelLoader.stage0(this);
         if (html == null) {
             Toast.makeText(this, "本地工具打不开：" + PanelLoader.lastError(), Toast.LENGTH_LONG).show();
             openTab(HOME_URL, "起始页");

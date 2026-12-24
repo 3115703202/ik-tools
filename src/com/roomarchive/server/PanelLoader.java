@@ -8,34 +8,23 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-
-import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
+import java.security.SecureRandom;
 
 /**
  * 本地管理页（开发者后台）的加密资源加载器。
  *
- * 页面源码不再以明文 HTML 的形式放在 assets 里：assets 中只有 ik_panel.bin（AES-256-GCM 密文），
- * 密钥由 libikguard.so 用「本机 APK 签名证书 SHA-1」派生，解出来的明文只存在于内存，
- * 通过 loadDataWithBaseURL 交给 WebView，磁盘上任何时候都不会落地一份可读的 HTML。
+ * 磁盘上只有 assets/ik_panel.bin，里面是两段独立的 AES-256-GCM 密文：
+ *   段 0 = 登录页（访问验证那一屏）
+ *   段 1 = 数据页（登录成功后才解）
+ * 解密、gzip 解压、SHA-256 完整性校验全部在 libikguard.so 里完成，Java 层不碰 Cipher：
+ * frida 想拿明文就没法再靠 hook Cipher.doFinal 一步到位。
  *
- * 因此：解包 APK 只能拿到一段密文；把密文拷到别的 App、重新签名打包，派生出的密钥都不对，
- * GCM 认证失败，页面打不开。
- *
- * 5.5.155 加固：
- *  1) 密文升到 IKP2，GCM 加 AAD（包名 + 签名指纹 + 固定域串）。即使有人把密钥算出来了，
- *     把这段密文塞进别的包名、或换一份签名指纹，认证同样失败——密文和宿主绑定。
- *  2) 解密前先在 native 侧探一遍调试/注入（TracerPid、frida、gadget、gdb/lldb），命中就拒绝解密；
- *     Xposed / LSPosed 只记一笔不拦——玩机用户自己就装，拦了等于把用户锁在门外。
- *  3) 明文不再永久驻留：只缓存 60 秒，页面关掉主动擦；解出来的 byte[] 用完立刻清零。
- *
- * 5.5.156 加固：
- *  4) 密文升到 IKP3：解出来的明文先 gzip 压缩再加密，APK 里那段密文既没有 HTML 结构也没法直接
- *     看出页面规模（32,583 B 明文压到 10,880 B）；dump 到明文也要多过一道解压。
- *  5) 每次交给 WebView 前注入 CSP（default-src 'none'，只放行 api.github.com / raw.githubusercontent.com /
- *     aka.doubaocdn.com 三个发布域），页面被注入了脚本也发不出去。
- *  6) 同时注入一段防取页面内容的小脚本：禁右键、禁拖拽、禁选中、拦 copy，window.open 置空。
+ * 加固履历：
+ *  v5.5.148 首次加密（AES-256-GCM，密钥按签名派生，内存加载，明文不落盘）
+ *  v5.5.155 密文绑定宿主（IKP2 加 AAD）、解密前探调试/注入、密钥常量拆段、密码改 PBKDF2、堵无限试密码后门
+ *  v5.5.156 密文再压一层 gzip（IKP3）、加载时注入 CSP 与防取内容脚本、关 WebView 远程调试、退到后台即擦
+ *  v5.5.157 解密下沉 native（IKP4 分片 + native 侧 AES-GCM/gunzip/SHA-256）、登录页与数据页分段解密、
+ *            JS 桥改一次性 token + 调用方校验、Trusted Types
  */
 public final class PanelLoader {
 
@@ -46,32 +35,26 @@ public final class PanelLoader {
     /** 本 App 签名证书指纹（SHA-1）。换签名必须同步更新，否则后台会被判为损坏。 */
     private static final String SIG_SHA1 = "845ed970699a7edc044f5bebe09b38a6703e3ac6";
 
-    private static String cache;
-    private static long cacheAt;
-    /** 明文只留 60 秒：够页面加载，不够别人慢慢 dump。 */
+    /** 两段明文各自缓存 60 秒。 */
     private static final long CACHE_MS = 60_000L;
+
+    private static final String[] cache = new String[2];
+    private static final long[] cacheAt = new long[2];
+
     private static String lastError = "";
     private static boolean nativeReady;
-    /** 最近一次环境探测的位掩码，-1 表示还没探过。会话策略要用它（见 sessionMs）。 */
+    /** 最近一次环境探测的位掩码，-1 表示还没探过。 */
     private static volatile int lastProbe = -1;
+    /** 本次打开后台的会话 token：由 Java 生成，注入页面闭包，桥方法必须带对才认。 */
+    private static String token = "";
 
     /** 只放行发布链路要用的三个域：页面被注入脚本也发不出去。 */
     private static final String CSP = "<meta http-equiv=\"Content-Security-Policy\" content=\""
             + "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
             + "img-src data: blob: https:; font-src data:; "
             + "connect-src https://api.github.com https://raw.githubusercontent.com https://aka.doubaocdn.com; "
-            + "form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'\">";
-
-    /** 页面级防取内容：右键/拖拽/长按选中/复制一律关掉，window.open 置空。输入框不受影响。 */
-    private static final String GUARD_JS = "<script>(function(){try{"
-            + "var ok=function(t){return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA')};"
-            + "document.addEventListener('contextmenu',function(e){e.preventDefault()},true);"
-            + "document.addEventListener('dragstart',function(e){e.preventDefault()},true);"
-            + "document.addEventListener('selectstart',function(e){if(!ok(e.target))e.preventDefault()},true);"
-            + "document.addEventListener('copy',function(e){if(ok(e.target))return;"
-            + "try{e.clipboardData&&e.clipboardData.setData('text/plain','')}catch(_){}e.preventDefault()},true);"
-            + "window.open=function(){return null};"
-            + "}catch(_){}})();</script>";
+            + "form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'; "
+            + "require-trusted-types-for 'script'; trusted-types 'allow-duplicates' ik-panel\">";
 
     static {
         try {
@@ -84,54 +67,62 @@ public final class PanelLoader {
 
     private PanelLoader() {}
 
-    /** libikguard 用签名指纹派生 32 字节资源密钥，写入 out。 */
-    private static native void nativeKey(byte[] sigSha1, byte[] out);
+    /** native 侧解封第 idx 段（解密 + gunzip + 完整性校验一体）。 */
+    private static native byte[] nativeStage(int idx, byte[] blob, byte[] sigSha1, byte[] aad);
 
-    /**
-     * native 侧环境探测，返回位掩码：1=TracerPid 非零（被 ptrace）、2=发现 frida/gum、
-     * 4=发现 gadget、8=发现 gdb/lldb、16=发现 xposed/lsposed（只告警不拦）。
-     */
+    private static native int nativeErr();
+
+    /** native 侧环境探测：1=ptrace、2=frida、4=gadget、8=gdb、16=xposed（只告警不拦）。 */
     private static native int nativeProbe();
 
     public static String lastError() { return lastError; }
 
-    /** 最近一次探测的位掩码（1 ptrace / 2 frida / 4 gadget / 8 gdb / 16 xposed），-1 未探测。 */
     public static int riskFlags() { return lastProbe; }
 
-    /**
-     * 会话时长：检测到 Xposed / LSPosed / Zygisk 时缩到 5 分钟。
-     * 不锁门（玩机用户自己就装），只是让敏感操作更频繁地重新验证。
-     */
+    /** 会话时长：检测到 Xposed / LSPosed / Zygisk 时缩到 5 分钟（不锁门，只加密验证频率）。 */
     public static long sessionMs(long normal) {
         int p = lastProbe;
         return (p > 0 && (p & 16) != 0) ? 5 * 60 * 1000L : normal;
     }
 
-    /** 把 CSP 与防取内容脚本插到 <head> 后面；页面里本来就没有 CSP，注入不会顶掉别的头。 */
-    private static String inject(String html) {
-        if (html == null) return null;
-        int i = html.indexOf("<head>");
-        if (i < 0) i = html.indexOf("<HEAD>");
-        if (i < 0) return CSP + GUARD_JS + html;
-        int at = i + 6;
-        return html.substring(0, at) + CSP + GUARD_JS + html.substring(at);
+    /** 本次打开后台的会话 token。 */
+    public static synchronized String token() { return token; }
+
+    /** 换一个新 token（每次打开后台入口调用一次）；同时清掉上一轮的解密缓存。 */
+    public static synchronized String newSession() {
+        byte[] b = new byte[16];
+        new SecureRandom().nextBytes(b);
+        token = hex(b);
+        clear();
+        return token;
     }
 
-    /** 主动清掉内存里的明文（页面关掉、切走时调）。 */
+    public static boolean tokenOk(String tk) {
+        String t = token;
+        return t != null && !t.isEmpty() && t.equals(tk);
+    }
+
+    /** 主动清掉内存里的明文（关标签、切后台时调）。 */
     public static synchronized void clear() {
-        cache = null;
-        cacheAt = 0;
+        for (int i = 0; i < cache.length; i++) { cache[i] = null; cacheAt[i] = 0; }
     }
 
-    /** 解密后的页面源码；失败返回 null，原因见 lastError()。 */
-    public static synchronized String html(Context ctx) {
-        if (cache != null) {
-            if (System.currentTimeMillis() - cacheAt < CACHE_MS) return cache;
-            cache = null; // 过期就不再留着
+    /** 登录页源码；失败返回 null，原因见 lastError()。 */
+    public static String stage0(Context ctx) { return stage(ctx, 0); }
+
+    /** 数据页源码；只有会话建立后才由 AdminBridge 触发加载。 */
+    public static String stage1(Context ctx) { return stage(ctx, 1); }
+
+    private static synchronized String stage(Context ctx, int idx) {
+        if (cache[idx] != null) {
+            if (System.currentTimeMillis() - cacheAt[idx] < CACHE_MS) return cache[idx];
+            cache[idx] = null;
         }
         lastError = "";
         if (ctx == null) { lastError = "上下文为空"; return null; }
         if (!nativeReady) { lastError = "资源模块未加载"; return null; }
+        if (idx != 0 && idx != 1) { lastError = "段号错误"; return null; }
+        if (token == null || token.isEmpty()) newSession();
 
         int probe;
         try {
@@ -146,7 +137,6 @@ public final class PanelLoader {
             return null;
         }
         if (probe > 0) {
-            // xposed / lsposed：记录但不拦
             DiagLog.mark("本地工具", "guard-warn", "probe=" + probe);
         }
 
@@ -169,75 +159,86 @@ public final class PanelLoader {
             lastError = "资源缺失";
             return null;
         }
-        if (blob == null || blob.length < 24
-                || blob[0] != 'I' || blob[1] != 'K' || blob[2] != 'P'
-                || blob[4] <= 0 || blob[4] > 9) {
+        if (blob == null || blob.length < 16) {
             lastError = "资源格式损坏";
             return null;
         }
-        final int ver = blob[4] & 0xff;
 
-        int ivLen = blob[5] & 0xff;
-        if (ivLen != 12 || blob.length < 8 + ivLen + 16) {
-            lastError = "资源格式损坏";
-            return null;
-        }
-        byte[] iv = new byte[ivLen];
-        System.arraycopy(blob, 8, iv, 0, ivLen);
-        int ctLen = blob.length - 8 - ivLen;
-        byte[] ct = new byte[ctLen];
-        System.arraycopy(blob, 8 + ivLen, ct, 0, ctLen);
-
-        // v2 起把密文与宿主绑定：包名 + 签名指纹 + 版本域串做 AAD
-        final byte[] aad = ver >= 2 ? aad(ctx, ver) : null;
-
-        byte[] key = new byte[32];
-        byte[] plain = null;
-        try {
-            nativeKey(sigSha1, key);
-            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-            c.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, iv));
-            if (aad != null) c.updateAAD(aad);
-            plain = c.doFinal(ct);
-            byte[] body = ver >= 3 ? gunzip(plain) : plain;
-            if (body == null) { lastError = "资源解压失败"; return null; }
-            String text = inject(new String(body, StandardCharsets.UTF_8));
-            if (body != plain) java.util.Arrays.fill(body, (byte) 0);
-            cache = text;
-            cacheAt = System.currentTimeMillis();
-            return text;
-        } catch (Throwable t) {
-            // 密钥不对（签名不符/资源被替换/密文被搬到别的包）时 GCM 认证失败会走到这里
-            lastError = "解密失败";
-            DiagLog.mark("本地工具", "decrypt-fail", String.valueOf(t.getClass().getSimpleName()));
-            return null;
-        } finally {
-            java.util.Arrays.fill(key, (byte) 0);
-            if (plain != null) java.util.Arrays.fill(plain, (byte) 0);
-        }
-    }
-
-    /** AAD = "IKP<版本>|包名|签名SHA1小写十六进制"，与加密端脚本完全一致（v2/v3 各一份）。 */
-    private static byte[] aad(Context ctx, int ver) {
-        return ("IKP" + ver + "|" + ctx.getPackageName() + "|" + SIG_SHA1)
+        byte[] aadBytes = ("IKP4|" + idx + "|" + ctx.getPackageName() + "|" + SIG_SHA1)
                 .getBytes(StandardCharsets.UTF_8);
+
+        byte[] body;
+        try {
+            body = nativeStage(idx, blob, sigSha1, aadBytes);
+        } catch (Throwable t) {
+            lastError = "解密异常";
+            DiagLog.mark("本地工具", "stage-fail", String.valueOf(t.getClass().getSimpleName()));
+            return null;
+        }
+        if (body == null) {
+            int err = 1;
+            try { err = nativeErr(); } catch (Throwable ignored) {}
+            switch (err) {
+                case 3: lastError = "解密失败（密钥或宿主不匹配）"; break;
+                case 4: lastError = "页面完整性校验失败（源码被改动或加载被劫持）"; break;
+                case 5: lastError = "资源解压失败"; break;
+                default: lastError = "资源格式损坏"; break;
+            }
+            DiagLog.mark("本地工具", "stage-fail", "idx=" + idx + " err=" + err);
+            return null;
+        }
+
+        String text;
+        try {
+            text = inject(new String(body, StandardCharsets.UTF_8), idx);
+        } finally {
+            java.util.Arrays.fill(body, (byte) 0);
+        }
+        cache[idx] = text;
+        cacheAt[idx] = System.currentTimeMillis();
+        return text;
     }
 
-    /** IKP3 的载荷是 gzip，解压失败按资源损坏处理，不抛到上层。 */
-    private static byte[] gunzip(byte[] in) {
-        java.util.zip.GZIPInputStream gz = null;
-        try {
-            gz = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(in), 16 * 1024);
-            ByteArrayOutputStream out = new ByteArrayOutputStream(64 * 1024);
-            byte[] buf = new byte[16 * 1024];
-            int n;
-            while ((n = gz.read(buf)) > 0) out.write(buf, 0, n);
-            return out.toByteArray();
-        } catch (Throwable t) {
-            return null;
-        } finally {
-            if (gz != null) try { gz.close(); } catch (Throwable ignored) {}
-        }
+    /** 把 CSP 与桥包装插到 <head> 后面；数据页额外打一个"已解锁"标记。 */
+    private static String inject(String html, int idx) {
+        if (html == null) return null;
+        String head = CSP + guardJs(token, idx == 1);
+        int i = html.indexOf("<head>");
+        if (i < 0) i = html.indexOf("<HEAD>");
+        if (i < 0) return head + html;
+        int at = i + 6;
+        return html.substring(0, at) + head + html.substring(at);
+    }
+
+    /**
+     * 注入的页面级保护脚本：
+     * 1) Trusted Types 的 default 策略（页面原本大量用 innerHTML，给它一条放行的默认策略；
+     *    字符串形式的 eval / new Function / document.write 依旧被拦）。
+     * 2) 把真正的 Java 桥关进闭包，页面只看到 Proxy，每次调用必须带本次会话 token。
+     * 3) 禁右键 / 拖拽 / 长按选中（输入框除外）、拦 copy、window.open 置空。
+     */
+    private static String guardJs(String tk, boolean enter) {
+        return "<script>(function(){try{"
+                + "if(window.trustedTypes&&trustedTypes.createPolicy){"
+                + "trustedTypes.createPolicy('default',{createHTML:function(s){return s},"
+                + "createScript:function(s){return s},createScriptURL:function(s){return s},"
+                + "createURL:function(s){return s}});}}catch(e){}"
+                + "var T=\"" + tk + "\";"
+                + (enter ? "window.__IK_ENTER__=1;" : "")
+                + "var RAW=window.AdminBridge;"
+                + "if(RAW){window.AdminBridge=new Proxy({},{get:function(_,k){return function(){"
+                + "var a=[];for(var i=0;i<arguments.length;i++)a.push(arguments[i]);"
+                + "var r;try{r=RAW.call(T,k,JSON.stringify(a))}catch(e){return null}"
+                + "try{var o=JSON.parse(r);return o.t==='b'?!!o.v:String(o.v)}catch(e){return r}"
+                + "}}}});}"
+                + "document.addEventListener('contextmenu',function(e){e.preventDefault()},true);"
+                + "document.addEventListener('dragstart',function(e){e.preventDefault()},true);"
+                + "var ok=function(t){return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA')};"
+                + "document.addEventListener('selectstart',function(e){if(!ok(e.target))e.preventDefault()},true);"
+                + "document.addEventListener('copy',function(e){if(ok(e.target))return;"
+                + "try{e.clipboardData&&e.clipboardData.setData('text/plain','')}catch(_){}e.preventDefault()},true);"
+                + "window.open=function(){return null};"
+                + "}catch(_){}})();</script>";
     }
 
     private static byte[] signSha1(Context ctx) throws Exception {

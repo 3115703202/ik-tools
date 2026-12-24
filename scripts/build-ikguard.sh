@@ -11,10 +11,10 @@ mkdir -p "$ROOT/libs/ikguard/arm64-v8a" "$ROOT/libs/ikguard/armeabi-v7a"
 
 "$NDK_BIN/aarch64-linux-android${API}-clang" -shared -O2 -fPIC -fvisibility=hidden \
   -Wl,--gc-sections -Wl,-z,relro -Wl,-z,now \
-  -o "$ROOT/libs/ikguard/arm64-v8a/libikguard.so" "$ROOT/jni/ikguard.c"
+  -o "$ROOT/libs/ikguard/arm64-v8a/libikguard.so" "$ROOT/jni/ikguard.c" "$ROOT/jni/ikcrypto.c" -lz
 
 "$NDK_BIN/armv7a-linux-androideabi${API}-clang" -shared -O2 -fPIC -fvisibility=hidden \
   -Wl,--gc-sections -Wl,-z,relro -Wl,-z,now \
-  -o "$ROOT/libs/ikguard/armeabi-v7a/libikguard.so" "$ROOT/jni/ikguard.c"
+  -o "$ROOT/libs/ikguard/armeabi-v7a/libikguard.so" "$ROOT/jni/ikguard.c" "$ROOT/jni/ikcrypto.c" -lz
 
 ls -l "$ROOT/libs/ikguard/arm64-v8a/libikguard.so" "$ROOT/libs/ikguard/armeabi-v7a/libikguard.so"

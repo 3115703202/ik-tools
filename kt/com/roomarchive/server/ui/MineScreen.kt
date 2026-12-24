@@ -387,7 +387,7 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
         },
         confirmButton = {
             TextButton(onClick = {
-                if (AdminBridge(ctx).auth(pwd)) onSuccess()
+                if (AdminBridge.verifyPassword(ctx, pwd)) onSuccess()
                 else error = tr(ctx, "密码不正确，失败多次将临时锁定")
             }) { Text(tr("进入")) }
         },

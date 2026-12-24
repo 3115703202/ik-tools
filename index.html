@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>IK工具箱 · 83 项系统级安卓工具</title>
-<meta name="description" content="IK工具箱：83 项安卓工具，Shizuku 无线调试、内置特权核心、图标隐身、本机 GGUF 大模型、3D 枪战、局域网互传。核心功能离线运行。">
-<!-- IK-OTA:VER=v5.5.95|CODE=436|URL=https://aka.doubaocdn.com/s/V9TgB4F9J5 -->
+<title>IK工具箱 · 86 项系统级安卓工具</title>
+<meta name="description" content="IK工具箱：86 项安卓工具，Shizuku 无线调试、内置特权核心、图标隐身、本机 GGUF 大模型、3D 枪战、局域网互传。核心功能离线运行。">
+<!-- IK-OTA:VER=v5.5.157|CODE=498|URL=https://aka.doubaocdn.com/s/3MArnrxUDo -->
 <meta name="theme-color" content="#05070d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23070b12'/%3E%3Cpath d='M17 46V18h8v28zM31 46V18h18v8h-10v5h9v7h-9v8z' fill='%235eead4'/%3E%3C/svg%3E">
 <style>
@@ -198,12 +198,12 @@ section{padding-top:86px;scroll-margin-top:76px}
 .hash b{color:var(--muted);font-weight:500}
 
 /* updates */
-.timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.tl{border:1px solid var(--line);border-radius:16px;padding:20px;background:rgba(255,255,255,.022)}
+.timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:stretch}
+.tl{border:1px solid var(--line);border-radius:16px;padding:20px;background:rgba(255,255,255,.022);display:flex;flex-direction:column}
 .tl .v{font-size:12px;font-weight:900;color:var(--mint);font-variant-numeric:tabular-nums;margin-bottom:6px}
 .tl h4{font-size:14px;margin-bottom:5px}
-.tl p{font-size:10.5px;color:var(--muted);line-height:1.7}
-.tl small{display:block;color:var(--dim);font-size:9px;margin-top:9px}
+.tl p{font-size:10.5px;color:var(--muted);line-height:1.7;display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical;overflow:hidden}
+.tl small{display:block;color:var(--dim);font-size:9px;margin-top:auto;padding-top:12px}
 
 /* faq */
 .faq{border-top:1px solid var(--line)}
@@ -296,31 +296,61 @@ footer b{color:var(--muted);font-weight:600}
   }
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ===== v2 视觉层：进度条 / 渐显 / 光斑 / 卡片光跟随 ===== */
+#pgbar{position:fixed;left:0;top:0;height:2px;z-index:99;width:0;
+  background:linear-gradient(90deg,var(--mint),var(--cyan),var(--blue));
+  box-shadow:0 0 12px rgba(94,234,212,.65);transition:width .08s linear}
+.nav{transition:background .3s,box-shadow .3s,border-color .3s}
+.nav.solid{background:rgba(5,7,13,.82);box-shadow:0 8px 30px rgba(0,0,0,.45);border-bottom:1px solid var(--line)}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.22,.7,.2,1),transform .7s cubic-bezier(.22,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1{position:relative}
+.hero h1::after{content:"";position:absolute;left:-40%;top:0;width:36%;height:100%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);
+  filter:blur(6px);animation:sweep 7s ease-in-out infinite}
+@keyframes sweep{0%,55%{transform:translateX(0);opacity:0}62%{opacity:.9}80%,100%{transform:translateX(320%);opacity:0}}
+.card{transition:transform .35s cubic-bezier(.22,.7,.2,1),border-color .35s,box-shadow .35s}
+.card:hover{transform:translateY(-3px);border-color:var(--line2);box-shadow:0 22px 48px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+.card .spot{position:absolute;width:340px;height:340px;border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,rgba(94,234,212,.16),transparent 65%);transition:opacity .35s;z-index:0}
+.card:hover .spot{opacity:1}
+.tl{transition:transform .3s,border-color .3s}
+.tl:hover{transform:translateY(-2px);border-color:var(--line2)}
+.dl-row{transition:border-color .25s,background .25s,transform .25s}
+.dl-row:hover{border-color:var(--line2);background:rgba(255,255,255,.045);transform:translateX(2px)}
+.download{position:relative;overflow:hidden}
+.download::after{content:"";position:absolute;right:-120px;top:-140px;width:420px;height:420px;border-radius:50%;
+  background:radial-gradient(circle,rgba(103,216,255,.16),transparent 62%);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.hero h1::after{animation:none}}
 </style>
 </head>
 <body>
+<div id="pgbar"></div>
 
 <nav class="nav">
   <div class="nav-in">
     <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round"><path d="M4 17V7h3v10M11 17V7h6v3h-4v2h3v2h-3v3"/></svg></div>
     <div class="brand">IK工具箱<small>IK TOOLBOX</small></div>
     <div class="links"><a href="#core">核心</a><a href="#ability">能力</a><a href="#priority">安装</a><a href="#download">下载</a><a href="#log">更新</a></div>
-    <span class="ver">v5.5.95 · 436</span>
-    <a class="dl-top" href="https://aka.doubaocdn.com/s/9LMGy3cuCB" aria-label="下载 APK 安装包">下载 APK</a>
+    <span class="ver">v5.5.157 · 498</span>
+    <a class="dl-top" href="https://aka.doubaocdn.com/s/3MArnrxUDo" aria-label="下载 APK 安装包">下载 APK</a>
   </div>
 </nav>
 
 <main class="wrap">
   <section class="hero">
     <div>
-      <div class="eyebrow">Android toolbox / 83 tools</div>
+      <div class="eyebrow">Android toolbox / 86 tools</div>
       <h1>手机里<br>真正能用的<br><span>系统级工具</span></h1>
       <p class="lede">不是网页套壳。Shizuku 无线调试、内置特权核心、图标隐身、本机 GGUF 大模型、3D 5V5、局域网互传，全部接真实系统能力。<b>核心功能离线运行，文件不上传。</b></p>
       <div class="actions">
-        <a class="btn btn-main" href="https://aka.doubaocdn.com/s/9LMGy3cuCB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载最新 APK</a>
+        <a class="btn btn-main" href="https://aka.doubaocdn.com/s/3MArnrxUDo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载最新 APK</a>
         <a class="btn btn-ghost" href="#ability">看看能做什么</a>
       </div>
-      <div class="meta"><span><b>83</b>项工具</span><span><b>4</b>个本地模型</span><span><b>0</b>广告</span><span><b>Android 7+</b></span></div>
+      <div class="meta"><span><b>86</b>项工具</span><span><b>4</b>个本地模型</span><span><b>0</b>广告</span><span><b>Android 7+</b></span></div>
       <div class="hero-note">覆盖安装保留数据 · 不用 root · Shizuku 授权后安装/更新走静默通道</div>
     </div>
 
@@ -331,7 +361,7 @@ footer b{color:var(--muted);font-weight:600}
           <div class="status"><span>9:41</span><span class="r">5G <i></i></span></div>
           <div class="app-head">
             <div class="app-ic">IK</div>
-            <div class="app-title">IK工具箱<small>83 TOOLS · LOCAL FIRST</small></div>
+            <div class="app-title">IK工具箱<small>86 TOOLS · LOCAL FIRST</small></div>
             <div class="live">在线</div>
           </div>
           <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>搜工具、包名或命令</div>
@@ -355,7 +385,7 @@ footer b{color:var(--muted);font-weight:600}
   </section>
 
   <div class="stats">
-    <div class="stat"><b>83<i>项</i></b><span>工具与玩法</span></div>
+    <div class="stat"><b>86<i>项</i></b><span>工具与玩法</span></div>
     <div class="stat"><b>13<i>次</i></b><span>Shizuku 协议对齐</span></div>
     <div class="stat"><b>4<i>个</i></b><span>可选 GGUF 模型</span></div>
     <div class="stat"><b>0<i>次</i></b><span>核心功能上传</span></div>
@@ -456,40 +486,88 @@ footer b{color:var(--muted);font-weight:600}
 
   <section id="download">
     <div class="sec-head">
-      <div><div class="sec-k">DOWNLOAD / 436</div><h2>下载 IK工具箱 5.5.95</h2><p>覆盖安装保留数据；装完先开无线调试授权，再装核心。</p></div>
+      <div><div class="sec-k">DOWNLOAD / 498</div><h2>下载 IK工具箱 5.5.157</h2><p>覆盖安装保留数据；装完先开无线调试授权，再装核心。</p></div>
       <div class="sec-num">04 / DOWNLOAD</div>
     </div>
     <div class="download">
       <div>
-        <h2>一个 APK，<br>83 项工具。</h2>
-        <p>Android 7.0 及以上 · targetSdk 33 · 38.49 MB · 不用 root。签名与内置核心一致，覆盖安装不会掉数据。</p>
+        <h2>一个 APK，<br>86 项工具。</h2>
+        <p>Android 7.0 及以上 · targetSdk 33 · 40.69 MB · 不用 root。签名与内置核心一致，覆盖安装不会掉数据。</p>
         <div class="actions">
-          <a class="btn btn-main" href="https://aka.doubaocdn.com/s/9LMGy3cuCB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载 APK</a>
-          <a class="btn btn-ghost" href="https://github.com/3115703202/ik-tools/releases/tag/5.5.95">完整包（源码+APK+内核）</a>
+          <a class="btn btn-main" href="https://aka.doubaocdn.com/s/3MArnrxUDo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载 APK</a>
+          <a class="btn btn-ghost" href="https://aka.doubaocdn.com/s/u1BJ4U9dAw">完整包（源码，177.5 MB）</a>
         </div>
-        <div class="hash"><b>MD5</b> 065a3fea8388e9adc373169f50bbf1a4<br><b>签名 SHA-256</b> 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598</div>
+        <div class="hash"><b>MD5</b> 84a08beef0b141d4618ee5db18dd9621<br><b>签名 SHA-256</b> 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598</div>
       </div>
       <div class="dl-list">
-        <div class="dl-row"><div><b>APK 直链</b><small>38.49 MB · 5.5.95 / 436</small></div><a href="https://aka.doubaocdn.com/s/V9TgB4F9J5">下载</a></div>
-        <div class="dl-row"><div><b>完整包与源码</b><small>GitHub Release / 仓库</small></div><a href="https://github.com/3115703202/ik-tools/releases/tag/5.5.95">打开</a></div>
+        <div class="dl-row"><div><b>APK 直链</b><small>38.80 MB · 5.5.157 · 498</small></div><a href="https://aka.doubaocdn.com/s/3MArnrxUDo">下载</a></div>
+        <div class="dl-row"><div><b>完整包与源码</b><small>全部源码与文档，177.5 MB</small></div><a href="https://aka.doubaocdn.com/s/u1BJ4U9dAw">打开</a></div>
         <div class="dl-row"><div><b>内置特权核心 1.0</b><small>插件包 · 4.3 MB · 免 Shizuku 换图标</small></div><a href="https://aka.doubaocdn.com/s/H5Sy7EgsaM">下载</a></div>
         <div class="dl-row"><div><b>穿透内核</b><small>cloudflared + frpc · arm64 · 14.2 MB</small></div><a href="https://aka.doubaocdn.com/s/Oeg0Yn6mk6">下载</a></div>
-        <div class="dl-row"><div><b>更新说明</b><small>5.5.82 改了什么</small></div><a href="release-5.5.85.txt">查看</a></div>
+        <div class="dl-row"><div><b>更新说明</b><small>5.5.157 改了什么</small></div><a href="release-5.5.157.txt">查看</a></div>
         <div class="dl-row"><div><b>源码备份</b><small>GitHub 仓库 main 分支</small></div><a href="https://github.com/3115703202/ik-tools">打开</a></div>
-        <div class="dl-row"><div><b>MD5 校验</b><small>APK 的 MD5 与签名指纹</small></div><a href="MD5-5.5.95.txt">查看</a></div>
+        <div class="dl-row"><div><b>MD5 校验</b><small>APK 的 MD5 与签名指纹</small></div><a href="MD5-5.5.157.txt">查看</a></div>
         <div class="dl-row"><div><b>魔方还原器 · 网页版</b><small>2×2 / 3×3 / 4×4 / 5×5 · 齿轮 180° · 金字塔 · 免安装</small></div><a href="cube.html">打开</a></div>
-        <div class="dl-row"><div><b>世界大战 9.24.0 · 在线体验</b><small>真实世界地图 · 四大时代 · 浏览器直接玩</small></div><a href="assets/worldwar.html">打开</a></div>
+        <div class="dl-row"><div><b>世界大战 9.27.0 · 在线体验</b><small>真实世界地图 · 四大时代 · 浏览器直接玩</small></div><a href="assets/worldwar.html">打开</a></div>
       </div>
     </div>
   </section>
 
   <section id="log">
     <div class="sec-head">
-      <div><div class="sec-k">CHANGELOG / 版本日志 49 条</div><h2>每次只修真问题</h2><p>不写“优化体验”这种废话，写清楚是哪个调用、哪条命令、哪个状态错了。</p></div>
-      <div class="sec-num">05 / LOG</div>
+      <div><div class="sec-k">CHANGELOG / 版本日志 76 条</div><h2>每次只修真问题</h2><p>不写“优化体验”这种废话，写清楚是哪个调用、哪条命令、哪个状态错了。</p></div>
+      <div class="sec-num">05 / LOG<br><a href="https://github.com/3115703202/ik-tools/releases" style="color:var(--mint);border-bottom:1px dashed rgba(94,234,212,.45)">全部历史版本 →</a></div>
     </div>
     <div class="timeline">
-<div class="tl"><div class="v">v5.5.95 · 436</div><h4>流体玻璃改成直跑开源原版</h4><p>上一版是把 fluidglass-ui 的着色器翻译成 Java 自己画，属于仿写；这版改回它的本意——原版直接跑。assets 里内置的是该仓库 references/canonical-demo-single-file.html 原件，WebGL 引擎、材质 CSS、七层结构、alpha 预算全是上游原样，只按它的 INTEGRATION_GUIDE「方式 B」改了三处业务外壳：标题与品牌行、FLUID_GLASS_CONFIG（storageKey 加三张卡的文案）、设置面板英文标签中文化。原版那套设置面板因此完整可用：四套配色预设、A/B/C 三色、底材不透明度、流体强度、流速、指针影响、五档质量。IK 用一个 JS 桥把沙箱应用数、沙箱占用、插件数喂进卡片，只改数字不碰材质。页面切后台自动 pause 掉 rAF，回来再恢复。5.5.94 那套 Java 仿写实现连同 8 个交互小件已从本体摘除。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.157 · 498</div><h4>后台加固第三版：解密下沉 native、页面拆两段、桥只留一个带 token 的口</h4><p>这一版按一档二档三档一次做完，动的是开发者后台那套锁，别处没碰。一档，门。页面密文改成由 libikguard.so 里的 C 代码解：AES-256-GCM、gzip 解压、SHA-256 校验全在 native，Java 层再没有一处 Cipher，frida 挂 Cipher.doFinal 一步拿明文的路子断了。两段明文各自的 SHA-256 写死在 so 里，解出来先比对，源码被改一个字节或者加载链路被换包，直接判完整性校验失败，不开。密文格式升到 IKP4，一份文件里两段独立密文：第一段是登录页，第二段是数据页，密码没过，第二段在磁盘上根本解不出来，内存里也不存在。JS 桥也收了口，原来 auth、data、changePwd、copy、saveNotice、auditLog 六个方法直接挂在 window.AdminBridge 上，现在只剩一个 call(token, 方法, 参数)，页面拿到的是一层 Proxy。每次打开后台现生成一个新 token 烧进页面闭包，token 对不上直接拒；同时校验调用方还是不是本地后台页，把页面另存出来在浏览器里打开、或者被引到外站再调桥，都拿不到数据。二档，进来了也别想带走。CSP 加 require-trusted-types-for script，同时给一条 default 策略兜住页面原有的 innerHTML 写法，字符串式 eval、new Function、document.write 全拦。粘贴 GitHub Token 进输入框 1.2 秒后自动清系统剪贴板。后台 WebView 关掉自动填充，密码管理器和输入法联想都别记。改后台密码、发布全员公告都要过系统弹窗确认，误触不生效。三档，密码本身更硬。PBKDF2 从 12 万次提到 30 万次，旧哈希下次登录成功自动升级，用户无感；密码长度从 6-12 位提到 8-16 位，输入框同步限长 16，全角数字自动转半角。会话时长普通 12 分钟，检测到 Xposed/LSPosed 环境缩到 5 分钟，只记录不锁人。挡不住的照说：内核级 dump、直接 patch native 解密流程仍然拿得到明文；客户端加密的天花板就在这，能做的是把「解包直读」「hook 一行拿明文」「页面另存后继续用桥」这三条最省事的路全堵死。</p><small>2026-12-24</small></div><div class="tl"><div class="v">v5.5.156 · 497</div><h4>后台加固第二版：密文先压缩再加密、加载时注入 CSP、远程调试关闭</h4><p>上一版把锁换成好锁，这一版把锁装进保险柜。密文升到 IKP3：页面明文先 gzip 再 AES-GCM，AAD 跟着版本走，assets/ik_panel.bin 从 32,619 字节降到 10,916 字节，翻包既看不到 HTML 结构也看不出页面规模，dump 出来还得再解一层；v1/v2/v3 三种格式都兼容，老密文不变砖。每次交给 WebView 前注入 CSP：default-src 设成 none，只放行 api.github.com、raw.githubusercontent.com、aka.doubaocdn.com 三个发布域，form-action、frame-src、object-src、base-uri 一并关掉——页面被塞了脚本也发不出去。同一处注入一段防取内容脚本：禁右键、禁拖拽、禁长按选中（输入框除外）、拦 copy 并清空剪贴板数据、window.open 置空；后台 WebView 强关多窗口。页面里的复制按钮走 Java 桥，照常可用。WebView 远程调试彻底关掉，debuggable 包插电脑 chrome://inspect 也看不到后台 DOM 与输入框。退到后台就把解密明文擦掉，已渲染页面不受影响。装了 Xposed、LSPosed、Zygisk 的机器，后台会话从 12 分钟缩到 5 分钟——不拦不锁门，只加密验证频率。登录失败开始逐次留痕，不用等连错 5 次。Android 13 以上复制内容标成敏感，系统剪贴板浮层不显示明文。挡不住的照说：内核级 dump、改内核绕过 maps、直接 patch 解密流程仍然拿得到明文，客户端加密边界就在这里。</p><small>2026-12-24</small></div><div class="tl"><div class="v">v5.5.155 · 496</div><h4>开发者后台加固：密文绑定宿主、反调试反注入、密码退火成哈希</h4><p>这版只动开发者后台那把锁，功能入口密码页面一个字没改。四件事。第一，密文升级成 IKP2，AES-GCM 加了 AAD，AAD 里写死包名加签名指纹：有人把 ik_panel.bin 抠出来塞进自己同包名的仿冒 App，认证直接失败；就算算出密钥，AAD 不对一样解不开。第二，解密前在 native 侧探一遍环境，TracerPid 非零（被 ptrace）、maps 里出现 frida、gum-js-loop、linjector、gadget、gdb、lldb、ida-server 任意一条就拒绝解密，提示已锁定；Xposed、LSPosed、Zygisk 单独一位只记录不拦，玩机用户自己就装，拦了等于把正主锁在门外；探针本身出错时也不拦，不能因为探针坏了把用户关外面。第三，密钥那两份常量原来整块放着，现在拆成 4 段乘 8 字节分开声明运行时按序拼回，读取走 volatile；派生算法一个字没改，改算法等于换密钥，已有密文就解不开，这点专门核过 so 里的 rodata，八段值与原来逐字节一致。第四，后台密码不再明文落盘，改成 PBKDF2 随机 16 字节盐加 12 万次迭代，SharedPreferences 里只有 pwd_h 等于迭代次数冒号盐冒号摘要，旧用户第一次登录成功后自动迁移，原明文字段删掉。另外补掉一个真漏洞：data(pwd) 原来有一条“会话过期只要带对密码就放行”的分支，它不看失败次数也不看锁定时间，等于给暴力猜密码开了不限速通道，auth() 那套 5 次锁 1 分钟全被绕过；现在两个入口共用同一个 verify()。明文生命周期也收紧了：只缓存 60 秒，关标签立刻擦，解出来的字节数组用完清零。WebView 顺带关了数据库、表单记忆、地理位置、自动媒体播放，混合内容设成 NEVER_ALLOW。最后修了一个自己引入的坑：为了让关标签擦明文不误伤，撤销重开和崩溃恢复本地工具标签以前只会 loadUrl 那个虚拟域名，没有真实资源必然是白页，现在改成重新解密打开。挡不住的照说：内核级 dump 和改内核绕过 maps 检测仍然能拿到明文，客户端加密止步于此；默认密码在第一次改掉之前不算秘密。</p><small>2026-12-23</small></div><div class="tl"><div class="v">v5.5.154 · 495</div><h4>审计导出修到真机能用：存「下载」、系统另存为、能搜能看全</h4><p>上一版的导出落地位置错了。文件写进 Android/data/&lt;包名&gt;/files/audit，可 Android 11 以后系统文件管理器基本不让你进 Android/data，验收清单里"去那个目录找文件"这一步在多数机型上直接做不到——功能写了，用户摸不到。这版换出口：一是「存到「下载」」，落到 Download/IK/ik-audit-时间.txt，文件管理器开「下载」就看见，电脑连 USB 也能拷，Android 10 及以上走系统媒体库、不要存储权限；二是「另存到…」，走系统另存为面板，自己挑任意位置，网盘、U 盘、聊天软件都能收，任何版本都不需要权限。存「下载」失败会自动转成「另存到…」，不会卡在一个报错上。文件名同时精确到秒，连点两次不会互相覆盖（以前只到分钟）。审计列表也补了两件拖了很久的事：搜索框按整行关键词过滤，包名、mount、pm 都能搜，回车才生效——不这么设计的话每敲一个字就重建整页，输入框会丢焦点；标题改成「显示 N / 共 M 条」，超过 8 条给「展开全部 N」，最多展开到 60 条再收起。搜索和级别 chip 可以叠加，先点 HIGH 再搜 mount，就只剩 HIGH 里含 mount 的。另外巡检通知以前渠道名、标题、正文都是写死的中文，切英文界面照样弹中文，现在跟界面语言走，渠道名 Security sweep、标题 N high-risk apps found，正文里的应用名保持原样不翻译。本版不动 3D 枪战、世界大战、house3d、魔方、变声器、手机控手机、模拟通话，不动桌面图标逻辑，不动开发者后台加密。</p><small>2026-12-23</small></div><div class="tl"><div class="v">v5.5.153 · 494</div><h4>安全中心第二版：审计能导出，评分能抓仿冒，root 管理器不再靠猜</h4><p>上一版把闭环打通了，但留下三处"能用不好用"。第一处是审计：只能一口气看完，几十条混着 MEDIUM 和高危，想找昨天那条 mount 得自己翻。这版加了四个级别 chip，点一下只显示该级别；保留窗口明确成 7 天，写入时按行首时间戳把超窗的行滚掉，SharedPreferences 不会越用越大（仍有 300 条上限）；再加一键导出，表头写清导出时间、保留窗口、严格模式与毁灭级开关状态、各级计数，可以复制直接贴给别人，也可以存成应用私有目录下的 audit/ik-audit-时间.txt——不联网、不进相册、不加密，就是给用户自己看的取证材料。第二处是评分：只数权限条数，装个木马改个名字就看不出来。这版补两条交叉规则，与另一个已装应用同名但包名不同 +3 分（仿冒最常见手法），与另一个已装应用共用同一张签名证书 +1 分；只在候选集（≥8 分）里两两比对签名，不为全设备逐个读证书把扫描拖到十几秒。第三处是档位描述含糊：S1/S2 只凭 su 能跑就宣称接管。现在依次问 magisk -v / ksud -V / apd -V，把真实名字和版本写到档位卡底部（缓存 10 分钟，不拖慢进页面）。另外新增每周静默巡检：启动时看上次巡检时间，超过 7 天才在后台跑一遍，只有出现 12 分以上的应用才发一条通知，点开直达安全中心，不弹窗、不卸载、不上传；默认开启，网关卡可关，也有立即巡检与"上次 N 天前"。没引 WorkManager——为一个 7 天定时把整套调度器拉进来不划算，改成启动时看一眼时间，前提是用户至少每周开一次工具箱，这个限制写进验收文档了。英文拦截文案同时从一句摘要补成详版：等级与种类、影响是否可恢复、恢复方式、下一步点哪里，毁灭级与动 IK 自身两种情形分开写。本版不动 3D 枪战、世界大战、house3d、魔方、变声器、手机控手机、模拟通话，不动桌面图标逻辑，不动开发者后台加密。</p><small>2026-12-23</small></div><div class="tl"><div class="v">v5.5.152 · 493</div><h4>安全中心补硬：玩机指令接网关，拦截之后能放行一次</h4><p>上一版把命令网关铺开了，但留了两个口子。第一个：玩机指令里那条私有 su 通道根本没接网关，用户在那个页面执行的每条命令都绕过分级——现在接上了，一样分级、一样写审计，拦下来的文案直接回显在指令输出里，不会静默失败。第二个：grantOnce / consumeOnce 是死代码，被拦了只能去全局开「允许毁灭级」或关严格模式，等于为了跑一条命令把整道闸门打开。这版把闭环打通：被拦命令进安全中心的「等你决定的拦截」箱（最多 8 条，带级别、时间、原命令），点「这一类操作放行一次」二次确认后，同一类操作下次执行放行一次，15 分钟内有效、用掉即失效、只存内存（进程被杀即失效），放行照样写审计；动 IK 自身的命令永远没有这个按钮，改包、卸载自己这条路仍然封死；放行也不自动重跑那条命令，要用户自己回去点一次功能，避免静默重放。另外档位与模块探测加了 30 秒内存缓存，进页面不再每次跑 2–3 次 su，「重新检测」强制刷新并让缓存失效，切中英文也会让缓存失效，免得英文界面弹中文档位描述。本版不动 3D 枪战、世界大战、house3d、魔方、变声器、手机控手机、模拟通话，不动桌面图标逻辑，不动开发者后台加密。</p><small>2026-12-23</small></div><div class="tl"><div class="v">v5.5.151 · 492</div><h4>安全中心：命令网关分级 + 能力档位 + 安装包自检 + 安全模块</h4><p>参考游龙安全护盾的 root 治理思路，把值得抄的部分全部落进 IK，但不抄自动卸载他人应用、无障碍自动点确认、随机延迟自杀那套。原「安全护盾」升级成安全中心，五块内容。命令网关：IK 自己发的每条 root / Shizuku 命令先分级——只读命令（pm list packages、getprop）直接放行不记日志；改包状态（pm enable、am force-stop、pm unhide）放行并写审计；mount -o rw、setprop、写 /system、rm -rf 算高危，标准模式放行并记审计、严格模式直接拦；mkfs、dd of=/dev/block、flash、清 recovery、insmod 一律拒绝，要放行只能在安全中心开「允许毁灭级」且每条单独确认，动 IK 自身的命令永远拒。sh -c 会先把内层脚本拆出来判级，下载器和脚本宿主不会被整片误杀。能力档位：S0 仅审计（没 root 没 Shizuku，只能事后记录）/ S1 路径接管（IK 自己发的命令全过网关，外部应用直接调 su 仍可能绕过）/ S2 完全接管（root + 模块在位），页面直接写清现在能管到什么程度。安装包自检：核对 classes*.dex 的 CRC 与 dex 文件头、签名证书 SHA-256 与首启基线；异常只红条告警不杀进程——工具软件误杀比被改更伤，可一键重建基线。安全模块：Magisk → KernelSU → APatch 依次尝试，全失败退回直接写模块目录；模块只建 /data/adb/ik_shield 记安装时间、机型与开机状态，不改系统分区、不 hook、不动 SELinux，卸掉即净；没有 root 点安装给中文说明而不是报错。风险评分：从数敏感权限条数升级为组合打分（短信/通话/录音/定位/通讯录、无障碍服务、悬浮窗、自装应用、隐藏图标、安装来源、老 targetSdk），8 分进列表、12 分算高风险，点条目跳系统应用信息；下载中心落地 APK 时当场扫一遍，可疑才提示，不拦不删不上传。英文界面补 110 条词条，安全中心整页切英文不残留中文。本版不动 3D 枪战、世界大战、house3d、魔方、变声器，不动桌面图标去重逻辑，不动开发者后台加密。</p><small>2026-12-23</small></div><div class="tl"><div class="v">v5.5.150 · 491</div><h4>桌面图标重复：本体伪装终于也改成了两阶段切换</h4><p>这个老问题 5.0.40 在核心伪装页修过一次：华为/鸿蒙桌面在一次刷新里同时收到「旧别名关 + 新别名开」时，往往只把新图标加上、不把旧图标删掉，桌面就同时挂着原版 IK 和伪装图标。修法是先全关 → 停 0.9 秒让桌面移除旧图标 → 再开目标。但那次只改了核心页，本体 23 套伪装和应用启动时的校正一直是同一个批次里关旧开新，所以必然复发。这版抽出统一的 LauncherAlias：全关 23 个 alias → 等 0.9 秒 → 只开目标 → 回读校验必须恰好一个启用，不对就再全关重开一轮 → 通过才写配置并重启桌面进程（华为不让停桌面就重拉 HOME 让桌面重读）。启动校正改成先回读真实启用集合，状态正确就零写入，冷启动不再抖一次桌面。应用外观新增「桌面上还挂着旧图标？点这里刷新」。另外三条凭空多图标的路径也堵了：自定义图标反复 pin、伪装他人应用用时间戳当 id、沙箱应用反复 pin，现在都固定 id 并按包记住，重复点先弹确认。</p><small>2026-12-23</small></div><div class="tl"><div class="v">v5.5.149 · 490</div><h4>应用管理「恢复」不再死报 MANAGE_USERS</h4><p>点一次恢复就弹 exit 255，堆栈里写着 Neither user 2000 nor current process has android.permission.MANAGE_USERS。原因是整包 hide / unhide 被系统级 MANAGE_USERS 锁着，只有系统组件拿得到；IK 干活的身份是 Shizuku 借来的 shell（uid 2000），华为、荣耀这类 ROM 不给它这个权限，命令直接被拒。更麻烦的是旧版判定不严：pm hide 没抛出明显错误就记成「已隐藏」，这类没生效的脏记录留在列表里，之后每次恢复都在跟一个根本不存在的隐藏状态死磕，于是永远报错。这版改成三级处理：先走 pm unhide（Shizuku），失败且有 root 就自动换 su -c 通道再试，两条都不通再用 dumpsys package 查 User 0 段里的 hidden= 真值。系统里其实没隐藏的失效记录，记一条日志直接清掉四处记录、算恢复成功；确实被隐藏又没有 root 的，先把组件 pm enable 恢复可用，再弹中文说明页讲清权限为什么被拒、有没有 root 分别怎么办，并给一个「仅清除 IK 记录」按钮。启动隐藏应用走同一套逻辑：失效记录直接 monkey 拉起，真隐藏才提示「ROM 不给 shell 解除隐藏」。报错页也不再原样贴英文堆栈。</p><small>2026-12-22</small></div><div class="tl"><div class="v">v5.5.148 · 489</div><h4>开发者后台整体加密：解包 APK 读不到一行可读页面</h4><p>以前 assets/admin.html 是 32,583 字节明文，unzip 一次就能看到全部卡片文案、字段名和 JS 桥接口，照着抄就能复刻。这版换成 AES-256-GCM 密文 ik_panel.bin（32,619 字节），密钥不写在 Java、assets、配置任何一处：新加的 libikguard.so（arm64-v8a + armeabi-v7a）用 APK 签名证书 SHA-1 派生，so 里只存两份必须异或再叠签名指纹才有意义的常量，读取走 volatile 防止被编译器折叠。换签名重打包 → 密钥不对 → GCM 认证失败 → 后台直接打不开；密文拷给别的 App 同样解不出。解密结果只在内存里，loadDataWithBaseURL 交给 WebView，磁盘任何时候都不落地可读 HTML；后台标签同时关掉 setAllowFileAccess，外部页面没法借 file:// 反查。顺带把默认密码从 dex 里拿掉：以前 strings 一搜就有的明文常量，改成两组整数运行时异或拼装。入口、密码、桥接口、页面功能全不变。源码仓库的 admin.html 已删除并重写 main 历史清掉旧版本。局限照说：客户端加密挡的是「解包直读」，root 加动态调试 dump 内存仍可能拿到明文。</p><small>2026-12-22</small></div>
+<div class="tl"><div class="v">v5.5.147 · 488</div><h4>模拟来电改走系统电话界面，对标游龙工具插件</h4><p>把游龙 v2.0.0 拆开看清楚了：它一张图都没画，注册的是 CAPABILITY_CALL_PROVIDER 通话提供方账号，来电用 addNewIncomingCall 丢给系统，界面由各 ROM 自己的 InCallUI 画，所以每台机器长得都不一样，切后台还有系统的「返回通话」。它连 MANAGE_OWN_CALLS、InCallService、拨号角色都没有。IK 以前吃亏在账号能力用错：5.5.110 那次 CP 账号被系统抛 IllegalArgumentException，就把主账号改成了 CAPABILITY_SELF_MANAGED——而自管能力的语义恰恰是「界面归应用自己画」，所以 Telecom 收下电话却什么都不画。这版把注册顺序反过来，CP 优先四级降级、SM 留作兜底；addNewIncomingCall 补齐 incoming_number / incoming_name 与 INCOMING_CALL_EXTRAS，系统来电页能显示姓名；CP 通话不再设 PROPERTY_SELF_MANAGED；新增 phoneCall 类型前台服务，切后台「返回通话」有据可依；系统点了接听会自动拉起 IK 页面跑对白和录音；账户被关掉时反射 enablePhoneAccount 自己开，打不开就黄条提示并给跳转。兜底链路：系统来电界面 → 系统通话样式通知 → 全屏悬浮层 → IK 全屏页，2.6 秒没受理自动降级。真电话零改动。</p><small>2026-12-22</small></div>
+
+<div class="tl"><div class="v">v5.5.146 · 487</div><h4>分享安装包不再「无文件名」，华为分享不再卡 60 秒</h4><p>你截图里那两行——文件名显示"无文件名"、底部红字"执行时间超过一分钟"——根因是 IkFileProvider 的 query() 直接返回 null。分享面板靠它读 DISPLAY_NAME 和 SIZE，读不到就只显示"无文件名"，有些 ROM 还会当成文件信息异常，一直等到 60 秒超时。现在 query 返回真实文件名和字节数。另一个隐患是 uriFor 只认"文件正好在公共目录根下"，提取APK、应用备份这些子目录全走缓存整份复制，40MB 的包在你点分享那一刻同步拷一遍，面板当然迟迟不出；现在公共目录支持多级子路径直接映射，零拷贝。顺带把分享准备挪到后台线程、缓存改 mtime 校验加 .share.tmp 落盘、getType 补全 zip/txt/pdf 等类型、系统安装器入口不再硬编码 /dl/。</p><small>2026-12-22</small></div>
+<div class="tl"><div class="v">v5.5.145 · 486</div><h4>修提取安装包：拆分包现在成套提取，提取完能直接装</h4><p>应用列表里点应用提取安装包，原来只拷 base.apk 一个文件。商店装的拆分包应用（App Bundle，微信抖音基本都这样）真实文件是 base 加一堆 split，只拷 base 就是残缺包，换机必装失败、本机覆盖也可能校验不过。同工程的应用备份早就按 split 处理了，这个入口漏了。现在检测到分片就把 base 和全部 split 打成一个 zip（命名 应用名_v版本_拆分N件.zip），提取完的弹窗多了「安装」按钮：单包走 pm install，拆分包走 pm install-multiple，都走 Shizuku；没授权就回落系统安装器，分片包会直说不行以及怎么装。顺手修了长名字应用的文件名超 255 字节报 ENAMETOOLONG、写到一半失败留半截成品（改成 .part 校验字节数再改名）、进度一直卡在 0（Toast 只改文字不重 show）。</p><small>2026-12-22</small></div>
+<div class="tl"><div class="v">v5.5.144 · 485</div><h4>内置浏览器界面重做，模拟通话加呼吸光晕</h4><p>浏览器是先被骂"太丑"的那块：顶栏原来是实色长条里塞一个裸输入框加"前往"两个字，现在收成一条玻璃胶囊，地址框独立 40dp 圆角，前往键换成 40dp 圆形主色按钮；标签栏从裸文字改成玻璃胶囊，当前标签用主色描边，切换时一眼看得出在哪一页；进度条压到 2dp 并左右留白，下载中的蓝条改成圆角半透明胶囊；底部八个按钮从裸文字挤成玻璃容器里的一排，字号统一、点按区还是 44dp。模拟通话这侧，来电和通话中的头像外多了一圈呼吸光晕，1.5 秒扩散淡出循环，挂断或退出立刻停；状态文案改成胶囊标签，拨号盘按键放大到 50dp。业务逻辑一行没动：系统通话账户、系统原生来电页、白名单对白、浏览器抓直链多线程加速都保持原样。</p><small>2026-12-21</small></div>
+<div class="tl"><div class="v">v5.5.143 · 484</div><h4>修实时变声「注入进程拉了 2 次都没回执」</h4><p>原因不是授权：unbind 和 bind 原来背靠背调用，Shizuku 清理旧 user service 记录是异步的，紧跟着的 bind 会被当成"服务还在启动中"直接忽略，于是 bind 发出去了、onServiceConnected 永远不来，日志里只剩 bindUserService requested。现在 unbind 后留 320ms 缓冲再 bind，并改到主线程调用。另一种卡法是上一轮的 :voice 进程还挂着，Shizuku 认为服务还活着就不再拉新进程，现在重试前先 pkill 掉自己的子进程再重绑。等待从 50 秒缩到 24 秒，报错里直接写 :voice 进程在不在，「一键检测 / 重新绑定」会真的重置注入通道。</p><small>2026-12-21</small></div>
+<div class="tl"><div class="v">v5.5.142 · 483</div><h4>UI 动效第二批：弹窗统一玻璃皮肤、下载列表不再整列闪、浏览器进度顺滑</h4><p>这一批先把"同一套界面却一堆不同皮肤"的问题收掉：在 AppTheme 上挂 alertDialogTheme，工程里 218 处 AlertDialog 一次性换成玻璃底 + 缩放淡入淡出，Android 12+ 的 values-v31 也补齐，不再退回系统灰弹窗。下载中心两个列表原来是每来一次进度回调就 removeAllViews 重建整列，一秒好几次，队列一长就闪就重排；现在按"任务集合 + 状态"算签名，状态没变只刷那一行文字，新任务行淡入上浮。浏览器进度条改成带过渡的 setProgress，到顶 180ms 淡出再收起，抓到直链时下载条从上方滑入。新增玻璃轻提示并接入浏览器与下载中心；首页收藏星标加了回弹，低端机翻页 3D 侧倾按内存自动降档（低内存 0.3、<3.5G 0.55、<4.5G 0.8）。终端逐行淡入、WebView 首帧骨架这批没做，原因写在验收报告里。</p><small>2026-12-21</small></div>
+<div class="tl"><div class="v">v5.5.140 · 481</div><h4>修"卡在下载中 0%、还没有继续按钮"，加剩余时间与全部暂停/继续</h4><p>这是个会把人卡死的状态 bug：进程被系统清掉后，任务表里还写着"下载中"，但内存里对应的线程早没了。界面只给"真在跑"的任务放暂停键，状态对不上的就落进空分支——既停不下也续不上，只剩一个删。现在进下载中心先自愈，把这种僵尸任务改成"已暂停 · 上次下载被系统中断，点继续可续传"；界面也兜底，任何对不上的状态都给"继续"，点了先自愈再续传，已下字节不丢。顺手加了行内剩余时间（按瞬时速度算，速度太低不显示假数字），以及「全部暂停 / 全部继续」，一次收拾整队，超额的自己排队。</p><small>2026-12-21</small></div>
+<div class="tl"><div class="v">v5.5.139 · 480</div><h4>限速真的生效了（原来是假的），加一页多链接批量抓</h4><p>先说修的那个 bug：下载中心的"限速"开关以前只作用在老的单连接队列上，浏览器抓直链走的是分片内核，压根不读这个值——设 512 KB/s 照样跑满，等于白设。现在做了一条全局限速通道，两个内核共用一份预算，多任务同时下也不会变成"限速 × 任务数"。新功能：资源页一屏十几个文件不用再一个个长按，「更多 → 抓这一页的全部下载链接」会扫 DOM 里的文件链接和下载时记下的真直链，列出来勾选后一次性入队。另外下完会跟服务器声明的长度比一遍，差太多直接报"可能被截断"；同一入口已在队列里会拦住重复任务。</p><small>2026-12-21</small></div>
+<div class="tl"><div class="v">v5.5.138 · 479</div><h4>切到流量自动暂停、下完有通知、Wi-Fi 起步从 8 条连接开始</h4><p>上一版修的是"多线程真的在干活"，这版补最后一公里。下到一半 Wi-Fi 断了、系统默默切到流量，以前会闷头把剩下几百 MB 烧完——现在超过 5MB 的任务当场停住并发通知说明原因，连回 Wi-Fi 点继续就接着下。下完/失败/被自动暂停各发一条通知，里面写清体积、用时、平均速度，点一下进下载中心。另外 Wi-Fi 下开局不是 4 条而是 8 条连接，爬到满速不用再等十几秒；只能单线程的站点读缓冲也提到 128KB。</p><small>2026-12-21</small></div>
+<div class="tl"><div class="v">v5.5.137 · 478</div><h4>下载真的变快：智能分片 + 分片内部续传 + 一片卡死不拖死全单</h4><p>修的是"看起来 16 线程、其实只有 5 条在干活"这个真问题——原来固定 4MB 一片，20MB 的包只切出 5 片，剩下 11 条连接永远拿不到活。现在按大小自动挑粒度（8MB 以下 1MB、64MB 以下 2MB、256MB 以下 4MB），片数不够还会把连接数压回来。另外：分片中途断了从断的地方接着要，不再整片重拉；某一篇卡死只回队列换线程，不再让整单报失败；分段请求读超时收到 18 秒，卡住早重连。直链诊断页抓到直链后能一键转下载，列表里也直接显示真实线程数与分片大小。</p><small>2026-12-21</small></div>
+<div class="tl"><div class="v">v5.5.136 · 477</div><h4>新增「直链诊断」：下不动的时候，一步一步摊开告诉你卡在哪</h4><p>下载中心顶部多一行入口，浏览器长按链接菜单里也多一项「诊断这个链接」。贴一个链接进去，它按真实下载的方式走一遍，然后把每一步写清楚：每一跳是几号状态码跳到哪、有没有带上 Cookie、最终类型和大小、服务器到底支不支持分段、总跳转次数和耗时，最后给结论和建议——是防盗链、链接过期、域名解析不到，还是无限跳转。结果能整段复制。服务器不给 Accept-Ranges 时，诊断会直说"只能单连接，是对方不让"，而不是让用户猜"为什么没变快"。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.135 · 476</div><h4>点下去先抓到提示、连点不重复建任务、空间不够和流量超支当场拦</h4><p>抓直链要两三秒，这中间以前没反馈，人下意识再点两下，同一文件就冒出三四个任务一起抢带宽。现在点下立刻提示「正在抓真实下载地址…」，同一地址解析中再点直接回「这个链接正在抓真实地址，稍等一下，别重复点」，不再建任务。解析出大小后先查下载目录剩余空间，少于「文件大小 + 32 MB」当场拒掉并写明还差多少，不会下到 90% 才失败。超过 5 MB 的文件在移动数据下会先问一句「这个文件 xx MB，下完大概吃掉同样多的流量」，三个选择：就用流量下 / 交给系统下载 / 取消。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.134 · 475</div><h4>同时下载数可调、多的排队；403 自动换 Referer/UA；下完给实测均速</h4><p>以前点几个下几个，每个默认 16 条连接，三个任务 48 条挤一条宽带，谁都跑不满。现在下载中心多一项「同时下载：3 个」，可选 1/2/3/4/6，超出的显示「排队中（前面还有 N 个）」，前一个下完自动拉起，排队中也能暂停取消，排队数实时显示。抓链被 403 时不再一次失败就回落系统下载，而是依次试：去掉 Referer、只带站点根 Referer、换标准安卓 Chrome UA，三种都不行才算失败；页面没给 UA 时也不再拿 Java 默认 UA 去请求。下载完成提示改成有数可看：「下载完成：38.7 MB · 12.4 秒 · 平均 3.1 MB/s」，实测均速，不虚标。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.133 · 474</div><h4>状态条接上真内核、下载中心可见、直链过期自动重抓续传</h4><p>修了两个"以为好了其实没通"的地方。一是浏览器顶部下载状态条：上一版读的是另一个下载队列，而点下载走的是分片内核，两边不是同一份数据，所以它根本不会亮；现在直接读内核正在跑的任务，文件名、百分比、已下/总大小、几线程都有，800ms 刷一次。二是下载中心：浏览器抓到的直链任务现在列表里看得见，能暂停继续取消、能打开文件装 APK，还标了「N 线程」或「兼容单连接」，不再只说"下载中"。另外补了下载站最烦的一件事——直链带时间戳十几分钟就失效：下发给内核时会记住你点的是哪个入口地址、从哪个页面点的，服务器一旦回 403/410，内核自动回入口重抓新直链，已下字节保留、断点续传接着跑，最多自动重取 4 次；重取走独立通道，不会把 5 分钟前的旧地址又还回来。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.132 · 473</div><h4>下载站弹窗、脚本下载、blob 也能抓；浏览器顶部常驻下载进度条</h4><p>这一版补的是"抓不到"的那几种情况。下载站基本都用 window.open 开下载页，以前会把当前页顶掉，现在多了多窗口接住新窗口地址：像文件的直接抓直链交给分片内核，不像文件的开新标签，当前页不动。页面里装了直链钩子，fetch、XMLHttpRequest、a[download] 点击、window.open 出现过的文件地址都会记下来（只记 http(s) 字符串，不碰本地文件），所以页面给 blob 临时文件时也能自动换用真地址去多线程拉。跟到底发现是 text/html 中间页（下载站常见的假下载链接）时不再存成 .html，而是把页面打开并提示点真正的下载按钮。解析结果缓存 5 分钟，同一页面重复点秒开；大小未知时用 WebView 报的长度兜底。浏览器页面顶部新增下载状态条，显示文件名、状态、百分比、大小、速度，多任务显示总数，点一下直接进下载中心。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.131 · 472</div><h4>浏览器点下载先抓真直链，再交给分片内核多线程拉</h4><p>以前浏览器一点下载就把地址丢给系统下载器：单连接、跟不过 302、不带 Referer 和 Cookie，被防盗链挡掉就下成 0 字节或者一个网页。现在点下载先在后台把地址完整跟一遍 301/302/307（最多 8 跳），拿到真正的文件地址，顺手取回大小和文件名、判断服务器吃不吃 Range，再把「真直链 + 当前页 Referer + WebView 的 Cookie + UA」交给 IK 的 PanDownloader：支持分段且大于 3MB 就多线程并发拉，不支持就自动降单连接，进度通知、断点续传、暂停继续都在下载中心。下的是 APK，下完自动拉起安装，有无线调试就直接静默装。点完会提示抓到多大、几线程、跳了几次。长按网页链接还多了一个「用 IK 加速下载」，可以直接把链接丢进内核。抓不到（blob 临时文件、二段 JS 请求）会说明原因并回落系统下载。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.130 · 471</div><h4>模拟来电换成系统那个来电界面，不要 IK 自己画的大圆头像页</h4><p>你贴的那版是 IK 自己画的全屏页。根子在于 IK 注册的是自管通话账号，按 Android 规定这种通话的界面归应用自己画，系统电话不会代画，系统那边只留一条「返回通话」。这版改用 Android 12 起的系统通话样式通知：锁屏是系统整屏来电界面，亮屏是系统横幅，接听/挂断按钮都是系统的；点接听才进 IK 通话页，对白、录音、语速、统计照旧；点挂断撤通知并记一条未接。铃声、震动、60 秒无人接自动记未接都跟着走。「稍后响」的延时来电到点也走这套。设置里新增「来电界面」开关，默认系统样式，一键能切回 IK 全屏；系统低于 Android 12、通知被关或没给通知权限时，会写明原因并自动退回 IK 全屏，不会点了没反应。真 SIM 来电完全不受影响，IK 没有抢拨号。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.129 · 470</div><h4>沙箱不再一句 InvocationTargetException 就判死，变声注入等够、会重试、报清楚</h4><p>两处真机卡死一起修。内置虚拟机：以前带 .so 的包一点就弹「Application 初始化失败: InvocationTargetException」，真实原因被反射包住看不见。现在会按依赖顺序预装 libc++_shared、libEGL、libGLESv2、libOpenSLES 等基础库，再把这个包里所有 so 按绝对路径多轮装一遍；异常链摊开成「最内层原因 ← 外层」，直接能看到是 UnsatisfiedLinkError 还是 NoClassDefFoundError。Application 三级兜底：正常 attach → 只做 attachBaseContext 半绑定 → 换系统默认 Application，页面能起就先起；崩过的原因记到包名下，回列表卡片上直接显示「上次没起来：…」。实时变声器：注入等待从 15 秒放宽到 30 秒，8 秒先给进度，30 秒没回执自动清记录重拉再等 20 秒，两次都不行才报错，报错里写明 Shizuku 版本、binder 通不通、授权给没给、拉了几次。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.128 · 469</div><h4>模拟来电换成全屏悬浮层，点了一定看得见</h4><p>根因是三条限制叠在一起：后台起界面被系统丢、全屏通知在 Android 14 起默认被拒、走系统通话又只留一条「返回通话」。这版把来电改成用「显示在其他应用上层」直接铺一层全屏窗口——不看系统电话脸色，也不受后台启动限制。悬浮层是完整界面：头像、号码、归属地、接听/挂断大按钮、本机铃声和震动，响 60 秒自动记未接。点接听才拉起正式通话页，对白、录音、统计照旧。延时来电也改成先铺悬浮层，设置页顶部新增一条通道状态，没开权限会变成橙字，点一下直接跳到授权页。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.127 · 468</div><h4>录音是真录了，练完能回听自己怎么说的</h4><p>以前点「录音」只改文字、还写着"不写任何音频文件"，现在真的录你这一侧麦克风：按钮变红点走秒，挂断自动停，存 m4a 在本机。挂断后那条记录会标「录音：有」，点开多了「回放录音」，练完听自己卡在哪、语气对不对。记录菜单整成列表（重演/只填进去/回放录音/删除）。「我的剧本」加「从剪贴板导入」，一整段台词按句号换行自动拆成最多 12 句，不用一句句敲。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.126 · 467</div><h4>60 秒自动记未接，停顿会追问，能演对方挂断</h4><p>响铃满 60 秒没人接自动停铃、撤全屏来电、写未接记录并退出，18 秒时先标「未接来电 · 仍在响铃」。练习模式停超过 9 秒，对面会补一句「喂？还在吗？」，跟真人一样。工具行新增「对方挂断」：播忙音、字幕「（对方已挂断）」后自动进复盘，练被拒被挂正好用；按钮多了这行改成可左右滑。长按「下一句」可重听上一句，走神漏听不用挂断重来。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.125 · 466</div><h4>练习模式：对方说一句就停，等你接话</h4><p>设置页新增「节奏：自动/手动（练）」。手动模式下对方说完一句就停，字幕提示"轮到你说，说完点下一句"，可以去真开口接，卡壳了再看提示，正式拿来练面试、练拒绝。顺手修掉 45 秒保险没在接通时撤的隐患——以前练长一点会被系统半路掐断。接通后通知栏挂「模拟通话中」，切出去点一下就回来，自带挂断。来电界面标出这通演什么：「快递 · 演练」「领导 · 第二次来电」。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.124 · 465</div><h4>接通先说"喂？"，对白会插话，复盘能复制台词</h4><p>接起来第一句由你先说，字幕显示"（你）喂？"，1.2 秒后对方才开口，跟真电话一个节奏。对方说完第 1、3 句会插一句你的"嗯，你说"，设置页新增"我也说话：开/关"，关掉就只播对方的话。挂断复盘卡列出这次说的前 6 句台词，多了"复制台词"一键进剪贴板。来电界面加"静音铃声"，铃声响着也能静音但来电不挂断，开会地铁不至于社死。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.123 · 464</div><h4>真来电自动让路，补上保留、噪声、拨号盘、统计</h4><p>接通期间盯系统通话状态，一旦检测到有新电话响铃，模拟通话立刻自动结束并提示"检测到真实来电"，不再占着通话通道导致别人打不进来（自己 App 发起的那通靠响铃标记排除，不会误伤）。工具行加"保留"：点一下对白和底噪都停、字幕显示"通话保留中…"，再点恢复从下一句接着走。设置页加"背景噪声 关/轻/重"，关掉是纯净说话声，重档适合演信号不好的场景。拨号盘改成按住才响、松手就停，跟真机手感一致。记录区上方多了"累计模拟 X 次 · 通话共 X 分 X 秒"，纯本地统计。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.122 · 463</div><h4>假按钮变真功能：静音、免提、音色、记录重演</h4><p>静音以前只换文字，现在真停声——点了立刻停掉正在念的那句和底噪，只留字幕往下走，再点恢复。免提真切音频路由，setSpeakerphoneOn 走外放/听筒，插耳机也能听出区别。设置页"语速"旁加了"音色"四档：正常/偏低/尖细/低沉，跟语速一起立即生效。记录列表点一下弹详情（对方、号码、类型、时间），可"重演一次"用同一号码再拨、也可"只填进去"或删除。自动对白念完最后一句，字幕会显示"（对方沉默…）"，不再是干挂着。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.121 · 462</div><h4>补短板：归属地、我的剧本、预览、音频焦点</h4><p>来电界面那行不再固定写"中国移动 · 卡 1"，改成用内置号码库按你填的号码算真实运营商和省市，显示成"模拟来电 · 中国移动 广东 茂名"。场景条最右加了"我的剧本"，点开一行一句自己写，最多 12 句，第一通说前 3 句、第二通接后 3 句，剩下的用"下一句"往下走，也能一键清空。场景下面多了预览卡，选中哪个场景就把 6 句原文列出来。接通时会抢通话音频焦点，后台放歌会暂停或压低，挂断还回去。手机没中文语音包时接听直接提示"只有字幕没声音"，不再静默。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.120 · 461</div><h4>模拟通话能演一段了：七个场景 + 字幕 + 语速</h4><p>新增七组内置对白——快递、外卖、领导、推销、家人、面试通知、骚扰/练拒绝，每组 6 句，第一通说前 3 句，开二次来电后第二通接后 3 句，是同一件事往下讲。设置页多了场景条、"自动对白"开关和"语速：慢/正常/快"，接通后屏幕中间有玻璃字幕卡显示当前这句，工具行多了"下一句"可以手动跳。另外修了两个坑：第二通接起来不会再被 40 秒定时器强关，挂断后排队中的台词也会清干净。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.119 · 460</div><h4>模拟通话手感打磨：能弹之后，得像真电话</h4><p>来电时整屏上滑接听、下滑挂断（竖向超过 90dp 且 1.4 秒内完成才判定，横划不误触），按钮下方有提示；接通后靠近耳朵自动熄屏，用距离感应，贴脸灭屏、拿开亮屏，挂断立刻释放；挂断不再直接退出，改成弹一张复盘卡——对方、号码、通话时长、自动播了几句，带「再来一次」。入口也加了：号码下面一行「最近」快捷，从记录去重取最近 4 个，点一下姓名号码一起填；记录每条带方向标记，长按可删；下拉通知栏编辑里多了「模拟来电」磁贴，点一下就用上次的姓名号码弹来电。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.118 · 459</div><h4>模拟来电接上系统通话：电话真的进系统，界面还是 IK 画</h4><p>「系统托管」其实分两层。第一层是这通电话进不进系统的通话通道——进了才有通话记录、勿扰识别、通话音量、蓝牙耳机切换；这一层普通应用就能做，靠的是自管通话账号，也就是系统「通话帐户」里那个被同类 App 占掉的开关位。第二层是界面由谁画，Android 的定义是自管通话的界面归应用自己，所以那些 App 的来电画面其实都是它自己画的；想让系统电话亲自画，只能把应用设成默认拨号应用，代价是系统电话被顶掉。这一版把第一层接上了：点模拟来电先用 addNewIncomingCall 把电话真的交给系统，再画自己的全屏界面，系统收不收都不影响界面显示。开关恢复可用、默认打开、不再自动关闭，"这台机型不支持"这类话全删了。清理链路也一起补了：接听、挂断、退出、45 秒无人处理都会把这通自管通话销毁，不会留下点不开的「返回通话」；回页面时也不再无条件清残留，避免把正在响铃的那通误杀。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.117 · 458</div><h4>模拟来电改成三条通道硬保证，并把"为什么不弹"直接写在页面上</h4><p>上一版仍然弹不出来，查下去是两个真问题。第一是个拦截 bug：点模拟来电时先判断系统里有没有通话在进行，有就直接返回——而上一版自己留下的残留通话会把通话状态按在响铃上，于是之后每一次点击都被自己拦住，表现就是点了什么都不显示。现在改成先清残留、再复查，最多提示一句，绝不阻断。第二是通道太单一，只发了一条全屏通知，而红米会在两处掐掉它：通知渠道被降级后改等级不生效，后台启动界面被系统拦。这版把渠道换成新 id 重建、小图标换成专用的单色矢量、通知里加「挂断」按钮，并在后台路径上加了一招——先给自己挂一个 1×1 的不可见悬浮窗拿到"有可见窗口"的身份，再拉起界面，最后把悬浮窗摘掉，这是同类 App 一直在用的绕行方式。另外新增「弹出诊断」：悬浮窗、通知总开关、渠道等级、全屏通知权限、电池优化、系统电话接管、上次弹出结果逐项列出，红哪项点哪项；菜单里还有「3 秒后弹一次」，按 Home 回桌面就能验证后台弹出。文案里"这台机型不支持"这类说法全部删掉了。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.116 · 457</div><h4>锁屏、后台、息屏都能弹全屏来电：补上同类 App 一直在用的那三件</h4><p>同类电话模拟 App 能在锁屏上正常显示，靠的不是系统接口，是三条公开能力：一条 CATEGORY_CALL + fullScreenIntent 的高优先级通知（Android 10 之后，应用在后台想拉起全屏界面，官方只认这一条通道）、showWhenLocked 与 turnScreenOn（界面才能盖在锁屏上并点亮屏幕）、以及悬浮窗权限（红米叫后台弹出界面）。IK 之前只加了 KEEP_SCREEN_ON，等于前台看得见、一锁屏或切走就什么都看不见，用户感受就是点了没反应。这版把三件补齐：来电时申请亮屏锁先把屏幕点亮，发一条锁屏可见的全屏来电通知，界面设 showWhenLocked + turnScreenOn；接听、挂断、退出立刻撤销通知与亮屏锁，不留残留。延时来电也从 Activity 里的 Handler 计时改成 AlarmManager 的精确闹钟加广播接收器——红米清后台十几分钟后进程被回收，以前到点什么都不响，现在有悬浮窗权限就直接拉起全屏界面，没权限由系统用全屏通知展示。新增「来电弹出权限」菜单：一键跳显示在其他应用上层、一键跳全屏通知设置，还有 5 秒锁屏来电测试（点完立刻按电源键锁屏即可验证）。状态行改为「全屏来电已就绪 · 锁屏 / 后台 / 息屏都能弹」，负面文案全部去掉。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.115 · 456</div><h4>模拟来电修好了：不再空屏、不再残留「返回通话」、不再报「检测到真实通话中」</h4><p>权限给全后点「模拟来电」什么都没显示，系统电话里却多出一条点不开的「返回通话」，再点就提示「检测到真实通话中」——三层原因叠在一起：一是 IK 不是默认拨号应用，注册成功的是自管账号，系统会收下这通电话但不会替自管账号画任何界面；二是代码在来连接创建时直接把「界面已显示」置真，1.8 秒后的自动回退永远不触发，于是屏幕空白；三是这通卡住的通话把音频模式按在响铃/通话上，旧代码恰好拿这个值判断「是否真在通话」，从此每次点击都被拦下。现在只有 IK 真被设为默认拨号应用、且拨号账号注册成功才走系统电话界面，否则一律本机全屏来电（铃声、震动、接听、通话计时、对白朗读、环境音一样不少）；来电连接创建时非默认拨号应用直接返回已取消的通话，系统里不再留残留条目；进页面、切回前台、每次开始模拟前都会自动清理残留通话并复位音频，真通话改用电信通话状态判断；系统来电 45 秒没人接会自动断开。页面文案也不再谎报「已注册并开启」，普通机型直接显示「本机全屏来电模式」并自动关掉系统模式开关；按钮改成「通话账号 · 自检 · 清理」菜单，自检增补拨号账号注册结果、默认拨号应用、音频模式、是否真通话中四项。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.114 · 455</div><h4>第二版：手机控加新功能，两个插件落地性能与离线，英文切首页闪退从根上拆掉</h4><p>三个模块的第二版一次做完。手机控手机：投屏画面左上角常驻设备状态条，电量、电池温度、内存、存储四项 12 秒刷一次，一次 shell 往返取回；功能行「画质」并入新加的「快捷」面板，一屏 15 项——电源键、桌面、返回、最近任务、截屏（存到对方 /sdcard 并回查落盘）、音量±、静音、亮度 30/70/100%（先切手动亮度再写值）、自动旋转、把本机剪贴板打进对方、画面复位、画质；投屏支持 1×~4× 双指缩放与平移，以两指中点为锚，注入坐标走反变换所以放大后点小按钮仍准，边缘顶到框边就停手，换层/断开/退出自动复位。英文切回首页闪退这次不再修「怎么重建」而是把重建本身拆掉：语言项只 bump 语言版本号并推到下一帧，Pager 不再按语言换 key，onResume 与老页面返回都不再 recreate（老页面带的页签改 TabJump 直接翻页）——前四版分别死在同步 recreate、整树换 key、延后 recreate 打断 Recomposer 的 frame 协程上。插件：house3d 1.14.0（地形双线性插值真碰撞，上下坡不再一格一格跳；二叉堆 Dijkstra 放 Blob Worker 后台算，20 万格不卡主线程，300 组随机图对拍 0 失败；同 geometry+material 且 ≥120 件合批成 InstancedMesh，拾取仍走原 mesh；manifest + Service Worker + 512 图标，断网可开、可装桌面）、worldwar 9.27.0（省份归属哈希脏标记，归属不变不再每 4 天全图重算，12 天兜底一次；大国局 AI 外交入队每 tick 只跑 3 国；窄屏常驻圆形暂停大按钮、面板把手、430px 以下顶部状态条只留四项；手册追加条目）。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.113 · 454</div><h4>第一版：手机控手机链路修完，两个插件同步出包</h4><p>这版开始按两版推进三个模块，第一版只修确定性的毛病，不加大功能。手机控：握手阶段加 12 秒超时，连到不是 adb 的端口不再永远停在「连接中」；断开时优先报真实原因，不再一律显示「已断开」；遥控页加 configChanges，转屏不再重建 Activity，投屏和脚本不会断；触摸补 ACTION_CANCEL 与多指按下复位，手势被抢走后不会按旧坐标算成长按；fixPoint 快路径也钳制坐标；退出时清掉所有延时任务。house3d 1.13.0：装甲块血量 1000 改成 2000（破墙数仍是 1/2/4/8），加了数值自检；连铺间隔 120ms 并锁方向，拖快不再连成一片；进屋自动选层不再顶天花板；摇杆死区 12%；切后台回来显卡上下文丢了自己恢复。worldwar 9.26.0：缩放时取消相机缓动，松手不再回弹；相机边界改成按视口算，贴边不被拽回；弱设备底图清晰度 1.4→1.75。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.112 · 453</div><h4>堆栈拿到了：崩点是 Compose 调度器里的协程异常，语言切换改成整页重建</h4><p>你发的那半截堆栈直接把上一版的判断推翻了。异常是从 AndroidUiDispatcher.performTrampolineDispatch 抛到主线程 Handler 的普通异常，不是渲染线程 native 崩溃——这解释了为什么这次崩溃记录里有内容，前几次一直是空的。上下文是 StandaloneCoroutine{Cancelling}，说明抛出时重组协程正在取消，真正的异常类型在堆栈最顶部。据此重做语言切换：同步 recreate 会崩（5.5.109），bump 版本号原地重组也会崩（5.5.110/111，就是这张堆栈），所以这版干脆不在 Compose 里碰语言状态，改成点击事件出栈后的下一帧重建整个 Activity，整棵树从零构建，不存在半新半旧。另加稳定模式：安全模式判定上次异常退出且当前是英文时，回落中文的同时关掉全部入场动效与背景模糊，先把能开能用保住；在「我的 → 语言」再切一次即退出稳定模式重试。底部导航两处翻页协程也补了异常兜底，那条协程本来就跑在这个调度器上，没有 catch 的话抛出来就是这种崩法。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.111 · 452</div><h4>切英文回首页闪退：拔掉渲染层那两层嵌套模糊</h4><p>这版只干一件事。定位到的是渲染层：首页和卡片的入场效果外面套了一层 RenderEffect 模糊（5.5.105 加的模糊收拢），而卡片内部本来就有 Haze 的背景模糊，两层硬件层嵌套，在部分机型上直接崩在渲染线程。渲染线程的 native 崩溃 Java 的 UncaughtExceptionHandler 抓不到，所以「崩溃记录」一直是空的，用户看到的就是切完英文回首页、或者干脆一开就退。这版把模糊收拢整段撤掉，只留淡入上浮，视觉几乎没差；切过语言后不再重播入场动画，页面重排不和动画抢帧；语言切换从「bump 版本号让每个 tr() 自己重组」改成「整棵页面子树重建」，不再出现新旧语言混在一棵树、大量 remember 原地失效；触发点挪到点击事件出栈后的下一帧，onResume 里的语言刷新也改成 post；页码取值全部换成带兜底的 getOrElse。另加启动安全模式：每次启动记启动时间和界面就绪时间，下次发现上次没活到界面出来、或崩溃记录晚于上次启动，判定异常退出，若当前是英文就自动回落中文，并把崩溃原文另存 crash/last_en.txt，主界面提示去哪看；崩溃记录页新增「切回中文并重启」和「复制英文留档」。意思是就算这条路上还有没想到的崩点，也只崩一次，不会被卡在闪退循环里。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.110 · 451</div><h4>模拟来电改走自管账号，手机控手机 12 项一次改完</h4><p>模拟来电又注册不上，原因是方向错了：Android 10 起，非默认拨号应用注册 CAPABILITY_CALL_PROVIDER 通话账号会被 Telecom 直接拒掉，抛的就是那句 IllegalArgumentException，上一版去图标、去短描述都是改装饰字段，三次全打空。这版主账号换成 SELF_MANAGED 并带上 tel，自管账号才是系统「通话账户」里会正常列出来的那类（「游龙电话模拟」走的也是这条），CALL_PROVIDER 降为附加尝试，被拒不再算失败；另加「自检」按钮，把 SDK、四项权限、Telecom 服务、注册结果、账号启用状态、支持的 scheme、默认拨号应用、系统页能否打开一次列清，可一键复制。手机控手机这侧：下载 / 上传 / 整目录打包 / 拉回录屏全部改流式落盘，几百 MB 录屏不再撑爆内存，状态栏实时显示百分比，同名文件自动加 (1) 不覆盖；批量下发从串行改 3 路并发，一台离线不再白等 15 秒，弹窗每台一行，随时可中断；找图模板改成编译一次、灰度数组按倍率缓存，大图先缩半再匹配；体检面板拆快档 1.5 秒（前台应用 / 电池 / 内存 / 负载 / 频率）与慢档 6 秒（温度 / 存储 / 进程数），被控机 dumpsys 调用降约四倍；投屏连续三拍低帧自动降档并显示档位，新增低延迟 1.5 Mbps 档；新增触摸四角校准，偏移按 4 px、比例按 0.5% 以画面中心微调，默认值下行为不变；文件管理加了按名字搜索（-maxdepth 3）和最近 10 个目录；英文词条补齐到 1805 条；我的页新增崩溃记录入口（看堆栈 / 复制 / 分享 / 清空，只留最近 3 份不上传）；本机自检新增 12 项纯逻辑自检，格式换算、名字去重、二维码编解码往返、找图自匹配全跑一遍。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.109 · 450</div><h4>切英文不再闪退，手机控手机一次加了 16 项</h4><p>闪退根因是切语言在 Compose 点击回调里同步调 recreate，宿主被当场销毁、当前帧还没走完，下一帧访问已拆掉的 composition 就崩了。这版语言只改一个版本号 LangTick，所有 tr() 文案自己重组，不再重建页面；底部导航也接进同一套订阅，切完当场变英文。深色切换与 Java 老页面的重建也挪到回调之后，并先判断 isFinishing/isDestroyed。手机控手机新增工具台四组：多设备记忆与批量下发、配对二维码（可相册识别）、文件管理升级（新建/改名/删除/整目录 tar 打包）、应用批量卸载强停清数据冻结导出、远程录屏、一键截图；脚本加了等文字/纯等待/找图点击三类步骤，加通用定时与模板库；快手、小红书、视频号三个专区复用抖音那套，抖音补关键词筛选与批量抓主页；实时体检面板、远程音量亮度 Wi-Fi 蓝牙飞行定位、读通知、一键换机导出。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.108 · 449</div><h4>列表还在？换成三级降级 + 完整错误回显，并加上抖音专区</h4><p>真机截图证明 5.5.107 的 CALL_PROVIDER 账号被 ROM 直接拒绝（IllegalArgumentException），列表里只有 CMCC 和 SIM1。这版注册改成三级降级：带图标 → 去图标 → 去图标和短描述，adaptive icon 正是这类 ROM 抛异常的常见原因；异常不再被吞，失败直接弹可复制的完整错误对话框，状态行也能长按看全文。三级全失败时自动启用不进列表的自管兜底通道，模拟来电照样能响。补 READ_PHONE_NUMBERS（Android 15/16 读自己账号要），页面状态分三态显示。另一个大件是手机控手机的抖音专区：一键开抖音+自动刷、点赞/关注/收藏/评论（评论支持中文，被控端也装 IK 时走剪贴板通道）、抓当前作品下载无水印、定时每天自动刷，面板里三个校准点按被控端实际界面点哪记哪。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.107 · 448</div><h4>模拟来电出现在系统「通话账户」里了</h4><p>上一版是自管（self-managed）账号，这种账号按 Android 设计不会进系统「通话账户」列表，列表只显示 CALL_PROVIDER 账号，所以那里只有「游龙电话模拟」。这版主账号换成 CALL_PROVIDER，label 写「IK 模拟通话」，只认 iksimcall 自定义 scheme，不认领 tel:，拨真电话不会被问用哪张卡；同时再注册一个自管账号 ik_sim_call_sm 兜底，主账号开关没开、没给 CALL_PHONE 或被 ROM 拦时自动换通道再发一次。新增 CALL_PHONE 权限，CALL_PROVIDER 账号发起系统来电要用；页面状态跟系统开关对齐：已开启绿色、已注册未开橙色、失败红色带异常原因。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.106 · 447</div><h4>修好模拟来电注册不上</h4><p>根因不是权限没给，是账号被自己撤掉了：ensureRegistered 注册成功后还要把系统回读的标签跟 SIM 运营商名逐字比对，换卡、飞行模式、双卡切换这个值就变，对不上便撤销再重注册；页面每次 onResume 又调一次，账号反复被撤，来电自然起不来。现在自管账号存在且只认 iksimcall 就直接认，不比对标签、不重复撤销。第二个坑是回读：getPhoneAccount 在部分系统上要 READ_PHONE_STATE，抛 SecurityException 被一律当注册失败，现在补了权限，缺权限也不再误判，registerPhoneAccount 没抛就算成功。失败不再静默，状态行和 toast 都带真实异常原因，注册按钮点一次当场给结果。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.105 · 446</div><h4>参考 React Bits 补了四个动效</h4><p>看清了这个演示站里哪些能原生实现：卡片按下处亮一团冷白光，照 SpotlightCard 的手感做，110ms 淡入、松手 240ms 淡出，位置只观察不消费，点击照常；松手时从触点往外走两圈细光环，680ms，只画描边，对应 SplashCursor；首页和我的页的入场从单纯淡入上移，加一次 9dp 到 0 的模糊收拢，对应 BlurText，只在 API 31 以上且开动效时生效；hero 卡的「N 项工具」从 0 滚到真实值，900ms，对应 CountUp。LightRays、Aurora、DotGrid、PixelCard 是 WebGL2 着色器，Compose 里只能塞 GLSurfaceView 或 WebView，列表滚动撑不住，没有搬；MagicBento 和 GlareHover 跟现有流动玻璃、扫光重复，也没有重复加。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.105 · 446</div><h4>全部玻璃换成流体玻璃</h4><p>照 fluidglass-ui 那个网页的观感重做：深色近黑玻璃底，里面青绿、蓝、紫、品红几团彩色缓慢漂移，被白亮边收住。新增 Fluid.kt 做全局相位时钟（80ms 一格，12.5fps 就够慢），每张玻璃最多 3 个径向渐变，深色走 Screen 混合提亮，浅色压成低饱和淡彩。GlassCard 默认全量带流体，12 种起始相位随机打散，相邻卡片颜色不重样，按下时加亮 18%；底部导航整条加流体层。深色底色从蓝灰压到近黑，背景渐变收到 #060A11 到 #020306，环境光晕从 0.30 降到 0.14，彩色只出现在玻璃里。Java 侧对应用加一层青绿到蓝紫的斜向染色。低内存机只保留静态流体，不跑动画。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.105 · 446</div><h4>浅色主题的玻璃重做，桌面名字修回 IK工具箱</h4><p>上一版把材质色值统一了，但浅色主题下卡片是「近白底 + 16dp 重阴影」，浅白叠浅白，看上去就是一块灰纸片，跟没改一样。这版把浅色单独拆出来做：卡片底改成 42% 纯白，靠顶部 38% 的高光、白到冷蓝的亮边立体积；阴影降到 10dp、10% 黑加 11% 冷紫，卡沿不再发脏发灰；背景底色从近乎纯白改成淡雾蓝渐变，背景光晕透明度从 0.14 提到 0.26，玻璃后面终于有东西可透。底部导航栏选中块从 78% 蓝紫实色降到 62%/48% 半透明并叠高光与亮边，工具页分类条选中块同样从纯色渐变改成半透明玻璃。Java 侧的卡片、面板、底部导航条、搜索栏参数全部对齐，页面底色与状态栏换成一族的淡雾蓝。另外修了一个老问题：application 与启动 alias 的 label 一直被写死成「一一一」，所以桌面图标下面显示的是三条横线，现在走 @string/app_name，中文显示「IK工具箱」，英文显示「IK Toolbox」。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.105 · 446</div><h4>玻璃铺满：全部卡片、全部入口、导航栏都不再有实色块</h4><p>上一版玻璃只落在三处横滑带、导航条和首页 hero 上，其余卡片还是半透明实底或纯色块，看着像两个应用拼在一起。这版把材质抽成一个统一入口：Compose 侧新增 Modifier.glassSurface，Java 侧继续用 Tools.liquidGlassCard，两边都是同一套六层——半透明底、顶部高光、中部横向反光、底部内阴影、亮边、冷光内圈，参数完全对齐。剩下的实心底逐个换掉：工具页搜索框、分类标签条、我的页图标块、公告弹窗底板、个人中心输入弹窗、更新页返回键与幽灵按钮、游戏库空态图标；Java 侧 19 处手绘卡底改成玻璃——浏览器地址栏与搜索建议面板、每日一签、历史上的今天、安装器日志、网盘输入框与预览、性能结果卡、二维码输入、时间计算、手枪游戏输入。底部导航栏选中块从实色蓝紫改成半透明玻璃，叠顶部高光与亮边，整条栏透出后面模糊的背景。首页 hero 加一条斜向扫光，五秒六一轮缓慢掠过；这是全应用唯一的无限动画，列表卡不做逐卡模糊，滚动不掉帧，低内存机与省电模式照旧自动降档。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.101 · 442</div><h4>英文界面从「换壳」改成真翻译：1803 条词条覆盖主界面与工具页</h4><p>上一版切英文只改了底部导航和几个按钮。原因有三层：翻译层靠遍历 Android View 树替换 TextView，而首页、工具、收藏、游戏库、我的、更新、个人中心全是 Kotlin Compose，根本不在替换路径上；词典只有 79 条内置兜底，86 个工具名与描述、页面标题、说明长句、Toast 都不在表里；切语言只重建当前页，别的页面要退出重进才生效。这版重写 I18n：词典外置到 assets/i18n_en.json，中文原文当 key，带数字的句子先归一成 {n} 模板再查，查不到原样返回、不机翻不错译；新增 Compose 侧 tr() / trf() 入口，八个 Compose 文件的中文字面量全部包上，工具名、描述、分组标题也走同一张词条表；语言切换写语言版本号，所有页面 onResume 发现变化就自己重建，不再需要退出重进。词条从 79 条补到 1803 条，覆盖主界面全部文案、86 个工具名与描述、Java 页面的标题 / 按钮 / 状态 / Toast / 说明长句。插件网页（世界大战、3D 枪战、魔方、建家、流体玻璃）是 WebView 自己的界面，本轮未动。</p><small>2026-12-20</small></div>
+<div class="tl"><div class="v">v5.5.100 · 441</div><h4>玻璃学会看脸色：低端机不跑 GL，省电就降档，崩了不留白屏</h4><p>前三版把玻璃铺开、参数收口，这一版解决它在烂设备上的表现。新增一处档位判定：低内存机或总内存不足 3GB 时直接给 fallback，WebView 里不再创建 WebGL 上下文，只跑上游自带的那层 CSS 渐变漂移底，照样有颜色有层次，但不吃 GPU；开着系统省电模式时给 eco，降帧降粒子，玻璃还在流动；两者都不命中就交给引擎自己判断。系统把动画时长关了的话，卡片过渡和漂移层动画一并停掉，不跟系统对着干。另一件更要紧的事是兜底：三条玻璃条和独立玻璃页外面都包了一层原生视图，页面渲染完一点六秒还数不出卡片、或者渲染进程被系统杀掉，就把 WebView 藏起来换成一条原生的静态玻璃条——左边「静态玻璃·已降档」，中间是沙箱数、占用、插件数、版本，点一下直接进完整玻璃页。以前那种整块黑色或白屏的场面，现在不会有了。渲染进程退出时宿主也不再跟着闪退。</p><small>2026-12-20</small></div><div class="tl"><div class="v">v5.5.99 · 440</div><h4>设计令牌落地：玻璃的颜色和尺寸不再是散的</h4><p>前两版把玻璃铺开了，但材质参数还只活在 CSS 里，原生代码要用只能手抄十六进制。这版把上游 DESIGN_SYSTEM 的固定值收成唯一来源：colors.xml 里放三色 A/B/C、克莱因蓝与铬灰两套预设、卡面 8% 白底、18% 边、四档文字色；dimens.xml 里放 144dp 卡高、30dp 圆角、14dp 间距、16dp 模糊，以及条带用的 104dp 和 116dp；UiTokens.java 做 Java 侧镜像，附 surface 0.08、blur 16、noise 0.075 和条带换算。真正接上的有六处：条带圆角从写死 20px 改成按卡高 19% 算（104→20、116→22、144→27，与上游 30/144 同比例），卡间距与数值字号改成常量，首页、关于、插件中心三处条带高度改成读 dimen。视觉与上一版完全一致，这是同值迁移，不是换脸。顺带把上游的硬性禁止项过了一遍：无方形卡、无两像素以上粗边、六张卡的图表开关全关（上游只有 CSS 没有绘制代码）；相机与帧率页里的 drawLine 是真实曲线，不属于装饰性折线图。</p><small>2026-12-20</small></div><div class="tl"><div class="v">v5.5.98 · 439</div><h4>玻璃铺到首页：三个页面各一条横滑玻璃带</h4><p>上一版把动效数值统一了，这一版解决玻璃只能在一个单独页面里看的问题。做法没换：还是内置原版 fluidglass 单文件，WebGL 引擎、材质 CSS、配色预设全是上游原样，新增的只是一层注入脚本——页面加载完，往 DOM 里塞一段外壳 CSS 和六个真实数字，把原来六张卡的纵向栅格改成一条可以左右滑的玻璃带，隐藏上游的标题栏和设置按钮，背景透明，贴着页面自己的深色底。全应用只铺三处，每处一个 WebView：首页工具栏上方一条（104dp，横屏一屏露出四张、第五张露边），「关于」版本号下面一条，「扩展插件」标题下一条（各 116dp）。六项数字抽成一份共用实现，首页、关于、插件中心、独立玻璃页读的是同一个口径，不会再出现两处数量不一致。首页回到前台会重推一次数字，装完插件回来能看见变化。切后台时除了 WebView 自身暂停，还显式调引擎的 pause，回来再 resume，rAF 真正停下而不是只停画面。关于页与插件中心在销毁时释放各自的 WebView。三处就是上限，不再往列表项和卡片上铺。</p><small>2026-12-20</small></div><div class="tl"><div class="v">v5.5.97 · 438</div><h4>P0 动效统一：全应用一套时长曲线，不再各写各的</h4><p>上一版把原版数值抽成 UiMotion，只接了整页入场和错峰两处。这版把剩下的硬编码全部收编：相机顶栏与闪光、五子棋思考态、支付宝金额回弹、3D 枪战与世界大战的网页淡入、通知岛详情、远程控制心跳点、自检逐行、吐司进出去回，一处处换成 280/340/240/200 与同一条 cubic-bezier(.2,.8,.2,1)。新增按压缩放（0.98 按下、280ms 收回）替代原来的 0.95/80ms 硬跳；工具卡 3D 倾斜按压的回弹从 Overshoot 过冲改成原版缓出，不再晃第二下。首页分类条选中时给一次轻微放大回位并自动滚到可见位置；栅格渲染完按 34ms 错峰上浮，搜索输入不触发动画，避免每敲一个字整屏闪。页面切换的四个窗口动画重写为 340ms 入场 / 280ms 退场，系统关闭动画时自动跳过。</p><small>2026-12-20</small></div><div class="tl"><div class="v">v5.5.96 · 437</div><h4>动效换成开源原版的数值，玻璃页扩到六张卡</h4><p>上一版只是把原版页面跑起来，界面动效还是老数字。这版先把原版 CSS 里的时间曲线原样抄出来：卡片位移 280ms、面板 340ms、淡入 240ms、按压 200ms、错峰 34ms，曲线统一 cubic-bezier(.2,.8,.2,1)，写成 UiMotion 一处管理。所有继承 BaseActivity 的页面整页入场从 360ms 的减速插值改成 340ms 的原版曲线，子块错峰从 60+i×52 / 380ms 改成 40+i×34 / 280ms。玻璃页把三张卡扩到六张，沙箱应用、沙箱占用、插件、广告规则、缓存、版本全部走 IK 桥取真实值，用了青、克莱因蓝、铬灰三套原版预设，流速强度指针各卡不同。顺带补了广告规则条数、缓存目录大小、版本名三个取值方法。省电与低端机仍可切五档质量，WebGL 起不来自动走 CSS 漂移版。</p><small>2026-12-20</small></div><div class="tl"><div class="v">v5.5.95 · 436</div><h4>流体玻璃改成直跑开源原版</h4><p>上一版是把 fluidglass-ui 的着色器翻译成 Java 自己画，属于仿写；这版改回它的本意——原版直接跑。assets 里内置的是该仓库 references/canonical-demo-single-file.html 原件，WebGL 引擎、材质 CSS、七层结构、alpha 预算全是上游原样，只按它的 INTEGRATION_GUIDE「方式 B」改了三处业务外壳：标题与品牌行、FLUID_GLASS_CONFIG（storageKey 加三张卡的文案）、设置面板英文标签中文化。原版那套设置面板因此完整可用：四套配色预设、A/B/C 三色、底材不透明度、流体强度、流速、指针影响、五档质量。IK 用一个 JS 桥把沙箱应用数、沙箱占用、插件数喂进卡片，只改数字不碰材质。页面切后台自动 pause 掉 rAF，回来再恢复。5.5.94 那套 Java 仿写实现连同 8 个交互小件已从本体摘除。</p><small>2026-12-20</small></div>
 <div class="tl"><div class="v">v5.5.94 · 435</div><h4>玻璃实验室：流体材质 + 8 个交互小件</h4><p>把 fluidglass-ui（Apache-2.0）的流体玻璃材质整套搬进 Android：两层 fbm 域扭曲、三色混合、两个光团漂移、左右分布 reveal、高光与焦散、边缘淡出一个不少，只是改成在 76px 宽的位图上用 Java 算完再放大，不占 GL 上下文也不打架滚动。新增「玻璃实验室」页面（玩机与调试里），三张 144dp 指标卡分别走青、靛、翠三档配色，手指按住能把液体推开、松手自然回落。另外把 DawnUI 里 8 个交互重写成原生控件：融合水滴、橡皮搜索框、翘板开关、柱状淡入、吸附网格、花开开关、液体高度计、粘滞按钮，都能单独嵌进别的页面。卡片内锁 30fps，滚出屏幕即停绘。</p><small>2026-12-20</small></div>
 <div class="tl"><div class="v">v5.5.93 · 434</div><h4>投屏换视频流 + 虚拟机桌面图标</h4><p>手机控手机不再一张一张截 PNG：对方跑 screenrecord 吐 H.264，这边 MediaCodec 硬解直接贴到 Surface，帧率从 3~5 fps 抬到 20 fps 上下，拖动和点击跟手度跟着上来；画面区三档缩放对视频流同样生效，点哪儿都按视频实际显示区域换算坐标；视频流 5 秒不出画或中途断开会自动退回逐帧模式，不会黑屏卡死；右上角实时显示帧率和码率，画质菜单能在视频流 6 / 4 / 2.5 Mbps 和逐帧兼容之间直接切。虚拟机新增桌面图标：导入应用后一键在桌面建图标，点图标直接免安装打开，不用再进工具箱翻；Android 8 以上走系统「添加到主屏幕」，7.x 走老式快捷方式。</p><small>2026-12-20</small></div>
 <div class="tl"><div class="v">v5.5.92 · 433</div><h4>主控端补手感：缩放、即时反馈、自动重连</h4><p>手机控手机这版全在"用起来顺不顺"上：画面可切适应屏宽 / 填满裁切 / 原尺寸 1:1，点「画面」先选缩放再选画质，坐标按缩放模式换算，填满模式下点边缘也准；每点一下画面立刻在原位闪一圈并轻震，不再干等整帧回来；取帧连续失败 8 次自动重连 3 轮，连上直接继续投屏，三轮都不行才退回连接栏并写明原因；连接期间自动常亮 + 高性能 Wi-Fi 锁，断开或退出立即释放。虚拟机列表加了搜索框，应用多了按名字或包名筛。</p><small>2026-12-20</small></div>
@@ -563,7 +641,7 @@ footer b{color:var(--muted);font-weight:600}
 </main>
 
 <footer class="wrap">
-  <div><b>IK工具箱</b> · 83 项安卓工具 · 核心功能离线</div>
+  <div><b>IK工具箱</b> · 86 项安卓工具 · 核心功能离线</div>
   <div class="foot-links"><a href="#core">核心</a><a href="#ability">能力</a><a href="#download">下载</a><a href="#log">更新</a><a href="https://github.com/3115703202/ik-tools">GitHub</a></div>
 </footer>
 
@@ -577,8 +655,40 @@ document.querySelectorAll('a[href^="#"]').forEach(function(a){
 });
 </script>
 <div class="bottom-cta" role="region" aria-label="下载最新版">
-  <a class="b-main" href="https://aka.doubaocdn.com/s/V9TgB4F9J5" aria-label="下载 IK工具箱 5.5.88 安装包">下载最新版 APK</a>
+  <a class="b-main" href="https://aka.doubaocdn.com/s/3MArnrxUDo" aria-label="下载 IK工具箱 5.5.157 安装包">下载最新版 APK</a>
   <a class="b-git" href="https://github.com/3115703202/ik-tools/releases" aria-label="打开 GitHub Releases">GitHub</a>
 </div>
+
+<script>
+(function(){
+  var bar=document.getElementById('pgbar'),nav=document.querySelector('.nav');
+  function onScroll(){
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    var y=window.scrollY||document.documentElement.scrollTop;
+    if(bar) bar.style.width=(h>0?(y/h*100):0)+'%';
+    if(nav) nav.classList.toggle('solid',y>24);
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+  var els=document.querySelectorAll('.card,.tl,.cap,.download,.stat,.circle');
+  els.forEach(function(el){el.classList.add('reveal')});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}});
+    },{rootMargin:'0px 0px -8% 0px',threshold:.08});
+    els.forEach(function(el){io.observe(el)});
+  }else{els.forEach(function(el){el.classList.add('in')})}
+  setTimeout(function(){document.querySelectorAll('.reveal:not(.in)').forEach(function(el){
+    var r=el.getBoundingClientRect(); if(r.top<window.innerHeight) el.classList.add('in');});},2500);
+  if(window.matchMedia('(pointer:fine)').matches){
+    document.querySelectorAll('.card').forEach(function(c){
+      var sp=document.createElement('div');sp.className='spot';c.appendChild(sp);
+      c.addEventListener('pointermove',function(e){
+        var r=c.getBoundingClientRect();
+        sp.style.left=(e.clientX-r.left-170)+'px';sp.style.top=(e.clientY-r.top-170)+'px';
+      });
+    });
+  }
+})();
+</script>
 </body>
 </html>

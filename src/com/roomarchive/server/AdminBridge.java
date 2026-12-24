@@ -43,10 +43,15 @@ public class AdminBridge {
      */
     private long sessionLen() { return PanelLoader.sessionMs(SESSION_MS); }
     private final Context ctx;
+    /** 用来校验调用方：桥只认还在本地后台页里的 WebView。 */
+    private final java.lang.ref.WeakReference<android.webkit.WebView> wvRef;
     private boolean unlocked = false;
     private long sessionUntil = 0;
 
-    public AdminBridge(Context c) { ctx = c.getApplicationContext(); }
+    public AdminBridge(Context c, android.webkit.WebView view) {
+        ctx = c.getApplicationContext();
+        wvRef = new java.lang.ref.WeakReference<>(view);
+    }
 
     private String pwd() {
         return ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("pwd", DEF_PWD);
@@ -58,7 +63,7 @@ public class AdminBridge {
      * 字段 pwd_h = "迭代次数:盐hex:摘要hex"。root 拿到 prefs 也只是一段哈希。
      * 老用户第一次登录成功时自动迁移，原来的明文 pwd 字段随即删掉。
      */
-    private static final int PBKDF2_ITER = 120_000;
+    private static final int PBKDF2_ITER = 300_000;
 
     private static String pbkdf2(String pwd, byte[] salt, int iter) {
         try {
@@ -102,6 +107,15 @@ public class AdminBridge {
                 .remove("pwd");
     }
 
+    /** 已存哈希的迭代次数；没有哈希或格式不对返回 0。 */
+    private int storedIter(android.content.SharedPreferences sp) {
+        String h = sp.getString("pwd_h", "");
+        if (h == null) return 0;
+        String[] p = h.split(":");
+        if (p.length != 3) return 0;
+        try { return Integer.parseInt(p[0]); } catch (Throwable t) { return 0; }
+    }
+
     /** 是否已经迁移成哈希存法。 */
     private boolean hasHash(java.util.Map<String, ?> all) {
         Object h = all == null ? null : all.get("pwd_h");
@@ -122,11 +136,106 @@ public class AdminBridge {
         return pwd().equals(clean);
     }
 
-    @JavascriptInterface
-    public String lockState() {
+    String lockState() {
         long until = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getLong("lockUntil", 0);
         long left = until - System.currentTimeMillis();
         return left > 0 ? String.valueOf((left + 999) / 1000) : "0";
+    }
+
+    /**
+     * 5.5.157：页面唯一可见的桥入口。
+     * 页面拿到的是一层 Proxy，真正调用到这里时会带三样东西：本次会话 token、方法名、参数数组。
+     * token 不对 / 调用方已经不在本地后台页 → 直接拒绝并记一条诊断。
+     */
+    @JavascriptInterface
+    public String call(String tk, String method, String argsJson) {
+        if (!PanelLoader.tokenOk(tk)) {
+            DiagLog.mark("本地工具", "bridge-token", "reject");
+            return "{" + q("t") + ":" + q("s") + "," + q("v") + ":" + q("bad-token") + "}";
+        }
+        android.webkit.WebView w = wvRef == null ? null : wvRef.get();
+        String url = w == null ? null : w.getUrl();
+        if (w != null && url != null && !url.startsWith(PanelLoader.BASE_URL)) {
+            DiagLog.mark("本地工具", "bridge-caller", url);
+            return "{" + q("t") + ":" + q("s") + "," + q("v") + ":" + q("bad-caller") + "}";
+        }
+        org.json.JSONArray a;
+        try {
+            a = new org.json.JSONArray(argsJson == null || argsJson.isEmpty() ? "[]" : argsJson);
+        } catch (Throwable t) {
+            a = new org.json.JSONArray();
+        }
+        String m0 = method == null ? "" : method;
+        switch (m0) {
+            case "lockState":  return str(lockState());
+            case "auth":       return bool(auth(arg(a, 0)));
+            case "data":       return str(data(arg(a, 0)));
+            case "changePwd":  return str(changePwd(arg(a, 0), arg(a, 1)));
+            case "copy":       return bool(copy(arg(a, 0)));
+            case "saveNotice": return bool(saveNotice(arg(a, 0)));
+            case "auditLog":   return str(auditLog());
+            case "wipeClip":   return bool(wipeClip());
+            case "stage2":     return str(openStage2());
+            default:           return str("unknown");
+        }
+    }
+
+    private static String arg(org.json.JSONArray a, int i) {
+        try { return a.isNull(i) ? "" : String.valueOf(a.get(i)); } catch (Throwable t) { return ""; }
+    }
+
+    private static String q(String s) { return "\"" + s + "\""; }
+
+    private static String str(String v) {
+        try {
+            return new org.json.JSONObject().put("t", "s").put("v", v == null ? "" : v).toString();
+        } catch (Throwable t) {
+            return "{\"t\":\"s\",\"v\":\"\"}";
+        }
+    }
+
+    private static String bool(boolean v) { return "{\"t\":\"b\",\"v\":" + v + "}"; }
+
+    /**
+     * 登录成功后加载第二段（数据页）。会话不成立就不给解，直接回 nosession。
+     * 真正的解密在 PanelLoader 里走 native，这里只负责把页面交给同一个 WebView。
+     */
+    private String openStage2() {
+        if (!sessionOk()) return "nosession";
+        final android.webkit.WebView w = wvRef == null ? null : wvRef.get();
+        if (w == null) return "nosession";
+        final String html = PanelLoader.stage1(ctx);
+        if (html == null) return "fail:" + PanelLoader.lastError();
+        w.post(new Runnable() {
+            @Override public void run() {
+                try {
+                    w.loadDataWithBaseURL(PanelLoader.BASE_URL, html, "text/html", "UTF-8", null);
+                } catch (Throwable t) {
+                    DiagLog.mark("本地工具", "stage2-load", String.valueOf(t.getClass().getSimpleName()));
+                }
+            }
+        });
+        audit("进入数据页");
+        return "ok";
+    }
+
+    /** 清空系统剪贴板（Token 粘贴进输入框后调用）。 */
+    boolean wipeClip() {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                cm.clearPrimaryClip();
+            } else {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("", ""));
+            }
+            return true;
+        } catch (Throwable t) { return false; }
+    }
+
+    /** 「我的」页面口令框用：只验密码，不建立会话（后台页自己要再验一次）。 */
+    public static boolean verifyPassword(Context c, String pwd) {
+        return new AdminBridge(c, null).auth(pwd);
     }
 
     /** 会话是否还有效；过期就地锁掉。所有敏感接口都先过这一关。 */
@@ -143,8 +252,7 @@ public class AdminBridge {
         return true;
     }
 
-    @JavascriptInterface
-    public boolean auth(String pwd) {
+    boolean auth(String pwd) {
         String p = pwd == null ? "" : pwd.replaceAll("[^0-9]", "");
         boolean ok = verify(p);
         if (ok) audit("后台登录成功");
@@ -165,8 +273,8 @@ public class AdminBridge {
             unlocked = true;
             sessionUntil = System.currentTimeMillis() + sessionLen();
             android.content.SharedPreferences.Editor e = sp.edit().putInt("fail", 0).remove("lockUntil");
-            // 老格式（明文数字）登录成功后顺手迁移成哈希，之后明文不再落盘
-            if (!hasHash(sp.getAll())) storePwd(e, v);
+            // 老格式（明文数字）登录成功后迁移成哈希；哈希迭代数偏低的顺手升到当前值
+            if (!hasHash(sp.getAll()) || storedIter(sp) < PBKDF2_ITER) storePwd(e, v);
             e.apply();
         } else {
             int fail = sp.getInt("fail", 0) + 1;
@@ -187,8 +295,7 @@ public class AdminBridge {
     }
 
     /** 最近 50 条后台操作，JSON 数组，倒序。 */
-    @JavascriptInterface
-    public String auditLog() {
+    String auditLog() {
         if (!sessionOk()) return "[]";
         return ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("audit", "[]");
     }
@@ -209,13 +316,12 @@ public class AdminBridge {
         } catch (Throwable ignored) {}
     }
 
-    @JavascriptInterface
-    public String changePwd(String oldP, String newP) {
+    String changePwd(String oldP, String newP) {
         if (!sessionOk()) return "未登录";
         String o = oldP == null ? "" : oldP.replaceAll("[^0-9]", "");
         String n = newP == null ? "" : newP.replaceAll("[^0-9]", "");
         if (!matches(o)) return "原密码不对";
-        if (n.length() < 6 || n.length() > 12) return "新密码需 6-12 位数字";
+        if (n.length() < 8 || n.length() > 16) return "新密码需 8-16 位数字";
         android.content.SharedPreferences.Editor ce = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
                 .edit().putInt("fail", 0).remove("lockUntil");
         storePwd(ce, n);
@@ -225,8 +331,7 @@ public class AdminBridge {
         return "ok";
     }
 
-    @JavascriptInterface
-    public boolean copy(String text) {
+    boolean copy(String text) {
         try {
             android.content.ClipboardManager cm = (android.content.ClipboardManager)
                     ctx.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -244,8 +349,7 @@ public class AdminBridge {
         } catch (Throwable t) { return false; }
     }
 
-    @JavascriptInterface
-    public boolean saveNotice(String json) {
+    boolean saveNotice(String json) {
         if (!sessionOk()) return false;
         try {
             new JSONObject(json);
@@ -257,8 +361,7 @@ public class AdminBridge {
         }
     }
 
-    @JavascriptInterface
-    public String data(String pwd) {
+    String data(String pwd) {
         String clean = pwd == null ? "" : pwd.replaceAll("[^0-9]", "");
         if (!sessionOk()) {
             // 兼容旧版后台：直接带密码取数时开新会话，但必须走同一个计数 + 锁定入口
