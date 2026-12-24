@@ -466,7 +466,10 @@ public class AdminBridge {
                 // 5.5.163：15 次以上原来只锁 15 分钟，够慢慢试；30 次起直接锁 1 小时
                 long lock = fail >= 30 ? 60 * 60000L
                         : (fail >= 15 ? 15 * 60000L : (fail >= 10 ? 5 * 60000L : 60000L));
-                writeLockPair(e, 0, System.currentTimeMillis() + lock);
+                // 5.5.173：这里原来传 0，把累计失败数清掉了 —— 锁满 1 分钟回来计数又从 0 开始，
+                // 于是永远是“5 次锁 1 分钟”，10 次 5 分钟 / 15 次 15 分钟 / 30 次 1 小时实际走不到。
+                // 改成保留 fail，让累犯继续往上升；只有登录成功、改密成功才清零。
+                writeLockPair(e, fail, System.currentTimeMillis() + lock);
                 audit("密码连错，锁定 " + (lock / 60000) + " 分钟");
             } else {
                 writeLockPair(e, fail, 0);
@@ -507,6 +510,14 @@ public class AdminBridge {
 
         boolean ok = unlocked && System.currentTimeMillis() < sessionUntil;
         b.append("会话状态：").append(ok ? "未锁定，剩余 " + ((sessionUntil - System.currentTimeMillis()) / 1000) + " 秒" : "已锁定").append('\n');
+
+        try {
+            android.content.SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            long[] lk = new long[]{sp.getInt("fail", 0), sp.getLong("lockUntil", 0)};
+            long left = lk[1] - System.currentTimeMillis();
+            b.append("登录封禁：累计错 ").append(lk[0]).append(" 次");
+            b.append(left > 0 ? "，锁定中，还剩 " + ((left + 59999) / 60000) + " 分钟\n" : "，当前未锁定\n");
+        } catch (Throwable ignored) {}
 
         String last = PanelLoader.lastError();
         if (last == null || last.isEmpty()) last = c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("last_fail", "");
@@ -721,6 +732,9 @@ public class AdminBridge {
         if (!matches(o)) return "原密码不对";
         if (n.length() < 8 || n.length() > 16) return "新密码需 8-16 位数字或字母";
         if (DEF_PWD.equals(n)) return "不能设成默认密码";
+        // 5.5.173：光有长度没用，"12345678"、"aaaaaaaa"、"12121212" 一样是一猜就中。
+        String weak = weakReason(n);
+        if (weak != null) return weak;
         android.content.SharedPreferences.Editor ce = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit();
         writeLockPair(ce, 0, 0);
         storePwd(ce, n);
@@ -733,6 +747,45 @@ public class AdminBridge {
                     .postDelayed(() -> lockNow("密码已修改，请用新密码重新登录"), 400);
         } catch (Throwable ignored) {}
         return "ok";
+    }
+
+    /**
+     * 5.5.173：明显弱口令的判定。只挡“一眼能猜”的几类，不追求复杂度评分——
+     * 后台是单人用的，规则太苛会让人把密码写在便签上，反而更差。
+     */
+    private static String weakReason(String n) {
+        if (n == null || n.isEmpty()) return "新密码不能为空";
+        // 全同字符
+        boolean same = true;
+        for (int i = 1; i < n.length(); i++) if (n.charAt(i) != n.charAt(0)) { same = false; break; }
+        if (same) return "不能用全部相同的字符";
+        // 逐位 +1 / -1（含 9→0、z→a 回绕），如 12345678、abcdefgh、87654321
+        boolean up = true, down = true;
+        for (int i = 1; i < n.length(); i++) {
+            char a = n.charAt(i - 1), b = n.charAt(i);
+            char ua = a == '9' ? '0' : (a == 'z' ? 'a' : (a == 'Z' ? 'A' : (char) (a + 1)));
+            char da = a == '0' ? '9' : (a == 'a' ? 'z' : (a == 'A' ? 'Z' : (char) (a - 1)));
+            if (b != ua) up = false;
+            if (b != da) down = false;
+        }
+        if (up || down) return "不能用连续递增或递减的字符";
+        // 1-2 位循环重复，如 12121212、abababab
+        for (int period = 1; period <= 2; period++) {
+            boolean rep = true;
+            for (int i = period; i < n.length(); i++) {
+                if (n.charAt(i) != n.charAt(i - period)) { rep = false; break; }
+            }
+            if (rep) return "不能用简单重复的组合";
+        }
+        // 同一个字符占绝大多数（8 位里 6 位相同）
+        int[] cnt = new int[128];
+        int max = 0;
+        for (int i = 0; i < n.length(); i++) {
+            char ch = n.charAt(i);
+            if (ch < 128 && ++cnt[ch] > max) max = cnt[ch];
+        }
+        if (max >= n.length() - 1) return "同一个字符出现太多次";
+        return null;
     }
 
     boolean copy(String text) {
