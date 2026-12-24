@@ -782,6 +782,29 @@ public class BrowserActivity extends BaseActivity {
 
     /** 5.5.167：后台标签被切到别的标签后面，超过 60 秒就自动作废（明文别在内存里躺着）。 */
     private static final long ADMIN_BG_LOCK_MS = 60_000L;
+    /**
+     * 5.5.171：切后台不再“立刻”上锁。
+     * 以前 onPause 里同步 lockAdminTabs，结果是——后台点「复制审计」、切到微信粘贴，
+     * 复制的内容已经在切出去那一刻被 wipeClipNow 抹掉，回来还得重登。这个功能因此等于废的。
+     * 现在改成切出去先挂一个 15 秒的短锁：15 秒内回来，会话与页面都还在；
+     * 超过 15 秒才整体上锁并清剪贴板。
+     */
+    private static final long PENDING_LOCK_MS = 15_000L;
+    private final Runnable pendingBgLock = new Runnable() {
+        @Override public void run() {
+            lockAdminTabs("切到后台超过 15 秒，会话已上锁");
+        }
+    };
+    private void schedulePendingBgLock() {
+        try {
+            barHandler.removeCallbacks(pendingBgLock);
+            barHandler.postDelayed(pendingBgLock, PENDING_LOCK_MS);
+        } catch (Throwable ignored) {}
+    }
+    private void cancelPendingBgLock() {
+        try { barHandler.removeCallbacks(pendingBgLock); } catch (Throwable ignored) {}
+    }
+
     private final Runnable adminBgLock = new Runnable() {
         @Override public void run() {
             WebView cur = currentWebView();
@@ -1766,8 +1789,19 @@ public class BrowserActivity extends BaseActivity {
     private final android.os.Handler barHandler =
             new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable barTick = new Runnable() {
+        private int n = 0;
         @Override public void run() {
             refreshDownloadBar();
+            // 5.5.171：前台巡检——会话到期后不要把解密出来的数据页继续摆在屏幕上。
+            // 800ms 一跳太密，每 5 跳（约 4 秒）查一次即可。
+            if (++n % 5 == 0) {
+                try {
+                    WebView cur = currentWebView();
+                    if (cur != null && "admin".equals(cur.getTag()) && AdminBridge.sessionExpired()) {
+                        lockAdminTabs("会话到期，已自动上锁");
+                    }
+                } catch (Throwable ignored) {}
+            }
             barHandler.postDelayed(this, 800);
         }
     };
@@ -1778,6 +1812,7 @@ public class BrowserActivity extends BaseActivity {
         // 5.5.167：人在前台且停在后台标签上，就不再计离屏时间
         WebView curOnResume = currentWebView();
         if (curOnResume != null && "admin".equals(curOnResume.getTag())) cancelAdminBgLock();
+        cancelPendingBgLock();   // 5.5.171：15 秒内回来，撤销那次挂起的上锁
         // 5.5.164：onPause 里挂起的 WebView 在这里恢复，回来继续跑
         for (WebView v : tabs) {
             try { if (v != null) v.onResume(); } catch (Throwable ignored) {}
@@ -1853,7 +1888,9 @@ public class BrowserActivity extends BaseActivity {
         // 5.5.161：以前切后台只是把会话作废，数据页还摆在屏幕上、还能按返回翻回去。
         // 现在连页面带历史缓存一起换回登录页，回前台看到的就是登录框。
         cancelAdminBgLock();   // 5.5.167：已经整体上锁，不再需要离屏计时
-        lockAdminTabs("切到后台，会话已上锁");
+        // 5.5.171：只挂短锁，不再同步上锁——否则“复制出去粘贴”这条路走不通（剪贴板会被当场清掉）
+        WebView curPause = currentWebView();
+        if (curPause != null && "admin".equals(curPause.getTag())) schedulePendingBgLock();
         // 5.5.164：把 WebView 也一起挂起，切后台后不再跑 JS 计时器、动画和网络轮询（省电，也少留活动痕迹）
         for (WebView v : tabs) {
             try { if (v != null) v.onPause(); } catch (Throwable ignored) {}

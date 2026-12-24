@@ -374,6 +374,11 @@ public class AdminBridge {
     }
 
     /** 会话是否还有效；过期就地锁掉。所有敏感接口都先过这一关。 */
+    /** 5.5.171：会话“曾经建立过、现在已过期”——给前台巡检用，用来把还摆在屏上的数据页换掉。 */
+    static boolean sessionExpired() {
+        return sessionUntil > 0 && System.currentTimeMillis() > sessionUntil;
+    }
+
     private boolean sessionOk() {
         if (!unlocked) return false;
         if (System.currentTimeMillis() > sessionUntil) {
