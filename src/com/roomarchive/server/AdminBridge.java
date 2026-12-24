@@ -45,8 +45,12 @@ public class AdminBridge {
     private final Context ctx;
     /** 用来校验调用方：桥只认还在本地后台页里的 WebView。 */
     private final java.lang.ref.WeakReference<android.webkit.WebView> wvRef;
-    private boolean unlocked = false;
-    private long sessionUntil = 0;
+    /**
+     * 5.5.158：会话状态改成 static ——「切到后台立即上锁」需要跨实例把同一轮会话一次性作废；
+     * 后台本来也只有一个标签，不存在多会话并存的场景。
+     */
+    private static volatile boolean unlocked = false;
+    private static volatile long sessionUntil = 0;
 
     public AdminBridge(Context c, android.webkit.WebView view) {
         ctx = c.getApplicationContext();
@@ -233,6 +237,25 @@ public class AdminBridge {
         } catch (Throwable t) { return false; }
     }
 
+    /** 5.5.158：切到后台立刻作废会话，回来必须重新输密码（原来 12 分钟内回来还能直接用）。 */
+    static void invalidate(Context c, String why) {
+        boolean was = unlocked;
+        unlocked = false;
+        sessionUntil = 0;
+        PanelLoader.clear();
+        if (was && c != null) {
+            try { new AdminBridge(c, null).audit(why); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 5.5.158：打开后台这件事本身留痕，成败都记，事后能看出有没有人在试。 */
+    static void recordOpen(Context c, boolean ok, String reason) {
+        if (c == null) return;
+        try {
+            new AdminBridge(c, null).audit(ok ? "打开后台" : "打开后台失败：" + (reason == null ? "" : reason));
+        } catch (Throwable ignored) {}
+    }
+
     /** 「我的」页面口令框用：只验密码，不建立会话（后台页自己要再验一次）。 */
     public static boolean verifyPassword(Context c, String pwd) {
         return new AdminBridge(c, null).auth(pwd);
@@ -255,7 +278,10 @@ public class AdminBridge {
     boolean auth(String pwd) {
         String p = pwd == null ? "" : pwd.replaceAll("[^0-9]", "");
         boolean ok = verify(p);
-        if (ok) audit("后台登录成功");
+        if (ok) {
+            audit("后台登录成功");
+            if (DEF_PWD.equals(p)) audit("仍在使用默认密码，建议改掉");
+        }
         return ok;
     }
 
@@ -322,6 +348,7 @@ public class AdminBridge {
         String n = newP == null ? "" : newP.replaceAll("[^0-9]", "");
         if (!matches(o)) return "原密码不对";
         if (n.length() < 8 || n.length() > 16) return "新密码需 8-16 位数字";
+        if (DEF_PWD.equals(n)) return "不能设成默认密码";
         android.content.SharedPreferences.Editor ce = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
                 .edit().putInt("fail", 0).remove("lockUntil");
         storePwd(ce, n);

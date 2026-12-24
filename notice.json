@@ -1,11 +1,11 @@
 {
-  "id": "202612242300",
-  "title": "5.5.157 后台加固第三版",
-  "version": "5.5.157",
-  "versionCode": 498,
-  "time": "2026-12-24 23:00",
-  "url": "https://3115703202.github.io/ik-tools/release-5.5.157.txt",
-  "body": "开发者后台再硬一层。解密下沉 native：AES-256-GCM、gzip 解压、SHA-256 校验全在 libikguard.so 里做，Java 层不再有 Cipher，hook 系统加解密拿明文的路子断了；两段明文的 SHA-256 写死在 so 里，源码被改一个字节就判损坏。密文升 IKP4，登录页与数据页两段独立密文，密码没过数据页解不出来。JS 桥收成一个 call(token,方法,参数)，页面只见 Proxy，token 不符或调用方不在本地后台页直接拒。CSP 强制 Trusted Types；粘贴 Token 后自动清剪贴板；后台关自动填充；改密码、发公告走系统弹窗确认。PBKDF2 30 万次、密码 8-16 位，旧哈希登录时自动升级。",
-  "content": "native 解密 + 双段密文 + 桥 token 与调用方校验 + Trusted Types + 剪贴板清理 + 二次确认 + PBKDF2 30 万",
+  "id": "202612242335",
+  "title": "5.5.158 后台加固第四版",
+  "version": "5.5.158",
+  "versionCode": 499,
+  "time": "2026-12-24 23:35",
+  "url": "https://3115703202.github.io/ik-tools/release-5.5.158.txt",
+  "body": "后台再收四个口子。切到后台立即上锁：会话作废、明文擦除，回前台必须重新输密码（原来 12 分钟内回来还能直接用）。双探针交叉校验：Java 侧独立检测调试器、TracerPid、maps 里的 frida/gadget/gdb/xposed，与 native 探针按位取并集，只 patch nativeProbe 已经绕不过去。JS 桥收紧成白名单，只认 9 个真实方法，桥对象 Object.freeze。CSP 补 frame-ancestors none，后台不能被网页 iframe 嵌入。打开后台成功/失败都写审计；改密码不能再设成默认密码；so 删掉 nativeKey 导出。",
+  "content": "切后台即锁 + 双探针交叉 + 桥白名单 + frame-ancestors + 打开留痕 + 默认密码保护 + 符号收敛",
   "date": "2026-12-24"
 }

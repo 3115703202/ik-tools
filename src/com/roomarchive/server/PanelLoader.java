@@ -54,6 +54,7 @@ public final class PanelLoader {
             + "img-src data: blob: https:; font-src data:; "
             + "connect-src https://api.github.com https://raw.githubusercontent.com https://aka.doubaocdn.com; "
             + "form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'; "
+            + "frame-ancestors 'none'; "
             + "require-trusted-types-for 'script'; trusted-types 'allow-duplicates' ik-panel\">";
 
     static {
@@ -74,6 +75,59 @@ public final class PanelLoader {
 
     /** native 侧环境探测：1=ptrace、2=frida、4=gadget、8=gdb、16=xposed（只告警不拦）。 */
     private static native int nativeProbe();
+
+    /**
+     * 5.5.158：Java 侧独立探针，和 native 的 nativeProbe 互为交叉校验。
+     * 只 patch 掉 nativeProbe 让它返回 0 的人，这里还会再抓一次；两边结果不一致也记一条诊断。
+     * 位含义与 native 一致：1=ptrace/调试器 2=frida 4=gadget 8=gdb/lldb/ida 16=xposed。
+     */
+    static int javaProbe() {
+        int f = 0;
+        try {
+            if (android.os.Debug.isDebuggerConnected()) f |= 1;
+        } catch (Throwable ignored) {}
+        try {
+            String st = readSmall("/proc/self/status", 4096);
+            if (st != null) {
+                for (String line : st.split("\n")) {
+                    if (line.startsWith("TracerPid:")) {
+                        String v = line.substring(10).trim();
+                        if (!"0".equals(v)) f |= 1;
+                        break;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        try {
+            String maps = readSmall("/proc/self/maps", 512 * 1024);
+            if (maps != null) {
+                if (maps.contains("frida") || maps.contains("gum-js-loop")) f |= 2;
+                if (maps.contains("libgadget") || maps.contains("gadget.so")) f |= 4;
+                if (maps.contains("libgdb") || maps.contains("lldb") || maps.contains("ida-server")) f |= 8;
+                if (maps.contains("xposed") || maps.contains("lsposed") || maps.contains("zygisk")) f |= 16;
+            }
+        } catch (Throwable ignored) {}
+        return f;
+    }
+
+    private static String readSmall(String path, int cap) {
+        java.io.FileInputStream in = null;
+        try {
+            in = new java.io.FileInputStream(path);
+            byte[] buf = new byte[8192];
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(16384);
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                if (out.size() >= cap) break;
+            }
+            return new String(out.toByteArray(), StandardCharsets.ISO_8859_1);
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (in != null) try { in.close(); } catch (Throwable ignored) {}
+        }
+    }
 
     public static String lastError() { return lastError; }
 
@@ -124,11 +178,23 @@ public final class PanelLoader {
         if (idx != 0 && idx != 1) { lastError = "段号错误"; return null; }
         if (token == null || token.isEmpty()) newSession();
 
-        int probe;
+        int probeN;
         try {
-            probe = nativeProbe();
+            probeN = nativeProbe();
         } catch (Throwable t) {
-            probe = -1; // 探针本身坏了不能反过来把用户锁在外面
+            probeN = -1; // 探针本身坏了不能反过来把用户锁在外面
+        }
+        int probeJ;
+        try {
+            probeJ = javaProbe();
+        } catch (Throwable t) {
+            probeJ = -1;
+        }
+        // 5.5.158：两边交叉。native 挂了就用 Java 的；两边都在但不一致，说明有一边被人动过
+        int probe = probeN < 0 ? (probeJ < 0 ? -1 : probeJ)
+                : (probeJ < 0 ? probeN : (probeN | probeJ));
+        if (probeN >= 0 && probeJ >= 0 && probeN != probeJ) {
+            DiagLog.mark("本地工具", "probe-mismatch", "n=" + probeN + " j=" + probeJ);
         }
         lastProbe = probe;
         if (probe >= 0 && (probe & 0x0F) != 0) {
@@ -226,11 +292,17 @@ public final class PanelLoader {
                 + "var T=\"" + tk + "\";"
                 + (enter ? "window.__IK_ENTER__=1;" : "")
                 + "var RAW=window.AdminBridge;"
-                + "if(RAW){window.AdminBridge=new Proxy({},{get:function(_,k){return function(){"
+                + "var OK={lockState:1,auth:1,data:1,changePwd:1,copy:1,saveNotice:1,auditLog:1,wipeClip:1,stage2:1};"
+                + "if(RAW){var AP=new Proxy({},{get:function(_,k){"
+                + "if(!OK[k])return undefined;"   // 只暴露白名单，未知方法名直接不存在
+                + "return function(){"
                 + "var a=[];for(var i=0;i<arguments.length;i++)a.push(arguments[i]);"
                 + "var r;try{r=RAW.call(T,k,JSON.stringify(a))}catch(e){return null}"
                 + "try{var o=JSON.parse(r);return o.t==='b'?!!o.v:String(o.v)}catch(e){return r}"
-                + "}}}});}"
+                + "}}},set:function(){return true},has:function(_,k){return !!OK[k]},"
+                + "deleteProperty:function(){return true}});"
+                + "try{Object.freeze(AP)}catch(e){}"
+                + "window.AdminBridge=AP;}"
                 + "document.addEventListener('contextmenu',function(e){e.preventDefault()},true);"
                 + "document.addEventListener('dragstart',function(e){e.preventDefault()},true);"
                 + "var ok=function(t){return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA')};"

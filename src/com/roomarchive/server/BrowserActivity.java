@@ -834,10 +834,12 @@ public class BrowserActivity extends BaseActivity {
         PanelLoader.newSession();
         String html = PanelLoader.stage0(this);
         if (html == null) {
+            AdminBridge.recordOpen(this, false, PanelLoader.lastError());
             Toast.makeText(this, "本地工具打不开：" + PanelLoader.lastError(), Toast.LENGTH_LONG).show();
             openTab(HOME_URL, "起始页");
             return;
         }
+        AdminBridge.recordOpen(this, true, null);
         // 标签标题保持中性，避免普通用户从标签栏看出这是后台
         openTab(PanelLoader.BASE_URL, "本地工具", true, html);
     }
@@ -1676,7 +1678,11 @@ public class BrowserActivity extends BaseActivity {
     protected void onPause() {
         // 5.5.156：退到后台就把解密出来的页面明文擦掉（页面已渲染的不受影响，重载会重新解密）
         for (WebView v : tabs) {
-            if (v != null && "admin".equals(v.getTag())) { PanelLoader.clear(); break; }
+            if (v != null && "admin".equals(v.getTag())) {
+                // 5.5.158：擦明文之外，会话也一并作废，回前台必须重新输密码
+                AdminBridge.invalidate(this, "切到后台，会话已上锁");
+                break;
+            }
         }
         try { barHandler.removeCallbacks(barTick); } catch (Throwable ignored) {}
         try { DownloadCenter.bind(null); } catch (Throwable ignored) {}

@@ -386,25 +386,8 @@ static void fill_const_hashes(void) {
     /* 让编译器不要把两段 hash 折成一段可识别的模式；实际比较走 volatile 指针 */
 }
 
-JNIEXPORT void JNICALL
-Java_com_roomarchive_server_PanelLoader_nativeKey(JNIEnv *env, jclass clz,
-                                                  jbyteArray sigArr, jbyteArray outArr) {
-    (void) clz;
-    if (sigArr == NULL || outArr == NULL) return;
-    sbox_init();
-    jsize sl = (*env)->GetArrayLength(env, sigArr);
-    jsize ol = (*env)->GetArrayLength(env, outArr);
-    if (sl <= 0 || ol < 32) return;
-    if (sl > 64) sl = 64;
-    unsigned char sig[64];
-    memset(sig, 0, sizeof sig);
-    (*env)->GetByteArrayRegion(env, sigArr, 0, sl, (jbyte *) sig);
-    unsigned char out[32];
-    derive_key(sig, (int) sl, out);
-    (*env)->SetByteArrayRegion(env, outArr, 0, 32, (jbyte *) out);
-    memset(out, 0, sizeof out);
-    memset(sig, 0, sizeof sig);
-}
+/* 5.5.158：nativeKey 这个导出已删——Java 侧早就不走它了，留着只是多一个可被 hook 的入口。
+ * 密钥派生改由 derive_key() 在 nativeStage 内部完成，外部无法单独调用。 */
 
 JNIEXPORT jint JNICALL
 Java_com_roomarchive_server_PanelLoader_nativeErr(JNIEnv *env, jclass clz) {
