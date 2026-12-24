@@ -494,31 +494,65 @@ public class AdminBridge {
         try {
             org.json.JSONArray arr = new org.json.JSONArray(
                     c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("audit", "[]"));
-            if (arr.length() == 0) return "空（还没记过）";
-            String prev = "";
+            int n = arr.length();
+            if (n == 0) return "空（还没记过）";
+            // 链条方向：新记录的 prev 取的是“更前一条（更新那条）”的 h，
+            // 所以校验必须从最旧一条开始（prev=""），一路往新的方向推进。
+            // 5.5.175 更正：上一版从这里写成“新→旧”且 prev 从空起，方向反了，
+            // 只要超过一条记录就会逐条判不符——这里改成与 chainOk 完全一致。
+            int start = -1;
+            for (int i = n - 1; i >= 0; i--) {
+                org.json.JSONObject o = arr.optJSONObject(i);
+                if (o != null && o.optString("h", "").length() == 64) { start = i; break; }
+            }
+            if (start < 0) return "完整（" + n + " 条，老记录无校验值）";
             boolean anyMac = false;
-            for (int i = 0; i < arr.length(); i++) {
+            String prev = "";
+            for (int i = start; i >= 0; i--) {
                 org.json.JSONObject o = arr.optJSONObject(i);
                 if (o == null) return "第 " + (i + 1) + " 条不是合法记录";
-                String ts = o.optString("t", "");
-                String w = o.optString("w", "");
                 String h = o.optString("h", "");
-                if (h.isEmpty()) return "第 " + (i + 1) + " 条缺校验值";
-                String calc = PanelLoader.auditMac(prev, ts, w);
-                if (calc != null && calc.length() == 64) {
+                if (h.length() != 64) return "第 " + (i + 1) + " 条缺校验值";
+                boolean mac = o.optInt("v", 0) >= 2;
+                String calc = mac ? PanelLoader.auditMac(prev, o.optString("t"), o.optString("w")) : "";
+                if (calc == null || calc.length() != 64) {
+                    calc = sha256Hex(o.optString("t") + "|" + o.optString("w") + "|" + prev);
+                } else if (mac) {
                     anyMac = true;
-                    if (!ctEq(calc, h)) return "第 " + (i + 1) + " 条不符（可能被改写）";
-                } else {
-                    // so 不可用或旧格式：退到 5.5.160 的纯 SHA-256 链
-                    String old = sha256Hex(ts + "|" + w + "|" + prev);
-                    if (!ctEq(old, h)) return "第 " + (i + 1) + " 条不符（SHA-256 链）";
                 }
+                if (!ctEq(calc, h)) return "第 " + (i + 1) + " 条不符（可能被改写）";
                 prev = h;
             }
-            return anyMac ? "完整（" + arr.length() + " 条，HMAC 链）"
-                          : "完整（" + arr.length() + " 条，SHA-256 链）";
+            // 与 chainOk 的旁证文件对齐：条数/链头对不上（整表被清空或回退）也要露出来
+            try {
+                org.json.JSONObject top = arr.optJSONObject(0);
+                if (!headStampOkStatic(c, n, top == null ? "" : top.optString("h", ""))) {
+                    return "链完整但旁证不符（条数或链头被改过）";
+                }
+            } catch (Throwable ignored) {}
+            return anyMac ? "完整（" + n + " 条，HMAC 链）" : "完整（" + n + " 条，SHA-256 链）";
         } catch (Throwable t) {
             return "无法校验：" + t.getClass().getSimpleName();
+        }
+    }
+
+    /** 自检是静态入口，旁证文件也按同样规则读一遍（只读，不写基线）。 */
+    private static boolean headStampOkStatic(Context c, int count, String head) {
+        try {
+            java.io.File f = new java.io.File(c.getFilesDir(), ".ah");
+            if (!f.exists() || f.length() > 256) return !f.exists() ? true : false;
+            byte[] b = new byte[(int) f.length()];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                int off = 0, r;
+                while (off < b.length && (r = in.read(b, off, b.length - off)) > 0) off += r;
+                String[] p = new String(b, 0, off, StandardCharsets.US_ASCII).trim().split("\\|");
+                if (p.length != 2) return false;
+                if (Integer.parseInt(p[0].trim()) != count) return false;
+                String hh = p[1].trim();
+                return hh.isEmpty() ? head.isEmpty() : hh.equals(head);
+            }
+        } catch (Throwable t) {
+            return true;
         }
     }
 
@@ -672,32 +706,29 @@ public class AdminBridge {
      * 5.5.159 及更早的老记录没有 h 字段，作为 legacy 跳过（不算断链）。
      */
     private boolean chainOk(JSONArray arr) {
-        int start = -1;
-        for (int i = arr.length() - 1; i >= 0; i--) {
+        // 5.5.175：判定逻辑收拢到 auditChainState 一处，页面与自检不会给出两种结论。
+        boolean firstRun = true;
+        for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
-            if (o != null && o.optString("h", "").length() == 64) { start = i; break; }
+            if (o != null && o.optString("h", "").length() == 64) { firstRun = false; break; }
         }
-        if (start < 0) {
+        if (firstRun) {
             // 全是 5.5.160 之前的老记录（没有 h 字段）：当作可信基线，顺手把旁证补上
             JSONObject top0 = arr.optJSONObject(0);
             writeAuditStamp(arr.length(), top0 == null ? "" : top0.optString("h", ""));
             return true;
         }
-        String prev = "";
-        for (int i = start; i >= 0; i--) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o == null) return false;
-            String h = o.optString("h", "");
-            if (h.length() != 64) return false;
-            String calc = o.optInt("v", 0) >= 2
-                    ? PanelLoader.auditMac(prev, o.optString("t"), o.optString("w"))
-                    : sha256Hex(o.optString("t") + "|" + o.optString("w") + "|" + prev);
-            if (!calc.equals(h)) return false;
-            prev = h;
+        boolean ok = auditChainState(ctx).startsWith("完整");
+        if (ok) {
+            // 旁证文件缺失时顺手补一次基线（不动已有值，避免把“被改过”洗成正常）
+            try {
+                if (!auditStamp().exists()) {
+                    JSONObject top = arr.optJSONObject(0);
+                    writeAuditStamp(arr.length(), top == null ? "" : top.optString("h", ""));
+                }
+            } catch (Throwable ignored) {}
         }
-        // 5.5.161：另存一份「总条数 + 链头」，整表被清空或回退时也对不上
-        JSONObject top = arr.optJSONObject(0);
-        return headStampOk(arr.length(), top == null ? "" : top.optString("h", ""));
+        return ok;
     }
 
     /** 审计计数/链头的旁证文件，与审计本体分开存；清一个就露馅。 */
