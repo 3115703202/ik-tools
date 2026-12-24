@@ -367,6 +367,19 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
     val ctx = LocalContext.current
     var pwd by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+    var diag by remember { mutableStateOf("") }
+    if (diag.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { diag = "" },
+            title = { Text(tr("环境自检"), color = Tok.text, fontWeight = FontWeight.Bold) },
+            text = {
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(diag, color = Tok.text, fontSize = Tok.fsSub)
+                }
+            },
+            confirmButton = { TextButton(onClick = { diag = "" }) { Text(tr("好")) } }
+        )
+    }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(tr("开发者入口"), color = Tok.text, fontWeight = FontWeight.Bold) },
@@ -391,7 +404,13 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
                 else error = tr(ctx, "密码不正确，失败多次将临时锁定")
             }) { Text(tr("进入")) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(tr("取消")) } }
+        dismissButton = {
+            Row {
+                // 5.5.166：打不开后台时先自己看状态，不用猜
+                TextButton(onClick = { diag = AdminBridge.diag(ctx) }) { Text(tr("自检")) }
+                TextButton(onClick = onClose) { Text(tr("取消")) }
+            }
+        }
     )
 }
 

@@ -390,6 +390,8 @@ public class BrowserActivity extends BaseActivity {
         // v5.5.132：下载站基本用 window.open 开下载页，不开多窗口会把当前页顶掉
         s.setSupportMultipleWindows(true);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
+        // 5.5.164：WebView 默认白底，深色界面打开瞬间会白一下；统一压成页面底色
+        try { wv.setBackgroundColor(android.graphics.Color.rgb(5, 7, 13)); } catch (Throwable ignored) {}
         if (adminMode) {
             wv.setTag("admin");
             // 5.5.157：后台页面不吃自动填充，别让输入法/密码管理器把内容记下来
@@ -401,6 +403,8 @@ public class BrowserActivity extends BaseActivity {
             // 5.5.156：本地工具页不需要多窗口/新开窗，页面里 window.open 一律不开（注入脚本也置空了）
             s.setSupportMultipleWindows(false);
             s.setJavaScriptCanOpenWindowsAutomatically(false);
+            // 5.5.161：别的 App 用悬浮窗盖住页面骗点击（改密码/发公告都是真写操作）时一律不响应
+            wv.setFilterTouchesWhenObscured(true);
             wv.addJavascriptInterface(new AdminBridge(this, wv), "AdminBridge");
         } else {
             // 只记录页面里出现过的文件直链，不接触文件和本地数据
@@ -543,6 +547,16 @@ public class BrowserActivity extends BaseActivity {
             } catch (Throwable ignored) {}
         }
         wv.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onJsPrompt(WebView view, String url, String message, String defaultValue,
+                                      android.webkit.JsPromptResult result) {
+                if ("admin".equals(view.getTag())) {   // 本地工具页没有 prompt 需求，全拒
+                    result.cancel();
+                    return true;
+                }
+                return super.onJsPrompt(view, url, message, defaultValue, result);
+            }
+
             @Override
             public boolean onJsConfirm(WebView view, String url, String message,
                                        final android.webkit.JsResult result) {
@@ -741,6 +755,66 @@ public class BrowserActivity extends BaseActivity {
         }
     }
 
+    /** 5.5.168：原生弹窗显示自检，可长按复制；不经过网页，也不需要会话。 */
+    private void showDiag() {
+        try {
+            android.widget.ScrollView sv = new android.widget.ScrollView(this);
+            android.widget.TextView tv = new android.widget.TextView(this);
+            tv.setText(AdminBridge.diag(this));
+            tv.setTextSize(12f);
+            tv.setTextColor(0xFFDFE9F3);
+            tv.setPadding(48, 32, 48, 48);
+            tv.setTextIsSelectable(true);
+            sv.addView(tv);
+            new AlertDialog.Builder(this)
+                    .setTitle("环境自检")
+                    .setView(sv)
+                    .setPositiveButton("关闭", null)
+                    .setNeutralButton("复制", (d, w) -> {
+                        AdminBridge.copyText(this, tv.getText().toString());
+                        Toast.makeText(this, "已复制到剪贴板", Toast.LENGTH_SHORT).show();
+                    })
+                    .show();
+        } catch (Throwable t) {
+            Toast.makeText(this, "自检不可用：" + t.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** 5.5.167：后台标签被切到别的标签后面，超过 60 秒就自动作废（明文别在内存里躺着）。 */
+    private static final long ADMIN_BG_LOCK_MS = 60_000L;
+    private final Runnable adminBgLock = new Runnable() {
+        @Override public void run() {
+            WebView cur = currentWebView();
+            if (cur != null && "admin".equals(cur.getTag())) return;
+            for (WebView v : tabs) {
+                if (v != null && "admin".equals(v.getTag())) {
+                    lockAdminTabs("后台在其它标签停留超过 60 秒");
+                    return;
+                }
+            }
+        }
+    };
+
+    private void scheduleAdminBgLock() {
+        try {
+            barHandler.removeCallbacks(adminBgLock);
+            barHandler.postDelayed(adminBgLock, ADMIN_BG_LOCK_MS);
+        } catch (Throwable ignored) {}
+    }
+
+    private void cancelAdminBgLock() {
+        try { barHandler.removeCallbacks(adminBgLock); } catch (Throwable ignored) {}
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        // 5.5.167：系统吃紧时先扔掉解密出来的数据页明文（登录页缓存留着，免得再输密码）
+        if (level >= TRIM_MEMORY_MODERATE) {
+            try { PanelLoader.clear(); } catch (Throwable ignored) {}
+        }
+    }
+
     private void switchTo(int idx) {
         if (idx < 0 || idx >= tabs.size()) return;
         currentTab = idx;
@@ -751,6 +825,7 @@ public class BrowserActivity extends BaseActivity {
         updateTabTitles();
         String url = tabs.get(idx).getUrl();
         addressBox.setText(url == null ? "" : url);
+        if ("admin".equals(tabs.get(idx).getTag())) cancelAdminBgLock(); else scheduleAdminBgLock();
     }
 
     private void closeTab(int idx) {
@@ -839,6 +914,21 @@ public class BrowserActivity extends BaseActivity {
             openTab(HOME_URL, "起始页");
             return;
         }
+        // 5.5.163：已经有一个后台标签就复用它。以前每点一次就新开一个，
+        // 每个标签里都是一份解密好的明文页，上锁要锁一堆，内存里也白白多几份。
+        for (int i = 0; i < tabs.size(); i++) {
+            WebView old = tabs.get(i);
+            if (old != null && "admin".equals(old.getTag())) {
+                try { old.stopLoading(); } catch (Throwable ignored) {}
+                try { old.clearHistory(); } catch (Throwable ignored) {}
+                try {
+                    old.loadDataWithBaseURL(PanelLoader.BASE_URL, html, "text/html", "UTF-8", null);
+                } catch (Throwable ignored) {}
+                if (i < chips.size()) { currentTab = i; switchTo(i); }
+                AdminBridge.recordOpen(this, true, "复用已有标签");
+                return;
+            }
+        }
         AdminBridge.recordOpen(this, true, null);
         // 标签标题保持中性，避免普通用户从标签栏看出这是后台
         openTab(PanelLoader.BASE_URL, "本地工具", true, html);
@@ -852,18 +942,26 @@ public class BrowserActivity extends BaseActivity {
     private boolean handleUrl(WebView view, String url) {
         if (url == null) return false;
         // 管理后台的 JS 桥只允许留在内存加载的管理页里；任何外跳都换到普通标签，避免外部页面拿到桥
-        if ("admin".equals(view.getTag()) && url.startsWith("intent:") ) {
-            P0.action("浏览器", "拦截 intent 跳转", url);
-            return true;
-        }
-        if ("admin".equals(view.getTag()) && !url.startsWith(PanelLoader.BASE_URL)
-                && !url.startsWith("about:") && !url.startsWith("javascript:")
-                && !url.startsWith("data:")) {
-            openTab(url, "外部页面", false);
-            return true;
-        }
-        // 内存加载的管理页没有真实资源服务：页面内同源跳转直接吞掉，避免点出白页
-        if ("admin".equals(view.getTag()) && url.startsWith(PanelLoader.BASE_URL)) {
+        // 5.5.161：管理标签只认自己的 BASE_URL。
+        // 以前 javascript:/data: 是放行的——桥是挂在 WebView 上的，换成 data: 文档后桥照样能调，
+        // 等于留了个替换整页内容的入口；现在除 about:blank 外全部拦掉，http(s) 一律甩到普通标签。
+        if ("admin".equals(view.getTag())) {
+            if (url.startsWith("ik://admin")) {   // 5.5.164：兜底页的「重新加载」
+                adminAllowed = true;
+                openAdminTab();
+                return true;
+            }
+            if (url.startsWith("ik://diag")) {    // 5.5.168：打不开时直接在兜底页做自检
+                showDiag();
+                return true;
+            }
+            if (url.startsWith(PanelLoader.BASE_URL)) return true;   // 同源跳转吞掉，避免白页
+            if (url.startsWith("about:")) return false;
+            if (url.startsWith("http://") || url.startsWith("https://")) {
+                openTab(url, "外部页面", false);
+                return true;
+            }
+            P0.action("浏览器", "拦截管理页外跳", url);
             return true;
         }
         // 浏览器不读取任意本地文件，只允许 assets 内的起始页/管理页，防 file:// 隐私泄露
@@ -871,6 +969,10 @@ public class BrowserActivity extends BaseActivity {
             // 入口只负责打开本地管理页，真正的密码校验在 admin.html + AdminBridge 内完成
             adminAllowed = true;
             openAdminTab();
+            return true;
+        }
+        if (url.startsWith("ik://diag")) {
+            showDiag();
             return true;
         }
         if (url.startsWith("file:") && !url.startsWith("file:///android_asset/")) {
@@ -979,6 +1081,14 @@ public class BrowserActivity extends BaseActivity {
     @Override
     public void onBackPressed() {
         WebView wv = currentWebView();
+        // 5.5.166：后台标签按返回键不再「退回上一页」，直接作废会话并退出，页面历史里不留明文。
+        if (wv != null && "admin".equals(wv.getTag())) {
+            AdminBridge.invalidate(this, "按返回键离开后台");
+            AdminBridge.wipeClipNow(this);
+            lockAdminTabs("按返回键离开后台");
+            super.onBackPressed();
+            return;
+        }
         if (wv != null && wv.canGoBack()) {
             wv.goBack();
         } else {
@@ -1665,6 +1775,13 @@ public class BrowserActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // 5.5.167：人在前台且停在后台标签上，就不再计离屏时间
+        WebView curOnResume = currentWebView();
+        if (curOnResume != null && "admin".equals(curOnResume.getTag())) cancelAdminBgLock();
+        // 5.5.164：onPause 里挂起的 WebView 在这里恢复，回来继续跑
+        for (WebView v : tabs) {
+            try { if (v != null) v.onResume(); } catch (Throwable ignored) {}
+        }
         try {
             DownloadCenter.init(this);
             DownloadCenter.bind(t -> runOnUiThread(BrowserActivity.this::refreshDownloadBar));
@@ -1674,15 +1791,72 @@ public class BrowserActivity extends BaseActivity {
         } catch (Throwable ignored) {}
     }
 
+    /** 5.5.161：会话锁死时页面里那句兜底文案（stage0 解不出来时用）。 */
+    private static final String LOCK_HTML =
+            "<!doctype html><meta name=viewport content=\"width=device-width,initial-scale=1\">"
+          + "<body style=\"margin:0;height:100vh;display:flex;align-items:center;justify-content:center;"
+          + "background:#0b0f14;color:#dfe9f3;font-family:system-ui,sans-serif\">"
+          + "<div style=\"text-align:center;padding:24px\">"
+          + "<div style=\"font-size:17px;margin-bottom:8px\">会话已上锁</div>"
+          + "<div style=\"font-size:13px;color:#8a9aab\">请返回「我的」重新打开本地工具</div>"
+          + "<a href=\"ik://admin\" style=\"display:inline-block;margin-top:18px;padding:10px 22px;border-radius:12px;"
+          + "background:rgba(0,212,255,.14);border:1px solid rgba(0,212,255,.4);color:#7fe9ff;"
+          + "font-size:14px;text-decoration:none\">重新加载</a>"
+          + "<a href=\"ik://diag\" style=\"display:inline-block;margin:18px 0 0 10px;padding:10px 22px;border-radius:12px;"
+          + "background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#9fb3c8;"
+          + "font-size:14px;text-decoration:none\">环境自检</a>"
+          + "</div></body>";
+
+    /** 把管理标签真正锁死：作废会话、停加载、清历史与缓存，再换回登录页。 */
+    private void lockAdminTabs(String why) {
+        boolean any = false;
+        for (WebView v : tabs) {
+            if (v != null && "admin".equals(v.getTag())) { any = true; break; }
+        }
+        if (!any) return;
+        AdminBridge.invalidate(this, why);
+        AdminBridge.wipeClipNow(this);   // 5.5.163：人离开时剪贴板里别留着刚复制的 Token
+        for (WebView v : tabs) {
+            if (v != null && "admin".equals(v.getTag())) {
+                try { lockAdminView(v); } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    /** 静态入口：空闲自动上锁（AdminBridge 里）也走这一套。 */
+    static void lockAdminView(android.webkit.WebView v) {
+        if (v == null) return;
+        try { v.stopLoading(); } catch (Throwable ignored) {}
+        String html = null;
+        try { html = PanelLoader.stage0(v.getContext()); } catch (Throwable ignored) {}
+        if (html == null || html.length() < 200) {
+            // 5.5.163：解不出登录页时把原因写在页面上，方便用户截图反馈（不含密钥信息）
+            String why = "登录页无法解密";
+            try {
+                String le = PanelLoader.lastError();
+                if (le != null && !le.isEmpty()) why += "：" + le;
+            } catch (Throwable ignored) {}
+            html = LOCK_HTML.replace("请返回「我的」重新打开本地工具",
+                    android.text.TextUtils.htmlEncode(why));
+        }
+        try { v.clearHistory(); } catch (Throwable ignored) {}
+        try { v.clearFormData(); } catch (Throwable ignored) {}
+        try { v.clearCache(true); } catch (Throwable ignored) {}
+        try {
+            v.loadDataWithBaseURL(PanelLoader.BASE_URL, html, "text/html", "UTF-8", null);
+        } catch (Throwable ignored) {}
+    }
+
     @Override
     protected void onPause() {
         // 5.5.156：退到后台就把解密出来的页面明文擦掉（页面已渲染的不受影响，重载会重新解密）
+        // 5.5.161：以前切后台只是把会话作废，数据页还摆在屏幕上、还能按返回翻回去。
+        // 现在连页面带历史缓存一起换回登录页，回前台看到的就是登录框。
+        cancelAdminBgLock();   // 5.5.167：已经整体上锁，不再需要离屏计时
+        lockAdminTabs("切到后台，会话已上锁");
+        // 5.5.164：把 WebView 也一起挂起，切后台后不再跑 JS 计时器、动画和网络轮询（省电，也少留活动痕迹）
         for (WebView v : tabs) {
-            if (v != null && "admin".equals(v.getTag())) {
-                // 5.5.158：擦明文之外，会话也一并作废，回前台必须重新输密码
-                AdminBridge.invalidate(this, "切到后台，会话已上锁");
-                break;
-            }
+            try { if (v != null) v.onPause(); } catch (Throwable ignored) {}
         }
         try { barHandler.removeCallbacks(barTick); } catch (Throwable ignored) {}
         try { DownloadCenter.bind(null); } catch (Throwable ignored) {}

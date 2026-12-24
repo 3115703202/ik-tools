@@ -111,7 +111,39 @@ public final class DiagLog {
         }
     }
 
+    /*
+     * 5.5.162：诊断日志是会被用户复制出去发给别人的（贴群里、发我），
+     * 里面原来会带云盘 file_token、下载直链的签名参数、长哈希。
+     * 落盘前统一打码：长 hex / base64 段、URL 里的 token/key/sign/pwd 参数。
+     */
+    static String scrub(String s) {
+        if (s == null || s.isEmpty()) return s;
+        try {
+            String r = s;
+            // token=xxx / key=xxx / sign=xxx / pwd=xxx / password=xxx
+            r = r.replaceAll("(?i)((?:token|key|sign|signature|pwd|password|secret)=)[^&\\s\"']+", "$1***");
+            // 32 位及以上的连续十六进制（file_token、md5、hash 一类）：只留头 6 尾 4
+            java.util.regex.Matcher hm = java.util.regex.Pattern
+                    .compile("\\b[0-9a-fA-F]{32,}\\b").matcher(r);
+            StringBuffer sb = new StringBuffer(r.length());
+            while (hm.find()) {
+                String g = hm.group();
+                hm.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(
+                        g.substring(0, 6) + "…" + g.substring(g.length() - 4)));
+            }
+            hm.appendTail(sb);
+            r = sb.toString();
+            // aka.doubaocdn.com/s/xxxx 这类短链只留域名
+            r = java.util.regex.Pattern.compile("(https?://[^/\\s]+/s/)[A-Za-z0-9_-]{4,}")
+                    .matcher(r).replaceAll("$1***");
+            return r;
+        } catch (Throwable t) {
+            return s;
+        }
+    }
+
     private static void record(String level, String tag, String msg, Throwable t) {
+        msg = scrub(msg);
         String line;
         synchronized (LOCK) {
             line = TIME.format(new Date()) + " [" + level + "][" + tag + "] " + msg;

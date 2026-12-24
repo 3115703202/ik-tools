@@ -17,6 +17,39 @@
 #include <string.h>
 #include <stdlib.h>
 #include <zlib.h>
+#include <unistd.h>
+#include <sys/mman.h>
+#include <sys/prctl.h>
+#include <sys/resource.h>
+
+/*
+ * 5.5.160：反内存 dump。
+ *   1) 进程启动即 PR_SET_DUMPABLE=0：非 root 的 ptrace / coredump / /proc/pid/mem 抓取直接被内核拒掉。
+ *   2) 明文缓冲改成 mmap 出来的页，MADV_DONTDUMP 标记 + mlock 尽量锁在内存（失败的忽略），
+ *      用完 memset 0 再 munmap；这样 memdump 抓到的绝大多数页面里没有整段 HTML。
+ * 注意：mlock 受 RLIMIT_MEMLOCK 限制，锁不上就当普通匿名页用，不影响功能。
+ */
+static void *sec_alloc(size_t n) {
+    if (n == 0) n = 1;
+    void *p = mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (p == MAP_FAILED) return NULL;
+#ifdef MADV_DONTDUMP
+    (void) madvise(p, n, MADV_DONTDUMP);
+#endif
+    (void) mlock(p, n);
+    return p;
+}
+
+static void sec_free(void *p, size_t n) {
+    if (p == NULL) return;
+    memset(p, 0, n);
+    (void) munlock(p, n);
+    munmap(p, n);
+}
+
+__attribute__((constructor)) static void harden_process(void) {
+    (void) prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
+}
 
 /* ============================== AES-256 ============================== */
 
@@ -361,7 +394,7 @@ __attribute__((used)) static const unsigned char K3[8] = {0x7e, 0x3e, 0xe2, 0x6b
 
 /* 两段明文的 SHA-256，编译进 so；页面源码一改必须同步重算，否则拒绝加载。 */
 __attribute__((used)) static const unsigned char H0[32] = {0x75,0x31,0x6b,0xb6,0xb1,0x7e,0xc5,0x4f,0xdf,0xa9,0x9a,0x2e,0xa3,0x6e,0x50,0x6f,0xce,0x2b,0x60,0x4a,0xa6,0xd2,0xfd,0xd3,0x95,0xaa,0xb3,0x72,0x73,0xe7,0xad,0xb7};
-__attribute__((used)) static const unsigned char H1[32] = {0xf2,0xe9,0x08,0xb2,0x7b,0x27,0xc5,0xc0,0x5f,0xe0,0x0f,0xad,0x67,0x0f,0xc8,0x6b,0xe8,0x11,0xa8,0x08,0xa0,0x07,0x96,0x9d,0xd5,0x90,0x0a,0xa8,0xcf,0xe9,0x23,0x12};
+__attribute__((used)) static const unsigned char H1[32] = {0x5c,0xfe,0xc1,0x8e,0xd6,0x4c,0x8a,0x7c,0xc1,0x01,0x89,0x98,0x36,0xce,0xef,0xff,0x16,0x50,0x95,0x15,0xff,0x31,0xde,0x47,0xe8,0x81,0xd2,0xe3,0xed,0xbe,0x44,0x4f};
 
 static int ERR = 0;
 
@@ -384,6 +417,102 @@ static void fill_const_hashes(void) {
 
 /* 5.5.158：nativeKey 这个导出已删——Java 侧早就不走它了，留着只是多一个可被 hook 的入口。
  * 密钥派生改由 derive_key() 在 nativeStage 内部完成，外部无法单独调用。 */
+
+/* ===== 5.5.161：审计链的 MAC 放进 native =====
+ * 之前审计链是 Java 里算 SHA-256，任何人写个脚本就能把整条链重算一遍，删记录也看不出。
+ * 现在每条记录的 h = HMAC-SHA256(Key, t|w|prev)，Key = SHA-256("IKAUDIT|" || 签名SHA-1 || M常量)，
+ * 只在 so 里算得出来；要伪造必须先把 so 里的 M 和这套派生逆出来。
+ */
+static void hmac_sha256(const unsigned char *key, size_t kl,
+                        const unsigned char *msg, size_t ml, unsigned char out[32]) {
+    unsigned char k[64];
+    memset(k, 0, sizeof k);
+    if (kl > 64) sha256(key, kl, k);
+    else memcpy(k, key, kl);
+    unsigned char ipad[64], opad[64];
+    for (int i = 0; i < 64; i++) { ipad[i] = (unsigned char) (k[i] ^ 0x36); opad[i] = (unsigned char) (k[i] ^ 0x5c); }
+    unsigned char *inner = (unsigned char *) malloc(64 + ml);
+    if (inner == NULL) { memset(out, 0, 32); return; }
+    memcpy(inner, ipad, 64);
+    if (ml) memcpy(inner + 64, msg, ml);
+    unsigned char ih[32];
+    sha256(inner, 64 + ml, ih);
+    memset(inner, 0, 64 + ml);
+    free(inner);
+    unsigned char outer[96];
+    memcpy(outer, opad, 64);
+    memcpy(outer + 64, ih, 32);
+    sha256(outer, 96, out);
+    memset(k, 0, sizeof k); memset(ipad, 0, 64); memset(opad, 0, 64); memset(outer, 0, 96);
+}
+
+static void audit_key(const unsigned char *sig, int sl, unsigned char out[32]) {
+    volatile const unsigned char *ms[4];
+    ms[0] = M0; ms[1] = M1; ms[2] = M2; ms[3] = M3;
+    unsigned char buf[16 + 20 + 32 + 4];
+    int n = 0;
+    const char *tag = "IKAUDIT|v2|";
+    int tl = 11;
+    memcpy(buf, tag, (size_t) tl); n = tl;
+    int c = sl > 20 ? 20 : sl;
+    memcpy(buf + n, sig, (size_t) c); n += c;
+    for (int seg = 0; seg < 4; seg++) { memcpy(buf + n, (const void *) ms[seg], 8); n += 8; }
+    memcpy(buf + n, "|end", 4); n += 4;
+    sha256(buf, (size_t) n, out);
+    memset(buf, 0, sizeof buf);
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_roomarchive_server_PanelLoader_nativeAuditMac(JNIEnv *env, jclass clz,
+                                                       jstring prevS, jstring tS,
+                                                       jstring wS, jbyteArray sigArr) {
+    (void) clz;
+    if (prevS == NULL || tS == NULL || wS == NULL || sigArr == NULL) return NULL;
+    jsize sl = (*env)->GetArrayLength(env, sigArr);
+    if (sl <= 0) return NULL;
+    unsigned char sig[20];
+    if (sl > 20) sl = 20;
+    (*env)->GetByteArrayRegion(env, sigArr, 0, sl, (jbyte *) sig);
+
+    const char *prev = (*env)->GetStringUTFChars(env, prevS, NULL);
+    const char *tt = (*env)->GetStringUTFChars(env, tS, NULL);
+    const char *ww = (*env)->GetStringUTFChars(env, wS, NULL);
+    if (prev == NULL || tt == NULL || ww == NULL) {
+        if (prev) (*env)->ReleaseStringUTFChars(env, prevS, prev);
+        if (tt) (*env)->ReleaseStringUTFChars(env, tS, tt);
+        if (ww) (*env)->ReleaseStringUTFChars(env, wS, ww);
+        return NULL;
+    }
+    size_t pl = strlen(prev), tlen = strlen(tt), wlen = strlen(ww);
+    size_t ml = pl + tlen + wlen + 2;
+    unsigned char *msg = (unsigned char *) sec_alloc(ml);
+    if (msg == NULL) msg = (unsigned char *) malloc(ml);
+    if (msg == NULL) {
+        (*env)->ReleaseStringUTFChars(env, prevS, prev);
+        (*env)->ReleaseStringUTFChars(env, tS, tt);
+        (*env)->ReleaseStringUTFChars(env, wS, ww);
+        return NULL;
+    }
+    memcpy(msg, tt, tlen); msg[tlen] = '|';
+    memcpy(msg + tlen + 1, ww, wlen); msg[tlen + 1 + wlen] = '|';
+    memcpy(msg + tlen + wlen + 2, prev, pl);
+
+    unsigned char key[32], mac[32];
+    audit_key(sig, (int) sl, key);
+    hmac_sha256(key, 32, msg, ml, mac);
+    memset(key, 0, 32);
+    memset(msg, 0, ml);
+    free(msg);
+    (*env)->ReleaseStringUTFChars(env, prevS, prev);
+    (*env)->ReleaseStringUTFChars(env, tS, tt);
+    (*env)->ReleaseStringUTFChars(env, wS, ww);
+
+    static const char *hexd = "0123456789abcdef";
+    char hex[65];
+    for (int i = 0; i < 32; i++) { hex[i * 2] = hexd[(mac[i] >> 4) & 0xf]; hex[i * 2 + 1] = hexd[mac[i] & 0xf]; }
+    hex[64] = 0;
+    return (*env)->NewStringUTF(env, hex);
+}
 
 JNIEXPORT jint JNICALL
 Java_com_roomarchive_server_PanelLoader_nativeErr(JNIEnv *env, jclass clz) {
@@ -472,16 +601,27 @@ Java_com_roomarchive_server_PanelLoader_nativeStage(JNIEnv *env, jclass clz,
     if (aad) { memset(aad, 0, aadLen); free(aad); }
     free(blob);
     if (rc != 0) {
-        free(plain);
+        sec_free(plain, (size_t) dataLen);
         ERR = 3;
         return NULL;
     }
 
     size_t outLen = 0;
     unsigned char *body = gunzip(plain, dataLen, &outLen);
-    memset(plain, 0, dataLen);
-    free(plain);
+    sec_free(plain, (size_t) dataLen);
     if (body == NULL) { ERR = 5; return NULL; }
+    /* gunzip 出来的 body 也挪到不可 dump 的页上 */
+    int bodySec = 0;
+    unsigned char *safe = (unsigned char *) sec_alloc(outLen ? outLen : 1);
+    if (safe != NULL) {
+        memcpy(safe, body, outLen);
+        memset(body, 0, outLen);
+        free(body);
+        body = safe;
+        bodySec = 1;
+    }
+#define BODY_RELEASE() do { if (bodySec) sec_free(body, outLen); \
+        else { memset(body, 0, outLen); free(body); } } while (0)
 
     /* 完整性校验：与编译进 so 的常量比对 */
     unsigned char h[32];
@@ -490,22 +630,20 @@ Java_com_roomarchive_server_PanelLoader_nativeStage(JNIEnv *env, jclass clz,
     int diff = 0;
     for (int i = 0; i < 32; i++) diff |= (h[i] ^ want[i]);
     if (diff != 0) {
-        memset(body, 0, outLen);
-        free(body);
+        BODY_RELEASE();
         ERR = 4;
         return NULL;
     }
 
     jbyteArray out = (*env)->NewByteArray(env, (jsize) outLen);
     if (out == NULL) {
-        memset(body, 0, outLen);
-        free(body);
+        BODY_RELEASE();
         ERR = 1;
         return NULL;
     }
     (*env)->SetByteArrayRegion(env, out, 0, (jsize) outLen, (jbyte *) body);
-    memset(body, 0, outLen);
-    free(body);
+    BODY_RELEASE();
+#undef BODY_RELEASE
     return out;
 }
 
@@ -551,8 +689,10 @@ Java_com_roomarchive_server_PanelLoader_nativeProbe(JNIEnv *env, jclass clz) {
     static const char *const dyn[] = {"frida", "gum-js-loop", "gum-init", "linjector"};
     if (scan_proc("/proc/self/maps", dyn, 4)) bits |= 2;
 
-    static const char *const gad[] = {"gadget", "libfrida", "frida-agent"};
-    if (scan_proc("/proc/self/maps", gad, 3)) bits |= 4;
+    /* 5.5.162：原来只匹配 "gadget"，有些厂商的库名里也带这个词，会误判成 frida。
+     * 收紧成 frida 自己的几个固定文件名。 */
+    static const char *const gad[] = {"frida-gadget", "libgadget.so", "gadget.so", "libfrida"};
+    if (scan_proc("/proc/self/maps", gad, 4)) bits |= 4;
 
     static const char *const dbg[] = {"gdb", "lldb", "libdbg", "ida-server", "android_server"};
     if (scan_proc("/proc/self/maps", dbg, 5)) bits |= 8;

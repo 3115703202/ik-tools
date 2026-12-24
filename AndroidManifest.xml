@@ -282,7 +282,11 @@
         <activity android:name=".ImageToolActivity" android:exported="false" />
         <activity android:name=".VideoToolActivity" android:exported="false" />
         <activity android:name=".AiChatActivity" android:exported="false" />
-        <activity android:name=".BrowserActivity" android:exported="false" />
+        <!-- 5.5.165：以前没声明 configChanges，转屏 / 切深色 / 改字体大小都会重建 Activity，
+             WebView 一并重建 —— 后台标签直接掉回首页或白屏。现在自己处理这些变化。 -->
+        <activity android:name=".BrowserActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density|fontScale"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ShikongActivity" android:exported="false" />
         <activity android:name=".WebAppsActivity" android:exported="false" />
         <activity android:name=".WebAppViewerActivity" android:exported="false" />

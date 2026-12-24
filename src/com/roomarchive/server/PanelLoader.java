@@ -42,10 +42,14 @@ public final class PanelLoader {
      * 这两个值本身不是秘密（摘要不泄露内容），公开也不影响安全。
      */
     private static final String H0 = "75316bb6b17ec54fdfa99a2ea36e506fce2b604aa6d2fdd395aab37273e7adb7";
-    private static final String H1 = "f2e908b27b27c5c05fe00fad670fc86be811a808a007969dd5900aa8cfe92312";
+    private static final String H1 = "5cfec18ed64c8a7cc101899836ceefff16509515ff31de47e881d2e3edbe444f";
 
     /** 两段明文各自缓存 60 秒。 */
     private static final long CACHE_MS = 60_000L;
+    /* 5.5.162：登录页（第 0 段）里没有任何敏感数据，只是外壳与表单，
+     * 所以常驻内存 10 分钟——上锁时直接用缓存换页，不用再走一遍 native 解密和探针，
+     * 切后台回来是「秒回登录页」而不是先白一下。数据页（第 1 段）照旧用完即弃。 */
+    private static final long CACHE0_MS = 600_000L;
 
     private static final String[] cache = new String[2];
     private static final long[] cacheAt = new long[2];
@@ -84,6 +88,24 @@ public final class PanelLoader {
 
     /** native 侧环境探测：1=ptrace、2=frida、4=gadget、8=gdb、16=xposed（只告警不拦）。 */
     private static native int nativeProbe();
+
+    /** 5.5.161：审计链的 MAC 由 so 算（Java 侧算不出来），伪造必须先逆 so。 */
+    private static native String nativeAuditMac(String prev, String t, String w, byte[] sig);
+
+    /** 审计链用；native 不可用时返回空串，调用方自行降级。 */
+    static String auditMac(String prev, String t, String w) {
+        try {
+            // 用编译进包的签名指纹当盐（和 AAD 里同一份），Java 侧只需给字节，密钥在 so 里拼
+            byte[] sig = new byte[20];
+            for (int i = 0; i < 20; i++) {
+                sig[i] = (byte) Integer.parseInt(SIG_SHA1.substring(i * 2, i * 2 + 2), 16);
+            }
+            return nativeAuditMac(prev == null ? "" : prev, t == null ? "" : t,
+                    w == null ? "" : w, sig);
+        } catch (Throwable e) {
+            return "";
+        }
+    }
 
     /**
      * 5.5.158：Java 侧独立探针，和 native 的 nativeProbe 互为交叉校验。
@@ -165,9 +187,43 @@ public final class PanelLoader {
         return t != null && !t.isEmpty() && t.equals(tk);
     }
 
-    /** 主动清掉内存里的明文（关标签、切后台时调）。 */
+    /**
+     * 主动清掉内存里的明文（关标签、切后台时调）。
+     * 5.5.162：只清数据页；登录页没有敏感内容，留着让上锁换页不用重新解密。
+     */
     public static synchronized void clear() {
+        cache[1] = null; cacheAt[1] = 0;
+        /* 登录页缓存太长时顺手丢掉，别让它一直占着 */
+        if (cache[0] != null && System.currentTimeMillis() - cacheAt[0] > CACHE0_MS) {
+            cache[0] = null; cacheAt[0] = 0;
+        }
+    }
+
+    /** 连登录页缓存一起丢（换密钥、判到异常时才用）。 */
+    public static synchronized void clearAll() {
         for (int i = 0; i < cache.length; i++) { cache[i] = null; cacheAt[i] = 0; }
+    }
+
+    /** 5.5.166：自检用，把两个探针的数值暴露出来（不改变原有拦截逻辑）。 */
+    /** 5.5.166：自检读这两项，包内可见即可。 */
+    static String signSha1ForDiag(Context c) { try { return hex(signSha1(c)); } catch (Throwable t) { return null; } }
+
+    static int errNow() { try { return nativeErr(); } catch (Throwable t) { return -1; } }
+
+    public static int probeNative() { try { return nativeProbe(); } catch (Throwable t) { return -1; } }
+    public static int probeJava() { try { return javaProbe(); } catch (Throwable t) { return -1; } }
+
+    /** 5.5.166：给自检用的段数（0/2），不解密、不泄露内容。 */
+    public static int stageCount(Context c) {
+        try {
+            byte[] b = readAsset(c, ASSET);
+            if (b == null || b.length < 12) return 0;
+            int n = 0;
+            for (int i = 0; i + 4 <= b.length; i++) {
+                if (b[i] == 'I' && b[i + 1] == 'K' && b[i + 2] == 'P' && b[i + 3] == '4') n++;
+            }
+            return n;
+        } catch (Throwable t) { return 0; }
     }
 
     /** 登录页源码；失败返回 null，原因见 lastError()。 */
@@ -176,9 +232,24 @@ public final class PanelLoader {
     /** 数据页源码；只有会话建立后才由 AdminBridge 触发加载。 */
     public static String stage1(Context ctx) { return stage(ctx, 1); }
 
+    /** 5.5.167：把失败原因落到磁盘，重启后自检还能看到（以前只在内存里，杀进程就没了）。 */
+    private static void rememberFail(Context ctx, String why) {
+        try {
+            ctx.getSharedPreferences("ik_panel_diag", Context.MODE_PRIVATE)
+               .edit().putString("last_fail", why == null ? "" : why).apply();
+        } catch (Throwable ignored) {}
+    }
+
     private static synchronized String stage(Context ctx, int idx) {
+        String r = stageImpl(ctx, idx);
+        if (ctx != null) rememberFail(ctx, r == null ? lastError : null);
+        return r;
+    }
+
+    private static synchronized String stageImpl(Context ctx, int idx) {
         if (cache[idx] != null) {
-            if (System.currentTimeMillis() - cacheAt[idx] < CACHE_MS) return cache[idx];
+            long ttl = idx == 0 ? CACHE0_MS : CACHE_MS;
+            if (System.currentTimeMillis() - cacheAt[idx] < ttl) return cache[idx];
             cache[idx] = null;
         }
         lastError = "";
@@ -285,8 +356,11 @@ public final class PanelLoader {
         } finally {
             java.util.Arrays.fill(body, (byte) 0);
         }
-        cache[idx] = text;
-        cacheAt[idx] = System.currentTimeMillis();
+        // 5.5.163：数据页不在缓存里多留一份——它只加载一次，留在 static 里等于多一份可被 dump 的明文副本。
+        if (idx == 0) {
+            cache[0] = text;
+            cacheAt[0] = System.currentTimeMillis();
+        }
         return text;
     }
 
@@ -317,7 +391,7 @@ public final class PanelLoader {
                 + "var T=\"" + tk + "\";"
                 + (enter ? "window.__IK_ENTER__=1;" : "")
                 + "var RAW=window.AdminBridge;"
-                + "var OK={lockState:1,auth:1,data:1,changePwd:1,copy:1,saveNotice:1,auditLog:1,wipeClip:1,stage2:1};"
+                + "var OK={lockState:1,auth:1,data:1,changePwd:1,copy:1,saveNotice:1,auditLog:1,wipeClip:1,stage2:1,lockNow:1,sessionLeft:1,copyAudit:1};"
                 + "if(RAW){var AP=new Proxy({},{get:function(_,k){"
                 + "if(!OK[k])return undefined;"   // 只暴露白名单，未知方法名直接不存在
                 + "return function(){"
@@ -335,6 +409,14 @@ public final class PanelLoader {
                 + "document.addEventListener('copy',function(e){if(ok(e.target))return;"
                 + "try{e.clipboardData&&e.clipboardData.setData('text/plain','')}catch(_){}e.preventDefault()},true);"
                 + "window.open=function(){return null};"
+                + "var hp=function(){try{document.querySelectorAll('input').forEach(function(i){"
+                + "i.setAttribute('autocomplete','off');i.setAttribute('spellcheck','false');"
+                + "i.setAttribute('autocapitalize','off');if(i.type==='password')i.setAttribute('autocomplete','new-password')"
+                + "})}catch(e){}};hp();setTimeout(hp,400);document.addEventListener('focusin',hp,true);"
+                + (enter ? "var IDLE=90000,tid=0;var arm=function(){try{clearTimeout(tid)}catch(e){};"
+                    + "tid=setTimeout(function(){try{window.AdminBridge&&AdminBridge.lockNow&&AdminBridge.lockNow()}catch(e){}},IDLE)};"
+                    + "['touchstart','touchmove','keydown','input','click','scroll'].forEach(function(n){"
+                    + "document.addEventListener(n,arm,true)});arm();" : "")
                 + "}catch(_){}})();</script>";
     }
 
