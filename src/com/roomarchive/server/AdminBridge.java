@@ -894,7 +894,10 @@ public class AdminBridge {
             JSONArray out = new JSONArray();
             out.put(o);
             for (int i = 0; i < arr.length() && i < 49; i++) out.put(arr.get(i));
-            sp.edit().putString("audit", out.toString()).apply();
+            // 5.5.178：这里原来是 apply()（异步入盘），紧接着同步写 .ah 旁证——
+            // 进程在两者之间被杀，就会出现“数组还是旧的、旁证已是新的”，下次自检误报“旁证不符”。
+            // 50 条的 JSON 很小，改同步 commit 让顺序确定。
+            sp.edit().putString("audit", out.toString()).commit();
             writeAuditStamp(out.length(), o.optString("h", ""));
         } catch (Throwable ignored) {}
     }

@@ -1861,8 +1861,15 @@ public class BrowserActivity extends BaseActivity {
             if (v != null && "admin".equals(v.getTag())) { any = true; break; }
         }
         if (!any) return;
+        // 5.5.178：以前不管有没有会话，切到别的标签 60 秒 / 切后台 15 秒就一路锁下来，
+        // 结果是——从没登录过后台的人，只是在别的标签看网页，
+        // 剪贴板里复制的东西会被 wipeClipNow 清掉，后台标签也被重载一遍。
+        // 没有会话、也没有“过期痕迹”时什么都没得锁，直接跳过。
+        boolean hadSession = AdminBridge.sessionAlive() || AdminBridge.sessionExpired();
+        if (!hadSession) return;
         AdminBridge.invalidate(this, why);
-        AdminBridge.wipeClipNow(this);   // 5.5.163：人离开时剪贴板里别留着刚复制的 Token
+        // 5.5.178：只清自己复制出去的（copy/copyText 置脏），不顺手把人别处复制的内容也抹掉
+        if (AdminBridge.clipDirty()) AdminBridge.wipeClipNow(this);
         for (WebView v : tabs) {
             if (v != null && "admin".equals(v.getTag())) {
                 try { lockAdminView(v); } catch (Throwable ignored) {}

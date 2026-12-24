@@ -387,7 +387,14 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
             Column {
                 OutlinedTextField(
                     value = pwd,
-                    onValueChange = { pwd = it.filter { ch -> ch.isLetterOrDigit() }.take(16); error = "" },
+                    onValueChange = {
+                        // 5.5.178：isLetterOrDigit 放汉字、日文进来，而 AdminBridge.norm() 只认 0-9a-zA-Z，
+                        // 输中文等于被静默清空，只会得到一句“密码不正确”。这里直接只收 ASCII 与全角英数。
+                        pwd = it.filter { ch ->
+                            (ch in '0'..'9') || (ch in 'a'..'z') || (ch in 'A'..'Z') ||
+                                (ch in '\uFF10'..'\uFF19') || (ch in '\uFF21'..'\uFF3A') || (ch in '\uFF41'..'\uFF5A')
+                        }.take(16); error = ""
+                    },
                     label = { Text(tr("开发者密码")) },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true

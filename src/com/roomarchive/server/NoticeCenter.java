@@ -26,9 +26,39 @@ public class NoticeCenter {
         c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("json", json).apply();
     }
 
+    /**
+     * 5.5.178：公告 id 归一化。
+     * 以前直接读 optLong("id")，而线上 notice.json 的 id 从 5.5.165 起写成了 "5.5.165-506"
+     * 这种版本号串——optLong 解不出来就当 0，于是 id > seen 永远不成立，
+     * 后面十几版公告在 App 里一次都没弹过（只有「我的」里的公告入口能看到）。
+     * 现在按 versionCode → 纯数字 id → 版本号折数 的顺序归一，落到同一个量级（5xx）。
+     */
+    static long idOf(JSONObject o) {
+        if (o == null) return 0;
+        long code = o.optLong("versionCode", 0);
+        if (code > 0) return code;
+        Object raw = o.opt("id");
+        if (raw instanceof Number) {
+            long v = ((Number) raw).longValue();
+            if (v > 0) return v;
+        }
+        String ver = o.optString("version", "");
+        if (ver == null || ver.trim().isEmpty()) ver = String.valueOf(raw == null ? "" : raw);
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("(\\d+)\\.(\\d+)(?:\\.(\\d+))?").matcher(ver);
+            if (m.find()) {
+                int a = Integer.parseInt(m.group(1));
+                int b = Integer.parseInt(m.group(2));
+                int cc = m.group(3) == null ? 0 : Integer.parseInt(m.group(3));
+                return a * 10000L + b * 100L + cc;
+            }
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
     public static void markShown(Context c) {
-        JSONObject o = latest(c);
-        long id = o == null ? 0 : o.optLong("id", 0);
+        long id = idOf(latest(c));
         c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
                 .putLong("seen", id).apply();
     }
@@ -36,8 +66,12 @@ public class NoticeCenter {
     public static boolean shouldShow(Context c) {
         JSONObject o = latest(c);
         if (o == null) return false;
-        long id = o.optLong("id", 0);
+        long id = idOf(o);
+        if (id <= 0) return false;
+        if (body(c).trim().isEmpty() && title(c).trim().isEmpty()) return false;
         long seen = c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getLong("seen", 0);
+        // 老版本存过 "202612242345" 这种时间戳式 id，量级完全不同；按 0（没看过）处理，别把人永久挡在门外
+        if (seen >= 1_000_000_000L) seen = 0;
         return id > seen;
     }
 
@@ -81,7 +115,11 @@ public class NoticeCenter {
                     String raw = sb.toString().trim();
                     if (raw.startsWith("{")) {
                         JSONObject o = new JSONObject(raw);
-                        if (o.optString("title", "").length() > 0) save(c, o.toString());
+                        // 5.5.178：只收不比本地新的公告，避免服务端回滚/缓存错位把新公告覆盖成旧的
+                        if (o.optString("title", "").length() > 0
+                                && idOf(o) >= idOf(latest(c))) {
+                            save(c, o.toString());
+                        }
                     }
                 }
                 conn.disconnect();
