@@ -374,7 +374,7 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
             Column {
                 OutlinedTextField(
                     value = pwd,
-                    onValueChange = { pwd = it.filter { ch -> ch.isDigit() }; error = "" },
+                    onValueChange = { pwd = it.filter { ch -> ch.isLetterOrDigit() }.take(16); error = "" },
                     label = { Text(tr("开发者密码")) },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true

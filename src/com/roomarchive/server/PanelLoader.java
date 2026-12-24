@@ -35,6 +35,15 @@ public final class PanelLoader {
     /** 本 App 签名证书指纹（SHA-1）。换签名必须同步更新，否则后台会被判为损坏。 */
     private static final String SIG_SHA1 = "845ed970699a7edc044f5bebe09b38a6703e3ac6";
 
+    /**
+     * 5.5.159：Java 侧再算一遍两段明文的 SHA-256。
+     * native 里已经校验过，但如果有人 inline hook nativeStage 直接返回一份伪造页面，
+     * native 那层校验就被绕过了；这里用 java.security.MessageDigest 再算一次，对不上就不给加载。
+     * 这两个值本身不是秘密（摘要不泄露内容），公开也不影响安全。
+     */
+    private static final String H0 = "75316bb6b17ec54fdfa99a2ea36e506fce2b604aa6d2fdd395aab37273e7adb7";
+    private static final String H1 = "f2e908b27b27c5c05fe00fad670fc86be811a808a007969dd5900aa8cfe92312";
+
     /** 两段明文各自缓存 60 秒。 */
     private static final long CACHE_MS = 60_000L;
 
@@ -251,6 +260,22 @@ public final class PanelLoader {
                 default: lastError = "资源格式损坏"; break;
             }
             DiagLog.mark("本地工具", "stage-fail", "idx=" + idx + " err=" + err);
+            return null;
+        }
+
+        String want = idx == 0 ? H0 : H1;
+        String got;
+        try {
+            got = hex(MessageDigest.getInstance("SHA-256").digest(body));
+        } catch (Throwable t) {
+            lastError = "完整性校验无法执行";
+            java.util.Arrays.fill(body, (byte) 0);
+            return null;
+        }
+        if (!want.equalsIgnoreCase(got)) {
+            lastError = "页面完整性校验失败（二次校验）";
+            DiagLog.mark("本地工具", "stage-hash", "idx=" + idx + " got=" + got.substring(0, 12));
+            java.util.Arrays.fill(body, (byte) 0);
             return null;
         }
 

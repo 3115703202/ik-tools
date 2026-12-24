@@ -1,6 +1,7 @@
 package com.roomarchive.server;
 
 import android.content.Context;
+import java.nio.charset.StandardCharsets;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -111,6 +112,64 @@ public class AdminBridge {
                 .remove("pwd");
     }
 
+    /** 5.5.159：归一化放宽到「数字 + 字母」，区分大小写；全角先转半角。老纯数字密码照旧能用。 */
+    private static String norm(String v) {
+        if (v == null) return "";
+        StringBuilder sb = new StringBuilder(v.length());
+        for (int i = 0; i < v.length(); i++) {
+            char c = v.charAt(i);
+            if (c >= '\uFF10' && c <= '\uFF19') c = (char) (c - 0xFEE0);   // 全角数字
+            else if (c >= '\uFF21' && c <= '\uFF3A') c = (char) (c - 0xFEE0); // 全角大写
+            else if (c >= '\uFF41' && c <= '\uFF5A') c = (char) (c - 0xFEE0); // 全角小写
+            if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    /**
+     * 5.5.159：失败计数与锁定时间原来只存 SharedPreferences，清一下 prefs 就能绕过锁定无限试密码。
+     * 现在同时写一份到私有目录的 lock.st，读的时候两边取最严（大的那个），清掉任意一份都不生效。
+     */
+    private java.io.File lockFile() {
+        return new java.io.File(ctx.getFilesDir(), ".lk");
+    }
+
+    private long[] readLockPair(android.content.SharedPreferences sp) {
+        long fail = sp.getInt("fail", 0);
+        long until = sp.getLong("lockUntil", 0);
+        try {
+            java.io.File f = lockFile();
+            if (f.exists() && f.length() < 256) {
+                byte[] b = new byte[(int) f.length()];
+                java.io.FileInputStream in = new java.io.FileInputStream(f);
+                int off = 0, n;
+                while (off < b.length && (n = in.read(b, off, b.length - off)) > 0) off += n;
+                in.close();
+                String[] p = new String(b, StandardCharsets.US_ASCII).trim().split("\\|");
+                if (p.length == 2) {
+                    long f2 = Long.parseLong(p[0].trim());
+                    long u2 = Long.parseLong(p[1].trim());
+                    if (f2 != fail || u2 != until) {
+                        DiagLog.mark("本地工具", "lock-mismatch", "sp=" + fail + "/" + until + " f=" + f2 + "/" + u2);
+                    }
+                    fail = Math.max(fail, f2);
+                    until = Math.max(until, u2);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return new long[]{fail, until};
+    }
+
+    private void writeLockPair(android.content.SharedPreferences.Editor e, long fail, long until) {
+        try {
+            java.io.FileOutputStream out = new java.io.FileOutputStream(lockFile(), false);
+            out.write((fail + "|" + until).getBytes(StandardCharsets.US_ASCII));
+            out.flush();
+            out.close();
+        } catch (Throwable ignored) {}
+        e.putInt("fail", (int) fail).putLong("lockUntil", until);
+    }
+
     /** 已存哈希的迭代次数；没有哈希或格式不对返回 0。 */
     private int storedIter(android.content.SharedPreferences sp) {
         String h = sp.getString("pwd_h", "");
@@ -141,7 +200,7 @@ public class AdminBridge {
     }
 
     String lockState() {
-        long until = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getLong("lockUntil", 0);
+        long until = readLockPair(ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE))[1];
         long left = until - System.currentTimeMillis();
         return left > 0 ? String.valueOf((left + 999) / 1000) : "0";
     }
@@ -276,7 +335,7 @@ public class AdminBridge {
     }
 
     boolean auth(String pwd) {
-        String p = pwd == null ? "" : pwd.replaceAll("[^0-9]", "");
+        String p = norm(pwd);
         boolean ok = verify(p);
         if (ok) {
             audit("后台登录成功");
@@ -292,25 +351,28 @@ public class AdminBridge {
      */
     private boolean verify(String clean) {
         android.content.SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        if (sp.getLong("lockUntil", 0) > System.currentTimeMillis()) return false;
+        long[] lk = readLockPair(sp);
+        if (lk[1] > System.currentTimeMillis()) return false;
         final String v = clean == null ? "" : clean;
         boolean ok = matches(v);
         if (ok) {
             unlocked = true;
             sessionUntil = System.currentTimeMillis() + sessionLen();
-            android.content.SharedPreferences.Editor e = sp.edit().putInt("fail", 0).remove("lockUntil");
+            android.content.SharedPreferences.Editor e = sp.edit();
+            writeLockPair(e, 0, 0);
             // 老格式（明文数字）登录成功后迁移成哈希；哈希迭代数偏低的顺手升到当前值
             if (!hasHash(sp.getAll()) || storedIter(sp) < PBKDF2_ITER) storePwd(e, v);
             e.apply();
         } else {
-            int fail = sp.getInt("fail", 0) + 1;
-            android.content.SharedPreferences.Editor e = sp.edit().putInt("fail", fail);
+            int fail = (int) lk[0] + 1;
+            android.content.SharedPreferences.Editor e = sp.edit();
             // 失败锁定指数升级：5 次 1 分钟，10 次 5 分钟，15 次 15 分钟
             if (fail >= 5) {
                 long lock = fail >= 15 ? 15 * 60000L : (fail >= 10 ? 5 * 60000L : 60000L);
-                e.putLong("lockUntil", System.currentTimeMillis() + lock).putInt("fail", 0);
+                writeLockPair(e, 0, System.currentTimeMillis() + lock);
                 audit("密码连错，锁定 " + (lock / 60000) + " 分钟");
             } else {
+                writeLockPair(e, fail, 0);
                 // 5.5.156：单次输错也留痕，事后能看出是不是有人在试
                 audit("密码错误（连续第 " + fail + " 次）");
             }
@@ -344,13 +406,13 @@ public class AdminBridge {
 
     String changePwd(String oldP, String newP) {
         if (!sessionOk()) return "未登录";
-        String o = oldP == null ? "" : oldP.replaceAll("[^0-9]", "");
-        String n = newP == null ? "" : newP.replaceAll("[^0-9]", "");
+        String o = norm(oldP);
+        String n = norm(newP);
         if (!matches(o)) return "原密码不对";
-        if (n.length() < 8 || n.length() > 16) return "新密码需 8-16 位数字";
+        if (n.length() < 8 || n.length() > 16) return "新密码需 8-16 位数字或字母";
         if (DEF_PWD.equals(n)) return "不能设成默认密码";
-        android.content.SharedPreferences.Editor ce = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-                .edit().putInt("fail", 0).remove("lockUntil");
+        android.content.SharedPreferences.Editor ce = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit();
+        writeLockPair(ce, 0, 0);
         storePwd(ce, n);
         ce.apply();
         audit("修改后台密码");
