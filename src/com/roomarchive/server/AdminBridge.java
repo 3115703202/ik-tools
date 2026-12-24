@@ -52,6 +52,13 @@ public class AdminBridge {
      */
     private static volatile boolean unlocked = false;
     private static volatile long sessionUntil = 0;
+    /**
+     * 5.5.172：剪贴板“可能还留着敏感内容”的标记。
+     * Android 10+ 起，后台进程读写剪贴板会被系统直接拒掉——也就是“上锁时顺手清剪贴板”这一步
+     * 在后台触发时根本不会成功（异常被 catch 掉，看起来像清了）。所以改成：
+     * 复制过就置脏，清成功才置净；回前台发现脏且会话已不在，就补一刀。
+     */
+    private static volatile boolean clipDirty = false;
 
     public AdminBridge(Context c, android.webkit.WebView view) {
         ctx = c.getApplicationContext();
@@ -345,9 +352,16 @@ public class AdminBridge {
             } else {
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("", ""));
             }
+            clipDirty = false;
             return true;
-        } catch (Throwable t) { return false; }
+        } catch (Throwable t) {
+            // 后台被系统拒绝时走到这里：保持脏，等回前台再补
+            return false;
+        }
     }
+
+    static boolean clipDirty() { return clipDirty; }
+    static boolean sessionAlive() { return unlocked && System.currentTimeMillis() < sessionUntil; }
 
     /** 5.5.158：切到后台立刻作废会话，回来必须重新输密码（原来 12 分钟内回来还能直接用）。 */
     static void invalidate(Context c, String why) {
@@ -536,6 +550,7 @@ public class AdminBridge {
                 } catch (Throwable ignored) {}
             }
             cm.setPrimaryClip(cd);
+            clipDirty = true;
         } catch (Throwable ignored) {}
     }
 
@@ -734,6 +749,7 @@ public class AdminBridge {
                 } catch (Throwable ignored) {}
             }
             cm.setPrimaryClip(cd);
+            clipDirty = true;
             return true;
         } catch (Throwable t) { return false; }
     }

@@ -1813,6 +1813,18 @@ public class BrowserActivity extends BaseActivity {
         WebView curOnResume = currentWebView();
         if (curOnResume != null && "admin".equals(curOnResume.getTag())) cancelAdminBgLock();
         cancelPendingBgLock();   // 5.5.171：15 秒内回来，撤销那次挂起的上锁
+        // 5.5.172：回前台第一件事——
+        // ① 会话在后台已经过期就立刻上锁，不再等那 4 秒巡检把明文晾在屏幕上；
+        // ② 后台清不掉的剪贴板（Android 10+ 禁止后台读写）在这里补一刀。
+        try {
+            WebView cur = currentWebView();
+            boolean onAdmin = cur != null && "admin".equals(cur.getTag());
+            if (onAdmin && AdminBridge.sessionExpired()) {
+                lockAdminTabs("会话在后台已到期，回来即上锁");
+            } else if (AdminBridge.clipDirty() && !AdminBridge.sessionAlive()) {
+                AdminBridge.wipeClipNow(this);
+            }
+        } catch (Throwable ignored) {}
         // 5.5.164：onPause 里挂起的 WebView 在这里恢复，回来继续跑
         for (WebView v : tabs) {
             try { if (v != null) v.onResume(); } catch (Throwable ignored) {}
