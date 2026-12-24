@@ -269,6 +269,12 @@ public class AdminBridge {
             DiagLog.mark("本地工具", "bridge-caller", url);
             return "{" + q("t") + ":" + q("s") + "," + q("v") + ":" + q("bad-caller") + "}";
         }
+        // 5.5.180：参数串没人管长度，页面可以塞一份几 MB 的 JSON 进来慢慢解析。
+        // 后台真实调用最多就是一段公告、一条密码，64KB 已经富余。
+        if (argsJson != null && argsJson.length() > 65536) {
+            DiagLog.mark("本地工具", "bridge-args", "too-long:" + argsJson.length());
+            return "{" + q("t") + ":" + q("s") + "," + q("v") + ":" + q("bad-args") + "}";
+        }
         org.json.JSONArray a;
         try {
             a = new org.json.JSONArray(argsJson == null || argsJson.isEmpty() ? "[]" : argsJson);
@@ -998,6 +1004,8 @@ public class AdminBridge {
     }
 
     boolean copy(String text) {
+        // 5.5.180：整份审计最多也就几十 KB，别的调用最多复制一行；再长就是在拿剪贴板当搬运工
+        if (text != null && text.length() > 131072) return false;
         try {
             android.content.ClipboardManager cm = (android.content.ClipboardManager)
                     ctx.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -1019,7 +1027,13 @@ public class AdminBridge {
     boolean saveNotice(String json) {
         if (!sessionOk()) return false;
         try {
-            new JSONObject(json);
+            // 5.5.180：公告会整份进 SharedPreferences，每次启动都要读出来解码。
+            // 原来不设上限，粘一篇几 MB 的东西进去，之后每次读公告都卡；这里卡住尺寸。
+            if (json == null || json.length() > 32768) return false;
+            JSONObject o = new JSONObject(json);
+            if (o.optString("title", "").length() > 120) return false;
+            if (o.optString("body", "").length() > 8192) return false;
+            if (o.optString("content", "").length() > 8192) return false;
             NoticeCenter.save(ctx, json);
             audit("保存公告草稿");
             return true;

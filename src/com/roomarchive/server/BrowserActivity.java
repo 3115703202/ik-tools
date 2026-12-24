@@ -1827,9 +1827,13 @@ public class BrowserActivity extends BaseActivity {
         // ① 会话在后台已经过期就立刻上锁，不再等那 4 秒巡检把明文晾在屏幕上；
         // ② 后台清不掉的剪贴板（Android 10+ 禁止后台读写）在这里补一刀。
         try {
-            WebView cur = currentWebView();
-            boolean onAdmin = cur != null && "admin".equals(cur.getTag());
-            if (onAdmin && AdminBridge.sessionExpired()) {
+            boolean hasAdminTab = false;
+            for (WebView v : tabs) {
+                if (v != null && "admin".equals(v.getTag())) { hasAdminTab = true; break; }
+            }
+            // 5.5.180：原来只在“当前正停在后台标签”时检查过期。
+            // 人是停在普通标签回来的话，后台那份数据页明文就一直在那儿，没人管。
+            if (hasAdminTab && AdminBridge.sessionExpired()) {
                 lockAdminTabs("会话在后台已到期，回来即上锁");
             } else if (AdminBridge.clipDirty() && !AdminBridge.sessionAlive()) {
                 AdminBridge.wipeClipNow(this);
@@ -1918,8 +1922,15 @@ public class BrowserActivity extends BaseActivity {
         // 现在连页面带历史缓存一起换回登录页，回前台看到的就是登录框。
         cancelAdminBgLock();   // 5.5.167：已经整体上锁，不再需要离屏计时
         // 5.5.171：只挂短锁，不再同步上锁——否则“复制出去粘贴”这条路走不通（剪贴板会被当场清掉）
-        WebView curPause = currentWebView();
-        if (curPause != null && "admin".equals(curPause.getTag())) schedulePendingBgLock();
+        // 5.5.180：以前只有“当前停在后台标签”才排 15 秒短锁。
+        // 于是“登录后台 → 切到普通网页标签 → 再切去别的 App”这条路上根本没人计时，
+        // 只剩离开后台标签时排的那个 60 秒兜着，后台页明文和会话就这么裸着。
+        // 现在只要还有后台标签、会话也还在，就一律排短锁。
+        boolean adminAlive = false;
+        for (WebView v : tabs) {
+            if (v != null && "admin".equals(v.getTag())) { adminAlive = true; break; }
+        }
+        if (adminAlive && AdminBridge.sessionAlive()) schedulePendingBgLock();
         // 5.5.164：把 WebView 也一起挂起，切后台后不再跑 JS 计时器、动画和网络轮询（省电，也少留活动痕迹）
         for (WebView v : tabs) {
             try { if (v != null) v.onPause(); } catch (Throwable ignored) {}
