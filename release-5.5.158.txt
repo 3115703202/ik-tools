@@ -1,0 +1,13 @@
+IK工具箱 5.5.158（499）
+
+开发者后台加固第四版，修掉上一版剩的四个口子。
+
+- 切到后台立即上锁：onPause 时会话作废 + 解密明文擦除，回前台必须重新输密码（原来 12 分钟内回来还能直接用）
+- 双探针交叉校验：Java 侧独立检测调试器 / TracerPid / maps 里的 frida、gadget、gdb、xposed，与 native 探针按位取并集；只 patch nativeProbe 已经绕不过去，两边不一致还会单独记诊断
+- JS 桥收紧成白名单：Proxy 只认 9 个真实方法，其余属性名一律 undefined，桥对象 Object.freeze
+- CSP 补 frame-ancestors 'none'：后台不能被任何网页 iframe 嵌入
+- 后台访问留痕：打开成功/失败都写进审计
+- 默认密码保护：改密码不能设成默认值，仍用默认密码登录会在审计里提示
+- native 导出收敛：删掉 nativeKey 导出，so 只剩 nativeStage / nativeProbe / nativeErr
+
+兼容：包名与签名不变，覆盖安装保留存档；页面密文与两段明文未改动；后台以外功能与 UI 未改动。
