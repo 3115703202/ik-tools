@@ -482,6 +482,46 @@ public class AdminBridge {
         return ok;
     }
 
+    /**
+     * 5.5.174：审计链以前只算不验——每条都带 h，却从来没人在读的时候重算过，
+     * 等于链子白写。这里按“新→旧”把 h 全部重算一遍：
+     * 第 i 条的 prev 就是第 i+1 条的 h（最旧一条 prev 为空串），
+     * 任何中间一条被改写，它自己和它后面那条都会对不上。
+     * 注意：这条链能证明“没人拿计算器逐条重写过”，证不了“没被整条替换”——
+     * 重写需要 MAC 密钥，而密钥在 so 里、由签名派生，普通改包拿不到。
+     */
+    static String auditChainState(Context c) {
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(
+                    c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("audit", "[]"));
+            if (arr.length() == 0) return "空（还没记过）";
+            String prev = "";
+            boolean anyMac = false;
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONObject o = arr.optJSONObject(i);
+                if (o == null) return "第 " + (i + 1) + " 条不是合法记录";
+                String ts = o.optString("t", "");
+                String w = o.optString("w", "");
+                String h = o.optString("h", "");
+                if (h.isEmpty()) return "第 " + (i + 1) + " 条缺校验值";
+                String calc = PanelLoader.auditMac(prev, ts, w);
+                if (calc != null && calc.length() == 64) {
+                    anyMac = true;
+                    if (!ctEq(calc, h)) return "第 " + (i + 1) + " 条不符（可能被改写）";
+                } else {
+                    // so 不可用或旧格式：退到 5.5.160 的纯 SHA-256 链
+                    String old = sha256Hex(ts + "|" + w + "|" + prev);
+                    if (!ctEq(old, h)) return "第 " + (i + 1) + " 条不符（SHA-256 链）";
+                }
+                prev = h;
+            }
+            return anyMac ? "完整（" + arr.length() + " 条，HMAC 链）"
+                          : "完整（" + arr.length() + " 条，SHA-256 链）";
+        } catch (Throwable t) {
+            return "无法校验：" + t.getClass().getSimpleName();
+        }
+    }
+
     /** 5.5.166：开发者入口里的「环境自检」——只报状态，不含密钥，方便直接截图排查打不开的原因。 */
     public static String diag(Context c) {
         StringBuilder b = new StringBuilder();
@@ -510,6 +550,19 @@ public class AdminBridge {
 
         boolean ok = unlocked && System.currentTimeMillis() < sessionUntil;
         b.append("会话状态：").append(ok ? "未锁定，剩余 " + ((sessionUntil - System.currentTimeMillis()) / 1000) + " 秒" : "已锁定").append('\n');
+
+        b.append("审计链：").append(auditChainState(c)).append('\n');
+
+        try {
+            String cr = CrashLogger.last(c);
+            if (cr == null || cr.isEmpty()) {
+                b.append("最近崩溃：无\n");
+            } else {
+                int nl = cr.indexOf('\n');
+                String head = nl > 0 ? cr.substring(0, Math.min(nl, 40)) : cr.substring(0, Math.min(cr.length(), 40));
+                b.append("最近崩溃：").append(head.contains("time:") ? head.replace("time: ", "") : "有记录（关于→反馈可看详情）").append('\n');
+            }
+        } catch (Throwable ignored) {}
 
         try {
             android.content.SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);

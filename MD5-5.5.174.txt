@@ -1,0 +1,6 @@
+IK-5.5.174.apk
+大小：40703912 字节
+MD5：a09e7c06d69f21bd03ee837cd49e8917
+版本：5.5.174（versionCode 515）
+包名：com.roomarchive.server
+签名：v2（SHA-1 845ed970699a7edc044f5bebe09b38a6703e3ac6）
