@@ -53,6 +53,14 @@ public class AdminBridge {
     private static volatile boolean unlocked = false;
     private static volatile long sessionUntil = 0;
     /**
+     * 5.5.176：会话的登录起点。以前 sessionOk() 每被调一次就往后续 12 分钟，
+     * 而数据页右上角那行「剩余时间」是 5 秒一次调 sessionLeft() 的——等于自己给自己续命，
+     * 后台开着不动也永远不过期，12 分钟上限形同虚设。现在分两层：
+     * 空闲 12 分钟（用户动作才续），以及从登录算起的绝对上限 36 分钟（3 倍），到点必锁。
+     */
+    private static volatile long sessionStart = 0;
+    private static final int ABS_MULT = 3;
+    /**
      * 5.5.172：剪贴板“可能还留着敏感内容”的标记。
      * Android 10+ 起，后台进程读写剪贴板会被系统直接拒掉——也就是“上锁时顺手清剪贴板”这一步
      * 在后台触发时根本不会成功（异常被 catch 掉，看起来像清了）。所以改成：
@@ -199,7 +207,7 @@ public class AdminBridge {
     }
 
     /** 是否已经迁移成哈希存法。 */
-    private boolean hasHash(java.util.Map<String, ?> all) {
+    private static boolean hasHash(java.util.Map<String, ?> all) {
         Object h = all == null ? null : all.get("pwd_h");
         return h instanceof String && ((String) h).split(":").length == 3;
     }
@@ -237,8 +245,13 @@ public class AdminBridge {
             return "{" + q("t") + ":" + q("s") + "," + q("v") + ":" + q("bad-token") + "}";
         }
         android.webkit.WebView w = wvRef == null ? null : wvRef.get();
-        String url = w == null ? null : w.getUrl();
-        if (w != null && url != null && !url.startsWith(PanelLoader.BASE_URL)) {
+        // 5.5.176：页面已经销毁还在调桥，说明调用方不是我们自己那页，直接拒（原来 w==null 时整段来源校验被跳过）
+        if (w == null) {
+            DiagLog.mark("本地工具", "bridge-caller", "no-webview");
+            return "{" + q("t") + ":" + q("s") + "," + q("v") + ":" + q("bad-caller") + "}";
+        }
+        String url = w.getUrl();
+        if (url != null && !url.startsWith(PanelLoader.BASE_URL)) {
             DiagLog.mark("本地工具", "bridge-caller", url);
             return "{" + q("t") + ":" + q("s") + "," + q("v") + ":" + q("bad-caller") + "}";
         }
@@ -322,6 +335,7 @@ public class AdminBridge {
     private String lockNow(String why) {
         unlocked = false;
         sessionUntil = 0;
+        sessionStart = 0;
         PanelLoader.clear();
         wipeClip();          // 5.5.163：上锁顺手清剪贴板
         audit(why);
@@ -361,13 +375,23 @@ public class AdminBridge {
     }
 
     static boolean clipDirty() { return clipDirty; }
-    static boolean sessionAlive() { return unlocked && System.currentTimeMillis() < sessionUntil; }
+    static boolean sessionAlive() {
+        long now = System.currentTimeMillis();
+        if (!unlocked || now >= sessionUntil) return false;
+        return sessionStart <= 0 || now < sessionStart + sessionMsAbs();
+    }
+
+    private static long sessionMsAbs() {
+        long len = PanelLoader.sessionMs(SESSION_MS);
+        return len * ABS_MULT;
+    }
 
     /** 5.5.158：切到后台立刻作废会话，回来必须重新输密码（原来 12 分钟内回来还能直接用）。 */
     static void invalidate(Context c, String why) {
         boolean was = unlocked;
         unlocked = false;
         sessionUntil = 0;
+        sessionStart = 0;
         PanelLoader.clear();
         if (was && c != null) {
             try { new AdminBridge(c, null).audit(why); } catch (Throwable ignored) {}
@@ -393,16 +417,35 @@ public class AdminBridge {
         return sessionUntil > 0 && System.currentTimeMillis() > sessionUntil;
     }
 
-    private boolean sessionOk() {
+    private boolean sessionOk() { return sessionOk(true); }
+
+    /**
+     * 5.5.176：touch=false 表示「只看不续」——纯展示类的调用（剩余时间、轮询）不能拿来给会话续命，
+     * 否则页面只要挂着就能一直开着后台。
+     */
+    private boolean sessionOk(boolean touch) {
         if (!unlocked) return false;
-        if (System.currentTimeMillis() > sessionUntil) {
+        long now = System.currentTimeMillis();
+        if (now > sessionUntil) {
             unlocked = false;
             sessionUntil = 0;
+            sessionStart = 0;
             audit("会话超时自动上锁");
             return false;
         }
-        // 每次敏感操作续期
-        sessionUntil = System.currentTimeMillis() + sessionLen();
+        long len = sessionLen();
+        long cap = sessionStart > 0 ? sessionStart + len * ABS_MULT : 0;
+        if (cap > 0 && now >= cap) {
+            unlocked = false;
+            sessionUntil = 0;
+            sessionStart = 0;
+            audit("会话到绝对上限（" + (len * ABS_MULT / 60000) + " 分钟）自动上锁");
+            return false;
+        }
+        if (touch) {
+            long nu = now + len;
+            sessionUntil = cap > 0 ? Math.min(nu, cap) : nu;
+        }
         return true;
     }
 
@@ -452,7 +495,9 @@ public class AdminBridge {
         boolean ok = matches(v);
         if (ok) {
             unlocked = true;
-            sessionUntil = System.currentTimeMillis() + sessionLen();
+            // 5.5.176：记登录起点，绝对上限从这一刻算
+            sessionStart = System.currentTimeMillis();
+            sessionUntil = sessionStart + sessionLen();
             android.content.SharedPreferences.Editor e = sp.edit();
             writeLockPair(e, 0, 0);
             // 老格式（明文数字）登录成功后迁移成哈希；哈希迭代数偏低的顺手升到当前值
@@ -582,8 +627,14 @@ public class AdminBridge {
         try { jp = PanelLoader.probeJava(); } catch (Throwable ignored) {}
         b.append("环境探针：native=").append(probeWord(np)).append(" / java=").append(probeWord(jp)).append('\n');
 
-        boolean ok = unlocked && System.currentTimeMillis() < sessionUntil;
-        b.append("会话状态：").append(ok ? "未锁定，剩余 " + ((sessionUntil - System.currentTimeMillis()) / 1000) + " 秒" : "已锁定").append('\n');
+        long nowMs = System.currentTimeMillis();
+        boolean ok = unlocked && nowMs < sessionUntil;
+        long absCap = sessionStart > 0 ? sessionStart + sessionMsAbs() : 0;
+        b.append("会话状态：").append(ok ? "未锁定，剩余 " + ((sessionUntil - nowMs) / 1000) + " 秒" : "已锁定");
+        if (ok && absCap > 0) b.append("（本轮登录还剩 ").append((absCap - nowMs) / 60000).append(" 分钟到绝对上限）");
+        b.append('\n');
+        b.append("会话上限：空闲 ").append(PanelLoader.sessionMs(SESSION_MS) / 60000).append(" 分钟 / 绝对 ")
+                .append(sessionMsAbs() / 60000).append(" 分钟\n");
 
         b.append("审计链：").append(auditChainState(c)).append('\n');
 
@@ -617,10 +668,12 @@ public class AdminBridge {
             }
         } catch (Throwable ignored) {}
 
+        // 5.5.176：改过密码后 "pwd" 明文键就被删掉、换成 pwd_h 哈希了，
+        // 原来这里读默认值 DEF_PWD 一比，永远得出“仍是出厂口令”，改过的人也被催一遍。
         boolean defPwd;
         try {
-            String stored = c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("pwd", DEF_PWD);
-            defPwd = DEF_PWD.equals(stored);
+            android.content.SharedPreferences sp2 = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            defPwd = !hasHash(sp2.getAll()) || new AdminBridge(c, null).matches(DEF_PWD);
         } catch (Throwable t) { defPwd = true; }
         int auditN = 0;
         try {
@@ -666,7 +719,8 @@ public class AdminBridge {
 
     /** 5.5.165：会话还剩多少秒（页面右上角显示，快到期前能自己判断要不要先保存）。 */
     private String sessionLeft() {
-        if (!sessionOk()) return "0";
+        // 5.5.176：这里原来调 sessionOk() 会续期，等于页面挂着自己给自己续命；改成只看不续
+        if (!sessionOk(false)) return "0";
         long l = (sessionUntil - System.currentTimeMillis() + 999) / 1000;
         return String.valueOf(Math.max(0, l));
     }
@@ -815,6 +869,8 @@ public class AdminBridge {
         String n = norm(newP);
         if (!matches(o)) return "原密码不对";
         if (n.length() < 8 || n.length() > 16) return "新密码需 8-16 位数字或字母";
+        // 5.5.176：改成同一个密码等于没改，还白记一条“修改后台密码”
+        if (n.equals(o)) return "新密码不能与原密码相同";
         if (DEF_PWD.equals(n)) return "不能设成默认密码";
         // 5.5.173：光有长度没用，"12345678"、"aaaaaaaa"、"12121212" 一样是一猜就中。
         String weak = weakReason(n);
@@ -824,7 +880,8 @@ public class AdminBridge {
         storePwd(ce, n);
         ce.apply();
         audit("修改后台密码");
-        sessionUntil = System.currentTimeMillis() + sessionLen();
+        sessionStart = System.currentTimeMillis();
+        sessionUntil = sessionStart + sessionLen();
         // 5.5.169：说“立即生效”就得真生效——改完 400ms 自动作废会话并回登录页
         try {
             new android.os.Handler(android.os.Looper.getMainLooper())
@@ -869,6 +926,12 @@ public class AdminBridge {
             if (ch < 128 && ++cnt[ch] > max) max = cnt[ch];
         }
         if (max >= n.length() - 1) return "同一个字符出现太多次";
+        // 5.5.176：常见口令/本项目相关词做子串拦截。以前只挡“结构弱”，
+        // 像 admin123、ik2024、password1、5201314xx 这种结构上分散、实际一猜就中的反而放过。
+        String low = n.toLowerCase(java.util.Locale.US);
+        String[] common = {"admin", "root", "password", "passwd", "qwerty", "iloveyou",
+                "letmein", "abc123", "123456", "654321", "5201314", "1314520", "ik2024", "ik2025", "iktools"};
+        for (String cw : common) if (low.contains(cw)) return "新密码里含常见口令片段（" + cw + "）";
         return null;
     }
 

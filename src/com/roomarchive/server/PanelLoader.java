@@ -184,7 +184,16 @@ public final class PanelLoader {
 
     public static boolean tokenOk(String tk) {
         String t = token;
-        return t != null && !t.isEmpty() && t.equals(tk);
+        if (t == null || t.isEmpty() || tk == null || tk.isEmpty()) return false;
+        // 5.5.176：改常量时间比较，别用 String.equals 在第一个不同字符就返回
+        byte[] x = t.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        byte[] y = tk.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        int d = x.length ^ y.length;
+        int n = Math.max(x.length, y.length);
+        for (int i = 0; i < n; i++) {
+            d |= (i < x.length ? x[i] : 0) ^ (i < y.length ? y[i] : 0);
+        }
+        return d == 0;
     }
 
     /**
