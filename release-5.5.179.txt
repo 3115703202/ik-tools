@@ -1,0 +1,34 @@
+IK工具箱 5.5.179（520）开发者后台加固 · 第二十五版
+
+这轮第一条是我上一版（5.5.178）自己改出来的回归，一并说明：
+
+1）按返回键离开后台，页面不再换回登录页（5.5.178 的回归）
+   178 给 lockAdminTabs 加了前置判断“没有会话也没有过期痕迹就跳过”，
+   本意是别去清一个从没登录过的人。但 onBackPressed 里原来是先 invalidate() 再调 lockAdminTabs()，
+   会话被提前作废，判断永远为假 —— 于是按返回键时页面不再被换成登录页，
+   解密出来的数据页连同历史留在标签里（虽然会话已经没了，明文还在屏上）。
+   现在 onBackPressed 只调 lockAdminTabs（它内部本来就做 invalidate + 清剪贴板），判断顺序正确。
+
+2）重开后台不真“重开”：页面回登录框，会话还是已登录
+   openAdminTab() 只换 token、不动会话。于是后台兜底页点「重新加载」、
+   或从「我的」入口再进一次，页面上是登录框，可全局会话还活着 12 分钟，
+   桥里的 data() 照样能调。现在重开时若上一轮会话仍然有效，直接作废并记审计。
+   （这条和 5.5.177 修的“入口验密码偷开会话”是同一类问题，这次补上另一半。）
+
+3）浏览器 Activity 销毁时没撤定时任务
+   barTick（每 800ms）、pendingBgLock、adminBgLock 都是用 postDelayed 挂着的，
+   onDestroy 里一个都没 removeCallbacks，runnable 一直持有 Activity 和 WebView，
+   等于关了浏览器还留一份内存，销毁后还可能被调起来刷新下载栏。
+   现在 onDestroy 统一 removeCallbacksAndMessages(null)；
+   barTick 里的刷新也包了兜底，任何一次抛异常都不会把 800ms 循环打断
+   （以前抛一次，下载进度条就再也不刷新了）。
+
+4）自检里的出厂口令判定没缓存
+   点一次「自检」要在 UI 线程跑一遍 PBKDF2 30 万次（0.2–0.4 秒），
+   而结果只取决于 pwd_h 那串哈希。现在按哈希串缓存：同一份哈希不再重算，
+   改密后哈希变了自动重算。自检按钮点起来不再卡一下。
+
+页面密文、native 库、桥白名单这轮都没动（H0/H1 不变）。
+原理上限不变：root 改私有数据、删 prefs 回默认口令、内核级 dump、patch native 解密流程、无障碍读屏都拦不住。
+
+包名 com.roomarchive.server，versionCode 520，v2 签名，覆盖安装保留存档。
