@@ -1,11 +1,11 @@
 {
-  "id": 520,
-  "title": "5.5.179 后台加固第二十五版",
-  "version": "5.5.179",
-  "versionCode": 520,
+  "id": 521,
+  "title": "5.5.180 后台加固第二十六版",
+  "version": "5.5.180",
+  "versionCode": 521,
   "time": "2026-12-25",
   "date": "2026-12-25",
-  "url": "https://aka.doubaocdn.com/s/om1MPDjFAv",
-  "body": "修返回键回归、重开后台不留活会话、销毁清理定时任务、自检口令判定缓存。",
-  "content": "修返回键回归、重开后台不留活会话、销毁清理定时任务、自检口令判定缓存。"
+  "url": "https://aka.doubaocdn.com/s/gE3tL8v6hh",
+  "body": "人不在后台标签时的会话守护补上；桥参数 64KB、公告 32KB、剪贴板 128KB 上限。",
+  "content": "人不在后台标签时的会话守护补上；桥参数 64KB、公告 32KB、剪贴板 128KB 上限。"
 }
