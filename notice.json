@@ -1,11 +1,11 @@
 {
-  "id": "202612242335",
-  "title": "5.5.158 后台加固第四版",
-  "version": "5.5.158",
-  "versionCode": 499,
-  "time": "2026-12-24 23:35",
-  "url": "https://3115703202.github.io/ik-tools/release-5.5.158.txt",
-  "body": "后台再收四个口子。切到后台立即上锁：会话作废、明文擦除，回前台必须重新输密码（原来 12 分钟内回来还能直接用）。双探针交叉校验：Java 侧独立检测调试器、TracerPid、maps 里的 frida/gadget/gdb/xposed，与 native 探针按位取并集，只 patch nativeProbe 已经绕不过去。JS 桥收紧成白名单，只认 9 个真实方法，桥对象 Object.freeze。CSP 补 frame-ancestors none，后台不能被网页 iframe 嵌入。打开后台成功/失败都写审计；改密码不能再设成默认密码；so 删掉 nativeKey 导出。",
-  "content": "切后台即锁 + 双探针交叉 + 桥白名单 + frame-ancestors + 打开留痕 + 默认密码保护 + 符号收敛",
+  "id": "202612242345",
+  "title": "5.5.159 后台加固第五版",
+  "version": "5.5.159",
+  "versionCode": 500,
+  "time": "2026-12-24 23:45",
+  "url": "https://3115703202.github.io/ik-tools/release-5.5.159.txt",
+  "body": "三条。密码从 8-16 位纯数字放开到 8-16 位数字或字母（区分大小写，全角转半角），搜索空间从 1 亿级升到 2.8 万亿级，老密码继续可用。Java 侧二次完整性校验：解密后 Java 再算一遍 SHA-256 对期望值，专防 inline hook nativeStage 返回伪造页面，native 与 Java 各锁一道。锁定状态双写：失败次数与锁定时长同时写 SharedPreferences 与私有目录 .lk，读取取最严，清掉任意一份都不生效，不一致记诊断。",
+  "content": "字母数字密码 + Java 二次校验 + 锁定双写",
   "date": "2026-12-24"
 }
