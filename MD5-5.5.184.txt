@@ -1,0 +1,13 @@
+IK-5.5.184.apk
+  size: 40718040
+  md5 : a8c9c7708e56b6e32a7252a5072eb26c
+  sha1: be9305c6227e927f7387e247716da6860e856f58
+
+IK-5.5.184-full.zip
+  size: 184659439
+  md5 : f013a6c09e3d9a4cfca25dda8037c9c8
+
+versionCode: 525
+versionName: 5.5.184
+sign SHA-256: 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
+sign SHA-1  : 845ed970699a7edc044f5bebe09b38a6703e3ac6
