@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IK工具箱 · 86 项系统级安卓工具</title>
 <meta name="description" content="IK工具箱：86 项安卓工具，Shizuku 无线调试、内置特权核心、图标隐身、本机 GGUF 大模型、3D 枪战、局域网互传。核心功能离线运行。">
-<!-- IK-OTA:VER=v5.5.181|CODE=522|URL=https://aka.doubaocdn.com/s/iLwj5BBDa4 -->
+<!-- IK-OTA:VER=v5.5.182|CODE=523|URL=https://aka.doubaocdn.com/s/XVpMHDIcIy -->
 <meta name="theme-color" content="#05070d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23070b12'/%3E%3Cpath d='M17 46V18h8v28zM31 46V18h18v8h-10v5h9v7h-9v8z' fill='%235eead4'/%3E%3C/svg%3E">
 <style>
@@ -335,7 +335,7 @@ h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue)
     <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round"><path d="M4 17V7h3v10M11 17V7h6v3h-4v2h3v2h-3v3"/></svg></div>
     <div class="brand">IK工具箱<small>IK TOOLBOX</small></div>
     <div class="links"><a href="#core">核心</a><a href="#ability">能力</a><a href="#priority">安装</a><a href="#download">下载</a><a href="#log">更新</a></div>
-    <span class="ver">v5.5.181 · 522</span>
+    <span class="ver">v5.5.182 · 523</span>
     <a class="dl-top" href="https://aka.doubaocdn.com/s/dJrMpnFgYI" aria-label="下载 APK 安装包">下载 APK</a>
   </div>
 </nav>
@@ -486,7 +486,7 @@ h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue)
 
   <section id="download">
     <div class="sec-head">
-      <div><div class="sec-k">DOWNLOAD / 522</div><h2>下载 IK工具箱 5.5.181</h2><p>覆盖安装保留数据；装完先开无线调试授权，再装核心。</p></div>
+      <div><div class="sec-k">DOWNLOAD / 523</div><h2>下载 IK工具箱 5.5.182</h2><p>覆盖安装保留数据；装完先开无线调试授权，再装核心。</p></div>
       <div class="sec-num">04 / DOWNLOAD</div>
     </div>
     <div class="download">
@@ -500,7 +500,7 @@ h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue)
         <div class="hash"><b>MD5</b> 49f087ec765b7e2a095fe9dc62da49b5<br><b>签名 SHA-256</b> 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598</div>
       </div>
       <div class="dl-list">
-        <div class="dl-row"><div><b>APK 直链</b><small>38.82 MB · 5.5.181 · 522</small></div><a href="https://aka.doubaocdn.com/s/iLwj5BBDa4">下载</a></div>
+        <div class="dl-row"><div><b>APK 直链</b><small>38.82 MB · 5.5.182 · 523</small></div><a href="https://aka.doubaocdn.com/s/XVpMHDIcIy">下载</a></div>
         <div class="dl-row"><div><b>完整包与源码</b><small>全部源码与文档，177.5 MB</small></div><a href="https://aka.doubaocdn.com/s/YKcznjW1QC">打开</a></div>
         <div class="dl-row"><div><b>内置特权核心 1.0</b><small>插件包 · 4.3 MB · 免 Shizuku 换图标</small></div><a href="https://aka.doubaocdn.com/s/H5Sy7EgsaM">下载</a></div>
         <div class="dl-row"><div><b>穿透内核</b><small>cloudflared + frpc · arm64 · 14.2 MB</small></div><a href="https://aka.doubaocdn.com/s/Oeg0Yn6mk6">下载</a></div>
@@ -519,7 +519,7 @@ h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue)
       <div class="sec-num">05 / LOG<br><a href="https://github.com/3115703202/ik-tools/releases" style="color:var(--mint);border-bottom:1px dashed rgba(94,234,212,.45)">全部历史版本 →</a></div>
     </div>
     <div class="timeline">
-<div class="tl"><div class="v">v5.5.181 · 522</div><h4>后台加固第二十七版：会话与锁定不再看系统时间、token 绑到具体 WebView</h4><ul><li>会话时长改用 elapsedRealtime（开机计时）：把手机时间往前调不能再把 12 分钟续成几小时，往后调也不会让自己异常过期。</li><li>锁定时间跨重启仍用墙钟，但改为「基准墙钟 + 开机时长」推算，偏差超 2 分钟即判时间被动过——改早解不了锁，改晚也锁不到天荒地老。</li><li>会话状态收成单一判定 sessionState()，sessionAlive/sessionExpired 都从它派生，避免 5.5.179 那种两边漂移的回归。</li><li>token 额外绑定调用者 WebView，A 标签的 token 在 B 标签调桥一律 bad-token。</li><li>Android 13 以下无法设剪贴板「敏感内容」标记，自检改为明说「不支持」，并在复制审计 90 秒后自动再清一次。</li><li>审计写盘检查 commit 返回值，失败在自检显示；后台页渲染进程崩溃一律作废会话，只能回登录页。</li><li>密文生成脚本加断言（段数=2、两段 IV 不同、明文上限），本次实测两段解密 SHA-256 与 H0/H1 一致。</li></ul></div><div class="tl"><div class="v">v5.5.180 · 521</div><h4>后台加固第二十六版：人不在后台标签上时的会话守护、桥参数与公告尺寸上限</h4><ul><li>onPause 原来只在“当前停在后台标签”才排 15 秒短锁——“登录后台→切到普通标签→再切去别的 App”这条路上没人计时，只剩 60 秒兜底。现在只要还有后台标签且会话未失效，切出去就排短锁。</li><li>onResume 原来只在“人正停在后台标签”才查过期，停在普通标签回来时后台明文无人管。现在只要有后台标签就检查，过期立刻整体上锁。</li><li>桥参数串超过 64KB 直接拒（bad-args）并留诊断；保存公告整份 ≤32KB、标题 ≤120、正文 ≤8192；剪贴板超过 128KB 拒绝。</li></ul></div>
+<div class="tl"><div class="v">v5.5.182 · 523</div><h4>后台加固第二十八版：读操作不再续命、入口与后台分开计错、锁定状态加密落盘</h4><ul><li>数据页的 data / auditLog / sessionLeft 三个自动轮询接口改为「只看不续」：数据页挂着不操作，12 分钟空闲后真的会锁，不再靠反复刷新续命。</li><li>「我的」页入口与后台登录各记各的失败次数：入口错 5 次只停入口 1 分钟，不再连坐后台；入口试对一次也不会把后台累计的错误清零。</li><li>失败次数与封锁时间从明文 .lk 迁到 AES-256-GCM 加密文件（密钥由签名 SHA-1 派生，带 crc 校验），prefs 只留两段密文；改文件内容不再能提前解锁。</li><li>作废原因改枚举（重开后台 / 渲染崩溃 / 自动上锁 / 切换标签 / 离开后台），审计统一成「会话作废[原因]」。</li><li>五把锁收进 LockPolicy 一张表，自检直接显示当前生效的空闲、绝对、切后台、换标签时长。</li><li>数据页解密失败不再停在半截：记审计「数据页加载失败」并换回登录页写清原因；审计写盘失败、后台连开 24 分钟都会在前台提示一次。</li></ul></div><div class="tl"><div class="v">v5.5.181 · 522</div><h4>后台加固第二十七版：会话与锁定不再看系统时间、token 绑到具体 WebView</h4><ul><li>会话时长改用 elapsedRealtime（开机计时）：把手机时间往前调不能再把 12 分钟续成几小时，往后调也不会让自己异常过期。</li><li>锁定时间跨重启仍用墙钟，但改为「基准墙钟 + 开机时长」推算，偏差超 2 分钟即判时间被动过——改早解不了锁，改晚也锁不到天荒地老。</li><li>会话状态收成单一判定 sessionState()，sessionAlive/sessionExpired 都从它派生，避免 5.5.179 那种两边漂移的回归。</li><li>token 额外绑定调用者 WebView，A 标签的 token 在 B 标签调桥一律 bad-token。</li><li>Android 13 以下无法设剪贴板「敏感内容」标记，自检改为明说「不支持」，并在复制审计 90 秒后自动再清一次。</li><li>审计写盘检查 commit 返回值，失败在自检显示；后台页渲染进程崩溃一律作废会话，只能回登录页。</li><li>密文生成脚本加断言（段数=2、两段 IV 不同、明文上限），本次实测两段解密 SHA-256 与 H0/H1 一致。</li></ul></div><div class="tl"><div class="v">v5.5.180 · 521</div><h4>后台加固第二十六版：人不在后台标签上时的会话守护、桥参数与公告尺寸上限</h4><ul><li>onPause 原来只在“当前停在后台标签”才排 15 秒短锁——“登录后台→切到普通标签→再切去别的 App”这条路上没人计时，只剩 60 秒兜底。现在只要还有后台标签且会话未失效，切出去就排短锁。</li><li>onResume 原来只在“人正停在后台标签”才查过期，停在普通标签回来时后台明文无人管。现在只要有后台标签就检查，过期立刻整体上锁。</li><li>桥参数串超过 64KB 直接拒（bad-args）并留诊断；保存公告整份 ≤32KB、标题 ≤120、正文 ≤8192；剪贴板超过 128KB 拒绝。</li></ul></div>
 <div class="tl"><div class="v">v5.5.179 · 520</div><h4>后台加固第二十五版：修 178 的返回键回归、重开后台不再留活会话、销毁时清理定时任务</h4><ul><li>178 给 lockAdminTabs 加了“无会话就跳过”的前置判断，而 onBackPressed 先 invalidate 再调它，判断永远为假——按返回键离开后台时页面不再换回登录页，明文随历史留下。现在只调 lockAdminTabs，判断顺序修正。</li><li>openAdminTab 只换 token 不动会话：后台点「重新加载」或再从入口进来，页面是登录框但全局会话还活着，桥里 data() 照样能调。现在重开即作废上一轮会话。</li><li>浏览器 onDestroy 没撤 barTick / 两次后台锁的 postDelayed，runnable 持有 Activity 与 WebView。现在统一清理；barTick 刷新加兜底，抛一次不再让 800ms 循环断掉（以前断了下载进度就不再刷新）。</li><li>自检的出厂口令判定按 pwd_h 哈希缓存，不再每次点都在 UI 线程跑 PBKDF2 30 万次。</li></ul></div>
 <div class="tl"><div class="v">v5.5.178 · 519</div><h4>后台加固第二十四版：公告弹窗从 5.5.165 起一直不弹、剪贴板被误清、审计落盘顺序</h4><ul><li>公告弹窗判断拿 notice.json 的 id 和本地已看值比大小，而 id 从 5.5.165 起写成 "5.5.165-506" 这种版本号串，optLong 解不出来当 0，id>seen 永不成立——十几版公告一次都没弹过。现在按 versionCode→数字 id→版本号折数 归一，老的时间戳式 seen 按 0 处理。</li><li>公告拉取原来只要服务端有 title 就无条件覆盖本地，服务端回滚或 CDN 错位会把新公告顶掉；现在只收不比本地旧的。</li><li>切别的标签 60 秒 / 切后台 15 秒会一路锁下来，但不看有没有会话——从没登过后台的人复制的剪贴板内容会被一起清掉、后台标签被无意义重载。现在无会话直接跳过，且只清自己复制过的。</li><li>审计数组改 commit 同步写，避免与 .ah 旁证出现“数组旧、旁证新”的误报。</li><li>「我的」入口密码框不再收汉字（isLetterOrDigit 会放进来，而 norm 只认 ASCII）。</li></ul></div>
 <div class="tl"><div class="v">v5.5.177 · 518</div><h4>后台加固第二十三版：入口验密码不再偷开会话、会话过期巡检修复、改密不再吞掉符号</h4><ul><li>「我的」页开发者入口调 verifyPassword 会走 auth，验对就把 12 分钟会话建起来——只在入口试了下密码、点取消没进后台，后台标签里也已经是“已登录”状态。现在入口只校验，验完把会话状态原样还回去。</li><li>5.5.176 在 sessionOk 过期分支把 sessionUntil 清 0，而 5.5.171 的前台巡检正是靠“until>0 且超时”判断过期，一清就瞎：切后台/切标签回来不再自动上锁。现在过期只关 unlocked、保留 until 作痕迹，只记一条审计；显式上锁才清零。</li><li>norm() 会把符号空格全剥掉，设 P@ssw0rd! 实际存成 Pssw0rd，强度掉了还没提示。改密时直接拦：只能数字和字母。登录侧保持宽松兼容老密码。</li><li>自检复制补置剪贴板脏标记，后台过期时一并清掉。</li></ul></div>

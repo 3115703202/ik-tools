@@ -1,0 +1,13 @@
+IK-5.5.182.apk
+  size: 40708940
+  md5 : f65912ef92dcd38a9cb95bbee679e6f4
+  sha1: 290f2439d0c050456cc0d21cc0e61addeb9214a0
+
+IK-5.5.182-full.zip
+  size: 184481167
+  md5 : f2e88c7ed8fd01a90463cc98f1d0d81e
+
+versionCode: 523
+versionName: 5.5.182
+sign SHA-256: 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
+sign SHA-1  : 845ed970699a7edc044f5bebe09b38a6703e3ac6
