@@ -399,11 +399,13 @@ public class IKShare {
                 p.size = parseLong(a[1], 0);
                 File part = new File(d, p.id + ".part");
                 List<String> offs = metaOffsets(m);
-                long got = 0;
+                java.util.Set<Long> uniq = new java.util.HashSet<>();
                 for (String o : offs) {
                     long off = parseLong(o, -1);
-                    if (off >= 0) got += Math.min(2L * 1024 * 1024, Math.max(0, p.size - off));
+                    if (off >= 0) uniq.add(off);
                 }
+                long got = 0;
+                for (Long off : uniq) got += Math.min(2L * 1024 * 1024, Math.max(0, p.size - off));
                 p.got = Math.min(got, p.size > 0 ? p.size : got);
                 if (part.length() == 0 && got == 0) continue;
                 out.add(p);
@@ -437,13 +439,17 @@ public class IKShare {
             if (parts.length < 2) { s.close(); return; }
             String method = parts[0];
             String path = parts[1];
-            int len = 0;
+            // v5.5.196：Content-Length 必须用 long。以前是 int，超过 2GB 的整文件上传
+            // 会溢出成负数，接收端进度显示负数、结束条件也永远不成立。
+            long lenL = 0;
             for (int hi = 1; hi < headLines.length; hi++) {
                 String lh = headLines[hi];
                 if (lh.toLowerCase(Locale.US).startsWith("content-length:")) {
-                    len = parseInt(lh.substring(15).trim(), 0);
+                    lenL = parseLong(lh.substring(15).trim(), 0);
                 }
             }
+            if (lenL < 0) lenL = 0;
+            final int len = (int) Math.min(lenL, Integer.MAX_VALUE);
             String pathOnly = path.contains("?") ? path.substring(0, path.indexOf('?')) : path;
             String query = path.contains("?") ? path.substring(path.indexOf('?') + 1) : "";
 
@@ -478,11 +484,14 @@ public class IKShare {
             }
             if (pathOnly.equals("/d")) {
                 String name = param(query, "f");
-                File f = new File(inbox(), name == null ? "" : name);
-                if (!f.isFile()) { send(out, 404, "text/plain; charset=utf-8", "no such file".getBytes("UTF-8")); return; }
+                // v5.5.196：以前 new File(inbox(), "../../databases/xx") 能读到 App 私有目录里的任意文件，
+                // 同一 WiFi 谁扫到端口都能拖。现在只允许 inbox 里的直接文件。
+                File f = safeInboxFile(name);
+                if (f == null || !f.isFile()) { send(out, 404, "text/plain; charset=utf-8", "no such file".getBytes("UTF-8")); return; }
                 out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: "
-                        + f.length() + "\r\nContent-Disposition: attachment; filename=\"" + f.getName()
-                        + "\"\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                        + f.length() + "\r\nContent-Disposition: attachment; filename=\"" + asciiName(f.getName())
+                        + "\"; filename*=UTF-8''" + URLEncoder.encode(f.getName(), "UTF-8").replace("+", "%20")
+                        + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
                 FileInputStream fi = new FileInputStream(f);
                 byte[] b = new byte[64 * 1024];
                 int n;
@@ -549,11 +558,19 @@ public class IKShare {
                         send(out, 500, "text/plain; charset=utf-8", ("short:" + written).getBytes("UTF-8"));
                         return;
                     }
-                    metaAppend(meta, String.valueOf(off));
+                    boolean dup = metaOffsets(meta).contains(String.valueOf(off));
+                    if (!dup) metaAppend(meta, String.valueOf(off));
                     final String pn = nm;
                     final long psz = size;
-                    if (l != null && part.length() >= psz && psz > 0) {
-                        ui.post(() -> l.progress(pn, Math.min(part.length(), psz), psz, 0));
+                    final java.util.concurrent.atomic.AtomicLong cnt = recvCounter(id);
+                    if (!dup) cnt.addAndGet(written);
+                    final long cd = cnt.get();
+                    if (l != null) {
+                        // 每 ~512KB 回一次，末片一定回一次，接收端进度条才会动
+                        boolean tick = (cd / (512 * 1024)) != ((cd - written) / (512 * 1024));
+                        if (tick || (psz > 0 && cd >= psz)) {
+                            ui.post(() -> l.progress(pn, psz > 0 ? Math.min(cd, psz) : cd, psz, 0));
+                        }
                     }
                     send(out, 200, "text/plain; charset=utf-8", "ok".getBytes("UTF-8"));
                     return;
@@ -576,6 +593,7 @@ public class IKShare {
                         send(out, 409, "text/plain; charset=utf-8", ("sha:" + got).getBytes("UTF-8"));
                         return;
                     }
+                    recvBytes.remove(id);
                     File dst = new File(inbox(), nm);
                     int seq = 1;
                     while (dst.exists()) {
@@ -758,7 +776,7 @@ public class IKShare {
  + "function add(fl){for(var i=0;i<fl.length;i++)files.push(fl[i]);render()}"
  + "function render(){var h='';for(var i=0;i<files.length;i++){h+='<div class=row><span class=nm>'+files[i].name+'</span><span class=sz>'+human(files[i].size)+'</span></div>'}"
  + "$('q').innerHTML=h;$('up').disabled=files.length==0}"
- + "var CODE=location.pathname.split('/s/')[1]||'';"
+ + "var CODE='" + code + "';"
  + "$('up').onclick=function(){if(!files.length)return;var f=files.slice();files=[];render();$('up').disabled=true;"
  + "$('ust').textContent='准备上传 '+f.length+' 个文件…';next(0);"
  + "function next(i){if(i>=f.length){$('ust').textContent='全部完成，去看看对方那边的接收箱';load();return}"
@@ -791,11 +809,13 @@ public class IKShare {
  + "else{$('ust').textContent='对方没确认：'+file.name+' '+(r||'无响应');onDone(false)}})}"
  + "function pump(){while(running<LN&&qi<q.length&&!bad){"
  + "var off=q[qi++],len=Math.min(CH,total-off);running++;"
- + "(function(off,len){var x=new XMLHttpRequest();"
+ + "(function(off,len){var tries=(window.__rt&&window.__rt[off])||0;var x=new XMLHttpRequest();"
  + "x.open('POST','/c?act=chunk&id='+id+'&code='+encodeURIComponent(CODE)+'&name='+encodeURIComponent(file.name)"
  + "+'&size='+total+'&off='+off);"
- + "x.onload=function(){running--;if(x.status!=200){bad=true}else{sent+=len;paint()}pump()};"
- + "x.onerror=function(){running--;bad=true;pump()};"
+ + "x.onload=function(){running--;if(x.status==200){sent+=len;paint()}"
+ + "else{window.__rt=window.__rt||{};if(tries<2){window.__rt[off]=tries+1;q.unshift(off)}else{bad=true}}pump()};"
+ + "x.onerror=function(){running--;window.__rt=window.__rt||{};"
+ + "if(tries<2){window.__rt[off]=tries+1;q.unshift(off)}else{bad=true}pump()};"
  + "x.send(file.slice(off,off+len))})(off,len)}"
  + "if(running===0&&(qi>=q.length||bad)){if(bad){finished=true;"
  + "$('ust').textContent='断了：'+file.name+'（进度已保留，再点开始上传会接着传）';onDone(false)}else fin()}}"
@@ -872,6 +892,47 @@ public class IKShare {
     }
 
     // ═════════════════════ 5.5.188：分片 + 指纹 + 续传 ═════════════════════
+
+    /** v5.5.196：分片通道的已收字节，按 id 记；以前只有整文件路径才回调进度，
+     *  对方用分片发 1GB 时接收端进度条一直不动，看着像卡死。 */
+    private static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>
+            recvBytes = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static java.util.concurrent.atomic.AtomicLong recvCounter(String id) {
+        java.util.concurrent.atomic.AtomicLong a = recvBytes.get(id);
+        if (a == null) {
+            a = new java.util.concurrent.atomic.AtomicLong(0);
+            java.util.concurrent.atomic.AtomicLong oldA = recvBytes.putIfAbsent(id, a);
+            if (oldA != null) a = oldA;
+        }
+        return a;
+    }
+
+    /** 只允许 inbox 里的直接子文件，挡掉 ../ 之类的路径 */
+    private File safeInboxFile(String name) {
+        try {
+            if (name == null) return null;
+            File in = inbox();
+            File f = new File(in, name);
+            String base = in.getCanonicalPath() + File.separator;
+            String p = f.getCanonicalPath();
+            if (!p.startsWith(base)) return null;
+            if (p.substring(base.length()).contains(File.separator)) return null;
+            return f;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 给 Content-Disposition 用的 ASCII 兜底名（中文去掉，主要靠 filename*） */
+    private static String asciiName(String n) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < n.length(); i++) {
+            char c = n.charAt(i);
+            sb.append(c < 128 && c != '"' && c != '\\' ? c : '_');
+        }
+        return sb.toString();
+    }
 
     private File partsDir() {
         File d = new File(ctx.getExternalFilesDir("ikshare"), "parts");
@@ -1008,6 +1069,9 @@ public class IKShare {
             final java.util.concurrent.atomic.AtomicInteger cur = new java.util.concurrent.atomic.AtomicInteger(0);
             final java.util.concurrent.atomic.AtomicLong sent = new java.util.concurrent.atomic.AtomicLong(0);
             final java.util.concurrent.atomic.AtomicBoolean bad = new java.util.concurrent.atomic.AtomicBoolean(false);
+            // v5.5.196：失败的分片先记下来，全部线程跑完后单路补传，不再一片失败就整批判死
+            final java.util.concurrent.ConcurrentLinkedQueue<Long> failed =
+                    new java.util.concurrent.ConcurrentLinkedQueue<>();
             for (Long off : doneSet) sent.addAndGet(Math.min(CH, total - off));
             final long already = sent.get();
             if (already > 0 && l != null) {
@@ -1088,11 +1152,14 @@ public class IKShare {
                             int here = (int) Math.min(CH, total - off);
                             if (here <= 0 || doneSet.contains(off)) continue;
                             boolean okc = false;
-                            for (int attempt = 0; attempt < 2 && !okc && !sendCancel.get(); attempt++) {
+                            for (int attempt = 0; attempt < 3 && !okc && !sendCancel.get(); attempt++) {
+                                if (attempt > 0) {
+                                    try { Thread.sleep(attempt == 1 ? 400 : 1200); } catch (Throwable ignored) {}
+                                }
                                 okc = postChunk(fip, fport, f, off, here, total, id, nm, sha, fcode);
                             }
                             if (!okc) {
-                                if (!sendCancel.get()) bad.set(true);
+                                failed.add(off);
                                 return;
                             }
                             sent.addAndGet(here);
@@ -1105,6 +1172,24 @@ public class IKShare {
                 ts[i].start();
             }
             for (Thread t : ts) t.join();
+
+            if (!sendCancel.get() && !failed.isEmpty()) {
+                final int nfail = failed.size();
+                if (l != null) ui.post(() -> l.log(nfail + " 片没传上，正在单路补传"));
+                java.util.List<Long> again = new java.util.ArrayList<>(failed);
+                failed.clear();
+                for (Long o : again) {
+                    if (sendCancel.get()) break;
+                    int here2 = (int) Math.min(CH, total - o);
+                    boolean okc2 = false;
+                    for (int a = 0; a < 3 && !okc2 && !sendCancel.get(); a++) {
+                        try { Thread.sleep(300); } catch (Throwable ignored) {}
+                        okc2 = postChunk(fip, fport, f, o, here2, total, id, nm, sha, fcode);
+                    }
+                    if (okc2) sent.addAndGet(here2); else failed.add(o);
+                }
+            }
+            if (!failed.isEmpty() && !sendCancel.get()) bad.set(true);
             stopRep.set(true);
 
             if (sendCancel.get()) {

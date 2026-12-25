@@ -1588,6 +1588,10 @@ public class IKShareActivity extends Activity implements IKShare.L {
 
     @Override public void done(String name, File f, boolean ok, String msg) {
         if (progTxt != null) progTxt.setText((ok ? "✓ " : "✗ ") + name + " · " + msg);
+        // v5.5.196：结束时把大号百分比和速率胶囊收干净，别停在 97% / 「正在测速…」
+        if (pctBig != null) pctBig.setText(ok ? "100%" : "—");
+        if (progBar != null && ok) progBar.setProgress(100);
+        if (ratePill != null) ratePill.setText(ok ? "已完成" : "已中断");
         // 发送队列里逐条记一行，最多留 8 行
         if (queueMode && queueList != null) {
             LinearLayout row = new LinearLayout(this);
