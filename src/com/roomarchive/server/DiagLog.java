@@ -133,6 +133,10 @@ public final class DiagLog {
             }
             hm.appendTail(sb);
             r = sb.toString();
+            // 5.5.183（0108）：GitHub 令牌前缀串（ghp_/gho_/ghu_/ghs_/ghr_/github_pat_）一律抹掉
+            r = java.util.regex.Pattern
+                    .compile("(?:gh[pousr]_[A-Za-z0-9]{10,}|github_pat_[A-Za-z0-9_]{10,})")
+                    .matcher(r).replaceAll("***");
             // aka.doubaocdn.com/s/xxxx 这类短链只留域名
             r = java.util.regex.Pattern.compile("(https?://[^/\\s]+/s/)[A-Za-z0-9_-]{4,}")
                     .matcher(r).replaceAll("$1***");

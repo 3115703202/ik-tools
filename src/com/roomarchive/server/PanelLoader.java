@@ -336,6 +336,19 @@ public final class PanelLoader {
             lastError = "资源格式损坏";
             return null;
         }
+        // 5.5.183（0156）：IKP4 头出现几次就是几段。设计固定 2 段（登录页 + 数据页），
+        // 3 段以上说明资源被塞了额外内容，直接拒；少于 2 段交给 native 报格式错误。
+        {
+            int segs = 0;
+            for (int i = 0; i + 4 <= blob.length; i++) {
+                if (blob[i] == 'I' && blob[i + 1] == 'K' && blob[i + 2] == 'P' && blob[i + 3] == '4') segs++;
+            }
+            if (segs > 2) {
+                lastError = "密文段数异常（" + segs + " 段，应为 2）";
+                DiagLog.mark("本地工具", "stage-segs", String.valueOf(segs));
+                return null;
+            }
+        }
 
         byte[] aadBytes = ("IKP4|" + idx + "|" + ctx.getPackageName() + "|" + SIG_SHA1)
                 .getBytes(StandardCharsets.UTF_8);

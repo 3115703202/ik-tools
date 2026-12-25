@@ -163,7 +163,12 @@ public class AdminBridge {
      * 字段 pwd_h = "迭代次数:盐hex:摘要hex"。root 拿到 prefs 也只是一段哈希。
      * 老用户第一次登录成功时自动迁移，原来的明文 pwd 字段随即删掉。
      */
-    private static final int PBKDF2_ITER = 300_000;
+    /**
+     * 5.5.183（0071）：迭代数从 30 万提到 60 万。现代中端机一次约 0.3–0.6 秒，
+     * 只在登录/改密时算一次，不拖累日常使用；root 拿到哈希后离线爆破的成本翻倍。
+     * 老用户下次登录成功时自动按新迭代数重存（storedIter < PBKDF2_ITER 那条路）。
+     */
+    private static final int PBKDF2_ITER = 600_000;
 
     private static String pbkdf2(String pwd, byte[] salt, int iter) {
         try {
@@ -199,12 +204,31 @@ public class AdminBridge {
         return out;
     }
 
-    /** 把新密码写成哈希；同时删掉旧的明文字段。 */
+    /**
+     * 把新密码写成哈希；同时删掉旧的明文字段。
+     * 5.5.183（0073）：格式升到 v2 —— "v2:迭代数:盐hex:摘要hex"，盐从 16 字节提到 32 字节。
+     * 加版本前缀是为了以后换算法（Argon2 / scrypt）时不用再猜这串是什么格式；
+     * 老的 "迭代数:盐:摘要" 三段格式继续能读，登录成功后自动重存成 v2。
+     */
+    private static final String HASH_V2 = "v2";
+
     private void storePwd(android.content.SharedPreferences.Editor e, String pwd) {
-        byte[] salt = new byte[16];
+        byte[] salt = new byte[32];
         new java.security.SecureRandom().nextBytes(salt);
-        e.putString("pwd_h", PBKDF2_ITER + ":" + hex(salt) + ":" + pbkdf2(pwd, salt, PBKDF2_ITER))
+        e.putString("pwd_h", HASH_V2 + ":" + PBKDF2_ITER + ":" + hex(salt) + ":"
+                + pbkdf2(pwd, salt, PBKDF2_ITER))
                 .remove("pwd");
+    }
+
+    /** 把 pwd_h 拆成 [迭代数, 盐hex, 摘要hex]；不是这两版格式就返回 null。 */
+    private static String[] splitHash(String h) {
+        if (h == null || h.isEmpty()) return null;
+        String[] p = h.split(":");
+        if (p.length == 3) return p;                                  // 旧：iter:salt:hash
+        if (p.length == 4 && HASH_V2.equals(p[0])) {                  // 新：v2:iter:salt:hash
+            return new String[]{p[1], p[2], p[3]};
+        }
+        return null;
     }
 
     /** 5.5.159：归一化放宽到「数字 + 字母」，区分大小写；全角先转半角。老纯数字密码照旧能用。 */
@@ -449,25 +473,22 @@ public class AdminBridge {
 
     /** 已存哈希的迭代次数；没有哈希或格式不对返回 0。 */
     private int storedIter(android.content.SharedPreferences sp) {
-        String h = sp.getString("pwd_h", "");
-        if (h == null) return 0;
-        String[] p = h.split(":");
-        if (p.length != 3) return 0;
+        String[] p = splitHash(sp.getString("pwd_h", ""));
+        if (p == null) return 0;
         try { return Integer.parseInt(p[0]); } catch (Throwable t) { return 0; }
     }
 
     /** 是否已经迁移成哈希存法。 */
     private static boolean hasHash(java.util.Map<String, ?> all) {
         Object h = all == null ? null : all.get("pwd_h");
-        return h instanceof String && ((String) h).split(":").length == 3;
+        return h instanceof String && splitHash((String) h) != null;
     }
 
     /** 比对：新格式走 PBKDF2，老格式（明文数字）先直比，成功后由调用方迁移。 */
     private boolean matches(String clean) {
         android.content.SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        String h = sp.getString("pwd_h", "");
-        if (h != null && h.split(":").length == 3) {
-            String[] p = h.split(":");
+        String[] p = splitHash(sp.getString("pwd_h", ""));
+        if (p != null) {
             int iter = PBKDF2_ITER;
             try { iter = Integer.parseInt(p[0]); } catch (Throwable ignored) {}
             String calc = pbkdf2(clean, unhex(p[1]), iter);
@@ -493,6 +514,27 @@ public class AdminBridge {
      * 页面拿到的是一层 Proxy，真正调用到这里时会带三样东西：本次会话 token、方法名、参数数组。
      * token 不对 / 调用方已经不在本地后台页 → 直接拒绝并记一条诊断。
      */
+    /**
+     * 5.5.183（0012）：桥方法按「要不要会话、要多高的会话」分三级。
+     * LV0 免会话（登录本身、上锁、清剪贴板）；LV1 只读（看剩余时间、看审计、复制）；
+     * LV2 真正碰数据或写状态（取全量数据、改密、发公告、进数据页）。
+     * 分级写在这里，页面那边的白名单（guardJs）只是第一道，真正的判定在 Java 这一侧。
+     */
+    static final int LV0 = 0, LV1 = 1, LV2 = 2;
+
+    private static int levelOf(String m) {
+        switch (m) {
+            case "auth": case "lockState": case "wipeClip": case "lockNow": return LV0;
+            case "sessionLeft": case "auditLog": case "copyAudit": case "copy": return LV1;
+            case "data": case "changePwd": case "saveNotice": case "stage2": return LV2;
+            default: return -1;
+        }
+    }
+
+    /** 5.5.183（0025）：写操作最小间隔。 */
+    private static final long WRITE_GAP_MS = 700L;
+    private static volatile long lastWriteAt = 0;
+
     @JavascriptInterface
     public String call(String tk, String method, String argsJson) {
         android.webkit.WebView w = wvRef == null ? null : wvRef.get();
@@ -524,17 +566,35 @@ public class AdminBridge {
             a = new org.json.JSONArray();
         }
         String m0 = method == null ? "" : method;
+        // 5.5.183（0012）：白名单按会话能力分级，未知方法名在进任何逻辑之前就拒，
+        // 不再「先判会话、再返回 unknown」——那样等于给探测者一个可以随意敲的方法面。
+        int lv = levelOf(m0);
+        if (lv < 0) {
+            DiagLog.mark("本地工具", "bridge-method", m0.length() > 24 ? m0.substring(0, 24) : m0);
+            return "{" + q("t") + ":" + q("s") + "," + q("v") + ":" + q("bad-method") + "}";
+        }
         // 5.5.162：会话已经过期（12 分钟到 / 被上锁）还在调数据接口，说明页面还停在旧数据上。
         // 与其让它一路报 nosession，直接把页面收回到登录页，省得留一屏过期内容给人看。
-        boolean needSession = !("auth".equals(m0) || "lockState".equals(m0)
-                || "wipeClip".equals(m0) || "lockNow".equals(m0));
         // 5.5.182（清单 0002）：续期只认「用户真动作」。data / auditLog / sessionLeft 这些
         // 页面会自己定时轮询的读接口一律只看不续，否则数据页挂着不动也能一直刷新续命，
         // 12 分钟空闲上限只剩绝对上限兜底。写动作（改密、发公告、复制审计、进数据页）才续。
         boolean touchSession = !("data".equals(m0) || "auditLog".equals(m0) || "sessionLeft".equals(m0));
-        if (needSession && !sessionOk(touchSession)) {
-            try { lockNow("会话过期自动上锁"); } catch (Throwable ignored) {}
+        if (lv > 0 && !sessionOk(touchSession)) {
+            // 5.5.183（0035）：sessionOk() 内部已经记过一条「会话超时自动上锁」，
+            // 这里原来再调 lockNow("会话过期自动上锁") 又记一条，同一次过期在审计里出现两行。
+            try { lockNowQuiet(); } catch (Throwable ignored) {}
             return "{" + q("t") + ":" + q("s") + "," + q("v") + ":" + q("nosession") + "}";
+        }
+        // 5.5.183（0025）：改密 / 发公告是写操作，两次之间至少隔 700ms。
+        // 真人点不出这个频率；能敲出来的只有脚本在重放同一段调用。
+        if (lv == LV2 && ("changePwd".equals(m0) || "saveNotice".equals(m0))) {
+            long t = nowEl();
+            long last = lastWriteAt;
+            lastWriteAt = t;
+            if (last > 0 && t - last < WRITE_GAP_MS) {
+                DiagLog.mark("本地工具", "bridge-replay", m0);
+                return "{" + q("t") + ":" + q("s") + "," + q("v") + ":" + q("too-fast") + "}";
+            }
         }
         switch (m0) {
             case "lockState":  return str(lockState());
@@ -622,6 +682,27 @@ public class AdminBridge {
             w.post(new Runnable() {
                 @Override public void run() {
                     BrowserActivity.lockAdminView(w);
+                }
+            });
+        }
+        return "ok";
+    }
+
+    /**
+     * 5.5.183（0035）：静默上锁——状态、明文、剪贴板照清，页面照样换回登录页，只是不再写审计。
+     * 用在「会话已判定过期」的调用路径上，避免和 sessionOk() 里那条记录撞成两条。
+     */
+    private String lockNowQuiet() {
+        unlocked = false;
+        sessionUntil = 0;
+        sessionStart = 0;
+        PanelLoader.clear();
+        wipeClip();
+        final android.webkit.WebView w = wvRef == null ? null : wvRef.get();
+        if (w != null) {
+            w.post(new Runnable() {
+                @Override public void run() {
+                    try { BrowserActivity.lockAdminView(w); } catch (Throwable ignored) {}
                 }
             });
         }
@@ -799,6 +880,12 @@ public class AdminBridge {
     private void warnDefaultPwdOnce() {
         if (defPwdWarned) return;
         defPwdWarned = true;
+        // 5.5.183（0039）：提醒过一次就落盘。以前只记在静态字段里，杀进程再开后台又弹一遍。
+        try {
+            android.content.SharedPreferences sp0 = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            if (sp0.getBoolean("def_pwd_warned", false)) return;
+            sp0.edit().putBoolean("def_pwd_warned", true).apply();
+        } catch (Throwable ignored) {}
         try {
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 try {
@@ -1308,6 +1395,8 @@ public class AdminBridge {
         if (hasIllegal(newP)) return "新密码只能用数字和字母（符号和空格不会被保存）";
         if (!matches(o)) return "原密码不对";
         if (n.length() < 8 || n.length() > 16) return "新密码需 8-16 位数字或字母";
+        // 5.5.183（0112）：纯数字超过 10 位基本就是手机号/生日串，一眼能猜，直接挡掉
+        if (n.length() > 10 && n.matches("[0-9]+")) return "纯数字不要超过 10 位（别用手机号）";
         // 5.5.176：改成同一个密码等于没改，还白记一条“修改后台密码”
         if (n.equals(o)) return "新密码不能与原密码相同";
         if (DEF_PWD.equals(n)) return "不能设成默认密码";
