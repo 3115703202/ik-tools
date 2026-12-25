@@ -58,6 +58,7 @@ public final class SimCallOverlay {
     private static Handler handler;
     private static Runnable timeout;
     private static boolean showing;
+    private static android.os.PowerManager.WakeLock screenWake;
     private static String curName = "";
     private static String curNumber = "";
     private static long ringStart;
@@ -108,6 +109,9 @@ public final class SimCallOverlay {
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                             | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                             | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                            // v5.5.195：锁屏/息屏时也得能盖上去，否则"锁屏来电"看着像没弹
+                            | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                            | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
                             | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                     PixelFormat.TRANSLUCENT);
             lp.gravity = Gravity.TOP | Gravity.START;
@@ -117,6 +121,17 @@ public final class SimCallOverlay {
             wm.addView(root, lp);
             view = root;
             showing = true;
+            // 息屏时把屏幕点亮，不然图层铺好了也看不见
+            try {
+                android.os.PowerManager pm = (android.os.PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+                if (pm != null && !pm.isInteractive()) {
+                    screenWake = pm.newWakeLock(
+                            android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK
+                                    | android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP, "ik:simcall-overlay");
+                    screenWake.setReferenceCounted(false);
+                    screenWake.acquire(15000);
+                }
+            } catch (Throwable ignored) {}
 
             startRing(ctx);
             startVibrate(ctx);
@@ -137,6 +152,10 @@ public final class SimCallOverlay {
 
     private static void dismissInternal(boolean stopAll) {
         showing = false;
+        try {
+            if (screenWake != null && screenWake.isHeld()) screenWake.release();
+        } catch (Throwable ignored) {}
+        screenWake = null;
         if (handler != null && timeout != null) {
             try { handler.removeCallbacks(timeout); } catch (Throwable ignored) {}
         }

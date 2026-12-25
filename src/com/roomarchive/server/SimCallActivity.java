@@ -1528,8 +1528,20 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             }
         }
 
+        // v5.5.195：屏幕亮着且没锁时，通知只会变成一条横幅，系统根本不会弹整屏——
+        // 这是 Android 的规则，不是权限没给。用户拿着手机点「3 秒后弹一次」看到的
+        // 就是这个横幅，然后判断"还是不行"。所以这种场景直接跳过通知，走 IK 全屏。
+        boolean screenOn = true, locked = false;
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (pm != null) screenOn = pm.isInteractive();
+            android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+            if (km != null) locked = km.isKeyguardLocked();
+        } catch (Throwable ignored) {}
+        boolean canNotify = !screenOn || locked;
+
         // 系统画不了：退回系统通话样式通知（锁屏整屏 / 亮屏横幅 / 接听键都是系统的）
-        if (uiSystem && !demoMode) {
+        if (uiSystem && !demoMode && canNotify) {
             String ne = SimCallNotifier.show(this, name, number);
             if (ne.isEmpty()) {
                 reportPop("已发系统通话样式通知 · 锁屏整屏 / 亮屏横幅，点接听才进通话页"
@@ -1542,13 +1554,17 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             SimCallDiag.note("系统通知 [E-CH4] 发不出：" + ne);
         }
 
+        if (uiSystem && !demoMode && !canNotify) {
+            SimCallDiag.note("系统通知已跳过：屏幕亮着且没锁，系统只会给横幅不给整屏");
+        }
+
         // v5.5.128：页面不在前台时，先走全屏悬浮层。
         // 这一层只受「显示在其他应用上层」约束，不受后台启动 Activity 限制，
         // 也不看系统电话的脸色——游龙这类 App 能在各家 ROM 上稳定弹出来就是走的这条。
         if (!VISIBLE || SimCallOverlay.isShowing()) {
             if (!SimCallOverlay.isShowing()) {
                 // 先把通道记下来再铺层，悬浮层上的角标才不会显示上一通的信息
-                SimCallDiag.set("IK 全屏（悬浮层）", "OK", "页面不在前台，用悬浮层弹出");
+                SimCallDiag.set("IK 全屏（悬浮层）", "OK", "页面不在前台，用悬浮层弹出（屏" + (screenOn ? "亮" : "灭") + (locked ? "·已锁" : "·未锁") + "）");
                 String err = SimCallOverlay.show(this, name, number);
                 if (err.isEmpty()) {
                     reportPop("全屏悬浮层已铺上 · 不受后台启动限制");
@@ -1588,7 +1604,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             SimCallDiag.set("IK 全屏（本机）", "E-CH6", "系统自管通道也没收："
                     + (why == null || why.isEmpty() ? "无原因" : why));
         } else {
-            SimCallDiag.set("IK 全屏（本机）", "OK", "系统通话接管已关，只在本机模拟");
+            SimCallDiag.set("IK 全屏（本机）", "OK", "只在本机模拟（屏" + (screenOn ? "亮" : "灭") + (locked ? "·已锁" : "·未锁") + "）");
         }
     }
 

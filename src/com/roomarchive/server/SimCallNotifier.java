@@ -111,6 +111,16 @@ public final class SimCallNotifier {
                     | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
             PendingIntent answerPi = PendingIntent.getActivity(ctx, 2101, answer, pf);
 
+            // v5.5.195：锁屏/息屏时给系统一个 fullScreenIntent，系统才会把来电页整屏铺出来；
+            // 点通知本体应该是"进来电页响铃"，不是直接接听，所以单独一个 PendingIntent。
+            Intent incoming = new Intent(ctx, SimCallActivity.class)
+                    .putExtra("incoming", true)
+                    .putExtra("name", curName)
+                    .putExtra("number", curNumber)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent incomingPi = PendingIntent.getActivity(ctx, 2100, incoming, pf);
+
             Intent decline = new Intent(ctx, SimCallAlarmReceiver.class)
                     .setAction(SimCallAlarmReceiver.ACTION_DECLINE);
             PendingIntent declinePi = PendingIntent.getBroadcast(ctx, 2102, decline, pf);
@@ -129,7 +139,9 @@ public final class SimCallNotifier {
                     .setOngoing(true)
                     .setAutoCancel(false)
                     .setOnlyAlertOnce(true)
-                    .setContentIntent(answerPi);
+                    .setContentIntent(incomingPi)
+                    .setFullScreenIntent(incomingPi, true);
+            try { b.setTimeoutAfter(60000L); } catch (Throwable ignored) {}
             try { b.setColor(0xFF2563EB); } catch (Throwable ignored) {}
 
             nm.notify(NOTI_ID, b.build());
