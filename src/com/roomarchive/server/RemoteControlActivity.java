@@ -85,6 +85,15 @@ public class RemoteControlActivity extends BaseActivity {
     private TextView stateTv, hintTv, fpsTv, recordTv, overlayTv;
     private ImageView screenView;
     private FrameLayout screenBox;
+    // ===== 5.5.184：甲壳虫式布局的容器与设备卡元件 =====
+    private FrameLayout pageBox;
+    private LinearLayout pageDev, pageTools, pageCmd, pageSet, tabBar;
+    private TextView[] tabs;
+    private LinearLayout connRow, devInfoBox;
+    private View devDot;
+    private TextView devChip, devName, devMeta;
+    private TextView cmdOut;
+    private EditText cmdIn;
     private android.view.SurfaceView surfaceView;
     private RemoteStream vstream;
     // 抖音专区
@@ -191,34 +200,50 @@ public class RemoteControlActivity extends BaseActivity {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * 5.5.184：连接后不再“把整张卡藏起来”，而是把输入行收起、露出设备卡信息区——
+     * 甲壳虫那种「连上了就告诉你连的是哪台」的做法，比断掉整块 UI 更有底。
+     */
     private void collapsePanel(boolean hidden) {
-        if (connectCard != null) connectCard.setVisibility(hidden ? View.GONE : View.VISIBLE);
+        if (connRow != null) connRow.setVisibility(hidden ? View.GONE : View.VISIBLE);
         if (tipRowView != null) tipRowView.setVisibility(hidden ? View.GONE : View.VISIBLE);
+        if (devInfoBox != null) devInfoBox.setVisibility(hidden ? View.VISIBLE : View.GONE);
+        if (connectCard != null) connectCard.setVisibility(View.VISIBLE);
     }
 
     // ================= UI =================
 
     private int col(int c) { return c; }
 
+    // ===== 5.5.184：甲壳虫式首页（设备卡 + 快捷工具宫格 + 底部四标签）=====
+
+    /** 首次进入时的三句话，保留原来的引导。 */
+    private String modeHint() {
+        if (mode == 3) return "数据线模式：先在电脑上跑 adb forward tcp:5555 tcp:5555，再点连接";
+        if (mode == 2) return "无线调试：对方开「无线调试」后把 IP 和端口填进来；Android 11+ 还要在这台用配对码配一次";
+        if (mode == 1) return "对方 IK 开「被控端」会直接显示 IP:5555，照抄填进来；第一次连要在那台点允许";
+        return "对方开「无线调试」或插 USB 后再连；不会静默，首次要在那台机上点允许";
+    }
+
     private View buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(12), dp(10), dp(12), dp(8));
+        root.setPadding(dp(12), dp(8), dp(12), dp(4));
         root.setBackground(Tools.bgWithGlow(this));
 
-        // 顶栏
+        // ---------- 顶栏 ----------
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         TextView back = new TextView(this);
         back.setText("‹");
         back.setTextSize(30);
         back.setTextColor(Tools.textColor(this));
-        back.setPadding(dp(6), 0, dp(14), dp(2));
+        back.setPadding(dp(6), 0, dp(12), dp(2));
         back.setOnClickListener(v -> finish());
         bar.addView(back);
         TextView title = new TextView(this);
         title.setText("手机控手机");
-        title.setTextSize(19);
+        title.setTextSize(18);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -228,15 +253,111 @@ public class RemoteControlActivity extends BaseActivity {
         stateTv.setTextColor(Tools.subTextColor(this));
         stateTv.setPadding(dp(10), dp(5), dp(10), dp(5));
         stateTv.setBackground(pill(0x3322D3EE, 20));
+        stateTv.setOnClickListener(v -> {
+            if (adb.isReady()) {
+                new AlertDialog.Builder(this).setTitle("断开连接？")
+                        .setPositiveButton("断开", (d, w) -> disconnect())
+                        .setNegativeButton("继续用", null).show();
+            }
+        });
         bar.addView(stateTv);
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
 
-        // 连接卡
+        // ---------- 内容区（四页切换） ----------
+        pageBox = new FrameLayout(this);
+        pageDev = devPage();
+        pageTools = toolsPage();
+        pageCmd = cmdPage();
+        pageSet = setPage();
+        pageBox.addView(pageDev, new FrameLayout.LayoutParams(-1, -1));
+        pageBox.addView(pageTools, new FrameLayout.LayoutParams(-1, -1));
+        pageBox.addView(pageCmd, new FrameLayout.LayoutParams(-1, -1));
+        pageBox.addView(pageSet, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(pageBox, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        // ---------- 底部标签 ----------
+        tabBar = new LinearLayout(this);
+        tabBar.setGravity(Gravity.CENTER_VERTICAL);
+        tabBar.setPadding(dp(2), dp(4), dp(2), dp(6));
+        String[] tabNames = {"设备", "工具", "命令", "设置"};
+        tabs = new TextView[tabNames.length];
+        for (int i = 0; i < tabNames.length; i++) {
+            final int idx = i;
+            TextView t = new TextView(this);
+            t.setText(tabNames[i]);
+            t.setTextSize(12);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, dp(8), 0, dp(8));
+            t.setOnClickListener(v -> showTab(idx));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
+            p.setMargins(dp(2), 0, dp(2), 0);
+            tabBar.addView(t, p);
+            tabs[i] = t;
+        }
+        root.addView(tabBar, new LinearLayout.LayoutParams(-1, -2));
+
+        applyMode();
+        showTab(0);
+        return root;
+    }
+
+    /** 设备页：连接卡 / 设备卡 + 镜像 + 按键。 */
+    private LinearLayout devPage() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(0, dp(4), 0, 0);
+
+        // 连接卡：未连接时是输入行；连上以后收成一张设备卡（绿点 + 型号 + 地址 + 系统）
         LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(10), dp(8), dp(10), dp(8));
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(12), dp(10), dp(12), dp(10));
         card.setBackground(Tools.liquidGlassCard(this, 16));
+
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        devDot = new View(this);
+        GradientDrawable dg = new GradientDrawable();
+        dg.setShape(GradientDrawable.OVAL);
+        dg.setColor(0xFF64748B);
+        devDot.setBackground(dg);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(8), dp(8));
+        dlp.rightMargin = dp(7);
+        head.addView(devDot, dlp);
+        devChip = new TextView(this);
+        devChip.setText("未连接 · 填地址后点连接");
+        devChip.setTextSize(11);
+        devChip.setTextColor(Tools.subTextColor(this));
+        head.addView(devChip, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView scan = pillBtn("扫局域网", 0x9922D3EE);
+        scan.setTextSize(11);
+        scan.setOnClickListener(v -> scanLan());
+        head.addView(scan);
+        card.addView(head);
+
+        // 设备卡信息区（连上才显示）
+        LinearLayout devInfo = new LinearLayout(this);
+        devInfo.setOrientation(LinearLayout.VERTICAL);
+        devInfo.setVisibility(View.GONE);
+        devName = new TextView(this);
+        devName.setText("");
+        devName.setTextSize(16);
+        devName.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        devName.setTextColor(Tools.textColor(this));
+        devName.setPadding(0, dp(6), 0, 0);
+        devInfo.addView(devName);
+        devMeta = new TextView(this);
+        devMeta.setText("");
+        devMeta.setTextSize(11);
+        devMeta.setTextColor(Tools.subTextColor(this));
+        devMeta.setPadding(0, dp(3), 0, 0);
+        devInfo.addView(devMeta);
+        card.addView(devInfo);
+        this.devInfoBox = devInfo;
+
+        // 输入行（断开时显示）
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(8), 0, 0);
         hostIn = new EditText(this);
         hostIn.setHint("对方 IP，如 192.168.1.23");
         hostIn.setHintTextColor(Tools.subTextColor(this));
@@ -245,7 +366,7 @@ public class RemoteControlActivity extends BaseActivity {
         hostIn.setSingleLine(true);
         hostIn.setInputType(InputType.TYPE_CLASS_TEXT);
         hostIn.setBackground(null);
-        card.addView(hostIn, new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(hostIn, new LinearLayout.LayoutParams(0, -2, 1f));
         portIn = new EditText(this);
         portIn.setText("5555");
         portIn.setTextColor(Tools.textColor(this));
@@ -253,33 +374,34 @@ public class RemoteControlActivity extends BaseActivity {
         portIn.setSingleLine(true);
         portIn.setInputType(InputType.TYPE_CLASS_NUMBER);
         portIn.setBackground(null);
-        card.addView(portIn, new LinearLayout.LayoutParams(dp(52), -2));
+        row.addView(portIn, new LinearLayout.LayoutParams(dp(50), -2));
         TextView connBtn = pillBtn("连接", 0xFF0EA5E9);
         connBtn.setOnClickListener(v -> {
             if (adb.isReady()) { disconnect(); } else { doConnect(); }
         });
-        card.addView(connBtn);
-        connectCard = card;
-        root.addView(card, lp(-1, -2, 0, 8, 0, 0));
+        row.addView(connBtn);
+        connRow = row;
+        card.addView(row);
 
-        // 扫描 / 保存提示行
+        connectCard = card;
+        page.addView(card, lp(-1, -2, 0, 0, 0, 0));
+
+        // 提示行（局域网友好提示 + 多设备入口）
         LinearLayout tipRow = new LinearLayout(this);
         tipRow.setGravity(Gravity.CENTER_VERTICAL);
         hintTv = new TextView(this);
-        hintTv.setText("对方开「无线调试」或插 USB 后再连；不会静默，首次要在那台机上点允许");
+        hintTv.setText(modeHint());
         hintTv.setTextSize(10.5f);
         hintTv.setTextColor(Tools.subTextColor(this));
         tipRow.addView(hintTv, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView scan = pillBtn("扫局域网", 0x9922D3EE);
-        scan.setOnClickListener(v -> scanLan());
-        tipRow.addView(scan);
         TextView devBtn = pillBtn("设备", 0x9922D3EE);
+        devBtn.setTextSize(11);
         devBtn.setOnClickListener(v -> showDevices());
         LinearLayout.LayoutParams devLp = new LinearLayout.LayoutParams(-2, -2);
         devLp.setMargins(dp(6), 0, 0, 0);
         tipRow.addView(devBtn, devLp);
         tipRowView = tipRow;
-        root.addView(tipRow, lp(-1, -2, 0, 6, 0, 6));
+        page.addView(tipRow, lp(-1, -2, 0, 6, 0, 6));
 
         // 镜像区
         screenBox = new FrameLayout(this);
@@ -318,9 +440,8 @@ public class RemoteControlActivity extends BaseActivity {
         stlp.gravity = Gravity.TOP | Gravity.START;
         stlp.setMargins(dp(8), dp(8), 0, 0);
         screenBox.addView(statusTv, stlp);
-
         attachTouch();
-        root.addView(screenBox, new LinearLayout.LayoutParams(-1, 0, 1f));
+        page.addView(screenBox, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         // 按键行
         LinearLayout keys = new LinearLayout(this);
@@ -330,15 +451,58 @@ public class RemoteControlActivity extends BaseActivity {
         for (int i = 0; i < names.length; i++) {
             final int code = codes[i];
             TextView t = pillBtn(names[i], 0x22FFFFFF);
-            t.setTextSize(11.5f);
+            t.setTextSize(11);
             t.setOnClickListener(v -> keyAsync(code));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
             p.setMargins(dp(2), 0, dp(2), 0);
             keys.addView(t, p);
         }
-        root.addView(keys, lp(-1, -2, 0, 8, 0, 6));
+        page.addView(keys, lp(-1, -2, 0, 8, 0, 6));
+        return page;
+    }
 
-        // 功能行
+    /** 工具页：甲壳虫同款六宫格 + 一行扩展。 */
+    private LinearLayout toolsPage() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(0, dp(6), 0, 0);
+
+        TextView sec = new TextView(this);
+        sec.setText("快捷工具");
+        sec.setTextSize(14);
+        sec.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        sec.setTextColor(Tools.textColor(this));
+        sec.setPadding(dp(2), dp(2), 0, dp(8));
+        page.addView(sec);
+
+        LinearLayout r1 = new LinearLayout(this);
+        r1.setGravity(Gravity.CENTER);
+        LinearLayout r2 = new LinearLayout(this);
+        r2.setGravity(Gravity.CENTER);
+        View[] tiles = {
+                tile("AP", "应用管理", 0xFFF59E0B, v -> { if (ready()) showAppMenu(); }),
+                tile("FD", "文件管理", 0xFF06B6D4, v -> { if (ready()) fileBrowser("/sdcard"); }),
+                tile("PS", "进程管理", 0xFF22C55E, v -> showProcesses()),
+                tile("LG", "日志查看", 0xFFA78BFA, v -> showLogcat()),
+                tile("SC", "投屏控制", 0xFFF472B6, v -> showQualityMenu()),
+                tile(">_", "命令控制台", 0xFFEF4444, v -> showTab(2))
+        };
+        for (int i = 0; i < tiles.length; i++) {
+            LinearLayout target = i < 3 ? r1 : r2;
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
+            p.setMargins(dp(4), dp(4), dp(4), dp(4));
+            target.addView(tiles[i], p);
+        }
+        page.addView(r1, new LinearLayout.LayoutParams(-1, -2));
+        page.addView(r2, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView sec2 = new TextView(this);
+        sec2.setText("常用");
+        sec2.setTextSize(12);
+        sec2.setTextColor(Tools.subTextColor(this));
+        sec2.setPadding(dp(2), dp(14), 0, dp(6));
+        page.addView(sec2);
+
         LinearLayout funcs = new LinearLayout(this);
         funcs.setGravity(Gravity.CENTER);
         TextView fileBtn = pillBtn("文件", 0x33A78BFA);
@@ -359,8 +523,307 @@ public class RemoteControlActivity extends BaseActivity {
             p.setMargins(dp(2), 0, dp(2), 0);
             funcs.addView(v, p);
         }
-        root.addView(funcs, new LinearLayout.LayoutParams(-1, -2));
-        return root;
+        page.addView(funcs, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView tip = new TextView(this);
+        tip.setText("六宫格对应：AP 装/卸/强停 · FD 浏览上传 · PS 进程强停 · LG logcat · SC 画质与码率 · >_ 直接敲 shell");
+        tip.setTextSize(10.5f);
+        tip.setTextColor(Tools.subTextColor(this));
+        tip.setLineSpacing(dp(3), 1f);
+        tip.setPadding(dp(2), dp(12), 0, 0);
+        page.addView(tip);
+        return page;
+    }
+
+    /** 命令页：输出 + 输入 + 快捷命令。 */
+    private LinearLayout cmdPage() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(0, dp(6), 0, 0);
+
+        TextView sec = new TextView(this);
+        sec.setText("命令控制台");
+        sec.setTextSize(14);
+        sec.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        sec.setTextColor(Tools.textColor(this));
+        sec.setPadding(dp(2), dp(2), 0, dp(8));
+        page.addView(sec);
+
+        ScrollView sv = new ScrollView(this);
+        sv.setBackground(Tools.liquidGlassCard(this, 14));
+        cmdOut = new TextView(this);
+        cmdOut.setText("连上以后在这里敲命令，结果就打在下面。\n例如 wm size / dumpsys battery / pm list packages -3");
+        cmdOut.setTextSize(11);
+        cmdOut.setTextColor(Tools.subTextColor(this));
+        cmdOut.setPadding(dp(12), dp(10), dp(12), dp(10));
+        cmdOut.setTextIsSelectable(true);
+        cmdOut.setTypeface(android.graphics.Typeface.MONOSPACE);
+        sv.addView(cmdOut, new ScrollView.LayoutParams(-1, -2));
+        page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(8), 0, 0);
+        cmdIn = new EditText(this);
+        cmdIn.setHint("adb shell 命令，如 screencap -p /sdcard/a.png");
+        cmdIn.setHintTextColor(Tools.subTextColor(this));
+        cmdIn.setTextColor(Tools.textColor(this));
+        cmdIn.setTextSize(12.5f);
+        cmdIn.setSingleLine(true);
+        cmdIn.setInputType(InputType.TYPE_CLASS_TEXT);
+        cmdIn.setBackground(Tools.liquidGlassCard(this, 14));
+        cmdIn.setPadding(dp(12), dp(9), dp(12), dp(9));
+        cmdIn.setTypeface(android.graphics.Typeface.MONOSPACE);
+        row.addView(cmdIn, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView run = pillBtn("执行", 0xFF0EA5E9);
+        run.setOnClickListener(v -> runShell(cmdIn.getText().toString()));
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, -2);
+        rp.setMargins(dp(6), 0, 0, 0);
+        row.addView(run, rp);
+        page.addView(row, new LinearLayout.LayoutParams(-1, -2));
+
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout chips = new LinearLayout(this);
+        chips.setGravity(Gravity.CENTER_VERTICAL);
+        chips.setPadding(0, dp(8), 0, dp(2));
+        String[][] quick = {
+                {"wm size", "wm size"},
+                {"电池", "dumpsys battery"},
+                {"三方应用", "pm list packages -3"},
+                {"日志", "logcat -d -t 200"},
+                {"亮屏", "input keyevent 224"},
+                {"熄屏", "input keyevent 223"},
+                {"重启", "reboot"}
+        };
+        for (String[] qc : quick) {
+            TextView c = pillBtn(qc[0], 0x22FFFFFF);
+            c.setTextSize(11);
+            c.setOnClickListener(v -> {
+                if (cmdIn != null) cmdIn.setText(qc[1]);
+                runShell(qc[1]);
+            });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
+            cp.setMargins(dp(3), 0, dp(3), 0);
+            chips.addView(c, cp);
+        }
+        hs.addView(chips, new android.widget.HorizontalScrollView.LayoutParams(-2, -2));
+        page.addView(hs, new LinearLayout.LayoutParams(-1, -2));
+        return page;
+    }
+
+    /** 设置页：把原来散在工具台里的入口按甲壳虫的「设置」摆成一列。 */
+    private LinearLayout setPage() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(0, dp(6), 0, 0);
+        ScrollView sv = new ScrollView(this);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+
+        list.addView(setRow("画质与码率", "现在：" + levelName(streamLevel), v -> showQualityMenu()));
+        list.addView(setRow("触摸校准", "点偏了、滑不动时调", v -> showTouchCalib()));
+        list.addView(setRow("我的设备", "多台记忆 / 一键切换 / 批量下发", v -> showDevices()));
+        list.addView(setRow("配对二维码", "生成给对方扫 / 从相册识别", v -> showPairQr()));
+        list.addView(setRow("监看与体检", "性能、系统开关、通知、换机", v -> showGroupD()));
+        list.addView(setRow("自动化脚本", "录制回放 / 找图点击 / 定时", v -> showScriptMenu()));
+        list.addView(setRow("截图与录屏", "一键存档 / 长时间录屏", v -> showGroupA()));
+        list.addView(setRow("连接说明", "配对码、端口、常见连不上", v -> showHelp()));
+        list.addView(setRow("被控端（反向）", "把这台交给别人控制", v ->
+                startActivity(new Intent(this, RemoteHostActivity.class))));
+
+        TextView tip = new TextView(this);
+        tip.setText("所有操作都走标准 ADB，不加无障碍、不装守护进程；断开后对方那台不会留任何东西。");
+        tip.setTextSize(10.5f);
+        tip.setTextColor(Tools.subTextColor(this));
+        tip.setLineSpacing(dp(3), 1f);
+        tip.setPadding(dp(4), dp(12), dp(4), dp(10));
+        list.addView(tip);
+
+        sv.addView(list, new ScrollView.LayoutParams(-1, -2));
+        page.addView(sv, new LinearLayout.LayoutParams(-1, -1));
+        return page;
+    }
+
+    private View setRow(String title, String sub, View.OnClickListener click) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(14), dp(12), dp(14), dp(12));
+        r.setBackground(Tools.liquidGlassCard(this, 14));
+        LinearLayout.LayoutParams lp0 = new LinearLayout.LayoutParams(-1, -2);
+        lp0.setMargins(0, dp(4), 0, dp(4));
+        r.setLayoutParams(lp0);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(13.5f);
+        t.setTextColor(Tools.textColor(this));
+        col.addView(t);
+        TextView s = new TextView(this);
+        s.setText(sub);
+        s.setTextSize(10.5f);
+        s.setTextColor(Tools.subTextColor(this));
+        s.setPadding(0, dp(2), 0, 0);
+        col.addView(s);
+        r.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView arrow = new TextView(this);
+        arrow.setText("›");
+        arrow.setTextSize(20);
+        arrow.setTextColor(Tools.subTextColor(this));
+        r.addView(arrow);
+        r.setOnClickListener(click);
+        return r;
+    }
+
+    /** 甲壳虫式图标块：彩色圆角方块 + 两字母代号 + 下方文字。 */
+    private View tile(String tag, String label, int color, View.OnClickListener click) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(4), dp(12), dp(4), dp(10));
+        box.setBackground(Tools.liquidGlassCard(this, 16));
+
+        TextView badge = new TextView(this);
+        badge.setText(tag);
+        badge.setTextSize(12.5f);
+        badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        badge.setTextColor(0xFFFFFFFF);
+        badge.setGravity(Gravity.CENTER);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{color, shade(color, 0.62f)});
+        g.setCornerRadius(dp(15));
+        badge.setBackground(g);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        box.addView(badge, bp);
+
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextSize(11.5f);
+        t.setTextColor(Tools.textColor(this));
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(7), 0, 0);
+        box.addView(t);
+        box.setOnClickListener(click);
+        return box;
+    }
+
+    private int shade(int c, float f) {
+        int r = (int) (((c >> 16) & 0xFF) * f);
+        int g = (int) (((c >> 8) & 0xFF) * f);
+        int b = (int) ((c & 0xFF) * f);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    /** 切页；顶部状态与底部高亮一起换。 */
+    private void showTab(int i) {
+        if (pageDev == null) return;
+        pageDev.setVisibility(i == 0 ? View.VISIBLE : View.GONE);
+        pageTools.setVisibility(i == 1 ? View.VISIBLE : View.GONE);
+        pageCmd.setVisibility(i == 2 ? View.VISIBLE : View.GONE);
+        pageSet.setVisibility(i == 3 ? View.VISIBLE : View.GONE);
+        for (int k = 0; k < tabs.length; k++) {
+            boolean on = k == i;
+            tabs[k].setTextColor(on ? 0xFF22D3EE : Tools.subTextColor(this));
+            tabs[k].setTypeface(on ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
+            tabs[k].setBackground(on ? pill(0x2222D3EE, 14) : null);
+        }
+    }
+
+    /** 命令页跑一条 shell，把结果追加到输出区（只保留最近 8000 字）。 */
+    private void runShell(final String cmd0) {
+        final String cmd = cmd0 == null ? "" : cmd0.trim();
+        if (cmd.isEmpty()) return;
+        if (!ready()) return;
+        appendCmd("$ " + cmd + "\n");
+        worker.submit(() -> {
+            String out;
+            try {
+                out = adb.exec(cmd, 15000);
+            } catch (Throwable t) {
+                out = "执行异常：" + t.getClass().getSimpleName();
+            }
+            final String f = out == null || out.trim().isEmpty() ? "(无输出)" : out.trim();
+            ui.post(() -> appendCmd(f + "\n\n"));
+        });
+    }
+
+    private void appendCmd(String s) {
+        if (cmdOut == null) return;
+        String old = cmdOut.getText().toString();
+        // 第一次用的时候把引导语换掉
+        if (old.startsWith("连上以后在这里敲命令")) old = "";
+        String all = old + s;
+        if (all.length() > 8000) all = all.substring(all.length() - 8000);
+        cmdOut.setText(all);
+        if (all.length() > 0) {
+            cmdOut.setTextColor(0xFFCBD5E1);
+            if (cmdOut.getParent() instanceof ScrollView) {
+                final ScrollView sv = (ScrollView) cmdOut.getParent();
+                sv.post(() -> sv.fullScroll(View.FOCUS_DOWN));
+            }
+        }
+    }
+
+    /** 进程管理：ps -A 取前 25 条按内存排序，点一条能强停。 */
+    private void showProcesses() {
+        if (!ready()) return;
+        toast("正在读进程…");
+        worker.submit(() -> {
+            String out = adb.exec("ps -A -o PID,RES,NAME | head -40", 15000);
+            final String raw = out == null ? "" : out;
+            ui.post(() -> {
+                List<String> rows = new ArrayList<>();
+                final List<String> names = new ArrayList<>();
+                for (String line : raw.split("\n")) {
+                    String s = line.trim();
+                    if (s.isEmpty() || s.startsWith("PID")) continue;
+                    String[] p = s.split("\\s+");
+                    if (p.length < 3) continue;
+                    String name = p[p.length - 1];
+                    String res = p[1];
+                    try {
+                        long kb = Long.parseLong(res);
+                        rows.add(String.format("%8s KB  %s", kb, name));
+                    } catch (Throwable t) {
+                        rows.add(s);
+                    }
+                    names.add(name);
+                    if (rows.size() >= 25) break;
+                }
+                if (rows.isEmpty()) { toast("没读到进程，可能被系统限制"); return; }
+                String[] arr = rows.toArray(new String[0]);
+                new AlertDialog.Builder(this)
+                        .setTitle("进程 · 点一条强停")
+                        .setItems(arr, (d, w) -> {
+                            final String nm = names.get(w);
+                            new AlertDialog.Builder(this)
+                                    .setTitle("强停 " + nm + "？")
+                                    .setMessage("会执行 am force-stop " + nm + "。对方那台这个应用立刻退到后台，未保存的内容会丢。")
+                                    .setPositiveButton("强停", (d2, w2) -> worker.submit(() -> {
+                                        String r = adb.exec("am force-stop " + nm, 8000);
+                                        ui.post(() -> toast("已强停 " + nm));
+                                    }))
+                                    .setNegativeButton("算了", null).show();
+                        })
+                        .setNegativeButton("关闭", null)
+                        .show();
+            });
+        });
+    }
+
+    /** 日志查看：拉最近 200 行 logcat 丢进命令页，能接着筛选复制。 */
+    private void showLogcat() {
+        if (!ready()) return;
+        showTab(2);
+        appendCmd("$ logcat -d -t 200\n");
+        worker.submit(() -> {
+            String out = adb.exec("logcat -d -t 200 -v brief", 20000);
+            final String f = out == null || out.trim().isEmpty() ? "(没有日志输出)" : out.trim();
+            ui.post(() -> appendCmd(f + "\n\n"));
+        });
     }
 
     private LinearLayout.LayoutParams lp(int w, int h, int l, int t, int r, int b) {
@@ -492,17 +955,69 @@ public class RemoteControlActivity extends BaseActivity {
     private void setState(String s, int color) {
         stateTv.setText(s);
         stateTv.setBackground(pill(color, 20));
+        // 5.5.184：设备卡上的状态点跟着顶栏一起变，绿＝连上，黄＝等授权/连接中，灰＝未连
+        if (devDot != null) {
+            GradientDrawable dg = new GradientDrawable();
+            dg.setShape(GradientDrawable.OVAL);
+            dg.setColor("已连接".equals(s) ? 0xFF22C55E
+                    : (s != null && (s.contains("中") || s.contains("授权")) ? 0xFFF59E0B : 0xFF64748B));
+            devDot.setBackground(dg);
+        }
+        if (devChip != null) {
+            String host = hostIn == null ? "" : hostIn.getText().toString().trim();
+            String port = portIn == null ? "5555" : portIn.getText().toString().trim();
+            if ("已连接".equals(s)) {
+                devChip.setText("已连接 · " + (mode == 3 ? "数据线" : "WiFi 无线调试"));
+            } else if (host.isEmpty()) {
+                devChip.setText(s + " · 填地址后点连接");
+            } else {
+                devChip.setText(s + " · " + host + ":" + (port.isEmpty() ? "5555" : port));
+            }
+        }
     }
 
     private void queryDevice() {
         worker.submit(() -> {
             String size = adb.exec("wm size");
             String model = adb.exec("getprop ro.product.model");
+            String rel = adb.exec("getprop ro.build.version.release");
+            String ram = adb.exec("cat /proc/meminfo | head -1");
             parseSize(size);
             String battery = adb.exec("dumpsys battery | grep level");
-            ui.post(() -> hintTv.setText("设备：" + model.trim() + " · " + size.replace("\n", " ").trim()
-                    + " · " + battery.trim()));
+            final String fModel = model == null ? "" : model.trim();
+            final String fSize = size == null ? "" : size.replace("\n", " ").replace("Physical size:", "").replace("Override size:", "").trim();
+            final String fRel = rel == null ? "" : rel.trim();
+            final String fBat = battery == null ? "" : battery.replace("level:", "").trim();
+            final String fRam = ramText(ram);
+            ui.post(() -> {
+                hintTv.setText("设备：" + fModel + " · " + fSize
+                        + (fBat.isEmpty() ? "" : " · 电量 " + fBat + "%"));
+                // 5.5.184：甲壳虫式设备卡——型号一行、系统/分辨率/内存一行
+                if (devName != null) devName.setText(fModel.isEmpty() ? "已连接的设备" : fModel);
+                if (devMeta != null) {
+                    StringBuilder sb = new StringBuilder();
+                    if (!fRel.isEmpty()) sb.append("Android ").append(fRel);
+                    if (!fSize.isEmpty()) sb.append(sb.length() > 0 ? " · " : "").append(fSize);
+                    if (!fRam.isEmpty()) sb.append(sb.length() > 0 ? " · " : "").append(fRam);
+                    if (!fBat.isEmpty()) sb.append(sb.length() > 0 ? " · " : "").append("电量 ").append(fBat).append("%");
+                    devMeta.setText(sb.toString());
+                }
+            });
         });
+    }
+
+    /** meminfo 第一行是总内存，换算成人看的 GB。 */
+    private String ramText(String meminfo) {
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("MemTotal:\\s*(\\d+)\\s*kB").matcher(meminfo == null ? "" : meminfo);
+            if (m.find()) {
+                long kb = Long.parseLong(m.group(1));
+                double gb = kb / 1024.0 / 1024.0;
+                return gb >= 1 ? String.format("%.1f GB", gb) : (kb / 1024) + " MB";
+            }
+        } catch (Throwable ignored) {}
+        return "";
     }
 
     private void parseSize(String out) {

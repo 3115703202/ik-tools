@@ -320,7 +320,15 @@ public final class PanelLoader {
             lastError = "读取签名失败";
             return null;
         }
-        if (sigSha1 == null || !SIG_SHA1.equals(hex(sigSha1))) {
+        // 5.5.184（0213）：native 只按前 20 字节取签名。以前这里只比 hex 串是否相等，
+        // 万一哪天 signSha1 返回空数组或错长度（改包者把签名接口打成桩），
+        // 在别处凑出一条同长串就能糊过去。先把长度钉死。
+        if (sigSha1 == null || sigSha1.length != 20) {
+            lastError = "签名长度异常";
+            DiagLog.mark("本地工具", "sig-len", sigSha1 == null ? "null" : String.valueOf(sigSha1.length));
+            return null;
+        }
+        if (!SIG_SHA1.equals(hex(sigSha1))) {
             lastError = "签名校验不通过";
             return null;
         }

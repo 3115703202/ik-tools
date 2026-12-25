@@ -171,6 +171,8 @@ public class AdminBridge {
     private static final int PBKDF2_ITER = 600_000;
 
     private static String pbkdf2(String pwd, byte[] salt, int iter) {
+        char[] pw = null;
+        byte[] raw = null;
         try {
             javax.crypto.SecretKeyFactory f;
             try {
@@ -178,13 +180,18 @@ public class AdminBridge {
             } catch (Throwable t) {
                 f = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1");
             }
-            javax.crypto.spec.PBEKeySpec spec = new javax.crypto.spec.PBEKeySpec(
-                    pwd.toCharArray(), salt, iter, 256);
-            byte[] raw = f.generateSecret(spec).getEncoded();
+            // 5.5.184（0075）：明文口令的 char[] 和派生出来的字节都留在堆里等 GC，
+            // 这中间只要有一份内存镜像就能捞到。自己拿引用，用完当场填 0。
+            pw = pwd.toCharArray();
+            javax.crypto.spec.PBEKeySpec spec = new javax.crypto.spec.PBEKeySpec(pw, salt, iter, 256);
+            raw = f.generateSecret(spec).getEncoded();
             spec.clearPassword();
             return hex(raw);
         } catch (Throwable t) {
             return "";
+        } finally {
+            if (pw != null) java.util.Arrays.fill(pw, '\0');
+            if (raw != null) java.util.Arrays.fill(raw, (byte) 0);
         }
     }
 
@@ -370,8 +377,37 @@ public class AdminBridge {
         }
     }
 
+    /**
+     * 5.5.184（0611）：锁文件名不再固定叫 .lk。
+     * 固定名字等于给别的 App 一个明确的落点：只要拿到目录读权限（root / 同签名的旧包 / 备份还原），
+     * 闭着眼也知道该改哪个文件。改成首次运行随机 12 位十六进制后缀，名字加密记在自己的 prefs 里；
+     * 老版本留下的 .lk 第一次运行时就地改名迁移，历史失败计数不丢。
+     */
+    private static final String LK_NAME_KEY = "lk_name";
+
     private static java.io.File lockFile(Context c) {
-        return new java.io.File(c.getFilesDir(), ".lk");
+        try {
+            android.content.SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            String n = sp.getString(LK_NAME_KEY, "");
+            if (n == null || n.length() < 12) {
+                byte[] r = new byte[6];
+                new java.security.SecureRandom().nextBytes(r);
+                StringBuilder sb = new StringBuilder(".lk");
+                for (byte x : r) sb.append(String.format("%02x", x & 0xFF));
+                n = sb.toString();
+                sp.edit().putString(LK_NAME_KEY, n).apply();
+            }
+            java.io.File f = new java.io.File(c.getFilesDir(), n);
+            if (!f.exists()) {
+                java.io.File old = new java.io.File(c.getFilesDir(), ".lk");
+                if (old.exists()) {
+                    try { old.renameTo(f); } catch (Throwable ignored) {}
+                }
+            }
+            return f;
+        } catch (Throwable t) {
+            return new java.io.File(c.getFilesDir(), ".lk");
+        }
     }
 
     private static long[] readLockPair(Context c, android.content.SharedPreferences sp) {
@@ -596,6 +632,20 @@ public class AdminBridge {
                 return "{" + q("t") + ":" + q("s") + "," + q("v") + ":" + q("too-fast") + "}";
             }
         }
+        // 5.5.184（0743）：给每个桥方法记耗时。后台页面是同步调用，某个方法卡 100ms 以上
+        // 用户看到的就是「点一下没反应」，而以前这类卡顿只在日志里留一句空话。
+        long __t0 = nowEl();
+        String __r = dispatch(m0, a);
+        long __dt = nowEl() - __t0;
+        if (__dt >= 100L) {
+            try {
+                DiagLog.mark("本地工具", "bridge-slow", m0 + ":" + __dt + "ms");
+            } catch (Throwable ignored) {}
+        }
+        return __r;
+    }
+
+    private String dispatch(String m0, org.json.JSONArray a) {
         switch (m0) {
             case "lockState":  return str(lockState());
             case "auth":       return bool(auth(arg(a, 0)));
@@ -861,7 +911,20 @@ public class AdminBridge {
         return true;
     }
 
+    /** 5.5.184（0019）：两次登录尝试之间的最小间隔，挡连点把 PBKDF2 堆成一串。 */
+    private static final long AUTH_GAP_MS = 350L;
+    private static volatile long lastAuthAt = 0;
+
     boolean auth(String pwd) {
+        // 5.5.184（0019）：登录按钮连点时，页面会连发几次 auth，每次都是一轮 60 万次迭代。
+        // 真人手速敲不出 350ms 内两次，能敲出来的只有连点器和脚本。
+        long t0 = nowEl();
+        long prev = lastAuthAt;
+        lastAuthAt = t0;
+        if (prev > 0 && t0 - prev < AUTH_GAP_MS) {
+            DiagLog.mark("本地工具", "auth-throttle", String.valueOf(t0 - prev));
+            return false;
+        }
         String p = norm(pwd);
         boolean ok = verify(p);
         if (ok) {

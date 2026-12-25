@@ -1114,6 +1114,9 @@ public class BrowserActivity extends BaseActivity {
         Toast.makeText(this, noImage ? "无图模式已开启（省流量）" : "无图模式已关闭", Toast.LENGTH_SHORT).show();
     }
 
+    /** 5.5.184（0555）：非后台页按返回，第一次只提示，2 秒内再按才真退出。 */
+    private long backPressedAt = 0L;
+
     @Override
     public void onBackPressed() {
         WebView wv = currentWebView();
@@ -1130,6 +1133,15 @@ public class BrowserActivity extends BaseActivity {
         if (wv != null && wv.canGoBack()) {
             wv.goBack();
         } else {
+            // 5.5.184（0555）：手滑一下就把浏览器退掉、标签全没，是最常被抱怨的一处。
+            // 第一次按只提示，2 秒内再按才交回系统。
+            long t = android.os.SystemClock.elapsedRealtime();
+            if (t - backPressedAt > 2000L) {
+                backPressedAt = t;
+                toast("再按一次返回退出");
+                return;
+            }
+            backPressedAt = 0L;
             super.onBackPressed();
         }
     }
@@ -1939,6 +1951,23 @@ public class BrowserActivity extends BaseActivity {
         try {
             v.loadDataWithBaseURL(PanelLoader.BASE_URL, html, "text/html", "UTF-8", null);
         } catch (Throwable ignored) {}
+    }
+
+    /**
+     * 5.5.184（0547）：部分 ROM（尤其省电模式下的国产系统）切后台只走 onStop、不保证走 onPause。
+     * 那些机型上短锁从来没排上，后台明文就一直裸着。这里不重复上锁，只在「还没排上」时补排一次；
+     * schedulePendingBgLock 内部会先 removeCallbacks，重复调用等于把计时从 15 秒重新算起，安全。
+     */
+    @Override
+    protected void onStop() {
+        try {
+            boolean adminAlive = false;
+            for (WebView v : tabs) {
+                if (v != null && "admin".equals(v.getTag())) { adminAlive = true; break; }
+            }
+            if (adminAlive && AdminBridge.sessionAlive()) schedulePendingBgLock();
+        } catch (Throwable ignored) {}
+        super.onStop();
     }
 
     @Override
