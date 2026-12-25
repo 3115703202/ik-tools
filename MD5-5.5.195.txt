@@ -1,0 +1,16 @@
+IK 工具箱 5.5.195（536）
+生成时间：2026-12-26 00:20 (UTC+8)
+
+IK-5.5.195.apk
+  大小：40790788 字节 (38.90 MB)
+  MD5：44e133747befffbf7e9c6933495e70a2
+
+IK-5.5.195-full.zip
+  大小：174783677 字节 (166.69 MB)
+  MD5：3032fbdb33d52d3c46f40c9402363cf8
+
+APK 签名（历届一致，可覆盖安装）
+  SHA-256：4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
+  SHA-1  ：845ed970699a7edc044f5bebe09b38a6703e3ac6
+
+版本：versionName 5.5.195 / versionCode 536
