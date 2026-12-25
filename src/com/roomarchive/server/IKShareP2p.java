@@ -21,7 +21,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * IK 快传 5.5.188 · 三档链路
+ * IK 快传 5.5.189 · 三档链路
  *
  * 档1 Wi-Fi Direct：不靠路由器，两台直连，组长 IP 一般是 192.168.49.1
  * 档2 本机热点：startLocalOnlyHotspot 开个无网热点，对方用 SSID+密码自动连

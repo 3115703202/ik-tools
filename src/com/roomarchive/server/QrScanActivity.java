@@ -52,9 +52,15 @@ public class QrScanActivity extends BaseActivity implements SurfaceHolder.Callba
     private static final int REQ_CAMERA = 88;
     private static final int REQ_ALBUM = 4102;
 
+    /** 5.5.189：带上这个 extra 启动时，识别到就立刻回传结果并关闭（给 IK 快传扫码连热点用） */
+    public static final String EXTRA_PICK = "pick_result";
+    public static final String EXTRA_TEXT = "pick_text";
+    private boolean pickMode = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        pickMode = getIntent() != null && getIntent().getBooleanExtra(EXTRA_PICK, false);
         if (checkSelfPermission(android.Manifest.permission.CAMERA)
                 != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{android.Manifest.permission.CAMERA}, REQ_CAMERA);
@@ -375,6 +381,18 @@ public class QrScanActivity extends BaseActivity implements SurfaceHolder.Callba
         if (text == null || text.isEmpty()) return;
         lastResult = text;
         scanning = false;
+        if (pickMode) {
+            // 只取一个结果就回去，不在这里弹复制/打开面板
+            try {
+                android.content.Intent back = new android.content.Intent();
+                back.putExtra(EXTRA_TEXT, text);
+                setResult(RESULT_OK, back);
+            } catch (Throwable ignored) {}
+            runOnUiThread(() -> {
+                try { finish(); } catch (Throwable ignored) {}
+            });
+            return;
+        }
         runOnUiThread(() -> {
             resultView.setText("识别结果：\n" + text);
             tipView.setText("已识别 · 可复制 / 打开 / 分享");

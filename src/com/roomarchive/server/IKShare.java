@@ -37,7 +37,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * IK 快传 5.5.188
+ * IK 快传 5.5.189
  *
  * 一码双通道：
  *  - 装了 IK 的对方：在 App 里搜到本机（UDP 广播发现）→ 直接走 POST /u 原生通道
@@ -364,6 +364,52 @@ public class IKShare {
         Collections.sort(out, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
         return out;
     }
+
+    // ───────────────────────── 5.5.189 未完成的传输 ─────────────────────────
+
+    public static class Pending {
+        public String id, name;
+        public long got, size;
+    }
+
+    /** 列还没传完的分片（.meta 里记着原始文件名和总大小），给界面显示「未完成」 */
+    public List<Pending> pending() {
+        List<Pending> out = new ArrayList<>();
+        try {
+            File d = partsDir();
+            File[] fs = d.listFiles();
+            if (fs == null) return out;
+            for (File m : fs) {
+                if (!m.getName().endsWith(".meta")) continue;
+                String[] a = metaRead(m);
+                if (a == null || a.length < 2) continue;
+                Pending p = new Pending();
+                p.id = m.getName().substring(0, m.getName().length() - 5);
+                p.name = a[0].trim();
+                p.size = parseLong(a[1], 0);
+                File part = new File(d, p.id + ".part");
+                List<String> offs = metaOffsets(m);
+                long got = 0;
+                for (String o : offs) {
+                    long off = parseLong(o, -1);
+                    if (off >= 0) got += Math.min(2L * 1024 * 1024, Math.max(0, p.size - off));
+                }
+                p.got = Math.min(got, p.size > 0 ? p.size : got);
+                if (part.length() == 0 && got == 0) continue;
+                out.add(p);
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    /** 清掉所有未完成分片（连 .part 一起删） */
+    public void clearPending() {
+        try {
+            File[] fs = partsDir().listFiles();
+            if (fs != null) for (File f : fs) f.delete();
+        } catch (Throwable ignored) {}
+    }
+
 
     // ───────────────────────── HTTP 处理 ─────────────────────────
 
@@ -706,13 +752,40 @@ public class IKShare {
  + "$('up').onclick=function(){if(!files.length)return;var f=files.slice();files=[];render();$('up').disabled=true;"
  + "$('ust').textContent='准备上传 '+f.length+' 个文件…';next(0);"
  + "function next(i){if(i>=f.length){$('ust').textContent='全部完成，去看看对方那边的接收箱';load();return}"
- + "var file=f[i];var x=new XMLHttpRequest();"
- + "x.open('POST','/u?code='+encodeURIComponent(CODE)+'&name='+encodeURIComponent(file.name)+'&size='+file.size);"
- + "x.upload.onprogress=function(e){if(e.lengthComputable){$('ust').textContent='正在传 '+(i+1)+'/'+f.length+'：'+file.name+' '+Math.round(e.loaded*100/e.total)+'%'}};"
- + "x.onload=function(){$('ust').textContent=(x.status==200?'已送达 ':'失败('+x.status+') ')+file.name;next(i+1)};"
- + "x.onerror=function(){$('ust').textContent='网络断了：'+file.name;next(i+1)};"
- + "x.send(file)}"
+ + "upFile(f[i],function(){next(i+1)})}"
  + "};"
+ // 5.5.189：浏览器端也走分片 + 断点续传（刷新页面 / 断网后重传同一个文件会接着传）
+ + "var CH=2*1024*1024;"
+ + "function hid(s){var h=5381;for(var i=0;i<s.length;i++){h=((h*33)^s.charCodeAt(i))>>>0}"
+ + "return ('00000000'+h.toString(16)).slice(-8)}"
+ + "function getT(u,cb){var x=new XMLHttpRequest();x.open('GET',u);x.onload=function(){cb(x.status==200?x.responseText:null)};"
+ + "x.onerror=function(){cb(null)};x.send()}"
+ + "function upFile(file,onDone){"
+ + "var id=hid(file.name+'|'+file.size+'|'+(file.lastModified||0));var total=file.size;var finished=false;"
+ + "$('ust').textContent='检查对方已经收了哪些片：'+file.name;"
+ + "getT('/c?act=stat&id='+id+'&size='+total+'&code='+encodeURIComponent(CODE),function(st){"
+ + "var have={};if(st&&st.indexOf('OK')===0){var p=st.split('\\n');if(p[1]){p[1].split(',').forEach(function(o){if(o)have[+o]=1})}}"
+ + "var q=[],i;for(i=0;i*CH<total;i++){if(!have[i*CH])q.push(i*CH)}"
+ + "var sent=0;for(var k in have){sent+=Math.min(CH,total-(+k))}"
+ + "var resume=sent,running=0,qi=0,bad=false,t0=Date.now();"
+ + "function paint(){var pct=total?Math.min(100,Math.round(sent*100/total)):0;"
+ + "var sp=(sent-resume)/1048576/Math.max(0.3,(Date.now()-t0)/1000);"
+ + "$('ust').textContent=file.name+'  '+pct+'%  '+human(sent)+'/'+human(total)+'  '+sp.toFixed(1)+' MB/s'}"
+ + "function fin(){if(finished)return;finished=true;"
+ + "getT('/c?act=finish&id='+id+'&code='+encodeURIComponent(CODE),function(r){"
+ + "if(r&&r.indexOf('ok')===0){$('ust').textContent='已送达：'+file.name;onDone(true)}"
+ + "else{$('ust').textContent='对方没确认：'+file.name+' '+(r||'无响应');onDone(false)}})}"
+ + "function pump(){while(running<3&&qi<q.length&&!bad){"
+ + "var off=q[qi++],len=Math.min(CH,total-off);running++;"
+ + "(function(off,len){var x=new XMLHttpRequest();"
+ + "x.open('POST','/c?act=chunk&id='+id+'&code='+encodeURIComponent(CODE)+'&name='+encodeURIComponent(file.name)"
+ + "+'&size='+total+'&off='+off);"
+ + "x.onload=function(){running--;if(x.status!=200){bad=true}else{sent+=len;paint()}pump()};"
+ + "x.onerror=function(){running--;bad=true;pump()};"
+ + "x.send(file.slice(off,off+len))})(off,len)}"
+ + "if(running===0&&(qi>=q.length||bad)){if(bad){finished=true;"
+ + "$('ust').textContent='断了：'+file.name+'（进度已保留，再点开始上传会接着传）';onDone(false)}else fin()}}"
+ + "paint();pump()})}"
  + "$('sendt').onclick=function(){var t=$('txt').value;if(!t.trim())return;"
  + "$('tst').textContent='发送中…';var x=new XMLHttpRequest();x.open('POST','/t?code='+encodeURIComponent(CODE));"
  + "x.setRequestHeader('Content-Type','text/plain;charset=utf-8');"

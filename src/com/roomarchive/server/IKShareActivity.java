@@ -40,7 +40,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * IK 快传 5.5.188
+ * IK 快传 5.5.189
  * 四个入口共用这一个页面：工具格 / 长按图标静态快捷方式 / 桌面固定图标 / 系统分享面板。
  * 四页骨架：发送 · 接收 · 记录 · 设置
  */
@@ -75,6 +75,11 @@ public class IKShareActivity extends Activity implements IKShare.L {
     // 5.5.188：接收端热点（第二档）与磁贴跳转
     private String hotSsid = "", hotPwd = "";
     private TextView hotSsidTxt, hotPwdTxt, hotBtn;
+    // 5.5.189：接收实时进度 + 热点连接码 + 未完成传输
+    private TextView recvProgTxt;
+    private android.widget.ProgressBar recvProgBar;
+    private ImageView qrJoin;
+    private LinearLayout pendBox;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -113,12 +118,19 @@ public class IKShareActivity extends Activity implements IKShare.L {
             ArrayList<Uri> us = it.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
             if (us != null) for (Uri u : us) copyUri(u);
         } else if (it.getData() != null && "ikshare".equals(it.getData().getScheme())) {
-            showTab(1);
-            startReceive();
-            String h = it.getData().getQueryParameter("host");
-            if (h != null && !h.isEmpty()) {
-                // 扫码进来的：直接填到发送目标
-                toast("已识别对方地址 " + h);
+            // ikshare://join?ssid=&pwd= 走热点直连；其他情况按接收页处理
+            if (it.getData().getQueryParameter("ssid") != null) {
+                joinFromUri(it.getDataString());
+                return;
+            }
+            if (it.getData().getQueryParameter("host") != null) {
+                showTab(1);
+                startReceive();
+                String h = it.getData().getQueryParameter("host");
+                if (h != null && !h.isEmpty()) {
+                    // 扫码进来的：直接填到发送目标
+                    toast("已识别对方地址 " + h);
+                }
             }
         }
         refreshPick();
@@ -212,7 +224,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
         title.setTextColor(Tools.textColor(this));
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView ver = new TextView(this);
-        ver.setText("5.5.188");
+        ver.setText("5.5.189");
         ver.setTextSize(11);
         ver.setTextColor(Tools.subTextColor(this));
         top.addView(ver);
@@ -389,8 +401,17 @@ public class IKShareActivity extends Activity implements IKShare.L {
 
         TextView scan = bigBtn("扫描附近设备", 0, 0xFF04121C, v -> doScan());
         pageSend.addView(scan, lp());
-        pageSend.addView(bigBtn("连对方热点（没路由器时用）", 0xFF12324A, 0xFF67E8F9,
-                v -> joinHotspotDialog()), lp());
+        LinearLayout two2 = new LinearLayout(this);
+        two2.setOrientation(LinearLayout.HORIZONTAL);
+        View j1 = bigBtn("扫码连热点", 0xFF12324A, 0xFF67E8F9, v -> scanJoinCode());
+        View j2 = bigBtn("手填 SSID", 0xFF12324A, 0xFF67E8F9, v -> joinHotspotDialog());
+        LinearLayout.LayoutParams h1 = new LinearLayout.LayoutParams(0, -2, 1f);
+        h1.setMargins(0, 0, dp(4), 0);
+        LinearLayout.LayoutParams h2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        h2.setMargins(dp(4), 0, 0, 0);
+        two2.addView(j1, h1);
+        two2.addView(j2, h2);
+        pageSend.addView(two2, lp());
         pageSend.addView(nearBox, lp());
 
         pageSend.addView(head("传输"));
@@ -468,6 +489,13 @@ public class IKShareActivity extends Activity implements IKShare.L {
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_SCAN_JOIN) {
+            if (res == RESULT_OK && data != null) {
+                String t = data.getStringExtra(QrScanActivity.EXTRA_TEXT);
+                if (t != null && !t.trim().isEmpty()) joinFromUri(t);
+            }
+            return;
+        }
         if (res != RESULT_OK || data == null) return;
         if (req == 300) {
             Uri tree = data.getData();
@@ -663,6 +691,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
             hotSsidTxt.setText("SSID：—");
             hotPwdTxt.setText("密码：—");
             hotBtn.setText("开热点给对方连");
+            if (qrJoin != null) { qrJoin.setVisibility(View.GONE); qrJoin.setImageBitmap(null); }
             toast("热点已关");
             return;
         }
@@ -685,6 +714,13 @@ public class IKShareActivity extends Activity implements IKShare.L {
                 hotBtn.setText(on ? "关掉热点" : "开热点给对方连");
                 if (on) {
                     eng.start(IKShareActivity.this);
+                    // 把 SSID / 密码编进二维码，对方扫一下就跳到「连热点」
+                    if (!hotSsid.isEmpty()) {
+                        String join = "ikshare://join?ssid=" + android.net.Uri.encode(hotSsid)
+                                + "&pwd=" + android.net.Uri.encode(hotPwd);
+                        qrJoin.setImageBitmap(qr(join));
+                        qrJoin.setVisibility(View.VISIBLE);
+                    }
                     toast("热点已开，让对方填下面这组 SSID / 密码");
                 }
             }
@@ -734,6 +770,47 @@ public class IKShareActivity extends Activity implements IKShare.L {
                 })
                 .setNegativeButton("取消", null)
                 .show();
+    }
+
+    private static final int REQ_SCAN_JOIN = 8801;
+
+    /** 5.5.189：扫对方热点那张连接码，直接连上去 */
+    private void scanJoinCode() {
+        try {
+            Intent i = new Intent(this, QrScanActivity.class);
+            i.putExtra(QrScanActivity.EXTRA_PICK, true);
+            startActivityForResult(i, REQ_SCAN_JOIN);
+        } catch (Throwable t) {
+            toast("打不开扫码器：" + (t.getMessage() == null ? "未知" : t.getMessage()));
+        }
+    }
+
+    /** 解析 ikshare://join?ssid=&pwd=，连上后自动重扫 */
+    private void joinFromUri(String raw) {
+        try {
+            Uri u = Uri.parse(raw.trim());
+            String ssid = u.getQueryParameter("ssid");
+            String pwd = u.getQueryParameter("pwd");
+            if (ssid == null || ssid.isEmpty()) { toast("这个码不是热点连接码"); return; }
+            hotSsid = ssid;
+            hotPwd = pwd == null ? "" : pwd;
+            showTab(0);
+            p2pTxt.setText("档2：正在连 " + ssid + "…");
+            p2p.joinHotspot(ssid, hotPwd, new IKShareP2p.Cb() {
+                @Override public void onStage(int stage, String msg) {
+                    p2pTxt.setText("档" + stage + "：" + msg);
+                    if (stage == 2) scanLanOnly();
+                }
+                @Override public void onPeerFound(List<String> names) {}
+                @Override public void onReady(String ip, String note) {}
+                @Override public void onFail(String reason) {
+                    p2pTxt.setText("连不上：" + reason);
+                }
+            });
+            toast("正在连对方热点：" + ssid);
+        } catch (Throwable t) {
+            toast("码里没有热点信息");
+        }
     }
 
     // ───────────────── 接收页 ─────────────────
@@ -848,7 +925,35 @@ public class IKShareActivity extends Activity implements IKShare.L {
         hh.setTextColor(Tools.subTextColor(this));
         hh.setPadding(0, dp(6), 0, 0);
         hc.addView(hh);
+
+        // 开了热点才出这张连接码：对方扫一下就知道连哪个 SSID
+        qrJoin = new ImageView(this);
+        qrJoin.setPadding(0, dp(10), 0, 0);
+        qrJoin.setVisibility(View.GONE);
+        LinearLayout.LayoutParams jp = new LinearLayout.LayoutParams(dp(120), dp(120));
+        jp.gravity = Gravity.CENTER_HORIZONTAL;
+        hc.addView(qrJoin, jp);
         pageRecv.addView(hc, lp());
+
+        // 5.5.189：正在收的实时进度
+        pageRecv.addView(head("正在收"));
+        LinearLayout pc2 = card();
+        recvProgTxt = new TextView(this);
+        recvProgTxt.setTextSize(12);
+        recvProgTxt.setTextColor(Tools.textColor(this));
+        recvProgTxt.setText("空闲。对方开始发的时候这里会实时走。");
+        pc2.addView(recvProgTxt);
+        recvProgBar = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        recvProgBar.setMax(100);
+        pc2.addView(recvProgBar, lp());
+        pageRecv.addView(pc2, lp());
+
+        // 5.5.189：未完成的传输（断了能续，也能清）
+        pageRecv.addView(head("未完成的传输"));
+        pendBox = new LinearLayout(this);
+        pendBox.setOrientation(LinearLayout.VERTICAL);
+        pageRecv.addView(pendBox, lp());
+        refreshPending();
 
         pageRecv.addView(head("收到的文件"));
         pageRecv.addView(hint("安装包会排在前面，点一下就能装（走接收箱那套校验）。"));
@@ -900,6 +1005,46 @@ public class IKShareActivity extends Activity implements IKShare.L {
         if (recvFiles.size() > 8) recvBox.addView(hint("还有 " + (recvFiles.size() - 8) + " 个，点下面进接收箱看全部"));
     }
 
+    /** 5.5.189：未完成的分片传输（断了没传完的），可一键清掉 */
+    private void refreshPending() {
+        if (pendBox == null) return;
+        pendBox.removeAllViews();
+        List<IKShare.Pending> ps = eng.pending();
+        if (ps.isEmpty()) {
+            pendBox.addView(hint("没有没传完的。"));
+            return;
+        }
+        int shown = 0;
+        for (IKShare.Pending p : ps) {
+            if (shown++ >= 5) break;
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(6), dp(6), dp(6), dp(6));
+            TextView nm = new TextView(this);
+            nm.setText(p.name);
+            nm.setTextSize(12.5f);
+            nm.setTextColor(Tools.textColor(this));
+            nm.setSingleLine(true);
+            nm.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView sz = new TextView(this);
+            int pct = p.size > 0 ? (int) (p.got * 100 / p.size) : 0;
+            sz.setText(pct + "% · " + RemoteFiles.human(p.got) + "/" + RemoteFiles.human(p.size));
+            sz.setTextSize(11);
+            sz.setTextColor(0xFFF59E0B);
+            row.addView(sz);
+            pendBox.addView(row);
+        }
+        if (ps.size() > 5) pendBox.addView(hint("还有 " + (ps.size() - 5) + " 个未完成"));
+        pendBox.addView(bigBtn("清空未完成（断点会丢）", 0xFF3A2030, 0xFFFCA5A5, v -> {
+            new AlertDialog.Builder(this)
+                    .setTitle("清空未完成")
+                    .setMessage("这些是断了没传完的分片，清掉之后对方再传同一个文件会从头开始。确定清？")
+                    .setPositiveButton("清空", (d, w) -> { eng.clearPending(); refreshPending(); toast("已清空未完成"); })
+                    .setNegativeButton("取消", null).show();
+        }), lp());
+    }
+
     private void openFile(File f) {
         try {
             Uri u = IkFileProvider.uriFor(this, f);
@@ -929,6 +1074,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
         urlTxt.setText(url.isEmpty() ? "没有可用网络，先连个 WiFi" : url + "（点一下复制）");
         qrImg.setImageBitmap(qr(url));
         refreshRecvList();
+        refreshPending();
         loadHistory();
         toast("接收已开 · 配对码 " + eng.code);
     }
@@ -1042,8 +1188,13 @@ public class IKShareActivity extends Activity implements IKShare.L {
         if (progTxt == null) return;
         int pct = total > 0 ? (int) (done * 100 / total) : 0;
         progBar.setProgress(pct);
-        progTxt.setText(name + "  " + pct + "%  " + RemoteFiles.human(done) + "/" + RemoteFiles.human(total)
-                + (mb > 0 ? String.format(Locale.US, "  %.1f MB/s", mb) : ""));
+        String line = name + "  " + pct + "%  " + RemoteFiles.human(done) + "/" + RemoteFiles.human(total)
+                + (mb > 0 ? String.format(Locale.US, "  %.1f MB/s", mb) : "");
+        progTxt.setText(line);
+        if (recvProgTxt != null) {
+            recvProgTxt.setText(line);
+            recvProgBar.setProgress(pct);
+        }
     }
 
     @Override public void done(String name, File f, boolean ok, String msg) {
@@ -1051,6 +1202,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
         if (ok) {
             eng.saveRecord(now() + " " + msg + " · " + name);
             refreshRecvList();
+            refreshPending();
             loadHistory();
         }
     }
