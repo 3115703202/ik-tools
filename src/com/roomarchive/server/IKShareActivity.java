@@ -40,7 +40,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * IK 快传 5.5.189
+ * IK 快传 5.5.190
  * 四个入口共用这一个页面：工具格 / 长按图标静态快捷方式 / 桌面固定图标 / 系统分享面板。
  * 四页骨架：发送 · 接收 · 记录 · 设置
  */
@@ -80,6 +80,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
     private android.widget.ProgressBar recvProgBar;
     private ImageView qrJoin;
     private LinearLayout pendBox;
+    // 5.5.190：发到一半能停
+    private TextView stopSendBtn;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -224,7 +226,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
         title.setTextColor(Tools.textColor(this));
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView ver = new TextView(this);
-        ver.setText("5.5.189");
+        ver.setText("5.5.190");
         ver.setTextSize(11);
         ver.setTextColor(Tools.subTextColor(this));
         top.addView(ver);
@@ -424,6 +426,14 @@ public class IKShareActivity extends Activity implements IKShare.L {
         progBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progBar.setMax(100);
         pc.addView(progBar, lp());
+        // 5.5.190：发大文件发错了、或者网络卡死，不用再杀进程
+        stopSendBtn = bigBtn("停止本次发送", 0xFF3A2030, 0xFFFCA5A5, v -> {
+            eng.cancelSend();
+            stopSendBtn.setVisibility(View.GONE);
+            progTxt.setText("已请求停止，等当前这一片传完就停…");
+        });
+        stopSendBtn.setVisibility(View.GONE);
+        pc.addView(stopSendBtn, lp());
         pageSend.addView(pc, lp());
     }
 
@@ -635,16 +645,21 @@ public class IKShareActivity extends Activity implements IKShare.L {
         final IKShare.Peer target = chosen;
         progBar.setProgress(0);
         progTxt.setText("开始发给 " + target.name + "…");
+        if (stopSendBtn != null) stopSendBtn.setVisibility(View.VISIBLE);
         new Thread(() -> {
             int ok = 0;
             for (File f : queue) {
-                // 5.5.188：4 路分片 + SHA-256 指纹 + 断点续传；对方是旧版会自动退回整文件通道
+                if (eng.cancelRequested()) break;
+                // 5.5.190：自适应并发（1–6 路）+ SHA-256 指纹 + 断点续传；对方是旧版自动退回整文件通道
                 boolean r = eng.sendFileFast(target.ip, target.port, f, target.code, this);
                 if (r) ok++;
             }
             final int okc = ok;
+            final boolean stopped = eng.cancelRequested();
             runOnUiThread(() -> {
-                progTxt.setText("完成 " + okc + "/" + queue.size() + " 个文件");
+                if (stopSendBtn != null) stopSendBtn.setVisibility(View.GONE);
+                progTxt.setText(stopped ? "已停止 · 成功 " + okc + "/" + queue.size() + " 个（没传完的分片留着可续）"
+                        : "完成 " + okc + "/" + queue.size() + " 个文件");
                 eng.saveRecord(now() + " 发送给 " + target.name + " · 成功 " + okc + "/" + queue.size());
                 picked.clear();
                 refreshPick();
@@ -1190,7 +1205,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
         progBar.setProgress(pct);
         String line = name + "  " + pct + "%  " + RemoteFiles.human(done) + "/" + RemoteFiles.human(total)
                 + (mb > 0 ? String.format(Locale.US, "  %.1f MB/s", mb) : "");
-        progTxt.setText(line);
+        progTxt.setText(line + "  ·  " + eng.lastLanes() + " 路");
         if (recvProgTxt != null) {
             recvProgTxt.setText(line);
             recvProgBar.setProgress(pct);

@@ -37,7 +37,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * IK 快传 5.5.189
+ * IK 快传 5.5.190
  *
  * 一码双通道：
  *  - 装了 IK 的对方：在 App 里搜到本机（UDP 广播发现）→ 直接走 POST /u 原生通道
@@ -75,6 +75,16 @@ public class IKShare {
     private final Handler ui = new Handler(Looper.getMainLooper());
     /** 5.5.188：接收端要同时扛 4 路分片 + 网页端 + 文本，线程池放大到 16 */
     private final ExecutorService pool = Executors.newFixedThreadPool(16);
+
+    /** 5.5.190：发送取消闸门。UI 点「停止」置位，worker 下一片就收手，已收分片留在对端可续 */
+    private final java.util.concurrent.atomic.AtomicBoolean sendCancel =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    /** 当前生效的并发档位（给界面显示） */
+    private volatile int lastLanes = 4;
+
+    public void cancelSend() { sendCancel.set(true); }
+    public boolean cancelRequested() { return sendCancel.get(); }
+    public int lastLanes() { return lastLanes; }
 
     private ServerSocket server;
     private DatagramSocket udp;
@@ -767,15 +777,19 @@ public class IKShare {
  + "var have={};if(st&&st.indexOf('OK')===0){var p=st.split('\\n');if(p[1]){p[1].split(',').forEach(function(o){if(o)have[+o]=1})}}"
  + "var q=[],i;for(i=0;i*CH<total;i++){if(!have[i*CH])q.push(i*CH)}"
  + "var sent=0;for(var k in have){sent+=Math.min(CH,total-(+k))}"
+ + "var LN=total<8*1048576?2:4,lastAdj=Date.now();"
  + "var resume=sent,running=0,qi=0,bad=false,t0=Date.now();"
  + "function paint(){var pct=total?Math.min(100,Math.round(sent*100/total)):0;"
  + "var sp=(sent-resume)/1048576/Math.max(0.3,(Date.now()-t0)/1000);"
- + "$('ust').textContent=file.name+'  '+pct+'%  '+human(sent)+'/'+human(total)+'  '+sp.toFixed(1)+' MB/s'}"
+ + "var nw=Date.now();if(sp>0&&nw-lastAdj>1500){"
+ + "if(sp<0.8)LN=1;else if(sp<1.6&&LN>2)LN=2;else if(sp>9&&LN<6)LN=6;else if(sp>5&&LN<4)LN=4;"
+ + "lastAdj=nw}"
+ + "$('ust').textContent=file.name+'  '+pct+'%  '+human(sent)+'/'+human(total)+'  '+sp.toFixed(1)+' MB/s  '+LN+' 路'}"
  + "function fin(){if(finished)return;finished=true;"
  + "getT('/c?act=finish&id='+id+'&code='+encodeURIComponent(CODE),function(r){"
  + "if(r&&r.indexOf('ok')===0){$('ust').textContent='已送达：'+file.name;onDone(true)}"
  + "else{$('ust').textContent='对方没确认：'+file.name+' '+(r||'无响应');onDone(false)}})}"
- + "function pump(){while(running<3&&qi<q.length&&!bad){"
+ + "function pump(){while(running<LN&&qi<q.length&&!bad){"
  + "var off=q[qi++],len=Math.min(CH,total-off);running++;"
  + "(function(off,len){var x=new XMLHttpRequest();"
  + "x.open('POST','/c?act=chunk&id='+id+'&code='+encodeURIComponent(CODE)+'&name='+encodeURIComponent(file.name)"
@@ -962,6 +976,7 @@ public class IKShare {
      * 对方是 5.5.187 及更早（没有 /c）→ 自动退回整文件 POST，不会因为版本不一致传不了。
      */
     public boolean sendFileFast(String ip, int port, final File f, String peerCode, final L l) {
+        sendCancel.set(false);
         if (f == null || !f.isFile()) {
             if (l != null) ui.post(() -> l.done(f == null ? "?" : f.getName(), f, false, "文件不存在"));
             return false;
@@ -999,9 +1014,26 @@ public class IKShare {
                 ui.post(() -> l.log("接着上次传：已有 " + (already * 100 / Math.max(1, total)) + "%，只补剩下的"));
             }
 
+            // 5.5.190：起始档按文件大小给（小文件 2 路足够，大文件 4 路），之后按实测速度自动升降
+            final int lanes0 = total < 8L * 1024 * 1024 ? 2 : 4;
+            final int MAXL = 6;
+            final java.util.concurrent.Semaphore lanes =
+                    new java.util.concurrent.Semaphore(lanes0, true);
+            final java.util.concurrent.atomic.AtomicInteger laneNow =
+                    new java.util.concurrent.atomic.AtomicInteger(lanes0);
+            final java.util.concurrent.atomic.AtomicInteger ctrlHeld =
+                    new java.util.concurrent.atomic.AtomicInteger(0);
+            lastLanes = lanes0;
+            if (l != null) {
+                final int l0 = lanes0;
+                ui.post(() -> l.log("并发 " + l0 + " 路（按实测速度自动升降，最慢降到 1 路）"));
+            }
+
             final AtomicBoolean stopRep = new AtomicBoolean(false);
             Thread rep = new Thread(() -> {
                 long last = already, lastT = System.currentTimeMillis();
+                final long t0 = lastT;
+                long lastAdj = 0;
                 while (!stopRep.get()) {
                     try { Thread.sleep(300); } catch (Throwable ignored) {}
                     long now = System.currentTimeMillis();
@@ -1011,30 +1043,62 @@ public class IKShare {
                     final long fd = d;
                     final double fm = mb;
                     if (l != null) ui.post(() -> l.progress(nm, Math.min(fd, total), total, fm));
+                    // 自适应：1.2 秒后才开始判断，之后每 1.5 秒最多调一档，避免来回抖
+                    if (now - t0 > 1200 && now - lastAdj > 1500 && !sendCancel.get()) {
+                        int tn = laneNow.get();
+                        int want = tn;
+                        if (mb < 0.8) want = 1;
+                        else if (mb < 1.6) want = Math.min(tn, 2);
+                        else if (mb > 9.0) want = MAXL;
+                        else if (mb > 5.0) want = Math.max(tn, 4);
+                        if (want != tn && rebalance(lanes, ctrlHeld, tn, want)) {
+                            laneNow.set(want);
+                            lastLanes = want;
+                            lastAdj = now;
+                            final int w2 = want;
+                            final double fmb = mb;
+                            if (l != null) ui.post(() -> l.log(String.format(Locale.US,
+                                    "并发调到 %d 路（实测 %.1f MB/s）", w2, fmb)));
+                        } else if (want != tn) {
+                            lastAdj = now;   // 这次没调成，等下一轮再说
+                        }
+                    }
                 }
             });
             rep.setDaemon(true);
             rep.start();
 
-            final int THREADS = 4;
             final int fport = port;
             final String fcode = peerCode;
             final String fip = ip;
-            Thread[] ts = new Thread[THREADS];
-            for (int i = 0; i < THREADS; i++) {
+            Thread[] ts = new Thread[MAXL];
+            for (int i = 0; i < MAXL; i++) {
                 ts[i] = new Thread(() -> {
-                    while (!bad.get()) {
-                        int idx = cur.getAndIncrement();
-                        if (idx >= count) return;
-                        long off = (long) idx * CH;
-                        int here = (int) Math.min(CH, total - off);
-                        if (here <= 0 || doneSet.contains(off)) continue;
-                        boolean okc = false;
-                        for (int attempt = 0; attempt < 2 && !okc; attempt++) {
-                            okc = postChunk(fip, fport, f, off, here, total, id, nm, sha, fcode);
+                    while (!bad.get() && !sendCancel.get()) {
+                        boolean got = false;
+                        try {
+                            got = lanes.tryAcquire(400, java.util.concurrent.TimeUnit.MILLISECONDS);
+                        } catch (Throwable ignored) {}
+                        if (!got) continue;                      // 降档了，先等着别抢片
+                        try {
+                            if (bad.get() || sendCancel.get()) return;
+                            int idx = cur.getAndIncrement();
+                            if (idx >= count) return;
+                            long off = (long) idx * CH;
+                            int here = (int) Math.min(CH, total - off);
+                            if (here <= 0 || doneSet.contains(off)) continue;
+                            boolean okc = false;
+                            for (int attempt = 0; attempt < 2 && !okc && !sendCancel.get(); attempt++) {
+                                okc = postChunk(fip, fport, f, off, here, total, id, nm, sha, fcode);
+                            }
+                            if (!okc) {
+                                if (!sendCancel.get()) bad.set(true);
+                                return;
+                            }
+                            sent.addAndGet(here);
+                        } finally {
+                            lanes.release();
                         }
-                        if (!okc) { bad.set(true); return; }
-                        sent.addAndGet(here);
                     }
                 });
                 ts[i].setDaemon(true);
@@ -1043,6 +1107,11 @@ public class IKShare {
             for (Thread t : ts) t.join();
             stopRep.set(true);
 
+            if (sendCancel.get()) {
+                if (l != null) ui.post(() -> l.log("已停止：" + nm + "（已传的分片留在对方那边，重发同一个文件能接着传）"));
+                if (l != null) ui.post(() -> l.done(nm, f, false, "已停止 · 已传分片保留，重发可续"));
+                return false;
+            }
             if (bad.get()) {
                 if (l != null) ui.post(() -> l.done(nm, f, false, "中途断了，进度已保留，重发同一个文件会自动接着传"));
                 return false;
@@ -1059,6 +1128,40 @@ public class IKShare {
             if (l != null) ui.post(() -> l.done(nm, f, false, "发送失败：" + m));
             return false;
         }
+    }
+
+    /**
+     * 5.5.190：调并发档位。
+     * 降档 = 控制器先把多出来的许可扣在自己手上（持有数记在 held 里），升档 = 先把手上的还回去，
+     * 不够再补新的许可（所以 MAXL 可以大于起始档）。扣不齐就放弃并原样退回，不改显示值。
+     */
+    private static boolean rebalance(java.util.concurrent.Semaphore s,
+                                     java.util.concurrent.atomic.AtomicInteger held,
+                                     int cur, int target) {
+        if (target > cur) {
+            int need = target - cur;
+            int fromHeld = Math.min(held.get(), need);
+            if (fromHeld > 0) {
+                held.addAndGet(-fromHeld);
+                s.release(fromHeld);
+                need -= fromHeld;
+            }
+            if (need > 0) s.release(need);
+            return true;
+        }
+        int need = cur - target, got = 0;
+        long deadline = System.currentTimeMillis() + 4000;
+        while (got < need && System.currentTimeMillis() < deadline) {
+            try {
+                if (s.tryAcquire(200, java.util.concurrent.TimeUnit.MILLISECONDS)) got++;
+            } catch (Throwable ignored) { break; }
+        }
+        if (got < need) {
+            if (got > 0) s.release(got);
+            return false;
+        }
+        held.addAndGet(got);
+        return true;
     }
 
     private boolean postChunk(String ip, int port, File f, long off, int len, long total,
