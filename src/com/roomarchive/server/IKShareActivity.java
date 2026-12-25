@@ -72,6 +72,9 @@ public class IKShareActivity extends Activity implements IKShare.L {
     private IKShare.Peer chosen;
 
     private boolean receiving = false;
+    // v5.5.200：传输保活（前台服务 + CPU/WiFi 锁）、屏幕常亮、速度曲线
+    private boolean sending = false;
+    private IKShareSpeed speedV;
 
     // 5.5.188：接收端热点（第二档）与磁贴跳转
     private String hotSsid = "", hotPwd = "";
@@ -127,11 +130,28 @@ public class IKShareActivity extends Activity implements IKShare.L {
         } catch (Throwable ignored) {}
         trimOldShareCache();
         askPerm();
+        showGuideOnce();
     }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         handleShareIntent(i);
+    }
+
+    /** 第一次进来先讲清三档怎么回事，比让用户自己猜「为什么搜不到」强 */
+    private void showGuideOnce() {
+        try {
+            if (getSharedPreferences("ikshare_pref", MODE_PRIVATE).getBoolean("guide_seen", false)) return;
+            getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit().putBoolean("guide_seen", true).apply();
+            new AlertDialog.Builder(this)
+                    .setTitle("IK 快传怎么用")
+                    .setMessage("最省事：两台都装 IK、都连同一个 WiFi，彼此在「附近设备」里能直接看见，点一台就发。\n\n"
+                            + "对方没装 IK：让他在接收页出二维码后扫一下，浏览器里就能收，iPhone 和电脑也行。\n\n"
+                            + "没有 WiFi：一方开「热点直连」，另一方「扫码连热点」，照样能传。\n\n"
+                            + "传输中有常驻通知，切后台、锁屏都不会断。")
+                    .setPositiveButton("知道了", null)
+                    .show();
+        } catch (Throwable ignored) {}
     }
 
     // ───────────────── 系统分享面板进来的文件 ─────────────────
@@ -673,6 +693,16 @@ public class IKShareActivity extends Activity implements IKShare.L {
         progBar.setMax(100);
         tintBar(progBar, false);
         transferCard.addView(progBar, lp());
+        speedV = new IKShareSpeed(this);
+        LinearLayout.LayoutParams svlp = new LinearLayout.LayoutParams(-1, dp(34));
+        svlp.setMargins(0, dp(4), 0, dp(2));
+        transferCard.addView(speedV, svlp);
+        TextView lockHint = new TextView(this);
+        lockHint.setTextSize(10.5f);
+        lockHint.setTextColor(Tools.subTextColor(this));
+        lockHint.setText("传的时候屏幕保持常亮；切后台、锁屏也不会断（前台服务 + WiFi 锁）");
+        lockHint.setPadding(0, dp(2), 0, dp(5));
+        transferCard.addView(lockHint);
         stopSendBtn = bigBtn("停止本次发送", 0xFF3A2030, 0xFFFCA5A5, v -> {
             eng.cancelSend();
             stopSendBtn.setVisibility(View.GONE);
@@ -939,6 +969,11 @@ public class IKShareActivity extends Activity implements IKShare.L {
         synchronized (picked) { queue = new ArrayList<>(picked); }
         final IKShare.Peer target = chosen;
         if (transferCard != null) transferCard.setVisibility(View.VISIBLE);
+        // v5.5.200：整个传输期间挂前台服务 + 双锁，切后台/锁屏不再被系统冻死
+        sending = true;
+        keepScreenOn(true);
+        IKShareService.start(this, "正在发送 · 准备中", 0);
+        if (speedV != null) speedV.reset();
         progBar.setProgress(0);
         progTxt.setText("开始发给 " + target.name + "…");
         if (pctBig != null) pctBig.setText("0%");
@@ -996,6 +1031,9 @@ public class IKShareActivity extends Activity implements IKShare.L {
                 if (etaTxt != null) etaTxt.setText((stopped ? "已停止" : "全部完成")
                         + " · 共 " + RemoteFiles.human(qTotal));
                 qTotal = 0;   // 这一批收尾，之后接收进度不会再往里写
+                sending = false;
+                keepScreenOn(false);
+                if (!receiving) IKShareService.stop(this);
                 eng.saveRecord(now() + " 发送给 " + target.name + " · 成功 " + okc + "/" + queue.size());
                 synchronized (picked) { picked.clear(); }
                 refreshPick();
@@ -1497,6 +1535,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
         eng.allowReceive = true;
         eng.newCode();
         eng.start(this);
+        // 接收也挂前台服务：锁屏、切后台时别人照样能推进来
+        IKShareService.start(this, "正在接收 · 配对码 " + eng.code, -1);
         // 接收不属于「发送一批」，把发送侧的总进度行清掉，免得接收进度串到那一行
         qTotal = 0;
         if (etaTxt != null) { etaTxt.setText(""); etaTxt.setVisibility(View.GONE); }
@@ -1513,6 +1553,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
     private void restoreReceivingUi() {
         if (recvSwitch == null) return;
         receiving = true;
+        if (!IKShareService.isAlive()) IKShareService.start(this, "正在接收 · 配对码 " + eng.code, -1);
         recvSwitch.setText("停止接收");
         codeTxt.setText(eng.code == null ? "------" : eng.code);
         String url = eng.webUrl();
@@ -1526,6 +1567,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
         // v5.5.197：以前只把开关关掉，监听端口一直开着，界面上却写「端口也关了」。
         // 现在真的停服务、真的关端口。
         eng.stop();
+        if (!sending) IKShareService.stop(this);
         recvSwitch.setText("开始接收");
         codeTxt.setText("------");
         urlTxt.setText("已停止，端口也关了");
@@ -1559,7 +1601,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
     private void buildHistPage() {
         pageHist.setPadding(dp(12), 0, dp(12), dp(16));
         pageHist.addView(head("最近 50 次"));
-        pageHist.addView(hint("点一行不会打开文件，只是给你看这阵子都传了什么。"));
+        pageHist.addView(hint("收到的那几行可以点开：装安装包、打开文件。文件被清理了会告诉你。"));
         histList = new LinearLayout(this);
         histList.setOrientation(LinearLayout.VERTICAL);
         pageHist.addView(histList, lp());
@@ -1589,6 +1631,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
             TextView t = new TextView(this);
             // 前 11 个字是 "MM-dd HH:mm"，单独一段灰字，剩下的正文更清楚
             String body = s.length() > 12 ? s.substring(12) : s;
+            int tabAt = body.indexOf('\t');
+            if (tabAt >= 0) body = body.substring(0, tabAt);
             t.setText(body);
             t.setTextSize(12);
             t.setTextColor(Tools.textColor(this));
@@ -1601,6 +1645,17 @@ public class IKShareActivity extends Activity implements IKShare.L {
             tm.setTextSize(10.5f);
             tm.setTextColor(Tools.subTextColor(this));
             row.addView(tm);
+            // v5.5.200：记录里带了文件绝对路径的那几行，点一下就能打开当时那个文件
+            final String path = pathOf(s);
+            if (path != null) {
+                final File pf = new File(path);
+                tm.setText((s.length() > 11 ? s.substring(0, 11) : "") + (pf.isFile() ? "  ›" : ""));
+                row.setOnClickListener(v -> {
+                    if (!pf.isFile()) { toast("这个文件已经被清理了"); return; }
+                    if (ApkWatch.isApk(pf)) ApkWatch.install(this, pf);
+                    else openFile(pf);
+                });
+            }
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
             rlp.setMargins(0, dp(2), 0, dp(2));
             histList.addView(row, rlp);
@@ -1655,6 +1710,65 @@ public class IKShareActivity extends Activity implements IKShare.L {
             toast(now ? "收到 .apk 会直接问你要不要装" : "只落到接收箱，不再弹窗");
         }));
 
+        pageSet.addView(head("传输"));
+        // v5.5.200：接收限速。占满带宽时同 WiFi 的其它设备会卡成幻灯片，现在能自己掐
+        LinearLayout rlRow = new LinearLayout(this);
+        rlRow.setGravity(Gravity.CENTER_VERTICAL);
+        rlRow.setPadding(0, dp(4), 0, dp(2));
+        TextView rlLab = new TextView(this);
+        rlLab.setText("接收限速");
+        rlLab.setTextSize(12);
+        rlLab.setTextColor(Tools.textColor(this));
+        rlRow.addView(rlLab, new LinearLayout.LayoutParams(0, -2, 1f));
+        final int[] speeds = {0, 2, 5, 10, 20};
+        android.widget.HorizontalScrollView rlScroll = new android.widget.HorizontalScrollView(this);
+        rlScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout rlChips = new LinearLayout(this);
+        rlChips.setGravity(Gravity.CENTER_VERTICAL);
+        final TextView[] rlTv = new TextView[speeds.length];
+        int curSpeed = getSharedPreferences("ikshare_pref", MODE_PRIVATE).getInt("recv_limit", 0);
+        for (int i = 0; i < speeds.length; i++) {
+            final int sp = speeds[i];
+            TextView spChip = chip(sp == 0 ? "不限" : sp + " MB/s");
+            spChip.setTextSize(11);
+            rlTv[i] = spChip;
+            applyPill(spChip, curSpeed == sp);
+            spChip.setOnClickListener(v -> {
+                getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit().putInt("recv_limit", sp).apply();
+                eng.recvLimitKB = sp * 1024L;
+                for (int k = 0; k < speeds.length; k++) applyPill(rlTv[k], speeds[k] == sp);
+                toast(sp == 0 ? "不限速" : "接收限在 " + sp + " MB/s 以内");
+            });
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+            if (i > 0) clp.setMargins(dp(6), 0, 0, 0);
+            rlChips.addView(spChip, clp);
+        }
+        rlScroll.addView(rlChips);
+        rlRow.addView(rlScroll);
+        pageSet.addView(rlRow, lp());
+        eng.recvLimitKB = curSpeed * 1024L;
+
+        TextView pStop = statePill(autoStopEnabled());
+        pageSet.addView(setRow("收到文件后自动关接收", "收完立刻关端口，别人再想推就得你重新开", pStop, () -> {
+            boolean now = !autoStopEnabled();
+            getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit()
+                    .putBoolean("auto_stop", now).apply();
+            applyPill(pStop, now);
+            toast(now ? "收到文件后自动停接收、关端口" : "接收一直开着，直到你自己点停止");
+        }));
+        TextView pSha = statePill(!skipShaEnabled());
+        pageSet.addView(setRow("发送前算校验指纹", "关掉能省掉大文件开头十几秒的读盘，代价是不再做传输后校验",
+                pSha, () -> {
+            boolean now = !skipShaEnabled();
+            getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit()
+                    .putBoolean("skip_sha", now).apply();
+            applyPill(pSha, !now);
+            toast(now ? "已关：不再算指纹，传得快一点，但没有传输后校验"
+                    : "已开：传完会对指纹，坏片不会落盘");
+        }));
+        pageSet.addView(hint("传输中会有常驻通知 + WiFi 锁，切后台、锁屏都不会断；"
+                + "传的时候屏幕保持常亮，传完自动放开。"));
+
         // 5.5.192：未完成分片占了多少空间，能看见也能手清
         long[] ps = pendingStat();
         cacheTxt = new TextView(this);
@@ -1680,6 +1794,27 @@ public class IKShareActivity extends Activity implements IKShare.L {
 
         pageSet.addView(bigBtn("打开接收箱", 0xFF12324A, 0xFF67E8F9,
                 v -> startActivity(new Intent(this, RemoteInboxActivity.class))), lp());
+        pageSet.addView(bigBtn("清理接收箱里的安装包", 0xFF12324A, 0xFFF59E0B, v -> {
+            long[] apk = apkStat();
+            if (apk[1] == 0) { toast("接收箱里没有安装包"); return; }
+            new AlertDialog.Builder(this)
+                    .setTitle("清理安装包")
+                    .setMessage("接收箱里有 " + apk[1] + " 个安装包，占 " + RemoteFiles.human(apk[0])
+                            + "。装完的那几个留着没用，清了不影响已装的 App。")
+                    .setPositiveButton("清掉", (d, w) -> {
+                        long freed = 0;
+                        int n = 0;
+                        for (File f : eng.received()) {
+                            if (f.isFile() && f.getName().toLowerCase(java.util.Locale.US).endsWith(".apk")) {
+                                long len = f.length();
+                                if (f.delete()) { freed += len; n++; }
+                            }
+                        }
+                        refreshRecvList();
+                        toast("清掉 " + n + " 个，释放 " + RemoteFiles.human(freed));
+                    })
+                    .setNegativeButton("取消", null).show();
+        }), lp());
         pageSet.addView(bigBtn("清空接收记录", 0xFF12324A, 0xFFF59E0B, v -> {
             try {
                 new File(getExternalFilesDir("ikshare"), "history.txt").delete();
@@ -1700,6 +1835,11 @@ public class IKShareActivity extends Activity implements IKShare.L {
     @Override public void progress(String name, long done, long total, double mb) {
         if (progTxt == null) return;
         int pct = total > 0 ? (int) (done * 100 / total) : 0;
+        if (sending) {
+            if (speedV != null) speedV.push(mb);
+            IKShareService.tick(this, name + " · " + pct + "% · " + RemoteFiles.human(done)
+                    + "/" + RemoteFiles.human(total), pct);
+        }
         progBar.setProgress(pct);
         if (pctBig != null) pctBig.setText(pct + "%");
         if (ratePill != null) {
@@ -1757,6 +1897,11 @@ public class IKShareActivity extends Activity implements IKShare.L {
         }
         if (ok && receiving) {
             notifyDone("IK 快传 · 收到 " + name, msg);
+            if (autoStopEnabled()) {
+                toast("收到文件，按设置自动关接收");
+                new android.os.Handler(android.os.Looper.getMainLooper())
+                        .postDelayed(this::stopReceive, 1200);
+            }
             // 5.5.191：收到的是安装包就问一句，用户不用自己翻接收箱
             try {
                 if (f != null && autoApkEnabled() && ApkWatch.isApk(f)) {
@@ -1765,7 +1910,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
             } catch (Throwable ignored) {}
         }
         if (ok) {
-            eng.saveRecord(now() + " " + msg + " · " + name);
+            if (f != null && f.isFile()) eng.saveRecordFile(now() + " " + msg + " · " + name, f);
+            else eng.saveRecord(now() + " " + msg + " · " + name);
             refreshRecvList();
             refreshPending();
             loadHistory();
@@ -1791,6 +1937,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
         try { p2p.release(); } catch (Throwable ignored) {}
         try { ioq.shutdownNow(); } catch (Throwable ignored) {}
         if (!receiving) eng.stop();
+        if (!receiving && !sending) IKShareService.stop(this);
+        keepScreenOn(false);
     }
 
     private long totalBytes(List<File> fs) {
@@ -1799,6 +1947,22 @@ public class IKShareActivity extends Activity implements IKShare.L {
         synchronized (fs) { snap = new ArrayList<>(fs); }
         for (File f : snap) if (f != null) t += Math.max(0, f.length());
         return t;
+    }
+
+    /** 记录行里 \t 后面那段就是文件绝对路径；没有就返回 null（老记录、发送记录） */
+    private static String pathOf(String s) {
+        int i = s.indexOf('\t');
+        if (i < 0 || i + 1 >= s.length()) return null;
+        String p = s.substring(i + 1).trim();
+        return p.startsWith("/") ? p : null;
+    }
+
+    /** 传输时保持屏幕常亮，收尾一定清掉（否则会一直亮着耗电） */
+    private void keepScreenOn(boolean on) {
+        try {
+            if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } catch (Throwable ignored) {}
     }
 
     /** 把毫秒数说成人话：剩 45 秒 / 剩 3 分 20 秒 / 剩 1 小时 5 分 */
@@ -1813,6 +1977,21 @@ public class IKShareActivity extends Activity implements IKShare.L {
         return "剩 " + h + " 小时 " + (m % 60) + " 分";
     }
 
+    /** 接收箱里的安装包占多少字节、几个 */
+    private long[] apkStat() {
+        long bytes = 0;
+        int n = 0;
+        try {
+            for (File f : eng.received()) {
+                if (f.isFile() && f.getName().toLowerCase(Locale.US).endsWith(".apk")) {
+                    bytes += f.length();
+                    n++;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return new long[]{bytes, n};
+    }
+
     /** 未完成分片当前占了多少字节、几份 */
     private long[] pendingStat() {
         long bytes = 0;
@@ -1821,6 +2000,14 @@ public class IKShareActivity extends Activity implements IKShare.L {
             for (IKShare.Pending p : eng.pending()) { bytes += p.got; n++; }
         } catch (Throwable ignored) {}
         return new long[]{bytes, n};
+    }
+
+    private boolean autoStopEnabled() {
+        return getSharedPreferences("ikshare_pref", MODE_PRIVATE).getBoolean("auto_stop", false);
+    }
+
+    private boolean skipShaEnabled() {
+        return getSharedPreferences("ikshare_pref", MODE_PRIVATE).getBoolean("skip_sha", false);
     }
 
     private boolean autoApkEnabled() {

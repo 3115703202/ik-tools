@@ -155,6 +155,21 @@ public class IKShare {
         }
         running.set(true);
         purgeParts();
+        // v5.5.200：recvBytes 以前只在落盘成功时 remove，中断/失败的 id 永远留着。
+        // 起一个 5 分钟一轮的清道夫，按「还有没有 .part」把死条目扫掉，别让内存慢慢涨。
+        pool.execute(() -> {
+            while (running.get()) {
+                try { Thread.sleep(5 * 60 * 1000L); } catch (Throwable ignored) {}
+                if (!running.get()) break;
+                try {
+                    if (recvBytes.size() > 256) { recvBytes.clear(); continue; }
+                    File d = partsDir();
+                    for (String k : new ArrayList<>(recvBytes.keySet())) {
+                        if (!new File(d, k + ".part").isFile()) recvBytes.remove(k);
+                    }
+                } catch (Throwable ignored) {}
+            }
+        });
         pool.execute(() -> {
             try {
                 server = new ServerSocket(PORT);
@@ -456,14 +471,32 @@ public class IKShare {
             String pathOnly = path.contains("?") ? path.substring(0, path.indexOf('?')) : path;
             String query = path.contains("?") ? path.substring(path.indexOf('?') + 1) : "";
 
-            if (pathOnly.equals("/") || pathOnly.startsWith("/s/")) {
-                // 网页端：/s/<token> 校验 token，/ 直接给也能用但提示
-                String tk = pathOnly.startsWith("/s/") ? pathOnly.substring(3) : "";
-                if (!tk.isEmpty() && !tk.equals(token)) {
+            if (pathOnly.startsWith("/s/")) {
+                // 网页端正式入口：/s/<token> 校验 token
+                String tk = pathOnly.substring(3);
+                if (!tk.equals(token)) {
                     send(out, 403, "text/html; charset=utf-8", pageErr("会话已失效，让对方重新出码").getBytes("UTF-8"));
                     return;
                 }
                 send(out, 200, "text/html; charset=utf-8", pageMain().getBytes("UTF-8"));
+                return;
+            }
+            if (pathOnly.equals("/")) {
+                // v5.5.200：以前根路径直接把带配对码的页面发出去，同一 WiFi 谁打开
+                // http://ip:端口/ 都能拿到码，再调 /list /d 把接收箱拖走——197 加的配对码校验等于白加。
+                // 现在根路径只给一个「输配对码」的空页，码对不上什么都不返回。
+                String q = param(query, "code");
+                if (q != null && q.equals(code)) {
+                    send(out, 200, "text/html; charset=utf-8", pageMain().getBytes("UTF-8"));
+                    return;
+                }
+                send(out, 200, "text/html; charset=utf-8", pageAsk().getBytes("UTF-8"));
+                return;
+            }
+            if (pathOnly.equals("/g")) {
+                // 输码换正式链接（只回一个本机相对路径，不回 token 以外的任何东西）
+                if (!codeOK(query)) { send(out, 403, "text/plain; charset=utf-8", "bad code".getBytes("UTF-8")); return; }
+                send(out, 200, "text/plain; charset=utf-8", ("/s/" + token).getBytes("UTF-8"));
                 return;
             }
             if (pathOnly.equals("/i")) {
@@ -521,6 +554,24 @@ public class IKShare {
                 File meta = new File(partsDir(), id + ".meta");
 
                 if ("stat".equals(act)) {
+                    // v5.5.200：只回 offset 不算数。同名不同内容（改过的文件、换过的照片）
+                    // 会被当成「这片已经收了」直接跳过，等 finish 校验不符才报 409，整份白传。
+                    // 现在先比 size + 指纹，对不上就把旧分片清掉，让对方从头传。
+                    long qSize = parseLong(param(query, "size"), -1);
+                    String qSha = param(query, "sha");
+                    if (meta.isFile()) {
+                        String[] mm = metaRead(meta);
+                        long mSize = (mm == null || mm.length < 2) ? -1 : parseLong(mm[1], -1);
+                        String mSha = (mm == null || mm.length < 3) ? "" : mm[2].trim();
+                        boolean sameSize = qSize <= 0 || mSize <= 0 || qSize == mSize;
+                        boolean sameSha = qSha == null || qSha.isEmpty() || mSha.isEmpty()
+                                || qSha.equalsIgnoreCase(mSha);
+                        if (!sameSize || !sameSha) {
+                            part.delete();
+                            meta.delete();
+                            recvBytes.remove(id);
+                        }
+                    }
                     List<String> offs = metaOffsets(meta);
                     StringBuilder sb = new StringBuilder("OK ").append(offs.size());
                     if (!offs.isEmpty()) {
@@ -546,6 +597,8 @@ public class IKShare {
                     if (!meta.isFile()) metaWrite(meta, nm + "\t" + size + "\t" + (sha == null ? "" : sha));
                     java.io.RandomAccessFile raf = new java.io.RandomAccessFile(part, "rw");
                     long written = 0;
+                    long paceT0 = System.currentTimeMillis();
+                    long limitHere = recvLimitKB;
                     try {
                         raf.seek(off);
                         byte[] buf = new byte[64 * 1024];
@@ -556,6 +609,7 @@ public class IKShare {
                             raf.write(buf, 0, n);
                             left -= n;
                             written += n;
+                            pace(written, paceT0, limitHere);
                         }
                     } finally {
                         try { raf.close(); } catch (Throwable ignored) {}
@@ -661,10 +715,13 @@ public class IKShare {
                 byte[] buf = new byte[64 * 1024];
                 final int flen = len;
                 long done = 0;
+                long paceT0 = System.currentTimeMillis();
+                long limitHere = recvLimitKB;
                 int n;
                 while ((n = in.read(buf)) > 0) {
                     fo.write(buf, 0, n);
                     done += n;
+                    pace(done, paceT0, limitHere);
                     if (l != null && done % (256 * 1024) < buf.length) {
                         final long fd = done;
                         final String fn = dst.getName();
@@ -736,11 +793,51 @@ public class IKShare {
     private String pageErr(String msg) {
         return "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>"
                 + "<body style='background:#0b1220;color:#e5eefb;font:16px/1.6 -apple-system,sans-serif;padding:40px'>"
-                + "<h2 style='color:#22d3ee'>IK 快传</h2><p>" + msg + "</p></body>";
+                + "<h2 style='color:#22d3ee'>IK 快传</h2><p>" + escHtml(msg) + "</p></body>";
+    }
+
+    /** v5.5.200：根路径只给这张「输配对码」的空页，页面里不带任何码、不带 token */
+    private String pageAsk() {
+        String nm = escHtml(myName);
+        return "<!doctype html><html><head><meta charset=utf-8>"
+                + "<meta name=viewport content='width=device-width,initial-scale=1,viewport-fit=cover'>"
+                + "<title>IK 快传</title><style>"
+                + "body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;"
+                + "background:radial-gradient(120% 80% at 50% 0%,#14233c 0%,#070b14 60%);color:#e8f1ff;"
+                + "font:15px/1.6 -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;padding:24px}"
+                + ".box{width:100%;max-width:340px;background:rgba(255,255,255,.055);border:1px solid rgba(120,200,255,.18);"
+                + "border-radius:20px;padding:22px;backdrop-filter:blur(14px)}"
+                + "h1{font-size:18px;margin:0 0 4px}"
+                + ".s{color:#8aa4c4;font-size:12.5px;margin-bottom:16px}"
+                + "input{width:100%;box-sizing:border-box;background:rgba(0,0,0,.35);border:1px solid rgba(120,200,255,.22);"
+                + "border-radius:13px;padding:13px 14px;color:#fff;font-size:20px;letter-spacing:6px;text-align:center}"
+                + "button{width:100%;margin-top:12px;appearance:none;border:0;border-radius:13px;padding:13px;"
+                + "font-size:15px;font-weight:600;color:#04121c;background:linear-gradient(135deg,#67e8f9,#22d3ee)}"
+                + ".e{color:#fca5a5;font-size:12.5px;margin-top:10px;min-height:18px}"
+                + "</style></head><body><div class=box>"
+                + "<h1>" + nm + " 的接收箱</h1>"
+                + "<div class=s>输入手机「接收」页上那 6 位配对码</div>"
+                + "<input id=c inputmode=numeric maxlength=6 autocomplete=off placeholder='······'>"
+                + "<button onclick=g()>进入</button><div class=e id=e></div>"
+                + "<div class=s style='margin:14px 0 0'>码不对打不开，本页不含任何会话信息。</div></div>"
+                + "<script>function g(){var v=document.getElementById('c').value.trim();"
+                + "fetch('/g?code='+encodeURIComponent(v)).then(function(r){"
+                + "if(r.ok)return r.text();throw 0}).then(function(t){"
+                + "if(t.indexOf('/s/')===0)location.href=t;else document.getElementById('e').textContent='码不对';"
+                + "}).catch(function(){document.getElementById('e').textContent='码不对，或对方已停止接收'})}"
+                + "document.getElementById('c').addEventListener('keydown',function(e){if(e.key==='Enter')g()})"
+                + "</script></body></html>";
+    }
+
+    /** HTML 转义（网页端拼字符串用；esc() 是 JSON 转义，不能顶替这个） */
+    private static String escHtml(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;").replace("'", "&#39;");
     }
 
     private String pageMain() {
-        String nm = myName.replace("'", "");
+        String nm = escHtml(myName);
         return "<!doctype html><html><head><meta charset=utf-8>"
  + "<meta name=viewport content='width=device-width,initial-scale=1,viewport-fit=cover'>"
  + "<title>IK 快传 · " + nm + "</title><style>"
@@ -783,6 +880,10 @@ public class IKShare {
  + "['dragleave','drop'].forEach(function(e){d.addEventListener(e,function(ev){ev.preventDefault();d.classList.remove('on')})});"
  + "d.addEventListener('drop',function(ev){add(ev.dataTransfer.files)});"
  + "function human(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';"
+ + "function h(s){return String(s).replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]})}"
+ + "function etaTxt(sec){if(!(sec>0)||!isFinite(sec))return '';sec=Math.round(sec);"
+ + "if(sec<60)return sec+' 秒';var m=Math.floor(sec/60),s2=sec%60;if(m<60)return m+' 分'+(s2?' '+s2+' 秒':'');"
+ + "var hh=Math.floor(m/60);return hh+' 小时 '+(m%60)+' 分'}"
  + "if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'}"
  + "function add(fl){for(var i=0;i<fl.length;i++)files.push(fl[i]);render()}"
  + "function render(){var h='';for(var i=0;i<files.length;i++){h+='<div class=row><span class=nm>'+files[i].name+'</span><span class=sz>'+human(files[i].size)+'</span></div>'}"
@@ -813,7 +914,8 @@ public class IKShare {
  + "var nw=Date.now();if(sp>0&&nw-lastAdj>1500){"
  + "if(sp<0.8)LN=1;else if(sp<1.6&&LN>2)LN=2;else if(sp>9&&LN<6)LN=6;else if(sp>5&&LN<4)LN=4;"
  + "lastAdj=nw}"
- + "$('ust').textContent=file.name+'  '+pct+'%  '+human(sent)+'/'+human(total)+'  '+sp.toFixed(1)+' MB/s  '+LN+' 路'}"
+ + "var eta=sp>0.05?'  剩'+etaTxt((total-sent)/1048576/sp):'';"
+ + "$('ust').textContent=file.name+'  '+pct+'%  '+human(sent)+'/'+human(total)+'  '+sp.toFixed(1)+' MB/s  '+LN+' 路'+eta}"
  + "function fin(){if(finished)return;finished=true;"
  + "getT('/c?act=finish&id='+id+'&code='+encodeURIComponent(CODE),function(r){"
  + "if(r&&r.indexOf('ok')===0){$('ust').textContent='已送达：'+file.name;onDone(true)}"
@@ -838,13 +940,23 @@ public class IKShare {
  + "x.onerror=function(){$('tst').textContent='网络断了'};x.send(t)};"
  + "function load(){var x=new XMLHttpRequest();x.open('GET','/list?code='+encodeURIComponent(CODE));x.onload=function(){"
  + "try{var a=JSON.parse(x.responseText);if(!a.length){$('list').innerHTML='<div class=st>还没有文件</div>';return}"
- + "var h='';for(var i=0;i<a.length;i++){h+='<div class=row><a class=nm href=\"'+a[i].u+'\">'+a[i].n+'</a><span class=sz>'+human(a[i].s)+'</span></div>'}"
- + "$('list').innerHTML=h}catch(e){}};x.send()}"
+ + "var t='';for(var i=0;i<a.length;i++){t+='<div class=row><a class=nm href=\"'+h(a[i].u)+'\">'+h(a[i].n)+'</a><span class=sz>'+human(a[i].s)+'</span></div>'}"
+ + "$('list').innerHTML=t}catch(e){}};x.send()}"
  + "load();setInterval(load,4000);"
  + "</script></body></html>";
     }
 
     // ───────────────────────── 记录 ─────────────────────────
+
+    /** 带文件路径的记录：记录页点一行就能打开当时那个文件（v5.5.200） */
+    public void saveRecordFile(String line, File f) {
+        if (f == null) { saveRecord(line); return; }
+        try {
+            saveRecord(line + "\t" + f.getAbsolutePath());
+        } catch (Throwable t) {
+            saveRecord(line);
+        }
+    }
 
     public void saveRecord(String line) {
         try {
@@ -957,7 +1069,13 @@ public class IKShare {
         return d;
     }
 
-    /** 三天没动过的分片缓存清掉，别让续传目录越堆越大 */
+    /** 接收限速：KB/s，0 = 不限（设置页可切 2/5/10/20 MB/s） */
+    public volatile long recvLimitKB = 0;
+
+    /** 分片缓存总占用上限（5.5.200：以前只按 3 天清，一个 4GB 断点能白占三天） */
+    private static final long PARTS_CAP = 2L * 1024 * 1024 * 1024;
+
+    /** 三天没动过的分片缓存清掉，再按总体积从最老的开始删到上限以内 */
     private void purgeParts() {
         try {
             File d = partsDir();
@@ -966,24 +1084,74 @@ public class IKShare {
             if (fs != null) for (File f : fs) {
                 if (now - f.lastModified() > 3L * 24 * 3600 * 1000) f.delete();
             }
+            fs = d.listFiles();
+            if (fs == null || fs.length == 0) return;
+            long sum = 0;
+            for (File f : fs) sum += Math.max(0, f.length());
+            if (sum <= PARTS_CAP) return;
+            java.util.Arrays.sort(fs, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+            for (File f : fs) {
+                if (sum <= PARTS_CAP) break;
+                long len = Math.max(0, f.length());
+                if (f.delete()) sum -= len;
+            }
         } catch (Throwable ignored) {}
     }
 
+    /** 按限速睡够应睡的时间；limitKB<=0 直接返回 */
+    private static void pace(long doneTotal, long startAt, long limitKB) {
+        if (limitKB <= 0) return;
+        long wantMs = doneTotal * 1000L / (limitKB * 1024L);
+        long realMs = System.currentTimeMillis() - startAt;
+        long sleep = wantMs - realMs;
+        if (sleep > 3 && sleep < 3000) {
+            try { Thread.sleep(sleep); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 指纹计算进度回调（发送端用来显示「正在算校验指纹 45%」） */
+    public interface HP { void onProgress(long done, long total); }
+
     /** 文件 SHA-256（十六进制小写）；算不出来返回 null，调用方退回整文件通道 */
-    public static String sha256(File f) {
+    public static String sha256(File f) { return sha256(f, null, null); }
+
+    /** v5.5.200：带进度与取消的版本。cancel 一旦置位立刻返回 null，调用方按「已停止」收尾。 */
+    public static String sha256(File f, HP hp, java.util.concurrent.atomic.AtomicBoolean cancel) {
+        FileInputStream in = null;
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
-            FileInputStream in = new FileInputStream(f);
+            long total = Math.max(1, f.length());
+            in = new FileInputStream(f);
             byte[] b = new byte[128 * 1024];
+            long done = 0;
             int n;
-            while ((n = in.read(b)) > 0) md.update(b, 0, n);
-            in.close();
+            while ((n = in.read(b)) > 0) {
+                if (cancel != null && cancel.get()) return null;
+                md.update(b, 0, n);
+                done += n;
+                if (hp != null) hp.onProgress(done, total);
+            }
             byte[] dg = md.digest();
             StringBuilder sb = new StringBuilder(64);
             for (byte x : dg) sb.append(String.format(Locale.US, "%02x", x));
             return sb.toString();
         } catch (Throwable t) {
             return null;
+        } finally {
+            try { if (in != null) in.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 短 id 用：字符串的 MD5（十六进制小写，32 位，满足 /c 的 id 校验） */
+    public static String md5Hex(String s) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            byte[] dg = md.digest(s.getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder(32);
+            for (byte x : dg) sb.append(String.format(Locale.US, "%02x", x));
+            return sb.toString();
+        } catch (Throwable t) {
+            return Long.toHexString(System.currentTimeMillis());
         }
     }
 
@@ -1062,12 +1230,41 @@ public class IKShare {
         final String nm = f.getName();
         final long total = f.length();
         try {
-            if (l != null) ui.post(() -> l.log("正在算校验指纹：" + nm));
-            final String sha = sha256(f);
-            if (sha == null) return sendFile(ip, port, f, peerCode, l);
-            final String id = sha.substring(0, 16);
+            // v5.5.200：算指纹会给大文件拖十几秒且没法中断。现在分块回进度、随时能停；
+            // 设置里勾了「跳过指纹」就直接用 文件名+大小+修改时间 的 MD5 当 id，省掉整份读盘。
+            final boolean skipSha = ctx.getSharedPreferences("ikshare_pref", android.content.Context.MODE_PRIVATE)
+                    .getBoolean("skip_sha", false);
+            String sha;
+            if (skipSha) {
+                sha = "";
+                if (l != null) ui.post(() -> l.log("跳过指纹（快传模式）：" + nm));
+            } else {
+                if (l != null) ui.post(() -> l.log("正在算校验指纹：" + nm));
+                final long[] posted = {-1};
+                sha = sha256(f, (d, t) -> {
+                    if (sendCancel.get()) return;
+                    int pc = t > 0 ? (int) (d * 100 / t) : 0;
+                    // 每 5% 或每隔 64MB 报一次，别把主线程刷满
+                    if (pc >= posted[0] + 5 || d == t) {
+                        posted[0] = pc;
+                        if (l != null) ui.post(() -> l.log("正在算校验指纹 " + pc + "%：" + nm));
+                    }
+                }, sendCancel);
+                if (sha == null) {
+                    if (sendCancel.get()) {
+                        if (l != null) ui.post(() -> l.done(nm, f, false, "已停止（指纹计算阶段）"));
+                        return false;
+                    }
+                    return sendFile(ip, port, f, peerCode, l);
+                }
+            }
+            final String id = sha.isEmpty()
+                    ? md5Hex(nm + "|" + total + "|" + f.lastModified())      // 无指纹模式：内容可变但 id 稳定
+                    : sha.substring(0, 16);
+            final String shaOut = sha;
 
-            String st = httpGet(ip, port, "/c?act=stat&id=" + id + "&code=" + peerCode + "&size=" + total);
+            String st = httpGet(ip, port, "/c?act=stat&id=" + id + "&code=" + peerCode + "&size=" + total
+                    + "&sha=" + shaOut);
             if (st == null || !st.startsWith("OK")) {
                 // 旧版对端，退回整文件通道
                 return sendFile(ip, port, f, peerCode, l);
@@ -1173,7 +1370,7 @@ public class IKShare {
                                 if (attempt > 0) {
                                     try { Thread.sleep(attempt == 1 ? 400 : 1200); } catch (Throwable ignored) {}
                                 }
-                                okc = postChunk(fip, fport, f, off, here, total, id, nm, sha, fcode);
+                                okc = postChunk(fip, fport, f, off, here, total, id, nm, shaOut, fcode);
                             }
                             if (!okc) {
                                 failed.add(off);
@@ -1201,7 +1398,7 @@ public class IKShare {
                     boolean okc2 = false;
                     for (int a = 0; a < 3 && !okc2 && !sendCancel.get(); a++) {
                         try { Thread.sleep(300); } catch (Throwable ignored) {}
-                        okc2 = postChunk(fip, fport, f, o, here2, total, id, nm, sha, fcode);
+                        okc2 = postChunk(fip, fport, f, o, here2, total, id, nm, shaOut, fcode);
                     }
                     if (okc2) sent.addAndGet(here2); else failed.add(o);
                 }

@@ -479,6 +479,9 @@
                 <data android:scheme="ikshare" />
             </intent-filter>
         </activity>
+        <!-- 5.5.200 传输保活：前台服务 + CPU/WiFi 锁，切后台、锁屏都不再断 -->
+        <service android:name=".IKShareService" android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <!-- 5.5.188 下拉磁贴：状态栏快速设置里的 IK 快传开关，点一下落到接收页 -->
         <service android:name=".IKShareTile" android:exported="true"
             android:icon="@drawable/ic_tile_ikshare"
