@@ -15,4 +15,6 @@
     <string name="sc_downloads_long">下载中心 · 正在下与已完成</string>
     <string name="sc_shortcuts_short">快捷方式</string>
     <string name="sc_shortcuts_long">快捷方式管理</string>
+    <string name="sc_ikshare_short">IK 快传</string>
+    <string name="sc_ikshare_long">IK 快传 · 发给附近的人</string>
 </resources>

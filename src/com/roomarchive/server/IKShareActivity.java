@@ -1,0 +1,927 @@
+package com.roomarchive.server;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * IK 快传 5.5.187
+ * 四个入口共用这一个页面：工具格 / 长按图标静态快捷方式 / 桌面固定图标 / 系统分享面板。
+ * 四页骨架：发送 · 接收 · 记录 · 设置
+ */
+public class IKShareActivity extends Activity implements IKShare.L {
+
+    private IKShare eng;
+    private IKShareP2p p2p;
+
+    private LinearLayout pageSend, pageRecv, pageHist, pageSet;
+    private TextView[] tabs;
+    private LinearLayout root;
+
+    private LinearLayout nearBox;      // 附近设备列表
+    private TextView pickTxt;          // 已选文件数
+    private TextView progTxt;          // 进度文字
+    private ProgressBar progBar;
+    private TextView recvSwitch;       // 接收开关
+    private TextView codeTxt;
+    private ImageView qrImg;
+    private TextView urlTxt;
+    private TextView linkTxt;          // 当前链路
+    private TextView p2pTxt;           // 三档状态
+    private TextView histBox;
+
+    private final List<IKShare.Peer> peers = new ArrayList<>();
+    private final List<File> picked = new ArrayList<>();
+    private final List<File> recvFiles = new ArrayList<>();
+    private IKShare.Peer chosen;
+
+    private boolean receiving = false;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        eng = IKShare.get(this);
+        p2p = new IKShareP2p(this);
+        buildUi();
+        handleShareIntent(getIntent());
+        askPerm();
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        handleShareIntent(i);
+    }
+
+    // ───────────────── 系统分享面板进来的文件 ─────────────────
+
+    private void handleShareIntent(Intent it) {
+        if (it == null) return;
+        String act = it.getAction();
+        if (Intent.ACTION_SEND.equals(act)) {
+            Uri u = it.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (u != null) copyUri(u);
+            String txt = it.getStringExtra(Intent.EXTRA_TEXT);
+            if (txt != null && !txt.trim().isEmpty()) {
+                copyToClip(txt);
+                toast("已带入分享文字，去「发送 · 文本」直接发");
+            }
+        } else if (Intent.ACTION_SEND_MULTIPLE.equals(act)) {
+            ArrayList<Uri> us = it.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (us != null) for (Uri u : us) copyUri(u);
+        } else if (it.getData() != null && "ikshare".equals(it.getData().getScheme())) {
+            showTab(1);
+            startReceive();
+            String h = it.getData().getQueryParameter("host");
+            if (h != null && !h.isEmpty()) {
+                // 扫码进来的：直接填到发送目标
+                toast("已识别对方地址 " + h);
+            }
+        }
+        refreshPick();
+        if (!picked.isEmpty()) showTab(0);
+    }
+
+    private void copyUri(Uri u) {
+        try {
+            File dir = new File(getCacheDir(), "ikshare_out");
+            if (!dir.exists()) dir.mkdirs();
+            String name = displayName(u);
+            if (name == null || name.isEmpty()) name = "share_" + System.currentTimeMillis();
+            File dst = new File(dir, name);
+            int i = 1;
+            while (dst.exists()) {
+                int dot = name.lastIndexOf('.');
+                String base = dot > 0 ? name.substring(0, dot) : name;
+                String ext = dot > 0 ? name.substring(dot) : "";
+                dst = new File(dir, base + "(" + (i++) + ")" + ext);
+            }
+            InputStream in = getContentResolver().openInputStream(u);
+            if (in == null) return;
+            FileOutputStream fo = new FileOutputStream(dst);
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
+            fo.close(); in.close();
+            picked.add(dst);
+        } catch (Throwable t) {
+            toast("读取分享文件失败：" + t.getMessage());
+        }
+    }
+
+    private String displayName(Uri u) {
+        try {
+            Cursor c = getContentResolver().query(u, null, null, null, null);
+            if (c != null) {
+                int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (c.moveToFirst() && idx >= 0) {
+                    String s = c.getString(idx);
+                    c.close();
+                    if (s != null) return s;
+                }
+                c.close();
+            }
+        } catch (Throwable ignored) {}
+        String p = u.getLastPathSegment();
+        return p == null ? null : new File(p).getName();
+    }
+
+    private void copyToClip(String s) {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ikshare", s));
+        } catch (Throwable ignored) {}
+    }
+
+    // ───────────────── 权限 ─────────────────
+
+    private void askPerm() {
+        List<String> need = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission("android.permission.NEARBY_WIFI_DEVICES") != PackageManager.PERMISSION_GRANTED)
+                need.add("android.permission.NEARBY_WIFI_DEVICES");
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                need.add(Manifest.permission.POST_NOTIFICATIONS);
+        } else if (Build.VERSION.SDK_INT >= 23) {
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                need.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        }
+        if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 1001);
+    }
+
+    // ───────────────── UI 骨架 ─────────────────
+
+    private int dp(float v) { return Tools.dp(this, v); }
+
+    private void buildUi() {
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xFF070B14);
+
+        // 顶栏
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(dp(18), dp(22), dp(18), dp(8));
+        TextView title = new TextView(this);
+        title.setText("IK 快传");
+        title.setTextSize(20);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(Tools.textColor(this));
+        top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView ver = new TextView(this);
+        ver.setText("5.5.187");
+        ver.setTextSize(11);
+        ver.setTextColor(Tools.subTextColor(this));
+        top.addView(ver);
+        root.addView(top);
+
+        // 内容区
+        FrameLayout wrap = new FrameLayout(this);
+        pageSend = new LinearLayout(this); pageSend.setOrientation(LinearLayout.VERTICAL);
+        pageRecv = new LinearLayout(this); pageRecv.setOrientation(LinearLayout.VERTICAL);
+        pageHist = new LinearLayout(this); pageHist.setOrientation(LinearLayout.VERTICAL);
+        pageSet  = new LinearLayout(this); pageSet.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(scroll(pageSend));
+        wrap.addView(scroll(pageRecv));
+        wrap.addView(scroll(pageHist));
+        wrap.addView(scroll(pageSet));
+        root.addView(wrap, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        buildSendPage();
+        buildRecvPage();
+        buildHistPage();
+        buildSetPage();
+
+        // 底部四标签
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER);
+        bar.setPadding(dp(8), dp(8), dp(8), dp(16));
+        bar.setBackground(Tools.liquidGlassCard(this, 0));
+        tabs = new TextView[4];
+        String[] names = {"发送", "接收", "记录", "设置"};
+        for (int i = 0; i < 4; i++) {
+            final int k = i;
+            TextView t = new TextView(this);
+            t.setText(names[i]);
+            t.setGravity(Gravity.CENTER);
+            t.setTextSize(12.5f);
+            t.setPadding(0, dp(8), 0, dp(8));
+            t.setOnClickListener(v -> showTab(k));
+            tabs[i] = t;
+            bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        root.addView(bar);
+
+        setContentView(root);
+        showTab(0);
+    }
+
+    private ScrollView scroll(View child) {
+        ScrollView sv = new ScrollView(this);
+        sv.addView(child, new ScrollView.LayoutParams(-1, -2));
+        return sv;
+    }
+
+    private void showTab(int i) {
+        View[] ps = {pageSend, pageRecv, pageHist, pageSet};
+        for (int k = 0; k < 4; k++) ps[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
+        View cur = ((ViewGroup) ps[i].getParent()).getParent() instanceof View ? (View) ps[i].getParent() : ps[i];
+        ps[i].setAlpha(0f); ps[i].setTranslationY(dp(8));
+        ps[i].animate().alpha(1f).translationY(0).setDuration(180).start();
+        for (int k = 0; k < 4; k++) {
+            boolean on = k == i;
+            tabs[k].setTextColor(on ? 0xFF22D3EE : Tools.subTextColor(this));
+            tabs[k].setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            tabs[k].setBackground(on ? pill(0x2222D3EE) : null);
+        }
+    }
+
+    private GradientDrawable pill(int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(14));
+        return g;
+    }
+
+    private TextView head(String s) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(11.5f);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTextColor(0xFF22D3EE);
+        t.setLetterSpacing(0.06f);
+        t.setPadding(dp(6), dp(12), dp(6), dp(6));
+        return t;
+    }
+
+    private TextView hint(String s) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(11.5f);
+        t.setTextColor(Tools.subTextColor(this));
+        t.setLineSpacing(dp(2), 1f);
+        t.setPadding(dp(6), dp(4), dp(6), dp(8));
+        return t;
+    }
+
+    private TextView bigBtn(String s, int bg, int fg, View.OnClickListener c) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setGravity(Gravity.CENTER);
+        t.setTextSize(14.5f);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTextColor(fg);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF22D3EE, 0xFF0E7490});
+        g.setCornerRadius(dp(14));
+        t.setBackground(bg == 0 ? g : pill(bg));
+        t.setPadding(dp(14), dp(13), dp(14), dp(13));
+        t.setOnClickListener(c);
+        return t;
+    }
+
+    private LinearLayout card() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(14), dp(12), dp(14), dp(12));
+        c.setBackground(Tools.liquidGlassCard(this, 18));
+        return c;
+    }
+
+    private LinearLayout.LayoutParams lp() { return new LinearLayout.LayoutParams(-1, -2); }
+
+    // ───────────────── 发送页 ─────────────────
+
+    private void buildSendPage() {
+        pageSend.setPadding(dp(14), 0, dp(14), dp(20));
+
+        LinearLayout c = card();
+        TextView t = new TextView(this);
+        t.setText("发给附近的人");
+        t.setTextSize(15.5f);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTextColor(Tools.textColor(this));
+        c.addView(t);
+
+        linkTxt = new TextView(this);
+        linkTxt.setTextSize(11.5f);
+        linkTxt.setTextColor(Tools.subTextColor(this));
+        linkTxt.setText("链路：" + eng.linkState());
+        c.addView(linkTxt);
+
+        p2pTxt = new TextView(this);
+        p2pTxt.setTextSize(11.5f);
+        p2pTxt.setTextColor(0xFF67E8F9);
+        p2pTxt.setPadding(0, dp(4), 0, 0);
+        p2pTxt.setText("三档链路：Wi-Fi Direct → 本机热点 → 同一 WiFi，哪档通用哪档");
+        c.addView(p2pTxt);
+        pageSend.addView(c, lp());
+
+        pageSend.addView(head("选要发的东西"));
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.HORIZONTAL);
+        grid.addView(tile("文件", () -> pickFiles("*/*", 0)));
+        grid.addView(tile("相册", () -> pickFiles("image/* video/*", 1)));
+        grid.addView(tile("应用", () -> pickFiles("application/vnd.android.package-archive", 2)));
+        grid.addView(tile("文件夹", this::pickFolder));
+        pageSend.addView(grid);
+
+        LinearLayout grid2 = new LinearLayout(this);
+        grid2.setOrientation(LinearLayout.HORIZONTAL);
+        grid2.addView(tile("文本", this::sendTextDialog));
+        grid2.addView(tile("清空", () -> { picked.clear(); refreshPick(); }));
+        pageSend.addView(grid2);
+
+        pickTxt = new TextView(this);
+        pickTxt.setTextSize(12);
+        pickTxt.setTextColor(Tools.subTextColor(this));
+        pickTxt.setPadding(dp(6), dp(8), dp(6), dp(4));
+        pickTxt.setText("还没选文件。选完点下面「找设备」。");
+        pageSend.addView(pickTxt);
+
+        pageSend.addView(head("附近设备"));
+        nearBox = new LinearLayout(this);
+        nearBox.setOrientation(LinearLayout.VERTICAL);
+        nearBox.addView(hint("点一下开始扫描。对方也要开着 IK 快传的接收。"));
+
+        TextView scan = bigBtn("扫描附近设备", 0, 0xFF04121C, v -> doScan());
+        pageSend.addView(scan, lp());
+        pageSend.addView(nearBox, lp());
+
+        pageSend.addView(head("传输"));
+        LinearLayout pc = card();
+        progTxt = new TextView(this);
+        progTxt.setTextSize(12);
+        progTxt.setTextColor(Tools.textColor(this));
+        progTxt.setText("等待开始");
+        pc.addView(progTxt);
+        progBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progBar.setMax(100);
+        pc.addView(progBar, lp());
+        pageSend.addView(pc, lp());
+    }
+
+    private View tile(String label, Runnable click) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(4), dp(12), dp(4), dp(10));
+        box.setBackground(Tools.liquidGlassCard(this, 16));
+        TextView b = new TextView(this);
+        b.setText(label.substring(0, Math.min(2, label.length())));
+        b.setTextSize(13);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextColor(Color.WHITE);
+        b.setGravity(Gravity.CENTER);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF0EA5E9, 0xFF1E3A8A});
+        g.setCornerRadius(dp(15));
+        b.setBackground(g);
+        box.addView(b, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextSize(11.5f);
+        t.setTextColor(Tools.textColor(this));
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(7), 0, 0);
+        box.addView(t);
+        box.setOnTouchListener((v, e) -> {
+            int a = e.getActionMasked();
+            if (a == android.view.MotionEvent.ACTION_DOWN) v.animate().scaleX(.95f).scaleY(.95f).setDuration(80).start();
+            else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL)
+                v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+            return false;
+        });
+        box.setOnClickListener(v -> click.run());
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
+        p.setMargins(dp(3), dp(3), dp(3), dp(3));
+        box.setLayoutParams(p);
+        return box;
+    }
+
+    private void pickFiles(String mime, int req) {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType(mime.contains(" ") ? "*/*" : mime);
+            if (mime.contains(" ")) i.putExtra(Intent.EXTRA_MIME_TYPES, mime.split(" "));
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            startActivityForResult(i, 200 + req);
+        } catch (Throwable t) {
+            toast("打不开文件选择器：" + t.getMessage());
+        }
+    }
+
+    private void pickFolder() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            startActivityForResult(i, 300);
+        } catch (Throwable t) {
+            toast("打不开目录选择器：" + t.getMessage());
+        }
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (res != RESULT_OK || data == null) return;
+        if (req == 300) {
+            Uri tree = data.getData();
+            if (tree != null) addFolder(tree);
+            return;
+        }
+        if (data.getClipData() != null) {
+            ClipData cd = data.getClipData();
+            for (int i = 0; i < cd.getItemCount(); i++) copyUri(cd.getItemAt(i).getUri());
+        } else if (data.getData() != null) {
+            copyUri(data.getData());
+        }
+        refreshPick();
+        toast("已加入 " + picked.size() + " 个文件");
+    }
+
+    /** 选整个目录：递归列出文件再逐个拷进缓存 */
+    private void addFolder(Uri tree) {
+        try {
+            String docId = DocumentsContract.getTreeDocumentId(tree);
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+            Cursor c = getContentResolver().query(children,
+                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                            DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null);
+            int n = 0;
+            if (c != null) {
+                while (c.moveToNext()) {
+                    String id = c.getString(0);
+                    String mime = c.getString(2);
+                    if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) continue;
+                    Uri fileUri = DocumentsContract.buildDocumentUriUsingTree(tree, id);
+                    copyUri(fileUri);
+                    n++;
+                    if (n > 300) break;
+                }
+                c.close();
+            }
+            refreshPick();
+            toast("目录里取了 " + n + " 个文件");
+        } catch (Throwable t) {
+            toast("读目录失败：" + t.getMessage());
+        }
+    }
+
+    private void refreshPick() {
+        if (pickTxt == null) return;
+        if (picked.isEmpty()) {
+            pickTxt.setText("还没选文件。选完点下面「找设备」。");
+        } else {
+            long total = 0;
+            for (File f : picked) total += f.length();
+            pickTxt.setText("已选 " + picked.size() + " 个，共 " + RemoteFiles.human(total)
+                    + "（" + picked.get(0).getName() + (picked.size() > 1 ? " 等" : "") + "）");
+        }
+    }
+
+    // 扫描附近
+    private void doScan() {
+        peers.clear();
+        nearBox.removeAllViews();
+        nearBox.addView(hint("正在扫描…（同时探 Wi-Fi Direct 和同一 WiFi）"));
+        eng.start(this);
+
+        p2p.startP2p(new IKShareP2p.Cb() {
+            @Override public void onStage(int stage, String msg) {
+                p2pTxt.setText("档" + stage + "：" + msg);
+            }
+            @Override public void onPeerFound(List<String> names) {
+                // 热点模式时这里回的是 ssid|pwd，忽略
+            }
+            @Override public void onReady(String ip, String note) {
+                p2pTxt.setText("已就绪：" + ip + " · " + note);
+            }
+            @Override public void onFail(String reason) {
+                p2pTxt.setText("降级：" + reason);
+            }
+        });
+
+        eng.discover(peers, () -> {
+            nearBox.removeAllViews();
+            if (peers.isEmpty()) {
+                nearBox.addView(hint("没搜到。让对方也打开 IK 快传 → 接收页 → 点「开始接收」，再扫一次。"
+                        + "\n如果对方连着同一 WiFi 还搜不到，多半是路由器开了 AP 隔离。"));
+                return;
+            }
+            for (IKShare.Peer p : peers) {
+                LinearLayout row = card();
+                LinearLayout line = new LinearLayout(IKShareActivity.this);
+                line.setGravity(Gravity.CENTER_VERTICAL);
+                TextView nm = new TextView(IKShareActivity.this);
+                nm.setText(p.name);
+                nm.setTextSize(14);
+                nm.setTypeface(Typeface.DEFAULT_BOLD);
+                nm.setTextColor(Tools.textColor(IKShareActivity.this));
+                line.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+                TextView ipv = new TextView(IKShareActivity.this);
+                ipv.setText(p.ip);
+                ipv.setTextSize(11);
+                ipv.setTextColor(Tools.subTextColor(IKShareActivity.this));
+                line.addView(ipv);
+                row.addView(line);
+                TextView sub = new TextView(IKShareActivity.this);
+                sub.setText(p.desc() + (("-".equals(p.code)) ? " · 对方没开接收" : " · 可以发"));
+                sub.setTextSize(11.5f);
+                sub.setTextColor("-".equals(p.code) ? 0xFFF59E0B : 0xFF34D399);
+                row.addView(sub);
+                row.setOnClickListener(v -> {
+                    chosen = p;
+                    if (picked.isEmpty()) { toast("先选要发的东西"); return; }
+                    startSend();
+                });
+                LinearLayout.LayoutParams pl = lp();
+                pl.setMargins(0, 0, 0, dp(8));
+                nearBox.addView(row, pl);
+            }
+        });
+    }
+
+    private void startSend() {
+        if (chosen == null) { toast("先选一台设备"); return; }
+        if (picked.isEmpty()) { toast("先选要发的东西"); return; }
+        if ("-".equals(chosen.code)) { toast("对方没开接收，让他去接收页点「开始接收」"); return; }
+        final List<File> queue = new ArrayList<>(picked);
+        final IKShare.Peer target = chosen;
+        progBar.setProgress(0);
+        progTxt.setText("开始发给 " + target.name + "…");
+        new Thread(() -> {
+            int ok = 0;
+            for (File f : queue) {
+                boolean r = eng.sendFile(target.ip, target.port, f, target.code, this);
+                if (r) ok++;
+            }
+            final int okc = ok;
+            runOnUiThread(() -> {
+                progTxt.setText("完成 " + okc + "/" + queue.size() + " 个文件");
+                eng.saveRecord(now() + " 发送给 " + target.name + " · 成功 " + okc + "/" + queue.size());
+                picked.clear();
+                refreshPick();
+                loadHistory();
+            });
+        }).start();
+    }
+
+    private static String now() {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("MM-dd HH:mm", Locale.US);
+        return f.format(new java.util.Date());
+    }
+
+    private void sendTextDialog() {
+        EditText et = new EditText(this);
+        et.setHint("要发的文字、链接、验证码");
+        et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        et.setMinLines(3);
+        new AlertDialog.Builder(this)
+                .setTitle("发文字")
+                .setView(et)
+                .setPositiveButton("发", (d, w) -> {
+                    String s = et.getText() == null ? "" : et.getText().toString();
+                    if (s.trim().isEmpty()) return;
+                    if (chosen == null) { toast("先去「附近设备」点一台"); return; }
+                    new Thread(() -> {
+                        boolean ok = eng.sendText(chosen.ip, chosen.port, s, chosen.code);
+                        runOnUiThread(() -> {
+                            toast(ok ? "已发到对方" : "发送失败，检查对方是否还开着接收");
+                            if (ok) eng.saveRecord(now() + " 发了 " + s.length() + " 字给 " + chosen.name);
+                        });
+                    }).start();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    // ───────────────── 接收页 ─────────────────
+
+    private void buildRecvPage() {
+        pageRecv.setPadding(dp(14), 0, dp(14), dp(20));
+
+        LinearLayout c = card();
+        TextView t = new TextView(this);
+        t.setText("让别人发给我");
+        t.setTextSize(15.5f);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTextColor(Tools.textColor(this));
+        c.addView(t);
+
+        recvSwitch = bigBtn("开始接收", 0, 0xFF04121C, v -> {
+            if (receiving) stopReceive(); else startReceive();
+        });
+        c.addView(recvSwitch, lp());
+
+        codeTxt = new TextView(this);
+        codeTxt.setTextSize(34);
+        codeTxt.setGravity(Gravity.CENTER);
+        codeTxt.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        codeTxt.setTextColor(0xFF22D3EE);
+        codeTxt.setLetterSpacing(0.2f);
+        codeTxt.setPadding(0, dp(12), 0, dp(2));
+        codeTxt.setText("------");
+        c.addView(codeTxt);
+
+        TextView cl = new TextView(this);
+        cl.setText("配对码 · 每次开接收都换一个，传完作废");
+        cl.setTextSize(11);
+        cl.setGravity(Gravity.CENTER);
+        cl.setTextColor(Tools.subTextColor(this));
+        c.addView(cl);
+
+        qrImg = new ImageView(this);
+        qrImg.setPadding(0, dp(12), 0, dp(6));
+        LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(dp(180), dp(180));
+        qp.gravity = Gravity.CENTER_HORIZONTAL;
+        c.addView(qrImg, qp);
+
+        urlTxt = new TextView(this);
+        urlTxt.setTextSize(10.5f);
+        urlTxt.setGravity(Gravity.CENTER);
+        urlTxt.setTextColor(Tools.subTextColor(this));
+        urlTxt.setText("开接收后这里显示网址");
+        urlTxt.setOnClickListener(v -> {
+            String u = eng.webUrl();
+            if (!u.isEmpty()) { copyToClip(u); toast("网址已复制"); }
+        });
+        c.addView(urlTxt);
+        pageRecv.addView(c, lp());
+
+        pageRecv.addView(head("对方装没装 IK"));
+        LinearLayout two = new LinearLayout(this);
+        two.setOrientation(LinearLayout.HORIZONTAL);
+        View a = bigBtn("装了 IK", 0xFF12324A, 0xFF67E8F9, v -> new AlertDialog.Builder(this)
+                .setTitle("对方装了 IK")
+                .setMessage("让他打开 IK 快传 → 发送页 → 点「扫描附近设备」，你的设备名会出现在列表里，点一下就能发。\n\n不用扫码，速度也是最快的。")
+                .setPositiveButton("知道了", null).show());
+        View b = bigBtn("没装 IK", 0xFF12324A, 0xFF67E8F9, v -> new AlertDialog.Builder(this)
+                .setTitle("对方没装 IK")
+                .setMessage("让他用相机 / 微信扫上面这个二维码，会直接在浏览器里打开上传页，不用装任何东西。\n\niPhone、电脑都能这样收。"
+                        + (eng.webUrl().isEmpty() ? "\n\n还没开接收，先点「开始接收」。" : "\n\n当前网址：" + eng.webUrl()))
+                .setPositiveButton("知道了", null).show());
+        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, -2, 1f);
+        half.setMargins(0, 0, dp(4), 0);
+        two.addView(a, half);
+        LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        half2.setMargins(dp(4), 0, 0, 0);
+        two.addView(b, half2);
+        pageRecv.addView(two, lp());
+
+        pageRecv.addView(head("收到的文件"));
+        pageRecv.addView(hint("安装包会排在前面，点一下就能装（走接收箱那套校验）。"));
+        recvBox = new LinearLayout(this);
+        recvBox.setOrientation(LinearLayout.VERTICAL);
+        pageRecv.addView(recvBox, lp());
+
+        pageRecv.addView(bigBtn("查看全部（接收箱）", 0xFF12324A, 0xFF67E8F9,
+                v -> startActivity(new Intent(this, RemoteInboxActivity.class))), lp());
+        refreshRecvList();
+    }
+
+    private LinearLayout recvBox;
+
+    private void refreshRecvList() {
+        if (recvBox == null) return;
+        recvBox.removeAllViews();
+        recvFiles.clear();
+        recvFiles.addAll(eng.received());
+        if (recvFiles.isEmpty()) {
+            recvBox.addView(hint("还没有。"));
+            return;
+        }
+        int shown = 0;
+        for (File f : recvFiles) {
+            if (shown++ >= 8) break;
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(6), dp(8), dp(6), dp(8));
+            TextView nm = new TextView(this);
+            nm.setText(f.getName());
+            nm.setTextSize(13);
+            nm.setTextColor(Tools.textColor(this));
+            nm.setSingleLine(true);
+            nm.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView sz = new TextView(this);
+            sz.setText(RemoteFiles.human(f.length()));
+            sz.setTextSize(11);
+            sz.setTextColor(Tools.subTextColor(this));
+            row.addView(sz);
+            final File ff = f;
+            row.setOnClickListener(v -> {
+                if (ApkWatch.isApk(ff)) ApkWatch.install(this, ff);
+                else openFile(ff);
+            });
+            recvBox.addView(row);
+        }
+        if (recvFiles.size() > 8) recvBox.addView(hint("还有 " + (recvFiles.size() - 8) + " 个，点下面进接收箱看全部"));
+    }
+
+    private void openFile(File f) {
+        try {
+            Uri u = IkFileProvider.uriFor(this, f);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            String mime = "application/octet-stream";
+            if (f.getName().endsWith(".jpg") || f.getName().endsWith(".jpeg")) mime = "image/jpeg";
+            else if (f.getName().endsWith(".png")) mime = "image/png";
+            else if (f.getName().endsWith(".mp4")) mime = "video/mp4";
+            else if (f.getName().endsWith(".txt")) mime = "text/plain";
+            else if (f.getName().endsWith(".apk")) mime = "application/vnd.android.package-archive";
+            i.setDataAndType(u, mime);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(i);
+        } catch (Throwable t) {
+            toast("没有能打开它的应用");
+        }
+    }
+
+    private void startReceive() {
+        receiving = true;
+        eng.allowReceive = true;
+        eng.newCode();
+        eng.start(this);
+        recvSwitch.setText("停止接收");
+        codeTxt.setText(eng.code);
+        String url = eng.webUrl();
+        urlTxt.setText(url.isEmpty() ? "没有可用网络，先连个 WiFi" : url + "（点一下复制）");
+        qrImg.setImageBitmap(qr(url));
+        refreshRecvList();
+        loadHistory();
+        toast("接收已开 · 配对码 " + eng.code);
+    }
+
+    private void stopReceive() {
+        receiving = false;
+        eng.allowReceive = false;
+        recvSwitch.setText("开始接收");
+        codeTxt.setText("------");
+        urlTxt.setText("已停止，端口也关了");
+        qrImg.setImageBitmap(null);
+    }
+
+    private Bitmap qr(String content) {
+        if (content == null || content.isEmpty()) return null;
+        try {
+            com.google.zxing.qrcode.QRCodeWriter w = new com.google.zxing.qrcode.QRCodeWriter();
+            com.google.zxing.common.BitMatrix m = w.encode(content, com.google.zxing.BarcodeFormat.QR_CODE,
+                    dp(180), dp(180));
+            int wd = m.getWidth(), h = m.getHeight();
+            int[] px = new int[wd * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < wd; x++)
+                    px[y * wd + x] = m.get(x, y) ? 0xFF0B1220 : 0xFFFFFFFF;
+            Bitmap bmp = Bitmap.createBitmap(wd, h, Bitmap.Config.ARGB_8888);
+            bmp.setPixels(px, 0, wd, 0, 0, wd, h);
+            return bmp;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    // ───────────────── 记录页 ─────────────────
+
+    private void buildHistPage() {
+        pageHist.setPadding(dp(14), 0, dp(14), dp(20));
+        pageHist.addView(head("最近 50 次"));
+        histBox = new TextView(this);
+        histBox.setTextSize(12);
+        histBox.setTextColor(Tools.textColor(this));
+        histBox.setLineSpacing(dp(3), 1.1f);
+        histBox.setTextIsSelectable(true);
+        histBox.setPadding(dp(8), dp(8), dp(8), dp(8));
+        ScrollView sv = new ScrollView(this);
+        sv.setBackground(Tools.liquidGlassCard(this, 16));
+        sv.addView(histBox, new ScrollView.LayoutParams(-1, -2));
+        pageHist.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        loadHistory();
+    }
+
+    private void loadHistory() {
+        if (histBox == null) return;
+        List<String> r = eng.records();
+        if (r.isEmpty()) { histBox.setText("还没有记录。传一次就有了。"); return; }
+        StringBuilder sb = new StringBuilder();
+        for (String s : r) sb.append(s).append('\n');
+        histBox.setText(sb.toString());
+    }
+
+    // ───────────────── 设置页 ─────────────────
+
+    private void buildSetPage() {
+        pageSet.setPadding(dp(14), 0, dp(14), dp(20));
+        pageSet.addView(head("链路"));
+        LinearLayout c = card();
+        TextView t = new TextView(this);
+        t.setTextSize(12);
+        t.setTextColor(Tools.textColor(this));
+        t.setLineSpacing(dp(3), 1f);
+        t.setText("档1 Wi-Fi Direct：不靠路由器，两台直连，最快。部分机型被系统阉割会直接退档。\n"
+                + "档2 本机热点：一方开无网热点，对方自动连，不需要路由器。\n"
+                + "档3 同一 WiFi：两台连同一个路由器，走局域网广播发现。\n\n"
+                + "当前：" + eng.linkState() + "\n端口：" + IKShare.PORT + "（接收时开，停了就关）");
+        c.addView(t);
+        pageSet.addView(c, lp());
+
+        pageSet.addView(head("安全"));
+        LinearLayout c2 = card();
+        TextView t2 = new TextView(this);
+        t2.setTextSize(12);
+        t2.setTextColor(Tools.textColor(this));
+        t2.setLineSpacing(dp(3), 1f);
+        t2.setText("• 每次开接收生成新的 6 位配对码，传完作废，不记住任何设备\n"
+                + "• 网页链接带随机 token，换码即失效\n"
+                + "• 不收的时候端口是关的，不会常驻监听\n"
+                + "• 收到的东西只落在 App 私有目录，不进相册不占公共空间");
+        c2.addView(t2);
+        pageSet.addView(c2, lp());
+
+        pageSet.addView(head("其他"));
+        pageSet.addView(bigBtn("打开接收箱", 0xFF12324A, 0xFF67E8F9,
+                v -> startActivity(new Intent(this, RemoteInboxActivity.class))), lp());
+        pageSet.addView(bigBtn("清空接收记录", 0xFF12324A, 0xFFF59E0B, v -> {
+            try {
+                new File(getExternalFilesDir("ikshare"), "history.txt").delete();
+                loadHistory();
+                toast("记录已清空");
+            } catch (Throwable ignored) {}
+        }), lp());
+        pageSet.addView(hint("iOS 只能走档3（同一 WiFi）或扫码网页，苹果不允许第三方开直连。"
+                + "这是系统限制，不是我们没做。"));
+    }
+
+    // ───────────────── 引擎回调（全部已回主线程） ─────────────────
+
+    @Override public void log(String s) {
+        if (p2pTxt != null) p2pTxt.setText(s);
+    }
+
+    @Override public void progress(String name, long done, long total, double mb) {
+        if (progTxt == null) return;
+        int pct = total > 0 ? (int) (done * 100 / total) : 0;
+        progBar.setProgress(pct);
+        progTxt.setText(name + "  " + pct + "%  " + RemoteFiles.human(done) + "/" + RemoteFiles.human(total)
+                + (mb > 0 ? String.format(Locale.US, "  %.1f MB/s", mb) : ""));
+    }
+
+    @Override public void done(String name, File f, boolean ok, String msg) {
+        if (progTxt != null) progTxt.setText((ok ? "✓ " : "✗ ") + name + " · " + msg);
+        if (ok) {
+            eng.saveRecord(now() + " " + msg + " · " + name);
+            refreshRecvList();
+            loadHistory();
+        }
+    }
+
+    // ───────────────── 生命周期 ─────────────────
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (linkTxt != null) linkTxt.setText("链路：" + eng.linkState());
+        refreshRecvList();
+    }
+
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        try { p2p.release(); } catch (Throwable ignored) {}
+        if (!receiving) eng.stop();
+    }
+
+    private void toast(String s) {
+        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+    }
+}

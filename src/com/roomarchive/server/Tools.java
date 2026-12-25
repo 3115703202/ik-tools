@@ -182,6 +182,7 @@ public class Tools {
         PINYIN.put("skin", "yingyongwaiguan yywg");
         PINYIN.put("wldbg", "wuxiantiaoshi wxts");
         PINYIN.put("phonectrl", "shoujikongshouji sjksj");
+        PINYIN.put("ikshare", "ikkuanchuan ikkc chuanwenjian fujin");
         PINYIN.put("inbox", "jieshouxiang jsx");
         PINYIN.put("shortcuts", "kuaijiefangshi kjfs");
         PINYIN.put("phonehost", "beikongduan bkd");
@@ -365,6 +366,9 @@ public class Tools {
             new Tool("phonectrl", "手机控手机", "phonectrl", "先选主控/被控 · 投屏触控 · 传文件 · 脚本", 0xFF06B6D4,
                     RemotePickActivity.class, true, SEC_SYS),
             // 5.5.186：接收箱 + 快捷方式管理
+            // 5.5.187 IK 快传
+            new Tool("ikshare", "IK 快传", "ikshare", "发给附近的人 · 不用装对方也能收", 0xFF22D3EE,
+                    IKShareActivity.class, true, SEC_SYS),
             new Tool("inbox", "接收箱", "inbox", "对方拉回的安装包自动认出来 · 一键装本机", 0xFF38BDF8,
                     RemoteInboxActivity.class, true, SEC_SYS),
             new Tool("shortcuts", "快捷方式", "shortcuts", "静态/动态/固定三类盘点 · 一键发到桌面", 0xFF0EA5E9,

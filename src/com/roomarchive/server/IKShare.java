@@ -1,0 +1,676 @@
+package com.roomarchive.server;
+
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
+import android.net.wifi.WifiManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * IK 快传 5.5.187
+ *
+ * 一码双通道：
+ *  - 装了 IK 的对方：在 App 里搜到本机（UDP 广播发现）→ 直接走 POST /u 原生通道
+ *  - 没装 IK 的对方：扫二维码 → 浏览器打开 http://ip:47821/s/<token> → 同一套上传接口
+ *
+ * 三档链路（判定写死，不靠猜）：
+ *  1. Wi-Fi Direct（见 IKShareP2p）组长 IP 192.168.49.1
+ *  2. 本机热点 startLocalOnlyHotspot，对方自动连
+ *  3. 同一 WiFi + UDP 广播
+ * 传输层只有一套 HTTP，两个接收端复用，不写第二份协议。
+ */
+public class IKShare {
+
+    public static final int PORT = 47821;
+    public static final int UDP_PORT = 47822;
+
+    private static final String PROBE = "IKPROBE/1";
+    private static final String HERE  = "IKHERE/1";
+
+    private static IKShare INST;
+
+    public static synchronized IKShare get(Context c) {
+        if (INST == null) INST = new IKShare(c.getApplicationContext());
+        return INST;
+    }
+
+    /** 进度与结果回调，全部回到主线程 */
+    public interface L {
+        void log(String s);
+        void progress(String name, long done, long total, double speedMB);
+        void done(String name, File f, boolean ok, String msg);
+    }
+
+    private final Context ctx;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final ExecutorService pool = Executors.newFixedThreadPool(6);
+
+    private ServerSocket server;
+    private DatagramSocket udp;
+    private final AtomicBoolean running = new AtomicBoolean(false);
+
+    /** 6 位配对码，每次开接收重新生成 */
+    public volatile String code = "000000";
+    /** 网页会话 token */
+    public volatile String token = "";
+
+    public volatile boolean allowReceive = false;
+    public volatile String myName = "";
+    private volatile String peerIp = "";
+
+    private IKShare(Context c) {
+        this.ctx = c;
+        myName = (Build.MODEL == null ? "Android" : Build.MODEL);
+        newCode();
+    }
+
+    public void newCode() {
+        int n = (int) (Math.random() * 1000000);
+        code = String.format(Locale.US, "%06d", n);
+        String t = Long.toHexString(System.currentTimeMillis());
+        token = t.substring(Math.max(0, t.length() - 8)) + code.substring(2);
+    }
+
+    // ───────────────────────── 本机地址 ─────────────────────────
+
+    /** 取当前可用的 IPv4（优先 wlan / p2p 网段） */
+    public static String localIp() {
+        try {
+            List<String> cand = new ArrayList<>();
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                String nm = ni.getName() == null ? "" : ni.getName();
+                for (java.net.InetAddress a : Collections.list(ni.getInetAddresses())) {
+                    if (a.isLoopbackAddress() || a instanceof java.net.Inet6Address) continue;
+                    String ip = a.getHostAddress();
+                    if (ip == null || ip.isEmpty()) continue;
+                    boolean pref = nm.startsWith("p2p") || nm.startsWith("wlan") || nm.startsWith("ap");
+                    cand.add((pref ? "1" : "0") + ip);
+                }
+            }
+            if (cand.isEmpty()) return "";
+            Collections.sort(cand);
+            return cand.get(cand.size() - 1).substring(1);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    public String webUrl() {
+        String ip = localIp();
+        if (ip.isEmpty()) return "";
+        return "http://" + ip + ":" + PORT + "/s/" + token;
+    }
+
+    // ───────────────────────── 启停 ─────────────────────────
+
+    public void start(final L l) {
+        if (running.get()) {
+            if (l != null) ui.post(() -> l.log("服务已在运行：" + localIp() + ":" + PORT));
+            return;
+        }
+        running.set(true);
+        pool.execute(() -> {
+            try {
+                server = new ServerSocket(PORT);
+                ui.post(() -> { if (l != null) l.log("接收服务已开 · " + localIp() + ":" + PORT); });
+                while (running.get()) {
+                    final Socket s = server.accept();
+                    pool.execute(() -> handle(s, l));
+                }
+            } catch (Throwable t) {
+                running.set(false);
+                ui.post(() -> { if (l != null) l.log("服务启动失败：" + t.getMessage()); });
+            }
+        });
+        pool.execute(() -> {
+            try {
+                udp = new DatagramSocket(null);
+                udp.setReuseAddress(true);
+                udp.bind(new InetSocketAddress(UDP_PORT));
+                byte[] buf = new byte[512];
+                while (running.get()) {
+                    DatagramPacket p = new DatagramPacket(buf, buf.length);
+                    udp.receive(p);
+                    String got = new String(p.getData(), 0, p.getLength(), "UTF-8").trim();
+                    if (got.startsWith(PROBE)) {
+                        String reply = HERE + "\t" + safe(myName) + "\t" + Build.VERSION.SDK_INT
+                                + "\t" + PORT + "\t" + (allowReceive ? code : "-");
+                        byte[] out = reply.getBytes("UTF-8");
+                        udp.send(new DatagramPacket(out, out.length, p.getAddress(), p.getPort()));
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+
+    public void stop() {
+        running.set(false);
+        try { if (server != null) server.close(); } catch (Throwable ignored) {}
+        try { if (udp != null) udp.close(); } catch (Throwable ignored) {}
+        server = null; udp = null;
+    }
+
+    public boolean isRunning() { return running.get(); }
+
+    private static String safe(String s) { return s == null ? "" : s.replace('\t', ' ').replace('\n', ' '); }
+
+    // ───────────────────────── 发现（第三档：同 WiFi 广播） ─────────────────────────
+
+    public static class Peer {
+        public String name;   // 设备名
+        public int sdk;
+        public String ip;
+        public int port;
+        public String code;   // "-" 表示对方没开接收
+        public String desc() { return name + " · Android " + sdk; }
+    }
+
+    /** 广播探测 2.5 秒，收集回应的设备 */
+    public void discover(final List<Peer> out, final Runnable onUpdate) {
+        pool.execute(() -> {
+            DatagramSocket ds = null;
+            try {
+                ds = new DatagramSocket();
+                ds.setBroadcast(true);
+                ds.setSoTimeout(400);
+                byte[] probe = (PROBE + "\t" + safe(myName)).getBytes("UTF-8");
+                InetAddress bc = InetAddress.getByName("255.255.255.255");
+                ds.send(new DatagramPacket(probe, probe.length, bc, UDP_PORT));
+                String mine = localIp();
+                long end = System.currentTimeMillis() + 2500;
+                byte[] buf = new byte[512];
+                while (System.currentTimeMillis() < end) {
+                    try {
+                        DatagramPacket p = new DatagramPacket(buf, buf.length);
+                        ds.receive(p);
+                        String s = new String(p.getData(), 0, p.getLength(), "UTF-8");
+                        if (!s.startsWith(HERE)) continue;
+                        String[] a = s.split("\t");
+                        if (a.length < 5) continue;
+                        String ip = p.getAddress().getHostAddress();
+                        if (ip.equals(mine)) continue;
+                        Peer pe = new Peer();
+                        pe.name = a[1];
+                        pe.sdk = parseInt(a[2], 0);
+                        pe.port = parseInt(a[3], PORT);
+                        pe.code = a[4];
+                        pe.ip = ip;
+                        synchronized (out) {
+                            boolean dup = false;
+                            for (Peer x : out) if (x.ip.equals(pe.ip)) { dup = true; break; }
+                            if (!dup) out.add(pe);
+                        }
+                        if (onUpdate != null) ui.post(onUpdate);
+                    } catch (java.net.SocketTimeoutException te) {
+                        // 继续等剩余时间
+                    }
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                try { if (ds != null) ds.close(); } catch (Throwable ignored) {}
+                if (onUpdate != null) ui.post(onUpdate);
+            }
+        });
+    }
+
+    // ───────────────────────── 发送 ─────────────────────────
+
+    /** 直接 HTTP 上传一个文件；返回 true 表示对方确认收下 */
+    public boolean sendFile(String ip, int port, File f, String peerCode, final L l) {
+        if (f == null || !f.isFile()) {
+            if (l != null) ui.post(() -> l.done(f == null ? "?" : f.getName(), f, false, "文件不存在"));
+            return false;
+        }
+        Socket s = null;
+        try {
+            s = new Socket();
+            s.connect(new InetSocketAddress(ip, port), 6000);
+            s.setSoTimeout(30000);
+            String name = URLEncoder.encode(f.getName(), "UTF-8");
+            long total = f.length();
+            String head = "POST /u?name=" + name + "&code=" + peerCode + "&size=" + total + " HTTP/1.1\r\n"
+                    + "Host: " + ip + "\r\n"
+                    + "Content-Type: application/octet-stream\r\n"
+                    + "Content-Length: " + total + "\r\n"
+                    + "Connection: close\r\n\r\n";
+            OutputStream os = s.getOutputStream();
+            os.write(head.getBytes("UTF-8"));
+            InputStream in = new FileInputStream(f);
+            byte[] buf = new byte[64 * 1024];
+            long done = 0, t0 = System.currentTimeMillis(), lastT = t0;
+            long lastDone = 0;
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                os.write(buf, 0, n);
+                done += n;
+                long now = System.currentTimeMillis();
+                if (now - lastT >= 250) {
+                    double mb = (done - lastDone) / 1048576.0 / ((now - lastT) / 1000.0);
+                    lastT = now; lastDone = done;
+                    final long fd = done;
+                    final double fm = mb;
+                    if (l != null) ui.post(() -> l.progress(f.getName(), fd, total, fm));
+                }
+            }
+            in.close();
+            os.flush();
+            String resp = readHead(s.getInputStream());
+            boolean ok = resp != null && resp.contains(" 200");
+            final long ft = total;
+            if (l != null) ui.post(() -> l.progress(f.getName(), ft, ft, 0));
+            if (l != null) ui.post(() -> l.done(f.getName(), f, ok, ok ? "已送达" : "对方返回：" + firstLine(resp)));
+            return ok;
+        } catch (Throwable t) {
+            final String m = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
+            if (l != null) ui.post(() -> l.done(f.getName(), f, false, "发送失败：" + m));
+            return false;
+        } finally {
+            try { if (s != null) s.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 发一段文字给对方 */
+    public boolean sendText(String ip, int port, String text, String peerCode) {
+        Socket s = null;
+        try {
+            s = new Socket();
+            s.connect(new InetSocketAddress(ip, port), 6000);
+            s.setSoTimeout(15000);
+            byte[] body = (text == null ? "" : text).getBytes("UTF-8");
+            String head = "POST /t?code=" + peerCode + " HTTP/1.1\r\nHost: " + ip
+                    + "\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: " + body.length
+                    + "\r\nConnection: close\r\n\r\n";
+            OutputStream os = s.getOutputStream();
+            os.write(head.getBytes("UTF-8"));
+            os.write(body);
+            os.flush();
+            String resp = readHead(s.getInputStream());
+            return resp != null && resp.contains(" 200");
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            try { if (s != null) s.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static String firstLine(String s) {
+        if (s == null) return "无响应";
+        int i = s.indexOf("\r\n");
+        return i > 0 ? s.substring(0, i) : s;
+    }
+
+    private static String readHead(InputStream in) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            int c, n = 0;
+            while ((c = in.read()) >= 0) {
+                sb.append((char) c);
+                n++;
+                if (sb.length() >= 4 && sb.substring(sb.length() - 4).equals("\r\n\r\n")) break;
+                if (n > 8192) break;
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    // ───────────────────────── 接收目录 ─────────────────────────
+
+    public File inbox() {
+        File d = new File(ctx.getExternalFilesDir("ikshare"), "in");
+        if (!d.exists()) d.mkdirs();
+        return d;
+    }
+
+    public List<File> received() {
+        List<File> out = new ArrayList<>();
+        File[] fs = inbox().listFiles();
+        if (fs != null) for (File f : fs) if (f.isFile() && !f.getName().endsWith(".part")) out.add(f);
+        Collections.sort(out, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        return out;
+    }
+
+    // ───────────────────────── HTTP 处理 ─────────────────────────
+
+    private void handle(Socket s, L l) {
+        try {
+            s.setSoTimeout(15000);
+            InputStream in = s.getInputStream();
+            OutputStream out = s.getOutputStream();
+            // 读请求行 + 头
+            BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+            String line = br.readLine();
+            if (line == null) { s.close(); return; }
+            String[] parts = line.split(" ");
+            if (parts.length < 2) { s.close(); return; }
+            String method = parts[0];
+            String path = parts[1];
+            int len = 0;
+            String lh;
+            while ((lh = br.readLine()) != null && !lh.isEmpty()) {
+                if (lh.toLowerCase(Locale.US).startsWith("content-length:")) {
+                    len = parseInt(lh.substring(15).trim(), 0);
+                }
+            }
+            String pathOnly = path.contains("?") ? path.substring(0, path.indexOf('?')) : path;
+            String query = path.contains("?") ? path.substring(path.indexOf('?') + 1) : "";
+
+            if (pathOnly.equals("/") || pathOnly.startsWith("/s/")) {
+                // 网页端：/s/<token> 校验 token，/ 直接给也能用但提示
+                String tk = pathOnly.startsWith("/s/") ? pathOnly.substring(3) : "";
+                if (!tk.isEmpty() && !tk.equals(token)) {
+                    send(out, 403, "text/html; charset=utf-8", pageErr("会话已失效，让对方重新出码").getBytes("UTF-8"));
+                    return;
+                }
+                send(out, 200, "text/html; charset=utf-8", pageMain().getBytes("UTF-8"));
+                return;
+            }
+            if (pathOnly.equals("/i")) {
+                String json = "{\"name\":\"" + esc(myName) + "\",\"model\":\"" + esc(Build.MODEL == null ? "" : Build.MODEL)
+                        + "\",\"sdk\":" + Build.VERSION.SDK_INT + ",\"port\":" + PORT + "}";
+                send(out, 200, "application/json; charset=utf-8", json.getBytes("UTF-8"));
+                return;
+            }
+            if (pathOnly.equals("/list")) {
+                StringBuilder sb = new StringBuilder("[");
+                List<File> fs = received();
+                for (int i = 0; i < fs.size(); i++) {
+                    if (i > 0) sb.append(',');
+                    File f = fs.get(i);
+                    sb.append("{\"n\":\"").append(esc(f.getName())).append("\",\"s\":").append(f.length())
+                      .append(",\"u\":\"/d?f=").append(URLEncoder.encode(f.getName(), "UTF-8")).append("\"}");
+                }
+                sb.append(']');
+                send(out, 200, "application/json; charset=utf-8", sb.toString().getBytes("UTF-8"));
+                return;
+            }
+            if (pathOnly.equals("/d")) {
+                String name = param(query, "f");
+                File f = new File(inbox(), name == null ? "" : name);
+                if (!f.isFile()) { send(out, 404, "text/plain; charset=utf-8", "no such file".getBytes("UTF-8")); return; }
+                out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: "
+                        + f.length() + "\r\nContent-Disposition: attachment; filename=\"" + f.getName()
+                        + "\"\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                FileInputStream fi = new FileInputStream(f);
+                byte[] b = new byte[64 * 1024];
+                int n;
+                while ((n = fi.read(b)) > 0) out.write(b, 0, n);
+                fi.close();
+                out.flush();
+                return;
+            }
+            if (pathOnly.equals("/t") && method.equals("POST")) {
+                String c = param(query, "code");
+                if (!code.equals(c)) { send(out, 403, "text/plain", "bad code".getBytes("UTF-8")); return; }
+                byte[] body = readBody(in, len);
+                String text = new String(body, "UTF-8");
+                File f = new File(inbox(), "文本_" + System.currentTimeMillis() + ".txt");
+                FileOutputStream fo = new FileOutputStream(f);
+                fo.write(body); fo.close();
+                final String t2 = text;
+                if (l != null) ui.post(() -> l.done(f.getName(), f, true, "收到文本 " + t2.length() + " 字"));
+                send(out, 200, "text/plain; charset=utf-8", "ok".getBytes("UTF-8"));
+                return;
+            }
+            if (pathOnly.equals("/u") && method.equals("POST")) {
+                String c = param(query, "code");
+                if (!allowReceive) { send(out, 403, "text/plain", "not receiving".getBytes("UTF-8")); return; }
+                if (!code.equals(c)) { send(out, 403, "text/plain", "bad code".getBytes("UTF-8")); return; }
+                String name = param(query, "name");
+                if (name == null || name.isEmpty()) name = "file_" + System.currentTimeMillis();
+                name = new File(name).getName();  // 防目录穿越
+                File part = new File(inbox(), name + ".part");
+                File dst = new File(inbox(), name);
+                int seq = 1;
+                while (dst.exists()) {
+                    int dot = name.lastIndexOf('.');
+                    String base = dot > 0 ? name.substring(0, dot) : name;
+                    String ext = dot > 0 ? name.substring(dot) : "";
+                    dst = new File(inbox(), base + "(" + (seq++) + ")" + ext);
+                    part = new File(inbox(), dst.getName() + ".part");
+                }
+                FileOutputStream fo = new FileOutputStream(part);
+                byte[] buf = new byte[64 * 1024];
+                final int flen = len;
+                long done = 0;
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    fo.write(buf, 0, n);
+                    done += n;
+                    if (l != null && done % (256 * 1024) < buf.length) {
+                        final long fd = done;
+                        final String fn = dst.getName();
+                        ui.post(() -> l.progress(fn, fd, flen, 0));
+                    }
+                    if (len > 0 && done >= len) break;
+                }
+                fo.flush(); fo.close();
+                boolean ok = part.renameTo(dst);
+                final String fn = dst.getName();
+                final File ff = dst;
+                final long size = dst.length();
+                if (l != null) ui.post(() -> l.done(fn, ff, ok, ok ? "已收到 " + RemoteFiles.human(size) : "落盘失败"));
+                send(out, 200, "text/plain; charset=utf-8", (ok ? "ok" : "rename fail").getBytes("UTF-8"));
+                return;
+            }
+            send(out, 404, "text/plain; charset=utf-8", "not found".getBytes("UTF-8"));
+        } catch (Throwable ignored) {
+        } finally {
+            try { s.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static byte[] readBody(InputStream in, int len) throws IOException {
+        if (len <= 0) return new byte[0];
+        byte[] b = new byte[len];
+        int off = 0;
+        while (off < len) {
+            int n = in.read(b, off, len - off);
+            if (n <= 0) break;
+            off += n;
+        }
+        return b;
+    }
+
+    private static void send(OutputStream out, int code, String type, byte[] body) throws IOException {
+        String head = "HTTP/1.1 " + code + " " + (code == 200 ? "OK" : "ERR") + "\r\n"
+                + "Content-Type: " + type + "\r\n"
+                + "Content-Length: " + body.length + "\r\n"
+                + "Cache-Control: no-store\r\nConnection: close\r\n\r\n";
+        out.write(head.getBytes("UTF-8"));
+        out.write(body);
+        out.flush();
+    }
+
+    private static int parseInt(String s, int def) {
+        try { return Integer.parseInt(s.trim()); } catch (Throwable t) { return def; }
+    }
+
+    private static String param(String query, String key) {
+        if (query == null || query.isEmpty()) return null;
+        for (String kv : query.split("&")) {
+            int i = kv.indexOf('=');
+            if (i <= 0) continue;
+            if (kv.substring(0, i).equals(key)) {
+                try { return URLDecoder.decode(kv.substring(i + 1), "UTF-8"); } catch (Throwable t) { return kv.substring(i + 1); }
+            }
+        }
+        return null;
+    }
+
+    private static String esc(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ");
+    }
+
+    // ───────────────────────── 网页端（免装接收） ─────────────────────────
+
+    private String pageErr(String msg) {
+        return "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>"
+                + "<body style='background:#0b1220;color:#e5eefb;font:16px/1.6 -apple-system,sans-serif;padding:40px'>"
+                + "<h2 style='color:#22d3ee'>IK 快传</h2><p>" + msg + "</p></body>";
+    }
+
+    private String pageMain() {
+        String nm = myName.replace("'", "");
+        return "<!doctype html><html><head><meta charset=utf-8>"
+ + "<meta name=viewport content='width=device-width,initial-scale=1,viewport-fit=cover'>"
+ + "<title>IK 快传 · " + nm + "</title><style>"
+ + "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}"
+ + "body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#14233c 0%,#070b14 60%);color:#e8f1ff;"
+ + "font:15px/1.6 -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;padding:22px 18px 40px}"
+ + "h1{font-size:19px;margin:6px 0 2px;letter-spacing:.5px}"
+ + ".sub{color:#8aa4c4;font-size:12.5px;margin-bottom:18px}"
+ + ".card{background:rgba(255,255,255,.055);border:1px solid rgba(120,200,255,.18);border-radius:18px;padding:16px;margin-bottom:14px;"
+ + "backdrop-filter:blur(14px)}"
+ + ".drop{border:1.5px dashed rgba(34,211,238,.45);border-radius:16px;padding:26px 14px;text-align:center;color:#9fc4e6}"
+ + ".drop.on{border-color:#22d3ee;background:rgba(34,211,238,.08)}"
+ + "b.t{color:#fff}"
+ + "button{appearance:none;border:0;border-radius:13px;padding:13px 18px;font-size:15px;font-weight:600;color:#04121c;"
+ + "background:linear-gradient(135deg,#67e8f9,#22d3ee);width:100%;margin-top:12px}"
+ + "button:disabled{opacity:.45}"
+ + "textarea{width:100%;min-height:86px;border-radius:13px;border:1px solid rgba(120,200,255,.22);"
+ + "background:rgba(0,0,0,.28);color:#e8f1ff;padding:11px;font:14px/1.55 inherit;resize:vertical}"
+ + ".row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13.5px}"
+ + ".row:last-child{border:0}"
+ + ".nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+ + ".sz{color:#7d97b7;font-size:12px}"
+ + ".bar{height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}"
+ + ".bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#67e8f9);transition:width .2s}"
+ + ".st{font-size:12px;color:#8aa4c4;margin-top:6px;min-height:16px}"
+ + "a{color:#67e8f9;text-decoration:none}"
+ + "</style></head><body>"
+ + "<h1>IK 快传</h1><div class=sub>来自 " + nm + " · 不用装任何 App，传完即走</div>"
+ + "<div class=card><div class=drop id=drop>点这里选文件<br><span style='font-size:12.5px;color:#6f8cab'>支持多选、照片、视频、安装包</span>"
+ + "<input id=f type=file multiple style='display:none'></div>"
+ + "<div id=q></div><button id=up disabled>开始上传</button><div class=st id=ust></div></div>"
+ + "<div class=card><b class=t>发一段文字</b><textarea id=txt placeholder='链接、验证码、地址，发过去对方一点就复制'></textarea>"
+ + "<button id=sendt>发送文字</button><div class=st id=tst></div></div>"
+ + "<div class=card><b class=t>对方收到的文件</b><div id=list style='margin-top:8px'><div class=st>加载中…</div></div></div>"
+ + "<script>"
+ + "var $=function(i){return document.getElementById(i)};var files=[];"
+ + "$('drop').onclick=function(){$('f').click()};"
+ + "$('f').onchange=function(){add(this.files)};"
+ + "var d=$('drop');['dragenter','dragover'].forEach(function(e){d.addEventListener(e,function(ev){ev.preventDefault();d.classList.add('on')})});"
+ + "['dragleave','drop'].forEach(function(e){d.addEventListener(e,function(ev){ev.preventDefault();d.classList.remove('on')})});"
+ + "d.addEventListener('drop',function(ev){add(ev.dataTransfer.files)});"
+ + "function human(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';"
+ + "if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'}"
+ + "function add(fl){for(var i=0;i<fl.length;i++)files.push(fl[i]);render()}"
+ + "function render(){var h='';for(var i=0;i<files.length;i++){h+='<div class=row><span class=nm>'+files[i].name+'</span><span class=sz>'+human(files[i].size)+'</span></div>'}"
+ + "$('q').innerHTML=h;$('up').disabled=files.length==0}"
+ + "var CODE=location.pathname.split('/s/')[1]||'';"
+ + "$('up').onclick=function(){if(!files.length)return;var f=files.slice();files=[];render();$('up').disabled=true;"
+ + "$('ust').textContent='准备上传 '+f.length+' 个文件…';next(0);"
+ + "function next(i){if(i>=f.length){$('ust').textContent='全部完成，去看看对方那边的接收箱';load();return}"
+ + "var file=f[i];var x=new XMLHttpRequest();"
+ + "x.open('POST','/u?code='+encodeURIComponent(CODE)+'&name='+encodeURIComponent(file.name)+'&size='+file.size);"
+ + "x.upload.onprogress=function(e){if(e.lengthComputable){$('ust').textContent='正在传 '+(i+1)+'/'+f.length+'：'+file.name+' '+Math.round(e.loaded*100/e.total)+'%'}};"
+ + "x.onload=function(){$('ust').textContent=(x.status==200?'已送达 ':'失败('+x.status+') ')+file.name;next(i+1)};"
+ + "x.onerror=function(){$('ust').textContent='网络断了：'+file.name;next(i+1)};"
+ + "x.send(file)}"
+ + "};"
+ + "$('sendt').onclick=function(){var t=$('txt').value;if(!t.trim())return;"
+ + "$('tst').textContent='发送中…';var x=new XMLHttpRequest();x.open('POST','/t?code='+encodeURIComponent(CODE));"
+ + "x.setRequestHeader('Content-Type','text/plain;charset=utf-8');"
+ + "x.onload=function(){$('tst').textContent=x.status==200?'已送达':'失败('+x.status+')'};"
+ + "x.onerror=function(){$('tst').textContent='网络断了'};x.send(t)};"
+ + "function load(){var x=new XMLHttpRequest();x.open('GET','/list');x.onload=function(){"
+ + "try{var a=JSON.parse(x.responseText);if(!a.length){$('list').innerHTML='<div class=st>还没有文件</div>';return}"
+ + "var h='';for(var i=0;i<a.length;i++){h+='<div class=row><a class=nm href=\"'+a[i].u+'\">'+a[i].n+'</a><span class=sz>'+human(a[i].s)+'</span></div>'}"
+ + "$('list').innerHTML=h}catch(e){}};x.send()}"
+ + "load();setInterval(load,4000);"
+ + "</script></body></html>";
+    }
+
+    // ───────────────────────── 记录 ─────────────────────────
+
+    public void saveRecord(String line) {
+        try {
+            File f = new File(ctx.getExternalFilesDir("ikshare"), "history.txt");
+            String old = "";
+            if (f.isFile() && f.length() < 64 * 1024) {
+                byte[] b = new byte[(int) f.length()];
+                FileInputStream in = new FileInputStream(f);
+                in.read(b); in.close();
+                old = new String(b, "UTF-8");
+            }
+            String[] lines = old.split("\n");
+            StringBuilder sb = new StringBuilder(line).append('\n');
+            int keep = 0;
+            for (int i = lines.length - 1; i >= 0 && keep < 49; i--) {
+                if (lines[i].trim().isEmpty()) continue;
+                sb.append(lines[i]).append('\n');
+                keep++;
+            }
+            FileOutputStream fo = new FileOutputStream(f);
+            fo.write(sb.toString().getBytes("UTF-8"));
+            fo.close();
+        } catch (Throwable ignored) {}
+    }
+
+    public List<String> records() {
+        List<String> out = new ArrayList<>();
+        try {
+            File f = new File(ctx.getExternalFilesDir("ikshare"), "history.txt");
+            if (!f.isFile()) return out;
+            byte[] b = new byte[(int) Math.min(f.length(), 64 * 1024)];
+            FileInputStream in = new FileInputStream(f);
+            in.read(b); in.close();
+            for (String s : new String(b, "UTF-8").split("\n")) if (!s.trim().isEmpty()) out.add(s);
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    /** 供 UI 显示本机在哪个网段（判断三档链路走到哪一档） */
+    public String linkState() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null && Build.VERSION.SDK_INT >= 23) {
+                Network an = cm.getActiveNetwork();
+                LinkProperties lp = an == null ? null : cm.getLinkProperties(an);
+                if (lp != null) for (LinkAddress la : lp.getLinkAddresses()) {
+                    InetAddress a = la.getAddress();
+                    if (a instanceof java.net.Inet4Address) return "同 WiFi · " + a.getHostAddress();
+                }
+            }
+        } catch (Throwable ignored) {}
+        String ip = localIp();
+        if (ip.startsWith("192.168.49.")) return "Wi-Fi Direct · " + ip;
+        if (ip.isEmpty()) return "没有可用网络";
+        return "局域网 · " + ip;
+    }
+}

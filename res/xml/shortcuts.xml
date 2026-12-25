@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  5.5.186：IK 本体第一次有静态快捷方式。
-  以前长按桌面 IK 图标只有「应用信息 / 卸载」，常用功能全得开 App 再找。
-  这里放 5 条最常用的，全部指向 ShortcutDispatchActivity（导出的跳板），
-  目标页面本身仍是 exported=false，不额外扩大对外暴露面。
+  5.5.186 起：IK 本体有了静态快捷方式（长按桌面图标可见）。
+  5.5.187：第 2 位换成 IK 快传，把原来占位的「快捷方式管理」撤下来
+  （那本来就是管理页，工具格里已经有入口，占静态位不划算）。
+  系统硬上限是 getMaxShortcutCountPerActivity()，多数机型 5 条，所以这里就 5 条，
+  不硬塞第 6 条——超了系统会自己丢，丢哪条不可控。
+  全部指向 ShortcutDispatchActivity（导出的跳板），目标页仍是 exported=false。
 -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -18,6 +20,20 @@
             android:targetPackage="com.roomarchive.server"
             android:targetClass="com.roomarchive.server.ShortcutDispatchActivity">
             <extra android:name="ik_go" android:value="phonectrl" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="ik_go_ikshare"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/sc_ikshare_short"
+        android:shortcutLongLabel="@string/sc_ikshare_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.roomarchive.server"
+            android:targetClass="com.roomarchive.server.ShortcutDispatchActivity">
+            <extra android:name="ik_go" android:value="ikshare" />
         </intent>
     </shortcut>
 
@@ -60,20 +76,6 @@
             android:targetPackage="com.roomarchive.server"
             android:targetClass="com.roomarchive.server.ShortcutDispatchActivity">
             <extra android:name="ik_go" android:value="downloads" />
-        </intent>
-    </shortcut>
-
-    <shortcut
-        android:shortcutId="ik_go_shortcuts"
-        android:enabled="true"
-        android:icon="@drawable/ic_launcher"
-        android:shortcutShortLabel="@string/sc_shortcuts_short"
-        android:shortcutLongLabel="@string/sc_shortcuts_long">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetPackage="com.roomarchive.server"
-            android:targetClass="com.roomarchive.server.ShortcutDispatchActivity">
-            <extra android:name="ik_go" android:value="shortcuts" />
         </intent>
     </shortcut>
 

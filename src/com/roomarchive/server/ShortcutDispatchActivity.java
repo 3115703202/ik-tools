@@ -41,6 +41,9 @@ public class ShortcutDispatchActivity extends Activity {
                 i.putExtra("quick", true);
                 return i;
             }
+            case "ikshare":
+                // 5.5.187 IK 快传
+                return new Intent(this, IKShareActivity.class);
             case "inbox":
                 return new Intent(this, RemoteInboxActivity.class);
             case "downloads":

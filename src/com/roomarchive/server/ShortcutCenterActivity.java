@@ -89,6 +89,7 @@ public class ShortcutCenterActivity extends BaseActivity {
         // 一键发到桌面
         section("发到桌面");
         box.addView(action("手机控手机", "连另一台手机：投屏 / 触控 / 传文件", "phonectrl"));
+        box.addView(action("IK 快传", "发给附近的人：Wi-Fi Direct / 热点 / 同 WiFi", "ikshare"));
         box.addView(action("模拟来电", "点开直接进一键来电", "simcall"));
         box.addView(action("接收箱", "从对方拉回来的文件与安装包", "inbox"));
         box.addView(action("下载中心", "正在下载与已完成", "downloads"));
