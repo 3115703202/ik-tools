@@ -1,0 +1,14 @@
+IK 工具箱 5.5.196（537）
+
+IK-5.5.196.apk
+  大小 40792148 字节
+  MD5  2e02164d3b2d4258846d63557c686b0d
+
+IK-5.5.196-full.zip
+  大小 174784823 字节
+  MD5  f69c94437fec9cea4811f7c76bca86f7
+
+更新说明-5.5.196.md  MD5  aadd0ca8cc29e548984797bcc15562c4
+5.5.196-acceptance.md MD5 c5ebccfe5d836ec4330dfbae56aed282
+
+签名 SHA-256 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
