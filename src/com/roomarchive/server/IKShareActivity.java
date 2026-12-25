@@ -40,7 +40,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * IK 快传 5.5.192
+ * IK 快传 5.5.193
  * 四个入口共用这一个页面：工具格 / 长按图标静态快捷方式 / 桌面固定图标 / 系统分享面板。
  * 四页骨架：发送 · 接收 · 记录 · 设置
  */
@@ -92,6 +92,11 @@ public class IKShareActivity extends Activity implements IKShare.L {
     private double aggMB = 0;
     private boolean queueMode = false;
     private boolean foreground = true;
+    // 5.5.193：界面重排（大号百分比、速率胶囊、图标标签栏、记录列表）
+    private TextView pctBig, recvPctBig, ratePill;
+    private LinearLayout histList;
+    private int lastTab = 0;
+    private static final String[] TAB_ICON = {"send", "download", "history", "settings"};
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -225,22 +230,48 @@ public class IKShareActivity extends Activity implements IKShare.L {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFF070B14);
 
-        // 顶栏
+        // 顶栏：标题 + 一句人话副标题 + 版本胶囊
         LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(18), dp(22), dp(18), dp(8));
+        top.setOrientation(LinearLayout.VERTICAL);
+        top.setPadding(dp(18), dp(20), dp(18), dp(6));
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(this);
         title.setText("IK 快传");
         title.setTextSize(20);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
-        top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        title.setLetterSpacing(0.01f);
+        topRow.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView ver = new TextView(this);
-        ver.setText("5.5.192");
-        ver.setTextSize(11);
-        ver.setTextColor(Tools.subTextColor(this));
-        top.addView(ver);
+        ver.setText("5.5.193");
+        ver.setTextSize(10.5f);
+        ver.setTypeface(Typeface.DEFAULT_BOLD);
+        ver.setTextColor(0xFF67E8F9);
+        ver.setLetterSpacing(0.04f);
+        ver.setPadding(dp(9), dp(4), dp(9), dp(4));
+        GradientDrawable vg = new GradientDrawable();
+        vg.setColor(0x1A22D3EE);
+        vg.setCornerRadius(dp(11));
+        vg.setStroke(dp(1), 0x3322D3EE);
+        ver.setBackground(vg);
+        topRow.addView(ver);
+        top.addView(topRow);
+        TextView sub = new TextView(this);
+        sub.setText("发出去、收进来，对方不装也能收");
+        sub.setTextSize(11.5f);
+        sub.setTextColor(Tools.subTextColor(this));
+        sub.setPadding(0, dp(3), 0, 0);
+        top.addView(sub);
         root.addView(top);
+        // 标题与内容之间一条渐隐细线，替代生硬的实线分隔
+        View hair = new View(this);
+        GradientDrawable hg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0x0022D3EE, 0x5522D3EE, 0x0022D3EE});
+        hair.setBackground(hg);
+        LinearLayout.LayoutParams hairLp = new LinearLayout.LayoutParams(-1, dp(1));
+        hairLp.setMargins(dp(18), dp(2), dp(18), dp(2));
+        root.addView(hair, hairLp);
 
         // 内容区
         FrameLayout wrap = new FrameLayout(this);
@@ -259,10 +290,10 @@ public class IKShareActivity extends Activity implements IKShare.L {
         buildHistPage();
         buildSetPage();
 
-        // 底部四标签
+        // 底部四标签：图标在上、文字在下，选中给胶囊底 + 上浮
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER);
-        bar.setPadding(dp(8), dp(8), dp(8), dp(16));
+        bar.setPadding(dp(8), dp(7), dp(8), dp(14));
         bar.setBackground(Tools.liquidGlassCard(this, 0));
         tabs = new TextView[4];
         String[] names = {"发送", "接收", "记录", "设置"};
@@ -271,11 +302,14 @@ public class IKShareActivity extends Activity implements IKShare.L {
             TextView t = new TextView(this);
             t.setText(names[i]);
             t.setGravity(Gravity.CENTER);
-            t.setTextSize(12.5f);
-            t.setPadding(0, dp(8), 0, dp(8));
+            t.setTextSize(10.5f);
+            t.setPadding(0, dp(6), 0, dp(5));
+            t.setCompoundDrawablePadding(dp(3));
             t.setOnClickListener(v -> showTab(k));
             tabs[i] = t;
-            bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+            tp.setMargins(dp(3), 0, dp(3), 0);
+            bar.addView(t, tp);
         }
         root.addView(bar);
 
@@ -292,15 +326,122 @@ public class IKShareActivity extends Activity implements IKShare.L {
     private void showTab(int i) {
         View[] ps = {pageSend, pageRecv, pageHist, pageSet};
         for (int k = 0; k < 4; k++) ps[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
-        View cur = ((ViewGroup) ps[i].getParent()).getParent() instanceof View ? (View) ps[i].getParent() : ps[i];
-        ps[i].setAlpha(0f); ps[i].setTranslationY(dp(8));
-        ps[i].animate().alpha(1f).translationY(0).setDuration(180).start();
+        // 按标签顺序给方向：往后点从右滑入，往回点从左滑入
+        float dir = i >= lastTab ? 1f : -1f;
+        lastTab = i;
+        ps[i].setAlpha(0f);
+        ps[i].setTranslationX(dp(16) * dir);
+        ps[i].animate().alpha(1f).translationX(0).setDuration(200)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         for (int k = 0; k < 4; k++) {
             boolean on = k == i;
-            tabs[k].setTextColor(on ? 0xFF22D3EE : Tools.subTextColor(this));
+            int col = on ? 0xFF22D3EE : Tools.subTextColor(this);
+            tabs[k].setTextColor(col);
             tabs[k].setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            tabs[k].setBackground(on ? pill(0x2222D3EE) : null);
+            tabs[k].setBackground(on ? pill(0x1F22D3EE) : null);
+            tabs[k].setCompoundDrawablesWithIntrinsicBounds(null, Icons.of(this, TAB_ICON[k], col, 20), null, null);
+            tabs[k].animate().translationY(on ? -dp(1) : 0).setDuration(160).start();
         }
+    }
+
+    /** 卡片标题：前面一条冷光竖条当视觉锚点 */
+    private LinearLayout cardTitle(String title) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        View bar = new View(this);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF22D3EE, 0xFF0E7490});
+        g.setCornerRadius(dp(2));
+        bar.setBackground(g);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(3), dp(15));
+        blp.setMargins(0, dp(1), dp(8), 0);
+        row.addView(bar, blp);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(15.5f);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTextColor(Tools.textColor(this));
+        row.addView(t);
+        return row;
+    }
+
+    /** 状态胶囊（开关类设置项的右侧） */
+    private TextView statePill(boolean on) {
+        TextView t = new TextView(this);
+        applyPill(t, on);
+        t.setTextSize(11);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(dp(10), dp(4), dp(10), dp(4));
+        return t;
+    }
+
+    private void applyPill(TextView t, boolean on) {
+        t.setText(on ? "已开" : "已关");
+        t.setTextColor(on ? 0xFF34D399 : Tools.subTextColor(this));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(on ? 0x1F34D399 : 0x14FFFFFF);
+        g.setCornerRadius(dp(10));
+        t.setBackground(g);
+    }
+
+    /** 设置项一行：左边标题+说明，右边状态胶囊，整行可点 */
+    private LinearLayout setRow(String title, String desc, TextView pillView, Runnable click) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14), dp(11), dp(14), dp(11));
+        row.setBackground(Tools.liquidGlassCard(this, 16));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(13);
+        t.setTextColor(Tools.textColor(this));
+        col.addView(t);
+        TextView d = new TextView(this);
+        d.setText(desc);
+        d.setTextSize(10.5f);
+        d.setTextColor(Tools.subTextColor(this));
+        d.setPadding(0, dp(2), 0, 0);
+        col.addView(d);
+        row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(pillView);
+        row.setOnClickListener(v -> click.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, dp(4), 0, dp(4));
+        row.setLayoutParams(lp);
+        return row;
+    }
+
+    /** 空态：虚线圆角框，比一行灰字更像"这里本来就没东西" */
+    private View emptyBox(String text) {
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(14), dp(20), dp(14), dp(20));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0x0AFFFFFF);
+        g.setCornerRadius(dp(16));
+        g.setStroke(dp(1), 0x2EFFFFFF, dp(5), dp(4));
+        b.setBackground(g);
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(11.5f);
+        t.setTextColor(Tools.subTextColor(this));
+        t.setGravity(Gravity.CENTER);
+        t.setLineSpacing(dp(2), 1f);
+        b.addView(t);
+        return b;
+    }
+
+    /** 进度条上色：默认灰条太出戏，换成冷光渐变 */
+    private void tintBar(ProgressBar pb, boolean warm) {
+        try {
+            android.content.res.ColorStateList c = android.content.res.ColorStateList.valueOf(
+                    warm ? 0xFFFCA5A5 : 0xFF22D3EE);
+            pb.setProgressTintList(c);
+            pb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x1FFFFFFF));
+            if (Build.VERSION.SDK_INT >= 21) pb.setProgressTintMode(android.graphics.PorterDuff.Mode.SRC_IN);
+        } catch (Throwable ignored) {}
     }
 
     private GradientDrawable pill(int color) {
@@ -363,17 +504,13 @@ public class IKShareActivity extends Activity implements IKShare.L {
         pageSend.setPadding(dp(14), 0, dp(14), dp(20));
 
         LinearLayout c = card();
-        TextView t = new TextView(this);
-        t.setText("发给附近的人");
-        t.setTextSize(15.5f);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setTextColor(Tools.textColor(this));
-        c.addView(t);
+        c.addView(cardTitle("发给附近的人"));
 
         linkTxt = new TextView(this);
         linkTxt.setTextSize(11.5f);
         linkTxt.setTextColor(Tools.subTextColor(this));
         linkTxt.setText("链路：" + eng.linkState());
+        linkTxt.setPadding(0, dp(4), 0, 0);
         c.addView(linkTxt);
 
         p2pTxt = new TextView(this);
@@ -385,19 +522,12 @@ public class IKShareActivity extends Activity implements IKShare.L {
         pageSend.addView(c, lp());
 
         pageSend.addView(head("选要发的东西"));
-        LinearLayout grid = new LinearLayout(this);
-        grid.setOrientation(LinearLayout.HORIZONTAL);
-        grid.addView(tile("文件", () -> pickFiles("*/*", 0)));
-        grid.addView(tile("相册", () -> pickFiles("image/* video/*", 1)));
-        grid.addView(tile("应用", () -> pickFiles("application/vnd.android.package-archive", 2)));
-        grid.addView(tile("文件夹", this::pickFolder));
-        pageSend.addView(grid);
-
-        LinearLayout grid2 = new LinearLayout(this);
-        grid2.setOrientation(LinearLayout.HORIZONTAL);
-        grid2.addView(tile("文本", this::sendTextDialog));
-        grid2.addView(tile("清空", () -> { picked.clear(); refreshPick(); }));
-        pageSend.addView(grid2);
+        pageSend.addView(row(tile("文件", "files", () -> pickFiles("*/*", 0)),
+                tile("相册", "image", () -> pickFiles("image/* video/*", 1)),
+                tile("应用", "apps", () -> pickFiles("application/vnd.android.package-archive", 2))));
+        pageSend.addView(row(tile("文件夹", "folder", this::pickFolder),
+                tile("文本", "text", this::sendTextDialog),
+                tile("清空", "trash", () -> { picked.clear(); refreshPick(); })));
 
         pickTxt = new TextView(this);
         pickTxt.setTextSize(12);
@@ -409,7 +539,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
         pageSend.addView(head("附近设备"));
         nearBox = new LinearLayout(this);
         nearBox.setOrientation(LinearLayout.VERTICAL);
-        nearBox.addView(hint("点一下开始扫描。对方也要开着 IK 快传的接收。"));
+        nearBox.addView(emptyBox("还没扫。点一下下面的按钮，对方也要开着「开始接收」。"));
 
         TextView scan = bigBtn("扫描附近设备", 0, 0xFF04121C, v -> doScan());
         pageSend.addView(scan, lp());
@@ -418,9 +548,9 @@ public class IKShareActivity extends Activity implements IKShare.L {
         View j1 = bigBtn("扫码连热点", 0xFF12324A, 0xFF67E8F9, v -> scanJoinCode());
         View j2 = bigBtn("手填 SSID", 0xFF12324A, 0xFF67E8F9, v -> joinHotspotDialog());
         LinearLayout.LayoutParams h1 = new LinearLayout.LayoutParams(0, -2, 1f);
-        h1.setMargins(0, 0, dp(4), 0);
+        h1.setMargins(0, dp(4), dp(4), 0);
         LinearLayout.LayoutParams h2 = new LinearLayout.LayoutParams(0, -2, 1f);
-        h2.setMargins(dp(4), 0, 0, 0);
+        h2.setMargins(dp(4), dp(4), 0, 0);
         two2.addView(j1, h1);
         two2.addView(j2, h2);
         pageSend.addView(two2, lp());
@@ -428,10 +558,33 @@ public class IKShareActivity extends Activity implements IKShare.L {
 
         pageSend.addView(head("传输"));
         LinearLayout pc = card();
+        // 大号百分比 + 右侧速率胶囊，隔着半米也能看出走了多少
+        LinearLayout pcTop = new LinearLayout(this);
+        pcTop.setGravity(Gravity.CENTER_VERTICAL);
+        pctBig = new TextView(this);
+        pctBig.setText("0%");
+        pctBig.setTextSize(30);
+        pctBig.setTypeface(Typeface.DEFAULT_BOLD);
+        pctBig.setTextColor(0xFF22D3EE);
+        pctBig.setIncludeFontPadding(false);
+        pcTop.addView(pctBig, new LinearLayout.LayoutParams(0, -2, 1f));
+        ratePill = new TextView(this);
+        ratePill.setText("待开始");
+        ratePill.setTextSize(11);
+        ratePill.setTypeface(Typeface.DEFAULT_BOLD);
+        ratePill.setTextColor(0xFF67E8F9);
+        ratePill.setPadding(dp(10), dp(4), dp(10), dp(4));
+        GradientDrawable rp = new GradientDrawable();
+        rp.setColor(0x1A22D3EE);
+        rp.setCornerRadius(dp(10));
+        ratePill.setBackground(rp);
+        pcTop.addView(ratePill);
+        pc.addView(pcTop);
         progTxt = new TextView(this);
         progTxt.setTextSize(12);
         progTxt.setTextColor(Tools.textColor(this));
         progTxt.setText("等待开始");
+        progTxt.setPadding(0, dp(2), 0, dp(6));
         pc.addView(progTxt);
         queueTxt = new TextView(this);
         queueTxt.setTextSize(11.5f);
@@ -445,9 +598,11 @@ public class IKShareActivity extends Activity implements IKShare.L {
         etaTxt.setTextSize(11.5f);
         etaTxt.setTextColor(Tools.subTextColor(this));
         etaTxt.setVisibility(View.GONE);
+        etaTxt.setPadding(0, dp(2), 0, dp(4));
         pc.addView(etaTxt);
         progBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progBar.setMax(100);
+        tintBar(progBar, false);
         pc.addView(progBar, lp());
         // 5.5.190：发大文件发错了、或者网络卡死，不用再杀进程
         stopSendBtn = bigBtn("停止本次发送", 0xFF3A2030, 0xFFFCA5A5, v -> {
@@ -460,23 +615,32 @@ public class IKShareActivity extends Activity implements IKShare.L {
         pageSend.addView(pc, lp());
     }
 
-    private View tile(String label, Runnable click) {
+    /** 一排等宽格子，间距统一交给这里，别每处手写 margins */
+    private LinearLayout row(View... items) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < items.length; i++) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
+            p.setMargins(dp(3), dp(3), dp(3), dp(3));
+            r.addView(items[i], p);
+        }
+        return r;
+    }
+
+    private View tile(String label, String icon, Runnable click) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
-        box.setPadding(dp(4), dp(12), dp(4), dp(10));
+        box.setPadding(dp(4), dp(13), dp(4), dp(11));
         box.setBackground(Tools.liquidGlassCard(this, 16));
-        TextView b = new TextView(this);
-        b.setText(label.substring(0, Math.min(2, label.length())));
-        b.setTextSize(13);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setTextColor(Color.WHITE);
-        b.setGravity(Gravity.CENTER);
+        ImageView iv = new ImageView(this);
+        iv.setImageDrawable(Icons.of(this, icon, 0xFFFFFFFF, 21));
+        iv.setPadding(dp(11), dp(11), dp(11), dp(11));
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{0xFF0EA5E9, 0xFF1E3A8A});
-        g.setCornerRadius(dp(15));
-        b.setBackground(g);
-        box.addView(b, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        g.setCornerRadius(dp(14));
+        iv.setBackground(g);
+        box.addView(iv, new LinearLayout.LayoutParams(dp(44), dp(44)));
         TextView t = new TextView(this);
         t.setText(label);
         t.setTextSize(11.5f);
@@ -492,9 +656,6 @@ public class IKShareActivity extends Activity implements IKShare.L {
             return false;
         });
         box.setOnClickListener(v -> click.run());
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
-        p.setMargins(dp(3), dp(3), dp(3), dp(3));
-        box.setLayoutParams(p);
         return box;
     }
 
@@ -624,14 +785,23 @@ public class IKShareActivity extends Activity implements IKShare.L {
         if (nearBox == null) return;
         nearBox.removeAllViews();
         if (peers.isEmpty()) {
-            nearBox.addView(hint("没搜到。让对方也打开 IK 快传 → 接收页 → 点「开始接收」，再扫一次。"
-                    + "\n如果对方连着同一 WiFi 还搜不到，多半是路由器开了 AP 隔离。"));
+            nearBox.addView(emptyBox("没搜到。让对方也打开 IK 快传 → 接收页 → 点「开始接收」，再扫一次。"
+                    + "\n同一 WiFi 还搜不到，多半是路由器开了 AP 隔离。"));
             return;
         }
         for (IKShare.Peer p : peers) {
             LinearLayout row = card();
             LinearLayout line = new LinearLayout(IKShareActivity.this);
             line.setGravity(Gravity.CENTER_VERTICAL);
+            // 左边一颗状态点：绿=可以发，橙=对方没开接收
+            View dot = new View(IKShareActivity.this);
+            GradientDrawable dg = new GradientDrawable();
+            dg.setShape(GradientDrawable.OVAL);
+            dg.setColor("-".equals(p.code) ? 0xFFF59E0B : 0xFF34D399);
+            dot.setBackground(dg);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(8), dp(8));
+            dlp.setMargins(0, 0, dp(9), 0);
+            line.addView(dot, dlp);
             TextView nm = new TextView(IKShareActivity.this);
             nm.setText(p.name);
             nm.setTextSize(14);
@@ -643,6 +813,11 @@ public class IKShareActivity extends Activity implements IKShare.L {
             ipv.setTextSize(11);
             ipv.setTextColor(Tools.subTextColor(IKShareActivity.this));
             line.addView(ipv);
+            ImageView go = new ImageView(IKShareActivity.this);
+            go.setImageDrawable(Icons.of(IKShareActivity.this, "send", 0xFF67E8F9, 16));
+            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(dp(18), dp(18));
+            glp.setMargins(dp(9), 0, 0, 0);
+            line.addView(go, glp);
             row.addView(line);
             TextView sub = new TextView(IKShareActivity.this);
             sub.setText(p.desc() + (("-".equals(p.code)) ? " · 对方没开接收" : " · 可以发"));
@@ -668,6 +843,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
         final IKShare.Peer target = chosen;
         progBar.setProgress(0);
         progTxt.setText("开始发给 " + target.name + "…");
+        if (pctBig != null) pctBig.setText("0%");
+        if (ratePill != null) ratePill.setText("正在测速…");
         if (stopSendBtn != null) stopSendBtn.setVisibility(View.VISIBLE);
         // 5.5.191：Android 13+ 要先拿到通知权限，传完在后台才有得提醒
         try {
@@ -896,17 +1073,14 @@ public class IKShareActivity extends Activity implements IKShare.L {
         pageRecv.setPadding(dp(14), 0, dp(14), dp(20));
 
         LinearLayout c = card();
-        TextView t = new TextView(this);
-        t.setText("让别人发给我");
-        t.setTextSize(15.5f);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setTextColor(Tools.textColor(this));
-        c.addView(t);
+        c.addView(cardTitle("让别人发给我"));
 
         recvSwitch = bigBtn("开始接收", 0, 0xFF04121C, v -> {
             if (receiving) stopReceive(); else startReceive();
         });
-        c.addView(recvSwitch, lp());
+        LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(-1, -2);
+        swLp.setMargins(0, dp(10), 0, 0);
+        c.addView(recvSwitch, swLp);
 
         codeTxt = new TextView(this);
         codeTxt.setTextSize(34);
@@ -914,16 +1088,21 @@ public class IKShareActivity extends Activity implements IKShare.L {
         codeTxt.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         codeTxt.setTextColor(0xFF22D3EE);
         codeTxt.setLetterSpacing(0.2f);
-        codeTxt.setPadding(0, dp(12), 0, dp(2));
+        codeTxt.setPadding(0, dp(14), 0, dp(2));
         codeTxt.setText("------");
         c.addView(codeTxt);
 
         TextView cl = new TextView(this);
-        cl.setText("配对码 · 每次开接收都换一个，传完作废");
+        cl.setText("配对码 · 每次开接收都换一个，传完作废 · 点码可复制");
         cl.setTextSize(11);
         cl.setGravity(Gravity.CENTER);
         cl.setTextColor(Tools.subTextColor(this));
         c.addView(cl);
+        codeTxt.setOnClickListener(v -> {
+            if (receiving && eng.code != null && !"--".equals(eng.code)) {
+                copyToClip(eng.code); toast("配对码已复制");
+            } else toast("先点「开始接收」才有配对码");
+        });
 
         qrImg = new ImageView(this);
         qrImg.setPadding(0, dp(12), 0, dp(6));
@@ -1012,16 +1191,39 @@ public class IKShareActivity extends Activity implements IKShare.L {
         hc.addView(qrJoin, jp);
         pageRecv.addView(hc, lp());
 
-        // 5.5.189：正在收的实时进度
+        // 5.5.189：正在收的实时进度（5.5.193 加了大号百分比）
         pageRecv.addView(head("正在收"));
         LinearLayout pc2 = card();
+        LinearLayout rp2 = new LinearLayout(this);
+        rp2.setGravity(Gravity.CENTER_VERTICAL);
+        recvPctBig = new TextView(this);
+        recvPctBig.setText("—");
+        recvPctBig.setTextSize(26);
+        recvPctBig.setTypeface(Typeface.DEFAULT_BOLD);
+        recvPctBig.setTextColor(0xFF22D3EE);
+        recvPctBig.setIncludeFontPadding(false);
+        rp2.addView(recvPctBig, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView rtag = new TextView(this);
+        rtag.setText("接收中");
+        rtag.setTextSize(10.5f);
+        rtag.setTypeface(Typeface.DEFAULT_BOLD);
+        rtag.setTextColor(0xFF67E8F9);
+        rtag.setPadding(dp(9), dp(3), dp(9), dp(3));
+        GradientDrawable rg = new GradientDrawable();
+        rg.setColor(0x1A22D3EE);
+        rg.setCornerRadius(dp(10));
+        rtag.setBackground(rg);
+        rp2.addView(rtag);
+        pc2.addView(rp2);
         recvProgTxt = new TextView(this);
         recvProgTxt.setTextSize(12);
         recvProgTxt.setTextColor(Tools.textColor(this));
         recvProgTxt.setText("空闲。对方开始发的时候这里会实时走。");
+        recvProgTxt.setPadding(0, dp(2), 0, dp(6));
         pc2.addView(recvProgTxt);
         recvProgBar = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         recvProgBar.setMax(100);
+        tintBar(recvProgBar, false);
         pc2.addView(recvProgBar, lp());
         pageRecv.addView(pc2, lp());
 
@@ -1051,33 +1253,45 @@ public class IKShareActivity extends Activity implements IKShare.L {
         recvFiles.clear();
         recvFiles.addAll(eng.received());
         if (recvFiles.isEmpty()) {
-            recvBox.addView(hint("还没有。"));
+            recvBox.addView(emptyBox("还没有。对方发过来就会出现在这里，安装包排最前。"));
             return;
         }
         int shown = 0;
         for (File f : recvFiles) {
             if (shown++ >= 8) break;
+            boolean apk = ApkWatch.isApk(f);
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(6), dp(8), dp(6), dp(8));
+            row.setPadding(dp(12), dp(10), dp(12), dp(10));
+            row.setBackground(Tools.liquidGlassCard(this, 16));
+            ImageView iv = new ImageView(this);
+            iv.setImageDrawable(Icons.of(this, apk ? "apps" : "file",
+                    apk ? 0xFF67E8F9 : 0xFF9CA3AF, 17));
+            row.addView(iv, new LinearLayout.LayoutParams(dp(24), dp(24)));
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding(dp(9), 0, dp(6), 0);
             TextView nm = new TextView(this);
             nm.setText(f.getName());
             nm.setTextSize(13);
             nm.setTextColor(Tools.textColor(this));
             nm.setSingleLine(true);
             nm.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-            row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+            col.addView(nm);
             TextView sz = new TextView(this);
-            sz.setText(RemoteFiles.human(f.length()));
-            sz.setTextSize(11);
+            sz.setText(RemoteFiles.human(f.length()) + (apk ? " · 安装包 · 点一下装" : " · 点一下打开"));
+            sz.setTextSize(10.5f);
             sz.setTextColor(Tools.subTextColor(this));
-            row.addView(sz);
+            col.addView(sz);
+            row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
             final File ff = f;
             row.setOnClickListener(v -> {
                 if (ApkWatch.isApk(ff)) ApkWatch.install(this, ff);
                 else openFile(ff);
             });
-            recvBox.addView(row);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+            rlp.setMargins(0, 0, 0, dp(7));
+            recvBox.addView(row, rlp);
         }
         if (recvFiles.size() > 8) recvBox.addView(hint("还有 " + (recvFiles.size() - 8) + " 个，点下面进接收箱看全部"));
     }
@@ -1088,7 +1302,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
         pendBox.removeAllViews();
         List<IKShare.Pending> ps = eng.pending();
         if (ps.isEmpty()) {
-            pendBox.addView(hint("没有没传完的。"));
+            pendBox.addView(emptyBox("没有没传完的。断了再传同一个文件会自动接着走。"));
             return;
         }
         int shown = 0;
@@ -1096,13 +1310,18 @@ public class IKShareActivity extends Activity implements IKShare.L {
             if (shown++ >= 5) break;
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(6), dp(6), dp(6), dp(6));
+            row.setPadding(dp(12), dp(9), dp(12), dp(9));
+            row.setBackground(Tools.liquidGlassCard(this, 16));
+            ImageView iv = new ImageView(this);
+            iv.setImageDrawable(Icons.of(this, "pause", 0xFFF59E0B, 16));
+            row.addView(iv, new LinearLayout.LayoutParams(dp(22), dp(22)));
             TextView nm = new TextView(this);
             nm.setText(p.name);
             nm.setTextSize(12.5f);
             nm.setTextColor(Tools.textColor(this));
             nm.setSingleLine(true);
             nm.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            nm.setPadding(dp(8), 0, 0, 0);
             row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
             TextView sz = new TextView(this);
             int pct = p.size > 0 ? (int) (p.got * 100 / p.size) : 0;
@@ -1110,7 +1329,9 @@ public class IKShareActivity extends Activity implements IKShare.L {
             sz.setTextSize(11);
             sz.setTextColor(0xFFF59E0B);
             row.addView(sz);
-            pendBox.addView(row);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+            rlp.setMargins(0, 0, 0, dp(7));
+            pendBox.addView(row, rlp);
         }
         if (ps.size() > 5) pendBox.addView(hint("还有 " + (ps.size() - 5) + " 个未完成"));
         pendBox.addView(bigBtn("清空未完成（断点会丢）", 0xFF3A2030, 0xFFFCA5A5, v -> {
@@ -1189,26 +1410,52 @@ public class IKShareActivity extends Activity implements IKShare.L {
     private void buildHistPage() {
         pageHist.setPadding(dp(14), 0, dp(14), dp(20));
         pageHist.addView(head("最近 50 次"));
-        histBox = new TextView(this);
-        histBox.setTextSize(12);
-        histBox.setTextColor(Tools.textColor(this));
-        histBox.setLineSpacing(dp(3), 1.1f);
-        histBox.setTextIsSelectable(true);
-        histBox.setPadding(dp(8), dp(8), dp(8), dp(8));
-        ScrollView sv = new ScrollView(this);
-        sv.setBackground(Tools.liquidGlassCard(this, 16));
-        sv.addView(histBox, new ScrollView.LayoutParams(-1, -2));
-        pageHist.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        pageHist.addView(hint("点一行不会打开文件，只是给你看这阵子都传了什么。"));
+        histList = new LinearLayout(this);
+        histList.setOrientation(LinearLayout.VERTICAL);
+        pageHist.addView(histList, lp());
         loadHistory();
     }
 
     private void loadHistory() {
-        if (histBox == null) return;
+        if (histList == null) return;
+        histList.removeAllViews();
         List<String> r = eng.records();
-        if (r.isEmpty()) { histBox.setText("还没有记录。传一次就有了。"); return; }
-        StringBuilder sb = new StringBuilder();
-        for (String s : r) sb.append(s).append('\n');
-        histBox.setText(sb.toString());
+        if (r.isEmpty()) {
+            histList.addView(emptyBox("还没有记录。传一次就有了。"));
+            return;
+        }
+        int shown = 0;
+        for (String s : r) {
+            if (shown++ >= 50) break;
+            boolean out = s.contains("发送给") || s.contains("发了");
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(13), dp(10), dp(13), dp(10));
+            row.setBackground(Tools.liquidGlassCard(this, 16));
+            ImageView iv = new ImageView(this);
+            iv.setImageDrawable(Icons.of(this, out ? "send" : "download",
+                    out ? 0xFF67E8F9 : 0xFF34D399, 17));
+            row.addView(iv, new LinearLayout.LayoutParams(dp(24), dp(24)));
+            TextView t = new TextView(this);
+            // 前 11 个字是 "MM-dd HH:mm"，单独一段灰字，剩下的正文更清楚
+            String body = s.length() > 12 ? s.substring(12) : s;
+            t.setText(body);
+            t.setTextSize(12);
+            t.setTextColor(Tools.textColor(this));
+            t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            t.setPadding(dp(8), 0, 0, 0);
+            row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView tm = new TextView(this);
+            tm.setText(s.length() > 11 ? s.substring(0, 11) : "");
+            tm.setTextSize(10.5f);
+            tm.setTextColor(Tools.subTextColor(this));
+            row.addView(tm);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+            rlp.setMargins(0, dp(3), 0, dp(3));
+            histList.addView(row, rlp);
+        }
     }
 
     // ───────────────── 设置页 ─────────────────
@@ -1242,22 +1489,22 @@ public class IKShareActivity extends Activity implements IKShare.L {
         pageSet.addView(c2, lp());
 
         pageSet.addView(head("其他"));
-        pageSet.addView(bigBtn("后台完成提醒：" + (notifyEnabled() ? "已开" : "已关"),
-                0xFF12324A, 0xFF67E8F9, v -> {
-                    boolean now = !notifyEnabled();
-                    getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit()
-                            .putBoolean("notify_bg", now).apply();
-                    if (v instanceof TextView) ((TextView) v).setText("后台完成提醒：" + (now ? "已开" : "已关"));
-                    toast(now ? "传完在通知栏提醒并轻震一下（仅 App 不在前台时）" : "已关掉提醒");
-                }), lp());
-        pageSet.addView(bigBtn("收到安装包自动提示安装：" + (autoApkEnabled() ? "已开" : "已关"),
-                0xFF12324A, 0xFF67E8F9, v -> {
-                    boolean now = !autoApkEnabled();
-                    getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit()
-                            .putBoolean("auto_apk", now).apply();
-                    if (v instanceof TextView) ((TextView) v).setText("收到安装包自动提示安装：" + (now ? "已开" : "已关"));
-                    toast(now ? "收到 .apk 会直接问你要不要装" : "只落到接收箱，不再弹窗");
-                }), lp());
+        TextView pN = statePill(notifyEnabled());
+        pageSet.addView(setRow("后台完成提醒", "App 不在前台时，传完发通知并轻震 120ms", pN, () -> {
+            boolean now = !notifyEnabled();
+            getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit()
+                    .putBoolean("notify_bg", now).apply();
+            applyPill(pN, now);
+            toast(now ? "传完在通知栏提醒并轻震一下（仅 App 不在前台时）" : "已关掉提醒");
+        }));
+        TextView pA = statePill(autoApkEnabled());
+        pageSet.addView(setRow("收到安装包直接问装", "指纹校验通过后弹「装到本机 / 打开接收箱 / 先放着」", pA, () -> {
+            boolean now = !autoApkEnabled();
+            getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit()
+                    .putBoolean("auto_apk", now).apply();
+            applyPill(pA, now);
+            toast(now ? "收到 .apk 会直接问你要不要装" : "只落到接收箱，不再弹窗");
+        }));
 
         // 5.5.192：未完成分片占了多少空间，能看见也能手清
         long[] ps = pendingStat();
@@ -1305,9 +1552,15 @@ public class IKShareActivity extends Activity implements IKShare.L {
         if (progTxt == null) return;
         int pct = total > 0 ? (int) (done * 100 / total) : 0;
         progBar.setProgress(pct);
+        if (pctBig != null) pctBig.setText(pct + "%");
+        if (ratePill != null) {
+            boolean busy = mb > 0.05;
+            ratePill.setText(busy ? String.format(Locale.US, "%.1f MB/s · %d 路", mb, eng.lastLanes())
+                    : "正在测速…");
+        }
         String line = name + "  " + pct + "%  " + RemoteFiles.human(done) + "/" + RemoteFiles.human(total)
                 + (mb > 0 ? String.format(Locale.US, "  %.1f MB/s", mb) : "");
-        progTxt.setText(line + "  ·  " + eng.lastLanes() + " 路");
+        progTxt.setText(line);
         // 5.5.192：队列总进度 + 总速率 + 剩余时间（发送侧）
         if (etaTxt != null && qTotal > 0) {
             long nowT = System.currentTimeMillis();
@@ -1329,6 +1582,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
             recvProgTxt.setText(line + (mb > 0.05 && total > done
                     ? "  ·  " + humanEta((total - done) * 1000.0 / (mb * 1048576.0)) : ""));
             recvProgBar.setProgress(pct);
+            if (recvPctBig != null) recvPctBig.setText(pct + "%");
         }
     }
 
