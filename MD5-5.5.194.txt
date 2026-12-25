@@ -1,0 +1,16 @@
+IK 工具箱 5.5.194（535）
+生成时间：2026-12-25 22:58 (UTC+8)
+
+IK-5.5.194.apk
+  大小：40789764 字节 (38.90 MB)
+  MD5：2a782e98139ba79fd409d1a9bcd55e74
+
+IK-5.5.194-full.zip
+  大小：174783175 字节 (166.69 MB)
+  MD5：208060449b56d4f6ef3caf8b9ad84c79
+
+APK 签名（历届一致，可覆盖安装）
+  SHA-256：4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
+  SHA-1  ：845ed970699a7edc044f5bebe09b38a6703e3ac6
+
+版本：versionName 5.5.194 / versionCode 535
