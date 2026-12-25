@@ -494,6 +494,11 @@ public class IKShare {
                 }
             }
             if (!hasFrom && hasUA && (lastFrom == null || lastFrom.isEmpty())) lastFrom = "浏览器";
+            String peerIp = "?";
+            try {
+                java.net.InetAddress ad = s.getInetAddress();
+                if (ad != null && ad.getAddress() != null) peerIp = ad.getHostAddress();
+            } catch (Throwable ignored) {}
             String pathOnly = path.contains("?") ? path.substring(0, path.indexOf('?')) : path;
             String query = path.contains("?") ? path.substring(path.indexOf('?') + 1) : "";
 
@@ -521,7 +526,8 @@ public class IKShare {
             }
             if (pathOnly.equals("/g")) {
                 // 输码换正式链接（只回一个本机相对路径，不回 token 以外的任何东西）
-                if (!codeOK(query)) { send(out, 403, "text/plain; charset=utf-8", "bad code".getBytes("UTF-8")); return; }
+                if (gateBlocked(peerIp)) { send(out, 429, "text/plain; charset=utf-8", "too many tries".getBytes("UTF-8")); return; }
+                if (!codeOKFor(peerIp, query)) { send(out, 403, "text/plain; charset=utf-8", "bad code".getBytes("UTF-8")); return; }
                 send(out, 200, "text/plain; charset=utf-8", ("/s/" + token).getBytes("UTF-8"));
                 return;
             }
@@ -533,7 +539,8 @@ public class IKShare {
             }
             if (pathOnly.equals("/list")) {
                 // v5.5.197：以前同一 WiFi 谁都能列出并下载接收箱里的文件，现在要配对码
-                if (!codeOK(query)) { send(out, 403, "text/plain; charset=utf-8", "bad code".getBytes("UTF-8")); return; }
+                if (gateBlocked(peerIp)) { send(out, 429, "text/plain; charset=utf-8", "too many tries".getBytes("UTF-8")); return; }
+                if (!codeOKFor(peerIp, query)) { send(out, 403, "text/plain; charset=utf-8", "bad code".getBytes("UTF-8")); return; }
                 StringBuilder sb = new StringBuilder("[");
                 List<File> fs = received();
                 for (int i = 0; i < fs.size(); i++) {
@@ -549,7 +556,8 @@ public class IKShare {
                 return;
             }
             if (pathOnly.equals("/d")) {
-                if (!codeOK(query)) { send(out, 403, "text/plain; charset=utf-8", "bad code".getBytes("UTF-8")); return; }
+                if (gateBlocked(peerIp)) { send(out, 429, "text/plain; charset=utf-8", "too many tries".getBytes("UTF-8")); return; }
+                if (!codeOKFor(peerIp, query)) { send(out, 403, "text/plain; charset=utf-8", "bad code".getBytes("UTF-8")); return; }
                 String name = param(query, "f");
                 // v5.5.196：以前 new File(inbox(), "../../databases/xx") 能读到 App 私有目录里的任意文件，
                 // 同一 WiFi 谁扫到端口都能拖。现在只允许 inbox 里的直接文件。
@@ -571,7 +579,12 @@ public class IKShare {
             if (pathOnly.equals("/c")) {
                 String c = param(query, "code");
                 if (!allowReceive) { send(out, 403, "text/plain; charset=utf-8", "not receiving".getBytes("UTF-8")); return; }
-                if (!code.equals(c)) { send(out, 403, "text/plain; charset=utf-8", "bad code".getBytes("UTF-8")); return; }
+                if (gateBlocked(peerIp)) { send(out, 429, "text/plain; charset=utf-8", "too many tries".getBytes("UTF-8")); return; }
+                if (code == null || !code.equals(c)) {
+                    gateFail(peerIp);
+                    send(out, 403, "text/plain; charset=utf-8", "bad code".getBytes("UTF-8")); return;
+                }
+                gatePass(peerIp);
                 String act = param(query, "act");
                 String id = param(query, "id");
                 if (id == null || !id.matches("[0-9a-fA-F]{4,40}")) {
@@ -581,6 +594,12 @@ public class IKShare {
                 File meta = new File(partsDir(), id + ".meta");
 
                 if ("stat".equals(act)) {
+                    // 5.5.203：先看空间，收不下就直接回绝，别等传到 99% 再写失败
+                    String refuse = spaceRefuse(parseLong(param(query, "size"), -1));
+                    if (refuse != null) {
+                        send(out, 507, "text/plain; charset=utf-8", refuse.getBytes("UTF-8"));
+                        return;
+                    }
                     // v5.5.200：只回 offset 不算数。同名不同内容（改过的文件、换过的照片）
                     // 会被当成「这片已经收了」直接跳过，等 finish 校验不符才报 409，整份白传。
                     // 现在先比 size + 指纹，对不上就把旧分片清掉，让对方从头传。
@@ -928,6 +947,14 @@ public class IKShare {
         }
     }
 
+    /** 5.5.203：记录页能一键清空 */
+    public void clearRecords() {
+        try {
+            File f = new File(ctx.getExternalFilesDir("ikshare"), "history.txt");
+            if (f.exists()) f.delete();
+        } catch (Throwable ignored) {}
+    }
+
     public void saveRecord(String line) {
         try {
             File f = new File(ctx.getExternalFilesDir("ikshare"), "history.txt");
@@ -1005,6 +1032,85 @@ public class IKShare {
     private boolean codeOK(String query) {
         String c = param(query, "code");
         return allowReceive && c != null && code != null && code.equals(c);
+    }
+
+    // ───────── 5.5.203：配对码防爆破 ─────────
+    // 6 位码只有百万种组合，同一 WiFi 里用脚本每秒试几百次，几分钟就能撞开，
+    // 撞开之后 /list /d 能拖走整个接收箱、/c 能往里塞文件。以前这里没有任何限速。
+    // 现在按来源 IP 记失败次数：6 次失败锁 1 分钟，再失败翻倍，最多锁 10 分钟；
+    // 成功一次立刻清零；10 分钟没再出错也自然清零。
+    private final java.util.Map<String, long[]> gate = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private boolean gateBlocked(String ip) {
+        long[] st = gate.get(ip);
+        if (st == null) return false;
+        long now = System.currentTimeMillis();
+        if (st[3] > 0 && now - st[3] > 10 * 60 * 1000L) {   // 太久没动，忘掉
+            gate.remove(ip);
+            return false;
+        }
+        return st[2] > now;
+    }
+
+    private void gateFail(String ip) {
+        long now = System.currentTimeMillis();
+        long[] st = gate.get(ip);
+        if (st == null) { st = new long[]{0, 0, 0, now}; gate.put(ip, st); }
+        st[0]++;
+        st[3] = now;
+        if (st[0] % 6 == 0) {
+            st[1] = Math.min(10, Math.max(1, st[1] * (st[1] == 0 ? 1 : 2)));
+            if (st[1] == 0) st[1] = 1;
+            st[2] = now + st[1] * 60 * 1000L;
+        } else if (st[0] == 1) {
+            st[1] = 1;
+        }
+        if (gate.size() > 64) gate.clear();
+    }
+
+    private void gatePass(String ip) { gate.remove(ip); }
+
+    /** 带频控的码校验：失败会记一次并拖 220ms，让爆破变得毫无意义 */
+    private boolean codeOKFor(String ip, String query) {
+        if (gateBlocked(ip)) return false;
+        if (codeOK(query)) { gatePass(ip); return true; }
+        gateFail(ip);
+        try { Thread.sleep(220); } catch (Throwable ignored) {}
+        return false;
+    }
+
+    // ───────── 5.5.203：接收容量保护 ─────────
+    // 以前只要码对上了，对方想把手机塞满就塞满：没有总量上限、不看剩余空间，
+    // 传满之后 App 自己写日志、存数据库都会失败。现在先看空间再收。
+
+    private long receiveCapBytes() {
+        try {
+            int gb = ctx.getSharedPreferences("ikshare_pref", 0).getInt("recv_cap_gb", 0);
+            return gb <= 0 ? 0 : gb * 1024L * 1024L * 1024L;
+        } catch (Throwable t) { return 0; }
+    }
+
+    public long inboxUsed() {
+        long n = 0;
+        try {
+            java.io.File[] fs = inbox().listFiles();
+            if (fs != null) for (java.io.File f : fs) if (f.isFile()) n += f.length();
+        } catch (Throwable ignored) {}
+        return n;
+    }
+
+    public long freeSpace() {
+        try { return inbox().getUsableSpace(); } catch (Throwable t) { return -1; }
+    }
+
+    /** 收这一份之前先判空间；返回 null = 可以收，否则返回给对方的拒绝码 */
+    private String spaceRefuse(long size) {
+        if (size <= 0) return null;
+        long cap = receiveCapBytes();
+        if (cap > 0 && inboxUsed() + size > cap) return "FULL " + cap;
+        long free = freeSpace();
+        if (free > 0 && free < size + size / 8 + 100L * 1024 * 1024) return "NOSPACE " + free;
+        return null;
     }
 
     /** 只允许 inbox 里的直接子文件，挡掉 ../ 之类的路径 */
@@ -1236,6 +1342,19 @@ public class IKShare {
             String st = httpGet(ip, port, "/c?act=stat&id=" + id + "&code=" + peerCode + "&size=" + total
                     + "&sha=" + shaOut);
             if (st == null || !st.startsWith("OK")) {
+                // 5.5.203：对方明确回「空间不够 / 已满」时，别退回整文件通道硬灌
+                if (st != null && st.startsWith("NOSPACE")) {
+                    long free = parseLong(st.substring(7).trim(), -1);
+                    final String m = "对方空间不够（剩 " + (free < 0 ? "?" : RemoteFiles.human(free)) + "），先清一下接收箱";
+                    if (l != null) ui.post(() -> l.done(nm, f, false, m));
+                    return false;
+                }
+                if (st != null && st.startsWith("FULL")) {
+                    long cap = parseLong(st.substring(4).trim(), -1);
+                    final String m = "对方接收箱已到上限（" + (cap < 0 ? "?" : RemoteFiles.human(cap)) + "），先清一下";
+                    if (l != null) ui.post(() -> l.done(nm, f, false, m));
+                    return false;
+                }
                 // 旧版对端，退回整文件通道
                 return sendFile(ip, port, f, peerCode, l);
             }
@@ -1492,12 +1611,17 @@ public class IKShare {
             InputStream in = s.getInputStream();
             String head = readHeadBlock(in);
             if (head == null) return null;
-            if (!head.startsWith("HTTP/1.1 200")) return firstLine(head);
             StringBuilder sb = new StringBuilder();
             byte[] b = new byte[4096];
             int n;
             while ((n = in.read(b)) > 0) sb.append(new String(b, 0, n, "UTF-8"));
-            return sb.toString().trim();
+            String body = sb.toString().trim();
+            if (!head.startsWith("HTTP/1.1 200")) {
+                // 5.5.203：507（空间不够/满了）与 429（试太多次）要把正文带回去，调用方才能说出人话
+                if (!body.isEmpty() && (head.contains(" 507") || head.contains(" 429"))) return body;
+                return firstLine(head);
+            }
+            return body;
         } catch (Throwable t) {
             return null;
         } finally {

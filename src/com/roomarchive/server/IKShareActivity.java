@@ -1816,6 +1816,9 @@ public class IKShareActivity extends Activity implements IKShare.L {
         loadHistory();
     }
 
+    /** 5.5.203：记录页加「全部 / 只发出 / 只收到」和条数统计，翻几十条找一条太费劲 */
+    private int histFilter = 0;
+
     private void loadHistory() {
         if (histList == null) return;
         histList.removeAllViews();
@@ -1824,10 +1827,52 @@ public class IKShareActivity extends Activity implements IKShare.L {
             histList.addView(emptyBox("还没有记录。传一次就有了。"));
             return;
         }
+        int nOut = 0, nIn = 0;
+        for (String s : r) {
+            if (s.contains("发送给") || s.contains("发了")) nOut++; else nIn++;
+        }
+        LinearLayout hHead = new LinearLayout(this);
+        hHead.setGravity(Gravity.CENTER_VERTICAL);
+        hHead.setPadding(0, dp(2), 0, dp(6));
+        TextView hSum = new TextView(this);
+        hSum.setText("共 " + r.size() + " 条 · 发出 " + nOut + " · 收到 " + nIn);
+        hSum.setTextSize(11);
+        hSum.setTextColor(Tools.subTextColor(this));
+        hHead.addView(hSum, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView hClear = new TextView(this);
+        hClear.setText("清空");
+        hClear.setTextSize(11);
+        hClear.setTextColor(0xFFFCA5A5);
+        hClear.setPadding(dp(10), dp(4), dp(4), dp(4));
+        hClear.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("清空记录")
+                .setMessage("只清这 50 条文字记录，接收箱里的文件不动。确定清？")
+                .setPositiveButton("清空", (d, w) -> { eng.clearRecords(); loadHistory(); toast("记录已清空"); })
+                .setNegativeButton("取消", null).show());
+        hHead.addView(hClear);
+        histList.addView(hHead);
+
+        LinearLayout hChips = new LinearLayout(this);
+        hChips.setPadding(0, 0, 0, dp(6));
+        final String[] hNames = {"全部", "只发出", "只收到"};
+        for (int i = 0; i < hNames.length; i++) {
+            final int idx = i;
+            TextView hc = chip(hNames[i]);
+            hc.setTextSize(11);
+            applyPill(hc, histFilter == i);
+            hc.setOnClickListener(v -> { histFilter = idx; loadHistory(); });
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-2, -2);
+            if (i > 0) hlp.leftMargin = dp(6);
+            hChips.addView(hc, hlp);
+        }
+        histList.addView(hChips);
+
         int shown = 0;
         for (String s : r) {
             if (shown++ >= 50) break;
             boolean out = s.contains("发送给") || s.contains("发了");
+            if (histFilter == 1 && !out) continue;
+            if (histFilter == 2 && out) continue;
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(12), dp(8), dp(12), dp(8));
@@ -1897,7 +1942,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
                 + "• 网页链接带随机 token，换码即失效\n"
                 + "• 不收的时候端口是关的，不会常驻监听\n"
                 + "• 收到的东西先落 App 私有目录；图片视频要不要再存一份到相册，上面「图片视频自动存相册」可关\n"
-                + "• 传输期间有常驻通知和 WiFi 锁，通知栏能看到当前在传什么");
+                + "• 传输期间有常驻通知和 WiFi 锁，通知栏能看到当前在传什么\n"
+                + "• 配对码试错 6 次就锁 1 分钟（再错翻倍，最多锁 10 分钟），撞不进来");
         c2.addView(t2);
         pageSet.addView(c2, lp());
 
@@ -1956,6 +2002,48 @@ public class IKShareActivity extends Activity implements IKShare.L {
         rlRow.addView(rlScroll);
         pageSet.addView(rlRow, lp());
         eng.recvLimitKB = curSpeed * 1024L;
+
+        // 5.5.203：接收容量上限。以前码一对上就能把手机塞满，塞满之后 App 自己写日志都失败
+        LinearLayout capRow = new LinearLayout(this);
+        capRow.setGravity(Gravity.CENTER_VERTICAL);
+        capRow.setPadding(0, dp(6), 0, dp(2));
+        TextView capLab = new TextView(this);
+        capLab.setText("接收容量上限");
+        capLab.setTextSize(12);
+        capLab.setTextColor(Tools.textColor(this));
+        capRow.addView(capLab, new LinearLayout.LayoutParams(0, -2, 1f));
+        final int[] caps = {0, 2, 5, 10};
+        android.widget.HorizontalScrollView capScroll = new android.widget.HorizontalScrollView(this);
+        capScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout capChips = new LinearLayout(this);
+        capChips.setGravity(Gravity.CENTER_VERTICAL);
+        final TextView[] capTv = new TextView[caps.length];
+        int curCap = getSharedPreferences("ikshare_pref", MODE_PRIVATE).getInt("recv_cap_gb", 0);
+        for (int i = 0; i < caps.length; i++) {
+            final int gb = caps[i];
+            TextView capChip = chip(gb == 0 ? "不限" : gb + " GB");
+            capChip.setTextSize(11);
+            capTv[i] = capChip;
+            applyPill(capChip, curCap == gb);
+            capChip.setOnClickListener(v -> {
+                getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit().putInt("recv_cap_gb", gb).apply();
+                for (int k = 0; k < caps.length; k++) applyPill(capTv[k], caps[k] == gb);
+                toast(gb == 0 ? "不限制接收箱总量" : "接收箱总量到 " + gb + " GB 就不再收");
+            });
+            LinearLayout.LayoutParams clp3 = new LinearLayout.LayoutParams(-2, -2);
+            if (i > 0) clp3.setMargins(dp(6), 0, 0, 0);
+            capChips.addView(capChip, clp3);
+        }
+        capScroll.addView(capChips);
+        capRow.addView(capScroll);
+        pageSet.addView(capRow, lp());
+
+        // 现在到底用了多少、手机还剩多少——这两句比任何开关都实在
+        long used = eng.inboxUsed();
+        long freeB = eng.freeSpace();
+        pageSet.addView(hint("接收箱已用 " + RemoteFiles.human(used)
+                + (freeB > 0 ? " · 手机剩余 " + RemoteFiles.human(freeB) : "")
+                + "。空间不够时对方会直接收到「空间不够」，不会传到一半才失败。"), lp());
 
         // 发送侧限速（手机流量卡/弱网时压一压）
         LinearLayout slRow = new LinearLayout(this);

@@ -173,6 +173,13 @@ function hid(s) {          // 与 App 侧同一套稳定 id：名字+大小+修�
   for (i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
   return ('00000000' + h.toString(16)).slice(-8);
 }
+function getRaw(url, cb) {      // 需要读非 200 的正文（空间不够时服务端回 507 + 说明）
+  var x = new XMLHttpRequest();
+  x.open('GET', url);
+  x.onload = function () { cb(x.status, (x.responseText || '').trim()); };
+  x.onerror = function () { cb(0, ''); };
+  x.send();
+}
 function getT(url, cb) {
   var x = new XMLHttpRequest();
   x.open('GET', url);
@@ -330,8 +337,28 @@ function upOne(it, done) {
   it.msg = '检查对方已经收了哪些片…';
   render();
 
-  getT('/c?act=stat&id=' + id + '&size=' + total + '&code=' + encodeURIComponent(CODE), function (st) {
+  getRaw('/c?act=stat&id=' + id + '&size=' + total + '&code=' + encodeURIComponent(CODE), function (code, st) {
     if (cancelled) { done(false); return; }
+    if (st && st.indexOf('NOSPACE') === 0) {
+      it.state = 'fail';
+      it.msg = '对方空间不够（剩 ' + human(Number(st.split(' ')[1] || 0)) + '），先清一下接收箱';
+      render(); done(false); return;
+    }
+    if (st && st.indexOf('FULL') === 0) {
+      it.state = 'fail';
+      it.msg = '对方接收箱已到上限（' + human(Number(st.split(' ')[1] || 0)) + '），先清一下';
+      render(); done(false); return;
+    }
+    if (code === 429) {
+      it.state = 'fail';
+      it.msg = '试错太多次被临时拦住了，等一分钟再试';
+      render(); done(false); return;
+    }
+    if (code === 403) {
+      it.state = 'fail';
+      it.msg = '配对码已失效（对方可能重开了接收）';
+      render(); done(false); return;
+    }
     var have = {}, p, i;
     if (st && st.indexOf('OK') === 0) {
       p = st.split('\n');
