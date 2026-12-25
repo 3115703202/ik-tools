@@ -58,6 +58,7 @@ public final class SimCallOverlay {
     private static Handler handler;
     private static Runnable timeout;
     private static boolean showing;
+    private static boolean silent;
     private static android.os.PowerManager.WakeLock screenWake;
     private static String curName = "";
     private static String curNumber = "";
@@ -78,12 +79,18 @@ public final class SimCallOverlay {
         return showing;
     }
 
+    public static String show(final Context ctx, String name, String number) {
+        return show(ctx, name, number, true);
+    }
+
     /**
      * 铺一层全屏来电。
      *
+     * @param ringNow false = 先静音铺上（还给系统留 1.8 秒判断它自己要不要画），
+     *                由调用方之后调 {@link #startRingNow(Context)} 再响
      * @return 空串表示铺上了，否则是铺不上的原因（页面会把这句原样显示出来）
      */
-    public static String show(final Context ctx, String name, String number) {
+    public static String show(final Context ctx, String name, String number, boolean ringNow) {
         if (!supported(ctx)) return "没有悬浮窗权限，全屏通道用不了";
         if (showing) return "";
         try {
@@ -133,12 +140,14 @@ public final class SimCallOverlay {
                 }
             } catch (Throwable ignored) {}
 
-            startRing(ctx);
-            startVibrate(ctx);
+            silent = !ringNow;
+            if (ringNow) {
+                startRing(ctx);
+                startVibrate(ctx);
+            }
             wake(ctx);
             startTimeout(ctx);
-            return "";
-        } catch (Throwable t) {
+            return "";        } catch (Throwable t) {
             dismissInternal(false);
             String m = t.getMessage();
             return "悬浮层没铺上 · " + t.getClass().getSimpleName()
@@ -150,8 +159,22 @@ public final class SimCallOverlay {
         dismissInternal(true);
     }
 
+    /** 静音铺上之后补响（探针确认系统没画界面时才调） */
+    public static void startRingNow(Context ctx) {
+        if (!showing || !silent) return;
+        silent = false;
+        ringStart = System.currentTimeMillis();
+        startRing(ctx);
+        startVibrate(ctx);
+        if (handler != null && timeout != null) {
+            handler.removeCallbacks(timeout);
+            handler.postDelayed(timeout, 60000);
+        }
+    }
+
     private static void dismissInternal(boolean stopAll) {
         showing = false;
+        silent = false;
         try {
             if (screenWake != null && screenWake.isHeld()) screenWake.release();
         } catch (Throwable ignored) {}

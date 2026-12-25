@@ -75,40 +75,42 @@ public class SimCallAlarmReceiver extends BroadcastReceiver {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
                             | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
-            // v5.5.147：选了「系统来电界面」就先交给系统（通话提供方账号），
-            // 系统受理就由各 ROM 自己的来电界面响铃；不受理再用系统通话样式通知兜底。
-            boolean uiSystem = "system".equals(sp.getString("ui_mode", "system"));
-            if (uiSystem) {
+            // v5.5.199：默认不再指望系统画界面（MIUI/HyperOS 不给第三方通话账号画，
+            // 且不回报失败，旧的「等 5 秒再发通知」在小米上必然空屏）。
+            // 现在只有用户主动选了「先交给系统」才走系统通道，并且 1.8 秒没画面就铺 IK 悬浮层。
+            boolean handToSystem = "system".equals(sp.getString("ui_mode", "ik"));
+            final String fn2 = name, fnum2 = number;
+            if (handToSystem) {
+                boolean accepted = false;
                 try {
-                    if (SimCallConnectionService.ensureRegistered(ctx)
-                            && SimCallConnectionService.startIncoming(ctx, name, number)
-                            && !SimCallConnectionService.wasUiShown()) {
-                        sp.edit().putString("pop_result", "延时来电 · 已交给系统来电界面响铃")
-                                .putLong("pop_at", System.currentTimeMillis()).apply();
-                        final String fn2 = name, fnum2 = number;
-                        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                            if (SimCallConnectionService.connectionCreated) return;
-                            String ne2 = SimCallNotifier.show(ctx, fn2, fnum2);
-                            if (ne2.isEmpty()) {
-                                sp.edit().putString("pop_result", "延时来电 · 系统没画来电页，已改用系统样式通知").apply();
-                            } else {
-                                String oe = SimCallOverlay.show(ctx, fn2, fnum2);
-                                sp.edit().putString("pop_result", oe.isEmpty()
-                                        ? "延时来电 · 系统没受理，已改用全屏悬浮层" : oe).apply();
-                            }
-                        }, 2600);
-                        return;
-                    }
+                    accepted = SimCallConnectionService.ensureRegistered(ctx)
+                            && SimCallConnectionService.startIncoming(ctx, name, number);
                 } catch (Throwable ignored) {}
-                String ne = SimCallNotifier.show(ctx, name, number);
-                if (ne.isEmpty()) {
-                    try {
-                        if (SimCallConnectionService.ensureRegistered(ctx)) {
-                            SimCallConnectionService.startIncomingSelfManaged(ctx, name, number);
-                        }
-                    } catch (Throwable ignored) {}
-                    sp.edit().putString("pop_result", "延时来电 · 系统通话样式通知已发（锁屏整屏）")
+                if (accepted) {
+                    sp.edit().putString("pop_result", "延时来电 · 已交给系统来电界面响铃")
                             .putLong("pop_at", System.currentTimeMillis()).apply();
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                        boolean drawing = false;
+                        try {
+                            android.media.AudioManager am =
+                                    (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                            int mode = am == null ? -1 : am.getMode();
+                            drawing = SimCallConnectionService.wasUiShown()
+                                    || (SimCallConnectionService.connectionCreated
+                                        && (mode == android.media.AudioManager.MODE_RINGTONE
+                                            || mode == android.media.AudioManager.MODE_IN_CALL));
+                        } catch (Throwable ignored) {}
+                        if (drawing) return;
+                        String oe = SimCallOverlay.isShowing() ? "" : SimCallOverlay.show(ctx, fn2, fnum2);
+                        if (oe.isEmpty()) {
+                            sp.edit().putString("pop_result", "延时来电 · 这台 ROM 没画系统来电页，已铺 IK 全屏悬浮层").apply();
+                        } else {
+                            String ne2 = SimCallNotifier.show(ctx, fn2, fnum2);
+                            sp.edit().putString("pop_result", ne2.isEmpty()
+                                    ? "延时来电 · 已发系统样式通知（悬浮层：" + oe + "）"
+                                    : "延时来电 · 弹不出来：" + oe + " · " + ne2).apply();
+                        }
+                    }, 1800);
                     return;
                 }
             }

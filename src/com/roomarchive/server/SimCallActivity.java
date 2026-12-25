@@ -166,6 +166,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     };
     private int delaySec = 0, skin = 0, vibrateMode = 0;
     private boolean ringing, connected, muted, speaker, recordOn, autoHangup, keepOn, fadeRing, secondCall, demoMode;
+    /** v5.5.199：先静音铺界面、等探针判定再响铃 */
+    private boolean silentRing = false;
     private boolean systemMode = true;
     /** v5.5.130：true = 来电交给系统通话样式通知渲染；false = IK 自己画全屏界面 */
     private boolean uiSystem = true;
@@ -219,7 +221,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         secondCall = sp.getBoolean("second_call", false);
         fadeRing = sp.getBoolean("fade_ring", true);
         systemMode = sp.getBoolean("system_mode", true);
-        uiSystem = "system".equals(sp.getString("ui_mode", "system"));
+        // v5.5.199：默认走 IK 全屏。系统通话样式通知在 MIUI/HyperOS 上只会给横幅甚至不给，
+        // 想要系统界面的人可以在开关里主动切过去（那一档另有 1.8 秒探针兜底）。
+        uiSystem = "system".equals(sp.getString("ui_mode", "ik"));
         // 进页面先把上一版可能留下的「点不开的返回通话」清掉，并复位被它按住的音频模式
         SimCallConnectionService.abortStale(this);
         SimCallConnectionService.ensureRegistered(this);
@@ -364,7 +368,12 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         recentBox = new LinearLayout(this);
         recentBox.setOrientation(LinearLayout.HORIZONTAL);
         recentBox.setPadding(0, dp(6), 0, 0);
-        setupLayer.addView(recentBox);
+        // 「最近」最多 4 个胶囊，窄屏直接排会顶出屏幕右边，套一层横滑
+        android.widget.HorizontalScrollView recentScroll = new android.widget.HorizontalScrollView(this);
+        recentScroll.setHorizontalScrollBarEnabled(false);
+        recentScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        recentScroll.addView(recentBox);
+        setupLayer.addView(recentScroll);
         refreshRecent();
 
         setupLayer.addView(label("来电名称"));
@@ -400,6 +409,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(skins);
 
         setupLayer.addView(label("来电时间"));
+        // 五个选项五等分在 360dp 屏上每个只剩 64dp，扣掉内边距只剩 44dp 放字，
+        // 「自定义」「15秒」在系统字体放大后必被截断——改成横滑、各按内容宽
+        android.widget.HorizontalScrollView delayScroll = new android.widget.HorizontalScrollView(this);
+        delayScroll.setHorizontalScrollBarEnabled(false);
+        delayScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout delays = new LinearLayout(this);
         delays.setOrientation(LinearLayout.HORIZONTAL);
         String[] ds = {"立即", "5秒", "15秒", "30秒", "自定义"};
@@ -409,7 +423,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             final int idx = i;
             TextView c = chip(ds[i]);
             c.setBackground(Tools.tintPill(this, delaySec == dv[i] ? Tools.accentColor(this) : 0x33FFFFFF, 12));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             lp.setMargins(dp(2), dp(2), dp(2), dp(2));
             c.setLayoutParams(lp);
             c.setOnClickListener(v -> {
@@ -423,9 +437,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                             k == idx ? Tools.accentColor(this) : 0x33FFFFFF, 12));
                 }
             });
-            delays.addView(c);
+            delays.addView(c, lp);
         }
-        setupLayer.addView(delays);
+        delayScroll.addView(delays);
+        setupLayer.addView(delayScroll);
 
         setupLayer.addView(label("对话场景（接听后自动往下说）"));
         android.widget.HorizontalScrollView sceneScroll = new android.widget.HorizontalScrollView(this);
@@ -624,7 +639,19 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(heatLine);
         refreshHeatLine();
 
-        systemToggle = sw(systemLabel(systemMode), systemMode, v -> {
+        // v5.5.199：体检卡。小米那台弹不出来不是权限没给一遍就行，
+        // 是「悬浮窗 / 后台弹出界面 / 全屏通知 / 电池白名单」四件事各管一段，
+        // 所以这里逐项列出可查到的状态，并且每行点一下就跳到对应的系统页。
+        devBox = new LinearLayout(this);
+        devBox.setOrientation(LinearLayout.VERTICAL);
+        devBox.setPadding(dp(12), dp(10), dp(12), dp(8));
+        devBox.setBackground(Tools.liquidGlassCard(this, 14));
+        LinearLayout.LayoutParams devLp = new LinearLayout.LayoutParams(-1, -2);
+        devLp.topMargin = dp(8);
+        setupLayer.addView(devBox, devLp);
+        refreshDevRows();
+
+        systemToggle = swManual(systemLabel(systemMode), systemMode, v -> {
             systemMode = !systemMode;
             sp.edit().putBoolean("system_mode", systemMode).apply();
             if (systemToggle != null) systemToggle.setText(systemLabel(systemMode));
@@ -653,12 +680,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             sp.edit().putString("ui_mode", uiSystem ? "system" : "overlay").apply();
             refreshUiToggle();
             if (uiSystem) {
-                String bad = SimCallNotifier.why(this);
-                toast(bad.isEmpty()
-                        ? "来电改用系统通话样式：锁屏是系统来电界面，接听/挂断是系统按钮，点接听才进 IK 通话页"
-                        : "系统样式现在用不了：" + bad + "（仍会退回 IK 全屏界面）");
+                toast("改成「先交给系统」：华为/荣耀会用它自己的来电页；小米等机型 1.8 秒没画面会自动切回 IK 全屏");
             } else {
-                toast("来电改回 IK 全屏界面");
+                toast("来电改回 IK 全屏：每台机器都能弹出来");
             }
         });
         setupLayer.addView(uiToggle);
@@ -770,7 +794,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
     }
 
-    private LinearLayout recordsBox, recentBox;
+    private LinearLayout recordsBox, recentBox, devBox;
 
     /** 最近联系人：从记录里去重取前 4 个，点一下直接填好姓名和号码 */
     private void refreshRecent() {
@@ -813,13 +837,16 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 java.io.File dir = new java.io.File(FileStore.outDir(this), "模拟通话");
                 dir.mkdirs();
                 java.io.File f = new java.io.File(dir, "simcall_" + System.currentTimeMillis() + ".csv");
-                StringBuilder sb = new StringBuilder("\uFEFF时间,号码,时长,方向\n");
+                // 表头以前写「时间,号码,时长,方向」，实际写的是 时间,姓名,号码,类型——列名对不上
+                StringBuilder sb = new StringBuilder("\uFEFF时间,姓名,号码,类型\n");
                 for (String line : all.split("\n")) {
+                    if (line.trim().isEmpty()) continue;
                     String[] p = line.split("\\|");
-                    if (p.length >= 2) {
-                        sb.append(p[3]).append(',').append(p[0]).append(',')
-                          .append(p[1]).append(',').append(p.length > 2 ? p[2] : "").append('\n');
-                    }
+                    if (p.length < 2) continue;
+                    sb.append(csv(p.length > 3 ? p[3] : "")).append(',')
+                      .append(csv(p[0])).append(',')
+                      .append(csv(p[1])).append(',')
+                      .append(csv(p.length > 2 ? p[2] : "")).append('\n');
                 }
                 java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
                 fo.write(sb.toString().getBytes("UTF-8"));
@@ -841,6 +868,15 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 runOnUiThread(() -> Toast.makeText(this, "导出失败：" + t.getMessage(), Toast.LENGTH_LONG).show());
             }
         }).start();
+    }
+
+    /** CSV 字段转义：含逗号/引号/换行就包引号 */
+    private String csv(String v) {
+        String x = v == null ? "" : v;
+        if (x.indexOf(',') >= 0 || x.indexOf('"') >= 0 || x.indexOf('\n') >= 0) {
+            return "\"" + x.replace("\"", "\"\"") + "\"";
+        }
+        return x;
     }
 
     private void refreshStatLine() {
@@ -868,7 +904,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             return;
         }
         String[] lines = all.split("\n");
-        for (int i = 0; i < Math.min(6, lines.length); i++) {
+        for (int i = 0; i < Math.min(9, lines.length); i++) {
             String line = lines[i];
             String[] p = line.split("\\|");
             TextView row = new TextView(this);
@@ -1061,6 +1097,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private class CallFrame extends FrameLayout {
         private float y0;
         private long t0;
+        private int sy0;
 
         CallFrame(Context c) { super(c); }
 
@@ -1070,9 +1107,16 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                     if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
                         y0 = e.getY();
                         t0 = System.currentTimeMillis();
+                        sy0 = callScroll == null ? 0 : callScroll.getScrollY();
                     } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
                         float dy = e.getY() - y0;
-                        if (Math.abs(dy) > dp(90) && System.currentTimeMillis() - t0 < 1400) {
+                        // 内容本身能滚时，这一下是"翻页"不是"上滑接听"，别抢手势
+                        boolean scrolled = callScroll != null
+                                && Math.abs(callScroll.getScrollY() - sy0) > dp(6);
+                        // v5.5.199：阈值 90dp→110dp、时限 1400→900ms，
+                        // 以前点一下按钮时手指滑出 90dp 就被判成上滑接听/下滑挂断
+                        if (!scrolled && Math.abs(dy) > dp(110)
+                                && System.currentTimeMillis() - t0 < 900) {
                             if (dy < 0) acceptCall(); else rejectOrHang();
                         }
                     }
@@ -1083,6 +1127,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     }
 
     private View avRing;
+    private android.widget.ScrollView callScroll;
     private boolean pulseOn;
 
     /** 头像光晕呼吸：来电与通话中缓慢扩散，挂断/销毁立刻停。 */
@@ -1112,10 +1157,24 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         callLayer = new CallFrame(this);
         callLayer.setVisibility(View.GONE);
 
+        // 整页分两段：上面可滚（头像/名字/台词/键盘），下面固定动作条（工具行 + 接/挂 + 提示）。
+        // 以前全塞一个不可滚的 LinearLayout 里，键盘一展开或台词一长，
+        // 「接听/挂断」就被挤出屏幕——小屏和系统字体放大的机器上必现。
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        callScroll = scroll;
+
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);
-        content.setPadding(dp(24), dp(72), dp(24), dp(28));
+        // 顶部按真实状态栏高度让位，不再写死 72dp（挖孔/大状态栏机型会把头像压住）
+        content.setPadding(dp(24), insetTop() + dp(20), dp(24), dp(10));
+        scroll.addView(content, new android.widget.FrameLayout.LayoutParams(-1, -2));
 
         FrameLayout avWrap = new FrameLayout(this);
         // 5.5.144：头像外圈加一层呼吸光晕，来电/接通时缓慢扩散，一眼能看出"正在响"
@@ -1147,24 +1206,31 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         callName.setTextSize(30);
         callName.setTypeface(Typeface.DEFAULT_BOLD);
         callName.setGravity(Gravity.CENTER);
+        // 长名字（"中国移动客服中心"这种）以前会直接撑成三行把按钮顶下去
+        callName.setSingleLine(true);
+        callName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         callName.setPadding(0, dp(14), 0, 0);
-        content.addView(callName);
+        content.addView(callName, new LinearLayout.LayoutParams(-1, -2));
 
         callNumber = new TextView(this);
         callNumber.setText("138 0013 8000");
         callNumber.setTextColor(0xFFB9C7D6);
         callNumber.setTextSize(15);
         callNumber.setGravity(Gravity.CENTER);
+        callNumber.setSingleLine(true);
+        callNumber.setEllipsize(android.text.TextUtils.TruncateAt.END);
         callNumber.setPadding(0, dp(4), 0, 0);
-        content.addView(callNumber);
+        content.addView(callNumber, new LinearLayout.LayoutParams(-1, -2));
 
         carrierText = new TextView(this);
         carrierText.setText("中国移动 · 广东 茂名");
         carrierText.setTextColor(0xFF7E93AA);
         carrierText.setTextSize(11);
         carrierText.setGravity(Gravity.CENTER);
+        carrierText.setSingleLine(true);
+        carrierText.setEllipsize(android.text.TextUtils.TruncateAt.END);
         carrierText.setPadding(0, dp(2), 0, dp(8));
-        content.addView(carrierText);
+        content.addView(carrierText, new LinearLayout.LayoutParams(-1, -2));
 
         localBadge = new TextView(this);
         localBadge.setText("本机模式");
@@ -1200,6 +1266,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         subtitle.setPadding(dp(14), dp(10), dp(14), dp(10));
         subtitle.setBackground(Tools.glassCard(this, 14));
         subtitle.setVisibility(View.GONE);
+        // 一句台词最多三行，超了省略，不许把底部撑走
+        subtitle.setMaxLines(3);
+        subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(-1, -2);
         subLp.topMargin = dp(10);
         content.addView(subtitle, subLp);
@@ -1260,8 +1329,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         }
         content.addView(keypad);
 
-        View spacer = new View(this);
-        content.addView(spacer, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // 动作条：工具行 + 接/挂 + 提示，永远贴在屏幕底部
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.VERTICAL);
+        bottom.setGravity(Gravity.CENTER_HORIZONTAL);
+        bottom.setPadding(dp(8), dp(8), dp(8), insetBottom() + dp(12));
 
         LinearLayout toolsRow = new LinearLayout(this);
         toolsRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1300,7 +1372,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         });
         keypadToggle = smallBtn("键盘");
         keypadToggle.setOnClickListener(v -> {
-            keypad.setVisibility(keypad.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+            boolean show = keypad.getVisibility() != View.VISIBLE;
+            keypad.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (show && callScroll != null) callScroll.fullScroll(View.FOCUS_DOWN);
         });
         btnHold = smallBtn("保留");
         btnHold.setOnClickListener(v -> {
@@ -1339,36 +1413,64 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         toolsRow.addView(btnRemoteEnd);
         android.widget.HorizontalScrollView toolsScroll = new android.widget.HorizontalScrollView(this);
         toolsScroll.setHorizontalScrollBarEnabled(false);
+        toolsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         toolsScroll.addView(toolsRow);
-        content.addView(toolsScroll);
+        bottom.addView(toolsScroll, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout callBtns = new LinearLayout(this);
         callBtns.setOrientation(LinearLayout.HORIZONTAL);
         callBtns.setGravity(Gravity.CENTER);
-        callBtns.setPadding(0, dp(22), 0, 0);
+        callBtns.setPadding(0, dp(10), 0, 0);
 
-        TextView decline = roundBtn("挂断", 0xFFDC2626, "✕");
+        LinearLayout decline = roundBtn("挂断", 0xFFDC2626, "✕");
         decline.setOnClickListener(v -> rejectOrHang());
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(88), dp(88));
-        dlp.rightMargin = dp(44);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(86), dp(86));
+        dlp.rightMargin = dp(40);
         callBtns.addView(decline, dlp);
 
-        TextView accept = roundBtn("接听", 0xFF16A34A, "✓");
+        LinearLayout accept = roundBtn("接听", 0xFF16A34A, "✓");
         accept.setOnClickListener(v -> acceptCall());
-        callBtns.addView(accept, new LinearLayout.LayoutParams(dp(88), dp(88)));
-        content.addView(callBtns);
+        callBtns.addView(accept, new LinearLayout.LayoutParams(dp(86), dp(86)));
+        bottom.addView(callBtns, new LinearLayout.LayoutParams(-1, -2));
 
         swipeHint = new TextView(this);
         swipeHint.setText("上滑接听 · 下滑挂断");
         swipeHint.setTextSize(11);
         swipeHint.setTextColor(0x99FFFFFF);
         swipeHint.setGravity(Gravity.CENTER);
-        swipeHint.setPadding(0, dp(12), 0, 0);
-        content.addView(swipeHint);
+        swipeHint.setPadding(0, dp(8), 0, 0);
+        bottom.addView(swipeHint, new LinearLayout.LayoutParams(-1, -2));
 
-        callLayer.addView(content, new FrameLayout.LayoutParams(-1, -1));
+        page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        page.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
+        callLayer.addView(page, new FrameLayout.LayoutParams(-1, -1));
         root.addView(callLayer, new FrameLayout.LayoutParams(-1, -1));
         applySkin();
+    }
+
+    /**
+     * 真正被系统压住的高度（只在这扇窗确实铺到状态栏/导航栏底下时才非 0）。
+     * 不能直接拿 status_bar_height，那个值是不管窗口有没有让位都会给的，
+     * 普通窗口再补一次就会出现「上面空出一大截」。
+     */
+    private int insetTop() {
+        try {
+            if (Build.VERSION.SDK_INT >= 23) {
+                android.view.WindowInsets wi = getWindow().getDecorView().getRootWindowInsets();
+                if (wi != null) return Math.max(0, wi.getSystemWindowInsetTop());
+            }
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    private int insetBottom() {
+        try {
+            if (Build.VERSION.SDK_INT >= 23) {
+                android.view.WindowInsets wi = getWindow().getDecorView().getRootWindowInsets();
+                if (wi != null) return Math.min(Math.max(0, wi.getSystemWindowInsetBottom()), dp(30));
+            }
+        } catch (Throwable ignored) {}
+        return 0;
     }
 
     private void applySkin() {
@@ -1486,51 +1588,29 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
      * 但界面按 Android 的定义归应用自己画，所以这边照旧弹全屏来电。
      * 系统收不收都不影响界面显示——不会再有"点了没反应"。
      */
+    /**
+     * v5.5.199：来电通道重写。
+     *
+     * 旧逻辑是「先问系统，系统 5 秒没画就只发个通知」，在小米/红米上必然空屏：
+     * MIUI 的拨号器不给第三方通话账号画来电页，而且它不返回任何失败信号，
+     * 于是这边干等 5 秒，最后只落一条通知——用户看到的就是「点了没反应」。
+     * 华为/荣耀的拨号器会替第三方账号画，所以同一版在这两台机器看着完全正常。
+     *
+     * 现在的规矩：
+     * ① 先把 IK 自己的全屏界面铺上去（前台铺本页、后台铺悬浮层），任何 ROM 都看得见；
+     * ② 系统通话通道只负责把电话塞进系统（通话记录 / 勿扰 / 通话音量）；
+     * ③ 只有用户主动选了「交给系统来电界面」这一档，才让系统有机会自己画：
+     *    IK 界面先静音铺上，1.8 秒内确认系统真在响（Connection 建出来 + 音频模式进
+     *    RINGTONE/IN_CALL）才把画面交回去，确认不了就由 IK 继续显示并开始响铃。
+     */
     private void launchIncoming(String name, String number) {
-        // v5.5.147：系统来电界面优先。CP 账号把电话交给系统 Telecom，由各 ROM 自己的
-        // 来电界面响铃（跟「游龙工具插件」同一套做法）；系统受理了就不再弹 IK 自己的页面。
-        String sysWhy = "";
-        if (systemMode && !demoMode) {
-            try {
-                if (SimCallConnectionService.ensureRegistered(this)
-                        && SimCallConnectionService.startIncoming(this, name, number)
-                        && !SimCallConnectionService.wasUiShown()) {
-                    reportPop("已交给系统来电界面响铃 · 各机型样式不同，切后台有系统「返回通话」");
-                    SimCallDiag.set("系统来电界面", "OK", "已交给系统 Telecom 响铃");
-                    if (accountState != null) {
-                        accountState.setTextColor(0xFF38BDF8);
-                        accountState.setText("● 这通已交给系统电话界面 · 来电页由系统绘制");
-                    }
-                    // v5.5.194：等到 5 秒（原 2.6 秒），给慢 ROM 画界面留足时间；
-                    // 5 秒还没建出 Connection 就转系统通话样式通知，并把原因码记下来。
-                    ui.postDelayed(() -> {
-                        if (SimCallConnectionService.connectionCreated) {
-                            SimCallDiag.set("系统来电界面", "OK", "已受理并建出 Connection（系统页面绘制中）");
-                            return;
-                        }
-                        String ne2 = SimCallNotifier.show(this, name, number);
-                        if (ne2.isEmpty()) {
-                            SimCallDiag.set("系统通知", "E-CH3", "5 秒内系统没画来电页，已转系统通话样式通知");
-                            reportPop("系统 5 秒没画来电页 · 已改用系统通话样式通知兜底");
-                        } else {
-                            SimCallDiag.set("IK 全屏（本机）", "E-CH3", "系统没受理且通知发不出：" + ne2);
-                            reportPop("系统没受理（" + ne2 + "）· 已退回 IK 全屏界面");
-                            placeLocalIncoming(name, number);
-                        }
-                    }, 5000);
-                    return;
-                }
-                sysWhy = SimCallConnectionService.lastError;
-                SimCallDiag.note("系统来电界面 [E-CH1] " + (sysWhy == null || sysWhy.isEmpty() ? "系统未返回原因" : sysWhy));
-            } catch (Throwable t) {
-                sysWhy = t.getClass().getSimpleName();
-                SimCallDiag.note("系统来电界面 [E-CH2] 抛异常 " + sysWhy);
-            }
-        }
+        final String nm = (name == null || name.trim().isEmpty())
+                ? (number == null || number.trim().isEmpty() ? "未知号码" : number.trim())
+                : name.trim();
+        final String no = number == null ? "" : number.trim();
+        pendingName = nm;
+        pendingNumber = no;
 
-        // v5.5.195：屏幕亮着且没锁时，通知只会变成一条横幅，系统根本不会弹整屏——
-        // 这是 Android 的规则，不是权限没给。用户拿着手机点「3 秒后弹一次」看到的
-        // 就是这个横幅，然后判断"还是不行"。所以这种场景直接跳过通知，走 IK 全屏。
         boolean screenOn = true, locked = false;
         try {
             android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
@@ -1538,84 +1618,147 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
             if (km != null) locked = km.isKeyguardLocked();
         } catch (Throwable ignored) {}
-        boolean canNotify = !screenOn || locked;
+        final String state = "屏" + (screenOn ? "亮" : "灭") + (locked ? "·已锁" : "·未锁");
 
-        // 系统画不了：退回系统通话样式通知（锁屏整屏 / 亮屏横幅 / 接听键都是系统的）
-        if (uiSystem && !demoMode && canNotify) {
-            String ne = SimCallNotifier.show(this, name, number);
-            if (ne.isEmpty()) {
-                reportPop("已发系统通话样式通知 · 锁屏整屏 / 亮屏横幅，点接听才进通话页"
-                        + (sysWhy == null || sysWhy.isEmpty() ? "" : "（系统来电界面：" + sysWhy + "）"));
-                SimCallDiag.set("系统通知", "OK", "系统来电界面用不了，已发通话样式通知"
-                        + (sysWhy == null || sysWhy.isEmpty() ? "" : "：" + sysWhy));
-                return;
+        // 只有「系统来电界面」这一档才让系统有机会自己画
+        final boolean handToSystem = systemMode && !demoMode && uiSystem;
+
+        // ① 系统通话通道：只把电话塞进系统，不指望它画界面
+        boolean sysAccepted = false;
+        String sysWhy = "";
+        if (systemMode && !demoMode) {
+            try {
+                if (SimCallConnectionService.ensureRegistered(this)) {
+                    sysAccepted = handToSystem
+                            ? SimCallConnectionService.startIncoming(this, nm, no)
+                            : SimCallConnectionService.startIncomingSelfManaged(this, nm, no);
+                    if (!sysAccepted) sysWhy = SimCallConnectionService.lastError;
+                } else {
+                    sysWhy = SimCallConnectionService.lastError;
+                }
+            } catch (Throwable t) {
+                sysWhy = t.getClass().getSimpleName();
             }
-            reportPop("系统样式发不出去（" + ne + "）· 已退回 IK 全屏界面");
-            SimCallDiag.note("系统通知 [E-CH4] 发不出：" + ne);
         }
+        if (sysWhy != null && !sysWhy.isEmpty()) SimCallDiag.note("系统通话通道 [E-CH1] " + sysWhy);
+        final String sysWhyF = sysWhy == null ? "" : sysWhy;
 
-        if (uiSystem && !demoMode && !canNotify) {
-            SimCallDiag.note("系统通知已跳过：屏幕亮着且没锁，系统只会给横幅不给整屏");
-        }
-
-        // v5.5.128：页面不在前台时，先走全屏悬浮层。
-        // 这一层只受「显示在其他应用上层」约束，不受后台启动 Activity 限制，
-        // 也不看系统电话的脸色——游龙这类 App 能在各家 ROM 上稳定弹出来就是走的这条。
-        if (!VISIBLE || SimCallOverlay.isShowing()) {
-            if (!SimCallOverlay.isShowing()) {
-                // 先把通道记下来再铺层，悬浮层上的角标才不会显示上一通的信息
-                SimCallDiag.set("IK 全屏（悬浮层）", "OK", "页面不在前台，用悬浮层弹出（屏" + (screenOn ? "亮" : "灭") + (locked ? "·已锁" : "·未锁") + "）");
-                String err = SimCallOverlay.show(this, name, number);
+        // ② 立刻铺 IK 自己的界面
+        if (!VISIBLE) {
+            if (SimCallOverlay.supported(this)) {
+                String err = SimCallOverlay.show(this, nm, no, !handToSystem);
                 if (err.isEmpty()) {
+                    SimCallDiag.set("IK 全屏（悬浮层）", sysAccepted ? "OK" : "E-CH6",
+                            "页面不在前台，改用悬浮层铺满（" + state + "）"
+                                    + (sysWhyF.isEmpty() ? "" : " · 系统通道：" + sysWhyF));
                     reportPop("全屏悬浮层已铺上 · 不受后台启动限制");
+                    if (handToSystem) probeSystemUi(false, nm, no);
                     return;
                 }
-                reportPop(err + " · 已退回系统通知通道");
                 SimCallDiag.note("悬浮层 [E-CH5] " + err);
-            } else {
-                reportPop("全屏悬浮层正在响铃");
-                SimCallDiag.set("IK 全屏（悬浮层）", "OK", "悬浮层已在响铃，本次复用");
+                String ne = notifyFullScreen(this, nm, no);
+                if (ne.isEmpty()) {
+                    SimCallDiag.set("系统通知", "E-CH5", err + " · 已发全屏通知兜底");
+                    reportPop(err + " · 已发全屏通知兜底（去开悬浮窗就能直接铺满）");
+                } else {
+                    SimCallDiag.set("没弹出来", "E-CH5", err + " · 通知也发不出：" + ne);
+                    reportPop(err + " · 通知也发不出：" + ne + " · 点上面「去开权限」");
+                }
                 return;
             }
+            String ne = notifyFullScreen(this, nm, no);
+            if (ne.isEmpty()) {
+                SimCallDiag.set("系统通知", "OK", "没有悬浮窗权限，已发全屏通知（" + state + "）");
+                reportPop("没有悬浮窗权限 · 已发全屏通知兜底，去开悬浮窗可让 IK 界面直接铺满");
+            } else {
+                SimCallDiag.set("没弹出来", "E-CH5", "没有悬浮窗权限且通知发不出：" + ne);
+                reportPop("弹不出来：没有悬浮窗权限，通知也发不出（" + ne + "）");
+            }
+            return;
         }
-        SimCallConnectionService.setPending(name, number);
-        boolean sys = false;
-        String why = "";
-        if (systemMode) {
+
+        // 前台：本页就是全屏来电
+        silentRing = handToSystem;
+        placeLocalIncoming(nm, no, !handToSystem);
+        if (sysAccepted) {
+            accountState.setText("● 这通已进系统通话（通话记录 / 勿扰 / 音量生效）· 界面由 IK 显示");
+        }
+        SimCallDiag.set("IK 全屏（本页）", sysAccepted ? "OK" : "E-CH6",
+                "前台直接铺满（" + state + "）" + (sysWhyF.isEmpty() ? "" : " · 系统通道：" + sysWhyF));
+        reportPop(sysAccepted
+                ? "已进系统通话 · 界面由 IK 全屏显示"
+                : "系统通道没收（" + (sysWhyF.isEmpty() ? "无原因" : sysWhyF) + "）· 界面由 IK 全屏显示");
+        if (handToSystem) probeSystemUi(true, nm, no);
+    }
+
+    /**
+     * 1.8 秒探针：只有用户主动选了「系统来电界面」这一档才跑。
+     * 判据是「Connection 真建出来了」+「音频模式进了 RINGTONE/IN_CALL」，
+     * 两个都成立才相信系统真在响、真在画；否则画面留在 IK 这边并开始响铃。
+     */
+    private void probeSystemUi(final boolean onLocalPage, final String nm, final String no) {
+        ui.postDelayed(() -> {
+            if (!ringing && !connected) return;
+            boolean sysDrawing = false;
+            String why = "系统没接管";
             try {
-                // 用户选的是 IK 全屏界面：电话照旧进系统通话记录，但界面归 IK，走自管通道
-                if (SimCallConnectionService.ensureRegistered(this)
-                        && SimCallConnectionService.startIncomingSelfManaged(this, name, number)) {
-                    sys = true;
-                } else {
-                    why = SimCallConnectionService.lastError;
-                }
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                int mode = am == null ? -1 : am.getMode();
+                boolean ringer = mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL;
+                sysDrawing = SimCallConnectionService.wasUiShown()
+                        || (SimCallConnectionService.connectionCreated && ringer);
+                why = "connection=" + SimCallConnectionService.connectionCreated + " mode=" + mode;
             } catch (Throwable t) {
                 why = t.getClass().getSimpleName();
             }
-        }
-        placeLocalIncoming(name, number);
-        if (sys) {
-            reportPop("已进系统通话通道 · 界面由 IK 全屏显示");
-            accountState.setText("● 这通电话已走系统通话（通话记录 / 勿扰 / 通话音量生效）· 界面由 IK 显示");
-            SimCallDiag.set("IK 全屏（自管）", "OK", "电话进了系统自管通道，界面归 IK");
-        } else if (systemMode) {
-            reportPop("系统通道未收（已用本机全屏界面）" + (why == null || why.isEmpty() ? "" : " · " + why));
-            SimCallDiag.set("IK 全屏（本机）", "E-CH6", "系统自管通道也没收："
-                    + (why == null || why.isEmpty() ? "无原因" : why));
-        } else {
-            SimCallDiag.set("IK 全屏（本机）", "OK", "只在本机模拟（屏" + (screenOn ? "亮" : "灭") + (locked ? "·已锁" : "·未锁") + "）");
-        }
+            if (sysDrawing) {
+                SimCallDiag.set("系统来电界面", "OK", "系统接管了这通并自己画界面（" + why + "）");
+                reportPop("已交给系统来电界面");
+                if (onLocalPage) {
+                    silentRing = false;
+                    ringing = false;
+                    stopRing();
+                    vibrate(false);
+                    if (callLayer != null) callLayer.setVisibility(View.GONE);
+                    if (setupLayer != null) setupLayer.setVisibility(View.VISIBLE);
+                } else {
+                    SimCallOverlay.dismiss();
+                }
+                return;
+            }
+            silentRing = false;
+            try {
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                if (am != null && am.getMode() != AudioManager.MODE_IN_CALL) {
+                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    am.setSpeakerphoneOn(true);
+                }
+            } catch (Throwable ignored) {}
+            startRingVibrate();
+            String ch = onLocalPage ? "IK 全屏（本页）" : "IK 全屏（悬浮层）";
+            SimCallDiag.set(ch, "E-CH3", "这台 ROM 没画系统来电页（" + why + "）· 已由 IK 显示");
+            reportPop("这台机的拨号器没画系统来电页 · 已由 IK 全屏显示（" + SimCallDevices.brand() + "）");
+        }, 1800);
     }
 
     private void placeLocalIncoming(String name, String number) {
-        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
-        try {
-            if (am != null && am.getMode() != AudioManager.MODE_IN_CALL) {
-                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                am.setSpeakerphoneOn(true);
-            }
-        } catch (Throwable ignored) {}
+        placeLocalIncoming(name, number, true);
+    }
+
+    /**
+     * @param claimAudio false 时先不抢音频模式（用户选了「系统来电界面」时，
+     *                   要让探针看到系统真实音频模式，抢了就会把系统误判成没响）
+     */
+    private void placeLocalIncoming(String name, String number, boolean claimAudio) {
+        if (claimAudio) {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            try {
+                if (am != null && am.getMode() != AudioManager.MODE_IN_CALL) {
+                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    am.setSpeakerphoneOn(true);
+                }
+            } catch (Throwable ignored) {}
+        }
         placeIncoming(name, number);
     }
 
@@ -2397,35 +2540,23 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private void openPopupPermissionHelp() {
         String[] items = {
                 "允许「显示在其他应用上层」（锁屏/前台也能盖上来）",
-                "允许全屏通知（Android 14 起需要单独开）",
+                "允许通知 / 全屏通知（Android 14 起需要单独开）",
+                "后台弹出界面 / 自启动（" + SimCallDevices.brand() + " 专有，默认是关的）",
+                "电池优化白名单（久一点不被清后台）",
                 "锁屏来电测试（5 秒后响，先锁屏）"
         };
         new AlertDialog.Builder(this)
                 .setTitle("让来电必弹出来")
                 .setItems(items, (d, w) -> {
                     if (w == 0) {
-                        try {
-                            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                    Uri.parse("package:" + getPackageName()));
-                            startActivity(i);
-                        } catch (Throwable t) { toast("这个机型没有悬浮窗设置页"); }
+                        SimCallDevices.openOverlay(this);
                     } else if (w == 1) {
-                        try {
-                            Intent i;
-                            if (Build.VERSION.SDK_INT >= 34) {
-                                i = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                                        Uri.parse("package:" + getPackageName()));
-                            } else {
-                                i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                        .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
-                            }
-                            startActivity(i);
-                        } catch (Throwable t) {
-                            try {
-                                startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                        .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
-                            } catch (Throwable ignored) {}
-                        }
+                        SimCallDevices.openNoti(this);
+                    } else if (w == 2) {
+                        SimCallDevices.openAppPerm(this);
+                        toast("找到 IK，把「后台弹出界面」「锁屏显示」「自启动」都打开");
+                    } else if (w == 3) {
+                        SimCallDevices.openBattery(this);
                     } else {
                         delaySec = 5;
                         toast("5 秒后响铃，现在按电源键锁屏试试");
@@ -2465,8 +2596,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             btnSilenceRing.setEnabled(true);
             btnSilenceRing.setVisibility(View.VISIBLE);
         }
-        playRing();
-        vibrate(true);
+        if (!silentRing) {
+            playRing();
+            vibrate(true);
+        }
         saveRecord("来电");
         ui.postDelayed(() -> {
             if (ringing) callState.setText("未接来电 · 仍在响铃");
@@ -2484,6 +2617,19 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             toast("响铃 60 秒无人接听，已记为未接来电");
             finish();
         }, 60000);
+    }
+
+    /** 静音铺上之后补响（探针判定系统没画界面时才调） */
+    private void startRingVibrate() {
+        if (!ringing) return;
+        playRing();
+        vibrate(true);
+        if (callState != null) callState.setText("来电中…");
+        if (btnSilenceRing != null) {
+            btnSilenceRing.setText("静音铃声");
+            btnSilenceRing.setEnabled(true);
+            btnSilenceRing.setVisibility(View.VISIBLE);
+        }
     }
 
     private void acceptCall() { acceptCall(false); }
@@ -2973,8 +3119,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         try { tm = (TelecomManager) getSystemService(Context.TELECOM_SERVICE); } catch (Throwable ignored) {}
         sb.append("【3 Telecom】").append(tm == null ? "拿不到 TelecomManager（系统异常）" : "正常").append('\n');
         sb.append("【3.5 来电界面】").append(uiSystem
-                ? ("系统通话样式 · " + (SimCallNotifier.supported(this) ? "可用" : "不可用：" + SimCallNotifier.why(this)))
-                : "IK 全屏界面（自己画）").append('\n');
+                ? "先交给系统（1.8 秒没画面自动切回 IK 全屏）"
+                : "IK 全屏界面（默认 · 自己画，每台机器都能弹）").append('\n');
 
         boolean ok = SimCallConnectionService.ensureRegistered(this);
         boolean listOk = SimCallConnectionService.listAccountOk;
@@ -3046,6 +3192,12 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         } catch (Throwable ignored) {}
         String lastPop = popResult();
         sb.append("　上次弹出：").append(lastPop.isEmpty() ? "无记录" : lastPop).append('\n');
+
+        // v5.5.199：厂商适配项（小米的「后台弹出界面」、电池白名单这些以前一句没提）
+        sb.append("【9.5 机型适配】\n");
+        for (String line : SimCallDevices.dump(this).split("\n")) {
+            if (!line.trim().isEmpty()) sb.append("　").append(line).append('\n');
+        }
 
         // v5.5.194：把「这通到底走了哪一档」摆进来，配合角标和通道历史
         sb.append(SimCallDiag.dump());
@@ -3200,7 +3352,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         if (localBadge == null) return;
         String ch = SimCallDiag.channel;
         String head = (ch == null || ch.isEmpty()) ? "通道未记录" : ch;
-        localBadge.setText(head + " · " + sceneLabel() + (secondScene ? " · 第二次来电" : " · 演练"));
+        String tail = secondScene ? " · 第二次来电"
+                : (demoMode ? " · 一键演练" : " · " + (ringing ? "来电" : "通话"));
+        localBadge.setText(head + " · " + sceneLabel() + tail);
         boolean inSys = SimCallDiag.inSystem();
         localBadge.setTextColor(inSys ? 0xFF34D399 : 0xFFFFD166);
         localBadge.setBackground(Tools.tintPill(this, inSys ? 0xFF34D399 : 0xFFFFD166, 9));
@@ -3211,27 +3365,99 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private void refreshUiToggle() {
         if (uiToggle == null) return;
         if (uiSystem) {
-            String bad = SimCallNotifier.why(this);
-            uiToggle.setText(bad.isEmpty()
-                    ? "☑ 来电界面：系统通话样式（系统画，锁屏整屏）"
-                    : "☐ 来电界面：系统样式不可用（" + bad + "），当前用 IK 全屏");
+            uiToggle.setText("☑ 来电界面：先交给系统（华为/荣耀原样 · 别的机型 1.8 秒没画面自动切回 IK）");
         } else {
-            uiToggle.setText("☐ 来电界面：IK 全屏（自己画）");
+            uiToggle.setText("☐ 来电界面：IK 全屏（默认 · 每台机器都弹得出来）");
         }
+    }
+
+    /**
+     * 体检卡：把「能不能弹出来」拆成可查的几项，每行可点直达系统页。
+     * 查不到的（比如厂商的「后台弹出界面」没有读取接口）就写「需手动确认」，
+     * 不编一个假的「已开启」。
+     */
+    private void refreshDevRows() {
+        if (devBox == null) return;
+        devBox.removeAllViews();
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = new TextView(this);
+        t.setText("这台机能不能弹出来 · " + SimCallDevices.brand());
+        t.setTextSize(12.5f);
+        t.setTextColor(Tools.textColor(this));
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView cp = chip("复制诊断");
+        cp.setTextSize(11);
+        cp.setPadding(dp(9), dp(5), dp(9), dp(5));
+        cp.setOnClickListener(v -> {
+            try {
+                android.content.ClipboardManager cm =
+                        (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText(
+                        "IK 模拟通话诊断", SimCallDevices.dump(this) + SimCallDiag.dump()));
+                toast("诊断已复制");
+            } catch (Throwable ignored) {}
+        });
+        head.addView(cp);
+        devBox.addView(head);
+
+        devRow("显示在其他应用上层（悬浮窗）", SimCallDevices.line(this, "overlay"),
+                SimCallDevices.overlayOk(this), () -> SimCallDevices.openOverlay(this));
+        devRow("通知 / 全屏通知", SimCallDevices.line(this, "noti"),
+                SimCallDevices.notiOk(this), () -> SimCallDevices.openNoti(this));
+        if (SimCallDevices.hasBgStartGate()) {
+            devRow("后台弹出界面（厂商限制）", SimCallDevices.line(this, "bg"),
+                    false, () -> SimCallDevices.openAppPerm(this));
+            devRow("自启动 / 关联启动", "被系统清后台后定时来电就不响", false,
+                    () -> SimCallDevices.openAutoStart(this));
+        }
+        devRow("精确闹钟", SimCallDevices.line(this, "alarm"),
+                SimCallDevices.exactAlarmOk(this), () -> SimCallDevices.openExactAlarm(this));
+        devRow("电池优化白名单", SimCallDevices.line(this, "battery"),
+                SimCallDevices.batteryOk(this), () -> SimCallDevices.openBattery(this));
+
+        TextView foot = new TextView(this);
+        foot.setText("小米/红米这两项默认是关的，华为/荣耀默认放行——所以同一版在华为正常、在小米没画面。");
+        foot.setTextSize(10.5f);
+        foot.setTextColor(0xFF8AA0B4);
+        foot.setPadding(0, dp(6), 0, dp(2));
+        devBox.addView(foot);
+    }
+
+    /** 一行：状态点 + 名称 + 状态 + 去开 */
+    private void devRow(String name, String state, boolean ok, Runnable jump) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(7), 0, dp(7));
+
+        TextView tv = new TextView(this);
+        tv.setText((ok ? "● " : "▲ ") + name + "\n" + state);
+        tv.setTextSize(11.5f);
+        tv.setTextColor(ok ? 0xFF3DDC97 : 0xFFF5A524);
+        tv.setLineSpacing(dp(1), 1f);
+        row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView go = chip(ok ? "已好" : "去开");
+        go.setTextSize(11);
+        go.setPadding(dp(10), dp(5), dp(10), dp(5));
+        go.setOnClickListener(v -> {
+            jump.run();
+            ui.postDelayed(this::refreshDevRows, 600);
+        });
+        row.addView(go);
+        devBox.addView(row);
     }
 
     /** 全屏通道状态行：有权限就是绿的，没有就明显提示去开 */
     private void refreshHeatLine() {
         if (heatLine == null) return;
         if (uiSystem) {
-            String bad = SimCallNotifier.why(this);
-            if (bad.isEmpty()) {
-                heatLine.setTextColor(0xFF3DDC97);
-                heatLine.setText("● 来电走系统通话样式：锁屏整屏、系统接听/挂断，点接听才进这里 · 点这里看诊断");
-            } else {
-                heatLine.setTextColor(0xFFF5A524);
-                heatLine.setText("▲ 系统样式用不了（" + bad + "）· 先退回 IK 全屏界面，点这里看诊断");
-            }
+            heatLine.setTextColor(0xFFF5A524);
+            heatLine.setText("▲ 当前选的是「先交给系统」：华为/荣耀正常，小米/红米这类拨号器不画第三方来电，1.8 秒后自动切回 IK 全屏 · 点这里看诊断");
             return;
         }
         if (SimCallOverlay.supported(this)) {
@@ -3247,6 +3473,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         super.onResume();
         VISIBLE = true;
         refreshHeatLine();
+        refreshDevRows();
         // 只有当前没在响铃、也没接通时才清残留；否则会把正在进行的这通（真进系统的那通）误杀
         if (!ringing && !connected) {
             SimCallConnectionService.abortStale(this);
@@ -3311,6 +3538,25 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         return tv;
     }
 
+    /**
+     * 手动版开关：文案由调用方自己维护（比如 systemLabel 自带 ☑/☐），
+     * 这里不再二次加勾选前缀。之前 systemToggle 走 sw()，点一次会变成
+     * 「☑ ☑ 系统通话接管…」并且文案回退到旧值，就是因为两个都在改文案。
+     */
+    private TextView swManual(String text, boolean initial, View.OnClickListener flip) {
+        final TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(13);
+        tv.setTextColor(Tools.textColor(this));
+        tv.setPadding(dp(12), dp(10), dp(12), dp(10));
+        tv.setBackground(Tools.glassCard(this, 12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(4);
+        tv.setLayoutParams(lp);
+        tv.setOnClickListener(flip);
+        return tv;
+    }
+
     private TextView sw(String text, boolean initial, View.OnClickListener flip) {
         final TextView tv = new TextView(this);
         tv.setText((initial ? "☑ " : "☐ ") + text);
@@ -3329,17 +3575,39 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         return tv;
     }
 
-    private TextView roundBtn(String label, int color, String glyph) {
-        TextView ret = new TextView(this);
-        ret.setText(glyph + "\n" + label);
-        ret.setTextColor(Color.WHITE);
-        ret.setTextSize(14);
+    /**
+     * 圆形接/挂按钮。以前是「✓\n接听」塞进一个 TextView，
+     * 系统字体一放大就顶出圆外、两行还容易被行距吃掉。
+     * 现在拆成上下两个 TextView，各自固定字号与行高，圆是容器背景。
+     */
+    private LinearLayout roundBtn(String label, int color, String glyph) {
+        LinearLayout ret = new LinearLayout(this);
+        ret.setOrientation(LinearLayout.VERTICAL);
         ret.setGravity(Gravity.CENTER);
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
         g.setColor(color);
         ret.setBackground(g);
-        ret.setLineSpacing(dp(2), 1f);
+
+        TextView ic = new TextView(this);
+        ic.setText(glyph);
+        ic.setTextColor(Color.WHITE);
+        ic.setTextSize(20);
+        ic.setIncludeFontPadding(false);
+        ic.setGravity(Gravity.CENTER);
+        ic.setSingleLine(true);
+        ret.addView(ic, new LinearLayout.LayoutParams(-2, -2));
+
+        TextView tx = new TextView(this);
+        tx.setText(label);
+        tx.setTextColor(Color.WHITE);
+        tx.setTextSize(12);
+        tx.setIncludeFontPadding(false);
+        tx.setGravity(Gravity.CENTER);
+        tx.setSingleLine(true);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+        tlp.topMargin = dp(2);
+        ret.addView(tx, tlp);
         return ret;
     }
 
@@ -3351,9 +3619,13 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         tv.setGravity(Gravity.CENTER);
         tv.setPadding(dp(12), dp(9), dp(12), dp(9));
         tv.setBackground(Tools.glassCard(this, 16));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
-        lp.setMargins(dp(3), 0, dp(3), 0);
+        // 这一排放在 HorizontalScrollView 里。横滑容器给子项的是"无界宽"，
+        // LinearLayout 的 weight 分不到空间，width=0 会被量成 0 像素——
+        // 以前通话页底下那一排（下一句/保留/静音/免提/录音/键盘）就是这么"看不见"的。
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMargins(dp(4), 0, dp(4), 0);
         tv.setLayoutParams(lp);
+        tv.setSingleLine(true);
         return tv;
     }
 
@@ -3371,6 +3643,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         SignalView(Context c) { super(c); p.setColor(0xFF7DD3FC); }
 
         @Override protected void onDraw(Canvas canvas) {
+            // 页面 GONE / 挂断之后别再 500ms 一次排队重绘
+            if (!isShown() || getVisibility() != View.VISIBLE) return;
             int bars = 4;
             float w = getWidth() / (bars * 2f);
             int active = 1 + (int) ((System.currentTimeMillis() - t0) / 900 % bars);
