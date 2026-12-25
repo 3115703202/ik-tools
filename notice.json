@@ -1,11 +1,11 @@
 {
-  "id": 521,
-  "title": "5.5.180 后台加固第二十六版",
-  "version": "5.5.180",
-  "versionCode": 521,
+  "id": 522,
+  "title": "5.5.181 后台加固第二十七版",
+  "version": "5.5.181",
+  "versionCode": 522,
   "time": "2026-12-25",
   "date": "2026-12-25",
-  "url": "https://aka.doubaocdn.com/s/gE3tL8v6hh",
-  "body": "人不在后台标签时的会话守护补上；桥参数 64KB、公告 32KB、剪贴板 128KB 上限。",
-  "content": "人不在后台标签时的会话守护补上；桥参数 64KB、公告 32KB、剪贴板 128KB 上限。"
+  "url": "https://aka.doubaocdn.com/s/iLwj5BBDa4",
+  "body": "会话与锁定不再看系统时间（改时间不能续期也不能解锁）；token 绑定到具体 WebView；审计写盘失败会明示；13 以下剪贴板敏感标记改为明说。",
+  "content": "会话与锁定不再看系统时间（改时间不能续期也不能解锁）；token 绑定到具体 WebView；审计写盘失败会明示；13 以下剪贴板敏感标记改为明说。"
 }
