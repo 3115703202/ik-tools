@@ -482,12 +482,18 @@ public class IKShare {
             if (lenL < 0) lenL = 0;
             final int len = (int) Math.min(lenL, Integer.MAX_VALUE);
             // 5.5.201：把发送方设备名记下来，接收端能显示「来自 xxx」，不用猜是谁推的
+            // 5.5.202：网页端（浏览器上传）没有这个头，以前空白一片；现在至少写清是浏览器来的
+            boolean hasFrom = false, hasUA = false;
             for (int hi = 1; hi < headLines.length; hi++) {
                 String lh = headLines[hi];
-                if (lh.toLowerCase(Locale.US).startsWith("x-ik-from:")) {
-                    try { lastFrom = URLDecoder.decode(lh.substring(10).trim(), "UTF-8"); } catch (Throwable ignored) {}
+                String low = lh.toLowerCase(Locale.US);
+                if (low.startsWith("x-ik-from:")) {
+                    try { lastFrom = URLDecoder.decode(lh.substring(10).trim(), "UTF-8"); hasFrom = true; } catch (Throwable ignored) {}
+                } else if (low.startsWith("user-agent:")) {
+                    hasUA = true;
                 }
             }
+            if (!hasFrom && hasUA && (lastFrom == null || lastFrom.isEmpty())) lastFrom = "浏览器";
             String pathOnly = path.contains("?") ? path.substring(0, path.indexOf('?')) : path;
             String query = path.contains("?") ? path.substring(path.indexOf('?') + 1) : "";
 
@@ -534,6 +540,7 @@ public class IKShare {
                     if (i > 0) sb.append(',');
                     File f = fs.get(i);
                     sb.append("{\"n\":\"").append(esc(f.getName())).append("\",\"s\":").append(f.length())
+                      .append(",\"t\":").append(f.lastModified())
                       .append(",\"u\":\"/d?f=").append(URLEncoder.encode(f.getName(), "UTF-8"))
                       .append("&code=").append(code).append("\"}");
                 }
@@ -856,114 +863,57 @@ public class IKShare {
                 .replace("\"", "&quot;").replace("'", "&#39;");
     }
 
+    /**
+     * 5.5.202：网页端整页重做。
+     *
+     * 上一版是多段 Java 字符串拼出来的 JS，5.5.200 往里加 escHtml/etaTxt 时把两个函数
+     * 拼进了 human() 的函数体里 —— 结果 etaTxt / h 在外层全是未定义，
+     * 一点上传 paint() 就抛 ReferenceError，收到的文件列表也渲染不出来，网页端等于不能用。
+     * 现在页面整体搬到 assets/ikshare_web.html，只用两个占位符替换，语法可读、可单独校验。
+     */
     private String pageMain() {
-        String nm = escHtml(myName);
-        return "<!doctype html><html><head><meta charset=utf-8>"
- + "<meta name=viewport content='width=device-width,initial-scale=1,viewport-fit=cover'>"
- + "<title>IK 快传 · " + nm + "</title><style>"
- + "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}"
- + "body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#14233c 0%,#070b14 60%);color:#e8f1ff;"
- + "font:15px/1.6 -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;padding:22px 18px 40px}"
- + "h1{font-size:19px;margin:6px 0 2px;letter-spacing:.5px}"
- + ".sub{color:#8aa4c4;font-size:12.5px;margin-bottom:18px}"
- + ".card{background:rgba(255,255,255,.055);border:1px solid rgba(120,200,255,.18);border-radius:18px;padding:16px;margin-bottom:14px;"
- + "backdrop-filter:blur(14px)}"
- + ".drop{border:1.5px dashed rgba(34,211,238,.45);border-radius:16px;padding:26px 14px;text-align:center;color:#9fc4e6}"
- + ".drop.on{border-color:#22d3ee;background:rgba(34,211,238,.08)}"
- + "b.t{color:#fff}"
- + "button{appearance:none;border:0;border-radius:13px;padding:13px 18px;font-size:15px;font-weight:600;color:#04121c;"
- + "background:linear-gradient(135deg,#67e8f9,#22d3ee);width:100%;margin-top:12px}"
- + "button:disabled{opacity:.45}"
- + "textarea{width:100%;min-height:86px;border-radius:13px;border:1px solid rgba(120,200,255,.22);"
- + "background:rgba(0,0,0,.28);color:#e8f1ff;padding:11px;font:14px/1.55 inherit;resize:vertical}"
- + ".row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13.5px}"
- + ".row:last-child{border:0}"
- + ".nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
- + ".sz{color:#7d97b7;font-size:12px}"
- + ".bar{height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}"
- + ".bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#67e8f9);transition:width .2s}"
- + ".st{font-size:12px;color:#8aa4c4;margin-top:6px;min-height:16px}"
- + "a{color:#67e8f9;text-decoration:none}"
- + "</style></head><body>"
- + "<h1>IK 快传</h1><div class=sub>来自 " + nm + " · 不用装任何 App，传完即走</div>"
- + "<div class=card><div class=drop id=drop>点这里选文件<br><span style='font-size:12.5px;color:#6f8cab'>支持多选、照片、视频、安装包</span>"
- + "<input id=f type=file multiple style='display:none'></div>"
- + "<div id=q></div><button id=up disabled>开始上传</button><div class=st id=ust></div></div>"
- + "<div class=card><b class=t>发一段文字</b><textarea id=txt placeholder='链接、验证码、地址，发过去对方一点就复制'></textarea>"
- + "<button id=sendt>发送文字</button><div class=st id=tst></div></div>"
- + "<div class=card><b class=t>对方收到的文件</b><div id=list style='margin-top:8px'><div class=st>加载中…</div></div></div>"
- + "<script>"
- + "var $=function(i){return document.getElementById(i)};var files=[];"
- + "$('drop').onclick=function(){$('f').click()};"
- + "$('f').onchange=function(){add(this.files)};"
- + "var d=$('drop');['dragenter','dragover'].forEach(function(e){d.addEventListener(e,function(ev){ev.preventDefault();d.classList.add('on')})});"
- + "['dragleave','drop'].forEach(function(e){d.addEventListener(e,function(ev){ev.preventDefault();d.classList.remove('on')})});"
- + "d.addEventListener('drop',function(ev){add(ev.dataTransfer.files)});"
- + "function human(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';"
- + "function h(s){return String(s).replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]})}"
- + "function etaTxt(sec){if(!(sec>0)||!isFinite(sec))return '';sec=Math.round(sec);"
- + "if(sec<60)return sec+' 秒';var m=Math.floor(sec/60),s2=sec%60;if(m<60)return m+' 分'+(s2?' '+s2+' 秒':'');"
- + "var hh=Math.floor(m/60);return hh+' 小时 '+(m%60)+' 分'}"
- + "if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'}"
- + "function add(fl){for(var i=0;i<fl.length;i++)files.push(fl[i]);render()}"
- + "function render(){var h='';for(var i=0;i<files.length;i++){h+='<div class=row><span class=nm>'+files[i].name+'</span><span class=sz>'+human(files[i].size)+'</span></div>'}"
- + "$('q').innerHTML=h;$('up').disabled=files.length==0}"
- + "var CODE='" + code + "';"
- + "$('up').onclick=function(){if(!files.length)return;var f=files.slice();files=[];render();$('up').disabled=true;"
- + "$('ust').textContent='准备上传 '+f.length+' 个文件…';next(0);"
- + "function next(i){if(i>=f.length){$('ust').textContent='全部完成，去看看对方那边的接收箱';load();return}"
- + "upFile(f[i],function(){next(i+1)})}"
- + "};"
- // 5.5.189：浏览器端也走分片 + 断点续传（刷新页面 / 断网后重传同一个文件会接着传）
- + "var CH=2*1024*1024;"
- + "function hid(s){var h=5381;for(var i=0;i<s.length;i++){h=((h*33)^s.charCodeAt(i))>>>0}"
- + "return ('00000000'+h.toString(16)).slice(-8)}"
- + "function getT(u,cb){var x=new XMLHttpRequest();x.open('GET',u);x.onload=function(){cb(x.status==200?x.responseText:null)};"
- + "x.onerror=function(){cb(null)};x.send()}"
- + "function upFile(file,onDone){"
- + "var id=hid(file.name+'|'+file.size+'|'+(file.lastModified||0));var total=file.size;var finished=false;"
- + "$('ust').textContent='检查对方已经收了哪些片：'+file.name;"
- + "getT('/c?act=stat&id='+id+'&size='+total+'&code='+encodeURIComponent(CODE),function(st){"
- + "var have={};if(st&&st.indexOf('OK')===0){var p=st.split('\\n');if(p[1]){p[1].split(',').forEach(function(o){if(o)have[+o]=1})}}"
- + "var q=[],i;for(i=0;i*CH<total;i++){if(!have[i*CH])q.push(i*CH)}"
- + "var sent=0;for(var k in have){sent+=Math.min(CH,total-(+k))}"
- + "var LN=total<8*1048576?2:4,lastAdj=Date.now();"
- + "var resume=sent,running=0,qi=0,bad=false,t0=Date.now();"
- + "function paint(){var pct=total?Math.min(100,Math.round(sent*100/total)):0;"
- + "var sp=(sent-resume)/1048576/Math.max(0.3,(Date.now()-t0)/1000);"
- + "var nw=Date.now();if(sp>0&&nw-lastAdj>1500){"
- + "if(sp<0.8)LN=1;else if(sp<1.6&&LN>2)LN=2;else if(sp>9&&LN<6)LN=6;else if(sp>5&&LN<4)LN=4;"
- + "lastAdj=nw}"
- + "var eta=sp>0.05?'  剩'+etaTxt((total-sent)/1048576/sp):'';"
- + "$('ust').textContent=file.name+'  '+pct+'%  '+human(sent)+'/'+human(total)+'  '+sp.toFixed(1)+' MB/s  '+LN+' 路'+eta}"
- + "function fin(){if(finished)return;finished=true;"
- + "getT('/c?act=finish&id='+id+'&code='+encodeURIComponent(CODE),function(r){"
- + "if(r&&r.indexOf('ok')===0){$('ust').textContent='已送达：'+file.name;onDone(true)}"
- + "else{$('ust').textContent='对方没确认：'+file.name+' '+(r||'无响应');onDone(false)}})}"
- + "function pump(){while(running<LN&&qi<q.length&&!bad){"
- + "var off=q[qi++],len=Math.min(CH,total-off);running++;"
- + "(function(off,len){var tries=(window.__rt&&window.__rt[off])||0;var x=new XMLHttpRequest();"
- + "x.open('POST','/c?act=chunk&id='+id+'&code='+encodeURIComponent(CODE)+'&name='+encodeURIComponent(file.name)"
- + "+'&size='+total+'&off='+off);"
- + "x.onload=function(){running--;if(x.status==200){sent+=len;paint()}"
- + "else{window.__rt=window.__rt||{};if(tries<2){window.__rt[off]=tries+1;q.unshift(off)}else{bad=true}}pump()};"
- + "x.onerror=function(){running--;window.__rt=window.__rt||{};"
- + "if(tries<2){window.__rt[off]=tries+1;q.unshift(off)}else{bad=true}pump()};"
- + "x.send(file.slice(off,off+len))})(off,len)}"
- + "if(running===0&&(qi>=q.length||bad)){if(bad){finished=true;"
- + "$('ust').textContent='断了：'+file.name+'（进度已保留，再点开始上传会接着传）';onDone(false)}else fin()}}"
- + "paint();pump()})}"
- + "$('sendt').onclick=function(){var t=$('txt').value;if(!t.trim())return;"
- + "$('tst').textContent='发送中…';var x=new XMLHttpRequest();x.open('POST','/t?code='+encodeURIComponent(CODE));"
- + "x.setRequestHeader('Content-Type','text/plain;charset=utf-8');"
- + "x.onload=function(){$('tst').textContent=x.status==200?'已送达':'失败('+x.status+')'};"
- + "x.onerror=function(){$('tst').textContent='网络断了'};x.send(t)};"
- + "function load(){var x=new XMLHttpRequest();x.open('GET','/list?code='+encodeURIComponent(CODE));x.onload=function(){"
- + "try{var a=JSON.parse(x.responseText);if(!a.length){$('list').innerHTML='<div class=st>还没有文件</div>';return}"
- + "var t='';for(var i=0;i<a.length;i++){t+='<div class=row><a class=nm href=\"'+h(a[i].u)+'\">'+h(a[i].n)+'</a><span class=sz>'+human(a[i].s)+'</span></div>'}"
- + "$('list').innerHTML=t}catch(e){}};x.send()}"
- + "load();setInterval(load,4000);"
- + "</script></body></html>";
+        String html = assetText("ikshare_web.html");
+        if (html == null || html.isEmpty()) {
+            // 资源缺失时的兜底，至少别白屏
+            return pageErr("网页端资源缺失，请在 App 内重新发送或直接用 IK 互传");
+        }
+        return html.replace("{{CODE}}", jsStr(code))
+                   .replace("{{NAME}}", escHtml(myName));
+    }
+
+    private String assetText(String name) {
+        android.content.res.AssetManager am = ctx.getAssets();
+        java.io.InputStream in = null;
+        try {
+            in = am.open(name);
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            return new String(bo.toByteArray(), "UTF-8");
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            try { if (in != null) in.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 塞进 JS 单引号字符串里的转义：引号、反斜杠、换行，以及 </script> 的尖括号 */
+    private static String jsStr(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder(s.length() + 8);
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\\') b.append("\\\\");
+            else if (c == '\'') b.append("\\'");
+            else if (c == '"') b.append("\\\"");
+            else if (c == '<') b.append("\\x3C");
+            else if (c == '>') b.append("\\x3E");
+            else if (c == '\n') b.append("\\n");
+            else if (c == '\r') { /* 丢掉 */ }
+            else b.append(c);
+        }
+        return b.toString();
     }
 
     // ───────────────────────── 记录 ─────────────────────────

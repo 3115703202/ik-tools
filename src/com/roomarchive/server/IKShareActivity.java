@@ -144,6 +144,13 @@ public class IKShareActivity extends Activity implements IKShare.L {
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        // 5.5.202：完成通知带着 tab 回来时要真的切过去（以前只有 onCreate 认这个 extra）
+        try {
+            if (i != null && i.hasExtra("tab")) {
+                int t = i.getIntExtra("tab", -1);
+                if (t >= 0) showTab(t);
+            }
+        } catch (Throwable ignored) {}
         handleShareIntent(i);
     }
 
@@ -2417,7 +2424,10 @@ public class IKShareActivity extends Activity implements IKShare.L {
     }
 
     /** 5.5.191：只在 App 不在前台时才提醒，免得人盯着界面还跳通知 */
-    private void notifyDone(String title, String text) {
+    private void notifyDone(String title, String text) { notifyDone(title, text, 2); }
+
+    /** 5.5.202：通知点开直达该去的那一页——传完去记录页看结果，收到东西去记录页看是谁发的 */
+    private void notifyDone(String title, String text, final int tab) {
         if (!notifyEnabled() || foreground) return;
         try {
             android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -2437,9 +2447,14 @@ public class IKShareActivity extends Activity implements IKShare.L {
             b.setSmallIcon(getApplicationInfo().icon)
                     .setContentTitle(title)
                     .setContentText(text)
-                    .setAutoCancel(true)
-                    .setContentIntent(android.app.PendingIntent.getActivity(this, 1,
-                            new Intent(this, IKShareActivity.class), android.app.PendingIntent.FLAG_IMMUTABLE));
+                    .setAutoCancel(true);
+            try {
+                Intent go = new Intent(this, IKShareActivity.class);
+                go.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                go.putExtra("tab", tab);
+                b.setContentIntent(android.app.PendingIntent.getActivity(this, 0x4D53, go,
+                        android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT));
+            } catch (Throwable ignored) {}
             nm.notify(4782, b.build());
         } catch (Throwable ignored) {}
         try {

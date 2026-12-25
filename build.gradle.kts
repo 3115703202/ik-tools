@@ -14,8 +14,8 @@ android {
         applicationId = "com.roomarchive.server"
         minSdk = 24
         targetSdk = 33
-        versionCode = 542
-        versionName = "5.5.201"
+        versionCode = 543
+        versionName = "5.5.202"
         multiDexEnabled = true
         ndk {
             // 仅保留真机常用 ABI；剔除 x86 / x86_64（避免混入 androidx.graphics.path 等 x86 so）
@@ -81,6 +81,8 @@ val assetWhitelist = listOf(
     "ik_panel.bin", "playcmd.html", "adblock_rules.json",
     // 英文界面词典：中文原文 -> 英文，改词不用动代码
     "i18n_en.json",
+    // 5.5.202：快传网页端（免装接收）整页换成这个文件，只在运行时替换 {{CODE}} / {{NAME}}
+    "ikshare_web.html",
     "adblock/lists.json", "adblock/README.txt",
     "adblock/adguard_dns.bin", "adblock/adguard_mobile.bin", "adblock/anti_ad.bin", "adblock/easylist_cn.bin",
     // 魔方还原器：内置兜底页面；插件 cube 已安装时优先读取插件，支持 3D 上色 / 六面拍照 / 实时扫描

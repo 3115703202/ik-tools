@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b14">
+<title>IK 快传 · {{NAME}}</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(120% 70% at 50% -10%, #16294a 0%, rgba(10,16,28,0) 62%),
+      radial-gradient(90% 60% at 100% 100%, #0d2a34 0%, rgba(7,11,20,0) 60%),
+      #070b14;
+    color:#e8f1ff; min-height:100vh;
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',Roboto,sans-serif;
+    padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:640px;margin:0 auto}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .logo{width:38px;height:38px;border-radius:12px;flex:0 0 auto;
+    background:linear-gradient(140deg,#67e8f9,#22d3ee 55%,#0ea5b7);
+    box-shadow:0 6px 18px rgba(34,211,238,.28);position:relative}
+  .logo::after{content:"";position:absolute;inset:11px;border-radius:3px;
+    border:2px solid rgba(4,18,28,.75);border-bottom-color:transparent;border-right-color:transparent}
+  .htxt{flex:1;min-width:0}
+  .htxt h1{margin:0;font-size:17px;letter-spacing:.4px;font-weight:700}
+  .htxt p{margin:1px 0 0;font-size:12px;color:#8aa4c4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#34d399;
+    box-shadow:0 0 0 3px rgba(52,211,153,.16);margin-right:6px;vertical-align:1px}
+  .card{background:rgba(255,255,255,.055);border:1px solid rgba(120,200,255,.16);
+    border-radius:18px;padding:14px;margin-bottom:12px;
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .card h2{margin:0 0 10px;font-size:13px;font-weight:600;color:#b9d3ec;letter-spacing:.5px}
+  .drop{border:1.5px dashed rgba(34,211,238,.42);border-radius:14px;
+    padding:20px 12px;text-align:center;color:#a8c9e6;cursor:pointer;transition:.18s;
+    background:rgba(34,211,238,.03)}
+  .drop.on{border-color:#22d3ee;background:rgba(34,211,238,.1);color:#dff7ff}
+  .drop b{display:block;font-size:15px;color:#eaf6ff;margin-bottom:3px}
+  .drop span{font-size:12px;color:#7d97b7}
+  .pick{display:flex;gap:8px;margin-top:10px}
+  .pick button{flex:1;margin:0;padding:11px 6px;font-size:13.5px;font-weight:600;
+    border-radius:12px;border:1px solid rgba(120,200,255,.22);background:rgba(255,255,255,.05);color:#cfe6ff}
+  .pick button:active{background:rgba(34,211,238,.14)}
+  button{appearance:none;-webkit-appearance:none;border:0;border-radius:13px;
+    padding:13px 16px;font-size:15px;font-weight:600;color:#04121c;width:100%;margin-top:10px;
+    background:linear-gradient(135deg,#67e8f9,#22d3ee);font-family:inherit;cursor:pointer}
+  button:disabled{opacity:.4}
+  button.ghost{background:rgba(255,255,255,.06);color:#cfe6ff;border:1px solid rgba(120,200,255,.22)}
+  button.warn{background:rgba(248,113,113,.14);color:#fca5a5;border:1px solid rgba(248,113,113,.3)}
+  .row2{display:flex;gap:8px}
+  .row2 button{flex:1}
+  .q{margin-top:10px}
+  .item{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
+  .item:last-child{border-bottom:0}
+  .ico{width:26px;height:26px;border-radius:8px;flex:0 0 auto;background:rgba(34,211,238,.12);
+    color:#67e8f9;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .meta{flex:1;min-width:0}
+  .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eaf6ff}
+  .st{font-size:11.5px;color:#7d97b7;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .st.ok{color:#6ee7b7}.st.bad{color:#fca5a5}.st.run{color:#67e8f9}
+  .x{width:22px;height:22px;flex:0 0 auto;border-radius:50%;border:1px solid rgba(255,255,255,.14);
+    color:#93a9c4;background:none;margin:0;padding:0;font-size:13px;line-height:1;font-weight:400}
+  .bar{height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}
+  .bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#67e8f9);
+    transition:width .25s ease}
+  .agg{font-size:12.5px;color:#9fc4e6;margin-top:7px;min-height:17px}
+  textarea{width:100%;min-height:84px;border-radius:13px;border:1px solid rgba(120,200,255,.2);
+    background:rgba(0,0,0,.28);color:#e8f1ff;padding:11px;font:14px/1.55 inherit;resize:vertical}
+  textarea:focus{outline:0;border-color:rgba(34,211,238,.55)}
+  a{color:#67e8f9;text-decoration:none}
+  .empty{font-size:12.5px;color:#6f8cab;padding:6px 0}
+  footer{text-align:center;font-size:11.5px;color:#5d7690;margin-top:16px;line-height:1.7}
+  .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));
+    transform:translate(-50%,20px);opacity:0;transition:.24s;pointer-events:none;
+    background:rgba(10,20,32,.94);border:1px solid rgba(34,211,238,.35);color:#dff7ff;
+    padding:10px 16px;border-radius:12px;font-size:13px;max-width:86vw;z-index:9}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"></div>
+    <div class="htxt">
+      <h1>IK 快传</h1>
+      <p><span class="dot"></span>已连上 {{NAME}} · 不用装 App，传完即走</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <h2>发给 {{NAME}}</h2>
+    <div class="drop" id="drop">
+      <b>点这里选文件</b>
+      <span>也可以把文件直接拖进来，或按 Ctrl+V 粘贴</span>
+    </div>
+    <input id="f" type="file" multiple style="display:none">
+    <input id="fi" type="file" accept="image/*,video/*" multiple style="display:none">
+    <div class="pick">
+      <button id="pickImg" type="button">选照片 / 视频</button>
+      <button id="pickFile" type="button">选任意文件</button>
+    </div>
+    <div class="q" id="q"></div>
+    <div class="bar" id="aggBar" style="display:none"><i id="aggFill"></i></div>
+    <div class="agg" id="agg"></div>
+    <button id="up" disabled>开始上传</button>
+    <div class="row2" id="ctl" style="display:none">
+      <button id="pause" class="ghost" type="button">暂停</button>
+      <button id="cancel" class="warn" type="button">停止</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>发一段文字</h2>
+    <textarea id="txt" placeholder="链接、验证码、地址 —— 发过去对方一点就能复制"></textarea>
+    <button id="sendt" type="button">发送文字</button>
+    <div class="agg" id="tst"></div>
+  </div>
+
+  <div class="card">
+    <h2>对方已经收到的文件 <span style="float:right;font-weight:400;color:#67e8f9" id="refresh">刷新</span></h2>
+    <div id="list"><div class="empty">加载中…</div></div>
+  </div>
+
+  <footer>直连传输 · 不经过任何服务器<br>收完的文件落在对方「IK 快传 · 接收箱」里</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var CODE = '{{CODE}}';
+var CH = 2 * 1024 * 1024;      // 2MB 一片，跟 App 一致
+var items = [];                 // 待传队列
+var busy = false;               // 正在跑队列
+var paused = false;
+var cancelled = false;
+var lastAggAt = 0, lastAggB = 0, aggSpeed = 0;
+
+function $(id) { return document.getElementById(id); }
+
+/* ── 通用小工具（全部顶层，不要再写进别的函数体里） ── */
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function human(n) {
+  n = Number(n) || 0;
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+  return (n / 1073741824).toFixed(2) + ' GB';
+}
+function etaText(sec) {
+  if (!(sec > 0) || !isFinite(sec)) return '';
+  sec = Math.round(sec);
+  if (sec < 60) return '剩 ' + sec + ' 秒';
+  var m = Math.floor(sec / 60), s = sec % 60;
+  if (m < 60) return '剩 ' + m + ' 分' + (s ? ' ' + s + ' 秒' : '');
+  return '剩 ' + Math.floor(m / 60) + ' 小时 ' + (m % 60) + ' 分';
+}
+function ago(t) {
+  if (!t) return '';
+  var d = Math.floor((Date.now() - t) / 1000);
+  if (d < 60) return '刚刚';
+  if (d < 3600) return Math.floor(d / 60) + ' 分钟前';
+  if (d < 86400) return Math.floor(d / 3600) + ' 小时前';
+  return Math.floor(d / 86400) + ' 天前';
+}
+function hid(s) {          // 与 App 侧同一套稳定 id：名字+大小+修改时间
+  var h = 5381, i;
+  for (i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return ('00000000' + h.toString(16)).slice(-8);
+}
+function getT(url, cb) {
+  var x = new XMLHttpRequest();
+  x.open('GET', url);
+  x.onload = function () { cb(x.status === 200 ? x.responseText : null); };
+  x.onerror = function () { cb(null); };
+  x.send();
+}
+function toast(msg) {
+  var t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast on';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function () { t.className = 'toast'; }, 2200);
+}
+
+/* ── 队列 ── */
+function addFiles(list) {
+  var i, added = 0;
+  for (i = 0; i < list.length; i++) {
+    var f = list[i];
+    if (!f || (!f.size && f.size !== 0)) continue;
+    items.push({
+      f: f, id: hid(f.name + '|' + f.size + '|' + (f.lastModified || 0)),
+      size: f.size, sent: 0, state: 'wait', msg: human(f.size)
+    });
+    added++;
+  }
+  render();
+  if (added) toast('加了 ' + added + ' 个文件');
+}
+
+function render() {
+  var q = $('q'), html = '', i, it, cls, tip;
+  for (i = 0; i < items.length; i++) {
+    it = items[i];
+    cls = it.state === 'done' ? 'st ok' : (it.state === 'fail' ? 'st bad'
+        : (it.state === 'up' || it.state === 'stat' ? 'st run' : 'st'));
+    if (it.state === 'done') tip = '已送达 · ' + human(it.size);
+    else if (it.state === 'fail') tip = it.msg || '断了';
+    else if (it.state === 'up') tip = it.msg || (Math.round(it.sent * 100 / (it.size || 1)) + '%');
+    else if (it.state === 'stat') tip = it.msg || '检查对方已收了哪些片…';
+    else tip = human(it.size);
+    html += '<div class="item">'
+      + '<div class="ico">' + esc((it.f.name.split('.').pop() || '?').slice(0, 4).toUpperCase()) + '</div>'
+      + '<div class="meta"><div class="nm">' + esc(it.f.name) + '</div>'
+      + '<div class="' + cls + '">' + esc(tip) + '</div></div>'
+      + (it.state === 'up' || it.state === 'stat' ? ''
+          : '<button class="x" type="button" data-del="' + i + '">×</button>')
+      + '</div>';
+  }
+  q.innerHTML = html;
+  var del = q.querySelectorAll('[data-del]');
+  for (i = 0; i < del.length; i++) {
+    del[i].onclick = function () {
+      var k = +this.getAttribute('data-del');
+      items.splice(k, 1);
+      render();
+      paintAgg();
+    };
+  }
+  var canStart = !busy && items.length > 0 && (function () {
+    var j;
+    for (j = 0; j < items.length; j++) if (items[j].state !== 'done') return true;
+    return false;
+  })();
+  $('up').disabled = !canStart;
+  paintAgg();
+}
+
+function paintAgg() {
+  var i, total = 0, sent = 0;
+  for (i = 0; i < items.length; i++) {
+    total += items[i].size || 0;
+    sent += Math.min(items[i].sent || 0, items[i].size || 0);
+  }
+  var pct = total ? Math.min(100, Math.round(sent * 100 / total)) : 0;
+  $('aggBar').style.display = total ? 'block' : 'none';
+  $('aggFill').style.width = pct + '%';
+  if (!total) { $('agg').textContent = ''; return; }
+  var txt = '总进度 ' + pct + '% · ' + human(sent) + ' / ' + human(total);
+  if (busy && aggSpeed > 0.05) {
+    txt += ' · ' + aggSpeed.toFixed(1) + ' MB/s';
+    txt += ' · ' + etaText((total - sent) / 1048576 / aggSpeed);
+  }
+  $('agg').textContent = txt;
+}
+
+function tickAgg() {
+  var now = Date.now(), i, sent = 0;
+  for (i = 0; i < items.length; i++) sent += Math.min(items[i].sent || 0, items[i].size || 0);
+  if (lastAggAt && now - lastAggAt > 250) {
+    var inst = (sent - lastAggB) / 1048576 / ((now - lastAggAt) / 1000);
+    aggSpeed = aggSpeed ? (aggSpeed * 0.6 + inst * 0.4) : inst;
+    lastAggAt = now;
+    lastAggB = sent;
+  } else if (!lastAggAt) {
+    lastAggAt = now; lastAggB = sent;
+  }
+  paintAgg();
+}
+
+/* ── 上传主流程：一次一个文件，文件内多片并行，速度自适应 ── */
+function startAll() {
+  if (busy || !items.length) return;
+  busy = true; paused = false; cancelled = false;
+  aggSpeed = 0; lastAggAt = 0;
+  $('ctl').style.display = 'flex';
+  $('pause').textContent = '暂停';
+  $('up').disabled = true;
+  nextItem(0);
+}
+
+function nextItem(from) {
+  var i;
+  for (i = from; i < items.length; i++) {
+    if (items[i].state === 'wait' || items[i].state === 'fail') break;
+  }
+  if (i >= items.length || cancelled) {
+    finishAll();
+    return;
+  }
+  if (paused) { setTimeout(function () { nextItem(i); }, 300); return; }
+  upOne(items[i], function (ok) {
+    if (cancelled) { finishAll(); return; }
+    nextItem(i + 1);
+  });
+}
+
+function finishAll() {
+  busy = false; paused = false;
+  $('ctl').style.display = 'none';
+  var ok = 0, bad = 0, total = 0, i;
+  for (i = 0; i < items.length; i++) {
+    total += items[i].size || 0;
+    if (items[i].state === 'done') ok++;
+    if (items[i].state === 'fail') bad++;
+  }
+  render();
+  if (cancelled) {
+    $('agg').textContent = '已停止 · 进度都留着，再点开始上传接着传';
+    toast('已停止，可接着传');
+  } else if (bad) {
+    $('agg').textContent = '完成 ' + ok + ' 个，' + bad + ' 个断了（再点开始上传会接着传）';
+    toast(bad + ' 个没传完');
+  } else {
+    $('agg').textContent = '全部完成 · 共 ' + human(total);
+    toast('全部送达');
+    loadList();
+  }
+}
+
+function upOne(it, done) {
+  var file = it.f, total = it.size, id = it.id;
+  it.state = 'stat';
+  it.msg = '检查对方已经收了哪些片…';
+  render();
+
+  getT('/c?act=stat&id=' + id + '&size=' + total + '&code=' + encodeURIComponent(CODE), function (st) {
+    if (cancelled) { done(false); return; }
+    var have = {}, p, i;
+    if (st && st.indexOf('OK') === 0) {
+      p = st.split('\n');
+      if (p[1]) {
+        p[1].split(',').forEach(function (o) { if (o) have[+o] = 1; });
+      }
+    }
+    var q = [];
+    for (i = 0; i * CH < total; i++) if (!have[i * CH]) q.push(i * CH);
+    var sent = 0;
+    for (var k in have) sent += Math.min(CH, total - (+k));
+    it.sent = sent;
+
+    if (!q.length) {           // 对方已经整份收完了
+      verify(it, total, id, done);
+      return;
+    }
+
+    it.state = 'up';
+    var LN = total < 8 * 1048576 ? 2 : 4, lastAdj = Date.now();
+    var base = sent, running = 0, qi = 0, dead = false, t0 = Date.now();
+
+    function paint() {
+      var pct = total ? Math.min(99, Math.round(it.sent * 100 / total)) : 0;
+      var sec = Math.max(0.3, (Date.now() - t0) / 1000);
+      var sp = (it.sent - base) / 1048576 / sec;
+      var now = Date.now();
+      if (sp > 0 && now - lastAdj > 1500) {
+        if (sp < 0.8) LN = 1;
+        else if (sp < 1.6) { if (LN > 2) LN = 2; }
+        else if (sp > 9) { if (LN < 6) LN = 6; }
+        else if (sp > 5) { if (LN < 4) LN = 4; }
+        lastAdj = now;
+      }
+      it.msg = pct + '% · ' + human(it.sent) + '/' + human(total) + ' · '
+             + sp.toFixed(1) + ' MB/s · ' + LN + ' 路'
+             + (sp > 0.05 ? ' · ' + etaText((total - it.sent) / 1048576 / sp) : '');
+      render();
+      tickAgg();
+    }
+
+    function pump() {
+      if (cancelled) { done(false); return; }
+      if (paused) { setTimeout(pump, 250); return; }
+      while (running < LN && qi < q.length && !dead) {
+        (function (off) {
+          var len = Math.min(CH, total - off);
+          var tries = (it.rt && it.rt[off]) || 0;
+          var x = new XMLHttpRequest();
+          running++;
+          x.open('POST', '/c?act=chunk&id=' + id + '&code=' + encodeURIComponent(CODE)
+                 + '&name=' + encodeURIComponent(file.name) + '&size=' + total + '&off=' + off);
+          x.onload = function () {
+            running--;
+            if (x.status === 200) {
+              it.sent += len;
+              paint();
+            } else if (tries < 2) {
+              it.rt = it.rt || {}; it.rt[off] = tries + 1; q.splice(qi, 0, off);
+            } else {
+              dead = true;
+            }
+            pump();
+          };
+          x.onerror = function () {
+            running--;
+            if (tries < 2) {
+              it.rt = it.rt || {}; it.rt[off] = tries + 1; q.splice(qi, 0, off);
+            } else {
+              dead = true;
+            }
+            pump();
+          };
+          x.send(file.slice(off, off + len));
+        })(q[qi++]);
+      }
+      if (running === 0 && (qi >= q.length || dead)) {
+        if (dead) {
+          it.state = 'fail';
+          it.msg = '断了 · 已到 ' + Math.round(it.sent * 100 / (total || 1)) + '%，再点开始上传接着传';
+          render();
+          done(false);
+        } else {
+          verify(it, total, id, done);
+        }
+      }
+    }
+
+    paint();
+    pump();
+  });
+}
+
+function verify(it, total, id, done) {
+  it.msg = '对方正在核对文件…';
+  render();
+  getT('/c?act=finish&id=' + id + '&code=' + encodeURIComponent(CODE), function (r) {
+    if (r && r.indexOf('ok') === 0) {
+      it.state = 'done';
+      it.sent = total;
+      it.msg = '已送达 · ' + human(total);
+      render();
+      done(true);
+    } else {
+      it.state = 'fail';
+      it.msg = '对方没确认：' + (r || '无响应');
+      render();
+      done(false);
+    }
+  });
+}
+
+/* ── 收到的文件 ── */
+function loadList() {
+  getT('/list?code=' + encodeURIComponent(CODE), function (t) {
+    var box = $('list'), a, i, html;
+    if (!t) { box.innerHTML = '<div class="empty">拿不到列表，检查是否还在同一 WiFi</div>'; return; }
+    try { a = JSON.parse(t); } catch (e) {
+      box.innerHTML = '<div class="empty">列表解析失败</div>'; return;
+    }
+    if (!a || !a.length) { box.innerHTML = '<div class="empty">还没有文件</div>'; return; }
+    html = '';
+    for (i = 0; i < a.length; i++) {
+      html += '<div class="item">'
+        + '<div class="ico">' + esc((a[i].n.split('.').pop() || '?').slice(0, 4).toUpperCase()) + '</div>'
+        + '<div class="meta"><a class="nm" href="' + esc(a[i].u) + '">' + esc(a[i].n) + '</a>'
+        + '<div class="st">' + human(a[i].s) + (a[i].t ? ' · ' + ago(a[i].t) : '') + '</div></div>'
+        + '<a class="ico" href="' + esc(a[i].u) + '" style="text-decoration:none">↓</a>'
+        + '</div>';
+    }
+    box.innerHTML = html;
+  });
+}
+
+/* ── 绑定 ── */
+$('drop').onclick = function () { $('f').click(); };
+$('pickImg').onclick = function () { $('fi').click(); };
+$('pickFile').onclick = function () { $('f').click(); };
+$('f').onchange = function () { addFiles(this.files); this.value = ''; };
+$('fi').onchange = function () { addFiles(this.files); this.value = ''; };
+
+var d = $('drop');
+['dragenter', 'dragover'].forEach(function (e) {
+  d.addEventListener(e, function (ev) { ev.preventDefault(); d.classList.add('on'); });
+});
+['dragleave', 'drop'].forEach(function (e) {
+  d.addEventListener(e, function (ev) { ev.preventDefault(); d.classList.remove('on'); });
+});
+d.addEventListener('drop', function (ev) {
+  if (ev.dataTransfer && ev.dataTransfer.files) addFiles(ev.dataTransfer.files);
+});
+document.addEventListener('paste', function (ev) {
+  if (!ev.clipboardData || !ev.clipboardData.files || !ev.clipboardData.files.length) return;
+  ev.preventDefault();
+  addFiles(ev.clipboardData.files);
+});
+window.addEventListener('beforeunload', function (ev) {
+  if (busy) { ev.preventDefault(); ev.returnValue = '还在传，走开就断了（进度会保留）'; }
+});
+
+$('up').onclick = startAll;
+$('pause').onclick = function () {
+  paused = !paused;
+  this.textContent = paused ? '继续' : '暂停';
+  if (!paused && busy) { /* nextItem 的等待循环会自己接着走 */ }
+  toast(paused ? '已暂停，当前这片发完就停' : '继续传');
+};
+$('cancel').onclick = function () {
+  if (!busy) return;
+  cancelled = true;
+  toast('正在停…');
+};
+$('refresh').onclick = loadList;
+
+$('sendt').onclick = function () {
+  var t = $('txt').value;
+  if (!t.trim()) { toast('先写点东西'); return; }
+  $('tst').textContent = '发送中…';
+  var x = new XMLHttpRequest();
+  x.open('POST', '/t?code=' + encodeURIComponent(CODE));
+  x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+  x.onload = function () {
+    if (x.status === 200) {
+      $('tst').textContent = '已送达，对方那边会弹出提示';
+      $('txt').value = '';
+      loadList();
+    } else {
+      $('tst').textContent = '失败（' + x.status + '），对方可能关了接收';
+    }
+  };
+  x.onerror = function () { $('tst').textContent = '网络断了'; };
+  x.send(t);
+};
+
+render();
+loadList();
+setInterval(function () { if (!busy) loadList(); }, 5000);
+</script>
+</body>
+</html>

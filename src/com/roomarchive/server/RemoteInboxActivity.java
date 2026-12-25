@@ -24,6 +24,11 @@ public class RemoteInboxActivity extends BaseActivity {
 
     private LinearLayout listBox;
     private TextView summary;
+    // 5.5.202：接收箱以前只分「安装包 / 其他」两堆，几百个文件只能一路往下翻。
+    // 现在按类型筛 + 按名字搜，跟快传接收页一套用法。
+    private int filter = 0;          // 0 全部 1 安装包 2 图片视频 3 文档 4 其他
+    private String query = "";
+    private TextView chips[] = new TextView[5];
 
     private int dp(float v) { return Tools.dp(this, v); }
 
@@ -75,6 +80,49 @@ public class RemoteInboxActivity extends BaseActivity {
         summary.setPadding(dp(2), dp(6), 0, dp(10));
         root.addView(summary);
 
+        LinearLayout fRow = new LinearLayout(this);
+        fRow.setGravity(Gravity.CENTER_VERTICAL);
+        final String[] names = {"全部", "安装包", "图片视频", "文档", "其他"};
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            TextView ch = new TextView(this);
+            ch.setText(names[i]);
+            ch.setTextSize(11f);
+            ch.setPadding(dp(11), dp(5), dp(11), dp(5));
+            ch.setBackground(Tools.liquidGlassCard(this, 14));
+            ch.setTextColor(idx == filter ? 0xFF67E8F9 : Tools.subTextColor(this));
+            chips[i] = ch;
+            ch.setOnClickListener(v -> { filter = idx; paintChips(); refresh(); });
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+            if (i > 0) clp.leftMargin = dp(6);
+            fRow.addView(ch, clp);
+        }
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(fRow);
+        root.addView(hs, new LinearLayout.LayoutParams(-1, -2));
+
+        android.widget.EditText search = new android.widget.EditText(this);
+        search.setHint("搜文件名");
+        search.setTextSize(12);
+        search.setSingleLine(true);
+        search.setTextColor(Tools.textColor(this));
+        search.setHintTextColor(Tools.subTextColor(this));
+        search.setBackground(Tools.liquidGlassCard(this, 12));
+        search.setPadding(dp(12), dp(7), dp(12), dp(7));
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence x, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence x, int a, int b, int c) {
+                query = x == null ? "" : x.toString().trim().toLowerCase(java.util.Locale.US);
+                refresh();
+            }
+            @Override public void afterTextChanged(android.text.Editable e) {}
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
+        slp.topMargin = dp(8);
+        slp.bottomMargin = dp(4);
+        root.addView(search, slp);
+
         ScrollView sv = new ScrollView(this);
         listBox = new LinearLayout(this);
         listBox.setOrientation(LinearLayout.VERTICAL);
@@ -84,15 +132,55 @@ public class RemoteInboxActivity extends BaseActivity {
         return root;
     }
 
+    private void paintChips() {
+        for (int i = 0; i < chips.length; i++) {
+            if (chips[i] == null) continue;
+            chips[i].setTextColor(i == filter ? 0xFF67E8F9 : Tools.subTextColor(this));
+        }
+    }
+
+    private static boolean isPicVid(File f) {
+        String n = f.getName().toLowerCase(java.util.Locale.US);
+        return n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".webp")
+                || n.endsWith(".gif") || n.endsWith(".heic") || n.endsWith(".bmp")
+                || n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".mov") || n.endsWith(".avi")
+                || n.endsWith(".webm") || n.endsWith(".m4v") || n.endsWith(".3gp");
+    }
+
+    private static boolean isDoc(File f) {
+        String n = f.getName().toLowerCase(java.util.Locale.US);
+        return n.endsWith(".txt") || n.endsWith(".log") || n.endsWith(".pdf") || n.endsWith(".md")
+                || n.endsWith(".doc") || n.endsWith(".docx") || n.endsWith(".xls") || n.endsWith(".xlsx")
+                || n.endsWith(".ppt") || n.endsWith(".pptx") || n.endsWith(".json") || n.endsWith(".csv")
+                || n.endsWith(".xml") || n.endsWith(".html");
+    }
+
+    private boolean pass(File f) {
+        boolean apk = ApkWatch.isApk(f);
+        boolean pv = isPicVid(f);
+        boolean doc = isDoc(f);
+        if (filter == 1 && !apk) return false;
+        if (filter == 2 && !pv) return false;
+        if (filter == 3 && !doc) return false;
+        if (filter == 4 && (apk || pv || doc)) return false;
+        if (!query.isEmpty() && !f.getName().toLowerCase(java.util.Locale.US).contains(query)) return false;
+        return true;
+    }
+
     private void refresh() {
         listBox.removeAllViews();
         File dir = ApkWatch.inbox(this);
         List<File> all = ApkWatch.listAll(this);
-        int apks = 0;
-        for (File f : all) if (ApkWatch.isApk(f)) apks++;
+        int apks = 0, pv = 0, doc = 0;
+        for (File f : all) {
+            if (ApkWatch.isApk(f)) apks++;
+            else if (isPicVid(f)) pv++;
+            else if (isDoc(f)) doc++;
+        }
         summary.setText("目录：" + dir.getAbsolutePath()
-                + "\n共 " + all.size() + " 个文件，其中 " + apks + " 个安装包。"
-                + "手机控手机里「下载」和「打包下载」拉回来的东西都在这里。");
+                + "\n共 " + all.size() + " 个：" + apks + " 安装包 · " + pv + " 图片视频 · " + doc + " 文档 · "
+                + (all.size() - apks - pv - doc) + " 其他"
+                + "\n手机控手机里「下载」和「打包下载」拉回来的东西都在这里。");
 
         if (all.isEmpty()) {
             TextView empty = new TextView(this);
@@ -105,13 +193,53 @@ public class RemoteInboxActivity extends BaseActivity {
             return;
         }
 
-        // 安装包优先
+        java.util.List<File> apkL = new java.util.ArrayList<>(), pvL = new java.util.ArrayList<>(),
+                docL = new java.util.ArrayList<>(), othL = new java.util.ArrayList<>();
         for (File f : all) {
-            if (ApkWatch.isApk(f)) listBox.addView(row(f, true));
+            if (!pass(f)) continue;
+            if (ApkWatch.isApk(f)) apkL.add(f);
+            else if (isPicVid(f)) pvL.add(f);
+            else if (isDoc(f)) docL.add(f);
+            else othL.add(f);
         }
-        for (File f : all) {
-            if (!ApkWatch.isApk(f)) listBox.addView(row(f, false));
+        if (apkL.isEmpty() && pvL.isEmpty() && docL.isEmpty() && othL.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("这个筛选下没有文件，换个类型或清掉搜索词。");
+            empty.setTextSize(12);
+            empty.setTextColor(Tools.subTextColor(this));
+            empty.setPadding(dp(6), dp(20), dp(6), 0);
+            listBox.addView(empty);
+            return;
         }
+        // 全部时分组，选了具体类型就不再套标题
+        boolean grouped = filter == 0;
+        if (!apkL.isEmpty()) {
+            if (grouped) listBox.addView(groupBar("安装包 · " + apkL.size(), 0xFF0EA5E9));
+            for (File f : apkL) listBox.addView(row(f, true));
+        }
+        if (!pvL.isEmpty()) {
+            if (grouped) listBox.addView(groupBar("图片视频 · " + pvL.size(), 0xFF22D3EE));
+            for (File f : pvL) listBox.addView(row(f, false));
+        }
+        if (!docL.isEmpty()) {
+            if (grouped) listBox.addView(groupBar("文档 · " + docL.size(), 0xFFA78BFA));
+            for (File f : docL) listBox.addView(row(f, false));
+        }
+        if (!othL.isEmpty()) {
+            if (grouped) listBox.addView(groupBar("其他 · " + othL.size(), 0xFF64748B));
+            for (File f : othL) listBox.addView(row(f, false));
+        }
+    }
+
+    private View groupBar(String t, int color) {
+        TextView v = new TextView(this);
+        v.setText(t);
+        v.setTextSize(11f);
+        v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        v.setTextColor(color);
+        v.setLetterSpacing(0.06f);
+        v.setPadding(dp(4), dp(9), dp(4), dp(5));
+        return v;
     }
 
     private View row(final File f, boolean apk) {
