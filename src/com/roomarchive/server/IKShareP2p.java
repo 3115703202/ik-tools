@@ -21,7 +21,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * IK 快传 5.5.187 · 三档链路
+ * IK 快传 5.5.188 · 三档链路
  *
  * 档1 Wi-Fi Direct：不靠路由器，两台直连，组长 IP 一般是 192.168.49.1
  * 档2 本机热点：startLocalOnlyHotspot 开个无网热点，对方用 SSID+密码自动连
@@ -206,6 +206,25 @@ public class IKShareP2p {
         } catch (Throwable t) {
             if (cb != null) cb.onFail("自动连热点失败：" + shortMsg(t));
         }
+    }
+
+    /**
+     * 5.5.188：接收端手动开热点（第二档真正可用的形态）。
+     * 由「收」的一方开热点，把 SSID / 密码给对方看，对方一键连上来直传，不用路由器。
+     */
+    public void startHotspot(final Cb cb) {
+        if (hs != null) {
+            if (cb != null) cb.onStage(2, "热点已经开着，直接用下面这组 SSID / 密码");
+            return;
+        }
+        fallbackHotspot(cb, "手动开热点给对方连");
+    }
+
+    public boolean isHotspotOn() { return hs != null; }
+
+    public void stopHotspot() {
+        try { if (hs != null) hs.close(); } catch (Throwable ignored) {}
+        hs = null;
     }
 
     // ───────────────── 档3：同一 WiFi ─────────────────

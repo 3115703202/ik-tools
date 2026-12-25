@@ -37,7 +37,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * IK 快传 5.5.187
+ * IK 快传 5.5.188
  *
  * 一码双通道：
  *  - 装了 IK 的对方：在 App 里搜到本机（UDP 广播发现）→ 直接走 POST /u 原生通道
@@ -73,7 +73,8 @@ public class IKShare {
 
     private final Context ctx;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final ExecutorService pool = Executors.newFixedThreadPool(6);
+    /** 5.5.188：接收端要同时扛 4 路分片 + 网页端 + 文本，线程池放大到 16 */
+    private final ExecutorService pool = Executors.newFixedThreadPool(16);
 
     private ServerSocket server;
     private DatagramSocket udp;
@@ -140,6 +141,7 @@ public class IKShare {
             return;
         }
         running.set(true);
+        purgeParts();
         pool.execute(() -> {
             try {
                 server = new ServerSocket(PORT);
@@ -370,17 +372,18 @@ public class IKShare {
             s.setSoTimeout(15000);
             InputStream in = s.getInputStream();
             OutputStream out = s.getOutputStream();
-            // 读请求行 + 头
-            BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"));
-            String line = br.readLine();
-            if (line == null) { s.close(); return; }
-            String[] parts = line.split(" ");
+            // 读请求行 + 头：按字节读到 \r\n\r\n。5.5.188 改成字节级读取——原来的 BufferedReader
+            // 会预读 8KB，把紧跟在头后面的 body 开头几个 KB 吞进它自己的缓冲里，分片精确长度就读不满。
+            String headBlock = readHeadBlock(in);
+            if (headBlock == null || headBlock.isEmpty()) { s.close(); return; }
+            String[] headLines = headBlock.split("\r\n");
+            String[] parts = headLines[0].split(" ");
             if (parts.length < 2) { s.close(); return; }
             String method = parts[0];
             String path = parts[1];
             int len = 0;
-            String lh;
-            while ((lh = br.readLine()) != null && !lh.isEmpty()) {
+            for (int hi = 1; hi < headLines.length; hi++) {
+                String lh = headLines[hi];
                 if (lh.toLowerCase(Locale.US).startsWith("content-length:")) {
                     len = parseInt(lh.substring(15).trim(), 0);
                 }
@@ -430,6 +433,113 @@ public class IKShare {
                 while ((n = fi.read(b)) > 0) out.write(b, 0, n);
                 fi.close();
                 out.flush();
+                return;
+            }
+            // ── 5.5.188 分片通道：/c?act=stat | chunk | finish ──
+            if (pathOnly.equals("/c")) {
+                String c = param(query, "code");
+                if (!allowReceive) { send(out, 403, "text/plain; charset=utf-8", "not receiving".getBytes("UTF-8")); return; }
+                if (!code.equals(c)) { send(out, 403, "text/plain; charset=utf-8", "bad code".getBytes("UTF-8")); return; }
+                String act = param(query, "act");
+                String id = param(query, "id");
+                if (id == null || !id.matches("[0-9a-fA-F]{4,40}")) {
+                    send(out, 400, "text/plain; charset=utf-8", "bad id".getBytes("UTF-8")); return;
+                }
+                File part = new File(partsDir(), id + ".part");
+                File meta = new File(partsDir(), id + ".meta");
+
+                if ("stat".equals(act)) {
+                    List<String> offs = metaOffsets(meta);
+                    StringBuilder sb = new StringBuilder("OK ").append(offs.size());
+                    if (!offs.isEmpty()) {
+                        sb.append('\n');
+                        for (int i = 0; i < offs.size(); i++) {
+                            if (i > 0) sb.append(',');
+                            sb.append(offs.get(i));
+                        }
+                    }
+                    send(out, 200, "text/plain; charset=utf-8", sb.toString().getBytes("UTF-8"));
+                    return;
+                }
+                if ("chunk".equals(act) && method.equals("POST")) {
+                    String nm = param(query, "name");
+                    if (nm == null || nm.isEmpty()) nm = "file_" + System.currentTimeMillis();
+                    nm = new File(nm).getName();                     // 防目录穿越
+                    long size = parseLong(param(query, "size"), 0);
+                    String sha = param(query, "sha");
+                    long off = parseLong(param(query, "off"), -1);
+                    if (off < 0 || len <= 0) {
+                        send(out, 400, "text/plain; charset=utf-8", "bad range".getBytes("UTF-8")); return;
+                    }
+                    if (!meta.isFile()) metaWrite(meta, nm + "\t" + size + "\t" + (sha == null ? "" : sha));
+                    java.io.RandomAccessFile raf = new java.io.RandomAccessFile(part, "rw");
+                    long written = 0;
+                    try {
+                        raf.seek(off);
+                        byte[] buf = new byte[64 * 1024];
+                        long left = len;
+                        while (left > 0) {
+                            int n = in.read(buf, 0, (int) Math.min(buf.length, left));
+                            if (n <= 0) break;
+                            raf.write(buf, 0, n);
+                            left -= n;
+                            written += n;
+                        }
+                    } finally {
+                        try { raf.close(); } catch (Throwable ignored) {}
+                    }
+                    if (written != len) {
+                        // 这片没收满（对方断线 / 超时），不能记成已完成，否则续传会留一个洞
+                        send(out, 500, "text/plain; charset=utf-8", ("short:" + written).getBytes("UTF-8"));
+                        return;
+                    }
+                    metaAppend(meta, String.valueOf(off));
+                    final String pn = nm;
+                    final long psz = size;
+                    if (l != null && part.length() >= psz && psz > 0) {
+                        ui.post(() -> l.progress(pn, Math.min(part.length(), psz), psz, 0));
+                    }
+                    send(out, 200, "text/plain; charset=utf-8", "ok".getBytes("UTF-8"));
+                    return;
+                }
+                if ("finish".equals(act)) {
+                    String[] m = metaRead(meta);
+                    String wantSha = (m == null || m.length < 3) ? "" : m[2].trim();
+                    String nm = (m == null || m[0].trim().isEmpty()) ? ("file_" + System.currentTimeMillis()) : m[0].trim();
+                    long wantSize = (m == null) ? -1 : parseLong(m[1], -1);
+                    if (!part.isFile()) { send(out, 404, "text/plain; charset=utf-8", "no part".getBytes("UTF-8")); return; }
+                    if (wantSize > 0 && part.length() != wantSize) {
+                        // 大小不够说明还有片没到，保留 .part 让对方续传
+                        send(out, 409, "text/plain; charset=utf-8", ("size:" + part.length()).getBytes("UTF-8"));
+                        return;
+                    }
+                    String got = sha256(part);
+                    if (!wantSha.isEmpty() && !wantSha.equalsIgnoreCase(got)) {
+                        // 指纹不符：这份脏数据直接作废，不用半截文件糊弄人
+                        part.delete(); meta.delete();
+                        send(out, 409, "text/plain; charset=utf-8", ("sha:" + got).getBytes("UTF-8"));
+                        return;
+                    }
+                    File dst = new File(inbox(), nm);
+                    int seq = 1;
+                    while (dst.exists()) {
+                        int dot = nm.lastIndexOf('.');
+                        String base = dot > 0 ? nm.substring(0, dot) : nm;
+                        String ext = dot > 0 ? nm.substring(dot) : "";
+                        dst = new File(inbox(), base + "(" + (seq++) + ")" + ext);
+                    }
+                    boolean ok = part.renameTo(dst);
+                    meta.delete();
+                    final String fn = dst.getName();
+                    final File ff = dst;
+                    final long sz = dst.length();
+                    final boolean fok = ok;
+                    if (l != null) ui.post(() -> l.done(fn, ff, fok,
+                            fok ? "已收到 " + RemoteFiles.human(sz) + "（指纹校验通过）" : "落盘失败"));
+                    send(out, 200, "text/plain; charset=utf-8", (ok ? "ok" : "rename fail").getBytes("UTF-8"));
+                    return;
+                }
+                send(out, 404, "text/plain; charset=utf-8", "bad act".getBytes("UTF-8"));
                 return;
             }
             if (pathOnly.equals("/t") && method.equals("POST")) {
@@ -672,5 +782,271 @@ public class IKShare {
         if (ip.startsWith("192.168.49.")) return "Wi-Fi Direct · " + ip;
         if (ip.isEmpty()) return "没有可用网络";
         return "局域网 · " + ip;
+    }
+
+    // ═════════════════════ 5.5.188：分片 + 指纹 + 续传 ═════════════════════
+
+    private File partsDir() {
+        File d = new File(ctx.getExternalFilesDir("ikshare"), "parts");
+        if (!d.exists()) d.mkdirs();
+        return d;
+    }
+
+    /** 三天没动过的分片缓存清掉，别让续传目录越堆越大 */
+    private void purgeParts() {
+        try {
+            File d = partsDir();
+            long now = System.currentTimeMillis();
+            File[] fs = d.listFiles();
+            if (fs != null) for (File f : fs) {
+                if (now - f.lastModified() > 3L * 24 * 3600 * 1000) f.delete();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** 文件 SHA-256（十六进制小写）；算不出来返回 null，调用方退回整文件通道 */
+    public static String sha256(File f) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            FileInputStream in = new FileInputStream(f);
+            byte[] b = new byte[128 * 1024];
+            int n;
+            while ((n = in.read(b)) > 0) md.update(b, 0, n);
+            in.close();
+            byte[] dg = md.digest();
+            StringBuilder sb = new StringBuilder(64);
+            for (byte x : dg) sb.append(String.format(Locale.US, "%02x", x));
+            return sb.toString();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static void metaWrite(File m, String first) {
+        try { FileOutputStream fo = new FileOutputStream(m); fo.write((first + "\n").getBytes("UTF-8")); fo.close(); } catch (Throwable ignored) {}
+    }
+
+    private static synchronized void metaAppend(File m, String line) {
+        try { FileOutputStream fo = new FileOutputStream(m, true); fo.write((line + "\n").getBytes("UTF-8")); fo.close(); } catch (Throwable ignored) {}
+    }
+
+    private static List<String> metaOffsets(File m) {
+        List<String> out = new ArrayList<>();
+        try {
+            if (!m.isFile()) return out;
+            byte[] b = new byte[(int) Math.min(m.length(), 1 << 20)];
+            FileInputStream in = new FileInputStream(m);
+            in.read(b); in.close();
+            String[] ls = new String(b, "UTF-8").split("\n");
+            for (int i = 1; i < ls.length; i++) {
+                String s = ls[i].trim();
+                if (!s.isEmpty()) out.add(s);
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    private static String[] metaRead(File m) {
+        try {
+            byte[] b = new byte[(int) Math.min(m.length(), 8192)];
+            FileInputStream in = new FileInputStream(m);
+            in.read(b); in.close();
+            String[] ls = new String(b, "UTF-8").split("\n");
+            if (ls.length == 0) return null;
+            return ls[0].split("\t");
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 按字节读 HTTP 头（读到 \r\n\r\n 为止），不预读 body */
+    private static String readHeadBlock(InputStream in) {
+        try {
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            int c, n = 0;
+            while ((c = in.read()) >= 0) {
+                bo.write(c);
+                n++;
+                if (n >= 4) {
+                    byte[] a = bo.toByteArray();
+                    if (a[n - 4] == '\r' && a[n - 3] == '\n' && a[n - 2] == '\r' && a[n - 1] == '\n') break;
+                }
+                if (n > 16384) break;
+            }
+            return new String(bo.toByteArray(), "UTF-8");
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static long parseLong(String s, long def) {
+        try { return Long.parseLong(s.trim()); } catch (Throwable t) { return def; }
+    }
+
+    /**
+     * 5.5.188 发送：先算 SHA-256 当传输指纹，问对方哪些片已经收了（断点续传），
+     * 再 4 路并行推分片，最后让对方校验指纹后落盘。
+     * 对方是 5.5.187 及更早（没有 /c）→ 自动退回整文件 POST，不会因为版本不一致传不了。
+     */
+    public boolean sendFileFast(String ip, int port, final File f, String peerCode, final L l) {
+        if (f == null || !f.isFile()) {
+            if (l != null) ui.post(() -> l.done(f == null ? "?" : f.getName(), f, false, "文件不存在"));
+            return false;
+        }
+        final String nm = f.getName();
+        final long total = f.length();
+        try {
+            if (l != null) ui.post(() -> l.log("正在算校验指纹：" + nm));
+            final String sha = sha256(f);
+            if (sha == null) return sendFile(ip, port, f, peerCode, l);
+            final String id = sha.substring(0, 16);
+
+            String st = httpGet(ip, port, "/c?act=stat&id=" + id + "&code=" + peerCode + "&size=" + total);
+            if (st == null || !st.startsWith("OK")) {
+                // 旧版对端，退回整文件通道
+                return sendFile(ip, port, f, peerCode, l);
+            }
+            final java.util.Set<Long> doneSet = new java.util.HashSet<>();
+            if (st.contains("\n")) {
+                for (String x : st.substring(st.indexOf('\n') + 1).split(",")) {
+                    String s2 = x.trim();
+                    if (s2.isEmpty()) continue;
+                    long off = parseLong(s2, -1);
+                    if (off >= 0) doneSet.add(off);
+                }
+            }
+            final long CH = 2 * 1024 * 1024;
+            final int count = (int) ((total + CH - 1) / CH);
+            final java.util.concurrent.atomic.AtomicInteger cur = new java.util.concurrent.atomic.AtomicInteger(0);
+            final java.util.concurrent.atomic.AtomicLong sent = new java.util.concurrent.atomic.AtomicLong(0);
+            final java.util.concurrent.atomic.AtomicBoolean bad = new java.util.concurrent.atomic.AtomicBoolean(false);
+            for (Long off : doneSet) sent.addAndGet(Math.min(CH, total - off));
+            final long already = sent.get();
+            if (already > 0 && l != null) {
+                ui.post(() -> l.log("接着上次传：已有 " + (already * 100 / Math.max(1, total)) + "%，只补剩下的"));
+            }
+
+            final AtomicBoolean stopRep = new AtomicBoolean(false);
+            Thread rep = new Thread(() -> {
+                long last = already, lastT = System.currentTimeMillis();
+                while (!stopRep.get()) {
+                    try { Thread.sleep(300); } catch (Throwable ignored) {}
+                    long now = System.currentTimeMillis();
+                    long d = sent.get();
+                    double mb = (d - last) / 1048576.0 / Math.max(0.001, (now - lastT) / 1000.0);
+                    last = d; lastT = now;
+                    final long fd = d;
+                    final double fm = mb;
+                    if (l != null) ui.post(() -> l.progress(nm, Math.min(fd, total), total, fm));
+                }
+            });
+            rep.setDaemon(true);
+            rep.start();
+
+            final int THREADS = 4;
+            final int fport = port;
+            final String fcode = peerCode;
+            final String fip = ip;
+            Thread[] ts = new Thread[THREADS];
+            for (int i = 0; i < THREADS; i++) {
+                ts[i] = new Thread(() -> {
+                    while (!bad.get()) {
+                        int idx = cur.getAndIncrement();
+                        if (idx >= count) return;
+                        long off = (long) idx * CH;
+                        int here = (int) Math.min(CH, total - off);
+                        if (here <= 0 || doneSet.contains(off)) continue;
+                        boolean okc = false;
+                        for (int attempt = 0; attempt < 2 && !okc; attempt++) {
+                            okc = postChunk(fip, fport, f, off, here, total, id, nm, sha, fcode);
+                        }
+                        if (!okc) { bad.set(true); return; }
+                        sent.addAndGet(here);
+                    }
+                });
+                ts[i].setDaemon(true);
+                ts[i].start();
+            }
+            for (Thread t : ts) t.join();
+            stopRep.set(true);
+
+            if (bad.get()) {
+                if (l != null) ui.post(() -> l.done(nm, f, false, "中途断了，进度已保留，重发同一个文件会自动接着传"));
+                return false;
+            }
+            String fin = httpGet(fip, fport, "/c?act=finish&id=" + id + "&code=" + fcode);
+            boolean ok = fin != null && fin.startsWith("ok");
+            final String msg = ok ? "已送达 · 指纹校验通过"
+                    : (fin == null ? "对方没回应" : "对方没确认：" + firstLine(fin));
+            if (l != null) ui.post(() -> l.progress(nm, total, total, 0));
+            if (l != null) ui.post(() -> l.done(nm, f, ok, msg));
+            return ok;
+        } catch (Throwable t) {
+            final String m = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
+            if (l != null) ui.post(() -> l.done(nm, f, false, "发送失败：" + m));
+            return false;
+        }
+    }
+
+    private boolean postChunk(String ip, int port, File f, long off, int len, long total,
+                              String id, String name, String sha, String code0) {
+        Socket s = null;
+        java.io.RandomAccessFile raf = null;
+        try {
+            s = new Socket();
+            s.connect(new InetSocketAddress(ip, port), 6000);
+            s.setSoTimeout(45000);
+            String q = "/c?act=chunk&id=" + id + "&code=" + code0
+                    + "&name=" + URLEncoder.encode(name, "UTF-8")
+                    + "&size=" + total + "&sha=" + sha + "&off=" + off;
+            String head = "POST " + q + " HTTP/1.1\r\nHost: " + ip
+                    + "\r\nContent-Type: application/octet-stream\r\nContent-Length: " + len
+                    + "\r\nConnection: close\r\n\r\n";
+            OutputStream os = s.getOutputStream();
+            os.write(head.getBytes("UTF-8"));
+            raf = new java.io.RandomAccessFile(f, "r");
+            raf.seek(off);
+            byte[] buf = new byte[64 * 1024];
+            int left = len;
+            while (left > 0) {
+                int n = raf.read(buf, 0, Math.min(buf.length, left));
+                if (n <= 0) break;
+                os.write(buf, 0, n);
+                left -= n;
+            }
+            os.flush();
+            String resp = readHeadBlock(s.getInputStream());
+            return resp != null && resp.startsWith("HTTP/1.1 200");
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            try { if (raf != null) raf.close(); } catch (Throwable ignored) {}
+            try { if (s != null) s.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private String httpGet(String ip, int port, String path) {
+        Socket s = null;
+        try {
+            s = new Socket();
+            s.connect(new InetSocketAddress(ip, port), 6000);
+            s.setSoTimeout(60000);
+            OutputStream os = s.getOutputStream();
+            os.write(("GET " + path + " HTTP/1.1\r\nHost: " + ip + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+            os.flush();
+            InputStream in = s.getInputStream();
+            String head = readHeadBlock(in);
+            if (head == null) return null;
+            if (!head.startsWith("HTTP/1.1 200")) return firstLine(head);
+            StringBuilder sb = new StringBuilder();
+            byte[] b = new byte[4096];
+            int n;
+            while ((n = in.read(b)) > 0) sb.append(new String(b, 0, n, "UTF-8"));
+            return sb.toString().trim();
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            try { if (s != null) s.close(); } catch (Throwable ignored) {}
+        }
     }
 }

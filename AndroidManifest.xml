@@ -479,6 +479,15 @@
                 <data android:scheme="ikshare" />
             </intent-filter>
         </activity>
+        <!-- 5.5.188 下拉磁贴：状态栏快速设置里的 IK 快传开关，点一下落到接收页 -->
+        <service android:name=".IKShareTile" android:exported="true"
+            android:icon="@drawable/ic_tile_ikshare"
+            android:label="@string/tile_ikshare"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <activity android:name=".SandboxProxyActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout" />
         <activity android:name=".AdbTerminalActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PlayCommandsActivity" android:exported="false"

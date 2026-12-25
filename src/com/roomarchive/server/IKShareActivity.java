@@ -40,7 +40,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * IK 快传 5.5.187
+ * IK 快传 5.5.188
  * 四个入口共用这一个页面：工具格 / 长按图标静态快捷方式 / 桌面固定图标 / 系统分享面板。
  * 四页骨架：发送 · 接收 · 记录 · 设置
  */
@@ -72,12 +72,22 @@ public class IKShareActivity extends Activity implements IKShare.L {
 
     private boolean receiving = false;
 
+    // 5.5.188：接收端热点（第二档）与磁贴跳转
+    private String hotSsid = "", hotPwd = "";
+    private TextView hotSsidTxt, hotPwdTxt, hotBtn;
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         eng = IKShare.get(this);
         p2p = new IKShareP2p(this);
         buildUi();
         handleShareIntent(getIntent());
+        // 磁贴 / 桌面快捷方式可以指定落到哪一页
+        try {
+            if (getIntent() != null && getIntent().hasExtra("tab")) {
+                showTab(getIntent().getIntExtra("tab", 0));
+            }
+        } catch (Throwable ignored) {}
         askPerm();
     }
 
@@ -202,7 +212,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
         title.setTextColor(Tools.textColor(this));
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView ver = new TextView(this);
-        ver.setText("5.5.187");
+        ver.setText("5.5.188");
         ver.setTextSize(11);
         ver.setTextColor(Tools.subTextColor(this));
         top.addView(ver);
@@ -379,6 +389,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
 
         TextView scan = bigBtn("扫描附近设备", 0, 0xFF04121C, v -> doScan());
         pageSend.addView(scan, lp());
+        pageSend.addView(bigBtn("连对方热点（没路由器时用）", 0xFF12324A, 0xFF67E8F9,
+                v -> joinHotspotDialog()), lp());
         pageSend.addView(nearBox, lp());
 
         pageSend.addView(head("传输"));
@@ -535,44 +547,56 @@ public class IKShareActivity extends Activity implements IKShare.L {
             }
         });
 
-        eng.discover(peers, () -> {
-            nearBox.removeAllViews();
-            if (peers.isEmpty()) {
-                nearBox.addView(hint("没搜到。让对方也打开 IK 快传 → 接收页 → 点「开始接收」，再扫一次。"
-                        + "\n如果对方连着同一 WiFi 还搜不到，多半是路由器开了 AP 隔离。"));
-                return;
-            }
-            for (IKShare.Peer p : peers) {
-                LinearLayout row = card();
-                LinearLayout line = new LinearLayout(IKShareActivity.this);
-                line.setGravity(Gravity.CENTER_VERTICAL);
-                TextView nm = new TextView(IKShareActivity.this);
-                nm.setText(p.name);
-                nm.setTextSize(14);
-                nm.setTypeface(Typeface.DEFAULT_BOLD);
-                nm.setTextColor(Tools.textColor(IKShareActivity.this));
-                line.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
-                TextView ipv = new TextView(IKShareActivity.this);
-                ipv.setText(p.ip);
-                ipv.setTextSize(11);
-                ipv.setTextColor(Tools.subTextColor(IKShareActivity.this));
-                line.addView(ipv);
-                row.addView(line);
-                TextView sub = new TextView(IKShareActivity.this);
-                sub.setText(p.desc() + (("-".equals(p.code)) ? " · 对方没开接收" : " · 可以发"));
-                sub.setTextSize(11.5f);
-                sub.setTextColor("-".equals(p.code) ? 0xFFF59E0B : 0xFF34D399);
-                row.addView(sub);
-                row.setOnClickListener(v -> {
-                    chosen = p;
-                    if (picked.isEmpty()) { toast("先选要发的东西"); return; }
-                    startSend();
-                });
-                LinearLayout.LayoutParams pl = lp();
-                pl.setMargins(0, 0, 0, dp(8));
-                nearBox.addView(row, pl);
-            }
-        });
+        eng.discover(peers, this::renderPeers);
+    }
+
+    /** 只做局域网发现，不重起 P2P（刚连上对方热点后走这条） */
+    private void scanLanOnly() {
+        peers.clear();
+        nearBox.removeAllViews();
+        nearBox.addView(hint("已连上对方热点，正在这个网段里找设备…"));
+        eng.start(this);
+        eng.discover(peers, this::renderPeers);
+    }
+
+    private void renderPeers() {
+        if (nearBox == null) return;
+        nearBox.removeAllViews();
+        if (peers.isEmpty()) {
+            nearBox.addView(hint("没搜到。让对方也打开 IK 快传 → 接收页 → 点「开始接收」，再扫一次。"
+                    + "\n如果对方连着同一 WiFi 还搜不到，多半是路由器开了 AP 隔离。"));
+            return;
+        }
+        for (IKShare.Peer p : peers) {
+            LinearLayout row = card();
+            LinearLayout line = new LinearLayout(IKShareActivity.this);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            TextView nm = new TextView(IKShareActivity.this);
+            nm.setText(p.name);
+            nm.setTextSize(14);
+            nm.setTypeface(Typeface.DEFAULT_BOLD);
+            nm.setTextColor(Tools.textColor(IKShareActivity.this));
+            line.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView ipv = new TextView(IKShareActivity.this);
+            ipv.setText(p.ip);
+            ipv.setTextSize(11);
+            ipv.setTextColor(Tools.subTextColor(IKShareActivity.this));
+            line.addView(ipv);
+            row.addView(line);
+            TextView sub = new TextView(IKShareActivity.this);
+            sub.setText(p.desc() + (("-".equals(p.code)) ? " · 对方没开接收" : " · 可以发"));
+            sub.setTextSize(11.5f);
+            sub.setTextColor("-".equals(p.code) ? 0xFFF59E0B : 0xFF34D399);
+            row.addView(sub);
+            row.setOnClickListener(v -> {
+                chosen = p;
+                if (picked.isEmpty()) { toast("先选要发的东西"); return; }
+                startSend();
+            });
+            LinearLayout.LayoutParams pl = lp();
+            pl.setMargins(0, 0, 0, dp(8));
+            nearBox.addView(row, pl);
+        }
     }
 
     private void startSend() {
@@ -586,7 +610,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
         new Thread(() -> {
             int ok = 0;
             for (File f : queue) {
-                boolean r = eng.sendFile(target.ip, target.port, f, target.code, this);
+                // 5.5.188：4 路分片 + SHA-256 指纹 + 断点续传；对方是旧版会自动退回整文件通道
+                boolean r = eng.sendFileFast(target.ip, target.port, f, target.code, this);
                 if (r) ok++;
             }
             final int okc = ok;
@@ -624,6 +649,88 @@ public class IKShareActivity extends Activity implements IKShare.L {
                             if (ok) eng.saveRecord(now() + " 发了 " + s.length() + " 字给 " + chosen.name);
                         });
                     }).start();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    // ───────────────── 第二档：热点（5.5.188 接上界面） ─────────────────
+
+    private void toggleHotspot() {
+        if (p2p.isHotspotOn()) {
+            p2p.stopHotspot();
+            hotSsid = ""; hotPwd = "";
+            hotSsidTxt.setText("SSID：—");
+            hotPwdTxt.setText("密码：—");
+            hotBtn.setText("开热点给对方连");
+            toast("热点已关");
+            return;
+        }
+        hotBtn.setText("正在开热点…");
+        p2p.startHotspot(new IKShareP2p.Cb() {
+            @Override public void onStage(int stage, String msg) {
+                p2pTxt.setText("档" + stage + "：" + msg);
+            }
+            @Override public void onPeerFound(List<String> names) {
+                if (names != null && !names.isEmpty() && names.get(0).contains("|")) {
+                    String[] a = names.get(0).split("\\|");
+                    hotSsid = a.length > 0 ? a[0] : "";
+                    hotPwd = a.length > 1 ? a[1] : "";
+                    hotSsidTxt.setText("SSID：" + hotSsid);
+                    hotPwdTxt.setText("密码：" + hotPwd);
+                }
+            }
+            @Override public void onReady(String ip, String note) {
+                boolean on = p2p.isHotspotOn();
+                hotBtn.setText(on ? "关掉热点" : "开热点给对方连");
+                if (on) {
+                    eng.start(IKShareActivity.this);
+                    toast("热点已开，让对方填下面这组 SSID / 密码");
+                }
+            }
+            @Override public void onFail(String reason) {
+                hotBtn.setText("开热点给对方连");
+                toast("热点开不起来：" + reason);
+            }
+        });
+    }
+
+    private void joinHotspotDialog() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(8), dp(16), 0);
+        EditText sIn = new EditText(this);
+        sIn.setHint("对方热点名 SSID");
+        sIn.setText(hotSsid);
+        EditText pIn = new EditText(this);
+        pIn.setHint("热点密码");
+        pIn.setText(hotPwd);
+        box.addView(sIn);
+        box.addView(pIn);
+        TextView tip = new TextView(this);
+        tip.setText("先让对方在「接收 · 热点直连」里开热点，把那两行发给你，填这里。Android 10 以上会自动连。");
+        tip.setTextSize(11);
+        tip.setTextColor(Tools.subTextColor(this));
+        box.addView(tip);
+        new AlertDialog.Builder(this)
+                .setTitle("连对方热点")
+                .setView(box)
+                .setPositiveButton("连", (d, w) -> {
+                    final String ss = sIn.getText() == null ? "" : sIn.getText().toString().trim();
+                    final String pw = pIn.getText() == null ? "" : pIn.getText().toString().trim();
+                    if (ss.isEmpty()) { toast("SSID 不能空"); return; }
+                    p2pTxt.setText("档2：正在连 " + ss + "…");
+                    p2p.joinHotspot(ss, pw, new IKShareP2p.Cb() {
+                        @Override public void onStage(int stage, String msg) {
+                            p2pTxt.setText("档" + stage + "：" + msg);
+                            if (stage == 2) scanLanOnly();
+                        }
+                        @Override public void onPeerFound(List<String> names) {}
+                        @Override public void onReady(String ip, String note) {}
+                        @Override public void onFail(String reason) {
+                            p2pTxt.setText("连不上：" + reason);
+                        }
+                    });
                 })
                 .setNegativeButton("取消", null)
                 .show();
@@ -701,6 +808,47 @@ public class IKShareActivity extends Activity implements IKShare.L {
         half2.setMargins(dp(4), 0, 0, 0);
         two.addView(b, half2);
         pageRecv.addView(two, lp());
+
+        // 第二档：接收端自己开热点，对方连上来直传（不经过路由器，也不怕 AP 隔离）
+        pageRecv.addView(head("热点直连（第二档）"));
+        LinearLayout hc = card();
+        TextView ht = new TextView(this);
+        ht.setText("没有路由器、或者路由器开了 AP 隔离时用这个：你开热点，对方连过来，速度跟同一 WiFi 一样。");
+        ht.setTextSize(11.5f);
+        ht.setTextColor(Tools.subTextColor(this));
+        hc.addView(ht);
+
+        hotBtn = bigBtn("开热点给对方连", 0xFF12324A, 0xFF67E8F9, v -> toggleHotspot());
+        hc.addView(hotBtn, lp());
+
+        hotSsidTxt = new TextView(this);
+        hotSsidTxt.setTextSize(15);
+        hotSsidTxt.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        hotSsidTxt.setTextColor(0xFF22D3EE);
+        hotSsidTxt.setPadding(0, dp(10), 0, dp(2));
+        hotSsidTxt.setText("SSID：—");
+        hotSsidTxt.setOnClickListener(v -> {
+            if (!hotSsid.isEmpty()) { copyToClip(hotSsid); toast("热点名已复制"); }
+        });
+        hc.addView(hotSsidTxt);
+
+        hotPwdTxt = new TextView(this);
+        hotPwdTxt.setTextSize(15);
+        hotPwdTxt.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        hotPwdTxt.setTextColor(0xFF67E8F9);
+        hotPwdTxt.setText("密码：—");
+        hotPwdTxt.setOnClickListener(v -> {
+            if (!hotPwd.isEmpty()) { copyToClip(hotPwd); toast("热点密码已复制"); }
+        });
+        hc.addView(hotPwdTxt);
+
+        TextView hh = new TextView(this);
+        hh.setText("对方在「发送 · 连对方热点」里填这两行就行，Android 10 以上会自动连、不用手打。");
+        hh.setTextSize(10.5f);
+        hh.setTextColor(Tools.subTextColor(this));
+        hh.setPadding(0, dp(6), 0, 0);
+        hc.addView(hh);
+        pageRecv.addView(hc, lp());
 
         pageRecv.addView(head("收到的文件"));
         pageRecv.addView(hint("安装包会排在前面，点一下就能装（走接收箱那套校验）。"));
