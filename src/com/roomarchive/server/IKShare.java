@@ -82,10 +82,22 @@ public class IKShare {
     /** 当前生效的并发档位（给界面显示） */
     private volatile int lastLanes = 4;
 
+    /** 5.5.201：暂停不是取消。暂停时各线程不再抢片，但已收 offset 全留着，点继续就接着补 */
+    private final java.util.concurrent.atomic.AtomicBoolean sendPaused =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    /** 发送限速：KB/s，0 = 不限 */
+    public volatile long sendLimitKB = 0;
+    /** 最近一次请求携带的对端设备名（接收端用来显示「来自 xxx」） */
+    public volatile String lastFrom = "";
+
+    public void pauseSend() { sendPaused.set(true); }
+    public void resumeSend() { sendPaused.set(false); }
+    public boolean isPaused() { return sendPaused.get(); }
+
     public void cancelSend() { sendCancel.set(true); }
     /** v5.5.197：停止一次后这个标志以前没人清，下一次发送会立刻被判「已停止」，
      *  表现就是点了发送什么都不动、只能杀进程。每批开始前必须复位。 */
-    public void resetCancel() { sendCancel.set(false); }
+    public void resetCancel() { sendCancel.set(false); sendPaused.set(false); }
     public boolean cancelRequested() { return sendCancel.get(); }
     public int lastLanes() { return lastLanes; }
 
@@ -291,7 +303,7 @@ public class IKShare {
             String name = URLEncoder.encode(f.getName(), "UTF-8");
             long total = f.length();
             String head = "POST /u?name=" + name + "&code=" + peerCode + "&size=" + total + " HTTP/1.1\r\n"
-                    + "Host: " + ip + "\r\n"
+                    + "Host: " + ip + "\r\nX-IK-From: " + URLEncoder.encode(safe(myName), "UTF-8") + "\r\n"
                     + "Content-Type: application/octet-stream\r\n"
                     + "Content-Length: " + total + "\r\n"
                     + "Connection: close\r\n\r\n";
@@ -340,6 +352,7 @@ public class IKShare {
             s.setSoTimeout(15000);
             byte[] body = (text == null ? "" : text).getBytes("UTF-8");
             String head = "POST /t?code=" + peerCode + " HTTP/1.1\r\nHost: " + ip
+                    + "\r\nX-IK-From: " + URLEncoder.encode(safe(myName), "UTF-8")
                     + "\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: " + body.length
                     + "\r\nConnection: close\r\n\r\n";
             OutputStream os = s.getOutputStream();
@@ -468,6 +481,13 @@ public class IKShare {
             }
             if (lenL < 0) lenL = 0;
             final int len = (int) Math.min(lenL, Integer.MAX_VALUE);
+            // 5.5.201：把发送方设备名记下来，接收端能显示「来自 xxx」，不用猜是谁推的
+            for (int hi = 1; hi < headLines.length; hi++) {
+                String lh = headLines[hi];
+                if (lh.toLowerCase(Locale.US).startsWith("x-ik-from:")) {
+                    try { lastFrom = URLDecoder.decode(lh.substring(10).trim(), "UTF-8"); } catch (Throwable ignored) {}
+                }
+            }
             String pathOnly = path.contains("?") ? path.substring(0, path.indexOf('?')) : path;
             String query = path.contains("?") ? path.substring(path.indexOf('?') + 1) : "";
 
@@ -1353,6 +1373,10 @@ public class IKShare {
             for (int i = 0; i < MAXL; i++) {
                 ts[i] = new Thread(() -> {
                     while (!bad.get() && !sendCancel.get()) {
+                        while (sendPaused.get() && !sendCancel.get() && !bad.get()) {
+                            try { Thread.sleep(200); } catch (Throwable ignored) {}
+                        }
+                        if (sendCancel.get() || bad.get()) return;
                         boolean got = false;
                         try {
                             got = lanes.tryAcquire(400, java.util.concurrent.TimeUnit.MILLISECONDS);
@@ -1475,6 +1499,7 @@ public class IKShare {
                     + "&name=" + URLEncoder.encode(name, "UTF-8")
                     + "&size=" + total + "&sha=" + sha + "&off=" + off;
             String head = "POST " + q + " HTTP/1.1\r\nHost: " + ip
+                    + "\r\nX-IK-From: " + URLEncoder.encode(safe(myName), "UTF-8")
                     + "\r\nContent-Type: application/octet-stream\r\nContent-Length: " + len
                     + "\r\nConnection: close\r\n\r\n";
             OutputStream os = s.getOutputStream();
@@ -1483,11 +1508,16 @@ public class IKShare {
             raf.seek(off);
             byte[] buf = new byte[64 * 1024];
             int left = len;
+            long paceT0 = System.currentTimeMillis();
+            long sentHere = 0;
+            long limitHere = sendLimitKB;
             while (left > 0) {
                 int n = raf.read(buf, 0, Math.min(buf.length, left));
                 if (n <= 0) break;
                 os.write(buf, 0, n);
                 left -= n;
+                sentHere += n;
+                pace(sentHere, paceT0, limitHere);   // 发送侧限速（5.5.201）
             }
             os.flush();
             String resp = readHeadBlock(s.getInputStream());

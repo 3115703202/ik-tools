@@ -75,6 +75,15 @@ public class IKShareActivity extends Activity implements IKShare.L {
     // v5.5.200：传输保活（前台服务 + CPU/WiFi 锁）、屏幕常亮、速度曲线
     private boolean sending = false;
     private IKShareSpeed speedV;
+    private TextView pauseBtn;                                     // 5.5.201 暂停/继续
+    private final java.util.HashMap<String, TextView> qLabel = new java.util.HashMap<>();
+    private final java.util.HashMap<String, android.widget.ProgressBar> qProg = new java.util.HashMap<>();
+    private final List<IKShare.Peer> selected = new ArrayList<>();  // 5.5.201 多选设备
+    private TextView pageSendBtn;
+    // 5.5.201：接收页支持按类型筛 + 按名字搜，不再只有 8 条
+    private int recvFilter = 0;          // 0 全部 1 安装包 2 图片视频 3 其他
+    private String recvQuery = "";
+    private TextView recvCountTxt;
 
     // 5.5.188：接收端热点（第二档）与磁贴跳转
     private String hotSsid = "", hotPwd = "";
@@ -710,6 +719,21 @@ public class IKShareActivity extends Activity implements IKShare.L {
         });
         stopSendBtn.setVisibility(View.GONE);
         transferCard.addView(stopSendBtn, lp());
+        // 5.5.201：暂停 != 停止。暂停只是不再抢片，offset 全留着，点继续接着补
+        pauseBtn = bigBtn("暂停", 0xFF10283C, 0xFF67E8F9, v -> {
+            if (eng.isPaused()) {
+                eng.resumeSend();
+                pauseBtn.setText("暂停");
+                progTxt.setText("继续发送…");
+            } else {
+                eng.pauseSend();
+                pauseBtn.setText("继续");
+                progTxt.setText("已暂停 · 已传的分片都在，点「继续」接着传");
+                if (ratePill != null) ratePill.setText("已暂停");
+            }
+        });
+        pauseBtn.setVisibility(View.GONE);
+        transferCard.addView(pauseBtn, lp());
         pageSend.addView(transferCard, lp());
         transferCard.setVisibility(View.GONE);
     }
@@ -873,6 +897,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
     // 扫描附近
     private void doScan() {
         peers.clear();
+        selected.clear();
         nearBox.removeAllViews();
         nearBox.addView(hint("正在扫描…（同时探 Wi-Fi Direct 和同一 WiFi）"));
         eng.start(this);
@@ -898,6 +923,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
     /** 只做局域网发现，不重起 P2P（刚连上对方热点后走这条） */
     private void scanLanOnly() {
         peers.clear();
+        selected.clear();
         nearBox.removeAllViews();
         nearBox.addView(hint("已连上对方热点，正在这个网段里找设备…"));
         eng.start(this);
@@ -911,6 +937,15 @@ public class IKShareActivity extends Activity implements IKShare.L {
             nearBox.addView(emptyBox("没搜到。让对方也打开 IK 快传 → 接收页 → 点「开始接收」，再扫一次。"
                     + "\n同一 WiFi 还搜不到，多半是路由器开了 AP 隔离。"));
             return;
+        }
+        if (!selected.isEmpty()) {
+            pageSendBtn = bigBtn("发给选中的 " + selected.size() + " 台  ›", 0xFF0E2A3A, 0xFF67E8F9, v -> {
+                if (picked.isEmpty()) { toast("先选要发的东西"); return; }
+                startSend();
+            });
+            LinearLayout.LayoutParams slp = lp();
+            slp.setMargins(0, 0, 0, dp(8));
+            nearBox.addView(pageSendBtn, slp);
         }
         for (IKShare.Peer p : peers) {
             LinearLayout row = card();
@@ -942,15 +977,18 @@ public class IKShareActivity extends Activity implements IKShare.L {
             glp.setMargins(dp(9), 0, 0, 0);
             line.addView(go, glp);
             row.addView(line);
+            final boolean sel = selected.contains(p);
             TextView sub = new TextView(IKShareActivity.this);
-            sub.setText(p.desc() + (("-".equals(p.code)) ? " · 对方没开接收" : " · 可以发"));
+            sub.setText(p.desc() + (("-".equals(p.code)) ? " · 对方没开接收" : " · 可以发")
+                    + (sel ? "  ✓ 已选" : ""));
             sub.setTextSize(11.5f);
-            sub.setTextColor("-".equals(p.code) ? 0xFFF59E0B : 0xFF34D399);
+            sub.setTextColor(sel ? 0xFF67E8F9 : ("-".equals(p.code) ? 0xFFF59E0B : 0xFF34D399));
             row.addView(sub);
             row.setOnClickListener(v -> {
+                if (selected.contains(p)) selected.remove(p);
+                else selected.add(p);
                 chosen = p;
-                if (picked.isEmpty()) { toast("先选要发的东西"); return; }
-                startSend();
+                renderPeers();
             });
             LinearLayout.LayoutParams pl = lp();
             pl.setMargins(0, 0, 0, dp(8));
@@ -959,27 +997,34 @@ public class IKShareActivity extends Activity implements IKShare.L {
     }
 
     private void startSend() {
-        if (chosen == null) { toast("先选一台设备"); return; }
-        // v5.5.197：上一次点过「停止本次发送」后，cancel 标志一直是 true，
-        // 再点发送会立刻被判「已停止」、什么都不传。每批开始必须先复位。
+        // 5.5.201：可以一次勾几台，按顺序逐台发（同一个安装包发给好几个人不用点两遍）
+        final List<IKShare.Peer> targets = new ArrayList<>();
+        for (IKShare.Peer p : selected) if (!"-".equals(p.code)) targets.add(p);
+        if (targets.isEmpty() && chosen != null && !"-".equals(chosen.code)) targets.add(chosen);
+        if (targets.isEmpty()) {
+            if (chosen != null && "-".equals(chosen.code)) toast("对方没开接收，让他去接收页点「开始接收」");
+            else toast("先选一台设备");
+            return;
+        }
         eng.resetCancel();
         if (picked.isEmpty()) { toast("先选要发的东西"); return; }
-        if ("-".equals(chosen.code)) { toast("对方没开接收，让他去接收页点「开始接收」"); return; }
         final List<File> queue;
         synchronized (picked) { queue = new ArrayList<>(picked); }
-        final IKShare.Peer target = chosen;
         if (transferCard != null) transferCard.setVisibility(View.VISIBLE);
-        // v5.5.200：整个传输期间挂前台服务 + 双锁，切后台/锁屏不再被系统冻死
         sending = true;
         keepScreenOn(true);
         IKShareService.start(this, "正在发送 · 准备中", 0);
         if (speedV != null) speedV.reset();
         progBar.setProgress(0);
-        progTxt.setText("开始发给 " + target.name + "…");
+        progTxt.setText(targets.size() > 1
+                ? "准备发给 " + targets.size() + " 台设备…"
+                : "开始发给 " + targets.get(0).name + "…");
         if (pctBig != null) pctBig.setText("0%");
         if (ratePill != null) ratePill.setText("正在测速…");
         if (stopSendBtn != null) stopSendBtn.setVisibility(View.VISIBLE);
-        // 5.5.191：Android 13+ 要先拿到通知权限，传完在后台才有得提醒
+        if (pauseBtn != null) { pauseBtn.setText("暂停"); pauseBtn.setVisibility(View.VISIBLE); }
+        qLabel.clear();
+        qProg.clear();
         try {
             if (android.os.Build.VERSION.SDK_INT >= 33
                     && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
@@ -987,59 +1032,71 @@ public class IKShareActivity extends Activity implements IKShare.L {
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 9002);
             }
         } catch (Throwable ignored) {}
-        // 5.5.191：多文件时把「第几个」和「每个的结果」摆出来，不再只有一个总进度
         if (queueList != null) queueList.removeAllViews();
         queueMode = queue.size() > 1;
-        qTotal = totalBytes(queue);
+        qTotal = totalBytes(queue) * targets.size();
         qDoneBase = 0;
         sampT = System.currentTimeMillis();
         sampB = 0;
         aggMB = 0;
         if (queueTxt != null) {
-            queueTxt.setVisibility(queueMode ? View.VISIBLE : View.GONE);
-            queueTxt.setText("准备发 " + queue.size() + " 个 · 共 " + RemoteFiles.human(qTotal));
+            queueTxt.setVisibility(queue.size() > 1 ? View.VISIBLE : View.GONE);
+            queueTxt.setText("准备发 " + queue.size() + " 个 · 共 " + RemoteFiles.human(totalBytes(queue))
+                    + (targets.size() > 1 ? " × " + targets.size() + " 台" : ""));
         }
         if (etaTxt != null) {
             etaTxt.setVisibility(View.VISIBLE);
             etaTxt.setText("总进度 0% · 0/" + RemoteFiles.human(qTotal) + " · 正在测速…");
         }
         final int[] okRef = {0};
+        final int totalFiles = queue.size() * targets.size();
         new Thread(() -> {
-            for (int qi = 0; qi < queue.size(); qi++) {
-                if (eng.cancelRequested()) break;
-                final File f = queue.get(qi);
-                final int idx = qi;
-                if (queueMode) runOnUiThread(() -> {
-                    if (queueTxt != null) queueTxt.setText("第 " + (idx + 1) + "/" + queue.size()
-                            + " 个 · 已完成 " + okRef[0] + " 个");
-                });
-                // 5.5.190：自适应并发（1–6 路）+ SHA-256 指纹 + 断点续传；对方是旧版自动退回整文件通道
-                boolean r = eng.sendFileFast(target.ip, target.port, f, target.code, this);
-                qDoneBase += Math.max(0, f.length());
-                if (r) okRef[0]++;
-                else if (eng.cancelRequested()) break;
+            int doneCount = 0;
+            outer:
+            for (int ti = 0; ti < targets.size(); ti++) {
+                final IKShare.Peer t = targets.get(ti);
+                for (int qi = 0; qi < queue.size(); qi++) {
+                    if (eng.cancelRequested()) break outer;
+                    final File f = queue.get(qi);
+                    final int idx = qi;
+                    final int dev = ti;
+                    if (queueMode || targets.size() > 1) runOnUiThread(() -> {
+                        if (queueTxt != null) queueTxt.setText((targets.size() > 1
+                                ? "第 " + (dev + 1) + "/" + targets.size() + " 台 · " : "")
+                                + "第 " + (idx + 1) + "/" + queue.size() + " 个 · 已完成 " + okRef[0] + " 个");
+                    });
+                    boolean r = eng.sendFileFast(t.ip, t.port, f, t.code, this);
+                    qDoneBase += Math.max(0, f.length());
+                    doneCount++;
+                    if (r) okRef[0]++;
+                    else if (eng.cancelRequested()) break outer;
+                }
             }
             final int okc = okRef[0];
             final boolean stopped = eng.cancelRequested();
             runOnUiThread(() -> {
                 queueMode = false;
                 if (stopSendBtn != null) stopSendBtn.setVisibility(View.GONE);
-                progTxt.setText(stopped ? "已停止 · 成功 " + okc + "/" + queue.size() + " 个（没传完的分片留着可续）"
-                        : "完成 " + okc + "/" + queue.size() + " 个文件");
-                if (queueTxt != null && queue.size() > 1) queueTxt.setText("本批共 " + queue.size()
+                if (pauseBtn != null) pauseBtn.setVisibility(View.GONE);
+                progTxt.setText(stopped ? "已停止 · 成功 " + okc + "/" + totalFiles + " 个（没传完的分片留着可续）"
+                        : "完成 " + okc + "/" + totalFiles + " 个");
+                if (queueTxt != null) queueTxt.setText("本批共 " + totalFiles
                         + " 个 · 成功 " + okc + " 个" + (stopped ? " · 已停止" : ""));
                 if (etaTxt != null) etaTxt.setText((stopped ? "已停止" : "全部完成")
                         + " · 共 " + RemoteFiles.human(qTotal));
-                qTotal = 0;   // 这一批收尾，之后接收进度不会再往里写
+                qTotal = 0;
                 sending = false;
                 keepScreenOn(false);
                 if (!receiving) IKShareService.stop(this);
-                eng.saveRecord(now() + " 发送给 " + target.name + " · 成功 " + okc + "/" + queue.size());
+                String who = targets.size() > 1 ? (targets.size() + " 台设备") : targets.get(0).name;
+                eng.saveRecord(now() + " 发送给 " + who + " · 成功 " + okc + "/" + totalFiles);
                 synchronized (picked) { picked.clear(); }
+                selected.clear();
                 refreshPick();
                 loadHistory();
+                renderPeers();
                 if (!stopped) notifyDone("IK 快传 · 发送完成",
-                        "成功 " + okc + "/" + queue.size() + " 个 → " + target.name);
+                        "成功 " + okc + "/" + totalFiles + " 个 → " + who);
             });
         }).start();
     }
@@ -1248,6 +1305,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
         codeRow.addView(codeCol, new LinearLayout.LayoutParams(0, -2, 1f));
 
         qrImg = new ImageView(this);
+        qrImg.setOnClickListener(v -> qrActions());
+        qrImg.setOnLongClickListener(v -> { qrActions(); return true; });
         codeRow.addView(qrImg, new LinearLayout.LayoutParams(dp(96), dp(96)));
         c.addView(codeRow);
         codeTxt.setOnClickListener(v -> {
@@ -1394,13 +1453,69 @@ public class IKShareActivity extends Activity implements IKShare.L {
         pageRecv.addView(pendBox, lp());
         refreshPending();
 
-        pageRecv.addView(head("收到的文件"));
+        LinearLayout recvHead = new LinearLayout(this);
+        recvHead.setGravity(Gravity.CENTER_VERTICAL);
+        recvHead.setPadding(dp(4), dp(10), dp(4), dp(2));
+        TextView rh = new TextView(this);
+        rh.setText("收到的文件");
+        rh.setTextSize(11.5f);
+        rh.setTypeface(Typeface.DEFAULT_BOLD);
+        rh.setLetterSpacing(0.06f);
+        rh.setTextColor(Tools.subTextColor(this));
+        recvHead.addView(rh, new LinearLayout.LayoutParams(0, -2, 1f));
+        recvCountTxt = new TextView(this);
+        recvCountTxt.setTextSize(10.5f);
+        recvCountTxt.setTextColor(Tools.subTextColor(this));
+        recvHead.addView(recvCountTxt);
+        pageRecv.addView(recvHead);
+
+        // 类型筛选 + 名字搜索
+        LinearLayout fRow = new LinearLayout(this);
+        fRow.setGravity(Gravity.CENTER_VERTICAL);
+        final String[] fNames = {"全部", "安装包", "图片视频", "其他"};
+        final TextView[] fChips = new TextView[fNames.length];
+        for (int i = 0; i < fNames.length; i++) {
+            final int idx = i;
+            TextView ch = chip(fNames[i]);
+            ch.setTextSize(11);
+            fChips[i] = ch;
+            applyPill(ch, recvFilter == i);
+            ch.setOnClickListener(v -> {
+                recvFilter = idx;
+                for (int k = 0; k < fNames.length; k++) applyPill(fChips[k], k == idx);
+                refreshRecvList();
+            });
+            LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-2, -2);
+            if (i > 0) flp.setMargins(dp(6), 0, 0, 0);
+            fRow.addView(ch, flp);
+        }
+        pageRecv.addView(fRow, lp());
+
+        EditText search = new EditText(this);
+        search.setHint("搜文件名");
+        search.setTextSize(12);
+        search.setSingleLine(true);
+        search.setTextColor(Tools.textColor(this));
+        search.setHintTextColor(Tools.subTextColor(this));
+        search.setBackground(Tools.liquidGlassCard(this, 12));
+        search.setPadding(dp(12), dp(7), dp(12), dp(7));
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence x, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence x, int a, int b, int c) {
+                recvQuery = x == null ? "" : x.toString().trim().toLowerCase(Locale.US);
+                refreshRecvList();
+            }
+            @Override public void afterTextChanged(android.text.Editable e) {}
+        });
+        LinearLayout.LayoutParams slp2 = lp();
+        slp2.setMargins(0, dp(6), 0, dp(2));
+        pageRecv.addView(search, slp2);
+
         recvBox = new LinearLayout(this);
         recvBox.setOrientation(LinearLayout.VERTICAL);
         pageRecv.addView(recvBox, lp());
-
-        pageRecv.addView(bigBtn("查看全部（接收箱）", 0xFF12324A, 0xFF67E8F9,
-                v -> startActivity(new Intent(this, RemoteInboxActivity.class))), lp());
+        pageRecv.addView(hint("贴着手机就能看到的都在这个目录："
+                + (eng.inbox() == null ? "" : eng.inbox().getAbsolutePath())));
         refreshRecvList();
     }
 
@@ -1410,14 +1525,29 @@ public class IKShareActivity extends Activity implements IKShare.L {
         if (recvBox == null) return;
         recvBox.removeAllViews();
         recvFiles.clear();
-        recvFiles.addAll(eng.received());
+        List<File> allRecv = eng.received();
+        for (File f : allRecv) {
+            String n = f.getName().toLowerCase(Locale.US);
+            boolean apk = ApkWatch.isApk(f);
+            boolean pic = isImageOrVideo(f);
+            if (recvFilter == 1 && !apk) continue;
+            if (recvFilter == 2 && !pic) continue;
+            if (recvFilter == 3 && (apk || pic)) continue;
+            if (!recvQuery.isEmpty() && !n.contains(recvQuery)) continue;
+            recvFiles.add(f);
+        }
+        if (recvCountTxt != null) {
+            recvCountTxt.setText(allRecv.isEmpty() ? "" : recvFiles.size() + "/" + allRecv.size() + " 个");
+        }
         if (recvFiles.isEmpty()) {
-            recvBox.addView(emptyBox("还没有。对方发过来就会出现在这里，安装包排最前。"));
+            recvBox.addView(emptyBox(allRecv.isEmpty()
+                    ? "还没有。对方发过来就会出现在这里，安装包排最前。"
+                    : "这个筛选下没有文件，换个类型或清掉搜索词。"));
             return;
         }
         int shown = 0;
         for (File f : recvFiles) {
-            if (shown++ >= 8) break;
+            if (shown++ >= 30) break;
             boolean apk = ApkWatch.isApk(f);
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1452,7 +1582,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
             rlp.setMargins(0, 0, 0, dp(7));
             recvBox.addView(row, rlp);
         }
-        if (recvFiles.size() > 8) recvBox.addView(hint("还有 " + (recvFiles.size() - 8) + " 个，点下面进接收箱看全部"));
+        if (recvFiles.size() > 30) recvBox.addView(hint("还有 " + (recvFiles.size() - 30)
+                + " 个，用上面的筛选或搜索缩小范围"));
     }
 
     /** 5.5.189：未完成的分片传输（断了没传完的），可一键清掉 */
@@ -1503,6 +1634,18 @@ public class IKShareActivity extends Activity implements IKShare.L {
             pendBox.addView(row, rlp);
         }
         if (ps.size() > 5) pendBox.addView(hint("还有 " + (ps.size() - 5) + " 个未完成"));
+        // 5.5.201：能把这几个文件名直接复制给对方，让对方重发同一个文件就能接着传
+        pendBox.addView(bigBtn("复制续传提示给对方", 0xFF10283C, 0xFF67E8F9, v -> {
+            StringBuilder sb = new StringBuilder();
+            sb.append("上次没传完，麻烦再发一次下面这几个文件（同名同大小），IK 会自动从断了的地方接着传：\n");
+            int i = 0;
+            for (IKShare.Pending p : eng.pending()) {
+                if (i++ >= 8) break;
+                int pct = p.size > 0 ? (int) (p.got * 100 / p.size) : 0;
+                sb.append("· ").append(p.name).append("（已到 ").append(pct).append("%）\n");
+            }
+            copyToClip(sb.toString());
+        }), lp());
         pendBox.addView(bigBtn("清空未完成（断点会丢）", 0xFF3A2030, 0xFFFCA5A5, v -> {
             new AlertDialog.Builder(this)
                     .setTitle("清空未完成")
@@ -1575,6 +1718,64 @@ public class IKShareActivity extends Activity implements IKShare.L {
         if (recvPctBig != null) recvPctBig.setText("—");
         if (recvProgBar != null) recvProgBar.setProgress(0);
         if (recvProgTxt != null) recvProgTxt.setText("还没开始收");
+    }
+
+    /** 5.5.201：二维码能存能分享——拉到微信里直接甩链接比让人对着屏幕扫更省事 */
+    private void qrActions() {
+        String url = eng.webUrl();
+        if (url == null || url.isEmpty()) { toast("还没有可用地址，先连个 WiFi"); return; }
+        new AlertDialog.Builder(this)
+                .setTitle("接收链接")
+                .setMessage(url)
+                .setPositiveButton("复制链接", (d, w) -> copyToClip(url))
+                .setNeutralButton("保存二维码", (d, w) -> saveQrToGallery(url))
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    private void saveQrToGallery(String content) {
+        Bitmap bmp = qr(content);
+        if (bmp == null) { toast("二维码生成失败"); return; }
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues cv = new android.content.ContentValues();
+                    cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,
+                            "IK快传_" + eng.code + ".png");
+                    cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png");
+                    cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                            android.os.Environment.DIRECTORY_PICTURES + "/IK快传");
+                    cv.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1);
+                    Uri uri = getContentResolver().insert(
+                            android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                    if (uri != null) {
+                        java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                        bmp.compress(Bitmap.CompressFormat.PNG, 100, os);
+                        os.flush();
+                        os.close();
+                        cv.clear();
+                        cv.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0);
+                        getContentResolver().update(uri, cv, null, null);
+                        ok = true;
+                    }
+                } else {
+                    File dir = new File(android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_PICTURES), "IK快传");
+                    if (!dir.exists()) dir.mkdirs();
+                    File dst = new File(dir, "IK快传_" + eng.code + ".png");
+                    java.io.FileOutputStream fo = new java.io.FileOutputStream(dst);
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, fo);
+                    fo.flush();
+                    fo.close();
+                    android.media.MediaScannerConnection.scanFile(this,
+                            new String[]{dst.getAbsolutePath()}, null, null);
+                    ok = true;
+                }
+            } catch (Throwable ignored) {}
+            final boolean f = ok;
+            runOnUiThread(() -> toast(f ? "二维码已存到相册 · IK快传" : "存失败，可以先复制链接"));
+        }).start();
     }
 
     private Bitmap qr(String content) {
@@ -1688,7 +1889,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
         t2.setText("• 每次开接收生成新的 6 位配对码，传完作废，不记住任何设备\n"
                 + "• 网页链接带随机 token，换码即失效\n"
                 + "• 不收的时候端口是关的，不会常驻监听\n"
-                + "• 收到的东西只落在 App 私有目录，不进相册不占公共空间");
+                + "• 收到的东西先落 App 私有目录；图片视频要不要再存一份到相册，上面「图片视频自动存相册」可关\n"
+                + "• 传输期间有常驻通知和 WiFi 锁，通知栏能看到当前在传什么");
         c2.addView(t2);
         pageSet.addView(c2, lp());
 
@@ -1747,6 +1949,52 @@ public class IKShareActivity extends Activity implements IKShare.L {
         rlRow.addView(rlScroll);
         pageSet.addView(rlRow, lp());
         eng.recvLimitKB = curSpeed * 1024L;
+
+        // 发送侧限速（手机流量卡/弱网时压一压）
+        LinearLayout slRow = new LinearLayout(this);
+        slRow.setGravity(Gravity.CENTER_VERTICAL);
+        slRow.setPadding(0, dp(6), 0, dp(2));
+        TextView slLab = new TextView(this);
+        slLab.setText("发送限速");
+        slLab.setTextSize(12);
+        slLab.setTextColor(Tools.textColor(this));
+        slRow.addView(slLab, new LinearLayout.LayoutParams(0, -2, 1f));
+        final int[] sendSpeeds = {0, 2, 5, 10, 20};
+        android.widget.HorizontalScrollView slScroll = new android.widget.HorizontalScrollView(this);
+        slScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout slChips = new LinearLayout(this);
+        slChips.setGravity(Gravity.CENTER_VERTICAL);
+        final TextView[] slTv = new TextView[sendSpeeds.length];
+        int curSend = getSharedPreferences("ikshare_pref", MODE_PRIVATE).getInt("send_limit", 0);
+        for (int i = 0; i < sendSpeeds.length; i++) {
+            final int sp = sendSpeeds[i];
+            TextView chipV = chip(sp == 0 ? "不限" : sp + " MB/s");
+            chipV.setTextSize(11);
+            slTv[i] = chipV;
+            applyPill(chipV, curSend == sp);
+            chipV.setOnClickListener(v -> {
+                getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit().putInt("send_limit", sp).apply();
+                eng.sendLimitKB = sp * 1024L;
+                for (int k = 0; k < sendSpeeds.length; k++) applyPill(slTv[k], sendSpeeds[k] == sp);
+                toast(sp == 0 ? "发送不限速" : "发送限在 " + sp + " MB/s 以内");
+            });
+            LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(-2, -2);
+            if (i > 0) clp2.setMargins(dp(6), 0, 0, 0);
+            slChips.addView(chipV, clp2);
+        }
+        slScroll.addView(slChips);
+        slRow.addView(slScroll);
+        pageSet.addView(slRow, lp());
+        eng.sendLimitKB = curSend * 1024L;
+
+        // 图片视频收完自动存相册
+        TextView pGal = statePill(saveGalleryEnabled());
+        pageSet.addView(setRow("图片视频自动存相册", "收到就复制一份到相册 IK快传/，原文件仍在接收箱", pGal, () -> {
+            boolean now = !saveGalleryEnabled();
+            getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit().putBoolean("save_gallery", now).apply();
+            applyPill(pGal, now);
+            toast(now ? "收到图片视频会存一份到相册" : "只留在接收箱，不进相册");
+        }));
 
         TextView pStop = statePill(autoStopEnabled());
         pageSet.addView(setRow("收到文件后自动关接收", "收完立刻关端口，别人再想推就得你重新开", pStop, () -> {
@@ -1836,9 +2084,42 @@ public class IKShareActivity extends Activity implements IKShare.L {
         if (progTxt == null) return;
         int pct = total > 0 ? (int) (done * 100 / total) : 0;
         if (sending) {
-            if (speedV != null) speedV.push(mb);
-            IKShareService.tick(this, name + " · " + pct + "% · " + RemoteFiles.human(done)
-                    + "/" + RemoteFiles.human(total), pct);
+            if (speedV != null && !eng.isPaused()) speedV.push(mb);
+            IKShareService.tick(this, (eng.isPaused() ? "已暂停 · " : "") + name + " · " + pct + "% · "
+                    + RemoteFiles.human(done) + "/" + RemoteFiles.human(total), pct);
+            // 5.5.201：多文件时每个文件一条自己的细进度，不再只有一个总进度
+            if (queueMode && queueList != null && name != null && !name.isEmpty()) {
+                TextView lab = qLabel.get(name);
+                android.widget.ProgressBar bar = qProg.get(name);
+                if (lab == null) {
+                    LinearLayout line = new LinearLayout(this);
+                    line.setOrientation(LinearLayout.VERTICAL);
+                    line.setPadding(0, dp(2), 0, dp(2));
+                    lab = new TextView(this);
+                    lab.setTextSize(11f);
+                    lab.setTextColor(Tools.textColor(this));
+                    lab.setSingleLine(true);
+                    lab.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+                    line.addView(lab, new LinearLayout.LayoutParams(-1, -2));
+                    bar = new android.widget.ProgressBar(this, null,
+                            android.R.attr.progressBarStyleHorizontal);
+                    bar.setMax(100);
+                    tintBar(bar, false);
+                    LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(3));
+                    blp.setMargins(0, dp(2), 0, 0);
+                    line.addView(bar, blp);
+                    queueList.addView(line);
+                    while (queueList.getChildCount() > 10) {
+                        queueList.removeViewAt(0);
+                        qLabel.clear();
+                        qProg.clear();
+                    }
+                    qLabel.put(name, lab);
+                    qProg.put(name, bar);
+                }
+                lab.setText(name + "  " + pct + "%  " + RemoteFiles.human(done) + "/" + RemoteFiles.human(total));
+                bar.setProgress(pct);
+            }
         }
         progBar.setProgress(pct);
         if (pctBig != null) pctBig.setText(pct + "%");
@@ -1868,7 +2149,9 @@ public class IKShareActivity extends Activity implements IKShare.L {
                     + (aggMB > 0.05 ? " · " + humanEta((qTotal - doneAll) / 1048576.0 / aggMB * 1000) : ""));
         }
         if (recvProgTxt != null) {
-            recvProgTxt.setText(line + (mb > 0.05 && total > done
+            String from = eng.lastFrom;
+            recvProgTxt.setText((from == null || from.isEmpty() ? "" : "来自 " + from + " · ")
+                    + line + (mb > 0.05 && total > done
                     ? "  ·  " + humanEta((total - done) * 1000.0 / (mb * 1048576.0)) : ""));
             recvProgBar.setProgress(pct);
             if (recvPctBig != null) recvPctBig.setText(pct + "%");
@@ -1895,7 +2178,18 @@ public class IKShareActivity extends Activity implements IKShare.L {
             queueList.addView(row);
             while (queueList.getChildCount() > 8) queueList.removeViewAt(0);
         }
+        if (queueMode) {
+            TextView lab = qLabel.get(name);
+            android.widget.ProgressBar bar = qProg.get(name);
+            if (lab != null) {
+                lab.setText((ok ? "✓ " : "✗ ") + name + (ok ? "  已完成" : "  " + msg));
+                lab.setTextColor(ok ? 0xFF34D399 : 0xFFFCA5A5);
+            }
+            if (bar != null) bar.setProgress(ok ? 100 : 0);
+        }
         if (ok && receiving) {
+            // 5.5.201：照片/视频默认帮你存到相册，否则「传过来在哪看」永远是第一个问题
+            if (f != null) galleryMaybe(f, name);
             notifyDone("IK 快传 · 收到 " + name, msg);
             if (autoStopEnabled()) {
                 toast("收到文件，按设置自动关接收");
@@ -2000,6 +2294,110 @@ public class IKShareActivity extends Activity implements IKShare.L {
             for (IKShare.Pending p : eng.pending()) { bytes += p.got; n++; }
         } catch (Throwable ignored) {}
         return new long[]{bytes, n};
+    }
+
+    private boolean saveGalleryEnabled() {
+        return getSharedPreferences("ikshare_pref", MODE_PRIVATE).getBoolean("save_gallery", true);
+    }
+
+    private static boolean isImageOrVideo(File f) {
+        String n = f.getName().toLowerCase(Locale.US);
+        return n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".webp")
+                || n.endsWith(".gif") || n.endsWith(".heic") || n.endsWith(".mp4")
+                || n.endsWith(".mov") || n.endsWith(".mkv") || n.endsWith(".3gp") || n.endsWith(".webm");
+    }
+
+    private static boolean isVideoName(String n) {
+        n = n.toLowerCase(Locale.US);
+        return n.endsWith(".mp4") || n.endsWith(".mov") || n.endsWith(".mkv")
+                || n.endsWith(".3gp") || n.endsWith(".webm");
+    }
+
+    /** 按 名字+大小 记一下已经存过的，避免同一张照片存两遍 */
+    private boolean gallerySavedBefore(String name, long size) {
+        String all = getSharedPreferences("ikshare_pref", MODE_PRIVATE)
+                .getString("gallery_saved", "");
+        return all.contains("|" + name + "|" + size + "|");
+    }
+
+    private void markGallerySaved(String name, long size) {
+        String all = getSharedPreferences("ikshare_pref", MODE_PRIVATE).getString("gallery_saved", "");
+        String add = "|" + name + "|" + size + "|";
+        String next = add + all;
+        if (next.length() > 4000) {
+            int cut = next.lastIndexOf('|', 3800);
+            next = cut > 0 ? next.substring(0, cut) : next.substring(0, 2000);
+        }
+        getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit().putString("gallery_saved", next).apply();
+    }
+
+    /** 收图片/视频后复制到相册（API29+ 走 MediaStore，老的走公共目录 + 媒体扫描） */
+    private void galleryMaybe(final File f, final String name) {
+        if (f == null || !f.isFile() || !saveGalleryEnabled() || !isImageOrVideo(f)) return;
+        final long size = f.length();
+        if (gallerySavedBefore(name, size)) return;
+        new Thread(() -> {
+            boolean done = false;
+            try {
+                boolean video = isVideoName(f.getName());
+                String mime = video ? "video/*" : guessImageMime(f.getName());
+                if (Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues cv = new android.content.ContentValues();
+                    cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, f.getName());
+                    cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime);
+                    cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                            (video ? android.os.Environment.DIRECTORY_MOVIES
+                                    : android.os.Environment.DIRECTORY_PICTURES) + "/IK快传");
+                    cv.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1);
+                    Uri uri = getContentResolver().insert(video
+                            ? android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                            : android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                    if (uri != null) {
+                        java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                        java.io.InputStream is = new java.io.FileInputStream(f);
+                        byte[] buf = new byte[128 * 1024];
+                        int n;
+                        while ((n = is.read(buf)) > 0) os.write(buf, 0, n);
+                        is.close();
+                        os.flush();
+                        os.close();
+                        cv.clear();
+                        cv.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0);
+                        getContentResolver().update(uri, cv, null, null);
+                        done = true;
+                    }
+                } else {
+                    File dir = new File(android.os.Environment.getExternalStoragePublicDirectory(
+                            isVideoName(f.getName()) ? android.os.Environment.DIRECTORY_MOVIES
+                                    : android.os.Environment.DIRECTORY_PICTURES), "IK快传");
+                    if (!dir.exists()) dir.mkdirs();
+                    File dst = new File(dir, f.getName());
+                    java.io.InputStream is = new java.io.FileInputStream(f);
+                    java.io.OutputStream os = new java.io.FileOutputStream(dst);
+                    byte[] buf = new byte[128 * 1024];
+                    int n;
+                    while ((n = is.read(buf)) > 0) os.write(buf, 0, n);
+                    is.close();
+                    os.flush();
+                    os.close();
+                    android.media.MediaScannerConnection.scanFile(this,
+                            new String[]{dst.getAbsolutePath()}, null, null);
+                    done = true;
+                }
+            } catch (Throwable ignored) {}
+            final boolean ok2 = done;
+            if (ok2) markGallerySaved(name, size);
+            runOnUiThread(() -> toast(ok2 ? "已存到相册 · IK快传/" + name : "存相册没成功，文件仍在接收箱"));
+        }).start();
+    }
+
+    private static String guessImageMime(String n) {
+        n = n.toLowerCase(Locale.US);
+        if (n.endsWith(".png")) return "image/png";
+        if (n.endsWith(".webp")) return "image/webp";
+        if (n.endsWith(".gif")) return "image/gif";
+        if (n.endsWith(".heic")) return "image/heic";
+        return "image/jpeg";
     }
 
     private boolean autoStopEnabled() {
