@@ -69,6 +69,8 @@ public class BrowserActivity extends BaseActivity {
             "Mozilla/5.0 (Linux; Android 10; PEX-AL00 Build/HUAWEIPEX-AL00) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/78.0.3904.108 Mobile Safari/537.36 baiduboxapp/13.31.0.10",
             "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"};
     private int currentTab = 0;
+    /** 5.5.182（0011）：本轮会话「已开太久」只提示一次。 */
+    private boolean longSessionWarned = false;
     // v5.0.60：进度条 / 站点标识 / 地址联想 / 无痕
     private ProgressBar progress;
     private TextView lockView;
@@ -676,7 +678,7 @@ public class BrowserActivity extends BaseActivity {
         if (url != null && url.startsWith(PanelLoader.BASE_URL)) {
             // 本地工具页没有真实资源，恢复只能重新解密；5.5.181：崩溃恢复必须回到登录页，
             // 不能带着崩溃前的会话直接重开（以前只 openAdminTab，sessionAlive 时才会作废，边界上会留一个活会话）
-            AdminBridge.invalidate(this, "后台页渲染进程崩溃，会话作废");
+            AdminBridge.invalidate(this, AdminBridge.INV_CRASH, "后台页渲染进程崩溃");
             try { pageContainer.removeView(dead); } catch (Throwable ignored) {}
             try { dead.destroy(); } catch (Throwable ignored) {}
             if (idx < tabs.size()) tabs.remove(idx);
@@ -785,7 +787,8 @@ public class BrowserActivity extends BaseActivity {
     }
 
     /** 5.5.167：后台标签被切到别的标签后面，超过 60 秒就自动作废（明文别在内存里躺着）。 */
-    private static final long ADMIN_BG_LOCK_MS = 60_000L;
+    // 5.5.182（0541）：数字统一从 AdminBridge.LockPolicy 取，改策略只改一处
+    private static final long ADMIN_BG_LOCK_MS = AdminBridge.LockPolicy.BG_TAB_MS;
     /**
      * 5.5.171：切后台不再“立刻”上锁。
      * 以前 onPause 里同步 lockAdminTabs，结果是——后台点「复制审计」、切到微信粘贴，
@@ -793,7 +796,7 @@ public class BrowserActivity extends BaseActivity {
      * 现在改成切出去先挂一个 15 秒的短锁：15 秒内回来，会话与页面都还在；
      * 超过 15 秒才整体上锁并清剪贴板。
      */
-    private static final long PENDING_LOCK_MS = 15_000L;
+    private static final long PENDING_LOCK_MS = AdminBridge.LockPolicy.BG_SHORT_MS;
     private final Runnable pendingBgLock = new Runnable() {
         @Override public void run() {
             lockAdminTabs("切到后台超过 15 秒，会话已上锁");
@@ -936,7 +939,8 @@ public class BrowserActivity extends BaseActivity {
         // 5.5.179：重开后台要真“重开”——以前只换 token 不动会话，
         // 于是后台里点「重新加载」/再从入口进一次，页面回到登录框，全局会话却还是“已登录”，
         // 桥里的 data() 照样能调。现在重开就作废上一轮。
-        if (AdminBridge.sessionAlive()) AdminBridge.invalidate(this, "重新打开后台，上一轮会话作废");
+        if (AdminBridge.sessionAlive()) AdminBridge.invalidate(this, AdminBridge.INV_REOPEN, "上一轮会话作废");
+        longSessionWarned = false;   // 5.5.182：新一轮登录重新计「开太久」提示
         PanelLoader.newSession();
         String html = PanelLoader.stage0(this);
         if (html == null) {
@@ -1815,6 +1819,15 @@ public class BrowserActivity extends BaseActivity {
                     if (cur != null && "admin".equals(cur.getTag()) && AdminBridge.sessionExpired()) {
                         lockAdminTabs("会话到期，已自动上锁");
                     }
+                    // 5.5.182（0011）：会话开太久（>24 分钟）提醒一次，别让一屏设备数据在前台挂小半天
+                    if (cur != null && "admin".equals(cur.getTag()) && AdminBridge.sessionAlive()
+                            && !longSessionWarned
+                            && AdminBridge.sessionAgeMs() > 24 * 60 * 1000L) {
+                        longSessionWarned = true;
+                        Toast.makeText(BrowserActivity.this,
+                                "后台已连续开着 24 分钟以上，建议退出重开一次（敏感页不建议长时间停留）",
+                                Toast.LENGTH_LONG).show();
+                    }
                 } catch (Throwable ignored) {}
             }
             barHandler.postDelayed(this, 800);
@@ -1828,6 +1841,14 @@ public class BrowserActivity extends BaseActivity {
         WebView curOnResume = currentWebView();
         if (curOnResume != null && "admin".equals(curOnResume.getTag())) cancelAdminBgLock();
         cancelPendingBgLock();   // 5.5.171：15 秒内回来，撤销那次挂起的上锁
+        // 5.5.182（0641）：审计写盘失败过就明确告诉用户一句，别让人以为操作都记上了
+        try {
+            if (AdminBridge.auditWriteFailed()) {
+                AdminBridge.clearAuditWriteFailed();
+                Toast.makeText(this, "审计落盘失败，最近的操作可能没记上（检查存储空间）",
+                        Toast.LENGTH_LONG).show();
+            }
+        } catch (Throwable ignored) {}
         // 5.5.172：回前台第一件事——
         // ① 会话在后台已经过期就立刻上锁，不再等那 4 秒巡检把明文晾在屏幕上；
         // ② 后台清不掉的剪贴板（Android 10+ 禁止后台读写）在这里补一刀。
@@ -1886,7 +1907,7 @@ public class BrowserActivity extends BaseActivity {
         // 没有会话、也没有“过期痕迹”时什么都没得锁，直接跳过。
         boolean hadSession = AdminBridge.sessionAlive() || AdminBridge.sessionExpired();
         if (!hadSession) return;
-        AdminBridge.invalidate(this, why);
+        AdminBridge.invalidate(this, AdminBridge.INV_LOCK, why);
         // 5.5.178：只清自己复制出去的（copy/copyText 置脏），不顺手把人别处复制的内容也抹掉
         if (AdminBridge.clipDirty()) AdminBridge.wipeClipNow(this);
         for (WebView v : tabs) {

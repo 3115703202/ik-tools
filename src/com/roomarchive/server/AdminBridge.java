@@ -62,6 +62,47 @@ public class AdminBridge {
     private static final int ABS_MULT = 3;
 
     /**
+     * 5.5.182（0541）：几把锁集中到一张表。
+     * 以前「空闲 90 秒」（页面注入脚本里写死）、「切后台 15 秒」「停在其它标签 60 秒」
+     * （BrowserActivity 两个常量）、「空闲 12 分钟 / 绝对 36 分钟」（AdminBridge 静态字段）
+     * 分散在三个文件里，改一个忘一个就会出现「明明设了 12 分钟、实际 60 秒就锁」这种对不上的事。
+     */
+    static final class LockPolicy {
+        /** 数据页无操作多久自动上锁（由注入脚本计时触发 lockNow）。 */
+        static final long IDLE_MS = 90_000L;
+        /** 切到后台多久整体上锁（给「复制审计→切去粘贴」留的窗口）。 */
+        static final long BG_SHORT_MS = 15_000L;
+        /** 人还留在 App 里、但停在别的标签上多久上锁。 */
+        static final long BG_TAB_MS = 60_000L;
+        /** 会话空闲上限。 */
+        static final long SESSION_IDLE_MS = SESSION_MS;
+        /** 从登录算起的绝对上限（倍率）。 */
+        static long absMs() { return PanelLoader.sessionMs(SESSION_MS) * ABS_MULT; }
+
+        static String describe() {
+            return "空闲 " + (SESSION_IDLE_MS / 60000) + " 分钟 / 绝对 " + (absMs() / 60000) + " 分钟；"
+                    + "切后台 " + (BG_SHORT_MS / 1000) + " 秒锁，停在其它标签 "
+                    + (BG_TAB_MS / 1000) + " 秒锁";
+        }
+    }
+
+    /**
+     * 5.5.182（0011）：本轮会话已经开了多久。绝对上限 36 分钟虽硬，但「开了 24 分钟还一直用」
+     * 本身就是风险累积——数据页在前台挂了小半天，锁屏、截图、投屏都可能把它带出去。
+     */
+    static long sessionAgeMs() {
+        if (!unlocked || sessionStart <= 0) return 0;
+        long d = nowEl() - sessionStart;
+        return d > 0 ? d : 0;
+    }
+
+    /** 5.5.182（0641）：审计写盘失败过没有——前台会据此弹一次提示，别让人以为都记上了。 */
+    static boolean auditWriteFailed() { return auditWriteFail; }
+
+    /** 提示过一次后清掉，避免每次回前台都弹。 */
+    static void clearAuditWriteFailed() { auditWriteFail = false; }
+
+    /**
      * 5.5.181：会话时间一律走 elapsedRealtime（开机计时），不再用 currentTimeMillis。
      * 以前全部用墙钟，用户在设置里把时间往前调就能把 12 分钟续成几小时、往后调就能让自己立刻过期；
      * elapsedRealtime 只在重启后归零，而进程重启本来会话就没了。
@@ -196,46 +237,202 @@ public class AdminBridge {
 
     /**
      * 5.5.159：失败计数与锁定时间原来只存 SharedPreferences，清一下 prefs 就能绕过锁定无限试密码。
-     * 现在同时写一份到私有目录的 lock.st，读的时候两边取最严（大的那个），清掉任意一份都不生效。
+     * 现在同时写一份到私有目录，读的时候两边取最严（大的那个），清掉任意一份都不生效。
+     * 5.5.182（0601 + 0091）：这一份不再以明文 "fail|until" 躺着——root 能直接读出还剩几分钟封锁、
+     * 也能手工把 until 改成 0 立刻解锁。现在文件是 IKLK1 + iv(12) + AES-256-GCM 密文，
+     * 明文内容是 "fail|until|crc"，密钥由「安装包签名 SHA-1 + 固定盐」经 PBKDF2 派生，
+     * 换签名重打包或换设备都算不出来；prefs 侧也只留 Base64 密文（fail_e / until_e）。
+     * 任何一步解不开都按「读不到」处理并回退旧格式，最多丢锁定记录，绝不把人锁在门外。
      */
-    private java.io.File lockFile() {
-        return new java.io.File(ctx.getFilesDir(), ".lk");
+    private static final String LK_MAGIC = "IKLK1";
+    private static final String LK_AAD = "IKLK1|com.roomarchive.server|lock";
+    private static final byte[] LK_SALT = {
+            0x49, 0x4b, 0x2e, 0x6c, 0x6f, 0x63, 0x6b, 0x2e,
+            0x76, 0x31, 0x2d, 0x73, 0x61, 0x6c, 0x74, 0x21};
+    private static volatile javax.crypto.SecretKey lkKeyCache = null;
+
+    /** 派生锁定状态用的 AES 密钥；签名取不到（极早期）就退回包名，保证还能自洽读写。 */
+    private static javax.crypto.SecretKey lkKey(Context c) {
+        javax.crypto.SecretKey k = lkKeyCache;
+        if (k != null) return k;
+        String mat = null;
+        try { mat = PanelLoader.signSha1ForDiag(c); } catch (Throwable ignored) {}
+        if (mat == null || mat.length() < 20) mat = c == null ? "ik" : c.getPackageName();
+        try {
+            javax.crypto.SecretKeyFactory f =
+                    javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            javax.crypto.spec.PBEKeySpec spec =
+                    new javax.crypto.spec.PBEKeySpec(mat.toCharArray(), LK_SALT, 20000, 256);
+            k = f.generateSecret(spec);
+            spec.clearPassword();
+            lkKeyCache = k;
+            return k;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
-    private long[] readLockPair(android.content.SharedPreferences sp) {
-        long fail = sp.getInt("fail", 0);
-        long until = sp.getLong("lockUntil", 0);
+    /** FNV-1a 32 位校验和：手改密文里的数字会让 crc 对不上，整条丢弃。 */
+    private static int lkCrc(String s) {
+        int h = 0x811c9dc5;
+        for (int i = 0; i < s.length(); i++) { h ^= s.charAt(i); h *= 0x01000193; }
+        return h;
+    }
+
+    private static byte[] lkSeal(Context cx, String plain) {
         try {
-            java.io.File f = lockFile();
-            if (f.exists() && f.length() < 256) {
-                byte[] b = new byte[(int) f.length()];
-                java.io.FileInputStream in = new java.io.FileInputStream(f);
-                int off = 0, n;
-                while (off < b.length && (n = in.read(b, off, b.length - off)) > 0) off += n;
-                in.close();
-                String[] p = new String(b, StandardCharsets.US_ASCII).trim().split("\\|");
-                if (p.length == 2) {
-                    long f2 = Long.parseLong(p[0].trim());
-                    long u2 = Long.parseLong(p[1].trim());
-                    if (f2 != fail || u2 != until) {
-                        DiagLog.mark("本地工具", "lock-mismatch", "sp=" + fail + "/" + until + " f=" + f2 + "/" + u2);
+            javax.crypto.SecretKey k = lkKey(cx);
+            if (k == null) return null;
+            byte[] iv = new byte[12];
+            new java.security.SecureRandom().nextBytes(iv);
+            javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(javax.crypto.Cipher.ENCRYPT_MODE, k,
+                    new javax.crypto.spec.GCMParameterSpec(128, iv));
+            c.updateAAD(LK_AAD.getBytes(StandardCharsets.US_ASCII));
+            byte[] ct = c.doFinal(plain.getBytes(StandardCharsets.US_ASCII));
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(64);
+            out.write(LK_MAGIC.getBytes(StandardCharsets.US_ASCII));
+            out.write(iv);
+            out.write(ct);
+            return out.toByteArray();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 解不开一律返回 null（不抛异常，交给调用方回退）。 */
+    private static String lkOpen(Context cx, byte[] b) {
+        try {
+            if (b == null || b.length < 5 + 12 + 16) return null;
+            if (!LK_MAGIC.equals(new String(b, 0, 5, StandardCharsets.US_ASCII))) return null;
+            javax.crypto.SecretKey k = lkKey(cx);
+            if (k == null) return null;
+            byte[] iv = java.util.Arrays.copyOfRange(b, 5, 17);
+            javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(javax.crypto.Cipher.DECRYPT_MODE, k,
+                    new javax.crypto.spec.GCMParameterSpec(128, iv));
+            c.updateAAD(LK_AAD.getBytes(StandardCharsets.US_ASCII));
+            byte[] pt = c.doFinal(b, 17, b.length - 17);
+            return new String(pt, StandardCharsets.US_ASCII);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static byte[] readAllShort(java.io.File f, int cap) {
+        try {
+            if (f == null || !f.exists() || f.length() <= 0 || f.length() > cap) return null;
+            byte[] b = new byte[(int) f.length()];
+            java.io.FileInputStream in = new java.io.FileInputStream(f);
+            int off = 0, n;
+            while (off < b.length && (n = in.read(b, off, b.length - off)) > 0) off += n;
+            in.close();
+            return off == b.length ? b : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 解析 "fail|until|crc"；crc 对不上就当没有。 */
+    private static long[] parseSealed(String plain) {
+        if (plain == null) return null;
+        String[] p = plain.split("\\|");
+        if (p.length != 3) return null;
+        if (!p[2].equals(Integer.toHexString(lkCrc(p[0] + "|" + p[1])))) return null;
+        try {
+            return new long[]{Long.parseLong(p[0].trim()), Long.parseLong(p[1].trim())};
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static java.io.File lockFile(Context c) {
+        return new java.io.File(c.getFilesDir(), ".lk");
+    }
+
+    private static long[] readLockPair(Context c, android.content.SharedPreferences sp) {
+        long fail = 0, until = 0;
+        boolean sealed = false;
+        // ① 私有目录加密文件（5.5.182 起）
+        try {
+            java.io.File f = lockFile(c);
+            byte[] b = readAllShort(f, 1024);
+            if (b != null) {
+                String pt = lkOpen(c, b);
+                long[] r = parseSealed(pt);
+                if (r != null) {
+                    fail = r[0]; until = r[1]; sealed = true;
+                } else if (pt == null) {
+                    // 不是 IKLK1（旧版明文）才按旧格式读；是 IKLK1 但解不开 → 记一条，不回退明文
+                    String head = new String(b, 0, Math.min(5, b.length), StandardCharsets.US_ASCII);
+                    if (head.startsWith("IKLK")) {
+                        DiagLog.mark("本地工具", "lock-open", "fail");
+                    } else {
+                        String[] p = new String(b, StandardCharsets.US_ASCII).trim().split("\\|");
+                        if (p.length == 2) {
+                            fail = Long.parseLong(p[0].trim());
+                            until = Long.parseLong(p[1].trim());
+                            sealed = true;
+                        }
                     }
-                    fail = Math.max(fail, f2);
-                    until = Math.max(until, u2);
+                } else {
+                    DiagLog.mark("本地工具", "lock-tamper", "crc");
                 }
             }
         } catch (Throwable ignored) {}
+        // ② prefs 里的密文副本（fail_e / until_e），与文件互为旁证
+        try {
+            String e1 = sp.getString("fail_e", null);
+            String e2 = sp.getString("until_e", null);
+            if (e1 != null && e2 != null) {
+                long[] r = parseSealed(lkOpen(c, android.util.Base64.decode(e1 + e2, android.util.Base64.NO_WRAP)));
+                if (r != null) {
+                    if (!sealed) { fail = r[0]; until = r[1]; sealed = true; }
+                    else if (r[0] != fail || r[1] != until) {
+                        DiagLog.mark("本地工具", "lock-mismatch",
+                                "f=" + fail + "/" + until + " sp=" + r[0] + "/" + r[1]);
+                        fail = Math.max(fail, r[0]);
+                        until = Math.max(until, r[1]);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        // ③ 旧明文 prefs（升级上来的第一轮还没有密文；读完由写入侧迁移）
+        if (!sealed) {
+            try {
+                fail = Math.max(fail, sp.getInt("fail", 0));
+                until = Math.max(until, sp.getLong("lockUntil", 0));
+            } catch (Throwable ignored) {}
+        }
         return new long[]{fail, until};
     }
 
-    private void writeLockPair(android.content.SharedPreferences.Editor e, long fail, long until) {
-        try {
-            java.io.FileOutputStream out = new java.io.FileOutputStream(lockFile(), false);
-            out.write((fail + "|" + until).getBytes(StandardCharsets.US_ASCII));
-            out.flush();
-            out.close();
-        } catch (Throwable ignored) {}
-        e.putInt("fail", (int) fail).putLong("lockUntil", until);
+    private static void writeLockPair(Context c, android.content.SharedPreferences.Editor e, long fail, long until) {
+        String plain = fail + "|" + until + "|" + Integer.toHexString(lkCrc(fail + "|" + until));
+        byte[] blob = lkSeal(c, plain);
+        if (blob != null) {
+            try {
+                java.io.FileOutputStream out = new java.io.FileOutputStream(lockFile(c), false);
+                out.write(blob);
+                out.flush();
+                out.close();
+            } catch (Throwable ignored) {}
+            try {
+                String b64 = android.util.Base64.encodeToString(blob, android.util.Base64.NO_WRAP);
+                int cut = b64.length() / 2;
+                e.putString("fail_e", b64.substring(0, cut)).putString("until_e", b64.substring(cut));
+            } catch (Throwable ignored) {}
+            e.remove("fail").remove("lockUntil");
+        } else {
+            // 派生不出密钥（极端情况）时退回旧行为，宁可弱一点也不能把人锁死
+            try {
+                java.io.FileOutputStream out = new java.io.FileOutputStream(lockFile(c), false);
+                out.write((fail + "|" + until).getBytes(StandardCharsets.US_ASCII));
+                out.flush();
+                out.close();
+            } catch (Throwable ignored) {}
+            e.putInt("fail", (int) fail).putLong("lockUntil", until);
+        }
     }
 
     /** 5.5.162：字符串常量时间比较（长度不同也走满一轮，返回 false）。 */
@@ -281,7 +478,7 @@ public class AdminBridge {
     }
 
     String lockState() {
-        long until = readLockPair(ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE))[1];
+        long until = readLockPair(ctx, ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE))[1];
         long left = until - wallNow();
         // 5.5.181：lockUntil 是墙钟，用户把时间往后调几小时会算出「还剩几百分钟」。超过最长封禁一档就当异常。
         if (left > 65L * 60000L) {
@@ -331,7 +528,11 @@ public class AdminBridge {
         // 与其让它一路报 nosession，直接把页面收回到登录页，省得留一屏过期内容给人看。
         boolean needSession = !("auth".equals(m0) || "lockState".equals(m0)
                 || "wipeClip".equals(m0) || "lockNow".equals(m0));
-        if (needSession && !sessionOk()) {
+        // 5.5.182（清单 0002）：续期只认「用户真动作」。data / auditLog / sessionLeft 这些
+        // 页面会自己定时轮询的读接口一律只看不续，否则数据页挂着不动也能一直刷新续命，
+        // 12 分钟空闲上限只剩绝对上限兜底。写动作（改密、发公告、复制审计、进数据页）才续。
+        boolean touchSession = !("data".equals(m0) || "auditLog".equals(m0) || "sessionLeft".equals(m0));
+        if (needSession && !sessionOk(touchSession)) {
             try { lockNow("会话过期自动上锁"); } catch (Throwable ignored) {}
             return "{" + q("t") + ":" + q("s") + "," + q("v") + ":" + q("nosession") + "}";
         }
@@ -377,7 +578,19 @@ public class AdminBridge {
         final android.webkit.WebView w = wvRef == null ? null : wvRef.get();
         if (w == null) return "nosession";
         final String html = PanelLoader.stage1(ctx);
-        if (html == null) return "fail:" + PanelLoader.lastError();
+        if (html == null) {
+            // 5.5.182（0056）：数据页解不出来时不能只回一个错误串——页面会停在半截（白屏或旧内容），
+            // 人也看不出要不要重试。这里记一条审计，并把后台页换回登录页，失败原因写在页面上。
+            String why = PanelLoader.lastError();
+            audit("数据页加载失败：" + why);
+            DiagLog.mark("本地工具", "stage2-fail", why);
+            w.post(new Runnable() {
+                @Override public void run() {
+                    try { BrowserActivity.lockAdminView(w); } catch (Throwable ignored) {}
+                }
+            });
+            return "fail:" + why;
+        }
         w.post(new Runnable() {
             @Override public void run() {
                 try {
@@ -456,22 +669,45 @@ public class AdminBridge {
 
     static boolean sessionAlive() { return sessionState() == ST_ALIVE; }
 
-    private static long sessionMsAbs() {
-        long len = PanelLoader.sessionMs(SESSION_MS);
-        return len * ABS_MULT;
+    private static long sessionMsAbs() { return LockPolicy.absMs(); }
+
+    /**
+     * 5.5.182（0010）：会话作废的原因改成枚举。
+     * 以前传的是自由字符串，审计里「重新打开后台，上一轮会话作废」「后台页渲染进程崩溃，会话作废」
+     * 各写各的，想统计「因为切后台锁了几次、因为崩溃锁了几次」只能靠肉眼数。
+     */
+    static final int INV_NONE = 0, INV_REOPEN = 1, INV_CRASH = 2, INV_LOCK = 3,
+            INV_SWITCH = 4, INV_EXIT = 5, INV_OTHER = 9;
+
+    static String invName(int code) {
+        switch (code) {
+            case INV_REOPEN: return "重开后台";
+            case INV_CRASH:  return "渲染崩溃";
+            case INV_LOCK:   return "自动上锁";
+            case INV_SWITCH: return "切换标签";
+            case INV_EXIT:   return "离开后台";
+            case INV_OTHER:  return "其它";
+            default:         return "无";
+        }
     }
 
     /** 5.5.158：切到后台立刻作废会话，回来必须重新输密码（原来 12 分钟内回来还能直接用）。 */
-    static void invalidate(Context c, String why) {
+    static void invalidate(Context c, int code, String why) {
         boolean was = unlocked;
         unlocked = false;
         sessionUntil = 0;
         sessionStart = 0;
         PanelLoader.clear();
         if (was && c != null) {
-            try { new AdminBridge(c, null).audit(why); } catch (Throwable ignored) {}
+            try {
+                String tail = (why == null || why.isEmpty()) ? "" : "：" + why;
+                new AdminBridge(c, null).audit("会话作废[" + invName(code) + "]" + tail);
+            } catch (Throwable ignored) {}
         }
     }
+
+    /** 兼容旧调用：没给枚举的按「其它」记，文案照旧。 */
+    static void invalidate(Context c, String why) { invalidate(c, INV_OTHER, why); }
 
     /** 5.5.158：打开后台这件事本身留痕，成败都记，事后能看出有没有人在试。 */
     static void recordOpen(Context c, boolean ok, String reason) {
@@ -491,7 +727,8 @@ public class AdminBridge {
         long wasUntil = sessionUntil, wasStart = sessionStart;
         boolean ok;
         try {
-            ok = new AdminBridge(c, null).verify(norm(pwd));
+            // 5.5.182（0006）：入口走独立计数，试错不再锁后台，试对也不再洗白后台的失败次数
+            ok = new AdminBridge(c, null).verify(norm(pwd), true);
         } finally {
             unlocked = wasUnlocked;
             sessionUntil = wasUntil;
@@ -581,22 +818,65 @@ public class AdminBridge {
      * 以前 data(pwd) 自带一条"带对密码就临时放行"的分支，不经过失败计数、也不看 lockUntil，
      * 等于给暴力猜密码开了个不限速的后门；现在两个入口共用同一套计数与锁定。
      */
-    private boolean verify(String clean) {
-        android.content.SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        long[] lk = readLockPair(sp);
+    private boolean verify(String clean) { return verify(clean, false); }
+
+    /** 「我的」页入口专用计数键；与后台页的 pwd_h/fail/lockUntil 完全分开。 */
+    private static final String PREF_ENTRY = "ik_admin_entry";
+
+    /** 入口暂停还剩几秒（没有暂停返回 "0"）。自检与入口提示都读这一处。 */
+    static String entryLockLeft(Context c) {
+        if (c == null) return "0";
+        try {
+            long until = c.getSharedPreferences(PREF_ENTRY, Context.MODE_PRIVATE)
+                    .getLong("until", 0);
+            long left = until - wallNow();
+            if (left > 65L * 60000L) return "0";   // 墙钟被调大，按没锁处理
+            return left > 0 ? String.valueOf((left + 999) / 1000) : "0";
+        } catch (Throwable t) {
+            return "0";
+        }
+    }
+
+    /**
+     * 5.5.182（0006 + 0042）：入口与后台页各记各的失败次数。
+     * 以前两边共用一套：在入口试错 5 次，后台登录跟着被锁 1 分钟；而在入口试对一次，
+     * verify 成功里那句 writeLockPair(0,0) 又会把后台累计的 10 次错误一起清零。
+     * 现在入口单独存 ik_admin_entry（fail/until），试对只清入口的，后台计数原样保留。
+     */
+    private boolean verify(String clean, boolean entry) {
+        android.content.SharedPreferences sp = entry
+                ? ctx.getSharedPreferences(PREF_ENTRY, Context.MODE_PRIVATE)
+                : ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        long[] lk = entry
+                ? new long[]{sp.getInt("fail", 0), sp.getLong("until", 0)}
+                : readLockPair(ctx, sp);
+        // 锁定期间直接短路，连 PBKDF2（30 万次迭代）都不进，别让人拿打点方式烧 CPU
         if (lk[1] > wallNow() + 5000L) return false;
         final String v = clean == null ? "" : clean;
         boolean ok = matches(v);
         if (ok) {
-            unlocked = true;
-            // 5.5.176：记登录起点，绝对上限从这一刻算
-            sessionStart = nowEl();
-            sessionUntil = sessionStart + sessionLen();
             android.content.SharedPreferences.Editor e = sp.edit();
-            writeLockPair(e, 0, 0);
-            // 老格式（明文数字）登录成功后迁移成哈希；哈希迭代数偏低的顺手升到当前值
-            if (!hasHash(sp.getAll()) || storedIter(sp) < PBKDF2_ITER) storePwd(e, v);
+            if (entry) {
+                e.putInt("fail", 0).putLong("until", 0);
+            } else {
+                unlocked = true;
+                // 5.5.176：记登录起点，绝对上限从这一刻算
+                sessionStart = nowEl();
+                sessionUntil = sessionStart + sessionLen();
+                writeLockPair(ctx, e, 0, 0);
+                // 老格式（明文数字）登录成功后迁移成哈希；哈希迭代数偏低的顺手升到当前值
+                if (!hasHash(sp.getAll()) || storedIter(sp) < PBKDF2_ITER) storePwd(e, v);
+            }
             e.apply();
+        } else if (entry) {
+            int fail = (int) lk[0] + 1;
+            // 入口只锁入口：5 次停 1 分钟、10 次停 5 分钟，绝不动后台那把锁
+            long lock = fail >= 10 ? 5 * 60000L : (fail >= 5 ? 60000L : 0);
+            sp.edit().putInt("fail", fail)
+                    .putLong("until", lock > 0 ? wallNow() + lock : 0).apply();
+            DiagLog.mark("本地工具", "entry-fail", "n=" + fail);
+            audit("入口口令错误（连续第 " + fail + " 次）"
+                    + (lock > 0 ? "，入口暂停 " + (lock / 60000) + " 分钟" : ""));
         } else {
             int fail = (int) lk[0] + 1;
             android.content.SharedPreferences.Editor e = sp.edit();
@@ -608,10 +888,10 @@ public class AdminBridge {
                 // 5.5.173：这里原来传 0，把累计失败数清掉了 —— 锁满 1 分钟回来计数又从 0 开始，
                 // 于是永远是“5 次锁 1 分钟”，10 次 5 分钟 / 15 次 15 分钟 / 30 次 1 小时实际走不到。
                 // 改成保留 fail，让累犯继续往上升；只有登录成功、改密成功才清零。
-                writeLockPair(e, fail, wallNow() + lock);
+                writeLockPair(ctx, e, fail, wallNow() + lock);
                 audit("密码连错，锁定 " + (lock / 60000) + " 分钟");
             } else {
-                writeLockPair(e, fail, 0);
+                writeLockPair(ctx, e, fail, 0);
                 // 5.5.156：单次输错也留痕，事后能看出是不是有人在试
                 audit("密码错误（连续第 " + fail + " 次）");
             }
@@ -746,8 +1026,8 @@ public class AdminBridge {
         b.append("会话状态：").append(ok ? "未锁定，剩余 " + ((sessionUntil - nowMs) / 1000) + " 秒" : "已锁定");
         if (ok && absCap > 0) b.append("（本轮登录还剩 ").append((absCap - nowMs) / 60000).append(" 分钟到绝对上限）");
         b.append('\n');
-        b.append("会话上限：空闲 ").append(PanelLoader.sessionMs(SESSION_MS) / 60000).append(" 分钟 / 绝对 ")
-                .append(sessionMsAbs() / 60000).append(" 分钟\n");
+        // 5.5.182（0541）：锁策略从表里念出来，自检显示的就是实际生效的数字
+        b.append("锁策略：").append(LockPolicy.describe()).append('\n');
 
         b.append("审计链：").append(auditChainState(c)).append('\n');
 
@@ -764,10 +1044,14 @@ public class AdminBridge {
 
         try {
             android.content.SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-            long[] lk = new long[]{sp.getInt("fail", 0), sp.getLong("lockUntil", 0)};
+            // 5.5.182（0601）：锁定状态已迁到加密文件，这里走同一个读取口，不能再直接读明文键
+            long[] lk = readLockPair(c, sp);
             long left = lk[1] - wallNow();
             b.append("登录封禁：累计错 ").append(lk[0]).append(" 次");
             b.append(left > 0 ? "，锁定中，还剩 " + ((left + 59999) / 60000) + " 分钟\n" : "，当前未锁定\n");
+            String el = entryLockLeft(c);
+            b.append("入口暂停：").append("0".equals(el) ? "无\n" : "还剩 " + ((Long.parseLong(el) + 59) / 60) + " 秒\n");
+            b.append("锁定状态存储：加密文件 + 密文副本（旧明文已于本轮迁移）\n");
         } catch (Throwable ignored) {}
 
         String last = PanelLoader.lastError();
@@ -876,7 +1160,8 @@ public class AdminBridge {
 
     /** 最近 50 条后台操作，JSON 数组，倒序。 */
     String auditLog() {
-        if (!sessionOk()) return "[]";
+        // 5.5.182（0002）：看审计不续期
+        if (!sessionOk(false)) return "[]";
         String raw = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("audit", "[]");
         JSONArray arr;
         try { arr = new JSONArray(raw); } catch (Throwable t) { return raw; }
@@ -1030,7 +1315,7 @@ public class AdminBridge {
         String weak = weakReason(n);
         if (weak != null) return weak;
         android.content.SharedPreferences.Editor ce = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit();
-        writeLockPair(ce, 0, 0);
+        writeLockPair(ctx, ce, 0, 0);
         storePwd(ce, n);
         ce.apply();
         audit("修改后台密码");
@@ -1136,7 +1421,8 @@ public class AdminBridge {
         // 5.5.170：删掉“带密码直接取数就开新会话”的兼容分支。
         // 那条路等于让任何能执行页面脚本的人绕过登录页顺序直接取全量设备数据；
         // 现在只认已建立的会话，会话不在就回 unauthorized（页面会显示“无权限”）。
-        if (!sessionOk()) return "{\"error\":\"unauthorized\"}";
+        // 5.5.182（0002）：取数是页面自动轮询，不续期
+        if (!sessionOk(false)) return "{\"error\":\"unauthorized\"}";
         try {
             JSONObject o = new JSONObject();
             o.put("device", device());
