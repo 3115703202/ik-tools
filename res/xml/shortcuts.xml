@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  5.5.186：IK 本体第一次有静态快捷方式。
+  以前长按桌面 IK 图标只有「应用信息 / 卸载」，常用功能全得开 App 再找。
+  这里放 5 条最常用的，全部指向 ShortcutDispatchActivity（导出的跳板），
+  目标页面本身仍是 exported=false，不额外扩大对外暴露面。
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:shortcutId="ik_go_phonectrl"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/sc_phonectrl_short"
+        android:shortcutLongLabel="@string/sc_phonectrl_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.roomarchive.server"
+            android:targetClass="com.roomarchive.server.ShortcutDispatchActivity">
+            <extra android:name="ik_go" android:value="phonectrl" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="ik_go_simcall"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/sc_simcall_short"
+        android:shortcutLongLabel="@string/sc_simcall_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.roomarchive.server"
+            android:targetClass="com.roomarchive.server.ShortcutDispatchActivity">
+            <extra android:name="ik_go" android:value="simcall" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="ik_go_inbox"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/sc_inbox_short"
+        android:shortcutLongLabel="@string/sc_inbox_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.roomarchive.server"
+            android:targetClass="com.roomarchive.server.ShortcutDispatchActivity">
+            <extra android:name="ik_go" android:value="inbox" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="ik_go_downloads"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/sc_downloads_short"
+        android:shortcutLongLabel="@string/sc_downloads_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.roomarchive.server"
+            android:targetClass="com.roomarchive.server.ShortcutDispatchActivity">
+            <extra android:name="ik_go" android:value="downloads" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="ik_go_shortcuts"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/sc_shortcuts_short"
+        android:shortcutLongLabel="@string/sc_shortcuts_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.roomarchive.server"
+            android:targetClass="com.roomarchive.server.ShortcutDispatchActivity">
+            <extra android:name="ik_go" android:value="shortcuts" />
+        </intent>
+    </shortcut>
+
+</shortcuts>

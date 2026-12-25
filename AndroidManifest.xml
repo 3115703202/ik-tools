@@ -100,6 +100,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 5.5.186：长按图标的静态快捷方式（手机控手机 / 模拟来电 / 接收箱 / 下载中心 / 快捷方式管理） -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias android:name=".alias.Calc" android:targetActivity=".SplashActivity"
             android:exported="true" android:label="计算器" android:icon="@drawable/ic_pick_calc"
@@ -432,7 +434,24 @@
         <activity android:name=".RemoteHostActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".SandboxActivity" android:exported="false" />
         <activity android:name=".FluidGlassActivity" android:exported="false" android:hardwareAccelerated="true" />
-        <activity android:name=".SandboxEntryActivity" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity android:name=".SandboxEntryActivity" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <!-- 5.5.186：沙箱 scheme 正式注册。以前只能靠显式组件 Intent 进来，
+                 类名一改桌面旧图标就全废，外部（Tasker/小部件/其他 App）也无法唤起 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="iksandbox" android:host="open" />
+            </intent-filter>
+        </activity>
+        <!-- 5.5.186：桌面快捷方式统一跳板（静态 shortcuts.xml 与动态快捷方式都指向这里） -->
+        <activity android:name=".ShortcutDispatchActivity" android:exported="true"
+            android:excludeFromRecents="true" android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity android:name=".RemoteInboxActivity" android:exported="false"
+            android:label="接收箱" />
+        <activity android:name=".ShortcutCenterActivity" android:exported="false"
+            android:label="快捷方式" />
         <activity android:name=".SandboxProxyActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout" />
         <activity android:name=".AdbTerminalActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PlayCommandsActivity" android:exported="false"

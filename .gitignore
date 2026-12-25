@@ -21,3 +21,6 @@ __pycache__/
 *.zip
 IK-*.apk
 IK-*-full.zip
+
+# 5.5.186：后台明文源与密钥流程脚本，绝不进仓库
+.priv/

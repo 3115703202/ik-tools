@@ -630,7 +630,6 @@ public class PlayCommandsActivity extends BaseActivity {
                     send(reqId, o.toString());
                     return;
                 }
-                android.content.pm.ShortcutManager sm = getSystemService(android.content.pm.ShortcutManager.class);
                 java.util.List<android.content.pm.ShortcutInfo> list = new java.util.ArrayList<>();
                 String[] arr = (ids == null ? "" : ids).split(",");
                 int n = 0;
@@ -651,9 +650,12 @@ public class PlayCommandsActivity extends BaseActivity {
                             .build());
                     if (++n >= 4) break;
                 }
-                sm.setDynamicShortcuts(list);
-                o.put("ok", true);
-                o.put("message", "已创建 " + n + " 个桌面快捷方式（长按应用图标可见）");
+                // 5.5.186：改用 ShortcutHub 合并，不再整体替换（原来一键就把模拟来电等条目清掉）
+                int wrote = ShortcutHub.merge(PlayCommandsActivity.this, list);
+                o.put("ok", wrote > 0);
+                o.put("message", wrote > 0
+                        ? "已建 " + n + " 个快捷方式，当前共 " + wrote + " 条（长按应用图标可见）"
+                        : "写不进去，可能已达系统上限");
             } catch (Throwable t) {
                 try {
                     o.put("ok", false);

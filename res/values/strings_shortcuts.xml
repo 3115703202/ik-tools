@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  5.5.186：长按图标的静态快捷方式文案。
+  系统要求 shortcutShortLabel / shortcutLongLabel 必须引用字符串资源，
+  不能走字面量，所以单独放这里。
+-->
+<resources>
+    <string name="sc_phonectrl_short">手机控手机</string>
+    <string name="sc_phonectrl_long">手机控手机 · 连另一台</string>
+    <string name="sc_simcall_short">模拟来电</string>
+    <string name="sc_simcall_long">一键模拟来电</string>
+    <string name="sc_inbox_short">接收箱</string>
+    <string name="sc_inbox_long">接收箱 · 传过来的文件与安装包</string>
+    <string name="sc_downloads_short">下载中心</string>
+    <string name="sc_downloads_long">下载中心 · 正在下与已完成</string>
+    <string name="sc_shortcuts_short">快捷方式</string>
+    <string name="sc_shortcuts_long">快捷方式管理</string>
+</resources>

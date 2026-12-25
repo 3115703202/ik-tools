@@ -182,6 +182,8 @@ public class Tools {
         PINYIN.put("skin", "yingyongwaiguan yywg");
         PINYIN.put("wldbg", "wuxiantiaoshi wxts");
         PINYIN.put("phonectrl", "shoujikongshouji sjksj");
+        PINYIN.put("inbox", "jieshouxiang jsx");
+        PINYIN.put("shortcuts", "kuaijiefangshi kjfs");
         PINYIN.put("phonehost", "beikongduan bkd");
         PINYIN.put("sandbox", "xuniji xnj shaxiang");
         PINYIN.put("fluidglass", "liutiboli ltbl fluidglass");
@@ -362,6 +364,11 @@ public class Tools {
                     SkinActivity.class, false, SEC_SYS),
             new Tool("phonectrl", "手机控手机", "phonectrl", "先选主控/被控 · 投屏触控 · 传文件 · 脚本", 0xFF06B6D4,
                     RemotePickActivity.class, true, SEC_SYS),
+            // 5.5.186：接收箱 + 快捷方式管理
+            new Tool("inbox", "接收箱", "inbox", "对方拉回的安装包自动认出来 · 一键装本机", 0xFF38BDF8,
+                    RemoteInboxActivity.class, true, SEC_SYS),
+            new Tool("shortcuts", "快捷方式", "shortcuts", "静态/动态/固定三类盘点 · 一键发到桌面", 0xFF0EA5E9,
+                    ShortcutCenterActivity.class, false, SEC_SYS),
             new Tool("phonehost", "被控端", "phonehost", "把这台交给别人操控 · 一键开通道", 0xFF0891B2,
                     RemoteHostActivity.class, true, SEC_SYS),
             new Tool("sandbox", "虚拟机", "sandbox", "选 APK 进沙箱跑 · 不装进系统", 0xFF8B5CF6,

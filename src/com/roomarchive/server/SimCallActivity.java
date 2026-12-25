@@ -3049,7 +3049,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                     .build();
             List<ShortcutInfo> list = new ArrayList<>();
             list.add(si);
-            sm.setDynamicShortcuts(list);
+            // 5.5.186：以前是 setDynamicShortcuts（整体替换），点一次模拟来电就把
+            // 玩机指令那 4 条顶掉了。改走 ShortcutHub 合并写入，谁都不顶谁。
+            ShortcutHub.merge(this, list);
         } catch (Throwable ignored) {}
     }
 

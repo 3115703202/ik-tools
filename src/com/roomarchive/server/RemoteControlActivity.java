@@ -94,6 +94,8 @@ public class RemoteControlActivity extends BaseActivity {
     private TextView devChip, devName, devMeta;
     private TextView cmdOut;
     private EditText cmdIn;
+    // ===== 5.5.186：接收箱入口 =====
+    private TextView inboxBtn;
     // ===== 5.5.185：全屏、命令历史 =====
     private LinearLayout topBar;
     private boolean fullscreen = false;
@@ -172,6 +174,7 @@ public class RemoteControlActivity extends BaseActivity {
             if (ep != null && !ep.trim().isEmpty()) portIn.setText(ep.trim());
         }
         applyMode();
+        refreshInboxBadge();
         if (eh != null && !eh.trim().isEmpty()) {
             hostIn.postDelayed(() -> { try { doConnect(); } catch (Throwable ignored) {} }, 260);
         }
@@ -367,6 +370,14 @@ public class RemoteControlActivity extends BaseActivity {
         devMeta.setTextColor(Tools.subTextColor(this));
         devMeta.setPadding(0, dp(3), 0, 0);
         devInfo.addView(devMeta);
+        // 5.5.186：接收箱入口。平时只显示「N 个安装包」，没有就藏起来
+        inboxBtn = new TextView(this);
+        inboxBtn.setTextSize(11.5f);
+        inboxBtn.setTextColor(0xFF38BDF8);
+        inboxBtn.setPadding(0, dp(7), 0, 0);
+        inboxBtn.setVisibility(View.GONE);
+        inboxBtn.setOnClickListener(v -> startActivity(new Intent(this, RemoteInboxActivity.class)));
+        devInfo.addView(inboxBtn);
         card.addView(devInfo);
         this.devInfoBox = devInfo;
 
@@ -559,6 +570,19 @@ public class RemoteControlActivity extends BaseActivity {
         }
         page.addView(funcs, new LinearLayout.LayoutParams(-1, -2));
 
+        // 5.5.186：接收箱独占一行，带安装包计数——拉回来的 apk 都在这儿装
+        TextView inbox = pillBtn("接收箱 · 从对方拉回来的文件", 0x2238BDF8);
+        inbox.setTextSize(12);
+        final TextView inboxRef = inbox;
+        inbox.setOnClickListener(v -> startActivity(new Intent(this, RemoteInboxActivity.class)));
+        page.addView(inbox, lp(-1, -2, 0, 10, 0, 0));
+        inbox.post(() -> {
+            try {
+                String b = ApkWatch.badge(this);
+                inboxRef.setText(b.isEmpty() ? "接收箱 · 从对方拉回来的文件" : "接收箱 · " + b + "，点开装");
+            } catch (Throwable ignored) {}
+        });
+
         TextView tip = new TextView(this);
         tip.setText("六宫格对应：AP 装/卸/强停 · FD 浏览上传 · PS 进程强停 · LG logcat · SC 画质与码率 · >_ 直接敲 shell");
         tip.setTextSize(10.5f);
@@ -592,6 +616,8 @@ public class RemoteControlActivity extends BaseActivity {
         cmdOut.setPadding(dp(12), dp(10), dp(12), dp(10));
         cmdOut.setTextIsSelectable(true);
         cmdOut.setTypeface(android.graphics.Typeface.MONOSPACE);
+        // 5.5.186：行距放开一点，长日志（dumpsys 之类）不再挤成一坨
+        cmdOut.setLineSpacing(dp(1.5f), 1.06f);
         sv.addView(cmdOut, new ScrollView.LayoutParams(-1, -2));
         page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
@@ -669,16 +695,24 @@ public class RemoteControlActivity extends BaseActivity {
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
 
-        list.addView(setRow("画质与码率", "现在：" + levelName(streamLevel), v -> showQualityMenu()));
-        list.addView(setRow("触摸校准", "点偏了、滑不动时调", v -> showTouchCalib()));
+        // 5.5.186：设置项按「连接 / 画面 / 自动化 / 关于」分四组，不再一条长清单
+        list.addView(setGroup("连接"));
         list.addView(setRow("我的设备", "多台记忆 / 一键切换 / 批量下发", v -> showDevices()));
         list.addView(setRow("配对二维码", "生成给对方扫 / 从相册识别", v -> showPairQr()));
-        list.addView(setRow("监看与体检", "性能、系统开关、通知、换机", v -> showGroupD()));
-        list.addView(setRow("自动化脚本", "录制回放 / 找图点击 / 定时", v -> showScriptMenu()));
-        list.addView(setRow("截图与录屏", "一键存档 / 长时间录屏", v -> showGroupA()));
         list.addView(setRow("连接说明", "配对码、端口、常见连不上", v -> showHelp()));
         list.addView(setRow("被控端（反向）", "把这台交给别人控制", v ->
                 startActivity(new Intent(this, RemoteHostActivity.class))));
+
+        list.addView(setGroup("画面与手感"));
+        list.addView(setRow("画质与码率", "现在：" + levelName(streamLevel), v -> showQualityMenu()));
+        list.addView(setRow("触摸校准", "点偏了、滑不动时调", v -> showTouchCalib()));
+        list.addView(setRow("截图与录屏", "一键存档 / 长时间录屏", v -> showGroupA()));
+
+        list.addView(setGroup("自动化与诊断"));
+        list.addView(setRow("自动化脚本", "录制回放 / 找图点击 / 定时", v -> showScriptMenu()));
+        list.addView(setRow("监看与体检", "性能、系统开关、通知、换机", v -> showGroupD()));
+        list.addView(setRow("接收箱", "拉回来的文件与安装包", v ->
+                startActivity(new Intent(this, RemoteInboxActivity.class))));
 
         TextView tip = new TextView(this);
         tip.setText("所有操作都走标准 ADB，不加无障碍、不装守护进程；断开后对方那台不会留任何东西。");
@@ -691,6 +725,18 @@ public class RemoteControlActivity extends BaseActivity {
         sv.addView(list, new ScrollView.LayoutParams(-1, -2));
         page.addView(sv, new LinearLayout.LayoutParams(-1, -1));
         return page;
+    }
+
+    /** 5.5.186：设置页分组小标题 */
+    private View setGroup(String name) {
+        TextView t = new TextView(this);
+        t.setText(name);
+        t.setTextSize(11f);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setTextColor(0xFF22D3EE);
+        t.setLetterSpacing(0.06f);
+        t.setPadding(dp(6), dp(12), dp(6), dp(2));
+        return t;
     }
 
     private View setRow(String title, String sub, View.OnClickListener click) {
@@ -754,6 +800,16 @@ public class RemoteControlActivity extends BaseActivity {
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(7), 0, 0);
         box.addView(t);
+        // 5.5.186：按下缩到 0.95，抬手弹回——甲壳虫那种点一下有回弹的手感
+        box.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                v.animate().scaleX(0.95f).scaleY(0.95f).setDuration(80).start();
+            } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP
+                    || e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL) {
+                v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+            }
+            return false;
+        });
         box.setOnClickListener(click);
         return box;
     }
@@ -763,6 +819,18 @@ public class RemoteControlActivity extends BaseActivity {
         int g = (int) (((c >> 8) & 0xFF) * f);
         int b = (int) ((c & 0xFF) * f);
         return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    /** 5.5.186：设备卡上刷新「接收箱里有 N 个安装包」。 */
+    private void refreshInboxBadge() {
+        if (inboxBtn == null) return;
+        String b = ApkWatch.badge(this);
+        if (b.isEmpty()) {
+            inboxBtn.setVisibility(View.GONE);
+        } else {
+            inboxBtn.setText(b + " → 点开装");
+            inboxBtn.setVisibility(View.VISIBLE);
+        }
     }
 
     /** 5.5.185：投屏全屏——只留画面，顶栏与底部标签一起收起。 */
@@ -779,15 +847,24 @@ public class RemoteControlActivity extends BaseActivity {
     /** 切页；顶部状态与底部高亮一起换。 */
     private void showTab(int i) {
         if (pageDev == null) return;
-        pageDev.setVisibility(i == 0 ? View.VISIBLE : View.GONE);
-        pageTools.setVisibility(i == 1 ? View.VISIBLE : View.GONE);
-        pageCmd.setVisibility(i == 2 ? View.VISIBLE : View.GONE);
-        pageSet.setVisibility(i == 3 ? View.VISIBLE : View.GONE);
+        View[] pages = {pageDev, pageTools, pageCmd, pageSet};
+        for (int k = 0; k < pages.length; k++) {
+            boolean on = k == i;
+            pages[k].setVisibility(on ? View.VISIBLE : View.GONE);
+        }
+        // 5.5.186：切页加一点淡入 + 8dp 上滑，不再硬切；只对新出现的那页做，不打断输入法
+        View cur = pages[i];
+        cur.setAlpha(0f);
+        cur.setTranslationY(dp(8));
+        cur.animate().alpha(1f).translationY(0f).setDuration(180)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         for (int k = 0; k < tabs.length; k++) {
             boolean on = k == i;
             tabs[k].setTextColor(on ? 0xFF22D3EE : Tools.subTextColor(this));
             tabs[k].setTypeface(on ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
             tabs[k].setBackground(on ? pill(0x2222D3EE, 14) : null);
+            tabs[k].animate().scaleX(on ? 1.06f : 1f).scaleY(on ? 1.06f : 1f)
+                    .setDuration(150).start();
         }
     }
 
@@ -2252,6 +2329,9 @@ public class RemoteControlActivity extends BaseActivity {
                 ui.post(() -> {
                     setState("已连接", 0x3310B981);
                     toast("已存到 " + f.getAbsolutePath() + "（" + RemoteFiles.human(f.length()) + "）");
+                    // 5.5.186：落盘即判。是安装包就直接问一句装不装，不用再去文件管理器里翻
+                    if (ApkWatch.isApk(f)) ApkWatch.offer(this, f);
+                    refreshInboxBadge();
                 });
             } catch (Throwable t) {
                 ui.post(() -> {
