@@ -58,6 +58,10 @@ public final class PanelLoader {
     private static boolean nativeReady;
     /** 最近一次环境探测的位掩码，-1 表示还没探过。 */
     private static volatile int lastProbe = -1;
+    // 5.5.185（清单 0226）：探针结果 30 秒缓存，[0]=native [1]=java
+    private static final long PROBE_CACHE_MS = 30_000L;
+    private static volatile int[] probeCache = null;
+    private static volatile long probeCacheAt = 0L;
     /** 本次打开后台的会话 token：由 Java 生成，注入页面闭包，桥方法必须带对才认。 */
     private static String token = "";
     /**
@@ -280,22 +284,33 @@ public final class PanelLoader {
             cache[idx] = null;
         }
         lastError = "";
-        if (ctx == null) { lastError = "上下文为空"; return null; }
-        if (!nativeReady) { lastError = "资源模块未加载"; return null; }
-        if (idx != 0 && idx != 1) { lastError = "段号错误"; return null; }
+        if (ctx == null) { lastError = "E01 上下文为空"; return null; }
+        if (!nativeReady) { lastError = "E02 资源模块未加载（请重装完整包，不要只覆盖 dex）"; return null; }
+        if (idx != 0 && idx != 1) { lastError = "E03 段号错误"; return null; }
         if (token == null || token.isEmpty()) newSession();
 
-        int probeN;
-        try {
-            probeN = nativeProbe();
-        } catch (Throwable t) {
-            probeN = -1; // 探针本身坏了不能反过来把用户锁在外面
-        }
-        int probeJ;
-        try {
-            probeJ = javaProbe();
-        } catch (Throwable t) {
-            probeJ = -1;
+        // 5.5.185（清单 0226）：探针每个进程只跑一次、结果缓存 30 秒。
+        // 原来每进一次页面都要遍历一遍 /proc 和 maps，PBKDF2 已经占了 0.3 秒，再叠这个更卡。
+        long now = System.currentTimeMillis();
+        int probeN, probeJ;
+        int[] cached = probeCache;
+        boolean cacheHit = cached != null && now - probeCacheAt < PROBE_CACHE_MS;
+        if (cacheHit) {
+            probeN = cached[0];
+            probeJ = cached[1];
+        } else {
+            try {
+                probeN = nativeProbe();
+            } catch (Throwable t) {
+                probeN = -1; // 探针本身坏了不能反过来把用户锁在外面
+            }
+            try {
+                probeJ = javaProbe();
+            } catch (Throwable t) {
+                probeJ = -1;
+            }
+            probeCache = new int[]{probeN, probeJ};
+            probeCacheAt = now;
         }
         // 5.5.158：两边交叉。native 挂了就用 Java 的；两边都在但不一致，说明有一边被人动过
         int probe = probeN < 0 ? (probeJ < 0 ? -1 : probeJ)
@@ -305,7 +320,7 @@ public final class PanelLoader {
         }
         lastProbe = probe;
         if (probe >= 0 && (probe & 0x0F) != 0) {
-            lastError = "检测到调试或注入环境（frida / gadget / 调试器），本地工具已锁定";
+            lastError = "E04 检测到调试或注入环境（frida / gadget / 调试器），本地工具已锁定";
             DiagLog.mark("本地工具", "guard-block", "probe=" + probe);
             return null;
         }
@@ -317,19 +332,19 @@ public final class PanelLoader {
         try {
             sigSha1 = signSha1(ctx);
         } catch (Throwable t) {
-            lastError = "读取签名失败";
+            lastError = "E05 读取签名失败";
             return null;
         }
         // 5.5.184（0213）：native 只按前 20 字节取签名。以前这里只比 hex 串是否相等，
         // 万一哪天 signSha1 返回空数组或错长度（改包者把签名接口打成桩），
         // 在别处凑出一条同长串就能糊过去。先把长度钉死。
         if (sigSha1 == null || sigSha1.length != 20) {
-            lastError = "签名长度异常";
+            lastError = "E06 签名长度异常";
             DiagLog.mark("本地工具", "sig-len", sigSha1 == null ? "null" : String.valueOf(sigSha1.length));
             return null;
         }
         if (!SIG_SHA1.equals(hex(sigSha1))) {
-            lastError = "签名校验不通过";
+            lastError = "E07 签名校验不通过";
             return null;
         }
 
@@ -337,11 +352,11 @@ public final class PanelLoader {
         try {
             blob = readAsset(ctx, ASSET);
         } catch (Throwable t) {
-            lastError = "资源缺失";
+            lastError = "E08 资源缺失";
             return null;
         }
         if (blob == null || blob.length < 16) {
-            lastError = "资源格式损坏";
+            lastError = "E09 资源格式损坏";
             return null;
         }
         // 5.5.183（0156）：IKP4 头出现几次就是几段。设计固定 2 段（登录页 + 数据页），
@@ -352,7 +367,7 @@ public final class PanelLoader {
                 if (blob[i] == 'I' && blob[i + 1] == 'K' && blob[i + 2] == 'P' && blob[i + 3] == '4') segs++;
             }
             if (segs > 2) {
-                lastError = "密文段数异常（" + segs + " 段，应为 2）";
+                lastError = "E10 密文段数异常（" + segs + " 段，应为 2）";
                 DiagLog.mark("本地工具", "stage-segs", String.valueOf(segs));
                 return null;
             }
@@ -365,7 +380,7 @@ public final class PanelLoader {
         try {
             body = nativeStage(idx, blob, sigSha1, aadBytes);
         } catch (Throwable t) {
-            lastError = "解密异常";
+            lastError = "E11 解密异常";
             DiagLog.mark("本地工具", "stage-fail", String.valueOf(t.getClass().getSimpleName()));
             return null;
         }
@@ -373,10 +388,10 @@ public final class PanelLoader {
             int err = 1;
             try { err = nativeErr(); } catch (Throwable ignored) {}
             switch (err) {
-                case 3: lastError = "解密失败（密钥或宿主不匹配）"; break;
-                case 4: lastError = "页面完整性校验失败（源码被改动或加载被劫持）"; break;
-                case 5: lastError = "资源解压失败"; break;
-                default: lastError = "资源格式损坏"; break;
+                case 3: lastError = "E12 解密失败（密钥或宿主不匹配）"; break;
+                case 4: lastError = "E13 页面完整性校验失败（源码被改动或加载被劫持）"; break;
+                case 5: lastError = "E14 资源解压失败"; break;
+                default: lastError = "E15 资源格式损坏"; break;
             }
             DiagLog.mark("本地工具", "stage-fail", "idx=" + idx + " err=" + err);
             return null;
@@ -387,12 +402,12 @@ public final class PanelLoader {
         try {
             got = hex(MessageDigest.getInstance("SHA-256").digest(body));
         } catch (Throwable t) {
-            lastError = "完整性校验无法执行";
+            lastError = "E16 完整性校验无法执行";
             java.util.Arrays.fill(body, (byte) 0);
             return null;
         }
         if (!want.equalsIgnoreCase(got)) {
-            lastError = "页面完整性校验失败（二次校验）";
+            lastError = "E17 页面完整性校验失败（二次校验）";
             DiagLog.mark("本地工具", "stage-hash", "idx=" + idx + " got=" + got.substring(0, 12));
             java.util.Arrays.fill(body, (byte) 0);
             return null;

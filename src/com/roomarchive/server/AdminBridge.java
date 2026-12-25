@@ -1230,6 +1230,7 @@ public class AdminBridge {
         } catch (Throwable ignored) {}
         b.append("审计条数：").append(auditN).append(" / 50\n");
         b.append("审计写入：").append(auditWriteFail ? "上次写盘失败（可能磁盘满/无权限）" : "正常").append('\n');
+        b.append("审计文件：").append(auditFileState(c)).append('\n');
         b.append("剪贴板敏感标记：").append(clipSensitiveOk
                 ? "支持（系统预览不显示内容）"
                 : "不支持（Android 13 以下，历史里仍看得到，请手动清空）").append('\n');
@@ -1446,7 +1447,68 @@ public class AdminBridge {
                 auditWriteFail = false;
             }
             writeAuditStamp(out.length(), o.optString("h", ""));
+            // 5.5.185（清单 0473）：prefs 里只留 50 条，出问题想倒查三天前的操作就没了。
+            // 另存一份追加到私有目录 audit.log，1MB 轮转、留 3 份，不加密是因为描述里没有口令、
+            // 且这目录别的应用读不到；被 root 备份出去也只有“什么时候点了什么”。
+            appendAuditFile(ts, what, o.optString("h", ""));
         } catch (Throwable ignored) {}
+    }
+
+    private static final long AUDIT_FILE_MAX = 1024L * 1024L;
+    private static final int AUDIT_FILE_KEEP = 3;
+
+    private void appendAuditFile(String ts, String what, String h) {
+        try {
+            java.io.File dir = ctx.getFilesDir();
+            if (dir == null) return;
+            java.io.File f = new java.io.File(dir, "audit.log");
+            if (f.exists() && f.length() >= AUDIT_FILE_MAX) rotateAuditFile(dir);
+            String line = ts + "\t" + (h.length() >= 8 ? h.substring(0, 8) : h) + "\t"
+                    + (what == null ? "" : what.replace('\n', ' ').replace('\r', ' ')) + "\n";
+            java.io.FileOutputStream fo = new java.io.FileOutputStream(f, true);
+            try {
+                fo.write(line.getBytes(StandardCharsets.UTF_8));
+            } finally {
+                try { fo.close(); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable t) {
+            DiagLog.mark("本地工具", "audit-file", t.getClass().getSimpleName());
+        }
+    }
+
+    /** audit.log → .1 → .2，最老的 .2 直接丢，只留 AUDIT_FILE_KEEP 份。 */
+    private void rotateAuditFile(java.io.File dir) {
+        try {
+            java.io.File oldest = new java.io.File(dir, "audit.log." + (AUDIT_FILE_KEEP - 1));
+            if (oldest.exists()) oldest.delete();
+            for (int i = AUDIT_FILE_KEEP - 2; i >= 1; i--) {
+                java.io.File a = new java.io.File(dir, "audit.log." + i);
+                if (a.exists()) a.renameTo(new java.io.File(dir, "audit.log." + (i + 1)));
+            }
+            java.io.File cur = new java.io.File(dir, "audit.log");
+            if (cur.exists()) cur.renameTo(new java.io.File(dir, "audit.log.1"));
+            DiagLog.mark("本地工具", "audit-rotate", "ok");
+        } catch (Throwable t) {
+            DiagLog.mark("本地工具", "audit-rotate", t.getClass().getSimpleName());
+        }
+    }
+
+    /** 自检里显示的审计落盘情况：当前文件大小 + 已轮转份数。 */
+    static String auditFileState(Context c) {
+        try {
+            java.io.File dir = c.getFilesDir();
+            if (dir == null) return "不可用";
+            java.io.File f = new java.io.File(dir, "audit.log");
+            long len = f.exists() ? f.length() : 0;
+            int n = 0;
+            for (int i = 1; i < AUDIT_FILE_KEEP; i++) {
+                if (new java.io.File(dir, "audit.log." + i).exists()) n++;
+            }
+            return String.format(java.util.Locale.US, "%.1f KB / 上限 1.0 MB，已轮转 %d 份",
+                    len / 1024.0, n);
+        } catch (Throwable t) {
+            return "读取失败";
+        }
     }
 
     String changePwd(String oldP, String newP) {

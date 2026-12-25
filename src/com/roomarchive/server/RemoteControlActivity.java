@@ -94,6 +94,11 @@ public class RemoteControlActivity extends BaseActivity {
     private TextView devChip, devName, devMeta;
     private TextView cmdOut;
     private EditText cmdIn;
+    // ===== 5.5.185：全屏、命令历史 =====
+    private LinearLayout topBar;
+    private boolean fullscreen = false;
+    private final List<String> cmdHistory = new ArrayList<>();
+    private int histIdx = 0;
     private android.view.SurfaceView surfaceView;
     private RemoteStream vstream;
     // 抖音专区
@@ -159,7 +164,17 @@ public class RemoteControlActivity extends BaseActivity {
         calSy = sp.getFloat("touch_sy", 1f);
         sampleSize = sp.getInt("sample", 1);
         useStream = sp.getBoolean("stream", true);
+        // 5.5.185：入口页「最近连接」点进来时带地址，直接回填并自动连一次
+        final String eh = getIntent().getStringExtra("host");
+        final String ep = getIntent().getStringExtra("port");
+        if (eh != null && !eh.trim().isEmpty()) {
+            hostIn.setText(eh.trim());
+            if (ep != null && !ep.trim().isEmpty()) portIn.setText(ep.trim());
+        }
         applyMode();
+        if (eh != null && !eh.trim().isEmpty()) {
+            hostIn.postDelayed(() -> { try { doConnect(); } catch (Throwable ignored) {} }, 260);
+        }
     }
 
     /** 按入口页选的模式调初始值和提示，少让用户自己猜。 */
@@ -262,6 +277,7 @@ public class RemoteControlActivity extends BaseActivity {
         });
         bar.addView(stateTv);
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        topBar = bar;
 
         // ---------- 内容区（四页切换） ----------
         pageBox = new FrameLayout(this);
@@ -440,6 +456,24 @@ public class RemoteControlActivity extends BaseActivity {
         stlp.gravity = Gravity.TOP | Gravity.START;
         stlp.setMargins(dp(8), dp(8), 0, 0);
         screenBox.addView(statusTv, stlp);
+
+        // 5.5.185：投屏全屏。横屏看对方操作时顶栏和底栏占掉太多，点这个就只剩画面；
+        // 再点同一位置恢复（按钮跟着画留在右下角，不会因为隐藏了栏而找不到出口）。
+        TextView fullBtn = new TextView(this);
+        fullBtn.setText("⛶");
+        fullBtn.setTextSize(15);
+        fullBtn.setTextColor(0xE6FFFFFF);
+        fullBtn.setGravity(Gravity.CENTER);
+        GradientDrawable fb = new GradientDrawable();
+        fb.setColor(0x8805070A);
+        fb.setCornerRadius(dp(9));
+        fullBtn.setBackground(fb);
+        fullBtn.setPadding(dp(8), dp(2), dp(8), dp(2));
+        fullBtn.setOnClickListener(v -> setFullscreen(!fullscreen));
+        FrameLayout.LayoutParams fbp = new FrameLayout.LayoutParams(-2, -2);
+        fbp.gravity = Gravity.BOTTOM | Gravity.END;
+        fbp.setMargins(0, 0, dp(8), dp(8));
+        screenBox.addView(fullBtn, fbp);
         attachTouch();
         page.addView(screenBox, new LinearLayout.LayoutParams(-1, 0, 1f));
 
@@ -575,6 +609,20 @@ public class RemoteControlActivity extends BaseActivity {
         cmdIn.setPadding(dp(12), dp(9), dp(12), dp(9));
         cmdIn.setTypeface(android.graphics.Typeface.MONOSPACE);
         row.addView(cmdIn, new LinearLayout.LayoutParams(0, -2, 1f));
+        // 5.5.185：命令历史。上一条/下一条翻最近 10 条，省得同一个 dumpsys 反复手敲。
+        TextView prev = pillBtn("‹", 0x22FFFFFF);
+        prev.setTextSize(14);
+        prev.setOnClickListener(v -> histStep(-1));
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-2, -2);
+        pp.setMargins(dp(6), 0, 0, 0);
+        row.addView(prev, pp);
+        TextView next = pillBtn("›", 0x22FFFFFF);
+        next.setTextSize(14);
+        next.setOnClickListener(v -> histStep(1));
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-2, -2);
+        np.setMargins(dp(4), 0, 0, 0);
+        row.addView(next, np);
+
         TextView run = pillBtn("执行", 0xFF0EA5E9);
         run.setOnClickListener(v -> runShell(cmdIn.getText().toString()));
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, -2);
@@ -717,6 +765,17 @@ public class RemoteControlActivity extends BaseActivity {
         return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
+    /** 5.5.185：投屏全屏——只留画面，顶栏与底部标签一起收起。 */
+    private void setFullscreen(boolean on) {
+        fullscreen = on;
+        if (topBar != null) topBar.setVisibility(on ? View.GONE : View.VISIBLE);
+        if (tabBar != null) tabBar.setVisibility(on ? View.GONE : View.VISIBLE);
+        if (on) {
+            showTab(0);
+            toast("已全屏，点画面右下角 ⛶ 恢复");
+        }
+    }
+
     /** 切页；顶部状态与底部高亮一起换。 */
     private void showTab(int i) {
         if (pageDev == null) return;
@@ -737,6 +796,13 @@ public class RemoteControlActivity extends BaseActivity {
         final String cmd = cmd0 == null ? "" : cmd0.trim();
         if (cmd.isEmpty()) return;
         if (!ready()) return;
+        // 5.5.185：进历史（去重、最多 10 条），下标回到末尾
+        try {
+            cmdHistory.remove(cmd);
+            cmdHistory.add(cmd);
+            while (cmdHistory.size() > 10) cmdHistory.remove(0);
+            histIdx = cmdHistory.size();
+        } catch (Throwable ignored) {}
         appendCmd("$ " + cmd + "\n");
         worker.submit(() -> {
             String out;
@@ -748,6 +814,19 @@ public class RemoteControlActivity extends BaseActivity {
             final String f = out == null || out.trim().isEmpty() ? "(无输出)" : out.trim();
             ui.post(() -> appendCmd(f + "\n\n"));
         });
+    }
+
+    /** 5.5.185：历史命令上下翻；到头就停住，不绕回。 */
+    private void histStep(int dir) {
+        if (cmdHistory.isEmpty() || cmdIn == null) return;
+        int n = cmdHistory.size();
+        if (histIdx > n) histIdx = n;
+        int to = histIdx + dir;
+        if (to < 0) to = 0;
+        if (to > n) to = n;
+        histIdx = to;
+        cmdIn.setText(to == n ? "" : cmdHistory.get(to));
+        try { cmdIn.setSelection(cmdIn.getText().length()); } catch (Throwable ignored) {}
     }
 
     private void appendCmd(String s) {
@@ -768,11 +847,47 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     /** 进程管理：ps -A 取前 25 条按内存排序，点一条能强停。 */
+    /**
+     * 5.5.185：进程管理加了两条入口——原来只有「按内存前 25 条」，
+     * 想找一个具体应用得在几百个进程里翻。现在可以先按名称过滤，或只看三方应用。
+     */
     private void showProcesses() {
         if (!ready()) return;
+        String[] items = {"按内存排序（前 25 条）", "只找某个应用（按名称过滤）", "只看三方应用"};
+        new AlertDialog.Builder(this)
+                .setTitle("进程管理")
+                .setItems(items, (d, w) -> {
+                    if (w == 0) loadProcesses("", false);
+                    else if (w == 1) askProcessFilter();
+                    else loadProcesses("", true);
+                }).show();
+    }
+
+    private void askProcessFilter() {
+        EditText et = new EditText(this);
+        et.setHint("包名或进程名的一部分，如 wechat");
+        et.setTextColor(Tools.textColor(this));
+        et.setSingleLine(true);
+        new AlertDialog.Builder(this)
+                .setTitle("按名称过滤")
+                .setView(et)
+                .setPositiveButton("查", (d, w) -> loadProcesses(et.getText().toString().trim(), false))
+                .setNegativeButton("取消", null).show();
+    }
+
+    private void loadProcesses(final String filter, final boolean thirdParty) {
         toast("正在读进程…");
         worker.submit(() -> {
-            String out = adb.exec("ps -A -o PID,RES,NAME | head -40", 15000);
+            final String cmd;
+            if (thirdParty) {
+                // 三方应用的 uid 都在 10000 以上，系统应用是 1000/1001 那一档
+                cmd = "ps -A -o PID,RES,NAME,UID | awk '$4>=10000' | head -40";
+            } else if (filter == null || filter.isEmpty()) {
+                cmd = "ps -A -o PID,RES,NAME | head -40";
+            } else {
+                cmd = "ps -A -o PID,RES,NAME | grep -i '" + filter.replace("'", "") + "' | head -40";
+            }
+            String out = adb.exec(cmd, 15000);
             final String raw = out == null ? "" : out;
             ui.post(() -> {
                 List<String> rows = new ArrayList<>();
@@ -782,7 +897,7 @@ public class RemoteControlActivity extends BaseActivity {
                     if (s.isEmpty() || s.startsWith("PID")) continue;
                     String[] p = s.split("\\s+");
                     if (p.length < 3) continue;
-                    String name = p[p.length - 1];
+                    String name = thirdParty ? p[2] : p[p.length - 1];
                     String res = p[1];
                     try {
                         long kb = Long.parseLong(res);
@@ -793,7 +908,10 @@ public class RemoteControlActivity extends BaseActivity {
                     names.add(name);
                     if (rows.size() >= 25) break;
                 }
-                if (rows.isEmpty()) { toast("没读到进程，可能被系统限制"); return; }
+                if (rows.isEmpty()) {
+                    toast(filter.isEmpty() ? "没读到进程，可能被系统限制" : "没找到匹配「" + filter + "」的进程");
+                    return;
+                }
                 String[] arr = rows.toArray(new String[0]);
                 new AlertDialog.Builder(this)
                         .setTitle("进程 · 点一条强停")
@@ -803,7 +921,7 @@ public class RemoteControlActivity extends BaseActivity {
                                     .setTitle("强停 " + nm + "？")
                                     .setMessage("会执行 am force-stop " + nm + "。对方那台这个应用立刻退到后台，未保存的内容会丢。")
                                     .setPositiveButton("强停", (d2, w2) -> worker.submit(() -> {
-                                        String r = adb.exec("am force-stop " + nm, 8000);
+                                        adb.exec("am force-stop " + nm, 8000);
                                         ui.post(() -> toast("已强停 " + nm));
                                     }))
                                     .setNegativeButton("算了", null).show();
@@ -814,16 +932,24 @@ public class RemoteControlActivity extends BaseActivity {
         });
     }
 
-    /** 日志查看：拉最近 200 行 logcat 丢进命令页，能接着筛选复制。 */
+    /** 日志查看：先挑级别，再拉最近 200 行丢进命令页。 */
     private void showLogcat() {
         if (!ready()) return;
-        showTab(2);
-        appendCmd("$ logcat -d -t 200\n");
-        worker.submit(() -> {
-            String out = adb.exec("logcat -d -t 200 -v brief", 20000);
-            final String f = out == null || out.trim().isEmpty() ? "(没有日志输出)" : out.trim();
-            ui.post(() -> appendCmd(f + "\n\n"));
-        });
+        final String[] names = {"全部（V 及以上）", "只看错误 E", "只看警告 W 及以上", "只看信息 I 及以上", "只看调试 D 及以上"};
+        final String[] tags = {"", "*:E", "*:W", "*:I", "*:D"};
+        new AlertDialog.Builder(this)
+                .setTitle("日志级别")
+                .setItems(names, (d, w) -> {
+                    showTab(2);
+                    final String tag = tags[w];
+                    final String cmd = "logcat -d -t 200 -v brief" + (tag.isEmpty() ? "" : " " + tag);
+                    appendCmd("$ " + cmd + "\n");
+                    worker.submit(() -> {
+                        String out = adb.exec(cmd, 20000);
+                        final String f = out == null || out.trim().isEmpty() ? "(没有日志输出)" : out.trim();
+                        ui.post(() -> appendCmd(f + "\n\n"));
+                    });
+                }).show();
     }
 
     private LinearLayout.LayoutParams lp(int w, int h, int l, int t, int r, int b) {
