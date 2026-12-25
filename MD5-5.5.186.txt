@@ -1,0 +1,8 @@
+IK-5.5.186.apk
+版本: 5.5.186 (versionCode 527)
+大小: 40738436 字节 (39M)
+MD5: d83845fceb8f68581e45e34893adddad
+SHA-1: f8ae24547576d0a1a27dcb31193233c9996d7ca3
+SHA-256(签名证书): 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
+包名: com.roomarchive.server
+minSdk: 24  targetSdk: 33
