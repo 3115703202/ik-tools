@@ -40,7 +40,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * IK 快传 5.5.190
+ * IK 快传 5.5.191
  * 四个入口共用这一个页面：工具格 / 长按图标静态快捷方式 / 桌面固定图标 / 系统分享面板。
  * 四页骨架：发送 · 接收 · 记录 · 设置
  */
@@ -82,6 +82,11 @@ public class IKShareActivity extends Activity implements IKShare.L {
     private LinearLayout pendBox;
     // 5.5.190：发到一半能停
     private TextView stopSendBtn;
+    // 5.5.191：多文件分项进度 + 后台完成提醒
+    private TextView queueTxt;
+    private LinearLayout queueList;
+    private boolean queueMode = false;
+    private boolean foreground = true;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -226,7 +231,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
         title.setTextColor(Tools.textColor(this));
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView ver = new TextView(this);
-        ver.setText("5.5.190");
+        ver.setText("5.5.191");
         ver.setTextSize(11);
         ver.setTextColor(Tools.subTextColor(this));
         top.addView(ver);
@@ -423,6 +428,14 @@ public class IKShareActivity extends Activity implements IKShare.L {
         progTxt.setTextColor(Tools.textColor(this));
         progTxt.setText("等待开始");
         pc.addView(progTxt);
+        queueTxt = new TextView(this);
+        queueTxt.setTextSize(11.5f);
+        queueTxt.setTextColor(Tools.subTextColor(this));
+        queueTxt.setVisibility(View.GONE);
+        pc.addView(queueTxt);
+        queueList = new LinearLayout(this);
+        queueList.setOrientation(LinearLayout.VERTICAL);
+        pc.addView(queueList, lp());
         progBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progBar.setMax(100);
         pc.addView(progBar, lp());
@@ -646,24 +659,51 @@ public class IKShareActivity extends Activity implements IKShare.L {
         progBar.setProgress(0);
         progTxt.setText("开始发给 " + target.name + "…");
         if (stopSendBtn != null) stopSendBtn.setVisibility(View.VISIBLE);
+        // 5.5.191：Android 13+ 要先拿到通知权限，传完在后台才有得提醒
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 9002);
+            }
+        } catch (Throwable ignored) {}
+        // 5.5.191：多文件时把「第几个」和「每个的结果」摆出来，不再只有一个总进度
+        if (queueList != null) queueList.removeAllViews();
+        queueMode = queue.size() > 1;
+        if (queueTxt != null) {
+            queueTxt.setVisibility(queueMode ? View.VISIBLE : View.GONE);
+            queueTxt.setText("准备发 " + queue.size() + " 个 · 共 " + RemoteFiles.human(totalBytes(queue)));
+        }
+        final int[] okRef = {0};
         new Thread(() -> {
-            int ok = 0;
-            for (File f : queue) {
+            for (int qi = 0; qi < queue.size(); qi++) {
                 if (eng.cancelRequested()) break;
+                final File f = queue.get(qi);
+                final int idx = qi;
+                if (queueMode) runOnUiThread(() -> {
+                    if (queueTxt != null) queueTxt.setText("第 " + (idx + 1) + "/" + queue.size()
+                            + " 个 · 已完成 " + okRef[0] + " 个");
+                });
                 // 5.5.190：自适应并发（1–6 路）+ SHA-256 指纹 + 断点续传；对方是旧版自动退回整文件通道
                 boolean r = eng.sendFileFast(target.ip, target.port, f, target.code, this);
-                if (r) ok++;
+                if (r) okRef[0]++;
+                else if (eng.cancelRequested()) break;
             }
-            final int okc = ok;
+            final int okc = okRef[0];
             final boolean stopped = eng.cancelRequested();
             runOnUiThread(() -> {
+                queueMode = false;
                 if (stopSendBtn != null) stopSendBtn.setVisibility(View.GONE);
                 progTxt.setText(stopped ? "已停止 · 成功 " + okc + "/" + queue.size() + " 个（没传完的分片留着可续）"
                         : "完成 " + okc + "/" + queue.size() + " 个文件");
+                if (queueTxt != null && queue.size() > 1) queueTxt.setText("本批共 " + queue.size()
+                        + " 个 · 成功 " + okc + " 个" + (stopped ? " · 已停止" : ""));
                 eng.saveRecord(now() + " 发送给 " + target.name + " · 成功 " + okc + "/" + queue.size());
                 picked.clear();
                 refreshPick();
                 loadHistory();
+                if (!stopped) notifyDone("IK 快传 · 发送完成",
+                        "成功 " + okc + "/" + queue.size() + " 个 → " + target.name);
             });
         }).start();
     }
@@ -1180,6 +1220,14 @@ public class IKShareActivity extends Activity implements IKShare.L {
         pageSet.addView(c2, lp());
 
         pageSet.addView(head("其他"));
+        pageSet.addView(bigBtn("后台完成提醒：" + (notifyEnabled() ? "已开" : "已关"),
+                0xFF12324A, 0xFF67E8F9, v -> {
+                    boolean now = !notifyEnabled();
+                    getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit()
+                            .putBoolean("notify_bg", now).apply();
+                    if (v instanceof TextView) ((TextView) v).setText("后台完成提醒：" + (now ? "已开" : "已关"));
+                    toast(now ? "传完在通知栏提醒并轻震一下（仅 App 不在前台时）" : "已关掉提醒");
+                }), lp());
         pageSet.addView(bigBtn("打开接收箱", 0xFF12324A, 0xFF67E8F9,
                 v -> startActivity(new Intent(this, RemoteInboxActivity.class))), lp());
         pageSet.addView(bigBtn("清空接收记录", 0xFF12324A, 0xFFF59E0B, v -> {
@@ -1214,6 +1262,21 @@ public class IKShareActivity extends Activity implements IKShare.L {
 
     @Override public void done(String name, File f, boolean ok, String msg) {
         if (progTxt != null) progTxt.setText((ok ? "✓ " : "✗ ") + name + " · " + msg);
+        // 发送队列里逐条记一行，最多留 8 行
+        if (queueMode && queueList != null) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView t = new TextView(this);
+            t.setText((ok ? "✓ " : "✗ ") + name + "  " + msg);
+            t.setTextSize(11.5f);
+            t.setTextColor(ok ? 0xFF34D399 : 0xFFFCA5A5);
+            t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+            queueList.addView(row);
+            while (queueList.getChildCount() > 8) queueList.removeViewAt(0);
+        }
+        if (ok && receiving) notifyDone("IK 快传 · 收到 " + name, msg);
         if (ok) {
             eng.saveRecord(now() + " " + msg + " · " + name);
             refreshRecvList();
@@ -1226,14 +1289,68 @@ public class IKShareActivity extends Activity implements IKShare.L {
 
     @Override protected void onResume() {
         super.onResume();
+        foreground = true;
         if (linkTxt != null) linkTxt.setText("链路：" + eng.linkState());
         refreshRecvList();
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        foreground = false;
     }
 
     @Override protected void onDestroy() {
         super.onDestroy();
         try { p2p.release(); } catch (Throwable ignored) {}
         if (!receiving) eng.stop();
+    }
+
+    private long totalBytes(List<File> fs) {
+        long t = 0;
+        for (File f : fs) if (f != null) t += Math.max(0, f.length());
+        return t;
+    }
+
+    private boolean notifyEnabled() {
+        return getSharedPreferences("ikshare_pref", MODE_PRIVATE).getBoolean("notify_bg", true);
+    }
+
+    /** 5.5.191：只在 App 不在前台时才提醒，免得人盯着界面还跳通知 */
+    private void notifyDone(String title, String text) {
+        if (!notifyEnabled() || foreground) return;
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            if (android.os.Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                android.app.NotificationChannel ch = new android.app.NotificationChannel(
+                        "ikshare_done", "IK 快传完成提醒", android.app.NotificationManager.IMPORTANCE_LOW);
+                ch.setShowBadge(false);
+                nm.createNotificationChannel(ch);
+            }
+            android.app.Notification.Builder b = android.os.Build.VERSION.SDK_INT >= 26
+                    ? new android.app.Notification.Builder(this, "ikshare_done")
+                    : new android.app.Notification.Builder(this);
+            b.setSmallIcon(getApplicationInfo().icon)
+                    .setContentTitle(title)
+                    .setContentText(text)
+                    .setAutoCancel(true)
+                    .setContentIntent(android.app.PendingIntent.getActivity(this, 1,
+                            new Intent(this, IKShareActivity.class), android.app.PendingIntent.FLAG_IMMUTABLE));
+            nm.notify(4782, b.build());
+        } catch (Throwable ignored) {}
+        try {
+            android.os.Vibrator v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (v == null) return;
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                v.vibrate(android.os.VibrationEffect.createOneShot(120,
+                        android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+            } else {
+                v.vibrate(120);
+            }
+        } catch (Throwable ignored) {}
     }
 
     private void toast(String s) {
