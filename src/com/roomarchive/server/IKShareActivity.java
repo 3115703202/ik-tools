@@ -40,7 +40,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * IK 快传 5.5.191
+ * IK 快传 5.5.192
  * 四个入口共用这一个页面：工具格 / 长按图标静态快捷方式 / 桌面固定图标 / 系统分享面板。
  * 四页骨架：发送 · 接收 · 记录 · 设置
  */
@@ -85,6 +85,11 @@ public class IKShareActivity extends Activity implements IKShare.L {
     // 5.5.191：多文件分项进度 + 后台完成提醒
     private TextView queueTxt;
     private LinearLayout queueList;
+    // 5.5.192：总速率 + 剩余时间 + 分片占用
+    private TextView etaTxt;
+    private TextView cacheTxt;
+    private long qTotal = 0, qDoneBase = 0, sampT = 0, sampB = 0;
+    private double aggMB = 0;
     private boolean queueMode = false;
     private boolean foreground = true;
 
@@ -231,7 +236,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
         title.setTextColor(Tools.textColor(this));
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView ver = new TextView(this);
-        ver.setText("5.5.191");
+        ver.setText("5.5.192");
         ver.setTextSize(11);
         ver.setTextColor(Tools.subTextColor(this));
         top.addView(ver);
@@ -436,6 +441,11 @@ public class IKShareActivity extends Activity implements IKShare.L {
         queueList = new LinearLayout(this);
         queueList.setOrientation(LinearLayout.VERTICAL);
         pc.addView(queueList, lp());
+        etaTxt = new TextView(this);
+        etaTxt.setTextSize(11.5f);
+        etaTxt.setTextColor(Tools.subTextColor(this));
+        etaTxt.setVisibility(View.GONE);
+        pc.addView(etaTxt);
         progBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progBar.setMax(100);
         pc.addView(progBar, lp());
@@ -670,9 +680,18 @@ public class IKShareActivity extends Activity implements IKShare.L {
         // 5.5.191：多文件时把「第几个」和「每个的结果」摆出来，不再只有一个总进度
         if (queueList != null) queueList.removeAllViews();
         queueMode = queue.size() > 1;
+        qTotal = totalBytes(queue);
+        qDoneBase = 0;
+        sampT = System.currentTimeMillis();
+        sampB = 0;
+        aggMB = 0;
         if (queueTxt != null) {
             queueTxt.setVisibility(queueMode ? View.VISIBLE : View.GONE);
-            queueTxt.setText("准备发 " + queue.size() + " 个 · 共 " + RemoteFiles.human(totalBytes(queue)));
+            queueTxt.setText("准备发 " + queue.size() + " 个 · 共 " + RemoteFiles.human(qTotal));
+        }
+        if (etaTxt != null) {
+            etaTxt.setVisibility(View.VISIBLE);
+            etaTxt.setText("总进度 0% · 0/" + RemoteFiles.human(qTotal) + " · 正在测速…");
         }
         final int[] okRef = {0};
         new Thread(() -> {
@@ -686,6 +705,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
                 });
                 // 5.5.190：自适应并发（1–6 路）+ SHA-256 指纹 + 断点续传；对方是旧版自动退回整文件通道
                 boolean r = eng.sendFileFast(target.ip, target.port, f, target.code, this);
+                qDoneBase += Math.max(0, f.length());
                 if (r) okRef[0]++;
                 else if (eng.cancelRequested()) break;
             }
@@ -698,6 +718,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
                         : "完成 " + okc + "/" + queue.size() + " 个文件");
                 if (queueTxt != null && queue.size() > 1) queueTxt.setText("本批共 " + queue.size()
                         + " 个 · 成功 " + okc + " 个" + (stopped ? " · 已停止" : ""));
+                if (etaTxt != null) etaTxt.setText((stopped ? "已停止" : "全部完成")
+                        + " · 共 " + RemoteFiles.human(qTotal));
                 eng.saveRecord(now() + " 发送给 " + target.name + " · 成功 " + okc + "/" + queue.size());
                 picked.clear();
                 refreshPick();
@@ -1228,6 +1250,38 @@ public class IKShareActivity extends Activity implements IKShare.L {
                     if (v instanceof TextView) ((TextView) v).setText("后台完成提醒：" + (now ? "已开" : "已关"));
                     toast(now ? "传完在通知栏提醒并轻震一下（仅 App 不在前台时）" : "已关掉提醒");
                 }), lp());
+        pageSet.addView(bigBtn("收到安装包自动提示安装：" + (autoApkEnabled() ? "已开" : "已关"),
+                0xFF12324A, 0xFF67E8F9, v -> {
+                    boolean now = !autoApkEnabled();
+                    getSharedPreferences("ikshare_pref", MODE_PRIVATE).edit()
+                            .putBoolean("auto_apk", now).apply();
+                    if (v instanceof TextView) ((TextView) v).setText("收到安装包自动提示安装：" + (now ? "已开" : "已关"));
+                    toast(now ? "收到 .apk 会直接问你要不要装" : "只落到接收箱，不再弹窗");
+                }), lp());
+
+        // 5.5.192：未完成分片占了多少空间，能看见也能手清
+        long[] ps = pendingStat();
+        cacheTxt = new TextView(this);
+        cacheTxt.setTextSize(11.5f);
+        cacheTxt.setTextColor(Tools.subTextColor(this));
+        cacheTxt.setText(ps[1] == 0 ? "未完成分片：没有，缓存是干净的"
+                : "未完成分片：" + ps[1] + " 份 · 占 " + RemoteFiles.human(ps[0]) + "（这些是断点，留着能续传）");
+        pageSet.addView(cacheTxt, lp());
+        if (ps[1] > 0) pageSet.addView(bigBtn("清掉未完成分片", 0xFF3A2030, 0xFFFCA5A5, v -> {
+            new AlertDialog.Builder(this)
+                    .setTitle("清掉未完成分片")
+                    .setMessage("释放约 " + RemoteFiles.human(ps[0]) + "。清掉之后对方再传同一个文件会从头开始。")
+                    .setPositiveButton("清掉", (d, w) -> {
+                        eng.clearPending();
+                        long[] st = pendingStat();
+                        cacheTxt.setText("未完成分片：没有，缓存是干净的");
+                        if (v instanceof TextView) ((TextView) v).setVisibility(View.GONE);
+                        refreshPending();
+                        toast("已释放 " + RemoteFiles.human(ps[0]) + "，现在占 " + RemoteFiles.human(st[0]));
+                    })
+                    .setNegativeButton("取消", null).show();
+        }), lp());
+
         pageSet.addView(bigBtn("打开接收箱", 0xFF12324A, 0xFF67E8F9,
                 v -> startActivity(new Intent(this, RemoteInboxActivity.class))), lp());
         pageSet.addView(bigBtn("清空接收记录", 0xFF12324A, 0xFFF59E0B, v -> {
@@ -1254,8 +1308,26 @@ public class IKShareActivity extends Activity implements IKShare.L {
         String line = name + "  " + pct + "%  " + RemoteFiles.human(done) + "/" + RemoteFiles.human(total)
                 + (mb > 0 ? String.format(Locale.US, "  %.1f MB/s", mb) : "");
         progTxt.setText(line + "  ·  " + eng.lastLanes() + " 路");
+        // 5.5.192：队列总进度 + 总速率 + 剩余时间（发送侧）
+        if (etaTxt != null && qTotal > 0) {
+            long nowT = System.currentTimeMillis();
+            long doneAll = Math.min(qTotal, qDoneBase + Math.max(0, done));
+            long db = doneAll - sampB;
+            long dt = nowT - sampT;
+            if (dt >= 700) {
+                double inst = db / 1048576.0 / Math.max(0.001, dt / 1000.0);
+                aggMB = aggMB <= 0 ? inst : (aggMB * 0.6 + inst * 0.4);   // 平滑，别让数字跳
+                sampT = nowT;
+                sampB = doneAll;
+            }
+            int all = (int) (doneAll * 100 / Math.max(1, qTotal));
+            etaTxt.setText("总进度 " + all + "% · " + RemoteFiles.human(doneAll) + "/" + RemoteFiles.human(qTotal)
+                    + (aggMB > 0.01 ? String.format(Locale.US, " · %.1f MB/s", aggMB) : "")
+                    + (aggMB > 0.05 ? " · " + humanEta((qTotal - doneAll) / 1048576.0 / aggMB * 1000) : ""));
+        }
         if (recvProgTxt != null) {
-            recvProgTxt.setText(line);
+            recvProgTxt.setText(line + (mb > 0.05 && total > done
+                    ? "  ·  " + humanEta((total - done) * 1000.0 / (mb * 1048576.0)) : ""));
             recvProgBar.setProgress(pct);
         }
     }
@@ -1276,7 +1348,15 @@ public class IKShareActivity extends Activity implements IKShare.L {
             queueList.addView(row);
             while (queueList.getChildCount() > 8) queueList.removeViewAt(0);
         }
-        if (ok && receiving) notifyDone("IK 快传 · 收到 " + name, msg);
+        if (ok && receiving) {
+            notifyDone("IK 快传 · 收到 " + name, msg);
+            // 5.5.191：收到的是安装包就问一句，用户不用自己翻接收箱
+            try {
+                if (f != null && autoApkEnabled() && ApkWatch.isApk(f)) {
+                    ApkWatch.offer(this, f);   // 复用接收箱那套：装到本机 / 打开接收箱 / 先放着
+                }
+            } catch (Throwable ignored) {}
+        }
         if (ok) {
             eng.saveRecord(now() + " " + msg + " · " + name);
             refreshRecvList();
@@ -1309,6 +1389,32 @@ public class IKShareActivity extends Activity implements IKShare.L {
         long t = 0;
         for (File f : fs) if (f != null) t += Math.max(0, f.length());
         return t;
+    }
+
+    /** 把毫秒数说成人话：剩 45 秒 / 剩 3 分 20 秒 / 剩 1 小时 5 分 */
+    private static String humanEta(double ms) {
+        if (ms <= 0 || Double.isNaN(ms) || Double.isInfinite(ms)) return "";
+        long sec = Math.round(ms / 1000.0);
+        if (sec < 1) return "剩不到 1 秒";
+        if (sec < 60) return "剩 " + sec + " 秒";
+        long m = sec / 60, s2 = sec % 60;
+        if (m < 60) return "剩 " + m + " 分" + (s2 > 0 ? " " + s2 + " 秒" : "");
+        long h = m / 60;
+        return "剩 " + h + " 小时 " + (m % 60) + " 分";
+    }
+
+    /** 未完成分片当前占了多少字节、几份 */
+    private long[] pendingStat() {
+        long bytes = 0;
+        int n = 0;
+        try {
+            for (IKShare.Pending p : eng.pending()) { bytes += p.got; n++; }
+        } catch (Throwable ignored) {}
+        return new long[]{bytes, n};
+    }
+
+    private boolean autoApkEnabled() {
+        return getSharedPreferences("ikshare_pref", MODE_PRIVATE).getBoolean("auto_apk", true);
     }
 
     private boolean notifyEnabled() {
