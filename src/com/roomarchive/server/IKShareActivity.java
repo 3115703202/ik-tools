@@ -66,7 +66,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
     private TextView histBox;
 
     private final List<IKShare.Peer> peers = new ArrayList<>();
-    private final List<File> picked = new ArrayList<>();
+    // 后台线程会往里加文件，主线程同时读，必须同步包一层
+    private final List<File> picked = java.util.Collections.synchronizedList(new ArrayList<>());
     private final List<File> recvFiles = new ArrayList<>();
     private IKShare.Peer chosen;
 
@@ -92,6 +93,12 @@ public class IKShareActivity extends Activity implements IKShare.L {
     private double aggMB = 0;
     private boolean queueMode = false;
     private boolean foreground = true;
+    // v5.5.197：分享进来的大文件以前在主线程整段拷贝，2GB 视频直接把界面卡死（ANR）。
+    // 现在统一走一条后台单线程队列，一次只拷一个，拷完回主线程刷新。
+    private final java.util.concurrent.ExecutorService ioq =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.atomic.AtomicInteger adding =
+            new java.util.concurrent.atomic.AtomicInteger();
     // 5.5.193：界面重排（大号百分比、速率胶囊、图标标签栏、记录列表）
     private TextView pctBig, recvPctBig, ratePill;
     private LinearLayout histList;
@@ -110,6 +117,12 @@ public class IKShareActivity extends Activity implements IKShare.L {
                 showTab(getIntent().getIntExtra("tab", 0));
             }
         } catch (Throwable ignored) {}
+        // v5.5.197：开着接收退出页面再进来，原来界面显示「开始接收」、码是 ------
+        // 但服务其实还在监听——看着没开、别人却能推进来。现在按引擎真实状态还原。
+        try {
+            if (eng.isRunning() && eng.allowReceive) restoreReceivingUi();
+        } catch (Throwable ignored) {}
+        trimOldShareCache();
         askPerm();
     }
 
@@ -154,7 +167,27 @@ public class IKShareActivity extends Activity implements IKShare.L {
         if (!picked.isEmpty()) showTab(0);
     }
 
+    /** 主线程入口：排进后台队列，拷完再刷新界面 */
     private void copyUri(Uri u) {
+        if (u == null) return;
+        adding.incrementAndGet();
+        ioq.execute(() -> {
+            copyUriNow(u);
+            runOnUiThread(() -> {
+                int left = adding.decrementAndGet();
+                refreshPick();
+                if (left == 0) {
+                    if (picked.isEmpty()) toast("没加进来：文件读不出来，或者已被移走");
+                    else {
+                        toast("已加入 " + picked.size() + " 个文件");
+                        if (lastTab != 0) showTab(0);
+                    }
+                }
+            });
+        });
+    }
+
+    private void copyUriNow(Uri u) {
         try {
             File dir = new File(getCacheDir(), "ikshare_out");
             if (!dir.exists()) dir.mkdirs();
@@ -175,7 +208,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
             int n;
             while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
             fo.close(); in.close();
-            picked.add(dst);
+            synchronized (picked) { picked.add(dst); }
         } catch (Throwable t) {
             toast("读取分享文件失败：" + t.getMessage());
         }
@@ -703,11 +736,23 @@ public class IKShareActivity extends Activity implements IKShare.L {
             copyUri(data.getData());
         }
         refreshPick();
-        toast("已加入 " + picked.size() + " 个文件");
+        // 加入完成、真正拷完的提示由 copyUri 的队列在结束时给，这里不抢先报数量
     }
 
-    /** 选整个目录：递归列出文件再逐个拷进缓存 */
+    /** 选整个目录：递归列出文件再逐个拷进缓存（后台线程，别在主线程枚举几百个文件） */
     private void addFolder(Uri tree) {
+        toast("正在读目录…");
+        ioq.execute(() -> {
+            final int n = addFolderNow(tree);
+            runOnUiThread(() -> {
+                refreshPick();
+                toast(n <= 0 ? "这个目录里没读到文件" : "目录里取了 " + n + " 个文件");
+                if (n > 0 && lastTab != 0) showTab(0);
+            });
+        });
+    }
+
+    private int addFolderNow(Uri tree) {
         try {
             String docId = DocumentsContract.getTreeDocumentId(tree);
             Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
@@ -722,28 +767,40 @@ public class IKShareActivity extends Activity implements IKShare.L {
                     String mime = c.getString(2);
                     if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) continue;
                     Uri fileUri = DocumentsContract.buildDocumentUriUsingTree(tree, id);
-                    copyUri(fileUri);
+                    copyUriNow(fileUri);
                     n++;
                     if (n > 300) break;
                 }
                 c.close();
             }
-            refreshPick();
-            toast("目录里取了 " + n + " 个文件");
+            return n;
         } catch (Throwable t) {
-            toast("读目录失败：" + t.getMessage());
+            return 0;
         }
+    }
+
+    /** 分享缓存（cache/ikshare_out）只给发送用，超过 3 天的顺手清掉，别一直占地方 */
+    private void trimOldShareCache() {
+        try {
+            File dir = new File(getCacheDir(), "ikshare_out");
+            File[] fs = dir.listFiles();
+            if (fs == null) return;
+            long cut = System.currentTimeMillis() - 3L * 24 * 3600 * 1000;
+            for (File f : fs) if (f.isFile() && f.lastModified() < cut) f.delete();
+        } catch (Throwable ignored) {}
     }
 
     private void refreshPick() {
         if (pickTxt == null) return;
-        if (picked.isEmpty()) {
+        List<File> snap;
+        synchronized (picked) { snap = new ArrayList<>(picked); }
+        if (snap.isEmpty()) {
             pickTxt.setText("还没选文件。选完点下面「找设备」。");
         } else {
             long total = 0;
-            for (File f : picked) total += f.length();
-            pickTxt.setText("已选 " + picked.size() + " 个，共 " + RemoteFiles.human(total)
-                    + "（" + picked.get(0).getName() + (picked.size() > 1 ? " 等" : "") + "）");
+            for (File f : snap) total += f.length();
+            pickTxt.setText("已选 " + snap.size() + " 个，共 " + RemoteFiles.human(total)
+                    + "（" + snap.get(0).getName() + (snap.size() > 1 ? " 等" : "") + "）");
         }
     }
 
@@ -837,9 +894,13 @@ public class IKShareActivity extends Activity implements IKShare.L {
 
     private void startSend() {
         if (chosen == null) { toast("先选一台设备"); return; }
+        // v5.5.197：上一次点过「停止本次发送」后，cancel 标志一直是 true，
+        // 再点发送会立刻被判「已停止」、什么都不传。每批开始必须先复位。
+        eng.resetCancel();
         if (picked.isEmpty()) { toast("先选要发的东西"); return; }
         if ("-".equals(chosen.code)) { toast("对方没开接收，让他去接收页点「开始接收」"); return; }
-        final List<File> queue = new ArrayList<>(picked);
+        final List<File> queue;
+        synchronized (picked) { queue = new ArrayList<>(picked); }
         final IKShare.Peer target = chosen;
         progBar.setProgress(0);
         progTxt.setText("开始发给 " + target.name + "…");
@@ -897,8 +958,9 @@ public class IKShareActivity extends Activity implements IKShare.L {
                         + " 个 · 成功 " + okc + " 个" + (stopped ? " · 已停止" : ""));
                 if (etaTxt != null) etaTxt.setText((stopped ? "已停止" : "全部完成")
                         + " · 共 " + RemoteFiles.human(qTotal));
+                qTotal = 0;   // 这一批收尾，之后接收进度不会再往里写
                 eng.saveRecord(now() + " 发送给 " + target.name + " · 成功 " + okc + "/" + queue.size());
-                picked.clear();
+                synchronized (picked) { picked.clear(); }
                 refreshPick();
                 loadHistory();
                 if (!stopped) notifyDone("IK 快传 · 发送完成",
@@ -1366,24 +1428,42 @@ public class IKShareActivity extends Activity implements IKShare.L {
         eng.allowReceive = true;
         eng.newCode();
         eng.start(this);
-        recvSwitch.setText("停止接收");
-        codeTxt.setText(eng.code);
-        String url = eng.webUrl();
-        urlTxt.setText(url.isEmpty() ? "没有可用网络，先连个 WiFi" : url + "（点一下复制）");
-        qrImg.setImageBitmap(qr(url));
+        // 接收不属于「发送一批」，把发送侧的总进度行清掉，免得接收进度串到那一行
+        qTotal = 0;
+        if (etaTxt != null) { etaTxt.setText(""); etaTxt.setVisibility(View.GONE); }
+        if (recvPctBig != null) recvPctBig.setText("—");
+        if (recvProgBar != null) recvProgBar.setProgress(0);
+        restoreReceivingUi();
         refreshRecvList();
         refreshPending();
         loadHistory();
         toast("接收已开 · 配对码 " + eng.code);
     }
 
+    /** 按引擎真实状态把接收页画出来（开接收 / 从后台回来 / 重进页面都走这条） */
+    private void restoreReceivingUi() {
+        if (recvSwitch == null) return;
+        receiving = true;
+        recvSwitch.setText("停止接收");
+        codeTxt.setText(eng.code == null ? "------" : eng.code);
+        String url = eng.webUrl();
+        urlTxt.setText(url.isEmpty() ? "没有可用网络，先连个 WiFi" : url + "（点一下复制）");
+        qrImg.setImageBitmap(qr(url));
+    }
+
     private void stopReceive() {
         receiving = false;
         eng.allowReceive = false;
+        // v5.5.197：以前只把开关关掉，监听端口一直开着，界面上却写「端口也关了」。
+        // 现在真的停服务、真的关端口。
+        eng.stop();
         recvSwitch.setText("开始接收");
         codeTxt.setText("------");
         urlTxt.setText("已停止，端口也关了");
         qrImg.setImageBitmap(null);
+        if (recvPctBig != null) recvPctBig.setText("—");
+        if (recvProgBar != null) recvProgBar.setProgress(0);
+        if (recvProgTxt != null) recvProgTxt.setText("还没开始收");
     }
 
     private Bitmap qr(String content) {
@@ -1640,12 +1720,15 @@ public class IKShareActivity extends Activity implements IKShare.L {
     @Override protected void onDestroy() {
         super.onDestroy();
         try { p2p.release(); } catch (Throwable ignored) {}
+        try { ioq.shutdownNow(); } catch (Throwable ignored) {}
         if (!receiving) eng.stop();
     }
 
     private long totalBytes(List<File> fs) {
         long t = 0;
-        for (File f : fs) if (f != null) t += Math.max(0, f.length());
+        List<File> snap;
+        synchronized (fs) { snap = new ArrayList<>(fs); }
+        for (File f : snap) if (f != null) t += Math.max(0, f.length());
         return t;
     }
 

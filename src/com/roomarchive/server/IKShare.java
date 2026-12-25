@@ -83,6 +83,9 @@ public class IKShare {
     private volatile int lastLanes = 4;
 
     public void cancelSend() { sendCancel.set(true); }
+    /** v5.5.197：停止一次后这个标志以前没人清，下一次发送会立刻被判「已停止」，
+     *  表现就是点了发送什么都不动、只能杀进程。每批开始前必须复位。 */
+    public void resetCancel() { sendCancel.set(false); }
     public boolean cancelRequested() { return sendCancel.get(); }
     public int lastLanes() { return lastLanes; }
 
@@ -470,19 +473,23 @@ public class IKShare {
                 return;
             }
             if (pathOnly.equals("/list")) {
+                // v5.5.197：以前同一 WiFi 谁都能列出并下载接收箱里的文件，现在要配对码
+                if (!codeOK(query)) { send(out, 403, "text/plain; charset=utf-8", "bad code".getBytes("UTF-8")); return; }
                 StringBuilder sb = new StringBuilder("[");
                 List<File> fs = received();
                 for (int i = 0; i < fs.size(); i++) {
                     if (i > 0) sb.append(',');
                     File f = fs.get(i);
                     sb.append("{\"n\":\"").append(esc(f.getName())).append("\",\"s\":").append(f.length())
-                      .append(",\"u\":\"/d?f=").append(URLEncoder.encode(f.getName(), "UTF-8")).append("\"}");
+                      .append(",\"u\":\"/d?f=").append(URLEncoder.encode(f.getName(), "UTF-8"))
+                      .append("&code=").append(code).append("\"}");
                 }
                 sb.append(']');
                 send(out, 200, "application/json; charset=utf-8", sb.toString().getBytes("UTF-8"));
                 return;
             }
             if (pathOnly.equals("/d")) {
+                if (!codeOK(query)) { send(out, 403, "text/plain; charset=utf-8", "bad code".getBytes("UTF-8")); return; }
                 String name = param(query, "f");
                 // v5.5.196：以前 new File(inbox(), "../../databases/xx") 能读到 App 私有目录里的任意文件，
                 // 同一 WiFi 谁扫到端口都能拖。现在只允许 inbox 里的直接文件。
@@ -618,7 +625,11 @@ public class IKShare {
             }
             if (pathOnly.equals("/t") && method.equals("POST")) {
                 String c = param(query, "code");
+                // v5.5.197：以前只校验配对码，不校验「是否在接收」——点了停止接收，
+                // 别人照样能把文字塞进接收箱。
+                if (!allowReceive) { send(out, 403, "text/plain", "not receiving".getBytes("UTF-8")); return; }
                 if (!code.equals(c)) { send(out, 403, "text/plain", "bad code".getBytes("UTF-8")); return; }
+                if (len > 1024 * 1024) { send(out, 413, "text/plain", "too large".getBytes("UTF-8")); return; }
                 byte[] body = readBody(in, len);
                 String text = new String(body, "UTF-8");
                 File f = new File(inbox(), "文本_" + System.currentTimeMillis() + ".txt");
@@ -825,7 +836,7 @@ public class IKShare {
  + "x.setRequestHeader('Content-Type','text/plain;charset=utf-8');"
  + "x.onload=function(){$('tst').textContent=x.status==200?'已送达':'失败('+x.status+')'};"
  + "x.onerror=function(){$('tst').textContent='网络断了'};x.send(t)};"
- + "function load(){var x=new XMLHttpRequest();x.open('GET','/list');x.onload=function(){"
+ + "function load(){var x=new XMLHttpRequest();x.open('GET','/list?code='+encodeURIComponent(CODE));x.onload=function(){"
  + "try{var a=JSON.parse(x.responseText);if(!a.length){$('list').innerHTML='<div class=st>还没有文件</div>';return}"
  + "var h='';for(var i=0;i<a.length;i++){h+='<div class=row><a class=nm href=\"'+a[i].u+'\">'+a[i].n+'</a><span class=sz>'+human(a[i].s)+'</span></div>'}"
  + "$('list').innerHTML=h}catch(e){}};x.send()}"
@@ -906,6 +917,12 @@ public class IKShare {
             if (oldA != null) a = oldA;
         }
         return a;
+    }
+
+    /** v5.5.197：只读接口（列表 / 下载）也要配对码，码不对一律 403 */
+    private boolean codeOK(String query) {
+        String c = param(query, "code");
+        return allowReceive && c != null && code != null && code.equals(c);
     }
 
     /** 只允许 inbox 里的直接子文件，挡掉 ../ 之类的路径 */
