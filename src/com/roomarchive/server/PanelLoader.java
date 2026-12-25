@@ -60,6 +60,13 @@ public final class PanelLoader {
     private static volatile int lastProbe = -1;
     /** 本次打开后台的会话 token：由 Java 生成，注入页面闭包，桥方法必须带对才认。 */
     private static String token = "";
+    /**
+     * 5.5.181：token 绑定到具体那个 WebView（identityHashCode）。
+     * 以前 token 是全局一份，只校验「串对不对」——万一另一标签/另一份文档拿到同一个串，也能调桥。
+     * 现在除了串，还要「调用者就是这个 WebView」，跨标签直接 bad-token。
+     * 0 表示尚未绑定（stage 兜底自建 token 的路径），只比串，不比较宿主。
+     */
+    private static volatile int tokenOwner = 0;
 
     /** 只放行发布链路要用的三个域：页面被注入脚本也发不出去。 */
     private static final String CSP = "<meta http-equiv=\"Content-Security-Policy\" content=\""
@@ -178,11 +185,19 @@ public final class PanelLoader {
         byte[] b = new byte[16];
         new SecureRandom().nextBytes(b);
         token = hex(b);
+        tokenOwner = 0;
         clear();
         return token;
     }
 
-    public static boolean tokenOk(String tk) {
+    /** 5.5.181：把刚换的 token 绑到真正承载它的那个 WebView 上。 */
+    public static void bindOwner(android.webkit.WebView w) {
+        tokenOwner = w == null ? 0 : System.identityHashCode(w);
+    }
+
+    public static boolean tokenOk(String tk) { return tokenOk(tk, 0); }
+
+    public static boolean tokenOk(String tk, int owner) {
         String t = token;
         if (t == null || t.isEmpty() || tk == null || tk.isEmpty()) return false;
         // 5.5.176：改常量时间比较，别用 String.equals 在第一个不同字符就返回
@@ -193,7 +208,10 @@ public final class PanelLoader {
         for (int i = 0; i < n; i++) {
             d |= (i < x.length ? x[i] : 0) ^ (i < y.length ? y[i] : 0);
         }
-        return d == 0;
+        if (d != 0) return false;
+        // 5.5.181：串对了还得是「同一个 WebView」在调；未绑定(0)时只比串
+        int o = tokenOwner;
+        return o == 0 || owner == 0 || o == owner;
     }
 
     /**

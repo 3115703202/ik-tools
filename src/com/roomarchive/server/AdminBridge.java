@@ -60,6 +60,41 @@ public class AdminBridge {
      */
     private static volatile long sessionStart = 0;
     private static final int ABS_MULT = 3;
+
+    /**
+     * 5.5.181：会话时间一律走 elapsedRealtime（开机计时），不再用 currentTimeMillis。
+     * 以前全部用墙钟，用户在设置里把时间往前调就能把 12 分钟续成几小时、往后调就能让自己立刻过期；
+     * elapsedRealtime 只在重启后归零，而进程重启本来会话就没了。
+     */
+    private static long nowEl() {
+        try { return android.os.SystemClock.elapsedRealtime(); } catch (Throwable t) { return 0; }
+    }
+
+    /**
+     * 5.5.181：锁定时间（lockUntil）必须跨重启有效，所以还得存墙钟。
+     * 但墙钟可被用户改：改早=提前解锁，改晚=锁到天荒地老。
+     * 用「首次取到的墙钟 + 之后经过的开机时长」推算真实时间，偏差超过 2 分钟就判定时间被动过，
+     * 走推算值并留一条诊断，这样两种改法都不生效。
+     */
+    private static volatile long clockWallBase = 0;
+    private static volatile long clockElBase = 0;
+
+    static long wallNow() {
+        long w = System.currentTimeMillis();
+        long e = nowEl();
+        long bw = clockWallBase, be = clockElBase;
+        if (bw <= 0 || be <= 0 || e < be) {
+            clockWallBase = w;
+            clockElBase = e;
+            return w;
+        }
+        long expect = bw + (e - be);
+        if (Math.abs(w - expect) > 120000L) {
+            DiagLog.mark("本地工具", "clock-skew", "jump=" + (w - expect) / 1000 + "s");
+            return expect;
+        }
+        return w;
+    }
     /**
      * 5.5.172：剪贴板“可能还留着敏感内容”的标记。
      * Android 10+ 起，后台进程读写剪贴板会被系统直接拒掉——也就是“上锁时顺手清剪贴板”这一步
@@ -67,6 +102,10 @@ public class AdminBridge {
      * 复制过就置脏，清成功才置净；回前台发现脏且会话已不在，就补一刀。
      */
     private static volatile boolean clipDirty = false;
+    /** 5.5.181：本机是否支持剪贴板「敏感内容」标记（Android 13 起才有）。 */
+    private static volatile boolean clipSensitiveOk = true;
+    /** 5.5.181：审计写盘是否失败过（以前 commit 的返回值没人看，写失败等于悄悄丢记录）。 */
+    private static volatile boolean auditWriteFail = false;
 
     public AdminBridge(Context c, android.webkit.WebView view) {
         ctx = c.getApplicationContext();
@@ -243,7 +282,12 @@ public class AdminBridge {
 
     String lockState() {
         long until = readLockPair(ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE))[1];
-        long left = until - System.currentTimeMillis();
+        long left = until - wallNow();
+        // 5.5.181：lockUntil 是墙钟，用户把时间往后调几小时会算出「还剩几百分钟」。超过最长封禁一档就当异常。
+        if (left > 65L * 60000L) {
+            DiagLog.mark("本地工具", "lock-skew", "left=" + left / 1000 + "s");
+            return "0";
+        }
         return left > 0 ? String.valueOf((left + 999) / 1000) : "0";
     }
 
@@ -254,11 +298,12 @@ public class AdminBridge {
      */
     @JavascriptInterface
     public String call(String tk, String method, String argsJson) {
-        if (!PanelLoader.tokenOk(tk)) {
+        android.webkit.WebView w = wvRef == null ? null : wvRef.get();
+        // 5.5.181：token 不只比串，还要比「是不是这个 WebView 在调」，跨标签复用同一个串也会被拒
+        if (!PanelLoader.tokenOk(tk, w == null ? 0 : System.identityHashCode(w))) {
             DiagLog.mark("本地工具", "bridge-token", "reject");
             return "{" + q("t") + ":" + q("s") + "," + q("v") + ":" + q("bad-token") + "}";
         }
-        android.webkit.WebView w = wvRef == null ? null : wvRef.get();
         // 5.5.176：页面已经销毁还在调桥，说明调用方不是我们自己那页，直接拒（原来 w==null 时整段来源校验被跳过）
         if (w == null) {
             DiagLog.mark("本地工具", "bridge-caller", "no-webview");
@@ -395,11 +440,21 @@ public class AdminBridge {
     }
 
     static boolean clipDirty() { return clipDirty; }
-    static boolean sessionAlive() {
-        long now = System.currentTimeMillis();
-        if (!unlocked || now >= sessionUntil) return false;
-        return sessionStart <= 0 || now < sessionStart + sessionMsAbs();
+    /**
+     * 5.5.181：会话状态收敛成一个判定，sessionAlive / sessionExpired 都从它派生。
+     * 5.5.179 那次「按返回键不换回登录页」的回归，根因就是这两个布尔各写一套、谁改了另一边不知道。
+     */
+    static final int ST_NONE = 0, ST_ALIVE = 1, ST_EXPIRED = 2;
+
+    static int sessionState() {
+        long now = nowEl();
+        if (!unlocked) return sessionUntil > 0 ? ST_EXPIRED : ST_NONE;
+        if (now >= sessionUntil) return ST_EXPIRED;
+        if (sessionStart > 0 && now >= sessionStart + sessionMsAbs()) return ST_EXPIRED;
+        return ST_ALIVE;
     }
+
+    static boolean sessionAlive() { return sessionState() == ST_ALIVE; }
 
     private static long sessionMsAbs() {
         long len = PanelLoader.sessionMs(SESSION_MS);
@@ -450,9 +505,7 @@ public class AdminBridge {
 
     /** 会话是否还有效；过期就地锁掉。所有敏感接口都先过这一关。 */
     /** 5.5.171：会话“曾经建立过、现在已过期”——给前台巡检用，用来把还摆在屏上的数据页换掉。 */
-    static boolean sessionExpired() {
-        return sessionUntil > 0 && System.currentTimeMillis() > sessionUntil;
-    }
+    static boolean sessionExpired() { return sessionState() == ST_EXPIRED; }
 
     private boolean sessionOk() { return sessionOk(true); }
 
@@ -462,7 +515,7 @@ public class AdminBridge {
      */
     private boolean sessionOk(boolean touch) {
         if (!unlocked) return false;
-        long now = System.currentTimeMillis();
+        long now = nowEl();
         if (now > sessionUntil) {
             // 5.5.177：这里原来把 sessionUntil 清成 0，而前台巡检（barTick / onResume）判断“曾经有过会话、
             // 现在已经过期”靠的就是 sessionUntil>0 && 超时——一清就再也看不见，只剩页面自己下一次敲桥才发现。
@@ -531,13 +584,13 @@ public class AdminBridge {
     private boolean verify(String clean) {
         android.content.SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         long[] lk = readLockPair(sp);
-        if (lk[1] > System.currentTimeMillis()) return false;
+        if (lk[1] > wallNow() + 5000L) return false;
         final String v = clean == null ? "" : clean;
         boolean ok = matches(v);
         if (ok) {
             unlocked = true;
             // 5.5.176：记登录起点，绝对上限从这一刻算
-            sessionStart = System.currentTimeMillis();
+            sessionStart = nowEl();
             sessionUntil = sessionStart + sessionLen();
             android.content.SharedPreferences.Editor e = sp.edit();
             writeLockPair(e, 0, 0);
@@ -555,7 +608,7 @@ public class AdminBridge {
                 // 5.5.173：这里原来传 0，把累计失败数清掉了 —— 锁满 1 分钟回来计数又从 0 开始，
                 // 于是永远是“5 次锁 1 分钟”，10 次 5 分钟 / 15 次 15 分钟 / 30 次 1 小时实际走不到。
                 // 改成保留 fail，让累犯继续往上升；只有登录成功、改密成功才清零。
-                writeLockPair(e, fail, System.currentTimeMillis() + lock);
+                writeLockPair(e, fail, wallNow() + lock);
                 audit("密码连错，锁定 " + (lock / 60000) + " 分钟");
             } else {
                 writeLockPair(e, fail, 0);
@@ -687,7 +740,7 @@ public class AdminBridge {
         try { jp = PanelLoader.probeJava(); } catch (Throwable ignored) {}
         b.append("环境探针：native=").append(probeWord(np)).append(" / java=").append(probeWord(jp)).append('\n');
 
-        long nowMs = System.currentTimeMillis();
+        long nowMs = nowEl();
         boolean ok = unlocked && nowMs < sessionUntil;
         long absCap = sessionStart > 0 ? sessionStart + sessionMsAbs() : 0;
         b.append("会话状态：").append(ok ? "未锁定，剩余 " + ((sessionUntil - nowMs) / 1000) + " 秒" : "已锁定");
@@ -712,7 +765,7 @@ public class AdminBridge {
         try {
             android.content.SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
             long[] lk = new long[]{sp.getInt("fail", 0), sp.getLong("lockUntil", 0)};
-            long left = lk[1] - System.currentTimeMillis();
+            long left = lk[1] - wallNow();
             b.append("登录封禁：累计错 ").append(lk[0]).append(" 次");
             b.append(left > 0 ? "，锁定中，还剩 " + ((left + 59999) / 60000) + " 分钟\n" : "，当前未锁定\n");
         } catch (Throwable ignored) {}
@@ -742,6 +795,10 @@ public class AdminBridge {
                     c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("audit", "[]")).length();
         } catch (Throwable ignored) {}
         b.append("审计条数：").append(auditN).append(" / 50\n");
+        b.append("审计写入：").append(auditWriteFail ? "上次写盘失败（可能磁盘满/无权限）" : "正常").append('\n');
+        b.append("剪贴板敏感标记：").append(clipSensitiveOk
+                ? "支持（系统预览不显示内容）"
+                : "不支持（Android 13 以下，历史里仍看得到，请手动清空）").append('\n');
         b.append("默认口令：").append(defPwd ? "仍是出厂口令（建议改掉）" : "已改过").append('\n');
         b.append("\n长按可全选复制，直接发给开发者。");
         return b.toString();
@@ -761,6 +818,8 @@ public class AdminBridge {
                     ex.putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true);
                     cd.getDescription().setExtras(ex);
                 } catch (Throwable ignored) {}
+            } else {
+                clipSensitiveOk = false;
             }
             cm.setPrimaryClip(cd);
             clipDirty = true;
@@ -783,7 +842,7 @@ public class AdminBridge {
     private String sessionLeft() {
         // 5.5.176：这里原来调 sessionOk() 会续期，等于页面挂着自己给自己续命；改成只看不续
         if (!sessionOk(false)) return "0";
-        long l = (sessionUntil - System.currentTimeMillis() + 999) / 1000;
+        long l = (sessionUntil - nowEl() + 999) / 1000;
         return String.valueOf(Math.max(0, l));
     }
 
@@ -792,7 +851,27 @@ public class AdminBridge {
         if (!sessionOk()) return "nosession";
         String a = auditLog();
         if (a == null || a.length() < 3 || "[]".equals(a)) return "empty";
-        return copy(a) ? "ok" : "fail";
+        if (!copy(a)) return "fail";
+        // 5.5.181：整份审计贴在剪贴板里没人管，一贴就是几天。90 秒后自动再清一刀
+        // （Android 13 以下没有敏感标记，这一步基本是唯一的兜底）。
+        scheduleClipWipe();
+        return "ok";
+    }
+
+    /** 5.5.181：延时清剪贴板；期间又复制过就由新的那次重置计时。 */
+    private static volatile long clipWipeAt = 0;
+
+    private void scheduleClipWipe() {
+        final long at = nowEl() + 90000L;
+        final Context c0 = ctx;
+        clipWipeAt = at;
+        try {
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                if (clipWipeAt != at) return;      // 期间又复制过，交给新的计时
+                if (!clipDirty) return;
+                try { wipeClipNow(c0); } catch (Throwable ignored) {}
+            }, 90000L);
+        } catch (Throwable ignored) {}
     }
 
     /** 最近 50 条后台操作，JSON 数组，倒序。 */
@@ -923,7 +1002,14 @@ public class AdminBridge {
             // 5.5.178：这里原来是 apply()（异步入盘），紧接着同步写 .ah 旁证——
             // 进程在两者之间被杀，就会出现“数组还是旧的、旁证已是新的”，下次自检误报“旁证不符”。
             // 50 条的 JSON 很小，改同步 commit 让顺序确定。
-            sp.edit().putString("audit", out.toString()).commit();
+            // 5.5.181：commit 的返回值以前没人看——磁盘满/无权限时这条记录等于没写，自检还显示「正常」。
+            boolean wrote = sp.edit().putString("audit", out.toString()).commit();
+            if (!wrote) {
+                auditWriteFail = true;
+                DiagLog.mark("本地工具", "audit-write", "commit-failed");
+            } else {
+                auditWriteFail = false;
+            }
             writeAuditStamp(out.length(), o.optString("h", ""));
         } catch (Throwable ignored) {}
     }
@@ -948,7 +1034,7 @@ public class AdminBridge {
         storePwd(ce, n);
         ce.apply();
         audit("修改后台密码");
-        sessionStart = System.currentTimeMillis();
+        sessionStart = nowEl();
         sessionUntil = sessionStart + sessionLen();
         // 5.5.169：说“立即生效”就得真生效——改完 400ms 自动作废会话并回登录页
         try {
@@ -1017,6 +1103,10 @@ public class AdminBridge {
                     ex.putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true);
                     cd.getDescription().setExtras(ex);
                 } catch (Throwable ignored) {}
+            } else {
+                // 5.5.181：13 以下没有这个标记，系统剪贴板历史和预览会照常显示内容。
+                // 不能拦着用户复制，但要让自检能说清「这台机器清不干净」，别再让人以为已经安全了。
+                clipSensitiveOk = false;
             }
             cm.setPrimaryClip(cd);
             clipDirty = true;

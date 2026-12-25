@@ -405,6 +405,8 @@ public class BrowserActivity extends BaseActivity {
             s.setJavaScriptCanOpenWindowsAutomatically(false);
             // 5.5.161：别的 App 用悬浮窗盖住页面骗点击（改密码/发公告都是真写操作）时一律不响应
             wv.setFilterTouchesWhenObscured(true);
+            // 5.5.181：token 与这个 WebView 绑定，页面还没开始加载就先绑好
+            PanelLoader.bindOwner(wv);
             wv.addJavascriptInterface(new AdminBridge(this, wv), "AdminBridge");
         } else {
             // 只记录页面里出现过的文件直链，不接触文件和本地数据
@@ -672,7 +674,9 @@ public class BrowserActivity extends BaseActivity {
         int idx = tabs.indexOf(dead);
         if (idx < 0) return;
         if (url != null && url.startsWith(PanelLoader.BASE_URL)) {
-            // 本地工具页没有真实资源，恢复只能重新解密
+            // 本地工具页没有真实资源，恢复只能重新解密；5.5.181：崩溃恢复必须回到登录页，
+            // 不能带着崩溃前的会话直接重开（以前只 openAdminTab，sessionAlive 时才会作废，边界上会留一个活会话）
+            AdminBridge.invalidate(this, "后台页渲染进程崩溃，会话作废");
             try { pageContainer.removeView(dead); } catch (Throwable ignored) {}
             try { dead.destroy(); } catch (Throwable ignored) {}
             if (idx < tabs.size()) tabs.remove(idx);
@@ -948,6 +952,7 @@ public class BrowserActivity extends BaseActivity {
             if (old != null && "admin".equals(old.getTag())) {
                 try { old.stopLoading(); } catch (Throwable ignored) {}
                 try { old.clearHistory(); } catch (Throwable ignored) {}
+                PanelLoader.bindOwner(old);
                 try {
                     old.loadDataWithBaseURL(PanelLoader.BASE_URL, html, "text/html", "UTF-8", null);
                 } catch (Throwable ignored) {}
