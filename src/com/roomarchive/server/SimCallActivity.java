@@ -282,10 +282,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         accountState.setTextColor(Tools.subTextColor(this));
         accountState.setPadding(0, dp(2), 0, dp(2));
         accountState.setOnClickListener(v -> openSystemPhoneAccounts());
+        // v5.5.194：长按直接出「一键诊断」，不用再进菜单找
         accountState.setOnLongClickListener(v -> {
-            String why = SimCallConnectionService.lastError;
-            if (why != null && !why.isEmpty()) showRegError("通话账号注册详情", why);
-            else toast("当前没有错误信息");
+            runSelfCheck();
             return true;
         });
         setupLayer.addView(accountState);
@@ -1497,27 +1496,35 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                         && SimCallConnectionService.startIncoming(this, name, number)
                         && !SimCallConnectionService.wasUiShown()) {
                     reportPop("已交给系统来电界面响铃 · 各机型样式不同，切后台有系统「返回通话」");
+                    SimCallDiag.set("系统来电界面", "OK", "已交给系统 Telecom 响铃");
                     if (accountState != null) {
                         accountState.setTextColor(0xFF38BDF8);
                         accountState.setText("● 这通已交给系统电话界面 · 来电页由系统绘制");
                     }
-                    // 2.6 秒后确认 Telecom 真受理了：受理会回调 onCreateIncomingConnection。
-                    // 有些 ROM 收下电话却什么都不画，这种就退回系统样式通知兜底。
+                    // v5.5.194：等到 5 秒（原 2.6 秒），给慢 ROM 画界面留足时间；
+                    // 5 秒还没建出 Connection 就转系统通话样式通知，并把原因码记下来。
                     ui.postDelayed(() -> {
-                        if (SimCallConnectionService.connectionCreated) return;
+                        if (SimCallConnectionService.connectionCreated) {
+                            SimCallDiag.set("系统来电界面", "OK", "已受理并建出 Connection（系统页面绘制中）");
+                            return;
+                        }
                         String ne2 = SimCallNotifier.show(this, name, number);
                         if (ne2.isEmpty()) {
-                            reportPop("系统没画来电页 · 已改用系统通话样式通知兜底");
+                            SimCallDiag.set("系统通知", "E-CH3", "5 秒内系统没画来电页，已转系统通话样式通知");
+                            reportPop("系统 5 秒没画来电页 · 已改用系统通话样式通知兜底");
                         } else {
+                            SimCallDiag.set("IK 全屏（本机）", "E-CH3", "系统没受理且通知发不出：" + ne2);
                             reportPop("系统没受理（" + ne2 + "）· 已退回 IK 全屏界面");
                             placeLocalIncoming(name, number);
                         }
-                    }, 2600);
+                    }, 5000);
                     return;
                 }
                 sysWhy = SimCallConnectionService.lastError;
+                SimCallDiag.note("系统来电界面 [E-CH1] " + (sysWhy == null || sysWhy.isEmpty() ? "系统未返回原因" : sysWhy));
             } catch (Throwable t) {
                 sysWhy = t.getClass().getSimpleName();
+                SimCallDiag.note("系统来电界面 [E-CH2] 抛异常 " + sysWhy);
             }
         }
 
@@ -1527,9 +1534,12 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             if (ne.isEmpty()) {
                 reportPop("已发系统通话样式通知 · 锁屏整屏 / 亮屏横幅，点接听才进通话页"
                         + (sysWhy == null || sysWhy.isEmpty() ? "" : "（系统来电界面：" + sysWhy + "）"));
+                SimCallDiag.set("系统通知", "OK", "系统来电界面用不了，已发通话样式通知"
+                        + (sysWhy == null || sysWhy.isEmpty() ? "" : "：" + sysWhy));
                 return;
             }
             reportPop("系统样式发不出去（" + ne + "）· 已退回 IK 全屏界面");
+            SimCallDiag.note("系统通知 [E-CH4] 发不出：" + ne);
         }
 
         // v5.5.128：页面不在前台时，先走全屏悬浮层。
@@ -1537,14 +1547,18 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         // 也不看系统电话的脸色——游龙这类 App 能在各家 ROM 上稳定弹出来就是走的这条。
         if (!VISIBLE || SimCallOverlay.isShowing()) {
             if (!SimCallOverlay.isShowing()) {
+                // 先把通道记下来再铺层，悬浮层上的角标才不会显示上一通的信息
+                SimCallDiag.set("IK 全屏（悬浮层）", "OK", "页面不在前台，用悬浮层弹出");
                 String err = SimCallOverlay.show(this, name, number);
                 if (err.isEmpty()) {
                     reportPop("全屏悬浮层已铺上 · 不受后台启动限制");
                     return;
                 }
                 reportPop(err + " · 已退回系统通知通道");
+                SimCallDiag.note("悬浮层 [E-CH5] " + err);
             } else {
                 reportPop("全屏悬浮层正在响铃");
+                SimCallDiag.set("IK 全屏（悬浮层）", "OK", "悬浮层已在响铃，本次复用");
                 return;
             }
         }
@@ -1568,8 +1582,13 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         if (sys) {
             reportPop("已进系统通话通道 · 界面由 IK 全屏显示");
             accountState.setText("● 这通电话已走系统通话（通话记录 / 勿扰 / 通话音量生效）· 界面由 IK 显示");
+            SimCallDiag.set("IK 全屏（自管）", "OK", "电话进了系统自管通道，界面归 IK");
         } else if (systemMode) {
             reportPop("系统通道未收（已用本机全屏界面）" + (why == null || why.isEmpty() ? "" : " · " + why));
+            SimCallDiag.set("IK 全屏（本机）", "E-CH6", "系统自管通道也没收："
+                    + (why == null || why.isEmpty() ? "无原因" : why));
+        } else {
+            SimCallDiag.set("IK 全屏（本机）", "OK", "系统通话接管已关，只在本机模拟");
         }
     }
 
@@ -1588,6 +1607,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         callName.setText(name);
         callNumber.setText(groupNumber(number));
         avatar.setText(name.substring(0, 1));
+        updateChannelBadge();
         String savedAvatar = sp.getString("avatar", null);
         showIncoming();
         if (demoMode) {
@@ -2155,12 +2175,17 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         try {
             if (Build.VERSION.SDK_INT >= 23
                     && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                SimCallDiag.note("录音 [E-R1] 没有麦克风权限");
                 requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 77);
-                toast("给一下麦克风权限，再点一次录音");
+                toast("录音失败 E-R1：没给麦克风权限。给一下再点录音");
                 return;
             }
             File dir = new File(getFilesDir(), "simcall");
-            if (!dir.exists()) dir.mkdirs();
+            if (!dir.exists() && !dir.mkdirs()) {
+                SimCallDiag.note("录音 [E-R3] 存储目录建不出来");
+                toast("录音失败 E-R3：App 私有目录写不了，清一下空间再试");
+                return;
+            }
             recPath = new File(dir, "rec-" + new SimpleDateFormat("MMdd-HHmmss", Locale.US).format(new Date()) + ".m4a").getAbsolutePath();
             recorder = new android.media.MediaRecorder();
             recorder.setAudioSource(android.media.MediaRecorder.AudioSource.MIC);
@@ -2182,8 +2207,32 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             recordOn = false;
             recAt = 0;
             recordBtn.setText("录音");
-            toast("录音启动失败：" + t.getMessage());
+            String c = recErrCode(t);
+            SimCallDiag.note("录音 [" + c + "] " + t.getClass().getSimpleName()
+                    + (t.getMessage() == null ? "" : "：" + t.getMessage()));
+            toast("录音失败 " + c + "：" + recErrText(c));
         }
+    }
+
+    /** 录音失败分码：权限 / 被占用 / 存储 / 其它，一句 toast 分不清是哪层 */
+    private static String recErrCode(Throwable t) {
+        String cls = t.getClass().getSimpleName();
+        String msg = t.getMessage() == null ? "" : t.getMessage().toLowerCase(Locale.US);
+        if (t instanceof SecurityException || msg.contains("permission")) return "E-R1";
+        if (msg.contains("start failed") || msg.contains("stop failed")
+                || msg.contains("already in use") || msg.contains("in use")
+                || cls.equals("IllegalStateException")) return "E-R2";
+        if (msg.contains("no such file") || msg.contains("not writable")
+                || msg.contains("read-only") || msg.contains("enospc")
+                || msg.contains("prepare failed")) return "E-R3";
+        return "E-R4";
+    }
+
+    private static String recErrText(String c) {
+        if ("E-R1".equals(c)) return "没有麦克风权限，去系统设置给 IK 开「麦克风」";
+        if ("E-R2".equals(c)) return "麦克风被别的应用占着（通话/录音/语音助手），关掉它再试";
+        if ("E-R3".equals(c)) return "存储写不了，清一点空间再试";
+        return "系统拒绝了录音设备，部分 ROM 通话中不允许第三方录音";
     }
 
     private void stopRec(boolean tip) {
@@ -2863,7 +2912,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     /** 账号 / 自检 / 清理残留，全收在一个入口，别让用户到处找 */
     private void showAccountMenu() {
         String[] items = {"来电弹出权限（锁屏 / 后台必弹）", "弹出诊断（为什么没弹）",
-                "3 秒后弹一次（回桌面看效果）", "自检（逐项体检）", "清理残留的模拟通话",
+                "3 秒后弹一次（回桌面看效果）", "一键诊断（整段可复制）", "清理残留的模拟通话",
                 "注册 / 修正通话账号", "打开系统「通话账号」页"};
         new AlertDialog.Builder(this)
                 .setTitle("模拟通话")
@@ -2928,7 +2977,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         sb.append("　系统通话通道：")
                 .append(SimCallConnectionService.canUseSystemCall(this)
                         ? "走通话提供方账号，系统电话界面亲自响铃"
-                        : (systemMode ? "走自管账号（进系统通话记录，界面按下面的来电界面设置）" : "已关闭，只在本机模拟"))
+                        : (systemMode ? "走自管账号（系统侧是否记通话记录由 ROM 决定，界面按下面的设置）" : "已关闭，只在本机模拟"))
                 .append('\n');
         try {
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
@@ -2982,6 +3031,18 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         String lastPop = popResult();
         sb.append("　上次弹出：").append(lastPop.isEmpty() ? "无记录" : lastPop).append('\n');
 
+        // v5.5.194：把「这通到底走了哪一档」摆进来，配合角标和通道历史
+        sb.append(SimCallDiag.dump());
+        sb.append("【12 录音】");
+        sb.append(permLineText(Manifest.permission.RECORD_AUDIO));
+        try {
+            File last = sp.getString("last_rec", null) == null ? null : new File(sp.getString("last_rec", ""));
+            sb.append("　上一段录音：").append(last == null || !last.exists()
+                    ? "没有" : RemoteFiles.human(last.length())).append('\n');
+        } catch (Throwable ignored) {
+            sb.append("　上一段录音：读不到\n");
+        }
+
         sb.append("\n建议：");
         if (Build.VERSION.SDK_INT < 26) sb.append("系统太老，模拟来电只能用应用内自绘界面。");
         else if (SimCallConnectionService.canUseSystemCall(this))
@@ -2991,14 +3052,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
         final String report = sb.toString();
         AlertDialog d = new AlertDialog.Builder(this)
-                .setTitle("模拟来电自检")
+                .setTitle("模拟来电 · 一键诊断")
                 .setMessage(report)
                 .setPositiveButton("知道了", null)
-                .setNeutralButton("复制报告", (dd, w) -> {
+                .setNeutralButton("复制整段", (dd, w) -> {
                     try {
                         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik_simcall_check", report));
-                        toast("已复制");
+                        toast("已复制 " + report.length() + " 字，直接发我");
                     } catch (Throwable ignored) {}
                 })
                 .create();
@@ -3017,6 +3078,17 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             return "　" + perm.substring(perm.lastIndexOf('.') + 1) + "：" + (g ? "已给" : "未给");
         } catch (Throwable t) {
             return "　" + perm + "：读取失败";
+        }
+    }
+
+    /** 同一行里用的短版：麦克风：已给 */
+    private String permLineText(String perm) {
+        try {
+            if (Build.VERSION.SDK_INT < 23) return "麦克风：安装即授予";
+            boolean g = checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED;
+            return "麦克风：" + (g ? "已给" : "未给（录音会报 E-R1）");
+        } catch (Throwable t) {
+            return "麦克风：读取失败";
         }
     }
 
@@ -3101,12 +3173,22 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         avatar.setText(name.substring(0, 1));
         callNumber.setVisibility(View.VISIBLE);
         if (localBadge != null) {
-            String sc = sceneLabel();
-            localBadge.setText(sc + (secondScene ? " · 第二次来电" : " · 演练"));
-            localBadge.setVisibility(View.VISIBLE);
+            updateChannelBadge();
         }
         connected = false;
         showIncoming();
+    }
+
+    /** 来电页左上那枚角标：先说走的哪一档，再说场景 */
+    private void updateChannelBadge() {
+        if (localBadge == null) return;
+        String ch = SimCallDiag.channel;
+        String head = (ch == null || ch.isEmpty()) ? "通道未记录" : ch;
+        localBadge.setText(head + " · " + sceneLabel() + (secondScene ? " · 第二次来电" : " · 演练"));
+        boolean inSys = SimCallDiag.inSystem();
+        localBadge.setTextColor(inSys ? 0xFF34D399 : 0xFFFFD166);
+        localBadge.setBackground(Tools.tintPill(this, inSys ? 0xFF34D399 : 0xFFFFD166, 9));
+        localBadge.setVisibility(View.VISIBLE);
     }
 
     /** 来电界面那一行的文案与可用状态 */

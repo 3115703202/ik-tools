@@ -191,7 +191,8 @@ public final class SimCallOverlay {
         root.addView(col, clp);
 
         TextView tag = new TextView(ctx);
-        tag.setText("模拟来电 · IK");
+        // v5.5.194：角标带上本通走的通道，别让人以为这一定进了系统通话
+        tag.setText("模拟来电 · IK · " + SimCallDiag.label());
         tag.setTextSize(11.5f);
         tag.setTextColor(0xFF7FE3C8);
         tag.setLetterSpacing(0.14f);
