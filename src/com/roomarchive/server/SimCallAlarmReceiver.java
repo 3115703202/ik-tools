@@ -78,7 +78,7 @@ public class SimCallAlarmReceiver extends BroadcastReceiver {
             // v5.5.199：默认不再指望系统画界面（MIUI/HyperOS 不给第三方通话账号画，
             // 且不回报失败，旧的「等 5 秒再发通知」在小米上必然空屏）。
             // 现在只有用户主动选了「先交给系统」才走系统通道，并且 1.8 秒没画面就铺 IK 悬浮层。
-            boolean handToSystem = "system".equals(sp.getString("ui_mode", "ik"));
+            boolean handToSystem = !"overlay".equals(sp.getString("ui_mode", "system"));
             final String fn2 = name, fnum2 = number;
             if (handToSystem) {
                 boolean accepted = false;
