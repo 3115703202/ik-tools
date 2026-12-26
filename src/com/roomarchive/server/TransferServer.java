@@ -86,11 +86,11 @@ public class TransferServer {
                 last = be;
             }
         }
-        if (ss == null) throw last != null ? last : new IOException("端口被占用");
+        if (ss == null) throw last != null ? last : new IOException(I18n.t("端口被占用"));
         server = ss;
         running = true;
         thread = new Thread(() -> {
-            log("服务已启动，端口 " + boundPort + (pin.isEmpty() ? "" : "（已开启 PIN 保护）"));
+            log(I18n.t("服务已启动，端口 ") + boundPort + (pin.isEmpty() ? "" : I18n.t("（已开启 PIN 保护）")));
             while (running) {
                 try {
                     Socket s = server.accept();
@@ -98,7 +98,7 @@ public class TransferServer {
                     listener.onClients(clients.size());
                     new Thread(() -> handle(s)).start();
                 } catch (Throwable t) {
-                    if (running) log("accept 异常：" + t.getMessage());
+                    if (running) log(I18n.t("accept 异常：") + t.getMessage());
                 }
             }
         }, "ik-transfer");
@@ -110,7 +110,7 @@ public class TransferServer {
         try { if (server != null) server.close(); } catch (Throwable ignored) {}
         server = null;
         clients.clear();
-        log("服务已停止");
+        log(I18n.t("服务已停止"));
     }
 
     private void handle(Socket s) {
@@ -155,7 +155,7 @@ public class TransferServer {
                 } else if (path.equals("/")) {
                     respond(s.getOutputStream(), 200, "text/html; charset=utf-8", loginPage(), false);
                 } else {
-                    respond(s.getOutputStream(), 403, "text/plain; charset=utf-8", "需要 PIN", false);
+                    respond(s.getOutputStream(), 403, "text/plain; charset=utf-8", I18n.t("需要 PIN"), false);
                 }
                 return;
             }
@@ -182,7 +182,7 @@ public class TransferServer {
                     if (name.isEmpty()) { redirect(raw, "/?pin=" + enc(pin)); return; }
                     File f = new File(dir, name);
                     boolean ok = f.mkdirs();
-                    log(ok ? "新建文件夹 " + name : "新建失败 " + name);
+                    log(ok ? I18n.t("新建文件夹 ") + name : I18n.t("新建失败 ") + name);
                     redirect(raw, "/?pin=" + enc(pin));
                 } else if (path.equals("/rename")) {
                     String from = sanitize(params.get("from"));
@@ -195,7 +195,7 @@ public class TransferServer {
                             ok = !dst.exists() && src.renameTo(dst);
                         }
                     }
-                    log(ok ? "重命名 " + from + " → " + to : "重命名失败 " + from);
+                    log(ok ? I18n.t("重命名 ") + from + " → " + to : I18n.t("重命名失败 ") + from);
                     redirect(raw, "/?pin=" + enc(pin));
                 } else if (path.equals("/del")) {
                     String names = params.get("names");
@@ -207,7 +207,7 @@ public class TransferServer {
                             if (f != null && f.exists() && f.delete()) n++;
                         }
                     }
-                    log("删除 " + n + " 个文件");
+                    log(I18n.t("删除 ") + n + I18n.t(" 个文件"));
                     redirect(raw, "/?pin=" + enc(pin));
                 } else {
                     respond(raw, 404, "text/plain; charset=utf-8", "404", false);
@@ -220,7 +220,7 @@ public class TransferServer {
             String m = t.getMessage() == null ? "" : t.getMessage();
             if (!(m.contains("Broken pipe") || m.contains("Connection reset")
                     || m.contains("Socket closed") || m.contains("EPIPE") || m.contains("Connection closed"))) {
-                log("请求失败：" + m);
+                log(I18n.t("请求失败：") + m);
             }
         } finally {
             try { s.close(); } catch (Throwable ignored) {}
@@ -259,7 +259,7 @@ public class TransferServer {
             respond(out, 200, "text/html; charset=utf-8",
                     "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>"
                             + "<body style='background:#0b1220;color:#e8f0ff;font-family:system-ui;text-align:center;padding-top:60px'>"
-                            + "<h3>PIN 不正确</h3><a style='color:#60a5fa' href='/'>重试</a>", false);
+                            + I18n.t("<h3>PIN 不正确</h3><a style='color:#60a5fa' href='/'>重试</a>"), false);
         }
     }
 
@@ -270,15 +270,15 @@ public class TransferServer {
 
     private String loginPage() {
         return "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>"
-                + "<title>IK工具箱 · 访问验证</title><body style='margin:0;background:#0b1220;color:#e8f0ff;"
+                + I18n.t("<title>IK工具箱 · 访问验证</title><body style='margin:0;background:#0b1220;color:#e8f0ff;")
                 + "font-family:system-ui;text-align:center;padding-top:70px'>"
-                + "<div style='font-size:18px;font-weight:700'>需要输入 PIN</div>"
-                + "<div style='color:#8aa0b8;font-size:12px;margin:8px 0 20px'>PIN 显示在手机端局域网传输页</div>"
+                + I18n.t("<div style='font-size:18px;font-weight:700'>需要输入 PIN</div>")
+                + I18n.t("<div style='color:#8aa0b8;font-size:12px;margin:8px 0 20px'>PIN 显示在手机端局域网传输页</div>")
                 + "<form method=post action=/login>"
-                + "<input name=pin inputmode=numeric maxlength=4 placeholder='4 位数字' style='padding:12px 16px;border-radius:12px;"
+                + I18n.t("<input name=pin inputmode=numeric maxlength=4 placeholder='4 位数字' style='padding:12px 16px;border-radius:12px;")
                 + "border:1px solid #24344d;background:#111c2d;color:#fff;font-size:18px;letter-spacing:8px;width:160px;text-align:center'>"
                 + "<div><button style='margin-top:16px;padding:10px 26px;border:0;border-radius:12px;"
-                + "background:#2563eb;color:#fff;font-size:14px'>进入</button></div></form>";
+                + I18n.t("background:#2563eb;color:#fff;font-size:14px'>进入</button></div></form>");
     }
 
     private String readLine(InputStream in) throws IOException {
@@ -338,7 +338,7 @@ public class TransferServer {
         StringBuilder rows = new StringBuilder();
         for (File f : folders) {
             rows.append("<div class=row><span class=ck></span><b>📁 ").append(esc(f.getName()))
-                    .append("</b><span class=meta>文件夹</span></div>");
+                    .append(I18n.t("</b><span class=meta>文件夹</span></div>"));
         }
         for (File f : files) {
             rows.append("<label class=row><input type=checkbox class=pick value='").append(enc(f.getName()))
@@ -347,13 +347,13 @@ public class TransferServer {
                     .append(size(f.length())).append(" · ")
                     .append(new SimpleDateFormat("MM-dd HH:mm", Locale.US).format(new Date(f.lastModified())))
                     .append("</span></a><span class=ops>"
-                            + "<a href='#' onclick=\"ren('" + escJs(f.getName()) + "');return false\">改</a>"
-                            + "<a href='#' onclick=\"del1('" + escJs(f.getName()) + "');return false\">删</a>"
+                            + "<a href='#' onclick=\"ren('" + escJs(f.getName()) + I18n.t("');return false\">改</a>")
+                            + "<a href='#' onclick=\"del1('" + escJs(f.getName()) + I18n.t("');return false\">删</a>")
                             + "</span></label>");
         }
-        if (files.isEmpty() && folders.isEmpty()) rows.append("<p class=empty>这里还没有文件</p>");
+        if (files.isEmpty() && folders.isEmpty()) rows.append(I18n.t("<p class=empty>这里还没有文件</p>"));
         String html = "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>"
-                + "<title>IK工具箱 · 局域网传输</title><style>"
+                + I18n.t("<title>IK工具箱 · 局域网传输</title><style>")
                 + "*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e8f0ff;font-family:system-ui,-apple-system,sans-serif}"
                 + ".top{padding:20px 16px 6px}.h1{font-size:20px;font-weight:700}"
                 + ".sub{color:#8aa0b8;font-size:12px;margin-top:6px}"
@@ -375,40 +375,40 @@ public class TransferServer {
                 + ".empty{color:#7f95ad;text-align:center;padding:30px}"
                 + ".foot{color:#5c7089;font-size:11px;text-align:center;padding:0 14px 30px}"
                 + "</style>"
-                + "<div class=top><div class=h1>IK工具箱 · 局域网传输</div>"
-                + "<div class=sub>同一 Wi-Fi · " + files.size() + " 个文件 · 共 " + size(total)
-                + (pin.isEmpty() ? "" : " · PIN 已开启") + "</div></div>"
-                + "<div class=up id=drop><div style='font-size:13px;color:#9fb6cf'>把文件拖到这里，或</div>"
-                + "<label class=btn for=file>选择文件上传</label>"
+                + I18n.t("<div class=top><div class=h1>IK工具箱 · 局域网传输</div>")
+                + I18n.t("<div class=sub>同一 Wi-Fi · ") + files.size() + I18n.t(" 个文件 · 共 ") + size(total)
+                + (pin.isEmpty() ? "" : I18n.t(" · PIN 已开启")) + "</div></div>"
+                + I18n.t("<div class=up id=drop><div style='font-size:13px;color:#9fb6cf'>把文件拖到这里，或</div>")
+                + I18n.t("<label class=btn for=file>选择文件上传</label>")
                 + "<input id=file type=file multiple>"
-                + "<div style='margin-top:8px'><button class=btn ghost onclick=\"mkdir()\">新建文件夹</button>"
-                + "<button class=btn ghost onclick=\"zipSel()\">打包下载</button>"
-                + "<button class=btn ghost onclick=\"delSel()\">删除所选</button></div></div>"
+                + I18n.t("<div style='margin-top:8px'><button class=btn ghost onclick=\"mkdir()\">新建文件夹</button>")
+                + I18n.t("<button class=btn ghost onclick=\"zipSel()\">打包下载</button>")
+                + I18n.t("<button class=btn ghost onclick=\"delSel()\">删除所选</button></div></div>")
                 + "<div class=bar id=bar><i id=barIn></i></div>"
-                + "<form class=tools onsubmit='return false'><input id=q placeholder='搜索文件名' value='"
+                + I18n.t("<form class=tools onsubmit='return false'><input id=q placeholder='搜索文件名' value='")
                 + esc(keyword == null ? "" : keyword) + "'>"
-                + "<button onclick=\"location='/?pin=" + p + "&q='+encodeURIComponent(document.getElementById('q').value)\">查找</button>"
-                + "<button onclick=\"location='/?pin=" + p + "&sort=size'\">按大小</button></form>"
+                + "<button onclick=\"location='/?pin=" + p + I18n.t("&q='+encodeURIComponent(document.getElementById('q').value)\">查找</button>")
+                + "<button onclick=\"location='/?pin=" + p + I18n.t("&sort=size'\">按大小</button></form>")
                 + "<div class=list id=list>" + rows + "</div>"
-                + "<div class=foot>传输走本地直连，不经过云端；离开此页面即断开</div>"
+                + I18n.t("<div class=foot>传输走本地直连，不经过云端；离开此页面即断开</div>")
                 + "<script>var PIN='" + escJs(pin) + "';"
                 + "function q(n){return '/?pin='+encodeURIComponent(PIN)+'&name='+encodeURIComponent(n)}"
                 + "function up(fs){if(!fs.length)return;var fd=new FormData();for(var i=0;i<fs.length;i++)fd.append('files',fs[i]);"
                 + "var x=new XMLHttpRequest();x.open('POST','/upload?pin='+encodeURIComponent(PIN));"
                 + "var bar=document.getElementById('bar'),bi=document.getElementById('barIn');bar.style.display='block';"
                 + "x.upload.onprogress=function(e){if(e.lengthComputable)bi.style.width=(e.loaded/e.total*100)+'%'};"
-                + "x.onload=function(){location.reload()};x.onerror=function(){alert('上传失败，请重试');bar.style.display='none'};x.send(fd)}"
+                + I18n.t("x.onload=function(){location.reload()};x.onerror=function(){alert('上传失败，请重试');bar.style.display='none'};x.send(fd)}")
                 + "document.getElementById('file').onchange=function(){up(this.files)};"
                 + "var d=document.getElementById('drop');['dragenter','dragover'].forEach(function(t){d.addEventListener(t,function(e){e.preventDefault();d.classList.add('drag')})});"
                 + "['dragleave','drop'].forEach(function(t){d.addEventListener(t,function(e){e.preventDefault();d.classList.remove('drag')})});"
                 + "d.addEventListener('drop',function(e){up(e.dataTransfer.files)});"
                 + "function sel(){var a=document.querySelectorAll('.pick:checked'),r=[];for(var i=0;i<a.length;i++)r.push(a[i].value);return r}"
-                + "function zipSel(){var r=sel();if(!r.length){alert('先勾选文件');return}location='/zip?pin='+encodeURIComponent(PIN)+'&names='+encodeURIComponent(r.join(','))}"
-                + "function delSel(){var r=sel();if(!r.length){alert('先勾选文件');return}if(!confirm('删除 '+r.length+' 个文件？'))return;"
+                + I18n.t("function zipSel(){var r=sel();if(!r.length){alert('先勾选文件');return}location='/zip?pin='+encodeURIComponent(PIN)+'&names='+encodeURIComponent(r.join(','))}")
+                + I18n.t("function delSel(){var r=sel();if(!r.length){alert('先勾选文件');return}if(!confirm('删除 '+r.length+' 个文件？'))return;")
                 + "post('/del?pin='+encodeURIComponent(PIN),'names='+encodeURIComponent(r.join(',')))}"
-                + "function del1(n){if(!confirm('删除 '+n+'？'))return;post('/del?pin='+encodeURIComponent(PIN),'name='+encodeURIComponent(n))}"
-                + "function ren(n){var t=prompt('新文件名',n);if(!t||t===n)return;post('/rename?pin='+encodeURIComponent(PIN),'from='+encodeURIComponent(n)+'&to='+encodeURIComponent(t))}"
-                + "function mkdir(){var t=prompt('文件夹名');if(!t)return;post('/mkdir?pin='+encodeURIComponent(PIN),'name='+encodeURIComponent(t))}"
+                + I18n.t("function del1(n){if(!confirm('删除 '+n+'？'))return;post('/del?pin='+encodeURIComponent(PIN),'name='+encodeURIComponent(n))}")
+                + I18n.t("function ren(n){var t=prompt('新文件名',n);if(!t||t===n)return;post('/rename?pin='+encodeURIComponent(PIN),'from='+encodeURIComponent(n)+'&to='+encodeURIComponent(t))}")
+                + I18n.t("function mkdir(){var t=prompt('文件夹名');if(!t)return;post('/mkdir?pin='+encodeURIComponent(PIN),'name='+encodeURIComponent(t))}")
                 + "function post(u,b){var x=new XMLHttpRequest();x.open('POST',u);x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');"
                 + "x.onload=function(){location.reload()};x.send(b)}"
                 + "</script>";
@@ -489,7 +489,7 @@ public class TransferServer {
                 count++;
             }
         }
-        if (count == 0) { tmp.delete(); respond(out, 404, "text/plain", "文件不存在", false); return; }
+        if (count == 0) { tmp.delete(); respond(out, 404, "text/plain", I18n.t("文件不存在"), false); return; }
         String head = "HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nAccept-Ranges: none\r\n"
                 + "Content-Length: " + tmp.length() + "\r\nContent-Disposition: attachment; filename=\"IKfiles_"
                 + new SimpleDateFormat("MMddHHmm", Locale.US).format(new Date()) + ".zip\"\r\nConnection: close\r\n\r\n";
@@ -503,17 +503,17 @@ public class TransferServer {
         } finally {
             tmp.delete();
         }
-        log("打包下载 " + count + " 个文件");
+        log(I18n.t("打包下载 ") + count + I18n.t(" 个文件"));
     }
 
     private void handleUpload(InputStream in, OutputStream out, long len, String contentType) throws IOException {
         if (len <= 0) {
-            respond(out, 400, "text/plain; charset=utf-8", "空请求", false);
+            respond(out, 400, "text/plain; charset=utf-8", I18n.t("空请求"), false);
             return;
         }
         long free = dir.getUsableSpace();
         if (len > free - 50L * 1024 * 1024) {
-            respond(out, 413, "text/plain; charset=utf-8", "手机剩余空间不足", false);
+            respond(out, 413, "text/plain; charset=utf-8", I18n.t("手机剩余空间不足"), false);
             return;
         }
         String boundary = null;
@@ -522,14 +522,14 @@ public class TransferServer {
             if (seg.startsWith("boundary=")) boundary = seg.substring(9).replace("\"", "");
         }
         if (boundary == null || boundary.isEmpty()) {
-            respond(out, 400, "text/plain; charset=utf-8", "缺少 boundary", false);
+            respond(out, 400, "text/plain; charset=utf-8", I18n.t("缺少 boundary"), false);
             return;
         }
         java.io.BufferedInputStream bin = new java.io.BufferedInputStream(in, 65536);
         String first = readAsciiLine(bin);
         while (first != null && !first.equals("--" + boundary)) first = readAsciiLine(bin);
         if (first == null) {
-            respond(out, 400, "text/plain; charset=utf-8", "multipart 格式错误", false);
+            respond(out, 400, "text/plain; charset=utf-8", I18n.t("multipart 格式错误"), false);
             return;
         }
         int saved = 0;
@@ -564,13 +564,13 @@ public class TransferServer {
             }
             if (written[0] > MAX_UPLOAD) {
                 if (target != null) target.delete();
-                respond(out, 413, "text/plain; charset=utf-8", "单文件超过 8GB", false);
+                respond(out, 413, "text/plain; charset=utf-8", I18n.t("单文件超过 8GB"), false);
                 return;
             }
             if (target != null) {
                 saved++;
-                String note = target.getName().equals(fixEncoding(sanitize(fileName))) ? "" : "（重名已自动改名）";
-                log("收到 " + target.getName() + "（" + size(target.length()) + "）" + note);
+                String note = target.getName().equals(fixEncoding(sanitize(fileName))) ? "" : I18n.t("（重名已自动改名）");
+                log(I18n.t("收到 ") + target.getName() + "（" + size(target.length()) + "）" + note);
             }
             if (!found) break;
             int c1 = bin.read();
@@ -581,7 +581,7 @@ public class TransferServer {
         }
         String back = "<!doctype html><meta http-equiv=refresh content='1;url=/?pin=" + enc(pin) + "'>"
                 + "<body style='background:#0b1220;color:#e8f0ff;font-family:system-ui;padding:40px;text-align:center'>"
-                + "<h3>上传成功 " + saved + " 个文件</h3><p style='color:#8aa0b8'>正在返回列表…</p>";
+                + I18n.t("<h3>上传成功 ") + saved + I18n.t(" 个文件</h3><p style='color:#8aa0b8'>正在返回列表…</p>");
         respond(out, 200, "text/html; charset=utf-8", back, false);
     }
 

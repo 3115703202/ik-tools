@@ -105,35 +105,35 @@ public final class PluginManager {
 
     /** 内置清单：网络失败或签名不通过时仍然可用。 */
     private static final Plugin[] BUILTIN = {
-            new Plugin("lens", "看见 LENS 视觉包",
-                    "上帝之眼网页版 · 三个本地视觉模型 · 摄像头推理",
+            new Plugin("lens", I18n.t("看见 LENS 视觉包"),
+                    I18n.t("上帝之眼网页版 · 三个本地视觉模型 · 摄像头推理"),
                     10590945L, "fd429daa160c69e0111a77f4dde5d739", "https://aka.doubaocdn.com/s/VrQfifMofQ", "", "1.1", 350, ""),
-            new Plugin("objdetect", "物体识别模型包",
-                    "COCO 检测 + MobileNet 分类 · 人物/车辆/常见物体",
+            new Plugin("objdetect", I18n.t("物体识别模型包"),
+                    I18n.t("COCO 检测 + MobileNet 分类 · 人物/车辆/常见物体"),
                     6179448L, "872499cad5a415e219ffe30ac2347208", "https://aka.doubaocdn.com/s/wsss7b3msx", "", "1.0", 350, ""),
-            new Plugin("shikong", "失控进化房型库",
-                    "Rust 房型检索网页 · 离线单页 · 收藏与搜索",
+            new Plugin("shikong", I18n.t("失控进化房型库"),
+                    I18n.t("Rust 房型检索网页 · 离线单页 · 收藏与搜索"),
                     4634865L, "43e9ab680bbcbaeabc100cb74976329f", "https://aka.doubaocdn.com/s/e04Um25mHO", "", "1.0", 350, ""),
-            new Plugin("core", "内置特权核心",
-                    "基于 Stellar 的 ADB 核心 APK · 无线调试 / Root 启动",
+            new Plugin("core", I18n.t("内置特权核心"),
+                    I18n.t("基于 Stellar 的 ADB 核心 APK · 无线调试 / Root 启动"),
                     4494598L, "ea5907aaa54cc5230dc20616782e688e", "https://aka.doubaocdn.com/s/H5Sy7EgsaM", "", "1.0", 350, ""),
-            new Plugin("almanac", "黄历 1900–2100",
-                    "201 年农历干支 / 宜忌 / 冲煞 / 吉时数据",
+            new Plugin("almanac", I18n.t("黄历 1900–2100"),
+                    I18n.t("201 年农历干支 / 宜忌 / 冲煞 / 吉时数据"),
                     1948370L, "015656c5f30d02ac1d07ab252b3934ec", "https://aka.doubaocdn.com/s/ZaxewKMz0A", "", "1.0", 350, ""),
-            new Plugin("worldwar", "世界大战",
-                    "真实地图四时代 · 历史事件链 · 科技树 / 内政 / 将领",
+            new Plugin("worldwar", I18n.t("世界大战"),
+                    I18n.t("真实地图四时代 · 历史事件链 · 科技树 / 内政 / 将领"),
                     692246L, "8a1f202e07ffea5ebe8d4027f15823a2", "https://aka.doubaocdn.com/s/7GrK7xCUSh", "https://aka.doubaocdn.com/s/7GrK7xCUSh", "9.24.0", 350, ""),
-            new Plugin("cube", "魔方还原器 · 齿轮/金字塔",
-                    "二阶至五阶 · 齿轮魔方 · 金字塔魔方 · 3D 上色 · 拍照 · 操作记录还原",
+            new Plugin("cube", I18n.t("魔方还原器 · 齿轮/金字塔"),
+                    I18n.t("二阶至五阶 · 齿轮魔方 · 金字塔魔方 · 3D 上色 · 拍照 · 操作记录还原"),
                     228841L, "2ee4fab76133d45cf9ddee5d7121b3a2", "https://aka.doubaocdn.com/s/xQG8K4np4N", "https://aka.doubaocdn.com/s/xQG8K4np4N", "1.4.5", 385, ""),
-            new Plugin("fps", "3D 枪战",
-                    "Three.js 真 3D · 三兵种 / 爆头 / 掉落 / 雷达",
+            new Plugin("fps", I18n.t("3D 枪战"),
+                    I18n.t("Three.js 真 3D · 三兵种 / 爆头 / 掉落 / 雷达"),
                     564395L, "1b9aa19c7cde20c731370fbdebcc34c2", "https://aka.doubaocdn.com/s/crLB29vsPd", "https://aka.doubaocdn.com/s/crLB29vsPd", "1.4", 350, ""),
-            new Plugin("house3d", "3D 建家模拟器",
-                    "Rust 真表 · 真 3D 蜂窝/炮塔/拆家 · 实战推演与施工清单",
+            new Plugin("house3d", I18n.t("3D 建家模拟器"),
+                    I18n.t("Rust 真表 · 真 3D 蜂窝/炮塔/拆家 · 实战推演与施工清单"),
                     218232L, "bbd6591d9f592eaccb84f6acd33fc424", "https://aka.doubaocdn.com/s/zDOjLVXKAV", "https://aka.doubaocdn.com/s/zDOjLVXKAV", "1.7.1", 350, ""),
-            new Plugin("phonelookup", "手机归属地库",
-                    "离线号段库 · 省市 / 运营商 / 区号查询",
+            new Plugin("phonelookup", I18n.t("手机归属地库"),
+                    I18n.t("离线号段库 · 省市 / 运营商 / 区号查询"),
                     1146013L, "af8fe5de8603785dd80db0f22630c629", "https://aka.doubaocdn.com/s/pYuZ8ncrt4", "", "1.0", 350, "")
     };
 
@@ -173,7 +173,7 @@ public final class PluginManager {
 
     /** 后台刷新签名清单；失败保留内置/缓存清单。 */
     public static void refreshCatalog(Context c, CatalogCallback cb) {
-        String err = "清单暂不可用";
+        String err = I18n.t("清单暂不可用");
         for (String base : CATALOG_URLS) {
             HttpURLConnection conn = null;
             try {
@@ -192,17 +192,17 @@ public final class PluginManager {
                 String text = readText(conn.getInputStream(), 2 * 1024 * 1024);
                 String payload = verifySignedPayload(text);
                 if (payload == null) {
-                    err = "签名校验失败";
+                    err = I18n.t("签名校验失败");
                     continue;
                 }
                 Plugin[] list = parseCatalog(c, payload);
                 if (list.length == 0) {
-                    err = "清单为空";
+                    err = I18n.t("清单为空");
                     continue;
                 }
                 CATALOG = list;
                 writeAtomic(new File(c.getFilesDir(), "plugins.json"), text.getBytes(StandardCharsets.UTF_8));
-                if (cb != null) cb.onCatalog(true, "已更新 " + list.length + " 个扩展");
+                if (cb != null) cb.onCatalog(true, I18n.t("已更新 ") + list.length + I18n.t(" 个扩展"));
                 return;
             } catch (Throwable t) {
                 err = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
@@ -401,19 +401,19 @@ public final class PluginManager {
     private static void requireSpace(Context c, long need, String what) throws IOException {
         long free = freeBytes(c);
         if (free > 0 && free < need) {
-            throw new IOException(what + "空间不足：需要 " + formatSize(need) + "，可用 " + formatSize(free));
+            throw new IOException(what + I18n.t("空间不足：需要 ") + formatSize(need) + I18n.t("，可用 ") + formatSize(free));
         }
     }
 
     /** 下载并安装。必须在后台线程调用。 */
     public static void downloadAndInstall(Context c, Plugin p, Progress cb) throws Exception {
-        if (p == null) throw new IOException("未知扩展包");
-        if (p.url == null || !p.url.startsWith("http")) throw new IOException("下载地址未配置");
-        if (!p.compatible(appCode(c))) throw new IOException("需要先升级 IK 本体");
-        requireSpace(c, p.bytes * 2 + 16L * 1024L * 1024L, "下载");
+        if (p == null) throw new IOException(I18n.t("未知扩展包"));
+        if (p.url == null || !p.url.startsWith("http")) throw new IOException(I18n.t("下载地址未配置"));
+        if (!p.compatible(appCode(c))) throw new IOException(I18n.t("需要先升级 IK 本体"));
+        requireSpace(c, p.bytes * 2 + 16L * 1024L * 1024L, I18n.t("下载"));
 
         File part = new File(c.getCacheDir(), "ikplugin-" + p.id + "-" + safe(p.md5) + ".part");
-        String last = "下载失败";
+        String last = I18n.t("下载失败");
         String[] urls = p.urls();
         for (int attempt = 0; attempt < 3; attempt++) {
             String url = urls[attempt % urls.length];
@@ -423,7 +423,7 @@ public final class PluginManager {
                     String got = md5(part);
                     if (!p.md5.equalsIgnoreCase(got)) {
                         deleteRecursively(part);
-                        throw new IOException("MD5 校验失败，请重试");
+                        throw new IOException(I18n.t("MD5 校验失败，请重试"));
                     }
                 }
                 installZip(c, p, part);
@@ -434,7 +434,7 @@ public final class PluginManager {
                 if (attempt < 2) {
                     try { Thread.sleep(1500L * (attempt + 1)); } catch (InterruptedException ie) {
                         Thread.currentThread().interrupt();
-                        throw new IOException("已取消");
+                        throw new IOException(I18n.t("已取消"));
                     }
                 }
             }
@@ -458,7 +458,7 @@ public final class PluginManager {
             int code = conn.getResponseCode();
             if (code == 416) {
                 deleteRecursively(part);
-                throw new IOException("续传位置失效，请重试");
+                throw new IOException(I18n.t("续传位置失效，请重试"));
             }
             if (code != 200 && code != 206) throw new IOException("HTTP " + code);
             if (code == 200 && have > 0) {
@@ -467,7 +467,7 @@ public final class PluginManager {
             }
             long len = conn.getContentLengthLong();
             long total = len > 0 ? len + (code == 206 ? have : 0L) : p.bytes;
-            if (total > MAX_ZIP_BYTES) throw new IOException("插件包超过大小上限");
+            if (total > MAX_ZIP_BYTES) throw new IOException(I18n.t("插件包超过大小上限"));
             try (InputStream in = new BufferedInputStream(conn.getInputStream());
                  OutputStream out = new BufferedOutputStream(new FileOutputStream(part, code == 206 && have > 0))) {
                 byte[] buf = new byte[64 * 1024];
@@ -477,11 +477,11 @@ public final class PluginManager {
                 while ((r = in.read(buf)) > 0) {
                     out.write(buf, 0, r);
                     done += r;
-                    if (p.bytes > 0 && done > p.bytes + 1024 * 1024) throw new IOException("下载内容超过清单大小");
+                    if (p.bytes > 0 && done > p.bytes + 1024 * 1024) throw new IOException(I18n.t("下载内容超过清单大小"));
                     if (cb != null) cb.onProgress(done, total);
                 }
             }
-            if (!part.isFile() || part.length() == 0) throw new IOException("下载为空");
+            if (!part.isFile() || part.length() == 0) throw new IOException(I18n.t("下载为空"));
         } finally {
             if (conn != null) conn.disconnect();
         }
@@ -490,20 +490,20 @@ public final class PluginManager {
     /** 解压到 staging，校验后整体替换；失败自动回滚到上一版。 */
     public static void installZip(Context c, String id, File zip) throws IOException {
         Plugin p = find(id);
-        if (p == null) throw new IOException("未知扩展包");
+        if (p == null) throw new IOException(I18n.t("未知扩展包"));
         installZip(c, p, zip);
     }
 
     public static void installZip(Context c, Plugin p, File zip) throws IOException {
-        if (zip == null || !zip.isFile()) throw new IOException("安装包不存在");
-        if (zip.length() <= 0 || zip.length() > MAX_ZIP_BYTES) throw new IOException("安装包大小异常");
+        if (zip == null || !zip.isFile()) throw new IOException(I18n.t("安装包不存在"));
+        if (zip.length() <= 0 || zip.length() > MAX_ZIP_BYTES) throw new IOException(I18n.t("安装包大小异常"));
         recoverPending(c, p.id);
 
         File root = pluginsRoot(c);
-        if (!root.exists() && !root.mkdirs()) throw new IOException("无法创建插件目录");
+        if (!root.exists() && !root.mkdirs()) throw new IOException(I18n.t("无法创建插件目录"));
         File staging = new File(root, ".staging-" + p.id);
         deleteRecursively(staging);
-        if (!staging.mkdirs()) throw new IOException("无法创建临时目录");
+        if (!staging.mkdirs()) throw new IOException(I18n.t("无法创建临时目录"));
         String tmpRoot = staging.getCanonicalPath() + File.separator;
         long total = 0;
         int entries = 0;
@@ -511,29 +511,29 @@ public final class PluginManager {
             ZipEntry e;
             while ((e = zis.getNextEntry()) != null) {
                 entries++;
-                if (entries > MAX_ZIP_ENTRIES) throw new IOException("压缩包文件数异常");
+                if (entries > MAX_ZIP_ENTRIES) throw new IOException(I18n.t("压缩包文件数异常"));
                 String name = e.getName();
                 if (name == null || name.isEmpty()) continue;
                 name = name.replace('\\', '/');
-                if (name.startsWith("/") || name.contains("..")) throw new IOException("压缩包路径异常");
+                if (name.startsWith("/") || name.contains("..")) throw new IOException(I18n.t("压缩包路径异常"));
                 File out = new File(staging, name);
-                if (!out.getCanonicalPath().startsWith(tmpRoot)) throw new IOException("压缩包路径越界");
+                if (!out.getCanonicalPath().startsWith(tmpRoot)) throw new IOException(I18n.t("压缩包路径越界"));
                 if (e.isDirectory()) {
-                    if (!out.exists() && !out.mkdirs()) throw new IOException("无法创建目录");
+                    if (!out.exists() && !out.mkdirs()) throw new IOException(I18n.t("无法创建目录"));
                 } else {
                     long declared = e.getSize();
                     if (declared > 0 && e.getCompressedSize() > 0
                             && declared / Math.max(1L, e.getCompressedSize()) > ZIP_RATIO_LIMIT) {
-                        throw new IOException("压缩包压缩比异常");
+                        throw new IOException(I18n.t("压缩包压缩比异常"));
                     }
                     File parent = out.getParentFile();
-                    if (parent != null && !parent.exists() && !parent.mkdirs()) throw new IOException("无法创建目录");
+                    if (parent != null && !parent.exists() && !parent.mkdirs()) throw new IOException(I18n.t("无法创建目录"));
                     try (OutputStream os = new BufferedOutputStream(new FileOutputStream(out))) {
                         byte[] buf = new byte[64 * 1024];
                         int r;
                         while ((r = zis.read(buf)) > 0) {
                             total += r;
-                            if (total > MAX_UNZIP_BYTES) throw new IOException("解压后体积超过上限");
+                            if (total > MAX_UNZIP_BYTES) throw new IOException(I18n.t("解压后体积超过上限"));
                             os.write(buf, 0, r);
                         }
                     }
@@ -544,7 +544,7 @@ public final class PluginManager {
             deleteRecursively(staging);
             throw e;
         }
-        requireSpace(c, total / 2 + 32L * 1024L * 1024L, "安装");
+        requireSpace(c, total / 2 + 32L * 1024L * 1024L, I18n.t("安装"));
         writeMarker(staging, p);
 
         File dest = dir(c, p.id);
@@ -552,12 +552,12 @@ public final class PluginManager {
         deleteRecursively(backup);
         if (dest.exists() && !dest.renameTo(backup)) {
             deleteRecursively(staging);
-            throw new IOException("无法备份旧版本");
+            throw new IOException(I18n.t("无法备份旧版本"));
         }
         if (!staging.renameTo(dest)) {
             if (backup.exists()) backup.renameTo(dest);
             deleteRecursively(staging);
-            throw new IOException("无法替换插件目录");
+            throw new IOException(I18n.t("无法替换插件目录"));
         }
         deleteRecursively(backup);
     }
@@ -663,7 +663,7 @@ public final class PluginManager {
         int n;
         while ((n = in.read(buf)) > 0) {
             bos.write(buf, 0, n);
-            if (bos.size() > max) throw new IOException("清单过大");
+            if (bos.size() > max) throw new IOException(I18n.t("清单过大"));
         }
         return new String(bos.toByteArray(), StandardCharsets.UTF_8);
     }
@@ -674,8 +674,8 @@ public final class PluginManager {
             out.write(data);
             out.getFD().sync();
         }
-        if (f.exists() && !f.delete()) throw new IOException("无法替换清单");
-        if (!tmp.renameTo(f)) throw new IOException("无法写入清单");
+        if (f.exists() && !f.delete()) throw new IOException(I18n.t("无法替换清单"));
+        if (!tmp.renameTo(f)) throw new IOException(I18n.t("无法写入清单"));
     }
 
     private static long sizeOf(File f) {

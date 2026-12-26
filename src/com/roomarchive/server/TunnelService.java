@@ -138,8 +138,8 @@ public class TunnelService extends Service {
                 } catch (Throwable e) {
                     running = false;
                     sProcRef = null;
-                    notifyLog("启动失败：" + e.getMessage());
-                    notifyState(STATE_ERROR, "公网开启失败：" + e.getMessage());
+                    notifyLog(I18n.t("启动失败：") + e.getMessage());
+                    notifyState(STATE_ERROR, I18n.t("公网开启失败：") + e.getMessage());
                 } finally {
                     boolean stale;
                     synchronized (TunnelService.this) {
@@ -161,11 +161,11 @@ public class TunnelService extends Service {
             File bin = findBinary("libcloudflared.so");
             if (bin == null || !isAdaptiveKernel(bin)) {
                 if (bin == null) {
-                    notifyState(STATE_DOWNLOADING, "穿透内核缺失，自动重新下载…");
-                    notifyLog("四个路径均未找到可执行内核，自动下载安装…");
+                    notifyState(STATE_DOWNLOADING, I18n.t("穿透内核缺失，自动重新下载…"));
+                    notifyLog(I18n.t("四个路径均未找到可执行内核，自动下载安装…"));
                 } else {
-                    notifyState(STATE_DOWNLOADING, "穿透内核版本过旧，自动重新下载…");
-                    notifyLog("内核校验: md5=" + md5Of(bin) + "（旧版，自动下载自适应版…）");
+                    notifyState(STATE_DOWNLOADING, I18n.t("穿透内核版本过旧，自动重新下载…"));
+                    notifyLog(I18n.t("内核校验: md5=") + md5Of(bin) + I18n.t("（旧版，自动下载自适应版…）"));
                 }
                 autoDownloadAndRetry("libcloudflared.so");
                 return;
@@ -173,25 +173,25 @@ public class TunnelService extends Service {
             // 内核校验：md5 前 12 位（7622fc25bbe3=当前发布版）
             String md5 = md5Of(bin);
             if (md5 != null) {
-                notifyLog("内核校验: md5=" + md5.substring(0, Math.min(12, md5.length())) + "（当前发布版）");
+                notifyLog(I18n.t("内核校验: md5=") + md5.substring(0, Math.min(12, md5.length())) + I18n.t("（当前发布版）"));
             }
-            notifyLog("内核路径: " + bin.getAbsolutePath());
+            notifyLog(I18n.t("内核路径: ") + bin.getAbsolutePath());
             // VPN 检测：若系统 VPN 已开启，cloudflared 流量自动走 VPN 出口（可绕开运营商劫持）
             if (isVpnActive()) {
-                notifyLog("检测到系统 VPN：隧道流量将走 VPN 出口，绕开运营商劫持");
+                notifyLog(I18n.t("检测到系统 VPN：隧道流量将走 VPN 出口，绕开运营商劫持"));
             } else {
-                notifyLog("未检测到 VPN：若连接失败可先开系统 VPN 再试");
+                notifyLog(I18n.t("未检测到 VPN：若连接失败可先开系统 VPN 再试"));
             }
             if (!startProxyIfNeeded()) {
-                notifyState(STATE_ERROR, "内置 DNS 代理启动失败，无法开启公网");
+                notifyState(STATE_ERROR, I18n.t("内置 DNS 代理启动失败，无法开启公网"));
                 return;
             }
             // DNS 自检：确认注册域名能被正确解析（防运营商劫持）
             try {
                 final String probeIp = HttpProxy.debugResolve("api.trycloudflare.com");
-                notifyLog("DNS 自检: api.trycloudflare.com -> " + (probeIp == null ? "解析失败" : probeIp));
+                notifyLog(I18n.t("DNS 自检: api.trycloudflare.com -> ") + (probeIp == null ? I18n.t("解析失败") : probeIp));
             } catch (Throwable t) {
-                notifyLog("DNS 自检异常: " + t.getMessage());
+                notifyLog(I18n.t("DNS 自检异常: ") + t.getMessage());
             }
             String[] cmd;
             if (launchMode == 2) {
@@ -221,7 +221,7 @@ public class TunnelService extends Service {
                 pb.environment().put("HTTPS_PROXY", extProxy);
                 pb.environment().put("HTTP_PROXY", extProxy);
                 pb.environment().put("ALL_PROXY", extProxy);
-                notifyLog("出口代理: " + extProxy + "（用户配置，绕开劫持）");
+                notifyLog(I18n.t("出口代理: ") + extProxy + I18n.t("（用户配置，绕开劫持）"));
             } else {
                 pb.environment().put("HTTPS_PROXY", "http://127.0.0.1:" + HttpProxy.PORT);
                 pb.environment().put("HTTP_PROXY", "http://127.0.0.1:" + HttpProxy.PORT);
@@ -231,8 +231,8 @@ public class TunnelService extends Service {
             final int pGen = ++procGeneration;
             sProcRef = proc;
             running = true;
-            notifyState(STATE_CONNECTING, "隧道进程已启动");
-            notifyLog("进程已启动，等待分配公网地址…");
+            notifyState(STATE_CONNECTING, I18n.t("隧道进程已启动"));
+            notifyLog(I18n.t("进程已启动，等待分配公网地址…"));
 
             final Process p = proc;
             readerThread = new Thread(new Runnable() {
@@ -248,7 +248,7 @@ public class TunnelService extends Service {
                             notifyLog(l);
                             if (m.find()) {
                                 notifyUrl(m.group(0));
-                                notifyState(STATE_CONNECTED, "公网已开启（隧道连通）");
+                                notifyState(STATE_CONNECTED, I18n.t("公网已开启（隧道连通）"));
                             }
                         }
                     } catch (IOException ignored) {
@@ -261,8 +261,8 @@ public class TunnelService extends Service {
         } catch (final Exception e) {
             running = false;
             sProcRef = null;
-            notifyLog("启动失败：" + e.getMessage());
-            notifyState(STATE_ERROR, "公网开启失败：" + e.getMessage());
+            notifyLog(I18n.t("启动失败：") + e.getMessage());
+            notifyState(STATE_ERROR, I18n.t("公网开启失败：") + e.getMessage());
         }
     }
 
@@ -272,7 +272,7 @@ public class TunnelService extends Service {
         if (server == null || server.trim().isEmpty()
                 || token == null || token.trim().isEmpty()
                 || domain == null || domain.trim().isEmpty()) {
-            notifyState(STATE_ERROR, "frp 参数不完整：请填写节点地址、访问密钥、访问域名");
+            notifyState(STATE_ERROR, I18n.t("frp 参数不完整：请填写节点地址、访问密钥、访问域名"));
             return;
         }
         server = server.trim();
@@ -284,14 +284,14 @@ public class TunnelService extends Service {
         try {
             File bin = findBinary("libfrpc.so");
             if (bin == null) {
-                notifyState(STATE_DOWNLOADING, "穿透内核缺失，自动重新下载…");
-                notifyLog("libfrpc.so 未找到，自动下载穿透内核…");
+                notifyState(STATE_DOWNLOADING, I18n.t("穿透内核缺失，自动重新下载…"));
+                notifyLog(I18n.t("libfrpc.so 未找到，自动下载穿透内核…"));
                 autoDownloadAndRetry("libfrpc.so");
                 return;
             }
-            notifyLog("内核路径: " + bin.getAbsolutePath());
+            notifyLog(I18n.t("内核路径: ") + bin.getAbsolutePath());
             if (!startProxyIfNeeded()) {
-                notifyState(STATE_ERROR, "内置 DNS 代理启动失败，无法开启 frp");
+                notifyState(STATE_ERROR, I18n.t("内置 DNS 代理启动失败，无法开启 frp"));
                 return;
             }
             // DNS 自检：解析 frp 节点（国内 DoH，一般可解）
@@ -300,9 +300,9 @@ public class TunnelService extends Service {
             if (colon > 0) host = server.substring(0, colon);
             try {
                 final String probeIp = HttpProxy.debugResolve(host);
-                notifyLog("DNS 自检: " + host + " -> " + (probeIp == null ? "解析失败" : probeIp));
+                notifyLog(I18n.t("DNS 自检: ") + host + " -> " + (probeIp == null ? I18n.t("解析失败") : probeIp));
             } catch (Throwable t) {
-                notifyLog("DNS 自检异常: " + t.getMessage());
+                notifyLog(I18n.t("DNS 自检异常: ") + t.getMessage());
             }
             // 生成 frpc.toml
             File cfg = new File(getFilesDir(), "frpc.toml");
@@ -344,8 +344,8 @@ public class TunnelService extends Service {
             final int pGen = ++procGeneration;
             sProcRef = proc;
             running = true;
-            notifyState(STATE_CONNECTING, "frp 进程已启动");
-            notifyLog("frp 进程已启动，等待连接节点…");
+            notifyState(STATE_CONNECTING, I18n.t("frp 进程已启动"));
+            notifyLog(I18n.t("frp 进程已启动，等待连接节点…"));
 
             final Process p = proc;
             final String fDomain = domain;
@@ -359,11 +359,11 @@ public class TunnelService extends Service {
                             final String l = line;
                             notifyLog(l);
                             if (l.contains("login to server success")) {
-                                notifyLog("frp 已登录节点，正在建立隧道…");
+                                notifyLog(I18n.t("frp 已登录节点，正在建立隧道…"));
                             }
                             if (l.contains("start proxy success")) {
                                 notifyUrl("http://" + fDomain);
-                                notifyState(STATE_CONNECTED, "frp 公网已开启（隧道连通）");
+                                notifyState(STATE_CONNECTED, I18n.t("frp 公网已开启（隧道连通）"));
                             }
                         }
                     } catch (IOException ignored) {
@@ -376,8 +376,8 @@ public class TunnelService extends Service {
         } catch (final Exception e) {
             running = false;
             sProcRef = null;
-            notifyLog("frp 启动失败：" + e.getMessage());
-            notifyState(STATE_ERROR, "frp 开启失败：" + e.getMessage());
+            notifyLog(I18n.t("frp 启动失败：") + e.getMessage());
+            notifyState(STATE_ERROR, I18n.t("frp 开启失败：") + e.getMessage());
         }
     }
 
@@ -394,18 +394,18 @@ public class TunnelService extends Service {
             sProcRef = null;
         }
         stopProxyOnly();
-        notifyLog("隧道进程已退出（退出码 " + code + "）。");
+        notifyLog(I18n.t("隧道进程已退出（退出码 ") + code + "）。");
         if (code == 1) {
             String tail;
             synchronized (sLogBuf) {
                 tail = sLogBuf.toString();
             }
             if (tail.contains("gave HTTP response to HTTPS client")) {
-                notifyLog("检测到网络劫持：当前网络把到 Cloudflare 的 TLS 请求劫持成明文 HTTP（4 个官方端口均被拦）。");
-                notifyLog("建议：① 切换 Wi-Fi/数据网络，或关闭手机 VPN/代理/加速器后重试；② 或用下方 frp 穿透（国内节点，不受 Cloudflare 劫持影响）。");
+                notifyLog(I18n.t("检测到网络劫持：当前网络把到 Cloudflare 的 TLS 请求劫持成明文 HTTP（4 个官方端口均被拦）。"));
+                notifyLog(I18n.t("建议：① 切换 Wi-Fi/数据网络，或关闭手机 VPN/代理/加速器后重试；② 或用下方 frp 穿透（国内节点，不受 Cloudflare 劫持影响）。"));
             }
         }
-        notifyState(STATE_EXITED, "隧道进程退出（码 " + code + "），可重新开启");
+        notifyState(STATE_EXITED, I18n.t("隧道进程退出（码 ") + code + I18n.t("），可重新开启"));
     }
 
     /** 启动内置 HTTP CONNECT 代理（幂等）；失败返回 false */
@@ -414,9 +414,9 @@ public class TunnelService extends Service {
             proxy = new HttpProxy();
             try {
                 proxy.start();
-                notifyLog("内置 DNS 代理已启动 (127.0.0.1:" + HttpProxy.PORT + ")");
+                notifyLog(I18n.t("内置 DNS 代理已启动 (127.0.0.1:") + HttpProxy.PORT + ")");
             } catch (IOException e) {
-                notifyLog("内置 DNS 代理启动失败：" + e.getMessage());
+                notifyLog(I18n.t("内置 DNS 代理启动失败：") + e.getMessage());
                 proxy = null;
                 return false;
             }
@@ -430,8 +430,8 @@ public class TunnelService extends Service {
             starting = false;
         }
         hardStop();
-        notifyLog("已手动关闭隧道。");
-        notifyState(STATE_EXITED, "隧道已关闭");
+        notifyLog(I18n.t("已手动关闭隧道。"));
+        notifyState(STATE_EXITED, I18n.t("隧道已关闭"));
     }
 
     /** 只停内置代理，供进程自然退出时回收端口 */
@@ -514,7 +514,7 @@ public class TunnelService extends Service {
                                     .putExtra(EXTRA_FRP_TOKEN, pendingFrpToken)
                                     .putExtra(EXTRA_FRP_DOMAIN, pendingFrpDomain));
                         } else {
-                            notifyState(STATE_ERROR, "内核自动下载失败，请检查网络后重试");
+                            notifyState(STATE_ERROR, I18n.t("内核自动下载失败，请检查网络后重试"));
                         }
                     }
                 });
@@ -547,12 +547,12 @@ public class TunnelService extends Service {
                 int r = tryExec(bin);
                 if (r >= 0) {
                     launchMode = r;
-                    notifyLog((launchMode == 2 ? "内核可用（linker 模式）: "
-                            : launchMode == 1 ? "内核可用（shell 模式）: "
-                            : "内核可用: ") + bin.getAbsolutePath());
+                    notifyLog((launchMode == 2 ? I18n.t("内核可用（linker 模式）: ")
+                            : launchMode == 1 ? I18n.t("内核可用（shell 模式）: ")
+                            : I18n.t("内核可用: ")) + bin.getAbsolutePath());
                     return bin;
                 }
-                notifyLog("内核不可执行: " + bin.getAbsolutePath() + "（尝试下一路径）");
+                notifyLog(I18n.t("内核不可执行: ") + bin.getAbsolutePath() + I18n.t("（尝试下一路径）"));
             } catch (Exception ignored) {
             }
         }
@@ -571,9 +571,9 @@ public class TunnelService extends Service {
                     .redirectErrorStream(true).start();
             Proc.waitFor(pc, 3000);
             pc.destroy();
-            notifyLog("  chmod 后 canExecute=" + bin.canExecute() + " 大小=" + bin.length());
+            notifyLog(I18n.t("  chmod 后 canExecute=") + bin.canExecute() + I18n.t(" 大小=") + bin.length());
         } catch (Exception e) {
-            notifyLog("  chmod 命令不可用: " + brief(e));
+            notifyLog(I18n.t("  chmod 命令不可用: ") + brief(e));
         }
         if (execOkDirect(path)) return 0;
         if (execOkVia("/system/bin/sh", "-c", "\"" + path + "\" --version", "shell")) return 1;
@@ -589,7 +589,7 @@ public class TunnelService extends Service {
             Process p = new ProcessBuilder(path, "--version").redirectErrorStream(true).start();
             return waitOk(p);
         } catch (Exception e) {
-            notifyLog("  直接执行失败: " + brief(e));
+            notifyLog(I18n.t("  直接执行失败: ") + brief(e));
             return false;
         }
     }
@@ -599,7 +599,7 @@ public class TunnelService extends Service {
             Process p = new ProcessBuilder(cmd, a1, a2).redirectErrorStream(true).start();
             return waitOk(p);
         } catch (Exception e) {
-            notifyLog("  " + tag + " 执行失败: " + brief(e));
+            notifyLog("  " + tag + I18n.t(" 执行失败: ") + brief(e));
             return false;
         }
     }
@@ -611,13 +611,13 @@ public class TunnelService extends Service {
             if (exited) {
                 int code = p.exitValue();
                 if (code == 0 || code == 1) return true;
-                notifyLog("  试跑退出码=" + code + "（不可执行）");
+                notifyLog(I18n.t("  试跑退出码=") + code + I18n.t("（不可执行）"));
                 return false;
             }
             Proc.destroyForcibly(p);
             return true;
         } catch (Exception e) {
-            notifyLog("  试跑异常: " + brief(e));
+            notifyLog(I18n.t("  试跑异常: ") + brief(e));
             return false;
         }
     }
@@ -687,7 +687,7 @@ public class TunnelService extends Service {
     private void startForegroundCompat() {
         Notification.Builder nb;
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel("tunnel", "公网隧道服务", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch = new NotificationChannel("tunnel", I18n.t("公网隧道服务"), NotificationManager.IMPORTANCE_LOW);
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             nm.createNotificationChannel(ch);
             nb = new Notification.Builder(this, "tunnel");
@@ -698,8 +698,8 @@ public class TunnelService extends Service {
         i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(this, 0, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        nb.setContentTitle("房型库共享服务器")
-                .setContentText("公网隧道运行中，点按可返回应用")
+        nb.setContentTitle(I18n.t("房型库共享服务器"))
+                .setContentText(I18n.t("公网隧道运行中，点按可返回应用"))
                 .setSmallIcon(android.R.drawable.ic_menu_share)
                 .setContentIntent(pi)
                 .setOngoing(true);

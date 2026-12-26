@@ -247,6 +247,7 @@ public final class I18n {
 
     public static String t(String zh) {
         Context c = APP;
+        if (c == null) c = App.get();
         return c == null ? zh : tr(c, zh);
     }
 

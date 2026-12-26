@@ -178,14 +178,14 @@ public final class NetDiskResolver {
             else if ("lanzou".equals(p) || "ilanzou".equals(p)) {
                 com.roomarchive.server.netdisk.PlatformResolver pr =
                         com.roomarchive.server.netdisk.PlatformRegistry.byId(p);
-                if (pr == null) throw new Exception("平台未注册");
+                if (pr == null) throw new Exception(I18n.t("平台未注册"));
                 r = pr.resolve(url, pwd).toLegacy();
             }
             else if ("github".equals(p)) r = github(url);
             else {
                 r = new Result();
-                r.platform = "未知";
-                r.error = "暂不支持这个链接";
+                r.platform = I18n.t("未知");
+                r.error = I18n.t("暂不支持这个链接");
             }
         } catch (Throwable t) {
             r = new Result();
@@ -209,10 +209,10 @@ public final class NetDiskResolver {
 
     private static Result quark(String url, String pwd) throws Exception {
         Result r = new Result();
-        r.platform = "夸克网盘";
+        r.platform = I18n.t("夸克网盘");
         r.pwd = pwd == null ? "" : pwd;
         r.shareId = first(url, "pan\\.quark\\.cn/s/([A-Za-z0-9]+)");
-        if (r.shareId == null) throw new Exception("没识别到夸克分享 ID");
+        if (r.shareId == null) throw new Exception(I18n.t("没识别到夸克分享 ID"));
         String passcode = pwd == null ? "" : pwd;
         Jar jar = new Jar();
         String apiUa = "quark-cloud-drive/2.5.20 (Windows; 10.0.19045) Android/0";
@@ -232,15 +232,15 @@ public final class NetDiskResolver {
         jar.absorb(tr);
         JSONObject troot = json(tr.body);
         int tcode = troot.optInt("code");
-        if (tcode != 0) throw new Exception(apiError(troot, "分享打开失败", tcode));
+        if (tcode != 0) throw new Exception(apiError(troot, I18n.t("分享打开失败"), tcode));
         JSONObject td = troot.optJSONObject("data");
-        if (td == null) throw new Exception("夸克没有返回分享会话");
+        if (td == null) throw new Exception(I18n.t("夸克没有返回分享会话"));
         r.stoken = td.optString("stoken");
         r.title = td.optString("title");
-        if (r.stoken.length() == 0) throw new Exception("夸克分享会话为空，可能需要提取码");
+        if (r.stoken.length() == 0) throw new Exception(I18n.t("夸克分享会话为空，可能需要提取码"));
 
         quarkCollect(r, "0", "", 0, jar, apiUa);
-        if (r.items.isEmpty()) r.note = "分享目录是空的，或链接已失效";
+        if (r.items.isEmpty()) r.note = I18n.t("分享目录是空的，或链接已失效");
         return r;
     }
 
@@ -259,7 +259,7 @@ public final class NetDiskResolver {
         Resp dr = request("GET", detail, h, null, jar);
         jar.absorb(dr);
         JSONObject droot = json(dr.body);
-        if (droot.optInt("code") != 0) throw new Exception(apiError(droot, "读取夸克目录失败", droot.optInt("code")));
+        if (droot.optInt("code") != 0) throw new Exception(apiError(droot, I18n.t("读取夸克目录失败"), droot.optInt("code")));
         JSONObject dd = droot.optJSONObject("data");
         JSONArray list = dd == null ? null : dd.optJSONArray("list");
         return list == null ? new JSONArray() : list;
@@ -279,7 +279,7 @@ public final class NetDiskResolver {
                     try { quarkCollect(r, o.optString("fid"), prefix + name + "/", depth + 1, jar, apiUa); }
                     catch (Exception e) {
                         Item d = new Item();
-                        d.name = name; d.displayName = prefix + name + "/（目录读取失败）";
+                        d.name = name; d.displayName = prefix + name + I18n.t("/（目录读取失败）");
                         d.dir = true; d.error = clean(e.getMessage()); d.referer = "https://pan.quark.cn/";
                         r.items.add(d);
                     }
@@ -327,16 +327,16 @@ public final class NetDiskResolver {
                 h, b.toString(), jar);
         jar.absorb(resp);
         if (resp.code == 401 || resp.body == null || resp.body.trim().length() == 0) {
-            throw new Exception("夸克该文件需要登录后下载");
+            throw new Exception(I18n.t("夸克该文件需要登录后下载"));
         }
         JSONObject root = json(resp.body);
         int code = root.optInt("code");
-        if (code != 0) throw new Exception(apiError(root, "夸克取链失败", code));
+        if (code != 0) throw new Exception(apiError(root, I18n.t("夸克取链失败"), code));
         JSONArray data = root.optJSONArray("data");
-        if (data == null || data.length() == 0) throw new Exception("夸克没有返回下载地址");
+        if (data == null || data.length() == 0) throw new Exception(I18n.t("夸克没有返回下载地址"));
         JSONObject first = data.optJSONObject(0);
         String u = first == null ? "" : first.optString("download_url");
-        if (u.length() == 0) throw new Exception("夸克下载地址为空");
+        if (u.length() == 0) throw new Exception(I18n.t("夸克下载地址为空"));
         return u;
     }
 
@@ -344,10 +344,10 @@ public final class NetDiskResolver {
 
     private static Result uc(String url, String pwd) throws Exception {
         Result r = new Result();
-        r.platform = "UC 网盘";
+        r.platform = I18n.t("UC 网盘");
         r.pwd = pwd == null ? "" : pwd;
         r.shareId = first(url, "drive\\.uc\\.cn/s/([A-Za-z0-9]+)");
-        if (r.shareId == null) throw new Exception("没识别到 UC 分享 ID");
+        if (r.shareId == null) throw new Exception(I18n.t("没识别到 UC 分享 ID"));
         String passcode = pwd == null ? "" : pwd;
         Jar jar = new Jar();
         Map<String, String> h = new LinkedHashMap<>();
@@ -365,15 +365,15 @@ public final class NetDiskResolver {
                 h, b.toString(), jar);
         jar.absorb(tr);
         JSONObject troot = json(tr.body);
-        if (troot.optInt("code") != 0) throw new Exception(apiError(troot, "UC 分享打开失败", troot.optInt("code")));
+        if (troot.optInt("code") != 0) throw new Exception(apiError(troot, I18n.t("UC 分享打开失败"), troot.optInt("code")));
         JSONObject td = troot.optJSONObject("data");
-        if (td == null) throw new Exception("UC 没有返回分享会话");
+        if (td == null) throw new Exception(I18n.t("UC 没有返回分享会话"));
         r.stoken = td.optString("stoken");
         r.title = td.optString("title");
-        if (r.stoken.length() == 0) throw new Exception("UC 分享会话为空，可能需要提取码");
+        if (r.stoken.length() == 0) throw new Exception(I18n.t("UC 分享会话为空，可能需要提取码"));
 
         ucCollect(r, "0", "", 0, jar);
-        if (r.items.isEmpty()) r.note = "分享目录是空的，或链接已失效";
+        if (r.items.isEmpty()) r.note = I18n.t("分享目录是空的，或链接已失效");
         return r;
     }
 
@@ -404,7 +404,7 @@ public final class NetDiskResolver {
                 h, db.toString(), jar);
         jar.absorb(dr);
         JSONObject droot = json(dr.body);
-        if (droot.optInt("code") != 0) throw new Exception(apiError(droot, "读取 UC 目录失败", droot.optInt("code")));
+        if (droot.optInt("code") != 0) throw new Exception(apiError(droot, I18n.t("读取 UC 目录失败"), droot.optInt("code")));
         JSONObject dd = droot.optJSONObject("data");
         JSONObject info = dd == null ? null : dd.optJSONObject("detail_info");
         JSONArray list = info == null ? null : info.optJSONArray("list");
@@ -424,7 +424,7 @@ public final class NetDiskResolver {
                     try { ucCollect(r, o.optString("fid"), prefix + name + "/", depth + 1, jar); }
                     catch (Exception e) {
                         Item d = new Item();
-                        d.name = name; d.displayName = prefix + name + "/（目录读取失败）";
+                        d.name = name; d.displayName = prefix + name + I18n.t("/（目录读取失败）");
                         d.dir = true; d.error = clean(e.getMessage()); d.referer = "https://drive.uc.cn/";
                         r.items.add(d);
                     }
@@ -472,16 +472,16 @@ public final class NetDiskResolver {
                 h, b.toString(), jar);
         jar.absorb(resp);
         if (resp.code == 401 || resp.body == null || resp.body.trim().length() == 0) {
-            throw new Exception("UC 该文件需要登录后下载");
+            throw new Exception(I18n.t("UC 该文件需要登录后下载"));
         }
         JSONObject root = json(resp.body);
         int code = root.optInt("code");
-        if (root.optInt("status") != 200 && code != 0) throw new Exception(apiError(root, "UC 取链失败", code));
+        if (root.optInt("status") != 200 && code != 0) throw new Exception(apiError(root, I18n.t("UC 取链失败"), code));
         JSONArray data = root.optJSONArray("data");
-        if (data == null || data.length() == 0) throw new Exception("UC 没有返回下载地址");
+        if (data == null || data.length() == 0) throw new Exception(I18n.t("UC 没有返回下载地址"));
         JSONObject first = data.optJSONObject(0);
         String u = first == null ? "" : first.optString("download_url");
-        if (u.length() == 0) throw new Exception("UC 下载地址为空");
+        if (u.length() == 0) throw new Exception(I18n.t("UC 下载地址为空"));
         return u;
     }
 
@@ -489,18 +489,18 @@ public final class NetDiskResolver {
 
     private static Result pan123(String url, String pwd) throws Exception {
         Result r = new Result();
-        r.platform = "123 云盘";
+        r.platform = I18n.t("123 云盘");
         r.pwd = pwd == null ? "" : pwd;
         String key = first(url, "123(?:865|pan)\\.(?:com|cn)/s/([A-Za-z0-9]+-[A-Za-z0-9]+)");
         if (key == null) key = first(url, "share\\.123pan\\.cn/123pan/([A-Za-z0-9-]+)");
         if (key == null) key = first(url, "api/srr\\?sk=([A-Za-z0-9-]+)");
-        if (key == null) throw new Exception("没识别到 123 分享 ID");
+        if (key == null) throw new Exception(I18n.t("没识别到 123 分享 ID"));
         r.shareId = key;
         String passcode = pwd == null ? "" : pwd;
         if (passcode.length() == 0) passcode = queryParam(url, "pwd");
         Jar jar = new Jar();
         pan123Collect(r, key, passcode, "0", jar, 0);
-        if (r.items.isEmpty()) r.note = "分享目录是空的，或链接已失效";
+        if (r.items.isEmpty()) r.note = I18n.t("分享目录是空的，或链接已失效");
         return r;
     }
 
@@ -523,9 +523,9 @@ public final class NetDiskResolver {
         }
         Resp lr = request("GET", listUrl, h, null, jar);
         JSONObject root = json(lr.body);
-        if (root.optInt("code") != 0) throw new Exception(apiError(root, "123 分享读取失败", root.optInt("code")));
+        if (root.optInt("code") != 0) throw new Exception(apiError(root, I18n.t("123 分享读取失败"), root.optInt("code")));
         JSONObject data = root.optJSONObject("data");
-        if (data != null && data.optBoolean("Expired")) throw new Exception("123 分享已失效");
+        if (data != null && data.optBoolean("Expired")) throw new Exception(I18n.t("123 分享已失效"));
         JSONArray list = data == null ? null : data.optJSONArray("InfoList");
         if (list == null) return;
         for (int i = 0; i < list.length(); i++) {
@@ -584,14 +584,14 @@ public final class NetDiskResolver {
         int code = root.optInt("code");
         if (code != 0) {
             String m = root.optString("message");
-            if (code == 5112) throw new Exception("该文件需要登录 123 云盘或开通会员才能取链");
-            throw new Exception(m.length() == 0 ? ("123 取链失败（" + code + "）") : m);
+            if (code == 5112) throw new Exception(I18n.t("该文件需要登录 123 云盘或开通会员才能取链"));
+            throw new Exception(m.length() == 0 ? (I18n.t("123 取链失败（") + code + "）") : m);
         }
         JSONObject d = root.optJSONObject("data");
         String u = d == null ? "" : d.optString("DownloadUrl");
         if (u.length() == 0 && d != null) u = d.optString("downloadUrl");
         if (u.length() == 0 && d != null) u = d.optString("DownloadURL");
-        if (u.length() == 0) throw new Exception("123 没有返回下载地址");
+        if (u.length() == 0) throw new Exception(I18n.t("123 没有返回下载地址"));
         return u;
     }
 
@@ -599,10 +599,10 @@ public final class NetDiskResolver {
 
     private static Result feijipan(String url, String pwd) throws Exception {
         Result r = new Result();
-        r.platform = "小飞机网盘";
+        r.platform = I18n.t("小飞机网盘");
         r.pwd = pwd == null ? "" : pwd;
         String sid = first(url, "feiji(?:pan|x)\\.com/s/([A-Za-z0-9]{4,64})");
-        if (sid == null) throw new Exception("没识别到小飞机分享 ID");
+        if (sid == null) throw new Exception(I18n.t("没识别到小飞机分享 ID"));
         r.shareId = sid;
         String code = pwd == null ? "" : pwd;
         if (code.length() == 0) code = queryParam(url, "code");
@@ -614,7 +614,7 @@ public final class NetDiskResolver {
         Map<String, String> h = feijipanHeaders(0);
 
         feijipanCollect(uuid, userId, sid, code, "root", h, jar, r, 0);
-        if (r.items.isEmpty()) r.note = "小飞机分享没有可下载文件";
+        if (r.items.isEmpty()) r.note = I18n.t("小飞机分享没有可下载文件");
         return r;
     }
 
@@ -668,11 +668,11 @@ public final class NetDiskResolver {
             Resp lr = feijipanRequest("POST", listUrl, "{}", jar);
             JSONObject rootJson = json(lr.body);
             if (rootJson.optInt("code") != 200) {
-                throw new Exception(apiError(rootJson, "小飞机列表读取失败", rootJson.optInt("code")));
+                throw new Exception(apiError(rootJson, I18n.t("小飞机列表读取失败"), rootJson.optInt("code")));
             }
             int status = rootJson.optInt("status", 0);
-            if (status == 1 || status == 2) throw new Exception("小飞机分享需要正确的提取码");
-            if (status == -1) throw new Exception("小飞机分享已失效或暂不可用");
+            if (status == 1 || status == 2) throw new Exception(I18n.t("小飞机分享需要正确的提取码"));
+            if (status == -1) throw new Exception(I18n.t("小飞机分享已失效或暂不可用"));
             totalPage = Math.max(1, rootJson.optInt("totalPage", 1));
             JSONArray shares = rootJson.optJSONArray("list");
             if (shares == null) break;
@@ -685,7 +685,7 @@ public final class NetDiskResolver {
                     JSONObject mp = share.optJSONObject("map");
                     if (r.title.length() == 0 && mp != null) {
                         String who = mp.optString("userName");
-                        if (who.length() > 0) r.title = who + " 的小飞机分享";
+                        if (who.length() > 0) r.title = who + I18n.t(" 的小飞机分享");
                     }
                 }
                 JSONArray files = share.optJSONArray("fileList");
@@ -733,7 +733,7 @@ public final class NetDiskResolver {
         JSONObject root = json(resp.body);
         String uuid = root.optString("uuid");
         if (uuid.length() < 8 || !uuid.matches("[A-Za-z0-9_-]{8,128}")) {
-            throw new Exception("小飞机未返回有效设备标识");
+            throw new Exception(I18n.t("小飞机未返回有效设备标识"));
         }
         return uuid;
     }
@@ -773,10 +773,10 @@ public final class NetDiskResolver {
                 "timestamp", feijipanSign(String.valueOf(now))));
         Resp resp = feijipanRequest("GET", url, null, jar);
         JSONObject root = json(resp.body);
-        if (root.optInt("code") != 200) throw new Exception(apiError(root, "小飞机取链失败", root.optInt("code")));
+        if (root.optInt("code") != 200) throw new Exception(apiError(root, I18n.t("小飞机取链失败"), root.optInt("code")));
         String enc = root.optString("downloadUrl");
         if (enc.length() == 0) enc = root.optString("url");
-        if (enc.length() == 0) throw new Exception("小飞机没有返回下载地址");
+        if (enc.length() == 0) throw new Exception(I18n.t("小飞机没有返回下载地址"));
         if (enc.startsWith("http://") || enc.startsWith("https://")) return enc;
         return feijipanDecrypt(enc);
     }
@@ -823,7 +823,7 @@ public final class NetDiskResolver {
         Cipher c = Cipher.getInstance("AES/ECB/PKCS5Padding");
         c.init(Cipher.DECRYPT_MODE, new SecretKeySpec("dingHao-disk-app".getBytes(StandardCharsets.UTF_8), "AES"));
         String u = new String(c.doFinal(data), StandardCharsets.UTF_8);
-        if (!u.startsWith("http")) throw new Exception("小飞机下载地址无效");
+        if (!u.startsWith("http")) throw new Exception(I18n.t("小飞机下载地址无效"));
         return u;
     }
 
@@ -831,12 +831,12 @@ public final class NetDiskResolver {
 
     private static Result ctfile(String url, String pwd) throws Exception {
         Result r = new Result();
-        r.platform = "城通网盘";
+        r.platform = I18n.t("城通网盘");
         r.pwd = pwd == null ? "" : pwd;
         String lower = url == null ? "" : url.toLowerCase(Locale.US);
-        if (lower.contains("/d/")) throw new Exception("城通目录分享（/d/）暂不支持，请改用 /f/ 单文件分享链接");
+        if (lower.contains("/d/")) throw new Exception(I18n.t("城通目录分享（/d/）暂不支持，请改用 /f/ 单文件分享链接"));
         String id = first(url, "(?:ctfile\\.(?:com|net|cc|cn)|545c\\.com)/(?:f|file)/([A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*)");
-        if (id == null) throw new Exception("没识别到城通分享 ID（仅支持 /f/ 单文件）");
+        if (id == null) throw new Exception(I18n.t("没识别到城通分享 ID（仅支持 /f/ 单文件）"));
         r.shareId = id;
         String code = pwd == null ? "" : pwd;
         if (code.length() == 0) code = queryParam(url, "p");
@@ -854,10 +854,10 @@ public final class NetDiskResolver {
         int codei = root.optInt("code", -1);
         JSONObject f = root.optJSONObject("file");
         if (f != null && f.optString("error_type").startsWith("captcha_")) {
-            throw new Exception("城通要求网页安全验证，暂时无法在应用内直解");
+            throw new Exception(I18n.t("城通要求网页安全验证，暂时无法在应用内直解"));
         }
-        if (codei != 200 && codei != 0) throw new Exception(apiError(root, "城通读取失败", codei));
-        if (f == null) throw new Exception("城通响应不完整");
+        if (codei != 200 && codei != 0) throw new Exception(apiError(root, I18n.t("城通读取失败"), codei));
+        if (f == null) throw new Exception(I18n.t("城通响应不完整"));
         Item it = new Item();
         it.fid = f.optString("file_id");
         it.name = f.optString("file_name");
@@ -869,7 +869,7 @@ public final class NetDiskResolver {
         if (u.length() == 0) u = f.optString("url");
         if (u.length() > 0 && !u.startsWith("http")) u = "https:" + u;
         if (u.length() == 0) {
-            it.error = "城通没有直接返回下载地址，请在应用内页面下载";
+            it.error = I18n.t("城通没有直接返回下载地址，请在应用内页面下载");
         } else {
             it.directUrl = u;
             it.cookie = jar.header();
@@ -919,7 +919,7 @@ public final class NetDiskResolver {
         }
         String owner = first(u, "github\\.com/([^/]+)/([^/?#]+)");
         String repo = second(u, "github\\.com/([^/]+)/([^/?#]+)");
-        if (owner == null || repo == null) throw new Exception("没识别到 GitHub 仓库");
+        if (owner == null || repo == null) throw new Exception(I18n.t("没识别到 GitHub 仓库"));
         repo = repo.replace(".git", "");
         String api = "https://api.github.com/repos/" + owner + "/" + repo;
         Map<String, String> h = new LinkedHashMap<>();
@@ -948,22 +948,22 @@ public final class NetDiskResolver {
                         .matcher(pageResp.body);
                 if (bm.find()) { branch = bm.group(1); ok = true; }
             }
-            if (!ok) throw new Exception("GitHub 仓库读取失败（HTTP " + resp.code + "）");
+            if (!ok) throw new Exception(I18n.t("GitHub 仓库读取失败（HTTP ") + resp.code + "）");
         }
         r.title = fullName;
         Item it = new Item();
         it.name = repo + "-" + branch + ".zip";
-        it.displayName = "仓库源码 " + branch;
+        it.displayName = I18n.t("仓库源码 ") + branch;
         it.directUrl = "https://github.com/" + owner + "/" + repo + "/archive/refs/heads/" + branch + ".zip";
         it.referer = "https://github.com/";
         r.items.add(it);
         Item page = new Item();
-        page.name = "打开仓库页面";
-        page.displayName = "打开仓库页面";
+        page.name = I18n.t("打开仓库页面");
+        page.displayName = I18n.t("打开仓库页面");
         page.directUrl = htmlUrl;
         page.referer = "https://github.com/";
         r.items.add(page);
-        r.note = "默认分支：" + branch;
+        r.note = I18n.t("默认分支：") + branch;
         return r;
     }
 
@@ -1031,7 +1031,7 @@ public final class NetDiskResolver {
     }
 
     private static JSONObject json(String s) throws Exception {
-        if (s == null || s.trim().length() == 0) throw new Exception("服务器返回空响应");
+        if (s == null || s.trim().length() == 0) throw new Exception(I18n.t("服务器返回空响应"));
         return new JSONObject(s);
     }
 
@@ -1045,7 +1045,7 @@ public final class NetDiskResolver {
     }
 
     private static String clean(String s) {
-        if (s == null || s.length() == 0) return "解析失败，请改用应用内页面";
+        if (s == null || s.length() == 0) return I18n.t("解析失败，请改用应用内页面");
         return s.replace("\n", " ").trim();
     }
 
@@ -1090,7 +1090,7 @@ public final class NetDiskResolver {
             String p = u.split("\\?")[0];
             int i = p.lastIndexOf('/');
             return i >= 0 ? p.substring(i + 1) : p;
-        } catch (Throwable t) { return "文件"; }
+        } catch (Throwable t) { return I18n.t("文件"); }
     }
 
     private static Map<String, String> map(String... kv) {
