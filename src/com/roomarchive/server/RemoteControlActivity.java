@@ -51,6 +51,8 @@ import java.util.concurrent.Executors;
  */
 public class RemoteControlActivity extends BaseActivity {
 
+    private String t(String zh) { return I18n.tr(this, zh); }
+
     private static final String PREF = "ik_remote_ctrl";
     private static final int REQ_PICK_PUSH = 1001;
     private static final int REQ_PICK_APK = 1002;
@@ -152,7 +154,7 @@ public class RemoteControlActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P0.attach(this, "手机控手机");
+        P0.attach(this, t("手机控手机"));
         mode = getIntent().getIntExtra("mode", 0);
         setContentView(buildUi());
         SharedPreferences sp = getSharedPreferences(PREF, Context.MODE_PRIVATE);
@@ -184,19 +186,19 @@ public class RemoteControlActivity extends BaseActivity {
     private void applyMode() {
         stateTv.setOnClickListener(v -> {
             if (adb.isReady()) {
-                new AlertDialog.Builder(this).setTitle("断开连接？")
-                        .setPositiveButton("断开", (d, w) -> disconnect())
-                        .setNegativeButton("继续用", null).show();
+                new AlertDialog.Builder(this).setTitle(t("断开连接？"))
+                        .setPositiveButton(t("断开"), (d, w) -> disconnect())
+                        .setNegativeButton(t("继续用"), null).show();
             }
         });
         if (mode == 3) {
             hostIn.setText("127.0.0.1");
             portIn.setText("5555");
-            hintTv.setText("数据线模式：先在电脑上跑 adb forward tcp:5555 tcp:5555，再点连接");
+            hintTv.setText(t("数据线模式：先在电脑上跑 adb forward tcp:5555 tcp:5555，再点连接"));
         } else if (mode == 2) {
-            hintTv.setText("无线调试模式：对方在开发者选项开「无线调试」，把 IP 和端口填上面；11 以上要配对码（在这台配对一次）");
+            hintTv.setText(t("无线调试模式：对方在开发者选项开「无线调试」，把 IP 和端口填上面；11 以上要配对码（在这台配对一次）"));
         } else if (mode == 1) {
-            hintTv.setText("对方 IK 开「被控端」会直接显示 IP:5555，照抄填上面；第一次连要在那台点允许");
+            hintTv.setText(t("对方 IK 开「被控端」会直接显示 IP:5555，照抄填上面；第一次连要在那台点允许"));
         }
     }
 
@@ -237,10 +239,10 @@ public class RemoteControlActivity extends BaseActivity {
 
     /** 首次进入时的三句话，保留原来的引导。 */
     private String modeHint() {
-        if (mode == 3) return "数据线模式：先在电脑上跑 adb forward tcp:5555 tcp:5555，再点连接";
-        if (mode == 2) return "无线调试：对方开「无线调试」后把 IP 和端口填进来；Android 11+ 还要在这台用配对码配一次";
-        if (mode == 1) return "对方 IK 开「被控端」会直接显示 IP:5555，照抄填进来；第一次连要在那台点允许";
-        return "对方开「无线调试」或插 USB 后再连；不会静默，首次要在那台机上点允许";
+        if (mode == 3) return t("数据线模式：先在电脑上跑 adb forward tcp:5555 tcp:5555，再点连接");
+        if (mode == 2) return t("无线调试：对方开「无线调试」后把 IP 和端口填进来；Android 11+ 还要在这台用配对码配一次");
+        if (mode == 1) return t("对方 IK 开「被控端」会直接显示 IP:5555，照抄填进来；第一次连要在那台点允许");
+        return t("对方开「无线调试」或插 USB 后再连；不会静默，首次要在那台机上点允许");
     }
 
     private View buildUi() {
@@ -260,22 +262,22 @@ public class RemoteControlActivity extends BaseActivity {
         back.setOnClickListener(v -> finish());
         bar.addView(back);
         TextView title = new TextView(this);
-        title.setText("手机控手机");
+        title.setText(t("手机控手机"));
         title.setTextSize(18);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         stateTv = new TextView(this);
-        stateTv.setText("未连接");
+        stateTv.setText(t("未连接"));
         stateTv.setTextSize(11);
         stateTv.setTextColor(Tools.subTextColor(this));
         stateTv.setPadding(dp(10), dp(5), dp(10), dp(5));
         stateTv.setBackground(pill(0x3322D3EE, 20));
         stateTv.setOnClickListener(v -> {
             if (adb.isReady()) {
-                new AlertDialog.Builder(this).setTitle("断开连接？")
-                        .setPositiveButton("断开", (d, w) -> disconnect())
-                        .setNegativeButton("继续用", null).show();
+                new AlertDialog.Builder(this).setTitle(t("断开连接？"))
+                        .setPositiveButton(t("断开"), (d, w) -> disconnect())
+                        .setNegativeButton(t("继续用"), null).show();
             }
         });
         bar.addView(stateTv);
@@ -298,7 +300,7 @@ public class RemoteControlActivity extends BaseActivity {
         tabBar = new LinearLayout(this);
         tabBar.setGravity(Gravity.CENTER_VERTICAL);
         tabBar.setPadding(dp(2), dp(4), dp(2), dp(6));
-        String[] tabNames = {"设备", "工具", "命令", "设置"};
+        String[] tabNames = {t("设备"), t("工具"), t("命令"), t("设置")};
         tabs = new TextView[tabNames.length];
         for (int i = 0; i < tabNames.length; i++) {
             final int idx = i;
@@ -343,11 +345,11 @@ public class RemoteControlActivity extends BaseActivity {
         dlp.rightMargin = dp(7);
         head.addView(devDot, dlp);
         devChip = new TextView(this);
-        devChip.setText("未连接 · 填地址后点连接");
+        devChip.setText(t("未连接 · 填地址后点连接"));
         devChip.setTextSize(11);
         devChip.setTextColor(Tools.subTextColor(this));
         head.addView(devChip, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView scan = pillBtn("扫局域网", 0x9922D3EE);
+        TextView scan = pillBtn(t("扫局域网"), 0x9922D3EE);
         scan.setTextSize(11);
         scan.setOnClickListener(v -> scanLan());
         head.addView(scan);
@@ -386,7 +388,7 @@ public class RemoteControlActivity extends BaseActivity {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(8), 0, 0);
         hostIn = new EditText(this);
-        hostIn.setHint("对方 IP，如 192.168.1.23");
+        hostIn.setHint(t("对方 IP，如 192.168.1.23"));
         hostIn.setHintTextColor(Tools.subTextColor(this));
         hostIn.setTextColor(Tools.textColor(this));
         hostIn.setTextSize(13);
@@ -402,7 +404,7 @@ public class RemoteControlActivity extends BaseActivity {
         portIn.setInputType(InputType.TYPE_CLASS_NUMBER);
         portIn.setBackground(null);
         row.addView(portIn, new LinearLayout.LayoutParams(dp(50), -2));
-        TextView connBtn = pillBtn("连接", 0xFF0EA5E9);
+        TextView connBtn = pillBtn(t("连接"), 0xFF0EA5E9);
         connBtn.setOnClickListener(v -> {
             if (adb.isReady()) { disconnect(); } else { doConnect(); }
         });
@@ -421,7 +423,7 @@ public class RemoteControlActivity extends BaseActivity {
         hintTv.setTextSize(10.5f);
         hintTv.setTextColor(Tools.subTextColor(this));
         tipRow.addView(hintTv, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView devBtn = pillBtn("设备", 0x9922D3EE);
+        TextView devBtn = pillBtn(t("设备"), 0x9922D3EE);
         devBtn.setTextSize(11);
         devBtn.setOnClickListener(v -> showDevices());
         LinearLayout.LayoutParams devLp = new LinearLayout.LayoutParams(-2, -2);
@@ -441,7 +443,7 @@ public class RemoteControlActivity extends BaseActivity {
         screenView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         screenBox.addView(screenView, new FrameLayout.LayoutParams(-1, -1));
         overlayTv = new TextView(this);
-        overlayTv.setText("连接后画面会出现在这里\n点一下＝点屏幕，拖动＝滑动，长按＝长按");
+        overlayTv.setText(t("连接后画面会出现在这里\n点一下＝点屏幕，拖动＝滑动，长按＝长按"));
         overlayTv.setTextSize(12);
         overlayTv.setGravity(Gravity.CENTER);
         overlayTv.setTextColor(0x66FFFFFF);
@@ -491,7 +493,7 @@ public class RemoteControlActivity extends BaseActivity {
         // 按键行
         LinearLayout keys = new LinearLayout(this);
         keys.setGravity(Gravity.CENTER);
-        String[] names = {"◀ 返回", "● 主页", "■ 任务", "⏻ 电源", "音量+", "音量-"};
+        String[] names = {t("◀ 返回"), t("● 主页"), t("■ 任务"), t("⏻ 电源"), t("音量+"), t("音量-")};
         int[] codes = {4, 3, 187, 26, 24, 25};
         for (int i = 0; i < names.length; i++) {
             final int code = codes[i];
@@ -513,7 +515,7 @@ public class RemoteControlActivity extends BaseActivity {
         page.setPadding(0, dp(6), 0, 0);
 
         TextView sec = new TextView(this);
-        sec.setText("快捷工具");
+        sec.setText(t("快捷工具"));
         sec.setTextSize(14);
         sec.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         sec.setTextColor(Tools.textColor(this));
@@ -525,12 +527,12 @@ public class RemoteControlActivity extends BaseActivity {
         LinearLayout r2 = new LinearLayout(this);
         r2.setGravity(Gravity.CENTER);
         View[] tiles = {
-                tile("AP", "应用管理", 0xFFF59E0B, v -> { if (ready()) showAppMenu(); }),
-                tile("FD", "文件管理", 0xFF06B6D4, v -> { if (ready()) fileBrowser("/sdcard"); }),
-                tile("PS", "进程管理", 0xFF22C55E, v -> showProcesses()),
-                tile("LG", "日志查看", 0xFFA78BFA, v -> showLogcat()),
-                tile("SC", "投屏控制", 0xFFF472B6, v -> showQualityMenu()),
-                tile(">_", "命令控制台", 0xFFEF4444, v -> showTab(2))
+                tile("AP", t("应用管理"), 0xFFF59E0B, v -> { if (ready()) showAppMenu(); }),
+                tile("FD", t("文件管理"), 0xFF06B6D4, v -> { if (ready()) fileBrowser("/sdcard"); }),
+                tile("PS", t("进程管理"), 0xFF22C55E, v -> showProcesses()),
+                tile("LG", t("日志查看"), 0xFFA78BFA, v -> showLogcat()),
+                tile("SC", t("投屏控制"), 0xFFF472B6, v -> showQualityMenu()),
+                tile(">_", t("命令控制台"), 0xFFEF4444, v -> showTab(2))
         };
         for (int i = 0; i < tiles.length; i++) {
             LinearLayout target = i < 3 ? r1 : r2;
@@ -542,7 +544,7 @@ public class RemoteControlActivity extends BaseActivity {
         page.addView(r2, new LinearLayout.LayoutParams(-1, -2));
 
         TextView sec2 = new TextView(this);
-        sec2.setText("常用");
+        sec2.setText(t("常用"));
         sec2.setTextSize(12);
         sec2.setTextColor(Tools.subTextColor(this));
         sec2.setPadding(dp(2), dp(14), 0, dp(6));
@@ -550,17 +552,17 @@ public class RemoteControlActivity extends BaseActivity {
 
         LinearLayout funcs = new LinearLayout(this);
         funcs.setGravity(Gravity.CENTER);
-        TextView fileBtn = pillBtn("文件", 0x33A78BFA);
+        TextView fileBtn = pillBtn(t("文件"), 0x33A78BFA);
         fileBtn.setOnClickListener(v -> showFileMenu());
-        TextView scriptBtn = pillBtn("脚本", 0x33F59E0B);
+        TextView scriptBtn = pillBtn(t("脚本"), 0x33F59E0B);
         scriptBtn.setOnClickListener(v -> showScriptMenu());
-        TextView inputBtn = pillBtn("输入", 0x3322D3EE);
+        TextView inputBtn = pillBtn(t("输入"), 0x3322D3EE);
         inputBtn.setOnClickListener(v -> showInputDialog());
-        TextView qBtn = pillBtn("快捷", 0x3310B981);
+        TextView qBtn = pillBtn(t("快捷"), 0x3310B981);
         qBtn.setOnClickListener(v -> showQuickMenu());
-        TextView moreBtn = pillBtn("工具台", 0x33F472B6);
+        TextView moreBtn = pillBtn(t("工具台"), 0x33F472B6);
         moreBtn.setOnClickListener(v -> showToolbox());
-        recordTv = pillBtn("● 录制", 0x33EF4444);
+        recordTv = pillBtn(t("● 录制"), 0x33EF4444);
         recordTv.setOnClickListener(v -> toggleRecord());
         View[] all = {fileBtn, scriptBtn, inputBtn, qBtn, moreBtn, recordTv};
         for (View v : all) {
@@ -571,7 +573,7 @@ public class RemoteControlActivity extends BaseActivity {
         page.addView(funcs, new LinearLayout.LayoutParams(-1, -2));
 
         // 5.5.186：接收箱独占一行，带安装包计数——拉回来的 apk 都在这儿装
-        TextView inbox = pillBtn("接收箱 · 从对方拉回来的文件", 0x2238BDF8);
+        TextView inbox = pillBtn(t("接收箱 · 从对方拉回来的文件"), 0x2238BDF8);
         inbox.setTextSize(12);
         final TextView inboxRef = inbox;
         inbox.setOnClickListener(v -> startActivity(new Intent(this, RemoteInboxActivity.class)));
@@ -579,12 +581,12 @@ public class RemoteControlActivity extends BaseActivity {
         inbox.post(() -> {
             try {
                 String b = ApkWatch.badge(this);
-                inboxRef.setText(b.isEmpty() ? "接收箱 · 从对方拉回来的文件" : "接收箱 · " + b + "，点开装");
+                inboxRef.setText(b.isEmpty() ? t("接收箱 · 从对方拉回来的文件") : t("接收箱 · ") + b + t("，点开装"));
             } catch (Throwable ignored) {}
         });
 
         TextView tip = new TextView(this);
-        tip.setText("六宫格对应：AP 装/卸/强停 · FD 浏览上传 · PS 进程强停 · LG logcat · SC 画质与码率 · >_ 直接敲 shell");
+        tip.setText(t("六宫格对应：AP 装/卸/强停 · FD 浏览上传 · PS 进程强停 · LG logcat · SC 画质与码率 · >_ 直接敲 shell"));
         tip.setTextSize(10.5f);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(dp(3), 1f);
@@ -600,7 +602,7 @@ public class RemoteControlActivity extends BaseActivity {
         page.setPadding(0, dp(6), 0, 0);
 
         TextView sec = new TextView(this);
-        sec.setText("命令控制台");
+        sec.setText(t("命令控制台"));
         sec.setTextSize(14);
         sec.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         sec.setTextColor(Tools.textColor(this));
@@ -610,7 +612,7 @@ public class RemoteControlActivity extends BaseActivity {
         ScrollView sv = new ScrollView(this);
         sv.setBackground(Tools.liquidGlassCard(this, 14));
         cmdOut = new TextView(this);
-        cmdOut.setText("连上以后在这里敲命令，结果就打在下面。\n例如 wm size / dumpsys battery / pm list packages -3");
+        cmdOut.setText(t("连上以后在这里敲命令，结果就打在下面。\n例如 wm size / dumpsys battery / pm list packages -3"));
         cmdOut.setTextSize(11);
         cmdOut.setTextColor(Tools.subTextColor(this));
         cmdOut.setPadding(dp(12), dp(10), dp(12), dp(10));
@@ -625,7 +627,7 @@ public class RemoteControlActivity extends BaseActivity {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(8), 0, 0);
         cmdIn = new EditText(this);
-        cmdIn.setHint("adb shell 命令，如 screencap -p /sdcard/a.png");
+        cmdIn.setHint(t("adb shell 命令，如 screencap -p /sdcard/a.png"));
         cmdIn.setHintTextColor(Tools.subTextColor(this));
         cmdIn.setTextColor(Tools.textColor(this));
         cmdIn.setTextSize(12.5f);
@@ -649,7 +651,7 @@ public class RemoteControlActivity extends BaseActivity {
         np.setMargins(dp(4), 0, 0, 0);
         row.addView(next, np);
 
-        TextView run = pillBtn("执行", 0xFF0EA5E9);
+        TextView run = pillBtn(t("执行"), 0xFF0EA5E9);
         run.setOnClickListener(v -> runShell(cmdIn.getText().toString()));
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, -2);
         rp.setMargins(dp(6), 0, 0, 0);
@@ -663,12 +665,12 @@ public class RemoteControlActivity extends BaseActivity {
         chips.setPadding(0, dp(8), 0, dp(2));
         String[][] quick = {
                 {"wm size", "wm size"},
-                {"电池", "dumpsys battery"},
-                {"三方应用", "pm list packages -3"},
-                {"日志", "logcat -d -t 200"},
-                {"亮屏", "input keyevent 224"},
-                {"熄屏", "input keyevent 223"},
-                {"重启", "reboot"}
+                {t("电池"), "dumpsys battery"},
+                {t("三方应用"), "pm list packages -3"},
+                {t("日志"), "logcat -d -t 200"},
+                {t("亮屏"), "input keyevent 224"},
+                {t("熄屏"), "input keyevent 223"},
+                {t("重启"), "reboot"}
         };
         for (String[] qc : quick) {
             TextView c = pillBtn(qc[0], 0x22FFFFFF);
@@ -696,26 +698,26 @@ public class RemoteControlActivity extends BaseActivity {
         list.setOrientation(LinearLayout.VERTICAL);
 
         // 5.5.186：设置项按「连接 / 画面 / 自动化 / 关于」分四组，不再一条长清单
-        list.addView(setGroup("连接"));
-        list.addView(setRow("我的设备", "多台记忆 / 一键切换 / 批量下发", v -> showDevices()));
-        list.addView(setRow("配对二维码", "生成给对方扫 / 从相册识别", v -> showPairQr()));
-        list.addView(setRow("连接说明", "配对码、端口、常见连不上", v -> showHelp()));
-        list.addView(setRow("被控端（反向）", "把这台交给别人控制", v ->
+        list.addView(setGroup(t("连接")));
+        list.addView(setRow(t("我的设备"), t("多台记忆 / 一键切换 / 批量下发"), v -> showDevices()));
+        list.addView(setRow(t("配对二维码"), t("生成给对方扫 / 从相册识别"), v -> showPairQr()));
+        list.addView(setRow(t("连接说明"), t("配对码、端口、常见连不上"), v -> showHelp()));
+        list.addView(setRow(t("被控端（反向）"), t("把这台交给别人控制"), v ->
                 startActivity(new Intent(this, RemoteHostActivity.class))));
 
-        list.addView(setGroup("画面与手感"));
-        list.addView(setRow("画质与码率", "现在：" + levelName(streamLevel), v -> showQualityMenu()));
-        list.addView(setRow("触摸校准", "点偏了、滑不动时调", v -> showTouchCalib()));
-        list.addView(setRow("截图与录屏", "一键存档 / 长时间录屏", v -> showGroupA()));
+        list.addView(setGroup(t("画面与手感")));
+        list.addView(setRow(t("画质与码率"), t("现在：") + levelName(streamLevel), v -> showQualityMenu()));
+        list.addView(setRow(t("触摸校准"), t("点偏了、滑不动时调"), v -> showTouchCalib()));
+        list.addView(setRow(t("截图与录屏"), t("一键存档 / 长时间录屏"), v -> showGroupA()));
 
-        list.addView(setGroup("自动化与诊断"));
-        list.addView(setRow("自动化脚本", "录制回放 / 找图点击 / 定时", v -> showScriptMenu()));
-        list.addView(setRow("监看与体检", "性能、系统开关、通知、换机", v -> showGroupD()));
-        list.addView(setRow("接收箱", "拉回来的文件与安装包", v ->
+        list.addView(setGroup(t("自动化与诊断")));
+        list.addView(setRow(t("自动化脚本"), t("录制回放 / 找图点击 / 定时"), v -> showScriptMenu()));
+        list.addView(setRow(t("监看与体检"), t("性能、系统开关、通知、换机"), v -> showGroupD()));
+        list.addView(setRow(t("接收箱"), t("拉回来的文件与安装包"), v ->
                 startActivity(new Intent(this, RemoteInboxActivity.class))));
 
         TextView tip = new TextView(this);
-        tip.setText("所有操作都走标准 ADB，不加无障碍、不装守护进程；断开后对方那台不会留任何东西。");
+        tip.setText(t("所有操作都走标准 ADB，不加无障碍、不装守护进程；断开后对方那台不会留任何东西。"));
         tip.setTextSize(10.5f);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(dp(3), 1f);
@@ -828,7 +830,7 @@ public class RemoteControlActivity extends BaseActivity {
         if (b.isEmpty()) {
             inboxBtn.setVisibility(View.GONE);
         } else {
-            inboxBtn.setText(b + " → 点开装");
+            inboxBtn.setText(b + t(" → 点开装"));
             inboxBtn.setVisibility(View.VISIBLE);
         }
     }
@@ -840,7 +842,7 @@ public class RemoteControlActivity extends BaseActivity {
         if (tabBar != null) tabBar.setVisibility(on ? View.GONE : View.VISIBLE);
         if (on) {
             showTab(0);
-            toast("已全屏，点画面右下角 ⛶ 恢复");
+            toast(t("已全屏，点画面右下角 ⛶ 恢复"));
         }
     }
 
@@ -886,9 +888,9 @@ public class RemoteControlActivity extends BaseActivity {
             try {
                 out = adb.exec(cmd, 15000);
             } catch (Throwable t) {
-                out = "执行异常：" + t.getClass().getSimpleName();
+                out = t("执行异常：") + t.getClass().getSimpleName();
             }
-            final String f = out == null || out.trim().isEmpty() ? "(无输出)" : out.trim();
+            final String f = out == null || out.trim().isEmpty() ? t("(无输出)") : out.trim();
             ui.post(() -> appendCmd(f + "\n\n"));
         });
     }
@@ -910,7 +912,7 @@ public class RemoteControlActivity extends BaseActivity {
         if (cmdOut == null) return;
         String old = cmdOut.getText().toString();
         // 第一次用的时候把引导语换掉
-        if (old.startsWith("连上以后在这里敲命令")) old = "";
+        if (old.startsWith(t("连上以后在这里敲命令"))) old = "";
         String all = old + s;
         if (all.length() > 8000) all = all.substring(all.length() - 8000);
         cmdOut.setText(all);
@@ -930,9 +932,9 @@ public class RemoteControlActivity extends BaseActivity {
      */
     private void showProcesses() {
         if (!ready()) return;
-        String[] items = {"按内存排序（前 25 条）", "只找某个应用（按名称过滤）", "只看三方应用"};
+        String[] items = {t("按内存排序（前 25 条）"), t("只找某个应用（按名称过滤）"), t("只看三方应用")};
         new AlertDialog.Builder(this)
-                .setTitle("进程管理")
+                .setTitle(t("进程管理"))
                 .setItems(items, (d, w) -> {
                     if (w == 0) loadProcesses("", false);
                     else if (w == 1) askProcessFilter();
@@ -942,18 +944,18 @@ public class RemoteControlActivity extends BaseActivity {
 
     private void askProcessFilter() {
         EditText et = new EditText(this);
-        et.setHint("包名或进程名的一部分，如 wechat");
+        et.setHint(t("包名或进程名的一部分，如 wechat"));
         et.setTextColor(Tools.textColor(this));
         et.setSingleLine(true);
         new AlertDialog.Builder(this)
-                .setTitle("按名称过滤")
+                .setTitle(t("按名称过滤"))
                 .setView(et)
-                .setPositiveButton("查", (d, w) -> loadProcesses(et.getText().toString().trim(), false))
-                .setNegativeButton("取消", null).show();
+                .setPositiveButton(t("查"), (d, w) -> loadProcesses(et.getText().toString().trim(), false))
+                .setNegativeButton(t("取消"), null).show();
     }
 
     private void loadProcesses(final String filter, final boolean thirdParty) {
-        toast("正在读进程…");
+        toast(t("正在读进程…"));
         worker.submit(() -> {
             final String cmd;
             if (thirdParty) {
@@ -986,24 +988,24 @@ public class RemoteControlActivity extends BaseActivity {
                     if (rows.size() >= 25) break;
                 }
                 if (rows.isEmpty()) {
-                    toast(filter.isEmpty() ? "没读到进程，可能被系统限制" : "没找到匹配「" + filter + "」的进程");
+                    toast(filter.isEmpty() ? t("没读到进程，可能被系统限制") : t("没找到匹配「") + filter + t("」的进程"));
                     return;
                 }
                 String[] arr = rows.toArray(new String[0]);
                 new AlertDialog.Builder(this)
-                        .setTitle("进程 · 点一条强停")
+                        .setTitle(t("进程 · 点一条强停"))
                         .setItems(arr, (d, w) -> {
                             final String nm = names.get(w);
                             new AlertDialog.Builder(this)
-                                    .setTitle("强停 " + nm + "？")
-                                    .setMessage("会执行 am force-stop " + nm + "。对方那台这个应用立刻退到后台，未保存的内容会丢。")
-                                    .setPositiveButton("强停", (d2, w2) -> worker.submit(() -> {
+                                    .setTitle(t("强停 ") + nm + "？")
+                                    .setMessage(t("会执行 am force-stop ") + nm + t("。对方那台这个应用立刻退到后台，未保存的内容会丢。"))
+                                    .setPositiveButton(t("强停"), (d2, w2) -> worker.submit(() -> {
                                         adb.exec("am force-stop " + nm, 8000);
-                                        ui.post(() -> toast("已强停 " + nm));
+                                        ui.post(() -> toast(t("已强停 ") + nm));
                                     }))
-                                    .setNegativeButton("算了", null).show();
+                                    .setNegativeButton(t("算了"), null).show();
                         })
-                        .setNegativeButton("关闭", null)
+                        .setNegativeButton(t("关闭"), null)
                         .show();
             });
         });
@@ -1012,10 +1014,10 @@ public class RemoteControlActivity extends BaseActivity {
     /** 日志查看：先挑级别，再拉最近 200 行丢进命令页。 */
     private void showLogcat() {
         if (!ready()) return;
-        final String[] names = {"全部（V 及以上）", "只看错误 E", "只看警告 W 及以上", "只看信息 I 及以上", "只看调试 D 及以上"};
+        final String[] names = {t("全部（V 及以上）"), t("只看错误 E"), t("只看警告 W 及以上"), t("只看信息 I 及以上"), t("只看调试 D 及以上")};
         final String[] tags = {"", "*:E", "*:W", "*:I", "*:D"};
         new AlertDialog.Builder(this)
-                .setTitle("日志级别")
+                .setTitle(t("日志级别"))
                 .setItems(names, (d, w) -> {
                     showTab(2);
                     final String tag = tags[w];
@@ -1023,7 +1025,7 @@ public class RemoteControlActivity extends BaseActivity {
                     appendCmd("$ " + cmd + "\n");
                     worker.submit(() -> {
                         String out = adb.exec(cmd, 20000);
-                        final String f = out == null || out.trim().isEmpty() ? "(没有日志输出)" : out.trim();
+                        final String f = out == null || out.trim().isEmpty() ? t("(没有日志输出)") : out.trim();
                         ui.post(() -> appendCmd(f + "\n\n"));
                     });
                 }).show();
@@ -1065,18 +1067,18 @@ public class RemoteControlActivity extends BaseActivity {
     private void doConnect() {
         String host = hostIn.getText().toString().trim();
         String ps = portIn.getText().toString().trim();
-        if (host.isEmpty()) { toast("先填对方 IP"); return; }
+        if (host.isEmpty()) { toast(t("先填对方 IP")); return; }
         int port;
         try { port = Integer.parseInt(ps.isEmpty() ? "5555" : ps); } catch (Throwable t) { port = 5555; }
         getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
                 .putString("host", host).putString("port", String.valueOf(port)).apply();
-        setState("连接中…", 0x33F59E0B);
-        hintTv.setText("正在连接 " + host + ":" + port + " …");
+        setState(t("连接中…"), 0x33F59E0B);
+        hintTv.setText(t("正在连接 ") + host + ":" + port + " …");
         // USB：127.0.0.1 走 adb forward 由外部提供；这里直接按 IP
         final int fport = port;
         adb.connect(this, host, fport, (state, msg) -> ui.post(() -> {
             if ("ready".equals(state)) {
-                setState("已连接", 0x3310B981);
+                setState(t("已连接"), 0x3310B981);
                 collapsePanel(true);
                 keepAlive(true);
                 failStreak = 0;
@@ -1087,19 +1089,19 @@ public class RemoteControlActivity extends BaseActivity {
                     hostIn.clearFocus();
                     portIn.clearFocus();
                 } catch (Throwable ignored) {}
-                overlayTv.setText("正在取第一帧…");
+                overlayTv.setText(t("正在取第一帧…"));
                 startMirror();
                 queryDevice();
                 startStatus();
                 openInputChannel(hostIn.getText().toString().trim(), fport);
             } else if ("auth".equals(state)) {
-                setState("待授权", 0x33F59E0B);
+                setState(t("待授权"), 0x33F59E0B);
                 hintTv.setText(msg);
                 showAuthTip();
             } else if ("connecting".equals(state)) {
                 hintTv.setText(msg);
             } else {
-                setState("未连接", 0x33EF4444);
+                setState(t("未连接"), 0x33EF4444);
                 hintTv.setText(msg);
                 stopMirror();
             }
@@ -1131,19 +1133,19 @@ public class RemoteControlActivity extends BaseActivity {
         if (authTipShown) return;
         authTipShown = true;
         new AlertDialog.Builder(this)
-                .setTitle("去那台手机上点「允许」")
-                .setMessage("第一次连接时，被控手机屏幕会弹「允许 USB 调试吗？」\n\n"
-                        + "· 勾选「始终允许」再点允许，下次就不用再弹\n"
-                        + "· 如果一直没弹窗：把开发者选项里的「撤销 USB 调试授权」点一下，再重连\n"
-                        + "· 无线调试（Android 11+）需要在那台机上「使用配对码配对」，配对端口不是 5555")
-                .setPositiveButton("知道了", null)
+                .setTitle(t("去那台手机上点「允许」"))
+                .setMessage(t("第一次连接时，被控手机屏幕会弹「允许 USB 调试吗？」\n\n")
+                        + t("· 勾选「始终允许」再点允许，下次就不用再弹\n")
+                        + t("· 如果一直没弹窗：把开发者选项里的「撤销 USB 调试授权」点一下，再重连\n")
+                        + t("· 无线调试（Android 11+）需要在那台机上「使用配对码配对」，配对端口不是 5555"))
+                .setPositiveButton(t("知道了"), null)
                 .show();
     }
 
     private void disconnect() {
         keepAlive(false);
         collapsePanel(false);
-        overlayTv.setText("已断开。改地址或换台手机再连。");
+        overlayTv.setText(t("已断开。改地址或换台手机再连。"));
         overlayTv.setVisibility(View.VISIBLE);
         if (surfaceView != null) surfaceView.setVisibility(View.GONE);
         fpsTv.setText("");
@@ -1152,7 +1154,7 @@ public class RemoteControlActivity extends BaseActivity {
         stopMirror();
         inputAdb.close();
         adb.close();
-        setState("未连接", 0x33EF4444);
+        setState(t("未连接"), 0x33EF4444);
     }
 
     private void setState(String s, int color) {
@@ -1163,16 +1165,16 @@ public class RemoteControlActivity extends BaseActivity {
             GradientDrawable dg = new GradientDrawable();
             dg.setShape(GradientDrawable.OVAL);
             dg.setColor("已连接".equals(s) ? 0xFF22C55E
-                    : (s != null && (s.contains("中") || s.contains("授权")) ? 0xFFF59E0B : 0xFF64748B));
+                    : (s != null && (s.contains("中") || s.contains("授权"))) ? 0xFFF59E0B : 0xFF64748B);
             devDot.setBackground(dg);
         }
         if (devChip != null) {
             String host = hostIn == null ? "" : hostIn.getText().toString().trim();
             String port = portIn == null ? "5555" : portIn.getText().toString().trim();
             if ("已连接".equals(s)) {
-                devChip.setText("已连接 · " + (mode == 3 ? "数据线" : "WiFi 无线调试"));
+                devChip.setText(t("已连接 · ") + (mode == 3 ? t("数据线") : t("WiFi 无线调试")));
             } else if (host.isEmpty()) {
-                devChip.setText(s + " · 填地址后点连接");
+                devChip.setText(s + t(" · 填地址后点连接"));
             } else {
                 devChip.setText(s + " · " + host + ":" + (port.isEmpty() ? "5555" : port));
             }
@@ -1193,16 +1195,16 @@ public class RemoteControlActivity extends BaseActivity {
             final String fBat = battery == null ? "" : battery.replace("level:", "").trim();
             final String fRam = ramText(ram);
             ui.post(() -> {
-                hintTv.setText("设备：" + fModel + " · " + fSize
-                        + (fBat.isEmpty() ? "" : " · 电量 " + fBat + "%"));
+                hintTv.setText(t("设备：") + fModel + " · " + fSize
+                        + (fBat.isEmpty() ? "" : t(" · 电量 ") + fBat + "%"));
                 // 5.5.184：甲壳虫式设备卡——型号一行、系统/分辨率/内存一行
-                if (devName != null) devName.setText(fModel.isEmpty() ? "已连接的设备" : fModel);
+                if (devName != null) devName.setText(fModel.isEmpty() ? t("已连接的设备") : fModel);
                 if (devMeta != null) {
                     StringBuilder sb = new StringBuilder();
                     if (!fRel.isEmpty()) sb.append("Android ").append(fRel);
                     if (!fSize.isEmpty()) sb.append(sb.length() > 0 ? " · " : "").append(fSize);
                     if (!fRam.isEmpty()) sb.append(sb.length() > 0 ? " · " : "").append(fRam);
-                    if (!fBat.isEmpty()) sb.append(sb.length() > 0 ? " · " : "").append("电量 ").append(fBat).append("%");
+                    if (!fBat.isEmpty()) sb.append(sb.length() > 0 ? " · " : "").append(t("电量 ")).append(fBat).append("%");
                     devMeta.setText(sb.toString());
                 }
             });
@@ -1240,8 +1242,8 @@ public class RemoteControlActivity extends BaseActivity {
     // ================= 局域网扫描 =================
 
     private void scanLan() {
-        setState("扫描中…", 0x33F59E0B);
-        hintTv.setText("正在扫本网段 5555 端口…");
+        setState(t("扫描中…"), 0x33F59E0B);
+        hintTv.setText(t("正在扫本网段 5555 端口…"));
         worker.submit(() -> {
             List<String> found = new ArrayList<>();
             try {
@@ -1262,15 +1264,15 @@ public class RemoteControlActivity extends BaseActivity {
                 for (Thread t : ts) t.join(1200);
             } catch (Throwable ignored) {}
             ui.post(() -> {
-                setState("未连接", 0x33EF4444);
+                setState(t("未连接"), 0x33EF4444);
                 if (found.isEmpty()) {
-                    hintTv.setText("没扫到。确认对方开了「无线调试（网络端口 5555）」并和本机同 Wi-Fi，或直接插 USB");
+                    hintTv.setText(t("没扫到。确认对方开了「无线调试（网络端口 5555）」并和本机同 Wi-Fi，或直接插 USB"));
                     return;
                 }
                 String[] arr = found.toArray(new String[0]);
-                hintTv.setText("扫到 " + arr.length + " 台，点选一台连接");
+                hintTv.setText(t("扫到 ") + arr.length + t(" 台，点选一台连接"));
                 new AlertDialog.Builder(this)
-                        .setTitle("发现设备")
+                        .setTitle(t("发现设备"))
                         .setItems(arr, (d, which) -> {
                             hostIn.setText(arr[which]);
                             portIn.setText("5555");
@@ -1339,11 +1341,11 @@ public class RemoteControlActivity extends BaseActivity {
         }
         attachTouch();
         screenView.setVisibility(View.GONE);
-        overlayTv.setText("正在建立视频流…");
+        overlayTv.setText(t("正在建立视频流…"));
         overlayTv.setVisibility(View.VISIBLE);
         ui.postDelayed(() -> {
             if (streaming && !streamFirstFrame) {
-                toast("这台没配合视频流，自动换成逐帧模式");
+                toast(t("这台没配合视频流，自动换成逐帧模式"));
                 switchToPng();
             }
         }, 5000);
@@ -1373,7 +1375,7 @@ public class RemoteControlActivity extends BaseActivity {
                     vidW = w; vidH = h;
                     overlayTv.setVisibility(View.GONE);
                     if (surfaceView != null) surfaceView.setLayoutParams(fitParams(w, h));
-                    setState("已连接 · 视频流", 0x3310B981);
+                    setState(t("已连接 · 视频流"), 0x3310B981);
                 });
             }
             @Override public void onStopped(String why) {
@@ -1381,13 +1383,13 @@ public class RemoteControlActivity extends BaseActivity {
                     if (!streaming) return;
                     streaming = false;
                     releaseStream();
-                    toast("视频流断了：" + why);
+                    toast(t("视频流断了：") + why);
                     switchToPng();
                 });
             }
             @Override public void onStats(final float fps, final int kbps) {
                 ui.post(() -> {
-                    fpsTv.setText(String.format("%.0f fps · %d kbps · 视频流 · %s",
+                    fpsTv.setText(String.format(t("%.0f fps · %d kbps · 视频流 · %s"),
                             fps, kbps, levelName(streamLevel)));
                     // 弱网自降：连续三拍 fps 个位数且码率上不去，说明链路撑不住当前档位
                     if (fps < 10 && kbps < 900) slowTicks++;
@@ -1395,7 +1397,7 @@ public class RemoteControlActivity extends BaseActivity {
                     if (slowTicks >= 3 && streamLevel > 0) {
                         slowTicks = 0;
                         streamLevel--;
-                        toast("网速跟不上，自动降到" + levelName(streamLevel));
+                        toast(t("网速跟不上，自动降到") + levelName(streamLevel));
                         ui.postDelayed(RemoteControlActivity.this::reopenStream, 400);
                     }
                 });
@@ -1414,10 +1416,10 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private String levelName(int lv) {
-        if (lv >= 3) return "高清档";
-        if (lv == 2) return "标准档";
-        if (lv == 1) return "省流档";
-        return "低延迟档";
+        if (lv >= 3) return t("高清档");
+        if (lv == 2) return t("标准档");
+        if (lv == 1) return t("省流档");
+        return t("低延迟档");
     }
 
     /** 换档 = 停掉旧流再按新码率重开，不重新握手 ADB */
@@ -1446,7 +1448,7 @@ public class RemoteControlActivity extends BaseActivity {
         if (surfaceView != null) surfaceView.setVisibility(View.GONE);
         screenView.setVisibility(View.VISIBLE);
         getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean("stream", false).apply();
-        if (mirroring) startPng(); else { overlayTv.setVisibility(View.VISIBLE); overlayTv.setText("已断开"); }
+        if (mirroring) startPng(); else { overlayTv.setVisibility(View.VISIBLE); overlayTv.setText(t("已断开")); }
     }
 
     /** 逐帧模式：一帧 PNG 一张图，兼容性最好。 */
@@ -1475,7 +1477,7 @@ public class RemoteControlActivity extends BaseActivity {
                             screenView.setImageBitmap(fb);
                             if (overlayTv.getVisibility() == View.VISIBLE) overlayTv.setVisibility(View.GONE);
                             if (spent > 1500) {
-                                fpsTv.setText(String.format("%.1f fps · %dx%d · 逐帧", frames * 1000f / spent, devW, devH));
+                                fpsTv.setText(String.format(t("%.1f fps · %dx%d · 逐帧"), frames * 1000f / spent, devW, devH));
                                 frames = 0;
                                 fpsT0 = System.currentTimeMillis();
                             }
@@ -1506,7 +1508,7 @@ public class RemoteControlActivity extends BaseActivity {
         final String host = hostIn.getText().toString().trim();
         final int port = Integer.parseInt(portIn.getText().toString().trim().isEmpty()
                 ? "5555" : portIn.getText().toString().trim());
-        ui.post(() -> setState("重连中…", 0x33F59E0B));
+        ui.post(() -> setState(t("重连中…"), 0x33F59E0B));
         new Thread(() -> {
             boolean ok = false;
             for (int i = 0; i < 3 && !ok; i++) {
@@ -1523,7 +1525,7 @@ public class RemoteControlActivity extends BaseActivity {
             ui.post(() -> {
                 reconnecting = false;
                 if (good) {
-                    setState("已连接", 0x3310B981);
+                    setState(t("已连接"), 0x3310B981);
                     openInputChannel(host, port);
                     if (!mirroring) startMirror();
                     else { if (useStream) startVideo(); else startPng(); }
@@ -1531,9 +1533,9 @@ public class RemoteControlActivity extends BaseActivity {
                     mirroring = false;
                     keepAlive(false);
                     collapsePanel(false);
-                    overlayTv.setText("连接断了，重连三次没成功。\n换地址或让对方重新开一次调试再连。");
+                    overlayTv.setText(t("连接断了，重连三次没成功。\n换地址或让对方重新开一次调试再连。"));
                     overlayTv.setVisibility(View.VISIBLE);
-                    setState("已断开", 0x33EF4444);
+                    setState(t("已断开"), 0x33EF4444);
                 }
             });
         }, "reconnect").start();
@@ -1557,8 +1559,8 @@ public class RemoteControlActivity extends BaseActivity {
 
     private void showQuality() {
         new AlertDialog.Builder(this)
-                .setTitle("缩放")
-                .setSingleChoiceItems(new String[]{"适应屏宽（推荐）", "填满裁切（看细节）", "原尺寸 1:1"}, zoomMode,
+                .setTitle(t("缩放"))
+                .setSingleChoiceItems(new String[]{t("适应屏宽（推荐）"), t("填满裁切（看细节）"), t("原尺寸 1:1")}, zoomMode,
                         (d, w) -> {
                             zoomMode = w;
                             applyZoom();
@@ -1574,14 +1576,14 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void showQualityMenu() {
-        final String[] names = {"视频流 · 高清（6 Mbps，推荐）", "视频流 · 标准（4 Mbps）",
-                "视频流 · 省流（2.5 Mbps）", "视频流 · 低延迟（1.5 Mbps，卡的时候用）",
-                "逐帧兼容（老设备 / 视频流不出画时才用）"};
+        final String[] names = {t("视频流 · 高清（6 Mbps，推荐）"), t("视频流 · 标准（4 Mbps）"),
+                t("视频流 · 省流（2.5 Mbps）"), t("视频流 · 低延迟（1.5 Mbps，卡的时候用）"),
+                t("逐帧兼容（老设备 / 视频流不出画时才用）")};
         int checked;
         if (!useStream) checked = 4;
         else checked = 3 - Math.max(0, Math.min(3, streamLevel));
         new AlertDialog.Builder(this)
-                .setTitle("画面（弱网会自动往下掉档）")
+                .setTitle(t("画面（弱网会自动往下掉档）"))
                 .setSingleChoiceItems(names, checked, (d, which) -> {
                     if (which == 0) { useStream = true; intervalMs = 180; streamLevel = 3; }
                     else if (which == 1) { useStream = true; intervalMs = 280; streamLevel = 2; }
@@ -1666,14 +1668,14 @@ public class RemoteControlActivity extends BaseActivity {
                     long dt = System.currentTimeMillis() - downT;
                     if (calibKey != null) {
                         int[] cp = mapToDevice(ux, uy);
-                        if (cp == null) { toast("画面还没出来，等出来再点"); return true; }
+                        if (cp == null) { toast(t("画面还没出来，等出来再点")); return true; }
                         saveCalib(calibKey, cp[0] / (float) Math.max(1, devW), cp[1] / (float) Math.max(1, devH));
                         return true;
                     }
                     int[] a = mapToDevice(downX, downY);
                     int[] b2 = mapToDevice(ux, uy);
                     if (a == null || b2 == null) {
-                        if (lastBmp == null && !streaming) toast("还没画面");
+                        if (lastBmp == null && !streaming) toast(t("还没画面"));
                         return true;
                     }
                     float dist = (float) Math.hypot(ux - downX, uy - downY);
@@ -1748,7 +1750,7 @@ public class RemoteControlActivity extends BaseActivity {
         viewTx = 0f;
         viewTy = 0f;
         applyViewTransform();
-        toast("画面已复位 1×");
+        toast(t("画面已复位 1×"));
     }
 
     // ================= 设备状态条 =================
@@ -1782,13 +1784,13 @@ public class RemoteControlActivity extends BaseActivity {
 
     private void showQuickMenu() {
         final String[] items = {
-                "锁屏 / 唤醒（电源键）", "回桌面", "返回键", "最近任务",
-                "截屏（存到对方 /sdcard）", "音量 +", "音量 -", "静音切换",
-                "亮度 30%", "亮度 70%", "亮度 100%", "自动旋转 开/关",
-                "把本机剪贴板打进对方", "画面复位 1×", "画质设置"
+                t("锁屏 / 唤醒（电源键）"), t("回桌面"), t("返回键"), t("最近任务"),
+                t("截屏（存到对方 /sdcard）"), t("音量 +"), t("音量 -"), t("静音切换"),
+                t("亮度 30%"), t("亮度 70%"), t("亮度 100%"), t("自动旋转 开/关"),
+                t("把本机剪贴板打进对方"), t("画面复位 1×"), t("画质设置")
         };
         new AlertDialog.Builder(this)
-                .setTitle("快捷指令")
+                .setTitle(t("快捷指令"))
                 .setItems(items, (d, w) -> {
                     switch (w) {
                         case 0: keyAsync(26); break;
@@ -1808,14 +1810,14 @@ public class RemoteControlActivity extends BaseActivity {
                         case 14: showQuality(); break;
                     }
                 })
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(t("关闭"), null)
                 .show();
     }
 
     private void setBrightness(int v) {
         // 先切手动亮度，否则自动亮度会立刻把值改回去
         sendInput("settings put system screen_brightness_mode 0; settings put system screen_brightness " + v);
-        toast("亮度已设为 " + Math.round(v * 100f / 255f) + "%");
+        toast(t("亮度已设为 ") + Math.round(v * 100f / 255f) + "%");
     }
 
     private void toggleAutoRotate() {
@@ -1823,7 +1825,7 @@ public class RemoteControlActivity extends BaseActivity {
             String cur = adb.exec("settings get system accelerometer_rotation", 6000);
             String nv = "1".equals(cur == null ? "" : cur.trim()) ? "0" : "1";
             adb.exec("settings put system accelerometer_rotation " + nv, 6000);
-            toast("自动旋转：" + ("1".equals(nv) ? "开" : "关"));
+            toast(t("自动旋转：") + ("1".equals(nv) ? t("开") : t("关")));
         });
     }
 
@@ -1833,7 +1835,7 @@ public class RemoteControlActivity extends BaseActivity {
             adb.exec("screencap -p " + p, 20000);
             String ls = adb.exec("ls -l " + p, 8000);
             boolean ok = ls != null && ls.contains(p);
-            toast(ok ? "截屏已存：" + p : "截屏失败，被控端可能没写权限");
+            toast(ok ? t("截屏已存：") + p : t("截屏失败，被控端可能没写权限"));
         });
     }
 
@@ -1843,16 +1845,16 @@ public class RemoteControlActivity extends BaseActivity {
                     (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             CharSequence cs = cm == null ? null : cm.getText();
             String s = cs == null ? "" : cs.toString().trim();
-            if (s.isEmpty()) { toast("本机剪贴板是空的"); return; }
+            if (s.isEmpty()) { toast(t("本机剪贴板是空的")); return; }
             boolean cut = s.length() > 900;
             if (cut) s = s.substring(0, 900);
             final String txt = s.replace("'", "").replace("\"", "").replace(" ", "%s");
             sendInput("input text '" + txt + "'");
             if (recording) addEvent("text", 0, 0, 0, 0, 0, s);
-            toast((cut ? "太长，只发前 900 字" : "已发 " + s.length() + " 个字符")
-                    + "（中文请用对方输入法粘贴）");
+            toast((cut ? t("太长，只发前 900 字") : t("已发 ") + s.length() + t(" 个字符"))
+                    + t("（中文请用对方输入法粘贴）"));
         } catch (Throwable t) {
-            toast("剪贴板读不到：" + t.getMessage());
+            toast(t("剪贴板读不到：") + t.getMessage());
         }
     }
 
@@ -1938,7 +1940,7 @@ public class RemoteControlActivity extends BaseActivity {
         TextView tip = new TextView(this);
         tip.setTextSize(10.5f);
         tip.setTextColor(Tools.subTextColor(this));
-        tip.setText("点哪都整体偏一点 → 调「偏移」；越靠边偏得越多 → 调「比例」。每步 4 px / 0.5%。");
+        tip.setText(t("点哪都整体偏一点 → 调「偏移」；越靠边偏得越多 → 调「比例」。每步 4 px / 0.5%。"));
         tip.setPadding(0, dp(6), 0, dp(4));
         box.addView(tip);
 
@@ -1946,13 +1948,13 @@ public class RemoteControlActivity extends BaseActivity {
 
         LinearLayout row1 = new LinearLayout(this);
         row1.setGravity(Gravity.CENTER);
-        TextView left = pillBtn("← 左移", 0x3310B981);
+        TextView left = pillBtn(t("← 左移"), 0x3310B981);
         left.setOnClickListener(v -> { calDx -= 4; redraw.run(); });
-        TextView right = pillBtn("右移 →", 0x3310B981);
+        TextView right = pillBtn(t("右移 →"), 0x3310B981);
         right.setOnClickListener(v -> { calDx += 4; redraw.run(); });
-        TextView up = pillBtn("↑ 上移", 0x3310B981);
+        TextView up = pillBtn(t("↑ 上移"), 0x3310B981);
         up.setOnClickListener(v -> { calDy -= 4; redraw.run(); });
-        TextView down = pillBtn("下移 ↓", 0x3310B981);
+        TextView down = pillBtn(t("下移 ↓"), 0x3310B981);
         down.setOnClickListener(v -> { calDy += 4; redraw.run(); });
         for (View v : new View[]{left, right, up, down}) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -1963,13 +1965,13 @@ public class RemoteControlActivity extends BaseActivity {
 
         LinearLayout row2 = new LinearLayout(this);
         row2.setGravity(Gravity.CENTER);
-        TextView sxm = pillBtn("X 缩", 0x33F59E0B);
+        TextView sxm = pillBtn(t("X 缩"), 0x33F59E0B);
         sxm.setOnClickListener(v -> { calSx = round3(calSx - 0.005f); redraw.run(); });
-        TextView sxp = pillBtn("X 放", 0x33F59E0B);
+        TextView sxp = pillBtn(t("X 放"), 0x33F59E0B);
         sxp.setOnClickListener(v -> { calSx = round3(calSx + 0.005f); redraw.run(); });
-        TextView sym = pillBtn("Y 缩", 0x33F59E0B);
+        TextView sym = pillBtn(t("Y 缩"), 0x33F59E0B);
         sym.setOnClickListener(v -> { calSy = round3(calSy - 0.005f); redraw.run(); });
-        TextView syp = pillBtn("Y 放", 0x33F59E0B);
+        TextView syp = pillBtn(t("Y 放"), 0x33F59E0B);
         syp.setOnClickListener(v -> { calSy = round3(calSy + 0.005f); redraw.run(); });
         for (View v : new View[]{sxm, sxp, sym, syp}) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -1980,9 +1982,9 @@ public class RemoteControlActivity extends BaseActivity {
 
         LinearLayout row3 = new LinearLayout(this);
         row3.setGravity(Gravity.CENTER);
-        TextView test = pillBtn("在四角各点一下试试", 0x3310B981);
-        test.setOnClickListener(v -> toast("现在去点屏幕四角，看落点是不是跟你手指对得上"));
-        TextView reset = pillBtn("恢复默认", 0x33EF4444);
+        TextView test = pillBtn(t("在四角各点一下试试"), 0x3310B981);
+        test.setOnClickListener(v -> toast(t("现在去点屏幕四角，看落点是不是跟你手指对得上")));
+        TextView reset = pillBtn(t("恢复默认"), 0x33EF4444);
         reset.setOnClickListener(v -> {
             calDx = 0; calDy = 0; calSx = 1f; calSy = 1f;
             redraw.run();
@@ -1995,15 +1997,15 @@ public class RemoteControlActivity extends BaseActivity {
         row3.addView(reset, lpB);
         box.addView(row3);
 
-        new AlertDialog.Builder(this).setTitle("触摸四角校准")
+        new AlertDialog.Builder(this).setTitle(t("触摸四角校准"))
                 .setView(box)
-                .setPositiveButton("保存", (d, w) -> {
+                .setPositiveButton(t("保存"), (d, w) -> {
                     getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
                             .putFloat("touch_dx", calDx).putFloat("touch_dy", calDy)
                             .putFloat("touch_sx", calSx).putFloat("touch_sy", calSy).apply();
-                    toast("已保存：" + calibText());
+                    toast(t("已保存：") + calibText());
                 })
-                .setNegativeButton("取消", (d, w) -> {
+                .setNegativeButton(t("取消"), (d, w) -> {
                     SharedPreferences sp = getSharedPreferences(PREF, Context.MODE_PRIVATE);
                     calDx = sp.getFloat("touch_dx", 0f);
                     calDy = sp.getFloat("touch_dy", 0f);
@@ -2017,7 +2019,7 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private String calibText() {
-        return String.format(java.util.Locale.US, "偏移 X %+.0f px · Y %+.0f px   比例 X %.3f · Y %.3f",
+        return String.format(java.util.Locale.US, t("偏移 X %+.0f px · Y %+.0f px   比例 X %.3f · Y %.3f"),
                 calDx, calDy, calSx, calSy);
     }
 
@@ -2038,22 +2040,22 @@ public class RemoteControlActivity extends BaseActivity {
 
     private void showInputDialog() {
         EditText et = new EditText(this);
-        et.setHint("英文 / 数字可以直接打；中文请在那台机上长按输入框粘贴");
+        et.setHint(t("英文 / 数字可以直接打；中文请在那台机上长按输入框粘贴"));
         et.setTextColor(Tools.textColor(this));
         new AlertDialog.Builder(this)
-                .setTitle("远程输入")
+                .setTitle(t("远程输入"))
                 .setView(et)
-                .setPositiveButton("发送", (d, w) -> {
+                .setPositiveButton(t("发送"), (d, w) -> {
                     String s = et.getText().toString();
                     if (!s.isEmpty()) {
                         sendInput("input text '" + s.replace("'", "").replace("\"", "").replace(" ", "%s") + "'");
                         if (recording) addEvent("text", 0, 0, 0, 0, 0, s);
                     }
                 })
-                .setNeutralButton("清空框", (d, w) -> worker.submit(() -> {
+                .setNeutralButton(t("清空框"), (d, w) -> worker.submit(() -> {
                     for (int i = 0; i < 40; i++) sendInput("input keyevent 67");
                 }))
-                .setNegativeButton("取消", null)
+                .setNegativeButton(t("取消"), null)
                 .show();
     }
 
@@ -2075,42 +2077,42 @@ public class RemoteControlActivity extends BaseActivity {
             else if ("text".equals(k)) { o.put("s", text); }
             synchronized (recorded) { recorded.add(o); }
             int n = recorded.size();
-            ui.post(() -> recordTv.setText("● 录制 " + n));
+            ui.post(() -> recordTv.setText(t("● 录制 ") + n));
         } catch (Throwable ignored) {}
     }
 
     private void toggleRecord() {
-        if (playing) { toast("回放中，先停"); return; }
+        if (playing) { toast(t("回放中，先停")); return; }
         if (!recording) {
             recorded.clear();
             recording = true;
             recordT0 = System.currentTimeMillis();
-            recordTv.setText("● 录制 0");
+            recordTv.setText(t("● 录制 0"));
             recordTv.setBackground(pill(0x66EF4444, 14));
-            toast("开始录制：接下来你的点击 / 滑动都会被记下");
+            toast(t("开始录制：接下来你的点击 / 滑动都会被记下"));
         } else {
             recording = false;
-            recordTv.setText("● 录制");
+            recordTv.setText(t("● 录制"));
             recordTv.setBackground(pill(0x33EF4444, 14));
             int n = recorded.size();
-            if (n == 0) { toast("没录到动作"); return; }
+            if (n == 0) { toast(t("没录到动作")); return; }
             saveScriptDialog(n);
         }
     }
 
     private void saveScriptDialog(int n) {
         EditText et = new EditText(this);
-        et.setText("动作 " + n + " 步");
+        et.setText(t("动作 ") + n + t(" 步"));
         et.setTextColor(Tools.textColor(this));
         new AlertDialog.Builder(this)
-                .setTitle("保存脚本")
+                .setTitle(t("保存脚本"))
                 .setView(et)
-                .setPositiveButton("保存", (d, w) -> {
+                .setPositiveButton(t("保存"), (d, w) -> {
                     String name = et.getText().toString().trim();
-                    if (name.isEmpty()) name = "脚本 " + System.currentTimeMillis() % 10000;
+                    if (name.isEmpty()) name = t("脚本 ") + System.currentTimeMillis() % 10000;
                     saveScript(name);
                 })
-                .setNegativeButton("不保存", null)
+                .setNegativeButton(t("不保存"), null)
                 .show();
     }
 
@@ -2122,27 +2124,27 @@ public class RemoteControlActivity extends BaseActivity {
             JSONObject all = new JSONObject(sp.getString("scripts", "{}"));
             all.put(name, arr);
             sp.edit().putString("scripts", all.toString()).apply();
-            toast("已保存：" + name + "（" + arr.length() + " 步）");
+            toast(t("已保存：") + name + "（" + arr.length() + t(" 步）"));
         } catch (Throwable t) {
-            toast("保存失败：" + t.getMessage());
+            toast(t("保存失败：") + t.getMessage());
         }
     }
 
     private void showScriptMenu() {
-        String[] items = {"回放上次录的", "脚本列表 / 回放 / 删除 / 定时", "保存当前动作队列为脚本",
-                "加一步（等文字 / 找图点击 / 等待）", "定时自动跑", "录制说明"};
+        String[] items = {t("回放上次录的"), t("脚本列表 / 回放 / 删除 / 定时"), t("保存当前动作队列为脚本"),
+                t("加一步（等文字 / 找图点击 / 等待）"), t("定时自动跑"), t("录制说明")};
         new AlertDialog.Builder(this)
-                .setTitle("自动化脚本")
+                .setTitle(t("自动化脚本"))
                 .setItems(items, (d, which) -> {
                     if (which == 0) {
                         synchronized (recorded) {
-                            if (recorded.isEmpty()) { toast("还没录"); return; }
+                            if (recorded.isEmpty()) { toast(t("还没录")); return; }
                         }
                         askLoop();
                     } else if (which == 1) {
                         listScripts();
                     } else if (which == 2) {
-                        if (recorded.isEmpty()) { toast("队列是空的"); return; }
+                        if (recorded.isEmpty()) { toast(t("队列是空的")); return; }
                         saveScriptDialog(recorded.size());
                     } else if (which == 3) {
                         showGroupB();
@@ -2150,11 +2152,11 @@ public class RemoteControlActivity extends BaseActivity {
                         showSchedule();
                     } else {
                         new AlertDialog.Builder(this)
-                                .setMessage("1. 点「● 录制」开始\n2. 在镜像画面上正常操作对方手机（点击 / 滑动 / 按键 / 输入都会记下）\n"
-                                        + "3. 再点一次停止 → 起名保存\n4. 回放：按原节奏重放，可设循环次数\n\n"
-                                        + "想加「等界面出现某段字」「等画面出现某个按钮再点」，去「工具台 → 自动化」。\n"
-                                        + "适合：每日签到、重复点按流程、批量测试。")
-                                .setPositiveButton("知道了", null).show();
+                                .setMessage(t("1. 点「● 录制」开始\n2. 在镜像画面上正常操作对方手机（点击 / 滑动 / 按键 / 输入都会记下）\n")
+                                        + t("3. 再点一次停止 → 起名保存\n4. 回放：按原节奏重放，可设循环次数\n\n")
+                                        + t("想加「等界面出现某段字」「等画面出现某个按钮再点」，去「工具台 → 自动化」。\n")
+                                        + t("适合：每日签到、重复点按流程、批量测试。"))
+                                .setPositiveButton(t("知道了"), null).show();
                     }
                 }).show();
     }
@@ -2166,16 +2168,16 @@ public class RemoteControlActivity extends BaseActivity {
             List<String> names = new ArrayList<>();
             java.util.Iterator<String> it = all.keys();
             while (it.hasNext()) names.add(it.next());
-            if (names.isEmpty()) { toast("还没有脚本"); return; }
+            if (names.isEmpty()) { toast(t("还没有脚本")); return; }
             Collections.sort(names);
             String[] arr = names.toArray(new String[0]);
             new AlertDialog.Builder(this)
-                    .setTitle("脚本")
+                    .setTitle(t("脚本"))
                     .setItems(arr, (d, which) -> {
                         String name = arr[which];
                         new AlertDialog.Builder(this)
                                 .setTitle(name)
-                                .setItems(new String[]{"回放", "删除"}, (d2, w2) -> {
+                                .setItems(new String[]{t("回放"), t("删除")}, (d2, w2) -> {
                                     if (w2 == 0) {
                                         try {
                                             JSONArray a = all.getJSONArray(name);
@@ -2191,7 +2193,7 @@ public class RemoteControlActivity extends BaseActivity {
                                         try {
                                             all.remove(name);
                                             sp.edit().putString("scripts", all.toString()).apply();
-                                            toast("已删");
+                                            toast(t("已删"));
                                         } catch (Throwable ignored) {}
                                     }
                                 }).show();
@@ -2200,20 +2202,20 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void askLoop() {
-        final String[] items = {"1 次", "3 次", "5 次", "10 次", "无限循环（点停止结束）"};
+        final String[] items = {t("1 次"), t("3 次"), t("5 次"), t("10 次"), t("无限循环（点停止结束）")};
         final int[] loops = {1, 3, 5, 10, -1};
         new AlertDialog.Builder(this)
-                .setTitle("循环次数")
+                .setTitle(t("循环次数"))
                 .setItems(items, (d, which) -> playScript(loops[which])).show();
     }
 
     private void playScript(int loops) {
-        if (!adb.isReady()) { toast("先连接"); return; }
+        if (!adb.isReady()) { toast(t("先连接")); return; }
         List<JSONObject> ev;
         synchronized (recorded) { ev = new ArrayList<>(recorded); }
-        if (ev.isEmpty()) { toast("没有动作"); return; }
+        if (ev.isEmpty()) { toast(t("没有动作")); return; }
         playing = true;
-        toast("开始回放" + (loops < 0 ? "（无限）" : " ×" + loops));
+        toast(t("开始回放") + (loops < 0 ? t("（无限）") : " ×" + loops));
         new Thread(() -> {
             int round = 0;
             while (playing && (loops < 0 || round < loops)) {
@@ -2238,14 +2240,14 @@ public class RemoteControlActivity extends BaseActivity {
             }
             playing = false;
             ui.post(() -> {
-                recordTv.setText("● 录制");
-                toast("回放结束");
+                recordTv.setText(t("● 录制"));
+                toast(t("回放结束"));
             });
         }, "replay").start();
-        recordTv.setText("■ 停止");
+        recordTv.setText(t("■ 停止"));
         recordTv.setOnClickListener(v -> {
             playing = false;
-            recordTv.setText("● 录制");
+            recordTv.setText(t("● 录制"));
             recordTv.setOnClickListener(v2 -> toggleRecord());
         });
     }
@@ -2253,12 +2255,12 @@ public class RemoteControlActivity extends BaseActivity {
     // ================= 文件 =================
 
     private void showFileMenu() {
-        String[] items = {"浏览对方文件（下载 / 新建 / 改名 / 删除 / 打包）", "上传文件到对方当前目录",
-                "安装 APK", "应用管理（批量卸载 / 冻结 / 导出）", "把当前画面存本地"};
+        String[] items = {t("浏览对方文件（下载 / 新建 / 改名 / 删除 / 打包）"), t("上传文件到对方当前目录"),
+                t("安装 APK"), t("应用管理（批量卸载 / 冻结 / 导出）"), t("把当前画面存本地")};
         new AlertDialog.Builder(this)
-                .setTitle("文件与安装")
+                .setTitle(t("文件与安装"))
                 .setItems(items, (d, which) -> {
-                    if (!adb.isReady()) { toast("先连接"); return; }
+                    if (!adb.isReady()) { toast(t("先连接")); return; }
                     if (which == 0) fileBrowser("/sdcard");
                     else if (which == 1) { pendingUploadDir = "/sdcard/Download/"; pickFile(REQ_PICK_PUSH); }
                     else if (which == 2) pickFile(REQ_PICK_APK);
@@ -2273,7 +2275,7 @@ public class RemoteControlActivity extends BaseActivity {
             List<String> items = new ArrayList<>();
             String parent = path.contains("/") ? path.substring(0, path.lastIndexOf('/')) : path;
             if (parent.isEmpty()) parent = "/";
-            items.add("⬆ 上一级  " + parent);
+            items.add(t("⬆ 上一级  ") + parent);
             for (String line : out.split("\n")) {
                 line = line.trim();
                 if (line.isEmpty() || line.startsWith("ls:")) continue;
@@ -2296,21 +2298,21 @@ public class RemoteControlActivity extends BaseActivity {
 
     private void askDownload(String remote) {
         new AlertDialog.Builder(this)
-                .setTitle("下载")
+                .setTitle(t("下载"))
                 .setMessage(remote)
-                .setPositiveButton("拉到本机", (d, w) -> download(remote))
-                .setNeutralButton("删除它", (d, w) -> new AlertDialog.Builder(this)
-                        .setMessage("确定删掉对方机器上的这个文件？")
-                        .setPositiveButton("删", (d2, w2) -> worker.submit(() -> {
+                .setPositiveButton(t("拉到本机"), (d, w) -> download(remote))
+                .setNeutralButton(t("删除它"), (d, w) -> new AlertDialog.Builder(this)
+                        .setMessage(t("确定删掉对方机器上的这个文件？"))
+                        .setPositiveButton(t("删"), (d2, w2) -> worker.submit(() -> {
                             adb.exec("rm -f '" + remote + "'", 8000);
-                            toast("已删");
+                            toast(t("已删"));
                         }))
-                        .setNegativeButton("算了", null).show())
-                .setNegativeButton("取消", null).show();
+                        .setNegativeButton(t("算了"), null).show())
+                .setNegativeButton(t("取消"), null).show();
     }
 
     private void download(String remote) {
-        setState("下载中", 0x33F59E0B);
+        setState(t("下载中"), 0x33F59E0B);
         worker.submit(() -> {
             try {
                 String name = remote.substring(remote.lastIndexOf('/') + 1);
@@ -2322,21 +2324,21 @@ public class RemoteControlActivity extends BaseActivity {
                 // 流式落盘：几百 MB 的录屏也不会把内存撑爆
                 RemoteTransfer.pullToFile(adb, remote, f, new RemoteTransfer.Progress() {
                     @Override public void onProgress(long done, long total) {
-                        ui.post(() -> setState("下载 " + RemoteTransfer.label(done, total), 0x33F59E0B));
+                        ui.post(() -> setState(t("下载 ") + RemoteTransfer.label(done, total), 0x33F59E0B));
                     }
                     @Override public boolean cancelled() { return isFinishing(); }
                 });
                 ui.post(() -> {
-                    setState("已连接", 0x3310B981);
-                    toast("已存到 " + f.getAbsolutePath() + "（" + RemoteFiles.human(f.length()) + "）");
+                    setState(t("已连接"), 0x3310B981);
+                    toast(t("已存到 ") + f.getAbsolutePath() + "（" + RemoteFiles.human(f.length()) + "）");
                     // 5.5.186：落盘即判。是安装包就直接问一句装不装，不用再去文件管理器里翻
                     if (ApkWatch.isApk(f)) ApkWatch.offer(this, f);
                     refreshInboxBadge();
                 });
             } catch (Throwable t) {
                 ui.post(() -> {
-                    setState("已连接", 0x3310B981);
-                    toast("下载失败：" + t.getMessage());
+                    setState(t("已连接"), 0x3310B981);
+                    toast(t("下载失败：") + t.getMessage());
                 });
             }
         });
@@ -2346,7 +2348,7 @@ public class RemoteControlActivity extends BaseActivity {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType(req == REQ_PICK_APK ? "application/vnd.android.package-archive" : "*/*");
-        try { startActivityForResult(i, req); } catch (Throwable t) { toast("打不开文件选择器"); }
+        try { startActivityForResult(i, req); } catch (Throwable t) { toast(t("打不开文件选择器")); }
     }
 
     @Override
@@ -2375,13 +2377,13 @@ public class RemoteControlActivity extends BaseActivity {
                 try (OutputStream o = new java.io.FileOutputStream(f)) { o.write(data); }
                 ui.post(() -> cb.accept(f));
             } catch (Throwable t) {
-                ui.post(() -> toast("读图失败：" + t.getMessage()));
+                ui.post(() -> toast(t("读图失败：") + t.getMessage()));
             }
         });
     }
 
     private void upload(Uri uri) {
-        setState("上传中", 0x33F59E0B);
+        setState(t("上传中"), 0x33F59E0B);
         worker.submit(() -> {
             java.io.File tmp = null;
             try {
@@ -2393,25 +2395,25 @@ public class RemoteControlActivity extends BaseActivity {
                 tmp = new java.io.File(getCacheDir(), "up_" + System.currentTimeMillis() + ".bin");
                 try (InputStream in = getContentResolver().openInputStream(uri);
                      OutputStream out = new java.io.FileOutputStream(tmp)) {
-                    if (in == null) throw new java.io.IOException("读不到所选文件");
+                    if (in == null) throw new java.io.IOException(t("读不到所选文件"));
                     RemoteTransfer.copy(in, out);
                 }
                 final java.io.File f = tmp;
                 RemoteTransfer.pushFile(adb, f, remote, new RemoteTransfer.Progress() {
                     @Override public void onProgress(long done, long total) {
-                        ui.post(() -> setState("上传 " + RemoteTransfer.label(done, total), 0x33F59E0B));
+                        ui.post(() -> setState(t("上传 ") + RemoteTransfer.label(done, total), 0x33F59E0B));
                     }
                     @Override public boolean cancelled() { return isFinishing(); }
                 });
                 final String r = remote;
                 ui.post(() -> {
-                    setState("已连接", 0x3310B981);
-                    toast("已传到 " + r);
+                    setState(t("已连接"), 0x3310B981);
+                    toast(t("已传到 ") + r);
                 });
             } catch (Throwable t) {
                 ui.post(() -> {
-                    setState("已连接", 0x3310B981);
-                    toast("上传失败：" + t.getMessage());
+                    setState(t("已连接"), 0x3310B981);
+                    toast(t("上传失败：") + t.getMessage());
                 });
             } finally {
                 if (tmp != null) tmp.delete();
@@ -2420,7 +2422,7 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void installApk(Uri uri) {
-        setState("安装中", 0x33F59E0B);
+        setState(t("安装中"), 0x33F59E0B);
         worker.submit(() -> {
             try {
                 byte[] data = readAll(uri);
@@ -2428,16 +2430,16 @@ public class RemoteControlActivity extends BaseActivity {
                 String out = adb.exec("pm install -r /data/local/tmp/ik_push.apk", 120000);
                 adb.exec("rm -f /data/local/tmp/ik_push.apk", 5000);
                 ui.post(() -> {
-                    setState("已连接", 0x3310B981);
+                    setState(t("已连接"), 0x3310B981);
                     new AlertDialog.Builder(this)
-                            .setTitle("安装结果")
-                            .setMessage(out.trim().isEmpty() ? "无输出" : out.trim())
-                            .setPositiveButton("好", null).show();
+                            .setTitle(t("安装结果"))
+                            .setMessage(out.trim().isEmpty() ? t("无输出") : out.trim())
+                            .setPositiveButton(t("好"), null).show();
                 });
             } catch (Throwable t) {
                 ui.post(() -> {
-                    setState("已连接", 0x3310B981);
-                    toast("安装失败：" + t.getMessage());
+                    setState(t("已连接"), 0x3310B981);
+                    toast(t("安装失败：") + t.getMessage());
                 });
             }
         });
@@ -2478,17 +2480,17 @@ public class RemoteControlActivity extends BaseActivity {
             Collections.sort(pkgs);
             final String[] arr = pkgs.toArray(new String[0]);
             ui.post(() -> {
-                if (arr.length == 0) { toast("没读到第三方应用"); return; }
+                if (arr.length == 0) { toast(t("没读到第三方应用")); return; }
                 new AlertDialog.Builder(this)
-                        .setTitle("卸载（第三方应用 " + arr.length + "）")
+                        .setTitle(t("卸载（第三方应用 ") + arr.length + "）")
                         .setItems(arr, (d, which) -> {
                             final String p = arr[which];
                             worker.submit(() -> {
                                 String r = adb.exec("pm uninstall --user 0 " + p, 30000);
                                 ui.post(() -> new AlertDialog.Builder(this)
                                         .setTitle(p)
-                                        .setMessage(r.trim().isEmpty() ? "无输出" : r.trim())
-                                        .setPositiveButton("好", null).show());
+                                        .setMessage(r.trim().isEmpty() ? t("无输出") : r.trim())
+                                        .setPositiveButton(t("好"), null).show());
                             });
                         }).show();
             });
@@ -2496,15 +2498,15 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void saveLastShot() {
-        if (lastPng == null) { toast("还没有画面"); return; }
+        if (lastPng == null) { toast(t("还没有画面")); return; }
         try {
             java.io.File dir = getExternalFilesDir("shots");
             if (dir == null) dir = getFilesDir();
             java.io.File f = new java.io.File(dir, "remote_" + System.currentTimeMillis() + ".png");
             try (OutputStream o = new java.io.FileOutputStream(f)) { o.write(lastPng); }
-            toast("已存 " + f.getAbsolutePath());
+            toast(t("已存 ") + f.getAbsolutePath());
         } catch (Throwable t) {
-            toast("保存失败");
+            toast(t("保存失败"));
         }
     }
 
@@ -2561,7 +2563,7 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void showDouyin() {
-        if (!adb.isReady()) { toast("先连接被控机"); return; }
+        if (!adb.isReady()) { toast(t("先连接被控机")); return; }
         calibPlatformKey = null;
         final DouyinRemote.Config cfg = DouyinTaskService.loadConfig(this);
 
@@ -2572,7 +2574,7 @@ public class RemoteControlActivity extends BaseActivity {
         box.setBackgroundColor(0xF5070B12);
 
         TextView title = new TextView(this);
-        title.setText("抖音专区 · 远程刷");
+        title.setText(t("抖音专区 · 远程刷"));
         title.setTextSize(17);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -2582,25 +2584,25 @@ public class RemoteControlActivity extends BaseActivity {
         douyinStatusTv.setTextSize(11);
         douyinStatusTv.setTextColor(Tools.subTextColor(this));
         douyinStatusTv.setPadding(0, dp(5), 0, dp(8));
-        douyinStatusTv.setText("正在检测被控机的抖音…");
+        douyinStatusTv.setText(t("正在检测被控机的抖音…"));
         box.addView(douyinStatusTv);
 
         final EditText etCount = numIn(cfg.count);
         final EditText etStay = numIn(cfg.staySec);
-        box.addView(twoCol("刷几条", etCount, "每条停留（秒）", etStay));
+        box.addView(twoCol(t("刷几条"), etCount, t("每条停留（秒）"), etStay));
 
         final EditText etLike = numIn(cfg.likePct);
         final EditText etFollow = numIn(cfg.followPct);
-        box.addView(twoCol("双击点赞概率 %", etLike, "关注概率 %", etFollow));
+        box.addView(twoCol(t("双击点赞概率 %"), etLike, t("关注概率 %"), etFollow));
 
         final EditText etFav = numIn(cfg.favPct);
         final EditText etCmt = numIn(cfg.commentPct);
-        box.addView(twoCol("收藏概率 %", etFav, "评论概率 %", etCmt));
+        box.addView(twoCol(t("收藏概率 %"), etFav, t("评论概率 %"), etCmt));
 
-        box.addView(capOf("评论文案（中文需要被控端也装了 IK 工具箱）"));
+        box.addView(capOf(t("评论文案（中文需要被控端也装了 IK 工具箱）")));
         final EditText etText = new EditText(this);
         etText.setText(cfg.comment);
-        etText.setHint("例如：这个真不错");
+        etText.setHint(t("例如：这个真不错"));
         etText.setHintTextColor(Tools.subTextColor(this));
         etText.setTextColor(Tools.textColor(this));
         etText.setTextSize(13);
@@ -2609,15 +2611,15 @@ public class RemoteControlActivity extends BaseActivity {
         etText.setBackground(Tools.liquidGlassCard(this, 10));
         box.addView(etText);
 
-        box.addView(capOf("关注 / 收藏 / 评论按钮的位置（点一下回画面里选）"));
+        box.addView(capOf(t("关注 / 收藏 / 评论按钮的位置（点一下回画面里选）")));
         LinearLayout calRow = new LinearLayout(this);
         calRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView cFollow = pillBtn(cfg.hasFollow() ? "关注 ✓" : "校准关注", 0x33F59E0B);
-        cFollow.setOnClickListener(v -> startCalib("follow", "点抖音的「+ 关注」按钮"));
-        TextView cFav = pillBtn(cfg.hasFav() ? "收藏 ✓" : "校准收藏", 0x3310B981);
-        cFav.setOnClickListener(v -> startCalib("fav", "点抖音的「收藏（星星）」按钮"));
-        TextView cCmt = pillBtn(cfg.hasCommentPoint() ? "评论 ✓" : "校准评论", 0x3322D3EE);
-        cCmt.setOnClickListener(v -> startCalib("comment", "点抖音的「评论气泡」按钮"));
+        TextView cFollow = pillBtn(cfg.hasFollow() ? t("关注 ✓") : t("校准关注"), 0x33F59E0B);
+        cFollow.setOnClickListener(v -> startCalib("follow", t("点抖音的「+ 关注」按钮")));
+        TextView cFav = pillBtn(cfg.hasFav() ? t("收藏 ✓") : t("校准收藏"), 0x3310B981);
+        cFav.setOnClickListener(v -> startCalib("fav", t("点抖音的「收藏（星星）」按钮")));
+        TextView cCmt = pillBtn(cfg.hasCommentPoint() ? t("评论 ✓") : t("校准评论"), 0x3322D3EE);
+        cCmt.setOnClickListener(v -> startCalib("comment", t("点抖音的「评论气泡」按钮")));
         View[] cals = {cFollow, cFav, cCmt};
         for (View v : cals) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -2628,25 +2630,25 @@ public class RemoteControlActivity extends BaseActivity {
 
         LinearLayout openRow = new LinearLayout(this);
         openRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView openDy = pillBtn("打开抖音", 0x44FE2C55);
+        TextView openDy = pillBtn(t("打开抖音"), 0x44FE2C55);
         openDy.setOnClickListener(v -> {
             douyinWorker.submit(() -> {
                 String pkg = DouyinRemote.installed(adb);
-                if (pkg.isEmpty()) { ui.post(() -> toast("被控机没装抖音")); return; }
+                if (pkg.isEmpty()) { ui.post(() -> toast(t("被控机没装抖音"))); return; }
                 boolean ok = DouyinRemote.launch(adb, pkg);
-                ui.post(() -> toast(ok ? "已拉起抖音" : "拉起失败，可能被系统限制"));
+                ui.post(() -> toast(ok ? t("已拉起抖音") : t("拉起失败，可能被系统限制")));
             });
         });
-        TextView grab = pillBtn("抓当前作品", 0x3322D3EE);
+        TextView grab = pillBtn(t("抓当前作品"), 0x3322D3EE);
         grab.setOnClickListener(v -> {
-            if (douyinStatusTv != null) douyinStatusTv.setText("正在读当前界面的作品链接…");
+            if (douyinStatusTv != null) douyinStatusTv.setText(t("正在读当前界面的作品链接…"));
             douyinWorker.submit(() -> {
                 String link = DouyinRemote.grabLink(adb);
                 ui.post(() -> {
                     if (link.isEmpty()) {
-                        if (douyinStatusTv != null) douyinStatusTv.setText("没抓到链接：让对方点开作品，再点「分享 → 复制链接」后重试");
+                        if (douyinStatusTv != null) douyinStatusTv.setText(t("没抓到链接：让对方点开作品，再点「分享 → 复制链接」后重试"));
                     } else {
-                        if (douyinStatusTv != null) douyinStatusTv.setText("抓到：" + link);
+                        if (douyinStatusTv != null) douyinStatusTv.setText(t("抓到：") + link);
                         showGrabResult(link);
                     }
                 });
@@ -2662,7 +2664,7 @@ public class RemoteControlActivity extends BaseActivity {
 
         LinearLayout runRow = new LinearLayout(this);
         runRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView start = pillBtn("开始刷", 0x5510B981);
+        TextView start = pillBtn(t("开始刷"), 0x5510B981);
         start.setOnClickListener(v -> {
             DouyinRemote.Config c = new DouyinRemote.Config();
             c.count = intOf(etCount, 20, 1, 2000);
@@ -2679,7 +2681,7 @@ public class RemoteControlActivity extends BaseActivity {
             if (douyinDialog != null) douyinDialog.dismiss();
             startDouyinRun(c, host, port);
         });
-        TextView stopBtn = pillBtn("停止", 0x55EF4444);
+        TextView stopBtn = pillBtn(t("停止"), 0x55EF4444);
         stopBtn.setOnClickListener(v -> stopDouyin());
         LinearLayout.LayoutParams pr = new LinearLayout.LayoutParams(0, -2, 1f);
         pr.setMargins(dp(2), dp(8), dp(2), 0);
@@ -2691,7 +2693,7 @@ public class RemoteControlActivity extends BaseActivity {
 
         LinearLayout schRow = new LinearLayout(this);
         schRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView sch = pillBtn("定时每天刷", 0x33A78BFA);
+        TextView sch = pillBtn(t("定时每天刷"), 0x33A78BFA);
         sch.setOnClickListener(v -> {
             final DouyinRemote.Config c = new DouyinRemote.Config();
             c.count = intOf(etCount, 20, 1, 2000);
@@ -2709,14 +2711,14 @@ public class RemoteControlActivity extends BaseActivity {
             new android.app.TimePickerDialog(this, (view, hh, mm) -> {
                 DouyinTaskService.saveTask(this, fhost, fport, c, hh, mm);
                 boolean exact = DouyinScheduleReceiver.scheduleDaily(this, hh, mm);
-                toast(exact ? ("已设置每天 " + pad2(hh) + ":" + pad2(mm) + " 自动刷")
-                        : ("已设置每天 " + pad2(hh) + ":" + pad2(mm) + "，系统可能延后几分钟"));
+                toast(exact ? (t("已设置每天 ") + pad2(hh) + ":" + pad2(mm) + t(" 自动刷"))
+                        : (t("已设置每天 ") + pad2(hh) + ":" + pad2(mm) + t("，系统可能延后几分钟")));
             }, 8, 0, true).show();
         });
-        TextView cancelSch = pillBtn("取消定时", 0x22FFFFFF);
+        TextView cancelSch = pillBtn(t("取消定时"), 0x22FFFFFF);
         cancelSch.setOnClickListener(v -> {
             DouyinScheduleReceiver.cancel(this);
-            toast("定时已取消");
+            toast(t("定时已取消"));
         });
         LinearLayout.LayoutParams ps = new LinearLayout.LayoutParams(0, -2, 1f);
         ps.setMargins(dp(2), dp(8), dp(2), 0);
@@ -2730,14 +2732,14 @@ public class RemoteControlActivity extends BaseActivity {
         note.setTextSize(10.5f);
         note.setTextColor(Tools.subTextColor(this));
         note.setPadding(0, dp(10), 0, 0);
-        note.setText("全部动作走 ADB 注入，不需要 root。评论是中文时，靠被控端的 IK 写剪贴板再粘贴；"
-                + "被控端没装 IK 就只能发英文数字。刷的时候投屏会慢一点，属正常。");
+        note.setText(t("全部动作走 ADB 注入，不需要 root。评论是中文时，靠被控端的 IK 写剪贴板再粘贴；")
+                + t("被控端没装 IK 就只能发英文数字。刷的时候投屏会慢一点，属正常。"));
         box.addView(note);
 
         sc.addView(box);
         douyinDialog = new AlertDialog.Builder(this)
                 .setView(sc)
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(t("关闭"), null)
                 .create();
         douyinDialog.show();
 
@@ -2747,9 +2749,9 @@ public class RemoteControlActivity extends BaseActivity {
             ui.post(() -> {
                 if (douyinStatusTv == null) return;
                 douyinStatusTv.setText(pkg.isEmpty()
-                        ? "被控机没装抖音（标准版 / 极速版都没找到）"
-                        : ("已装 " + ("com.ss.android.ugc.aweme.lite".equals(pkg) ? "抖音极速版" : "抖音")
-                        + (ik ? " · 被控端有 IK，可发中文评论" : " · 被控端没装 IK，评论只能英文数字")));
+                        ? t("被控机没装抖音（标准版 / 极速版都没找到）")
+                        : (t("已装 ") + ("com.ss.android.ugc.aweme.lite".equals(pkg) ? t("抖音极速版") : t("抖音"))
+                        + (ik ? t(" · 被控端有 IK，可发中文评论") : t(" · 被控端没装 IK，评论只能英文数字"))));
             });
         });
     }
@@ -2759,7 +2761,7 @@ public class RemoteControlActivity extends BaseActivity {
     private void startCalib(String key, String tip) {
         calibKey = key;
         if (douyinDialog != null) douyinDialog.dismiss();
-        toast(tip + "，点一下就记住");
+        toast(tip + t("，点一下就记住"));
     }
 
     private void saveCalib(String key, float nx, float ny) {
@@ -2770,20 +2772,20 @@ public class RemoteControlActivity extends BaseActivity {
         else if ("fav".equals(key)) e.putFloat("vx", nx).putFloat("vy", ny);
         else e.putFloat("cx", nx).putFloat("cy", ny);
         e.apply();
-        String name = "follow".equals(key) ? "关注" : ("fav".equals(key) ? "收藏" : "评论");
+        String name = "follow".equals(key) ? t("关注") : ("fav".equals(key) ? t("收藏") : t("评论"));
         calibKey = null;
         calibPlatformKey = null;
-        toast(name + "位置已记住 " + Math.round(nx * 100) + "% / " + Math.round(ny * 100) + "%");
+        toast(name + t("位置已记住 ") + Math.round(nx * 100) + "% / " + Math.round(ny * 100) + "%");
     }
 
     private void startDouyinRun(DouyinRemote.Config cfg, String host, int port) {
-        if (douyinRunning) { toast("已经在跑了"); return; }
+        if (douyinRunning) { toast(t("已经在跑了")); return; }
         douyinRunning = true;
         douyinStop.set(false);
         final int w = devW > 0 ? devW : 1080;
         final int h = devH > 0 ? devH : 2400;
-        setState("抖音刷起", 0x44FE2C55);
-        toast("开始刷 " + cfg.count + " 条，点「抖音 → 停止」可打断");
+        setState(t("抖音刷起"), 0x44FE2C55);
+        toast(t("开始刷 ") + cfg.count + t(" 条，点「抖音 → 停止」可打断"));
         douyinWorker.submit(() -> {
             DouyinRemote.run(adb, cfg, w, h, douyinStop,
                     step -> ui.post(() -> {
@@ -2794,7 +2796,7 @@ public class RemoteControlActivity extends BaseActivity {
                         douyinRunning = false;
                         toast(msg);
                         if (douyinStatusTv != null) douyinStatusTv.setText(msg);
-                        setState("已连接", 0x3310B981);
+                        setState(t("已连接"), 0x3310B981);
                     }));
         });
     }
@@ -2802,28 +2804,28 @@ public class RemoteControlActivity extends BaseActivity {
     private void stopDouyin() {
         douyinStop.set(true);
         DouyinTaskService.requestStop();
-        toast("已发停止信号");
+        toast(t("已发停止信号"));
     }
 
     private void showGrabResult(final String link) {
         boolean isDouyin = link != null && link.contains("douyin");
         AlertDialog.Builder b = new AlertDialog.Builder(this)
-                .setTitle(isDouyin ? "抓到抖音链接" : "抓到作品链接")
+                .setTitle(isDouyin ? t("抓到抖音链接") : t("抓到作品链接"))
                 .setMessage(link)
-                .setNeutralButton("复制链接", (d, w2) -> {
+                .setNeutralButton(t("复制链接"), (d, w2) -> {
                     android.content.ClipboardManager cm =
                             (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("link", link));
-                    toast("已复制");
+                    toast(t("已复制"));
                 })
-                .setNegativeButton("关闭", null);
+                .setNegativeButton(t("关闭"), null);
         if (isDouyin) {
-            b.setPositiveButton("解析并下载", (d, w2) -> douyinWorker.submit(() -> {
+            b.setPositiveButton(t("解析并下载"), (d, w2) -> douyinWorker.submit(() -> {
                 try {
                     final DouyinParser.Result r = DouyinParser.parse(link);
                     ui.post(() -> {
                         DouyinDownloader.Listener l = new DouyinDownloader.Listener() {
-                            @Override public void onStart(String label) { toast("开始下载：" + label); }
+                            @Override public void onStart(String label) { toast(t("开始下载：") + label); }
                             @Override public void onProgress(int percent, String label) {
                                 if (douyinStatusTv != null) douyinStatusTv.setText(label + " " + percent + "%");
                                 if (platformStatusTv != null) platformStatusTv.setText(label + " " + percent + "%");
@@ -2835,7 +2837,7 @@ public class RemoteControlActivity extends BaseActivity {
                         else DouyinDownloader.downloadImages(this, r, l);
                     });
                 } catch (Throwable t) {
-                    ui.post(() -> toast("解析失败：" + t.getMessage()));
+                    ui.post(() -> toast(t("解析失败：") + t.getMessage()));
                 }
             }));
         }
@@ -2843,21 +2845,21 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void showMore() {
-        String[] items = {"锁屏 / 亮屏", "解锁（上滑）", "回主桌面", "重启对方设备（需授权）",
-                "电池优化白名单（防后台被杀）", "连接说明", "我这台当被控端"};
+        String[] items = {t("锁屏 / 亮屏"), t("解锁（上滑）"), t("回主桌面"), t("重启对方设备（需授权）"),
+                t("电池优化白名单（防后台被杀）"), t("连接说明"), t("我这台当被控端")};
         new AlertDialog.Builder(this)
-                .setTitle("更多")
+                .setTitle(t("更多"))
                 .setItems(items, (d, which) -> {
                     if (which == 4) { showBatteryGuide(); return; }
-                    if (!adb.isReady()) { toast("先连接"); return; }
+                    if (!adb.isReady()) { toast(t("先连接")); return; }
                     if (which == 0) keyAsync(26);
                     else if (which == 1) {
                         worker.submit(() -> adb.swipe(devW / 2, (int) (devH * 0.8), devW / 2, (int) (devH * 0.2), 260));
                     } else if (which == 2) keyAsync(3);
                     else if (which == 3) new AlertDialog.Builder(this)
-                            .setMessage("会让对方手机立刻重启，没保存的东西可能丢。继续？")
-                            .setPositiveButton("重启", (d2, w2) -> worker.submit(() -> adb.exec("reboot", 5000)))
-                            .setNegativeButton("取消", null).show();
+                            .setMessage(t("会让对方手机立刻重启，没保存的东西可能丢。继续？"))
+                            .setPositiveButton(t("重启"), (d2, w2) -> worker.submit(() -> adb.exec("reboot", 5000)))
+                            .setNegativeButton(t("取消"), null).show();
                     else if (which == 5) showHelp();
                     else startActivity(new Intent(this, RemoteHostActivity.class));
                 }).show();
@@ -2877,14 +2879,14 @@ public class RemoteControlActivity extends BaseActivity {
             android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
             selfOk = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
         } catch (Throwable ignored) {}
-        status[0] = "本机 IK：" + (selfOk ? "已豁免（不会被冻结）" : "未豁免（息屏可能被掐）");
-        status[1] = "被控机白名单：点下面「检测」再决定";
+        status[0] = t("本机 IK：") + (selfOk ? t("已豁免（不会被冻结）") : t("未豁免（息屏可能被掐）"));
+        status[1] = t("被控机白名单：点下面「检测」再决定");
 
-        new AlertDialog.Builder(this).setTitle("电池优化白名单")
+        new AlertDialog.Builder(this).setTitle(t("电池优化白名单"))
                 .setMessage(status[0] + "\n\n" + status[1] + "\n\n" +
-                        "说明：本机豁免后，投屏和脚本在息屏时还能跑；被控机进了 doze 白名单，" +
-                        "系统才不会在熄屏十分钟后回收 ADB 连接。")
-                .setPositiveButton("本机申请豁免", (d, w) -> {
+                        t("说明：本机豁免后，投屏和脚本在息屏时还能跑；被控机进了 doze 白名单，") +
+                        t("系统才不会在熄屏十分钟后回收 ADB 连接。"))
+                .setPositiveButton(t("本机申请豁免"), (d, w) -> {
                     try {
                         Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
                         i.setData(Uri.parse("package:" + getPackageName()));
@@ -2893,11 +2895,11 @@ public class RemoteControlActivity extends BaseActivity {
                         try {
                             startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
                         } catch (Throwable t2) {
-                            toast("这台系统没有开放该设置页");
+                            toast(t("这台系统没有开放该设置页"));
                         }
                     }
                 })
-                .setNeutralButton("检查被控机", (d, w) -> {
+                .setNeutralButton(t("检查被控机"), (d, w) -> {
                     if (!ready()) return;
                     worker.submit(() -> {
                         String out = adb.exec("dumpsys deviceidle whitelist 2>/dev/null", 12000);
@@ -2908,35 +2910,35 @@ public class RemoteControlActivity extends BaseActivity {
                         final String white = out == null ? "" : out.trim();
                         final boolean hasIk = pkg.contains("roomarchive");
                         ui.post(() -> new AlertDialog.Builder(this)
-                                .setTitle("被控机 doze 白名单")
-                                .setMessage((white.isEmpty() ? "读不到白名单（部分 ROM 屏蔽了 deviceidle）" : white)
-                                        + "\n\n被控机" + (hasIk ? "已装 IK（com.roomarchive.server）" : "没装 IK，只有 ADB 通道"))
-                                .setPositiveButton(hasIk ? "把 IK 加进白名单" : "关闭", (d2, w2) -> {
+                                .setTitle(t("被控机 doze 白名单"))
+                                .setMessage((white.isEmpty() ? t("读不到白名单（部分 ROM 屏蔽了 deviceidle）") : white)
+                                        + t("\n\n被控机") + (hasIk ? t("已装 IK（com.roomarchive.server）") : t("没装 IK，只有 ADB 通道")))
+                                .setPositiveButton(hasIk ? t("把 IK 加进白名单") : t("关闭"), (d2, w2) -> {
                                     if (!hasIk) return;
                                     worker.submit(() -> {
                                         adb.exec("dumpsys deviceidle whitelist +com.roomarchive.server", 10000);
-                                        ui.post(() -> toast("已尝试加入白名单"));
+                                        ui.post(() -> toast(t("已尝试加入白名单")));
                                     });
                                 })
-                                .setNegativeButton("打开对方设置页", (d2, w2) -> worker.submit(() ->
+                                .setNegativeButton(t("打开对方设置页"), (d2, w2) -> worker.submit(() ->
                                         adb.exec("am start -a android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS", 10000)))
                                 .show());
                     });
                 })
-                .setNegativeButton("关闭", null).show();
+                .setNegativeButton(t("关闭"), null).show();
     }
 
     private void showHelp() {
         new AlertDialog.Builder(this)
-                .setMessage("【无线】两台在同一 Wi-Fi：\n"
-                        + "1. 对方进「开发者选项 → 无线调试」，打开\n"
-                        + "2. 点「使用配对码配对设备」拿到配对码（配对端口和 5555 不是同一个）\n"
-                        + "3. 对方「无线调试」页面上会显示 IP:端口（形如 192.168.1.23:5555）\n"
-                        + "4. 这里填 IP 和端口连，第一次对方要点「允许」\n\n"
-                        + "【USB】对方插上本机：\n"
-                        + "用 OTG 或经电脑 adb forward 到 127.0.0.1:5555 后，填 127.0.0.1:5555\n\n"
-                        + "【为什么还要点允许】Android 系统级的调试授权，任何 App 都不能绕过。")
-                .setPositiveButton("知道了", null).show();
+                .setMessage(t("【无线】两台在同一 Wi-Fi：\n")
+                        + t("1. 对方进「开发者选项 → 无线调试」，打开\n")
+                        + t("2. 点「使用配对码配对设备」拿到配对码（配对端口和 5555 不是同一个）\n")
+                        + t("3. 对方「无线调试」页面上会显示 IP:端口（形如 192.168.1.23:5555）\n")
+                        + t("4. 这里填 IP 和端口连，第一次对方要点「允许」\n\n")
+                        + t("【USB】对方插上本机：\n")
+                        + t("用 OTG 或经电脑 adb forward 到 127.0.0.1:5555 后，填 127.0.0.1:5555\n\n")
+                        + t("【为什么还要点允许】Android 系统级的调试授权，任何 App 都不能绕过。"))
+                .setPositiveButton(t("知道了"), null).show();
     }
 
     // ================= 工具台（5.5.109 新增） =================
@@ -2954,14 +2956,14 @@ public class RemoteControlActivity extends BaseActivity {
 
     private void showToolbox() {
         String[] items = {
-                "① 设备与文件 · 多设备 / 配对码 / 文件 / 应用 / 录屏 / 截图",
-                "② 自动化 · 脚本步骤 / 找图点击 / 定时 / 模板",
-                "③ 多平台专区 · 快手 / 小红书 / 视频号 / 抖音",
-                "④ 监控与体检 · 性能 / 系统开关 / 通知 / 换机 / 触摸校准",
-                "⑤ 更多 · 锁屏 / 解锁 / 重启 / 被控端 / 电池白名单 / 连接说明"
+                t("① 设备与文件 · 多设备 / 配对码 / 文件 / 应用 / 录屏 / 截图"),
+                t("② 自动化 · 脚本步骤 / 找图点击 / 定时 / 模板"),
+                t("③ 多平台专区 · 快手 / 小红书 / 视频号 / 抖音"),
+                t("④ 监控与体检 · 性能 / 系统开关 / 通知 / 换机 / 触摸校准"),
+                t("⑤ 更多 · 锁屏 / 解锁 / 重启 / 被控端 / 电池白名单 / 连接说明")
         };
         new AlertDialog.Builder(this)
-                .setTitle("工具台")
+                .setTitle(t("工具台"))
                 .setItems(items, (d, which) -> {
                     if (which == 0) showGroupA();
                     else if (which == 1) showGroupB();
@@ -2972,10 +2974,10 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void showGroupA() {
-        String[] items = {"我的设备（多台记忆 / 一键切换 / 批量下发）", "配对二维码（生成 / 相册识别）",
-                "文件管理（浏览 / 上传 / 新建 / 改名 / 删除 / 打包下载）", "应用管理（批量卸载 / 强停 / 清数据 / 冻结 / 导出）",
-                "屏幕录制", "一键截图存档"};
-        new AlertDialog.Builder(this).setTitle("设备与文件")
+        String[] items = {t("我的设备（多台记忆 / 一键切换 / 批量下发）"), t("配对二维码（生成 / 相册识别）"),
+                t("文件管理（浏览 / 上传 / 新建 / 改名 / 删除 / 打包下载）"), t("应用管理（批量卸载 / 强停 / 清数据 / 冻结 / 导出）"),
+                t("屏幕录制"), t("一键截图存档")};
+        new AlertDialog.Builder(this).setTitle(t("设备与文件"))
                 .setItems(items, (d, w) -> {
                     if (w == 0) showDevices();
                     else if (w == 1) showPairQr();
@@ -2987,7 +2989,7 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private boolean ready() {
-        if (!adb.isReady()) { toast("先连接被控机"); return false; }
+        if (!adb.isReady()) { toast(t("先连接被控机")); return false; }
         return true;
     }
 
@@ -2998,16 +3000,16 @@ public class RemoteControlActivity extends BaseActivity {
         final int n = list.size();
         List<String> items = new ArrayList<>();
         for (RemoteDevices.Dev dev : list) items.add(dev.label());
-        items.add("＋ 把当前填的地址存成设备");
-        items.add("批量下发（装 APK / 执行命令 / 跑脚本）");
-        items.add("说明");
+        items.add(t("＋ 把当前填的地址存成设备"));
+        items.add(t("批量下发（装 APK / 执行命令 / 跑脚本）"));
+        items.add(t("说明"));
         String[] arr = items.toArray(new String[0]);
-        new AlertDialog.Builder(this).setTitle("我的设备 · " + n + " 台")
+        new AlertDialog.Builder(this).setTitle(t("我的设备 · ") + n + t(" 台"))
                 .setItems(arr, (d, which) -> {
                     if (which < n) {
                         final RemoteDevices.Dev dev = list.get(which);
                         new AlertDialog.Builder(this).setTitle(dev.label())
-                                .setItems(new String[]{"直接连接", "填到上面的输入框", "删除这条"}, (d2, w2) -> {
+                                .setItems(new String[]{t("直接连接"), t("填到上面的输入框"), t("删除这条")}, (d2, w2) -> {
                                     if (w2 == 0) {
                                         hostIn.setText(dev.host);
                                         portIn.setText(String.valueOf(dev.port));
@@ -3015,34 +3017,34 @@ public class RemoteControlActivity extends BaseActivity {
                                     } else if (w2 == 1) {
                                         hostIn.setText(dev.host);
                                         portIn.setText(String.valueOf(dev.port));
-                                        toast("已填入，点「连接」");
+                                        toast(t("已填入，点「连接」"));
                                     } else {
                                         RemoteDevices.remove(this, dev);
-                                        toast("已删除");
+                                        toast(t("已删除"));
                                     }
                                 }).show();
                     } else if (which == n) {
                         String h = hostIn.getText().toString().trim();
-                        if (h.isEmpty()) { toast("先把 IP 填上面"); return; }
+                        if (h.isEmpty()) { toast(t("先把 IP 填上面")); return; }
                         RemoteDevices.upsert(this, h, h, intOf(portIn, 5555, 1, 65535));
-                        toast("已存：" + h);
+                        toast(t("已存：") + h);
                     } else if (which == n + 1) {
                         batchSend();
                     } else {
                         new AlertDialog.Builder(this)
-                                .setMessage("存下的设备会记住 IP 和端口，下次进来点一下就切过去，不用重填。\n\n"
-                                        + "批量下发：对存下的所有设备依次执行同一个动作（装同一个 APK / 跑同一条命令 / 跑同一个脚本），"
-                                        + "每台会临时连一次，跑完自动断开。")
-                                .setPositiveButton("知道了", null).show();
+                                .setMessage(t("存下的设备会记住 IP 和端口，下次进来点一下就切过去，不用重填。\n\n")
+                                        + t("批量下发：对存下的所有设备依次执行同一个动作（装同一个 APK / 跑同一条命令 / 跑同一个脚本），")
+                                        + t("每台会临时连一次，跑完自动断开。"))
+                                .setPositiveButton(t("知道了"), null).show();
                     }
                 }).show();
     }
 
     private void batchSend() {
         final List<RemoteDevices.Dev> list = RemoteDevices.load(this);
-        if (list.isEmpty()) { toast("还没有存设备"); return; }
-        String[] items = {"装同一个 APK 到所有设备", "在所有设备执行同一条命令", "在所有设备跑同一个脚本"};
-        new AlertDialog.Builder(this).setTitle("批量下发 · " + list.size() + " 台")
+        if (list.isEmpty()) { toast(t("还没有存设备")); return; }
+        String[] items = {t("装同一个 APK 到所有设备"), t("在所有设备执行同一条命令"), t("在所有设备跑同一个脚本")};
+        new AlertDialog.Builder(this).setTitle(t("批量下发 · ") + list.size() + t(" 台"))
                 .setItems(items, (d, w) -> {
                     if (w == 0) pickFile(REQ_PICK_BATCH_APK);
                     else if (w == 1) askBatchCmd();
@@ -3052,16 +3054,16 @@ public class RemoteControlActivity extends BaseActivity {
 
     private void askBatchCmd() {
         EditText et = new EditText(this);
-        et.setHint("例如 input keyevent 26");
+        et.setHint(t("例如 input keyevent 26"));
         et.setTextColor(Tools.textColor(this));
-        new AlertDialog.Builder(this).setTitle("批量命令")
+        new AlertDialog.Builder(this).setTitle(t("批量命令"))
                 .setView(et)
-                .setPositiveButton("执行", (d, w) -> {
+                .setPositiveButton(t("执行"), (d, w) -> {
                     String cmd = et.getText().toString().trim();
                     if (cmd.isEmpty()) return;
-                    runOnAllDevices("命令：" + cmd, (a, note) -> a.exec(cmd, 15000));
+                    runOnAllDevices(t("命令：") + cmd, (a, note) -> a.exec(cmd, 15000));
                 })
-                .setNegativeButton("取消", null).show();
+                .setNegativeButton(t("取消"), null).show();
     }
 
     private void askBatchScript() {
@@ -3071,9 +3073,9 @@ public class RemoteControlActivity extends BaseActivity {
             final List<String> names = new ArrayList<>();
             java.util.Iterator<String> it = all.keys();
             while (it.hasNext()) names.add(it.next());
-            if (names.isEmpty()) { toast("还没有脚本"); return; }
+            if (names.isEmpty()) { toast(t("还没有脚本")); return; }
             Collections.sort(names);
-            new AlertDialog.Builder(this).setTitle("选脚本")
+            new AlertDialog.Builder(this).setTitle(t("选脚本"))
                     .setItems(names.toArray(new String[0]), (d, w) -> {
                         final String name = names.get(w);
                         List<JSONObject> steps = new ArrayList<>();
@@ -3082,14 +3084,14 @@ public class RemoteControlActivity extends BaseActivity {
                             for (int i = 0; i < a.length(); i++) steps.add(a.getJSONObject(i));
                         } catch (Throwable ignored) {}
                         final List<JSONObject> fsteps = steps;
-                        runOnAllDevices("脚本：" + name, (a, note) -> {
-                            note.accept("执行脚本");
+                        runOnAllDevices(t("脚本：") + name, (a, note) -> {
+                            note.accept(t("执行脚本"));
                             RemoteScript.run(a, fsteps, 1, false, null, st -> note.accept(st));
-                            return "完成";
+                            return t("完成");
                         });
                     }).show();
         } catch (Throwable t) {
-            toast("读脚本失败");
+            toast(t("读脚本失败"));
         }
     }
 
@@ -3108,10 +3110,10 @@ public class RemoteControlActivity extends BaseActivity {
      */
     private void runOnAllDevices(final String what, final DevTask task) {
         final List<RemoteDevices.Dev> list = RemoteDevices.load(this);
-        if (list.isEmpty()) { toast("还没有存设备"); return; }
+        if (list.isEmpty()) { toast(t("还没有存设备")); return; }
         batchCancel = false;
         final String[] lines = new String[list.size()];
-        for (int i = 0; i < lines.length; i++) lines[i] = list.get(i).label() + "：排队中";
+        for (int i = 0; i < lines.length; i++) lines[i] = list.get(i).label() + t("：排队中");
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -3127,20 +3129,20 @@ public class RemoteControlActivity extends BaseActivity {
         TextView tipTv = new TextView(this);
         tipTv.setTextSize(10.5f);
         tipTv.setTextColor(Tools.subTextColor(this));
-        tipTv.setText("3 台并发，跑完自动断开；中途点「中断」会在当前这一步停下。");
+        tipTv.setText(t("3 台并发，跑完自动断开；中途点「中断」会在当前这一步停下。"));
         box.addView(tipTv);
 
-        batchDialog = new AlertDialog.Builder(this).setTitle("批量下发 · " + what + " · " + list.size() + " 台")
+        batchDialog = new AlertDialog.Builder(this).setTitle(t("批量下发 · ") + what + " · " + list.size() + t(" 台"))
                 .setView(box)
-                .setPositiveButton("中断", (d, w) -> {
+                .setPositiveButton(t("中断"), (d, w) -> {
                     batchCancel = true;
-                    toast("已发中断，正在收尾");
+                    toast(t("已发中断，正在收尾"));
                 })
-                .setNegativeButton("收起", null)
+                .setNegativeButton(t("收起"), null)
                 .create();
         batchDialog.show();
 
-        setState("批量下发中", 0x33F59E0B);
+        setState(t("批量下发中"), 0x33F59E0B);
         worker.submit(() -> {
             java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(3);
             final java.util.concurrent.CountDownLatch latch =
@@ -3151,15 +3153,15 @@ public class RemoteControlActivity extends BaseActivity {
                 pool.submit(() -> {
                     try {
                         if (batchCancel) {
-                            lines[idx] = dev.label() + "：已取消";
+                            lines[idx] = dev.label() + t("：已取消");
                             refreshBatch(lines);
                             return;
                         }
-                        lines[idx] = dev.label() + "：连接中…";
+                        lines[idx] = dev.label() + t("：连接中…");
                         refreshBatch(lines);
                         AdbRemote tmp = new AdbRemote();
                         if (!connectSync(tmp, dev.host, dev.port, 15000)) {
-                            lines[idx] = dev.label() + "：连不上（" + tmp.lastError() + "）";
+                            lines[idx] = dev.label() + t("：连不上（") + tmp.lastError() + "）";
                             tmp.close();
                             return;
                         }
@@ -3168,9 +3170,9 @@ public class RemoteControlActivity extends BaseActivity {
                                 lines[idx] = dev.label() + "：" + note;
                                 refreshBatch(lines);
                             });
-                            lines[idx] = dev.label() + "：" + (r == null ? "完成" : r.trim());
+                            lines[idx] = dev.label() + "：" + (r == null ? t("完成") : r.trim());
                         } catch (Throwable t) {
-                            lines[idx] = dev.label() + "：出错 " + t.getMessage();
+                            lines[idx] = dev.label() + t("：出错 ") + t.getMessage();
                         } finally {
                             tmp.close();
                         }
@@ -3184,12 +3186,12 @@ public class RemoteControlActivity extends BaseActivity {
             pool.shutdownNow();
             final String text = joinLines(lines);
             ui.post(() -> {
-                setState("已连接", 0x3310B981);
+                setState(t("已连接"), 0x3310B981);
                 if (batchTv != null) batchTv.setText(text);
                 if (batchDialog != null) {
-                    batchDialog.setTitle("批量完成 · " + what);
+                    batchDialog.setTitle(t("批量完成 · ") + what);
                     try {
-                        batchDialog.getButton(AlertDialog.BUTTON_POSITIVE).setText("关闭");
+                        batchDialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(t("关闭"));
                     } catch (Throwable ignored) {}
                 }
             });
@@ -3216,32 +3218,32 @@ public class RemoteControlActivity extends BaseActivity {
             tmp = new java.io.File(getCacheDir(), "batch_" + System.currentTimeMillis() + ".apk");
             try (InputStream in = getContentResolver().openInputStream(uri);
                  OutputStream out = new java.io.FileOutputStream(tmp)) {
-                if (in == null) throw new java.io.IOException("读不到所选安装包");
+                if (in == null) throw new java.io.IOException(t("读不到所选安装包"));
                 RemoteTransfer.copy(in, out);
             }
         } catch (Throwable t) {
-            toast("读文件失败：" + t.getMessage());
+            toast(t("读文件失败：") + t.getMessage());
             return;
         }
         final java.io.File apk = tmp;
-        runOnAllDevices("装 APK", (a, note) -> {
+        runOnAllDevices(t("装 APK"), (a, note) -> {
             try {
-                note.accept("推送安装包 " + RemoteFiles.human(apk.length()));
+                note.accept(t("推送安装包 ") + RemoteFiles.human(apk.length()));
                 RemoteTransfer.pushFile(a, apk, "/data/local/tmp/ik_push.apk", new RemoteTransfer.Progress() {
                     @Override public void onProgress(long done, long total) {
-                        note.accept("推送 " + RemoteTransfer.label(done, total));
+                        note.accept(t("推送 ") + RemoteTransfer.label(done, total));
                     }
                     @Override public boolean cancelled() { return batchCancel; }
                 });
             } catch (Throwable t) {
-                return "推送失败：" + t.getMessage();
+                return t("推送失败：") + t.getMessage();
             }
-            note.accept("安装中…");
+            note.accept(t("安装中…"));
             String out = a.exec("pm install -r /data/local/tmp/ik_push.apk", 180000);
             a.exec("rm -f /data/local/tmp/ik_push.apk", 5000);
             String r = out == null ? "" : out.trim();
-            if (r.contains("Success")) return "安装成功";
-            return r.isEmpty() ? "无输出" : r;
+            if (r.contains("Success")) return t("安装成功");
+            return r.isEmpty() ? t("无输出") : r;
         });
     }
 
@@ -3250,7 +3252,7 @@ public class RemoteControlActivity extends BaseActivity {
     private void showPairQr() {
         final String host = hostIn.getText().toString().trim();
         final int port = intOf(portIn, 5555, 1, 65535);
-        if (host.isEmpty()) { toast("先把对方 IP 填上面"); return; }
+        if (host.isEmpty()) { toast(t("先把对方 IP 填上面")); return; }
         final String payload = "ikpair://" + host + ":" + port;
 
         LinearLayout box = new LinearLayout(this);
@@ -3267,24 +3269,24 @@ public class RemoteControlActivity extends BaseActivity {
         code.setPadding(0, dp(8), 0, dp(4));
         box.addView(code);
         TextView tip = new TextView(this);
-        tip.setText("在另一台手机用「相册识别」或扫码工具读这个码，就能拿到地址和端口。"
-                + "首次连接仍要在被控机上点一次「允许调试」，这步谁也绕不过。");
+        tip.setText(t("在另一台手机用「相册识别」或扫码工具读这个码，就能拿到地址和端口。")
+                + t("首次连接仍要在被控机上点一次「允许调试」，这步谁也绕不过。"));
         tip.setTextSize(11);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setPadding(0, dp(6), 0, 0);
         box.addView(tip);
 
         new AlertDialog.Builder(this)
-                .setTitle("配对二维码")
+                .setTitle(t("配对二维码"))
                 .setView(box)
-                .setPositiveButton("相册识别", (d, w) -> pickPairImage())
-                .setNeutralButton("复制配对串", (d, w) -> {
+                .setPositiveButton(t("相册识别"), (d, w) -> pickPairImage())
+                .setNeutralButton(t("复制配对串"), (d, w) -> {
                     android.content.ClipboardManager cm =
                             (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("ikpair", payload));
-                    toast("已复制：" + payload);
+                    toast(t("已复制：") + payload);
                 })
-                .setNegativeButton("关闭", null).show();
+                .setNegativeButton(t("关闭"), null).show();
     }
 
     private Bitmap qrBitmap(String text, int size) {
@@ -3305,7 +3307,7 @@ public class RemoteControlActivity extends BaseActivity {
         Intent i = new Intent(Intent.ACTION_GET_CONTENT);
         i.setType("image/*");
         i.addCategory(Intent.CATEGORY_OPENABLE);
-        try { startActivityForResult(i, REQ_PICK_PAIR); } catch (Throwable t) { toast("打不开相册"); }
+        try { startActivityForResult(i, REQ_PICK_PAIR); } catch (Throwable t) { toast(t("打不开相册")); }
     }
 
     private void decodePair(Uri uri) {
@@ -3328,7 +3330,7 @@ public class RemoteControlActivity extends BaseActivity {
             }
             final String got = text == null ? "" : text.trim();
             ui.post(() -> {
-                if (got.isEmpty()) { toast("这张图里没读出二维码"); return; }
+                if (got.isEmpty()) { toast(t("这张图里没读出二维码")); return; }
                 String body = got.startsWith("ikpair://") ? got.substring(9) : got;
                 int idx = body.lastIndexOf(':');
                 if (idx > 0) {
@@ -3336,10 +3338,10 @@ public class RemoteControlActivity extends BaseActivity {
                     String p = body.substring(idx + 1);
                     hostIn.setText(h);
                     portIn.setText(p);
-                    toast("已读取 " + h + ":" + p);
+                    toast(t("已读取 ") + h + ":" + p);
                 } else {
                     hostIn.setText(body);
-                    toast("已读取 " + body);
+                    toast(t("已读取 ") + body);
                 }
             });
         });
@@ -3354,7 +3356,7 @@ public class RemoteControlActivity extends BaseActivity {
             final String parent = RemoteFiles.parentOf(path);
             final List<String> items = new ArrayList<>();
             final List<Runnable> acts = new ArrayList<>();
-            items.add("⬆ 上一级  " + parent);
+            items.add(t("⬆ 上一级  ") + parent);
             acts.add(() -> fileBrowser(parent));
             for (RemoteFiles.Entry e : entries) {
                 final String full = RemoteFiles.join(path, e.name);
@@ -3364,25 +3366,25 @@ public class RemoteControlActivity extends BaseActivity {
                     else askDownload(full);
                 });
             }
-            items.add("🔍 搜索这一层及以下");
+            items.add(t("🔍 搜索这一层及以下"));
             acts.add(() -> askSearch(path));
-            items.add("⭐ 最近去过的目录");
+            items.add(t("⭐ 最近去过的目录"));
             acts.add(this::showRecent);
-            items.add("＋ 新建文件夹");
+            items.add(t("＋ 新建文件夹"));
             acts.add(() -> askMkdir(path));
-            items.add("✎ 重命名这一层");
+            items.add(t("✎ 重命名这一层"));
             acts.add(() -> askRename(path));
-            items.add("🗑 删除这一层目录");
+            items.add(t("🗑 删除这一层目录"));
             acts.add(() -> confirmDeleteDir(path));
-            items.add("📦 整目录打包下载");
+            items.add(t("📦 整目录打包下载"));
             acts.add(() -> tarDownload(path));
-            items.add("⬆ 上传文件到这里");
+            items.add(t("⬆ 上传文件到这里"));
             acts.add(() -> uploadTo(path));
 
             final String[] arr = items.toArray(new String[0]);
             final Runnable[] fa = acts.toArray(new Runnable[0]);
             ui.post(() -> new AlertDialog.Builder(this)
-                    .setTitle(path + "（" + entries.size() + " 项）")
+                    .setTitle(path + "（" + entries.size() + t(" 项）"))
                     .setItems(arr, (d, which) -> {
                         if (which >= 0 && which < fa.length && fa[which] != null) fa[which].run();
                     }).show());
@@ -3409,36 +3411,36 @@ public class RemoteControlActivity extends BaseActivity {
         try {
             SharedPreferences sp = getSharedPreferences(PREF, Context.MODE_PRIVATE);
             JSONArray a = new JSONArray(sp.getString("recent_dirs", "[]"));
-            if (a.length() == 0) { toast("还没有记录"); return; }
+            if (a.length() == 0) { toast(t("还没有记录")); return; }
             final List<String> items = new ArrayList<>();
             for (int i = 0; i < a.length(); i++) items.add(a.optString(i, ""));
-            items.add("🧹 清空记录");
+            items.add(t("🧹 清空记录"));
             final String[] arr = items.toArray(new String[0]);
-            new AlertDialog.Builder(this).setTitle("最近去过的目录")
+            new AlertDialog.Builder(this).setTitle(t("最近去过的目录"))
                     .setItems(arr, (d, which) -> {
                         if (which == arr.length - 1) {
                             sp.edit().remove("recent_dirs").apply();
-                            toast("已清空");
+                            toast(t("已清空"));
                         } else {
                             fileBrowser(arr[which]);
                         }
                     }).show();
         } catch (Throwable t) {
-            toast("读记录失败");
+            toast(t("读记录失败"));
         }
     }
 
     /** 在当前目录下按名字搜（-maxdepth 3，避免整盘扫太久） */
     private void askSearch(final String path) {
         EditText et = new EditText(this);
-        et.setHint("文件名关键词，例如 mp4 / 微信");
+        et.setHint(t("文件名关键词，例如 mp4 / 微信"));
         et.setTextColor(Tools.textColor(this));
-        new AlertDialog.Builder(this).setTitle("搜索 " + path)
+        new AlertDialog.Builder(this).setTitle(t("搜索 ") + path)
                 .setView(et)
-                .setPositiveButton("搜", (d, w) -> {
+                .setPositiveButton(t("搜"), (d, w) -> {
                     String kw = et.getText().toString().trim();
                     if (kw.isEmpty()) return;
-                    setState("搜索中", 0x33F59E0B);
+                    setState(t("搜索中"), 0x33F59E0B);
                     worker.submit(() -> {
                         String out = adb.exec("find " + RemoteFiles.quote(path)
                                 + " -maxdepth 3 -iname '*" + kw.replace("'", "") + "*' 2>/dev/null | head -80", 20000);
@@ -3451,10 +3453,10 @@ public class RemoteControlActivity extends BaseActivity {
                         }
                         final String[] arr = hits.toArray(new String[0]);
                         ui.post(() -> {
-                            setState("已连接", 0x3310B981);
-                            if (arr.length == 0) { toast("没搜到"); return; }
+                            setState(t("已连接"), 0x3310B981);
+                            if (arr.length == 0) { toast(t("没搜到")); return; }
                             new AlertDialog.Builder(this)
-                                    .setTitle("找到 " + arr.length + " 项")
+                                    .setTitle(t("找到 ") + arr.length + t(" 项"))
                                     .setItems(arr, (d2, w2) -> {
                                         String full = arr[w2];
                                         String name = full.substring(full.lastIndexOf('/') + 1);
@@ -3464,65 +3466,65 @@ public class RemoteControlActivity extends BaseActivity {
                         });
                     });
                 })
-                .setNegativeButton("取消", null).show();
+                .setNegativeButton(t("取消"), null).show();
     }
 
     private void askMkdir(final String path) {
         EditText et = new EditText(this);
-        et.setHint("新文件夹名");
+        et.setHint(t("新文件夹名"));
         et.setTextColor(Tools.textColor(this));
-        new AlertDialog.Builder(this).setTitle("新建文件夹")
+        new AlertDialog.Builder(this).setTitle(t("新建文件夹"))
                 .setView(et)
-                .setPositiveButton("创建", (d, w) -> {
+                .setPositiveButton(t("创建"), (d, w) -> {
                     String name = et.getText().toString().trim();
                     if (name.isEmpty()) return;
                     worker.submit(() -> {
                         boolean ok = RemoteFiles.mkdir(adb, RemoteFiles.join(path, name));
-                        ui.post(() -> { toast(ok ? "已创建" : "创建失败"); fileBrowser(path); });
+                        ui.post(() -> { toast(ok ? t("已创建") : t("创建失败")); fileBrowser(path); });
                     });
-                }).setNegativeButton("取消", null).show();
+                }).setNegativeButton(t("取消"), null).show();
     }
 
     private void askRename(final String path) {
         final String base = path.substring(path.lastIndexOf('/') + 1);
-        if (base.isEmpty()) { toast("根目录不能改名"); return; }
+        if (base.isEmpty()) { toast(t("根目录不能改名")); return; }
         EditText et = new EditText(this);
         et.setText(base);
         et.setTextColor(Tools.textColor(this));
-        new AlertDialog.Builder(this).setTitle("重命名")
+        new AlertDialog.Builder(this).setTitle(t("重命名"))
                 .setView(et)
-                .setPositiveButton("改", (d, w) -> {
+                .setPositiveButton(t("改"), (d, w) -> {
                     String name = et.getText().toString().trim();
                     if (name.isEmpty()) return;
                     final String to = RemoteFiles.join(RemoteFiles.parentOf(path), name);
                     worker.submit(() -> {
                         boolean ok = RemoteFiles.rename(adb, path, to);
-                        ui.post(() -> { toast(ok ? "已改名" : "改名失败（可能没权限）"); fileBrowser(RemoteFiles.parentOf(path)); });
+                        ui.post(() -> { toast(ok ? t("已改名") : t("改名失败（可能没权限）")); fileBrowser(RemoteFiles.parentOf(path)); });
                     });
-                }).setNegativeButton("取消", null).show();
+                }).setNegativeButton(t("取消"), null).show();
     }
 
     private void confirmDeleteDir(final String path) {
-        if ("/sdcard".equals(path) || "/".equals(path)) { toast("这个目录不能删"); return; }
-        new AlertDialog.Builder(this).setTitle("删除目录")
-                .setMessage("会连里面的文件一起删，删了找不回：\n" + path)
-                .setPositiveButton("删掉", (d, w) -> worker.submit(() -> {
+        if ("/sdcard".equals(path) || "/".equals(path)) { toast(t("这个目录不能删")); return; }
+        new AlertDialog.Builder(this).setTitle(t("删除目录"))
+                .setMessage(t("会连里面的文件一起删，删了找不回：\n") + path)
+                .setPositiveButton(t("删掉"), (d, w) -> worker.submit(() -> {
                     boolean ok = RemoteFiles.delete(adb, path);
-                    ui.post(() -> { toast(ok ? "已删" : "删除失败"); fileBrowser(RemoteFiles.parentOf(path)); });
+                    ui.post(() -> { toast(ok ? t("已删") : t("删除失败")); fileBrowser(RemoteFiles.parentOf(path)); });
                 }))
-                .setNegativeButton("算了", null).show();
+                .setNegativeButton(t("算了"), null).show();
     }
 
     private void tarDownload(final String dir) {
         if (!ready()) return;
-        setState("打包中", 0x33F59E0B);
+        setState(t("打包中"), 0x33F59E0B);
         worker.submit(() -> {
             String name = dir.substring(dir.lastIndexOf('/') + 1);
             if (name.isEmpty()) name = "sdcard";
             String tar = "/sdcard/" + name + "_" + System.currentTimeMillis() % 100000 + ".tar";
             String r = RemoteFiles.tarDir(adb, dir, tar);
             if (r == null) {
-                ui.post(() -> { setState("已连接", 0x3310B981); toast("打包失败：可能没装 tar 或者空间不足"); });
+                ui.post(() -> { setState(t("已连接"), 0x3310B981); toast(t("打包失败：可能没装 tar 或者空间不足")); });
                 return;
             }
             try {
@@ -3532,21 +3534,21 @@ public class RemoteControlActivity extends BaseActivity {
                 java.io.File f = RemoteTransfer.uniqueFile(outDir, new java.io.File(tar).getName());
                 RemoteTransfer.pullToFile(adb, tar, f, new RemoteTransfer.Progress() {
                     @Override public void onProgress(long done, long total) {
-                        ui.post(() -> setState("打包下载 " + RemoteTransfer.label(done, total), 0x33F59E0B));
+                        ui.post(() -> setState(t("打包下载 ") + RemoteTransfer.label(done, total), 0x33F59E0B));
                     }
                     @Override public boolean cancelled() { return isFinishing(); }
                 });
                 adb.exec("rm -f " + tar, 5000);
                 ui.post(() -> {
-                    setState("已连接", 0x3310B981);
-                    new AlertDialog.Builder(this).setTitle("打包完成")
-                            .setMessage("已存到本机：\n" + f.getAbsolutePath()
-                                    + "\n\n大小 " + RemoteFiles.human(f.length())
-                                    + "\n在对方机器上的临时包已删掉。")
-                            .setPositiveButton("好", null).show();
+                    setState(t("已连接"), 0x3310B981);
+                    new AlertDialog.Builder(this).setTitle(t("打包完成"))
+                            .setMessage(t("已存到本机：\n") + f.getAbsolutePath()
+                                    + t("\n\n大小 ") + RemoteFiles.human(f.length())
+                                    + t("\n在对方机器上的临时包已删掉。"))
+                            .setPositiveButton(t("好"), null).show();
                 });
             } catch (Throwable t) {
-                ui.post(() -> { setState("已连接", 0x3310B981); toast("拉回失败：" + t.getMessage()); });
+                ui.post(() -> { setState(t("已连接"), 0x3310B981); toast(t("拉回失败：") + t.getMessage()); });
             }
         });
     }
@@ -3559,9 +3561,9 @@ public class RemoteControlActivity extends BaseActivity {
     // ---------- 应用管理 ----------
 
     private void showAppMenu() {
-        String[] items = {"多选批量卸载", "多选批量强停", "多选批量清数据", "多选冻结 / 解冻",
-                "导出已装 APK 到本机", "一键换机（导出清单与应用包）"};
-        new AlertDialog.Builder(this).setTitle("应用管理")
+        String[] items = {t("多选批量卸载"), t("多选批量强停"), t("多选批量清数据"), t("多选冻结 / 解冻"),
+                t("导出已装 APK 到本机"), t("一键换机（导出清单与应用包）")};
+        new AlertDialog.Builder(this).setTitle(t("应用管理"))
                 .setItems(items, (d, w) -> {
                     if (w == 0) multiApp("uninstall");
                     else if (w == 1) multiApp("stop");
@@ -3575,48 +3577,48 @@ public class RemoteControlActivity extends BaseActivity {
     private void multiApp(final String action) {
         worker.submit(() -> {
             final List<String> pkgs = RemoteApps.thirdParty(adb);
-            if (pkgs.isEmpty()) { ui.post(() -> toast("没读到第三方应用")); return; }
+            if (pkgs.isEmpty()) { ui.post(() -> toast(t("没读到第三方应用"))); return; }
             final boolean[] checked = new boolean[pkgs.size()];
             ui.post(() -> {
-                String title = "uninstall".equals(action) ? "多选卸载"
-                        : "stop".equals(action) ? "多选强停"
-                        : "clear".equals(action) ? "多选清数据" : "多选冻结";
+                String title = "uninstall".equals(action) ? t("多选卸载")
+                        : "stop".equals(action) ? t("多选强停")
+                        : "clear".equals(action) ? t("多选清数据") : t("多选冻结");
                 new AlertDialog.Builder(this)
-                        .setTitle(title + "（勾选后确认）")
+                        .setTitle(title + t("（勾选后确认）"))
                         .setMultiChoiceItems(pkgs.toArray(new String[0]), checked, (d, which, isChecked) -> checked[which] = isChecked)
-                        .setPositiveButton("执行", (d, w) -> {
+                        .setPositiveButton(t("执行"), (d, w) -> {
                             List<String> pick = new ArrayList<>();
                             for (int i = 0; i < checked.length; i++) if (checked[i]) pick.add(pkgs.get(i));
-                            if (pick.isEmpty()) { toast("没勾"); return; }
+                            if (pick.isEmpty()) { toast(t("没勾")); return; }
                             if ("clear".equals(action)) confirmClear(pick);
                             else if ("uninstall".equals(action)) confirmUninstall(pick);
                             else runAppAction(action, pick);
                         })
-                        .setNeutralButton("全选", (d, w) -> {
+                        .setNeutralButton(t("全选"), (d, w) -> {
                             for (int i = 0; i < checked.length; i++) checked[i] = true;
-                            toast("已全选，再点一次进来执行");
+                            toast(t("已全选，再点一次进来执行"));
                         })
-                        .setNegativeButton("取消", null).show();
+                        .setNegativeButton(t("取消"), null).show();
             });
         });
     }
 
     private void confirmClear(final List<String> pkgs) {
-        new AlertDialog.Builder(this).setTitle("清数据会退出登录")
-                .setMessage("这 " + pkgs.size() + " 个应用的数据会被清掉，登录状态和本地设置都没了。继续？")
-                .setPositiveButton("清", (d, w) -> runAppAction("clear", pkgs))
-                .setNegativeButton("取消", null).show();
+        new AlertDialog.Builder(this).setTitle(t("清数据会退出登录"))
+                .setMessage(t("这 ") + pkgs.size() + t(" 个应用的数据会被清掉，登录状态和本地设置都没了。继续？"))
+                .setPositiveButton(t("清"), (d, w) -> runAppAction("clear", pkgs))
+                .setNegativeButton(t("取消"), null).show();
     }
 
     private void confirmUninstall(final List<String> pkgs) {
-        new AlertDialog.Builder(this).setTitle("卸载 " + pkgs.size() + " 个应用")
-                .setMessage("只卸当前用户，系统的还能恢复。继续？")
-                .setPositiveButton("卸", (d, w) -> runAppAction("uninstall", pkgs))
-                .setNegativeButton("取消", null).show();
+        new AlertDialog.Builder(this).setTitle(t("卸载 ") + pkgs.size() + t(" 个应用"))
+                .setMessage(t("只卸当前用户，系统的还能恢复。继续？"))
+                .setPositiveButton(t("卸"), (d, w) -> runAppAction("uninstall", pkgs))
+                .setNegativeButton(t("取消"), null).show();
     }
 
     private void runAppAction(final String action, final List<String> pkgs) {
-        setState("执行中", 0x33F59E0B);
+        setState(t("执行中"), 0x33F59E0B);
         worker.submit(() -> {
             StringBuilder sb = new StringBuilder();
             for (String p : pkgs) {
@@ -3630,20 +3632,20 @@ public class RemoteControlActivity extends BaseActivity {
                     boolean frozen = state != null && state.contains("package:" + p);
                     r = frozen ? RemoteApps.unfreeze(adb, p) : RemoteApps.freeze(adb, p);
                 } else r = "";
-                sb.append(p).append(" → ").append(r == null || r.trim().isEmpty() ? "完成" : r.trim()).append('\n');
+                sb.append(p).append(" → ").append(r == null || r.trim().isEmpty() ? t("完成") : r.trim()).append('\n');
             }
             final String text = sb.toString().trim();
             ui.post(() -> {
-                setState("已连接", 0x3310B981);
-                new AlertDialog.Builder(this).setTitle("结果")
+                setState(t("已连接"), 0x3310B981);
+                new AlertDialog.Builder(this).setTitle(t("结果"))
                         .setMessage(text)
-                        .setPositiveButton("好", null).show();
+                        .setPositiveButton(t("好"), null).show();
             });
         });
     }
 
     private void exportApks() {
-        setState("导出中", 0x33F59E0B);
+        setState(t("导出中"), 0x33F59E0B);
         worker.submit(() -> {
             List<String> pkgs = RemoteApps.thirdParty(adb);
             java.io.File d0 = getExternalFilesDir("apk_export");
@@ -3660,11 +3662,11 @@ public class RemoteControlActivity extends BaseActivity {
             final int total = pkgs.size();
             final String failText = fails.toString().trim();
             ui.post(() -> {
-                setState("已连接", 0x3310B981);
-                new AlertDialog.Builder(this).setTitle("导出完成")
-                        .setMessage("成功 " + okN + " / " + total + " 个\n目录：" + dir.getAbsolutePath()
-                                + (failText.isEmpty() ? "" : "\n\n没导出的：" + failText))
-                        .setPositiveButton("好", null).show();
+                setState(t("已连接"), 0x3310B981);
+                new AlertDialog.Builder(this).setTitle(t("导出完成"))
+                        .setMessage(t("成功 ") + okN + " / " + total + t(" 个\n目录：") + dir.getAbsolutePath()
+                                + (failText.isEmpty() ? "" : t("\n\n没导出的：") + failText))
+                        .setPositiveButton(t("好"), null).show();
             });
         });
     }
@@ -3676,20 +3678,20 @@ public class RemoteControlActivity extends BaseActivity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(8), dp(18), dp(4));
-        box.addView(capOf("录多少秒（系统单次最长 180 秒）"));
+        box.addView(capOf(t("录多少秒（系统单次最长 180 秒）")));
         box.addView(et);
-        new AlertDialog.Builder(this).setTitle("远程录屏")
+        new AlertDialog.Builder(this).setTitle(t("远程录屏"))
                 .setView(box)
-                .setPositiveButton("开始", (d, w) -> {
+                .setPositiveButton(t("开始"), (d, w) -> {
                     int sec = intOf(et, 60, 5, 180);
                     recordScreen(sec);
                 })
-                .setNegativeButton("取消", null).show();
+                .setNegativeButton(t("取消"), null).show();
     }
 
     private void recordScreen(final int sec) {
-        setState("录屏中 " + sec + "s", 0x33EF4444);
-        toast("正在录对方屏幕 " + sec + " 秒，结束会自动拉回本机");
+        setState(t("录屏中 ") + sec + "s", 0x33EF4444);
+        toast(t("正在录对方屏幕 ") + sec + t(" 秒，结束会自动拉回本机"));
         worker.submit(() -> {
             String remote = "/sdcard/ik_rec_" + System.currentTimeMillis() + ".mp4";
             adb.exec("screenrecord --time-limit " + sec + " --bit-rate 6000000 " + remote, sec * 1000 + 20000);
@@ -3700,22 +3702,22 @@ public class RemoteControlActivity extends BaseActivity {
                 java.io.File f = new java.io.File(dir, "rec_" + System.currentTimeMillis() + ".mp4");
                 RemoteTransfer.pullToFile(adb, remote, f, new RemoteTransfer.Progress() {
                     @Override public void onProgress(long done, long total) {
-                        ui.post(() -> setState("拉回录屏 " + RemoteTransfer.label(done, total), 0x33EF4444));
+                        ui.post(() -> setState(t("拉回录屏 ") + RemoteTransfer.label(done, total), 0x33EF4444));
                     }
                     @Override public boolean cancelled() { return isFinishing(); }
                 });
                 adb.exec("rm -f " + remote, 5000);
                 ui.post(() -> {
-                    setState("已连接", 0x3310B981);
-                    new AlertDialog.Builder(this).setTitle("录屏完成")
-                            .setMessage("已存到本机：\n" + f.getAbsolutePath()
-                                    + "\n大小 " + RemoteFiles.human(f.length()))
-                            .setPositiveButton("好", null).show();
+                    setState(t("已连接"), 0x3310B981);
+                    new AlertDialog.Builder(this).setTitle(t("录屏完成"))
+                            .setMessage(t("已存到本机：\n") + f.getAbsolutePath()
+                                    + t("\n大小 ") + RemoteFiles.human(f.length()))
+                            .setPositiveButton(t("好"), null).show();
                 });
             } catch (Throwable t) {
                 ui.post(() -> {
-                    setState("已连接", 0x3310B981);
-                    toast("拉回失败：" + t.getMessage() + "（对方可能不支持 screenrecord）");
+                    setState(t("已连接"), 0x3310B981);
+                    toast(t("拉回失败：") + t.getMessage() + t("（对方可能不支持 screenrecord）"));
                 });
             }
         });
@@ -3725,7 +3727,7 @@ public class RemoteControlActivity extends BaseActivity {
         if (!ready()) return;
         worker.submit(() -> {
             byte[] png = adb.screencap();
-            if (png == null || png.length == 0) { ui.post(() -> toast("取画面失败")); return; }
+            if (png == null || png.length == 0) { ui.post(() -> toast(t("取画面失败"))); return; }
             try {
                 java.io.File dir = getExternalFilesDir("shots");
                 if (dir == null) dir = getFilesDir();
@@ -3735,10 +3737,10 @@ public class RemoteControlActivity extends BaseActivity {
                 try (OutputStream o = new java.io.FileOutputStream(file)) { o.write(png); }
                 ui.post(() -> {
                     lastPng = png;
-                    toast("已存 " + file.getAbsolutePath());
+                    toast(t("已存 ") + file.getAbsolutePath());
                 });
             } catch (Throwable t) {
-                ui.post(() -> toast("保存失败"));
+                ui.post(() -> toast(t("保存失败")));
             }
         });
     }
@@ -3746,10 +3748,10 @@ public class RemoteControlActivity extends BaseActivity {
     // ---------- 自动化（B 组） ----------
 
     private void showGroupB() {
-        String[] items = {"录制 / 回放（原来那套）", "脚本列表（回放 / 删除 / 定时）",
-                "加一步 · 等界面出现文字", "加一步 · 找图点击", "加一步 · 纯等待",
-                "查看 / 删除当前动作队列", "定时自动跑", "脚本模板库"};
-        new AlertDialog.Builder(this).setTitle("自动化")
+        String[] items = {t("录制 / 回放（原来那套）"), t("脚本列表（回放 / 删除 / 定时）"),
+                t("加一步 · 等界面出现文字"), t("加一步 · 找图点击"), t("加一步 · 纯等待"),
+                t("查看 / 删除当前动作队列"), t("定时自动跑"), t("脚本模板库")};
+        new AlertDialog.Builder(this).setTitle(t("自动化"))
                 .setItems(items, (d, w) -> {
                     if (w == 0) showScriptMenu();
                     else if (w == 1) listScripts();
@@ -3765,27 +3767,27 @@ public class RemoteControlActivity extends BaseActivity {
     private void addStep(JSONObject o) {
         synchronized (recorded) { recorded.add(o); }
         int n = recorded.size();
-        recordTv.setText("● 队列 " + n);
-        toast("已加一步，当前共 " + n + " 步（去脚本列表可保存 / 回放）");
+        recordTv.setText(t("● 队列 ") + n);
+        toast(t("已加一步，当前共 ") + n + t(" 步（去脚本列表可保存 / 回放）"));
     }
 
     private void askWaitTextStep() {
         final EditText text = new EditText(this);
-        text.setHint("要等的文字，例如「签到成功」");
+        text.setHint(t("要等的文字，例如「签到成功」"));
         text.setTextColor(Tools.textColor(this));
         final EditText to = numIn(15);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(8), dp(18), dp(4));
-        box.addView(capOf("界面出现这段文字就往下走"));
+        box.addView(capOf(t("界面出现这段文字就往下走")));
         box.addView(text);
-        box.addView(capOf("最多等几秒"));
+        box.addView(capOf(t("最多等几秒")));
         box.addView(to);
-        new AlertDialog.Builder(this).setTitle("等界面文字")
+        new AlertDialog.Builder(this).setTitle(t("等界面文字"))
                 .setView(box)
-                .setPositiveButton("加入", (d, w) -> {
+                .setPositiveButton(t("加入"), (d, w) -> {
                     String s = text.getText().toString().trim();
-                    if (s.isEmpty()) { toast("文字不能空"); return; }
+                    if (s.isEmpty()) { toast(t("文字不能空")); return; }
                     try {
                         JSONObject o = new JSONObject();
                         o.put("k", "waitText");
@@ -3795,7 +3797,7 @@ public class RemoteControlActivity extends BaseActivity {
                         addStep(o);
                     } catch (Throwable ignored) {}
                 })
-                .setNegativeButton("取消", null).show();
+                .setNegativeButton(t("取消"), null).show();
     }
 
     private void askFindTapStep() {
@@ -3804,13 +3806,13 @@ public class RemoteControlActivity extends BaseActivity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(8), dp(18), dp(4));
-        box.addView(capOf("最多等几秒"));
+        box.addView(capOf(t("最多等几秒")));
         box.addView(to);
-        box.addView(capOf("相似度阈值（65~98，越低越宽松越容易点错）"));
+        box.addView(capOf(t("相似度阈值（65~98，越低越宽松越容易点错）")));
         box.addView(th);
-        new AlertDialog.Builder(this).setTitle("找图点击")
+        new AlertDialog.Builder(this).setTitle(t("找图点击"))
                 .setView(box)
-                .setPositiveButton("下一步：选图", (d, w) -> {
+                .setPositiveButton(t("下一步：选图"), (d, w) -> {
                     final int toSec = intOf(to, 15, 2, 300);
                     final int thV = intOf(th, 86, 65, 98);
                     tplCb = f -> {
@@ -3824,10 +3826,10 @@ public class RemoteControlActivity extends BaseActivity {
                             addStep(o);
                         } catch (Throwable ignored) {}
                     };
-                    toast("选一张要点的按钮截图（从相册选，尽量只包含按钮本身）");
+                    toast(t("选一张要点的按钮截图（从相册选，尽量只包含按钮本身）"));
                     pickFile(REQ_PICK_TPL);
                 })
-                .setNegativeButton("取消", null).show();
+                .setNegativeButton(t("取消"), null).show();
     }
 
     private void askSleepStep() {
@@ -3835,11 +3837,11 @@ public class RemoteControlActivity extends BaseActivity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(8), dp(18), dp(4));
-        box.addView(capOf("等几秒"));
+        box.addView(capOf(t("等几秒")));
         box.addView(sec);
-        new AlertDialog.Builder(this).setTitle("纯等待")
+        new AlertDialog.Builder(this).setTitle(t("纯等待"))
                 .setView(box)
-                .setPositiveButton("加入", (d, w) -> {
+                .setPositiveButton(t("加入"), (d, w) -> {
                     try {
                         JSONObject o = new JSONObject();
                         o.put("k", "sleep");
@@ -3847,48 +3849,48 @@ public class RemoteControlActivity extends BaseActivity {
                         o.put("t", 0);
                         addStep(o);
                     } catch (Throwable ignored) {}
-                }).setNegativeButton("取消", null).show();
+                }).setNegativeButton(t("取消"), null).show();
     }
 
     private void editSteps() {
         final List<JSONObject> cur;
         synchronized (recorded) { cur = new ArrayList<>(recorded); }
-        if (cur.isEmpty()) { toast("当前队列是空的"); return; }
+        if (cur.isEmpty()) { toast(t("当前队列是空的")); return; }
         List<String> labels = new ArrayList<>();
         for (int i = 0; i < cur.size(); i++) {
             JSONObject o = cur.get(i);
             String k = o.optString("k");
             String extra;
-            if ("tap".equals(k)) extra = "点 " + o.optInt("x") + "," + o.optInt("y");
-            else if ("swipe".equals(k)) extra = "划 " + o.optInt("y") + "→" + o.optInt("y2");
-            else if ("key".equals(k)) extra = "键 " + o.optInt("c");
-            else if ("text".equals(k)) extra = "输入 " + o.optString("s");
-            else if ("sleep".equals(k)) extra = "等 " + (o.optInt("ms") / 1000) + " 秒";
-            else if ("waitText".equals(k)) extra = "等「" + o.optString("s") + "」";
-            else if ("findTap".equals(k)) extra = "找图点击";
+            if ("tap".equals(k)) extra = t("点 ") + o.optInt("x") + "," + o.optInt("y");
+            else if ("swipe".equals(k)) extra = t("划 ") + o.optInt("y") + "→" + o.optInt("y2");
+            else if ("key".equals(k)) extra = t("键 ") + o.optInt("c");
+            else if ("text".equals(k)) extra = t("输入 ") + o.optString("s");
+            else if ("sleep".equals(k)) extra = t("等 ") + (o.optInt("ms") / 1000) + t(" 秒");
+            else if ("waitText".equals(k)) extra = t("等「") + o.optString("s") + "」";
+            else if ("findTap".equals(k)) extra = t("找图点击");
             else extra = k;
             labels.add((i + 1) + ". " + extra);
         }
-        labels.add("🗑 清空整个队列");
-        labels.add("💾 存成脚本");
+        labels.add(t("🗑 清空整个队列"));
+        labels.add(t("💾 存成脚本"));
         final String[] arr = labels.toArray(new String[0]);
-        new AlertDialog.Builder(this).setTitle("当前动作队列")
+        new AlertDialog.Builder(this).setTitle(t("当前动作队列"))
                 .setItems(arr, (d, which) -> {
                     if (which < cur.size()) {
                         new AlertDialog.Builder(this).setTitle(arr[which])
-                                .setItems(new String[]{"删掉这一步", "关掉"}, (d2, w2) -> {
+                                .setItems(new String[]{t("删掉这一步"), t("关掉")}, (d2, w2) -> {
                                     if (w2 == 0) {
                                         synchronized (recorded) {
                                             if (which < recorded.size()) recorded.remove(which);
                                         }
-                                        recordTv.setText("● 队列 " + recorded.size());
-                                        toast("已删");
+                                        recordTv.setText(t("● 队列 ") + recorded.size());
+                                        toast(t("已删"));
                                     }
                                 }).show();
                     } else if (which == cur.size()) {
                         synchronized (recorded) { recorded.clear(); }
-                        recordTv.setText("● 队列 0");
-                        toast("已清空");
+                        recordTv.setText(t("● 队列 0"));
+                        toast(t("已清空"));
                     } else {
                         saveScriptDialog(recorded.size());
                     }
@@ -3898,22 +3900,22 @@ public class RemoteControlActivity extends BaseActivity {
     private void showSchedule() {
         final List<JSONObject> cur;
         synchronized (recorded) { cur = new ArrayList<>(recorded); }
-        if (cur.isEmpty()) { toast("当前队列是空的，先录或加几步"); return; }
+        if (cur.isEmpty()) { toast(t("当前队列是空的，先录或加几步")); return; }
         final String curName = ScriptScheduler.name(this);
-        String[] items = {"每天定时跑", "每 N 小时跑一次", "关掉定时", "说明"};
-        new AlertDialog.Builder(this).setTitle("定时自动跑")
+        String[] items = {t("每天定时跑"), t("每 N 小时跑一次"), t("关掉定时"), t("说明")};
+        new AlertDialog.Builder(this).setTitle(t("定时自动跑"))
                 .setItems(items, (d, w) -> {
                     if (w == 0) askDaily(cur, curName);
                     else if (w == 1) askEveryHours(cur, curName);
                     else if (w == 2) {
                         ScriptScheduler.cancel(this);
-                        toast("已关掉定时");
+                        toast(t("已关掉定时"));
                     } else {
                         new AlertDialog.Builder(this)
-                                .setMessage("定时任务由 IK 自己的闹钟触发，到点在后台上连被控机跑一遍，顺便发一条通知。\n\n"
-                                        + "前提：被控机在线、同一 Wi-Fi 或已开放调试端口；本机没被系统冻结。\n"
-                                        + "Android 12 以上如果没给「精确闹钟」权限，会自动退成宽松时间（可能晚几分钟）。")
-                                .setPositiveButton("知道了", null).show();
+                                .setMessage(t("定时任务由 IK 自己的闹钟触发，到点在后台上连被控机跑一遍，顺便发一条通知。\n\n")
+                                        + t("前提：被控机在线、同一 Wi-Fi 或已开放调试端口；本机没被系统冻结。\n")
+                                        + t("Android 12 以上如果没给「精确闹钟」权限，会自动退成宽松时间（可能晚几分钟）。"))
+                                .setPositiveButton(t("知道了"), null).show();
                     }
                 }).show();
     }
@@ -3926,25 +3928,25 @@ public class RemoteControlActivity extends BaseActivity {
         box.setPadding(dp(18), dp(8), dp(18), dp(4));
         LinearLayout a = new LinearLayout(this);
         a.setOrientation(LinearLayout.VERTICAL);
-        a.addView(capOf("几点（0-23）"));
+        a.addView(capOf(t("几点（0-23）")));
         a.addView(h);
         LinearLayout b = new LinearLayout(this);
         b.setOrientation(LinearLayout.VERTICAL);
-        b.addView(capOf("几分（0-59）"));
+        b.addView(capOf(t("几分（0-59）")));
         b.addView(m);
         box.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
         box.addView(b, new LinearLayout.LayoutParams(0, -2, 1f));
-        new AlertDialog.Builder(this).setTitle("每天几点跑")
+        new AlertDialog.Builder(this).setTitle(t("每天几点跑"))
                 .setView(box)
-                .setPositiveButton("保存", (d, w) -> {
+                .setPositiveButton(t("保存"), (d, w) -> {
                     int hh = intOf(h, 8, 0, 23), mm = intOf(m, 0, 0, 59);
                     JSONArray arr = new JSONArray();
                     for (JSONObject o : steps) arr.put(o);
                     String host = hostIn.getText().toString().trim();
                     ScriptScheduler.save(this, name, host, intOf(portIn, 5555, 1, 65535), arr, 1, hh, mm, 0);
                     boolean exact = ScriptScheduler.scheduleDaily(this, hh, mm);
-                    toast("已定每天 " + pad2(hh) + ":" + pad2(mm) + (exact ? "" : "（宽松时间）"));
-                }).setNegativeButton("取消", null).show();
+                    toast(t("已定每天 ") + pad2(hh) + ":" + pad2(mm) + (exact ? "" : t("（宽松时间）")));
+                }).setNegativeButton(t("取消"), null).show();
     }
 
     private void askEveryHours(final List<JSONObject> steps, final String name) {
@@ -3952,57 +3954,57 @@ public class RemoteControlActivity extends BaseActivity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(8), dp(18), dp(4));
-        box.addView(capOf("每几小时（1-24）"));
+        box.addView(capOf(t("每几小时（1-24）")));
         box.addView(n);
-        new AlertDialog.Builder(this).setTitle("每隔几小时")
+        new AlertDialog.Builder(this).setTitle(t("每隔几小时"))
                 .setView(box)
-                .setPositiveButton("保存", (d, w) -> {
+                .setPositiveButton(t("保存"), (d, w) -> {
                     int hours = intOf(n, 6, 1, 24);
                     JSONArray arr = new JSONArray();
                     for (JSONObject o : steps) arr.put(o);
                     String host = hostIn.getText().toString().trim();
                     ScriptScheduler.save(this, name, host, intOf(portIn, 5555, 1, 65535), arr, 1, 8, 0, hours);
                     boolean exact = ScriptScheduler.scheduleInterval(this, hours);
-                    toast("已定每 " + hours + " 小时跑一次" + (exact ? "" : "（宽松时间）"));
-                }).setNegativeButton("取消", null).show();
+                    toast(t("已定每 ") + hours + t(" 小时跑一次") + (exact ? "" : t("（宽松时间）")));
+                }).setNegativeButton(t("取消"), null).show();
     }
 
     private void showTemplates() {
-        String[] items = {"签到类 · 打开 App → 等首页 → 点签到位置",
-                "浏览类 · 打开 App → 定时上滑 N 次",
-                "锁屏 / 解锁", "清空队列"};
-        new AlertDialog.Builder(this).setTitle("模板库")
+        String[] items = {t("签到类 · 打开 App → 等首页 → 点签到位置"),
+                t("浏览类 · 打开 App → 定时上滑 N 次"),
+                t("锁屏 / 解锁"), t("清空队列")};
+        new AlertDialog.Builder(this).setTitle(t("模板库"))
                 .setItems(items, (d, w) -> {
                     if (w == 0) tplSign();
                     else if (w == 1) tplBrowse();
                     else if (w == 2) tplLock();
                     else {
                         synchronized (recorded) { recorded.clear(); }
-                        recordTv.setText("● 队列 0");
-                        toast("已清空");
+                        recordTv.setText(t("● 队列 0"));
+                        toast(t("已清空"));
                     }
                 }).show();
     }
 
     private void tplSign() {
         EditText pkg = new EditText(this);
-        pkg.setHint("包名，例如 com.tencent.mm");
+        pkg.setHint(t("包名，例如 com.tencent.mm"));
         pkg.setTextColor(Tools.textColor(this));
         EditText wait = new EditText(this);
-        wait.setHint("首页上的文字，例如「微信」");
+        wait.setHint(t("首页上的文字，例如「微信」"));
         wait.setTextColor(Tools.textColor(this));
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(8), dp(18), dp(4));
-        box.addView(capOf("要打开哪个 App"));
+        box.addView(capOf(t("要打开哪个 App")));
         box.addView(pkg);
-        box.addView(capOf("等它出现什么文字（可留空）"));
+        box.addView(capOf(t("等它出现什么文字（可留空）")));
         box.addView(wait);
-        new AlertDialog.Builder(this).setTitle("签到类模板")
+        new AlertDialog.Builder(this).setTitle(t("签到类模板"))
                 .setView(box)
-                .setPositiveButton("生成", (d, w) -> {
+                .setPositiveButton(t("生成"), (d, w) -> {
                     String p = pkg.getText().toString().trim();
-                    if (p.isEmpty()) { toast("包名不能空"); return; }
+                    if (p.isEmpty()) { toast(t("包名不能空")); return; }
                     try {
                         JSONObject open = new JSONObject();
                         open.put("k", "sleep"); open.put("ms", 2500); open.put("t", 0);
@@ -4017,10 +4019,10 @@ public class RemoteControlActivity extends BaseActivity {
                             recorded.add(open);
                         }
                         // 打开 App 这一步靠命令下发，脚本里没有「启动应用」类型，用一次 findTap 前的等待代替
-                        recordTv.setText("● 队列 " + recorded.size());
-                        toast("模板已生成。先在对方机上把 App 打开，再回放本脚本；点签到按钮请用「找图点击」补一步");
+                        recordTv.setText(t("● 队列 ") + recorded.size());
+                        toast(t("模板已生成。先在对方机上把 App 打开，再回放本脚本；点签到按钮请用「找图点击」补一步"));
                     } catch (Throwable ignored) {}
-                }).setNegativeButton("取消", null).show();
+                }).setNegativeButton(t("取消"), null).show();
     }
 
     private void tplBrowse() {
@@ -4028,11 +4030,11 @@ public class RemoteControlActivity extends BaseActivity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(8), dp(18), dp(4));
-        box.addView(capOf("上滑几次"));
+        box.addView(capOf(t("上滑几次")));
         box.addView(n);
-        new AlertDialog.Builder(this).setTitle("浏览类模板")
+        new AlertDialog.Builder(this).setTitle(t("浏览类模板"))
                 .setView(box)
-                .setPositiveButton("生成", (d, w) -> {
+                .setPositiveButton(t("生成"), (d, w) -> {
                     int times = intOf(n, 10, 1, 200);
                     int W = devW > 0 ? devW : 1080;
                     int H = devH > 0 ? devH : 2400;
@@ -4051,10 +4053,10 @@ public class RemoteControlActivity extends BaseActivity {
                                 recorded.add(o);
                             }
                         }
-                        recordTv.setText("● 队列 " + recorded.size());
-                        toast("已生成 " + times + " 次上滑");
+                        recordTv.setText(t("● 队列 ") + recorded.size());
+                        toast(t("已生成 ") + times + t(" 次上滑"));
                     } catch (Throwable ignored) {}
-                }).setNegativeButton("取消", null).show();
+                }).setNegativeButton(t("取消"), null).show();
     }
 
     private void tplLock() {
@@ -4069,8 +4071,8 @@ public class RemoteControlActivity extends BaseActivity {
                 k2.put("k", "key"); k2.put("c", 26); k2.put("t", 1600);
                 recorded.add(k); recorded.add(s); recorded.add(k2);
             }
-            recordTv.setText("● 队列 3");
-            toast("锁屏 / 亮屏模板已生成");
+            recordTv.setText(t("● 队列 3"));
+            toast(t("锁屏 / 亮屏模板已生成"));
         } catch (Throwable ignored) {}
     }
 
@@ -4079,22 +4081,22 @@ public class RemoteControlActivity extends BaseActivity {
     private void showGroupC() {
         String[] items = new String[PlatformRemote.ALL.length + 1];
         for (int i = 0; i < PlatformRemote.ALL.length; i++) {
-            items[i] = PlatformRemote.ALL[i].label + " 专区";
+            items[i] = PlatformRemote.ALL[i].label + t(" 专区");
         }
-        items[PlatformRemote.ALL.length] = "说明：各平台差异";
-        new AlertDialog.Builder(this).setTitle("多平台专区")
+        items[PlatformRemote.ALL.length] = t("说明：各平台差异");
+        new AlertDialog.Builder(this).setTitle(t("多平台专区"))
                 .setItems(items, (d, w) -> {
                     if (w < PlatformRemote.ALL.length) {
                         if (ready()) showPlatformPanel(PlatformRemote.ALL[w]);
                     } else {
                         new AlertDialog.Builder(this)
-                                .setMessage("抖音：双击点赞最稳，评论走剪贴板（被控机装了 IK 才能发中文）。\n\n"
-                                        + "快手：极速版包名不同，面板会自动认；点赞逻辑同抖音。\n\n"
-                                        + "小红书：双击也能点赞，但爱心在左下，关注按钮在作者头像旁，三个校准点建议重新点一遍。\n\n"
-                                        + "视频号：在微信里，自动化只能接管「已经进入视频号」之后的滑动和点赞，"
-                                        + "第一次要你手动进「发现 → 视频号」。\n\n"
-                                        + "纯 ADB 读不到这些 App 的内部数据（播放量、粉丝），只能读到界面上显示出来的文字。")
-                                .setPositiveButton("知道了", null).show();
+                                .setMessage(t("抖音：双击点赞最稳，评论走剪贴板（被控机装了 IK 才能发中文）。\n\n")
+                                        + t("快手：极速版包名不同，面板会自动认；点赞逻辑同抖音。\n\n")
+                                        + t("小红书：双击也能点赞，但爱心在左下，关注按钮在作者头像旁，三个校准点建议重新点一遍。\n\n")
+                                        + t("视频号：在微信里，自动化只能接管「已经进入视频号」之后的滑动和点赞，")
+                                        + t("第一次要你手动进「发现 → 视频号」。\n\n")
+                                        + t("纯 ADB 读不到这些 App 的内部数据（播放量、粉丝），只能读到界面上显示出来的文字。"))
+                                .setPositiveButton(t("知道了"), null).show();
                     }
                 }).show();
     }
@@ -4125,7 +4127,7 @@ public class RemoteControlActivity extends BaseActivity {
         box.setBackgroundColor(0xF5070B12);
 
         TextView title = new TextView(this);
-        title.setText(p.label + " · 远程刷");
+        title.setText(p.label + t(" · 远程刷"));
         title.setTextSize(17);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -4140,40 +4142,40 @@ public class RemoteControlActivity extends BaseActivity {
 
         final EditText countIn = numIn(cfg.count);
         final EditText stayIn = numIn(cfg.staySec);
-        box.addView(twoCol("刷几条", countIn, "每条停留（秒）", stayIn));
+        box.addView(twoCol(t("刷几条"), countIn, t("每条停留（秒）"), stayIn));
 
         final EditText likeIn = numIn(cfg.likePct);
         final EditText followIn = numIn(cfg.followPct);
-        box.addView(twoCol("点赞概率 %", likeIn, "关注概率 %", followIn));
+        box.addView(twoCol(t("点赞概率 %"), likeIn, t("关注概率 %"), followIn));
 
         final EditText favIn = numIn(cfg.favPct);
         final EditText commentIn = numIn(cfg.commentPct);
-        box.addView(twoCol("收藏概率 %", favIn, "评论概率 %", commentIn));
+        box.addView(twoCol(t("收藏概率 %"), favIn, t("评论概率 %"), commentIn));
 
         final EditText kwIn = new EditText(this);
-        kwIn.setHint("只有界面出现这个词才互动，例如 抽奖");
+        kwIn.setHint(t("只有界面出现这个词才互动，例如 抽奖"));
         kwIn.setText(cfg.keyword);
         kwIn.setHintTextColor(Tools.subTextColor(this));
         kwIn.setTextColor(Tools.textColor(this));
         kwIn.setTextSize(13);
         kwIn.setBackground(Tools.liquidGlassCard(this, 10));
         kwIn.setPadding(dp(10), dp(7), dp(10), dp(7));
-        box.addView(capOf("关键词筛选（可留空）"));
+        box.addView(capOf(t("关键词筛选（可留空）")));
         box.addView(kwIn);
 
         final EditText cmIn = new EditText(this);
-        cmIn.setHint("评论内容，中文需要被控机装 IK");
+        cmIn.setHint(t("评论内容，中文需要被控机装 IK"));
         cmIn.setText(cfg.comment);
         cmIn.setHintTextColor(Tools.subTextColor(this));
         cmIn.setTextColor(Tools.textColor(this));
         cmIn.setTextSize(13);
         cmIn.setBackground(Tools.liquidGlassCard(this, 10));
         cmIn.setPadding(dp(10), dp(7), dp(10), dp(7));
-        box.addView(capOf("评论内容"));
+        box.addView(capOf(t("评论内容")));
         box.addView(cmIn);
 
         final android.widget.CheckBox skip = new android.widget.CheckBox(this);
-        skip.setText("界面显示已赞就跳过（多花一次读界面，但不会重复点）");
+        skip.setText(t("界面显示已赞就跳过（多花一次读界面，但不会重复点）"));
         skip.setTextSize(12);
         skip.setTextColor(Tools.subTextColor(this));
         skip.setChecked(cfg.skipLiked);
@@ -4181,7 +4183,7 @@ public class RemoteControlActivity extends BaseActivity {
 
         LinearLayout calibRow = new LinearLayout(this);
         calibRow.setGravity(Gravity.CENTER);
-        String[] calibNames = {"关注点", "收藏点", "评论点"};
+        String[] calibNames = {t("关注点"), t("收藏点"), t("评论点")};
         final String[] calibKeys = {"follow", "fav", "comment"};
         final String keyPre = p.key;
         for (int i = 0; i < 3; i++) {
@@ -4190,7 +4192,7 @@ public class RemoteControlActivity extends BaseActivity {
             b.setTextSize(11.5f);
             b.setOnClickListener(v -> {
                 calibPlatformKey = keyPre;
-                startCalib(ck, "点" + p.label + "的" + calibNames[keyOf(ck)] + "按钮位置");
+                startCalib(ck, t("点") + p.label + t("的") + calibNames[keyOf(ck)] + t("按钮位置"));
                 if (douyinDialog != null) douyinDialog.dismiss();
             });
             LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -4201,22 +4203,22 @@ public class RemoteControlActivity extends BaseActivity {
 
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setGravity(Gravity.CENTER);
-        TextView open = pillBtn("打开" + p.label, 0x3322D3EE);
+        TextView open = pillBtn(t("打开") + p.label, 0x3322D3EE);
         open.setOnClickListener(v -> douyinWorker.submit(() -> {
             String pkg = PlatformRemote.installed(adb, p);
-            if (pkg.isEmpty()) { ui.post(() -> toast("被控机没装" + p.label)); return; }
+            if (pkg.isEmpty()) { ui.post(() -> toast(t("被控机没装") + p.label)); return; }
             PlatformRemote.launch(adb, pkg);
-            ui.post(() -> toast("已拉起 " + p.label));
+            ui.post(() -> toast(t("已拉起 ") + p.label));
         }));
-        TextView grab = pillBtn("抓当前作品", 0x3310B981);
+        TextView grab = pillBtn(t("抓当前作品"), 0x3310B981);
         grab.setOnClickListener(v -> douyinWorker.submit(() -> {
             String link = PlatformRemote.grabLink(adb, p);
             ui.post(() -> {
-                if (link.isEmpty()) toast("这一页没读到作品链接");
+                if (link.isEmpty()) toast(t("这一页没读到作品链接"));
                 else showGrabResult(link);
             });
         }));
-        TextView grabMany = pillBtn("批量抓主页", 0x33F59E0B);
+        TextView grabMany = pillBtn(t("批量抓主页"), 0x33F59E0B);
         grabMany.setTextSize(11.5f);
         grabMany.setOnClickListener(v -> douyinWorker.submit(() -> {
             int W = devW > 0 ? devW : 1080;
@@ -4233,7 +4235,7 @@ public class RemoteControlActivity extends BaseActivity {
         box.addView(actionRow);
 
         final TextView status = new TextView(this);
-        status.setText("空闲");
+        status.setText(t("空闲"));
         status.setTextSize(11);
         status.setTextColor(Tools.subTextColor(this));
         status.setPadding(0, dp(10), 0, dp(4));
@@ -4242,7 +4244,7 @@ public class RemoteControlActivity extends BaseActivity {
 
         LinearLayout runRow = new LinearLayout(this);
         runRow.setGravity(Gravity.CENTER);
-        TextView start = pillBtn("开始刷", 0x44FE2C55);
+        TextView start = pillBtn(t("开始刷"), 0x44FE2C55);
         start.setOnClickListener(v -> {
             cfg.count = intOf(countIn, 20, 1, 500);
             cfg.staySec = intOf(stayIn, 6, 1, 120);
@@ -4260,10 +4262,10 @@ public class RemoteControlActivity extends BaseActivity {
                     .putBoolean("skipLiked", cfg.skipLiked).apply();
             startPlatformRun(p, cfg, status);
         });
-        TextView stop = pillBtn("停止", 0x33EF4444);
+        TextView stop = pillBtn(t("停止"), 0x33EF4444);
         stop.setOnClickListener(v -> {
             douyinStop.set(true);
-            toast("已发停止信号");
+            toast(t("已发停止信号"));
         });
         LinearLayout.LayoutParams lp3 = new LinearLayout.LayoutParams(0, -2, 1f);
         lp3.setMargins(dp(2), dp(6), dp(2), 0);
@@ -4273,7 +4275,7 @@ public class RemoteControlActivity extends BaseActivity {
         runRow.addView(stop, lp4);
         box.addView(runRow);
 
-        TextView close = pillBtn("关闭", 0x22FFFFFF);
+        TextView close = pillBtn(t("关闭"), 0x22FFFFFF);
         close.setOnClickListener(v -> {
             if (douyinDialog != null) douyinDialog.dismiss();
         });
@@ -4294,12 +4296,12 @@ public class RemoteControlActivity extends BaseActivity {
 
     private void startPlatformRun(final PlatformRemote.Platform p, final PlatformRemote.Config cfg,
                                   final TextView status) {
-        if (douyinRunning) { toast("已经在跑了"); return; }
+        if (douyinRunning) { toast(t("已经在跑了")); return; }
         douyinRunning = true;
         douyinStop.set(false);
         final int W = devW > 0 ? devW : 1080;
         final int H = devH > 0 ? devH : 2400;
-        setState(p.label + "刷起", 0x44FE2C55);
+        setState(p.label + t("刷起"), 0x44FE2C55);
         douyinWorker.submit(() -> PlatformRemote.run(adb, p, cfg, W, H, douyinStop,
                 step -> ui.post(() -> {
                     setState(step, 0x44FE2C55);
@@ -4309,32 +4311,32 @@ public class RemoteControlActivity extends BaseActivity {
                     douyinRunning = false;
                     toast(msg);
                     if (status != null) status.setText(msg);
-                    setState("已连接", 0x3310B981);
+                    setState(t("已连接"), 0x3310B981);
                 })));
     }
 
     private void showManyResult(final PlatformRemote.Platform p, final List<String> links) {
-        if (links == null || links.isEmpty()) { toast("没抓到链接"); return; }
+        if (links == null || links.isEmpty()) { toast(t("没抓到链接")); return; }
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < links.size(); i++) sb.append(i + 1).append(". ").append(links.get(i)).append('\n');
         new AlertDialog.Builder(this)
-                .setTitle(p.label + " · 抓到 " + links.size() + " 条")
+                .setTitle(p.label + t(" · 抓到 ") + links.size() + t(" 条"))
                 .setMessage(sb.toString().trim())
-                .setPositiveButton("全部复制", (d, w) -> {
+                .setPositiveButton(t("全部复制"), (d, w) -> {
                     android.content.ClipboardManager cm =
                             (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("links", sb.toString()));
-                    toast("已复制");
+                    toast(t("已复制"));
                 })
-                .setNegativeButton("关闭", null).show();
+                .setNegativeButton(t("关闭"), null).show();
     }
 
     // ---------- 监控与体检（D 组） ----------
 
     private void showGroupD() {
-        String[] items = {"实时性能面板（快档 1.5 秒 / 慢档 6 秒）", "远程系统开关（音量 / 亮度 / Wi-Fi / 蓝牙 / 飞行 / 定位）",
-                "读通知", "一键换机", "触摸四角校准（点不准时用）"};
-        new AlertDialog.Builder(this).setTitle("监控与体检")
+        String[] items = {t("实时性能面板（快档 1.5 秒 / 慢档 6 秒）"), t("远程系统开关（音量 / 亮度 / Wi-Fi / 蓝牙 / 飞行 / 定位）"),
+                t("读通知"), t("一键换机"), t("触摸四角校准（点不准时用）")};
+        new AlertDialog.Builder(this).setTitle(t("监控与体检"))
                 .setItems(items, (d, w) -> {
                     if (w == 0) { if (ready()) showPerf(); }
                     else if (w == 1) { if (ready()) showSwitches(); }
@@ -4350,14 +4352,14 @@ public class RemoteControlActivity extends BaseActivity {
         tv.setTextColor(Tools.textColor(this));
         tv.setPadding(dp(16), dp(12), dp(16), dp(12));
         tv.setTextIsSelectable(true);
-        tv.setText("读取中…");
+        tv.setText(t("读取中…"));
         ScrollView sc = new ScrollView(this);
         sc.addView(tv);
         final AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle("被控机体检")
+                .setTitle(t("被控机体检"))
                 .setView(sc)
-                .setPositiveButton("关闭", null)
-                .setNeutralButton("导出文本", (d, w) -> exportText("perf", tv.getText().toString()))
+                .setPositiveButton(t("关闭"), null)
+                .setNeutralButton(t("导出文本"), (d, w) -> exportText("perf", tv.getText().toString()))
                 .create();
         perfDialog = dlg;
         perfTv = tv;
@@ -4417,16 +4419,16 @@ public class RemoteControlActivity extends BaseActivity {
             try (java.io.FileOutputStream o = new java.io.FileOutputStream(file)) {
                 o.write(content.getBytes("UTF-8"));
             }
-            toast("已导出 " + file.getAbsolutePath());
+            toast(t("已导出 ") + file.getAbsolutePath());
         } catch (Throwable t) {
-            toast("导出失败");
+            toast(t("导出失败"));
         }
     }
 
     private void showSwitches() {
-        String[] items = {"音量设成 30%", "音量设成 60%", "音量设成 100%", "亮度设成 30%", "亮度设成 70%",
-                "开 Wi-Fi", "关 Wi-Fi", "开蓝牙", "关蓝牙", "开飞行模式", "关飞行模式", "开定位", "关定位"};
-        new AlertDialog.Builder(this).setTitle("远程开关")
+        String[] items = {t("音量设成 30%"), t("音量设成 60%"), t("音量设成 100%"), t("亮度设成 30%"), t("亮度设成 70%"),
+                t("开 Wi-Fi"), t("关 Wi-Fi"), t("开蓝牙"), t("关蓝牙"), t("开飞行模式"), t("关飞行模式"), t("开定位"), t("关定位")};
+        new AlertDialog.Builder(this).setTitle(t("远程开关"))
                 .setItems(items, (d, w) -> worker.submit(() -> {
                     String r;
                     if (w == 0) r = RemoteMonitor.volume(adb, 30);
@@ -4448,28 +4450,28 @@ public class RemoteControlActivity extends BaseActivity {
     }
 
     private void showNotifs() {
-        toast("读通知中…");
+        toast(t("读通知中…"));
         worker.submit(() -> {
             final String text = RemoteMonitor.notifications(adb, 20);
             ui.post(() -> new AlertDialog.Builder(this)
-                    .setTitle("通知")
+                    .setTitle(t("通知"))
                     .setMessage(text)
-                    .setPositiveButton("关闭", null)
-                    .setNeutralButton("导出文本", (d, w) -> exportText("notif", text))
+                    .setPositiveButton(t("关闭"), null)
+                    .setNeutralButton(t("导出文本"), (d, w) -> exportText("notif", text))
                     .show());
         });
     }
 
     private void showMigrate() {
         new AlertDialog.Builder(this)
-                .setMessage("一键换机 = 把被控机上的第三方应用清单和安装包搬到本机目录，之后可以再推给新手机。\n\n"
-                        + "不含应用数据（聊天记录、登录状态都在应用私有目录里，纯 ADB 拿不到，除非被控机开了 root 或 IK 无障碍）。\n\n"
-                        + "过程要逐个 pull 安装包，装得多会比较慢，建议只导要的。")
-                .setPositiveButton("开始导出", (d, w) -> {
+                .setMessage(t("一键换机 = 把被控机上的第三方应用清单和安装包搬到本机目录，之后可以再推给新手机。\n\n")
+                        + t("不含应用数据（聊天记录、登录状态都在应用私有目录里，纯 ADB 拿不到，除非被控机开了 root 或 IK 无障碍）。\n\n")
+                        + t("过程要逐个 pull 安装包，装得多会比较慢，建议只导要的。"))
+                .setPositiveButton(t("开始导出"), (d, w) -> {
                     if (!ready()) return;
                     exportApks();
                 })
-                .setNegativeButton("取消", null).show();
+                .setNegativeButton(t("取消"), null).show();
     }
 
     @Override
