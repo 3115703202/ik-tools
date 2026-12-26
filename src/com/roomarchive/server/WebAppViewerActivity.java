@@ -46,7 +46,7 @@ public class WebAppViewerActivity extends BaseActivity {
         bar.setPadding(dp(8), dp(10), dp(8), dp(10));
 
         TextView back = new TextView(this);
-        back.setText("返回");
+        back.setText(I18n.t("返回"));
         back.setTextSize(15);
         back.setTextColor(Color.rgb(37, 99, 235));
         back.setPadding(dp(6), dp(4), dp(10), dp(4));
@@ -69,7 +69,7 @@ public class WebAppViewerActivity extends BaseActivity {
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView refresh = new TextView(this);
-        refresh.setText("刷新");
+        refresh.setText(I18n.t("刷新"));
         refresh.setTextSize(14);
         refresh.setTextColor(Color.rgb(37, 99, 235));
         Icons.attachToText(refresh, "refresh", Color.rgb(37, 99, 235), 14, 4);
@@ -108,7 +108,7 @@ public class WebAppViewerActivity extends BaseActivity {
                 // 外部网页不能借 file:// 读本机文件；本地 assets 内的相对资源仍可用
                 if (u != null && u.startsWith("file:") && !u.startsWith("file:///android_asset/")) {
                     android.widget.Toast.makeText(WebAppViewerActivity.this,
-                            "已拦截本地文件访问", android.widget.Toast.LENGTH_SHORT).show();
+                            I18n.t("已拦截本地文件访问"), android.widget.Toast.LENGTH_SHORT).show();
                     return true;
                 }
                 return false;
@@ -129,7 +129,7 @@ public class WebAppViewerActivity extends BaseActivity {
         } else {
             String u = content == null ? "" : content.trim();
             if (u.startsWith("file:") && !u.startsWith("file:///android_asset/")) {
-                android.widget.Toast.makeText(this, "已拦截本地文件访问", android.widget.Toast.LENGTH_SHORT).show();
+                android.widget.Toast.makeText(this, I18n.t("已拦截本地文件访问"), android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
             // 内置 assets 页必须保持 file:/// 原样加载。旧逻辑只判断 http/https，

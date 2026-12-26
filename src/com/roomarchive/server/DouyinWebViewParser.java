@@ -66,13 +66,13 @@ public final class DouyinWebViewParser {
         try {
             new DouyinWebViewParser(activity, url, cb).start();
         } catch (Throwable t) {
-            cb.onError(t.getMessage() == null ? "WebView 兜底启动失败" : t.getMessage());
+            cb.onError(t.getMessage() == null ? I18n.t("WebView 兜底启动失败") : t.getMessage());
         }
     }
 
     private void start() {
         if (pageUrl.length() == 0) {
-            fail("无法提取抖音作品 ID");
+            fail(I18n.t("无法提取抖音作品 ID"));
             return;
         }
         web = new WebView(activity);
@@ -96,7 +96,7 @@ public final class DouyinWebViewParser {
         host.addView(web, new FrameLayout.LayoutParams(1, 1));
         activity.addContentView(host, new ViewGroup.LayoutParams(1, 1));
         web.loadUrl(pageUrl);
-        ui.postDelayed(() -> fail("抖音 WebView 没有拿到作品数据，链接可能失效或需要登录"), 15000);
+        ui.postDelayed(() -> fail(I18n.t("抖音 WebView 没有拿到作品数据，链接可能失效或需要登录")), 15000);
     }
 
     private void inject(WebView view) {

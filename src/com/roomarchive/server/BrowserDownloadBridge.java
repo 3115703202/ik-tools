@@ -142,7 +142,7 @@ public final class BrowserDownloadBridge {
         String lower = u.toLowerCase(Locale.US);
         if (lower.startsWith("blob:") || lower.startsWith("data:") || lower.startsWith("javascript:")) {
             // 页面自己生成的 blob/data 链接没有网络地址，内核拿不到，只能回落系统下载
-            toast(act, "这个下载是网页临时生成的（blob），抓不到直链，已交给系统下载");
+            toast(act, I18n.t("这个下载是网页临时生成的（blob），抓不到直链，已交给系统下载"));
             return false;
         }
         if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false;
@@ -152,22 +152,22 @@ public final class BrowserDownloadBridge {
         try {
             String dup = activeDuplicate(act, u);
             if (dup != null) {
-                toast(act, "这个文件已经在下了：" + dup);
+                toast(act, I18n.t("这个文件已经在下了：") + dup);
                 return true;
             }
         } catch (Throwable ignored) {}
         // 同一地址正在解析时别再起一份，否则连点会冒出好几个同样的任务
         if (!INFLIGHT.add(u)) {
-            toast(act, "这个链接正在抓真实地址，稍等一下，别重复点");
+            toast(act, I18n.t("这个链接正在抓真实地址，稍等一下，别重复点"));
             return true;
         }
-        toast(act, "正在抓真实下载地址…");
+        toast(act, I18n.t("正在抓真实下载地址…"));
         new Thread(() -> {
             try {
             final Info info = resolve(u, pageUrl, ua, cookie);
             if (info.url == null) {
                 act.runOnUiThread(() -> {
-                    toast(act, "直链没抓到（" + info.error + "），已改用系统下载");
+                    toast(act, I18n.t("直链没抓到（") + info.error + I18n.t("），已改用系统下载"));
                     startSystem(act, u, disposition, mime);
                 });
                 return;
@@ -179,7 +179,7 @@ public final class BrowserDownloadBridge {
                     if (act instanceof BrowserActivity) {
                         ((BrowserActivity) act).openDownloadLanding(info.url);
                     } else {
-                        toast(act, "这条链接跟到的是网页，不是文件；请在页面里点真正的下载按钮");
+                        toast(act, I18n.t("这条链接跟到的是网页，不是文件；请在页面里点真正的下载按钮"));
                     }
                 });
                 return;
@@ -233,14 +233,14 @@ public final class BrowserDownloadBridge {
                     || (info.mime != null && info.mime.contains("package-archive"));
             PanDownloader.Listener l = new PanDownloader.Listener() {
                 @Override public void onStart(String n, long total) {
-                    if (isApk) act.runOnUiThread(() -> toast(act, "开始下载安装包：" + n));
+                    if (isApk) act.runOnUiThread(() -> toast(act, I18n.t("开始下载安装包：") + n));
                 }
                 @Override public void onProgress(String n, int percent, long done, long total) {}
                 @Override public void onDone(File file) {
                     long ms = Math.max(1, System.currentTimeMillis() - t0);
                     double mb = file == null ? 0 : file.length() / 1048576.0;
                     double sp = mb * 1000.0 / ms;
-                    String stat = String.format(Locale.US, "下载完成：%.1f MB · %.1f 秒 · 平均 %.1f MB/s",
+                    String stat = String.format(Locale.US, I18n.t("下载完成：%.1f MB · %.1f 秒 · 平均 %.1f MB/s"),
                             mb, ms / 1000.0, sp);
                     act.runOnUiThread(() -> {
                         toast(act, stat);
@@ -248,7 +248,7 @@ public final class BrowserDownloadBridge {
                     });
                 }
                 @Override public void onError(String msg) {
-                    act.runOnUiThread(() -> toast(act, "下载失败：" + msg));
+                    act.runOnUiThread(() -> toast(act, I18n.t("下载失败：") + msg));
                 }
             };
             try {
@@ -256,17 +256,17 @@ public final class BrowserDownloadBridge {
             } catch (Throwable t) {
                 final String why = t.getClass().getSimpleName();
                 act.runOnUiThread(() -> {
-                    toast(act, "交给下载内核失败：" + why + "，已改用系统下载");
+                    toast(act, I18n.t("交给下载内核失败：") + why + I18n.t("，已改用系统下载"));
                     startSystem(act, u, disposition, mime);
                 });
                 return;
             }
-            final String speed = info.ranged && info.size > 3L * 1024 * 1024 ? "多线程分段" : "单连接";
+            final String speed = info.ranged && info.size > 3L * 1024 * 1024 ? I18n.t("多线程分段") : I18n.t("单连接");
             final String sizeTxt = info.size > 0
-                    ? String.format(Locale.US, "%.1f MB", info.size / 1048576.0) : "大小未知";
-            final String hops = info.hops > 0 ? " · 跳过 " + info.hops + " 次跳转" : "";
+                    ? String.format(Locale.US, "%.1f MB", info.size / 1048576.0) : I18n.t("大小未知");
+            final String hops = info.hops > 0 ? I18n.t(" · 跳过 ") + info.hops + I18n.t(" 次跳转") : "";
             final String finalName = fname;
-            act.runOnUiThread(() -> toast(act, "已抓直链 · " + sizeTxt + " · " + speed + hops + "\n" + finalName));
+            act.runOnUiThread(() -> toast(act, I18n.t("已抓直链 · ") + sizeTxt + " · " + speed + hops + "\n" + finalName));
             };
 
             gateStart(act, info, name, launch, u, disposition, mime);
@@ -290,7 +290,7 @@ public final class BrowserDownloadBridge {
                 if (free < need + 32L * 1024 * 1024) {
                     final long f = free;
                     act.runOnUiThread(() -> toast(act, String.format(Locale.US,
-                            "存储空间不够：要 %.1f MB，只剩 %.1f MB，先清点空间", need / 1048576.0, f / 1048576.0)));
+                            I18n.t("存储空间不够：要 %.1f MB，只剩 %.1f MB，先清点空间"), need / 1048576.0, f / 1048576.0)));
                     return;
                 }
             } catch (Throwable ignored) {}
@@ -299,12 +299,12 @@ public final class BrowserDownloadBridge {
             act.runOnUiThread(() -> {
                 try {
                     new AlertDialog.Builder(act)
-                            .setTitle("正在用移动数据")
+                            .setTitle(I18n.t("正在用移动数据"))
                             .setMessage(String.format(Locale.US,
-                                    "这个文件 %.1f MB，下完大概吃掉同样多的流量。", need / 1048576.0))
-                            .setPositiveButton("就用流量下", (d, w) -> new Thread(launch).start())
-                            .setNeutralButton("交给系统下载", (d, w) -> startSystem(act, rawUrl, disposition, mime))
-                            .setNegativeButton("取消", null)
+                                    I18n.t("这个文件 %.1f MB，下完大概吃掉同样多的流量。"), need / 1048576.0))
+                            .setPositiveButton(I18n.t("就用流量下"), (d, w) -> new Thread(launch).start())
+                            .setNeutralButton(I18n.t("交给系统下载"), (d, w) -> startSystem(act, rawUrl, disposition, mime))
+                            .setNegativeButton(I18n.t("取消"), null)
                             .show();
                 } catch (Throwable t) {
                     new Thread(launch).start();
@@ -361,7 +361,7 @@ public final class BrowserDownloadBridge {
         }
         if (fresh.url != null) {
             if (firstErr != null) {
-                fresh.chain.add(0, "首个请求被拒（" + firstErr + "），已自动换 Referer/UA 重试后抓到");
+                fresh.chain.add(0, I18n.t("首个请求被拒（") + firstErr + I18n.t("），已自动换 Referer/UA 重试后抓到"));
             }
             fresh.at = System.currentTimeMillis();
             if (CACHE.size() > 40) CACHE.clear();
@@ -403,11 +403,11 @@ public final class BrowserDownloadBridge {
                 if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                     String loc = c.getHeaderField("Location");
                     if (loc == null || loc.isEmpty()) {
-                        info.error = "跳转没给地址";
+                        info.error = I18n.t("跳转没给地址");
                         return info;
                     }
                     String next = new URL(new URL(cur), loc).toString();
-                    info.chain.add("第 " + (info.hops + 1) + " 跳 · " + code + " → " + next);
+                    info.chain.add(I18n.t("第 ") + (info.hops + 1) + I18n.t(" 跳 · ") + code + " → " + next);
                     cur = next;
                     info.hops++;
                     c.disconnect();
@@ -415,8 +415,8 @@ public final class BrowserDownloadBridge {
                 }
                 if (code != 200 && code != 206) {
                     info.error = "HTTP " + code;
-                    info.chain.add("最终 · " + code + " · " + cur
-                            + (code == 403 || code == 401 ? "（被防盗链拦了，已试过换 Referer/UA）" : ""));
+                    info.chain.add(I18n.t("最终 · ") + code + " · " + cur
+                            + (code == 403 || code == 401 ? I18n.t("（被防盗链拦了，已试过换 Referer/UA）") : ""));
                     return info;
                 }
                 info.url = cur;
@@ -433,10 +433,10 @@ public final class BrowserDownloadBridge {
                     info.ranged = ar != null && ar.toLowerCase(Locale.US).contains("bytes");
                 }
                 info.size = len;
-                info.chain.add("最终 · " + code + " · " + cur);
-                info.chain.add("类型 " + (info.mime == null ? "未知" : info.mime)
-                        + " · 大小 " + (len > 0 ? String.format(Locale.US, "%.2f MB", len / 1048576.0) : "未知")
-                        + " · " + (info.ranged ? "服务器支持分段（可多线程）" : "不支持分段（只能单连接）"));
+                info.chain.add(I18n.t("最终 · ") + code + " · " + cur);
+                info.chain.add(I18n.t("类型 ") + (info.mime == null ? I18n.t("未知") : info.mime)
+                        + I18n.t(" · 大小 ") + (len > 0 ? String.format(Locale.US, "%.2f MB", len / 1048576.0) : I18n.t("未知"))
+                        + " · " + (info.ranged ? I18n.t("服务器支持分段（可多线程）") : I18n.t("不支持分段（只能单连接）")));
                 info.name = URLUtil.guessFileName(cur, cd, info.mime);
                 if (info.name != null) info.name = sanitize(info.name);
                 return info;
@@ -449,7 +449,7 @@ public final class BrowserDownloadBridge {
                 }
             }
         }
-        info.error = "跳转太多（超过 8 次）";
+        info.error = I18n.t("跳转太多（超过 8 次）");
         return info;
     }
 
@@ -464,9 +464,9 @@ public final class BrowserDownloadBridge {
     private static String brief(Throwable e) {
         String m = e.getMessage();
         if (m == null) m = e.getClass().getSimpleName();
-        if (m.contains("Unable to resolve host")) return "域名解析失败";
-        if (e instanceof java.net.SocketTimeoutException) return "连接超时";
-        if (m.contains("Cleartext")) return "明文 HTTP 被系统拦了";
+        if (m.contains("Unable to resolve host")) return I18n.t("域名解析失败");
+        if (e instanceof java.net.SocketTimeoutException) return I18n.t("连接超时");
+        if (m.contains("Cleartext")) return I18n.t("明文 HTTP 被系统拦了");
         return m.length() > 50 ? m.substring(0, 50) : m;
     }
 
@@ -494,22 +494,22 @@ public final class BrowserDownloadBridge {
 
     private static void afterDone(Activity act, File f) {
         if (f == null || !f.exists()) {
-            toast(act, "下载完成但文件不见了：" + (f == null ? "?" : f.getAbsolutePath()));
+            toast(act, I18n.t("下载完成但文件不见了：") + (f == null ? "?" : f.getAbsolutePath()));
             return;
         }
         String n = f.getName().toLowerCase(Locale.US);
         if (!n.endsWith(".apk")) {
-            toast(act, "下载完成：" + f.getName() + " · " + (f.length() / 1048576) + " MB");
+            toast(act, I18n.t("下载完成：") + f.getName() + " · " + (f.length() / 1048576) + " MB");
             return;
         }
         try {
             if (ShizukuManager.canSilentInstall()) {
-                toast(act, "安装包下好了，正在静默安装：" + f.getName());
+                toast(act, I18n.t("安装包下好了，正在静默安装：") + f.getName());
                 new Thread(() -> {
                     String r = ShizukuManager.installApk(act, f);
                     boolean ok = r != null && r.startsWith("成功");
                     act.runOnUiThread(() -> toast(act,
-                            ok ? "已装好：" + f.getName() : "静默安装没成功，弹安装器：" + r));
+                            ok ? I18n.t("已装好：") + f.getName() : I18n.t("静默安装没成功，弹安装器：") + r));
                     if (!ok) act.runOnUiThread(() -> openInstaller(act, f));
                 }, "ik-browser-install").start();
                 return;
@@ -525,9 +525,9 @@ public final class BrowserDownloadBridge {
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             act.startActivity(i);
-            toast(act, "已拉起安装器；若提示未知来源，允许 IK工具箱 安装应用即可");
+            toast(act, I18n.t("已拉起安装器；若提示未知来源，允许 IK工具箱 安装应用即可"));
         } catch (Throwable t) {
-            toast(act, "打不开安装器：" + t.getClass().getSimpleName());
+            toast(act, I18n.t("打不开安装器：") + t.getClass().getSimpleName());
         }
     }
 
@@ -540,7 +540,7 @@ public final class BrowserDownloadBridge {
                     new android.app.DownloadManager.Request(Uri.parse(url));
             if (mime != null) req.setMimeType(mime);
             req.setTitle(fileName);
-            req.setDescription("IK 浏览器下载");
+            req.setDescription(I18n.t("IK 浏览器下载"));
             req.setNotificationVisibility(
                     android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             req.setDestinationInExternalPublicDir(
@@ -551,10 +551,10 @@ public final class BrowserDownloadBridge {
                     (android.app.DownloadManager) act.getSystemService(Activity.DOWNLOAD_SERVICE);
             if (dm != null) {
                 dm.enqueue(req);
-                toast(act, "已交给系统下载：" + fileName);
+                toast(act, I18n.t("已交给系统下载：") + fileName);
             }
         } catch (Throwable t) {
-            toast(act, "下载失败：" + t.getClass().getSimpleName());
+            toast(act, I18n.t("下载失败：") + t.getClass().getSimpleName());
         }
     }
 

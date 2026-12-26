@@ -42,14 +42,14 @@ public class WebAppsActivity extends BaseActivity {
 
         // 顶栏：标题 + 说明
         TextView title = new TextView(this);
-        title.setText("网页转应用");
+        title.setText(I18n.t("网页转应用"));
         title.setTextSize(22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
         outer.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("把任意网页或 HTML 封装成独立应用，一键打开");
+        sub.setText(I18n.t("把任意网页或 HTML 封装成独立应用，一键打开"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setPadding(0, dp(4), 0, dp(10));
@@ -66,7 +66,7 @@ public class WebAppsActivity extends BaseActivity {
 
         // 空态
         emptyView = new TextView(this);
-        emptyView.setText("暂无应用\n点击下方按钮创建您的第一个应用");
+        emptyView.setText(I18n.t("暂无应用\n点击下方按钮创建您的第一个应用"));
         emptyView.setTextSize(15);
         emptyView.setGravity(Gravity.CENTER);
         emptyView.setTextColor(Tools.subTextColor(this));
@@ -76,7 +76,7 @@ public class WebAppsActivity extends BaseActivity {
 
         // 底部创建按钮
         TextView create = new TextView(this);
-        create.setText("创建应用");
+        create.setText(I18n.t("创建应用"));
         create.setTextSize(16);
         create.setTypeface(Typeface.DEFAULT_BOLD);
         create.setTextColor(Color.WHITE);
@@ -150,7 +150,7 @@ public class WebAppsActivity extends BaseActivity {
     }
 
     private void updateApp(int index, String name, String content) {
-        if (name.isEmpty()) name = "未命名";
+        if (name.isEmpty()) name = I18n.t("未命名");
         try {
             JSONArray arr = new JSONArray(
                     getSharedPreferences(SP, MODE_PRIVATE).getString("list", "[]"));
@@ -196,7 +196,7 @@ public class WebAppsActivity extends BaseActivity {
         // 类型色块
         boolean isUrl = "url".equals(o.optString("type"));
         TextView tag = new TextView(this);
-        tag.setText(isUrl ? "网" : "码");
+        tag.setText(isUrl ? I18n.t("网") : I18n.t("码"));
         tag.setTextSize(13);
         tag.setTypeface(Typeface.DEFAULT_BOLD);
         tag.setTextColor(Color.WHITE);
@@ -213,13 +213,13 @@ public class WebAppsActivity extends BaseActivity {
         LinearLayout info = new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);
         TextView name = new TextView(this);
-        name.setText(o.optString("name", "未命名"));
+        name.setText(o.optString("name", I18n.t("未命名")));
         name.setTextSize(15);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         name.setTextColor(Tools.textColor(this));
         info.addView(name);
         TextView sub = new TextView(this);
-        String kind = isUrl ? "网页" : "HTML 代码";
+        String kind = isUrl ? I18n.t("网页") : I18n.t("HTML 代码");
         long t = o.optLong("time", 0);
         String ts = t > 0 ? java.text.SimpleDateFormat.getDateTimeInstance().format(new java.util.Date(t)) : "";
         sub.setText(kind + (ts.isEmpty() ? "" : " · " + ts));
@@ -230,7 +230,7 @@ public class WebAppsActivity extends BaseActivity {
         card.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView edit = new TextView(this);
-        edit.setText("编辑");
+        edit.setText(I18n.t("编辑"));
         edit.setTextSize(12);
         edit.setTextColor(Tools.accentColor(this));
         edit.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -240,26 +240,26 @@ public class WebAppsActivity extends BaseActivity {
             box.setOrientation(LinearLayout.VERTICAL);
             box.setPadding(dp(16), dp(8), dp(16), dp(8));
             EditText n = new EditText(this);
-            n.setHint("名称");
+            n.setHint(I18n.t("名称"));
             n.setText(o.optString("name", ""));
             EditText c = new EditText(this);
-            c.setHint(isUrl ? "网址" : "HTML 代码");
+            c.setHint(isUrl ? I18n.t("网址") : I18n.t("HTML 代码"));
             c.setText(o.optString("content", ""));
             box.addView(n);
             box.addView(c);
             new AlertDialog.Builder(this)
-                    .setTitle("编辑应用")
+                    .setTitle(I18n.t("编辑应用"))
                     .setView(box)
-                    .setPositiveButton("保存", (d, w) -> updateApp(eidx,
+                    .setPositiveButton(I18n.t("保存"), (d, w) -> updateApp(eidx,
                             n.getText().toString().trim(), c.getText().toString().trim()))
-                    .setNegativeButton("取消", null)
+                    .setNegativeButton(I18n.t("取消"), null)
                     .show();
         });
         card.addView(edit);
 
         // 删除
         TextView del = new TextView(this);
-        del.setText("删除");
+        del.setText(I18n.t("删除"));
         del.setTextSize(12);
         del.setTextColor(Color.rgb(220, 38, 38));
         del.setPadding(dp(12), dp(8), dp(12), dp(8));
@@ -269,15 +269,15 @@ public class WebAppsActivity extends BaseActivity {
             @Override
             public void onClick(View v) {
                 new AlertDialog.Builder(WebAppsActivity.this)
-                        .setTitle("删除应用")
-                        .setMessage("确定删除「" + o.optString("name", "") + "」？")
-                        .setPositiveButton("删除", new android.content.DialogInterface.OnClickListener() {
+                        .setTitle(I18n.t("删除应用"))
+                        .setMessage(I18n.t("确定删除「") + o.optString("name", "") + "」？")
+                        .setPositiveButton(I18n.t("删除"), new android.content.DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(android.content.DialogInterface d, int w) {
                                 deleteApp(idx);
                             }
                         })
-                        .setNegativeButton("取消", null)
+                        .setNegativeButton(I18n.t("取消"), null)
                         .show();
             }
         });
@@ -303,9 +303,9 @@ public class WebAppsActivity extends BaseActivity {
 
     /** 创建弹窗：网页 / HTML 两种入口 */
     private void showCreateDialog() {
-        final String[] types = {"网页", "HTML"};
+        final String[] types = {I18n.t("网页"), "HTML"};
         new AlertDialog.Builder(this)
-                .setTitle("创建应用")
+                .setTitle(I18n.t("创建应用"))
                 .setItems(types, new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int which) {
@@ -313,7 +313,7 @@ public class WebAppsActivity extends BaseActivity {
                         else promptHtml();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t("取消"), null)
                 .show();
     }
 
@@ -322,10 +322,10 @@ public class WebAppsActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(8), dp(8), dp(8), 0);
         EditText name = new EditText(this);
-        name.setHint("应用名称（如：我的博客）");
+        name.setHint(I18n.t("应用名称（如：我的博客）"));
         name.setTextSize(14);
         EditText url = new EditText(this);
-        url.setHint("网页地址（如：https://example.com）");
+        url.setHint(I18n.t("网页地址（如：https://example.com）"));
         url.setTextSize(14);
         url.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_URI);
         box.addView(name);
@@ -335,14 +335,14 @@ public class WebAppsActivity extends BaseActivity {
         ulp.topMargin = dp(8);
 
         new AlertDialog.Builder(this)
-                .setTitle("网页应用")
+                .setTitle(I18n.t("网页应用"))
                 .setView(box)
-                .setPositiveButton("创建", new android.content.DialogInterface.OnClickListener() {
+                .setPositiveButton(I18n.t("创建"), new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int w) {
                         String n = name.getText().toString().trim();
                         String u = url.getText().toString().trim();
-                        if (n.isEmpty()) n = "网页应用";
+                        if (n.isEmpty()) n = I18n.t("网页应用");
                         if (u.isEmpty()) return;
                         if (!u.startsWith("http://") && !u.startsWith("https://")) {
                             u = "https://" + u;
@@ -350,7 +350,7 @@ public class WebAppsActivity extends BaseActivity {
                         saveApp(n, "url", u);
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t("取消"), null)
                 .show();
     }
 
@@ -359,10 +359,10 @@ public class WebAppsActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(8), dp(8), dp(8), 0);
         EditText name = new EditText(this);
-        name.setHint("应用名称（如：我的主页）");
+        name.setHint(I18n.t("应用名称（如：我的主页）"));
         name.setTextSize(14);
         EditText html = new EditText(this);
-        html.setHint("粘贴 HTML 代码（支持完整页面）");
+        html.setHint(I18n.t("粘贴 HTML 代码（支持完整页面）"));
         html.setTextSize(13);
         html.setGravity(Gravity.TOP);
         html.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -374,19 +374,19 @@ public class WebAppsActivity extends BaseActivity {
         hlp.topMargin = dp(8);
 
         new AlertDialog.Builder(this)
-                .setTitle("HTML 应用")
+                .setTitle(I18n.t("HTML 应用"))
                 .setView(box)
-                .setPositiveButton("创建", new android.content.DialogInterface.OnClickListener() {
+                .setPositiveButton(I18n.t("创建"), new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int w) {
                         String n = name.getText().toString().trim();
                         String h = html.getText().toString().trim();
-                        if (n.isEmpty()) n = "HTML应用";
+                        if (n.isEmpty()) n = I18n.t("HTML应用");
                         if (h.isEmpty()) return;
                         saveApp(n, "html", h);
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t("取消"), null)
                 .show();
     }
 

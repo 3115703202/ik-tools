@@ -79,7 +79,7 @@ public class NetDiskWebActivity extends BaseActivity {
                 captured.add(url);
             }
             runOnUiThread(() -> {
-                if (captureBtn != null) captureBtn.setText("直链 " + captured.size());
+                if (captureBtn != null) captureBtn.setText(I18n.t("直链 ") + captured.size());
             });
         }
     }
@@ -90,7 +90,7 @@ public class NetDiskWebActivity extends BaseActivity {
 
         String url = getIntent().getStringExtra(EXTRA_URL);
         if (url == null || url.length() == 0) {
-            Toast.makeText(this, "链接为空", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("链接为空"), Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -107,7 +107,7 @@ public class NetDiskWebActivity extends BaseActivity {
         bar.setPadding(dp(12), dp(10), dp(12), dp(10));
 
         TextView back = new TextView(this);
-        back.setText("‹ 返回");
+        back.setText(I18n.t("‹ 返回"));
         back.setTextSize(15);
         back.setTextColor(Tools.accentColor(this));
         back.setClickable(true);
@@ -125,19 +125,19 @@ public class NetDiskWebActivity extends BaseActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView copy = new TextView(this);
-        copy.setText("复制链接");
+        copy.setText(I18n.t("复制链接"));
         copy.setTextSize(12);
         copy.setTextColor(Tools.subTextColor(this));
         copy.setClickable(true);
         copy.setOnClickListener(v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("url", pageUrl));
-            Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("已复制"), Toast.LENGTH_SHORT).show();
         });
         bar.addView(copy);
 
         captureBtn = new TextView(this);
-        captureBtn.setText("直链 0");
+        captureBtn.setText(I18n.t("直链 0"));
         captureBtn.setTextSize(12);
         captureBtn.setTextColor(Tools.accentColor(this));
         captureBtn.setPadding(dp(10), 0, 0, 0);
@@ -152,7 +152,7 @@ public class NetDiskWebActivity extends BaseActivity {
         statusText.setTextSize(11);
         statusText.setTextColor(Tools.subTextColor(this));
         statusText.setPadding(dp(14), dp(6), dp(14), dp(8));
-        statusText.setText("登录 / 输入提取码后点页面里的下载按钮，文件会直接存进「IK工具箱」，不会跳浏览器。");
+        statusText.setText(I18n.t("登录 / 输入提取码后点页面里的下载按钮，文件会直接存进「IK工具箱」，不会跳浏览器。"));
         root.addView(statusText);
 
         web = new WebView(this);
@@ -204,7 +204,7 @@ public class NetDiskWebActivity extends BaseActivity {
                     try { view.evaluateJavascript(CAPTURE_JS, null); } catch (Throwable ignored) {}
                 }
                 if (newProgress >= 100 && statusText != null) {
-                    statusText.setText("登录 / 输入提取码后点页面里的下载按钮，文件会直接存进「IK工具箱」，不会跳浏览器。");
+                    statusText.setText(I18n.t("登录 / 输入提取码后点页面里的下载按钮，文件会直接存进「IK工具箱」，不会跳浏览器。"));
                 }
             }
         });
@@ -213,7 +213,7 @@ public class NetDiskWebActivity extends BaseActivity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String u) {
                 if (u.startsWith("magnet:") || u.startsWith("thunder://")) {
-                    Toast.makeText(NetDiskWebActivity.this, "磁力/迅雷链接暂不支持内置下载", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(NetDiskWebActivity.this, I18n.t("磁力/迅雷链接暂不支持内置下载"), Toast.LENGTH_SHORT).show();
                     return true;
                 }
                 if (u.startsWith("intent://") || u.startsWith("weixin://") || u.startsWith("alipays://")) {
@@ -228,7 +228,7 @@ public class NetDiskWebActivity extends BaseActivity {
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     } catch (Throwable t) {
                         Toast.makeText(NetDiskWebActivity.this,
-                                "需要对应的网盘 App 才能继续，请先在页面里完成登录再点下载",
+                                I18n.t("需要对应的网盘 App 才能继续，请先在页面里完成登录再点下载"),
                                 Toast.LENGTH_LONG).show();
                     }
                     return true;
@@ -246,7 +246,7 @@ public class NetDiskWebActivity extends BaseActivity {
 
         web.setDownloadListener((dlUrl, userAgent, contentDisposition, mimetype, contentLength) -> {
             if (dlUrl.startsWith("blob:") || dlUrl.startsWith("data:")) {
-                Toast.makeText(this, "该链接暂不支持内置下载，试试页面里的其他下载按钮", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t("该链接暂不支持内置下载，试试页面里的其他下载按钮"), Toast.LENGTH_LONG).show();
                 return;
             }
             startDownload(dlUrl, pageUrl);
@@ -283,7 +283,7 @@ public class NetDiskWebActivity extends BaseActivity {
             for (String u : captured) if (looksDownloadable(u)) list.add(u);
         }
         if (list.isEmpty()) {
-            Toast.makeText(this, "还没抓到可下载的直链，先在页面里点一次下载/播放", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("还没抓到可下载的直链，先在页面里点一次下载/播放"), Toast.LENGTH_LONG).show();
             return;
         }
         String[] items = new String[list.size()];
@@ -292,16 +292,16 @@ public class NetDiskWebActivity extends BaseActivity {
             items[i] = (u.startsWith("blob:") ? "[blob] " : "") + shortUrl(u);
         }
         new AlertDialog.Builder(this)
-                .setTitle("抓到的直链（点一条开始下载）")
+                .setTitle(I18n.t("抓到的直链（点一条开始下载）"))
                 .setItems(items, (d, which) -> {
                     String u = list.get(which);
                     if (u.startsWith("blob:")) {
-                        Toast.makeText(this, "这是 blob 临时地址，请直接点页面里的下载按钮", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, I18n.t("这是 blob 临时地址，请直接点页面里的下载按钮"), Toast.LENGTH_LONG).show();
                     } else {
                         startDownload(u, pageUrl);
                     }
                 })
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(I18n.t("关闭"), null)
                 .show();
     }
 
@@ -324,8 +324,8 @@ public class NetDiskWebActivity extends BaseActivity {
             @Override public void onStart(String name, long total) {
                 if (downloadName != null) downloadName.setText(name);
                 if (downloadMeta != null) {
-                    downloadMeta.setText(total > 0 ? (total / 1024 / 1024) + "MB · 正在连接"
-                            : "正在连接");
+                    downloadMeta.setText(total > 0 ? (total / 1024 / 1024) + I18n.t("MB · 正在连接")
+                            : I18n.t("正在连接"));
                 }
             }
             @Override public void onProgress(String name, int percent, long done, long total) {
@@ -346,7 +346,7 @@ public class NetDiskWebActivity extends BaseActivity {
             @Override public void onError(String msg) {
                 dismissDownloadCard();
                 Toast.makeText(NetDiskWebActivity.this,
-                        "下载失败：" + msg + "\n（大文件或需要登录的网盘，请先在本页登录再点下载）",
+                        I18n.t("下载失败：") + msg + I18n.t("\n（大文件或需要登录的网盘，请先在本页登录再点下载）"),
                         Toast.LENGTH_LONG).show();
             }
         });
@@ -370,14 +370,14 @@ public class NetDiskWebActivity extends BaseActivity {
         Tools.setElevation(card, 12);
 
         TextView head = new TextView(this);
-        head.setText("正在下载到 IK工具箱");
+        head.setText(I18n.t("正在下载到 IK工具箱"));
         head.setTextSize(15);
         head.setTypeface(Typeface.DEFAULT_BOLD);
         head.setTextColor(Tools.accentColor(this));
         card.addView(head);
 
         downloadName = new TextView(this);
-        downloadName.setText("连接中…");
+        downloadName.setText(I18n.t("连接中…"));
         downloadName.setTextSize(12);
         downloadName.setTextColor(Tools.textColor(this));
         downloadName.setMaxLines(2);
@@ -385,7 +385,7 @@ public class NetDiskWebActivity extends BaseActivity {
         card.addView(downloadName);
 
         downloadMeta = new TextView(this);
-        downloadMeta.setText("正在获取文件信息");
+        downloadMeta.setText(I18n.t("正在获取文件信息"));
         downloadMeta.setTextSize(11);
         downloadMeta.setTextColor(Tools.subTextColor(this));
         downloadMeta.setPadding(0, 0, 0, dp(12));
@@ -399,7 +399,7 @@ public class NetDiskWebActivity extends BaseActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(6)));
 
         TextView tip = new TextView(this);
-        tip.setText("完成后会显示保存路径，可返回解析继续下载其他文件。");
+        tip.setText(I18n.t("完成后会显示保存路径，可返回解析继续下载其他文件。"));
         tip.setTextSize(10);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setPadding(0, dp(12), 0, 0);
@@ -439,7 +439,7 @@ public class NetDiskWebActivity extends BaseActivity {
         Tools.setElevation(card, 12);
 
         TextView head = new TextView(this);
-        head.setText("已保存到 IK工具箱");
+        head.setText(I18n.t("已保存到 IK工具箱"));
         head.setTextSize(15);
         head.setTypeface(Typeface.DEFAULT_BOLD);
         head.setTextColor(Tools.accentColor(this));
@@ -454,7 +454,7 @@ public class NetDiskWebActivity extends BaseActivity {
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        Button open = glassButton("打开", true);
+        Button open = glassButton(I18n.t("打开"), true);
         open.setOnClickListener(v -> {
             try {
                 Intent it = new Intent(Intent.ACTION_VIEW);
@@ -462,12 +462,12 @@ public class NetDiskWebActivity extends BaseActivity {
                 it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(it);
             } catch (Throwable e) {
-                Toast.makeText(this, "没有能打开该文件的应用", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, I18n.t("没有能打开该文件的应用"), Toast.LENGTH_SHORT).show();
             }
         });
         actions.addView(open, new LinearLayout.LayoutParams(0, dp(42), 1f));
 
-        Button close = glassButton("继续下载", false);
+        Button close = glassButton(I18n.t("继续下载"), false);
         close.setOnClickListener(v -> {
             if (downloadOverlay != null && shell != null) shell.removeView(downloadOverlay);
             downloadOverlay = null;
@@ -509,9 +509,9 @@ public class NetDiskWebActivity extends BaseActivity {
     private String shortDomain(String u) {
         try {
             String host = Uri.parse(u).getHost();
-            return host == null ? "网盘下载" : host;
+            return host == null ? I18n.t("网盘下载") : host;
         } catch (Throwable t) {
-            return "网盘下载";
+            return I18n.t("网盘下载");
         }
     }
 

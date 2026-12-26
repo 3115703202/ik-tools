@@ -56,9 +56,9 @@ public class BrowserActivity extends BaseActivity {
     private static final int UA_RANDOM = 8;
     private static final String UA_PREF_KEY = "browser_ua_mode";
     private static final String[] UA_NAMES = {
-            "默认(安卓)", "电脑 Windows", "电脑 Mac", "iPhone 手机",
-            "iPad 平板", "微信内置浏览器", "百度App", "谷歌搜索蜘蛛",
-            "随机（每个新标签换电脑/手机/平板）"};
+            I18n.t("默认(安卓)"), I18n.t("电脑 Windows"), I18n.t("电脑 Mac"), I18n.t("iPhone 手机"),
+            I18n.t("iPad 平板"), I18n.t("微信内置浏览器"), I18n.t("百度App"), I18n.t("谷歌搜索蜘蛛"),
+            I18n.t("随机（每个新标签换电脑/手机/平板）")};
     private static final String[] UA_VALUES = {
             "",
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -87,7 +87,7 @@ public class BrowserActivity extends BaseActivity {
         // 5.5.156：关掉 WebView 远程调试端口（debuggable 包默认会开，chrome://inspect 能直接读 DOM）
         try { WebView.setWebContentsDebuggingEnabled(false); } catch (Throwable ignored) {}
         super.onCreate(savedInstanceState);
-        P0.attach(this, "浏览器");
+        P0.attach(this, I18n.t("浏览器"));
         incognito = getSharedPreferences("browser", MODE_PRIVATE).getBoolean(INCOGNITO_KEY, false);
         uaMode = getSharedPreferences("browser", MODE_PRIVATE).getInt(UA_PREF_KEY, 0);
         if (uaMode < 0 || uaMode > UA_RANDOM) uaMode = 0;
@@ -98,11 +98,11 @@ public class BrowserActivity extends BaseActivity {
         String intentUrl = getIntent().getStringExtra("url");
         if (intentUrl != null && !intentUrl.trim().isEmpty()) {
             String intentTitle = getIntent().getStringExtra("title");
-            openTab(intentUrl.trim(), intentTitle != null ? intentTitle : "网页");
+            openTab(intentUrl.trim(), intentTitle != null ? intentTitle : I18n.t("网页"));
         } else if (adminAllowed) {
             openAdminTab();
         } else {
-            openTab(HOME_URL, "起始页");
+            openTab(HOME_URL, I18n.t("起始页"));
         }
         setContentView(content);
     }
@@ -121,7 +121,7 @@ public class BrowserActivity extends BaseActivity {
         top.setBackground(Tools.liquidGlassCard(this, 20));
 
         addressBox = new EditText(this);
-        addressBox.setHint("输入网址或搜索内容");
+        addressBox.setHint(I18n.t("输入网址或搜索内容"));
         addressBox.setTextSize(14);
         addressBox.setTextColor(Tools.textColor(this));
         addressBox.setSingleLine(true);
@@ -141,7 +141,7 @@ public class BrowserActivity extends BaseActivity {
             }
         });
         lockView = new TextView(this);
-        lockView.setText("页");
+        lockView.setText(I18n.t("页"));
         lockView.setTextSize(11);
         lockView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         lockView.setGravity(android.view.Gravity.CENTER);
@@ -149,7 +149,7 @@ public class BrowserActivity extends BaseActivity {
         lockView.setPadding(0, 0, 0, 0);
         android.graphics.drawable.Drawable lockBg = Tools.liquidGlassCard(this, 10);
         lockView.setBackground(lockBg);
-        lockView.setContentDescription("站点标识");
+        lockView.setContentDescription(I18n.t("站点标识"));
         lockView.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { showSiteInfo(); }
         });
@@ -168,7 +168,7 @@ public class BrowserActivity extends BaseActivity {
         goBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         goBg.setColor(Tools.accentColor(this));
         go.setBackground(goBg);
-        go.setContentDescription("打开这个网址");
+        go.setContentDescription(I18n.t("打开这个网址"));
         go.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) { navigate(); }
@@ -275,7 +275,7 @@ public class BrowserActivity extends BaseActivity {
         bottom.setPadding(dp(6), dp(6), dp(6), dp(6));
         bottom.setBackground(Tools.liquidGlassCard(this, 20));
 
-        btnNoImage = toolButton("无图", new View.OnClickListener() {
+        btnNoImage = toolButton(I18n.t("无图"), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 toggleNoImage();
@@ -287,7 +287,7 @@ public class BrowserActivity extends BaseActivity {
         });
         btnUa.setTextColor(Tools.accentColor(this));
         btnUa.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        btnUa.setContentDescription("浏览器标识切换：电脑 / 手机 / 平板");
+        btnUa.setContentDescription(I18n.t("浏览器标识切换：电脑 / 手机 / 平板"));
         bottom.addView(btnUa, new LinearLayout.LayoutParams(0, dp(44), 1f));
         bottom.addView(toolButton("←", new View.OnClickListener() {
             @Override
@@ -301,19 +301,19 @@ public class BrowserActivity extends BaseActivity {
                 forward();
             }
         }), new LinearLayout.LayoutParams(0, dp(44), 1f));
-        bottom.addView(toolButton("刷新", new View.OnClickListener() {
+        bottom.addView(toolButton(I18n.t("刷新"), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 reload();
             }
         }), new LinearLayout.LayoutParams(0, dp(44), 1f));
-        bottom.addView(toolButton("更多", new View.OnClickListener() {
+        bottom.addView(toolButton(I18n.t("更多"), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 showMoreMenu();
             }
         }), new LinearLayout.LayoutParams(0, dp(44), 1f));
-        bottom.addView(toolButton("历史", new View.OnClickListener() {
+        bottom.addView(toolButton(I18n.t("历史"), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 showHistory();
@@ -322,7 +322,7 @@ public class BrowserActivity extends BaseActivity {
         bottom.addView(toolButton("＋", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openTab(HOME_URL, "起始页");
+                openTab(HOME_URL, I18n.t("起始页"));
             }
         }), new LinearLayout.LayoutParams(0, dp(44), 1f));
         LinearLayout.LayoutParams bottomLp = new LinearLayout.LayoutParams(
@@ -363,7 +363,7 @@ public class BrowserActivity extends BaseActivity {
             // 标签回收：优先关掉最久没看的那一个（这里用非当前的最左标签）
             int victim = currentTab == 0 ? 1 : 0;
             closeTab(victim);
-            Toast.makeText(this, "标签已满，自动回收最旧标签", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("标签已满，自动回收最旧标签"), Toast.LENGTH_SHORT).show();
         }
         final WebView wv = new WebView(this);
         applyUa(wv, uaMode);
@@ -463,15 +463,15 @@ public class BrowserActivity extends BaseActivity {
             @Override public void onReceivedError(WebView view, int errorCode,
                                                   String description, String failingUrl) {
                 if (failingUrl == null || !failingUrl.equals(view.getUrl())) return;
-                P0.action("浏览器", "加载失败", failingUrl + " · " + description + " (" + errorCode + ")");
-                String why = description == null ? "未知错误" : description;
+                P0.action(I18n.t("浏览器"), I18n.t("加载失败"), failingUrl + " · " + description + " (" + errorCode + ")");
+                String why = description == null ? I18n.t("未知错误") : description;
                 String safe = failingUrl.replace("&", "&amp;").replace("<", "&lt;");
                 String html = "<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'>"
                         + "<body style='font-family:sans-serif;padding:28px;background:#f8fafc;color:#111827'>"
-                        + "<h3>页面没加载出来</h3><p style='color:#6b7280;font-size:13px;word-break:break-all'>"
+                        + I18n.t("<h3>页面没加载出来</h3><p style='color:#6b7280;font-size:13px;word-break:break-all'>")
                         + safe + "</p><p style='color:#6b7280;font-size:13px'>"
                         + why.replace("<", "&lt;") + "</p>"
-                        + "<button onclick='history.back()' style='padding:10px 18px;border:0;border-radius:10px;background:#10b981;color:#fff'>返回上一页</button>"
+                        + I18n.t("<button onclick='history.back()' style='padding:10px 18px;border:0;border-radius:10px;background:#10b981;color:#fff'>返回上一页</button>")
                         + "</body>";
                 view.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
             }
@@ -480,7 +480,7 @@ public class BrowserActivity extends BaseActivity {
                                                          android.webkit.RenderProcessGoneDetail detail) {
                 String url = view.getUrl();
                 if (url == null || url.startsWith("about:")) url = HOME_URL;
-                P0.action("浏览器", "渲染进程退出", url + " · " + (detail == null ? "" : detail.toString()));
+                P0.action(I18n.t("浏览器"), I18n.t("渲染进程退出"), url + " · " + (detail == null ? "" : detail.toString()));
                 recoverCrashedTab(view, url);
                 return true;
             }
@@ -534,7 +534,7 @@ public class BrowserActivity extends BaseActivity {
                     String title = view.getTitle();
                     if (title == null || title.isEmpty()) title = url;
                     saveHistory(url, title);
-                    P0.statePut(BrowserActivity.this, "浏览器", "last_url", url);
+                    P0.statePut(BrowserActivity.this, I18n.t("浏览器"), "last_url", url);
                 }
             }
         });
@@ -570,13 +570,13 @@ public class BrowserActivity extends BaseActivity {
                 // 5.5.157：后台里的二次确认走系统弹窗，确定才继续
                 try {
                     new android.app.AlertDialog.Builder(BrowserActivity.this)
-                            .setTitle("请确认")
+                            .setTitle(I18n.t("请确认"))
                             .setMessage(message)
-                            .setPositiveButton("确定", (d, w) -> {
-                                DiagLog.mark("本地工具", "confirm", message);
+                            .setPositiveButton(I18n.t("确定"), (d, w) -> {
+                                DiagLog.mark(I18n.t("本地工具"), "confirm", message);
                                 result.confirm();
                             })
-                            .setNegativeButton("取消", (d, w) -> result.cancel())
+                            .setNegativeButton(I18n.t("取消"), (d, w) -> result.cancel())
                             .setOnCancelListener(d -> result.cancel())
                             .show();
                 } catch (Throwable t) {
@@ -647,20 +647,20 @@ public class BrowserActivity extends BaseActivity {
         if (HOME_URL.equals(url)) {
             String startHtml = START_PAGE;
             try {
-                String last = P0.stateGet(this, "浏览器", "last_url", "");
+                String last = P0.stateGet(this, I18n.t("浏览器"), "last_url", "");
                 if (last != null && (last.startsWith("http://") || last.startsWith("https://"))) {
                     String host = android.net.Uri.parse(last).getHost();
-                    if (host == null || host.isEmpty()) host = "上次页面";
+                    if (host == null || host.isEmpty()) host = I18n.t("上次页面");
                     String card = "<div style='margin:18px 16px;padding:14px 16px;border-radius:14px;"
                             + "background:#ffffff;border:1px solid #e5e7eb;font-family:sans-serif'>"
-                            + "<div style='font-size:12px;color:#6b7280'>继续上次</div>"
+                            + I18n.t("<div style='font-size:12px;color:#6b7280'>继续上次</div>")
                             + "<a href='" + last.replace("'", "%27") + "' style='display:block;margin-top:6px;"
                             + "font-size:15px;color:#059669;text-decoration:none;word-break:break-all'>"
                             + host.replace("<", "&lt;") + " ›</a></div>";
                     startHtml = START_PAGE.replace("</body>", card + "</body>");
                 }
             } catch (Throwable t) {
-                P0.fail("浏览器", "起始页恢复", t);
+                P0.fail(I18n.t("浏览器"), I18n.t("起始页恢复"), t);
             }
             wv.loadDataWithBaseURL(null, startHtml, "text/html", "UTF-8", null);
         } else if (adminHtml != null) {
@@ -678,17 +678,17 @@ public class BrowserActivity extends BaseActivity {
         if (url != null && url.startsWith(PanelLoader.BASE_URL)) {
             // 本地工具页没有真实资源，恢复只能重新解密；5.5.181：崩溃恢复必须回到登录页，
             // 不能带着崩溃前的会话直接重开（以前只 openAdminTab，sessionAlive 时才会作废，边界上会留一个活会话）
-            AdminBridge.invalidate(this, AdminBridge.INV_CRASH, "后台页渲染进程崩溃");
+            AdminBridge.invalidate(this, AdminBridge.INV_CRASH, I18n.t("后台页渲染进程崩溃"));
             try { pageContainer.removeView(dead); } catch (Throwable ignored) {}
             try { dead.destroy(); } catch (Throwable ignored) {}
             if (idx < tabs.size()) tabs.remove(idx);
             if (idx < chips.size()) { Button c = chips.remove(idx); tabBar.removeView(c); }
             if (tabs.isEmpty()) currentTab = 0; else currentTab = Math.min(currentTab, tabs.size() - 1);
             openAdminTab();
-            P0.action("浏览器", "恢复本地工具页", "reload");
+            P0.action(I18n.t("浏览器"), I18n.t("恢复本地工具页"), "reload");
             return;
         }
-        String title = dead.getTitle() == null ? "恢复页" : dead.getTitle();
+        String title = dead.getTitle() == null ? I18n.t("恢复页") : dead.getTitle();
         try { pageContainer.removeView(dead); } catch (Throwable ignored) {}
         try { dead.destroy(); } catch (Throwable ignored) {}
         tabs.remove(idx);
@@ -698,14 +698,14 @@ public class BrowserActivity extends BaseActivity {
         }
         if (tabs.isEmpty()) {
             currentTab = 0;
-            openTab(url, title + " · 恢复");
+            openTab(url, title + I18n.t(" · 恢复"));
         } else {
             currentTab = Math.min(currentTab, tabs.size() - 1);
             switchTo(currentTab);
-            openTab(url, title + " · 恢复");
+            openTab(url, title + I18n.t(" · 恢复"));
         }
-        P0.action("浏览器", "恢复页面", url);
-        Toast.makeText(this, "页面渲染进程重启，已恢复当前网址", Toast.LENGTH_LONG).show();
+        P0.action(I18n.t("浏览器"), I18n.t("恢复页面"), url);
+        Toast.makeText(this, I18n.t("页面渲染进程重启，已恢复当前网址"), Toast.LENGTH_LONG).show();
     }
 
     private void addTabChip(final int idx, String title) {
@@ -773,16 +773,16 @@ public class BrowserActivity extends BaseActivity {
             tv.setTextIsSelectable(true);
             sv.addView(tv);
             new AlertDialog.Builder(this)
-                    .setTitle("环境自检")
+                    .setTitle(I18n.t("环境自检"))
                     .setView(sv)
-                    .setPositiveButton("关闭", null)
-                    .setNeutralButton("复制", (d, w) -> {
+                    .setPositiveButton(I18n.t("关闭"), null)
+                    .setNeutralButton(I18n.t("复制"), (d, w) -> {
                         AdminBridge.copyText(this, tv.getText().toString());
-                        Toast.makeText(this, "已复制到剪贴板", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, I18n.t("已复制到剪贴板"), Toast.LENGTH_SHORT).show();
                     })
                     .show();
         } catch (Throwable t) {
-            Toast.makeText(this, "自检不可用：" + t.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("自检不可用：") + t.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -799,7 +799,7 @@ public class BrowserActivity extends BaseActivity {
     private static final long PENDING_LOCK_MS = AdminBridge.LockPolicy.BG_SHORT_MS;
     private final Runnable pendingBgLock = new Runnable() {
         @Override public void run() {
-            lockAdminTabs("切到后台超过 15 秒，会话已上锁");
+            lockAdminTabs(I18n.t("切到后台超过 15 秒，会话已上锁"));
         }
     };
     private void schedulePendingBgLock() {
@@ -818,7 +818,7 @@ public class BrowserActivity extends BaseActivity {
             if (cur != null && "admin".equals(cur.getTag())) return;
             for (WebView v : tabs) {
                 if (v != null && "admin".equals(v.getTag())) {
-                    lockAdminTabs("后台在其它标签停留超过 60 秒");
+                    lockAdminTabs(I18n.t("后台在其它标签停留超过 60 秒"));
                     return;
                 }
             }
@@ -860,12 +860,12 @@ public class BrowserActivity extends BaseActivity {
 
     private void closeTab(int idx) {
         if (tabs.size() <= 1) {
-            Toast.makeText(this, "至少保留一个标签", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("至少保留一个标签"), Toast.LENGTH_SHORT).show();
             return;
         }
         WebView wv = tabs.get(idx);
         final String undoUrl = wv.getUrl();
-        final String undoTitle = wv.getTitle() == null ? "标签" : wv.getTitle();
+        final String undoTitle = wv.getTitle() == null ? I18n.t("标签") : wv.getTitle();
         // 5.5.155：关掉本地工具页就把解密出来的明文从内存里擦掉，别留着等别人 dump
         if ("admin".equals(wv.getTag())) PanelLoader.clear();
         pageContainer.removeView(wv);
@@ -883,7 +883,7 @@ public class BrowserActivity extends BaseActivity {
         }
         updateTabTitles();
         if (undoUrl != null) {
-            Tools.snackbar(this, "已关闭：" + undoTitle, "撤销", () -> {
+            Tools.snackbar(this, I18n.t("已关闭：") + undoTitle, I18n.t("撤销"), () -> {
                 // 本地工具页的源码只在内存里，撤销要重新解密打开，直接 loadUrl 会白屏
                 if (undoUrl.startsWith(PanelLoader.BASE_URL)) openAdminTab();
                 else openTab(undoUrl, undoTitle);
@@ -895,7 +895,7 @@ public class BrowserActivity extends BaseActivity {
         for (int i = 0; i < chips.size(); i++) {
             WebView wv = tabs.get(i);
             String t = wv.getTitle();
-            if (t == null || t.isEmpty()) t = "标签" + (i + 1);
+            if (t == null || t.isEmpty()) t = I18n.t("标签") + (i + 1);
             if (t.length() > 6) t = t.substring(0, 6) + "…";
             chips.get(i).setText(t);
             if (i == currentTab) {
@@ -939,14 +939,14 @@ public class BrowserActivity extends BaseActivity {
         // 5.5.179：重开后台要真“重开”——以前只换 token 不动会话，
         // 于是后台里点「重新加载」/再从入口进一次，页面回到登录框，全局会话却还是“已登录”，
         // 桥里的 data() 照样能调。现在重开就作废上一轮。
-        if (AdminBridge.sessionAlive()) AdminBridge.invalidate(this, AdminBridge.INV_REOPEN, "上一轮会话作废");
+        if (AdminBridge.sessionAlive()) AdminBridge.invalidate(this, AdminBridge.INV_REOPEN, I18n.t("上一轮会话作废"));
         longSessionWarned = false;   // 5.5.182：新一轮登录重新计「开太久」提示
         PanelLoader.newSession();
         String html = PanelLoader.stage0(this);
         if (html == null) {
             AdminBridge.recordOpen(this, false, PanelLoader.lastError());
-            Toast.makeText(this, "本地工具打不开：" + PanelLoader.lastError(), Toast.LENGTH_LONG).show();
-            openTab(HOME_URL, "起始页");
+            Toast.makeText(this, I18n.t("本地工具打不开：") + PanelLoader.lastError(), Toast.LENGTH_LONG).show();
+            openTab(HOME_URL, I18n.t("起始页"));
             return;
         }
         // 5.5.163：已经有一个后台标签就复用它。以前每点一次就新开一个，
@@ -961,13 +961,13 @@ public class BrowserActivity extends BaseActivity {
                     old.loadDataWithBaseURL(PanelLoader.BASE_URL, html, "text/html", "UTF-8", null);
                 } catch (Throwable ignored) {}
                 if (i < chips.size()) { currentTab = i; switchTo(i); }
-                AdminBridge.recordOpen(this, true, "复用已有标签");
+                AdminBridge.recordOpen(this, true, I18n.t("复用已有标签"));
                 return;
             }
         }
         AdminBridge.recordOpen(this, true, null);
         // 标签标题保持中性，避免普通用户从标签栏看出这是后台
-        openTab(PanelLoader.BASE_URL, "本地工具", true, html);
+        openTab(PanelLoader.BASE_URL, I18n.t("本地工具"), true, html);
     }
 
     private int dp(float v) {
@@ -994,10 +994,10 @@ public class BrowserActivity extends BaseActivity {
             if (url.startsWith(PanelLoader.BASE_URL)) return true;   // 同源跳转吞掉，避免白页
             if (url.startsWith("about:")) return false;
             if (url.startsWith("http://") || url.startsWith("https://")) {
-                openTab(url, "外部页面", false);
+                openTab(url, I18n.t("外部页面"), false);
                 return true;
             }
-            P0.action("浏览器", "拦截管理页外跳", url);
+            P0.action(I18n.t("浏览器"), I18n.t("拦截管理页外跳"), url);
             return true;
         }
         // 浏览器不读取任意本地文件，只允许 assets 内的起始页/管理页，防 file:// 隐私泄露
@@ -1012,7 +1012,7 @@ public class BrowserActivity extends BaseActivity {
             return true;
         }
         if (url.startsWith("file:") && !url.startsWith("file:///android_asset/")) {
-            Toast.makeText(this, "已拦截本地文件访问", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("已拦截本地文件访问"), Toast.LENGTH_SHORT).show();
             return true;
         }
         if (url.startsWith("http://") || url.startsWith("https://")
@@ -1032,9 +1032,9 @@ public class BrowserActivity extends BaseActivity {
             it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(it);
             String scheme = url.contains("://") ? url.substring(0, url.indexOf("://")) : url;
-            Toast.makeText(this, "已调用系统打开 " + scheme + " 协议", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("已调用系统打开 ") + scheme + I18n.t(" 协议"), Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            Toast.makeText(this, "没有应用能打开这个链接：" + url, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("没有应用能打开这个链接：") + url, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1053,7 +1053,7 @@ public class BrowserActivity extends BaseActivity {
         if (wv != null && wv.canGoBack()) {
             wv.goBack();
         } else if (wv != null) {
-            openTab(HOME_URL, "起始页");
+            openTab(HOME_URL, I18n.t("起始页"));
             closeTab(currentTab);
         }
     }
@@ -1085,7 +1085,7 @@ public class BrowserActivity extends BaseActivity {
 
     private void clickUaPicker() {
         new AlertDialog.Builder(this)
-                .setTitle("切换浏览器标识 (UA)")
+                .setTitle(I18n.t("切换浏览器标识 (UA)"))
                 .setSingleChoiceItems(UA_NAMES, uaMode, new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int which) {
@@ -1096,11 +1096,11 @@ public class BrowserActivity extends BaseActivity {
                         if (cur != null) cur.reload();
                         d.dismiss();
                         Toast.makeText(BrowserActivity.this,
-                                which == UA_RANDOM ? "已切换为：随机 UA（每个新标签自动换）" : "已切换为：" + UA_NAMES[which],
+                                which == UA_RANDOM ? I18n.t("已切换为：随机 UA（每个新标签自动换）") : I18n.t("已切换为：") + UA_NAMES[which],
                                 Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t("取消"), null)
                 .show();
     }
 
@@ -1110,8 +1110,8 @@ public class BrowserActivity extends BaseActivity {
             wv.getSettings().setBlockNetworkImage(noImage);
             if (noImage) wv.reload();
         }
-        btnNoImage.setText(noImage ? "有图" : "无图");
-        Toast.makeText(this, noImage ? "无图模式已开启（省流量）" : "无图模式已关闭", Toast.LENGTH_SHORT).show();
+        btnNoImage.setText(noImage ? I18n.t("有图") : I18n.t("无图"));
+        Toast.makeText(this, noImage ? I18n.t("无图模式已开启（省流量）") : I18n.t("无图模式已关闭"), Toast.LENGTH_SHORT).show();
     }
 
     /** 5.5.184（0555）：非后台页按返回，第一次只提示，2 秒内再按才真退出。 */
@@ -1126,7 +1126,7 @@ public class BrowserActivity extends BaseActivity {
             // 而 178 给 lockAdminTabs 加了“没有会话/过期痕迹就跳过”的前置判断——
             // 先作废会话，判断就永远为假，页面不再换回登录页，解密出来的明文就留在历史里。
             // lockAdminTabs 内部本来就会 invalidate + 清剪贴板（且只清自己复制过的），这里只调它。
-            lockAdminTabs("按返回键离开后台");
+            lockAdminTabs(I18n.t("按返回键离开后台"));
             super.onBackPressed();
             return;
         }
@@ -1138,7 +1138,7 @@ public class BrowserActivity extends BaseActivity {
             long t = android.os.SystemClock.elapsedRealtime();
             if (t - backPressedAt > 2000L) {
                 backPressedAt = t;
-                toast("再按一次返回退出");
+                toast(I18n.t("再按一次返回退出"));
                 return;
             }
             backPressedAt = 0L;
@@ -1186,21 +1186,21 @@ public class BrowserActivity extends BaseActivity {
             + "justify-content:center;font-size:16px;color:#fff;font-weight:600}"
             + ".foot{text-align:center;color:var(--sub);font-size:11.5px;margin-top:26px}"
             + "</style></head><body>"
-            + "<h1>时空浏览器</h1><p class='sub'>轻量 · 多标签 · 广告拦截 · 阅读模式</p>"
-            + "<form action='https://www.baidu.com/s' method='get'><input name='wd' placeholder='搜索或输入网址' autocomplete='off'><button>搜索</button></form>"
+            + I18n.t("<h1>时空浏览器</h1><p class='sub'>轻量 · 多标签 · 广告拦截 · 阅读模式</p>")
+            + I18n.t("<form action='https://www.baidu.com/s' method='get'><input name='wd' placeholder='搜索或输入网址' autocomplete='off'><button>搜索</button></form>")
             + "<div class='grid'>"
-            + tile("https://www.baidu.com","#2932e1","百","百度")
-            + tile("https://www.douyin.com","#111111","抖","抖音")
-            + tile("https://www.bilibili.com","#fb7299","B","B站")
-            + tile("https://www.zhihu.com","#056de8","知","知乎")
-            + tile("https://weibo.com","#e6162d","微","微博")
-            + tile("https://www.taobao.com","#ff5000","淘","淘宝")
-            + tile("https://www.jd.com","#e1251b","京","京东")
+            + tile("https://www.baidu.com","#2932e1", I18n.t("百"), I18n.t("百度"))
+            + tile("https://www.douyin.com","#111111", I18n.t("抖"), I18n.t("抖音"))
+            + tile("https://www.bilibili.com","#fb7299","B", I18n.t("B站"))
+            + tile("https://www.zhihu.com","#056de8", I18n.t("知"), I18n.t("知乎"))
+            + tile("https://weibo.com","#e6162d", I18n.t("微"), I18n.t("微博"))
+            + tile("https://www.taobao.com","#ff5000", I18n.t("淘"), I18n.t("淘宝"))
+            + tile("https://www.jd.com","#e1251b", I18n.t("京"), I18n.t("京东"))
             + tile("https://github.com","#24292f","G","GitHub")
-            + tile("https://juejin.cn","#1e80ff","掘","掘金")
-            + tile("https://www.163.com","#dd0000","网","网易")
-            + tile("https://www.qq.com","#1d6ff2","腾","腾讯")
-            + "</div><div class='foot'>时空工具箱 · 内置浏览器</div>"
+            + tile("https://juejin.cn","#1e80ff", I18n.t("掘"), I18n.t("掘金"))
+            + tile("https://www.163.com","#dd0000", I18n.t("网"), I18n.t("网易"))
+            + tile("https://www.qq.com","#1d6ff2", I18n.t("腾"), I18n.t("腾讯"))
+            + I18n.t("</div><div class='foot'>时空工具箱 · 内置浏览器</div>")
             + "<script>(function(){var dy=document.querySelector(\"a[href='https://www.douyin.com']\");"
             + "var bl=document.querySelector(\"a[href='https://www.bilibili.com']\");var arm=0,ht=0,hold=false;"
             + "function clearHold(){if(ht){clearTimeout(ht);ht=0;}}"
@@ -1247,7 +1247,7 @@ public class BrowserActivity extends BaseActivity {
             map.put(en.getKey(), String.valueOf(en.getValue()));
         }
         if (map.isEmpty()) {
-            Toast.makeText(this, "暂无历史记录", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("暂无历史记录"), Toast.LENGTH_SHORT).show();
             return;
         }
         final List<String[]> items = new ArrayList<String[]>(); // [title, url]
@@ -1268,7 +1268,7 @@ public class BrowserActivity extends BaseActivity {
             labels[i] = items.get(i)[0] + "\n" + items.get(i)[1];
         }
         new AlertDialog.Builder(this)
-                .setTitle("历史记录（" + items.size() + "条）")
+                .setTitle(I18n.t("历史记录（") + items.size() + I18n.t("条）"))
                 .setItems(labels, new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int which) {
@@ -1277,14 +1277,14 @@ public class BrowserActivity extends BaseActivity {
                         if (wv != null) wv.loadUrl(url);
                     }
                 })
-                .setNeutralButton("清空", new android.content.DialogInterface.OnClickListener() {
+                .setNeutralButton(I18n.t("清空"), new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int which) {
                         getSharedPreferences(HIST_PREF, MODE_PRIVATE).edit().clear().apply();
-                        Toast.makeText(BrowserActivity.this, "历史已清空", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(BrowserActivity.this, I18n.t("历史已清空"), Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(I18n.t("关闭"), null)
                 .show();
     }
 
@@ -1359,7 +1359,7 @@ public class BrowserActivity extends BaseActivity {
             }
         }
         for (final String u : hits) addSuggestRow("↗  " + u, () -> { addressBox.setText(u); addressBox.clearFocus(); hideSuggestions(); navigate(); });
-        addSuggestRow("🔍  搜索 “" + q + "”", () -> { addressBox.clearFocus(); hideSuggestions(); navigate(); });
+        addSuggestRow(I18n.t("🔍  搜索 “") + q + "”", () -> { addressBox.clearFocus(); hideSuggestions(); navigate(); });
         suggestPanel.setVisibility(View.VISIBLE);
     }
 
@@ -1382,38 +1382,38 @@ public class BrowserActivity extends BaseActivity {
     /** 地址栏站点标识：用单字标符，避免部分机型 emoji 不显示 */
     private void updateLock(String url) {
         if (lockView == null) return;
-        if (url == null) { lockView.setText("页"); lockView.setTextColor(0xFF8A94A6); return; }
-        if (url.startsWith("https://")) { lockView.setText("安"); lockView.setTextColor(0xFF1B9C63); }
-        else if (url.startsWith("http://")) { lockView.setText("险"); lockView.setTextColor(0xFFE0902B); }
-        else if (url.startsWith("file:///android_asset/")) { lockView.setText("本"); lockView.setTextColor(Tools.accentColor(this)); }
-        else if (url.startsWith("about:")) { lockView.setText("页"); lockView.setTextColor(0xFF8A94A6); }
-        else { lockView.setText("网"); lockView.setTextColor(0xFF8A94A6); }
+        if (url == null) { lockView.setText(I18n.t("页")); lockView.setTextColor(0xFF8A94A6); return; }
+        if (url.startsWith("https://")) { lockView.setText(I18n.t("安")); lockView.setTextColor(0xFF1B9C63); }
+        else if (url.startsWith("http://")) { lockView.setText(I18n.t("险")); lockView.setTextColor(0xFFE0902B); }
+        else if (url.startsWith("file:///android_asset/")) { lockView.setText(I18n.t("本")); lockView.setTextColor(Tools.accentColor(this)); }
+        else if (url.startsWith("about:")) { lockView.setText(I18n.t("页")); lockView.setTextColor(0xFF8A94A6); }
+        else { lockView.setText(I18n.t("网")); lockView.setTextColor(0xFF8A94A6); }
     }
 
     private void showSiteInfo() {
         String url = currentPageUrl();
-        if (url == null) { toast("还没有打开网页"); return; }
+        if (url == null) { toast(I18n.t("还没有打开网页")); return; }
         String host = "";
         try { host = Uri.parse(url).getHost(); } catch (Throwable ignored) {}
         boolean safe = url.startsWith("https://");
         new AlertDialog.Builder(this)
-                .setTitle(safe ? "连接安全" : "连接不安全")
-                .setMessage("域名：" + (host == null ? "-" : host)
-                        + "\n协议：" + (safe ? "HTTPS 加密" : "HTTP 明文")
-                        + "\n广告拦截：" + (AdBlock.on(this) ? "已开启" : "已关闭")
-                        + (incognito ? "\n模式：无痕" : ""))
-                .setPositiveButton("本站放行", (d, w) -> allowCurrentSite())
-                .setNegativeButton("关闭", null)
+                .setTitle(safe ? I18n.t("连接安全") : I18n.t("连接不安全"))
+                .setMessage(I18n.t("域名：") + (host == null ? "-" : host)
+                        + I18n.t("\n协议：") + (safe ? I18n.t("HTTPS 加密") : I18n.t("HTTP 明文"))
+                        + I18n.t("\n广告拦截：") + (AdBlock.on(this) ? I18n.t("已开启") : I18n.t("已关闭"))
+                        + (incognito ? I18n.t("\n模式：无痕") : ""))
+                .setPositiveButton(I18n.t("本站放行"), (d, w) -> allowCurrentSite())
+                .setNegativeButton(I18n.t("关闭"), null)
                 .show();
     }
 
     /** 更多菜单 */
     private void showMoreMenu() {
-        final String[] items = {"页内查找", "阅读模式", incognito ? "退出无痕" : "无痕模式",
-                "添加书签", "书签列表", "浏览器标识（电脑/手机/平板）", "本站放行/恢复", "下载内容", "清除缓存", "关闭当前标签",
-                "抓这一页的全部下载链接（可多选）"};
+        final String[] items = {I18n.t("页内查找"), I18n.t("阅读模式"), incognito ? I18n.t("退出无痕") : I18n.t("无痕模式"),
+                I18n.t("添加书签"), I18n.t("书签列表"), I18n.t("浏览器标识（电脑/手机/平板）"), I18n.t("本站放行/恢复"), I18n.t("下载内容"), I18n.t("清除缓存"), I18n.t("关闭当前标签"),
+                I18n.t("抓这一页的全部下载链接（可多选）")};
         new AlertDialog.Builder(this)
-                .setTitle("浏览器工具")
+                .setTitle(I18n.t("浏览器工具"))
                 .setItems(items, (d, i) -> {
                     switch (i) {
                         case 0: findInPage(); break;
@@ -1435,8 +1435,8 @@ public class BrowserActivity extends BaseActivity {
     /** 资源页/分卷页常见一次要下十几个文件：扫整页链接，勾选后批量交给分片内核 */
     private void batchGrabLinks() {
         final WebView wv = currentWebView();
-        if (wv == null) { toast("先打开一个网页"); return; }
-        toast("正在扫这一页的文件链接…");
+        if (wv == null) { toast(I18n.t("先打开一个网页")); return; }
+        toast(I18n.t("正在扫这一页的文件链接…"));
         final String js = "(function(){var out=[],seen={};"
                 + "var ok=function(u){if(!u)return false;u=String(u);if(!/^https?:/i.test(u))return false;"
                 + "return /(\\.apk|\\.xapk|\\.apks|\\.zip|\\.rar|\\.7z|\\.tar\\.gz|\\.tgz|\\.exe|\\.pdf|\\.mp4|\\.mkv|\\.iso|\\.ipa|down\\.php|\\/download|downloading)/i.test(u);};"
@@ -1461,11 +1461,11 @@ public class BrowserActivity extends BaseActivity {
                     }
                 } catch (Throwable ignored) {}
                 for (String c : BrowserDownloadBridge.candidates()) if (!urls.contains(c)) urls.add(c);
-                if (urls.isEmpty()) { toast("这一页没扫到文件链接，长按具体那个链接点下载试试"); return; }
+                if (urls.isEmpty()) { toast(I18n.t("这一页没扫到文件链接，长按具体那个链接点下载试试")); return; }
                 showBatchDialog(urls);
             });
         } catch (Throwable t) {
-            toast("扫链接失败：" + t.getMessage());
+            toast(I18n.t("扫链接失败：") + t.getMessage());
         }
     }
 
@@ -1477,14 +1477,14 @@ public class BrowserActivity extends BaseActivity {
             checked[i] = false;
         }
         new AlertDialog.Builder(this)
-                .setTitle("这一页扫到 " + urls.size() + " 个链接，勾上要下的")
+                .setTitle(I18n.t("这一页扫到 ") + urls.size() + I18n.t(" 个链接，勾上要下的"))
                 .setMultiChoiceItems(labels, checked, (d, which, on) -> checked[which] = on)
-                .setPositiveButton("全部勾选", (d, w) -> {
+                .setPositiveButton(I18n.t("全部勾选"), (d, w) -> {
                     for (int i = 0; i < checked.length; i++) checked[i] = true;
                     enqueueBatch(urls, checked);
                 })
-                .setNeutralButton("只下勾上的", (d, w) -> enqueueBatch(urls, checked))
-                .setNegativeButton("取消", null)
+                .setNeutralButton(I18n.t("只下勾上的"), (d, w) -> enqueueBatch(urls, checked))
+                .setNegativeButton(I18n.t("取消"), null)
                 .show();
     }
 
@@ -1496,8 +1496,8 @@ public class BrowserActivity extends BaseActivity {
             BrowserDownloadBridge.handOff(this, urls.get(i), page, null, null, null, -1);
             n++;
         }
-        if (n == 0) toast("一个都没勾，先勾上再点");
-        else toast("已加入 " + n + " 个下载任务，下载中心能看到进度（同时下几个可在那里调）");
+        if (n == 0) toast(I18n.t("一个都没勾，先勾上再点"));
+        else toast(I18n.t("已加入 ") + n + I18n.t(" 个下载任务，下载中心能看到进度（同时下几个可在那里调）"));
     }
 
     private String shortLink(String u) {
@@ -1517,18 +1517,18 @@ public class BrowserActivity extends BaseActivity {
         final WebView wv = currentWebView();
         if (wv == null) return;
         final EditText et = new EditText(this);
-        et.setHint("输入要查找的文字");
+        et.setHint(I18n.t("输入要查找的文字"));
         et.setTextSize(14);
         et.setPadding(dp(14), dp(10), dp(14), dp(10));
         new AlertDialog.Builder(this)
-                .setTitle("页内查找")
+                .setTitle(I18n.t("页内查找"))
                 .setView(et)
-                .setPositiveButton("查找", (d, w) -> {
+                .setPositiveButton(I18n.t("查找"), (d, w) -> {
                     String q = et.getText().toString().trim();
-                    if (!q.isEmpty()) { wv.findAllAsync(q); wv.findNext(true); toast("已高亮，重复查找会跳到下一处"); }
+                    if (!q.isEmpty()) { wv.findAllAsync(q); wv.findNext(true); toast(I18n.t("已高亮，重复查找会跳到下一处")); }
                 })
-                .setNeutralButton("下一个", (d, w) -> wv.findNext(true))
-                .setNegativeButton("清除", (d, w) -> wv.clearMatches())
+                .setNeutralButton(I18n.t("下一个"), (d, w) -> wv.findNext(true))
+                .setNegativeButton(I18n.t("清除"), (d, w) -> wv.clearMatches())
                 .show();
     }
 
@@ -1549,11 +1549,11 @@ public class BrowserActivity extends BaseActivity {
                                     .replace("\\\\", "\\").replace("\\n", "\n").replace("\\t", "\t");
                         }
                         org.json.JSONObject o = new org.json.JSONObject(raw);
-                        String title = o.optString("t", "阅读模式");
+                        String title = o.optString("t", I18n.t("阅读模式"));
                         String text = o.optString("x", "");
-                        if (text.trim().length() < 60) { toast("这页没有可提取的正文"); return; }
+                        if (text.trim().length() < 60) { toast(I18n.t("这页没有可提取的正文")); return; }
                         wv.loadDataWithBaseURL(null, readerHtml(title, text), "text/html", "UTF-8", null);
-                    } catch (Throwable t) { toast("阅读模式解析失败"); }
+                    } catch (Throwable t) { toast(I18n.t("阅读模式解析失败")); }
                 });
     }
 
@@ -1573,7 +1573,7 @@ public class BrowserActivity extends BaseActivity {
                 + ".m{color:" + sub + ";font-size:12px;margin-bottom:18px}"
                 + "p{font-size:16px;line-height:1.9;color:" + ink + ";margin:0 0 18px;text-align:justify}"
                 + "</style></head><body><div class='c'><h1>" + title.replace("<", "&lt;")
-                + "</h1><div class='m'>阅读模式 · 已去干扰</div>"
+                + I18n.t("</h1><div class='m'>阅读模式 · 已去干扰</div>")
                 + ("<p>" + esc.replace("\n\n", "</p><p>").replace("\n", "<br>") + "</p>")
                 + "</div></body></html>";
     }
@@ -1585,7 +1585,7 @@ public class BrowserActivity extends BaseActivity {
             CookieManager.getInstance().setAcceptThirdPartyCookies(currentWebView(), !incognito);
         } catch (Throwable ignored) {}
         getSharedPreferences("browser", MODE_PRIVATE).edit().putBoolean(INCOGNITO_KEY, incognito).apply();
-        toast(incognito ? "无痕模式：不记历史、不存 Cookie" : "已退出无痕模式");
+        toast(incognito ? I18n.t("无痕模式：不记历史、不存 Cookie") : I18n.t("已退出无痕模式"));
         if (incognito) {
             WebView wv = currentWebView();
             if (wv != null) wv.clearHistory();
@@ -1594,7 +1594,7 @@ public class BrowserActivity extends BaseActivity {
 
     private void addBookmark() {
         String url = currentPageUrl();
-        if (url == null) { toast("当前没有网页"); return; }
+        if (url == null) { toast(I18n.t("当前没有网页")); return; }
         String title = currentWebView() != null && currentWebView().getTitle() != null
                 ? currentWebView().getTitle() : url;
         Set<String> bm = new LinkedHashSet<>(java.util.Arrays.asList(
@@ -1603,7 +1603,7 @@ public class BrowserActivity extends BaseActivity {
         bm.add(title + "\t" + url);
         getSharedPreferences("browser", MODE_PRIVATE).edit()
                 .putString(BM_PREF, android.text.TextUtils.join("\n", bm)).apply();
-        toast("已加入书签");
+        toast(I18n.t("已加入书签"));
     }
 
     private void showBookmarks() {
@@ -1616,16 +1616,16 @@ public class BrowserActivity extends BaseActivity {
             names.add(line.substring(0, i));
             urls.add(line.substring(i + 1));
         }
-        if (names.isEmpty()) { toast("还没有书签，先点“添加书签”"); return; }
+        if (names.isEmpty()) { toast(I18n.t("还没有书签，先点“添加书签”")); return; }
         new AlertDialog.Builder(this)
-                .setTitle("书签")
+                .setTitle(I18n.t("书签"))
                 .setItems(names.toArray(new String[0]), (d, i) -> {
                     WebView wv = currentWebView();
                     if (wv != null) wv.loadUrl(urls.get(i));
                 })
-                .setNeutralButton("管理", (d, w) -> {
+                .setNeutralButton(I18n.t("管理"), (d, w) -> {
                     new AlertDialog.Builder(this)
-                            .setTitle("删除书签")
+                            .setTitle(I18n.t("删除书签"))
                             .setItems(names.toArray(new String[0]), (dd, idx) -> {
                                 List<String> keep = new ArrayList<>();
                                 for (int k = 0; k < names.size(); k++) {
@@ -1634,9 +1634,9 @@ public class BrowserActivity extends BaseActivity {
                                 getSharedPreferences("browser", MODE_PRIVATE).edit()
                                         .putString(BM_PREF, android.text.TextUtils.join("\n", keep))
                                         .apply();
-                                toast("已删除：" + names.get(idx));
+                                toast(I18n.t("已删除：") + names.get(idx));
                             })
-                            .setNegativeButton("取消", null)
+                            .setNegativeButton(I18n.t("取消"), null)
                             .show();
                 })
                 .show();
@@ -1644,12 +1644,12 @@ public class BrowserActivity extends BaseActivity {
 
     private void allowCurrentSite() {
         String url = currentPageUrl();
-        if (url == null) { toast("当前没有网页"); return; }
+        if (url == null) { toast(I18n.t("当前没有网页")); return; }
         String host = AdBlock.hostOf(url);
-        if (host == null) { toast("这个页面没有域名"); return; }
+        if (host == null) { toast(I18n.t("这个页面没有域名")); return; }
         Set<String> wl = AdBlock.whitelist(this);
-        if (wl.contains(host)) { wl.remove(host); toast("已恢复对 " + host + " 的拦截"); }
-        else { wl.add(host); toast("已放行 " + host + "，刷新生效"); }
+        if (wl.contains(host)) { wl.remove(host); toast(I18n.t("已恢复对 ") + host + I18n.t(" 的拦截")); }
+        else { wl.add(host); toast(I18n.t("已放行 ") + host + I18n.t("，刷新生效")); }
         AdBlock.setWhitelist(this, wl);
     }
 
@@ -1657,7 +1657,7 @@ public class BrowserActivity extends BaseActivity {
         try {
             startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));
         } catch (Throwable t) {
-            toast("系统没有下载管理器，可在文件管理里找 Download 目录");
+            toast(I18n.t("系统没有下载管理器，可在文件管理里找 Download 目录"));
         }
     }
 
@@ -1667,15 +1667,15 @@ public class BrowserActivity extends BaseActivity {
             DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
             req.setMimeType(mime);
             req.setTitle(fileName);
-            req.setDescription("时空浏览器下载");
+            req.setDescription(I18n.t("时空浏览器下载"));
             req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, fileName);
             String cookie = CookieManager.getInstance().getCookie(url);
             if (cookie != null) req.addRequestHeader("Cookie", cookie);
             DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            if (dm != null) { dm.enqueue(req); toast("已加入下载：" + fileName); }
+            if (dm != null) { dm.enqueue(req); toast(I18n.t("已加入下载：") + fileName); }
         } catch (Throwable t) {
-            toast("下载失败：" + t.getClass().getSimpleName());
+            toast(I18n.t("下载失败：") + t.getClass().getSimpleName());
         }
     }
 
@@ -1684,45 +1684,45 @@ public class BrowserActivity extends BaseActivity {
             if (!tabs.isEmpty()) { for (WebView w : tabs) w.clearCache(true); }
             CookieManager.getInstance().removeAllCookies(null);
             WebStorage.getInstance().deleteAllData();
-            toast("缓存与 Cookie 已清除");
-        } catch (Throwable t) { toast("清除失败"); }
+            toast(I18n.t("缓存与 Cookie 已清除"));
+        } catch (Throwable t) { toast(I18n.t("清除失败")); }
     }
 
     private void showLinkMenu(final String link, final String image) {
         final List<String> acts = new ArrayList<>();
         if (link != null) {
-            acts.add("在新标签打开");
-            acts.add("用 IK 加速下载（抓直链多线程）");
-            acts.add("诊断这个链接（抓不到时用）");
-            acts.add("复制链接");
+            acts.add(I18n.t("在新标签打开"));
+            acts.add(I18n.t("用 IK 加速下载（抓直链多线程）"));
+            acts.add(I18n.t("诊断这个链接（抓不到时用）"));
+            acts.add(I18n.t("复制链接"));
         }
-        if (image != null) { acts.add("保存图片"); acts.add("复制图片地址"); }
+        if (image != null) { acts.add(I18n.t("保存图片")); acts.add(I18n.t("复制图片地址")); }
         if (acts.isEmpty()) return;
         new AlertDialog.Builder(this)
                 .setItems(acts.toArray(new String[0]), (d, i) -> {
                     String a = acts.get(i);
-                    if ("在新标签打开".equals(a)) openTab(link, "新标签");
-                    else if ("用 IK 加速下载（抓直链多线程）".equals(a)) {
+                    if (I18n.t("在新标签打开").equals(a)) openTab(link, I18n.t("新标签"));
+                    else if (I18n.t("用 IK 加速下载（抓直链多线程）").equals(a)) {
                         if (!BrowserDownloadBridge.handOff(BrowserActivity.this, link, currentPageUrl(),
                                 null, null, null, -1)) {
-                            toast("这个链接抓不到直链，先点开页面再点下载");
+                            toast(I18n.t("这个链接抓不到直链，先点开页面再点下载"));
                         }
                     }
-                    else if ("诊断这个链接（抓不到时用）".equals(a)) {
+                    else if (I18n.t("诊断这个链接（抓不到时用）").equals(a)) {
                         try {
                             Intent di = new Intent(BrowserActivity.this, DownloadDiagActivity.class);
                             di.putExtra("url", link);
                             startActivity(di);
                         } catch (Throwable t) {
-                            toast("打不开诊断：" + t.getMessage());
+                            toast(I18n.t("打不开诊断：") + t.getMessage());
                         }
                     }
-                    else if ("复制链接".equals(a) || "复制图片地址".equals(a)) {
+                    else if (I18n.t("复制链接").equals(a) || I18n.t("复制图片地址").equals(a)) {
                         android.content.ClipboardManager cm = (android.content.ClipboardManager)
                                 getSystemService(CLIPBOARD_SERVICE);
                         cm.setPrimaryClip(android.content.ClipData.newPlainText("url", link != null ? link : image));
-                        toast("已复制");
-                    } else if ("保存图片".equals(a)) startDownload(image, null, "image/*");
+                        toast(I18n.t("已复制"));
+                    } else if (I18n.t("保存图片").equals(a)) startDownload(image, null, "image/*");
                 }).show();
     }
 
@@ -1753,10 +1753,10 @@ public class BrowserActivity extends BaseActivity {
             if (looksFile) {
                 if (!BrowserDownloadBridge.handOff(BrowserActivity.this, url, currentPageUrl(),
                         null, null, null, -1)) {
-                    openTab(url, "新标签");
+                    openTab(url, I18n.t("新标签"));
                 }
             } else {
-                openTab(url, "新标签");
+                openTab(url, I18n.t("新标签"));
             }
             try { bridge.destroy(); } catch (Throwable ignored) {}
         });
@@ -1765,8 +1765,8 @@ public class BrowserActivity extends BaseActivity {
     /** 点下载结果其实是个网页：打开它，让用户在页面里点真正的下载按钮 */
     public void openDownloadLanding(String url) {
         if (url == null || url.isEmpty()) return;
-        openTab(url, "下载页");
-        toast("这条下载链接跟到的是网页，已打开它，在页面里点真正的下载按钮");
+        openTab(url, I18n.t("下载页"));
+        toast(I18n.t("这条下载链接跟到的是网页，已打开它，在页面里点真正的下载按钮"));
     }
 
     /** 下载状态条：数据取自真正在跑的分片内核（PanDownloader），800ms 刷一次 */
@@ -1800,11 +1800,11 @@ public class BrowserActivity extends BaseActivity {
         String txt;
         if (pan > 0) {
             txt = PanDownloader.activeSummary();
-            if (pan > 1) txt = "共 " + pan + " 个 · " + txt;
+            if (pan > 1) txt = I18n.t("共 ") + pan + I18n.t(" 个 · ") + txt;
         } else {
-            txt = (legacyN > 1 ? "共 " + legacyN + " 个 · " : "") + legacy.display();
+            txt = (legacyN > 1 ? I18n.t("共 ") + legacyN + I18n.t(" 个 · ") : "") + legacy.display();
         }
-        dlBar.setText("↓ " + txt + " · 点这里看下载中心");
+        dlBar.setText("↓ " + txt + I18n.t(" · 点这里看下载中心"));
         if (dlBar.getVisibility() != View.VISIBLE) {
             // 5.5.142：抓到直链时下载条从上方滑入，不再凭空出现
             dlBar.setVisibility(View.VISIBLE);
@@ -1829,7 +1829,7 @@ public class BrowserActivity extends BaseActivity {
                 try {
                     WebView cur = currentWebView();
                     if (cur != null && "admin".equals(cur.getTag()) && AdminBridge.sessionExpired()) {
-                        lockAdminTabs("会话到期，已自动上锁");
+                        lockAdminTabs(I18n.t("会话到期，已自动上锁"));
                     }
                     // 5.5.182（0011）：会话开太久（>24 分钟）提醒一次，别让一屏设备数据在前台挂小半天
                     if (cur != null && "admin".equals(cur.getTag()) && AdminBridge.sessionAlive()
@@ -1837,7 +1837,7 @@ public class BrowserActivity extends BaseActivity {
                             && AdminBridge.sessionAgeMs() > 24 * 60 * 1000L) {
                         longSessionWarned = true;
                         Toast.makeText(BrowserActivity.this,
-                                "后台已连续开着 24 分钟以上，建议退出重开一次（敏感页不建议长时间停留）",
+                                I18n.t("后台已连续开着 24 分钟以上，建议退出重开一次（敏感页不建议长时间停留）"),
                                 Toast.LENGTH_LONG).show();
                     }
                 } catch (Throwable ignored) {}
@@ -1857,7 +1857,7 @@ public class BrowserActivity extends BaseActivity {
         try {
             if (AdminBridge.auditWriteFailed()) {
                 AdminBridge.clearAuditWriteFailed();
-                Toast.makeText(this, "审计落盘失败，最近的操作可能没记上（检查存储空间）",
+                Toast.makeText(this, I18n.t("审计落盘失败，最近的操作可能没记上（检查存储空间）"),
                         Toast.LENGTH_LONG).show();
             }
         } catch (Throwable ignored) {}
@@ -1872,7 +1872,7 @@ public class BrowserActivity extends BaseActivity {
             // 5.5.180：原来只在“当前正停在后台标签”时检查过期。
             // 人是停在普通标签回来的话，后台那份数据页明文就一直在那儿，没人管。
             if (hasAdminTab && AdminBridge.sessionExpired()) {
-                lockAdminTabs("会话在后台已到期，回来即上锁");
+                lockAdminTabs(I18n.t("会话在后台已到期，回来即上锁"));
             } else if (AdminBridge.clipDirty() && !AdminBridge.sessionAlive()) {
                 AdminBridge.wipeClipNow(this);
             }
@@ -1896,14 +1896,14 @@ public class BrowserActivity extends BaseActivity {
           + "<body style=\"margin:0;height:100vh;display:flex;align-items:center;justify-content:center;"
           + "background:#0b0f14;color:#dfe9f3;font-family:system-ui,sans-serif\">"
           + "<div style=\"text-align:center;padding:24px\">"
-          + "<div style=\"font-size:17px;margin-bottom:8px\">会话已上锁</div>"
-          + "<div style=\"font-size:13px;color:#8a9aab\">请返回「我的」重新打开本地工具</div>"
+          + I18n.t("<div style=\"font-size:17px;margin-bottom:8px\">会话已上锁</div>")
+          + I18n.t("<div style=\"font-size:13px;color:#8a9aab\">请返回「我的」重新打开本地工具</div>")
           + "<a href=\"ik://admin\" style=\"display:inline-block;margin-top:18px;padding:10px 22px;border-radius:12px;"
           + "background:rgba(0,212,255,.14);border:1px solid rgba(0,212,255,.4);color:#7fe9ff;"
-          + "font-size:14px;text-decoration:none\">重新加载</a>"
+          + I18n.t("font-size:14px;text-decoration:none\">重新加载</a>")
           + "<a href=\"ik://diag\" style=\"display:inline-block;margin:18px 0 0 10px;padding:10px 22px;border-radius:12px;"
           + "background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#9fb3c8;"
-          + "font-size:14px;text-decoration:none\">环境自检</a>"
+          + I18n.t("font-size:14px;text-decoration:none\">环境自检</a>")
           + "</div></body>";
 
     /** 把管理标签真正锁死：作废会话、停加载、清历史与缓存，再换回登录页。 */
@@ -1937,12 +1937,12 @@ public class BrowserActivity extends BaseActivity {
         try { html = PanelLoader.stage0(v.getContext()); } catch (Throwable ignored) {}
         if (html == null || html.length() < 200) {
             // 5.5.163：解不出登录页时把原因写在页面上，方便用户截图反馈（不含密钥信息）
-            String why = "登录页无法解密";
+            String why = I18n.t("登录页无法解密");
             try {
                 String le = PanelLoader.lastError();
                 if (le != null && !le.isEmpty()) why += "：" + le;
             } catch (Throwable ignored) {}
-            html = LOCK_HTML.replace("请返回「我的」重新打开本地工具",
+            html = LOCK_HTML.replace(I18n.t("请返回「我的」重新打开本地工具"),
                     android.text.TextUtils.htmlEncode(why));
         }
         try { v.clearHistory(); } catch (Throwable ignored) {}
