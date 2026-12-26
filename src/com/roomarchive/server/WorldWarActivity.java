@@ -24,7 +24,7 @@ public class WorldWarActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle s) {
         super.onCreate(s);
-        P0.attach(this, "世界大战");
+        P0.attach(this, I18n.t("世界大战"));
         // 世界大战页面直接使用 APK 内置资源：插件目录可能缺文件/版本旧，
         // 之前 fileUrl 只认插件，插件没装好就会直接 finish，表现就是“点进去玩不了”。
         pageUrl = "file:///android_asset/worldwar.html";
@@ -74,14 +74,14 @@ public class WorldWarActivity extends BaseActivity {
         pb.setIndeterminate(true);
         mask.addView(pb);
         final android.widget.TextView tip = new android.widget.TextView(this);
-        tip.setText("正在加载世界地图…");
+        tip.setText(I18n.t("正在加载世界地图…"));
         tip.setTextColor(0xFF9FB3C8);
         tip.setTextSize(13);
         tip.setGravity(android.view.Gravity.CENTER);
         tip.setPadding(0, 24, 0, 0);
         mask.addView(tip);
         final android.widget.TextView retry = new android.widget.TextView(this);
-        retry.setText("加载失败，点此重试");
+        retry.setText(I18n.t("加载失败，点此重试"));
         retry.setTextColor(0xFF6EE7FF);
         retry.setTextSize(14);
         retry.setPadding(24, 24, 24, 24);
@@ -89,7 +89,7 @@ public class WorldWarActivity extends BaseActivity {
         retry.setOnClickListener(v -> {
             retry.setVisibility(View.GONE);
             pb.setVisibility(View.VISIBLE);
-            tip.setText("正在加载世界地图…");
+            tip.setText(I18n.t("正在加载世界地图…"));
             wv.loadUrl(pageUrl);
         });
         mask.addView(retry);
@@ -99,7 +99,7 @@ public class WorldWarActivity extends BaseActivity {
         wv.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 if (url == null || !url.contains("worldwar.html")) return;
-                P0.action("世界大战", "加载完成", url);
+                P0.action(I18n.t("世界大战"), I18n.t("加载完成"), url);
                 String cb = Telemetry.getBase(WorldWarActivity.this);
                 if (!cb.isEmpty()) {
                     view.evaluateJavascript("window.IK_CLOUD_BASE=" + org.json.JSONObject.quote(cb), null);
@@ -120,22 +120,22 @@ public class WorldWarActivity extends BaseActivity {
             }
             @Override public void onReceivedError(WebView view, int code, String desc, String url) {
                 if (url != null && url.contains("worldwar.html")) {
-                    P0.action("世界大战", "加载失败", url + " · " + desc + " (" + code + ")");
+                    P0.action(I18n.t("世界大战"), I18n.t("加载失败"), url + " · " + desc + " (" + code + ")");
                     mask.setVisibility(View.VISIBLE);
                     mask.setAlpha(1f);
                     pb.setVisibility(View.GONE);
-                    tip.setText("地图加载失败：" + desc);
+                    tip.setText(I18n.t("地图加载失败：") + desc);
                     retry.setVisibility(View.VISIBLE);
                 }
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
                 if (Build.VERSION.SDK_INT >= 23 && req != null && req.isForMainFrame()) {
-                    String d = err == null ? "未知错误" : String.valueOf(err.getDescription());
-                    P0.action("世界大战", "加载失败", req.getUrl() + " · " + d);
+                    String d = err == null ? I18n.t("未知错误") : String.valueOf(err.getDescription());
+                    P0.action(I18n.t("世界大战"), I18n.t("加载失败"), req.getUrl() + " · " + d);
                     mask.setVisibility(View.VISIBLE);
                     mask.setAlpha(1f);
                     pb.setVisibility(View.GONE);
-                    tip.setText("地图加载失败：" + d);
+                    tip.setText(I18n.t("地图加载失败：") + d);
                     retry.setVisibility(View.VISIBLE);
                 }
             }

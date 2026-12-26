@@ -54,7 +54,7 @@ public class AppBackupActivity extends BaseActivity {
         root.addView(title);
 
         status = new TextView(this);
-        status.setText("正在扫描已安装应用…");
+        status.setText(I18n.t("正在扫描已安装应用…"));
         status.setTextSize(12);
         status.setTextColor(Tools.subTextColor(this));
         status.setGravity(Gravity.CENTER);
@@ -62,7 +62,7 @@ public class AppBackupActivity extends BaseActivity {
         root.addView(status);
 
         batchBtn = new TextView(this);
-        batchBtn.setText("一键备份全部用户应用");
+        batchBtn.setText(I18n.t("一键备份全部用户应用"));
         batchBtn.setTextSize(14);
         batchBtn.setTextColor(0xFFFFFFFF);
         batchBtn.setGravity(Gravity.CENTER);
@@ -73,7 +73,7 @@ public class AppBackupActivity extends BaseActivity {
         root.addView(batchBtn);
 
         TextView restoreBtn = new TextView(this);
-        restoreBtn.setText("从备份恢复（APK / 拆分 ZIP）");
+        restoreBtn.setText(I18n.t("从备份恢复（APK / 拆分 ZIP）"));
         restoreBtn.setTextSize(14);
         restoreBtn.setTextColor(Tools.textColor(this));
         restoreBtn.setGravity(Gravity.CENTER);
@@ -95,7 +95,7 @@ public class AppBackupActivity extends BaseActivity {
         setContentView(sv);
         FileStore.ensurePermission(this);
         if ("1".equals(P0.stateGet(this, "应用备份", "batch_running", "0"))) {
-            status.setText("上次批量备份未正常收尾；已保留完成的文件，可重新备份补齐缺失项");
+            status.setText(I18n.t("上次批量备份未正常收尾；已保留完成的文件，可重新备份补齐缺失项"));
             P0.action(I18n.t("应用备份"), I18n.t("恢复"), I18n.t("发现未完成批量任务"));
             P0.statePut(this, I18n.t("应用备份"), "batch_running", "0");
         }
@@ -117,7 +117,7 @@ public class AppBackupActivity extends BaseActivity {
                         .compareToIgnoreCase(pm.getApplicationLabel(b).toString()));
             } catch (Throwable ignored) {}
             ui.post(() -> {
-                status.setText("共 " + apps.size() + I18n.t(" 个用户应用 · 备份到 Download/IK工具箱/应用备份"));
+                status.setText(I18n.t("共 ") + apps.size() + I18n.t(" 个用户应用 · 备份到 Download/IK工具箱/应用备份"));
                 listBox.removeAllViews();
                 for (ApplicationInfo a : apps) listBox.addView(row(a));
             });
@@ -155,7 +155,7 @@ public class AppBackupActivity extends BaseActivity {
         row.addView(texts);
 
         TextView doBackup = new TextView(this);
-        doBackup.setText("备份");
+        doBackup.setText(I18n.t("备份"));
         doBackup.setTextSize(12);
         doBackup.setTextColor(Tools.accentColor(this));
         doBackup.setPadding(dp(10), dp(6), dp(10), dp(6));
@@ -170,7 +170,7 @@ public class AppBackupActivity extends BaseActivity {
             P0.action(I18n.t("应用备份"), I18n.t("单个备份"), r);
             ui.post(() -> {
                 Toast.makeText(this, r, Toast.LENGTH_SHORT).show();
-                status.setText("最近：" + r);
+                status.setText(I18n.t("最近：") + r);
             });
         }).start();
     }
@@ -193,7 +193,7 @@ public class AppBackupActivity extends BaseActivity {
 
     private void doBatchBackup() {
         batchBtn.setEnabled(false);
-        batchBtn.setText("备份中…");
+        batchBtn.setText(I18n.t("备份中…"));
         P0.statePut(this, I18n.t("应用备份"), "batch_running", "1");
         P0.action(I18n.t("应用备份"), I18n.t("批量开始"), I18n.t("共 ") + apps.size() + I18n.t(" 个"));
         new Thread(() -> {
@@ -203,7 +203,7 @@ public class AppBackupActivity extends BaseActivity {
             for (ApplicationInfo a : apps) {
                 index++;
                 final int fIndex = index, fTotal = total;
-                ui.post(() -> status.setText("备份中 " + fIndex + "/" + fTotal + I18n.t(" · 请勿锁屏")));
+                ui.post(() -> status.setText(I18n.t("备份中 ") + fIndex + "/" + fTotal + I18n.t(" · 请勿锁屏")));
                 String r = doCopy(a);
                 if (r.startsWith("已备份")) ok++; else fail++;
                 P0.action(I18n.t("应用备份"), I18n.t("批量项"), r);
@@ -213,8 +213,8 @@ public class AppBackupActivity extends BaseActivity {
             P0.action(I18n.t("应用备份"), I18n.t("批量完成"), I18n.t("成功 ") + fok + I18n.t("，失败 ") + ffail);
             ui.post(() -> {
                 batchBtn.setEnabled(true);
-                batchBtn.setText("一键备份全部用户应用");
-                status.setText("完成：成功 " + fok + I18n.t(" 个，失败 ") + ffail + I18n.t(" 个"));
+                batchBtn.setText(I18n.t("一键备份全部用户应用"));
+                status.setText(I18n.t("完成：成功 ") + fok + I18n.t(" 个，失败 ") + ffail + I18n.t(" 个"));
             });
         }).start();
     }
@@ -268,7 +268,7 @@ public class AppBackupActivity extends BaseActivity {
                     it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     startActivity(it);
                     P0.action(I18n.t("应用备份"), I18n.t("打开系统安装器"), file.getName());
-                    ui.post(() -> status.setText("已打开系统安装器：" + file.getName()));
+                    ui.post(() -> status.setText(I18n.t("已打开系统安装器：") + file.getName()));
                 } else {
                     restoreSplitZip(file);
                 }
@@ -332,7 +332,7 @@ public class AppBackupActivity extends BaseActivity {
         } finally {
             session.close();
         }
-        ui.post(() -> status.setText("已提交系统安装器：" + zip.getName()));
+        ui.post(() -> status.setText(I18n.t("已提交系统安装器：") + zip.getName()));
     }
 
     private String doCopy(ApplicationInfo a) {

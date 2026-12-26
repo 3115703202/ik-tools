@@ -50,19 +50,19 @@ public class TextEditorActivity extends BaseActivity {
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(16), dp(20), dp(16), dp(18));
 
-        TextView title = Tools.pageTitle(this, "文本编辑器");
+        TextView title = Tools.pageTitle(this, I18n.t("文本编辑器"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
         infoView = new TextView(this);
-        infoView.setText("输入内容 → 保存为 .txt 文件");
+        infoView.setText(I18n.t("输入内容 → 保存为 .txt 文件"));
         infoView.setTextSize(12);
         infoView.setTextColor(Tools.subTextColor(this));
         infoView.setGravity(Gravity.CENTER);
         root.addView(infoView);
 
         editor = new EditText(this);
-        editor.setHint("在这里写文本…\n支持中文、换行，可保存成 txt 文件");
+        editor.setHint(I18n.t("在这里写文本…\n支持中文、换行，可保存成 txt 文件"));
         editor.setTextSize(15);
         editor.setTextColor(Tools.textColor(this));
         editor.setGravity(Gravity.TOP | Gravity.START);
@@ -85,7 +85,7 @@ public class TextEditorActivity extends BaseActivity {
             public void afterTextChanged(android.text.Editable e) {
                 getSharedPreferences("editor_draft", MODE_PRIVATE).edit()
                         .putString("draft", e.toString()).apply();
-                infoView.setText("已自动存草稿 · " + e.length() + " 字");
+                infoView.setText(I18n.t("已自动存草稿 · ") + e.length() + I18n.t(" 字"));
             }
         });
 
@@ -93,7 +93,7 @@ public class TextEditorActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
 
         Button btnOpen = new Button(this);
-        btnOpen.setText("打开");
+        btnOpen.setText(I18n.t("打开"));
         btnOpen.setTextColor(Tools.accentColor(this));
         int ac = Tools.accentColor(this);
         android.graphics.drawable.GradientDrawable oBg = new android.graphics.drawable.GradientDrawable();
@@ -112,7 +112,7 @@ public class TextEditorActivity extends BaseActivity {
         row.addView(btnOpen, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         Button btnSave = new Button(this);
-        btnSave.setText("保存");
+        btnSave.setText(I18n.t("保存"));
         btnSave.setTextColor(Color.WHITE);
         btnSave.setBackground(Tools.pillButton(this, 48, true));
         btnSave.setOnClickListener(new View.OnClickListener() {
@@ -131,7 +131,7 @@ public class TextEditorActivity extends BaseActivity {
     private void saveText() {
         String text = editor.getText().toString();
         if (text.trim().isEmpty()) {
-            Toast.makeText(this, "内容为空，先写点东西", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("内容为空，先写点东西"), Toast.LENGTH_SHORT).show();
             return;
         }
         try {
@@ -141,10 +141,10 @@ public class TextEditorActivity extends BaseActivity {
             os.write(text.getBytes("UTF-8"));
             os.flush();
             os.close();
-            infoView.setText("已保存：" + out.getName());
-            Toast.makeText(this, "已保存到工具箱目录\n" + out.getAbsolutePath(), Toast.LENGTH_LONG).show();
+            infoView.setText(I18n.t("已保存：") + out.getName());
+            Toast.makeText(this, I18n.t("已保存到工具箱目录\n") + out.getAbsolutePath(), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Toast.makeText(this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("保存失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -168,10 +168,10 @@ public class TextEditorActivity extends BaseActivity {
             }
             br.close();
             editor.setText(sb.toString());
-            infoView.setText("已打开：" + uri.getLastPathSegment());
-            Toast.makeText(this, "已载入文本", Toast.LENGTH_SHORT).show();
+            infoView.setText(I18n.t("已打开：") + uri.getLastPathSegment());
+            Toast.makeText(this, I18n.t("已载入文本"), Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            Toast.makeText(this, "打开失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("打开失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 

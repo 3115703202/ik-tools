@@ -24,7 +24,7 @@ public class House3DActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle s) {
         super.onCreate(s);
-        P0.attach(this, "3D 建家模拟器");
+        P0.attach(this, I18n.t("3D 建家模拟器"));
 
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -35,7 +35,7 @@ public class House3DActivity extends BaseActivity {
         PluginManager.loadCatalog(this);
         final String pluginUrl = PluginManager.fileUrl(this, "house3d", "house3d.html");
         final String pageUrl = pluginUrl != null ? pluginUrl : "file:///android_asset/house3d.html";
-        final String source = pluginUrl != null ? "插件" : "内置";
+        final String source = pluginUrl != null ? I18n.t("插件") : I18n.t("内置");
 
         wv = new WebView(this);
         wv.setBackgroundColor(0xFF05080E);
@@ -66,21 +66,21 @@ public class House3DActivity extends BaseActivity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (url != null && url.contains("house3d.html")) {
                     pageLoaded = true;
-                    P0.action("3D 建家模拟器", "加载完成", source + " · " + url);
+                    P0.action(I18n.t("3D 建家模拟器"), I18n.t("加载完成"), source + " · " + url);
                 }
             }
 
             @Override public void onReceivedError(WebView view, int errorCode,
                                                   String description, String failingUrl) {
                 if (failingUrl == null || !failingUrl.equals(view.getUrl())) return;
-                P0.action("3D 建家模拟器", "加载失败", failingUrl + " · " + description + " (" + errorCode + ")");
+                P0.action(I18n.t("3D 建家模拟器"), I18n.t("加载失败"), failingUrl + " · " + description + " (" + errorCode + ")");
                 showLoadError(description);
             }
 
             @Override public boolean onRenderProcessGone(WebView view,
                                                          android.webkit.RenderProcessGoneDetail detail) {
-                P0.action("3D 建家模拟器", "渲染进程退出", detail == null ? "" : detail.toString());
-                showLoadError("渲染进程被系统回收");
+                P0.action(I18n.t("3D 建家模拟器"), I18n.t("渲染进程退出"), detail == null ? "" : detail.toString());
+                showLoadError(I18n.t("渲染进程被系统回收"));
                 return true;
             }
         });
@@ -100,11 +100,11 @@ public class House3DActivity extends BaseActivity {
             if (isFinishing() || loadErrorShown) return;
             loadErrorShown = true;
             new AlertDialog.Builder(this)
-                    .setTitle("建家页面没加载出来")
-                    .setMessage((why == null ? "未知原因" : why)
-                            + "\n\n可以重试；如果装了扩展包，请到「下载与插件」里重新更新 3D 建家模拟器。")
-                    .setNegativeButton("退出", (d, w) -> finish())
-                    .setPositiveButton("重试", (d, w) -> {
+                    .setTitle(I18n.t("建家页面没加载出来"))
+                    .setMessage((why == null ? I18n.t("未知原因") : why)
+                            + I18n.t("\n\n可以重试；如果装了扩展包，请到「下载与插件」里重新更新 3D 建家模拟器。"))
+                    .setNegativeButton(I18n.t("退出"), (d, w) -> finish())
+                    .setPositiveButton(I18n.t("重试"), (d, w) -> {
                         loadErrorShown = false;
                         recreate();
                     })

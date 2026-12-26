@@ -116,7 +116,7 @@ public class InstallerActivity extends BaseActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lgp.topMargin = dp(12);
         log.setLayoutParams(lgp);
-        log.setText("日志：等待安装");
+        log.setText(I18n.t("日志：等待安装"));
         root.addView(log);
 
         setContentView(sv);
@@ -249,7 +249,7 @@ public class InstallerActivity extends BaseActivity {
         collect(new File(base, I18n.t("下载")), apks);
         if (apks.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("还没找到 APK。去「下载中心」下载，或用右上「选文件」挑一个。");
+            empty.setText(I18n.t("还没找到 APK。去「下载中心」下载，或用右上「选文件」挑一个。"));
             empty.setTextColor(Tools.subTextColor(this));
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(0, dp(20), 0, 0);
@@ -301,7 +301,7 @@ public class InstallerActivity extends BaseActivity {
         row.addView(texts);
 
         Button install = new Button(this);
-        install.setText("安装");
+        install.setText(I18n.t("安装"));
         install.setTextSize(12);
         install.setOnClickListener(v -> chooseMethod(apk));
         row.addView(install);

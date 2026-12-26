@@ -25,7 +25,7 @@ public class StopwatchActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(16), dp(20), dp(16), dp(16));
-        root.addView(Tools.pageTitle(this, "秒表"));
+        root.addView(Tools.pageTitle(this, I18n.t("秒表")));
         chrono = new Chronometer(this);
         chrono.setTextSize(48);
         chrono.setGravity(Gravity.CENTER);
@@ -34,7 +34,7 @@ public class StopwatchActivity extends BaseActivity {
         chrono.setBase(SystemClock.elapsedRealtime() - accumulated);
         root.addView(chrono);
         startBtn = new Button(this);
-        startBtn.setText("开始");
+        startBtn.setText(I18n.t("开始"));
         startBtn.setTextSize(16);
         startBtn.setAllCaps(false);
         startBtn.setTextColor(android.graphics.Color.WHITE);
@@ -44,14 +44,14 @@ public class StopwatchActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         Button lap = new Button(this);
-        lap.setText("计次");
+        lap.setText(I18n.t("计次"));
         lap.setAllCaps(false);
         lap.setTextColor(Tools.textColor(this));
         lap.setBackground(Tools.pillButton(this, 48, false));
         lap.setOnClickListener(v -> addLap());
         row.addView(lap, new LinearLayout.LayoutParams(0, dp(48), 1f));
         Button reset = new Button(this);
-        reset.setText("重置");
+        reset.setText(I18n.t("重置"));
         reset.setAllCaps(false);
         reset.setTextColor(Tools.textColor(this));
         reset.setBackground(Tools.pillButton(this, 48, false));
@@ -67,13 +67,13 @@ public class StopwatchActivity extends BaseActivity {
             accumulated = Math.max(0, SystemClock.elapsedRealtime() - savedBase);
             chrono.setBase(savedBase);
             chrono.start();
-            startBtn.setText("暂停");
+            startBtn.setText(I18n.t("暂停"));
         } else {
             running = false;
             chrono.setBase(SystemClock.elapsedRealtime() - accumulated);
             chrono.start();
             chrono.stop();
-            startBtn.setText(accumulated > 0 ? "继续" : "开始");
+            startBtn.setText(accumulated > 0 ? I18n.t("继续") : I18n.t("开始"));
         }
         String laps = P2.get(this, MODULE, "laps", "");
         if (!laps.isEmpty()) {
@@ -99,12 +99,12 @@ public class StopwatchActivity extends BaseActivity {
         if (running) {
             accumulated += Math.max(0, SystemClock.elapsedRealtime() - chrono.getBase());
             chrono.stop();
-            startBtn.setText("继续");
+            startBtn.setText(I18n.t("继续"));
             running = false;
         } else {
             chrono.setBase(SystemClock.elapsedRealtime() - accumulated);
             chrono.start();
-            startBtn.setText("暂停");
+            startBtn.setText(I18n.t("暂停"));
             running = true;
         }
         saveState();
@@ -115,7 +115,7 @@ public class StopwatchActivity extends BaseActivity {
         accumulated = 0;
         chrono.stop();
         chrono.setBase(SystemClock.elapsedRealtime());
-        startBtn.setText("开始");
+        startBtn.setText(I18n.t("开始"));
         lapBox.removeAllViews();
         lastLap = 0;
         saveState();
@@ -127,7 +127,7 @@ public class StopwatchActivity extends BaseActivity {
         for (int i = 0; i < lapBox.getChildCount(); i++) if (lapBox.getChildAt(i) instanceof TextView) no++;
         String diff = no > 0 ? "   +" + fmt(Math.max(0, ms - lastLap)) : "";
         TextView t = new TextView(this);
-        t.setText("第 " + (no + 1) + " 次   " + fmt(ms) + diff);
+        t.setText(I18n.t("第 ") + (no + 1) + I18n.t(" 次   ") + fmt(ms) + diff);
         t.setTextSize(15);
         t.setTextColor(Tools.textColor(this));
         t.setPadding(dp(12), dp(10), dp(12), dp(10));

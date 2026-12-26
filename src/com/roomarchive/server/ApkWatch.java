@@ -111,11 +111,11 @@ public final class ApkWatch {
             sb.append(" · ").append(RemoteFiles.human(f.length()));
             try {
                 PackageInfo cur = App.get().getPackageManager().getPackageInfo(pi.packageName, 0);
-                sb.append(cur.versionCode >= pi.versionCode ? " · 已装 " : " · 已装 ");
-                sb.append(cur.versionName == null ? "旧版" : cur.versionName);
-                if (cur.versionCode < pi.versionCode) sb.append("（可升级）");
+                sb.append(cur.versionCode >= pi.versionCode ? I18n.t(" · 已装 ") : I18n.t(" · 已装 "));
+                sb.append(cur.versionName == null ? I18n.t("旧版") : cur.versionName);
+                if (cur.versionCode < pi.versionCode) sb.append(I18n.t("（可升级）"));
             } catch (Throwable notInstalled) {
-                sb.append(" · 未安装");
+                sb.append(I18n.t(" · 未安装"));
             }
             sb.append('\n').append(pi.packageName);
         }
@@ -126,7 +126,7 @@ public final class ApkWatch {
     public static void install(Context c, File f) {
         try {
             if (Build.VERSION.SDK_INT >= 26 && !c.getPackageManager().canRequestPackageInstalls()) {
-                Toast.makeText(c, "先给 IK 工具箱开「安装未知应用」权限，开完再点一次安装", Toast.LENGTH_LONG).show();
+                Toast.makeText(c, I18n.t("先给 IK 工具箱开「安装未知应用」权限，开完再点一次安装"), Toast.LENGTH_LONG).show();
                 Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + c.getPackageName()));
                 s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -141,7 +141,7 @@ public final class ApkWatch {
                     | Intent.FLAG_ACTIVITY_NEW_TASK);
             c.startActivity(i);
         } catch (Throwable t) {
-            Toast.makeText(c, "拉不起系统安装器：" + t.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(c, I18n.t("拉不起系统安装器：") + t.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -152,18 +152,18 @@ public final class ApkWatch {
     public static void offer(final Activity a, final File f) {
         if (a == null || a.isFinishing()) return;
         if (!isApk(f)) return;
-        String title = "发现安装包：" + appLabel(f);
-        String msg = describe(f) + "\n\n路径：" + f.getAbsolutePath()
-                + "\n\n要现在装到本机吗？装完这个文件仍留在接收箱里。";
+        String title = I18n.t("发现安装包：") + appLabel(f);
+        String msg = describe(f) + I18n.t("\n\n路径：") + f.getAbsolutePath()
+                + I18n.t("\n\n要现在装到本机吗？装完这个文件仍留在接收箱里。");
         new AlertDialog.Builder(a)
                 .setTitle(title)
                 .setMessage(msg)
-                .setPositiveButton("装到本机", (d, w) -> install(a, f))
-                .setNeutralButton("打开接收箱", (d, w) -> {
+                .setPositiveButton(I18n.t("装到本机"), (d, w) -> install(a, f))
+                .setNeutralButton(I18n.t("打开接收箱"), (d, w) -> {
                     Intent it = new Intent(a, RemoteInboxActivity.class);
                     a.startActivity(it);
                 })
-                .setNegativeButton("先放着", null)
+                .setNegativeButton(I18n.t("先放着"), null)
                 .show();
     }
 
@@ -202,6 +202,6 @@ public final class ApkWatch {
     /** 给工具页/设备页用的小徽标文案；没有安装包时返回空串。 */
     public static String badge(Context c) {
         int n = listApks(c).size();
-        return n <= 0 ? "" : "接收箱里 " + n + " 个安装包";
+        return n <= 0 ? "" : I18n.t("接收箱里 ") + n + I18n.t(" 个安装包");
     }
 }

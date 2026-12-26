@@ -50,9 +50,9 @@ public class DeviceInfoActivity extends BaseActivity {
             {Sensor.TYPE_SIGNIFICANT_MOTION, 13},
     };
     private static final String[] SENSOR_NAMES = {
-            "加速度计", "陀螺仪", "指南针（磁场）", "光线感应", "距离感应",
-            "气压计", "温度感应", "计步器", "重力感应", "线性加速度",
-            "旋转矢量", "心率监测", "湿度感应", "剧烈运动感应",
+            I18n.t("加速度计"), I18n.t("陀螺仪"), I18n.t("指南针（磁场）"), I18n.t("光线感应"), I18n.t("距离感应"),
+            I18n.t("气压计"), I18n.t("温度感应"), I18n.t("计步器"), I18n.t("重力感应"), I18n.t("线性加速度"),
+            I18n.t("旋转矢量"), I18n.t("心率监测"), I18n.t("湿度感应"), I18n.t("剧烈运动感应"),
     };
 
     @Override

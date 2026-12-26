@@ -85,7 +85,7 @@ public class PluginCenterActivity extends BaseActivity {
         root.addView(glassStrip, glp);
 
         TextView tip = new TextView(this);
-        tip.setText("本体已经瘦身，下面的功能改成安装后再下载。\n"
+        tip.setText(I18n.t("本体已经瘦身，下面的功能改成安装后再下载。\n")
                 + I18n.t("下载的是 zip 扩展包，直接解压进 IK 私有目录，不装 APK、不添桌面图标。"));
         tip.setTextSize(12.5f);
         tip.setTextColor(Tools.subTextColor(this));
@@ -100,7 +100,7 @@ public class PluginCenterActivity extends BaseActivity {
         root.addView(summary);
 
         Switch wifi = new Switch(this);
-        wifi.setText("仅 Wi-Fi 下载（推荐）");
+        wifi.setText(I18n.t("仅 Wi-Fi 下载（推荐）"));
         wifi.setTextSize(12.5f);
         wifi.setTextColor(Tools.subTextColor(this));
         wifi.setChecked(PluginManager.wifiOnly(this));
@@ -112,7 +112,7 @@ public class PluginCenterActivity extends BaseActivity {
         list.setOrientation(LinearLayout.VERTICAL);
         TextView check = new TextView(this);
         final TextView checkBtn = check;
-        checkBtn.setText("检查插件更新");
+        checkBtn.setText(I18n.t("检查插件更新"));
         checkBtn.setTextSize(12.5f);
         checkBtn.setTextColor(Tools.accentColor(this));
         checkBtn.setGravity(Gravity.CENTER);
@@ -125,11 +125,11 @@ public class PluginCenterActivity extends BaseActivity {
         checkBtn.setOnClickListener(v -> {
             checkBtn.setEnabled(false);
             checkBtn.setAlpha(0.5f);
-            checkBtn.setText("检查中…");
+            checkBtn.setText(I18n.t("检查中…"));
             new Thread(() -> PluginManager.refreshCatalog(this, (ok, msg) -> runOnUiThread(() -> {
                 checkBtn.setEnabled(true);
                 checkBtn.setAlpha(1f);
-                checkBtn.setText("检查插件更新");
+                checkBtn.setText(I18n.t("检查插件更新"));
                 renderAll();
                 int n = PluginAutoUpdater.pendingCount(this);
                 if (n > 0) {
@@ -163,7 +163,7 @@ public class PluginCenterActivity extends BaseActivity {
             }
         }
         int updates = PluginAutoUpdater.pendingCount(this);
-        summary.setText("已装 " + installed + " / " + PluginManager.CATALOG.length
+        summary.setText(I18n.t("已装 ") + installed + " / " + PluginManager.CATALOG.length
                 + I18n.t(" 个扩展 · 占用 ") + PluginManager.formatSize(used)
                 + (updates > 0 ? " · " + updates + I18n.t(" 个可更新") : I18n.t(" · 已是最新"))
                 + I18n.t(" · 不装扩展也能正常用本体"));
@@ -263,8 +263,8 @@ public class PluginCenterActivity extends BaseActivity {
         String msg = PluginManager.stateMsg(this, p.id);
         if (on && !update) {
             state.setTextColor(0xFF7EE2A8);
-            state.setText("已安装 · " + PluginManager.formatSize(PluginManager.installedBytes(this, p.id)));
-            btn.setText("删除");
+            state.setText(I18n.t("已安装 · ") + PluginManager.formatSize(PluginManager.installedBytes(this, p.id)));
+            btn.setText(I18n.t("删除"));
             btn.setTextColor(0xFFFF8A80);
             btn.setEnabled(true);
             btn.setAlpha(1f);
@@ -273,9 +273,9 @@ public class PluginCenterActivity extends BaseActivity {
         }
         if (update && st != PluginManager.STATE_DOWNLOADING && st != PluginManager.STATE_QUEUED) {
             state.setTextColor(Tools.accentColor(this));
-            state.setText("已安装 v" + PluginManager.installedVersion(this, p.id)
+            state.setText(I18n.t("已安装 v") + PluginManager.installedVersion(this, p.id)
                     + I18n.t(" · 可更新到 v") + p.version);
-            btn.setText("更新");
+            btn.setText(I18n.t("更新"));
             btn.setTextColor(Tools.accentColor(this));
             btn.setEnabled(true);
             btn.setAlpha(1f);
@@ -286,17 +286,17 @@ public class PluginCenterActivity extends BaseActivity {
                 || st == PluginManager.STATE_WAITING_WIFI || st == PluginManager.STATE_INSTALLING) {
             state.setTextColor(Tools.accentColor(this));
             if (st == PluginManager.STATE_WAITING_WIFI) {
-                state.setText("等待 Wi-Fi · 已下载 " + PluginManager.formatSize(done) + I18n.t("，连上 Wi-Fi 自动继续"));
+                state.setText(I18n.t("等待 Wi-Fi · 已下载 ") + PluginManager.formatSize(done) + I18n.t("，连上 Wi-Fi 自动继续"));
             } else if (st == PluginManager.STATE_QUEUED) {
-                state.setText("排队中 · " + PluginManager.formatSize(p.bytes));
+                state.setText(I18n.t("排队中 · ") + PluginManager.formatSize(p.bytes));
             } else if (st == PluginManager.STATE_INSTALLING) {
-                state.setText("校验并安装…");
+                state.setText(I18n.t("校验并安装…"));
             } else {
                 int pct = total > 0 ? (int) Math.min(100, done * 100 / total) : 0;
-                state.setText("下载中 " + PluginManager.formatSize(done) + " / "
+                state.setText(I18n.t("下载中 ") + PluginManager.formatSize(done) + " / "
                         + PluginManager.formatSize(total) + " · " + pct + "%");
             }
-            btn.setText("下载中");
+            btn.setText(I18n.t("下载中"));
             btn.setTextColor(Tools.accentColor(this));
             btn.setEnabled(false);
             btn.setAlpha(0.45f);
@@ -308,7 +308,7 @@ public class PluginCenterActivity extends BaseActivity {
         }
         if (st == PluginManager.STATE_FAILED) {
             state.setTextColor(0xFFFF8A80);
-            state.setText("上次失败：" + (msg == null ? I18n.t("网络异常") : msg) + I18n.t(" · 可重试，已下载部分会续传"));
+            state.setText(I18n.t("上次失败：") + (msg == null ? I18n.t("网络异常") : msg) + I18n.t(" · 可重试，已下载部分会续传"));
             btn.setText("重试");
             btn.setTextColor(Tools.accentColor(this));
             btn.setEnabled(true);
@@ -317,7 +317,7 @@ public class PluginCenterActivity extends BaseActivity {
             return;
         }
         state.setTextColor(Tools.subTextColor(this));
-        state.setText("扩展包 " + PluginManager.formatSize(p.bytes) + I18n.t(" · 下载后立即可用"));
+        state.setText(I18n.t("扩展包 ") + PluginManager.formatSize(p.bytes) + I18n.t(" · 下载后立即可用"));
         btn.setText("下载");
         btn.setTextColor(Tools.accentColor(this));
         btn.setEnabled(true);

@@ -41,7 +41,7 @@ public final class WirelessDebugHelper {
         public int prefixLength = -1;
         public String gateway;
         public String interfaceName;
-        public String networkLabel = "网络状态未知";
+        public String networkLabel = I18n.t("网络状态未知");
         public boolean wifi;
         public boolean ethernet;
         public boolean cellular;
@@ -60,7 +60,7 @@ public final class WirelessDebugHelper {
             if (ip == null) return networkLabel;
             StringBuilder sb = new StringBuilder();
             sb.append(networkLabel).append(" · ").append(cidr());
-            if (gateway != null) sb.append(" · 网关 ").append(gateway);
+            if (gateway != null) sb.append(I18n.t(" · 网关 ")).append(gateway);
             return sb.toString();
         }
     }
@@ -81,18 +81,18 @@ public final class WirelessDebugHelper {
     public static String networkLabel(Context ctx) {
         try {
             ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
-            if (cm == null) return "无法读取网络状态";
+            if (cm == null) return I18n.t("无法读取网络状态");
             Network n = cm.getActiveNetwork();
-            if (n == null) return "无网络连接";
+            if (n == null) return I18n.t("无网络连接");
             NetworkCapabilities caps = cm.getNetworkCapabilities(n);
-            if (caps == null) return "无网络连接";
+            if (caps == null) return I18n.t("无网络连接");
             if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return "Wi-Fi";
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return "移动数据";
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return "有线网络";
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return I18n.t("移动数据");
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return I18n.t("有线网络");
             if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return "VPN";
-            return "其他网络";
+            return I18n.t("其他网络");
         } catch (Throwable t) {
-            return "网络状态未知";
+            return I18n.t("网络状态未知");
         }
     }
 
@@ -107,7 +107,7 @@ public final class WirelessDebugHelper {
             if (cm == null) return out;
             Network n = cm.getActiveNetwork();
             if (n == null) {
-                out.networkLabel = "无网络连接";
+                out.networkLabel = I18n.t("无网络连接");
                 return out;
             }
             NetworkCapabilities caps = cm.getNetworkCapabilities(n);
@@ -116,10 +116,10 @@ public final class WirelessDebugHelper {
                 out.ethernet = caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET);
                 out.cellular = caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR);
                 if (out.wifi) out.networkLabel = "Wi-Fi";
-                else if (out.cellular) out.networkLabel = "移动数据";
-                else if (out.ethernet) out.networkLabel = "有线网络";
+                else if (out.cellular) out.networkLabel = I18n.t("移动数据");
+                else if (out.ethernet) out.networkLabel = I18n.t("有线网络");
                 else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) out.networkLabel = "VPN";
-                else out.networkLabel = "其他网络";
+                else out.networkLabel = I18n.t("其他网络");
             }
             LinkProperties lp = cm.getLinkProperties(n);
             if (lp != null) {
@@ -392,7 +392,7 @@ public final class WirelessDebugHelper {
         try {
             return ctx.getPackageManager().getPackageInfo(pkg, 0).versionName;
         } catch (Throwable t) {
-            return "未知";
+            return I18n.t("未知");
         }
     }
 

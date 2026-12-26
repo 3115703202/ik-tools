@@ -93,13 +93,13 @@ public class DesktopActivity extends BaseActivity {
         recentHead.setOrientation(LinearLayout.HORIZONTAL);
         recentHead.setGravity(Gravity.CENTER_VERTICAL);
         TextView recentTitle = new TextView(this);
-        recentTitle.setText("最近使用");
+        recentTitle.setText(I18n.t("最近使用"));
         recentTitle.setTextSize(10);
         recentTitle.setTextColor(0xFF7E93A6);
         recentTitle.setPadding(dp(4), dp(12), 0, dp(6));
         recentHead.addView(recentTitle, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView clearRecent = new TextView(this);
-        clearRecent.setText("清空");
+        clearRecent.setText(I18n.t("清空"));
         clearRecent.setTextSize(10);
         clearRecent.setTextColor(0xFF5F7285);
         clearRecent.setPadding(dp(12), dp(10), dp(4), dp(4));
@@ -166,7 +166,7 @@ public class DesktopActivity extends BaseActivity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView logo = new TextView(this);
-        logo.setText("IK 桌面");
+        logo.setText(I18n.t("IK 桌面"));
         logo.setTextSize(18);
         logo.setTextColor(Color.WHITE);
         logo.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -183,7 +183,7 @@ public class DesktopActivity extends BaseActivity {
 
         search = new EditText(this);
         search.setSingleLine(true);
-        search.setHint("搜功能 / 拼音，如 bianse、mf");
+        search.setHint(I18n.t("搜功能 / 拼音，如 bianse、mf"));
         search.setTextSize(12);
         search.setTextColor(Color.WHITE);
         search.setHintTextColor(0xFF7E93A6);
@@ -202,7 +202,7 @@ public class DesktopActivity extends BaseActivity {
         bar.addView(box, blp);
 
         TextView exit = new TextView(this);
-        exit.setText("退出");
+        exit.setText(I18n.t("退出"));
         exit.setTextSize(12);
         exit.setTextColor(0xFF9FB4C6);
         exit.setPadding(dp(12), dp(6), dp(12), dp(6));
@@ -282,7 +282,7 @@ public class DesktopActivity extends BaseActivity {
         List<Tools.Tool> list = recentTools();
         if (list.isEmpty()) {
             TextView t = new TextView(this);
-            t.setText("打开过的功能会出现在这里，长按可以置顶");
+            t.setText(I18n.t("打开过的功能会出现在这里，长按可以置顶"));
             t.setTextSize(11);
             t.setTextColor(0xFF5F7285);
             t.setPadding(dp(4), dp(2), 0, dp(2));
@@ -322,19 +322,19 @@ public class DesktopActivity extends BaseActivity {
         }
         boolean searching = !q.isEmpty() || !ALL.equals(category);
         countLabel.setVisibility(searching && count > 0 ? View.VISIBLE : View.GONE);
-        countLabel.setText("「" + (q.isEmpty() ? category : query) + "」找到 " + count + " 个功能");
+        countLabel.setText("「" + (q.isEmpty() ? category : query) + I18n.t("」找到 ") + count + I18n.t(" 个功能"));
         grid.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
         emptyBox.setVisibility(count > 0 ? View.GONE : View.VISIBLE);
         if (count == 0) {
             if (!q.isEmpty()) {
-                emptyTitle.setText("没有匹配「" + query + "」的功能");
-                emptyHint.setText("试试拼音（bianse / mf）、换个词，或者回到全部");
-                emptyAction.setText("清空搜索");
+                emptyTitle.setText(I18n.t("没有匹配「") + query + I18n.t("」的功能"));
+                emptyHint.setText(I18n.t("试试拼音（bianse / mf）、换个词，或者回到全部"));
+                emptyAction.setText(I18n.t("清空搜索"));
                 emptyAction.setOnClickListener(v -> search.setText(""));
             } else {
                 emptyTitle.setText(I18n.t(this, ALL.equals(category) ? "全部" : category) + I18n.t(this, " 里暂时没有功能"));
-                emptyHint.setText("切到「全部」看看完整清单");
-                emptyAction.setText("回到全部");
+                emptyHint.setText(I18n.t("切到「全部」看看完整清单"));
+                emptyAction.setText(I18n.t("回到全部"));
                 emptyAction.setOnClickListener(v -> {
                     category = ALL;
                     getSharedPreferences(SP, MODE_PRIVATE).edit().putString(KEY_CAT, ALL).apply();

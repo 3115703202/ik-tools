@@ -80,11 +80,11 @@ public class CrashLogActivity extends BaseActivity {
         File[] fs = dir.listFiles();
         if (fs != null) n = fs.length;
         if (text == null || text.trim().isEmpty()) {
-            stateTv.setText("还没有崩溃记录。当前运行正常，这条链路只在对端真的崩过一次之后才有内容。");
-            body.setText("（空）");
+            stateTv.setText(I18n.t("还没有崩溃记录。当前运行正常，这条链路只在对端真的崩过一次之后才有内容。"));
+            body.setText(I18n.t("（空）"));
         } else {
             String first = text.contains("\n") ? text.substring(0, text.indexOf('\n')) : text;
-            stateTv.setText("最近一次崩溃：" + first.replace("time: ", "")
+            stateTv.setText(I18n.t("最近一次崩溃：") + first.replace("time: ", "")
                     + I18n.t("\n目录文件数 ") + n + I18n.t("（只留最近 3 份，不上传）"));
             body.setText(text);
         }
@@ -119,39 +119,39 @@ public class CrashLogActivity extends BaseActivity {
             i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
             finish();
-            toast("已切回中文，正在重启界面");
+            toast(I18n.t("已切回中文，正在重启界面"));
         } catch (Throwable t) {
-            toast("切换失败：" + t);
+            toast(I18n.t("切换失败：") + t);
         }
     }
 
     private void copyEn() {
         String text = readCrash("last_en.txt");
-        if (text.trim().isEmpty()) { toast("没有英文留档"); return; }
+        if (text.trim().isEmpty()) { toast(I18n.t("没有英文留档")); return; }
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik_crash_en", text));
-            toast("已复制英文留档");
+            toast(I18n.t("已复制英文留档"));
         } catch (Throwable t) {
-            toast("复制失败");
+            toast(I18n.t("复制失败"));
         }
     }
 
     private void copy() {
         String text = CrashLogger.last(this);
-        if (text == null || text.trim().isEmpty()) { toast("没有可复制的记录"); return; }
+        if (text == null || text.trim().isEmpty()) { toast(I18n.t("没有可复制的记录")); return; }
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik_crash", text));
-            toast("已复制完整堆栈");
+            toast(I18n.t("已复制完整堆栈"));
         } catch (Throwable t) {
-            toast("复制失败");
+            toast(I18n.t("复制失败"));
         }
     }
 
     private void share() {
         String text = CrashLogger.last(this);
-        if (text == null || text.trim().isEmpty()) { toast("没有可分享的记录"); return; }
+        if (text == null || text.trim().isEmpty()) { toast(I18n.t("没有可分享的记录")); return; }
         try {
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("text/plain");
@@ -159,7 +159,7 @@ public class CrashLogActivity extends BaseActivity {
             i.putExtra(Intent.EXTRA_TEXT, text);
             startActivity(Intent.createChooser(i, I18n.t("分享崩溃记录")));
         } catch (Throwable t) {
-            toast("没有可用的分享目标");
+            toast(I18n.t("没有可用的分享目标"));
         }
     }
 
@@ -169,7 +169,7 @@ public class CrashLogActivity extends BaseActivity {
                 .setPositiveButton(I18n.t("清空"), (d, w) -> {
                     CrashLogger.clear(this);
                     refresh();
-                    toast("已清空");
+                    toast(I18n.t("已清空"));
                 })
                 .setNegativeButton(I18n.t("取消"), null).show();
     }

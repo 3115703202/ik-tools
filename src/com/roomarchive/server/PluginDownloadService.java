@@ -130,17 +130,17 @@ public class PluginDownloadService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        startForeground(NOTIF_ID, notification("插件下载", "准备中…", 0, 0, false));
+        startForeground(NOTIF_ID, notification(I18n.t("插件下载"), I18n.t("准备中…"), 0, 0, false));
         String action = intent == null ? null : intent.getAction();
         String id = intent == null ? null : intent.getStringExtra(EXTRA_ID);
         if (ACTION_RESUME.equals(action)) {
             // 队列已经持久化，直接继续处理。
         } else if (ACTION_CANCEL.equals(action) && id != null) {
             removeQueue(this, id);
-            PluginManager.setState(this, id, PluginManager.STATE_NONE, 0, 0, "已取消");
+            PluginManager.setState(this, id, PluginManager.STATE_NONE, 0, 0, I18n.t("已取消"));
         } else if (id != null) {
             addQueue(this, id);
-            PluginManager.setState(this, id, PluginManager.STATE_QUEUED, 0, 0, "排队中");
+            PluginManager.setState(this, id, PluginManager.STATE_QUEUED, 0, 0, I18n.t("排队中"));
         }
         process();
         return START_NOT_STICKY;
@@ -166,13 +166,13 @@ public class PluginDownloadService extends Service {
                     }
                     if (PluginManager.isInstalled(this, id) && !PluginManager.needsUpdate(this, p)) {
                         removeQueue(this, id);
-                        PluginManager.setState(this, id, PluginManager.STATE_DONE, 0, 0, "已安装");
+                        PluginManager.setState(this, id, PluginManager.STATE_DONE, 0, 0, I18n.t("已安装"));
                         broadcast(id);
                         continue;
                     }
                     if (PluginManager.wifiOnly(this) && !PluginManager.isWifiConnected(this)) {
-                        PluginManager.setState(this, id, PluginManager.STATE_WAITING_WIFI, 0, 0, "等待 Wi-Fi");
-                        updateNotification(p.name + " 等待 Wi-Fi", "连接 Wi-Fi 后自动继续，已下载部分会保留", 0, 0, true);
+                        PluginManager.setState(this, id, PluginManager.STATE_WAITING_WIFI, 0, 0, I18n.t("等待 Wi-Fi"));
+                        updateNotification(p.name + I18n.t(" 等待 Wi-Fi"), I18n.t("连接 Wi-Fi 后自动继续，已下载部分会保留"), 0, 0, true);
                         broadcast(id);
                         return; // 保持前台，网络回调会再次触发
                     }
@@ -187,25 +187,25 @@ public class PluginDownloadService extends Service {
 
     private void downloadOne(PluginManager.Plugin p) {
         acquireWake();
-        PluginManager.setState(this, p.id, PluginManager.STATE_DOWNLOADING, 0, p.bytes, "下载中");
-        updateNotification(p.name, "准备下载 " + PluginManager.formatSize(p.bytes), 0, p.bytes, true);
+        PluginManager.setState(this, p.id, PluginManager.STATE_DOWNLOADING, 0, p.bytes, I18n.t("下载中"));
+        updateNotification(p.name, I18n.t("准备下载 ") + PluginManager.formatSize(p.bytes), 0, p.bytes, true);
         broadcast(p.id);
         try {
             PluginManager.downloadAndInstall(this, p, (done, total) -> {
-                PluginManager.setState(this, p.id, PluginManager.STATE_DOWNLOADING, done, total, "下载中");
+                PluginManager.setState(this, p.id, PluginManager.STATE_DOWNLOADING, done, total, I18n.t("下载中"));
                 updateNotification(p.name,
                         PluginManager.formatSize(done) + " / " + PluginManager.formatSize(total),
                         done, total, true);
                 broadcast(p.id);
             });
-            PluginManager.setState(this, p.id, PluginManager.STATE_DONE, p.bytes, p.bytes, "安装完成");
-            updateNotification(p.name, "安装完成", p.bytes, p.bytes, false);
+            PluginManager.setState(this, p.id, PluginManager.STATE_DONE, p.bytes, p.bytes, I18n.t("安装完成"));
+            updateNotification(p.name, I18n.t("安装完成"), p.bytes, p.bytes, false);
             removeQueue(this, p.id);
             broadcast(p.id);
         } catch (Exception e) {
             String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             PluginManager.setState(this, p.id, PluginManager.STATE_FAILED, 0, p.bytes, msg);
-            updateNotification(p.name, "下载失败：" + msg, 0, p.bytes, false);
+            updateNotification(p.name, I18n.t("下载失败：") + msg, 0, p.bytes, false);
             removeQueue(this, p.id);
             broadcast(p.id);
         } finally {
@@ -234,9 +234,9 @@ public class PluginDownloadService extends Service {
 
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "插件下载",
+            NotificationChannel ch = new NotificationChannel(CHANNEL, I18n.t("插件下载"),
                     NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription("扩展插件下载与安装进度");
+            ch.setDescription(I18n.t("扩展插件下载与安装进度"));
             ch.setShowBadge(false);
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm != null) nm.createNotificationChannel(ch);

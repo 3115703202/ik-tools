@@ -46,12 +46,12 @@ public class DuoActivity extends BaseActivity {
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(14), dp(18), dp(14), dp(14));
 
-        TextView title = Tools.pageTitle(this, "Duo 双人弹球");
+        TextView title = Tools.pageTitle(this, I18n.t("Duo 双人弹球"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
         scoreView = new TextView(this);
-        scoreView.setText("左 0 : 0 右");
+        scoreView.setText(I18n.t("左 0 : 0 右"));
         scoreView.setTextSize(16);
         scoreView.setTextColor(Tools.textColor(this));
         scoreView.setGravity(Gravity.CENTER);
@@ -64,7 +64,7 @@ public class DuoActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         Button start = new Button(this);
-        start.setText("开始");
+        start.setText(I18n.t("开始"));
         start.setAllCaps(false);
         start.setTextColor(Color.WHITE);
         start.setBackground(Tools.pillButton(this, 50, true));
@@ -72,7 +72,7 @@ public class DuoActivity extends BaseActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(spacerH(8));
         Button reset = new Button(this);
-        reset.setText("重新开始");
+        reset.setText(I18n.t("重新开始"));
         reset.setAllCaps(false);
         reset.setTextColor(Tools.accentColor(this));
         android.graphics.drawable.GradientDrawable g2 = new android.graphics.drawable.GradientDrawable();
@@ -100,7 +100,7 @@ public class DuoActivity extends BaseActivity {
         });
 
         TextView tip = new TextView(this);
-        tip.setText("左边玩家：触摸左半屏上下移动\n右边玩家：触摸右半屏上下移动\n先到 5 分获胜");
+        tip.setText(I18n.t("左边玩家：触摸左半屏上下移动\n右边玩家：触摸右半屏上下移动\n先到 5 分获胜"));
         tip.setTextSize(11);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setGravity(Gravity.CENTER);
@@ -115,7 +115,7 @@ public class DuoActivity extends BaseActivity {
         ballY = 0.5f;
         ballVx = (Math.random() < 0.5 ? -1 : 1) * 0.006f;
         ballVy = (Math.random() < 0.5 ? -1 : 1) * 0.004f;
-        scoreView.setText("左 " + scoreL + " : " + scoreR + " 右");
+        scoreView.setText(I18n.t("左 ") + scoreL + " : " + scoreR + I18n.t(" 右"));
         handler.removeCallbacks(ticker);
         handler.postDelayed(ticker, 16);
         pv.invalidate();
@@ -143,7 +143,7 @@ public class DuoActivity extends BaseActivity {
             if (scoreR >= 5) {
                 running = false;
                 handler.removeCallbacks(ticker);
-                Toast.makeText(this, "右边玩家获胜！", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t("右边玩家获胜！"), Toast.LENGTH_LONG).show();
             } else {
                 ballX = 0.5f;
                 ballY = 0.5f;
@@ -155,7 +155,7 @@ public class DuoActivity extends BaseActivity {
             if (scoreL >= 5) {
                 running = false;
                 handler.removeCallbacks(ticker);
-                Toast.makeText(this, "左边玩家获胜！", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t("左边玩家获胜！"), Toast.LENGTH_LONG).show();
             } else {
                 ballX = 0.5f;
                 ballY = 0.5f;
@@ -163,7 +163,7 @@ public class DuoActivity extends BaseActivity {
                 ballVy = (Math.random() < 0.5 ? -1 : 1) * 0.004f;
             }
         }
-        scoreView.setText("左 " + scoreL + " : " + scoreR + " 右");
+        scoreView.setText(I18n.t("左 ") + scoreL + " : " + scoreR + I18n.t(" 右"));
         pv.invalidate();
     }
 
@@ -176,7 +176,7 @@ public class DuoActivity extends BaseActivity {
         if (running) {
             running = false;
             handler.removeCallbacks(ticker);
-            Toast.makeText(this, "已暂停，切回来继续", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("已暂停，切回来继续"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -230,7 +230,7 @@ public class DuoActivity extends BaseActivity {
                 t.setColor(Color.WHITE);
                 t.setTextSize(dp(14));
                 t.setTextAlign(Paint.Align.CENTER);
-                canvas.drawText("点击「开始」对战", w / 2f, h / 2f, t);
+                canvas.drawText(I18n.t("点击「开始」对战"), w / 2f, h / 2f, t);
             }
         }
 

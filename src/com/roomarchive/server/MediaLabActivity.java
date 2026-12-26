@@ -43,7 +43,7 @@ public class MediaLabActivity extends BaseActivity {
         title.setGravity(Gravity.CENTER);
         root.addView(title);
         TextView sub = new TextView(this);
-        sub.setText("读图片 / 视频 / 音频 · 一键转换格式，全本地处理");
+        sub.setText(I18n.t("读图片 / 视频 / 音频 · 一键转换格式，全本地处理"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setGravity(Gravity.CENTER);
@@ -72,7 +72,7 @@ public class MediaLabActivity extends BaseActivity {
         root.addView(card, cl);
 
         info = new TextView(this);
-        info.setText("还没选文件");
+        info.setText(I18n.t("还没选文件"));
         info.setTextSize(13);
         info.setTextColor(Tools.subTextColor(this));
         card.addView(info);
@@ -97,7 +97,7 @@ public class MediaLabActivity extends BaseActivity {
         card.addView(actions);
 
         TextView tip = new TextView(this);
-        tip.setText("· 图片：转 JPG / PNG / WebP，保留原分辨率\n"
+        tip.setText(I18n.t("· 图片：转 JPG / PNG / WebP，保留原分辨率\n")
                 + I18n.t("· 视频：提取音轨为 m4a，或整段重封装为 MP4（不重编码）\n")
                 + I18n.t("· 音频：转 m4a（mp3 编码装不进 mp4，暂不支持）\n")
                 + I18n.t("· 输出目录 Download/IK工具箱/文件转换"));
@@ -152,22 +152,22 @@ public class MediaLabActivity extends BaseActivity {
                 try (InputStream in = getContentResolver().openInputStream(src)) {
                     BitmapFactory.decodeStream(in, null, o);
                 }
-                info.setText("图片 · " + o.outWidth + "×" + o.outHeight + " · " + sizeText());
+                info.setText(I18n.t("图片 · ") + o.outWidth + "×" + o.outHeight + " · " + sizeText());
             } else if (kind == 2) {
                 String d = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
                 durationMs = d == null ? 0 : Long.parseLong(d);
                 String w = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH);
                 String h = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT);
-                info.setText("视频 · " + (w == null ? "?" : w) + "×" + (h == null ? "?" : h)
+                info.setText(I18n.t("视频 · ") + (w == null ? "?" : w) + "×" + (h == null ? "?" : h)
                         + " · " + MediaTrimmer.durationText(durationMs) + " · " + sizeText());
-                previewHint.setText("时长 " + (durationMs / 1000) + I18n.t(" 秒 · MIME ") + mime);
+                previewHint.setText(I18n.t("时长 ") + (durationMs / 1000) + I18n.t(" 秒 · MIME ") + mime);
             } else {
                 String d = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
                 durationMs = d == null ? 0 : Long.parseLong(d);
-                info.setText("音频 · " + MediaTrimmer.durationText(durationMs) + " · " + sizeText());
+                info.setText(I18n.t("音频 · ") + MediaTrimmer.durationText(durationMs) + " · " + sizeText());
             }
         } catch (Throwable t) {
-            info.setText("读不出来：" + t.getMessage());
+            info.setText(I18n.t("读不出来：") + t.getMessage());
         } finally {
             try { r.release(); } catch (Throwable ignored) {}
         }
@@ -248,9 +248,9 @@ public class MediaLabActivity extends BaseActivity {
                 try (FileOutputStream fos = new FileOutputStream(f)) {
                     bm.compress(cf, 92, fos);
                 }
-                uiToast("完成：" + f.getAbsolutePath());
+                uiToast(I18n.t("完成：") + f.getAbsolutePath());
             } catch (Throwable t) {
-                uiToast("转换失败：" + t.getMessage());
+                uiToast(I18n.t("转换失败：") + t.getMessage());
             } finally {
                 if (bm != null && !bm.isRecycled()) bm.recycle();
             }
@@ -259,14 +259,14 @@ public class MediaLabActivity extends BaseActivity {
 
     private void convertMedia(boolean keepVideo, String ext) {
         if (src == null) return;
-        if (durationMs <= 0) { toast("读不到时长，无法转换"); return; }
+        if (durationMs <= 0) { toast(I18n.t("读不到时长，无法转换")); return; }
         new Thread(() -> {
             try {
                 File f = outFile("转换_" + System.currentTimeMillis() + "." + ext);
                 MediaTrimmer.trim(this, src, 0, durationMs, f, keepVideo ? true : false, null);
-                uiToast("完成：" + f.getAbsolutePath());
+                uiToast(I18n.t("完成：") + f.getAbsolutePath());
             } catch (Throwable t) {
-                uiToast("转换失败：" + t.getMessage());
+                uiToast(I18n.t("转换失败：") + t.getMessage());
             }
         }).start();
     }
