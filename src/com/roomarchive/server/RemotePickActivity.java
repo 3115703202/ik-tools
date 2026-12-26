@@ -18,10 +18,12 @@ import java.util.List;
  */
 public class RemotePickActivity extends BaseActivity {
 
+    private String t(String zh) { return I18n.tr(this, zh); }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P0.attach(this, "手机控手机");
+        P0.attach(this, t("手机控手机"));
         setContentView(buildUi());
     }
 
@@ -49,7 +51,7 @@ public class RemotePickActivity extends BaseActivity {
         llp.rightMargin = dp(8);
         bar.addView(logo, llp);
         TextView title = new TextView(this);
-        title.setText("手机控手机");
+        title.setText(t("手机控手机"));
         title.setTextSize(19);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -57,7 +59,7 @@ public class RemotePickActivity extends BaseActivity {
         root.addView(bar);
 
         TextView sub = new TextView(this);
-        sub.setText("两台手机都得点一次「允许调试」，这是系统拦的，谁都绕不过。");
+        sub.setText(t("两台手机都得点一次「允许调试」，这是系统拦的，谁都绕不过。"));
         sub.setTextSize(11.5f);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setLineSpacing(dp(3), 1f);
@@ -84,7 +86,7 @@ public class RemotePickActivity extends BaseActivity {
         dlp.rightMargin = dp(8);
         head.addView(dot, dlp);
         TextView t = new TextView(this);
-        t.setText("连接一台设备");
+        t.setText(t("连接一台设备"));
         t.setTextSize(17);
         t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         t.setTextColor(Tools.textColor(this));
@@ -92,7 +94,7 @@ public class RemotePickActivity extends BaseActivity {
         main.addView(head);
 
         TextView d = new TextView(this);
-        d.setText("投屏 + 点击拖动 + 按键 + 传文件装包 + 进程/日志/命令台。对方装没装 IK 都能连：\n· 装了 → 让对方开「被控端」，照抄它的 IP:5555\n· 没装 → 同一 Wi-Fi 开系统无线调试，或插数据线走 adb forward");
+        d.setText(t("投屏 + 点击拖动 + 按键 + 传文件装包 + 进程/日志/命令台。对方装没装 IK 都能连：\n· 装了 → 让对方开「被控端」，照抄它的 IP:5555\n· 没装 → 同一 Wi-Fi 开系统无线调试，或插数据线走 adb forward"));
         d.setTextSize(11.5f);
         d.setTextColor(Tools.subTextColor(this));
         d.setLineSpacing(dp(3), 1f);
@@ -100,7 +102,7 @@ public class RemotePickActivity extends BaseActivity {
         main.addView(d);
 
         TextView go = new TextView(this);
-        go.setText("进入主控台 →");
+        go.setText(t("进入主控台 →"));
         go.setTextSize(13);
         go.setGravity(Gravity.CENTER);
         go.setTextColor(0xFFFFFFFF);
@@ -125,7 +127,7 @@ public class RemotePickActivity extends BaseActivity {
         try { devs = RemoteDevices.load(this); } catch (Throwable ignored) {}
         if (devs != null && !devs.isEmpty()) {
             TextView sec = new TextView(this);
-            sec.setText("最近连接");
+            sec.setText(t("最近连接"));
             sec.setTextSize(12);
             sec.setTextColor(Tools.subTextColor(this));
             sec.setPadding(dp(2), 0, 0, dp(6));
@@ -137,7 +139,7 @@ public class RemotePickActivity extends BaseActivity {
             }
             if (devs.size() > show) {
                 TextView more = new TextView(this);
-                more.setText("还有 " + (devs.size() - show) + " 台，进主控台「设置 → 我的设备」里看");
+                more.setText(t("还有 ") + (devs.size() - show) + t(" 台，进主控台「设置 → 我的设备」里看"));
                 more.setTextSize(10.5f);
                 more.setTextColor(Tools.subTextColor(this));
                 more.setPadding(dp(2), dp(2), 0, dp(8));
@@ -166,7 +168,7 @@ public class RemotePickActivity extends BaseActivity {
         dlp2.rightMargin = dp(8);
         head2.addView(dot2, dlp2);
         TextView t2 = new TextView(this);
-        t2.setText("把这台交给别人控制");
+        t2.setText(t("把这台交给别人控制"));
         t2.setTextSize(16);
         t2.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         t2.setTextColor(Tools.textColor(this));
@@ -174,7 +176,7 @@ public class RemotePickActivity extends BaseActivity {
         slave.addView(head2);
 
         TextView d2 = new TextView(this);
-        d2.setText("在这台打开调试通道，把 IP 和端口摊给对方；有 Root 一键开 5555，没 Root 带你走系统无线调试。");
+        d2.setText(t("在这台打开调试通道，把 IP 和端口摊给对方；有 Root 一键开 5555，没 Root 带你走系统无线调试。"));
         d2.setTextSize(11.5f);
         d2.setTextColor(Tools.subTextColor(this));
         d2.setLineSpacing(dp(3), 1f);
@@ -182,7 +184,7 @@ public class RemotePickActivity extends BaseActivity {
         slave.addView(d2);
 
         TextView go2 = new TextView(this);
-        go2.setText("打开被控端 →");
+        go2.setText(t("打开被控端 →"));
         go2.setTextSize(12.5f);
         go2.setTextColor(Tools.textColor(this));
         go2.setGravity(Gravity.CENTER);
@@ -198,7 +200,7 @@ public class RemotePickActivity extends BaseActivity {
         root.addView(slave);
 
         TextView foot = new TextView(this);
-        foot.setText("连上之后：点画面＝点对方屏幕，拖动＝滑动，长按＝长按；画面右下角 ⛶ 是全屏，顶栏那颗状态点一下能断开。");
+        foot.setText(t("连上之后：点画面＝点对方屏幕，拖动＝滑动，长按＝长按；画面右下角 ⛶ 是全屏，顶栏那颗状态点一下能断开。"));
         foot.setTextSize(11);
         foot.setTextColor(Tools.subTextColor(this));
         foot.setLineSpacing(dp(3), 1f);
@@ -233,7 +235,7 @@ public class RemotePickActivity extends BaseActivity {
         r.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
 
         TextView conn = new TextView(this);
-        conn.setText("连接");
+        conn.setText(t("连接"));
         conn.setTextSize(11.5f);
         conn.setTextColor(Tools.textColor(this));
         conn.setPadding(dp(12), dp(6), dp(12), dp(6));

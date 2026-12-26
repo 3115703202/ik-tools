@@ -22,6 +22,8 @@ import java.util.ArrayList;
  */
 public class AdbTerminalActivity extends BaseActivity {
 
+    private String t(String zh) { return I18n.tr(this, zh); }
+
     private TextView outView, statusText, connectBtn, modeChip;
     private ScrollView outScroll;
     private EditText hostInput, cmdInput;
@@ -76,7 +78,7 @@ public class AdbTerminalActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        P0.attach(this, "终端");
+        P0.attach(this, t("终端"));
         build();
         adb = new AdbClient(new AdbClient.Listener() {
             @Override public void onText(String text) {
@@ -88,7 +90,7 @@ public class AdbTerminalActivity extends BaseActivity {
                 ui.post(() -> {
                     connected = false;
                     statusText.setText(reason);
-                    connectBtn.setText("连接");
+                    connectBtn.setText(t("连接"));
                     append(PROMPT);
                 });
             }
@@ -97,7 +99,7 @@ public class AdbTerminalActivity extends BaseActivity {
             String pre = getIntent() == null ? null : getIntent().getStringExtra("cmd");
             if (pre != null && pre.length() > 0 && cmdInput != null) cmdInput.setText(pre);
         } catch (Throwable ignored) {}
-        statusText.setText("本机 · 直接执行");
+        statusText.setText(t("本机 · 直接执行"));
         restoreHistory();
         append(localHint());
     }
@@ -105,22 +107,22 @@ public class AdbTerminalActivity extends BaseActivity {
     private String localHint() {
         boolean ok = PrivChannel.authorized();
         String src = PrivChannel.source(this);
-        return "本机模式：" + (ok
-                ? "特权通道已激活（" + (src.length() > 0 ? src : "任一通道") + "），输入命令回车即可。\n"
+        return t("本机模式：") + (ok
+                ? t("特权通道已激活（") + (src.length() > 0 ? src : t("任一通道")) + t("），输入命令回车即可。\n")
                 : (PrivChannel.installed(this)
-                        ? "特权通道已装但没激活/没授权，命令会失败；去「内置特权」或 Shizuku 激活授权。\n"
-                        : "未检测到特权通道（核心 / Shizuku 任一即可），命令会失败。\n"))
+                        ? t("特权通道已装但没激活/没授权，命令会失败；去「内置特权」或 Shizuku 激活授权。\n")
+                        : t("未检测到特权通道（核心 / Shizuku 任一即可），命令会失败。\n")))
                 + PROMPT;
     }
 
     /** 执行失败时补一行诊断，别让用户猜是哪一侧的问题 */
     private String diagLine() {
-        StringBuilder sb = new StringBuilder("· 诊断：通道=");
+        StringBuilder sb = new StringBuilder(t("· 诊断：通道="));
         String src = PrivChannel.source(this);
-        sb.append(src.length() > 0 ? src : (PrivChannel.installed(this) ? "已装未连接" : "未安装"));
-        sb.append("，核心=").append(PrivChannel.installedCore(this) ? "有" : "无");
-        sb.append("，Shizuku=").append(PrivChannel.installedOfficial(this) ? "有" : "无");
-        if (PrivChannel.bothInstalled(this)) sb.append("（两侧并存，建议只留一个）");
+        sb.append(src.length() > 0 ? src : (PrivChannel.installed(this) ? t("已装未连接") : t("未安装")));
+        sb.append(t("，核心=")).append(PrivChannel.installedCore(this) ? t("有") : t("无"));
+        sb.append("，Shizuku=").append(PrivChannel.installedOfficial(this) ? t("有") : t("无"));
+        if (PrivChannel.bothInstalled(this)) sb.append(t("（两侧并存，建议只留一个）"));
         return sb.toString();
     }
 
@@ -145,7 +147,7 @@ public class AdbTerminalActivity extends BaseActivity {
         topBar.addView(back, new LinearLayout.LayoutParams(dp(40), dp(40)));
 
         TextView title = new TextView(this);
-        title.setText("终端");
+        title.setText(t("终端"));
         title.setTextSize(18);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -158,7 +160,7 @@ public class AdbTerminalActivity extends BaseActivity {
         statusText.setTextColor(Tools.subTextColor(this));
         topBar.addView(statusText);
 
-        modeChip = UiKit.chip(this, "本机", Tools.accentColor(this));
+        modeChip = UiKit.chip(this, t("本机"), Tools.accentColor(this));
         modeChip.setOnClickListener(v -> toggleMode());
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
         mlp.leftMargin = dp(8);
@@ -174,7 +176,7 @@ public class AdbTerminalActivity extends BaseActivity {
         rrlp.topMargin = dp(8);
 
         hostInput = new EditText(this);
-        hostInput.setHint("目标 IP，如 192.168.1.50:5555");
+        hostInput.setHint(t("目标 IP，如 192.168.1.50:5555"));
         hostInput.setTextSize(13);
         hostInput.setSingleLine(true);
         hostInput.setTypeface(Typeface.MONOSPACE);
@@ -187,7 +189,7 @@ public class AdbTerminalActivity extends BaseActivity {
 
         String lastHost = prefs().getString(KEY_HOST, "");
         if (lastHost != null) hostInput.setText(lastHost);
-        connectBtn = UiKit.button(this, "连接", true, this::toggleConnect);
+        connectBtn = UiKit.button(this, t("连接"), true, this::toggleConnect);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(74), dp(42));
         blp.leftMargin = dp(8);
         remoteRow.addView(connectBtn, blp);
@@ -230,7 +232,7 @@ public class AdbTerminalActivity extends BaseActivity {
         row3.setGravity(Gravity.CENTER_VERTICAL);
 
         cmdInput = new EditText(this);
-        cmdInput.setHint("输入命令，如 wm density");
+        cmdInput.setHint(t("输入命令，如 wm density"));
         cmdInput.setTextSize(13);
         cmdInput.setSingleLine(true);
         cmdInput.setTypeface(Typeface.MONOSPACE);
@@ -248,7 +250,7 @@ public class AdbTerminalActivity extends BaseActivity {
         });
         row3.addView(cmdInput, new LinearLayout.LayoutParams(0, -2, 1));
 
-        TextView send = UiKit.button(this, "运行", true, this::submit);
+        TextView send = UiKit.button(this, t("运行"), true, this::submit);
         sendBtn = send;
         LinearLayout.LayoutParams sendLp = new LinearLayout.LayoutParams(dp(68), dp(42));
         sendLp.leftMargin = dp(8);
@@ -259,19 +261,19 @@ public class AdbTerminalActivity extends BaseActivity {
         quick.setOrientation(LinearLayout.HORIZONTAL);
         quick.setPadding(0, dp(9), 0, 0);
 
-        TextView q1 = UiKit.chip(this, "上一条", Tools.accentColor(this));
+        TextView q1 = UiKit.chip(this, t("上一条"), Tools.accentColor(this));
         q1.setOnClickListener(v -> recall());
         quick.addView(q1, chipLp());
 
-        TextView q2 = UiKit.chip(this, "设备型号", Tools.accentColor(this));
+        TextView q2 = UiKit.chip(this, t("设备型号"), Tools.accentColor(this));
         q2.setOnClickListener(v -> fill("getprop ro.product.model"));
         quick.addView(q2, chipLp());
 
-        TextView q3 = UiKit.chip(this, "已装应用", Tools.accentColor(this));
+        TextView q3 = UiKit.chip(this, t("已装应用"), Tools.accentColor(this));
         q3.setOnClickListener(v -> fill("pm list packages -3"));
         quick.addView(q3, chipLp());
 
-        TextView q4 = UiKit.chip(this, "清屏", Tools.accentColor(this));
+        TextView q4 = UiKit.chip(this, t("清屏"), Tools.accentColor(this));
         q4.setOnClickListener(v -> clear());
         quick.addView(q4, chipLp());
 
@@ -290,16 +292,16 @@ public class AdbTerminalActivity extends BaseActivity {
         quick2.setOrientation(LinearLayout.HORIZONTAL);
         hsv.addView(quick2);
         String[][] cmds = {
-                {"改密度", "wm density 420"},
-                {"恢复密度", "wm density reset"},
-                {"隐藏导航", "settings put global policy_control immersive.navigation=*"},
-                {"显示导航", "settings put global policy_control null*"},
-                {"电池", "dumpsys battery"},
-                {"内存", "dumpsys meminfo | head -25"},
-                {"杀后台", "am kill-all"},
-                {"清缓存", "pm trim-caches 999G"},
-                {"屏幕", "wm size; wm density"},
-                {"身份", "id"},
+                {t("改密度"), "wm density 420"},
+                {t("恢复密度"), "wm density reset"},
+                {t("隐藏导航"), "settings put global policy_control immersive.navigation=*"},
+                {t("显示导航"), "settings put global policy_control null*"},
+                {t("电池"), "dumpsys battery"},
+                {t("内存"), "dumpsys meminfo | head -25"},
+                {t("杀后台"), "am kill-all"},
+                {t("清缓存"), "pm trim-caches 999G"},
+                {t("屏幕"), "wm size; wm density"},
+                {t("身份"), "id"},
                 {"WLAN IP", "ip -f inet addr show wlan0 | grep inet"},
         };
         for (String[] c : cmds) {
@@ -307,26 +309,26 @@ public class AdbTerminalActivity extends BaseActivity {
             chip.setOnClickListener(v -> fill(c[1]));
             quick2.addView(chip, chipLp());
         }
-        TextView qStop = UiKit.chip(this, "停止", Tools.accentColor(this));
+        TextView qStop = UiKit.chip(this, t("停止"), Tools.accentColor(this));
         qStop.setOnClickListener(v -> requestStop());
         quick2.addView(qStop, chipLp());
         stopChip = qStop;
         qStop.setAlpha(0.55f);
 
-        TextView qFold = UiKit.chip(this, "展开全部", Tools.accentColor(this));
+        TextView qFold = UiKit.chip(this, t("展开全部"), Tools.accentColor(this));
         qFold.setOnClickListener(v -> toggleFold());
         quick2.addView(qFold, chipLp());
         foldChip = qFold;
 
-        TextView qExp = UiKit.chip(this, "导出日志", Tools.accentColor(this));
+        TextView qExp = UiKit.chip(this, t("导出日志"), Tools.accentColor(this));
         qExp.setOnClickListener(v -> exportLog());
         quick2.addView(qExp, chipLp());
 
-        TextView qFavAdd = UiKit.chip(this, "★ 收藏", Tools.accentColor(this));
+        TextView qFavAdd = UiKit.chip(this, t("★ 收藏"), Tools.accentColor(this));
         qFavAdd.setOnClickListener(v -> addFavorite());
         quick2.addView(qFavAdd, chipLp());
 
-        TextView copy = UiKit.chip(this, "复制全部", Tools.accentColor(this));
+        TextView copy = UiKit.chip(this, t("复制全部"), Tools.accentColor(this));
         copy.setOnClickListener(v -> copyAll());
         quick2.addView(copy, chipLp());
         LinearLayout.LayoutParams hslp = new LinearLayout.LayoutParams(-1, -2);
@@ -377,7 +379,7 @@ public class AdbTerminalActivity extends BaseActivity {
     }
 
     private void recall() {
-        if (history.isEmpty()) { append("（还没有历史命令）\n" + PROMPT); return; }
+        if (history.isEmpty()) { append(t("（还没有历史命令）\n") + PROMPT); return; }
         histIndex = histIndex <= 0 ? history.size() - 1 : histIndex - 1;
         fill(history.get(histIndex));
     }
@@ -388,25 +390,25 @@ public class AdbTerminalActivity extends BaseActivity {
         localMode = !localMode;
         remoteRow.setVisibility(localMode ? View.GONE : View.VISIBLE);
         if (localMode) {
-            if (connected) { adb.close(); connected = false; connectBtn.setText("连接"); }
-            statusText.setText("本机 · 直接执行");
+            if (connected) { adb.close(); connected = false; connectBtn.setText(t("连接")); }
+            statusText.setText(t("本机 · 直接执行"));
             append(localHint());
         } else {
-            statusText.setText(connected ? "已连接" : "未连接");
-            append("远程模式：填目标设备的 IP:端口 再点连接。\n" + PROMPT);
+            statusText.setText(connected ? t("已连接") : t("未连接"));
+            append(t("远程模式：填目标设备的 IP:端口 再点连接。\n") + PROMPT);
         }
-        modeChip.setText(localMode ? "本机" : "远程");
+        modeChip.setText(localMode ? t("本机") : t("远程"));
     }
 
     private void toggleConnect() {
         if (connected) {
             adb.close();
             connected = false;
-            connectBtn.setText("连接");
+            connectBtn.setText(t("连接"));
             return;
         }
         String raw = hostInput.getText().toString().trim();
-        if (raw.isEmpty()) { statusText.setText("先填目标设备 IP，例如 192.168.1.50:5555"); return; }
+        if (raw.isEmpty()) { statusText.setText(t("先填目标设备 IP，例如 192.168.1.50:5555")); return; }
         raw = raw.replace('：', ':');
         String host = raw;
         int port = 5555;
@@ -416,11 +418,11 @@ public class AdbTerminalActivity extends BaseActivity {
             try { port = Integer.parseInt(parts[1]); } catch (Throwable ignored) { port = 5555; }
         }
         prefs().edit().putString(KEY_HOST, raw).apply();
-        statusText.setText("正在连接 " + host + ":" + port + " …");
-        connectBtn.setText("断开");
+        statusText.setText(t("正在连接 ") + host + ":" + port + " …");
+        connectBtn.setText(t("断开"));
         connected = true;
         adb.connect(this, host, port);
-        statusText.setText("连接中 " + host + ":" + port);
+        statusText.setText(t("连接中 ") + host + ":" + port);
         ui.postDelayed(() -> {
             if (adb != null && adb.isReady()) adb.shell("getprop ro.product.model; getprop ro.product.brand");
         }, 2500);
@@ -429,7 +431,7 @@ public class AdbTerminalActivity extends BaseActivity {
     // ================= 执行 =================
 
     private void submit() {
-        if (running) { statusText.setText("上一条还在执行…"); return; }
+        if (running) { statusText.setText(t("上一条还在执行…")); return; }
         String raw = cmdInput.getText().toString();
         if (raw == null) return;
         raw = raw.replace("\r", "");
@@ -442,10 +444,10 @@ public class AdbTerminalActivity extends BaseActivity {
         if (isDangerous(lines)) {
             String joined = text(lines);
             new android.app.AlertDialog.Builder(this)
-                    .setTitle("这条命令有风险")
-                    .setMessage(joined + "\n\n执行后可能清数据、改系统设置或重启设备，确定要跑吗？")
-                    .setPositiveButton("仍然执行", (d, w) -> execLines(lines))
-                    .setNegativeButton("取消", null)
+                    .setTitle(t("这条命令有风险"))
+                    .setMessage(joined + t("\n\n执行后可能清数据、改系统设置或重启设备，确定要跑吗？"))
+                    .setPositiveButton(t("仍然执行"), (d, w) -> execLines(lines))
+                    .setNegativeButton(t("取消"), null)
                     .show();
             return;
         }
@@ -477,7 +479,7 @@ public class AdbTerminalActivity extends BaseActivity {
         for (int i = 0; i < sessions.size(); i++) {
             final int idx = i;
             TextView t = new TextView(this);
-            t.setText("会话 " + (i + 1));
+            t.setText(t("会话 ") + (i + 1));
             t.setTextSize(11);
             t.setPadding(dp(10), dp(5), dp(10), dp(5));
             boolean cur = i == sessionIdx;
@@ -502,12 +504,12 @@ public class AdbTerminalActivity extends BaseActivity {
             sessionRow.addView(t, lp);
         }
         TextView add = new TextView(this);
-        add.setText("＋ 新会话");
+        add.setText(t("＋ 新会话"));
         add.setTextSize(11);
         add.setTextColor(0xFF6EE7FF);
         add.setPadding(dp(8), dp(5), dp(8), dp(5));
         add.setOnClickListener(v -> {
-            if (sessions.size() >= 6) { toastMsg("最多 6 个会话"); return; }
+            if (sessions.size() >= 6) { toastMsg(t("最多 6 个会话")); return; }
             sessions.add(new android.text.SpannableStringBuilder());
             sessionIdx = sessions.size() - 1;
             buf = sessions.get(sessionIdx);
@@ -533,7 +535,7 @@ public class AdbTerminalActivity extends BaseActivity {
         cmdInput.setText("");
         for (String t : lines) {
             history.add(t);
-            P0.action("终端", "提交", t);
+            P0.action(t("终端"), t("提交"), t);
             append(PROMPT + t + "\n");
         }
         while (history.size() > 40) history.remove(0);
@@ -542,19 +544,19 @@ public class AdbTerminalActivity extends BaseActivity {
         if (localMode) runLocalChain(lines);
         else if (adb.isReady()) {
             for (String t : lines) adb.shell(t);
-        } else append("（还没连上设备，先点「连接」）\n" + PROMPT);
+        } else append(t("（还没连上设备，先点「连接」）\n") + PROMPT);
     }
 
     private void runLocalChain(java.util.ArrayList<String> cmds) {
         if (!ShizukuManager.isConnected()) {
-            P0.action("终端", "执行被拒", "特权通道未连接");
-            append("特权通道未连接（核心 / Shizuku 任一即可）：先激活对应通道\n"
+            P0.action(t("终端"), t("执行被拒"), t("特权通道未连接"));
+            append(t("特权通道未连接（核心 / Shizuku 任一即可）：先激活对应通道\n")
                     + diagLine() + "\n" + PROMPT);
             return;
         }
         if (!ShizukuManager.isAuthorized()) {
-            P0.action("终端", "执行被拒", "特权通道未授权");
-            append("IK 还没被特权通道授权：去「内置特权」或 Shizuku 弹窗点允许\n"
+            P0.action(t("终端"), t("执行被拒"), t("特权通道未授权"));
+            append(t("IK 还没被特权通道授权：去「内置特权」或 Shizuku 弹窗点允许\n")
                     + diagLine() + "\n" + PROMPT);
             return;
         }
@@ -562,7 +564,7 @@ public class AdbTerminalActivity extends BaseActivity {
         stopFlag = false;
         if (sendBtn != null) { sendBtn.setEnabled(false); sendBtn.setAlpha(0.5f); }
         if (stopChip != null) { stopChip.setAlpha(1f); }
-        statusText.setText(cmds.size() > 1 ? "执行中 0/" + cmds.size() : "执行中…");
+        statusText.setText(cmds.size() > 1 ? t("执行中 0/") + cmds.size() : t("执行中…"));
         append("…\n");
         new Thread(() -> {
             StringBuilder all = new StringBuilder();
@@ -570,26 +572,26 @@ public class AdbTerminalActivity extends BaseActivity {
             for (int i = 0; i < cmds.size(); i++) {
                 if (stopFlag) break;
                 final int idx = i;
-                ui.post(() -> statusText.setText("执行中 " + (idx + 1) + "/" + cmds.size()));
+                ui.post(() -> statusText.setText(t("执行中 ") + (idx + 1) + "/" + cmds.size()));
                 long t0 = android.os.SystemClock.uptimeMillis();
                 String out;
                 try {
                     out = ShizukuManager.execShell(this, new String[]{"sh", "-c", cmds.get(i)});
                 } catch (Throwable t) {
-                    out = "执行失败：" + t;
+                    out = t("执行失败：") + t;
                 }
                 long cost = android.os.SystemClock.uptimeMillis() - t0;
                 total += cost;
-                if (out != null && out.contains("执行超时")) {
-                    out = out + "\n（长命令建议拆开跑，或换成带 -t 的短命令）";
+                if (out != null && out.contains(t("执行超时"))) {
+                    out = out + t("\n（长命令建议拆开跑，或换成带 -t 的短命令）");
                 }
                 String body = (out == null || out.trim().isEmpty()
-                        ? "（无输出，可能命令不存在或没有权限）" : out.trim());
-                if (out == null || out.contains("拒绝执行") || out.contains("执行异常")
-                        || out.contains("执行超时")) {
+                        ? t("（无输出，可能命令不存在或没有权限）") : out.trim());
+                if (out == null || out.contains(t("拒绝执行")) || out.contains(t("执行异常"))
+                        || out.contains(t("执行超时"))) {
                     body = body + "\n" + diagLine();
                 }
-                P0.action("终端", "命令 " + cmds.get(i), body + " · " + (cost / 1000.0) + "s");
+                P0.action(t("终端"), t("命令 ") + cmds.get(i), body + " · " + (cost / 1000.0) + "s");
                 all.append(body).append(cmds.size() > 1 ? "   · " + (cost / 1000.0) + "s\n" : "");
             }
             final String res = all.toString();
@@ -603,21 +605,21 @@ public class AdbTerminalActivity extends BaseActivity {
                 if (buf.length() >= 2 && buf.charAt(buf.length() - 2) == '…' && buf.charAt(buf.length() - 1) == '\n') {
                     buf.delete(buf.length() - 2, buf.length());
                 }
-                append((stopped ? "（已按停止，后续命令没有执行）\n" : "")
-                        + res.trim() + "\n· 用时 " + (totalMs / 1000.0) + "s\n" + PROMPT);
-                statusText.setText(ShizukuManager.isConnected() ? "本机 · 直接执行" : "通道未连接");
+                append((stopped ? t("（已按停止，后续命令没有执行）\n") : "")
+                        + res.trim() + t("\n· 用时 ") + (totalMs / 1000.0) + "s\n" + PROMPT);
+                statusText.setText(ShizukuManager.isConnected() ? t("本机 · 直接执行") : t("通道未连接"));
             });
         }, "term-local").start();
     }
 
     private void runLocalLegacy(String cmd) {
         if (!ShizukuManager.isConnected()) {
-            append("特权通道未连接（核心 / Shizuku 任一即可）：先激活对应通道\n"
+            append(t("特权通道未连接（核心 / Shizuku 任一即可）：先激活对应通道\n")
                     + diagLine() + "\n" + PROMPT);
             return;
         }
         if (!ShizukuManager.isAuthorized()) {
-            append("IK 还没被特权通道授权：去「内置特权」或 Shizuku 弹窗点允许\n"
+            append(t("IK 还没被特权通道授权：去「内置特权」或 Shizuku 弹窗点允许\n")
                     + diagLine() + "\n" + PROMPT);
             return;
         }
@@ -628,11 +630,11 @@ public class AdbTerminalActivity extends BaseActivity {
             try {
                 out = ShizukuManager.execShell(this, new String[]{"sh", "-c", cmd});
             } catch (Throwable t) {
-                out = "执行失败：" + t;
+                out = t("执行失败：") + t;
             }
             long cost = android.os.SystemClock.uptimeMillis() - t0;
-            if (out != null && out.contains("执行超时")) {
-                out = out + "\n（长命令建议拆开跑，或换成带 -t 的短命令）";
+            if (out != null && out.contains(t("执行超时"))) {
+                out = out + t("\n（长命令建议拆开跑，或换成带 -t 的短命令）");
             }
             final String r = out;
             final long c = cost;
@@ -641,8 +643,8 @@ public class AdbTerminalActivity extends BaseActivity {
                     buf.delete(buf.length() - 2, buf.length());
                 }
                 String body = (r == null || r.trim().isEmpty()
-                        ? "（无输出，可能命令不存在或没有权限）" : r.trim());
-                append(body + "\n· 用时 " + (c / 1000.0) + "s\n" + PROMPT);
+                        ? t("（无输出，可能命令不存在或没有权限）") : r.trim());
+                append(body + t("\n· 用时 ") + (c / 1000.0) + "s\n" + PROMPT);
             });
         }, "term-local").start();
     }
@@ -709,13 +711,13 @@ public class AdbTerminalActivity extends BaseActivity {
             }
             start = Math.min(pos, full.length());
             android.text.SpannableStringBuilder head = new android.text.SpannableStringBuilder(
-                    "… 上面还有 " + skip + " 行已折叠，点「展开全部」查看\n");
+                    t("… 上面还有 ") + skip + t(" 行已折叠，点「展开全部」查看\n"));
             head.append(buf.subSequence(start, buf.length()));
             outView.setText(head);
         } else {
             outView.setText(buf);
         }
-        if (foldChip != null) foldChip.setText(folded ? "展开全部" : (expandAll && total > 300 ? "收起" : "展开全部"));
+        if (foldChip != null) foldChip.setText(folded ? t("展开全部") : (expandAll && total > 300 ? t("收起") : t("展开全部")));
         if (scroll) outScroll.post(() -> outScroll.fullScroll(View.FOCUS_DOWN));
     }
 
@@ -726,9 +728,9 @@ public class AdbTerminalActivity extends BaseActivity {
     }
 
     private void requestStop() {
-        if (!running) { statusText.setText("当前没有在跑的命令"); return; }
+        if (!running) { statusText.setText(t("当前没有在跑的命令")); return; }
         stopFlag = true;
-        statusText.setText("已请求停止…");
+        statusText.setText(t("已请求停止…"));
         if (stopChip != null) stopChip.setAlpha(0.55f);
     }
 
@@ -743,10 +745,10 @@ public class AdbTerminalActivity extends BaseActivity {
             java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
             fos.write(buf.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             fos.close();
-            statusText.setText("已导出 " + name);
-            android.widget.Toast.makeText(this, "日志已存到 " + f.getAbsolutePath(), android.widget.Toast.LENGTH_LONG).show();
+            statusText.setText(t("已导出 ") + name);
+            android.widget.Toast.makeText(this, t("日志已存到 ") + f.getAbsolutePath(), android.widget.Toast.LENGTH_LONG).show();
         } catch (Throwable t) {
-            statusText.setText("导出失败：" + t.getMessage());
+            statusText.setText(t("导出失败：") + t.getMessage());
         }
     }
 
@@ -766,15 +768,15 @@ public class AdbTerminalActivity extends BaseActivity {
 
     private void addFavorite() {
         String cmd = cmdInput.getText().toString().trim();
-        if (cmd.isEmpty()) { statusText.setText("先输入命令再收藏"); return; }
-        if (cmd.contains("\n")) { statusText.setText("一次只能收藏一条"); return; }
+        if (cmd.isEmpty()) { statusText.setText(t("先输入命令再收藏")); return; }
+        if (cmd.contains("\n")) { statusText.setText(t("一次只能收藏一条")); return; }
         java.util.List<String> fav = favorites();
-        if (fav.contains(cmd)) { statusText.setText("这条已经在收藏夹里"); return; }
-        if (fav.size() >= 20) { statusText.setText("收藏夹最多 20 条，长按先删一条"); return; }
+        if (fav.contains(cmd)) { statusText.setText(t("这条已经在收藏夹里")); return; }
+        if (fav.size() >= 20) { statusText.setText(t("收藏夹最多 20 条，长按先删一条")); return; }
         fav.add(cmd);
         prefs().edit().putString(KEY_FAV, join(fav)).apply();
         rebuildFav();
-        statusText.setText("已收藏");
+        statusText.setText(t("已收藏"));
     }
 
     private String join(java.util.List<String> list) {
@@ -799,7 +801,7 @@ public class AdbTerminalActivity extends BaseActivity {
         java.util.List<String> fav = favorites();
         if (fav.isEmpty()) {
             TextView hint = new TextView(this);
-            hint.setText("还没有收藏：输入命令后点「★ 收藏」");
+            hint.setText(t("还没有收藏：输入命令后点「★ 收藏」"));
             hint.setTextSize(11);
             hint.setTextColor(Tools.subTextColor(this));
             favRow.addView(hint);
@@ -811,10 +813,10 @@ public class AdbTerminalActivity extends BaseActivity {
             chip.setOnClickListener(v -> fill(cmd));
             chip.setOnLongClickListener(v -> {
                 new android.app.AlertDialog.Builder(this)
-                        .setTitle("删除收藏")
+                        .setTitle(t("删除收藏"))
                         .setMessage(cmd)
-                        .setPositiveButton("删除", (d, w) -> removeFavorite(cmd))
-                        .setNegativeButton("取消", null)
+                        .setPositiveButton(t("删除"), (d, w) -> removeFavorite(cmd))
+                        .setNegativeButton(t("取消"), null)
                         .show();
                 return true;
             });
@@ -852,9 +854,9 @@ public class AdbTerminalActivity extends BaseActivity {
             android.content.ClipboardManager cm = (android.content.ClipboardManager)
                     getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(android.content.ClipData.newPlainText("terminal", buf.toString()));
-            statusText.setText("已复制输出");
+            statusText.setText(t("已复制输出"));
         } catch (Throwable t) {
-            statusText.setText("复制失败");
+            statusText.setText(t("复制失败"));
         }
     }
 
@@ -871,16 +873,16 @@ public class AdbTerminalActivity extends BaseActivity {
 
     private void restoreHistory() {
         try {
-            String raw = P0.stateGet(this, "终端", "history", "");
+            String raw = P0.stateGet(this, t("终端"), "history", "");
             if (raw == null || raw.isEmpty()) return;
             for (String one : raw.split("\n")) {
                 if (!one.trim().isEmpty()) history.add(one);
             }
             while (history.size() > 40) history.remove(0);
             histIndex = history.size();
-            if (!history.isEmpty()) statusText.setText("已恢复 " + history.size() + " 条历史命令");
+            if (!history.isEmpty()) statusText.setText(t("已恢复 ") + history.size() + t(" 条历史命令"));
         } catch (Throwable t) {
-            P0.fail("终端", "恢复历史", t);
+            P0.fail(t("终端"), t("恢复历史"), t);
         }
     }
 
@@ -892,9 +894,9 @@ public class AdbTerminalActivity extends BaseActivity {
                 if (sb.length() > 0) sb.append('\n');
                 sb.append(one.replace('\n', ' '));
             }
-            P0.statePut(this, "终端", "history", sb.toString());
+            P0.statePut(this, t("终端"), "history", sb.toString());
         } catch (Throwable t) {
-            P0.fail("终端", "保存历史", t);
+            P0.fail(t("终端"), t("保存历史"), t);
         }
     }
 

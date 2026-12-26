@@ -14,8 +14,8 @@ android {
         applicationId = "com.roomarchive.server"
         minSdk = 24
         targetSdk = 33
-        versionCode = 557
-        versionName = "5.5.216"
+        versionCode = 558
+        versionName = "5.5.217"
         multiDexEnabled = true
         ndk {
             // 仅保留真机常用 ABI；剔除 x86 / x86_64（避免混入 androidx.graphics.path 等 x86 so）

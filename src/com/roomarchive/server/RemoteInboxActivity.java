@@ -22,6 +22,8 @@ import java.util.List;
  */
 public class RemoteInboxActivity extends BaseActivity {
 
+    private String t(String zh) { return I18n.tr(this, zh); }
+
     private LinearLayout listBox;
     private TextView summary;
     // 5.5.202：接收箱以前只分「安装包 / 其他」两堆，几百个文件只能一路往下翻。
@@ -35,7 +37,7 @@ public class RemoteInboxActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P0.attach(this, "手机控手机");
+        P0.attach(this, t("手机控手机"));
         setContentView(buildUi());
         refresh();
     }
@@ -56,13 +58,13 @@ public class RemoteInboxActivity extends BaseActivity {
         back.setOnClickListener(v -> finish());
         bar.addView(back);
         TextView title = new TextView(this);
-        title.setText("接收箱");
+        title.setText(t("接收箱"));
         title.setTextSize(19);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
         bar.addView(title);
         TextView rescan = new TextView(this);
-        rescan.setText("重扫");
+        rescan.setText(t("重扫"));
         rescan.setTextSize(12);
         rescan.setTextColor(Tools.textColor(this));
         rescan.setPadding(dp(10), dp(6), dp(10), dp(6));
@@ -82,7 +84,7 @@ public class RemoteInboxActivity extends BaseActivity {
 
         LinearLayout fRow = new LinearLayout(this);
         fRow.setGravity(Gravity.CENTER_VERTICAL);
-        final String[] names = {"全部", "安装包", "图片视频", "文档", "其他"};
+        final String[] names = {t("全部"), t("安装包"), t("图片视频"), t("文档"), t("其他")};
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
             TextView ch = new TextView(this);
@@ -103,7 +105,7 @@ public class RemoteInboxActivity extends BaseActivity {
         root.addView(hs, new LinearLayout.LayoutParams(-1, -2));
 
         android.widget.EditText search = new android.widget.EditText(this);
-        search.setHint("搜文件名");
+        search.setHint(t("搜文件名"));
         search.setTextSize(12);
         search.setSingleLine(true);
         search.setTextColor(Tools.textColor(this));
@@ -177,14 +179,14 @@ public class RemoteInboxActivity extends BaseActivity {
             else if (isPicVid(f)) pv++;
             else if (isDoc(f)) doc++;
         }
-        summary.setText("目录：" + dir.getAbsolutePath()
-                + "\n共 " + all.size() + " 个：" + apks + " 安装包 · " + pv + " 图片视频 · " + doc + " 文档 · "
-                + (all.size() - apks - pv - doc) + " 其他"
-                + "\n手机控手机里「下载」和「打包下载」拉回来的东西都在这里。");
+        summary.setText(t("目录：") + dir.getAbsolutePath()
+                + t("\n共 ") + all.size() + t(" 个：") + apks + t(" 安装包 · ") + pv + t(" 图片视频 · ") + doc + t(" 文档 · ")
+                + (all.size() - apks - pv - doc) + t(" 其他")
+                + t("\n手机控手机里「下载」和「打包下载」拉回来的东西都在这里。"));
 
         if (all.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("还是空的。\n\n在手机控手机里连上对方 → 工具页「文件管理」→ 选一个文件「下载」，拉回来就会出现在这儿；对方机器上的安装包也会自动被认出来。");
+            empty.setText(t("还是空的。\n\n在手机控手机里连上对方 → 工具页「文件管理」→ 选一个文件「下载」，拉回来就会出现在这儿；对方机器上的安装包也会自动被认出来。"));
             empty.setTextSize(12);
             empty.setTextColor(Tools.subTextColor(this));
             empty.setLineSpacing(dp(4), 1f);
@@ -204,7 +206,7 @@ public class RemoteInboxActivity extends BaseActivity {
         }
         if (apkL.isEmpty() && pvL.isEmpty() && docL.isEmpty() && othL.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("这个筛选下没有文件，换个类型或清掉搜索词。");
+            empty.setText(t("这个筛选下没有文件，换个类型或清掉搜索词。"));
             empty.setTextSize(12);
             empty.setTextColor(Tools.subTextColor(this));
             empty.setPadding(dp(6), dp(20), dp(6), 0);
@@ -214,19 +216,19 @@ public class RemoteInboxActivity extends BaseActivity {
         // 全部时分组，选了具体类型就不再套标题
         boolean grouped = filter == 0;
         if (!apkL.isEmpty()) {
-            if (grouped) listBox.addView(groupBar("安装包 · " + apkL.size(), 0xFF0EA5E9));
+            if (grouped) listBox.addView(groupBar(t("安装包 · ") + apkL.size(), 0xFF0EA5E9));
             for (File f : apkL) listBox.addView(row(f, true));
         }
         if (!pvL.isEmpty()) {
-            if (grouped) listBox.addView(groupBar("图片视频 · " + pvL.size(), 0xFF22D3EE));
+            if (grouped) listBox.addView(groupBar(t("图片视频 · ") + pvL.size(), 0xFF22D3EE));
             for (File f : pvL) listBox.addView(row(f, false));
         }
         if (!docL.isEmpty()) {
-            if (grouped) listBox.addView(groupBar("文档 · " + docL.size(), 0xFFA78BFA));
+            if (grouped) listBox.addView(groupBar(t("文档 · ") + docL.size(), 0xFFA78BFA));
             for (File f : docL) listBox.addView(row(f, false));
         }
         if (!othL.isEmpty()) {
-            if (grouped) listBox.addView(groupBar("其他 · " + othL.size(), 0xFF64748B));
+            if (grouped) listBox.addView(groupBar(t("其他 · ") + othL.size(), 0xFF64748B));
             for (File f : othL) listBox.addView(row(f, false));
         }
     }
@@ -279,7 +281,7 @@ public class RemoteInboxActivity extends BaseActivity {
         card.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
 
         TextView act = new TextView(this);
-        act.setText(apk ? "安装" : "打开");
+        act.setText(apk ? t("安装") : t("打开"));
         act.setTextSize(11.5f);
         act.setTextColor(0xFFFFFFFF);
         act.setPadding(dp(12), dp(6), dp(12), dp(6));
@@ -296,7 +298,7 @@ public class RemoteInboxActivity extends BaseActivity {
         card.setOnLongClickListener(v -> {
             new AlertDialog.Builder(this)
                     .setTitle(f.getName())
-                    .setItems(new String[]{"分享", "删除", "看路径"}, (d2, w) -> {
+                    .setItems(new String[]{t("分享"), t("删除"), t("看路径")}, (d2, w) -> {
                         if (w == 0) share(f);
                         else if (w == 1) confirmDelete(f);
                         else toast(f.getAbsolutePath());
@@ -319,7 +321,7 @@ public class RemoteInboxActivity extends BaseActivity {
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(i);
         } catch (Throwable t) {
-            toast("没有能打开它的应用");
+            toast(t("没有能打开它的应用"));
         }
     }
 
@@ -329,22 +331,22 @@ public class RemoteInboxActivity extends BaseActivity {
             i.setType("*/*");
             i.putExtra(Intent.EXTRA_STREAM, IkFileProvider.uriFor(this, f));
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(i, "分享 " + f.getName()));
+            startActivity(Intent.createChooser(i, t("分享 ") + f.getName()));
         } catch (Throwable t) {
-            toast("分享失败");
+            toast(t("分享失败"));
         }
     }
 
     private void confirmDelete(final File f) {
         new AlertDialog.Builder(this)
-                .setTitle("删除 " + f.getName() + "？")
-                .setMessage("只是删本机接收箱里的这一份，对方机器上那份还在。")
-                .setPositiveButton("删掉", (d, w) -> {
+                .setTitle(t("删除 ") + f.getName() + "？")
+                .setMessage(t("只是删本机接收箱里的这一份，对方机器上那份还在。"))
+                .setPositiveButton(t("删掉"), (d, w) -> {
                     boolean ok = f.delete();
-                    toast(ok ? "已删" : "删除失败");
+                    toast(ok ? t("已删") : t("删除失败"));
                     refresh();
                 })
-                .setNegativeButton("算了", null).show();
+                .setNegativeButton(t("算了"), null).show();
     }
 
     private String when(long t) {

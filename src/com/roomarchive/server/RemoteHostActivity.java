@@ -26,6 +26,8 @@ import java.io.InputStreamReader;
  */
 public class RemoteHostActivity extends BaseActivity {
 
+    private String t(String zh) { return I18n.tr(this, zh); }
+
     private TextView ipTv, portTv, stateTv, tipTv;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
@@ -38,7 +40,7 @@ public class RemoteHostActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P0.attach(this, "被控端");
+        P0.attach(this, t("被控端"));
         setContentView(buildUi());
     }
 
@@ -60,7 +62,7 @@ public class RemoteHostActivity extends BaseActivity {
         back.setOnClickListener(v -> finish());
         bar.addView(back);
         TextView title = new TextView(this);
-        title.setText("被控端 · 让别人操控这台");
+        title.setText(t("被控端 · 让别人操控这台"));
         title.setTextSize(18);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -73,7 +75,7 @@ public class RemoteHostActivity extends BaseActivity {
         card.setBackground(Tools.liquidGlassCard(this, 18));
 
         TextView l1 = new TextView(this);
-        l1.setText("主控端要填的地址");
+        l1.setText(t("主控端要填的地址"));
         l1.setTextSize(11.5f);
         l1.setTextColor(Tools.subTextColor(this));
         card.addView(l1);
@@ -99,15 +101,15 @@ public class RemoteHostActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(12), 0, 0);
-        TextView copy = pill("复制地址", 0xFF0EA5E9);
+        TextView copy = pill(t("复制地址"), 0xFF0EA5E9);
         copy.setOnClickListener(v -> {
             String s = ipTv.getText().toString() + ":" + currentPort();
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("adb", s));
-            Toast.makeText(this, "已复制 " + s, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, t("已复制 ") + s, Toast.LENGTH_SHORT).show();
         });
         row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView openWl = pill("打开无线调试", 0xFF22D3EE);
+        TextView openWl = pill(t("打开无线调试"), 0xFF22D3EE);
         openWl.setOnClickListener(v -> openWirelessDebug());
         LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(0, -2, 1f);
         p2.setMargins(dp(8), 0, 0, 0);
@@ -122,7 +124,7 @@ public class RemoteHostActivity extends BaseActivity {
         card2.setBackground(Tools.liquidGlassCard(this, 18));
 
         TextView h2 = new TextView(this);
-        h2.setText("一键把通道开好");
+        h2.setText(t("一键把通道开好"));
         h2.setTextSize(14);
         h2.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         h2.setTextColor(Tools.textColor(this));
@@ -136,15 +138,15 @@ public class RemoteHostActivity extends BaseActivity {
 
         LinearLayout row2 = new LinearLayout(this);
         row2.setGravity(Gravity.CENTER_VERTICAL);
-        TextView open5555 = pill("开启 5555（Root）", 0x9910B981);
+        TextView open5555 = pill(t("开启 5555（Root）"), 0x9910B981);
         open5555.setOnClickListener(v -> openTcpip());
         row2.addView(open5555, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView devOpt = pill("开发者选项", 0x33FFFFFF);
+        TextView devOpt = pill(t("开发者选项"), 0x33FFFFFF);
         devOpt.setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
             } catch (Throwable t) {
-                Toast.makeText(this, "打不开，请到系统设置里找", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, t("打不开，请到系统设置里找"), Toast.LENGTH_SHORT).show();
             }
         });
         LinearLayout.LayoutParams p3 = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -159,12 +161,12 @@ public class RemoteHostActivity extends BaseActivity {
         help.setTextColor(Tools.subTextColor(this));
         help.setLineSpacing(dp(4), 1f);
         help.setPadding(dp(6), dp(8), dp(6), 0);
-        help.setText("对方不用装 IK，填上面这个地址就能连。\n\n怎么被控：\n"
-                + "① 这台打开「无线调试」（Android 11+），点「使用配对码配对设备」，把配对码和 IP:配对端口给主控端；\n"
-                + "② 配对成功后，主控端填上面这个 IP:5555 连接，这台会弹「允许 USB 调试吗」，勾「始终允许」再点允许；\n"
-                + "③ 之后主控端就能投屏、点屏幕、传文件、装包。\n\n"
-                + "有 Root 的话直接点「开启 5555」，主控端填 IP:5555 就能连，省掉配对那一步。\n"
-                + "没有 Root 也正常，就是用系统自带的无线调试授权一次。");
+        help.setText(t("对方不用装 IK，填上面这个地址就能连。\n\n怎么被控：\n")
+                + t("① 这台打开「无线调试」（Android 11+），点「使用配对码配对设备」，把配对码和 IP:配对端口给主控端；\n")
+                + t("② 配对成功后，主控端填上面这个 IP:5555 连接，这台会弹「允许 USB 调试吗」，勾「始终允许」再点允许；\n")
+                + t("③ 之后主控端就能投屏、点屏幕、传文件、装包。\n\n")
+                + t("有 Root 的话直接点「开启 5555」，主控端填 IP:5555 就能连，省掉配对那一步。\n")
+                + t("没有 Root 也正常，就是用系统自带的无线调试授权一次。"));
         root.addView(help, new LinearLayout.LayoutParams(-1, -2));
         return root;
     }
@@ -205,33 +207,33 @@ public class RemoteHostActivity extends BaseActivity {
     private void refresh() {
         String ip = WirelessDebugHelper.getWifiIp(this);
         if (ip == null || ip.isEmpty()) {
-            ipTv.setText("未连 Wi-Fi");
-            portTv.setText("连上和主控同一个 Wi-Fi 再看");
-            stateTv.setText("也可以插 USB，由电脑转发 127.0.0.1:5555");
+            ipTv.setText(t("未连 Wi-Fi"));
+            portTv.setText(t("连上和主控同一个 Wi-Fi 再看"));
+            stateTv.setText(t("也可以插 USB，由电脑转发 127.0.0.1:5555"));
             return;
         }
         ipTv.setText(ip);
         int tcp = WirelessDebugHelper.getTcpPort();
         int tls = WirelessDebugHelper.getTlsPort();
         StringBuilder sb = new StringBuilder();
-        if (tcp > 0) sb.append("网络调试端口 ").append(tcp).append("（可直接连）");
+        if (tcp > 0) sb.append(t("网络调试端口 ")).append(tcp).append(t("（可直接连）"));
         if (tls > 0) {
             if (sb.length() > 0) sb.append(" · ");
-            sb.append("系统无线调试端口 ").append(tls);
+            sb.append(t("系统无线调试端口 ")).append(tls);
         }
-        if (sb.length() == 0) sb.append("端口未开，点下面「打开无线调试」");
+        if (sb.length() == 0) sb.append(t("端口未开，点下面「打开无线调试」"));
         portTv.setText(sb);
         boolean root = WirelessDebugHelper.hasRoot();
         tipTv.setText(root
-                ? "检测到 Root（" + (WirelessDebugHelper.rootManagerLabel(this) == null ? "已授权" : WirelessDebugHelper.rootManagerLabel(this))
-                  + "）：点「开启 5555」直接开网络调试，不用配对。"
-                : "没检测到 Root：走系统「无线调试 + 配对码」，授权一次就行，之后一直有效。");
+                ? t("检测到 Root（") + (WirelessDebugHelper.rootManagerLabel(this) == null ? t("已授权") : WirelessDebugHelper.rootManagerLabel(this))
+                  + t("）：点「开启 5555」直接开网络调试，不用配对。")
+                : t("没检测到 Root：走系统「无线调试 + 配对码」，授权一次就行，之后一直有效。"));
         if (tcp > 0) {
             stateTv.setTextColor(0xFF10B981);
-            stateTv.setText("● 通道已开：主控端填 " + ip + ":" + tcp);
+            stateTv.setText(t("● 通道已开：主控端填 ") + ip + ":" + tcp);
         } else {
             stateTv.setTextColor(0xFFF59E0B);
-            stateTv.setText("○ 通道未开");
+            stateTv.setText(t("○ 通道未开"));
         }
     }
 
@@ -245,23 +247,23 @@ public class RemoteHostActivity extends BaseActivity {
         try {
             startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
         } catch (Throwable t) {
-            Toast.makeText(this, "打不开，请手动进系统设置 → 开发者选项", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, t("打不开，请手动进系统设置 → 开发者选项"), Toast.LENGTH_SHORT).show();
         }
     }
 
     private void openTcpip() {
         if (!WirelessDebugHelper.hasRoot()) {
-            Toast.makeText(this, "没有 Root，用「打开无线调试」走配对码就行", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, t("没有 Root，用「打开无线调试」走配对码就行"), Toast.LENGTH_LONG).show();
             return;
         }
         stateTv.setTextColor(0xFFF59E0B);
-        stateTv.setText("正在开 5555…（可能会弹 Root 授权）");
+        stateTv.setText(t("正在开 5555…（可能会弹 Root 授权）"));
         new Thread(() -> {
             String out = runSu("setprop service.adb.tcp.port 5555; stop adbd; start adbd; sleep 1; getprop service.adb.tcp.port");
             WirelessDebugHelper.invalidatePortCache();
             ui.post(() -> {
                 refresh();
-                Toast.makeText(this, out.contains("5555") ? "已开：端口 5555" : "执行完了，看上面端口状态", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, out.contains("5555") ? t("已开：端口 5555") : t("执行完了，看上面端口状态"), Toast.LENGTH_LONG).show();
             });
         }).start();
     }
@@ -276,10 +278,10 @@ public class RemoteHostActivity extends BaseActivity {
             String line;
             while ((line = br.readLine()) != null) sb.append(line).append('\n');
             br.close();
-            if (!ok) sb.append("(超时)");
+            if (!ok) sb.append(t("(超时)"));
             return sb.toString();
         } catch (Throwable t) {
-            return "失败：" + t.getMessage();
+            return t("失败：") + t.getMessage();
         } finally {
             if (p != null) try { p.destroy(); } catch (Throwable ignored) {}
         }
