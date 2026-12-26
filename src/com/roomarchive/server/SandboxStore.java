@@ -31,7 +31,7 @@ public final class SandboxStore {
 
     public static final class App {
         public String pkg = "", label = "", ver = "", apk = "", launch = "";
-        public int code = 0, targetSdk = 0;
+        public int code = 0, targetSdk = 0, minSdk = 0;
         public long size = 0;
         public boolean nativeLib = false, multiProc = false;
         public String lastError = "";
@@ -295,6 +295,7 @@ public final class SandboxStore {
                 a.ver = o.optString("ver", "");
                 a.code = o.optInt("code");
                 a.targetSdk = o.optInt("targetSdk");
+                a.minSdk = o.optInt("minSdk");
                 a.launch = o.optString("launch", "");
                 a.nativeLib = o.optBoolean("nativeLib");
                 a.multiProc = o.optBoolean("multiProc");
@@ -323,6 +324,15 @@ public final class SandboxStore {
 
     /** 从系统文件选择器拿到的 APK 导入沙箱，返回解析结果。 */
     public static App importApk(Context c, Uri uri) throws Exception {
+        String name = displayName(c, uri);
+        if (name != null) {
+            String low = name.toLowerCase();
+            if (low.endsWith(".apks") || low.endsWith(".xapk") || low.endsWith(".apkm")
+                    || low.endsWith(".zip")) {
+                throw new Exception("这是分卷/打包格式（" + name + "），沙箱只吃单个 .apk。\n"
+                        + "先把里面的 base.apk 解出来再选它。");
+            }
+        }
         File tmp = new File(c.getCacheDir(), "sandbox_import.apk");
         try (InputStream in = c.getContentResolver().openInputStream(uri);
              OutputStream out = new FileOutputStream(tmp)) {
@@ -332,6 +342,19 @@ public final class SandboxStore {
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
         }
         return finishImport(c, tmp);
+    }
+
+    private static String displayName(Context c, Uri uri) {
+        android.database.Cursor cur = null;
+        try {
+            cur = c.getContentResolver().query(uri,
+                    new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null);
+            if (cur != null && cur.moveToFirst()) return cur.getString(0);
+        } catch (Throwable ignored) {
+        } finally {
+            if (cur != null) try { cur.close(); } catch (Throwable ignored) {}
+        }
+        return null;
     }
 
     /** 从本机已安装应用里挑一个，把它的 APK 拷进沙箱。 */
@@ -351,9 +374,12 @@ public final class SandboxStore {
         if (parsed == null) { tmp.delete(); throw new Exception("不是有效 APK，或解析失败"); }
 
         File d = dirOf(c, parsed.pkg);
-        if (d.exists()) deleteDir(d);
+        App old = d.exists() ? get(c, parsed.pkg) : null;
+        // 以前直接 deleteDir(d)：同一个包再导入一次，它的 files / 数据库 / 缓存全没了。
+        // 现在只换 apk 和 meta，其余目录原样留着——同包重装等于「覆盖安装，存档保留」。
         d.mkdirs();
         File dest = new File(d, "app.apk");
+        if (dest.exists()) dest.delete();
         if (!tmp.renameTo(dest)) {
             try (InputStream in = new java.io.FileInputStream(tmp);
                  OutputStream out = new FileOutputStream(dest)) {
@@ -375,14 +401,26 @@ public final class SandboxStore {
         o.put("ver", parsed.ver);
         o.put("code", parsed.code);
         o.put("targetSdk", parsed.targetSdk);
+        o.put("minSdk", parsed.minSdk);
         o.put("launch", parsed.launch);
         o.put("nativeLib", parsed.nativeLib);
         o.put("multiProc", parsed.multiProc);
         parsed.sha256 = sha256Of(dest);
         parsed.installedAt = System.currentTimeMillis();
         o.put("sha256", parsed.sha256);
+        // 覆盖导入时保留首次安装时间与运行统计，别把「装过几次、崩过几次」抹掉
+        parsed.installedAt = old != null && old.installedAt > 0
+                ? old.installedAt : parsed.installedAt;
         o.put("installedAt", parsed.installedAt);
+        o.put("runCount", old == null ? 0 : old.runCount);
+        o.put("crashCount", old == null ? 0 : old.crashCount);
+        o.put("lastRunAt", old == null ? 0 : old.lastRunAt);
+        o.put("pinned", old != null && old.pinned);
+        o.put("lastError", old == null ? "" : old.lastError);
+        o.put("score", parsed.score());
         writeMeta(d, o);
+        // 旧版的 dex 产物对应旧 apk，留着会让新版本跑在旧代码上
+        deleteChildren(new File(d, "dex"));
         return parsed;
     }
 
@@ -401,6 +439,7 @@ public final class SandboxStore {
             a.ver = pi.versionName == null ? "" : pi.versionName;
             a.code = pi.versionCode;
             a.targetSdk = ai.targetSdkVersion;
+            try { a.minSdk = ai.minSdkVersion; } catch (Throwable ignored) {}
             try {
                 CharSequence lb = ai.loadLabel(pm);
                 a.label = lb == null ? pi.packageName : lb.toString();
@@ -524,6 +563,123 @@ public final class SandboxStore {
     }
 
     /** 沙箱里这个应用占了多大（含解出来的 so 和它自己的数据）。 */
+    /** 应用信息：权限、组件、签名、ABI —— 都是只读 apk 就能拿到的，用来判断「这个包能不能进来」。 */
+    public static String info(Context c, String pkg) {
+        StringBuilder sb = new StringBuilder();
+        App a = get(c, pkg);
+        if (a == null) return "E-VM-011 记录丢失";
+        File apk = new File(dirOf(c, pkg), "app.apk");
+        sb.append("名称　").append(a.label).append("\n")
+          .append("包名　").append(a.pkg).append("\n")
+          .append("版本　").append(a.ver.isEmpty() ? "?" : a.ver)
+          .append("（").append(a.code).append("）\n")
+          .append("targetSdk ").append(a.targetSdk).append(" · minSdk ")
+          .append(a.minSdk > 0 ? a.minSdk : "?").append("\n")
+          .append("大小　").append(String.format("%.1f MB", a.size / 1048576f)).append("\n\n");
+        try {
+            PackageManager pm = c.getPackageManager();
+            PackageInfo pi = pm.getPackageArchiveInfo(apk.getAbsolutePath(),
+                    PackageManager.GET_PERMISSIONS | PackageManager.GET_ACTIVITIES
+                            | PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS
+                            | PackageManager.GET_SIGNATURES);
+            if (pi != null) {
+                String[] perms = pi.requestedPermissions;
+                sb.append("【权限】").append(perms == null ? 0 : perms.length).append(" 个\n");
+                if (perms != null) {
+                    for (int i = 0; i < perms.length && i < 20; i++) {
+                        sb.append("· ").append(perms[i].replace("android.permission.", "")).append("\n");
+                    }
+                    if (perms.length > 20) sb.append("…还有 ").append(perms.length - 20).append(" 个\n");
+                }
+                sb.append("\n【组件】\n");
+                sb.append("Activity ").append(pi.activities == null ? 0 : pi.activities.length)
+                  .append(" · Service ").append(pi.services == null ? 0 : pi.services.length)
+                  .append(" · Receiver ").append(pi.receivers == null ? 0 : pi.receivers.length).append("\n");
+                if (pi.activities != null) {
+                    for (int i = 0; i < pi.activities.length && i < 8; i++) {
+                        sb.append("· ").append(shortName(pi.activities[i].name)).append("\n");
+                    }
+                    if (pi.activities.length > 8) sb.append("…还有 ").append(pi.activities.length - 8).append(" 个\n");
+                }
+                if (pi.signatures != null && pi.signatures.length > 0) {
+                    try {
+                        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                        byte[] d = md.digest(pi.signatures[0].toByteArray());
+                        StringBuilder hex = new StringBuilder();
+                        for (byte x : d) hex.append(String.format("%02x", x));
+                        sb.append("\n【签名 SHA-256】\n").append(hex).append("\n");
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable t) {
+            sb.append("读包信息失败：").append(deepMsg(t)).append("\n");
+        }
+        // ABI：扫 zip 里的 lib/<abi>/
+        java.util.TreeSet<String> abis = new java.util.TreeSet<>();
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(apk)) {
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> en = z.entries();
+            while (en.hasMoreElements()) {
+                String n = en.nextElement().getName();
+                if (n.startsWith("lib/") && n.endsWith(".so")) {
+                    String[] seg = n.split("/");
+                    if (seg.length > 2) abis.add(seg[1]);
+                }
+            }
+        } catch (Throwable ignored) {}
+        sb.append("\n【ABI】").append(abis.isEmpty() ? "没有原生库（纯 Java，最容易跑）" : android.text.TextUtils.join(" / ", abis)).append("\n");
+        sb.append("本机 ").append(android.os.Build.SUPPORTED_ABIS.length > 0 ? android.os.Build.SUPPORTED_ABIS[0] : "?").append("\n");
+        sb.append("\n【沙箱数据】").append(String.format("%.1f MB", dataSize(c, pkg) / 1048576f))
+          .append(" · 缓存 ").append(String.format("%.1f MB", cacheSize(c, pkg) / 1048576f)).append("\n");
+        return sb.toString();
+    }
+
+    private static String shortName(String full) {
+        if (full == null) return "";
+        int i = full.lastIndexOf('.');
+        return i > 0 ? full.substring(i + 1) : full;
+    }
+
+    private static String deepMsg(Throwable t) {
+        Throwable c = t;
+        while (c.getCause() != null && c.getCause() != c) c = c.getCause();
+        String m = c.getMessage();
+        return (m == null || m.isEmpty()) ? c.getClass().getSimpleName() : m;
+    }
+
+    /** 把所有沙箱应用的诊断拼成一份文件，出问题一次带走。 */
+    public static File exportAllDiag(Context c) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append("IK 虚拟机诊断 · ").append(android.text.format.DateFormat.format("yyyy-MM-dd HH:mm", System.currentTimeMillis())).append("\n");
+            sb.append("机型 ").append(android.os.Build.MANUFACTURER).append(" ").append(android.os.Build.MODEL)
+              .append(" · Android ").append(android.os.Build.VERSION.RELEASE)
+              .append(" · ABI ").append(android.os.Build.SUPPORTED_ABIS.length > 0 ? android.os.Build.SUPPORTED_ABIS[0] : "?").append("\n");
+            sb.append("IK ").append(versionName(c)).append("\n\n");
+            for (App a : list(c)) {
+                sb.append("========== ").append(a.label).append(" ==========\n");
+                sb.append(diag(c, a.pkg)).append("\n\n");
+            }
+            File dir = new File(android.os.Environment.getExternalStoragePublicDirectory(
+                    android.os.Environment.DIRECTORY_DOWNLOADS), "IK工具箱");
+            if (!dir.exists()) dir.mkdirs();
+            File out = new File(dir, "虚拟机诊断-" + android.text.format.DateFormat.format("MMdd-HHmm", System.currentTimeMillis()) + ".txt");
+            FileOutputStream os = new FileOutputStream(out);
+            os.write(sb.toString().getBytes("UTF-8"));
+            os.close();
+            return out;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static String versionName(Context c) {
+        try {
+            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
     /** 可回收的缓存（dex 优化产物 + cache 里的临时文件），不动 apk / files / 数据库。 */
     public static long cacheSize(Context c, String pkg) {
         File d = dirOf(c, pkg);

@@ -230,7 +230,7 @@ public class SandboxActivity extends BaseActivity {
                 if (e != null) {
                     Tools.snackbar(this, "导入失败：" + e, null, null);
                 } else {
-                    Tools.snackbar(this, "已装进沙箱：" + a.label, null, null);
+                    Tools.snackbar(this, "已装进沙箱：" + a.label + "（同包导入会保留原数据）", null, null);
                     askPin(a);
                 }
                 refresh();
@@ -244,7 +244,13 @@ public class SandboxActivity extends BaseActivity {
         long total = 0;
         for (SandboxStore.App a : apps) total += SandboxStore.dataSize(this, a.pkg);
         if (statTv != null) {
-            statTv.setText(apps.size() + " 个应用 · 共占 " + String.format("%.1f MB", total / 1048576f));
+            int okCount = 0, badCount = 0;
+        for (SandboxStore.App a : apps) {
+            if (a.score() < 50 || a.crashCount > 0) badCount++;
+            else if (a.score() >= 70) okCount++;
+        }
+        statTv.setText(apps.size() + " 个应用 · 共占 " + String.format("%.1f MB", total / 1048576f)
+                + (apps.isEmpty() ? "" : " · 能跑 " + okCount + " · 有问题 " + badCount));
         }
         firstLoad = false;
         renderRecent();
@@ -497,7 +503,7 @@ public class SandboxActivity extends BaseActivity {
     }
 
     private void showRowMenu(final SandboxStore.App a) {
-        String[] items = {a.pinned ? "取消置顶" : "置顶", "诊断信息", "多选管理", "删除"};
+        String[] items = {a.pinned ? "取消置顶" : "置顶", "应用信息", "诊断信息", "多选管理", "删除"};
         new AlertDialog.Builder(this)
                 .setTitle(a.label)
                 .setItems(items, (d, w) -> {
@@ -506,8 +512,10 @@ public class SandboxActivity extends BaseActivity {
                         refresh();
                         Tools.snackbar(this, a.pinned ? "已取消置顶" : "已置顶", null, null);
                     } else if (w == 1) {
-                        showDiag(a);
+                        showInfo(a);
                     } else if (w == 2) {
+                        showDiag(a);
+                    } else if (w == 3) {
                         toggleMulti();
                     } else {
                         confirmDelete(a);
@@ -657,6 +665,7 @@ public class SandboxActivity extends BaseActivity {
                 "排序：" + (sortBy == 0 ? "置顶·最近" : sortBy == 1 ? "名称" : "大小"),
                 "清沙箱缓存",
                 "导出清单（JSON）",
+                "导出全部诊断",
                 "清空全部"
         };
         new AlertDialog.Builder(this)
@@ -666,6 +675,7 @@ public class SandboxActivity extends BaseActivity {
                     else if (w == 1) pickSort();
                     else if (w == 2) clearSandboxCache();
                     else if (w == 3) exportManifest();
+                    else if (w == 4) exportAllDiag();
                     else clearAll();
                 }).show();
     }
@@ -807,6 +817,45 @@ public class SandboxActivity extends BaseActivity {
     }
 
     /** 长按应用：一段可复制的诊断，比截图有用。 */
+    private void showInfo(final SandboxStore.App a) {
+        final String text = SandboxStore.info(this, a.pkg);
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(11.5f);
+        tv.setTextColor(Tools.textColor(this));
+        tv.setTextIsSelectable(true);
+        tv.setPadding(dp(18), dp(8), dp(18), dp(8));
+        sv.addView(tv);
+        new AlertDialog.Builder(this)
+                .setTitle("应用信息 · " + a.label)
+                .setView(sv)
+                .setPositiveButton("复制", (d, w) -> {
+                    android.content.ClipboardManager cm =
+                            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("IK 应用信息", text));
+                    Tools.snackbar(this, "已复制", null, null);
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    private void exportAllDiag() {
+        if (all.isEmpty()) {
+            Tools.snackbar(this, "沙箱里还没有应用，没东西可导出", null, null);
+            return;
+        }
+        java.io.File f = SandboxStore.exportAllDiag(this);
+        if (f == null || !f.exists()) {
+            Tools.snackbar(this, "导出失败：Download/IK工具箱 写不进去", null, null);
+            return;
+        }
+        Tools.snackbar(this, "已导出 " + f.getName() + "（" + f.length() / 1024 + " KB）", "复制路径", () -> {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("path", f.getAbsolutePath()));
+        });
+    }
+
     private String stateWord(SandboxStore.App a) {
         if (a.score() < 50 || a.crashCount >= 2) return "兼容性偏低";
         if (a.crashCount > 0) return "崩过 " + a.crashCount + " 次";
