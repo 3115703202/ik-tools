@@ -34,7 +34,7 @@ public final class AppRiskScanner {
         public final List<String> reasons = new ArrayList<>();
 
         public String level() {
-            return score >= HIGH ? "高" : score >= MID ? "中" : "低";
+            return score >= HIGH ? I18n.t("高") : score >= MID ? I18n.t("中") : I18n.t("低");
         }
 
         public int color() {
@@ -107,12 +107,12 @@ public final class AppRiskScanner {
                 if (a.pkg.equals(b.pkg)) continue;
                 String na = norm(a.name), nb = norm(b.name);
                 if (!na.isEmpty() && na.equals(nb)) {
-                    add(a, 3, "与另一个已装应用同名");
-                    add(b, 3, "与另一个已装应用同名");
+                    add(a, 3, I18n.t("与另一个已装应用同名"));
+                    add(b, 3, I18n.t("与另一个已装应用同名"));
                 }
                 if (!a.sig.isEmpty() && a.sig.equals(b.sig)) {
-                    add(a, 1, "与另一个已装应用同一签名");
-                    add(b, 1, "与另一个已装应用同一签名");
+                    add(a, 1, I18n.t("与另一个已装应用同一签名"));
+                    add(b, 1, I18n.t("与另一个已装应用同一签名"));
                 }
             }
         }
@@ -175,39 +175,39 @@ public final class AppRiskScanner {
                     case "android.permission.READ_SMS":
                     case "android.permission.RECEIVE_SMS":
                     case "android.permission.SEND_SMS":
-                        add(it, 3, "可读写短信");
+                        add(it, 3, I18n.t("可读写短信"));
                         break;
                     case "android.permission.CALL_PHONE":
                     case "android.permission.READ_CALL_LOG":
-                        add(it, 2, "可打电话/读通话记录");
+                        add(it, 2, I18n.t("可打电话/读通话记录"));
                         break;
                     case "android.permission.RECORD_AUDIO":
-                        add(it, 2, "可录音");
+                        add(it, 2, I18n.t("可录音"));
                         break;
                     case "android.permission.ACCESS_FINE_LOCATION":
-                        add(it, 2, "精确定位");
+                        add(it, 2, I18n.t("精确定位"));
                         break;
                     case "android.permission.ACCESS_BACKGROUND_LOCATION":
-                        add(it, 1, "后台定位");
+                        add(it, 1, I18n.t("后台定位"));
                         break;
                     case "android.permission.READ_CONTACTS":
-                        add(it, 2, "可读通讯录");
+                        add(it, 2, I18n.t("可读通讯录"));
                         break;
                     case "android.permission.SYSTEM_ALERT_WINDOW":
-                        add(it, 3, "悬浮窗（可覆盖界面）");
+                        add(it, 3, I18n.t("悬浮窗（可覆盖界面）"));
                         break;
                     case "android.permission.REQUEST_INSTALL_PACKAGES":
-                        add(it, 3, "可自行安装应用");
+                        add(it, 3, I18n.t("可自行安装应用"));
                         break;
                     case "android.permission.QUERY_ALL_PACKAGES":
-                        add(it, 1, "可枚举全部应用");
+                        add(it, 1, I18n.t("可枚举全部应用"));
                         break;
                     case "android.permission.RECEIVE_BOOT_COMPLETED":
-                        add(it, 1, "开机自启");
+                        add(it, 1, I18n.t("开机自启"));
                         break;
                     case "android.permission.BIND_DEVICE_ADMIN":
                     case "android.permission.DEVICE_POWER":
-                        add(it, 3, "设备管理相关");
+                        add(it, 3, I18n.t("设备管理相关"));
                         break;
                     default:
                         break;
@@ -219,7 +219,7 @@ public final class AppRiskScanner {
         if (pi.services != null) {
             for (ServiceInfo si : pi.services) {
                 if (si.permission != null && si.permission.contains("BIND_ACCESSIBILITY_SERVICE")) {
-                    add(it, 4, "注册了无障碍服务");
+                    add(it, 4, I18n.t("注册了无障碍服务"));
                     break;
                 }
             }
@@ -234,12 +234,12 @@ public final class AppRiskScanner {
             hasLauncher = !pm.queryIntentActivities(i, 0).isEmpty();
         } catch (Throwable ignored) {
         }
-        if (!hasLauncher && !it.system) add(it, 3, "没有桌面图标");
+        if (!hasLauncher && !it.system) add(it, 3, I18n.t("没有桌面图标"));
 
         // 安装来源
         try {
             String installer = pm.getInstallerPackageName(pi.packageName);
-            if (installer == null && !it.system) add(it, 1, "安装来源不明");
+            if (installer == null && !it.system) add(it, 1, I18n.t("安装来源不明"));
         } catch (Throwable ignored) {
         }
 
@@ -256,7 +256,7 @@ public final class AppRiskScanner {
     public static Item scanApk(Context ctx, File apk) {
         Item it = new Item();
         if (apk == null || !apk.exists()) {
-            it.name = "文件不存在";
+            it.name = I18n.t("文件不存在");
             return it;
         }
         try {
@@ -265,8 +265,8 @@ public final class AppRiskScanner {
                     PackageManager.GET_PERMISSIONS | PackageManager.GET_SERVICES);
             if (pi == null) {
                 it.name = apk.getName();
-                it.pkg = "解析失败";
-                it.reasons.add("不是有效的 APK 或已损坏");
+                it.pkg = I18n.t("解析失败");
+                it.reasons.add(I18n.t("不是有效的 APK 或已损坏"));
                 it.score = 5;
                 return it;
             }
@@ -276,12 +276,12 @@ public final class AppRiskScanner {
             }
             it = score(ctx, pm, pi);
             it.system = false;
-            it.name = it.name + (I18n.isEn(ctx) ? " (APK)" : "（安装包）");
+            it.name = it.name + (I18n.isEn(ctx) ? " (APK)" : I18n.t("（安装包）"));
             // 再补一条：安装包是否声明了未知来源安装
             if (pi.requestedPermissions != null) {
                 for (String p : pi.requestedPermissions) {
                     if ("android.permission.REQUEST_INSTALL_PACKAGES".equals(p)) {
-                        it.reasons.add("装完还能再装别的应用");
+                        it.reasons.add(I18n.t("装完还能再装别的应用"));
                         it.score += 1;
                         break;
                     }
@@ -289,7 +289,7 @@ public final class AppRiskScanner {
             }
         } catch (Throwable t) {
             it.name = apk.getName();
-            it.reasons.add("扫描异常：" + P0.errorText(t));
+            it.reasons.add(I18n.t("扫描异常：") + P0.errorText(t));
         }
         return it;
     }
@@ -318,8 +318,8 @@ public final class AppRiskScanner {
     public static String report(Item it) {
         StringBuilder sb = new StringBuilder();
         sb.append(it.name).append("（").append(it.pkg).append("）\n");
-        sb.append("评分：").append(it.score).append(" · ").append(it.level()).append("风险\n");
-        sb.append("理由：").append(it.reasonText().isEmpty() ? "无" : it.reasonText());
+        sb.append(I18n.t("评分：")).append(it.score).append(" · ").append(it.level()).append(I18n.t("风险\n"));
+        sb.append(I18n.t("理由：")).append(it.reasonText().isEmpty() ? I18n.t("无") : it.reasonText());
         return sb.toString();
     }
 
@@ -333,8 +333,8 @@ public final class AppRiskScanner {
             sb.append("Score: ").append(it.score).append(" · ").append(it.levelText(c)).append(" risk\n");
             sb.append("Reasons: ").append(it.reasons.isEmpty() ? "none" : it.reasonText(c));
         } else {
-            sb.append("评分：").append(it.score).append(" · ").append(it.level()).append("风险\n");
-            sb.append("理由：").append(it.reasonText().isEmpty() ? "无" : it.reasonText());
+            sb.append(I18n.t("评分：")).append(it.score).append(" · ").append(it.level()).append(I18n.t("风险\n"));
+            sb.append(I18n.t("理由：")).append(it.reasonText().isEmpty() ? I18n.t("无") : it.reasonText());
         }
         return sb.toString();
     }

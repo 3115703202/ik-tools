@@ -71,7 +71,7 @@ public class LongShotActivity extends BaseActivity {
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(16), dp(22), dp(16), dp(24));
 
-        TextView title = Tools.pageTitle(this, "滚动长截图");
+        TextView title = Tools.pageTitle(this, I18n.t("滚动长截图"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
         TextView sub = new TextView(this);
@@ -143,9 +143,9 @@ public class LongShotActivity extends BaseActivity {
 
         TextView tip = new TextView(this);
         tip.setText("· 适合聊天记录、网页、长文、设置列表\n"
-                + "· 慢慢滑，每屏至少留一半重叠；一次滑太多会拼不上\n"
-                + "· 视频、动画多的页面会跳过那一帧\n"
-                + "· 最长 10000 像素，保存到 Download/IK工具箱/长截图");
+                + I18n.t("· 慢慢滑，每屏至少留一半重叠；一次滑太多会拼不上\n")
+                + I18n.t("· 视频、动画多的页面会跳过那一帧\n")
+                + I18n.t("· 最长 10000 像素，保存到 Download/IK工具箱/长截图"));
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(dp(5), 1f);
@@ -312,20 +312,20 @@ public class LongShotActivity extends BaseActivity {
     private void showInterrupt(String msg) {
         state.setText("拼接中断 · 已截 " + resultH + "px");
         new android.app.AlertDialog.Builder(this)
-                .setTitle("拼接中断")
-                .setMessage("原因：" + msg + "\n已截部分会保留，可继续从当前高度接着拼。")
-                .setPositiveButton("继续拼接", (d, w) -> {
+                .setTitle(I18n.t("拼接中断"))
+                .setMessage(I18n.t("原因：") + msg + I18n.t("\n已截部分会保留，可继续从当前高度接着拼。"))
+                .setPositiveButton(I18n.t("继续拼接"), (d, w) -> {
                     pendingKeep = true;
                     startActivityForResult(mpm.createScreenCaptureIntent(), REQ_PROJ);
                 })
-                .setNeutralButton("先保存", (d, w) -> stopAndSave())
-                .setNegativeButton("放弃", null)
+                .setNeutralButton(I18n.t("先保存"), (d, w) -> stopAndSave())
+                .setNegativeButton(I18n.t("放弃"), null)
                 .show();
     }
 
     private void afterFrame(Bitmap frame) {
         ui.post(() -> {
-            state.setText("正在拼接 · " + frames + " 屏 · 高度 " + resultH + "px");
+            state.setText("正在拼接 · " + frames + I18n.t(" 屏 · 高度 ") + resultH + "px");
             bar.setProgress(Math.min(100, resultH * 100 / MAX_H));
             try { preview.setImageBitmap(frame); } catch (Throwable ignored) {}
         });
@@ -381,7 +381,7 @@ public class LongShotActivity extends BaseActivity {
         if (resultH <= 0) { toast("还没有截到内容"); return; }
         stopCapture();
         Bitmap out = Bitmap.createBitmap(result, 0, 0, w, resultH);
-        File dir = new File(FileStore.outDir(this), "长截图");
+        File dir = new File(FileStore.outDir(this), I18n.t("长截图"));
         dir.mkdirs();
         File f = new File(dir, "长截图_" + System.currentTimeMillis() + ".jpg");
         try (FileOutputStream fos = new FileOutputStream(f)) {
@@ -415,7 +415,7 @@ public class LongShotActivity extends BaseActivity {
         @Override public int onStartCommand(Intent i, int flags, int startId) {
             try {
                 if (Build.VERSION.SDK_INT >= 26) {
-                    NotificationChannel ch = new NotificationChannel("ikshot", "长截图",
+                    NotificationChannel ch = new NotificationChannel("ikshot", I18n.t("长截图"),
                             NotificationManager.IMPORTANCE_LOW);
                     NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
                     nm.createNotificationChannel(ch);
@@ -424,7 +424,7 @@ public class LongShotActivity extends BaseActivity {
                         ? new Notification.Builder(this, "ikshot")
                         : new Notification.Builder(this);
                 Notification n = nb
-                        .setContentTitle("IK工具箱")
+                        .setContentTitle(I18n.t("IK工具箱"))
                         .setContentText("长截图运行中")
                         .setSmallIcon(android.R.drawable.ic_menu_camera)
                         .build();

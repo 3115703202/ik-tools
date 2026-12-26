@@ -54,7 +54,7 @@ public class CubeActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        P0.attach(this, "魔方还原器");
+        P0.attach(this, I18n.t("魔方还原器"));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         FrameLayout root = new FrameLayout(this);
@@ -173,10 +173,10 @@ public class CubeActivity extends BaseActivity {
             String av = pageVersion(asset);
             String pv = pageVersion(plugin);
             if (compareVersion(pv, av) >= 0) {
-                P0.action("魔方还原器", "使用插件版", pv);
+                P0.action(I18n.t("魔方还原器"), I18n.t("使用插件版"), pv);
                 return plugin;
             }
-            P0.action("魔方还原器", "插件版本较旧，使用内置版", pv + " < " + av);
+            P0.action(I18n.t("魔方还原器"), I18n.t("插件版本较旧，使用内置版"), pv + " < " + av);
         }
         return asset;
     }
@@ -189,7 +189,7 @@ public class CubeActivity extends BaseActivity {
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             return new String(out.toByteArray(), StandardCharsets.UTF_8);
         } catch (Throwable t) {
-            P0.fail("魔方还原器", "读取内置页面", t);
+            P0.fail(I18n.t("魔方还原器"), I18n.t("读取内置页面"), t);
             return errorPage();
         }
     }
@@ -204,7 +204,7 @@ public class CubeActivity extends BaseActivity {
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             return new String(out.toByteArray(), StandardCharsets.UTF_8);
         } catch (Throwable t) {
-            P0.fail("魔方还原器", "读取插件页面", t);
+            P0.fail(I18n.t("魔方还原器"), I18n.t("读取插件页面"), t);
             return null;
         }
     }
@@ -254,17 +254,17 @@ public class CubeActivity extends BaseActivity {
         updateDialogShown = true;
         try {
             new AlertDialog.Builder(this)
-                    .setTitle("发现魔方插件新版本")
-                    .setMessage("已安装 v" + installed + "，线上已更新到 v" + p.version + "。\n"
-                            + "更新包 " + PluginManager.formatSize(p.bytes)
-                            + "，下载完成后自动刷新魔方页面；存档、成绩和设置都会保留。")
-                    .setPositiveButton("立即更新", (d, w) -> startPluginUpdate(p))
-                    .setNegativeButton("稍后", (d, w) -> snoozeCubeUpdate(p.version))
+                    .setTitle(I18n.t("发现魔方插件新版本"))
+                    .setMessage(I18n.t("已安装 v") + installed + I18n.t("，线上已更新到 v") + p.version + "。\n"
+                            + I18n.t("更新包 ") + PluginManager.formatSize(p.bytes)
+                            + I18n.t("，下载完成后自动刷新魔方页面；存档、成绩和设置都会保留。"))
+                    .setPositiveButton(I18n.t("立即更新"), (d, w) -> startPluginUpdate(p))
+                    .setNegativeButton(I18n.t("稍后"), (d, w) -> snoozeCubeUpdate(p.version))
                     .setOnCancelListener(d -> snoozeCubeUpdate(p.version))
                     .show();
         } catch (Throwable t) {
             updateDialogShown = false;
-            P0.fail("魔方还原器", "显示插件更新提示", t);
+            P0.fail(I18n.t("魔方还原器"), I18n.t("显示插件更新提示"), t);
         }
     }
 
@@ -272,14 +272,14 @@ public class CubeActivity extends BaseActivity {
         if (isFinishing() || updatingPlugin) return;
         if (PluginManager.wifiOnly(this) && !PluginManager.isWifiConnected(this)) {
             new AlertDialog.Builder(this)
-                    .setTitle("当前不是 Wi-Fi")
-                    .setMessage("你开启了「仅 Wi-Fi 下载」。魔方插件只有 "
-                            + PluginManager.formatSize(p.bytes) + "，可以本次改用移动网络立即更新。")
-                    .setPositiveButton("本次用流量", (d, w) -> {
+                    .setTitle(I18n.t("当前不是 Wi-Fi"))
+                    .setMessage(I18n.t("你开启了「仅 Wi-Fi 下载」。魔方插件只有 ")
+                            + PluginManager.formatSize(p.bytes) + I18n.t("，可以本次改用移动网络立即更新。"))
+                    .setPositiveButton(I18n.t("本次用流量"), (d, w) -> {
                         PluginManager.setWifiOnly(this, false);
                         runPluginInstall(p);
                     })
-                    .setNegativeButton("等 Wi-Fi", (d, w) -> snoozeCubeUpdate(p.version))
+                    .setNegativeButton(I18n.t("等 Wi-Fi"), (d, w) -> snoozeCubeUpdate(p.version))
                     .show();
             return;
         }
@@ -306,7 +306,7 @@ public class CubeActivity extends BaseActivity {
         box.addView(bar, blp);
 
         updateProgress = new AlertDialog.Builder(this)
-                .setTitle("正在更新魔方插件")
+                .setTitle(I18n.t("正在更新魔方插件"))
                 .setView(box)
                 .setCancelable(false)
                 .create();
@@ -338,8 +338,8 @@ public class CubeActivity extends BaseActivity {
         }
         getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE).edit()
                 .remove("skip_version").remove("skip_until").apply();
-        P0.action("魔方还原器", "插件自动更新完成", "v" + p.version);
-        Toast.makeText(this, "魔方插件已更新到 v" + p.version, Toast.LENGTH_SHORT).show();
+        P0.action(I18n.t("魔方还原器"), I18n.t("插件自动更新完成"), "v" + p.version);
+        Toast.makeText(this, I18n.t("魔方插件已更新到 v") + p.version, Toast.LENGTH_SHORT).show();
         if (web != null && !isFinishing() && !isDestroyed()) {
             web.setVisibility(View.INVISIBLE);
             web.loadDataWithBaseURL("https://ik.local/", readPage(),
@@ -353,13 +353,13 @@ public class CubeActivity extends BaseActivity {
             try { updateProgress.dismiss(); } catch (Throwable ignored) {}
             updateProgress = null;
         }
-        P0.fail("魔方还原器", "插件自动更新失败", new RuntimeException(msg));
+        P0.fail(I18n.t("魔方还原器"), I18n.t("插件自动更新失败"), new RuntimeException(msg));
         if (isFinishing() || isDestroyed()) return;
         new AlertDialog.Builder(this)
-                .setTitle("更新失败")
-                .setMessage(msg + "\n已下载的部分会保留，可以重试。")
-                .setPositiveButton("重试", (d, w) -> runPluginInstall(p))
-                .setNegativeButton("稍后", (d, w) -> snoozeCubeUpdate(p.version))
+                .setTitle(I18n.t("更新失败"))
+                .setMessage(msg + I18n.t("\n已下载的部分会保留，可以重试。"))
+                .setPositiveButton(I18n.t("重试"), (d, w) -> runPluginInstall(p))
+                .setNegativeButton(I18n.t("稍后"), (d, w) -> snoozeCubeUpdate(p.version))
                 .show();
     }
 
@@ -378,7 +378,7 @@ public class CubeActivity extends BaseActivity {
         return "<!DOCTYPE html><html><head><meta charset='utf-8'>"
                 + "<meta name='viewport' content='width=device-width,initial-scale=1'></head>"
                 + "<body style='background:#060a12;color:#f3f7ff;font-family:sans-serif;padding:28px'>"
-                + "<h2>魔方页面读取失败</h2><p style='color:#93a1b8'>请到「扩展插件」重新安装魔方，或反馈问题。</p>"
+                + I18n.t("<h2>魔方页面读取失败</h2><p style='color:#93a1b8'>请到「扩展插件」重新安装魔方，或反馈问题。</p>")
                 + "</body></html>";
     }
 

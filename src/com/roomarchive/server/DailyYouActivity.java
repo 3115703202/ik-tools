@@ -24,36 +24,36 @@ import java.util.Locale;
 public class DailyYouActivity extends BaseActivity {
 
     private static final String[] QUOTES = {
-            "今天也是元气满满的一天！",
-            "慢慢来，比较快。",
-            "你比你想象中更坚强。",
-            "每一个今天，都是新的开始。",
-            "保持热爱，奔赴山海。",
-            "生活明朗，万物可爱。",
-            "所有的美好都值得等待。",
-            "今天的你，辛苦了。",
-            "别灰心，好事正酿。",
-            "把日子过成诗。",
-            "你想要的，都在路上。",
-            "平凡日子里也有小确幸。",
-            "向前走，别回头。",
-            "世界那么大，先照顾好自己。",
-            "好运藏在努力里。",
-            "做自己的光。",
-            "温柔且坚定。",
-            "今天也要好好吃饭。",
-            "保持好奇心，世界就有趣。",
-            "给自己一点掌声。",
-            "万事胜意，未来可期。",
-            "内心丰盈者，独行也如众。",
-            "按自己的节奏生长。",
-            "每一次坚持都算数。",
-            "心之所向，素履以往。",
-            "今天值得被记录。",
-            "小小的进步也是进步。",
-            "会好的，会更好的。",
-            "别忘了夸夸自己。",
-            "认真生活，就能找到生活藏起来的糖果。",
+            I18n.t("今天也是元气满满的一天！"),
+            I18n.t("慢慢来，比较快。"),
+            I18n.t("你比你想象中更坚强。"),
+            I18n.t("每一个今天，都是新的开始。"),
+            I18n.t("保持热爱，奔赴山海。"),
+            I18n.t("生活明朗，万物可爱。"),
+            I18n.t("所有的美好都值得等待。"),
+            I18n.t("今天的你，辛苦了。"),
+            I18n.t("别灰心，好事正酿。"),
+            I18n.t("把日子过成诗。"),
+            I18n.t("你想要的，都在路上。"),
+            I18n.t("平凡日子里也有小确幸。"),
+            I18n.t("向前走，别回头。"),
+            I18n.t("世界那么大，先照顾好自己。"),
+            I18n.t("好运藏在努力里。"),
+            I18n.t("做自己的光。"),
+            I18n.t("温柔且坚定。"),
+            I18n.t("今天也要好好吃饭。"),
+            I18n.t("保持好奇心，世界就有趣。"),
+            I18n.t("给自己一点掌声。"),
+            I18n.t("万事胜意，未来可期。"),
+            I18n.t("内心丰盈者，独行也如众。"),
+            I18n.t("按自己的节奏生长。"),
+            I18n.t("每一次坚持都算数。"),
+            I18n.t("心之所向，素履以往。"),
+            I18n.t("今天值得被记录。"),
+            I18n.t("小小的进步也是进步。"),
+            I18n.t("会好的，会更好的。"),
+            I18n.t("别忘了夸夸自己。"),
+            I18n.t("认真生活，就能找到生活藏起来的糖果。"),
     };
 
     private TextView quoteView, dateView, historyBox, streakView;
@@ -193,7 +193,7 @@ public class DailyYouActivity extends BaseActivity {
         String today = en
                 ? (c.get(Calendar.MONTH) + 1) + "/" + c.get(Calendar.DAY_OF_MONTH) + "/"
                         + new SimpleDateFormat("yyyy", Locale.CHINA).format(new Date())
-                : (c.get(Calendar.MONTH) + 1) + "月" + c.get(Calendar.DAY_OF_MONTH) + "日 "
+                : (c.get(Calendar.MONTH) + 1) + I18n.t("月") + c.get(Calendar.DAY_OF_MONTH) + I18n.t("日 ")
                         + new SimpleDateFormat("yyyy", Locale.CHINA).format(new Date());
         dateView.setText(en ? today : "「" + today + "」");
         int dayOfYear = c.get(Calendar.DAY_OF_YEAR);

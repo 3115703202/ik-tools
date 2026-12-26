@@ -39,7 +39,7 @@ public class MediaLabActivity extends BaseActivity {
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(16), dp(22), dp(16), dp(26));
 
-        TextView title = Tools.pageTitle(this, "文件实验室");
+        TextView title = Tools.pageTitle(this, I18n.t("文件实验室"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
         TextView sub = new TextView(this);
@@ -57,9 +57,9 @@ public class MediaLabActivity extends BaseActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         root.addView(pickCard, pcl);
 
-        addPick(pickCard, "选图片", REQ_IMG, "image/*");
-        addPick(pickCard, "选视频", REQ_VIDEO, "video/*");
-        addPick(pickCard, "选音频", REQ_AUDIO, "audio/*");
+        addPick(pickCard, I18n.t("选图片"), REQ_IMG, "image/*");
+        addPick(pickCard, I18n.t("选视频"), REQ_VIDEO, "video/*");
+        addPick(pickCard, I18n.t("选音频"), REQ_AUDIO, "audio/*");
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -98,9 +98,9 @@ public class MediaLabActivity extends BaseActivity {
 
         TextView tip = new TextView(this);
         tip.setText("· 图片：转 JPG / PNG / WebP，保留原分辨率\n"
-                + "· 视频：提取音轨为 m4a，或整段重封装为 MP4（不重编码）\n"
-                + "· 音频：转 m4a（mp3 编码装不进 mp4，暂不支持）\n"
-                + "· 输出目录 Download/IK工具箱/文件转换");
+                + I18n.t("· 视频：提取音轨为 m4a，或整段重封装为 MP4（不重编码）\n")
+                + I18n.t("· 音频：转 m4a（mp3 编码装不进 mp4，暂不支持）\n")
+                + I18n.t("· 输出目录 Download/IK工具箱/文件转换"));
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(dp(5), 1f);
@@ -160,7 +160,7 @@ public class MediaLabActivity extends BaseActivity {
                 String h = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT);
                 info.setText("视频 · " + (w == null ? "?" : w) + "×" + (h == null ? "?" : h)
                         + " · " + MediaTrimmer.durationText(durationMs) + " · " + sizeText());
-                previewHint.setText("时长 " + (durationMs / 1000) + " 秒 · MIME " + mime);
+                previewHint.setText("时长 " + (durationMs / 1000) + I18n.t(" 秒 · MIME ") + mime);
             } else {
                 String d = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
                 durationMs = d == null ? 0 : Long.parseLong(d);
@@ -179,14 +179,14 @@ public class MediaLabActivity extends BaseActivity {
                 preview.setImageBitmap(bm);
                 preview.setVisibility(android.view.View.VISIBLE);
             } catch (Throwable ignored) {}
-            addAction("转 JPG", () -> convertImage("jpg"));
-            addAction("转 PNG", () -> convertImage("png"));
-            addAction("转 WebP", () -> convertImage("webp"));
+            addAction(I18n.t("转 JPG"), () -> convertImage("jpg"));
+            addAction(I18n.t("转 PNG"), () -> convertImage("png"));
+            addAction(I18n.t("转 WebP"), () -> convertImage("webp"));
         } else if (kind == 2) {
-            addAction("提取音频（m4a）", () -> convertMedia(false, "m4a"));
-            addAction("整段重封装为 MP4", () -> convertMedia(true, "mp4"));
+            addAction(I18n.t("提取音频（m4a）"), () -> convertMedia(false, "m4a"));
+            addAction(I18n.t("整段重封装为 MP4"), () -> convertMedia(true, "mp4"));
         } else {
-            addAction("转 m4a", () -> convertMedia(false, "m4a"));
+            addAction(I18n.t("转 m4a"), () -> convertMedia(false, "m4a"));
         }
     }
 
@@ -212,11 +212,11 @@ public class MediaLabActivity extends BaseActivity {
                 if (s > 0) return String.format(java.util.Locale.US, "%.1f MB", s / 1048576.0);
             }
         } catch (Throwable ignored) {}
-        return "大小未知";
+        return I18n.t("大小未知");
     }
 
     private File outFile(String name) {
-        File dir = new File(FileStore.outDir(this), "文件转换");
+        File dir = new File(FileStore.outDir(this), I18n.t("文件转换"));
         dir.mkdirs();
         return new File(dir, name);
     }
@@ -239,7 +239,7 @@ public class MediaLabActivity extends BaseActivity {
                 try (InputStream in = getContentResolver().openInputStream(src)) {
                     bm = BitmapFactory.decodeStream(in, null, o2);
                 }
-                if (bm == null) throw new Exception("图片解码失败");
+                if (bm == null) throw new Exception(I18n.t("图片解码失败"));
                 Bitmap.CompressFormat cf = fmt.equals("png") ? Bitmap.CompressFormat.PNG
                         : fmt.equals("webp") ? (android.os.Build.VERSION.SDK_INT >= 30
                         ? Bitmap.CompressFormat.WEBP_LOSSY : Bitmap.CompressFormat.WEBP)

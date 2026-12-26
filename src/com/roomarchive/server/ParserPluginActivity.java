@@ -47,7 +47,7 @@ public class ParserPluginActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(24));
         sv.addView(root);
 
-        root.addView(Tools.pageTitle(this, "解析插件"));
+        root.addView(Tools.pageTitle(this, I18n.t("解析插件")));
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -57,8 +57,8 @@ public class ParserPluginActivity extends BaseActivity {
 
         TextView warn = new TextView(this);
         warn.setText("ParserPlugin · 本地导入\n"
-                + "插件只负责「链接 → 媒体结果」，不接触 Cookie、账号和下载内核。\n"
-                + "外部插件与主程序同进程、同权限运行，只导入你信任的文件。本版不做插件市场，也不会自动下载插件。");
+                + I18n.t("插件只负责「链接 → 媒体结果」，不接触 Cookie、账号和下载内核。\n")
+                + I18n.t("外部插件与主程序同进程、同权限运行，只导入你信任的文件。本版不做插件市场，也不会自动下载插件。"));
         warn.setTextSize(12);
         warn.setTextColor(Tools.subTextColor(this));
         warn.setLineSpacing(dp(3), 1f);
@@ -72,17 +72,17 @@ public class ParserPluginActivity extends BaseActivity {
         card.addView(summary);
         card.addView(spacer(10));
 
-        Button importBtn = pillButton("导入 .apk / .jar 插件", true);
+        Button importBtn = pillButton(I18n.t("导入 .apk / .jar 插件"), true);
         importBtn.setOnClickListener(v -> pickPlugin());
         card.addView(importBtn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
         card.addView(spacer(8));
 
-        Button reloadBtn = pillButton("重新加载插件", false);
+        Button reloadBtn = pillButton(I18n.t("重新加载插件"), false);
         reloadBtn.setOnClickListener(v -> {
             ParserPluginRegistry.get().reload();
             renderList();
-            Toast.makeText(this, "已重新加载", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("已重新加载"), Toast.LENGTH_SHORT).show();
         });
         card.addView(reloadBtn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(40)));
@@ -103,7 +103,7 @@ public class ParserPluginActivity extends BaseActivity {
         nativeCard.addView(spacer(6));
         TextView ns = new TextView(this);
         ns.setText(NativeEngineSlot.status(this)
-                + "\nHLS 由 Java 处理；BT 未启用。只有确实需要时再放自研 .so，不让来路不明的库进包。");
+                + I18n.t("\nHLS 由 Java 处理；BT 未启用。只有确实需要时再放自研 .so，不让来路不明的库进包。"));
         ns.setTextSize(12);
         ns.setTextColor(Tools.subTextColor(this));
         ns.setLineSpacing(dp(3), 1f);
@@ -125,7 +125,7 @@ public class ParserPluginActivity extends BaseActivity {
 
         TextView foot = new TextView(this);
         foot.setText("插件目录：应用私有 files/parser_plugins\n"
-                + "卸载应用会一起删除；插件解析异常只影响当前链接，不会阻断内置解析。");
+                + I18n.t("卸载应用会一起删除；插件解析异常只影响当前链接，不会阻断内置解析。"));
         foot.setTextSize(11);
         foot.setTextColor(Tools.subTextColor(this));
         foot.setLineSpacing(dp(3), 1f);
@@ -139,8 +139,8 @@ public class ParserPluginActivity extends BaseActivity {
     private void renderList() {
         ParserPluginRegistry reg = ParserPluginRegistry.get();
         List<ParserPluginRegistry.Entry> list = reg.list();
-        summary.setText("内置 1 个 · 外部 " + reg.externalCount() + " 个 · "
-                + NativeEngineSlot.routeLabel("java") + " 下载");
+        summary.setText("内置 1 个 · 外部 " + reg.externalCount() + I18n.t(" 个 · ")
+                + NativeEngineSlot.routeLabel("java") + I18n.t(" 下载"));
         listBox.removeAllViews();
         for (ParserPluginRegistry.Entry e : list) {
             listBox.addView(entryCard(e));
@@ -163,9 +163,9 @@ public class ParserPluginActivity extends BaseActivity {
 
         TextView meta = new TextView(this);
         String state;
-        if (e.builtin) state = "内置 · 始终启用";
-        else if (e.error != null && e.error.length() > 0) state = "加载失败：" + e.error;
-        else state = e.enabled ? "已启用" : "已停用";
+        if (e.builtin) state = I18n.t("内置 · 始终启用");
+        else if (e.error != null && e.error.length() > 0) state = I18n.t("加载失败：") + e.error;
+        else state = e.enabled ? I18n.t("已启用") : I18n.t("已停用");
         meta.setText(e.id + "\n" + state
                 + (e.sha256 == null || e.sha256.length() == 0 ? "" : "\nSHA-256 " + e.sha256));
         meta.setTextSize(11);
@@ -176,14 +176,14 @@ public class ParserPluginActivity extends BaseActivity {
         if (!e.builtin) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            Button toggle = pillButton(e.enabled ? "停用" : "启用", false);
+            Button toggle = pillButton(e.enabled ? I18n.t("停用") : I18n.t("启用"), false);
             toggle.setOnClickListener(v -> {
                 ParserPluginRegistry.get().setEnabled(e, !e.enabled);
                 renderList();
             });
             row.addView(toggle, new LinearLayout.LayoutParams(0, dp(38), 1f));
 
-            Button del = pillButton("删除", false);
+            Button del = pillButton(I18n.t("删除"), false);
             del.setOnClickListener(v -> confirmDelete(e));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(38), 1f);
             lp.setMarginStart(dp(8));
@@ -196,13 +196,13 @@ public class ParserPluginActivity extends BaseActivity {
 
     private void confirmDelete(ParserPluginRegistry.Entry e) {
         new AlertDialog.Builder(this)
-                .setTitle("删除插件")
-                .setMessage("删除「" + e.name + "」？插件文件会从应用私有目录移除。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("删除", (d, w) -> {
+                .setTitle(I18n.t("删除插件"))
+                .setMessage(I18n.t("删除「") + e.name + I18n.t("」？插件文件会从应用私有目录移除。"))
+                .setNegativeButton(I18n.t("取消"), null)
+                .setPositiveButton(I18n.t("删除"), (d, w) -> {
                     ParserPluginRegistry.get().delete(e);
                     renderList();
-                    Toast.makeText(this, "已删除", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, I18n.t("已删除"), Toast.LENGTH_SHORT).show();
                 })
                 .show();
     }
@@ -216,7 +216,7 @@ public class ParserPluginActivity extends BaseActivity {
         try {
             startActivityForResult(i, REQ_IMPORT);
         } catch (Throwable t) {
-            Toast.makeText(this, "没有可用的文件选择器", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("没有可用的文件选择器"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -234,17 +234,17 @@ public class ParserPluginActivity extends BaseActivity {
             tmp = new File(getCacheDir(), "ik_plugin_" + System.currentTimeMillis() + suffix);
             try (InputStream in = getContentResolver().openInputStream(uri);
                  FileOutputStream out = new FileOutputStream(tmp)) {
-                if (in == null) throw new Exception("无法读取文件");
+                if (in == null) throw new Exception(I18n.t("无法读取文件"));
                 byte[] buf = new byte[32 * 1024];
                 int n;
                 while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             }
             ParserPluginRegistry.Entry e = ParserPluginRegistry.get().importFile(tmp, name);
-            Toast.makeText(this, "已导入：" + e.name, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("已导入：") + e.name, Toast.LENGTH_SHORT).show();
             renderList();
         } catch (Throwable t) {
             String m = t.getMessage();
-            Toast.makeText(this, "导入失败：" + (m == null ? t.getClass().getSimpleName() : m),
+            Toast.makeText(this, I18n.t("导入失败：") + (m == null ? t.getClass().getSimpleName() : m),
                     Toast.LENGTH_LONG).show();
         } finally {
             if (tmp != null) tmp.delete();

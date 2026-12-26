@@ -68,8 +68,8 @@ public class AiChatActivity extends BaseActivity {
 
     // ===== 常用接口预设 =====
     private static final String[][] PRESETS = {
-            {"智谱GLM(免费)", "https://open.bigmodel.cn/api/paas/v4/chat/completions", "glm-4-flash"},
-            {"火山方舟(豆包)", "https://ark.cn-beijing.volces.com/api/v3/chat/completions", "doubao-1-5-pro-32k-250115"},
+            {I18n.t("智谱GLM(免费)"), "https://open.bigmodel.cn/api/paas/v4/chat/completions", "glm-4-flash"},
+            {I18n.t("火山方舟(豆包)"), "https://ark.cn-beijing.volces.com/api/v3/chat/completions", "doubao-1-5-pro-32k-250115"},
             {"DeepSeek", "https://api.deepseek.com/chat/completions", "deepseek-chat"}
     };
 

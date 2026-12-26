@@ -214,11 +214,11 @@ public class ShizukuManager {
     public static String authMessage(int auth) {
         switch (auth) {
             case AUTH_NO_BINDER:
-                return "Shizuku 没有运行。请先打开 Shizuku（无线调试启动）再回来";
+                return I18n.t("Shizuku 没有运行。请先打开 Shizuku（无线调试启动）再回来");
             case AUTH_DENIED:
-                return "IK 还没有 Shizuku 授权，请在弹窗里点允许后再开始";
+                return I18n.t("IK 还没有 Shizuku 授权，请在弹窗里点允许后再开始");
             case AUTH_NOT_ATTACHED:
-                return "Shizuku 已授权，但注入通道没有完成绑定。点下方“一键检测”重新绑定；仍失败就在 Shizuku 里关闭再打开 IK 的授权开关，或重启 Shizuku 服务。";
+                return I18n.t("Shizuku 已授权，但注入通道没有完成绑定。点下方“一键检测”重新绑定；仍失败就在 Shizuku 里关闭再打开 IK 的授权开关，或重启 Shizuku 服务。");
             default:
                 return "";
         }
@@ -666,7 +666,7 @@ public class ShizukuManager {
                 IShizukuService svc = IShizukuService.Stub.asInterface(binder);
                 IRemoteProcess proc = svc.newProcess(cmd, null, null);
                 procRef[0] = proc;
-                if (proc == null) return "（Shizuku 拒绝执行）";
+                if (proc == null) return I18n.t("（Shizuku 拒绝执行）");
                 // stderr 必须和 stdout 同时消费，否则输出多时管道写满，进程会卡到超时。
                 final String[] errRef = new String[]{""};
                 errThread = new Thread(() -> {
@@ -682,13 +682,13 @@ public class ShizukuManager {
                 String err = errRef[0];
                 int code = proc.waitFor();
                 if (code != 0) {
-                    return "失败(exit " + code + ") "
+                    return I18n.t("失败(exit ") + code + ") "
                             + (err != null && err.length() > 0 ? err : out);
                 }
-                return out != null && out.trim().length() > 0 ? out.trim() : "成功";
+                return out != null && out.trim().length() > 0 ? out.trim() : I18n.t("成功");
             } catch (Throwable t) {
                 Log.e(TAG, tag + " failed", t);
-                return "执行异常：" + t.getMessage();
+                return I18n.t("执行异常：") + t.getMessage();
             } finally {
                 if (errThread != null) errThread.interrupt();
             }
@@ -702,11 +702,11 @@ public class ShizukuManager {
                 try { p.destroy(); } catch (Throwable ignored) {}
             }
             Log.w(TAG, tag + " timeout after " + CMD_TIMEOUT_SEC + "s");
-            return "执行超时（" + CMD_TIMEOUT_SEC + " 秒），已终止远程进程";
+            return I18n.t("执行超时（") + CMD_TIMEOUT_SEC + I18n.t(" 秒），已终止远程进程");
         } catch (Throwable t) {
             future.cancel(true);
             Log.e(TAG, tag + " wait failed", t);
-            return "执行异常：" + t.getMessage();
+            return I18n.t("执行异常：") + t.getMessage();
         }
     }
 
@@ -726,7 +726,7 @@ public class ShizukuManager {
             while ((n = r.read(buf)) > 0) {
                 sb.append(buf, 0, n);
                 if (sb.length() >= maxChars) {
-                    return sb.substring(0, maxChars) + "\n…（输出已截断）";
+                    return sb.substring(0, maxChars) + I18n.t("\n…（输出已截断）");
                 }
             }
             return sb.toString().trim();
@@ -772,7 +772,7 @@ public class ShizukuManager {
      * 返回 null 表示 Shizuku 没连上；返回以「失败」开头表示安装失败。
      */
     public static String installApk(Context ctx, File apk) {
-        if (apk == null || !apk.isFile()) return "失败：APK 不存在";
+        if (apk == null || !apk.isFile()) return I18n.t("失败：APK 不存在");
         if (!isConnected() || !isAuthorized()) return null;
         final IRemoteProcess[] procRef = new IRemoteProcess[1];
         Future<String> future = CMD_EXEC.submit(() -> {
@@ -782,7 +782,7 @@ public class ShizukuManager {
                 IBinder binder = Shizuku.getBinder();
                 IShizukuService svc = IShizukuService.Stub.asInterface(binder);
                 if (!pushFileToShellTemp(svc, apk, temp)) {
-                    return "失败：特权通道无法写入临时安装目录，可改用系统安装器";
+                    return I18n.t("失败：特权通道无法写入临时安装目录，可改用系统安装器");
                 }
 
                 IRemoteProcess proc = svc.newProcess(new String[]{
@@ -790,7 +790,7 @@ public class ShizukuManager {
                         "--user", currentUser(), temp
                 }, null, null);
                 procRef[0] = proc;
-                if (proc == null) return "失败：Shizuku 拒绝执行安装";
+                if (proc == null) return I18n.t("失败：Shizuku 拒绝执行安装");
 
                 final String[] errRef = new String[]{""};
                 errThread = new Thread(() -> {
@@ -809,15 +809,15 @@ public class ShizukuManager {
                         || all.contains("Error") || all.contains("Exception")
                         || all.contains("失败");
                 if (code == 0 && !bad) {
-                    return "成功";
+                    return I18n.t("成功");
                 }
                 if (all.contains("Failure [null]")) {
-                    return "失败：系统没有返回原因（Failure [null]）。常见于：安装包下载不完整、与已装版本签名不一致、或降级安装。请重新下载完整 APK；降级需先卸载。";
+                    return I18n.t("失败：系统没有返回原因（Failure [null]）。常见于：安装包下载不完整、与已装版本签名不一致、或降级安装。请重新下载完整 APK；降级需先卸载。");
                 }
-                return "失败(exit " + code + ") " + (all.length() > 0 ? all : "没有输出");
+                return I18n.t("失败(exit ") + code + ") " + (all.length() > 0 ? all : I18n.t("没有输出"));
             } catch (Throwable t) {
                 Log.e(TAG, "installApk failed", t);
-                return "失败：" + t.getMessage();
+                return I18n.t("失败：") + t.getMessage();
             } finally {
                 if (errThread != null) errThread.interrupt();
                 try {
@@ -833,10 +833,10 @@ public class ShizukuManager {
             future.cancel(true);
             IRemoteProcess p = procRef[0];
             if (p != null) try { p.destroy(); } catch (Throwable ignored) {}
-            return "失败：安装超时（90 秒）";
+            return I18n.t("失败：安装超时（90 秒）");
         } catch (Throwable t) {
             future.cancel(true);
-            return "失败：" + t.getMessage();
+            return I18n.t("失败：") + t.getMessage();
         }
     }
 
@@ -846,7 +846,7 @@ public class ShizukuManager {
      * 返回 null 表示 Shizuku 没连上；返回以「失败」开头表示安装失败。
      */
     public static String installSplitApks(Context ctx, java.util.List<File> apks) {
-        if (apks == null || apks.isEmpty()) return "失败：没有安装包";
+        if (apks == null || apks.isEmpty()) return I18n.t("失败：没有安装包");
         if (!isConnected() || !isAuthorized()) return null;
         final IRemoteProcess[] procRef = new IRemoteProcess[1];
         Future<String> future = CMD_EXEC.submit(() -> {
@@ -860,7 +860,7 @@ public class ShizukuManager {
                     File f = apks.get(i);
                     String temp = "/data/local/tmp/ik_split_" + ts + "_" + i + ".apk";
                     if (!pushFileToShellTemp(svc, f, temp)) {
-                        return "失败：特权通道无法写入临时安装目录（" + f.getName() + "）";
+                        return I18n.t("失败：特权通道无法写入临时安装目录（") + f.getName() + "）";
                     }
                     temps.add(temp);
                 }
@@ -875,7 +875,7 @@ public class ShizukuManager {
                 cmd.addAll(temps);
                 IRemoteProcess proc = svc.newProcess(cmd.toArray(new String[0]), null, null);
                 procRef[0] = proc;
-                if (proc == null) return "失败：Shizuku 拒绝执行安装";
+                if (proc == null) return I18n.t("失败：Shizuku 拒绝执行安装");
 
                 final String[] errRef = new String[]{""};
                 errThread = new Thread(() -> {
@@ -893,14 +893,14 @@ public class ShizukuManager {
                 boolean bad = all.contains("Failure") || all.contains("INSTALL_FAILED")
                         || all.contains("Error") || all.contains("Exception")
                         || all.contains("失败");
-                if (code == 0 && !bad) return "成功";
+                if (code == 0 && !bad) return I18n.t("成功");
                 if (all.contains("Failure [null]")) {
-                    return "失败：系统没返回原因。常见于分片不齐（缺 base 或某个 split）、与已装版本签名不一致。";
+                    return I18n.t("失败：系统没返回原因。常见于分片不齐（缺 base 或某个 split）、与已装版本签名不一致。");
                 }
-                return "失败(exit " + code + ") " + (all.length() > 0 ? all : "没有输出");
+                return I18n.t("失败(exit ") + code + ") " + (all.length() > 0 ? all : I18n.t("没有输出"));
             } catch (Throwable t) {
                 Log.e(TAG, "installSplitApks failed", t);
-                return "失败：" + t.getMessage();
+                return I18n.t("失败：") + t.getMessage();
             } finally {
                 if (errThread != null) errThread.interrupt();
                 try {
@@ -919,10 +919,10 @@ public class ShizukuManager {
             future.cancel(true);
             IRemoteProcess p = procRef[0];
             if (p != null) try { p.destroy(); } catch (Throwable ignored) {}
-            return "失败：安装超时（120 秒）";
+            return I18n.t("失败：安装超时（120 秒）");
         } catch (Throwable t) {
             future.cancel(true);
-            return "失败：" + t.getMessage();
+            return I18n.t("失败：") + t.getMessage();
         }
     }
 

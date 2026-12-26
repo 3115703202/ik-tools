@@ -42,7 +42,7 @@ import java.util.List;
 public class AppDisguiseActivity extends BaseActivity {
 
     private static final String[] ICON_NAMES = {
-            "原图标", "计算器", "相册", "文件管理", "相机", "天气", "设置", "音乐", "浏览器", "备忘录"
+            I18n.t("原图标"), I18n.t("计算器"), I18n.t("相册"), I18n.t("文件管理"), I18n.t("相机"), I18n.t("天气"), I18n.t("设置"), I18n.t("音乐"), I18n.t("浏览器"), I18n.t("备忘录")
     };
     private static final int[] ICON_RES = {
             0, R.drawable.ic_pick_calc, R.drawable.ic_pick_photo, R.drawable.ic_pick_files,
@@ -74,7 +74,7 @@ public class AppDisguiseActivity extends BaseActivity {
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(16), dp(20), dp(16), dp(12));
 
-        TextView title = Tools.pageTitle(this, "应用伪装");
+        TextView title = Tools.pageTitle(this, I18n.t("应用伪装"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
@@ -88,7 +88,7 @@ public class AppDisguiseActivity extends BaseActivity {
 
         TextView note = new TextView(this);
         note.setText("不会改原应用，原图标还在应用列表里。点新建的伪装图标会直接打开目标应用；"
-                + "想连原图标一起消失，去「图标隐身」。");
+                + I18n.t("想连原图标一起消失，去「图标隐身」。"));
         note.setTextSize(11);
         note.setTextColor(Tools.subTextColor(this));
         note.setLineSpacing(dp(2), 1.0f);
@@ -250,21 +250,21 @@ public class AppDisguiseActivity extends BaseActivity {
         box.addView(spinner, topLp(6));
 
         new AlertDialog.Builder(this)
-                .setTitle("伪装 " + item.label)
+                .setTitle(I18n.t("伪装 ") + item.label)
                 .setView(box)
-                .setPositiveButton("生成桌面图标", (d, w) -> {
+                .setPositiveButton(I18n.t("生成桌面图标"), (d, w) -> {
                     String newName = name.getText().toString().trim();
                     if (newName.isEmpty()) newName = item.label;
                     int idx = spinner.getSelectedItemPosition();
                     makeShortcut(item, newName, ICON_RES[Math.max(0, Math.min(idx, ICON_RES.length - 1))]);
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t("取消"), null)
                 .show();
     }
 
     private void makeShortcut(AppItem item, String newName, int iconRes) {
         if (Build.VERSION.SDK_INT < 26) {
-            Toast.makeText(this, "Android 8.0 以下不支持固定桌面快捷方式", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("Android 8.0 以下不支持固定桌面快捷方式"), Toast.LENGTH_LONG).show();
             return;
         }
         // 以前 id 里拼了 System.currentTimeMillis()，同一个应用点几次就在桌面加几个图标，
@@ -275,11 +275,11 @@ public class AppDisguiseActivity extends BaseActivity {
         String already = sp.getString(slot, null);
         if (already != null) {
             new AlertDialog.Builder(this)
-                    .setTitle("「" + already + "」已经加过桌面图标了")
-                    .setMessage("再点一次会在桌面上再加一个同样外观的图标。\n\n"
-                            + "想去掉旧的，长按桌面那个图标删掉即可；想换个名字重加，也可以直接继续。")
-                    .setPositiveButton("再加一个", (d, w) -> pinShortcut(item, newName, iconRes, slot))
-                    .setNegativeButton("取消", null)
+                    .setTitle("「" + already + I18n.t("」已经加过桌面图标了"))
+                    .setMessage(I18n.t("再点一次会在桌面上再加一个同样外观的图标。\n\n")
+                            + I18n.t("想去掉旧的，长按桌面那个图标删掉即可；想换个名字重加，也可以直接继续。"))
+                    .setPositiveButton(I18n.t("再加一个"), (d, w) -> pinShortcut(item, newName, iconRes, slot))
+                    .setNegativeButton(I18n.t("取消"), null)
                     .show();
             return;
         }
@@ -290,12 +290,12 @@ public class AppDisguiseActivity extends BaseActivity {
         try {
             ShortcutManager sm = (ShortcutManager) getSystemService(SHORTCUT_SERVICE);
             if (sm == null || !sm.isRequestPinShortcutSupported()) {
-                Toast.makeText(this, "当前桌面不支持固定快捷方式，换系统桌面再试", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t("当前桌面不支持固定快捷方式，换系统桌面再试"), Toast.LENGTH_LONG).show();
                 return;
             }
             Intent target = getPackageManager().getLaunchIntentForPackage(item.pkg);
             if (target == null) {
-                Toast.makeText(this, "这个应用没有可启动的入口", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, I18n.t("这个应用没有可启动的入口"), Toast.LENGTH_SHORT).show();
                 return;
             }
             target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -317,11 +317,11 @@ public class AppDisguiseActivity extends BaseActivity {
                 getSharedPreferences("ik_disguise", MODE_PRIVATE)
                         .edit().putString(slot, newName).apply();
             }
-            Toast.makeText(this, ok ? "已请求添加到桌面，点桌面上的「添加」确认"
-                            : "请求失败，桌面可能不允许添加快捷方式",
+            Toast.makeText(this, ok ? I18n.t("已请求添加到桌面，点桌面上的「添加」确认")
+                            : I18n.t("请求失败，桌面可能不允许添加快捷方式"),
                     Toast.LENGTH_LONG).show();
         } catch (Throwable t) {
-            Toast.makeText(this, "生成失败：" + t.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("生成失败：") + t.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 

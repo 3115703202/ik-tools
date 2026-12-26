@@ -53,23 +53,23 @@ public class SystemInfoActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(20));
         sv.addView(root);
 
-        root.addView(Tools.pageTitle(this, "系统信息"));
+        root.addView(Tools.pageTitle(this, I18n.t("系统信息")));
 
-        batteryView = infoCard(root, "电池", "读取中…");
-        wifiView = infoCard(root, "Wi-Fi / 网络", "读取中…");
-        netView = infoCard(root, "网速测试", "点下方按钮开始");
-        pingView = infoCard(root, "Ping", "点下方按钮测试");
+        batteryView = infoCard(root, I18n.t("电池"), I18n.t("读取中…"));
+        wifiView = infoCard(root, I18n.t("Wi-Fi / 网络"), I18n.t("读取中…"));
+        netView = infoCard(root, I18n.t("网速测试"), I18n.t("点下方按钮开始"));
+        pingView = infoCard(root, "Ping", I18n.t("点下方按钮测试"));
 
         // 按钮
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);
 
-        android.widget.Button btnNet = smallBtn("测网速");
+        android.widget.Button btnNet = smallBtn(I18n.t("测网速"));
         btnNet.setOnClickListener(v -> testSpeed());
         row.addView(btnNet, new LinearLayout.LayoutParams(0, dp(44), 1f));
 
-        android.widget.Button btnPing = smallBtn("Ping 百度");
+        android.widget.Button btnPing = smallBtn(I18n.t("Ping 百度"));
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, dp(44), 1f);
         pp.setMarginStart(dp(10));
         btnPing.setOnClickListener(v -> testPing());
@@ -150,15 +150,15 @@ public class SystemInfoActivity extends BaseActivity {
             if (v > 100000) v /= 1000;
             volt = (int) Math.max(0, v);
         }
-        String charge = status == BatteryManager.BATTERY_STATUS_CHARGING ? "充电中"
-                : status == BatteryManager.BATTERY_STATUS_DISCHARGING ? "放电中"
-                : status == BatteryManager.BATTERY_STATUS_FULL ? "已充满"
-                : status == BatteryManager.BATTERY_STATUS_NOT_CHARGING ? "未充电" : "未知";
-        String healthName = health == BatteryManager.BATTERY_HEALTH_GOOD ? "良好"
-                : health == BatteryManager.BATTERY_HEALTH_OVERHEAT ? "过热"
-                : health == BatteryManager.BATTERY_HEALTH_DEAD ? "损坏" : "未知";
+        String charge = status == BatteryManager.BATTERY_STATUS_CHARGING ? I18n.t("充电中")
+                : status == BatteryManager.BATTERY_STATUS_DISCHARGING ? I18n.t("放电中")
+                : status == BatteryManager.BATTERY_STATUS_FULL ? I18n.t("已充满")
+                : status == BatteryManager.BATTERY_STATUS_NOT_CHARGING ? I18n.t("未充电") : I18n.t("未知");
+        String healthName = health == BatteryManager.BATTERY_HEALTH_GOOD ? I18n.t("良好")
+                : health == BatteryManager.BATTERY_HEALTH_OVERHEAT ? I18n.t("过热")
+                : health == BatteryManager.BATTERY_HEALTH_DEAD ? I18n.t("损坏") : I18n.t("未知");
         batteryView.setText(String.format(Locale.getDefault(),
-                "电量：%d%%\n温度：%.1f°C\n电压：%dmV\n状态：%s\n健康：%s",
+                I18n.t("电量：%d%%\n温度：%.1f°C\n电压：%dmV\n状态：%s\n健康：%s"),
                 pct, temp, volt, charge, healthName));
     }
 
@@ -170,7 +170,7 @@ public class SystemInfoActivity extends BaseActivity {
     }
 
     private void updateWifi() {
-        String ssid = "未连接 Wi-Fi";
+        String ssid = I18n.t("未连接 Wi-Fi");
         String ip = "—";
         int rssi = 0, speed = 0;
         boolean wifi = false;
@@ -213,7 +213,7 @@ public class SystemInfoActivity extends BaseActivity {
         }
         if (wifi) {
             wifiView.setText(String.format(Locale.getDefault(),
-                    "Wi-Fi：%s\nIP：%s\n信号：%d dBm\n链路速率：%d Mbps",
+                    I18n.t("Wi-Fi：%s\nIP：%s\n信号：%d dBm\n链路速率：%d Mbps"),
                     ssid, ip, rssi, speed));
         } else {
             wifiView.setText("Wi-Fi：未连接\n当前网络 IP：" + ip);
@@ -235,7 +235,7 @@ public class SystemInfoActivity extends BaseActivity {
                 long dt = System.currentTimeMillis() - t0;
                 c.disconnect();
                 String result = code == 200
-                        ? String.format(Locale.getDefault(), "连接成功 · %dms\n延迟：%.0fms", dt, (float) dt)
+                        ? String.format(Locale.getDefault(), I18n.t("连接成功 · %dms\n延迟：%.0fms"), dt, (float) dt)
                         : "HTTP " + code;
                 h.post(() -> { netView.setText(result); testing = false; });
             } catch (Exception e) {
@@ -253,8 +253,8 @@ public class SystemInfoActivity extends BaseActivity {
                 long dt = System.currentTimeMillis() - t0;
                 boolean ok = addr.isReachable(3000);
                 String result = ok
-                        ? String.format(Locale.getDefault(), "可达 · %s · %dms", addr.getHostAddress(), dt)
-                        : "超时";
+                        ? String.format(Locale.getDefault(), I18n.t("可达 · %s · %dms"), addr.getHostAddress(), dt)
+                        : I18n.t("超时");
                 h.post(() -> pingView.setText(result));
             } catch (Exception e) {
                 h.post(() -> pingView.setText("失败：" + e.getMessage()));

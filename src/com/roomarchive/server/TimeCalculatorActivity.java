@@ -26,19 +26,19 @@ public class TimeCalculatorActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        P2.attach(this, "时光计算器");
+        P2.attach(this, I18n.t("时光计算器"));
         calA = Calendar.getInstance();
         calB = Calendar.getInstance();
         calA.add(Calendar.DAY_OF_YEAR, -100);
         // P2：杀进程后恢复上次两个日期，避免每次都从默认值重选。
         try {
-            long a = Long.parseLong(P2.get(this, "时光计算器", "a", "0"));
-            long b = Long.parseLong(P2.get(this, "时光计算器", "b", "0"));
+            long a = Long.parseLong(P2.get(this, I18n.t("时光计算器"), "a", "0"));
+            long b = Long.parseLong(P2.get(this, I18n.t("时光计算器"), "b", "0"));
             if (a > 0) calA.setTimeInMillis(a);
             if (b > 0) calB.setTimeInMillis(b);
         } catch (Throwable ignored) {}
         buildUi();
-        String last = P2.get(this, "时光计算器", "result", "");
+        String last = P2.get(this, I18n.t("时光计算器"), "result", "");
         if (!last.isEmpty()) result.setText(last);
     }
 
@@ -50,15 +50,15 @@ public class TimeCalculatorActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(18));
         scroll.addView(root);
 
-        TextView title = Tools.pageTitle(this, "时光计算器");
+        TextView title = Tools.pageTitle(this, I18n.t("时光计算器"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
         root.addView(spacer(16));
 
-        root.addView(label("日期一（如：恋爱开始 / 出生日期）"));
+        root.addView(label(I18n.t("日期一（如：恋爱开始 / 出生日期）")));
         showA = dateBox();
         root.addView(showA);
-        Button btnA = smallButton("选择日期一", Tools.accentColor(this));
+        Button btnA = smallButton(I18n.t("选择日期一"), Tools.accentColor(this));
         root.addView(btnA);
         btnA.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -69,10 +69,10 @@ public class TimeCalculatorActivity extends BaseActivity {
 
         root.addView(spacer(12));
 
-        root.addView(label("日期二（如：今天）"));
+        root.addView(label(I18n.t("日期二（如：今天）")));
         showB = dateBox();
         root.addView(showB);
-        Button btnB = smallButton("选择日期二", Tools.accentColor(this));
+        Button btnB = smallButton(I18n.t("选择日期二"), Tools.accentColor(this));
         root.addView(btnB);
         btnB.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -107,12 +107,12 @@ public class TimeCalculatorActivity extends BaseActivity {
         result.setBackground(rb);
         root.addView(result);
 
-        Button share = smallButton("分享结果", Tools.accentColor(this));
+        Button share = smallButton(I18n.t("分享结果"), Tools.accentColor(this));
         LinearLayout.LayoutParams shareLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
         shareLp.topMargin = dp(10);
         root.addView(share, shareLp);
-        share.setOnClickListener(v -> P2.shareText(this, "时光计算器", result.getText().toString()));
+        share.setOnClickListener(v -> P2.shareText(this, I18n.t("时光计算器"), result.getText().toString()));
 
         refreshText();
         root.setBackground(Tools.bgWithGlow(this));
@@ -142,12 +142,12 @@ public class TimeCalculatorActivity extends BaseActivity {
         long months = days / 30;
 
         StringBuilder sb = new StringBuilder();
-        sb.append("两日期相差：\n");
-        sb.append("· ").append(days).append(" 天\n");
-        sb.append("· ").append(years).append(" 年 ").append(remainDays).append(" 天\n");
-        sb.append("· 约 ").append(months).append(" 个月\n");
-        sb.append("· 约 ").append(days * 24L).append(" 小时\n");
-        sb.append("· 约 ").append(days * 24L * 60L).append(" 分钟\n");
+        sb.append(I18n.t("两日期相差：\n"));
+        sb.append("· ").append(days).append(I18n.t(" 天\n"));
+        sb.append("· ").append(years).append(I18n.t(" 年 ")).append(remainDays).append(I18n.t(" 天\n"));
+        sb.append(I18n.t("· 约 ")).append(months).append(I18n.t(" 个月\n"));
+        sb.append(I18n.t("· 约 ")).append(days * 24L).append(I18n.t(" 小时\n"));
+        sb.append(I18n.t("· 约 ")).append(days * 24L * 60L).append(I18n.t(" 分钟\n"));
         if (days > 0 && days <= 20000) {
             Calendar w = Calendar.getInstance();
             w.setTimeInMillis(Math.min(msA, msB));
@@ -160,28 +160,28 @@ public class TimeCalculatorActivity extends BaseActivity {
                 else work++;
                 w.add(Calendar.DAY_OF_YEAR, 1);
             }
-            sb.append("\n· 其中工作日约 ").append(work).append(" 天，周末 ").append(weekend).append(" 天");
-            sb.append("\n  （按周一至周五统计，未扣除法定节假日）");
+            sb.append(I18n.t("\n· 其中工作日约 ")).append(work).append(I18n.t(" 天，周末 ")).append(weekend).append(I18n.t(" 天"));
+            sb.append(I18n.t("\n  （按周一至周五统计，未扣除法定节假日）"));
         }
         if (days > 0) {
             Calendar now = Calendar.getInstance();
             long toNow = now.getTimeInMillis() - msA;
             if (toNow >= 0) {
-                sb.append("\n日期一距今已过 ").append(toNow / (24L * 3600 * 1000)).append(" 天");
+                sb.append(I18n.t("\n日期一距今已过 ")).append(toNow / (24L * 3600 * 1000)).append(I18n.t(" 天"));
             }
         }
         result.setText(sb.toString());
         result.setContentDescription(sb.toString());
-        P2.put(this, "时光计算器", "result", sb.toString());
+        P2.put(this, I18n.t("时光计算器"), "result", sb.toString());
     }
 
     private void refreshText() {
         showA.setText(fmt.format(calA.getTime()));
         showB.setText(fmt.format(calB.getTime()));
-        showA.setContentDescription("日期一 " + showA.getText());
-        showB.setContentDescription("日期二 " + showB.getText());
-        P2.put(this, "时光计算器", "a", String.valueOf(calA.getTimeInMillis()));
-        P2.put(this, "时光计算器", "b", String.valueOf(calB.getTimeInMillis()));
+        showA.setContentDescription(I18n.t("日期一 ") + showA.getText());
+        showB.setContentDescription(I18n.t("日期二 ") + showB.getText());
+        P2.put(this, I18n.t("时光计算器"), "a", String.valueOf(calA.getTimeInMillis()));
+        P2.put(this, I18n.t("时光计算器"), "b", String.valueOf(calB.getTimeInMillis()));
     }
 
     private TextView label(String s) {

@@ -86,7 +86,7 @@ public class AccountLoginActivity extends BaseActivity {
         back.setOnClickListener(v -> finish());
         bar.addView(back);
         TextView title = new TextView(this);
-        title.setText(platformName() + " 登录");
+        title.setText(platformName() + I18n.t(" 登录"));
         title.setTextSize(15);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -138,10 +138,10 @@ public class AccountLoginActivity extends BaseActivity {
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.HORIZONTAL);
         bottom.setPadding(dp(14), dp(8), dp(14), dp(16));
-        Button refresh = pillButton("刷新", false);
+        Button refresh = pillButton(I18n.t("刷新"), false);
         refresh.setOnClickListener(v -> web.reload());
         bottom.addView(refresh, new LinearLayout.LayoutParams(0, dp(44), 0.35f));
-        saveBtn = pillButton("我已登录，保存账号", true);
+        saveBtn = pillButton(I18n.t("我已登录，保存账号"), true);
         saveBtn.setOnClickListener(v -> save());
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, dp(44), 1f);
         sp.setMarginStart(dp(8));
@@ -164,7 +164,7 @@ public class AccountLoginActivity extends BaseActivity {
         if ("ilanzou".equals(platform)) return "蓝奏优享";
         if ("feijipan".equals(platform)) return "小飞机网盘";
         if ("ctfile".equals(platform)) return "城通网盘";
-        return "夸克";
+        return I18n.t("夸克");
     }
 
     private String loginUrl() {
@@ -221,19 +221,19 @@ public class AccountLoginActivity extends BaseActivity {
     private void complete(String token) {
         String cookie = cookie();
         if (cookie.length() == 0 && token.length() == 0) {
-            fail("没有读到登录状态，请先在页面里完成登录");
+            fail(I18n.t("没有读到登录状态，请先在页面里完成登录"));
             return;
         }
         if ("quark".equals(platform) && !cookie.contains("__pus=") && !cookie.contains("__puus=")) {
-            fail("Cookie 里没有登录令牌，请确认页面显示已登录");
+            fail(I18n.t("Cookie 里没有登录令牌，请确认页面显示已登录"));
             return;
         }
         if ("uc".equals(platform) && cookie.length() < 10) {
-            fail("没有读到 UC 登录 Cookie，请确认页面显示已登录");
+            fail(I18n.t("没有读到 UC 登录 Cookie，请确认页面显示已登录"));
             return;
         }
         if ("pan123".equals(platform) && token.length() == 0) {
-            fail("没有读到 123 登录 token，请重新登录后再保存");
+            fail(I18n.t("没有读到 123 登录 token，请重新登录后再保存"));
             return;
         }
         if ("baidu".equals(platform) && !cookie.contains("BDUSS=")) {
@@ -241,50 +241,50 @@ public class AccountLoginActivity extends BaseActivity {
             return;
         }
         if ("pan115".equals(platform) && cookie.length() < 10) {
-            fail("没有读到 115 登录 Cookie，请确认页面显示已登录");
+            fail(I18n.t("没有读到 115 登录 Cookie，请确认页面显示已登录"));
             return;
         }
         if ("xunlei".equals(platform) && token.length() == 0) {
-            fail("没有读到迅雷 access token，请在网页里退出后重新登录");
+            fail(I18n.t("没有读到迅雷 access token，请在网页里退出后重新登录"));
             return;
         }
         if ("guangya".equals(platform) && token.length() == 0) {
-            fail("没有读到光鸭 access token，请在网页里退出后重新登录");
+            fail(I18n.t("没有读到光鸭 access token，请在网页里退出后重新登录"));
             return;
         }
         if ("c139".equals(platform) && cookie.length() < 10 && token.length() == 0) {
-            fail("没有读到 139 登录会话，请确认页面显示已登录");
+            fail(I18n.t("没有读到 139 登录会话，请确认页面显示已登录"));
             return;
         }
         if ("lanzou".equals(platform) && cookie.length() < 10) {
-            fail("没有读到蓝奏云登录 Cookie，请确认页面显示已登录");
+            fail(I18n.t("没有读到蓝奏云登录 Cookie，请确认页面显示已登录"));
             return;
         }
         if ("ilanzou".equals(platform) && cookie.length() < 10) {
-            fail("没有读到蓝奏优享登录 Cookie，请确认页面显示已登录");
+            fail(I18n.t("没有读到蓝奏优享登录 Cookie，请确认页面显示已登录"));
             return;
         }
         if ("feijipan".equals(platform) && cookie.length() < 10 && token.length() == 0) {
-            fail("没有读到小飞机登录会话，请确认页面显示已登录");
+            fail(I18n.t("没有读到小飞机登录会话，请确认页面显示已登录"));
             return;
         }
         if ("ctfile".equals(platform) && cookie.length() < 10) {
-            fail("没有读到城通登录 Cookie，请确认页面显示已登录");
+            fail(I18n.t("没有读到城通登录 Cookie，请确认页面显示已登录"));
             return;
         }
         new Thread(() -> {
             String nick = nickname(cookie, token);
             final boolean ok = AccountStore.get(this).save(platform,
-                    nick == null || nick.length() == 0 ? platformName() + "账号" : nick,
+                    nick == null || nick.length() == 0 ? platformName() + I18n.t("账号") : nick,
                     cookie, token, true) != null;
             runOnUiThread(() -> {
                 saving = false;
                 if (ok) {
-                    Toast.makeText(this, "账号已加密保存", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, I18n.t("账号已加密保存"), Toast.LENGTH_SHORT).show();
                     setResult(RESULT_OK);
                     finish();
                 } else {
-                    fail("保存失败：系统 Keystore 不可用");
+                    fail(I18n.t("保存失败：系统 Keystore 不可用"));
                 }
             });
         }, "ik-account-save").start();
