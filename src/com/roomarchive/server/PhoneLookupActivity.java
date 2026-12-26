@@ -21,7 +21,7 @@ public class PhoneLookupActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle s) {
         super.onCreate(s);
-        P2.attach(this, "手机归属地");
+        P2.attach(this, I18n.t("手机归属地"));
         Tools.applyStatusBar(this);
         if (!PluginGate.ensure(this, "phonelookup")) return;
 
@@ -32,7 +32,7 @@ public class PhoneLookupActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(16), dp(20), dp(16), dp(28));
-        root.addView(Tools.pageTitle(this, "手机归属地"));
+        root.addView(Tools.pageTitle(this, I18n.t("手机归属地")));
 
         TextView sub = new TextView(this);
         sub.setText("离线号段库 · 无需联网，输入即可查");
@@ -93,10 +93,10 @@ public class PhoneLookupActivity extends BaseActivity {
         root.addView(share, shp);
         share.setOnClickListener(v -> {
             if (lastResult.isEmpty()) {
-                tip("先查一个号码");
+                tip(I18n.t("先查一个号码"));
                 return;
             }
-            P2.shareText(this, "手机归属地", lastResult);
+            P2.shareText(this, I18n.t("手机归属地"), lastResult);
         });
 
         TextView histTitle = new TextView(this);
@@ -110,7 +110,7 @@ public class PhoneLookupActivity extends BaseActivity {
         historyView.setTextColor(Tools.textColor(this));
         historyView.setLineSpacing(dp(3), 1f);
         historyView.setOnLongClickListener(v -> {
-            P2.copy(this, "归属地查询历史", historyView.getText().toString());
+            P2.copy(this, I18n.t("归属地查询历史"), historyView.getText().toString());
             return true;
         });
         root.addView(historyView);
@@ -138,11 +138,11 @@ public class PhoneLookupActivity extends BaseActivity {
         String phone = raw.replaceAll("[^0-9]", "");
         if (phone.length() == 13 && phone.startsWith("86")) phone = phone.substring(2);
         if (phone.length() == 0) {
-            tip("请输入手机号");
+            tip(I18n.t("请输入手机号"));
             return;
         }
         if (phone.length() != 11) {
-            tip("手机号应为 11 位，当前 " + phone.length() + " 位");
+            tip(I18n.t("手机号应为 11 位，当前 ") + phone.length() + I18n.t(" 位"));
             return;
         }
         if (!phone.startsWith("1")) {
@@ -182,10 +182,10 @@ public class PhoneLookupActivity extends BaseActivity {
                 String line;
                 try {
                     PhoneLocator.Result r = PhoneLocator.find(this, p);
-                    line = r == null ? p + "  → 未收录"
+                    line = r == null ? p + I18n.t("  → 未收录")
                             : p + "  →  " + r.province + " " + r.city + " · " + r.carrier;
                 } catch (Throwable t) {
-                    line = p + "  → 查询失败";
+                    line = p + I18n.t("  → 查询失败");
                 }
                 sb.append(line).append("\n");
             }
@@ -201,7 +201,7 @@ public class PhoneLookupActivity extends BaseActivity {
                 tv.setPadding(dp(16), dp(16), dp(16), dp(16));
                 tv.setBackground(Tools.liquidGlassCard(this, 16));
                 tv.setOnLongClickListener(v -> {
-                    P2.copy(this, "归属地批量结果", out);
+                    P2.copy(this, I18n.t("归属地批量结果"), out);
                     return true;
                 });
                 resultBox.addView(tv);
@@ -228,7 +228,7 @@ public class PhoneLookupActivity extends BaseActivity {
         card.setBackground(Tools.liquidGlassCard(this, 18));
 
         TextView title = new TextView(this);
-        title.setText(dbLoaded ? "未查到该号段" : "号段库读取失败");
+        title.setText(dbLoaded ? I18n.t("未查到该号段") : I18n.t("号段库读取失败"));
         title.setTextSize(16);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -239,18 +239,18 @@ public class PhoneLookupActivity extends BaseActivity {
         d.setTextColor(Tools.subTextColor(this));
         d.setPadding(0, dp(8), 0, 0);
         d.setText(dbLoaded
-                ? "号码 " + phone + " 的号段可能较新，内置库未收录。可换其他号码再试。"
-                : "号段库是扩展包，去「扩展插件」下载“手机归属地库”后再查。");
+                ? I18n.t("号码 ") + phone + I18n.t(" 的号段可能较新，内置库未收录。可换其他号码再试。")
+                : I18n.t("号段库是扩展包，去「扩展插件」下载“手机归属地库”后再查。"));
         card.addView(d);
 
         resultBox.addView(card);
     }
 
     private void showResult(PhoneLocator.Result r) {
-        lastResult = "手机归属地\n号码：" + r.phone + "\n归属：" + r.province + " " + r.city
-                + "\n运营商：" + r.carrier + "\n号段：" + r.prefix + "xxxx"
-                + (r.areaCode == null || r.areaCode.isEmpty() ? "" : "\n区号：" + r.areaCode)
-                + (r.zipCode == null || r.zipCode.isEmpty() ? "" : "\n邮编：" + r.zipCode);
+        lastResult = I18n.t("手机归属地\n号码：") + r.phone + I18n.t("\n归属：") + r.province + " " + r.city
+                + I18n.t("\n运营商：") + r.carrier + I18n.t("\n号段：") + r.prefix + "xxxx"
+                + (r.areaCode == null || r.areaCode.isEmpty() ? "" : I18n.t("\n区号：") + r.areaCode)
+                + (r.zipCode == null || r.zipCode.isEmpty() ? "" : I18n.t("\n邮编：") + r.zipCode);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(20), dp(18), dp(20), dp(18));
@@ -270,13 +270,13 @@ public class PhoneLookupActivity extends BaseActivity {
         carrier.setPadding(0, dp(6), 0, dp(14));
         card.addView(carrier);
 
-        addRow(card, "号码", r.phone);
-        addRow(card, "号段", r.prefix + "xxxx");
-        addRow(card, "省份", r.province);
-        addRow(card, "城市", r.city);
-        addRow(card, "运营商", r.carrier);
-        addRow(card, "区号", r.areaCode);
-        addRow(card, "邮编", r.zipCode);
+        addRow(card, I18n.t("号码"), r.phone);
+        addRow(card, I18n.t("号段"), r.prefix + "xxxx");
+        addRow(card, I18n.t("省份"), r.province);
+        addRow(card, I18n.t("城市"), r.city);
+        addRow(card, I18n.t("运营商"), r.carrier);
+        addRow(card, I18n.t("区号"), r.areaCode);
+        addRow(card, I18n.t("邮编"), r.zipCode);
 
         resultBox.addView(card);
     }
@@ -305,20 +305,20 @@ public class PhoneLookupActivity extends BaseActivity {
 
     private void addHistory(String line) {
         if (line == null || line.trim().isEmpty()) return;
-        String old = P2.get(this, "手机归属地", "history", "");
+        String old = P2.get(this, I18n.t("手机归属地"), "history", "");
         java.util.List<String> list = new java.util.ArrayList<>();
         list.add(line.trim());
         for (String s : old.split("\n")) {
             if (!s.trim().isEmpty() && !s.equals(line.trim()) && list.size() < 8) list.add(s);
         }
-        P2.put(this, "手机归属地", "history", android.text.TextUtils.join("\n", list));
+        P2.put(this, I18n.t("手机归属地"), "history", android.text.TextUtils.join("\n", list));
         renderHistory();
     }
 
     private void renderHistory() {
         if (historyView == null) return;
-        String s = P2.get(this, "手机归属地", "history", "");
-        historyView.setText(s.isEmpty() ? "暂无记录（长按可复制）" : s);
+        String s = P2.get(this, I18n.t("手机归属地"), "history", "");
+        historyView.setText(s.isEmpty() ? I18n.t("暂无记录（长按可复制）") : s);
     }
 
     private void tip(String msg) {

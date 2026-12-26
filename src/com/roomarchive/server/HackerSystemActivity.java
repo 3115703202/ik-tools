@@ -61,7 +61,7 @@ public class HackerSystemActivity extends BaseActivity {
             {I18n.t("侦察"), "scan", "trace", "whoami"},
             {I18n.t("渗透"), "exploit", "hack"},
             {I18n.t("取证"), "harvest", "decrypt"},
-            {"清理", "clean", "matrix"},
+            {I18n.t("清理"), "clean", "matrix"},
     };
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -491,16 +491,16 @@ public class HackerSystemActivity extends BaseActivity {
         et.setHintTextColor(withAlpha(fg(), 0x66));
         et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         new AlertDialog.Builder(this)
-                .setTitle("输入命令")
+                .setTitle(I18n.t("输入命令"))
                 .setView(et)
-                .setPositiveButton("执行", (d, w) -> {
+                .setPositiveButton(I18n.t("执行"), (d, w) -> {
                     String c = et.getText().toString().trim();
                     if (!c.isEmpty()) {
                         cmdInput.setText(c);
                         runCmd();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t("取消"), null)
                 .show();
         et.postDelayed(() -> {
             et.requestFocus();
@@ -612,90 +612,90 @@ public class HackerSystemActivity extends BaseActivity {
             case "chapter":
                 for (int i = 0; i < CHAPTERS.length; i++) {
                     int ch = curCh();
-                    String state = i < ch ? "已完成" : i == ch ? I18n.t("进行中") : I18n.t("未解锁");
+                    String state = i < ch ? I18n.t("已完成") : i == ch ? I18n.t("进行中") : I18n.t("未解锁");
                     appendLine(I18n.t("  第") + (i + 1) + I18n.t("章 ") + CHAPTERS[i][0] + " · " + state);
                 }
                 break;
             case "scan":
                 markTask("scan");
                 anim(new String[]{
-                        "扫描 " + fakeIp + " · 1000 个常用端口（模拟）",
-                        "  22/tcp   开放   伪造 ssh 横幅 OpenSSH_9.3",
-                        "  80/tcp   开放   返回 200 · Server: nginx",
-                        "  443/tcp  开放   自签证书 · 过期 41 天",
-                        "  3306/tcp 过滤   无响应",
-                        "  8080/tcp 开放   管理台 /admin 需口令",
-                        "扫描完成：4 开放 · 1 过滤（结果由本地脚本生成）",
+                        I18n.t("扫描 ") + fakeIp + I18n.t(" · 1000 个常用端口（模拟）"),
+                        I18n.t("  22/tcp   开放   伪造 ssh 横幅 OpenSSH_9.3"),
+                        I18n.t("  80/tcp   开放   返回 200 · Server: nginx"),
+                        I18n.t("  443/tcp  开放   自签证书 · 过期 41 天"),
+                        I18n.t("  3306/tcp 过滤   无响应"),
+                        I18n.t("  8080/tcp 开放   管理台 /admin 需口令"),
+                        I18n.t("扫描完成：4 开放 · 1 过滤（结果由本地脚本生成）"),
                 }, 320);
                 break;
             case "trace":
                 markTask("trace");
                 anim(new String[]{
-                        "traceroute " + fakeIp + "（模拟路径）",
+                        "traceroute " + fakeIp + I18n.t("（模拟路径）"),
                         "  1  192.168.1.1      1 ms",
                         "  2  10.0.0.1         4 ms",
                         "  3  172.16.31.9      9 ms",
                         "  4  * * *",
                         "  5  " + fakeIp + "       23 ms",
-                        "路径结束：5 跳（地址均为演示数据）",
+                        I18n.t("路径结束：5 跳（地址均为演示数据）"),
                 }, 260);
                 break;
             case "exploit":
                 markTask("exploit");
                 anim(new String[]{
-                        "选择载荷 exploit/ik_demo_01 …",
-                        "检查目标指纹 … " + fakeOs,
-                        "发送探测包 … 200 OK",
-                        "利用演示漏洞 CVE-DEMO-0001（虚构编号）",
-                        "获得低权限 shell … 成功",
-                        "提权脚本运行 … uid=0（仅存在于模拟层）",
+                        I18n.t("选择载荷 exploit/ik_demo_01 …"),
+                        I18n.t("检查目标指纹 … ") + fakeOs,
+                        I18n.t("发送探测包 … 200 OK"),
+                        I18n.t("利用演示漏洞 CVE-DEMO-0001（虚构编号）"),
+                        I18n.t("获得低权限 shell … 成功"),
+                        I18n.t("提权脚本运行 … uid=0（仅存在于模拟层）"),
                 }, 340);
                 break;
             case "hack":
                 unlock("first_hack", I18n.t("首次渗透"));
                 markTask("hack");
                 anim(new String[]{
-                        "阶段 1/4 侦察 … [██░░░░░░░░] 20%",
-                        "阶段 2/4 渗透 … [█████░░░░░] 50%",
-                        "阶段 3/4 取证 … [████████░░] 80%",
-                        "阶段 4/4 清理 … [██████████] 100%",
-                        "演示完成 · 目标是虚构主机 " + codename + " · 未接触任何真实系统",
+                        I18n.t("阶段 1/4 侦察 … [██░░░░░░░░] 20%"),
+                        I18n.t("阶段 2/4 渗透 … [█████░░░░░] 50%"),
+                        I18n.t("阶段 3/4 取证 … [████████░░] 80%"),
+                        I18n.t("阶段 4/4 清理 … [██████████] 100%"),
+                        I18n.t("演示完成 · 目标是虚构主机 ") + codename + I18n.t(" · 未接触任何真实系统"),
                 }, 520);
                 break;
             case "harvest":
                 markTask("harvest");
                 anim(new String[]{
-                        "遍历虚拟文件系统 /home/demo …",
-                        "发现 3 个演示凭据文件",
-                        "  demo_token.txt   （假数据）",
-                        "  backup.cfg       （假数据）",
-                        "  notes.md         （假数据）",
-                        "打包到内存会话，不落盘、不外发",
+                        I18n.t("遍历虚拟文件系统 /home/demo …"),
+                        I18n.t("发现 3 个演示凭据文件"),
+                        I18n.t("  demo_token.txt   （假数据）"),
+                        I18n.t("  backup.cfg       （假数据）"),
+                        I18n.t("  notes.md         （假数据）"),
+                        I18n.t("打包到内存会话，不落盘、不外发"),
                 }, 320);
                 break;
             case "decrypt":
                 markTask("decrypt");
                 anim(new String[]{
-                        "读取演示密文块 4096 bytes",
-                        "密钥池匹配 … 0xE71A（虚构）",
-                        "解密 [███████░░░] 70%",
+                        I18n.t("读取演示密文块 4096 bytes"),
+                        I18n.t("密钥池匹配 … 0xE71A（虚构）"),
+                        I18n.t("解密 [███████░░░] 70%"),
                         I18n.t("明文预览：'this is a demo payload, nothing real here'"),
                 }, 360);
                 break;
             case "clean":
                 markTask("clean");
                 anim(new String[]{
-                        "清除会话缓存 …",
-                        "重写伪造时间线 …",
-                        "撤销演示令牌 …",
-                        "痕迹清理完成（仅清理本地内存与日志）",
+                        I18n.t("清除会话缓存 …"),
+                        I18n.t("重写伪造时间线 …"),
+                        I18n.t("撤销演示令牌 …"),
+                        I18n.t("痕迹清理完成（仅清理本地内存与日志）"),
                 }, 300);
                 break;
             case "recon":
                 anim(new String[]{
-                        "被动侦察 " + codename + " · 不发送任何真实请求",
-                        "  whois  " + codename.toLowerCase(Locale.US) + ".demo · 注册商 DEMO REGISTRY",
-                        "  DNS    " + fakeIp + " · A 记录 1 条 · CNAME 0 条",
+                        I18n.t("被动侦察 ") + codename + I18n.t(" · 不发送任何真实请求"),
+                        "  whois  " + codename.toLowerCase(Locale.US) + I18n.t(".demo · 注册商 DEMO REGISTRY"),
+                        "  DNS    " + fakeIp + I18n.t(" · A 记录 1 条 · CNAME 0 条"),
                         I18n.t("  指纹   nginx/1.24 · PHP/8.1 · OpenSSH_9.3（假）"),
                         I18n.t("  证书   CN=demo.local · 自签 · 剩余 41 天"),
                         I18n.t("  邮箱   ops@demo.local（虚构）"),
@@ -705,21 +705,21 @@ public class HackerSystemActivity extends BaseActivity {
             case "portmap":
                 markTask("scan");
                 anim(new String[]{
-                        "端口测绘 " + fakeIp + " · 模拟扫描",
-                        "  21/tcp   ftp      vsftpd 3.0.3（假）",
-                        "  22/tcp   ssh      OpenSSH_9.3（假）",
-                        "  80/tcp   http     nginx 1.24（假）",
-                        "  443/tcp  https    nginx 1.24 · 自签证书",
-                        "  3306/tcp mysql    过滤 · 无响应",
-                        "  6379/tcp redis    开放 · 未授权（剧本）",
-                        "  8080/tcp http-alt 管理台 /admin（剧本）",
-                        "测绘完成：6 开放 · 2 过滤 · 未连接真实主机",
+                        I18n.t("端口测绘 ") + fakeIp + I18n.t(" · 模拟扫描"),
+                        I18n.t("  21/tcp   ftp      vsftpd 3.0.3（假）"),
+                        I18n.t("  22/tcp   ssh      OpenSSH_9.3（假）"),
+                        I18n.t("  80/tcp   http     nginx 1.24（假）"),
+                        I18n.t("  443/tcp  https    nginx 1.24 · 自签证书"),
+                        I18n.t("  3306/tcp mysql    过滤 · 无响应"),
+                        I18n.t("  6379/tcp redis    开放 · 未授权（剧本）"),
+                        I18n.t("  8080/tcp http-alt 管理台 /admin（剧本）"),
+                        I18n.t("测绘完成：6 开放 · 2 过滤 · 未连接真实主机"),
                 }, 310);
                 break;
             case "sniff":
                 markTask("trace");
                 anim(new String[]{
-                        "抓包演示 · 只展示伪造报文，不监听真实网卡",
+                        I18n.t("抓包演示 · 只展示伪造报文，不监听真实网卡"),
                         "  10.0.0.5:53122 → 10.0.0.8:22   SSHv2  banner",
                         "  10.0.0.5:53122 → 10.0.0.8:22   KEX_ECDH_REPLY",
                         "  10.0.0.8:22   → 10.0.0.5:53122  SSH2_MSG_USERAUTH_REQUEST",
@@ -731,103 +731,103 @@ public class HackerSystemActivity extends BaseActivity {
             case "inject":
                 markTask("exploit");
                 anim(new String[]{
-                        "进程注入演示 · 目标为本机虚构进程 demo-lab",
-                        "  PID 1201 · 架构 aarch64 · 权限 root（剧本）",
-                        "  分配远程内存 0x7f00d000 … 成功",
-                        "  写入演示载荷 4096 bytes … 成功",
-                        "  创建远程线程 … 返回 0",
-                        "  回连 10.0.0.5:4444（模拟地址）",
-                        "注入完成：仅动画与假回显，未操作真实进程",
+                        I18n.t("进程注入演示 · 目标为本机虚构进程 demo-lab"),
+                        I18n.t("  PID 1201 · 架构 aarch64 · 权限 root（剧本）"),
+                        I18n.t("  分配远程内存 0x7f00d000 … 成功"),
+                        I18n.t("  写入演示载荷 4096 bytes … 成功"),
+                        I18n.t("  创建远程线程 … 返回 0"),
+                        I18n.t("  回连 10.0.0.5:4444（模拟地址）"),
+                        I18n.t("注入完成：仅动画与假回显，未操作真实进程"),
                 }, 340);
                 break;
             case "vault":
                 markTask("harvest");
                 anim(new String[]{
-                        "凭据库 /opt/lab/vault（本地虚构数据）",
-                        "  svc_backup  : ********（假）",
-                        "  deploy_user : ********（假）",
-                        "  api_token   : demo_9f2c…（假）",
-                        "  ssh_key     : id_demo（假指纹）",
-                        "共 4 条 · 全部为占位数据，未读取系统钥匙串",
+                        I18n.t("凭据库 /opt/lab/vault（本地虚构数据）"),
+                        I18n.t("  svc_backup  : ********（假）"),
+                        I18n.t("  deploy_user : ********（假）"),
+                        I18n.t("  api_token   : demo_9f2c…（假）"),
+                        I18n.t("  ssh_key     : id_demo（假指纹）"),
+                        I18n.t("共 4 条 · 全部为占位数据，未读取系统钥匙串"),
                 }, 300);
                 break;
             case "crack":
                 markTask("decrypt");
                 anim(new String[]{
-                        "哈希爆破演示 · 字典 /opt/lab/demo-wordlist.txt",
-                        "  加载假哈希 2 条 · 算法 SHA-256（演示）",
-                        "  字典 4 条 · 规则 0 条",
-                        "  尝试 [██░░░░░░░░] 25%",
-                        "  尝试 [██████░░░░] 60%",
-                        "  命中 demo123 → 假哈希 1",
-                        "  命中 root123 → 假哈希 2",
-                        "完成：2/2（假哈希、假字典，未读取真实密码）",
+                        I18n.t("哈希爆破演示 · 字典 /opt/lab/demo-wordlist.txt"),
+                        I18n.t("  加载假哈希 2 条 · 算法 SHA-256（演示）"),
+                        I18n.t("  字典 4 条 · 规则 0 条"),
+                        I18n.t("  尝试 [██░░░░░░░░] 25%"),
+                        I18n.t("  尝试 [██████░░░░] 60%"),
+                        I18n.t("  命中 demo123 → 假哈希 1"),
+                        I18n.t("  命中 root123 → 假哈希 2"),
+                        I18n.t("完成：2/2（假哈希、假字典，未读取真实密码）"),
                 }, 330);
                 break;
             case "ghost":
                 anim(new String[]{
-                        "身份伪装演示 · 仅修改显示层",
-                        "  主机名  " + codename.toLowerCase(Locale.US) + "-ghost",
-                        "  MAC     02:00:00:00:00:01（本地管理地址）",
-                        "  用户名  svc_guest",
-                        "  时区    UTC",
-                        "提示：不会修改手机真实网络身份或系统设置",
+                        I18n.t("身份伪装演示 · 仅修改显示层"),
+                        I18n.t("  主机名  ") + codename.toLowerCase(Locale.US) + "-ghost",
+                        I18n.t("  MAC     02:00:00:00:00:01（本地管理地址）"),
+                        I18n.t("  用户名  svc_guest"),
+                        I18n.t("  时区    UTC"),
+                        I18n.t("提示：不会修改手机真实网络身份或系统设置"),
                 }, 290);
                 break;
             case "traceback":
                 markTask("clean");
                 anim(new String[]{
-                        "反溯源演示 · 构造一条假攻击链",
-                        "  入口  10.0.0.9:443  → 反向代理",
-                        "  跳板  172.16.31.9   → 假 VPN 出口",
-                        "  落地  10.0.0.5      → 演示网关",
-                        "  归属  DEMO-ASN-0001（虚构）",
-                        "  结论  攻击源为本地剧本，不对应真实 IP",
+                        I18n.t("反溯源演示 · 构造一条假攻击链"),
+                        I18n.t("  入口  10.0.0.9:443  → 反向代理"),
+                        I18n.t("  跳板  172.16.31.9   → 假 VPN 出口"),
+                        I18n.t("  落地  10.0.0.5      → 演示网关"),
+                        I18n.t("  归属  DEMO-ASN-0001（虚构）"),
+                        I18n.t("  结论  攻击源为本地剧本，不对应真实 IP"),
                 }, 300);
                 break;
             case "report":
                 anim(new String[]{
-                        "演练报告 · 本地生成",
-                        "  目标    " + codename + " / " + fakeIp,
-                        "  系统    " + fakeOs,
-                        "  章节    " + (curCh() + 1) + "/4 · " + CHAPTERS[curCh()][0],
-                        "  已完成  " + doneCount(curCh()) + "/" + (CHAPTERS[curCh()].length - 1),
-                        "  结论    演示环境，未接触真实设备、账号或网络",
-                        "  导出    输入 export 可保存本次终端日志",
+                        I18n.t("演练报告 · 本地生成"),
+                        I18n.t("  目标    ") + codename + " / " + fakeIp,
+                        I18n.t("  系统    ") + fakeOs,
+                        I18n.t("  章节    ") + (curCh() + 1) + "/4 · " + CHAPTERS[curCh()][0],
+                        I18n.t("  已完成  ") + doneCount(curCh()) + "/" + (CHAPTERS[curCh()].length - 1),
+                        I18n.t("  结论    演示环境，未接触真实设备、账号或网络"),
+                        I18n.t("  导出    输入 export 可保存本次终端日志"),
                 }, 320);
                 break;
             case "lab":
                 anim(new String[]{
-                        "演示靶场清单 /opt/lab/targets.json（虚构）",
+                        I18n.t("演示靶场清单 /opt/lab/targets.json（虚构）"),
                         "  HQ-DEMO     10.0.0.5   gateway",
                         "  VAULT-DEMO  10.0.0.8   storage",
                         "  EDGE-DEMO   10.0.0.9   proxy",
                         "  LAB-DEMO    10.0.0.12  ci-runner",
                         "  HONEY-DEMO  10.0.0.77  honeypot",
-                        "提示：这些地址不会响应任何真实请求",
+                        I18n.t("提示：这些地址不会响应任何真实请求"),
                 }, 300);
                 break;
             case "wipe":
                 markTask("clean");
                 anim(new String[]{
-                        "清理演练环境 · 只清内存与本地日志",
-                        "  清除会话变量 12 个",
-                        "  重置假文件系统 3 个目录",
-                        "  覆盖演示令牌 4 条",
-                        "  刷新时间线 … 完成",
-                        "清理完成：未删除手机真实文件，未改系统设置",
+                        I18n.t("清理演练环境 · 只清内存与本地日志"),
+                        I18n.t("  清除会话变量 12 个"),
+                        I18n.t("  重置假文件系统 3 个目录"),
+                        I18n.t("  覆盖演示令牌 4 条"),
+                        I18n.t("  刷新时间线 … 完成"),
+                        I18n.t("清理完成：未删除手机真实文件，未改系统设置"),
                 }, 280);
                 break;
             case "proxy":
                 markTask("trace");
                 anim(new String[]{
-                        "代理链演示 · 不建立真实连接",
-                        "  local  →  127.0.0.1:1080   （假）",
-                        "  hop1   →  10.0.0.9:8080    （假）",
-                        "  hop2   →  172.16.31.9:3128 （假）",
-                        "  exit   →  10.0.0.5:443     （假）",
-                        "  延迟   12 ms / 23 ms / 41 ms（生成值）",
-                        "代理链就绪：仅展示跳点，不转发任何流量",
+                        I18n.t("代理链演示 · 不建立真实连接"),
+                        I18n.t("  local  →  127.0.0.1:1080   （假）"),
+                        I18n.t("  hop1   →  10.0.0.9:8080    （假）"),
+                        I18n.t("  hop2   →  172.16.31.9:3128 （假）"),
+                        I18n.t("  exit   →  10.0.0.5:443     （假）"),
+                        I18n.t("  延迟   12 ms / 23 ms / 41 ms（生成值）"),
+                        I18n.t("代理链就绪：仅展示跳点，不转发任何流量"),
                 }, 300);
                 break;
             case "matrix":
@@ -845,7 +845,7 @@ public class HackerSystemActivity extends BaseActivity {
                             toast(I18n.t("代码雨密度 ") + d);
                         } catch (Throwable t) { appendLine(I18n.t("用法：rain on | off | 0.2-1.2")); }
                     }
-                } else appendLine(I18n.t("代码雨：") + (sp.getBoolean("rain", true) ? "开" : "关")
+                } else appendLine(I18n.t("代码雨：") + (sp.getBoolean("rain", true) ? I18n.t("开") : I18n.t("关"))
                         + I18n.t(" · 密度 ") + sp.getFloat("rain_density", 0.55f));
                 break;
             case "theme":
@@ -1050,28 +1050,28 @@ public class HackerSystemActivity extends BaseActivity {
 
     private void exportLog() {
         try {
-            File dir = new File(FileStore.outDir(this), "黑客系统");
+            File dir = new File(FileStore.outDir(this), I18n.t("黑客系统"));
             dir.mkdirs();
             File f = new File(dir, "session_" + sessionId + ".txt");
             try (FileOutputStream fos = new FileOutputStream(f)) {
             fos.write(historyLog.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
-            appendLine("已导出：" + f.getAbsolutePath());
+            appendLine(I18n.t("已导出：") + f.getAbsolutePath());
             toast(I18n.t("日志已导出"));
         } catch (Throwable t) {
-            appendLine("导出失败：" + t);
+            appendLine(I18n.t("导出失败：") + t);
         }
     }
 
     private void explain() {
         try {
             new AlertDialog.Builder(this)
-                    .setTitle("这是纯模拟终端")
+                    .setTitle(I18n.t("这是纯模拟终端"))
                     .setMessage(I18n.t("· 不联网、不读取你的真实设备信息\n")
                             + I18n.t("· 不扫描任何真实地址、不调用 Shizuku 或 root\n")
                             + I18n.t("· 目标、IP、日志时间线全部本地随机生成\n")
                             + I18n.t("· 所有“入侵”输出都是预设剧本，用于整蛊和演示"))
-                    .setPositiveButton("知道了", (d, w) -> sp.edit().putBoolean("explained", true).apply())
+                    .setPositiveButton(I18n.t("知道了"), (d, w) -> sp.edit().putBoolean("explained", true).apply())
                     .show();
         } catch (Throwable ignored) {}
     }
