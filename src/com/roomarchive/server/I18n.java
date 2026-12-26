@@ -225,6 +225,18 @@ public final class I18n {
         return out;
     }
 
+    /** 带参数的句子：先按中文模板查英文模板，再格式化，参数顺序不变。 */
+    public static String tf(Context c, String zhTpl, Object... args) {
+        if (zhTpl == null) return null;
+        String tpl = isEn(c) ? t(c, zhTpl) : zhTpl;
+        if (args == null || args.length == 0) return tpl;
+        try {
+            return String.format(tpl, args);
+        } catch (Throwable t) {
+            return zhTpl;
+        }
+    }
+
     /** Compose / 数据层用的入口：拿不到 Context 时退回全局 App。 */
     public static String tr(Context c, String zh) {
         if (c == null) c = App.get();

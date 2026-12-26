@@ -14,6 +14,8 @@ import android.widget.TextView;
  */
 public class SandboxProxyActivity extends Activity {
 
+    private String t(String zh) { return I18n.tr(this, zh); }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -24,14 +26,14 @@ public class SandboxProxyActivity extends Activity {
         box.setBackgroundColor(0xFF0B0E14);
 
         TextView tv = new TextView(this);
-        tv.setText("沙箱没接上目标页面。\n回到虚拟机列表重新点一次；还不行就是这个 APK 不支持。");
+        tv.setText(t("沙箱没接上目标页面。\n回到虚拟机列表重新点一次；还不行就是这个 APK 不支持。"));
         tv.setGravity(Gravity.CENTER);
         tv.setTextSize(14);
         tv.setTextColor(0xFFE6EAF2);
         box.addView(tv);
 
         TextView back = new TextView(this);
-        back.setText("返回列表");
+        back.setText(t("返回列表"));
         back.setTextSize(13);
         back.setGravity(Gravity.CENTER);
         back.setTextColor(0xFF66D9FF);
