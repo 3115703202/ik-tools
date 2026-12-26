@@ -74,7 +74,11 @@ public class DownloadActivity extends BaseActivity {
     }
 
     private static final int[] TASK_OPTS = {1, 2, 3, 4, 6};
-    private static final String[] TASK_NAMES = {I18n.t("1 个"), I18n.t("2 个"), I18n.t("3 个"), I18n.t("4 个"), I18n.t("6 个")};
+    private static final String[] TASK_NAMES_ZH = {"1 个", "2 个", "3 个", "4 个", "6 个"};
+
+    private static String taskName(int idx) {
+        return idx >= 0 && idx < TASK_NAMES_ZH.length ? I18n.t(TASK_NAMES_ZH[idx]) : "";
+    }
     private TextView tasksChip;
 
     /** 下载中心是不是正在屏幕上：在的话就不弹结果通知 */
@@ -104,7 +108,7 @@ public class DownloadActivity extends BaseActivity {
         listRoot.setOrientation(LinearLayout.VERTICAL);
         listRoot.setPadding(dp(16), dp(20), dp(16), dp(24));
         listRoot.setBackground(Tools.bgWithGlow(this));
-        listRoot.addView(Tools.pageTitle(this, "下载与插件"));
+        listRoot.addView(Tools.pageTitle(this, I18n.t("下载与插件")));
 
         TextView hint = new TextView(this);
         hint.setText("队列下载 · 断点续传 · 后台不中断 · 扩展插件也在这一页");
@@ -120,7 +124,7 @@ public class DownloadActivity extends BaseActivity {
         diag.setPadding(0, dp(2), 0, dp(8));
         diag.setOnClickListener(v -> {
             try { startActivity(new Intent(this, DownloadDiagActivity.class)); }
-            catch (Throwable t) { Toast.makeText(this, "打不开诊断：" + t.getMessage(), Toast.LENGTH_SHORT).show(); }
+            catch (Throwable t) { Toast.makeText(this, I18n.t("打不开诊断：") + t.getMessage(), Toast.LENGTH_SHORT).show(); }
         });
         listRoot.addView(diag);
 
@@ -136,7 +140,7 @@ public class DownloadActivity extends BaseActivity {
         limitChip.setTextColor(Tools.accentColor(this));
         limitChip.setPadding(0, 0, 0, dp(10));
         final int[] opts = {0, 512, 1024, 3072, 5120};
-        final String[] names = {"不限速", "512 KB/s", "1 MB/s", "3 MB/s", "5 MB/s"};
+        final String[] names = {I18n.t("不限速"), "512 KB/s", "1 MB/s", "3 MB/s", "5 MB/s"};
         final int[] cur = new int[]{0};
         for (int i = 0; i < opts.length; i++) {
             if (opts[i] == DownloadCenter.limitKbps) cur[0] = i;
@@ -160,7 +164,7 @@ public class DownloadActivity extends BaseActivity {
         final Runnable paintTasks = () -> {
             int idx = 0;
             for (int i = 0; i < taskOpts.length; i++) if (taskOpts[i] == taskCur[0]) idx = i;
-            String extra = PanDownloader.waitingCount() > 0 ? I18n.t(" · 排队 ") + PanDownloader.waitingCount() + " 个" : "";
+            String extra = PanDownloader.waitingCount() > 0 ? I18n.t(" · 排队 ") + PanDownloader.waitingCount() + I18n.t(" 个") : "";
             tasksChip.setText(I18n.t("同时下载：") + taskNames[idx] + extra + I18n.t("（点一下切换，多的排队）"));
         };
         paintTasks.run();
@@ -182,18 +186,18 @@ public class DownloadActivity extends BaseActivity {
         final String[] kernel = {DownloadKernel.get(this)};
         kernelChip.setText("下载内核：" + DownloadKernel.label(kernel[0]) + I18n.t("（点一下切换，仅影响新任务）"));
         kernelChip.setOnClickListener(v -> {
-            final String[] labels = {"IK 分片（推荐）", "兼容单线程"};
+            final String[] labels = {I18n.t("IK 分片（推荐）"), I18n.t("兼容单线程")};
             final String[] values = {DownloadKernel.IK, DownloadKernel.COMPAT};
             int checked = DownloadKernel.COMPAT.equals(kernel[0]) ? 1 : 0;
             new AlertDialog.Builder(this)
-                    .setTitle("选择下载内核")
+                    .setTitle(I18n.t("选择下载内核"))
                     .setSingleChoiceItems(labels, checked, (d, which) -> {
                         kernel[0] = values[which];
                         DownloadKernel.set(this, kernel[0]);
                         kernelChip.setText("下载内核：" + DownloadKernel.label(kernel[0]) + I18n.t("（点一下切换，仅影响新任务）"));
                         d.dismiss();
                     })
-                    .setNegativeButton("取消", null)
+                    .setNegativeButton(I18n.t("取消"), null)
                     .show();
         });
         listRoot.addView(kernelChip);
@@ -277,7 +281,7 @@ public class DownloadActivity extends BaseActivity {
         section(I18n.t("插件与更新"));
         listRoot.addView(smallAction(I18n.t("打开插件中心 · 管理全部扩展包"), () -> {
             try { startActivity(new Intent(this, PluginCenterActivity.class)); }
-            catch (Throwable t) { Toast.makeText(this, "打不开插件中心：" + t.getMessage(), Toast.LENGTH_SHORT).show(); }
+            catch (Throwable t) { Toast.makeText(this, I18n.t("打不开插件中心：") + t.getMessage(), Toast.LENGTH_SHORT).show(); }
         }));
         for (Plugin p : plugins) addPluginCard(p);
 
@@ -324,7 +328,7 @@ public class DownloadActivity extends BaseActivity {
             if (!u.startsWith("http")) { toast(I18n.t("请输入 http(s) 链接")); return; }
             String name = u.substring(u.lastIndexOf('/') + 1);
             if (name.isEmpty() || !name.contains(".")) name = "file_" + System.currentTimeMillis();
-            File dir = new File(FileStore.outDir(this), "下载");
+            File dir = new File(FileStore.outDir(this), I18n.t("下载"));
             dir.mkdirs();
             if (dir.getUsableSpace() > 0 && dir.getUsableSpace() < 50L * 1024 * 1024) {
                 P0.action(I18n.t("下载中心"), I18n.t("加入失败"), I18n.t("剩余空间不足"));
@@ -478,7 +482,7 @@ public class DownloadActivity extends BaseActivity {
         lp.topMargin = dp(8);
         btn.setLayoutParams(lp);
 
-        File dest = new File(new File(FileStore.outDir(this), "下载"), p.fileName);
+        File dest = new File(new File(FileStore.outDir(this), I18n.t("下载")), p.fileName);
         final DownloadCenter.Task[] taskRef = new DownloadCenter.Task[1];
 
         Runnable refreshBtn = () -> {
@@ -519,7 +523,7 @@ public class DownloadActivity extends BaseActivity {
                 });
                 status.setText("失败：" + friendlyError(t.error));
             } else {
-                btn.setText(t.paused ? "继续下载" : "暂停");
+                btn.setText(t.paused ? I18n.t("继续下载") : I18n.t("暂停"));
                 btn.setBackground(Tools.pillButton(this, 44, false));
                 btn.setOnClickListener(v -> {
                     DownloadCenter.pause(t);
@@ -612,7 +616,7 @@ public class DownloadActivity extends BaseActivity {
                 });
                 status.setText("失败：" + friendlyError(t.error));
             } else {
-                btn.setText(t.paused ? "继续下载" : "暂停");
+                btn.setText(t.paused ? I18n.t("继续下载") : I18n.t("暂停"));
                 btn.setBackground(Tools.pillButton(this, 44, false));
                 btn.setOnClickListener(v -> {
                     DownloadCenter.pause(t);
@@ -652,7 +656,7 @@ public class DownloadActivity extends BaseActivity {
                 int idx = 0;
                 for (int i = 0; i < TASK_OPTS.length; i++) if (TASK_OPTS[i] == DownloadTuning.getConcurrentTasks(this)) idx = i;
                 int wait = PanDownloader.waitingCount();
-                tasksChip.setText(I18n.t("同时下载：") + TASK_NAMES[idx] + (wait > 0 ? I18n.t(" · 排队 ") + wait + " 个" : "")
+                tasksChip.setText(I18n.t("同时下载：") + taskName(idx) + (wait > 0 ? I18n.t(" · 排队 ") + wait + " 个" : "")
                         + I18n.t("（点一下切换，多的排队）"));
             }
         } catch (Throwable ignored) {}
@@ -685,7 +689,7 @@ public class DownloadActivity extends BaseActivity {
         if (DownloadCenter.tasks().isEmpty()) {
             taskInfoViews.clear();
             taskLastIds.clear();
-            taskBox.addView(Skeleton.empty(this, "队列为空", I18n.t("浏览器抓到的直链、网盘解析的下载都会出现在这里")));
+            taskBox.addView(Skeleton.empty(this, I18n.t("队列为空"), I18n.t("浏览器抓到的直链、网盘解析的下载都会出现在这里")));
             return;
         }
         for (final DownloadCenter.Task t : DownloadCenter.tasks()) {
@@ -705,7 +709,7 @@ public class DownloadActivity extends BaseActivity {
             row.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
 
             TextView pause = new TextView(this);
-            pause.setText(t.finished || t.error != null ? "清" : (t.paused ? "继续" : "暂停"));
+            pause.setText(t.finished || t.error != null ? I18n.t("清") : (t.paused ? I18n.t("继续") : I18n.t("暂停")));
             pause.setTextSize(11);
             pause.setTextColor(Tools.accentColor(this));
             pause.setPadding(dp(8), dp(4), dp(8), dp(4));
@@ -872,15 +876,15 @@ public class DownloadActivity extends BaseActivity {
     }
 
     private String humanSec(long sec) {
-        if (sec < 60) return sec + " 秒";
-        if (sec < 3600) return (sec / 60) + " 分 " + (sec % 60) + " 秒";
-        return (sec / 3600) + " 小时 " + ((sec % 3600) / 60) + " 分";
+        if (sec < 60) return sec + I18n.t(" 秒");
+        if (sec < 3600) return (sec / 60) + I18n.t(" 分 ") + (sec % 60) + I18n.t(" 秒");
+        return (sec / 3600) + I18n.t(" 小时 ") + ((sec % 3600) / 60) + I18n.t(" 分");
     }
 
     private void refreshFiles() {
         if (fileBox == null) return;
         fileBox.removeAllViews();
-        final File dir = new File(FileStore.outDir(this), "下载");
+        final File dir = new File(FileStore.outDir(this), I18n.t("下载"));
         File[] files = dir.listFiles();
         if (files == null || files.length == 0) {
             TextView empty = new TextView(this);
@@ -935,7 +939,7 @@ public class DownloadActivity extends BaseActivity {
     }
 
     private void fileMenu(final File f) {
-        String[] items = {"打开", "分享", "重命名", "删除"};
+        String[] items = {I18n.t("打开"), I18n.t("分享"), I18n.t("重命名"), I18n.t("删除")};
         new AlertDialog.Builder(this).setTitle(f.getName())
                 .setItems(items, (d, w) -> {
                     switch (w) {
@@ -951,11 +955,11 @@ public class DownloadActivity extends BaseActivity {
                             break;
                         case 2: rename(f); break;
                         case 3:
-                            new AlertDialog.Builder(this).setTitle("删除 " + f.getName() + "？")
-                                    .setPositiveButton("删除", (d2, w2) -> {
+                            new AlertDialog.Builder(this).setTitle(I18n.t("删除 ") + f.getName() + "？")
+                                    .setPositiveButton(I18n.t("删除"), (d2, w2) -> {
                                         f.delete();
                                         refreshFiles();
-                                    }).setNegativeButton("取消", null).show();
+                                    }).setNegativeButton(I18n.t("取消"), null).show();
                             break;
                     }
                 }).show();
@@ -966,9 +970,9 @@ public class DownloadActivity extends BaseActivity {
         et.setText(f.getName());
         et.setSelection(et.getText().length());
         et.setTextColor(Tools.textColor(this));
-        new AlertDialog.Builder(this).setTitle("重命名")
+        new AlertDialog.Builder(this).setTitle(I18n.t("重命名"))
                 .setView(et)
-                .setPositiveButton("确定", (d, w) -> {
+                .setPositiveButton(I18n.t("确定"), (d, w) -> {
                     String n = et.getText().toString().trim();
                     if (n.isEmpty() || n.contains("/")) { toast(I18n.t("名称不合法")); return; }
                     File t = new File(f.getParentFile(), n);
@@ -976,7 +980,7 @@ public class DownloadActivity extends BaseActivity {
                     if (f.renameTo(t)) refreshFiles();
                     else toast(I18n.t("重命名失败"));
                 })
-                .setNegativeButton("取消", null).show();
+                .setNegativeButton(I18n.t("取消"), null).show();
     }
 
     private void refreshHistory() {
@@ -1027,9 +1031,9 @@ public class DownloadActivity extends BaseActivity {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
             if (f.getName().endsWith(".apk")) {
-                new AlertDialog.Builder(this).setTitle("安装提示")
+                new AlertDialog.Builder(this).setTitle(I18n.t("安装提示"))
                         .setMessage(I18n.t("如果系统提示“未知来源”，允许 IK工具箱 安装应用即可。"))
-                        .setPositiveButton("知道了", null).show();
+                        .setPositiveButton(I18n.t("知道了"), null).show();
             }
         } catch (Exception e) {
             toast(I18n.t("无法打开：") + e.getMessage());

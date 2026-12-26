@@ -54,7 +54,7 @@ public class MyFilesActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(18));
         scroll.addView(root);
 
-        TextView title = Tools.pageTitle(this, "我的文件");
+        TextView title = Tools.pageTitle(this, I18n.t("我的文件"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
@@ -119,14 +119,14 @@ public class MyFilesActivity extends BaseActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         alp.topMargin = dp(12);
         root.addView(actionBar, alp);
-        actionBar.addView(action("全选", v -> {
+        actionBar.addView(action(I18n.t("全选"), v -> {
             selected.clear();
             for (File f : currentFiles()) selected.add(f.getAbsolutePath());
             refreshRows();
         }));
-        actionBar.addView(action("重命名", v -> batchRename()));
-        actionBar.addView(action("删除", v -> batchDelete()));
-        actionBar.addView(action("取消", v -> toggleSelectMode()));
+        actionBar.addView(action(I18n.t("重命名"), v -> batchRename()));
+        actionBar.addView(action(I18n.t("删除"), v -> batchDelete()));
+        actionBar.addView(action(I18n.t("取消"), v -> toggleSelectMode()));
 
         setContentView(scroll);
     }
@@ -153,7 +153,7 @@ public class MyFilesActivity extends BaseActivity {
         }
         if (all.isEmpty()) {
             statusView.setText("目录：\n" + FileStore.outDir(this).getAbsolutePath()
-                    + "\n\n（还没有文件，去各工具里保存/提取产物吧）");
+                    + I18n.t("\n\n（还没有文件，去各工具里保存/提取产物吧）"));
             statusView.setTextColor(Tools.subTextColor(this));
             return;
         }
@@ -164,7 +164,7 @@ public class MyFilesActivity extends BaseActivity {
                 return Long.compare(b.lastModified(), a.lastModified());
             }
         });
-        statusView.setText("共 " + files.length + " 个文件 · 点文件分享 · 长按删除\n"
+        statusView.setText("共 " + files.length + I18n.t(" 个文件 · 点文件分享 · 长按删除\n")
                 + FileStore.outDir(this).getAbsolutePath());
         statusView.setTextColor(Tools.textColor(this));
         for (final File f : files) {
@@ -187,7 +187,7 @@ public class MyFilesActivity extends BaseActivity {
     private void toggleSelectMode() {
         selectMode = !selectMode;
         selected.clear();
-        selectBtn.setText(selectMode ? "退出多选" : "多选");
+        selectBtn.setText(selectMode ? I18n.t("退出多选") : I18n.t("多选"));
         actionBar.setVisibility(selectMode ? View.VISIBLE : View.GONE);
         refresh();
     }
@@ -220,16 +220,16 @@ public class MyFilesActivity extends BaseActivity {
     }
 
     private void batchRename() {
-        if (selected.isEmpty()) { Toast.makeText(this, "先选文件", Toast.LENGTH_SHORT).show(); return; }
+        if (selected.isEmpty()) { Toast.makeText(this, I18n.t("先选文件"), Toast.LENGTH_SHORT).show(); return; }
         android.widget.EditText ed = new android.widget.EditText(this);
         ed.setHint("前缀，比如 我的图");
         new AlertDialog.Builder(this)
-                .setTitle("批量重命名（" + selected.size() + " 个）")
-                .setMessage("会按 前缀_001、前缀_002… 顺序重命名，原扩展名保留")
+                .setTitle(I18n.t("批量重命名（") + selected.size() + I18n.t(" 个）"))
+                .setMessage(I18n.t("会按 前缀_001、前缀_002… 顺序重命名，原扩展名保留"))
                 .setView(ed)
-                .setPositiveButton("重命名", (d, w) -> {
+                .setPositiveButton(I18n.t("重命名"), (d, w) -> {
                     String prefix = ed.getText().toString().trim();
-                    if (prefix.isEmpty()) prefix = "文件";
+                    if (prefix.isEmpty()) prefix = I18n.t("文件");
                     java.util.List<File> list = new java.util.ArrayList<>();
                     for (File f : currentFiles()) if (selected.contains(f.getAbsolutePath())) list.add(f);
                     java.util.Collections.sort(list, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
@@ -244,17 +244,17 @@ public class MyFilesActivity extends BaseActivity {
                         if (target.exists()) continue;
                         if (f.renameTo(target)) ok++;
                     }
-                    Toast.makeText(this, "重命名完成 " + ok + "/" + list.size(),
+                    Toast.makeText(this, I18n.t("重命名完成 ") + ok + "/" + list.size(),
                             Toast.LENGTH_LONG).show();
                     selected.clear();
                     refresh();
                 })
-                .setNegativeButton("取消", null).show();
+                .setNegativeButton(I18n.t("取消"), null).show();
     }
 
     private void showTrash() {
         final java.util.List<File> items = TrashBin.list(this);
-        if (items.isEmpty()) { Toast.makeText(this, "回收站是空的", Toast.LENGTH_SHORT).show(); return; }
+        if (items.isEmpty()) { Toast.makeText(this, I18n.t("回收站是空的"), Toast.LENGTH_SHORT).show(); return; }
         String[] names = new String[items.size()];
         for (int i = 0; i < items.size(); i++) {
             String n = items.get(i).getName();
@@ -263,39 +263,39 @@ public class MyFilesActivity extends BaseActivity {
                     + android.text.format.Formatter.formatFileSize(this, items.get(i).length());
         }
         new AlertDialog.Builder(this)
-                .setTitle("回收站")
+                .setTitle(I18n.t("回收站"))
                 .setItems(names, (d, i) -> new AlertDialog.Builder(this)
                         .setTitle(names[i])
-                        .setItems(new String[]{"还原", "彻底删除"}, (dd, which) -> {
+                        .setItems(new String[]{I18n.t("还原"), I18n.t("彻底删除")}, (dd, which) -> {
                             File f = items.get(i);
                             if (which == 0) {
                                 File dst = TrashBin.restore(this, f, FileStore.outDir(this));
-                                Toast.makeText(this, dst != null ? "已还原到我的文件" : "还原失败",
+                                Toast.makeText(this, dst != null ? I18n.t("已还原到我的文件") : I18n.t("还原失败"),
                                         Toast.LENGTH_SHORT).show();
                             } else {
                                 boolean ok = f.delete() || !f.exists();
-                                Toast.makeText(this, ok ? "已彻底删除" : "删除失败",
+                                Toast.makeText(this, ok ? I18n.t("已彻底删除") : I18n.t("删除失败"),
                                         Toast.LENGTH_SHORT).show();
                             }
                             refresh();
                         })
-                        .setNegativeButton("取消", null).show())
-                .setPositiveButton("清空", (d, w) -> {
+                        .setNegativeButton(I18n.t("取消"), null).show())
+                .setPositiveButton(I18n.t("清空"), (d, w) -> {
                     int n = 0;
                     for (File f : items) if (f.delete() || !f.exists()) n++;
-                    Toast.makeText(this, "已清空 " + n + " 个", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, I18n.t("已清空 ") + n + I18n.t(" 个"), Toast.LENGTH_SHORT).show();
                     refresh();
                 })
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(I18n.t("关闭"), null)
                 .show();
     }
 
     private void batchDelete() {
-        if (selected.isEmpty()) { Toast.makeText(this, "先选文件", Toast.LENGTH_SHORT).show(); return; }
+        if (selected.isEmpty()) { Toast.makeText(this, I18n.t("先选文件"), Toast.LENGTH_SHORT).show(); return; }
         new AlertDialog.Builder(this)
-                .setTitle("批量删除")
-                .setMessage("删除选中的 " + selected.size() + " 个文件？会先放进回收站，可还原。")
-                .setPositiveButton("删除", (d, w) -> {
+                .setTitle(I18n.t("批量删除"))
+                .setMessage(I18n.t("删除选中的 ") + selected.size() + I18n.t(" 个文件？会先放进回收站，可还原。"))
+                .setPositiveButton(I18n.t("删除"), (d, w) -> {
                     int ok = 0;
                     for (File f : currentFiles()) {
                         if (!selected.contains(f.getAbsolutePath())) continue;
@@ -303,11 +303,11 @@ public class MyFilesActivity extends BaseActivity {
                             if (TrashBin.move(this, f)) ok++;
                         } catch (Throwable ignored) {}
                     }
-                    Toast.makeText(this, "已删除 " + ok + " 个", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, I18n.t("已删除 ") + ok + I18n.t(" 个"), Toast.LENGTH_SHORT).show();
                     selected.clear();
                     refresh();
                 })
-                .setNegativeButton("取消", null).show();
+                .setNegativeButton(I18n.t("取消"), null).show();
     }
 
     private View fileRow(final File f) {
@@ -396,29 +396,29 @@ public class MyFilesActivity extends BaseActivity {
 
     private void confirmDelete(final File f) {
         AlertDialog.Builder b = new AlertDialog.Builder(this);
-        b.setTitle("删除文件");
-        b.setMessage("确定删除「" + f.getName() + "」吗？删除后无法恢复。");
-        b.setPositiveButton("删除", new android.content.DialogInterface.OnClickListener() {
+        b.setTitle(I18n.t("删除文件"));
+        b.setMessage(I18n.t("确定删除「") + f.getName() + I18n.t("」吗？删除后无法恢复。"));
+        b.setPositiveButton(I18n.t("删除"), new android.content.DialogInterface.OnClickListener() {
             @Override
             public void onClick(android.content.DialogInterface d, int which) {
                 boolean ok = f.delete();
                 if (!ok && !FileStore.hasStoragePermission(MyFilesActivity.this)) {
                     // 没存储权限时公共下载目录删不掉，先要权限再让用户重试
                     FileStore.ensurePermission(MyFilesActivity.this);
-                    Toast.makeText(MyFilesActivity.this, "需要存储权限才能删除，已弹出授权，允许后再删一次",
+                    Toast.makeText(MyFilesActivity.this, I18n.t("需要存储权限才能删除，已弹出授权，允许后再删一次"),
                             Toast.LENGTH_LONG).show();
                     return;
                 }
                 if (ok || !f.exists()) {
-                    Toast.makeText(MyFilesActivity.this, "已删除", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MyFilesActivity.this, I18n.t("已删除"), Toast.LENGTH_SHORT).show();
                     refresh();
                 } else {
-                    String why = f.canWrite() ? "文件被其他应用占用" : "该目录只读，需要在系统设置里给存储权限";
-                    Toast.makeText(MyFilesActivity.this, "删除失败：" + why, Toast.LENGTH_LONG).show();
+                    String why = f.canWrite() ? I18n.t("文件被其他应用占用") : I18n.t("该目录只读，需要在系统设置里给存储权限");
+                    Toast.makeText(MyFilesActivity.this, I18n.t("删除失败：") + why, Toast.LENGTH_LONG).show();
                 }
             }
         });
-        b.setNegativeButton("取消", null);
+        b.setNegativeButton(I18n.t("取消"), null);
         b.show();
     }
 
@@ -432,14 +432,14 @@ public class MyFilesActivity extends BaseActivity {
     private void shareFile(final File f) {
         try {
             android.net.Uri uri = IkFileProvider.uriFor(this, f);
-            if (uri == null) throw new Exception("无法生成分享链接");
+            if (uri == null) throw new Exception(I18n.t("无法生成分享链接"));
             Intent it = new Intent(Intent.ACTION_SEND);
             it.setType(mimeOf(f.getName()));
             it.putExtra(Intent.EXTRA_STREAM, uri);
             it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(it, "分享「" + f.getName() + "」"));
+            startActivity(Intent.createChooser(it, I18n.t("分享「") + f.getName() + "」"));
         } catch (Exception e) {
-            Toast.makeText(this, "分享失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("分享失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 

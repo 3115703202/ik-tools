@@ -71,7 +71,7 @@ public class SecurityShieldActivity extends BaseActivity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P2.attach(this, "安全中心");
+        P2.attach(this, I18n.t("安全中心"));
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= 23) {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
@@ -85,8 +85,8 @@ public class SecurityShieldActivity extends BaseActivity {
         root.setPadding(dp(20), dp(18), dp(20), dp(34));
         sv.addView(root, new ScrollView.LayoutParams(-1, -2));
 
-        root.addView(UiKit.header(this, "SECURITY CENTER", "安全中心",
-                "看清楚现在能管到什么程度、这份 IK 有没有被动过、哪些应用权限组合有点危险。全部本地计算。"));
+        root.addView(UiKit.header(this, "SECURITY CENTER", I18n.t("安全中心"),
+                I18n.t("看清楚现在能管到什么程度、这份 IK 有没有被动过、哪些应用权限组合有点危险。全部本地计算。")));
 
         tierCard = UiKit.panel(this);
         root.addView(tierCard, topGap(0));
@@ -102,7 +102,7 @@ public class SecurityShieldActivity extends BaseActivity {
 
         // ---------------- 风险评分卡
         LinearLayout hero = UiKit.panel(this);
-        hero.addView(UiKit.chip(this, "高风险应用", 0xFFF59E0B), new LinearLayout.LayoutParams(-2, -2));
+        hero.addView(UiKit.chip(this, I18n.t("高风险应用"), 0xFFF59E0B), new LinearLayout.LayoutParams(-2, -2));
         highBig = new TextView(this);
         highBig.setText("—");
         highBig.setTextSize(44);
@@ -126,15 +126,15 @@ public class SecurityShieldActivity extends BaseActivity {
                 new android.content.Intent(this, PrivacyCheckActivity.class)));
         root.addView(merged);
 
-        scanBtn = UiKit.button(this, "重新扫描", true, this::scan);
+        scanBtn = UiKit.button(this, I18n.t("重新扫描"), true, this::scan);
         root.addView(scanBtn, topGap(12, 50));
 
-        shareBtn = UiKit.button(this, "分享安全报告", false, () -> {
+        shareBtn = UiKit.button(this, I18n.t("分享安全报告"), false, () -> {
             if (lastReport.isEmpty()) {
-                P2.toast(this, "先完成一次扫描");
+                P2.toast(this, I18n.t("先完成一次扫描"));
                 return;
             }
-            P2.shareText(this, "IK 安全中心报告", lastReport);
+            P2.shareText(this, I18n.t("IK 安全中心报告"), lastReport);
         });
         shareBtn.setAlpha(0.5f);
         shareBtn.setEnabled(false);
@@ -191,9 +191,9 @@ public class SecurityShieldActivity extends BaseActivity {
         k.setTextSize(12);
         k.setTextColor(Tools.subTextColor(this));
         top.addView(k, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView re = UiKit.chip(this, "重新检测", Tools.accentColor(this));
+        TextView re = UiKit.chip(this, I18n.t("重新检测"), Tools.accentColor(this));
         re.setOnClickListener(v -> {
-            P2.toast(this, "正在检测 root / Shizuku / 模块…");
+            P2.toast(this, I18n.t("正在检测 root / Shizuku / 模块…"));
             loadTier(true);
         });
         top.addView(re);
@@ -236,7 +236,7 @@ public class SecurityShieldActivity extends BaseActivity {
 
         if (!rootTool.isEmpty()) {
             TextView tool = new TextView(this);
-            tool.setText("root 管理器：" + rootTool + "（实测，不是读配置猜的）");
+            tool.setText("root 管理器：" + rootTool + I18n.t("（实测，不是读配置猜的）"));
             tool.setTextSize(11);
             tool.setTextColor(0xFF22C55E);
             tool.setPadding(0, dp(6), 0, 0);
@@ -274,7 +274,7 @@ public class SecurityShieldActivity extends BaseActivity {
 
         boolean bad = r != null && r.tampered();
         TextView head = new TextView(this);
-        head.setText(r == null ? "检查中…" : (bad ? "⚠ " + r.headline() : "✓ " + r.headline()));
+        head.setText(r == null ? I18n.t("检查中…") : (bad ? "⚠ " + r.headline() : "✓ " + r.headline()));
         head.setTextSize(16);
         head.setTypeface(Typeface.DEFAULT_BOLD);
         head.setTextColor(r == null ? Tools.textColor(this) : (bad ? 0xFFEF4444 : 0xFF22C55E));
@@ -282,7 +282,7 @@ public class SecurityShieldActivity extends BaseActivity {
         selfCard.addView(head);
 
         TextView detail = new TextView(this);
-        detail.setText(r == null ? "正在核对 dex 与签名指纹…" : r.report());
+        detail.setText(r == null ? I18n.t("正在核对 dex 与签名指纹…") : r.report());
         detail.setTextSize(11);
         detail.setTextColor(Tools.subTextColor(this));
         detail.setLineSpacing(dp(3), 1f);
@@ -292,20 +292,20 @@ public class SecurityShieldActivity extends BaseActivity {
         if (r != null) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            TextView again = UiKit.button(this, "重新自检", false, () -> {
+            TextView again = UiKit.button(this, I18n.t("重新自检"), false, () -> {
                 renderSelf(null);
                 loadSelf();
             });
             row.addView(again, new LinearLayout.LayoutParams(0, dp(44), 1));
-            TextView base = UiKit.button(this, "重建基线", false, () -> UiKit.sheet(this,
-                    "重建签名基线",
-                    "把自己当前的签名指纹记为基线。只有在你确认这份 IK 是自己装的正版时才点；如果确实被人换过包，重建基线等于把「被改过」当成正常。",
-                    "重建", () -> {
+            TextView base = UiKit.button(this, I18n.t("重建基线"), false, () -> UiKit.sheet(this,
+                    I18n.t("重建签名基线"),
+                    I18n.t("把自己当前的签名指纹记为基线。只有在你确认这份 IK 是自己装的正版时才点；如果确实被人换过包，重建基线等于把「被改过」当成正常。"),
+                    I18n.t("重建"), () -> {
                         ApkSelfCheck.resetBaseline(this);
-                        P2.toast(this, "基线已更新");
+                        P2.toast(this, I18n.t("基线已更新"));
                         renderSelf(null);
                         loadSelf();
-                    }, "取消", null));
+                    }, I18n.t("取消"), null));
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, dp(44), 1);
             blp.leftMargin = dp(10);
             row.addView(base, blp);
@@ -344,7 +344,7 @@ public class SecurityShieldActivity extends BaseActivity {
 
         TextView head = new TextView(this);
         boolean on = st != null && st.installed;
-        head.setText(st == null ? "读取中…" : (on ? "✓ " + st.summary(this) : "未安装"));
+        head.setText(st == null ? I18n.t("读取中…") : (on ? "✓ " + st.summary(this) : I18n.t("未安装")));
         head.setTextSize(15);
         head.setTypeface(Typeface.DEFAULT_BOLD);
         head.setTextColor(on ? 0xFF22C55E : Tools.textColor(this));
@@ -361,25 +361,25 @@ public class SecurityShieldActivity extends BaseActivity {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        TextView inst = UiKit.button(this, on ? "重新安装" : "安装模块", true, () -> {
+        TextView inst = UiKit.button(this, on ? I18n.t("重新安装") : I18n.t("安装模块"), true, () -> {
             if (!WirelessDebugHelper.hasRoot()) {
-                UiKit.sheet(this, "需要 root",
+                UiKit.sheet(this, I18n.t("需要 root"),
                         I18n.t("安装模块要写 /data/adb，必须有 root。现在只有 Shizuku 的话最高只能到 S1（路径接管），")
                                 + I18n.t("网关照样管 IK 自己发起的命令。"),
-                        "知道了", null, null, null);
+                        I18n.t("知道了"), null, null, null);
                 return;
             }
-            UiKit.sheet(this, "安装安全模块",
-                    "会通过 Magisk / KernelSU / APatch 依次尝试安装，全失败再退回直接写模块目录。安装后需要重启才生效。",
-                    "开始安装", this::doInstallModule, "取消", null);
+            UiKit.sheet(this, I18n.t("安装安全模块"),
+                    I18n.t("会通过 Magisk / KernelSU / APatch 依次尝试安装，全失败再退回直接写模块目录。安装后需要重启才生效。"),
+                    I18n.t("开始安装"), this::doInstallModule, I18n.t("取消"), null);
         });
         inst.setEnabled(root);
         inst.setAlpha(root ? 1f : 0.5f);
         row.addView(inst, new LinearLayout.LayoutParams(0, dp(46), 1));
         if (on) {
-            TextView rm = UiKit.button(this, "移除", false, () -> UiKit.sheet(this, "移除安全模块",
-                    "会删掉模块目录与 /data/adb/ik_shield，重启后彻底生效。",
-                    "移除", this::doRemoveModule, "取消", null));
+            TextView rm = UiKit.button(this, I18n.t("移除"), false, () -> UiKit.sheet(this, I18n.t("移除安全模块"),
+                    I18n.t("会删掉模块目录与 /data/adb/ik_shield，重启后彻底生效。"),
+                    I18n.t("移除"), this::doRemoveModule, I18n.t("取消"), null));
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, dp(46), 1);
             rlp.leftMargin = dp(10);
             row.addView(rm, rlp);
@@ -388,7 +388,7 @@ public class SecurityShieldActivity extends BaseActivity {
     }
 
     private void doInstallModule() {
-        final android.app.Dialog d = UiKit.progress(this, "正在安装安全模块…");
+        final android.app.Dialog d = UiKit.progress(this, I18n.t("正在安装安全模块…"));
         new Thread(() -> {
             String msg;
             try {
@@ -400,7 +400,7 @@ public class SecurityShieldActivity extends BaseActivity {
             runOnUiThread(() -> {
                 if (d != null) try { d.dismiss(); } catch (Throwable ignored) {}
                 if (isFinishing()) return;
-                UiKit.sheet(this, "安装结果", f, "知道了", null, null, null);
+                UiKit.sheet(this, I18n.t("安装结果"), f, I18n.t("知道了"), null, null, null);
                 loadModule();
                 loadTier();
             });
@@ -408,7 +408,7 @@ public class SecurityShieldActivity extends BaseActivity {
     }
 
     private void doRemoveModule() {
-        final android.app.Dialog d = UiKit.progress(this, "正在移除…");
+        final android.app.Dialog d = UiKit.progress(this, I18n.t("正在移除…"));
         new Thread(() -> {
             String msg;
             try {
@@ -452,7 +452,7 @@ public class SecurityShieldActivity extends BaseActivity {
         chips.setPadding(0, dp(10), 0, 0);
 
         final TextView strictChip = UiKit.chip(this,
-                I18n.t("严格模式 · ") + (CommandGate.strict(this) ? "开" : "关"),
+                I18n.t("严格模式 · ") + (CommandGate.strict(this) ? I18n.t("开") : I18n.t("关")),
                 CommandGate.strict(this) ? 0xFFEF4444 : Tools.accentColor(this));
         strictChip.setOnClickListener(v -> {
             boolean next = !CommandGate.strict(this);
@@ -460,12 +460,12 @@ public class SecurityShieldActivity extends BaseActivity {
             strictChip.setText(I18n.t("严格模式 · ") + (next ? "开" : "关"));
             strictChip.setTextColor(next ? 0xFFFFFFFF : Tools.textColor(this));
             strictChip.setBackground(next ? Tools.tintPill(this, 0xFFEF4444, 20) : Tools.tintPill(this, 0xFF334155, 20));
-            P2.toast(this, next ? "严格模式已开：HIGH 级命令也会被拦" : "严格模式已关：HIGH 级放行并记审计");
+            P2.toast(this, next ? I18n.t("严格模式已开：HIGH 级命令也会被拦") : I18n.t("严格模式已关：HIGH 级放行并记审计"));
         });
         chips.addView(strictChip);
 
         final TextView extremeChip = UiKit.chip(this,
-                I18n.t("毁灭级 · ") + (CommandGate.allowExtreme(this) ? "允许" : I18n.t("禁止")),
+                I18n.t("毁灭级 · ") + (CommandGate.allowExtreme(this) ? I18n.t("允许") : I18n.t("禁止")),
                 CommandGate.allowExtreme(this) ? 0xFFEF4444 : 0xFF22C55E);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
         clp.leftMargin = dp(8);
@@ -474,17 +474,17 @@ public class SecurityShieldActivity extends BaseActivity {
                 CommandGate.setAllowExtreme(this, false);
                 extremeChip.setText("毁灭级 · 禁止");
                 extremeChip.setTextColor(0xFF22C55E);
-                P2.toast(this, "已恢复禁止毁灭级命令");
+                P2.toast(this, I18n.t("已恢复禁止毁灭级命令"));
                 return;
             }
-            UiKit.sheet(this, "允许毁灭级命令？",
-                    "会放开格式化分区、写 boot、清 recovery、加载内核模块这类不可恢复的操作。IK 自己是永远不会对这些命令自动放行的，只有你在这个开关打开期间、每条命令单独确认才会执行。",
-                    "我明白，打开", () -> {
+            UiKit.sheet(this, I18n.t("允许毁灭级命令？"),
+                    I18n.t("会放开格式化分区、写 boot、清 recovery、加载内核模块这类不可恢复的操作。IK 自己是永远不会对这些命令自动放行的，只有你在这个开关打开期间、每条命令单独确认才会执行。"),
+                    I18n.t("我明白，打开"), () -> {
                         CommandGate.setAllowExtreme(this, true);
                         extremeChip.setText("毁灭级 · 允许");
                         extremeChip.setTextColor(0xFFEF4444);
-                        P2.toast(this, "已允许毁灭级（仍然每条单独确认）");
-                    }, "取消", null);
+                        P2.toast(this, I18n.t("已允许毁灭级（仍然每条单独确认）"));
+                    }, I18n.t("取消"), null);
         });
         chips.addView(extremeChip, clp);
         gateCard.addView(chips);
@@ -501,7 +501,7 @@ public class SecurityShieldActivity extends BaseActivity {
         LinearLayout frow = new LinearLayout(this);
         frow.setOrientation(LinearLayout.HORIZONTAL);
         frow.setPadding(0, dp(10), 0, 0);
-        final String[][] filters = {{"", "全部"}, {"HIGH", "HIGH"}, {"EXTREME", "EXTREME"}, {"MEDIUM", "MEDIUM"}};
+        final String[][] filters = {{"", I18n.t("全部")}, {"HIGH", "HIGH"}, {"EXTREME", "EXTREME"}, {"MEDIUM", "MEDIUM"}};
         for (int i = 0; i < filters.length; i++) {
             final String key = filters[i][0];
             boolean on = logFilter.equals(key);
@@ -548,7 +548,7 @@ public class SecurityShieldActivity extends BaseActivity {
         });
         srow.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
         if (!logQuery.isEmpty()) {
-            TextView reset = UiKit.chip(this, "清空搜索", 0xFF334155);
+            TextView reset = UiKit.chip(this, I18n.t("清空搜索"), 0xFF334155);
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, -2);
             rlp.leftMargin = dp(8);
             reset.setOnClickListener(v -> {
@@ -565,7 +565,7 @@ public class SecurityShieldActivity extends BaseActivity {
         if (log.isEmpty()) {
             TextView empty = new TextView(this);
             empty.setText(logQuery.isEmpty()
-                    ? (logFilter.isEmpty() ? "还没有拦截或敏感操作记录。"
+                    ? (logFilter.isEmpty() ? I18n.t("还没有拦截或敏感操作记录。")
                         : I18n.t("这个级别最近 ") + CommandGate.KEEP_DAYS + I18n.t(" 天没有记录。"))
                     : I18n.t("没有包含「") + logQuery + I18n.t("」的记录。"));
             empty.setTextSize(11);
@@ -592,7 +592,7 @@ public class SecurityShieldActivity extends BaseActivity {
                 });
                 hrow.addView(more);
             } else if (logShowAll && hitTotal > 8) {
-                TextView less = UiKit.chip(this, "收起", 0xFF334155);
+                TextView less = UiKit.chip(this, I18n.t("收起"), 0xFF334155);
                 less.setOnClickListener(v -> {
                     logShowAll = false;
                     renderGate();
@@ -654,7 +654,7 @@ public class SecurityShieldActivity extends BaseActivity {
                     no.setTextColor(Tools.subTextColor(this));
                     row.addView(no);
                 } else {
-                    TextView once = UiKit.button(this, "这一类操作放行一次", false, () -> UiKit.sheet(this,
+                    TextView once = UiKit.button(this, I18n.t("这一类操作放行一次"), false, () -> UiKit.sheet(this,
                             I18n.t(this, "放行一次？"),
                             I18n.t(this, I18n.t("这一类操作只放行一次，15 分钟内重做那个功能才有效，执行完自动失效，照样写审计。")
                                     + I18n.t("具体这条命令不会自动重跑，你需要回去自己再点一次。")),
@@ -680,14 +680,14 @@ public class SecurityShieldActivity extends BaseActivity {
 
         LinearLayout act = new LinearLayout(this);
         act.setOrientation(LinearLayout.HORIZONTAL);
-        TextView export = UiKit.button(this, "导出审计", false, this::showExport);
+        TextView export = UiKit.button(this, I18n.t("导出审计"), false, this::showExport);
         act.addView(export, new LinearLayout.LayoutParams(0, dp(42), 1));
-        TextView clear = UiKit.button(this, "清空审计", false, () -> UiKit.sheet(this, "清空审计",
-                "只清掉展示用的日志，不会改变任何开关状态。",
-                "清空", () -> {
+        TextView clear = UiKit.button(this, I18n.t("清空审计"), false, () -> UiKit.sheet(this, I18n.t("清空审计"),
+                I18n.t("只清掉展示用的日志，不会改变任何开关状态。"),
+                I18n.t("清空"), () -> {
                     CommandGate.clearLog(this);
                     renderGate();
-                }, "取消", null));
+                }, I18n.t("取消"), null));
         LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(0, dp(42), 1);
         clp2.leftMargin = dp(10);
         act.addView(clear, clp2);
@@ -698,27 +698,27 @@ public class SecurityShieldActivity extends BaseActivity {
         sweepRow.setGravity(Gravity.CENTER_VERTICAL);
         sweepRow.setPadding(0, dp(12), 0, 0);
         final TextView sweepChip = UiKit.chip(this,
-                I18n.t("每周巡检 · ") + (SecuritySweep.enabled(this) ? "开" : "关"),
+                I18n.t("每周巡检 · ") + (SecuritySweep.enabled(this) ? I18n.t("开") : I18n.t("关")),
                 SecuritySweep.enabled(this) ? 0xFF22C55E : 0xFF334155);
         sweepChip.setOnClickListener(v -> {
             boolean next = !SecuritySweep.enabled(this);
             SecuritySweep.setEnabled(this, next);
-            P2.toast(this, next ? "已开：每 7 天后台扫一次，只有高危才通知" : "已关：不再后台巡检");
+            P2.toast(this, next ? I18n.t("已开：每 7 天后台扫一次，只有高危才通知") : I18n.t("已关：不再后台巡检"));
             renderGate();
         });
         sweepRow.addView(sweepChip);
         TextView sweepNote = new TextView(this);
-        sweepNote.setText("上次：" + SecuritySweep.lastText(this) + "　只通知高风险，不弹窗、不卸载");
+        sweepNote.setText("上次：" + SecuritySweep.lastText(this) + I18n.t("　只通知高风险，不弹窗、不卸载"));
         sweepNote.setTextSize(10);
         sweepNote.setTextColor(Tools.subTextColor(this));
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, -2, 1);
         slp.leftMargin = dp(8);
         sweepRow.addView(sweepNote, slp);
-        TextView sweepNow = UiKit.chip(this, "立即巡检", Tools.accentColor(this));
+        TextView sweepNow = UiKit.chip(this, I18n.t("立即巡检"), Tools.accentColor(this));
         sweepNow.setOnClickListener(v -> {
             SecuritySweep.runNow(this, false);
-            P2.toast(this, "已在后台巡检，跑完回这一页看结果");
-            DiagLog.mark("安全中心", "sweep-now", "manual");
+            P2.toast(this, I18n.t("已在后台巡检，跑完回这一页看结果"));
+            DiagLog.mark(I18n.t("安全中心"), "sweep-now", "manual");
         });
         sweepRow.addView(sweepNow);
         gateCard.addView(sweepRow);
@@ -727,23 +727,23 @@ public class SecurityShieldActivity extends BaseActivity {
     private void showExport() {
         final String text = CommandGate.exportText(this);
         int lines = text.split("\n").length;
-        UiKit.sheet(this, "导出审计",
-                "共 " + lines + I18n.t(" 行，保留最近 ") + CommandGate.KEEP_DAYS + I18n.t(" 天。")
+        UiKit.sheet(this, I18n.t("导出审计"),
+                I18n.t("共 ") + lines + I18n.t(" 行，保留最近 ") + CommandGate.KEEP_DAYS + I18n.t(" 天。")
                         + I18n.t("复制可以直接贴给别人；存成文件可以存到「下载」，文件管理器和电脑连 USB 都能直接看到。"),
-                "复制", () -> {
+                I18n.t("复制"), () -> {
                     P2.copy(this, I18n.t("命令网关审计"), text);
-                    P2.toast(this, "已复制到剪贴板");
+                    P2.toast(this, I18n.t("已复制到剪贴板"));
                 },
-                "存成文件", () -> chooseWhere(text));
+                I18n.t("存成文件"), () -> chooseWhere(text));
     }
 
     /** 5.5.154：私有目录在 Android 11+ 用系统文件管理器基本进不去，改成存公共「下载」或让用户自己选。 */
     private void chooseWhere(final String text) {
-        UiKit.sheet(this, "存到哪里",
+        UiKit.sheet(this, I18n.t("存到哪里"),
                 I18n.t("「下载/IK」：文件管理器、电脑连 USB 都能直接看到。")
                         + I18n.t("另存到：自己挑任意位置（网盘、U 盘、社交软件都能收）。"),
-                "存到「下载」", () -> saveAuditPublic(text),
-                "另存到…", () -> saveAuditSaf(text));
+                I18n.t("存到「下载」"), () -> saveAuditPublic(text),
+                I18n.t("另存到…"), () -> saveAuditSaf(text));
     }
 
     private String auditName() {
@@ -770,7 +770,7 @@ public class SecurityShieldActivity extends BaseActivity {
                     os.close();
                 }
                 P2.toast(this, I18n.t("已存到「下载/IK/") + name + I18n.t("」，文件管理器能看到"));
-                DiagLog.mark("安全中心", "audit-export", "MediaStore:" + uri);
+                DiagLog.mark(I18n.t("安全中心"), "audit-export", "MediaStore:" + uri);
                 return;
             }
             File dir = new File(Environment.getExternalStoragePublicDirectory(
@@ -783,8 +783,8 @@ public class SecurityShieldActivity extends BaseActivity {
             } finally {
                 fos.close();
             }
-            P2.toast(this, "已存到 " + f.getAbsolutePath());
-            DiagLog.mark("安全中心", "audit-export", f.getAbsolutePath());
+            P2.toast(this, I18n.t("已存到 ") + f.getAbsolutePath());
+            DiagLog.mark(I18n.t("安全中心"), "audit-export", f.getAbsolutePath());
         } catch (Throwable t) {
             P2.toast(this, I18n.t("存到「下载」失败：") + P0.errorText(t) + I18n.t("，改用自己选位置"));
             saveAuditSaf(text);
@@ -812,7 +812,7 @@ public class SecurityShieldActivity extends BaseActivity {
         final String text = pendingAudit == null ? "" : pendingAudit;
         pendingAudit = "";
         if (res != RESULT_OK || data == null || data.getData() == null) {
-            P2.toast(this, "已取消保存");
+            P2.toast(this, I18n.t("已取消保存"));
             return;
         }
         try {
@@ -823,10 +823,10 @@ public class SecurityShieldActivity extends BaseActivity {
             } finally {
                 os.close();
             }
-            P2.toast(this, "已保存到你选的位置");
-            DiagLog.mark("安全中心", "audit-saf", data.getData().toString());
+            P2.toast(this, I18n.t("已保存到你选的位置"));
+            DiagLog.mark(I18n.t("安全中心"), "audit-saf", data.getData().toString());
         } catch (Throwable t) {
-            P2.toast(this, "保存失败：" + P0.errorText(t));
+            P2.toast(this, I18n.t("保存失败：") + P0.errorText(t));
         }
     }
 
@@ -843,7 +843,7 @@ public class SecurityShieldActivity extends BaseActivity {
             scanBtn.setAlpha(0.55f);
             scanBtn.setText("扫描中…");
         }
-        DiagLog.mark("安全中心", "scan-start", P2.widthDp(this) + "dp");
+        DiagLog.mark(I18n.t("安全中心"), "scan-start", P2.widthDp(this) + "dp");
         new Thread(() -> {
             List<AppRiskScanner.Item> risky = new ArrayList<>();
             int total = 0;
@@ -873,8 +873,8 @@ public class SecurityShieldActivity extends BaseActivity {
         if (err != null) {
             highBig.setText("—");
             summary.setText("扫描没有完成：" + err);
-            P2.error(this, "扫描失败", "读取应用列表被系统拒绝或超时。可重试，或在系统设置里允许本应用查询已安装应用。", this::scan);
-            DiagLog.e("安全中心", "scan", new Exception(err));
+            P2.error(this, I18n.t("扫描失败"), I18n.t("读取应用列表被系统拒绝或超时。可重试，或在系统设置里允许本应用查询已安装应用。"), this::scan);
+            DiagLog.e(I18n.t("安全中心"), "scan", new Exception(err));
             return;
         }
         int high = 0;
@@ -886,16 +886,16 @@ public class SecurityShieldActivity extends BaseActivity {
 
         StringBuilder rep = new StringBuilder();
         rep.append(I18n.t("IK工具箱 · 安全中心报告\n"))
-                .append("设备：").append(P0.deviceSummary()).append('\n')
-                .append("时间：").append(new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
+                .append(I18n.t("设备：")).append(P0.deviceSummary()).append('\n')
+                .append(I18n.t("时间：")).append(new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
                         .format(new Date())).append('\n');
         if (tierInfo != null) {
-            rep.append("档位：").append(tierInfo.headline()).append(" —— ").append(tierInfo.promise()).append('\n');
+            rep.append(I18n.t("档位：")).append(tierInfo.headline()).append(" —— ").append(tierInfo.promise()).append('\n');
         }
         if (selfResult != null) {
-            rep.append("自检：").append(selfResult.headline()).append('\n');
+            rep.append(I18n.t("自检：")).append(selfResult.headline()).append('\n');
         }
-        rep.append("已扫描：").append(total).append(I18n.t(" 个应用\n"))
+        rep.append(I18n.t("已扫描：")).append(total).append(I18n.t(" 个应用\n"))
                 .append(I18n.t("高风险（≥")).append(AppRiskScanner.HIGH).append(I18n.t(" 分）：")).append(high).append(I18n.t(" 个\n\n"));
 
         for (int i = 0; i < risky.size() && i < 12; i++) {
@@ -930,7 +930,7 @@ public class SecurityShieldActivity extends BaseActivity {
             }
             row.setOnClickListener(v -> UiKit.sheet(this, it.name,
                     AppRiskScanner.report(it, this) + I18n.t("\n\n这一步只看不删：要卸载请自己去系统设置的「应用」里操作。"),
-                    "去应用信息", () -> {
+                    I18n.t("去应用信息"), () -> {
                         try {
                             startActivity(new android.content.Intent(
                                     android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -938,7 +938,7 @@ public class SecurityShieldActivity extends BaseActivity {
                         } catch (Throwable t) {
                             P2.toast(this, I18n.t("打不开应用信息：") + P0.errorText(t));
                         }
-                    }, "关闭", null));
+                    }, I18n.t("关闭"), null));
             list.addView(row, topGap(8));
             rep.append(i + 1).append(". ").append(it.name).append(" (").append(it.pkg).append(") · ")
                     .append(it.score).append(I18n.t(" 分\n   ")).append(it.reasonText()).append('\n');
@@ -957,9 +957,9 @@ public class SecurityShieldActivity extends BaseActivity {
 
         rep.append(I18n.t("\n说明：这是按权限组合、无障碍服务、隐藏图标、安装来源做的启发式打分，不是杀毒引擎；快递、输入法、银行类应用天然会拿很多权限。本报告只做可见化，不自动卸载、不上传。"));
         lastReport = rep.toString();
-        AppRiskScanner.saveLast(this, "最近一次：" + total + I18n.t(" 个应用 / 高风险 ") + high + " 个");
+        AppRiskScanner.saveLast(this, I18n.t("最近一次：") + total + I18n.t(" 个应用 / 高风险 ") + high + " 个");
         updateShareReady();
-        DiagLog.mark("安全中心", "scan-done", total + " apps / " + risky.size() + " flagged");
+        DiagLog.mark(I18n.t("安全中心"), "scan-done", total + " apps / " + risky.size() + " flagged");
 
         TextView note = new TextView(this);
         note.setText("说明：这是按权限组合、无障碍服务、隐藏图标、安装来源做的启发式打分，不是杀毒引擎；快递、输入法、银行类应用天然会拿很多权限。这里只做可见化，不自动卸载。");
@@ -976,9 +976,9 @@ public class SecurityShieldActivity extends BaseActivity {
         if (ready && lastReport.isEmpty()) {
             // 扫描还没回来时，先把档位+自检记进报告，扫完会覆盖
             StringBuilder sb = new StringBuilder(I18n.t("IK工具箱 · 安全中心\n"));
-            if (tierInfo != null) sb.append("档位：").append(tierInfo.headline()).append('\n');
-            if (selfResult != null) sb.append("自检：").append(selfResult.headline()).append('\n');
-            sb.append("风险评分尚未完成。");
+            if (tierInfo != null) sb.append(I18n.t("档位：")).append(tierInfo.headline()).append('\n');
+            if (selfResult != null) sb.append(I18n.t("自检：")).append(selfResult.headline()).append('\n');
+            sb.append(I18n.t("风险评分尚未完成。"));
             lastReport = sb.toString();
         }
         shareBtn.setEnabled(true);

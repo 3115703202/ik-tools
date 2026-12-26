@@ -67,7 +67,7 @@ public class ForceRotateActivity extends BaseActivity {
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = Tools.pageTitle(this, "强制旋转");
+        TextView title = Tools.pageTitle(this, I18n.t("强制旋转"));
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         TextView refresh = circleText("↻", 42);
         refresh.setOnClickListener(v -> { log("manual refresh"); refreshState(); });
@@ -115,7 +115,7 @@ public class ForceRotateActivity extends BaseActivity {
         GridLayout grid = new GridLayout(this);
         grid.setColumnCount(2);
         grid.setRowCount(2);
-        String[] labels = {"竖屏", "横屏", "反向竖屏", "反向横屏"};
+        String[] labels = {I18n.t("竖屏"), I18n.t("横屏"), I18n.t("反向竖屏"), I18n.t("反向横屏")};
         for (int i = 0; i < 4; i++) {
             final int idx = i;
             LinearLayout opt = new LinearLayout(this);
@@ -165,15 +165,15 @@ public class ForceRotateActivity extends BaseActivity {
         relTip.setPadding(0, dp(8), 0, 0);
         card.addView(relTip);
 
-        section(root, "权限", "改系统旋转，和悬浮球需要的两个权限。");
+        section(root, I18n.t("权限"), I18n.t("改系统旋转，和悬浮球需要的两个权限。"));
         LinearLayout pm = card();
         pm.setPadding(dp(16), dp(4), dp(16), dp(4));
         root.addView(pm);
-        pm.addView(permRow("显示在其他应用上层", "用于左侧悬浮球，任何界面点一下就能换方向。", Settings.canDrawOverlays(this), () -> overlaySettings()));
+        pm.addView(permRow(I18n.t("显示在其他应用上层"), I18n.t("用于左侧悬浮球，任何界面点一下就能换方向。"), Settings.canDrawOverlays(this), () -> overlaySettings()));
         pm.addView(line());
-        pm.addView(permRow("修改系统设置", "真正改全局方向；没有它只能改本应用。", canWrite(), () -> writeSettings()));
+        pm.addView(permRow(I18n.t("修改系统设置"), I18n.t("真正改全局方向；没有它只能改本应用。"), canWrite(), () -> writeSettings()));
 
-        section(root, "设置", null);
+        section(root, I18n.t("设置"), null);
         LinearLayout sc = card();
         root.addView(sc);
         LinearLayout ballRow = new LinearLayout(this);
@@ -198,7 +198,7 @@ public class ForceRotateActivity extends BaseActivity {
         ballRow.addView(ballSwitch);
         sc.addView(ballRow);
 
-        section(root, "诊断信息", null);
+        section(root, I18n.t("诊断信息"), null);
         LinearLayout diag = card();
         root.addView(diag);
         LinearLayout dh = new LinearLayout(this);
@@ -224,18 +224,18 @@ public class ForceRotateActivity extends BaseActivity {
 
         diag.addView(kv("rotation", currentSurfaceName()));
         diag.addView(kv("enforced", selectedName()));
-        diag.addView(kv("最近错误", "无"));
+        diag.addView(kv(I18n.t("最近错误"), I18n.t("无")));
 
         TextView cap = new TextView(this);
         cap.setText("Capabilities");
         cap.setTextSize(16); cap.setTypeface(Typeface.DEFAULT_BOLD); cap.setTextColor(Tools.textColor(this));
         cap.setPadding(0, dp(16), 0, dp(6));
         diag.addView(cap);
-        diag.addView(kv("显示在其他应用上层", Settings.canDrawOverlays(this) ? "是" : "否"));
-        diag.addView(kv("悬浮窗方式可用", Settings.canDrawOverlays(this) ? "是" : "否"));
-        diag.addView(kv("就绪（可强制）", canWrite() ? "是" : "否"));
-        diag.addView(kv("大屏设备", isTablet() ? "是" : "否"));
-        diag.addView(kv("SDK 版本", String.valueOf(Build.VERSION.SDK_INT)));
+        diag.addView(kv(I18n.t("显示在其他应用上层"), Settings.canDrawOverlays(this) ? I18n.t("是") : I18n.t("否")));
+        diag.addView(kv(I18n.t("悬浮窗方式可用"), Settings.canDrawOverlays(this) ? I18n.t("是") : I18n.t("否")));
+        diag.addView(kv(I18n.t("就绪（可强制）"), canWrite() ? I18n.t("是") : I18n.t("否")));
+        diag.addView(kv(I18n.t("大屏设备"), isTablet() ? I18n.t("是") : I18n.t("否")));
+        diag.addView(kv(I18n.t("SDK 版本"), String.valueOf(Build.VERSION.SDK_INT)));
 
         LinearLayout logHead = new LinearLayout(this);
         logHead.setGravity(Gravity.CENTER_VERTICAL);
@@ -324,7 +324,7 @@ public class ForceRotateActivity extends BaseActivity {
         col.addView(d);
         row.addView(col, cl);
         TextView state = new TextView(this);
-        state.setText(granted ? "✓ 已开启" : "去开启");
+        state.setText(granted ? I18n.t("✓ 已开启") : I18n.t("去开启"));
         state.setTextSize(12);
         state.setTextColor(granted ? 0xFF0E9F6E : 0xFF1688D8);
         state.setPadding(dp(8), dp(6), 0, dp(6));
@@ -376,25 +376,25 @@ public class ForceRotateActivity extends BaseActivity {
 
     private String currentSurfaceName() {
         int r = currentSurface();
-        if (r == 1) return "横屏 (90°)";
-        if (r == 2) return "反向竖屏 (180°)";
-        if (r == 3) return "反向横屏 (270°)";
-        return "竖屏 (0°)";
+        if (r == 1) return I18n.t("横屏 (90°)");
+        if (r == 2) return I18n.t("反向竖屏 (180°)");
+        if (r == 3) return I18n.t("反向横屏 (270°)");
+        return I18n.t("竖屏 (0°)");
     }
 
     private String selectedName() {
-        return selected == 0 ? "无" : ("已锁定 · " + new String[]{"竖屏", "横屏", "反向竖屏", "反向横屏"}[selected - 1]);
+        return selected == 0 ? I18n.t("无") : (I18n.t("已锁定 · ") + new String[]{I18n.t("竖屏"), I18n.t("横屏"), I18n.t("反向竖屏"), I18n.t("反向横屏")}[selected - 1]);
     }
 
     private void refreshState() {
-        nowText.setText("当前屏幕：" + (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? "横屏" : "竖屏")
+        nowText.setText("当前屏幕：" + (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? I18n.t("横屏") : I18n.t("竖屏"))
                 + " · " + (currentSurface() * 90 % 360) + "°");
         int s = currentSurface();
         int auto = 1;
         try { auto = Settings.System.getInt(getContentResolver(), Settings.System.ACCELEROMETER_ROTATION); } catch (Throwable ignored) {}
         selected = auto == 1 ? 0 : s + 1;
         if (statusPill != null) {
-            statusPill.setText(selected == 0 ? "未强制" : "已强制 · " + new String[]{"竖屏", "横屏", "反向竖屏", "反向横屏"}[selected - 1]);
+            statusPill.setText(selected == 0 ? I18n.t("未强制") : I18n.t("已强制 · ") + new String[]{I18n.t("竖屏"), I18n.t("横屏"), I18n.t("反向竖屏"), I18n.t("反向横屏")}[selected - 1]);
             statusPill.setTextColor(selected == 0 ? Tools.subTextColor(this) : 0xFF22C55E);
             statusPill.setBackground(Tools.tintPill(this, selected == 0 ? Tools.accentColor(this) : 0xFF22C55E, 999));
         }
@@ -421,10 +421,10 @@ public class ForceRotateActivity extends BaseActivity {
             selected = idx + 1;
             log("apply surface=" + surface + " orient=" + orient);
             refreshState();
-            Toast.makeText(this, "已强制" + new String[]{"竖屏", "横屏", "反向竖屏", "反向横屏"}[idx], Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("已强制") + new String[]{I18n.t("竖屏"), I18n.t("横屏"), I18n.t("反向竖屏"), I18n.t("反向横屏")}[idx], Toast.LENGTH_SHORT).show();
         } catch (Throwable t) {
             log("error " + t);
-            Toast.makeText(this, "写入失败：" + t.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("写入失败：") + t.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -436,9 +436,9 @@ public class ForceRotateActivity extends BaseActivity {
             selected = 0;
             log("release -> auto rotation");
             refreshState();
-            Toast.makeText(this, "已恢复自动旋转", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("已恢复自动旋转"), Toast.LENGTH_SHORT).show();
         } catch (Throwable t) {
-            Toast.makeText(this, "写入失败：" + t.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("写入失败：") + t.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -456,7 +456,7 @@ public class ForceRotateActivity extends BaseActivity {
 
     private boolean canWrite() {
         if (Build.VERSION.SDK_INT >= 23 && !Settings.System.canWrite(this)) {
-            Toast.makeText(this, "请先允许修改系统设置", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("请先允许修改系统设置"), Toast.LENGTH_LONG).show();
             writeSettings();
             return false;
         }
@@ -482,7 +482,7 @@ public class ForceRotateActivity extends BaseActivity {
         for (String s : logs) sb.append(s).append('\n');
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik-log", sb.toString()));
-        Toast.makeText(this, "日志已复制", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, I18n.t("日志已复制"), Toast.LENGTH_SHORT).show();
     }
 
     private void log(String msg) {
