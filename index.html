@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IK工具箱 · 86 项系统级安卓工具</title>
 <meta name="description" content="IK工具箱：86 项安卓工具，Shizuku 无线调试、内置特权核心、图标隐身、本机 GGUF 大模型、3D 枪战、局域网互传。核心功能离线运行。">
-<!-- IK-OTA:VER=v5.6.29|CODE=589|URL=https://aka.doubaocdn.com/s/BwsE35rlvM -->
+<!-- IK-OTA:VER=v5.6.30|CODE=590|URL=https://aka.doubaocdn.com/s/tk9HfHadnm -->
 <meta name="theme-color" content="#05070d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23070b12'/%3E%3Cpath d='M17 46V18h8v28zM31 46V18h18v8h-10v5h9v7h-9v8z' fill='%235eead4'/%3E%3C/svg%3E">
 <style>
@@ -486,7 +486,7 @@ h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue)
 
   <section id="download">
     <div class="sec-head">
-      <div><div class="sec-k">DOWNLOAD / 589</div><h2>下载 IK工具箱 5.6.29</h2><p>覆盖安装保留数据；装完先开无线调试授权，再装核心。</p></div>
+      <div><div class="sec-k">DOWNLOAD / 590</div><h2>下载 IK工具箱 5.6.30</h2><p>覆盖安装保留数据；装完先开无线调试授权，再装核心。</p></div>
       <div class="sec-num">04 / DOWNLOAD</div>
     </div>
     <div class="download">
@@ -500,13 +500,13 @@ h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue)
         <div class="hash"><b>MD5</b> f3998afc4f49e73290488ceff2c94797<br><b>签名 SHA-256</b> 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598</div>
       </div>
       <div class="dl-list">
-        <div class="dl-row"><div><b>APK 直链</b><small>39.18 MB · 5.6.29 · 589</small></div><a href="https://aka.doubaocdn.com/s/BwsE35rlvM">下载</a></div>
+        <div class="dl-row"><div><b>APK 直链</b><small>39.18 MB · 5.6.30 · 590</small></div><a href="https://aka.doubaocdn.com/s/tk9HfHadnm">下载</a></div>
         <div class="dl-row"><div><b>完整包与源码</b><small>全部源码与文档，68.5 MB</small></div><a href="https://aka.doubaocdn.com/s/PaCOcuBwRc">打开</a></div>
         <div class="dl-row"><div><b>内置特权核心 1.0</b><small>插件包 · 4.3 MB · 免 Shizuku 换图标</small></div><a href="https://aka.doubaocdn.com/s/H5Sy7EgsaM">下载</a></div>
         <div class="dl-row"><div><b>穿透内核</b><small>cloudflared + frpc · arm64 · 14.2 MB</small></div><a href="https://aka.doubaocdn.com/s/Oeg0Yn6mk6">下载</a></div>
-        <div class="dl-row"><div><b>更新说明</b><small>5.6.29 改了什么</small></div><a href="更新说明-5.6.29.md">查看</a></div>
+        <div class="dl-row"><div><b>更新说明</b><small>5.6.30 改了什么</small></div><a href="更新说明-5.6.30.md">查看</a></div>
         <div class="dl-row"><div><b>源码备份</b><small>GitHub 仓库 main 分支</small></div><a href="https://github.com/3115703202/ik-tools">打开</a></div>
-        <div class="dl-row"><div><b>MD5 校验</b><small>APK 的 MD5 与签名指纹</small></div><a href="MD5-5.6.29.txt">查看</a></div>
+        <div class="dl-row"><div><b>MD5 校验</b><small>APK 的 MD5 与签名指纹</small></div><a href="MD5-5.6.30.txt">查看</a></div>
         <div class="dl-row"><div><b>魔方还原器 · 网页版</b><small>2×2 / 3×3 / 4×4 / 5×5 · 齿轮 180° · 金字塔 · 免安装</small></div><a href="cube.html">打开</a></div>
         <div class="dl-row"><div><b>世界大战 9.27.0 · 在线体验</b><small>真实世界地图 · 四大时代 · 浏览器直接玩</small></div><a href="assets/worldwar.html">打开</a></div>
       </div>
@@ -519,6 +519,7 @@ h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue)
       <div class="sec-num">05 / LOG<br><a href="https://github.com/3115703202/ik-tools/releases" style="color:var(--mint);border-bottom:1px dashed rgba(94,234,212,.45)">全部历史版本 →</a></div>
     </div>
     <div class="timeline">
+<div class="tl"><div class="v">v5.6.30 · 590</div><h4>13 个页面约 200 处英文化；抓出 4 处「类加载把语言钉死」，其中一处会改掉云盘目录名</h4><ul><li><b>最要紧的一条</b>：<code>netdisk/AccountTransfer.TEMP_DIR = I18n.t("IK临时转存")</code> —— 这是夸克/UC 里<b>真实创建的临时目录名</b>。翻了之后程序会去查一个英文名目录、建另一个，之前转存的文件全找不到，<code>TEMP_DIR.equals(file_name)</code> 永远不成立。已改回纯中文常量。</li><li><b>另外三处</b>：<code>PlatformRemote</code> 四个平台常量（名字与点赞提示）改成常量存中文 + 新增 <code>label()</code>/<code>hint()</code> 显示时翻译，<code>RemoteControlActivity</code> 8 处显示点改走新方法；<code>ScreenTestActivity.NAMES</code> 十个颜色名、<code>HandBulletActivity.COLOR_NAMES</code> 七个颜色名回中文常量、显示处翻译。</li><li><b>本轮页面</b>：3D 枪战容器 12、视频剪辑 15、音频剪切 15、网络测速 12、性能跑分 20、传感器工具箱 17、APK 自检 16、录音机 17、分贝测试 15、AI 五子棋 14、手持弹幕 13、坏点检测 7、自检 5。</li><li><b>刻意不译</b>：<code>裁剪_</code>、<code>剪切_</code> 两个产物前缀（被误包已还原）；<code>已连接/中/授权/连接</code> 四条状态判断串。</li><li><b>编译踩坑</b>：<code>label()</code> 第一次插到外层类，<code>cannot find symbol: variable label</code>，挪进内部类 <code>Platform</code> 后通过。</li><li>词典 8650 → 8723（+73）。</li></ul><small>2026-12-27</small></div>
 <div class="tl"><div class="v">v5.6.29 · 589</div><h4>10 个页面约 250 处英文化，抓出「setText( 被当成 t(」这个误判</h4><ul><li><b>本轮抓手</b>：全景相机 39、肤色检测 26、屏幕坏点 19+5 色名、抖音下载 23、网盘账号转存 25、账号中心 24、AI 权限中心 17+14 说明、扫码 13、二维码生成器 18、远程刷视频 21。<code>netdisk/AccountTransfer</code> 在子包里少 <code>I18n</code> import，补上后通过。</li><li><b>工具本身有坑</b>：批量包装脚本用 <code>endsWith("t(")</code> 判「已包装」，把 <code>setText(</code> 结尾也当 <code>t(</code>——全景页第一次包装 0 处却报成功。改用严格正则 <code>(?&lt;![A-Za-z0-9_])(?:tr|t)\(\s*$</code> 重扫才真包上 39 处。这条以后每轮都要照此判。</li><li><b>刻意不译</b>：全景页 5 条路径名（<code>全景_</code>、<code>全景</code>、<code>IK全景</code>、<code>Pictures/IK全景</code>）参与落盘与相册路径；<code>SimCallActivity</code> 49 处是 <code>SCENES</code> 剧本数组（显示处已 <code>I18n.t()</code>）；<code>P0.java</code> 47 处是诊断事件名，写进日志供前后比对；<code>Tools.java</code> 199、<code>I18n.java</code> 72 不译。</li><li>词典 8577 → 8650（+73）。</li></ul><small>2026-12-27</small></div>
 <div class="tl"><div class="v">v5.6.28 · 588</div><h4>12 文件 291 处英文化，抓出三个「翻了就废」的串</h4><ul><li><b>踩坑修复（本轮最重要）</b>：批量包装把支付宝到账播报的 <code>零一二三四五六七八九</code> 与 <code>零/十/百/千/万/亿</code> 也包了——那段靠 <code>charAt(c - '0')</code> 把金额拼成中文喂 TTS，翻了就念不出金额；玩机指令的 <code>" && am broadcast 飞行模式"</code> 拼在 <code>settings put global airplane_mode_on</code> 后面执行，翻了命令就错。三个串全部还原。</li><li><b>网盘解析 35 处</b>：百度/115/迅雷/光鸭/139 五个平台的失败原因；<code>ExtraPlatformResolvers</code> 在 <code>netdisk</code> 包下缺 <code>I18n</code> import，编译报错已补。</li><li><b>下载内核 28 · 下载中心 25</b>：<code>Size mismatch: the server said …</code>、<code>Part download failed</code>、断点续传与换源重试、下载即查。</li><li><b>开源声明 26</b>：整页 AGPL 说明，含 YunGet 归属段与四条要点。</li><li><b>桌面宠物 25 · 插件更新 27 · 悬浮FPS 26 · 崩溃记录 14 · 到账播报 26</b>：悬浮窗权限说明、批量更新、<code>stutters (>32ms) %d</code> 读数行、崩溃清空确认。</li><li>词典 8443 → 8577（+135）；<code>TASK_NAMES_ZH</code> 被本轮扫描误包回去，已恢复为纯中文数组。</li></ul><small>2026-12-27</small></div>
 <div class="tl"><div class="v">v5.6.27 · 587</div><h4>12 个文件 331 处英文化，修掉关键词表被翻的隐患</h4><ul><li><b>内置小AI 36 处</b>：离线知识库 <code>KB</code> 的关键词行回中文常量（代码拿 <code>q.contains(k)</code> 匹配用户输入，翻了就匹配不到），回答文字改为显示时翻译；<code>FALLBACK</code> 三条兜底同样处理。</li><li><b>魔方 34 处</b>：插件／内置内核切换、更新包体积与自动刷新说明、仅 Wi-Fi 提示、插件页读不到时的兜底 HTML。</li><li><b>网盘账号 19 处</b>：UC / 123 / 115 / 迅雷 / 光鸭 / 139 / 蓝奏云 / 蓝奏优享 / 小飞机 / 城通十个平台各自的「没读到登录凭证」。</li><li><b>长截图 15 · 日期计算 32 · 解析插件 27 · 文件转换 19</b>：三条操作要点、结果拼装、插件同进程同权限的安全声明、<code>Remux the whole file to MP4</code>；<code>长截图_</code> 与 <code>转换_</code> 产物前缀保留。</li><li><b>伪装 26 · 系统信息 25 · Shizuku 31 · 风险扫描 35 · 每日一句 2</b>：桌面图标二次确认、电量／Wi-Fi 格式串、11 条安装失败原因（含 <code>Failure [null]</code> 成因）、评分与理由。</li><li>词典 8318 → 8443（+137），关键词模式串刻意不入词典。</li></ul><small>2026-12-27</small></div>
