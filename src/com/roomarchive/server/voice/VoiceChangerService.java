@@ -513,7 +513,7 @@ public class VoiceChangerService extends Service {
             NotificationManager nm = getSystemService(NotificationManager.class);
             if (nm != null) {
                 String title = VoiceState.running ? I18n.t("实时变声运行中") : I18n.t("实时变声已停止");
-                String text = VoiceState.message;
+                String text = I18n.t(VoiceState.message);
                 if (VoiceState.running && sharedConfig != null && !sharedConfig.rvcEnabled) {
                     text = text + I18n.t(" · 低延迟链路");
                 }

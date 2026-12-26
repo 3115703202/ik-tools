@@ -49,7 +49,7 @@ public class HackerSystemActivity extends BaseActivity {
             {0xFFFFB020, 0xFF120D04},
             {0xFFFF4D5E, 0xFF140507},
     };
-    private static final String[] THEME_NAMES = {I18n.t("绿"), I18n.t("青"), I18n.t("琥珀"), I18n.t("红")};
+    private static final String[] THEME_NAMES = {"绿", "青", "琥珀", "红"};
     private static final String[] CMD_NAMES = {
             "help", "target", "status", "chapter", "hack", "trace", "scan", "decrypt",
             "exploit", "harvest", "clean", "matrix", "rain", "theme", "sound", "vib",
@@ -353,7 +353,7 @@ public class HackerSystemActivity extends BaseActivity {
         theme = (theme + 1) % THEMES.length;
         sp.edit().putInt("theme", theme).apply();
         applyTheme();
-        toast(I18n.t("主题：") + THEME_NAMES[theme]);
+        toast(I18n.t("主题：") + I18n.t(THEME_NAMES[theme]));
     }
 
     private void applyTheme() {

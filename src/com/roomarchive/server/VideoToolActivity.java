@@ -47,7 +47,7 @@ public class VideoToolActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(18));
         scroll.addView(root);
 
-        TextView title = Tools.pageTitle(this, "视频工具");
+        TextView title = Tools.pageTitle(this, I18n.t("视频工具"));
         root.addView(title);
 
         TextView sub = new TextView(this);
@@ -74,7 +74,7 @@ public class VideoToolActivity extends BaseActivity {
         root.addView(infoView);
         root.addView(spacer(12));
 
-        root.addView(actionButton("选择视频", "folder", new View.OnClickListener() {
+        root.addView(actionButton(I18n.t("选择视频"), "folder", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 Intent it = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -83,32 +83,32 @@ public class VideoToolActivity extends BaseActivity {
                 startActivityForResult(it, REQ_PICK_VIDEO);
             }
         }));
-        root.addView(actionButton("提取封面（中间帧）", "image", new View.OnClickListener() {
+        root.addView(actionButton(I18n.t("提取封面（中间帧）"), "image", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 pickVideoThen(REQ_SAVE_COVER);
             }
         }));
-        root.addView(actionButton("选帧封面（时间轴）", "image", v -> pickVideoThen(REQ_PICK_FRAME)));
-        root.addView(actionButton("提取音频（m4a）", "music", new View.OnClickListener() {
+        root.addView(actionButton(I18n.t("选帧封面（时间轴）"), "image", v -> pickVideoThen(REQ_PICK_FRAME)));
+        root.addView(actionButton(I18n.t("提取音频（m4a）"), "music", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 pickVideoThen(REQ_SAVE_AUDIO);
             }
         }));
-        root.addView(actionButton("视频裁剪（选段无损）", "video", v -> {
+        root.addView(actionButton(I18n.t("视频裁剪（选段无损）"), "video", v -> {
             try { startActivity(new Intent(this, VideoTrimActivity.class)); }
-            catch (Throwable t) { Toast.makeText(this, "打不开视频裁剪：" + t.getMessage(), Toast.LENGTH_SHORT).show(); }
+            catch (Throwable t) { Toast.makeText(this, I18n.t("打不开视频裁剪：") + t.getMessage(), Toast.LENGTH_SHORT).show(); }
         }));
 
         root.addView(spacer(12));
         TextView tip = new TextView(this);
         tip.setText("说明：\n"
-                + "· 封面提取：取视频中间一帧画面，保存为 JPEG 图片\n"
-                + "· 音频提取：支持几乎所有音轨编码（AAC 直封无损，MP3/AC3 等自动转码），保存为 .m4a 音频文件\n"
-                + "· 产物自动保存到 App 专属目录，到主界面「我的文件」可查看/分享/删除\n\n"
-                + "关于「链接去水印」：第三方平台（抖音等）的水印去除依赖平台解析接口，"
-                + "自研应用无法稳定提供真实可用的解析，故未内置，不做假功能。");
+                + I18n.t("· 封面提取：取视频中间一帧画面，保存为 JPEG 图片\n")
+                + I18n.t("· 音频提取：支持几乎所有音轨编码（AAC 直封无损，MP3/AC3 等自动转码），保存为 .m4a 音频文件\n")
+                + I18n.t("· 产物自动保存到 App 专属目录，到主界面「我的文件」可查看/分享/删除\n\n")
+                + I18n.t("关于「链接去水印」：第三方平台（抖音等）的水印去除依赖平台解析接口，")
+                + I18n.t("自研应用无法稳定提供真实可用的解析，故未内置，不做假功能。"));
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         root.addView(tip);
@@ -164,7 +164,7 @@ public class VideoToolActivity extends BaseActivity {
             long ms = 0;
             if (dur != null) ms = Long.parseLong(dur);
             infoView.setText((w == null ? "?" : w) + " × " + (h == null ? "?" : h)
-                    + " 像素 · 时长 " + fmtTime(ms) + (mime == null ? "" : " · " + mime));
+                    + I18n.t(" 像素 · 时长 ") + fmtTime(ms) + (mime == null ? "" : " · " + mime));
         } catch (Exception e) {
             infoView.setText("（读取视频信息失败）");
         } finally {
@@ -206,10 +206,10 @@ public class VideoToolActivity extends BaseActivity {
             box.addView(bar);
             box.addView(pos);
             new android.app.AlertDialog.Builder(this)
-                    .setTitle("选择封面时间点")
+                    .setTitle(I18n.t("选择封面时间点"))
                     .setView(box)
-                    .setPositiveButton("保存此帧", (d, w) -> saveFrameAt(dur * bar.getProgress() / 1000))
-                    .setNegativeButton("取消", null)
+                    .setPositiveButton(I18n.t("保存此帧"), (d, w) -> saveFrameAt(dur * bar.getProgress() / 1000))
+                    .setNegativeButton(I18n.t("取消"), null)
                     .show();
         } catch (Throwable t) {
             statusView.setText("打开时间轴失败：" + t.getMessage());
@@ -221,14 +221,14 @@ public class VideoToolActivity extends BaseActivity {
     }
 
     private void saveFrameAt(final long atMs) {
-        setBusy("正在取帧…");
+        setBusy(I18n.t("正在取帧…"));
         new Thread(() -> {
             try {
                 MediaMetadataRetriever r = new MediaMetadataRetriever();
                 r.setDataSource(this, videoUri);
                 Bitmap bm = r.getFrameAtTime(atMs * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
                 r.release();
-                if (bm == null) throw new Exception("该时间点没有画面");
+                if (bm == null) throw new Exception(I18n.t("该时间点没有画面"));
                 java.io.File out = new java.io.File(outDir(), "封面_" + atMs + "ms_" + System.currentTimeMillis() + ".jpg");
                 java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
                 bm.compress(Bitmap.CompressFormat.JPEG, 92, fos);
@@ -251,7 +251,7 @@ public class VideoToolActivity extends BaseActivity {
     // ================= 封面 =================
 
     private void saveCover() {
-        setBusy("正在提取封面…");
+        setBusy(I18n.t("正在提取封面…"));
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -264,7 +264,7 @@ public class VideoToolActivity extends BaseActivity {
                     String dur = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
                     if (dur != null) durMs = Long.parseLong(dur);
                     bm = r.getFrameAtTime(durMs / 2 * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-                    if (bm == null) throw new Exception("无法取帧（视频可能无画面轨）");
+                    if (bm == null) throw new Exception(I18n.t("无法取帧（视频可能无画面轨）"));
                     File out = new File(outDir(), "封面_" + System.currentTimeMillis() + ".jpg");
                     try (FileOutputStream fos = new FileOutputStream(out)) {
                         bm.compress(Bitmap.CompressFormat.JPEG, 90, fos);
@@ -297,7 +297,7 @@ public class VideoToolActivity extends BaseActivity {
     // ================= 音频 =================
 
     private void saveAudio() {
-        setBusy("正在提取音频…");
+        setBusy(I18n.t("正在提取音频…"));
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -316,13 +316,13 @@ public class VideoToolActivity extends BaseActivity {
                     }
                     if (audioTrack < 0) {
                         extractor.release();
-                        throw new Exception("该视频没有音轨");
+                        throw new Exception(I18n.t("该视频没有音轨"));
                     }
                     MediaFormat format = extractor.getTrackFormat(audioTrack);
                     String mime = format.getString(MediaFormat.KEY_MIME);
                     if (mime == null) {
                         extractor.release();
-                        throw new Exception("无法识别音轨编码");
+                        throw new Exception(I18n.t("无法识别音轨编码"));
                     }
                     extractor.selectTrack(audioTrack);
 

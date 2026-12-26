@@ -13,7 +13,7 @@ public class VoiceState {
 
     public static volatile boolean running;
     public static volatile boolean starting;
-    public static volatile String message = I18n.t("未启动");
+    public static volatile String message = "未启动";
     public static volatile String error = "";
     public static volatile String presetId = "original";
     public static volatile float level;

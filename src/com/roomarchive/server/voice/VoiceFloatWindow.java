@@ -240,7 +240,7 @@ public class VoiceFloatWindow {
         recordBtn.setText(VoiceState.lastRecordPath != null && !VoiceState.lastRecordPath.isEmpty()
                 ? I18n.t("录音/试听") : I18n.t("录音"));
         startBtn.setText(VoiceState.running || VoiceState.starting ? I18n.t("停止变声") : I18n.t("开始变声"));
-        status.setText(VoiceState.message);
+        status.setText(I18n.t(VoiceState.message));
         levelBar.setProgress((int) (VoiceState.level * 100));
         VoiceState.presetId = config.presetId;
         VoiceState.monitor = config.monitor;

@@ -40,7 +40,7 @@ public class WallpaperActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(18));
         scroll.addView(root);
 
-        TextView title = Tools.pageTitle(this, "壁纸");
+        TextView title = Tools.pageTitle(this, I18n.t("壁纸"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
@@ -51,7 +51,7 @@ public class WallpaperActivity extends BaseActivity {
         root.addView(tip);
         root.addView(spacer(16));
 
-        LinearLayout btnDefault = bigButton("系统默认壁纸", "打开手机自带的壁纸库选择");
+        LinearLayout btnDefault = bigButton(I18n.t("系统默认壁纸"), I18n.t("打开手机自带的壁纸库选择"));
         btnDefault.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -61,7 +61,7 @@ public class WallpaperActivity extends BaseActivity {
         root.addView(btnDefault);
         root.addView(spacer(12));
 
-        LinearLayout btnCustom = bigButton("自定义壁纸", "从相册选图，设为壁纸（可选主屏/锁屏）");
+        LinearLayout btnCustom = bigButton(I18n.t("自定义壁纸"), I18n.t("从相册选图，设为壁纸（可选主屏/锁屏）"));
         btnCustom.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -71,7 +71,7 @@ public class WallpaperActivity extends BaseActivity {
         root.addView(btnCustom);
         root.addView(spacer(12));
 
-        LinearLayout btn3d = bigButton("真实 3D 陀螺仪壁纸", "进入系统动态壁纸列表，启用 IK 3D 壁纸");
+        LinearLayout btn3d = bigButton(I18n.t("真实 3D 陀螺仪壁纸"), I18n.t("进入系统动态壁纸列表，启用 IK 3D 壁纸"));
         btn3d.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -81,7 +81,7 @@ public class WallpaperActivity extends BaseActivity {
         root.addView(btn3d);
         root.addView(spacer(12));
 
-        LinearLayout btnCustom3d = bigButton("导入图片生成 3D 壁纸", "从相册/文件选图，生成跟随陀螺仪的自定义动态壁纸");
+        LinearLayout btnCustom3d = bigButton(I18n.t("导入图片生成 3D 壁纸"), I18n.t("从相册/文件选图，生成跟随陀螺仪的自定义动态壁纸"));
         btnCustom3d.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -115,9 +115,9 @@ public class WallpaperActivity extends BaseActivity {
             try {
                 Intent it = new Intent(android.provider.Settings.ACTION_SETTINGS);
                 startActivity(it);
-                Toast.makeText(this, "已打开系统设置，请在「显示与壁纸」中选择", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t("已打开系统设置，请在「显示与壁纸」中选择"), Toast.LENGTH_LONG).show();
             } catch (Exception ex) {
-                Toast.makeText(this, "无法打开壁纸选择器，可在桌面长按空白处 → 壁纸 手动更换",
+                Toast.makeText(this, I18n.t("无法打开壁纸选择器，可在桌面长按空白处 → 壁纸 手动更换"),
                         Toast.LENGTH_LONG).show();
             }
         }
@@ -130,7 +130,7 @@ public class WallpaperActivity extends BaseActivity {
             it.addCategory(Intent.CATEGORY_OPENABLE);
             startActivityForResult(it, REQ_PICK);
         } catch (Exception e) {
-            Toast.makeText(this, "无法打开相册：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("无法打开相册：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -147,7 +147,7 @@ public class WallpaperActivity extends BaseActivity {
                 it.addCategory(Intent.CATEGORY_OPENABLE);
                 startActivityForResult(it, REQ_PICK_CUSTOM_3D);
             } catch (Exception ex) {
-                Toast.makeText(this, "无法打开相册：" + ex.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t("无法打开相册：") + ex.getMessage(), Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -168,19 +168,19 @@ public class WallpaperActivity extends BaseActivity {
         try {
             final Bitmap source = decodeLimited(uri);
             if (source == null) {
-                Toast.makeText(this, "无法解码该图片", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t("无法解码该图片"), Toast.LENGTH_LONG).show();
                 return;
             }
             final Bitmap bm = downscale(source, 720);
             if (bm == null) {
                 if (!source.isRecycled()) source.recycle();
-                Toast.makeText(this, "无法处理该图片", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t("无法处理该图片"), Toast.LENGTH_LONG).show();
                 return;
             }
             if (source != bm && !source.isRecycled()) source.recycle();
-            String[] fx = {"原图", "暗化 25%", "模糊 + 暗化"};
+            String[] fx = {I18n.t("原图"), I18n.t("暗化 25%"), I18n.t("模糊 + 暗化")};
             new AlertDialog.Builder(this)
-                    .setTitle("图片 3D 效果")
+                    .setTitle(I18n.t("图片 3D 效果"))
                     .setItems(fx, (d, i) -> {
                         Bitmap out = bm;
                         try {
@@ -195,10 +195,10 @@ public class WallpaperActivity extends BaseActivity {
                         }
                         promptEnableCustom3D();
                     })
-                    .setNegativeButton("取消", null)
+                    .setNegativeButton(I18n.t("取消"), null)
                     .show();
         } catch (Exception e) {
-            Toast.makeText(this, "读取图片失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("读取图片失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -207,37 +207,37 @@ public class WallpaperActivity extends BaseActivity {
             bm.compress(Bitmap.CompressFormat.JPEG, 84, fos);
             fos.flush();
         } catch (Exception e) {
-            Toast.makeText(this, "保存素材失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("保存素材失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
     private void promptEnableCustom3D() {
         new AlertDialog.Builder(this)
-                .setTitle("图片已保存为 3D 壁纸素材")
-                .setMessage("现在启用 IK 动态壁纸，导入图片会替换默认星野场景；之后可在系统动态壁纸列表中切换。")
-                .setPositiveButton("启用动态壁纸", (d, w) -> enable3dWallpaper())
-                .setNegativeButton("稍后", null)
+                .setTitle(I18n.t("图片已保存为 3D 壁纸素材"))
+                .setMessage(I18n.t("现在启用 IK 动态壁纸，导入图片会替换默认星野场景；之后可在系统动态壁纸列表中切换。"))
+                .setPositiveButton(I18n.t("启用动态壁纸"), (d, w) -> enable3dWallpaper())
+                .setNegativeButton(I18n.t("稍后"), null)
                 .show();
     }
 
     private void confirmClearCustom3D() {
         File file = IKWallpaperService.customImageFile(this);
         if (!file.exists()) {
-            Toast.makeText(this, "当前没有已导入的 3D 图片", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("当前没有已导入的 3D 图片"), Toast.LENGTH_LONG).show();
             return;
         }
         new AlertDialog.Builder(this)
-                .setTitle("清除 3D 图片")
-                .setMessage("清除后动态壁纸将恢复默认星野场景；该操作不会删除相册原图。")
-                .setPositiveButton("清除", (d, w) -> {
+                .setTitle(I18n.t("清除 3D 图片"))
+                .setMessage(I18n.t("清除后动态壁纸将恢复默认星野场景；该操作不会删除相册原图。"))
+                .setPositiveButton(I18n.t("清除"), (d, w) -> {
                     try {
-                        if (file.delete()) Toast.makeText(this, "已清除 3D 图片", Toast.LENGTH_LONG).show();
-                        else Toast.makeText(this, "清除失败，请重试", Toast.LENGTH_LONG).show();
+                        if (file.delete()) Toast.makeText(this, I18n.t("已清除 3D 图片"), Toast.LENGTH_LONG).show();
+                        else Toast.makeText(this, I18n.t("清除失败，请重试"), Toast.LENGTH_LONG).show();
                     } catch (Exception e) {
-                        Toast.makeText(this, "清除失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, I18n.t("清除失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t("取消"), null)
                 .show();
     }
 
@@ -246,12 +246,12 @@ public class WallpaperActivity extends BaseActivity {
         try {
             final Bitmap bm = decodeLimited(uri);
             if (bm == null) {
-                Toast.makeText(this, "无法解码该图片", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t("无法解码该图片"), Toast.LENGTH_LONG).show();
                 return;
             }
-            String[] choices = {"设为主屏壁纸", "设为锁屏壁纸", "主屏 + 锁屏都设"};
+            String[] choices = {I18n.t("设为主屏壁纸"), I18n.t("设为锁屏壁纸"), I18n.t("主屏 + 锁屏都设")};
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle("设为壁纸");
+            b.setTitle(I18n.t("设为壁纸"));
             b.setItems(choices, new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface d, int which) {
@@ -266,15 +266,15 @@ public class WallpaperActivity extends BaseActivity {
             });
             b.show();
         } catch (Exception e) {
-            Toast.makeText(this, "读取图片失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("读取图片失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
     /** 设壁纸前可选：原图 / 模糊 / 暗化 / 模糊+暗化 */
     private void chooseEffect(final Bitmap bm, final int flag) {
-        final String[] fx = {"原图", "模糊", "暗化 25%", "模糊 + 暗化"};
+        final String[] fx = {I18n.t("原图"), I18n.t("模糊"), I18n.t("暗化 25%"), I18n.t("模糊 + 暗化")};
         new AlertDialog.Builder(this)
-                .setTitle("画面效果")
+                .setTitle(I18n.t("画面效果"))
                 .setItems(fx, (d, i) -> {
                     Bitmap out = bm;
                     try {
@@ -284,7 +284,7 @@ public class WallpaperActivity extends BaseActivity {
                     applyWallpaper(out, flag);
                     if (out != bm && !out.isRecycled() && !bm.isRecycled()) bm.recycle();
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t("取消"), null)
                 .show();
     }
 
@@ -320,9 +320,9 @@ public class WallpaperActivity extends BaseActivity {
             WallpaperManager wm = WallpaperManager.getInstance(this);
             wm.setBitmap(bm, null, true, which);
             if (!bm.isRecycled()) bm.recycle();
-            Toast.makeText(this, "壁纸已设置", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("壁纸已设置"), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Toast.makeText(this, "设置失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("设置失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -334,7 +334,7 @@ public class WallpaperActivity extends BaseActivity {
             it.putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, comp);
             startActivity(it);
         } catch (Exception e) {
-            Toast.makeText(this, "无法直接打开动态壁纸列表，请到 桌面长按 → 壁纸 → 动态壁纸 里选「IK 3D 壁纸」",
+            Toast.makeText(this, I18n.t("无法直接打开动态壁纸列表，请到 桌面长按 → 壁纸 → 动态壁纸 里选「IK 3D 壁纸」"),
                     Toast.LENGTH_LONG).show();
         }
     }

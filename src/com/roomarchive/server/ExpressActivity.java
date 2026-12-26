@@ -41,7 +41,7 @@ public class ExpressActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P2.attach(this, "物流查询");
+        P2.attach(this, I18n.t("物流查询"));
         ScrollView sv = new ScrollView(this);
         sv.setBackground(Tools.bgWithGlow(this));
         LinearLayout root = new LinearLayout(this);
@@ -49,7 +49,7 @@ public class ExpressActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(20));
         sv.addView(root);
 
-        root.addView(Tools.pageTitle(this, "物流查询"));
+        root.addView(Tools.pageTitle(this, I18n.t("物流查询")));
 
         TextView hint = new TextView(this);
         hint.setText("输入单号，自动识别快递公司并查询");
@@ -109,7 +109,7 @@ public class ExpressActivity extends BaseActivity {
         historyView.setTextColor(Tools.textColor(this));
         historyView.setPadding(0, dp(6), 0, 0);
         historyView.setOnLongClickListener(v -> {
-            P2.copy(this, "快递单号", historyView.getText().toString());
+            P2.copy(this, I18n.t("快递单号"), historyView.getText().toString());
             return true;
         });
         root.addView(historyView);
@@ -125,10 +125,10 @@ public class ExpressActivity extends BaseActivity {
         shareHist.setOnClickListener(v -> {
             String s = getSharedPreferences(SP, MODE_PRIVATE).getString("list", "");
             if (s.isEmpty()) {
-                P2.toast(this, "还没有查询记录");
+                P2.toast(this, I18n.t("还没有查询记录"));
                 return;
             }
-            P2.shareText(this, "最近快递查询", s);
+            P2.shareText(this, I18n.t("最近快递查询"), s);
         });
 
         query.setOnClickListener(v -> doQuery());
@@ -147,23 +147,23 @@ public class ExpressActivity extends BaseActivity {
     private void doQuery() {
         String no = input.getText().toString().trim().replace(" ", "");
         if (TextUtils.isEmpty(no)) {
-            Toast.makeText(this, "输入单号", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("输入单号"), Toast.LENGTH_SHORT).show();
             return;
         }
         if (no.length() < 5 || no.length() > 40) {
-            P2.error(this, "单号长度不对", "快递单号通常为 5–40 位，请检查是否漏输或多粘贴了空格、符号。", null);
+            P2.error(this, I18n.t("单号长度不对"), I18n.t("快递单号通常为 5–40 位，请检查是否漏输或多粘贴了空格、符号。"), null);
             return;
         }
         if (!no.matches("[A-Za-z0-9-]+")) {
-            P2.error(this, "单号格式不对", "单号只应包含字母、数字和短横线。请去掉中文、空格或其他符号后重试。", null);
+            P2.error(this, I18n.t("单号格式不对"), I18n.t("单号只应包含字母、数字和短横线。请去掉中文、空格或其他符号后重试。"), null);
             return;
         }
         companyView.setText("正在识别快递公司…");
-        DiagLog.mark("物流查询", "query", no.length() + " chars");
+        DiagLog.mark(I18n.t("物流查询"), "query", no.length() + " chars");
         final String[] hit = detectCompany(no);
         final String fc = hit[0], fn = hit[1];
         h.postDelayed(() -> {
-            companyView.setText(fc.isEmpty() ? "未识别到公司，按通用查询" : "识别为：" + fn);
+            companyView.setText(fc.isEmpty() ? I18n.t("未识别到公司，按通用查询") : I18n.t("识别为：") + fn);
             showWeb(no, fc);
             saveHistory(no + (fn.isEmpty() ? "" : "  " + fn));
         }, 120);
@@ -172,18 +172,18 @@ public class ExpressActivity extends BaseActivity {
     /** 本地号段/前缀识别，不再请求已要求 key 的快递100自动识别接口。 */
     private String[] detectCompany(String no) {
         String s = no.toUpperCase(Locale.US);
-        if (s.startsWith("SF")) return new String[]{"shunfeng", "顺丰速运"};
-        if (s.startsWith("YT")) return new String[]{"yuantong", "圆通速递"};
-        if (s.startsWith("ZTO")) return new String[]{"zhongtong", "中通快递"};
-        if (s.startsWith("STO")) return new String[]{"shentong", "申通快递"};
-        if (s.startsWith("YD")) return new String[]{"yunda", "韵达快递"};
-        if (s.startsWith("JD")) return new String[]{"jd", "京东物流"};
-        if (s.startsWith("JT")) return new String[]{"jtexpress", "极兔速递"};
-        if (s.startsWith("DB")) return new String[]{"debangwuliu", "德邦快递"};
+        if (s.startsWith("SF")) return new String[]{"shunfeng", I18n.t("顺丰速运")};
+        if (s.startsWith("YT")) return new String[]{"yuantong", I18n.t("圆通速递")};
+        if (s.startsWith("ZTO")) return new String[]{"zhongtong", I18n.t("中通快递")};
+        if (s.startsWith("STO")) return new String[]{"shentong", I18n.t("申通快递")};
+        if (s.startsWith("YD")) return new String[]{"yunda", I18n.t("韵达快递")};
+        if (s.startsWith("JD")) return new String[]{"jd", I18n.t("京东物流")};
+        if (s.startsWith("JT")) return new String[]{"jtexpress", I18n.t("极兔速递")};
+        if (s.startsWith("DB")) return new String[]{"debangwuliu", I18n.t("德邦快递")};
         if (s.startsWith("EMS") || s.startsWith("EA") || s.startsWith("EB")) {
-            return new String[]{"ems", "EMS/邮政"};
+            return new String[]{"ems", I18n.t("EMS/邮政")};
         }
-        if (s.startsWith("YZ")) return new String[]{"youzhengguonei", "邮政快递包裹"};
+        if (s.startsWith("YZ")) return new String[]{"youzhengguonei", I18n.t("邮政快递包裹")};
         return new String[]{"", ""};
     }
 
@@ -198,21 +198,21 @@ public class ExpressActivity extends BaseActivity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
-                DiagLog.mark("物流查询", "page-ok", no);
+                DiagLog.mark(I18n.t("物流查询"), "page-ok", no);
             }
 
             @Override
             public void onReceivedError(WebView view, android.webkit.WebResourceRequest request,
                                         android.webkit.WebResourceError error) {
                 if (request != null && request.isForMainFrame()) {
-                    showWebError(no, com, error == null ? "网页加载失败" : String.valueOf(error.getDescription()));
+                    showWebError(no, com, error == null ? I18n.t("网页加载失败") : String.valueOf(error.getDescription()));
                 }
             }
 
             @Override
             @SuppressWarnings("deprecation")
             public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-                showWebError(no, com, description == null ? "网页加载失败" : description);
+                showWebError(no, com, description == null ? I18n.t("网页加载失败") : description);
             }
         });
         String url = "https://www.kuaidi100.com/chaxun?nu=" + URLEncoder.encode(no)
@@ -232,7 +232,7 @@ public class ExpressActivity extends BaseActivity {
         bg.setCornerRadius(dp(16));
         box.setBackground(bg);
         TextView t = new TextView(this);
-        t.setText("物流网页没有加载出来\n" + why + "\n\n单号已保留，可点下面重试，或复制单号到浏览器查询。");
+        t.setText("物流网页没有加载出来\n" + why + I18n.t("\n\n单号已保留，可点下面重试，或复制单号到浏览器查询。"));
         t.setTextSize(13);
         t.setTextColor(Tools.textColor(this));
         t.setLineSpacing(dp(3), 1f);
@@ -254,9 +254,9 @@ public class ExpressActivity extends BaseActivity {
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, dp(48));
         clp.topMargin = dp(8);
         box.addView(copy, clp);
-        copy.setOnClickListener(v -> P2.copy(this, "快递单号", no));
+        copy.setOnClickListener(v -> P2.copy(this, I18n.t("快递单号"), no));
         webBox.addView(box, new LinearLayout.LayoutParams(-1, -2));
-        DiagLog.mark("物流查询", "page-fail", why);
+        DiagLog.mark(I18n.t("物流查询"), "page-fail", why);
     }
 
     private void saveHistory(String line) {
@@ -272,7 +272,7 @@ public class ExpressActivity extends BaseActivity {
 
     private void renderHistory() {
         String s = getSharedPreferences(SP, MODE_PRIVATE).getString("list", "");
-        historyView.setText(s.isEmpty() ? "暂无记录（长按可复制）" : s);
+        historyView.setText(s.isEmpty() ? I18n.t("暂无记录（长按可复制）") : s);
     }
 
     private String get(String api) throws Exception {
@@ -292,7 +292,7 @@ public class ExpressActivity extends BaseActivity {
         android.content.ClipboardManager cm = (android.content.ClipboardManager)
                 getSystemService(CLIPBOARD_SERVICE);
         cm.setPrimaryClip(android.content.ClipData.newPlainText("express", s));
-        Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, I18n.t("已复制"), Toast.LENGTH_SHORT).show();
     }
 
     @Override

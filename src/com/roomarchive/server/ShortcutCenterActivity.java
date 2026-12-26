@@ -29,7 +29,7 @@ public class ShortcutCenterActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P0.attach(this, "快捷方式");
+        P0.attach(this, I18n.t("快捷方式"));
         setContentView(buildUi());
     }
 
@@ -83,39 +83,39 @@ public class ShortcutCenterActivity extends BaseActivity {
         List<ShortcutInfo> dyn = ShortcutHub.dynamics(this);
         List<ShortcutInfo> pin = ShortcutHub.pinned(this);
         summary.setText("长按桌面上的 IK 图标，看到的是「动态快捷方式」（系统最多 "
-                + ShortcutHub.maxCount(this) + " 条，现在 " + dyn.size() + " 条）；"
-                + "「固定」的是已经摆到桌面的独立图标，现在 " + pin.size() + " 个。");
+                + ShortcutHub.maxCount(this) + I18n.t(" 条，现在 ") + dyn.size() + I18n.t(" 条）；")
+                + I18n.t("「固定」的是已经摆到桌面的独立图标，现在 ") + pin.size() + I18n.t(" 个。"));
 
         // 一键发到桌面
-        section("发到桌面");
-        box.addView(action("手机控手机", "连另一台手机：投屏 / 触控 / 传文件", "phonectrl"));
-        box.addView(action("IK 快传", "发给附近的人：Wi-Fi Direct / 热点 / 同 WiFi", "ikshare"));
-        box.addView(action("模拟来电", "点开直接进一键来电", "simcall"));
-        box.addView(action("接收箱", "从对方拉回来的文件与安装包", "inbox"));
-        box.addView(action("下载中心", "正在下载与已完成", "downloads"));
-        box.addView(action("虚拟机", "选 APK 进沙箱跑", "sandbox"));
-        box.addView(action("实时变声", "接 Shizuku 后直接变声", "voice"));
+        section(I18n.t("发到桌面"));
+        box.addView(action(I18n.t("手机控手机"), I18n.t("连另一台手机：投屏 / 触控 / 传文件"), "phonectrl"));
+        box.addView(action(I18n.t("IK 快传"), I18n.t("发给附近的人：Wi-Fi Direct / 热点 / 同 WiFi"), "ikshare"));
+        box.addView(action(I18n.t("模拟来电"), I18n.t("点开直接进一键来电"), "simcall"));
+        box.addView(action(I18n.t("接收箱"), I18n.t("从对方拉回来的文件与安装包"), "inbox"));
+        box.addView(action(I18n.t("下载中心"), I18n.t("正在下载与已完成"), "downloads"));
+        box.addView(action(I18n.t("虚拟机"), I18n.t("选 APK 进沙箱跑"), "sandbox"));
+        box.addView(action(I18n.t("实时变声"), I18n.t("接 Shizuku 后直接变声"), "voice"));
 
-        section("动态（长按图标可见）");
+        section(I18n.t("动态（长按图标可见）"));
         if (dyn.isEmpty()) {
             box.addView(hint("还是一条都没有。点上面任意一项，选「长按可见」就会出现在这里。"));
         } else {
             for (final ShortcutInfo s : dyn) {
-                box.addView(item(labelOf(s), "id " + s.getId(), "删除", v -> {
+                box.addView(item(labelOf(s), "id " + s.getId(), I18n.t("删除"), v -> {
                     ShortcutHub.remove(this, s.getId());
                     toast("已删 " + labelOf(s));
                     refresh();
                 }));
             }
-            box.addView(item("全部清空", dyn.size() + " 条动态快捷方式", "清空", v -> confirmClear()));
+            box.addView(item(I18n.t("全部清空"), dyn.size() + I18n.t(" 条动态快捷方式"), I18n.t("清空"), v -> confirmClear()));
         }
 
-        section("固定（桌面独立图标）");
+        section(I18n.t("固定（桌面独立图标）"));
         if (pin.isEmpty()) {
             box.addView(hint("没有固定到桌面的图标。固定的图标只能长按桌面自己删，系统不给应用代删权限。"));
         } else {
             for (ShortcutInfo s : pin) {
-                box.addView(item(labelOf(s), "id " + s.getId() + " · 长按桌面图标可移除", "", null));
+                box.addView(item(labelOf(s), "id " + s.getId() + I18n.t(" · 长按桌面图标可移除"), "", null));
             }
         }
     }
@@ -128,14 +128,14 @@ public class ShortcutCenterActivity extends BaseActivity {
 
     private void confirmClear() {
         new AlertDialog.Builder(this)
-                .setTitle("清空全部动态快捷方式？")
-                .setMessage("长按 IK 图标里的那些条目会全部消失，桌面已经固定出去的独立图标不受影响。")
-                .setPositiveButton("清空", (d, w) -> {
+                .setTitle(I18n.t("清空全部动态快捷方式？"))
+                .setMessage(I18n.t("长按 IK 图标里的那些条目会全部消失，桌面已经固定出去的独立图标不受影响。"))
+                .setPositiveButton(I18n.t("清空"), (d, w) -> {
                     ShortcutHub.clearDynamic(this);
                     toast("已清空");
                     refresh();
                 })
-                .setNegativeButton("算了", null).show();
+                .setNegativeButton(I18n.t("算了"), null).show();
     }
 
     private void section(String t) {
@@ -166,12 +166,12 @@ public class ShortcutCenterActivity extends BaseActivity {
         final String id = "ik_go_" + go;
         boolean exists = false;
         for (ShortcutInfo s : ShortcutHub.dynamics(this)) if (id.equals(s.getId())) exists = true;
-        return item(label, desc, exists ? "已加" : "添加", v -> {
+        return item(label, desc, exists ? I18n.t("已加") : I18n.t("添加"), v -> {
             android.graphics.drawable.Icon icon = android.graphics.drawable.Icon.createWithResource(
                     this, R.drawable.ic_launcher);
             android.content.pm.ShortcutInfo info = ShortcutHub.build(this, id, label, go, icon);
             int n = ShortcutHub.merge(this, java.util.Collections.singletonList(info));
-            toast(n > 0 ? "已加：" + label + "（长按 IK 图标可见）" : "写不进去，可能已达上限");
+            toast(n > 0 ? I18n.t("已加：") + label + I18n.t("（长按 IK 图标可见）") : I18n.t("写不进去，可能已达上限"));
             refresh();
         });
     }

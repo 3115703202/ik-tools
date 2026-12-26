@@ -1187,7 +1187,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
                     VoiceState.running ? 0xFF16A34A : Tools.subTextColor(this), 12));
         }
         if (statusText != null) {
-            String msg = VoiceState.message == null ? "" : VoiceState.message;
+            String msg = VoiceState.message == null ? "" : I18n.t(VoiceState.message);
             if (VoiceState.error != null && !VoiceState.error.isEmpty()) msg = VoiceState.error;
             statusText.setText(msg);
             statusText.setTextColor(VoiceState.error != null && !VoiceState.error.isEmpty()

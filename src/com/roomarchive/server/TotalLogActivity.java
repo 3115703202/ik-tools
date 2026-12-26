@@ -66,7 +66,7 @@ public class TotalLogActivity extends BaseActivity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P0.attach(this, "总日志");
+        P0.attach(this, I18n.t("总日志"));
         buildUi();
         reload();
     }
@@ -77,7 +77,7 @@ public class TotalLogActivity extends BaseActivity {
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(14), dp(18), dp(14), dp(10));
 
-        TextView title = Tools.pageTitle(this, "总日志");
+        TextView title = Tools.pageTitle(this, I18n.t("总日志"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
@@ -90,10 +90,10 @@ public class TotalLogActivity extends BaseActivity {
 
         LinearLayout toolRow = new LinearLayout(this);
         toolRow.setGravity(Gravity.CENTER_VERTICAL);
-        toolRow.addView(btn("刷新", false, v -> reload()));
-        toolRow.addView(btn("复制", false, v -> copyShown()));
-        toolRow.addView(btn("导出", false, v -> export()));
-        toolRow.addView(btn("清空", true, v -> confirmClear()));
+        toolRow.addView(btn(I18n.t("刷新"), false, v -> reload()));
+        toolRow.addView(btn(I18n.t("复制"), false, v -> copyShown()));
+        toolRow.addView(btn(I18n.t("导出"), false, v -> export()));
+        toolRow.addView(btn(I18n.t("清空"), true, v -> confirmClear()));
         root.addView(toolRow);
 
         search = new EditText(this);
@@ -207,13 +207,13 @@ public class TotalLogActivity extends BaseActivity {
         List<Map.Entry<String, Integer>> es = new ArrayList<>(count.entrySet());
         java.util.Collections.sort(es, (a, b) -> b.getValue() - a.getValue());
 
-        chipBox.addView(chip("全部", tagFilter.length() == 0 && !onlyError, v -> {
+        chipBox.addView(chip(I18n.t("全部"), tagFilter.length() == 0 && !onlyError, v -> {
             tagFilter = "";
             onlyError = false;
             rebuildChips();
             applyFilter();
         }));
-        chipBox.addView(chip("只看错误", onlyError, v -> {
+        chipBox.addView(chip(I18n.t("只看错误"), onlyError, v -> {
             onlyError = !onlyError;
             rebuildChips();
             applyFilter();
@@ -246,18 +246,18 @@ public class TotalLogActivity extends BaseActivity {
         long size = DiagLog.fileSize();
         String range = "";
         if (!all.isEmpty()) {
-            range = " · " + all.get(all.size() - 1).time + " 起";
+            range = " · " + all.get(all.size() - 1).time + I18n.t(" 起");
         }
-        summary.setText("共 " + all.size() + " 条（错误 " + errs + "）" + range
-                + " · 文件 " + (size / 1024) + " KB"
-                + (shown.size() != all.size() ? " · 当前筛出 " + shown.size() + " 条" : ""));
+        summary.setText("共 " + all.size() + I18n.t(" 条（错误 ") + errs + "）" + range
+                + I18n.t(" · 文件 ") + (size / 1024) + " KB"
+                + (shown.size() != all.size() ? I18n.t(" · 当前筛出 ") + shown.size() + I18n.t(" 条") : ""));
         if (adapter != null) adapter.notifyDataSetChanged();
         if (emptyTv != null) {
             if (shown.isEmpty()) {
                 emptyTv.setVisibility(View.VISIBLE);
                 emptyTv.setText(all.isEmpty()
-                        ? "还没有日志。用过任意功能之后，这里会有记录。"
-                        : "当前筛选没有匹配的记录。");
+                        ? I18n.t("还没有日志。用过任意功能之后，这里会有记录。")
+                        : I18n.t("当前筛选没有匹配的记录。"));
             } else {
                 emptyTv.setVisibility(View.GONE);
             }
@@ -276,8 +276,8 @@ public class TotalLogActivity extends BaseActivity {
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText("ik_total_log", sb.toString()));
-            toast("已复制 " + shown.size() + " 条");
-            P0.action("总日志", "复制", shown.size() + " 条");
+            toast("已复制 " + shown.size() + I18n.t(" 条"));
+            P0.action(I18n.t("总日志"), I18n.t("复制"), shown.size() + I18n.t(" 条"));
         }
     }
 
@@ -287,21 +287,21 @@ public class TotalLogActivity extends BaseActivity {
             return;
         }
         try {
-            File dir = new File(FileStore.outDir(this), "日志");
+            File dir = new File(FileStore.outDir(this), I18n.t("日志"));
             if (!dir.exists() && !dir.mkdirs()) {
                 toast("目录建不出来，改存到应用私有目录");
                 dir = new File(getFilesDir(), "diag");
             }
             String stamp = new SimpleDateFormat("MMdd-HHmm", Locale.US).format(new Date());
             File f = new File(dir, "总日志-" + stamp + ".txt");
-            StringBuilder sb = new StringBuilder("IK工具箱 总日志 · "
-                    + Brand.name(this) + "\n导出时间：" + stamp + "\n\n");
+            StringBuilder sb = new StringBuilder(I18n.t("IK工具箱 总日志 · ")
+                    + Brand.name(this) + I18n.t("\n导出时间：") + stamp + "\n\n");
             for (int i = shown.size() - 1; i >= 0; i--) sb.append(shown.get(i).full).append('\n');
             FileOutputStream out = new FileOutputStream(f);
             out.write(sb.toString().getBytes("UTF-8"));
             out.close();
             toast("已导出：" + f.getAbsolutePath());
-            P0.action("总日志", "导出", f.getAbsolutePath());
+            P0.action(I18n.t("总日志"), I18n.t("导出"), f.getAbsolutePath());
         } catch (Throwable t) {
             toast("导出失败：" + t.getMessage());
         }
@@ -309,11 +309,11 @@ public class TotalLogActivity extends BaseActivity {
 
     private void confirmClear() {
         new AlertDialog.Builder(this)
-                .setTitle("清空总日志？")
-                .setMessage("会删掉本机 diag 目录下的两个日志文件并清空内存缓冲。"
-                        + "这个动作不可撤销，各功能自身的状态（比如隐藏记录、下载记录）不受影响。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("清空", (d, w) -> {
+                .setTitle(I18n.t("清空总日志？"))
+                .setMessage(I18n.t("会删掉本机 diag 目录下的两个日志文件并清空内存缓冲。")
+                        + I18n.t("这个动作不可撤销，各功能自身的状态（比如隐藏记录、下载记录）不受影响。"))
+                .setNegativeButton(I18n.t("取消"), null)
+                .setPositiveButton(I18n.t("清空"), (d, w) -> {
                     DiagLog.clear();
                     reload();
                     toast("已清空");
@@ -333,8 +333,8 @@ public class TotalLogActivity extends BaseActivity {
         new AlertDialog.Builder(this)
                 .setTitle(l.tag + " · " + l.time)
                 .setView(sv)
-                .setNegativeButton("关闭", null)
-                .setNeutralButton("复制这条", (d, w) -> {
+                .setNegativeButton(I18n.t("关闭"), null)
+                .setNeutralButton(I18n.t("复制这条"), (d, w) -> {
                     ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                     if (cm != null) {
                         cm.setPrimaryClip(ClipData.newPlainText("ik_log_line", l.full));
@@ -385,7 +385,7 @@ public class TotalLogActivity extends BaseActivity {
             }
             Line l = shown.get(i);
             boolean err = "E".equals(l.level);
-            time.setText(l.time + (err ? "  ·  错误" : ""));
+            time.setText(l.time + (err ? I18n.t("  ·  错误") : ""));
             time.setTextColor(err ? 0xFFFF8080 : Tools.subTextColor(TotalLogActivity.this));
             head.setText(l.tag);
             head.setTextColor(err ? 0xFFFF8080 : Tools.accentColor(TotalLogActivity.this));

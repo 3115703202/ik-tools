@@ -73,7 +73,7 @@ public class PluginCenterActivity extends BaseActivity {
         root.setPadding(dp(16), dp(18), dp(16), dp(30));
         sv.addView(root);
 
-        root.addView(Tools.pageTitle(this, "扩展插件"));
+        root.addView(Tools.pageTitle(this, I18n.t("扩展插件")));
 
         // P1-3：插件中心页头下方一条横滑玻璃
         int stripH = Math.round(getResources().getDimension(R.dimen.glass_card_height_strip_page)
@@ -86,7 +86,7 @@ public class PluginCenterActivity extends BaseActivity {
 
         TextView tip = new TextView(this);
         tip.setText("本体已经瘦身，下面的功能改成安装后再下载。\n"
-                + "下载的是 zip 扩展包，直接解压进 IK 私有目录，不装 APK、不添桌面图标。");
+                + I18n.t("下载的是 zip 扩展包，直接解压进 IK 私有目录，不装 APK、不添桌面图标。"));
         tip.setTextSize(12.5f);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(dp(3), 1f);
@@ -135,7 +135,7 @@ public class PluginCenterActivity extends BaseActivity {
                 if (n > 0) {
                     PluginAutoUpdater.forceCheck(this);
                 } else {
-                    Toast.makeText(this, ok ? "检查完成：全部已是最新版本" : "检查失败：" + msg,
+                    Toast.makeText(this, ok ? I18n.t("检查完成：全部已是最新版本") : I18n.t("检查失败：") + msg,
                             Toast.LENGTH_SHORT).show();
                 }
             })), "ik-plugin-check").start();
@@ -164,9 +164,9 @@ public class PluginCenterActivity extends BaseActivity {
         }
         int updates = PluginAutoUpdater.pendingCount(this);
         summary.setText("已装 " + installed + " / " + PluginManager.CATALOG.length
-                + " 个扩展 · 占用 " + PluginManager.formatSize(used)
-                + (updates > 0 ? " · " + updates + " 个可更新" : " · 已是最新")
-                + " · 不装扩展也能正常用本体");
+                + I18n.t(" 个扩展 · 占用 ") + PluginManager.formatSize(used)
+                + (updates > 0 ? " · " + updates + I18n.t(" 个可更新") : I18n.t(" · 已是最新"))
+                + I18n.t(" · 不装扩展也能正常用本体"));
 
         list.removeAllViews();
         bars.clear();
@@ -211,7 +211,7 @@ public class PluginCenterActivity extends BaseActivity {
         names.addView(desc);
 
         final TextView btn = new TextView(this);
-        btn.setText(on ? "删除" : "下载");
+        btn.setText(on ? I18n.t("删除") : I18n.t("下载"));
         btn.setTextSize(12.5f);
         btn.setTextColor(on ? 0xFFFF8A80 : Tools.accentColor(this));
         btn.setGravity(Gravity.CENTER);
@@ -239,14 +239,14 @@ public class PluginCenterActivity extends BaseActivity {
         btn.setOnClickListener(v -> {
             if (PluginManager.isInstalled(this, p.id) && !PluginManager.needsUpdate(this, p)) {
                 new AlertDialog.Builder(this)
-                        .setTitle("删除 " + p.name + "？")
-                        .setMessage("只删扩展包，不动本体。下次用到时会再提示下载。")
-                        .setPositiveButton("删除", (d, w) -> {
+                        .setTitle(I18n.t("删除 ") + p.name + "？")
+                        .setMessage(I18n.t("只删扩展包，不动本体。下次用到时会再提示下载。"))
+                        .setPositiveButton(I18n.t("删除"), (d, w) -> {
                             PluginManager.uninstall(this, p.id);
-                            Toast.makeText(this, "已删除 " + p.name, Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, I18n.t("已删除 ") + p.name, Toast.LENGTH_SHORT).show();
                             renderAll();
                         })
-                        .setNegativeButton("取消", null)
+                        .setNegativeButton(I18n.t("取消"), null)
                         .show();
             } else {
                 startDownload(p.id, false);
@@ -274,7 +274,7 @@ public class PluginCenterActivity extends BaseActivity {
         if (update && st != PluginManager.STATE_DOWNLOADING && st != PluginManager.STATE_QUEUED) {
             state.setTextColor(Tools.accentColor(this));
             state.setText("已安装 v" + PluginManager.installedVersion(this, p.id)
-                    + " · 可更新到 v" + p.version);
+                    + I18n.t(" · 可更新到 v") + p.version);
             btn.setText("更新");
             btn.setTextColor(Tools.accentColor(this));
             btn.setEnabled(true);
@@ -286,7 +286,7 @@ public class PluginCenterActivity extends BaseActivity {
                 || st == PluginManager.STATE_WAITING_WIFI || st == PluginManager.STATE_INSTALLING) {
             state.setTextColor(Tools.accentColor(this));
             if (st == PluginManager.STATE_WAITING_WIFI) {
-                state.setText("等待 Wi-Fi · 已下载 " + PluginManager.formatSize(done) + "，连上 Wi-Fi 自动继续");
+                state.setText("等待 Wi-Fi · 已下载 " + PluginManager.formatSize(done) + I18n.t("，连上 Wi-Fi 自动继续"));
             } else if (st == PluginManager.STATE_QUEUED) {
                 state.setText("排队中 · " + PluginManager.formatSize(p.bytes));
             } else if (st == PluginManager.STATE_INSTALLING) {
@@ -308,7 +308,7 @@ public class PluginCenterActivity extends BaseActivity {
         }
         if (st == PluginManager.STATE_FAILED) {
             state.setTextColor(0xFFFF8A80);
-            state.setText("上次失败：" + (msg == null ? "网络异常" : msg) + " · 可重试，已下载部分会续传");
+            state.setText("上次失败：" + (msg == null ? I18n.t("网络异常") : msg) + I18n.t(" · 可重试，已下载部分会续传"));
             btn.setText("重试");
             btn.setTextColor(Tools.accentColor(this));
             btn.setEnabled(true);
@@ -317,7 +317,7 @@ public class PluginCenterActivity extends BaseActivity {
             return;
         }
         state.setTextColor(Tools.subTextColor(this));
-        state.setText("扩展包 " + PluginManager.formatSize(p.bytes) + " · 下载后立即可用");
+        state.setText("扩展包 " + PluginManager.formatSize(p.bytes) + I18n.t(" · 下载后立即可用"));
         btn.setText("下载");
         btn.setTextColor(Tools.accentColor(this));
         btn.setEnabled(true);
@@ -338,23 +338,23 @@ public class PluginCenterActivity extends BaseActivity {
         final PluginManager.Plugin p = PluginManager.find(id);
         if (p == null) return;
         if (PluginManager.isInstalled(this, id) && !PluginManager.needsUpdate(this, p)) {
-            if (auto) Toast.makeText(this, p.name + " 已安装", Toast.LENGTH_SHORT).show();
+            if (auto) Toast.makeText(this, p.name + I18n.t(" 已安装"), Toast.LENGTH_SHORT).show();
             return;
         }
         if (!p.compatible(PluginManager.appCode(this))) {
-            Toast.makeText(this, "需要先升级 IK 本体才能安装这个扩展", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("需要先升级 IK 本体才能安装这个扩展"), Toast.LENGTH_LONG).show();
             return;
         }
         if (PluginManager.wifiOnly(this) && !PluginManager.isWifiConnected(this)) {
             new AlertDialog.Builder(this)
-                    .setTitle("当前不是 Wi-Fi")
-                    .setMessage("你开启了「仅 Wi-Fi 下载」。可以连接 Wi-Fi 后自动继续，也可以本次改用移动网络。")
-                    .setPositiveButton("等 Wi-Fi", (d, w) -> {
-                        PluginManager.setState(this, id, PluginManager.STATE_WAITING_WIFI, 0, 0, "等待 Wi-Fi");
+                    .setTitle(I18n.t("当前不是 Wi-Fi"))
+                    .setMessage(I18n.t("你开启了「仅 Wi-Fi 下载」。可以连接 Wi-Fi 后自动继续，也可以本次改用移动网络。"))
+                    .setPositiveButton(I18n.t("等 Wi-Fi"), (d, w) -> {
+                        PluginManager.setState(this, id, PluginManager.STATE_WAITING_WIFI, 0, 0, I18n.t("等待 Wi-Fi"));
                         PluginDownloadService.enqueue(this, id);
                         renderAll();
                     })
-                    .setNegativeButton("本次用流量", (d, w) -> {
+                    .setNegativeButton(I18n.t("本次用流量"), (d, w) -> {
                         PluginManager.setWifiOnly(this, false);
                         PluginDownloadService.enqueue(this, id);
                         renderAll();
@@ -364,7 +364,7 @@ public class PluginCenterActivity extends BaseActivity {
         }
         PluginDownloadService.enqueue(this, id);
         renderAll();
-        Toast.makeText(this, p.name + " 已加入下载队列", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, p.name + I18n.t(" 已加入下载队列"), Toast.LENGTH_SHORT).show();
     }
 
     private void askNotificationPermission() {

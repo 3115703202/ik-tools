@@ -162,7 +162,7 @@ public class IKShare {
 
     public void start(final L l) {
         if (running.get()) {
-            if (l != null) ui.post(() -> l.log("服务已在运行：" + localIp() + ":" + PORT));
+            if (l != null) ui.post(() -> l.log(I18n.t("服务已在运行：") + localIp() + ":" + PORT));
             return;
         }
         running.set(true);
@@ -185,14 +185,14 @@ public class IKShare {
         pool.execute(() -> {
             try {
                 server = new ServerSocket(PORT);
-                ui.post(() -> { if (l != null) l.log("接收服务已开 · " + localIp() + ":" + PORT); });
+                ui.post(() -> { if (l != null) l.log(I18n.t("接收服务已开 · ") + localIp() + ":" + PORT); });
                 while (running.get()) {
                     final Socket s = server.accept();
                     pool.execute(() -> handle(s, l));
                 }
             } catch (Throwable t) {
                 running.set(false);
-                ui.post(() -> { if (l != null) l.log("服务启动失败：" + t.getMessage()); });
+                ui.post(() -> { if (l != null) l.log(I18n.t("服务启动失败：") + t.getMessage()); });
             }
         });
         pool.execute(() -> {
@@ -292,7 +292,7 @@ public class IKShare {
     /** 直接 HTTP 上传一个文件；返回 true 表示对方确认收下 */
     public boolean sendFile(String ip, int port, File f, String peerCode, final L l) {
         if (f == null || !f.isFile()) {
-            if (l != null) ui.post(() -> l.done(f == null ? "?" : f.getName(), f, false, "文件不存在"));
+            if (l != null) ui.post(() -> l.done(f == null ? "?" : f.getName(), f, false, I18n.t("文件不存在")));
             return false;
         }
         Socket s = null;
@@ -332,11 +332,11 @@ public class IKShare {
             boolean ok = resp != null && resp.contains(" 200");
             final long ft = total;
             if (l != null) ui.post(() -> l.progress(f.getName(), ft, ft, 0));
-            if (l != null) ui.post(() -> l.done(f.getName(), f, ok, ok ? "已送达" : "对方返回：" + firstLine(resp)));
+            if (l != null) ui.post(() -> l.done(f.getName(), f, ok, ok ? I18n.t("已送达") : I18n.t("对方返回：") + firstLine(resp)));
             return ok;
         } catch (Throwable t) {
             final String m = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
-            if (l != null) ui.post(() -> l.done(f.getName(), f, false, "发送失败：" + m));
+            if (l != null) ui.post(() -> l.done(f.getName(), f, false, I18n.t("发送失败：") + m));
             return false;
         } finally {
             try { if (s != null) s.close(); } catch (Throwable ignored) {}
@@ -369,7 +369,7 @@ public class IKShare {
     }
 
     private static String firstLine(String s) {
-        if (s == null) return "无响应";
+        if (s == null) return I18n.t("无响应");
         int i = s.indexOf("\r\n");
         return i > 0 ? s.substring(0, i) : s;
     }
@@ -493,7 +493,7 @@ public class IKShare {
                     hasUA = true;
                 }
             }
-            if (!hasFrom && hasUA && (lastFrom == null || lastFrom.isEmpty())) lastFrom = "浏览器";
+            if (!hasFrom && hasUA && (lastFrom == null || lastFrom.isEmpty())) lastFrom = I18n.t("浏览器");
             String peerIp = "?";
             try {
                 java.net.InetAddress ad = s.getInetAddress();
@@ -506,7 +506,7 @@ public class IKShare {
                 // 网页端正式入口：/s/<token> 校验 token
                 String tk = pathOnly.substring(3);
                 if (!tk.equals(token)) {
-                    send(out, 403, "text/html; charset=utf-8", pageErr("会话已失效，让对方重新出码").getBytes("UTF-8"));
+                    send(out, 403, "text/html; charset=utf-8", pageErr(I18n.t("会话已失效，让对方重新出码")).getBytes("UTF-8"));
                     return;
                 }
                 send(out, 200, "text/html; charset=utf-8", pageMain().getBytes("UTF-8"));
@@ -716,7 +716,7 @@ public class IKShare {
                     final long sz = dst.length();
                     final boolean fok = ok;
                     if (l != null) ui.post(() -> l.done(fn, ff, fok,
-                            fok ? "已收到 " + RemoteFiles.human(sz) + "（指纹校验通过）" : "落盘失败"));
+                            fok ? I18n.t("已收到 ") + RemoteFiles.human(sz) + I18n.t("（指纹校验通过）") : I18n.t("落盘失败")));
                     send(out, 200, "text/plain; charset=utf-8", (ok ? "ok" : "rename fail").getBytes("UTF-8"));
                     return;
                 }
@@ -732,11 +732,11 @@ public class IKShare {
                 if (len > 1024 * 1024) { send(out, 413, "text/plain", "too large".getBytes("UTF-8")); return; }
                 byte[] body = readBody(in, len);
                 String text = new String(body, "UTF-8");
-                File f = new File(inbox(), "文本_" + System.currentTimeMillis() + ".txt");
+                File f = new File(inbox(), I18n.t("文本_") + System.currentTimeMillis() + ".txt");
                 FileOutputStream fo = new FileOutputStream(f);
                 fo.write(body); fo.close();
                 final String t2 = text;
-                if (l != null) ui.post(() -> l.done(f.getName(), f, true, "收到文本 " + t2.length() + " 字"));
+                if (l != null) ui.post(() -> l.done(f.getName(), f, true, I18n.t("收到文本 ") + t2.length() + I18n.t(" 字")));
                 send(out, 200, "text/plain; charset=utf-8", "ok".getBytes("UTF-8"));
                 return;
             }
@@ -780,7 +780,7 @@ public class IKShare {
                 final String fn = dst.getName();
                 final File ff = dst;
                 final long size = dst.length();
-                if (l != null) ui.post(() -> l.done(fn, ff, ok, ok ? "已收到 " + RemoteFiles.human(size) : "落盘失败"));
+                if (l != null) ui.post(() -> l.done(fn, ff, ok, ok ? I18n.t("已收到 ") + RemoteFiles.human(size) : I18n.t("落盘失败")));
                 send(out, 200, "text/plain; charset=utf-8", (ok ? "ok" : "rename fail").getBytes("UTF-8"));
                 return;
             }
@@ -839,7 +839,7 @@ public class IKShare {
     private String pageErr(String msg) {
         return "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>"
                 + "<body style='background:#0b1220;color:#e5eefb;font:16px/1.6 -apple-system,sans-serif;padding:40px'>"
-                + "<h2 style='color:#22d3ee'>IK 快传</h2><p>" + escHtml(msg) + "</p></body>";
+                + I18n.t("<h2 style='color:#22d3ee'>IK 快传</h2><p>") + escHtml(msg) + "</p></body>";
     }
 
     /** v5.5.200：根路径只给这张「输配对码」的空页，页面里不带任何码、不带 token */
@@ -847,7 +847,7 @@ public class IKShare {
         String nm = escHtml(myName);
         return "<!doctype html><html><head><meta charset=utf-8>"
                 + "<meta name=viewport content='width=device-width,initial-scale=1,viewport-fit=cover'>"
-                + "<title>IK 快传</title><style>"
+                + I18n.t("<title>IK 快传</title><style>")
                 + "body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;"
                 + "background:radial-gradient(120% 80% at 50% 0%,#14233c 0%,#070b14 60%);color:#e8f1ff;"
                 + "font:15px/1.6 -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;padding:24px}"
@@ -861,16 +861,16 @@ public class IKShare {
                 + "font-size:15px;font-weight:600;color:#04121c;background:linear-gradient(135deg,#67e8f9,#22d3ee)}"
                 + ".e{color:#fca5a5;font-size:12.5px;margin-top:10px;min-height:18px}"
                 + "</style></head><body><div class=box>"
-                + "<h1>" + nm + " 的接收箱</h1>"
-                + "<div class=s>输入手机「接收」页上那 6 位配对码</div>"
+                + "<h1>" + nm + I18n.t(" 的接收箱</h1>")
+                + I18n.t("<div class=s>输入手机「接收」页上那 6 位配对码</div>")
                 + "<input id=c inputmode=numeric maxlength=6 autocomplete=off placeholder='······'>"
-                + "<button onclick=g()>进入</button><div class=e id=e></div>"
-                + "<div class=s style='margin:14px 0 0'>码不对打不开，本页不含任何会话信息。</div></div>"
+                + I18n.t("<button onclick=g()>进入</button><div class=e id=e></div>")
+                + I18n.t("<div class=s style='margin:14px 0 0'>码不对打不开，本页不含任何会话信息。</div></div>")
                 + "<script>function g(){var v=document.getElementById('c').value.trim();"
                 + "fetch('/g?code='+encodeURIComponent(v)).then(function(r){"
                 + "if(r.ok)return r.text();throw 0}).then(function(t){"
-                + "if(t.indexOf('/s/')===0)location.href=t;else document.getElementById('e').textContent='码不对';"
-                + "}).catch(function(){document.getElementById('e').textContent='码不对，或对方已停止接收'})}"
+                + I18n.t("if(t.indexOf('/s/')===0)location.href=t;else document.getElementById('e').textContent='码不对';")
+                + I18n.t("}).catch(function(){document.getElementById('e').textContent='码不对，或对方已停止接收'})}")
                 + "document.getElementById('c').addEventListener('keydown',function(e){if(e.key==='Enter')g()})"
                 + "</script></body></html>";
     }
@@ -894,7 +894,7 @@ public class IKShare {
         String html = assetText("ikshare_web.html");
         if (html == null || html.isEmpty()) {
             // 资源缺失时的兜底，至少别白屏
-            return pageErr("网页端资源缺失，请在 App 内重新发送或直接用 IK 互传");
+            return pageErr(I18n.t("网页端资源缺失，请在 App 内重新发送或直接用 IK 互传"));
         }
         return html.replace("{{CODE}}", jsStr(code))
                    .replace("{{NAME}}", escHtml(myName));
@@ -1001,14 +1001,14 @@ public class IKShare {
                 LinkProperties lp = an == null ? null : cm.getLinkProperties(an);
                 if (lp != null) for (LinkAddress la : lp.getLinkAddresses()) {
                     InetAddress a = la.getAddress();
-                    if (a instanceof java.net.Inet4Address) return "同 WiFi · " + a.getHostAddress();
+                    if (a instanceof java.net.Inet4Address) return I18n.t("同 WiFi · ") + a.getHostAddress();
                 }
             }
         } catch (Throwable ignored) {}
         String ip = localIp();
         if (ip.startsWith("192.168.49.")) return "Wi-Fi Direct · " + ip;
-        if (ip.isEmpty()) return "没有可用网络";
-        return "局域网 · " + ip;
+        if (ip.isEmpty()) return I18n.t("没有可用网络");
+        return I18n.t("局域网 · ") + ip;
     }
 
     // ═════════════════════ 5.5.188：分片 + 指纹 + 续传 ═════════════════════
@@ -1300,7 +1300,7 @@ public class IKShare {
     public boolean sendFileFast(String ip, int port, final File f, String peerCode, final L l) {
         sendCancel.set(false);
         if (f == null || !f.isFile()) {
-            if (l != null) ui.post(() -> l.done(f == null ? "?" : f.getName(), f, false, "文件不存在"));
+            if (l != null) ui.post(() -> l.done(f == null ? "?" : f.getName(), f, false, I18n.t("文件不存在")));
             return false;
         }
         final String nm = f.getName();
@@ -1313,9 +1313,9 @@ public class IKShare {
             String sha;
             if (skipSha) {
                 sha = "";
-                if (l != null) ui.post(() -> l.log("跳过指纹（快传模式）：" + nm));
+                if (l != null) ui.post(() -> l.log(I18n.t("跳过指纹（快传模式）：") + nm));
             } else {
-                if (l != null) ui.post(() -> l.log("正在算校验指纹：" + nm));
+                if (l != null) ui.post(() -> l.log(I18n.t("正在算校验指纹：") + nm));
                 final long[] posted = {-1};
                 sha = sha256(f, (d, t) -> {
                     if (sendCancel.get()) return;
@@ -1323,12 +1323,12 @@ public class IKShare {
                     // 每 5% 或每隔 64MB 报一次，别把主线程刷满
                     if (pc >= posted[0] + 5 || d == t) {
                         posted[0] = pc;
-                        if (l != null) ui.post(() -> l.log("正在算校验指纹 " + pc + "%：" + nm));
+                        if (l != null) ui.post(() -> l.log(I18n.t("正在算校验指纹 ") + pc + "%：" + nm));
                     }
                 }, sendCancel);
                 if (sha == null) {
                     if (sendCancel.get()) {
-                        if (l != null) ui.post(() -> l.done(nm, f, false, "已停止（指纹计算阶段）"));
+                        if (l != null) ui.post(() -> l.done(nm, f, false, I18n.t("已停止（指纹计算阶段）")));
                         return false;
                     }
                     return sendFile(ip, port, f, peerCode, l);
@@ -1345,13 +1345,13 @@ public class IKShare {
                 // 5.5.203：对方明确回「空间不够 / 已满」时，别退回整文件通道硬灌
                 if (st != null && st.startsWith("NOSPACE")) {
                     long free = parseLong(st.substring(7).trim(), -1);
-                    final String m = "对方空间不够（剩 " + (free < 0 ? "?" : RemoteFiles.human(free)) + "），先清一下接收箱";
+                    final String m = I18n.t("对方空间不够（剩 ") + (free < 0 ? "?" : RemoteFiles.human(free)) + I18n.t("），先清一下接收箱");
                     if (l != null) ui.post(() -> l.done(nm, f, false, m));
                     return false;
                 }
                 if (st != null && st.startsWith("FULL")) {
                     long cap = parseLong(st.substring(4).trim(), -1);
-                    final String m = "对方接收箱已到上限（" + (cap < 0 ? "?" : RemoteFiles.human(cap)) + "），先清一下";
+                    final String m = I18n.t("对方接收箱已到上限（") + (cap < 0 ? "?" : RemoteFiles.human(cap)) + I18n.t("），先清一下");
                     if (l != null) ui.post(() -> l.done(nm, f, false, m));
                     return false;
                 }
@@ -1378,7 +1378,7 @@ public class IKShare {
             for (Long off : doneSet) sent.addAndGet(Math.min(CH, total - off));
             final long already = sent.get();
             if (already > 0 && l != null) {
-                ui.post(() -> l.log("接着上次传：已有 " + (already * 100 / Math.max(1, total)) + "%，只补剩下的"));
+                ui.post(() -> l.log(I18n.t("接着上次传：已有 ") + (already * 100 / Math.max(1, total)) + I18n.t("%，只补剩下的")));
             }
 
             // 5.5.190：起始档按文件大小给（小文件 2 路足够，大文件 4 路），之后按实测速度自动升降
@@ -1393,7 +1393,7 @@ public class IKShare {
             lastLanes = lanes0;
             if (l != null) {
                 final int l0 = lanes0;
-                ui.post(() -> l.log("并发 " + l0 + " 路（按实测速度自动升降，最慢降到 1 路）"));
+                ui.post(() -> l.log(I18n.t("并发 ") + l0 + I18n.t(" 路（按实测速度自动升降，最慢降到 1 路）")));
             }
 
             final AtomicBoolean stopRep = new AtomicBoolean(false);
@@ -1425,7 +1425,7 @@ public class IKShare {
                             final int w2 = want;
                             final double fmb = mb;
                             if (l != null) ui.post(() -> l.log(String.format(Locale.US,
-                                    "并发调到 %d 路（实测 %.1f MB/s）", w2, fmb)));
+                                    I18n.t("并发调到 %d 路（实测 %.1f MB/s）"), w2, fmb)));
                         } else if (want != tn) {
                             lastAdj = now;   // 这次没调成，等下一轮再说
                         }
@@ -1482,7 +1482,7 @@ public class IKShare {
 
             if (!sendCancel.get() && !failed.isEmpty()) {
                 final int nfail = failed.size();
-                if (l != null) ui.post(() -> l.log(nfail + " 片没传上，正在单路补传"));
+                if (l != null) ui.post(() -> l.log(nfail + I18n.t(" 片没传上，正在单路补传")));
                 java.util.List<Long> again = new java.util.ArrayList<>(failed);
                 failed.clear();
                 for (Long o : again) {
@@ -1500,24 +1500,24 @@ public class IKShare {
             stopRep.set(true);
 
             if (sendCancel.get()) {
-                if (l != null) ui.post(() -> l.log("已停止：" + nm + "（已传的分片留在对方那边，重发同一个文件能接着传）"));
-                if (l != null) ui.post(() -> l.done(nm, f, false, "已停止 · 已传分片保留，重发可续"));
+                if (l != null) ui.post(() -> l.log(I18n.t("已停止：") + nm + I18n.t("（已传的分片留在对方那边，重发同一个文件能接着传）")));
+                if (l != null) ui.post(() -> l.done(nm, f, false, I18n.t("已停止 · 已传分片保留，重发可续")));
                 return false;
             }
             if (bad.get()) {
-                if (l != null) ui.post(() -> l.done(nm, f, false, "中途断了，进度已保留，重发同一个文件会自动接着传"));
+                if (l != null) ui.post(() -> l.done(nm, f, false, I18n.t("中途断了，进度已保留，重发同一个文件会自动接着传")));
                 return false;
             }
             String fin = httpGet(fip, fport, "/c?act=finish&id=" + id + "&code=" + fcode);
             boolean ok = fin != null && fin.startsWith("ok");
-            final String msg = ok ? "已送达 · 指纹校验通过"
-                    : (fin == null ? "对方没回应" : "对方没确认：" + firstLine(fin));
+            final String msg = ok ? I18n.t("已送达 · 指纹校验通过")
+                    : (fin == null ? I18n.t("对方没回应") : I18n.t("对方没确认：") + firstLine(fin));
             if (l != null) ui.post(() -> l.progress(nm, total, total, 0));
             if (l != null) ui.post(() -> l.done(nm, f, ok, msg));
             return ok;
         } catch (Throwable t) {
             final String m = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
-            if (l != null) ui.post(() -> l.done(nm, f, false, "发送失败：" + m));
+            if (l != null) ui.post(() -> l.done(nm, f, false, I18n.t("发送失败：") + m));
             return false;
         }
     }

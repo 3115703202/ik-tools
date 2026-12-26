@@ -218,10 +218,10 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
 
         GridLayout stats = new GridLayout(this);
         stats.setColumnCount(land ? 4 : 2);
-        bText = stat(stats, 0, "当前磁场 B", "—");
-        b0Text = stat(stats, 1, "基线 B₀", "—");
-        xyzText = stat(stats, 2, "三轴 X / Y / Z", "—");
-        peakBox = stat(stats, 3, "峰值 Δ · 命中次数", "0.0 · 0");
+        bText = stat(stats, 0, I18n.t("当前磁场 B"), "—");
+        b0Text = stat(stats, 1, I18n.t("基线 B₀"), "—");
+        xyzText = stat(stats, 2, I18n.t("三轴 X / Y / Z"), "—");
+        peakBox = stat(stats, 3, I18n.t("峰值 Δ · 命中次数"), "0.0 · 0");
         peakText = peakBox;
         main.addView(stats);
 
@@ -236,9 +236,9 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
 
         LinearLayout btns = new LinearLayout(this);
         btns.setOrientation(LinearLayout.HORIZONTAL);
-        runBtn = button("停止探测", 0xFFEF4444, Color.WHITE);
+        runBtn = button(I18n.t("停止探测"), 0xFFEF4444, Color.WHITE);
         runBtn.setOnClickListener(v -> setRunning(!running));
-        TextView cal = button("校准归零", 0xFFF1F2F5, 0xFF2A2A31);
+        TextView cal = button(I18n.t("校准归零"), 0xFFF1F2F5, 0xFF2A2A31);
         cal.setOnClickListener(v -> calibrate());
         LinearLayout.LayoutParams bl1 = new LinearLayout.LayoutParams(0, dp(50), 1);
         bl1.rightMargin = dp(7);
@@ -286,16 +286,16 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         LinearLayout chips = new LinearLayout(this);
         chips.setGravity(Gravity.CENTER_VERTICAL);
         chips.setPadding(0, dp(2), 0, dp(8));
-        chips.addView(chip("高灵敏 5", 5), chipLp());
-        chips.addView(chip("标准 10", 10), chipLp());
-        chips.addView(chip("抗干扰 25", 25), chipLp());
+        chips.addView(chip(I18n.t("高灵敏 5"), 5), chipLp());
+        chips.addView(chip(I18n.t("标准 10"), 10), chipLp());
+        chips.addView(chip(I18n.t("抗干扰 25"), 25), chipLp());
         ctrl.addView(chips);
 
         LinearLayout checks = new LinearLayout(this);
         checks.setGravity(Gravity.CENTER_VERTICAL);
-        soundBox = check("嘀声");
-        vibrateBox = check("震动");
-        trackBox = check("基线自动跟踪");
+        soundBox = check(I18n.t("嘀声"));
+        vibrateBox = check(I18n.t("震动"));
+        trackBox = check(I18n.t("基线自动跟踪"));
         trackBox.setChecked(true);
         checks.addView(soundBox);
         checks.addView(vibrateBox);
@@ -311,7 +311,7 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
 
         LinearLayout more = new LinearLayout(this);
         more.setGravity(Gravity.CENTER_VERTICAL);
-        pctBox = check("相对阈值（%）");
+        pctBox = check(I18n.t("相对阈值（%）"));
         pctBox.setOnCheckedChangeListener((v, ok) -> {
             pctMode = ok;
             updateThresholdLabel();
@@ -330,7 +330,7 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
             hits = 0;
             rearm = true;
             peakText.setText("0.0 · 0");
-            Toast.makeText(this, "峰值与次数已清零", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("峰值与次数已清零"), Toast.LENGTH_SHORT).show();
         });
         more.addView(resetPeak, new LinearLayout.LayoutParams(-2, -2));
         TextView csv = new TextView(this);
@@ -344,7 +344,7 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
         clp.leftMargin = dp(6);
         more.addView(csv, clp);
-        CheckBox darkBox = check("深色主题");
+        CheckBox darkBox = check(I18n.t("深色主题"));
         darkBox.setChecked(dark);
         darkBox.setOnCheckedChangeListener((v, ok) -> {
             getSharedPreferences("ik_metal", MODE_PRIVATE).edit().putBoolean("dark", ok).apply();
@@ -364,10 +364,10 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         TextView body = new TextView(this);
         body.setText("手机三轴磁力计测的是环境磁场（含地磁，通常 25–65 μT）。铁磁金属靠近时会扭曲地磁场，总强度随之变化：\n\n"
                 + "B = √(x² + y² + z²)      Δ = |B − B₀|\n\n"
-                + "B₀ 是校准后的基线磁场；Δ 超过阈值即判定「检测到金属」，同时触发嘀声、震动与进度条。\n\n"
-                + "· 校准：进入页面会自动校准约 2 秒；换了位置或基线被拉偏时，点「校准归零」重新校准。\n"
-                + "· 扫查：手机贴着被查物体表面，沿表面缓慢平移（约 5 cm/s），Δ 一旦跳升并伴随嘀声就是命中点。\n"
-                + "· 灵敏：铁 / 钢 / 镍等铁磁金属最灵敏（硬币、螺丝、剪刀、钢筋都能测到）；金、银、铜、铝等非铁磁金属几乎不改变静态地磁，本方法对其不灵敏。");
+                + I18n.t("B₀ 是校准后的基线磁场；Δ 超过阈值即判定「检测到金属」，同时触发嘀声、震动与进度条。\n\n")
+                + I18n.t("· 校准：进入页面会自动校准约 2 秒；换了位置或基线被拉偏时，点「校准归零」重新校准。\n")
+                + I18n.t("· 扫查：手机贴着被查物体表面，沿表面缓慢平移（约 5 cm/s），Δ 一旦跳升并伴随嘀声就是命中点。\n")
+                + I18n.t("· 灵敏：铁 / 钢 / 镍等铁磁金属最灵敏（硬币、螺丝、剪刀、钢筋都能测到）；金、银、铜、铝等非铁磁金属几乎不改变静态地磁，本方法对其不灵敏。"));
         body.setTextSize(13);
         body.setTextColor(cSub);
         body.setLineSpacing(dp(4), 1f);
@@ -498,13 +498,13 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         trend.clear();
         b0Text.setText(String.format(Locale.US, "%.1f μT", baseline));
         peakText.setText("0.0 · 0");
-        Toast.makeText(this, "已把当前场强设为基线", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, I18n.t("已把当前场强设为基线"), Toast.LENGTH_SHORT).show();
     }
 
     private void updateThresholdLabel() {
         if (sensText == null) return;
         if (pctMode) {
-            sensText.setText("Δ " + pctThreshold + "% · 约 "
+            sensText.setText("Δ " + pctThreshold + I18n.t("% · 约 ")
                     + String.format(Locale.US, "%.1f", effThreshold()) + " μT");
         } else {
             sensText.setText(threshold + " μT");
@@ -513,7 +513,7 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
 
     private void setRunning(boolean on) {
         running = on;
-        runBtn.setText(on ? "停止探测" : "开始探测");
+        runBtn.setText(on ? I18n.t("停止探测") : I18n.t("开始探测"));
         runBtn.setBackground(round(on ? 0xFFEF4444 : 0xFF1688D8, 14));
         if (on) {
             if (sm != null && mag != null) sm.registerListener(this, mag, SensorManager.SENSOR_DELAY_GAME);
@@ -556,7 +556,7 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
             long now2 = System.currentTimeMillis();
             if (stillPill != null && now2 - lastUi > 150) {
                 ui.post(() -> {
-                    stillPill.setText(ok ? "静止检测 · 已稳定" : "静止检测 · 移动中，读数不稳");
+                    stillPill.setText(ok ? I18n.t("静止检测 · 已稳定") : I18n.t("静止检测 · 移动中，读数不稳"));
                     stillPill.setTextColor(ok ? 0xFF0E9F6E : 0xFFB45309);
                 });
             }
@@ -621,7 +621,7 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
                 if (now - lastTrend > 140) { lastTrend = now; trend.add(d); }
                 trend.setThreshold((int) Math.max(1, effV));
                 boolean hit = d > effV && stillOk;
-                statePill.setText(hit ? "检测到金属" : "未发现金属");
+                statePill.setText(hit ? I18n.t("检测到金属") : I18n.t("未发现金属"));
                 statePill.setTextColor(hit ? 0xFFB91C1C : 0xFF2A2A31);
                 statePill.setBackground(round(hit ? 0xFFFEE2E2 : 0xFFF0F1F4, 999));
             });
@@ -630,9 +630,9 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
     }
 
     private void exportCsv() {
-        if (samples.isEmpty()) { Toast.makeText(this, "还没有采样数据", Toast.LENGTH_SHORT).show(); return; }
+        if (samples.isEmpty()) { Toast.makeText(this, I18n.t("还没有采样数据"), Toast.LENGTH_SHORT).show(); return; }
         try {
-            File dir = new File(FileStore.outDir(this), "金属探测");
+            File dir = new File(FileStore.outDir(this), I18n.t("金属探测"));
             dir.mkdirs();
             String name = "金属扫描_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".csv";
             File f = new File(dir, name);
@@ -641,9 +641,9 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
             for (int i = 0; i < samples.size(); i++) sb.append(samples.get(i)).append('\n');
             fos.write(sb.toString().getBytes("UTF-8"));
             fos.close();
-            Toast.makeText(this, "已导出 " + samples.size() + " 行\n" + f.getAbsolutePath(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("已导出 ") + samples.size() + I18n.t(" 行\n") + f.getAbsolutePath(), Toast.LENGTH_LONG).show();
         } catch (Throwable t) {
-            Toast.makeText(this, "导出失败：" + t.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("导出失败：") + t.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 
