@@ -53,19 +53,19 @@ public class IKShareP2p {
     // ───────────────── 档1：Wi-Fi Direct ─────────────────
 
     public void startP2p(final Cb cb) {
-        if (cb != null) cb.onStage(1, "正在用 Wi-Fi Direct 找附近设备…");
+        if (cb != null) cb.onStage(1, I18n.t("正在用 Wi-Fi Direct 找附近设备…"));
         try {
             pm = (WifiP2pManager) ctx.getSystemService(Context.WIFI_P2P_SERVICE);
-            if (pm == null) { fallbackHotspot(cb, "这台机器没有 Wi-Fi Direct 服务"); return; }
+            if (pm == null) { fallbackHotspot(cb, I18n.t("这台机器没有 Wi-Fi Direct 服务")); return; }
             ch = pm.initialize(ctx, Looper.getMainLooper(), null);
-            if (ch == null) { fallbackHotspot(cb, "Wi-Fi Direct 初始化失败"); return; }
+            if (ch == null) { fallbackHotspot(cb, I18n.t("Wi-Fi Direct 初始化失败")); return; }
 
             pm.discoverPeers(ch, new WifiP2pManager.ActionListener() {
                 @Override public void onSuccess() {
-                    if (cb != null) cb.onStage(1, "已开始搜索，等对方出现在列表里…");
+                    if (cb != null) cb.onStage(1, I18n.t("已开始搜索，等对方出现在列表里…"));
                 }
                 @Override public void onFailure(int reason) {
-                    fallbackHotspot(cb, "搜不到（错误码 " + why(reason) + "），已切热点");
+                    fallbackHotspot(cb, I18n.t("搜不到（错误码 ") + why(reason) + I18n.t("），已切热点"));
                 }
             });
 
@@ -75,7 +75,7 @@ public class IKShareP2p {
                     try {
                         pm.requestPeers(ch, peers -> {
                             if (peers == null || peers.getDeviceList() == null || peers.getDeviceList().isEmpty()) {
-                                fallbackHotspot(cb, "8 秒没搜到设备，已切热点");
+                                fallbackHotspot(cb, I18n.t("8 秒没搜到设备，已切热点"));
                             } else {
                                 List<String> ns = new ArrayList<>();
                                 for (WifiP2pDevice d : peers.getDeviceList()) ns.add(d.deviceName);
@@ -83,7 +83,7 @@ public class IKShareP2p {
                             }
                         });
                     } catch (Throwable t) {
-                        fallbackHotspot(cb, "查询设备失败，已切热点");
+                        fallbackHotspot(cb, I18n.t("查询设备失败，已切热点"));
                     }
                 }
             }, 8000);
@@ -99,14 +99,14 @@ public class IKShareP2p {
                             if (info != null && info.groupFormed) {
                                 String ip = info.isGroupOwner ? "192.168.49.1" : (info.groupOwnerAddress == null
                                         ? "" : info.groupOwnerAddress.getHostAddress());
-                                if (cb != null) cb.onReady(ip, "Wi-Fi Direct 已连上" + (info.isGroupOwner ? "（本机是组长）" : ""));
+                                if (cb != null) cb.onReady(ip, I18n.t("Wi-Fi Direct 已连上") + (info.isGroupOwner ? I18n.t("（本机是组长）") : ""));
                             }
                         });
                     } catch (Throwable ignored) {}
                 }
             }, f);
         } catch (Throwable t) {
-            fallbackHotspot(cb, "Wi-Fi Direct 起不来：" + shortMsg(t));
+            fallbackHotspot(cb, I18n.t("Wi-Fi Direct 起不来：") + shortMsg(t));
         }
     }
 
@@ -131,27 +131,27 @@ public class IKShareP2p {
             WifiP2pConfig cfg = new WifiP2pConfig();
             cfg.deviceAddress = address;
             pm.connect(ch, cfg, new WifiP2pManager.ActionListener() {
-                @Override public void onSuccess() { if (cb != null) cb.onStage(1, "正在和对方建立直连…"); }
+                @Override public void onSuccess() { if (cb != null) cb.onStage(1, I18n.t("正在和对方建立直连…")); }
                 @Override public void onFailure(int reason) {
-                    fallbackHotspot(cb, "直连被拒（" + why(reason) + "），已切热点");
+                    fallbackHotspot(cb, I18n.t("直连被拒（") + why(reason) + I18n.t("），已切热点"));
                 }
             });
         } catch (Throwable t) {
-            fallbackHotspot(cb, "直连异常：" + shortMsg(t));
+            fallbackHotspot(cb, I18n.t("直连异常：") + shortMsg(t));
         }
     }
 
     // ───────────────── 档2：本机热点 ─────────────────
 
     public void fallbackHotspot(final Cb cb, final String why) {
-        if (cb != null) cb.onStage(2, why == null ? "改用本机热点" : why);
+        if (cb != null) cb.onStage(2, why == null ? I18n.t("改用本机热点") : why);
         if (Build.VERSION.SDK_INT < 26) {
-            fallbackLan(cb, "系统版本低于 8.0，开不了热点");
+            fallbackLan(cb, I18n.t("系统版本低于 8.0，开不了热点"));
             return;
         }
         try {
             WifiManager wm = (WifiManager) ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            if (wm == null) { fallbackLan(cb, "没有 Wi-Fi 服务"); return; }
+            if (wm == null) { fallbackLan(cb, I18n.t("没有 Wi-Fi 服务")); return; }
             wm.startLocalOnlyHotspot(new WifiManager.LocalOnlyHotspotCallback() {
                 @Override public void onStarted(WifiManager.LocalOnlyHotspotReservation r) {
                     hs = r;
@@ -161,29 +161,29 @@ public class IKShareP2p {
                         pwd = r.getWifiConfiguration().preSharedKey;
                     } catch (Throwable ignored) {}
                     if (cb != null) {
-                        cb.onStage(2, "热点已开：" + ssid + "（密码 " + pwd + "）");
-                        cb.onReady("192.168.43.1", "让对方连这个热点，或者直接把下面这行发给对方");
+                        cb.onStage(2, I18n.t("热点已开：") + ssid + I18n.t("（密码 ") + pwd + "）");
+                        cb.onReady("192.168.43.1", I18n.t("让对方连这个热点，或者直接把下面这行发给对方"));
                         cb.onPeerFound(java.util.Arrays.asList(ssid + "|" + pwd));
                     }
                 }
                 @Override public void onFailed(int reason) {
-                    fallbackLan(cb, "热点被系统拒绝（" + hsWhy(reason) + "）");
+                    fallbackLan(cb, I18n.t("热点被系统拒绝（") + hsWhy(reason) + "）");
                 }
                 @Override public void onStopped() {
                     hs = null;
                 }
             }, ui);
         } catch (SecurityException se) {
-            fallbackLan(cb, "没有开热点的权限");
+            fallbackLan(cb, I18n.t("没有开热点的权限"));
         } catch (Throwable t) {
-            fallbackLan(cb, "热点开不起来：" + shortMsg(t));
+            fallbackLan(cb, I18n.t("热点开不起来：") + shortMsg(t));
         }
     }
 
     /** 对方主动连我们开的热点（Android 10+ 免手输密码） */
     public void joinHotspot(String ssid, String pwd, final Cb cb) {
         if (Build.VERSION.SDK_INT < 29) {
-            if (cb != null) cb.onFail("系统低于 Android 10，请手动连 WiFi：" + ssid + " / " + pwd);
+            if (cb != null) cb.onFail(I18n.t("系统低于 Android 10，请手动连 WiFi：") + ssid + " / " + pwd);
             return;
         }
         try {
@@ -196,15 +196,15 @@ public class IKShareP2p {
             ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
             netCb = new ConnectivityManager.NetworkCallback() {
                 @Override public void onAvailable(Network n) {
-                    if (cb != null) cb.onStage(2, "已连上对方热点");
+                    if (cb != null) cb.onStage(2, I18n.t("已连上对方热点"));
                 }
                 @Override public void onUnavailable() {
-                    if (cb != null) cb.onFail("对方热点没连上，可能已经关了");
+                    if (cb != null) cb.onFail(I18n.t("对方热点没连上，可能已经关了"));
                 }
             };
             cm.requestNetwork(req, netCb, 20000);
         } catch (Throwable t) {
-            if (cb != null) cb.onFail("自动连热点失败：" + shortMsg(t));
+            if (cb != null) cb.onFail(I18n.t("自动连热点失败：") + shortMsg(t));
         }
     }
 
@@ -214,10 +214,10 @@ public class IKShareP2p {
      */
     public void startHotspot(final Cb cb) {
         if (hs != null) {
-            if (cb != null) cb.onStage(2, "热点已经开着，直接用下面这组 SSID / 密码");
+            if (cb != null) cb.onStage(2, I18n.t("热点已经开着，直接用下面这组 SSID / 密码"));
             return;
         }
-        fallbackHotspot(cb, "手动开热点给对方连");
+        fallbackHotspot(cb, I18n.t("手动开热点给对方连"));
     }
 
     public boolean isHotspotOn() { return hs != null; }
@@ -231,8 +231,8 @@ public class IKShareP2p {
 
     public void fallbackLan(Cb cb, String why) {
         if (cb != null) {
-            cb.onStage(3, (why == null ? "" : why + "，") + "改用同一 WiFi 直传");
-            cb.onReady(IKShare.localIp(), "只要两台连同一个路由器就能传");
+            cb.onStage(3, (why == null ? "" : why + "，") + I18n.t("改用同一 WiFi 直传"));
+            cb.onReady(IKShare.localIp(), I18n.t("只要两台连同一个路由器就能传"));
         }
     }
 
@@ -248,19 +248,19 @@ public class IKShareP2p {
 
     private static String why(int r) {
         switch (r) {
-            case WifiP2pManager.P2P_UNSUPPORTED: return "系统不支持";
+            case WifiP2pManager.P2P_UNSUPPORTED: return I18n.t("系统不支持");
             case WifiP2pManager.BUSY: return "系统忙";
             case WifiP2pManager.ERROR: return "内部错误";
-            default: return "未知 " + r;
+            default: return I18n.t("未知 ") + r;
         }
     }
 
     private static String hsWhy(int r) {
         switch (r) {
-            case WifiManager.LocalOnlyHotspotCallback.ERROR_NO_CHANNEL: return "信道被占";
-            case WifiManager.LocalOnlyHotspotCallback.ERROR_INCOMPATIBLE_MODE: return "WiFi 模式不兼容";
-            case WifiManager.LocalOnlyHotspotCallback.ERROR_TETHERING_DISALLOWED: return "系统禁止共享";
-            default: return "未知 " + r;
+            case WifiManager.LocalOnlyHotspotCallback.ERROR_NO_CHANNEL: return I18n.t("信道被占");
+            case WifiManager.LocalOnlyHotspotCallback.ERROR_INCOMPATIBLE_MODE: return I18n.t("WiFi 模式不兼容");
+            case WifiManager.LocalOnlyHotspotCallback.ERROR_TETHERING_DISALLOWED: return I18n.t("系统禁止共享");
+            default: return I18n.t("未知 ") + r;
         }
     }
 

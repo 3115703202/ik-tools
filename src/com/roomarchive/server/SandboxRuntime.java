@@ -130,9 +130,9 @@ public final class SandboxRuntime {
         String configBrief() {
             try {
                 Configuration c = res.getConfiguration();
-                return "语言 " + c.locale + " · 深色 " + ((c.uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                        == Configuration.UI_MODE_NIGHT_YES ? "是" : "否")
-                        + " · 字缩 " + String.format(java.util.Locale.US, "%.2f", c.fontScale);
+                return I18n.t("语言 ") + c.locale + I18n.t(" · 深色 ") + ((c.uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                        == Configuration.UI_MODE_NIGHT_YES ? I18n.t("是") : I18n.t("否"))
+                        + I18n.t(" · 字缩 ") + String.format(java.util.Locale.US, "%.2f", c.fontScale);
             } catch (Throwable t) {
                 return "";
             }
@@ -225,7 +225,7 @@ public final class SandboxRuntime {
         SandboxEnv hit = ENVS.get(pkg);
         if (hit != null) return hit;
         SandboxStore.App meta = SandboxStore.get(host, pkg);
-        if (meta == null) throw new VmError("E-VM-001", "沙箱里没有这个包：" + pkg);
+        if (meta == null) throw new VmError("E-VM-001", I18n.t("沙箱里没有这个包：") + pkg);
         String apk = meta.apk;
 
         File dataDir = new File(SandboxStore.dirOf(host, pkg), "data");
@@ -236,7 +236,7 @@ public final class SandboxRuntime {
         AssetManager am = AssetManager.class.getConstructor().newInstance();
         Method addPath = AssetManager.class.getMethod("addAssetPath", String.class);
         Object cookie = addPath.invoke(am, apk);
-        if (cookie instanceof Integer && ((Integer) cookie) == 0) throw new VmError("E-VM-002", "APK 资源挂载失败（包可能损坏或加固）");
+        if (cookie instanceof Integer && ((Integer) cookie) == 0) throw new VmError("E-VM-002", I18n.t("APK 资源挂载失败（包可能损坏或加固）"));
         DisplayMetrics dm = host.getResources().getDisplayMetrics();
         Configuration cfg = new Configuration(host.getResources().getConfiguration());
         Resources res = new Resources(am, dm, cfg);
@@ -247,8 +247,8 @@ public final class SandboxRuntime {
         File libDir = new File(dataDir, "lib");
         int abiState = abiMatch(apk);
         if (abiState < 0) {
-            throw new VmError("E-VM-003", "这个包的原生库和本机 ABI 不匹配（本机 " + mainAbi()
-                    + "），装得进去但一跑就会崩，已拦下");
+            throw new VmError("E-VM-003", I18n.t("这个包的原生库和本机 ABI 不匹配（本机 ") + mainAbi()
+                    + I18n.t("），装得进去但一跑就会崩，已拦下"));
         }
         long t1 = System.currentTimeMillis();
         try {
@@ -301,7 +301,7 @@ public final class SandboxRuntime {
             try {
                 app = (Application) loader.loadClass(appCls).newInstance();
             } catch (Throwable t) {
-                degraded = "E-VM-006 启动类 " + appCls + " 装不上（" + deepReason(t) + "）";
+                degraded = I18n.t("E-VM-006 启动类 ") + appCls + I18n.t(" 装不上（") + deepReason(t) + "）";
             }
         }
         if (app == null) app = new Application();
@@ -322,9 +322,9 @@ public final class SandboxRuntime {
                 abc.setAccessible(true);
                 abc.invoke(app, box);
                 attached = true;
-                degraded = joinReason(degraded, "启动流程在 Application 阶段报错，已用半绑定模式继续（" + attachErr + "）");
+                degraded = joinReason(degraded, I18n.t("启动流程在 Application 阶段报错，已用半绑定模式继续（") + attachErr + "）");
             } catch (Throwable t2) {
-                degraded = joinReason(degraded, "Application 初始化失败：" + attachErr);
+                degraded = joinReason(degraded, I18n.t("Application 初始化失败：") + attachErr);
             }
         }
         if (!attached) {
@@ -334,8 +334,8 @@ public final class SandboxRuntime {
                 app = fallback;
                 attached = true;
             } catch (Throwable t3) {
-                throw new Exception("Application 初始化失败：" + attachErr
-                        + "\n系统兜底也失败：" + deepReason(t3));
+                throw new Exception(I18n.t("Application 初始化失败：") + attachErr
+                        + I18n.t("\n系统兜底也失败：") + deepReason(t3));
             }
         }
         // 先把它声明的 ContentProvider 装上，再跑 onCreate——顺序反了几乎所有带 SDK 的包都会崩。
@@ -343,19 +343,19 @@ public final class SandboxRuntime {
         try {
             app.onCreate();
         } catch (Throwable t) {
-            degraded = joinReason(degraded, "E-VM-007 Application.onCreate 崩了：" + deepReason(t));
+            degraded = joinReason(degraded, I18n.t("E-VM-007 Application.onCreate 崩了：") + deepReason(t));
         }
         if (!provNote.isEmpty()) degraded = joinReason(degraded, provNote);
         long t3 = System.currentTimeMillis();
         SandboxEnv made = new SandboxEnv(pkg, apk, meta.launch, loader, res, am, app, box, dataDir,
-                degraded + (soCount == 0 ? "" : "（原生库 " + soCount + " 个，基础库预装情况：" + soReport + "）"));
+                degraded + (soCount == 0 ? "" : I18n.t("（原生库 ") + soCount + I18n.t(" 个，基础库预装情况：") + soReport + "）"));
         ENVS.put(pkg, made);
         // 宿主的内存回调转给沙箱 Application：很多应用靠 onTrimMemory 清图片缓存，
         // 不转的话它以为自己一直在前台，内存只会越吃越多。
         try { host.getApplicationContext().registerComponentCallbacks((ComponentCallbacks2) app); } catch (Throwable ignored) {}
         try {
             SandboxStore.setLaunchReport(host, pkg, String.format(java.util.Locale.US,
-                    "资源 %dms · 解 so %dms · 建加载器+App %dms · 合计 %dms",
+                    I18n.t("资源 %dms · 解 so %dms · 建加载器+App %dms · 合计 %dms"),
                     t1 - t0, ts2 - t1, t3 - ts2, t3 - t0));
             if (soReport != null && soReport.length() > 0) SandboxStore.setSoReport(host, pkg, soReport);
         } catch (Throwable ignored) {}
@@ -448,10 +448,10 @@ public final class SandboxRuntime {
             java.lang.reflect.Method m = at.getDeclaredMethod("installContentProviders", Context.class, java.util.List.class);
             m.setAccessible(true);
             m.invoke(thread, box, list);
-            return skipped > 0 ? "（Provider " + list.size() + " 个已装，" + skipped + " 个重名跳过）"
-                    : "（Provider " + list.size() + " 个已装）";
+            return skipped > 0 ? "（Provider " + list.size() + I18n.t(" 个已装，") + skipped + I18n.t(" 个重名跳过）")
+                    : "（Provider " + list.size() + I18n.t(" 个已装）");
         } catch (Throwable t) {
-            return "E-VM-008 Provider 没装上：" + deepReason(t);
+            return I18n.t("E-VM-008 Provider 没装上：") + deepReason(t);
         }
     }
 
@@ -473,7 +473,7 @@ public final class SandboxRuntime {
         int ok = 0, miss = 0, bad = 0, slow = 0;
         for (String name : BASE_SO) {
             long left = deadline - System.currentTimeMillis();
-            if (left <= 0) { sb.append("超预算跳过剩余"); break; }
+            if (left <= 0) { sb.append(I18n.t("超预算跳过剩余")); break; }
             File f = new File(libDir, name);
             if (!f.isFile()) { miss++; continue; }
             long one = System.currentTimeMillis();
@@ -485,12 +485,12 @@ public final class SandboxRuntime {
             } catch (Throwable t) {
                 bad++;
                 if (sb.length() > 0) sb.append("、");
-                sb.append(name).append(" 失败");
+                sb.append(name).append(I18n.t(" 失败"));
             }
         }
-        if (sb.length() == 0) sb.append("基础库缺 ").append(miss).append(" 个，装上 ").append(ok).append(" 个");
-        if (bad > 0) sb.append("，失败 ").append(bad);
-        if (slow > 0) sb.append("，慢库 ").append(slow);
+        if (sb.length() == 0) sb.append(I18n.t("基础库缺 ")).append(miss).append(I18n.t(" 个，装上 ")).append(ok).append(I18n.t(" 个"));
+        if (bad > 0) sb.append(I18n.t("，失败 ")).append(bad);
+        if (slow > 0) sb.append(I18n.t("，慢库 ")).append(slow);
         return sb.toString();
     }
 
@@ -607,7 +607,7 @@ public final class SandboxRuntime {
                 String pkg = intent == null ? null : intent.getStringExtra("pkg");
                 String cls = intent == null ? null : intent.getStringExtra("cls");
                 SandboxEnv e = pkg == null ? env : ENVS.get(pkg);
-                if (e == null) throw new InstantiationException("E-VM-009 沙箱环境已释放，重新点一次应用");
+                if (e == null) throw new InstantiationException(I18n.t("E-VM-009 沙箱环境已释放，重新点一次应用"));
                 if (cls == null || cls.isEmpty()) cls = e.launch;
                 Activity a = (Activity) e.loader.loadClass(cls).newInstance();
                 ACT_CLASS.put(a, cls);
@@ -664,14 +664,14 @@ public final class SandboxRuntime {
         public void callActivityOnStop(Activity activity) {
             // onStop 里的异常不该把页面关掉：很多应用在这里写盘/取消注册，崩了也只是没清干净
             try { base.callActivityOnStop(activity); } catch (Throwable t) {
-                try { DiagLog.e("沙箱", "onStop 抛异常：" + deepReason(t), t); } catch (Throwable ignored) {}
+                try { DiagLog.e(I18n.t("沙箱"), I18n.t("onStop 抛异常：") + deepReason(t), t); } catch (Throwable ignored) {}
             }
         }
 
         @Override
         public void callActivityOnPause(Activity activity) {
             try { base.callActivityOnPause(activity); } catch (Throwable t) {
-                try { DiagLog.e("沙箱", "onPause 抛异常：" + deepReason(t), t); } catch (Throwable ignored) {}
+                try { DiagLog.e(I18n.t("沙箱"), I18n.t("onPause 抛异常：") + deepReason(t), t); } catch (Throwable ignored) {}
             }
         }
 
@@ -694,7 +694,7 @@ public final class SandboxRuntime {
             try {
                 String msg = deepReason(t);
                 android.widget.Toast.makeText(activity.getApplicationContext(),
-                        "这个页面在沙箱里崩了：" + msg, android.widget.Toast.LENGTH_LONG).show();
+                        I18n.t("这个页面在沙箱里崩了：") + msg, android.widget.Toast.LENGTH_LONG).show();
                 SandboxEnv e = env;
                 if (e != null) {
                     SandboxStore.setLastError(hostRef, e.pkg, "E-VM-010 " + msg);
@@ -729,16 +729,16 @@ public final class SandboxRuntime {
                         Intent out = new Intent(intent);
                         out.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                         if (hostRef != null) hostRef.startActivity(out); else who.startActivity(out);
-                        DiagLog.mark("沙箱", "外部跳转", String.valueOf(intent.getAction()));
+                        DiagLog.mark(I18n.t("沙箱"), I18n.t("外部跳转"), String.valueOf(intent.getAction()));
                         return true;
                     } catch (Throwable t) {
                         final String why = deepReason(t);
-                        DiagLog.e("沙箱", "E-VM-014 沙箱内打开外部页面失败：" + why, t);
+                        DiagLog.e(I18n.t("沙箱"), I18n.t("E-VM-014 沙箱内打开外部页面失败：") + why, t);
                         if (hostRef instanceof Context) {
                             new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
                                     android.widget.Toast.makeText(hostRef,
-                                            "沙箱里打不开这个外部页面（E-VM-014）："
-                                                    + (why.isEmpty() ? "系统没有对应应用" : why),
+                                            I18n.t("沙箱里打不开这个外部页面（E-VM-014）：")
+                                                    + (why.isEmpty() ? I18n.t("系统没有对应应用") : why),
                                             android.widget.Toast.LENGTH_LONG).show());
                         }
                         return true;

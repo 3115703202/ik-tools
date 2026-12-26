@@ -43,9 +43,9 @@ public final class MediaDownloader {
         new Thread(() -> {
             File tmpVideo = null, tmpAudio = null;
             try {
-                if (isEmpty(r.videoUrl)) throw new Exception("没有解析到视频直链");
+                if (isEmpty(r.videoUrl)) throw new Exception(I18n.t("没有解析到视频直链"));
                 String base = r.safeBaseName();
-                UI.post(() -> l.onStart(r.platform + " 视频"));
+                UI.post(() -> l.onStart(r.platform + I18n.t(" 视频")));
 
                 if (r.videoUrl.toLowerCase(Locale.US).contains(".m3u8")) {
                     File out = mediaTemp(ctx, ".ts", "hls");
@@ -53,8 +53,8 @@ public final class MediaDownloader {
                             UI.post(() -> l.onProgress(percent, "HLS " + human(done) + " / " + human(total))));
                     String where = MediaStoreSaver.saveVideo(ctx, out, base + ".ts");
                     delete(out);
-                    if (where == null) throw new Exception("视频写入相册失败");
-                    UI.post(() -> l.onDone("已保存到" + where));
+                    if (where == null) throw new Exception(I18n.t("视频写入相册失败"));
+                    UI.post(() -> l.onDone(I18n.t("已保存到") + where));
                     return;
                 }
 
@@ -64,28 +64,28 @@ public final class MediaDownloader {
                     final long[] last = {0};
                     downloadTo(r.videoUrl, tmpVideo, headers(r, r.referer), (percent, done, total) ->
                             UI.post(() -> l.onProgress(percent < 0 ? -1 : percent * 70 / 100,
-                                    "视频流 " + human(done) + " / " + human(total))));
+                                    I18n.t("视频流 ") + human(done) + " / " + human(total))));
                     downloadTo(r.audioUrl, tmpAudio, headers(r, r.referer), (percent, done, total) ->
                             UI.post(() -> l.onProgress(percent < 0 ? -1 : 70 + percent * 20 / 100,
-                                    "音频流 " + human(done) + " / " + human(total))));
-                    UI.post(() -> l.onProgress(92, "正在合并音视频"));
+                                    I18n.t("音频流 ") + human(done) + " / " + human(total))));
+                    UI.post(() -> l.onProgress(92, I18n.t("正在合并音视频")));
                     File out = mediaTemp(ctx, ".mp4", "mux");
                     try {
                         Muxer.merge(tmpVideo, tmpAudio, out);
                     } catch (Throwable t) {
                         // 合轨失败不让用户空手而归：保留视频轨，明确标注无声。
-                        File silent = mediaTemp(ctx, "_无声.mp4", "silent");
+                        File silent = mediaTemp(ctx, I18n.t("_无声.mp4"), "silent");
                         if (!tmpVideo.renameTo(silent)) copy(tmpVideo, silent);
-                        String where = MediaStoreSaver.saveVideo(ctx, silent, base + "_无声.mp4");
+                        String where = MediaStoreSaver.saveVideo(ctx, silent, base + I18n.t("_无声.mp4"));
                         delete(silent);
-                        if (where == null) throw new Exception("视频写入相册失败");
-                        UI.post(() -> l.onDone("音轨合并失败，已保存无声视频到" + where));
+                        if (where == null) throw new Exception(I18n.t("视频写入相册失败"));
+                        UI.post(() -> l.onDone(I18n.t("音轨合并失败，已保存无声视频到") + where));
                         return;
                     }
                     String where = MediaStoreSaver.saveVideo(ctx, out, base + ".mp4");
                     delete(out);
-                    if (where == null) throw new Exception("视频写入相册失败");
-                    UI.post(() -> l.onDone("已保存到" + where));
+                    if (where == null) throw new Exception(I18n.t("视频写入相册失败"));
+                    UI.post(() -> l.onDone(I18n.t("已保存到") + where));
                     return;
                 }
 
@@ -94,8 +94,8 @@ public final class MediaDownloader {
                         UI.post(() -> l.onProgress(percent, human(done) + " / " + human(total))));
                 String where = MediaStoreSaver.saveVideo(ctx, out, base + ".mp4");
                 delete(out);
-                if (where == null) throw new Exception("视频写入相册失败");
-                UI.post(() -> l.onDone("已保存到" + where));
+                if (where == null) throw new Exception(I18n.t("视频写入相册失败"));
+                UI.post(() -> l.onDone(I18n.t("已保存到") + where));
             } catch (Throwable t) {
                 UI.post(() -> l.onError(msg(t)));
             } finally {
@@ -108,21 +108,21 @@ public final class MediaDownloader {
     public static void downloadImages(final Context ctx, final MediaParser.Result r, final Listener l) {
         new Thread(() -> {
             try {
-                if (r.images.isEmpty()) throw new Exception("这篇作品没有图片");
+                if (r.images.isEmpty()) throw new Exception(I18n.t("这篇作品没有图片"));
                 int n = r.images.size();
                 for (int i = 0; i < n; i++) {
                     final int index = i + 1;
                     String ext = extOf(r.images.get(i));
                     File out = mediaTemp(ctx, ext, "img" + index);
-                    UI.post(() -> l.onStart("第 " + index + " / " + n + " 张"));
+                    UI.post(() -> l.onStart("第 " + index + " / " + n + I18n.t(" 张")));
                     downloadTo(r.images.get(i), out, headers(r, r.referer), (percent, done, total) -> {
                         int overall = (int) (((index - 1) + Math.max(0, percent) / 100.0) * 100 / n);
-                        UI.post(() -> l.onProgress(overall, "第 " + index + " / " + n + " 张"));
+                        UI.post(() -> l.onProgress(overall, I18n.t("第 ") + index + " / " + n + I18n.t(" 张")));
                     });
                     MediaStoreSaver.saveImage(ctx, out, r.safeBaseName() + "_" + index + ext);
                     delete(out);
                 }
-                UI.post(() -> l.onDone("已保存 " + n + " 张图片到相册 Pictures/" + MediaStoreSaver.ALBUM));
+                UI.post(() -> l.onDone(I18n.t("已保存 ") + n + I18n.t(" 张图片到相册 Pictures/") + MediaStoreSaver.ALBUM));
             } catch (Throwable t) {
                 UI.post(() -> l.onError(msg(t)));
             }
@@ -132,7 +132,7 @@ public final class MediaDownloader {
     public static void downloadMotion(final Context ctx, final MediaParser.Result r, final Listener l) {
         new Thread(() -> {
             try {
-                if (!hasMotion(r)) throw new Exception("这篇作品没有动图");
+                if (!hasMotion(r)) throw new Exception(I18n.t("这篇作品没有动图"));
                 int n = 0;
                 for (int i = 0; i < r.motionUrls.size(); i++) {
                     if (isEmpty(r.motionUrls.get(i))) continue;
@@ -141,12 +141,12 @@ public final class MediaDownloader {
                     File out = mediaTemp(ctx, ".mp4", "motion" + index);
                     UI.post(() -> l.onStart("动图 " + index));
                     downloadTo(r.motionUrls.get(i), out, headers(r, r.referer), (percent, done, total) ->
-                            UI.post(() -> l.onProgress(percent, "动图 " + index + " " + human(done))));
-                    MediaStoreSaver.saveVideo(ctx, out, r.safeBaseName() + "_动图_" + index + ".mp4");
+                            UI.post(() -> l.onProgress(percent, I18n.t("动图 ") + index + " " + human(done))));
+                    MediaStoreSaver.saveVideo(ctx, out, r.safeBaseName() + I18n.t("_动图_") + index + ".mp4");
                     delete(out);
                 }
                 final int count = n;
-                UI.post(() -> l.onDone("已保存 " + count + " 个动图到相册 Movies/" + MediaStoreSaver.ALBUM));
+                UI.post(() -> l.onDone(I18n.t("已保存 ") + count + I18n.t(" 个动图到相册 Movies/") + MediaStoreSaver.ALBUM));
             } catch (Throwable t) {
                 UI.post(() -> l.onError(msg(t)));
             }
@@ -157,23 +157,23 @@ public final class MediaDownloader {
         new Thread(() -> {
             File tmpDir = null;
             try {
-                if (r.images.isEmpty()) throw new Exception("这篇作品没有图片");
+                if (r.images.isEmpty()) throw new Exception(I18n.t("这篇作品没有图片"));
                 File dir = FileStore.outDir(ctx);
                 tmpDir = new File(ctx.getCacheDir(), "ik_media_zip_" + System.currentTimeMillis());
-                if (!tmpDir.exists() && !tmpDir.mkdirs()) throw new Exception("无法创建临时目录");
+                if (!tmpDir.exists() && !tmpDir.mkdirs()) throw new Exception(I18n.t("无法创建临时目录"));
                 int n = r.images.size();
                 File[] parts = new File[n];
                 for (int i = 0; i < n; i++) {
                     final int index = i + 1;
                     parts[i] = new File(tmpDir, String.format(Locale.US, "%02d", index) + extOf(r.images.get(i)));
-                    UI.post(() -> l.onStart("打包第 " + index + " / " + n + " 张"));
+                    UI.post(() -> l.onStart("打包第 " + index + " / " + n + I18n.t(" 张")));
                     downloadTo(r.images.get(i), parts[i], headers(r, r.referer), (percent, done, total) -> {
                         int overall = (int) (((index - 1) + Math.max(0, percent) / 100.0) * 80 / n);
-                        UI.post(() -> l.onProgress(overall, "打包第 " + index + " / " + n + " 张"));
+                        UI.post(() -> l.onProgress(overall, I18n.t("打包第 ") + index + " / " + n + I18n.t(" 张")));
                     });
                 }
                 File zip = uniqueFile(dir, r.safeBaseName() + ".zip");
-                UI.post(() -> l.onProgress(82, "正在压缩 " + n + " 张图片"));
+                UI.post(() -> l.onProgress(82, I18n.t("正在压缩 ") + n + I18n.t(" 张图片")));
                 try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zip))) {
                     byte[] buf = new byte[32 * 1024];
                     for (int i = 0; i < n; i++) {
@@ -186,11 +186,11 @@ public final class MediaDownloader {
                         zos.closeEntry();
                         final int p = 82 + (i + 1) * 16 / n;
                         final int idx = i + 1;
-                        UI.post(() -> l.onProgress(p, "压缩 " + idx + " / " + n));
+                        UI.post(() -> l.onProgress(p, I18n.t("压缩 ") + idx + " / " + n));
                     }
                 }
                 scan(ctx, zip);
-                UI.post(() -> l.onDone("已保存 ZIP：" + zip.getName()));
+                UI.post(() -> l.onDone(I18n.t("已保存 ZIP：") + zip.getName()));
             } catch (Throwable t) {
                 UI.post(() -> l.onError(msg(t)));
             } finally {
@@ -232,12 +232,12 @@ public final class MediaDownloader {
             }
             c.connect();
             int code = c.getResponseCode();
-            if (code != 200 && code != 206) throw new Exception("服务器返回 HTTP " + code);
+            if (code != 200 && code != 206) throw new Exception(I18n.t("服务器返回 HTTP ") + code);
             String type = c.getContentType();
             long total = c.getContentLengthLong();
             if (type != null && type.toLowerCase(Locale.US).contains("text/html")
                     && (total <= 0 || total < 300 * 1024)) {
-                throw new Exception("返回的是网页不是文件，链接可能已失效");
+                throw new Exception(I18n.t("返回的是网页不是文件，链接可能已失效"));
             }
             is = c.getInputStream();
             fos = new FileOutputStream(dest);
@@ -255,7 +255,7 @@ public final class MediaDownloader {
                 }
             }
             fos.flush();
-            if (done <= 0) throw new Exception("下载到 0 字节，链接可能已失效");
+            if (done <= 0) throw new Exception(I18n.t("下载到 0 字节，链接可能已失效"));
             if (cb != null) cb.on(100, done, total > 0 ? total : done);
         } catch (Throwable t) {
             try { if (fos != null) fos.close(); } catch (Throwable ignored) {}
@@ -283,7 +283,7 @@ public final class MediaDownloader {
                 aEx.setDataSource(audio.getAbsolutePath());
                 int vTrack = firstTrack(vEx, "video/");
                 int aTrack = firstTrack(aEx, "audio/");
-                if (vTrack < 0 || aTrack < 0) throw new Exception("合轨失败：缺少视频或音频轨");
+                if (vTrack < 0 || aTrack < 0) throw new Exception(I18n.t("合轨失败：缺少视频或音频轨"));
 
                 mux = new MediaMuxer(out.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
                 MediaFormat vf = vEx.getTrackFormat(vTrack);
@@ -352,7 +352,7 @@ public final class MediaDownloader {
                 text = getText(mediaUrl, h);
             }
             if (text.contains("#EXT-X-KEY") && text.contains("METHOD=AES-128")) {
-                throw new Exception("这是 AES-128 加密 HLS，当前不破解加密流");
+                throw new Exception(I18n.t("这是 AES-128 加密 HLS，当前不破解加密流"));
             }
             List<String> segs = new ArrayList<>();
             for (String line : text.split("\\r?\\n")) {
@@ -360,7 +360,7 @@ public final class MediaDownloader {
                 if (s.length() == 0 || s.startsWith("#")) continue;
                 segs.add(new URL(new URL(mediaUrl), s).toString());
             }
-            if (segs.isEmpty()) throw new Exception("HLS 播放列表里没有分片");
+            if (segs.isEmpty()) throw new Exception(I18n.t("HLS 播放列表里没有分片"));
             FileOutputStream fos = new FileOutputStream(out);
             long total = 0, done = 0;
             int idx = 0;
@@ -385,7 +385,7 @@ public final class MediaDownloader {
             } finally {
                 try { fos.close(); } catch (Throwable ignored) {}
             }
-            if (done <= 0) throw new Exception("HLS 下载到 0 字节");
+            if (done <= 0) throw new Exception(I18n.t("HLS 下载到 0 字节"));
         }
 
         private static String pickVariant(String base, String text) throws Exception {
@@ -414,7 +414,7 @@ public final class MediaDownloader {
                     break;
                 }
             }
-            if (best == null) throw new Exception("HLS 主播放列表解析失败");
+            if (best == null) throw new Exception(I18n.t("HLS 主播放列表解析失败"));
             return new URL(new URL(base), best).toString();
         }
 
@@ -429,7 +429,7 @@ public final class MediaDownloader {
                     if (e.getValue() != null) c.setRequestProperty(e.getKey(), e.getValue());
                 }
                 int code = c.getResponseCode();
-                if (code != 200) throw new Exception("HLS 播放列表 HTTP " + code);
+                if (code != 200) throw new Exception(I18n.t("HLS 播放列表 HTTP ") + code);
                 BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
                 StringBuilder sb = new StringBuilder();
                 String line;
@@ -502,14 +502,14 @@ public final class MediaDownloader {
     }
 
     private static String human(long n) {
-        if (n <= 0) return "未知大小";
+        if (n <= 0) return I18n.t("未知大小");
         if (n < 1024 * 1024) return String.format(Locale.US, "%.0f KB", n / 1024.0);
         return String.format(Locale.US, "%.1f MB", n / 1024.0 / 1024.0);
     }
 
     private static String msg(Throwable t) {
         String m = t == null ? null : t.getMessage();
-        if (m == null || m.trim().length() == 0) m = t == null ? "未知错误" : t.getClass().getSimpleName();
+        if (m == null || m.trim().length() == 0) m = t == null ? I18n.t("未知错误") : t.getClass().getSimpleName();
         return m;
     }
 
