@@ -43,18 +43,18 @@ public class DownloadDiagActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(20), dp(16), dp(28));
         root.setBackground(Tools.bgWithGlow(this));
-        root.addView(Tools.pageTitle(this, "直链诊断"));
+        root.addView(Tools.pageTitle(this, I18n.t(getApplicationContext(), "直链诊断")));
 
         TextView hint = new TextView(this);
-        hint.setText("贴一个下不动的下载链接。会按真实下载的方式走一遍：跟随跳转、带上 Referer 和 Cookie、"
-                + "看服务器给不给分段，然后把每一步摊开写清楚。");
+        hint.setText(I18n.t(getApplicationContext(), "贴一个下不动的下载链接。会按真实下载的方式走一遍：跟随跳转、带上 Referer 和 Cookie、")
+                + I18n.t(getApplicationContext(), "看服务器给不给分段，然后把每一步摊开写清楚。"));
         hint.setTextSize(12);
         hint.setTextColor(Tools.subTextColor(this));
         hint.setPadding(0, dp(6), 0, dp(12));
         root.addView(hint);
 
         input = new EditText(this);
-        input.setHint("https://…/down.php?id=… 或 .apk 直链");
+        input.setHint(I18n.t(getApplicationContext(), "https://…/down.php?id=… 或 .apk 直链"));
         input.setTextSize(13);
         input.setTextColor(Tools.textColor(this));
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
@@ -64,7 +64,7 @@ public class DownloadDiagActivity extends BaseActivity {
         root.addView(input, new LinearLayout.LayoutParams(-1, -2));
 
         run = new Button(this);
-        run.setText("开始诊断");
+        run.setText(I18n.t(getApplicationContext(), "开始诊断"));
         run.setAllCaps(false);
         run.setTextSize(14);
         run.setTextColor(0xFFFFFFFF);
@@ -75,7 +75,7 @@ public class DownloadDiagActivity extends BaseActivity {
         root.addView(run, rlp);
 
         dl = new Button(this);
-        dl.setText("用这条直链加速下载");
+        dl.setText(I18n.t(getApplicationContext(), "用这条直链加速下载"));
         dl.setAllCaps(false);
         dl.setTextSize(14);
         dl.setTextColor(0xFF10141C);
@@ -87,7 +87,7 @@ public class DownloadDiagActivity extends BaseActivity {
         root.addView(dl, dlp);
 
         Button copy = new Button(this);
-        copy.setText("复制诊断结果");
+        copy.setText(I18n.t(getApplicationContext(), "复制诊断结果"));
         copy.setAllCaps(false);
         copy.setTextSize(13);
         copy.setTextColor(Tools.accentColor(this));
@@ -104,7 +104,7 @@ public class DownloadDiagActivity extends BaseActivity {
         result.setLineSpacing(dp(3), 1f);
         result.setPadding(dp(12), dp(12), dp(12), dp(12));
         result.setBackground(Tools.liquidGlassCard(this, 12));
-        result.setText("结果会显示在这里。");
+        result.setText(I18n.t(getApplicationContext(), "结果会显示在这里。"));
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
         tlp.topMargin = dp(14);
         root.addView(result, tlp);
@@ -122,50 +122,50 @@ public class DownloadDiagActivity extends BaseActivity {
     private void start() {
         final String raw = input.getText() == null ? "" : input.getText().toString().trim();
         if (raw.isEmpty()) {
-            Toast.makeText(this, "先贴一个链接", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "先贴一个链接"), Toast.LENGTH_SHORT).show();
             return;
         }
         if (!raw.startsWith("http://") && !raw.startsWith("https://")) {
-            Toast.makeText(this, "只支持 http/https 链接", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "只支持 http/https 链接"), Toast.LENGTH_SHORT).show();
             return;
         }
         run.setEnabled(false);
-        result.setText("正在走一遍真实下载流程…\n" + raw);
+        result.setText(I18n.t(getApplicationContext(), "正在走一遍真实下载流程…\n") + raw);
         new Thread(() -> {
             final StringBuilder sb = new StringBuilder();
-            sb.append("诊断对象：").append(raw).append("\n");
+            sb.append(I18n.t(getApplicationContext(), "诊断对象：")).append(raw).append("\n");
             long t0 = System.currentTimeMillis();
             String cookie = BrowserDownloadBridge.safeCookie(raw);
-            sb.append("Cookie：").append(cookie == null || cookie.isEmpty() ? "无（这个域名没有登录态）" : "有，已带上")
+            sb.append("Cookie：").append(cookie == null || cookie.isEmpty() ? I18n.t(getApplicationContext(), "无（这个域名没有登录态）") : I18n.t(getApplicationContext(), "有，已带上"))
                     .append("\n\n");
 
             BrowserDownloadBridge.Info info =
                     BrowserDownloadBridge.resolveFresh(raw, null, null, cookie);
             long cost = System.currentTimeMillis() - t0;
 
-            sb.append("— 跳转过程 —\n");
+            sb.append(I18n.t(getApplicationContext(), "— 跳转过程 —\n"));
             if (info != null && !info.chain.isEmpty()) {
                 for (String line : info.chain) sb.append(line).append("\n");
             } else {
-                sb.append("没有任何响应（连接就被掐了）\n");
+                sb.append(I18n.t(getApplicationContext(), "没有任何响应（连接就被掐了）\n"));
             }
-            sb.append("\n— 结论 —\n");
+            sb.append(I18n.t(getApplicationContext(), "\n— 结论 —\n"));
             if (info == null || info.url == null) {
-                String why = info == null ? "未知错误" : info.error;
-                sb.append("抓不到：").append(why == null ? "未知" : why).append("\n");
+                String why = info == null ? I18n.t(getApplicationContext(), "未知错误") : info.error;
+                sb.append(I18n.t(getApplicationContext(), "抓不到：")).append(why == null ? I18n.t(getApplicationContext(), "未知") : why).append("\n");
                 sb.append(suggest(why));
             } else {
-                sb.append("能抓，真直链已拿到\n");
-                sb.append("文件名：").append(info.name == null ? "（服务器没给）" : info.name).append("\n");
-                sb.append("大小：").append(info.size > 0
-                        ? String.format(Locale.US, "%.2f MB", info.size / 1048576.0) : "未知").append("\n");
-                sb.append("能否多线程：").append(info.ranged ? "能，会分段并发拉" : "不能，只能单连接").append("\n");
-                sb.append("跳转次数：").append(info.hops).append("，耗时 ").append(cost).append(" ms\n");
+                sb.append(I18n.t(getApplicationContext(), "能抓，真直链已拿到\n"));
+                sb.append(I18n.t(getApplicationContext(), "文件名：")).append(info.name == null ? I18n.t(getApplicationContext(), "（服务器没给）") : info.name).append("\n");
+                sb.append(I18n.t(getApplicationContext(), "大小：")).append(info.size > 0
+                        ? String.format(Locale.US, "%.2f MB", info.size / 1048576.0) : I18n.t(getApplicationContext(), "未知")).append("\n");
+                sb.append(I18n.t(getApplicationContext(), "能否多线程：")).append(info.ranged ? I18n.t(getApplicationContext(), "能，会分段并发拉") : I18n.t(getApplicationContext(), "不能，只能单连接")).append("\n");
+                sb.append(I18n.t(getApplicationContext(), "跳转次数：")).append(info.hops).append(I18n.t(getApplicationContext(), "，耗时 ")).append(cost).append(" ms\n");
                 if (!info.ranged) {
-                    sb.append("\n说明：服务器没给 Accept-Ranges，或者长度不明。强开多线程只会反复失败，"
-                            + "所以 IK 会老实单连接，这不是没提速，是对方不让。\n");
+                    sb.append(I18n.t(getApplicationContext(), "\n说明：服务器没给 Accept-Ranges，或者长度不明。强开多线程只会反复失败，")
+                            + I18n.t(getApplicationContext(), "所以 IK 会老实单连接，这不是没提速，是对方不让。\n"));
                 } else {
-                    sb.append("\n下面那个按钮可以直接拿这条真直链开始加速下载，不用再回原页面点一次。\n");
+                    sb.append(I18n.t(getApplicationContext(), "\n下面那个按钮可以直接拿这条真直链开始加速下载，不用再回原页面点一次。\n"));
                 }
             }
             final BrowserDownloadBridge.Info ok = info;
@@ -190,7 +190,7 @@ public class DownloadDiagActivity extends BaseActivity {
     private void download() {
         BrowserDownloadBridge.Info info = lastInfo;
         if (info == null || info.url == null) {
-            Toast.makeText(this, "还没有抓到可用的直链", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "还没有抓到可用的直链"), Toast.LENGTH_SHORT).show();
             return;
         }
         try {
@@ -214,42 +214,42 @@ public class DownloadDiagActivity extends BaseActivity {
 
             PanDownloader.start(this, src, "browser", new PanDownloader.Listener() {
                 @Override public void onStart(String n, long total) {
-                    Toast.makeText(DownloadDiagActivity.this, "开始下载：" + n, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(DownloadDiagActivity.this, I18n.t(getApplicationContext(), "开始下载：") + n, Toast.LENGTH_SHORT).show();
                 }
                 @Override public void onProgress(String n, int percent, long done, long total) {}
                 @Override public void onDone(java.io.File f) {
-                    Toast.makeText(DownloadDiagActivity.this, "下载完成：" + f.getName(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(DownloadDiagActivity.this, I18n.t(getApplicationContext(), "下载完成：") + f.getName(), Toast.LENGTH_LONG).show();
                 }
                 @Override public void onError(String msg) {
-                    Toast.makeText(DownloadDiagActivity.this, "下载失败：" + msg, Toast.LENGTH_LONG).show();
+                    Toast.makeText(DownloadDiagActivity.this, I18n.t(getApplicationContext(), "下载失败：") + msg, Toast.LENGTH_LONG).show();
                 }
             });
             startActivity(new Intent(this, DownloadActivity.class));
         } catch (Throwable t) {
-            Toast.makeText(this, "起不来下载任务：" + t.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "起不来下载任务：") + t.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 
     private String suggest(String why) {
         String w = why == null ? "" : why;
         if (w.contains("403") || w.contains("401")) {
-            return "建议：这条链按 Referer 和 UA 判了防盗链（IK 已经试过不带 Referer、只带站点根、换 UA）。\n"
-                    + "要么先在浏览器里把下载页打开、等页面里的倒计时走完再点；要么这个站要求登录，"
-                    + "在内置浏览器里登录后再诊断一次（登录态是按域名带过去的）。\n";
+            return I18n.t(getApplicationContext(), "建议：这条链按 Referer 和 UA 判了防盗链（IK 已经试过不带 Referer、只带站点根、换 UA）。\n")
+                    + I18n.t(getApplicationContext(), "要么先在浏览器里把下载页打开、等页面里的倒计时走完再点；要么这个站要求登录，")
+                    + I18n.t(getApplicationContext(), "在内置浏览器里登录后再诊断一次（登录态是按域名带过去的）。\n");
         }
         if (w.contains("404")) {
-            return "建议：链接本身已经失效（服务器说没这个文件）。回原页面重新取一次地址。\n";
+            return I18n.t(getApplicationContext(), "建议：链接本身已经失效（服务器说没这个文件）。回原页面重新取一次地址。\n");
         }
-        if (w.contains("超时") || w.contains("解析失败")) {
-            return "建议：网络到不了这个域名。换个网络（Wi-Fi/流量）再试，或者确认域名没被拦。\n";
+        if (w.contains(I18n.t(getApplicationContext(), "超时")) || w.contains(I18n.t(getApplicationContext(), "解析失败"))) {
+            return I18n.t(getApplicationContext(), "建议：网络到不了这个域名。换个网络（Wi-Fi/流量）再试，或者确认域名没被拦。\n");
         }
-        if (w.contains("跳转太多")) {
-            return "建议：这个站用无限跳转做防护，正常浏览器也进不去。\n";
+        if (w.contains(I18n.t(getApplicationContext(), "跳转太多"))) {
+            return I18n.t(getApplicationContext(), "建议：这个站用无限跳转做防护，正常浏览器也进不去。\n");
         }
-        if (w.contains("明文")) {
-            return "建议：这是 http 站点被系统拦了，换成 https 地址再试。\n";
+        if (w.contains(I18n.t(getApplicationContext(), "明文"))) {
+            return I18n.t(getApplicationContext(), "建议：这是 http 站点被系统拦了，换成 https 地址再试。\n");
         }
-        return "建议：把这段结果发给开发者，按跳转过程和状态码定位。\n";
+        return I18n.t(getApplicationContext(), "建议：把这段结果发给开发者，按跳转过程和状态码定位。\n");
     }
 
     private void copy() {
@@ -257,7 +257,7 @@ public class DownloadDiagActivity extends BaseActivity {
         if (t == null || t.length() == 0) return;
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         cm.setPrimaryClip(ClipData.newPlainText("diag", t.toString()));
-        Toast.makeText(this, "已复制，可以直接发出去", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, I18n.t(getApplicationContext(), "已复制，可以直接发出去"), Toast.LENGTH_SHORT).show();
     }
 
     private int dp(int v) { return Math.round(getResources().getDisplayMetrics().density * v); }

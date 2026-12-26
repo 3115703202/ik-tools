@@ -50,7 +50,7 @@ public class WifiTransferActivity extends BaseActivity {
     private String pin = "";
     private boolean autoStop = true;
     private long lastActive = System.currentTimeMillis();
-    private String shareDir = "传文件";
+    private String shareDir = I18n.t(getApplicationContext(), "传文件");
     private NsdManager.RegistrationListener nsdListener;
     private WifiManager.MulticastLock multicastLock;
     private boolean timerStarted;
@@ -61,7 +61,7 @@ public class WifiTransferActivity extends BaseActivity {
             onCreateSafe(b);
         } catch (Throwable t) {
             Log.e("IKLanTransfer", "onCreate failed", t);
-            showFatalUi("页面初始化失败", t);
+            showFatalUi(I18n.t(getApplicationContext(), "页面初始化失败"), t);
         }
     }
 
@@ -70,8 +70,8 @@ public class WifiTransferActivity extends BaseActivity {
         pin = getSharedPreferences("ik_lan", MODE_PRIVATE).getString("pin", "");
         if (pin == null) pin = "";
         autoStop = getSharedPreferences("ik_lan", MODE_PRIVATE).getBoolean("auto_stop", true);
-        shareDir = getSharedPreferences("ik_lan", MODE_PRIVATE).getString("dir", "传文件");
-        if (shareDir == null || shareDir.trim().isEmpty()) shareDir = "传文件";
+        shareDir = getSharedPreferences("ik_lan", MODE_PRIVATE).getString("dir", I18n.t(getApplicationContext(), "传文件"));
+        if (shareDir == null || shareDir.trim().isEmpty()) shareDir = I18n.t(getApplicationContext(), "传文件");
 
         ScrollView sv = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
@@ -80,12 +80,12 @@ public class WifiTransferActivity extends BaseActivity {
         root.setPadding(dp(18), dp(24), dp(18), dp(26));
         sv.addView(root);
 
-        TextView title = Tools.pageTitle(this, "局域网传文件");
+        TextView title = Tools.pageTitle(this, I18n.t(getApplicationContext(), "局域网传文件"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("同一 Wi-Fi · 扫码即传 · 不走流量 · 支持断点续传");
+        sub.setText(I18n.t(getApplicationContext(), "同一 Wi-Fi · 扫码即传 · 不走流量 · 支持断点续传"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setGravity(Gravity.CENTER);
@@ -99,7 +99,7 @@ public class WifiTransferActivity extends BaseActivity {
         Tools.setElevation(card, 10);
 
         stateText = new TextView(this);
-        stateText.setText("未启动");
+        stateText.setText(I18n.t(getApplicationContext(), "未启动"));
         stateText.setTextSize(12);
         stateText.setTextColor(Tools.subTextColor(this));
         card.addView(stateText);
@@ -145,7 +145,7 @@ public class WifiTransferActivity extends BaseActivity {
         card.addView(progressText);
 
         actionBtn = new TextView(this);
-        actionBtn.setText("启动服务");
+        actionBtn.setText(I18n.t(getApplicationContext(), "启动服务"));
         actionBtn.setGravity(Gravity.CENTER);
         actionBtn.setTextSize(15);
         actionBtn.setTextColor(0xFFFFFFFF);
@@ -160,26 +160,26 @@ public class WifiTransferActivity extends BaseActivity {
         LinearLayout.LayoutParams r1 = new LinearLayout.LayoutParams(-1, -2);
         r1.topMargin = dp(10);
         card.addView(row1, r1);
-        row1.addView(smallBtn("选文件", () -> pickFiles()), weight());
-        row1.addView(smallBtn("复制地址", () -> copyUrl()), weight());
-        row1.addView(smallBtn("分享链接", () -> shareUrl()), weight());
+        row1.addView(smallBtn(I18n.t(getApplicationContext(), "选文件"), () -> pickFiles()), weight());
+        row1.addView(smallBtn(I18n.t(getApplicationContext(), "复制地址"), () -> copyUrl()), weight());
+        row1.addView(smallBtn(I18n.t(getApplicationContext(), "分享链接"), () -> shareUrl()), weight());
 
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams r2 = new LinearLayout.LayoutParams(-1, -2);
         r2.topMargin = dp(8);
         card.addView(row2, r2);
-        row2.addView(smallBtn("设置 PIN", () -> editPin()), weight());
-        row2.addView(smallBtn("共享目录", () -> chooseDir()), weight());
-        row2.addView(smallBtn(autoStop ? "自动关闭 开" : "自动关闭 关", () -> toggleAutoStop()), weight());
+        row2.addView(smallBtn(I18n.t(getApplicationContext(), "设置 PIN"), () -> editPin()), weight());
+        row2.addView(smallBtn(I18n.t(getApplicationContext(), "共享目录"), () -> chooseDir()), weight());
+        row2.addView(smallBtn(autoStop ? I18n.t(getApplicationContext(), "自动关闭 开") : I18n.t(getApplicationContext(), "自动关闭 关"), () -> toggleAutoStop()), weight());
 
         root.addView(card);
 
         TextView tip = new TextView(this);
-        tip.setText("· 电脑/平板连同一 Wi-Fi，浏览器打开地址或直接扫码\n"
-                + "· 网页支持拖拽上传、多选打包下载、新建目录、重命名、删除\n"
-                + "· 下载支持断点续传，手机端能看到实时进度与连接设备数\n"
-                + "· 共享目录：" + new File(FileStore.outDir(this), shareDir).getAbsolutePath());
+        tip.setText(I18n.t(getApplicationContext(), "· 电脑/平板连同一 Wi-Fi，浏览器打开地址或直接扫码\n")
+                + I18n.t(getApplicationContext(), "· 网页支持拖拽上传、多选打包下载、新建目录、重命名、删除\n")
+                + I18n.t(getApplicationContext(), "· 下载支持断点续传，手机端能看到实时进度与连接设备数\n")
+                + I18n.t(getApplicationContext(), "· 共享目录：") + new File(FileStore.outDir(this), shareDir).getAbsolutePath());
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(dp(5), 1f);
@@ -214,13 +214,13 @@ public class WifiTransferActivity extends BaseActivity {
     private void showFatalUi(String where, Throwable t) {
         try {
             String msg = where + "\n\n" + messageOf(t)
-                    + "\n\n可先返回重进；若仍闪退，请到「我的 → 关于 → 分享诊断」把最近日志发来。";
+                    + I18n.t(getApplicationContext(), "\n\n可先返回重进；若仍闪退，请到「我的 → 关于 → 分享诊断」把最近日志发来。");
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
             box.setPadding(dp(24), dp(48), dp(24), dp(24));
             box.setBackgroundColor(0xFF101826);
             TextView title = new TextView(this);
-            title.setText("局域网传文件");
+            title.setText(I18n.t(getApplicationContext(), "局域网传文件"));
             title.setTextSize(22);
             title.setTextColor(0xFFFFFFFF);
             title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -233,7 +233,7 @@ public class WifiTransferActivity extends BaseActivity {
             body.setPadding(0, dp(16), 0, dp(20));
             box.addView(body);
             TextView back = new TextView(this);
-            back.setText("返回");
+            back.setText(I18n.t(getApplicationContext(), "返回"));
             back.setGravity(Gravity.CENTER);
             back.setTextSize(15);
             back.setTextColor(0xFFFFFFFF);
@@ -273,8 +273,8 @@ public class WifiTransferActivity extends BaseActivity {
             }
             lastActive = System.currentTimeMillis();
             actionBtn.setEnabled(false);
-            actionBtn.setText("正在启动…");
-            stateText.setText("正在申请端口并启动 HTTP 服务…");
+            actionBtn.setText(I18n.t(getApplicationContext(), "正在启动…"));
+            stateText.setText(I18n.t(getApplicationContext(), "正在申请端口并启动 HTTP 服务…"));
             new Thread(() -> {
                 TransferServer s = null;
                 try {
@@ -290,19 +290,19 @@ public class WifiTransferActivity extends BaseActivity {
                         @Override public void onProgress(String name, long done, long total) {
                             lastActive = System.currentTimeMillis();
                             ui.post(() -> { if (!destroyed) progressText.setText(String.format(Locale.US,
-                                    "正在接收 %s · %.1f MB", name, done / 1e6)); });
+                                    I18n.t(getApplicationContext(), "正在接收 %s · %.1f MB"), name, done / 1e6)); });
                         }
 
                         @Override public void onClients(int count) {
                             lastActive = System.currentTimeMillis();
                             ui.post(() -> { if (!destroyed) clientText.setText(count > 0
-                                    ? "在线设备 " + count + " 台" : "暂无设备连接"); });
+                                    ? I18n.t(getApplicationContext(), "在线设备 ") + count + I18n.t(getApplicationContext(), " 台") : I18n.t(getApplicationContext(), "暂无设备连接")); });
                         }
                     });
                     s.start();
                     String ip = TransferServer.localIp();
                     if (ip == null || ip.isEmpty() || ip.startsWith("0.0.0.0") || ip.startsWith("127.")) {
-                        throw new java.io.IOException("没有检测到局域网 IP，请先连接同一 Wi-Fi");
+                        throw new java.io.IOException(I18n.t(getApplicationContext(), "没有检测到局域网 IP，请先连接同一 Wi-Fi"));
                     }
                     final int realPort = s.getPort();
                     final String finalIp = ip;
@@ -318,20 +318,20 @@ public class WifiTransferActivity extends BaseActivity {
                             urlText.setTextColor(Tools.accentColor(this));
                             qrView.setVisibility(android.view.View.VISIBLE);
                             refreshQr();
-                            stateText.setText("运行中 · 端口 " + realPort + " · " + shareDir);
+                            stateText.setText(I18n.t(getApplicationContext(), "运行中 · 端口 ") + realPort + " · " + shareDir);
                             actionBtn.setEnabled(true);
-                            actionBtn.setText("停止服务");
+                            actionBtn.setText(I18n.t(getApplicationContext(), "停止服务"));
                             actionBtn.setBackground(Tools.pillButton(this, 48, false));
                             // 部分 ROM 的 NSD / 通知接口会在启动瞬间把进程带崩；
                             // 这两项都不是传文件的必需能力，默认关闭，先保证启动稳定。
                             // 需要局域网发现时再单独打开。
                             startTimer();
                             logText.setText("");
-                            appendLog("已启动 http://" + finalIp + ":" + realPort);
-                            toast("已启动，浏览器打开 " + urlText.getText());
+                            appendLog(I18n.t(getApplicationContext(), "已启动 http://") + finalIp + ":" + realPort);
+                            toast(I18n.t(getApplicationContext(), "已启动，浏览器打开 ") + urlText.getText());
                         } catch (Throwable t) {
                             try { started.stop(); } catch (Throwable ignored) {}
-                            failStart("启动后刷新界面失败：" + messageOf(t));
+                            failStart(I18n.t(getApplicationContext(), "启动后刷新界面失败：") + messageOf(t));
                         }
                     });
                 } catch (Throwable t) {
@@ -341,24 +341,24 @@ public class WifiTransferActivity extends BaseActivity {
                 }
             }, "ik-transfer-start").start();
         } catch (Throwable t) {
-            failStart("启动服务失败：" + messageOf(t));
+            failStart(I18n.t(getApplicationContext(), "启动服务失败：") + messageOf(t));
         }
     }
 
     private void failStart(String msg) {
         server = null;
         actionBtn.setEnabled(true);
-        actionBtn.setText("启动服务");
+        actionBtn.setText(I18n.t(getApplicationContext(), "启动服务"));
         actionBtn.setBackground(Tools.pillButton(this, 48, true));
-        stateText.setText("启动失败");
+        stateText.setText(I18n.t(getApplicationContext(), "启动失败"));
         urlText.setTextColor(Tools.subTextColor(this));
         qrView.setVisibility(android.view.View.GONE);
-        appendLog("启动失败：" + msg);
-        toast("启动失败：" + msg);
+        appendLog(I18n.t(getApplicationContext(), "启动失败：") + msg);
+        toast(I18n.t(getApplicationContext(), "启动失败：") + msg);
     }
 
     private static String messageOf(Throwable t) {
-        if (t == null) return "未知错误";
+        if (t == null) return I18n.t("未知错误");
         String m = t.getMessage();
         return (m == null || m.trim().isEmpty()) ? t.getClass().getSimpleName() : m;
     }
@@ -370,8 +370,8 @@ public class WifiTransferActivity extends BaseActivity {
         }
         stopNotification();
         unregisterNsd();
-        stateText.setText("已停止");
-        actionBtn.setText("启动服务");
+        stateText.setText(I18n.t(getApplicationContext(), "已停止"));
+        actionBtn.setText(I18n.t(getApplicationContext(), "启动服务"));
         actionBtn.setBackground(Tools.pillButton(this, 48, true));
         urlText.setTextColor(Tools.subTextColor(this));
         qrView.setVisibility(android.view.View.GONE);
@@ -388,7 +388,7 @@ public class WifiTransferActivity extends BaseActivity {
                 if (server != null && server.isRunning() && autoStop
                         && server.clientCount() == 0
                         && System.currentTimeMillis() - lastActive > 10 * 60 * 1000L) {
-                    appendLog("10 分钟无传输，已自动关闭服务");
+                    appendLog(I18n.t(getApplicationContext(), "10 分钟无传输，已自动关闭服务"));
                     stopAll();
                 }
                 if (!destroyed) ui.postDelayed(this, 30000);
@@ -399,7 +399,7 @@ public class WifiTransferActivity extends BaseActivity {
     // ---------- PIN / 二维码 ----------
 
     private void refreshPin() {
-        pinText.setText(pin.isEmpty() ? "PIN 未开启 · 点击“设置 PIN”可加锁" : "访问 PIN：" + pin);
+        pinText.setText(pin.isEmpty() ? I18n.t(getApplicationContext(), "PIN 未开启 · 点击“设置 PIN”可加锁") : I18n.t(getApplicationContext(), "访问 PIN：") + pin);
     }
 
     private void refreshQr() {
@@ -430,37 +430,37 @@ public class WifiTransferActivity extends BaseActivity {
     private void editPin() {
         final EditText et = new EditText(this);
         et.setText(pin);
-        et.setHint("4 位数字，留空关闭 PIN");
+        et.setHint(I18n.t(getApplicationContext(), "4 位数字，留空关闭 PIN"));
         et.setTextColor(Tools.textColor(this));
-        new android.app.AlertDialog.Builder(this).setTitle("访问 PIN")
-                .setMessage("开启后，电脑浏览器需要输入 PIN 才能看文件")
+        new android.app.AlertDialog.Builder(this).setTitle(I18n.t(getApplicationContext(), "访问 PIN"))
+                .setMessage(I18n.t(getApplicationContext(), "开启后，电脑浏览器需要输入 PIN 才能看文件"))
                 .setView(et)
-                .setPositiveButton("保存", (d, w) -> {
+                .setPositiveButton(I18n.t(getApplicationContext(), "保存"), (d, w) -> {
                     String v = et.getText().toString().trim();
-                    if (!v.isEmpty() && !v.matches("\\d{4}")) { toast("请输入 4 位数字"); return; }
+                    if (!v.isEmpty() && !v.matches("\\d{4}")) { toast(I18n.t(getApplicationContext(), "请输入 4 位数字")); return; }
                     pin = v;
                     getSharedPreferences("ik_lan", MODE_PRIVATE).edit().putString("pin", pin).apply();
                     refreshPin();
                     refreshQr();
                     if (server != null && server.isRunning()) {
-                        appendLog("PIN 已更新，重启后生效");
-                        toast("重启服务后生效");
+                        appendLog(I18n.t(getApplicationContext(), "PIN 已更新，重启后生效"));
+                        toast(I18n.t(getApplicationContext(), "重启服务后生效"));
                     }
                 })
-                .setNegativeButton("取消", null).show();
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null).show();
     }
 
     private void chooseDir() {
-        final String[] dirs = {"传文件", "下载", "models", "相机"};
+        final String[] dirs = {I18n.t(getApplicationContext(), "传文件"), I18n.t(getApplicationContext(), "下载"), "models", I18n.t(getApplicationContext(), "相机")};
         int checked = 0;
         for (int i = 0; i < dirs.length; i++) if (dirs[i].equals(shareDir)) checked = i;
-        new android.app.AlertDialog.Builder(this).setTitle("共享目录")
+        new android.app.AlertDialog.Builder(this).setTitle(I18n.t(getApplicationContext(), "共享目录"))
                 .setSingleChoiceItems(dirs, checked, (d, w) -> {
                     shareDir = dirs[w];
                     getSharedPreferences("ik_lan", MODE_PRIVATE).edit().putString("dir", shareDir).apply();
                     d.dismiss();
                     if (server != null && server.isRunning()) {
-                        toast("重启服务后生效");
+                        toast(I18n.t(getApplicationContext(), "重启服务后生效"));
                     }
                 }).show();
     }
@@ -478,7 +478,7 @@ public class WifiTransferActivity extends BaseActivity {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel("ik_lan", "局域网传输",
+                NotificationChannel ch = new NotificationChannel("ik_lan", I18n.t(getApplicationContext(), "局域网传输"),
                         NotificationManager.IMPORTANCE_LOW);
                 ch.setShowBadge(false);
                 nm.createNotificationChannel(ch);
@@ -489,7 +489,7 @@ public class WifiTransferActivity extends BaseActivity {
             PendingIntent pi = PendingIntent.getActivity(this, 2, i,
                     Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
             b.setSmallIcon(R.drawable.ic_launcher)
-                    .setContentTitle("局域网传文件运行中")
+                    .setContentTitle(I18n.t(getApplicationContext(), "局域网传文件运行中"))
                     .setContentText(urlText.getText())
                     .setContentIntent(pi)
                     .setOngoing(true);
@@ -508,7 +508,7 @@ public class WifiTransferActivity extends BaseActivity {
         try {
             unregisterNsd();
             NsdServiceInfo info = new NsdServiceInfo();
-            info.setServiceName("IK工具箱");
+            info.setServiceName(I18n.t(getApplicationContext(), "IK工具箱"));
             info.setServiceType("_http._tcp.");
             info.setPort(port);
             NsdManager mgr = (NsdManager) getSystemService(Context.NSD_SERVICE);
@@ -516,7 +516,7 @@ public class WifiTransferActivity extends BaseActivity {
             nsdListener = new NsdManager.RegistrationListener() {
                 @Override public void onServiceRegistered(NsdServiceInfo i) {
                     // mDNS 回调可能是系统线程，不能直接碰 View
-                    ui.post(() -> { if (!destroyed) appendLog("已在局域网广播：" + i.getServiceName()); });
+                    ui.post(() -> { if (!destroyed) appendLog(I18n.t(getApplicationContext(), "已在局域网广播：") + i.getServiceName()); });
                 }
                 @Override public void onRegistrationFailed(NsdServiceInfo i, int e) {}
                 @Override public void onServiceUnregistered(NsdServiceInfo i) {}
@@ -554,7 +554,7 @@ public class WifiTransferActivity extends BaseActivity {
             i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             startActivityForResult(i, REQ_PICK);
         } catch (Throwable t) {
-            toast("打不开文件选择器：" + t.getMessage());
+            toast(I18n.t(getApplicationContext(), "打不开文件选择器：") + t.getMessage());
         }
     }
 
@@ -591,7 +591,7 @@ public class WifiTransferActivity extends BaseActivity {
                     }
                     try (java.io.InputStream in = getContentResolver().openInputStream(u);
                          java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
-                        if (in == null) throw new java.io.IOException("无法读取所选文件");
+                        if (in == null) throw new java.io.IOException(I18n.t(getApplicationContext(), "无法读取所选文件"));
                         byte[] buf = new byte[32768];
                         int r;
                         while ((r = in.read(buf)) > 0) fos.write(buf, 0, r);
@@ -603,8 +603,8 @@ public class WifiTransferActivity extends BaseActivity {
             final int okk = ok;
             ui.post(() -> {
                 if (destroyed) return;
-                appendLog("已放入共享 " + okk + "/" + uris.size() + " 个文件");
-                toast("已放入 " + okk + " 个文件，浏览器刷新就能看到");
+                appendLog(I18n.t(getApplicationContext(), "已放入共享 ") + okk + "/" + uris.size() + I18n.t(getApplicationContext(), " 个文件"));
+                toast(I18n.t(getApplicationContext(), "已放入 ") + okk + I18n.t(getApplicationContext(), " 个文件，浏览器刷新就能看到"));
             });
         }, "wifi-transfer-import").start();
     }
@@ -615,7 +615,7 @@ public class WifiTransferActivity extends BaseActivity {
             String u = urlText.getText().toString();
             if (!pin.isEmpty()) u += "/?pin=" + pin;
             cm.setPrimaryClip(ClipData.newPlainText("url", u));
-            toast("地址已复制");
+            toast(I18n.t(getApplicationContext(), "地址已复制"));
         } catch (Throwable ignored) {}
     }
 
@@ -625,10 +625,10 @@ public class WifiTransferActivity extends BaseActivity {
             if (!pin.isEmpty()) u += "/?pin=" + pin;
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("text/plain");
-            i.putExtra(Intent.EXTRA_TEXT, "IK工具箱 局域网传文件：" + u);
-            startActivity(Intent.createChooser(i, "分享地址"));
+            i.putExtra(Intent.EXTRA_TEXT, I18n.t(getApplicationContext(), "IK工具箱 局域网传文件：") + u);
+            startActivity(Intent.createChooser(i, I18n.t(getApplicationContext(), "分享地址")));
         } catch (Throwable t) {
-            toast("分享失败");
+            toast(I18n.t(getApplicationContext(), "分享失败"));
         }
     }
 

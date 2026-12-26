@@ -61,7 +61,7 @@ public class DailyYouActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        P2.attach(this, "每日一签");
+        P2.attach(this, I18n.t(getApplicationContext(), "每日一签"));
         buildUi();
     }
 
@@ -73,7 +73,7 @@ public class DailyYouActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(18));
         scroll.addView(root);
 
-        TextView title = Tools.pageTitle(this, "每日一签");
+        TextView title = Tools.pageTitle(this, I18n.t(getApplicationContext(), "每日一签"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
@@ -107,7 +107,7 @@ public class DailyYouActivity extends BaseActivity {
         root.addView(spacer(12));
 
         final EditText mood = new EditText(this);
-        mood.setHint("写下今天的心情（本地保存）…");
+        mood.setHint(I18n.t(getApplicationContext(), "写下今天的心情（本地保存）…"));
         mood.setTextSize(14);
         mood.setTextColor(Tools.textColor(this));
         android.graphics.drawable.Drawable inBg = Tools.liquidGlassCard(this, 12);
@@ -115,20 +115,20 @@ public class DailyYouActivity extends BaseActivity {
         mood.setPadding(dp(12), dp(10), dp(12), dp(10));
         mood.setMinLines(3);
         root.addView(mood);
-        mood.setText(P2.get(this, "每日一签", "draft." + todayKey(), ""));
+        mood.setText(P2.get(this, I18n.t(getApplicationContext(), "每日一签"), "draft." + todayKey(), ""));
         mood.setSelection(mood.getText().length());
         mood.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(android.text.Editable e) {
-                P2.put(DailyYouActivity.this, "每日一签", "draft." + todayKey(), e.toString());
+                P2.put(DailyYouActivity.this, I18n.t(getApplicationContext(), "每日一签"), "draft." + todayKey(), e.toString());
             }
         });
 
         root.addView(spacer(8));
 
         Button save = new Button(this);
-        save.setText("保存今天的心情");
+        save.setText(I18n.t(getApplicationContext(), "保存今天的心情"));
         save.setAllCaps(false);
         save.setTextColor(Color.WHITE);
         save.setBackground(Tools.pillButton(this, 48, true));
@@ -138,11 +138,11 @@ public class DailyYouActivity extends BaseActivity {
             public void onClick(View v) {
                 String txt = mood.getText().toString().trim();
                 if (txt.isEmpty()) {
-                    Toast.makeText(DailyYouActivity.this, "先写点什么吧", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(DailyYouActivity.this, I18n.t(getApplicationContext(), "先写点什么吧"), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 try {
-                    File dir = new File(FileStore.outDir(DailyYouActivity.this), "每日一签");
+                    File dir = new File(FileStore.outDir(DailyYouActivity.this), I18n.t(getApplicationContext(), "每日一签"));
                     dir.mkdirs();
                     String today = new SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).format(new Date());
                     File f = new File(dir, today + ".txt");
@@ -150,17 +150,17 @@ public class DailyYouActivity extends BaseActivity {
                     fos.write(txt.getBytes("UTF-8"));
                     fos.close();
                     Toast.makeText(DailyYouActivity.this,
-                            "已保存：" + f.getAbsolutePath(), Toast.LENGTH_LONG).show();
+                            I18n.t(getApplicationContext(), "已保存：") + f.getAbsolutePath(), Toast.LENGTH_LONG).show();
                     refreshHistory();
                     updateStreak();
                 } catch (Exception e) {
-                    Toast.makeText(DailyYouActivity.this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(DailyYouActivity.this, I18n.t(getApplicationContext(), "保存失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
                 }
             }
         });
 
         Button share = new Button(this);
-        share.setText("分享今日一签");
+        share.setText(I18n.t(getApplicationContext(), "分享今日一签"));
         share.setAllCaps(false);
         share.setTextColor(Color.WHITE);
         share.setBackground(Tools.pillButton(this, 48, true));
@@ -172,7 +172,7 @@ public class DailyYouActivity extends BaseActivity {
             String text = dateView.getText() + "\n" + quoteView.getText()
                     + (mood.getText().toString().trim().isEmpty() ? ""
                     : "\n\n" + mood.getText().toString().trim());
-            P2.shareText(this, "每日一签", text);
+            P2.shareText(this, I18n.t(getApplicationContext(), "每日一签"), text);
         });
 
         root.addView(spacer(14));
@@ -189,11 +189,16 @@ public class DailyYouActivity extends BaseActivity {
         updateStreak();
 
         Calendar c = Calendar.getInstance();
-        String today = (c.get(Calendar.MONTH) + 1) + "月" + c.get(Calendar.DAY_OF_MONTH) + "日 "
-                + new SimpleDateFormat("yyyy", Locale.CHINA).format(new Date());
-        dateView.setText("「" + today + "」");
+        boolean en = I18n.isEn(this);
+        String today = en
+                ? (c.get(Calendar.MONTH) + 1) + "/" + c.get(Calendar.DAY_OF_MONTH) + "/"
+                        + new SimpleDateFormat("yyyy", Locale.CHINA).format(new Date())
+                : (c.get(Calendar.MONTH) + 1) + "月" + c.get(Calendar.DAY_OF_MONTH) + "日 "
+                        + new SimpleDateFormat("yyyy", Locale.CHINA).format(new Date());
+        dateView.setText(en ? today : "「" + today + "」");
         int dayOfYear = c.get(Calendar.DAY_OF_YEAR);
-        quoteView.setText("「" + QUOTES[dayOfYear % QUOTES.length] + "」");
+        String quote = QUOTES[dayOfYear % QUOTES.length];
+        quoteView.setText(en ? "“" + I18n.t(this, quote) + "”" : "「" + quote + "」");
 
         root.setBackground(Tools.bgWithGlow(this));
         setContentView(scroll);
@@ -201,7 +206,7 @@ public class DailyYouActivity extends BaseActivity {
 
     private void updateStreak() {
         try {
-            File dir = new File(FileStore.outDir(this), "每日一签");
+            File dir = new File(FileStore.outDir(this), I18n.t(getApplicationContext(), "每日一签"));
             SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.CHINA);
             Calendar c = Calendar.getInstance();
             int streak = 0;
@@ -215,7 +220,7 @@ public class DailyYouActivity extends BaseActivity {
                 }
                 c.add(Calendar.DAY_OF_YEAR, -1);
             }
-            streakView.setText(streak > 0 ? "已连续记录 " + streak + " 天" : "今天还没记录，写下第一句吧");
+            streakView.setText(streak > 0 ? I18n.t(getApplicationContext(), "已连续记录 ") + streak + I18n.t(getApplicationContext(), " 天") : I18n.t(getApplicationContext(), "今天还没记录，写下第一句吧"));
         } catch (Exception e) {
             streakView.setText("");
         }
@@ -223,13 +228,13 @@ public class DailyYouActivity extends BaseActivity {
 
     private void refreshHistory() {
         try {
-            File dir = new File(FileStore.outDir(this), "每日一签");
+            File dir = new File(FileStore.outDir(this), I18n.t(getApplicationContext(), "每日一签"));
             File[] fs = dir.listFiles();
             if (fs == null || fs.length == 0) {
-                historyBox.setText("暂无心情记录");
+                historyBox.setText(I18n.t(getApplicationContext(), "暂无心情记录"));
                 return;
             }
-            StringBuilder sb = new StringBuilder("历史心情记录：\n");
+            StringBuilder sb = new StringBuilder(I18n.t(getApplicationContext(), "历史心情记录：\n"));
             java.util.Arrays.sort(fs, new java.util.Comparator<File>() {
                 @Override
                 public int compare(File a, File b) {
@@ -249,7 +254,7 @@ public class DailyYouActivity extends BaseActivity {
             }
             historyBox.setText(sb.toString());
         } catch (Exception e) {
-            historyBox.setText("暂无心情记录");
+            historyBox.setText(I18n.t(getApplicationContext(), "暂无心情记录"));
         }
     }
 

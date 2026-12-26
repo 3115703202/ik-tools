@@ -45,8 +45,8 @@ public class IslandActivity extends BaseActivity {
         root.setPadding(dp(20), dp(18), dp(20), dp(36));
         sv.addView(root);
 
-        root.addView(UiKit.header(this, "DYNAMIC ISLAND", "IK 灵动岛",
-                "把通知、充电、音量、音乐收进顶部胶囊；先完成 5 项必需权限。"));
+        root.addView(UiKit.header(this, "DYNAMIC ISLAND", I18n.t(getApplicationContext(), "IK 灵动岛"),
+                I18n.t(getApplicationContext(), "把通知、充电、音量、音乐收进顶部胶囊；先完成 5 项必需权限。")));
 
         progress = new TextView(this);
         progress.setTextSize(13);
@@ -72,7 +72,7 @@ public class IslandActivity extends BaseActivity {
         startBtn.setOnClickListener(v -> tryStart());
 
         TextView refresh = new TextView(this);
-        refresh.setText("我已授权完成");
+        refresh.setText(I18n.t(getApplicationContext(), "我已授权完成"));
         refresh.setGravity(Gravity.CENTER);
         refresh.setTextSize(14);
         refresh.setTextColor(Tools.accentColor(this));
@@ -124,26 +124,26 @@ public class IslandActivity extends BaseActivity {
 
     private void refresh() {
         int n = granted();
-        progress.setText("必需权限：" + n + "/5 · 全部授权后才能继续");
+        progress.setText(I18n.t(getApplicationContext(), "必需权限：") + n + I18n.t(getApplicationContext(), "/5 · 全部授权后才能继续"));
         progress.setTextColor(n == 5 ? 0xFF22C55E : 0xFFF59E0B);
         permBox.removeAllViews();
-        addRow("悬浮窗权限", overlay(), () -> {
+        addRow(I18n.t(getApplicationContext(), "悬浮窗权限"), overlay(), () -> {
             try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
             catch (Throwable t) { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); }
         });
-        addRow("通知使用权", listener(), () -> {
+        addRow(I18n.t(getApplicationContext(), "通知使用权"), listener(), () -> {
             try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
-            catch (Throwable t) { Toast.makeText(this, "请到系统设置开启通知使用权", Toast.LENGTH_LONG).show(); }
+            catch (Throwable t) { Toast.makeText(this, I18n.t(getApplicationContext(), "请到系统设置开启通知使用权"), Toast.LENGTH_LONG).show(); }
         });
-        addRow("通知权限", notif(), () -> {
+        addRow(I18n.t(getApplicationContext(), "通知权限"), notif(), () -> {
             if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 9);
-            else Toast.makeText(this, "当前系统无需单独通知权限", Toast.LENGTH_SHORT).show();
+            else Toast.makeText(this, I18n.t(getApplicationContext(), "当前系统无需单独通知权限"), Toast.LENGTH_SHORT).show();
         });
-        addRow("无障碍总开关（必须开启）", access(), () -> {
+        addRow(I18n.t(getApplicationContext(), "无障碍总开关（必须开启）"), access(), () -> {
             try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-            catch (Throwable t) { Toast.makeText(this, "请到系统设置开启无障碍", Toast.LENGTH_LONG).show(); }
+            catch (Throwable t) { Toast.makeText(this, I18n.t(getApplicationContext(), "请到系统设置开启无障碍"), Toast.LENGTH_LONG).show(); }
         });
-        addRow("忽略电池优化（必须开启）", battery(), () -> {
+        addRow(I18n.t(getApplicationContext(), "忽略电池优化（必须开启）"), battery(), () -> {
             try {
                 startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
             } catch (Throwable t) {
@@ -151,11 +151,11 @@ public class IslandActivity extends BaseActivity {
             }
         });
         if (n == 5) {
-            startBtn.setText(IslandService.isRunning() ? "灵动岛运行中 · 点击进入通用设置" : "启动灵动岛");
+            startBtn.setText(IslandService.isRunning() ? I18n.t(getApplicationContext(), "灵动岛运行中 · 点击进入通用设置") : I18n.t(getApplicationContext(), "启动灵动岛"));
             startBtn.setTextColor(Color.WHITE);
             startBtn.setBackground(Tools.pillButton(this, 46, true));
         } else {
-            startBtn.setText("请先完成权限");
+            startBtn.setText(I18n.t(getApplicationContext(), "请先完成权限"));
             startBtn.setTextColor(Tools.subTextColor(this));
             startBtn.setBackground(Tools.liquidGlassCard(this, 23));
         }
@@ -169,7 +169,7 @@ public class IslandActivity extends BaseActivity {
         row.setPadding(dp(12), dp(11), dp(16), dp(11));
         row.setBackground(Tools.glassCard(this, 18));
         TextView btn = new TextView(this);
-        btn.setText(ok ? "已授权" : "去授权");
+        btn.setText(ok ? I18n.t(getApplicationContext(), "已授权") : I18n.t(getApplicationContext(), "去授权"));
         btn.setTextSize(13);
         btn.setGravity(Gravity.CENTER);
         btn.setPadding(dp(18), dp(9), dp(18), dp(9));
@@ -194,60 +194,60 @@ public class IslandActivity extends BaseActivity {
         if (settingsBuilt) return;
         settingsBuilt = true;
         TextView h = new TextView(this);
-        h.setText("通用");
+        h.setText(I18n.t(getApplicationContext(), "通用"));
         h.setTextSize(22);
         h.setTextColor(Tools.textColor(this));
         h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         settingsBox.addView(h);
         TextView note = new TextView(this);
-        note.setText("常驻、横屏隐藏、通知/充电/音量/音乐/响铃/解锁/锁屏");
+        note.setText(I18n.t(getApplicationContext(), "常驻、横屏隐藏、通知/充电/音量/音乐/响铃/解锁/锁屏"));
         note.setTextSize(12);
         note.setTextColor(Tools.subTextColor(this));
         note.setPadding(0, dp(4), 0, dp(10));
         settingsBox.addView(note);
-        addSwitch("常驻显示", "always", true);
-        addSwitch("横屏自动隐藏", "hide_land", true);
-        addSwitch("来消息时显示", "notify", true);
-        addSwitch("充电时显示", "charge", true);
-        addSwitch("调音量时显示", "volume", false);
-        addSwitch("播放音乐时显示", "music", false);
-        addSwitch("响铃/静音时显示", "ringer", false);
-        addSwitch("解锁时显示", "unlock", false);
-        addSwitch("锁屏时显示", "lock", false);
+        addSwitch(I18n.t(getApplicationContext(), "常驻显示"), "always", true);
+        addSwitch(I18n.t(getApplicationContext(), "横屏自动隐藏"), "hide_land", true);
+        addSwitch(I18n.t(getApplicationContext(), "来消息时显示"), "notify", true);
+        addSwitch(I18n.t(getApplicationContext(), "充电时显示"), "charge", true);
+        addSwitch(I18n.t(getApplicationContext(), "调音量时显示"), "volume", false);
+        addSwitch(I18n.t(getApplicationContext(), "播放音乐时显示"), "music", false);
+        addSwitch(I18n.t(getApplicationContext(), "响铃/静音时显示"), "ringer", false);
+        addSwitch(I18n.t(getApplicationContext(), "解锁时显示"), "unlock", false);
+        addSwitch(I18n.t(getApplicationContext(), "锁屏时显示"), "lock", false);
         TextView size = new TextView(this);
-        size.setText("外观尺寸");
+        size.setText(I18n.t(getApplicationContext(), "外观尺寸"));
         size.setTextSize(18); size.setTextColor(Tools.textColor(this)); size.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         size.setPadding(0, dp(18), 0, dp(4)); settingsBox.addView(size);
-        addSeek("紧凑胶囊宽度", "cap_w", 110, 230, 156);
-        addSeek("展开卡片宽度", "exp_w", 220, 380, 272);
-        addSeek("展开卡片高度(0=自适应)", "exp_h", 0, 400, 0);
-        addSeek("整体透明度 %", "alpha", 40, 100, 100);
-        addSeek("顶部偏移", "offset_y", 0, 80, 6);
+        addSeek(I18n.t(getApplicationContext(), "紧凑胶囊宽度"), "cap_w", 110, 230, 156);
+        addSeek(I18n.t(getApplicationContext(), "展开卡片宽度"), "exp_w", 220, 380, 272);
+        addSeek(I18n.t(getApplicationContext(), "展开卡片高度(0=自适应)"), "exp_h", 0, 400, 0);
+        addSeek(I18n.t(getApplicationContext(), "整体透明度 %"), "alpha", 40, 100, 100);
+        addSeek(I18n.t(getApplicationContext(), "顶部偏移"), "offset_y", 0, 80, 6);
 
         TextView look = new TextView(this);
-        look.setText("外观与行为");
+        look.setText(I18n.t(getApplicationContext(), "外观与行为"));
         look.setTextSize(18); look.setTextColor(Tools.textColor(this));
         look.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         look.setPadding(0, dp(18), 0, dp(4));
         settingsBox.addView(look);
-        addChoice("皮肤", "skin", new String[]{"深色", "浅色", "毛玻璃"}, 0);
-        addChoice("位置", "pos", new String[]{"居中", "靠左", "靠右"}, 0);
-        addSwitch("显示实时网速", "show_speed", true);
-        addSwitch("显示电池温度", "show_temp", true);
-        addSwitch("低电量时静态显示", "low_power_static", false);
-        addSwitch("夜间免打扰（23:00-07:00）", "dnd", false);
-        addAction("上岛白名单", "只允许选中的应用把通知投到岛上", this::pickWhitelist);
-        addAction("在岛上开始 5 分钟倒计时", "演示倒计时胶囊", () -> {
+        addChoice(I18n.t(getApplicationContext(), "皮肤"), "skin", new String[]{I18n.t(getApplicationContext(), "深色"), I18n.t(getApplicationContext(), "浅色"), I18n.t(getApplicationContext(), "毛玻璃")}, 0);
+        addChoice(I18n.t(getApplicationContext(), "位置"), "pos", new String[]{I18n.t(getApplicationContext(), "居中"), I18n.t(getApplicationContext(), "靠左"), I18n.t(getApplicationContext(), "靠右")}, 0);
+        addSwitch(I18n.t(getApplicationContext(), "显示实时网速"), "show_speed", true);
+        addSwitch(I18n.t(getApplicationContext(), "显示电池温度"), "show_temp", true);
+        addSwitch(I18n.t(getApplicationContext(), "低电量时静态显示"), "low_power_static", false);
+        addSwitch(I18n.t(getApplicationContext(), "夜间免打扰（23:00-07:00）"), "dnd", false);
+        addAction(I18n.t(getApplicationContext(), "上岛白名单"), I18n.t(getApplicationContext(), "只允许选中的应用把通知投到岛上"), this::pickWhitelist);
+        addAction(I18n.t(getApplicationContext(), "在岛上开始 5 分钟倒计时"), I18n.t(getApplicationContext(), "演示倒计时胶囊"), () -> {
             sendBroadcast(new android.content.Intent("com.roomarchive.server.ISLAND_TIMER")
                     .setPackage(getPackageName())
-                    .putExtra("sec", 300L).putExtra("label", "专注"));
-            Toast.makeText(this, "已下发倒计时", Toast.LENGTH_SHORT).show();
+                    .putExtra("sec", 300L).putExtra("label", I18n.t(getApplicationContext(), "专注")));
+            Toast.makeText(this, I18n.t(getApplicationContext(), "已下发倒计时"), Toast.LENGTH_SHORT).show();
         });
-        addAction("模拟一笔下载进度", "演示下载进度条", () -> {
+        addAction(I18n.t(getApplicationContext(), "模拟一笔下载进度"), I18n.t(getApplicationContext(), "演示下载进度条"), () -> {
             sendBroadcast(new android.content.Intent("com.roomarchive.server.ISLAND_PROGRESS")
                     .setPackage(getPackageName())
                     .putExtra("pct", 46).putExtra("name", "IK工具箱.apk"));
-            Toast.makeText(this, "已下发下载进度 46%", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "已下发下载进度 46%"), Toast.LENGTH_SHORT).show();
         });
     }
 
@@ -327,19 +327,19 @@ public class IslandActivity extends BaseActivity {
             boolean[] checked = new boolean[pkgs.length];
             for (int i = 0; i < pkgs.length; i++) checked[i] = saved.contains(pkgs[i]);
             new android.app.AlertDialog.Builder(this)
-                    .setTitle("允许上岛的应用（不选=全部允许）")
+                    .setTitle(I18n.t(getApplicationContext(), "允许上岛的应用（不选=全部允许）"))
                     .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
-                    .setPositiveButton("保存", (d, w) -> {
+                    .setPositiveButton(I18n.t(getApplicationContext(), "保存"), (d, w) -> {
                         StringBuilder sb = new StringBuilder();
                         for (int i = 0; i < pkgs.length; i++) if (checked[i]) sb.append(pkgs[i]).append(',');
                         getSharedPreferences("ik_island", MODE_PRIVATE).edit()
                                 .putString("whitelist", sb.toString()).apply();
-                        Toast.makeText(this, sb.length() == 0 ? "已设为全部允许" : "白名单已保存", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, sb.length() == 0 ? I18n.t(getApplicationContext(), "已设为全部允许") : I18n.t(getApplicationContext(), "白名单已保存"), Toast.LENGTH_SHORT).show();
                     })
-                    .setNegativeButton("取消", null)
+                    .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                     .show();
         } catch (Throwable t) {
-            Toast.makeText(this, "读取应用列表失败：" + t, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "读取应用列表失败：") + t, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -374,15 +374,15 @@ public class IslandActivity extends BaseActivity {
 
     private void tryStart() {
         if (granted() < 5) {
-            Toast.makeText(this, "还有权限未授权，全部通过后才能启动", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "还有权限未授权，全部通过后才能启动"), Toast.LENGTH_LONG).show();
             refresh();
             return;
         }
         try {
             Fg.start(this, IslandService.class);
-            Toast.makeText(this, "灵动岛已启动", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "灵动岛已启动"), Toast.LENGTH_SHORT).show();
         } catch (Throwable t) {
-            Toast.makeText(this, "启动失败：" + t, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "启动失败：") + t, Toast.LENGTH_LONG).show();
         }
         refresh();
     }
