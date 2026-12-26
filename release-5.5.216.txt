@@ -1,0 +1,20 @@
+IK 工具箱 5.5.216 / versionCode 557
+发布时间：2026-12-26
+主题：虚拟机（沙箱）页全量英文适配 第七批
+
+[安装包]
+IK-5.5.216.apk  40,870,385 B  MD5 0003cdb5ca8d82dfc9725b8123a40153
+IK-5.5.216-full.zip  175,584,267 B  MD5 5d447ddff0811895584aa0dc0b954ef2
+
+[变更]
+1. SandboxActivity / SandboxEntryActivity / SandboxProxyActivity 全部文案接入 I18n
+2. 带参句子改 tf() 模板，杜绝「英文+中文」拼接残留
+3. i18n_en.json 2254 → 2429 条，新增 FAQ 全 6 问、诊断三段标题、兼容性红标原因
+4. FAQ 按句翻译；tf 缺模板回落中文不再抛异常
+
+[下载]
+官网 https://3115703202.github.io/ik-tools/
+Release https://github.com/3115703202/ik-tools/releases/tag/5.5.216
+
+[已知限制]
+单栈运行，多开未做；自有 .so / 多进程 / Google 服务应用仍标红；插件网页未英文化
