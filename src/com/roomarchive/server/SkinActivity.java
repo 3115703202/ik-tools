@@ -68,12 +68,12 @@ public class SkinActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(28));
         sv.addView(root);
 
-        TextView title = Tools.pageTitle(this, "应用外观");
+        TextView title = Tools.pageTitle(this, I18n.t("应用外观"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("换掉桌面上的名字和图标 · 免 root · 立即生效");
+        sub.setText(I18n.t("换掉桌面上的名字和图标 · 免 root · 立即生效"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setGravity(Gravity.CENTER);
@@ -83,7 +83,7 @@ public class SkinActivity extends BaseActivity {
         root.addView(previewCard());
         root.addView(spacer(18));
 
-        TextView sec = Tools.sectionTitle(this, "选择样式");
+        TextView sec = Tools.sectionTitle(this, I18n.t("选择样式"));
         root.addView(sec);
         countText = new TextView(this);
         countText.setTextSize(11);
@@ -137,7 +137,7 @@ public class SkinActivity extends BaseActivity {
         texts.setLayoutParams(tp);
 
         TextView caption = new TextView(this);
-        caption.setText("桌面显示效果");
+        caption.setText(I18n.t("桌面显示效果"));
         caption.setTextSize(11);
         caption.setTextColor(Tools.subTextColor(this));
         texts.addView(caption);
@@ -152,7 +152,7 @@ public class SkinActivity extends BaseActivity {
         previewMeta = new TextView(this);
         previewMeta.setTextSize(11);
         previewMeta.setTextColor(Tools.subTextColor(this));
-        previewMeta.setText("点下面的样式即可换成这个");
+        previewMeta.setText(I18n.t("点下面的样式即可换成这个"));
         texts.addView(previewMeta);
         card.addView(texts);
         return card;
@@ -170,14 +170,14 @@ public class SkinActivity extends BaseActivity {
         Tools.setElevation(card, 10);
 
         TextView t = new TextView(this);
-        t.setText("自己起名 · 自己选图");
+        t.setText(I18n.t("自己起名 · 自己选图"));
         t.setTextSize(15);
         t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         t.setTextColor(Tools.textColor(this));
         card.addView(t);
 
         TextView d = new TextView(this);
-        d.setText("名字用在开屏、主界面、关于页；图片用在开屏和桌面快捷方式");
+        d.setText(I18n.t("名字用在开屏、主界面、关于页；图片用在开屏和桌面快捷方式"));
         d.setTextSize(11);
         d.setTextColor(Tools.subTextColor(this));
         d.setPadding(0, dp(4), 0, dp(10));
@@ -208,7 +208,7 @@ public class SkinActivity extends BaseActivity {
         customName.setText(Brand.name(this));
         customName.setTextSize(14);
         customName.setSingleLine(true);
-        customName.setHint("输入想显示的名字");
+        customName.setHint(I18n.t("输入想显示的名字"));
         customName.setTextColor(Tools.textColor(this));
         customName.setHintTextColor(Tools.subTextColor(this));
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0,
@@ -225,7 +225,7 @@ public class SkinActivity extends BaseActivity {
         card.addView(act, al);
 
         TextView pick = new TextView(this);
-        pick.setText("选图片");
+        pick.setText(I18n.t("选图片"));
         pick.setGravity(Gravity.CENTER);
         pick.setTextSize(13);
         pick.setTextColor(Tools.accentColor(this));
@@ -239,7 +239,7 @@ public class SkinActivity extends BaseActivity {
         });
 
         TextView save = new TextView(this);
-        save.setText("保存并应用");
+        save.setText(I18n.t("保存并应用"));
         save.setGravity(Gravity.CENTER);
         save.setTextSize(13);
         save.setTextColor(0xFFFFFFFF);
@@ -250,7 +250,7 @@ public class SkinActivity extends BaseActivity {
         save.setOnClickListener(v -> saveBrand());
 
         TextView shortcut = new TextView(this);
-        shortcut.setText("生成桌面快捷方式（带你的名字和图片）");
+        shortcut.setText(I18n.t("生成桌面快捷方式（带你的名字和图片）"));
         shortcut.setGravity(Gravity.CENTER);
         shortcut.setTextSize(12);
         shortcut.setTextColor(Tools.accentColor(this));
@@ -262,7 +262,7 @@ public class SkinActivity extends BaseActivity {
         shortcut.setOnClickListener(v -> makeShortcut());
 
         TextView reset = new TextView(this);
-        reset.setText("恢复默认外观（名字、图标、入口全还原）");
+        reset.setText(I18n.t("恢复默认外观（名字、图标、入口全还原）"));
         reset.setGravity(Gravity.CENTER);
         reset.setTextSize(12);
         reset.setTextColor(Tools.subTextColor(this));
@@ -276,11 +276,11 @@ public class SkinActivity extends BaseActivity {
             customName.setText("IK工具箱");
             customPreview.setImageDrawable(null);
             apply("Default", "IK工具箱");
-            Toast.makeText(this, "已恢复默认外观", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("已恢复默认外观"), Toast.LENGTH_SHORT).show();
         });
 
         TextView note = new TextView(this);
-        note.setText("说明：Android 不允许运行时改系统桌面图标，系统图标只能选下面预置样式；你的图片会用于开屏、App 内标识，并生成一个独立桌面快捷方式。");
+        note.setText(I18n.t("说明：Android 不允许运行时改系统桌面图标，系统图标只能选下面预置样式；你的图片会用于开屏、App 内标识，并生成一个独立桌面快捷方式。"));
         note.setTextSize(10);
         note.setTextColor(Tools.subTextColor(this));
         note.setLineSpacing(dp(3), 1f);
@@ -308,33 +308,33 @@ public class SkinActivity extends BaseActivity {
             try (java.io.InputStream in = getContentResolver().openInputStream(data.getData())) {
                 bm = BitmapFactory.decodeStream(in, null, o);
             }
-            if (bm == null) throw new Exception("图片解码失败");
+            if (bm == null) throw new Exception(I18n.t("图片解码失败"));
             File f = new File(getFilesDir(), "custom_icon.png");
             java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
             bm.compress(Bitmap.CompressFormat.PNG, 95, fos);
             fos.close();
             Brand.save(this, customName.getText().toString(), f.getAbsolutePath());
             customPreview.setImageBitmap(bm);
-            Toast.makeText(this, "图片已保存", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("图片已保存"), Toast.LENGTH_SHORT).show();
         } catch (Throwable t) {
-            Toast.makeText(this, "选图失败：" + t.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("选图失败：") + t.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
     private void saveBrand() {
         String name = customName.getText().toString().trim();
-        if (name.isEmpty()) { Toast.makeText(this, "名字不能为空", Toast.LENGTH_SHORT).show(); return; }
+        if (name.isEmpty()) { Toast.makeText(this, I18n.t("名字不能为空"), Toast.LENGTH_SHORT).show(); return; }
         File f = Brand.iconFile(this);
         Brand.save(this, name, f == null ? "" : f.getAbsolutePath());
         previewName.setText(name);
-        Toast.makeText(this, "已保存，开屏和主界面会显示新名字", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, I18n.t("已保存，开屏和主界面会显示新名字"), Toast.LENGTH_SHORT).show();
     }
 
     private void makeShortcut() {
         String name = customName.getText().toString().trim();
         if (name.isEmpty()) name = "IK工具箱";
         Bitmap bm = Brand.icon(this, 288);
-        if (bm == null) { Toast.makeText(this, "先选一张图片", Toast.LENGTH_SHORT).show(); return; }
+        if (bm == null) { Toast.makeText(this, I18n.t("先选一张图片"), Toast.LENGTH_SHORT).show(); return; }
         // 同一个固定 id 反复 pin，桌面只会越加越多，这就是「桌面上好几个 IK 图标」的另一条来源。
         // 已经加过一次就先问清楚，避免误点变成一堆重复图标。
         String pinned = getSharedPreferences(PREF, MODE_PRIVATE).getString("pinned_custom", null);
@@ -342,13 +342,13 @@ public class SkinActivity extends BaseActivity {
         final Bitmap fbm = bm;
         if (pinned != null) {
             new AlertDialog.Builder(this)
-                    .setTitle("桌面上已经有一个自定义 IK 图标了")
-                    .setMessage("上次加的是「" + pinned + "」。再点一次会在桌面上再加一个同样的图标。\n\n"
-                            + "想换名字的话，先长按桌面那个旧图标删掉，再加新的；或者直接点下面「换成这套样式」，"
-                            + "样式切换不会往桌面多塞图标。")
-                    .setPositiveButton("再加一个", (d, w) -> pinCustomShortcut(fname, fbm))
-                    .setNeutralButton("先刷新桌面", (d, w) -> refreshLauncherNow())
-                    .setNegativeButton("取消", null)
+                    .setTitle(I18n.t("桌面上已经有一个自定义 IK 图标了"))
+                    .setMessage(I18n.t("上次加的是「") + pinned + I18n.t("」。再点一次会在桌面上再加一个同样的图标。\n\n")
+                            + I18n.t("想换名字的话，先长按桌面那个旧图标删掉，再加新的；或者直接点下面「换成这套样式」，")
+                            + I18n.t("样式切换不会往桌面多塞图标。"))
+                    .setPositiveButton(I18n.t("再加一个"), (d, w) -> pinCustomShortcut(fname, fbm))
+                    .setNeutralButton(I18n.t("先刷新桌面"), (d, w) -> refreshLauncherNow())
+                    .setNegativeButton(I18n.t("取消"), null)
                     .show();
             return;
         }
@@ -369,7 +369,7 @@ public class SkinActivity extends BaseActivity {
                 if (sm != null) {
                     sm.requestPinShortcut(info, null);
                     getSharedPreferences(PREF, MODE_PRIVATE).edit().putString("pinned_custom", name).apply();
-                    Toast.makeText(this, "已请求固定到桌面，按桌面提示确认", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, I18n.t("已请求固定到桌面，按桌面提示确认"), Toast.LENGTH_LONG).show();
                 }
             } else {
                 Intent i = new Intent("com.android.launcher.action.INSTALL_SHORTCUT");
@@ -379,18 +379,18 @@ public class SkinActivity extends BaseActivity {
                 i.putExtra("duplicate", false);
                 sendBroadcast(i);
                 getSharedPreferences(PREF, MODE_PRIVATE).edit().putString("pinned_custom", name).apply();
-                Toast.makeText(this, "已添加桌面快捷方式", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, I18n.t("已添加桌面快捷方式"), Toast.LENGTH_SHORT).show();
             }
         } catch (Throwable t) {
-            Toast.makeText(this, "生成快捷方式失败：" + t.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("生成快捷方式失败：") + t.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
     private View tipCard() {
         TextView tip = new TextView(this);
-        tip.setText("· 名字只改桌面入口，App 内部和系统设置里仍是 IK工具箱\n"
-                + "· 换完回桌面即可看到；桌面有缓存就下拉刷新一下\n"
-                + "· 想加别的名字或图标，跟我说一声就行");
+        tip.setText(I18n.t("· 名字只改桌面入口，App 内部和系统设置里仍是 IK工具箱\n")
+                + I18n.t("· 换完回桌面即可看到；桌面有缓存就下拉刷新一下\n")
+                + I18n.t("· 想加别的名字或图标，跟我说一声就行"));
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(dp(4), 1f);
@@ -479,7 +479,7 @@ public class SkinActivity extends BaseActivity {
         box.addView(stack);
 
         TextView name = new TextView(this);
-        name.setText((String) preset[1]);
+        name.setText(I18n.t((String) preset[1]));
         name.setTextSize(13);
         name.setTextColor(selected ? Tools.accentColor(this) : Tools.textColor(this));
         if (selected) name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -489,7 +489,7 @@ public class SkinActivity extends BaseActivity {
         box.addView(name);
 
         TextView state = new TextView(this);
-        state.setText(selected ? "使用中" : "点一下换上");
+        state.setText(selected ? I18n.t("使用中") : I18n.t("点一下换上"));
         state.setTextSize(10);
         state.setTextColor(Tools.subTextColor(this));
         state.setGravity(Gravity.CENTER);
@@ -509,7 +509,7 @@ public class SkinActivity extends BaseActivity {
         box.setBackground(Tools.liquidGlassCard(this, 18));
 
         TextView btn = new TextView(this);
-        btn.setText("桌面上还挂着旧图标？点这里刷新");
+        btn.setText(I18n.t("桌面上还挂着旧图标？点这里刷新"));
         btn.setTextSize(13);
         btn.setTextColor(Tools.accentColor(this));
         btn.setGravity(Gravity.CENTER);
@@ -518,8 +518,8 @@ public class SkinActivity extends BaseActivity {
         box.addView(btn);
 
         TextView hint = new TextView(this);
-        hint.setText("切换样式后桌面上同时出现两个 IK，是桌面没删旧图标。这里会重读组件状态；"
-                + "没开无线调试/Shizuku 时只能长按旧图标拖走，或重启一次手机。");
+        hint.setText(I18n.t("切换样式后桌面上同时出现两个 IK，是桌面没删旧图标。这里会重读组件状态；")
+                + I18n.t("没开无线调试/Shizuku 时只能长按旧图标拖走，或重启一次手机。"));
         hint.setTextSize(11);
         hint.setTextColor(Tools.subTextColor(this));
         hint.setLineSpacing(dp(2), 1.0f);
@@ -535,26 +535,27 @@ public class SkinActivity extends BaseActivity {
     private void apply(String key, String label) {
         // 图标隐身状态下换外观，视为主动恢复桌面图标，顺手清掉恢复通知
         if (IconHideActivity.isSelfHidden(this)) IconHideActivity.restoreSelf(this);
-        Toast.makeText(this, "正在换成「" + label + "」…", Toast.LENGTH_SHORT).show();
+        final String lbl = I18n.t(label);
+        Toast.makeText(this, I18n.t("正在换成「") + lbl + I18n.t("」…"), Toast.LENGTH_SHORT).show();
         // 两阶段切换：先全关、等桌面把旧图标摘掉、再开目标。
         // 旧实现是同一个批次里「关旧开新」，华为/荣耀桌面只加新图标不删旧的，
         // 结果桌面上同时挂着原版 IK 和伪装图标，也就是老用户反复遇到的「图标重复」。
         LauncherAlias.switchTo(this, key, (ok, k, detail) -> {
             if (!ok) {
-                Toast.makeText(this, "切换失败：" + detail, Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t("切换失败：") + detail, Toast.LENGTH_LONG).show();
                 buildGrid();
                 refreshCurrent();
                 return;
             }
             buildGrid();
             refreshCurrent();
-            Toast.makeText(this, "已换成「" + label + "」，回桌面看", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("已换成「") + lbl + I18n.t("」，回桌面看"), Toast.LENGTH_SHORT).show();
         });
     }
 
     /** 桌面上还挂着旧图标时的手动收拾入口。 */
     private void refreshLauncherNow() {
-        Toast.makeText(this, "正在刷新桌面…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, I18n.t("正在刷新桌面…"), Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             int mode = LauncherAlias.refreshLauncher(this);
             runOnUiThread(() -> Toast.makeText(this, LauncherAlias.refreshHint(mode),
@@ -586,9 +587,9 @@ public class SkinActivity extends BaseActivity {
         icon.setImageResource(getResources().getIdentifier((String) cur[2], "drawable", getPackageName()));
         icon.setLayoutParams(new FrameLayout.LayoutParams(dp(64), dp(64)));
         previewIcon.addView(icon);
-        previewName.setText((String) cur[1]);
-        previewMeta.setText("当前使用 · 第 " + (indexOf(key) + 1) + " / " + PRESETS.length + " 套");
-        if (countText != null) countText.setText("共 " + PRESETS.length + " 套，点亮哪个就用哪个");
+        previewName.setText(I18n.t((String) cur[1]));
+        previewMeta.setText(I18n.t("当前使用 · 第 ") + (indexOf(key) + 1) + " / " + PRESETS.length + I18n.t(" 套"));
+        if (countText != null) countText.setText(I18n.t("共 ") + PRESETS.length + I18n.t(" 套，点亮哪个就用哪个"));
     }
 
     private int indexOf(String key) {
