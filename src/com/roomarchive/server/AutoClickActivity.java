@@ -73,16 +73,16 @@ public class AutoClickActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P0.attach(this, "自动点击");
+        P0.attach(this, I18n.t(getApplicationContext(), "自动点击"));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), dp(26), dp(18), dp(24));
         root.setBackground(Tools.bgWithGlow(this));
 
-        root.addView(Tools.pageTitle(this, "自动点击器"));
+        root.addView(Tools.pageTitle(this, I18n.t(getApplicationContext(), "自动点击器")));
 
         TextView sub = new TextView(this);
-        sub.setText("悬浮面板 · 多点宏 · 每点独立延时");
+        sub.setText(I18n.t(getApplicationContext(), "悬浮面板 · 多点宏 · 每点独立延时"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setPadding(0, dp(6), 0, dp(14));
@@ -95,29 +95,29 @@ public class AutoClickActivity extends BaseActivity {
         status.setBackground(Tools.liquidGlassCard(this, 16));
         root.addView(status);
 
-        root.addView(btn("① 开启无障碍总开关（AI/点击/安装/灵动岛共用）", true, v ->
+        root.addView(btn(I18n.t(getApplicationContext(), "① 开启无障碍总开关（AI/点击/安装/灵动岛共用）"), true, v ->
                 startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))), gap(12));
-        root.addView(btn("② 允许悬浮窗", false, v -> {
+        root.addView(btn(I18n.t(getApplicationContext(), "② 允许悬浮窗"), false, v -> {
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         Uri.parse("package:" + getPackageName())));
             } else {
-                toast("悬浮窗已经允许了");
+                toast(I18n.t(getApplicationContext(), "悬浮窗已经允许了"));
             }
         }), gap(10));
-        root.addView(btn("③ 打开悬浮面板", true, v -> {
+        root.addView(btn(I18n.t(getApplicationContext(), "③ 打开悬浮面板"), true, v -> {
             if (!Settings.canDrawOverlays(this)) {
-                toast("先允许悬浮窗");
+                toast(I18n.t(getApplicationContext(), "先允许悬浮窗"));
                 return;
             }
             if (!panelShown) showPanel();
-            else toast("面板已经开着了");
+            else toast(I18n.t(getApplicationContext(), "面板已经开着了"));
         }), gap(10));
 
         TextView tip = new TextView(this);
-        tip.setText("· 面板「＋」进入拾取，点屏幕落点；再点「✓」退出拾取\n"
-                + "· 圆点拖动改位置，点一下圆点改这个点的间隔或删除\n"
-                + "· 「▶」开始，面板可折叠/拖动，退后台继续点；「✕」停止收起");
+        tip.setText(I18n.t(getApplicationContext(), "· 面板「＋」进入拾取，点屏幕落点；再点「✓」退出拾取\n")
+                + I18n.t(getApplicationContext(), "· 圆点拖动改位置，点一下圆点改这个点的间隔或删除\n")
+                + I18n.t(getApplicationContext(), "· 「▶」开始，面板可折叠/拖动，退后台继续点；「✕」停止收起"));
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(dp(5), 1f);
@@ -154,22 +154,22 @@ public class AutoClickActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         refreshStatus();
-        if ("1".equals(P0.stateGet(this, "自动点击", "running", "0"))) {
-            P0.statePut(this, "自动点击", "running", "0");
-            P0.action("自动点击", "恢复", "上次运行未正常收尾，已按停止处理");
-            toast("上次自动点击可能被系统中断，已重置为停止状态");
+        if ("1".equals(P0.stateGet(this, I18n.t(getApplicationContext(), "自动点击"), "running", "0"))) {
+            P0.statePut(this, I18n.t(getApplicationContext(), "自动点击"), "running", "0");
+            P0.action(I18n.t(getApplicationContext(), "自动点击"), I18n.t(getApplicationContext(), "恢复"), I18n.t(getApplicationContext(), "上次运行未正常收尾，已按停止处理"));
+            toast(I18n.t(getApplicationContext(), "上次自动点击可能被系统中断，已重置为停止状态"));
         }
     }
 
     private void refreshStatus() {
         boolean a = isAccessEnabled();
         boolean o = Settings.canDrawOverlays(this);
-        status.setText((a ? "✅ 无障碍已开启" : "❌ 无障碍未开启")
-                + "    " + (o ? "✅ 悬浮窗已允许" : "❌ 悬浮窗未允许")
+        status.setText((a ? I18n.t(getApplicationContext(), "✅ 无障碍已开启") : I18n.t(getApplicationContext(), "❌ 无障碍未开启"))
+                + "    " + (o ? I18n.t(getApplicationContext(), "✅ 悬浮窗已允许") : I18n.t(getApplicationContext(), "❌ 悬浮窗未允许"))
                 + "\n" + (a && !AiAgentService.ready()
-                ? "服务还没连上，关掉再重开一次无障碍开关"
-                : "已存 " + pts.size() + " 个点 · 按住 " + hold + "ms")
-                + " · " + (loop == 0 ? "无限循环" : "循环 " + loop + " 轮"));
+                ? I18n.t(getApplicationContext(), "服务还没连上，关掉再重开一次无障碍开关")
+                : I18n.t(getApplicationContext(), "已存 ") + pts.size() + I18n.t(getApplicationContext(), " 个点 · 按住 ") + hold + "ms")
+                + " · " + (loop == 0 ? I18n.t(getApplicationContext(), "无限循环") : I18n.t(getApplicationContext(), "循环 ") + loop + I18n.t(getApplicationContext(), " 轮")));
         status.setTextColor(a && o ? Tools.textColor(this) : 0xFFB44A4A);
         // 只重试 3 次，绝不递归自己
         if (a && !AiAgentService.ready() && retryCount < 3) {
@@ -247,30 +247,30 @@ public class AutoClickActivity extends BaseActivity {
         r2.setOrientation(LinearLayout.HORIZONTAL);
         r2.setGravity(Gravity.CENTER_VERTICAL);
         r2.setPadding(0, dp(6), 0, 0);
-        r2.addView(step("按住 " + hold + "ms", v -> {
+        r2.addView(step(I18n.t(getApplicationContext(), "按住 ") + hold + "ms", v -> {
             hold = hold >= 400 ? 50 : hold + 50;
             rebuildSettings(r2);
         }), box(0, 34, 1));
-        r2.addView(step(loop == 0 ? "循环 ∞" : "循环 " + loop, v -> {
+        r2.addView(step(loop == 0 ? I18n.t(getApplicationContext(), "循环 ∞") : I18n.t(getApplicationContext(), "循环 ") + loop, v -> {
             loop = loop >= 20 ? 0 : loop + 5;
             rebuildSettings(r2);
         }), box(0, 34, 1));
-        r2.addView(step("清空点", v -> {
-            new AlertDialog.Builder(this).setTitle("清空全部点击点")
-                    .setPositiveButton("清空", (d, w) -> {
+        r2.addView(step(I18n.t(getApplicationContext(), "清空点"), v -> {
+            new AlertDialog.Builder(this).setTitle(I18n.t(getApplicationContext(), "清空全部点击点"))
+                    .setPositiveButton(I18n.t(getApplicationContext(), "清空"), (d, w) -> {
                         pts.clear(); redrawMarkers(); refresh(); saveConfig();
-                    }).setNegativeButton("取消", null).show();
+                    }).setNegativeButton(I18n.t(getApplicationContext(), "取消"), null).show();
         }), box(0, 34, 1));
         settingsRow.addView(r2);
 
         LinearLayout r3 = new LinearLayout(this);
         r3.setOrientation(LinearLayout.HORIZONTAL);
         r3.setGravity(Gravity.CENTER_VERTICAL);
-        TextView profile = pill("存方案", 0xFF2C3A46);
+        TextView profile = pill(I18n.t(getApplicationContext(), "存方案"), 0xFF2C3A46);
         profile.setTextSize(11);
         profile.setOnClickListener(v -> saveProfileDialog());
         r3.addView(profile, box(0, 34, 1));
-        TextView loadProf = pill("载入", 0xFF2C3A46);
+        TextView loadProf = pill(I18n.t(getApplicationContext(), "载入"), 0xFF2C3A46);
         loadProf.setTextSize(11);
         loadProf.setOnClickListener(v -> loadProfileDialog());
         r3.addView(loadProf, box(0, 34, 1));
@@ -319,7 +319,7 @@ public class AutoClickActivity extends BaseActivity {
         try {
             wm.addView(panel, panelLp);
         } catch (Throwable t) {
-            toast("面板加不上：" + t.getMessage());
+            toast(I18n.t(getApplicationContext(), "面板加不上：") + t.getMessage());
             panel = null;
             return;
         }
@@ -330,19 +330,19 @@ public class AutoClickActivity extends BaseActivity {
 
     private void rebuildSettings(LinearLayout r2) {
         r2.removeAllViews();
-        r2.addView(step("按住 " + hold + "ms", v -> {
+        r2.addView(step(I18n.t(getApplicationContext(), "按住 ") + hold + "ms", v -> {
             hold = hold >= 400 ? 50 : hold + 50;
             rebuildSettings(r2);
         }), box(0, 34, 1));
-        r2.addView(step(loop == 0 ? "循环 ∞" : "循环 " + loop, v -> {
+        r2.addView(step(loop == 0 ? I18n.t(getApplicationContext(), "循环 ∞") : I18n.t(getApplicationContext(), "循环 ") + loop, v -> {
             loop = loop >= 20 ? 0 : loop + 5;
             rebuildSettings(r2);
         }), box(0, 34, 1));
-        r2.addView(step("清空点", v -> {
-            new AlertDialog.Builder(this).setTitle("清空全部点击点")
-                    .setPositiveButton("清空", (d, w) -> {
+        r2.addView(step(I18n.t(getApplicationContext(), "清空点"), v -> {
+            new AlertDialog.Builder(this).setTitle(I18n.t(getApplicationContext(), "清空全部点击点"))
+                    .setPositiveButton(I18n.t(getApplicationContext(), "清空"), (d, w) -> {
                         pts.clear(); redrawMarkers(); refresh(); saveConfig();
-                    }).setNegativeButton("取消", null).show();
+                    }).setNegativeButton(I18n.t(getApplicationContext(), "取消"), null).show();
         }), box(0, 34, 1));
         refresh();
         saveConfig();
@@ -401,9 +401,9 @@ public class AutoClickActivity extends BaseActivity {
     private void refresh() {
         if (speedText == null) return;
         long cyc = cycle();
-        speedText.setText((60000 / Math.max(60, cyc)) + "轮/分");
+        speedText.setText((60000 / Math.max(60, cyc)) + I18n.t(getApplicationContext(), "轮/分"));
         if (countText != null) {
-            countText.setText("已点 " + clicked + " · " + rounds + " 轮 · 一轮 " + cyc + "ms");
+            countText.setText(I18n.t(getApplicationContext(), "已点 ") + clicked + " · " + rounds + I18n.t(getApplicationContext(), " 轮 · 一轮 ") + cyc + "ms");
         }
         if (startBtn != null) startBtn.setText(running ? "■" : "▶");
         if (addBtn != null) addBtn.setText(addMode ? "✓" : "＋");
@@ -428,12 +428,12 @@ public class AutoClickActivity extends BaseActivity {
         addLayer.setBackgroundColor(0x33000000);
         addLayer.setOnTouchListener((v, e) -> {
             if (e.getAction() == MotionEvent.ACTION_UP) {
-                if (pts.size() >= 10) { toast("最多 10 个点，再多手势不稳"); return true; }
+                if (pts.size() >= 10) { toast(I18n.t(getApplicationContext(), "最多 10 个点，再多手势不稳")); return true; }
                 pts.add(new Point(e.getRawX(), e.getRawY(), 120));
                 redrawMarkers();
                 refresh();
                 saveConfig();
-                toast("已加第 " + pts.size() + " 个点");
+                toast(I18n.t(getApplicationContext(), "已加第 ") + pts.size() + I18n.t(getApplicationContext(), " 个点"));
             }
             return true;
         });
@@ -454,7 +454,7 @@ public class AutoClickActivity extends BaseActivity {
             removeMarkers();
             redrawMarkers();
         } catch (Throwable t) {
-            toast("加不了点：" + t.getMessage());
+            toast(I18n.t(getApplicationContext(), "加不了点：") + t.getMessage());
             addMode = false;
             if (panel != null && panelShown) {
                 try { wm.addView(panel, panelLp); } catch (Throwable ignored) {}
@@ -462,7 +462,7 @@ public class AutoClickActivity extends BaseActivity {
             return;
         }
         refresh();
-        toast("点屏幕落点，再点「✓」退出拾取");
+        toast(I18n.t(getApplicationContext(), "点屏幕落点，再点「✓」退出拾取"));
     }
 
     private void exitAddMode() {
@@ -554,23 +554,23 @@ public class AutoClickActivity extends BaseActivity {
         EditText ed = new EditText(this);
         ed.setInputType(InputType.TYPE_CLASS_NUMBER);
         ed.setText(String.valueOf(p.delay));
-        ed.setHint("毫秒，比如 120");
+        ed.setHint(I18n.t(getApplicationContext(), "毫秒，比如 120"));
         box.addView(ed);
         new AlertDialog.Builder(this)
-                .setTitle("第 " + (idx + 1) + " 个点")
+                .setTitle(I18n.t(getApplicationContext(), "第 ") + (idx + 1) + I18n.t(getApplicationContext(), " 个点"))
                 .setView(box)
-                .setPositiveButton("保存间隔", (d, w) -> {
+                .setPositiveButton(I18n.t(getApplicationContext(), "保存间隔"), (d, w) -> {
                     try {
                         long v = Long.parseLong(ed.getText().toString().trim());
                         p.delay = Math.max(20, Math.min(5000, v));
                         refresh(); saveConfig();
                     } catch (Throwable ignored) {}
                 })
-                .setNeutralButton("删除这个点", (d, w) -> {
+                .setNeutralButton(I18n.t(getApplicationContext(), "删除这个点"), (d, w) -> {
                     if (idx < pts.size()) pts.remove(idx);
                     redrawMarkers(); refresh(); saveConfig();
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
@@ -584,28 +584,28 @@ public class AutoClickActivity extends BaseActivity {
 
     // ---------------- 运行 ----------------
     private void startRun() {
-        if (pts.isEmpty()) { P0.action("自动点击", "开始被拒", "没有点位"); toast("先点「＋」加至少一个点击点"); return; }
+        if (pts.isEmpty()) { P0.action(I18n.t(getApplicationContext(), "自动点击"), I18n.t(getApplicationContext(), "开始被拒"), I18n.t(getApplicationContext(), "没有点位")); toast(I18n.t(getApplicationContext(), "先点「＋」加至少一个点击点")); return; }
         if (addMode) exitAddMode();
         if (!AiAgentService.ready()) {
-            P0.action("自动点击", "开始被拒", "无障碍未连接");
+            P0.action(I18n.t(getApplicationContext(), "自动点击"), I18n.t(getApplicationContext(), "开始被拒"), I18n.t(getApplicationContext(), "无障碍未连接"));
             new AlertDialog.Builder(this)
-                    .setTitle("无障碍没连上")
-                    .setMessage("自动点击靠系统无障碍服务下发手势。开启后回到 IK 再点开始；如果开关已开，关掉再重开一次。")
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("去开启", (d, w) -> P0.openAccessibility(this))
+                    .setTitle(I18n.t(getApplicationContext(), "无障碍没连上"))
+                    .setMessage(I18n.t(getApplicationContext(), "自动点击靠系统无障碍服务下发手势。开启后回到 IK 再点开始；如果开关已开，关掉再重开一次。"))
+                    .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
+                    .setPositiveButton(I18n.t(getApplicationContext(), "去开启"), (d, w) -> P0.openAccessibility(this))
                     .show();
             return;
         }
-        P0.confirm(this, "开始自动点击", "将在当前屏幕按 " + pts.size() + " 个点"
-                + (loop == 0 ? "无限循环" : "循环 " + loop + " 轮") + "，按住 " + hold + "ms。\n"
-                + "开始后请不要再手动点屏幕，需要停止时点悬浮面板的 ■。", this::doStartRun);
+        P0.confirm(this, I18n.t(getApplicationContext(), "开始自动点击"), I18n.t(getApplicationContext(), "将在当前屏幕按 ") + pts.size() + I18n.t(getApplicationContext(), " 个点")
+                + (loop == 0 ? I18n.t(getApplicationContext(), "无限循环") : I18n.t(getApplicationContext(), "循环 ") + loop + I18n.t(getApplicationContext(), " 轮")) + I18n.t(getApplicationContext(), "，按住 ") + hold + "ms。\n"
+                + I18n.t(getApplicationContext(), "开始后请不要再手动点屏幕，需要停止时点悬浮面板的 ■。"), this::doStartRun);
     }
 
     private void doStartRun() {
         stopRun(false);
         running = true;
-        P0.statePut(this, "自动点击", "running", "1");
-        P0.action("自动点击", "开始", "点位 " + pts.size() + " · 循环 " + (loop == 0 ? "无限" : loop));
+        P0.statePut(this, I18n.t(getApplicationContext(), "自动点击"), "running", "1");
+        P0.action(I18n.t(getApplicationContext(), "自动点击"), I18n.t(getApplicationContext(), "开始"), I18n.t(getApplicationContext(), "点位 ") + pts.size() + I18n.t(getApplicationContext(), " · 循环 ") + (loop == 0 ? I18n.t(getApplicationContext(), "无限") : loop));
         clicked = 0;
         rounds = 0;
         refresh();
@@ -616,8 +616,8 @@ public class AutoClickActivity extends BaseActivity {
                 if (!running) return;
                 if (!AiAgentService.ready()) {
                     stopRun(false);
-                    P0.action("自动点击", "异常停止", "无障碍连接断开");
-                    toast("无障碍连接断了，已停止");
+                    P0.action(I18n.t(getApplicationContext(), "自动点击"), I18n.t(getApplicationContext(), "异常停止"), I18n.t(getApplicationContext(), "无障碍连接断开"));
+                    toast(I18n.t(getApplicationContext(), "无障碍连接断了，已停止"));
                     return;
                 }
                 // 手势分片下发：单次 ≤850ms、≤8 指，长延时也不会丢点
@@ -634,15 +634,15 @@ public class AutoClickActivity extends BaseActivity {
                 }
                 if (!any) {
                     stopRun(false);
-                    P0.action("自动点击", "异常停止", "点位参数异常");
-                    toast("点位参数异常，已停止");
+                    P0.action(I18n.t(getApplicationContext(), "自动点击"), I18n.t(getApplicationContext(), "异常停止"), I18n.t(getApplicationContext(), "点位参数异常"));
+                    toast(I18n.t(getApplicationContext(), "点位参数异常，已停止"));
                     return;
                 }
                 clicked += pts.size();
                 rounds++;
                 if (loop > 0 && rounds >= loop) {
                     stopRun(true);
-                    toast("跑完 " + loop + " 轮");
+                    toast(I18n.t(getApplicationContext(), "跑完 ") + loop + I18n.t(getApplicationContext(), " 轮"));
                     return;
                 }
                 refresh();
@@ -664,22 +664,22 @@ public class AutoClickActivity extends BaseActivity {
         boolean was = running;
         running = false;
         if (task != null) ui.removeCallbacks(task);
-        P0.statePut(this, "自动点击", "running", "0");
-        if (was) P0.action("自动点击", "停止", "已点 " + clicked + " 次，轮数 " + rounds);
+        P0.statePut(this, I18n.t(getApplicationContext(), "自动点击"), "running", "0");
+        if (was) P0.action(I18n.t(getApplicationContext(), "自动点击"), I18n.t(getApplicationContext(), "停止"), I18n.t(getApplicationContext(), "已点 ") + clicked + I18n.t(getApplicationContext(), " 次，轮数 ") + rounds);
         refresh();
-        if (notify) toast("已停止，共 " + clicked + " 次");
+        if (notify) toast(I18n.t(getApplicationContext(), "已停止，共 ") + clicked + I18n.t(getApplicationContext(), " 次"));
     }
 
     // ---------------- 方案 ----------------
     private void saveProfileDialog() {
         EditText ed = new EditText(this);
-        ed.setHint("方案名，比如 游戏连点");
+        ed.setHint(I18n.t(getApplicationContext(), "方案名，比如 游戏连点"));
         new AlertDialog.Builder(this)
-                .setTitle("存方案")
+                .setTitle(I18n.t(getApplicationContext(), "存方案"))
                 .setView(ed)
-                .setPositiveButton("保存", (d, w) -> {
+                .setPositiveButton(I18n.t(getApplicationContext(), "保存"), (d, w) -> {
                     String name = ed.getText().toString().trim();
-                    if (name.isEmpty()) name = "方案" + System.currentTimeMillis() % 1000;
+                    if (name.isEmpty()) name = I18n.t(getApplicationContext(), "方案") + System.currentTimeMillis() % 1000;
                     try {
                         SharedPreferences sp = getSharedPreferences(PREF, MODE_PRIVATE);
                         JSONObject prof = new JSONObject();
@@ -689,10 +689,10 @@ public class AutoClickActivity extends BaseActivity {
                         JSONObject all = new JSONObject(sp.getString("profiles", "{}"));
                         all.put(name, prof);
                         sp.edit().putString("profiles", all.toString()).apply();
-                        toast("已存：" + name);
+                        toast(I18n.t(getApplicationContext(), "已存：") + name);
                     } catch (Throwable ignored) {}
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
@@ -700,12 +700,12 @@ public class AutoClickActivity extends BaseActivity {
         try {
             JSONObject all = new JSONObject(getSharedPreferences(PREF, MODE_PRIVATE)
                     .getString("profiles", "{}"));
-            if (all.length() == 0) { toast("还没存过方案"); return; }
+            if (all.length() == 0) { toast(I18n.t(getApplicationContext(), "还没存过方案")); return; }
             List<String> names = new ArrayList<>();
             for (java.util.Iterator<String> it = all.keys(); it.hasNext(); ) names.add(it.next());
             String[] arr = names.toArray(new String[0]);
             new AlertDialog.Builder(this)
-                    .setTitle("载入方案")
+                    .setTitle(I18n.t(getApplicationContext(), "载入方案"))
                     .setItems(arr, (d, which) -> {
                         try {
                             JSONObject prof = all.getJSONObject(arr[which]);
@@ -726,7 +726,7 @@ public class AutoClickActivity extends BaseActivity {
                             hold = prof.optLong("hold", 60);
                             loop = prof.optInt("loop", 0);
                             redrawMarkers(); refresh(); saveConfig();
-                            toast("已载入 " + arr[which]);
+                            toast(I18n.t(getApplicationContext(), "已载入 ") + arr[which]);
                         } catch (Throwable ignored) {}
                     })
                     .show();

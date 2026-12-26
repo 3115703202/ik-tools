@@ -70,14 +70,14 @@ public class LocalAiActivity extends BaseActivity {
             modelTitle.setText(selectedModelLabel());
         }
         if (stateText != null) {
-            stateText.setText(modelFile().exists() ? "● 模型已就绪" : "● 模型未下载");
+            stateText.setText(modelFile().exists() ? I18n.t(getApplicationContext(), "● 模型已就绪") : I18n.t(getApplicationContext(), "● 模型未下载"));
         }
     }
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P0.attach(this, "本地 AI");
+        P0.attach(this, I18n.t(getApplicationContext(), "本地 AI"));
         final android.widget.FrameLayout host = new android.widget.FrameLayout(this);
         host.setBackgroundColor(0xFFF6FAF8);
         setContentView(host);
@@ -106,7 +106,7 @@ public class LocalAiActivity extends BaseActivity {
         modelTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         head.addView(modelTitle);
         TextView switchM = new TextView(this);
-        switchM.setText("切换");
+        switchM.setText(I18n.t(getApplicationContext(), "切换"));
         switchM.setTextSize(11);
         switchM.setTextColor(0xFF16A34A);
         switchM.setPadding(dp(10), dp(4), dp(10), dp(4));
@@ -118,7 +118,7 @@ public class LocalAiActivity extends BaseActivity {
         root.addView(head);
 
         TextView sub = new TextView(this);
-        sub.setText("本地离线 · 上下文 4096 · 不联网 · 数据不出手机");
+        sub.setText(I18n.t(getApplicationContext(), "本地离线 · 上下文 4096 · 不联网 · 数据不出手机"));
         sub.setTextSize(12);
         sub.setTextColor(0xFF6B7280);
         sub.setPadding(dp(19), dp(4), 0, dp(14));
@@ -143,9 +143,9 @@ public class LocalAiActivity extends BaseActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         crl.topMargin = dp(10);
         capCard.addView(capRow, crl);
-        chip(capRow, "权限中心", v -> startActivity(new Intent(this, AiPermissionActivity.class)));
-        chip(capRow, "读屏看看", v -> {
-            if (!AiAgentService.ready()) { toast("先去权限中心开无障碍"); return; }
+        chip(capRow, I18n.t(getApplicationContext(), "权限中心"), v -> startActivity(new Intent(this, AiPermissionActivity.class)));
+        chip(capRow, I18n.t(getApplicationContext(), "读屏看看"), v -> {
+            if (!AiAgentService.ready()) { toast(I18n.t(getApplicationContext(), "先去权限中心开无障碍")); return; }
             bubble(AiAgentService.get().screenText(), false);
         });
         chip(capRow, "文件实验室", v -> startActivity(new Intent(this, MediaLabActivity.class)));
@@ -163,7 +163,7 @@ public class LocalAiActivity extends BaseActivity {
         card.addView(stateText);
 
         dlBtn = new TextView(this);
-        dlBtn.setText("下载模型");
+        dlBtn.setText(I18n.t(getApplicationContext(), "下载模型"));
         dlBtn.setGravity(Gravity.CENTER);
         dlBtn.setTextSize(14);
         dlBtn.setTextColor(0xFFFFFFFF);
@@ -175,7 +175,7 @@ public class LocalAiActivity extends BaseActivity {
         dlBtn.setOnClickListener(v -> startDownload());
 
         TextView switchBtn = new TextView(this);
-        switchBtn.setText("切换模型");
+        switchBtn.setText(I18n.t(getApplicationContext(), "切换模型"));
         switchBtn.setGravity(Gravity.CENTER);
         switchBtn.setTextSize(13);
         switchBtn.setTextColor(0xFF0F766E);
@@ -183,20 +183,20 @@ public class LocalAiActivity extends BaseActivity {
         switchBtn.setOnClickListener(v -> {
             final String[] items = new String[MODEL_PRESETS.length];
             for (int i = 0; i < MODEL_PRESETS.length; i++) {
-                items[i] = MODEL_PRESETS[i][3] + " · " + MODEL_PRESETS[i][2] + (MODEL_PRESETS[i][0].equals(selectedModel()) ? "（当前）" : "");
+                items[i] = MODEL_PRESETS[i][3] + " · " + MODEL_PRESETS[i][2] + (MODEL_PRESETS[i][0].equals(selectedModel()) ? I18n.t(getApplicationContext(), "（当前）") : "");
             }
             new android.app.AlertDialog.Builder(this)
-                    .setTitle("选择本地模型")
+                    .setTitle(I18n.t(getApplicationContext(), "选择本地模型"))
                     .setItems(items, (d, i) -> {
                         getSharedPreferences("ik_ai", MODE_PRIVATE).edit()
                                 .putString("model", MODEL_PRESETS[i][0]).apply();
                         refreshModelUi();
-                        toast("已切换：" + MODEL_PRESETS[i][3]);
+                        toast(I18n.t(getApplicationContext(), "已切换：") + MODEL_PRESETS[i][3]);
                         if (!modelFile().exists()) {
                             new android.app.AlertDialog.Builder(this)
-                                    .setTitle("模型还没下载")
-                                    .setMessage("当前模型约 " + MODEL_PRESETS[i][2] + "，点「下载模型」开始。")
-                                    .setPositiveButton("知道了", null).show();
+                                    .setTitle(I18n.t(getApplicationContext(), "模型还没下载"))
+                                    .setMessage(I18n.t(getApplicationContext(), "当前模型约 ") + MODEL_PRESETS[i][2] + I18n.t(getApplicationContext(), "，点「下载模型」开始。"))
+                                    .setPositiveButton(I18n.t(getApplicationContext(), "知道了"), null).show();
                         }
                     })
                     .show();
@@ -215,7 +215,7 @@ public class LocalAiActivity extends BaseActivity {
         logText.setTextSize(11);
         logText.setTextColor(0xFF6B7280);
         logText.setPadding(0, dp(8), 0, 0);
-        logText.setText("提示：首次需下载 491MB 模型，存到 Download/IK工具箱/models，之后完全离线");
+        logText.setText(I18n.t(getApplicationContext(), "提示：首次需下载 491MB 模型，存到 Download/IK工具箱/models，之后完全离线"));
         card.addView(logText);
 
         chatBox = new LinearLayout(this);
@@ -234,13 +234,13 @@ public class LocalAiActivity extends BaseActivity {
         root.addView(inputRow, irl);
 
         input = new EditText(this);
-        input.setHint("问点什么…（完全离线回答）");
+        input.setHint(I18n.t(getApplicationContext(), "问点什么…（完全离线回答）"));
         input.setTextSize(14);
         input.setBackground(null);
         input.setTextColor(0xFF111827);
         input.setHintTextColor(0xFF9CA3AF);
         try {
-            String draft = P0.stateGet(this, "本地 AI", "draft", "");
+            String draft = P0.stateGet(this, I18n.t(getApplicationContext(), "本地 AI"), "draft", "");
             if (draft != null && !draft.isEmpty()) {
                 input.setText(draft);
                 input.setSelection(draft.length());
@@ -270,7 +270,7 @@ public class LocalAiActivity extends BaseActivity {
         bottomNav(host);
         } catch (Throwable t) {
             TextView err = new TextView(this);
-            err.setText("本地 AI 页面加载失败：" + t + "\n\n请截图这段文字发给开发者");
+            err.setText(I18n.t(getApplicationContext(), "本地 AI 页面加载失败：") + t + I18n.t(getApplicationContext(), "\n\n请截图这段文字发给开发者"));
             err.setTextSize(14);
             err.setTextColor(0xFFDC2626);
             err.setPadding(dp(20), dp(40), dp(20), dp(20));
@@ -299,23 +299,23 @@ public class LocalAiActivity extends BaseActivity {
         File[] fs = dir.listFiles((d, n) -> n.endsWith(".gguf"));
         if (fs == null || fs.length == 0) {
             android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this);
-            b.setTitle("还没有本地模型");
-            b.setMessage("先去模型市场下载 GGUF 模型，下载完成后会自动出现在这里。");
-            b.setPositiveButton("去模型市场", (d, w) -> startActivity(new Intent(this, DownloadActivity.class)));
-            b.setNegativeButton("取消", null);
+            b.setTitle(I18n.t(getApplicationContext(), "还没有本地模型"));
+            b.setMessage(I18n.t(getApplicationContext(), "先去模型市场下载 GGUF 模型，下载完成后会自动出现在这里。"));
+            b.setPositiveButton(I18n.t(getApplicationContext(), "去模型市场"), (d, w) -> startActivity(new Intent(this, DownloadActivity.class)));
+            b.setNegativeButton(I18n.t(getApplicationContext(), "取消"), null);
             b.show();
             return;
         }
         String[] names = new String[fs.length];
         for (int i = 0; i < fs.length; i++) names[i] = fs[i].getName();
         new android.app.AlertDialog.Builder(this)
-                .setTitle("选择本地模型")
+                .setTitle(I18n.t(getApplicationContext(), "选择本地模型"))
                 .setItems(names, (d, which) -> {
                     getSharedPreferences("ik_ai", MODE_PRIVATE).edit()
                             .putString("model", names[which]).apply();
                     refreshState();
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
@@ -327,22 +327,22 @@ public class LocalAiActivity extends BaseActivity {
         if (modelTitle != null) modelTitle.setText(shortModelName());
         if (a11yState != null) {
             a11yState.setText(AiAgentService.ready()
-                    ? "● 操控权限已开：能读屏、点击、滑动、开应用"
-                    : "○ 操控权限未开：只能聊天，点「权限中心」给 AI 授权");
+                    ? I18n.t(getApplicationContext(), "● 操控权限已开：能读屏、点击、滑动、开应用")
+                    : I18n.t(getApplicationContext(), "○ 操控权限未开：只能聊天，点「权限中心」给 AI 授权"));
             a11yState.setTextColor(AiAgentService.ready() ? 0xFF16A34A : 0xFFEF4444);
         }
         File m = modelFile();
         if (!isArm64()) {
-            stateText.setText("● 当前设备架构不支持本地模型（需 arm64）");
+            stateText.setText(I18n.t(getApplicationContext(), "● 当前设备架构不支持本地模型（需 arm64）"));
             dlBtn.setVisibility(View.GONE);
             return;
         }
         if (m.exists() && m.length() > 100_000_000L) {
-            stateText.setText("● 模型就绪 · " + String.format(java.util.Locale.US, "%.0f MB", m.length() / 1000000.0));
-            dlBtn.setText("重新下载模型");
+            stateText.setText(I18n.t(getApplicationContext(), "● 模型就绪 · ") + String.format(java.util.Locale.US, "%.0f MB", m.length() / 1000000.0));
+            dlBtn.setText(I18n.t(getApplicationContext(), "重新下载模型"));
         } else {
-            stateText.setText("● 模型未下载（需 491MB）");
-            dlBtn.setText("下载模型");
+            stateText.setText(I18n.t(getApplicationContext(), "● 模型未下载（需 491MB）"));
+            dlBtn.setText(I18n.t(getApplicationContext(), "下载模型"));
         }
     }
 
@@ -356,12 +356,12 @@ public class LocalAiActivity extends BaseActivity {
     }
 
     void startDownload() {
-        if (downloading) { toast("正在下载，别急"); return; }
+        if (downloading) { toast(I18n.t(getApplicationContext(), "正在下载，别急")); return; }
         downloading = true;
         bar.setVisibility(View.VISIBLE);
         bar.setProgress(0);
-        stateText.setText("● 连接下载源…");
-        dlBtn.setText("下载中…");
+        stateText.setText(I18n.t(getApplicationContext(), "● 连接下载源…"));
+        dlBtn.setText(I18n.t(getApplicationContext(), "下载中…"));
         dlBtn.setEnabled(false);
         new Thread(() -> {
             File dir = modelFile().getParentFile();
@@ -385,7 +385,7 @@ public class LocalAiActivity extends BaseActivity {
                     // 服务器忽略了 Range 仍返回 200 时，不能把整包追加到旧 .part 后面，否则模型必然损坏
                     if (code == 200 && have > 0) {
                         have = 0;
-                        if (tmp.exists() && !tmp.delete()) throw new java.io.IOException("无法清理旧分片");
+                        if (tmp.exists() && !tmp.delete()) throw new java.io.IOException(I18n.t(getApplicationContext(), "无法清理旧分片"));
                     }
                     long total = c.getContentLengthLong();
                     if (total > 0) total += have;
@@ -411,26 +411,26 @@ public class LocalAiActivity extends BaseActivity {
                                     int pct = (int) (g2 * 100 / t2);
                                     bar.setProgress(pct);
                                     stateText.setText(String.format(java.util.Locale.US, 
-                                            "● 下载中 %d%% · %.0f / %.0f MB · %.1f MB/s",
+                                            I18n.t(getApplicationContext(), "● 下载中 %d%% · %.0f / %.0f MB · %.1f MB/s"),
                                             pct, g2 / 1000000.0, t2 / 1000000.0, speed));
                                 } else {
-                                    stateText.setText(String.format(java.util.Locale.US, "● 下载中 %.0f MB · %.1f MB/s",
+                                    stateText.setText(String.format(java.util.Locale.US, I18n.t(getApplicationContext(), "● 下载中 %.0f MB · %.1f MB/s"),
                                             g2 / 1000000.0, speed));
                                 }
                             });
                         }
                     }
                     os.flush(); os.close(); is.close();
-                    if (tmp.length() < 100_000_000L) throw new java.io.IOException("文件不完整");
+                    if (tmp.length() < 100_000_000L) throw new java.io.IOException(I18n.t(getApplicationContext(), "文件不完整"));
                     File dest = modelFile();
                     if (dest.exists()) dest.delete();
-                    if (!tmp.renameTo(dest)) throw new java.io.IOException("保存失败");
+                    if (!tmp.renameTo(dest)) throw new java.io.IOException(I18n.t(getApplicationContext(), "保存失败"));
                     ok = true;
                     break;
                 } catch (Throwable e) {
                     have = tmp.exists() ? tmp.length() : 0;
                     final String msg = e.toString();
-                    ui.post(() -> logText.setText("下载出错，换源重试：" + msg));
+                    ui.post(() -> logText.setText(I18n.t(getApplicationContext(), "下载出错，换源重试：") + msg));
                 }
             }
             final boolean fOk = ok;
@@ -439,12 +439,12 @@ public class LocalAiActivity extends BaseActivity {
                 dlBtn.setEnabled(true);
                 bar.setVisibility(View.GONE);
                 if (fOk) {
-                    P0.action("本地 AI", "模型下载", "完成 " + selectedModel());
-                    toast("模型下载完成");
-                    logText.setText("模型已就绪，可以离线对话了");
+                    P0.action(I18n.t(getApplicationContext(), "本地 AI"), I18n.t(getApplicationContext(), "模型下载"), "完成 " + selectedModel());
+                    toast(I18n.t(getApplicationContext(), "模型下载完成"));
+                    logText.setText(I18n.t(getApplicationContext(), "模型已就绪，可以离线对话了"));
                 } else {
-                    P0.action("本地 AI", "模型下载", "失败，保留断点 " + selectedModel());
-                    logText.setText("下载失败：网络或镜像不可用，可稍后重试（支持断点续传）");
+                    P0.action(I18n.t(getApplicationContext(), "本地 AI"), I18n.t(getApplicationContext(), "模型下载"), "失败，保留断点 " + selectedModel());
+                    logText.setText(I18n.t(getApplicationContext(), "下载失败：网络或镜像不可用，可稍后重试（支持断点续传）"));
                 }
                 refreshState();
             });
@@ -485,7 +485,7 @@ public class LocalAiActivity extends BaseActivity {
             case "打开": ok = svc.openApp(arg); break;
             case "页面": ok = openPage(arg); break;
         }
-        bubble((ok ? "✓ 已执行 " : "× 执行失败 ") + label, false);
+        bubble((ok ? I18n.t(getApplicationContext(), "✓ 已执行 ") : I18n.t(getApplicationContext(), "× 执行失败 ")) + label, false);
     }
 
     boolean openPage(String name) {
@@ -542,8 +542,8 @@ public class LocalAiActivity extends BaseActivity {
     }
 
     void suggestions() {
-        String[] qs = {"用三句话介绍你自己", "帮我把这句话改得更正式：这个方案我觉得还行",
-                "解释一下什么是量化（Quantization）", "写一首关于秋天的五言绝句"};
+        String[] qs = {I18n.t(getApplicationContext(), "用三句话介绍你自己"), I18n.t(getApplicationContext(), "帮我把这句话改得更正式：这个方案我觉得还行"),
+                I18n.t(getApplicationContext(), "解释一下什么是量化（Quantization）"), I18n.t(getApplicationContext(), "写一首关于秋天的五言绝句")};
         for (String q : qs) {
             TextView t = new TextView(this);
             t.setText(q);
@@ -564,7 +564,7 @@ public class LocalAiActivity extends BaseActivity {
         nav.setGravity(Gravity.CENTER);
         nav.setPadding(dp(10), dp(8), dp(10), dp(12));
         nav.setBackgroundColor(0xFFF6FAF8);
-        String[] names = {"模型市场", "对话"};
+        String[] names = {I18n.t(getApplicationContext(), "模型市场"), I18n.t(getApplicationContext(), "对话")};
         for (int i = 0; i < names.length; i++) {
             TextView t = new TextView(this);
             t.setText(names[i]);
@@ -588,23 +588,23 @@ public class LocalAiActivity extends BaseActivity {
         String q = input.getText().toString().trim();
         if (q.isEmpty()) return;
         if (busy) {
-            P0.action("本地 AI", "发送被拒", "上一条仍在生成");
-            toast("上一条还在生成");
+            P0.action(I18n.t(getApplicationContext(), "本地 AI"), "发送被拒", "上一条仍在生成");
+            toast(I18n.t(getApplicationContext(), "上一条还在生成"));
             return;
         }
         if (!modelFile().exists()) {
-            P0.action("本地 AI", "发送被拒", "模型未下载：" + selectedModel());
-            toast("先下载模型；当前选择 " + selectedModelLabel());
+            P0.action(I18n.t(getApplicationContext(), "本地 AI"), "发送被拒", "模型未下载：" + selectedModel());
+            toast(I18n.t(getApplicationContext(), "先下载模型；当前选择 ") + selectedModelLabel());
             return;
         }
-        P0.action("本地 AI", "提问", q);
-        P0.statePut(this, "本地 AI", "last_q", q);
+        P0.action(I18n.t(getApplicationContext(), "本地 AI"), "提问", q);
+        P0.statePut(this, I18n.t(getApplicationContext(), "本地 AI"), "last_q", q);
         input.setText("");
-        P0.statePut(this, "本地 AI", "draft", "");
+        P0.statePut(this, I18n.t(getApplicationContext(), "本地 AI"), "draft", "");
         bubble(q, true);
         busy = true;
         final TextView wait = new TextView(this);
-        wait.setText("思考中…");
+        wait.setText(I18n.t(getApplicationContext(), "思考中…"));
         wait.setTextSize(12);
         wait.setTextColor(Tools.subTextColor(this));
         wait.setPadding(dp(6), dp(6), 0, 0);
@@ -686,7 +686,7 @@ public class LocalAiActivity extends BaseActivity {
         } catch (Throwable e) {
             // 看门狗中止进程会让管道读抛 InterruptedIOException，属预期
             if (!timedOut[0]) {
-                final String err = "本地推理失败：" + e;
+                final String err = I18n.t(getApplicationContext(), "本地推理失败：") + e;
                 ui.post(() -> {
                     if (destroyed || isFinishing()) return;
                     chatBox.removeView(wait);
@@ -698,9 +698,9 @@ public class LocalAiActivity extends BaseActivity {
         }
         String txt = clean(raw.toString()).trim();
         if (txt.isEmpty()) {
-            txt = "模型 90 秒没有输出，已停止。可能是模型文件不完整或设备内存不足，建议重下 0.5B 模型再试。";
+            txt = I18n.t(getApplicationContext(), "模型 90 秒没有输出，已停止。可能是模型文件不完整或设备内存不足，建议重下 0.5B 模型再试。");
         } else if (timedOut[0]) {
-            txt = txt + "\n\n（生成超时，已保留上面的内容）";
+            txt = txt + I18n.t(getApplicationContext(), "\n\n（生成超时，已保留上面的内容）");
         }
         final String a = txt;
         final boolean had = startedRef[0];
@@ -710,11 +710,11 @@ public class LocalAiActivity extends BaseActivity {
                 chatBox.removeView(wait);
                 input.setText(q);
                 input.setSelection(q.length());
-                P0.statePut(LocalAiActivity.this, "本地 AI", "draft", q);
+                P0.statePut(LocalAiActivity.this, I18n.t(getApplicationContext(), "本地 AI"), "draft", q);
             }
             if (outRef[0] != null) outRef[0].setText(a);
             else bubble(a, false);
-            P0.action("本地 AI", had ? "回答完成" : "回答失败", P0.snip(a, 300));
+            P0.action(I18n.t(getApplicationContext(), "本地 AI"), had ? "回答完成" : "回答失败", P0.snip(a, 300));
             busy = false;
             scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
             runCommands(a);

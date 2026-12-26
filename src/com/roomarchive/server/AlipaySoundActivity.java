@@ -86,7 +86,7 @@ public class AlipaySoundActivity extends BaseActivity {
 
     private String engineLabel() {
         String e = sp.getString("tts_engine", "");
-        if (e.isEmpty()) return "系统默认";
+        if (e.isEmpty()) return I18n.t(getApplicationContext(), "系统默认");
         try {
             PackageManager pm = getPackageManager();
             android.content.Intent i = new android.content.Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE);
@@ -104,19 +104,19 @@ public class AlipaySoundActivity extends BaseActivity {
             java.util.List<android.content.pm.ResolveInfo> list = pm.queryIntentServices(i, 0);
             final java.util.List<String> pkgs = new java.util.ArrayList<>();
             final java.util.List<String> names = new java.util.ArrayList<>();
-            pkgs.add(""); names.add("系统默认");
+            pkgs.add(""); names.add(I18n.t(getApplicationContext(), "系统默认"));
             for (android.content.pm.ResolveInfo ri : list) {
                 String p = ri.serviceInfo.packageName;
                 if (pkgs.contains(p)) continue;
                 pkgs.add(p);
                 names.add(ri.serviceInfo.loadLabel(pm).toString());
             }
-            new AlertDialog.Builder(this).setTitle("选择 TTS 引擎")
+            new AlertDialog.Builder(this).setTitle(I18n.t(getApplicationContext(), "选择 TTS 引擎"))
                     .setItems(names.toArray(new String[0]), (d, which) -> {
                         sp.edit().putString("tts_engine", pkgs.get(which)).apply();
                         reinitTts();
                     }).show();
-        } catch (Throwable t) { toast("读取引擎列表失败：" + t.getMessage()); }
+        } catch (Throwable t) { toast(I18n.t(getApplicationContext(), "读取引擎列表失败：") + t.getMessage()); }
     }
 
     private void reinitTts() {
@@ -128,7 +128,7 @@ public class AlipaySoundActivity extends BaseActivity {
     }
 
     private void onTtsInit(int status) {
-        if (status != TextToSpeech.SUCCESS) { toast("该引擎不可用，已回退系统默认"); sp.edit().putString("tts_engine", "").apply(); reinitTts(); return; }
+        if (status != TextToSpeech.SUCCESS) { toast(I18n.t(getApplicationContext(), "该引擎不可用，已回退系统默认")); sp.edit().putString("tts_engine", "").apply(); reinitTts(); return; }
         applyLang();
         ttsReady = true;
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
@@ -136,7 +136,7 @@ public class AlipaySoundActivity extends BaseActivity {
             @Override public void onDone(String id) { onUtterDone(); }
             @Override public void onError(String id) { onUtterDone(); }
         });
-        toast("已切换：" + engineLabel());
+        toast(I18n.t(getApplicationContext(), "已切换：") + engineLabel());
     }
 
     private void applyLang() {
@@ -158,7 +158,7 @@ public class AlipaySoundActivity extends BaseActivity {
         scroll.addView(root);
 
         TextView title = new TextView(this);
-        title.setText("到账提示音");
+        title.setText(I18n.t(getApplicationContext(), "到账提示音"));
         title.setTextSize(24);
         title.setTextColor(Tools.textColor(this));
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -166,7 +166,7 @@ public class AlipaySoundActivity extends BaseActivity {
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("本地语音合成 · 纯整蛊演示 · 不涉及真实账户");
+        sub.setText(I18n.t(getApplicationContext(), "本地语音合成 · 纯整蛊演示 · 不涉及真实账户"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setPadding(0, dp(4), 0, dp(14));
@@ -210,7 +210,7 @@ public class AlipaySoundActivity extends BaseActivity {
         root.addView(spacer(10));
 
         TextView play = new TextView(this);
-        play.setText("播放到账提示音");
+        play.setText(I18n.t(getApplicationContext(), "播放到账提示音"));
         play.setTextSize(16);
         play.setTypeface(Typeface.DEFAULT_BOLD);
         play.setTextColor(Color.WHITE);
@@ -228,7 +228,7 @@ public class AlipaySoundActivity extends BaseActivity {
         root.addView(queueHint);
 
         TextView q = new TextView(this);
-        q.setText("快捷金额（长按删除）");
+        q.setText(I18n.t(getApplicationContext(), "快捷金额（长按删除）"));
         q.setTextSize(12);
         q.setTextColor(Tools.subTextColor(this));
         q.setPadding(0, dp(16), 0, dp(6));
@@ -239,31 +239,31 @@ public class AlipaySoundActivity extends BaseActivity {
         rebuildQuick();
 
         TextView addQ = new TextView(this);
-        addQ.setText("＋ 自定义快捷金额");
+        addQ.setText(I18n.t(getApplicationContext(), "＋ 自定义快捷金额"));
         addQ.setTextSize(13);
         addQ.setTextColor(Tools.accentColor(this));
         addQ.setPadding(0, dp(8), 0, 0);
         addQ.setOnClickListener(v -> addQuickDialog());
         root.addView(addQ);
 
-        section(root, "播报设置");
-        rowSwitch(root, "静音模式（只震动）", silent, v -> { silent = !silent; });
-        rowSwitch(root, "男声", sp.getBoolean("male", false), v -> {
+        section(root, I18n.t(getApplicationContext(), "播报设置"));
+        rowSwitch(root, I18n.t(getApplicationContext(), "静音模式（只震动）"), silent, v -> { silent = !silent; });
+        rowSwitch(root, I18n.t(getApplicationContext(), "男声"), sp.getBoolean("male", false), v -> {
             sp.edit().putBoolean("male", !sp.getBoolean("male", false)).apply();
             applyLang();
         });
-        rowSwitch(root, "延时 5 秒播报", false, v -> {
+        rowSwitch(root, I18n.t(getApplicationContext(), "延时 5 秒播报"), false, v -> {
             ui.postDelayed(() -> playSound(false), 5000);
-            toast("5 秒后播报");
+            toast(I18n.t(getApplicationContext(), "5 秒后播报"));
         });
-        rowSwitch(root, "循环播报（每 30 秒）", loop, v -> {
+        rowSwitch(root, I18n.t(getApplicationContext(), "循环播报（每 30 秒）"), loop, v -> {
             loop = !loop;
             if (loop) startLoop();
             else stopLoop();
         });
 
         // 语速
-        addLabel(root, "语速 " + String.format(Locale.US, "%.1fx", sp.getFloat("rate", 1f)));
+        addLabel(root, I18n.t(getApplicationContext(), "语速 ") + String.format(Locale.US, "%.1fx", sp.getFloat("rate", 1f)));
         SeekBar rate = new SeekBar(this);
         rate.setMax(50);
         rate.setProgress((int) ((sp.getFloat("rate", 1f) - 0.8f) * 100));
@@ -279,7 +279,7 @@ public class AlipaySoundActivity extends BaseActivity {
         root.addView(rate);
 
         // 音调
-        addLabel(root, "音调 " + String.format(Locale.US, "%.2f", sp.getFloat("pitch", sp.getBoolean("male", false) ? 0.82f : 1.06f)));
+        addLabel(root, I18n.t(getApplicationContext(), "音调 ") + String.format(Locale.US, "%.2f", sp.getFloat("pitch", sp.getBoolean("male", false) ? 0.82f : 1.06f)));
         SeekBar pitchBar = new SeekBar(this);
         pitchBar.setMax(70);
         pitchBar.setProgress((int) ((sp.getFloat("pitch", 1.06f) - 0.7f) * 100));
@@ -296,21 +296,21 @@ public class AlipaySoundActivity extends BaseActivity {
 
         // 引擎选择：不同机型系统 TTS 音色差异很大，可手动换
         TextView engineBtn = new TextView(this);
-        engineBtn.setText("TTS 引擎：" + engineLabel() + " · 点击切换");
+        engineBtn.setText(I18n.t(getApplicationContext(), "TTS 引擎：") + engineLabel() + I18n.t(getApplicationContext(), " · 点击切换"));
         engineBtn.setTextSize(12);
         engineBtn.setTextColor(Tools.accentColor(this));
         engineBtn.setPadding(dp(10), dp(10), dp(10), dp(10));
         engineBtn.setOnClickListener(v -> pickEngine());
         root.addView(engineBtn);
 
-        addLabel(root, "媒体音量");
+        addLabel(root, I18n.t(getApplicationContext(), "媒体音量"));
         volumeText = new TextView(this);
         volumeText.setTextSize(12);
         volumeText.setTextColor(Tools.subTextColor(this));
         root.addView(volumeText);
         refreshVolume();
 
-        section(root, "文案模板");
+        section(root, I18n.t(getApplicationContext(), "文案模板"));
         LinearLayout tplRow = new LinearLayout(this);
         tplRow.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0; i < TEMPLATES.length; i++) {
@@ -331,14 +331,14 @@ public class AlipaySoundActivity extends BaseActivity {
         root.addView(tplRow);
 
         TextView editTpl = new TextView(this);
-        editTpl.setText("自定义模板（用 %s 代表金额）");
+        editTpl.setText(I18n.t(getApplicationContext(), "自定义模板（用 %s 代表金额）"));
         editTpl.setTextSize(12);
         editTpl.setTextColor(Tools.accentColor(this));
         editTpl.setPadding(0, dp(6), 0, 0);
         editTpl.setOnClickListener(v -> editTemplateDialog());
         root.addView(editTpl);
 
-        section(root, "最近播报（点击重播）");
+        section(root, I18n.t(getApplicationContext(), "最近播报（点击重播）"));
         historyBox = new TextView(this);
         historyBox.setTextSize(12);
         historyBox.setTextColor(Tools.subTextColor(this));
@@ -348,26 +348,26 @@ public class AlipaySoundActivity extends BaseActivity {
 
         LinearLayout ops = new LinearLayout(this);
         ops.setOrientation(LinearLayout.HORIZONTAL);
-        TextView copy = opBtn("复制文案");
+        TextView copy = opBtn(I18n.t(getApplicationContext(), "复制文案"));
         copy.setOnClickListener(v -> copyText());
-        TextView export = opBtn("导出音频");
+        TextView export = opBtn(I18n.t(getApplicationContext(), "导出音频"));
         export.setOnClickListener(v -> exportAudio());
-        TextView toMic = opBtn("设为虚拟麦音源");
+        TextView toMic = opBtn(I18n.t(getApplicationContext(), "设为虚拟麦音源"));
         toMic.setOnClickListener(v -> sendToMic());
         ops.addView(copy); ops.addView(export); ops.addView(toMic);
         root.addView(ops);
 
-        section(root, "自检");
+        section(root, I18n.t(getApplicationContext(), "自检"));
         diagBox = new TextView(this);
         diagBox.setTextSize(11);
         diagBox.setTextColor(Tools.subTextColor(this));
         root.addView(diagBox);
-        TextView recheck = opBtn("重新检测");
+        TextView recheck = opBtn(I18n.t(getApplicationContext(), "重新检测"));
         recheck.setOnClickListener(v -> refreshDiag());
         root.addView(recheck);
 
         TextView tip = new TextView(this);
-        tip.setText("说明：\n· 语音由系统 TTS 本地合成，不联网、不上传\n· 纯娱乐演示，不识别、不采集任何真实收款信息\n· 不会仿造支付宝通知或收款界面");
+        tip.setText(I18n.t(getApplicationContext(), "说明：\n· 语音由系统 TTS 本地合成，不联网、不上传\n· 纯娱乐演示，不识别、不采集任何真实收款信息\n· 不会仿造支付宝通知或收款界面"));
         tip.setTextSize(11);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setPadding(0, dp(18), 0, 0);
@@ -545,13 +545,13 @@ public class AlipaySoundActivity extends BaseActivity {
     private void playSound(boolean replay) {
         String amt = normalize(displayAmount.getText().toString());
         if (amt == null) {
-            toast("金额不合法：需大于 0 且不超过 99999999");
+            toast(I18n.t(getApplicationContext(), "金额不合法：需大于 0 且不超过 99999999"));
             return;
         }
         // 连点同一金额不重复排队，避免一串相同播报
         long nowMs = System.currentTimeMillis();
         if (!replay && amt.equals(lastAmtKey) && nowMs - lastAmtAt < 1200) {
-            toast("相同金额刚播过，已忽略");
+            toast(I18n.t(getApplicationContext(), "相同金额刚播过，已忽略"));
             return;
         }
         lastAmtKey = amt;
@@ -562,7 +562,7 @@ public class AlipaySoundActivity extends BaseActivity {
         String displayText = tpl.replace("%s", amt);
 
         pendingCount++;
-        queueHint.setText(pendingCount > 1 ? "第 " + pendingCount + " 条排队中…" : "");
+        queueHint.setText(pendingCount > 1 ? I18n.t(getApplicationContext(), "第 ") + pendingCount + I18n.t(getApplicationContext(), " 条排队中…") : "");
         if (silent) {
             buzz();
             pendingCount = Math.max(0, pendingCount - 1);
@@ -596,7 +596,7 @@ public class AlipaySoundActivity extends BaseActivity {
     private void onUtterDone() {
         pendingCount = Math.max(0, pendingCount - 1);
         ui.post(() -> {
-            queueHint.setText(pendingCount > 0 ? "还剩 " + pendingCount + " 条" : "");
+            queueHint.setText(pendingCount > 0 ? I18n.t(getApplicationContext(), "还剩 ") + pendingCount + I18n.t(getApplicationContext(), " 条") : "");
             buzz();
             restoreVolume();
         });
@@ -610,7 +610,7 @@ public class AlipaySoundActivity extends BaseActivity {
             tone.startTone(ToneGenerator.TONE_PROP_ACK, 160);
             ui.postDelayed(() -> tone.startTone(ToneGenerator.TONE_PROP_ACK, 160), 190);
         } catch (Throwable ignored) {}
-        toast("语音引擎不可用，已用提示音兜底");
+        toast(I18n.t(getApplicationContext(), "语音引擎不可用，已用提示音兜底"));
     }
 
     private void ding() {
@@ -674,30 +674,30 @@ public class AlipaySoundActivity extends BaseActivity {
     private void refreshHistory() {
         if (historyBox == null) return;
         String all = sp.getString("hist", "");
-        historyBox.setText(all.trim().isEmpty() ? "还没有播报记录" : all.trim());
+        historyBox.setText(all.trim().isEmpty() ? I18n.t(getApplicationContext(), "还没有播报记录") : all.trim());
         historyBox.setOnClickListener(v -> {
             String first = all.split("\n")[0];
             int i = first.indexOf("  ");
-            toast("最近一条：" + (i > 0 ? first.substring(i + 2) : first));
+            toast(I18n.t(getApplicationContext(), "最近一条：") + (i > 0 ? first.substring(i + 2) : first));
         });
     }
 
     private void copyText() {
         String amt = normalize(displayAmount.getText().toString());
-        if (amt == null) { toast("先输入金额"); return; }
+        if (amt == null) { toast(I18n.t(getApplicationContext(), "先输入金额")); return; }
         String tpl = sp.getString("custom_tpl", TEMPLATES[sp.getInt("tpl", 0) % TEMPLATES.length]);
         String text = tpl.replace("%s", amt);
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("pay", text));
-            toast("已复制：" + text);
+            toast(I18n.t(getApplicationContext(), "已复制：") + text);
         } catch (Throwable ignored) {}
     }
 
     private void exportAudio() {
-        if (!ttsReady) { toast("语音引擎未就绪"); return; }
+        if (!ttsReady) { toast(I18n.t(getApplicationContext(), "语音引擎未就绪")); return; }
         String amt = normalize(displayAmount.getText().toString());
-        if (amt == null) { toast("先输入金额"); return; }
+        if (amt == null) { toast(I18n.t(getApplicationContext(), "先输入金额")); return; }
         String tpl = sp.getString("custom_tpl", TEMPLATES[sp.getInt("tpl", 0) % TEMPLATES.length]);
         String text = tpl.replace("%s", sp.getString("lang", "zh").equals("en") ? amt : chinese(amt));
         try {
@@ -705,32 +705,32 @@ public class AlipaySoundActivity extends BaseActivity {
             dir.mkdirs();
             File f = new File(dir, "pay_" + System.currentTimeMillis() + ".wav");
             tts.synthesizeToFile(text, null, f, "exp" + System.currentTimeMillis());
-            toast("已合成：" + f.getAbsolutePath());
+            toast(I18n.t(getApplicationContext(), "已合成：") + f.getAbsolutePath());
         } catch (Throwable t) {
-            toast("导出失败：" + t);
+            toast(I18n.t(getApplicationContext(), "导出失败：") + t);
         }
     }
 
     private void sendToMic() {
         String last = sp.getString("last_audio", null);
-        if (last == null) { toast("先点一次导出音频，再设为虚拟麦音源"); return; }
+        if (last == null) { toast(I18n.t(getApplicationContext(), "先点一次导出音频，再设为虚拟麦音源")); return; }
         try {
             AudioEngine.play(this, android.net.Uri.fromFile(new File(last)), new File(last).getName());
-            toast("已推给虚拟麦克风");
-        } catch (Throwable t) { toast("联动失败：" + t); }
+            toast(I18n.t(getApplicationContext(), "已推给虚拟麦克风"));
+        } catch (Throwable t) { toast(I18n.t(getApplicationContext(), "联动失败：") + t); }
     }
 
     private void addQuickDialog() {
         EditText et = new EditText(this);
-        et.setHint("例如 520");
+        et.setHint(I18n.t(getApplicationContext(), "例如 520"));
         et.setTextColor(Tools.textColor(this));
         et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         new AlertDialog.Builder(this)
-                .setTitle("自定义快捷金额")
+                .setTitle(I18n.t(getApplicationContext(), "自定义快捷金额"))
                 .setView(et)
-                .setPositiveButton("保存", (d, w) -> {
+                .setPositiveButton(I18n.t(getApplicationContext(), "保存"), (d, w) -> {
                     String v = normalize(et.getText().toString());
-                    if (v == null) { toast("金额不合法"); return; }
+                    if (v == null) { toast(I18n.t(getApplicationContext(), "金额不合法")); return; }
                     String all = sp.getString("quick", "100,1000,520,1314,8888,9999");
                     List<String> list = new ArrayList<>();
                     for (String s : all.split(",")) if (!s.trim().isEmpty()) list.add(s.trim());
@@ -741,7 +741,7 @@ public class AlipaySoundActivity extends BaseActivity {
                     sp.edit().putString("quick", sb.toString()).apply();
                     rebuildQuick();
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
@@ -777,7 +777,7 @@ public class AlipaySoundActivity extends BaseActivity {
                 for (String q : list) sb.append(q).append(',');
                 sp.edit().putString("quick", sb.toString()).apply();
                 rebuildQuick();
-                toast("已删除 ¥" + v);
+                toast(I18n.t(getApplicationContext(), "已删除 ¥") + v);
                 return true;
             });
             row.addView(chip, clp);
@@ -787,19 +787,19 @@ public class AlipaySoundActivity extends BaseActivity {
 
     private void editTemplateDialog() {
         EditText et = new EditText(this);
-        et.setHint("例如：老板发红包啦，%s元");
+        et.setHint(I18n.t(getApplicationContext(), "例如：老板发红包啦，%s元"));
         et.setText(sp.getString("custom_tpl", ""));
         et.setTextColor(Tools.textColor(this));
         new AlertDialog.Builder(this)
-                .setTitle("自定义文案（必含 %s）")
+                .setTitle(I18n.t(getApplicationContext(), "自定义文案（必含 %s）"))
                 .setView(et)
-                .setPositiveButton("保存", (d, w) -> {
+                .setPositiveButton(I18n.t(getApplicationContext(), "保存"), (d, w) -> {
                     String t = et.getText().toString().trim();
-                    if (!t.contains("%s")) { toast("模板里要包含 %s"); return; }
+                    if (!t.contains("%s")) { toast(I18n.t(getApplicationContext(), "模板里要包含 %s")); return; }
                     sp.edit().putString("custom_tpl", t).apply();
-                    toast("模板已保存");
+                    toast(I18n.t(getApplicationContext(), "模板已保存"));
                 })
-                .setNegativeButton("清除", (d, w) -> sp.edit().remove("custom_tpl").apply())
+                .setNegativeButton(I18n.t(getApplicationContext(), "清除"), (d, w) -> sp.edit().remove("custom_tpl").apply())
                 .show();
     }
 
@@ -818,13 +818,13 @@ public class AlipaySoundActivity extends BaseActivity {
 
     private void refreshDiag() {
         if (diagBox == null) return;
-        String engine = ttsReady ? "就绪" : "未就绪";
-        String lang = "未知";
+        String engine = ttsReady ? I18n.t(getApplicationContext(), "就绪") : I18n.t(getApplicationContext(), "未就绪");
+        String lang = I18n.t(getApplicationContext(), "未知");
         try { if (ttsReady) lang = String.valueOf(tts.getLanguage()); } catch (Throwable ignored) {}
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
         int vol = am != null ? am.getStreamVolume(AudioManager.STREAM_MUSIC) : -1;
-        diagBox.setText("语音引擎：" + engine + "\n语言包：" + lang + "\n媒体音量：" + vol
-                + "\n静音：" + silent + " · 循环：" + loop);
+        diagBox.setText(I18n.t(getApplicationContext(), "语音引擎：") + engine + I18n.t(getApplicationContext(), "\n语言包：") + lang + I18n.t(getApplicationContext(), "\n媒体音量：") + vol
+                + I18n.t(getApplicationContext(), "\n静音：") + silent + I18n.t(getApplicationContext(), " · 循环：") + loop);
     }
 
     private void startLoop() {
@@ -837,7 +837,7 @@ public class AlipaySoundActivity extends BaseActivity {
             }
         };
         ui.postDelayed(loopRunnable, 200);
-        toast("循环播报已开启（30 秒一次）");
+        toast(I18n.t(getApplicationContext(), "循环播报已开启（30 秒一次）"));
     }
 
     private void stopLoop() {

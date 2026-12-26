@@ -63,11 +63,11 @@ public class ImageToolActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(18));
         scroll.addView(root);
 
-        TextView title = Tools.pageTitle(this, "图片工具箱");
+        TextView title = Tools.pageTitle(this, I18n.t(getApplicationContext(), "图片工具箱"));
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("选一张图片，12 项处理随时可用");
+        sub.setText(I18n.t(getApplicationContext(), "选一张图片，12 项处理随时可用"));
         sub.setTextSize(13);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setGravity(Gravity.CENTER);
@@ -78,7 +78,7 @@ public class ImageToolActivity extends BaseActivity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         Button btnPick = new Button(this);
-        btnPick.setText("选择图片");
+        btnPick.setText(I18n.t(getApplicationContext(), "选择图片"));
         btnPick.setAllCaps(false);
         btnPick.setTextColor(Tools.accentColor(this));
         btnPick.setGravity(Gravity.CENTER);
@@ -94,7 +94,7 @@ public class ImageToolActivity extends BaseActivity {
         });
         bar.addView(btnPick, new LinearLayout.LayoutParams(0, dp(50), 1f));
         Button btnSave = new Button(this);
-        btnSave.setText("保存图片");
+        btnSave.setText(I18n.t(getApplicationContext(), "保存图片"));
         btnSave.setAllCaps(false);
         btnSave.setTextColor(Color.WHITE);
         btnSave.setGravity(Gravity.CENTER);
@@ -104,7 +104,7 @@ public class ImageToolActivity extends BaseActivity {
             @Override
             public void onClick(View v) {
                 if (baseBitmap == null) {
-                    Toast.makeText(ImageToolActivity.this, "请先选择图片", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ImageToolActivity.this, I18n.t(getApplicationContext(), "请先选择图片"), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 saveImage();
@@ -122,7 +122,7 @@ public class ImageToolActivity extends BaseActivity {
         root.addView(preview);
 
         infoView = new TextView(this);
-        infoView.setText("未载入图片 · 输出 JPG · 质量 88");
+        infoView.setText(I18n.t(getApplicationContext(), "未载入图片 · 输出 JPG · 质量 88"));
         infoView.setTextSize(13);
         infoView.setTextColor(Tools.subTextColor(this));
         infoView.setGravity(Gravity.CENTER);
@@ -133,51 +133,51 @@ public class ImageToolActivity extends BaseActivity {
         GridLayout grid = new GridLayout(this);
         grid.setColumnCount(2);
         grid.setRowCount(6);
-        addCard(grid, "图片压缩", "压缩体积，调整质量", new View.OnClickListener() {
+        addCard(grid, I18n.t(getApplicationContext(), "图片压缩"), I18n.t(getApplicationContext(), "压缩体积，调整质量"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showCompressDlg(); }
         });
-        addCard(grid, "格式转换", "JPG/PNG/WebP/BMP互转", new View.OnClickListener() {
+        addCard(grid, I18n.t(getApplicationContext(), "格式转换"), I18n.t(getApplicationContext(), "JPG/PNG/WebP/BMP互转"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showConvertDlg(); }
         });
-        addCard(grid, "调整大小", "宽高缩放，锁定比例", new View.OnClickListener() {
+        addCard(grid, I18n.t(getApplicationContext(), "调整大小"), I18n.t(getApplicationContext(), "宽高缩放，锁定比例"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showResizeDlg(); }
         });
-        addCard(grid, "旋转翻转", "旋转角度，镜像翻转", new View.OnClickListener() {
+        addCard(grid, I18n.t(getApplicationContext(), "旋转翻转"), I18n.t(getApplicationContext(), "旋转角度，镜像翻转"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showRotateDlg(); }
         });
-        addCard(grid, "裁剪", "按比例裁剪图片", new View.OnClickListener() {
+        addCard(grid, I18n.t(getApplicationContext(), "裁剪"), I18n.t(getApplicationContext(), "按比例裁剪图片"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showCropDlg(); }
         });
-        addCard(grid, "滤镜", "灰度/复古/模糊等", new View.OnClickListener() {
+        addCard(grid, I18n.t(getApplicationContext(), "滤镜"), I18n.t(getApplicationContext(), "灰度/复古/模糊等"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showFilterDlg(); }
         });
-        addCard(grid, "画面调整", "亮度/对比度/饱和度", new View.OnClickListener() {
+        addCard(grid, I18n.t(getApplicationContext(), "画面调整"), I18n.t(getApplicationContext(), "亮度/对比度/饱和度"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showAdjustDlg(); }
         });
-        addCard(grid, "添加水印", "文字水印，平铺", new View.OnClickListener() {
+        addCard(grid, I18n.t(getApplicationContext(), "添加水印"), I18n.t(getApplicationContext(), "文字水印，平铺"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showWatermarkDlg(); }
         });
-        addCard(grid, "圆角处理", "生成圆角图片", new View.OnClickListener() {
+        addCard(grid, I18n.t(getApplicationContext(), "圆角处理"), I18n.t(getApplicationContext(), "生成圆角图片"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showRoundDlg(); }
         });
-        addCard(grid, "图片边框", "添加彩色边框", new View.OnClickListener() {
+        addCard(grid, I18n.t(getApplicationContext(), "图片边框"), I18n.t(getApplicationContext(), "添加彩色边框"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showBorderDlg(); }
         });
-        addCard(grid, "EXIF清除", "清除隐私信息", new View.OnClickListener() {
+        addCard(grid, I18n.t(getApplicationContext(), "EXIF清除"), I18n.t(getApplicationContext(), "清除隐私信息"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { clearExif(); }
         });
-        addCard(grid, "图片信息", "查看详细属性", new View.OnClickListener() {
+        addCard(grid, I18n.t(getApplicationContext(), "图片信息"), I18n.t(getApplicationContext(), "查看详细属性"), new View.OnClickListener() {
             @Override
             public void onClick(View v) { showInfoDlg(); }
         });
@@ -224,7 +224,7 @@ public class ImageToolActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(16), dp(20), dp(8));
         final TextView label = new TextView(this);
-        label.setText("质量：" + quality + "（值越低体积越小）");
+        label.setText(I18n.t(getApplicationContext(), "质量：") + quality + I18n.t(getApplicationContext(), "（值越低体积越小）"));
         label.setTextSize(14);
         box.addView(label);
         final SeekBar sb = new SeekBar(this);
@@ -233,7 +233,7 @@ public class ImageToolActivity extends BaseActivity {
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                label.setText("质量：" + progress + "（值越低体积越小）");
+                label.setText(I18n.t(getApplicationContext(), "质量：") + progress + I18n.t(getApplicationContext(), "（值越低体积越小）"));
             }
             @Override
             public void onStartTrackingTouch(SeekBar seekBar) { }
@@ -246,9 +246,9 @@ public class ImageToolActivity extends BaseActivity {
         est.setTextColor(Tools.subTextColor(this));
         box.addView(est);
         new AlertDialog.Builder(this)
-                .setTitle("图片压缩")
+                .setTitle(I18n.t(getApplicationContext(), "图片压缩"))
                 .setView(box)
-                .setPositiveButton("应用", new DialogInterface.OnClickListener() {
+                .setPositiveButton(I18n.t(getApplicationContext(), "应用"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
                         quality = sb.getProgress();
@@ -263,7 +263,7 @@ public class ImageToolActivity extends BaseActivity {
                         refreshInfo();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
         updateEstimate(est, 0, quality);
     }
@@ -272,7 +272,7 @@ public class ImageToolActivity extends BaseActivity {
     private void showConvertDlg() {
         if (baseBitmap == null) { needPick(); return; }
         new AlertDialog.Builder(this)
-                .setTitle("输出格式")
+                .setTitle(I18n.t(getApplicationContext(), "输出格式"))
                 .setSingleChoiceItems(FMT_NAMES, outFormat, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
@@ -280,12 +280,12 @@ public class ImageToolActivity extends BaseActivity {
                         d.dismiss();
                         byte[] data = encode(baseBitmap, outFormat);
                         Toast.makeText(ImageToolActivity.this,
-                                "已切换为 " + FMT_NAMES[outFormat] + " 输出，体积约 " + (data.length / 1024) + " KB",
+                                I18n.t(getApplicationContext(), "已切换为 ") + FMT_NAMES[outFormat] + I18n.t(getApplicationContext(), " 输出，体积约 ") + (data.length / 1024) + " KB",
                                 Toast.LENGTH_LONG).show();
                         refreshInfo();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
@@ -296,7 +296,7 @@ public class ImageToolActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(16), dp(20), dp(8));
         final TextView label = new TextView(this);
-        label.setText("目标宽度(px): " + Math.min(baseBitmap.getWidth(), 1200) + " (高度按比例)");
+        label.setText(I18n.t(getApplicationContext(), "目标宽度(px): ") + Math.min(baseBitmap.getWidth(), 1200) + I18n.t(getApplicationContext(), " (高度按比例)"));
         label.setTextSize(14);
         box.addView(label);
         final SeekBar sb = new SeekBar(this);
@@ -306,7 +306,7 @@ public class ImageToolActivity extends BaseActivity {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (progress < 10) progress = 10;
-                label.setText("目标宽度(px): " + progress + " (高度按比例)");
+                label.setText(I18n.t(getApplicationContext(), "目标宽度(px): ") + progress + I18n.t(getApplicationContext(), " (高度按比例)"));
             }
             @Override
             public void onStartTrackingTouch(SeekBar seekBar) { }
@@ -315,9 +315,9 @@ public class ImageToolActivity extends BaseActivity {
         });
         box.addView(sb);
         new AlertDialog.Builder(this)
-                .setTitle("调整大小")
+                .setTitle(I18n.t(getApplicationContext(), "调整大小"))
                 .setView(box)
-                .setPositiveButton("应用", new DialogInterface.OnClickListener() {
+                .setPositiveButton(I18n.t(getApplicationContext(), "应用"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
                         int tw = Math.max(10, sb.getProgress());
@@ -329,16 +329,16 @@ public class ImageToolActivity extends BaseActivity {
                         refreshInfo();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
     // ================= 旋转翻转 =================
     private void showRotateDlg() {
         if (baseBitmap == null) { needPick(); return; }
-        final String[] ops = {"顺时针 90°", "逆时针 90°", "旋转 180°", "水平镜像", "垂直镜像"};
+        final String[] ops = {I18n.t(getApplicationContext(), "顺时针 90°"), I18n.t(getApplicationContext(), "逆时针 90°"), I18n.t(getApplicationContext(), "旋转 180°"), I18n.t(getApplicationContext(), "水平镜像"), I18n.t(getApplicationContext(), "垂直镜像")};
         new AlertDialog.Builder(this)
-                .setTitle("旋转翻转")
+                .setTitle(I18n.t(getApplicationContext(), "旋转翻转"))
                 .setItems(ops, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
@@ -357,16 +357,16 @@ public class ImageToolActivity extends BaseActivity {
                         refreshInfo();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
     // ================= 裁剪 =================
     private void showCropDlg() {
         if (baseBitmap == null) { needPick(); return; }
-        final String[] ratios = {"自由(去边缘10%)", "1:1 方形", "4:3", "3:4", "16:9", "9:16"};
+        final String[] ratios = {I18n.t(getApplicationContext(), "自由(去边缘10%)"), I18n.t(getApplicationContext(), "1:1 方形"), "4:3", "3:4", "16:9", "9:16"};
         new AlertDialog.Builder(this)
-                .setTitle("裁剪")
+                .setTitle(I18n.t(getApplicationContext(), "裁剪"))
                 .setItems(ratios, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
@@ -400,16 +400,16 @@ public class ImageToolActivity extends BaseActivity {
                         refreshInfo();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
     // ================= 滤镜 =================
     private void showFilterDlg() {
         if (baseBitmap == null) { needPick(); return; }
-        final String[] filters = {"原图", "灰度", "复古", "负片", "模糊", "浮雕", "锐化", "冷调", "暖调"};
+        final String[] filters = {I18n.t(getApplicationContext(), "原图"), I18n.t(getApplicationContext(), "灰度"), I18n.t(getApplicationContext(), "复古"), I18n.t(getApplicationContext(), "负片"), I18n.t(getApplicationContext(), "模糊"), I18n.t(getApplicationContext(), "浮雕"), I18n.t(getApplicationContext(), "锐化"), I18n.t(getApplicationContext(), "冷调"), I18n.t(getApplicationContext(), "暖调")};
         new AlertDialog.Builder(this)
-                .setTitle("滤镜")
+                .setTitle(I18n.t(getApplicationContext(), "滤镜"))
                 .setItems(filters, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
@@ -449,7 +449,7 @@ public class ImageToolActivity extends BaseActivity {
                         }
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
@@ -460,7 +460,7 @@ public class ImageToolActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(12), dp(20), dp(8));
         final TextView lb = new TextView(this);
-        lb.setText("亮度：0   对比度：0   饱和度：0");
+        lb.setText(I18n.t(getApplicationContext(), "亮度：0   对比度：0   饱和度：0"));
         lb.setTextSize(14);
         box.addView(lb);
         final SeekBar sbB = new SeekBar(this); sbB.setMax(200); sbB.setProgress(100);
@@ -470,17 +470,17 @@ public class ImageToolActivity extends BaseActivity {
         SeekBar.OnSeekBarChangeListener l = new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                lb.setText("亮度：" + (sbB.getProgress() - 100) + "   对比度：" + (sbC.getProgress() - 100)
-                        + "   饱和度：" + (sbS.getProgress() - 100));
+                lb.setText(I18n.t(getApplicationContext(), "亮度：") + (sbB.getProgress() - 100) + I18n.t(getApplicationContext(), "   对比度：") + (sbC.getProgress() - 100)
+                        + I18n.t(getApplicationContext(), "   饱和度：") + (sbS.getProgress() - 100));
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) { }
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }
         };
         sbB.setOnSeekBarChangeListener(l); sbC.setOnSeekBarChangeListener(l); sbS.setOnSeekBarChangeListener(l);
         new AlertDialog.Builder(this)
-                .setTitle("画面调整")
+                .setTitle(I18n.t(getApplicationContext(), "画面调整"))
                 .setView(box)
-                .setPositiveButton("应用", new DialogInterface.OnClickListener() {
+                .setPositiveButton(I18n.t(getApplicationContext(), "应用"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
                         float b = (sbB.getProgress() - 100) / 100f;
@@ -493,7 +493,7 @@ public class ImageToolActivity extends BaseActivity {
                         refreshInfo();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
@@ -504,34 +504,34 @@ public class ImageToolActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(12), dp(20), dp(8));
         final EditText et = new EditText(this);
-        et.setHint("水印文字");
+        et.setHint(I18n.t(getApplicationContext(), "水印文字"));
         box.addView(et);
         final TextView sizeLabel = new TextView(this);
-        sizeLabel.setText("字号：40");
+        sizeLabel.setText(I18n.t(getApplicationContext(), "字号：40"));
         sizeLabel.setTextSize(13);
         box.addView(sizeLabel);
         final SeekBar sizeSb = new SeekBar(this);
         sizeSb.setMax(200); sizeSb.setProgress(40);
         sizeSb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                sizeLabel.setText("字号：" + Math.max(8, progress));
+                sizeLabel.setText(I18n.t(getApplicationContext(), "字号：") + Math.max(8, progress));
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) { }
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }
         });
         box.addView(sizeSb);
         final CheckBox tile = new CheckBox(this);
-        tile.setText("平铺整张图片");
+        tile.setText(I18n.t(getApplicationContext(), "平铺整张图片"));
         box.addView(tile);
         new AlertDialog.Builder(this)
-                .setTitle("文字水印")
+                .setTitle(I18n.t(getApplicationContext(), "文字水印"))
                 .setView(box)
-                .setPositiveButton("添加", new DialogInterface.OnClickListener() {
+                .setPositiveButton(I18n.t(getApplicationContext(), "添加"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
                         String text = et.getText().toString().trim();
                         if (text.isEmpty()) {
-                            Toast.makeText(ImageToolActivity.this, "请输入水印文字", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(ImageToolActivity.this, I18n.t(getApplicationContext(), "请输入水印文字"), Toast.LENGTH_SHORT).show();
                             return;
                         }
                         Bitmap nb = drawWatermark(baseBitmap, text, Math.max(8, sizeSb.getProgress()), tile.isChecked());
@@ -541,7 +541,7 @@ public class ImageToolActivity extends BaseActivity {
                         refreshInfo();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
@@ -552,23 +552,23 @@ public class ImageToolActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(12), dp(20), dp(8));
         final TextView label = new TextView(this);
-        label.setText("圆角半径：60");
+        label.setText(I18n.t(getApplicationContext(), "圆角半径：60"));
         label.setTextSize(14);
         box.addView(label);
         final SeekBar sb = new SeekBar(this);
         sb.setMax(400); sb.setProgress(60);
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                label.setText("圆角半径：" + progress);
+                label.setText(I18n.t(getApplicationContext(), "圆角半径：") + progress);
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) { }
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }
         });
         box.addView(sb);
         new AlertDialog.Builder(this)
-                .setTitle("圆角处理")
+                .setTitle(I18n.t(getApplicationContext(), "圆角处理"))
                 .setView(box)
-                .setPositiveButton("应用", new DialogInterface.OnClickListener() {
+                .setPositiveButton(I18n.t(getApplicationContext(), "应用"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
                         Bitmap nb = roundCorners(baseBitmap, sb.getProgress());
@@ -578,7 +578,7 @@ public class ImageToolActivity extends BaseActivity {
                         refreshInfo();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
@@ -586,38 +586,38 @@ public class ImageToolActivity extends BaseActivity {
     private void showBorderDlg() {
         if (baseBitmap == null) { needPick(); return; }
         final int[] colors = {0xFF000000, 0xFFFFFFFF, 0xFFE53E3E, 0xFF3B82F6, 0xFF10B981, 0xFFF59E0B, 0xFF8B5CF6, 0xFFEC4899};
-        final String[] cnames = {"黑色", "白色", "红色", "蓝色", "绿色", "橙色", "紫色", "粉色"};
+        final String[] cnames = {I18n.t(getApplicationContext(), "黑色"), I18n.t(getApplicationContext(), "白色"), I18n.t(getApplicationContext(), "红色"), I18n.t(getApplicationContext(), "蓝色"), I18n.t(getApplicationContext(), "绿色"), I18n.t(getApplicationContext(), "橙色"), I18n.t(getApplicationContext(), "紫色"), I18n.t(getApplicationContext(), "粉色")};
         final int[] sel = {0};
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(12), dp(20), dp(8));
         final TextView label = new TextView(this);
-        label.setText("边框宽度：20 px · 颜色：黑色");
+        label.setText(I18n.t(getApplicationContext(), "边框宽度：20 px · 颜色：黑色"));
         label.setTextSize(14);
         box.addView(label);
         final SeekBar sb = new SeekBar(this);
         sb.setMax(200); sb.setProgress(20);
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                label.setText("边框宽度：" + progress + " px · 颜色：" + cnames[sel[0]]);
+                label.setText(I18n.t(getApplicationContext(), "边框宽度：") + progress + I18n.t(getApplicationContext(), " px · 颜色：") + cnames[sel[0]]);
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) { }
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }
         });
         box.addView(sb);
         final Button colorBtn = new Button(this);
-        colorBtn.setText("选择颜色：黑色");
+        colorBtn.setText(I18n.t(getApplicationContext(), "选择颜色：黑色"));
         colorBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 new AlertDialog.Builder(ImageToolActivity.this)
-                        .setTitle("边框颜色")
+                        .setTitle(I18n.t(getApplicationContext(), "边框颜色"))
                         .setItems(cnames, new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface d, int which) {
                                 sel[0] = which;
-                                colorBtn.setText("选择颜色：" + cnames[which]);
-                                label.setText("边框宽度：" + sb.getProgress() + " px · 颜色：" + cnames[which]);
+                                colorBtn.setText(I18n.t(getApplicationContext(), "选择颜色：") + cnames[which]);
+                                label.setText(I18n.t(getApplicationContext(), "边框宽度：") + sb.getProgress() + I18n.t(getApplicationContext(), " px · 颜色：") + cnames[which]);
                             }
                         })
                         .show();
@@ -625,9 +625,9 @@ public class ImageToolActivity extends BaseActivity {
         });
         box.addView(colorBtn);
         new AlertDialog.Builder(this)
-                .setTitle("图片边框")
+                .setTitle(I18n.t(getApplicationContext(), "图片边框"))
                 .setView(box)
-                .setPositiveButton("应用", new DialogInterface.OnClickListener() {
+                .setPositiveButton(I18n.t(getApplicationContext(), "应用"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
                         Bitmap nb = addBorder(baseBitmap, colors[sel[0]], sb.getProgress());
@@ -637,7 +637,7 @@ public class ImageToolActivity extends BaseActivity {
                         refreshInfo();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
@@ -645,15 +645,15 @@ public class ImageToolActivity extends BaseActivity {
     private void clearExif() {
         if (baseBitmap == null) { needPick(); return; }
         new AlertDialog.Builder(this)
-                .setTitle("EXIF 清除")
-                .setMessage("重新编码图片将移除拍摄位置、机型、时间等隐私信息。确认后保存时输出全新编码，不含任何 EXIF。")
-                .setPositiveButton("清除", new DialogInterface.OnClickListener() {
+                .setTitle(I18n.t(getApplicationContext(), "EXIF 清除"))
+                .setMessage(I18n.t(getApplicationContext(), "重新编码图片将移除拍摄位置、机型、时间等隐私信息。确认后保存时输出全新编码，不含任何 EXIF。"))
+                .setPositiveButton(I18n.t(getApplicationContext(), "清除"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
-                        Toast.makeText(ImageToolActivity.this, "已标记清除：保存时输出全新编码，不含任何 EXIF", Toast.LENGTH_LONG).show();
+                        Toast.makeText(ImageToolActivity.this, I18n.t(getApplicationContext(), "已标记清除：保存时输出全新编码，不含任何 EXIF"), Toast.LENGTH_LONG).show();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
                 .show();
     }
 
@@ -662,17 +662,17 @@ public class ImageToolActivity extends BaseActivity {
         if (baseBitmap == null) { needPick(); return; }
         Bitmap b = baseBitmap;
         StringBuilder sb = new StringBuilder();
-        sb.append("尺寸：").append(b.getWidth()).append(" × ").append(b.getHeight()).append(" 像素\n");
-        sb.append("面积：").append((long) b.getWidth() * b.getHeight()).append(" px²\n");
-        sb.append("内存占用：").append(bitmapBytes(b) / 1024 / 1024).append(" MB\n");
-        sb.append("宽高比：").append(String.format(java.util.Locale.US, "%.2f", (float) b.getWidth() / b.getHeight())).append(" : 1\n");
-        sb.append("输出格式：").append(FMT_NAMES[outFormat]).append(" · 质量 ").append(quality).append("\n");
+        sb.append(I18n.t(getApplicationContext(), "尺寸：")).append(b.getWidth()).append(" × ").append(b.getHeight()).append(I18n.t(getApplicationContext(), " 像素\n"));
+        sb.append(I18n.t(getApplicationContext(), "面积：")).append((long) b.getWidth() * b.getHeight()).append(" px²\n");
+        sb.append(I18n.t(getApplicationContext(), "内存占用：")).append(bitmapBytes(b) / 1024 / 1024).append(" MB\n");
+        sb.append(I18n.t(getApplicationContext(), "宽高比：")).append(String.format(java.util.Locale.US, "%.2f", (float) b.getWidth() / b.getHeight())).append(" : 1\n");
+        sb.append(I18n.t(getApplicationContext(), "输出格式：")).append(FMT_NAMES[outFormat]).append(I18n.t(getApplicationContext(), " · 质量 ")).append(quality).append("\n");
         byte[] enc = encode(b, outFormat);
-        sb.append("预计输出体积：").append(enc.length / 1024).append(" KB");
+        sb.append(I18n.t(getApplicationContext(), "预计输出体积：")).append(enc.length / 1024).append(" KB");
         new AlertDialog.Builder(this)
-                .setTitle("图片信息")
+                .setTitle(I18n.t(getApplicationContext(), "图片信息"))
                 .setMessage(sb.toString())
-                .setPositiveButton("知道了", null)
+                .setPositiveButton(I18n.t(getApplicationContext(), "知道了"), null)
                 .show();
     }
 
@@ -893,17 +893,17 @@ public class ImageToolActivity extends BaseActivity {
             os.write(encode(baseBitmap, outFormat));
             os.flush();
             os.close();
-            Toast.makeText(this, "已保存：" + out.getName() + " (" + (out.length() / 1024) + " KB)", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "已保存：") + out.getName() + " (" + (out.length() / 1024) + " KB)", Toast.LENGTH_LONG).show();
             refreshInfo();
         } catch (Exception e) {
-            Toast.makeText(this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "保存失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
     private void refreshInfo() {
         if (baseBitmap != null) {
             infoView.setText(baseBitmap.getWidth() + " × " + baseBitmap.getHeight()
-                    + " 像素 · " + (bitmapBytes(baseBitmap) / 1024) + " KB · 输出 " + FMT_NAMES[outFormat]);
+                    + I18n.t(getApplicationContext(), " 像素 · ") + (bitmapBytes(baseBitmap) / 1024) + I18n.t(getApplicationContext(), " KB · 输出 ") + FMT_NAMES[outFormat]);
         }
     }
 
@@ -917,14 +917,14 @@ public class ImageToolActivity extends BaseActivity {
             public void run() {
                 if (baseBitmap != null) {
                     byte[] d = encode(baseBitmap, fmt);
-                    tv.setText("按当前质量编码体积约 " + d.length / 1024 + " KB");
+                    tv.setText(I18n.t(getApplicationContext(), "按当前质量编码体积约 ") + d.length / 1024 + " KB");
                 }
             }
         });
     }
 
     private void needPick() {
-        Toast.makeText(this, "请先选择图片", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, I18n.t(getApplicationContext(), "请先选择图片"), Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -949,17 +949,17 @@ public class ImageToolActivity extends BaseActivity {
             o2.inSampleSize = sample;
             try (java.io.InputStream is = getContentResolver().openInputStream(uri)) {
                 Bitmap bm = BitmapFactory.decodeStream(is, null, o2);
-                if (bm == null) throw new Exception("无法解码该图片");
+                if (bm == null) throw new Exception(I18n.t(getApplicationContext(), "无法解码该图片"));
                 if (original != null && !original.isRecycled()) original.recycle();
                 original = bm;
                 if (baseBitmap != null && !baseBitmap.isRecycled()) baseBitmap.recycle();
                 baseBitmap = bm.copy(bm.getConfig(), true);
                 preview.setImageBitmap(baseBitmap);
                 refreshInfo();
-                Toast.makeText(this, "图片已载入，可开始编辑", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, I18n.t(getApplicationContext(), "图片已载入，可开始编辑"), Toast.LENGTH_SHORT).show();
             }
         } catch (Exception e) {
-            Toast.makeText(this, "读取失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "读取失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
