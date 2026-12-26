@@ -1,11 +1,11 @@
 {
- "id": "2026-12-26-5.5.212",
- "title": "5.5.212 虚拟机第三批：外部跳转修根",
- "version": "5.5.212",
- "versionCode": 553,
+ "id": "2026-12-26-5.5.213",
+ "title": "5.5.213 虚拟机第四批：生命周期补全",
+ "version": "5.5.213",
+ "versionCode": 554,
  "time": "2026-12-26",
  "date": "2026-12-26",
- "url": "https://aka.doubaocdn.com/s/rbyg8ke1fJ",
- "body": "虚拟机第三批：沙箱里点链接/分享/拨号改用宿主身份 + FLAG_ACTIVITY_NEW_TASK 启动，失败给 E-VM-014 与系统原文并写诊断；带请求码的外部选择器结果能回传；列表改按页渲染（每页 30，加载更多）；新增紧凑模式并存本地；诊断拆成【基本信息】/【运行情况】/【原始诊断】三段，每个 E-VM-0xx 附处理建议，可只复制错误；卡片加 contentDescription；状态文案统一。未做并写明理由：RecyclerView 适配器、独立进程/多开、WebView UA/DPI 覆盖。",
- "content": "虚拟机第三批：沙箱里点链接/分享/拨号改用宿主身份 + FLAG_ACTIVITY_NEW_TASK 启动，失败给 E-VM-014 与系统原文并写诊断；带请求码的外部选择器结果能回传；列表改按页渲染（每页 30，加载更多）；新增紧凑模式并存本地；诊断拆成【基本信息】/【运行情况】/【原始诊断】三段，每个 E-VM-0xx 附处理建议，可只复制错误；卡片加 contentDescription；状态文案统一。未做并写明理由：RecyclerView 适配器、独立进程/多开、WebView UA/DPI 覆盖。"
+ "url": "https://aka.doubaocdn.com/s/WqWwK4I5lN",
+ "body": "虚拟机第四批：生命周期补全（onStart/onRestart/onPause/onStop/onSaveInstanceState/onRestoreInstanceState/onNewIntent 全转发），配置跟随真正接入（桩页 onConfigurationChanged 重建环境 Resources；上一版只写方法无调用点，已更正），权限结果回传 onRequestPermissionsResult；「更多」菜单含筛选（全部/能跑/有问题）、排序（置顶最近/名称/大小）、清沙箱缓存（只删 dex 与 cache）、导出清单 Download/IK工具箱/虚拟机清单.json；桩页兜底页加深色底与返回按钮。",
+ "content": "虚拟机第四批：生命周期补全（onStart/onRestart/onPause/onStop/onSaveInstanceState/onRestoreInstanceState/onNewIntent 全转发），配置跟随真正接入（桩页 onConfigurationChanged 重建环境 Resources；上一版只写方法无调用点，已更正），权限结果回传 onRequestPermissionsResult；「更多」菜单含筛选（全部/能跑/有问题）、排序（置顶最近/名称/大小）、清沙箱缓存（只删 dex 与 cache）、导出清单 Download/IK工具箱/虚拟机清单.json；桩页兜底页加深色底与返回按钮。"
 }
