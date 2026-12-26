@@ -118,26 +118,26 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setPadding(dp(12), dp(34), dp(12), dp(8));
-        topBar.addView(iconBtn("闪光", v -> toggleFlash()));
+        topBar.addView(iconBtn(I18n.t("闪光"), v -> toggleFlash()));
         topBar.addView(iconBtn("切换", v -> switchCamera()));
-        topBar.addView(iconBtn("镜像", v -> {
+        topBar.addView(iconBtn(I18n.t("镜像"), v -> {
             mirrorFront = !mirrorFront;
-            toast(mirrorFront ? "前置镜像：开" : "前置镜像：关");
+            toast(mirrorFront ? I18n.t("前置镜像：开") : I18n.t("前置镜像：关"));
         }));
         topBar.addView(iconBtn("静音", v -> {
             muted = !muted;
-            toast(muted ? "语音已静音" : "语音已开启");
+            toast(muted ? I18n.t("语音已静音") : I18n.t("语音已开启"));
         }));
-        topBar.addView(iconBtn("画质", v -> pickSize()));
+        topBar.addView(iconBtn(I18n.t("画质"), v -> pickSize()));
         hdrBtn = iconBtn("HDR", v -> toggleHdr());
         topBar.addView(hdrBtn);
-        topBar.addView(iconBtn("连拍", v -> burstBest(5)));
+        topBar.addView(iconBtn(I18n.t("连拍"), v -> burstBest(5)));
         filterBtn = iconBtn("滤镜", v -> cycleFilter());
         topBar.addView(filterBtn);
-        wmBtn = iconBtn("水印", v -> {
+        wmBtn = iconBtn(I18n.t("水印"), v -> {
             watermarkOn = !watermarkOn;
-            wmBtn.setText(watermarkOn ? "水印开" : "水印关");
-            toast(watermarkOn ? "水印已开" : "水印已关");
+            wmBtn.setText(watermarkOn ? I18n.t("水印开") : I18n.t("水印关"));
+            toast(watermarkOn ? I18n.t("水印已开") : I18n.t("水印已关"));
         });
         topBar.addView(wmBtn);
         root.addView(topBar, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
@@ -159,20 +159,20 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
         TextView manual = pill("手动拍 · " + timerSec + "s");
         manual.setOnLongClickListener(v -> {
             timerSec = timerSec == 3 ? 5 : (timerSec == 5 ? 10 : (timerSec == 10 ? 0 : 3));
-            manual.setText("手动拍 · " + (timerSec == 0 ? "即拍" : timerSec + "s"));
-            toast(timerSec == 0 ? "倒计时已关，点一下直接拍" : "倒计时 " + timerSec + " 秒（长按切换）");
+            manual.setText("手动拍 · " + (timerSec == 0 ? I18n.t("即拍") : timerSec + "s"));
+            toast(timerSec == 0 ? I18n.t("倒计时已关，点一下直接拍") : I18n.t("倒计时 ") + timerSec + I18n.t(" 秒（长按切换）"));
             return true;
         });
         manual.setOnClickListener(v -> {
-            if (autoOn) { autoOn = false; setGuide("已暂停自动拍"); return; }
+            if (autoOn) { autoOn = false; setGuide(I18n.t("已暂停自动拍")); return; }
             countdownAndShoot();
         });
-        TextView auto = pill("AI 自动拍");
+        TextView auto = pill(I18n.t("AI 自动拍"));
         auto.setOnClickListener(v -> {
             autoOn = !autoOn;
             goodFrames = 0;
-            auto.setText(autoOn ? "停止自动拍" : "AI 自动拍");
-            setGuide(autoOn ? "自动拍摄已开启 · 把脸放好" : "自动拍摄已关闭");
+            auto.setText(autoOn ? I18n.t("停止自动拍") : I18n.t("AI 自动拍"));
+            setGuide(autoOn ? I18n.t("自动拍摄已开启 · 把脸放好") : I18n.t("自动拍摄已关闭"));
         });
         bottom.addView(manual, new LinearLayout.LayoutParams(0, dp(46), 1f));
         bottom.addView(auto, new LinearLayout.LayoutParams(0, dp(46), 1f));
@@ -252,7 +252,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
     @Override public void onRequestPermissionsResult(int req, String[] p, int[] g) {
         super.onRequestPermissionsResult(req, p, g);
         if (req == 11 && g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) openCamera();
-        else setGuide("没有相机权限，请在系统设置里允许");
+        else setGuide(I18n.t("没有相机权限，请在系统设置里允许"));
     }
 
     private int findFrontId() {
@@ -281,11 +281,11 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
         if (preview == null || preview.getHolder().getSurface() == null
                 || !preview.getHolder().getSurface().isValid()) {
             if (openRetry++ < 50) {
-                setGuide("预览准备中…");
+                setGuide(I18n.t("预览准备中…"));
                 uiHandler.postDelayed(this::openCamera, 200);
             } else {
                 openRetry = 0;
-                setGuide("预览没准备好，退出重进本页");
+                setGuide(I18n.t("预览没准备好，退出重进本页"));
             }
             return;
         }
@@ -299,7 +299,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
                 // 指定 id 失败（部分机型前置是 id 1/2 或虚拟多摄），退回默认后摄
                 try { camera = Camera.open(); cameraId = 0; } catch (Throwable second) {
                     opening = false;
-                    setGuide("相机被占用或不可用，关掉其他相机应用后重试");
+                    setGuide(I18n.t("相机被占用或不可用，关掉其他相机应用后重试"));
                     return;
                 }
             }
@@ -329,9 +329,9 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
                     camera.startFaceDetection();
                 } catch (Throwable ignored) {}
             }
-            setGuide("把脸放进画面 · 三分法构图");
+            setGuide(I18n.t("把脸放进画面 · 三分法构图"));
         } catch (Throwable t) {
-            setGuide("相机打开失败：" + t.getClass().getSimpleName() + "，点这里重试");
+            setGuide("相机打开失败：" + t.getClass().getSimpleName() + I18n.t("，点这里重试"));
             // 打开成功但 startPreview 失败时必须释放，否则下次 Camera.open 一定报「被占用」
             try { if (camera != null) { camera.release(); camera = null; } } catch (Throwable ignored) {}
             surfaceReady = false;
@@ -380,7 +380,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
 
     private void switchCamera() {
         int count = Camera.getNumberOfCameras();
-        if (count < 2) { toast("只有一颗摄像头"); return; }
+        if (count < 2) { toast(I18n.t("只有一颗摄像头")); return; }
         boolean wantFront = !isFront();
         int pick = cameraId;
         for (int i = 0; i < count; i++) {
@@ -394,7 +394,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
         }
         cameraId = pick;
         openCamera();
-        toast(isFront() ? "前置" : "后置");
+        toast(isFront() ? I18n.t("前置") : I18n.t("后置"));
     }
 
     private void toggleFlash() {
@@ -402,12 +402,12 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
             if (camera == null) return;
             Camera.Parameters pm = camera.getParameters();
             List<String> modes = pm.getSupportedFlashModes();
-            if (modes == null || !modes.contains(Camera.Parameters.FLASH_MODE_ON)) { toast("这台设备不支持闪光灯"); return; }
+            if (modes == null || !modes.contains(Camera.Parameters.FLASH_MODE_ON)) { toast(I18n.t("这台设备不支持闪光灯")); return; }
             flashOn = !flashOn;
             pm.setFlashMode(flashOn ? Camera.Parameters.FLASH_MODE_ON : Camera.Parameters.FLASH_MODE_OFF);
             camera.setParameters(pm);
-            toast(flashOn ? "闪光灯已开" : "闪光灯已关");
-        } catch (Throwable t) { toast("切换闪光灯失败"); }
+            toast(flashOn ? I18n.t("闪光灯已开") : I18n.t("闪光灯已关"));
+        } catch (Throwable t) { toast(I18n.t("切换闪光灯失败")); }
     }
 
     private void pickSize() {
@@ -426,7 +426,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
                             Camera.Parameters p2 = camera.getParameters();
                             p2.setPictureSize(sizes.get(which).width, sizes.get(which).height);
                             camera.setParameters(p2);
-                            toast("已切换 " + labels.get(which));
+                            toast(I18n.t("已切换 ") + labels.get(which));
                         } catch (Throwable ignored) {}
                     }).show();
         } catch (Throwable ignored) {}
@@ -480,27 +480,27 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
                 }
                 camera.setParameters(pm);
                 hdrBtn.setText("HDR 开");
-                toast(nativeHdr ? "HDR 已开（机型原生）" : "HDR 已开（三张曝光合成）");
+                toast(nativeHdr ? I18n.t("HDR 已开（机型原生）") : I18n.t("HDR 已开（三张曝光合成）"));
             } else {
                 try { pm.setSceneMode(Camera.Parameters.SCENE_MODE_AUTO); } catch (Throwable ignored) {}
                 camera.setParameters(pm);
                 hdrBtn.setText("HDR");
-                toast("HDR 已关");
+                toast(I18n.t("HDR 已关"));
             }
-        } catch (Throwable t) { toast("HDR 切换失败"); }
+        } catch (Throwable t) { toast(I18n.t("HDR 切换失败")); }
     }
 
     private void cycleFilter() {
         filterMode = (filterMode + 1) % 5;
-        String[] names = {"滤镜", "黑白", "暖色", "冷色", "胶片"};
+        String[] names = {"滤镜", I18n.t("黑白"), I18n.t("暖色"), I18n.t("冷色"), I18n.t("胶片")};
         filterBtn.setText(names[filterMode]);
-        toast("滤镜：" + names[filterMode]);
+        toast(I18n.t("滤镜：") + names[filterMode]);
     }
 
     /** 连拍 n 张，选清晰度最高的一张保存，其余丢弃 */
     private void burstBest(final int n) {
         if (camera == null) return;
-        toast("连拍 " + n + " 张择优");
+        toast(I18n.t("连拍 ") + n + I18n.t(" 张择优"));
         final List<byte[]> frames = new ArrayList<>();
         shotSeq(frames, n, true);
     }
@@ -527,7 +527,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
             }
             try {
                 final String path = save(best);
-                uiHandler.post(() -> { lastPath = path; showThumb(path); setGuide("连拍择优完成 · " + frames.size() + " 选 1"); });
+                uiHandler.post(() -> { lastPath = path; showThumb(path); setGuide(I18n.t("连拍择优完成 · ") + frames.size() + I18n.t(" 选 1")); });
             } catch (Throwable e) {
                 uiHandler.post(() -> setGuide("保存失败：" + e.getMessage()));
             }
@@ -578,7 +578,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
                         uiHandler.post(() -> {
                             lastPath = path;
                             showThumb(path);
-                            setGuide("已保存到相册 · 点击缩略图查看");
+                            setGuide(I18n.t("已保存到相册 · 点击缩略图查看"));
                         });
                     } catch (Throwable e) {
                         uiHandler.post(() -> setGuide("保存失败：" + e.getMessage()));
@@ -586,7 +586,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
                 }, "ik-save").start();
             });
         } catch (Throwable t) {
-            setGuide("拍照失败：" + t.getMessage());
+            setGuide(I18n.t("拍照失败：") + t.getMessage());
         }
     }
 
@@ -626,9 +626,9 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
             if (out == null) out = frames.get(frames.size() / 2);
             try {
                 final String path = save(out);
-                uiHandler.post(() -> { lastPath = path; showThumb(path); setGuide("HDR 合成完成 · 高光与暗部都保住了"); });
+                uiHandler.post(() -> { lastPath = path; showThumb(path); setGuide(I18n.t("HDR 合成完成 · 高光与暗部都保住了")); });
             } catch (Throwable e) {
-                uiHandler.post(() -> setGuide("HDR 保存失败：" + e.getMessage()));
+                uiHandler.post(() -> setGuide(I18n.t("HDR 保存失败：") + e.getMessage()));
             }
         }).start();
     }
@@ -717,7 +717,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
                 return uri.toString();
             }
         }
-        File dir = new File(FileStore.outDir(this), "AI拍照");
+        File dir = new File(FileStore.outDir(this), I18n.t("AI拍照"));
         dir.mkdirs();
         File f = new File(dir, name);
         FileOutputStream fos = new FileOutputStream(f);
@@ -809,7 +809,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
             p.setColor(0xE6FFFFFF);
             p.setTextSize(Math.max(18f, out.getHeight() * 0.028f));
             p.setShadowLayer(Math.max(2f, out.getHeight() * 0.003f), 0, 1, 0x99000000);
-            String t = "IK · AI 拍照  " + new SimpleDateFormat("MM-dd HH:mm", Locale.US).format(new Date());
+            String t = I18n.t("IK · AI 拍照  ") + new SimpleDateFormat("MM-dd HH:mm", Locale.US).format(new Date());
             c.drawText(t, out.getWidth() * 0.03f, out.getHeight() - out.getHeight() * 0.035f, p);
             src.recycle();
             return out;
@@ -841,7 +841,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
     private void onFace(Camera.Face[] faces) {
         if (faces == null || faces.length == 0) {
             overlay.setFace(null);
-            setGuide("没检测到人脸，把脸放进来");
+            setGuide(I18n.t("没检测到人脸，把脸放进来"));
             goodFrames = 0;
             return;
         }
@@ -856,23 +856,23 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
         boolean headroom = cy < 0.78;
 
         if (!bigEnough) {
-            setGuide("再靠近一点，脸大一点");
-            speak("再靠近一点");
+            setGuide(I18n.t("再靠近一点，脸大一点"));
+            speak(I18n.t("再靠近一点"));
             goodFrames = 0;
         } else if (!goodX) {
-            setGuide(cx < 0.3 ? "往右挪一点，构图更好看" : "往左挪一点，构图更好看");
-            speak(cx < 0.3 ? "往右一点" : "往左一点");
+            setGuide(cx < 0.3 ? I18n.t("往右挪一点，构图更好看") : I18n.t("往左挪一点，构图更好看"));
+            speak(cx < 0.3 ? I18n.t("往右一点") : I18n.t("往左一点"));
             goodFrames = 0;
         } else if (!goodY || !headroom) {
-            setGuide("稍微抬头或低头，头顶留一点空");
+            setGuide(I18n.t("稍微抬头或低头，头顶留一点空"));
             goodFrames = 0;
         } else {
             goodFrames++;
-            setGuide("构图不错 · 保持 " + goodFrames + "/5");
+            setGuide(I18n.t("构图不错 · 保持 ") + goodFrames + "/5");
             if (autoOn && goodFrames >= 5 && System.currentTimeMillis() - lastShutter > 3000) {
                 lastShutter = System.currentTimeMillis();
                 goodFrames = 0;
-                speak("茄子，拍啦");
+                speak(I18n.t("茄子，拍啦"));
                 takePhoto();
             }
         }
@@ -1014,11 +1014,11 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
             invalidate();
             if (r == null) return;
             float cx = (r.left + r.right) / 4000f; // 归一到 0..1
-            if (cx < 0.33f) setGuide("人脸偏左 · 向右移一点，放在左侧交叉线");
-            else if (cx > 0.67f) setGuide("人脸偏右 · 向左移一点，放在右侧交叉线");
-            else if (r.top < -1000) setGuide("头顶留白太多 · 手机稍微抬高");
-            else if (r.bottom > 1000) setGuide("离得太近 · 手机后退半步");
-            else setGuide("构图不错 · 保持稳定，按快门");
+            if (cx < 0.33f) setGuide(I18n.t("人脸偏左 · 向右移一点，放在左侧交叉线"));
+            else if (cx > 0.67f) setGuide(I18n.t("人脸偏右 · 向左移一点，放在右侧交叉线"));
+            else if (r.top < -1000) setGuide(I18n.t("头顶留白太多 · 手机稍微抬高"));
+            else if (r.bottom > 1000) setGuide(I18n.t("离得太近 · 手机后退半步"));
+            else setGuide(I18n.t("构图不错 · 保持稳定，按快门"));
         }
 
         @Override protected void onDraw(Canvas c) {
@@ -1095,7 +1095,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
                 pm.setFocusAreas(areas);
                 pm.setMeteringAreas(areas);
                 camera.setParameters(pm);
-                camera.autoFocus((ok, cam2) -> setGuide(ok ? "已对焦" : "对焦失败，再点一下"));
+                camera.autoFocus((ok, cam2) -> setGuide(ok ? I18n.t("已对焦") : I18n.t("对焦失败，再点一下")));
             }
         } catch (Throwable ignored) {}
     }

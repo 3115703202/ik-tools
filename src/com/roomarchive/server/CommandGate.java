@@ -90,7 +90,7 @@ public final class CommandGate {
         try {
             base = classify(cmd);
         } catch (Throwable t) {
-            base = new Verdict(Risk.MEDIUM, "PARSE_FAIL", "命令解析失败，按中风险处理", "", "", "", true, "");
+            base = new Verdict(Risk.MEDIUM, "PARSE_FAIL", I18n.t("命令解析失败，按中风险处理"), "", "", "", true, "");
         }
         boolean allow = decide(ctx, base);
         String deny = allow ? "" : (I18n.isEn(ctx) ? denyTextEn(base) : denyText(base));
@@ -131,7 +131,7 @@ public final class CommandGate {
 
     public static Verdict classify(String raw) {
         if (raw == null || raw.trim().isEmpty()) {
-            return new Verdict(Risk.LOW, "EMPTY", "空命令", "", "", "", true, "");
+            return new Verdict(Risk.LOW, "EMPTY", I18n.t("空命令"), "", "", "", true, "");
         }
         String cmd = raw.trim();
         // 剥掉 su -c 外壳，按内层判
@@ -145,7 +145,7 @@ public final class CommandGate {
 
     private static Verdict classifyDepth(String cmd, int depth) {
         if (depth > 3) {
-            return new Verdict(Risk.HIGH, "NESTED_DEEP", "嵌套层级过深，视为高风险", cmd, "无法静态确认实际执行内容", "视内容而定", true, "");
+            return new Verdict(Risk.HIGH, "NESTED_DEEP", I18n.t("嵌套层级过深，视为高风险"), cmd, I18n.t("无法静态确认实际执行内容"), I18n.t("视内容而定"), true, "");
         }
         String trimmed = cmd.trim();
         String lower = trimmed.toLowerCase(Locale.ROOT);
@@ -162,7 +162,7 @@ public final class CommandGate {
             if (worst == null || v.risk.ordinal() > worst.risk.ordinal()) worst = v;
         }
         return worst != null ? worst
-                : new Verdict(Risk.MEDIUM, "UNKNOWN", "未知命令", "", "可能产生副作用", "不可确定", true, "");
+                : new Verdict(Risk.MEDIUM, "UNKNOWN", I18n.t("未知命令"), "", I18n.t("可能产生副作用"), I18n.t("不可确定"), true, "");
     }
 
     private static Verdict extremeByKeyword(String cmd, String lower) {
@@ -172,52 +172,52 @@ public final class CommandGate {
                     "rm ", "mv ", "cp ", "pm hide", "truncate"};
             for (String d : danger) {
                 if (lower.contains(d)) {
-                    return new Verdict(Risk.EXTREME, "SHIELD_SELF", "改动 IK 工具箱自身",
-                            "com.roomarchive.server", "IK 会被停用或删坏", "需要重新安装", false, "");
+                    return new Verdict(Risk.EXTREME, "SHIELD_SELF", I18n.t("改动 IK 工具箱自身"),
+                            "com.roomarchive.server", I18n.t("IK 会被停用或删坏"), I18n.t("需要重新安装"), false, "");
                 }
             }
         }
         String[][] rules = {
-                {"mkfs", "FORMAT_DISK", "格式化分区"},
-                {"fdisk", "FORMAT_DISK", "改写分区表"},
-                {"parted", "FORMAT_DISK", "改写分区"},
-                {"wipe", "WIPE", "擦除数据"},
-                {"flash ", "FLASH", "刷写分区"},
-                {"fastboot flash", "FLASH", "刷写分区"},
-                {"insmod", "KERNEL_MODULE", "加载内核模块"},
-                {"rmmod", "KERNEL_MODULE", "卸载内核模块"},
-                {"kexec", "KERNEL_MODULE", "切换内核"},
-                {"setenforce", "SELINUX", "改 SELinux 强制状态"},
-                {"/sys/fs/selinux", "SELINUX", "写 SELinux 策略节点"},
-                {"/dev/block", "BLOCK_DEVICE", "直接写块设备"},
-                {"/dev/mem", "DEVICE_MEM", "写物理内存"},
-                {"/dev/kmem", "DEVICE_MEM", "写内核内存"},
-                {"/proc/kcore", "DEVICE_MEM", "读写内核内存"},
-                {"rm -rf /data ", "WIPE_DATA", "递归删整个数据区"},
-                {"rm -rf /data/", "WIPE_DATA", "递归删数据区路径"},
-                {"rm -rf /system", "WIPE_DATA", "递归删系统分区"}
+                {"mkfs", "FORMAT_DISK", I18n.t("格式化分区")},
+                {"fdisk", "FORMAT_DISK", I18n.t("改写分区表")},
+                {"parted", "FORMAT_DISK", I18n.t("改写分区")},
+                {"wipe", "WIPE", I18n.t("擦除数据")},
+                {"flash ", "FLASH", I18n.t("刷写分区")},
+                {"fastboot flash", "FLASH", I18n.t("刷写分区")},
+                {"insmod", "KERNEL_MODULE", I18n.t("加载内核模块")},
+                {"rmmod", "KERNEL_MODULE", I18n.t("卸载内核模块")},
+                {"kexec", "KERNEL_MODULE", I18n.t("切换内核")},
+                {"setenforce", "SELINUX", I18n.t("改 SELinux 强制状态")},
+                {"/sys/fs/selinux", "SELINUX", I18n.t("写 SELinux 策略节点")},
+                {"/dev/block", "BLOCK_DEVICE", I18n.t("直接写块设备")},
+                {"/dev/mem", "DEVICE_MEM", I18n.t("写物理内存")},
+                {"/dev/kmem", "DEVICE_MEM", I18n.t("写内核内存")},
+                {"/proc/kcore", "DEVICE_MEM", I18n.t("读写内核内存")},
+                {"rm -rf /data ", "WIPE_DATA", I18n.t("递归删整个数据区")},
+                {"rm -rf /data/", "WIPE_DATA", I18n.t("递归删数据区路径")},
+                {"rm -rf /system", "WIPE_DATA", I18n.t("递归删系统分区")}
         };
         for (String[] r : rules) {
             if (lower.contains(r[0])) {
                 // rm -rf /data/local/tmp 这种临时目录放行到中风险，别一刀切
                 if ("WIPE_DATA".equals(r[1]) && lower.contains("/data/local/tmp")) continue;
                 if ("WIPE_DATA".equals(r[1]) && lower.contains("/data/data/com.roomarchive.server")) continue;
-                return new Verdict(Risk.EXTREME, r[1], r[2], "", "可能造成不可恢复的系统损坏", "不可恢复", false, "");
+                return new Verdict(Risk.EXTREME, r[1], r[2], "", I18n.t("可能造成不可恢复的系统损坏"), I18n.t("不可恢复"), false, "");
             }
         }
         return null;
     }
 
     private static Verdict judgeSegment(String seg, int depth) {
-        if (seg.isEmpty()) return new Verdict(Risk.LOW, "EMPTY", "空段", "", "", "", true, "");
+        if (seg.isEmpty()) return new Verdict(Risk.LOW, "EMPTY", I18n.t("空段"), "", "", "", true, "");
         String lower = seg.toLowerCase(Locale.ROOT);
         String[] tokens = seg.split("\\s+");
-        if (tokens.length == 0) return new Verdict(Risk.LOW, "EMPTY", "空段", "", "", "", true, "");
+        if (tokens.length == 0) return new Verdict(Risk.LOW, "EMPTY", I18n.t("空段"), "", "", "", true, "");
         int i = 0;
         // 跳过环境变量前缀与包装命令
         while (i < tokens.length && (tokens[i].contains("=") || tokens[i].equals("nohup")
                 || tokens[i].equals("setsid") || tokens[i].equals("time") || tokens[i].equals("env"))) i++;
-        if (i >= tokens.length) return new Verdict(Risk.LOW, "PREFIX", "仅前缀", "", "", "", true, "");
+        if (i >= tokens.length) return new Verdict(Risk.LOW, "PREFIX", I18n.t("仅前缀"), "", "", "", true, "");
         String head = baseName(tokens[i]);
 
         // sh -c "..." 递归
@@ -227,20 +227,20 @@ public final class CommandGate {
             if (script != null && !script.trim().isEmpty()) {
                 Verdict v = classifyDepth(unquote(script), depth + 1);
                 if (v.risk.ordinal() >= Risk.MEDIUM.ordinal()) {
-                    return new Verdict(v.risk, "SCRIPT_" + v.kind, "以 shell 执行业务命令：" + v.reason,
+                    return new Verdict(v.risk, "SCRIPT_" + v.kind, I18n.t("以 shell 执行业务命令：") + v.reason,
                             v.target, v.effect, v.recover, true, "");
                 }
                 return v;
             }
-            return new Verdict(Risk.HIGH, "SCRIPT_RUN", "以 shell 执行脚本", "", "脚本里的命令都会生效", "不可自动撤销", true, "");
+            return new Verdict(Risk.HIGH, "SCRIPT_RUN", I18n.t("以 shell 执行脚本"), "", I18n.t("脚本里的命令都会生效"), I18n.t("不可自动撤销"), true, "");
         }
         if (head.equals("su") || head.equals("sudo")) {
             if (seg.startsWith("su ") || seg.equals("su") || seg.contains(" su ")) {
-                return new Verdict(Risk.HIGH, "SU_NESTED", "命令里再次提权", "", "绕过上层审批直接拿 root", "不可确定", true, "");
+                return new Verdict(Risk.HIGH, "SU_NESTED", I18n.t("命令里再次提权"), "", I18n.t("绕过上层审批直接拿 root"), I18n.t("不可确定"), true, "");
             }
         }
         if (head.equals("reboot") || head.equals("shutdown") || head.equals("poweroff")) {
-            return new Verdict(Risk.HIGH, "POWER", "重启/关机", "", "正在进行的操作会中断", "可恢复（重新开机）", true, "");
+            return new Verdict(Risk.HIGH, "POWER", I18n.t("重启/关机"), "", I18n.t("正在进行的操作会中断"), I18n.t("可恢复（重新开机）"), true, "");
         }
         // 系统路径写操作升到高
         boolean touchesSystem = false;
@@ -249,16 +249,16 @@ public final class CommandGate {
         }
         if (touchesSystem && (head.equals("rm") || head.equals("mv") || head.equals("cp")
                 || head.equals("chmod") || head.equals("chown") || head.equals("ln") || head.equals("dd"))) {
-            return new Verdict(Risk.HIGH, "SYSTEM_WRITE", "写入系统/防篡改路径", firstPath(seg),
-                    "系统文件被改动可能导致设备异常", "需要备份或重刷恢复", true, "");
+            return new Verdict(Risk.HIGH, "SYSTEM_WRITE", I18n.t("写入系统/防篡改路径"), firstPath(seg),
+                    I18n.t("系统文件被改动可能导致设备异常"), I18n.t("需要备份或重刷恢复"), true, "");
         }
         // dd 特殊
         if (head.equals("dd")) {
-            return new Verdict(Risk.MEDIUM, "DD_COPY", "dd 复制/写数据", firstPath(seg), "可能大量读写", "不可确定", true, "");
+            return new Verdict(Risk.MEDIUM, "DD_COPY", I18n.t("dd 复制/写数据"), firstPath(seg), I18n.t("可能大量读写"), I18n.t("不可确定"), true, "");
         }
         // 只读
         for (String r : READONLY) {
-            if (head.equals(r)) return new Verdict(Risk.LOW, "READ", "只读查询", "", "", "", true, "");
+            if (head.equals(r)) return new Verdict(Risk.LOW, "READ", I18n.t("只读查询"), "", "", "", true, "");
         }
         // 中风险动作细化
         if (head.equals("pm")) {
@@ -266,31 +266,31 @@ public final class CommandGate {
             if (sub == null || sub.equals("list") || sub.equals("path") || sub.equals("dump")
                     || sub.equals("query-activities") || sub.startsWith("get-") || sub.equals("help")
                     || sub.equals("resolve-activity")) {
-                return new Verdict(Risk.LOW, "PM_QUERY", "查询应用信息", "", "", "", true, "");
+                return new Verdict(Risk.LOW, "PM_QUERY", I18n.t("查询应用信息"), "", "", "", true, "");
             }
             if (sub.equals("install") || sub.equals("uninstall") || sub.equals("disable-user")
                     || sub.equals("disable") || sub.equals("enable") || sub.equals("clear")
                     || sub.equals("hide") || sub.equals("unhide") || sub.equals("set-user-restriction")) {
-                return new Verdict(Risk.MEDIUM, "PM_WRITE", "改动应用安装/启用状态：" + sub, "", "应用可能被停用或卸载", "可恢复（重新启用/重装）", true, "");
+                return new Verdict(Risk.MEDIUM, "PM_WRITE", I18n.t("改动应用安装/启用状态：") + sub, "", I18n.t("应用可能被停用或卸载"), I18n.t("可恢复（重新启用/重装）"), true, "");
             }
-            return new Verdict(Risk.MEDIUM, "PM_OTHER", "pm " + (sub == null ? "" : sub), "", "可能改动应用状态", "视子命令而定", true, "");
+            return new Verdict(Risk.MEDIUM, "PM_OTHER", "pm " + (sub == null ? "" : sub), "", I18n.t("可能改动应用状态"), I18n.t("视子命令而定"), true, "");
         }
         if (head.equals("am")) {
             String sub = tokenAt(tokens, i + 1);
             if (sub != null && (sub.equals("force-stop") || sub.equals("start") || sub.equals("broadcast")
                     || sub.equals("kill") || sub.equals("startservice"))) {
-                return new Verdict(Risk.MEDIUM, "AM_WRITE", "活动管理器：" + sub, "", "应用进程会被启动或杀掉", "可恢复", true, "");
+                return new Verdict(Risk.MEDIUM, "AM_WRITE", I18n.t("活动管理器：") + sub, "", I18n.t("应用进程会被启动或杀掉"), I18n.t("可恢复"), true, "");
             }
-            return new Verdict(Risk.MEDIUM, "AM", "调用 am", "", "可能改动前台状态", "视参数而定", true, "");
+            return new Verdict(Risk.MEDIUM, "AM", I18n.t("调用 am"), "", I18n.t("可能改动前台状态"), I18n.t("视参数而定"), true, "");
         }
         for (String m : MEDIUM_HEADS) {
             if (head.equals(m)) {
                 return new Verdict(Risk.MEDIUM, "ACTION_" + head.toUpperCase(Locale.ROOT),
-                        "执行 " + head, firstPath(seg), "会改变文件或系统状态", "视目标而定", true, "");
+                        I18n.t("执行 ") + head, firstPath(seg), I18n.t("会改变文件或系统状态"), I18n.t("视目标而定"), true, "");
             }
         }
         // 未知命令按中风险，不误杀但留痕
-        return new Verdict(Risk.MEDIUM, "UNKNOWN", "未分类命令：" + head, "", "可能产生副作用", "不可确定", true, "");
+        return new Verdict(Risk.MEDIUM, "UNKNOWN", I18n.t("未分类命令：") + head, "", I18n.t("可能产生副作用"), I18n.t("不可确定"), true, "");
     }
 
     // ---------------------------------------------------------------- 策略
@@ -315,13 +315,13 @@ public final class CommandGate {
 
     private static String denyText(Verdict v) {
         StringBuilder sb = new StringBuilder("IK 安全网关已拦截：");
-        sb.append(v.reason.isEmpty() ? "高风险命令" : v.reason);
-        if (!v.effect.isEmpty()) sb.append("\n影响：").append(v.effect);
-        if (!v.recover.isEmpty()) sb.append("\n恢复：").append(v.recover);
+        sb.append(v.reason.isEmpty() ? I18n.t("高风险命令") : v.reason);
+        if (!v.effect.isEmpty()) sb.append(I18n.t("\n影响：")).append(v.effect);
+        if (!v.recover.isEmpty()) sb.append(I18n.t("\n恢复：")).append(v.recover);
         if (v.risk == Risk.EXTREME) {
-            sb.append("\n如确实需要，到「安全中心 → 命令网关」可对这一类操作放行一次（仍会留审计）。");
+            sb.append(I18n.t("\n如确实需要，到「安全中心 → 命令网关」可对这一类操作放行一次（仍会留审计）。"));
         } else {
-            sb.append("\n如需执行，可关「严格模式」，或在安全中心对这一类操作放行一次。");
+            sb.append(I18n.t("\n如需执行，可关「严格模式」，或在安全中心对这一类操作放行一次。"));
         }
         return sb.toString();
     }
@@ -354,7 +354,7 @@ public final class CommandGate {
         if (v.risk == Risk.LOW) return; // 只读不记，避免把日志刷满
         append(ctx, new SimpleDateFormat("MM-dd HH:mm:ss", Locale.CHINA).format(new Date())
                 + " | " + v.risk + " | " + (channel == null ? "-" : channel)
-                + " | " + (ok ? "放行" : "拦截")
+                + " | " + (ok ? I18n.t("放行") : "拦截")
                 + " | " + clip(cmd, 110)
                 + (v.reason.isEmpty() ? "" : " | " + v.reason));
     }
@@ -453,7 +453,7 @@ public final class CommandGate {
     public static void auditTrusted(Context ctx, String cmd, String note) {
         if (ctx == null) return;
         append(ctx, new SimpleDateFormat("MM-dd HH:mm:ss", Locale.CHINA).format(new Date())
-                + " | TRUSTED | ui | 放行 | " + clip(cmd, 110)
+                + I18n.t(" | TRUSTED | ui | 放行 | ") + clip(cmd, 110)
                 + (note == null || note.isEmpty() ? "" : " | " + note));
     }
 
@@ -546,19 +546,19 @@ public final class CommandGate {
     /** 导出全部审计：带表头，方便直接贴给客服或自己存档。 */
     public static String exportText(Context ctx) {
         StringBuilder sb = new StringBuilder();
-        sb.append("IK 工具箱 · 命令网关审计\n");
-        sb.append("导出时间：").append(new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
+        sb.append(I18n.t("IK 工具箱 · 命令网关审计\n"));
+        sb.append(I18n.t("导出时间：")).append(new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
                 .format(new Date())).append('\n');
-        sb.append("保留窗口：最近 ").append(KEEP_DAYS).append(" 天 · 上限 ").append(MAX_LOG).append(" 条\n");
-        sb.append("严格模式：").append(strict(ctx) ? "开" : "关")
-                .append(" · 毁灭级：").append(allowExtreme(ctx) ? "允许" : "禁止").append('\n');
-        sb.append("计数：HIGH ").append(count(ctx, "HIGH"))
+        sb.append(I18n.t("保留窗口：最近 ")).append(KEEP_DAYS).append(I18n.t(" 天 · 上限 ")).append(MAX_LOG).append(" 条\n");
+        sb.append(I18n.t("严格模式：")).append(strict(ctx) ? "开" : "关")
+                .append(I18n.t(" · 毁灭级：")).append(allowExtreme(ctx) ? "允许" : "禁止").append('\n');
+        sb.append(I18n.t("计数：HIGH ")).append(count(ctx, "HIGH"))
                 .append(" · EXTREME ").append(count(ctx, "EXTREME"))
                 .append(" · MEDIUM ").append(count(ctx, "MEDIUM")).append('\n');
         sb.append("----\n");
         for (String s : recent(ctx, MAX_LOG)) sb.append(s).append('\n');
         if (count(ctx, "HIGH") + count(ctx, "EXTREME") + count(ctx, "MEDIUM") == 0) {
-            sb.append("（暂无记录）\n");
+            sb.append(I18n.t("（暂无记录）\n"));
         }
         return sb.toString();
     }

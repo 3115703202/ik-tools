@@ -57,7 +57,7 @@ class SimShell {
         files.put("/etc/shadow", "root:$6$demo$FAKEHASH................:19000:0:99999:7:::\n"
                 + "demo:$6$demo$FAKEHASH................:19000:0:99999:7:::\n");
         files.put("/etc/os-release", "NAME=\"Demo Linux\"\nVERSION=\"12 (simulated)\"\nID=demo\n");
-        files.put("/root/notes.txt", "演示笔记（假数据）\n- 目标为虚构主机，不对应任何真实地址\n- 所有输出由本地模板生成\n");
+        files.put("/root/notes.txt", I18n.t("演示笔记（假数据）\n- 目标为虚构主机，不对应任何真实地址\n- 所有输出由本地模板生成\n"));
         files.put("/root/.ssh/id_rsa", "-----BEGIN OPENSSH PRIVATE KEY-----\n"
                 + "REVNT19LRVkgRkFLRSBOT1QgUkVBTA==\n-----END OPENSSH PRIVATE KEY-----\n");
         files.put("/home/demo/.ssh/authorized_keys", "ssh-rsa AAAADEMOFAKEKEY demo@example\n");
@@ -140,11 +140,11 @@ class SimShell {
                 return "USER=root\nHOME=/root\nSHELL=/bin/bash\nHOSTNAME=" + host + "\nPWD=" + cwd
                         + "\nTERM=xterm-256color\n";
             case "which":
-                return a.isEmpty() ? "which: 缺少参数\n" : "/usr/bin/" + a.get(0) + "\n";
+                return a.isEmpty() ? I18n.t("which: 缺少参数\n") : "/usr/bin/" + a.get(0) + "\n";
             case "man":
-                return a.isEmpty() ? "你要看哪个命令？\n" : "（模拟环境）" + a.get(0) + " 的手册页未安装，试试 help\n";
+                return a.isEmpty() ? I18n.t("你要看哪个命令？\n") : I18n.t("（模拟环境）") + a.get(0) + I18n.t(" 的手册页未安装，试试 help\n");
             case "apt":
-                return "E: 演示环境为只读，无法安装软件包（模拟）\n";
+                return I18n.t("E: 演示环境为只读，无法安装软件包（模拟）\n");
 
             case "ls": case "ll": case "dir": {
                 boolean all = a.contains("-a") || a.contains("-la") || a.contains("-al");
@@ -182,7 +182,7 @@ class SimShell {
                 return "cd: " + target + ": No such file or directory\n";
             }
             case "cat": {
-                if (a.isEmpty()) return "cat: 缺少文件名\n";
+                if (a.isEmpty()) return I18n.t("cat: 缺少文件名\n");
                 StringBuilder sb = new StringBuilder();
                 for (String f : a) {
                     String path = resolve(f);
@@ -200,7 +200,7 @@ class SimShell {
                     else if (x.startsWith("-") && x.length() > 1) { try { n = Integer.parseInt(x.substring(1)); } catch (Exception ignored) {} }
                     else fs.add(x);
                 }
-                if (fs.isEmpty()) return c + ": 缺少文件名\n";
+                if (fs.isEmpty()) return c + I18n.t(": 缺少文件名\n");
                 String path = resolve(fs.get(0));
                 if (!files.containsKey(path)) return c + ": " + fs.get(0) + ": No such file or directory\n";
                 String[] lines = files.get(path).split("\n", -1);
@@ -211,7 +211,7 @@ class SimShell {
                 return sb.toString();
             }
             case "wc": {
-                if (a.isEmpty()) return "wc: 缺少文件名\n";
+                if (a.isEmpty()) return I18n.t("wc: 缺少文件名\n");
                 String path = resolve(a.get(a.size() - 1));
                 if (!files.containsKey(path)) return "wc: " + a.get(a.size() - 1) + ": No such file or directory\n";
                 String[] lines = files.get(path).split("\n", -1);
@@ -221,12 +221,12 @@ class SimShell {
             case "echo": {
                 if (a.contains(">")) {
                     int i = a.indexOf(">");
-                    if (i + 1 >= a.size()) return "bash: 语法错误：缺少重定向目标\n";
+                    if (i + 1 >= a.size()) return I18n.t("bash: 语法错误：缺少重定向目标\n");
                     String target = resolve(a.get(i + 1));
                     StringBuilder v = new StringBuilder();
                     for (int k = 0; k < i; k++) { if (k > 0) v.append(' '); v.append(a.get(k)); }
                     if (files.containsKey(target)) { files.put(target, v + "\n"); return ""; }
-                    return "bash: " + a.get(i + 1) + ": Permission denied（模拟只读目录）\n";
+                    return "bash: " + a.get(i + 1) + I18n.t(": Permission denied（模拟只读目录）\n");
                 }
                 StringBuilder sb = new StringBuilder();
                 for (String x : a) sb.append(x).append(' ');
@@ -257,7 +257,7 @@ class SimShell {
                                 + "127.0.0.0/8 dev lo scope host\n";
                     }
                     if (!sub.equals("a") && !sub.equals("addr") && !sub.equals("address") && !sub.equals("-a")) {
-                        return "用法: ip a | ip addr | ip r（模拟）\n";
+                        return I18n.t("用法: ip a | ip addr | ip r（模拟）\n");
                     }
                 }
                 return "eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500\n"
@@ -281,51 +281,51 @@ class SimShell {
                         + "PORT     STATE    SERVICE\n"
                         + "22/tcp   open     ssh\n80/tcp   open     http\n443/tcp  open     https\n"
                         + "3306/tcp filtered mysql\n8080/tcp open     http-proxy\n"
-                        + "Nmap done: 1 IP address (1 host up) scanned in 2.41 seconds（本地模拟，不发包）\n";
+                        + I18n.t("Nmap done: 1 IP address (1 host up) scanned in 2.41 seconds（本地模拟，不发包）\n");
             }
             case "ssh": {
                 String target = a.isEmpty() ? host : a.get(0);
                 return "ssh: connect to host " + target + " port 22: Connection timed out\n"
-                        + "（模拟：不会建立任何真实连接）\n";
+                        + I18n.t("（模拟：不会建立任何真实连接）\n");
             }
-            case "scp": return "scp: 连接超时（模拟，不会复制任何文件）\n";
+            case "scp": return I18n.t("scp: 连接超时（模拟，不会复制任何文件）\n");
             case "curl": case "wget": {
                 String url = null;
                 for (String x : a) if (x.startsWith("http")) url = x;
-                if (url == null) return "用法: " + c + " <url>（模拟，不会发起请求）\n";
-                return "（模拟）正在连接 " + url + " …\nHTTP/1.1 200 OK\nContent-Type: text/plain\nContent-Length: 24\n\nthis is demo data\n";
+                if (url == null) return I18n.t("用法: ") + c + I18n.t(" <url>（模拟，不会发起请求）\n");
+                return I18n.t("（模拟）正在连接 ") + url + " …\nHTTP/1.1 200 OK\nContent-Type: text/plain\nContent-Length: 24\n\nthis is demo data\n";
             }
             case "sudo":
-                if (a.isEmpty()) return "用法: sudo <命令>\n";
+                if (a.isEmpty()) return I18n.t("用法: sudo <命令>\n");
                 if (a.get(0).equals("su") || a.get(0).equals("-i")) {
-                    return "已获得 root（模拟身份，与手机真实权限无关）\n";
+                    return I18n.t("已获得 root（模拟身份，与手机真实权限无关）\n");
                 }
-                return "（模拟）以 root 身份执行 " + String.join(" ", a) + " … 完成\n";
-            case "su": return "Password: \n已切换到 root（模拟）\n";
-            case "passwd": return "passwd: 演示环境，密码不可修改（模拟）\n";
-            case "chmod": case "chown": return "（模拟）" + c + " 已应用到演示文件，实际未改动任何内容\n";
+                return I18n.t("（模拟）以 root 身份执行 ") + String.join(" ", a) + I18n.t(" … 完成\n");
+            case "su": return I18n.t("Password: \n已切换到 root（模拟）\n");
+            case "passwd": return I18n.t("passwd: 演示环境，密码不可修改（模拟）\n");
+            case "chmod": case "chown": return I18n.t("（模拟）") + c + I18n.t(" 已应用到演示文件，实际未改动任何内容\n");
             case "mkdir": {
-                if (a.isEmpty()) return "mkdir: 缺少目录名\n";
+                if (a.isEmpty()) return I18n.t("mkdir: 缺少目录名\n");
                 String d = resolve(a.get(a.size() - 1));
                 if (dirs.add(d)) return "";
                 return "mkdir: cannot create directory '" + a.get(a.size() - 1) + "': File exists\n";
             }
             case "touch": {
-                if (a.isEmpty()) return "touch: 缺少文件名\n";
+                if (a.isEmpty()) return I18n.t("touch: 缺少文件名\n");
                 String f = resolve(a.get(0));
                 if (dirs.contains(f)) return "touch: " + a.get(0) + ": Is a directory\n";
                 files.putIfAbsent(f, "");
                 return "";
             }
             case "rm": {
-                if (a.isEmpty()) return "rm: 缺少文件名\n";
+                if (a.isEmpty()) return I18n.t("rm: 缺少文件名\n");
                 boolean force = a.contains("-rf") || a.contains("-fr") || a.contains("-f");
                 String f = resolve(a.get(a.size() - 1));
                 if (files.remove(f) != null || dirs.remove(f)) return "";
                 return force ? "" : "rm: cannot remove '" + a.get(a.size() - 1) + "': No such file or directory\n";
             }
             case "cp": case "mv": {
-                if (a.size() < 2) return c + ": 缺少参数\n";
+                if (a.size() < 2) return c + I18n.t(": 缺少参数\n");
                 String from = resolve(a.get(0)), to = resolve(a.get(1));
                 if (!files.containsKey(from)) return c + ": " + a.get(0) + ": No such file or directory\n";
                 if (dirs.contains(to)) to = to + "/" + base(from);
@@ -343,7 +343,7 @@ class SimShell {
                 return sb.toString();
             }
             case "grep": {
-                if (a.size() < 2) return "用法: grep 关键词 文件\n";
+                if (a.size() < 2) return I18n.t("用法: grep 关键词 文件\n");
                 String kw = a.get(a.size() - 2), path = resolve(a.get(a.size() - 1));
                 if (!files.containsKey(path)) return "grep: " + a.get(a.size() - 1) + ": No such file or directory\n";
                 StringBuilder sb = new StringBuilder();
@@ -351,13 +351,13 @@ class SimShell {
                 return sb.toString();
             }
             case "base64": {
-                if (a.isEmpty()) return "base64: 缺少文件名\n";
+                if (a.isEmpty()) return I18n.t("base64: 缺少文件名\n");
                 String path = resolve(a.get(0));
                 if (!files.containsKey(path)) return "base64: " + a.get(0) + ": No such file or directory\n";
                 return android.util.Base64.encodeToString(files.get(path).getBytes(), android.util.Base64.NO_WRAP) + "\n";
             }
             case "sha256sum": {
-                if (a.isEmpty()) return "sha256sum: 缺少文件名\n";
+                if (a.isEmpty()) return I18n.t("sha256sum: 缺少文件名\n");
                 String path = resolve(a.get(0));
                 if (!files.containsKey(path)) return "sha256sum: " + a.get(0) + ": No such file or directory\n";
                 try {
@@ -366,7 +366,7 @@ class SimShell {
                     StringBuilder sb = new StringBuilder();
                     for (byte x : h) sb.append(String.format(Locale.US, "%02x", x));
                     return sb + "  " + a.get(0) + "\n";
-                } catch (Exception e) { return "sha256sum: 计算失败\n"; }
+                } catch (Exception e) { return I18n.t("sha256sum: 计算失败\n"); }
             }
             case "uname": {
                 if (a.isEmpty()) return "Linux\n";
@@ -413,19 +413,19 @@ class SimShell {
                         + "├─mmcblk0p2 179:2 0  12.0G  0 part /data\n"
                         + "└─mmcblk0p3 179:3 0   9.0G  0 part /storage\n"
                         + "zram0   252:0    0   2.0G  0 disk [SWAP]\n"
-                        + "（模拟块设备，不是手机真实分区）\n";
+                        + I18n.t("（模拟块设备，不是手机真实分区）\n");
             case "lsusb":
                 return "Bus 001 Device 001: ID 1d6b:0002 Demo USB 2.0 Hub\n"
                         + "Bus 001 Device 003: ID dead:beef Demo Keyboard\n"
                         + "Bus 002 Device 004: ID cafe:0001 Demo Storage\n"
-                        + "（模拟 USB 设备表）\n";
+                        + I18n.t("（模拟 USB 设备表）\n");
             case "lspci":
                 return "00:00.0 Host bridge: Demo SoC Bridge\n"
                         + "00:01.0 Network controller: Demo Wi-Fi 6\n"
                         + "00:02.0 Multimedia controller: Demo Audio\n"
-                        + "（模拟 PCI 设备表）\n";
+                        + I18n.t("（模拟 PCI 设备表）\n");
             case "stat": {
-                if (a.isEmpty()) return "stat: 缺少文件\n";
+                if (a.isEmpty()) return I18n.t("stat: 缺少文件\n");
                 String raw = a.get(a.size() - 1), path = resolve(raw);
                 if (files.containsKey(path)) {
                     String v = files.get(path);
@@ -441,7 +441,7 @@ class SimShell {
                 return "stat: cannot statx '" + raw + "': No such file or directory\n";
             }
             case "file": {
-                if (a.isEmpty()) return "file: 缺少文件\n";
+                if (a.isEmpty()) return I18n.t("file: 缺少文件\n");
                 String raw = a.get(a.size() - 1), path = resolve(raw);
                 if (dirs.contains(path)) return raw + ": directory\n";
                 if (!files.containsKey(path)) return raw + ": cannot open (No such file or directory)\n";
@@ -468,23 +468,23 @@ class SimShell {
                 if (!dirs.contains(path)) return "tree: " + raw + ": No such file or directory\n";
                 StringBuilder sb = new StringBuilder(path.equals("/") ? "/\n" : raw + "\n");
                 tree(path, "", sb, 0);
-                sb.append("\n2 directories, 6 files（模拟目录树）\n");
+                sb.append(I18n.t("\n2 directories, 6 files（模拟目录树）\n"));
                 return sb.toString();
             }
             case "readlink": {
-                if (a.isEmpty()) return "readlink: 缺少参数\n";
+                if (a.isEmpty()) return I18n.t("readlink: 缺少参数\n");
                 return resolve(a.get(a.size() - 1)) + "\n";
             }
             case "realpath": {
-                if (a.isEmpty()) return "realpath: 缺少参数\n";
+                if (a.isEmpty()) return I18n.t("realpath: 缺少参数\n");
                 return resolve(a.get(a.size() - 1)) + "\n";
             }
             case "basename": {
-                if (a.isEmpty()) return "basename: 缺少参数\n";
+                if (a.isEmpty()) return I18n.t("basename: 缺少参数\n");
                 return base(a.get(0)) + "\n";
             }
             case "dirname": {
-                if (a.isEmpty()) return "dirname: 缺少参数\n";
+                if (a.isEmpty()) return I18n.t("dirname: 缺少参数\n");
                 String p = resolve(a.get(0));
                 int i = p.lastIndexOf('/');
                 return i <= 0 ? "/\n" : p.substring(0, i) + "\n";
@@ -492,7 +492,7 @@ class SimShell {
             case "md5sum": return digestCmd("MD5", a);
             case "sha1sum": return digestCmd("SHA-1", a);
             case "cksum": {
-                if (a.isEmpty()) return "cksum: 缺少文件\n";
+                if (a.isEmpty()) return I18n.t("cksum: 缺少文件\n");
                 String path = resolve(a.get(0));
                 if (!files.containsKey(path)) return "cksum: " + a.get(0) + ": No such file or directory\n";
                 java.util.zip.CRC32 crc = new java.util.zip.CRC32();
@@ -501,13 +501,13 @@ class SimShell {
                 return crc.getValue() + " " + b.length + " " + a.get(0) + "\n";
             }
             case "xxd": {
-                if (a.isEmpty()) return "xxd: 缺少文件\n";
+                if (a.isEmpty()) return I18n.t("xxd: 缺少文件\n");
                 String path = resolve(a.get(0));
                 if (!files.containsKey(path)) return "xxd: " + a.get(0) + ": No such file or directory\n";
                 return hexDump(files.get(path).getBytes(), 4, true);
             }
             case "hexdump": {
-                if (a.isEmpty()) return "hexdump: 缺少文件\n";
+                if (a.isEmpty()) return I18n.t("hexdump: 缺少文件\n");
                 String path = resolve(a.get(0));
                 if (!files.containsKey(path)) return "hexdump: " + a.get(0) + ": No such file or directory\n";
                 return hexDump(files.get(path).getBytes(), 2, false);
@@ -520,7 +520,7 @@ class SimShell {
                 StringBuilder sb = new StringBuilder();
                 java.util.regex.Matcher m = java.util.regex.Pattern.compile("[ -~]{4,}").matcher(text);
                 while (m.find()) sb.append(m.group()).append('\n');
-                return sb.length() == 0 ? "（没有可打印字符串）\n" : sb.toString();
+                return sb.length() == 0 ? I18n.t("（没有可打印字符串）\n") : sb.toString();
             }
             case "sort": return textFilter(a, "sort");
             case "uniq": return textFilter(a, "uniq");
@@ -529,28 +529,28 @@ class SimShell {
             case "sed": return textFilter(a, "sed");
             case "awk": return textFilter(a, "awk");
             case "diff": {
-                if (a.size() < 2) return "diff: 缺少两个文件\n";
+                if (a.size() < 2) return I18n.t("diff: 缺少两个文件\n");
                 String p1 = resolve(a.get(0)), p2 = resolve(a.get(1));
-                if (!files.containsKey(p1) || !files.containsKey(p2)) return "diff: 文件不存在\n";
+                if (!files.containsKey(p1) || !files.containsKey(p2)) return I18n.t("diff: 文件不存在\n");
                 if (files.get(p1).equals(files.get(p2))) return "";
-                return "1c1\n< " + firstLine(files.get(p1)) + "\n---\n> " + firstLine(files.get(p2)) + "\n（模拟差异，仅比较内存假文件）\n";
+                return "1c1\n< " + firstLine(files.get(p1)) + "\n---\n> " + firstLine(files.get(p2)) + I18n.t("\n（模拟差异，仅比较内存假文件）\n");
             }
             case "tar": {
                 if (a.contains("-tf") || a.contains("-tzf") || a.contains("-t")) {
-                    return "notes.txt\n.bash_history\nopt/lab/targets.json\n（模拟归档清单）\n";
+                    return I18n.t("notes.txt\n.bash_history\nopt/lab/targets.json\n（模拟归档清单）\n");
                 }
                 files.put(resolve("demo-archive.tar.gz"), "SIMULATED TAR ARCHIVE\n");
-                return "已创建 demo-archive.tar.gz（模拟归档，不写真实存储）\n";
+                return I18n.t("已创建 demo-archive.tar.gz（模拟归档，不写真实存储）\n");
             }
             case "gzip": {
-                if (a.isEmpty()) return "gzip: 缺少文件\n";
+                if (a.isEmpty()) return I18n.t("gzip: 缺少文件\n");
                 String path = resolve(a.get(0));
                 if (!files.containsKey(path)) return "gzip: " + a.get(0) + ": No such file or directory\n";
                 files.put(path + ".gz", files.remove(path));
                 return "";
             }
             case "gunzip": {
-                if (a.isEmpty()) return "gunzip: 缺少文件\n";
+                if (a.isEmpty()) return I18n.t("gunzip: 缺少文件\n");
                 String path = resolve(a.get(0));
                 if (!files.containsKey(path) || !path.endsWith(".gz")) return "gunzip: " + a.get(0) + ": not in gzip format\n";
                 files.put(path.substring(0, path.length() - 3), files.remove(path));
@@ -558,11 +558,11 @@ class SimShell {
             }
             case "zip": {
                 files.put(resolve("demo-bundle.zip"), "SIMULATED ZIP ARCHIVE\n");
-                return "  adding: notes.txt (deflated 42%)\n  adding: targets.json (deflated 51%)\n（模拟压缩，不写真实存储）\n";
+                return I18n.t("  adding: notes.txt (deflated 42%)\n  adding: targets.json (deflated 51%)\n（模拟压缩，不写真实存储）\n");
             }
             case "unzip": {
-                if (a.contains("-l")) return "Archive:  demo-bundle.zip\n  notes.txt\n  targets.json\n2 files（模拟清单）\n";
-                return "Archive:  demo-bundle.zip\n  inflating: notes.txt\n  inflating: targets.json\n（模拟解压，只写内存假文件）\n";
+                if (a.contains("-l")) return I18n.t("Archive:  demo-bundle.zip\n  notes.txt\n  targets.json\n2 files（模拟清单）\n");
+                return I18n.t("Archive:  demo-bundle.zip\n  inflating: notes.txt\n  inflating: targets.json\n（模拟解压，只写内存假文件）\n");
             }
             case "route":
                 return "Kernel IP routing table\nDestination     Gateway         Genmask         Flags Metric Ref    Use Iface\n"
@@ -573,44 +573,44 @@ class SimShell {
                 return "Address          HWtype  HWaddress           Flags Mask            Iface\n"
                         + "10.0.0.1         ether   00:11:22:33:44:55   C     eth0\n"
                         + "10.0.0.5         ether   aa:bb:cc:dd:ee:ff   C     eth0\n"
-                        + "（模拟 ARP 邻居表）\n";
+                        + I18n.t("（模拟 ARP 邻居表）\n");
             case "traceroute": {
                 String target = lastNonOption(a, ip);
-                return "traceroute to " + target + " (模拟), 30 hops max\n"
+                return "traceroute to " + target + I18n.t(" (模拟), 30 hops max\n")
                         + " 1  10.0.0.1      1.204 ms  1.118 ms  1.003 ms\n"
                         + " 2  172.16.31.9   4.882 ms  4.771 ms  4.690 ms\n"
                         + " 3  192.168.44.2  9.331 ms  9.208 ms  9.117 ms\n"
                         + " 4  * * *\n"
                         + " 5  " + target + "  23.442 ms  23.301 ms  23.188 ms\n"
-                        + "（模拟路径，不发包）\n";
+                        + I18n.t("（模拟路径，不发包）\n");
             }
             case "dig": {
                 String d = lastNonOption(a, "demo.local");
                 return "; <<>> DiG 9.18 (simulated) <<>> " + d + "\n"
                         + ";; ANSWER SECTION:\n" + d + ".\t300\tIN\tA\t" + ip + "\n"
-                        + ";; Query time: 2 msec（模拟 DNS，不联网）\n";
+                        + I18n.t(";; Query time: 2 msec（模拟 DNS，不联网）\n");
             }
             case "nslookup": {
                 String d = lastNonOption(a, "demo.local");
                 return "Server:         10.0.0.1\nAddress:        10.0.0.1\n\n"
-                        + "Name:           " + d + "\nAddress:        " + ip + "\n（模拟解析）\n";
+                        + "Name:           " + d + "\nAddress:        " + ip + I18n.t("\n（模拟解析）\n");
             }
             case "host": {
                 String d = lastNonOption(a, "demo.local");
-                return d + " has address " + ip + "\n" + d + " has address 10.0.0.5\n（模拟解析）\n";
+                return d + " has address " + ip + "\n" + d + I18n.t(" has address 10.0.0.5\n（模拟解析）\n");
             }
             case "whois": {
                 String d = lastNonOption(a, "demo.local");
                 return "Domain Name: " + d + "\nRegistrar: DEMO REGISTRY (simulated)\n"
                         + "Creation Date: 2024-01-01\nStatus: reserved-demo\n"
-                        + "（全部为虚构 whois 数据）\n";
+                        + I18n.t("（全部为虚构 whois 数据）\n");
             }
             case "nc": {
                 String t = lastNonOption(a, "127.0.0.1");
-                return "Ncat: 正在连接 " + t + " …\n"
-                        + "Ncat: Connected to " + t + ":8080（模拟 socket）\n"
+                return I18n.t("Ncat: 正在连接 ") + t + " …\n"
+                        + "Ncat: Connected to " + t + I18n.t(":8080（模拟 socket）\n")
                         + "banner: DEMO-SERVICE/1.0\n"
-                        + "Ncat: 模拟连接已关闭，未发起任何真实网络请求\n";
+                        + I18n.t("Ncat: 模拟连接已关闭，未发起任何真实网络请求\n");
             }
             case "iptables":
                 if (a.contains("-L") || a.contains("--list")) {
@@ -618,9 +618,9 @@ class SimShell {
                             + "target     prot opt source               destination\n"
                             + "ACCEPT     tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:22\n"
                             + "DROP       tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:3306\n"
-                            + "（模拟规则表，不改真实防火墙）\n";
+                            + I18n.t("（模拟规则表，不改真实防火墙）\n");
                 }
-                return "（模拟）iptables 规则已加入演示链，真实防火墙未改动\n";
+                return I18n.t("（模拟）iptables 规则已加入演示链，真实防火墙未改动\n");
             case "ufw":
                 if (a.contains("status")) {
                     return "Status: active\n\n"
@@ -628,14 +628,14 @@ class SimShell {
                             + "22/tcp                     ALLOW       Anywhere\n"
                             + "80,443/tcp                 ALLOW       Anywhere\n"
                             + "3306/tcp                   DENY        Anywhere\n"
-                            + "（模拟防火墙状态）\n";
+                            + I18n.t("（模拟防火墙状态）\n");
                 }
-                return "（模拟）ufw 操作已记录，真实防火墙未改动\n";
+                return I18n.t("（模拟）ufw 操作已记录，真实防火墙未改动\n");
             case "w":
                 return " 03:41:07 up 37 min, 1 user, load average: 0.08, 0.12, 0.09\n"
                         + "USER     TTY      FROM             LOGIN@   IDLE   JCPU   PCPU WHAT\n"
                         + "demo     pts/0    10.0.0.5         03:14    0.00s  0.12s  0.03s -bash\n"
-                        + "（模拟会话表）\n";
+                        + I18n.t("（模拟会话表）\n");
             case "who":
                 return "demo     pts/0    2026-01-01 03:14 (10.0.0.5)\n";
             case "users": return "root demo\n";
@@ -643,7 +643,7 @@ class SimShell {
                 return "demo     pts/0    10.0.0.5         Thu Jan  1 03:14   still logged in\n"
                         + "reboot   system boot 5.10.0-demo      Thu Jan  1 03:10   still running\n"
                         + "demo     pts/1    10.0.0.5         Wed Dec 31 22:40 - 23:02  (00:22)\n"
-                        + "（模拟登录历史）\n";
+                        + I18n.t("（模拟登录历史）\n");
             case "lastlog":
                 return "Username         Port     From             Latest\n"
                         + "root                                       **Never logged in**\n"
@@ -660,22 +660,22 @@ class SimShell {
                         + "  412 root      20   0   61208  24120   0.1   0.3 sshd\n"
                         + "  905 demo      20   0   18320  15600   0.0   0.2 bash\n"
                         + " 1201 root      20   0    9800   6200   0.0   0.1 lab-health\n"
-                        + "（模拟进程表）\n";
+                        + I18n.t("（模拟进程表）\n");
             case "kill": case "pkill": {
                 String t = a.isEmpty() ? "0" : lastNonOption(a, "0");
-                return "（模拟）已向 " + (c.equals("kill") ? "PID " : "进程名 ") + t
-                        + " 发送 SIGTERM；不会终止任何真实进程\n";
+                return I18n.t("（模拟）已向 ") + (c.equals("kill") ? "PID " : I18n.t("进程名 ")) + t
+                        + I18n.t(" 发送 SIGTERM；不会终止任何真实进程\n");
             }
             case "systemctl":
                 if (a.contains("status")) {
                     return "● demo-lab.service - Demo Lab\n"
                             + "     Loaded: loaded (/etc/systemd/system/demo-lab.service)\n"
                             + "     Active: active (running) since Thu 2026-01-01 03:10:01 UTC\n"
-                            + "（模拟服务状态，不影响手机）\n";
+                            + I18n.t("（模拟服务状态，不影响手机）\n");
                 }
-                return "（模拟）systemctl " + String.join(" ", a) + " → 操作完成，真实系统未改动\n";
+                return I18n.t("（模拟）systemctl ") + String.join(" ", a) + I18n.t(" → 操作完成，真实系统未改动\n");
             case "service":
-                return "● demo-lab.service - Demo Lab\n   Active: active (running)（模拟）\n";
+                return I18n.t("● demo-lab.service - Demo Lab\n   Active: active (running)（模拟）\n");
             case "journalctl": {
                 int n = 6;
                 for (int i = 0; i < a.size(); i++) if (a.get(i).equals("-n") && i + 1 < a.size()) {
@@ -700,57 +700,57 @@ class SimShell {
                         + "[    3.912004] demo_lab: initialized fictional target table\n"
                         + "[    6.220119] demo_lab: no real network interfaces touched\n";
             case "crontab":
-                if (a.contains("-l")) return "*/5 * * * * /opt/lab/healthcheck.sh\n0 3 * * * /opt/lab/rotate-logs.sh\n（模拟 crontab）\n";
-                return "（模拟）crontab 已更新到内存演示表，真实定时任务未改动\n";
+                if (a.contains("-l")) return I18n.t("*/5 * * * * /opt/lab/healthcheck.sh\n0 3 * * * /opt/lab/rotate-logs.sh\n（模拟 crontab）\n");
+                return I18n.t("（模拟）crontab 已更新到内存演示表，真实定时任务未改动\n");
             case "openssl":
                 if (a.contains("version")) return "OpenSSL 3.0.11 19 Sep 2023 (simulated)\n";
-                if (a.contains("rand")) return "a1b2c3d4e5f60718293a4b5c6d7e8f90（模拟随机值）\n";
-                if (a.contains("x509")) return "Certificate:\n    Subject: CN=demo.local\n    Issuer: CN=Demo CA\n    Not Before: Jan  1 00:00:00 2026 GMT\n    Not After : Jan  1 00:00:00 2027 GMT\n（模拟证书）\n";
-                return "（模拟）openssl 操作完成，未生成真实密钥\n";
+                if (a.contains("rand")) return I18n.t("a1b2c3d4e5f60718293a4b5c6d7e8f90（模拟随机值）\n");
+                if (a.contains("x509")) return I18n.t("Certificate:\n    Subject: CN=demo.local\n    Issuer: CN=Demo CA\n    Not Before: Jan  1 00:00:00 2026 GMT\n    Not After : Jan  1 00:00:00 2027 GMT\n（模拟证书）\n");
+                return I18n.t("（模拟）openssl 操作完成，未生成真实密钥\n");
             case "gpg":
-                if (a.contains("--list-keys")) return "pub   rsa3072 2026-01-01 [SC] DEMO1234FAKE5678\nuid           [ultimate] Demo Operator <demo@example>\nsub   rsa3072 2026-01-01 [E]\n（模拟密钥环）\n";
-                return "（模拟）gpg 操作完成，未接触真实密钥\n";
+                if (a.contains("--list-keys")) return I18n.t("pub   rsa3072 2026-01-01 [SC] DEMO1234FAKE5678\nuid           [ultimate] Demo Operator <demo@example>\nsub   rsa3072 2026-01-01 [E]\n（模拟密钥环）\n");
+                return I18n.t("（模拟）gpg 操作完成，未接触真实密钥\n");
             case "hashcat":
                 return "hashcat (v6.2.6 simulated)\n"
                         + "Dictionary: /opt/lab/demo-wordlist.txt (fictional)\n"
                         + "Status...........: Cracked\n"
                         + "Recovered........: 2/2 (100.00%)\n"
                         + "Time.Started.....: Thu Jan  1 03:40:02 2026\n"
-                        + "（模拟破解结果，哈希和字典均为假数据）\n";
+                        + I18n.t("（模拟破解结果，哈希和字典均为假数据）\n");
             case "john":
                 return "Loaded 2 password hashes (simulated)\n"
                         + "demo:demo123          (demo)\n"
                         + "root:root123          (root)\n"
-                        + "Session completed（纯假数据，不读取真实密码）\n";
+                        + I18n.t("Session completed（纯假数据，不读取真实密码）\n");
             case "hydra":
                 return "Hydra v9.5 (simulated)\n"
                         + "[DATA] 3 login tries, 3 valid-looking demo accounts\n"
                         + "[22][ssh] host: demo.local   login: demo   password: demo123\n"
-                        + "（模拟：不会向任何真实主机发起登录尝试）\n";
+                        + I18n.t("（模拟：不会向任何真实主机发起登录尝试）\n");
             case "sqlmap":
                 return "sqlmap 1.8 (simulated)\n"
                         + "Target: http://demo.local/item?id=1 (fictional)\n"
                         + "Parameter: id (GET)\n"
                         + "Type: boolean-based blind\n"
-                        + "Payload: id=1 AND 1=1（演示占位，不执行注入）\n"
-                        + "（模拟报告，未发送任何请求）\n";
+                        + I18n.t("Payload: id=1 AND 1=1（演示占位，不执行注入）\n")
+                        + I18n.t("（模拟报告，未发送任何请求）\n");
             case "nikto":
                 return "- Nikto v2.5.0 (simulated)\n"
                         + "+ Target: demo.local:80\n"
                         + "+ Server: nginx/1.24.0\n"
-                        + "+ /admin/: Admin login page found（假结果）\n"
-                        + "+ 3 items reported（模拟扫描，不发包）\n";
+                        + I18n.t("+ /admin/: Admin login page found（假结果）\n")
+                        + I18n.t("+ 3 items reported（模拟扫描，不发包）\n");
             case "msfconsole":
                 return "       =[ metasploit v6.4-demo ]\n"
                         + "+ -- --=[ 0 exploits - 0 auxiliary - 0 post ]\n"
                         + "+ -- --=[ 0 payloads - 0 encoders - 0 nops ]\n"
-                        + "msf6 > （演示提示符，不加载任何真实模块）\n";
+                        + I18n.t("msf6 > （演示提示符，不加载任何真实模块）\n");
             case "searchsploit":
                 return "Exploit Title                         |  Path\n"
                         + "Demo CMS 1.0 - Auth Bypass (fictional) | demo/php/webapps/0001.py\n"
                         + "Demo SSH 2.1 - Weak Banner (fake)     | demo/remote/0002.py\n"
-                        + "（模拟漏洞库，条目为虚构占位）\n";
-            case "getcap": return "（模拟）没有发现 capability 条目\n";
+                        + I18n.t("（模拟漏洞库，条目为虚构占位）\n");
+            case "getcap": return I18n.t("（模拟）没有发现 capability 条目\n");
             case "findmnt":
                 return "TARGET   SOURCE    FSTYPE  OPTIONS\n"
                         + "/        /dev/root ext4    rw,relatime\n"
@@ -760,20 +760,20 @@ class SimShell {
                 return "/dev/root on / type ext4 (rw,relatime)\n"
                         + "tmpfs on /tmp type tmpfs (rw,nosuid,size=950M)\n"
                         + "/dev/sdb1 on /data type f2fs (rw,nosuid)\n"
-                        + "（模拟挂载表）\n";
+                        + I18n.t("（模拟挂载表）\n");
             case "chattr": case "lsattr":
-                return "（模拟）" + c + "：演示文件属性未改动\n";
+                return I18n.t("（模拟）") + c + I18n.t("：演示文件属性未改动\n");
             case "ssh-keygen":
                 return "Generating public/private demo key pair.\n"
-                        + "Your identification has been saved in /root/.ssh/id_demo（模拟）\n"
-                        + "Your public key has been saved in /root/.ssh/id_demo.pub（模拟）\n";
+                        + I18n.t("Your identification has been saved in /root/.ssh/id_demo（模拟）\n")
+                        + I18n.t("Your public key has been saved in /root/.ssh/id_demo.pub（模拟）\n");
             default:
                 return null;
         }
     }
 
     private String digestCmd(String alg, List<String> a) {
-        if (a.isEmpty()) return alg.toLowerCase(Locale.US) + ": 缺少文件\n";
+        if (a.isEmpty()) return alg.toLowerCase(Locale.US) + I18n.t(": 缺少文件\n");
         String path = resolve(a.get(a.size() - 1));
         if (!files.containsKey(path)) return alg.toLowerCase(Locale.US) + ": " + a.get(a.size() - 1) + ": No such file or directory\n";
         try {
@@ -782,11 +782,11 @@ class SimShell {
             StringBuilder sb = new StringBuilder();
             for (byte x : h) sb.append(String.format(Locale.US, "%02x", x));
             return sb + "  " + a.get(a.size() - 1) + "\n";
-        } catch (Exception e) { return alg.toLowerCase(Locale.US) + ": 计算失败\n"; }
+        } catch (Exception e) { return alg.toLowerCase(Locale.US) + I18n.t(": 计算失败\n"); }
     }
 
     private String textFilter(List<String> a, String mode) {
-        if (a.isEmpty()) return mode + ": 缺少参数\n";
+        if (a.isEmpty()) return mode + I18n.t(": 缺少参数\n");
         String raw = a.get(a.size() - 1), path = resolve(raw);
         if (!files.containsKey(path)) return mode + ": " + raw + ": No such file or directory\n";
         String[] lines = files.get(path).split("\\n", -1);
