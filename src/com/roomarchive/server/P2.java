@@ -119,7 +119,7 @@ public final class P2 {
                 // 选中态（桌面分类、底部 tab、筛选 chip）要能被读出来
                 if (Build.VERSION.SDK_INT >= 30) {
                     try {
-                        if (v.isSelected() || v.isActivated()) v.setStateDescription("已选中");
+                        if (v.isSelected() || v.isActivated()) v.setStateDescription(I18n.t("已选中"));
                         else if (v.isSelected() == false && v.getStateDescription() != null) v.setStateDescription(null);
                     } catch (Throwable ignored) {}
                 }
@@ -177,7 +177,7 @@ public final class P2 {
 
     public static void shareText(Activity a, String title, String text) {
         if (a == null || text == null || text.trim().isEmpty()) {
-            toast(a, "暂无可分享内容");
+            toast(a, I18n.t("暂无可分享内容"));
             return;
         }
         try {
@@ -185,33 +185,33 @@ public final class P2 {
             i.setType("text/plain");
             i.putExtra(Intent.EXTRA_SUBJECT, title == null ? "IK工具箱" : title);
             i.putExtra(Intent.EXTRA_TEXT, text);
-            a.startActivity(Intent.createChooser(i, title == null ? "分享" : title));
+            a.startActivity(Intent.createChooser(i, title == null ? I18n.t("分享") : title));
             DiagLog.mark("P2", "share-text", text.length() + " chars");
         } catch (Throwable t) {
-            toast(a, "没有可用的分享应用");
+            toast(a, I18n.t("没有可用的分享应用"));
             DiagLog.e("P2", "share-text", t);
         }
     }
 
     public static void shareFile(Activity a, File f, String mime, String title) {
         if (a == null || f == null || !f.isFile()) {
-            toast(a, "文件不存在，无法分享");
+            toast(a, I18n.t("文件不存在，无法分享"));
             return;
         }
         try {
             Uri uri = IkFileProvider.uriFor(a, f);
             if (uri == null) {
-                toast(a, "文件准备失败，请重试");
+                toast(a, I18n.t("文件准备失败，请重试"));
                 return;
             }
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType(mime == null ? "application/octet-stream" : mime);
             i.putExtra(Intent.EXTRA_STREAM, uri);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            a.startActivity(Intent.createChooser(i, title == null ? "分享文件" : title));
+            a.startActivity(Intent.createChooser(i, title == null ? I18n.t("分享文件") : title));
             DiagLog.mark("P2", "share-file", f.getName());
         } catch (Throwable t) {
-            toast(a, "分享失败，请重试");
+            toast(a, I18n.t("分享失败，请重试"));
             DiagLog.e("P2", "share-file", t);
         }
     }
@@ -221,9 +221,9 @@ public final class P2 {
         try {
             ClipboardManager cm = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(label, text));
-            toast(a, "已复制");
+            toast(a, I18n.t("已复制"));
         } catch (Throwable t) {
-            toast(a, "复制失败");
+            toast(a, I18n.t("复制失败"));
         }
     }
 
@@ -241,8 +241,8 @@ public final class P2 {
             AlertDialog.Builder b = new AlertDialog.Builder(a)
                     .setTitle(title)
                     .setMessage(message)
-                    .setNegativeButton("知道了", null);
-            if (retry != null) b.setPositiveButton("重试", (d, w) -> retry.run());
+                    .setNegativeButton(I18n.t("知道了"), null);
+            if (retry != null) b.setPositiveButton(I18n.t("重试"), (d, w) -> retry.run());
             b.show();
         } catch (Throwable t) {
             toast(a, message);
@@ -257,8 +257,8 @@ public final class P2 {
             new AlertDialog.Builder(a)
                     .setTitle(title)
                     .setMessage(message)
-                    .setNegativeButton("暂不", null)
-                    .setPositiveButton(positive == null ? "去设置" : positive,
+                    .setNegativeButton(I18n.t("暂不"), null)
+                    .setPositiveButton(positive == null ? I18n.t("去设置") : positive,
                             (d, w) -> {
                                 if (go != null) go.run();
                             })

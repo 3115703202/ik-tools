@@ -62,7 +62,7 @@ public final class DouyinParser {
 
         public String displayTitle() {
             if (title != null && title.trim().length() > 0) return title.trim();
-            return isNote() ? "抖音图文" : "抖音视频";
+            return isNote() ? I18n.t("抖音图文") : I18n.t("抖音视频");
         }
 
         public String safeBaseName() {
@@ -70,7 +70,7 @@ public final class DouyinParser {
             t = t.replaceAll("[\\\\/:*?\"<>|\\r\\n\\t]", "_");
             t = t.replaceAll("\\s+", " ").trim();
             if (t.length() > 46) t = t.substring(0, 46);
-            if (t.length() == 0) t = isNote() ? "抖音图文" : "抖音视频";
+            if (t.length() == 0) t = isNote() ? I18n.t("抖音图文") : I18n.t("抖音视频");
             return t + "_" + id;
         }
     }
@@ -78,10 +78,10 @@ public final class DouyinParser {
     /** 从分享文案里抠出链接并完成解析。 */
     public static Result parse(String shareText) throws Exception {
         String url = extractUrl(shareText);
-        if (url == null || url.length() == 0) throw new Exception("没有识别到链接");
+        if (url == null || url.length() == 0) throw new Exception(I18n.t("没有识别到链接"));
         String host = hostOf(url);
         if (host == null || (!host.contains("douyin.com") && !host.contains("iesdouyin.com"))) {
-            throw new Exception("这不是抖音链接");
+            throw new Exception(I18n.t("这不是抖音链接"));
         }
 
         // v.douyin.com 短链先展开；部分分享文案里的链接也带跳转参数。
@@ -112,7 +112,7 @@ public final class DouyinParser {
             Matcher ma = ANY_ID_RE.matcher(expanded);
             if (ma.find()) id = ma.group(1);
         }
-        if (id == null) throw new Exception("无法从链接中提取作品 ID");
+        if (id == null) throw new Exception(I18n.t("无法从链接中提取作品 ID"));
 
         String pageUrl;
         if ("note".equals(type)) {
@@ -129,24 +129,24 @@ public final class DouyinParser {
             if (hasWorkData(second.body)) html = second.body;
         }
         if (!hasWorkData(html)) {
-            throw new Exception("抖音没有返回作品数据，链接可能失效或需要登录");
+            throw new Exception(I18n.t("抖音没有返回作品数据，链接可能失效或需要登录"));
         }
 
         Result r = parseHtml(html, pageUrl, id, type);
-        if (r == null) throw new Exception("页面数据解析失败");
+        if (r == null) throw new Exception(I18n.t("页面数据解析失败"));
         return r;
     }
 
     /** 单元测试 / 复用入口：只解析已经拿到的 HTML。 */
     public static Result parseHtml(String html, String pageUrl, String id, String type) throws Exception {
         String router = extractRouterData(html);
-        if (router == null || router.length() == 0) throw new Exception("无法解析页面数据");
+        if (router == null || router.length() == 0) throw new Exception(I18n.t("无法解析页面数据"));
         return parseRouterData(router, pageUrl, id, type);
     }
 
     /** 直接解析 _ROUTER_DATA / RENDER_DATA / 详情接口 JSON。 */
     public static Result parseRouterData(String router, String pageUrl, String id, String type) throws Exception {
-        if (router == null || router.trim().length() == 0) throw new Exception("没有作品数据");
+        if (router == null || router.trim().length() == 0) throw new Exception(I18n.t("没有作品数据"));
         // 详情接口外层是 aweme_detail，分享页则是作品对象本身。
         String detail = objectValue(router, "\"aweme_detail\"");
         if (detail.length() > 0) router = detail;
@@ -164,7 +164,7 @@ public final class DouyinParser {
         String cover = extractCover(router);
         if ((cover == null || cover.length() == 0) && !images.isEmpty()) cover = images.get(0);
         if ((video == null || video.length() == 0) && images.isEmpty()) {
-            throw new Exception("页面里没有找到视频或图片，链接可能失效或需要登录");
+            throw new Exception(I18n.t("页面里没有找到视频或图片，链接可能失效或需要登录"));
         }
 
         String kind = type;
@@ -319,7 +319,7 @@ public final class DouyinParser {
                 if (c != null) try { c.disconnect(); } catch (Throwable ignored) {}
             }
         }
-        throw new IOException("跳转次数过多");
+        throw new IOException(I18n.t("跳转次数过多"));
     }
 
     private static String mergeCookie(String jar, String name, String pair) {

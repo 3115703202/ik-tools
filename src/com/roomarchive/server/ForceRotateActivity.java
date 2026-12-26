@@ -96,7 +96,7 @@ public class ForceRotateActivity extends BaseActivity {
         LockIcon lock = new LockIcon(this);
         cardHead.addView(lock, new LinearLayout.LayoutParams(dp(24), dp(24)));
         TextView h = new TextView(this);
-        h.setText("强制方向");
+        h.setText(I18n.t("强制方向"));
         h.setTextSize(21);
         h.setTypeface(Typeface.DEFAULT_BOLD);
         h.setTextColor(Tools.textColor(this));
@@ -105,7 +105,7 @@ public class ForceRotateActivity extends BaseActivity {
         cardHead.addView(h, hl);
         card.addView(cardHead);
         TextView desc = new TextView(this);
-        desc.setText("选一个方向，桌面、设置和所有 App 都会跟着转；退出本应用也有效。");
+        desc.setText(I18n.t("选一个方向，桌面、设置和所有 App 都会跟着转；退出本应用也有效。"));
         desc.setTextSize(13);
         desc.setTextColor(Tools.subTextColor(this));
         desc.setLineSpacing(dp(2), 1f);
@@ -150,7 +150,7 @@ public class ForceRotateActivity extends BaseActivity {
         card.addView(divider, dl);
 
         TextView release = new TextView(this);
-        release.setText("解除强制");
+        release.setText(I18n.t("解除强制"));
         release.setTextSize(15);
         release.setGravity(Gravity.CENTER);
         release.setTextColor(Tools.subTextColor(this));
@@ -158,7 +158,7 @@ public class ForceRotateActivity extends BaseActivity {
         release.setOnClickListener(v -> autoRotate());
         card.addView(release, new LinearLayout.LayoutParams(-1, dp(46)));
         TextView relTip = new TextView(this);
-        relTip.setText("取消方向锁定，恢复系统自然旋转。");
+        relTip.setText(I18n.t("取消方向锁定，恢复系统自然旋转。"));
         relTip.setTextSize(12);
         relTip.setTextColor(Tools.subTextColor(this));
         relTip.setGravity(Gravity.CENTER);
@@ -182,11 +182,11 @@ public class ForceRotateActivity extends BaseActivity {
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         TextView bt = new TextView(this);
-        bt.setText("悬浮球");
+        bt.setText(I18n.t("悬浮球"));
         bt.setTextSize(17); bt.setTextColor(Tools.textColor(this)); bt.setTypeface(Typeface.DEFAULT_BOLD);
         texts.addView(bt);
         TextView bs = new TextView(this);
-        bs.setText("常驻一个悬浮球，任何界面点一下就能换方向。");
+        bs.setText(I18n.t("常驻一个悬浮球，任何界面点一下就能换方向。"));
         bs.setTextSize(12); bs.setTextColor(Tools.subTextColor(this));
         bs.setPadding(0, dp(4), 0, 0);
         texts.addView(bs);
@@ -208,12 +208,12 @@ public class ForceRotateActivity extends BaseActivity {
         gear.setTextSize(18);
         dh.addView(gear);
         TextView dt = new TextView(this);
-        dt.setText("诊断信息");
+        dt.setText(I18n.t("诊断信息"));
         dt.setTextSize(19); dt.setTypeface(Typeface.DEFAULT_BOLD); dt.setTextColor(Tools.textColor(this));
         LinearLayout.LayoutParams dtl = new LinearLayout.LayoutParams(0, -2, 1); dtl.leftMargin = dp(8);
         dh.addView(dt, dtl);
         TextView collapse = new TextView(this);
-        collapse.setText("收起 ⌃");
+        collapse.setText(I18n.t("收起 ⌃"));
         collapse.setTextSize(12); collapse.setTextColor(Tools.subTextColor(this));
         dh.addView(collapse);
         TextView refresh2 = circleText("↻", 38);
@@ -241,15 +241,15 @@ public class ForceRotateActivity extends BaseActivity {
         logHead.setGravity(Gravity.CENTER_VERTICAL);
         logHead.setPadding(0, dp(16), 0, dp(6));
         TextView lt = new TextView(this);
-        lt.setText("日志");
+        lt.setText(I18n.t("日志"));
         lt.setTextSize(17); lt.setTypeface(Typeface.DEFAULT_BOLD); lt.setTextColor(Tools.textColor(this));
         logHead.addView(lt, new LinearLayout.LayoutParams(0, -2, 1));
         TextView copy = new TextView(this);
-        copy.setText("复制"); copy.setTextSize(12); copy.setTextColor(0xFF1688D8); copy.setPadding(dp(10), dp(4), dp(10), dp(4));
+        copy.setText(I18n.t("复制")); copy.setTextSize(12); copy.setTextColor(0xFF1688D8); copy.setPadding(dp(10), dp(4), dp(10), dp(4));
         copy.setOnClickListener(v -> copyLog());
         logHead.addView(copy);
         TextView clear = new TextView(this);
-        clear.setText("清空"); clear.setTextSize(12); clear.setTextColor(0xFF1688D8); clear.setPadding(dp(10), dp(4), dp(10), dp(4));
+        clear.setText(I18n.t("清空")); clear.setTextSize(12); clear.setTextColor(0xFF1688D8); clear.setPadding(dp(10), dp(4), dp(10), dp(4));
         clear.setOnClickListener(v -> { logs.clear(); logView.setText(""); });
         logHead.addView(clear);
         diag.addView(logHead);
@@ -387,7 +387,7 @@ public class ForceRotateActivity extends BaseActivity {
     }
 
     private void refreshState() {
-        nowText.setText("当前屏幕：" + (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? I18n.t("横屏") : I18n.t("竖屏"))
+        nowText.setText(I18n.t("当前屏幕：") + (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? I18n.t("横屏") : I18n.t("竖屏"))
                 + " · " + (currentSurface() * 90 % 360) + "°");
         int s = currentSurface();
         int auto = 1;

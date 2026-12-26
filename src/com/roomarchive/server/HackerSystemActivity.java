@@ -166,7 +166,7 @@ public class HackerSystemActivity extends BaseActivity {
         column.setOrientation(LinearLayout.VERTICAL);
 
         bannerView = new TextView(this);
-        bannerView.setText("● 纯本地模拟 · 不联网 · 不接触真实设备");
+        bannerView.setText(I18n.t("● 纯本地模拟 · 不联网 · 不接触真实设备"));
         bannerView.setTextSize(10);
         bannerView.setTextColor(fg());
         bannerView.setGravity(Gravity.CENTER);
@@ -185,7 +185,7 @@ public class HackerSystemActivity extends BaseActivity {
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
 
         TextView themeBtn = new TextView(this);
-        themeBtn.setText("主题");
+        themeBtn.setText(I18n.t("主题"));
         themeBtn.setTextSize(11);
         themeBtn.setTextColor(fg());
         themeBtn.setPadding(dp(10), dp(4), dp(10), dp(4));
@@ -228,7 +228,7 @@ public class HackerSystemActivity extends BaseActivity {
         hintView.setAlpha(0.7f);
         hintView.setTypeface(Typeface.MONOSPACE);
         hintView.setPadding(dp(12), 0, dp(12), dp(2));
-        hintView.setText("help 命令 · ↑↓ 历史 · Tab 补全 · 长按复制");
+        hintView.setText(I18n.t("help 命令 · ↑↓ 历史 · Tab 补全 · 长按复制"));
         column.addView(hintView);
 
         LinearLayout inputRow = new LinearLayout(this);
@@ -245,7 +245,7 @@ public class HackerSystemActivity extends BaseActivity {
         cmdInput.setTextColor(fg());
         cmdInput.setTextSize(12);
         cmdInput.setTypeface(Typeface.MONOSPACE);
-        cmdInput.setHint("输入命令，help 查看全部");
+        cmdInput.setHint(I18n.t("输入命令，help 查看全部"));
         cmdInput.setHintTextColor(withAlpha(fg(), 0x66));
         cmdInput.setBackgroundColor(Color.TRANSPARENT);
         cmdInput.setSingleLine(true);
@@ -271,7 +271,7 @@ public class HackerSystemActivity extends BaseActivity {
         });
         inputRow.addView(cmdInput, new LinearLayout.LayoutParams(0, dp(40), 1f));
         TextView typeBtn = new TextView(this);
-        typeBtn.setText("输入");
+        typeBtn.setText(I18n.t("输入"));
         typeBtn.setTextSize(12);
         typeBtn.setTextColor(fg());
         typeBtn.setGravity(Gravity.CENTER);
@@ -280,7 +280,7 @@ public class HackerSystemActivity extends BaseActivity {
         typeBtn.setOnClickListener(v -> showCmdDialog());
         inputRow.addView(typeBtn);
         TextView enter = new TextView(this);
-        enter.setText("执行");
+        enter.setText(I18n.t("执行"));
         enter.setTextSize(12);
         enter.setTextColor(bg());
         enter.setGravity(Gravity.CENTER);
@@ -307,7 +307,7 @@ public class HackerSystemActivity extends BaseActivity {
             sidePanel.setOrientation(LinearLayout.VERTICAL);
             sidePanel.setPadding(dp(8), dp(8), dp(8), dp(8));
             TextView sh = new TextView(this);
-            sh.setText("命令面板");
+            sh.setText(I18n.t("命令面板"));
             sh.setTextSize(11);
             sh.setTextColor(fg());
             sh.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -428,7 +428,7 @@ public class HackerSystemActivity extends BaseActivity {
 
     private void chapterHint() {
         int ch = curCh();
-        chapterView.setText("剧情 " + (ch + 1) + "/4 · " + CHAPTERS[ch][0]
+        chapterView.setText(I18n.t("剧情 ") + (ch + 1) + "/4 · " + CHAPTERS[ch][0]
                 + I18n.t(" · 任务 ") + doneCount(ch) + "/" + (CHAPTERS[ch].length - 1)
                 + I18n.t(" · 成就 ") + ach.size() + "/6");
     }

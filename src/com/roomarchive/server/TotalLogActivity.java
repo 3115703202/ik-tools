@@ -97,7 +97,7 @@ public class TotalLogActivity extends BaseActivity {
         root.addView(toolRow);
 
         search = new EditText(this);
-        search.setHint("搜模块、动作或结果");
+        search.setHint(I18n.t("搜模块、动作或结果"));
         search.setTextSize(13);
         search.setTextColor(Tools.textColor(this));
         search.setHintTextColor(Tools.subTextColor(this));
@@ -141,7 +141,7 @@ public class TotalLogActivity extends BaseActivity {
         root.addView(emptyTv);
 
         TextView foot = new TextView(this);
-        foot.setText("这是本机日志，只留在 files/diag/ 下，不上传。密码、令牌、签名、云盘 short link 在写入前已打码；最多保留两个日志文件（各 512KB）。");
+        foot.setText(I18n.t("这是本机日志，只留在 files/diag/ 下，不上传。密码、令牌、签名、云盘 short link 在写入前已打码；最多保留两个日志文件（各 512KB）。"));
         foot.setTextSize(10.5f);
         foot.setTextColor(Tools.subTextColor(this));
         foot.setLineSpacing(dp(2), 1.0f);
@@ -268,7 +268,7 @@ public class TotalLogActivity extends BaseActivity {
 
     private void copyShown() {
         if (shown.isEmpty()) {
-            toast("当前没有可复制的内容");
+            toast(I18n.t("当前没有可复制的内容"));
             return;
         }
         StringBuilder sb = new StringBuilder();
@@ -276,20 +276,20 @@ public class TotalLogActivity extends BaseActivity {
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText("ik_total_log", sb.toString()));
-            toast("已复制 " + shown.size() + I18n.t(" 条"));
+            toast(I18n.t("已复制 ") + shown.size() + I18n.t(" 条"));
             P0.action(I18n.t("总日志"), I18n.t("复制"), shown.size() + I18n.t(" 条"));
         }
     }
 
     private void export() {
         if (shown.isEmpty()) {
-            toast("当前没有可导出的内容");
+            toast(I18n.t("当前没有可导出的内容"));
             return;
         }
         try {
             File dir = new File(FileStore.outDir(this), I18n.t("日志"));
             if (!dir.exists() && !dir.mkdirs()) {
-                toast("目录建不出来，改存到应用私有目录");
+                toast(I18n.t("目录建不出来，改存到应用私有目录"));
                 dir = new File(getFilesDir(), "diag");
             }
             String stamp = new SimpleDateFormat("MMdd-HHmm", Locale.US).format(new Date());
@@ -300,10 +300,10 @@ public class TotalLogActivity extends BaseActivity {
             FileOutputStream out = new FileOutputStream(f);
             out.write(sb.toString().getBytes("UTF-8"));
             out.close();
-            toast("已导出：" + f.getAbsolutePath());
+            toast(I18n.t("已导出：") + f.getAbsolutePath());
             P0.action(I18n.t("总日志"), I18n.t("导出"), f.getAbsolutePath());
         } catch (Throwable t) {
-            toast("导出失败：" + t.getMessage());
+            toast(I18n.t("导出失败：") + t.getMessage());
         }
     }
 
@@ -316,7 +316,7 @@ public class TotalLogActivity extends BaseActivity {
                 .setPositiveButton(I18n.t("清空"), (d, w) -> {
                     DiagLog.clear();
                     reload();
-                    toast("已清空");
+                    toast(I18n.t("已清空"));
                 })
                 .show();
     }
@@ -338,7 +338,7 @@ public class TotalLogActivity extends BaseActivity {
                     ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                     if (cm != null) {
                         cm.setPrimaryClip(ClipData.newPlainText("ik_log_line", l.full));
-                        toast("已复制");
+                        toast(I18n.t("已复制"));
                     }
                 })
                 .show();

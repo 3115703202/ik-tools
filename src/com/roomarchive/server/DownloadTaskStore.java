@@ -87,19 +87,19 @@ public final class DownloadTaskStore extends SQLiteOpenHelper {
             String chunkTag = "";
             if (connections > 1 && chunkSize > 0) {
                 long mb = chunkSize / (1024L * 1024L);
-                chunkTag = mb >= 1 ? " · " + mb + "MB 分片"
-                        : " · " + (chunkSize / 1024L) + "KB 分片";
+                chunkTag = mb >= 1 ? " · " + mb + I18n.t("MB 分片")
+                        : " · " + (chunkSize / 1024L) + I18n.t("KB 分片");
             }
-            String tag = DownloadKernel.COMPAT.equals(kernel) ? " · 兼容单连接"
-                    : (connections > 1 ? " · " + connections + " 线程" + chunkTag : "");
-            if (status == STATUS_DONE) return fileName + " · 已完成" + tag + " · " + size;
-            if (status == STATUS_FAILED) return fileName + " · 失败" + tag + "：" + error;
-            if (status == STATUS_CANCELED) return fileName + " · 已取消" + tag;
+            String tag = DownloadKernel.COMPAT.equals(kernel) ? I18n.t(" · 兼容单连接")
+                    : (connections > 1 ? " · " + connections + I18n.t(" 线程") + chunkTag : "");
+            if (status == STATUS_DONE) return fileName + I18n.t(" · 已完成") + tag + " · " + size;
+            if (status == STATUS_FAILED) return fileName + I18n.t(" · 失败") + tag + "：" + error;
+            if (status == STATUS_CANCELED) return fileName + I18n.t(" · 已取消") + tag;
             if (status == STATUS_PAUSED) {
                 String hint = (error != null && !error.isEmpty()) ? " · " + error : "";
-                return fileName + " · 已暂停" + tag + hint + " " + pct() + "% · " + size;
+                return fileName + I18n.t(" · 已暂停") + tag + hint + " " + pct() + "% · " + size;
             }
-            return fileName + " · " + (status == STATUS_QUEUED ? "排队中" : "下载中") + tag
+            return fileName + " · " + (status == STATUS_QUEUED ? I18n.t("排队中") : I18n.t("下载中")) + tag
                     + " " + pct() + "% · " + size;
         }
 

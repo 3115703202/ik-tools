@@ -55,14 +55,14 @@ public class IconHideHistory {
 
         public String actionWord() {
             switch (action) {
-                case ACT_RESTORE: return "已恢复";
-                case ACT_OPEN: return "从 IK 打开";
-                case ACT_CLEAR: return "清除记录";
-                case ACT_BLOCKED: return "恢复被拒";
-                case ACT_FIND: return "重装找回";
-                case "fav_add": return "加入常用";
-                case "fav_del": return "移出常用";
-                default: return ok ? "已隐藏" : "隐藏失败";
+                case ACT_RESTORE: return I18n.t("已恢复");
+                case ACT_OPEN: return I18n.t("从 IK 打开");
+                case ACT_CLEAR: return I18n.t("清除记录");
+                case ACT_BLOCKED: return I18n.t("恢复被拒");
+                case ACT_FIND: return I18n.t("重装找回");
+                case "fav_add": return I18n.t("加入常用");
+                case "fav_del": return I18n.t("移出常用");
+                default: return ok ? I18n.t("已隐藏") : I18n.t("隐藏失败");
             }
         }
     }
@@ -151,9 +151,9 @@ public class IconHideHistory {
     }
 
     public static String modeWord(String mode) {
-        if ("pkg_hidden".equals(mode)) return "整包隐藏";
-        if ("pkg_disabled".equals(mode)) return "整包停用";
-        if ("comp".equals(mode)) return "桌面入口停用";
+        if ("pkg_hidden".equals(mode)) return I18n.t("整包隐藏");
+        if ("pkg_disabled".equals(mode)) return I18n.t("整包停用");
+        if ("comp".equals(mode)) return I18n.t("桌面入口停用");
         return "";
     }
 
@@ -162,14 +162,14 @@ public class IconHideHistory {
         if (time <= 0) return "";
         long d = System.currentTimeMillis() - time;
         if (d < 0) d = 0;
-        if (d < 60_000L) return "刚刚";
-        if (d < 3_600_000L) return (d / 60_000L) + " 分钟前";
+        if (d < 60_000L) return I18n.t("刚刚");
+        if (d < 3_600_000L) return (d / 60_000L) + I18n.t(" 分钟前");
         SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.US);
         SimpleDateFormat md = new SimpleDateFormat("MM-dd HH:mm", Locale.US);
         long startOfToday = System.currentTimeMillis()
                 - (System.currentTimeMillis() + 8 * 3600_000L) % 86_400_000L - 8 * 3600_000L;
-        if (time >= startOfToday) return "今天 " + hm.format(new Date(time));
-        if (time >= startOfToday - 86_400_000L) return "昨天 " + hm.format(new Date(time));
+        if (time >= startOfToday) return I18n.t("今天 ") + hm.format(new Date(time));
+        if (time >= startOfToday - 86_400_000L) return I18n.t("昨天 ") + hm.format(new Date(time));
         return md.format(new Date(time));
     }
 

@@ -64,7 +64,7 @@ public class WeatherActivity extends BaseActivity {
         cityInput.setTextSize(15);
         cityInput.setTextColor(Tools.textColor(this));
         cityInput.setHintTextColor(Tools.subTextColor(this));
-        cityInput.setHint("输入城市，如 广州");
+        cityInput.setHint(I18n.t("输入城市，如 广州"));
         android.graphics.drawable.GradientDrawable ibg = new android.graphics.drawable.GradientDrawable();
         ibg.setColor(Tools.cardColor(this));
         ibg.setCornerRadius(dp(12));
@@ -74,7 +74,7 @@ public class WeatherActivity extends BaseActivity {
         row.addView(cityInput, ilp);
 
         Button search = new Button(this);
-        search.setText("查询");
+        search.setText(I18n.t("查询"));
         search.setAllCaps(false);
         search.setTextColor(Color.WHITE);
         search.setBackground(Tools.pillButton(this, 46, true));
@@ -86,7 +86,7 @@ public class WeatherActivity extends BaseActivity {
         root.addView(spacer(12));
 
         info = new TextView(this);
-        info.setText("加载中…");
+        info.setText(I18n.t("加载中…"));
         info.setTextSize(14);
         info.setLineSpacing(dp(4), 1f);
         info.setTextColor(Tools.textColor(this));
@@ -103,7 +103,7 @@ public class WeatherActivity extends BaseActivity {
         }
 
         Button refresh = new Button(this);
-        refresh.setText("刷新");
+        refresh.setText(I18n.t("刷新"));
         refresh.setAllCaps(false);
         refresh.setTextColor(Color.WHITE);
         refresh.setBackground(Tools.pillButton(this, 48, true));
@@ -113,7 +113,7 @@ public class WeatherActivity extends BaseActivity {
         root.addView(refresh, rlp);
 
         Button share = new Button(this);
-        share.setText("分享天气");
+        share.setText(I18n.t("分享天气"));
         share.setAllCaps(false);
         share.setTextColor(Tools.textColor(this));
         share.setBackground(Tools.pillButton(this, 48, false));
@@ -146,7 +146,7 @@ public class WeatherActivity extends BaseActivity {
             Toast.makeText(this, I18n.t("先输入城市名"), Toast.LENGTH_SHORT).show();
             return;
         }
-        info.setText("正在查找「" + name + "」…");
+        info.setText(I18n.t("正在查找「") + name + "」…");
         new Thread(() -> {
             try {
                 String api = "https://geocoding-api.open-meteo.com/v1/search?name="
@@ -174,7 +174,7 @@ public class WeatherActivity extends BaseActivity {
     }
 
     private void loadWeather() {
-        if (lastText.isEmpty()) info.setText("加载中…");
+        if (lastText.isEmpty()) info.setText(I18n.t("加载中…"));
         else info.setText(lastText + I18n.t("\n\n（正在更新…）"));
         new Thread(() -> {
             try {
@@ -273,9 +273,9 @@ public class WeatherActivity extends BaseActivity {
     private String friendly(Exception e) {
         String m = e == null || e.getMessage() == null ? "" : e.getMessage();
         String low = m.toLowerCase(Locale.US);
-        if (low.contains("unable to resolve host") || low.contains("unknownhost")) return "域名解析失败，请检查网络";
-        if (low.contains("timeout") || low.contains("timed out")) return "连接超时，请稍后重试";
-        if (low.contains("network is unreachable") || low.contains("failed to connect")) return "网络不可用";
+        if (low.contains("unable to resolve host") || low.contains("unknownhost")) return I18n.t("域名解析失败，请检查网络");
+        if (low.contains("timeout") || low.contains("timed out")) return I18n.t("连接超时，请稍后重试");
+        if (low.contains("network is unreachable") || low.contains("failed to connect")) return I18n.t("网络不可用");
         return m.isEmpty() ? I18n.t("网络请求异常") : m;
     }
 

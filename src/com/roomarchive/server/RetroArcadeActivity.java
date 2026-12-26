@@ -52,7 +52,7 @@ public class RetroArcadeActivity extends BaseActivity {
         root.setPadding(dp(14), dp(18), dp(14), dp(14));
 
         TextView title = new TextView(this);
-        title.setText("怀旧街机 · 贪吃蛇");
+        title.setText(I18n.t("怀旧街机 · 贪吃蛇"));
         title.setTextSize(22);
         title.setTextColor(Tools.textColor(this));
         title.setGravity(Gravity.CENTER);
@@ -61,7 +61,7 @@ public class RetroArcadeActivity extends BaseActivity {
         root.addView(title);
 
         scoreView = new TextView(this);
-        scoreView.setText("得分：0");
+        scoreView.setText(I18n.t("得分：0"));
         scoreView.setTextSize(14);
         scoreView.setTextColor(Tools.subTextColor(this));
         scoreView.setGravity(Gravity.CENTER);
@@ -74,7 +74,7 @@ public class RetroArcadeActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         Button start = new Button(this);
-        start.setText("开始");
+        start.setText(I18n.t("开始"));
         start.setAllCaps(false);
         start.setTextColor(Color.WHITE);
         Icons.attachToText(start, "play", Color.WHITE, 16, 6);
@@ -86,7 +86,7 @@ public class RetroArcadeActivity extends BaseActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(spacerH(8));
         Button restart = new Button(this);
-        restart.setText("重新开始");
+        restart.setText(I18n.t("重新开始"));
         restart.setAllCaps(false);
         restart.setTextColor(Color.WHITE);
         Icons.attachToText(restart, "refresh", Color.WHITE, 16, 6);
@@ -114,7 +114,7 @@ public class RetroArcadeActivity extends BaseActivity {
         });
 
         TextView tip = new TextView(this);
-        tip.setText("滑动屏幕控制方向 · 吃到红点加分 · 撞墙/撞自己结束");
+        tip.setText(I18n.t("滑动屏幕控制方向 · 吃到红点加分 · 撞墙/撞自己结束"));
         tip.setTextSize(11);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setGravity(Gravity.CENTER);
@@ -135,7 +135,7 @@ public class RetroArcadeActivity extends BaseActivity {
         nextDirX = 1;
         nextDirY = 0;
         spawnFood();
-        scoreView.setText("得分：0");
+        scoreView.setText(I18n.t("得分：0"));
         handler.removeCallbacks(ticker);
         handler.postDelayed(ticker, 150);
         sv.invalidate();
@@ -162,19 +162,19 @@ public class RetroArcadeActivity extends BaseActivity {
         int headX = snake.get(0)[0] + dirX;
         int headY = snake.get(0)[1] + dirY;
         if (headX < 0 || headX >= COLS || headY < 0 || headY >= ROWS) {
-            endGame("撞墙了！得分 " + score);
+            endGame(I18n.t("撞墙了！得分 ") + score);
             return;
         }
         for (int[] p : snake) {
             if (p[0] == headX && p[1] == headY) {
-                endGame("撞到自己了！得分 " + score);
+                endGame(I18n.t("撞到自己了！得分 ") + score);
                 return;
             }
         }
         snake.add(0, new int[]{headX, headY});
         if (headX == foodX && headY == foodY) {
             score += 10;
-            scoreView.setText("得分：" + score);
+            scoreView.setText(I18n.t("得分：") + score);
             spawnFood();
         } else {
             snake.removeLast();
@@ -199,7 +199,7 @@ public class RetroArcadeActivity extends BaseActivity {
         if (running) {
             running = false;
             handler.removeCallbacks(ticker);
-            Toast.makeText(this, "已暂停，切回来继续", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("已暂停，切回来继续"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -257,7 +257,7 @@ public class RetroArcadeActivity extends BaseActivity {
                 t.setColor(Tools.textColor(RetroArcadeActivity.this));
                 t.setTextSize(dp(16));
                 t.setTextAlign(Paint.Align.CENTER);
-                canvas.drawText("点击「开始」进入游戏", w / 2f, h / 2f, t);
+                canvas.drawText(I18n.t("点击「开始」进入游戏"), w / 2f, h / 2f, t);
             }
         }
 

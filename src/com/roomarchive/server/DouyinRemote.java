@@ -97,21 +97,21 @@ public final class DouyinRemote {
      */
     public static void run(AdbRemote adb, Config cfg, int w, int h,
                            AtomicBoolean stop, Step cb, Done done) {
-        if (adb == null || !adb.isReady()) { done.onDone(false, "还没连上被控机"); return; }
+        if (adb == null || !adb.isReady()) { done.onDone(false, I18n.t("还没连上被控机")); return; }
         String pkg = installed(adb);
-        if (pkg.isEmpty()) { done.onDone(false, "被控机没装抖音"); return; }
+        if (pkg.isEmpty()) { done.onDone(false, I18n.t("被控机没装抖音")); return; }
         if (w <= 0 || h <= 0) { w = 1080; h = 2400; }
         Random rnd = new Random();
 
         boolean canChinese = hasIK(adb);
         launch(adb, pkg);
         sleep(2600, stop);
-        if (stop.get()) { done.onDone(true, "已停止"); return; }
+        if (stop.get()) { done.onDone(true, I18n.t("已停止")); return; }
 
         int doneCount = 0;
         for (int i = 1; i <= cfg.count; i++) {
             if (stop.get()) break;
-            cb.onStep("第 " + i + "/" + cfg.count + " 条");
+            cb.onStep(I18n.t("第 ") + i + "/" + cfg.count + I18n.t(" 条"));
 
             int cx = (int) (w * (0.46 + rnd.nextDouble() * 0.08));
             int y1 = (int) (h * (0.76 + rnd.nextDouble() * 0.06));
@@ -144,15 +144,15 @@ public final class DouyinRemote {
             }
             if (cfg.hasCommentPoint() && !cfg.comment.trim().isEmpty()
                     && rnd.nextInt(100) < cfg.commentPct) {
-                cb.onStep("第 " + i + "/" + cfg.count + " 条 · 发评论");
+                cb.onStep(I18n.t("第 ") + i + "/" + cfg.count + I18n.t(" 条 · 发评论"));
                 comment(adb, cfg, w, h, canChinese);
                 sleep(600, stop);
             }
             doneCount = i;
         }
         done.onDone(true, stop.get()
-                ? ("已停止，刷了 " + doneCount + " 条")
-                : ("刷完 " + doneCount + " 条"));
+                ? (I18n.t("已停止，刷了 ") + doneCount + I18n.t(" 条"))
+                : (I18n.t("刷完 ") + doneCount + I18n.t(" 条")));
     }
 
     private static void comment(AdbRemote adb, Config cfg, int w, int h, boolean canChinese) {

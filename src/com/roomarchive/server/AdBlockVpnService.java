@@ -93,7 +93,7 @@ public class AdBlockVpnService extends VpnService {
             else c.startService(i);
         } catch (Throwable t) {
             c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean(KEY_ON, false).apply();
-            sLastError = "启动失败：" + t.getMessage();
+            sLastError = I18n.t("启动失败：") + t.getMessage();
         }
     }
 
@@ -121,7 +121,7 @@ public class AdBlockVpnService extends VpnService {
             return START_NOT_STICKY;
         }
 
-        startForeground(NOTIF_ID, buildNotification("全局 DNS 拦截正在启动…"));
+        startForeground(NOTIF_ID, buildNotification(I18n.t("全局 DNS 拦截正在启动…")));
         if (worker == null) {
             stopping = false;
             worker = new Thread(this::runTunnel, "ik-adblock-vpn");
@@ -174,13 +174,13 @@ public class AdBlockVpnService extends VpnService {
             collectUpstreamDns();
             ParcelFileDescriptor pfd = establishTunnel(true);
             if (pfd == null) pfd = establishTunnel(false);
-            if (pfd == null) throw new Exception("系统未授权或 VPN 建立失败");
+            if (pfd == null) throw new Exception(I18n.t("系统未授权或 VPN 建立失败"));
             tun = pfd;
             tunIn = new FileInputStream(pfd.getFileDescriptor());
             tunOut = new FileOutputStream(pfd.getFileDescriptor());
             sRunning = true;
             sLastError = "";
-            notify("全局 DNS 拦截运行中");
+            notify(I18n.t("全局 DNS 拦截运行中"));
             AdBlock.ensure(this);
             Log.i(TAG, "tunnel up, dns=" + upstreamDns);
 
@@ -200,7 +200,7 @@ public class AdBlockVpnService extends VpnService {
         } catch (Throwable t) {
             sLastError = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
             Log.w(TAG, "tunnel failed", t);
-            notify("启动失败：" + sLastError);
+            notify(I18n.t("启动失败：") + sLastError);
             try { Thread.sleep(1200); } catch (Throwable ignored) {}
         } finally {
             sRunning = false;
@@ -213,7 +213,7 @@ public class AdBlockVpnService extends VpnService {
 
     private ParcelFileDescriptor establishTunnel(boolean withIpv6) throws Exception {
         Builder b = new Builder();
-        b.setSession("IK 全局广告拦截")
+        b.setSession(I18n.t("IK 全局广告拦截"))
                 .setMtu(1500)
                 .addAddress(DNS4, 24)
                 .addDnsServer(DNS4)
@@ -230,7 +230,7 @@ public class AdBlockVpnService extends VpnService {
             }
         }
         ParcelFileDescriptor pfd = b.establish();
-        if (pfd == null) throw new Exception("establish() 返回 null");
+        if (pfd == null) throw new Exception(I18n.t("establish() 返回 null"));
         return pfd;
     }
 
@@ -522,9 +522,9 @@ public class AdBlockVpnService extends VpnService {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm == null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "IK 全局广告拦截",
+        NotificationChannel ch = new NotificationChannel(CHANNEL, I18n.t("IK 全局广告拦截"),
                 NotificationManager.IMPORTANCE_LOW);
-        ch.setDescription("本地 VPN，只过滤 DNS 广告域名");
+        ch.setDescription(I18n.t("本地 VPN，只过滤 DNS 广告域名"));
         ch.setShowBadge(false);
         nm.createNotificationChannel(ch);
     }
@@ -542,13 +542,13 @@ public class AdBlockVpnService extends VpnService {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
-        b.setContentTitle("IK 全局广告拦截")
+        b.setContentTitle(I18n.t("IK 全局广告拦截"))
                 .setContentText(text)
                 .setSmallIcon(R.drawable.ic_launcher)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(pi)
-                .addAction(android.R.drawable.ic_delete, "停止", ps);
+                .addAction(android.R.drawable.ic_delete, I18n.t("停止"), ps);
         return b.build();
     }
 

@@ -26,21 +26,21 @@ public final class DownloadNotifier {
         if (!shouldPost(c)) return;
         StringBuilder sb = new StringBuilder();
         if (size > 0) sb.append(fmt(size));
-        if (costMs > 0) sb.append(" · ").append(Math.max(1, costMs / 1000)).append(" 秒");
-        if (mbps > 0) sb.append(" · 平均 ").append(String.format(java.util.Locale.US, "%.1f", mbps)).append(" MB/s");
-        post(c, ID_DONE, "下载完成 · " + brief(name), sb.length() == 0 ? "点开下载中心看看" : sb.toString());
+        if (costMs > 0) sb.append(" · ").append(Math.max(1, costMs / 1000)).append(I18n.t(" 秒"));
+        if (mbps > 0) sb.append(I18n.t(" · 平均 ")).append(String.format(java.util.Locale.US, "%.1f", mbps)).append(" MB/s");
+        post(c, ID_DONE, I18n.t("下载完成 · ") + brief(name), sb.length() == 0 ? I18n.t("点开下载中心看看") : sb.toString());
     }
 
     public static void failed(Context c, String name, String reason) {
         if (!shouldPost(c)) return;
-        post(c, ID_FAIL, "下载失败 · " + brief(name),
-                (reason == null || reason.isEmpty() ? "原因没取到" : reason) + "（点开看详情）");
+        post(c, ID_FAIL, I18n.t("下载失败 · ") + brief(name),
+                (reason == null || reason.isEmpty() ? I18n.t("原因没取到") : reason) + I18n.t("（点开看详情）"));
     }
 
     public static void meteredPaused(Context c, String name) {
         if (!shouldPost(c)) return;
-        post(c, ID_PAUSE, "已自动暂停 · " + brief(name),
-                "Wi-Fi 断了切到移动数据，先停住不烧流量；连回 Wi-Fi 或点继续可以接着下");
+        post(c, ID_PAUSE, I18n.t("已自动暂停 · ") + brief(name),
+                I18n.t("Wi-Fi 断了切到移动数据，先停住不烧流量；连回 Wi-Fi 或点继续可以接着下"));
     }
 
     private static boolean shouldPost(Context c) {
@@ -59,8 +59,8 @@ public final class DownloadNotifier {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel(CH, "下载结果", NotificationManager.IMPORTANCE_DEFAULT);
-                ch.setDescription("下载完成、失败或因为切到移动数据被自动暂停时提醒");
+                NotificationChannel ch = new NotificationChannel(CH, I18n.t("下载结果"), NotificationManager.IMPORTANCE_DEFAULT);
+                ch.setDescription(I18n.t("下载完成、失败或因为切到移动数据被自动暂停时提醒"));
                 nm.createNotificationChannel(ch);
             }
             Intent i = new Intent(c, DownloadActivity.class);
@@ -90,7 +90,7 @@ public final class DownloadNotifier {
     }
 
     private static String brief(String name) {
-        if (name == null || name.isEmpty()) return "文件";
+        if (name == null || name.isEmpty()) return I18n.t("文件");
         return name.length() > 24 ? name.substring(0, 21) + "…" : name;
     }
 

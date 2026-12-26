@@ -122,7 +122,7 @@ public class IconHideActivity extends BaseActivity {
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("桌面/抽屉消失 · 第三方连设置列表一起隐藏 · IK 内可打开");
+        sub.setText(I18n.t("桌面/抽屉消失 · 第三方连设置列表一起隐藏 · IK 内可打开"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setGravity(Gravity.CENTER);
@@ -224,7 +224,7 @@ public class IconHideActivity extends BaseActivity {
         titleRow.addView(historyCount);
 
         TextView all = new TextView(this);
-        all.setText("全部");
+        all.setText(I18n.t("全部"));
         all.setTextSize(11);
         all.setTextColor(Tools.accentColor(this));
         all.setPadding(dp(8), dp(4), dp(2), dp(4));
@@ -272,7 +272,7 @@ public class IconHideActivity extends BaseActivity {
         }
         if (items.size() > n) {
             TextView more = new TextView(this);
-            more.setText("还有 " + (items.size() - n) + I18n.t(" 条，点右上「全部」"));
+            more.setText(I18n.t("还有 ") + (items.size() - n) + I18n.t(" 条，点右上「全部」"));
             more.setTextSize(11);
             more.setTextColor(Tools.subTextColor(this));
             more.setGravity(Gravity.CENTER);
@@ -360,7 +360,7 @@ public class IconHideActivity extends BaseActivity {
                             getSystemService(CLIPBOARD_SERVICE);
                     if (cm != null) {
                         cm.setPrimaryClip(android.content.ClipData.newPlainText("ik_hide_hist", text));
-                        toast("已复制");
+                        toast(I18n.t("已复制"));
                     }
                 })
                 .show();
@@ -369,7 +369,7 @@ public class IconHideActivity extends BaseActivity {
     private void showAllHistory() {
         List<IconHideHistory.Item> items = IconHideHistory.list(this);
         if (items.isEmpty()) {
-            toast("还没有记录");
+            toast(I18n.t("还没有记录"));
             return;
         }
         ScrollView sv = new ScrollView(this);
@@ -404,7 +404,7 @@ public class IconHideActivity extends BaseActivity {
                             getSystemService(CLIPBOARD_SERVICE);
                     if (cm != null) {
                         cm.setPrimaryClip(android.content.ClipData.newPlainText("ik_hide_hist", dump.toString()));
-                        toast("已复制 " + items.size() + I18n.t(" 条"));
+                        toast(I18n.t("已复制 ") + items.size() + I18n.t(" 条"));
                     }
                 })
                 .setPositiveButton(I18n.t("清空记录"), (d, w) -> {
@@ -558,7 +558,7 @@ public class IconHideActivity extends BaseActivity {
         titleRow.addView(hiddenCount);
 
         TextView export = new TextView(this);
-        export.setText("导出清单");
+        export.setText(I18n.t("导出清单"));
         export.setTextSize(11);
         export.setTextColor(Tools.accentColor(this));
         export.setPadding(dp(10), dp(4), dp(2), dp(4));
@@ -599,7 +599,7 @@ public class IconHideActivity extends BaseActivity {
         card.addView(Tools.sectionTitle(this, I18n.t("可隐藏的应用")));
 
         search = new EditText(this);
-        search.setHint("搜应用名或包名");
+        search.setHint(I18n.t("搜应用名或包名"));
         search.setTextSize(13);
         search.setTextColor(Tools.textColor(this));
         search.setHintTextColor(Tools.subTextColor(this));
@@ -1550,7 +1550,7 @@ public class IconHideActivity extends BaseActivity {
     private void runShell(Runnable action) {
         new Thread(() -> {
             try { action.run(); } catch (Throwable t) {
-                ui.post(() -> toast("执行异常：" + t.getMessage()));
+                ui.post(() -> toast(I18n.t("执行异常：") + t.getMessage()));
             }
         }, "ik-iconhide-shell").start();
     }

@@ -54,7 +54,7 @@ public class PixelJumpActivity extends BaseActivity {
         root.setPadding(dp(14), dp(18), dp(14), dp(14));
 
         TextView title = new TextView(this);
-        title.setText("像素跳跃");
+        title.setText(I18n.t("像素跳跃"));
         title.setTextSize(22);
         title.setTextColor(Tools.textColor(this));
         title.setGravity(Gravity.CENTER);
@@ -63,7 +63,7 @@ public class PixelJumpActivity extends BaseActivity {
         root.addView(title);
 
         scoreView = new TextView(this);
-        scoreView.setText("距离：0 m");
+        scoreView.setText(I18n.t("距离：0 m"));
         scoreView.setTextSize(14);
         scoreView.setTextColor(Tools.subTextColor(this));
         scoreView.setGravity(Gravity.CENTER);
@@ -76,7 +76,7 @@ public class PixelJumpActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         Button start = new Button(this);
-        start.setText("开始");
+        start.setText(I18n.t("开始"));
         start.setAllCaps(false);
         start.setTextColor(Color.WHITE);
         Icons.attachToText(start, "play", Color.WHITE, 16, 6);
@@ -88,7 +88,7 @@ public class PixelJumpActivity extends BaseActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(spacerH(8));
         Button again = new Button(this);
-        again.setText("再来一局");
+        again.setText(I18n.t("再来一局"));
         again.setAllCaps(false);
         again.setTextColor(Color.WHITE);
         Icons.attachToText(again, "refresh", Color.WHITE, 16, 6);
@@ -114,7 +114,7 @@ public class PixelJumpActivity extends BaseActivity {
         });
 
         TextView tip = new TextView(this);
-        tip.setText("按住屏幕右侧区域起跳 · 跳过障碍物 · 撞到即结束");
+        tip.setText(I18n.t("按住屏幕右侧区域起跳 · 跳过障碍物 · 撞到即结束"));
         tip.setTextSize(11);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setGravity(Gravity.CENTER);
@@ -130,7 +130,7 @@ public class PixelJumpActivity extends BaseActivity {
         score = 0;
         obstacleX = jv.getWidth() > 0 ? jv.getWidth() : 800;
         lastScoreTime = System.currentTimeMillis();
-        scoreView.setText("距离：0 m");
+        scoreView.setText(I18n.t("距离：0 m"));
         handler.removeCallbacks(ticker);
         handler.postDelayed(ticker, 16);
         jv.invalidate();
@@ -154,7 +154,7 @@ public class PixelJumpActivity extends BaseActivity {
         if (obstacleX < -60) {
             obstacleX = jv.getWidth() + rand.nextInt(200) + 100;
             score += 1;
-            scoreView.setText("距离：" + score + " m");
+            scoreView.setText(I18n.t("距离：") + score + " m");
         }
         // 碰撞检测（宽约 36，玩家宽 32）
         float px = 70;   // 玩家固定 X
@@ -164,7 +164,7 @@ public class PixelJumpActivity extends BaseActivity {
         if (ox < px + pw && ox + ow > px && oy < groundY && oy + oh > groundY - playerY - ph + dp(8)) {
             running = false;
             handler.removeCallbacks(ticker);
-            Toast.makeText(this, "撞到障碍物！跑了 " + score + " 米", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("撞到障碍物！跑了 ") + score + I18n.t(" 米"), Toast.LENGTH_LONG).show();
         }
         jv.invalidate();
     }
@@ -178,7 +178,7 @@ public class PixelJumpActivity extends BaseActivity {
         if (running) {
             running = false;
             handler.removeCallbacks(ticker);
-            Toast.makeText(this, "已暂停，切回来继续", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("已暂停，切回来继续"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -244,7 +244,7 @@ public class PixelJumpActivity extends BaseActivity {
                 t.setTextSize(dp(16));
                 t.setTextAlign(Paint.Align.CENTER);
                 t.setShadowLayer(dp(4), 0, 0, Color.rgb(0, 0, 60));
-                canvas.drawText("点击「开始」跑起来！", w / 2f, h / 2f, t);
+                canvas.drawText(I18n.t("点击「开始」跑起来！"), w / 2f, h / 2f, t);
             }
         }
 

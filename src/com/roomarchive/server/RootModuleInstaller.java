@@ -33,8 +33,8 @@ public final class RootModuleInstaller {
         public String toolVer = "";
 
         public String summary() {
-            if (!installed) return "未安装";
-            StringBuilder sb = new StringBuilder("已安装");
+            if (!installed) return I18n.t("未安装");
+            StringBuilder sb = new StringBuilder(I18n.t("已安装"));
             if (!version.isEmpty()) sb.append(" · ").append(version);
             if (!status.isEmpty()) sb.append('\n').append(status);
             return sb.toString();
@@ -177,7 +177,7 @@ public final class RootModuleInstaller {
                 return I18n.t(ctx, "已写入通用模块目录，重启后生效。") + "\n" + readState(ctx).summary(ctx);
             }
             return I18n.t(ctx, "三条安装路径都没成功") + "\nMagisk：" + oneLine(r1) + "\nKernelSU：" + oneLine(r2)
-                    + "\nAPatch：" + oneLine(r3) + "\n兜底：" + oneLine(r4);
+                    + "\nAPatch：" + oneLine(r3) + I18n.t("\n兜底：") + oneLine(r4);
         } catch (Throwable t) {
             return I18n.t(ctx, "安装异常") + "：" + P0.errorText(t);
         }
@@ -213,14 +213,14 @@ public final class RootModuleInstaller {
                 for (String line : status.split("\n")) {
                     String s = line.trim();
                     if (s.isEmpty()) continue;
-                    if (s.startsWith("boot=")) sb.append("上次开机：").append(s.substring(5));
-                    else if (s.startsWith("model=")) sb.append("　机型：").append(s.substring(6));
-                    else if (s.startsWith("module=")) sb.append("　模块：").append(s.substring(7));
+                    if (s.startsWith("boot=")) sb.append(I18n.t("上次开机：")).append(s.substring(5));
+                    else if (s.startsWith("model=")) sb.append(I18n.t("　机型：")).append(s.substring(6));
+                    else if (s.startsWith("module=")) sb.append(I18n.t("　模块：")).append(s.substring(7));
                     else if (s.startsWith("tool=")) {
                         String t = s.substring(5).trim();
                         st.tool = t.split(" ")[0];
                         st.toolVer = t.contains(" ") ? t.substring(t.indexOf(' ') + 1) : "";
-                        sb.append("　管理器：").append(t);
+                        sb.append(I18n.t("　管理器：")).append(t);
                     }
                 }
                 st.status = sb.toString();
@@ -287,7 +287,7 @@ public final class RootModuleInstaller {
     }
 
     private static String oneLine(String s) {
-        if (s == null) return "无输出";
+        if (s == null) return I18n.t("无输出");
         String t = s.replace('\n', ' ').trim();
         return t.length() > 160 ? t.substring(0, 160) + "…" : t;
     }
