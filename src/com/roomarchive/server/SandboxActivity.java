@@ -249,7 +249,10 @@ public class SandboxActivity extends BaseActivity {
             if (a.score() < 50 || a.crashCount > 0) badCount++;
             else if (a.score() >= 70) okCount++;
         }
+        long cache = 0;
+        for (SandboxStore.App a : apps) cache += SandboxStore.cacheSize(this, a.pkg);
         statTv.setText(apps.size() + " 个应用 · 共占 " + String.format("%.1f MB", total / 1048576f)
+                + (cache > 0 ? "（缓存 " + String.format("%.0f MB", cache / 1048576f) + "）" : "")
                 + (apps.isEmpty() ? "" : " · 能跑 " + okCount + " · 有问题 " + badCount));
         }
         firstLoad = false;
@@ -319,12 +322,20 @@ public class SandboxActivity extends BaseActivity {
             java.util.Collections.sort(pool, (x, y) -> x.label.compareToIgnoreCase(y.label));
         } else if (sortBy == 2) {
             java.util.Collections.sort(pool, (x, y) -> x.size > y.size ? -1 : (x.size == y.size ? 0 : 1));
+        } else if (sortBy == 3) {
+            java.util.Collections.sort(pool, (x, y) -> x.installedAt > y.installedAt ? -1
+                    : (x.installedAt == y.installedAt ? 0 : 1));
         }
+        final String[] words = q.isEmpty() ? new String[0] : q.split("\\s+");
         java.util.List<SandboxStore.App> hit = new java.util.ArrayList<>();
         for (SandboxStore.App a : pool) {
-            if (!q.isEmpty()
-                    && !a.label.toLowerCase().contains(q)
-                    && !a.pkg.toLowerCase().contains(q)) continue;
+            boolean ok = true;
+            for (String w : words) {
+                String name = a.label.toLowerCase();
+                String pkg = a.pkg.toLowerCase();
+                if (!name.contains(w) && !pkg.contains(w)) { ok = false; break; }
+            }
+            if (!ok) continue;
             hit.add(a);
         }
         int shown = 0;
@@ -495,7 +506,12 @@ public class SandboxActivity extends BaseActivity {
     }
 
     /** 绿=跑过没崩，黄=崩过一次，红=评分低，灰=还没跑过。 */
+    private boolean tooNew(SandboxStore.App a) {
+        return a.minSdk > 0 && a.minSdk > android.os.Build.VERSION.SDK_INT;
+    }
+
     private int stateColor(SandboxStore.App a) {
+        if (tooNew(a)) return 0xFFFF6B6B;
         if (a.score() < 50 || a.crashCount >= 2) return 0xFFFF6B6B;
         if (a.crashCount > 0 || (a.lastError != null && !a.lastError.isEmpty())) return 0xFFFFC46B;
         if (a.runCount > 0) return 0xFF66D9A0;
@@ -503,7 +519,7 @@ public class SandboxActivity extends BaseActivity {
     }
 
     private void showRowMenu(final SandboxStore.App a) {
-        String[] items = {a.pinned ? "取消置顶" : "置顶", "应用信息", "诊断信息", "多选管理", "删除"};
+        String[] items = {a.pinned ? "取消置顶" : "置顶", "应用信息", "诊断信息", "清除应用数据", "多选管理", "删除"};
         new AlertDialog.Builder(this)
                 .setTitle(a.label)
                 .setItems(items, (d, w) -> {
@@ -516,6 +532,8 @@ public class SandboxActivity extends BaseActivity {
                     } else if (w == 2) {
                         showDiag(a);
                     } else if (w == 3) {
+                        confirmClearData(a);
+                    } else if (w == 4) {
                         toggleMulti();
                     } else {
                         confirmDelete(a);
@@ -662,10 +680,13 @@ public class SandboxActivity extends BaseActivity {
     private void showMore() {
         final String[] items = {
                 "筛选：" + (filter == 0 ? "全部" : filter == 1 ? "能跑" : "有问题"),
-                "排序：" + (sortBy == 0 ? "置顶·最近" : sortBy == 1 ? "名称" : "大小"),
+                "排序：" + (sortBy == 0 ? "置顶·最近" : sortBy == 1 ? "名称"
+                        : sortBy == 2 ? "大小" : "安装时间"),
                 "清沙箱缓存",
                 "导出清单（JSON）",
                 "导出全部诊断",
+                "校验全部完整性",
+                "清空回收站",
                 "清空全部"
         };
         new AlertDialog.Builder(this)
@@ -676,6 +697,8 @@ public class SandboxActivity extends BaseActivity {
                     else if (w == 2) clearSandboxCache();
                     else if (w == 3) exportManifest();
                     else if (w == 4) exportAllDiag();
+                    else if (w == 5) verifyAll();
+                    else if (w == 6) purgeTrash();
                     else clearAll();
                 }).show();
     }
@@ -693,7 +716,7 @@ public class SandboxActivity extends BaseActivity {
     }
 
     private void pickSort() {
-        String[] f = {"置顶 · 最近运行", "按名称", "按大小"};
+        String[] f = {"置顶 · 最近运行", "按名称", "按大小", "按安装时间（新在前）"};
         new AlertDialog.Builder(this)
                 .setTitle("排序")
                 .setSingleChoiceItems(f, sortBy, (d, w) -> {
@@ -840,6 +863,48 @@ public class SandboxActivity extends BaseActivity {
                 .show();
     }
 
+    private void confirmClearData(final SandboxStore.App a) {
+        new AlertDialog.Builder(this)
+                .setTitle("清除「" + a.label + "」的应用数据？")
+                .setMessage("会删掉它的 files、数据库、存档、缓存与 dex 产物，\nAPK 和记录留着，下次打开等于全新安装。\n这个操作不能撤销。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("清除", (d, w) -> {
+                    long freed = SandboxStore.clearData(this, a.pkg);
+                    Tools.snackbar(this, "已清除 " + String.format("%.1f MB", freed / 1048576f) + "，数据清空", null, null);
+                    refresh();
+                }).show();
+    }
+
+    private void verifyAll() {
+        if (all.isEmpty()) {
+            Tools.snackbar(this, "沙箱里还没有应用", null, null);
+            return;
+        }
+        java.util.List<String> broken = SandboxStore.verifyAll(this);
+        if (broken.isEmpty()) {
+            Tools.snackbar(this, "全部 " + all.size() + " 个应用校验通过，apk 没被改过", null, null);
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String b : broken) sb.append("· ").append(b).append("\n");
+        new AlertDialog.Builder(this)
+                .setTitle(broken.size() + " 个文件不对")
+                .setMessage(sb.toString().trim() + "\n\n这几项建议删掉重新导入。")
+                .setPositiveButton("知道了", null)
+                .show();
+    }
+
+    private void purgeTrash() {
+        new AlertDialog.Builder(this)
+                .setTitle("清空回收站？")
+                .setMessage("删除过的应用会在回收站留 7 天，清空后就彻底找不回来了。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("清空", (d, w) -> {
+                    SandboxStore.purgeTrash(this);
+                    Tools.snackbar(this, "回收站已清空", null, null);
+                }).show();
+    }
+
     private void exportAllDiag() {
         if (all.isEmpty()) {
             Tools.snackbar(this, "沙箱里还没有应用，没东西可导出", null, null);
@@ -857,6 +922,7 @@ public class SandboxActivity extends BaseActivity {
     }
 
     private String stateWord(SandboxStore.App a) {
+        if (tooNew(a)) return "系统版本不够（要 " + a.minSdk + "）";
         if (a.score() < 50 || a.crashCount >= 2) return "兼容性偏低";
         if (a.crashCount > 0) return "崩过 " + a.crashCount + " 次";
         if (a.lastError != null && !a.lastError.isEmpty()) return "上次没起来";

@@ -333,6 +333,13 @@ public final class SandboxStore {
                         + "先把里面的 base.apk 解出来再选它。");
             }
         }
+        long envSize = sizeOfUri(c, uri);
+        long free = freeBytes(c.getCacheDir());
+        if (envSize > 0 && free > 0 && free < envSize + envSize / 4 + 100L * 1048576L) {
+            throw new Exception("空间不够：这个包 " + String.format("%.1f MB", envSize / 1048576f)
+                    + "，本机只剩 " + String.format("%.1f MB", free / 1048576f) + "。\n"
+                    + "先「更多 → 清沙箱缓存」或删几个用不上的沙箱应用再来。");
+        }
         File tmp = new File(c.getCacheDir(), "sandbox_import.apk");
         try (InputStream in = c.getContentResolver().openInputStream(uri);
              OutputStream out = new FileOutputStream(tmp)) {
@@ -342,6 +349,35 @@ public final class SandboxStore {
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
         }
         return finishImport(c, tmp);
+    }
+
+    private static long sizeOfUri(Context c, Uri uri) {
+        android.database.Cursor cur = null;
+        try {
+            cur = c.getContentResolver().query(uri,
+                    new String[]{android.provider.OpenableColumns.SIZE}, null, null, null);
+            if (cur != null && cur.moveToFirst() && !cur.isNull(0)) return cur.getLong(0);
+        } catch (Throwable ignored) {
+        } finally {
+            if (cur != null) try { cur.close(); } catch (Throwable ignored) {}
+        }
+        try {
+            android.content.res.AssetFileDescriptor fd = c.getContentResolver().openAssetFileDescriptor(uri, "r");
+            if (fd != null) {
+                long len = fd.getLength();
+                fd.close();
+                return len < 0 ? 0 : len;
+            }
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    private static long freeBytes(File dir) {
+        try {
+            return dir.getUsableSpace();
+        } catch (Throwable t) {
+            return 0;
+        }
     }
 
     private static String displayName(Context c, Uri uri) {
@@ -628,9 +664,46 @@ public final class SandboxStore {
         } catch (Throwable ignored) {}
         sb.append("\n【ABI】").append(abis.isEmpty() ? "没有原生库（纯 Java，最容易跑）" : android.text.TextUtils.join(" / ", abis)).append("\n");
         sb.append("本机 ").append(android.os.Build.SUPPORTED_ABIS.length > 0 ? android.os.Build.SUPPORTED_ABIS[0] : "?").append("\n");
+        int[] dex = dexStats(apk);
+        sb.append("\n【DEX】").append(dex[1]).append(" 个文件 · 方法数 ").append(dex[0]).append("\n");
         sb.append("\n【沙箱数据】").append(String.format("%.1f MB", dataSize(c, pkg) / 1048576f))
           .append(" · 缓存 ").append(String.format("%.1f MB", cacheSize(c, pkg) / 1048576f)).append("\n");
         return sb.toString();
+    }
+
+    /** 数 apk 里 classes*.dex 的方法数（dex 头 0x58 处是 method_ids_size），顺带数文件个数。 */
+    private static int[] dexStats(File apk) {
+        long methods = 0;
+        int files = 0;
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(apk)) {
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> en = z.entries();
+            while (en.hasMoreElements()) {
+                java.util.zip.ZipEntry e = en.nextElement();
+                String n = e.getName();
+                if (!n.endsWith(".dex") || n.contains("/")) continue;
+                files++;
+                java.io.InputStream in = z.getInputStream(e);
+                byte[] head = new byte[8];
+                if (in.read(head) == 8 && head[0] == 'd' && head[1] == 'e' && head[2] == 'x') {
+                    java.io.InputStream full = z.getInputStream(e);
+                    byte[] buf = new byte[92];
+                    int got = 0;
+                    while (got < 92) {
+                        int r = full.read(buf, got, 92 - got);
+                        if (r <= 0) break;
+                        got += r;
+                    }
+                    full.close();
+                    if (got == 92) {
+                        long v = (buf[0x58] & 0xffL) | ((buf[0x59] & 0xffL) << 8)
+                                | ((buf[0x5a] & 0xffL) << 16) | ((buf[0x5b] & 0xffL) << 24);
+                        methods += v;
+                    }
+                }
+                in.close();
+            }
+        } catch (Throwable ignored) {}
+        return new int[]{(int) Math.min(methods, Integer.MAX_VALUE), files};
     }
 
     private static String shortName(String full) {
@@ -680,6 +753,36 @@ public final class SandboxStore {
         }
     }
 
+    /** 清除应用数据：删 files / 数据库 / cache / dex，apk 与记录留着，等于「清数据重来」。 */
+    public static long clearData(Context c, String pkg) {
+        File d = dirOf(c, pkg);
+        long before = dataSize(c, pkg);
+        for (String n : new String[]{"files", "databases", "cache", "code_cache",
+                "no_backup", "app_webview", "dex", "tmp"}) {
+            deleteChildren(new File(d, n));
+        }
+        long after = dataSize(c, pkg);
+        putField(c, pkg, "lastError", "");
+        putField(c, pkg, "crashCount", 0);
+        return Math.max(0, before - after);
+    }
+
+    /** 校验所有沙箱 apk 的 sha256，返回损坏的包名列表（对照 meta 里记的 sha256）。 */
+    public static java.util.List<String> verifyAll(Context c) {
+        java.util.List<String> broken = new java.util.ArrayList<>();
+        for (App a : list(c)) {
+            File apk = new File(dirOf(c, a.pkg), "app.apk");
+            if (!apk.exists()) {
+                broken.add(a.label + "（apk 丢了）");
+                continue;
+            }
+            if (a.sha256 == null || a.sha256.isEmpty()) continue;
+            String now = sha256Of(apk);
+            if (now != null && !now.equalsIgnoreCase(a.sha256)) broken.add(a.label + "（文件被改过或没拷完）");
+        }
+        return broken;
+    }
+
     /** 可回收的缓存（dex 优化产物 + cache 里的临时文件），不动 apk / files / 数据库。 */
     public static long cacheSize(Context c, String pkg) {
         File d = dirOf(c, pkg);
@@ -712,6 +815,11 @@ public final class SandboxStore {
                 o.put("ver", a.ver);
                 o.put("size", a.size);
                 o.put("targetSdk", a.targetSdk);
+                o.put("minSdk", a.minSdk);
+                o.put("score", a.score());
+                o.put("crashCount", a.crashCount);
+                o.put("lastError", a.lastError == null ? "" : a.lastError);
+                o.put("dataSize", dataSize(c, a.pkg));
                 o.put("nativeLib", a.nativeLib);
                 o.put("pinned", a.pinned);
                 o.put("runCount", a.runCount);
