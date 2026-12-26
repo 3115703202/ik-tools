@@ -69,14 +69,14 @@ public class GameWebActivity extends BaseActivity {
             + "<style>body{margin:0;background:#1a1a2e;display:flex;flex-direction:column;align-items:center;padding-top:20px;font-family:sans-serif}"
             + "h2{color:#00d4ff;margin:0 0 10px}canvas{background:#16213e;border-radius:10px;touch-action:none}"
             + "p{color:#888;font-size:12px}</style></head><body>"
-            + "<h2>贪吃蛇</h2><canvas id='c' width='300' height='300'></canvas>"
-            + "<p>滑动屏幕控制方向</p>"
+            + I18n.t("<h2>贪吃蛇</h2><canvas id='c' width='300' height='300'></canvas>")
+            + I18n.t("<p>滑动屏幕控制方向</p>")
             + "<script>const c=document.getElementById('c'),x=c.getContext('2d');const g=15,n=20;"
             + "let s=[{x:10,y:10}],d={x:1,y:0},f={x:5,y:5},sc=0;"
             + "function loop(){x.fillStyle='#16213e';x.fillRect(0,0,300,300);"
             + "x.fillStyle='#e94560';s.forEach(p=>x.fillRect(p.x*n+1,p.y*n+1,n-2,n-2));"
             + "x.fillStyle='#00d4ff';x.fillRect(f.x*n+1,f.y*n+1,n-2,n-2);"
-            + "let h={x:s[0].x+d.x,y:s[0].y+d.y};if(h.x<0||h.x>=g||h.y<0||h.y>=g||s.some(p=>p.x==h.x&&p.y==h.y)){alert('游戏结束 得分:'+sc);s=[{x:10,y:10}];sc=0;return;}"
+            + "let h={x:s[0].x+d.x,y:s[0].y+d.y};if(h.x<0||h.x>=g||h.y<0||h.y>=g||s.some(p=>p.x==h.x&&p.y==h.y)){alert('Game over — score:'+sc);s=[{x:10,y:10}];sc=0;return;}"
             + "s.unshift(h);if(h.x==f.x&&h.y==f.y){sc++;f={x:Math.floor(Math.random()*g),y:Math.floor(Math.random()*g)}}else{s.pop()}}"
             + "setInterval(loop,150);"
             + "let ty=0,tx=0;c.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY});"
@@ -90,7 +90,7 @@ public class GameWebActivity extends BaseActivity {
             + "h2{color:#776e65;margin:0 0 10px}.grid{display:grid;grid-template-columns:repeat(4,70px);gap:8px;background:#bbada0;padding:8px;border-radius:8px}"
             + ".cell{width:70px;height:70px;background:#cdc1b4;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;color:#776e65}"
             + "p{color:#776e65;font-size:12px}</style></head><body>"
-            + "<h2>2048</h2><div class='grid' id='g'></div><p>滑动合并数字</p>"
+            + I18n.t("<h2>2048</h2><div class='grid' id='g'></div><p>滑动合并数字</p>")
             + "<script>const g=document.getElementById('g');let b=Array(16).fill(0);"
             + "function r(){let e=[];b.forEach((v,i)=>{e.push('<div class=cell>'+(v||'')+'</div>')});g.innerHTML=e.join('')}"
             + "function add(){let z=[];b.forEach((v,i)=>{if(!v)z.push(i)});if(z.length)b[z[Math.floor(Math.random()*z.length)]]=2}"
@@ -109,8 +109,8 @@ public class GameWebActivity extends BaseActivity {
             + "<style>body{margin:0;background:#0f0f23;display:flex;flex-direction:column;align-items:center;padding-top:20px;font-family:sans-serif}"
             + "h2{color:#00ff88;margin:0 0 10px}canvas{background:#1a1a3e;border-radius:8px;touch-action:none}"
             + "p{color:#666;font-size:12px}</style></head><body>"
-            + "<h2>俄罗斯方块</h2><canvas id='c' width='200' height='300'></canvas>"
-            + "<p>左右滑动移动，下滑加速</p>"
+            + I18n.t("<h2>俄罗斯方块</h2><canvas id='c' width='200' height='300'></canvas>")
+            + I18n.t("<p>左右滑动移动，下滑加速</p>")
             + "<script>const c=document.getElementById('c'),x=c.getContext('2d');const W=10,H=15,s=20;"
             + "let b=Array(H).fill().map(()=>Array(W).fill(0));"
             + "let sh=[[1,1,1,1]],sx=3,sy=0,sc=0;"
