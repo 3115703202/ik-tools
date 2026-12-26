@@ -26,7 +26,7 @@ public class ScreenTestActivity extends BaseActivity {
     private static final int[] COLORS = {Color.WHITE, Color.BLACK, 0xFFFF0000,
             0xFF00FF00, 0xFF0000FF, 0xFF808080, 0xFFFFFF00, 0xFF00FFFF,
             0xFF333333, 0xFFCCCCCC};
-    private static final String[] NAMES = {"白", "黑", "红", "绿", "蓝", "灰", "黄", "青", "深灰", "浅灰"};
+    private static final String[] NAMES = {I18n.t("白"), I18n.t("黑"), I18n.t("红"), I18n.t("绿"), I18n.t("蓝"), I18n.t("灰"), I18n.t("黄"), I18n.t("青"), I18n.t("深灰"), I18n.t("浅灰")};
 
     private int colorIndex = 0;
     private boolean touchMode = false;
@@ -38,10 +38,10 @@ public class ScreenTestActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P2.attach(this, "屏幕检测");
+        P2.attach(this, I18n.t("屏幕检测"));
         try {
             colorIndex = Math.max(0, Math.min(COLORS.length - 1,
-                    Integer.parseInt(P2.get(this, "屏幕检测", "color", "0"))));
+                    Integer.parseInt(P2.get(this, I18n.t("屏幕检测"), "color", "0"))));
         } catch (Throwable ignored) {}
         root = new FrameLayout(this);
         root.setBackgroundColor(COLORS[colorIndex]);
@@ -79,7 +79,7 @@ public class ScreenTestActivity extends BaseActivity {
                 if (e.getPointerCount() > maxPointers) {
                     maxPointers = e.getPointerCount();
                     if (hint != null) {
-                        hint.setText("触摸轨迹测试 · 最多 " + maxPointers + " 点触控\n双指滑动可测多点");
+                        hint.setText("触摸轨迹测试 · 最多 " + maxPointers + I18n.t(" 点触控\n双指滑动可测多点"));
                     }
                 }
                 v.invalidate();
@@ -98,7 +98,7 @@ public class ScreenTestActivity extends BaseActivity {
         hg.setColor(0x66000000);
         hg.setCornerRadius(dp(16));
         hint.setBackground(hg);
-        hint.setText("当前：" + NAMES[colorIndex] + " · 点屏幕切换颜色 · 找坏点亮点");
+        hint.setText("当前：" + NAMES[colorIndex] + I18n.t(" · 点屏幕切换颜色 · 找坏点亮点"));
         FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -113,7 +113,7 @@ public class ScreenTestActivity extends BaseActivity {
         bg.setColor(0xAA000000);
         bar.setBackground(bg);
 
-        TextView mode = barBtn("触摸测试");
+        TextView mode = barBtn(I18n.t("触摸测试"));
         mode.setOnClickListener(v -> {
             touchMode = !touchMode;
             trail.clear();
@@ -124,13 +124,13 @@ public class ScreenTestActivity extends BaseActivity {
             } else {
                 root.setBackgroundColor(COLORS[colorIndex]);
                 mode.setText("触摸测试");
-                hint.setText("当前：" + NAMES[colorIndex] + " · 点屏幕切换颜色 · 找坏点亮点");
+                hint.setText("当前：" + NAMES[colorIndex] + I18n.t(" · 点屏幕切换颜色 · 找坏点亮点"));
             }
             touchLayer.invalidate();
         });
         bar.addView(mode);
 
-        TextView exit = barBtn("退出检测");
+        TextView exit = barBtn(I18n.t("退出检测"));
         exit.setOnClickListener(v -> finish());
         bar.addView(exit);
 
@@ -146,8 +146,8 @@ public class ScreenTestActivity extends BaseActivity {
             if (touchMode) return;
             colorIndex = (colorIndex + 1) % COLORS.length;
             root.setBackgroundColor(COLORS[colorIndex]);
-            hint.setText("当前：" + NAMES[colorIndex] + " · 换个颜色");
-            P2.put(this, "屏幕检测", "color", String.valueOf(colorIndex));
+            hint.setText("当前：" + NAMES[colorIndex] + I18n.t(" · 换个颜色"));
+            P2.put(this, I18n.t("屏幕检测"), "color", String.valueOf(colorIndex));
         });
     }
 

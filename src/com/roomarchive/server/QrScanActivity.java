@@ -103,10 +103,10 @@ public class QrScanActivity extends BaseActivity implements SurfaceHolder.Callba
         LinearLayout btnRow = new LinearLayout(this);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
         btnRow.setGravity(Gravity.CENTER);
-        btnCopy = smallBtn("复制");
-        btnOpen = smallBtn("打开链接");
-        btnShare = smallBtn("分享");
-        Button btnAlbum = smallBtn("相册");
+        btnCopy = smallBtn(I18n.t("复制"));
+        btnOpen = smallBtn(I18n.t("打开链接"));
+        btnShare = smallBtn(I18n.t("分享"));
+        Button btnAlbum = smallBtn(I18n.t("相册"));
         btnRow.addView(btnCopy, rowLp());
         btnRow.addView(btnOpen, rowLp());
         btnRow.addView(btnShare, rowLp());
@@ -131,7 +131,7 @@ public class QrScanActivity extends BaseActivity implements SurfaceHolder.Callba
                     getSystemService(android.content.Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("扫码结果", lastResult));
-                Toast.makeText(QrScanActivity.this, "已复制", Toast.LENGTH_SHORT).show();
+                Toast.makeText(QrScanActivity.this, I18n.t("已复制"), Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -142,10 +142,10 @@ public class QrScanActivity extends BaseActivity implements SurfaceHolder.Callba
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
                 } catch (Throwable t) {
-                    Toast.makeText(QrScanActivity.this, "没有可用浏览器打开该链接", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(QrScanActivity.this, I18n.t("没有可用浏览器打开该链接"), Toast.LENGTH_SHORT).show();
                 }
             } else {
-                Toast.makeText(QrScanActivity.this, "不是链接，可点“复制”", Toast.LENGTH_SHORT).show();
+                Toast.makeText(QrScanActivity.this, I18n.t("不是链接，可点“复制”"), Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -154,7 +154,7 @@ public class QrScanActivity extends BaseActivity implements SurfaceHolder.Callba
             Intent it = new Intent(Intent.ACTION_SEND);
             it.setType("text/plain");
             it.putExtra(Intent.EXTRA_TEXT, lastResult);
-            startActivity(Intent.createChooser(it, "分享扫码结果"));
+            startActivity(Intent.createChooser(it, I18n.t("分享扫码结果")));
         });
     }
 
@@ -182,7 +182,7 @@ public class QrScanActivity extends BaseActivity implements SurfaceHolder.Callba
             it.addCategory(Intent.CATEGORY_OPENABLE);
             startActivityForResult(it, REQ_ALBUM);
         } catch (Throwable t) {
-            Toast.makeText(this, "打不开相册：" + message(t), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("打不开相册：") + message(t), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -192,7 +192,7 @@ public class QrScanActivity extends BaseActivity implements SurfaceHolder.Callba
         if (requestCode == REQ_CAMERA) {
             if (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
                 tipView.setText("未授权相机，可点“相册”识别已截图的二维码");
-                Toast.makeText(this, "需要相机权限才能实时扫码，也可以用相册识别", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t("需要相机权限才能实时扫码，也可以用相册识别"), Toast.LENGTH_LONG).show();
             } else {
                 startCamera();
             }
@@ -264,7 +264,7 @@ public class QrScanActivity extends BaseActivity implements SurfaceHolder.Callba
             tipView.setText("对准二维码，保持 20~40 厘米距离");
         } catch (Throwable e) {
             releaseCamera();
-            tipView.setText("相机打开失败：" + message(e) + "，可点“相册”识别");
+            tipView.setText("相机打开失败：" + message(e) + I18n.t("，可点“相册”识别"));
         }
     }
 
@@ -425,7 +425,7 @@ public class QrScanActivity extends BaseActivity implements SurfaceHolder.Callba
                     resultView.setText("识别结果：\n" + out);
                     tipView.setText("已从相册识别 · 可复制 / 打开 / 分享");
                 } else {
-                    Toast.makeText(this, "这张图片里没有识别到二维码，换清晰一点的截图试试", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, I18n.t("这张图片里没有识别到二维码，换清晰一点的截图试试"), Toast.LENGTH_LONG).show();
                 }
             });
         }, "ik-qr-album").start();
@@ -481,7 +481,7 @@ public class QrScanActivity extends BaseActivity implements SurfaceHolder.Callba
     }
 
     private String message(Throwable t) {
-        if (t == null) return "未知错误";
+        if (t == null) return I18n.t("未知错误");
         String m = t.getMessage();
         return (m == null || m.trim().isEmpty()) ? t.getClass().getSimpleName() : m;
     }

@@ -132,7 +132,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
         top.addView(arrow);
 
         guide = new TextView(this);
-        guide.setText("横屏拿稳手机，点「开始全景」后跟着箭头慢慢转");
+        guide.setText(I18n.t("横屏拿稳手机，点「开始全景」后跟着箭头慢慢转"));
         guide.setTextColor(Color.WHITE);
         guide.setTextSize(15);
         guide.setTypeface(Typeface.DEFAULT_BOLD);
@@ -141,7 +141,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
         top.addView(guide);
 
         angleText = new TextView(this);
-        angleText.setText("角度 --");
+        angleText.setText(I18n.t("角度 --"));
         angleText.setTextColor(0xFFB9E9D8);
         angleText.setTextSize(12);
         angleText.setGravity(Gravity.CENTER);
@@ -158,7 +158,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
         top.addView(progress);
 
         countText = new TextView(this);
-        countText.setText("已拍 0 / " + STEPS + I18n.t(" 张"));
+        countText.setText(I18n.t("已拍 0 / ") + STEPS + I18n.t(" 张"));
         countText.setTextColor(Color.WHITE);
         countText.setTextSize(11);
         countText.setGravity(Gravity.CENTER);
@@ -202,7 +202,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
         thumb.setLayoutParams(tp);
         thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
         thumb.setOnLongClickListener(v -> {
-            if (shots.isEmpty()) { toast("还没有可删除的帧"); return true; }
+            if (shots.isEmpty()) { toast(I18n.t("还没有可删除的帧")); return true; }
             Bitmap last = shots.remove(shots.size() - 1);
             if (last != null && !last.isRecycled()) last.recycle();
             if (!frameFiles.isEmpty()) {
@@ -210,12 +210,12 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
                 try { if (fp != null && fp.length() > 0) new File(fp).delete(); } catch (Throwable ignored) {}
             }
             progress.setProgress(shots.size());
-            countText.setText("已拍 " + shots.size() + " / " + STEPS + I18n.t(" 张"));
+            countText.setText(I18n.t("已拍 ") + shots.size() + " / " + STEPS + I18n.t(" 张"));
             finishBtn.setEnabled(shots.size() >= 2);
             finishBtn.setAlpha(shots.size() >= 2 ? 1f : 0.5f);
             if (!shots.isEmpty()) thumb.setImageBitmap(shots.get(shots.size() - 1));
             else thumb.setImageDrawable(null);
-            toast("已删除上一张（长按照片可删）");
+            toast(I18n.t("已删除上一张（长按照片可删）"));
             return true;
         });
         bottom.addView(thumb);
@@ -228,7 +228,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
         sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         if (sm != null) gyro = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
         if (sm == null || sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) == null) {
-            guide.setText("没有方向传感器，用「拍一张」手动拍 8 个角度");
+            guide.setText(I18n.t("没有方向传感器，用「拍一张」手动拍 8 个角度"));
         }
     }
 
@@ -251,7 +251,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
     private void openCamera(SurfaceHolder h) {
         if (Build.VERSION.SDK_INT >= 23
                 && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            guide.setText("需要相机权限才能拍全景，正在请求…");
+            guide.setText(I18n.t("需要相机权限才能拍全景，正在请求…"));
             requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
             return;
         }
@@ -288,7 +288,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
             if (fovV < 10 || fovV > 150) fovV = 48f;
             camera.startPreview();
         } catch (Throwable t) {
-            guide.setText("相机打不开：" + t.getMessage());
+            guide.setText(I18n.t("相机打不开：") + t.getMessage());
         }
     }
 
@@ -299,7 +299,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
             if (r != null && r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) {
                 if (preview != null) openCamera(preview.getHolder());
             } else {
-                guide.setText("未授权相机，无法拍全景；可到系统设置开启后再进本页");
+                guide.setText(I18n.t("未授权相机，无法拍全景；可到系统设置开启后再进本页"));
             }
         }
     }
@@ -337,37 +337,37 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
     }
 
     private void startSweep() {
-        if (camera == null) { toast("相机还没准备好"); return; }
-        if (stitching) { toast("正在拼接，请稍候"); return; }
+        if (camera == null) { toast(I18n.t("相机还没准备好")); return; }
+        if (stitching) { toast(I18n.t("正在拼接，请稍候")); return; }
         clearShots();
         progress.setMax(steps);
         progress.setProgress(0);
-        countText.setText("已拍 0 / " + steps + I18n.t(" 张"));
+        countText.setText(I18n.t("已拍 0 / ") + steps + I18n.t(" 张"));
         finishBtn.setEnabled(false);
         finishBtn.setAlpha(0.5f);
         thumb.setImageDrawable(null);
         running = true;
         baseYaw = Float.NaN;
         basePitch = Float.NaN;
-        shootBtn.setText("停止");
-        guide.setText("跟着箭头慢慢转，到刻度会自动拍");
+        shootBtn.setText(I18n.t("停止"));
+        guide.setText(I18n.t("跟着箭头慢慢转，到刻度会自动拍"));
     }
 
     private void cycleMode() {
-        if (running) { toast("先停止当前拍摄再切换模式"); return; }
-        if (!vertical && !full360) { full360 = true; steps = 12; stepDeg = 360f / steps; modeBtn.setText("全景 12 张"); }
-        else if (full360) { full360 = false; vertical = true; steps = 4; stepDeg = 90f; modeBtn.setText("竖幅 4 张"); }
-        else { vertical = false; full360 = false; steps = 8; stepDeg = 45f; modeBtn.setText("环拍 8 张"); }
+        if (running) { toast(I18n.t("先停止当前拍摄再切换模式")); return; }
+        if (!vertical && !full360) { full360 = true; steps = 12; stepDeg = 360f / steps; modeBtn.setText(I18n.t("全景 12 张")); }
+        else if (full360) { full360 = false; vertical = true; steps = 4; stepDeg = 90f; modeBtn.setText(I18n.t("竖幅 4 张")); }
+        else { vertical = false; full360 = false; steps = 8; stepDeg = 45f; modeBtn.setText(I18n.t("环拍 8 张")); }
         progress.setMax(steps);
         progress.setProgress(0);
-        countText.setText("已拍 0 / " + steps + I18n.t(" 张"));
+        countText.setText(I18n.t("已拍 0 / ") + steps + I18n.t(" 张"));
         guide.setText(vertical ? I18n.t("竖幅模式：从上往下慢慢平移") : I18n.t("横屏拿稳，跟着箭头转"));
         clearShots();
     }
 
     private void stopSweep() {
         running = false;
-        shootBtn.setText("继续");
+        shootBtn.setText(I18n.t("继续"));
         guide.setText(shots.isEmpty() ? I18n.t("点「拍一张」开始") : I18n.t("已拍 ") + shots.size() + I18n.t(" 张，可继续或完成"));
         finishBtn.setEnabled(shots.size() >= 2);
         finishBtn.setAlpha(shots.size() >= 2 ? 1f : 0.5f);
@@ -456,7 +456,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
 
         boolean level = vertical || Math.abs(rollDeg) < 7f;
         boolean still = stillSince > 0 && SystemClock.elapsedRealtime() - stillSince > 160;
-        if (!level) guide.setText("手机拿平一点再转（" + String.format(Locale.US, "%.0f°", rollDeg) + "）");
+        if (!level) guide.setText(I18n.t("手机拿平一点再转（") + String.format(Locale.US, "%.0f°", rollDeg) + "）");
         if (need <= TOLERANCE && level && still && !capturing
                 && SystemClock.elapsedRealtime() - lastShotAt > SHOT_COOLDOWN) {
             capture();
@@ -464,9 +464,9 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
     }
 
     private void capture() {
-        if (camera == null) { toast("相机未就绪"); return; }
+        if (camera == null) { toast(I18n.t("相机未就绪")); return; }
         if (capturing) return;
-        if (shots.size() >= steps) { toast("已经拍满了"); return; }
+        if (shots.size() >= steps) { toast(I18n.t("已经拍满了")); return; }
         capturing = true;
         preview.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         try {
@@ -485,13 +485,13 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
                     total = shots.size() + 1;
                 } catch (Throwable t) {
                     capturing = false;
-                    ui.post(() -> guide.setText("这张没存上，再转回刻度拍一次"));
+                    ui.post(() -> guide.setText(I18n.t("这张没存上，再转回刻度拍一次")));
                     return;
                 }
                 capturing = false;
                 lastShotAt = SystemClock.elapsedRealtime();
                 if (bmp == null) {
-                    ui.post(() -> guide.setText("这张没存上，再试一次"));
+                    ui.post(() -> guide.setText(I18n.t("这张没存上，再试一次")));
                     return;
                 }
                 // 第一张成功后锁 AE/AWB，避免逐张明暗不同拼出条带
@@ -538,21 +538,21 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
                     }
                     shots.add(pv == null ? full : pv);
                     progress.setProgress(shots.size());
-                    countText.setText("已拍 " + shots.size() + " / " + steps + I18n.t(" 张"));
+                    countText.setText(I18n.t("已拍 ") + shots.size() + " / " + steps + I18n.t(" 张"));
                     thumb.setImageBitmap(pv == null ? full : pv);
                     finishBtn.setEnabled(shots.size() >= 2);
                     finishBtn.setAlpha(shots.size() >= 2 ? 1f : 0.5f);
                     if (shots.size() >= steps) {
                         running = false;
-                        shootBtn.setText("继续");
-                        guide.setText("一圈拍完了，正在拼接…");
+                        shootBtn.setText(I18n.t("继续"));
+                        guide.setText(I18n.t("一圈拍完了，正在拼接…"));
                         finishAndStitch();
                     }
                 });
             });
         } catch (Throwable t) {
             capturing = false;
-            toast("拍照失败：" + t.getMessage());
+            toast(I18n.t("拍照失败：") + t.getMessage());
             // 相机可能已失效，重开预览
             try { camera.startPreview(); } catch (Throwable ignored) {}
         }
@@ -572,11 +572,11 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
     }
 
     private void finishAndStitch() {
-        if (shots.size() < 2) { toast("至少拍 2 张才能拼"); return; }
+        if (shots.size() < 2) { toast(I18n.t("至少拍 2 张才能拼")); return; }
         running = false;
-        shootBtn.setText("继续");
+        shootBtn.setText(I18n.t("继续"));
         finishBtn.setEnabled(false);
-        guide.setText("正在拼接…");
+        guide.setText(I18n.t("正在拼接…"));
         final List<String> paths = new ArrayList<>(frameFiles);
         final List<Bitmap> previews = new ArrayList<>(shots);
         final boolean vert = vertical;
@@ -620,7 +620,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
                 }
                 stitching = false;
                 if (r == null) {
-                    guide.setText("拼接失败：" + e + I18n.t("，已保留 ") + paths.size() + I18n.t(" 张原帧"));
+                    guide.setText(I18n.t("拼接失败：") + e + I18n.t("，已保留 ") + paths.size() + I18n.t(" 张原帧"));
                     finishBtn.setEnabled(true);
                     new android.app.AlertDialog.Builder(PanoramaActivity.this)
                             .setTitle(I18n.t("拼接失败"))
@@ -631,7 +631,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
                     return;
                 }
                 String path = save(r);
-                guide.setText("拼好了：" + path);
+                guide.setText(I18n.t("拼好了：") + path);
                 showResult(r, path);
             });
         }).start();
@@ -697,7 +697,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
             }
             final int done = i + 1;
             ui.post(() -> {
-                if (!destroyed) countText.setText("拼接中 " + done + "/" + frames.size());
+                if (!destroyed) countText.setText(I18n.t("拼接中 ") + done + "/" + frames.size());
             });
         }
         for (Bitmap t : temp) {
@@ -756,7 +756,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
             }
             final int done = i + 1;
             ui.post(() -> {
-                if (!destroyed) countText.setText("拼接中 " + done + "/" + frames.size());
+                if (!destroyed) countText.setText(I18n.t("拼接中 ") + done + "/" + frames.size());
             });
         }
         return out;
@@ -800,12 +800,12 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
 
     private String save(Bitmap b) {
         try {
-            String name = I18n.t("全景_") + System.currentTimeMillis() + ".jpg";
+            String name = "全景_" + System.currentTimeMillis() + ".jpg";
             if (Build.VERSION.SDK_INT >= 29) {
                 android.content.ContentValues cv = new android.content.ContentValues();
                 cv.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name);
                 cv.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-                cv.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, I18n.t("Pictures/IK全景"));
+                cv.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/IK全景");
                 android.net.Uri uri = getContentResolver()
                         .insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
                 if (uri != null) {
@@ -815,10 +815,10 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
                             os.flush();
                         }
                     }
-                    return I18n.t("已存入相册 Pictures/IK全景");
+                    return "已存入相册 Pictures/IK全景";
                 }
             }
-            File dir = new File(FileStore.outDir(this), I18n.t("全景"));
+            File dir = new File(FileStore.outDir(this), "全景");
             dir.mkdirs();
             File f = new File(dir, name);
             try (FileOutputStream fos = new FileOutputStream(f)) {
@@ -826,7 +826,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
             }
             try {
                 android.provider.MediaStore.Images.Media.insertImage(
-                        getContentResolver(), f.getAbsolutePath(), name, I18n.t("IK全景"));
+                        getContentResolver(), f.getAbsolutePath(), name, "IK全景");
             } catch (Throwable ignored) {}
             return f.getAbsolutePath();
         } catch (Throwable t) {
@@ -846,8 +846,8 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
                 .setPositiveButton(I18n.t("好"), null)
                 .setNegativeButton(I18n.t("继续拍"), (d, w) -> {
                     running = false;
-                    shootBtn.setText("开始全景");
-                    guide.setText("点「开始全景」重新拍一圈");
+                    shootBtn.setText(I18n.t("开始全景"));
+                    guide.setText(I18n.t("点「开始全景」重新拍一圈"));
                 })
                 .show();
     }

@@ -31,14 +31,14 @@ public final class DouyinDownloader {
     public static void downloadVideo(final Context ctx, final DouyinParser.Result r, final Listener l) {
         new Thread(() -> {
             try {
-                if (r.videoUrl == null || r.videoUrl.length() == 0) throw new Exception("没有解析到视频直链");
+                if (r.videoUrl == null || r.videoUrl.length() == 0) throw new Exception(I18n.t("没有解析到视频直链"));
                 File dir = FileStore.outDir(ctx);
                 File out = uniqueFile(dir, r.safeBaseName() + ".mp4");
                 UI.post(() -> l.onStart("无水印视频"));
                 downloadTo(r.videoUrl, out, (percent, done, total) ->
-                        UI.post(() -> l.onProgress(percent, "无水印视频 " + human(done) + " / " + human(total))));
+                        UI.post(() -> l.onProgress(percent, I18n.t("无水印视频 ") + human(done) + " / " + human(total))));
                 scan(ctx, out);
-                UI.post(() -> l.onDone("已保存到 IK工具箱：" + out.getName()));
+                UI.post(() -> l.onDone(I18n.t("已保存到 IK工具箱：") + out.getName()));
             } catch (Throwable t) {
                 UI.post(() -> l.onError(msg(t)));
             }
@@ -48,21 +48,21 @@ public final class DouyinDownloader {
     public static void downloadImages(final Context ctx, final DouyinParser.Result r, final Listener l) {
         new Thread(() -> {
             try {
-                if (r.images.isEmpty()) throw new Exception("这篇图文没有图片");
+                if (r.images.isEmpty()) throw new Exception(I18n.t("这篇图文没有图片"));
                 File dir = FileStore.outDir(ctx);
                 int n = r.images.size();
                 for (int i = 0; i < n; i++) {
                     final int index = i + 1;
                     String ext = extOf(r.images.get(i));
                     File out = uniqueFile(dir, r.safeBaseName() + "_" + index + ext);
-                    UI.post(() -> l.onStart("第 " + index + " / " + n + " 张"));
+                    UI.post(() -> l.onStart("第 " + index + " / " + n + I18n.t(" 张")));
                     downloadTo(r.images.get(i), out, (percent, done, total) -> {
                         int overall = (int) (((index - 1) + Math.max(0, percent) / 100.0) * 100 / n);
-                        UI.post(() -> l.onProgress(overall, "第 " + index + " / " + n + " 张"));
+                        UI.post(() -> l.onProgress(overall, I18n.t("第 ") + index + " / " + n + I18n.t(" 张")));
                     });
                     scan(ctx, out);
                 }
-                UI.post(() -> l.onDone("已保存 " + n + " 张图片到 IK工具箱"));
+                UI.post(() -> l.onDone(I18n.t("已保存 ") + n + I18n.t(" 张图片到 IK工具箱")));
             } catch (Throwable t) {
                 UI.post(() -> l.onError(msg(t)));
             }
@@ -73,23 +73,23 @@ public final class DouyinDownloader {
         new Thread(() -> {
             File tmpDir = null;
             try {
-                if (r.images.isEmpty()) throw new Exception("这篇图文没有图片");
+                if (r.images.isEmpty()) throw new Exception(I18n.t("这篇图文没有图片"));
                 File dir = FileStore.outDir(ctx);
                 tmpDir = new File(ctx.getCacheDir(), "dy_zip_" + System.currentTimeMillis());
-                if (!tmpDir.exists() && !tmpDir.mkdirs()) throw new Exception("无法创建临时目录");
+                if (!tmpDir.exists() && !tmpDir.mkdirs()) throw new Exception(I18n.t("无法创建临时目录"));
                 int n = r.images.size();
                 File[] parts = new File[n];
                 for (int i = 0; i < n; i++) {
                     final int index = i + 1;
                     parts[i] = new File(tmpDir, String.format(Locale.US, "%02d", index) + extOf(r.images.get(i)));
-                    UI.post(() -> l.onStart("打包第 " + index + " / " + n + " 张"));
+                    UI.post(() -> l.onStart("打包第 " + index + " / " + n + I18n.t(" 张")));
                     downloadTo(r.images.get(i), parts[i], (percent, done, total) -> {
                         int overall = (int) (((index - 1) + Math.max(0, percent) / 100.0) * 80 / n);
-                        UI.post(() -> l.onProgress(overall, "打包第 " + index + " / " + n + " 张"));
+                        UI.post(() -> l.onProgress(overall, I18n.t("打包第 ") + index + " / " + n + I18n.t(" 张")));
                     });
                 }
                 File zip = uniqueFile(dir, r.safeBaseName() + ".zip");
-                UI.post(() -> l.onProgress(82, "正在压缩 " + n + " 张图片"));
+                UI.post(() -> l.onProgress(82, I18n.t("正在压缩 ") + n + I18n.t(" 张图片")));
                 try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zip))) {
                     byte[] buf = new byte[32 * 1024];
                     for (int i = 0; i < n; i++) {
@@ -102,11 +102,11 @@ public final class DouyinDownloader {
                         zos.closeEntry();
                         final int p = 82 + (i + 1) * 16 / n;
                         final int idx = i + 1;
-                        UI.post(() -> l.onProgress(p, "压缩 " + idx + " / " + n));
+                        UI.post(() -> l.onProgress(p, I18n.t("压缩 ") + idx + " / " + n));
                     }
                 }
                 scan(ctx, zip);
-                UI.post(() -> l.onDone("已保存 ZIP：" + zip.getName()));
+                UI.post(() -> l.onDone(I18n.t("已保存 ZIP：") + zip.getName()));
             } catch (Throwable t) {
                 UI.post(() -> l.onError(msg(t)));
             } finally {
@@ -138,12 +138,12 @@ public final class DouyinDownloader {
             c.setRequestProperty("Accept-Encoding", "identity");
             c.connect();
             int code = c.getResponseCode();
-            if (code != 200 && code != 206) throw new Exception("服务器返回 HTTP " + code);
+            if (code != 200 && code != 206) throw new Exception(I18n.t("服务器返回 HTTP ") + code);
             String type = c.getContentType();
             long total = c.getContentLengthLong();
             if (type != null && type.toLowerCase(Locale.US).contains("text/html")
                     && (total <= 0 || total < 300 * 1024)) {
-                throw new Exception("返回的是网页不是文件，链接可能已失效");
+                throw new Exception(I18n.t("返回的是网页不是文件，链接可能已失效"));
             }
             is = c.getInputStream();
             fos = new FileOutputStream(dest);
@@ -161,7 +161,7 @@ public final class DouyinDownloader {
                 }
             }
             fos.flush();
-            if (done <= 0) throw new Exception("下载到 0 字节，链接可能已失效");
+            if (done <= 0) throw new Exception(I18n.t("下载到 0 字节，链接可能已失效"));
             cb.on(100, done, total > 0 ? total : done);
         } catch (Throwable t) {
             try { if (fos != null) fos.close(); } catch (Throwable ignored) {}
@@ -207,14 +207,14 @@ public final class DouyinDownloader {
     }
 
     private static String human(long n) {
-        if (n <= 0) return "未知大小";
+        if (n <= 0) return I18n.t("未知大小");
         if (n < 1024 * 1024) return String.format(Locale.US, "%.0f KB", n / 1024.0);
         return String.format(Locale.US, "%.1f MB", n / 1024.0 / 1024.0);
     }
 
     private static String msg(Throwable t) {
         String m = t == null ? null : t.getMessage();
-        if (m == null || m.trim().length() == 0) m = t == null ? "未知错误" : t.getClass().getSimpleName();
+        if (m == null || m.trim().length() == 0) m = t == null ? I18n.t("未知错误") : t.getClass().getSimpleName();
         return m;
     }
 

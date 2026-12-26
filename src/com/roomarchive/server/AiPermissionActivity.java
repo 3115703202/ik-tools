@@ -27,7 +27,7 @@ public class AiPermissionActivity extends BaseActivity {
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(16), dp(22), dp(16), dp(26));
 
-        TextView title = Tools.pageTitle(this, "AI 权限中心");
+        TextView title = Tools.pageTitle(this, I18n.t("AI 权限中心"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
         TextView sub = new TextView(this);
@@ -45,12 +45,12 @@ public class AiPermissionActivity extends BaseActivity {
         Tools.setElevation(card, 10);
         root.addView(card);
 
-        a11yState = row(card, "无障碍总开关", "AI 读屏/点击/滑动 + 自动点击 + 安装确认 + 灵动岛共用", v -> openA11y());
-        overlayState = row(card, "悬浮窗", "AI 操作时显示悬浮控制条", v -> openOverlay());
-        mediaState = row(card, "图片 / 视频 / 音频", "读取相册与媒体文件做识别和转换", v -> askMedia());
-        allFileState = row(card, "所有文件访问", "读写 Download、任意目录里的文件", v -> openAllFiles());
-        installState = row(card, "安装未知应用", "AI 下载的 APK 能直接装", v -> openInstall());
-        notifyState = row(card, "通知", "长任务进度、下载完成提示", v -> askNotify());
+        a11yState = row(card, I18n.t("无障碍总开关"), I18n.t("AI 读屏/点击/滑动 + 自动点击 + 安装确认 + 灵动岛共用"), v -> openA11y());
+        overlayState = row(card, I18n.t("悬浮窗"), I18n.t("AI 操作时显示悬浮控制条"), v -> openOverlay());
+        mediaState = row(card, I18n.t("图片 / 视频 / 音频"), I18n.t("读取相册与媒体文件做识别和转换"), v -> askMedia());
+        allFileState = row(card, I18n.t("所有文件访问"), I18n.t("读写 Download、任意目录里的文件"), v -> openAllFiles());
+        installState = row(card, I18n.t("安装未知应用"), I18n.t("AI 下载的 APK 能直接装"), v -> openInstall());
+        notifyState = row(card, I18n.t("通知"), I18n.t("长任务进度、下载完成提示"), v -> askNotify());
 
         TextView all = new TextView(this);
         all.setText("一键申请（能弹的弹，弹不了的跳设置）");
@@ -71,8 +71,8 @@ public class AiPermissionActivity extends BaseActivity {
 
         TextView tip = new TextView(this);
         tip.setText("· 无障碍是 AI 替你操作手机的唯一通道，开启后只在你发指令时动作\n"
-                + "· 媒体权限只用于读文件信息、做格式转换，不上传\n"
-                + "· 全部权限都能在系统设置里随时收回");
+                + I18n.t("· 媒体权限只用于读文件信息、做格式转换，不上传\n")
+                + I18n.t("· 全部权限都能在系统设置里随时收回"));
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(dp(5), 1f);
@@ -132,7 +132,7 @@ public class AiPermissionActivity extends BaseActivity {
     }
 
     private void set(TextView v, boolean ok) {
-        v.setText(ok ? "● 已开启" : "○ 未开启 · 点我");
+        v.setText(ok ? I18n.t("● 已开启") : I18n.t("○ 未开启 · 点我"));
         v.setTextColor(ok ? 0xFF16A34A : 0xFFEF4444);
     }
 

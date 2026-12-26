@@ -27,29 +27,29 @@ import android.widget.Toast;
 public class SkinActivity extends BaseActivity {
 
     static final Object[][] PRESETS = new Object[][]{
-            {"Default", "IK工具箱（原版图标）", "ic_launcher", 0xFF0F766E},
-            {"Calc", "计算器", "ic_pick_calc", 0xFF334155},
-            {"Photo", "相册", "ic_pick_photo", 0xFF7C3AED},
-            {"Files", "文件管理", "ic_pick_files", 0xFF1E40AF},
-            {"Weather", "天气", "ic_pick_weather", 0xFF0EA5E9},
-            {"Calendar", "日历", "ic_pick_calendar", 0xFFDC2626},
-            {"Recorder", "录音机", "ic_pick_rec", 0xFFDB2777},
-            {"Notes", "备忘录", "ic_pick_notes", 0xFFB45309},
-            {"Browser", "浏览器", "ic_pick_browser", 0xFF2563EB},
-            {"Camera", "相机", "ic_pick_camera", 0xFF0891B2},
-            {"Settings", "设置", "ic_pick_settings", 0xFF475569},
-            {"Clock", "时钟", "ic_pick_clock", 0xFFEA580C},
-            {"Music", "音乐", "ic_pick_music", 0xFF9333EA},
-            {"Video", "视频", "ic_pick_video", 0xFFBE123C},
-            {"Store", "应用商店", "ic_pick_store", 0xFF0369A1},
-            {"Theme", "主题", "ic_pick_theme", 0xFF7C3AED},
-            {"Cloud", "云盘", "ic_pick_cloud", 0xFF2563EB},
-            {"Shop", "购物", "ic_pick_shop", 0xFFEA580C},
-            {"Chat", "聊天", "ic_pick_chat", 0xFF0EA5E9},
-            {"Map", "地图", "ic_pick_map", 0xFF16A34A},
-            {"Mail", "邮箱", "ic_pick_mail", 0xFFDC2626},
-            {"Translate", "翻译", "ic_pick_translate", 0xFF0891B2},
-            {"Health", "健康", "ic_pick_health", 0xFFDC2626},
+            {"Default", I18n.t("IK工具箱（原版图标）"), "ic_launcher", 0xFF0F766E},
+            {"Calc", I18n.t("计算器"), "ic_pick_calc", 0xFF334155},
+            {"Photo", I18n.t("相册"), "ic_pick_photo", 0xFF7C3AED},
+            {"Files", I18n.t("文件管理"), "ic_pick_files", 0xFF1E40AF},
+            {"Weather", I18n.t("天气"), "ic_pick_weather", 0xFF0EA5E9},
+            {"Calendar", I18n.t("日历"), "ic_pick_calendar", 0xFFDC2626},
+            {"Recorder", I18n.t("录音机"), "ic_pick_rec", 0xFFDB2777},
+            {"Notes", I18n.t("备忘录"), "ic_pick_notes", 0xFFB45309},
+            {"Browser", I18n.t("浏览器"), "ic_pick_browser", 0xFF2563EB},
+            {"Camera", I18n.t("相机"), "ic_pick_camera", 0xFF0891B2},
+            {"Settings", I18n.t("设置"), "ic_pick_settings", 0xFF475569},
+            {"Clock", I18n.t("时钟"), "ic_pick_clock", 0xFFEA580C},
+            {"Music", I18n.t("音乐"), "ic_pick_music", 0xFF9333EA},
+            {"Video", I18n.t("视频"), "ic_pick_video", 0xFFBE123C},
+            {"Store", I18n.t("应用商店"), "ic_pick_store", 0xFF0369A1},
+            {"Theme", I18n.t("主题"), "ic_pick_theme", 0xFF7C3AED},
+            {"Cloud", I18n.t("云盘"), "ic_pick_cloud", 0xFF2563EB},
+            {"Shop", I18n.t("购物"), "ic_pick_shop", 0xFFEA580C},
+            {"Chat", I18n.t("聊天"), "ic_pick_chat", 0xFF0EA5E9},
+            {"Map", I18n.t("地图"), "ic_pick_map", 0xFF16A34A},
+            {"Mail", I18n.t("邮箱"), "ic_pick_mail", 0xFFDC2626},
+            {"Translate", I18n.t("翻译"), "ic_pick_translate", 0xFF0891B2},
+            {"Health", I18n.t("健康"), "ic_pick_health", 0xFFDC2626},
     };
     private static final String PREF = "ik_skin";
 
@@ -272,10 +272,10 @@ public class SkinActivity extends BaseActivity {
         rl2.topMargin = dp(10);
         card.addView(reset, rl2);
         reset.setOnClickListener(v -> {
-            Brand.save(this, "IK工具箱", "");
+            Brand.save(this, I18n.t("IK工具箱"), "");
             customName.setText("IK工具箱");
             customPreview.setImageDrawable(null);
-            apply("Default", "IK工具箱");
+            apply("Default", I18n.t("IK工具箱"));
             Toast.makeText(this, I18n.t("已恢复默认外观"), Toast.LENGTH_SHORT).show();
         });
 
@@ -332,7 +332,7 @@ public class SkinActivity extends BaseActivity {
 
     private void makeShortcut() {
         String name = customName.getText().toString().trim();
-        if (name.isEmpty()) name = "IK工具箱";
+        if (name.isEmpty()) name = I18n.t("IK工具箱");
         Bitmap bm = Brand.icon(this, 288);
         if (bm == null) { Toast.makeText(this, I18n.t("先选一张图片"), Toast.LENGTH_SHORT).show(); return; }
         // 同一个固定 id 反复 pin，桌面只会越加越多，这就是「桌面上好几个 IK 图标」的另一条来源。

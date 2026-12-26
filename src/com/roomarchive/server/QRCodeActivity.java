@@ -40,9 +40,9 @@ public class QRCodeActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        P2.attach(this, "二维码");
+        P2.attach(this, I18n.t("二维码"));
         buildUi();
-        String last = P2.get(this, "二维码", "last", "");
+        String last = P2.get(this, I18n.t("二维码"), "last", "");
         if (!last.isEmpty()) {
             inputView.setText(last);
             generate(last);
@@ -57,7 +57,7 @@ public class QRCodeActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(18));
         scroll.addView(root);
 
-        TextView title = Tools.pageTitle(this, "二维码生成器");
+        TextView title = Tools.pageTitle(this, I18n.t("二维码生成器"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
@@ -90,7 +90,7 @@ public class QRCodeActivity extends BaseActivity {
             public void onClick(View v) {
                 String txt = input.getText().toString().trim();
                 if (txt.isEmpty()) {
-                    Toast.makeText(QRCodeActivity.this, "请输入内容", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(QRCodeActivity.this, I18n.t("请输入内容"), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 generate(txt);
@@ -155,20 +155,20 @@ public class QRCodeActivity extends BaseActivity {
             @Override
             public void onClick(View v) {
                 if (qrBitmap == null) {
-                    Toast.makeText(QRCodeActivity.this, "请先生成二维码", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(QRCodeActivity.this, I18n.t("请先生成二维码"), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 try {
-                    File dir = new File(FileStore.outDir(QRCodeActivity.this), "二维码");
+                    File dir = new File(FileStore.outDir(QRCodeActivity.this), I18n.t("二维码"));
                     dir.mkdirs();
                     File f = new File(dir, "qr_" + System.currentTimeMillis() + ".png");
                     FileOutputStream fos = new FileOutputStream(f);
                     qrBitmap.compress(Bitmap.CompressFormat.PNG, 100, fos);
                     fos.close();
                     Toast.makeText(QRCodeActivity.this,
-                            "已保存到：" + f.getAbsolutePath() + "\n可在「我的文件」中查看分享", Toast.LENGTH_LONG).show();
+                            I18n.t("已保存到：") + f.getAbsolutePath() + I18n.t("\n可在「我的文件」中查看分享"), Toast.LENGTH_LONG).show();
                 } catch (Exception e) {
-                    Toast.makeText(QRCodeActivity.this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(QRCodeActivity.this, I18n.t("保存失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
                 }
             }
         });
@@ -177,7 +177,7 @@ public class QRCodeActivity extends BaseActivity {
             @Override
             public void onClick(View v) {
                 if (qrBitmap == null) {
-                    Toast.makeText(QRCodeActivity.this, "请先生成二维码", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(QRCodeActivity.this, I18n.t("请先生成二维码"), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 try {
@@ -187,10 +187,10 @@ public class QRCodeActivity extends BaseActivity {
                     FileOutputStream fos = new FileOutputStream(f);
                     qrBitmap.compress(Bitmap.CompressFormat.PNG, 100, fos);
                     fos.close();
-                    P2.shareFile(QRCodeActivity.this, f, "image/png", "分享二维码");
+                    P2.shareFile(QRCodeActivity.this, f, "image/png", I18n.t("分享二维码"));
                 } catch (Exception e) {
-                    P2.error(QRCodeActivity.this, "分享失败",
-                            "二维码图片没有准备成功，请重试。", null);
+                    P2.error(QRCodeActivity.this, I18n.t("分享失败"),
+                            I18n.t("二维码图片没有准备成功，请重试。"), null);
                 }
             }
         });
@@ -212,12 +212,12 @@ public class QRCodeActivity extends BaseActivity {
         qrBitmap = makeQr(txt, 800);
         if (qrBitmap != null) {
             qrView.setImageBitmap(qrBitmap);
-            qrView.setContentDescription("二维码：" + txt);
-            P2.put(this, "二维码", "last", txt);
-            DiagLog.mark("二维码", "generate", "len=" + txt.length());
+            qrView.setContentDescription(I18n.t("二维码：") + txt);
+            P2.put(this, I18n.t("二维码"), "last", txt);
+            DiagLog.mark(I18n.t("二维码"), "generate", "len=" + txt.length());
         } else {
-            P2.error(this, "二维码生成失败",
-                    "内容可能过长或包含编码不支持的字符。缩短内容后重试。",
+            P2.error(this, I18n.t("二维码生成失败"),
+                    I18n.t("内容可能过长或包含编码不支持的字符。缩短内容后重试。"),
                     () -> generate(txt));
         }
     }

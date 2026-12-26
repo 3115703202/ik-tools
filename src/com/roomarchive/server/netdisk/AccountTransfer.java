@@ -1,5 +1,7 @@
 package com.roomarchive.server.netdisk;
 
+import com.roomarchive.server.I18n;
+
 import android.content.Context;
 
 import org.json.JSONArray;
@@ -20,7 +22,7 @@ import java.util.Map;
  * 123 第 2 步先走账号直链，不在这里转存。
  */
 public final class AccountTransfer {
-    public static final String TEMP_DIR = "IK临时转存";
+    public static final String TEMP_DIR = I18n.t("IK临时转存");
     private static final String QUARK_UA =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                     + "(KHTML, like Gecko) quark-cloud-drive/2.5.20 Chrome/100.0.4896.160 "
@@ -39,16 +41,16 @@ public final class AccountTransfer {
     public static DownloadSource transfer(Context ctx, String platform, String accountId,
                                           com.roomarchive.server.NetDiskResolver.Result r,
                                           com.roomarchive.server.NetDiskResolver.Item item) throws Exception {
-        if (r == null || item == null) throw new Exception("没有可转存的文件");
+        if (r == null || item == null) throw new Exception(I18n.t("没有可转存的文件"));
         AccountStore store = AccountStore.get(ctx);
         Account acc = store.primary(platform);
-        if (acc == null) throw new Exception("请先在网盘账号里登录" + ("quark".equals(platform) ? "夸克" : "UC"));
-        if (item.fid == null || item.fid.length() == 0) throw new Exception("文件缺少 fid，无法转存");
+        if (acc == null) throw new Exception(I18n.t("请先在网盘账号里登录") + ("quark".equals(platform) ? "夸克" : "UC"));
+        if (item.fid == null || item.fid.length() == 0) throw new Exception(I18n.t("文件缺少 fid，无法转存"));
         if (item.fidToken == null) item.fidToken = "";
 
         if ("quark".equals(platform)) return quark(store, acc, r, item);
         if ("uc".equals(platform)) return uc(store, acc, r, item);
-        throw new Exception("这个平台暂不支持临时转存");
+        throw new Exception(I18n.t("这个平台暂不支持临时转存"));
     }
 
     private static DownloadSource quark(AccountStore store, Account acc,
@@ -69,9 +71,9 @@ public final class AccountTransfer {
         JSONObject data = postJson("https://drive-pc.quark.cn/1/clouddrive/share/sharepage/save?pr=ucpro&fr=pc",
                 cookie, quarkHeaders(), body).optJSONObject("data");
         String task = data == null ? "" : data.optString("task_id");
-        if (task.length() == 0) throw new Exception("夸克转存没有返回任务 ID，可能空间不足");
+        if (task.length() == 0) throw new Exception(I18n.t("夸克转存没有返回任务 ID，可能空间不足"));
         String fid = pollQuark(cookie, task);
-        if (fid.length() == 0) throw new Exception("夸克转存完成，但没有找到新文件");
+        if (fid.length() == 0) throw new Exception(I18n.t("夸克转存完成，但没有找到新文件"));
         String url = quarkCloudLink(cookie, fid);
         DownloadSource src = source(item, url, "https://pan.quark.cn/", cookie);
         src.cleanupId = cleanup("quark", fid, "");
@@ -97,9 +99,9 @@ public final class AccountTransfer {
         JSONObject data = postJson("https://pc-api.uc.cn/1/clouddrive/share/sharepage/save?pr=UCBrowser&fr=pc",
                 cookie, ucHeaders(), body).optJSONObject("data");
         String task = data == null ? "" : data.optString("task_id");
-        if (task.length() == 0) throw new Exception("UC 转存没有返回任务 ID，可能空间不足");
+        if (task.length() == 0) throw new Exception(I18n.t("UC 转存没有返回任务 ID，可能空间不足"));
         String fid = pollUc(cookie, task);
-        if (fid.length() == 0) throw new Exception("UC 转存完成，但没有找到新文件");
+        if (fid.length() == 0) throw new Exception(I18n.t("UC 转存完成，但没有找到新文件"));
         String url = ucCloudLink(cookie, fid);
         DownloadSource src = source(item, url, "https://drive.uc.cn/", cookie);
         src.cleanupId = cleanup("uc", fid, "");
@@ -129,7 +131,7 @@ public final class AccountTransfer {
         JSONObject d = postJson("https://drive-pc.quark.cn/1/clouddrive/file?pr=ucpro&fr=pc",
                 cookie, quarkHeaders(), body).optJSONObject("data");
         String fid = d == null ? "" : d.optString("fid");
-        if (fid.length() == 0) throw new Exception("夸克临时目录创建失败");
+        if (fid.length() == 0) throw new Exception(I18n.t("夸克临时目录创建失败"));
         return fid;
     }
 
@@ -143,12 +145,12 @@ public final class AccountTransfer {
             int st = d.has("task_status") ? d.optInt("task_status") : d.optInt("status");
             String fid = savedFid(d);
             if (st == 2 || (st == 0 && fid.length() > 0)) {
-                if (fid.length() == 0) throw new Exception("夸克转存成功但没有返回文件 ID");
+                if (fid.length() == 0) throw new Exception(I18n.t("夸克转存成功但没有返回文件 ID"));
                 return fid;
             }
-            if (st < 0 || st == 3) throw new Exception("夸克转存失败（状态 " + st + "）");
+            if (st < 0 || st == 3) throw new Exception(I18n.t("夸克转存失败（状态 ") + st + "）");
         }
-        throw new Exception("夸克转存超时，请稍后重试");
+        throw new Exception(I18n.t("夸克转存超时，请稍后重试"));
     }
 
     private static String quarkCloudLink(String cookie, String fid) throws Exception {
@@ -160,7 +162,7 @@ public final class AccountTransfer {
         JSONArray data = root.optJSONArray("data");
         JSONObject first = data == null || data.length() == 0 ? null : data.optJSONObject(0);
         String u = first == null ? "" : first.optString("download_url");
-        if (u.length() == 0) throw new Exception("夸克转存后取链失败：" + msg(root, "可能空间或会员限制"));
+        if (u.length() == 0) throw new Exception(I18n.t("夸克转存后取链失败：") + msg(root, I18n.t("可能空间或会员限制")));
         return u;
     }
 
@@ -190,7 +192,7 @@ public final class AccountTransfer {
         JSONObject d = postJson("https://pc-api.uc.cn/1/clouddrive/file?pr=UCBrowser&fr=pc",
                 cookie, ucHeaders(), body).optJSONObject("data");
         String fid = d == null ? "" : d.optString("fid");
-        if (fid.length() == 0) throw new Exception("UC 临时目录创建失败");
+        if (fid.length() == 0) throw new Exception(I18n.t("UC 临时目录创建失败"));
         return fid;
     }
 
@@ -204,12 +206,12 @@ public final class AccountTransfer {
             int st = d.has("task_status") ? d.optInt("task_status") : d.optInt("status");
             String fid = savedFid(d);
             if (st == 2 || (st == 0 && fid.length() > 0)) {
-                if (fid.length() == 0) throw new Exception("UC 转存成功但没有返回文件 ID");
+                if (fid.length() == 0) throw new Exception(I18n.t("UC 转存成功但没有返回文件 ID"));
                 return fid;
             }
-            if (st < 0 || st == 3) throw new Exception("UC 转存失败（状态 " + st + "）");
+            if (st < 0 || st == 3) throw new Exception(I18n.t("UC 转存失败（状态 ") + st + "）");
         }
-        throw new Exception("UC 转存超时，请稍后重试");
+        throw new Exception(I18n.t("UC 转存超时，请稍后重试"));
     }
 
     private static String ucCloudLink(String cookie, String fid) throws Exception {
@@ -221,7 +223,7 @@ public final class AccountTransfer {
         JSONArray data = root.optJSONArray("data");
         JSONObject first = data == null || data.length() == 0 ? null : data.optJSONObject(0);
         String u = first == null ? "" : first.optString("download_url");
-        if (u.length() == 0) throw new Exception("UC 转存后取链失败：" + msg(root, "可能空间或会员限制"));
+        if (u.length() == 0) throw new Exception(I18n.t("UC 转存后取链失败：") + msg(root, I18n.t("可能空间或会员限制")));
         return u;
     }
 
@@ -245,7 +247,7 @@ public final class AccountTransfer {
         DownloadSource src = new DownloadSource();
         src.url = url;
         src.fileName = item.name == null || item.name.length() == 0 ? item.displayName : item.name;
-        src.fileName = src.fileName == null ? "网盘文件" : src.fileName.replace("/", "_");
+        src.fileName = src.fileName == null ? I18n.t("网盘文件") : src.fileName.replace("/", "_");
         src.size = item.size;
         src.referer = referer;
         src.cookie = cookie;
@@ -341,15 +343,15 @@ public final class AccountTransfer {
         InputStream in = code >= 200 && code < 400 ? c.getInputStream() : c.getErrorStream();
         String text = read(in);
         c.disconnect();
-        if (text.length() == 0) throw new Exception("服务器返回空响应（HTTP " + code + "）");
+        if (text.length() == 0) throw new Exception(I18n.t("服务器返回空响应（HTTP ") + code + "）");
         JSONObject root = new JSONObject(text);
         int biz = root.optInt("code", 0);
         if (code == 401 || code == 403 || biz == 31001 || biz == 23018) {
             String m = root.optString("message");
-            throw new Exception(m.length() == 0 ? "账号登录已失效，请重新登录" : m);
+            throw new Exception(m.length() == 0 ? I18n.t("账号登录已失效，请重新登录") : m);
         }
         if (biz != 0 && root.optInt("status", 200) != 200) {
-            throw new Exception(msg(root, "请求失败（" + biz + "）"));
+            throw new Exception(msg(root, I18n.t("请求失败（") + biz + "）"));
         }
         return root;
     }

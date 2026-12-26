@@ -31,7 +31,7 @@ public class AccountCenterActivity extends BaseActivity {
         root.setPadding(dp(16), dp(22), dp(16), dp(24));
         sv.addView(root);
 
-        TextView title = Tools.pageTitle(this, "网盘账号");
+        TextView title = Tools.pageTitle(this, I18n.t("网盘账号"));
         root.addView(title);
 
         TextView tip = new TextView(this);
@@ -55,18 +55,18 @@ public class AccountCenterActivity extends BaseActivity {
 
     private void render() {
         listBox.removeAllViews();
-        addPlatform("quark", "夸克网盘", "https://pan.quark.cn/favicon.ico");
-        addPlatform("uc", "UC 网盘", "https://drive.uc.cn/favicon.ico");
-        addPlatform("pan123", "123 云盘", "https://www.123pan.com/favicon.ico");
-        addPlatform("baidu", "百度网盘", "https://pan.baidu.com/favicon.ico");
-        addPlatform("pan115", "115 网盘", "https://115.com/favicon.ico");
-        addPlatform("xunlei", "迅雷云盘", "https://pan.xunlei.com/favicon.ico");
-        addPlatform("guangya", "光鸭云盘", "https://www.guangyapan.com/favicon.ico");
-        addPlatform("c139", "139 云盘", "https://yun.139.com/favicon.ico");
-        addPlatform("lanzou", "蓝奏云", "https://www.lanzou.com/favicon.ico");
-        addPlatform("ilanzou", "蓝奏优享", "https://www.ilanzou.com/favicon.ico");
-        addPlatform("feijipan", "小飞机网盘", "https://www.feijipan.com/favicon.ico");
-        addPlatform("ctfile", "城通网盘", "https://www.ctfile.com/favicon.ico");
+        addPlatform("quark", I18n.t("夸克网盘"), "https://pan.quark.cn/favicon.ico");
+        addPlatform("uc", I18n.t("UC 网盘"), "https://drive.uc.cn/favicon.ico");
+        addPlatform("pan123", I18n.t("123 云盘"), "https://www.123pan.com/favicon.ico");
+        addPlatform("baidu", I18n.t("百度网盘"), "https://pan.baidu.com/favicon.ico");
+        addPlatform("pan115", I18n.t("115 网盘"), "https://115.com/favicon.ico");
+        addPlatform("xunlei", I18n.t("迅雷云盘"), "https://pan.xunlei.com/favicon.ico");
+        addPlatform("guangya", I18n.t("光鸭云盘"), "https://www.guangyapan.com/favicon.ico");
+        addPlatform("c139", I18n.t("139 云盘"), "https://yun.139.com/favicon.ico");
+        addPlatform("lanzou", I18n.t("蓝奏云"), "https://www.lanzou.com/favicon.ico");
+        addPlatform("ilanzou", I18n.t("蓝奏优享"), "https://www.ilanzou.com/favicon.ico");
+        addPlatform("feijipan", I18n.t("小飞机网盘"), "https://www.feijipan.com/favicon.ico");
+        addPlatform("ctfile", I18n.t("城通网盘"), "https://www.ctfile.com/favicon.ico");
     }
 
     private void addPlatform(final String id, final String name, String icon) {
@@ -85,7 +85,7 @@ public class AccountCenterActivity extends BaseActivity {
         n.setTextColor(Tools.textColor(this));
         n.setTypeface(Typeface.DEFAULT_BOLD);
         head.addView(n, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        Button add = pillButton("添加账号", true);
+        Button add = pillButton(I18n.t("添加账号"), true);
         add.setOnClickListener(v -> {
             Intent it = new Intent(this, AccountLoginActivity.class);
             it.putExtra(AccountLoginActivity.EXTRA_PLATFORM, id);
@@ -111,21 +111,21 @@ public class AccountCenterActivity extends BaseActivity {
 
                 TextView who = new TextView(this);
                 who.setText((a.primary ? "● " : "○ ") + (a.displayName == null || a.displayName.length() == 0 ? name : a.displayName)
-                        + (a.primary ? "  主号" : ""));
+                        + (a.primary ? I18n.t("  主号") : ""));
                 who.setTextSize(12);
                 who.setTextColor(a.primary ? Tools.accentColor(this) : Tools.textColor(this));
                 row.addView(who, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
                 if (!a.primary) {
-                    Button use = pillButton("设为主号", false);
+                    Button use = pillButton(I18n.t("设为主号"), false);
                     use.setOnClickListener(v -> {
                         AccountStore.get(this).setPrimary(a.id, id);
-                        Toast.makeText(this, "已切换主号", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, I18n.t("已切换主号"), Toast.LENGTH_SHORT).show();
                         render();
                     });
                     row.addView(use, new LinearLayout.LayoutParams(dp(82), dp(34)));
                 }
-                Button del = pillButton("删除", false);
+                Button del = pillButton(I18n.t("删除"), false);
                 del.setOnClickListener(v -> confirmDelete(a, id, name));
                 LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(dp(62), dp(34));
                 dp.setMarginStart(dp(6));
@@ -142,12 +142,12 @@ public class AccountCenterActivity extends BaseActivity {
 
     private void confirmDelete(final Account a, final String platform, String name) {
         new AlertDialog.Builder(this)
-                .setTitle("删除账号")
-                .setMessage("从本机删除这个" + name + "登录会话？")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("删除", (d, w) -> {
+                .setTitle(I18n.t("删除账号"))
+                .setMessage(I18n.t("从本机删除这个") + name + I18n.t("登录会话？"))
+                .setNegativeButton(I18n.t("取消"), null)
+                .setPositiveButton(I18n.t("删除"), (d, w) -> {
                     AccountStore.get(this).delete(a.id);
-                    Toast.makeText(this, "已删除", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, I18n.t("已删除"), Toast.LENGTH_SHORT).show();
                     render();
                 })
                 .show();

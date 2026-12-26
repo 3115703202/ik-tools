@@ -44,14 +44,14 @@ public final class PlatformRemote {
         }
     }
 
-    public static final Platform DOUYIN = new Platform("douyin", "抖音",
-            "com.ss.android.ugc.aweme", "com.ss.android.ugc.aweme.lite", "双击中部点赞");
-    public static final Platform KUAISHOU = new Platform("kuaishou", "快手",
-            "com.smile.gifmaker", "com.kuaishou.nebula", "双击中部点赞");
-    public static final Platform XHS = new Platform("xhs", "小红书",
-            "com.xingin.xhs", "", "双击中部点赞，爱心在左下方");
-    public static final Platform WXCH = new Platform("wxch", "微信视频号",
-            "com.tencent.mm", "", "先手动进「发现 → 视频号」，再开始刷");
+    public static final Platform DOUYIN = new Platform("douyin", I18n.t("抖音"),
+            "com.ss.android.ugc.aweme", "com.ss.android.ugc.aweme.lite", I18n.t("双击中部点赞"));
+    public static final Platform KUAISHOU = new Platform("kuaishou", I18n.t("快手"),
+            "com.smile.gifmaker", "com.kuaishou.nebula", I18n.t("双击中部点赞"));
+    public static final Platform XHS = new Platform("xhs", I18n.t("小红书"),
+            "com.xingin.xhs", "", I18n.t("双击中部点赞，爱心在左下方"));
+    public static final Platform WXCH = new Platform("wxch", I18n.t("微信视频号"),
+            "com.tencent.mm", "", I18n.t("先手动进「发现 → 视频号」，再开始刷"));
 
     public static final Platform[] ALL = {DOUYIN, KUAISHOU, XHS, WXCH};
 
@@ -144,7 +144,7 @@ public final class PlatformRemote {
             String xml = UiText.dump(adb);
             Matcher m = pat.matcher(xml);
             while (m.find()) seen.add(m.group());
-            if (cb != null) cb.onStep("已抓 " + seen.size() + " 条，继续下滑…");
+            if (cb != null) cb.onStep(I18n.t("已抓 ") + seen.size() + I18n.t(" 条，继续下滑…"));
             if (seen.size() >= max) break;
             int cx = (int) (w * 0.5);
             try {
@@ -164,9 +164,9 @@ public final class PlatformRemote {
      */
     public static void run(AdbRemote adb, Platform p, Config cfg, int w, int h,
                            AtomicBoolean stop, Step cb, Done done) {
-        if (adb == null || !adb.isReady()) { done.onDone(false, "还没连上被控机"); return; }
+        if (adb == null || !adb.isReady()) { done.onDone(false, I18n.t("还没连上被控机")); return; }
         String pkg = installed(adb, p);
-        if (pkg.isEmpty()) { done.onDone(false, "被控机没装" + p.label); return; }
+        if (pkg.isEmpty()) { done.onDone(false, I18n.t("被控机没装") + p.label); return; }
         if (w <= 0 || h <= 0) { w = 1080; h = 2400; }
         Random rnd = new Random();
         boolean canChinese = DouyinRemote.hasIK(adb);
@@ -177,12 +177,12 @@ public final class PlatformRemote {
             launch(adb, pkg);
             DouyinRemote.sleep(2600, stop);
         }
-        if (stop.get()) { done.onDone(true, "已停止"); return; }
+        if (stop.get()) { done.onDone(true, I18n.t("已停止")); return; }
 
         int doneCount = 0;
         for (int i = 1; i <= cfg.count; i++) {
             if (stop.get()) break;
-            cb.onStep("第 " + i + "/" + cfg.count + " 条");
+            cb.onStep(I18n.t("第 ") + i + "/" + cfg.count + I18n.t(" 条"));
 
             int cx = (int) (w * (0.46 + rnd.nextDouble() * 0.08));
             int y1 = (int) (h * (0.76 + rnd.nextDouble() * 0.06));
@@ -221,15 +221,15 @@ public final class PlatformRemote {
             if (!kw.isEmpty()) keywordOk = page.contains(kw);
             if (cfg.hasCommentPoint() && !cfg.comment.trim().isEmpty()
                     && keywordOk && rnd.nextInt(100) < cfg.commentPct) {
-                cb.onStep("第 " + i + "/" + cfg.count + " 条 · 发评论");
+                cb.onStep(I18n.t("第 ") + i + "/" + cfg.count + I18n.t(" 条 · 发评论"));
                 comment(adb, cfg, w, h, canChinese);
                 DouyinRemote.sleep(600, stop);
             }
             doneCount = i;
         }
         done.onDone(true, stop.get()
-                ? ("已停止，刷了 " + doneCount + " 条")
-                : ("刷完 " + doneCount + " 条"));
+                ? (I18n.t("已停止，刷了 ") + doneCount + I18n.t(" 条"))
+                : (I18n.t("刷完 ") + doneCount + I18n.t(" 条")));
     }
 
     private static void comment(AdbRemote adb, Config cfg, int w, int h, boolean canChinese) {
