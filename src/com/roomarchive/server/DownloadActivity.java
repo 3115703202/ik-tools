@@ -55,9 +55,9 @@ public class DownloadActivity extends BaseActivity {
     private final java.util.HashSet<Long> panLastIds = new java.util.HashSet<>();
 
     private final Plugin[] plugins = {
-            new Plugin("IK工具箱最新版", "App 本体更新包 · 自动取线上最新版，覆盖安装保留数据", "IK工具箱-latest.apk",
+            new Plugin(I18n.t("IK工具箱最新版"), I18n.t("App 本体更新包 · 自动取线上最新版，覆盖安装保留数据"), I18n.t("IK工具箱-latest.apk"),
                     "https://aka.doubaocdn.com/s/UJHdONTjaZ"),
-            new Plugin("穿透内核", "内网穿透必需 · cloudflared + frpc · 约 14MB", "kernel.zip",
+            new Plugin(I18n.t("穿透内核"), I18n.t("内网穿透必需 · cloudflared + frpc · 约 14MB"), "kernel.zip",
                     "https://aka.doubaocdn.com/s/Oeg0Yn6mk6"),
     };
 
@@ -74,23 +74,23 @@ public class DownloadActivity extends BaseActivity {
     }
 
     private static final int[] TASK_OPTS = {1, 2, 3, 4, 6};
-    private static final String[] TASK_NAMES = {"1 个", "2 个", "3 个", "4 个", "6 个"};
+    private static final String[] TASK_NAMES = {I18n.t("1 个"), I18n.t("2 个"), I18n.t("3 个"), I18n.t("4 个"), I18n.t("6 个")};
     private TextView tasksChip;
 
     /** 下载中心是不是正在屏幕上：在的话就不弹结果通知 */
     public static volatile boolean VISIBLE;
 
     private final AiModel[] aiModels = {
-            new AiModel("qwen2.5-0.5b-instruct-q4_k_m.gguf", "Qwen2.5 0.5B", "491 MB · 最快，短答约 1 秒", "Qwen/Qwen2.5-0.5B-Instruct-GGUF"),
-            new AiModel("qwen2.5-1.5b-instruct-q4_k_m.gguf", "Qwen2.5 1.5B", "约 1.1 GB · 更聪明，速度稍慢", "Qwen/Qwen2.5-1.5B-Instruct-GGUF"),
-            new AiModel("tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf", "TinyLlama 1.1B", "约 669 MB · 轻量中英文", "TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF"),
-            new AiModel("Llama-3.2-1B-Instruct-Q4_K_M.gguf", "Llama 3.2 1B", "约 800 MB · 通用对话", "bartowski/Llama-3.2-1B-Instruct-GGUF")
+            new AiModel("qwen2.5-0.5b-instruct-q4_k_m.gguf", "Qwen2.5 0.5B", I18n.t("491 MB · 最快，短答约 1 秒"), "Qwen/Qwen2.5-0.5B-Instruct-GGUF"),
+            new AiModel("qwen2.5-1.5b-instruct-q4_k_m.gguf", "Qwen2.5 1.5B", I18n.t("约 1.1 GB · 更聪明，速度稍慢"), "Qwen/Qwen2.5-1.5B-Instruct-GGUF"),
+            new AiModel("tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf", "TinyLlama 1.1B", I18n.t("约 669 MB · 轻量中英文"), "TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF"),
+            new AiModel("Llama-3.2-1B-Instruct-Q4_K_M.gguf", "Llama 3.2 1B", I18n.t("约 800 MB · 通用对话"), "bartowski/Llama-3.2-1B-Instruct-GGUF")
     };
 
     @Override
     protected void onCreate(Bundle s) {
         super.onCreate(s);
-        P0.attach(this, "下载中心");
+        P0.attach(this, I18n.t("下载中心"));
         sp = getSharedPreferences(PREF, MODE_PRIVATE);
         FileStore.ensurePermission(this);
         Tools.applyStatusBar(this);
@@ -114,7 +114,7 @@ public class DownloadActivity extends BaseActivity {
         listRoot.addView(hint);
 
         TextView diag = new TextView(this);
-        diag.setText("下不动的链接？点这里做「直链诊断」");
+        diag.setText(I18n.t("下不动的链接？点这里做「直链诊断」"));
         diag.setTextSize(12);
         diag.setTextColor(Tools.accentColor(this));
         diag.setPadding(0, dp(2), 0, dp(8));
@@ -141,11 +141,11 @@ public class DownloadActivity extends BaseActivity {
         for (int i = 0; i < opts.length; i++) {
             if (opts[i] == DownloadCenter.limitKbps) cur[0] = i;
         }
-        limitChip.setText("限速：" + names[cur[0]] + "（点一下切换）");
+        limitChip.setText("限速：" + names[cur[0]] + I18n.t("（点一下切换）"));
         limitChip.setOnClickListener(v -> {
             cur[0] = (cur[0] + 1) % opts.length;
             DownloadCenter.setLimitKbps(this, opts[cur[0]]);
-            limitChip.setText("限速：" + names[cur[0]] + "（点一下切换）");
+            limitChip.setText("限速：" + names[cur[0]] + I18n.t("（点一下切换）"));
         });
         listRoot.addView(limitChip);
 
@@ -156,12 +156,12 @@ public class DownloadActivity extends BaseActivity {
         tasksChip.setPadding(0, 0, 0, dp(10));
         final int[] taskOpts = {1, 2, 3, 4, 6};
         final int[] taskCur = {DownloadTuning.getConcurrentTasks(this)};
-        final String[] taskNames = {"1 个", "2 个", "3 个", "4 个", "6 个"};
+        final String[] taskNames = {I18n.t("1 个"), I18n.t("2 个"), I18n.t("3 个"), I18n.t("4 个"), I18n.t("6 个")};
         final Runnable paintTasks = () -> {
             int idx = 0;
             for (int i = 0; i < taskOpts.length; i++) if (taskOpts[i] == taskCur[0]) idx = i;
-            String extra = PanDownloader.waitingCount() > 0 ? " · 排队 " + PanDownloader.waitingCount() + " 个" : "";
-            tasksChip.setText("同时下载：" + taskNames[idx] + extra + "（点一下切换，多的排队）");
+            String extra = PanDownloader.waitingCount() > 0 ? I18n.t(" · 排队 ") + PanDownloader.waitingCount() + " 个" : "";
+            tasksChip.setText(I18n.t("同时下载：") + taskNames[idx] + extra + I18n.t("（点一下切换，多的排队）"));
         };
         paintTasks.run();
         tasksChip.setOnClickListener(v -> {
@@ -180,7 +180,7 @@ public class DownloadActivity extends BaseActivity {
         kernelChip.setTextColor(Tools.accentColor(this));
         kernelChip.setPadding(0, 0, 0, dp(10));
         final String[] kernel = {DownloadKernel.get(this)};
-        kernelChip.setText("下载内核：" + DownloadKernel.label(kernel[0]) + "（点一下切换，仅影响新任务）");
+        kernelChip.setText("下载内核：" + DownloadKernel.label(kernel[0]) + I18n.t("（点一下切换，仅影响新任务）"));
         kernelChip.setOnClickListener(v -> {
             final String[] labels = {"IK 分片（推荐）", "兼容单线程"};
             final String[] values = {DownloadKernel.IK, DownloadKernel.COMPAT};
@@ -190,7 +190,7 @@ public class DownloadActivity extends BaseActivity {
                     .setSingleChoiceItems(labels, checked, (d, which) -> {
                         kernel[0] = values[which];
                         DownloadKernel.set(this, kernel[0]);
-                        kernelChip.setText("下载内核：" + DownloadKernel.label(kernel[0]) + "（点一下切换，仅影响新任务）");
+                        kernelChip.setText("下载内核：" + DownloadKernel.label(kernel[0]) + I18n.t("（点一下切换，仅影响新任务）"));
                         d.dismiss();
                     })
                     .setNegativeButton("取消", null)
@@ -204,15 +204,15 @@ public class DownloadActivity extends BaseActivity {
         smartChip.setTextColor(Tools.accentColor(this));
         smartChip.setPadding(0, 0, 0, dp(10));
         final Runnable paintSmart = () -> smartChip.setText(
-                "智能分片：" + (DownloadTuning.isSmart(this) ? "开（按大小自动定分片）" : "关（固定 4MB）")
-                        + "（点一下切换，仅影响新任务）");
+                I18n.t("智能分片：") + (DownloadTuning.isSmart(this) ? I18n.t("开（按大小自动定分片）") : I18n.t("关（固定 4MB）"))
+                        + I18n.t("（点一下切换，仅影响新任务）"));
         paintSmart.run();
         smartChip.setOnClickListener(v -> {
             DownloadTuning.setSmart(this, !DownloadTuning.isSmart(this));
             paintSmart.run();
             Toast.makeText(this, DownloadTuning.isSmart(this)
-                    ? "已开智能分片：8MB 以下切 1MB、64MB 以下切 2MB，片数够才能喂满线程"
-                    : "已关智能分片：所有文件固定 4MB 一片", Toast.LENGTH_SHORT).show();
+                    ? I18n.t("已开智能分片：8MB 以下切 1MB、64MB 以下切 2MB，片数够才能喂满线程")
+                    : I18n.t("已关智能分片：所有文件固定 4MB 一片"), Toast.LENGTH_SHORT).show();
         });
         listRoot.addView(smartChip);
 
@@ -221,22 +221,22 @@ public class DownloadActivity extends BaseActivity {
         meteredChip.setTextColor(Tools.accentColor(this));
         meteredChip.setPadding(0, 0, 0, dp(10));
         final Runnable paintMetered = () -> meteredChip.setText(
-                "切到移动数据：" + (DownloadTuning.isPauseOnMetered(this) ? "自动暂停" : "继续下")
-                        + "（点一下切换，只对大文件生效）");
+                I18n.t("切到移动数据：") + (DownloadTuning.isPauseOnMetered(this) ? I18n.t("自动暂停") : I18n.t("继续下"))
+                        + I18n.t("（点一下切换，只对大文件生效）"));
         paintMetered.run();
         meteredChip.setOnClickListener(v -> {
             DownloadTuning.setPauseOnMetered(this, !DownloadTuning.isPauseOnMetered(this));
             paintMetered.run();
             toast(DownloadTuning.isPauseOnMetered(this)
-                    ? "已开：下载中 Wi-Fi 断了，超过 5MB 的任务先停住，不烧流量"
-                    : "已关：切到移动数据也照下，注意流量");
+                    ? I18n.t("已开：下载中 Wi-Fi 断了，超过 5MB 的任务先停住，不烧流量")
+                    : I18n.t("已关：切到移动数据也照下，注意流量"));
         });
         listRoot.addView(meteredChip);
 
         LinearLayout bulkRow = new LinearLayout(this);
         bulkRow.setOrientation(LinearLayout.HORIZONTAL);
         TextView pauseAll = new TextView(this);
-        pauseAll.setText("全部暂停");
+        pauseAll.setText(I18n.t("全部暂停"));
         pauseAll.setTextSize(12);
         pauseAll.setTextColor(Tools.accentColor(this));
         pauseAll.setPadding(0, 0, dp(18), dp(10));
@@ -249,13 +249,13 @@ public class DownloadActivity extends BaseActivity {
                     n++;
                 }
             }
-            toast(n > 0 ? "已暂停 " + n + " 个任务，点继续能接着下" : "现在没有在下的任务");
+            toast(n > 0 ? I18n.t("已暂停 ") + n + I18n.t(" 个任务，点继续能接着下") : I18n.t("现在没有在下的任务"));
             ui.postDelayed(this::renderPanTasks, 250);
         });
         bulkRow.addView(pauseAll);
 
         TextView resumeAll = new TextView(this);
-        resumeAll.setText("全部继续");
+        resumeAll.setText(I18n.t("全部继续"));
         resumeAll.setTextSize(12);
         resumeAll.setTextColor(Tools.accentColor(this));
         resumeAll.setPadding(0, 0, dp(18), dp(10));
@@ -268,27 +268,27 @@ public class DownloadActivity extends BaseActivity {
                     n++;
                 }
             }
-            toast(n > 0 ? "已让 " + n + " 个任务接着下，多的会排队" : "没有需要继续的任务");
+            toast(n > 0 ? I18n.t("已让 ") + n + I18n.t(" 个任务接着下，多的会排队") : I18n.t("没有需要继续的任务"));
             ui.postDelayed(this::renderPanTasks, 350);
         });
         bulkRow.addView(resumeAll);
         listRoot.addView(bulkRow);
 
-        section("插件与更新");
-        listRoot.addView(smallAction("打开插件中心 · 管理全部扩展包", () -> {
+        section(I18n.t("插件与更新"));
+        listRoot.addView(smallAction(I18n.t("打开插件中心 · 管理全部扩展包"), () -> {
             try { startActivity(new Intent(this, PluginCenterActivity.class)); }
             catch (Throwable t) { Toast.makeText(this, "打不开插件中心：" + t.getMessage(), Toast.LENGTH_SHORT).show(); }
         }));
         for (Plugin p : plugins) addPluginCard(p);
 
-        section("本地 AI 模型");
+        section(I18n.t("本地 AI 模型"));
         for (AiModel m : aiModels) addAiModelCard(m);
 
-        section("下载队列");
+        section(I18n.t("下载队列"));
         taskBox = new LinearLayout(this);
         taskBox.setOrientation(LinearLayout.VERTICAL);
         listRoot.addView(taskBox);
-        TextView clear = smallAction("清空已完成 / 失败任务", () -> {
+        TextView clear = smallAction(I18n.t("清空已完成 / 失败任务"), () -> {
             DownloadCenter.clearFinished();
             DownloadTaskStore.get(this).clearFinished();
             renderTasks();
@@ -296,14 +296,14 @@ public class DownloadActivity extends BaseActivity {
         listRoot.addView(clear);
         renderTasks();
 
-        section("网盘下载任务");
+        section(I18n.t("网盘下载任务"));
         panBox = new LinearLayout(this);
         panBox.setOrientation(LinearLayout.VERTICAL);
         listRoot.addView(panBox);
         renderPanTasks();
 
-        section("下载设置");
-        TextView wifi = sw("仅在 Wi-Fi 下下载", sp.getBoolean("wifi_only", false), v ->
+        section(I18n.t("下载设置"));
+        TextView wifi = sw(I18n.t("仅在 Wi-Fi 下下载"), sp.getBoolean("wifi_only", false), v ->
                 sp.edit().putBoolean("wifi_only", !sp.getBoolean("wifi_only", false)).apply());
         listRoot.addView(wifi);
 
@@ -319,31 +319,31 @@ public class DownloadActivity extends BaseActivity {
         LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(-1, -2);
         ulp.topMargin = dp(8);
         listRoot.addView(urlInput, ulp);
-        listRoot.addView(smallAction("下载这个直链", () -> {
+        listRoot.addView(smallAction(I18n.t("下载这个直链"), () -> {
             String u = urlInput.getText().toString().trim();
-            if (!u.startsWith("http")) { toast("请输入 http(s) 链接"); return; }
+            if (!u.startsWith("http")) { toast(I18n.t("请输入 http(s) 链接")); return; }
             String name = u.substring(u.lastIndexOf('/') + 1);
             if (name.isEmpty() || !name.contains(".")) name = "file_" + System.currentTimeMillis();
             File dir = new File(FileStore.outDir(this), "下载");
             dir.mkdirs();
             if (dir.getUsableSpace() > 0 && dir.getUsableSpace() < 50L * 1024 * 1024) {
-                P0.action("下载中心", "加入失败", "剩余空间不足");
-                toast("剩余空间不足 50MB，先清理再下载");
+                P0.action(I18n.t("下载中心"), I18n.t("加入失败"), I18n.t("剩余空间不足"));
+                toast(I18n.t("剩余空间不足 50MB，先清理再下载"));
                 return;
             }
             DownloadCenter.enqueue(this, name, new File(dir, name), u);
-            P0.action("下载中心", "加入直链", name + " · " + u);
+            P0.action(I18n.t("下载中心"), I18n.t("加入直链"), name + " · " + u);
             urlInput.setText("");
             renderTasks();
         }));
 
-        section("已下载文件");
+        section(I18n.t("已下载文件"));
         fileBox = new LinearLayout(this);
         fileBox.setOrientation(LinearLayout.VERTICAL);
         listRoot.addView(fileBox);
         refreshFiles();
 
-        section("下载历史");
+        section(I18n.t("下载历史"));
         historyBox = new LinearLayout(this);
         historyBox.setOrientation(LinearLayout.VERTICAL);
         listRoot.addView(historyBox);
@@ -401,7 +401,7 @@ public class DownloadActivity extends BaseActivity {
         try {
             StatFs fs = new StatFs(FileStore.outDir(this).getAbsolutePath());
             long free = fs.getAvailableBytes();
-            spaceView.setText(String.format(Locale.US, "剩余空间 %.1f GB · 下载前会自动检查", free / 1e9));
+            spaceView.setText(String.format(Locale.US, I18n.t("剩余空间 %.1f GB · 下载前会自动检查"), free / 1e9));
         } catch (Throwable ignored) {}
     }
 
@@ -484,7 +484,7 @@ public class DownloadActivity extends BaseActivity {
         Runnable refreshBtn = () -> {
             DownloadCenter.Task t = taskRef[0];
             if (dest.exists() && dest.length() > 1024 && (t == null || !t.finished)) {
-                btn.setText(p.fileName.endsWith(".zip") ? "已下载 · 点击安装内核" : "已下载 · 点击打开");
+                btn.setText(p.fileName.endsWith(".zip") ? I18n.t("已下载 · 点击安装内核") : I18n.t("已下载 · 点击打开"));
                 btn.setBackground(Tools.pillButton(this, 44, false));
                 btn.setOnClickListener(v -> {
                     if (p.fileName.endsWith(".zip")) installKernel(dest);
@@ -503,7 +503,7 @@ public class DownloadActivity extends BaseActivity {
                 });
                 status.setText("");
             } else if (t.finished) {
-                btn.setText(p.fileName.endsWith(".zip") ? "已下载 · 点击安装内核" : "已下载 · 点击打开");
+                btn.setText(p.fileName.endsWith(".zip") ? I18n.t("已下载 · 点击安装内核") : I18n.t("已下载 · 点击打开"));
                 btn.setBackground(Tools.pillButton(this, 44, false));
                 btn.setOnClickListener(v -> {
                     if (p.fileName.endsWith(".zip")) installKernel(dest);
@@ -556,7 +556,7 @@ public class DownloadActivity extends BaseActivity {
         card.addView(name);
 
         TextView desc = new TextView(this);
-        desc.setText(m.desc + " · 断点续传 / 双镜像");
+        desc.setText(m.desc + I18n.t(" · 断点续传 / 双镜像"));
         desc.setTextSize(12);
         desc.setTextColor(Tools.subTextColor(this));
         desc.setPadding(0, dp(3), 0, dp(8));
@@ -652,8 +652,8 @@ public class DownloadActivity extends BaseActivity {
                 int idx = 0;
                 for (int i = 0; i < TASK_OPTS.length; i++) if (TASK_OPTS[i] == DownloadTuning.getConcurrentTasks(this)) idx = i;
                 int wait = PanDownloader.waitingCount();
-                tasksChip.setText("同时下载：" + TASK_NAMES[idx] + (wait > 0 ? " · 排队 " + wait + " 个" : "")
-                        + "（点一下切换，多的排队）");
+                tasksChip.setText(I18n.t("同时下载：") + TASK_NAMES[idx] + (wait > 0 ? I18n.t(" · 排队 ") + wait + " 个" : "")
+                        + I18n.t("（点一下切换，多的排队）"));
             }
         } catch (Throwable ignored) {}
         renderPanTasks();
@@ -685,7 +685,7 @@ public class DownloadActivity extends BaseActivity {
         if (DownloadCenter.tasks().isEmpty()) {
             taskInfoViews.clear();
             taskLastIds.clear();
-            taskBox.addView(Skeleton.empty(this, "队列为空", "浏览器抓到的直链、网盘解析的下载都会出现在这里"));
+            taskBox.addView(Skeleton.empty(this, "队列为空", I18n.t("浏览器抓到的直链、网盘解析的下载都会出现在这里")));
             return;
         }
         for (final DownloadCenter.Task t : DownloadCenter.tasks()) {
@@ -778,7 +778,7 @@ public class DownloadActivity extends BaseActivity {
         if (list.isEmpty()) {
             panInfoViews.clear();
             panLastIds.clear();
-            panBox.addView(Skeleton.empty(this, "还没有下载任务", "内置浏览器抓到直链、或在网盘页点解析后，任务会出现在这里"));
+            panBox.addView(Skeleton.empty(this, I18n.t("还没有下载任务"), I18n.t("内置浏览器抓到直链、或在网盘页点解析后，任务会出现在这里")));
             return;
         }
         int shown = 0;
@@ -864,7 +864,7 @@ public class DownloadActivity extends BaseActivity {
                 double sp = PanDownloader.speedOf(t.id);
                 if (sp > 0.02) {
                     long sec = (long) ((t.total - t.downloaded) / (sp * 1048576.0));
-                    if (sec > 0) line += " · 剩 " + humanSec(sec);
+                    if (sec > 0) line += I18n.t(" · 剩 ") + humanSec(sec);
                 }
             }
         } catch (Throwable ignored) {}
@@ -946,7 +946,7 @@ public class DownloadActivity extends BaseActivity {
                                 i.setType("*/*");
                                 i.putExtra(Intent.EXTRA_STREAM, IkFileProvider.uriFor(this, f));
                                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                                startActivity(Intent.createChooser(i, "分享文件"));
+                                startActivity(Intent.createChooser(i, I18n.t("分享文件")));
                             } catch (Throwable t) { toast("分享失败：" + t); }
                             break;
                         case 2: rename(f); break;
@@ -970,11 +970,11 @@ public class DownloadActivity extends BaseActivity {
                 .setView(et)
                 .setPositiveButton("确定", (d, w) -> {
                     String n = et.getText().toString().trim();
-                    if (n.isEmpty() || n.contains("/")) { toast("名称不合法"); return; }
+                    if (n.isEmpty() || n.contains("/")) { toast(I18n.t("名称不合法")); return; }
                     File t = new File(f.getParentFile(), n);
-                    if (t.exists()) { toast("同名文件已存在"); return; }
+                    if (t.exists()) { toast(I18n.t("同名文件已存在")); return; }
                     if (f.renameTo(t)) refreshFiles();
-                    else toast("重命名失败");
+                    else toast(I18n.t("重命名失败"));
                 })
                 .setNegativeButton("取消", null).show();
     }
@@ -1003,19 +1003,19 @@ public class DownloadActivity extends BaseActivity {
     }
 
     private void installKernel(File zip) {
-        toast("正在安装穿透内核…");
+        toast(I18n.t("正在安装穿透内核…"));
         new Thread(() -> {
             boolean ok = KernelInstaller.installFromZip(this, zip, null);
-            ui.post(() -> toast(ok ? "穿透内核安装完成，可返回开启隧道" : "安装失败，请重新下载内核包"));
+            ui.post(() -> toast(ok ? I18n.t("穿透内核安装完成，可返回开启隧道") : I18n.t("安装失败，请重新下载内核包")));
         }).start();
     }
 
     private void openFile(File f) {
         if (f.getName().toLowerCase(Locale.US).endsWith(".apk") && ShizukuManager.canSilentInstall()) {
-            toast("无线调试已授权，正在静默安装…");
+            toast(I18n.t("无线调试已授权，正在静默安装…"));
             new Thread(() -> {
                 String r = ShizukuManager.installApk(this, f);
-                ui.post(() -> toast(r != null && r.startsWith("成功") ? "已静默安装：" + f.getName() : "静默安装失败：" + r));
+                ui.post(() -> toast(r != null && r.startsWith("成功") ? I18n.t("已静默安装：") + f.getName() : I18n.t("静默安装失败：") + r));
             }, "ik-download-install").start();
             return;
         }
@@ -1028,11 +1028,11 @@ public class DownloadActivity extends BaseActivity {
             startActivity(i);
             if (f.getName().endsWith(".apk")) {
                 new AlertDialog.Builder(this).setTitle("安装提示")
-                        .setMessage("如果系统提示“未知来源”，允许 IK工具箱 安装应用即可。")
+                        .setMessage(I18n.t("如果系统提示“未知来源”，允许 IK工具箱 安装应用即可。"))
                         .setPositiveButton("知道了", null).show();
             }
         } catch (Exception e) {
-            toast("无法打开：" + e.getMessage());
+            toast(I18n.t("无法打开：") + e.getMessage());
         }
     }
 
@@ -1067,14 +1067,14 @@ public class DownloadActivity extends BaseActivity {
     }
 
     private String friendlyError(String e) {
-        if (e == null || e.trim().isEmpty()) return "未知错误，点重试";
+        if (e == null || e.trim().isEmpty()) return I18n.t("未知错误，点重试");
         String s = e.toLowerCase(Locale.US);
-        if (s.contains("enospc") || s.contains("no space")) return "存储空间不足";
-        if (s.contains("403")) return "服务器拒绝访问（403）";
-        if (s.contains("404")) return "文件不存在（404）";
-        if (s.contains("timeout") || s.contains("timed out")) return "连接超时，可重试";
-        if (s.contains("unknownhost") || s.contains("dns")) return "域名解析失败，检查网络";
-        if (s.contains("ssl") || s.contains("cert")) return "证书校验失败";
+        if (s.contains("enospc") || s.contains("no space")) return I18n.t("存储空间不足");
+        if (s.contains("403")) return I18n.t("服务器拒绝访问（403）");
+        if (s.contains("404")) return I18n.t("文件不存在（404）");
+        if (s.contains("timeout") || s.contains("timed out")) return I18n.t("连接超时，可重试");
+        if (s.contains("unknownhost") || s.contains("dns")) return I18n.t("域名解析失败，检查网络");
+        if (s.contains("ssl") || s.contains("cert")) return I18n.t("证书校验失败");
         return P0.snip(e, 80);
     }
 

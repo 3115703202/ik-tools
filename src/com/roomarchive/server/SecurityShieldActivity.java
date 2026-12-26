@@ -364,8 +364,8 @@ public class SecurityShieldActivity extends BaseActivity {
         TextView inst = UiKit.button(this, on ? "重新安装" : "安装模块", true, () -> {
             if (!WirelessDebugHelper.hasRoot()) {
                 UiKit.sheet(this, "需要 root",
-                        "安装模块要写 /data/adb，必须有 root。现在只有 Shizuku 的话最高只能到 S1（路径接管），"
-                                + "网关照样管 IK 自己发起的命令。",
+                        I18n.t("安装模块要写 /data/adb，必须有 root。现在只有 Shizuku 的话最高只能到 S1（路径接管），")
+                                + I18n.t("网关照样管 IK 自己发起的命令。"),
                         "知道了", null, null, null);
                 return;
             }
@@ -394,7 +394,7 @@ public class SecurityShieldActivity extends BaseActivity {
             try {
                 msg = RootModuleInstaller.install(this);
             } catch (Throwable t) {
-                msg = "安装异常：" + P0.errorText(t);
+                msg = I18n.t("安装异常：") + P0.errorText(t);
             }
             final String f = msg;
             runOnUiThread(() -> {
@@ -414,7 +414,7 @@ public class SecurityShieldActivity extends BaseActivity {
             try {
                 msg = RootModuleInstaller.uninstall(this);
             } catch (Throwable t) {
-                msg = "移除异常：" + P0.errorText(t);
+                msg = I18n.t("移除异常：") + P0.errorText(t);
             }
             final String f = msg;
             runOnUiThread(() -> {
@@ -452,12 +452,12 @@ public class SecurityShieldActivity extends BaseActivity {
         chips.setPadding(0, dp(10), 0, 0);
 
         final TextView strictChip = UiKit.chip(this,
-                "严格模式 · " + (CommandGate.strict(this) ? "开" : "关"),
+                I18n.t("严格模式 · ") + (CommandGate.strict(this) ? "开" : "关"),
                 CommandGate.strict(this) ? 0xFFEF4444 : Tools.accentColor(this));
         strictChip.setOnClickListener(v -> {
             boolean next = !CommandGate.strict(this);
             CommandGate.setStrict(this, next);
-            strictChip.setText("严格模式 · " + (next ? "开" : "关"));
+            strictChip.setText(I18n.t("严格模式 · ") + (next ? "开" : "关"));
             strictChip.setTextColor(next ? 0xFFFFFFFF : Tools.textColor(this));
             strictChip.setBackground(next ? Tools.tintPill(this, 0xFFEF4444, 20) : Tools.tintPill(this, 0xFF334155, 20));
             P2.toast(this, next ? "严格模式已开：HIGH 级命令也会被拦" : "严格模式已关：HIGH 级放行并记审计");
@@ -465,7 +465,7 @@ public class SecurityShieldActivity extends BaseActivity {
         chips.addView(strictChip);
 
         final TextView extremeChip = UiKit.chip(this,
-                "毁灭级 · " + (CommandGate.allowExtreme(this) ? "允许" : "禁止"),
+                I18n.t("毁灭级 · ") + (CommandGate.allowExtreme(this) ? "允许" : I18n.t("禁止")),
                 CommandGate.allowExtreme(this) ? 0xFFEF4444 : 0xFF22C55E);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
         clp.leftMargin = dp(8);
@@ -490,7 +490,7 @@ public class SecurityShieldActivity extends BaseActivity {
         gateCard.addView(chips);
 
         TextView counts = new TextView(this);
-        counts.setText("审计统计：HIGH " + CommandGate.count(this, "HIGH")
+        counts.setText(I18n.t("审计统计：HIGH ") + CommandGate.count(this, "HIGH")
                 + " · EXTREME " + CommandGate.count(this, "EXTREME")
                 + " · MEDIUM " + CommandGate.count(this, "MEDIUM"));
         counts.setTextSize(11);
@@ -566,8 +566,8 @@ public class SecurityShieldActivity extends BaseActivity {
             TextView empty = new TextView(this);
             empty.setText(logQuery.isEmpty()
                     ? (logFilter.isEmpty() ? "还没有拦截或敏感操作记录。"
-                        : "这个级别最近 " + CommandGate.KEEP_DAYS + " 天没有记录。")
-                    : "没有包含「" + logQuery + "」的记录。");
+                        : I18n.t("这个级别最近 ") + CommandGate.KEEP_DAYS + I18n.t(" 天没有记录。"))
+                    : I18n.t("没有包含「") + logQuery + I18n.t("」的记录。"));
             empty.setTextSize(11);
             empty.setTextColor(Tools.subTextColor(this));
             empty.setPadding(0, dp(6), 0, 0);
@@ -577,15 +577,15 @@ public class SecurityShieldActivity extends BaseActivity {
             hrow.setGravity(Gravity.CENTER_VERTICAL);
             hrow.setPadding(0, dp(10), 0, dp(4));
             TextView head = new TextView(this);
-            head.setText("显示 " + log.size() + " / 共 " + hitTotal + " 条"
+            head.setText(I18n.t("显示 ") + log.size() + I18n.t(" / 共 ") + hitTotal + " 条"
                     + (logFilter.isEmpty() ? "" : " · " + logFilter)
-                    + (logQuery.isEmpty() ? "" : " · 搜「" + logQuery + "」")
-                    + "　保留 " + CommandGate.KEEP_DAYS + " 天");
+                    + (logQuery.isEmpty() ? "" : I18n.t(" · 搜「") + logQuery + "」")
+                    + I18n.t("　保留 ") + CommandGate.KEEP_DAYS + I18n.t(" 天"));
             head.setTextSize(11);
             head.setTextColor(Tools.textColor(this));
             hrow.addView(head, new LinearLayout.LayoutParams(0, -2, 1));
             if (hitTotal > limit) {
-                TextView more = UiKit.chip(this, "展开全部 " + Math.min(hitTotal, 60), Tools.accentColor(this));
+                TextView more = UiKit.chip(this, I18n.t("展开全部 ") + Math.min(hitTotal, 60), Tools.accentColor(this));
                 more.setOnClickListener(v -> {
                     logShowAll = true;
                     renderGate();
@@ -605,7 +605,7 @@ public class SecurityShieldActivity extends BaseActivity {
                 t.setText(line);
                 t.setTextSize(10);
                 t.setTextColor(line.contains("EXTREME") ? 0xFFEF4444
-                        : line.contains("拦截") ? 0xFFF59E0B : Tools.subTextColor(this));
+                        : line.contains(I18n.t("拦截")) ? 0xFFF59E0B : Tools.subTextColor(this));
                 t.setLineSpacing(dp(2), 1f);
                 t.setPadding(dp(2), dp(3), dp(2), 0);
                 gateCard.addView(t);
@@ -616,7 +616,7 @@ public class SecurityShieldActivity extends BaseActivity {
         List<String[]> blocked = CommandGate.blocked(this);
         if (!blocked.isEmpty()) {
             TextView bh = new TextView(this);
-            bh.setText("等你决定的拦截 · " + blocked.size() + " 条");
+            bh.setText(I18n.t("等你决定的拦截 · ") + blocked.size() + " 条");
             bh.setTextSize(11);
             bh.setTextColor(0xFFF59E0B);
             bh.setPadding(0, dp(14), 0, dp(4));
@@ -656,8 +656,8 @@ public class SecurityShieldActivity extends BaseActivity {
                 } else {
                     TextView once = UiKit.button(this, "这一类操作放行一次", false, () -> UiKit.sheet(this,
                             I18n.t(this, "放行一次？"),
-                            I18n.t(this, "这一类操作只放行一次，15 分钟内重做那个功能才有效，执行完自动失效，照样写审计。"
-                                    + "具体这条命令不会自动重跑，你需要回去自己再点一次。"),
+                            I18n.t(this, I18n.t("这一类操作只放行一次，15 分钟内重做那个功能才有效，执行完自动失效，照样写审计。")
+                                    + I18n.t("具体这条命令不会自动重跑，你需要回去自己再点一次。")),
                             I18n.t(this, "放行一次"), () -> {
                                 CommandGate.grantOnce(kind);
                                 CommandGate.dropBlocked(this, kind, cmd);
@@ -698,7 +698,7 @@ public class SecurityShieldActivity extends BaseActivity {
         sweepRow.setGravity(Gravity.CENTER_VERTICAL);
         sweepRow.setPadding(0, dp(12), 0, 0);
         final TextView sweepChip = UiKit.chip(this,
-                "每周巡检 · " + (SecuritySweep.enabled(this) ? "开" : "关"),
+                I18n.t("每周巡检 · ") + (SecuritySweep.enabled(this) ? "开" : "关"),
                 SecuritySweep.enabled(this) ? 0xFF22C55E : 0xFF334155);
         sweepChip.setOnClickListener(v -> {
             boolean next = !SecuritySweep.enabled(this);
@@ -728,10 +728,10 @@ public class SecurityShieldActivity extends BaseActivity {
         final String text = CommandGate.exportText(this);
         int lines = text.split("\n").length;
         UiKit.sheet(this, "导出审计",
-                "共 " + lines + " 行，保留最近 " + CommandGate.KEEP_DAYS + " 天。"
-                        + "复制可以直接贴给别人；存成文件可以存到「下载」，文件管理器和电脑连 USB 都能直接看到。",
+                "共 " + lines + I18n.t(" 行，保留最近 ") + CommandGate.KEEP_DAYS + I18n.t(" 天。")
+                        + I18n.t("复制可以直接贴给别人；存成文件可以存到「下载」，文件管理器和电脑连 USB 都能直接看到。"),
                 "复制", () -> {
-                    P2.copy(this, "命令网关审计", text);
+                    P2.copy(this, I18n.t("命令网关审计"), text);
                     P2.toast(this, "已复制到剪贴板");
                 },
                 "存成文件", () -> chooseWhere(text));
@@ -740,8 +740,8 @@ public class SecurityShieldActivity extends BaseActivity {
     /** 5.5.154：私有目录在 Android 11+ 用系统文件管理器基本进不去，改成存公共「下载」或让用户自己选。 */
     private void chooseWhere(final String text) {
         UiKit.sheet(this, "存到哪里",
-                "「下载/IK」：文件管理器、电脑连 USB 都能直接看到。"
-                        + "另存到：自己挑任意位置（网盘、U 盘、社交软件都能收）。",
+                I18n.t("「下载/IK」：文件管理器、电脑连 USB 都能直接看到。")
+                        + I18n.t("另存到：自己挑任意位置（网盘、U 盘、社交软件都能收）。"),
                 "存到「下载」", () -> saveAuditPublic(text),
                 "另存到…", () -> saveAuditSaf(text));
     }
@@ -761,21 +761,21 @@ public class SecurityShieldActivity extends BaseActivity {
                 cv.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
                 cv.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/IK");
                 Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
-                if (uri == null) throw new java.io.IOException("系统没有给出写入位置");
+                if (uri == null) throw new java.io.IOException(I18n.t("系统没有给出写入位置"));
                 OutputStream os = getContentResolver().openOutputStream(uri);
-                if (os == null) throw new java.io.IOException("打不开写入流");
+                if (os == null) throw new java.io.IOException(I18n.t("打不开写入流"));
                 try {
                     os.write(text.getBytes("UTF-8"));
                 } finally {
                     os.close();
                 }
-                P2.toast(this, "已存到「下载/IK/" + name + "」，文件管理器能看到");
+                P2.toast(this, I18n.t("已存到「下载/IK/") + name + I18n.t("」，文件管理器能看到"));
                 DiagLog.mark("安全中心", "audit-export", "MediaStore:" + uri);
                 return;
             }
             File dir = new File(Environment.getExternalStoragePublicDirectory(
                     Environment.DIRECTORY_DOWNLOADS), "IK");
-            if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("建目录失败");
+            if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException(I18n.t("建目录失败"));
             File f = new File(dir, name);
             FileOutputStream fos = new FileOutputStream(f);
             try {
@@ -786,7 +786,7 @@ public class SecurityShieldActivity extends BaseActivity {
             P2.toast(this, "已存到 " + f.getAbsolutePath());
             DiagLog.mark("安全中心", "audit-export", f.getAbsolutePath());
         } catch (Throwable t) {
-            P2.toast(this, "存到「下载」失败：" + P0.errorText(t) + "，改用自己选位置");
+            P2.toast(this, I18n.t("存到「下载」失败：") + P0.errorText(t) + I18n.t("，改用自己选位置"));
             saveAuditSaf(text);
         }
     }
@@ -802,7 +802,7 @@ public class SecurityShieldActivity extends BaseActivity {
             startActivityForResult(i, REQ_AUDIT_SAF);
         } catch (Throwable t) {
             pendingAudit = "";
-            P2.toast(this, "打不开保存面板：" + P0.errorText(t));
+            P2.toast(this, I18n.t("打不开保存面板：") + P0.errorText(t));
         }
     }
 
@@ -817,7 +817,7 @@ public class SecurityShieldActivity extends BaseActivity {
         }
         try {
             OutputStream os = getContentResolver().openOutputStream(data.getData());
-            if (os == null) throw new java.io.IOException("打不开目标文件");
+            if (os == null) throw new java.io.IOException(I18n.t("打不开目标文件"));
             try {
                 os.write(text.getBytes("UTF-8"));
             } finally {
@@ -881,11 +881,11 @@ public class SecurityShieldActivity extends BaseActivity {
         for (AppRiskScanner.Item it : risky) if (it.score >= AppRiskScanner.HIGH) high++;
 
         highBig.setText(String.valueOf(high));
-        summary.setText("已扫描 " + total + " 个应用 · 评分≥" + AppRiskScanner.HIGH + " 的 "
-                + high + " 个 · 下面只列前 12 个");
+        summary.setText("已扫描 " + total + I18n.t(" 个应用 · 评分≥") + AppRiskScanner.HIGH + I18n.t(" 的 ")
+                + high + I18n.t(" 个 · 下面只列前 12 个"));
 
         StringBuilder rep = new StringBuilder();
-        rep.append("IK工具箱 · 安全中心报告\n")
+        rep.append(I18n.t("IK工具箱 · 安全中心报告\n"))
                 .append("设备：").append(P0.deviceSummary()).append('\n')
                 .append("时间：").append(new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
                         .format(new Date())).append('\n');
@@ -895,8 +895,8 @@ public class SecurityShieldActivity extends BaseActivity {
         if (selfResult != null) {
             rep.append("自检：").append(selfResult.headline()).append('\n');
         }
-        rep.append("已扫描：").append(total).append(" 个应用\n")
-                .append("高风险（≥").append(AppRiskScanner.HIGH).append(" 分）：").append(high).append(" 个\n\n");
+        rep.append("已扫描：").append(total).append(I18n.t(" 个应用\n"))
+                .append(I18n.t("高风险（≥")).append(AppRiskScanner.HIGH).append(I18n.t(" 分）：")).append(high).append(I18n.t(" 个\n\n"));
 
         for (int i = 0; i < risky.size() && i < 12; i++) {
             AppRiskScanner.Item it = risky.get(i);
@@ -910,7 +910,7 @@ public class SecurityShieldActivity extends BaseActivity {
             name.setTypeface(Typeface.DEFAULT_BOLD);
             name.setTextColor(Tools.textColor(this));
             top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-            top.addView(UiKit.chip(this, it.score + (I18n.isEn(this) ? " pts · " : " 分 · ")
+            top.addView(UiKit.chip(this, it.score + (I18n.isEn(this) ? " pts · " : I18n.t(" 分 · "))
                     + it.levelText(this), it.color()));
             row.addView(top);
             TextView pkg = new TextView(this);
@@ -929,35 +929,35 @@ public class SecurityShieldActivity extends BaseActivity {
                 row.addView(why);
             }
             row.setOnClickListener(v -> UiKit.sheet(this, it.name,
-                    AppRiskScanner.report(it, this) + "\n\n这一步只看不删：要卸载请自己去系统设置的「应用」里操作。",
+                    AppRiskScanner.report(it, this) + I18n.t("\n\n这一步只看不删：要卸载请自己去系统设置的「应用」里操作。"),
                     "去应用信息", () -> {
                         try {
                             startActivity(new android.content.Intent(
                                     android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                     android.net.Uri.parse("package:" + it.pkg)));
                         } catch (Throwable t) {
-                            P2.toast(this, "打不开应用信息：" + P0.errorText(t));
+                            P2.toast(this, I18n.t("打不开应用信息：") + P0.errorText(t));
                         }
                     }, "关闭", null));
             list.addView(row, topGap(8));
             rep.append(i + 1).append(". ").append(it.name).append(" (").append(it.pkg).append(") · ")
-                    .append(it.score).append(" 分\n   ").append(it.reasonText()).append('\n');
+                    .append(it.score).append(I18n.t(" 分\n   ")).append(it.reasonText()).append('\n');
         }
 
         if (risky.isEmpty()) {
             LinearLayout okBox = UiKit.panel(this);
             TextView ok = new TextView(this);
-            ok.setText("没有评分达到 " + AppRiskScanner.MID + " 分的应用。");
+            ok.setText(I18n.t("没有评分达到 ") + AppRiskScanner.MID + I18n.t(" 分的应用。"));
             ok.setTextSize(13);
             ok.setTextColor(0xFF22C55E);
             okBox.addView(ok);
             list.addView(okBox, new LinearLayout.LayoutParams(-1, -2));
-            rep.append("没有评分达到 ").append(AppRiskScanner.MID).append(" 分的应用。\n");
+            rep.append(I18n.t("没有评分达到 ")).append(AppRiskScanner.MID).append(I18n.t(" 分的应用。\n"));
         }
 
-        rep.append("\n说明：这是按权限组合、无障碍服务、隐藏图标、安装来源做的启发式打分，不是杀毒引擎；快递、输入法、银行类应用天然会拿很多权限。本报告只做可见化，不自动卸载、不上传。");
+        rep.append(I18n.t("\n说明：这是按权限组合、无障碍服务、隐藏图标、安装来源做的启发式打分，不是杀毒引擎；快递、输入法、银行类应用天然会拿很多权限。本报告只做可见化，不自动卸载、不上传。"));
         lastReport = rep.toString();
-        AppRiskScanner.saveLast(this, "最近一次：" + total + " 个应用 / 高风险 " + high + " 个");
+        AppRiskScanner.saveLast(this, "最近一次：" + total + I18n.t(" 个应用 / 高风险 ") + high + " 个");
         updateShareReady();
         DiagLog.mark("安全中心", "scan-done", total + " apps / " + risky.size() + " flagged");
 
@@ -975,7 +975,7 @@ public class SecurityShieldActivity extends BaseActivity {
         boolean ready = !lastReport.isEmpty() || (tierInfo != null && selfResult != null);
         if (ready && lastReport.isEmpty()) {
             // 扫描还没回来时，先把档位+自检记进报告，扫完会覆盖
-            StringBuilder sb = new StringBuilder("IK工具箱 · 安全中心\n");
+            StringBuilder sb = new StringBuilder(I18n.t("IK工具箱 · 安全中心\n"));
             if (tierInfo != null) sb.append("档位：").append(tierInfo.headline()).append('\n');
             if (selfResult != null) sb.append("自检：").append(selfResult.headline()).append('\n');
             sb.append("风险评分尚未完成。");
