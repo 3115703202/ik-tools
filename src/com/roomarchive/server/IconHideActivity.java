@@ -62,6 +62,8 @@ public class IconHideActivity extends BaseActivity {
     private static final String KEY_SELF_ALIAS = "self_alias";
     private static final String KEY_TEMP = "temp_pkgs";
     private static final String NOTIFY_CHANNEL = "ikhide";
+    /** 失败/被拒记录用的告警色，跟全局玻璃 UI 的冷光青蓝区分开。 */
+    private static final int DANGER = 0xFFFF6B6B;
     private static final int NOTIFY_ID = 1001;
     static final String ACTION_RESTORE_ICON = "com.roomarchive.server.RESTORE_ICON";
 
@@ -70,9 +72,11 @@ public class IconHideActivity extends BaseActivity {
     private boolean loading = false;
     private String query = "";
 
-    private LinearLayout hiddenBox, appsBox;
-    private TextView hiddenCount, selfStatus, selfButton, emptyHidden, emptyApps;
+    private LinearLayout hiddenBox, appsBox, historyBox;
+    private TextView hiddenCount, selfStatus, selfButton, emptyHidden, emptyApps, historyCount;
     private EditText search;
+    /** 每次进前台只跟系统对账一次，避免来回切页面反复跑 shell。 */
+    private boolean reconciled = false;
 
     private static final class AppEntry {
         String pkg;
@@ -95,6 +99,10 @@ public class IconHideActivity extends BaseActivity {
         super.onResume();
         refreshSelf();
         rehideTemp();
+        if (!reconciled) {
+            reconciled = true;
+            reconcileWithSystem();
+        }
         if (!loading) loadApps();
     }
 
@@ -120,6 +128,7 @@ public class IconHideActivity extends BaseActivity {
         root.addView(sub);
 
         root.addView(buildSelfCard(), lp(0));
+        root.addView(buildHistoryCard(), lp(12));
         root.addView(buildHiddenCard(), lp(12));
         root.addView(buildAppsCard(), lp(12));
 
@@ -196,6 +205,342 @@ public class IconHideActivity extends BaseActivity {
         tip.setPadding(0, dp(10), 0, 0);
         card.addView(tip);
         return card;
+    }
+
+    private LinearLayout buildHistoryCard() {
+        LinearLayout card = card(20);
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(Tools.sectionTitle(this, "隐藏记录"), new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        historyCount = new TextView(this);
+        historyCount.setTextSize(11);
+        historyCount.setTextColor(Tools.subTextColor(this));
+        historyCount.setPadding(0, 0, dp(8), 0);
+        titleRow.addView(historyCount);
+
+        TextView all = new TextView(this);
+        all.setText("全部");
+        all.setTextSize(11);
+        all.setTextColor(Tools.accentColor(this));
+        all.setPadding(dp(8), dp(4), dp(2), dp(4));
+        all.setClickable(true);
+        all.setOnClickListener(v -> showAllHistory());
+        titleRow.addView(all);
+        card.addView(titleRow);
+
+        historyBox = new LinearLayout(this);
+        historyBox.setOrientation(LinearLayout.VERTICAL);
+        card.addView(historyBox, topLp(6));
+
+        TextView note = new TextView(this);
+        note.setText("隐藏 / 恢复 / 从 IK 打开都会留一条，最近 6 条在这里，点开可看详情或照着再做一次。"
+                + "重装 IK 后清单不会丢：系统里 hidden 状态还在，进页面会自动对账找回；"
+                + "同时会写一份 Download/IK工具箱/图标隐身备份.json。");
+        note.setTextSize(11);
+        note.setTextColor(Tools.subTextColor(this));
+        note.setLineSpacing(dp(2), 1.0f);
+        note.setPadding(0, dp(10), 0, 0);
+        card.addView(note);
+        return card;
+    }
+
+    private void renderHistory() {
+        if (historyBox == null) return;
+        historyBox.removeAllViews();
+        List<IconHideHistory.Item> items = IconHideHistory.list(this);
+        historyCount.setText(items.isEmpty() ? "" : items.size() + " 条");
+        if (items.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("还没有记录。隐藏第一个应用后会出现在这里");
+            empty.setTextSize(12);
+            empty.setTextColor(Tools.subTextColor(this));
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(0, dp(14), 0, dp(4));
+            historyBox.addView(empty);
+            return;
+        }
+        Set<String> hidden = hiddenPrefs().getStringSet(KEY_HIDDEN,
+                new LinkedHashSet<String>());
+        int n = Math.min(6, items.size());
+        for (int i = 0; i < n; i++) {
+            historyBox.addView(buildHistoryRow(items.get(i), hidden), topLp(6));
+        }
+        if (items.size() > n) {
+            TextView more = new TextView(this);
+            more.setText("还有 " + (items.size() - n) + " 条，点右上「全部」");
+            more.setTextSize(11);
+            more.setTextColor(Tools.subTextColor(this));
+            more.setGravity(Gravity.CENTER);
+            more.setPadding(0, dp(8), 0, 0);
+            historyBox.addView(more);
+        }
+    }
+
+    private View buildHistoryRow(final IconHideHistory.Item it, Set<String> hidden) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(Tools.glassCard(this, 14));
+        row.setPadding(dp(10), dp(8), dp(8), dp(8));
+        row.setClickable(true);
+        Tools.addPressAnimation(row);
+
+        TextView dot = new TextView(this);
+        dot.setText(IconHideHistory.ACT_RESTORE.equals(it.action) ? "↺"
+                : (IconHideHistory.ACT_BLOCKED.equals(it.action) ? "!"
+                : (IconHideHistory.ACT_OPEN.equals(it.action) ? "▷"
+                : (IconHideHistory.ACT_FIND.equals(it.action) ? "◎" : "◐"))));
+        dot.setTextSize(15);
+        dot.setGravity(Gravity.CENTER);
+        int color = !it.ok || IconHideHistory.ACT_BLOCKED.equals(it.action)
+                ? DANGER : Tools.accentColor(this);
+        dot.setTextColor(color);
+        dot.setBackground(Tools.iconTile(this, color, 32, 10));
+        row.addView(dot, new LinearLayout.LayoutParams(dp(32), dp(32)));
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(10), 0, dp(6), 0);
+        TextView title = new TextView(this);
+        String label = it.label == null || it.label.length() == 0 ? it.pkg : it.label;
+        title.setText(label + " · " + it.actionWord());
+        title.setTextSize(13);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(Tools.textColor(this));
+        title.setSingleLine(true);
+        texts.addView(title);
+        TextView sub = new TextView(this);
+        String mw = IconHideHistory.modeWord(it.mode);
+        sub.setText((mw.length() > 0 ? mw + " · " : "") + IconHideHistory.ago(it.time)
+                + (it.ok ? "" : " · 未成功"));
+        sub.setTextSize(10);
+        sub.setTextColor(Tools.subTextColor(this));
+        sub.setSingleLine(true);
+        texts.addView(sub);
+        row.addView(texts, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (IconHideHistory.ACT_HIDE.equals(it.action) && it.ok) {
+            final boolean isHidden = hidden.contains(it.pkg);
+            TextView act = smallButton(isHidden ? "能恢复" : "再隐藏", false);
+            act.setOnClickListener(v -> {
+                AppEntry e = resolveEntry(it.pkg);
+                if (isHidden) restoreApp(e); else hideApp(e);
+            });
+            row.addView(act, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(30)));
+        }
+
+        row.setOnClickListener(v -> showHistoryDetail(it));
+        return row;
+    }
+
+    private void showHistoryDetail(IconHideHistory.Item it) {
+        String mw = IconHideHistory.modeWord(it.mode);
+        StringBuilder sb = new StringBuilder();
+        sb.append("应用：").append(it.label == null || it.label.length() == 0 ? it.pkg : it.label).append("\n");
+        sb.append("包名：").append(it.pkg).append("\n");
+        sb.append("动作：").append(it.actionWord()).append(it.ok ? "" : "（失败）").append("\n");
+        if (mw.length() > 0) sb.append("方式：").append(mw).append("\n");
+        sb.append("时间：").append(IconHideHistory.ago(it.time)).append("\n");
+        if (it.extra != null && it.extra.length() > 0) sb.append("备注：").append(it.extra).append("\n");
+        sb.append("\n这份记录只对本机有效；目标应用的隐藏状态系统会一直记着，卸载 IK 不会解开。");
+        final String text = sb.toString();
+        new AlertDialog.Builder(this)
+                .setTitle("记录详情")
+                .setMessage(text)
+                .setNegativeButton("关闭", null)
+                .setNeutralButton("复制", (d, w) -> {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                            getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("ik_hide_hist", text));
+                        toast("已复制");
+                    }
+                })
+                .show();
+    }
+
+    private void showAllHistory() {
+        List<IconHideHistory.Item> items = IconHideHistory.list(this);
+        if (items.isEmpty()) {
+            toast("还没有记录");
+            return;
+        }
+        ScrollView sv = new ScrollView(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(8), dp(18), dp(8));
+        for (IconHideHistory.Item it : items) {
+            TextView line = new TextView(this);
+            String label = it.label == null || it.label.length() == 0 ? it.pkg : it.label;
+            String mw = IconHideHistory.modeWord(it.mode);
+            line.setText(IconHideHistory.ago(it.time) + "  " + label + " · " + it.actionWord()
+                    + (mw.length() > 0 ? "（" + mw + "）" : ""));
+            line.setTextSize(12);
+            line.setTextColor(it.ok ? Tools.textColor(this) : DANGER);
+            line.setPadding(0, dp(6), 0, dp(6));
+            box.addView(line);
+        }
+        sv.addView(box);
+
+        final StringBuilder dump = new StringBuilder("IK工具箱 图标隐身记录\n");
+        for (IconHideHistory.Item it : items) {
+            dump.append(IconHideHistory.ago(it.time)).append("  ").append(it.pkg)
+                    .append("  ").append(it.action).append("  ").append(it.mode)
+                    .append(it.ok ? "" : "  FAIL").append("\n");
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("全部记录 · " + items.size() + " 条")
+                .setView(sv)
+                .setNegativeButton("关闭", null)
+                .setNeutralButton("复制全部", (d, w) -> {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                            getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("ik_hide_hist", dump.toString()));
+                        toast("已复制 " + items.size() + " 条");
+                    }
+                })
+                .setPositiveButton("清空记录", (d, w) -> {
+                    IconHideHistory.clear(this);
+                    renderHistory();
+                    toast("记录已清空（隐藏状态不受影响）");
+                })
+                .show();
+    }
+
+    /**
+     * 跟系统实况对账：把系统里 hidden=true 的包补回「已隐藏」列表。
+     *
+     * 这条链路是重装了 IK 之后唯一能自救的东西——pm hide 的状态记在目标应用身上，
+     * 卸载 IK 不会解开，旧版本却只把清单存在 IK 自己的 SharedPreferences 里，
+     * 一重装就等于把钥匙弄丢了，应用还在但页面里一片空白。
+     */
+    private void reconcileWithSystem() {
+        if (!ShizukuManager.isConnected() || !ShizukuManager.isAuthorized()) return;
+        new Thread(() -> {
+            LinkedHashSet<String> found = new LinkedHashSet<>();
+            LinkedHashSet<String> disabled = new LinkedHashSet<>();
+            String backupNames = "";
+            try {
+                List<IconHideHistory.Item> backup = IconHideHistory.readBackup(this);
+                Map<String, String> bakLabel = new LinkedHashMap<>();
+                Map<String, String> bakMode = new LinkedHashMap<>();
+                for (IconHideHistory.Item b : backup) {
+                    bakLabel.put(b.pkg, b.label);
+                    bakMode.put(b.pkg, b.mode);
+                }
+                Map<String, IconHideHistory.Item> last = IconHideHistory.lastHideByPkg(this);
+
+                // pm list -u（含被隐藏/数据残留）减去普通列表 = 候选
+                String withU = ShizukuManager.execShell(this, new String[]{"sh", "-c",
+                        "pm list packages --user 0 -u | sed 's/^package://'"});
+                String plain = ShizukuManager.execShell(this, new String[]{"sh", "-c",
+                        "pm list packages --user 0 | sed 's/^package://'"});
+                LinkedHashSet<String> cand = new LinkedHashSet<>();
+                if (withU != null && !withU.contains("Exception")) {
+                    for (String p : withU.split("\\s+")) {
+                        if (p.length() > 0 && p.contains(".")) cand.add(p);
+                    }
+                }
+                if (plain != null && !plain.contains("Exception")) {
+                    for (String p : plain.split("\\s+")) {
+                        if (p.length() > 0) cand.remove(p);
+                    }
+                }
+                cand.addAll(bakLabel.keySet());
+                cand.addAll(last.keySet());
+                cand.remove(getPackageName());
+
+                for (String p : cand) {
+                    if (p.length() == 0 || p.startsWith("package:") || !p.contains(".")) continue;
+                    String dump = ShizukuManager.execShell(this, new String[]{"dumpsys", "package", p});
+                    if (dump == null) continue;
+                    if (dump.contains("hidden=true")) {
+                        found.add(p);
+                    } else if (dump.contains("enabled=false")) {
+                        // 整包停用；只在备份/历史里出现过才算 IK 干的，避免把用户自己停用的系统应用抢进来
+                        if (bakLabel.containsKey(p) || last.containsKey(p)) disabled.add(p);
+                    }
+                }
+
+                Set<String> hidden = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_HIDDEN,
+                        new LinkedHashSet<String>()));
+                Set<String> pkgHidden = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_HIDDEN,
+                        new LinkedHashSet<String>()));
+                Set<String> pkgDisabled = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_DISABLED,
+                        new LinkedHashSet<String>()));
+                int added = 0;
+                for (String p : found) {
+                    pkgDisabled.remove(p);
+                    pkgHidden.add(p);
+                    if (hidden.add(p)) {
+                        added++;
+                        IconHideHistory.record(this, p, bakLabel.containsKey(p) ? bakLabel.get(p)
+                                        : labelOf(p), IconHideHistory.ACT_FIND,
+                                KEY_PKG_HIDDEN, true, "系统里 hidden=true，重装后自动找回");
+                    }
+                }
+                for (String p : disabled) {
+                    if (found.contains(p)) continue;
+                    pkgHidden.remove(p);
+                    pkgDisabled.add(p);
+                    if (hidden.add(p)) {
+                        added++;
+                        IconHideHistory.record(this, p, bakLabel.containsKey(p) ? bakLabel.get(p)
+                                        : labelOf(p), IconHideHistory.ACT_FIND,
+                                KEY_PKG_DISABLED, true, "系统里 enabled=false，重装后自动找回");
+                    }
+                }
+                hiddenPrefs().edit().putStringSet(KEY_HIDDEN, hidden)
+                        .putStringSet(KEY_PKG_HIDDEN, pkgHidden)
+                        .putStringSet(KEY_PKG_DISABLED, pkgDisabled).apply();
+                writeBackup(hidden, pkgHidden, pkgDisabled);
+                if (added > 0) {
+                    final int n = added;
+                    ui.post(() -> {
+                        toast("从系统里找回 " + n + " 个之前藏起来的应用");
+                        renderAll();
+                    });
+                } else {
+                    ui.post(this::renderAll);
+                }
+            } catch (Throwable t) {
+                Log.w("IconHide", "reconcile failed: " + t.getMessage());
+            }
+        }, "ik-iconhide-reconcile").start();
+    }
+
+    /** 拿不到图标列表（整包隐藏后 query 查不到）时的保底：直接问 PackageManager 要名字和图。 */
+    private AppEntry resolveEntry(String pkg) {
+        AppEntry e = findApp(pkg);
+        if (e != null) return e;
+        e = new AppEntry();
+        e.pkg = pkg;
+        e.label = pkg;
+        try {
+            ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg,
+                    PackageManager.MATCH_UNINSTALLED_PACKAGES
+                            | PackageManager.MATCH_DISABLED_COMPONENTS);
+            e.label = getPackageManager().getApplicationLabel(ai).toString();
+            e.icon = getPackageManager().getApplicationIcon(ai);
+            e.system = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+        } catch (Throwable ignored) {}
+        return e;
+    }
+
+    private String labelOf(String pkg) {
+        return resolveEntry(pkg).label;
+    }
+
+    private void writeBackup(Set<String> hidden, Set<String> pkgHidden, Set<String> pkgDisabled) {
+        Map<String, String> labels = new LinkedHashMap<>();
+        for (String p : hidden) labels.put(p, labelOf(p));
+        IconHideHistory.writeBackup(this, hidden, pkgHidden, pkgDisabled, labels);
     }
 
     private LinearLayout buildHiddenCard() {
@@ -364,6 +709,7 @@ public class IconHideActivity extends BaseActivity {
     }
 
     private void renderAll() {
+        renderHistory();
         renderHidden();
         renderApps();
     }
@@ -387,12 +733,9 @@ public class IconHideActivity extends BaseActivity {
         }
 
         for (String pkg : hidden) {
-            AppEntry e = findApp(pkg);
-            if (e == null) {
-                e = new AppEntry();
-                e.pkg = pkg;
-                e.label = pkg;
-            }
+            // 整包隐藏后 queryIntentActivities 查不到这个包，必须直接问 PackageManager，
+            // 否则列表里只剩一行包名，对不上「我藏的是哪个」。
+            AppEntry e = resolveEntry(pkg);
             hiddenBox.addView(buildRow(e, true), topLp(8));
         }
     }
@@ -511,6 +854,8 @@ public class IconHideActivity extends BaseActivity {
                         "pm", "hide", "--user", "0", e.pkg});
                 if (!failed(hide) && hide != null && !hide.contains("Exception")) {
                     rememberHidden(e.pkg, KEY_PKG_HIDDEN);
+                    IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_HIDE,
+                            KEY_PKG_HIDDEN, true, "pm hide 成功");
                     removeLauncherShortcuts(this, e.pkg, e.label, originalComps);
                     P0.action("图标隐身", "整包隐藏", e.label + " · " + e.pkg);
                     ui.post(() -> {
@@ -534,6 +879,8 @@ public class IconHideActivity extends BaseActivity {
                         "pm", "disable-user", "--user", "0", e.pkg});
                 if (!failed(dis)) {
                     rememberHidden(e.pkg, KEY_PKG_DISABLED);
+                    IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_HIDE,
+                            KEY_PKG_DISABLED, true, "pm disable-user 成功");
                     removeLauncherShortcuts(this, e.pkg, e.label, originalComps);
                     P0.action("图标隐身", "整包停用", e.label + " · " + e.pkg);
                     ui.post(() -> {
@@ -563,6 +910,8 @@ public class IconHideActivity extends BaseActivity {
                         "pm", "disable-user", "--user", "0", e.pkg});
                 if (!failed(dis)) {
                     rememberHidden(e.pkg, KEY_PKG_DISABLED);
+                    IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_HIDE,
+                            KEY_PKG_DISABLED, true, "pm disable-user 成功");
                     removeLauncherShortcuts(this, e.pkg, e.label, originalComps);
                     P0.action("图标隐身", "整包停用", e.label + " · " + e.pkg);
                     ui.post(() -> {
@@ -579,6 +928,8 @@ public class IconHideActivity extends BaseActivity {
                 return;
             }
             rememberHidden(e.pkg, null);
+            IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_HIDE,
+                    "comp", true, "停用 " + ok + " 个桌面入口");
             removeLauncherShortcuts(this, e.pkg, e.label, comps);
             ui.post(() -> {
                 toast("已隐藏「" + e.label + "」，桌面图标会消失");
@@ -606,6 +957,7 @@ public class IconHideActivity extends BaseActivity {
                 .putStringSet(KEY_TEMP, temp)
                 .putStringSet(KEY_PKG_HIDDEN, pkgHidden)
                 .putStringSet(KEY_PKG_DISABLED, pkgDisabled).apply();
+        writeBackup(set, pkgHidden, pkgDisabled);
     }
 
     private void confirmHideSystem(AppEntry e) {
@@ -661,6 +1013,10 @@ public class IconHideActivity extends BaseActivity {
                     return;
                 }
             }
+            String how = pkgHidden.contains(e.pkg) ? KEY_PKG_HIDDEN
+                    : (pkgDisabled.contains(e.pkg) ? KEY_PKG_DISABLED : "comp");
+            IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_RESTORE,
+                    how, true, "");
             clearHiddenRecord(e, false);
             ui.post(() -> {
                 toast("已恢复「" + e.label + "」");
@@ -703,6 +1059,8 @@ public class IconHideActivity extends BaseActivity {
     /** 恢复失败且确实被隐藏时的说明页：给出原因和能做的事，不再只丢一串英文堆栈。 */
     private void showRestoreBlocked(AppEntry e, String raw) {
         boolean root = WirelessDebugHelper.hasRoot();
+        IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_BLOCKED,
+                KEY_PKG_HIDDEN, false, "ROM 拒绝 pm unhide：" + brief(raw));
         String msg = "系统拒绝了「pm unhide」：\n" + brief(raw) + "\n\n"
                 + "原因：整包隐藏/解除隐藏都锁在 MANAGE_USERS 这个系统级权限后面。Shizuku 的身份是 shell（uid 2000），"
                 + "华为/荣耀这类 ROM 只把它给系统组件，所以 shell 直接被拒。"
@@ -733,6 +1091,11 @@ public class IconHideActivity extends BaseActivity {
         Set<String> pkgDisabled = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_PKG_DISABLED,
                 new LinkedHashSet<String>()));
         pkgDisabled.remove(e.pkg);
+        if (announce) {
+            IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_CLEAR,
+                    "", true, "只清 IK 记录，系统隐藏状态未变");
+        }
+        writeBackup(set, pkgHidden, pkgDisabled);
         hiddenPrefs().edit().putStringSet(KEY_HIDDEN, set)
                 .putStringSet(KEY_TEMP, temp)
                 .putStringSet(KEY_PKG_HIDDEN, pkgHidden)
@@ -798,6 +1161,10 @@ public class IconHideActivity extends BaseActivity {
                     new LinkedHashSet<String>()));
             temp.add(e.pkg);
             hiddenPrefs().edit().putStringSet(KEY_TEMP, temp).apply();
+            IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_OPEN,
+                    pkgHidden.contains(e.pkg) ? KEY_PKG_HIDDEN
+                            : (pkgDisabled.contains(e.pkg) ? KEY_PKG_DISABLED : "comp"),
+                    true, "");
             ui.post(() -> {
                 toast("正在打开「" + e.label + "」，回到 IK 会自动重新隐藏");
                 renderAll();
