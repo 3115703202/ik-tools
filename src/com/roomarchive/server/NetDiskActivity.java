@@ -118,7 +118,7 @@ public class NetDiskActivity extends BaseActivity {
         accountTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         accountTitle.setTextColor(Tools.textColor(this));
         accountHead.addView(accountTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        Button manage = pillButton("管理全部", false);
+        Button manage = pillButton(I18n.t("管理全部"), false);
         manage.setOnClickListener(v -> startActivity(new Intent(NetDiskActivity.this, AccountCenterActivity.class)));
         accountHead.addView(manage, new LinearLayout.LayoutParams(dp(92), dp(34)));
         accountCard.addView(accountHead);
@@ -164,7 +164,7 @@ public class NetDiskActivity extends BaseActivity {
         card.addView(spacer(8));
 
         input = new EditText(this);
-        input.setHint("粘贴分享链接：蓝奏 / 夸克 / UC / 123 / 百度 / 115 / 迅雷 / 光鸭 / 139 / 小飞机 / 城通；抖音 / 小红书 / B站 / 快手 / 微博 / AcFun / Pixiv 也可");
+        input.setHint(I18n.t("粘贴分享链接：蓝奏 / 夸克 / UC / 123 / 百度 / 115 / 迅雷 / 光鸭 / 139 / 小飞机 / 城通；抖音 / 小红书 / B站 / 快手 / 微博 / AcFun / Pixiv 也可"));
         input.setTextSize(13);
         input.setSingleLine(false);
         input.setMinLines(2);
@@ -179,7 +179,7 @@ public class NetDiskActivity extends BaseActivity {
         LinearLayout btnRow = new LinearLayout(this);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
 
-        Button pasteBtn = pillButton("读剪贴板", false);
+        Button pasteBtn = pillButton(I18n.t("读剪贴板"), false);
         pasteBtn.setOnClickListener(v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null && cm.hasPrimaryClip()) {
@@ -192,7 +192,7 @@ public class NetDiskActivity extends BaseActivity {
         });
         btnRow.addView(pasteBtn, new LinearLayout.LayoutParams(0, dp(44), 1f));
 
-        Button parseBtn = pillButton("解析", true);
+        Button parseBtn = pillButton(I18n.t("解析"), true);
         parseBtn.setOnClickListener(v -> parse());
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, dp(44), 1f);
         pp.setMarginStart(dp(10));
@@ -227,7 +227,7 @@ public class NetDiskActivity extends BaseActivity {
         root.addView(favBox);
         root.addView(spacer(18));
 
-        Button plugins = pillButton("解析插件（ParserPlugin）", false);
+        Button plugins = pillButton(I18n.t("解析插件（ParserPlugin）"), false);
         plugins.setOnClickListener(v -> startActivity(new Intent(NetDiskActivity.this, ParserPluginActivity.class)));
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
@@ -248,14 +248,14 @@ public class NetDiskActivity extends BaseActivity {
         if (accountBox == null || accountStatus == null) return;
         accountBox.removeAllViews();
         String[][] platforms = new String[][]{
-                {"quark", "夸克"}, {"uc", "UC"}, {"pan123", "123"},
-                {"baidu", "百度"}, {"pan115", "115"}, {"xunlei", "迅雷"},
-                {"guangya", "光鸭"}, {"c139", "139"}, {"lanzou", "蓝奏"},
-                {"ilanzou", "蓝奏优享"}, {"feijipan", "小飞机"}, {"ctfile", "城通"}
+                {"quark", I18n.t("夸克")}, {"uc", "UC"}, {"pan123", "123"},
+                {"baidu", "百度"}, {"pan115", "115"}, {"xunlei", I18n.t("迅雷")},
+                {"guangya", I18n.t("光鸭")}, {"c139", "139"}, {"lanzou", I18n.t("蓝奏")},
+                {"ilanzou", I18n.t("蓝奏优享")}, {"feijipan", I18n.t("小飞机")}, {"ctfile", I18n.t("城通")}
         };
         int logged = 0;
         for (String[] p : platforms) if (AccountStore.get(this).has(p[0])) logged++;
-        accountStatus.setText("已登录 " + logged + " / 12 个平台" + (logged == 0 ? " · 先登录再解析大文件" : " · 主号会自动用于取链"));
+        accountStatus.setText("已登录 " + logged + I18n.t(" / 12 个平台") + (logged == 0 ? I18n.t(" · 先登录再解析大文件") : I18n.t(" · 主号会自动用于取链")));
 
         LinearLayout row = null;
         for (int i = 0; i < platforms.length; i++) {
@@ -270,7 +270,7 @@ public class NetDiskActivity extends BaseActivity {
             final String id = platforms[i][0];
             final boolean has = AccountStore.get(this).has(id);
             Button chip = new Button(this);
-            chip.setText(platforms[i][1] + (has ? "  ✓" : "  登录"));
+            chip.setText(platforms[i][1] + (has ? "  ✓" : I18n.t("  登录")));
             chip.setAllCaps(false);
             chip.setTextSize(11);
             chip.setMinHeight(0);
@@ -296,20 +296,20 @@ public class NetDiskActivity extends BaseActivity {
     private void parse() {
         String text = input.getText().toString().trim();
         if (TextUtils.isEmpty(text)) {
-            P0.action("网盘解析", "解析被拒", "输入为空");
+            P0.action("网盘解析", I18n.t("解析被拒"), I18n.t("输入为空"));
             Toast.makeText(this, "请先粘贴链接", Toast.LENGTH_SHORT).show();
             return;
         }
         String url = DouyinParser.extractUrl(text);
         if (url == null) url = extractUrl(text);
         if (url == null) {
-            P0.action("网盘解析", "解析被拒", "未识别到链接");
+            P0.action("网盘解析", I18n.t("解析被拒"), "未识别到链接");
             Toast.makeText(this, "未识别到链接", Toast.LENGTH_SHORT).show();
             return;
         }
         String platform = detectPlatform(url);
         P0.statePut(this, "网盘解析", "last_text", text);
-        P0.action("网盘解析", "解析", platform + " · " + url);
+        P0.action("网盘解析", I18n.t("解析"), platform + " · " + url);
         saveHistory(url);
         if (url.startsWith("magnet:") || url.startsWith("thunder://")) {
             showMagnet(platform, url);
@@ -327,7 +327,7 @@ public class NetDiskActivity extends BaseActivity {
             doVideoParse(platform, url);
             return;
         }
-        if ("蓝奏云".equals(platform)) {
+        if (I18n.t("蓝奏云").equals(platform)) {
             resolveLanzou(url, findPwd(text));
             return;
         }
@@ -357,7 +357,7 @@ public class NetDiskActivity extends BaseActivity {
 
     private void downloadDirect(String platform, String url, String referer) {
         NetDiskResolver.Item it = new NetDiskResolver.Item();
-        String fname = "直链文件";
+        String fname = I18n.t("直链文件");
         try {
             String path = url.split("\\?")[0];
             String tail = path.substring(path.lastIndexOf('/') + 1);
@@ -463,7 +463,7 @@ public class NetDiskActivity extends BaseActivity {
         actionRow.addView(cancel, clp);
         card.addView(actionRow);
 
-        final Button again = pillButton("返回解析", false);
+        final Button again = pillButton(I18n.t("返回解析"), false);
         again.setVisibility(View.GONE);
         again.setOnClickListener(v -> {
             Intent it = new Intent(NetDiskActivity.this, NetDiskActivity.class);
@@ -516,7 +516,7 @@ public class NetDiskActivity extends BaseActivity {
                 status.setText(NetDiskResolver.formatSize(done) + " / " + NetDiskResolver.formatSize(total));
             }
             @Override public void onSpeed(double mbps, int conns, int target) {
-                String conn = target > 1 ? (conns + "/" + target + " 连接") : "单连接";
+                String conn = target > 1 ? (conns + "/" + target + I18n.t(" 连接")) : "单连接";
                 speed.setText(String.format(java.util.Locale.US, "%.1f MB/s · %s", mbps, conn));
             }
             @Override public void onState(String state) {
@@ -610,7 +610,7 @@ public class NetDiskActivity extends BaseActivity {
                 NetDiskResolver.setSeedCookie(seedCookie);
                 r = NetDiskResolver.resolve(url, pwd);
             } catch (Throwable t) {
-                P0.fail("网盘解析", "解析异常 " + platform, t);
+                P0.fail("网盘解析", I18n.t("解析异常 ") + platform, t);
             }
             final NetDiskResolver.Result fr = r;
             runOnUiThread(() -> {
@@ -672,23 +672,23 @@ public class NetDiskActivity extends BaseActivity {
         card.addView(head);
 
         TextView sub = new TextView(this);
-        String line = platform + " · " + (r.items.size() > 0 ? (r.items.size() + " 个文件") : "未读取到文件");
+        String line = platform + " · " + (r.items.size() > 0 ? (r.items.size() + " 个文件") : I18n.t("未读取到文件"));
         sub.setText(line);
         sub.setTextSize(11);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setPadding(0, dp(5), 0, dp(8));
         card.addView(sub);
-        P0.action("网盘解析", "结果", platform + " · 文件 " + r.items.size()
-                + (r.error == null || r.error.isEmpty() ? " · 成功" : " · " + r.error));
+        P0.action("网盘解析", "结果", platform + I18n.t(" · 文件 ") + r.items.size()
+                + (r.error == null || r.error.isEmpty() ? I18n.t(" · 成功") : " · " + r.error));
 
         final TextView kernelChip = new TextView(this);
         final String[] kernel = {DownloadKernel.get(this)};
         kernelChip.setTextSize(11);
         kernelChip.setTextColor(Tools.accentColor(this));
-        kernelChip.setText("下载内核：" + DownloadKernel.label(kernel[0]) + " · 点此切换（仅影响新任务）");
+        kernelChip.setText("下载内核：" + DownloadKernel.label(kernel[0]) + I18n.t(" · 点此切换（仅影响新任务）"));
         kernelChip.setPadding(0, 0, 0, dp(8));
         kernelChip.setOnClickListener(v -> {
-            final String[] labels = {"IK 分片（推荐）", "兼容单线程"};
+            final String[] labels = {I18n.t("IK 分片（推荐）"), I18n.t("兼容单线程")};
             final String[] values = {DownloadKernel.IK, DownloadKernel.COMPAT};
             int checked = DownloadKernel.COMPAT.equals(kernel[0]) ? 1 : 0;
             new AlertDialog.Builder(this)
@@ -697,7 +697,7 @@ public class NetDiskActivity extends BaseActivity {
                         kernel[0] = values[which];
                         DownloadKernel.set(this, kernel[0]);
                         kernelChip.setText("下载内核：" + DownloadKernel.label(kernel[0])
-                                + " · 点此切换（仅影响新任务）");
+                                + I18n.t(" · 点此切换（仅影响新任务）"));
                         d.dismiss();
                     })
                     .setNegativeButton("取消", null)
@@ -712,14 +712,14 @@ public class NetDiskActivity extends BaseActivity {
         Runnable refreshConnChip = () -> {
             int selected = DownloadTuning.getConnections(this);
             int effective = DownloadTuning.effectiveMax(this, connPlatform);
-            String extra = effective < selected ? "（平台上限 " + effective + "）" : "";
-            connChip.setText("连接：" + selected + " 条 · 点此调整" + extra + "（仅影响新任务）");
+            String extra = effective < selected ? I18n.t("（平台上限 ") + effective + "）" : "";
+            connChip.setText("连接：" + selected + I18n.t(" 条 · 点此调整") + extra + I18n.t("（仅影响新任务）"));
         };
         refreshConnChip.run();
         connChip.setPadding(0, 0, 0, dp(8));
         connChip.setOnClickListener(v -> {
             final int[] values = {8, 16, 32};
-            String[] labels = {"8 条（保守）", "16 条（推荐）", "32 条（激进，按平台封顶）"};
+            String[] labels = {I18n.t("8 条（保守）"), I18n.t("16 条（推荐）"), I18n.t("32 条（激进，按平台封顶）")};
             int checked = 1;
             int current = DownloadTuning.getConnections(this);
             for (int i = 0; i < values.length; i++) if (values[i] == current) checked = i;
@@ -754,18 +754,18 @@ public class NetDiskActivity extends BaseActivity {
         String lowAll = ((r.error == null ? "" : r.error) + " " + (r.note == null ? "" : r.note))
                 .toLowerCase(java.util.Locale.US);
         boolean needBrowser = r.needsLogin
-                || lowAll.contains("登录") || lowAll.contains("会员") || lowAll.contains("login")
-                || lowAll.contains("验证") || lowAll.contains("captcha");
+                || lowAll.contains(I18n.t("登录")) || lowAll.contains(I18n.t("会员")) || lowAll.contains("login")
+                || lowAll.contains(I18n.t("验证")) || lowAll.contains("captcha");
         for (NetDiskResolver.Item x : r.items) {
             String e = x.error == null ? "" : x.error.toLowerCase(java.util.Locale.US);
-            if (e.contains("登录") || e.contains("会员") || e.contains("login")
-                    || e.contains("验证") || e.contains("captcha")) { needBrowser = true; break; }
+            if (e.contains(I18n.t("登录")) || e.contains(I18n.t("会员")) || e.contains("login")
+                    || e.contains(I18n.t("验证")) || e.contains("captcha")) { needBrowser = true; break; }
         }
 
         // 文件行（勾选后可批量入队）
         final List<NetDiskResolver.Item> selectable = new ArrayList<>();
         final List<CheckBox> selectableBoxes = new ArrayList<>();
-        final Button batchBtn = pillButton("下载选中（0）", false);
+        final Button batchBtn = pillButton(I18n.t("下载选中（0）"), false);
         final Runnable[] refreshBatch = new Runnable[1];
         refreshBatch[0] = () -> {
             int n = 0;
@@ -815,13 +815,13 @@ public class NetDiskActivity extends BaseActivity {
             row.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
             final boolean itemBrowser = needBrowser
-                    || (it.error != null && (it.error.contains("登录") || it.error.contains("会员")
-                    || it.error.contains("验证") || it.error.contains("captcha")));
+                    || (it.error != null && (it.error.contains(I18n.t("登录")) || it.error.contains(I18n.t("会员"))
+                    || it.error.contains(I18n.t("验证")) || it.error.contains("captcha")));
             final String pkey = NetDiskResolver.detect(r.sourceUrl);
             final boolean canTransfer = !it.dir && (it.directUrl == null || it.directUrl.length() == 0)
                     && AccountTransfer.supports(pkey) && AccountStore.get(this).has(pkey);
-            Button act = pillButton(it.dir ? "打开页面" : (it.directUrl.length() > 0 ? "下载"
-                            : (canTransfer ? "转存下载" : (itemBrowser ? "浏览器下载" : "页面下载"))),
+            Button act = pillButton(it.dir ? I18n.t("打开页面") : (it.directUrl.length() > 0 ? "下载"
+                            : (canTransfer ? I18n.t("转存下载") : (itemBrowser ? I18n.t("浏览器下载") : I18n.t("页面下载")))),
                     it.directUrl.length() > 0 || canTransfer);
             act.setOnClickListener(v -> {
                 if (it.directUrl != null && it.directUrl.length() > 0) {
@@ -871,7 +871,7 @@ public class NetDiskActivity extends BaseActivity {
                     enqueueSilent(platform, x, r.sourceUrl, r.pwd);
                     n++;
                 }
-                Toast.makeText(this, n == 0 ? "先勾选文件" : ("已加入 " + n + " 个下载任务"),
+                Toast.makeText(this, n == 0 ? I18n.t("先勾选文件") : ("已加入 " + n + I18n.t(" 个下载任务")),
                         Toast.LENGTH_SHORT).show();
             });
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
@@ -883,11 +883,11 @@ public class NetDiskActivity extends BaseActivity {
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
 
-        Button open = pillButton("应用内打开", false);
+        Button open = pillButton(I18n.t("应用内打开"), false);
         open.setOnClickListener(v -> openInApp(platform, r.sourceUrl));
         actions.addView(open, new LinearLayout.LayoutParams(0, dp(40), 1f));
 
-        Button copy = pillButton("复制原链接", false);
+        Button copy = pillButton(I18n.t("复制原链接"), false);
         copy.setOnClickListener(v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("url", r.sourceUrl));
@@ -904,7 +904,7 @@ public class NetDiskActivity extends BaseActivity {
         actions.addView(retry, rp);
 
         if (needBrowser && r.items.size() > 0) {
-            Button login = pillButton("应用内登录", true);
+            Button login = pillButton(I18n.t("应用内登录"), true);
             login.setOnClickListener(v -> openInApp(platform, r.sourceUrl));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(40), 1f);
             lp.setMarginStart(dp(8));
@@ -919,7 +919,7 @@ public class NetDiskActivity extends BaseActivity {
     private void transferAndDownload(final String platformKey, final NetDiskResolver.Result r,
                                      final NetDiskResolver.Item item) {
         final ProgressDialog pd = new ProgressDialog(this);
-        pd.setMessage("正在转存到临时目录并取链…");
+        pd.setMessage(I18n.t("正在转存到临时目录并取链…"));
         pd.setCancelable(false);
         pd.show();
         new Thread(() -> {
@@ -967,7 +967,7 @@ public class NetDiskActivity extends BaseActivity {
     /** 从粘贴文本里找提取码 */
     private String findPwd(String text) {
         java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("(?:提取码|密码|pwd|passwd)\\s*[：:=]?\\s*([a-zA-Z0-9]{4,6})",
+                .compile(I18n.t("(?:提取码|密码|pwd|passwd)\\s*[：:=]?\\s*([a-zA-Z0-9]{4,6})"),
                         java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text);
         return m.find() ? m.group(1) : null;
     }
@@ -1000,20 +1000,20 @@ public class NetDiskActivity extends BaseActivity {
                 if (destroyed) return;
                 if (direct != null && direct.length() > 0) {
                     NetDiskResolver.Result r = new NetDiskResolver.Result();
-                    r.platform = "蓝奏云";
+                    r.platform = I18n.t("蓝奏云");
                     r.sourceUrl = shareUrl;
                     r.pwd = pwd == null ? "" : pwd;
                     NetDiskResolver.Item it = new NetDiskResolver.Item();
-                    it.name = "蓝奏云文件";
-                    it.displayName = "蓝奏云文件（直链已解析）";
+                    it.name = I18n.t("蓝奏云文件");
+                    it.displayName = I18n.t("蓝奏云文件（直链已解析）");
                     it.directUrl = direct;
                     it.referer = shareUrl;
                     r.items.add(it);
-                    showNetDiskResult("蓝奏云", r);
+                    showNetDiskResult(I18n.t("蓝奏云"), r);
                 } else {
-                    Toast.makeText(this, "直链解析没成功（" + (err[0] == null ? "页面结构变化" : err[0])
-                            + "），改用应用内下载", Toast.LENGTH_LONG).show();
-                    openInApp("蓝奏云", shareUrl);
+                    Toast.makeText(this, "直链解析没成功（" + (err[0] == null ? I18n.t("页面结构变化") : err[0])
+                            + I18n.t("），改用应用内下载"), Toast.LENGTH_LONG).show();
+                    openInApp(I18n.t("蓝奏云"), shareUrl);
                 }
             });
         }).start();
@@ -1040,7 +1040,7 @@ public class NetDiskActivity extends BaseActivity {
         card.addView(p);
 
         TextView tip = new TextView(this);
-        tip.setText("内置下载器不支持 BT/磁力（需要 P2P 引擎），磁力链接请复制后用专门客户端打开。\n直链下载 4 条起步，按速度自动加到设定值；遇到 429/503 会自动降速，恢复后回升；小于 1MB 的文件不分片。");
+        tip.setText(I18n.t("内置下载器不支持 BT/磁力（需要 P2P 引擎），磁力链接请复制后用专门客户端打开。\n直链下载 4 条起步，按速度自动加到设定值；遇到 429/503 会自动降速，恢复后回升；小于 1MB 的文件不分片。"));
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setPadding(0, dp(8), 0, dp(8));
@@ -1125,14 +1125,14 @@ public class NetDiskActivity extends BaseActivity {
         card.setBackground(Tools.liquidGlassCard(this, 20));
 
         TextView head = new TextView(this);
-        head.setText((platform == null || platform.length() == 0 ? "媒体" : platform) + " · 本机解析");
+        head.setText((platform == null || platform.length() == 0 ? I18n.t("媒体") : platform) + I18n.t(" · 本机解析"));
         head.setTextSize(15);
         head.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         head.setTextColor(Tools.accentColor(this));
         card.addView(head);
 
         TextView tip = new TextView(this);
-        tip.setText("正在展开分享短链、读取作品数据和播放地址…\n链接与 Cookie 只在本机请求，不经过第三方解析站。");
+        tip.setText(I18n.t("正在展开分享短链、读取作品数据和播放地址…\n链接与 Cookie 只在本机请求，不经过第三方解析站。"));
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setPadding(0, dp(8), 0, dp(10));
@@ -1158,7 +1158,7 @@ public class NetDiskActivity extends BaseActivity {
         card.addView(head);
 
         TextView msg = new TextView(this);
-        msg.setText(message == null || message.length() == 0 ? "没有拿到作品数据" : message);
+        msg.setText(message == null || message.length() == 0 ? I18n.t("没有拿到作品数据") : message);
         msg.setTextSize(12);
         msg.setTextColor(Tools.subTextColor(this));
         msg.setPadding(0, dp(8), 0, dp(10));
@@ -1169,7 +1169,7 @@ public class NetDiskActivity extends BaseActivity {
         Button retry = pillButton("重试", true);
         retry.setOnClickListener(v -> parseDouyin(url));
         row.addView(retry, new LinearLayout.LayoutParams(0, dp(42), 1f));
-        Button open = pillButton("应用内打开", false);
+        Button open = pillButton(I18n.t("应用内打开"), false);
         open.setOnClickListener(v -> openInApp(MediaParser.platformOf(url), url));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
         lp.setMarginStart(dp(8));
@@ -1187,7 +1187,7 @@ public class NetDiskActivity extends BaseActivity {
         Tools.setElevation(card, 8);
 
         TextView head = new TextView(this);
-        head.setText(r.platform + (r.isNote() ? "图文 · 本机解析" : "视频 · 本机解析"));
+        head.setText(r.platform + (r.isNote() ? I18n.t("图文 · 本机解析") : I18n.t("视频 · 本机解析")));
         head.setTextSize(14);
         head.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         head.setTextColor(Color.rgb(5, 150, 105));
@@ -1226,8 +1226,8 @@ public class NetDiskActivity extends BaseActivity {
 
         TextView kind = new TextView(this);
         if (r.isNote()) {
-            kind.setText("图文作品 · " + r.images.size() + " 张原图 · 单张/打包都可保存"
-                    + (r.hasMotion ? " · 含动图" : ""));
+            kind.setText("图文作品 · " + r.images.size() + I18n.t(" 张原图 · 单张/打包都可保存")
+                    + (r.hasMotion ? I18n.t(" · 含动图") : ""));
         } else if (!isEmpty(r.audioUrl)) {
             kind.setText("DASH 音视频已就绪 · 下载后自动合轨为 MP4");
         } else if (r.videoUrl.toLowerCase(java.util.Locale.US).contains(".m3u8")) {
@@ -1259,22 +1259,22 @@ public class NetDiskActivity extends BaseActivity {
         row.setPadding(0, dp(4), 0, 0);
 
         if (r.isNote()) {
-            Button all = pillButton("保存全部图片（" + r.images.size() + " 张）", true);
+            Button all = pillButton(I18n.t("保存全部图片（") + r.images.size() + I18n.t(" 张）"), true);
             all.setOnClickListener(v -> startDouyinDownload(r, false, false, bar, status));
             row.addView(all, new LinearLayout.LayoutParams(0, dp(42), 1f));
 
-            Button zip = pillButton("打包 ZIP", false);
+            Button zip = pillButton(I18n.t("打包 ZIP"), false);
             zip.setOnClickListener(v -> startDouyinDownload(r, false, true, bar, status));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
             lp.setMarginStart(dp(8));
             row.addView(zip, lp);
         } else {
-            Button video = pillButton("下载无水印视频", true);
+            Button video = pillButton(I18n.t("下载无水印视频"), true);
             video.setOnClickListener(v -> startDouyinDownload(r, true, false, bar, status));
             row.addView(video, new LinearLayout.LayoutParams(0, dp(42), 1f));
 
-            Button copy = pillButton("复制直链", false);
-            copy.setOnClickListener(v -> copyText(r.videoUrl, "直链已复制"));
+            Button copy = pillButton(I18n.t("复制直链"), false);
+            copy.setOnClickListener(v -> copyText(r.videoUrl, I18n.t("直链已复制")));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
             lp.setMarginStart(dp(8));
             row.addView(copy, lp);
@@ -1285,7 +1285,7 @@ public class NetDiskActivity extends BaseActivity {
             LinearLayout motionRow = new LinearLayout(this);
             motionRow.setOrientation(LinearLayout.HORIZONTAL);
             motionRow.setPadding(0, dp(8), 0, 0);
-            Button motion = pillButton("保存动图视频", true);
+            Button motion = pillButton(I18n.t("保存动图视频"), true);
             motion.setOnClickListener(v -> startMotionDownload(r, bar, status));
             motionRow.addView(motion, new LinearLayout.LayoutParams(0, dp(40), 1f));
             card.addView(motionRow);
@@ -1295,8 +1295,8 @@ public class NetDiskActivity extends BaseActivity {
         row2.setOrientation(LinearLayout.HORIZONTAL);
         row2.setPadding(0, dp(8), 0, 0);
 
-        Button copyPage = pillButton("复制作品链接", false);
-        copyPage.setOnClickListener(v -> copyText(sourceUrl, "作品链接已复制"));
+        Button copyPage = pillButton(I18n.t("复制作品链接"), false);
+        copyPage.setOnClickListener(v -> copyText(sourceUrl, I18n.t("作品链接已复制")));
         row2.addView(copyPage, new LinearLayout.LayoutParams(0, dp(40), 1f));
 
         Button fav = pillButton("收藏", false);
@@ -1343,7 +1343,7 @@ public class NetDiskActivity extends BaseActivity {
         return new MediaDownloader.Listener() {
             @Override public void onStart(String label) {
                 if (destroyed) return;
-                status.setText(label + " · 准备中…");
+                status.setText(label + I18n.t(" · 准备中…"));
             }
             @Override public void onProgress(int percent, String label) {
                 if (destroyed) return;
@@ -1417,28 +1417,28 @@ public class NetDiskActivity extends BaseActivity {
 
     private String detectPlatform(String url) {
         String u = url.toLowerCase(java.util.Locale.US);
-        if (u.contains("magnet:")) return "磁力链接";
-        if (u.contains("thunder://")) return "迅雷链接";
+        if (u.contains("magnet:")) return I18n.t("磁力链接");
+        if (u.contains("thunder://")) return I18n.t("迅雷链接");
         if (u.contains("douyin.com") || u.contains("iesdouyin.com")) return "抖音";
         if (u.contains("tiktok.com")) return "TikTok";
         if (u.contains("bilibili.com") || u.contains("b23.tv")) return "B站";
-        if (u.contains("kuaishou.com") || u.contains("chenzhongtech.com")) return "快手";
-        if (u.contains("xiaohongshu.com") || u.contains("xhslink.com")) return "小红书";
-        if (u.contains("pan.baidu.com") || u.contains("yun.baidu.com")) return "百度网盘";
-        if (u.contains("alipan.com") || u.contains("aliyundrive.com")) return "阿里云盘";
-        if (u.contains("pan.quark.cn") || u.contains("quark.cn")) return "夸克网盘";
-        if (u.contains("drive.uc.cn") || u.contains("fast.uc.cn")) return "UC 网盘";
-        if (u.contains("115.com")) return "115网盘";
-        if (u.contains("ilanzou")) return "蓝奏优享";
-        if (u.contains("lanzou")) return "蓝奏云";
-        if (u.contains("xunlei.com") || u.contains("xlpan")) return "迅雷网盘";
-        if (u.contains("weiyun.com")) return "微云";
+        if (u.contains("kuaishou.com") || u.contains("chenzhongtech.com")) return I18n.t("快手");
+        if (u.contains("xiaohongshu.com") || u.contains("xhslink.com")) return I18n.t("小红书");
+        if (u.contains("pan.baidu.com") || u.contains("yun.baidu.com")) return I18n.t("百度网盘");
+        if (u.contains("alipan.com") || u.contains("aliyundrive.com")) return I18n.t("阿里云盘");
+        if (u.contains("pan.quark.cn") || u.contains("quark.cn")) return I18n.t("夸克网盘");
+        if (u.contains("drive.uc.cn") || u.contains("fast.uc.cn")) return I18n.t("UC 网盘");
+        if (u.contains("115.com")) return I18n.t("115网盘");
+        if (u.contains("ilanzou")) return I18n.t("蓝奏优享");
+        if (u.contains("lanzou")) return I18n.t("蓝奏云");
+        if (u.contains("xunlei.com") || u.contains("xlpan")) return I18n.t("迅雷网盘");
+        if (u.contains("weiyun.com")) return I18n.t("微云");
         if (u.contains("123pan.com") || u.contains("123pan.cn") || u.contains("123865.com")
-                || u.contains("123684.com") || u.contains("123912.com")) return "123云盘";
-        if (u.contains("feijipan.com") || u.contains("feijix.com")) return "小飞机网盘";
-        if (u.contains("ctfile.com") || u.contains("545c.com")) return "城通网盘";
+                || u.contains("123684.com") || u.contains("123912.com")) return I18n.t("123云盘");
+        if (u.contains("feijipan.com") || u.contains("feijix.com")) return I18n.t("小飞机网盘");
+        if (u.contains("ctfile.com") || u.contains("545c.com")) return I18n.t("城通网盘");
         if (u.contains("github.com") || u.contains("githubusercontent.com")) return "GitHub";
-        return "未知链接";
+        return I18n.t("未知链接");
     }
 
     private void showResult(String platform, String url, String directLink) {
@@ -1495,7 +1495,7 @@ public class NetDiskActivity extends BaseActivity {
             probe.setPadding(0, dp(8), 0, 0);
             probe.setOnClickListener(v -> {
                 ProgressDialog pd = new ProgressDialog(this);
-                pd.setMessage("正在测速，约 45 秒…");
+                pd.setMessage(I18n.t("正在测速，约 45 秒…"));
                 pd.setCancelable(false);
                 pd.show();
                 ConnectionProbe.start(this, directLink, url, new ConnectionProbe.Callback() {
@@ -1522,7 +1522,7 @@ public class NetDiskActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
 
-        Button openBtn = pillButton(directLink != null && !directLink.isEmpty() ? "下载到本机" : "应用内解析下载", true);
+        Button openBtn = pillButton(directLink != null && !directLink.isEmpty() ? I18n.t("下载到本机") : I18n.t("应用内解析下载"), true);
         openBtn.setOnClickListener(v -> {
             try {
                 String target = (directLink != null && !directLink.isEmpty()) ? directLink : url;
@@ -1530,7 +1530,7 @@ public class NetDiskActivity extends BaseActivity {
                     // 有直链：丢给内置下载器
                     Intent it = new Intent(this, DownloadActivity.class);
                     it.putExtra("url", target);
-                    it.putExtra("name", "网盘文件_" + System.currentTimeMillis());
+                    it.putExtra("name", I18n.t("网盘文件_") + System.currentTimeMillis());
                     it.putExtra("auto_start", true);
                     startActivity(it);
                     Toast.makeText(this, "已加入下载", Toast.LENGTH_SHORT).show();
@@ -1601,7 +1601,7 @@ public class NetDiskActivity extends BaseActivity {
         java.util.Collections.reverse(keys);
         if (keys.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText(isFav ? "暂无收藏" : "暂无历史");
+            empty.setText(isFav ? I18n.t("暂无收藏") : I18n.t("暂无历史"));
             empty.setTextSize(12);
             empty.setTextColor(Tools.subTextColor(this));
             empty.setPadding(0, dp(8), 0, dp(8));

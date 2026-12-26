@@ -49,7 +49,7 @@ public class HackerSystemActivity extends BaseActivity {
             {0xFFFFB020, 0xFF120D04},
             {0xFFFF4D5E, 0xFF140507},
     };
-    private static final String[] THEME_NAMES = {"绿", "青", "琥珀", "红"};
+    private static final String[] THEME_NAMES = {I18n.t("绿"), I18n.t("青"), I18n.t("琥珀"), I18n.t("红")};
     private static final String[] CMD_NAMES = {
             "help", "target", "status", "chapter", "hack", "trace", "scan", "decrypt",
             "exploit", "harvest", "clean", "matrix", "rain", "theme", "sound", "vib",
@@ -58,9 +58,9 @@ public class HackerSystemActivity extends BaseActivity {
             "traceback", "report", "lab", "wipe", "proxy"
     };
     private static final String[][] CHAPTERS = {
-            {"侦察", "scan", "trace", "whoami"},
-            {"渗透", "exploit", "hack"},
-            {"取证", "harvest", "decrypt"},
+            {I18n.t("侦察"), "scan", "trace", "whoami"},
+            {I18n.t("渗透"), "exploit", "hack"},
+            {I18n.t("取证"), "harvest", "decrypt"},
             {"清理", "clean", "matrix"},
     };
 
@@ -353,7 +353,7 @@ public class HackerSystemActivity extends BaseActivity {
         theme = (theme + 1) % THEMES.length;
         sp.edit().putInt("theme", theme).apply();
         applyTheme();
-        toast("主题：" + THEME_NAMES[theme]);
+        toast(I18n.t("主题：") + THEME_NAMES[theme]);
     }
 
     private void applyTheme() {
@@ -370,16 +370,16 @@ public class HackerSystemActivity extends BaseActivity {
 
     private void startBoot() {
         clearScreen();
-        appendLine("IK SECURE TERMINAL · 本地模拟环境");
-        appendLine("session " + sessionId + " · 目标代号 " + codename);
+        appendLine(I18n.t("IK SECURE TERMINAL · 本地模拟环境"));
+        appendLine("session " + sessionId + I18n.t(" · 目标代号 ") + codename);
         appendLine("");
         final String[] checks = {
-                "加载内核模块 … OK",
-                "初始化虚拟文件系统 … OK",
-                "挂载演示数据卷 … OK",
-                "生成会话密钥 0x" + Long.toHexString(sessionId * 7919L).toUpperCase(Locale.US) + " … OK",
-                "锁定虚拟目标 " + codename + " (" + fakeIp + ") … OK",
-                "欺骗层就绪，任何操作都只发生在本机内存里",
+                I18n.t("加载内核模块 … OK"),
+                I18n.t("初始化虚拟文件系统 … OK"),
+                I18n.t("挂载演示数据卷 … OK"),
+                I18n.t("生成会话密钥 0x") + Long.toHexString(sessionId * 7919L).toUpperCase(Locale.US) + " … OK",
+                I18n.t("锁定虚拟目标 ") + codename + " (" + fakeIp + ") … OK",
+                I18n.t("欺骗层就绪，任何操作都只发生在本机内存里"),
         };
         for (int i = 0; i < checks.length; i++) {
             final String line = checks[i];
@@ -407,15 +407,15 @@ public class HackerSystemActivity extends BaseActivity {
         if (!ach.add(key)) return;
         sp.edit().putStringSet("ach", new java.util.HashSet<>(ach)).apply();
         appendLine("");
-        appendLine("🏆 成就解锁：" + title);
+        appendLine(I18n.t("🏆 成就解锁：") + title);
     }
 
     private void listAch() {
         String[][] all = {
-                {"ch0", "第一章 · 侦察"}, {"ch1", "第二章 · 渗透"}, {"ch2", "第三章 · 提权"},
-                {"ch3", "第四章 · 取证"}, {"finish", "四章通关"}, {"first_hack", "首次渗透"}
+                {"ch0", I18n.t("第一章 · 侦察")}, {"ch1", I18n.t("第二章 · 渗透")}, {"ch2", I18n.t("第三章 · 提权")},
+                {"ch3", I18n.t("第四章 · 取证")}, {"finish", I18n.t("四章通关")}, {"first_hack", I18n.t("首次渗透")}
         };
-        appendLine("成就 " + ach.size() + "/" + all.length + "（纯模拟，不上传）");
+        appendLine(I18n.t("成就 ") + ach.size() + "/" + all.length + I18n.t("（纯模拟，不上传）"));
         for (String[] a : all) {
             appendLine((ach.contains(a[0]) ? "  [x] " : "  [ ] ") + a[1]);
         }
@@ -429,8 +429,8 @@ public class HackerSystemActivity extends BaseActivity {
     private void chapterHint() {
         int ch = curCh();
         chapterView.setText("剧情 " + (ch + 1) + "/4 · " + CHAPTERS[ch][0]
-                + " · 任务 " + doneCount(ch) + "/" + (CHAPTERS[ch].length - 1)
-                + " · 成就 " + ach.size() + "/6");
+                + I18n.t(" · 任务 ") + doneCount(ch) + "/" + (CHAPTERS[ch].length - 1)
+                + I18n.t(" · 成就 ") + ach.size() + "/6");
     }
 
     private int doneCount(int ch) {
@@ -452,14 +452,14 @@ public class HackerSystemActivity extends BaseActivity {
             if (ch < CHAPTERS.length - 1) {
                 sp.edit().putInt("chapter", ch + 1).apply();
                 appendLine("");
-                appendLine("★ 本章完成 · 评级 " + rating(ch) + " · 已解锁「" + CHAPTERS[ch + 1][0] + "」");
-                unlock("ch" + ch, CHAPTERS[ch][0] + " 完成");
+                appendLine(I18n.t("★ 本章完成 · 评级 ") + rating(ch) + I18n.t(" · 已解锁「") + CHAPTERS[ch + 1][0] + "」");
+                unlock("ch" + ch, CHAPTERS[ch][0] + I18n.t(" 完成"));
                 chapterHint();
             } else {
                 appendLine("");
-                appendLine("★ 四章全部完成 · 总评级 " + rating(ch) + " · 纯模拟演示到此结束");
-                unlock("ch3", "第四章 · 取证");
-                unlock("finish", "四章通关");
+                appendLine(I18n.t("★ 四章全部完成 · 总评级 ") + rating(ch) + I18n.t(" · 纯模拟演示到此结束"));
+                unlock("ch3", I18n.t("第四章 · 取证"));
+                unlock("finish", I18n.t("四章通关"));
             }
         }
     }
@@ -532,7 +532,7 @@ public class HackerSystemActivity extends BaseActivity {
 
     private int depth = 0;
     private void handle(String cmd) {
-        if (depth > 5) { appendLine("嵌套过深：宏/别名最多 5 层"); return; }
+        if (depth > 5) { appendLine(I18n.t("嵌套过深：宏/别名最多 5 层")); return; }
         String[] p = cmd.split("\\s+");
         String c = p[0];
         if (shell != null && SimShell.owns(c)) {
@@ -547,41 +547,41 @@ public class HackerSystemActivity extends BaseActivity {
         }
         switch (c) {
             case "help":
-                appendLine("可用命令（全部为本地模拟）：");
-                appendLine("  target     当前虚拟目标信息");
-                appendLine("  status     本章任务与进度");
-                appendLine("  chapter    查看四章剧情");
-                appendLine("  scan       扫描虚拟目标端口");
-                appendLine("  trace      显示一条假路由");
-                appendLine("  exploit    执行一段渗透剧本");
-                appendLine("  hack       分阶段渗透演示");
-                appendLine("  harvest    抓取虚拟凭证样本");
-                appendLine("  decrypt    解密演示数据块");
-                appendLine("  clean      清理演练痕迹");
-                appendLine("  matrix     切换代码雨");
-                appendLine("  rain on/off/密度(0.2-1.2)");
-                appendLine("  theme      切换四色主题");
-                appendLine("  sound/vib  on/off 音效与震动");
-                appendLine("  history    最近命令；export 导出 txt");
-                appendLine("  alias 名=命令 / macro 名=命令;命令 / run 名");
-                appendLine("  ach        查看成就");
-                appendLine("  ping 名  模拟回显；whoami / clear / exit");
+                appendLine(I18n.t("可用命令（全部为本地模拟）："));
+                appendLine(I18n.t("  target     当前虚拟目标信息"));
+                appendLine(I18n.t("  status     本章任务与进度"));
+                appendLine(I18n.t("  chapter    查看四章剧情"));
+                appendLine(I18n.t("  scan       扫描虚拟目标端口"));
+                appendLine(I18n.t("  trace      显示一条假路由"));
+                appendLine(I18n.t("  exploit    执行一段渗透剧本"));
+                appendLine(I18n.t("  hack       分阶段渗透演示"));
+                appendLine(I18n.t("  harvest    抓取虚拟凭证样本"));
+                appendLine(I18n.t("  decrypt    解密演示数据块"));
+                appendLine(I18n.t("  clean      清理演练痕迹"));
+                appendLine(I18n.t("  matrix     切换代码雨"));
+                appendLine(I18n.t("  rain on/off/密度(0.2-1.2)"));
+                appendLine(I18n.t("  theme      切换四色主题"));
+                appendLine(I18n.t("  sound/vib  on/off 音效与震动"));
+                appendLine(I18n.t("  history    最近命令；export 导出 txt"));
+                appendLine(I18n.t("  alias 名=命令 / macro 名=命令;命令 / run 名"));
+                appendLine(I18n.t("  ach        查看成就"));
+                appendLine(I18n.t("  ping 名  模拟回显；whoami / clear / exit"));
                 appendLine("  ls/cd/cat/ps/uname/ifconfig/nmap/ssh/sudo/echo/find/grep…");
-                appendLine("           常见 Linux 命令也可直接输，全部走内存假文件系统");
-                appendLine("  —— 5.5.47 新增剧本 ——");
-                appendLine("  recon     被动侦察：域名、指纹、技术栈");
-                appendLine("  portmap   端口测绘：服务与版本");
-                appendLine("  sniff     抓包演示：伪造数据包");
-                appendLine("  inject    进程注入演示：仅内存剧本");
-                appendLine("  vault     凭据库浏览：假账号与假令牌");
-                appendLine("  crack     哈希爆破演示：假哈希");
-                appendLine("  ghost     身份伪装：假 MAC 与假身份");
-                appendLine("  traceback 反溯源：假攻击链");
-                appendLine("  report    生成演练报告：本地汇总");
-                appendLine("  lab       查看演示靶场清单");
-                appendLine("  wipe      清理演练环境：清内存");
-                appendLine("  proxy     代理链演示：假跳板");
-                appendLine("  —— 新增 Linux 仿真（全部本地假回显）——");
+                appendLine(I18n.t("           常见 Linux 命令也可直接输，全部走内存假文件系统"));
+                appendLine(I18n.t("  —— 5.5.47 新增剧本 ——"));
+                appendLine(I18n.t("  recon     被动侦察：域名、指纹、技术栈"));
+                appendLine(I18n.t("  portmap   端口测绘：服务与版本"));
+                appendLine(I18n.t("  sniff     抓包演示：伪造数据包"));
+                appendLine(I18n.t("  inject    进程注入演示：仅内存剧本"));
+                appendLine(I18n.t("  vault     凭据库浏览：假账号与假令牌"));
+                appendLine(I18n.t("  crack     哈希爆破演示：假哈希"));
+                appendLine(I18n.t("  ghost     身份伪装：假 MAC 与假身份"));
+                appendLine(I18n.t("  traceback 反溯源：假攻击链"));
+                appendLine(I18n.t("  report    生成演练报告：本地汇总"));
+                appendLine(I18n.t("  lab       查看演示靶场清单"));
+                appendLine(I18n.t("  wipe      清理演练环境：清内存"));
+                appendLine(I18n.t("  proxy     代理链演示：假跳板"));
+                appendLine(I18n.t("  —— 新增 Linux 仿真（全部本地假回显）——"));
                 appendLine("  arch nproc lscpu lsblk lsusb lspci stat file du tree");
                 appendLine("  md5sum sha1sum cksum xxd hexdump strings sort uniq cut sed awk diff");
                 appendLine("  tar gzip gunzip zip unzip readlink realpath basename dirname");
@@ -594,15 +594,15 @@ public class HackerSystemActivity extends BaseActivity {
                 listAch();
                 break;
             case "target":
-                appendLine("虚拟目标（本地随机生成，不指向任何真实地址）");
-                appendLine("  代号   " + codename);
-                appendLine("  地址   " + fakeIp + "（文档保留段）");
-                appendLine("  系统   " + fakeOs);
-                appendLine("  会话   " + sessionId);
+                appendLine(I18n.t("虚拟目标（本地随机生成，不指向任何真实地址）"));
+                appendLine(I18n.t("  代号   ") + codename);
+                appendLine(I18n.t("  地址   ") + fakeIp + I18n.t("（文档保留段）"));
+                appendLine(I18n.t("  系统   ") + fakeOs);
+                appendLine(I18n.t("  会话   ") + sessionId);
                 break;
             case "status": {
                 int ch = curCh();
-                appendLine("章节 " + (ch + 1) + "/4 · " + CHAPTERS[ch][0]);
+                appendLine(I18n.t("章节 ") + (ch + 1) + "/4 · " + CHAPTERS[ch][0]);
                 for (int i = 1; i < CHAPTERS[ch].length; i++) {
                     boolean ok = sp.getBoolean("task_" + ch + "_" + CHAPTERS[ch][i], false);
                     appendLine("  [" + (ok ? "✓" : " ") + "] " + CHAPTERS[ch][i]);
@@ -612,8 +612,8 @@ public class HackerSystemActivity extends BaseActivity {
             case "chapter":
                 for (int i = 0; i < CHAPTERS.length; i++) {
                     int ch = curCh();
-                    String state = i < ch ? "已完成" : i == ch ? "进行中" : "未解锁";
-                    appendLine("  第" + (i + 1) + "章 " + CHAPTERS[i][0] + " · " + state);
+                    String state = i < ch ? "已完成" : i == ch ? I18n.t("进行中") : I18n.t("未解锁");
+                    appendLine(I18n.t("  第") + (i + 1) + I18n.t("章 ") + CHAPTERS[i][0] + " · " + state);
                 }
                 break;
             case "scan":
@@ -652,7 +652,7 @@ public class HackerSystemActivity extends BaseActivity {
                 }, 340);
                 break;
             case "hack":
-                unlock("first_hack", "首次渗透");
+                unlock("first_hack", I18n.t("首次渗透"));
                 markTask("hack");
                 anim(new String[]{
                         "阶段 1/4 侦察 … [██░░░░░░░░] 20%",
@@ -679,7 +679,7 @@ public class HackerSystemActivity extends BaseActivity {
                         "读取演示密文块 4096 bytes",
                         "密钥池匹配 … 0xE71A（虚构）",
                         "解密 [███████░░░] 70%",
-                        "明文预览：'this is a demo payload, nothing real here'",
+                        I18n.t("明文预览：'this is a demo payload, nothing real here'"),
                 }, 360);
                 break;
             case "clean":
@@ -696,10 +696,10 @@ public class HackerSystemActivity extends BaseActivity {
                         "被动侦察 " + codename + " · 不发送任何真实请求",
                         "  whois  " + codename.toLowerCase(Locale.US) + ".demo · 注册商 DEMO REGISTRY",
                         "  DNS    " + fakeIp + " · A 记录 1 条 · CNAME 0 条",
-                        "  指纹   nginx/1.24 · PHP/8.1 · OpenSSH_9.3（假）",
-                        "  证书   CN=demo.local · 自签 · 剩余 41 天",
-                        "  邮箱   ops@demo.local（虚构）",
-                        "侦察完成：全部信息由本地假数据生成",
+                        I18n.t("  指纹   nginx/1.24 · PHP/8.1 · OpenSSH_9.3（假）"),
+                        I18n.t("  证书   CN=demo.local · 自签 · 剩余 41 天"),
+                        I18n.t("  邮箱   ops@demo.local（虚构）"),
+                        I18n.t("侦察完成：全部信息由本地假数据生成"),
                 }, 300);
                 break;
             case "portmap":
@@ -725,7 +725,7 @@ public class HackerSystemActivity extends BaseActivity {
                         "  10.0.0.8:22   → 10.0.0.5:53122  SSH2_MSG_USERAUTH_REQUEST",
                         "  10.0.0.9:443  → 10.0.0.5:53122  TLS ClientHello",
                         "  10.0.0.5:53122 → 10.0.0.9:443   TLS ServerHello",
-                        "抓包结束：5 个演示报文 · 未读取任何真实流量",
+                        I18n.t("抓包结束：5 个演示报文 · 未读取任何真实流量"),
                 }, 280);
                 break;
             case "inject":
@@ -842,11 +842,11 @@ public class HackerSystemActivity extends BaseActivity {
                             float d = Math.max(0.2f, Math.min(1.2f, Float.parseFloat(p[1])));
                             sp.edit().putFloat("rain_density", d).apply();
                             rain.setDensity(d);
-                            toast("代码雨密度 " + d);
-                        } catch (Throwable t) { appendLine("用法：rain on | off | 0.2-1.2"); }
+                            toast(I18n.t("代码雨密度 ") + d);
+                        } catch (Throwable t) { appendLine(I18n.t("用法：rain on | off | 0.2-1.2")); }
                     }
-                } else appendLine("代码雨：" + (sp.getBoolean("rain", true) ? "开" : "关")
-                        + " · 密度 " + sp.getFloat("rain_density", 0.55f));
+                } else appendLine(I18n.t("代码雨：") + (sp.getBoolean("rain", true) ? "开" : "关")
+                        + I18n.t(" · 密度 ") + sp.getFloat("rain_density", 0.55f));
                 break;
             case "theme":
                 cycleTheme();
@@ -854,13 +854,13 @@ public class HackerSystemActivity extends BaseActivity {
             case "sound": {
                 boolean s = !sp.getBoolean("sound", true);
                 sp.edit().putBoolean("sound", s).apply();
-                appendLine("键盘音效：" + (s ? "开" : "关"));
+                appendLine(I18n.t("键盘音效：") + (s ? "开" : "关"));
                 break;
             }
             case "vib": {
                 boolean v = !sp.getBoolean("vib", true);
                 sp.edit().putBoolean("vib", v).apply();
-                appendLine("按键震动：" + (v ? "开" : "关"));
+                appendLine(I18n.t("按键震动：") + (v ? "开" : "关"));
                 break;
             }
             case "history":
@@ -876,24 +876,24 @@ public class HackerSystemActivity extends BaseActivity {
                     String body = cmd.substring(cmd.indexOf(' ') + 1);
                     String[] kv = body.split("=", 2);
                     sp.edit().putString("alias_" + kv[0].trim(), kv[1].trim()).apply();
-                    appendLine("别名已保存：" + kv[0].trim() + " → " + kv[1].trim());
-                } else appendLine("用法：alias ll=scan");
+                    appendLine(I18n.t("别名已保存：") + kv[0].trim() + " → " + kv[1].trim());
+                } else appendLine(I18n.t("用法：alias ll=scan"));
                 break;
             case "macro":
                 if (cmd.contains("=")) {
                     String body = cmd.substring(cmd.indexOf(' ') + 1);
                     String[] kv = body.split("=", 2);
                     sp.edit().putString("macro_" + kv[0].trim(), kv[1].trim()).apply();
-                    appendLine("宏已保存：" + kv[0].trim() + " → " + kv[1].trim());
-                } else appendLine("用法：macro demo=scan;decrypt;whoami");
+                    appendLine(I18n.t("宏已保存：") + kv[0].trim() + " → " + kv[1].trim());
+                } else appendLine(I18n.t("用法：macro demo=scan;decrypt;whoami"));
                 break;
             case "run": {
-                if (p.length < 2) { appendLine("用法：run demo"); break; }
+                if (p.length < 2) { appendLine(I18n.t("用法：run demo")); break; }
                 String macro = sp.getString("macro_" + p[1], null);
-                if (macro == null) { appendLine("没有这个宏：" + p[1]); break; }
-                appendLine("回放宏 " + p[1] + " …");
+                if (macro == null) { appendLine(I18n.t("没有这个宏：") + p[1]); break; }
+                appendLine(I18n.t("回放宏 ") + p[1] + " …");
                 for (String one : macro.split(";")) {
-                    if (depth > 5) { appendLine("宏嵌套过深，已停止"); break; }
+                    if (depth > 5) { appendLine(I18n.t("宏嵌套过深，已停止")); break; }
                     appendLine("root@ik:~# " + one);
                     depth++;
                     handle(one.trim().toLowerCase(Locale.US));
@@ -902,14 +902,14 @@ public class HackerSystemActivity extends BaseActivity {
             }
             case "whoami":
                 markTask("whoami");
-                appendLine("uid=0(root) gid=0(root) 组=root");
-                appendLine("主机 " + codename + " · 会话 " + sessionId);
-                appendLine("说明：这是模拟身份，来自演示模板，和你手机的真实权限无关。");
+                appendLine(I18n.t("uid=0(root) gid=0(root) 组=root"));
+                appendLine(I18n.t("主机 ") + codename + I18n.t(" · 会话 ") + sessionId);
+                appendLine(I18n.t("说明：这是模拟身份，来自演示模板，和你手机的真实权限无关。"));
                 break;
             case "ping":
                 markTask("trace");
                 appendLine("PING " + (p.length > 1 ? p[1] : codename)
-                        + " · 64 bytes · time=8ms（模拟回显，不发包）");
+                        + I18n.t(" · 64 bytes · time=8ms（模拟回显，不发包）"));
                 break;
             case "clear":
                 clearScreen();
@@ -918,11 +918,11 @@ public class HackerSystemActivity extends BaseActivity {
                 if (System.currentTimeMillis() - exitAt < 2200) finish();
                 else {
                     exitAt = System.currentTimeMillis();
-                    appendLine("会话日志会保留，再输入一次 exit 确认退出。");
+                    appendLine(I18n.t("会话日志会保留，再输入一次 exit 确认退出。"));
                 }
                 break;
             default:
-                appendLine("command not found: " + c + "（输入 help 查看全部）");
+                appendLine("command not found: " + c + I18n.t("（输入 help 查看全部）"));
         }
     }
 
@@ -931,7 +931,7 @@ public class HackerSystemActivity extends BaseActivity {
     private void setRain(boolean on) {
         sp.edit().putBoolean("rain", on).apply();
         rain.setRunning(on);
-        appendLine("代码雨：" + (on ? "开启" : "关闭"));
+        appendLine(I18n.t("代码雨：") + (on ? "开启" : "关闭"));
     }
 
     /** 逐行打字：形成终端刷屏感 */
@@ -1022,7 +1022,7 @@ public class HackerSystemActivity extends BaseActivity {
             cmdInput.setSelection(cmdInput.getText().length());
             return;
         }
-        toast("没有匹配的命令");
+        toast(I18n.t("没有匹配的命令"));
     }
 
     private void beep() {
@@ -1044,7 +1044,7 @@ public class HackerSystemActivity extends BaseActivity {
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("hacker-log", display.toString()));
-            toast("已复制全部输出");
+            toast(I18n.t("已复制全部输出"));
         } catch (Throwable ignored) {}
     }
 
@@ -1057,7 +1057,7 @@ public class HackerSystemActivity extends BaseActivity {
             fos.write(historyLog.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
             appendLine("已导出：" + f.getAbsolutePath());
-            toast("日志已导出");
+            toast(I18n.t("日志已导出"));
         } catch (Throwable t) {
             appendLine("导出失败：" + t);
         }
@@ -1067,10 +1067,10 @@ public class HackerSystemActivity extends BaseActivity {
         try {
             new AlertDialog.Builder(this)
                     .setTitle("这是纯模拟终端")
-                    .setMessage("· 不联网、不读取你的真实设备信息\n"
-                            + "· 不扫描任何真实地址、不调用 Shizuku 或 root\n"
-                            + "· 目标、IP、日志时间线全部本地随机生成\n"
-                            + "· 所有“入侵”输出都是预设剧本，用于整蛊和演示")
+                    .setMessage(I18n.t("· 不联网、不读取你的真实设备信息\n")
+                            + I18n.t("· 不扫描任何真实地址、不调用 Shizuku 或 root\n")
+                            + I18n.t("· 目标、IP、日志时间线全部本地随机生成\n")
+                            + I18n.t("· 所有“入侵”输出都是预设剧本，用于整蛊和演示"))
                     .setPositiveButton("知道了", (d, w) -> sp.edit().putBoolean("explained", true).apply())
                     .show();
         } catch (Throwable ignored) {}
