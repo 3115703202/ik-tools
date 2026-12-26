@@ -634,17 +634,17 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
                 sb.append("整体：").append(overallText).append("\n");
             }
             if (shown.isEmpty()) {
-                sb.append("画面中物体：未检测到\n");
+                sb.append(I18n.t(this, "画面中物体：未检测到\n"));
             } else {
                 for (int i = 0; i < Math.min(shown.size(), 6); i++) {
                     Detected d = shown.get(i);
                     String action = d.cls == 1 ? " · " + personAction(d.rect) : "";
-                    sb.append(String.format(java.util.Locale.US, "#%s %s%s %.0f%%\n  距 %.1fm · 宽约 %.2fm\n",
-                            Integer.toHexString(d.color & 0xFFFFFF), d.label, action, d.score * 100,
+                    sb.append(String.format(java.util.Locale.US, I18n.t(this, "#%s %s%s %.0f%%\n  距 %.1fm · 宽约 %.2fm\n"),
+                            Integer.toHexString(d.color & 0xFFFFFF), I18n.t(this, d.label), action, d.score * 100,
                             d.distM, d.widthM));
                 }
             }
-            sb.append("模型：").append(inT.dataType()).append(" ");
+            sb.append(I18n.t(this, "模型：")).append(inT.dataType()).append(" ");
             for (int v : inShape) sb.append(v).append("x");
             infoView.setText(sb.toString());
         });
@@ -1158,7 +1158,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
                 canvas.drawRect(offX + l * scale, offY + t * scale,
                         offX + r * scale, offY + b * scale, boxPaint);
                 // 标签底
-                String tag = String.format(java.util.Locale.US, "%s %.0f%%", d.label, d.score * 100);
+                String tag = String.format(java.util.Locale.US, "%s %.0f%%", I18n.t(getContext(), d.label), d.score * 100);
                 if (d.distM > 0) {
                     tag += String.format(java.util.Locale.US, " %.1fm", d.distM);
                 }

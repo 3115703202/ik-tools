@@ -60,7 +60,7 @@ public class AboutActivity extends BaseActivity {
         TextView ver = new TextView(this);
         String curVer = "?";
         try { curVer = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
-        ver.setText("版本 v" + curVer + " · 点此检查更新");
+        ver.setText(I18n.t("版本 v") + curVer + I18n.t(" · 点此检查更新"));
         ver.setTextSize(13);
         ver.setTextColor(Tools.accentColor(this));
         ver.setGravity(Gravity.CENTER);
@@ -90,9 +90,9 @@ public class AboutActivity extends BaseActivity {
         root.addView(spacer(12));
 
         // ===== 下载链接区块 =====
-        root.addView(Tools.sectionTitle(this, "下载本软件"));
+        root.addView(Tools.sectionTitle(this, I18n.t("下载本软件")));
         TextView dlTip = new TextView(this);
-        dlTip.setText("复制下面的链接发给朋友，对方粘贴到浏览器即可直接下载安装本软件。");
+        dlTip.setText(I18n.t("复制下面的链接发给朋友，对方粘贴到浏览器即可直接下载安装本软件。"));
         dlTip.setTextSize(13);
         dlTip.setTextColor(Tools.subTextColor(this));
         dlTip.setLineSpacing(dp(2), 1.0f);
@@ -111,7 +111,7 @@ public class AboutActivity extends BaseActivity {
         root.addView(spacer(8));
 
         TextView btnDiag = new TextView(this);
-        btnDiag.setText("导出诊断信息（含日志）");
+        btnDiag.setText(I18n.t("导出诊断信息（含日志）"));
         btnDiag.setTextSize(14);
         btnDiag.setTextColor(Tools.accentColor(this));
         btnDiag.setGravity(Gravity.CENTER);
@@ -122,7 +122,7 @@ public class AboutActivity extends BaseActivity {
         root.addView(btnDiag);
 
         TextView btnShareDiag = new TextView(this);
-        btnShareDiag.setText("分享诊断文件");
+        btnShareDiag.setText(I18n.t("分享诊断文件"));
         btnShareDiag.setTextSize(14);
         btnShareDiag.setTextColor(Tools.accentColor(this));
         btnShareDiag.setGravity(Gravity.CENTER);
@@ -138,7 +138,7 @@ public class AboutActivity extends BaseActivity {
         root.addView(spacer(8));
 
         TextView btnOpen = new TextView(this);
-        btnOpen.setText("开源声明与源码获取");
+        btnOpen.setText(I18n.t("开源声明与源码获取"));
         btnOpen.setTextSize(14);
         btnOpen.setTextColor(Tools.accentColor(this));
         btnOpen.setGravity(Gravity.CENTER);
@@ -152,20 +152,20 @@ public class AboutActivity extends BaseActivity {
         root.addView(spacer(20));
 
         // ===== 更新日志（时间轴卡片）=====
-        root.addView(Tools.sectionTitle(this, "版本更新记录"));
+        root.addView(Tools.sectionTitle(this, I18n.t("版本更新记录")));
         root.addView(spacer(4));
         try {
             root.addView(buildTimeline());
         } catch (Throwable t) {
             TextView err = new TextView(this);
-            err.setText("版本记录加载失败，请点下方按钮查看官网完整记录。");
+            err.setText(I18n.t("版本记录加载失败，请点下方按钮查看官网完整记录。"));
             err.setTextSize(13);
             err.setTextColor(Tools.subTextColor(this));
             err.setPadding(0, dp(10), 0, dp(10));
             root.addView(err);
         }
         TextView more = new TextView(this);
-        more.setText("查看完整版本记录（官网）");
+        more.setText(I18n.t("查看完整版本记录（官网）"));
         more.setTextSize(13);
         more.setTextColor(Tools.accentColor(this));
         more.setGravity(Gravity.CENTER);
@@ -180,7 +180,7 @@ public class AboutActivity extends BaseActivity {
         root.addView(spacer(20));
 
         // ===== 功能清单 =====
-        root.addView(textSection("功能清单", new String[]{
+        root.addView(textSection(I18n.t("功能清单"), new String[]{
                 "系统与权限：无线调试、内置特权核心、终端、玩机指令、图标隐身、应用备份",
                 "工具：ZIP、图片、视频、音频、文件实验室、长截图、二维码、单位换算、计算器、秒表",
                 "设备：设备检测、系统信息、传感器、屏幕检测、性能跑分、电池健康、帧率监测、强制竖横屏",
@@ -194,12 +194,12 @@ public class AboutActivity extends BaseActivity {
         root.addView(spacer(14));
 
         // ===== 隐私声明 =====
-        root.addView(textSection("隐私声明", new String[]{
-                "本软件永久免费、无广告、无收费",
-                "如遇到收费、卡密，是诈骗软件，请勿相信",
+        root.addView(textSection(I18n.t("隐私声明"), new String[]{
+                I18n.t("本软件永久免费、无广告、无收费"),
+                I18n.t("如遇到收费、卡密，是诈骗软件，请勿相信"),
                 "核心功能完全离线运行；联网仅用于检查更新、公告与插件清单，不上传文件内容",
                 "匿名使用统计默认开启，可在「我的」页关闭；只上报匿名安装哈希、版本、工具 ID、机型和时间，不上传文件、账号、位置或已安装应用列表；关闭后立即停止上报",
-                "文件仅在本地处理，加密密码由你保管"
+                I18n.t("文件仅在本地处理，加密密码由你保管")
         }));
 
         setContentView(scroll);
@@ -208,24 +208,24 @@ public class AboutActivity extends BaseActivity {
     private void shareDiagnostics() {
         java.io.File f = lastDiagFile;
         if (f == null || !f.isFile()) {
-            android.widget.Toast.makeText(this, "没有可分享的诊断文件", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this, I18n.t("没有可分享的诊断文件"), android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         android.net.Uri uri = IkFileProvider.uriFor(this, f);
         if (uri == null) {
-            android.widget.Toast.makeText(this, "诊断文件准备失败", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this, I18n.t("诊断文件准备失败"), android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         try {
             android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
             send.setType("application/json");
             send.putExtra(android.content.Intent.EXTRA_STREAM, uri);
-            send.putExtra(android.content.Intent.EXTRA_SUBJECT, "IK工具箱诊断信息");
+            send.putExtra(android.content.Intent.EXTRA_SUBJECT, I18n.t("IK工具箱诊断信息"));
             send.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(android.content.Intent.createChooser(send, "分享诊断文件"));
+            startActivity(android.content.Intent.createChooser(send, I18n.t("分享诊断文件")));
         } catch (Throwable t) {
-            DiagLog.e("关于", "分享诊断失败", t);
-            android.widget.Toast.makeText(this, "分享失败：" + t.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+            DiagLog.e(I18n.t("关于"), I18n.t("分享诊断失败"), t);
+            android.widget.Toast.makeText(this, I18n.t("分享失败：") + t.getMessage(), android.widget.Toast.LENGTH_LONG).show();
         }
     }
 
@@ -233,7 +233,7 @@ public class AboutActivity extends BaseActivity {
         try {
             org.json.JSONObject o = new org.json.JSONObject();
             android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
-            o.put("app", "IK工具箱");
+            o.put("app", I18n.t("IK工具箱"));
             o.put("package", getPackageName());
             o.put("versionName", pi.versionName);
             o.put("versionCode", pi.versionCode);
@@ -259,16 +259,16 @@ public class AboutActivity extends BaseActivity {
                 w.write(json);
                 w.close();
                 lastDiagFile = f;
-                DiagLog.mark("关于", "导出诊断", "OK " + f.getName());
+                DiagLog.mark(I18n.t("关于"), I18n.t("导出诊断"), "OK " + f.getName());
                 android.content.ClipboardManager cm = (android.content.ClipboardManager)
                         getSystemService(CLIPBOARD_SERVICE);
                 if (cm != null) cm.setPrimaryClip(
                         android.content.ClipData.newPlainText("diag", json));
-                android.widget.Toast.makeText(this, "已保存并复制：" + f.getName(),
+                android.widget.Toast.makeText(this, I18n.t("已保存并复制：") + f.getName(),
                         android.widget.Toast.LENGTH_LONG).show();
             }
         } catch (Exception e) {
-            android.widget.Toast.makeText(this, "导出失败：" + e.getMessage(),
+            android.widget.Toast.makeText(this, I18n.t("导出失败：") + e.getMessage(),
                     android.widget.Toast.LENGTH_SHORT).show();
         }
     }
@@ -282,7 +282,7 @@ public class AboutActivity extends BaseActivity {
         Tools.setElevation(card, 4);
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
 
-        card.addView(groupTitle("最新"));
+        card.addView(groupTitle(I18n.t("最新")));
         card.addView(timelineRow(accent, "v5.5.153", "安全中心第二版：审计能用了、评分能抓仿冒了、巡检自己会跑。审计这块原来只是一个只读列表，现在按级别筛（全部/HIGH/EXTREME/MEDIUM 四个 chip）、保留窗口明确为 7 天（写入时把超窗的行滚掉，SharedPreferences 不会越用越大）、带表头一键导出——可以复制发给别人，也可以存成 txt 落在应用私有目录，不联网、不进相册。应用评分补两条交叉规则：与另一个已装应用同名但包名不同（仿冒最常见的手法）＋3 分，与另一个已装应用共用同一张签名证书 ＋1 分；只在已经入选候选集的应用之间比对签名，不为全设备逐个读证书把扫描拖到十几秒。英文拦截文案从一句摘要补成详版：等级、种类、影响、恢复方式、下一步该点哪里，毁灭级和被 IK 自我保护拦下的分开写。能力档位卡的 root 管理器改成实测（magisk -v / ksud -V / apd -V 各问一遍，缓存 10 分钟），S2 不再是「我觉得你有 root」而是「你是 Magisk v27.0」。新增每周静默巡检：启动时看上次扫描时间，超过 7 天才在后台跑一遍，只有出现 ≥12 分的高风险应用才发一条通知，点开直达安全中心；默认开，网关卡里可关，也能手动「立即巡检」。版本 5.5.153 / 494。\n"));
         card.addView(timelineRow(accent, "v5.5.152", "安全中心三处补硬：一、玩机指令的 su 通道接进命令网关——这是此前唯一还能绕过网关的私有通道，现在它发的每条命令一样分级、一样留审计，拦截文本直接回显在指令输出里，不再静默失败。二、拦截闭环打通：被拦下的命令会进安全中心的「等你决定的拦截」箱（最多保留 8 条，含级别、时间、原命令），点「这一类操作放行一次」二次确认后，同一类操作下次执行放行一次，执行完自动失效、照样写审计，动 IK 自身的命令永远没有这个选项；「一次性放行」从死代码变成真能用的出口，用户不必再为了跑一条命令去全局开毁灭级。三、能力档位与模块状态改 30 秒内存缓存，进页面不再每次跑 2–3 次 su 探测，「重新检测」按钮强制刷新并让缓存失效；切中英文也会让缓存失效，避免文案错语种。版本 5.5.152 / 493。\n"));
         card.addView(timelineRow(accent, "v5.5.151", "安全中心上线（原「安全护盾」升级）：新增命令网关，IK 自己发的每条 root / Shizuku 命令先分级——只读直接放行、改包状态记审计、HIGH 标准模式放行并记录、严格模式直接拦、格式化分区/写 boot/刷 recovery/加载内核模块这类毁灭级一律拒绝（要放行只能自己在安全中心打开开关、且每条单独确认，动 IK 自身永远拒）；sh -c 会先把内层脚本拆出来分级，避免下载器、脚本宿主被一刀切。新增能力档位 S0 仅审计 / S1 路径接管 / S2 完全接管，页面直接写清楚「现在能管到什么程度、哪些还管不了」，不再用一句「已开启」糊过去。新增安装包自检：核对 classes*.dex 的 CRC 与 dex 文件头、签名证书 SHA-256 与首次运行的基线，异常只红条告警不杀进程（工具软件误杀比被改更伤），可一键重建基线。新增安全模块安装器：Magisk / KernelSU / APatch 三条路径依次尝试，全失败退回直接写模块目录；模块本体只建 /data/adb/ik_shield 并记安装时间、机型与开机状态，不改系统分区、不 hook 进程、不动 SELinux，卸掉即净。应用扫描从「数敏感权限条数」升级为组合评分（短信/通话/录音/定位/无障碍服务/悬浮窗/自装应用/隐藏图标/安装来源/老 targetSdk），≥8 分进列表、≥12 分算高风险，点条目直接跳系统应用信息；下载中心落地 APK 时当场扫一遍，可疑才提示，不拦不删。版本 5.5.151 / 492。\n"));
@@ -458,7 +458,7 @@ public class AboutActivity extends BaseActivity {
         card.addView(timelineRow(accent, "v3.0", "更新日志重设计为时间轴卡片"));
         card.addView(timelineRow(accent, "v3.0", "列表滚动与页面切换流畅度优化"));
 
-        card.addView(groupTitle("正式版"));
+        card.addView(groupTitle(I18n.t("正式版")));
         card.addView(timelineRow(accent, "v1.9.1", "修复主界面布局挤压问题"));
         card.addView(timelineRow(accent, "v1.9.4", "整蛊版发布"));
         card.addView(timelineRow(accent, "v1.9.8", "新增下载链接一键复制"));
@@ -503,7 +503,7 @@ public class AboutActivity extends BaseActivity {
         card.addView(timelineRow(accent, "v2.3.21", "新增 3D枪战：第一人称射击，单人打AI / 局域网双人对战"));
         card.addView(timelineRow(accent, "v2.3.26", "3D枪战核心升级：第一人称3D真枪(体素建模+真实枪械贴图+后坐摆动)/弹药系统(30发弹夹+换弹音效+换弹按钮)/准星动态扩散/联机音效同步/波次击杀提示"));
 
-        card.addView(groupTitle("内测版"));
+        card.addView(groupTitle(I18n.t("内测版")));
         card.addView(timelineRow(accent, "v1.0", "首发六大工具：局域网服务器 / ZIP / 图片 / AI / 浏览器 / 文本"));
         card.addView(timelineRow(accent, "v1.4", "新增视频工具：提取封面、提取音频、视频信息"));
         card.addView(timelineRow(accent, "v1.6", "沉浸式界面：去除顶部黑边"));
@@ -608,10 +608,10 @@ public class AboutActivity extends BaseActivity {
     private void copyLink() {
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newPlainText("IK工具箱下载链接", DL_URL));
-            Toast.makeText(this, "下载链接已复制，可粘贴发送给朋友", Toast.LENGTH_LONG).show();
+            cm.setPrimaryClip(ClipData.newPlainText(I18n.t("IK工具箱下载链接"), DL_URL));
+            Toast.makeText(this, I18n.t("下载链接已复制，可粘贴发送给朋友"), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Toast.makeText(this, "复制失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("复制失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
