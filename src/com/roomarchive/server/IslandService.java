@@ -95,11 +95,11 @@ public class IslandService extends Service {
             if (i == null) return;
             String a = i.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(a)) {
-                if (pref("lock", false)) showTemp("已锁定 · 通知仍会上岛", 4000);
+                if (pref("lock", false)) showTemp(I18n.t("已锁定 · 通知仍会上岛"), 4000);
                 return;
             }
             if (Intent.ACTION_SCREEN_ON.equals(a)) {
-                if (pref("unlock", false)) showTemp("已解锁", 2500);
+                if (pref("unlock", false)) showTemp(I18n.t("已解锁"), 2500);
                 return;
             }
             if ("android.media.VOLUME_CHANGED_ACTION".equals(a)) {
@@ -108,7 +108,7 @@ public class IslandService extends Service {
                     android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
                     int v = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
                     int m = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
-                    showTemp("音量 " + (m > 0 ? Math.round(v * 100f / m) : 0) + "%", 2500);
+                    showTemp(I18n.t("音量 ") + (m > 0 ? Math.round(v * 100f / m) : 0) + "%", 2500);
                 } catch (Throwable ignored) {}
                 return;
             }
@@ -117,8 +117,8 @@ public class IslandService extends Service {
                 try {
                     android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
                     int mode = am.getRingerMode();
-                    showTemp(mode == android.media.AudioManager.RINGER_MODE_SILENT ? "静音模式" :
-                            mode == android.media.AudioManager.RINGER_MODE_VIBRATE ? "震动模式" : "响铃模式", 2500);
+                    showTemp(mode == android.media.AudioManager.RINGER_MODE_SILENT ? I18n.t("静音模式") :
+                            mode == android.media.AudioManager.RINGER_MODE_VIBRATE ? I18n.t("震动模式") : I18n.t("响铃模式"), 2500);
                 } catch (Throwable ignored) {}
                 return;
             }
@@ -130,7 +130,7 @@ public class IslandService extends Service {
                 } else {
                     setVisible(true);
                     if (progressBox != null) progressBox.setVisibility(View.VISIBLE);
-                    if (progressView != null) progressView.setText((downloadName == null ? "下载" : downloadName)
+                    if (progressView != null) progressView.setText((downloadName == null ? I18n.t("下载") : downloadName)
                             + " " + downloadPct + "%");
                 }
                 return;
@@ -186,7 +186,7 @@ public class IslandService extends Service {
                     badgeView.setVisibility(notifyCount > 1 ? View.VISIBLE : View.GONE);
                     badgeView.setText("+" + (notifyCount - 1));
                 }
-                timeView.setText(line.isEmpty() ? "新通知" : line);
+                timeView.setText(line.isEmpty() ? I18n.t("新通知") : line);
                 if (notifyView != null) notifyView.setText(line);
                 if (pkg != null) {
                     lastPkg = pkg;
@@ -194,7 +194,7 @@ public class IslandService extends Service {
                 }
                 if (music) {
                     musicRow.setVisibility(View.VISIBLE);
-                    musicView.setText(title == null ? "正在播放" : title);
+                    musicView.setText(title == null ? I18n.t("正在播放") : title);
                 }
                 ui.removeCallbacks(restoreClock);
                 ui.postDelayed(restoreClock, 6000);
@@ -202,7 +202,7 @@ public class IslandService extends Service {
             } else if ("com.roomarchive.server.ISLAND_FOREGROUND".equals(i.getAction())) {
                 String pkg = i.getStringExtra("pkg");
                 if (pkg != null && !pkg.isEmpty() && detailView != null) {
-                    detailView.setText("前台：" + pkg + " · 点击胶囊收起");
+                    detailView.setText("前台：" + pkg + I18n.t(" · 点击胶囊收起"));
                 }
             }
         }
@@ -235,13 +235,13 @@ public class IslandService extends Service {
                     || chargeState == BatteryManager.BATTERY_STATUS_FULL;
             if (charging && pref("charge", true)) {
                 setVisible(true);
-                if (battery >= 100) showTemp("已充满 · 100%", 3500);
+                if (battery >= 100) showTemp(I18n.t("已充满 · 100%"), 3500);
             } else if (!pref(KEY_ALWAYS, true)) setVisible(false);
             if (battery >= 0 && battery <= 20 && !charging) {
                 long lastWarn = getSharedPreferences(PREFS, MODE_PRIVATE).getLong("last_lowwarn", 0);
                 if (System.currentTimeMillis() - lastWarn > 6 * 3600 * 1000L) {
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong("last_lowwarn", System.currentTimeMillis()).apply();
-                    showTemp("电量低 · " + battery + "%", 4000);
+                    showTemp(I18n.t("电量低 · ") + battery + "%", 4000);
                 }
             }
         }
@@ -261,7 +261,7 @@ public class IslandService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
-        Fg.go(this, "overlay", "灵动岛运行中", 33);
+        Fg.go(this, "overlay", I18n.t("灵动岛运行中"), 33);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         buildIsland();
         ContextCompat.registerReceiver(this, batteryRx,
@@ -441,9 +441,9 @@ public class IslandService extends Service {
         quickRow.setOrientation(LinearLayout.HORIZONTAL);
         quickRow.setPadding(0, dp(6), 0, dp(2));
         quickRow.addView(quick("Wi-Fi", () -> open("android.settings.WIFI_SETTINGS")));
-        quickRow.addView(quick("蓝牙", () -> open("android.settings.BLUETOOTH_SETTINGS")));
-        quickRow.addView(quick("手电", this::toggleFlash));
-        quickRow.addView(quick("亮度", () -> open("android.settings.DISPLAY_SETTINGS")));
+        quickRow.addView(quick(I18n.t("蓝牙"), () -> open("android.settings.BLUETOOTH_SETTINGS")));
+        quickRow.addView(quick(I18n.t("手电"), this::toggleFlash));
+        quickRow.addView(quick(I18n.t("亮度"), () -> open("android.settings.DISPLAY_SETTINGS")));
         detailBox.addView(quickRow);
 
         detailView = new TextView(this);
@@ -454,14 +454,14 @@ public class IslandService extends Service {
 
         LinearLayout btns = new LinearLayout(this);
         btns.setOrientation(LinearLayout.HORIZONTAL);
-        TextView open = pill("打开工具箱", 0xFF2563EB);
+        TextView open = pill(I18n.t("打开工具箱"), 0xFF2563EB);
         open.setOnClickListener(v -> {
             Intent it = new Intent(this, MainActivity.class);
             it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             try { startActivity(it); } catch (Throwable ignored) {}
             toggle();
         });
-        TextView close = pill("关闭灵动岛", 0x33FFFFFF);
+        TextView close = pill(I18n.t("关闭灵动岛"), 0x33FFFFFF);
         close.setOnClickListener(v -> stopSelf());
         btns.addView(open);
         btns.addView(close);
@@ -604,14 +604,14 @@ public class IslandService extends Service {
                     camParams.setFlashMode(android.hardware.Camera.Parameters.FLASH_MODE_TORCH);
                     cam.setParameters(camParams);
                     cam.startPreview();
-                    showTemp("手电已开", 2000);
+                    showTemp(I18n.t("手电已开"), 2000);
                 } else {
                     camParams.setFlashMode(android.hardware.Camera.Parameters.FLASH_MODE_OFF);
                     cam.setParameters(camParams);
                     cam.stopPreview();
                     cam.release();
                     cam = null;
-                    showTemp("手电已关", 2000);
+                    showTemp(I18n.t("手电已关"), 2000);
                 }
             } else {
                 camParams.setFlashMode(android.hardware.Camera.Parameters.FLASH_MODE_OFF);
@@ -619,10 +619,10 @@ public class IslandService extends Service {
                 cam.stopPreview();
                 cam.release();
                 cam = null;
-                showTemp("手电已关", 2000);
+                showTemp(I18n.t("手电已关"), 2000);
             }
         } catch (Throwable t) {
-            showTemp("手电不可用", 2000);
+            showTemp(I18n.t("手电不可用"), 2000);
             try { if (cam != null) cam.release(); } catch (Throwable ignored) {}
             cam = null;
         }
@@ -681,7 +681,7 @@ public class IslandService extends Service {
     private void silentFor(long ms) {
         silentAt = System.currentTimeMillis() + ms;
         silentUntil = true;
-        showTemp("静默 " + (ms / 60000) + " 分钟", 2500);
+        showTemp(I18n.t("静默 ") + (ms / 60000) + I18n.t(" 分钟"), 2500);
     }
 
     private void refreshTime() {
@@ -698,14 +698,14 @@ public class IslandService extends Service {
     private void refreshTimer() {
         if (timerView == null) return;
         if (timerEnd <= System.currentTimeMillis()) {
-            if (timerView.getVisibility() == View.VISIBLE && timerEnd > 0) showTemp("倒计时结束", 3000);
+            if (timerView.getVisibility() == View.VISIBLE && timerEnd > 0) showTemp(I18n.t("倒计时结束"), 3000);
             timerEnd = 0;
             timerView.setVisibility(View.GONE);
             return;
         }
         long left = (timerEnd - System.currentTimeMillis()) / 1000;
         timerView.setVisibility(View.VISIBLE);
-        timerView.setText("⏱ " + (timerLabel == null ? "倒计时" : timerLabel) + " "
+        timerView.setText("⏱ " + (timerLabel == null ? I18n.t("倒计时") : timerLabel) + " "
                 + String.format(Locale.US, "%02d:%02d", left / 60, left % 60));
 
         refreshCall();
@@ -730,11 +730,11 @@ public class IslandService extends Service {
         if (detailView != null) {
             String eta = "";
             if (chargeState == BatteryManager.BATTERY_STATUS_CHARGING && battery > 0 && battery < 100) {
-                eta = " · 预计 " + ((100 - battery) * 15 / 10) + " 分钟充满";
+                eta = I18n.t(" · 预计 ") + ((100 - battery) * 15 / 10) + I18n.t(" 分钟充满");
             }
             detailView.setText((chargeState == BatteryManager.BATTERY_STATUS_CHARGING
-                    ? "正在充电 · " : "电池 ") + (battery >= 0 ? battery + "%" : "未知") + eta
-                    + " · 点击胶囊收起");
+                    ? I18n.t("正在充电 · ") : I18n.t("电池 ")) + (battery >= 0 ? battery + "%" : I18n.t("未知")) + eta
+                    + I18n.t(" · 点击胶囊收起"));
         }
         lowPowerStatic = pref("low_power_static", false) && battery >= 0 && battery <= 15;
     }
@@ -751,7 +751,7 @@ public class IslandService extends Service {
         }
         long delta = Math.max(0, total - rx);
         double kb = delta / 1024.0 / ((now - lastSample) / 1000.0);
-        speedView.setText(String.format(Locale.US, "网速 %.0f KB/s", kb));
+        speedView.setText(String.format(Locale.US, I18n.t("网速 %.0f KB/s"), kb));
         rx = total;
         lastSample = now;
     }

@@ -21,14 +21,14 @@ import java.util.List;
 public class PrivacyCheckActivity extends BaseActivity {
 
     private static final String[][] PERMS = {
-            {"CAMERA", "相机"},
-            {"RECORD_AUDIO", "麦克风"},
-            {"ACCESS_FINE_LOCATION", "定位"},
-            {"READ_CONTACTS", "通讯录"},
-            {"READ_SMS", "短信"},
-            {"READ_CALL_LOG", "通话记录"},
-            {"CALL_PHONE", "拨号"},
-            {"READ_EXTERNAL_STORAGE", "存储"},
+            {"CAMERA", I18n.t("相机")},
+            {"RECORD_AUDIO", I18n.t("麦克风")},
+            {"ACCESS_FINE_LOCATION", I18n.t("定位")},
+            {"READ_CONTACTS", I18n.t("通讯录")},
+            {"READ_SMS", I18n.t("短信")},
+            {"READ_CALL_LOG", I18n.t("通话记录")},
+            {"CALL_PHONE", I18n.t("拨号")},
+            {"READ_EXTERNAL_STORAGE", I18n.t("存储")},
     };
 
     private LinearLayout root;
@@ -38,7 +38,7 @@ public class PrivacyCheckActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P0.attach(this, "隐私检查");
+        P0.attach(this, I18n.t("隐私检查"));
         ScrollView sv = new ScrollView(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -46,7 +46,7 @@ public class PrivacyCheckActivity extends BaseActivity {
         root.setPadding(dp(18), dp(24), dp(18), dp(24));
         sv.addView(root);
 
-        TextView title = Tools.pageTitle(this, "隐私检查");
+        TextView title = Tools.pageTitle(this, I18n.t("隐私检查"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
@@ -78,7 +78,7 @@ public class PrivacyCheckActivity extends BaseActivity {
         root.addView(export);
 
         setContentView(sv);
-        P0.action("隐私检查", "开始扫描", "系统应用与敏感权限");
+        P0.action(I18n.t("隐私检查"), I18n.t("开始扫描"), I18n.t("系统应用与敏感权限"));
         scan();
     }
 
@@ -87,7 +87,7 @@ public class PrivacyCheckActivity extends BaseActivity {
             StringBuilder out = new StringBuilder();
             try {
                 PackageManager pm = getPackageManager();
-                out.append("##敏感权限\n");
+                out.append(I18n.t("##敏感权限\n"));
                 for (String[] p : PERMS) {
                     List<PackageInfo> list;
                     if (Build.VERSION.SDK_INT >= 33) {
@@ -119,27 +119,27 @@ public class PrivacyCheckActivity extends BaseActivity {
                         catch (Throwable t) { label = pi.packageName; }
                         out.append("A|").append(label).append("\n");
                     }
-                    if (list.size() > 9) out.append("A|…还有 ").append(list.size() - 8).append(" 个\n");
+                    if (list.size() > 9) out.append(I18n.t("A|…还有 ")).append(list.size() - 8).append(I18n.t(" 个\n"));
                 }
 
-                out.append("##悬浮窗\n");
+                out.append(I18n.t("##悬浮窗\n"));
                 List<String> overlays = overlayApps(pm);
-                out.append("P|悬浮窗应用|").append(overlays.size()).append("\n");
+                out.append(I18n.t("P|悬浮窗应用|")).append(overlays.size()).append("\n");
                 int i = 0;
                 for (String s : overlays) { if (i++ >= 10) break; out.append("A|").append(s).append("\n"); }
 
-                out.append("##无障碍\n");
+                out.append(I18n.t("##无障碍\n"));
                 List<String> a11y = enabledA11y();
-                out.append("P|已启用的无障碍服务|").append(a11y.size()).append("\n");
+                out.append(I18n.t("P|已启用的无障碍服务|")).append(a11y.size()).append("\n");
                 for (String s : a11y) out.append("A|").append(s).append("\n");
 
-                out.append("##设备管理器\n");
+                out.append(I18n.t("##设备管理器\n"));
                 int admins = 0;
                 try { admins = pm.getInstalledPackages(0).size(); } catch (Throwable ignored) {}
-                out.append("A|设备管理器需在系统设置里单独查看\n");
+                out.append(I18n.t("A|设备管理器需在系统设置里单独查看\n"));
             } catch (Throwable t) {
-                P0.fail("隐私检查", "扫描", t);
-                out.append("A|扫描失败：").append(t.getMessage()).append("\n");
+                P0.fail(I18n.t("隐私检查"), I18n.t("扫描"), t);
+                out.append(I18n.t("A|扫描失败：")).append(t.getMessage()).append("\n");
             }
             final String data = out.toString();
             runOnUiThread(() -> render(data));
@@ -179,7 +179,7 @@ public class PrivacyCheckActivity extends BaseActivity {
             if (s == null) return list;
             for (String part : s.split(":")) {
                 if (part.trim().isEmpty()) continue;
-                list.add(part.replace(getPackageName() + "/", "IK工具箱 · "));
+                list.add(part.replace(getPackageName() + "/", I18n.t("IK工具箱 · ")));
             }
         } catch (Throwable ignored) {}
         return list;
@@ -187,7 +187,7 @@ public class PrivacyCheckActivity extends BaseActivity {
 
     private void render(String data) {
         lastData = data == null ? "" : data;
-        P0.action("隐私检查", "扫描完成", "报告 " + lastData.length() + " 字符");
+        P0.action(I18n.t("隐私检查"), I18n.t("扫描完成"), I18n.t("报告 ") + lastData.length() + I18n.t(" 字符"));
         root.removeView(status);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -215,7 +215,7 @@ public class PrivacyCheckActivity extends BaseActivity {
                 t.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
                 card.addView(t);
                 TextView n = new TextView(this);
-                n.setText((p.length > 2 ? p[2] : "0") + " 个应用");
+                n.setText((p.length > 2 ? p[2] : "0") + I18n.t(" 个应用"));
                 n.setTextSize(12);
                 n.setTextColor(Tools.accentColor(this));
                 card.addView(n);
@@ -241,7 +241,7 @@ public class PrivacyCheckActivity extends BaseActivity {
 
     private void shareReport() {
         if (lastData == null || lastData.trim().isEmpty()) {
-            android.widget.Toast.makeText(this, "还没有扫描结果", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this, I18n.t("还没有扫描结果"), android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         try {
@@ -250,23 +250,23 @@ public class PrivacyCheckActivity extends BaseActivity {
             if (!dir.exists()) dir.mkdirs();
             java.io.File f = new java.io.File(dir, "privacy-" + System.currentTimeMillis() + ".txt");
             java.io.FileWriter w = new java.io.FileWriter(f);
-            w.write("IK工具箱 隐私检查\n");
+            w.write(I18n.t("IK工具箱 隐私检查\n"));
             w.write(P0.deviceSummary() + "\n");
             w.write(P0.permissionSummary(this) + "\n\n");
             w.write(lastData);
             w.close();
             android.net.Uri uri = IkFileProvider.uriFor(this, f);
-            if (uri == null) throw new IllegalStateException("无法生成分享链接");
+            if (uri == null) throw new IllegalStateException(I18n.t("无法生成分享链接"));
             android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
             send.setType("text/plain");
             send.putExtra(android.content.Intent.EXTRA_STREAM, uri);
-            send.putExtra(android.content.Intent.EXTRA_SUBJECT, "IK工具箱 隐私检查报告");
+            send.putExtra(android.content.Intent.EXTRA_SUBJECT, I18n.t("IK工具箱 隐私检查报告"));
             send.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(android.content.Intent.createChooser(send, "分享隐私检查报告"));
-            P0.action("隐私检查", "导出报告", f.getName());
+            startActivity(android.content.Intent.createChooser(send, I18n.t("分享隐私检查报告")));
+            P0.action(I18n.t("隐私检查"), I18n.t("导出报告"), f.getName());
         } catch (Throwable t) {
-            P0.fail("隐私检查", "导出报告", t);
-            android.widget.Toast.makeText(this, "导出失败：" + P0.errorText(t),
+            P0.fail(I18n.t("隐私检查"), I18n.t("导出报告"), t);
+            android.widget.Toast.makeText(this, I18n.t("导出失败：") + P0.errorText(t),
                     android.widget.Toast.LENGTH_LONG).show();
         }
     }

@@ -68,7 +68,7 @@ public final class MediaParser {
 
         public String displayTitle() {
             if (!isEmpty(title)) return title.trim();
-            return isEmpty(platform) ? "媒体作品" : platform + (isNote() ? "图文" : "视频");
+            return isEmpty(platform) ? I18n.t("媒体作品") : platform + (isNote() ? I18n.t("图文") : I18n.t("视频"));
         }
 
         public String safeBaseName() {
@@ -76,7 +76,7 @@ public final class MediaParser {
             t = t.replaceAll("[\\\\/:*?\"<>|\\r\\n\\t]", "_");
             t = t.replaceAll("\\s+", " ").trim();
             if (t.length() > 46) t = t.substring(0, 46);
-            if (t.length() == 0) t = isEmpty(platform) ? "媒体作品" : platform;
+            if (t.length() == 0) t = isEmpty(platform) ? I18n.t("媒体作品") : platform;
             return t + (isEmpty(id) ? "" : "_" + id);
         }
     }
@@ -125,12 +125,12 @@ public final class MediaParser {
 
     public static Result parse(String shareText) throws Exception {
         String url = extractUrl(shareText);
-        if (url == null || url.length() == 0) throw new Exception("没有识别到链接");
+        if (url == null || url.length() == 0) throw new Exception(I18n.t("没有识别到链接"));
         Result r = ParserPluginRegistry.get().parse(url);
         if (r != null) return r;
         String err = ParserPluginRegistry.get().lastError();
         if (err != null && err.length() > 0) throw new Exception(err);
-        throw new Exception("暂不支持这个媒体平台");
+        throw new Exception(I18n.t("暂不支持这个媒体平台"));
     }
 
     /** 内置七平台原始实现；插件内置适配器调这里，不能再调 parse()。 */
@@ -150,7 +150,7 @@ public final class MediaParser {
             case "X":
             case "Facebook":
             case "Vimeo": return parseGeneric(platform, url);
-            default: throw new Exception("暂不支持这个媒体平台");
+            default: throw new Exception(I18n.t("暂不支持这个媒体平台"));
         }
     }
 
@@ -160,7 +160,7 @@ public final class MediaParser {
 
     private static Result parseDouyin(String url) throws Exception {
         DouyinParser.Result d = DouyinParser.parse(url);
-        Result r = base("抖音", d.id, d.type, d.pageUrl, "https://www.douyin.com/", DouyinParser.UA);
+        Result r = base(I18n.t("抖音"), d.id, d.type, d.pageUrl, "https://www.douyin.com/", DouyinParser.UA);
         r.title = d.title;
         r.author = d.author;
         r.cover = d.cover;
@@ -187,7 +187,7 @@ public final class MediaParser {
         }
         String id = first(expanded, "/(?:explore|discovery/item)/([0-9a-fA-F]{16,32})",
                 "[?&](?:noteId|note_id)=([0-9a-fA-F]{16,32})");
-        if (id == null) throw new Exception("无法从小红书链接里提取笔记 ID");
+        if (id == null) throw new Exception(I18n.t("无法从小红书链接里提取笔记 ID"));
 
         String pageUrl = expanded.contains("/explore/") || expanded.contains("/discovery/item/")
                 ? expanded : "https://www.xiaohongshu.com/explore/" + id;
@@ -206,14 +206,14 @@ public final class MediaParser {
             // 没有 SSR 数据时退回 og 元信息；至少能保存封面和视频。
             Result meta = ogResult("小红书", id, pageUrl, f.body);
             if (meta != null) return meta;
-            throw new Exception("小红书没有返回笔记数据，可能需要登录、xsec_token 已过期或链接已失效");
+            throw new Exception(I18n.t("小红书没有返回笔记数据，可能需要登录、xsec_token 已过期或链接已失效"));
         }
 
         JSONObject root = new JSONObject(cleanJson(state));
         JSONObject note = findNote(root, id);
-        if (note == null) throw new Exception("小红书笔记数据解析失败");
+        if (note == null) throw new Exception(I18n.t("小红书笔记数据解析失败"));
 
-        Result r = base("小红书", id, "note", pageUrl, "https://www.xiaohongshu.com/", DESKTOP_UA);
+        Result r = base(I18n.t("小红书"), id, "note", pageUrl, "https://www.xiaohongshu.com/", DESKTOP_UA);
         r.title = note.optString("title", "");
         r.desc = note.optString("desc", "");
         JSONObject user = note.optJSONObject("user");
@@ -252,7 +252,7 @@ public final class MediaParser {
             }
         }
         if (isEmpty(r.cover) && !r.images.isEmpty()) r.cover = r.images.get(0);
-        if (isEmpty(r.videoUrl) && r.images.isEmpty()) throw new Exception("小红书笔记没有图片或视频");
+        if (isEmpty(r.videoUrl) && r.images.isEmpty()) throw new Exception(I18n.t("小红书笔记没有图片或视频"));
         if (isEmpty(r.title)) r.title = r.desc;
         return r;
     }
@@ -290,7 +290,7 @@ public final class MediaParser {
     private static Result parseGeneric(String platform, String url) throws Exception {
         String ua = "TikTok".equals(platform) ? MOBILE_UA : DESKTOP_UA;
         Fetch f = fetch(url, headers(ua, url), true, 3 * 1024 * 1024);
-        if (f.code < 200 || f.code >= 300) throw new Exception(platform + " 页面 HTTP " + f.code);
+        if (f.code < 200 || f.code >= 300) throw new Exception(platform + I18n.t(" 页面 HTTP ") + f.code);
         String id = Integer.toHexString(url == null ? 0 : url.hashCode());
         Result r = ogResult(platform, id, url, f.body);
         if (r == null) r = base(platform, id, "video", url, url, ua);
@@ -302,7 +302,7 @@ public final class MediaParser {
                 jsonString(f.body, "playAddr"), jsonString(f.body, "downloadAddr"),
                 jsonString(f.body, "video_url"));
         if (isEmpty(r.videoUrl) && r.images.isEmpty()) {
-            throw new Exception(platform + " 页面没有公开视频地址，可能需要登录或已改版");
+            throw new Exception(platform + I18n.t(" 页面没有公开视频地址，可能需要登录或已改版"));
         }
         return r;
     }
@@ -389,7 +389,7 @@ public final class MediaParser {
         }
         String bvid = first(expanded, "(BV[0-9A-Za-z]{10})");
         String aid = first(expanded, "(?:^|[/?&])av(\\d+)");
-        if (bvid == null && aid == null) throw new Exception("无法从 B站链接里提取视频号");
+        if (bvid == null && aid == null) throw new Exception(I18n.t("无法从 B站链接里提取视频号"));
 
         Map<String, String> h = headers(DESKTOP_UA, "https://www.bilibili.com/");
         h.put("Accept", "application/json, text/plain, */*");
@@ -397,10 +397,10 @@ public final class MediaParser {
                 + (bvid != null ? "bvid=" + bvid : "aid=" + aid);
         JSONObject view = jsonGet(viewApi, h);
         if (view.optInt("code", -1) != 0) {
-            throw new Exception("B站接口返回：" + view.optString("message", "未知错误"));
+            throw new Exception(I18n.t("B站接口返回：") + view.optString("message", I18n.t("未知错误")));
         }
         JSONObject data = view.optJSONObject("data");
-        if (data == null) throw new Exception("B站没有返回视频信息");
+        if (data == null) throw new Exception(I18n.t("B站没有返回视频信息"));
         String realBvid = data.optString("bvid", bvid == null ? "" : bvid);
         long cid = data.optLong("cid", 0);
         JSONArray pages = data.optJSONArray("pages");
@@ -409,7 +409,7 @@ public final class MediaParser {
             if (p0 != null) cid = p0.optLong("cid", 0);
         }
         String pageUrl = "https://www.bilibili.com/video/" + realBvid;
-        Result r = base("B站", realBvid, "video", pageUrl, "https://www.bilibili.com/", DESKTOP_UA);
+        Result r = base(I18n.t("B站"), realBvid, "video", pageUrl, "https://www.bilibili.com/", DESKTOP_UA);
         r.title = data.optString("title", "");
         r.durationMs = data.optLong("duration", 0) * 1000L;
         r.cover = data.optString("pic", "");
@@ -422,7 +422,7 @@ public final class MediaParser {
             r.videoUrl = play[0] == null ? "" : play[0];
             r.audioUrl = play[1] == null ? "" : play[1];
         }
-        if (isEmpty(r.videoUrl)) throw new Exception("B站没有返回播放地址，可能需要登录或视频已失效");
+        if (isEmpty(r.videoUrl)) throw new Exception(I18n.t("B站没有返回播放地址，可能需要登录或视频已失效"));
         return r;
     }
 
@@ -492,7 +492,7 @@ public final class MediaParser {
             expanded = resolveShort(url, MOBILE_UA, "https://www.kuaishou.com/");
         }
         String id = first(expanded, "/(?:short-video|photo|fw/photo)/([A-Za-z0-9_-]+)");
-        if (id == null) throw new Exception("无法从快手链接里提取作品 ID");
+        if (id == null) throw new Exception(I18n.t("无法从快手链接里提取作品 ID"));
         String pageUrl = "https://www.kuaishou.com/short-video/" + id;
 
         Map<String, String> h = headers(MOBILE_UA, "https://www.kuaishou.com/");
@@ -505,7 +505,7 @@ public final class MediaParser {
         JSONObject photo = root == null ? null : findObjectWithKey(root, "photoUrl", id, 0);
         if (photo == null && root != null) photo = findObjectWithKey(root, "srcNoMark", id, 0);
 
-        Result r = base("快手", id, "video", pageUrl, "https://www.kuaishou.com/", MOBILE_UA);
+        Result r = base(I18n.t("快手"), id, "video", pageUrl, "https://www.kuaishou.com/", MOBILE_UA);
         if (photo != null) {
             r.title = firstNonEmpty(photo.optString("caption", ""), photo.optString("title", ""));
             r.author = firstNonEmpty(photo.optString("userName", ""), photo.optString("name", ""));
@@ -536,7 +536,7 @@ public final class MediaParser {
         r.cover = unescape(r.cover);
         if (!r.images.isEmpty() && isEmpty(r.videoUrl)) r.type = "note";
         if (isEmpty(r.videoUrl) && r.images.isEmpty()) {
-            throw new Exception("快手没有返回作品数据，可能需要登录或链接已失效");
+            throw new Exception(I18n.t("快手没有返回作品数据，可能需要登录或链接已失效"));
         }
         return r;
     }
@@ -553,7 +553,7 @@ public final class MediaParser {
         }
         String id = first(expanded, "/status/([A-Za-z0-9]+)", "/detail/([A-Za-z0-9]+)",
                 "weibo\\.com/\\d+/([A-Za-z0-9]+)");
-        if (id == null) throw new Exception("无法从微博链接里提取微博 ID");
+        if (id == null) throw new Exception(I18n.t("无法从微博链接里提取微博 ID"));
         String pageUrl = "https://m.weibo.cn/detail/" + id;
 
         Map<String, String> h = headers(MOBILE_UA, "https://m.weibo.cn/");
@@ -566,9 +566,9 @@ public final class MediaParser {
             Fetch f = fetch(pageUrl, headers(MOBILE_UA, "https://m.weibo.cn/"), true, 3 * 1024 * 1024);
             data = new JSONObject(cleanJson(extractAfter(f.body, "var $render_data ="))).optJSONObject("status");
         }
-        if (data == null) throw new Exception("微博没有返回正文，链接可能失效或需要登录");
+        if (data == null) throw new Exception(I18n.t("微博没有返回正文，链接可能失效或需要登录"));
 
-        Result r = base("微博", id, "note", pageUrl, "https://m.weibo.cn/", MOBILE_UA);
+        Result r = base(I18n.t("微博"), id, "note", pageUrl, "https://m.weibo.cn/", MOBILE_UA);
         r.title = stripHtml(data.optString("text", ""));
         if (r.title.length() > 60) r.title = r.title.substring(0, 60);
         JSONObject user = data.optJSONObject("user");
@@ -614,7 +614,7 @@ public final class MediaParser {
         }
         if (isEmpty(r.cover) && !r.images.isEmpty()) r.cover = r.images.get(0);
         if (!isEmpty(r.videoUrl)) r.type = "video";
-        if (isEmpty(r.videoUrl) && r.images.isEmpty()) throw new Exception("这条微博没有可下载的图片或视频");
+        if (isEmpty(r.videoUrl) && r.images.isEmpty()) throw new Exception(I18n.t("这条微博没有可下载的图片或视频"));
         return r;
     }
 
@@ -624,7 +624,7 @@ public final class MediaParser {
 
     private static Result parseAcfun(String url) throws Exception {
         String id = first(url, "/v/ac(\\d+)");
-        if (id == null) throw new Exception("无法从 AcFun 链接里提取稿件号");
+        if (id == null) throw new Exception(I18n.t("无法从 AcFun 链接里提取稿件号"));
         String pageUrl = "https://www.acfun.cn/v/ac" + id;
         Map<String, String> h = headers(DESKTOP_UA, "https://www.acfun.cn/");
         Fetch f = fetch(pageUrl, h, true, 4 * 1024 * 1024);
@@ -632,7 +632,7 @@ public final class MediaParser {
         Result r = base("AcFun", id, "video", pageUrl, "https://www.acfun.cn/", DESKTOP_UA);
         r.title = first(f.body, "\"title\"\\s*:\\s*\"([^\"]+)\"");
         if (isEmpty(r.title)) r.title = first(f.body, "<title>([^<]*)</title>");
-        r.title = stripHtml(r.title).replace("- AcFun弹幕视频网", "").replace(" - AcFun", "").trim();
+        r.title = stripHtml(r.title).replace(I18n.t("- AcFun弹幕视频网"), "").replace(" - AcFun", "").trim();
         r.author = first(f.body, "\"userName\"\\s*:\\s*\"([^\"]+)\"", "\"name\"\\s*:\\s*\"([^\"]+)\"");
         r.cover = first(f.body, "\"coverUrl\"\\s*:\\s*\"([^\"]+)\"");
 
@@ -673,7 +673,7 @@ public final class MediaParser {
         }
         r.videoUrl = unescape(r.videoUrl);
         r.cover = unescape(r.cover);
-        if (isEmpty(r.videoUrl)) throw new Exception("AcFun 没有返回播放地址，可能需要登录或稿件已失效");
+        if (isEmpty(r.videoUrl)) throw new Exception(I18n.t("AcFun 没有返回播放地址，可能需要登录或稿件已失效"));
         return r;
     }
 
@@ -707,15 +707,15 @@ public final class MediaParser {
 
     private static Result parsePixiv(String url) throws Exception {
         String id = first(url, "/artworks/(\\d+)", "[?&]illust_id=(\\d+)");
-        if (id == null) throw new Exception("无法从 Pixiv 链接里提取作品 ID");
+        if (id == null) throw new Exception(I18n.t("无法从 Pixiv 链接里提取作品 ID"));
         String pageUrl = "https://www.pixiv.net/artworks/" + id;
         Map<String, String> h = headers(DESKTOP_UA, "https://www.pixiv.net/");
         h.put("Accept", "application/json, text/plain, */*");
 
         JSONObject j = jsonGet("https://www.pixiv.net/ajax/illust/" + id, h);
-        if (j.optBoolean("error", false)) throw new Exception("Pixiv 返回：" + j.optString("message", "作品不可见"));
+        if (j.optBoolean("error", false)) throw new Exception(I18n.t("Pixiv 返回：") + j.optString("message", I18n.t("作品不可见")));
         JSONObject body = j.optJSONObject("body");
-        if (body == null) throw new Exception("Pixiv 没有返回作品数据");
+        if (body == null) throw new Exception(I18n.t("Pixiv 没有返回作品数据"));
 
         Result r = base("Pixiv", id, "note", pageUrl, "https://www.pixiv.net/", DESKTOP_UA);
         r.title = body.optString("illustTitle", body.optString("title", ""));
@@ -741,7 +741,7 @@ public final class MediaParser {
         } catch (Throwable ignored) {}
         if (r.images.isEmpty() && !isEmpty(r.cover)) r.images.add(r.cover);
         if (r.images.size() > 1) r.type = "note";
-        if (r.images.isEmpty()) throw new Exception("Pixiv 作品没有可下载的图片");
+        if (r.images.isEmpty()) throw new Exception(I18n.t("Pixiv 作品没有可下载的图片"));
         r.desc = body.optString("description", "");
         return r;
     }
@@ -981,12 +981,12 @@ public final class MediaParser {
                 if (c != null) try { c.disconnect(); } catch (Throwable ignored) {}
             }
         }
-        throw new IOException("跳转次数过多");
+        throw new IOException(I18n.t("跳转次数过多"));
     }
 
     private static JSONObject jsonGet(String url, Map<String, String> h) throws Exception {
         Fetch f = fetch(url, h, true, 8 * 1024 * 1024);
-        if (f.code < 200 || f.code >= 300) throw new Exception("接口返回 HTTP " + f.code);
+        if (f.code < 200 || f.code >= 300) throw new Exception(I18n.t("接口返回 HTTP ") + f.code);
         String body = f.body == null ? "" : f.body.trim();
         if (body.startsWith("\ufeff")) body = body.substring(1);
         return new JSONObject(body);
