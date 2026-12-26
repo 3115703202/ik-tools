@@ -68,18 +68,18 @@ public class SelfCheckActivity extends BaseActivity {
         blp.topMargin = dp(12);
         root.addView(rerun, blp);
 
-        TextView copy = UiKit.button(this, "复制报告 / 分享", false, this::shareReport);
+        TextView copy = UiKit.button(this, I18n.t("复制报告 / 分享"), false, this::shareReport);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, dp(48));
         clp.topMargin = dp(8);
         root.addView(copy, clp);
 
-        TextView fix = UiKit.button(this, "修复权限 / 打开系统设置", false, this::showFixMenu);
+        TextView fix = UiKit.button(this, I18n.t("修复权限 / 打开系统设置"), false, this::showFixMenu);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-1, dp(48));
         flp.topMargin = dp(8);
         root.addView(fix, flp);
 
         // 纯逻辑自检：不碰网络和权限，只跑底层纯函数，改坏了能立刻看出来
-        TextView logic = UiKit.button(this, "跑一遍纯逻辑自检", false, this::runLogicCheck);
+        TextView logic = UiKit.button(this, I18n.t("跑一遍纯逻辑自检"), false, this::runLogicCheck);
         LinearLayout.LayoutParams llp2 = new LinearLayout.LayoutParams(-1, dp(48));
         llp2.topMargin = dp(8);
         root.addView(logic, llp2);
@@ -107,7 +107,7 @@ public class SelfCheckActivity extends BaseActivity {
                 checkPermissions();
                 checkSensors();
                 checkEnvironment();
-                summary.setText("完成：通过 " + pass + " 项 · 需注意 " + warn + " 项 · 失败 " + fail + " 项");
+                summary.setText("完成：通过 " + pass + I18n.t(" 项 · 需注意 ") + warn + I18n.t(" 项 · 失败 ") + fail + " 项");
                 rerun.setEnabled(true);
                 if (fail == 0 && warn == 0) summary.setText("全部通过 · 当前版本运行环境正常");
             });
@@ -163,7 +163,7 @@ public class SelfCheckActivity extends BaseActivity {
      * 找图自匹配这些纯函数跑一遍，全绿说明底层没被改坏。
      */
     private void runLogicCheck() {
-        summary.setText("逻辑自检跑着…");
+        summary.setText(I18n.t("逻辑自检跑着…"));
         new Thread(() -> {
             final java.util.List<LogicSelfTest.Case> list = LogicSelfTest.run((c2, done, total) -> {});
             int okCount = 0;
@@ -177,22 +177,22 @@ public class SelfCheckActivity extends BaseActivity {
             final String failText = bad.toString().trim();
             ui.post(() -> {
                 summary.setText(ok == total
-                        ? ("逻辑自检全部通过 · " + ok + "/" + total + " 项")
-                        : ("逻辑自检 " + ok + "/" + total + " 项通过\n" + failText));
+                        ? (I18n.t("逻辑自检全部通过 · ") + ok + "/" + total + " 项")
+                        : (I18n.t("逻辑自检 ") + ok + "/" + total + I18n.t(" 项通过\n") + failText));
                 summary.setTextColor(ok == total ? Tools.textColor(this) : 0xFFDC2626);
-                Toast.makeText(this, ok == total ? ("逻辑自检 " + total + " 项全通过")
-                        : ("有 " + (total - ok) + " 项没过，详情见顶部"), Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, ok == total ? (I18n.t("逻辑自检 ") + total + I18n.t(" 项全通过"))
+                        : ("有 " + (total - ok) + I18n.t(" 项没过，详情见顶部")), Toast.LENGTH_SHORT).show();
             });
         }, "ik-logic-check").start();
     }
 
     private void showFixMenu() {
         String[] items = {
-                "申请相机 + 麦克风权限",
-                "打开通知设置",
-                "打开悬浮窗授权",
-                "打开安装未知应用授权",
-                "打开无障碍设置"
+                I18n.t("申请相机 + 麦克风权限"),
+                I18n.t("打开通知设置"),
+                I18n.t("打开悬浮窗授权"),
+                I18n.t("打开安装未知应用授权"),
+                I18n.t("打开无障碍设置")
         };
         new AlertDialog.Builder(this)
                 .setTitle("修复权限")
@@ -256,10 +256,10 @@ public class SelfCheckActivity extends BaseActivity {
             out.close();
             boolean read = f.length() == 2;
             f.delete();
-            if (read) add("存储读写", "产物目录可写：" + dir.getAbsolutePath(), 0, "存储：通过");
-            else add("存储读写", "写入后读取异常", 2, "存储：失败");
+            if (read) add(I18n.t("存储读写"), I18n.t("产物目录可写：") + dir.getAbsolutePath(), 0, I18n.t("存储：通过"));
+            else add(I18n.t("存储读写"), I18n.t("写入后读取异常"), 2, I18n.t("存储：失败"));
         } catch (Throwable t) {
-            add("存储读写", "无法写入产物目录：" + t.getMessage(), 2, "存储：失败 " + t.getMessage());
+            add(I18n.t("存储读写"), I18n.t("无法写入产物目录：") + t.getMessage(), 2, I18n.t("存储：失败 ") + t.getMessage());
         }
     }
 
@@ -272,40 +272,40 @@ public class SelfCheckActivity extends BaseActivity {
             c.setRequestMethod("HEAD");
             int code = c.getResponseCode();
             c.disconnect();
-            if (code >= 200 && code < 500) add("官网连通", "HTTP " + code + " · 可检查更新", 0, "官网：HTTP " + code);
-            else add("官网连通", "HTTP " + code + " · 可稍后重试", 1, "官网：HTTP " + code);
+            if (code >= 200 && code < 500) add(I18n.t("官网连通"), "HTTP " + code + I18n.t(" · 可检查更新"), 0, I18n.t("官网：HTTP ") + code);
+            else add(I18n.t("官网连通"), "HTTP " + code + I18n.t(" · 可稍后重试"), 1, I18n.t("官网：HTTP ") + code);
         } catch (Throwable t) {
-            add("官网连通", "当前网络无法访问官网（内置更新仍可用）", 1, "官网：不可达 " + t.getClass().getSimpleName());
+            add(I18n.t("官网连通"), I18n.t("当前网络无法访问官网（内置更新仍可用）"), 1, I18n.t("官网：不可达 ") + t.getClass().getSimpleName());
         }
     }
 
     private void checkPermissions() {
         boolean cam = granted(Manifest.permission.CAMERA);
-        add("相机权限", cam ? "已授权，AI 拍照 / 看见可用" : "未授权，首次使用会请求", cam ? 0 : 1, "相机：" + (cam ? "已授权" : "未授权"));
+        add(I18n.t("相机权限"), cam ? I18n.t("已授权，AI 拍照 / 看见可用") : I18n.t("未授权，首次使用会请求"), cam ? 0 : 1, I18n.t("相机：") + (cam ? "已授权" : "未授权"));
         boolean mic = granted(Manifest.permission.RECORD_AUDIO);
-        add("麦克风权限", mic ? "已授权，录音 / 分贝 / 变声可用" : "未授权，首次使用会请求", mic ? 0 : 1, "麦克风：" + (mic ? "已授权" : "未授权"));
+        add(I18n.t("麦克风权限"), mic ? I18n.t("已授权，录音 / 分贝 / 变声可用") : I18n.t("未授权，首次使用会请求"), mic ? 0 : 1, "麦克风：" + (mic ? "已授权" : "未授权"));
         boolean notify = true;
         if (Build.VERSION.SDK_INT >= 24) {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             notify = nm != null && nm.areNotificationsEnabled();
         }
-        add("通知权限", notify ? "通知已开启，公告与下载进度可提醒" : "通知被关闭，去系统设置开启", notify ? 0 : 1, "通知：" + (notify ? "开" : "关"));
+        add("通知权限", notify ? I18n.t("通知已开启，公告与下载进度可提醒") : I18n.t("通知被关闭，去系统设置开启"), notify ? 0 : 1, "通知：" + (notify ? "开" : "关"));
         boolean overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
-        add("悬浮窗", overlay ? "已允许，灵动岛 / FPS 悬浮可用" : "未允许，悬浮类功能需授权", overlay ? 0 : 1, "悬浮窗：" + (overlay ? "开" : "关"));
+        add(I18n.t("悬浮窗"), overlay ? I18n.t("已允许，灵动岛 / FPS 悬浮可用") : I18n.t("未允许，悬浮类功能需授权"), overlay ? 0 : 1, "悬浮窗：" + (overlay ? "开" : "关"));
         boolean unknown = Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
-        add("安装未知应用", unknown ? "已允许，应用内更新可直接安装" : "未允许，更新时需手动授权", unknown ? 0 : 1, "安装未知应用：" + (unknown ? "开" : "关"));
+        add(I18n.t("安装未知应用"), unknown ? I18n.t("已允许，应用内更新可直接安装") : I18n.t("未允许，更新时需手动授权"), unknown ? 0 : 1, I18n.t("安装未知应用：") + (unknown ? "开" : "关"));
         boolean a11y = accessibilityEnabled();
-        add("无障碍服务", a11y ? "已开启，自动点击 / 安装确认可用" : "未开启，自动点击需手动授权", a11y ? 0 : 1, "无障碍：" + (a11y ? "开" : "关"));
+        add(I18n.t("无障碍服务"), a11y ? I18n.t("已开启，自动点击 / 安装确认可用") : I18n.t("未开启，自动点击需手动授权"), a11y ? 0 : 1, I18n.t("无障碍：") + (a11y ? "开" : "关"));
         boolean shizuku = isPackageInstalled("moe.shizuku.privileged.api");
-        add("Shizuku", shizuku ? "已安装，可尝试免 root 高级操作" : "未安装，不影响普通功能", shizuku ? 0 : 1, "Shizuku：" + (shizuku ? "已安装" : "未安装"));
+        add("Shizuku", shizuku ? I18n.t("已安装，可尝试免 root 高级操作") : I18n.t("未安装，不影响普通功能"), shizuku ? 0 : 1, "Shizuku：" + (shizuku ? "已安装" : "未安装"));
     }
 
     private void checkSensors() {
         android.hardware.SensorManager sm = (android.hardware.SensorManager) getSystemService(Context.SENSOR_SERVICE);
         int n = sm == null ? 0 : sm.getSensorList(android.hardware.Sensor.TYPE_ALL).size();
         boolean gyro = sm != null && sm.getDefaultSensor(android.hardware.Sensor.TYPE_GAME_ROTATION_VECTOR) != null;
-        add("传感器", "共 " + n + " 个 · 游戏旋转矢量" + (gyro ? "可用" : "不可用"), gyro ? 0 : 1,
-                "传感器：" + n + " 个，陀螺仪" + (gyro ? "可用" : "不可用"));
+        add(I18n.t("传感器"), "共 " + n + I18n.t(" 个 · 游戏旋转矢量") + (gyro ? "可用" : "不可用"), gyro ? 0 : 1,
+                I18n.t("传感器：") + n + I18n.t(" 个，陀螺仪") + (gyro ? "可用" : "不可用"));
         WebView probe = null;
         String wv = "";
         try {
@@ -315,9 +315,9 @@ public class SelfCheckActivity extends BaseActivity {
             }
             probe = new WebView(this);
             if (wv.isEmpty()) wv = "可用";
-            add("WebView 内核", "版本 " + wv, 0, "WebView：" + wv);
+            add(I18n.t("WebView 内核"), I18n.t("版本 ") + wv, 0, "WebView：" + wv);
         } catch (Throwable t) {
-            add("WebView 内核", "初始化失败：" + t.getMessage(), 2, "WebView：失败");
+            add(I18n.t("WebView 内核"), I18n.t("初始化失败：") + t.getMessage(), 2, I18n.t("WebView：失败"));
         } finally {
             if (probe != null) probe.destroy();
         }
@@ -326,12 +326,12 @@ public class SelfCheckActivity extends BaseActivity {
     private void checkEnvironment() {
         try {
             android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
-            add("版本信息", "v" + pi.versionName + " · code " + pi.versionCode, 0,
-                    "版本：v" + pi.versionName + " (" + pi.versionCode + ")");
+            add(I18n.t("版本信息"), "v" + pi.versionName + " · code " + pi.versionCode, 0,
+                    I18n.t("版本：v") + pi.versionName + " (" + pi.versionCode + ")");
         } catch (Throwable ignored) {}
         int sdk = Build.VERSION.SDK_INT;
-        add("系统版本", "Android " + sdk + " · " + Build.MANUFACTURER + " " + Build.MODEL, sdk >= 23 ? 0 : 1,
-                "系统：Android " + sdk + " / " + Build.MANUFACTURER + " " + Build.MODEL);
+        add(I18n.t("系统版本"), "Android " + sdk + " · " + Build.MANUFACTURER + " " + Build.MODEL, sdk >= 23 ? 0 : 1,
+                I18n.t("系统：Android ") + sdk + " / " + Build.MANUFACTURER + " " + Build.MODEL);
         try {
             android.os.BatteryManager bm = (android.os.BatteryManager) getSystemService(Context.BATTERY_SERVICE);
             int pct = bm == null ? -1 : bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
@@ -361,9 +361,9 @@ public class SelfCheckActivity extends BaseActivity {
     }
 
     private String report() {
-        StringBuilder sb = new StringBuilder("IK工具箱 本机自检\n");
+        StringBuilder sb = new StringBuilder(I18n.t("IK工具箱 本机自检\n"));
         sb.append("版本：").append(Build.MODEL).append(" / Android ").append(Build.VERSION.SDK_INT).append("\n");
-        sb.append("通过 ").append(pass).append("，需注意 ").append(warn).append("，失败 ").append(fail).append("\n\n");
+        sb.append(I18n.t("通过 ")).append(pass).append(I18n.t("，需注意 ")).append(warn).append("，失败 ").append(fail).append("\n\n");
         for (int i = 0; i < rows.getChildCount(); i++) {
             View v = rows.getChildAt(i);
             if (v instanceof LinearLayout) {
@@ -389,7 +389,7 @@ public class SelfCheckActivity extends BaseActivity {
         Intent i = new Intent(Intent.ACTION_SEND);
         i.setType("text/plain");
         i.putExtra(Intent.EXTRA_TEXT, r);
-        startActivity(Intent.createChooser(i, "分享自检报告"));
+        startActivity(Intent.createChooser(i, I18n.t("分享自检报告")));
     }
 
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
