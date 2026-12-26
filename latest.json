@@ -1,10 +1,10 @@
 {
- "version": "5.6.6",
- "versionCode": 566,
- "url": "https://aka.doubaocdn.com/s/eQrYVXPaOc",
- "md5": "19c59fdb00876e8a178e2133c58f3938",
- "size": 40944269,
- "notes": "https://aka.doubaocdn.com/s/pyVWRegKEA",
+ "version": "5.6.7",
+ "versionCode": 567,
+ "url": "https://aka.doubaocdn.com/s/BIdtDbmIcR",
+ "md5": "913d5a6278bea0c19602652c70c51d52",
+ "size": 40948829,
+ "notes": "物体识别 90 类标签与关于页界面英文化；词典 4801 条。",
  "date": "2026-12-26",
  "apkUrl": "https://aka.doubaocdn.com/s/eQrYVXPaOc",
  "note": "https://aka.doubaocdn.com/s/pyVWRegKEA",
@@ -13,7 +13,8 @@
  "full": "https://aka.doubaocdn.com/s/QZJIG7kCGq",
  "updated": "2026-12-26",
  "mirror": "https://aka.doubaocdn.com/s/eQrYVXPaOc",
- "versionName": "5.6.6",
+ "versionName": "5.6.7",
  "code": 566,
- "apk": "https://aka.doubaocdn.com/s/eQrYVXPaOc"
+ "apk": "https://aka.doubaocdn.com/s/eQrYVXPaOc",
+ "changelog": "https://aka.doubaocdn.com/s/EGIlrrbnY4"
 }
