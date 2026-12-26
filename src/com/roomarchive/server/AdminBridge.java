@@ -80,9 +80,9 @@ public class AdminBridge {
         static long absMs() { return PanelLoader.sessionMs(SESSION_MS) * ABS_MULT; }
 
         static String describe() {
-            return "空闲 " + (SESSION_IDLE_MS / 60000) + " 分钟 / 绝对 " + (absMs() / 60000) + " 分钟；"
-                    + "切后台 " + (BG_SHORT_MS / 1000) + " 秒锁，停在其它标签 "
-                    + (BG_TAB_MS / 1000) + " 秒锁";
+            return I18n.t("空闲 ") + (SESSION_IDLE_MS / 60000) + I18n.t(" 分钟 / 绝对 ") + (absMs() / 60000) + I18n.t(" 分钟；")
+                    + I18n.t("切后台 ") + (BG_SHORT_MS / 1000) + I18n.t(" 秒锁，停在其它标签 ")
+                    + (BG_TAB_MS / 1000) + I18n.t(" 秒锁");
         }
     }
 
@@ -692,7 +692,7 @@ public class AdminBridge {
             // 5.5.182（0056）：数据页解不出来时不能只回一个错误串——页面会停在半截（白屏或旧内容），
             // 人也看不出要不要重试。这里记一条审计，并把后台页换回登录页，失败原因写在页面上。
             String why = PanelLoader.lastError();
-            audit("数据页加载失败：" + why);
+            audit(I18n.t("数据页加载失败：") + why);
             DiagLog.mark("本地工具", "stage2-fail", why);
             w.post(new Runnable() {
                 @Override public void run() {
@@ -710,7 +710,7 @@ public class AdminBridge {
                 }
             }
         });
-        audit("进入数据页");
+        audit(I18n.t("进入数据页"));
         return "ok";
     }
 
@@ -718,7 +718,7 @@ public class AdminBridge {
      * 5.5.160：页面空闲 90 秒自动上锁（由注入脚本触发）。
      * 会话作废 + 明文擦掉 + 把页面换回登录页，回来必须重新输密码。
      */
-    private String lockNow() { return lockNow("空闲自动上锁"); }
+    private String lockNow() { return lockNow(I18n.t("空闲自动上锁")); }
 
     private String lockNow(String why) {
         unlocked = false;
@@ -812,13 +812,13 @@ public class AdminBridge {
 
     static String invName(int code) {
         switch (code) {
-            case INV_REOPEN: return "重开后台";
-            case INV_CRASH:  return "渲染崩溃";
-            case INV_LOCK:   return "自动上锁";
-            case INV_SWITCH: return "切换标签";
-            case INV_EXIT:   return "离开后台";
-            case INV_OTHER:  return "其它";
-            default:         return "无";
+            case INV_REOPEN: return I18n.t("重开后台");
+            case INV_CRASH:  return I18n.t("渲染崩溃");
+            case INV_LOCK:   return I18n.t("自动上锁");
+            case INV_SWITCH: return I18n.t("切换标签");
+            case INV_EXIT:   return I18n.t("离开后台");
+            case INV_OTHER:  return I18n.t("其它");
+            default:         return I18n.t("无");
         }
     }
 
@@ -832,7 +832,7 @@ public class AdminBridge {
         if (was && c != null) {
             try {
                 String tail = (why == null || why.isEmpty()) ? "" : "：" + why;
-                new AdminBridge(c, null).audit("会话作废[" + invName(code) + "]" + tail);
+                new AdminBridge(c, null).audit(I18n.t("会话作废[") + invName(code) + "]" + tail);
             } catch (Throwable ignored) {}
         }
     }
@@ -844,7 +844,7 @@ public class AdminBridge {
     static void recordOpen(Context c, boolean ok, String reason) {
         if (c == null) return;
         try {
-            new AdminBridge(c, null).audit(ok ? "打开后台" : "打开后台失败：" + (reason == null ? "" : reason));
+            new AdminBridge(c, null).audit(ok ? I18n.t("打开后台") : I18n.t("打开后台失败：") + (reason == null ? "" : reason));
         } catch (Throwable ignored) {}
     }
 
@@ -866,7 +866,7 @@ public class AdminBridge {
             sessionStart = wasStart;
         }
         if (ok) {
-            try { new AdminBridge(c, null).audit("开发者入口校验通过（未建立会话）"); } catch (Throwable ignored) {}
+            try { new AdminBridge(c, null).audit(I18n.t("开发者入口校验通过（未建立会话）")); } catch (Throwable ignored) {}
         }
         return ok;
     }
@@ -891,7 +891,7 @@ public class AdminBridge {
             if (unlocked) {
                 unlocked = false;
                 sessionStart = 0;
-                audit("会话超时自动上锁");
+                audit(I18n.t("会话超时自动上锁"));
             }
             return false;
         }
@@ -901,7 +901,7 @@ public class AdminBridge {
             unlocked = false;
             sessionUntil = 0;
             sessionStart = 0;
-            audit("会话到绝对上限（" + (len * ABS_MULT / 60000) + " 分钟）自动上锁");
+            audit(I18n.t("会话到绝对上限（") + (len * ABS_MULT / 60000) + I18n.t(" 分钟）自动上锁"));
             return false;
         }
         if (touch) {
@@ -928,9 +928,9 @@ public class AdminBridge {
         String p = norm(pwd);
         boolean ok = verify(p);
         if (ok) {
-            audit("后台登录成功");
+            audit(I18n.t("后台登录成功"));
             if (DEF_PWD.equals(p)) {
-                audit("仍在使用默认密码，建议改掉");
+                audit(I18n.t("仍在使用默认密码，建议改掉"));
                 warnDefaultPwdOnce();
             }
         }
@@ -953,10 +953,10 @@ public class AdminBridge {
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 try {
                     new android.app.AlertDialog.Builder(ctx)
-                            .setTitle("建议换掉默认口令")
-                            .setMessage("现在用的还是出厂默认密码，任何人拿到安装包都能猜出来。"
-                                    + "进入后台后到「安全」里改成自己的 8-16 位数字或字母，改完会自动退回登录页。")
-                            .setPositiveButton("知道了", null)
+                            .setTitle(I18n.t("建议换掉默认口令"))
+                            .setMessage(I18n.t("现在用的还是出厂默认密码，任何人拿到安装包都能猜出来。")
+                                    + I18n.t("进入后台后到「安全」里改成自己的 8-16 位数字或字母，改完会自动退回登录页。"))
+                            .setPositiveButton(I18n.t("知道了"), null)
                             .show();
                 } catch (Throwable ignored) {}
             });
@@ -1025,8 +1025,8 @@ public class AdminBridge {
             sp.edit().putInt("fail", fail)
                     .putLong("until", lock > 0 ? wallNow() + lock : 0).apply();
             DiagLog.mark("本地工具", "entry-fail", "n=" + fail);
-            audit("入口口令错误（连续第 " + fail + " 次）"
-                    + (lock > 0 ? "，入口暂停 " + (lock / 60000) + " 分钟" : ""));
+            audit(I18n.t("入口口令错误（连续第 ") + fail + I18n.t(" 次）")
+                    + (lock > 0 ? I18n.t("，入口暂停 ") + (lock / 60000) + I18n.t(" 分钟") : ""));
         } else {
             int fail = (int) lk[0] + 1;
             android.content.SharedPreferences.Editor e = sp.edit();
@@ -1039,11 +1039,11 @@ public class AdminBridge {
                 // 于是永远是“5 次锁 1 分钟”，10 次 5 分钟 / 15 次 15 分钟 / 30 次 1 小时实际走不到。
                 // 改成保留 fail，让累犯继续往上升；只有登录成功、改密成功才清零。
                 writeLockPair(ctx, e, fail, wallNow() + lock);
-                audit("密码连错，锁定 " + (lock / 60000) + " 分钟");
+                audit(I18n.t("密码连错，锁定 ") + (lock / 60000) + I18n.t(" 分钟"));
             } else {
                 writeLockPair(ctx, e, fail, 0);
                 // 5.5.156：单次输错也留痕，事后能看出是不是有人在试
-                audit("密码错误（连续第 " + fail + " 次）");
+                audit(I18n.t("密码错误（连续第 ") + fail + I18n.t(" 次）"));
             }
             DiagLog.mark("本地工具", "auth-fail", "n=" + fail);
             e.apply();
@@ -1064,7 +1064,7 @@ public class AdminBridge {
             org.json.JSONArray arr = new org.json.JSONArray(
                     c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("audit", "[]"));
             int n = arr.length();
-            if (n == 0) return "空（还没记过）";
+            if (n == 0) return I18n.t("空（还没记过）");
             // 链条方向：新记录的 prev 取的是“更前一条（更新那条）”的 h，
             // 所以校验必须从最旧一条开始（prev=""），一路往新的方向推进。
             // 5.5.175 更正：上一版从这里写成“新→旧”且 prev 从空起，方向反了，
@@ -1074,14 +1074,14 @@ public class AdminBridge {
                 org.json.JSONObject o = arr.optJSONObject(i);
                 if (o != null && o.optString("h", "").length() == 64) { start = i; break; }
             }
-            if (start < 0) return "完整（" + n + " 条，老记录无校验值）";
+            if (start < 0) return I18n.t("完整（") + n + I18n.t(" 条，老记录无校验值）");
             boolean anyMac = false;
             String prev = "";
             for (int i = start; i >= 0; i--) {
                 org.json.JSONObject o = arr.optJSONObject(i);
-                if (o == null) return "第 " + (i + 1) + " 条不是合法记录";
+                if (o == null) return I18n.t("第 ") + (i + 1) + I18n.t(" 条不是合法记录");
                 String h = o.optString("h", "");
-                if (h.length() != 64) return "第 " + (i + 1) + " 条缺校验值";
+                if (h.length() != 64) return I18n.t("第 ") + (i + 1) + I18n.t(" 条缺校验值");
                 boolean mac = o.optInt("v", 0) >= 2;
                 String calc = mac ? PanelLoader.auditMac(prev, o.optString("t"), o.optString("w")) : "";
                 if (calc == null || calc.length() != 64) {
@@ -1089,19 +1089,19 @@ public class AdminBridge {
                 } else if (mac) {
                     anyMac = true;
                 }
-                if (!ctEq(calc, h)) return "第 " + (i + 1) + " 条不符（可能被改写）";
+                if (!ctEq(calc, h)) return I18n.t("第 ") + (i + 1) + I18n.t(" 条不符（可能被改写）");
                 prev = h;
             }
             // 与 chainOk 的旁证文件对齐：条数/链头对不上（整表被清空或回退）也要露出来
             try {
                 org.json.JSONObject top = arr.optJSONObject(0);
                 if (!headStampOkStatic(c, n, top == null ? "" : top.optString("h", ""))) {
-                    return "链完整但旁证不符（条数或链头被改过）";
+                    return I18n.t("链完整但旁证不符（条数或链头被改过）");
                 }
             } catch (Throwable ignored) {}
-            return anyMac ? "完整（" + n + " 条，HMAC 链）" : "完整（" + n + " 条，SHA-256 链）";
+            return anyMac ? I18n.t("完整（") + n + I18n.t(" 条，HMAC 链）") : I18n.t("完整（") + n + I18n.t(" 条，SHA-256 链）");
         } catch (Throwable t) {
-            return "无法校验：" + t.getClass().getSimpleName();
+            return I18n.t("无法校验：") + t.getClass().getSimpleName();
         }
     }
 
@@ -1152,43 +1152,43 @@ public class AdminBridge {
             android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
             ver = pi.versionName; code = String.valueOf(pi.versionCode);
         } catch (Throwable ignored) {}
-        b.append("IK 开发者后台自检\n版本：").append(ver).append("（").append(code).append("）\n");
+        b.append(I18n.t("IK 开发者后台自检\n版本：")).append(ver).append("（").append(code).append("）\n");
 
         int err = -1;
         try { err = PanelLoader.errNow(); } catch (Throwable t) { err = -999; }
-        b.append("原生库：").append(err == -999 ? "未加载" : "已加载").append("（nativeErr=").append(err).append("）\n");
+        b.append(I18n.t("原生库：")).append(err == -999 ? I18n.t("未加载") : I18n.t("已加载")).append("（nativeErr=").append(err).append("）\n");
 
-        b.append("密文段数：").append(PanelLoader.stageCount(c)).append("（应为 2）\n");
+        b.append(I18n.t("密文段数：")).append(PanelLoader.stageCount(c)).append(I18n.t("（应为 2）\n"));
 
         String sig = null;
         try { sig = PanelLoader.signSha1ForDiag(c); } catch (Throwable ignored) {}
-        b.append("签名 SHA-1：").append(sig == null || sig.isEmpty() ? "读不到"
+        b.append(I18n.t("签名 SHA-1：")).append(sig == null || sig.isEmpty() ? I18n.t("读不到")
                 : (sig.length() > 12 ? sig.substring(0, 12) + "…" : sig)).append('\n');
 
         int np = -1, jp = -1;
         try { np = PanelLoader.probeNative(); } catch (Throwable ignored) {}
         try { jp = PanelLoader.probeJava(); } catch (Throwable ignored) {}
-        b.append("环境探针：native=").append(probeWord(np)).append(" / java=").append(probeWord(jp)).append('\n');
+        b.append(I18n.t("环境探针：native=")).append(probeWord(np)).append(" / java=").append(probeWord(jp)).append('\n');
 
         long nowMs = nowEl();
         boolean ok = unlocked && nowMs < sessionUntil;
         long absCap = sessionStart > 0 ? sessionStart + sessionMsAbs() : 0;
-        b.append("会话状态：").append(ok ? "未锁定，剩余 " + ((sessionUntil - nowMs) / 1000) + " 秒" : "已锁定");
-        if (ok && absCap > 0) b.append("（本轮登录还剩 ").append((absCap - nowMs) / 60000).append(" 分钟到绝对上限）");
+        b.append(I18n.t("会话状态：")).append(ok ? I18n.t("未锁定，剩余 ") + ((sessionUntil - nowMs) / 1000) + I18n.t(" 秒") : I18n.t("已锁定"));
+        if (ok && absCap > 0) b.append(I18n.t("（本轮登录还剩 ")).append((absCap - nowMs) / 60000).append(I18n.t(" 分钟到绝对上限）"));
         b.append('\n');
         // 5.5.182（0541）：锁策略从表里念出来，自检显示的就是实际生效的数字
-        b.append("锁策略：").append(LockPolicy.describe()).append('\n');
+        b.append(I18n.t("锁策略：")).append(LockPolicy.describe()).append('\n');
 
-        b.append("审计链：").append(auditChainState(c)).append('\n');
+        b.append(I18n.t("审计链：")).append(auditChainState(c)).append('\n');
 
         try {
             String cr = CrashLogger.last(c);
             if (cr == null || cr.isEmpty()) {
-                b.append("最近崩溃：无\n");
+                b.append(I18n.t("最近崩溃：无\n"));
             } else {
                 int nl = cr.indexOf('\n');
                 String head = nl > 0 ? cr.substring(0, Math.min(nl, 40)) : cr.substring(0, Math.min(cr.length(), 40));
-                b.append("最近崩溃：").append(head.contains("time:") ? head.replace("time: ", "") : "有记录（关于→反馈可看详情）").append('\n');
+                b.append(I18n.t("最近崩溃：")).append(head.contains("time:") ? head.replace("time: ", "") : I18n.t("有记录（关于→反馈可看详情）")).append('\n');
             }
         } catch (Throwable ignored) {}
 
@@ -1197,21 +1197,21 @@ public class AdminBridge {
             // 5.5.182（0601）：锁定状态已迁到加密文件，这里走同一个读取口，不能再直接读明文键
             long[] lk = readLockPair(c, sp);
             long left = lk[1] - wallNow();
-            b.append("登录封禁：累计错 ").append(lk[0]).append(" 次");
-            b.append(left > 0 ? "，锁定中，还剩 " + ((left + 59999) / 60000) + " 分钟\n" : "，当前未锁定\n");
+            b.append(I18n.t("登录封禁：累计错 ")).append(lk[0]).append(I18n.t(" 次"));
+            b.append(left > 0 ? I18n.t("，锁定中，还剩 ") + ((left + 59999) / 60000) + I18n.t(" 分钟\n") : I18n.t("，当前未锁定\n"));
             String el = entryLockLeft(c);
-            b.append("入口暂停：").append("0".equals(el) ? "无\n" : "还剩 " + ((Long.parseLong(el) + 59) / 60) + " 秒\n");
-            b.append("锁定状态存储：加密文件 + 密文副本（旧明文已于本轮迁移）\n");
+            b.append(I18n.t("入口暂停：")).append("0".equals(el) ? I18n.t("无\n") : I18n.t("还剩 ") + ((Long.parseLong(el) + 59) / 60) + I18n.t(" 秒\n"));
+            b.append(I18n.t("锁定状态存储：加密文件 + 密文副本（旧明文已于本轮迁移）\n"));
         } catch (Throwable ignored) {}
 
         String last = PanelLoader.lastError();
         if (last == null || last.isEmpty()) last = c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("last_fail", "");
         if (last == null || last.isEmpty()) last = c.getSharedPreferences("ik_panel_diag", Context.MODE_PRIVATE).getString("last_fail", "");
-        b.append("上次失败：").append(last == null || last.isEmpty() ? "无记录（最近一次加载正常）" : last).append('\n');
+        b.append(I18n.t("上次失败：")).append(last == null || last.isEmpty() ? I18n.t("无记录（最近一次加载正常）") : last).append('\n');
         try {
             String tail = DiagLog.tail(1200);
             if (tail != null && !tail.trim().isEmpty()) {
-                b.append("\n最近诊断（尾部）：\n").append(DiagLog.scrub(tail).trim()).append('\n');
+                b.append(I18n.t("\n最近诊断（尾部）：\n")).append(DiagLog.scrub(tail).trim()).append('\n');
             }
         } catch (Throwable ignored) {}
 
@@ -1228,14 +1228,14 @@ public class AdminBridge {
             auditN = new org.json.JSONArray(
                     c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("audit", "[]")).length();
         } catch (Throwable ignored) {}
-        b.append("审计条数：").append(auditN).append(" / 50\n");
-        b.append("审计写入：").append(auditWriteFail ? "上次写盘失败（可能磁盘满/无权限）" : "正常").append('\n');
-        b.append("审计文件：").append(auditFileState(c)).append('\n');
-        b.append("剪贴板敏感标记：").append(clipSensitiveOk
-                ? "支持（系统预览不显示内容）"
-                : "不支持（Android 13 以下，历史里仍看得到，请手动清空）").append('\n');
-        b.append("默认口令：").append(defPwd ? "仍是出厂口令（建议改掉）" : "已改过").append('\n');
-        b.append("\n长按可全选复制，直接发给开发者。");
+        b.append(I18n.t("审计条数：")).append(auditN).append(" / 50\n");
+        b.append(I18n.t("审计写入：")).append(auditWriteFail ? I18n.t("上次写盘失败（可能磁盘满/无权限）") : I18n.t("正常")).append('\n');
+        b.append(I18n.t("审计文件：")).append(auditFileState(c)).append('\n');
+        b.append(I18n.t("剪贴板敏感标记：")).append(clipSensitiveOk
+                ? I18n.t("支持（系统预览不显示内容）")
+                : I18n.t("不支持（Android 13 以下，历史里仍看得到，请手动清空）")).append('\n');
+        b.append(I18n.t("默认口令：")).append(defPwd ? I18n.t("仍是出厂口令（建议改掉）") : I18n.t("已改过")).append('\n');
+        b.append(I18n.t("\n长按可全选复制，直接发给开发者。"));
         return b.toString();
     }
 
@@ -1262,15 +1262,15 @@ public class AdminBridge {
     }
 
     private static String probeWord(int f) {
-        if (f == -1) return "取不到";
-        if (f == 0) return "正常";
+        if (f == -1) return I18n.t("取不到");
+        if (f == 0) return I18n.t("正常");
         StringBuilder w = new StringBuilder();
-        if ((f & 1) != 0) w.append("调试器 ");
+        if ((f & 1) != 0) w.append(I18n.t("调试器 "));
         if ((f & 2) != 0) w.append("frida ");
         if ((f & 4) != 0) w.append("gadget ");
         if ((f & 8) != 0) w.append("gdb ");
         if ((f & 16) != 0) w.append("xposed ");
-        return "命中 " + w.toString().trim();
+        return I18n.t("命中 ") + w.toString().trim();
     }
 
     /** 5.5.165：会话还剩多少秒（页面右上角显示，快到期前能自己判断要不要先保存）。 */
@@ -1322,7 +1322,7 @@ public class AdminBridge {
                 JSONObject warn = new JSONObject();
                 warn.put("t", new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
                         .format(new java.util.Date()));
-                warn.put("w", "审计链断裂：有记录被外部删除或修改（本次起重新计链）");
+                warn.put("w", I18n.t("审计链断裂：有记录被外部删除或修改（本次起重新计链）"));
                 JSONArray out = new JSONArray();
                 out.put(warn);
                 for (int i = 0; i < arr.length(); i++) out.put(arr.get(i));
@@ -1349,7 +1349,7 @@ public class AdminBridge {
             writeAuditStamp(arr.length(), top0 == null ? "" : top0.optString("h", ""));
             return true;
         }
-        boolean ok = auditChainState(ctx).startsWith("完整");
+        boolean ok = auditChainState(ctx).startsWith(I18n.t("完整"));
         if (ok) {
             // 旁证文件缺失时顺手补一次基线（不动已有值，避免把“被改过”洗成正常）
             try {
@@ -1497,34 +1497,34 @@ public class AdminBridge {
     static String auditFileState(Context c) {
         try {
             java.io.File dir = c.getFilesDir();
-            if (dir == null) return "不可用";
+            if (dir == null) return I18n.t("不可用");
             java.io.File f = new java.io.File(dir, "audit.log");
             long len = f.exists() ? f.length() : 0;
             int n = 0;
             for (int i = 1; i < AUDIT_FILE_KEEP; i++) {
                 if (new java.io.File(dir, "audit.log." + i).exists()) n++;
             }
-            return String.format(java.util.Locale.US, "%.1f KB / 上限 1.0 MB，已轮转 %d 份",
+            return String.format(java.util.Locale.US, I18n.t("%.1f KB / 上限 1.0 MB，已轮转 %d 份"),
                     len / 1024.0, n);
         } catch (Throwable t) {
-            return "读取失败";
+            return I18n.t("读取失败");
         }
     }
 
     String changePwd(String oldP, String newP) {
-        if (!sessionOk()) return "未登录";
+        if (!sessionOk()) return I18n.t("未登录");
         String o = norm(oldP);
         String n = norm(newP);
         // 5.5.177：norm() 会把符号、空格、下划线统统剥掉，于是“P@ssw0rd!”被静默存成“Pssw0rd”，
         // 用户以为设了个带符号的强密码，实际强度掉了还不知情。改密时直接说清楚，别默默改人的密码。
-        if (hasIllegal(newP)) return "新密码只能用数字和字母（符号和空格不会被保存）";
-        if (!matches(o)) return "原密码不对";
-        if (n.length() < 8 || n.length() > 16) return "新密码需 8-16 位数字或字母";
+        if (hasIllegal(newP)) return I18n.t("新密码只能用数字和字母（符号和空格不会被保存）");
+        if (!matches(o)) return I18n.t("原密码不对");
+        if (n.length() < 8 || n.length() > 16) return I18n.t("新密码需 8-16 位数字或字母");
         // 5.5.183（0112）：纯数字超过 10 位基本就是手机号/生日串，一眼能猜，直接挡掉
-        if (n.length() > 10 && n.matches("[0-9]+")) return "纯数字不要超过 10 位（别用手机号）";
+        if (n.length() > 10 && n.matches("[0-9]+")) return I18n.t("纯数字不要超过 10 位（别用手机号）");
         // 5.5.176：改成同一个密码等于没改，还白记一条“修改后台密码”
-        if (n.equals(o)) return "新密码不能与原密码相同";
-        if (DEF_PWD.equals(n)) return "不能设成默认密码";
+        if (n.equals(o)) return I18n.t("新密码不能与原密码相同");
+        if (DEF_PWD.equals(n)) return I18n.t("不能设成默认密码");
         // 5.5.173：光有长度没用，"12345678"、"aaaaaaaa"、"12121212" 一样是一猜就中。
         String weak = weakReason(n);
         if (weak != null) return weak;
@@ -1532,13 +1532,13 @@ public class AdminBridge {
         writeLockPair(ctx, ce, 0, 0);
         storePwd(ce, n);
         ce.apply();
-        audit("修改后台密码");
+        audit(I18n.t("修改后台密码"));
         sessionStart = nowEl();
         sessionUntil = sessionStart + sessionLen();
         // 5.5.169：说“立即生效”就得真生效——改完 400ms 自动作废会话并回登录页
         try {
             new android.os.Handler(android.os.Looper.getMainLooper())
-                    .postDelayed(() -> lockNow("密码已修改，请用新密码重新登录"), 400);
+                    .postDelayed(() -> lockNow(I18n.t("密码已修改，请用新密码重新登录")), 400);
         } catch (Throwable ignored) {}
         return "ok";
     }
@@ -1548,11 +1548,11 @@ public class AdminBridge {
      * 后台是单人用的，规则太苛会让人把密码写在便签上，反而更差。
      */
     private static String weakReason(String n) {
-        if (n == null || n.isEmpty()) return "新密码不能为空";
+        if (n == null || n.isEmpty()) return I18n.t("新密码不能为空");
         // 全同字符
         boolean same = true;
         for (int i = 1; i < n.length(); i++) if (n.charAt(i) != n.charAt(0)) { same = false; break; }
-        if (same) return "不能用全部相同的字符";
+        if (same) return I18n.t("不能用全部相同的字符");
         // 逐位 +1 / -1（含 9→0、z→a 回绕），如 12345678、abcdefgh、87654321
         boolean up = true, down = true;
         for (int i = 1; i < n.length(); i++) {
@@ -1562,14 +1562,14 @@ public class AdminBridge {
             if (b != ua) up = false;
             if (b != da) down = false;
         }
-        if (up || down) return "不能用连续递增或递减的字符";
+        if (up || down) return I18n.t("不能用连续递增或递减的字符");
         // 1-2 位循环重复，如 12121212、abababab
         for (int period = 1; period <= 2; period++) {
             boolean rep = true;
             for (int i = period; i < n.length(); i++) {
                 if (n.charAt(i) != n.charAt(i - period)) { rep = false; break; }
             }
-            if (rep) return "不能用简单重复的组合";
+            if (rep) return I18n.t("不能用简单重复的组合");
         }
         // 同一个字符占绝大多数（8 位里 6 位相同）
         int[] cnt = new int[128];
@@ -1578,13 +1578,13 @@ public class AdminBridge {
             char ch = n.charAt(i);
             if (ch < 128 && ++cnt[ch] > max) max = cnt[ch];
         }
-        if (max >= n.length() - 1) return "同一个字符出现太多次";
+        if (max >= n.length() - 1) return I18n.t("同一个字符出现太多次");
         // 5.5.176：常见口令/本项目相关词做子串拦截。以前只挡“结构弱”，
         // 像 admin123、ik2024、password1、5201314xx 这种结构上分散、实际一猜就中的反而放过。
         String low = n.toLowerCase(java.util.Locale.US);
         String[] common = {"admin", "root", "password", "passwd", "qwerty", "iloveyou",
                 "letmein", "abc123", "123456", "654321", "5201314", "1314520", "ik2024", "ik2025", "iktools"};
-        for (String cw : common) if (low.contains(cw)) return "新密码里含常见口令片段（" + cw + "）";
+        for (String cw : common) if (low.contains(cw)) return I18n.t("新密码里含常见口令片段（") + cw + "）";
         return null;
     }
 
@@ -1624,7 +1624,7 @@ public class AdminBridge {
             if (o.optString("body", "").length() > 8192) return false;
             if (o.optString("content", "").length() > 8192) return false;
             NoticeCenter.save(ctx, json);
-            audit("保存公告草稿");
+            audit(I18n.t("保存公告草稿"));
             return true;
         } catch (Throwable t) {
             return false;

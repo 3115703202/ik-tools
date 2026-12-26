@@ -41,8 +41,8 @@ public final class PanelLoader {
      * native 那层校验就被绕过了；这里用 java.security.MessageDigest 再算一次，对不上就不给加载。
      * 这两个值本身不是秘密（摘要不泄露内容），公开也不影响安全。
      */
-    private static final String H0 = "75316bb6b17ec54fdfa99a2ea36e506fce2b604aa6d2fdd395aab37273e7adb7";
-    private static final String H1 = "5cfec18ed64c8a7cc101899836ceefff16509515ff31de47e881d2e3edbe444f";
+    private static final String H0 = "191f216c13c372bc30388a47490b067941b2ee90832d2aae1cc1cb66a6cc41df";
+    private static final String H1 = "aad5ffdb054ea654283e21ce536fb2edcfb5a9812f15820705de687fd1ccd0a2";
 
     /** 两段明文各自缓存 60 秒。 */
     private static final long CACHE_MS = 60_000L;
@@ -284,9 +284,9 @@ public final class PanelLoader {
             cache[idx] = null;
         }
         lastError = "";
-        if (ctx == null) { lastError = "E01 上下文为空"; return null; }
-        if (!nativeReady) { lastError = "E02 资源模块未加载（请重装完整包，不要只覆盖 dex）"; return null; }
-        if (idx != 0 && idx != 1) { lastError = "E03 段号错误"; return null; }
+        if (ctx == null) { lastError = I18n.t("E01 上下文为空"); return null; }
+        if (!nativeReady) { lastError = I18n.t("E02 资源模块未加载（请重装完整包，不要只覆盖 dex）"); return null; }
+        if (idx != 0 && idx != 1) { lastError = I18n.t("E03 段号错误"); return null; }
         if (token == null || token.isEmpty()) newSession();
 
         // 5.5.185（清单 0226）：探针每个进程只跑一次、结果缓存 30 秒。
@@ -316,35 +316,35 @@ public final class PanelLoader {
         int probe = probeN < 0 ? (probeJ < 0 ? -1 : probeJ)
                 : (probeJ < 0 ? probeN : (probeN | probeJ));
         if (probeN >= 0 && probeJ >= 0 && probeN != probeJ) {
-            DiagLog.mark("本地工具", "probe-mismatch", "n=" + probeN + " j=" + probeJ);
+            DiagLog.mark(I18n.t("本地工具"), "probe-mismatch", "n=" + probeN + " j=" + probeJ);
         }
         lastProbe = probe;
         if (probe >= 0 && (probe & 0x0F) != 0) {
-            lastError = "E04 检测到调试或注入环境（frida / gadget / 调试器），本地工具已锁定";
-            DiagLog.mark("本地工具", "guard-block", "probe=" + probe);
+            lastError = I18n.t("E04 检测到调试或注入环境（frida / gadget / 调试器），本地工具已锁定");
+            DiagLog.mark(I18n.t("本地工具"), "guard-block", "probe=" + probe);
             return null;
         }
         if (probe > 0) {
-            DiagLog.mark("本地工具", "guard-warn", "probe=" + probe);
+            DiagLog.mark(I18n.t("本地工具"), "guard-warn", "probe=" + probe);
         }
 
         byte[] sigSha1;
         try {
             sigSha1 = signSha1(ctx);
         } catch (Throwable t) {
-            lastError = "E05 读取签名失败";
+            lastError = I18n.t("E05 读取签名失败");
             return null;
         }
         // 5.5.184（0213）：native 只按前 20 字节取签名。以前这里只比 hex 串是否相等，
         // 万一哪天 signSha1 返回空数组或错长度（改包者把签名接口打成桩），
         // 在别处凑出一条同长串就能糊过去。先把长度钉死。
         if (sigSha1 == null || sigSha1.length != 20) {
-            lastError = "E06 签名长度异常";
-            DiagLog.mark("本地工具", "sig-len", sigSha1 == null ? "null" : String.valueOf(sigSha1.length));
+            lastError = I18n.t("E06 签名长度异常");
+            DiagLog.mark(I18n.t("本地工具"), "sig-len", sigSha1 == null ? "null" : String.valueOf(sigSha1.length));
             return null;
         }
         if (!SIG_SHA1.equals(hex(sigSha1))) {
-            lastError = "E07 签名校验不通过";
+            lastError = I18n.t("E07 签名校验不通过");
             return null;
         }
 
@@ -352,11 +352,11 @@ public final class PanelLoader {
         try {
             blob = readAsset(ctx, ASSET);
         } catch (Throwable t) {
-            lastError = "E08 资源缺失";
+            lastError = I18n.t("E08 资源缺失");
             return null;
         }
         if (blob == null || blob.length < 16) {
-            lastError = "E09 资源格式损坏";
+            lastError = I18n.t("E09 资源格式损坏");
             return null;
         }
         // 5.5.183（0156）：IKP4 头出现几次就是几段。设计固定 2 段（登录页 + 数据页），
@@ -367,8 +367,8 @@ public final class PanelLoader {
                 if (blob[i] == 'I' && blob[i + 1] == 'K' && blob[i + 2] == 'P' && blob[i + 3] == '4') segs++;
             }
             if (segs > 2) {
-                lastError = "E10 密文段数异常（" + segs + " 段，应为 2）";
-                DiagLog.mark("本地工具", "stage-segs", String.valueOf(segs));
+                lastError = I18n.t("E10 密文段数异常（") + segs + I18n.t(" 段，应为 2）");
+                DiagLog.mark(I18n.t("本地工具"), "stage-segs", String.valueOf(segs));
                 return null;
             }
         }
@@ -380,20 +380,20 @@ public final class PanelLoader {
         try {
             body = nativeStage(idx, blob, sigSha1, aadBytes);
         } catch (Throwable t) {
-            lastError = "E11 解密异常";
-            DiagLog.mark("本地工具", "stage-fail", String.valueOf(t.getClass().getSimpleName()));
+            lastError = I18n.t("E11 解密异常");
+            DiagLog.mark(I18n.t("本地工具"), "stage-fail", String.valueOf(t.getClass().getSimpleName()));
             return null;
         }
         if (body == null) {
             int err = 1;
             try { err = nativeErr(); } catch (Throwable ignored) {}
             switch (err) {
-                case 3: lastError = "E12 解密失败（密钥或宿主不匹配）"; break;
-                case 4: lastError = "E13 页面完整性校验失败（源码被改动或加载被劫持）"; break;
-                case 5: lastError = "E14 资源解压失败"; break;
-                default: lastError = "E15 资源格式损坏"; break;
+                case 3: lastError = I18n.t("E12 解密失败（密钥或宿主不匹配）"); break;
+                case 4: lastError = I18n.t("E13 页面完整性校验失败（源码被改动或加载被劫持）"); break;
+                case 5: lastError = I18n.t("E14 资源解压失败"); break;
+                default: lastError = I18n.t("E15 资源格式损坏"); break;
             }
-            DiagLog.mark("本地工具", "stage-fail", "idx=" + idx + " err=" + err);
+            DiagLog.mark(I18n.t("本地工具"), "stage-fail", "idx=" + idx + " err=" + err);
             return null;
         }
 
@@ -402,20 +402,20 @@ public final class PanelLoader {
         try {
             got = hex(MessageDigest.getInstance("SHA-256").digest(body));
         } catch (Throwable t) {
-            lastError = "E16 完整性校验无法执行";
+            lastError = I18n.t("E16 完整性校验无法执行");
             java.util.Arrays.fill(body, (byte) 0);
             return null;
         }
         if (!want.equalsIgnoreCase(got)) {
-            lastError = "E17 页面完整性校验失败（二次校验）";
-            DiagLog.mark("本地工具", "stage-hash", "idx=" + idx + " got=" + got.substring(0, 12));
+            lastError = I18n.t("E17 页面完整性校验失败（二次校验）");
+            DiagLog.mark(I18n.t("本地工具"), "stage-hash", "idx=" + idx + " got=" + got.substring(0, 12));
             java.util.Arrays.fill(body, (byte) 0);
             return null;
         }
 
         String text;
         try {
-            text = inject(new String(body, StandardCharsets.UTF_8), idx);
+            text = inject(ctx, new String(body, StandardCharsets.UTF_8), idx);
         } finally {
             java.util.Arrays.fill(body, (byte) 0);
         }
@@ -428,9 +428,9 @@ public final class PanelLoader {
     }
 
     /** 把 CSP 与桥包装插到 <head> 后面；数据页额外打一个"已解锁"标记。 */
-    private static String inject(String html, int idx) {
+    private static String inject(Context ctx, String html, int idx) {
         if (html == null) return null;
-        String head = CSP + guardJs(token, idx == 1);
+        String head = CSP + guardJs(ctx, token, idx == 1);
         int i = html.indexOf("<head>");
         if (i < 0) i = html.indexOf("<HEAD>");
         if (i < 0) return head + html;
@@ -445,7 +445,7 @@ public final class PanelLoader {
      * 2) 把真正的 Java 桥关进闭包，页面只看到 Proxy，每次调用必须带本次会话 token。
      * 3) 禁右键 / 拖拽 / 长按选中（输入框除外）、拦 copy、window.open 置空。
      */
-    private static String guardJs(String tk, boolean enter) {
+    private static String guardJs(Context ctx, String tk, boolean enter) {
         return "<script>(function(){try{"
                 + "if(window.trustedTypes&&trustedTypes.createPolicy){"
                 + "trustedTypes.createPolicy('default',{createHTML:function(s){return s},"
@@ -453,6 +453,9 @@ public final class PanelLoader {
                 + "createURL:function(s){return s}});}}catch(e){}"
                 + "var T=\"" + tk + "\";"
                 + (enter ? "window.__IK_ENTER__=1;" : "")
+                /* 5.6.4：页面自己做双语。语言在打开面板这一刻定下来，切成英文后页面内所有
+                 * 静态文案、JS 拼接文案、placeholder 与 confirm/alert 都走 __XL 字典替换。 */
+                + "window.__IK_EN=" + (I18n.isEn(ctx) ? "1" : "0") + ";"
                 + "var RAW=window.AdminBridge;"
                 + "var OK={lockState:1,auth:1,data:1,changePwd:1,copy:1,saveNotice:1,auditLog:1,wipeClip:1,stage2:1,lockNow:1,sessionLeft:1,copyAudit:1};"
                 + "if(RAW){var AP=new Proxy({},{get:function(_,k){"
