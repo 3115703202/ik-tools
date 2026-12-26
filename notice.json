@@ -1,11 +1,11 @@
 {
- "id": "2026-12-26-5.5.211",
- "title": "5.5.211 虚拟机第二批：原生库换加载方式",
- "version": "5.5.211",
- "versionCode": 552,
+ "id": "2026-12-26-5.5.212",
+ "title": "5.5.212 虚拟机第三批：外部跳转修根",
+ "version": "5.5.212",
+ "versionCode": 553,
  "time": "2026-12-26",
  "date": "2026-12-26",
- "url": "https://aka.doubaocdn.com/s/7rs0lM6Doo",
- "body": "虚拟机第二批 #27–#54：原生库加载方式重做（findLibrary 按需找、只预装 12 个基础库且带 1.5s/8s 预算、解包校验 ELF 架构与 chmod 755）；应用内 startActivityForResult 结果能回传、直接返回补「已取消」；ApplicationInfo 的安装时间/更新者/签名摘要/代码路径与 getDataDir 补齐，openOrCreateDatabase 先建父目录；onTrimMemory 转发给沙箱 Application；字体/深色/语言变化重建沙箱资源；启动四阶段计时与入口阶段提示；列表加入置顶、置顶·最近·名字排序、最近使用横条、状态色点、长按菜单、多选批量删、骨架屏、三步空态、六条 FAQ、名称中间省略、按压反馈。未做并写明理由：假 UID、伪造 ADB/调试状态、内核级隔离。",
- "content": "虚拟机第二批 #27–#54：原生库加载方式重做（findLibrary 按需找、只预装 12 个基础库且带 1.5s/8s 预算、解包校验 ELF 架构与 chmod 755）；应用内 startActivityForResult 结果能回传、直接返回补「已取消」；ApplicationInfo 的安装时间/更新者/签名摘要/代码路径与 getDataDir 补齐，openOrCreateDatabase 先建父目录；onTrimMemory 转发给沙箱 Application；字体/深色/语言变化重建沙箱资源；启动四阶段计时与入口阶段提示；列表加入置顶、置顶·最近·名字排序、最近使用横条、状态色点、长按菜单、多选批量删、骨架屏、三步空态、六条 FAQ、名称中间省略、按压反馈。未做并写明理由：假 UID、伪造 ADB/调试状态、内核级隔离。"
+ "url": "https://aka.doubaocdn.com/s/rbyg8ke1fJ",
+ "body": "虚拟机第三批：沙箱里点链接/分享/拨号改用宿主身份 + FLAG_ACTIVITY_NEW_TASK 启动，失败给 E-VM-014 与系统原文并写诊断；带请求码的外部选择器结果能回传；列表改按页渲染（每页 30，加载更多）；新增紧凑模式并存本地；诊断拆成【基本信息】/【运行情况】/【原始诊断】三段，每个 E-VM-0xx 附处理建议，可只复制错误；卡片加 contentDescription；状态文案统一。未做并写明理由：RecyclerView 适配器、独立进程/多开、WebView UA/DPI 覆盖。",
+ "content": "虚拟机第三批：沙箱里点链接/分享/拨号改用宿主身份 + FLAG_ACTIVITY_NEW_TASK 启动，失败给 E-VM-014 与系统原文并写诊断；带请求码的外部选择器结果能回传；列表改按页渲染（每页 30，加载更多）；新增紧凑模式并存本地；诊断拆成【基本信息】/【运行情况】/【原始诊断】三段，每个 E-VM-0xx 附处理建议，可只复制错误；卡片加 contentDescription；状态文案统一。未做并写明理由：RecyclerView 适配器、独立进程/多开、WebView UA/DPI 覆盖。"
 }
