@@ -1,11 +1,11 @@
 {
- "id": "2026-12-26-5.5.208",
- "title": "5.5.208 虚拟机第一批：25 条落地",
- "version": "5.5.208",
- "versionCode": 549,
+ "id": "2026-12-26-5.5.209",
+ "title": "5.5.209 图标隐身：隐藏记录 + 重装不丢清单",
+ "version": "5.5.209",
+ "versionCode": 550,
  "time": "2026-12-26",
  "date": "2026-12-26",
- "url": "https://aka.doubaocdn.com/s/3eNJEezYDo",
- "body": "虚拟机第一批 25 条落地：环境按包名索引（两个沙箱应用不再串台）、启动前安装 ContentProvider（带 SDK 的应用不再必崩）、环境 LRU 与 ClassLoader 释放、ABI 预检、meta 原子写、APK 完整性校验、一键诊断可复制、兼容评分、回收站、E-VM-001…013 错误码。",
- "content": "虚拟机第一批 25 条落地：环境按包名索引（两个沙箱应用不再串台）、启动前安装 ContentProvider（带 SDK 的应用不再必崩）、环境 LRU 与 ClassLoader 释放、ABI 预检、meta 原子写、APK 完整性校验、一键诊断可复制、兼容评分、回收站、E-VM-001…013 错误码。"
+ "url": "https://aka.doubaocdn.com/s/t6B3V0VtqZ",
+ "body": "图标隐身加「隐藏记录」：隐藏/恢复/打开/被拒/清除/重装找回六类动作全留痕，最近 6 条直显，全部列表可复制可清空。同时修掉重装丢清单：pm hide 状态记在目标应用身上，卸载 IK 不会解开，旧版只把清单放私有 prefs，重装后应用还在隐藏而 IK 空白、恢复入口丢失；现在进页面用 pm list + dumpsys hidden=true 对账自动找回，并写 Download/IK工具箱/图标隐身备份.json 跨卸载保留。",
+ "content": "图标隐身加「隐藏记录」：隐藏/恢复/打开/被拒/清除/重装找回六类动作全留痕，最近 6 条直显，全部列表可复制可清空。同时修掉重装丢清单：pm hide 状态记在目标应用身上，卸载 IK 不会解开，旧版只把清单放私有 prefs，重装后应用还在隐藏而 IK 空白、恢复入口丢失；现在进页面用 pm list + dumpsys hidden=true 对账自动找回，并写 Download/IK工具箱/图标隐身备份.json 跨卸载保留。"
 }
