@@ -33,7 +33,7 @@ public class CrashLogActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(24));
         sv.addView(root);
 
-        root.addView(Tools.pageTitle(this, "崩溃记录"));
+        root.addView(Tools.pageTitle(this, I18n.t("崩溃记录")));
 
         stateTv = new TextView(this);
         stateTv.setTextSize(12);
@@ -43,9 +43,9 @@ public class CrashLogActivity extends BaseActivity {
 
         LinearLayout btnRow = new LinearLayout(this);
         btnRow.setGravity(Gravity.CENTER_VERTICAL);
-        btnRow.addView(btn("复制", 0x3310B981, v -> copy()));
-        btnRow.addView(btn("分享", 0x3310B981, v -> share()));
-        btnRow.addView(btn("清空", 0x33EF4444, v -> clearAll()));
+        btnRow.addView(btn(I18n.t("复制"), 0x3310B981, v -> copy()));
+        btnRow.addView(btn(I18n.t("分享"), 0x3310B981, v -> share()));
+        btnRow.addView(btn(I18n.t("清空"), 0x33EF4444, v -> clearAll()));
         root.addView(btnRow);
 
         // 5.5.111：留一个自助出口。英文界面真崩在渲染线程时（Java 抓不到），
@@ -53,8 +53,8 @@ public class CrashLogActivity extends BaseActivity {
         LinearLayout btnRow2 = new LinearLayout(this);
         btnRow2.setGravity(Gravity.CENTER_VERTICAL);
         btnRow2.setPadding(0, dp(8), 0, 0);
-        btnRow2.addView(btn("切回中文并重启", 0x33F59E0B, v -> forceZh()));
-        enBtn = btn("复制英文留档", 0x3310B981, v -> copyEn());
+        btnRow2.addView(btn(I18n.t("切回中文并重启"), 0x33F59E0B, v -> forceZh()));
+        enBtn = btn(I18n.t("复制英文留档"), 0x3310B981, v -> copyEn());
         enBtn.setVisibility(android.view.View.GONE);
         btnRow2.addView(enBtn);
         root.addView(btnRow2);
@@ -85,13 +85,13 @@ public class CrashLogActivity extends BaseActivity {
         } else {
             String first = text.contains("\n") ? text.substring(0, text.indexOf('\n')) : text;
             stateTv.setText("最近一次崩溃：" + first.replace("time: ", "")
-                    + "\n目录文件数 " + n + "（只留最近 3 份，不上传）");
+                    + I18n.t("\n目录文件数 ") + n + I18n.t("（只留最近 3 份，不上传）"));
             body.setText(text);
         }
         String en = readCrash("last_en.txt");
         if (enBtn != null) enBtn.setVisibility(en.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         if (!en.isEmpty()) {
-            stateTv.setText(stateTv.getText() + "\n另有英文界面崩溃留档 last_en.txt（安全模式自动回落前存下的那份）");
+            stateTv.setText(stateTv.getText() + I18n.t("\n另有英文界面崩溃留档 last_en.txt（安全模式自动回落前存下的那份）"));
         }
     }
 
@@ -155,9 +155,9 @@ public class CrashLogActivity extends BaseActivity {
         try {
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("text/plain");
-            i.putExtra(Intent.EXTRA_SUBJECT, "IK 工具箱 崩溃记录");
+            i.putExtra(Intent.EXTRA_SUBJECT, I18n.t("IK 工具箱 崩溃记录"));
             i.putExtra(Intent.EXTRA_TEXT, text);
-            startActivity(Intent.createChooser(i, "分享崩溃记录"));
+            startActivity(Intent.createChooser(i, I18n.t("分享崩溃记录")));
         } catch (Throwable t) {
             toast("没有可用的分享目标");
         }
@@ -165,13 +165,13 @@ public class CrashLogActivity extends BaseActivity {
 
     private void clearAll() {
         new android.app.AlertDialog.Builder(this)
-                .setMessage("会删掉本机所有崩溃记录，删了不能恢复。继续？")
-                .setPositiveButton("清空", (d, w) -> {
+                .setMessage(I18n.t("会删掉本机所有崩溃记录，删了不能恢复。继续？"))
+                .setPositiveButton(I18n.t("清空"), (d, w) -> {
                     CrashLogger.clear(this);
                     refresh();
                     toast("已清空");
                 })
-                .setNegativeButton("取消", null).show();
+                .setNegativeButton(I18n.t("取消"), null).show();
     }
 
     private TextView btn(String label, int bg, View.OnClickListener l) {

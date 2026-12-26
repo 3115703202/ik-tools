@@ -54,7 +54,7 @@ public class DownloadCenter {
         public long done, total;
         public int pct;
         public double speed;
-        public String status = "排队中";
+        public String status = I18n.t("排队中");
         public boolean paused, canceled, finished;
         public String error;
         public String md5;
@@ -68,9 +68,9 @@ public class DownloadCenter {
         }
 
         public String display() {
-            if (finished) return name + " · 已完成" + (md5 != null ? " · MD5 " + md5 : "");
-            if (error != null) return name + " · 失败：" + error;
-            if (paused) return name + " · 已暂停 " + pct + "%";
+            if (finished) return name + I18n.t(" · 已完成") + (md5 != null ? " · MD5 " + md5 : "");
+            if (error != null) return name + I18n.t(" · 失败：") + error;
+            if (paused) return name + I18n.t(" · 已暂停 ") + pct + "%";
             String size = total > 0
                     ? String.format(Locale.US, "%.1f/%.1f MB", done / 1e6, total / 1e6)
                     : String.format(Locale.US, "%.1f MB", done / 1e6);
@@ -133,7 +133,7 @@ public class DownloadCenter {
     public static void cancel(Task t) {
         t.canceled = true;
         t.paused = false;
-        t.status = "已取消";
+        t.status = I18n.t("已取消");
         notifyChanged(t);
     }
 
@@ -160,12 +160,12 @@ public class DownloadCenter {
         if (t.finished || t.canceled) return;
         if (t.paused) return;
         Context ctx = c.getApplicationContext();
-        t.status = "连接中";
+        t.status = I18n.t("连接中");
         t.error = null;
         notifyChanged(t);
         t.startAt = System.currentTimeMillis();
         if (wifiOnly(ctx) && !isWifi(ctx)) {
-            fail(ctx, t, "已开启仅 Wi-Fi 下载");
+            fail(ctx, t, I18n.t("已开启仅 Wi-Fi 下载"));
             return;
         }
         File dir = t.dest.getParentFile();
@@ -178,19 +178,19 @@ public class DownloadCenter {
                 try {
                     download(ctx, t, u, part);
                     if (t.canceled) return;
-                    if (part.length() < 1024) throw new Exception("文件内容为空");
-                    if (!looksValid(part, t.dest.getName())) throw new Exception("文件校验失败");
+                    if (part.length() < 1024) throw new Exception(I18n.t("文件内容为空"));
+                    if (!looksValid(part, t.dest.getName())) throw new Exception(I18n.t("文件校验失败"));
                     if (t.dest.exists()) t.dest.delete();
-                    if (!part.renameTo(t.dest)) throw new Exception("文件写入失败");
+                    if (!part.renameTo(t.dest)) throw new Exception(I18n.t("文件写入失败"));
                     finish(ctx, t);
                     return;
                 } catch (PauseRequest e) {
-                    t.status = "已暂停";
+                    t.status = I18n.t("已暂停");
                     notifyChanged(t);
                     return;
                 } catch (Throwable e) {
                     t.error = brief(e);
-                    t.status = "换源重试";
+                    t.status = I18n.t("换源重试");
                     notifyChanged(t);
                 }
             }
@@ -209,12 +209,12 @@ public class DownloadCenter {
         if (code != 200 && code != 206) throw new Exception("HTTP " + code);
         if (code == 200 && have > 0) {
             have = 0;
-            if (part.exists() && !part.delete()) throw new Exception("无法清理旧分片");
+            if (part.exists() && !part.delete()) throw new Exception(I18n.t("无法清理旧分片"));
         }
         long len = conn.getContentLengthLong();
         t.total = len > 0 ? len + have : 0;
         t.done = have;
-        t.status = "下载中";
+        t.status = I18n.t("下载中");
         long lastPost = 0, lastGot = have, lastTime = System.currentTimeMillis();
         try (InputStream in = conn.getInputStream();
              RandomAccessFile raf = new RandomAccessFile(part, "rw")) {
@@ -246,7 +246,7 @@ public class DownloadCenter {
         } finally {
             conn.disconnect();
         }
-        if (t.total > 0 && part.length() < t.total * 0.99) throw new Exception("传输中断");
+        if (t.total > 0 && part.length() < t.total * 0.99) throw new Exception(I18n.t("传输中断"));
     }
 
     static class PauseRequest extends Exception {}
@@ -255,7 +255,7 @@ public class DownloadCenter {
         String m = e.getMessage();
         if (m == null) m = e.getClass().getSimpleName();
         if (m.contains("Unable to resolve host") || m.contains("UnknownHost")) return "无法解析下载域名";
-        if (e instanceof java.net.SocketTimeoutException) return "网络超时";
+        if (e instanceof java.net.SocketTimeoutException) return I18n.t("网络超时");
         if (m.contains("ENOSPC") || m.contains("No space")) return "存储空间不足";
         return m.length() > 60 ? m.substring(0, 60) : m;
     }
@@ -290,7 +290,7 @@ public class DownloadCenter {
             }
         }, "md5").start();
         t.pct = 100;
-        t.status = "已完成";
+        t.status = I18n.t("已完成");
         notifyChanged(t);
         // 5.5.151 下载即查：落地的是 APK 就当场按权限组合打分，可疑才提示（不拦、不删）
         try {
@@ -301,13 +301,13 @@ public class DownloadCenter {
                 new Thread(() -> {
                     try {
                         AppRiskScanner.Item it = AppRiskScanner.scanApk(app, apk);
-                        DiagLog.mark("下载即查", it.level(), apk.getName() + " score=" + it.score);
+                        DiagLog.mark(I18n.t("下载即查"), it.level(), apk.getName() + " score=" + it.score);
                         if (it.score >= AppRiskScanner.MID) {
                             AppRiskScanner.saveLast(app, AppRiskScanner.report(it));
                             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                                 try {
-                                    Toast.makeText(app, "这个 APK 权限组合有点可疑：" + it.score
-                                                    + " 分（" + it.level() + "风险），装之前先去安全中心看理由",
+                                    Toast.makeText(app, I18n.t("这个 APK 权限组合有点可疑：") + it.score
+                                                    + I18n.t(" 分（") + it.level() + I18n.t("风险），装之前先去安全中心看理由"),
                                             Toast.LENGTH_LONG).show();
                                 } catch (Throwable ignored) {
                                 }
@@ -339,11 +339,11 @@ public class DownloadCenter {
 
     private static void fail(Context c, Task t, String msg) {
         t.error = msg;
-        t.status = "失败";
+        t.status = I18n.t("失败");
         notifyChanged(t);
         cancelNotification(c);
         island(c, -1, null);
-        try { Toast.makeText(c, "下载失败：" + msg, Toast.LENGTH_LONG).show(); } catch (Throwable ignored) {}
+        try { Toast.makeText(c, I18n.t("下载失败：") + msg, Toast.LENGTH_LONG).show(); } catch (Throwable ignored) {}
     }
 
     // ===================== 通知 =====================
@@ -353,7 +353,7 @@ public class DownloadCenter {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel("ik_download", "下载", NotificationManager.IMPORTANCE_LOW);
+                NotificationChannel ch = new NotificationChannel("ik_download", I18n.t("下载"), NotificationManager.IMPORTANCE_LOW);
                 ch.setShowBadge(false);
                 nm.createNotificationChannel(ch);
             }
@@ -364,7 +364,7 @@ public class DownloadCenter {
             PendingIntent pi = PendingIntent.getActivity(c, 1, i,
                     Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
             b.setSmallIcon(R.drawable.ic_launcher)
-                    .setContentTitle("IK 下载中心")
+                    .setContentTitle(I18n.t("IK 下载中心"))
                     .setContentText(t.name)
                     .setProgress(100, 0, true)
                     .setContentIntent(pi)

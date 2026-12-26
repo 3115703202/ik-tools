@@ -58,7 +58,7 @@ public class PlayCommandsActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        P0.attach(this, "玩机指令");
+        P0.attach(this, I18n.t("玩机指令"));
         Tools.applyStatusBar(this);
         getWindow().setStatusBarColor(0xFF070A12);
         getWindow().setNavigationBarColor(0xFF070A12);
@@ -180,7 +180,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     // 动画的三档一起改，回读要按实际值判断
                     if (rid.equals("anim_fast") && r.ok) out.put("verified", true);
                 } catch (Throwable t) {
-                    out = error("执行失败：" + t.getMessage());
+                    out = error(I18n.t("执行失败：") + t.getMessage());
                 }
                 send(reqId, out.toString());
             });
@@ -401,7 +401,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     o.put("output", r.message);
                     logHistory("custom", cmd, r);
                 } catch (Throwable t) {
-                    o = error("执行失败：" + t.getMessage());
+                    o = error(I18n.t("执行失败：") + t.getMessage());
                 }
                 send(reqId, o.toString());
             });
@@ -422,7 +422,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     o.put("message", I18n.t("已保存到 ") + f.getAbsolutePath());
                     o.put("path", f.getAbsolutePath());
                 } catch (Throwable t) {
-                    o = error("保存失败：" + t.getMessage());
+                    o = error(I18n.t("保存失败：") + t.getMessage());
                 }
                 send(reqId, o.toString());
             });
@@ -460,7 +460,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     o.put("cfg", wrap.toString());
                     o.put("device", (Build.BRAND == null ? "" : Build.BRAND) + " " + (Build.MODEL == null ? "" : Build.MODEL));
                 } catch (Throwable t) {
-                    o = error("导出失败");
+                    o = error(I18n.t("导出失败"));
                 }
                 send(reqId, o.toString());
             });
@@ -496,7 +496,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     o.put("message", I18n.t("导入完成：成功 ") + ok + " 项" + (fail > 0 ? I18n.t("，失败 ") + fail + " 项" : "") + warn);
                     o.put("state", collectState());
                 } catch (Throwable t) {
-                    o = error("导入失败：" + t.getMessage());
+                    o = error(I18n.t("导入失败：") + t.getMessage());
                 }
                 send(reqId, o.toString());
             });
@@ -564,13 +564,13 @@ public class PlayCommandsActivity extends BaseActivity {
                     JSONObject st = collectState();
                     StringBuilder sb = new StringBuilder();
                     sb.append(I18n.t("IK 玩机室状态报告\n"));
-                    sb.append("设备：").append(st.optString("brand")).append(" ").append(st.optString("model"))
+                    sb.append(I18n.t("设备：")).append(st.optString("brand")).append(" ").append(st.optString("model"))
                             .append(" / API").append(st.optInt("sdk")).append("\n");
-                    sb.append("版本：").append(st.optString("version")).append(" / user ")
+                    sb.append(I18n.t("版本：")).append(st.optString("version")).append(" / user ")
                             .append(st.optString("user")).append("\n");
-                    sb.append(I18n.t("特权通道：")).append(PrivChannel.source(PlayCommandsActivity.this).length() > 0 ? PrivChannel.source(PlayCommandsActivity.this) : "未连接")
+                    sb.append(I18n.t("特权通道：")).append(PrivChannel.source(PlayCommandsActivity.this).length() > 0 ? PrivChannel.source(PlayCommandsActivity.this) : I18n.t("未连接"))
                             .append(st.optBoolean("authorized") ? I18n.t(" / 已授权") : I18n.t(" / 未授权"))
-                            .append("，root：").append(st.optBoolean("root") ? "有" : "无").append("\n");
+                            .append("，root：").append(st.optBoolean("root") ? I18n.t("有") : I18n.t("无")).append("\n");
                     JSONObject v = st.optJSONObject("values");
                     if (v != null) {
                         sb.append(I18n.t("\n当前值 / 默认值\n"));
@@ -598,7 +598,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     o.put("ok", true);
                     o.put("text", sb.toString());
                 } catch (Throwable t) {
-                    o = error("生成失败：" + t.getMessage());
+                    o = error(I18n.t("生成失败：") + t.getMessage());
                 }
                 send(reqId, o.toString());
             });
@@ -612,7 +612,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     android.content.ClipboardManager cm = (android.content.ClipboardManager)
                             PlayCommandsActivity.this.getSystemService(CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("ik-cmd", txt));
-                    android.widget.Toast.makeText(PlayCommandsActivity.this, "已复制：" + txt, android.widget.Toast.LENGTH_SHORT).show();
+                    android.widget.Toast.makeText(PlayCommandsActivity.this, I18n.t("已复制：") + txt, android.widget.Toast.LENGTH_SHORT).show();
                 } catch (Throwable ignored) {}
             });
             JSONObject o = new JSONObject();
@@ -739,7 +739,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     it.setType("audio/*");
                     startActivityForResult(it, REQ_AUDIO);
                 } catch (Throwable t) {
-                    send(reqId, error("打不开音频选择器：" + t.getMessage()).toString());
+                    send(reqId, error(I18n.t("打不开音频选择器：") + t.getMessage()).toString());
                 }
             });
         }
@@ -1104,7 +1104,7 @@ public class PlayCommandsActivity extends BaseActivity {
     }
 
     private void logHistory(String id, String value, Result r) {
-        P0.action("玩机指令", r != null && r.ok ? I18n.t("执行成功") : I18n.t("执行失败"),
+        P0.action(I18n.t("玩机指令"), r != null && r.ok ? I18n.t("执行成功") : I18n.t("执行失败"),
                 id + "=" + value + " · " + (r == null ? "" : r.message));
         try {
             File dir = getExternalFilesDir("logs");
@@ -1917,7 +1917,7 @@ public class PlayCommandsActivity extends BaseActivity {
                 }
             }
         } catch (Throwable t) {
-            return new Result(false, "执行异常：" + t.getMessage());
+            return new Result(false, I18n.t("执行异常：") + t.getMessage());
         }
     }
 
@@ -2059,9 +2059,9 @@ public class PlayCommandsActivity extends BaseActivity {
     private Result putSetting(String ns, String key, String value) {
         if (targetUser != null) {
             return shellSimple(new String[]{"settings", "put", "--user", targetUser, ns, key, value},
-                    "已保存：" + key + " = " + value + I18n.t("（用户 ") + targetUser + "）");
+                    I18n.t("已保存：") + key + " = " + value + I18n.t("（用户 ") + targetUser + "）");
         }
-        return shellSimple(new String[]{"settings", "put", ns, key, value}, "已保存：" + key + " = " + value);
+        return shellSimple(new String[]{"settings", "put", ns, key, value}, I18n.t("已保存：") + key + " = " + value);
     }
 
     /** 统一执行：Shizuku 优先；掉线/拒绝且本机有 root 时回退 su，失败再试一次 Shizuku。 */
@@ -2283,10 +2283,10 @@ public class PlayCommandsActivity extends BaseActivity {
             try {
                 File f = AudioReplacer.replaceLatest(this, uri);
                 o.put("ok", true);
-                o.put("message", "已替换最近录音：" + f.getName() + "（原文件已备份 .bak）");
+                o.put("message", I18n.t("已替换最近录音：") + f.getName() + I18n.t("（原文件已备份 .bak）"));
                 o.put("state", collectState());
             } catch (Throwable t) {
-                o = error("替换失败：" + t.getMessage());
+                o = error(I18n.t("替换失败：") + t.getMessage());
                 try { o.put("state", collectState()); } catch (Throwable ignored) {}
             }
             send(reqId == null ? "" : reqId, o.toString());

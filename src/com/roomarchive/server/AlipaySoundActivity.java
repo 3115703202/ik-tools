@@ -316,7 +316,7 @@ public class AlipaySoundActivity extends BaseActivity {
         for (int i = 0; i < TEMPLATES.length; i++) {
             final int idx = i;
             TextView t = new TextView(this);
-            t.setText((sp.getInt("tpl", 0) == i ? "● " : "○ ") + TEMPLATES[i]);
+            t.setText((sp.getInt("tpl", 0) == i ? "● " : "○ ") + I18n.t(TEMPLATES[i]));
             t.setTextSize(13);
             t.setTextColor(Tools.textColor(this));
             t.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -381,7 +381,7 @@ public class AlipaySoundActivity extends BaseActivity {
         for (int i = 0; i < TEMPLATES.length; i++) {
             final int idx = i;
             TextView t = new TextView(this);
-            t.setText((sp.getInt("tpl", 0) == i ? "● " : "○ ") + TEMPLATES[i]);
+            t.setText((sp.getInt("tpl", 0) == i ? "● " : "○ ") + I18n.t(TEMPLATES[i]));
             t.setTextSize(13);
             t.setTextColor(Tools.textColor(this));
             t.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -557,7 +557,7 @@ public class AlipaySoundActivity extends BaseActivity {
         lastAmtKey = amt;
         lastAmtAt = nowMs;
         String spoken = sp.getString("lang", "zh").equals("en") ? amt : chinese(amt);
-        String tpl = sp.getString("custom_tpl", TEMPLATES[sp.getInt("tpl", 0) % TEMPLATES.length]);
+        String tpl = sp.getString("custom_tpl", I18n.t(TEMPLATES[sp.getInt("tpl", 0) % TEMPLATES.length]));
         String text = tpl.replace("%s", spoken);
         String displayText = tpl.replace("%s", amt);
 
@@ -685,7 +685,7 @@ public class AlipaySoundActivity extends BaseActivity {
     private void copyText() {
         String amt = normalize(displayAmount.getText().toString());
         if (amt == null) { toast(I18n.t(getApplicationContext(), "先输入金额")); return; }
-        String tpl = sp.getString("custom_tpl", TEMPLATES[sp.getInt("tpl", 0) % TEMPLATES.length]);
+        String tpl = sp.getString("custom_tpl", I18n.t(TEMPLATES[sp.getInt("tpl", 0) % TEMPLATES.length]));
         String text = tpl.replace("%s", amt);
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -698,10 +698,10 @@ public class AlipaySoundActivity extends BaseActivity {
         if (!ttsReady) { toast(I18n.t(getApplicationContext(), "语音引擎未就绪")); return; }
         String amt = normalize(displayAmount.getText().toString());
         if (amt == null) { toast(I18n.t(getApplicationContext(), "先输入金额")); return; }
-        String tpl = sp.getString("custom_tpl", TEMPLATES[sp.getInt("tpl", 0) % TEMPLATES.length]);
+        String tpl = sp.getString("custom_tpl", I18n.t(TEMPLATES[sp.getInt("tpl", 0) % TEMPLATES.length]));
         String text = tpl.replace("%s", sp.getString("lang", "zh").equals("en") ? amt : chinese(amt));
         try {
-            File dir = new File(FileStore.outDir(this), "到账音频");
+            File dir = new File(FileStore.outDir(this), I18n.t("到账音频"));
             dir.mkdirs();
             File f = new File(dir, "pay_" + System.currentTimeMillis() + ".wav");
             tts.synthesizeToFile(text, null, f, "exp" + System.currentTimeMillis());

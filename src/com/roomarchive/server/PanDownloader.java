@@ -144,7 +144,7 @@ public class PanDownloader {
     public static Handle start(final Context ctx, DownloadSource src, String platform,
                                final Listener l) {
         if (src == null || src.url == null || src.url.trim().isEmpty()) {
-            if (l != null) UI.post(() -> l.onError("下载地址为空"));
+            if (l != null) UI.post(() -> l.onError(I18n.t("下载地址为空")));
             return null;
         }
         String name = src.fileName;
@@ -181,7 +181,7 @@ public class PanDownloader {
                 DownloadTaskStore.get(c).pause(taskId);
                 DownloadService.syncPan(c, null, -1, 0);
             }
-            UI.post(() -> l.onState("已暂停"));
+            UI.post(() -> l.onState(I18n.t("已暂停")));
         }
     }
 
@@ -265,7 +265,7 @@ public class PanDownloader {
         String size = firstTask.total > 0
                 ? String.format(Locale.US, "%.1f/%.1f MB", firstTask.downloaded / 1e6, firstTask.total / 1e6)
                 : String.format(Locale.US, "%.1f MB", firstTask.downloaded / 1e6);
-        String conn = firstTask.connections > 1 ? " · " + firstTask.connections + " 线程" : "";
+        String conn = firstTask.connections > 1 ? " · " + firstTask.connections + I18n.t(" 线程") : "";
         return firstTask.fileName + " · " + pct + "% · " + size + conn;
     }
 
@@ -288,7 +288,7 @@ public class PanDownloader {
             if (running >= cap) {
                 WAIT.put(id, l);
                 final int total = WAIT.size();
-                UI.post(() -> { if (l != null) l.onState("排队中（前面还有 " + (total - 1) + " 个）"); });
+                UI.post(() -> { if (l != null) l.onState(I18n.t("排队中（前面还有 ") + (total - 1) + I18n.t(" 个）")); });
                 DownloadService.syncPan(app, null, -1, 0);
                 return;
             }
@@ -380,27 +380,27 @@ public class PanDownloader {
                     return;
                 } catch (PauseSignal ps) {
                     store.pause(id);
-                    final String state = "已暂停";
+                    final String state = I18n.t("已暂停");
                     UI.post(() -> { if (l != null) l.onState(state); });
                     return;
                 } catch (MeteredSignal ms) {
                     store.pause(id);
-                    final String state = "已切到移动数据，自动暂停了；连回 Wi-Fi 或点继续可以接着下";
+                    final String state = I18n.t("已切到移动数据，自动暂停了；连回 Wi-Fi 或点继续可以接着下");
                     UI.post(() -> { if (l != null) l.onState(state); });
                     DownloadNotifier.meteredPaused(ctx, t.fileName);
                     return;
                 } catch (RefreshSignal rs) {
-                    if (++refreshes > 4) throw new Exception("直链失效，自动重取 4 次仍失败，请回原页面再点一次下载");
+                    if (++refreshes > 4) throw new Exception(I18n.t("直链失效，自动重取 4 次仍失败，请回原页面再点一次下载"));
                     DownloadSource fresh = refresh(src, t.fileName);
-                    if (fresh == null) throw new Exception("直链已失效，请返回解析页重新获取");
+                    if (fresh == null) throw new Exception(I18n.t("直链已失效，请返回解析页重新获取"));
                     if (fresh.size > 0 && src.size > 0 && fresh.size != src.size) store.resetPart(id);
                     src = fresh;
                     store.updateSource(id, src);
                     retries = 0;
-                    final String state = "直链失效，已重新取链";
+                    final String state = I18n.t("直链失效，已重新取链");
                     UI.post(() -> { if (l != null) l.onState(state); });
                 } catch (RetrySignal rt) {
-                    if (++retries > 6) throw new Exception("服务器持续返回 HTTP " + rt.code);
+                    if (++retries > 6) throw new Exception(I18n.t("服务器持续返回 HTTP ") + rt.code);
                     waitBackoff(h, retries, rt.retryAfter);
                 } catch (Throwable e) {
                     hardErrors++;
@@ -420,7 +420,7 @@ public class PanDownloader {
                 if (t != null) AccountTransfer.cleanupAsync(ctx, t.cleanupId);
             } else if (h.paused) {
                 store.pause(id);
-                UI.post(() -> { if (l != null) l.onState("已暂停"); });
+                UI.post(() -> { if (l != null) l.onState(I18n.t("已暂停")); });
             } else {
                 String msg = brief(e);
                 if (!(e instanceof MeteredSignal)) DownloadNotifier.failed(ctx, t.fileName, msg);
@@ -461,7 +461,7 @@ public class PanDownloader {
                 p.ranges = true;
                 return p;
             }
-            if (code != 200 && code != 206) throw new Exception("服务器返回 HTTP " + code);
+            if (code != 200 && code != 206) throw new Exception(I18n.t("服务器返回 HTTP ") + code);
             Probe p = new Probe();
             if (code == 206) {
                 p.ranges = true;
@@ -518,7 +518,7 @@ public class PanDownloader {
                 single(ctx, h, l, store, id, gen, src, total, platform);
                 return;
             }
-            if (code != 200 && code != 206) throw new Exception("服务器返回 HTTP " + code);
+            if (code != 200 && code != 206) throw new Exception(I18n.t("服务器返回 HTTP ") + code);
             long len = c.getContentLengthLong();
             if (len > 0 && code == 206) total = have + len;
             else if (len > 0) total = len;
@@ -565,7 +565,7 @@ public class PanDownloader {
                 try { in.close(); } catch (Throwable ignored) {}
             }
             if (total > 0 && part.length() < total * 0.99)
-                throw new Exception("传输中断，已保留 " + part.length() + " 字节");
+                throw new Exception(I18n.t("传输中断，已保留 ") + part.length() + I18n.t(" 字节"));
         } finally {
             if (c != null) {
                 try { c.disconnect(); } catch (Throwable ignored) {}
@@ -792,8 +792,8 @@ public class PanDownloader {
             if (err instanceof PauseSignal) throw (PauseSignal) err;
             throw new Exception(brief(err));
         }
-        if (done.get() < total) throw new Exception("部分分片下载失败，已保留断点");
-        if (part.length() < total * 0.99) throw new Exception("分片文件不完整");
+        if (done.get() < total) throw new Exception(I18n.t("部分分片下载失败，已保留断点"));
+        if (part.length() < total * 0.99) throw new Exception(I18n.t("分片文件不完整"));
     }
 
     private static void spawn(ThreadPoolExecutor pool, Runnable worker,
@@ -836,7 +836,7 @@ public class PanDownloader {
                     continue;
                 }
                 if (code != 206 && !(code == 200 && pos == 0))
-                    throw new Exception("分片 HTTP " + code);
+                    throw new Exception(I18n.t("分片 HTTP ") + code);
                 InputStream in = c.getInputStream();
                 RandomAccessFile f = new RandomAccessFile(part, "rw");
                 FileChannel ch = f.getChannel();
@@ -855,7 +855,7 @@ public class PanDownloader {
                     try { in.close(); } catch (Throwable ignored) {}
                 }
                 if (pos >= end + 1) return;
-                throw new Exception("分片长度不足");
+                throw new Exception(I18n.t("分片长度不足"));
             } catch (RefreshSignal | PauseSignal e) {
                 throw e;
             } catch (Exception e) {
@@ -870,25 +870,25 @@ public class PanDownloader {
             }
         }
         if (rateLimited != null) throw rateLimited;
-        throw last == null ? new Exception("分片下载失败") : last;
+        throw last == null ? new Exception(I18n.t("分片下载失败")) : last;
     }
 
     private static void finishFile(Context ctx, Handle h, Listener l, DownloadTaskStore store,
                                    long id, int gen, DownloadTaskStore.Task t, DownloadSource src) throws Exception {
         File part = store.get(id).part();
         File dest = store.get(id).dest();
-        if (part.length() < 1024) throw new Exception("文件内容为空");
+        if (part.length() < 1024) throw new Exception(I18n.t("文件内容为空"));
         long expect = src.size > 0 ? src.size : t.total;
         if (expect > 0) {
             long real = part.length();
             long diff = Math.abs(real - expect);
             if (diff > Math.max(65536L, expect / 100)) {
-                throw new Exception("大小对不上：服务器说 " + mb(expect) + "，实际 " + mb(real)
-                        + "，文件可能被截断，断点已保留");
+                throw new Exception(I18n.t("大小对不上：服务器说 ") + mb(expect) + I18n.t("，实际 ") + mb(real)
+                        + I18n.t("，文件可能被截断，断点已保留"));
             }
         }
         if (dest.exists()) dest.delete();
-        if (!part.renameTo(dest)) throw new Exception("文件写入失败");
+        if (!part.renameTo(dest)) throw new Exception(I18n.t("文件写入失败"));
         File map = store.get(id).map();
         if (map.exists()) map.delete();
         String md5 = md5(dest);
@@ -1061,7 +1061,7 @@ public class PanDownloader {
         String m = e.getMessage();
         if (m == null) m = e.getClass().getSimpleName();
         if (m.contains("Unable to resolve host") || m.contains("UnknownHost")) return "无法解析下载域名";
-        if (e instanceof java.net.SocketTimeoutException) return "网络超时";
+        if (e instanceof java.net.SocketTimeoutException) return I18n.t("网络超时");
         if (m.contains("ENOSPC") || m.contains("No space")) return "存储空间不足";
         return m.length() > 80 ? m.substring(0, 80) : m;
     }
@@ -1072,7 +1072,7 @@ public class PanDownloader {
             String n = path.substring(path.lastIndexOf('/') + 1);
             if (n.length() > 0) return URLDecoder.decode(n, "UTF-8");
         } catch (Throwable ignored) {}
-        return "网盘文件_" + System.currentTimeMillis();
+        return I18n.t("网盘文件_") + System.currentTimeMillis();
     }
 
     private static File uniqueFile(Context ctx, String name) {

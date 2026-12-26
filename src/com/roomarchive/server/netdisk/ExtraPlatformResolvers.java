@@ -1,5 +1,6 @@
 package com.roomarchive.server.netdisk;
 
+import com.roomarchive.server.I18n;
 import com.roomarchive.server.NetDiskResolver;
 
 import org.json.JSONArray;
@@ -49,7 +50,7 @@ public final class ExtraPlatformResolvers {
         if ("guangya".equals(platform)) return guangya(url, pwd, seedCookie, seedToken);
         if ("c139".equals(platform)) return c139(url, pwd, seedCookie, seedToken);
         NetDiskResolver.Result r = new NetDiskResolver.Result();
-        r.error = "暂不支持这个平台";
+        r.error = I18n.t("暂不支持这个平台");
         return r;
     }
 
@@ -57,9 +58,9 @@ public final class ExtraPlatformResolvers {
 
     private static NetDiskResolver.Result baidu(String url, String pwd, String cookie) throws Exception {
         NetDiskResolver.Result r = new NetDiskResolver.Result();
-        r.platform = "百度网盘";
+        r.platform = I18n.t("百度网盘");
         String shareId = first(url, "pan\\.baidu\\.com/s/([A-Za-z0-9_-]+)");
-        if (shareId == null) throw new Exception("没识别到百度分享 ID");
+        if (shareId == null) throw new Exception(I18n.t("没识别到百度分享 ID"));
         String surl = shareId.startsWith("1") && shareId.length() > 5 ? shareId.substring(1) : shareId;
         Session s = new Session(cookie);
         s.headers.put("User-Agent", UA_PC);
@@ -76,16 +77,16 @@ public final class ExtraPlatformResolvers {
         String bdstoken = yun == null ? "" : pick(yun, "bdstoken", "bdstoken");
         if (sid.length() == 0 || uk.length() == 0) {
             if (html.contains("请输入提取码") || html.contains("提取码")) {
-                throw new Exception("百度分享需要提取码，或提取码不正确");
+                throw new Exception(I18n.t("百度分享需要提取码，或提取码不正确"));
             }
             if (html.contains("验证") || html.contains("安全验证")) throw new Exception("百度触发安全验证，请先登录账号");
-            throw new Exception("百度页面没有返回分享数据，可能需要登录或链接已失效");
+            throw new Exception(I18n.t("百度页面没有返回分享数据，可能需要登录或链接已失效"));
         }
         r.shareId = sid;
         r.stoken = bdstoken;
         baiduCollect(r, s, uk, sid, bdstoken, "/", 0);
-        if (r.items.isEmpty()) throw new Exception("百度目录为空");
-        r.note = "百度直链取自网页端接口，下载时请保持账号会话有效。";
+        if (r.items.isEmpty()) throw new Exception(I18n.t("百度目录为空"));
+        r.note = I18n.t("百度直链取自网页端接口，下载时请保持账号会话有效。");
         return r;
     }
 
@@ -99,8 +100,8 @@ public final class ExtraPlatformResolvers {
                 + (bdstoken.length() > 0 ? "&bdstoken=" + enc(bdstoken) : "");
         Resp lr = s.get(api);
         JSONObject lo = json(lr.body);
-        if (lo == null) throw new Exception("百度目录接口没有返回 JSON");
-        if (lo.optInt("errno", 0) != 0) throw new Exception("百度目录读取失败：errno " + lo.optInt("errno"));
+        if (lo == null) throw new Exception(I18n.t("百度目录接口没有返回 JSON"));
+        if (lo.optInt("errno", 0) != 0) throw new Exception(I18n.t("百度目录读取失败：errno ") + lo.optInt("errno"));
         JSONArray list = lo.optJSONArray("list");
         if (list == null) return;
         for (int i = 0; i < list.length(); i++) {
@@ -155,7 +156,7 @@ public final class ExtraPlatformResolvers {
 
     private static NetDiskResolver.Result pan115(String url, String pwd, String cookie) throws Exception {
         NetDiskResolver.Result r = new NetDiskResolver.Result();
-        r.platform = "115 网盘";
+        r.platform = I18n.t("115 网盘");
         String code = first(url, "(?:115(?:cdn)?\\.com|anxia\\.com)/s/([A-Za-z0-9_-]+)");
         String linkPwd = "";
         if (code == null) {
@@ -170,7 +171,7 @@ public final class ExtraPlatformResolvers {
                 }
             } catch (Throwable ignored) {}
         }
-        if (code == null) throw new Exception("没识别到 115 分享码");
+        if (code == null) throw new Exception(I18n.t("没识别到 115 分享码"));
         if (pwd == null || pwd.length() == 0) pwd = linkPwd;
         r.shareId = code;
         r.pwd = pwd == null ? "" : pwd;
@@ -180,8 +181,8 @@ public final class ExtraPlatformResolvers {
         s.headers.put("X-Requested-With", "XMLHttpRequest");
         String[] userId = {""};
         pan115Collect(r, s, code, pwd, userId, "0", 0);
-        if (r.items.isEmpty()) throw new Exception("115 目录为空");
-        r.note = "115 下载接口需要账号 Cookie；未登录时只能取公开小文件。";
+        if (r.items.isEmpty()) throw new Exception(I18n.t("115 目录为空"));
+        r.note = I18n.t("115 下载接口需要账号 Cookie；未登录时只能取公开小文件。");
         return r;
     }
 
@@ -194,14 +195,14 @@ public final class ExtraPlatformResolvers {
                 + (cid == null || cid.isEmpty() ? "" : "&cid=" + enc(cid));
         Resp rr = s.get(api);
         JSONObject o = json(rr.body);
-        if (o == null) throw new Exception("115 目录接口没有返回 JSON");
+        if (o == null) throw new Exception(I18n.t("115 目录接口没有返回 JSON"));
         if (o.optInt("errno", 0) != 0) {
             String msg = pick(o, "error", "message");
             if (msg.length() == 0) msg = "errno " + o.optInt("errno");
-            throw new Exception("115 目录读取失败：" + msg);
+            throw new Exception(I18n.t("115 目录读取失败：") + msg);
         }
         JSONObject data = o.optJSONObject("data");
-        if (data == null) throw new Exception("115 分享数据为空");
+        if (data == null) throw new Exception(I18n.t("115 分享数据为空"));
         if (r.title.length() == 0) r.title = pick(data, "share_title", "title", "name");
         if (userId[0].length() == 0) userId[0] = pick(data, "user_id", "userId");
         JSONArray list = data.optJSONArray("list");
@@ -256,7 +257,7 @@ public final class ExtraPlatformResolvers {
         Resp rr = s.post(api, form);
         JSONObject o = json(rr.body);
         if (o == null) return "";
-        if (o.optInt("errno", 0) != 0) throw new Exception("115 取链失败：" + pick(o, "error", "message"));
+        if (o.optInt("errno", 0) != 0) throw new Exception(I18n.t("115 取链失败：") + pick(o, "error", "message"));
         JSONObject data = o.optJSONObject("data");
         if (data == null) return "";
         String d = findUrl(data);
@@ -267,14 +268,14 @@ public final class ExtraPlatformResolvers {
 
     private static NetDiskResolver.Result xunlei(String url, String pwd, String cookie, String token) throws Exception {
         NetDiskResolver.Result r = new NetDiskResolver.Result();
-        r.platform = "迅雷云盘";
+        r.platform = I18n.t("迅雷云盘");
         String sid = first(url, "pan\\.xunlei\\.com/s/([A-Za-z0-9_-]+)");
-        if (sid == null) throw new Exception("没识别到迅雷分享 ID");
+        if (sid == null) throw new Exception(I18n.t("没识别到迅雷分享 ID"));
         r.shareId = sid;
         if (token == null || token.length() == 0) {
             r.needsLogin = true;
-            r.note = "迅雷需要先在网盘账号中心登录，保存 access token 后再解析。";
-            r.error = "未登录迅雷账号";
+            r.note = I18n.t("迅雷需要先在网盘账号中心登录，保存 access token 后再解析。");
+            r.error = I18n.t("未登录迅雷账号");
             return r;
         }
         Session s = new Session(cookie);
@@ -285,7 +286,7 @@ public final class ExtraPlatformResolvers {
         s.headers.put("Origin", "https://pan.xunlei.com");
         s.headers.put("Referer", "https://pan.xunlei.com/");
         xunleiCollect(r, s, sid, pwd, "", 0);
-        if (r.items.isEmpty()) throw new Exception("迅雷目录为空");
+        if (r.items.isEmpty()) throw new Exception(I18n.t("迅雷目录为空"));
         return r;
     }
 
@@ -299,10 +300,10 @@ public final class ExtraPlatformResolvers {
                 + "&limit=100&thumbnail_size=SIZE_SMALL";
         Resp rr = s.get(api);
         JSONObject o = json(rr.body);
-        if (o == null) throw new Exception("迅雷目录接口没有返回 JSON");
+        if (o == null) throw new Exception(I18n.t("迅雷目录接口没有返回 JSON"));
         if (rr.code == 401 || rr.code == 403 || o.optInt("error_code", 0) > 0) {
             r.needsLogin = true;
-            throw new Exception("迅雷登录态失效：" + pick(o, "error_description", "message", "error"));
+            throw new Exception(I18n.t("迅雷登录态失效：") + pick(o, "error_description", "message", "error"));
         }
         if (r.title.length() == 0) r.title = pick(o, "title", "share_name");
         JSONArray list = o.optJSONArray("file_list");
@@ -367,9 +368,9 @@ public final class ExtraPlatformResolvers {
 
     private static NetDiskResolver.Result guangya(String url, String pwd, String cookie, String token) throws Exception {
         NetDiskResolver.Result r = new NetDiskResolver.Result();
-        r.platform = "光鸭云盘";
+        r.platform = I18n.t("光鸭云盘");
         String sid = first(url, "guangyapan\\.com/s/([A-Za-z0-9_-]+)");
-        if (sid == null) throw new Exception("没识别到光鸭分享 ID");
+        if (sid == null) throw new Exception(I18n.t("没识别到光鸭分享 ID"));
         r.shareId = sid;
         Session s = new Session(cookie);
         s.headers.put("User-Agent", UA_PC);
@@ -390,10 +391,10 @@ public final class ExtraPlatformResolvers {
         JSONObject tkReq = new JSONObject().put("shareId", sid).put("code", pwd == null ? "" : pwd);
         Resp tr = s.postJson("https://api.guangyapan.com/userres/v1/get_share_access_token", tkReq.toString());
         JSONObject to = json(tr.body);
-        if (to == null) throw new Exception("光鸭访问令牌接口没有返回 JSON");
+        if (to == null) throw new Exception(I18n.t("光鸭访问令牌接口没有返回 JSON"));
         JSONObject td = to.optJSONObject("data");
         String access = td == null ? "" : pick(td, "accessToken", "access_token", "token");
-        if (access.length() == 0) throw new Exception("光鸭分享链接无效或提取码不正确");
+        if (access.length() == 0) throw new Exception(I18n.t("光鸭分享链接无效或提取码不正确"));
 
         JSONObject listReq = new JSONObject()
                 .put("shareId", sid)
@@ -403,11 +404,11 @@ public final class ExtraPlatformResolvers {
                 .put("limit", 100);
         Resp lr = s.postJson("https://api.guangyapan.com/userres/v1/get_share_page_files_list", listReq.toString());
         JSONObject lo = json(lr.body);
-        if (lo == null) throw new Exception("光鸭目录接口没有返回 JSON");
+        if (lo == null) throw new Exception(I18n.t("光鸭目录接口没有返回 JSON"));
         JSONObject ld = lo.optJSONObject("data");
         if (ld == null) ld = lo;
         JSONArray list = firstArray(ld, "list", "items", "files", "records", "content");
-        if (list == null) throw new Exception("光鸭目录为空");
+        if (list == null) throw new Exception(I18n.t("光鸭目录为空"));
         for (int i = 0; i < list.length(); i++) {
             JSONObject f = list.optJSONObject(i);
             if (f == null) continue;
@@ -432,7 +433,7 @@ public final class ExtraPlatformResolvers {
             }
             r.items.add(it);
         }
-        if (r.items.isEmpty()) throw new Exception("光鸭目录为空");
+        if (r.items.isEmpty()) throw new Exception(I18n.t("光鸭目录为空"));
         return r;
     }
 
@@ -444,10 +445,10 @@ public final class ExtraPlatformResolvers {
 
     private static NetDiskResolver.Result c139(String url, String pwd, String cookie, String token) throws Exception {
         NetDiskResolver.Result r = new NetDiskResolver.Result();
-        r.platform = "139 云盘";
+        r.platform = I18n.t("139 云盘");
         String linkId = first(url, "w/i/([A-Za-z0-9]+)");
         if (linkId == null) linkId = first(url, "shareweb[^#]*#?/w/i/([A-Za-z0-9]+)");
-        if (linkId == null) throw new Exception("没识别到 139 分享 ID");
+        if (linkId == null) throw new Exception(I18n.t("没识别到 139 分享 ID"));
         r.shareId = linkId;
         Session s = new Session(cookie);
         s.headers.put("User-Agent", UA_MOBILE);
@@ -469,7 +470,7 @@ public final class ExtraPlatformResolvers {
         String plain = req.toString();
         Resp lr = s.postRaw(C139_LIST, c139Encrypt(plain), "application/json;charset=UTF-8");
         JSONObject lo = c139Json(lr.body);
-        if (lo == null) throw new Exception("139 目录接口没有返回 JSON");
+        if (lo == null) throw new Exception(I18n.t("139 目录接口没有返回 JSON"));
         JSONObject ld = lo.optJSONObject("data");
         if (ld == null) ld = lo;
         JSONArray dirs = ld.optJSONArray("caLst");
@@ -507,7 +508,7 @@ public final class ExtraPlatformResolvers {
                 r.items.add(it);
             }
         }
-        if (r.items.isEmpty()) throw new Exception("139 目录为空，可能需要提取码或登录");
+        if (r.items.isEmpty()) throw new Exception(I18n.t("139 目录为空，可能需要提取码或登录"));
         return r;
     }
 

@@ -184,26 +184,26 @@ public final class PluginAutoUpdater {
         active = true;
         final boolean[] started = {false};
         StringBuilder msg = new StringBuilder();
-        msg.append(items.size() == 1 ? "已安装的这个扩展包有新版本：\n\n" : "以下已安装扩展包有新版本：\n\n");
+        msg.append(items.size() == 1 ? I18n.t("已安装的这个扩展包有新版本：\n\n") : I18n.t("以下已安装扩展包有新版本：\n\n"));
         for (Update u : items) {
             msg.append("· ").append(u.plugin.name)
                     .append("  ").append(u.installed).append(" → ").append(u.plugin.version)
                     .append("  ").append(PluginManager.formatSize(u.plugin.bytes)).append('\n');
         }
-        msg.append("\n下载后直接在 IK 私有目录替换，不装额外 APK；存档和设置都会保留。");
+        msg.append(I18n.t("\n下载后直接在 IK 私有目录替换，不装额外 APK；存档和设置都会保留。"));
 
         String title = items.size() == 1
-                ? "发现「" + items.get(0).plugin.name + "」新版本"
-                : "发现 " + items.size() + " 个插件可更新";
+                ? I18n.t("发现「") + items.get(0).plugin.name + I18n.t("」新版本")
+                : I18n.t("发现 ") + items.size() + I18n.t(" 个插件可更新");
 
         AlertDialog d = new AlertDialog.Builder(a)
                 .setTitle(title)
                 .setMessage(msg.toString())
-                .setPositiveButton(items.size() == 1 ? "立即更新" : "全部更新", (x, w) -> {
+                .setPositiveButton(items.size() == 1 ? I18n.t("立即更新") : I18n.t("全部更新"), (x, w) -> {
                     started[0] = true;
                     begin(a, items, onlyId);
                 })
-                .setNegativeButton("稍后", (x, w) -> {
+                .setNegativeButton(I18n.t("稍后"), (x, w) -> {
                     snooze(a, sig);
                     active = false;
                 })
@@ -229,15 +229,15 @@ public final class PluginAutoUpdater {
         }
         if (PluginManager.wifiOnly(a) && !PluginManager.isWifiConnected(a)) {
             new AlertDialog.Builder(a)
-                    .setTitle("当前不是 Wi-Fi")
-                    .setMessage("你开启了「仅 Wi-Fi 下载」。本次更新共 "
+                    .setTitle(I18n.t("当前不是 Wi-Fi"))
+                    .setMessage(I18n.t("你开启了「仅 Wi-Fi 下载」。本次更新共 ")
                             + PluginManager.formatSize(totalBytes(items))
-                            + "，可以本次改用移动网络立即更新。")
-                    .setPositiveButton("本次用流量", (x, w) -> {
+                            + I18n.t("，可以本次改用移动网络立即更新。"))
+                    .setPositiveButton(I18n.t("本次用流量"), (x, w) -> {
                         PluginManager.setWifiOnly(a, false);
                         install(a, items, onlyId, true);
                     })
-                    .setNegativeButton("等 Wi-Fi", (x, w) -> {
+                    .setNegativeButton(I18n.t("等 Wi-Fi"), (x, w) -> {
                         snooze(a, signature(items));
                         active = false;
                     })
@@ -263,7 +263,7 @@ public final class PluginAutoUpdater {
         final TextView line = new TextView(a);
         line.setTextSize(12.5f);
         line.setTextColor(0xFF475569);
-        line.setText("准备更新 " + items.size() + " 个插件…");
+        line.setText("准备更新 " + items.size() + I18n.t(" 个插件…"));
         box.addView(line);
         final ProgressBar bar = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
@@ -273,7 +273,7 @@ public final class PluginAutoUpdater {
         box.addView(bar, lp);
 
         final AlertDialog progress = new AlertDialog.Builder(a)
-                .setTitle("正在更新插件")
+                .setTitle(I18n.t("正在更新插件"))
                 .setView(box)
                 .setCancelable(false)
                 .create();
@@ -299,7 +299,7 @@ public final class PluginAutoUpdater {
                                 (done, total) -> UI.post(() -> {
                                     if (progress.isShowing() && !a.isFinishing()) {
                                         int pct = total > 0 ? (int) Math.min(100, done * 100 / total) : 0;
-                                        line.setText(u.plugin.name + "  下载中 "
+                                        line.setText(u.plugin.name + I18n.t("  下载中 ")
                                                 + PluginManager.formatSize(done) + " / "
                                                 + PluginManager.formatSize(total) + " · " + pct + "%");
                                         bar.setProgress(total > 0
@@ -328,10 +328,10 @@ public final class PluginAutoUpdater {
     private static void result(final Activity a, final List<Update> items,
                                final List<Update> failed, final List<String> okIds,
                                final String onlyId) {
-        String title = failed.isEmpty() ? "插件更新完成" : "部分插件更新失败";
+        String title = failed.isEmpty() ? I18n.t("插件更新完成") : I18n.t("部分插件更新失败");
         StringBuilder msg = new StringBuilder();
-        msg.append("成功 ").append(okIds.size())
-                .append(" 个，失败 ").append(failed.size()).append(" 个。");
+        msg.append(I18n.t("成功 ")).append(okIds.size())
+                .append(I18n.t(" 个，失败 ")).append(failed.size()).append(I18n.t(" 个。"));
         if (!failed.isEmpty()) {
             msg.append("\n\n");
             for (Update u : failed) {
@@ -343,7 +343,7 @@ public final class PluginAutoUpdater {
         AlertDialog.Builder b = new AlertDialog.Builder(a)
                 .setTitle(title)
                 .setMessage(msg.toString())
-                .setPositiveButton(currentUpdated ? "重新载入" : "知道了", (x, w) -> {
+                .setPositiveButton(currentUpdated ? I18n.t("重新载入") : I18n.t("知道了"), (x, w) -> {
                     if (currentUpdated) {
                         try {
                             a.recreate();
@@ -352,7 +352,7 @@ public final class PluginAutoUpdater {
                 })
                 .setOnCancelListener(x -> active = false);
         if (!failed.isEmpty()) {
-            b.setNegativeButton("重试失败", (x, w) -> {
+            b.setNegativeButton(I18n.t("重试失败"), (x, w) -> {
                 active = true;
                 install(a, failed, onlyId, false);
             });
@@ -360,7 +360,7 @@ public final class PluginAutoUpdater {
         try {
             b.show();
         } catch (Throwable t) {
-            Toast.makeText(a, "插件已更新，重新进入功能后生效", Toast.LENGTH_LONG).show();
+            Toast.makeText(a, I18n.t("插件已更新，重新进入功能后生效"), Toast.LENGTH_LONG).show();
         }
     }
 

@@ -21,7 +21,7 @@ public class FpsActivity extends BaseActivity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P2.attach(this, "帧率监测");
+        P2.attach(this, I18n.t("帧率监测"));
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= 23) {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
@@ -35,8 +35,8 @@ public class FpsActivity extends BaseActivity {
         root.setPadding(dp(20), dp(18), dp(20), dp(32));
         sv.addView(root, new ScrollView.LayoutParams(-1, -2));
 
-        root.addView(UiKit.header(this, "PERFORMANCE", "帧率监测",
-                "实时悬浮窗显示 FPS 与每帧耗时；低于 30 帧会变红。进游戏前开，退出后关。"));
+        root.addView(UiKit.header(this, "PERFORMANCE", I18n.t("帧率监测"),
+                I18n.t("实时悬浮窗显示 FPS 与每帧耗时；低于 30 帧会变红。进游戏前开，退出后关。")));
 
         // 状态主卡
         LinearLayout hero = UiKit.panel(this);
@@ -57,16 +57,16 @@ public class FpsActivity extends BaseActivity {
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.VERTICAL);
         stats.setPadding(0, dp(12), 0, 0);
-        stats.addView(UiKit.statRow(this, "采样窗口", "0.5 秒", Tools.textColor(this)));
-        stats.addView(UiKit.statRow(this, "绘制方式", "系统 Choreographer", Tools.textColor(this)));
-        stats.addView(UiKit.statRow(this, "低帧提示", "低于 30 帧变红", 0xFFF59E0B));
+        stats.addView(UiKit.statRow(this, I18n.t("采样窗口"), I18n.t("0.5 秒"), Tools.textColor(this)));
+        stats.addView(UiKit.statRow(this, I18n.t("绘制方式"), I18n.t("系统 Choreographer"), Tools.textColor(this)));
+        stats.addView(UiKit.statRow(this, I18n.t("低帧提示"), I18n.t("低于 30 帧变红"), 0xFFF59E0B));
         hero.addView(stats);
         root.addView(hero, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout chartPanel = UiKit.panel(this);
         LinearLayout.LayoutParams chp = new LinearLayout.LayoutParams(-1, -2);
         chp.topMargin = dp(12);
-        chartPanel.addView(UiKit.chip(this, "最近 60 秒", 0xFF38BDF8), new LinearLayout.LayoutParams(-2, -2));
+        chartPanel.addView(UiKit.chip(this, I18n.t("最近 60 秒"), 0xFF38BDF8), new LinearLayout.LayoutParams(-2, -2));
         final FpsCurveView curve = new FpsCurveView(this);
         chartPanel.addView(curve, new LinearLayout.LayoutParams(-1, dp(120)));
         final TextView chartStat = new TextView(this);
@@ -78,11 +78,11 @@ public class FpsActivity extends BaseActivity {
         root.addView(chartPanel, chp);
         startSampling(curve, chartStat);
 
-        TextView open = UiKit.button(this, "开启悬浮 FPS", true, () -> {
+        TextView open = UiKit.button(this, I18n.t("开启悬浮 FPS"), true, () -> {
             if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
-                P2.permission(this, "需要悬浮窗权限",
-                        "悬浮 FPS 要盖在游戏画面最上层，必须开启「显示在其他应用上层」。帧率只在本机计算，不联网、不采集画面。",
-                        "去开启", () -> {
+                P2.permission(this, I18n.t("需要悬浮窗权限"),
+                        I18n.t("悬浮 FPS 要盖在游戏画面最上层，必须开启「显示在其他应用上层」。帧率只在本机计算，不联网、不采集画面。"),
+                        I18n.t("去开启"), () -> {
                             pendingOverlay = true;
                             try {
                                 startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -100,11 +100,11 @@ public class FpsActivity extends BaseActivity {
         olp.topMargin = dp(14);
         root.addView(open, olp);
 
-        TextView close = UiKit.button(this, "关闭悬浮 FPS", false, () -> {
+        TextView close = UiKit.button(this, I18n.t("关闭悬浮 FPS"), false, () -> {
             stopService(new Intent(this, FpsService.class));
-            P2.put(this, "帧率监测", "running", "0");
-            DiagLog.mark("帧率监测", "stop", "user");
-            Toast.makeText(this, "已关闭", Toast.LENGTH_SHORT).show();
+            P2.put(this, I18n.t("帧率监测"), "running", "0");
+            DiagLog.mark(I18n.t("帧率监测"), "stop", "user");
+            Toast.makeText(this, I18n.t("已关闭"), Toast.LENGTH_SHORT).show();
         });
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, dp(50));
         clp.topMargin = dp(10);
@@ -156,7 +156,7 @@ public class FpsActivity extends BaseActivity {
                     for (float f : sorted) avg += f;
                     avg = sorted.isEmpty() ? 0 : sorted.size() * 1000f / avg;
                     stat.setText(String.format(java.util.Locale.US,
-                            "当前 %.0f · 平均 %.0f · 1%% Low %.0f · 卡顿(>32ms) %d 次",
+                            I18n.t("当前 %.0f · 平均 %.0f · 1%% Low %.0f · 卡顿(>32ms) %d 次"),
                             fps, avg, low, countJank(sorted)));
                 }
                 android.view.Choreographer.getInstance().postFrameCallback(this);
@@ -185,7 +185,7 @@ public class FpsActivity extends BaseActivity {
             if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) {
                 startFps();
             } else {
-                P2.toast(this, "悬浮窗仍未授权，可再次点“开启悬浮 FPS”");
+                P2.toast(this, I18n.t("悬浮窗仍未授权，可再次点“开启悬浮 FPS”"));
             }
         }
         if (cb != null && !sampling) {
@@ -198,14 +198,14 @@ public class FpsActivity extends BaseActivity {
     private void startFps() {
         try {
             Fg.start(this, FpsService.class);
-            P2.put(this, "帧率监测", "running", "1");
-            DiagLog.mark("帧率监测", "start", "overlay=ok");
-            Toast.makeText(this, "已开启悬浮 FPS", Toast.LENGTH_SHORT).show();
+            P2.put(this, I18n.t("帧率监测"), "running", "1");
+            DiagLog.mark(I18n.t("帧率监测"), "start", "overlay=ok");
+            Toast.makeText(this, I18n.t("已开启悬浮 FPS"), Toast.LENGTH_SHORT).show();
         } catch (Throwable t) {
-            P2.error(this, "悬浮 FPS 没起来",
-                    "系统拒绝了悬浮服务，常见于厂商省电限制。可到应用设置允许后台运行后重试。",
+            P2.error(this, I18n.t("悬浮 FPS 没起来"),
+                    I18n.t("系统拒绝了悬浮服务，常见于厂商省电限制。可到应用设置允许后台运行后重试。"),
                     this::startFps);
-            DiagLog.e("帧率监测", "start", t);
+            DiagLog.e(I18n.t("帧率监测"), "start", t);
         }
     }
 

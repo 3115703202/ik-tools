@@ -13,19 +13,19 @@ public final class RemoteMonitor {
      * 快档：只跑便宜的命令（前台应用、电池、负载、CPU 频率、内存），1~2 秒刷一次不心疼。
      */
     public static String snapshotFast(AdbRemote adb) {
-        if (adb == null || !adb.isReady()) return "未连接";
+        if (adb == null || !adb.isReady()) return I18n.t("未连接");
         StringBuilder sb = new StringBuilder();
-        sb.append("【前台应用】\n").append(first(adb,
+        sb.append(I18n.t("【前台应用】\n")).append(first(adb,
                 "dumpsys activity activities | grep -m1 mResumedActivity", 12000)).append('\n');
-        sb.append("【电池】\n").append(adb.exec(
+        sb.append(I18n.t("【电池】\n")).append(adb.exec(
                 "dumpsys battery | grep -E 'level|status'", 10000).trim()).append('\n');
-        sb.append("【内存】\n").append(adb.exec(
+        sb.append(I18n.t("【内存】\n")).append(adb.exec(
                 "cat /proc/meminfo | head -4", 10000).trim()).append('\n');
-        sb.append("【负载】\n").append(adb.exec("cat /proc/loadavg", 8000).trim()).append('\n');
+        sb.append(I18n.t("【负载】\n")).append(adb.exec("cat /proc/loadavg", 8000).trim()).append('\n');
         String cpu = adb.exec("cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq", 8000).trim();
         if (!cpu.isEmpty()) {
             try {
-                sb.append("【CPU0 频率】").append(Integer.parseInt(cpu) / 1000).append(" MHz\n");
+                sb.append(I18n.t("【CPU0 频率】")).append(Integer.parseInt(cpu) / 1000).append(" MHz\n");
             } catch (Throwable ignored) {}
         }
         return sb.toString().trim();
@@ -38,17 +38,17 @@ public final class RemoteMonitor {
         if (adb == null || !adb.isReady()) return "";
         StringBuilder sb = new StringBuilder();
         String level = adb.exec("dumpsys battery | grep -E 'temperature|voltage'", 12000).trim();
-        if (!level.isEmpty()) sb.append("【电池细节】\n").append(level).append('\n');
+        if (!level.isEmpty()) sb.append(I18n.t("【电池细节】\n")).append(level).append('\n');
         String temp = adb.exec("dumpsys thermalservice | grep -m3 'Temperature{' ", 12000).trim();
-        if (!temp.isEmpty()) sb.append("【温度】\n").append(temp).append('\n');
-        sb.append("【存储 /data】\n").append(adb.exec("df -h /data | tail -1", 10000).trim()).append('\n');
-        sb.append("【进程数】\n").append(adb.exec("ls /proc | grep -c '^[0-9]'", 8000).trim()).append('\n');
+        if (!temp.isEmpty()) sb.append(I18n.t("【温度】\n")).append(temp).append('\n');
+        sb.append(I18n.t("【存储 /data】\n")).append(adb.exec("df -h /data | tail -1", 10000).trim()).append('\n');
+        sb.append(I18n.t("【进程数】\n")).append(adb.exec("ls /proc | grep -c '^[0-9]'", 8000).trim()).append('\n');
         return sb.toString().trim();
     }
 
     /** 一次性全量快照（导出用） */
     public static String snapshot(AdbRemote adb) {
-        if (adb == null || !adb.isReady()) return "未连接";
+        if (adb == null || !adb.isReady()) return I18n.t("未连接");
         String fast = snapshotFast(adb);
         String slow = snapshotSlow(adb);
         return slow.isEmpty() ? fast : (fast + "\n" + slow);
@@ -68,54 +68,54 @@ public final class RemoteMonitor {
 
     public static String volume(AdbRemote adb, int percent) {
         int v = Math.max(0, Math.min(100, percent));
-        if (adb == null || !adb.isReady()) return "未连接";
+        if (adb == null || !adb.isReady()) return I18n.t("未连接");
         // Android 11 起旧的 media 命令被 cmd media_session 取代，两条都试一下
         String a = adb.exec("media volume --stream 3 --set " + v, 10000);
         if (a != null && !a.toLowerCase().contains("error") && !a.contains("Unknown")) {
-            return "音量已设为 " + v + "%";
+            return I18n.t("音量已设为 ") + v + "%";
         }
         String b = adb.exec("cmd media_session volume --stream 3 --set " + v, 10000);
-        return b == null || b.trim().isEmpty() ? ("已执行（系统无回执）") : b.trim();
+        return b == null || b.trim().isEmpty() ? (I18n.t("已执行（系统无回执）")) : b.trim();
     }
 
     public static String brightness(AdbRemote adb, int percent) {
         int v = Math.max(0, Math.min(100, percent));
-        if (adb == null || !adb.isReady()) return "未连接";
+        if (adb == null || !adb.isReady()) return I18n.t("未连接");
         int raw = Math.round(v * 255f / 100f);
         // 先关自动亮度，否则改了也会被系统改回去
         adb.exec("settings put system screen_brightness_mode 0", 8000);
         adb.exec("settings put system screen_brightness " + raw, 8000);
-        return "亮度已设为 " + v + "%";
+        return I18n.t("亮度已设为 ") + v + "%";
     }
 
     public static String wifi(AdbRemote adb, boolean on) {
-        return simple(adb, "svc wifi " + (on ? "enable" : "disable"), on ? "Wi-Fi 已开" : "Wi-Fi 已关");
+        return simple(adb, "svc wifi " + (on ? "enable" : "disable"), on ? I18n.t("Wi-Fi 已开") : I18n.t("Wi-Fi 已关"));
     }
 
     public static String bluetooth(AdbRemote adb, boolean on) {
-        return simple(adb, "svc bluetooth " + (on ? "enable" : "disable"), on ? "蓝牙已开" : "蓝牙已关");
+        return simple(adb, "svc bluetooth " + (on ? "enable" : "disable"), on ? I18n.t("蓝牙已开") : I18n.t("蓝牙已关"));
     }
 
     public static String airplane(AdbRemote adb, boolean on) {
-        if (adb == null || !adb.isReady()) return "未连接";
+        if (adb == null || !adb.isReady()) return I18n.t("未连接");
         String a = adb.exec("cmd connectivity airplane-mode " + (on ? "enable" : "disable"), 12000);
         if (a != null && !a.toLowerCase().contains("error") && !a.contains("Unknown")) {
-            return on ? "飞行模式已开" : "飞行模式已关";
+            return on ? I18n.t("飞行模式已开") : I18n.t("飞行模式已关");
         }
         // 老系统：改全局开关再广播，部分 ROM 会忽略
         adb.exec("settings put global airplane_mode_on " + (on ? 1 : 0), 8000);
         adb.exec("am broadcast -a android.intent.action.AIRPLANE_MODE --ez state " + on, 8000);
-        return on ? "飞行模式已切换（老系统走广播）" : "飞行模式已切换（老系统走广播）";
+        return on ? I18n.t("飞行模式已切换（老系统走广播）") : I18n.t("飞行模式已切换（老系统走广播）");
     }
 
     public static String location(AdbRemote adb, boolean on) {
-        if (adb == null || !adb.isReady()) return "未连接";
+        if (adb == null || !adb.isReady()) return I18n.t("未连接");
         adb.exec("settings put secure location_mode " + (on ? 3 : 0), 10000);
-        return on ? "定位已开（高精度）" : "定位已关";
+        return on ? I18n.t("定位已开（高精度）") : I18n.t("定位已关");
     }
 
     private static String simple(AdbRemote adb, String cmd, String okMsg) {
-        if (adb == null || !adb.isReady()) return "未连接";
+        if (adb == null || !adb.isReady()) return I18n.t("未连接");
         String s = adb.exec(cmd, 12000);
         if (s != null && (s.toLowerCase().contains("error") || s.contains("Unknown"))) return s.trim();
         return okMsg;
@@ -125,9 +125,9 @@ public final class RemoteMonitor {
 
     /** 读通知列表：每条形如「包名 · 标题：正文」，最多 max 条 */
     public static String notifications(AdbRemote adb, int max) {
-        if (adb == null || !adb.isReady()) return "未连接";
+        if (adb == null || !adb.isReady()) return I18n.t("未连接");
         String s = adb.exec("dumpsys notification --noredact", 25000);
-        if (s == null || s.trim().isEmpty()) return "读不到通知（系统未授权或该 ROM 屏蔽了 dumpsys）";
+        if (s == null || s.trim().isEmpty()) return I18n.t("读不到通知（系统未授权或该 ROM 屏蔽了 dumpsys）");
         StringBuilder sb = new StringBuilder();
         int count = 0;
         String pkg = "";
@@ -161,7 +161,7 @@ public final class RemoteMonitor {
             sb.append('\n');
             count++;
         }
-        if (count == 0) return "当前没有正在显示的通知";
+        if (count == 0) return I18n.t("当前没有正在显示的通知");
         return sb.toString().trim();
     }
 
