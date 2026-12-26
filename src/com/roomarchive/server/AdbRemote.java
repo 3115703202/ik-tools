@@ -34,6 +34,13 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class AdbRemote {
 
+    private static android.content.Context appCtx;
+
+    private static String t(String zh) {
+        android.content.Context c = appCtx;
+        return c == null ? zh : I18n.tr(c, zh);
+    }
+
     public interface Cb {
         void onState(String state, String msg);   // connecting / ready / closed
     }
@@ -74,16 +81,17 @@ public final class AdbRemote {
     // ================= 连接 =================
 
     public void connect(Context ctx, String host, int port, Cb callback) {
+        appCtx = ctx.getApplicationContext();
         close();
         this.cb = callback;
         closed = false; ready = false; lastError = "";
         ensureKey(ctx);
         if (priv == null) {
-            lastError = "本机密钥不可用";
+            lastError = t("本机密钥不可用");
             if (cb != null) cb.onState("closed", lastError);
             return;
         }
-        if (cb != null) cb.onState("connecting", "连接 " + host + ":" + port);
+        if (cb != null) cb.onState("connecting", t("连接 ") + host + ":" + port);
         reader = new Thread(() -> {
             try {
                 socket = new Socket();
@@ -111,10 +119,10 @@ public final class AdbRemote {
 
     private String describe(Throwable e, String host, int port) {
         String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-        if (m.contains("timeout") || m.contains("timed out")) return "连接超时：确认同一 Wi-Fi，而且那台手机已开网络调试（端口 " + port + "）";
-        if (m.contains("refused")) return "被拒绝：那台手机没开网络调试，或端口 " + port + " 不对";
-        if (m.contains("unreachable") || m.contains("ENETUNREACH")) return "网络不可达：不在同一网段";
-        return "连接失败：" + m;
+        if (m.contains("timeout") || m.contains("timed out")) return t("连接超时：确认同一 Wi-Fi，而且那台手机已开网络调试（端口 ") + port + "）";
+        if (m.contains("refused")) return t("被拒绝：那台手机没开网络调试，或端口 ") + port + t(" 不对");
+        if (m.contains("unreachable") || m.contains("ENETUNREACH")) return t("网络不可达：不在同一网段");
+        return t("连接失败：") + m;
     }
 
     public void close() {
@@ -131,7 +139,7 @@ public final class AdbRemote {
         for (Handler h : handlers.values()) h.onClose();
         handlers.clear(); remoteIds.clear(); openLatches.clear();
         // 有失败原因就报原因，别用"已断开"把超时/拒绝覆盖掉
-        if (cb != null) cb.onState("closed", lastError == null || lastError.isEmpty() ? "已断开" : lastError);
+        if (cb != null) cb.onState("closed", lastError == null || lastError.isEmpty() ? t("已断开") : lastError);
     }
 
     // ================= 收包 =================
@@ -155,7 +163,7 @@ public final class AdbRemote {
             if (cmd.equals(CNXN)) {
                 ready = true;
                 try { socket.setSoTimeout(0); } catch (Throwable ignored) {}
-                if (cb != null) cb.onState("ready", "已连接");
+                if (cb != null) cb.onState("ready", t("已连接"));
             } else if (cmd.equals(AUTH)) {
                 // 已进入授权流程：等用户点「允许」可能很久，取消握手超时
                 try { socket.setSoTimeout(0); } catch (Throwable ignored) {}
@@ -166,10 +174,10 @@ public final class AdbRemote {
                     } else if (pubB64 != null) {
                         send(AUTH, A_AUTH_RSAPUBLICKEY, 0,
                                 (pubB64 + " ik@android" + "\u0000").getBytes("UTF-8"));
-                        if (cb != null) cb.onState("auth", "请在那台手机上点「允许 USB 调试」");
+                        if (cb != null) cb.onState("auth", t("请在那台手机上点「允许 USB 调试」"));
                     }
                 } else {
-                    lastError = "那台手机拒绝了本机密钥，需在开发者选项里撤销授权后重连";
+                    lastError = t("那台手机拒绝了本机密钥，需在开发者选项里撤销授权后重连");
                     if (cb != null) cb.onState("closed", lastError);
                 }
             } else if (cmd.equals(OKAY)) {
@@ -198,7 +206,7 @@ public final class AdbRemote {
             }
         }
         if (!closed) {
-            lastError = "连接已断开";
+            lastError = t("连接已断开");
             if (cb != null) cb.onState("closed", lastError);
         }
         closed = true;
@@ -218,7 +226,7 @@ public final class AdbRemote {
 
     private void send(String cmd, int arg0, int arg1, byte[] data) throws IOException {
         OutputStream o = out;
-        if (o == null) throw new IOException("未连接");
+        if (o == null) throw new IOException(t("未连接"));
         int len = data == null ? 0 : data.length;
         byte[] pkt = new byte[24 + len];
         putAscii(pkt, 0, cmd);
@@ -281,10 +289,10 @@ public final class AdbRemote {
             if (!latch.await(timeoutMs, TimeUnit.MILLISECONDS)) {
                 handlers.remove(local);
                 openLatches.remove(local);
-                throw new IOException("打开流超时：" + service);
+                throw new IOException(t("打开流超时：") + service);
             }
         } catch (InterruptedException e) {
-            throw new IOException("中断");
+            throw new IOException(t("中断"));
         }
         openLatches.remove(local);
         return local;
@@ -292,7 +300,7 @@ public final class AdbRemote {
 
     private void writeStream(int local, byte[] data) throws IOException {
         Integer remote = remoteIds.get(local);
-        if (remote == null) throw new IOException("流未就绪");
+        if (remote == null) throw new IOException(t("流未就绪"));
         int off = 0;
         int max = 64 * 1024;
         while (off < data.length) {
@@ -444,10 +452,10 @@ public final class AdbRemote {
         Msg next(long timeoutMs) throws IOException {
             try {
                 Msg m = queue.poll(timeoutMs, TimeUnit.MILLISECONDS);
-                if (m == null) throw new IOException("sync 超时");
+                if (m == null) throw new IOException(t("sync 超时"));
                 return m;
             } catch (InterruptedException e) {
-                throw new IOException("中断");
+                throw new IOException(t("中断"));
             }
         }
     }
@@ -470,7 +478,7 @@ public final class AdbRemote {
 
     /** 从远端拉整个文件到内存。 */
     public byte[] pull(String path) throws IOException {
-        if (!isReady()) throw new IOException("未连接");
+        if (!isReady()) throw new IOException(t("未连接"));
         synchronized (syncLock) {
             SyncHandler h = new SyncHandler();
             int local = openStream("sync:", h, 8000);
@@ -482,8 +490,8 @@ public final class AdbRemote {
                     Msg m = h.next(15000);
                     if (m.id.equals("DATA")) bo.write(m.data);
                     else if (m.id.equals("DONE")) break;
-                    else if (m.id.equals("FAIL")) throw new IOException("远端读取失败：" + new String(m.data, "UTF-8"));
-                    else if (m.id.equals("CLSE")) throw new IOException("连接断开");
+                    else if (m.id.equals("FAIL")) throw new IOException(t("远端读取失败：") + new String(m.data, "UTF-8"));
+                    else if (m.id.equals("CLSE")) throw new IOException(t("连接断开"));
                 }
                 return bo.toByteArray();
             } finally {
@@ -509,7 +517,7 @@ public final class AdbRemote {
 
     /** 流式拉文件：几百 MB 的录屏也不会把内存撑爆，返回实际字节数。 */
     public long pullStream(String path, ChunkSink sink) throws IOException {
-        if (!isReady()) throw new IOException("未连接");
+        if (!isReady()) throw new IOException(t("未连接"));
         synchronized (syncLock) {
             SyncHandler h = new SyncHandler();
             int local = openStream("sync:", h, 8000);
@@ -525,9 +533,9 @@ public final class AdbRemote {
                     } else if ("DONE".equals(m.id)) {
                         break;
                     } else if ("FAIL".equals(m.id)) {
-                        throw new IOException("远端读取失败：" + new String(m.data, "UTF-8"));
+                        throw new IOException(t("远端读取失败：") + new String(m.data, "UTF-8"));
                     } else if ("CLSE".equals(m.id)) {
-                        throw new IOException("连接断开");
+                        throw new IOException(t("连接断开"));
                     }
                 }
                 return total;
@@ -539,7 +547,7 @@ public final class AdbRemote {
 
     /** 流式推文件：total 是文件长度，来源按块喂，返回实际发送字节数。 */
     public long pushStream(String path, int mode, long total, ChunkSource src) throws IOException {
-        if (!isReady()) throw new IOException("未连接");
+        if (!isReady()) throw new IOException(t("未连接"));
         synchronized (syncLock) {
             SyncHandler h = new SyncHandler();
             int local = openStream("sync:", h, 8000);
@@ -561,8 +569,8 @@ public final class AdbRemote {
                 while (true) {
                     Msg m = h.next(30000);
                     if ("OKAY".equals(m.id)) return sent;
-                    if ("FAIL".equals(m.id)) throw new IOException("写入失败：" + new String(m.data, "UTF-8"));
-                    if ("CLSE".equals(m.id)) throw new IOException("连接断开");
+                    if ("FAIL".equals(m.id)) throw new IOException(t("写入失败：") + new String(m.data, "UTF-8"));
+                    if ("CLSE".equals(m.id)) throw new IOException(t("连接断开"));
                 }
             } finally {
                 closeStream(local);
@@ -571,7 +579,7 @@ public final class AdbRemote {
     }
 
     public void push(byte[] data, String path, int mode) throws IOException {
-        if (!isReady()) throw new IOException("未连接");
+        if (!isReady()) throw new IOException(t("未连接"));
         synchronized (syncLock) {
             SyncHandler h = new SyncHandler();
             int local = openStream("sync:", h, 8000);
@@ -591,8 +599,8 @@ public final class AdbRemote {
                 while (true) {
                     Msg m = h.next(15000);
                     if (m.id.equals("OKAY")) return;
-                    if (m.id.equals("FAIL")) throw new IOException("写入失败：" + new String(m.data, "UTF-8"));
-                    if (m.id.equals("CLSE")) throw new IOException("连接断开");
+                    if (m.id.equals("FAIL")) throw new IOException(t("写入失败：") + new String(m.data, "UTF-8"));
+                    if (m.id.equals("CLSE")) throw new IOException(t("连接断开"));
                 }
             } finally {
                 closeStream(local);

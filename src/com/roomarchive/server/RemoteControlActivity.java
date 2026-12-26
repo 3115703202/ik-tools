@@ -51,6 +51,17 @@ import java.util.concurrent.Executors;
  */
 public class RemoteControlActivity extends BaseActivity {
 
+    /** 5.6.0：ADB 层接入 t() 后状态串会跟着语言变，比较必须中英都认，否则英文模式状态灯永远灰。 */
+    private boolean isConnectedText(String s) {
+        return s != null && ("已连接".equals(s) || "Connected".equals(s) || t("已连接").equals(s));
+    }
+
+    private boolean isPendingText(String s) {
+        if (s == null) return false;
+        return s.contains("中") || s.contains("授权") || s.contains("连接")
+                || s.contains("onnect") || s.contains("uthoriz") || s.contains("air");
+    }
+
     private String t(String zh) { return I18n.tr(this, zh); }
 
     private static final String PREF = "ik_remote_ctrl";
@@ -1164,14 +1175,14 @@ public class RemoteControlActivity extends BaseActivity {
         if (devDot != null) {
             GradientDrawable dg = new GradientDrawable();
             dg.setShape(GradientDrawable.OVAL);
-            dg.setColor("已连接".equals(s) ? 0xFF22C55E
-                    : (s != null && (s.contains("中") || s.contains("授权"))) ? 0xFFF59E0B : 0xFF64748B);
+            dg.setColor(isConnectedText(s) ? 0xFF22C55E
+                    : isPendingText(s) ? 0xFFF59E0B : 0xFF64748B);
             devDot.setBackground(dg);
         }
         if (devChip != null) {
             String host = hostIn == null ? "" : hostIn.getText().toString().trim();
             String port = portIn == null ? "5555" : portIn.getText().toString().trim();
-            if ("已连接".equals(s)) {
+            if (isConnectedText(s)) {
                 devChip.setText(t("已连接 · ") + (mode == 3 ? t("数据线") : t("WiFi 无线调试")));
             } else if (host.isEmpty()) {
                 devChip.setText(s + t(" · 填地址后点连接"));

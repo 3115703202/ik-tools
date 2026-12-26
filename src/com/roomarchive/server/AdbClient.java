@@ -28,6 +28,13 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class AdbClient {
 
+    private static android.content.Context appCtx;
+
+    private static String t(String zh) {
+        android.content.Context c = appCtx;
+        return c == null ? zh : I18n.tr(c, zh);
+    }
+
     public interface Listener {
         void onText(String text);
         void onStatus(String status);
@@ -64,10 +71,11 @@ public final class AdbClient {
     // ================= 连接 =================
 
     public void connect(final Context ctx, final String host, final int port) {
+        appCtx = ctx.getApplicationContext();
         closeQuietly();
         closed = false; ready = false; lastError = null;
         ensureKey(ctx);
-        listener.onStatus("正在连接 " + host + ":" + port + " …");
+        listener.onStatus(t("正在连接 ") + host + ":" + port + " …");
         reader = new Thread(() -> {
             try {
                 socket = new Socket();
@@ -93,19 +101,19 @@ public final class AdbClient {
     private String describe(Exception e, String host, int port) {
         String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
         if (m.contains("timeout") || m.contains("timed out")) {
-            return "连接超时：检查设备和手机在同一 Wi-Fi，端口 " + port + " 是否已开网络调试";
+            return t("连接超时：检查设备和手机在同一 Wi-Fi，端口 ") + port + t(" 是否已开网络调试");
         }
-        if (m.contains("refused")) return "端口 " + port + " 拒绝连接：设备没开网络调试，或端口不是 ADB 端口";
-        if (m.contains("unreachable") || m.contains("ENETUNREACH")) return "网络不可达：不在同一网段";
-        return "连接失败：" + m;
+        if (m.contains("refused")) return t("端口 ") + port + t(" 拒绝连接：设备没开网络调试，或端口不是 ADB 端口");
+        if (m.contains("unreachable") || m.contains("ENETUNREACH")) return t("网络不可达：不在同一网段");
+        return t("连接失败：") + m;
     }
 
     public void close() {
         if (closed) { closeQuietly(); return; }
         closed = true;
         closeQuietly();
-        listener.onStatus("已断开");
-        listener.onClosed("已断开");
+        listener.onStatus(t("已断开"));
+        listener.onClosed(t("已断开"));
     }
 
     private void closeQuietly() {
@@ -117,7 +125,7 @@ public final class AdbClient {
 
     public void shell(final String command) {
         if (!isReady()) {
-            listener.onText("（未连接，先连接设备）\n");
+            listener.onText(t("（未连接，先连接设备）\n"));
             return;
         }
         final int local = nextLocalId.getAndAdd(2);
@@ -125,7 +133,7 @@ public final class AdbClient {
             try {
                 send(OPEN, local, 0, ("shell:" + command + "\u0000").getBytes("UTF-8"));
             } catch (Exception e) {
-                listener.onText("发送失败：" + e.getMessage() + "\n");
+                listener.onText(t("发送失败：") + e.getMessage() + "\n");
             }
         }, "adb-open").start();
     }
@@ -141,7 +149,7 @@ public final class AdbClient {
             long expect = (cmd.equals(CNXN) ? 0x4e584e43L : cmd.equals(AUTH) ? 0x48545541L
                     : cmd.equals(OPEN) ? 0x4e45504fL : cmd.equals(OKAY) ? 0x59414b4fL
                     : cmd.equals(CLSE) ? 0x45534c43L : cmd.equals(WRTE) ? 0x45545257L : -1) ^ 0xFFFFFFFFL;
-            if (magic != expect) { listener.onText("协议校验失败，断开\n"); break; }
+            if (magic != expect) { listener.onText(t("协议校验失败，断开\n")); break; }
             int arg0 = (int) le32(hdr, 4);
             int arg1 = (int) le32(hdr, 8);
             int len = (int) le32(hdr, 12);
@@ -151,24 +159,24 @@ public final class AdbClient {
             if (cmd.equals(CNXN)) {
                 ready = true;
                 String banner = new String(data, "UTF-8").trim();
-                listener.onStatus("已连接");
-                listener.onText("已连接 " + (banner.isEmpty() ? "device" : banner) + "\n");
+                listener.onStatus(t("已连接"));
+                listener.onText(t("已连接 ") + (banner.isEmpty() ? "device" : banner) + "\n");
             } else if (cmd.equals(AUTH)) {
                 if (arg0 == A_AUTH_TOKEN) {
                     authTokens++;
                     if (authTokens == 1) {
                         send(AUTH, A_AUTH_SIGNATURE, 0, sign(data));
-                        listener.onStatus("正在用已保存的密钥验证…");
+                        listener.onStatus(t("正在用已保存的密钥验证…"));
                     } else if (pubB64 != null) {
                         send(AUTH, A_AUTH_RSAPUBLICKEY, 0,
                                 (pubB64 + " ik@android" + "\u0000").getBytes("UTF-8"));
-                        listener.onStatus("已发送本机公钥");
-                        listener.onText("【请在那台设备屏幕上点「允许 USB 调试」】\n");
+                        listener.onStatus(t("已发送本机公钥"));
+                        listener.onText(t("【请在那台设备屏幕上点「允许 USB 调试」】\n"));
                     } else {
-                        listener.onText("本机密钥生成失败，无法完成 ADB 授权\n");
+                        listener.onText(t("本机密钥生成失败，无法完成 ADB 授权\n"));
                     }
                 } else {
-                    listener.onText("设备拒绝了密钥，请在设备上撤销旧授权后重连\n");
+                    listener.onText(t("设备拒绝了密钥，请在设备上撤销旧授权后重连\n"));
                 }
             } else if (cmd.equals(WRTE)) {
                 listener.onText(new String(data, "UTF-8"));
@@ -180,8 +188,8 @@ public final class AdbClient {
             }
         }
         if (!closed) {
-            listener.onText("\n（连接已断开）\n");
-            listener.onClosed("连接已断开");
+            listener.onText(t("\n（连接已断开）\n"));
+            listener.onClosed(t("连接已断开"));
         }
     }
 
@@ -199,7 +207,7 @@ public final class AdbClient {
 
     private void send(String cmd, int arg0, int arg1, byte[] data) throws Exception {
         OutputStream o = out;
-        if (o == null) throw new IOException("未连接");
+        if (o == null) throw new IOException(t("未连接"));
         int len = data == null ? 0 : data.length;
         byte[] pkt = new byte[24 + len];
         putAscii(pkt, 0, cmd);
@@ -262,7 +270,7 @@ public final class AdbClient {
             sp.edit().putString(K_PRIV, Base64.encodeToString(priv.getEncoded(), Base64.NO_WRAP))
                     .putString(K_PUB, pubB64).apply();
         } catch (Throwable t) {
-            listener.onText("生成密钥失败：" + t + "\n");
+            listener.onText(t("生成密钥失败：") + t + "\n");
         }
     }
 
