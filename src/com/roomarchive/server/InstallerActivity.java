@@ -70,11 +70,11 @@ public class InstallerActivity extends BaseActivity {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER);
 
-        Button refresh = pill("刷新 APK", true);
+        Button refresh = pill(I18n.t("刷新 APK"), true);
         refresh.setOnClickListener(v -> refreshList());
         actions.addView(refresh);
 
-        Button pick = pill("选文件", false);
+        Button pick = pill(I18n.t("选文件"), false);
         pick.setOnClickListener(v -> pickFile());
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, dp(42));
@@ -82,7 +82,7 @@ public class InstallerActivity extends BaseActivity {
         pick.setLayoutParams(pp);
         actions.addView(pick);
 
-        Button a11y = pill("自动确认", false);
+        Button a11y = pill(I18n.t("自动确认"), false);
         a11y.setOnClickListener(v -> {
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
             Toast.makeText(this, "在无障碍里找到「IK工具箱 · 无障碍总开关」开启一次", Toast.LENGTH_LONG).show();
@@ -147,12 +147,12 @@ public class InstallerActivity extends BaseActivity {
             apk = mime != null && mime.contains("android.package-archive");
         }
         if (!apk) {
-            append("收到 " + (name == null ? u.toString() : name) + "：不是 APK，压缩包请先解压再装");
-            toastLong("只处理 .apk；7z / zip 先解压");
+            append(I18n.t("收到 ") + (name == null ? u.toString() : name) + I18n.t("：不是 APK，压缩包请先解压再装"));
+            toastLong(I18n.t("只处理 .apk；7z / zip 先解压"));
             return;
         }
-        append("外部打开：" + (name == null ? "APK" : name) + "，准备静默安装");
-        DiagLog.mark("安装器", "外部打开", String.valueOf(name));
+        append(I18n.t("外部打开：") + (name == null ? "APK" : name) + I18n.t("，准备静默安装"));
+        DiagLog.mark("安装器", I18n.t("外部打开"), String.valueOf(name));
         importUri(u, true);
     }
 
@@ -173,16 +173,16 @@ public class InstallerActivity extends BaseActivity {
     private void autoSilentInstall(final File apk) {
         preflight(apk, () -> {
             if (ShizukuManager.canSilentInstall()) {
-                append("检测到特权通道，直接静默安装");
+                append(I18n.t("检测到特权通道，直接静默安装"));
                 silentByShizuku(apk);
                 return;
             }
             if (hasRoot()) {
-                append("检测到 Root，直接静默安装");
+                append(I18n.t("检测到 Root，直接静默安装"));
                 silentByRoot(apk);
                 return;
             }
-            append("没有特权通道也没有 Root，改走系统安装器（会弹安装界面）");
+            append(I18n.t("没有特权通道也没有 Root，改走系统安装器（会弹安装界面）"));
             normalInstall(apk);
         });
     }
@@ -201,12 +201,12 @@ public class InstallerActivity extends BaseActivity {
         boolean shizuku = PrivChannel.authorized();
         boolean root = hasRoot();
         boolean auto = isInstallClickOn();
-        status.setText("从下载页长按 APK → 打开方式 → IK工具箱，可直接静默安装。\n特权通道：" + (shizuku
+        status.setText(I18n.t("从下载页长按 APK → 打开方式 → IK工具箱，可直接静默安装。\n特权通道：") + (shizuku
                         ? PrivChannel.statusText(this)
-                        : (PrivChannel.installed(this) ? "已装未授权" : "未安装（核心 / Shizuku 任一）"))
+                        : (PrivChannel.installed(this) ? I18n.t("已装未授权") : I18n.t("未安装（核心 / Shizuku 任一）")))
                 + "　Root：" + (root ? "可用" : "无")
-                + "\n自动确认点击：" + (auto ? "已开启" : "未开启")
-                + "\n静默安装需要特权通道或 Root 任一可用；都没有时用「普通安装」自动点掉确认框");
+                + I18n.t("\n自动确认点击：") + (auto ? "已开启" : "未开启")
+                + I18n.t("\n静默安装需要特权通道或 Root 任一可用；都没有时用「普通安装」自动点掉确认框"));
         status.setTextColor(shizuku || root ? Tools.textColor(this) : Tools.subTextColor(this));
     }
 
@@ -332,15 +332,15 @@ public class InstallerActivity extends BaseActivity {
      */
     private void preflight(final File apk, final Runnable onOk) {
         if (apk == null || !apk.isFile() || apk.length() < 4096) {
-            append("失败：安装包不存在或过小（可能没下载完）");
-            toastLong("安装包不完整，请重新下载");
+            append(I18n.t("失败：安装包不存在或过小（可能没下载完）"));
+            toastLong(I18n.t("安装包不完整，请重新下载"));
             return;
         }
         android.content.pm.PackageInfo pi = getPackageManager()
                 .getPackageArchiveInfo(apk.getAbsolutePath(), 0);
         if (pi == null) {
-            append("失败：无法解析安装包 " + apk.getName() + "（" + apk.length() + " 字节）");
-            toastLong("安装包损坏或不是 APK，请重新下载");
+            append(I18n.t("失败：无法解析安装包 ") + apk.getName() + "（" + apk.length() + " 字节）");
+            toastLong(I18n.t("安装包损坏或不是 APK，请重新下载"));
             return;
         }
         // 空间预检：安装过程需要解压与 dex2oat，按包体 1.5 倍预留，不够就直接说清楚
@@ -349,9 +349,9 @@ public class InstallerActivity extends BaseActivity {
             android.os.StatFs stat = new android.os.StatFs(apk.getParentFile().getAbsolutePath());
             long free = stat.getAvailableBytes();
             if (free < need) {
-                append("失败：存储空间不足，需要约 " + (need / 1048576) + " MB，可用 "
+                append(I18n.t("失败：存储空间不足，需要约 ") + (need / 1048576) + I18n.t(" MB，可用 ")
                         + (free / 1048576) + " MB");
-                toastLong("存储空间不足，清理后再装（安装包 " + (apk.length() / 1048576) + " MB，建议留 1.5 倍空间）");
+                toastLong(I18n.t("存储空间不足，清理后再装（安装包 ") + (apk.length() / 1048576) + I18n.t(" MB，建议留 1.5 倍空间）"));
                 return;
             }
         } catch (Throwable ignored) {
@@ -360,18 +360,18 @@ public class InstallerActivity extends BaseActivity {
         int installed = -1;
         try { installed = getPackageManager().getPackageInfo(pi.packageName, 0).versionCode; }
         catch (Throwable ignored) {}
-        append("校验通过：" + pi.packageName + " 目标 " + pi.versionCode
-                + (installed > 0 ? " / 已装 " + installed : " / 未安装")
-                + " · " + (self ? "IK 本体" : "第三方应用"));
+        append(I18n.t("校验通过：") + pi.packageName + I18n.t(" 目标 ") + pi.versionCode
+                + (installed > 0 ? I18n.t(" / 已装 ") + installed : I18n.t(" / 未安装"))
+                + " · " + (self ? I18n.t("IK 本体") : I18n.t("第三方应用")));
 
         if (self && installed > pi.versionCode) {
-            append("注意：这是降级安装，Android 默认拒绝覆盖（Failure [null] 多为此原因）");
+            append(I18n.t("注意：这是降级安装，Android 默认拒绝覆盖（Failure [null] 多为此原因）"));
             new AlertDialog.Builder(this)
                     .setTitle("降级安装")
-                    .setMessage("已装 " + installed + "，要装的是 " + pi.versionCode
-                            + "。系统默认不允许低版本覆盖。\n有 Root/无线调试时可尝试强制覆盖；否则先卸载再装。")
-                    .setPositiveButton("仍尝试覆盖", (d, w) -> onOk.run())
-                    .setNeutralButton("卸载后安装", (d, w) -> uninstallPackage(pi.packageName))
+                    .setMessage("已装 " + installed + I18n.t("，要装的是 ") + pi.versionCode
+                            + I18n.t("。系统默认不允许低版本覆盖。\n有 Root/无线调试时可尝试强制覆盖；否则先卸载再装。"))
+                    .setPositiveButton(I18n.t("仍尝试覆盖"), (d, w) -> onOk.run())
+                    .setNeutralButton(I18n.t("卸载后安装"), (d, w) -> uninstallPackage(pi.packageName))
                     .setNegativeButton("取消", null)
                     .show();
             return;
@@ -380,15 +380,15 @@ public class InstallerActivity extends BaseActivity {
         if (!self && installed > 0) {
             // 第三方 APK 与已装应用同包名：签名相同可覆盖，签名不同系统会拒绝。
             // 这不是 IK 的包名校验，必须让用户自己决定继续还是卸载旧版。
-            append("提示：第三方 APK 与已装应用同包名（已装 v" + installed + "），签名不同会被系统拒绝");
+            append(I18n.t("提示：第三方 APK 与已装应用同包名（已装 v") + installed + I18n.t("），签名不同会被系统拒绝"));
             new AlertDialog.Builder(this)
                     .setTitle("第三方应用同包名")
-                    .setMessage("要装的是第三方 APK：" + pi.packageName + "\n"
-                            + "手机里已经有同包名应用 v" + installed + "。\n\n"
-                            + "签名相同可以直接覆盖；签名不同系统会报“包名/签名冲突”，"
-                            + "需要先卸载旧版。这里不会按 IK 本体包名拦截。")
-                    .setPositiveButton("继续安装", (d, w) -> onOk.run())
-                    .setNeutralButton("卸载旧版", (d, w) -> uninstallPackage(pi.packageName))
+                    .setMessage(I18n.t("要装的是第三方 APK：") + pi.packageName + "\n"
+                            + I18n.t("手机里已经有同包名应用 v") + installed + "。\n\n"
+                            + I18n.t("签名相同可以直接覆盖；签名不同系统会报“包名/签名冲突”，")
+                            + I18n.t("需要先卸载旧版。这里不会按 IK 本体包名拦截。"))
+                    .setPositiveButton(I18n.t("继续安装"), (d, w) -> onOk.run())
+                    .setNeutralButton(I18n.t("卸载旧版"), (d, w) -> uninstallPackage(pi.packageName))
                     .setNegativeButton("取消", null)
                     .show();
             return;
@@ -398,15 +398,15 @@ public class InstallerActivity extends BaseActivity {
     }
 
     private void uninstallPackage(String pkg) {
-        Safety.confirm(this, "卸载旧版",
-                "将打开系统卸载页处理 " + pkg + "。\n\n卸载会清除该应用数据，确认继续？",
+        Safety.confirm(this, I18n.t("卸载旧版"),
+                I18n.t("将打开系统卸载页处理 ") + pkg + I18n.t("。\n\n卸载会清除该应用数据，确认继续？"),
                 () -> {
                     try {
-                        DiagLog.mark("安装器", "卸载旧版", pkg);
+                        DiagLog.mark("安装器", I18n.t("卸载旧版"), pkg);
                         startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg)));
                     } catch (Throwable t) {
-                        DiagLog.e("安装器", "卸载跳转失败", t);
-                        toastLong("请到系统设置 → 应用管理里卸载 " + pkg);
+                        DiagLog.e("安装器", I18n.t("卸载跳转失败"), t);
+                        toastLong(I18n.t("请到系统设置 → 应用管理里卸载 ") + pkg);
                     }
                 });
     }
@@ -417,33 +417,33 @@ public class InstallerActivity extends BaseActivity {
 
     /** 把 pm/系统安装器的原始错误翻译成能直接照做的提示。 */
     private String friendlyInstallError(String raw) {
-        String r = raw == null ? "安装失败" : raw.trim();
+        String r = raw == null ? I18n.t("安装失败") : raw.trim();
         String low = r.toLowerCase(Locale.US);
         if (low.contains("update_incompatible") || low.contains("signatures")
-                || low.contains("signature") || r.contains("签名") || r.contains("包名")) {
-            return r + "\n\n这通常是“同包名但签名不同”（不是 IK 拦截第三方）："
-                    + "先卸载手机里已有的同包名应用，再安装这个 APK。";
+                || low.contains("signature") || r.contains("签名") || r.contains(I18n.t("包名"))) {
+            return r + I18n.t("\n\n这通常是“同包名但签名不同”（不是 IK 拦截第三方）：")
+                    + I18n.t("先卸载手机里已有的同包名应用，再安装这个 APK。");
         }
         if (low.contains("version downgrade") || r.contains("降级")) {
-            return r + "\n\n这是降级安装：先卸载已装高版本，或用 Root/无线调试强制覆盖。";
+            return r + I18n.t("\n\n这是降级安装：先卸载已装高版本，或用 Root/无线调试强制覆盖。");
         }
         if (low.contains("insufficient_storage") || r.contains("空间不足")) {
-            return r + "\n\n手机存储空间不足，清理后再装。";
+            return r + I18n.t("\n\n手机存储空间不足，清理后再装。");
         }
         if (low.contains("older_sdk") || low.contains("failed_older")) {
-            return r + "\n\n这个 APK 要求更高的 Android 系统版本，当前手机版本过低。";
+            return r + I18n.t("\n\n这个 APK 要求更高的 Android 系统版本，当前手机版本过低。");
         }
         if (low.contains("no_matching_abis") || low.contains("abis")) {
-            return r + "\n\n这个 APK 的 CPU 架构与手机不匹配，请下载对应架构版本。";
+            return r + I18n.t("\n\n这个 APK 的 CPU 架构与手机不匹配，请下载对应架构版本。");
         }
         if (low.contains("user_restricted") || low.contains("blocked")) {
-            return r + "\n\n系统限制了当前安装方式：请在系统设置允许本应用安装未知应用，或改用系统安装器。";
+            return r + I18n.t("\n\n系统限制了当前安装方式：请在系统设置允许本应用安装未知应用，或改用系统安装器。");
         }
         return r;
     }
 
     private void chooseMethod(final File apk) {
-        DiagLog.mark("安装器", "选择安装", apk == null ? "null" : apk.getName());
+        DiagLog.mark("安装器", I18n.t("选择安装"), apk == null ? "null" : apk.getName());
         if (apk != null) P0.statePut(this, "安装器", "last_apk", apk.getAbsolutePath());
         preflight(apk, () -> chooseMethodConfirmed(apk));
     }
@@ -469,32 +469,32 @@ public class InstallerActivity extends BaseActivity {
 
     private void silentByShizuku(final File apk) {
         if (!ShizukuManager.isConnected() || !ShizukuManager.isAuthorized()) {
-            DiagLog.mark("安装器", "Shizuku 被拒", "通道未连接或未授权");
-            append("Shizuku 没连上，去「无线调试」页连一下，或先在 Shizuku App 授权");
+            DiagLog.mark("安装器", I18n.t("Shizuku 被拒"), I18n.t("通道未连接或未授权"));
+            append(I18n.t("Shizuku 没连上，去「无线调试」页连一下，或先在 Shizuku App 授权"));
             ShizukuManager.requestPermission(this);
             refreshStatus();
             return;
         }
-        append("Shizuku 静默安装：" + apk.getName());
-        DiagLog.mark("安装器", "Shizuku 静默安装", apk.getName());
+        append(I18n.t("Shizuku 静默安装：") + apk.getName());
+        DiagLog.mark("安装器", I18n.t("Shizuku 静默安装"), apk.getName());
         new Thread(() -> {
             String out = ShizukuManager.installApk(this, apk);
             final String r = out == null ? "Shizuku 未连接" : friendlyInstallError(out);
             ui.post(() -> {
                 append(r);
-                DiagLog.mark("安装器", "Shizuku 结果", r.startsWith("成功") || r.contains("Success") ? "成功" : "失败");
+                DiagLog.mark("安装器", I18n.t("Shizuku 结果"), r.startsWith("成功") || r.contains("Success") ? "成功" : "失败");
                 if (r.startsWith("成功") || r.contains("Success")) {
                     P0.statePut(this, "安装器", "last_result", "成功 " + apk.getName());
                     cleanupImported(apk);
                     Toast.makeText(this, "安装完成", Toast.LENGTH_SHORT).show();
                     refreshList();
                 } else {
-                    P0.statePut(this, "安装器", "last_result", "失败 " + apk.getName());
+                    P0.statePut(this, "安装器", "last_result", I18n.t("失败 ") + apk.getName());
                     Toast.makeText(this, "静默安装失败，可改用系统安装器", Toast.LENGTH_LONG).show();
                     new AlertDialog.Builder(this)
                             .setTitle("静默安装失败")
-                            .setMessage(r + "\n\n是否改用系统安装器手动完成？")
-                            .setPositiveButton("改用系统安装器", (d, w) -> normalInstall(apk))
+                            .setMessage(r + I18n.t("\n\n是否改用系统安装器手动完成？"))
+                            .setPositiveButton(I18n.t("改用系统安装器"), (d, w) -> normalInstall(apk))
                             .setNegativeButton("取消", null)
                             .show();
                 }
@@ -504,11 +504,11 @@ public class InstallerActivity extends BaseActivity {
 
     private void silentByRoot(final File apk) {
         if (!hasRoot()) {
-            append("这台机子没有 root（su 不可用），用不了 root 静默安装");
+            append(I18n.t("这台机子没有 root（su 不可用），用不了 root 静默安装"));
             return;
         }
-        append("Root 静默安装：" + apk.getName());
-        DiagLog.mark("安装器", "Root 静默安装", apk.getName());
+        append(I18n.t("Root 静默安装：") + apk.getName());
+        DiagLog.mark("安装器", I18n.t("Root 静默安装"), apk.getName());
         new Thread(() -> {
             String r;
             try {
@@ -522,12 +522,12 @@ public class InstallerActivity extends BaseActivity {
                 int code = p.waitFor();
                 r = "exit " + code + "\n" + sb.toString().trim();
             } catch (Throwable t) {
-                r = "Root 执行失败：" + t.getMessage();
+                r = I18n.t("Root 执行失败：") + t.getMessage();
             }
             final String out = friendlyInstallError(r);
             ui.post(() -> {
                 append(out);
-                DiagLog.mark("安装器", "Root 结果", out.contains("Success") || out.contains("成功") ? "成功" : "失败");
+                DiagLog.mark("安装器", I18n.t("Root 结果"), out.contains("Success") || out.contains("成功") ? "成功" : "失败");
                 if (out.contains("Success") || out.contains("成功")) {
                     cleanupImported(apk);
                     Toast.makeText(this, "安装完成", Toast.LENGTH_SHORT).show();
@@ -540,12 +540,12 @@ public class InstallerActivity extends BaseActivity {
     private void normalInstall(final File apk) {
         try {
             if (!Safety.canInstallPackages(this)) {
-                append("系统未允许 IK 安装未知应用，先开启「安装未知应用」权限再装。");
-                DiagLog.mark("安装器", "普通安装", "缺少未知来源权限");
+                append(I18n.t("系统未允许 IK 安装未知应用，先开启「安装未知应用」权限再装。"));
+                DiagLog.mark("安装器", I18n.t("普通安装"), I18n.t("缺少未知来源权限"));
                 new AlertDialog.Builder(this)
                         .setTitle("需要安装权限")
-                        .setMessage("Android 8 及以上需要单独允许本应用安装 APK。\n\n"
-                                + "点「去开启」后，在系统页面允许「IK工具箱」，返回再点安装。")
+                        .setMessage(I18n.t("Android 8 及以上需要单独允许本应用安装 APK。\n\n")
+                                + I18n.t("点「去开启」后，在系统页面允许「IK工具箱」，返回再点安装。"))
                         .setPositiveButton("去开启", (d, w) -> Safety.openInstallPermission(this))
                         .setNegativeButton("取消", null)
                         .show();
@@ -553,19 +553,19 @@ public class InstallerActivity extends BaseActivity {
             }
             Uri uri = IkFileProvider.uriFor(this, apk);
             if (uri == null) {
-                append("生成安装地址失败");
-                DiagLog.mark("安装器", "普通安装", "URI 生成失败");
+                append(I18n.t("生成安装地址失败"));
+                DiagLog.mark("安装器", I18n.t("普通安装"), I18n.t("URI 生成失败"));
                 return;
             }
             Intent it = new Intent(Intent.ACTION_VIEW);
             it.setDataAndType(uri, "application/vnd.android.package-archive");
             it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            DiagLog.mark("安装器", "普通安装", "交给系统 " + apk.getName());
+            DiagLog.mark("安装器", I18n.t("普通安装"), I18n.t("交给系统 ") + apk.getName());
             startActivity(it);
-            append("已交给系统安装器；若没开「自动确认点击」，需要手动点安装。");
+            append(I18n.t("已交给系统安装器；若没开「自动确认点击」，需要手动点安装。"));
         } catch (Throwable t) {
-            DiagLog.e("安装器", "普通安装失败", t);
-            append("普通安装失败：" + friendlyInstallError(t.getMessage()));
+            DiagLog.e("安装器", I18n.t("普通安装失败"), t);
+            append(I18n.t("普通安装失败：") + friendlyInstallError(t.getMessage()));
         }
     }
 
@@ -573,23 +573,23 @@ public class InstallerActivity extends BaseActivity {
         try {
             android.content.pm.PackageInfo pi = getPackageManager()
                     .getPackageArchiveInfo(f.getAbsolutePath(), android.content.pm.PackageManager.GET_SIGNATURES);
-            if (pi == null) return "APK 解析失败：可能不是有效安装包";
+            if (pi == null) return I18n.t("APK 解析失败：可能不是有效安装包");
             StringBuilder sb = new StringBuilder();
             sb.append("APK：").append(pi.packageName)
                     .append("  v").append(pi.versionName)
                     .append(" (").append(pi.versionCode).append(")\n");
-            sb.append("大小：").append(String.format(java.util.Locale.US, "%.1f MB",
+            sb.append(I18n.t("大小：")).append(String.format(java.util.Locale.US, "%.1f MB",
                     f.length() / 1024.0 / 1024.0)).append("\n");
             if (pi.signatures != null && pi.signatures.length > 0) {
                 java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
                 byte[] d = md.digest(pi.signatures[0].toByteArray());
                 StringBuilder hex = new StringBuilder();
                 for (byte b : d) hex.append(String.format("%02x", b));
-                sb.append("签名 SHA-256：").append(hex);
+                sb.append(I18n.t("签名 SHA-256：")).append(hex);
             }
             return sb.toString();
         } catch (Throwable t) {
-            return "APK 信息读取失败：" + t.getMessage();
+            return I18n.t("APK 信息读取失败：") + t.getMessage();
         }
     }
 
@@ -640,10 +640,10 @@ public class InstallerActivity extends BaseActivity {
                     int n;
                     while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
                 }
-                if (tmp.length() < 4096) throw new java.io.IOException("所选文件不是有效的 APK（内容为空）");
+                if (tmp.length() < 4096) throw new java.io.IOException(I18n.t("所选文件不是有效的 APK（内容为空）"));
                 try (java.io.FileInputStream in = new java.io.FileInputStream(tmp)) {
                     int p = in.read(), k = in.read();
-                    if (p != 'P' || k != 'K') throw new java.io.IOException("所选文件不是 APK（缺少 ZIP 头）");
+                    if (p != 'P' || k != 'K') throw new java.io.IOException(I18n.t("所选文件不是 APK（缺少 ZIP 头）"));
                 }
                 final File done = tmp;
                 final String info = describeApk(done);
@@ -659,7 +659,7 @@ public class InstallerActivity extends BaseActivity {
                     try { tmp.delete(); } catch (Throwable ignored) {}
                 }
                 ui.post(() -> append("导入失败：" + t.getMessage()
-                        + "；请确认选的是 .apk 文件，而不是压缩包或改名文件"));
+                        + I18n.t("；请确认选的是 .apk 文件，而不是压缩包或改名文件")));
             }
         }, "apk-import").start();
     }
@@ -669,7 +669,7 @@ public class InstallerActivity extends BaseActivity {
         try {
             if (f != null && f.getName().startsWith("外部导入_") && f.getParentFile() != null
                     && f.getParentFile().getAbsolutePath().equals(getCacheDir().getAbsolutePath())) {
-                if (f.delete()) DiagLog.mark("安装器", "清理临时包", f.getName());
+                if (f.delete()) DiagLog.mark("安装器", I18n.t("清理临时包"), f.getName());
             }
         } catch (Throwable ignored) {
         }
@@ -697,7 +697,7 @@ public class InstallerActivity extends BaseActivity {
 
     private void append(String s) {
         if (destroyed || log == null) return;
-        log.setText("日志：\n" + s);
+        log.setText(I18n.t("日志：\n") + s);
     }
 
     private String fmtSize(long bytes) {

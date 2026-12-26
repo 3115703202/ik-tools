@@ -200,7 +200,7 @@ public class IconHideActivity extends BaseActivity {
         card.addView(selfButton, topLp(12));
 
         TextView tip = new TextView(this);
-        tip.setText("IK 自己：桌面和抽屉会消失，设置应用列表仍会留一条（Android 限制，普通权限抹不掉）。恢复靠常驻通知或拨 *#*#9527#*#*；旧快捷方式会自动尝试删除，删不掉的长按删一次。");
+        tip.setText(I18n.t("IK 自己：桌面和抽屉会消失，设置应用列表仍会留一条（Android 限制，普通权限抹不掉）。恢复靠常驻通知或拨 *#*#9527#*#*；旧快捷方式会自动尝试删除，删不掉的长按删一次。"));
         tip.setTextSize(11);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(dp(2), 1.0f);
@@ -214,7 +214,7 @@ public class IconHideActivity extends BaseActivity {
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleRow.addView(Tools.sectionTitle(this, "隐藏记录"), new LinearLayout.LayoutParams(0,
+        titleRow.addView(Tools.sectionTitle(this, I18n.t("隐藏记录")), new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         historyCount = new TextView(this);
@@ -238,9 +238,9 @@ public class IconHideActivity extends BaseActivity {
         card.addView(historyBox, topLp(6));
 
         TextView note = new TextView(this);
-        note.setText("隐藏 / 恢复 / 从 IK 打开都会留一条，最近 6 条在这里，点开可看详情或照着再做一次。"
-                + "重装 IK 后清单不会丢：系统里 hidden 状态还在，进页面会自动对账找回；"
-                + "同时会写一份 Download/IK工具箱/图标隐身备份.json。");
+        note.setText(I18n.t("隐藏 / 恢复 / 从 IK 打开都会留一条，最近 6 条在这里，点开可看详情或照着再做一次。")
+                + I18n.t("重装 IK 后清单不会丢：系统里 hidden 状态还在，进页面会自动对账找回；")
+                + I18n.t("同时会写一份 Download/IK工具箱/图标隐身备份.json。"));
         note.setTextSize(11);
         note.setTextColor(Tools.subTextColor(this));
         note.setLineSpacing(dp(2), 1.0f);
@@ -256,7 +256,7 @@ public class IconHideActivity extends BaseActivity {
         historyCount.setText(items.isEmpty() ? "" : items.size() + " 条");
         if (items.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("还没有记录。隐藏第一个应用后会出现在这里");
+            empty.setText(I18n.t("还没有记录。隐藏第一个应用后会出现在这里"));
             empty.setTextSize(12);
             empty.setTextColor(Tools.subTextColor(this));
             empty.setGravity(Gravity.CENTER);
@@ -272,7 +272,7 @@ public class IconHideActivity extends BaseActivity {
         }
         if (items.size() > n) {
             TextView more = new TextView(this);
-            more.setText("还有 " + (items.size() - n) + " 条，点右上「全部」");
+            more.setText("还有 " + (items.size() - n) + I18n.t(" 条，点右上「全部」"));
             more.setTextSize(11);
             more.setTextColor(Tools.subTextColor(this));
             more.setGravity(Gravity.CENTER);
@@ -317,7 +317,7 @@ public class IconHideActivity extends BaseActivity {
         TextView sub = new TextView(this);
         String mw = IconHideHistory.modeWord(it.mode);
         sub.setText((mw.length() > 0 ? mw + " · " : "") + IconHideHistory.ago(it.time)
-                + (it.ok ? "" : " · 未成功"));
+                + (it.ok ? "" : I18n.t(" · 未成功")));
         sub.setTextSize(10);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setSingleLine(true);
@@ -327,7 +327,7 @@ public class IconHideActivity extends BaseActivity {
 
         if (IconHideHistory.ACT_HIDE.equals(it.action) && it.ok) {
             final boolean isHidden = hidden.contains(it.pkg);
-            TextView act = smallButton(isHidden ? "能恢复" : "再隐藏", false);
+            TextView act = smallButton(isHidden ? I18n.t("能恢复") : I18n.t("再隐藏"), false);
             act.setOnClickListener(v -> {
                 AppEntry e = resolveEntry(it.pkg);
                 if (isHidden) restoreApp(e); else hideApp(e);
@@ -343,16 +343,16 @@ public class IconHideActivity extends BaseActivity {
     private void showHistoryDetail(IconHideHistory.Item it) {
         String mw = IconHideHistory.modeWord(it.mode);
         StringBuilder sb = new StringBuilder();
-        sb.append("应用：").append(it.label == null || it.label.length() == 0 ? it.pkg : it.label).append("\n");
-        sb.append("包名：").append(it.pkg).append("\n");
-        sb.append("动作：").append(it.actionWord()).append(it.ok ? "" : "（失败）").append("\n");
-        if (mw.length() > 0) sb.append("方式：").append(mw).append("\n");
+        sb.append(I18n.t("应用：")).append(it.label == null || it.label.length() == 0 ? it.pkg : it.label).append("\n");
+        sb.append(I18n.t("包名：")).append(it.pkg).append("\n");
+        sb.append(I18n.t("动作：")).append(it.actionWord()).append(it.ok ? "" : I18n.t("（失败）")).append("\n");
+        if (mw.length() > 0) sb.append(I18n.t("方式：")).append(mw).append("\n");
         sb.append("时间：").append(IconHideHistory.ago(it.time)).append("\n");
-        if (it.extra != null && it.extra.length() > 0) sb.append("备注：").append(it.extra).append("\n");
-        sb.append("\n这份记录只对本机有效；目标应用的隐藏状态系统会一直记着，卸载 IK 不会解开。");
+        if (it.extra != null && it.extra.length() > 0) sb.append(I18n.t("备注：")).append(it.extra).append("\n");
+        sb.append(I18n.t("\n这份记录只对本机有效；目标应用的隐藏状态系统会一直记着，卸载 IK 不会解开。"));
         final String text = sb.toString();
         new AlertDialog.Builder(this)
-                .setTitle("记录详情")
+                .setTitle(I18n.t("记录详情"))
                 .setMessage(text)
                 .setNegativeButton("关闭", null)
                 .setNeutralButton("复制", (d, w) -> {
@@ -389,14 +389,14 @@ public class IconHideActivity extends BaseActivity {
         }
         sv.addView(box);
 
-        final StringBuilder dump = new StringBuilder("IK工具箱 图标隐身记录\n");
+        final StringBuilder dump = new StringBuilder(I18n.t("IK工具箱 图标隐身记录\n"));
         for (IconHideHistory.Item it : items) {
             dump.append(IconHideHistory.ago(it.time)).append("  ").append(it.pkg)
                     .append("  ").append(it.action).append("  ").append(it.mode)
                     .append(it.ok ? "" : "  FAIL").append("\n");
         }
         new AlertDialog.Builder(this)
-                .setTitle("全部记录 · " + items.size() + " 条")
+                .setTitle(I18n.t("全部记录 · ") + items.size() + " 条")
                 .setView(sv)
                 .setNegativeButton("关闭", null)
                 .setNeutralButton("复制全部", (d, w) -> {
@@ -410,7 +410,7 @@ public class IconHideActivity extends BaseActivity {
                 .setPositiveButton("清空记录", (d, w) -> {
                     IconHideHistory.clear(this);
                     renderHistory();
-                    toast("记录已清空（隐藏状态不受影响）");
+                    toast(I18n.t("记录已清空（隐藏状态不受影响）"));
                 })
                 .show();
     }
@@ -484,7 +484,7 @@ public class IconHideActivity extends BaseActivity {
                         added++;
                         IconHideHistory.record(this, p, bakLabel.containsKey(p) ? bakLabel.get(p)
                                         : labelOf(p), IconHideHistory.ACT_FIND,
-                                KEY_PKG_HIDDEN, true, "系统里 hidden=true，重装后自动找回");
+                                KEY_PKG_HIDDEN, true, I18n.t("系统里 hidden=true，重装后自动找回"));
                     }
                 }
                 for (String p : disabled) {
@@ -495,7 +495,7 @@ public class IconHideActivity extends BaseActivity {
                         added++;
                         IconHideHistory.record(this, p, bakLabel.containsKey(p) ? bakLabel.get(p)
                                         : labelOf(p), IconHideHistory.ACT_FIND,
-                                KEY_PKG_DISABLED, true, "系统里 enabled=false，重装后自动找回");
+                                KEY_PKG_DISABLED, true, I18n.t("系统里 enabled=false，重装后自动找回"));
                     }
                 }
                 hiddenPrefs().edit().putStringSet(KEY_HIDDEN, hidden)
@@ -505,7 +505,7 @@ public class IconHideActivity extends BaseActivity {
                 if (added > 0) {
                     final int n = added;
                     ui.post(() -> {
-                        toast("从系统里找回 " + n + " 个之前藏起来的应用");
+                        toast(I18n.t("从系统里找回 ") + n + I18n.t(" 个之前藏起来的应用"));
                         renderAll();
                     });
                 } else {
@@ -550,7 +550,7 @@ public class IconHideActivity extends BaseActivity {
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleRow.addView(Tools.sectionTitle(this, "已隐藏"), new LinearLayout.LayoutParams(0,
+        titleRow.addView(Tools.sectionTitle(this, I18n.t("已隐藏")), new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         hiddenCount = new TextView(this);
         hiddenCount.setTextSize(12);
@@ -566,15 +566,15 @@ public class IconHideActivity extends BaseActivity {
         export.setOnClickListener(v -> {
             Set<String> hs = hiddenPrefs().getStringSet(KEY_HIDDEN,
                     new java.util.HashSet<String>());
-            StringBuilder sb = new StringBuilder("IK工具箱 隐身清单\n");
+            StringBuilder sb = new StringBuilder(I18n.t("IK工具箱 隐身清单\n"));
             for (String p : hs) sb.append(p).append("\n");
-            sb.append("\n恢复命令：\n");
+            sb.append(I18n.t("\n恢复命令：\n"));
             for (String p : hs) sb.append("pm enable ").append(p).append("\n");
             android.content.ClipboardManager cm = (android.content.ClipboardManager)
                     getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("ik_hide", sb.toString()));
-                Toast.makeText(this, "已复制 " + hs.size() + " 个包的清单", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "已复制 " + hs.size() + I18n.t(" 个包的清单"), Toast.LENGTH_SHORT).show();
             }
         });
         titleRow.addView(export);
@@ -585,7 +585,7 @@ public class IconHideActivity extends BaseActivity {
         card.addView(hiddenBox, topLp(8));
 
         TextView note = new TextView(this);
-        note.setText("列表按「常用 → 最近隐藏 → 其他」排。点行尾星标可把某个应用钉进常用（自己定，随时取消），最近隐藏过的不必再找。\n第三方应用优先用 pm hide 整包隐藏，桌面、设置列表、最近任务都看不到；从 IK 点「打开」会临时恢复，回到 IK 自动重新隐藏。");
+        note.setText(I18n.t("列表按「常用 → 最近隐藏 → 其他」排。点行尾星标可把某个应用钉进常用（自己定，随时取消），最近隐藏过的不必再找。\n第三方应用优先用 pm hide 整包隐藏，桌面、设置列表、最近任务都看不到；从 IK 点「打开」会临时恢复，回到 IK 自动重新隐藏。"));
         note.setTextSize(11);
         note.setTextColor(Tools.subTextColor(this));
         note.setLineSpacing(dp(2), 1.0f);
@@ -596,7 +596,7 @@ public class IconHideActivity extends BaseActivity {
 
     private LinearLayout buildAppsCard() {
         LinearLayout card = card(20);
-        card.addView(Tools.sectionTitle(this, "可隐藏的应用"));
+        card.addView(Tools.sectionTitle(this, I18n.t("可隐藏的应用")));
 
         search = new EditText(this);
         search.setHint("搜应用名或包名");
@@ -726,7 +726,7 @@ public class IconHideActivity extends BaseActivity {
 
         if (hidden.isEmpty()) {
             emptyHidden = new TextView(this);
-            emptyHidden.setText("还没有隐藏的应用\n隐藏后图标从桌面消失，在这里点「打开」照样进");
+            emptyHidden.setText(I18n.t("还没有隐藏的应用\n隐藏后图标从桌面消失，在这里点「打开」照样进"));
             emptyHidden.setTextSize(12);
             emptyHidden.setTextColor(Tools.subTextColor(this));
             emptyHidden.setGravity(Gravity.CENTER);
@@ -758,15 +758,15 @@ public class IconHideActivity extends BaseActivity {
         java.util.Collections.sort(rest, (a, b) -> labelOf(a).compareToIgnoreCase(labelOf(b)));
 
         if (!favList.isEmpty()) {
-            hiddenBox.addView(groupLabel("常用 · " + favList.size()));
+            hiddenBox.addView(groupLabel(I18n.t("常用 · ") + favList.size()));
             for (String p : favList) hiddenBox.addView(buildRow(resolveEntry(p), true), topLp(6));
         }
         if (!recent.isEmpty()) {
-            hiddenBox.addView(groupLabel((favList.isEmpty() ? "" : "") + "最近隐藏"));
+            hiddenBox.addView(groupLabel((favList.isEmpty() ? "" : "") + I18n.t("最近隐藏")));
             for (String p : recent) hiddenBox.addView(buildRow(resolveEntry(p), true), topLp(6));
         }
         if (!rest.isEmpty()) {
-            hiddenBox.addView(groupLabel(favList.isEmpty() && recent.isEmpty() ? "" : "其他已隐藏"));
+            hiddenBox.addView(groupLabel(favList.isEmpty() && recent.isEmpty() ? "" : I18n.t("其他已隐藏")));
             for (String p : rest) hiddenBox.addView(buildRow(resolveEntry(p), true), topLp(6));
         }
     }
@@ -798,8 +798,8 @@ public class IconHideActivity extends BaseActivity {
         }
         hiddenPrefs().edit().putStringSet(KEY_FAV, fav).apply();
         IconHideHistory.record(this, e.pkg, e.label,
-                on ? "fav_add" : "fav_del", "", true, on ? "加入常用" : "移出常用");
-        toast(on ? "已加入常用：「" + e.label + "」" : "已移出常用");
+                on ? "fav_add" : "fav_del", "", true, on ? I18n.t("加入常用") : I18n.t("移出常用"));
+        toast(on ? I18n.t("已加入常用：「") + e.label + "」" : I18n.t("已移出常用"));
         renderAll();
     }
 
@@ -828,7 +828,7 @@ public class IconHideActivity extends BaseActivity {
 
         if (shown == 0) {
             emptyApps.setVisibility(View.VISIBLE);
-            emptyApps.setText(query.length() > 0 ? "没搜到" : (loading ? "正在读取应用…" : "没有可隐藏的应用"));
+            emptyApps.setText(query.length() > 0 ? "没搜到" : (loading ? I18n.t("正在读取应用…") : I18n.t("没有可隐藏的应用")));
         } else {
             emptyApps.setVisibility(View.GONE);
             emptyApps.setText("");
@@ -850,7 +850,7 @@ public class IconHideActivity extends BaseActivity {
         texts.setOrientation(LinearLayout.VERTICAL);
         texts.setPadding(dp(10), 0, dp(6), 0);
         TextView label = new TextView(this);
-        label.setText(e.label + (e.system ? "  ·  系统" : ""));
+        label.setText(e.label + (e.system ? I18n.t("  ·  系统") : ""));
         label.setTextSize(14);
         label.setTypeface(Typeface.DEFAULT_BOLD);
         label.setTextColor(Tools.textColor(this));
@@ -862,7 +862,7 @@ public class IconHideActivity extends BaseActivity {
         boolean full = hidden && hiddenPrefs().getStringSet(KEY_PKG_HIDDEN,
                 new LinkedHashSet<String>()).contains(e.pkg);
         pkg.setText(e.pkg + (hidden
-                ? (temp ? " · 临时恢复中" : (full ? " · 已完全隐藏" : " · 已隐藏"))
+                ? (temp ? I18n.t(" · 临时恢复中") : (full ? I18n.t(" · 已完全隐藏") : I18n.t(" · 已隐藏")))
                 : ""));
         pkg.setTextSize(10);
         pkg.setTextColor(hidden ? Tools.accentColor(this) : Tools.subTextColor(this));
@@ -889,7 +889,7 @@ public class IconHideActivity extends BaseActivity {
                     LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)));
             ((LinearLayout.LayoutParams) restore.getLayoutParams()).leftMargin = dp(6);
         } else {
-            TextView hide = smallButton("隐藏", true);
+            TextView hide = smallButton(I18n.t("隐藏"), true);
             hide.setOnClickListener(v -> {
                 if (e.system) confirmHideSystem(e); else hideApp(e);
             });
@@ -916,8 +916,8 @@ public class IconHideActivity extends BaseActivity {
     // ================= 第三方应用：隐藏 / 恢复 / 内部启动 =================
 
     private void hideApp(AppEntry e) {
-        P0.confirm(this, "隐藏应用", "将隐藏「" + e.label + "」并从桌面/最近任务移除，目标应用会被结束进程。\n"
-                        + "需要时可在 IK 里点「打开」临时恢复，或点「恢复」彻底还原。",
+        P0.confirm(this, I18n.t("隐藏应用"), I18n.t("将隐藏「") + e.label + I18n.t("」并从桌面/最近任务移除，目标应用会被结束进程。\n")
+                        + I18n.t("需要时可在 IK 里点「打开」临时恢复，或点「恢复」彻底还原。"),
                 () -> doHideApp(e));
     }
 
@@ -932,11 +932,11 @@ public class IconHideActivity extends BaseActivity {
                 if (!failed(hide) && hide != null && !hide.contains("Exception")) {
                     rememberHidden(e.pkg, KEY_PKG_HIDDEN);
                     IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_HIDE,
-                            KEY_PKG_HIDDEN, true, "pm hide 成功");
+                            KEY_PKG_HIDDEN, true, I18n.t("pm hide 成功"));
                     removeLauncherShortcuts(this, e.pkg, e.label, originalComps);
-                    P0.action("图标隐身", "整包隐藏", e.label + " · " + e.pkg);
+                    P0.action("图标隐身", I18n.t("整包隐藏"), e.label + " · " + e.pkg);
                     ui.post(() -> {
-                        toast("已完全隐藏「" + e.label + "」：桌面和设置里都看不到；从 IK 可打开/恢复");
+                        toast(I18n.t("已完全隐藏「") + e.label + I18n.t("」：桌面和设置里都看不到；从 IK 可打开/恢复"));
                         renderAll();
                     });
                     return;
@@ -948,24 +948,24 @@ public class IconHideActivity extends BaseActivity {
             List<String> comps = originalComps;
             if (comps.isEmpty()) {
                 if (e.system) {
-                    toast("这个系统应用没有可停用的桌面入口");
+                    toast(I18n.t("这个系统应用没有可停用的桌面入口"));
                     return;
                 }
-                toast("找不到启动组件，试一下整包停用");
+                toast(I18n.t("找不到启动组件，试一下整包停用"));
                 String dis = ShizukuManager.execShell(this, new String[]{
                         "pm", "disable-user", "--user", "0", e.pkg});
                 if (!failed(dis)) {
                     rememberHidden(e.pkg, KEY_PKG_DISABLED);
                     IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_HIDE,
-                            KEY_PKG_DISABLED, true, "pm disable-user 成功");
+                            KEY_PKG_DISABLED, true, I18n.t("pm disable-user 成功"));
                     removeLauncherShortcuts(this, e.pkg, e.label, originalComps);
-                    P0.action("图标隐身", "整包停用", e.label + " · " + e.pkg);
+                    P0.action("图标隐身", I18n.t("整包停用"), e.label + " · " + e.pkg);
                     ui.post(() -> {
-                        toast("已完全停用「" + e.label + "」，桌面图标已消失");
+                        toast(I18n.t("已完全停用「") + e.label + I18n.t("」，桌面图标已消失"));
                         renderAll();
                     });
                 } else {
-                    showError("隐藏失败", dis);
+                    showError(I18n.t("隐藏失败"), dis);
                 }
                 return;
             }
@@ -988,28 +988,28 @@ public class IconHideActivity extends BaseActivity {
                 if (!failed(dis)) {
                     rememberHidden(e.pkg, KEY_PKG_DISABLED);
                     IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_HIDE,
-                            KEY_PKG_DISABLED, true, "pm disable-user 成功");
+                            KEY_PKG_DISABLED, true, I18n.t("pm disable-user 成功"));
                     removeLauncherShortcuts(this, e.pkg, e.label, originalComps);
-                    P0.action("图标隐身", "整包停用", e.label + " · " + e.pkg);
+                    P0.action("图标隐身", I18n.t("整包停用"), e.label + " · " + e.pkg);
                     ui.post(() -> {
-                        toast("已完全停用「" + e.label + "」，桌面图标已消失");
+                        toast(I18n.t("已完全停用「") + e.label + I18n.t("」，桌面图标已消失"));
                         renderAll();
                     });
                     return;
                 }
-                showError("隐藏失败：ROM 拦截了 shell 改组件状态", lastError);
+                showError(I18n.t("隐藏失败：ROM 拦截了 shell 改组件状态"), lastError);
                 return;
             }
             if (ok == 0) {
-                showError("隐藏失败", lastError);
+                showError(I18n.t("隐藏失败"), lastError);
                 return;
             }
             rememberHidden(e.pkg, null);
             IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_HIDE,
-                    "comp", true, "停用 " + ok + " 个桌面入口");
+                    "comp", true, I18n.t("停用 ") + ok + I18n.t(" 个桌面入口"));
             removeLauncherShortcuts(this, e.pkg, e.label, comps);
             ui.post(() -> {
-                toast("已隐藏「" + e.label + "」，桌面图标会消失");
+                toast(I18n.t("已隐藏「") + e.label + I18n.t("」，桌面图标会消失"));
                 renderAll();
             });
         }));
@@ -1040,10 +1040,10 @@ public class IconHideActivity extends BaseActivity {
     private void confirmHideSystem(AppEntry e) {
         new AlertDialog.Builder(this)
                 .setTitle("隐藏系统应用？")
-                .setMessage("「" + e.label + "」是系统应用。只停用桌面入口，包和数据都保留，"
-                        + "随时可以在本页「恢复」。继续？")
+                .setMessage("「" + e.label + I18n.t("」是系统应用。只停用桌面入口，包和数据都保留，")
+                        + I18n.t("随时可以在本页「恢复」。继续？"))
                 .setNegativeButton("取消", null)
-                .setPositiveButton("隐藏", (d, w) -> doHideApp(e))
+                .setPositiveButton(I18n.t("隐藏"), (d, w) -> doHideApp(e))
                 .show();
     }
 
@@ -1067,8 +1067,8 @@ public class IconHideActivity extends BaseActivity {
                         ui.post(() -> showRestoreBlocked(e, raw));
                         return;
                     }
-                    P0.action("图标隐身", "清除失效隐藏记录",
-                            e.label + " · " + e.pkg + " · " + (real == null ? "状态未知" : "系统里并未隐藏"));
+                    P0.action("图标隐身", I18n.t("清除失效隐藏记录"),
+                            e.label + " · " + e.pkg + " · " + (real == null ? I18n.t("状态未知") : I18n.t("系统里并未隐藏")));
                 }
             } else {
                 String out;
@@ -1078,7 +1078,7 @@ public class IconHideActivity extends BaseActivity {
                 } else {
                     List<String> comps = componentNames(e.pkg);
                     if (comps.isEmpty()) {
-                        toast("找不到组件，可能应用已卸载");
+                        toast(I18n.t("找不到组件，可能应用已卸载"));
                         return;
                     }
                     StringBuilder cmd = new StringBuilder();
@@ -1086,7 +1086,7 @@ public class IconHideActivity extends BaseActivity {
                     out = ShizukuManager.execShell(this, new String[]{"sh", "-c", cmd.toString()});
                 }
                 if (failed(out)) {
-                    showError("恢复失败", out);
+                    showError(I18n.t("恢复失败"), out);
                     return;
                 }
             }
@@ -1096,7 +1096,7 @@ public class IconHideActivity extends BaseActivity {
                     how, true, "");
             clearHiddenRecord(e, false);
             ui.post(() -> {
-                toast("已恢复「" + e.label + "」");
+                toast(I18n.t("已恢复「") + e.label + "」");
                 renderAll();
             });
         }));
@@ -1111,7 +1111,7 @@ public class IconHideActivity extends BaseActivity {
         if (!failed(out)) return out;
         String viaRoot = WirelessDebugHelper.execSu("pm unhide --user 0 " + q(pkg));
         if (!failed(viaRoot)) {
-            P0.action("图标隐身", "root 解除隐藏", pkg);
+            P0.action("图标隐身", I18n.t("root 解除隐藏"), pkg);
             return viaRoot;
         }
         return out;
@@ -1137,20 +1137,20 @@ public class IconHideActivity extends BaseActivity {
     private void showRestoreBlocked(AppEntry e, String raw) {
         boolean root = WirelessDebugHelper.hasRoot();
         IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_BLOCKED,
-                KEY_PKG_HIDDEN, false, "ROM 拒绝 pm unhide：" + brief(raw));
-        String msg = "系统拒绝了「pm unhide」：\n" + brief(raw) + "\n\n"
-                + "原因：整包隐藏/解除隐藏都锁在 MANAGE_USERS 这个系统级权限后面。Shizuku 的身份是 shell（uid 2000），"
-                + "华为/荣耀这类 ROM 只把它给系统组件，所以 shell 直接被拒。"
+                KEY_PKG_HIDDEN, false, I18n.t("ROM 拒绝 pm unhide：") + brief(raw));
+        String msg = I18n.t("系统拒绝了「pm unhide」：\n") + brief(raw) + "\n\n"
+                + I18n.t("原因：整包隐藏/解除隐藏都锁在 MANAGE_USERS 这个系统级权限后面。Shizuku 的身份是 shell（uid 2000），")
+                + I18n.t("华为/荣耀这类 ROM 只把它给系统组件，所以 shell 直接被拒。")
                 + (root
-                ? "\n\nroot 通道也试过了，仍然没成功。可以去系统「设置 → 应用」里手动启用这个应用，再回来点一次「恢复」。"
-                : "\n\n这台机器没有 root，shell 解不开这个隐藏。如果应用在系统「设置 → 应用」里还能看到，进去手动启用即可；"
-                + "如果设置里也找不到，就只能靠 root 或重装系统级别的手段了。")
-                + "\n\n要不要只清除 IK 里的隐藏记录？清掉之后它就不再出现在「已隐藏」列表，IK 也不会再拦着它。";
+                ? I18n.t("\n\nroot 通道也试过了，仍然没成功。可以去系统「设置 → 应用」里手动启用这个应用，再回来点一次「恢复」。")
+                : I18n.t("\n\n这台机器没有 root，shell 解不开这个隐藏。如果应用在系统「设置 → 应用」里还能看到，进去手动启用即可；")
+                + I18n.t("如果设置里也找不到，就只能靠 root 或重装系统级别的手段了。"))
+                + I18n.t("\n\n要不要只清除 IK 里的隐藏记录？清掉之后它就不再出现在「已隐藏」列表，IK 也不会再拦着它。");
         new AlertDialog.Builder(this)
-                .setTitle("恢复失败：ROM 不给 shell 解除隐藏")
+                .setTitle(I18n.t("恢复失败：ROM 不给 shell 解除隐藏"))
                 .setMessage(msg)
                 .setNegativeButton("关闭", null)
-                .setPositiveButton("仅清除 IK 记录", (d, w) -> clearHiddenRecord(e, true))
+                .setPositiveButton(I18n.t("仅清除 IK 记录"), (d, w) -> clearHiddenRecord(e, true))
                 .show();
     }
 
@@ -1170,7 +1170,7 @@ public class IconHideActivity extends BaseActivity {
         pkgDisabled.remove(e.pkg);
         if (announce) {
             IconHideHistory.record(this, e.pkg, e.label, IconHideHistory.ACT_CLEAR,
-                    "", true, "只清 IK 记录，系统隐藏状态未变");
+                    "", true, I18n.t("只清 IK 记录，系统隐藏状态未变"));
         }
         writeBackup(set, pkgHidden, pkgDisabled);
         hiddenPrefs().edit().putStringSet(KEY_HIDDEN, set)
@@ -1178,7 +1178,7 @@ public class IconHideActivity extends BaseActivity {
                 .putStringSet(KEY_PKG_HIDDEN, pkgHidden)
                 .putStringSet(KEY_PKG_DISABLED, pkgDisabled).apply();
         if (announce) {
-            toast("已清除「" + e.label + "」的隐藏记录");
+            toast(I18n.t("已清除「") + e.label + I18n.t("」的隐藏记录"));
             renderAll();
         }
     }
@@ -1203,7 +1203,7 @@ public class IconHideActivity extends BaseActivity {
                 String uh = unhidePkg(e.pkg);
                 if (failed(uh) && Boolean.TRUE.equals(reallyHidden(e.pkg))) {
                     final String raw = uh;
-                    ui.post(() -> showError("启动失败：ROM 不给 shell 解除隐藏", raw));
+                    ui.post(() -> showError(I18n.t("启动失败：ROM 不给 shell 解除隐藏"), raw));
                     return;
                 }
                 launch = "monkey -p " + q(e.pkg) + " -c android.intent.category.LAUNCHER 1";
@@ -1215,7 +1215,7 @@ public class IconHideActivity extends BaseActivity {
             } else {
                 List<String> comps = componentNames(e.pkg);
                 if (comps.isEmpty()) {
-                    toast("找不到启动组件");
+                    toast(I18n.t("找不到启动组件"));
                     return;
                 }
                 String primary = comps.get(0);
@@ -1243,7 +1243,7 @@ public class IconHideActivity extends BaseActivity {
                             : (pkgDisabled.contains(e.pkg) ? KEY_PKG_DISABLED : "comp"),
                     true, "");
             ui.post(() -> {
-                toast("正在打开「" + e.label + "」，回到 IK 会自动重新隐藏");
+                toast(I18n.t("正在打开「") + e.label + I18n.t("」，回到 IK 会自动重新隐藏"));
                 renderAll();
             });
         }));
@@ -1431,7 +1431,7 @@ public class IconHideActivity extends BaseActivity {
                     for (android.content.pm.ShortcutInfo si : sm.getPinnedShortcuts()) {
                         if (pkg.equals(si.getPackage())) ids.add(si.getId());
                     }
-                    if (!ids.isEmpty()) sm.disableShortcuts(ids, "IK 图标已隐藏");
+                    if (!ids.isEmpty()) sm.disableShortcuts(ids, I18n.t("IK 图标已隐藏"));
                 }
             }
         } catch (Throwable ignored) { }
@@ -1468,8 +1468,8 @@ public class IconHideActivity extends BaseActivity {
             if (nm == null) return;
             if (Build.VERSION.SDK_INT >= 26) {
                 NotificationChannel ch = new NotificationChannel(NOTIFY_CHANNEL,
-                        "图标隐身恢复入口", NotificationManager.IMPORTANCE_LOW);
-                ch.setDescription("IK 桌面图标被隐藏时，从这里回来");
+                        I18n.t("图标隐身恢复入口"), NotificationManager.IMPORTANCE_LOW);
+                ch.setDescription(I18n.t("IK 桌面图标被隐藏时，从这里回来"));
                 ch.setShowBadge(false);
                 nm.createNotificationChannel(ch);
             }
@@ -1488,14 +1488,14 @@ public class IconHideActivity extends BaseActivity {
                     ? new Notification.Builder(c, NOTIFY_CHANNEL)
                     : new Notification.Builder(c);
             b.setSmallIcon(R.drawable.ic_launcher)
-                    .setContentTitle("IK工具箱图标已隐藏")
-                    .setContentText("点这里打开 IK；或拨 *#*#9527#*#* 恢复桌面图标")
+                    .setContentTitle(I18n.t("IK工具箱图标已隐藏"))
+                    .setContentText(I18n.t("点这里打开 IK；或拨 *#*#9527#*#* 恢复桌面图标"))
                     .setContentIntent(openPi)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
                     .setShowWhen(false)
                     .addAction(new Notification.Action.Builder(
-                            android.R.drawable.ic_menu_revert, "恢复桌面图标", restorePi).build());
+                            android.R.drawable.ic_menu_revert, I18n.t("恢复桌面图标"), restorePi).build());
             nm.notify(NOTIFY_ID, b.build());
         } catch (Throwable ignored) {}
     }
@@ -1511,18 +1511,18 @@ public class IconHideActivity extends BaseActivity {
     private void confirmHideSelf() {
         new AlertDialog.Builder(this)
                 .setTitle("隐藏 IK 的桌面图标？")
-                .setMessage("桌面会找不到 IK，隐藏后 App 会自动退出到桌面，这是正常的。\n\n"
-                        + "回来两种方式：\n"
-                        + "1. 通知栏常驻的「IK工具箱图标已隐藏」点一下；\n"
-                        + "2. 拨号盘输入 *#*#9527#*#*。\n\n"
-                        + "会尝试自动删掉桌面旧快捷方式；如果旧图标还在，点它会进应用详情，"
-                        + "长按删掉即可。应用本体和数据都在，随时可恢复。继续？")
+                .setMessage(I18n.t("桌面会找不到 IK，隐藏后 App 会自动退出到桌面，这是正常的。\n\n")
+                        + I18n.t("回来两种方式：\n")
+                        + I18n.t("1. 通知栏常驻的「IK工具箱图标已隐藏」点一下；\n")
+                        + I18n.t("2. 拨号盘输入 *#*#9527#*#*。\n\n")
+                        + I18n.t("会尝试自动删掉桌面旧快捷方式；如果旧图标还在，点它会进应用详情，")
+                        + I18n.t("长按删掉即可。应用本体和数据都在，随时可恢复。继续？"))
                 .setNegativeButton("取消", null)
-                .setPositiveButton("隐藏", (d, w) -> {
+                .setPositiveButton(I18n.t("隐藏"), (d, w) -> {
                     if (hideSelf(this)) {
-                        toast("已隐藏。通知栏可回，或拨 *#*#9527#*#*");
+                        toast(I18n.t("已隐藏。通知栏可回，或拨 *#*#9527#*#*"));
                     } else {
-                        toast("隐藏失败");
+                        toast(I18n.t("隐藏失败"));
                     }
                     refreshSelf();
                 })
@@ -1533,9 +1533,9 @@ public class IconHideActivity extends BaseActivity {
         if (selfButton == null) return;
         boolean hidden = isSelfHidden(this);
         selfStatus.setText(hidden
-                ? "桌面图标已隐藏 · 通知栏 / 拨号可恢复"
-                : "桌面图标正常 · 隐藏后仍能从 IK 内部打开");
-        selfButton.setText(hidden ? "恢复桌面图标" : "隐藏桌面图标");
+                ? I18n.t("桌面图标已隐藏 · 通知栏 / 拨号可恢复")
+                : I18n.t("桌面图标正常 · 隐藏后仍能从 IK 内部打开"));
+        selfButton.setText(hidden ? I18n.t("恢复桌面图标") : I18n.t("隐藏桌面图标"));
         selfButton.setTextColor(hidden ? Tools.accentColor(this) : Color.WHITE);
         selfButton.setBackground(Tools.pillButton(this, 44, !hidden));
     }
@@ -1562,10 +1562,10 @@ public class IconHideActivity extends BaseActivity {
         }
         new AlertDialog.Builder(this)
                 .setTitle("需要 Shizuku 授权")
-                .setMessage("隐藏第三方应用的桌面入口要用 shell 身份执行 pm。"
-                        + "先到「无线调试」把 Shizuku 连上并授权，回来再试。")
+                .setMessage(I18n.t("隐藏第三方应用的桌面入口要用 shell 身份执行 pm。")
+                        + I18n.t("先到「无线调试」把 Shizuku 连上并授权，回来再试。"))
                 .setNegativeButton("取消", null)
-                .setPositiveButton("去无线调试", (d, w) -> openWirelessDebug())
+                .setPositiveButton(I18n.t("去无线调试"), (d, w) -> openWirelessDebug())
                 .show();
     }
 
@@ -1591,15 +1591,15 @@ public class IconHideActivity extends BaseActivity {
     }
 
     private static String brief(String out) {
-        if (out == null) return "没有返回";
+        if (out == null) return I18n.t("没有返回");
         String s = out.trim().replace('\n', ' ');
         return s.length() > 100 ? s.substring(0, 100) + "…" : s;
     }
 
     private void showError(String title, String out) {
         P0.action("图标隐身", title, out);
-        String s = out == null ? "没有返回" : out.trim();
-        if (s.length() == 0) s = "没有返回";
+        String s = out == null ? I18n.t("没有返回") : out.trim();
+        if (s.length() == 0) s = I18n.t("没有返回");
         if (s.length() > 1800) s = s.substring(0, 1800) + "\n…（已截断）";
         final String msg = s;
         ui.post(() -> new AlertDialog.Builder(this)
