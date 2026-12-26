@@ -33,7 +33,7 @@ public class BatteryHealthActivity extends BaseActivity {
         root.setPadding(dp(18), dp(24), dp(18), dp(24));
         sv.addView(root);
 
-        TextView title = Tools.pageTitle(this, "电池健康");
+        TextView title = Tools.pageTitle(this, I18n.t("电池健康"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
@@ -125,49 +125,49 @@ public class BatteryHealthActivity extends BaseActivity {
             if (hp > 20 && hp < 200) healthPct = String.format(Locale.US, "%.1f%%", hp);
         }
 
-        String statusName = status == BatteryManager.BATTERY_STATUS_CHARGING ? "充电中"
-                : status == BatteryManager.BATTERY_STATUS_FULL ? "已充满"
-                : status == BatteryManager.BATTERY_STATUS_DISCHARGING ? "放电中"
-                : status == BatteryManager.BATTERY_STATUS_NOT_CHARGING ? "未充电" : "未知";
+        String statusName = status == BatteryManager.BATTERY_STATUS_CHARGING ? I18n.t("充电中")
+                : status == BatteryManager.BATTERY_STATUS_FULL ? I18n.t("已充满")
+                : status == BatteryManager.BATTERY_STATUS_DISCHARGING ? I18n.t("放电中")
+                : status == BatteryManager.BATTERY_STATUS_NOT_CHARGING ? I18n.t("未充电") : I18n.t("未知");
         String healthName;
         switch (health) {
-            case BatteryManager.BATTERY_HEALTH_GOOD: healthName = "良好"; break;
-            case BatteryManager.BATTERY_HEALTH_OVERHEAT: healthName = "过热"; break;
-            case BatteryManager.BATTERY_HEALTH_DEAD: healthName = "损坏"; break;
-            case BatteryManager.BATTERY_HEALTH_COLD: healthName = "过冷"; break;
-            case BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE: healthName = "过压"; break;
-            case BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE: healthName = "异常"; break;
-            default: healthName = "未知";
+            case BatteryManager.BATTERY_HEALTH_GOOD: healthName = I18n.t("良好"); break;
+            case BatteryManager.BATTERY_HEALTH_OVERHEAT: healthName = I18n.t("过热"); break;
+            case BatteryManager.BATTERY_HEALTH_DEAD: healthName = I18n.t("损坏"); break;
+            case BatteryManager.BATTERY_HEALTH_COLD: healthName = I18n.t("过冷"); break;
+            case BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE: healthName = I18n.t("过压"); break;
+            case BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE: healthName = I18n.t("异常"); break;
+            default: healthName = I18n.t("未知");
         }
 
         double watt = Math.abs(cur) / 1_000_000.0 * (volt / 1000.0);
         summary.setText(pct + "% · " + statusName + " · " + healthName);
         cards.removeAllViews();
-        add("电量", pct + " %");
-        add("状态", statusName);
-        add("系统健康", healthName);
-        add("健康度（满电/设计）", healthPct);
-        add("设计容量", design > 0 ? (design / 1000) + " mAh" : "—");
-        add("当前满电容量", full > 0 ? (full / 1000) + " mAh" : "—");
-        add("循环次数", cycles >= 0 ? String.valueOf(cycles) : "—");
-        add("电流", cur == 0 ? "—" : String.format(Locale.US, "%.0f mA", cur / 1000.0));
-        add("功率", (cur == 0 || volt <= 0) ? "—" : String.format(Locale.US, "%.2f W", watt));
-        add("电压", volt > 0 ? String.format(Locale.US, "%.2f V", volt / 1000.0) : "—");
-        add("温度", temp > 0 ? String.format(Locale.US, "%.1f ℃", temp / 10.0) : "—");
-        add("电池技术", tech == null || tech.trim().isEmpty() ? "—" : tech.trim());
+        add(I18n.t("电量"), pct + " %");
+        add(I18n.t("状态"), statusName);
+        add(I18n.t("系统健康"), healthName);
+        add(I18n.t("健康度（满电/设计）"), healthPct);
+        add(I18n.t("设计容量"), design > 0 ? (design / 1000) + " mAh" : "—");
+        add(I18n.t("当前满电容量"), full > 0 ? (full / 1000) + " mAh" : "—");
+        add(I18n.t("循环次数"), cycles >= 0 ? String.valueOf(cycles) : "—");
+        add(I18n.t("电流"), cur == 0 ? "—" : String.format(Locale.US, "%.0f mA", cur / 1000.0));
+        add(I18n.t("功率"), (cur == 0 || volt <= 0) ? "—" : String.format(Locale.US, "%.2f W", watt));
+        add(I18n.t("电压"), volt > 0 ? String.format(Locale.US, "%.2f V", volt / 1000.0) : "—");
+        add(I18n.t("温度"), temp > 0 ? String.format(Locale.US, "%.1f ℃", temp / 10.0) : "—");
+        add(I18n.t("电池技术"), tech == null || tech.trim().isEmpty() ? "—" : tech.trim());
 
         double mA = Math.abs(cur) / 1000.0;
         if (mA > 20 && full > 0 && pct > 0) {
             if (status == BatteryManager.BATTERY_STATUS_CHARGING) {
                 double need = full * (100 - pct) / 100.0;
-                add("预计充满", fmtDur(need / mA));
+                add(I18n.t("预计充满"), fmtDur(need / mA));
             } else if (status == BatteryManager.BATTERY_STATUS_DISCHARGING) {
                 double left = full * pct / 100.0;
-                add("预计可用", fmtDur(left / mA));
+                add(I18n.t("预计可用"), fmtDur(left / mA));
             }
-            add("估算方式", "剩余容量 ÷ 当前电流，随负载波动");
+            add(I18n.t("估算方式"), I18n.t("剩余容量 ÷ 当前电流，随负载波动"));
         } else {
-            add("预计续航", "电流样本不足，稍后再看");
+            add(I18n.t("预计续航"), I18n.t("电流样本不足，稍后再看"));
         }
     }
 
@@ -193,7 +193,7 @@ public class BatteryHealthActivity extends BaseActivity {
         int h = (int) hours;
         int m = (int) Math.round((hours - h) * 60);
         if (m == 60) { h++; m = 0; }
-        return h > 0 ? h + " 小时 " + m + " 分" : m + " 分钟";
+        return h > 0 ? h + I18n.t(" 小时 ") + m + I18n.t(" 分") : m + I18n.t(" 分钟");
     }
 
     private void add(String name, String value) {
