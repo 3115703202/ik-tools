@@ -107,7 +107,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     out.put("state", collectState());
                     send(reqId, out.toString());
                 } catch (Throwable t) {
-                    send(reqId, error("状态读取失败：" + t.getMessage()).toString());
+                    send(reqId, error(I18n.t("状态读取失败：") + t.getMessage()).toString());
                 }
             });
         }
@@ -119,14 +119,14 @@ public class PlayCommandsActivity extends BaseActivity {
                 try {
                     if (!ShizukuManager.isConnected()) {
                         out.put("ok", false);
-                        out.put("message", "特权通道未连接（核心 / Shizuku 任一即可）：先激活并授权");
+                        out.put("message", I18n.t("特权通道未连接（核心 / Shizuku 任一即可）：先激活并授权"));
                         out.put("state", collectState());
                         send(reqId, out.toString());
                         return;
                     }
                     if (!ShizukuManager.isAuthorized()) {
                         out.put("ok", false);
-                        out.put("message", "特权通道还没授权：在弹窗点允许后再试");
+                        out.put("message", I18n.t("特权通道还没授权：在弹窗点允许后再试"));
                         out.put("state", collectState());
                         send(reqId, out.toString());
                         return;
@@ -165,7 +165,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     String after = readValue(rid);
                     if (ver != null) {
                         out.put("verified", ver);
-                        if (!ver) out.put("message", r.message + "（已写入，但回读仍是 " + after + "，这台机型可能不支持）");
+                        if (!ver) out.put("message", r.message + I18n.t("（已写入，但回读仍是 ") + after + I18n.t("，这台机型可能不支持）"));
                     }
                     if (after != null) out.put("value", after);
                     if (r.ok && isRiskGuarded(rid) && !"0".equals(rval) && !"off".equals(rval)) {
@@ -197,7 +197,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     o.put("ok", true);
                     o.put("snaps", arr);
                 } catch (Throwable t) {
-                    o = error("读取快照失败：" + t.getMessage());
+                    o = error(I18n.t("读取快照失败：") + t.getMessage());
                 }
                 send(reqId, o.toString());
             });
@@ -210,7 +210,7 @@ public class PlayCommandsActivity extends BaseActivity {
                 try {
                     if (snaps.isEmpty()) {
                         o.put("ok", false);
-                        o.put("message", "没有可撤销的改动");
+                        o.put("message", I18n.t("没有可撤销的改动"));
                     } else {
                         JSONObject last = snaps.get(snaps.size() - 1);
                         JSONArray mm = new JSONArray();
@@ -219,18 +219,18 @@ public class PlayCommandsActivity extends BaseActivity {
                         if (mm.length() > 0 && !"1".equals(force)) {
                             o.put("ok", false);
                             o.put("mismatch", mm);
-                            o.put("message", "这项在撤销前已被手动改过，仍要回滚吗？");
+                            o.put("message", I18n.t("这项在撤销前已被手动改过，仍要回滚吗？"));
                         } else {
                             snaps.remove(snaps.size() - 1);
                             saveSnaps();
                             Result r = restore(id, last.optString("old"));
                             o.put("ok", r.ok);
-                            o.put("message", "撤销 " + id + "：" + r.message);
+                            o.put("message", I18n.t("撤销 ") + id + "：" + r.message);
                         }
                     }
                     o.put("state", collectState());
                 } catch (Throwable t) {
-                    o = error("撤销失败：" + t.getMessage());
+                    o = error(I18n.t("撤销失败：") + t.getMessage());
                 }
                 send(reqId, o.toString());
             });
@@ -250,14 +250,14 @@ public class PlayCommandsActivity extends BaseActivity {
                     }
                     if (hit == null) {
                         o.put("ok", false);
-                        o.put("message", "这条指令还没有改动记录");
+                        o.put("message", I18n.t("这条指令还没有改动记录"));
                     } else {
                         JSONArray mm = new JSONArray();
                         if (!sameStr(id, hit.optString("new", ""), readValue(id))) mm.put(id);
                         if (mm.length() > 0 && !"1".equals(force)) {
                             o.put("ok", false);
                             o.put("mismatch", mm);
-                            o.put("message", "这项已被手动改过，仍要回滚吗？");
+                            o.put("message", I18n.t("这项已被手动改过，仍要回滚吗？"));
                         } else {
                             snaps.remove(idx);
                             saveSnaps();
@@ -268,7 +268,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     }
                     o.put("state", collectState());
                 } catch (Throwable t) {
-                    o = error("撤销失败：" + t.getMessage());
+                    o = error(I18n.t("撤销失败：") + t.getMessage());
                 }
                 send(reqId, o.toString());
             });
@@ -282,7 +282,7 @@ public class PlayCommandsActivity extends BaseActivity {
                 try {
                     if (snaps.isEmpty()) {
                         o.put("ok", false);
-                        o.put("message", "还没有可回滚的改动");
+                        o.put("message", I18n.t("还没有可回滚的改动"));
                     } else {
                         JSONArray mm = new JSONArray();
                         for (JSONObject sn : snaps) {
@@ -293,7 +293,7 @@ public class PlayCommandsActivity extends BaseActivity {
                         if (mm.length() > 0 && !"1".equals(force)) {
                             o.put("ok", false);
                             o.put("mismatch", mm);
-                            o.put("message", "有 " + mm.length() + " 项在回滚前被手动改过，确认覆盖？");
+                            o.put("message", I18n.t("有 ") + mm.length() + I18n.t(" 项在回滚前被手动改过，确认覆盖？"));
                         } else {
                             int total = snaps.size(), ok = 0;
                             JSONArray failed = new JSONArray();
@@ -303,7 +303,7 @@ public class PlayCommandsActivity extends BaseActivity {
                                 try {
                                     r = restore(sn.optString("id"), sn.optString("old"));
                                 } catch (Throwable t) {
-                                    r = new Result(false, "异常：" + t.getMessage());
+                                    r = new Result(false, I18n.t("异常：") + t.getMessage());
                                 }
                                 if (r.ok) ok++; else failed.put(sn.optString("id"));
                             }
@@ -311,13 +311,13 @@ public class PlayCommandsActivity extends BaseActivity {
                             saveSnaps();
                             o.put("ok", failed.length() == 0);
                             o.put("mismatch", mm);
-                            o.put("message", "已回滚 " + ok + "/" + total + " 项"
-                                    + (failed.length() > 0 ? "，失败：" + failed.join("、") : ""));
+                            o.put("message", I18n.t("已回滚 ") + ok + "/" + total + " 项"
+                                    + (failed.length() > 0 ? I18n.t("，失败：") + failed.join("、") : ""));
                         }
                     }
                     o.put("state", collectState());
                 } catch (Throwable t) {
-                    o = error("整体回滚失败：" + t.getMessage());
+                    o = error(I18n.t("整体回滚失败：") + t.getMessage());
                 }
                 send(reqId, o.toString());
             });
@@ -332,7 +332,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     o.put("caps", probeCaps());
                     o.put("users", userList());
                 } catch (Throwable t) {
-                    o = error("能力探测失败：" + t.getMessage());
+                    o = error(I18n.t("能力探测失败：") + t.getMessage());
                 }
                 send(reqId, o.toString());
             });
@@ -345,7 +345,7 @@ public class PlayCommandsActivity extends BaseActivity {
                 o.put("ok", true);
                 o.put("cmd", previewCmd(id, value));
             } catch (Throwable t) {
-                o = error("预览失败：" + t.getMessage());
+                o = error(I18n.t("预览失败：") + t.getMessage());
             }
             send(reqId, o.toString());
         }
@@ -357,7 +357,7 @@ public class PlayCommandsActivity extends BaseActivity {
                 try {
                     if (!ShizukuManager.isConnected() || !ShizukuManager.isAuthorized()) {
                         o.put("ok", false);
-                        o.put("message", "特权通道未授权，先完成授权");
+                        o.put("message", I18n.t("特权通道未授权，先完成授权"));
                     } else {
                         JSONObject before = collectState().optJSONObject("values");
                         Result r = runPreset(name == null ? "" : name);
@@ -379,12 +379,12 @@ public class PlayCommandsActivity extends BaseActivity {
                             }
                         }
                         o.put("ok", r.ok);
-                        o.put("message", r.message + (!r.ok && txn ? "；已回滚本批 " + rolled + " 项" : ""));
+                        o.put("message", r.message + (!r.ok && txn ? I18n.t("；已回滚本批 ") + rolled + " 项" : ""));
                         logHistory("preset:" + name, "", r);
                     }
                     o.put("state", collectState());
                 } catch (Throwable t) {
-                    o = error("场景执行失败：" + t.getMessage());
+                    o = error(I18n.t("场景执行失败：") + t.getMessage());
                 }
                 send(reqId, o.toString());
             });
@@ -419,7 +419,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     w.write(content == null ? "" : content);
                     w.close();
                     o.put("ok", true);
-                    o.put("message", "已保存到 " + f.getAbsolutePath());
+                    o.put("message", I18n.t("已保存到 ") + f.getAbsolutePath());
                     o.put("path", f.getAbsolutePath());
                 } catch (Throwable t) {
                     o = error("保存失败：" + t.getMessage());
@@ -436,7 +436,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     o.put("ok", true);
                     o.put("lines", new JSONArray(historyJson()));
                 } catch (Throwable t) {
-                    o = error("读取历史失败");
+                    o = error(I18n.t("读取历史失败"));
                 }
                 send(reqId, o.toString());
             });
@@ -479,9 +479,9 @@ public class PlayCommandsActivity extends BaseActivity {
                         String mModel = meta.optString("model", "");
                         int mSdk = meta.optInt("sdk", 0);
                         if (mModel.length() > 0 && !mModel.equals(Build.MODEL))
-                            warn = "（配置来自 " + meta.optString("brand", "") + " " + mModel
-                                    + " / API" + mSdk + "，本机是 " + Build.MODEL + " / API"
-                                    + Build.VERSION.SDK_INT + "，个别项可能不支持）";
+                            warn = I18n.t("（配置来自 ") + meta.optString("brand", "") + " " + mModel
+                                    + " / API" + mSdk + I18n.t("，本机是 ") + Build.MODEL + " / API"
+                                    + Build.VERSION.SDK_INT + I18n.t("，个别项可能不支持）");
                     }
                     int ok = 0, fail = 0;
                     java.util.Iterator<String> it = cfg.keys();
@@ -493,7 +493,7 @@ public class PlayCommandsActivity extends BaseActivity {
                         if (r.ok) ok++; else fail++;
                     }
                     o.put("ok", fail == 0);
-                    o.put("message", "导入完成：成功 " + ok + " 项" + (fail > 0 ? "，失败 " + fail + " 项" : "") + warn);
+                    o.put("message", I18n.t("导入完成：成功 ") + ok + " 项" + (fail > 0 ? I18n.t("，失败 ") + fail + " 项" : "") + warn);
                     o.put("state", collectState());
                 } catch (Throwable t) {
                     o = error("导入失败：" + t.getMessage());
@@ -510,7 +510,7 @@ public class PlayCommandsActivity extends BaseActivity {
             try {
                 o.put("ok", true);
                 o.put("txn", on);
-                o.put("message", on ? "批量事务已开启：任一条失败自动回滚本批" : "批量事务已关闭");
+                o.put("message", on ? I18n.t("批量事务已开启：任一条失败自动回滚本批") : I18n.t("批量事务已关闭"));
             } catch (Throwable ignored) {}
             send(reqId, o.toString());
         }
@@ -546,10 +546,10 @@ public class PlayCommandsActivity extends BaseActivity {
                     }
                     o.put("ok", true);
                     o.put("items", items);
-                    o.put("message", items.length() == 0 ? "所有项都已是默认值"
-                            : "将还原 " + items.length() + " 项");
+                    o.put("message", items.length() == 0 ? I18n.t("所有项都已是默认值")
+                            : I18n.t("将还原 ") + items.length() + " 项");
                 } catch (Throwable t) {
-                    o = error("预览失败：" + t.getMessage());
+                    o = error(I18n.t("预览失败：") + t.getMessage());
                 }
                 send(reqId, o.toString());
             });
@@ -563,25 +563,25 @@ public class PlayCommandsActivity extends BaseActivity {
                 try {
                     JSONObject st = collectState();
                     StringBuilder sb = new StringBuilder();
-                    sb.append("IK 玩机室状态报告\n");
+                    sb.append(I18n.t("IK 玩机室状态报告\n"));
                     sb.append("设备：").append(st.optString("brand")).append(" ").append(st.optString("model"))
                             .append(" / API").append(st.optInt("sdk")).append("\n");
                     sb.append("版本：").append(st.optString("version")).append(" / user ")
                             .append(st.optString("user")).append("\n");
-                    sb.append("特权通道：").append(PrivChannel.source(PlayCommandsActivity.this).length() > 0 ? PrivChannel.source(PlayCommandsActivity.this) : "未连接")
-                            .append(st.optBoolean("authorized") ? " / 已授权" : " / 未授权")
+                    sb.append(I18n.t("特权通道：")).append(PrivChannel.source(PlayCommandsActivity.this).length() > 0 ? PrivChannel.source(PlayCommandsActivity.this) : "未连接")
+                            .append(st.optBoolean("authorized") ? I18n.t(" / 已授权") : I18n.t(" / 未授权"))
                             .append("，root：").append(st.optBoolean("root") ? "有" : "无").append("\n");
                     JSONObject v = st.optJSONObject("values");
                     if (v != null) {
-                        sb.append("\n当前值 / 默认值\n");
+                        sb.append(I18n.t("\n当前值 / 默认值\n"));
                         for (String k : DEFAULT_KEYS) {
                             String cur = v.optString(k, "");
                             String def = defaultOf(k);
                             sb.append(k).append(" = ").append(cur)
-                                    .append(sameStr(k, def, cur) ? "" : "  (默认 " + def + ")").append("\n");
+                                    .append(sameStr(k, def, cur) ? "" : I18n.t("  (默认 ") + def + ")").append("\n");
                         }
                     }
-                    sb.append("\n快照：").append(st.optInt("snapCount")).append(" 条\n");
+                    sb.append(I18n.t("\n快照：")).append(st.optInt("snapCount")).append(I18n.t(" 条\n"));
                     for (int i = snaps.size() - 1; i >= 0 && i >= snaps.size() - 8; i--) {
                         JSONObject sn = snaps.get(i);
                         sb.append("  ").append(sn.optString("id")).append(": ")
@@ -592,7 +592,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     try {
                         JSONArray ha = new JSONArray(hist);
                         int from = Math.max(0, ha.length() - 15);
-                        sb.append("\n最近操作\n");
+                        sb.append(I18n.t("\n最近操作\n"));
                         for (int i = from; i < ha.length(); i++) sb.append(ha.optString(i)).append("\n");
                     } catch (Throwable ignored) {}
                     o.put("ok", true);
@@ -626,7 +626,7 @@ public class PlayCommandsActivity extends BaseActivity {
             try {
                 if (Build.VERSION.SDK_INT < 25) {
                     o.put("ok", false);
-                    o.put("message", "系统版本过低，不支持快捷方式");
+                    o.put("message", I18n.t("系统版本过低，不支持快捷方式"));
                     send(reqId, o.toString());
                     return;
                 }
@@ -643,7 +643,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     list.add(new android.content.pm.ShortcutInfo.Builder(
                             PlayCommandsActivity.this, "ik_" + id)
                             .setShortLabel(title)
-                            .setLongLabel("IK 玩机 · " + title)
+                            .setLongLabel(I18n.t("IK 玩机 · ") + title)
                             .setIcon(android.graphics.drawable.Icon.createWithResource(
                                     PlayCommandsActivity.this, R.drawable.ic_launcher))
                             .setIntent(in)
@@ -654,12 +654,12 @@ public class PlayCommandsActivity extends BaseActivity {
                 int wrote = ShortcutHub.merge(PlayCommandsActivity.this, list);
                 o.put("ok", wrote > 0);
                 o.put("message", wrote > 0
-                        ? "已建 " + n + " 个快捷方式，当前共 " + wrote + " 条（长按应用图标可见）"
-                        : "写不进去，可能已达系统上限");
+                        ? I18n.t("已建 ") + n + I18n.t(" 个快捷方式，当前共 ") + wrote + I18n.t(" 条（长按应用图标可见）")
+                        : I18n.t("写不进去，可能已达系统上限"));
             } catch (Throwable t) {
                 try {
                     o.put("ok", false);
-                    o.put("message", "快捷方式创建失败：" + t.getMessage());
+                    o.put("message", I18n.t("快捷方式创建失败：") + t.getMessage());
                 } catch (Throwable ignored) {}
             }
             send(reqId, o.toString());
@@ -688,7 +688,7 @@ public class PlayCommandsActivity extends BaseActivity {
 
         @JavascriptInterface
         public void revertDisplayNow() {
-            revertDisplay("已手动还原显示设置");
+            revertDisplay(I18n.t("已手动还原显示设置"));
         }
 
         @JavascriptInterface
@@ -715,7 +715,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     if (json != null && json.length() > 0) {
                         pref.edit().putString("rules", json).apply();
                         o.put("ok", true);
-                        o.put("message", "规则已保存");
+                        o.put("message", I18n.t("规则已保存"));
                     } else {
                         JSONArray applied = evalRules(false);
                         o.put("ok", true);
@@ -723,7 +723,7 @@ public class PlayCommandsActivity extends BaseActivity {
                         o.put("applied", applied);
                     }
                 } catch (Throwable t) {
-                    o = error("规则处理失败：" + t.getMessage());
+                    o = error(I18n.t("规则处理失败：") + t.getMessage());
                 }
                 send(reqId, o.toString());
             });
@@ -775,21 +775,21 @@ public class PlayCommandsActivity extends BaseActivity {
                         }
                         if (u == null) {
                             o.put("ok", false);
-                            o.put("message", "虚拟麦还没有音源，先去虚拟麦克风页选一段");
+                            o.put("message", I18n.t("虚拟麦还没有音源，先去虚拟麦克风页选一段"));
                         } else {
                             boolean ok = AudioEngine.play(PlayCommandsActivity.this, u, AudioEngine.lastName());
                             o.put("ok", ok);
-                            o.put("message", ok ? "虚拟麦内放：开" : "虚拟麦启动失败");
+                            o.put("message", ok ? I18n.t("虚拟麦内放：开") : I18n.t("虚拟麦启动失败"));
                         }
                     } else {
                         AudioEngine.stop();
                         o.put("ok", true);
-                        o.put("message", "虚拟麦内放：关");
+                        o.put("message", I18n.t("虚拟麦内放：关"));
                     }
                     o.put("state", collectState());
                     send(req, o.toString());
                 } catch (Throwable t) {
-                    send(req, error("虚拟麦操作失败：" + t.getMessage()).toString());
+                    send(req, error(I18n.t("虚拟麦操作失败：") + t.getMessage()).toString());
                 }
             });
         }
@@ -800,7 +800,7 @@ public class PlayCommandsActivity extends BaseActivity {
                 try {
                     startActivity(new Intent(PlayCommandsActivity.this, VirtualMicActivity.class));
                 } catch (Throwable t) {
-                    send("", error("打不开虚拟麦克风：" + t.getMessage()).toString());
+                    send("", error(I18n.t("打不开虚拟麦克风：") + t.getMessage()).toString());
                 }
             });
         }
@@ -1024,7 +1024,7 @@ public class PlayCommandsActivity extends BaseActivity {
 
     private static String clean(String out) {
         if (out == null) return null;
-        if (out.contains("Shizuku 拒绝执行") || out.contains("拒绝执行")) return null;
+        if (out.contains(I18n.t("Shizuku 拒绝执行")) || out.contains("拒绝执行")) return null;
         String t = out.trim();
         int nl = t.indexOf('\n');
         if (nl > 0) t = t.substring(0, nl).trim();
@@ -1067,44 +1067,44 @@ public class PlayCommandsActivity extends BaseActivity {
             String[] sk = settingOf(id);
             if (sk != null) {
                 if (old == null || old.length() == 0) {
-                    return shellSimple(new String[]{"settings", "delete", sk[0], sk[1]}, "已恢复默认");
+                    return shellSimple(new String[]{"settings", "delete", sk[0], sk[1]}, I18n.t("已恢复默认"));
                 }
-                return shellSimple(new String[]{"settings", "put", sk[0], sk[1], old}, "已恢复为 " + old);
+                return shellSimple(new String[]{"settings", "put", sk[0], sk[1], old}, I18n.t("已恢复为 ") + old);
             }
             switch (id) {
                 case "density":
                     return shellSimple(("0".equals(old) || old.isEmpty())
-                            ? new String[]{"wm", "density", "reset"} : new String[]{"wm", "density", old}, "密度已恢复");
+                            ? new String[]{"wm", "density", "reset"} : new String[]{"wm", "density", old}, I18n.t("密度已恢复"));
                 case "resolution":
                     return shellSimple(("0".equals(old) || old.isEmpty())
-                            ? new String[]{"wm", "size", "reset"} : new String[]{"wm", "size", old}, "分辨率已恢复");
+                            ? new String[]{"wm", "size", "reset"} : new String[]{"wm", "size", old}, I18n.t("分辨率已恢复"));
                 case "dark":
                     return shellSimple(new String[]{"cmd", "uimode", "night",
-                            "yes".equals(old) ? "yes" : "no".equals(old) ? "no" : "auto"}, "深色模式已恢复");
+                            "yes".equals(old) ? "yes" : "no".equals(old) ? "no" : "auto"}, I18n.t("深色模式已恢复"));
                 case "immersive":
                     return "1".equals(old)
-                            ? shellSimple(new String[]{"settings", "put", "global", "policy_control", "immersive.full=*"}, "沉浸已恢复")
-                            : shellSimple(new String[]{"settings", "delete", "global", "policy_control"}, "沉浸已恢复");
+                            ? shellSimple(new String[]{"settings", "put", "global", "policy_control", "immersive.full=*"}, I18n.t("沉浸已恢复"))
+                            : shellSimple(new String[]{"settings", "delete", "global", "policy_control"}, I18n.t("沉浸已恢复"));
                 case "lock_disabled":
                     return shellSimple(new String[]{"locksettings", "set-disabled",
-                            "true".equals(old) ? "true" : "false"}, "锁屏状态已恢复");
+                            "true".equals(old) ? "true" : "false"}, I18n.t("锁屏状态已恢复"));
                 case "whitelist":
                     return shellSimple(new String[]{"cmd", "deviceidle", "whitelist",
-                            "1".equals(old) ? "+" + getPackageName() : "-" + getPackageName()}, "白名单已恢复");
+                            "1".equals(old) ? "+" + getPackageName() : "-" + getPackageName()}, I18n.t("白名单已恢复"));
                 case "mock": return appops("android:mock_location", old);
                 case "bg": return appops("RUN_IN_BACKGROUND", old);
                 case "notif": return appops("POST_NOTIFICATION", old);
                 case "overlay": return appops("SYSTEM_ALERT_WINDOW", old);
                 case "install_unknown": return appops("REQUEST_INSTALL_PACKAGES", old);
-                default: return new Result(false, "这条指令不支持回滚");
+                default: return new Result(false, I18n.t("这条指令不支持回滚"));
             }
         } catch (Throwable t) {
-            return new Result(false, "回滚失败：" + t.getMessage());
+            return new Result(false, I18n.t("回滚失败：") + t.getMessage());
         }
     }
 
     private void logHistory(String id, String value, Result r) {
-        P0.action("玩机指令", r != null && r.ok ? "执行成功" : "执行失败",
+        P0.action("玩机指令", r != null && r.ok ? I18n.t("执行成功") : I18n.t("执行失败"),
                 id + "=" + value + " · " + (r == null ? "" : r.message));
         try {
             File dir = getExternalFilesDir("logs");
@@ -1221,16 +1221,16 @@ public class PlayCommandsActivity extends BaseActivity {
             case "anim_fast": return "settings put global window_animation_scale 0.5（同时改 transition / animator）";
             case "grant_ik": return "pm grant <清单内的 dangerous 权限>";
             case "revoke_ik": return "pm revoke <清单内的 dangerous 权限>";
-            case "reset_all": return "27 条 settings / wm / appops 还原命令";
+            case "reset_all": return I18n.t("27 条 settings / wm / appops 还原命令");
             default: return id;
         }
     }
 
     private static String presetLabel(String name) {
         switch (name == null ? "" : name) {
-            case "game": return "游戏模式";
-            case "power": return "省电模式";
-            case "demo": return "演示模式";
+            case "game": return I18n.t("游戏模式");
+            case "power": return I18n.t("省电模式");
+            case "demo": return I18n.t("演示模式");
             default: return null;
         }
     }
@@ -1269,7 +1269,7 @@ public class PlayCommandsActivity extends BaseActivity {
         JSONObject o = new JSONObject();
         try {
             String[][] cmds = presetCmds(name);
-            if (cmds == null) { o.put("ok", false); o.put("message", "未知场景"); return o; }
+            if (cmds == null) { o.put("ok", false); o.put("message", I18n.t("未知场景")); return o; }
             int skip = 0;
             JSONArray list = new JSONArray();
             for (String[] c : cmds) {
@@ -1288,7 +1288,7 @@ public class PlayCommandsActivity extends BaseActivity {
             o.put("total", cmds.length);
             o.put("skip", skip);
             o.put("items", list);
-            o.put("message", "将改 " + (cmds.length - skip) + " 项，另有 " + skip + " 项已是目标值");
+            o.put("message", I18n.t("将改 ") + (cmds.length - skip) + I18n.t(" 项，另有 ") + skip + I18n.t(" 项已是目标值"));
         } catch (Throwable t) {
             try { o.put("ok", false); o.put("message", t.getMessage()); } catch (Throwable ignored) {}
         }
@@ -1298,15 +1298,15 @@ public class PlayCommandsActivity extends BaseActivity {
     private Result runPreset(String name) {
         String[][] cmds = presetCmds(name);
         String label = presetLabel(name);
-        if (cmds == null) return new Result(false, "未知场景：" + name);
+        if (cmds == null) return new Result(false, I18n.t("未知场景：") + name);
         int ok = 0, skip = 0;
         for (String[] c : cmds) {
             if (presetSatisfied(c)) { ok++; skip++; continue; }
             String out = shExec(c);
             if (cmdOk(out)) ok++;
         }
-        return new Result(ok == cmds.length, label + "：" + ok + "/" + cmds.length + " 条已生效"
-                + (skip > 0 ? "（" + skip + " 条本就达标已跳过）" : ""));
+        return new Result(ok == cmds.length, label + "：" + ok + "/" + cmds.length + I18n.t(" 条已生效")
+                + (skip > 0 ? "（" + skip + I18n.t(" 条本就达标已跳过）") : ""));
     }
 
     private static final String[] SAFE_PREFIX = {
@@ -1317,17 +1317,17 @@ public class PlayCommandsActivity extends BaseActivity {
 
     private Result runCustom(String cmd) {
         String c = cmd == null ? "" : cmd.trim();
-        if (c.length() == 0) return new Result(false, "命令为空");
+        if (c.length() == 0) return new Result(false, I18n.t("命令为空"));
         boolean allowed = false;
         for (String p : SAFE_PREFIX) {
             if (c.startsWith(p)) { allowed = true; break; }
         }
-        if (!allowed) return new Result(false, "只允许只读查询和 settings put 前缀的命令");
+        if (!allowed) return new Result(false, I18n.t("只允许只读查询和 settings put 前缀的命令"));
         String out = shExec( new String[]{"sh", "-c", c});
-        if (out == null) return new Result(false, "特权通道未执行");
+        if (out == null) return new Result(false, I18n.t("特权通道未执行"));
         String t = out.trim();
-        if (t.length() > 3000) t = t.substring(0, 3000) + "\n…（已截断）";
-        return new Result(true, t.length() == 0 ? "执行完成，无输出" : t);
+        if (t.length() > 3000) t = t.substring(0, 3000) + I18n.t("\n…（已截断）");
+        return new Result(true, t.length() == 0 ? I18n.t("执行完成，无输出") : t);
     }
 
     /** 高风险单项守卫：15 秒不确认就自动还原 */
@@ -1387,7 +1387,7 @@ public class PlayCommandsActivity extends BaseActivity {
         guardHandler.postDelayed(() -> {
             if (guardId != null) {
                 String id0 = guardId;
-                revertDisplay("超时未确认，已还原 " + titleOf(id0));
+                revertDisplay(I18n.t("超时未确认，已还原 ") + titleOf(id0));
             }
         }, 15000);
     }
@@ -1400,7 +1400,7 @@ public class PlayCommandsActivity extends BaseActivity {
         guardOldDensity = oldDensity;
         guardHandler.removeCallbacksAndMessages(null);
         guardHandler.postDelayed(() -> {
-            if (guardKind != null) revertDisplay("超时未确认，已自动还原显示设置");
+            if (guardKind != null) revertDisplay(I18n.t("超时未确认，已自动还原显示设置"));
         }, 15000);
     }
 
@@ -1432,71 +1432,71 @@ public class PlayCommandsActivity extends BaseActivity {
 
     private static String titleOf(String id) {
         switch (id) {
-            case "anim_window": return "窗口动画";
-            case "anim_transition": return "过渡动画";
-            case "anim_animator": return "属性动画";
-            case "anim_fast": return "一键 0.5x";
-            case "font_scale": return "字体缩放";
-            case "density": return "屏幕密度";
-            case "resolution": return "屏幕分辨率";
-            case "battery_percent": return "电量百分比";
-            case "dark": return "深色模式";
-            case "show_touches": return "显示触摸";
-            case "pointer": return "指针位置";
-            case "stay_awake": return "充电常亮";
-            case "refresh": return "峰值刷新率";
-            case "rotation": return "自动旋转";
-            case "battery_level": return "伪装电量";
-            case "battery_status": return "电池状态";
-            case "battery_temp": return "伪装温度";
-            case "battery_saver": return "省电模式";
-            case "whitelist": return "电池白名单";
-            case "battery_reset": return "电池还原";
-            case "immersive": return "沉浸状态栏";
-            case "lock_disabled": return "禁用锁屏";
-            case "timeout": return "自动熄屏";
-            case "haptic": return "触感反馈";
-            case "wifi": return "Wi-Fi 开关";
-            case "data": return "移动数据";
-            case "airplane": return "飞行模式";
-            case "dns": return "私人 DNS";
-            case "grant_ik": return "一键授权 IK";
-            case "revoke_ik": return "撤销 IK 权限";
-            case "mock": return "模拟位置";
-            case "bg": return "后台运行";
-            case "notif": return "通知权限";
-            case "overlay": return "悬浮窗权限";
-            case "install_unknown": return "未知来源安装";
-            case "brightness_mode": return "亮度模式";
-            case "font_weight": return "字体字重";
-            case "min_refresh": return "最低刷新率";
-            case "screen_off_anim": return "熄屏动画";
-            case "clock_seconds": return "状态栏秒数";
-            case "rotation_suggest": return "旋转建议";
-            case "status_bar_clock": return "状态栏时钟";
-            case "auto_time": return "自动对时";
-            case "auto_timezone": return "自动时区";
-            case "zen_mode": return "勿扰模式";
-            case "heads_up": return "悬浮通知";
-            case "vibrate_ring": return "来电震动";
-            case "dtmf_tone": return "拨号按键音";
-            case "sound_effects": return "系统音效";
-            case "charging_sound": return "充电提示音";
-            case "lockscreen_sound": return "锁屏音效";
-            case "notification_light": return "通知呼吸灯";
-            case "wifi_scan_always": return "Wi-Fi 常扫描";
-            case "wifi_wakeup": return "Wi-Fi 唤醒";
-            case "mobile_always": return "移动数据常开";
-            case "captive_portal": return "门户检测";
-            case "network_rec": return "网络推荐";
-            case "wifi_scan_throttle": return "扫描限流";
-            case "ble_scan": return "蓝牙常扫描";
-            case "wifi_notify": return "开放网络通知";
-            case "adaptive_battery": return "自适应电池";
-            case "low_power_sticky": return "省电常驻";
-            case "instant_apps": return "免安装应用";
-            case "notification_badges": return "通知角标";
-            case "lockscreen_notifications": return "锁屏通知";
+            case "anim_window": return I18n.t("窗口动画");
+            case "anim_transition": return I18n.t("过渡动画");
+            case "anim_animator": return I18n.t("属性动画");
+            case "anim_fast": return I18n.t("一键 0.5x");
+            case "font_scale": return I18n.t("字体缩放");
+            case "density": return I18n.t("屏幕密度");
+            case "resolution": return I18n.t("屏幕分辨率");
+            case "battery_percent": return I18n.t("电量百分比");
+            case "dark": return I18n.t("深色模式");
+            case "show_touches": return I18n.t("显示触摸");
+            case "pointer": return I18n.t("指针位置");
+            case "stay_awake": return I18n.t("充电常亮");
+            case "refresh": return I18n.t("峰值刷新率");
+            case "rotation": return I18n.t("自动旋转");
+            case "battery_level": return I18n.t("伪装电量");
+            case "battery_status": return I18n.t("电池状态");
+            case "battery_temp": return I18n.t("伪装温度");
+            case "battery_saver": return I18n.t("省电模式");
+            case "whitelist": return I18n.t("电池白名单");
+            case "battery_reset": return I18n.t("电池还原");
+            case "immersive": return I18n.t("沉浸状态栏");
+            case "lock_disabled": return I18n.t("禁用锁屏");
+            case "timeout": return I18n.t("自动熄屏");
+            case "haptic": return I18n.t("触感反馈");
+            case "wifi": return I18n.t("Wi-Fi 开关");
+            case "data": return I18n.t("移动数据");
+            case "airplane": return I18n.t("飞行模式");
+            case "dns": return I18n.t("私人 DNS");
+            case "grant_ik": return I18n.t("一键授权 IK");
+            case "revoke_ik": return I18n.t("撤销 IK 权限");
+            case "mock": return I18n.t("模拟位置");
+            case "bg": return I18n.t("后台运行");
+            case "notif": return I18n.t("通知权限");
+            case "overlay": return I18n.t("悬浮窗权限");
+            case "install_unknown": return I18n.t("未知来源安装");
+            case "brightness_mode": return I18n.t("亮度模式");
+            case "font_weight": return I18n.t("字体字重");
+            case "min_refresh": return I18n.t("最低刷新率");
+            case "screen_off_anim": return I18n.t("熄屏动画");
+            case "clock_seconds": return I18n.t("状态栏秒数");
+            case "rotation_suggest": return I18n.t("旋转建议");
+            case "status_bar_clock": return I18n.t("状态栏时钟");
+            case "auto_time": return I18n.t("自动对时");
+            case "auto_timezone": return I18n.t("自动时区");
+            case "zen_mode": return I18n.t("勿扰模式");
+            case "heads_up": return I18n.t("悬浮通知");
+            case "vibrate_ring": return I18n.t("来电震动");
+            case "dtmf_tone": return I18n.t("拨号按键音");
+            case "sound_effects": return I18n.t("系统音效");
+            case "charging_sound": return I18n.t("充电提示音");
+            case "lockscreen_sound": return I18n.t("锁屏音效");
+            case "notification_light": return I18n.t("通知呼吸灯");
+            case "wifi_scan_always": return I18n.t("Wi-Fi 常扫描");
+            case "wifi_wakeup": return I18n.t("Wi-Fi 唤醒");
+            case "mobile_always": return I18n.t("移动数据常开");
+            case "captive_portal": return I18n.t("门户检测");
+            case "network_rec": return I18n.t("网络推荐");
+            case "wifi_scan_throttle": return I18n.t("扫描限流");
+            case "ble_scan": return I18n.t("蓝牙常扫描");
+            case "wifi_notify": return I18n.t("开放网络通知");
+            case "adaptive_battery": return I18n.t("自适应电池");
+            case "low_power_sticky": return I18n.t("省电常驻");
+            case "instant_apps": return I18n.t("免安装应用");
+            case "notification_badges": return I18n.t("通知角标");
+            case "lockscreen_notifications": return I18n.t("锁屏通知");
             default: return id;
         }
     }
@@ -1821,7 +1821,7 @@ public class PlayCommandsActivity extends BaseActivity {
                     return batch(new String[][]{
                             {"settings", "put", "global", "window_animation_scale", "0.5"},
                             {"settings", "put", "global", "transition_animation_scale", "0.5"},
-                            {"settings", "put", "global", "animator_duration_scale", "0.5"}}, "动画已降到 0.5x");
+                            {"settings", "put", "global", "animator_duration_scale", "0.5"}}, I18n.t("动画已降到 0.5x"));
                 case "font_scale":
                     return putSetting("system", "font_scale", value);
                 case "battery_percent":
@@ -1830,15 +1830,15 @@ public class PlayCommandsActivity extends BaseActivity {
                     return shellSimple(value.equals("0")
                             ? new String[]{"wm", "size", "reset"}
                             : new String[]{"wm", "size", value},
-                            value.equals("0") ? "分辨率已恢复默认" : "分辨率已改为 " + value);
+                            value.equals("0") ? I18n.t("分辨率已恢复默认") : I18n.t("分辨率已改为 ") + value);
                 case "density":
                     return shellSimple(value.equals("0")
                             ? new String[]{"wm", "density", "reset"}
                             : new String[]{"wm", "density", value},
-                            value.equals("0") ? "显示密度已恢复默认" : "显示密度已改为 " + value);
+                            value.equals("0") ? I18n.t("显示密度已恢复默认") : I18n.t("显示密度已改为 ") + value);
                 case "dark":
                     return shellSimple(new String[]{"cmd", "uimode", "night", value},
-                            "深色模式：" + (value.equals("yes") ? "已开启" : value.equals("no") ? "已关闭" : "跟随系统"));
+                            I18n.t("深色模式：") + (value.equals("yes") ? "已开启" : value.equals("no") ? "已关闭" : I18n.t("跟随系统")));
                 case "show_touches":
                     return putSetting("system", "show_touches", value);
                 case "pointer":
@@ -1849,47 +1849,47 @@ public class PlayCommandsActivity extends BaseActivity {
                 case "refresh":
                     return value.equals("0")
                             ? shellSimple(new String[]{"settings", "delete", "system", "peak_refresh_rate"},
-                            "刷新率限制已清除")
+                            I18n.t("刷新率限制已清除"))
                             : putSetting("system", "peak_refresh_rate", value);
                 case "rotation":
                     return putSetting("system", "accelerometer_rotation", value);
                 case "battery_level":
                     return shellSimple(new String[]{"dumpsys", "battery", "set", "level", value},
-                            "伪装电量已设为 " + value + "%（仅影响系统广播，重启或还原可恢复）");
+                            I18n.t("伪装电量已设为 ") + value + I18n.t("%（仅影响系统广播，重启或还原可恢复）"));
                 case "battery_status":
                     return shellSimple(new String[]{"dumpsys", "battery", "set", "status", value},
-                            "电池状态已伪装");
+                            I18n.t("电池状态已伪装"));
                 case "battery_temp":
                     return shellSimple(new String[]{"dumpsys", "battery", "set", "temp", value},
-                            "电池温度已伪装为 " + (Integer.parseInt(value) / 10f) + "°C");
+                            I18n.t("电池温度已伪装为 ") + (Integer.parseInt(value) / 10f) + "°C");
                 case "battery_reset":
-                    return shellSimple(new String[]{"dumpsys", "battery", "reset"}, "电池信息已还原");
+                    return shellSimple(new String[]{"dumpsys", "battery", "reset"}, I18n.t("电池信息已还原"));
                 case "battery_saver":
                     return putSetting("global", "low_power", value);
                 case "whitelist":
                     return shellSimple(new String[]{"cmd", "deviceidle", "whitelist",
                             value.equals("1") ? "+" + getPackageName() : "-" + getPackageName()},
-                            value.equals("1") ? "IK 已加入电池优化白名单" : "IK 已移出电池优化白名单");
+                            value.equals("1") ? I18n.t("IK 已加入电池优化白名单") : I18n.t("IK 已移出电池优化白名单"));
                 case "immersive":
                     return value.equals("1")
                             ? shellSimple(new String[]{"settings", "put", "global", "policy_control", "immersive.full=*"},
-                            "状态栏/导航栏已沉浸")
+                            I18n.t("状态栏/导航栏已沉浸"))
                             : shellSimple(new String[]{"settings", "delete", "global", "policy_control"},
-                            "沉浸模式已解除");
+                            I18n.t("沉浸模式已解除"));
                 case "lock_disabled":
                     return shellSimple(new String[]{"locksettings", "set-disabled",
                             value.equals("1") ? "true" : "false"},
-                            value.equals("1") ? "锁屏已禁用（注意：重启后可能恢复）" : "锁屏已恢复");
+                            value.equals("1") ? I18n.t("锁屏已禁用（注意：重启后可能恢复）") : I18n.t("锁屏已恢复"));
                 case "timeout":
                     return putSetting("system", "screen_off_timeout", value);
                 case "haptic":
                     return putSetting("system", "haptic_feedback_enabled", value);
                 case "wifi":
                     return shellSimple(new String[]{"svc", "wifi", value.equals("1") ? "enable" : "disable"},
-                            "Wi‑Fi 已" + (value.equals("1") ? "开启" : "关闭"));
+                            I18n.t("Wi‑Fi 已") + (value.equals("1") ? I18n.t("开启") : "关闭"));
                 case "data":
                     return shellSimple(new String[]{"svc", "data", value.equals("1") ? "enable" : "disable"},
-                            "移动数据已" + (value.equals("1") ? "开启" : "关闭"));
+                            I18n.t("移动数据已") + (value.equals("1") ? I18n.t("开启") : "关闭"));
                 case "airplane":
                     return setAirplane(value.equals("1"));
                 case "dns":
@@ -1913,7 +1913,7 @@ public class PlayCommandsActivity extends BaseActivity {
                 default: {
                     String[] sk = settingOf(id);
                     if (sk != null) return putSetting(sk[0], sk[1], value);
-                    return new Result(false, "未知指令：" + id);
+                    return new Result(false, I18n.t("未知指令：") + id);
                 }
             }
         } catch (Throwable t) {
@@ -1924,45 +1924,45 @@ public class PlayCommandsActivity extends BaseActivity {
     /** 前端即使被篡改成任意值，也不能把非法数字灌进 wm / settings / dumpsys。 */
     private static String invalidValue(String id, String value) {
         String v = value == null ? "" : value.trim();
-        if (v.length() == 0) return "参数为空，已拦下";
+        if (v.length() == 0) return I18n.t("参数为空，已拦下");
         switch (id) {
             case "anim_window":
             case "anim_transition":
             case "anim_animator":
-                return numberIn(v, 0, 10, "动画倍率要在 0–10 之间");
+                return numberIn(v, 0, 10, I18n.t("动画倍率要在 0–10 之间"));
             case "font_scale":
-                return numberIn(v, 0.5, 2, "字体缩放要在 0.5–2 之间");
+                return numberIn(v, 0.5, 2, I18n.t("字体缩放要在 0.5–2 之间"));
             case "density":
-                return v.equals("0") ? null : integerIn(v, 120, 640, "屏幕密度要在 120–640 之间");
+                return v.equals("0") ? null : integerIn(v, 120, 640, I18n.t("屏幕密度要在 120–640 之间"));
             case "resolution":
                 if (v.equals("0")) return null;
-                return v.matches("\\d{3,5}x\\d{3,5}") ? null : "分辨率要写成 1080x2400 这种格式";
+                return v.matches("\\d{3,5}x\\d{3,5}") ? null : I18n.t("分辨率要写成 1080x2400 这种格式");
             case "battery_level":
-                return integerIn(v, 0, 100, "电量要在 0–100 之间");
+                return integerIn(v, 0, 100, I18n.t("电量要在 0–100 之间"));
             case "battery_status":
-                return integerIn(v, 1, 5, "电池状态只能是 1–5");
+                return integerIn(v, 1, 5, I18n.t("电池状态只能是 1–5"));
             case "battery_temp":
-                return integerIn(v, 0, 600, "电池温度要在 0–600（0–60°C）之间");
+                return integerIn(v, 0, 600, I18n.t("电池温度要在 0–600（0–60°C）之间"));
             case "refresh":
-                return v.equals("0") ? null : integerIn(v, 30, 240, "刷新率要在 30–240Hz 之间");
+                return v.equals("0") ? null : integerIn(v, 30, 240, I18n.t("刷新率要在 30–240Hz 之间"));
             case "timeout":
-                return integerIn(v, 1000, 1800000, "熄屏时间要在 1 秒–30 分钟之间");
+                return integerIn(v, 1000, 1800000, I18n.t("熄屏时间要在 1 秒–30 分钟之间"));
             case "dark":
-                return oneOf(v, "yes", "no", "auto", "深色模式参数不合法");
+                return oneOf(v, "yes", "no", "auto", I18n.t("深色模式参数不合法"));
             case "dns":
-                return oneOf(v, "off", "auto", "hostname", "私人 DNS 参数不合法");
+                return oneOf(v, "off", "auto", "hostname", I18n.t("私人 DNS 参数不合法"));
             case "lock_disabled":
-                return oneOf(v, "true", "false", "1", "0", "锁屏参数不合法");
+                return oneOf(v, "true", "false", "1", "0", I18n.t("锁屏参数不合法"));
             case "brightness_mode":
-                return oneOf(v, "0", "1", "亮度模式只接受 0 或 1");
+                return oneOf(v, "0", "1", I18n.t("亮度模式只接受 0 或 1"));
             case "font_weight":
-                return integerIn(v, 100, 900, "字重要在 100–900 之间");
+                return integerIn(v, 100, 900, I18n.t("字重要在 100–900 之间"));
             case "min_refresh":
-                return v.equals("0") ? null : integerIn(v, 30, 240, "最低刷新率要在 30–240Hz 之间");
+                return v.equals("0") ? null : integerIn(v, 30, 240, I18n.t("最低刷新率要在 30–240Hz 之间"));
             case "zen_mode":
-                return integerIn(v, 0, 3, "勿扰模式只能选 0–3");
+                return integerIn(v, 0, 3, I18n.t("勿扰模式只能选 0–3"));
             case "captive_portal":
-                return integerIn(v, 0, 2, "门户检测只能选 0–2");
+                return integerIn(v, 0, 2, I18n.t("门户检测只能选 0–2"));
             case "battery_percent":
             case "show_touches":
             case "pointer":
@@ -2005,7 +2005,7 @@ public class PlayCommandsActivity extends BaseActivity {
             case "instant_apps":
             case "notification_badges":
             case "lockscreen_notifications":
-                return oneOf(v, "0", "1", "开关只接受 0 或 1");
+                return oneOf(v, "0", "1", I18n.t("开关只接受 0 或 1"));
             default:
                 return null;
         }
@@ -2043,7 +2043,7 @@ public class PlayCommandsActivity extends BaseActivity {
         try {
             return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (Throwable ignored) {
-            return "未知版本";
+            return I18n.t("未知版本");
         }
     }
 
@@ -2052,14 +2052,14 @@ public class PlayCommandsActivity extends BaseActivity {
         if (out == null) return false;
         String low = out.toLowerCase(Locale.US);
         return !(low.contains("exception") || low.contains("error") || low.contains("denial")
-                || low.startsWith("失败") || low.contains("执行异常") || low.contains("执行超时")
+                || low.startsWith(I18n.t("失败")) || low.contains("执行异常") || low.contains("执行超时")
                 || out.contains("拒绝") || out.trim().equals("null"));
     }
 
     private Result putSetting(String ns, String key, String value) {
         if (targetUser != null) {
             return shellSimple(new String[]{"settings", "put", "--user", targetUser, ns, key, value},
-                    "已保存：" + key + " = " + value + "（用户 " + targetUser + "）");
+                    "已保存：" + key + " = " + value + I18n.t("（用户 ") + targetUser + "）");
         }
         return shellSimple(new String[]{"settings", "put", ns, key, value}, "已保存：" + key + " = " + value);
     }
@@ -2068,8 +2068,8 @@ public class PlayCommandsActivity extends BaseActivity {
     private String shExec(String[] args) {
         String out = null;
         try { out = ShizukuManager.execShell(this, args); } catch (Throwable ignored) {}
-        if (out == null || out.contains("Shizuku 拒绝执行") || out.contains("Shizuku 未授权")
-                || out.contains("Shizuku 未连接")) {
+        if (out == null || out.contains(I18n.t("Shizuku 拒绝执行")) || out.contains(I18n.t("Shizuku 未授权"))
+                || out.contains(I18n.t("Shizuku 未连接"))) {
             if (WirelessDebugHelper.hasRoot()) {
                 try { String su = execSu(args); if (su != null) out = su; } catch (Throwable ignored) {}
             }
@@ -2108,7 +2108,7 @@ public class PlayCommandsActivity extends BaseActivity {
 
     private Result shellSimple(String[] cmd, String okMsg) {
         String out = shExec(cmd);
-        if (!cmdOk(out)) return new Result(false, out == null ? "Shizuku 未执行成功" : out.trim());
+        if (!cmdOk(out)) return new Result(false, out == null ? I18n.t("Shizuku 未执行成功") : out.trim());
         return new Result(true, okMsg);
     }
 
@@ -2121,7 +2121,7 @@ public class PlayCommandsActivity extends BaseActivity {
             else last = out == null ? "null" : out;
         }
         return ok == cmds.length ? new Result(true, okMsg)
-                : new Result(false, "只成功 " + ok + "/" + cmds.length + " 项 " + last);
+                : new Result(false, I18n.t("只成功 ") + ok + "/" + cmds.length + I18n.t(" 项 ") + last);
     }
 
     private Result setAirplane(boolean on) {
@@ -2137,7 +2137,7 @@ public class PlayCommandsActivity extends BaseActivity {
                         "android.intent.action.AIRPLANE_MODE", "--ez", "state", on ? "true" : "false"});
             } catch (Throwable ignored) {}
         }
-        return new Result(ok, "飞行模式已" + (on ? "开启" : "关闭"));
+        return new Result(ok, I18n.t("飞行模式已") + (on ? I18n.t("开启") : "关闭"));
     }
 
     private Result setDns(String mode) {
@@ -2149,23 +2149,23 @@ public class PlayCommandsActivity extends BaseActivity {
                     "private_dns_specifier", "one.one.one.one"});
             ok = ok && cmdOk(s);
         }
-        return new Result(ok, m.equals("hostname") ? "私人 DNS 已切到 Cloudflare 1.1.1.1"
-                : m.equals("off") ? "私人 DNS 已关闭" : "私人 DNS 已设为自动");
+        return new Result(ok, m.equals("hostname") ? I18n.t("私人 DNS 已切到 Cloudflare 1.1.1.1")
+                : m.equals("off") ? I18n.t("私人 DNS 已关闭") : I18n.t("私人 DNS 已设为自动"));
     }
 
     private Result appops(String op, String value) {
         String mode = value.equals("1") ? "allow" : value.equals("0") ? "deny" : value;
         String out = shExec( new String[]{"appops", "set",
                 getPackageName(), op, mode});
-        if (out == null) return new Result(false, "Shizuku 未执行成功");
+        if (out == null) return new Result(false, I18n.t("Shizuku 未执行成功"));
         String low = out.toLowerCase(Locale.US);
-        if (low.contains("exception") || low.contains("error") || out.contains("失败")) return new Result(false, out);
-        return new Result(true, "IK 的 " + op + " 已设为 " + mode);
+        if (low.contains("exception") || low.contains("error") || out.contains(I18n.t("失败"))) return new Result(false, out);
+        return new Result(true, I18n.t("IK 的 ") + op + I18n.t(" 已设为 ") + mode);
     }
 
     private Result grantIk(boolean grant) {
         List<String> perms = runtimePermissions();
-        if (perms.isEmpty()) return new Result(false, "没有找到可授权的运行时权限");
+        if (perms.isEmpty()) return new Result(false, I18n.t("没有找到可授权的运行时权限"));
         int ok = 0;
         String firstFail = "";
         for (String p : perms) {
@@ -2175,8 +2175,8 @@ public class PlayCommandsActivity extends BaseActivity {
             else if (firstFail.isEmpty()) firstFail = p + "：" + (out == null ? "null" : out.trim());
         }
         boolean all = ok == perms.size();
-        String msg = (grant ? "已授予 " : "已撤销 ") + ok + "/" + perms.size() + " 项运行时权限";
-        if (!all) msg += "；失败项 " + firstFail;
+        String msg = (grant ? I18n.t("已授予 ") : I18n.t("已撤销 ")) + ok + "/" + perms.size() + I18n.t(" 项运行时权限");
+        if (!all) msg += I18n.t("；失败项 ") + firstFail;
         return new Result(all, msg);
     }
 
@@ -2243,7 +2243,7 @@ public class PlayCommandsActivity extends BaseActivity {
             String out = shExec(new String[]{"settings", "put", e[1], e[2], def});
             if (cmdOk(out)) ok++;
         }
-        return new Result(ok == total, "已还原 " + ok + "/" + total + " 项系统设置；Wi‑Fi/数据/飞行模式未动");
+        return new Result(ok == total, I18n.t("已还原 ") + ok + "/" + total + I18n.t(" 项系统设置；Wi‑Fi/数据/飞行模式未动"));
     }
 
     private void send(String reqId, String json) {
@@ -2272,7 +2272,7 @@ public class PlayCommandsActivity extends BaseActivity {
         audioReqId = null;
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
             if (reqId != null) {
-                JSONObject o = error("已取消选择音频");
+                JSONObject o = error(I18n.t("已取消选择音频"));
                 send(reqId, o.toString());
             }
             return;

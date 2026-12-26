@@ -126,7 +126,7 @@ public class WirelessDebugActivity extends BaseActivity {
     /** 一次后台探测的结果；所有 UI 只读它，避免在 UI 线程 spawn getprop / su / binder。 */
     private static final class Snapshot {
         boolean wifi;
-        String networkLabel = "网络状态未知";
+        String networkLabel = I18n.t("网络状态未知");
         WirelessDebugHelper.NetInfo net = new WirelessDebugHelper.NetInfo();
         int wirelessEnabled = -1;
         int tlsPort = -1;
@@ -175,8 +175,8 @@ public class WirelessDebugActivity extends BaseActivity {
                     @Override public void run() {
                         Toast.makeText(WirelessDebugActivity.this,
                                 grantResult == PackageManager.PERMISSION_GRANTED
-                                        ? "授权成功，Shizuku 功能可用"
-                                        : "授权被拒绝。若不再弹窗，去 Shizuku → 授权管理里移除本应用后重新授权",
+                                        ? I18n.t("授权成功，Shizuku 功能可用")
+                                        : I18n.t("授权被拒绝。若不再弹窗，去 Shizuku → 授权管理里移除本应用后重新授权"),
                                 Toast.LENGTH_LONG).show();
                         refresh();
                     }
@@ -265,17 +265,17 @@ public class WirelessDebugActivity extends BaseActivity {
         root.addView(title);
 
         TextView msg = new TextView(this);
-        msg.setText("页面加载出错了，但系统无线调试还能从这里进。\n\n"
+        msg.setText(I18n.t("页面加载出错了，但系统无线调试还能从这里进。\n\n")
                 + (error == null ? "未知错误" : (error.getClass().getSimpleName()
                 + (error.getMessage() == null ? "" : "：" + error.getMessage())))
-                + "\n\n先点下面「打开系统无线调试」，或在开发者选项里手动打开无线调试。");
+                + I18n.t("\n\n先点下面「打开系统无线调试」，或在开发者选项里手动打开无线调试。"));
         msg.setTextSize(13);
         msg.setTextColor(Tools.textColor(this));
         msg.setLineSpacing(dp(3), 1.0f);
         msg.setPadding(0, dp(12), 0, dp(8));
         root.addView(msg);
 
-        TextView openSys = actionButton("打开系统无线调试", true, 48);
+        TextView openSys = actionButton(I18n.t("打开系统无线调试"), true, 48);
         openSys.setOnClickListener(v -> openWirelessDebugSettings());
         root.addView(openSys, topLp(10));
 
@@ -283,7 +283,7 @@ public class WirelessDebugActivity extends BaseActivity {
         openShizuku.setOnClickListener(v -> ShizukuManager.openShizuku(this));
         root.addView(openShizuku, topLp(8));
 
-        TextView openDev = actionButton("打开开发者选项", false, 44);
+        TextView openDev = actionButton(I18n.t("打开开发者选项"), false, 44);
         openDev.setOnClickListener(v -> openDevSettings());
         root.addView(openDev, topLp(8));
 
@@ -384,7 +384,7 @@ public class WirelessDebugActivity extends BaseActivity {
 
     private LinearLayout buildNetworkCard() {
         LinearLayout card = glassCard();
-        card.addView(cardTitle("网络与端口"));
+        card.addView(cardTitle(I18n.t("网络与端口")));
 
         netText = bodyText();
         card.addView(netText, topLp(8));
@@ -430,7 +430,7 @@ public class WirelessDebugActivity extends BaseActivity {
         hint.setPadding(0, dp(8), 0, 0);
         card.addView(hint);
 
-        Button manage = actionButton("打开系统无线调试（含已配对设备）", false, 40);
+        Button manage = actionButton(I18n.t("打开系统无线调试（含已配对设备）"), false, 40);
         card.addView(manage, topLp(8));
         manage.setOnClickListener(v -> openWirelessDebugSettings());
         return card;
@@ -438,16 +438,16 @@ public class WirelessDebugActivity extends BaseActivity {
 
     private LinearLayout buildCommandCard() {
         LinearLayout card = glassCard();
-        card.addView(cardTitle("电脑端连接命令"));
-        TextView desc = subText("这些命令在电脑终端执行。手机端负责发现端口和生成命令，不代替电脑的 adb 客户端。");
+        card.addView(cardTitle(I18n.t("电脑端连接命令")));
+        TextView desc = subText(I18n.t("这些命令在电脑终端执行。手机端负责发现端口和生成命令，不代替电脑的 adb 客户端。"));
         card.addView(desc, topLp(6));
 
-        connectPortInput = input("连接端口（自动发现 / 可手填）", InputType.TYPE_CLASS_NUMBER);
+        connectPortInput = input(I18n.t("连接端口（自动发现 / 可手填）"), InputType.TYPE_CLASS_NUMBER);
         card.addView(connectPortInput, topLp(10));
 
         pairBox = new LinearLayout(this);
         pairBox.setOrientation(LinearLayout.VERTICAL);
-        pairPortInput = input("配对端口（打开系统配对页后自动发现）", InputType.TYPE_CLASS_NUMBER);
+        pairPortInput = input(I18n.t("配对端口（打开系统配对页后自动发现）"), InputType.TYPE_CLASS_NUMBER);
     pairPortInput.setLongClickable(true);
     pairPortInput.setOnLongClickListener(v -> {
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -458,7 +458,7 @@ public class WirelessDebugActivity extends BaseActivity {
         return false;
     });
         pairBox.addView(pairPortInput, topLp(8));
-        pairCodeInput = input("6 位配对码", InputType.TYPE_CLASS_NUMBER);
+        pairCodeInput = input(I18n.t("6 位配对码"), InputType.TYPE_CLASS_NUMBER);
     pairCodeInput.setLongClickable(true);
     pairCodeInput.setOnLongClickListener(v -> {
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -475,13 +475,13 @@ public class WirelessDebugActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
 
-        copyConnectBtn = actionButton("复制连接命令", true, 40);
+        copyConnectBtn = actionButton(I18n.t("复制连接命令"), true, 40);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         row.addView(copyConnectBtn, cp);
         copyConnectBtn.setOnClickListener(v -> copyConnectCommand());
 
-        copyPairBtn = actionButton("复制配对命令", false, 40);
+        copyPairBtn = actionButton(I18n.t("复制配对命令"), false, 40);
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         pp.setMarginStart(dp(8));
@@ -489,7 +489,7 @@ public class WirelessDebugActivity extends BaseActivity {
         copyPairBtn.setOnClickListener(v -> copyPairCommand());
         card.addView(row, topLp(10));
 
-        copyDevicesBtn = actionButton("复制 adb devices 自检命令", false, 38);
+        copyDevicesBtn = actionButton(I18n.t("复制 adb devices 自检命令"), false, 38);
         card.addView(copyDevicesBtn, topLp(8));
         copyDevicesBtn.setOnClickListener(v -> {
             String cmd = "adb devices";
@@ -516,9 +516,9 @@ public class WirelessDebugActivity extends BaseActivity {
 
     private LinearLayout buildShizukuCard() {
         LinearLayout card = glassCard();
-        card.addView(cardTitle("Shizuku 权限与保活"));
-        TextView desc = subText("授权后本应用才能用 shell 身份执行停用/卸载等操作。"
-                + "若 Shizuku 被电池优化杀掉，无线调试会反复失效。");
+        card.addView(cardTitle(I18n.t("Shizuku 权限与保活")));
+        TextView desc = subText(I18n.t("授权后本应用才能用 shell 身份执行停用/卸载等操作。")
+                + I18n.t("若 Shizuku 被电池优化杀掉，无线调试会反复失效。"));
         card.addView(desc, topLp(6));
 
         shizukuMetaText = bodyText();
@@ -532,13 +532,13 @@ public class WirelessDebugActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
 
-        batteryBtn = actionButton("Shizuku 电池白名单", false, 40);
+        batteryBtn = actionButton(I18n.t("Shizuku 电池白名单"), false, 40);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         row.addView(batteryBtn, bp);
         batteryBtn.setOnClickListener(v -> openShizukuBattery());
 
-        detailBtn = actionButton("应用详情", false, 40);
+        detailBtn = actionButton(I18n.t("应用详情"), false, 40);
         LinearLayout.LayoutParams dp2 = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         dp2.setMarginStart(dp(8));
@@ -551,16 +551,16 @@ public class WirelessDebugActivity extends BaseActivity {
 
     private LinearLayout buildShellCard() {
         LinearLayout card = glassCard();
-        card.addView(cardTitle("Shizuku Shell（不是 ADB）"));
-        TextView desc = subText("用 Shizuku 的 shell 身份查系统属性、跑诊断命令。它不是手机内 ADB 客户端，"
-                + "不能执行 adb pair / adb connect。只在你自己的设备上使用。");
+        card.addView(cardTitle(I18n.t("Shizuku Shell（不是 ADB）")));
+        TextView desc = subText(I18n.t("用 Shizuku 的 shell 身份查系统属性、跑诊断命令。它不是手机内 ADB 客户端，")
+                + I18n.t("不能执行 adb pair / adb connect。只在你自己的设备上使用。"));
         card.addView(desc, topLp(6));
 
-        shellInput = input("例如：getprop service.adb.tls.port", InputType.TYPE_CLASS_TEXT);
+        shellInput = input(I18n.t("例如：getprop service.adb.tls.port"), InputType.TYPE_CLASS_TEXT);
         shellInput.setText("getprop service.adb.tls.port");
         card.addView(shellInput, topLp(8));
 
-        shellRunBtn = actionButton("执行命令", true, 40);
+        shellRunBtn = actionButton(I18n.t("执行命令"), true, 40);
         card.addView(shellRunBtn, topLp(8));
         shellRunBtn.setOnClickListener(v -> runShell());
 
@@ -582,12 +582,12 @@ public class WirelessDebugActivity extends BaseActivity {
 
     private LinearLayout buildSecurityCard() {
         LinearLayout card = glassCard();
-        card.addView(cardTitle("安全与限制"));
-        TextView tv = subText("1. Shizuku 授权等于 shell 权限，只授权给自己可信的应用；不要把这台手机交给陌生人配对。\n"
-                + "2. 配对码由系统生成，必须在电脑上执行 adb pair；Android 不允许普通应用静默开启系统无线调试或代替电脑完成 TLS 配对。\n"
-                + "3. 关闭无线调试、重启手机、切换 Wi-Fi 或换网络后，端口和配对关系会失效，需要重新打开/配对。\n"
-                + "4. 公共 Wi-Fi 可能开启 AP 隔离，手机和电脑互相不可见；优先用家用路由器或手机热点。\n"
-                + "5. 工作资料/多用户下 Shizuku 和无线调试可能不可见，切回主用户再操作。");
+        card.addView(cardTitle(I18n.t("安全与限制")));
+        TextView tv = subText(I18n.t("1. Shizuku 授权等于 shell 权限，只授权给自己可信的应用；不要把这台手机交给陌生人配对。\n")
+                + I18n.t("2. 配对码由系统生成，必须在电脑上执行 adb pair；Android 不允许普通应用静默开启系统无线调试或代替电脑完成 TLS 配对。\n")
+                + I18n.t("3. 关闭无线调试、重启手机、切换 Wi-Fi 或换网络后，端口和配对关系会失效，需要重新打开/配对。\n")
+                + I18n.t("4. 公共 Wi-Fi 可能开启 AP 隔离，手机和电脑互相不可见；优先用家用路由器或手机热点。\n")
+                + I18n.t("5. 工作资料/多用户下 Shizuku 和无线调试可能不可见，切回主用户再操作。"));
         tv.setTextSize(12);
         card.addView(tv, topLp(8));
         return card;
@@ -668,8 +668,8 @@ public class WirelessDebugActivity extends BaseActivity {
             conflictTipShown = true;
             String src = PrivChannel.source(this);
             Toast.makeText(this, "检测到内置核心与官方 Shizuku 同时存在，当前走"
-                    + (src.length() > 0 ? src : "其中一条")
-                    + "。两者功能通用，建议只留一个，减少互相抢连接", Toast.LENGTH_LONG).show();
+                    + (src.length() > 0 ? src : I18n.t("其中一条"))
+                    + I18n.t("。两者功能通用，建议只留一个，减少互相抢连接"), Toast.LENGTH_LONG).show();
         }
         String diagnosis = diagnose(snap);
         if (!diagnosis.equals(lastDiagnosis)) {
@@ -724,33 +724,33 @@ public class WirelessDebugActivity extends BaseActivity {
         sb.append("Shizuku App ");
         sb.append(s.shizukuInstalled ? (s.shizukuAppVersion != null ? "v" + s.shizukuAppVersion : "已安装") : "未安装");
         if (s.shizukuConnected) {
-            sb.append("  |  服务端 ");
-            sb.append(s.shizukuServiceVersion > 0 ? "v" + s.shizukuServiceVersion : "版本读取失败");
-            if (s.shizukuAuthorized) sb.append("  |  已授权");
-            else sb.append("  |  待授权");
+            sb.append(I18n.t("  |  服务端 "));
+            sb.append(s.shizukuServiceVersion > 0 ? "v" + s.shizukuServiceVersion : I18n.t("版本读取失败"));
+            if (s.shizukuAuthorized) sb.append(I18n.t("  |  已授权"));
+            else sb.append(I18n.t("  |  待授权"));
         } else {
-            sb.append("  |  未连接");
+            sb.append(I18n.t("  |  未连接"));
         }
-        sb.append("\n客户端权限：");
+        sb.append(I18n.t("\n客户端权限："));
         sb.append(s.clientPermissionDeclared
-                ? "moe.shizuku.manager.permission.API_V23 已声明"
-                : "缺失！APK 清单没有声明官方 Shizuku 权限，binder 不会下发");
+                ? I18n.t("moe.shizuku.manager.permission.API_V23 已声明")
+                : I18n.t("缺失！APK 清单没有声明官方 Shizuku 权限，binder 不会下发"));
         sb.append("\n").append(WirelessDebugHelper.sdkLabel());
-        sb.append("  |  用户 ").append(s.userId);
-        sb.append("  |  ").append(rootChecked ? (rootAvailable ? "有 root" : "无 root") : "root 检测中");
+        sb.append(I18n.t("  |  用户 ")).append(s.userId);
+        sb.append("  |  ").append(rootChecked ? (rootAvailable ? I18n.t("有 root") : I18n.t("无 root")) : I18n.t("root 检测中"));
         if (s.rootManager != null) sb.append("（").append(s.rootManager).append("）");
-        if (s.sui) sb.append("  |  已装 Sui");
-        if (s.frozen) sb.append("  |  Shizuku 被冻结");
+        if (s.sui) sb.append(I18n.t("  |  已装 Sui"));
+        if (s.frozen) sb.append(I18n.t("  |  Shizuku 被冻结"));
         if (s.shizukuConnected && !s.shizukuAuthorized) {
             boolean canGrant = ShizukuManager.canGrantRuntimePermissions();
-            sb.append("\nADB 授权能力：").append(canGrant ? "正常" : "受限（GRANT_RUNTIME_PERMISSIONS 未授予）");
+            sb.append(I18n.t("\nADB 授权能力：")).append(canGrant ? "正常" : I18n.t("受限（GRANT_RUNTIME_PERMISSIONS 未授予）"));
             if (!canGrant) {
-                sb.append("\n→ 开发者选项里打开「USB 调试（安全设置）」或「仅充电模式下允许 ADB 调试」，"
-                        + "重启 Shizuku 服务后再点「立即授权」。");
+                sb.append(I18n.t("\n→ 开发者选项里打开「USB 调试（安全设置）」或「仅充电模式下允许 ADB 调试」，")
+                        + I18n.t("重启 Shizuku 服务后再点「立即授权」。"));
             }
         }
         if (s.shizukuInstalled && ShizukuManager.versionLessThan(s.shizukuAppVersion, "13.0.0")) {
-            sb.append("\nShizuku App 低于 v13，无线调试激活可能失败，建议先更新");
+            sb.append(I18n.t("\nShizuku App 低于 v13，无线调试激活可能失败，建议先更新"));
         }
         return sb.toString();
     }
@@ -758,36 +758,36 @@ public class WirelessDebugActivity extends BaseActivity {
     private String detailFor(int state, boolean lan, int wirelessEnabled, boolean frozen, boolean sui) {
         StringBuilder sb = new StringBuilder();
         if (state == 0) {
-            sb.append("特权通道（官方 Shizuku 或内置核心）用无线调试激活一次后\n即可静默停用/卸载应用、读取深度设备信息，两者功能通用");
+            sb.append(I18n.t("特权通道（官方 Shizuku 或内置核心）用无线调试激活一次后\n即可静默停用/卸载应用、读取深度设备信息，两者功能通用"));
         } else if (state == 5) {
-            sb.append("检测到 Sui，但没有检测到 Shizuku App。\nSui 是 root 方案；启用模块并重启后，Shizuku 授权能力才可能可用");
+            sb.append(I18n.t("检测到 Sui，但没有检测到 Shizuku App。\nSui 是 root 方案；启用模块并重启后，Shizuku 授权能力才可能可用"));
         } else if (state == 4) {
-            sb.append("特权通道已安装，但被停用或冻结。\n在应用详情里启用后，再回来刷新");
+            sb.append(I18n.t("特权通道已安装，但被停用或冻结。\n在应用详情里启用后，再回来刷新"));
         } else if (state == 1) {
-            sb.append("特权通道已安装，但本应用尚未连接服务。");
+            sb.append(I18n.t("特权通道已安装，但本应用尚未连接服务。"));
             if (Build.VERSION.SDK_INT < 30) {
-                sb.append("\nAndroid 10 及以下没有系统「无线调试」入口，请用 USB ADB 或 root 启动");
+                sb.append(I18n.t("\nAndroid 10 及以下没有系统「无线调试」入口，请用 USB ADB 或 root 启动"));
             } else if (!lan) {
-                sb.append("\n当前没有 Wi-Fi/有线局域网，无线调试无法工作");
+                sb.append(I18n.t("\n当前没有 Wi-Fi/有线局域网，无线调试无法工作"));
             } else if (wirelessEnabled == 0) {
-                sb.append("\n系统无线调试开关是关闭的；若通道 App 显示正在运行，可直接去其授权管理允许本应用");
+                sb.append(I18n.t("\n系统无线调试开关是关闭的；若通道 App 显示正在运行，可直接去其授权管理允许本应用"));
             } else {
-                sb.append("\n若通道显示正在运行：先点「重启 IK 重新绑定」，让服务端重新下发 binder；再不行去通道 App → 授权管理手动允许本应用");
+                sb.append(I18n.t("\n若通道显示正在运行：先点「重启 IK 重新绑定」，让服务端重新下发 binder；再不行去通道 App → 授权管理手动允许本应用"));
             }
         } else if (state == 2) {
-            sb.append("特权通道已连接，但服务端仍返回未授权。\n"
-                    + "应用管理开关已开时：先把通道服务停止再重新启动（服务端版本要跟 App 一致），"
-                    + "回来点「立即授权」；还不行就重启手机后再打开本应用。\n"
-                    + "若关掉 IK 后核心/Shizuku 变成「未激活」：那是系统回收了核心进程，"
-                    + "去设置 → 应用 → 应用启动管理，把核心设成「手动管理」并允许自启动/后台活动。");
+            sb.append(I18n.t("特权通道已连接，但服务端仍返回未授权。\n")
+                    + I18n.t("应用管理开关已开时：先把通道服务停止再重新启动（服务端版本要跟 App 一致），")
+                    + I18n.t("回来点「立即授权」；还不行就重启手机后再打开本应用。\n")
+                    + I18n.t("若关掉 IK 后核心/Shizuku 变成「未激活」：那是系统回收了核心进程，")
+                    + I18n.t("去设置 → 应用 → 应用启动管理，把核心设成「手动管理」并允许自启动/后台活动。"));
         } else {
-            sb.append("特权通道已就绪（" + (PrivChannel.source(this).length() > 0 ? PrivChannel.source(this) : "任一通道") + "），可用 shell 身份执行系统操作");
-            if (!lan) sb.append("\n没有局域网：无线 ADB 会不可用");
-            else if (wirelessEnabled == 0) sb.append("\n系统无线调试开关关闭：电脑无法 adb connect");
-            else sb.append("\n可扫描端口，复制电脑端 adb 命令");
+            sb.append(I18n.t("特权通道已就绪（") + (PrivChannel.source(this).length() > 0 ? PrivChannel.source(this) : "任一通道") + I18n.t("），可用 shell 身份执行系统操作"));
+            if (!lan) sb.append(I18n.t("\n没有局域网：无线 ADB 会不可用"));
+            else if (wirelessEnabled == 0) sb.append(I18n.t("\n系统无线调试开关关闭：电脑无法 adb connect"));
+            else sb.append(I18n.t("\n可扫描端口，复制电脑端 adb 命令"));
         }
-        if (sui) sb.append("\n检测到 Sui：如果 Shizuku 启动失败，可在 Sui 里授权后重试");
-        if (rootChecked && rootAvailable) sb.append("\n检测到 root：可在 Shizuku 里选「通过 root 启动」，跳过无线配对");
+        if (sui) sb.append(I18n.t("\n检测到 Sui：如果 Shizuku 启动失败，可在 Sui 里授权后重试"));
+        if (rootChecked && rootAvailable) sb.append(I18n.t("\n检测到 root：可在 Shizuku 里选「通过 root 启动」，跳过无线配对"));
         return sb.toString();
     }
 
@@ -843,7 +843,7 @@ public class WirelessDebugActivity extends BaseActivity {
             btnSecondary.setOnClickListener(v -> ShizukuManager.openShizuku(this));
         } else {
             stateTitle.setText("已就绪 · "
-                    + (PrivChannel.source(this).length() > 0 ? PrivChannel.source(this) : "特权通道可用"));
+                    + (PrivChannel.source(this).length() > 0 ? PrivChannel.source(this) : I18n.t("特权通道可用")));
             stateTitle.setTextColor(Color.rgb(80, 210, 150));
             btnPrimary.setText("去应用管理试试");
             btnPrimary.setBackground(Tools.pillButton(this, 26, true));
@@ -866,29 +866,29 @@ public class WirelessDebugActivity extends BaseActivity {
     private void updateNetworkCard() {
         WirelessDebugHelper.NetInfo net = snap.net;
         if (snap.lan() && net != null) {
-            String line = (net.wifi ? "Wi-Fi：已连接" : "有线网络：已连接")
-                    + " · 本机 " + net.cidr()
-                    + (net.gateway != null ? " · 网关 " + net.gateway : "");
-            if (!WirelessDebugHelper.isPrivateIpv4(net.ip)) line += "\n注意：这不是常见私网地址，电脑可能不在同一网段";
+            String line = (net.wifi ? I18n.t("Wi-Fi：已连接") : I18n.t("有线网络：已连接"))
+                    + I18n.t(" · 本机 ") + net.cidr()
+                    + (net.gateway != null ? I18n.t(" · 网关 ") + net.gateway : "");
+            if (!WirelessDebugHelper.isPrivateIpv4(net.ip)) line += I18n.t("\n注意：这不是常见私网地址，电脑可能不在同一网段");
             setTextIfChanged(netText, line);
             netText.setTextColor(Color.rgb(120, 230, 170));
         } else {
-            setTextIfChanged(netText, "网络：" + snap.networkLabel + "（无线调试需要 Wi-Fi/有线局域网）");
+            setTextIfChanged(netText, I18n.t("网络：") + snap.networkLabel + I18n.t("（无线调试需要 Wi-Fi/有线局域网）"));
             netText.setTextColor(Color.rgb(255, 150, 100));
         }
 
         String switchLine;
         if (Build.VERSION.SDK_INT < 30) {
-            switchLine = "系统无线调试：Android 10 及以下没有此开关";
+            switchLine = I18n.t("系统无线调试：Android 10 及以下没有此开关");
             switchText.setTextColor(Color.rgb(255, 170, 60));
         } else if (snap.wirelessEnabled == 1) {
-            switchLine = "系统无线调试：已开启";
+            switchLine = I18n.t("系统无线调试：已开启");
             switchText.setTextColor(Color.rgb(120, 230, 170));
         } else if (snap.wirelessEnabled == 0) {
-            switchLine = "系统无线调试：已关闭";
+            switchLine = I18n.t("系统无线调试：已关闭");
             switchText.setTextColor(Color.rgb(255, 150, 100));
         } else {
-            switchLine = "系统无线调试：状态未知（部分 ROM 不开放读取）";
+            switchLine = I18n.t("系统无线调试：状态未知（部分 ROM 不开放读取）");
             switchText.setTextColor(Tools.subTextColor(this));
         }
         setTextIfChanged(switchText, switchLine);
@@ -898,23 +898,23 @@ public class WirelessDebugActivity extends BaseActivity {
         int shown = discoveredConnectPort > 0 ? discoveredConnectPort
                 : (tls > 0 ? tls : (Build.VERSION.SDK_INT < 30 ? tcp : -1));
         if (portsStale) {
-            setTextIfChanged(portText, "连接端口：网络已变化，正在重新读取…");
+            setTextIfChanged(portText, I18n.t("连接端口：网络已变化，正在重新读取…"));
             portText.setTextColor(Tools.subTextColor(this));
         } else if (discoveredConnectPort > 0) {
-            setTextIfChanged(portText, "连接端口：发现 " + discoveredConnectPort
+            setTextIfChanged(portText, I18n.t("连接端口：发现 ") + discoveredConnectPort
                     + (discoveredConnectHost != null ? " @ " + discoveredConnectHost : ""));
             portText.setTextColor(Color.rgb(120, 230, 170));
         } else if (shown > 0) {
-            setTextIfChanged(portText, "连接端口：系统属性给出 " + shown + "（建议再扫描确认）");
+            setTextIfChanged(portText, I18n.t("连接端口：系统属性给出 ") + shown + I18n.t("（建议再扫描确认）"));
             portText.setTextColor(Tools.textColor(this));
         } else if (otherDeviceServices > 0) {
-            setTextIfChanged(portText, "连接端口：只发现其他设备的 ADB 服务，已忽略。确认本机无线调试已打开");
+            setTextIfChanged(portText, I18n.t("连接端口：只发现其他设备的 ADB 服务，已忽略。确认本机无线调试已打开"));
             portText.setTextColor(Color.rgb(255, 170, 60));
         } else if (Build.VERSION.SDK_INT < 30) {
-            setTextIfChanged(portText, "连接端口：未发现。先 USB 执行 adb tcpip 5555，或用 root");
+            setTextIfChanged(portText, I18n.t("连接端口：未发现。先 USB 执行 adb tcpip 5555，或用 root"));
             portText.setTextColor(Color.rgb(255, 170, 60));
         } else {
-            setTextIfChanged(portText, "连接端口：未发现。先打开系统无线调试，再点扫描");
+            setTextIfChanged(portText, I18n.t("连接端口：未发现。先打开系统无线调试，再点扫描"));
             portText.setTextColor(Color.rgb(255, 170, 60));
         }
 
@@ -923,15 +923,15 @@ public class WirelessDebugActivity extends BaseActivity {
         } else {
             pairPortText.setVisibility(View.VISIBLE);
             if (portsStale) {
-                setTextIfChanged(pairPortText, "配对端口：网络已变化，请重新打开配对页并扫描");
+                setTextIfChanged(pairPortText, I18n.t("配对端口：网络已变化，请重新打开配对页并扫描"));
                 pairPortText.setTextColor(Tools.subTextColor(this));
             } else if (discoveredPairPort > 0) {
-                setTextIfChanged(pairPortText, "配对端口：发现 " + discoveredPairPort
+                setTextIfChanged(pairPortText, I18n.t("配对端口：发现 ") + discoveredPairPort
                         + (discoveredPairHost != null ? " @ " + discoveredPairHost : "")
-                        + "（保持系统配对页打开）");
+                        + I18n.t("（保持系统配对页打开）"));
                 pairPortText.setTextColor(Color.rgb(120, 230, 170));
             } else {
-                setTextIfChanged(pairPortText, "配对端口：未发现。在系统「无线调试 → 使用配对码配对设备」页保持打开");
+                setTextIfChanged(pairPortText, I18n.t("配对端口：未发现。在系统「无线调试 → 使用配对码配对设备」页保持打开"));
                 pairPortText.setTextColor(Tools.subTextColor(this));
             }
         }
@@ -963,17 +963,17 @@ public class WirelessDebugActivity extends BaseActivity {
     private void updateShizukuCard() {
         if (shizukuMetaText == null || batteryStateText == null) return;
         if (!snap.shizukuInstalled) {
-            setTextIfChanged(shizukuMetaText, "Shizuku：未安装");
+            setTextIfChanged(shizukuMetaText, I18n.t("Shizuku：未安装"));
             setTextIfChanged(batteryStateText, "");
             batteryStateText.setVisibility(View.GONE);
             return;
         }
         StringBuilder meta = new StringBuilder();
-        meta.append("App ").append(snap.shizukuAppVersion != null ? "v" + snap.shizukuAppVersion : "版本未知");
+        meta.append("App ").append(snap.shizukuAppVersion != null ? "v" + snap.shizukuAppVersion : I18n.t("版本未知"));
         if (snap.shizukuServiceVersion > 0) meta.append(" · 服务端 v").append(snap.shizukuServiceVersion);
-        meta.append(" · 用户 ").append(snap.userId);
+        meta.append(I18n.t(" · 用户 ")).append(snap.userId);
         if (ShizukuManager.versionLessThan(snap.shizukuAppVersion, "13.0.0")) {
-            meta.append("\n版本低于 v13，建议先更新再激活无线调试");
+            meta.append(I18n.t("\n版本低于 v13，建议先更新再激活无线调试"));
         }
         setTextIfChanged(shizukuMetaText, meta.toString());
         shizukuMetaText.setTextColor(ShizukuManager.versionLessThan(snap.shizukuAppVersion, "13.0.0")
@@ -981,11 +981,11 @@ public class WirelessDebugActivity extends BaseActivity {
 
         batteryStateText.setVisibility(View.VISIBLE);
         if (snap.batteryIgnoring) {
-            setTextIfChanged(batteryStateText, "电池优化：已加入白名单，Shizuku 不易被系统杀掉");
+            setTextIfChanged(batteryStateText, I18n.t("电池优化：已加入白名单，Shizuku 不易被系统杀掉"));
             batteryStateText.setTextColor(Color.rgb(120, 230, 170));
             batteryBtn.setText("电池优化已忽略");
         } else {
-            setTextIfChanged(batteryStateText, "电池优化：未加入白名单，后台可能被系统杀掉，无线调试会反复失效");
+            setTextIfChanged(batteryStateText, I18n.t("电池优化：未加入白名单，后台可能被系统杀掉，无线调试会反复失效"));
             batteryStateText.setTextColor(Color.rgb(255, 170, 60));
             batteryBtn.setText("去加电池白名单");
         }
@@ -1058,12 +1058,12 @@ public class WirelessDebugActivity extends BaseActivity {
 
     private void tryEnableWireless() {
         if (Build.VERSION.SDK_INT < 30) {
-            P0.action("无线调试", "开启被拒", "Android 10 及以下无系统无线调试");
+            P0.action("无线调试", I18n.t("开启被拒"), I18n.t("Android 10 及以下无系统无线调试"));
             Toast.makeText(this, "Android 10 及以下没有系统无线调试，改用 USB adb tcpip 5555", Toast.LENGTH_LONG).show();
             return;
         }
         if (!snap.shizukuAuthorized) {
-            P0.action("无线调试", "开启被拒", "特权通道未授权");
+            P0.action("无线调试", I18n.t("开启被拒"), "特权通道未授权");
             Toast.makeText(this, "先授予特权通道权限，才能尝试改系统开关", Toast.LENGTH_LONG).show();
             return;
         }
@@ -1088,17 +1088,17 @@ public class WirelessDebugActivity extends BaseActivity {
                 if (check != null && check.trim().contains("1")) {
                     // 写入开关值不等于 adbd 已重启；Android 11+ 通常还要系统界面触发一次。
                     msg = already
-                            ? "系统无线调试本来就是开启的，已跳过重复写入（避免 adbd 重启挤掉另一条通道）。"
-                            + "直接扫描端口即可"
-                            : "开关值已写入 adb_wifi_enabled=1。Android 11+ 的 adbd 还需系统无线调试界面触发，"
-                            + "若端口没出现，请在开发者选项里手动开关一次";
+                            ? I18n.t("系统无线调试本来就是开启的，已跳过重复写入（避免 adbd 重启挤掉另一条通道）。")
+                            + I18n.t("直接扫描端口即可")
+                            : I18n.t("开关值已写入 adb_wifi_enabled=1。Android 11+ 的 adbd 还需系统无线调试界面触发，")
+                            + I18n.t("若端口没出现，请在开发者选项里手动开关一次");
                     handler.postDelayed(() -> {
                         if (!destroyed) startPortScan(true);
                     }, 1200);
                 } else {
-                    msg = "系统没接受这个开关（" + safe(out) + "）。请到开发者选项手动打开无线调试";
+                    msg = I18n.t("系统没接受这个开关（") + safe(out) + I18n.t("）。请到开发者选项手动打开无线调试");
                 }
-                P0.action("无线调试", "尝试开启", msg);
+                P0.action("无线调试", I18n.t("尝试开启"), msg);
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
                 refresh();
             });
@@ -1116,11 +1116,11 @@ public class WirelessDebugActivity extends BaseActivity {
         shellOutput.setText("执行中…");
         io.execute(() -> {
             String out = ShizukuManager.execShell(this, new String[]{"sh", "-c", cmd});
-            P0.action("无线调试", "特权命令", out == null || out.trim().isEmpty() ? "无输出" : out);
+            P0.action("无线调试", I18n.t("特权命令"), out == null || out.trim().isEmpty() ? "无输出" : out);
             runOnUiThread(() -> {
                 if (destroyed) return;
                 shellRunBtn.setEnabled(true);
-                shellOutput.setText(out == null || out.length() == 0 ? "（无输出）" : out);
+                shellOutput.setText(out == null || out.length() == 0 ? I18n.t("（无输出）") : out);
             });
         });
     }
@@ -1137,7 +1137,7 @@ public class WirelessDebugActivity extends BaseActivity {
                 if (p != null && p.length() > 0) pairPortInput.setText(p);
             }
         } catch (Throwable t) {
-            P0.fail("无线调试", "恢复端口", t);
+            P0.fail("无线调试", I18n.t("恢复端口"), t);
         }
     }
 
@@ -1175,7 +1175,7 @@ public class WirelessDebugActivity extends BaseActivity {
         cmdPreview.setText(cmd);
         copy(cmd);
         P0.statePut(this, "无线调试", "connect_port", String.valueOf(port));
-        P0.action("无线调试", "复制连接命令", "端口 " + port);
+        P0.action("无线调试", I18n.t("复制连接命令"), "端口 " + port);
         Toast.makeText(this, "已复制连接命令，去电脑终端执行", Toast.LENGTH_LONG).show();
     }
 
@@ -1218,7 +1218,7 @@ public class WirelessDebugActivity extends BaseActivity {
         cmdPreview.setText(cmd);
         copy(cmd);
         P0.statePut(this, "无线调试", "pair_port", String.valueOf(port));
-        P0.action("无线调试", "复制配对命令", "端口 " + port);
+        P0.action("无线调试", I18n.t("复制配对命令"), "端口 " + port);
         Toast.makeText(this, "已复制配对命令，去电脑终端执行", Toast.LENGTH_LONG).show();
     }
 
@@ -1463,7 +1463,7 @@ public class WirelessDebugActivity extends BaseActivity {
             nsdManager = (NsdManager) getSystemService(Context.NSD_SERVICE);
         }
         if (nsdManager == null) {
-            finishScan("系统 NSD 服务不可用");
+            finishScan(I18n.t("系统 NSD 服务不可用"));
             return;
         }
 
@@ -1482,7 +1482,7 @@ public class WirelessDebugActivity extends BaseActivity {
             pairDiscoveryFailed = true;
         }
         if (connectDiscoveryFailed && pairDiscoveryFailed) {
-            finishScan("扫描启动失败：系统 NSD 不可用或被 ROM 限制");
+            finishScan(I18n.t("扫描启动失败：系统 NSD 不可用或被 ROM 限制"));
             return;
         }
 
@@ -1517,7 +1517,7 @@ public class WirelessDebugActivity extends BaseActivity {
                 if (connect) connectDiscoveryFailed = true;
                 else pairDiscoveryFailed = true;
                 if (connectDiscoveryFailed && pairDiscoveryFailed) {
-                    runOnUiThread(() -> finishScan("扫描启动失败（错误 " + errorCode + "）"));
+                    runOnUiThread(() -> finishScan(I18n.t("扫描启动失败（错误 ") + errorCode + "）"));
                 }
             }
 
@@ -1709,7 +1709,7 @@ public class WirelessDebugActivity extends BaseActivity {
 
     private void buildSteps(String[] steps) {
         stepBox.removeAllViews();
-        stepBox.addView(cardTitle("分步引导"));
+        stepBox.addView(cardTitle(I18n.t("分步引导")));
         if (steps == null || steps.length == 0) return;
         for (int i = 0; i < steps.length; i++) {
             LinearLayout row = new LinearLayout(this);
@@ -1742,8 +1742,8 @@ public class WirelessDebugActivity extends BaseActivity {
         }
 
         TextView note = new TextView(this);
-        note.setText("注意：无线调试端口会变；配对页不要退出，配对码只显示一次。\n"
-                + "Shizuku 需要 v13+。Android 11+ 才能用系统「无线调试」；Android 7~10 用 USB ADB 或 root。");
+        note.setText(I18n.t("注意：无线调试端口会变；配对页不要退出，配对码只显示一次。\n")
+                + I18n.t("Shizuku 需要 v13+。Android 11+ 才能用系统「无线调试」；Android 7~10 用 USB ADB 或 root。"));
         note.setTextSize(12);
         note.setTextColor(Tools.subTextColor(this));
         note.setLineSpacing(0, 1.15f);
@@ -1754,9 +1754,9 @@ public class WirelessDebugActivity extends BaseActivity {
     private String[] stepsFor(int state, boolean lan, int wirelessEnabled, boolean frozen) {
         if (state == 5) {
             return new String[]{
-                    "确认 Sui 模块已在 root 管理器（Magisk/KernelSU/APatch）里启用",
-                    "重启手机后回到本页刷新；Sui 不走系统无线调试配对",
-                    "要用 Shizuku App 的无线调试：另装 Shizuku v13+ 并激活",
+                    I18n.t("确认 Sui 模块已在 root 管理器（Magisk/KernelSU/APatch）里启用"),
+                    I18n.t("重启手机后回到本页刷新；Sui 不走系统无线调试配对"),
+                    I18n.t("要用 Shizuku App 的无线调试：另装 Shizuku v13+ 并激活"),
             };
         }
         if (state == 0) {
@@ -1782,9 +1782,9 @@ public class WirelessDebugActivity extends BaseActivity {
             return new String[]{
                     "设置 → 关于手机 → 连点版本号 7 次，打开开发者选项",
                     "开发者选项 → 打开「USB 调试」，USB 连电脑",
-                    "电脑执行：adb shell sh /sdcard/Android/data/moe.shizuku.privileged.api/start.sh",
-                    "有 root：在 Shizuku 内选「通过 root 启动」，不用 USB",
-                    "Android 10 及以下没有系统无线调试；如需无线 ADB，先 USB 执行 adb tcpip 5555，再 adb connect 手机IP:5555",
+                    I18n.t("电脑执行：adb shell sh /sdcard/Android/data/moe.shizuku.privileged.api/start.sh"),
+                    I18n.t("有 root：在 Shizuku 内选「通过 root 启动」，不用 USB"),
+                    I18n.t("Android 10 及以下没有系统无线调试；如需无线 ADB，先 USB 执行 adb tcpip 5555，再 adb connect 手机IP:5555"),
             };
         }
 
@@ -1796,7 +1796,7 @@ public class WirelessDebugActivity extends BaseActivity {
                     "打开「USB 调试」和「无线调试」",
                     "点「无线调试 → 使用配对码配对设备」，保持这个页面",
                     "打开 Shizuku → 通过无线调试启动 → 输入 6 位配对码",
-                    "鸿蒙没有配对码或连不上：用电脑 USB 执行 Shizuku 的 start.sh",
+                    I18n.t("鸿蒙没有配对码或连不上：用电脑 USB 执行 Shizuku 的 start.sh"),
             };
         } else if (brand.contains("xiaomi") || brand.contains("redmi") || brand.contains("poco")) {
             base = new String[]{
@@ -1830,7 +1830,7 @@ public class WirelessDebugActivity extends BaseActivity {
         }
         if (wirelessEnabled == 0) {
             String[] withSwitch = new String[base.length + 1];
-            withSwitch[0] = "系统无线调试开关是关闭的：先到开发者选项打开「无线调试」";
+            withSwitch[0] = I18n.t("系统无线调试开关是关闭的：先到开发者选项打开「无线调试」");
             System.arraycopy(base, 0, withSwitch, 1, base.length);
             return withSwitch;
         }
