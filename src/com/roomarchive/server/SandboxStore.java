@@ -34,7 +34,28 @@ public final class SandboxStore {
         public long size = 0;
         public boolean nativeLib = false, multiProc = false;
         public String lastError = "";
+        public String sha256 = "";
+        public long installedAt = 0, lastRunAt = 0;
+        public int runCount = 0, crashCount = 0;
         public Bitmap icon;
+
+        /** 0–100 的兼容性自评：扣分项全部可在界面上解释，不做玄学。 */
+        public int score() {
+            int v = 100;
+            if (nativeLib) v -= 35;
+            if (multiProc) v -= 25;
+            if (targetSdk > 30) v -= 10;
+            if (lastError != null && !lastError.isEmpty()) v -= 20;
+            return Math.max(0, v);
+        }
+
+        public String scoreWord() {
+            int v = score();
+            if (v >= 85) return "应该能跑";
+            if (v >= 60) return "可能不稳";
+            if (v >= 35) return "风险较高";
+            return "大概率跑不起来";
+        }
 
         public String why() {
             if (nativeLib) return "带原生库：会自动解压并预装基础库，它自己的 so 仍需它自己按沙箱路径加载";
@@ -55,6 +76,7 @@ public final class SandboxStore {
     }
 
     public static List<App> list(Context c) {
+        purgeTrash(c);
         List<App> out = new ArrayList<>();
         File[] dirs = root(c).listFiles();
         if (dirs == null) return out;
@@ -87,6 +109,138 @@ public final class SandboxStore {
         } catch (Throwable ignored) {}
     }
 
+    /** meta 先写 .tmp 再 rename：中途被杀不会留下半截 JSON 把整个列表读空。 */
+    private static void writeMeta(File d, org.json.JSONObject o) {
+        try {
+            File tmp = new File(d, "meta.json.tmp");
+            try (OutputStream out = new FileOutputStream(tmp)) {
+                out.write(o.toString().getBytes("UTF-8"));
+                out.flush();
+            }
+            File dst = new File(d, "meta.json");
+            if (dst.exists()) dst.delete();
+            if (!tmp.renameTo(dst)) {
+                try (InputStream in = new java.io.FileInputStream(tmp);
+                     OutputStream out = new FileOutputStream(dst)) {
+                    byte[] b = new byte[8192];
+                    int n;
+                    while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                }
+                tmp.delete();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** 记一次运行 / 一次崩溃，用于列表排序和"这个包崩过几次"。 */
+    public static void markRun(Context c, String pkg) {
+        bump(c, pkg, "runCount", "lastRunAt");
+    }
+
+    public static void markCrash(Context c, String pkg) {
+        bump(c, pkg, "crashCount", "lastRunAt");
+    }
+
+    private static void bump(Context c, String pkg, String counter, String stamp) {
+        try {
+            File d = dirOf(c, pkg);
+            File meta = new File(d, "meta.json");
+            if (!meta.exists()) return;
+            org.json.JSONObject o = new org.json.JSONObject(new String(readAll(new java.io.FileInputStream(meta)), "UTF-8"));
+            o.put(counter, o.optInt(counter) + 1);
+            if (stamp != null) o.put(stamp, System.currentTimeMillis());
+            writeMeta(d, o);
+        } catch (Throwable ignored) {}
+    }
+
+    private static String sha256Of(File f) {
+        try (InputStream in = new java.io.FileInputStream(f)) {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : md.digest()) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** APK 还在不在、大小对不对：文件被系统清理器删掉是常见事故。 */
+    public static String integrity(Context c, String pkg) {
+        App a = get(c, pkg);
+        if (a == null) return "E-VM-011 记录丢失";
+        File apk = new File(a.apk);
+        if (!apk.exists()) return "E-VM-012 APK 文件已丢失，请重新安装";
+        if (a.size > 0 && apk.length() != a.size) return "E-VM-013 APK 大小变了，文件可能损坏";
+        return "";
+    }
+
+    /** 删除先挪进回收站，7 天后自动清；用户手滑还能救回来。 */
+    public static void trash(Context c, String pkg) {
+        try {
+            File src = dirOf(c, pkg);
+            if (!src.exists()) return;
+            File dir = new File(root(c), ".trash");
+            if (!dir.exists()) dir.mkdirs();
+            File dst = new File(dir, pkg);
+            if (dst.exists()) deleteDir(dst);
+            if (!src.renameTo(dst)) { deleteDir(src); }
+        } catch (Throwable ignored) {}
+    }
+
+    public static void purgeTrash(Context c) {
+        try {
+            File dir = new File(root(c), ".trash");
+            File[] kids = dir.listFiles();
+            if (kids == null) return;
+            long cut = System.currentTimeMillis() - 7L * 24 * 3600 * 1000;
+            for (File k : kids) if (k.lastModified() < cut) deleteDir(k);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 给用户一键复制的一段诊断：版本、机型、包信息、上次错误。 */
+    public static String diag(Context c, String pkg) {
+        StringBuilder sb = new StringBuilder();
+        App a = get(c, pkg);
+        String ver = "";
+        try {
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            ver = pi.versionName + " (" + pi.versionCode + ")";
+        } catch (Throwable ignored) {}
+        sb.append("IK 版本：").append(ver).append("\n");
+        sb.append("Android：").append(android.os.Build.VERSION.RELEASE)
+                .append(" (SDK ").append(android.os.Build.VERSION.SDK_INT).append(")\n");
+        sb.append("机型：").append(android.os.Build.MANUFACTURER).append(" ").append(android.os.Build.MODEL).append("\n");
+        sb.append("ABI：");
+        String[] abis = android.os.Build.SUPPORTED_ABIS;
+        if (abis != null) for (String x : abis) sb.append(x).append(' ');
+        sb.append("\n");
+        if (a == null) { sb.append("应用：已删除\n"); return sb.toString(); }
+        sb.append("包名：").append(a.pkg).append("\n");
+        sb.append("版本：").append(a.ver).append(" (").append(a.code).append(")\n");
+        sb.append("targetSdk：").append(a.targetSdk).append("\n");
+        sb.append("大小：").append(a.size).append(" B，沙箱占 ").append(dataSize(c, pkg)).append(" B\n");
+        sb.append("原生库：").append(a.nativeLib ? "有" : "无")
+                .append("，多进程：").append(a.multiProc ? "要" : "不要").append("\n");
+        sb.append("兼容评分：").append(a.score()).append(" / 100（").append(a.scoreWord()).append("）\n");
+        sb.append("运行 ").append(a.runCount).append(" 次，崩溃 ").append(a.crashCount).append(" 次\n");
+        sb.append("上次错误：").append(a.lastError.isEmpty() ? "无" : a.lastError).append("\n");
+        sb.append("完整性：").append(integrity(c, pkg).isEmpty() ? "OK" : integrity(c, pkg)).append("\n");
+        try {
+            File logs = new File(dirOf(c, pkg), "logs");
+            File[] ls = logs.listFiles();
+            if (ls != null && ls.length > 0) {
+                File last = ls[0];
+                for (File f : ls) if (f.lastModified() > last.lastModified()) last = f;
+                String txt = new String(readAll(new java.io.FileInputStream(last)), "UTF-8");
+                if (txt.length() > 2000) txt = txt.substring(txt.length() - 2000);
+                sb.append("---- 最近日志 ----\n").append(txt);
+            }
+        } catch (Throwable ignored) {}
+        return sb.toString();
+    }
+
     private static App read(Context c, File d) {
         try {
             File apk = new File(d, "app.apk");
@@ -106,6 +260,11 @@ public final class SandboxStore {
                 a.nativeLib = o.optBoolean("nativeLib");
                 a.multiProc = o.optBoolean("multiProc");
                 a.lastError = o.optString("lastError", "");
+                a.sha256 = o.optString("sha256", "");
+                a.installedAt = o.optLong("installedAt");
+                a.lastRunAt = o.optLong("lastRunAt");
+                a.runCount = o.optInt("runCount");
+                a.crashCount = o.optInt("crashCount");
             }
             File icon = new File(d, "icon.png");
             if (icon.exists()) {
@@ -177,9 +336,11 @@ public final class SandboxStore {
         o.put("launch", parsed.launch);
         o.put("nativeLib", parsed.nativeLib);
         o.put("multiProc", parsed.multiProc);
-        try (OutputStream out = new FileOutputStream(new File(d, "meta.json"))) {
-            out.write(o.toString().getBytes("UTF-8"));
-        }
+        parsed.sha256 = sha256Of(dest);
+        parsed.installedAt = System.currentTimeMillis();
+        o.put("sha256", parsed.sha256);
+        o.put("installedAt", parsed.installedAt);
+        writeMeta(d, o);
         return parsed;
     }
 

@@ -24,6 +24,8 @@ import java.util.List;
  */
 public class SandboxActivity extends BaseActivity {
 
+    private Runnable searchTick;
+
     private static final int REQ_APK = 1201;
 
     private LinearLayout list;
@@ -108,6 +110,7 @@ public class SandboxActivity extends BaseActivity {
         tools.addView(clearAll);
         root.addView(tools);
 
+        searchTick = this::render;
         search = new android.widget.EditText(this);
         search.setHint("搜应用名或包名");
         search.setHintTextColor(Tools.subTextColor(this));
@@ -118,7 +121,10 @@ public class SandboxActivity extends BaseActivity {
         search.setPadding(dp(12), dp(8), dp(12), dp(8));
         search.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            public void onTextChanged(CharSequence s, int a, int b, int c) { render(); }
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+                ui.removeCallbacks(searchTick);
+                ui.postDelayed(searchTick, 220);
+            }
             public void afterTextChanged(android.text.Editable s) {}
         });
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
@@ -244,7 +250,8 @@ public class SandboxActivity extends BaseActivity {
         meta.setText(a.pkg + " · " + (a.ver.isEmpty() ? "?" : a.ver) + " · "
                 + String.format("%.1f MB", a.size / 1048576f)
                 + "（沙箱占 " + String.format("%.1f MB", SandboxStore.dataSize(this, a.pkg) / 1048576f) + "）"
-                + " · target " + a.targetSdk);
+                + " · target " + a.targetSdk
+                + " · 兼容 " + a.score() + " 分（" + a.scoreWord() + "）");
         meta.setTextSize(10.5f);
         meta.setTextColor(Tools.subTextColor(this));
         meta.setPadding(0, dp(3), 0, 0);
@@ -297,6 +304,7 @@ public class SandboxActivity extends BaseActivity {
 
         card.addView(acts);
         card.setOnClickListener(v -> launch(a));
+        card.setOnLongClickListener(v -> { showDiag(a); return true; });
         return card;
     }
 
@@ -429,7 +437,33 @@ public class SandboxActivity extends BaseActivity {
         startSandbox(a);
     }
 
+    /** 长按应用：一段可复制的诊断，比截图有用。 */
+    private void showDiag(final SandboxStore.App a) {
+        final String text = SandboxStore.diag(this, a.pkg);
+        new AlertDialog.Builder(this)
+                .setTitle("诊断 · " + a.label)
+                .setMessage(text.length() > 1500 ? text.substring(0, 1500) + "\n…（复制看全）" : text)
+                .setPositiveButton("复制全部", (d, w) -> {
+                    android.content.ClipboardManager cm =
+                            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("IK 虚拟机诊断", text));
+                    Tools.snackbar(this, "已复制 " + text.length() + " 字", null, null);
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
     private void startSandbox(SandboxStore.App a) {
+        String broken = SandboxStore.integrity(this, a.pkg);
+        if (!broken.isEmpty()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("这个包要用不了了")
+                    .setMessage(broken + "\n\n重新导入一次这个 APK 就能修好。")
+                    .setPositiveButton("知道了", null)
+                    .show();
+            return;
+        }
+        SandboxStore.markRun(this, a.pkg);
         try {
             Intent i = new Intent(this, SandboxEntryActivity.class);
             i.putExtra("pkg", a.pkg);
@@ -443,11 +477,12 @@ public class SandboxActivity extends BaseActivity {
     private void confirmDelete(final SandboxStore.App a) {
         new AlertDialog.Builder(this)
                 .setTitle("删除 " + a.label + "？")
-                .setMessage("APK 和它在沙箱里的数据一起删掉，系统里本来就没装过。")
-                .setPositiveButton("删除", (d, w) -> {
+                .setMessage("先移到回收站，7 天内还能找回来；系统里本来就没装过它。")
+                .setPositiveButton("移到回收站", (d, w) -> {
                     SandboxRuntime.forget(a.pkg);
-                    SandboxStore.delete(this, a.pkg);
+                    SandboxStore.trash(this, a.pkg);
                     refresh();
+                    Tools.snackbar(this, "已移到回收站（7 天后自动清理）", null, null);
                 })
                 .setNegativeButton("取消", null)
                 .show();

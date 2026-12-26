@@ -32,9 +32,30 @@ import dalvik.system.DexClassLoader;
  */
 public final class SandboxRuntime {
 
+    /** 每个沙箱包一份环境；LRU 只留最近 3 份，超出的关掉 ClassLoader，别一直钉着。 */
+    private static final int MAX_ENV = 3;
+    private static final java.util.LinkedHashMap<String, SandboxEnv> ENVS =
+            new java.util.LinkedHashMap<String, SandboxEnv>(4, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, SandboxEnv> e) {
+                    if (size() <= MAX_ENV) return false;
+                    closeQuietly(e.getValue());
+                    return true;
+                }
+            };
+    /** 兼容旧调用：最近一次装上的环境。业务逻辑一律走 ENVS。 */
     private static volatile SandboxEnv env;
-    private static volatile String targetClass = "";
     private static volatile Instrumentation original;
+    /** 某个 Activity 实例对应的目标类名（不再用全局变量，两个应用同时开着也不会串）。 */
+    private static final java.util.WeakHashMap<Activity, String> ACT_CLASS = new java.util.WeakHashMap<>();
+
+    static void closeQuietly(SandboxEnv e) {
+        if (e == null) return;
+        try {
+            java.lang.reflect.Method m = ClassLoader.class.getDeclaredMethod("close");
+            m.setAccessible(true);
+            m.invoke(e.loader);
+        } catch (Throwable ignored) {}
+    }
     private static volatile Activity lastSandboxActivity;
     private static volatile Context hostRef;
 
@@ -118,6 +139,17 @@ public final class SandboxRuntime {
             f.mkdirs();
             return f;
         }
+        @Override public File getCodeCacheDir() { return mk("code_cache"); }
+        @Override public File getObbDir() { return mk("obb"); }
+        @Override public File[] getExternalFilesDirs(String type) {
+            return new File[]{getExternalFilesDir(type)};
+        }
+        @Override public File[] getExternalCacheDirs() {
+            return new File[]{getExternalCacheDir()};
+        }
+        @Override public File[] getExternalMediaDirs() {
+            return new File[]{mk("external_media")};
+        }
 
         private File mk(String name) {
             File f = new File(data, name);
@@ -129,19 +161,20 @@ public final class SandboxRuntime {
     public static SandboxEnv env() { return env; }
 
     /** 建环境：资源、ClassLoader、Application 一次性装好。 */
-    private static final java.util.HashMap<String, SandboxEnv> CACHE = new java.util.HashMap<>();
+
 
     public static void forget(String pkg) {
-        CACHE.remove(pkg);
-        if (env != null && env.pkg.equals(pkg)) { env = null; targetClass = ""; }
+        SandboxEnv gone = ENVS.remove(pkg);
+        closeQuietly(gone);
+        if (env != null && env.pkg.equals(pkg)) env = null;
     }
 
     public static SandboxEnv create(Context host, String pkg) throws Exception {
         hostRef = host.getApplicationContext();
-        SandboxEnv hit = CACHE.get(pkg);
+        SandboxEnv hit = ENVS.get(pkg);
         if (hit != null) return hit;
         SandboxStore.App meta = SandboxStore.get(host, pkg);
-        if (meta == null) throw new Exception("沙箱里没有 " + pkg);
+        if (meta == null) throw new VmError("E-VM-001", "沙箱里没有这个包：" + pkg);
         String apk = meta.apk;
 
         File dataDir = new File(SandboxStore.dirOf(host, pkg), "data");
@@ -151,7 +184,7 @@ public final class SandboxRuntime {
         AssetManager am = AssetManager.class.getConstructor().newInstance();
         Method addPath = AssetManager.class.getMethod("addAssetPath", String.class);
         Object cookie = addPath.invoke(am, apk);
-        if (cookie instanceof Integer && ((Integer) cookie) == 0) throw new Exception("APK 资源挂载失败");
+        if (cookie instanceof Integer && ((Integer) cookie) == 0) throw new VmError("E-VM-002", "APK 资源挂载失败（包可能损坏或加固）");
         DisplayMetrics dm = host.getResources().getDisplayMetrics();
         Configuration cfg = new Configuration(host.getResources().getConfiguration());
         Resources res = new Resources(am, dm, cfg);
@@ -160,6 +193,12 @@ public final class SandboxRuntime {
         File dexOut = new File(dataDir, "dex");
         dexOut.mkdirs();
         File libDir = new File(dataDir, "lib");
+        int abiState = abiMatch(apk);
+        if (abiState < 0) {
+            throw new VmError("E-VM-003", "这个包的原生库和本机 ABI 不匹配（本机 " + mainAbi()
+                    + "），装得进去但一跑就会崩，已拦下");
+        }
+        try { System.setProperty("java.io.tmpdir", box0(host, dataDir, "cache")); } catch (Throwable ignored) {}
         int soCount = extractSo(apk, libDir);
         int preloaded = soCount > 0 ? preloadBaseSo(libDir) : 0;
         int preloadedAll = soCount > 0 ? preloadAllSo(libDir) : 0;
@@ -176,6 +215,11 @@ public final class SandboxRuntime {
         if (ai != null) {
             ai.sourceDir = apk;
             ai.publicSourceDir = apk;
+            ai.dataDir = dataDir.getAbsolutePath();
+            ai.deviceProtectedDataDir = dataDir.getAbsolutePath();
+            ai.nativeLibraryDir = libDir.getAbsolutePath();
+            ai.splitSourceDirs = new String[]{apk};
+            ai.splitPublicSourceDirs = new String[]{apk};
         }
         String degraded = "";
         Application app = null;
@@ -184,7 +228,7 @@ public final class SandboxRuntime {
             try {
                 app = (Application) loader.loadClass(appCls).newInstance();
             } catch (Throwable t) {
-                degraded = "它的启动类 " + appCls + " 装不上（" + deepReason(t) + "）";
+                degraded = "E-VM-006 启动类 " + appCls + " 装不上（" + deepReason(t) + "）";
             }
         }
         if (app == null) app = new Application();
@@ -221,16 +265,89 @@ public final class SandboxRuntime {
                         + "\n系统兜底也失败：" + deepReason(t3));
             }
         }
+        // 先把它声明的 ContentProvider 装上，再跑 onCreate——顺序反了几乎所有带 SDK 的包都会崩。
+        String provNote = installProviders(host, box, apk, pkg);
         try {
             app.onCreate();
         } catch (Throwable t) {
-            degraded = joinReason(degraded, "Application.onCreate 崩了：" + deepReason(t));
+            degraded = joinReason(degraded, "E-VM-007 Application.onCreate 崩了：" + deepReason(t));
         }
+        if (!provNote.isEmpty()) degraded = joinReason(degraded, provNote);
         SandboxEnv made = new SandboxEnv(pkg, apk, meta.launch, loader, res, app, box, dataDir,
                 degraded + (soCount == 0 ? "" : "（原生库 " + soCount + " 个，基础库预装 " + preloaded
                         + " 个，整包预装 " + preloadedAll + " 个）"));
-        CACHE.put(pkg, made);
+        ENVS.put(pkg, made);
         return made;
+    }
+
+    /** 有错误码的失败：UI 显示码，用户一句话就能说清是哪类问题。 */
+    public static final class VmError extends Exception {
+        public final String code;
+        public VmError(String code, String msg) { super(msg); this.code = code; }
+    }
+
+    public static String mainAbi() {
+        String[] a = android.os.Build.SUPPORTED_ABIS;
+        return a != null && a.length > 0 ? a[0] : "arm64-v8a";
+    }
+
+    /** 返回 0=没有原生库，1=有匹配 ABI，-1=有 so 但没有一个匹配本机。 */
+    private static int abiMatch(String apk) {
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(apk)) {
+            boolean anyLib = false, match = false;
+            String abi = mainAbi();
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> en = z.entries();
+            while (en.hasMoreElements()) {
+                String n = en.nextElement().getName();
+                if (!n.startsWith("lib/") || !n.endsWith(".so")) continue;
+                anyLib = true;
+                String[] seg = n.split("/");
+                if (seg.length > 2 && abi.equals(seg[1])) { match = true; break; }
+            }
+            if (!anyLib) return 0;
+            return match ? 1 : -1;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    private static String box0(Context host, File dataDir, String name) {
+        File f = new File(dataDir, name);
+        if (!f.exists()) f.mkdirs();
+        return f.getAbsolutePath();
+    }
+
+    /**
+     * 把包里声明的 ContentProvider 装进当前进程。
+     * 不装的话，凡是初始化 SDK 时 getContentResolver().call/query 自己的 Provider 的应用，一进首页就崩。
+     * 返回一句说明（空=全部装好），失败不抛，只记录。
+     */
+    private static String installProviders(Context host, Context box, String apk, String pkg) {
+        try {
+            PackageInfo pi = host.getPackageManager().getPackageArchiveInfo(apk,
+                    PackageManager.GET_PROVIDERS | PackageManager.GET_META_DATA);
+            if (pi == null || pi.providers == null || pi.providers.length == 0) return "";
+            java.util.ArrayList<android.content.pm.ProviderInfo> list = new java.util.ArrayList<>();
+            java.util.HashSet<String> seen = new java.util.HashSet<>();
+            int skipped = 0;
+            for (android.content.pm.ProviderInfo p : pi.providers) {
+                if (p == null || p.name == null) continue;
+                if (p.authority != null && !seen.add(p.authority)) { skipped++; continue; }
+                p.packageName = pkg;
+                p.applicationInfo = pi.applicationInfo;
+                list.add(p);
+            }
+            if (list.isEmpty()) return "";
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Object thread = at.getMethod("currentActivityThread").invoke(null);
+            java.lang.reflect.Method m = at.getDeclaredMethod("installContentProviders", Context.class, java.util.List.class);
+            m.setAccessible(true);
+            m.invoke(thread, box, list);
+            return skipped > 0 ? "（Provider " + list.size() + " 个已装，" + skipped + " 个重名跳过）"
+                    : "（Provider " + list.size() + " 个已装）";
+        } catch (Throwable t) {
+            return "E-VM-008 Provider 没装上：" + deepReason(t);
+        }
     }
 
     /** 常见 C++ 运行时/基础库先按顺序装上；App 自己的 so 仍交给它自己的 ClassLoader 去找。 */
@@ -345,9 +462,13 @@ public final class SandboxRuntime {
         public Activity newActivity(ClassLoader cl, String className, Intent intent)
                 throws InstantiationException, IllegalAccessException, ClassNotFoundException {
             if (SandboxProxyActivity.class.getName().equals(className)) {
-                SandboxEnv e = env;
-                if (e == null) throw new InstantiationException("沙箱环境已释放");
-                Activity a = (Activity) e.loader.loadClass(targetClass).newInstance();
+                String pkg = intent == null ? null : intent.getStringExtra("pkg");
+                String cls = intent == null ? null : intent.getStringExtra("cls");
+                SandboxEnv e = pkg == null ? env : ENVS.get(pkg);
+                if (e == null) throw new InstantiationException("E-VM-009 沙箱环境已释放，重新点一次应用");
+                if (cls == null || cls.isEmpty()) cls = e.launch;
+                Activity a = (Activity) e.loader.loadClass(cls).newInstance();
+                ACT_CLASS.put(a, cls);
                 lastSandboxActivity = a;
                 Intent orig = intent == null ? null : (Intent) intent.getParcelableExtra("orig");
                 if (orig != null) {
@@ -393,7 +514,10 @@ public final class SandboxRuntime {
                 android.widget.Toast.makeText(activity.getApplicationContext(),
                         "这个页面在沙箱里崩了：" + msg, android.widget.Toast.LENGTH_LONG).show();
                 SandboxEnv e = env;
-                if (e != null) SandboxStore.setLastError(hostRef, e.pkg, msg);
+                if (e != null) {
+                    SandboxStore.setLastError(hostRef, e.pkg, "E-VM-010 " + msg);
+                    SandboxStore.markCrash(hostRef, e.pkg);
+                }
                 activity.finish();
             } catch (Throwable ignored) {}
         }
@@ -411,12 +535,12 @@ public final class SandboxRuntime {
                                          Activity target, Intent intent, int requestCode, Bundle options) {
             try {
                 ComponentName cn = intent == null ? null : intent.getComponent();
-                SandboxEnv e = env;
+                String cur = who == null ? null : who.getPackageName();
+                SandboxEnv e = cur == null ? null : ENVS.get(cur);
                 if (e != null && cn != null && e.pkg.equals(cn.getPackageName())) {
-                    targetClass = cn.getClassName();
                     Intent p = new Intent(who, SandboxProxyActivity.class);
                     p.putExtra("pkg", e.pkg);
-                    p.putExtra("cls", targetClass);
+                    p.putExtra("cls", cn.getClassName());
                     p.putExtra("orig", new Intent(intent));
                     who.startActivity(p);
                     return true;
@@ -449,7 +573,7 @@ public final class SandboxRuntime {
 
     public static void install(SandboxEnv e, String cls) throws Exception {
         env = e;
-        targetClass = cls;
+        ENVS.put(e.pkg, e);
         Object at = activityThread();
         Field f = instrField();
         Instrumentation cur = (Instrumentation) f.get(at);
@@ -473,6 +597,5 @@ public final class SandboxRuntime {
     public static void release() {
         restore();
         env = null;
-        targetClass = "";
     }
 }
