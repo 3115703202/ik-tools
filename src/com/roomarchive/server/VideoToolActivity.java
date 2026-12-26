@@ -51,7 +51,7 @@ public class VideoToolActivity extends BaseActivity {
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("提取封面 / 提取音频 / 查看信息，全程本地处理");
+        sub.setText(I18n.t("提取封面 / 提取音频 / 查看信息，全程本地处理"));
         sub.setTextSize(13);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setGravity(Gravity.CENTER);
@@ -59,7 +59,7 @@ public class VideoToolActivity extends BaseActivity {
         root.addView(spacer(14));
 
         statusView = new TextView(this);
-        statusView.setText("请先选择视频文件");
+        statusView.setText(I18n.t("请先选择视频文件"));
         statusView.setTextSize(14);
         statusView.setTextColor(Tools.subTextColor(this));
         statusView.setGravity(Gravity.CENTER);
@@ -103,7 +103,7 @@ public class VideoToolActivity extends BaseActivity {
 
         root.addView(spacer(12));
         TextView tip = new TextView(this);
-        tip.setText("说明：\n"
+        tip.setText(I18n.t("说明：\n")
                 + I18n.t("· 封面提取：取视频中间一帧画面，保存为 JPEG 图片\n")
                 + I18n.t("· 音频提取：支持几乎所有音轨编码（AAC 直封无损，MP3/AC3 等自动转码），保存为 .m4a 音频文件\n")
                 + I18n.t("· 产物自动保存到 App 专属目录，到主界面「我的文件」可查看/分享/删除\n\n")
@@ -166,7 +166,7 @@ public class VideoToolActivity extends BaseActivity {
             infoView.setText((w == null ? "?" : w) + " × " + (h == null ? "?" : h)
                     + I18n.t(" 像素 · 时长 ") + fmtTime(ms) + (mime == null ? "" : " · " + mime));
         } catch (Exception e) {
-            infoView.setText("（读取视频信息失败）");
+            infoView.setText(I18n.t("（读取视频信息失败）"));
         } finally {
             if (r != null) try { r.release(); } catch (Throwable ignored) {}
         }
@@ -186,17 +186,17 @@ public class VideoToolActivity extends BaseActivity {
             r.setDataSource(this, videoUri);
             String ds = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
             final long dur = ds == null ? 0 : Long.parseLong(ds);
-            if (dur <= 0) { statusView.setText("读不到视频时长，无法选帧"); return; }
+            if (dur <= 0) { statusView.setText(I18n.t("读不到视频时长，无法选帧")); return; }
             final android.widget.SeekBar bar = new android.widget.SeekBar(this);
             bar.setMax(1000);
             bar.setProgress(500);
             final android.widget.TextView pos = new android.widget.TextView(this);
             pos.setTextSize(13);
             pos.setPadding(30, 20, 30, 0);
-            pos.setText("位置：00:00.0 / " + fmt(dur));
+            pos.setText(I18n.t("位置：00:00.0 / ") + fmt(dur));
             bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
                 public void onProgressChanged(android.widget.SeekBar sb, int p, boolean fromUser) {
-                    pos.setText("位置：" + fmt(dur * p / 1000) + " / " + fmt(dur));
+                    pos.setText(I18n.t("位置：") + fmt(dur * p / 1000) + " / " + fmt(dur));
                 }
                 public void onStartTrackingTouch(android.widget.SeekBar sb) {}
                 public void onStopTrackingTouch(android.widget.SeekBar sb) {}
@@ -212,7 +212,7 @@ public class VideoToolActivity extends BaseActivity {
                     .setNegativeButton(I18n.t("取消"), null)
                     .show();
         } catch (Throwable t) {
-            statusView.setText("打开时间轴失败：" + t.getMessage());
+            statusView.setText(I18n.t("打开时间轴失败：") + t.getMessage());
         }
     }
 
@@ -236,12 +236,12 @@ public class VideoToolActivity extends BaseActivity {
                 bm.recycle();
                 final String path = out.getAbsolutePath();
                 runOnUiThread(() -> {
-                    statusView.setText("成功：封面已保存\n" + path);
+                    statusView.setText(I18n.t("成功：封面已保存\n") + path);
                     statusView.setTextColor(0xFF16A34A);
                 });
             } catch (final Exception e) {
                 runOnUiThread(() -> {
-                    statusView.setText("失败：" + e.getMessage());
+                    statusView.setText(I18n.t("失败：") + e.getMessage());
                     statusView.setTextColor(0xFFDC2626);
                 });
             }
@@ -274,7 +274,7 @@ public class VideoToolActivity extends BaseActivity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText("成功：封面已保存\n" + path);
+                            statusView.setText(I18n.t("成功：封面已保存\n") + path);
                             statusView.setTextColor(0xFF16A34A);
                         }
                     });
@@ -282,7 +282,7 @@ public class VideoToolActivity extends BaseActivity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText("提取封面失败：" + e.getMessage());
+                            statusView.setText(I18n.t("提取封面失败：") + e.getMessage());
                             statusView.setTextColor(0xFFDC2626);
                         }
                     });
@@ -364,7 +364,7 @@ public class VideoToolActivity extends BaseActivity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText("成功：音频已保存（.m4a）\n" + path);
+                            statusView.setText(I18n.t("成功：音频已保存（.m4a）\n") + path);
                             statusView.setTextColor(0xFF16A34A);
                         }
                     });
@@ -372,7 +372,7 @@ public class VideoToolActivity extends BaseActivity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText("提取音频失败：" + e.getMessage());
+                            statusView.setText(I18n.t("提取音频失败：") + e.getMessage());
                             statusView.setTextColor(0xFFDC2626);
                         }
                     });
@@ -513,7 +513,7 @@ public class VideoToolActivity extends BaseActivity {
         if (resultCode != RESULT_OK || data == null) return;
         if (requestCode == REQ_PICK_VIDEO) {
             videoUri = data.getData();
-            statusView.setText("已选择视频，可提取封面 / 音频");
+            statusView.setText(I18n.t("已选择视频，可提取封面 / 音频"));
             statusView.setTextColor(0xFF16A34A);
             showInfo();
             if (pendingAction == REQ_SAVE_COVER) {

@@ -55,11 +55,11 @@ public final class PrivChannel {
     public static String statusText(Context ctx) {
         if (authorized()) {
             String s = source(ctx);
-            return "已就绪" + (s.length() > 0 ? " · " + s : "");
+            return I18n.t("已就绪") + (s.length() > 0 ? " · " + s : "");
         }
-        if (running()) return "通道在线 · 待授权";
-        if (installed(ctx)) return "未启动";
-        return "未安装任何通道";
+        if (running()) return I18n.t("通道在线 · 待授权");
+        if (installed(ctx)) return I18n.t("未启动");
+        return I18n.t("未安装任何通道");
     }
 
     /** 打开指定通道：官方启动 App，核心跳「内置特权」页 */
@@ -98,31 +98,31 @@ public final class PrivChannel {
         if (a == null || a.isFinishing()) return;
         final boolean off = installedOfficial(a);
         final boolean core = installedCore(a);
-        String line1 = "官方 Shizuku" + (off ? "（已安装）" : "（未安装）");
-        String line2 = "内置核心 roro.stellar.manager" + (core ? "（已安装）" : "（未安装）");
-        String msg = "两条通道任选其一即可，功能完全通用：\n\n"
+        String line1 = I18n.t("官方 Shizuku") + (off ? I18n.t("（已安装）") : I18n.t("（未安装）"));
+        String line2 = I18n.t("内置核心 roro.stellar.manager") + (core ? I18n.t("（已安装）") : I18n.t("（未安装）"));
+        String msg = I18n.t("两条通道任选其一即可，功能完全通用：\n\n")
                 + "· " + line1 + "\n"
                 + "· " + line2 + "\n\n"
-                + (authorized() ? "当前已就绪：" + statusText(a) + "\n\n" : "")
-                + "没装的话：官方点「打开 Shizuku」会去下载页；内置核心点「内置特权」页可一键安装。";
+                + (authorized() ? I18n.t("当前已就绪：") + statusText(a) + "\n\n" : "")
+                + I18n.t("没装的话：官方点「打开 Shizuku」会去下载页；内置核心点「内置特权」页可一键安装。");
         new AlertDialog.Builder(a)
-                .setTitle("特权通道")
+                .setTitle(I18n.t("特权通道"))
                 .setMessage(msg)
-                .setPositiveButton(off ? "打开 Shizuku" : "安装 Shizuku",
+                .setPositiveButton(off ? I18n.t("打开 Shizuku") : I18n.t("安装 Shizuku"),
                         new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface d, int w) {
                                 openChannel(a, OFFICIAL);
                             }
                         })
-                .setNeutralButton(core ? "打开内置核心" : "安装内置核心",
+                .setNeutralButton(core ? I18n.t("打开内置核心") : I18n.t("安装内置核心"),
                         new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface d, int w) {
                                 openChannel(a, CORE);
                             }
                         })
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(I18n.t("关闭"), null)
                 .show();
     }
 

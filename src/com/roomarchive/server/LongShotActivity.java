@@ -75,7 +75,7 @@ public class LongShotActivity extends BaseActivity {
         title.setGravity(Gravity.CENTER);
         root.addView(title);
         TextView sub = new TextView(this);
-        sub.setText("点开始后，自己慢慢往下滑页面，程序自动拼成一张");
+        sub.setText(I18n.t("点开始后，自己慢慢往下滑页面，程序自动拼成一张"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setGravity(Gravity.CENTER);
@@ -90,7 +90,7 @@ public class LongShotActivity extends BaseActivity {
         root.addView(card);
 
         state = new TextView(this);
-        state.setText("未开始");
+        state.setText(I18n.t("未开始"));
         state.setTextSize(13);
         state.setTextColor(Tools.subTextColor(this));
         card.addView(state);
@@ -120,7 +120,7 @@ public class LongShotActivity extends BaseActivity {
         root.addView(row, rl);
 
         action = new TextView(this);
-        action.setText("开始");
+        action.setText(I18n.t("开始"));
         action.setGravity(Gravity.CENTER);
         action.setTextSize(14);
         action.setTextColor(0xFFFFFFFF);
@@ -131,7 +131,7 @@ public class LongShotActivity extends BaseActivity {
         });
 
         saveBtn = new TextView(this);
-        saveBtn.setText("结束并保存");
+        saveBtn.setText(I18n.t("结束并保存"));
         saveBtn.setGravity(Gravity.CENTER);
         saveBtn.setTextSize(14);
         saveBtn.setTextColor(Tools.accentColor(this));
@@ -142,7 +142,7 @@ public class LongShotActivity extends BaseActivity {
         saveBtn.setOnClickListener(v -> stopAndSave());
 
         TextView tip = new TextView(this);
-        tip.setText("· 适合聊天记录、网页、长文、设置列表\n"
+        tip.setText(I18n.t("· 适合聊天记录、网页、长文、设置列表\n")
                 + I18n.t("· 慢慢滑，每屏至少留一半重叠；一次滑太多会拼不上\n")
                 + I18n.t("· 视频、动画多的页面会跳过那一帧\n")
                 + I18n.t("· 最长 10000 像素，保存到 Download/IK工具箱/长截图"));
@@ -167,7 +167,7 @@ public class LongShotActivity extends BaseActivity {
         try {
             startActivityForResult(mpm.createScreenCaptureIntent(), REQ_PROJ);
         } catch (Throwable t) {
-            toast("无法发起录屏授权：" + t.getMessage());
+            toast(I18n.t("无法发起录屏授权：") + t.getMessage());
         }
     }
 
@@ -207,25 +207,25 @@ public class LongShotActivity extends BaseActivity {
                 frames = 0;
             }
             capturing = true;
-            action.setText("截取中…（慢慢滑）");
-            state.setText("正在拼接 · 0 屏");
+            action.setText(I18n.t("截取中…（慢慢滑）"));
+            state.setText(I18n.t("正在拼接 · 0 屏"));
             loop = new Handler(Looper.getMainLooper());
             loop.postDelayed(tick, 600);
             showOverlay();
         } catch (Throwable t) {
-            toast("启动失败：" + t.getMessage());
+            toast(I18n.t("启动失败：") + t.getMessage());
         }
     }
 
     private void showOverlay() {
         try {
             if (!Settings.canDrawOverlays(this)) {
-                toast("开始后切到目标页慢慢滑，滑完回到本页点「结束并保存」");
+                toast(I18n.t("开始后切到目标页慢慢滑，滑完回到本页点「结束并保存」"));
                 return;
             }
             wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
             overlayBtn = new TextView(this);
-            overlayBtn.setText("结束并保存");
+            overlayBtn.setText(I18n.t("结束并保存"));
             overlayBtn.setTextSize(12);
             overlayBtn.setTextColor(0xFFFFFFFF);
             overlayBtn.setGravity(Gravity.CENTER);
@@ -292,7 +292,7 @@ public class LongShotActivity extends BaseActivity {
             }
             if (resultH + (h - d) > MAX_H) {
                 capturing = false;
-                toast("到 10000 像素上限，自动结束");
+                toast(I18n.t("到 10000 像素上限，自动结束"));
                 stopAndSave();
                 return;
             }
@@ -310,7 +310,7 @@ public class LongShotActivity extends BaseActivity {
 
     /** 拼接中断：保留已截部分，可继续或先保存 */
     private void showInterrupt(String msg) {
-        state.setText("拼接中断 · 已截 " + resultH + "px");
+        state.setText(I18n.t("拼接中断 · 已截 ") + resultH + "px");
         new android.app.AlertDialog.Builder(this)
                 .setTitle(I18n.t("拼接中断"))
                 .setMessage(I18n.t("原因：") + msg + I18n.t("\n已截部分会保留，可继续从当前高度接着拼。"))
@@ -325,7 +325,7 @@ public class LongShotActivity extends BaseActivity {
 
     private void afterFrame(Bitmap frame) {
         ui.post(() -> {
-            state.setText("正在拼接 · " + frames + I18n.t(" 屏 · 高度 ") + resultH + "px");
+            state.setText(I18n.t("正在拼接 · ") + frames + I18n.t(" 屏 · 高度 ") + resultH + "px");
             bar.setProgress(Math.min(100, resultH * 100 / MAX_H));
             try { preview.setImageBitmap(frame); } catch (Throwable ignored) {}
         });
@@ -378,7 +378,7 @@ public class LongShotActivity extends BaseActivity {
 
     private void stopAndSave() {
         hideOverlay();
-        if (resultH <= 0) { toast("还没有截到内容"); return; }
+        if (resultH <= 0) { toast(I18n.t("还没有截到内容")); return; }
         stopCapture();
         Bitmap out = Bitmap.createBitmap(result, 0, 0, w, resultH);
         File dir = new File(FileStore.outDir(this), I18n.t("长截图"));
@@ -387,12 +387,12 @@ public class LongShotActivity extends BaseActivity {
         try (FileOutputStream fos = new FileOutputStream(f)) {
             out.compress(Bitmap.CompressFormat.JPEG, 92, fos);
             preview.setImageBitmap(out);
-            state.setText("已保存 · " + resultH + "px");
-            toast("已保存：" + f.getAbsolutePath());
+            state.setText(I18n.t("已保存 · ") + resultH + "px");
+            toast(I18n.t("已保存：") + f.getAbsolutePath());
         } catch (Throwable t) {
-            toast("保存失败：" + t.getMessage());
+            toast(I18n.t("保存失败：") + t.getMessage());
         }
-        action.setText("重新开始");
+        action.setText(I18n.t("重新开始"));
     }
 
     @Override
@@ -425,7 +425,7 @@ public class LongShotActivity extends BaseActivity {
                         : new Notification.Builder(this);
                 Notification n = nb
                         .setContentTitle(I18n.t("IK工具箱"))
-                        .setContentText("长截图运行中")
+                        .setContentText(I18n.t("长截图运行中"))
                         .setSmallIcon(android.R.drawable.ic_menu_camera)
                         .build();
                 startForeground(78, n);

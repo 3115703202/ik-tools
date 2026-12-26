@@ -78,7 +78,7 @@ public class UpdateChecker {
         r.version = FALLBACK_VERSION;
         r.code = FALLBACK_CODE;
         r.apkUrl = FALLBACK_URL;
-        r.note = FALLBACK_NOTE;
+        r.note = I18n.t(FALLBACK_NOTE);
         r.fallback = true;
         r.source = "builtin";
         return r;
@@ -121,7 +121,7 @@ public class UpdateChecker {
             r.version = m.group(1);
             r.code = Integer.parseInt(m.group(2));
             r.apkUrl = m.group(3);
-            r.note = "官网发布的新版本";
+            r.note = I18n.t("官网发布的新版本");
             r.source = "official";
             return r;
         } catch (Throwable ignored) {
@@ -229,7 +229,7 @@ public class UpdateChecker {
             int code = c.getResponseCode();
             if (code != 200) {
                 c.disconnect();
-                r.error = "服务器返回 " + code;
+                r.error = I18n.t("服务器返回 ") + code;
                 return r;
             }
             InputStream is = c.getInputStream();
@@ -247,7 +247,7 @@ public class UpdateChecker {
                 r.version = m.group(1);
                 r.code = Integer.parseInt(m.group(2));
                 r.apkUrl = m.group(3);
-                r.note = "已从版本清单读到新版本";
+                r.note = I18n.t("已从版本清单读到新版本");
                 r.source = "custom";
                 return r;
             }
@@ -267,7 +267,7 @@ public class UpdateChecker {
             r.apkUrl = apk;
             r.source = "custom";
             if (r.code <= 0 || r.apkUrl.length() == 0) {
-                r.error = "清单格式不对（缺 versionCode 或 apkUrl）";
+                r.error = I18n.t("清单格式不对（缺 versionCode 或 apkUrl）");
             }
             return r;
         } catch (Exception e) {
@@ -298,7 +298,7 @@ public class UpdateChecker {
         }
         if (f == null && apkUrl != null && !apkUrl.equals(FALLBACK_URL)) {
             // 两路都失败 → 内置国内直链兜底
-            DiagLog.mark("更新", "备用源失败换内置", FALLBACK_URL);
+            DiagLog.mark(I18n.t("更新"), I18n.t("备用源失败换内置"), FALLBACK_URL);
             f = doDownload(ctx, FALLBACK_URL, myVersion, progress);
         }
         return f;
@@ -394,11 +394,11 @@ public class UpdateChecker {
     /** 安装 APK：无线调试已授权时优先 Shizuku 静默装，否则走系统安装器。 */
     public static void install(Context ctx, File apk) {
         if (apk == null || !apk.isFile()) {
-            android.widget.Toast.makeText(ctx, "安装包不存在，请重新下载", android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(ctx, I18n.t("安装包不存在，请重新下载"), android.widget.Toast.LENGTH_LONG).show();
             return;
         }
         if (ctx.getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), 0) == null) {
-            android.widget.Toast.makeText(ctx, "安装包无效（下载不完整），请重新下载", android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(ctx, I18n.t("安装包无效（下载不完整），请重新下载"), android.widget.Toast.LENGTH_LONG).show();
             return;
         }
         if (ShizukuManager.canSilentInstall()) {
@@ -407,16 +407,16 @@ public class UpdateChecker {
                 android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
                 if (r != null && r.startsWith("成功")) {
                     h.post(() -> android.widget.Toast.makeText(ctx,
-                            "已用无线调试静默安装，完成后重新打开 IK",
+                            I18n.t("已用无线调试静默安装，完成后重新打开 IK"),
                             android.widget.Toast.LENGTH_LONG).show());
                 } else {
                     h.post(() -> android.widget.Toast.makeText(ctx,
-                            "无线调试静默安装失败，改用系统安装器：" + r,
+                            I18n.t("无线调试静默安装失败，改用系统安装器：") + r,
                             android.widget.Toast.LENGTH_LONG).show());
                     h.post(() -> {
                         try { installSystem(ctx, apk); }
                         catch (Throwable t) {
-                            android.widget.Toast.makeText(ctx, "安装失败：" + t.getMessage(),
+                            android.widget.Toast.makeText(ctx, I18n.t("安装失败：") + t.getMessage(),
                                     android.widget.Toast.LENGTH_LONG).show();
                         }
                     });
@@ -431,7 +431,7 @@ public class UpdateChecker {
         try {
             // 5.5.146：不再硬编码 /dl/ 路径，统一走 uriFor，apk 落在哪个目录都能被系统安装器读到
             Uri u = IkFileProvider.uriFor(ctx, apk);
-            if (u == null) throw new RuntimeException("无法生成安装包地址：" + apk.getName());
+            if (u == null) throw new RuntimeException(I18n.t("无法生成安装包地址：") + apk.getName());
             ctx.grantUriPermission(ctx.getPackageName(), u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             Intent it = new Intent(Intent.ACTION_VIEW);
             it.setDataAndType(u, "application/vnd.android.package-archive");

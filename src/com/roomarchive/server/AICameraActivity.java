@@ -119,12 +119,12 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setPadding(dp(12), dp(34), dp(12), dp(8));
         topBar.addView(iconBtn(I18n.t("闪光"), v -> toggleFlash()));
-        topBar.addView(iconBtn("切换", v -> switchCamera()));
+        topBar.addView(iconBtn(I18n.t("切换"), v -> switchCamera()));
         topBar.addView(iconBtn(I18n.t("镜像"), v -> {
             mirrorFront = !mirrorFront;
             toast(mirrorFront ? I18n.t("前置镜像：开") : I18n.t("前置镜像：关"));
         }));
-        topBar.addView(iconBtn("静音", v -> {
+        topBar.addView(iconBtn(I18n.t("静音"), v -> {
             muted = !muted;
             toast(muted ? I18n.t("语音已静音") : I18n.t("语音已开启"));
         }));
@@ -132,7 +132,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
         hdrBtn = iconBtn("HDR", v -> toggleHdr());
         topBar.addView(hdrBtn);
         topBar.addView(iconBtn(I18n.t("连拍"), v -> burstBest(5)));
-        filterBtn = iconBtn("滤镜", v -> cycleFilter());
+        filterBtn = iconBtn(I18n.t("滤镜"), v -> cycleFilter());
         topBar.addView(filterBtn);
         wmBtn = iconBtn(I18n.t("水印"), v -> {
             watermarkOn = !watermarkOn;
@@ -144,7 +144,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
 
         ui = new FrameLayout(this);
         guide = new TextView(this);
-        guide.setText("把脸放在九宫格交叉点，头顶留 1/3 空间");
+        guide.setText(I18n.t("把脸放在九宫格交叉点，头顶留 1/3 空间"));
         guide.setTextColor(Color.WHITE);
         guide.setTextSize(15);
         guide.setPadding(dp(16), dp(8), dp(16), dp(8));
@@ -156,10 +156,10 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
         bottom.setOrientation(LinearLayout.HORIZONTAL);
         bottom.setGravity(Gravity.CENTER_VERTICAL);
         bottom.setPadding(dp(20), 0, dp(20), dp(30));
-        TextView manual = pill("手动拍 · " + timerSec + "s");
+        TextView manual = pill(I18n.t("手动拍 · ") + timerSec + "s");
         manual.setOnLongClickListener(v -> {
             timerSec = timerSec == 3 ? 5 : (timerSec == 5 ? 10 : (timerSec == 10 ? 0 : 3));
-            manual.setText("手动拍 · " + (timerSec == 0 ? I18n.t("即拍") : timerSec + "s"));
+            manual.setText(I18n.t("手动拍 · ") + (timerSec == 0 ? I18n.t("即拍") : timerSec + "s"));
             toast(timerSec == 0 ? I18n.t("倒计时已关，点一下直接拍") : I18n.t("倒计时 ") + timerSec + I18n.t(" 秒（长按切换）"));
             return true;
         });
@@ -331,7 +331,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
             }
             setGuide(I18n.t("把脸放进画面 · 三分法构图"));
         } catch (Throwable t) {
-            setGuide("相机打开失败：" + t.getClass().getSimpleName() + I18n.t("，点这里重试"));
+            setGuide(I18n.t("相机打开失败：") + t.getClass().getSimpleName() + I18n.t("，点这里重试"));
             // 打开成功但 startPreview 失败时必须释放，否则下次 Camera.open 一定报「被占用」
             try { if (camera != null) { camera.release(); camera = null; } } catch (Throwable ignored) {}
             surfaceReady = false;
@@ -420,7 +420,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
                 labels.add(s.width + "×" + s.height);
                 if (labels.size() >= 12) break;
             }
-            new AlertDialog.Builder(this).setTitle("选择画质")
+            new AlertDialog.Builder(this).setTitle(I18n.t("选择画质"))
                     .setItems(labels.toArray(new String[0]), (d, which) -> {
                         try {
                             Camera.Parameters p2 = camera.getParameters();
@@ -436,7 +436,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
 
     private void countdownAndShoot() {
         if (timerSec <= 0) {
-            speak("茄子");
+            speak(I18n.t("茄子"));
             flashScreenIfFront();
             takePhoto();
             return;
@@ -447,10 +447,10 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
             final int left = timerSec - i;
             uiHandler.postDelayed(() -> countdown.setText(String.valueOf(left)), i * 1000L);
         }
-        uiHandler.postDelayed(() -> countdown.setText("茄子"), timerSec * 1000L);
+        uiHandler.postDelayed(() -> countdown.setText(I18n.t("茄子")), timerSec * 1000L);
         uiHandler.postDelayed(() -> {
             countdown.setVisibility(View.GONE);
-            speak("茄子");
+            speak(I18n.t("茄子"));
             flashScreenIfFront();
             takePhoto();
         }, timerSec * 1000L + 500);
@@ -479,7 +479,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
                     pm.setSceneMode(Camera.Parameters.SCENE_MODE_AUTO);
                 }
                 camera.setParameters(pm);
-                hdrBtn.setText("HDR 开");
+                hdrBtn.setText(I18n.t("HDR 开"));
                 toast(nativeHdr ? I18n.t("HDR 已开（机型原生）") : I18n.t("HDR 已开（三张曝光合成）"));
             } else {
                 try { pm.setSceneMode(Camera.Parameters.SCENE_MODE_AUTO); } catch (Throwable ignored) {}
@@ -492,7 +492,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
 
     private void cycleFilter() {
         filterMode = (filterMode + 1) % 5;
-        String[] names = {"滤镜", I18n.t("黑白"), I18n.t("暖色"), I18n.t("冷色"), I18n.t("胶片")};
+        String[] names = {I18n.t("滤镜"), I18n.t("黑白"), I18n.t("暖色"), I18n.t("冷色"), I18n.t("胶片")};
         filterBtn.setText(names[filterMode]);
         toast(I18n.t("滤镜：") + names[filterMode]);
     }
@@ -529,7 +529,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
                 final String path = save(best);
                 uiHandler.post(() -> { lastPath = path; showThumb(path); setGuide(I18n.t("连拍择优完成 · ") + frames.size() + I18n.t(" 选 1")); });
             } catch (Throwable e) {
-                uiHandler.post(() -> setGuide("保存失败：" + e.getMessage()));
+                uiHandler.post(() -> setGuide(I18n.t("保存失败：") + e.getMessage()));
             }
         }).start();
     }
@@ -581,7 +581,7 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
                             setGuide(I18n.t("已保存到相册 · 点击缩略图查看"));
                         });
                     } catch (Throwable e) {
-                        uiHandler.post(() -> setGuide("保存失败：" + e.getMessage()));
+                        uiHandler.post(() -> setGuide(I18n.t("保存失败：") + e.getMessage()));
                     }
                 }, "ik-save").start();
             });
@@ -832,9 +832,9 @@ public class AICameraActivity extends BaseActivity implements TextToSpeech.OnIni
             else big.setImageURI(Uri.fromFile(new File(lastPath)));
         } catch (Throwable ignored) {}
         new AlertDialog.Builder(this)
-                .setTitle("刚拍的照片")
+                .setTitle(I18n.t("刚拍的照片"))
                 .setView(big)
-                .setPositiveButton("关闭", null)
+                .setPositiveButton(I18n.t("关闭"), null)
                 .show();
     }
 

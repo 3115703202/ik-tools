@@ -113,12 +113,12 @@ public class SecurityShieldActivity extends BaseActivity {
         summary = new TextView(this);
         summary.setTextSize(13);
         summary.setTextColor(Tools.subTextColor(this));
-        summary.setText("正在扫描本机应用…");
+        summary.setText(I18n.t("正在扫描本机应用…"));
         hero.addView(summary);
         root.addView(hero, topGap(10));
 
         TextView merged = new TextView(this);
-        merged.setText("与「隐私检查」共用同一套权限口径，点这里回到隐私检查 →");
+        merged.setText(I18n.t("与「隐私检查」共用同一套权限口径，点这里回到隐私检查 →"));
         merged.setTextSize(12);
         merged.setTextColor(Tools.accentColor(this));
         merged.setPadding(0, dp(8), 0, dp(2));
@@ -187,7 +187,7 @@ public class SecurityShieldActivity extends BaseActivity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView k = new TextView(this);
-        k.setText("当前能力档位");
+        k.setText(I18n.t("当前能力档位"));
         k.setTextSize(12);
         k.setTextColor(Tools.subTextColor(this));
         top.addView(k, new LinearLayout.LayoutParams(0, -2, 1));
@@ -201,7 +201,7 @@ public class SecurityShieldActivity extends BaseActivity {
 
         if (info == null) {
             TextView wait = new TextView(this);
-            wait.setText("检测中…");
+            wait.setText(I18n.t("检测中…"));
             wait.setTextSize(15);
             wait.setTextColor(Tools.textColor(this));
             wait.setPadding(0, dp(8), 0, 0);
@@ -236,7 +236,7 @@ public class SecurityShieldActivity extends BaseActivity {
 
         if (!rootTool.isEmpty()) {
             TextView tool = new TextView(this);
-            tool.setText("root 管理器：" + rootTool + I18n.t("（实测，不是读配置猜的）"));
+            tool.setText(I18n.t("root 管理器：") + rootTool + I18n.t("（实测，不是读配置猜的）"));
             tool.setTextSize(11);
             tool.setTextColor(0xFF22C55E);
             tool.setPadding(0, dp(6), 0, 0);
@@ -267,7 +267,7 @@ public class SecurityShieldActivity extends BaseActivity {
         if (selfCard == null) return;
         selfCard.removeAllViews();
         TextView title = new TextView(this);
-        title.setText("安装包自检");
+        title.setText(I18n.t("安装包自检"));
         title.setTextSize(12);
         title.setTextColor(Tools.subTextColor(this));
         selfCard.addView(title);
@@ -337,7 +337,7 @@ public class SecurityShieldActivity extends BaseActivity {
         if (modCard == null) return;
         modCard.removeAllViews();
         TextView title = new TextView(this);
-        title.setText("安全模块（" + RootModuleInstaller.MOD_ID + "）");
+        title.setText(I18n.t("安全模块（") + RootModuleInstaller.MOD_ID + "）");
         title.setTextSize(12);
         title.setTextColor(Tools.subTextColor(this));
         modCard.addView(title);
@@ -352,7 +352,7 @@ public class SecurityShieldActivity extends BaseActivity {
         modCard.addView(head);
 
         TextView note = new TextView(this);
-        note.setText("模块只做三件事：建 /data/adb/ik_shield、记安装时间与机型、开机后写一份状态。不改系统分区、不 hook 任何进程、不动 SELinux —— 卸掉就干净了。");
+        note.setText(I18n.t("模块只做三件事：建 /data/adb/ik_shield、记安装时间与机型、开机后写一份状态。不改系统分区、不 hook 任何进程、不动 SELinux —— 卸掉就干净了。"));
         note.setTextSize(11);
         note.setTextColor(Tools.subTextColor(this));
         note.setLineSpacing(dp(3), 1f);
@@ -434,13 +434,13 @@ public class SecurityShieldActivity extends BaseActivity {
         gateCard.removeAllViews();
 
         TextView title = new TextView(this);
-        title.setText("命令网关");
+        title.setText(I18n.t("命令网关"));
         title.setTextSize(12);
         title.setTextColor(Tools.subTextColor(this));
         gateCard.addView(title);
 
         TextView desc = new TextView(this);
-        desc.setText("IK 自己发起的 root / Shizuku 命令都会先过这里分级。只读命令直接放行；改包状态记一条审计；动系统分区、格式化、刷机这类毁灭级一律拒绝。");
+        desc.setText(I18n.t("IK 自己发起的 root / Shizuku 命令都会先过这里分级。只读命令直接放行；改包状态记一条审计；动系统分区、格式化、刷机这类毁灭级一律拒绝。"));
         desc.setTextSize(11);
         desc.setTextColor(Tools.subTextColor(this));
         desc.setLineSpacing(dp(3), 1f);
@@ -472,7 +472,7 @@ public class SecurityShieldActivity extends BaseActivity {
         extremeChip.setOnClickListener(v -> {
             if (CommandGate.allowExtreme(this)) {
                 CommandGate.setAllowExtreme(this, false);
-                extremeChip.setText("毁灭级 · 禁止");
+                extremeChip.setText(I18n.t("毁灭级 · 禁止"));
                 extremeChip.setTextColor(0xFF22C55E);
                 P2.toast(this, I18n.t("已恢复禁止毁灭级命令"));
                 return;
@@ -481,7 +481,7 @@ public class SecurityShieldActivity extends BaseActivity {
                     I18n.t("会放开格式化分区、写 boot、清 recovery、加载内核模块这类不可恢复的操作。IK 自己是永远不会对这些命令自动放行的，只有你在这个开关打开期间、每条命令单独确认才会执行。"),
                     I18n.t("我明白，打开"), () -> {
                         CommandGate.setAllowExtreme(this, true);
-                        extremeChip.setText("毁灭级 · 允许");
+                        extremeChip.setText(I18n.t("毁灭级 · 允许"));
                         extremeChip.setTextColor(0xFFEF4444);
                         P2.toast(this, I18n.t("已允许毁灭级（仍然每条单独确认）"));
                     }, I18n.t("取消"), null);
@@ -527,7 +527,7 @@ public class SecurityShieldActivity extends BaseActivity {
         srow.setPadding(0, dp(10), 0, 0);
         final EditText search = new EditText(this);
         search.setSingleLine(true);
-        search.setHint("搜命令关键词，比如包名、mount、pm");
+        search.setHint(I18n.t("搜命令关键词，比如包名、mount、pm"));
         search.setText(logQuery);
         search.setTextSize(11);
         search.setHintTextColor(Tools.subTextColor(this));
@@ -649,7 +649,7 @@ public class SecurityShieldActivity extends BaseActivity {
 
                 if ("SHIELD_SELF".equals(kind)) {
                     TextView no = new TextView(this);
-                    no.setText("这条动的是 IK 自己，没有放行选项。");
+                    no.setText(I18n.t("这条动的是 IK 自己，没有放行选项。"));
                     no.setTextSize(10);
                     no.setTextColor(Tools.subTextColor(this));
                     row.addView(no);
@@ -670,7 +670,7 @@ public class SecurityShieldActivity extends BaseActivity {
             }
 
             TextView bn = new TextView(this);
-            bn.setText("「放行一次」只放同一类操作、只放一次、15 分钟内有效；动 IK 自身的命令永远没有这个选项。");
+            bn.setText(I18n.t("「放行一次」只放同一类操作、只放一次、15 分钟内有效；动 IK 自身的命令永远没有这个选项。"));
             bn.setTextSize(10);
             bn.setTextColor(Tools.subTextColor(this));
             bn.setLineSpacing(dp(2), 1f);
@@ -708,7 +708,7 @@ public class SecurityShieldActivity extends BaseActivity {
         });
         sweepRow.addView(sweepChip);
         TextView sweepNote = new TextView(this);
-        sweepNote.setText("上次：" + SecuritySweep.lastText(this) + I18n.t("　只通知高风险，不弹窗、不卸载"));
+        sweepNote.setText(I18n.t("上次：") + SecuritySweep.lastText(this) + I18n.t("　只通知高风险，不弹窗、不卸载"));
         sweepNote.setTextSize(10);
         sweepNote.setTextColor(Tools.subTextColor(this));
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -837,11 +837,11 @@ public class SecurityShieldActivity extends BaseActivity {
         scanning = true;
         list.removeAllViews();
         highBig.setText("…");
-        summary.setText("正在后台按权限组合打分，安装较多时约需几秒…");
+        summary.setText(I18n.t("正在后台按权限组合打分，安装较多时约需几秒…"));
         if (scanBtn != null) {
             scanBtn.setEnabled(false);
             scanBtn.setAlpha(0.55f);
-            scanBtn.setText("扫描中…");
+            scanBtn.setText(I18n.t("扫描中…"));
         }
         DiagLog.mark(I18n.t("安全中心"), "scan-start", P2.widthDp(this) + "dp");
         new Thread(() -> {
@@ -868,11 +868,11 @@ public class SecurityShieldActivity extends BaseActivity {
         if (scanBtn != null) {
             scanBtn.setEnabled(true);
             scanBtn.setAlpha(1f);
-            scanBtn.setText("重新扫描");
+            scanBtn.setText(I18n.t("重新扫描"));
         }
         if (err != null) {
             highBig.setText("—");
-            summary.setText("扫描没有完成：" + err);
+            summary.setText(I18n.t("扫描没有完成：") + err);
             P2.error(this, I18n.t("扫描失败"), I18n.t("读取应用列表被系统拒绝或超时。可重试，或在系统设置里允许本应用查询已安装应用。"), this::scan);
             DiagLog.e(I18n.t("安全中心"), "scan", new Exception(err));
             return;
@@ -881,7 +881,7 @@ public class SecurityShieldActivity extends BaseActivity {
         for (AppRiskScanner.Item it : risky) if (it.score >= AppRiskScanner.HIGH) high++;
 
         highBig.setText(String.valueOf(high));
-        summary.setText("已扫描 " + total + I18n.t(" 个应用 · 评分≥") + AppRiskScanner.HIGH + I18n.t(" 的 ")
+        summary.setText(I18n.t("已扫描 ") + total + I18n.t(" 个应用 · 评分≥") + AppRiskScanner.HIGH + I18n.t(" 的 ")
                 + high + I18n.t(" 个 · 下面只列前 12 个"));
 
         StringBuilder rep = new StringBuilder();
@@ -962,7 +962,7 @@ public class SecurityShieldActivity extends BaseActivity {
         DiagLog.mark(I18n.t("安全中心"), "scan-done", total + " apps / " + risky.size() + " flagged");
 
         TextView note = new TextView(this);
-        note.setText("说明：这是按权限组合、无障碍服务、隐藏图标、安装来源做的启发式打分，不是杀毒引擎；快递、输入法、银行类应用天然会拿很多权限。这里只做可见化，不自动卸载。");
+        note.setText(I18n.t("说明：这是按权限组合、无障碍服务、隐藏图标、安装来源做的启发式打分，不是杀毒引擎；快递、输入法、银行类应用天然会拿很多权限。这里只做可见化，不自动卸载。"));
         note.setTextSize(11);
         note.setTextColor(Tools.subTextColor(this));
         note.setLineSpacing(dp(3), 1f);

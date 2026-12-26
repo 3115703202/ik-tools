@@ -109,7 +109,7 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
         try { tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 65); } catch (Throwable ignored) {}
         if (mag == null) {
-            statusPill.setText("磁力计不可用");
+            statusPill.setText(I18n.t("磁力计不可用"));
             statusPill.setTextColor(0xFFB45309);
             statusPill.setBackground(round(0xFFFFF3E0, 999));
             valueText.setText("—");
@@ -139,13 +139,13 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         LinearLayout ht = new LinearLayout(this);
         ht.setOrientation(LinearLayout.VERTICAL);
         TextView title = new TextView(this);
-        title.setText("金属探测仪");
+        title.setText(I18n.t("金属探测仪"));
         title.setTextSize(27);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(cInk);
         ht.addView(title);
         TextView sub = new TextView(this);
-        sub.setText("磁力计法 · 地磁畸变检测");
+        sub.setText(I18n.t("磁力计法 · 地磁畸变检测"));
         sub.setTextSize(12);
         sub.setTextColor(cSub);
         sub.setPadding(0, dp(3), 0, 0);
@@ -154,7 +154,7 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         htl.leftMargin = dp(4);
         head.addView(ht, htl);
         statusPill = new TextView(this);
-        statusPill.setText("磁力计在线");
+        statusPill.setText(I18n.t("磁力计在线"));
         statusPill.setTextSize(12);
         statusPill.setTextColor(0xFF0E9F6E);
         statusPill.setBackground(round(0xFFE7F6EF, 999));
@@ -165,13 +165,13 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         LinearLayout purpose = card();
         root.addView(purpose, lpTop(dp(14)));
         TextView ph = new TextView(this);
-        ph.setText("用途 · 适用边界");
+        ph.setText(I18n.t("用途 · 适用边界"));
         ph.setTextSize(18);
         ph.setTypeface(Typeface.DEFAULT_BOLD);
         ph.setTextColor(cInk);
         purpose.addView(ph);
         TextView pb = new TextView(this);
-        pb.setText("在墙面、地面、木板里找钢筋、铁钉、螺丝、剪刀、铁皮等铁磁金属；金、银、铜、铝等非铁磁金属几乎不改变静态地磁，测不到，不能替代专业探金/探宝设备。");
+        pb.setText(I18n.t("在墙面、地面、木板里找钢筋、铁钉、螺丝、剪刀、铁皮等铁磁金属；金、银、铜、铝等非铁磁金属几乎不改变静态地磁，测不到，不能替代专业探金/探宝设备。"));
         pb.setTextSize(13);
         pb.setTextColor(cSub);
         pb.setLineSpacing(dp(3), 1f);
@@ -199,13 +199,13 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         valueText.setGravity(Gravity.CENTER);
         center.addView(valueText);
         deltaText = new TextView(this);
-        deltaText.setText("Δ 磁场偏差  (μT)");
+        deltaText.setText(I18n.t("Δ 磁场偏差  (μT)"));
         deltaText.setTextSize(12);
         deltaText.setTextColor(cSub);
         deltaText.setGravity(Gravity.CENTER);
         center.addView(deltaText);
         statePill = new TextView(this);
-        statePill.setText("未发现金属");
+        statePill.setText(I18n.t("未发现金属"));
         statePill.setTextSize(13);
         statePill.setTextColor(cInk);
         statePill.setGravity(Gravity.CENTER);
@@ -252,7 +252,7 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         sensHead.setGravity(Gravity.CENTER_VERTICAL);
         sensHead.setPadding(0, dp(16), 0, dp(2));
         TextView sl = new TextView(this);
-        sl.setText("灵敏度阈值（Δ 超过它就报警）");
+        sl.setText(I18n.t("灵敏度阈值（Δ 超过它就报警）"));
         sl.setTextSize(13);
         sl.setTextColor(0xFF2A2A31);
         sensHead.addView(sl, new LinearLayout.LayoutParams(0, -2, 1));
@@ -303,7 +303,7 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         ctrl.addView(checks);
 
         stillPill = new TextView(this);
-        stillPill.setText("静止检测 · 待采样");
+        stillPill.setText(I18n.t("静止检测 · 待采样"));
         stillPill.setTextSize(12);
         stillPill.setTextColor(cSub);
         stillPill.setPadding(0, dp(4), 0, dp(2));
@@ -319,7 +319,7 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         });
         more.addView(pctBox);
         TextView resetPeak = new TextView(this);
-        resetPeak.setText("重置峰值");
+        resetPeak.setText(I18n.t("重置峰值"));
         resetPeak.setTextSize(12);
         resetPeak.setTextColor(0xFF1688D8);
         resetPeak.setGravity(Gravity.CENTER);
@@ -334,7 +334,7 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         });
         more.addView(resetPeak, new LinearLayout.LayoutParams(-2, -2));
         TextView csv = new TextView(this);
-        csv.setText("导出 CSV");
+        csv.setText(I18n.t("导出 CSV"));
         csv.setTextSize(12);
         csv.setTextColor(0xFF1688D8);
         csv.setGravity(Gravity.CENTER);
@@ -356,13 +356,13 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         LinearLayout info = card();
         root.addView(info, lpTop(dp(14)));
         TextView ih = new TextView(this);
-        ih.setText("怎么用 · 原理");
+        ih.setText(I18n.t("怎么用 · 原理"));
         ih.setTextSize(19);
         ih.setTypeface(Typeface.DEFAULT_BOLD);
         ih.setTextColor(cInk);
         info.addView(ih);
         TextView body = new TextView(this);
-        body.setText("手机三轴磁力计测的是环境磁场（含地磁，通常 25–65 μT）。铁磁金属靠近时会扭曲地磁场，总强度随之变化：\n\n"
+        body.setText(I18n.t("手机三轴磁力计测的是环境磁场（含地磁，通常 25–65 μT）。铁磁金属靠近时会扭曲地磁场，总强度随之变化：\n\n")
                 + "B = √(x² + y² + z²)      Δ = |B − B₀|\n\n"
                 + I18n.t("B₀ 是校准后的基线磁场；Δ 超过阈值即判定「检测到金属」，同时触发嘀声、震动与进度条。\n\n")
                 + I18n.t("· 校准：进入页面会自动校准约 2 秒；换了位置或基线被拉偏时，点「校准归零」重新校准。\n")
@@ -518,11 +518,11 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         if (on) {
             if (sm != null && mag != null) sm.registerListener(this, mag, SensorManager.SENSOR_DELAY_GAME);
             if (sm != null && accel != null) sm.registerListener(this, accel, SensorManager.SENSOR_DELAY_GAME);
-            statusPill.setText("磁力计在线");
+            statusPill.setText(I18n.t("磁力计在线"));
         } else {
             if (sm != null) sm.unregisterListener(this);
             valueText.setText("0.0");
-            statePill.setText("已暂停");
+            statePill.setText(I18n.t("已暂停"));
             gauge.setRatio(0);
         }
     }
@@ -612,7 +612,7 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
                             (now - startedAt) / 1000, v, d, d > effV ? 1 : 0));
                 }
                 valueText.setText(String.format(Locale.US, "%.1f", d));
-                deltaText.setText("Δ 磁场偏差  (μT)");
+                deltaText.setText(I18n.t("Δ 磁场偏差  (μT)"));
                 bText.setText(String.format(Locale.US, "%.1f μT", v));
                 b0Text.setText(String.format(Locale.US, "%.1f μT", baseline));
                 xyzText.setText(String.format(Locale.US, "%.1f / %.1f / %.1f", x, y, z));

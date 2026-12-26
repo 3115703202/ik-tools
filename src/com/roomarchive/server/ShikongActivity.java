@@ -61,7 +61,7 @@ public class ShikongActivity extends BaseActivity {
         bar.setBackgroundColor(0xFF111A2B);
 
         search = new EditText(this);
-        search.setHint("搜房型名 / 编号");
+        search.setHint(I18n.t("搜房型名 / 编号"));
         search.setHintTextColor(0xFF7C8AA0);
         search.setTextColor(Color.WHITE);
         search.setTextSize(14);
@@ -69,13 +69,13 @@ public class ShikongActivity extends BaseActivity {
         search.setInputType(InputType.TYPE_CLASS_TEXT);
         bar.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
 
-        TextView go = chip("搜索");
+        TextView go = chip(I18n.t("搜索"));
         go.setOnClickListener(v -> doSearch(search.getText().toString().trim()));
         bar.addView(go);
-        TextView fav = chip("收藏");
+        TextView fav = chip(I18n.t("收藏"));
         fav.setOnClickListener(v -> addFav());
         bar.addView(fav);
-        TextView list = chip("收藏夹");
+        TextView list = chip(I18n.t("收藏夹"));
         list.setOnClickListener(v -> showFav());
         bar.addView(list);
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
@@ -111,7 +111,7 @@ public class ShikongActivity extends BaseActivity {
             @Override public void onReceivedError(WebView v, android.webkit.WebResourceRequest req,
                                                   android.webkit.WebResourceError err) {
                 if (req != null && req.isForMainFrame()) {
-                    Toast.makeText(ShikongActivity.this, "链接打不开，已尝试外部浏览器", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ShikongActivity.this, I18n.t("链接打不开，已尝试外部浏览器"), Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -130,7 +130,7 @@ public class ShikongActivity extends BaseActivity {
     }
 
     private void doSearch(final String q) {
-        if (q.isEmpty()) { Toast.makeText(this, "输入关键词再搜", Toast.LENGTH_SHORT).show(); return; }
+        if (q.isEmpty()) { Toast.makeText(this, I18n.t("输入关键词再搜"), Toast.LENGTH_SHORT).show(); return; }
         String js = "(function(){var q=" + jsStr(q) + ".toLowerCase();"
                 + "var as=document.querySelectorAll('a,li,div.card,tr');var hit=0,first=null;"
                 + "as.forEach(function(el){if(el.children.length>6)return;"
@@ -139,7 +139,7 @@ public class ShikongActivity extends BaseActivity {
                 + "else{el.style.outline='';}});"
                 + "if(first)first.scrollIntoView({block:'center'});"
                 + "window.__ikHit=hit;})()";
-        wv.evaluateJavascript(js, v -> Toast.makeText(this, "命中 " + v + " 处", Toast.LENGTH_SHORT).show());
+        wv.evaluateJavascript(js, v -> Toast.makeText(this, I18n.t("命中 ") + v + I18n.t(" 处"), Toast.LENGTH_SHORT).show());
     }
 
     private void addFav() {
@@ -154,15 +154,15 @@ public class ShikongActivity extends BaseActivity {
                 org.json.JSONArray arr = new org.json.JSONArray(sp.getString("items", "[]"));
                 for (int i = 0; i < arr.length(); i++) {
                     if (o.optString("u").equals(arr.optJSONObject(i).optString("u"))) {
-                        Toast.makeText(this, "已经在收藏夹里", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, I18n.t("已经在收藏夹里"), Toast.LENGTH_SHORT).show();
                         return;
                     }
                 }
                 arr.put(o);
                 sp.edit().putString("items", arr.toString()).apply();
-                Toast.makeText(this, "已收藏", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, I18n.t("已收藏"), Toast.LENGTH_SHORT).show();
             } catch (Throwable t) {
-                Toast.makeText(this, "收藏失败：" + t.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, I18n.t("收藏失败：") + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -176,18 +176,18 @@ public class ShikongActivity extends BaseActivity {
             arr = new org.json.JSONArray(sp.getString("items", "[]"));
             for (int i = 0; i < arr.length(); i++) {
                 org.json.JSONObject o = arr.optJSONObject(i);
-                names.add(o.optString("t", "未命名"));
+                names.add(o.optString("t", I18n.t("未命名")));
                 urls.add(o.optString("u"));
             }
         } catch (Throwable t) {
-            Toast.makeText(this, "收藏夹读取失败", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("收藏夹读取失败"), Toast.LENGTH_SHORT).show();
             return;
         }
-        if (names.isEmpty()) { Toast.makeText(this, "收藏夹是空的", Toast.LENGTH_SHORT).show(); return; }
+        if (names.isEmpty()) { Toast.makeText(this, I18n.t("收藏夹是空的"), Toast.LENGTH_SHORT).show(); return; }
         new android.app.AlertDialog.Builder(this)
-                .setTitle("收藏夹")
+                .setTitle(I18n.t("收藏夹"))
                 .setItems(names.toArray(new String[0]), (d, i) -> wv.loadUrl(urls.get(i)))
-                .setNeutralButton("清空", (d, w) -> sp.edit().remove("items").apply())
+                .setNeutralButton(I18n.t("清空"), (d, w) -> sp.edit().remove("items").apply())
                 .show();
     }
 

@@ -80,7 +80,7 @@ public class AccountLoginActivity extends BaseActivity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(14), dp(12), dp(14), dp(8));
         TextView back = new TextView(this);
-        back.setText("‹ 返回");
+        back.setText(I18n.t("‹ 返回"));
         back.setTextSize(14);
         back.setTextColor(Tools.accentColor(this));
         back.setOnClickListener(v -> finish());
@@ -95,7 +95,7 @@ public class AccountLoginActivity extends BaseActivity {
         root.addView(bar);
 
         status = new TextView(this);
-        status.setText("已按电脑版网页加载（网盘登录框只在 PC 页面出现）。完成官方登录后点底部「保存账号」，只保存会话，不保存密码。");
+        status.setText(I18n.t("已按电脑版网页加载（网盘登录框只在 PC 页面出现）。完成官方登录后点底部「保存账号」，只保存会话，不保存密码。"));
         status.setTextSize(11);
         status.setTextColor(Tools.subTextColor(this));
         status.setPadding(dp(16), dp(4), dp(16), dp(8));
@@ -121,7 +121,7 @@ public class AccountLoginActivity extends BaseActivity {
         } catch (Throwable ignored) {}
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onProgressChanged(WebView view, int p) {
-                if (p >= 80 && !saving) status.setText("页面已加载。完成登录后点底部保存。");
+                if (p >= 80 && !saving) status.setText(I18n.t("页面已加载。完成登录后点底部保存。"));
             }
         });
         web.setWebViewClient(new WebViewClient() {
@@ -186,8 +186,8 @@ public class AccountLoginActivity extends BaseActivity {
         if (saving) return;
         saving = true;
         saveBtn.setEnabled(false);
-        saveBtn.setText("读取登录状态…");
-        status.setText("正在读取登录会话…");
+        saveBtn.setText(I18n.t("读取登录状态…"));
+        status.setText(I18n.t("正在读取登录会话…"));
         if ("pan123".equals(platform)) {
             web.evaluateJavascript("(function(){try{return localStorage.getItem('authorToken')||''}catch(e){return ''}})()",
                     value -> complete(readJs(value)));
@@ -293,7 +293,7 @@ public class AccountLoginActivity extends BaseActivity {
     private void fail(String msg) {
         saving = false;
         saveBtn.setEnabled(true);
-        saveBtn.setText("我已登录，保存账号");
+        saveBtn.setText(I18n.t("我已登录，保存账号"));
         status.setText(msg);
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
     }

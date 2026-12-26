@@ -28,13 +28,13 @@ import java.net.URLEncoder;
 public class TranslateActivity extends BaseActivity {
 
     private static final String[][] LANGS = {
-            {"中文 → 英文", "zh-CN", "en"},
-            {"英文 → 中文", "en", "zh-CN"},
-            {"中文 → 日文", "zh-CN", "ja"},
-            {"中文 → 韩文", "zh-CN", "ko"},
-            {"中文 → 法文", "zh-CN", "fr"},
-            {"中文 → 德文", "zh-CN", "de"},
-            {"自动 → 中文", "auto", "zh-CN"}
+            {I18n.t("中文 → 英文"), "zh-CN", "en"},
+            {I18n.t("英文 → 中文"), "en", "zh-CN"},
+            {I18n.t("中文 → 日文"), "zh-CN", "ja"},
+            {I18n.t("中文 → 韩文"), "zh-CN", "ko"},
+            {I18n.t("中文 → 法文"), "zh-CN", "fr"},
+            {I18n.t("中文 → 德文"), "zh-CN", "de"},
+            {I18n.t("自动 → 中文"), "auto", "zh-CN"}
     };
 
     private EditText input;
@@ -52,7 +52,7 @@ public class TranslateActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(20));
         sv.addView(root);
 
-        root.addView(Tools.pageTitle(this, "翻译"));
+        root.addView(Tools.pageTitle(this, I18n.t("翻译")));
 
         lang = new Spinner(this);
         ArrayAdapter<String> la = new ArrayAdapter<String>(this,
@@ -78,7 +78,7 @@ public class TranslateActivity extends BaseActivity {
         root.addView(spacer(10));
 
         input = new EditText(this);
-        input.setHint("输入要翻译的文本…");
+        input.setHint(I18n.t("输入要翻译的文本…"));
         input.setMinLines(3);
         input.setTextSize(15);
         input.setTextColor(Tools.textColor(this));
@@ -89,7 +89,7 @@ public class TranslateActivity extends BaseActivity {
         root.addView(spacer(10));
 
         Button go = new Button(this);
-        go.setText("翻译");
+        go.setText(I18n.t("翻译"));
         go.setAllCaps(false);
         go.setTextColor(Color.WHITE);
         go.setBackground(Tools.pillButton(this, 46, true));
@@ -102,7 +102,7 @@ public class TranslateActivity extends BaseActivity {
         root.addView(spacer(14));
 
         output = new TextView(this);
-        output.setText("结果会显示在这里，长按可复制");
+        output.setText(I18n.t("结果会显示在这里，长按可复制"));
         output.setTextSize(15);
         output.setTextColor(Tools.textColor(this));
         output.setLineSpacing(dp(3), 1f);
@@ -115,7 +115,7 @@ public class TranslateActivity extends BaseActivity {
             android.content.ClipboardManager cm = (android.content.ClipboardManager)
                     getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(android.content.ClipData.newPlainText("translate", output.getText()));
-            Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("已复制"), Toast.LENGTH_SHORT).show();
             return true;
         });
         root.addView(output);
@@ -128,10 +128,10 @@ public class TranslateActivity extends BaseActivity {
     private void doTranslate(String from, String to) {
         String text = input.getText().toString().trim();
         if (TextUtils.isEmpty(text)) {
-            Toast.makeText(this, "输入文本", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("输入文本"), Toast.LENGTH_SHORT).show();
             return;
         }
-        output.setText("翻译中…");
+        output.setText(I18n.t("翻译中…"));
         new Thread(() -> {
             String result;
             if (text.length() > 450) {
@@ -141,14 +141,14 @@ public class TranslateActivity extends BaseActivity {
                     String r = translateOnce(part, from, to);
                     if (r == null) { all = null; break; }
                     all.append(r);
-                    update("翻译中… " + Math.min(100, (i + 450) * 100 / text.length()) + "%");
+                    update(I18n.t("翻译中… ") + Math.min(100, (i + 450) * 100 / text.length()) + "%");
                 }
                 result = all == null ? null : all.toString();
             } else {
                 result = translateOnce(text, from, to);
             }
             final String r = result == null
-                    ? "翻译服务暂不可用。\n\n已尝试：MyMemory / Google / Lingva。\n请检查网络后重试，或换短一点的句子。"
+                    ? I18n.t("翻译服务暂不可用。\n\n已尝试：MyMemory / Google / Lingva。\n请检查网络后重试，或换短一点的句子。")
                     : result;
             h.post(() -> output.setText(r));
         }).start();

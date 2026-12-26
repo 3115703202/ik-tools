@@ -114,22 +114,22 @@ public class NaWaActivity extends BaseActivity {
         int state;
         if (sleeping) {
             state = 1;
-            statusText.setText("奶蛙睡着啦…（精力恢复中）");
+            statusText.setText(I18n.t("奶蛙睡着啦…（精力恢复中）"));
         } else if (hunger <= 15) {
             state = 2;
-            statusText.setText("奶蛙饿坏了，快喂它！");
+            statusText.setText(I18n.t("奶蛙饿坏了，快喂它！"));
         } else if (mood <= 15) {
             state = 3;
-            statusText.setText("奶蛙不开心，陪它玩玩吧");
+            statusText.setText(I18n.t("奶蛙不开心，陪它玩玩吧"));
         } else if (energy <= 15) {
             state = 4;
-            statusText.setText("奶蛙困了，让它睡觉吧");
+            statusText.setText(I18n.t("奶蛙困了，让它睡觉吧"));
         } else {
             state = 0;
-            statusText.setText("奶蛙今天心情不错～");
+            statusText.setText(I18n.t("奶蛙今天心情不错～"));
         }
         if (frogFace != null && faces != null) frogFace.setImageDrawable(faces[state]);
-        statText.setText("饱食 " + hunger + " · 心情 " + mood + " · 精力 " + energy);
+        statText.setText(I18n.t("饱食 ") + hunger + I18n.t(" · 心情 ") + mood + I18n.t(" · 精力 ") + energy);
         save();
     }
 
@@ -140,7 +140,7 @@ public class NaWaActivity extends BaseActivity {
         root.setPadding(dp(18), dp(18), dp(18), dp(18));
 
         TextView title = new TextView(this);
-        title.setText("奶蛙");
+        title.setText(I18n.t("奶蛙"));
         title.setTextSize(22);
         title.setTextColor(Tools.textColor(this));
         title.setGravity(Gravity.CENTER);
@@ -181,7 +181,7 @@ public class NaWaActivity extends BaseActivity {
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         row1.setGravity(Gravity.CENTER);
-        row1.addView(actionBtn("喂食", Color.rgb(234, 88, 12), new Runnable() {
+        row1.addView(actionBtn(I18n.t("喂食"), Color.rgb(234, 88, 12), new Runnable() {
             @Override
             public void run() {
                 hunger = Math.min(100, hunger + 25);
@@ -190,7 +190,7 @@ public class NaWaActivity extends BaseActivity {
             }
         }));
         row1.addView(spacerH(10));
-        row1.addView(actionBtn("玩耍", Color.rgb(30, 64, 175), new Runnable() {
+        row1.addView(actionBtn(I18n.t("玩耍"), Color.rgb(30, 64, 175), new Runnable() {
             @Override
             public void run() {
                 mood = Math.min(100, mood + 25);
@@ -206,17 +206,17 @@ public class NaWaActivity extends BaseActivity {
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
         row2.setGravity(Gravity.CENTER);
-        sleepBtn = actionBtn(sleeping ? "叫醒" : "睡觉", Color.rgb(8, 145, 178), new Runnable() {
+        sleepBtn = actionBtn(sleeping ? I18n.t("叫醒") : I18n.t("睡觉"), Color.rgb(8, 145, 178), new Runnable() {
             @Override
             public void run() {
                 sleeping = !sleeping;
-                if (sleepBtn != null) sleepBtn.setText(sleeping ? "叫醒" : "睡觉");
+                if (sleepBtn != null) sleepBtn.setText(sleeping ? I18n.t("叫醒") : I18n.t("睡觉"));
                 updateUi();
             }
         });
         row2.addView(sleepBtn);
         row2.addView(spacerH(10));
-        row2.addView(actionBtn("洗澡", Color.rgb(22, 163, 74), new Runnable() {
+        row2.addView(actionBtn(I18n.t("洗澡"), Color.rgb(22, 163, 74), new Runnable() {
             @Override
             public void run() {
                 mood = Math.min(100, mood + 15);
@@ -229,7 +229,7 @@ public class NaWaActivity extends BaseActivity {
         root.addView(spacer(18));
 
         TextView tip = new TextView(this);
-        tip.setText("奶蛙会随时间慢慢饿/闷/困\n（每 10 分钟离线也会掉状态）\n记得常来照顾它！");
+        tip.setText(I18n.t("奶蛙会随时间慢慢饿/闷/困\n（每 10 分钟离线也会掉状态）\n记得常来照顾它！"));
         tip.setTextSize(11);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setGravity(Gravity.CENTER);
