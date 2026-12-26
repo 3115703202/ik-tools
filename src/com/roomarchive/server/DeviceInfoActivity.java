@@ -84,7 +84,7 @@ public class DeviceInfoActivity extends BaseActivity {
                 trend.push(t, m);
                 if (trendLabel != null) {
                     trendLabel.setText(String.format(java.util.Locale.US,
-                            "当前：%.1f℃ · 内存 %.0f%%（橙线温度 / 蓝线内存）", t, m));
+                            I18n.t(getApplicationContext(), "当前：%.1f℃ · 内存 %.0f%%（橙线温度 / 蓝线内存）"), t, m));
                 }
                 h.postDelayed(this, 2000);
             }
@@ -107,12 +107,12 @@ public class DeviceInfoActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(18));
         scroll.addView(root);
 
-        TextView title = Tools.pageTitle(this, "设备检测");
+        TextView title = Tools.pageTitle(this, I18n.t(getApplicationContext(), "设备检测"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
         TextView copyAll = new TextView(this);
-        copyAll.setText("复制全部信息");
+        copyAll.setText(I18n.t(getApplicationContext(), "复制全部信息"));
         copyAll.setGravity(Gravity.CENTER);
         copyAll.setTextSize(12);
         copyAll.setTextColor(Tools.accentColor(this));
@@ -124,14 +124,14 @@ public class DeviceInfoActivity extends BaseActivity {
             android.content.ClipboardManager cm = (android.content.ClipboardManager)
                     getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(android.content.ClipData.newPlainText("device", sb.toString()));
-            android.widget.Toast.makeText(this, "已复制", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this, I18n.t(getApplicationContext(), "已复制"), android.widget.Toast.LENGTH_SHORT).show();
         });
         root.addView(copyAll);
 
         root.addView(spacer(12));
 
         // ===== 设备基本信息（普通模式，无需权限）=====
-        root.addView(sectionTitle("设备信息"));
+        root.addView(sectionTitle(I18n.t(getApplicationContext(), "设备信息")));
         String[] basic = buildBasicInfo();
         for (String line : basic) {
             root.addView(infoRow(line));
@@ -140,12 +140,12 @@ public class DeviceInfoActivity extends BaseActivity {
         root.addView(spacer(12));
 
         // ===== 实时走势（电池温度 / 内存占用）=====
-        root.addView(sectionTitle("实时走势（每 2 秒采样）"));
+        root.addView(sectionTitle(I18n.t(getApplicationContext(), "实时走势（每 2 秒采样）")));
         trendLabel = new TextView(this);
         trendLabel.setTextSize(12);
         trendLabel.setTextColor(Tools.subTextColor(this));
         trendLabel.setPadding(0, dp(4), 0, dp(6));
-        trendLabel.setText("橙线：电池温度 20–60℃ · 蓝线：内存占用 0–100%");
+        trendLabel.setText(I18n.t(getApplicationContext(), "橙线：电池温度 20–60℃ · 蓝线：内存占用 0–100%"));
         root.addView(trendLabel);
         trend = new TrendView(this);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, dp(120));
@@ -155,7 +155,7 @@ public class DeviceInfoActivity extends BaseActivity {
         root.addView(spacer(12));
 
         // ===== 传感器检测 =====
-        root.addView(sectionTitle("传感器支持"));
+        root.addView(sectionTitle(I18n.t(getApplicationContext(), "传感器支持")));
         sensorBox = new LinearLayout(this);
         sensorBox.setOrientation(LinearLayout.VERTICAL);
         root.addView(sensorBox);
@@ -164,16 +164,16 @@ public class DeviceInfoActivity extends BaseActivity {
         root.addView(spacer(12));
 
         // ===== Shizuku 深度信息 =====
-        root.addView(sectionTitle("深度信息（Shizuku 补充）"));
+        root.addView(sectionTitle(I18n.t(getApplicationContext(), "深度信息（Shizuku 补充）")));
         TextView deepTip = new TextView(this);
-        deepTip.setText("普通模式拿不到的芯片平台、完整内核、CPU 信息，可通过 Shizuku（无线调试激活）以 shell 身份读取。");
+        deepTip.setText(I18n.t(getApplicationContext(), "普通模式拿不到的芯片平台、完整内核、CPU 信息，可通过 Shizuku（无线调试激活）以 shell 身份读取。"));
         deepTip.setTextSize(12);
         deepTip.setTextColor(Tools.subTextColor(this));
         root.addView(deepTip);
         root.addView(spacer(8));
 
         Button btnDeep = new Button(this);
-        btnDeep.setText("用 Shizuku 深度获取");
+        btnDeep.setText(I18n.t(getApplicationContext(), "用 Shizuku 深度获取"));
         btnDeep.setAllCaps(false);
         btnDeep.setTextColor(Color.WHITE);
         btnDeep.setBackground(Tools.pillButton(this, 50, true));
@@ -188,7 +188,7 @@ public class DeviceInfoActivity extends BaseActivity {
         root.addView(spacer(8));
 
         deepBox = new TextView(this);
-        deepBox.setText("（尚未获取）");
+        deepBox.setText(I18n.t(getApplicationContext(), "（尚未获取）"));
         deepBox.setTextSize(12);
         deepBox.setTextColor(Tools.textColor(this));
         deepBox.setTextIsSelectable(true);
@@ -208,27 +208,27 @@ public class DeviceInfoActivity extends BaseActivity {
         List<String> list = new ArrayList<>();
         String brand = Build.BRAND;
         String model = Build.MODEL;
-        list.add("机型：" + brand + " " + model);
-        list.add("Android 版本：Android " + Build.VERSION.RELEASE
+        list.add(I18n.t(getApplicationContext(), "机型：") + brand + " " + model);
+        list.add(I18n.t(getApplicationContext(), "Android 版本：Android ") + Build.VERSION.RELEASE
                 + "（API " + Build.VERSION.SDK_INT + "）");
         String secPatch = Build.VERSION.SECURITY_PATCH;
         if (secPatch != null && secPatch.length() > 0) {
-            list.add("安全补丁：" + secPatch);
+            list.add(I18n.t(getApplicationContext(), "安全补丁：") + secPatch);
         }
         String kernel = System.getProperty("os.version");
-        list.add("内核版本：" + (kernel != null ? kernel : "未知"));
+        list.add(I18n.t(getApplicationContext(), "内核版本：") + (kernel != null ? kernel : I18n.t(getApplicationContext(), "未知")));
         String soc = getSocInfo();
-        list.add("处理器/芯片：" + (soc != null ? soc : "未知"));
+        list.add(I18n.t(getApplicationContext(), "处理器/芯片：") + (soc != null ? soc : I18n.t(getApplicationContext(), "未知")));
         String abi = Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0
-                ? Build.SUPPORTED_ABIS[0] : "未知";
-        list.add("CPU 架构：" + abi);
-        list.add("硬件平台：" + Build.HARDWARE);
+                ? Build.SUPPORTED_ABIS[0] : I18n.t(getApplicationContext(), "未知");
+        list.add(I18n.t(getApplicationContext(), "CPU 架构：") + abi);
+        list.add(I18n.t(getApplicationContext(), "硬件平台：") + Build.HARDWARE);
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-        list.add("屏幕：" + dm.widthPixels + "×" + dm.heightPixels + " px，密度 "
+        list.add(I18n.t(getApplicationContext(), "屏幕：") + dm.widthPixels + "×" + dm.heightPixels + I18n.t(getApplicationContext(), " px，密度 ")
                 + dm.densityDpi + "dpi");
-        list.add("内存：" + fmtBytes(getTotalRam()));
-        list.add("可用存储：" + fmtBytes(getTotalStorage()));
-        list.add("当前用户：" + (Build.USER != null ? Build.USER : "未知"));
+        list.add(I18n.t(getApplicationContext(), "内存：") + fmtBytes(getTotalRam()));
+        list.add(I18n.t(getApplicationContext(), "可用存储：") + fmtBytes(getTotalStorage()));
+        list.add(I18n.t(getApplicationContext(), "当前用户：") + (Build.USER != null ? Build.USER : I18n.t(getApplicationContext(), "未知")));
         return list.toArray(new String[0]);
     }
 
@@ -293,22 +293,22 @@ public class DeviceInfoActivity extends BaseActivity {
         SensorManager sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         if (sm == null) {
             TextView t = new TextView(this);
-            t.setText("（无传感器服务）");
+            t.setText(I18n.t(getApplicationContext(), "（无传感器服务）"));
             sensorBox.addView(t);
             return;
         }
         List<Sensor> all = sm.getSensorList(Sensor.TYPE_ALL);
         for (int i = 0; i < SENSOR_LIST.length; i++) {
             Sensor s = sm.getDefaultSensor(SENSOR_LIST[i][0]);
-            String status = (s != null) ? "支持" : "不支持";
+            String status = (s != null) ? I18n.t(getApplicationContext(), "支持") : I18n.t(getApplicationContext(), "不支持");
             String extra = "";
             if (s != null && s.getVendor() != null) {
                 extra = " ｜ " + s.getVendor();
             }
-            sensorBox.addView(sensorRow(SENSOR_NAMES[i], status + extra, s != null));
+            sensorBox.addView(sensorRow(I18n.t(this, SENSOR_NAMES[i]), status + extra, s != null));
         }
         TextView extra = new TextView(this);
-        extra.setText("本机共检测到 " + all.size() + " 个传感器");
+        extra.setText(I18n.t(getApplicationContext(), "本机共检测到 ") + all.size() + I18n.t(getApplicationContext(), " 个传感器"));
         extra.setTextSize(11);
         extra.setTextColor(Color.rgb(150, 156, 166));
         extra.setPadding(dp(4), dp(6), dp(4), dp(2));
@@ -319,60 +319,60 @@ public class DeviceInfoActivity extends BaseActivity {
     private void fetchDeep() {
         if (!PrivChannel.installed(this)) {
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle("需要特权通道");
-            b.setMessage("深度信息需要特权通道：官方 Shizuku 或 IK 内置核心，任一即可（免 root，无线调试激活）。");
-            b.setPositiveButton("选择通道", new android.content.DialogInterface.OnClickListener() {
+            b.setTitle(I18n.t(getApplicationContext(), "需要特权通道"));
+            b.setMessage(I18n.t(getApplicationContext(), "深度信息需要特权通道：官方 Shizuku 或 IK 内置核心，任一即可（免 root，无线调试激活）。"));
+            b.setPositiveButton(I18n.t(getApplicationContext(), "选择通道"), new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface d, int w) {
                     PrivChannel.openPicker(DeviceInfoActivity.this);
                 }
             });
-            b.setNegativeButton("取消", null);
+            b.setNegativeButton(I18n.t(getApplicationContext(), "取消"), null);
             b.show();
             return;
         }
         if (!ShizukuManager.isConnected()) {
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle("特权通道未运行");
-            b.setMessage("请在官方 Shizuku 或内置核心里激活（有 root 直接启动；无 root 用「无线调试启动」）。\n激活后回来重新点击。");
-            b.setPositiveButton("选择通道", new android.content.DialogInterface.OnClickListener() {
+            b.setTitle(I18n.t(getApplicationContext(), "特权通道未运行"));
+            b.setMessage(I18n.t(getApplicationContext(), "请在官方 Shizuku 或内置核心里激活（有 root 直接启动；无 root 用「无线调试启动」）。\n激活后回来重新点击。"));
+            b.setPositiveButton(I18n.t(getApplicationContext(), "选择通道"), new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface d, int w) {
                     PrivChannel.openPicker(DeviceInfoActivity.this);
                 }
             });
-            b.setNegativeButton("取消", null);
+            b.setNegativeButton(I18n.t(getApplicationContext(), "取消"), null);
             b.show();
             return;
         }
         if (!ShizukuManager.isAuthorized()) {
-            Toast.makeText(this, "请在特权授权弹窗中允许", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "请在特权授权弹窗中允许"), Toast.LENGTH_LONG).show();
             ShizukuManager.requestPermission(this);
             return;
         }
-        deepBox.setText("正在通过" + ("".equals(PrivChannel.source(this)) ? "特权通道" : PrivChannel.source(this)) + "获取…");
+        deepBox.setText(I18n.t(getApplicationContext(), "正在通过") + ("".equals(PrivChannel.source(this)) ? I18n.t(getApplicationContext(), "特权通道") : PrivChannel.source(this)) + I18n.t(getApplicationContext(), "获取…"));
         new Thread(new Runnable() {
             @Override
             public void run() {
                 final StringBuilder sb = new StringBuilder();
-                sb.append("【芯片平台】\n");
+                sb.append(I18n.t(getApplicationContext(), "【芯片平台】\n"));
                 sb.append("ro.board.platform: ").append(ShizukuManager.getProp(DeviceInfoActivity.this, "ro.board.platform")).append("\n");
                 sb.append("ro.soc.model: ").append(ShizukuManager.getProp(DeviceInfoActivity.this, "ro.soc.model")).append("\n");
                 sb.append("ro.soc.manufacturer: ").append(ShizukuManager.getProp(DeviceInfoActivity.this, "ro.soc.manufacturer")).append("\n");
                 sb.append("ro.hardware: ").append(ShizukuManager.getProp(DeviceInfoActivity.this, "ro.hardware")).append("\n\n");
-                sb.append("【完整内核】\n");
+                sb.append(I18n.t(getApplicationContext(), "【完整内核】\n"));
                 sb.append(ShizukuManager.execShell(DeviceInfoActivity.this, new String[]{"uname", "-a"})).append("\n\n");
-                sb.append("【CPU 信息】\n");
+                sb.append(I18n.t(getApplicationContext(), "【CPU 信息】\n"));
                 String cpu = ShizukuManager.execShell(DeviceInfoActivity.this,
                         new String[]{"sh", "-c", "head -20 /proc/cpuinfo"});
-                sb.append(cpu != null ? cpu : "（无）");
+                sb.append(cpu != null ? cpu : I18n.t(getApplicationContext(), "（无）"));
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
                         deepBox.setText(sb.toString());
                         if (sb.toString().contains("失败") || sb.toString().contains("异常")) {
                             Toast.makeText(DeviceInfoActivity.this,
-                                    "部分信息获取失败，请检查 Shizuku 授权", Toast.LENGTH_LONG).show();
+                                    I18n.t(getApplicationContext(), "部分信息获取失败，请检查 Shizuku 授权"), Toast.LENGTH_LONG).show();
                         }
                     }
                 });
@@ -411,7 +411,7 @@ public class DeviceInfoActivity extends BaseActivity {
     }
 
     private static String fmtBytes(long b) {
-        if (b <= 0) return "未知";
+        if (b <= 0) return I18n.t("未知");
         double v = b;
         String[] u = {"B", "KB", "MB", "GB", "TB"};
         int i = 0;

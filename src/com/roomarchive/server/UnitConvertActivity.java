@@ -51,11 +51,11 @@ public class UnitConvertActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle s) {
         super.onCreate(s);
-        P2.attach(this, "单位换算");
-        final int savedCat = clampInt(P2.get(this, "单位换算", "cat", "0"), 0, CATS.length - 1);
-        final int savedFrom = clampInt(P2.get(this, "单位换算", "from", "0"), 0, 20);
-        final int savedTo = clampInt(P2.get(this, "单位换算", "to", "1"), 0, 20);
-        final String savedInput = P2.get(this, "单位换算", "input", "");
+        P2.attach(this, I18n.t(getApplicationContext(), "单位换算"));
+        final int savedCat = clampInt(P2.get(this, I18n.t(getApplicationContext(), "单位换算"), "cat", "0"), 0, CATS.length - 1);
+        final int savedFrom = clampInt(P2.get(this, I18n.t(getApplicationContext(), "单位换算"), "from", "0"), 0, 20);
+        final int savedTo = clampInt(P2.get(this, I18n.t(getApplicationContext(), "单位换算"), "to", "1"), 0, 20);
+        final String savedInput = P2.get(this, I18n.t(getApplicationContext(), "单位换算"), "input", "");
         ScrollView sv = new ScrollView(this);
         sv.setBackground(Tools.bgWithGlow(this));
         LinearLayout root = new LinearLayout(this);
@@ -63,17 +63,17 @@ public class UnitConvertActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(20));
         sv.addView(root);
 
-        root.addView(Tools.pageTitle(this, "单位换算"));
+        root.addView(Tools.pageTitle(this, I18n.t(getApplicationContext(), "单位换算")));
 
         Spinner catSp = new Spinner(this);
-        catSp.setAdapter(adapter(CATS));
+        catSp.setAdapter(adapter(enArr(CATS)));
         catSp.setBackgroundColor(Tools.cardColor(this));
         root.addView(catSp, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
 
-        root.addView(label("数值"));
+        root.addView(label(I18n.t(getApplicationContext(), "数值")));
         input = new EditText(this);
-        input.setHint("输入要换算的数值");
+        input.setHint(I18n.t(getApplicationContext(), "输入要换算的数值"));
         input.setSingleLine(true);
         input.setTextSize(18);
         input.setTextColor(Tools.textColor(this));
@@ -105,7 +105,7 @@ public class UnitConvertActivity extends BaseActivity {
         row.addView(to, new LinearLayout.LayoutParams(0, dp(46), 1f));
         root.addView(row);
 
-        root.addView(label("结果"));
+        root.addView(label(I18n.t(getApplicationContext(), "结果")));
         result = new TextView(this);
         result.setText("—");
         result.setTextSize(22);
@@ -118,12 +118,12 @@ public class UnitConvertActivity extends BaseActivity {
         result.setBackground(bg);
         root.addView(result);
         result.setOnLongClickListener(v -> {
-            P2.copy(this, "换算结果", result.getText().toString());
+            P2.copy(this, I18n.t(getApplicationContext(), "换算结果"), result.getText().toString());
             return true;
         });
 
         Button share = new Button(this);
-        share.setText("分享换算结果");
+        share.setText(I18n.t(getApplicationContext(), "分享换算结果"));
         share.setAllCaps(false);
         share.setTextColor(Tools.textColor(this));
         share.setBackground(Tools.pillButton(this, 48, false));
@@ -132,10 +132,10 @@ public class UnitConvertActivity extends BaseActivity {
         root.addView(share, shp);
         share.setOnClickListener(v -> {
             if ("—".contentEquals(result.getText())) {
-                P2.toast(this, "先输入数值");
+                P2.toast(this, I18n.t(getApplicationContext(), "先输入数值"));
                 return;
             }
-            P2.shareText(this, "单位换算", input.getText() + " "
+            P2.shareText(this, I18n.t(getApplicationContext(), "单位换算"), input.getText() + " "
                     + (from.getSelectedItem() == null ? "" : from.getSelectedItem())
                     + " = " + result.getText());
         });
@@ -184,8 +184,8 @@ public class UnitConvertActivity extends BaseActivity {
 
     private void bindUnits() {
         updating = true;
-        from.setAdapter(adapter(UNITS[cat]));
-        to.setAdapter(adapter(UNITS[cat]));
+        from.setAdapter(adapter(enArr(UNITS[cat])));
+        to.setAdapter(adapter(enArr(UNITS[cat])));
         if (UNITS[cat].length > 1) to.setSelection(1);
         updating = false;
         calc();
@@ -194,14 +194,14 @@ public class UnitConvertActivity extends BaseActivity {
     private void calc() {
         if (updating) return;
         String text = input.getText().toString().trim();
-        P2.put(this, "单位换算", "cat", String.valueOf(cat));
-        P2.put(this, "单位换算", "from", String.valueOf(Math.max(0, from.getSelectedItemPosition())));
-        P2.put(this, "单位换算", "to", String.valueOf(Math.max(0, to.getSelectedItemPosition())));
-        P2.put(this, "单位换算", "input", text);
+        P2.put(this, I18n.t(getApplicationContext(), "单位换算"), "cat", String.valueOf(cat));
+        P2.put(this, I18n.t(getApplicationContext(), "单位换算"), "from", String.valueOf(Math.max(0, from.getSelectedItemPosition())));
+        P2.put(this, I18n.t(getApplicationContext(), "单位换算"), "to", String.valueOf(Math.max(0, to.getSelectedItemPosition())));
+        P2.put(this, I18n.t(getApplicationContext(), "单位换算"), "input", text);
         if (TextUtils.isEmpty(text)) { result.setText("—"); return; }
         double v;
         try { v = Double.parseDouble(text); }
-        catch (Exception e) { result.setText("请输入数字"); return; }
+        catch (Exception e) { result.setText(I18n.t(getApplicationContext(), "请输入数字")); return; }
         int a = from.getSelectedItemPosition();
         int b = to.getSelectedItemPosition();
         if (a < 0 || b < 0) return;
@@ -209,7 +209,8 @@ public class UnitConvertActivity extends BaseActivity {
         if (cat == 2) out = convertTemp(v, a, b);
         else out = v * FACTORS[cat][a] / FACTORS[cat][b];
         String s = format(out);
-        result.setText(s + " " + UNITS[cat][b].split(" ")[0]);
+        String lbl = I18n.t(this, UNITS[cat][b]);
+        result.setText(s + " " + lbl.split(" ")[0]);
     }
 
     private double convertTemp(double v, int a, int b) {
@@ -227,6 +228,12 @@ public class UnitConvertActivity extends BaseActivity {
             return String.format(Locale.US, "%.4e", v);
         }
         return String.format(Locale.US, "%.6f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
+    }
+
+    private String[] enArr(String[] a) {
+        String[] o = new String[a.length];
+        for (int i = 0; i < a.length; i++) o[i] = I18n.t(this, a[i]);
+        return o;
     }
 
     private ArrayAdapter<String> adapter(String[] items) {

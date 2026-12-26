@@ -90,12 +90,12 @@ public class AppListActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(18));
         scroll.addView(root);
 
-        TextView title = Tools.pageTitle(this, "应用管理");
+        TextView title = Tools.pageTitle(this, I18n.t(getApplicationContext(), "应用管理"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
         TextView tip = new TextView(this);
-        tip.setText("点击应用可选择：提取安装包 / 查看信息 / 停用 / 卸载\nShizuku 强制操作：静默停用/卸载（配合无线调试激活，免 root）\n提取的 APK 自动保存到工具箱目录，可在「我的文件」查看分享");
+        tip.setText(I18n.t(getApplicationContext(), "点击应用可选择：提取安装包 / 查看信息 / 停用 / 卸载\nShizuku 强制操作：静默停用/卸载（配合无线调试激活，免 root）\n提取的 APK 自动保存到工具箱目录，可在「我的文件」查看分享"));
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setGravity(Gravity.CENTER);
@@ -103,7 +103,7 @@ public class AppListActivity extends BaseActivity {
         root.addView(spacer(10));
 
         searchInput = new EditText(this);
-        searchInput.setHint("搜索应用…");
+        searchInput.setHint(I18n.t(getApplicationContext(), "搜索应用…"));
         searchInput.setTextColor(Tools.textColor(this));
         searchInput.setSingleLine(true);
         searchInput.setTextSize(14);
@@ -132,7 +132,7 @@ public class AppListActivity extends BaseActivity {
         sortChip.setTextSize(12);
         sortChip.setTextColor(Tools.accentColor(this));
         sortChip.setPadding(0, dp(8), 0, dp(2));
-        final String[] sortNames = {"排序：名称", "排序：体积从大到小", "排序：最近安装"};
+        final String[] sortNames = {I18n.t(getApplicationContext(), "排序：名称"), I18n.t(getApplicationContext(), "排序：体积从大到小"), I18n.t(getApplicationContext(), "排序：最近安装")};
         sortChip.setText(sortNames[sortMode]);
         sortChip.setOnClickListener(v -> {
             sortMode = (sortMode + 1) % 3;
@@ -189,7 +189,7 @@ public class AppListActivity extends BaseActivity {
                 }
             });
         } catch (Exception e) {
-            Toast.makeText(this, "读取应用列表失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "读取应用列表失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
             return;
         }
         String kw = keyword == null ? "" : keyword.trim().toLowerCase(Locale.US);
@@ -205,7 +205,7 @@ public class AppListActivity extends BaseActivity {
         }
         if (shown == 0) {
             TextView empty = new TextView(this);
-            empty.setText("没有匹配的应用");
+            empty.setText(I18n.t(getApplicationContext(), "没有匹配的应用"));
             empty.setTextColor(Color.rgb(150, 156, 166));
             empty.setGravity(Gravity.CENTER);
             listBox.addView(empty);
@@ -278,7 +278,7 @@ public class AppListActivity extends BaseActivity {
     }
 
     private void showActions(final AppEntry e) {
-        String[] actions = {"查看信息", "提取安装包 (APK)", "停用（跳系统详情）", "卸载（系统确认）", "Shizuku 强制操作"};
+        String[] actions = {I18n.t(getApplicationContext(), "查看信息"), I18n.t(getApplicationContext(), "提取安装包 (APK)"), I18n.t(getApplicationContext(), "停用（跳系统详情）"), I18n.t(getApplicationContext(), "卸载（系统确认）"), I18n.t(getApplicationContext(), "Shizuku 强制操作")};
         AlertDialog.Builder b = new AlertDialog.Builder(this);
         b.setTitle(e.label);
         b.setItems(actions, new android.content.DialogInterface.OnClickListener() {
@@ -298,21 +298,21 @@ public class AppListActivity extends BaseActivity {
 
     /** Shizuku 高级操作：静默停用/启用/卸载（需 Shizuku，配合无线调试激活，免 root） */
     private void showShizukuMenu(final AppEntry e) {
-        String[] items = {"强制停用（静默，可恢复）",
-                "恢复启用",
-                "强制卸载（含数据）",
-                "静默卸载（保留数据）"};
+        String[] items = {I18n.t(getApplicationContext(), "强制停用（静默，可恢复）"),
+                I18n.t(getApplicationContext(), "恢复启用"),
+                I18n.t(getApplicationContext(), "强制卸载（含数据）"),
+                I18n.t(getApplicationContext(), "静默卸载（保留数据）")};
         AlertDialog.Builder b = new AlertDialog.Builder(this);
-        b.setTitle("Shizuku 强制操作 · " + e.label);
+        b.setTitle(I18n.t(getApplicationContext(), "Shizuku 强制操作 · ") + e.label);
         b.setItems(items, new android.content.DialogInterface.OnClickListener() {
             @Override
             public void onClick(android.content.DialogInterface d, int which) {
                 final Runnable act;
                 switch (which) {
-                    case 0: act = new Runnable() { public void run() { runPm(e, "disable", new Runnable() { public void run() { Toast.makeText(AppListActivity.this, "已强制停用 " + e.label, Toast.LENGTH_LONG).show(); } }); } }; break;
-                    case 1: act = new Runnable() { public void run() { runPm(e, "enable", new Runnable() { public void run() { Toast.makeText(AppListActivity.this, "已恢复启用 " + e.label, Toast.LENGTH_LONG).show(); } }); } }; break;
-                    case 2: act = new Runnable() { public void run() { runPm(e, "uninstall", new Runnable() { public void run() { Toast.makeText(AppListActivity.this, "已强制卸载 " + e.label, Toast.LENGTH_LONG).show(); } }); } }; break;
-                    default: act = new Runnable() { public void run() { runPm(e, "uninstallUser", new Runnable() { public void run() { Toast.makeText(AppListActivity.this, "已静默卸载（保留数据）" + e.label, Toast.LENGTH_LONG).show(); } }); } }; break;
+                    case 0: act = new Runnable() { public void run() { runPm(e, "disable", new Runnable() { public void run() { Toast.makeText(AppListActivity.this, I18n.t(getApplicationContext(), "已强制停用 ") + e.label, Toast.LENGTH_LONG).show(); } }); } }; break;
+                    case 1: act = new Runnable() { public void run() { runPm(e, "enable", new Runnable() { public void run() { Toast.makeText(AppListActivity.this, I18n.t(getApplicationContext(), "已恢复启用 ") + e.label, Toast.LENGTH_LONG).show(); } }); } }; break;
+                    case 2: act = new Runnable() { public void run() { runPm(e, "uninstall", new Runnable() { public void run() { Toast.makeText(AppListActivity.this, I18n.t(getApplicationContext(), "已强制卸载 ") + e.label, Toast.LENGTH_LONG).show(); } }); } }; break;
+                    default: act = new Runnable() { public void run() { runPm(e, "uninstallUser", new Runnable() { public void run() { Toast.makeText(AppListActivity.this, I18n.t(getApplicationContext(), "已静默卸载（保留数据）") + e.label, Toast.LENGTH_LONG).show(); } }); } }; break;
                 }
                 ensureShizuku(act);
             }
@@ -337,7 +337,7 @@ public class AppListActivity extends BaseActivity {
                     stopShizukuRetry();
                     if (!ShizukuManager.isAuthorized()) {
                         pendingAction = action;
-                        Toast.makeText(AppListActivity.this, "已连接 Shizuku，请在授权弹窗中点击「允许」", Toast.LENGTH_LONG).show();
+                        Toast.makeText(AppListActivity.this, I18n.t(getApplicationContext(), "已连接 Shizuku，请在授权弹窗中点击「允许」"), Toast.LENGTH_LONG).show();
                         ShizukuManager.requestPermission(AppListActivity.this);
                     } else {
                         action.run();
@@ -367,30 +367,30 @@ public class AppListActivity extends BaseActivity {
     private void ensureShizuku(final Runnable action) {
         if (!PrivChannel.installed(this)) {
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle("需要特权通道");
-            b.setMessage("强制停用/卸载需要特权通道：官方 Shizuku 或 IK 内置核心，任一即可，功能完全通用。\n\n两条路都免 root，用「无线调试」激活一次即可。");
-            b.setPositiveButton("选择通道", new android.content.DialogInterface.OnClickListener() {
+            b.setTitle(I18n.t(getApplicationContext(), "需要特权通道"));
+            b.setMessage(I18n.t(getApplicationContext(), "强制停用/卸载需要特权通道：官方 Shizuku 或 IK 内置核心，任一即可，功能完全通用。\n\n两条路都免 root，用「无线调试」激活一次即可。"));
+            b.setPositiveButton(I18n.t(getApplicationContext(), "选择通道"), new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface d, int w) {
                     PrivChannel.openPicker(AppListActivity.this);
                 }
             });
-            b.setNegativeButton("取消", null);
+            b.setNegativeButton(I18n.t(getApplicationContext(), "取消"), null);
             b.show();
             return;
         }
         if (!ShizukuManager.isConnected()) {
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle("特权通道未运行");
-            b.setMessage("通道已安装但未启动（官方 Shizuku 或内置核心都算）。\n\n打开对应 App：\n· 有 root：直接「通过 root 启动」\n· 无 root（Android 11+）：「通过无线调试启动」，按提示输入配对码\n\n本页会自动检测连接，连上后自动弹出授权框，无需回来再点。");
-            b.setPositiveButton("选择通道", new android.content.DialogInterface.OnClickListener() {
+            b.setTitle(I18n.t(getApplicationContext(), "特权通道未运行"));
+            b.setMessage(I18n.t(getApplicationContext(), "通道已安装但未启动（官方 Shizuku 或内置核心都算）。\n\n打开对应 App：\n· 有 root：直接「通过 root 启动」\n· 无 root（Android 11+）：「通过无线调试启动」，按提示输入配对码\n\n本页会自动检测连接，连上后自动弹出授权框，无需回来再点。"));
+            b.setPositiveButton(I18n.t(getApplicationContext(), "选择通道"), new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface d, int w) {
                     PrivChannel.openPicker(AppListActivity.this);
                     startShizukuRetry(action);
                 }
             });
-            b.setNegativeButton("取消", new android.content.DialogInterface.OnClickListener() {
+            b.setNegativeButton(I18n.t(getApplicationContext(), "取消"), new android.content.DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(android.content.DialogInterface d, int w) {
                     // 即使取消也后台继续检测，方便用户去 Shizuku 重启后自动衔接
@@ -402,7 +402,7 @@ public class AppListActivity extends BaseActivity {
         }
         if (!ShizukuManager.isAuthorized()) {
             pendingAction = action;
-            Toast.makeText(this, "请在特权授权弹窗中点击「允许」，授权后会自动执行", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "请在特权授权弹窗中点击「允许」，授权后会自动执行"), Toast.LENGTH_LONG).show();
             ShizukuManager.requestPermission(this);
             return;
         }
@@ -412,7 +412,7 @@ public class AppListActivity extends BaseActivity {
     /** 在子线程执行 pm 操作，结果回主线程提示 */
     private void runPm(final AppEntry e, final String op, final Runnable success) {
         if (e == null || e.pkg == null) return;
-        Toast.makeText(this, "正在执行…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, I18n.t(getApplicationContext(), "正在执行…"), Toast.LENGTH_SHORT).show();
         final String[] result = {null};
         new Thread(new Runnable() {
             @Override
@@ -428,12 +428,12 @@ public class AppListActivity extends BaseActivity {
                     public void run() {
                         String r = result[0];
                         if (r != null && r.startsWith("失败") || r != null && r.contains("异常") || r != null && r.contains("拒绝")) {
-                            Toast.makeText(AppListActivity.this, "失败：" + r, Toast.LENGTH_LONG).show();
+                            Toast.makeText(AppListActivity.this, I18n.t(getApplicationContext(), "失败：") + r, Toast.LENGTH_LONG).show();
                         } else if (r != null) {
                             if (success != null) success.run();
-                            else Toast.makeText(AppListActivity.this, "成功：" + r, Toast.LENGTH_LONG).show();
+                            else Toast.makeText(AppListActivity.this, I18n.t(getApplicationContext(), "成功：") + r, Toast.LENGTH_LONG).show();
                         } else {
-                            Toast.makeText(AppListActivity.this, "Shizuku 未连接，请先激活", Toast.LENGTH_LONG).show();
+                            Toast.makeText(AppListActivity.this, I18n.t(getApplicationContext(), "Shizuku 未连接，请先激活"), Toast.LENGTH_LONG).show();
                         }
                     }
                 });
@@ -448,26 +448,26 @@ public class AppListActivity extends BaseActivity {
             long size = new File(e.info.sourceDir).length();
             int permCount = pi.requestedPermissions == null ? 0 : pi.requestedPermissions.length;
             SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
-            String isSys = (e.info.flags & ApplicationInfo.FLAG_SYSTEM) != 0 ? "是（系统应用）" : "否";
+            String isSys = (e.info.flags & ApplicationInfo.FLAG_SYSTEM) != 0 ? I18n.t(getApplicationContext(), "是（系统应用）") : I18n.t(getApplicationContext(), "否");
             StringBuilder sb = new StringBuilder();
-            sb.append("名称：").append(e.label).append("\n");
-            sb.append("包名：").append(e.pkg).append("\n");
-            sb.append("版本名：").append(e.version).append("\n");
-            sb.append("版本号：").append(pi.versionCode).append("\n");
-            sb.append("目标 SDK：").append(pi.applicationInfo.targetSdkVersion).append("\n");
-            sb.append("系统应用：").append(isSys).append("\n");
-            sb.append("占用大小：").append(fmtSize(size)).append("\n");
-            sb.append("安装时间：").append(fmt.format(new Date(pi.firstInstallTime))).append("\n");
-            sb.append("更新时间：").append(fmt.format(new Date(pi.lastUpdateTime))).append("\n");
-            sb.append("申请权限：").append(permCount).append(" 项\n");
-            sb.append("APK 路径：").append(e.info.sourceDir);
+            sb.append(I18n.t(getApplicationContext(), "名称：")).append(e.label).append("\n");
+            sb.append(I18n.t(getApplicationContext(), "包名：")).append(e.pkg).append("\n");
+            sb.append(I18n.t(getApplicationContext(), "版本名：")).append(e.version).append("\n");
+            sb.append(I18n.t(getApplicationContext(), "版本号：")).append(pi.versionCode).append("\n");
+            sb.append(I18n.t(getApplicationContext(), "目标 SDK：")).append(pi.applicationInfo.targetSdkVersion).append("\n");
+            sb.append(I18n.t(getApplicationContext(), "系统应用：")).append(isSys).append("\n");
+            sb.append(I18n.t(getApplicationContext(), "占用大小：")).append(fmtSize(size)).append("\n");
+            sb.append(I18n.t(getApplicationContext(), "安装时间：")).append(fmt.format(new Date(pi.firstInstallTime))).append("\n");
+            sb.append(I18n.t(getApplicationContext(), "更新时间：")).append(fmt.format(new Date(pi.lastUpdateTime))).append("\n");
+            sb.append(I18n.t(getApplicationContext(), "申请权限：")).append(permCount).append(I18n.t(getApplicationContext(), " 项\n"));
+            sb.append(I18n.t(getApplicationContext(), "APK 路径：")).append(e.info.sourceDir);
             AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle("应用信息");
+            b.setTitle(I18n.t(getApplicationContext(), "应用信息"));
             b.setMessage(sb.toString());
-            b.setPositiveButton("知道了", null);
+            b.setPositiveButton(I18n.t(getApplicationContext(), "知道了"), null);
             b.show();
         } catch (Exception ex) {
-            Toast.makeText(this, "读取信息失败：" + ex.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "读取信息失败：") + ex.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -480,7 +480,7 @@ public class AppListActivity extends BaseActivity {
      * 3) 直接写目标文件，中途失败留半截"成品"——现在先写 .part，校验字节数再改名。
      */
     private void extractApk(final AppEntry e) {
-        final Toast wait = Toast.makeText(this, "正在提取安装包…", Toast.LENGTH_LONG);
+        final Toast wait = Toast.makeText(this, I18n.t(getApplicationContext(), "正在提取安装包…"), Toast.LENGTH_LONG);
         wait.show();
         new Thread(new Runnable() {
             @Override
@@ -490,7 +490,7 @@ public class AppListActivity extends BaseActivity {
                     final String[] splits = e.info.splitSourceDirs;
                     final boolean multi = splits != null && splits.length > 0;
                     File dir = new File(FileStore.outDir(AppListActivity.this), "提取APK");
-                    if (!dir.exists() && !dir.mkdirs()) throw new Exception("无法创建目录 " + dir.getAbsolutePath());
+                    if (!dir.exists() && !dir.mkdirs()) throw new Exception(I18n.t(getApplicationContext(), "无法创建目录 ") + dir.getAbsolutePath());
                     String safe = e.label == null ? e.pkg : e.label.replaceAll("[\\\\/:*?\"<>|\\s]", "_");
                     if (safe.length() > 40) safe = safe.substring(0, 40);
                     String ver = e.version == null ? "" : e.version.replaceAll("[\\\\/:*?\"<>|\\s]", "_");
@@ -513,15 +513,15 @@ public class AppListActivity extends BaseActivity {
                         } finally {
                             try { zos.close(); } catch (Throwable ignored) {}
                         }
-                        if (tmp.length() <= 0) throw new Exception("打包结果为空");
+                        if (tmp.length() <= 0) throw new Exception(I18n.t(getApplicationContext(), "打包结果为空"));
                         if (dst.exists()) dst.delete();
-                        if (!tmp.renameTo(dst)) throw new Exception("无法落盘 " + dst.getName());
-                        msg.append("类型：拆分包（App Bundle）\n分片：").append(splits.length + 1).append(" 个\n");
+                        if (!tmp.renameTo(dst)) throw new Exception(I18n.t(getApplicationContext(), "无法落盘 ") + dst.getName());
+                        msg.append(I18n.t(getApplicationContext(), "类型：拆分包（App Bundle）\n分片：")).append(splits.length + 1).append(I18n.t(getApplicationContext(), " 个\n"));
                     } else {
                         dst = new File(dir, baseName + ".apk");
                         File src = new File(e.info.sourceDir);
                         long total = src.length();
-                        if (total <= 0) throw new Exception("源文件为空：" + src.getAbsolutePath());
+                        if (total <= 0) throw new Exception(I18n.t(getApplicationContext(), "源文件为空：") + src.getAbsolutePath());
                         File tmp = new File(dir, dst.getName() + ".part");
                         FileInputStream is = new FileInputStream(src);
                         OutputStream os = new FileOutputStream(tmp);
@@ -539,7 +539,7 @@ public class AppListActivity extends BaseActivity {
                                     final int fp = pct;
                                     runOnUiThread(new Runnable() {
                                         @Override public void run() {
-                                            wait.setText("正在提取安装包… " + fp + "%");
+                                            wait.setText(I18n.t(getApplicationContext(), "正在提取安装包… ") + fp + "%");
                                             wait.show();
                                         }
                                     });
@@ -553,10 +553,10 @@ public class AppListActivity extends BaseActivity {
                             try { os.close(); } catch (Throwable ignored) {}
                             try { is.close(); } catch (Throwable ignored) {}
                         }
-                        if (done != total) throw new Exception("写入不完整 " + done + "/" + total + " 字节");
+                        if (done != total) throw new Exception(I18n.t(getApplicationContext(), "写入不完整 ") + done + "/" + total + I18n.t(getApplicationContext(), " 字节"));
                         if (dst.exists()) dst.delete();
-                        if (!tmp.renameTo(dst)) throw new Exception("无法落盘 " + dst.getName());
-                        msg.append("类型：单包 APK\n");
+                        if (!tmp.renameTo(dst)) throw new Exception(I18n.t(getApplicationContext(), "无法落盘 ") + dst.getName());
+                        msg.append(I18n.t(getApplicationContext(), "类型：单包 APK\n"));
                     }
                     if (multi) {
                         // 安装要用原始的 base + split 文件流，不能拿 zip 去 install-multiple
@@ -572,14 +572,14 @@ public class AppListActivity extends BaseActivity {
                         public void run() {
                             wait.cancel();
                             new AlertDialog.Builder(AppListActivity.this)
-                                    .setTitle("提取成功")
-                                    .setMessage(msg + "文件：" + dst.getName()
-                                            + "\n大小：" + fmtSize(size)
+                                    .setTitle(I18n.t(getApplicationContext(), "提取成功"))
+                                    .setMessage(msg + I18n.t(getApplicationContext(), "文件：") + dst.getName()
+                                            + I18n.t(getApplicationContext(), "\n大小：") + fmtSize(size)
                                             + "\nMD5：" + md5
-                                            + "\n目录：" + dst.getParent())
-                                    .setPositiveButton("安装", (d, w) -> installExtracted(e, parts, multi))
-                                    .setNeutralButton("分享", (d, w) -> shareApk(dst))
-                                    .setNegativeButton("关闭", null)
+                                            + I18n.t(getApplicationContext(), "\n目录：") + dst.getParent())
+                                    .setPositiveButton(I18n.t(getApplicationContext(), "安装"), (d, w) -> installExtracted(e, parts, multi))
+                                    .setNeutralButton(I18n.t(getApplicationContext(), "分享"), (d, w) -> shareApk(dst))
+                                    .setNegativeButton(I18n.t(getApplicationContext(), "关闭"), null)
                                     .show();
                         }
                     });
@@ -588,7 +588,7 @@ public class AppListActivity extends BaseActivity {
                         @Override
                         public void run() {
                             wait.cancel();
-                            Toast.makeText(AppListActivity.this, "提取失败：" + ex.getMessage(), Toast.LENGTH_LONG).show();
+                            Toast.makeText(AppListActivity.this, I18n.t(getApplicationContext(), "提取失败：") + ex.getMessage(), Toast.LENGTH_LONG).show();
                         }
                     });
                 }
@@ -598,7 +598,7 @@ public class AppListActivity extends BaseActivity {
 
     /** 提取完直接装：有 Shizuku 走特权通道（拆分包用 install-multiple），没有再回落系统安装器。 */
     private void installExtracted(final AppEntry e, final java.util.List<File> parts, final boolean multi) {
-        final Toast t = Toast.makeText(this, "正在安装 " + e.label + " …", Toast.LENGTH_SHORT);
+        final Toast t = Toast.makeText(this, I18n.t(getApplicationContext(), "正在安装 ") + e.label + " …", Toast.LENGTH_SHORT);
         t.show();
         new Thread(new Runnable() {
             @Override
@@ -618,21 +618,21 @@ public class AppListActivity extends BaseActivity {
                                     it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                                     startActivity(it);
                                 } catch (Throwable e2) {
-                                    Toast.makeText(AppListActivity.this, "系统安装器打不开：" + e2.getMessage(),
+                                    Toast.makeText(AppListActivity.this, I18n.t(getApplicationContext(), "系统安装器打不开：") + e2.getMessage(),
                                             Toast.LENGTH_LONG).show();
                                 }
                             }
                         });
                         return;
                     }
-                    r = "没有可用的 Shizuku 特权通道。拆分包必须成套安装：把 zip 里的 base.apk 和 split_*.apk 一起交给 MT 管理器，或到「应用备份」用这个应用重新备份后安装。";
+                    r = I18n.t(getApplicationContext(), "没有可用的 Shizuku 特权通道。拆分包必须成套安装：把 zip 里的 base.apk 和 split_*.apk 一起交给 MT 管理器，或到「应用备份」用这个应用重新备份后安装。");
                 }
                 final String res = r;
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         t.cancel();
                         Toast.makeText(AppListActivity.this,
-                                res.startsWith("成功") ? "安装完成：" + e.label : "安装结果：" + res,
+                                res.startsWith("成功") ? I18n.t(getApplicationContext(), "安装完成：") + e.label : I18n.t(getApplicationContext(), "安装结果：") + res,
                                 Toast.LENGTH_LONG).show();
                     }
                 });
@@ -674,7 +674,7 @@ public class AppListActivity extends BaseActivity {
 
     /** 本地分享 APK：不再依赖 catbox / 0x0 / tmpfiles 等易失效的第三方上传站。 */
     private void shareApk(final File apkFile) {
-        final Toast t = Toast.makeText(this, "正在准备分享…", Toast.LENGTH_SHORT);
+        final Toast t = Toast.makeText(this, I18n.t(getApplicationContext(), "正在准备分享…"), Toast.LENGTH_SHORT);
         t.show();
         // 5.5.146：uriFor 在私有目录要整份拷缓存，40MB 的包不能放主线程做，否则分享面板迟迟不出
         new Thread(new Runnable() {
@@ -686,7 +686,7 @@ public class AppListActivity extends BaseActivity {
                     public void run() {
                         t.cancel();
                         if (uri == null) {
-                            Toast.makeText(AppListActivity.this, "分享失败：无法生成文件地址", Toast.LENGTH_LONG).show();
+                            Toast.makeText(AppListActivity.this, I18n.t(getApplicationContext(), "分享失败：无法生成文件地址"), Toast.LENGTH_LONG).show();
                             return;
                         }
                         try {
@@ -695,9 +695,9 @@ public class AppListActivity extends BaseActivity {
                             it.putExtra(Intent.EXTRA_STREAM, uri);
                             it.putExtra(Intent.EXTRA_SUBJECT, apkFile.getName());
                             it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            startActivity(Intent.createChooser(it, "分享 APK"));
+                            startActivity(Intent.createChooser(it, I18n.t(getApplicationContext(), "分享 APK")));
                         } catch (Throwable e) {
-                            Toast.makeText(AppListActivity.this, "分享失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                            Toast.makeText(AppListActivity.this, I18n.t(getApplicationContext(), "分享失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
                         }
                     }
                 });
@@ -712,7 +712,7 @@ public class AppListActivity extends BaseActivity {
                     Uri.parse("package:" + e.pkg));
             startActivity(it);
         } catch (Exception ex) {
-            Toast.makeText(this, "无法打开应用详情：" + ex.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "无法打开应用详情：") + ex.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -723,7 +723,7 @@ public class AppListActivity extends BaseActivity {
                     Uri.parse("package:" + e.pkg));
             startActivity(it);
         } catch (Exception ex) {
-            Toast.makeText(this, "无法发起卸载：" + ex.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), "无法发起卸载：") + ex.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 

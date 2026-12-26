@@ -77,7 +77,7 @@ public class AiChatActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         buildUi();
-        appendBubble("你好！我是内置小AI。默认离线模式，配置 AI 接口后即可联网全能问答（点右上角【AI设置】）。", true);
+        appendBubble(I18n.t(getApplicationContext(), "你好！我是内置小AI。默认离线模式，配置 AI 接口后即可联网全能问答（点右上角【AI设置】）。"), true);
     }
 
     private void buildUi() {
@@ -92,14 +92,14 @@ public class AiChatActivity extends BaseActivity {
         top.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView title = new TextView(this);
-        title.setText("内置小AI");
+        title.setText(I18n.t(getApplicationContext(), "内置小AI"));
         title.setTextSize(20);
         title.setTextColor(Tools.textColor(this));
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         top.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         Button settings = new Button(this);
-        settings.setText("AI 设置");
+        settings.setText(I18n.t(getApplicationContext(), "AI 设置"));
         settings.setTextSize(13);
         settings.setTextColor(Tools.accentColor(this));
         settings.setBackgroundColor(0x00000000);
@@ -131,7 +131,7 @@ public class AiChatActivity extends BaseActivity {
         LinearLayout inputRow = new LinearLayout(this);
         inputRow.setOrientation(LinearLayout.HORIZONTAL);
         inputBox = new EditText(this);
-        inputBox.setHint("说点什么…");
+        inputBox.setHint(I18n.t(getApplicationContext(), "说点什么…"));
         inputBox.setTextSize(15);
         inputBox.setTextColor(Tools.textColor(this));
         inputBox.setSingleLine(true);
@@ -144,7 +144,7 @@ public class AiChatActivity extends BaseActivity {
         inputRow.addView(inputBox, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         Button send = new Button(this);
-        send.setText("发送");
+        send.setText(I18n.t(getApplicationContext(), "发送"));
         send.setTextColor(Tools.accentColor(this));
         send.setBackgroundColor(0x00000000);
         send.setOnClickListener(new View.OnClickListener() {
@@ -164,10 +164,10 @@ public class AiChatActivity extends BaseActivity {
         SharedPreferences sp = getSharedPreferences(PREF, MODE_PRIVATE);
         String key = SecureStore.get(this, PREF, KEY_KEY);
         if (key != null && !key.isEmpty()) {
-            modeView.setText("● 联网模式已开启（全能问答）");
+            modeView.setText(I18n.t(getApplicationContext(), "● 联网模式已开启（全能问答）"));
             modeView.setTextColor(Tools.isDark(this) ? 0xFF22C55E : 0xFF16A34A);
         } else {
-            modeView.setText("● 离线模式（知识有限）· 点右上角【AI设置】填 Key 开启全能");
+            modeView.setText(I18n.t(getApplicationContext(), "● 离线模式（知识有限）· 点右上角【AI设置】填 Key 开启全能"));
             modeView.setTextColor(Tools.isDark(this) ? 0xFFFBBF24 : 0xFFD97706);
         }
     }
@@ -181,14 +181,14 @@ public class AiChatActivity extends BaseActivity {
         final String savedModel = sp.getString(KEY_MODEL, "");
 
         AlertDialog.Builder b = new AlertDialog.Builder(this);
-        b.setTitle("联网 AI 设置（OpenAI 兼容接口）");
+        b.setTitle(I18n.t(getApplicationContext(), "联网 AI 设置（OpenAI 兼容接口）"));
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(12), dp(20), dp(4));
 
         TextView hint = new TextView(this);
-        hint.setText("点预设自动填地址/模型，再粘贴你的 Key。Key 只保存在本机。");
+        hint.setText(I18n.t(getApplicationContext(), "点预设自动填地址/模型，再粘贴你的 Key。Key 只保存在本机。"));
         hint.setTextSize(12);
         hint.setTextColor(Tools.subTextColor(this));
         box.addView(hint);
@@ -197,7 +197,7 @@ public class AiChatActivity extends BaseActivity {
         presetRow.setOrientation(LinearLayout.HORIZONTAL);
         for (final String[] preset : PRESETS) {
             Button p = new Button(this);
-            p.setText(preset[0]);
+            p.setText(I18n.t(getApplicationContext(), preset[0]));
             p.setTextSize(11);
             p.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -212,25 +212,25 @@ public class AiChatActivity extends BaseActivity {
         box.addView(spacerH(10));
 
         urlBox = new EditText(this);
-        urlBox.setHint("接口地址（含 /chat/completions）");
+        urlBox.setHint(I18n.t(getApplicationContext(), "接口地址（含 /chat/completions）"));
         urlBox.setText(savedUrl);
         urlBox.setTextSize(13);
         box.addView(urlBox);
 
         keyBox = new EditText(this);
-        keyBox.setHint("API Key（必填才可联网）");
+        keyBox.setHint(I18n.t(getApplicationContext(), "API Key（必填才可联网）"));
         keyBox.setText(savedKey);
         keyBox.setTextSize(13);
         box.addView(keyBox);
 
         modelBox = new EditText(this);
-        modelBox.setHint("模型名（如 deepseek-chat）");
+        modelBox.setHint(I18n.t(getApplicationContext(), "模型名（如 deepseek-chat）"));
         modelBox.setText(savedModel);
         modelBox.setTextSize(13);
         box.addView(modelBox);
 
         b.setView(box);
-        b.setPositiveButton("保存", new android.content.DialogInterface.OnClickListener() {
+        b.setPositiveButton(I18n.t(getApplicationContext(), "保存"), new android.content.DialogInterface.OnClickListener() {
             @Override
             public void onClick(android.content.DialogInterface d, int which) {
                 SharedPreferences.Editor e = getSharedPreferences(PREF, MODE_PRIVATE).edit();
@@ -240,19 +240,19 @@ public class AiChatActivity extends BaseActivity {
                 e.apply();
                 refreshMode();
                 Toast.makeText(AiChatActivity.this,
-                        keyBox.getText().toString().trim().isEmpty() ? "已保存（离线模式）" : "已保存（联网模式开启）",
+                        keyBox.getText().toString().trim().isEmpty() ? I18n.t(getApplicationContext(), "已保存（离线模式）") : I18n.t(getApplicationContext(), "已保存（联网模式开启）"),
                         Toast.LENGTH_SHORT).show();
             }
         });
-        b.setNegativeButton("清空Key", new android.content.DialogInterface.OnClickListener() {
+        b.setNegativeButton(I18n.t(getApplicationContext(), "清空Key"), new android.content.DialogInterface.OnClickListener() {
             @Override
             public void onClick(android.content.DialogInterface d, int which) {
                 getSharedPreferences(PREF, MODE_PRIVATE).edit().clear().apply();
                 refreshMode();
-                Toast.makeText(AiChatActivity.this, "已清空，回到离线模式", Toast.LENGTH_SHORT).show();
+                Toast.makeText(AiChatActivity.this, I18n.t(getApplicationContext(), "已清空，回到离线模式"), Toast.LENGTH_SHORT).show();
             }
         });
-        b.setNeutralButton("取消", null);
+        b.setNeutralButton(I18n.t(getApplicationContext(), "取消"), null);
         b.show();
     }
 
@@ -290,16 +290,16 @@ public class AiChatActivity extends BaseActivity {
         for (String[] item : KB) {
             String[] keys = item[0].split("\\|");
             for (String k : keys) {
-                if (lower.contains(k)) return item[1];
+                if (lower.contains(k)) return I18n.t(getApplicationContext(), item[1]);
             }
         }
-        return FALLBACK[random.nextInt(FALLBACK.length)];
+        return I18n.t(getApplicationContext(), FALLBACK[random.nextInt(FALLBACK.length)]);
     }
 
     // ================= 联网调用（OpenAI 兼容 /chat/completions）=================
 
     private void appendThinking() {
-        appendBubble("（正在联网思考…）", true);
+        appendBubble(I18n.t(getApplicationContext(), "（正在联网思考…）"), true);
         thinkingIndex = msgList.getChildCount() - 1;
     }
 
@@ -366,7 +366,7 @@ public class AiChatActivity extends BaseActivity {
                                 }
                             }
                             reply = acc.length() > 0 ? acc.toString() : null;
-                            if (reply == null) err = "流式返回为空（请检查模型名是否正确）";
+                            if (reply == null) err = I18n.t(getApplicationContext(), "流式返回为空（请检查模型名是否正确）");
                         } else {
                             JSONObject obj = new JSONObject(bodyText);
                             JSONArray choices = obj.optJSONArray("choices");
@@ -381,7 +381,7 @@ public class AiChatActivity extends BaseActivity {
                                 }
                             }
                             if (reply == null || reply.isEmpty()) {
-                                err = "接口返回为空（请检查模型名是否正确）";
+                                err = I18n.t(getApplicationContext(), "接口返回为空（请检查模型名是否正确）");
                             }
                         }
                     } else {
@@ -390,7 +390,7 @@ public class AiChatActivity extends BaseActivity {
                         err = "HTTP " + code + "：" + detail;
                     }
                 } catch (final Exception e) {
-                    err = "请求失败：" + e.getMessage();
+                    err = I18n.t(getApplicationContext(), "请求失败：") + e.getMessage();
                 }
 
                 final String finalReply = reply;
@@ -405,7 +405,7 @@ public class AiChatActivity extends BaseActivity {
                         if (finalReply != null) {
                             appendBubble(finalReply, true);
                         } else {
-                            appendBubble("联网失败：" + finalErr + "\n\n可检查：① Key 是否正确 ② 接口地址/模型名 ③ 网络连接。", true);
+                            appendBubble(I18n.t(getApplicationContext(), "联网失败：") + finalErr + I18n.t(getApplicationContext(), "\n\n可检查：① Key 是否正确 ② 接口地址/模型名 ③ 网络连接。"), true);
                         }
                     }
                 });
@@ -442,7 +442,7 @@ public class AiChatActivity extends BaseActivity {
         row.setPadding(0, dp(4), 0, dp(4));
 
         TextView label = new TextView(this);
-        label.setText(fromAi ? "小AI" : "我");
+        label.setText(fromAi ? I18n.t(getApplicationContext(), "小AI") : I18n.t(getApplicationContext(), "我"));
         label.setTextSize(11);
         label.setTextColor(Tools.subTextColor(this));
         row.addView(label);

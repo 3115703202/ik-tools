@@ -58,10 +58,10 @@ public class AlmanacActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(28));
         sv.addView(root);
 
-        root.addView(Tools.pageTitle(this, "黄历"));
+        root.addView(Tools.pageTitle(this, I18n.t(getApplicationContext(), "黄历")));
 
         TextView sub = new TextView(this);
-        sub.setText("农历干支 · 宜忌冲煞 · 吉时方位 · 离线可用");
+        sub.setText(I18n.t(getApplicationContext(), "农历干支 · 宜忌冲煞 · 吉时方位 · 离线可用"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setPadding(0, dp(4), 0, dp(12));
@@ -93,15 +93,15 @@ public class AlmanacActivity extends BaseActivity {
         LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(-1, -2);
         qlp.bottomMargin = dp(8);
         root.addView(quick, qlp);
-        quick.addView(smallBtn("今天", () -> {
+        quick.addView(smallBtn(I18n.t(getApplicationContext(), "今天"), () -> {
             cur = Calendar.getInstance();
             render();
         }), weight());
-        quick.addView(smallBtn("分享", () -> share()), weight());
-        quick.addView(smallBtn("复制宜忌", () -> copyYiJi()), weight());
+        quick.addView(smallBtn(I18n.t(getApplicationContext(), "分享"), () -> share()), weight());
+        quick.addView(smallBtn(I18n.t(getApplicationContext(), "复制宜忌"), () -> copyYiJi()), weight());
 
         loadHint = new TextView(this);
-        loadHint.setText("正在读取黄历数据…");
+        loadHint.setText(I18n.t(getApplicationContext(), "正在读取黄历数据…"));
         loadHint.setTextSize(12);
         loadHint.setTextColor(Tools.subTextColor(this));
         loadHint.setGravity(Gravity.CENTER);
@@ -157,7 +157,7 @@ public class AlmanacActivity extends BaseActivity {
     /** 按年懒加载：assets/almanac/YYYY.bin.gz，最多保留 4 年，翻年不卡 */
     private void ensureYear(final int year) {
         if (year < MIN_YEAR || year > MAX_YEAR) {
-            loadHint.setText("收录范围 " + MIN_YEAR + "–" + MAX_YEAR + " 年");
+            loadHint.setText(I18n.t(getApplicationContext(), "收录范围 ") + MIN_YEAR + "–" + MAX_YEAR + I18n.t(getApplicationContext(), " 年"));
             loadHint.setVisibility(android.view.View.VISIBLE);
             return;
         }
@@ -192,7 +192,7 @@ public class AlmanacActivity extends BaseActivity {
                 if (destroyed) return;
                 synchronized (loadingYears) { loadingYears.remove(year); }
                 if (e != null) {
-                    loadHint.setText("黄历数据读取失败：" + e);
+                    loadHint.setText(I18n.t(getApplicationContext(), "黄历数据读取失败：") + e);
                     loadHint.setVisibility(android.view.View.VISIBLE);
                     return;
                 }
@@ -238,28 +238,28 @@ public class AlmanacActivity extends BaseActivity {
         String[] d = data.get(k);
         int year = cur.get(Calendar.YEAR);
         if (d == null && year >= MIN_YEAR && year <= MAX_YEAR) {
-            lunarTitle.setText("正在读取 " + year + " 年黄历…");
+            lunarTitle.setText(I18n.t(getApplicationContext(), "正在读取 ") + year + I18n.t(getApplicationContext(), " 年黄历…"));
             content.removeAllViews();
-            loadHint.setText("正在读取 " + year + " 年黄历…");
+            loadHint.setText(I18n.t(getApplicationContext(), "正在读取 ") + year + I18n.t(getApplicationContext(), " 年黄历…"));
             loadHint.setVisibility(android.view.View.VISIBLE);
             content.setVisibility(android.view.View.VISIBLE);
             ensureYear(year);
             return;
         }
-        String week = WEEK[cur.get(Calendar.DAY_OF_WEEK) - 1];
-        dateTitle.setText(String.format(Locale.US, "%04d-%02d-%02d 周%s",
+        String week = I18n.t(this, WEEK[cur.get(Calendar.DAY_OF_WEEK) - 1]);
+        dateTitle.setText(String.format(Locale.US, I18n.t(getApplicationContext(), "%04d-%02d-%02d 周%s"),
                 cur.get(Calendar.YEAR), cur.get(Calendar.MONTH) + 1, cur.get(Calendar.DAY_OF_MONTH), week));
         content.removeAllViews();
         if (d == null) {
-            lunarTitle.setText("该日期不在收录范围（1900–2100）");
+            lunarTitle.setText(I18n.t(getApplicationContext(), "该日期不在收录范围（1900–2100）"));
             return;
         }
         // 0农历 1干支 2建除 3值神 4冲 5煞 6宜 7忌 8方位 9彭祖 10纳音 11吉时 12星宿 13节气 14星座
-        lunarTitle.setText("农历" + d[0] + " · " + d[1] + " · " + d[14] + "座");
+        lunarTitle.setText(I18n.t(getApplicationContext(), "农历") + d[0] + " · " + d[1] + " · " + d[14] + I18n.t(getApplicationContext(), "座"));
 
         LinearLayout head = card();
         TextView off = new TextView(this);
-        off.setText(d[2] + "日 · 值神" + d[3]);
+        off.setText(d[2] + I18n.t(getApplicationContext(), "日 · 值神") + d[3]);
         off.setTextSize(15);
         off.setTypeface(Typeface.DEFAULT_BOLD);
         off.setTextColor(Tools.textColor(this));
@@ -267,18 +267,18 @@ public class AlmanacActivity extends BaseActivity {
 
         TextView meta = new TextView(this);
         meta.setText(d[4] + " " + d[5] + " · " + d[10] + " · " + d[12]
-                + (d[13].isEmpty() || d[13].equals("无") ? "" : " · " + d[13]));
+                + (d[13].isEmpty() || d[13].equals(I18n.t(getApplicationContext(), "无")) ? "" : " · " + d[13]));
         meta.setTextSize(12);
         meta.setTextColor(Tools.subTextColor(this));
         meta.setPadding(0, dp(4), 0, dp(10));
         head.addView(meta);
-        head.addView(chips("宜", d[6], 0xFF16A34A));
-        head.addView(chips("忌", d[7], 0xFFDC2626));
+        head.addView(chips(I18n.t(getApplicationContext(), "宜"), d[6], 0xFF16A34A));
+        head.addView(chips(I18n.t(getApplicationContext(), "忌"), d[7], 0xFFDC2626));
         content.addView(head);
 
         LinearLayout hours = card();
         TextView ht = new TextView(this);
-        ht.setText("吉时");
+        ht.setText(I18n.t(getApplicationContext(), "吉时"));
         ht.setTextSize(14);
         ht.setTypeface(Typeface.DEFAULT_BOLD);
         ht.setTextColor(Tools.textColor(this));
@@ -294,7 +294,7 @@ public class AlmanacActivity extends BaseActivity {
                 int i = row * 3 + col;
                 boolean good = i < luck.length() && luck.charAt(i) == '吉';
                 TextView cell = new TextView(this);
-                cell.setText(HOURS[i] + "时\n" + RANGE[i] + "点\n" + (good ? "吉" : "凶"));
+                cell.setText(HOURS[i] + "时\n" + RANGE[i] + "点\n" + (good ? I18n.t(getApplicationContext(), "吉") : I18n.t(getApplicationContext(), "凶")));
                 cell.setTextSize(11);
                 cell.setGravity(Gravity.CENTER);
                 cell.setTextColor(good ? 0xFF16A34A : 0xFF94A3B8);
@@ -310,15 +310,15 @@ public class AlmanacActivity extends BaseActivity {
         content.addView(hours);
 
         LinearLayout info = card();
-        row(info, "财喜福", d[8]);
-        row(info, "彭祖百忌", d[9]);
-        row(info, "星宿", d[12]);
-        row(info, "纳音", d[10]);
-        row(info, "节气", d[13].isEmpty() || d[13].equals("无") ? "无节气交接" : d[13]);
+        row(info, I18n.t(getApplicationContext(), "财喜福"), d[8]);
+        row(info, I18n.t(getApplicationContext(), "彭祖百忌"), d[9]);
+        row(info, I18n.t(getApplicationContext(), "星宿"), d[12]);
+        row(info, I18n.t(getApplicationContext(), "纳音"), d[10]);
+        row(info, I18n.t(getApplicationContext(), "节气"), d[13].isEmpty() || d[13].equals(I18n.t(getApplicationContext(), "无")) ? I18n.t(getApplicationContext(), "无节气交接") : d[13]);
         content.addView(info);
 
         TextView tip = new TextView(this);
-        tip.setText("传统民俗参考，不作决策依据 · 数据离线内置 1900–2100，按年加载");
+        tip.setText(I18n.t(getApplicationContext(), "传统民俗参考，不作决策依据 · 数据离线内置 1900–2100，按年加载"));
         tip.setTextSize(11);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setGravity(Gravity.CENTER);
@@ -385,31 +385,31 @@ public class AlmanacActivity extends BaseActivity {
     private void copyYiJi() {
         String[] d = data.get(key());
         if (d == null) { ensureYear(cur.get(Calendar.YEAR)); return; }
-        if (d == null) { toast("当前日期无数据"); return; }
-        String text = key() + " 农历" + d[0] + "\n宜：" + d[6] + "\n忌：" + d[7]
-                + "\n" + d[4] + " " + d[5] + " 值神" + d[3] + " " + d[2] + "日";
+        if (d == null) { toast(I18n.t(getApplicationContext(), "当前日期无数据")); return; }
+        String text = key() + I18n.t(getApplicationContext(), " 农历") + d[0] + I18n.t(getApplicationContext(), "\n宜：") + d[6] + I18n.t(getApplicationContext(), "\n忌：") + d[7]
+                + "\n" + d[4] + " " + d[5] + I18n.t(getApplicationContext(), " 值神") + d[3] + " " + d[2] + "日";
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newPlainText("黄历", text));
-            toast("宜忌已复制");
+            cm.setPrimaryClip(ClipData.newPlainText(I18n.t(getApplicationContext(), "黄历"), text));
+            toast(I18n.t(getApplicationContext(), "宜忌已复制"));
         } catch (Throwable t) {
-            toast("复制失败");
+            toast(I18n.t(getApplicationContext(), "复制失败"));
         }
     }
 
     private void share() {
         String[] d = data.get(key());
         if (d == null) { ensureYear(cur.get(Calendar.YEAR)); return; }
-        if (d == null) { toast("当前日期无数据"); return; }
-        String text = "【黄历】" + key() + " 农历" + d[0] + "\n宜：" + d[6] + "\n忌：" + d[7]
-                + "\n" + d[4] + " " + d[5] + " · 值神" + d[3] + " · " + d[2] + "日\n来自 IK工具箱";
+        if (d == null) { toast(I18n.t(getApplicationContext(), "当前日期无数据")); return; }
+        String text = I18n.t(getApplicationContext(), "【黄历】") + key() + I18n.t(getApplicationContext(), " 农历") + d[0] + I18n.t(getApplicationContext(), "\n宜：") + d[6] + I18n.t(getApplicationContext(), "\n忌：") + d[7]
+                + "\n" + d[4] + " " + d[5] + I18n.t(getApplicationContext(), " · 值神") + d[3] + " · " + d[2] + I18n.t(getApplicationContext(), "日\n来自 IK工具箱");
         try {
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("text/plain");
             i.putExtra(Intent.EXTRA_TEXT, text);
-            startActivity(Intent.createChooser(i, "分享黄历"));
+            startActivity(Intent.createChooser(i, I18n.t(getApplicationContext(), "分享黄历")));
         } catch (Throwable t) {
-            toast("分享失败");
+            toast(I18n.t(getApplicationContext(), "分享失败"));
         }
     }
 
