@@ -679,7 +679,32 @@ public final class SandboxRuntime {
                 ComponentName cn = intent == null ? null : intent.getComponent();
                 String cur = who == null ? null : who.getPackageName();
                 SandboxEnv e = cur == null ? null : ENVS.get(cur);
-                if (e != null && cn != null && e.pkg.equals(cn.getPackageName())) {
+                boolean sandboxCaller = e != null;
+                if (sandboxCaller && (cn == null || !e.pkg.equals(cn.getPackageName()))
+                        && requestCode < 0 && intent != null) {
+                    // 沙箱里点链接、分享、拨号这类「跳去别的应用」的 Intent：
+                    // 以前直接交给 base 用假包名去启动，系统按假包名查不到权限/没有 Activity，
+                    // 表现就是点了没反应。这里改用宿主身份启动，并带 NEW_TASK（不是从真 Activity 起）。
+                    try {
+                        Intent out = new Intent(intent);
+                        out.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        if (hostRef != null) hostRef.startActivity(out); else who.startActivity(out);
+                        DiagLog.mark("沙箱", "外部跳转", String.valueOf(intent.getAction()));
+                        return true;
+                    } catch (Throwable t) {
+                        final String why = deepReason(t);
+                        DiagLog.e("沙箱", "E-VM-014 沙箱内打开外部页面失败：" + why, t);
+                        if (hostRef instanceof Context) {
+                            new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                                    android.widget.Toast.makeText(hostRef,
+                                            "沙箱里打不开这个外部页面（E-VM-014）："
+                                                    + (why.isEmpty() ? "系统没有对应应用" : why),
+                                            android.widget.Toast.LENGTH_LONG).show());
+                        }
+                        return true;
+                    }
+                }
+                if (sandboxCaller && cn != null && e.pkg.equals(cn.getPackageName())) {
                     Intent p = new Intent(who, SandboxProxyActivity.class);
                     p.putExtra("pkg", e.pkg);
                     p.putExtra("cls", cn.getClassName());
@@ -695,6 +720,14 @@ public final class SandboxRuntime {
                         who.startActivity(p);
                     }
                     return true;
+                }
+            } catch (Throwable ignored) {}
+            try {
+                // 外部选择器（选图/选文件）带请求码来的：把发起者登记进等待表，
+                // 系统把结果交给桩页后，deliverResult 会按 pkg#req 送回沙箱里那个页面。
+                String cp = who == null ? null : who.getPackageName();
+                if (cp != null && ENVS.containsKey(cp) && requestCode >= 0 && target != null) {
+                    WAITERS.put(cp + "#" + requestCode, new java.lang.ref.WeakReference<>(target));
                 }
             } catch (Throwable ignored) {}
             try {

@@ -33,6 +33,10 @@ public class SandboxActivity extends BaseActivity {
     private boolean multi = false;
     private final java.util.LinkedHashSet<String> sel = new java.util.LinkedHashSet<>();
     private boolean firstLoad = true;
+    /** 一次只画 30 行，多了一页页加载：应用装到上百个时，一次性 addView 会明显卡。 */
+    private static final int PAGE = 30;
+    private int shownLimit = PAGE;
+    private boolean compact = false;
     private android.widget.EditText search;
     private List<SandboxStore.App> all = new java.util.ArrayList<>();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -41,6 +45,7 @@ public class SandboxActivity extends BaseActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         P0.attach(this, "虚拟机");
+        compact = getSharedPreferences("ik_sandbox_ui", 0).getBoolean("compact", false);
         setContentView(buildUi());
         refresh();
     }
@@ -111,6 +116,18 @@ public class SandboxActivity extends BaseActivity {
         help.setOnClickListener(v -> showFaq());
         tools.addView(help);
 
+        TextView denseBtn = pillMini(compact ? "舒适" : "紧凑");
+        LinearLayout.LayoutParams dlp2 = new LinearLayout.LayoutParams(-2, -2);
+        dlp2.leftMargin = dp(8);
+        denseBtn.setLayoutParams(dlp2);
+        denseBtn.setOnClickListener(v -> {
+            compact = !compact;
+            getSharedPreferences("ik_sandbox_ui", 0).edit().putBoolean("compact", compact).apply();
+            Tools.snackbar(this, compact ? "已切紧凑：一屏多看几行" : "已切舒适：按钮回到卡片上", null, null);
+            recreate();
+        });
+        tools.addView(denseBtn);
+
         multiBtn = pillMini("多选");
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
         mlp.leftMargin = dp(8);
@@ -136,7 +153,7 @@ public class SandboxActivity extends BaseActivity {
         rlp.topMargin = dp(8);
         root.addView(rhs, rlp);
 
-        searchTick = this::render;
+        searchTick = () -> { shownLimit = PAGE; render(); };
         search = new android.widget.EditText(this);
         search.setHint("搜应用名或包名");
         search.setHintTextColor(Tools.subTextColor(this));
@@ -281,13 +298,30 @@ public class SandboxActivity extends BaseActivity {
             empty.setVisibility(View.GONE);
             return;
         }
-        int shown = 0;
+        java.util.List<SandboxStore.App> hit = new java.util.ArrayList<>();
         for (SandboxStore.App a : all) {
             if (!q.isEmpty()
                     && !a.label.toLowerCase().contains(q)
                     && !a.pkg.toLowerCase().contains(q)) continue;
-            list.addView(row(a));
+            hit.add(a);
+        }
+        int shown = 0;
+        int limit = Math.min(shownLimit, hit.size());
+        for (int i = 0; i < limit; i++) {
+            list.addView(row(hit.get(i)));
             shown++;
+        }
+        if (hit.size() > limit) {
+            TextView more = pillMini("加载更多 · 还有 " + (hit.size() - limit) + " 个");
+            more.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
+            mp.topMargin = dp(2);
+            more.setLayoutParams(mp);
+            more.setOnClickListener(v -> {
+                shownLimit = Math.min(shownLimit + PAGE, hit.size());
+                render();
+            });
+            list.addView(more);
         }
         empty.setText(all.isEmpty()
                 ? "三步：① 点「选 APK 装进沙箱」 ② 等它装好 ③ 点应用直接跑\n"
@@ -295,23 +329,31 @@ public class SandboxActivity extends BaseActivity {
                   + "卡住先点「帮助」看常见问题，或长按应用复制诊断。"
                 : "没有匹配「" + q + "」的应用");
         empty.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
+        if (shown == 0 && !q.isEmpty()) {
+            empty.setText("没有匹配「" + q + "」的应用\n点搜索框右边的 × 清掉关键字再看");
+        }
     }
 
     private View row(final SandboxStore.App a) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(12), dp(12), dp(12), dp(10));
-        card.setBackground(Tools.liquidGlassCard(this, 16));
+        card.setPadding(dp(compact ? 9 : 12), dp(compact ? 8 : 12),
+                dp(compact ? 9 : 12), dp(compact ? 7 : 10));
+        card.setBackground(Tools.liquidGlassCard(this, compact ? 13 : 16));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
-        clp.bottomMargin = dp(10);
+        clp.bottomMargin = dp(compact ? 6 : 10);
         card.setLayoutParams(clp);
+        // 无障碍：读屏时读「名字 · 状态 · 版本」，而不是把图标和一堆碎片念一遍
+        card.setContentDescription(a.label + " · " + stateWord(a) + " · 版本 "
+                + (a.ver.isEmpty() ? "未知" : a.ver));
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
 
         ImageView iv = new ImageView(this);
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(42), dp(42));
-        ilp.rightMargin = dp(10);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                dp(compact ? 30 : 42), dp(compact ? 30 : 42));
+        ilp.rightMargin = dp(compact ? 7 : 10);
         iv.setLayoutParams(ilp);
         Bitmap icon = a.icon;
         if (icon != null) iv.setImageBitmap(icon);
@@ -357,9 +399,11 @@ public class SandboxActivity extends BaseActivity {
                 + "（沙箱占 " + String.format("%.1f MB", SandboxStore.dataSize(this, a.pkg) / 1048576f) + "）"
                 + " · target " + a.targetSdk
                 + " · 兼容 " + a.score() + " 分（" + a.scoreWord() + "）");
-        meta.setTextSize(10.5f);
+        meta.setTextSize(compact ? 9.5f : 10.5f);
         meta.setTextColor(Tools.subTextColor(this));
-        meta.setPadding(0, dp(3), 0, 0);
+        meta.setPadding(0, dp(compact ? 1 : 3), 0, 0);
+        meta.setMaxLines(compact ? 1 : 2);
+        if (compact) meta.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         mid.addView(meta);
         String why = a.why();
         if (!why.isEmpty()) {
@@ -407,7 +451,7 @@ public class SandboxActivity extends BaseActivity {
         del.setLayoutParams(dlp);
         acts.addView(del);
 
-        if (multi) acts.setVisibility(View.GONE);
+        if (multi || compact) acts.setVisibility(View.GONE);
         card.addView(acts);
         card.setOnClickListener(v -> {
             if (multi) { toggleSel(a.pkg); return; }
@@ -666,16 +710,78 @@ public class SandboxActivity extends BaseActivity {
     }
 
     /** 长按应用：一段可复制的诊断，比截图有用。 */
+    private String stateWord(SandboxStore.App a) {
+        if (a.score() < 50 || a.crashCount >= 2) return "兼容性偏低";
+        if (a.crashCount > 0) return "崩过 " + a.crashCount + " 次";
+        if (a.lastError != null && !a.lastError.isEmpty()) return "上次没起来";
+        if (a.runCount > 0) return "跑通过";
+        return "还没跑过";
+    }
+
+    /** E-VM-0xx 翻成人话，诊断里直接附在处理建议上。 */
+    private String codeExplain(String err) {
+        if (err == null) return "";
+        if (err.contains("E-VM-001")) return "沙箱里已经没有这个包，重新导入";
+        if (err.contains("E-VM-002")) return "APK 资源挂不上：包损坏或加了壳";
+        if (err.contains("E-VM-003")) return "原生库与本机 ABI 不匹配";
+        if (err.contains("E-VM-004")) return "APK 读不出来（路径没了或没权限）";
+        if (err.contains("E-VM-006")) return "启动类装不上：多半是加固或入口被抽走";
+        if (err.contains("E-VM-007")) return "Application.onCreate 崩了：常见于签名/目录校验";
+        if (err.contains("E-VM-008")) return "应用声明的 Provider 没装上（ROM 限制）";
+        if (err.contains("E-VM-009")) return "沙箱环境被回收，再点一次应用";
+        if (err.contains("E-VM-010")) return "页面创建时抛异常，看最近日志";
+        if (err.contains("E-VM-011")) return "记录丢失，删掉重新导入";
+        if (err.contains("E-VM-012")) return "APK 文件被清理了，重新导入";
+        if (err.contains("E-VM-013")) return "APK 大小变了：文件被改过或没拷完";
+        if (err.contains("E-VM-014")) return "沙箱里打不开这个外部页面（系统没有对应应用）";
+        return "";
+    }
+
     private void showDiag(final SandboxStore.App a) {
-        final String text = SandboxStore.diag(this, a.pkg);
+        final String raw = SandboxStore.diag(this, a.pkg);
+        String err = a.lastError == null ? "" : a.lastError;
+        String advice = codeExplain(err);
+        StringBuilder sb = new StringBuilder();
+        sb.append("【基本信息】\n")
+          .append("名称　").append(a.label).append("\n")
+          .append("包名　").append(a.pkg).append("\n")
+          .append("版本　").append(a.ver.isEmpty() ? "未知" : a.ver).append("\n")
+          .append("大小　").append(String.format("%.1f MB", a.size / 1048576f))
+          .append("（沙箱占 ").append(String.format("%.1f MB", SandboxStore.dataSize(this, a.pkg) / 1048576f)).append("）\n")
+          .append("targetSdk ").append(a.targetSdk).append(" · 原生库 ").append(a.nativeLib).append(" 个\n\n")
+          .append("【运行情况】\n")
+          .append("状态　").append(stateWord(a)).append(" · 兼容 ").append(a.score()).append(" 分（").append(a.scoreWord()).append("）\n")
+          .append("跑过　").append(a.runCount).append(" 次 · 崩 ").append(a.crashCount).append(" 次\n");
+        if (!err.isEmpty()) {
+            sb.append("上次错误　").append(err).append("\n");
+            if (!advice.isEmpty()) sb.append("处理建议　").append(advice).append("\n");
+        }
+        sb.append("\n【原始诊断】\n").append(raw);
+        final String text = sb.toString();
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(11.5f);
+        tv.setTextColor(Tools.textColor(this));
+        tv.setTextIsSelectable(true);
+        tv.setPadding(dp(18), dp(8), dp(18), dp(8));
+        sv.addView(tv);
         new AlertDialog.Builder(this)
                 .setTitle("诊断 · " + a.label)
-                .setMessage(text.length() > 1500 ? text.substring(0, 1500) + "\n…（复制看全）" : text)
+                .setView(sv)
                 .setPositiveButton("复制全部", (d, w) -> {
                     android.content.ClipboardManager cm =
                             (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                     if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("IK 虚拟机诊断", text));
                     Tools.snackbar(this, "已复制 " + text.length() + " 字", null, null);
+                })
+                .setNeutralButton("只复制错误", (d, w) -> {
+                    if (err.isEmpty()) { Tools.snackbar(this, "这个应用没有错误记录", null, null); return; }
+                    android.content.ClipboardManager cm =
+                            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("IK 虚拟机错误",
+                            err + (advice.isEmpty() ? "" : "\n→ " + advice)));
+                    Tools.snackbar(this, "错误已复制", null, null);
                 })
                 .setNegativeButton("关闭", null)
                 .show();
