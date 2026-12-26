@@ -1,11 +1,11 @@
 {
- "id": "2026-12-26-5.5.213",
- "title": "5.5.213 虚拟机第四批：生命周期补全",
- "version": "5.5.213",
- "versionCode": 554,
+ "id": "2026-12-26-5.5.214",
+ "title": "5.5.214 虚拟机第五批：导入不再吃存档",
+ "version": "5.5.214",
+ "versionCode": 555,
  "time": "2026-12-26",
  "date": "2026-12-26",
- "url": "https://aka.doubaocdn.com/s/WqWwK4I5lN",
- "body": "虚拟机第四批：生命周期补全（onStart/onRestart/onPause/onStop/onSaveInstanceState/onRestoreInstanceState/onNewIntent 全转发），配置跟随真正接入（桩页 onConfigurationChanged 重建环境 Resources；上一版只写方法无调用点，已更正），权限结果回传 onRequestPermissionsResult；「更多」菜单含筛选（全部/能跑/有问题）、排序（置顶最近/名称/大小）、清沙箱缓存（只删 dex 与 cache）、导出清单 Download/IK工具箱/虚拟机清单.json；桩页兜底页加深色底与返回按钮。",
- "content": "虚拟机第四批：生命周期补全（onStart/onRestart/onPause/onStop/onSaveInstanceState/onRestoreInstanceState/onNewIntent 全转发），配置跟随真正接入（桩页 onConfigurationChanged 重建环境 Resources；上一版只写方法无调用点，已更正），权限结果回传 onRequestPermissionsResult；「更多」菜单含筛选（全部/能跑/有问题）、排序（置顶最近/名称/大小）、清沙箱缓存（只删 dex 与 cache）、导出清单 Download/IK工具箱/虚拟机清单.json；桩页兜底页加深色底与返回按钮。"
+ "url": "https://aka.doubaocdn.com/s/bQfY4CIUJ0",
+ "body": "虚拟机第五批：覆盖导入不再吃存档（同包再导入只换 apk，files/数据库/游戏存档与首次安装时间、启动/崩溃次数全保留，旧 dex 一并清掉）；分卷包 .apks/.xapk/.apkm/.zip 在选中时直接拒绝并提示先解出 base.apk；长按新增「应用信息」（权限/组件/签名 SHA-256/ABI/数据量，可复制）；「更多」新增「导出全部诊断」写 Download/IK工具箱/虚拟机诊断-*.txt；顶部统计补「能跑 N · 有问题 M」。",
+ "content": "虚拟机第五批：覆盖导入不再吃存档（同包再导入只换 apk，files/数据库/游戏存档与首次安装时间、启动/崩溃次数全保留，旧 dex 一并清掉）；分卷包 .apks/.xapk/.apkm/.zip 在选中时直接拒绝并提示先解出 base.apk；长按新增「应用信息」（权限/组件/签名 SHA-256/ABI/数据量，可复制）；「更多」新增「导出全部诊断」写 Download/IK工具箱/虚拟机诊断-*.txt；顶部统计补「能跑 N · 有问题 M」。"
 }
