@@ -1,5 +1,7 @@
 package com.roomarchive.server.voice;
 
+import com.roomarchive.server.I18n;
+
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /** 全局可观察状态：页面、悬浮窗、通知都只读这里。 */
@@ -11,7 +13,7 @@ public class VoiceState {
 
     public static volatile boolean running;
     public static volatile boolean starting;
-    public static volatile String message = "未启动";
+    public static volatile String message = I18n.t("未启动");
     public static volatile String error = "";
     public static volatile String presetId = "original";
     public static volatile float level;

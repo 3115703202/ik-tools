@@ -1,5 +1,7 @@
 package com.roomarchive.server.voice;
 
+import com.roomarchive.server.I18n;
+
 import android.content.Context;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
@@ -42,13 +44,13 @@ public final class RvcBridge {
 
     /** 加载模型并启动管道驱动；失败抛异常。 */
     public synchronized void open(Context ctx, File modelDir, float pitch, float indexRate) throws Exception {
-        if (!Native.ensureLoaded()) throw new IllegalStateException("RVC native 库不可用：" + Native.loadError());
-        if (!RvcAssets.ready(ctx)) throw new IllegalStateException("RVC 基础模型未就绪");
-        if (!modelDir.isDirectory()) throw new IllegalStateException("音色模型目录不存在");
+        if (!Native.ensureLoaded()) throw new IllegalStateException(I18n.t("RVC native 库不可用：") + Native.loadError());
+        if (!RvcAssets.ready(ctx)) throw new IllegalStateException(I18n.t("RVC 基础模型未就绪"));
+        if (!modelDir.isDirectory()) throw new IllegalStateException(I18n.t("音色模型目录不存在"));
 
         close();
         handle = Native.create(RvcAssets.dir(ctx).getAbsolutePath());
-        if (handle == 0) throw new IllegalStateException("RVC 引擎创建失败");
+        if (handle == 0) throw new IllegalStateException(I18n.t("RVC 引擎创建失败"));
 
         JSONObject cfg = new JSONObject();
         cfg.put("sample_rate", SR);
@@ -59,13 +61,13 @@ public final class RvcBridge {
         cfg.put("threads", 4);
         cfg.put("parallel_f0", false);
         JSONObject r = new JSONObject(Native.load(handle, modelDir.getAbsolutePath(), cfg.toString()));
-        if (r.has("error")) throw new IllegalStateException("模型加载失败：" + r.getString("error"));
+        if (r.has("error")) throw new IllegalStateException(I18n.t("模型加载失败：") + r.getString("error"));
         setParams(pitch, indexRate);
 
         int[] cap = Native.createPipe();
         int[] play = Native.createPipe();
         if (cap == null || cap.length < 2 || play == null || play.length < 2)
-            throw new IllegalStateException("RVC 管道创建失败");
+            throw new IllegalStateException(I18n.t("RVC 管道创建失败"));
         capReadPfd = ParcelFileDescriptor.adoptFd(cap[0]);
         capWritePfd = ParcelFileDescriptor.adoptFd(cap[1]);
         playReadPfd = ParcelFileDescriptor.adoptFd(play[0]);
@@ -82,8 +84,8 @@ public final class RvcBridge {
         opts.put("warmup", true);
         JSONObject s = new JSONObject(Native.start(handle, opts.toString(),
                 capReadPfd.getFd(), playWritePfd.getFd()));
-        if (s.has("error")) throw new IllegalStateException("RVC 启动失败：" + s.getString("error"));
-        Log.i(TAG, "RVC 引擎已启动: " + s);
+        if (s.has("error")) throw new IllegalStateException(I18n.t("RVC 启动失败：") + s.getString("error"));
+        Log.i(TAG, I18n.t("RVC 引擎已启动: ") + s);
     }
 
     public synchronized void setParams(float pitch, float indexRate) {
@@ -107,12 +109,12 @@ public final class RvcBridge {
 
     /** 读取 count 个 48k 单声道 float 样本；不足时阻塞等待。 */
     public void read(float[] dst, int count) throws Exception {
-        if (playbackIn == null) throw new IllegalStateException("RVC 未启动");
+        if (playbackIn == null) throw new IllegalStateException(I18n.t("RVC 未启动"));
         int need = count * 4;
         int got = 0;
         while (got < need) {
             int n = playbackIn.read(readBuf, got, need - got);
-            if (n < 0) throw new IllegalStateException("RVC 输出管道已关闭");
+            if (n < 0) throw new IllegalStateException(I18n.t("RVC 输出管道已关闭"));
             got += n;
         }
         ByteBuffer bb = ByteBuffer.wrap(readBuf, 0, need).order(ByteOrder.LITTLE_ENDIAN);

@@ -1,5 +1,7 @@
 package com.roomarchive.server.voice;
 
+import com.roomarchive.server.I18n;
+
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.AttributionSource;
@@ -45,7 +47,7 @@ public class VoiceInjectService extends Binder {
     private int trackChannels = 1;
     private volatile boolean running;
     private volatile int[] targetUids = new int[0];
-    private volatile String status = "未启动";
+    private volatile String status = I18n.t("未启动");
     private volatile String lastError = "";
 
     public VoiceInjectService() {
@@ -145,7 +147,7 @@ public class VoiceInjectService extends Binder {
         if (base == null) {
             base = currentAppContext();
         }
-        if (base == null) throw new IllegalStateException("注入服务没有拿到 Context");
+        if (base == null) throw new IllegalStateException(I18n.t("注入服务没有拿到 Context"));
         return new ShellContext(base);
     }
 
@@ -173,7 +175,7 @@ public class VoiceInjectService extends Binder {
         } catch (Throwable t) {
             audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
         }
-        if (audioManager == null) throw new IllegalStateException("AudioManager 不可用");
+        if (audioManager == null) throw new IllegalStateException(I18n.t("AudioManager 不可用"));
         return audioManager;
     }
 
@@ -188,13 +190,13 @@ public class VoiceInjectService extends Binder {
 
     private synchronized String start(int[] uids, int sampleRate, int channels) {
         stop();
-        if (Build.VERSION.SDK_INT < 29) return "需要 Android 10 及以上才支持麦克风注入";
-        if (uids.length == 0) return "没有选择目标应用";
+        if (Build.VERSION.SDK_INT < 29) return I18n.t("需要 Android 10 及以上才支持麦克风注入");
+        if (uids.length == 0) return I18n.t("没有选择目标应用");
         lastError = "";
         try {
             Context ctx = shellContext();
             if (!hasRoutingPermission(ctx)) {
-                return "这台手机的 shell 没有 MODIFY_AUDIO_ROUTING 权限，不能注入；请换用可用的 Shizuku/ROM";
+                return I18n.t("这台手机的 shell 没有 MODIFY_AUDIO_ROUTING 权限，不能注入；请换用可用的 Shizuku/ROM");
             }
             AudioManager am = audioManager(ctx);
 
@@ -205,7 +207,7 @@ public class VoiceInjectService extends Binder {
             int rc = (Integer) AudioManager.class.getMethod("registerAudioPolicy",
                     Class.forName("android.media.audiopolicy.AudioPolicy")).invoke(am, pol);
             if (rc != 0) {
-                return "registerAudioPolicy 返回 " + rc + "（通常表示 ROM 拒绝了 shell 的音频路由权限）";
+                return I18n.t("registerAudioPolicy 返回 ") + rc + I18n.t("（通常表示 ROM 拒绝了 shell 的音频路由权限）");
             }
             policy = pol;
             track = createTrack(pol, mix);
@@ -214,12 +216,12 @@ public class VoiceInjectService extends Binder {
                 try { if (track != null) track.release(); } catch (Throwable ignored) {}
                 track = null;
                 unregister();
-                return "注入通道初始化失败（createAudioTrackSource 没有返回可用轨道）";
+                return I18n.t("注入通道初始化失败（createAudioTrackSource 没有返回可用轨道）");
             }
             track.play();
             targetUids = uids;
             running = true;
-            status = "注入中 · 目标 uid " + join(uids);
+            status = I18n.t("注入中 · 目标 uid ") + join(uids);
             Log.i(TAG, "inject started uids=" + join(uids) + " sr=" + sampleRate + " ch=" + channels);
             return null;
         } catch (Throwable t) {
@@ -312,10 +314,10 @@ public class VoiceInjectService extends Binder {
             }
             int written = track.write(data, 0, data.length, AudioTrack.WRITE_NON_BLOCKING);
             if (written == AudioTrack.ERROR_DEAD_OBJECT) {
-                return new IllegalStateException("注入轨道已断开，请重新开始");
+                return new IllegalStateException(I18n.t("注入轨道已断开，请重新开始"));
             }
             if (written < 0) {
-                return new IllegalStateException("AudioTrack write 返回 " + written);
+                return new IllegalStateException(I18n.t("AudioTrack write 返回 ") + written);
             }
             return null;
         } catch (Throwable t) {
@@ -344,7 +346,7 @@ public class VoiceInjectService extends Binder {
             track = null;
         }
         unregister();
-        status = "已停止";
+        status = I18n.t("已停止");
     }
 
     private void unregister() {

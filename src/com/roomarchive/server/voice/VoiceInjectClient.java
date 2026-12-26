@@ -1,5 +1,7 @@
 package com.roomarchive.server.voice;
 
+import com.roomarchive.server.I18n;
+
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ServiceConnection;
@@ -86,7 +88,7 @@ public class VoiceInjectClient {
             try {
                 auth = ShizukuManager.ensureAuthorized(context);
             } catch (Throwable t) {
-                fail("启动注入服务失败：" + describe(t));
+                fail(I18n.t("启动注入服务失败：") + describe(t));
                 return;
             }
             if (auth != ShizukuManager.AUTH_OK) {
@@ -105,7 +107,7 @@ public class VoiceInjectClient {
                 } catch (Throwable t) {
                     bound = false;
                     binder = null;
-                    fail("启动注入服务失败：" + describe(t));
+                    fail(I18n.t("启动注入服务失败：") + describe(t));
                 }
             };
             if (bindDelayMs > 0) main.postDelayed(doBind, bindDelayMs);
@@ -161,7 +163,7 @@ public class VoiceInjectClient {
 
     public String start(int[] uids, int sampleRate, int channels) {
         IBinder b = binder;
-        if (b == null || !b.pingBinder()) return "注入服务未连接";
+        if (b == null || !b.pingBinder()) return I18n.t("注入服务未连接");
         Parcel data = Parcel.obtain();
         Parcel reply = Parcel.obtain();
         try {
@@ -173,9 +175,9 @@ public class VoiceInjectClient {
             reply.readException();
             int code = reply.readInt();
             String msg = reply.readString();
-            return code == 0 ? null : (msg == null || msg.isEmpty() ? "注入启动失败" : msg);
+            return code == 0 ? null : (msg == null || msg.isEmpty() ? I18n.t("注入启动失败") : msg);
         } catch (Throwable t) {
-            return "注入启动失败：" + describe(t);
+            return I18n.t("注入启动失败：") + describe(t);
         } finally {
             data.recycle();
             reply.recycle();
@@ -184,7 +186,7 @@ public class VoiceInjectClient {
 
     public String setTargets(int[] uids) {
         IBinder b = binder;
-        if (b == null || !b.pingBinder()) return "注入服务未连接";
+        if (b == null || !b.pingBinder()) return I18n.t("注入服务未连接");
         Parcel data = Parcel.obtain();
         Parcel reply = Parcel.obtain();
         try {
@@ -194,9 +196,9 @@ public class VoiceInjectClient {
             reply.readException();
             int code = reply.readInt();
             String msg = reply.readString();
-            return code == 0 ? null : (msg == null || msg.isEmpty() ? "切换目标失败" : msg);
+            return code == 0 ? null : (msg == null || msg.isEmpty() ? I18n.t("切换目标失败") : msg);
         } catch (Throwable t) {
-            return "切换目标失败：" + describe(t);
+            return I18n.t("切换目标失败：") + describe(t);
         } finally {
             data.recycle();
             reply.recycle();
@@ -206,7 +208,7 @@ public class VoiceInjectClient {
     /** 送 48k 单声道 PCM16；失败返回错误文本，成功返回 null。 */
     public String write(byte[] pcm) {
         IBinder b = binder;
-        if (b == null || !b.pingBinder()) return "注入服务未连接";
+        if (b == null || !b.pingBinder()) return I18n.t("注入服务未连接");
         Parcel data = Parcel.obtain();
         Parcel reply = Parcel.obtain();
         try {

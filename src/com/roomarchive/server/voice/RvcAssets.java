@@ -1,5 +1,7 @@
 package com.roomarchive.server.voice;
 
+import com.roomarchive.server.I18n;
+
 import android.content.Context;
 import android.util.Log;
 
@@ -55,10 +57,10 @@ public final class RvcAssets {
     }
 
     public static String status(Context ctx) {
-        if (ready(ctx)) return "基础模型已就绪";
+        if (ready(ctx)) return I18n.t("基础模型已就绪");
         File d = dir(ctx);
-        if (!d.isDirectory()) return "还没有下载 RVC 基础模型（约 232MB）";
-        return "基础模型不完整，请重新下载或导入基础包";
+        if (!d.isDirectory()) return I18n.t("还没有下载 RVC 基础模型（约 232MB）");
+        return I18n.t("基础模型不完整，请重新下载或导入基础包");
     }
 
     /** 下载并解压基础包；失败时抛出带中文原因的异常。 */
@@ -71,10 +73,10 @@ public final class RvcAssets {
                 try { c = open(url); break; }
                 catch (IOException e) { last = e; }
             }
-            if (c == null) throw last == null ? new IOException("无法连接模型服务器") : last;
+            if (c == null) throw last == null ? new IOException(I18n.t("无法连接模型服务器")) : last;
             long total = c.getContentLengthLong();
             if (total <= 0) total = BASE_SIZE;
-            if (p != null) p.onProgress(0, total, "连接模型服务器");
+            if (p != null) p.onProgress(0, total, I18n.t("连接模型服务器"));
             InputStream in = new BufferedInputStream(c.getInputStream(), 1 << 20);
             FileOutputStream out = new FileOutputStream(zip);
             byte[] buf = new byte[1 << 20];
@@ -84,14 +86,14 @@ public final class RvcAssets {
                 while ((n = in.read(buf)) >= 0) {
                     out.write(buf, 0, n);
                     done += n;
-                    if (p != null) p.onProgress(done, total, "下载基础模型");
+                    if (p != null) p.onProgress(done, total, I18n.t("下载基础模型"));
                 }
             } finally {
                 try { in.close(); } catch (Throwable ignored) {}
                 try { out.close(); } catch (Throwable ignored) {}
                 c.disconnect();
             }
-            if (done < 10_000_000L) throw new IOException("下载不完整（" + done + " 字节）");
+            if (done < 10_000_000L) throw new IOException(I18n.t("下载不完整（") + done + I18n.t(" 字节）"));
         }
         installZip(ctx, zip, p);
         // 安装成功后不保留 232MB 的压缩包缓存
@@ -109,7 +111,7 @@ public final class RvcAssets {
             try { c = open(url); break; }
             catch (IOException e) { last = e; }
         }
-        if (c == null) throw last == null ? new IOException("无法连接示例音色服务器") : last;
+        if (c == null) throw last == null ? new IOException(I18n.t("无法连接示例音色服务器")) : last;
         long total = c.getContentLengthLong();
         if (total <= 0) total = SAMPLE_SIZE;
         InputStream in = new BufferedInputStream(c.getInputStream(), 1 << 20);
@@ -121,7 +123,7 @@ public final class RvcAssets {
             while ((n = in.read(buf)) >= 0) {
                 fo.write(buf, 0, n);
                 done += n;
-                if (p != null) p.onProgress(done, total, "下载示例音色");
+                if (p != null) p.onProgress(done, total, I18n.t("下载示例音色"));
             }
         } finally {
             try { in.close(); } catch (Throwable ignored) {}
@@ -131,7 +133,7 @@ public final class RvcAssets {
         if (out.length() != SAMPLE_SIZE) {
             //noinspection ResultOfMethodCallIgnored
             out.delete();
-            throw new IOException("示例音色下载不完整（" + out.length() + " 字节）");
+            throw new IOException(I18n.t("示例音色下载不完整（") + out.length() + I18n.t(" 字节）"));
         }
         return out;
     }
@@ -156,29 +158,29 @@ public final class RvcAssets {
                 File out = new File(tmp, name);
                 File parent = out.getParentFile();
                 if (parent != null && !parent.isDirectory() && !parent.mkdirs())
-                    throw new IOException("无法创建目录 " + parent);
+                    throw new IOException(I18n.t("无法创建目录 ") + parent);
                 try (FileOutputStream fo = new FileOutputStream(out)) {
                     byte[] buf = new byte[1 << 20];
                     int n;
                     while ((n = zip.read(buf)) >= 0) {
                         fo.write(buf, 0, n);
                         done += n;
-                        if (p != null) p.onProgress(done, BASE_SIZE, "解压基础模型");
+                        if (p != null) p.onProgress(done, BASE_SIZE, I18n.t("解压基础模型"));
                     }
                 }
             }
         }
         if (!new File(tmp, "hubert/manifest.json").isFile()) {
             deleteTree(tmp);
-            throw new IllegalArgumentException("不是 RVC 基础包（缺少 hubert/manifest.json）");
+            throw new IllegalArgumentException(I18n.t("不是 RVC 基础包（缺少 hubert/manifest.json）"));
         }
         File dest = dir(ctx);
         deleteTree(dest);
         if (!tmp.renameTo(dest)) {
             deleteTree(tmp);
-            throw new IOException("无法把基础模型移动到 " + dest);
+            throw new IOException(I18n.t("无法把基础模型移动到 ") + dest);
         }
-        if (p != null) p.onProgress(BASE_SIZE, BASE_SIZE, "基础模型已就绪");
+        if (p != null) p.onProgress(BASE_SIZE, BASE_SIZE, I18n.t("基础模型已就绪"));
     }
 
     public static void deleteTree(File f) {
@@ -204,7 +206,7 @@ public final class RvcAssets {
             if (code >= 300 && code < 400) {
                 String loc = c.getHeaderField("Location");
                 c.disconnect();
-                if (loc == null) throw new IOException("HTTP " + code + " 没有跳转地址");
+                if (loc == null) throw new IOException("HTTP " + code + I18n.t(" 没有跳转地址"));
                 u = new URL(u, loc);
                 continue;
             }
@@ -214,6 +216,6 @@ public final class RvcAssets {
             }
             return c;
         }
-        throw new IOException("跳转次数过多");
+        throw new IOException(I18n.t("跳转次数过多"));
     }
 }

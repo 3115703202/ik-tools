@@ -1,5 +1,7 @@
 package com.roomarchive.server.voice;
 
+import com.roomarchive.server.I18n;
+
 import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -57,7 +59,7 @@ public class VoiceChangerService extends Service {
 
     private final Runnable slowHint = () -> {
         if (starting && !started) {
-            VoiceState.publish("注入进程还在启动：Shizuku 第一次拉起要几秒，最多等 12 秒");
+            VoiceState.publish(I18n.t("注入进程还在启动：Shizuku 第一次拉起要几秒，最多等 12 秒"));
         }
     };
 
@@ -66,7 +68,7 @@ public class VoiceChangerService extends Service {
             if (!starting || started) return;
             if (bindAttempt < 1) {
                 bindAttempt++;
-                VoiceState.publish("第一次没接到注入通道，自动再试一次…");
+                VoiceState.publish(I18n.t("第一次没接到注入通道，自动再试一次…"));
                 try {
                     final VoiceInjectClient c = injector;
                     // 5.5.143：重试不再只是再 bind 一次，而是先杀掉可能卡死的 :voice 进程再重来
@@ -78,29 +80,29 @@ public class VoiceChangerService extends Service {
                 }
                 return;
             }
-            fail("注入服务连接超时：等了 " + (FIRST_TIMEOUT + RETRY_TIMEOUT) / 1000 + " 秒，Shizuku 也没把注入进程的通道交回来。\n\n"
-                    + "当前状态：" + diag() + "\n\n"
-                    + "按这个顺序试：\n"
-                    + "1. 打开 Shizuku，确认它显示“正在运行”，不是“已停止”\n"
-                    + "2. 回来点“一键检测 / 重新绑定”，会清掉旧记录重新拉一次\n"
-                    + "3. 还不行：Shizuku 里把 IK 的授权关掉再打开，退后台重开 IK\n"
-                    + "4. 小米/红米：应用管理 → IK → 省电策略改成“无限制”，否则注入进程刚起就被系统杀");
+            fail(I18n.t("注入服务连接超时：等了 ") + (FIRST_TIMEOUT + RETRY_TIMEOUT) / 1000 + I18n.t(" 秒，Shizuku 也没把注入进程的通道交回来。\n\n")
+                    + I18n.t("当前状态：") + diag() + "\n\n"
+                    + I18n.t("按这个顺序试：\n")
+                    + I18n.t("1. 打开 Shizuku，确认它显示“正在运行”，不是“已停止”\n")
+                    + I18n.t("2. 回来点“一键检测 / 重新绑定”，会清掉旧记录重新拉一次\n")
+                    + I18n.t("3. 还不行：Shizuku 里把 IK 的授权关掉再打开，退后台重开 IK\n")
+                    + I18n.t("4. 小米/红米：应用管理 → IK → 省电策略改成“无限制”，否则注入进程刚起就被系统杀"));
         }
     };
 
     /** 超时那一刻的底层状态，直接写进提示，省得用户再来回问。 */
     private String diag() {
         StringBuilder sb = new StringBuilder();
-        try { sb.append("Shizuku v").append(Shizuku.getVersion()); } catch (Throwable t) { sb.append("Shizuku 版本读不到"); }
-        try { sb.append(Shizuku.pingBinder() ? "，binder 通" : "，binder 断"); } catch (Throwable t) { sb.append("，binder 读不到"); }
+        try { sb.append("Shizuku v").append(Shizuku.getVersion()); } catch (Throwable t) { sb.append(I18n.t("Shizuku 版本读不到")); }
+        try { sb.append(Shizuku.pingBinder() ? I18n.t("，binder 通") : I18n.t("，binder 断")); } catch (Throwable t) { sb.append(I18n.t("，binder 读不到")); }
         try {
-            sb.append(Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED ? "，授权已给" : "，授权没给");
-        } catch (Throwable t) { sb.append("，授权状态读不到"); }
-        sb.append("，注入进程拉了 ").append(bindAttempt + 1).append(" 次都没回执");
+            sb.append(Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED ? I18n.t("，授权已给") : I18n.t("，授权没给"));
+        } catch (Throwable t) { sb.append(I18n.t("，授权状态读不到")); }
+        sb.append(I18n.t("，注入进程拉了 ")).append(bindAttempt + 1).append(I18n.t(" 次都没回执"));
         try {
             sb.append(ShizukuManager.voiceUserServiceAlive(this)
-                    ? "（:voice 进程在，说明进程起了但没交出 binder）"
-                    : "（:voice 进程不在，说明 Shizuku 没能把它拉起来）");
+                    ? I18n.t("（:voice 进程在，说明进程起了但没交出 binder）")
+                    : I18n.t("（:voice 进程不在，说明 Shizuku 没能把它拉起来）"));
         } catch (Throwable ignored) {}
         return sb.toString();
     }
@@ -123,7 +125,7 @@ public class VoiceChangerService extends Service {
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
             else ctx.startService(i);
         } catch (Throwable t) {
-            VoiceState.publishError("启动前台服务失败：" + t.getClass().getSimpleName());
+            VoiceState.publishError(I18n.t("启动前台服务失败：") + t.getClass().getSimpleName());
         }
     }
 
@@ -179,7 +181,7 @@ public class VoiceChangerService extends Service {
         String action = intent == null ? null : intent.getAction();
         if (ACTION_START.equals(action)) {
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                VoiceState.publishError("没有麦克风权限：请回到页面点允许，再开始变声");
+                VoiceState.publishError(I18n.t("没有麦克风权限：请回到页面点允许，再开始变声"));
                 stopSelf();
                 return START_NOT_STICKY;
             }
@@ -202,7 +204,7 @@ public class VoiceChangerService extends Service {
 
     private void ensureForeground() {
         try {
-            Notification n = buildNotification("实时变声准备中", "正在连接 Shizuku 注入通道");
+            Notification n = buildNotification(I18n.t("实时变声准备中"), I18n.t("正在连接 Shizuku 注入通道"));
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
             } else {
@@ -211,7 +213,7 @@ public class VoiceChangerService extends Service {
             foregroundStarted = true;
         } catch (Throwable t) {
             Log.w(TAG, "startForeground failed", t);
-            VoiceState.publishError("前台服务启动失败：" + t.getClass().getSimpleName());
+            VoiceState.publishError(I18n.t("前台服务启动失败：") + t.getClass().getSimpleName());
         }
     }
 
@@ -221,10 +223,10 @@ public class VoiceChangerService extends Service {
         starting = true;
         VoiceState.starting = true;
         VoiceState.error = "";
-        VoiceState.publish("正在连接 Shizuku…");
+        VoiceState.publish(I18n.t("正在连接 Shizuku…"));
 
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            fail("没有麦克风权限：请回到页面点允许，再开始变声");
+            fail(I18n.t("没有麦克风权限：请回到页面点允许，再开始变声"));
             return;
         }
         try {
@@ -237,7 +239,7 @@ public class VoiceChangerService extends Service {
                 return;
             }
         } catch (Throwable t) {
-            fail("检查 Shizuku 失败：" + describe(t));
+            fail(I18n.t("检查 Shizuku 失败：") + describe(t));
             return;
         }
 
@@ -247,7 +249,7 @@ public class VoiceChangerService extends Service {
             sharedConfig = cfg.clone();
         }
         if (cfg.targetUids.length == 0) {
-            fail("没有可注入的目标应用：请先选微信、QQ 或游戏");
+            fail(I18n.t("没有可注入的目标应用：请先选微信、QQ 或游戏"));
             return;
         }
 
@@ -263,7 +265,7 @@ public class VoiceChangerService extends Service {
 
             @Override public void onDisconnected() {
                 main.post(() -> {
-                    if (started || starting) fail("注入通道断开，请重新开始");
+                    if (started || starting) fail(I18n.t("注入通道断开，请重新开始"));
                 });
             }
         });
@@ -273,7 +275,7 @@ public class VoiceChangerService extends Service {
         clearConnTimers();
         main.postDelayed(slowHint, 8000);
         main.postDelayed(retryOrFail, FIRST_TIMEOUT);
-        VoiceState.publish("正在启动 shell 注入服务…");
+        VoiceState.publish(I18n.t("正在启动 shell 注入服务…"));
     }
 
     private void clearConnTimers() {
@@ -298,7 +300,7 @@ public class VoiceChangerService extends Service {
             @Override public void onStopped() {
                 main.post(() -> {
                     VoiceState.running = false;
-                    VoiceState.publish("已停止");
+                    VoiceState.publish(I18n.t("已停止"));
                     shutdown(true);
                 });
             }
@@ -327,7 +329,7 @@ public class VoiceChangerService extends Service {
         VoiceState.monitor = cfg.monitor;
         VoiceState.bluetooth = cfg.bluetooth;
         VoiceState.targetUids = cfg.targetUids.clone();
-                VoiceState.publish((cfg.rvcEnabled ? "RVC 变声中 · " : "变声中 · ") + "去微信/QQ/游戏里说话试试");
+                VoiceState.publish((cfg.rvcEnabled ? I18n.t("RVC 变声中 · ") : I18n.t("变声中 · ")) + I18n.t("去微信/QQ/游戏里说话试试"));
                 updateNotification();
                 if (cfg.floating) showFloat();
             });
@@ -370,15 +372,15 @@ public class VoiceChangerService extends Service {
 
     private void toggleRecord(int seconds) {
         if (engine == null) {
-            VoiceState.publishError("请先开始变声，再录音");
+            VoiceState.publishError(I18n.t("请先开始变声，再录音"));
             return;
         }
         if (engine.isRecording()) {
             engine.stopRecording();
-            VoiceState.publish("录音已保存，可在页面试听");
+            VoiceState.publish(I18n.t("录音已保存，可在页面试听"));
         } else {
             engine.startRecording(seconds == 0 ? -1 : seconds);
-            VoiceState.publish(seconds > 0 ? "正在录 " + seconds + " 秒…" : "正在录音…");
+            VoiceState.publish(seconds > 0 ? I18n.t("正在录 ") + seconds + I18n.t(" 秒…") : I18n.t("正在录音…"));
         }
     }
 
@@ -425,7 +427,7 @@ public class VoiceChangerService extends Service {
         hideFloat();
         if (!failed) {
             VoiceState.error = "";
-            VoiceState.publish("已停止");
+            VoiceState.publish(I18n.t("已停止"));
         }
         VoiceState.level = 0f;
         if (foregroundStarted) {
@@ -437,7 +439,7 @@ public class VoiceChangerService extends Service {
 
     private void showFloat() {
         if (!Settings.canDrawOverlays(this)) {
-            VoiceState.publishError("没有悬浮窗权限：请在系统设置里允许 IK 显示在其他应用上层");
+            VoiceState.publishError(I18n.t("没有悬浮窗权限：请在系统设置里允许 IK 显示在其他应用上层"));
             try {
                 Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         android.net.Uri.parse("package:" + getPackageName()));
@@ -473,8 +475,8 @@ public class VoiceChangerService extends Service {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm == null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "实时变声", NotificationManager.IMPORTANCE_LOW);
-        ch.setDescription("Shizuku 麦克风注入运行状态");
+        NotificationChannel ch = new NotificationChannel(CHANNEL, I18n.t("实时变声"), NotificationManager.IMPORTANCE_LOW);
+        ch.setDescription(I18n.t("Shizuku 麦克风注入运行状态"));
         ch.setShowBadge(false);
         ch.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
         nm.createNotificationChannel(ch);
@@ -500,7 +502,7 @@ public class VoiceChangerService extends Service {
                 .setOnlyAlertOnce(true)
                 .setContentIntent(pi)
                 .addAction(new Notification.Action.Builder(
-                        android.R.drawable.ic_media_pause, "停止", ps).build());
+                        android.R.drawable.ic_media_pause, I18n.t("停止"), ps).build());
         if (Build.VERSION.SDK_INT >= 21) b.setColor(Color.rgb(99, 102, 241));
         return b.build();
     }
@@ -510,10 +512,10 @@ public class VoiceChangerService extends Service {
         try {
             NotificationManager nm = getSystemService(NotificationManager.class);
             if (nm != null) {
-                String title = VoiceState.running ? "实时变声运行中" : "实时变声已停止";
+                String title = VoiceState.running ? I18n.t("实时变声运行中") : I18n.t("实时变声已停止");
                 String text = VoiceState.message;
                 if (VoiceState.running && sharedConfig != null && !sharedConfig.rvcEnabled) {
-                    text = text + " · 低延迟链路";
+                    text = text + I18n.t(" · 低延迟链路");
                 }
                 nm.notify(NOTIF_ID, buildNotification(title, text));
             }

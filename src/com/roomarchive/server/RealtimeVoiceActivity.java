@@ -102,7 +102,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        P0.attach(this, "实时变声器");
+        P0.attach(this, I18n.t("实时变声器"));
         Tools.applyStatusBar(this);
         sp = getSharedPreferences(SP, MODE_PRIVATE);
         loadPrefs();
@@ -117,8 +117,8 @@ public class RealtimeVoiceActivity extends BaseActivity {
                 UiKit.dp(this, 20), UiKit.dp(this, 40));
         scroll.addView(root);
 
-        root.addView(UiKit.header(this, "VOICE INJECT", "实时变声器",
-                "按顺序：授权 Shizuku → 选注入目标 → 调音色/模式 → 开始变声。把处理后的声音写进微信、QQ 或游戏的麦克风。"));
+        root.addView(UiKit.header(this, "VOICE INJECT", I18n.t("实时变声器"),
+                I18n.t("按顺序：授权 Shizuku → 选注入目标 → 调音色/模式 → 开始变声。把处理后的声音写进微信、QQ 或游戏的麦克风。")));
 
         // 顺序按真实操作链路排：状态与开始 → 授权 → 目标 → 音色/模式 → RVC 进阶 → 运行选项 → 说明
         root.addView(statusPanel(), block(12));
@@ -146,8 +146,8 @@ public class RealtimeVoiceActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        shizukuChip = UiKit.chip(this, "Shizuku 检查中", Tools.accentColor(this));
-        injectChip = UiKit.chip(this, "注入未启动", Tools.subTextColor(this));
+        shizukuChip = UiKit.chip(this, I18n.t("Shizuku 检查中"), Tools.accentColor(this));
+        injectChip = UiKit.chip(this, I18n.t("注入未启动"), Tools.subTextColor(this));
         row.addView(shizukuChip);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.leftMargin = UiKit.dp(this, 6);
@@ -158,7 +158,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
         p.addView(row);
 
         statusText = new TextView(this);
-        statusText.setText("点开始，按提示授权 Shizuku 和麦克风");
+        statusText.setText(I18n.t("点开始，按提示授权 Shizuku 和麦克风"));
         statusText.setTextSize(13);
         statusText.setTextColor(Tools.textColor(this));
         statusText.setLineSpacing(UiKit.dp(this, 2), 1f);
@@ -171,7 +171,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
         llp.topMargin = UiKit.dp(this, 10);
         p.addView(levelBar, llp);
 
-        startBtn = UiKit.button(this, "开始变声", true, this::toggleSession);
+        startBtn = UiKit.button(this, I18n.t("开始变声"), true, this::toggleSession);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 50));
         slp.topMargin = UiKit.dp(this, 12);
         p.addView(startBtn, slp);
@@ -181,7 +181,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private LinearLayout rvcPanel() {
         LinearLayout p = UiKit.panel(this);
         TextView title = new TextView(this);
-        title.setText("进阶 · RVC 音色（AI 变声）");
+        title.setText(I18n.t("进阶 · RVC 音色（AI 变声）"));
         title.setTextSize(15);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -200,30 +200,30 @@ public class RealtimeVoiceActivity extends BaseActivity {
         rvcModelText.setPadding(0, UiKit.dp(this, 8), 0, 0);
         p.addView(rvcModelText);
 
-        p.addView(sectionLabel("1. 基础模型"));
+        p.addView(sectionLabel(I18n.t("1. 基础模型")));
         LinearLayout baseRow = new LinearLayout(this);
         baseRow.setOrientation(LinearLayout.HORIZONTAL);
         baseRow.setPadding(0, UiKit.dp(this, 6), 0, 0);
-        rvcDownload = UiKit.button(this, "下载基础模型 232MB", false, this::downloadRvcBase);
-        TextView importBase = UiKit.button(this, "导入基础包", false, () -> openRvcFile(REQ_RVC_BASE, "选择 rvc-base.zip"));
+        rvcDownload = UiKit.button(this, I18n.t("下载基础模型 232MB"), false, this::downloadRvcBase);
+        TextView importBase = UiKit.button(this, I18n.t("导入基础包"), false, () -> openRvcFile(REQ_RVC_BASE, I18n.t("选择 rvc-base.zip")));
         baseRow.addView(rvcDownload, new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1);
         blp.leftMargin = UiKit.dp(this, 6);
         baseRow.addView(importBase, blp);
         p.addView(baseRow);
 
-        TextView sample = UiKit.button(this, "下载示例女声 VCTK（53MB，Apache-2.0）", false,
+        TextView sample = UiKit.button(this, I18n.t("下载示例女声 VCTK（53MB，Apache-2.0）"), false,
                 this::downloadRvcSample);
         LinearLayout.LayoutParams smp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 40));
         smp.topMargin = UiKit.dp(this, 6);
         p.addView(sample, smp);
 
-        p.addView(sectionLabel("2. 音色模型"));
+        p.addView(sectionLabel(I18n.t("2. 音色模型")));
         LinearLayout modelRow = new LinearLayout(this);
         modelRow.setOrientation(LinearLayout.HORIZONTAL);
         modelRow.setPadding(0, UiKit.dp(this, 6), 0, 0);
-        TextView choose = UiKit.button(this, "选择音色", false, this::chooseRvcModel);
-        rvcDelete = UiKit.button(this, "删除当前", false, this::deleteCurrentRvcModel);
+        TextView choose = UiKit.button(this, I18n.t("选择音色"), false, this::chooseRvcModel);
+        rvcDelete = UiKit.button(this, I18n.t("删除当前"), false, this::deleteCurrentRvcModel);
         modelRow.addView(choose, new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1));
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1);
         dlp.leftMargin = UiKit.dp(this, 6);
@@ -233,15 +233,15 @@ public class RealtimeVoiceActivity extends BaseActivity {
         LinearLayout importRow = new LinearLayout(this);
         importRow.setOrientation(LinearLayout.HORIZONTAL);
         importRow.setPadding(0, UiKit.dp(this, 6), 0, 0);
-        TextView addPth = UiKit.button(this, "导入 .pth 音色", false, () -> openRvcFile(REQ_RVC_PTH, "选择 RVC .pth 模型"));
-        TextView addIndex = UiKit.button(this, "给当前加 .index", false, () -> openRvcFile(REQ_RVC_INDEX, "选择 .index 索引"));
+        TextView addPth = UiKit.button(this, I18n.t("导入 .pth 音色"), false, () -> openRvcFile(REQ_RVC_PTH, I18n.t("选择 RVC .pth 模型")));
+        TextView addIndex = UiKit.button(this, I18n.t("给当前加 .index"), false, () -> openRvcFile(REQ_RVC_INDEX, I18n.t("选择 .index 索引")));
         importRow.addView(addPth, new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1));
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 40), 1);
         ilp.leftMargin = UiKit.dp(this, 6);
         importRow.addView(addIndex, ilp);
         p.addView(importRow);
 
-        p.addView(sectionLabel("3. RVC 参数"));
+        p.addView(sectionLabel(I18n.t("3. RVC 参数")));
         rvcPitchLabel = new TextView(this);
         rvcPitchLabel.setTextSize(11);
         rvcPitchLabel.setTextColor(Tools.subTextColor(this));
@@ -290,14 +290,14 @@ public class RealtimeVoiceActivity extends BaseActivity {
 
     private void toggleRvc() {
         if (VoiceState.running || VoiceState.starting) {
-            toast("切换普通变声/RVC 需要先停止，再重新开始");
+            toast(I18n.t("切换普通变声/RVC 需要先停止，再重新开始"));
             return;
         }
         if (!rvcEnabled) {
-            if (Build.VERSION.SDK_INT < 29) { toast("RVC 音色需要 Android 10 及以上"); return; }
-            if (!RvcBridge.available()) { toast("RVC 引擎不可用：" + RvcBridge.loadError()); return; }
-            if (!RvcAssets.ready(this)) { toast("请先下载基础模型，或从本地导入 rvc-base.zip"); return; }
-            if (currentRvcModel() == null) { toast("请先导入并选择一个 .pth 音色"); return; }
+            if (Build.VERSION.SDK_INT < 29) { toast(I18n.t("RVC 音色需要 Android 10 及以上")); return; }
+            if (!RvcBridge.available()) { toast(I18n.t("RVC 引擎不可用：") + RvcBridge.loadError()); return; }
+            if (!RvcAssets.ready(this)) { toast(I18n.t("请先下载基础模型，或从本地导入 rvc-base.zip")); return; }
+            if (currentRvcModel() == null) { toast(I18n.t("请先导入并选择一个 .pth 音色")); return; }
         }
         rvcEnabled = !rvcEnabled;
         updateRvcUi();
@@ -312,13 +312,13 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private void chooseRvcModel() {
         List<RvcModelStore.Model> models = RvcModelStore.list(this);
         if (models.isEmpty()) {
-            toast("还没有音色：点“导入 .pth 音色”导入一个你有权使用的模型");
+            toast(I18n.t("还没有音色：点“导入 .pth 音色”导入一个你有权使用的模型"));
             return;
         }
         String[] names = new String[models.size()];
         for (int i = 0; i < models.size(); i++) names[i] = models.get(i).summary();
         new AlertDialog.Builder(this)
-                .setTitle("选择 RVC 音色")
+                .setTitle(I18n.t("选择 RVC 音色"))
                 .setItems(names, (d, which) -> {
                     RvcModelStore.Model m = models.get(which);
                     rvcModelId = m.id;
@@ -328,19 +328,19 @@ public class RealtimeVoiceActivity extends BaseActivity {
                     savePrefs();
                     pushUpdate();
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t("取消"), null)
                 .show();
     }
 
     private void deleteCurrentRvcModel() {
         RvcModelStore.Model m = currentRvcModel();
-        if (m == null) { toast("当前没有选中音色"); return; }
+        if (m == null) { toast(I18n.t("当前没有选中音色")); return; }
         new AlertDialog.Builder(this)
-                .setTitle("删除音色")
-                .setMessage("删除 “" + m.name + "” 及其索引？原 .pth 文件不会被删除。")
-                .setPositiveButton("删除", (d, w) -> {
+                .setTitle(I18n.t("删除音色"))
+                .setMessage(I18n.t("删除 “") + m.name + I18n.t("” 及其索引？原 .pth 文件不会被删除。"))
+                .setPositiveButton(I18n.t("删除"), (d, w) -> {
                     if (VoiceState.running || VoiceState.starting) {
-                        toast("请先停止变声再删除模型");
+                        toast(I18n.t("请先停止变声再删除模型"));
                         return;
                     }
                     RvcModelStore.delete(m);
@@ -350,7 +350,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
                     updateRvcUi();
                     savePrefs();
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t("取消"), null)
                 .show();
     }
 
@@ -362,15 +362,15 @@ public class RealtimeVoiceActivity extends BaseActivity {
             i.putExtra(Intent.EXTRA_TITLE, title);
             startActivityForResult(i, code);
         } catch (Throwable t) {
-            toast("无法打开文件选择器：" + t.getMessage());
+            toast(I18n.t("无法打开文件选择器：") + t.getMessage());
         }
     }
 
     private void downloadRvcBase() {
-        if (RvcAssets.ready(this)) { toast("基础模型已经就绪"); return; }
-        if (VoiceState.running || VoiceState.starting) { toast("请先停止变声，再下载基础模型"); return; }
+        if (RvcAssets.ready(this)) { toast(I18n.t("基础模型已经就绪")); return; }
+        if (VoiceState.running || VoiceState.starting) { toast(I18n.t("请先停止变声，再下载基础模型")); return; }
         rvcDownload.setEnabled(false);
-        rvcDownload.setText("下载中 0%");
+        rvcDownload.setText(I18n.t("下载中 0%"));
         new Thread(() -> {
             try {
                 RvcAssets.download(this, (done, total, stage) -> runOnUiThread(() ->
@@ -378,53 +378,53 @@ public class RealtimeVoiceActivity extends BaseActivity {
                 runOnUiThread(() -> {
                     rvcDownload.setEnabled(true);
                     updateRvcUi();
-                    toast("RVC 基础模型已就绪");
+                    toast(I18n.t("RVC 基础模型已就绪"));
                 });
             } catch (Throwable t) {
                 runOnUiThread(() -> {
                     rvcDownload.setEnabled(true);
-                    rvcDownload.setText("下载基础模型 232MB");
+                    rvcDownload.setText(I18n.t("下载基础模型 232MB"));
                     updateRvcUi();
-                    toast("基础模型下载失败：" + rootMessage(t));
+                    toast(I18n.t("基础模型下载失败：") + rootMessage(t));
                 });
             }
         }, "ik-rvc-base-download").start();
     }
 
     private void importRvcBase(Uri uri) {
-        if (VoiceState.running || VoiceState.starting) { toast("请先停止变声，再导入基础模型"); return; }
+        if (VoiceState.running || VoiceState.starting) { toast(I18n.t("请先停止变声，再导入基础模型")); return; }
         new Thread(() -> {
             try {
                 java.io.InputStream in = getContentResolver().openInputStream(uri);
-                if (in == null) throw new java.io.IOException("无法读取所选文件");
+                if (in == null) throw new java.io.IOException(I18n.t("无法读取所选文件"));
                 RvcAssets.installZip(this, in, (done, total, stage) -> runOnUiThread(() ->
                         rvcDownload.setText(stage + " " + Math.min(99, (int) (done * 100 / Math.max(1, total))) + "%")));
                 runOnUiThread(() -> {
-                    rvcDownload.setText("下载基础模型 232MB");
+                    rvcDownload.setText(I18n.t("下载基础模型 232MB"));
                     updateRvcUi();
-                    toast("RVC 基础包已导入");
+                    toast(I18n.t("RVC 基础包已导入"));
                 });
             } catch (Throwable t) {
                 runOnUiThread(() -> {
-                    rvcDownload.setText("下载基础模型 232MB");
+                    rvcDownload.setText(I18n.t("下载基础模型 232MB"));
                     updateRvcUi();
-                    toast("导入基础包失败：" + rootMessage(t));
+                    toast(I18n.t("导入基础包失败：") + rootMessage(t));
                 });
             }
         }, "ik-rvc-base-import").start();
     }
 
     private void downloadRvcSample() {
-        if (!RvcAssets.ready(this)) { toast("先下载基础模型，再下载示例音色"); return; }
-        if (VoiceState.running || VoiceState.starting) { toast("请先停止变声，再下载示例音色"); return; }
-        rvcStatus.setText("正在下载示例音色 0%…");
+        if (!RvcAssets.ready(this)) { toast(I18n.t("先下载基础模型，再下载示例音色")); return; }
+        if (VoiceState.running || VoiceState.starting) { toast(I18n.t("请先停止变声，再下载示例音色")); return; }
+        rvcStatus.setText(I18n.t("正在下载示例音色 0%…"));
         new Thread(() -> {
             try {
                 java.io.File f = RvcAssets.downloadSample(this, (done, total, stage) ->
                         runOnUiThread(() -> rvcStatus.setText(stage + " " +
                                 Math.min(99, (int) (done * 100 / Math.max(1, total))) + "%")));
-                runOnUiThread(() -> rvcStatus.setText("正在转换示例音色…"));
-                RvcModelStore.Model m = RvcModelStore.importModelFiles(this, f, null, "示例女声 VCTK p231");
+                runOnUiThread(() -> rvcStatus.setText(I18n.t("正在转换示例音色…")));
+                RvcModelStore.Model m = RvcModelStore.importModelFiles(this, f, null, I18n.t("示例女声 VCTK p231"));
                 //noinspection ResultOfMethodCallIgnored
                 f.delete();
                 runOnUiThread(() -> {
@@ -433,20 +433,20 @@ public class RealtimeVoiceActivity extends BaseActivity {
                     rvcEnabled = true;
                     updateRvcUi();
                     savePrefs();
-                    toast("示例音色已就绪：" + m.summary());
+                    toast(I18n.t("示例音色已就绪：") + m.summary());
                 });
             } catch (Throwable t) {
                 runOnUiThread(() -> {
                     updateRvcUi();
-                    toast("示例音色失败：" + rootMessage(t));
+                    toast(I18n.t("示例音色失败：") + rootMessage(t));
                 });
             }
         }, "ik-rvc-sample").start();
     }
 
     private void importRvcModel(Uri uri) {
-        if (VoiceState.running || VoiceState.starting) { toast("请先停止变声，再导入音色"); return; }
-        rvcStatus.setText("正在转换 .pth（首次可能需要几十秒）…");
+        if (VoiceState.running || VoiceState.starting) { toast(I18n.t("请先停止变声，再导入音色")); return; }
+        rvcStatus.setText(I18n.t("正在转换 .pth（首次可能需要几十秒）…"));
         new Thread(() -> {
             try {
                 RvcModelStore.Model m = RvcModelStore.importModel(this, uri, null, null);
@@ -456,12 +456,12 @@ public class RealtimeVoiceActivity extends BaseActivity {
                     rvcEnabled = true;
                     updateRvcUi();
                     savePrefs();
-                    toast("已导入：" + m.summary());
+                    toast(I18n.t("已导入：") + m.summary());
                 });
             } catch (Throwable t) {
                 runOnUiThread(() -> {
                     updateRvcUi();
-                    toast("导入音色失败：" + rootMessage(t));
+                    toast(I18n.t("导入音色失败：") + rootMessage(t));
                 });
             }
         }, "ik-rvc-import").start();
@@ -469,20 +469,20 @@ public class RealtimeVoiceActivity extends BaseActivity {
 
     private void importRvcIndex(Uri uri) {
         RvcModelStore.Model m = currentRvcModel();
-        if (m == null) { toast("先选择要加索引的音色"); return; }
-        if (VoiceState.running || VoiceState.starting) { toast("请先停止变声，再加索引"); return; }
-        rvcStatus.setText("正在写入索引…");
+        if (m == null) { toast(I18n.t("先选择要加索引的音色")); return; }
+        if (VoiceState.running || VoiceState.starting) { toast(I18n.t("请先停止变声，再加索引")); return; }
+        rvcStatus.setText(I18n.t("正在写入索引…"));
         new Thread(() -> {
             try {
                 RvcModelStore.attachIndex(this, m, uri);
                 runOnUiThread(() -> {
                     updateRvcUi();
-                    toast("索引已写入 " + m.name);
+                    toast(I18n.t("索引已写入 ") + m.name);
                 });
             } catch (Throwable t) {
                 runOnUiThread(() -> {
                     updateRvcUi();
-                    toast("索引导入失败：" + rootMessage(t));
+                    toast(I18n.t("索引导入失败：") + rootMessage(t));
                 });
             }
         }, "ik-rvc-index").start();
@@ -491,21 +491,21 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private void updateRvcUi() {
         if (rvcStatus == null) return;
         if (Build.VERSION.SDK_INT < 29) {
-            rvcStatus.setText("当前系统低于 Android 10，RVC 音色不可用；普通变声仍可使用。");
+            rvcStatus.setText(I18n.t("当前系统低于 Android 10，RVC 音色不可用；普通变声仍可使用。"));
         } else if (!RvcBridge.available()) {
-            rvcStatus.setText("RVC 引擎加载失败（多为 32 位系统或不支持 arm64）：" + RvcBridge.loadError());
+            rvcStatus.setText(I18n.t("RVC 引擎加载失败（多为 32 位系统或不支持 arm64）：") + RvcBridge.loadError());
         } else {
-            rvcStatus.setText(RvcAssets.status(this) + (VoiceState.running ? " · 运行中" : ""));
+            rvcStatus.setText(RvcAssets.status(this) + (VoiceState.running ? I18n.t(" · 运行中") : ""));
         }
         RvcModelStore.Model m = currentRvcModel();
         if (m == null && !rvcModelId.isEmpty()) {
             rvcModelId = "";
             rvcModelName = "";
         }
-        rvcModelText.setText(m == null ? "当前音色：未选择"
-                : "当前音色：" + m.summary() + (m.hasIndex ? "" : "（无索引）"));
+        rvcModelText.setText(m == null ? I18n.t("当前音色：未选择")
+                : I18n.t("当前音色：") + m.summary() + (m.hasIndex ? "" : I18n.t("（无索引）")));
         if (rvcToggle != null) {
-            rvcToggle.setText(rvcEnabled ? "RVC 音色 开" : "RVC 音色 关");
+            rvcToggle.setText(rvcEnabled ? I18n.t("RVC 音色 开") : I18n.t("RVC 音色 关"));
             rvcToggle.setBackground(rvcEnabled ? Tools.pillButton(this, 36, true) : Tools.pillButton(this, 36, false));
             rvcToggle.setTextColor(rvcEnabled ? 0xFFFFFFFF : Tools.textColor(this));
         }
@@ -519,7 +519,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
 
     private void updateRvcLabels() {
         if (rvcPitchLabel == null) return;
-        rvcPitchLabel.setText(String.format(Locale.US, "RVC 音高 %+.0f 半音 · 索引混合 %.0f%% · 延迟会比普通变声高",
+        rvcPitchLabel.setText(String.format(Locale.US, I18n.t("RVC 音高 %+.0f 半音 · 索引混合 %.0f%% · 延迟会比普通变声高"),
                 rvcPitch, rvcIndexRate * 100));
     }
 
@@ -532,21 +532,21 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private LinearLayout presetPanel() {
         LinearLayout p = UiKit.panel(this);
         TextView title = new TextView(this);
-        title.setText("第三步 · 音色与模式");
+        title.setText(I18n.t("第三步 · 音色与模式"));
         title.setTextSize(15);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
         p.addView(title);
 
         TextView modeHint = new TextView(this);
-        modeHint.setText("普通变声延迟低，适合游戏/语音；RVC 音色更自然，但延迟约 0.4–0.8 秒。");
+        modeHint.setText(I18n.t("普通变声延迟低，适合游戏/语音；RVC 音色更自然，但延迟约 0.4–0.8 秒。"));
         modeHint.setTextSize(11);
         modeHint.setTextColor(Tools.subTextColor(this));
         modeHint.setLineSpacing(UiKit.dp(this, 2), 1f);
         modeHint.setPadding(0, UiKit.dp(this, 6), 0, 0);
         p.addView(modeHint);
 
-        rvcToggle = makeToggle("RVC 音色 关", v -> toggleRvc());
+        rvcToggle = makeToggle(I18n.t("RVC 音色 关"), v -> toggleRvc());
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 38));
         tlp.topMargin = UiKit.dp(this, 10);
         p.addView(rvcToggle, tlp);
@@ -563,7 +563,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
                 int idx = row * 4 + col;
                 if (idx >= VoicePreset.ALL.length) break;
                 VoicePreset vp = VoicePreset.ALL[idx];
-                TextView btn = UiKit.chip(this, vp.name, Tools.textColor(this));
+                TextView btn = UiKit.chip(this, I18n.t(vp.name), Tools.textColor(this));
                 btn.setTextSize(12);
                 btn.setPadding(0, UiKit.dp(this, 9), 0, UiKit.dp(this, 9));
                 btn.setOnClickListener(v -> selectPreset(vp.id));
@@ -604,13 +604,13 @@ public class RealtimeVoiceActivity extends BaseActivity {
         LinearLayout toggles = new LinearLayout(this);
         toggles.setOrientation(LinearLayout.HORIZONTAL);
         toggles.setPadding(0, UiKit.dp(this, 6), 0, 0);
-        robotToggle = makeToggle("电音 关", v -> {
+        robotToggle = makeToggle(I18n.t("电音 关"), v -> {
             robot = !robot;
             updateToggles();
             savePrefs();
             pushUpdate();
         });
-        monitorToggle = makeToggle("耳返 关", v -> {
+        monitorToggle = makeToggle(I18n.t("耳返 关"), v -> {
             monitor = !monitor;
             updateToggles();
             savePrefs();
@@ -625,13 +625,13 @@ public class RealtimeVoiceActivity extends BaseActivity {
         LinearLayout toggles2 = new LinearLayout(this);
         toggles2.setOrientation(LinearLayout.HORIZONTAL);
         toggles2.setPadding(0, UiKit.dp(this, 6), 0, 0);
-        agcToggle = makeToggle("自动增益 开", v -> {
+        agcToggle = makeToggle(I18n.t("自动增益 开"), v -> {
             autoGain = !autoGain;
             updateToggles();
             savePrefs();
             pushUpdate();
         });
-        noiseToggle = makeToggle("降噪 开", v -> {
+        noiseToggle = makeToggle(I18n.t("降噪 开"), v -> {
             noiseSuppress = !noiseSuppress;
             updateToggles();
             savePrefs();
@@ -648,7 +648,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private LinearLayout targetPanel() {
         LinearLayout p = UiKit.panel(this);
         TextView title = new TextView(this);
-        title.setText("第二步 · 注入目标");
+        title.setText(I18n.t("第二步 · 注入目标"));
         title.setTextSize(15);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -673,7 +673,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
         }
         p.addView(quick);
 
-        TextView more = UiKit.button(this, "选择更多应用（支持搜索）", false, this::showPicker);
+        TextView more = UiKit.button(this, I18n.t("选择更多应用（支持搜索）"), false, this::showPicker);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 42));
         mlp.topMargin = UiKit.dp(this, 10);
         p.addView(more, mlp);
@@ -683,7 +683,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private LinearLayout controlPanel() {
         LinearLayout p = UiKit.panel(this);
         TextView title = new TextView(this);
-        title.setText("运行选项 · 录音 / 悬浮窗");
+        title.setText(I18n.t("运行选项 · 录音 / 悬浮窗"));
         title.setTextSize(15);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -692,13 +692,13 @@ public class RealtimeVoiceActivity extends BaseActivity {
         LinearLayout toggles = new LinearLayout(this);
         toggles.setOrientation(LinearLayout.HORIZONTAL);
         toggles.setPadding(0, UiKit.dp(this, 10), 0, 0);
-        btToggle = makeToggle("蓝牙收放 关", v -> {
+        btToggle = makeToggle(I18n.t("蓝牙收放 关"), v -> {
             bluetooth = !bluetooth;
             updateToggles();
             savePrefs();
             pushUpdate();
         });
-        floatToggle = makeToggle("悬浮窗 关", v -> {
+        floatToggle = makeToggle(I18n.t("悬浮窗 关"), v -> {
             floating = !floating;
             updateToggles();
             savePrefs();
@@ -713,15 +713,15 @@ public class RealtimeVoiceActivity extends BaseActivity {
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setPadding(0, UiKit.dp(this, 10), 0, 0);
-        recordBtn = UiKit.button(this, "录 10 秒试听", false, this::recordTenSeconds);
-        TextView playBtn = UiKit.button(this, "播放最近录音", false, this::playLast);
+        recordBtn = UiKit.button(this, I18n.t("录 10 秒试听"), false, this::recordTenSeconds);
+        TextView playBtn = UiKit.button(this, I18n.t("播放最近录音"), false, this::playLast);
         actions.addView(recordBtn, new LinearLayout.LayoutParams(0, UiKit.dp(this, 42), 1));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 42), 1);
         plp.leftMargin = UiKit.dp(this, 6);
         actions.addView(playBtn, plp);
         p.addView(actions);
 
-        TextView vm = UiKit.button(this, "打开虚拟麦克风（录音库/内放）", false, () ->
+        TextView vm = UiKit.button(this, I18n.t("打开虚拟麦克风（录音库/内放）"), false, () ->
                 startActivity(new Intent(this, VirtualMicActivity.class)));
         LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 42));
         vlp.topMargin = UiKit.dp(this, 8);
@@ -732,15 +732,15 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private LinearLayout shizukuPanel() {
         LinearLayout p = UiKit.panel(this);
         TextView title = new TextView(this);
-        title.setText("第一步 · Shizuku 授权");
+        title.setText(I18n.t("第一步 · Shizuku 授权"));
         title.setTextSize(15);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
         p.addView(title);
 
         TextView desc = new TextView(this);
-        desc.setText("需要 Android 10+、arm64 手机，用 Shizuku（无线调试启动）授权。"
-                + "不是 root，也不刷模块；部分 ROM 的 shell 没有音频路由权限，会在这里直接提示。");
+        desc.setText(I18n.t("需要 Android 10+、arm64 手机，用 Shizuku（无线调试启动）授权。")
+                + I18n.t("不是 root，也不刷模块；部分 ROM 的 shell 没有音频路由权限，会在这里直接提示。"));
         desc.setTextSize(11);
         desc.setTextColor(Tools.subTextColor(this));
         desc.setLineSpacing(UiKit.dp(this, 2), 1f);
@@ -748,7 +748,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
         p.addView(desc);
 
         authDetail = new TextView(this);
-        authDetail.setText("通道：检测中…");
+        authDetail.setText(I18n.t("通道：检测中…"));
         authDetail.setTextSize(11);
         authDetail.setTextColor(Tools.subTextColor(this));
         authDetail.setPadding(0, UiKit.dp(this, 8), 0, 0);
@@ -758,8 +758,8 @@ public class RealtimeVoiceActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, UiKit.dp(this, 42));
         rp.topMargin = UiKit.dp(this, 10);
-        TextView auth = UiKit.button(this, "授权 / 打开 Shizuku", false, this::authShizuku);
-        TextView diag = UiKit.button(this, "一键检测 / 重新绑定", false, this::diagnoseShizuku);
+        TextView auth = UiKit.button(this, I18n.t("授权 / 打开 Shizuku"), false, this::authShizuku);
+        TextView diag = UiKit.button(this, I18n.t("一键检测 / 重新绑定"), false, this::diagnoseShizuku);
         row.addView(auth, new LinearLayout.LayoutParams(0, UiKit.dp(this, 42), 1));
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, UiKit.dp(this, 42), 1);
         dlp.leftMargin = UiKit.dp(this, 6);
@@ -771,13 +771,13 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private LinearLayout notePanel() {
         LinearLayout p = UiKit.panel(this);
         TextView t = new TextView(this);
-        t.setText("使用顺序：先在第一步完成 Shizuku 授权 → 第二步勾选目标 App → 第三步调普通音色或打开 RVC → 回到顶部点开始变声 → 打开微信/QQ 的语音或通话页面说话。"
-                + "目标 App 如果已经在通话中，先挂断重开，让它重新拿麦克风。\n\n"
-                + "第二版加入 RVC 本地推理：需先下载约 232MB 基础模型，再导入你有权使用的 .pth 音色。"
-                + "普通变声已做低延迟直通与 40ms 采集缓冲，原声/电音几乎无额外延迟；变调约 40–50ms。"
-                + "普通变声不再强制切通话模式，不会把游戏/微信外放切到听筒；只有蓝牙收放才切 SCO。"
-                + "RVC 延迟比普通变声高（约 0.4–0.8 秒），微信语音/游戏建议先用普通变声试链路。"
-                + "戴耳机可减少外放被麦克风二次收录。");
+        t.setText(I18n.t("使用顺序：先在第一步完成 Shizuku 授权 → 第二步勾选目标 App → 第三步调普通音色或打开 RVC → 回到顶部点开始变声 → 打开微信/QQ 的语音或通话页面说话。")
+                + I18n.t("目标 App 如果已经在通话中，先挂断重开，让它重新拿麦克风。\n\n")
+                + I18n.t("第二版加入 RVC 本地推理：需先下载约 232MB 基础模型，再导入你有权使用的 .pth 音色。")
+                + I18n.t("普通变声已做低延迟直通与 40ms 采集缓冲，原声/电音几乎无额外延迟；变调约 40–50ms。")
+                + I18n.t("普通变声不再强制切通话模式，不会把游戏/微信外放切到听筒；只有蓝牙收放才切 SCO。")
+                + I18n.t("RVC 延迟比普通变声高（约 0.4–0.8 秒），微信语音/游戏建议先用普通变声试链路。")
+                + I18n.t("戴耳机可减少外放被麦克风二次收录。"));
         t.setTextSize(11);
         t.setTextColor(Tools.subTextColor(this));
         t.setLineSpacing(UiKit.dp(this, 2.5f), 1f);
@@ -814,8 +814,8 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private void updatePitchLabel() {
         if (pitchLabel == null) return;
         VoicePreset p = VoicePreset.byId(presetId);
-        pitchLabel.setText(String.format(Locale.US, "音高 %.2fx · %s%s",
-                pitch, p.name, "custom".equals(presetId) ? "（拖动滑杆即自定义）" : ""));
+        pitchLabel.setText(String.format(Locale.US, I18n.t("音高 %.2fx · %s%s"),
+                pitch, I18n.t(p.name), "custom".equals(presetId) ? I18n.t("（拖动滑杆即自定义）") : ""));
     }
 
     private void refreshPresetButtons() {
@@ -830,12 +830,12 @@ public class RealtimeVoiceActivity extends BaseActivity {
 
     private void updateToggles() {
         if (robotToggle == null) return;
-        robotToggle.setText(robot ? "电音 开" : "电音 关");
-        monitorToggle.setText(monitor ? "耳返 开" : "耳返 关");
-        if (agcToggle != null) agcToggle.setText(autoGain ? "自动增益 开" : "自动增益 关");
-        if (noiseToggle != null) noiseToggle.setText(noiseSuppress ? "降噪 开" : "降噪 关");
-        btToggle.setText(bluetooth ? "蓝牙收放 开" : "蓝牙收放 关");
-        floatToggle.setText(floating ? "悬浮窗 开" : "悬浮窗 关");
+        robotToggle.setText(robot ? I18n.t("电音 开") : I18n.t("电音 关"));
+        monitorToggle.setText(monitor ? I18n.t("耳返 开") : I18n.t("耳返 关"));
+        if (agcToggle != null) agcToggle.setText(autoGain ? I18n.t("自动增益 开") : I18n.t("自动增益 关"));
+        if (noiseToggle != null) noiseToggle.setText(noiseSuppress ? I18n.t("降噪 开") : I18n.t("降噪 关"));
+        btToggle.setText(bluetooth ? I18n.t("蓝牙收放 开") : I18n.t("蓝牙收放 关"));
+        floatToggle.setText(floating ? I18n.t("悬浮窗 开") : I18n.t("悬浮窗 关"));
         robotToggle.setBackground(robot ? Tools.pillButton(this, 34, true) : Tools.pillButton(this, 34, false));
         monitorToggle.setBackground(monitor ? Tools.pillButton(this, 34, true) : Tools.pillButton(this, 34, false));
         if (agcToggle != null) agcToggle.setBackground(autoGain ? Tools.pillButton(this, 34, true) : Tools.pillButton(this, 34, false));
@@ -858,8 +858,8 @@ public class RealtimeVoiceActivity extends BaseActivity {
         if (targetText == null) return;
         List<String> names = new ArrayList<>();
         for (String pkg : targetPackages) names.add(labelOf(pkg));
-        targetText.setText(targetPackages.isEmpty() ? "还没有选择目标，默认会尝试微信和 QQ"
-                : "已选 " + targetPackages.size() + " 个：" + join(names));
+        targetText.setText(targetPackages.isEmpty() ? I18n.t("还没有选择目标，默认会尝试微信和 QQ")
+                : I18n.t("已选 ") + targetPackages.size() + I18n.t(" 个：") + join(names));
         for (int i = 0; i < quickChips.size(); i++) {
             boolean on = targetPackages.contains(quickPackages.get(i));
             TextView c = quickChips.get(i);
@@ -893,16 +893,16 @@ public class RealtimeVoiceActivity extends BaseActivity {
             return;
         }
         if (rvcEnabled) {
-            if (Build.VERSION.SDK_INT < 29) { toast("RVC 音色需要 Android 10 及以上"); return; }
-            if (!RvcAssets.ready(this)) { toast("请先下载或导入 RVC 基础模型"); return; }
-            if (currentRvcModel() == null) { toast("请先选择 RVC 音色模型"); return; }
+            if (Build.VERSION.SDK_INT < 29) { toast(I18n.t("RVC 音色需要 Android 10 及以上")); return; }
+            if (!RvcAssets.ready(this)) { toast(I18n.t("请先下载或导入 RVC 基础模型")); return; }
+            if (currentRvcModel() == null) { toast(I18n.t("请先选择 RVC 音色模型")); return; }
         }
         if (targetPackages.isEmpty()) {
-            toast("请先选择要注入的目标应用");
+            toast(I18n.t("请先选择要注入的目标应用"));
             return;
         }
         if (resolveUids().length == 0) {
-            toast("系统读不到已选目标，请在“选择更多应用”里重新勾选");
+            toast(I18n.t("系统读不到已选目标，请在“选择更多应用”里重新勾选"));
             return;
         }
         if (!hasMic()) {
@@ -918,7 +918,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
         }
         if (floating && !Settings.canDrawOverlays(this)) {
             pendingStart = true;
-            toast("请先允许 IK 显示在其他应用上层，再回来开始");
+            toast(I18n.t("请先允许 IK 显示在其他应用上层，再回来开始"));
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:" + getPackageName())));
             return;
@@ -933,11 +933,11 @@ public class RealtimeVoiceActivity extends BaseActivity {
         preflighting = true;
         if (startBtn != null) {
             startBtn.setEnabled(false);
-            startBtn.setText("正在校验授权…");
+            startBtn.setText(I18n.t("正在校验授权…"));
         }
         if (statusText != null) {
             statusText.setTextColor(Tools.textColor(this));
-            statusText.setText("正在校验 Shizuku 授权与注入通道，请稍候…");
+            statusText.setText(I18n.t("正在校验 Shizuku 授权与注入通道，请稍候…"));
         }
         new Thread(() -> {
             int auth = ShizukuManager.AUTH_NOT_ATTACHED;
@@ -955,11 +955,11 @@ public class RealtimeVoiceActivity extends BaseActivity {
                 if (isFinishing() || isDestroyed()) return;
                 if (startBtn != null) {
                     startBtn.setEnabled(true);
-                    startBtn.setText(VoiceState.running || VoiceState.starting ? "停止变声" : "开始变声");
+                    startBtn.setText(VoiceState.running || VoiceState.starting ? I18n.t("停止变声") : I18n.t("开始变声"));
                 }
                 if (result == ShizukuManager.AUTH_OK) {
                     VoiceState.error = "";
-                    VoiceState.message = "授权通过，正在启动注入通道…";
+                    VoiceState.message = I18n.t("授权通过，正在启动注入通道…");
                     VoiceChangerService.start(this, buildConfig());
                     return;
                 }
@@ -967,7 +967,7 @@ public class RealtimeVoiceActivity extends BaseActivity {
                     try { ShizukuManager.requestPermission(this); } catch (Throwable ignored) {}
                 }
                 String msg = ShizukuManager.authMessage(result);
-                if (!err.isEmpty()) msg += "\n\n底层错误：" + err;
+                if (!err.isEmpty()) msg += I18n.t("\n\n底层错误：") + err;
                 VoiceState.error = msg;
                 VoiceState.message = msg;
                 VoiceState.notifyAllListeners();
@@ -979,55 +979,55 @@ public class RealtimeVoiceActivity extends BaseActivity {
     private void showAuthFixDialog(String msg, int auth) {
         if (isFinishing() || isDestroyed()) return;
         AlertDialog.Builder b = new AlertDialog.Builder(this)
-                .setTitle("Shizuku 注入通道没准备好")
+                .setTitle(I18n.t("Shizuku 注入通道没准备好"))
                 .setMessage(msg)
-                .setPositiveButton("重新绑定", (d, w) -> {
+                .setPositiveButton(I18n.t("重新绑定"), (d, w) -> {
                     ShizukuManager.invalidateAuthCache();
                     ShizukuManager.invalidateSourceCache();
                     preflightThenStart();
                 })
-                .setNegativeButton("打开 Shizuku", (d, w) -> authShizuku());
+                .setNegativeButton(I18n.t("打开 Shizuku"), (d, w) -> authShizuku());
         if (auth == ShizukuManager.AUTH_DENIED) {
-            b.setNeutralButton("申请授权", (d, w) -> ShizukuManager.requestPermission(this));
+            b.setNeutralButton(I18n.t("申请授权"), (d, w) -> ShizukuManager.requestPermission(this));
         }
         b.show();
     }
 
     /** 一键诊断：把安装、权限声明、binder、attach、授权、通道来源逐项列出来。 */
     private void diagnoseShizuku() {
-        toast("正在检测 Shizuku 通道…");
+        toast(I18n.t("正在检测 Shizuku 通道…"));
         new Thread(() -> {
             StringBuilder sb = new StringBuilder();
             try {
                 boolean installed = ShizukuManager.isShizukuInstalled(this);
-                sb.append(installed ? "✓ 已安装 Shizuku" : "✗ 没有安装 Shizuku").append('\n');
+                sb.append(installed ? I18n.t("✓ 已安装 Shizuku") : I18n.t("✗ 没有安装 Shizuku")).append('\n');
                 sb.append(ShizukuManager.isClientPermissionDeclared(this)
-                        ? "✓ 已声明 API_V23 权限" : "✗ Manifest 缺少 API_V23 权限").append('\n');
+                        ? I18n.t("✓ 已声明 API_V23 权限") : I18n.t("✗ Manifest 缺少 API_V23 权限")).append('\n');
                 boolean connected = ShizukuManager.isConnected();
-                sb.append(connected ? "✓ binder 已连通" : "✗ binder 未连通").append('\n');
+                sb.append(connected ? I18n.t("✓ binder 已连通") : I18n.t("✗ binder 未连通")).append('\n');
                 sb.append(ShizukuManager.isReady()
-                        ? "✓ 已建立 client record" : "· client record 未确认，准备重绑").append('\n');
+                        ? I18n.t("✓ 已建立 client record") : I18n.t("· client record 未确认，准备重绑")).append('\n');
                 boolean authorized = ShizukuManager.isAuthorized();
-                sb.append(authorized ? "✓ 服务端已授权" : "· 服务端未授权").append('\n');
+                sb.append(authorized ? I18n.t("✓ 服务端已授权") : I18n.t("· 服务端未授权")).append('\n');
                 int auth = ShizukuManager.ensureAuthorized(this);
-                sb.append("\n修复结果：").append(auth == ShizukuManager.AUTH_OK
-                        ? "通道可用" : ShizukuManager.authMessage(auth)).append('\n');
+                sb.append(I18n.t("\n修复结果：")).append(auth == ShizukuManager.AUTH_OK
+                        ? I18n.t("通道可用") : ShizukuManager.authMessage(auth)).append('\n');
                 // 5.5.143：注入进程现状直接列出来，省得用户猜是"没拉起"还是"起了没回执"
                 try {
-                    sb.append("注入进程：").append(ShizukuManager.voiceUserServiceAlive(this) ? "在" : "不在").append('\n');
+                    sb.append(I18n.t("注入进程：")).append(ShizukuManager.voiceUserServiceAlive(this) ? I18n.t("在") : I18n.t("不在")).append('\n');
                 } catch (Throwable ignored) {}
                 if (auth == ShizukuManager.AUTH_OK) {
                     boolean reset = com.roomarchive.server.voice.VoiceChangerService.resetInject(this);
-                    sb.append("注入通道：").append(reset ? "已要求重置（杀掉旧进程重新绑定）" : "当前没有在跑的注入通道").append('\n');
+                    sb.append(I18n.t("注入通道：")).append(reset ? I18n.t("已要求重置（杀掉旧进程重新绑定）") : I18n.t("当前没有在跑的注入通道")).append('\n');
                 }
                 String source = ShizukuManager.sourceLabel(this);
                 int ver = ShizukuManager.getServiceVersion();
-                sb.append("通道来源：").append(source.isEmpty() ? "未识别" : source).append('\n');
-                sb.append("服务端版本：").append(ver < 0 ? "未知" : String.valueOf(ver)).append('\n');
-                sb.append("binder ready：").append(ShizukuManager.isReady() ? "是" : "否").append('\n');
-                sb.append("当前授权：").append(ShizukuManager.isAuthorized() ? "已授权" : "未授权");
+                sb.append(I18n.t("通道来源：")).append(source.isEmpty() ? I18n.t("未识别") : source).append('\n');
+                sb.append(I18n.t("服务端版本：")).append(ver < 0 ? I18n.t("未知") : String.valueOf(ver)).append('\n');
+                sb.append("binder ready：").append(ShizukuManager.isReady() ? I18n.t("是") : I18n.t("否")).append('\n');
+                sb.append(I18n.t("当前授权：")).append(ShizukuManager.isAuthorized() ? I18n.t("已授权") : I18n.t("未授权"));
             } catch (Throwable t) {
-                sb.append("\n检测异常：").append(t.getClass().getSimpleName())
+                sb.append(I18n.t("\n检测异常：")).append(t.getClass().getSimpleName())
                         .append(t.getMessage() == null ? "" : "：" + t.getMessage());
             }
             final String text = sb.toString();
@@ -1043,16 +1043,16 @@ public class RealtimeVoiceActivity extends BaseActivity {
                 ScrollView sv = new ScrollView(this);
                 sv.addView(tv);
                 AlertDialog.Builder b = new AlertDialog.Builder(this)
-                        .setTitle("Shizuku 通道诊断")
+                        .setTitle(I18n.t("Shizuku 通道诊断"))
                         .setView(sv)
-                        .setPositiveButton("重新绑定", (d, w) -> {
+                        .setPositiveButton(I18n.t("重新绑定"), (d, w) -> {
                             ShizukuManager.invalidateAuthCache();
                             ShizukuManager.invalidateSourceCache();
                             preflightThenStart();
                         })
-                        .setNegativeButton("关闭", null);
+                        .setNegativeButton(I18n.t("关闭"), null);
                 if (text.contains("✗")) {
-                    b.setNeutralButton("打开 Shizuku", (d, w) -> authShizuku());
+                    b.setNeutralButton(I18n.t("打开 Shizuku"), (d, w) -> authShizuku());
                 }
                 b.show();
                 refreshState();
@@ -1095,11 +1095,11 @@ public class RealtimeVoiceActivity extends BaseActivity {
                 startActivity(new Intent(Intent.ACTION_VIEW,
                         Uri.parse(ShizukuManager.SHIZUKU_DOWNLOAD_URL)));
             } catch (Throwable ignored) {}
-            toast("没有安装 Shizuku，请先安装并无线调试启动");
+            toast(I18n.t("没有安装 Shizuku，请先安装并无线调试启动"));
             return;
         }
         if (ShizukuManager.isConnected() && ShizukuManager.isAuthorized() && ShizukuManager.isReady()) {
-            toast("Shizuku 已连接且已授权，注入通道可用");
+            toast(I18n.t("Shizuku 已连接且已授权，注入通道可用"));
             return;
         }
         if (ShizukuManager.isConnected()) {
@@ -1107,30 +1107,30 @@ public class RealtimeVoiceActivity extends BaseActivity {
                 diagnoseShizuku();
             } else {
                 ShizukuManager.requestPermission(this);
-                toast("已发起授权，请在 Shizuku 弹窗点允许");
+                toast(I18n.t("已发起授权，请在 Shizuku 弹窗点允许"));
             }
         } else {
             ShizukuManager.openShizuku(this);
-            toast("请先在 Shizuku 里用无线调试启动服务");
+            toast(I18n.t("请先在 Shizuku 里用无线调试启动服务"));
         }
     }
 
     private void recordTenSeconds() {
         if (!VoiceState.running) {
-            toast("请先开始变声，再录试听");
+            toast(I18n.t("请先开始变声，再录试听"));
             return;
         }
         Intent i = new Intent(this, VoiceChangerService.class)
                 .setAction(VoiceChangerService.ACTION_RECORD)
                 .putExtra(VoiceChangerService.EXTRA_SECONDS, 10);
         startService(i);
-        toast("正在录 10 秒变声后的声音");
+        toast(I18n.t("正在录 10 秒变声后的声音"));
     }
 
     private void playLast() {
         String path = VoiceState.lastRecordPath;
         if (path == null || path.isEmpty() || !new File(path).isFile()) {
-            toast("还没有录音，先开始变声并录 10 秒");
+            toast(I18n.t("还没有录音，先开始变声并录 10 秒"));
             return;
         }
         try {
@@ -1144,10 +1144,10 @@ public class RealtimeVoiceActivity extends BaseActivity {
             });
             mp.prepare();
             mp.start();
-            toast("播放最近录音");
+            toast(I18n.t("播放最近录音"));
         } catch (Throwable t) {
             releasePlayer();
-            toast("播放失败：" + t.getMessage());
+            toast(I18n.t("播放失败：") + t.getMessage());
         }
     }
 
@@ -1159,9 +1159,9 @@ public class RealtimeVoiceActivity extends BaseActivity {
             authorized = connected && ShizukuManager.isAuthorized();
         } catch (Throwable ignored) {}
         if (shizukuChip != null) {
-            String chip = !connected ? "Shizuku 未运行"
-                    : (authorized && ready ? "Shizuku 已授权"
-                    : (authorized ? "授权待绑定" : "Shizuku 待授权"));
+            String chip = !connected ? I18n.t("Shizuku 未运行")
+                    : (authorized && ready ? I18n.t("Shizuku 已授权")
+                    : (authorized ? I18n.t("授权待绑定") : I18n.t("Shizuku 待授权")));
             shizukuChip.setText(chip);
             shizukuChip.setBackground(Tools.tintPill(this,
                     authorized && ready ? 0xFF16A34A
@@ -1173,16 +1173,16 @@ public class RealtimeVoiceActivity extends BaseActivity {
             int ver = -1;
             try { ver = ShizukuManager.getServiceVersion(); } catch (Throwable ignored) {}
             String text;
-            if (!connected) text = "通道：Shizuku 未运行";
-            else if (!authorized) text = "通道：已连接，等待授权" + (source.isEmpty() ? "" : " · " + source);
-            else if (!ready) text = "通道：授权已记录，client record 未绑定，点右侧一键检测";
-            else text = "通道：" + (source.isEmpty() ? "Shizuku" : source)
-                    + (ver > 0 ? " · 服务端 v" + ver : "") + " · 注入可用";
+            if (!connected) text = I18n.t("通道：Shizuku 未运行");
+            else if (!authorized) text = I18n.t("通道：已连接，等待授权") + (source.isEmpty() ? "" : " · " + source);
+            else if (!ready) text = I18n.t("通道：授权已记录，client record 未绑定，点右侧一键检测");
+            else text = I18n.t("通道：") + (source.isEmpty() ? "Shizuku" : source)
+                    + (ver > 0 ? I18n.t(" · 服务端 v") + ver : "") + I18n.t(" · 注入可用");
             authDetail.setText(text);
             authDetail.setTextColor(ready ? 0xFF16A34A : Tools.subTextColor(this));
         }
         if (injectChip != null) {
-            injectChip.setText(VoiceState.running ? "注入运行中" : (VoiceState.starting ? "注入启动中" : "注入未启动"));
+            injectChip.setText(VoiceState.running ? I18n.t("注入运行中") : (VoiceState.starting ? I18n.t("注入启动中") : I18n.t("注入未启动")));
             injectChip.setBackground(Tools.tintPill(this,
                     VoiceState.running ? 0xFF16A34A : Tools.subTextColor(this), 12));
         }
@@ -1194,10 +1194,10 @@ public class RealtimeVoiceActivity extends BaseActivity {
                     ? 0xFFFF6B6B : Tools.textColor(this));
         }
         if (levelBar != null) levelBar.setProgress((int) (VoiceState.level * 100));
-        if (startBtn != null) startBtn.setText(VoiceState.running || VoiceState.starting ? "停止变声" : "开始变声");
+        if (startBtn != null) startBtn.setText(VoiceState.running || VoiceState.starting ? I18n.t("停止变声") : I18n.t("开始变声"));
         if (recordBtn != null) {
             recordBtn.setText(VoiceState.lastRecordPath != null && !VoiceState.lastRecordPath.isEmpty()
-                    ? "再录 10 秒" : "录 10 秒试听");
+                    ? I18n.t("再录 10 秒") : I18n.t("录 10 秒试听"));
         }
         updateRvcUi();
     }

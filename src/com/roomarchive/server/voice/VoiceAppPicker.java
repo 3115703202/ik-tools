@@ -1,5 +1,7 @@
 package com.roomarchive.server.voice;
 
+import com.roomarchive.server.I18n;
+
 import android.app.Dialog;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
@@ -40,7 +42,7 @@ public class VoiceAppPicker {
             "com.tencent.mm", "com.tencent.mobileqq", "com.ss.android.ugc.aweme",
             "com.tencent.tmgp.sgame", "com.tencent.tmgp.pubgmhd"));
     public static final List<String> QUICK_LABELS = Collections.unmodifiableList(Arrays.asList(
-            "微信", "QQ", "抖音", "王者荣耀", "和平精英"));
+            I18n.t("微信"), "QQ", I18n.t("抖音"), I18n.t("王者荣耀"), I18n.t("和平精英")));
 
     public interface OnDone {
         void done(Set<String> packages);
@@ -61,21 +63,21 @@ public class VoiceAppPicker {
         root.setBackground(Tools.liquidGlassCard(context, 24));
 
         TextView title = new TextView(context);
-        title.setText("选择注入目标");
+        title.setText(I18n.t("选择注入目标"));
         title.setTextSize(17);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(context));
         root.addView(title);
 
         TextView sub = new TextView(context);
-        sub.setText("目标 App 录音时会读到这里变声后的声音。可以多选，微信、QQ、游戏都支持。");
+        sub.setText(I18n.t("目标 App 录音时会读到这里变声后的声音。可以多选，微信、QQ、游戏都支持。"));
         sub.setTextSize(11);
         sub.setTextColor(Tools.subTextColor(context));
         sub.setPadding(0, Tools.dp(context, 6), 0, Tools.dp(context, 8));
         root.addView(sub);
 
         EditText search = new EditText(context);
-        search.setHint("搜索应用名或包名");
+        search.setHint(I18n.t("搜索应用名或包名"));
         search.setSingleLine(true);
         search.setTextSize(13);
         search.setTextColor(Tools.textColor(context));
@@ -153,8 +155,8 @@ public class VoiceAppPicker {
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         buttons.setGravity(Gravity.CENTER_VERTICAL);
         buttons.setPadding(0, Tools.dp(context, 10), 0, 0);
-        TextView cancel = UiKit.button(context, "取消", false, dialog::dismiss);
-        TextView ok = UiKit.button(context, "确定", true, () -> {
+        TextView cancel = UiKit.button(context, I18n.t("取消"), false, dialog::dismiss);
+        TextView ok = UiKit.button(context, I18n.t("确定"), true, () -> {
             if (done != null) done.done(new HashSet<>(picked));
             dialog.dismiss();
         });

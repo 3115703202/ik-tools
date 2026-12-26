@@ -80,7 +80,7 @@ public class VirtualMicActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        P0.attach(this, "虚拟麦克风");
+        P0.attach(this, I18n.t("虚拟麦克风"));
         Tools.applyStatusBar(this);
         sp = MicKeepService.Prefs.get(this);
         loadPrefs();
@@ -94,8 +94,8 @@ public class VirtualMicActivity extends BaseActivity {
         root.setPadding(UiKit.dp(this, 20), UiKit.dp(this, 18), UiKit.dp(this, 20), UiKit.dp(this, 40));
         scroll.addView(root);
 
-        root.addView(UiKit.header(this, "AUDIO LAB", "虚拟麦克风",
-                "本机内放 + 任意音频标准化 → 替换录音。波形、增益、路由、保流、绑定触发都在这一页。"));
+        root.addView(UiKit.header(this, "AUDIO LAB", I18n.t("虚拟麦克风"),
+                I18n.t("本机内放 + 任意音频标准化 → 替换录音。波形、增益、路由、保流、绑定触发都在这一页。")));
 
         root.addView(capsPanel(), block(12));
         root.addView(sourcePanel(), block(12));
@@ -110,7 +110,7 @@ public class VirtualMicActivity extends BaseActivity {
         updateSourceText();
         initTts();
         AudioEngine.setListener((playing, msg) -> main.post(() -> {
-            if (playBtn != null) playBtn.setText(playing ? "停止内放" : "试听");
+            if (playBtn != null) playBtn.setText(playing ? I18n.t("停止内放") : I18n.t("试听"));
             if (status != null && msg != null) status.setText(msg);
             if (wave != null) wave.setActive(playing);
             syncVisualizer(playing);
@@ -123,30 +123,30 @@ public class VirtualMicActivity extends BaseActivity {
 
     private LinearLayout capsPanel() {
         LinearLayout p = UiKit.panel(this);
-        p.addView(section("能力"));
-        p.addView(UiKit.statRow(this, "本机内放 / 循环 / 增益", "可用", 0xFF5EF2B2));
-        p.addView(UiKit.statRow(this, "任意音频 → 标准 M4A 替换", "可用", 0xFF5EF2B2));
-        p.addView(UiKit.statRow(this, "前台保流 / APP 绑定触发", "可用", 0xFF5EF2B2));
-        capVisualRow = UiKit.statRow(this, "实时波形", "检查中", 0xFFFFC46B);
+        p.addView(section(I18n.t("能力")));
+        p.addView(UiKit.statRow(this, I18n.t("本机内放 / 循环 / 增益"), I18n.t("可用"), 0xFF5EF2B2));
+        p.addView(UiKit.statRow(this, I18n.t("任意音频 → 标准 M4A 替换"), I18n.t("可用"), 0xFF5EF2B2));
+        p.addView(UiKit.statRow(this, I18n.t("前台保流 / APP 绑定触发"), I18n.t("可用"), 0xFF5EF2B2));
+        capVisualRow = UiKit.statRow(this, I18n.t("实时波形"), I18n.t("检查中"), 0xFFFFC46B);
         capVisual = (TextView) capVisualRow.getChildAt(1);
         p.addView(capVisualRow);
-        p.addView(UiKit.statRow(this, "微信 / 游戏麦克风注入", "需 root", 0xFFFFC46B));
+        p.addView(UiKit.statRow(this, I18n.t("微信 / 游戏麦克风注入"), I18n.t("需 root"), 0xFFFFC46B));
         return p;
     }
 
     private LinearLayout sourcePanel() {
         LinearLayout p = UiKit.panel(this);
-        p.addView(section("当前音源"));
+        p.addView(section(I18n.t("当前音源")));
 
         sourceName = new TextView(this);
-        sourceName.setText("还没有选择音频");
+        sourceName.setText(I18n.t("还没有选择音频"));
         sourceName.setTextSize(15);
         sourceName.setTypeface(Typeface.DEFAULT_BOLD);
         sourceName.setTextColor(Tools.textColor(this));
         p.addView(sourceName);
 
         sourceMeta = new TextView(this);
-        sourceMeta.setText("可以从录音库选、录制，或直接导入系统文件");
+        sourceMeta.setText(I18n.t("可以从录音库选、录制，或直接导入系统文件"));
         sourceMeta.setTextSize(11);
         sourceMeta.setTextColor(Tools.subTextColor(this));
         sourceMeta.setPadding(0, UiKit.dp(this, 5), 0, UiKit.dp(this, 12));
@@ -154,13 +154,13 @@ public class VirtualMicActivity extends BaseActivity {
 
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
-        row1.addView(btn("选择音频", false, this::pickAudio), weight(1, 0));
-        row1.addView(btn("录制", false, () -> startActivityForResult(new Intent(this, RecorderActivity.class), REQ_RECORD)), weight(1, 8));
-        row1.addView(btn("裁剪", false, () -> startActivity(new Intent(this, AudioTrimActivity.class))), weight(1, 8));
+        row1.addView(btn(I18n.t("选择音频"), false, this::pickAudio), weight(1, 0));
+        row1.addView(btn(I18n.t("录制"), false, () -> startActivityForResult(new Intent(this, RecorderActivity.class), REQ_RECORD)), weight(1, 8));
+        row1.addView(btn(I18n.t("裁剪"), false, () -> startActivity(new Intent(this, AudioTrimActivity.class))), weight(1, 8));
         p.addView(row1, block(2));
 
         TextView hisTitle = new TextView(this);
-        hisTitle.setText("最近用过的音源");
+        hisTitle.setText(I18n.t("最近用过的音源"));
         hisTitle.setTextSize(11);
         hisTitle.setTextColor(Tools.subTextColor(this));
         hisTitle.setPadding(0, UiKit.dp(this, 13), 0, 0);
@@ -175,7 +175,7 @@ public class VirtualMicActivity extends BaseActivity {
 
     private LinearLayout playerPanel() {
         LinearLayout p = UiKit.panel(this);
-        p.addView(section("试听与调音"));
+        p.addView(section(I18n.t("试听与调音")));
 
         wave = new WaveView(this);
         wave.setDark(Tools.isDark(this));
@@ -187,32 +187,32 @@ public class VirtualMicActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, UiKit.dp(this, 10), 0, 0);
-        playBtn = btn("试听", true, this::togglePlay);
-        loopBtn = btn(looping ? "循环：开" : "循环：关", false, this::toggleLoop);
+        playBtn = btn(I18n.t("试听"), true, this::togglePlay);
+        loopBtn = btn(looping ? I18n.t("循环：开") : I18n.t("循环：关"), false, this::toggleLoop);
         row.addView(playBtn, weight(1, 0));
         row.addView(loopBtn, weight(1, 8));
         p.addView(row);
 
-        p.addView(label("音量 " + Math.round(volume * 100) + "%"));
+        p.addView(label(I18n.t("音量 ") + Math.round(volume * 100) + "%"));
         volBar = slider((int) Math.round((volume - 1f) / 1f * 100f), 0, 100);
         volBar.setOnSeekBarChangeListener(new Simple() {
             @Override
             public void onProgressChanged(SeekBar sb, int v, boolean fromUser) {
                 volume = 1f + v / 100f;      // 100% ~ 200%
                 AudioEngine.setVolume(volume);
-                updateSliderLabel(volBar, "音量 " + Math.round(volume * 100) + "%");
+                updateSliderLabel(volBar, I18n.t("音量 ") + Math.round(volume * 100) + "%");
             }
         });
         p.addView(volBar);
 
-        p.addView(label("响度增强 " + gainMb / 10 + " dB"));
+        p.addView(label(I18n.t("响度增强 ") + gainMb / 10 + " dB"));
         gainBar = slider(gainMb / 20, 0, 100);
         gainBar.setOnSeekBarChangeListener(new Simple() {
             @Override
             public void onProgressChanged(SeekBar sb, int v, boolean fromUser) {
                 gainMb = v * 20;
                 AudioEngine.setGain(gainMb);
-                updateSliderLabel(gainBar, "响度增强 " + gainMb / 10 + " dB");
+                updateSliderLabel(gainBar, I18n.t("响度增强 ") + gainMb / 10 + " dB");
             }
         });
         p.addView(gainBar);
@@ -220,25 +220,25 @@ public class VirtualMicActivity extends BaseActivity {
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
         row2.setPadding(0, UiKit.dp(this, 12), 0, 0);
-        noiseChip = btn(noiseCut ? "降噪：开" : "降噪：关", false, this::toggleNoise);
+        noiseChip = btn(noiseCut ? I18n.t("降噪：开") : I18n.t("降噪：关"), false, this::toggleNoise);
         routeChip = btn(routeText(), false, this::cycleRoute);
         row2.addView(noiseChip, weight(1, 0));
         row2.addView(routeChip, weight(1, 8));
         p.addView(row2);
 
         // 音效预设：变调 + 变速组合，播放中实时生效
-        p.addView(label("音效预设"));
+        p.addView(label(I18n.t("音效预设")));
         LinearLayout fxRow = new LinearLayout(this);
         fxRow.setOrientation(LinearLayout.HORIZONTAL);
         fxRow.setPadding(0, UiKit.dp(this, 4), 0, 0);
-        fxRow.addView(btn("原声", false, () -> applyFx(1f, 1f, "原声")), weight(1, 0));
-        fxRow.addView(btn("低沉", false, () -> applyFx(0.85f, 0.92f, "低沉")), weight(1, 4));
-        fxRow.addView(btn("尖细", false, () -> applyFx(1.3f, 1.05f, "尖细")), weight(1, 4));
-        fxRow.addView(btn("慢放", false, () -> applyFx(1f, 0.75f, "慢放")), weight(1, 4));
+        fxRow.addView(btn(I18n.t("原声"), false, () -> applyFx(1f, 1f, I18n.t("原声"))), weight(1, 0));
+        fxRow.addView(btn(I18n.t("低沉"), false, () -> applyFx(0.85f, 0.92f, I18n.t("低沉"))), weight(1, 4));
+        fxRow.addView(btn(I18n.t("尖细"), false, () -> applyFx(1.3f, 1.05f, I18n.t("尖细"))), weight(1, 4));
+        fxRow.addView(btn(I18n.t("慢放"), false, () -> applyFx(1f, 0.75f, I18n.t("慢放"))), weight(1, 4));
         p.addView(fxRow);
 
         TextView bufferTip = new TextView(this);
-        bufferTip.setText("缓冲策略：短音频直接起播（低延迟），超过 30 秒的会自动全局缓冲一次再放，避免开头卡顿。");
+        bufferTip.setText(I18n.t("缓冲策略：短音频直接起播（低延迟），超过 30 秒的会自动全局缓冲一次再放，避免开头卡顿。"));
         bufferTip.setTextSize(10);
         bufferTip.setTextColor(Tools.subTextColor(this));
         bufferTip.setLineSpacing(UiKit.dp(this, 2), 1f);
@@ -246,7 +246,7 @@ public class VirtualMicActivity extends BaseActivity {
         p.addView(bufferTip);
 
         status = new TextView(this);
-        status.setText("等待选择音频");
+        status.setText(I18n.t("等待选择音频"));
         status.setTextSize(11);
         status.setTextColor(Tools.subTextColor(this));
         status.setPadding(0, UiKit.dp(this, 10), 0, 0);
@@ -257,16 +257,16 @@ public class VirtualMicActivity extends BaseActivity {
 
     private LinearLayout ttsPanel() {
         LinearLayout p = UiKit.panel(this);
-        p.addView(section("文字合成语音"));
+        p.addView(section(I18n.t("文字合成语音")));
         TextView tip = new TextView(this);
-        tip.setText("输入文字 → 直接试听，或存成音源再走标准化转码。语速 0.5x ~ 2x。");
+        tip.setText(I18n.t("输入文字 → 直接试听，或存成音源再走标准化转码。语速 0.5x ~ 2x。"));
         tip.setTextSize(11);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setPadding(0, UiKit.dp(this, 6), 0, UiKit.dp(this, 8));
         p.addView(tip);
 
         ttsInput = new EditText(this);
-        ttsInput.setHint("例如：这条是 IK 录的测试音频");
+        ttsInput.setHint(I18n.t("例如：这条是 IK 录的测试音频"));
         ttsInput.setTextSize(13);
         ttsInput.setTextColor(Tools.textColor(this));
         ttsInput.setHintTextColor(Tools.subTextColor(this));
@@ -276,12 +276,12 @@ public class VirtualMicActivity extends BaseActivity {
         ttsInput.setMinLines(2);
         p.addView(ttsInput, block(6));
 
-        p.addView(label("语速 1.0x"));
+        p.addView(label(I18n.t("语速 1.0x")));
         rateBar = slider(100, 10, 200);
         rateBar.setOnSeekBarChangeListener(new Simple() {
             @Override
             public void onProgressChanged(SeekBar sb, int v, boolean fromUser) {
-                updateSliderLabel(rateBar, String.format(Locale.CHINA, "语速 %.1fx", v / 100f));
+                updateSliderLabel(rateBar, String.format(Locale.CHINA, I18n.t("语速 %.1fx"), v / 100f));
             }
         });
         p.addView(rateBar);
@@ -289,12 +289,12 @@ public class VirtualMicActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, UiKit.dp(this, 10), 0, 0);
-        row.addView(btn("直接试听", true, this::speakNow), weight(1, 0));
-        row.addView(btn("存为音源", false, this::speakToFile), weight(1, 8));
+        row.addView(btn(I18n.t("直接试听"), true, this::speakNow), weight(1, 0));
+        row.addView(btn(I18n.t("存为音源"), false, this::speakToFile), weight(1, 8));
         p.addView(row);
 
         ttsState = new TextView(this);
-        ttsState.setText("语音引擎检查中…");
+        ttsState.setText(I18n.t("语音引擎检查中…"));
         ttsState.setTextSize(10);
         ttsState.setTextColor(Tools.subTextColor(this));
         ttsState.setPadding(0, UiKit.dp(this, 8), 0, 0);
@@ -304,9 +304,9 @@ public class VirtualMicActivity extends BaseActivity {
 
     private LinearLayout replacePanel() {
         LinearLayout p = UiKit.panel(this);
-        p.addView(section("替换录音"));
+        p.addView(section(I18n.t("替换录音")));
         TextView tip = new TextView(this);
-        tip.setText("把当前音源标准化成 AAC 44.1kHz 后，替换录音目录里最近一条 rec_*.m4a，原文件自动备份成 .bak。");
+        tip.setText(I18n.t("把当前音源标准化成 AAC 44.1kHz 后，替换录音目录里最近一条 rec_*.m4a，原文件自动备份成 .bak。"));
         tip.setTextSize(11);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(UiKit.dp(this, 2), 1f);
@@ -316,7 +316,7 @@ public class VirtualMicActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         final TextView[] chips = new TextView[3];
-        String[] names = {"保持原声道", "转单声道", "转立体声"};
+        String[] names = {I18n.t("保持原声道"), I18n.t("转单声道"), I18n.t("转立体声")};
         for (int i = 0; i < 3; i++) {
             final int idx = i;
             chips[i] = UiKit.chip(this, names[i], Tools.accentColor(this));
@@ -332,22 +332,22 @@ public class VirtualMicActivity extends BaseActivity {
         }
         p.addView(row, block(2));
 
-        p.addView(btn("替换最近一条录音", false, this::replaceLatest), block(10));
+        p.addView(btn(I18n.t("替换最近一条录音"), false, this::replaceLatest), block(10));
         return p;
     }
 
     private LinearLayout bindPanel() {
         LinearLayout p = UiKit.panel(this);
-        p.addView(section("保流与自动触发"));
+        p.addView(section(I18n.t("保流与自动触发")));
 
-        fgsChip = btn(fgsOn ? "前台保流：开" : "前台保流：关", false, this::toggleFgs);
+        fgsChip = btn(fgsOn ? I18n.t("前台保流：开") : I18n.t("前台保流：关"), false, this::toggleFgs);
         p.addView(fgsChip, block(8));
 
-        bindChip = btn(bindOn ? "进入指定 App 自动开麦：开" : "进入指定 App 自动开麦：关", false, this::toggleBind);
+        bindChip = btn(bindOn ? I18n.t("进入指定 App 自动开麦：开") : I18n.t("进入指定 App 自动开麦：关"), false, this::toggleBind);
         p.addView(bindChip, block(8));
 
         bindInput = new EditText(this);
-        bindInput.setHint("目标包名，例如 com.tencent.mm");
+        bindInput.setHint(I18n.t("目标包名，例如 com.tencent.mm"));
         bindInput.setText(sp.getString(MicKeepService.Prefs.KEY_BIND_PKG, ""));
         bindInput.setTextSize(12);
         bindInput.setTextColor(Tools.textColor(this));
@@ -362,7 +362,7 @@ public class VirtualMicActivity extends BaseActivity {
         });
 
         TextView tip = new TextView(this);
-        tip.setText("绑定靠特权通道（核心 / Shizuku 任一）每 4 秒读一次前台包名，不需要「使用情况访问」权限；通道断开后自动失效。保流只在开后才有通知栏常驻。");
+        tip.setText(I18n.t("绑定靠特权通道（核心 / Shizuku 任一）每 4 秒读一次前台包名，不需要「使用情况访问」权限；通道断开后自动失效。保流只在开后才有通知栏常驻。"));
         tip.setTextSize(10);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(UiKit.dp(this, 2), 1f);
@@ -373,13 +373,13 @@ public class VirtualMicActivity extends BaseActivity {
 
     private LinearLayout footPanel() {
         LinearLayout p = UiKit.panel(this);
-        p.addView(section("说清楚"));
+        p.addView(section(I18n.t("说清楚")));
         TextView t = new TextView(this);
-        t.setText("• 内放走扬声器 / 耳机，是真实听到的声音，不写进别的 App 的麦克风。\n"
-                + "• 想让微信、游戏收到这段声音，普通 App + 无线调试做不到，需要 root 或系统级音频注入。\n"
-                + "• 替换录音只改 IK 自己录音目录里的文件，不动系统录音、不动通话录音。\n"
-                + "• 语音/开黑平台可能检测虚拟音频，要不要用自己判断。\n"
-                + "• 波形要麦克风权限（Visualizer 也受这条限制），拒绝后只显示呼吸动画。");
+        t.setText(I18n.t("• 内放走扬声器 / 耳机，是真实听到的声音，不写进别的 App 的麦克风。\n")
+                + I18n.t("• 想让微信、游戏收到这段声音，普通 App + 无线调试做不到，需要 root 或系统级音频注入。\n")
+                + I18n.t("• 替换录音只改 IK 自己录音目录里的文件，不动系统录音、不动通话录音。\n")
+                + I18n.t("• 语音/开黑平台可能检测虚拟音频，要不要用自己判断。\n")
+                + I18n.t("• 波形要麦克风权限（Visualizer 也受这条限制），拒绝后只显示呼吸动画。"));
         t.setTextSize(10.5f);
         t.setTextColor(Tools.subTextColor(this));
         t.setLineSpacing(UiKit.dp(this, 3), 1f);
@@ -424,7 +424,7 @@ public class VirtualMicActivity extends BaseActivity {
     private void applyFx(float pitch, float rate, String name) {
         AudioEngine.setPitch(pitch);
         AudioEngine.setRate(rate);
-        toast("音效：" + name + (pitch == 1f && rate == 1f ? "" : "（变调 " + pitch + "x · 变速 " + rate + "x）"));
+        toast(I18n.t("音效：") + name + (pitch == 1f && rate == 1f ? "" : I18n.t("（变调 ") + pitch + I18n.t("x · 变速 ") + rate + "x）"));
     }
 
     private void updateSliderLabel(SeekBar bar, String text) {
@@ -479,7 +479,7 @@ public class VirtualMicActivity extends BaseActivity {
             it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivityForResult(it, REQ_AUDIO);
         } catch (Throwable t) {
-            toast("打不开音频选择器：" + t.getMessage());
+            toast(I18n.t("打不开音频选择器：") + t.getMessage());
         }
     }
 
@@ -496,7 +496,7 @@ public class VirtualMicActivity extends BaseActivity {
         }
         if (requestCode != REQ_AUDIO) return;
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
-            if (status != null) status.setText("已取消选择");
+            if (status != null) status.setText(I18n.t("已取消选择"));
             return;
         }
         Uri uri = data.getData();
@@ -506,11 +506,11 @@ public class VirtualMicActivity extends BaseActivity {
         }
         selectedUri = uri;
         selectedFile = null;
-        selectedName = uri.getLastPathSegment() == null ? "已导入音频" : uri.getLastPathSegment();
+        selectedName = uri.getLastPathSegment() == null ? I18n.t("已导入音频") : uri.getLastPathSegment();
         AudioEngine.stop();
         updateSourceText();
         remember(selectedName, uri.toString());
-        if (status != null) status.setText("已选中导入音频，可试听或替换");
+        if (status != null) status.setText(I18n.t("已选中导入音频，可试听或替换"));
     }
 
     private void selectFile(File f) {
@@ -520,7 +520,7 @@ public class VirtualMicActivity extends BaseActivity {
         AudioEngine.stop();
         updateSourceText();
         remember(f.getName(), Uri.fromFile(f).toString());
-        if (status != null) status.setText("已选中录音库音频");
+        if (status != null) status.setText(I18n.t("已选中录音库音频"));
         refreshList();
     }
 
@@ -531,15 +531,15 @@ public class VirtualMicActivity extends BaseActivity {
             selectedName = "";
         }
         if (selectedUri == null && selectedFile == null) {
-            sourceName.setText("还没有选择音频");
-            sourceMeta.setText("可以从录音库选、录制，或直接导入系统文件");
+            sourceName.setText(I18n.t("还没有选择音频"));
+            sourceMeta.setText(I18n.t("可以从录音库选、录制，或直接导入系统文件"));
             return;
         }
-        sourceName.setText(selectedName.isEmpty() ? "已选音频" : selectedName);
+        sourceName.setText(selectedName.isEmpty() ? I18n.t("已选音频") : selectedName);
         if (selectedFile != null) {
-            sourceMeta.setText("来源：录音库 · " + humanSize(selectedFile.length()) + " · " + time(selectedFile.lastModified()));
+            sourceMeta.setText(I18n.t("来源：录音库 · ") + humanSize(selectedFile.length()) + " · " + time(selectedFile.lastModified()));
         } else {
-            sourceMeta.setText("来源：系统文件 · " + selectedUri);
+            sourceMeta.setText(I18n.t("来源：系统文件 · ") + selectedUri);
         }
     }
 
@@ -575,7 +575,7 @@ public class VirtualMicActivity extends BaseActivity {
         String raw = sp.getString("recent", "");
         if (raw.isEmpty()) {
             TextView t = new TextView(this);
-            t.setText("还没有历史，选一次音频就会记住");
+            t.setText(I18n.t("还没有历史，选一次音频就会记住"));
             t.setTextSize(10);
             t.setTextColor(Tools.subTextColor(this));
             historyRow.addView(t);
@@ -603,9 +603,9 @@ public class VirtualMicActivity extends BaseActivity {
                     selectedFile = null;
                     selectedName = name;
                     updateSourceText();
-                    toast("已切回： " + name);
+                    toast(I18n.t("已切回： ") + name);
                 } catch (Throwable t) {
-                    toast("这个音源已经不可用");
+                    toast(I18n.t("这个音源已经不可用"));
                 }
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, UiKit.dp(this, 32));
@@ -623,14 +623,14 @@ public class VirtualMicActivity extends BaseActivity {
     private void togglePlay() {
         Uri u = source();
         if (u == null) {
-            P0.action("虚拟麦克风", "试听被拒", "未选音频");
-            toast("先选一段音频");
+            P0.action(I18n.t("虚拟麦克风"), I18n.t("试听被拒"), I18n.t("未选音频"));
+            toast(I18n.t("先选一段音频"));
             return;
         }
         if (AudioEngine.isPlaying()) {
             AudioEngine.stop();
-            P0.action("虚拟麦克风", "停止内放", selectedName);
-            if (status != null) status.setText("已停止内放");
+            P0.action(I18n.t("虚拟麦克风"), I18n.t("停止内放"), selectedName);
+            if (status != null) status.setText(I18n.t("已停止内放"));
             return;
         }
         AudioEngine.setLoop(looping);
@@ -639,33 +639,33 @@ public class VirtualMicActivity extends BaseActivity {
         AudioEngine.setNoiseCut(noiseCut);
         AudioEngine.setRoute(this, route);
         boolean ok = AudioEngine.play(this, u, selectedName);
-        P0.action("虚拟麦克风", ok ? "开始内放" : "内放失败", selectedName + " · " + u);
+        P0.action(I18n.t("虚拟麦克风"), ok ? I18n.t("开始内放") : I18n.t("内放失败"), selectedName + " · " + u);
         if (ok) {
-            remember(selectedName.isEmpty() ? "音频" : selectedName, u.toString());
+            remember(selectedName.isEmpty() ? I18n.t("音频") : selectedName, u.toString());
             if (fgsOn) MicKeepService.start(this);
         } else {
-            toast("内放没启动：检查音频文件是否还在，或换输出通道再试");
+            toast(I18n.t("内放没启动：检查音频文件是否还在，或换输出通道再试"));
         }
     }
 
     private void toggleLoop() {
         looping = !looping;
         AudioEngine.setLoop(looping);
-        if (loopBtn != null) loopBtn.setText(looping ? "循环：开" : "循环：关");
+        if (loopBtn != null) loopBtn.setText(looping ? I18n.t("循环：开") : I18n.t("循环：关"));
         sp.edit().putBoolean("loop", looping).apply();
     }
 
     private void toggleNoise() {
         noiseCut = !noiseCut;
         AudioEngine.setNoiseCut(noiseCut);
-        if (noiseChip != null) noiseChip.setText(noiseCut ? "降噪：开" : "降噪：关");
+        if (noiseChip != null) noiseChip.setText(noiseCut ? I18n.t("降噪：开") : I18n.t("降噪：关"));
         sp.edit().putBoolean("noise", noiseCut).apply();
     }
 
     private String routeText() {
-        if (route == AudioEngine.ROUTE_SPEAKER) return "输出：扬声器";
-        if (route == AudioEngine.ROUTE_EARPIECE) return "输出：听筒/耳机";
-        return "输出：跟随系统";
+        if (route == AudioEngine.ROUTE_SPEAKER) return I18n.t("输出：扬声器");
+        if (route == AudioEngine.ROUTE_EARPIECE) return I18n.t("输出：听筒/耳机");
+        return I18n.t("输出：跟随系统");
     }
 
     private void cycleRoute() {
@@ -680,13 +680,13 @@ public class VirtualMicActivity extends BaseActivity {
     private void requestMicPermissionIfNeeded() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             if (capVisual != null) {
-                capVisual.setText("实时波形：可用");
+                capVisual.setText(I18n.t("实时波形：可用"));
                 capVisual.setTextColor(0xFF5EF2B2);
             }
             return;
         }
         if (capVisual != null) {
-            capVisual.setText("实时波形：待授权（点这里授权）");
+            capVisual.setText(I18n.t("实时波形：待授权（点这里授权）"));
             capVisual.setTextColor(0xFFFFC46B);
             capVisualRow.setOnClickListener(v -> requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC_PERM));
         }
@@ -697,19 +697,19 @@ public class VirtualMicActivity extends BaseActivity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_MIC_PERM) {
             boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            P0.action("虚拟麦克风", "录音权限", ok ? "允许" : "拒绝");
+            P0.action(I18n.t("虚拟麦克风"), I18n.t("录音权限"), ok ? I18n.t("允许") : I18n.t("拒绝"));
             if (capVisual != null) {
-                capVisual.setText(ok ? "实时波形：可用" : "实时波形：未授权（只显示呼吸动画）");
+                capVisual.setText(ok ? I18n.t("实时波形：可用") : I18n.t("实时波形：未授权（只显示呼吸动画）"));
                 capVisual.setTextColor(ok ? 0xFF5EF2B2 : 0xFFFFC46B);
             }
             if (!ok) {
                 boolean canAsk = shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO);
                 new android.app.AlertDialog.Builder(this)
-                        .setTitle("没有录音权限")
-                        .setMessage("实时波形需要录音权限；不授权也能正常内放，只是没有波形。"
-                                + (canAsk ? "" : "\n\n系统已不再弹窗，需要到应用设置里手动打开。"))
-                        .setNegativeButton("只用呼吸动画", null)
-                        .setPositiveButton(canAsk ? "再试一次" : "去设置", (d, w) -> {
+                        .setTitle(I18n.t("没有录音权限"))
+                        .setMessage(I18n.t("实时波形需要录音权限；不授权也能正常内放，只是没有波形。")
+                                + (canAsk ? "" : I18n.t("\n\n系统已不再弹窗，需要到应用设置里手动打开。")))
+                        .setNegativeButton(I18n.t("只用呼吸动画"), null)
+                        .setPositiveButton(canAsk ? I18n.t("再试一次") : I18n.t("去设置"), (d, w) -> {
                             if (canAsk) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC_PERM);
                             else P0.openAppSettings(this);
                         })
@@ -817,16 +817,16 @@ public class VirtualMicActivity extends BaseActivity {
             ttsReady = s == TextToSpeech.SUCCESS;
             if (ttsState == null) return;
             if (!ttsReady) {
-                ttsState.setText("没有可用的语音引擎，先去系统设置装一个文字转语音");
+                ttsState.setText(I18n.t("没有可用的语音引擎，先去系统设置装一个文字转语音"));
                 return;
             }
             try {
                 int r = tts.setLanguage(Locale.CHINA);
                 ttsState.setText(r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED
-                        ? "语音引擎缺少中文数据，试听可能没声；可在系统设置里补装"
-                        : "语音引擎就绪，可直接试听或存为音源");
+                        ? I18n.t("语音引擎缺少中文数据，试听可能没声；可在系统设置里补装")
+                        : I18n.t("语音引擎就绪，可直接试听或存为音源"));
             } catch (Throwable t) {
-                ttsState.setText("语音引擎初始化异常：" + t.getMessage());
+                ttsState.setText(I18n.t("语音引擎初始化异常：") + t.getMessage());
             }
         }));
     }
@@ -842,31 +842,31 @@ public class VirtualMicActivity extends BaseActivity {
     private void speakNow() {
         String text = ttsText();
         if (text.isEmpty()) {
-            toast("先写点文字");
+            toast(I18n.t("先写点文字"));
             return;
         }
         if (!ttsReady) {
-            toast("语音引擎没就绪");
+            toast(I18n.t("语音引擎没就绪"));
             return;
         }
         try {
             if (AudioEngine.isPlaying()) AudioEngine.stop();
             tts.setSpeechRate(ttsRate());
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ik_tts_preview");
-            if (status != null) status.setText("正在朗读…");
+            if (status != null) status.setText(I18n.t("正在朗读…"));
         } catch (Throwable t) {
-            toast("朗读失败：" + t.getMessage());
+            toast(I18n.t("朗读失败：") + t.getMessage());
         }
     }
 
     private void speakToFile() {
         String text = ttsText();
         if (text.isEmpty()) {
-            toast("先写点文字");
+            toast(I18n.t("先写点文字"));
             return;
         }
         if (!ttsReady) {
-            toast("语音引擎没就绪");
+            toast(I18n.t("语音引擎没就绪"));
             return;
         }
         try {
@@ -875,21 +875,21 @@ public class VirtualMicActivity extends BaseActivity {
             tts.setSpeechRate(ttsRate());
             int r = tts.synthesizeToFile(text, new Bundle(), wav, "ik_tts_file");
             if (r != TextToSpeech.SUCCESS) {
-                toast("合成失败：引擎不接受写文件");
+                toast(I18n.t("合成失败：引擎不接受写文件"));
                 return;
             }
-            if (status != null) status.setText("正在合成到 " + wav.getName() + " …");
+            if (status != null) status.setText(I18n.t("正在合成到 ") + wav.getName() + " …");
             main.postDelayed(() -> {
                 if (!wav.exists() || wav.length() < 100) {
-                    if (status != null) status.setText("合成没有产出文件，这条引擎可能不支持写文件");
+                    if (status != null) status.setText(I18n.t("合成没有产出文件，这条引擎可能不支持写文件"));
                     return;
                 }
                 selectFile(wav);
-                if (status != null) status.setText("已存为音源：" + wav.getName() + "（WAV，替换时会自动转码）");
-                toast("已存为音源");
+                if (status != null) status.setText(I18n.t("已存为音源：") + wav.getName() + I18n.t("（WAV，替换时会自动转码）"));
+                toast(I18n.t("已存为音源"));
             }, 1800);
         } catch (Throwable t) {
-            toast("合成失败：" + t.getMessage());
+            toast(I18n.t("合成失败：") + t.getMessage());
         }
     }
 
@@ -898,11 +898,11 @@ public class VirtualMicActivity extends BaseActivity {
     private void replaceLatest() {
         Uri u = source();
         if (u == null) {
-            toast("先选一段音频");
+            toast(I18n.t("先选一段音频"));
             return;
         }
         final float gain = volume;
-        if (status != null) status.setText("正在转码并替换最近录音…");
+        if (status != null) status.setText(I18n.t("正在转码并替换最近录音…"));
         new Thread(() -> {
             String[] note = new String[]{""};
             try {
@@ -911,17 +911,17 @@ public class VirtualMicActivity extends BaseActivity {
                         : AudioReplacer.replaceNormalized(this, u, targetChannels, gain, note);
                 main.post(() -> {
                     if (status != null) {
-                        status.setText("已替换最近录音：" + f.getName() + "（原文件已备份 .bak）"
+                        status.setText(I18n.t("已替换最近录音：") + f.getName() + I18n.t("（原文件已备份 .bak）")
                                 + (note[0].isEmpty() ? "" : "\n" + note[0]));
                     }
                     refreshList();
-                    toast("替换完成");
+                    toast(I18n.t("替换完成"));
                 });
             } catch (Throwable t) {
                 String msg = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
                 main.post(() -> {
-                    if (status != null) status.setText("替换失败：" + msg);
-                    toast("替换失败");
+                    if (status != null) status.setText(I18n.t("替换失败：") + msg);
+                    toast(I18n.t("替换失败"));
                 });
             }
         }, "ik-vmic-replace").start();
@@ -932,26 +932,26 @@ public class VirtualMicActivity extends BaseActivity {
     private void toggleFgs() {
         fgsOn = !fgsOn;
         sp.edit().putBoolean(MicKeepService.Prefs.KEY_FGS, fgsOn).apply();
-        if (fgsChip != null) fgsChip.setText(fgsOn ? "前台保流：开" : "前台保流：关");
+        if (fgsChip != null) fgsChip.setText(fgsOn ? I18n.t("前台保流：开") : I18n.t("前台保流：关"));
         if (fgsOn) {
             MicKeepService.start(this);
-            toast("已开：通知栏会出现保流卡片");
+            toast(I18n.t("已开：通知栏会出现保流卡片"));
         } else {
             MicKeepService.stop(this);
-            toast("已关");
+            toast(I18n.t("已关"));
         }
     }
 
     private void toggleBind() {
         bindOn = !bindOn;
         sp.edit().putBoolean(MicKeepService.Prefs.KEY_BIND_ON, bindOn).apply();
-        if (bindChip != null) bindChip.setText(bindOn ? "进入指定 App 自动开麦：开" : "进入指定 App 自动开麦：关");
+        if (bindChip != null) bindChip.setText(bindOn ? I18n.t("进入指定 App 自动开麦：开") : I18n.t("进入指定 App 自动开麦：关"));
         if (bindOn) {
             String pkg = bindInput == null ? "" : bindInput.getText().toString().trim();
             sp.edit().putString(MicKeepService.Prefs.KEY_BIND_PKG, pkg).apply();
-            if (pkg.isEmpty()) toast("先把目标包名填上");
-            else if (!ShizukuManager.isAuthorized()) toast("特权通道没授权，绑定不会生效");
-            else toast("已开：进 " + pkg + " 自动开麦");
+            if (pkg.isEmpty()) toast(I18n.t("先把目标包名填上"));
+            else if (!ShizukuManager.isAuthorized()) toast(I18n.t("特权通道没授权，绑定不会生效"));
+            else toast(I18n.t("已开：进 ") + pkg + I18n.t(" 自动开麦"));
             if (fgsOn) MicKeepService.start(this);
         }
     }
@@ -997,8 +997,8 @@ public class VirtualMicActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (loopBtn != null) loopBtn.setText(looping ? "循环：开" : "循环：关");
-        if (noiseChip != null) noiseChip.setText(noiseCut ? "降噪：开" : "降噪：关");
+        if (loopBtn != null) loopBtn.setText(looping ? I18n.t("循环：开") : I18n.t("循环：关"));
+        if (noiseChip != null) noiseChip.setText(noiseCut ? I18n.t("降噪：开") : I18n.t("降噪：关"));
         if (routeChip != null) routeChip.setText(routeText());
         refreshList();
     }

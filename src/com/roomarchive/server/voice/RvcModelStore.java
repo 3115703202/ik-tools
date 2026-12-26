@@ -1,5 +1,7 @@
 package com.roomarchive.server.voice;
 
+import com.roomarchive.server.I18n;
+
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
@@ -36,7 +38,7 @@ public final class RvcModelStore {
         }
 
         public String summary() {
-            return name + " · " + version + " · " + (sampleRate / 1000) + "k" + (hasIndex ? " · 含索引" : "");
+            return name + " · " + version + " · " + (sampleRate / 1000) + "k" + (hasIndex ? I18n.t(" · 含索引") : "");
         }
     }
 
@@ -107,13 +109,13 @@ public final class RvcModelStore {
 
     /** 从本地文件导入（示例音色下载后直接调用）。 */
     public static Model importModelFiles(Context ctx, File pthFile, File idxFile, String title) throws Exception {
-        if (!Native.ensureLoaded()) throw new IllegalStateException("RVC 引擎不可用：" + Native.loadError());
-        if (!RvcAssets.ready(ctx)) throw new IllegalStateException("请先下载或导入 RVC 基础模型");
+        if (!Native.ensureLoaded()) throw new IllegalStateException(I18n.t("RVC 引擎不可用：") + Native.loadError());
+        if (!RvcAssets.ready(ctx)) throw new IllegalStateException(I18n.t("请先下载或导入 RVC 基础模型"));
         String base = title;
-        if (base == null || base.trim().isEmpty()) base = "RVC 音色";
+        if (base == null || base.trim().isEmpty()) base = I18n.t("RVC 音色");
         if (base.toLowerCase().endsWith(".pth")) base = base.substring(0, base.length() - 4);
         base = base.replaceAll("[\\\\/:*?\"<>|\\r\\n]", "_").trim();
-        if (base.isEmpty()) base = "RVC 音色";
+        if (base.isEmpty()) base = I18n.t("RVC 音色");
         String id = base + "_" + (System.currentTimeMillis() % 100000);
         File dir = new File(root(ctx), id);
         try {
@@ -127,7 +129,7 @@ public final class RvcModelStore {
             throw new IllegalStateException(t);
         }
         Model m = find(ctx, id);
-        if (m == null) throw new IllegalStateException("模型导入后未生成 model.json");
+        if (m == null) throw new IllegalStateException(I18n.t("模型导入后未生成 model.json"));
         return m;
     }
 
@@ -158,12 +160,12 @@ public final class RvcModelStore {
             }
         } catch (Throwable ignored) {}
         String last = uri.getLastPathSegment();
-        return last == null ? "RVC 音色" : last;
+        return last == null ? I18n.t("RVC 音色") : last;
     }
 
     private static void copy(Context ctx, Uri uri, File out) throws Exception {
         InputStream in = ctx.getContentResolver().openInputStream(uri);
-        if (in == null) throw new IOException("无法读取所选文件");
+        if (in == null) throw new IOException(I18n.t("无法读取所选文件"));
         try (FileOutputStream fo = new FileOutputStream(out)) {
             byte[] buf = new byte[1 << 20];
             int n;

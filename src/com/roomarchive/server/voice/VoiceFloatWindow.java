@@ -1,5 +1,7 @@
 package com.roomarchive.server.voice;
 
+import com.roomarchive.server.I18n;
+
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
@@ -93,14 +95,14 @@ public class VoiceFloatWindow {
         head.setGravity(Gravity.CENTER_VERTICAL);
 
         title = new TextView(context);
-        title.setText("IK 实时变声");
+        title.setText(I18n.t("IK 实时变声"));
         title.setTextSize(14);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(context));
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
 
         TextView close = new TextView(context);
-        close.setText("收起");
+        close.setText(I18n.t("收起"));
         close.setTextSize(11);
         close.setTextColor(Tools.subTextColor(context));
         close.setPadding(Tools.dp(context, 8), Tools.dp(context, 4),
@@ -167,7 +169,7 @@ public class VoiceFloatWindow {
                 if (!fromUser) return;
                 config.presetId = "custom";
                 config.pitch = 0.5f + progress / 100f;
-                pitchLabel.setText(String.format(Locale.US, "音高 %.2fx（自定义）", config.pitch));
+                pitchLabel.setText(String.format(Locale.US, I18n.t("音高 %.2fx（自定义）"), config.pitch));
                 VoiceChangerService.update(context, config);
             }
             @Override public void onStartTrackingTouch(SeekBar sb) {}
@@ -178,12 +180,12 @@ public class VoiceFloatWindow {
         LinearLayout toggles = new LinearLayout(context);
         toggles.setOrientation(LinearLayout.HORIZONTAL);
         toggles.setPadding(0, Tools.dp(context, 8), 0, 0);
-        monitorBtn = btn("耳返 关", v -> {
+        monitorBtn = btn(I18n.t("耳返 关"), v -> {
             config.monitor = !config.monitor;
             updateTexts();
             VoiceChangerService.update(context, config);
         });
-        recordBtn = btn("录音", v -> {
+        recordBtn = btn(I18n.t("录音"), v -> {
             android.content.Intent i = new android.content.Intent(context, VoiceChangerService.class)
                     .setAction(VoiceChangerService.ACTION_RECORD)
                     .putExtra(VoiceChangerService.EXTRA_SECONDS, 0);
@@ -195,7 +197,7 @@ public class VoiceFloatWindow {
         toggles.addView(recordBtn, rlp);
         root.addView(toggles, new LinearLayout.LayoutParams(-1, -2));
 
-        startBtn = btn("停止变声", v -> {
+        startBtn = btn(I18n.t("停止变声"), v -> {
             if (VoiceState.running || VoiceState.starting) VoiceChangerService.stop(context);
             else VoiceChangerService.start(context, config);
         });
@@ -231,18 +233,18 @@ public class VoiceFloatWindow {
     private void updateTexts() {
         if (root == null) return;
         VoicePreset p = VoicePreset.byId(config.presetId);
-        presetName.setText(p.name);
+        presetName.setText(I18n.t(p.name));
         pitchBar.setProgress((int) ((config.effectivePitch() - 0.5f) * 100));
-        pitchLabel.setText(String.format(Locale.US, "音高 %.2fx · %s", config.effectivePitch(), p.hint));
-        monitorBtn.setText(config.monitor ? "耳返 开" : "耳返 关");
+        pitchLabel.setText(String.format(Locale.US, I18n.t("音高 %.2fx · %s"), config.effectivePitch(), I18n.t(p.hint)));
+        monitorBtn.setText(config.monitor ? I18n.t("耳返 开") : I18n.t("耳返 关"));
         recordBtn.setText(VoiceState.lastRecordPath != null && !VoiceState.lastRecordPath.isEmpty()
-                ? "录音/试听" : "录音");
-        startBtn.setText(VoiceState.running || VoiceState.starting ? "停止变声" : "开始变声");
+                ? I18n.t("录音/试听") : I18n.t("录音"));
+        startBtn.setText(VoiceState.running || VoiceState.starting ? I18n.t("停止变声") : I18n.t("开始变声"));
         status.setText(VoiceState.message);
         levelBar.setProgress((int) (VoiceState.level * 100));
         VoiceState.presetId = config.presetId;
         VoiceState.monitor = config.monitor;
         VoiceState.bluetooth = config.bluetooth;
-        startBtn.setText(VoiceState.running || VoiceState.starting ? "停止变声" : "开始变声");
+        startBtn.setText(VoiceState.running || VoiceState.starting ? I18n.t("停止变声") : I18n.t("开始变声"));
     }
 }

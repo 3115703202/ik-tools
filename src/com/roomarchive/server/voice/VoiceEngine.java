@@ -1,5 +1,7 @@
 package com.roomarchive.server.voice;
 
+import com.roomarchive.server.I18n;
+
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
@@ -101,19 +103,19 @@ public class VoiceEngine {
         }
         if (!next.autoGain) { agcGain = 1f; gateGain = 1f; }
         if (rvcModeChanged && running && callback != null) {
-            callback.onError("切换普通变声/RVC 音色需要先停止，再重新开始");
+            callback.onError(I18n.t("切换普通变声/RVC 音色需要先停止，再重新开始"));
         }
         if (rvc != null && next.rvcEnabled) {
             rvc.setParams(next.rvcPitch, next.rvcIndexRate);
         }
         if (btChanged && running) {
             // 蓝牙开关涉及录音设备切换，最稳的是重启录音；由服务层负责，这里只抛错提示
-            if (callback != null) callback.onError("蓝牙开关已改变，请停止后重新开始以切换麦克风");
+            if (callback != null) callback.onError(I18n.t("蓝牙开关已改变，请停止后重新开始以切换麦克风"));
         }
         if (monitorChanged && running) {
             if (next.monitor && monitor == null) {
                 try { createMonitor(config.bluetooth ? findBluetoothInput() : null); }
-                catch (Throwable t) { if (callback != null) callback.onError("耳返打开失败：" + describe(t)); }
+                catch (Throwable t) { if (callback != null) callback.onError(I18n.t("耳返打开失败：") + describe(t)); }
             } else if (!next.monitor && monitor != null) {
                 try { monitor.stop(); monitor.release(); } catch (Throwable ignored) {}
                 monitor = null;
@@ -124,21 +126,21 @@ public class VoiceEngine {
     public synchronized String start() {
         if (running) return null;
         VoiceConfig c = config;
-        if (c.targetUids.length == 0) return "没有选择目标应用";
+        if (c.targetUids.length == 0) return I18n.t("没有选择目标应用");
         try {
             if (c.rvcEnabled) {
-                if (Build.VERSION.SDK_INT < 29) return "RVC 音色需要 Android 10 及以上";
-                if (!RvcBridge.available()) return "RVC 引擎不可用：" + RvcBridge.loadError();
+                if (Build.VERSION.SDK_INT < 29) return I18n.t("RVC 音色需要 Android 10 及以上");
+                if (!RvcBridge.available()) return I18n.t("RVC 引擎不可用：") + RvcBridge.loadError();
                 RvcModelStore.Model model = RvcModelStore.find(context, c.rvcModelId);
-                if (model == null) return "请先导入并选择一个 RVC 音色模型";
-                if (!RvcAssets.ready(context)) return "请先下载或导入 RVC 基础模型（约 232MB）";
+                if (model == null) return I18n.t("请先导入并选择一个 RVC 音色模型");
+                if (!RvcAssets.ready(context)) return I18n.t("请先下载或导入 RVC 基础模型（约 232MB）");
                 rvc = new RvcBridge();
                 try {
                     rvc.open(context, model.dir, c.rvcPitch, c.rvcIndexRate);
                 } catch (Throwable t) {
                     try { rvc.close(); } catch (Throwable ignored) {}
                     rvc = null;
-                    return "RVC 启动失败：" + describe(t);
+                    return I18n.t("RVC 启动失败：") + describe(t);
                 }
             }
             AudioDeviceInfo bt = c.bluetooth ? findBluetoothInput() : null;
@@ -163,7 +165,7 @@ public class VoiceEngine {
             }
             record = rb.build();
             if (record.getState() != AudioRecord.STATE_INITIALIZED) {
-                throw new IllegalStateException("麦克风初始化失败");
+                throw new IllegalStateException(I18n.t("麦克风初始化失败"));
             }
             if (bt != null) record.setPreferredDevice(bt);
             if (c.noiseSuppress) applyNoiseSuppression(true);
@@ -171,7 +173,7 @@ public class VoiceEngine {
             if (c.monitor) {
                 try { createMonitor(bt); } catch (Throwable t) {
                     monitor = null;
-                    if (callback != null) callback.onError("耳返打开失败，已继续变声：" + describe(t));
+                    if (callback != null) callback.onError(I18n.t("耳返打开失败，已继续变声：") + describe(t));
                 }
             }
             if (c.recordSeconds != 0) startRecording(c.recordSeconds > 0 ? c.recordSeconds : -1);
@@ -189,7 +191,7 @@ public class VoiceEngine {
             return null;
         } catch (Throwable t) {
             release();
-            return "启动音频链路失败：" + describe(t);
+            return I18n.t("启动音频链路失败：") + describe(t);
         }
     }
 
@@ -206,11 +208,11 @@ public class VoiceEngine {
             try {
                 read = record.read(in, 0, CHUNK);
             } catch (Throwable t) {
-                fail("麦克风读取失败：" + describe(t));
+                fail(I18n.t("麦克风读取失败：") + describe(t));
                 break;
             }
             if (read < 0) {
-                fail("麦克风读取错误码 " + read);
+                fail(I18n.t("麦克风读取错误码 ") + read);
                 break;
             }
             if (read == 0) {
@@ -230,7 +232,7 @@ public class VoiceEngine {
                     activeRvc.feed(in, CHUNK);
                     activeRvc.read(fout, CHUNK);
                 } catch (Throwable t) {
-                    fail("RVC 音频管道断开：" + describe(t));
+                    fail(I18n.t("RVC 音频管道断开：") + describe(t));
                     break;
                 }
             } else {
@@ -399,7 +401,7 @@ public class VoiceEngine {
         if (monitor.getState() != AudioTrack.STATE_INITIALIZED) {
             monitor.release();
             monitor = null;
-            throw new IllegalStateException("耳返轨道初始化失败");
+            throw new IllegalStateException(I18n.t("耳返轨道初始化失败"));
         }
         if (bt != null) monitor.setPreferredDevice(bt);
         try { monitor.setVolume(0.72f); } catch (Throwable ignored) {}
@@ -458,7 +460,7 @@ public class VoiceEngine {
 
     public synchronized void startRecording(int seconds) {
         if (!running && record == null) {
-            if (callback != null) callback.onError("请先开始变声再录音");
+            if (callback != null) callback.onError(I18n.t("请先开始变声再录音"));
             return;
         }
         if (recording) return;
@@ -477,7 +479,7 @@ public class VoiceEngine {
             VoiceState.lastRecordPath = f.getAbsolutePath();
             if (callback != null) callback.onRecordingChanged(true, f.getAbsolutePath());
         } catch (Throwable t) {
-            if (callback != null) callback.onError("创建录音文件失败：" + describe(t));
+            if (callback != null) callback.onError(I18n.t("创建录音文件失败：") + describe(t));
         }
     }
 
