@@ -1,0 +1,448 @@
+package com.roomarchive.server;
+
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * 总日志：把全 App 各模块的动作记录汇到一页。
+ *
+ * 数据源就是 DiagLog 那条总线——各功能都通过 P0.action / DiagLog.mark 往里写，
+ * 所以这里不用再挨个模块接一遍。页面只读，支持按模块、按级别、按关键字筛，
+ * 单条可看全文，当前筛选结果可复制或导出成 txt 到 Download/IK工具箱/日志/。
+ */
+public class TotalLogActivity extends BaseActivity {
+
+    private static final int MAX_SHOW = 800;
+
+    private static final class Line {
+        String time = "";
+        String level = "I";
+        String tag = "";
+        String msg = "";
+        String full = "";
+        long seq = 0;
+    }
+
+    private final List<Line> all = new ArrayList<>();
+    private final List<Line> shown = new ArrayList<>();
+    private String query = "";
+    private String tagFilter = "";
+    private boolean onlyError = false;
+
+    private TextView summary, emptyTv;
+    private EditText search;
+    private LinearLayout chipBox;
+    private ListView list;
+    private LogAdapter adapter;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        P0.attach(this, "总日志");
+        buildUi();
+        reload();
+    }
+
+    private void buildUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackground(Tools.bgWithGlow(this));
+        root.setPadding(dp(14), dp(18), dp(14), dp(10));
+
+        TextView title = Tools.pageTitle(this, "总日志");
+        title.setGravity(Gravity.CENTER);
+        root.addView(title);
+
+        summary = new TextView(this);
+        summary.setTextSize(11.5f);
+        summary.setTextColor(Tools.subTextColor(this));
+        summary.setGravity(Gravity.CENTER);
+        summary.setPadding(0, dp(6), 0, dp(8));
+        root.addView(summary);
+
+        LinearLayout toolRow = new LinearLayout(this);
+        toolRow.setGravity(Gravity.CENTER_VERTICAL);
+        toolRow.addView(btn("刷新", false, v -> reload()));
+        toolRow.addView(btn("复制", false, v -> copyShown()));
+        toolRow.addView(btn("导出", false, v -> export()));
+        toolRow.addView(btn("清空", true, v -> confirmClear()));
+        root.addView(toolRow);
+
+        search = new EditText(this);
+        search.setHint("搜模块、动作或结果");
+        search.setTextSize(13);
+        search.setTextColor(Tools.textColor(this));
+        search.setHintTextColor(Tools.subTextColor(this));
+        search.setSingleLine(true);
+        search.setPadding(dp(14), dp(9), dp(14), dp(9));
+        search.setBackground(Tools.glassCard(this, 16));
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int c, int d) {}
+            @Override public void onTextChanged(CharSequence s, int a, int c, int d) {
+                query = s == null ? "" : s.toString().trim().toLowerCase(Locale.US);
+                applyFilter();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
+        slp.topMargin = dp(10);
+        root.addView(search, slp);
+
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        chipBox = new LinearLayout(this);
+        chipBox.setOrientation(LinearLayout.HORIZONTAL);
+        chipBox.setPadding(0, dp(8), 0, dp(6));
+        hs.addView(chipBox);
+        root.addView(hs);
+
+        list = new ListView(this);
+        list.setDivider(null);
+        list.setDividerHeight(dp(6));
+        list.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        list.setBackgroundColor(Color.TRANSPARENT);
+        adapter = new LogAdapter();
+        list.setAdapter(adapter);
+        root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        emptyTv = new TextView(this);
+        emptyTv.setTextSize(12);
+        emptyTv.setTextColor(Tools.subTextColor(this));
+        emptyTv.setGravity(Gravity.CENTER);
+        emptyTv.setPadding(0, dp(10), 0, dp(6));
+        root.addView(emptyTv);
+
+        TextView foot = new TextView(this);
+        foot.setText("这是本机日志，只留在 files/diag/ 下，不上传。密码、令牌、签名、云盘 short link 在写入前已打码；最多保留两个日志文件（各 512KB）。");
+        foot.setTextSize(10.5f);
+        foot.setTextColor(Tools.subTextColor(this));
+        foot.setLineSpacing(dp(2), 1.0f);
+        root.addView(foot);
+
+        setContentView(root);
+    }
+
+    // ===================== 数据 =====================
+
+    private void reload() {
+        String text = DiagLog.history(600 * 1024);
+        all.clear();
+        Line cur = null;
+        long seq = 0;
+        for (String raw : text.split("\n")) {
+            if (raw.length() == 0) continue;
+            Line l = parse(raw);
+            if (l == null) {
+                // 堆栈续行：挂到上一条的正文里，列表里仍能展开看到
+                if (cur != null) {
+                    cur.full = cur.full + "\n" + raw;
+                }
+                continue;
+            }
+            l.seq = ++seq;
+            cur = l;
+            all.add(l);
+        }
+        // 新的在上面
+        java.util.Collections.reverse(all);
+        rebuildChips();
+        applyFilter();
+    }
+
+    private static final java.util.regex.Pattern LINE = java.util.regex.Pattern.compile(
+            "^(\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?) \\[([A-Z])\\]\\[([^\\]]*)\\] (.*)$");
+
+    private Line parse(String raw) {
+        try {
+            java.util.regex.Matcher m = LINE.matcher(raw);
+            if (!m.matches()) return null;
+            Line l = new Line();
+            l.time = m.group(1);
+            l.level = m.group(2);
+            l.tag = m.group(3);
+            l.msg = m.group(4);
+            l.full = raw;
+            return l;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private void rebuildChips() {
+        chipBox.removeAllViews();
+        Map<String, Integer> count = new LinkedHashMap<>();
+        for (Line l : all) {
+            if (l.tag.length() == 0) continue;
+            Integer c = count.get(l.tag);
+            count.put(l.tag, c == null ? 1 : c + 1);
+        }
+        List<Map.Entry<String, Integer>> es = new ArrayList<>(count.entrySet());
+        java.util.Collections.sort(es, (a, b) -> b.getValue() - a.getValue());
+
+        chipBox.addView(chip("全部", tagFilter.length() == 0 && !onlyError, v -> {
+            tagFilter = "";
+            onlyError = false;
+            rebuildChips();
+            applyFilter();
+        }));
+        chipBox.addView(chip("只看错误", onlyError, v -> {
+            onlyError = !onlyError;
+            rebuildChips();
+            applyFilter();
+        }));
+        int n = Math.min(10, es.size());
+        for (int i = 0; i < n; i++) {
+            final String tg = es.get(i).getKey();
+            chipBox.addView(chip(tg + " " + es.get(i).getValue(), tagFilter.equals(tg), v -> {
+                tagFilter = tagFilter.equals(tg) ? "" : tg;
+                rebuildChips();
+                applyFilter();
+            }));
+        }
+    }
+
+    private void applyFilter() {
+        shown.clear();
+        for (Line l : all) {
+            if (onlyError && !"E".equals(l.level)) continue;
+            if (tagFilter.length() > 0 && !l.tag.equals(tagFilter)) continue;
+            if (query.length() > 0) {
+                String hay = (l.tag + " " + l.msg).toLowerCase(Locale.US);
+                if (!hay.contains(query)) continue;
+            }
+            shown.add(l);
+            if (shown.size() >= MAX_SHOW) break;
+        }
+        int errs = 0;
+        for (Line l : all) if ("E".equals(l.level)) errs++;
+        long size = DiagLog.fileSize();
+        String range = "";
+        if (!all.isEmpty()) {
+            range = " · " + all.get(all.size() - 1).time + " 起";
+        }
+        summary.setText("共 " + all.size() + " 条（错误 " + errs + "）" + range
+                + " · 文件 " + (size / 1024) + " KB"
+                + (shown.size() != all.size() ? " · 当前筛出 " + shown.size() + " 条" : ""));
+        if (adapter != null) adapter.notifyDataSetChanged();
+        if (emptyTv != null) {
+            if (shown.isEmpty()) {
+                emptyTv.setVisibility(View.VISIBLE);
+                emptyTv.setText(all.isEmpty()
+                        ? "还没有日志。用过任意功能之后，这里会有记录。"
+                        : "当前筛选没有匹配的记录。");
+            } else {
+                emptyTv.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    // ===================== 交互 =====================
+
+    private void copyShown() {
+        if (shown.isEmpty()) {
+            toast("当前没有可复制的内容");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = shown.size() - 1; i >= 0; i--) sb.append(shown.get(i).full).append('\n');
+        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("ik_total_log", sb.toString()));
+            toast("已复制 " + shown.size() + " 条");
+            P0.action("总日志", "复制", shown.size() + " 条");
+        }
+    }
+
+    private void export() {
+        if (shown.isEmpty()) {
+            toast("当前没有可导出的内容");
+            return;
+        }
+        try {
+            File dir = new File(FileStore.outDir(this), "日志");
+            if (!dir.exists() && !dir.mkdirs()) {
+                toast("目录建不出来，改存到应用私有目录");
+                dir = new File(getFilesDir(), "diag");
+            }
+            String stamp = new SimpleDateFormat("MMdd-HHmm", Locale.US).format(new Date());
+            File f = new File(dir, "总日志-" + stamp + ".txt");
+            StringBuilder sb = new StringBuilder("IK工具箱 总日志 · "
+                    + Brand.name(this) + "\n导出时间：" + stamp + "\n\n");
+            for (int i = shown.size() - 1; i >= 0; i--) sb.append(shown.get(i).full).append('\n');
+            FileOutputStream out = new FileOutputStream(f);
+            out.write(sb.toString().getBytes("UTF-8"));
+            out.close();
+            toast("已导出：" + f.getAbsolutePath());
+            P0.action("总日志", "导出", f.getAbsolutePath());
+        } catch (Throwable t) {
+            toast("导出失败：" + t.getMessage());
+        }
+    }
+
+    private void confirmClear() {
+        new AlertDialog.Builder(this)
+                .setTitle("清空总日志？")
+                .setMessage("会删掉本机 diag 目录下的两个日志文件并清空内存缓冲。"
+                        + "这个动作不可撤销，各功能自身的状态（比如隐藏记录、下载记录）不受影响。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("清空", (d, w) -> {
+                    DiagLog.clear();
+                    reload();
+                    toast("已清空");
+                })
+                .show();
+    }
+
+    private void showDetail(final Line l) {
+        ScrollView sv = new ScrollView(this);
+        TextView tv = new TextView(this);
+        tv.setText(l.full);
+        tv.setTextSize(11.5f);
+        tv.setTextIsSelectable(true);
+        tv.setTextColor(Tools.textColor(this));
+        tv.setPadding(dp(18), dp(10), dp(18), dp(10));
+        sv.addView(tv);
+        new AlertDialog.Builder(this)
+                .setTitle(l.tag + " · " + l.time)
+                .setView(sv)
+                .setNegativeButton("关闭", null)
+                .setNeutralButton("复制这条", (d, w) -> {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("ik_log_line", l.full));
+                        toast("已复制");
+                    }
+                })
+                .show();
+    }
+
+    // ===================== 列表 =====================
+
+    private final class LogAdapter extends BaseAdapter {
+        @Override public int getCount() { return shown.size(); }
+        @Override public Object getItem(int i) { return shown.get(i); }
+        @Override public long getItemId(int i) { return i; }
+
+        @Override public View getView(int i, View reuse, ViewGroup parent) {
+            LinearLayout row;
+            TextView time;
+            TextView head;
+            TextView body;
+            if (reuse instanceof LinearLayout && reuse.getTag() instanceof View[]) {
+                row = (LinearLayout) reuse;
+                View[] vs = (View[]) reuse.getTag();
+                time = (TextView) vs[0];
+                head = (TextView) vs[1];
+                body = (TextView) vs[2];
+            } else {
+                row = new LinearLayout(TotalLogActivity.this);
+                row.setOrientation(LinearLayout.VERTICAL);
+                row.setBackground(Tools.glassCard(TotalLogActivity.this, 14));
+                row.setPadding(dp(10), dp(8), dp(10), dp(8));
+                time = new TextView(TotalLogActivity.this);
+                time.setTextSize(10);
+                time.setTextColor(Tools.subTextColor(TotalLogActivity.this));
+                head = new TextView(TotalLogActivity.this);
+                head.setTextSize(12);
+                head.setTypeface(Typeface.DEFAULT_BOLD);
+                head.setPadding(0, dp(2), 0, 0);
+                body = new TextView(TotalLogActivity.this);
+                body.setTextSize(11.5f);
+                body.setMaxLines(3);
+                body.setPadding(0, dp(3), 0, 0);
+                row.addView(time);
+                row.addView(head);
+                row.addView(body);
+                row.setTag(new View[]{time, head, body});
+            }
+            Line l = shown.get(i);
+            boolean err = "E".equals(l.level);
+            time.setText(l.time + (err ? "  ·  错误" : ""));
+            time.setTextColor(err ? 0xFFFF8080 : Tools.subTextColor(TotalLogActivity.this));
+            head.setText(l.tag);
+            head.setTextColor(err ? 0xFFFF8080 : Tools.accentColor(TotalLogActivity.this));
+            body.setText(l.msg);
+            body.setTextColor(Tools.textColor(TotalLogActivity.this));
+            final Line fl = l;
+            row.setOnClickListener(v -> showDetail(fl));
+            return row;
+        }
+    }
+
+    // ===================== 小件 =====================
+
+    private TextView chip(String text, boolean on, View.OnClickListener click) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(11);
+        t.setSingleLine(true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(12), dp(6), dp(12), dp(6));
+        t.setTextColor(on ? Color.WHITE : Tools.subTextColor(this));
+        t.setBackground(Tools.pillButton(this, 28, on));
+        t.setClickable(true);
+        t.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.rightMargin = dp(6);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private TextView btn(String text, boolean danger, View.OnClickListener click) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(12);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(14), dp(8), dp(14), dp(8));
+        t.setTextColor(danger ? 0xFFFF8080 : Tools.accentColor(this));
+        t.setBackground(Tools.glassCard(this, 14));
+        t.setClickable(true);
+        Tools.addPressAnimation(t);
+        t.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.rightMargin = dp(8);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    @Override public void onBackPressed() {
+        finish();
+    }
+
+    private void toast(String s) {
+        Toast.makeText(this, s, Toast.LENGTH_LONG).show();
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+}

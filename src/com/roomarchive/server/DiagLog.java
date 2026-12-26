@@ -102,6 +102,60 @@ public final class DiagLog {
         }
     }
 
+    /**
+     * 总日志页用的历史：上一份轮转文件 + 当前文件尾部。
+     * tail() 只看当前文件，轮转之后旧内容就翻不到了，总日志不能这样。
+     */
+    public static String history(int maxChars) {
+        int cap = Math.max(8000, maxChars);
+        synchronized (LOCK) {
+            StringBuilder sb = new StringBuilder();
+            if (logFile == null) return snapshot();
+            File dir = logFile.getParentFile();
+            String old = readTail(new File(dir, "session.1.log"), cap / 2);
+            String cur = readTail(logFile, cap);
+            if (old.length() > 0) sb.append(old);
+            if (old.length() > 0 && !old.endsWith("\n")) sb.append('\n');
+            sb.append(cur);
+            if (sb.length() == 0) return snapshot();
+            return sb.toString();
+        }
+    }
+
+    /** 两个日志文件加起来的字节数，总日志页拿来显示“占多大”。 */
+    public static long fileSize() {
+        synchronized (LOCK) {
+            long n = 0;
+            try {
+                if (logFile == null) return 0;
+                File dir = logFile.getParentFile();
+                File[] fs = new File[]{new File(dir, "session.1.log"), logFile};
+                for (File f : fs) if (f != null && f.isFile()) n += f.length();
+            } catch (Throwable ignored) {}
+            return n;
+        }
+    }
+
+    private static String readTail(File f, int cap) {
+        if (f == null || !f.isFile()) return "";
+        try (FileInputStream in = new FileInputStream(f)) {
+            long len = f.length();
+            long start = Math.max(0, len - cap);
+            in.skip(start);
+            byte[] b = new byte[(int) Math.min(cap, len - start)];
+            int off = 0, r;
+            while (off < b.length && (r = in.read(b, off, b.length - off)) > 0) off += r;
+            String s = new String(b, 0, off, "UTF-8");
+            if (start > 0) {
+                int nl = s.indexOf('\n');
+                if (nl >= 0) s = s.substring(nl + 1);
+            }
+            return s;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
     public static void clear() {
         synchronized (LOCK) {
             RING.clear();

@@ -61,6 +61,8 @@ public class IconHideActivity extends BaseActivity {
     private static final String KEY_SELF = "self_hidden";
     private static final String KEY_SELF_ALIAS = "self_alias";
     private static final String KEY_TEMP = "temp_pkgs";
+    /** 用户自己钉的常用：列表里单独一栏，排在最近隐藏之前。 */
+    private static final String KEY_FAV = "fav_pkgs";
     private static final String NOTIFY_CHANNEL = "ikhide";
     /** 失败/被拒记录用的告警色，跟全局玻璃 UI 的冷光青蓝区分开。 */
     private static final int DANGER = 0xFFFF6B6B;
@@ -583,7 +585,7 @@ public class IconHideActivity extends BaseActivity {
         card.addView(hiddenBox, topLp(8));
 
         TextView note = new TextView(this);
-        note.setText("第三方应用优先用 pm hide 整包隐藏，桌面、设置列表、最近任务都看不到；从 IK 点「打开」会临时恢复，回到 IK 自动重新隐藏。目标应用运行中会被结束进程，下次是冷启动。");
+        note.setText("列表按「常用 → 最近隐藏 → 其他」排。点行尾星标可把某个应用钉进常用（自己定，随时取消），最近隐藏过的不必再找。\n第三方应用优先用 pm hide 整包隐藏，桌面、设置列表、最近任务都看不到；从 IK 点「打开」会临时恢复，回到 IK 自动重新隐藏。");
         note.setTextSize(11);
         note.setTextColor(Tools.subTextColor(this));
         note.setLineSpacing(dp(2), 1.0f);
@@ -718,6 +720,8 @@ public class IconHideActivity extends BaseActivity {
         hiddenBox.removeAllViews();
         Set<String> hidden = hiddenPrefs().getStringSet(KEY_HIDDEN,
                 new LinkedHashSet<String>());
+        Set<String> fav = hiddenPrefs().getStringSet(KEY_FAV,
+                new LinkedHashSet<String>());
         hiddenCount.setText(hidden.isEmpty() ? "" : hidden.size() + " 个");
 
         if (hidden.isEmpty()) {
@@ -732,12 +736,71 @@ public class IconHideActivity extends BaseActivity {
             return;
         }
 
-        for (String pkg : hidden) {
-            // 整包隐藏后 queryIntentActivities 查不到这个包，必须直接问 PackageManager，
-            // 否则列表里只剩一行包名，对不上「我藏的是哪个」。
-            AppEntry e = resolveEntry(pkg);
-            hiddenBox.addView(buildRow(e, true), topLp(8));
+        List<String> favList = new ArrayList<>();
+        for (String p : hidden) if (fav.contains(p)) favList.add(p);
+        java.util.Collections.sort(favList, (a, b) -> labelOf(a).compareToIgnoreCase(labelOf(b)));
+
+        // 最近隐藏：按历史里最近一次「已隐藏」的时间排，最多 3 个，已进常用的不重复出现
+        List<String> recent = new ArrayList<>();
+        for (IconHideHistory.Item it : IconHideHistory.list(this)) {
+            if (!IconHideHistory.ACT_HIDE.equals(it.action) || !it.ok) continue;
+            if (!hidden.contains(it.pkg) || fav.contains(it.pkg)) continue;
+            if (recent.contains(it.pkg)) continue;
+            recent.add(it.pkg);
+            if (recent.size() >= 3) break;
         }
+
+        List<String> rest = new ArrayList<>();
+        for (String p : hidden) {
+            if (fav.contains(p) || recent.contains(p)) continue;
+            rest.add(p);
+        }
+        java.util.Collections.sort(rest, (a, b) -> labelOf(a).compareToIgnoreCase(labelOf(b)));
+
+        if (!favList.isEmpty()) {
+            hiddenBox.addView(groupLabel("常用 · " + favList.size()));
+            for (String p : favList) hiddenBox.addView(buildRow(resolveEntry(p), true), topLp(6));
+        }
+        if (!recent.isEmpty()) {
+            hiddenBox.addView(groupLabel((favList.isEmpty() ? "" : "") + "最近隐藏"));
+            for (String p : recent) hiddenBox.addView(buildRow(resolveEntry(p), true), topLp(6));
+        }
+        if (!rest.isEmpty()) {
+            hiddenBox.addView(groupLabel(favList.isEmpty() && recent.isEmpty() ? "" : "其他已隐藏"));
+            for (String p : rest) hiddenBox.addView(buildRow(resolveEntry(p), true), topLp(6));
+        }
+    }
+
+    /** 分组小标题：左边一条细线 + 文字，空标题就整行不占位。 */
+    private TextView groupLabel(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(11);
+        t.setTextColor(Tools.accentColor(this));
+        t.setPadding(0, dp(12), 0, 0);
+        return t;
+    }
+
+    private boolean isFav(String pkg) {
+        return hiddenPrefs().getStringSet(KEY_FAV, new LinkedHashSet<String>()).contains(pkg);
+    }
+
+    private void toggleFav(AppEntry e) {
+        Set<String> fav = new LinkedHashSet<>(hiddenPrefs().getStringSet(KEY_FAV,
+                new LinkedHashSet<String>()));
+        boolean on;
+        if (fav.contains(e.pkg)) {
+            fav.remove(e.pkg);
+            on = false;
+        } else {
+            fav.add(e.pkg);
+            on = true;
+        }
+        hiddenPrefs().edit().putStringSet(KEY_FAV, fav).apply();
+        IconHideHistory.record(this, e.pkg, e.label,
+                on ? "fav_add" : "fav_del", "", true, on ? "加入常用" : "移出常用");
+        toast(on ? "已加入常用：「" + e.label + "」" : "已移出常用");
+        renderAll();
     }
 
     private void renderApps() {
@@ -747,7 +810,14 @@ public class IconHideActivity extends BaseActivity {
                 new LinkedHashSet<String>());
 
         int shown = 0;
+        List<AppEntry> ordered = new ArrayList<>();
         for (AppEntry e : allApps) {
+            if (!hidden.contains(e.pkg) && isFav(e.pkg)) ordered.add(e);
+        }
+        for (AppEntry e : allApps) {
+            if (!hidden.contains(e.pkg) && !isFav(e.pkg)) ordered.add(e);
+        }
+        for (AppEntry e : ordered) {
             if (hidden.contains(e.pkg)) continue;
             if (query.length() > 0
                     && !e.label.toLowerCase(Locale.US).contains(query)
@@ -800,6 +870,13 @@ public class IconHideActivity extends BaseActivity {
         texts.addView(pkg);
         row.addView(texts, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView star = smallButton(isFav(e.pkg) ? "★" : "☆", false);
+        star.setTextColor(isFav(e.pkg) ? 0xFFFFC857 : Tools.subTextColor(this));
+        star.setPadding(dp(8), 0, dp(8), 0);
+        star.setOnClickListener(v -> toggleFav(e));
+        row.addView(star, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)));
 
         if (hidden) {
             TextView open = smallButton("打开", false);

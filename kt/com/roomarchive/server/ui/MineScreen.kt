@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
@@ -262,6 +263,20 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             onClick = {
                 try {
                     ctx.startActivity(Intent(ctx, com.roomarchive.server.CrashLogActivity::class.java))
+                } catch (_: Throwable) {
+                }
+            }
+        )
+
+        // 总日志：全 App 各模块动作一条总线（DiagLog），可按模块/级别/关键字筛
+        MineRow(
+            icon = Icons.Filled.Menu,
+            label = tr("总日志"),
+            delayMs = 280,
+            sub = tr("全部模块动作 · 筛选 / 复制 / 导出"),
+            onClick = {
+                try {
+                    ctx.startActivity(Intent(ctx, com.roomarchive.server.TotalLogActivity::class.java))
                 } catch (_: Throwable) {
                 }
             }

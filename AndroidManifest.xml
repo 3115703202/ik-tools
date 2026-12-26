@@ -600,6 +600,7 @@
         <activity android:name=".AppBackupActivity" android:exported="false" />
         <activity android:name=".SelfCheckActivity" android:exported="false" />
         <activity android:name=".CrashLogActivity" android:exported="false" />
+        <activity android:name=".TotalLogActivity" android:exported="false" />
         <activity android:name=".PrivacyCheckActivity" android:exported="false" />
         <activity android:name=".BatteryHealthActivity" android:exported="false" />
         <activity android:name=".ScreenTestActivity" android:exported="false"

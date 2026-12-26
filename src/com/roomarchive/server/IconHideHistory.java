@@ -60,6 +60,8 @@ public class IconHideHistory {
                 case ACT_CLEAR: return "清除记录";
                 case ACT_BLOCKED: return "恢复被拒";
                 case ACT_FIND: return "重装找回";
+                case "fav_add": return "加入常用";
+                case "fav_del": return "移出常用";
                 default: return ok ? "已隐藏" : "隐藏失败";
             }
         }
