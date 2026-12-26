@@ -1,6 +1,7 @@
 package com.roomarchive.server;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.TextView;
@@ -19,5 +20,17 @@ public class SandboxProxyActivity extends Activity {
         tv.setGravity(Gravity.CENTER);
         tv.setTextSize(14);
         setContentView(tv);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        SandboxRuntime.deliverResult(this, requestCode, resultCode, data);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        SandboxRuntime.deliverCancel(this);
     }
 }

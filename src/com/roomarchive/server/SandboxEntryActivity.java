@@ -22,10 +22,12 @@ public class SandboxEntryActivity extends Activity {
         }
         if (pkg == null || pkg.isEmpty()) { finish(); return; }
         try {
+            Toast.makeText(this, "① 准备沙箱：挂资源、解原生库、建加载器…", Toast.LENGTH_SHORT).show();
             SandboxRuntime.SandboxEnv env = SandboxRuntime.create(this, pkg);
             String target = (cls == null || cls.isEmpty()) ? env.launch : cls;
             if (target == null || target.isEmpty()) throw new Exception("这个 APK 没找到启动页");
             SandboxRuntime.install(env, target);
+            Toast.makeText(this, "② 拉起页面…", Toast.LENGTH_SHORT).show();
             Intent i = new Intent(this, SandboxProxyActivity.class);
             i.putExtra("pkg", pkg);
             i.putExtra("cls", target);

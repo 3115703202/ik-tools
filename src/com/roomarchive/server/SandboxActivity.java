@@ -28,8 +28,11 @@ public class SandboxActivity extends BaseActivity {
 
     private static final int REQ_APK = 1201;
 
-    private LinearLayout list;
-    private TextView empty, statTv;
+    private LinearLayout list, recentBar;
+    private TextView empty, statTv, multiBtn;
+    private boolean multi = false;
+    private final java.util.LinkedHashSet<String> sel = new java.util.LinkedHashSet<>();
+    private boolean firstLoad = true;
     private android.widget.EditText search;
     private List<SandboxStore.App> all = new java.util.ArrayList<>();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -101,6 +104,20 @@ public class SandboxActivity extends BaseActivity {
         fromInstalled.setOnClickListener(v -> pickInstalled());
         tools.addView(fromInstalled);
 
+        TextView help = pillMini("帮助");
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-2, -2);
+        hlp.leftMargin = dp(8);
+        help.setLayoutParams(hlp);
+        help.setOnClickListener(v -> showFaq());
+        tools.addView(help);
+
+        multiBtn = pillMini("多选");
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
+        mlp.leftMargin = dp(8);
+        multiBtn.setLayoutParams(mlp);
+        multiBtn.setOnClickListener(v -> toggleMulti());
+        tools.addView(multiBtn);
+
         TextView clearAll = pillMini("清空全部");
         clearAll.setTextColor(0xFFFF8A80);
         LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(-2, -2);
@@ -109,6 +126,15 @@ public class SandboxActivity extends BaseActivity {
         clearAll.setOnClickListener(v -> clearAll());
         tools.addView(clearAll);
         root.addView(tools);
+
+        recentBar = new LinearLayout(this);
+        recentBar.setOrientation(LinearLayout.HORIZONTAL);
+        android.widget.HorizontalScrollView rhs = new android.widget.HorizontalScrollView(this);
+        rhs.setHorizontalScrollBarEnabled(false);
+        rhs.addView(recentBar);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        rlp.topMargin = dp(8);
+        root.addView(rhs, rlp);
 
         searchTick = this::render;
         search = new android.widget.EditText(this);
@@ -132,7 +158,9 @@ public class SandboxActivity extends BaseActivity {
         root.addView(search, slp);
 
         empty = new TextView(this);
-        empty.setText("沙箱是空的。点上面那个按钮选个 APK 试试。");
+        empty.setText("三步：① 点「选 APK 装进沙箱」 ② 等它装好 ③ 点应用直接跑\n"
+                + "只跑普通应用；带原生库 / 要多进程 / 依赖 Google 服务的可能起不来，列表会标红并写清原因。\n"
+                + "卡住先点「帮助」看常见问题，或长按应用复制诊断。");
         empty.setTextSize(12);
         empty.setTextColor(Tools.subTextColor(this));
         empty.setGravity(Gravity.CENTER);
@@ -198,13 +226,61 @@ public class SandboxActivity extends BaseActivity {
         if (statTv != null) {
             statTv.setText(apps.size() + " 个应用 · 共占 " + String.format("%.1f MB", total / 1048576f));
         }
+        firstLoad = false;
+        renderRecent();
         render();
+    }
+
+    /** 最近使用横条：按上次运行时间取前 5 个，点一下就开。 */
+    private void renderRecent() {
+        if (recentBar == null) return;
+        recentBar.removeAllViews();
+        java.util.List<SandboxStore.App> rec = new java.util.ArrayList<>();
+        for (SandboxStore.App a : all) if (a.lastRunAt > 0) rec.add(a);
+        java.util.Collections.sort(rec, (x, y) -> x.lastRunAt > y.lastRunAt ? -1 : (x.lastRunAt == y.lastRunAt ? 0 : 1));
+        int n = Math.min(5, rec.size());
+        if (n == 0) return;
+        TextView tag = new TextView(this);
+        tag.setText("最近");
+        tag.setTextSize(10.5f);
+        tag.setTextColor(Tools.subTextColor(this));
+        tag.setPadding(0, dp(6), dp(6), 0);
+        recentBar.addView(tag);
+        for (int i = 0; i < n; i++) {
+            final SandboxStore.App a = rec.get(i);
+            LinearLayout chip = new LinearLayout(this);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            chip.setPadding(dp(8), dp(4), dp(10), dp(4));
+            chip.setBackground(Tools.liquidGlassCard(this, 12));
+            if (a.icon != null) {
+                ImageView iv = new ImageView(this);
+                iv.setImageBitmap(a.icon);
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(18), dp(18));
+                ilp.rightMargin = dp(6);
+                chip.addView(iv, ilp);
+            }
+            TextView tv = new TextView(this);
+            tv.setText(a.label.length() > 8 ? a.label.substring(0, 8) + "…" : a.label);
+            tv.setTextSize(11);
+            tv.setTextColor(Tools.textColor(this));
+            chip.addView(tv);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+            clp.rightMargin = dp(8);
+            chip.setLayoutParams(clp);
+            chip.setOnClickListener(v -> launch(a));
+            recentBar.addView(chip);
+        }
     }
 
     /** 按搜索框过滤后重画列表。 */
     private void render() {
         String q = search == null ? "" : search.getText().toString().trim().toLowerCase();
         list.removeAllViews();
+        if (firstLoad) {
+            for (int i = 0; i < 3; i++) list.addView(skeleton());
+            empty.setVisibility(View.GONE);
+            return;
+        }
         int shown = 0;
         for (SandboxStore.App a : all) {
             if (!q.isEmpty()
@@ -214,7 +290,9 @@ public class SandboxActivity extends BaseActivity {
             shown++;
         }
         empty.setText(all.isEmpty()
-                ? "沙箱是空的。点上面那个按钮选个 APK 试试。"
+                ? "三步：① 点「选 APK 装进沙箱」 ② 等它装好 ③ 点应用直接跑\n"
+                  + "只跑普通应用；带原生库 / 要多进程 / 依赖 Google 服务的可能起不来，列表会标红并写清原因。\n"
+                  + "卡住先点「帮助」看常见问题，或长按应用复制诊断。"
                 : "没有匹配「" + q + "」的应用");
         empty.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
     }
@@ -241,11 +319,38 @@ public class SandboxActivity extends BaseActivity {
 
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout nameRow = new LinearLayout(this);
+        nameRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView dot = new TextView(this);
+        dot.setText("●");
+        dot.setTextSize(9);
+        dot.setTextColor(stateColor(a));
+        dot.setPadding(0, 0, dp(4), dp(1));
+        nameRow.addView(dot);
         TextView name = new TextView(this);
         name.setText(a.label);
         name.setTextSize(14.5f);
         name.setTextColor(Tools.textColor(this));
-        mid.addView(name);
+        name.setMaxLines(1);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        nameRow.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (a.pinned) {
+            TextView pinTag = new TextView(this);
+            pinTag.setText("置顶");
+            pinTag.setTextSize(9.5f);
+            pinTag.setTextColor(Tools.accentColor(this));
+            pinTag.setPadding(dp(6), 0, 0, 0);
+            nameRow.addView(pinTag);
+        }
+        if (multi && sel.contains(a.pkg)) {
+            TextView ck = new TextView(this);
+            ck.setText("✓");
+            ck.setTextSize(13);
+            ck.setTextColor(Tools.accentColor(this));
+            ck.setPadding(dp(6), 0, 0, 0);
+            nameRow.addView(ck);
+        }
+        mid.addView(nameRow);
         TextView meta = new TextView(this);
         meta.setText(a.pkg + " · " + (a.ver.isEmpty() ? "?" : a.ver) + " · "
                 + String.format("%.1f MB", a.size / 1048576f)
@@ -302,9 +407,132 @@ public class SandboxActivity extends BaseActivity {
         del.setLayoutParams(dlp);
         acts.addView(del);
 
+        if (multi) acts.setVisibility(View.GONE);
         card.addView(acts);
-        card.setOnClickListener(v -> launch(a));
-        card.setOnLongClickListener(v -> { showDiag(a); return true; });
+        card.setOnClickListener(v -> {
+            if (multi) { toggleSel(a.pkg); return; }
+            launch(a);
+        });
+        card.setOnLongClickListener(v -> {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            if (multi) { toggleSel(a.pkg); return true; }
+            showRowMenu(a);
+            return true;
+        });
+        Tools.addPressAnimation(card);
+        if (multi && sel.contains(a.pkg)) card.setAlpha(0.75f);
+        return card;
+    }
+
+    /** 绿=跑过没崩，黄=崩过一次，红=评分低，灰=还没跑过。 */
+    private int stateColor(SandboxStore.App a) {
+        if (a.score() < 50 || a.crashCount >= 2) return 0xFFFF6B6B;
+        if (a.crashCount > 0 || (a.lastError != null && !a.lastError.isEmpty())) return 0xFFFFC46B;
+        if (a.runCount > 0) return 0xFF66D9A0;
+        return 0xFF6B7280;
+    }
+
+    private void showRowMenu(final SandboxStore.App a) {
+        String[] items = {a.pinned ? "取消置顶" : "置顶", "诊断信息", "多选管理", "删除"};
+        new AlertDialog.Builder(this)
+                .setTitle(a.label)
+                .setItems(items, (d, w) -> {
+                    if (w == 0) {
+                        SandboxStore.setPinned(this, a.pkg, !a.pinned);
+                        refresh();
+                        Tools.snackbar(this, a.pinned ? "已取消置顶" : "已置顶", null, null);
+                    } else if (w == 1) {
+                        showDiag(a);
+                    } else if (w == 2) {
+                        toggleMulti();
+                    } else {
+                        confirmDelete(a);
+                    }
+                }).show();
+    }
+
+    private void toggleMulti() {
+        multi = !multi;
+        if (!multi) sel.clear();
+        if (multiBtn != null) multiBtn.setText(multi ? "退出多选" : "多选");
+        render();
+    }
+
+    private void toggleSel(String pkg) {
+        if (sel.contains(pkg)) sel.remove(pkg); else sel.add(pkg);
+        if (multiBtn != null) multiBtn.setText(sel.isEmpty() ? "退出多选" : "退出多选 · 已选 " + sel.size());
+        render();
+        if (!sel.isEmpty()) {
+            Tools.snackbar(this, "已选 " + sel.size() + " 个", "删除", () -> confirmDeleteSel());
+        }
+    }
+
+    private void confirmDeleteSel() {
+        if (sel.isEmpty()) return;
+        new AlertDialog.Builder(this)
+                .setTitle("删除 " + sel.size() + " 个沙箱应用？")
+                .setMessage("只删沙箱里的那一份，系统里原本没装它。\n要恢复可以重新选 APK 装进来。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("删除", (d, w) -> {
+                    for (String p : new java.util.ArrayList<>(sel)) { SandboxStore.trash(this, p); SandboxRuntime.forget(p); }
+                    sel.clear();
+                    multi = false;
+                    if (multiBtn != null) multiBtn.setText("多选");
+                    refresh();
+                }).show();
+    }
+
+    private void showFaq() {
+        String text = "① 为什么装不上？\n"
+                + "· 选的是分卷 APK（.apks / .xapk）——本版只吃单个 .apk\n"
+                + "· 包名和沙箱里已有的重了——先在列表删掉旧的\n\n"
+                + "② 为什么点开没反应 / 白屏？\n"
+                + "· 它带自己的 .so 原生库，或做了签名/目录校验，发现不在系统安装目录就退出\n"
+                + "· 需要多进程、依赖 Google 服务、或用了加固壳\n"
+                + "长按这一项 →「诊断信息」，最下面的原因就是它挂在哪一步。\n\n"
+                + "③ 换了字体大小/深色模式，沙箱里没跟着变？\n"
+                + "· 本版会在宿主配置变化后重建沙箱资源；如果还是旧的，退出重进这个应用。\n\n"
+                + "④ 「建桌面图标」建出来的图标打不开？\n"
+                + "· 图标走 iksandbox:// 协议，得先把 IK 本体留在后台别被系统清掉。\n\n"
+                + "⑤ 沙箱占多少空间？\n"
+                + "· 每个应用独立目录，列表里写着「沙箱占」。删掉就回收，回收站还能捞回来。\n\n"
+                + "⑥ 能不能同时开两个应用？\n"
+                + "· 本版单栈：A 跳到 B 可以，但同时在两个窗口里跑不行，下一版做独立进程。";
+        new AlertDialog.Builder(this)
+                .setTitle("虚拟机 · 常见问题")
+                .setMessage(text)
+                .setNegativeButton("关闭", null)
+                .setPositiveButton("复制", (d, w) -> {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                            getSystemService(CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("faq", text));
+                    Tools.snackbar(this, "已复制", null, null);
+                }).show();
+    }
+
+    /** 首屏还没读完目录时的占位卡，比空白屏不吓人。 */
+    private View skeleton() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(12), dp(12), dp(12), dp(12));
+        card.setBackground(Tools.liquidGlassCard(this, 16));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+        clp.bottomMargin = dp(10);
+        card.setLayoutParams(clp);
+        View l1 = new View(this);
+        l1.setBackgroundColor(0x22FFFFFF);
+        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(dp(120), dp(13));
+        card.addView(l1, lp1);
+        View l2 = new View(this);
+        l2.setBackgroundColor(0x14FFFFFF);
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(-1, dp(10));
+        lp2.topMargin = dp(8);
+        card.addView(l2, lp2);
+        View l3 = new View(this);
+        l3.setBackgroundColor(0x14FFFFFF);
+        LinearLayout.LayoutParams lp3 = new LinearLayout.LayoutParams(dp(180), dp(10));
+        lp3.topMargin = dp(6);
+        card.addView(l3, lp3);
         return card;
     }
 

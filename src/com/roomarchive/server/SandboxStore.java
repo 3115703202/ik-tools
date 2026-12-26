@@ -35,6 +35,12 @@ public final class SandboxStore {
         public boolean nativeLib = false, multiProc = false;
         public String lastError = "";
         public String sha256 = "";
+        /** 用户钉在顶部的应用：排在最近使用之前。 */
+        public boolean pinned = false;
+        /** 上次启动的四阶段耗时，装/启动时写入，详情页直接看。 */
+        public String launchReport = "";
+        /** 原生库预装明细：缺哪些、失败哪些、慢库几个。 */
+        public String soReport = "";
         public long installedAt = 0, lastRunAt = 0;
         public int runCount = 0, crashCount = 0;
         public Bitmap icon;
@@ -85,7 +91,12 @@ public final class SandboxStore {
             App a = read(c, d);
             if (a != null) out.add(a);
         }
-        java.util.Collections.sort(out, (x, y) -> x.label.compareToIgnoreCase(y.label));
+        // 置顶 → 最近运行（没用过的排后面）→ 名字，找常用的不用翻
+        java.util.Collections.sort(out, (x, y) -> {
+            if (x.pinned != y.pinned) return x.pinned ? -1 : 1;
+            if (x.lastRunAt != y.lastRunAt) return x.lastRunAt > y.lastRunAt ? -1 : 1;
+            return x.label.compareToIgnoreCase(y.label);
+        });
         return out;
     }
 
@@ -128,6 +139,30 @@ public final class SandboxStore {
                 }
                 tmp.delete();
             }
+        } catch (Throwable ignored) {}
+    }
+
+    /** 置顶 / 取消置顶。 */
+    public static void setPinned(Context c, String pkg, boolean pinned) {
+        putField(c, pkg, "pinned", pinned);
+    }
+
+    public static void setLaunchReport(Context c, String pkg, String text) {
+        putField(c, pkg, "launchReport", text == null ? "" : text);
+    }
+
+    public static void setSoReport(Context c, String pkg, String text) {
+        putField(c, pkg, "soReport", text == null ? "" : text);
+    }
+
+    private static void putField(Context c, String pkg, String k, Object v) {
+        try {
+            File d = dirOf(c, pkg);
+            File meta = new File(d, "meta.json");
+            if (!meta.exists()) return;
+            JSONObject o = new JSONObject(new String(readAll(new java.io.FileInputStream(meta)), "UTF-8"));
+            o.put(k, v);
+            writeMeta(d, o);
         } catch (Throwable ignored) {}
     }
 
@@ -227,6 +262,9 @@ public final class SandboxStore {
         sb.append("运行 ").append(a.runCount).append(" 次，崩溃 ").append(a.crashCount).append(" 次\n");
         sb.append("上次错误：").append(a.lastError.isEmpty() ? "无" : a.lastError).append("\n");
         sb.append("完整性：").append(integrity(c, pkg).isEmpty() ? "OK" : integrity(c, pkg)).append("\n");
+        sb.append("置顶：").append(a.pinned ? "是" : "否").append("\n");
+        if (a.launchReport != null && !a.launchReport.isEmpty()) sb.append("上次启动：").append(a.launchReport).append("\n");
+        if (a.soReport != null && !a.soReport.isEmpty()) sb.append("原生库：").append(a.soReport).append("\n");
         try {
             File logs = new File(dirOf(c, pkg), "logs");
             File[] ls = logs.listFiles();
@@ -265,6 +303,9 @@ public final class SandboxStore {
                 a.lastRunAt = o.optLong("lastRunAt");
                 a.runCount = o.optInt("runCount");
                 a.crashCount = o.optInt("crashCount");
+                a.pinned = o.optBoolean("pinned");
+                a.launchReport = o.optString("launchReport", "");
+                a.soReport = o.optString("soReport", "");
             }
             File icon = new File(d, "icon.png");
             if (icon.exists()) {

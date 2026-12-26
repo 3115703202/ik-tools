@@ -6,6 +6,7 @@ import android.app.Instrumentation;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.ComponentCallbacks2;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -50,12 +51,16 @@ public final class SandboxRuntime {
 
     static void closeQuietly(SandboxEnv e) {
         if (e == null) return;
+        try { if (hostRef != null && e.app != null) hostRef.unregisterComponentCallbacks(e.app); } catch (Throwable ignored) {}
         try {
             java.lang.reflect.Method m = ClassLoader.class.getDeclaredMethod("close");
             m.setAccessible(true);
             m.invoke(e.loader);
         } catch (Throwable ignored) {}
     }
+    /** 请求码回传：沙箱应用 startActivityForResult 打开自己的另一个页面时，结果要还给发起者。 */
+    private static final java.util.HashMap<String, java.lang.ref.WeakReference<Activity>> WAITERS =
+            new java.util.HashMap<>();
     private static volatile Activity lastSandboxActivity;
     private static volatile Context hostRef;
 
@@ -66,7 +71,8 @@ public final class SandboxRuntime {
         public final String apk;
         public final String launch;
         public final ClassLoader loader;
-        public final Resources res;
+        public volatile Resources res;
+        private final AssetManager assets;
         public final Application app;
         public final Context ctx;
         private final File dataDir;
@@ -74,9 +80,10 @@ public final class SandboxRuntime {
         public final String degraded;
 
         private SandboxEnv(String pkg, String apk, String launch, ClassLoader loader,
-                           Resources res, Application app, Context ctx, File dataDir, String degraded) {
+                           Resources res, AssetManager assets, Application app, Context ctx,
+                           File dataDir, String degraded) {
             this.pkg = pkg; this.apk = apk; this.launch = launch;
-            this.loader = loader; this.res = res; this.app = app; this.ctx = ctx;
+            this.loader = loader; this.res = res; this.assets = assets; this.app = app; this.ctx = ctx;
             this.dataDir = dataDir;
             this.degraded = degraded == null ? "" : degraded;
         }
@@ -105,6 +112,31 @@ public final class SandboxRuntime {
         }
 
         File data() { return dataDir; }
+
+        /**
+         * 宿主的字体大小 / 深色模式 / 语言变了，沙箱里那份 Resources 还是旧的。
+         * 这里按新 Configuration 重建一份并替换掉，长按详情里的「配置」也能看出来。
+         */
+        void syncConfig(Configuration cfg) {
+            try {
+                DisplayMetrics dm = new DisplayMetrics();
+                dm.setTo(hostRef == null ? Resources.getSystem().getDisplayMetrics()
+                        : hostRef.getResources().getDisplayMetrics());
+                Resources fresh = new Resources(assets, dm, new Configuration(cfg));
+                res = fresh;
+            } catch (Throwable ignored) {}
+        }
+
+        String configBrief() {
+            try {
+                Configuration c = res.getConfiguration();
+                return "语言 " + c.locale + " · 深色 " + ((c.uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                        == Configuration.UI_MODE_NIGHT_YES ? "是" : "否")
+                        + " · 字缩 " + String.format(java.util.Locale.US, "%.2f", c.fontScale);
+            } catch (Throwable t) {
+                return "";
+            }
+        }
     }
 
     /** 假 Context：包名、资源、目录全指向沙箱，系统里查不到这个应用。 */
@@ -112,10 +144,12 @@ public final class SandboxRuntime {
         private final String pkg;
         private final Resources res;
         private final File data;
+        private final String apkPath;
 
-        Box(Context base, String pkg, Resources res, File data) {
+        Box(Context base, String pkg, Resources res, File data, String apkPath) {
             super(base);
             this.pkg = pkg; this.res = res; this.data = data;
+            this.apkPath = apkPath;
         }
 
         @Override public String getPackageName() { return pkg; }
@@ -141,6 +175,23 @@ public final class SandboxRuntime {
         }
         @Override public File getCodeCacheDir() { return mk("code_cache"); }
         @Override public File getObbDir() { return mk("obb"); }
+        @Override public String getPackageCodePath() { return apkPath; }
+        @Override public String getPackageResourcePath() { return apkPath; }
+        @Override public File getDataDir() { return data; }
+
+        /**
+         * SQLite 打开数据库时如果父目录不存在，会甩一句「unable to open database file」，
+         * 看不出是路径问题。先建父目录再交给系统实现。
+         */
+        @Override public android.database.sqlite.SQLiteDatabase openOrCreateDatabase(
+                String name, int mode, android.database.sqlite.SQLiteDatabase.CursorFactory factory) {
+            try {
+                File db = getDatabasePath(name);
+                File parent = db.getParentFile();
+                if (parent != null && !parent.exists()) parent.mkdirs();
+            } catch (Throwable ignored) {}
+            return super.openOrCreateDatabase(name, mode, factory);
+        }
         @Override public File[] getExternalFilesDirs(String type) {
             return new File[]{getExternalFilesDir(type)};
         }
@@ -180,6 +231,7 @@ public final class SandboxRuntime {
         File dataDir = new File(SandboxStore.dirOf(host, pkg), "data");
         dataDir.mkdirs();
 
+        long t0 = System.currentTimeMillis();
         // 资源
         AssetManager am = AssetManager.class.getConstructor().newInstance();
         Method addPath = AssetManager.class.getMethod("addAssetPath", String.class);
@@ -198,15 +250,25 @@ public final class SandboxRuntime {
             throw new VmError("E-VM-003", "这个包的原生库和本机 ABI 不匹配（本机 " + mainAbi()
                     + "），装得进去但一跑就会崩，已拦下");
         }
-        try { System.setProperty("java.io.tmpdir", box0(host, dataDir, "cache")); } catch (Throwable ignored) {}
-        int soCount = extractSo(apk, libDir);
-        int preloaded = soCount > 0 ? preloadBaseSo(libDir) : 0;
-        int preloadedAll = soCount > 0 ? preloadAllSo(libDir) : 0;
+        long t1 = System.currentTimeMillis();
+        try {
+            System.setProperty("java.io.tmpdir", box0(host, dataDir, "cache"));
+            // 有些 native 库用 user.dir 拼相对路径；不设就落到宿主目录，读不到自己的资源
+            System.setProperty("user.dir", dataDir.getAbsolutePath());
+        } catch (Throwable ignored) {}
+
+        int[] soStat = extractSo(apk, libDir);
+        int soCount = soStat[0];
+        String soReport = soCount > 0 ? preloadBaseSo(libDir) : "";
+        long ts2 = System.currentTimeMillis();
+
+        // findLibrary 指向沙箱 lib 目录：App 自己调 System.loadLibrary 就能命中，
+        // 不用再把它包里所有 so 硬 load 进宿主进程（那样多开不同版本的同名库必冲突）。
         ClassLoader parent = ClassLoader.getSystemClassLoader().getParent();
-        DexClassLoader loader = new DexClassLoader(apk, dexOut.getAbsolutePath(),
+        SandboxDex loader = new SandboxDex(apk, dexOut.getAbsolutePath(),
                 libDir.getAbsolutePath(), parent);
 
-        Box box = new Box(host.getApplicationContext(), pkg, res, dataDir);
+        Box box = new Box(host.getApplicationContext(), pkg, res, dataDir, apk);
 
         // Application：尽量按原样跑；跑不动就降级，别让整个包直接判死。
         PackageInfo pi = host.getPackageManager().getPackageArchiveInfo(apk,
@@ -220,6 +282,17 @@ public final class SandboxRuntime {
             ai.nativeLibraryDir = libDir.getAbsolutePath();
             ai.splitSourceDirs = new String[]{apk};
             ai.splitPublicSourceDirs = new String[]{apk};
+            // 这四样以前是 0/null，某些包会判成「安装包异常」或让引导流程重跑
+            long installedAt = meta.installedAt > 0 ? meta.installedAt : System.currentTimeMillis();
+            pi.firstInstallTime = installedAt;
+            pi.lastUpdateTime = installedAt;
+            try { pi.getClass().getField("installerPackageName").set(pi, host.getPackageName()); } catch (Throwable ignored) {}
+            try {
+                // 给一份稳定但假的签名摘要（按包名派生），SDK 自查签名时不会因为「空签名」直接退出
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                pi.signatures = new android.content.pm.Signature[]{
+                        new android.content.pm.Signature(md.digest(pkg.getBytes("UTF-8")))};
+            } catch (Throwable ignored) {}
         }
         String degraded = "";
         Application app = null;
@@ -273,11 +346,43 @@ public final class SandboxRuntime {
             degraded = joinReason(degraded, "E-VM-007 Application.onCreate 崩了：" + deepReason(t));
         }
         if (!provNote.isEmpty()) degraded = joinReason(degraded, provNote);
-        SandboxEnv made = new SandboxEnv(pkg, apk, meta.launch, loader, res, app, box, dataDir,
-                degraded + (soCount == 0 ? "" : "（原生库 " + soCount + " 个，基础库预装 " + preloaded
-                        + " 个，整包预装 " + preloadedAll + " 个）"));
+        long t3 = System.currentTimeMillis();
+        SandboxEnv made = new SandboxEnv(pkg, apk, meta.launch, loader, res, am, app, box, dataDir,
+                degraded + (soCount == 0 ? "" : "（原生库 " + soCount + " 个，基础库预装情况：" + soReport + "）"));
         ENVS.put(pkg, made);
+        // 宿主的内存回调转给沙箱 Application：很多应用靠 onTrimMemory 清图片缓存，
+        // 不转的话它以为自己一直在前台，内存只会越吃越多。
+        try { host.getApplicationContext().registerComponentCallbacks((ComponentCallbacks2) app); } catch (Throwable ignored) {}
+        try {
+            SandboxStore.setLaunchReport(host, pkg, String.format(java.util.Locale.US,
+                    "资源 %dms · 解 so %dms · 建加载器+App %dms · 合计 %dms",
+                    t1 - t0, ts2 - t1, t3 - ts2, t3 - t0));
+            if (soReport != null && soReport.length() > 0) SandboxStore.setSoReport(host, pkg, soReport);
+        } catch (Throwable ignored) {}
         return made;
+    }
+
+    /**
+     * 带 findLibrary 的 ClassLoader：System.loadLibrary 会走调用方 ClassLoader 的 findLibrary，
+     * 指到沙箱 lib 目录，应用自己的 so 就能按正常名字找到，
+     * 不必把它包里全部 so 预先 load 进宿主进程（那是多开冲突与 JNI_OnLoad 崩宿主的来源）。
+     */
+    static final class SandboxDex extends DexClassLoader {
+        private final String libDir;
+
+        SandboxDex(String dexPath, String optDir, String libDir, ClassLoader parent) {
+            super(dexPath, optDir, libDir, parent);
+            this.libDir = libDir;
+        }
+
+        @Override public String findLibrary(String name) {
+            try {
+                String n = name.startsWith("lib") ? name : "lib" + name;
+                File f = new File(libDir, n.endsWith(".so") ? n : n + ".so");
+                if (f.isFile()) return f.getAbsolutePath();
+            } catch (Throwable ignored) {}
+            return super.findLibrary(name);
+        }
     }
 
     /** 有错误码的失败：UI 显示码，用户一句话就能说清是哪类问题。 */
@@ -350,7 +455,7 @@ public final class SandboxRuntime {
         }
     }
 
-    /** 常见 C++ 运行时/基础库先按顺序装上；App 自己的 so 仍交给它自己的 ClassLoader 去找。 */
+    /** 常见 C++ 运行时/基础库先按顺序装上；App 自己的 so 交给 findLibrary 按需找。 */
     private static final String[] BASE_SO = {
             "libc++_shared.so", "libgnustl_shared.so", "libstdc++.so",
             "liblog.so", "libandroid.so", "libjnigraphics.so", "libz.so",
@@ -358,38 +463,35 @@ public final class SandboxRuntime {
     };
 
     /**
-     * 把这个包里所有 so 都按绝对路径试着装一遍（多轮，先装依赖已就绪的）。
-     * 这样 App 自己调 System.loadLibrary 时命中已加载的库，绕开它自己找不到沙箱目录的问题；
-     * 装不上的（JNI_OnLoad 里找不到它自己的类）就留给它自己按正常路径加载。
+     * 只预装基础 C++ 运行时，并给每个库 1.5 秒预算、整体 8 秒预算。
+     * 以前是把包里所有 so 三轮硬 load，某个库卡住会拖死整个安装流程，
+     * 而且同名库在多开时会互相顶掉。
      */
-    private static int preloadAllSo(File libDir) {
-        File[] files = libDir.listFiles((d, n) -> n.endsWith(".so"));
-        if (files == null || files.length == 0) return 0;
-        java.util.ArrayList<File> left = new java.util.ArrayList<>();
-        for (File f : files) left.add(f);
-        int ok = 0;
-        for (int pass = 0; pass < 3 && !left.isEmpty(); pass++) {
-            java.util.Iterator<File> it = left.iterator();
-            while (it.hasNext()) {
-                File f = it.next();
-                try {
-                    System.load(f.getAbsolutePath());
-                    ok++;
-                    it.remove();
-                } catch (Throwable ignored) {}
+    private static String preloadBaseSo(File libDir) {
+        long deadline = System.currentTimeMillis() + 8000L;
+        StringBuilder sb = new StringBuilder();
+        int ok = 0, miss = 0, bad = 0, slow = 0;
+        for (String name : BASE_SO) {
+            long left = deadline - System.currentTimeMillis();
+            if (left <= 0) { sb.append("超预算跳过剩余"); break; }
+            File f = new File(libDir, name);
+            if (!f.isFile()) { miss++; continue; }
+            long one = System.currentTimeMillis();
+            try {
+                System.load(f.getAbsolutePath());
+                ok++;
+                long cost = System.currentTimeMillis() - one;
+                if (cost > 1500L) slow++;
+            } catch (Throwable t) {
+                bad++;
+                if (sb.length() > 0) sb.append("、");
+                sb.append(name).append(" 失败");
             }
         }
-        return ok;
-    }
-
-    private static int preloadBaseSo(File libDir) {
-        int ok = 0;
-        for (String name : BASE_SO) {
-            File f = new File(libDir, name);
-            if (!f.isFile()) continue;
-            try { System.load(f.getAbsolutePath()); ok++; } catch (Throwable ignored) {}
-        }
-        return ok;
+        if (sb.length() == 0) sb.append("基础库缺 ").append(miss).append(" 个，装上 ").append(ok).append(" 个");
+        if (bad > 0) sb.append("，失败 ").append(bad);
+        if (slow > 0) sb.append("，慢库 ").append(slow);
+        return sb.toString();
     }
 
     private static void attachApp(Application app, Context base) throws Exception {
@@ -426,12 +528,16 @@ public final class SandboxRuntime {
         return sb.toString();
     }
 
-    /** 把 APK 里当前架构的 .so 解到沙箱目录，让 System.loadLibrary 有机会找到。 */
-    private static int extractSo(String apk, File libDir) {
+    /**
+     * 只解当前主 ABI 的 .so（别的架构解出来也用不上，白白占一半空间），
+     * 解之前校验 ELF 头与 e_machine，解完 chmod 755——权限不对 dlopen 只会甩一句含糊的 failed。
+     * 返回 {解出数量, 因架构/格式跳过数量}。
+     */
+    private static int[] extractSo(String apk, File libDir) {
         libDir.mkdirs();
-        int count = 0;
-        String abi = android.os.Build.SUPPORTED_ABIS != null && android.os.Build.SUPPORTED_ABIS.length > 0
-                ? android.os.Build.SUPPORTED_ABIS[0] : "arm64-v8a";
+        int count = 0, skipped = 0;
+        String abi = mainAbi();
+        int wantMachine = machineOf(abi);
         try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(apk)) {
             java.util.Enumeration<? extends java.util.zip.ZipEntry> en = z.entries();
             byte[] buf = new byte[64 * 1024];
@@ -441,14 +547,50 @@ public final class SandboxRuntime {
                 if (!n.startsWith("lib/" + abi + "/") || !n.endsWith(".so")) continue;
                 File out = new File(libDir, n.substring(n.lastIndexOf('/') + 1));
                 try (java.io.InputStream in = z.getInputStream(e);
-                     java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+                     java.io.FileOutputStream os = new java.io.FileOutputStream(out)) {
                     int r;
                     while ((r = in.read(buf)) > 0) os.write(buf, 0, r);
                 }
+                if (!elfMatches(out, wantMachine)) {
+                    out.delete();
+                    skipped++;
+                    continue;
+                }
+                try { android.system.Os.chmod(out.getAbsolutePath(), 0755); } catch (Throwable ignored) {}
                 count++;
             }
         } catch (Throwable ignored) {}
-        return count;
+        return new int[]{count, skipped};
+    }
+
+    /** arm64-v8a=0xB7, armeabi-v7a=0x28, x86=0x03, x86_64=0x3E */
+    private static int machineOf(String abi) {
+        if (abi == null) return -1;
+        switch (abi) {
+            case "arm64-v8a": return 0xB7;
+            case "armeabi-v7a": case "armeabi": return 0x28;
+            case "x86": return 0x03;
+            case "x86_64": return 0x3E;
+            default: return -1;
+        }
+    }
+
+    /** 读 ELF 头：magic 0x7F 'E' 'L' 'F'、64/32 位标记与 e_machine 是否对得上。 */
+    private static boolean elfMatches(File f, int wantMachine) {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            byte[] h = new byte[20];
+            int off = 0, r;
+            while (off < h.length && (r = in.read(h, off, h.length - off)) > 0) off += r;
+            if (off < 20) return false;
+            if ((h[0] & 0xFF) != 0x7F || h[1] != 'E' || h[2] != 'L' || h[3] != 'F') return false;
+            boolean is64 = h[4] == 2;
+            boolean want64 = wantMachine == 0xB7 || wantMachine == 0x3E;
+            if (is64 != want64) return false;
+            int machine = (h[18] & 0xFF) | ((h[19] & 0xFF) << 8);
+            return wantMachine < 0 || machine == wantMachine;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     // ================= Instrumentation 接管 =================
@@ -542,7 +684,16 @@ public final class SandboxRuntime {
                     p.putExtra("pkg", e.pkg);
                     p.putExtra("cls", cn.getClassName());
                     p.putExtra("orig", new Intent(intent));
-                    who.startActivity(p);
+                    if (requestCode >= 0 && target != null) {
+                        // 记下发起者与请求码：桩页退出时把结果（或「已取消」）还回去，
+                        // 否则应用内选图、登录回跳这类流程永远停在「已取消」。
+                        p.putExtra("req", requestCode);
+                        WAITERS.put(e.pkg + "#" + requestCode,
+                                new java.lang.ref.WeakReference<>(target));
+                        target.startActivityForResult(p, requestCode);
+                    } else {
+                        who.startActivity(p);
+                    }
                     return true;
                 }
             } catch (Throwable ignored) {}
@@ -556,6 +707,31 @@ public final class SandboxRuntime {
                 return false;
             }
         }
+    }
+
+    /** 桩页返回结果：交给发起它的沙箱 Activity。 */
+    static void deliverResult(Activity proxy, int req, int res, Intent data) {
+        try {
+            String pkg = proxy.getIntent() == null ? null : proxy.getIntent().getStringExtra("pkg");
+            if (pkg == null) return;
+            String key = pkg + "#" + req;
+            java.lang.ref.WeakReference<Activity> ref = WAITERS.remove(key);
+            Activity target = ref == null ? null : ref.get();
+            if (target == null) return;
+            java.lang.reflect.Method m = Activity.class.getDeclaredMethod("onActivityResult",
+                    int.class, int.class, Intent.class);
+            m.setAccessible(true);
+            m.invoke(target, req, res, data);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 桩页销毁但没回结果（用户直接返回）：补一条 RESULT_CANCELED，别让发起者一直等。 */
+    static void deliverCancel(Activity proxy) {
+        try {
+            Intent it = proxy.getIntent();
+            if (it == null || !it.hasExtra("req")) return;
+            deliverResult(proxy, it.getIntExtra("req", -1), Activity.RESULT_CANCELED, null);
+        } catch (Throwable ignored) {}
     }
 
     private static Object activityThread() throws Exception {
