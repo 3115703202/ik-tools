@@ -221,6 +221,24 @@ public class Tools {
         return r == null ? Integer.MAX_VALUE : r;
     }
 
+    /**
+     * 显示用：工具名。数据本体保持中文（静态初始化可能早于 Context），只在渲染点翻译，
+     * 这样切换语言后重进首页立刻是英文，也不会把存档里的工具名/键值改掉。
+     */
+    public static String name(android.content.Context c, Tool t) {
+        return t == null ? "" : I18n.t(c, t.name);
+    }
+
+    /** 显示用：工具描述。 */
+    public static String desc(android.content.Context c, Tool t) {
+        return t == null ? "" : I18n.t(c, t.desc);
+    }
+
+    /** 显示用：分组名（按 id 取分组再翻译）。 */
+    public static String groupName(android.content.Context c, String id) {
+        return I18n.t(c, groupOf(id));
+    }
+
     public static final Tool[] ALL = {
             // ===== 娱乐 =====
             new Tool("gobang", "AI 五子棋", "gobang", "人机对战 · 五子连珠", 0xFF7C3AED,

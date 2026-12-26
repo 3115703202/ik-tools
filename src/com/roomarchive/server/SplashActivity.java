@@ -90,7 +90,7 @@ public class SplashActivity extends Activity {
         col.addView(spacer(4));
 
         TextView ver = new TextView(this);
-        ver.setText(Tools.ALL.length + " 项工具 · 永久免费无广告");
+        ver.setText(Tools.ALL.length + I18n.t(this, " 项工具 · 永久免费无广告"));
         ver.setTextSize(12);
         ver.setTextColor(Color.rgb(160, 170, 190));
         ver.setGravity(Gravity.CENTER);

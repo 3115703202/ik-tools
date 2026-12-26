@@ -233,7 +233,7 @@ public class DesktopActivity extends BaseActivity {
         hs.addView(tabRow);
         for (String c : allCategories()) {
             TextView chip = new TextView(this);
-            chip.setText(c);
+            chip.setText(ALL.equals(c) ? I18n.t(this, "全部") : I18n.t(this, c));
             chip.setTextSize(11);
             chip.setTag(c);
             chip.setPadding(dp(12), dp(6), dp(12), dp(6));
@@ -291,7 +291,7 @@ public class DesktopActivity extends BaseActivity {
         }
         for (Tools.Tool t : list) {
             TextView chip = new TextView(this);
-            chip.setText(t.name);
+            chip.setText(Tools.name(this, t));
             chip.setTextSize(11);
             chip.setTextColor(Color.WHITE);
             chip.setPadding(dp(12), dp(8), dp(12), dp(8));
@@ -332,7 +332,7 @@ public class DesktopActivity extends BaseActivity {
                 emptyAction.setText("清空搜索");
                 emptyAction.setOnClickListener(v -> search.setText(""));
             } else {
-                emptyTitle.setText(category + " 里暂时没有功能");
+                emptyTitle.setText(I18n.t(this, ALL.equals(category) ? "全部" : category) + I18n.t(this, " 里暂时没有功能"));
                 emptyHint.setText("切到「全部」看看完整清单");
                 emptyAction.setText("回到全部");
                 emptyAction.setOnClickListener(v -> {
@@ -353,6 +353,7 @@ public class DesktopActivity extends BaseActivity {
 
     private boolean matches(Tools.Tool t, String q) {
         if (norm(t.name).contains(q) || norm(t.desc).contains(q) || t.id.toLowerCase().contains(q)) return true;
+        if (norm(I18n.t(this, t.name)).contains(q) || norm(I18n.t(this, t.desc)).contains(q)) return true;
         String py = Tools.pinyinOf(t.id).toLowerCase();
         if (py.isEmpty()) return false;
         for (String part : py.split(" ")) {
@@ -378,14 +379,14 @@ public class DesktopActivity extends BaseActivity {
         cell.setFocusable(true);
 
         TextView nm = new TextView(this);
-        nm.setText(t.name);
+        nm.setText(Tools.name(this, t));
         nm.setTextSize(13);
         nm.setTextColor(Color.WHITE);
         nm.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         cell.addView(nm);
 
         TextView ds = new TextView(this);
-        ds.setText(t.desc);
+        ds.setText(Tools.desc(this, t));
         ds.setTextSize(9);
         ds.setTextColor(0xFF8FA5B8);
         ds.setMaxLines(2);
@@ -403,7 +404,7 @@ public class DesktopActivity extends BaseActivity {
         try {
             startActivity(new Intent(this, t.activity));
         } catch (Throwable e) {
-            android.widget.Toast.makeText(this, "打不开 " + t.name + "：" + e.getMessage(),
+            android.widget.Toast.makeText(this, I18n.t(this, "打不开 ") + Tools.name(this, t) + I18n.t(this, "：") + e.getMessage(),
                     android.widget.Toast.LENGTH_SHORT).show();
         }
     }
