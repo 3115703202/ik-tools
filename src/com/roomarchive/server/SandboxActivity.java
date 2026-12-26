@@ -37,6 +37,10 @@ public class SandboxActivity extends BaseActivity {
     private static final int PAGE = 30;
     private int shownLimit = PAGE;
     private boolean compact = false;
+    /** 0 全部 / 1 能跑 / 2 有问题 */
+    private int filter = 0;
+    /** 0 默认（置顶·最近）/ 1 名称 / 2 大小 */
+    private int sortBy = 0;
     private android.widget.EditText search;
     private List<SandboxStore.App> all = new java.util.ArrayList<>();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -135,13 +139,12 @@ public class SandboxActivity extends BaseActivity {
         multiBtn.setOnClickListener(v -> toggleMulti());
         tools.addView(multiBtn);
 
-        TextView clearAll = pillMini("清空全部");
-        clearAll.setTextColor(0xFFFF8A80);
+        TextView more = pillMini("更多");
         LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(-2, -2);
         clp2.leftMargin = dp(8);
-        clearAll.setLayoutParams(clp2);
-        clearAll.setOnClickListener(v -> clearAll());
-        tools.addView(clearAll);
+        more.setLayoutParams(clp2);
+        more.setOnClickListener(v -> showMore());
+        tools.addView(more);
         root.addView(tools);
 
         recentBar = new LinearLayout(this);
@@ -298,8 +301,21 @@ public class SandboxActivity extends BaseActivity {
             empty.setVisibility(View.GONE);
             return;
         }
-        java.util.List<SandboxStore.App> hit = new java.util.ArrayList<>();
+        java.util.List<SandboxStore.App> pool = new java.util.ArrayList<>();
         for (SandboxStore.App a : all) {
+            if (filter == 1 && !(a.score() >= 70 && a.crashCount == 0
+                    && (a.lastError == null || a.lastError.isEmpty()))) continue;
+            if (filter == 2 && !(a.score() < 50 || a.crashCount > 0
+                    || (a.lastError != null && !a.lastError.isEmpty()))) continue;
+            pool.add(a);
+        }
+        if (sortBy == 1) {
+            java.util.Collections.sort(pool, (x, y) -> x.label.compareToIgnoreCase(y.label));
+        } else if (sortBy == 2) {
+            java.util.Collections.sort(pool, (x, y) -> x.size > y.size ? -1 : (x.size == y.size ? 0 : 1));
+        }
+        java.util.List<SandboxStore.App> hit = new java.util.ArrayList<>();
+        for (SandboxStore.App a : pool) {
             if (!q.isEmpty()
                     && !a.label.toLowerCase().contains(q)
                     && !a.pkg.toLowerCase().contains(q)) continue;
@@ -323,6 +339,10 @@ public class SandboxActivity extends BaseActivity {
             });
             list.addView(more);
         }
+        if (filter != 0 && shown == 0 && hit.isEmpty() && !all.isEmpty() && q.isEmpty()) {
+            empty.setText(filter == 1 ? "现在没有「能跑」的应用：跑通过的才进这一档\n点「更多」里改回「全部」看看"
+                    : "现在没有「有问题」的应用，好事\n点「更多」里改回「全部」看看");
+        } else
         empty.setText(all.isEmpty()
                 ? "三步：① 点「选 APK 装进沙箱」 ② 等它装好 ③ 点应用直接跑\n"
                   + "只跑普通应用；带原生库 / 要多进程 / 依赖 Google 服务的可能起不来，列表会标红并写清原因。\n"
@@ -629,6 +649,83 @@ public class SandboxActivity extends BaseActivity {
                 if (e == null && a != null) askPin(a);
             });
         }, "sandbox-import").start();
+    }
+
+    private void showMore() {
+        final String[] items = {
+                "筛选：" + (filter == 0 ? "全部" : filter == 1 ? "能跑" : "有问题"),
+                "排序：" + (sortBy == 0 ? "置顶·最近" : sortBy == 1 ? "名称" : "大小"),
+                "清沙箱缓存",
+                "导出清单（JSON）",
+                "清空全部"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("虚拟机 · 更多")
+                .setItems(items, (d, w) -> {
+                    if (w == 0) pickFilter();
+                    else if (w == 1) pickSort();
+                    else if (w == 2) clearSandboxCache();
+                    else if (w == 3) exportManifest();
+                    else clearAll();
+                }).show();
+    }
+
+    private void pickFilter() {
+        String[] f = {"全部", "只看能跑", "只看有问题"};
+        new AlertDialog.Builder(this)
+                .setTitle("筛选")
+                .setSingleChoiceItems(f, filter, (d, w) -> {
+                    filter = w;
+                    shownLimit = PAGE;
+                    render();
+                    d.dismiss();
+                }).show();
+    }
+
+    private void pickSort() {
+        String[] f = {"置顶 · 最近运行", "按名称", "按大小"};
+        new AlertDialog.Builder(this)
+                .setTitle("排序")
+                .setSingleChoiceItems(f, sortBy, (d, w) -> {
+                    sortBy = w;
+                    shownLimit = PAGE;
+                    render();
+                    d.dismiss();
+                }).show();
+    }
+
+    private void clearSandboxCache() {
+        long total = 0;
+        for (SandboxStore.App a : SandboxStore.list(this)) total += SandboxStore.cacheSize(this, a.pkg);
+        if (total <= 0) {
+            Tools.snackbar(this, "没有可清的缓存", null, null);
+            return;
+        }
+        final long t = total;
+        new AlertDialog.Builder(this)
+                .setTitle("清沙箱缓存？")
+                .setMessage("可回收 " + String.format("%.1f MB", t / 1048576f)
+                        + "\n只删 dex 优化产物和 cache 临时文件，APK、应用数据、数据库都不动。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("清理", (d, w) -> {
+                    long freed = 0;
+                    for (SandboxStore.App a : SandboxStore.list(this)) freed += SandboxStore.clearCache(this, a.pkg);
+                    Tools.snackbar(this, "已清出 " + String.format("%.1f MB", freed / 1048576f)
+                            + "，下次打开应用会重新生成", null, null);
+                    refresh();
+                }).show();
+    }
+
+    private void exportManifest() {
+        java.io.File f = SandboxStore.exportManifest(this);
+        if (f == null || !f.exists()) {
+            Tools.snackbar(this, "导出失败：Download/IK工具箱 写不进去", null, null);
+            return;
+        }
+        Tools.snackbar(this, "已导出 " + f.getName() + "（" + f.length() / 1024 + " KB）", "复制路径", () -> {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("path", f.getAbsolutePath()));
+        });
     }
 
     private void clearAll() {

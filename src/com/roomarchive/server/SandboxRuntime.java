@@ -650,6 +650,46 @@ public final class SandboxRuntime {
             }
         }
 
+        @Override
+        public void callActivityOnStart(Activity activity) {
+            try { base.callActivityOnStart(activity); } catch (Throwable t) { fail(activity, t); }
+        }
+
+        @Override
+        public void callActivityOnRestart(Activity activity) {
+            try { base.callActivityOnRestart(activity); } catch (Throwable t) { fail(activity, t); }
+        }
+
+        @Override
+        public void callActivityOnStop(Activity activity) {
+            // onStop 里的异常不该把页面关掉：很多应用在这里写盘/取消注册，崩了也只是没清干净
+            try { base.callActivityOnStop(activity); } catch (Throwable t) {
+                try { DiagLog.e("沙箱", "onStop 抛异常：" + deepReason(t), t); } catch (Throwable ignored) {}
+            }
+        }
+
+        @Override
+        public void callActivityOnPause(Activity activity) {
+            try { base.callActivityOnPause(activity); } catch (Throwable t) {
+                try { DiagLog.e("沙箱", "onPause 抛异常：" + deepReason(t), t); } catch (Throwable ignored) {}
+            }
+        }
+
+        @Override
+        public void callActivityOnSaveInstanceState(Activity activity, Bundle outState) {
+            try { base.callActivityOnSaveInstanceState(activity, outState); } catch (Throwable ignored) {}
+        }
+
+        @Override
+        public void callActivityOnRestoreInstanceState(Activity activity, Bundle saved) {
+            try { base.callActivityOnRestoreInstanceState(activity, saved); } catch (Throwable ignored) {}
+        }
+
+        @Override
+        public void callActivityOnNewIntent(Activity activity, Intent intent) {
+            try { base.callActivityOnNewIntent(activity, intent); } catch (Throwable ignored) {}
+        }
+
         private void fail(Activity activity, Throwable t) {
             try {
                 String msg = deepReason(t);
@@ -740,6 +780,44 @@ public final class SandboxRuntime {
                 return false;
             }
         }
+    }
+
+    /** 宿主配置变了（字体 / 深色 / 语言 / 旋转）：重建每个沙箱环境的 Resources。 */
+    static void onConfigChanged(Configuration cfg) {
+        if (cfg == null) return;
+        for (SandboxEnv e : new java.util.ArrayList<>(ENVS.values())) {
+            try { e.syncConfig(cfg); } catch (Throwable ignored) {}
+        }
+        Activity a = lastSandboxActivity;
+        if (a != null) {
+            try {
+                SandboxEnv e = ENVS.get(a.getPackageName());
+                if (e != null) e.fixActivity(a);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 桩页收到权限结果：转给沙箱里真正的那个 Activity。 */
+    static void deliverPermissions(int req, String[] perms, int[] grants) {
+        Activity a = lastSandboxActivity;
+        if (a == null) return;
+        try {
+            java.lang.reflect.Method m = Activity.class.getDeclaredMethod("onRequestPermissionsResult",
+                    int.class, String[].class, int[].class);
+            m.setAccessible(true);
+            m.invoke(a, req, perms, grants);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 桩页收到新 Intent（singleTop）：转给沙箱 Activity 的 onNewIntent。 */
+    static void deliverNewIntent(Intent intent) {
+        Activity a = lastSandboxActivity;
+        if (a == null) return;
+        try {
+            java.lang.reflect.Method m = Activity.class.getDeclaredMethod("onNewIntent", Intent.class);
+            m.setAccessible(true);
+            m.invoke(a, intent);
+        } catch (Throwable ignored) {}
     }
 
     /** 桩页返回结果：交给发起它的沙箱 Activity。 */

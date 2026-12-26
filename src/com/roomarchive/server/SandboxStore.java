@@ -10,6 +10,7 @@ import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -523,6 +524,63 @@ public final class SandboxStore {
     }
 
     /** 沙箱里这个应用占了多大（含解出来的 so 和它自己的数据）。 */
+    /** 可回收的缓存（dex 优化产物 + cache 里的临时文件），不动 apk / files / 数据库。 */
+    public static long cacheSize(Context c, String pkg) {
+        File d = dirOf(c, pkg);
+        return sizeOf(new File(d, "dex")) + sizeOf(new File(d, "cache"));
+    }
+
+    public static long clearCache(Context c, String pkg) {
+        File d = dirOf(c, pkg);
+        long before = cacheSize(c, pkg);
+        deleteChildren(new File(d, "cache"));
+        deleteChildren(new File(d, "dex"));
+        long after = cacheSize(c, pkg);
+        return Math.max(0, before - after);
+    }
+
+    private static void deleteChildren(File f) {
+        File[] kids = f == null ? null : f.listFiles();
+        if (kids == null) return;
+        for (File k : kids) deleteDir(k);
+    }
+
+    /** 导出清单：重装 IK 后照这份 JSON 能知道沙箱里原本装了什么（APK 本身要重新导入）。 */
+    public static File exportManifest(Context c) {
+        try {
+            JSONArray arr = new JSONArray();
+            for (App a : list(c)) {
+                JSONObject o = new JSONObject();
+                o.put("pkg", a.pkg);
+                o.put("label", a.label);
+                o.put("ver", a.ver);
+                o.put("size", a.size);
+                o.put("targetSdk", a.targetSdk);
+                o.put("nativeLib", a.nativeLib);
+                o.put("pinned", a.pinned);
+                o.put("runCount", a.runCount);
+                o.put("installedAt", a.installedAt);
+                o.put("lastRunAt", a.lastRunAt);
+                arr.put(o);
+            }
+            JSONObject root = new JSONObject();
+            root.put("app", "IK 虚拟机清单");
+            root.put("exportedAt", System.currentTimeMillis());
+            root.put("count", arr.length());
+            root.put("items", arr);
+            File dir = new File(android.os.Environment.getExternalStoragePublicDirectory(
+                    android.os.Environment.DIRECTORY_DOWNLOADS), "IK工具箱");
+            if (!dir.exists()) dir.mkdirs();
+            File out = new File(dir, "虚拟机清单.json");
+            java.io.FileOutputStream os = new java.io.FileOutputStream(out);
+            os.write(root.toString(2).getBytes("UTF-8"));
+            os.close();
+            return out;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     public static long dataSize(Context c, String pkg) {
         return sizeOf(dirOf(c, pkg));
     }
