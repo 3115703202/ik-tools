@@ -73,13 +73,13 @@ public class PrivilegeCoreActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        P0.attach(this, I18n.t(getApplicationContext(), "内置特权"));
+        P0.attach(this, I18n.t(getApplicationContext(), I18n.t("内置特权")));
         // 核心页本身负责「安装 / 更新 / 打开」，不能因为 core 扩展包没装就把整页关掉。
         // 旧逻辑走 PluginGate.ensure 后直接 return，用户看到的就是闪一下立刻退出，误判成闪退。
         try {
             buildUi();
         } catch (Throwable t) {
-            P0.fail(I18n.t(getApplicationContext(), "内置特权"), "buildUi", t);
+            P0.fail(I18n.t(getApplicationContext(), I18n.t("内置特权")), "buildUi", t);
             buildFallbackUi(t);
             return;
         }
@@ -87,7 +87,7 @@ public class PrivilegeCoreActivity extends BaseActivity {
             @Override public void onReceive(Context context, Intent intent) {
                 int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS,
                         PackageInstaller.STATUS_FAILURE);
-                P0.action(I18n.t(getApplicationContext(), "内置特权"), "安装回调", "status=" + status);
+                P0.action(I18n.t(getApplicationContext(), I18n.t("内置特权")), I18n.t("安装回调"), "status=" + status);
                 if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                     // -1：系统要弹安装确认页，必须把 EXTRA_INTENT 拉起来，
                     // 不能当成失败；用户确认后系统会再发一次 SUCCESS/FAILURE。
@@ -99,29 +99,29 @@ public class PrivilegeCoreActivity extends BaseActivity {
                         } catch (Throwable t) {
                             installing = false;
                             Toast.makeText(PrivilegeCoreActivity.this,
-                                    I18n.t(getApplicationContext(), "打不开系统安装确认页：") + t.getMessage(), Toast.LENGTH_LONG).show();
+                                    I18n.t(getApplicationContext(), I18n.t("打不开系统安装确认页：")) + t.getMessage(), Toast.LENGTH_LONG).show();
                             refresh();
                         }
                     } else {
                         installing = false;
                         Toast.makeText(PrivilegeCoreActivity.this,
-                                I18n.t(getApplicationContext(), "系统没有返回安装确认页，请重试"), Toast.LENGTH_LONG).show();
+                                I18n.t(getApplicationContext(), I18n.t("系统没有返回安装确认页，请重试")), Toast.LENGTH_LONG).show();
                         refresh();
                     }
                     return;
                 }
                 installing = false;
                 if (status == PackageInstaller.STATUS_SUCCESS) {
-                    P0.action(I18n.t(getApplicationContext(), "内置特权"), "核心安装", "成功");
+                    P0.action(I18n.t(getApplicationContext(), I18n.t("内置特权")), I18n.t("核心安装"), I18n.t("成功"));
                     Toast.makeText(PrivilegeCoreActivity.this,
-                            I18n.t(getApplicationContext(), "特权核心装好了，打开它启动服务"), Toast.LENGTH_SHORT).show();
+                            I18n.t(getApplicationContext(), I18n.t("特权核心装好了，打开它启动服务")), Toast.LENGTH_SHORT).show();
                     refresh();
                     launchCore();
                 } else {
                     String msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-                    P0.action(I18n.t(getApplicationContext(), "内置特权"), "核心安装", "失败 " + (msg == null ? status : msg));
+                    P0.action(I18n.t(getApplicationContext(), I18n.t("内置特权")), I18n.t("核心安装"), I18n.t("失败 ") + (msg == null ? status : msg));
                     Toast.makeText(PrivilegeCoreActivity.this,
-                            I18n.t(getApplicationContext(), "没装成：") + (msg == null ? I18n.t(getApplicationContext(), "状态 ") + status : msg),
+                            I18n.t(getApplicationContext(), I18n.t("没装成：")) + (msg == null ? I18n.t(getApplicationContext(), I18n.t("状态 ")) + status : msg),
                             Toast.LENGTH_LONG).show();
                     refresh();
                 }
@@ -160,14 +160,14 @@ public class PrivilegeCoreActivity extends BaseActivity {
         root.setPadding(dp(20), dp(28), dp(20), dp(24));
         scroll.addView(root);
 
-        TextView title = Tools.pageTitle(this, I18n.t(getApplicationContext(), "内置特权"));
+        TextView title = Tools.pageTitle(this, I18n.t(getApplicationContext(), I18n.t("内置特权")));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
         TextView body = new TextView(this);
-        body.setText(I18n.t(getApplicationContext(), "核心页加载失败，已拦下异常没有让 App 退出。\n\n")
-                + I18n.t(getApplicationContext(), "可以先重试；仍然失败就重新安装 IK 覆盖包，核心授权和设置会保留。\n\n")
-                + I18n.t(getApplicationContext(), "错误：") + (t == null ? I18n.t(getApplicationContext(), "未知") : String.valueOf(t.getMessage())));
+        body.setText(I18n.t(getApplicationContext(), I18n.t("核心页加载失败，已拦下异常没有让 App 退出。\n\n"))
+                + I18n.t(getApplicationContext(), I18n.t("可以先重试；仍然失败就重新安装 IK 覆盖包，核心授权和设置会保留。\n\n"))
+                + I18n.t(getApplicationContext(), I18n.t("错误：")) + (t == null ? I18n.t(getApplicationContext(), I18n.t("未知")) : String.valueOf(t.getMessage())));
         body.setTextSize(13);
         body.setTextColor(Tools.subTextColor(this));
         body.setLineSpacing(dp(3), 1f);
@@ -175,7 +175,7 @@ public class PrivilegeCoreActivity extends BaseActivity {
         root.addView(body);
 
         TextView retry = new TextView(this);
-        retry.setText(I18n.t(getApplicationContext(), "重新加载"));
+        retry.setText(I18n.t(getApplicationContext(), I18n.t("重新加载")));
         retry.setTextSize(15);
         retry.setTypeface(Typeface.DEFAULT_BOLD);
         retry.setTextColor(Color.WHITE);
@@ -187,7 +187,7 @@ public class PrivilegeCoreActivity extends BaseActivity {
         root.addView(retry, lp(18));
 
         TextView center = new TextView(this);
-        center.setText(I18n.t(getApplicationContext(), "打开插件中心检查核心扩展包"));
+        center.setText(I18n.t(getApplicationContext(), I18n.t("打开插件中心检查核心扩展包")));
         center.setTextSize(13);
         center.setTextColor(Tools.accentColor(this));
         center.setGravity(Gravity.CENTER);
@@ -210,12 +210,12 @@ public class PrivilegeCoreActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(20), dp(16), dp(24));
 
-        TextView title = Tools.pageTitle(this, I18n.t(getApplicationContext(), "内置特权"));
+        TextView title = Tools.pageTitle(this, I18n.t(getApplicationContext(), I18n.t("内置特权")));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText(I18n.t(getApplicationContext(), "仿游龙 · 自带 ADB 核心，不依赖外部 Shizuku App"));
+        sub.setText(I18n.t(getApplicationContext(), I18n.t("仿游龙 · 自带 ADB 核心，不依赖外部 Shizuku App")));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setGravity(Gravity.CENTER);
@@ -244,14 +244,14 @@ public class PrivilegeCoreActivity extends BaseActivity {
     /** 特权终端：核心激活后本机直接跑 shell，不用连电脑 / 不用配对。 */
     private LinearLayout buildTerminalCard() {
         LinearLayout card = card(22);
-        card.addView(Tools.sectionTitle(this, I18n.t(getApplicationContext(), "特权终端")));
+        card.addView(Tools.sectionTitle(this, I18n.t(getApplicationContext(), I18n.t("特权终端"))));
 
         TextView desc = new TextView(this);
         desc.setTextSize(12);
         desc.setTextColor(Tools.subTextColor(this));
         desc.setLineSpacing(dp(2), 1.0f);
-        desc.setText(I18n.t(getApplicationContext(), "核心激活后直接在本机执行 shell 命令（等价于 adb shell），不用连电脑、不用配对。")
-                + I18n.t(getApplicationContext(), "像改密度、杀进程、禁组件这类命令，输入就执行；也可以填 IP 去连别的设备。"));
+        desc.setText(I18n.t(getApplicationContext(), I18n.t("核心激活后直接在本机执行 shell 命令（等价于 adb shell），不用连电脑、不用配对。"))
+                + I18n.t(getApplicationContext(), I18n.t("像改密度、杀进程、禁组件这类命令，输入就执行；也可以填 IP 去连别的设备。")));
         card.addView(desc, topLp(6));
 
         TextView open = new TextView(this);
@@ -262,10 +262,10 @@ public class PrivilegeCoreActivity extends BaseActivity {
         open.setPadding(0, dp(14), 0, dp(14));
         open.setBackground(Tools.pillButton(this, 26, true));
         open.setClickable(true);
-        open.setText(I18n.t(getApplicationContext(), "打开终端 · 本机直接执行"));
+        open.setText(I18n.t(getApplicationContext(), I18n.t("打开终端 · 本机直接执行")));
         open.setOnClickListener(v -> {
             try { startActivity(new Intent(this, AdbTerminalActivity.class)); }
-            catch (Throwable t) { Toast.makeText(this, I18n.t(getApplicationContext(), "打不开终端：") + t, Toast.LENGTH_SHORT).show(); }
+            catch (Throwable t) { Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("打不开终端：")) + t, Toast.LENGTH_SHORT).show(); }
         });
         card.addView(open, topLp(12));
         return card;
@@ -340,10 +340,10 @@ public class PrivilegeCoreActivity extends BaseActivity {
     /** 核心版本与更新：比对包里内置核心和已安装核心，不再让用户去猜有没有新版。 */
     private LinearLayout buildUpdateCard() {
         LinearLayout card = card(22);
-        card.addView(Tools.sectionTitle(this, I18n.t(getApplicationContext(), "核心版本与更新")));
+        card.addView(Tools.sectionTitle(this, I18n.t(getApplicationContext(), I18n.t("核心版本与更新"))));
 
         TextView desc = new TextView(this);
-        desc.setText(I18n.t(getApplicationContext(), "检查安装包内自带的核心版本和手机里已装的核心版本。发现新版可一键覆盖安装，数据不会丢。"));
+        desc.setText(I18n.t(getApplicationContext(), I18n.t("检查安装包内自带的核心版本和手机里已装的核心版本。发现新版可一键覆盖安装，数据不会丢。")));
         desc.setTextSize(12);
         desc.setTextColor(Tools.subTextColor(this));
         desc.setLineSpacing(dp(2), 1.0f);
@@ -358,7 +358,7 @@ public class PrivilegeCoreActivity extends BaseActivity {
         card.addView(versionText);
 
         TextView check = new TextView(this);
-        check.setText(I18n.t(getApplicationContext(), "检查核心更新"));
+        check.setText(I18n.t(getApplicationContext(), I18n.t("检查核心更新")));
         check.setTextSize(14);
         check.setTypeface(Typeface.DEFAULT_BOLD);
         check.setTextColor(Color.WHITE);
@@ -370,7 +370,7 @@ public class PrivilegeCoreActivity extends BaseActivity {
         card.addView(check, topLp(10));
 
         TextView beat = new TextView(this);
-        beat.setText(I18n.t(getApplicationContext(), "核心心跳检测"));
+        beat.setText(I18n.t(getApplicationContext(), I18n.t("核心心跳检测")));
         beat.setTextSize(14);
         beat.setTextColor(Tools.accentColor(this));
         beat.setGravity(Gravity.CENTER);
@@ -378,11 +378,11 @@ public class PrivilegeCoreActivity extends BaseActivity {
         beat.setClickable(true);
         beat.setOnClickListener(v -> {
             if (!PrivChannel.authorized()) {
-                P0.action(I18n.t(getApplicationContext(), "内置特权"), "心跳被拒", "通道未授权");
-                Toast.makeText(this, I18n.t(getApplicationContext(), "通道还没授权，先激活无线调试或打开核心授权"), Toast.LENGTH_LONG).show();
+                P0.action(I18n.t(getApplicationContext(), I18n.t("内置特权")), I18n.t("心跳被拒"), I18n.t("通道未授权"));
+                Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("通道还没授权，先激活无线调试或打开核心授权")), Toast.LENGTH_LONG).show();
                 return;
             }
-            beat.setText(I18n.t(getApplicationContext(), "检测中…"));
+            beat.setText(I18n.t(getApplicationContext(), I18n.t("检测中…")));
             new Thread(() -> {
                 long t0 = System.currentTimeMillis();
                 String out = null;
@@ -393,10 +393,10 @@ public class PrivilegeCoreActivity extends BaseActivity {
                 }
                 long cost = System.currentTimeMillis() - t0;
                 final boolean ok = out != null && out.contains("uid=");
-                final String detail = ok ? (I18n.t(getApplicationContext(), "uid 行：") + out.trim().split("\n")[0]) : (I18n.t(getApplicationContext(), "返回：") + out);
+                final String detail = ok ? (I18n.t(getApplicationContext(), I18n.t("uid 行：")) + out.trim().split("\n")[0]) : (I18n.t(getApplicationContext(), "返回：") + out);
                 runOnUiThread(() -> {
-                    P0.action(I18n.t(getApplicationContext(), "内置特权"), "心跳", ok ? "正常 " + cost + "ms" : "失败 " + P0.snip(detail, 300));
-                    beat.setText(ok ? (I18n.t(getApplicationContext(), "心跳正常 · ") + cost + "ms") : (I18n.t(getApplicationContext(), "心跳失败 · ") + cost + "ms"));
+                    P0.action(I18n.t(getApplicationContext(), I18n.t("内置特权")), I18n.t("心跳"), ok ? I18n.t("正常 ") + cost + "ms" : I18n.t("失败 ") + P0.snip(detail, 300));
+                    beat.setText(ok ? (I18n.t(getApplicationContext(), I18n.t("心跳正常 · ")) + cost + "ms") : (I18n.t(getApplicationContext(), I18n.t("心跳失败 · ")) + cost + "ms"));
                     Toast.makeText(this, detail, Toast.LENGTH_LONG).show();
                 });
             }).start();
@@ -408,10 +408,10 @@ public class PrivilegeCoreActivity extends BaseActivity {
     /** 核心伪装图标 + 其他应用伪装入口。 */
     private LinearLayout buildDisguiseCard() {
         LinearLayout card = card(22);
-        card.addView(Tools.sectionTitle(this, I18n.t(getApplicationContext(), "核心伪装图标")));
+        card.addView(Tools.sectionTitle(this, I18n.t(getApplicationContext(), I18n.t("核心伪装图标"))));
 
         TextView desc = new TextView(this);
-        desc.setText(I18n.t(getApplicationContext(), "把桌面上的「IK 特权核心」伪装成计算器、相册、文件管理等普通应用，或者直接隐身。只换名字和图标，核心服务不受影响。"));
+        desc.setText(I18n.t(getApplicationContext(), I18n.t("把桌面上的「IK 特权核心」伪装成计算器、相册、文件管理等普通应用，或者直接隐身。只换名字和图标，核心服务不受影响。")));
         desc.setTextSize(12);
         desc.setTextColor(Tools.subTextColor(this));
         desc.setLineSpacing(dp(2), 1.0f);
@@ -442,7 +442,7 @@ public class PrivilegeCoreActivity extends BaseActivity {
         }
 
         aliasHint = new TextView(this);
-        aliasHint.setText(I18n.t(getApplicationContext(), "核心 v1.3.2 起由核心自己改自己的桌面图标，不需要 Shizuku，也不会再走华为会拦截的 pm 命令。"));
+        aliasHint.setText(I18n.t(getApplicationContext(), I18n.t("核心 v1.3.2 起由核心自己改自己的桌面图标，不需要 Shizuku，也不会再走华为会拦截的 pm 命令。")));
         aliasHint.setTextSize(11);
         aliasHint.setTextColor(Tools.subTextColor(this));
         aliasHint.setLineSpacing(dp(2), 1.0f);
@@ -450,7 +450,7 @@ public class PrivilegeCoreActivity extends BaseActivity {
         card.addView(aliasHint);
 
         TextView refresh = new TextView(this);
-        refresh.setText(I18n.t(getApplicationContext(), "桌面留了旧图标？点这里刷新"));
+        refresh.setText(I18n.t(getApplicationContext(), I18n.t("桌面留了旧图标？点这里刷新")));
         refresh.setTextSize(12);
         refresh.setTextColor(Tools.accentColor(this));
         refresh.setGravity(Gravity.CENTER);
@@ -458,13 +458,13 @@ public class PrivilegeCoreActivity extends BaseActivity {
         refresh.setBackground(Tools.glassCard(this, 16));
         refresh.setClickable(true);
         refresh.setOnClickListener(v -> {
-            Toast.makeText(this, I18n.t(getApplicationContext(), "正在刷新桌面…"), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("正在刷新桌面…")), Toast.LENGTH_SHORT).show();
             refreshLauncherAsync(true);
         });
         card.addView(refresh, topLp(10));
 
         TextView other = new TextView(this);
-        other.setText(I18n.t(getApplicationContext(), "伪装其他应用 →"));
+        other.setText(I18n.t(getApplicationContext(), I18n.t("伪装其他应用 →")));
         other.setTextSize(13);
         other.setTextColor(Tools.accentColor(this));
         other.setGravity(Gravity.CENTER);
@@ -492,13 +492,13 @@ public class PrivilegeCoreActivity extends BaseActivity {
 
     private LinearLayout buildHowCard() {
         LinearLayout card = card(20);
-        card.addView(Tools.sectionTitle(this, I18n.t(getApplicationContext(), "怎么用")));
+        card.addView(Tools.sectionTitle(this, I18n.t(getApplicationContext(), I18n.t("怎么用"))));
         TextView body = new TextView(this);
-        body.setText(I18n.t(getApplicationContext(), "1. 点「安装特权核心」，系统弹一次安装确认；核心就在 IK 安装包里，不用另外下载。\n")
-                + I18n.t(getApplicationContext(), "2. 装完会自动打开「IK 特权核心」，选 无线调试 / 有线 ADB / Root 启动。\n")
-                + I18n.t(getApplicationContext(), "3. 无线调试启动时按核心里的提示，打开系统无线调试、输入配对码；只需一次。\n")
-                + I18n.t(getApplicationContext(), "4. 服务起来后回到 IK，无线调试页会显示已连接，应用管理可以直接用特权操作。\n\n")
-                + I18n.t(getApplicationContext(), "核心和 IK 是两个包：核心负责 shell 特权，IK 只负责界面和调用。这样升级 IK 不会掉服务。"));
+        body.setText(I18n.t(getApplicationContext(), I18n.t("1. 点「安装特权核心」，系统弹一次安装确认；核心就在 IK 安装包里，不用另外下载。\n"))
+                + I18n.t(getApplicationContext(), I18n.t("2. 装完会自动打开「IK 特权核心」，选 无线调试 / 有线 ADB / Root 启动。\n"))
+                + I18n.t(getApplicationContext(), I18n.t("3. 无线调试启动时按核心里的提示，打开系统无线调试、输入配对码；只需一次。\n"))
+                + I18n.t(getApplicationContext(), I18n.t("4. 服务起来后回到 IK，无线调试页会显示已连接，应用管理可以直接用特权操作。\n\n"))
+                + I18n.t(getApplicationContext(), I18n.t("核心和 IK 是两个包：核心负责 shell 特权，IK 只负责界面和调用。这样升级 IK 不会掉服务。")));
         body.setTextSize(12);
         body.setTextColor(Tools.subTextColor(this));
         body.setLineSpacing(dp(2), 1.0f);
@@ -509,12 +509,12 @@ public class PrivilegeCoreActivity extends BaseActivity {
 
     private LinearLayout buildLicenseCard() {
         LinearLayout card = card(20);
-        card.addView(Tools.sectionTitle(this, I18n.t(getApplicationContext(), "来源与许可")));
+        card.addView(Tools.sectionTitle(this, I18n.t(getApplicationContext(), I18n.t("来源与许可"))));
         TextView body = new TextView(this);
-        body.setText(I18n.t(getApplicationContext(), "核心基于 Stellar 1.1（MPL-2.0，Copyright roro2239 / RoRo Studio）官方 release 修改，内含 Shizuku 代码（Apache-2.0，Copyright RikkaApps）。")
-                + I18n.t(getApplicationContext(), "核心不是 Stellar 或 Shizuku 官方产品，与其作者/组织没有隶属、合作、代理或背书关系；")
-                + I18n.t(getApplicationContext(), "「Stellar」「Shizuku」名称与商标归各自权利人，仅用于说明代码来源。\n\n")
-                + I18n.t(getApplicationContext(), "IK 只改了核心的应用名和图标，未改服务逻辑；核心源码与许可证随核心提供。"));
+        body.setText(I18n.t(getApplicationContext(), I18n.t("核心基于 Stellar 1.1（MPL-2.0，Copyright roro2239 / RoRo Studio）官方 release 修改，内含 Shizuku 代码（Apache-2.0，Copyright RikkaApps）。"))
+                + I18n.t(getApplicationContext(), I18n.t("核心不是 Stellar 或 Shizuku 官方产品，与其作者/组织没有隶属、合作、代理或背书关系；"))
+                + I18n.t(getApplicationContext(), I18n.t("「Stellar」「Shizuku」名称与商标归各自权利人，仅用于说明代码来源。\n\n"))
+                + I18n.t(getApplicationContext(), I18n.t("IK 只改了核心的应用名和图标，未改服务逻辑；核心源码与许可证随核心提供。")));
         body.setTextSize(11);
         body.setTextColor(Tools.subTextColor(this));
         body.setLineSpacing(dp(2), 1.0f);
@@ -527,29 +527,29 @@ public class PrivilegeCoreActivity extends BaseActivity {
         if (stateTitle == null || primaryBtn == null || secondaryBtn == null || tip == null) return;
         boolean installed = isCoreInstalled();
         if (installed) {
-            stateTitle.setText(I18n.t(getApplicationContext(), "核心已装"));
+            stateTitle.setText(I18n.t(getApplicationContext(), I18n.t("核心已装")));
             stateTitle.setTextColor(Tools.accentColor(this));
-            stateDetail.setText(I18n.t(getApplicationContext(), "打开核心启动服务，回来就能用"));
-            coreMeta.setText(I18n.t(getApplicationContext(), "包名 ") + CORE_PKG + "  ·  " + coreVersion() + I18n.t(getApplicationContext(), "  ·  约 5.1 MB · 点此刷新"));
-            primaryBtn.setText(installing ? I18n.t(getApplicationContext(), "正在安装…") : I18n.t(getApplicationContext(), "打开 IK 特权核心"));
+            stateDetail.setText(I18n.t(getApplicationContext(), I18n.t("打开核心启动服务，回来就能用")));
+            coreMeta.setText(I18n.t(getApplicationContext(), I18n.t("包名 ")) + CORE_PKG + "  ·  " + coreVersion() + I18n.t(getApplicationContext(), I18n.t("  ·  约 5.1 MB · 点此刷新")));
+            primaryBtn.setText(installing ? I18n.t(getApplicationContext(), I18n.t("正在安装…")) : I18n.t(getApplicationContext(), I18n.t("打开 IK 特权核心")));
             primaryBtn.setEnabled(!installing);
             primaryBtn.setOnClickListener(v -> launchCore());
-            secondaryBtn.setText(I18n.t(getApplicationContext(), "卸载核心"));
+            secondaryBtn.setText(I18n.t(getApplicationContext(), I18n.t("卸载核心")));
             secondaryBtn.setOnClickListener(v -> uninstallCore());
-            tip.setText(I18n.t(getApplicationContext(), "服务被杀后，打开核心点启动就能恢复；建议在核心设置里把电池优化设为不限制。"));
+            tip.setText(I18n.t(getApplicationContext(), I18n.t("服务被杀后，打开核心点启动就能恢复；建议在核心设置里把电池优化设为不限制。")));
         } else {
-            stateTitle.setText(I18n.t(getApplicationContext(), "核心没装"));
+            stateTitle.setText(I18n.t(getApplicationContext(), I18n.t("核心没装")));
             stateTitle.setTextColor(Color.rgb(255, 170, 60));
-            stateDetail.setText(I18n.t(getApplicationContext(), "核心已经在 IK 安装包里，装一次就行"));
-            coreMeta.setText(I18n.t(getApplicationContext(), "内置版本 ") + bundledCoreName() + I18n.t(getApplicationContext(), "  ·  5.2 MB  ·  不用外部下载"));
-            primaryBtn.setText(installing ? I18n.t(getApplicationContext(), "正在安装…") : I18n.t(getApplicationContext(), "安装 IK 特权核心"));
+            stateDetail.setText(I18n.t(getApplicationContext(), I18n.t("核心已经在 IK 安装包里，装一次就行")));
+            coreMeta.setText(I18n.t(getApplicationContext(), I18n.t("内置版本 ")) + bundledCoreName() + I18n.t(getApplicationContext(), I18n.t("  ·  5.2 MB  ·  不用外部下载")));
+            primaryBtn.setText(installing ? I18n.t(getApplicationContext(), I18n.t("正在安装…")) : I18n.t(getApplicationContext(), I18n.t("安装 IK 特权核心")));
             primaryBtn.setEnabled(!installing);
             primaryBtn.setOnClickListener(v -> installCore());
-            secondaryBtn.setText(I18n.t(getApplicationContext(), "先开安装权限"));
+            secondaryBtn.setText(I18n.t(getApplicationContext(), I18n.t("先开安装权限")));
             secondaryBtn.setOnClickListener(v -> openUnknownSourceSettings());
             tip.setText(ShizukuManager.isConnected()
-                    ? I18n.t(getApplicationContext(), "无线调试已连接：授权后优先静默安装，不弹系统安装器；没授权时才走系统安装页。")
-                    : I18n.t(getApplicationContext(), "安装确认由系统弹；如果提示未知来源，先允许 IK工具箱安装应用。"));
+                    ? I18n.t(getApplicationContext(), I18n.t("无线调试已连接：授权后优先静默安装，不弹系统安装器；没授权时才走系统安装页。"))
+                    : I18n.t(getApplicationContext(), I18n.t("安装确认由系统弹；如果提示未知来源，先允许 IK工具箱安装应用。")));
         }
         refreshVersionAndDisguise();
     }
@@ -561,42 +561,42 @@ public class PrivilegeCoreActivity extends BaseActivity {
             String installedName = installedCoreName();
             String bundledName = bundledCoreName();
             if (installedCode <= 0) {
-                versionText.setText(I18n.t(getApplicationContext(), "内置核心：v") + bundledName + I18n.t(getApplicationContext(), "（") + bundledCode + I18n.t(getApplicationContext(), "）\n")
-                        + I18n.t(getApplicationContext(), "已安装：未安装\n装好后这里会显示版本对比。"));
+                versionText.setText(I18n.t(getApplicationContext(), I18n.t("内置核心：v")) + bundledName + I18n.t(getApplicationContext(), "（") + bundledCode + I18n.t(getApplicationContext(), "）\n")
+                        + I18n.t(getApplicationContext(), I18n.t("已安装：未安装\n装好后这里会显示版本对比。")));
             } else if (installedCode < bundledCode) {
-                versionText.setText(I18n.t(getApplicationContext(), "发现核心新版本：v") + bundledName + I18n.t(getApplicationContext(), "（") + bundledCode + I18n.t(getApplicationContext(), "）\n")
-                        + I18n.t(getApplicationContext(), "当前已装：v") + installedName + I18n.t(getApplicationContext(), "（") + installedCode + I18n.t(getApplicationContext(), "）\n点下面按钮可直接覆盖更新，数据保留。"));
+                versionText.setText(I18n.t(getApplicationContext(), I18n.t("发现核心新版本：v")) + bundledName + I18n.t(getApplicationContext(), "（") + bundledCode + I18n.t(getApplicationContext(), "）\n")
+                        + I18n.t(getApplicationContext(), I18n.t("当前已装：v")) + installedName + I18n.t(getApplicationContext(), "（") + installedCode + I18n.t(getApplicationContext(), I18n.t("）\n点下面按钮可直接覆盖更新，数据保留。")));
             } else {
-                versionText.setText(I18n.t(getApplicationContext(), "内置核心：v") + bundledName + I18n.t(getApplicationContext(), "（") + bundledCode + I18n.t(getApplicationContext(), "）\n")
-                        + I18n.t(getApplicationContext(), "已安装：v") + installedName + I18n.t(getApplicationContext(), "（") + installedCode + I18n.t(getApplicationContext(), "）\n当前已是最新版本。"));
+                versionText.setText(I18n.t(getApplicationContext(), I18n.t("内置核心：v")) + bundledName + I18n.t(getApplicationContext(), "（") + bundledCode + I18n.t(getApplicationContext(), "）\n")
+                        + I18n.t(getApplicationContext(), I18n.t("已安装：v")) + installedName + I18n.t(getApplicationContext(), "（") + installedCode + I18n.t(getApplicationContext(), I18n.t("）\n当前已是最新版本。")));
             }
         }
         if (disguiseStateText != null) {
             if (!isCoreInstalled()) {
-                disguiseStateText.setText(I18n.t(getApplicationContext(), "当前桌面图标：核心未安装"));
+                disguiseStateText.setText(I18n.t(getApplicationContext(), I18n.t("当前桌面图标：核心未安装")));
             } else {
                 String key = currentCoreAlias();
                 String label = key.equals(HIDDEN_KEY) ? I18n.t(getApplicationContext(), "已隐身（桌面无图标）") : key;
                 for (int i = 0; i < CHIP_KEYS.length; i++) {
                     if (CHIP_KEYS[i].equals(key)) { label = I18n.t(this, CHIP_LABELS[i]); break; }
                 }
-                disguiseStateText.setText(I18n.t(getApplicationContext(), "当前桌面图标：") + label);
+                disguiseStateText.setText(I18n.t(getApplicationContext(), I18n.t("当前桌面图标：")) + label);
             }
         }
         if (aliasHint != null) {
             int installed = installedCoreCode();
             int bundled = bundledCoreCode();
             if (installed <= 0) {
-                aliasHint.setText(I18n.t(getApplicationContext(), "先安装核心。核心 v1.3.2 起由它自己改自己的桌面图标，不需要 Shizuku。"));
+                aliasHint.setText(I18n.t(getApplicationContext(), I18n.t("先安装核心。核心 v1.3.2 起由它自己改自己的桌面图标，不需要 Shizuku。")));
                 aliasHint.setTextColor(Tools.subTextColor(this));
             } else if (installed < bundled) {
-                aliasHint.setText(I18n.t(getApplicationContext(), "当前核心 v") + installedCoreName() + I18n.t(getApplicationContext(), " 没有前台兜底通道；先点上面「检查核心更新」升到 v")
-                        + bundledCoreName() + I18n.t(getApplicationContext(), "，再来换图标。"));
+                aliasHint.setText(I18n.t(getApplicationContext(), I18n.t("当前核心 v")) + installedCoreName() + I18n.t(getApplicationContext(), I18n.t(" 没有前台兜底通道；先点上面「检查核心更新」升到 v"))
+                        + bundledCoreName() + I18n.t(getApplicationContext(), I18n.t("，再来换图标。")));
                 aliasHint.setTextColor(0xFFFFC46B);
             } else {
-                aliasHint.setText(I18n.t(getApplicationContext(), "核心 v") + installedCoreName()
-                        + I18n.t(getApplicationContext(), "：广播走不通时会自动用前台 Activity 兜底，不依赖 Shizuku / pm；")
-                        + I18n.t(getApplicationContext(), "如果系统拦截了核心自启动，去系统设置允许「IK 特权核心」自启动后重试。"));
+                aliasHint.setText(I18n.t(getApplicationContext(), I18n.t("核心 v")) + installedCoreName()
+                        + I18n.t(getApplicationContext(), I18n.t("：广播走不通时会自动用前台 Activity 兜底，不依赖 Shizuku / pm；"))
+                        + I18n.t(getApplicationContext(), I18n.t("如果系统拦截了核心自启动，去系统设置允许「IK 特权核心」自启动后重试。")));
                 aliasHint.setTextColor(Tools.subTextColor(this));
             }
         }
@@ -609,7 +609,7 @@ public class PrivilegeCoreActivity extends BaseActivity {
 
     private String installedCoreName() {
         try { return getPackageManager().getPackageInfo(CORE_PKG, 0).versionName; }
-        catch (Throwable t) { return I18n.t(getApplicationContext(), "未知"); }
+        catch (Throwable t) { return I18n.t(getApplicationContext(), I18n.t("未知")); }
     }
 
     private int bundledCoreCode() {
@@ -629,8 +629,8 @@ public class PrivilegeCoreActivity extends BaseActivity {
             r.readLine();
             String name = r.readLine();
             r.close();
-            return name == null ? I18n.t(getApplicationContext(), "未知") : name.trim();
-        } catch (Throwable t) { return I18n.t(getApplicationContext(), "未知"); }
+            return name == null ? I18n.t(getApplicationContext(), I18n.t("未知")) : name.trim();
+        } catch (Throwable t) { return I18n.t(getApplicationContext(), I18n.t("未知")); }
     }
 
     private String currentCoreAlias() {
@@ -755,39 +755,39 @@ public class PrivilegeCoreActivity extends BaseActivity {
         int installed = installedCoreCode();
         int bundled = bundledCoreCode();
         if (installed <= 0) {
-            Toast.makeText(this, I18n.t(getApplicationContext(), "核心还没安装，直接点上面的「安装 IK 特权核心」"), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("核心还没安装，直接点上面的「安装 IK 特权核心」")), Toast.LENGTH_LONG).show();
             return;
         }
         if (installed >= bundled) {
             refreshVersionAndDisguise();
-            Toast.makeText(this, I18n.t(getApplicationContext(), "已是最新核心 v") + installedCoreName(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("已是最新核心 v")) + installedCoreName(), Toast.LENGTH_SHORT).show();
             return;
         }
         new AlertDialog.Builder(this)
-                .setTitle(I18n.t(getApplicationContext(), "发现核心新版本"))
-                .setMessage(I18n.t(getApplicationContext(), "当前 v") + installedCoreName() + I18n.t(getApplicationContext(), " → 最新 v") + bundledCoreName()
-                        + I18n.t(getApplicationContext(), "\n\n覆盖安装不会清掉核心的授权和设置。"))
-                .setPositiveButton(I18n.t(getApplicationContext(), "立即更新"), (d, w) -> installCore())
-                .setNegativeButton(I18n.t(getApplicationContext(), "稍后"), null)
+                .setTitle(I18n.t(getApplicationContext(), I18n.t("发现核心新版本")))
+                .setMessage(I18n.t(getApplicationContext(), I18n.t("当前 v")) + installedCoreName() + I18n.t(getApplicationContext(), I18n.t(" → 最新 v")) + bundledCoreName()
+                        + I18n.t(getApplicationContext(), I18n.t("\n\n覆盖安装不会清掉核心的授权和设置。")))
+                .setPositiveButton(I18n.t(getApplicationContext(), I18n.t("立即更新")), (d, w) -> installCore())
+                .setNegativeButton(I18n.t(getApplicationContext(), I18n.t("稍后")), null)
                 .show();
     }
 
     private void applyCoreAlias(String key, String label) {
         if (!isCoreInstalled()) {
-            Toast.makeText(this, I18n.t(getApplicationContext(), "先安装核心，再换图标"), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("先安装核心，再换图标")), Toast.LENGTH_LONG).show();
             return;
         }
         if (installedCoreCode() < bundledCoreCode()) {
             new AlertDialog.Builder(this)
-                    .setTitle(I18n.t(getApplicationContext(), "先更新核心"))
-                    .setMessage(I18n.t(getApplicationContext(), "当前核心 v") + installedCoreName() + I18n.t(getApplicationContext(), " 还没有伪装图标，")
-                            + I18n.t(getApplicationContext(), "更新到 v") + bundledCoreName() + I18n.t(getApplicationContext(), " 后再切换。"))
-                    .setPositiveButton(I18n.t(getApplicationContext(), "立即更新"), (d, w) -> installCore())
-                    .setNegativeButton(I18n.t(getApplicationContext(), "稍后"), null)
+                    .setTitle(I18n.t(getApplicationContext(), I18n.t("先更新核心")))
+                    .setMessage(I18n.t(getApplicationContext(), I18n.t("当前核心 v")) + installedCoreName() + I18n.t(getApplicationContext(), I18n.t(" 还没有伪装图标，"))
+                            + I18n.t(getApplicationContext(), I18n.t("更新到 v")) + bundledCoreName() + I18n.t(getApplicationContext(), I18n.t(" 后再切换。")))
+                    .setPositiveButton(I18n.t(getApplicationContext(), I18n.t("立即更新")), (d, w) -> installCore())
+                    .setNegativeButton(I18n.t(getApplicationContext(), I18n.t("稍后")), null)
                     .show();
             return;
         }
-        Toast.makeText(this, I18n.t(getApplicationContext(), "正在切换核心图标…"), Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("正在切换核心图标…")), Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
                 // 先全部关掉、留一点间隔、再开目标别名。
@@ -801,25 +801,25 @@ public class PrivilegeCoreActivity extends BaseActivity {
                     runOnUiThread(() -> {
                         refreshVersionAndDisguise();
                         Toast.makeText(this, key.equals(HIDDEN_KEY)
-                                        ? I18n.t(getApplicationContext(), "已隐身：桌面上不再留核心图标，需要时回 IK 里恢复")
-                                        : I18n.t(getApplicationContext(), "核心桌面图标已换成「") + label + "」",
+                                        ? I18n.t(getApplicationContext(), I18n.t("已隐身：桌面上不再留核心图标，需要时回 IK 里恢复"))
+                                        : I18n.t(getApplicationContext(), I18n.t("核心桌面图标已换成「")) + label + "」",
                                 Toast.LENGTH_SHORT).show();
                     });
                     refreshLauncherAsync(false);
                     return;
                 }
                 runOnUiThread(() -> new AlertDialog.Builder(this)
-                        .setTitle(I18n.t(getApplicationContext(), "切换失败"))
-                        .setMessage(I18n.t(getApplicationContext(), "核心 v1.3.2 的广播和前台通道都没有响应。\n\n")
-                                + I18n.t(getApplicationContext(), "先去系统设置 → 应用 → 应用启动管理，把「IK 特权核心」设为允许自启动/允许后台活动，")
-                                + I18n.t(getApplicationContext(), "再回来重试；核心不需要 Shizuku 授权。\n\n")
-                                + I18n.t(getApplicationContext(), "如果核心还不是 v1.3.2，点下面「更新核心」先升级。"))
-                        .setPositiveButton(I18n.t(getApplicationContext(), "更新核心"), (d, w) -> installCore())
-                        .setNegativeButton(I18n.t(getApplicationContext(), "知道了"), null)
+                        .setTitle(I18n.t(getApplicationContext(), I18n.t("切换失败")))
+                        .setMessage(I18n.t(getApplicationContext(), I18n.t("核心 v1.3.2 的广播和前台通道都没有响应。\n\n"))
+                                + I18n.t(getApplicationContext(), I18n.t("先去系统设置 → 应用 → 应用启动管理，把「IK 特权核心」设为允许自启动/允许后台活动，"))
+                                + I18n.t(getApplicationContext(), I18n.t("再回来重试；核心不需要 Shizuku 授权。\n\n"))
+                                + I18n.t(getApplicationContext(), I18n.t("如果核心还不是 v1.3.2，点下面「更新核心」先升级。")))
+                        .setPositiveButton(I18n.t(getApplicationContext(), I18n.t("更新核心")), (d, w) -> installCore())
+                        .setNegativeButton(I18n.t(getApplicationContext(), I18n.t("知道了")), null)
                         .show());
             } catch (Throwable t) {
                 runOnUiThread(() -> Toast.makeText(this,
-                        I18n.t(getApplicationContext(), "切换失败：") + t.getMessage(), Toast.LENGTH_LONG).show());
+                        I18n.t(getApplicationContext(), I18n.t("切换失败：")) + t.getMessage(), Toast.LENGTH_LONG).show());
             }
         }, "core-disguise").start();
     }
@@ -833,14 +833,14 @@ public class PrivilegeCoreActivity extends BaseActivity {
     private void refreshLauncherAsync(boolean manual) {
         new Thread(() -> {
             int mode = 0;           // 0 失败，1 桌面进程已重启，2 桌面已重新加载
-            String err = I18n.t(getApplicationContext(), "Shizuku 未连接");
+            String err = I18n.t(getApplicationContext(), I18n.t("Shizuku 未连接"));
             try {
                 if (ShizukuManager.isConnected()) {
                     for (String pkg : LAUNCHER_PKGS) {
                         String out = ShizukuManager.execShell(this,
                                 new String[]{"am", "force-stop", pkg});
                         if (!shellFailed(out)) { mode = 1; break; }
-                        err = out == null ? I18n.t(getApplicationContext(), "无返回") : out.trim().trim();
+                        err = out == null ? I18n.t(getApplicationContext(), I18n.t("无返回")) : out.trim().trim();
                     }
                     if (mode == 0) {
                         // 华为拦截 force-stop，改成让桌面重新走一遍 onResume，多数机型会重读图标
@@ -859,9 +859,9 @@ public class PrivilegeCoreActivity extends BaseActivity {
             runOnUiThread(() -> {
                 if (!manual) return;
                 String msg;
-                if (how == 1) msg = I18n.t(getApplicationContext(), "桌面已重启，残留的旧图标应该消失了");
-                else if (how == 2) msg = I18n.t(getApplicationContext(), "华为不让第三方重启桌面，已经让桌面重新加载一次；旧图标还在的话，长按拖走或重启一次手机");
-                else msg = I18n.t(getApplicationContext(), "刷新桌面没成功（") + detail + I18n.t(getApplicationContext(), "）。长按旧图标拖走，或重启一次手机");
+                if (how == 1) msg = I18n.t(getApplicationContext(), I18n.t("桌面已重启，残留的旧图标应该消失了"));
+                else if (how == 2) msg = I18n.t(getApplicationContext(), I18n.t("华为不让第三方重启桌面，已经让桌面重新加载一次；旧图标还在的话，长按拖走或重启一次手机"));
+                else msg = I18n.t(getApplicationContext(), I18n.t("刷新桌面没成功（")) + detail + I18n.t(getApplicationContext(), I18n.t("）。长按旧图标拖走，或重启一次手机"));
                 Toast.makeText(this, msg, how == 1 ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
             });
         }, "launcher-refresh").start();
@@ -874,12 +874,12 @@ public class PrivilegeCoreActivity extends BaseActivity {
 
     private String coreVersion() {
         try { return "v" + getPackageManager().getPackageInfo(CORE_PKG, 0).versionName; }
-        catch (Throwable t) { return I18n.t(getApplicationContext(), "版本未知"); }
+        catch (Throwable t) { return I18n.t(getApplicationContext(), I18n.t("版本未知")); }
     }
 
     private void launchCore() {
         if (!isCoreInstalled()) {
-            Toast.makeText(this, I18n.t(getApplicationContext(), "核心还没安装，先点上面的安装按钮"), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("核心还没安装，先点上面的安装按钮")), Toast.LENGTH_LONG).show();
             return;
         }
         // 1) 优先用系统给出的启动页（换过 activity-alias 的机型也能正确落到当前图标）
@@ -896,17 +896,17 @@ public class PrivilegeCoreActivity extends BaseActivity {
         try {
             startActivity(it);
         } catch (Throwable t) {
-            P0.fail(I18n.t(getApplicationContext(), "内置特权"), "launchCore", t);
+            P0.fail(I18n.t(getApplicationContext(), I18n.t("内置特权")), "launchCore", t);
             // 启动页被 ROM 拦了：退到应用详情，至少让用户能打开、清缓存或卸载重装
             try {
                 Intent detail = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.parse("package:" + CORE_PKG));
                 detail.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(detail);
-                Toast.makeText(this, I18n.t(getApplicationContext(), "核心启动页被系统拦截，已打开应用详情；可在这里打开或卸载重装"),
+                Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("核心启动页被系统拦截，已打开应用详情；可在这里打开或卸载重装")),
                         Toast.LENGTH_LONG).show();
             } catch (Throwable t2) {
-                Toast.makeText(this, I18n.t(getApplicationContext(), "打开核心失败：") + t.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("打开核心失败：")) + t.getMessage(), Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -917,7 +917,7 @@ public class PrivilegeCoreActivity extends BaseActivity {
             it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(it);
         } catch (Throwable t) {
-            Toast.makeText(this, I18n.t(getApplicationContext(), "打不开卸载页：") + t.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("打不开卸载页：")) + t.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -926,12 +926,12 @@ public class PrivilegeCoreActivity extends BaseActivity {
             if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
                 startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + getPackageName())));
-                Toast.makeText(this, I18n.t(getApplicationContext(), "允许 IK工具箱安装应用后，再回来点安装"), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("允许 IK工具箱安装应用后，再回来点安装")), Toast.LENGTH_LONG).show();
             } else {
-                Toast.makeText(this, I18n.t(getApplicationContext(), "已经允许安装应用，直接点上面的按钮"), Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("已经允许安装应用，直接点上面的按钮")), Toast.LENGTH_SHORT).show();
             }
         } catch (Throwable t) {
-            Toast.makeText(this, I18n.t(getApplicationContext(), "去系统设置 → 应用 → 特殊权限 → 安装未知应用"), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("去系统设置 → 应用 → 特殊权限 → 安装未知应用")), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -961,15 +961,15 @@ public class PrivilegeCoreActivity extends BaseActivity {
                         installing = false;
                         runOnUiThread(() -> {
                             refresh();
-                            Toast.makeText(this, I18n.t(getApplicationContext(), "已用无线调试静默安装核心"),
+                            Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("已用无线调试静默安装核心")),
                                     Toast.LENGTH_SHORT).show();
                             launchCore();
                         });
                         return;
                     }
-                    final String fail = sr == null ? I18n.t(getApplicationContext(), "Shizuku 未连接") : sr;
+                    final String fail = sr == null ? I18n.t(getApplicationContext(), I18n.t("Shizuku 未连接")) : sr;
                     runOnUiThread(() -> Toast.makeText(this,
-                            I18n.t(getApplicationContext(), "无线调试安装没成功，改用系统安装器：") + fail,
+                            I18n.t(getApplicationContext(), I18n.t("无线调试安装没成功，改用系统安装器：")) + fail,
                             Toast.LENGTH_LONG).show());
                 }
                 // 没有无线调试授权时，直接拉起系统安装器：不依赖 PackageInstaller 广播的
@@ -993,7 +993,7 @@ public class PrivilegeCoreActivity extends BaseActivity {
                     installing = false;
                     runOnUiThread(() -> {
                         refresh();
-                        Toast.makeText(this, I18n.t(getApplicationContext(), "已打开系统安装器，点「安装」确认"), Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("已打开系统安装器，点「安装」确认")), Toast.LENGTH_LONG).show();
                     });
                     return;
                 }
@@ -1035,7 +1035,7 @@ public class PrivilegeCoreActivity extends BaseActivity {
                 installing = false;
                 runOnUiThread(() -> {
                     refresh();
-                    Toast.makeText(this, I18n.t(getApplicationContext(), "安装失败：") + t.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, I18n.t(getApplicationContext(), I18n.t("安装失败：")) + t.getMessage(), Toast.LENGTH_LONG).show();
                 });
             }
         }, "ik-core-install").start();

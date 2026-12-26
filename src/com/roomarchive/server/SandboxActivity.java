@@ -234,7 +234,7 @@ public class SandboxActivity extends BaseActivity {
                 if (e != null) {
                     Tools.snackbar(this, t("导入失败：") + e, null, null);
                 } else {
-                    Tools.snackbar(this, tf("已装进沙箱：%s（同包导入会保留原数据）", a.label), null, null);
+                    Tools.snackbar(this, tf(I18n.t("已装进沙箱：%s（同包导入会保留原数据）"), a.label), null, null);
                     askPin(a);
                 }
                 refresh();
@@ -255,9 +255,9 @@ public class SandboxActivity extends BaseActivity {
         }
         long cache = 0;
         for (SandboxStore.App a : apps) cache += SandboxStore.cacheSize(this, a.pkg);
-        String statText = tf("%s 个应用 · 共占 %s MB", apps.size(), String.format("%.1f", total / 1048576f));
-        if (cache > 0) statText = statText + tf("（缓存 %s MB）", String.format("%.0f", cache / 1048576f));
-        if (!apps.isEmpty()) statText = statText + tf(" · 能跑 %s · 有问题 %s", okCount, badCount);
+        String statText = tf(I18n.t("%s 个应用 · 共占 %s MB"), apps.size(), String.format("%.1f", total / 1048576f));
+        if (cache > 0) statText = statText + tf(I18n.t("（缓存 %s MB）"), String.format("%.0f", cache / 1048576f));
+        if (!apps.isEmpty()) statText = statText + tf(I18n.t(" · 能跑 %s · 有问题 %s"), okCount, badCount);
         statTv.setText(statText);
         }
         firstLoad = false;
@@ -350,7 +350,7 @@ public class SandboxActivity extends BaseActivity {
             shown++;
         }
         if (hit.size() > limit) {
-            TextView more = pillMini(tf("加载更多 · 还有 %s 个", hit.size() - limit));
+            TextView more = pillMini(tf(I18n.t("加载更多 · 还有 %s 个"), hit.size() - limit));
             more.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
             mp.topMargin = dp(2);
@@ -369,10 +369,10 @@ public class SandboxActivity extends BaseActivity {
                 ? t("三步：① 点「选 APK 装进沙箱」 ② 等它装好 ③ 点应用直接跑\n"
                   + t("只跑普通应用；带原生库 / 要多进程 / 依赖 Google 服务的可能起不来，列表会标红并写清原因。\n")
                   + t("卡住先点「帮助」看常见问题，或长按应用复制诊断。"))
-                : tf("没有匹配「%s」的应用", q));
+                : tf(I18n.t("没有匹配「%s」的应用"), q));
         empty.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
         if (shown == 0 && !q.isEmpty()) {
-            empty.setText(tf("没有匹配「%s」的应用\n点搜索框右边的 × 清掉关键字再看", q));
+            empty.setText(tf(I18n.t("没有匹配「%s」的应用\n点搜索框右边的 × 清掉关键字再看"), q));
         }
     }
 
@@ -386,7 +386,7 @@ public class SandboxActivity extends BaseActivity {
         clp.bottomMargin = dp(compact ? 6 : 10);
         card.setLayoutParams(clp);
         // 无障碍：读屏时读「名字 · 状态 · 版本」，而不是把图标和一堆碎片念一遍
-        card.setContentDescription(tf("%s · %s · 版本 %s", a.label, stateWord(a),
+        card.setContentDescription(tf(I18n.t("%s · %s · 版本 %s"), a.label, stateWord(a),
                 a.ver.isEmpty() ? t("未知") : a.ver));
 
         LinearLayout top = new LinearLayout(this);
@@ -436,7 +436,7 @@ public class SandboxActivity extends BaseActivity {
         }
         mid.addView(nameRow);
         TextView meta = new TextView(this);
-        meta.setText(tf("%s · %s · %s MB（沙箱占 %s MB） · target %s · 兼容 %s 分（%s）",
+        meta.setText(tf(I18n.t("%s · %s · %s MB（沙箱占 %s MB） · target %s · 兼容 %s 分（%s）"),
                 a.pkg, a.ver.isEmpty() ?"?" : a.ver, String.format("%.1f", a.size / 1048576f),
                 String.format("%.1f", SandboxStore.dataSize(this, a.pkg) / 1048576f),
                 a.targetSdk, a.score(), a.scoreWord()));
@@ -557,14 +557,14 @@ public class SandboxActivity extends BaseActivity {
         if (multiBtn != null) multiBtn.setText(sel.isEmpty() ?t("退出多选") :t("退出多选 · 已选 ") + sel.size());
         render();
         if (!sel.isEmpty()) {
-            Tools.snackbar(this, tf("已选 %s 个", sel.size()), t("删除"), () -> confirmDeleteSel());
+            Tools.snackbar(this, tf(I18n.t("已选 %s 个"), sel.size()), t("删除"), () -> confirmDeleteSel());
         }
     }
 
     private void confirmDeleteSel() {
         if (sel.isEmpty()) return;
         new AlertDialog.Builder(this)
-                .setTitle(tf("删除 %s 个沙箱应用？", sel.size()))
+                .setTitle(tf(I18n.t("删除 %s 个沙箱应用？"), sel.size()))
                 .setMessage(t("只删沙箱里的那一份，系统里原本没装它。\n要恢复可以重新选 APK 装进来。"))
                 .setNegativeButton(t("取消"), null)
                 .setPositiveButton(t("删除"), (d, w) -> {
@@ -662,7 +662,7 @@ public class SandboxActivity extends BaseActivity {
     }
 
     private void importFrom(final android.content.pm.ApplicationInfo ai) {
-        Tools.snackbar(this, tf("正在拷贝 %s…", ai.loadLabel(getPackageManager())), null, null);
+        Tools.snackbar(this, tf(I18n.t("正在拷贝 %s…"), ai.loadLabel(getPackageManager())), null, null);
         new Thread(() -> {
             String err = null;
             SandboxStore.App app = null;
@@ -759,7 +759,7 @@ public class SandboxActivity extends BaseActivity {
             Tools.snackbar(this, t("导出失败：Download/IK工具箱 写不进去"), null, null);
             return;
         }
-        Tools.snackbar(this, tf("已导出 %s（%s KB）", f.getName(), f.length() / 1024), t("复制路径"), () -> {
+        Tools.snackbar(this, tf(I18n.t("已导出 %s（%s KB）"), f.getName(), f.length() / 1024), t("复制路径"), () -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("path", f.getAbsolutePath()));
         });
@@ -796,7 +796,7 @@ public class SandboxActivity extends BaseActivity {
         if (isFinishing()) return;
         new AlertDialog.Builder(this)
                 .setTitle(t("在桌面建个图标？"))
-                .setMessage(tf("%s\n建好以后点桌面图标就直接打开，不用再进工具箱。", a.label))
+                .setMessage(tf(I18n.t("%s\n建好以后点桌面图标就直接打开，不用再进工具箱。"), a.label))
                 .setPositiveButton(t("建"), (d, w) -> pinShortcut(a))
                 .setNegativeButton(t("不用"), null)
                 .show();
@@ -809,7 +809,7 @@ public class SandboxActivity extends BaseActivity {
         String slot ="pin_" + a.pkg;
         if (sp.getBoolean(slot, false)) {
             new AlertDialog.Builder(this)
-                    .setTitle(tf("桌面上已经有「%s」的图标了", a.label))
+                    .setTitle(tf(I18n.t("桌面上已经有「%s」的图标了"), a.label))
                     .setMessage(t("再点一次会再加一个。旧的不要了，长按桌面图标删掉就行。"))
                     .setPositiveButton(t("再加一个"), (d, w) -> {
                         boolean ok2 = Shortcuts.install(this, a.pkg, a.label, a.launch, a.icon);
@@ -855,7 +855,7 @@ public class SandboxActivity extends BaseActivity {
         tv.setPadding(dp(18), dp(8), dp(18), dp(8));
         sv.addView(tv);
         new AlertDialog.Builder(this)
-                .setTitle(tf("应用信息 · %s", a.label))
+                .setTitle(tf(I18n.t("应用信息 · %s"), a.label))
                 .setView(sv)
                 .setPositiveButton(t("复制"), (d, w) -> {
                     android.content.ClipboardManager cm =
@@ -869,12 +869,12 @@ public class SandboxActivity extends BaseActivity {
 
     private void confirmClearData(final SandboxStore.App a) {
         new AlertDialog.Builder(this)
-                .setTitle(tf("清除「%s」的应用数据？", a.label))
+                .setTitle(tf(I18n.t("清除「%s」的应用数据？"), a.label))
                 .setMessage(t("会删掉它的 files、数据库、存档、缓存与 dex 产物，\nAPK 和记录留着，下次打开等于全新安装。\n这个操作不能撤销。"))
                 .setNegativeButton(t("取消"), null)
                 .setPositiveButton(t("清除"), (d, w) -> {
                     long freed = SandboxStore.clearData(this, a.pkg);
-                    Tools.snackbar(this, tf("已清除 %s MB，数据清空", String.format("%.1f", freed / 1048576f)), null, null);
+                    Tools.snackbar(this, tf(I18n.t("已清除 %s MB，数据清空"), String.format("%.1f", freed / 1048576f)), null, null);
                     refresh();
                 }).show();
     }
@@ -886,13 +886,13 @@ public class SandboxActivity extends BaseActivity {
         }
         java.util.List<String> broken = SandboxStore.verifyAll(this);
         if (broken.isEmpty()) {
-            Tools.snackbar(this, tf("全部 %s 个应用校验通过，apk 没被改过", all.size()), null, null);
+            Tools.snackbar(this, tf(I18n.t("全部 %s 个应用校验通过，apk 没被改过"), all.size()), null, null);
             return;
         }
         StringBuilder sb = new StringBuilder();
         for (String b : broken) sb.append("· ").append(b).append("\n");
         new AlertDialog.Builder(this)
-                .setTitle(tf("%s 个文件不对", broken.size()))
+                .setTitle(tf(I18n.t("%s 个文件不对"), broken.size()))
                 .setMessage(sb.toString().trim() + t("\n\n这几项建议删掉重新导入。"))
                 .setPositiveButton(t("知道了"), null)
                 .show();
@@ -926,9 +926,9 @@ public class SandboxActivity extends BaseActivity {
     }
 
     private String stateWord(SandboxStore.App a) {
-        if (tooNew(a)) return tf("系统版本不够（要 %s）", a.minSdk);
+        if (tooNew(a)) return tf(I18n.t("系统版本不够（要 %s）"), a.minSdk);
         if (a.score() < 50 || a.crashCount >= 2) return t("兼容性偏低");
-        if (a.crashCount > 0) return tf("崩过 %s 次", a.crashCount);
+        if (a.crashCount > 0) return tf(I18n.t("崩过 %s 次"), a.crashCount);
         if (a.lastError != null && !a.lastError.isEmpty()) return t("上次没起来");
         if (a.runCount > 0) return t("跑通过");
         return t("还没跑过");
