@@ -1,0 +1,24 @@
+IK 工具箱 5.5.217 / versionCode 558
+发布时间：2026-12-26
+主题：修 5.5.216 英文未进包 + 手机控手机外围页英文化
+
+[安装包]
+IK-5.5.217.apk  40,881,913 B  MD5 9aeb243cacbe22cd15ce5f6a57aaba77
+IK-5.5.217-full.zip  175,604,412 B  MD5 5618eec0d1e085b6fc87192809d2d987
+
+[关键修复]
+prepareAssets 每次构建会清空 build-assets 并从 assets 复制，5.5.216 的词条写进了临时目录被删，
+打进包的仍是 2254 条旧词典（已实测 216 的 APK 内为 2254）。本版写回 assets/i18n_en.json，
+并从 git 恢复丢失词条；本版包内 2598 条。
+
+[变更]
+1. 词典 2254 → 2598（+344）：补回沙箱 175 条，新增手机控手机 169 条
+2. RemoteHostActivity / RemotePickActivity / RemoteInboxActivity / AdbTerminalActivity 全面接 t()
+3. 终端错误高亮正则保持纯字符串，翻译层不影响命令行为
+
+[下载]
+官网 https://3115703202.github.io/ik-tools/
+Release https://github.com/3115703202/ik-tools/releases/tag/5.5.217
+
+[未做]
+RemoteControlActivity 主控台 583 条待译（含命令模板，需分拆后再包）；插件网页仍中文

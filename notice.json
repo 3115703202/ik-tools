@@ -1,11 +1,11 @@
 {
- "id": "2026-12-26-5.5.216",
- "title": "5.5.216 虚拟机第七批：沙箱页全量英文",
- "version": "5.5.216",
- "versionCode": 557,
+ "id": "2026-12-26-5.5.217",
+ "title": "5.5.217 修上一版英文没进包",
+ "version": "5.5.217",
+ "versionCode": 558,
  "time": "2026-12-26",
  "date": "2026-12-26",
- "url": "https://aka.doubaocdn.com/s/RJzE5zV8fZ",
- "body": "虚拟机第七批：沙箱三页（列表 / 启动转场 / 外部页面桩）全量英文适配，所有标签、菜单、空态、Toast、弹窗与统计行走 I18n；30 多处字符串拼接改成 tf 模板，杜绝英文夹中文；词典 2254→2429 条，新增 FAQ 六问、诊断三段标题、兼容性红标原因；FAQ 改按句翻译；tf 缺模板回落中文不再抛异常。插件网页按需求仍为中文，多开仍未做。",
- "content": "虚拟机第七批：沙箱三页（列表 / 启动转场 / 外部页面桩）全量英文适配，所有标签、菜单、空态、Toast、弹窗与统计行走 I18n；30 多处字符串拼接改成 tf 模板，杜绝英文夹中文；词典 2254→2429 条，新增 FAQ 六问、诊断三段标题、兼容性红标原因；FAQ 改按句翻译；tf 缺模板回落中文不再抛异常。插件网页按需求仍为中文，多开仍未做。"
+ "url": "https://aka.doubaocdn.com/s/RYm1Nkwii8",
+ "body": "修 5.5.216 英文没进包：prepareAssets 每次构建清空 build-assets，词条写进临时目录被删，包内仍是 2254 条旧词典（已解包核对）。本版词条写回 assets/i18n_en.json 并恢复丢失内容，包内 2598 条；手机控手机 RemoteHost/RemotePick/RemoteInbox/AdbTerminal 四页完成英文化；终端错误高亮正则还原为纯字符串。主控台 RemoteControlActivity 583 条含命令模板，待分类后再包。",
+ "content": "修 5.5.216 英文没进包：prepareAssets 每次构建清空 build-assets，词条写进临时目录被删，包内仍是 2254 条旧词典（已解包核对）。本版词条写回 assets/i18n_en.json 并恢复丢失内容，包内 2598 条；手机控手机 RemoteHost/RemotePick/RemoteInbox/AdbTerminal 四页完成英文化；终端错误高亮正则还原为纯字符串。主控台 RemoteControlActivity 583 条含命令模板，待分类后再包。"
 }
