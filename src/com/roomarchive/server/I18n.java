@@ -238,7 +238,20 @@ public final class I18n {
     }
 
     /** Compose / 数据层用的入口：拿不到 Context 时退回全局 App。 */
+    /** 5.6.1：给静态工具类（通知、悬浮层、诊断等拿不到 Context 的地方）用的全局入口。 */
+    private static Context APP;
+
+    public static void hold(Context c) {
+        if (c != null) APP = c.getApplicationContext();
+    }
+
+    public static String t(String zh) {
+        Context c = APP;
+        return c == null ? zh : tr(c, zh);
+    }
+
     public static String tr(Context c, String zh) {
+        if (c != null && APP == null) hold(c);
         if (c == null) c = App.get();
         return c == null ? zh : t(c, zh);
     }

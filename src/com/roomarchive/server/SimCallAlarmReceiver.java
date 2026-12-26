@@ -56,13 +56,13 @@ public class SimCallAlarmReceiver extends BroadcastReceiver {
         }
         try {
             if (!sp.getBoolean("alarm_pending", false)) return;
-            String name = sp.getString("alarm_name", "张三");
+            String name = sp.getString("alarm_name", I18n.t("张三"));
             String number = sp.getString("alarm_number", "13800138000");
             sp.edit().putBoolean("alarm_pending", false).apply();
 
             // v5.5.207：延时来电也只剩一条路——交给系统；系统不收就用系统通话样式通知。
             // 不再拉 Activity、不再铺悬浮层：IK 一屏都不画。
-            SimCallTalk.record("来电");
+            SimCallTalk.record(I18n.t("来电"));
             boolean accepted = false;
             String why = "";
             try {
@@ -73,14 +73,14 @@ public class SimCallAlarmReceiver extends BroadcastReceiver {
                 why = t.getClass().getSimpleName();
             }
             if (accepted) {
-                sp.edit().putString("pop_result", "延时来电 · 已交给系统来电界面响铃（IK 不画界面）")
+                sp.edit().putString("pop_result", I18n.t("延时来电 · 已交给系统来电界面响铃（IK 不画界面）"))
                         .putLong("pop_at", System.currentTimeMillis()).apply();
                 return;
             }
             String ne2 = SimCallNotifier.show(ctx, name, number);
             sp.edit().putString("pop_result", ne2.isEmpty()
-                            ? "延时来电 · 系统不收（" + (why == null ? "" : why) + "），已发系统通话样式通知"
-                            : "延时来电 · 系统不收（" + (why == null ? "" : why) + "），通知也发不出：" + ne2)
+                            ? I18n.t("延时来电 · 系统不收（") + (why == null ? "" : why) + I18n.t("），已发系统通话样式通知")
+                            : I18n.t("延时来电 · 系统不收（") + (why == null ? "" : why) + I18n.t("），通知也发不出：") + ne2)
                     .putLong("pop_at", System.currentTimeMillis()).apply();
         } catch (Throwable ignored) {}
     }

@@ -20,7 +20,7 @@ public class SimCallTile extends TileService {
             Tile t = getQsTile();
             if (t != null) {
                 t.setState(Tile.STATE_INACTIVE);
-                t.setLabel("模拟来电");
+                t.setLabel(I18n.t("模拟来电"));
                 try { t.setIcon(Icon.createWithResource(this, R.drawable.ic_simcall)); } catch (Throwable ignored) {}
                 t.updateTile();
             }
@@ -31,7 +31,7 @@ public class SimCallTile extends TileService {
         super.onClick();
         try {
             SharedPreferences sp = getSharedPreferences("ik_simcall", MODE_PRIVATE);
-            String name = sp.getString("last_name", "张三");
+            String name = sp.getString("last_name", I18n.t("张三"));
             String number = sp.getString("last_number", "13800138000");
             Intent i = new Intent(this, SimCallActivity.class)
                     .putExtra("incoming", true)

@@ -57,28 +57,28 @@ public final class SimCallDiag {
     /** 角标文字：没记录时给个中性的兜底，不假装成功 */
     public static String label() {
         String c = channel;
-        if (c == null || c.isEmpty()) return "通道未记录";
+        if (c == null || c.isEmpty()) return I18n.t("通道未记录");
         return c;
     }
 
     /** 角标是否代表「这通真的进了系统」 */
     public static boolean inSystem() {
-        return "系统来电界面".equals(channel) || "系统通知".equals(channel);
+        return I18n.t("系统来电界面").equals(channel) || I18n.t("系统通知").equals(channel);
     }
 
     /** 自检里贴的那段 */
     public static synchronized String dump() {
         StringBuilder sb = new StringBuilder();
-        sb.append("【10 本次通道】").append(channel.isEmpty() ? "还没走过一通" : channel)
+        sb.append(I18n.t("【10 本次通道】")).append(channel.isEmpty() ? I18n.t("还没走过一通") : channel)
                 .append(code.isEmpty() ? "" : " · " + code)
                 .append(detail.isEmpty() ? "" : " · " + detail);
         if (channelAt > 0) {
-            sb.append("（").append((System.currentTimeMillis() - channelAt) / 1000).append(" 秒前）");
+            sb.append("（").append((System.currentTimeMillis() - channelAt) / 1000).append(I18n.t(" 秒前）"));
         }
         sb.append('\n');
-        sb.append("【11 通道历史】\n");
+        sb.append(I18n.t("【11 通道历史】\n"));
         if (HIST.isEmpty()) {
-            sb.append("　无记录，先拨一通再看\n");
+            sb.append(I18n.t("　无记录，先拨一通再看\n"));
         } else {
             int n = 0;
             for (String s : HIST) {

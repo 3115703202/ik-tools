@@ -43,11 +43,11 @@ public class SimCallForegroundService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         String name = intent == null ? "" : intent.getStringExtra("name");
         String number = intent == null ? "" : intent.getStringExtra("number");
-        if (name == null || name.isEmpty()) name = "未知号码";
+        if (name == null || name.isEmpty()) name = I18n.t("未知号码");
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm != null && Build.VERSION.SDK_INT >= 26) {
             try {
-                NotificationChannel ch = new NotificationChannel(CH, "模拟通话进行中",
+                NotificationChannel ch = new NotificationChannel(CH, I18n.t("模拟通话进行中"),
                         NotificationManager.IMPORTANCE_LOW);
                 ch.setShowBadge(false);
                 nm.createNotificationChannel(ch);
@@ -57,7 +57,7 @@ public class SimCallForegroundService extends Service {
         if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(this, CH);
         else b = new Notification.Builder(this);
         b.setSmallIcon(R.drawable.ic_simcall)
-                .setContentTitle("模拟通话中 · " + name)
+                .setContentTitle(I18n.t("模拟通话中 · ") + name)
                 .setContentText(number)
                 .setOngoing(true)
                 .setCategory(Notification.CATEGORY_CALL)

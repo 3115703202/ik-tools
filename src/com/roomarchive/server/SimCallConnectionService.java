@@ -26,6 +26,7 @@ import java.util.List;
  */
 public class SimCallConnectionService extends ConnectionService {
 
+
     public static final String ACCOUNT_ID = "ik_sim_call";
     /** 自管兜底账号：不出现在系统列表，用来保证来电一定能响 */
     public static final String ACCOUNT_ID_SM = "ik_sim_call_sm";
@@ -103,7 +104,7 @@ public class SimCallConnectionService extends ConnectionService {
     public static volatile String lastError = "";
 
     private static String describe(Throwable t) {
-        if (t == null) return "未知原因";
+        if (t == null) return I18n.t("未知原因");
         String m = t.getMessage();
         return t.getClass().getSimpleName() + (m == null || m.isEmpty() ? "" : "：" + m);
     }
@@ -141,7 +142,7 @@ public class SimCallConnectionService extends ConnectionService {
                         ? java.util.Arrays.asList(PhoneAccount.SCHEME_TEL, URI_SCHEME)
                         : Collections.singletonList(URI_SCHEME));
         if (withDesc) {
-            try { b.setShortDescription("IK 工具箱 · 系统级模拟来电"); } catch (Throwable ignored) {}
+            try { b.setShortDescription(I18n.t("IK 工具箱 · 系统级模拟来电")); } catch (Throwable ignored) {}
         }
         if (withIcon) {
             try { b.setIcon(Icon.createWithResource(c, R.drawable.ic_launcher)); } catch (Throwable ignored) {}
@@ -187,13 +188,13 @@ public class SimCallConnectionService extends ConnectionService {
 
     public static boolean ensureRegistered(Context c) {
         if (Build.VERSION.SDK_INT < 26) {
-            lastError = "系统版本低于 8.0，不支持注册通话账号";
+            lastError = I18n.t("系统版本低于 8.0，不支持注册通话账号");
             return false;
         }
         try {
             TelecomManager tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
             if (tm == null) {
-                lastError = "系统没有 Telecom 服务";
+                lastError = I18n.t("系统没有 Telecom 服务");
                 return false;
             }
 
@@ -253,11 +254,11 @@ public class SimCallConnectionService extends ConnectionService {
                 lastError = "";
                 return true;
             }
-            lastError = "系统拒绝了通话账号（" + (err != null ? err : "无返回") + "）";
+            lastError = I18n.t("系统拒绝了通话账号（") + (err != null ? err : I18n.t("无返回")) + "）";
             return false;
         } catch (Throwable t) {
             listAccountOk = false;
-            lastError = "系统拒绝 · " + describe(t);
+            lastError = I18n.t("系统拒绝 · ") + describe(t);
             return false;
         }
     }
@@ -274,7 +275,7 @@ public class SimCallConnectionService extends ConnectionService {
     }
 
     public static void setPending(String name, String number) {
-        pendingName = name == null || name.isEmpty() ? "未知号码" : name;
+        pendingName = name == null || name.isEmpty() ? I18n.t("未知号码") : name;
         pendingNumber = number == null ? "" : number;
         connectionCreated = false;
     }
@@ -309,7 +310,7 @@ public class SimCallConnectionService extends ConnectionService {
     /** 走 CP 账号把来电交给系统 Telecom，由各 ROM 自己的来电界面响铃 */
     public static boolean startIncomingSystem(Context c, String name, String number) {
         if (Build.VERSION.SDK_INT < 26) {
-            lastError = "系统版本低于 8.0，不支持系统通话通道";
+            lastError = I18n.t("系统版本低于 8.0，不支持系统通话通道");
             return false;
         }
         TelecomManager tm;
@@ -320,22 +321,22 @@ public class SimCallConnectionService extends ConnectionService {
             return false;
         }
         if (tm == null) {
-            lastError = "系统没有 Telecom 服务";
+            lastError = I18n.t("系统没有 Telecom 服务");
             return false;
         }
         if (!providerOk) {
-            lastError = "通话提供方账号没注册上" + (providerError.isEmpty() ? "" : "（" + providerError + "）");
+            lastError = I18n.t("通话提供方账号没注册上") + (providerError.isEmpty() ? "" : "（" + providerError + "）");
             return false;
         }
         PhoneAccount cp = safeGet(tm, handleProvider(c));
         if (cp == null) {
             providerOk = false;
-            lastError = "系统里查不到 IK 的通话账号（可能被 ROM 拦截）";
+            lastError = I18n.t("系统里查不到 IK 的通话账号（可能被 ROM 拦截）");
             return false;
         }
         if (!cp.isEnabled()) {
             providerDisabled = true;
-            lastError = "IK 的通话账户被关掉了 · 去 设置→通话账户 把「" + ACCOUNT_LABEL + "」打开";
+            lastError = I18n.t("IK 的通话账户被关掉了 · 去 设置→通话账户 把「") + ACCOUNT_LABEL + I18n.t("」打开");
             return false;
         }
         setPending(name, number);
@@ -345,7 +346,7 @@ public class SimCallConnectionService extends ConnectionService {
             lastError = "";
             return true;
         } catch (Throwable t) {
-            lastError = "系统没接这通电话 · " + describe(t);
+            lastError = I18n.t("系统没接这通电话 · ") + describe(t);
             return false;
         }
     }
@@ -357,7 +358,7 @@ public class SimCallConnectionService extends ConnectionService {
      */
     public static boolean startIncomingSelfManaged(Context c, String name, String number) {
         if (Build.VERSION.SDK_INT < 26) {
-            lastError = "系统版本低于 8.0，不支持系统通话通道";
+            lastError = I18n.t("系统版本低于 8.0，不支持系统通话通道");
             return false;
         }
         TelecomManager tm;
@@ -368,7 +369,7 @@ public class SimCallConnectionService extends ConnectionService {
             return false;
         }
         if (tm == null) {
-            lastError = "系统没有 Telecom 服务";
+            lastError = I18n.t("系统没有 Telecom 服务");
             return false;
         }
         setPending(name, number);
@@ -378,7 +379,7 @@ public class SimCallConnectionService extends ConnectionService {
             lastError = "";
             return true;
         } catch (Throwable t) {
-            lastError = "系统没接这通电话 · " + describe(t);
+            lastError = I18n.t("系统没接这通电话 · ") + describe(t);
             return false;
         }
     }
@@ -391,7 +392,7 @@ public class SimCallConnectionService extends ConnectionService {
      */
     public static boolean startIncoming(Context c, String name, String number) {
         if (Build.VERSION.SDK_INT < 26) {
-            lastError = "系统版本低于 8.0";
+            lastError = I18n.t("系统版本低于 8.0");
             return false;
         }
         ensureRegistered(c);
@@ -404,7 +405,7 @@ public class SimCallConnectionService extends ConnectionService {
             }
             cpWhy = lastError;
         } else {
-            cpWhy = "通话提供方账号没注册上" + (providerError.isEmpty() ? "" : "（" + providerError + "）");
+            cpWhy = I18n.t("通话提供方账号没注册上") + (providerError.isEmpty() ? "" : "（" + providerError + "）");
         }
         if (listAccountOk && startIncomingSelfManaged(c, name, number)) {
             lastError = cpWhy;
@@ -577,7 +578,7 @@ public class SimCallConnectionService extends ConnectionService {
             main.post(() -> {
                 try {
                     if (appCtx != null) SimCallTalk.start(appCtx, pendingName, pendingNumber);
-                    SimCallDiag.note("系统接听 → 台词后台播报（无界面）");
+                    SimCallDiag.note(I18n.t("系统接听 → 台词后台播报（无界面）"));
                 } catch (Throwable ignored) {}
             });
         }

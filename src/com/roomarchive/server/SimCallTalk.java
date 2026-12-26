@@ -43,11 +43,11 @@ public final class SimCallTalk {
         who = name == null || name.trim().isEmpty() ? (number == null ? "" : number) : name.trim();
         lines = loadLines(app);
         idx = 0;
-        record("接通");
+        record(I18n.t("接通"));
         if (tts == null) {
             tts = new TextToSpeech(app, status -> {
                 ready = status == TextToSpeech.SUCCESS;
-                if (!ready) SimCallDiag.note("对白 [E-T1] TTS 初始化失败 " + status);
+                if (!ready) SimCallDiag.note(I18n.t("对白 [E-T1] TTS 初始化失败 ") + status);
                 else {
                     try { tts.setLanguage(Locale.CHINA); } catch (Throwable ignored) {}
                     synchronized (SimCallTalk.class) { if (running) next(); }
@@ -62,7 +62,7 @@ public final class SimCallTalk {
     /** 挂断/被拒时调用 */
     public static synchronized void stop(Context c) {
         stopInternal(true);
-        if (c != null) record("挂断");
+        if (c != null) record(I18n.t("挂断"));
     }
 
     private static void stopInternal(boolean speakStop) {
@@ -79,14 +79,14 @@ public final class SimCallTalk {
         final String line = lines[idx];
         if (ready && tts != null) {
             try { tts.speak(line, TextToSpeech.QUEUE_FLUSH, null, "simcall"); } catch (Throwable ignored) {}
-            SimCallDiag.note("对白第 " + (idx + 1) + " 句：" + line);
+            SimCallDiag.note(I18n.t("对白第 ") + (idx + 1) + I18n.t(" 句：") + line);
         }
         int gap = 2200 + line.length() * 220;
         idx++;
         h.postDelayed(() -> {
             if (!running) return;
             if (idx < lines.length) next();
-            else SimCallDiag.note("对白念完，等对方挂断");
+            else SimCallDiag.note(I18n.t("对白念完，等对方挂断"));
         }, gap);
     }
 
@@ -109,8 +109,8 @@ public final class SimCallTalk {
             for (int i = 1; i < sc.length && list.size() < 3; i++) list.add(sc[i]);
             if (!list.isEmpty()) return list.toArray(new String[0]);
         }
-        String script = sp.getString("script", "喂，你好。");
-        return new String[]{script == null || script.trim().isEmpty() ? "喂，你好。" : script};
+        String script = sp.getString("script", I18n.t("喂，你好。"));
+        return new String[]{script == null || script.trim().isEmpty() ? I18n.t("喂，你好。") : script};
     }
 
     /** 记录写进同一份 pref（与设置页那 9 条记录同一处） */

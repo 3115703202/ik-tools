@@ -112,8 +112,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private LinearLayout keypad;
     private ImageView avatarImg;
     private SignalView signal;
-    private String pendingName = "张三", pendingNumber = "13800138000";
-    private String script = "喂，你好，我这边信号有点不太好，你再说一遍。";
+    private String pendingName = I18n.t("张三"), pendingNumber = "13800138000";
+    private String script = I18n.t("喂，你好，我这边信号有点不太好，你再说一遍。");
     /** 对白场景：0 自定义，其余为内置剧本（每段 3 句，第二通接下半段） */
     private int sceneIdx;
     private boolean autoTalk = true;
@@ -186,9 +186,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         @Override public void run() {
             if (!connected) return;
             long s = (System.currentTimeMillis() - connectAt) / 1000;
-            callState.setText(String.format(Locale.US, "通话中 %02d:%02d", s / 60, s % 60));
+            callState.setText(String.format(Locale.US, I18n.t("通话中 %02d:%02d"), s / 60, s % 60));
             if (autoHangup && s >= 300) {
-                toast("已达 5 分钟，自动挂断");
+                toast(I18n.t("已达 5 分钟，自动挂断"));
                 hangUp(true);
                 return;
             }
@@ -239,7 +239,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         if (getIntent() != null) {
             if (getIntent().getBooleanExtra("quick", false)) {
                 etNumber.setText(sp.getString("last_number", "13800138000"));
-                etName.setText(sp.getString("last_name", "张三"));
+                etName.setText(sp.getString("last_name", I18n.t("张三")));
             }
             if (getIntent().getBooleanExtra("incoming", false)) {
                 // v5.5.207：旧版全屏通知/悬浮层留下的 incoming 意图不再展开 IK 界面。
@@ -249,7 +249,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 if (getIntent().getBooleanExtra("answered", false)) {
                     ui.post(() -> SimCallTalk.start(this, n, no));
                 }
-                SimCallDiag.note("收到旧版 incoming 意图，已忽略（IK 不再自绘来电页）");
+                SimCallDiag.note(I18n.t("收到旧版 incoming 意图，已忽略（IK 不再自绘来电页）"));
             }
         }
     }
@@ -265,7 +265,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         scroll.addView(setupLayer);
 
         TextView title = new TextView(this);
-        title.setText("模拟通话");
+        title.setText(I18n.t("模拟通话"));
         title.setTextSize(24);
         title.setTextColor(Tools.textColor(this));
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -273,7 +273,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("本机全屏来电 · 铃声 / 接听通话 / 通话计时 · 支持系统拨号（仅默认拨号应用）");
+        sub.setText(I18n.t("本机全屏来电 · 铃声 / 接听通话 / 通话计时 · 支持系统拨号（仅默认拨号应用）"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setPadding(0, dp(4), 0, dp(10));
@@ -305,10 +305,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         LinearLayout accRow = new LinearLayout(this);
         accRow.setOrientation(LinearLayout.HORIZONTAL);
         accRow.setGravity(Gravity.CENTER_VERTICAL);
-        sysBtn = chip("通话账号 · 自检 · 清理");
+        sysBtn = chip(I18n.t("通话账号 · 自检 · 清理"));
         sysBtn.setOnClickListener(v -> showAccountMenu());
         accRow.addView(sysBtn, new LinearLayout.LayoutParams(-2, -2));
-        TextView diagBtn = chip("自检");
+        TextView diagBtn = chip(I18n.t("自检"));
         diagBtn.setOnClickListener(v -> runSelfCheck());
         LinearLayout.LayoutParams diagLp = new LinearLayout.LayoutParams(-2, -2);
         diagLp.leftMargin = dp(8);
@@ -326,7 +326,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
         FrameLayout avWrap = new FrameLayout(this);
         avatar = new TextView(this);
-        avatar.setText("张");
+        avatar.setText(I18n.t("张"));
         avatar.setTextColor(Color.WHITE);
         avatar.setTextSize(26);
         avatar.setTypeface(Typeface.DEFAULT_BOLD);
@@ -350,16 +350,16 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         LinearLayout idCol = new LinearLayout(this);
         idCol.setOrientation(LinearLayout.VERTICAL);
         idCol.setPadding(dp(12), 0, 0, 0);
-        TextView pickContact = chip("从通讯录选人");
+        TextView pickContact = chip(I18n.t("从通讯录选人"));
         pickContact.setOnClickListener(v -> pickContact());
         idCol.addView(pickContact);
-        TextView pickAvatar = chip("选头像图片");
+        TextView pickAvatar = chip(I18n.t("选头像图片"));
         pickAvatar.setOnClickListener(v -> pickAvatar());
         idCol.addView(pickAvatar);
         idRow.addView(idCol);
         setupLayer.addView(idRow);
 
-        setupLayer.addView(label("来电号码"));
+        setupLayer.addView(label(I18n.t("来电号码")));
         etNumber = input("13800138000", InputType.TYPE_CLASS_PHONE);
         setupLayer.addView(etNumber);
 
@@ -374,18 +374,18 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(recentScroll);
         refreshRecent();
 
-        setupLayer.addView(label("来电名称"));
-        etName = input("张三", InputType.TYPE_CLASS_TEXT);
+        setupLayer.addView(label(I18n.t("来电名称")));
+        etName = input(I18n.t("张三"), InputType.TYPE_CLASS_TEXT);
         setupLayer.addView(etName);
 
-        setupLayer.addView(label("运营商 / 归属地标签（可留空）"));
-        etCarrier = input("中国移动 · 广东茂名", InputType.TYPE_CLASS_TEXT);
+        setupLayer.addView(label(I18n.t("运营商 / 归属地标签（可留空）")));
+        etCarrier = input(I18n.t("中国移动 · 广东茂名"), InputType.TYPE_CLASS_TEXT);
         setupLayer.addView(etCarrier);
 
-        setupLayer.addView(label("来电皮肤"));
+        setupLayer.addView(label(I18n.t("来电皮肤")));
         LinearLayout skins = new LinearLayout(this);
         skins.setOrientation(LinearLayout.HORIZONTAL);
-        String[] skinNames = {"iOS 全屏", "安卓悬浮卡", "MIUI 风"};
+        String[] skinNames = {I18n.t("iOS 全屏"), I18n.t("安卓悬浮卡"), I18n.t("MIUI 风")};
         for (int i = 0; i < skinNames.length; i++) {
             final int idx = i;
             TextView c = chip(skinNames[i]);
@@ -406,7 +406,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         }
         setupLayer.addView(skins);
 
-        setupLayer.addView(label("来电时间"));
+        setupLayer.addView(label(I18n.t("来电时间")));
         // 五个选项五等分在 360dp 屏上每个只剩 64dp，扣掉内边距只剩 44dp 放字，
         // 「自定义」「15秒」在系统字体放大后必被截断——改成横滑、各按内容宽
         android.widget.HorizontalScrollView delayScroll = new android.widget.HorizontalScrollView(this);
@@ -414,7 +414,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         delayScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout delays = new LinearLayout(this);
         delays.setOrientation(LinearLayout.HORIZONTAL);
-        String[] ds = {"立即", "5秒", "15秒", "30秒", "自定义"};
+        String[] ds = {I18n.t("立即"), I18n.t("5秒"), I18n.t("15秒"), I18n.t("30秒"), I18n.t("自定义")};
         int[] dv = {0, 5, 15, 30, -1};
         final LinearLayout delayRow = delays;
         for (int i = 0; i < ds.length; i++) {
@@ -440,7 +440,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         delayScroll.addView(delays);
         setupLayer.addView(delayScroll);
 
-        setupLayer.addView(label("对话场景（接听后自动往下说）"));
+        setupLayer.addView(label(I18n.t("对话场景（接听后自动往下说）")));
         android.widget.HorizontalScrollView sceneScroll = new android.widget.HorizontalScrollView(this);
         sceneScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout sceneRow = new LinearLayout(this);
@@ -448,9 +448,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         final java.util.List<TextView> sceneChips = new java.util.ArrayList<>();
         final int MY_SCENE = SCENES.length + 1;
         String[] names = new String[SCENES.length + 2];
-        names[0] = "自定义";
-        for (int i = 0; i < SCENES.length; i++) names[i + 1] = SCENES[i][0];
-        names[MY_SCENE] = "我的剧本";
+        names[0] = I18n.t("自定义");
+        for (int i = 0; i < SCENES.length; i++) names[i + 1] = I18n.t(SCENES[i][0]);
+        names[MY_SCENE] = I18n.t("我的剧本");
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
             TextView c = chip(names[i]);
@@ -463,7 +463,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                             k == idx ? Tools.accentColor(this) : 0x33FFFFFF, 12));
                 }
                 updateScenePreview();
-                toast(idx == 0 ? "自定义：用下面那行台词" : "场景已切换：" + names[idx]);
+                toast(idx == 0 ? I18n.t("自定义：用下面那行台词") : I18n.t("场景已切换：") + names[idx]);
             });
             c.setBackground(Tools.tintPill(this, i == sceneIdx ? Tools.accentColor(this) : 0x33FFFFFF, 12));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
@@ -489,29 +489,29 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         talkScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout talkRow = new LinearLayout(this);
         talkRow.setOrientation(LinearLayout.HORIZONTAL);
-        TextView autoChip = chip(autoTalk ? "自动对白：开" : "自动对白：关");
+        TextView autoChip = chip(autoTalk ? I18n.t("自动对白：开") : I18n.t("自动对白：关"));
         autoChip.setOnClickListener(v -> {
             autoTalk = !autoTalk;
             sp.edit().putBoolean("auto_talk", autoTalk).apply();
-            autoChip.setText(autoTalk ? "自动对白：开" : "自动对白：关");
+            autoChip.setText(autoTalk ? I18n.t("自动对白：开") : I18n.t("自动对白：关"));
         });
-        TextView rateChip = chip("语速：" + rateLabel(talkRate));
+        TextView rateChip = chip(I18n.t("语速：") + rateLabel(talkRate));
         rateChip.setOnClickListener(v -> {
             talkRate = talkRate >= 1.2f ? 0.85f : (talkRate < 0.95f ? 1f : 1.2f);
             sp.edit().putFloat("talk_rate", talkRate).apply();
-            rateChip.setText("语速：" + rateLabel(talkRate));
+            rateChip.setText(I18n.t("语速：") + rateLabel(talkRate));
             applyRate();
         });
-        TextView pitchChip = chip("音色：" + pitchLabel(voicePitch));
+        TextView pitchChip = chip(I18n.t("音色：") + pitchLabel(voicePitch));
         pitchChip.setOnClickListener(v -> {
             if (voicePitch > 1.1f) voicePitch = 1f;
             else if (voicePitch >= 0.95f) voicePitch = 0.82f;
             else if (voicePitch >= 0.75f) voicePitch = 1.22f;
             else voicePitch = 0.6f;
             sp.edit().putFloat("voice_pitch", voicePitch).apply();
-            pitchChip.setText("音色：" + pitchLabel(voicePitch));
+            pitchChip.setText(I18n.t("音色：") + pitchLabel(voicePitch));
             applyRate();
-            toast("音色：" + pitchLabel(voicePitch));
+            toast(I18n.t("音色：") + pitchLabel(voicePitch));
         });
         talkRow.addView(autoChip);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, -2);
@@ -521,23 +521,23 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         plp.leftMargin = dp(6);
         talkRow.addView(pitchChip, plp);
 
-        TextView myChip = chip(myVoice ? "我也说话：开" : "我也说话：关");
+        TextView myChip = chip(myVoice ? I18n.t("我也说话：开") : I18n.t("我也说话：关"));
         myChip.setOnClickListener(v -> {
             myVoice = !myVoice;
             sp.edit().putBoolean("my_voice", myVoice).apply();
-            myChip.setText(myVoice ? "我也说话：开" : "我也说话：关");
-            toast(myVoice ? "对白之间会插「嗯，你说」" : "只播对方的话");
+            myChip.setText(myVoice ? I18n.t("我也说话：开") : I18n.t("我也说话：关"));
+            toast(myVoice ? I18n.t("对白之间会插「嗯，你说」") : I18n.t("只播对方的话"));
         });
         LinearLayout.LayoutParams mvp = new LinearLayout.LayoutParams(-2, -2);
         mvp.leftMargin = dp(6);
         talkRow.addView(myChip, mvp);
 
-        TextView paceChip = chip(manualPace ? "节奏：手动（练）" : "节奏：自动");
+        TextView paceChip = chip(manualPace ? I18n.t("节奏：手动（练）") : I18n.t("节奏：自动"));
         paceChip.setOnClickListener(v -> {
             manualPace = !manualPace;
             sp.edit().putBoolean("manual_pace", manualPace).apply();
-            paceChip.setText(manualPace ? "节奏：手动（练）" : "节奏：自动");
-            toast(manualPace ? "对方说一句就停，等你接话后点「下一句」" : "对白自动连续播放");
+            paceChip.setText(manualPace ? I18n.t("节奏：手动（练）") : I18n.t("节奏：自动"));
+            toast(manualPace ? I18n.t("对方说一句就停，等你接话后点「下一句」") : I18n.t("对白自动连续播放"));
         });
         LinearLayout.LayoutParams pcp = new LinearLayout.LayoutParams(-2, -2);
         pcp.leftMargin = dp(6);
@@ -545,8 +545,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         talkScroll.addView(talkRow);
         setupLayer.addView(talkScroll);
 
-        setupLayer.addView(label("接听后朗读的台词（自定义时用这行）"));
-        etCarrier.setHint("运营商标签");
+        setupLayer.addView(label(I18n.t("接听后朗读的台词（自定义时用这行）")));
+        etCarrier.setHint(I18n.t("运营商标签"));
         EditText etScript = input(script, InputType.TYPE_CLASS_TEXT);
         etScript.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
@@ -559,16 +559,16 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         etScript.setOnFocusChangeListener((v, has) -> {
             if (!has) {
                 script = etScript.getText().toString().trim();
-                if (script.isEmpty()) script = "喂，你好。";
+                if (script.isEmpty()) script = I18n.t("喂，你好。");
                 sp.edit().putString("script", script).apply();
             }
         });
         setupLayer.addView(etScript);
 
-        setupLayer.addView(label("铃声"));
+        setupLayer.addView(label(I18n.t("铃声")));
         LinearLayout rings = new LinearLayout(this);
         rings.setOrientation(LinearLayout.HORIZONTAL);
-        String[] ringNames = {"系统铃声", "仅震动", "自定义音频"};
+        String[] ringNames = {I18n.t("系统铃声"), I18n.t("仅震动"), I18n.t("自定义音频")};
         for (int i = 0; i < ringNames.length; i++) {
             final int idx = i;
             TextView c = chip(ringNames[i]);
@@ -588,10 +588,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         }
         setupLayer.addView(rings);
 
-        setupLayer.addView(label("震动节奏"));
+        setupLayer.addView(label(I18n.t("震动节奏")));
         LinearLayout vibs = new LinearLayout(this);
         vibs.setOrientation(LinearLayout.HORIZONTAL);
-        String[] vibNames = {"长震", "短震", "不震动"};
+        String[] vibNames = {I18n.t("长震"), I18n.t("短震"), I18n.t("不震动")};
         for (int i = 0; i < vibNames.length; i++) {
             final int idx = i;
             TextView c = chip(vibNames[i]);
@@ -611,7 +611,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         }
         setupLayer.addView(vibs);
 
-        setupLayer.addView(label("其他"));
+        setupLayer.addView(label(I18n.t("其他")));
 
         // 全屏悬浮层通道：真正决定"点了模拟来电会不会看到画面"的就是这一项
         heatLine = new TextView(this);
@@ -643,10 +643,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             if (systemToggle != null) systemToggle.setText(systemLabel(systemMode));
             if (systemMode) {
                 boolean ok = SimCallConnectionService.ensureRegistered(this);
-                toast(ok ? "已开：电话真的进系统通话通道，界面仍由 IK 全屏显示（跟同类 App 一样）"
-                        : "账号没登记上（原因看自检），先按本机全屏来电走");
+                toast(ok ? I18n.t("已开：电话真的进系统通话通道，界面仍由 IK 全屏显示（跟同类 App 一样）")
+                        : I18n.t("账号没登记上（原因看自检），先按本机全屏来电走"));
             } else {
-                toast("已关：只在本机模拟，不进系统通话记录");
+                toast(I18n.t("已关：只在本机模拟，不进系统通话记录"));
             }
             refreshAccountState();
         });
@@ -665,19 +665,19 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(uiToggle);
         refreshUiToggle();
 
-        setupLayer.addView(sw("二次来电（挂断 8 秒后再响）", secondCall, v -> {
+        setupLayer.addView(sw(I18n.t("二次来电（挂断 8 秒后再响）"), secondCall, v -> {
             secondCall = !secondCall;
             sp.edit().putBoolean("second_call", secondCall).apply();
         }));
-        setupLayer.addView(sw("5 分钟自动挂断", autoHangup, v -> {
+        setupLayer.addView(sw(I18n.t("5 分钟自动挂断"), autoHangup, v -> {
             autoHangup = !autoHangup;
             sp.edit().putBoolean("auto_hangup", autoHangup).apply();
         }));
-        setupLayer.addView(sw("铃声渐强", fadeRing, v -> {
+        setupLayer.addView(sw(I18n.t("铃声渐强"), fadeRing, v -> {
             fadeRing = !fadeRing;
             sp.edit().putBoolean("fade_ring", fadeRing).apply();
         }));
-        setupLayer.addView(sw("一键演练（接听→说三句→挂断）", demoMode, v -> {
+        setupLayer.addView(sw(I18n.t("一键演练（接听→说三句→挂断）"), demoMode, v -> {
             demoMode = !demoMode;
         }));
 
@@ -691,11 +691,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         LinearLayout noiseRow = new LinearLayout(this);
         noiseRow.setOrientation(LinearLayout.HORIZONTAL);
         noiseRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView noiseLabel = label("背景噪声");
+        TextView noiseLabel = label(I18n.t("背景噪声"));
         noiseLabel.setPadding(0, dp(10), dp(8), 0);
         noiseRow.addView(noiseLabel);
         final TextView[] noiseChips = new TextView[3];
-        String[] nl = {"关", "轻", "重"};
+        String[] nl = {I18n.t("关"), I18n.t("轻"), I18n.t("重")};
         for (int i = 0; i < 3; i++) {
             final int idx = i;
             TextView c = chip(nl[i]);
@@ -708,7 +708,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                             k == idx ? Tools.accentColor(this) : 0x33FFFFFF, 12));
                 }
                 if (connected) startNoise();
-                toast(idx == 0 ? "已关闭背景噪声" : ("背景噪声：" + nl[idx]));
+                toast(idx == 0 ? I18n.t("已关闭背景噪声") : (I18n.t("背景噪声：") + nl[idx]));
             });
             LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
             nlp.rightMargin = dp(6);
@@ -722,15 +722,15 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         histTitleRow.setOrientation(LinearLayout.HORIZONTAL);
         histTitleRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView histTitle = new TextView(this);
-        histTitle.setText("最近模拟记录（点击回放）");
+        histTitle.setText(I18n.t("最近模拟记录（点击回放）"));
         histTitle.setTextSize(13);
         histTitle.setTextColor(Tools.subTextColor(this));
         histTitle.setPadding(0, dp(18), 0, dp(4));
         histTitleRow.addView(histTitle, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView export = chip("导出");
+        TextView export = chip(I18n.t("导出"));
         export.setOnClickListener(v -> exportRecords());
         histTitleRow.addView(export);
-        TextView clear = chip("清空");
+        TextView clear = chip(I18n.t("清空"));
         clear.setOnClickListener(v -> { sp.edit().remove("records").apply(); refreshRecords(); });
         histTitleRow.addView(clear);
         setupLayer.addView(histTitleRow);
@@ -740,16 +740,16 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         refreshRecords();
 
         TextView note = new TextView(this);
-        note.setText("说明：\n· 会在系统「通话账号」里注册一个「IK 模拟通话」账号，不是网页假界面\n"
-                + "· 优先让系统 Telecom 发起来电，系统不接管时自动切回本机全屏来电\n"
-                + "· 模拟通话不产生真实话费、不发送短信、不读取你的真实通话记录");
+        note.setText(I18n.t("说明：\n· 会在系统「通话账号」里注册一个「IK 模拟通话」账号，不是网页假界面\n")
+                + I18n.t("· 优先让系统 Telecom 发起来电，系统不接管时自动切回本机全屏来电\n")
+                + I18n.t("· 模拟通话不产生真实话费、不发送短信、不读取你的真实通话记录"));
         note.setTextColor(Tools.subTextColor(this));
         note.setTextSize(11);
         note.setPadding(0, dp(16), 0, dp(10));
         setupLayer.addView(note);
 
         TextView start = new TextView(this);
-        start.setText("开始模拟来电");
+        start.setText(I18n.t("开始模拟来电"));
         start.setTextColor(Color.WHITE);
         start.setTextSize(16);
         start.setTypeface(Typeface.DEFAULT_BOLD);
@@ -760,7 +760,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.addView(start);
 
         TextView back = new TextView(this);
-        back.setText("返回工具箱");
+        back.setText(I18n.t("返回工具箱"));
         back.setTextColor(Tools.subTextColor(this));
         back.setTextSize(13);
         back.setGravity(Gravity.CENTER);
@@ -787,7 +787,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         }
         if (seen.isEmpty()) return;
         TextView tip = new TextView(this);
-        tip.setText("最近");
+        tip.setText(I18n.t("最近"));
         tip.setTextSize(11);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setPadding(0, 0, dp(8), 0);
@@ -797,7 +797,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             chipV.setOnClickListener(v -> {
                 etName.setText(e.getValue());
                 etNumber.setText(e.getKey());
-                toast("已填入 " + e.getValue());
+                toast(I18n.t("已填入 ") + e.getValue());
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             lp.rightMargin = dp(6);
@@ -807,15 +807,15 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     private void exportRecords() {
         String all = sp.getString("records", "");
-        if (all.trim().isEmpty()) { Toast.makeText(this, "还没有记录可导出", Toast.LENGTH_SHORT).show(); return; }
+        if (all.trim().isEmpty()) { Toast.makeText(this, I18n.t("还没有记录可导出"), Toast.LENGTH_SHORT).show(); return; }
         new Thread(() -> {
             String msg;
             try {
-                java.io.File dir = new java.io.File(FileStore.outDir(this), "模拟通话");
+                java.io.File dir = new java.io.File(FileStore.outDir(this), I18n.t("模拟通话"));
                 dir.mkdirs();
                 java.io.File f = new java.io.File(dir, "simcall_" + System.currentTimeMillis() + ".csv");
                 // 表头以前写「时间,号码,时长,方向」，实际写的是 时间,姓名,号码,类型——列名对不上
-                StringBuilder sb = new StringBuilder("\uFEFF时间,姓名,号码,类型\n");
+                StringBuilder sb = new StringBuilder(I18n.t("\uFEFF时间,姓名,号码,类型\n"));
                 for (String line : all.split("\n")) {
                     if (line.trim().isEmpty()) continue;
                     String[] p = line.split("\\|");
@@ -828,7 +828,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
                 fo.write(sb.toString().getBytes("UTF-8"));
                 fo.close();
-                msg = "已导出：" + f.getName();
+                msg = I18n.t("已导出：") + f.getName();
                 final java.io.File ff = f;
                 runOnUiThread(() -> {
                     Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
@@ -838,11 +838,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                         sh.setType("text/csv");
                         sh.putExtra(Intent.EXTRA_STREAM, u);
                         sh.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        startActivity(Intent.createChooser(sh, "导出通话记录"));
+                        startActivity(Intent.createChooser(sh, I18n.t("导出通话记录")));
                     } catch (Throwable ignored) {}
                 });
             } catch (Throwable t) {
-                runOnUiThread(() -> Toast.makeText(this, "导出失败：" + t.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(this, I18n.t("导出失败：") + t.getMessage(), Toast.LENGTH_LONG).show());
             }
         }).start();
     }
@@ -859,13 +859,13 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private void refreshStatLine() {
         if (statLine == null) return;
         if (statCount <= 0) {
-            statLine.setText("还没模拟过。接通一次就会开始统计。");
+            statLine.setText(I18n.t("还没模拟过。接通一次就会开始统计。"));
             return;
         }
         long m = statSeconds / 60;
         long sec = statSeconds % 60;
-        statLine.setText("累计模拟 " + statCount + " 次 · 通话共 "
-                + (m > 0 ? (m + " 分 " + sec + " 秒") : (sec + " 秒")));
+        statLine.setText(I18n.t("累计模拟 ") + statCount + I18n.t(" 次 · 通话共 ")
+                + (m > 0 ? (m + I18n.t(" 分 ") + sec + I18n.t(" 秒")) : (sec + I18n.t(" 秒"))));
     }
 
     private void refreshRecords() {
@@ -874,7 +874,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         String all = sp.getString("records", "");
         if (all.trim().isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("还没有记录");
+            empty.setText(I18n.t("还没有记录"));
             empty.setTextSize(12);
             empty.setTextColor(Tools.subTextColor(this));
             recordsBox.addView(empty);
@@ -886,7 +886,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             String[] p = line.split("\\|");
             TextView row = new TextView(this);
             String kind = p.length > 2 ? p[2] : "";
-            String iconMark = "未接".equals(kind) ? "✆ " : ("已接".equals(kind) ? "☎ " : "↘ ");
+            String iconMark = I18n.t("未接").equals(kind) ? "✆ " : (I18n.t("已接").equals(kind) ? "☎ " : "↘ ");
             row.setText(iconMark + (p.length > 3 ? p[3] : "") + "  " + (p.length > 0 ? p[0] : "") + " " + (p.length > 1 ? p[1] : ""));
             row.setTextSize(12);
             row.setTextColor(Tools.textColor(this));
@@ -899,27 +899,27 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             row.setOnClickListener(v -> {
                 final String rrec = p.length > 4 ? p[4] : "";
                 final boolean hasRec = !rrec.isEmpty() && new File(rrec).exists();
-                String head = "对方：" + rn + "\n号码：" + rnum + "\n类型：" + rkind + "\n时间：" + rtime
-                        + (hasRec ? "\n录音：有" : "");
+                String head = I18n.t("对方：") + rn + I18n.t("\n号码：") + rnum + I18n.t("\n类型：") + rkind + I18n.t("\n时间：") + rtime
+                        + (hasRec ? I18n.t("\n录音：有") : "");
                 String[] acts = hasRec
-                        ? new String[]{"重演一次", "只填进去", "回放录音", "删除这条"}
-                        : new String[]{"重演一次", "只填进去", "删除这条"};
+                        ? new String[]{I18n.t("重演一次"), I18n.t("只填进去"), I18n.t("回放录音"), I18n.t("删除这条")}
+                        : new String[]{I18n.t("重演一次"), I18n.t("只填进去"), I18n.t("删除这条")};
                 new AlertDialog.Builder(this)
-                        .setTitle("这条模拟记录")
+                        .setTitle(I18n.t("这条模拟记录"))
                         .setMessage(head)
                         .setItems(acts, (d, w) -> {
                             String a = acts[w];
-                            if ("重演一次".equals(a)) {
+                            if (I18n.t("重演一次").equals(a)) {
                                 etName.setText(rn);
                                 etNumber.setText(rnum);
                                 pendingName = rn;
                                 pendingNumber = rnum;
                                 launchIncoming(rn, rnum);
-                            } else if ("只填进去".equals(a)) {
+                            } else if (I18n.t("只填进去").equals(a)) {
                                 etName.setText(rn);
                                 etNumber.setText(rnum);
-                                toast("已填到输入框");
-                            } else if ("回放录音".equals(a)) {
+                                toast(I18n.t("已填到输入框"));
+                            } else if (I18n.t("回放录音").equals(a)) {
                                 playRec(rrec);
                             } else {
                                 removeRecord(line);
@@ -929,10 +929,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             });
             final String raw = line;
             row.setOnLongClickListener(v -> {
-                new AlertDialog.Builder(this).setTitle("删掉这条记录？")
+                new AlertDialog.Builder(this).setTitle(I18n.t("删掉这条记录？"))
                         .setMessage(raw.replace("|", "  "))
-                        .setPositiveButton("删除", (d, w) -> removeRecord(raw))
-                        .setNegativeButton("取消", null).show();
+                        .setPositiveButton(I18n.t("删除"), (d, w) -> removeRecord(raw))
+                        .setNegativeButton(I18n.t("取消"), null).show();
                 return true;
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -952,7 +952,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         refreshRecords();
         refreshRecent();
         refreshRecent();
-        toast("已删除");
+        toast(I18n.t("已删除"));
     }
 
     private void saveRecord(String type) {
@@ -981,7 +981,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             }
             Intent i = new Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI);
             startActivityForResult(i, REQ_CONTACT);
-        } catch (Throwable t) { toast("打不开通讯录：" + t); }
+        } catch (Throwable t) { toast(I18n.t("打不开通讯录：") + t); }
     }
 
     private void pickAvatar() {
@@ -989,7 +989,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             Intent i = new Intent(Intent.ACTION_GET_CONTENT);
             i.setType("image/*");
             startActivityForResult(i, REQ_AVATAR);
-        } catch (Throwable t) { toast("打不开图片选择器"); }
+        } catch (Throwable t) { toast(I18n.t("打不开图片选择器")); }
     }
 
     private void pickRing() {
@@ -997,13 +997,13 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             Intent i = new Intent(Intent.ACTION_GET_CONTENT);
             i.setType("audio/*");
             startActivityForResult(i, REQ_RING);
-        } catch (Throwable t) { toast("打不开音频选择器"); }
+        } catch (Throwable t) { toast(I18n.t("打不开音频选择器")); }
     }
 
     @Override public void onRequestPermissionsResult(int req, String[] p, int[] g) {
         super.onRequestPermissionsResult(req, p, g);
         if (req == REQ_CONTACT + 100 && g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) pickContact();
-        else if (req == REQ_CONTACT + 100) toast("没有通讯录权限，可手动输入号码");
+        else if (req == REQ_CONTACT + 100) toast(I18n.t("没有通讯录权限，可手动输入号码"));
         else if (req == REQ_PHONE_STATE) {
             if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) {
                 registerNow();
@@ -1011,9 +1011,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 // 拒绝也能注册，只是状态回读可能拿不到，直接尝试并给结果
                 boolean ok = SimCallConnectionService.ensureRegistered(this);
                 if (ok && SimCallConnectionService.listAccountOk) {
-                    toast("通话账号已注册（未授予电话权限，来电会走备用通道）");
+                    toast(I18n.t("通话账号已注册（未授予电话权限，来电会走备用通道）"));
                 } else {
-                    showRegError("注册失败", text2(SimCallConnectionService.lastError));
+                    showRegError(I18n.t("注册失败"), text2(SimCallConnectionService.lastError));
                 }
                 refreshAccountState();
             }
@@ -1039,7 +1039,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                     }
                     avatar.setText(name == null || name.isEmpty() ? "?" : name.substring(0, 1));
                 }
-            } catch (Throwable t) { toast("读取联系人失败：" + t); }
+            } catch (Throwable t) { toast(I18n.t("读取联系人失败：") + t); }
         } else if (req == REQ_AVATAR && uri != null) {
             try {
                 avatarImg.setImageURI(uri);
@@ -1050,21 +1050,21 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             sp.edit().putString("avatar", uri.toString()).apply();
         } else if (req == REQ_RING && uri != null) {
             sp.edit().putString("ring_uri", uri.toString()).putInt("ring", 2).apply();
-            toast("已选用自定义铃声");
+            toast(I18n.t("已选用自定义铃声"));
         }
     }
 
     private void askDelay() {
         EditText et = new EditText(this);
-        et.setHint("秒数，例如 60");
+        et.setHint(I18n.t("秒数，例如 60"));
         et.setInputType(InputType.TYPE_CLASS_NUMBER);
         et.setTextColor(Tools.textColor(this));
-        new AlertDialog.Builder(this).setTitle("自定义延迟")
+        new AlertDialog.Builder(this).setTitle(I18n.t("自定义延迟"))
                 .setView(et)
-                .setPositiveButton("确定", (d, w) -> {
+                .setPositiveButton(I18n.t("确定"), (d, w) -> {
                     try { delaySec = Math.min(600, Math.max(0, Integer.parseInt(et.getText().toString().trim()))); }
                     catch (Throwable ignored) { delaySec = 0; }
-                    toast(delaySec + " 秒后来电");
+                    toast(delaySec + I18n.t(" 秒后来电"));
                 }).show();
     }
 
@@ -1164,7 +1164,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         avWrap.addView(ring, new FrameLayout.LayoutParams(dp(110), dp(110)));
         avRing = ring;
         TextView av2 = new TextView(this);
-        av2.setText("张");
+        av2.setText(I18n.t("张"));
         av2.setTextColor(Color.WHITE);
         av2.setTextSize(40);
         av2.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1178,7 +1178,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         content.addView(avWrap, new LinearLayout.LayoutParams(dp(110), dp(110)));
 
         callName = new TextView(this);
-        callName.setText("张三");
+        callName.setText(I18n.t("张三"));
         callName.setTextColor(Color.WHITE);
         callName.setTextSize(30);
         callName.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1200,7 +1200,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         content.addView(callNumber, new LinearLayout.LayoutParams(-1, -2));
 
         carrierText = new TextView(this);
-        carrierText.setText("中国移动 · 广东 茂名");
+        carrierText.setText(I18n.t("中国移动 · 广东 茂名"));
         carrierText.setTextColor(0xFF7E93AA);
         carrierText.setTextSize(11);
         carrierText.setGravity(Gravity.CENTER);
@@ -1210,7 +1210,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         content.addView(carrierText, new LinearLayout.LayoutParams(-1, -2));
 
         localBadge = new TextView(this);
-        localBadge.setText("本机模式");
+        localBadge.setText(I18n.t("本机模式"));
         localBadge.setTextColor(0xFFFFD166);
         localBadge.setTextSize(10);
         localBadge.setGravity(Gravity.CENTER);
@@ -1225,7 +1225,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         content.addView(signal, slp);
 
         callState = new TextView(this);
-        callState.setText("来电中…");
+        callState.setText(I18n.t("来电中…"));
         callState.setTextColor(0xFF7DD3FC);
         callState.setTextSize(13);
         callState.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1250,14 +1250,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         subLp.topMargin = dp(10);
         content.addView(subtitle, subLp);
 
-        btnSilenceRing = smallBtn("静音铃声");
+        btnSilenceRing = smallBtn(I18n.t("静音铃声"));
         btnSilenceRing.setVisibility(View.GONE);
         btnSilenceRing.setOnClickListener(v -> {
             stopRing();
             vibrate(false);
-            btnSilenceRing.setText("铃声已静音");
+            btnSilenceRing.setText(I18n.t("铃声已静音"));
             btnSilenceRing.setEnabled(false);
-            toast("铃声静音，来电还在（可继续接听或挂断）");
+            toast(I18n.t("铃声静音，来电还在（可继续接听或挂断）"));
         });
         LinearLayout.LayoutParams srp = new LinearLayout.LayoutParams(-2, -2);
         srp.topMargin = dp(8);
@@ -1315,23 +1315,23 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         LinearLayout toolsRow = new LinearLayout(this);
         toolsRow.setOrientation(LinearLayout.HORIZONTAL);
         toolsRow.setGravity(Gravity.CENTER);
-        btnMute = smallBtn("静音");
+        btnMute = smallBtn(I18n.t("静音"));
         btnMute.setOnClickListener(v -> {
             muted = !muted;
-            btnMute.setText(muted ? "已静音" : "静音");
+            btnMute.setText(muted ? I18n.t("已静音") : I18n.t("静音"));
             if (muted) {
                 try { if (tts != null) tts.stop(); } catch (Throwable ignored) {}
                 stopNoise();
-                toast("已静音：只走字幕，不出声");
+                toast(I18n.t("已静音：只走字幕，不出声"));
             } else {
                 if (connected) startNoise();
-                toast("已恢复声音");
+                toast(I18n.t("已恢复声音"));
             }
         });
-        btnSpeaker = smallBtn("免提");
+        btnSpeaker = smallBtn(I18n.t("免提"));
         btnSpeaker.setOnClickListener(v -> {
             speaker = !speaker;
-            btnSpeaker.setText(speaker ? "免提开" : "免提");
+            btnSpeaker.setText(speaker ? I18n.t("免提开") : I18n.t("免提"));
             try {
                 AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
                 if (am != null) {
@@ -1339,40 +1339,40 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                     am.setSpeakerphoneOn(speaker);
                 }
             } catch (Throwable ignored) {}
-            toast(speaker ? "已开免提（声音走外放）" : "已切回听筒");
+            toast(speaker ? I18n.t("已开免提（声音走外放）") : I18n.t("已切回听筒"));
         });
-        recordBtn = smallBtn("录音");
+        recordBtn = smallBtn(I18n.t("录音"));
         recordBtn.setOnClickListener(v -> {
-            if (!connected) { toast("接通后才能录音"); return; }
+            if (!connected) { toast(I18n.t("接通后才能录音")); return; }
             if (recorder != null) stopRec(true);
             else startRec();
         });
-        keypadToggle = smallBtn("键盘");
+        keypadToggle = smallBtn(I18n.t("键盘"));
         keypadToggle.setOnClickListener(v -> {
             boolean show = keypad.getVisibility() != View.VISIBLE;
             keypad.setVisibility(show ? View.VISIBLE : View.GONE);
             if (show && callScroll != null) callScroll.fullScroll(View.FOCUS_DOWN);
         });
-        btnHold = smallBtn("保留");
+        btnHold = smallBtn(I18n.t("保留"));
         btnHold.setOnClickListener(v -> {
-            if (!connected) { toast("接通后才能保留"); return; }
+            if (!connected) { toast(I18n.t("接通后才能保留")); return; }
             onHold = !onHold;
-            btnHold.setText(onHold ? "恢复" : "保留");
+            btnHold.setText(onHold ? I18n.t("恢复") : I18n.t("保留"));
             if (onHold) {
                 try { if (tts != null) tts.stop(); } catch (Throwable ignored) {}
                 stopNoise();
-                if (subtitle != null) subtitle.setText("通话保留中…");
-                toast("已保留，对方听不到你说话");
+                if (subtitle != null) subtitle.setText(I18n.t("通话保留中…"));
+                toast(I18n.t("已保留，对方听不到你说话"));
             } else {
                 startNoise();
                 if (curLines != null) {
                     int nxt = Math.min(lineIdx + 1, curLines.length - 1);
                     playLine(nxt);
                 }
-                toast("已恢复通话");
+                toast(I18n.t("已恢复通话"));
             }
         });
-        TextView btnNext = smallBtn("下一句");
+        TextView btnNext = smallBtn(I18n.t("下一句"));
         btnNext.setOnClickListener(v -> nextLine());
         btnNext.setOnLongClickListener(v -> {
             replayPrev();
@@ -1385,7 +1385,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         toolsRow.addView(btnSpeaker);
         toolsRow.addView(recordBtn);
         toolsRow.addView(keypadToggle);
-        TextView btnRemoteEnd = smallBtn("对方挂断");
+        TextView btnRemoteEnd = smallBtn(I18n.t("对方挂断"));
         btnRemoteEnd.setOnClickListener(v -> remoteHangup());
         toolsRow.addView(btnRemoteEnd);
         android.widget.HorizontalScrollView toolsScroll = new android.widget.HorizontalScrollView(this);
@@ -1399,19 +1399,19 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         callBtns.setGravity(Gravity.CENTER);
         callBtns.setPadding(0, dp(10), 0, 0);
 
-        LinearLayout decline = roundBtn("挂断", 0xFFDC2626, "✕");
+        LinearLayout decline = roundBtn(I18n.t("挂断"), 0xFFDC2626, "✕");
         decline.setOnClickListener(v -> rejectOrHang());
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(86), dp(86));
         dlp.rightMargin = dp(40);
         callBtns.addView(decline, dlp);
 
-        LinearLayout accept = roundBtn("接听", 0xFF16A34A, "✓");
+        LinearLayout accept = roundBtn(I18n.t("接听"), 0xFF16A34A, "✓");
         accept.setOnClickListener(v -> acceptCall());
         callBtns.addView(accept, new LinearLayout.LayoutParams(dp(86), dp(86)));
         bottom.addView(callBtns, new LinearLayout.LayoutParams(-1, -2));
 
         swipeHint = new TextView(this);
-        swipeHint.setText("上滑接听 · 下滑挂断");
+        swipeHint.setText(I18n.t("上滑接听 · 下滑挂断"));
         swipeHint.setTextSize(11);
         swipeHint.setTextColor(0x99FFFFFF);
         swipeHint.setGravity(Gravity.CENTER);
@@ -1518,10 +1518,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         // TelephonyManager.getCallState() 按在 RINGING 上，之后就再也弹不出来。
         // 模拟来电本来就不占用系统的通话通道，所以先清残留，再复查，最多提示，不拦。
         if (SimCallConnectionService.abortStale(this)) {
-            toast("已清掉上一次残留的模拟通话，继续");
+            toast(I18n.t("已清掉上一次残留的模拟通话，继续"));
         }
         if (SimCallConnectionService.isRealCallInProgress(this)) {
-            toast("系统报告有通话正在进行，模拟来电仍照常弹出");
+            toast(I18n.t("系统报告有通话正在进行，模拟来电仍照常弹出"));
         }
 
         String num = etNumber.getText().toString().trim();
@@ -1529,12 +1529,12 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         // 归属地/运营商：没填或还是占位示例时，用内置 phone.dat 自动补上
         try {
             String carrier = etCarrier.getText().toString().trim();
-            if ((carrier.isEmpty() || carrier.equals("中国移动 · 广东茂名")) && num.length() >= 7) {
+            if ((carrier.isEmpty() || carrier.equals(I18n.t("中国移动 · 广东茂名"))) && num.length() >= 7) {
                 PhoneLocator.Result r = PhoneLocator.find(this, num);
                 if (r != null) etCarrier.setText((r.carrier == null ? "" : r.carrier) + " · " + r.province + " " + r.city);
             }
         } catch (Throwable ignored) {}
-        if (num.isEmpty()) num = "未知号码";
+        if (num.isEmpty()) num = I18n.t("未知号码");
         if (name.isEmpty()) name = num;
         pendingName = name;
         pendingNumber = num;
@@ -1544,11 +1544,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         if (delaySec > 0) {
             // 交给系统闹钟：以前用 Handler 计时，红米清后台/息屏后到点就不响了
             scheduleAlarm(fn, fnum, System.currentTimeMillis() + delaySec * 1000L);
-            accountState.setText(delaySec + " 秒后来电 · 已交给系统闹钟，锁屏或切后台也会响（点这里取消）");
+            accountState.setText(delaySec + I18n.t(" 秒后来电 · 已交给系统闹钟，锁屏或切后台也会响（点这里取消）"));
             accountState.setOnClickListener(v -> {
                 ui.removeCallbacksAndMessages(null);
                 cancelAlarm();
-                accountState.setText("已取消");
+                accountState.setText(I18n.t("已取消"));
                 accountState.setOnClickListener(null);
                 refreshAccountState();
             });
@@ -1582,12 +1582,12 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
      */
     private void launchIncoming(String name, String number) {
         final String nm = (name == null || name.trim().isEmpty())
-                ? (number == null || number.trim().isEmpty() ? "未知号码" : number.trim())
+                ? (number == null || number.trim().isEmpty() ? I18n.t("未知号码") : number.trim())
                 : name.trim();
         final String no = number == null ? "" : number.trim();
         pendingName = nm;
         pendingNumber = no;
-        SimCallTalk.record("来电");
+        SimCallTalk.record(I18n.t("来电"));
 
         // v5.5.207：IK 不再画任何来电界面。只有一条路——交给系统。
         boolean sysAccepted = false;
@@ -1603,18 +1603,18 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             sysWhy = t.getClass().getSimpleName();
         }
         final String sysWhyF = sysWhy == null ? "" : sysWhy;
-        if (!sysWhyF.isEmpty()) SimCallDiag.note("系统通话通道 [E-CH1] " + sysWhyF);
+        if (!sysWhyF.isEmpty()) SimCallDiag.note(I18n.t("系统通话通道 [E-CH1] ") + sysWhyF);
 
         if (sysAccepted) {
-            SimCallDiag.set("系统来电界面", "OK", "已把来电交给系统 · IK 不再自绘任何界面");
-            reportPop("已交给系统来电界面 · IK 不再画来电页");
+            SimCallDiag.set(I18n.t("系统来电界面"), "OK", I18n.t("已把来电交给系统 · IK 不再自绘任何界面"));
+            reportPop(I18n.t("已交给系统来电界面 · IK 不再画来电页"));
             try {
                 accountState.setTextColor(0xFF38BDF8);
-                accountState.setText("● 这通已交给系统 · 来电页与通话页都由系统绘制");
+                accountState.setText(I18n.t("● 这通已交给系统 · 来电页与通话页都由系统绘制"));
             } catch (Throwable ignored) {}
             if (SimCallConnectionService.providerDisabled) {
-                accountState.setText("● 系统把 IK 的通话账户关掉了 · 点这里去开通"
-                        + "（设置→电话→通话账户 里的「" + SimCallConnectionService.ACCOUNT_LABEL + "」）");
+                accountState.setText(I18n.t("● 系统把 IK 的通话账户关掉了 · 点这里去开通")
+                        + I18n.t("（设置→电话→通话账户 里的「") + SimCallConnectionService.ACCOUNT_LABEL + "」）");
                 accountState.setOnClickListener(v -> openSystemPhoneAccounts());
             }
             return;
@@ -1623,11 +1623,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         // 系统不收：发系统通话样式通知（界面仍是系统的，不是 IK 画的）
         String ne = SimCallNotifier.show(this, nm, no);
         if (ne.isEmpty()) {
-            SimCallDiag.set("系统通知", "E-CH6", "系统不收来电请求（" + sysWhyF + "）· 已发系统通话样式通知");
-            reportPop("系统不收这通（" + (sysWhyF.isEmpty() ? "无原因" : sysWhyF) + "）· 已发系统通话样式通知");
+            SimCallDiag.set(I18n.t("系统通知"), "E-CH6", I18n.t("系统不收来电请求（") + sysWhyF + I18n.t("）· 已发系统通话样式通知"));
+            reportPop(I18n.t("系统不收这通（") + (sysWhyF.isEmpty() ? I18n.t("无原因") : sysWhyF) + I18n.t("）· 已发系统通话样式通知"));
         } else {
-            SimCallDiag.set("没弹出来", "E-CH5", "系统不收（" + sysWhyF + "）· 通知也发不出：" + ne);
-            reportPop("系统不收（" + (sysWhyF.isEmpty() ? "无原因" : sysWhyF) + "）· 通知也发不出：" + ne);
+            SimCallDiag.set(I18n.t("没弹出来"), "E-CH5", I18n.t("系统不收（") + sysWhyF + I18n.t("）· 通知也发不出：") + ne);
+            reportPop(I18n.t("系统不收（") + (sysWhyF.isEmpty() ? I18n.t("无原因") : sysWhyF) + I18n.t("）· 通知也发不出：") + ne);
         }
     }
 
@@ -1661,8 +1661,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         showIncoming();
         if (demoMode) {
             ui.postDelayed(this::acceptCall, 1500);
-            ui.postDelayed(() -> speak("我在路上了，大概十分钟到。"), 4000);
-            ui.postDelayed(() -> speak("好，那就这样，先挂了。"), 7500);
+            ui.postDelayed(() -> speak(I18n.t("我在路上了，大概十分钟到。")), 4000);
+            ui.postDelayed(() -> speak(I18n.t("好，那就这样，先挂了。")), 7500);
             ui.postDelayed(() -> hangUp(true), 10000);
         }
     }
@@ -1767,13 +1767,13 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     static String notifyFullScreen(Context ctx, String name, String number) {
         try {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(NOTIFICATION_SERVICE);
-            if (nm == null) return "系统没有通知服务";
-            String title = name == null || name.isEmpty() ? "模拟来电" : name;
+            if (nm == null) return I18n.t("系统没有通知服务");
+            String title = name == null || name.isEmpty() ? I18n.t("模拟来电") : name;
             if (Build.VERSION.SDK_INT >= 33) {
                 try {
                     if (ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                             != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                        return "没有通知权限（设置里给 IK 开通知）";
+                        return I18n.t("没有通知权限（设置里给 IK 开通知）");
                     }
                 } catch (Throwable ignored) {}
             }
@@ -1781,9 +1781,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 // 用新渠道 id：老渠道一旦被系统或用户降过等级，改 importance 是不生效的
                 NotificationChannel ch = nm.getNotificationChannel(CH_FULLSCREEN_V2);
                 if (ch == null) {
-                    ch = new NotificationChannel(CH_FULLSCREEN_V2, "模拟来电（全屏）",
+                    ch = new NotificationChannel(CH_FULLSCREEN_V2, I18n.t("模拟来电（全屏）"),
                             NotificationManager.IMPORTANCE_HIGH);
-                    ch.setDescription("锁屏或用其他应用时，以全屏来电样式弹出");
+                    ch.setDescription(I18n.t("锁屏或用其他应用时，以全屏来电样式弹出"));
                     ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
                     ch.enableVibration(false);
                     ch.setSound(null, null);
@@ -1805,7 +1805,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                     : new Notification.Builder(ctx);
             b.setSmallIcon(R.drawable.ic_simcall)
                     .setContentTitle(title)
-                    .setContentText("模拟来电 · 点击接听")
+                    .setContentText(I18n.t("模拟来电 · 点击接听"))
                     .setCategory(Notification.CATEGORY_CALL)
                     .setPriority(Notification.PRIORITY_MAX)
                     .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -1820,7 +1820,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                         .putExtra("noti", NOTI_CALL);
                 PendingIntent hpi = PendingIntent.getBroadcast(ctx, 3002, hang, piFlags);
                 b.addAction(new Notification.Action.Builder(
-                        Icon.createWithResource(ctx, R.drawable.ic_simcall), "挂断", hpi).build());
+                        Icon.createWithResource(ctx, R.drawable.ic_simcall), I18n.t("挂断"), hpi).build());
             } catch (Throwable ignored) {}
             if (Build.VERSION.SDK_INT >= 21) {
                 try { b.setColor(0xFF2563EB); } catch (Throwable ignored) {}
@@ -1829,7 +1829,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             return "";
         } catch (Throwable t) {
             String m = t.getMessage();
-            return "通知没发出去 · " + t.getClass().getSimpleName() + (m == null || m.isEmpty() ? "" : "：" + m);
+            return I18n.t("通知没发出去 · ") + t.getClass().getSimpleName() + (m == null || m.isEmpty() ? "" : "：" + m);
         }
     }
 
@@ -1870,8 +1870,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     }
 
     static String systemLabel(boolean on) {
-        return on ? "☑ 系统通话接管（真呼叫进系统 · 界面 IK 全屏显示）"
-                : "☐ 系统通话接管（关：只在本机模拟）";
+        return on ? I18n.t("☑ 系统通话接管（真呼叫进系统 · 界面 IK 全屏显示）")
+                : I18n.t("☐ 系统通话接管（关：只在本机模拟）");
     }
 
     /** 上一次弹出通道的结果，进页面就能看到，不用再猜 */
@@ -1895,37 +1895,37 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         if (popLine == null) return;
         String v = verName == null || verName.isEmpty() ? "" : "v" + verName + " · ";
         String r = popResult();
-        String head = v + "本机全屏来电";
-        if (r.isEmpty() || "全屏通知已发 · 锁屏/后台可弹".equals(r)) {
+        String head = v + I18n.t("本机全屏来电");
+        if (r.isEmpty() || I18n.t("全屏通知已发 · 锁屏/后台可弹").equals(r)) {
             popLine.setTextColor(Tools.subTextColor(this));
-            popLine.setText(head + " · 通道就绪（点这里看诊断）");
+            popLine.setText(head + I18n.t(" · 通道就绪（点这里看诊断）"));
         } else {
             popLine.setTextColor(0xFFF59E0B);
-            popLine.setText(head + " · 上次：" + r + "（点这里看诊断）");
+            popLine.setText(head + I18n.t(" · 上次：") + r + I18n.t("（点这里看诊断）"));
         }
     }
 
     /** 弹出通道诊断：哪一环卡住，一眼看出来 */
     private void showPopupDiag() {
         StringBuilder sb = new StringBuilder();
-        sb.append("版本：").append(verName == null || verName.isEmpty() ? "未知" : verName).append('\n');
-        sb.append("悬浮窗（显示在其他应用上层）：").append(hasOverlay() ? "已开" : "未开").append('\n');
+        sb.append(I18n.t("版本：")).append(verName == null || verName.isEmpty() ? I18n.t("未知") : verName).append('\n');
+        sb.append(I18n.t("悬浮窗（显示在其他应用上层）：")).append(hasOverlay() ? I18n.t("已开") : I18n.t("未开")).append('\n');
         boolean noti = true;
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             noti = nm != null && nm.areNotificationsEnabled();
         } catch (Throwable ignored) {}
-        sb.append("通知总开关：").append(noti ? "已开" : "被关掉（系统设置里打开）").append('\n');
+        sb.append(I18n.t("通知总开关：")).append(noti ? I18n.t("已开") : I18n.t("被关掉（系统设置里打开）")).append('\n');
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (Build.VERSION.SDK_INT >= 26 && nm != null) {
                 NotificationChannel ch = nm.getNotificationChannel(CH_FULLSCREEN_V2);
                 if (ch == null) {
-                    sb.append("来电通知渠道：还没建（点一次模拟来电就会自动建）\n");
+                    sb.append(I18n.t("来电通知渠道：还没建（点一次模拟来电就会自动建）\n"));
                 } else {
                     int im = ch.getImportance();
-                    sb.append("来电通知渠道：").append(im >= NotificationManager.IMPORTANCE_HIGH ? "高（能全屏）"
-                            : "被降到 " + im + "（去通知设置里把「模拟来电（全屏）」调回「紧急/允许打扰」）").append('\n');
+                    sb.append(I18n.t("来电通知渠道：")).append(im >= NotificationManager.IMPORTANCE_HIGH ? I18n.t("高（能全屏）")
+                            : I18n.t("被降到 ") + im + I18n.t("（去通知设置里把「模拟来电（全屏）」调回「紧急/允许打扰」）")).append('\n');
                 }
             }
         } catch (Throwable ignored) {}
@@ -1935,29 +1935,29 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
                 fs = nm == null || nm.canUseFullScreenIntent();
             } catch (Throwable ignored) {}
-            sb.append("全屏通知权限：").append(fs ? "已允许" : "未允许（去系统设置 → 通知 → 全屏通知 打开）").append('\n');
+            sb.append(I18n.t("全屏通知权限：")).append(fs ? I18n.t("已允许") : I18n.t("未允许（去系统设置 → 通知 → 全屏通知 打开）")).append('\n');
         }
         try {
             PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
             boolean ign = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
-            sb.append("电池优化：").append(ign ? "已忽略（后台不被限）" : "未忽略（红米会清后台，建议加到「无限制」）").append('\n');
+            sb.append(I18n.t("电池优化：")).append(ign ? I18n.t("已忽略（后台不被限）") : I18n.t("未忽略（红米会清后台，建议加到「无限制」）")).append('\n');
         } catch (Throwable ignored) {}
-        sb.append("系统来电界面：").append(SimCallConnectionService.canUseSystemCall(this)
-                ? "已接管（来电由系统电话界面响铃）" : "系统不接受第三方来电，用 IK 全屏界面").append('\n');
+        sb.append(I18n.t("系统来电界面：")).append(SimCallConnectionService.canUseSystemCall(this)
+                ? I18n.t("已接管（来电由系统电话界面响铃）") : I18n.t("系统不接受第三方来电，用 IK 全屏界面")).append('\n');
         String r = popResult();
-        sb.append("上次弹出结果：").append(r.isEmpty() ? "还没有记录" : r).append('\n');
-        sb.append("\n同一台机器上另一个电话模拟 App 能弹，说明系统这道门是开着的；\n");
-        sb.append("IK 这边只要能拿到通知或悬浮窗其中一项，就一样能弹。");
+        sb.append(I18n.t("上次弹出结果：")).append(r.isEmpty() ? I18n.t("还没有记录") : r).append('\n');
+        sb.append(I18n.t("\n同一台机器上另一个电话模拟 App 能弹，说明系统这道门是开着的；\n"));
+        sb.append(I18n.t("IK 这边只要能拿到通知或悬浮窗其中一项，就一样能弹。"));
         final String text = sb.toString();
         new AlertDialog.Builder(this)
-                .setTitle("来电弹出诊断")
+                .setTitle(I18n.t("来电弹出诊断"))
                 .setMessage(text)
-                .setPositiveButton("知道了", null)
-                .setNeutralButton("去开悬浮窗", (d, w) -> {
+                .setPositiveButton(I18n.t("知道了"), null)
+                .setNeutralButton(I18n.t("去开悬浮窗"), (d, w) -> {
                     try {
                         startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                                 Uri.parse("package:" + getPackageName())));
-                    } catch (Throwable t) { toast("这个机型没有悬浮窗设置页"); }
+                    } catch (Throwable t) { toast(I18n.t("这个机型没有悬浮窗设置页")); }
                 })
                 .show();
     }
@@ -1982,12 +1982,12 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     /** 挂断后的复盘卡：时长、对白句数，可一键再来一次 */
     private void showSummary(long dur, int said) {
         StringBuilder msg = new StringBuilder();
-        msg.append("场景：").append(sceneLabel())
-                .append("\n对方：").append(pendingName).append("\n号码：").append(pendingNumber)
-                .append("\n通话时长：").append(String.format(Locale.US, "%02d:%02d", dur / 60, dur % 60))
-                .append("\n本次对白：").append(said).append(" 句");
+        msg.append(I18n.t("场景：")).append(sceneLabel())
+                .append(I18n.t("\n对方：")).append(pendingName).append(I18n.t("\n号码：")).append(pendingNumber)
+                .append(I18n.t("\n通话时长：")).append(String.format(Locale.US, "%02d:%02d", dur / 60, dur % 60))
+                .append(I18n.t("\n本次对白：")).append(said).append(I18n.t(" 句"));
         if (!saidLines.isEmpty()) {
-            msg.append("\n\n这次说的：");
+            msg.append(I18n.t("\n\n这次说的："));
             int n = 0;
             for (String line : saidLines) {
                 if (++n > 6) { msg.append("\n…"); break; }
@@ -1996,33 +1996,33 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         }
         final String full = msg.toString();
         new AlertDialog.Builder(this)
-                .setTitle("通话结束")
+                .setTitle(I18n.t("通话结束"))
                 .setMessage(full)
-                .setPositiveButton("再来一次", (d, w) -> {
+                .setPositiveButton(I18n.t("再来一次"), (d, w) -> {
                     callLayer.setVisibility(View.GONE);
                     setupLayer.setVisibility(View.VISIBLE);
                     delaySec = 0;
                     startCall();
                 })
-                .setNeutralButton("复制台词", (d, w) -> {
+                .setNeutralButton(I18n.t("复制台词"), (d, w) -> {
                     try {
                         android.content.ClipboardManager cm =
                                 (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                         if (cm != null) cm.setPrimaryClip(
-                                android.content.ClipData.newPlainText("模拟通话", full));
-                        toast("台词已复制");
+                                android.content.ClipData.newPlainText(I18n.t("模拟通话"), full));
+                        toast(I18n.t("台词已复制"));
                     } catch (Throwable ignored) {}
                     finish();
                 })
-                .setNegativeButton("关闭", (d, w) -> finish())
+                .setNegativeButton(I18n.t("关闭"), (d, w) -> finish())
                 .setOnCancelListener(d -> finish())
                 .show();
     }
 
     private String rateLabel(float r) {
-        if (r < 0.95f) return "慢";
-        if (r > 1.1f) return "快";
-        return "正常";
+        if (r < 0.95f) return I18n.t("慢");
+        if (r > 1.1f) return I18n.t("快");
+        return I18n.t("正常");
     }
 
     private void applyRate() {
@@ -2035,10 +2035,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     }
 
     private String pitchLabel(float v) {
-        if (v < 0.7f) return "低沉";
-        if (v < 0.95f) return "偏低";
-        if (v > 1.15f) return "尖细";
-        return "正常";
+        if (v < 0.7f) return I18n.t("低沉");
+        if (v < 0.95f) return I18n.t("偏低");
+        if (v > 1.15f) return I18n.t("尖细");
+        return I18n.t("正常");
     }
 
     /** 当前该说哪几句：自定义场景用输入框那句；内置场景第一通取前 3 句，第二通接后 3 句 */
@@ -2057,7 +2057,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private void editCustomScript() {
         final EditText ed = new EditText(this);
         ed.setText(sp.getString("custom_script", ""));
-        ed.setHint("每行一句，最多 12 句\n第一通说前 3 句，第二通接后 3 句");
+        ed.setHint(I18n.t("每行一句，最多 12 句\n第一通说前 3 句，第二通接后 3 句"));
         ed.setMinLines(6);
         ed.setMaxLines(12);
         ed.setGravity(Gravity.TOP | Gravity.START);
@@ -2067,18 +2067,18 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         ed.setBackground(Tools.glassCard(this, 12));
         ed.setPadding(dp(12), dp(12), dp(12), dp(12));
         new AlertDialog.Builder(this)
-                .setTitle("我的剧本")
+                .setTitle(I18n.t("我的剧本"))
                 .setView(ed)
-                .setPositiveButton("保存并使用", (d, w) -> {
+                .setPositiveButton(I18n.t("保存并使用"), (d, w) -> {
                     sp.edit().putString("custom_script", ed.getText().toString().trim()).apply();
                     sceneIdx = SCENES.length + 1;
                     sp.edit().putInt("scene", sceneIdx).apply();
                     updateScenePreview();
                     int n = customLines().length;
-                    toast(n == 0 ? "剧本是空的，先写几句" : "已保存 " + n + " 句，接通后按这个说");
+                    toast(n == 0 ? I18n.t("剧本是空的，先写几句") : I18n.t("已保存 ") + n + I18n.t(" 句，接通后按这个说"));
                 })
-                .setNegativeButton("取消", null)
-                .setNeutralButton("从剪贴板导入", (d, w) -> {
+                .setNegativeButton(I18n.t("取消"), null)
+                .setNeutralButton(I18n.t("从剪贴板导入"), (d, w) -> {
                     try {
                         android.content.ClipboardManager cm =
                                 (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -2086,7 +2086,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                                 || cm.getPrimaryClip().getItemCount() == 0) ? null
                                 : cm.getPrimaryClip().getItemAt(0).coerceToText(this);
                         String txt = cs == null ? "" : cs.toString().trim();
-                        if (txt.isEmpty()) { toast("剪贴板是空的"); return; }
+                        if (txt.isEmpty()) { toast(I18n.t("剪贴板是空的")); return; }
                         String[] parts = txt.split("[\r\n。！？!?]+");
                         StringBuilder sb = new StringBuilder();
                         int n = 0;
@@ -2101,9 +2101,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                         sceneIdx = SCENES.length + 1;
                         sp.edit().putInt("scene", sceneIdx).apply();
                         updateScenePreview();
-                        toast("导入 " + n + " 句，已切到我的剧本");
+                        toast(I18n.t("导入 ") + n + I18n.t(" 句，已切到我的剧本"));
                     } catch (Throwable t) {
-                        toast("导入失败：" + t.getMessage());
+                        toast(I18n.t("导入失败：") + t.getMessage());
                     }
                 })
                 .show();
@@ -2114,13 +2114,13 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         int my = SCENES.length + 1;
         StringBuilder sb = new StringBuilder();
         if (sceneIdx == 0) {
-            sb.append("自定义单句：").append(script);
+            sb.append(I18n.t("自定义单句：")).append(script);
         } else if (sceneIdx == my) {
             String[] ls = customLines();
             if (ls.length == 0) {
-                sb.append("我的剧本还是空的，点「我的剧本」写几句，每行一句");
+                sb.append(I18n.t("我的剧本还是空的，点「我的剧本」写几句，每行一句"));
             } else {
-                sb.append("我的剧本（").append(ls.length).append(" 句）\n");
+                sb.append(I18n.t("我的剧本（")).append(ls.length).append(I18n.t(" 句）\n"));
                 for (int i = 0; i < ls.length; i++) {
                     sb.append(i + 1).append(". ").append(ls[i]);
                     if (i < ls.length - 1) sb.append('\n');
@@ -2128,9 +2128,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             }
         } else if (sceneIdx > 0 && sceneIdx <= SCENES.length) {
             String[] sc = SCENES[sceneIdx - 1];
-            sb.append("场景：").append(sc[0]).append("（第一通 1-3 句，第二通 4-6 句）\n");
+            sb.append(I18n.t("场景：")).append(I18n.t(sc[0])).append(I18n.t("（第一通 1-3 句，第二通 4-6 句）\n"));
             for (int i = 1; i < sc.length; i++) {
-                sb.append(i).append(". ").append(sc[i]);
+                sb.append(i).append(". ").append(I18n.t(sc[i]));
                 if (i < sc.length - 1) sb.append('\n');
             }
         }
@@ -2140,9 +2140,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     /** 当前演练场景名，用于来电界面的小标签和复盘 */
     private String sceneLabel() {
         int my = SCENES.length + 1;
-        if (sceneIdx == my) return "我的剧本";
-        if (sceneIdx >= 1 && sceneIdx <= SCENES.length) return SCENES[sceneIdx - 1][0];
-        return "随机对白";
+        if (sceneIdx == my) return I18n.t("我的剧本");
+        if (sceneIdx >= 1 && sceneIdx <= SCENES.length) return I18n.t(SCENES[sceneIdx - 1][0]);
+        return I18n.t("随机对白");
     }
 
     private String[] buildLines() {
@@ -2165,7 +2165,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         int n = Math.min(3, sc.length - from);
         if (n <= 0) return new String[]{script};
         String[] out = new String[n];
-        System.arraycopy(sc, from, out, 0, n);
+        for (int i = 0; i < n; i++) out[i] = I18n.t(sc[from + i]);
         return out;
     }
 
@@ -2186,7 +2186,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             if (!connected || !autoTalk || onHold) return;
             if (manualPace) {
                 if (subtitle != null && i + 1 < curLines.length) {
-                    subtitle.setText("「" + curLines[i] + "」\n（轮到你说，说完点「下一句」）");
+                    subtitle.setText("「" + curLines[i] + I18n.t("」\n（轮到你说，说完点「下一句」）"));
                 }
                 if (btnNextRef != null) {
                     btnNextRef.setTextColor(0xFF7FE7DA);
@@ -2196,17 +2196,17 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 ui.postDelayed(() -> {
                     if (!connected || !manualPace || onHold || lineIdx != at) return;
                     if (subtitle != null && at + 1 < curLines.length) {
-                        subtitle.setText("「" + curLines[at] + "」\n（喂？还在吗？）");
+                        subtitle.setText("「" + curLines[at] + I18n.t("」\n（喂？还在吗？）"));
                     }
-                    speak("喂？还在吗？");
+                    speak(I18n.t("喂？还在吗？"));
                 }, 9000);
                 return;
             }
             if (i + 1 < curLines.length) {
                 boolean insertMe = myVoice && (i == 0 || i == 2);
                 if (insertMe) {
-                    if (subtitle != null) subtitle.setText("（你）嗯，你说");
-                    speak("嗯，你说");
+                    if (subtitle != null) subtitle.setText(I18n.t("（你）嗯，你说"));
+                    speak(I18n.t("嗯，你说"));
                     ui.postDelayed(() -> {
                         if (connected && !onHold) playLine(i + 1);
                     }, 1100);
@@ -2214,7 +2214,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                     playLine(i + 1);
                 }
             } else if (subtitle != null) {
-                subtitle.setText("（对方沉默…）");
+                subtitle.setText(I18n.t("（对方沉默…）"));
             }
         }, gap);
     }
@@ -2224,15 +2224,15 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         try {
             if (Build.VERSION.SDK_INT >= 23
                     && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                SimCallDiag.note("录音 [E-R1] 没有麦克风权限");
+                SimCallDiag.note(I18n.t("录音 [E-R1] 没有麦克风权限"));
                 requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 77);
-                toast("录音失败 E-R1：没给麦克风权限。给一下再点录音");
+                toast(I18n.t("录音失败 E-R1：没给麦克风权限。给一下再点录音"));
                 return;
             }
             File dir = new File(getFilesDir(), "simcall");
             if (!dir.exists() && !dir.mkdirs()) {
-                SimCallDiag.note("录音 [E-R3] 存储目录建不出来");
-                toast("录音失败 E-R3：App 私有目录写不了，清一下空间再试");
+                SimCallDiag.note(I18n.t("录音 [E-R3] 存储目录建不出来"));
+                toast(I18n.t("录音失败 E-R3：App 私有目录写不了，清一下空间再试"));
                 return;
             }
             recPath = new File(dir, "rec-" + new SimpleDateFormat("MMdd-HHmmss", Locale.US).format(new Date()) + ".m4a").getAbsolutePath();
@@ -2249,17 +2249,17 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             recordOn = true;
             recAt = System.currentTimeMillis();
             recordBtn.setText("● 00:00");
-            toast("开始录音（只录你这边）");
+            toast(I18n.t("开始录音（只录你这边）"));
         } catch (Throwable t) {
             try { if (recorder != null) recorder.release(); } catch (Throwable ignored) {}
             recorder = null;
             recordOn = false;
             recAt = 0;
-            recordBtn.setText("录音");
+            recordBtn.setText(I18n.t("录音"));
             String c = recErrCode(t);
-            SimCallDiag.note("录音 [" + c + "] " + t.getClass().getSimpleName()
+            SimCallDiag.note(I18n.t("录音 [") + c + "] " + t.getClass().getSimpleName()
                     + (t.getMessage() == null ? "" : "：" + t.getMessage()));
-            toast("录音失败 " + c + "：" + recErrText(c));
+            toast(I18n.t("录音失败 ") + c + "：" + recErrText(c));
         }
     }
 
@@ -2278,10 +2278,10 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     }
 
     private static String recErrText(String c) {
-        if ("E-R1".equals(c)) return "没有麦克风权限，去系统设置给 IK 开「麦克风」";
-        if ("E-R2".equals(c)) return "麦克风被别的应用占着（通话/录音/语音助手），关掉它再试";
-        if ("E-R3".equals(c)) return "存储写不了，清一点空间再试";
-        return "系统拒绝了录音设备，部分 ROM 通话中不允许第三方录音";
+        if ("E-R1".equals(c)) return I18n.t("没有麦克风权限，去系统设置给 IK 开「麦克风」");
+        if ("E-R2".equals(c)) return I18n.t("麦克风被别的应用占着（通话/录音/语音助手），关掉它再试");
+        if ("E-R3".equals(c)) return I18n.t("存储写不了，清一点空间再试");
+        return I18n.t("系统拒绝了录音设备，部分 ROM 通话中不允许第三方录音");
     }
 
     private void stopRec(boolean tip) {
@@ -2292,18 +2292,18 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         recordOn = false;
         long sec = recAt > 0 ? (System.currentTimeMillis() - recAt) / 1000 : 0;
         recAt = 0;
-        recordBtn.setText("录音");
+        recordBtn.setText(I18n.t("录音"));
         if (recPath != null) {
             sp.edit().putString("last_rec", recPath).apply();
             pendingRec = recPath;
-            if (tip) toast("录音已存（" + sec + " 秒），记录里点开可回放");
+            if (tip) toast(I18n.t("录音已存（") + sec + I18n.t(" 秒），记录里点开可回放"));
         }
     }
 
     private void playRec(String path) {
         try {
             File f = new File(path);
-            if (!f.exists()) { toast("录音文件不见了"); return; }
+            if (!f.exists()) { toast(I18n.t("录音文件不见了")); return; }
             if (recPlayer != null) { try { recPlayer.release(); } catch (Throwable ignored) {} recPlayer = null; }
             recPlayer = new android.media.MediaPlayer();
             recPlayer.setDataSource(path);
@@ -2313,22 +2313,22 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             });
             recPlayer.prepare();
             recPlayer.start();
-            toast("回放中…");
+            toast(I18n.t("回放中…"));
         } catch (Throwable t) {
-            toast("回放失败：" + t.getMessage());
+            toast(I18n.t("回放失败：") + t.getMessage());
         }
     }
 
     /** 对方先挂：演练被拒绝/被挂断的场面 */
     private void remoteHangup() {
-        if (!connected) { toast("接通后才能用"); return; }
+        if (!connected) { toast(I18n.t("接通后才能用")); return; }
         ui.removeCallbacksAndMessages(null);
         try {
             if (tts != null) tts.stop();
         } catch (Throwable ignored) {}
         stopNoise();
-        if (subtitle != null) subtitle.setText("（对方已挂断）");
-        callState.setText("对方已挂断");
+        if (subtitle != null) subtitle.setText(I18n.t("（对方已挂断）"));
+        callState.setText(I18n.t("对方已挂断"));
         try {
             if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_VOICE_CALL, 70);
             tone.startTone(ToneGenerator.TONE_SUP_BUSY, 1200);
@@ -2338,22 +2338,22 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     /** 长按「下一句」重听上一句，练的时候卡住了用得上 */
     private void replayPrev() {
-        if (!connected) { toast("接通后才能重听"); return; }
+        if (!connected) { toast(I18n.t("接通后才能重听")); return; }
         if (curLines == null) curLines = buildLines();
         int pv = Math.max(0, lineIdx - 1);
-        if (pv == lineIdx && lineIdx == 0) { toast("已经是第一句了"); }
+        if (pv == lineIdx && lineIdx == 0) { toast(I18n.t("已经是第一句了")); }
         if (btnNextRef != null) btnNextRef.setTextColor(0xFFE8F0FF);
         playLine(pv);
     }
 
     /** 手动「下一句」：不想等就点一下 */
     private void nextLine() {
-        if (!connected) { toast("接通后才能翻台词"); return; }
+        if (!connected) { toast(I18n.t("接通后才能翻台词")); return; }
         if (curLines == null) curLines = buildLines();
         if (btnNextRef != null) btnNextRef.setTextColor(0xFFE8F0FF);
         int nxt = lineIdx + 1;
         if (nxt >= curLines.length) {
-            toast("这段说完了，可以挂断了");
+            toast(I18n.t("这段说完了，可以挂断了"));
             return;
         }
         playLine(nxt);
@@ -2368,8 +2368,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             if (Build.VERSION.SDK_INT >= 26) {
                 NotificationChannel ch = nm.getNotificationChannel(chId);
                 if (ch == null) {
-                    ch = new NotificationChannel(chId, "模拟通话中", NotificationManager.IMPORTANCE_LOW);
-                    ch.setDescription("通话进行中的状态条，可挂断或回到通话界面");
+                    ch = new NotificationChannel(chId, I18n.t("模拟通话中"), NotificationManager.IMPORTANCE_LOW);
+                    ch.setDescription(I18n.t("通话进行中的状态条，可挂断或回到通话界面"));
                     ch.setShowBadge(false);
                     ch.setSound(null, null);
                     nm.createNotificationChannel(ch);
@@ -2385,8 +2385,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                     ? new Notification.Builder(this, chId)
                     : new Notification.Builder(this);
             b.setSmallIcon(R.drawable.ic_simcall)
-                    .setContentTitle("模拟通话中 · " + pendingName)
-                    .setContentText(pendingNumber + " · 点回来继续")
+                    .setContentTitle(I18n.t("模拟通话中 · ") + pendingName)
+                    .setContentText(pendingNumber + I18n.t(" · 点回来继续"))
                     .setOngoing(true)
                     .setAutoCancel(false)
                     .setOnlyAlertOnce(true)
@@ -2397,7 +2397,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                         .putExtra("noti", NOTI_ONGOING);
                 PendingIntent hpi = PendingIntent.getBroadcast(this, 3003, hang, piFlags);
                 b.addAction(new Notification.Action.Builder(
-                        Icon.createWithResource(this, R.drawable.ic_simcall), "挂断", hpi).build());
+                        Icon.createWithResource(this, R.drawable.ic_simcall), I18n.t("挂断"), hpi).build());
             } catch (Throwable ignored) {}
             nm.notify(NOTI_ONGOING, b.build());
         } catch (Throwable ignored) {}
@@ -2429,14 +2429,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     /** 手动开权限：全屏通知 + 悬浮窗，两个入口都给 */
     private void openPopupPermissionHelp() {
         String[] items = {
-                "允许「显示在其他应用上层」（锁屏/前台也能盖上来）",
-                "允许通知 / 全屏通知（Android 14 起需要单独开）",
-                "后台弹出界面 / 自启动（" + SimCallDevices.brand() + " 专有，默认是关的）",
-                "电池优化白名单（久一点不被清后台）",
-                "锁屏来电测试（5 秒后响，先锁屏）"
+                I18n.t("允许「显示在其他应用上层」（锁屏/前台也能盖上来）"),
+                I18n.t("允许通知 / 全屏通知（Android 14 起需要单独开）"),
+                I18n.t("后台弹出界面 / 自启动（") + SimCallDevices.brand() + I18n.t(" 专有，默认是关的）"),
+                I18n.t("电池优化白名单（久一点不被清后台）"),
+                I18n.t("锁屏来电测试（5 秒后响，先锁屏）")
         };
         new AlertDialog.Builder(this)
-                .setTitle("让来电必弹出来")
+                .setTitle(I18n.t("让来电必弹出来"))
                 .setItems(items, (d, w) -> {
                     if (w == 0) {
                         SimCallDevices.openOverlay(this);
@@ -2444,12 +2444,12 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                         SimCallDevices.openNoti(this);
                     } else if (w == 2) {
                         SimCallDevices.openAppPerm(this);
-                        toast("找到 IK，把「后台弹出界面」「锁屏显示」「自启动」都打开");
+                        toast(I18n.t("找到 IK，把「后台弹出界面」「锁屏显示」「自启动」都打开"));
                     } else if (w == 3) {
                         SimCallDevices.openBattery(this);
                     } else {
                         delaySec = 5;
-                        toast("5 秒后响铃，现在按电源键锁屏试试");
+                        toast(I18n.t("5 秒后响铃，现在按电源键锁屏试试"));
                         startCall();
                     }
                 }).show();
@@ -2459,7 +2459,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         setupLayer.setVisibility(View.GONE);
         callLayer.setVisibility(View.VISIBLE);
         startAvatarPulse();
-        callState.setText("来电中…");
+        callState.setText(I18n.t("来电中…"));
         try {
             if (carrierText != null) {
                 String extra = "";
@@ -2471,18 +2471,18 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                         extra = (" · " + c + " " + loc).trim();
                     }
                 } catch (Throwable ignored2) {}
-                carrierText.setText("模拟来电" + (extra.isEmpty() ? "" : extra));
+                carrierText.setText(I18n.t("模拟来电") + (extra.isEmpty() ? "" : extra));
             }
         } catch (Throwable ignored) {}
         ringing = true;
         ringAt = System.currentTimeMillis();
         wakeScreen();
         String popErr = notifyFullScreen(this,
-                pendingName == null || pendingName.isEmpty() ? "未知号码" : pendingName,
+                pendingName == null || pendingName.isEmpty() ? I18n.t("未知号码") : pendingName,
                 pendingNumber == null ? "" : pendingNumber);
-        reportPop(popErr.isEmpty() ? "全屏通知已发 · 锁屏/后台可弹" : popErr);
+        reportPop(popErr.isEmpty() ? I18n.t("全屏通知已发 · 锁屏/后台可弹") : popErr);
         if (btnSilenceRing != null) {
-            btnSilenceRing.setText("静音铃声");
+            btnSilenceRing.setText(I18n.t("静音铃声"));
             btnSilenceRing.setEnabled(true);
             btnSilenceRing.setVisibility(View.VISIBLE);
         }
@@ -2490,9 +2490,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             playRing();
             vibrate(true);
         }
-        saveRecord("来电");
+        saveRecord(I18n.t("来电"));
         ui.postDelayed(() -> {
-            if (ringing) callState.setText("未接来电 · 仍在响铃");
+            if (ringing) callState.setText(I18n.t("未接来电 · 仍在响铃"));
         }, 18000);
         // 60 秒没人接就按未接处理，跟真电话一致，也免得一直响下去
         ui.postDelayed(() -> {
@@ -2502,9 +2502,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             vibrate(false);
             if (btnSilenceRing != null) btnSilenceRing.setVisibility(View.GONE);
             cancelFullScreenCall();
-            saveRecord("未接");
+            saveRecord(I18n.t("未接"));
             notifyMissed();
-            toast("响铃 60 秒无人接听，已记为未接来电");
+            toast(I18n.t("响铃 60 秒无人接听，已记为未接来电"));
             finish();
         }, 60000);
     }
@@ -2514,9 +2514,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         if (!ringing) return;
         playRing();
         vibrate(true);
-        if (callState != null) callState.setText("来电中…");
+        if (callState != null) callState.setText(I18n.t("来电中…"));
         if (btnSilenceRing != null) {
-            btnSilenceRing.setText("静音铃声");
+            btnSilenceRing.setText(I18n.t("静音铃声"));
             btnSilenceRing.setEnabled(true);
             btnSilenceRing.setVisibility(View.VISIBLE);
         }
@@ -2538,7 +2538,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         holdProximity(true);
         takeAudioFocus();
         startCallWatch();
-        if (ttsLangMissing) toast("本机没有中文语音包，只有字幕没声音，去设置里装一个");
+        if (ttsLangMissing) toast(I18n.t("本机没有中文语音包，只有字幕没声音，去设置里装一个"));
         if (!fromSystem) {
             try { SimCallConnectionService.answer(); } catch (Throwable ignored) {}
         }
@@ -2548,7 +2548,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         connectAt = System.currentTimeMillis();
         callNumber.setVisibility(View.GONE);
         startAvatarPulse();
-        callState.setText("通话中 00:00");
+        callState.setText(I18n.t("通话中 00:00"));
         ui.removeCallbacks(tick);
         ui.post(tick);
         lineIdx = 0;
@@ -2556,8 +2556,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         subtitle.setVisibility(View.VISIBLE);
         saidLines.clear();
         if (autoTalk) {
-            subtitle.setText("（你）喂？");
-            speak("喂？");
+            subtitle.setText(I18n.t("（你）喂？"));
+            speak(I18n.t("喂？"));
             ui.postDelayed(() -> {
                 if (connected && !onHold) playLine(0);
             }, 1200);
@@ -2565,21 +2565,21 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             showLine(0);
         }
         startNoise();
-        saveRecord("已接");
-        toast(fromSystem ? "系统已接听" : "已接听（模拟）");
+        saveRecord(I18n.t("已接"));
+        toast(fromSystem ? I18n.t("系统已接听") : I18n.t("已接听（模拟）"));
     }
 
     public void onSystemAnswered() { acceptCall(true); }
 
     public void onSystemDisconnected() {
         if (!ringing && !connected) return;
-        toast("系统已挂断");
+        toast(I18n.t("系统已挂断"));
         hangUp(true, true);
     }
 
     private void rejectOrHang() {
         if (ringing) {
-            saveRecord("未接");
+            saveRecord(I18n.t("未接"));
             notifyMissed();
             showRejectDialog();
         } else {
@@ -2588,11 +2588,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     }
 
     private void showRejectDialog() {
-        String[] items = {"直接挂断", "回复「开会中，稍后联系你」", "回复「不方便接，稍后回」", "回复「在路上了」"};
+        String[] items = {I18n.t("直接挂断"), I18n.t("回复「开会中，稍后联系你」"), I18n.t("回复「不方便接，稍后回」"), I18n.t("回复「在路上了」")};
         new AlertDialog.Builder(this)
-                .setTitle("拒接")
+                .setTitle(I18n.t("拒接"))
                 .setItems(items, (d, w) -> {
-                    if (w > 0) toast("已选择快捷回复（仅演示，不发送短信）");
+                    if (w > 0) toast(I18n.t("已选择快捷回复（仅演示，不发送短信）"));
                     hangUp(true);
                 }).show();
     }
@@ -2615,7 +2615,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         ui.removeCallbacksAndMessages(null);
         secondScene = false;
         onHold = false;
-        if (btnHold != null) btnHold.setText("保留");
+        if (btnHold != null) btnHold.setText(I18n.t("保留"));
         stopCallWatch();
         vibrate(false);
         stopNoise();
@@ -2643,11 +2643,11 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             sp.edit().putLong("stat_count", statCount).putLong("stat_seconds", statSeconds).apply();
             refreshStatLine();
         }
-        saveRecord("已挂");
-        toast("已挂断（模拟）");
+        saveRecord(I18n.t("已挂"));
+        toast(I18n.t("已挂断（模拟）"));
         if (secondCall && finishPage) {
             ui.postDelayed(() -> {
-                secondText.setText("再次来电…");
+                secondText.setText(I18n.t("再次来电…"));
                 secondScene = true;   // 第二通接同一场景的后半段，剧情连得上
                 showIncoming();
             }, 8000);
@@ -2670,7 +2670,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm == null) return;
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel("ik_simcall", "模拟来电", NotificationManager.IMPORTANCE_LOW);
+                NotificationChannel ch = new NotificationChannel("ik_simcall", I18n.t("模拟来电"), NotificationManager.IMPORTANCE_LOW);
                 nm.createNotificationChannel(ch);
             }
             Intent i = new Intent(this, SimCallActivity.class);
@@ -2680,8 +2680,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                     ? new Notification.Builder(this, "ik_simcall")
                     : new Notification.Builder(this))
                     .setSmallIcon(R.drawable.ic_launcher)
-                    .setContentTitle("未接来电 · " + pendingName)
-                    .setContentText(groupNumber(pendingNumber) + "（模拟记录）")
+                    .setContentTitle(I18n.t("未接来电 · ") + pendingName)
+                    .setContentText(groupNumber(pendingNumber) + I18n.t("（模拟记录）"))
                     .setContentIntent(pi)
                     .setAutoCancel(true)
                     .build();
@@ -2766,7 +2766,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 @Override public void onCallStateChanged(int state, String incoming) {
                     if (state == android.telephony.TelephonyManager.CALL_STATE_RINGING
                             && connected && !ringing) {
-                        toast("检测到真实来电，模拟通话已结束");
+                        toast(I18n.t("检测到真实来电，模拟通话已结束"));
                         hangUp(true, true);
                     }
                 }
@@ -2867,46 +2867,46 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             if (providerOk && !SimCallConnectionService.providerDisabled) {
                 accountState.setTextColor(0xFF16A34A);
                 accountState.setOnClickListener(null);
-                accountState.setText("★ 系统来电界面已接管 · 来电由系统电话界面响铃"
-                        + "（各机型样式不同，切后台有系统「返回通话」）");
-                if (sysBtn != null) sysBtn.setText("管理通话账号");
+                accountState.setText(I18n.t("★ 系统来电界面已接管 · 来电由系统电话界面响铃")
+                        + I18n.t("（各机型样式不同，切后台有系统「返回通话」）"));
+                if (sysBtn != null) sysBtn.setText(I18n.t("管理通话账号"));
                 return;
             }
             if (providerOk) {
                 accountState.setTextColor(0xFFF59E0B);
-                accountState.setText("⚠ IK 的通话账户被关掉了 · 点这里去系统「通话账户」把「"
-                        + SimCallConnectionService.ACCOUNT_LABEL + "」打开");
+                accountState.setText(I18n.t("⚠ IK 的通话账户被关掉了 · 点这里去系统「通话账户」把「")
+                        + SimCallConnectionService.ACCOUNT_LABEL + I18n.t("」打开"));
                 accountState.setOnClickListener(v -> openSystemPhoneAccounts());
-                if (sysBtn != null) sysBtn.setText("通话账号与自检");
+                if (sysBtn != null) sysBtn.setText(I18n.t("通话账号与自检"));
                 return;
             }
             // CP 账号没注册上：走自管账号，电话能进系统通道，界面由 IK 自己画
             accountState.setTextColor(0xFF38BDF8);
             accountState.setOnClickListener(null);
             accountState.setText(systemMode && listOk
-                    ? "● 已进系统通话通道 · 本机不允许系统画第三方来电，界面由 IK 全屏显示"
-                    : "● 本机全屏来电 · 锁屏 / 后台 / 息屏都能弹（铃声、接听、计时、对白齐全）");
-            if (sysBtn != null) sysBtn.setText("通话账号与自检");
+                    ? I18n.t("● 已进系统通话通道 · 本机不允许系统画第三方来电，界面由 IK 全屏显示")
+                    : I18n.t("● 本机全屏来电 · 锁屏 / 后台 / 息屏都能弹（铃声、接听、计时、对白齐全）"));
+            if (sysBtn != null) sysBtn.setText(I18n.t("通话账号与自检"));
             if (systemToggle != null) systemToggle.setText(systemLabel(systemMode));
         } catch (Throwable t) {
             accountState.setTextColor(0xFF7E93AA);
-            accountState.setText("● 全屏来电已就绪");
+            accountState.setText(I18n.t("● 全屏来电已就绪"));
         }
     }
 
     /** 完整错误文本弹窗：系统 toast 会截断异常，这里给全量 + 一键复制，方便回传定位 */
     private void showRegError(String title, String detail) {
         try {
-            final String text = detail == null || detail.isEmpty() ? "系统未返回原因" : detail;
+            final String text = detail == null || detail.isEmpty() ? I18n.t("系统未返回原因") : detail;
             AlertDialog d = new AlertDialog.Builder(this)
                     .setTitle(title)
                     .setMessage(text)
-                    .setPositiveButton("知道了", null)
-                    .setNeutralButton("复制", (dd, w) -> {
+                    .setPositiveButton(I18n.t("知道了"), null)
+                    .setNeutralButton(I18n.t("复制"), (dd, w) -> {
                         try {
                             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik_reg_error", text));
-                            toast("已复制完整错误");
+                            toast(I18n.t("已复制完整错误"));
                         } catch (Throwable ignored) {}
                     })
                     .create();
@@ -2922,7 +2922,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     }
 
     private static String text2(String s) {
-        return s == null || s.isEmpty() ? "系统未返回原因" : s;
+        return s == null || s.isEmpty() ? I18n.t("系统未返回原因") : s;
     }
 
     /**
@@ -2950,37 +2950,37 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         boolean ok = SimCallConnectionService.ensureRegistered(this);
         String err = SimCallConnectionService.lastError;
         if (SimCallConnectionService.providerOk) {
-            toast("已注册通话提供方账号 · 来电能由系统电话界面响铃");
+            toast(I18n.t("已注册通话提供方账号 · 来电能由系统电话界面响铃"));
         } else if (ok) {
-            toast("账号已登记，但本机不让系统画第三方来电，来电由 IK 全屏显示（效果一样）"
+            toast(I18n.t("账号已登记，但本机不让系统画第三方来电，来电由 IK 全屏显示（效果一样）")
                     + (SimCallConnectionService.providerError.isEmpty()
-                        ? "" : " · 系统原话：" + text2(SimCallConnectionService.providerError)));
+                        ? "" : I18n.t(" · 系统原话：") + text2(SimCallConnectionService.providerError)));
         } else {
-            showRegError("注册失败", text2(err));
+            showRegError(I18n.t("注册失败"), text2(err));
         }
         refreshAccountState();
     }
 
     /** 账号 / 自检 / 清理残留，全收在一个入口，别让用户到处找 */
     private void showAccountMenu() {
-        String[] items = {"来电弹出权限（锁屏 / 后台必弹）", "弹出诊断（为什么没弹）",
-                "3 秒后弹一次（回桌面看效果）", "一键诊断（整段可复制）", "清理残留的模拟通话",
-                "注册 / 修正通话账号", "打开系统「通话账号」页"};
+        String[] items = {I18n.t("来电弹出权限（锁屏 / 后台必弹）"), I18n.t("弹出诊断（为什么没弹）"),
+                I18n.t("3 秒后弹一次（回桌面看效果）"), I18n.t("一键诊断（整段可复制）"), I18n.t("清理残留的模拟通话"),
+                I18n.t("注册 / 修正通话账号"), I18n.t("打开系统「通话账号」页")};
         new AlertDialog.Builder(this)
-                .setTitle("模拟通话")
+                .setTitle(I18n.t("模拟通话"))
                 .setItems(items, (d, w) -> {
                     if (w == 0) openPopupPermissionHelp();
                     else if (w == 1) showPopupDiag();
                     else if (w == 2) {
                         delaySec = 3;
-                        toast("3 秒后弹出 · 现在按 Home 回桌面等它");
+                        toast(I18n.t("3 秒后弹出 · 现在按 Home 回桌面等它"));
                         startCall();
                     } else if (w == 3) runSelfCheck();
                     else if (w == 4) {
                         boolean had = SimCallConnectionService.abortStale(this);
                         SimCallConnectionService.listAccountOk = false;
                         refreshAccountState();
-                        toast(had ? "已清理残留通话，音频模式已复位" : "没有残留通话");
+                        toast(had ? I18n.t("已清理残留通话，音频模式已复位") : I18n.t("没有残留通话"));
                     } else if (w == 5) registerNow();
                     else openSystemPhoneAccounts();
                 }).show();
@@ -2995,129 +2995,129 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
      */
     private void runSelfCheck() {
         final StringBuilder sb = new StringBuilder();
-        sb.append("【1 系统版本】SDK ").append(Build.VERSION.SDK_INT)
-                .append(Build.VERSION.SDK_INT >= 26 ? " · 支持通话账号" : " · 低于 8.0，不支持").append('\n');
+        sb.append(I18n.t("【1 系统版本】SDK ")).append(Build.VERSION.SDK_INT)
+                .append(Build.VERSION.SDK_INT >= 26 ? I18n.t(" · 支持通话账号") : I18n.t(" · 低于 8.0，不支持")).append('\n');
 
         String p1 = permLine(Manifest.permission.MANAGE_OWN_CALLS);
         String p2 = permLine(Manifest.permission.READ_PHONE_STATE);
         String p3 = permLine(Manifest.permission.CALL_PHONE);
         String p4 = permLine(Manifest.permission.READ_PHONE_NUMBERS);
-        sb.append("【2 权限】\n").append(p1).append('\n').append(p2).append('\n')
+        sb.append(I18n.t("【2 权限】\n")).append(p1).append('\n').append(p2).append('\n')
                 .append(p3).append('\n').append(p4).append('\n');
 
         TelecomManager tm = null;
         try { tm = (TelecomManager) getSystemService(Context.TELECOM_SERVICE); } catch (Throwable ignored) {}
-        sb.append("【3 Telecom】").append(tm == null ? "拿不到 TelecomManager（系统异常）" : "正常").append('\n');
-        sb.append("【3.5 来电界面】").append(uiSystem
-                ? "先交给系统（1.8 秒没画面自动切回 IK 全屏）"
-                : "IK 全屏界面（默认 · 自己画，每台机器都能弹）").append('\n');
+        sb.append("【3 Telecom】").append(tm == null ? I18n.t("拿不到 TelecomManager（系统异常）") : I18n.t("正常")).append('\n');
+        sb.append(I18n.t("【3.5 来电界面】")).append(uiSystem
+                ? I18n.t("先交给系统（1.8 秒没画面自动切回 IK 全屏）")
+                : I18n.t("IK 全屏界面（默认 · 自己画，每台机器都能弹）")).append('\n');
 
         boolean ok = SimCallConnectionService.ensureRegistered(this);
         boolean listOk = SimCallConnectionService.listAccountOk;
         boolean cpOk = SimCallConnectionService.providerOk;
-        sb.append("【4 账号注册】").append(ok ? "成功" : "失败：").append(ok ? "" : text2(SimCallConnectionService.lastError)).append('\n');
-        sb.append("　自管兜底账号：").append(listOk ? "已注册" : "没注册上").append('\n');
-        sb.append("　通话提供方账号（系统来电界面）：")
-                .append(cpOk ? "已注册" : "未注册（" + text2(SimCallConnectionService.providerError) + "）").append('\n');
+        sb.append(I18n.t("【4 账号注册】")).append(ok ? I18n.t("成功") : I18n.t("失败：")).append(ok ? "" : text2(SimCallConnectionService.lastError)).append('\n');
+        sb.append(I18n.t("　自管兜底账号：")).append(listOk ? I18n.t("已注册") : I18n.t("没注册上")).append('\n');
+        sb.append(I18n.t("　通话提供方账号（系统来电界面）："))
+                .append(cpOk ? I18n.t("已注册") : I18n.t("未注册（") + text2(SimCallConnectionService.providerError) + "）").append('\n');
         if (cpOk && tm != null) {
             PhoneAccount cp = null;
             try { cp = tm.getPhoneAccount(SimCallConnectionService.handleProvider(this)); } catch (Throwable ignored) {}
-            sb.append("　　CP 账号状态：").append(cp == null ? "查不到（ROM 拦截）"
-                    : (cp.isEnabled() ? "已启用 · 能力 " + cp.getCapabilities() : "被关掉（去系统「通话账户」打开）"))
+            sb.append(I18n.t("　　CP 账号状态：")).append(cp == null ? I18n.t("查不到（ROM 拦截）")
+                    : (cp.isEnabled() ? I18n.t("已启用 · 能力 ") + cp.getCapabilities() : I18n.t("被关掉（去系统「通话账户」打开）")))
                     .append('\n');
         }
-        sb.append("　系统通话通道：")
+        sb.append(I18n.t("　系统通话通道："))
                 .append(SimCallConnectionService.canUseSystemCall(this)
-                        ? "走通话提供方账号，系统电话界面亲自响铃"
-                        : (systemMode ? "走自管账号（系统侧是否记通话记录由 ROM 决定，界面按下面的设置）" : "已关闭，只在本机模拟"))
+                        ? I18n.t("走通话提供方账号，系统电话界面亲自响铃")
+                        : (systemMode ? I18n.t("走自管账号（系统侧是否记通话记录由 ROM 决定，界面按下面的设置）") : I18n.t("已关闭，只在本机模拟")))
                 .append('\n');
         try {
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-            sb.append("　音频模式：").append(am == null ? "读不到" : String.valueOf(am.getMode()))
-                    .append("　真通话中：").append(SimCallConnectionService.isRealCallInProgress(this) ? "是" : "否")
+            sb.append(I18n.t("　音频模式：")).append(am == null ? I18n.t("读不到") : String.valueOf(am.getMode()))
+                    .append(I18n.t("　真通话中：")).append(SimCallConnectionService.isRealCallInProgress(this) ? I18n.t("是") : I18n.t("否"))
                     .append('\n');
         } catch (Throwable ignored) {}
 
         PhoneAccount acc = null;
         try { acc = tm == null ? null : tm.getPhoneAccount(SimCallConnectionService.handle(this)); } catch (Throwable ignored) {}
-        sb.append("【5 账号状态】");
+        sb.append(I18n.t("【5 账号状态】"));
         if (acc == null) {
-            sb.append("系统里查不到这个账号（多半是权限没给或注册被拦）\n");
+            sb.append(I18n.t("系统里查不到这个账号（多半是权限没给或注册被拦）\n"));
         } else {
-            sb.append(acc.isEnabled() ? "已启用" : "已注册但被关掉（去系统「通话账户」打开）").append('\n');
+            sb.append(acc.isEnabled() ? I18n.t("已启用") : I18n.t("已注册但被关掉（去系统「通话账户」打开）")).append('\n');
             try {
-                sb.append("　能力：").append(acc.getCapabilities() == 0 ? "0（异常）" : String.valueOf(acc.getCapabilities())).append('\n');
-                sb.append("　支持 scheme：").append(acc.getSupportedUriSchemes()).append('\n');
+                sb.append(I18n.t("　能力：")).append(acc.getCapabilities() == 0 ? I18n.t("0（异常）") : String.valueOf(acc.getCapabilities())).append('\n');
+                sb.append(I18n.t("　支持 scheme：")).append(acc.getSupportedUriSchemes()).append('\n');
             } catch (Throwable ignored) {}
         }
 
         try {
             String dialer = tm == null ? null : tm.getDefaultDialerPackage();
-            sb.append("【6 默认拨号应用】").append(dialer == null ? "读不到" : dialer).append('\n');
+            sb.append(I18n.t("【6 默认拨号应用】")).append(dialer == null ? I18n.t("读不到") : dialer).append('\n');
         } catch (Throwable t) {
-            sb.append("【6 默认拨号应用】读不到（缺权限）\n");
+            sb.append(I18n.t("【6 默认拨号应用】读不到（缺权限）\n"));
         }
 
         try {
             android.content.pm.PackageManager pm = getPackageManager();
             Intent probe = new Intent("android.telecom.action.CHANGE_PHONE_ACCOUNTS");
             boolean canOpen = !pm.queryIntentActivities(probe, 0).isEmpty();
-            sb.append("【7 系统「通话账户」页】").append(canOpen ? "可打开" : "这个 ROM 没有该页面，只能靠自检确认").append('\n');
+            sb.append(I18n.t("【7 系统「通话账户」页】")).append(canOpen ? I18n.t("可打开") : I18n.t("这个 ROM 没有该页面，只能靠自检确认")).append('\n');
         } catch (Throwable ignored) {}
 
         try {
             boolean mm = SimCallConnectionService.accountLabel(this) != null;
-            sb.append("【8 账号显示名】").append(mm ? SimCallConnectionService.accountLabel(this) : "空").append('\n');
+            sb.append(I18n.t("【8 账号显示名】")).append(mm ? SimCallConnectionService.accountLabel(this) : I18n.t("空")).append('\n');
         } catch (Throwable ignored) {}
 
-        sb.append("【9 弹出通道】\n");
-        sb.append("　悬浮窗：").append(hasOverlay() ? "已开" : "未开").append('\n');
+        sb.append(I18n.t("【9 弹出通道】\n"));
+        sb.append(I18n.t("　悬浮窗：")).append(hasOverlay() ? I18n.t("已开") : I18n.t("未开")).append('\n');
         try {
             NotificationManager nm2 = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-            sb.append("　通知：").append(nm2 != null && nm2.areNotificationsEnabled() ? "已开" : "被关").append('\n');
+            sb.append(I18n.t("　通知：")).append(nm2 != null && nm2.areNotificationsEnabled() ? I18n.t("已开") : I18n.t("被关")).append('\n');
             if (Build.VERSION.SDK_INT >= 26 && nm2 != null) {
                 NotificationChannel c2 = nm2.getNotificationChannel(CH_FULLSCREEN_V2);
-                sb.append("　渠道：").append(c2 == null ? "未建" : ("importance=" + c2.getImportance())).append('\n');
+                sb.append(I18n.t("　渠道：")).append(c2 == null ? I18n.t("未建") : ("importance=" + c2.getImportance())).append('\n');
             }
         } catch (Throwable ignored) {}
         String lastPop = popResult();
-        sb.append("　上次弹出：").append(lastPop.isEmpty() ? "无记录" : lastPop).append('\n');
+        sb.append(I18n.t("　上次弹出：")).append(lastPop.isEmpty() ? I18n.t("无记录") : lastPop).append('\n');
 
         // v5.5.199：厂商适配项（小米的「后台弹出界面」、电池白名单这些以前一句没提）
-        sb.append("【9.5 机型适配】\n");
+        sb.append(I18n.t("【9.5 机型适配】\n"));
         for (String line : SimCallDevices.dump(this).split("\n")) {
             if (!line.trim().isEmpty()) sb.append("　").append(line).append('\n');
         }
 
         // v5.5.194：把「这通到底走了哪一档」摆进来，配合角标和通道历史
         sb.append(SimCallDiag.dump());
-        sb.append("【12 录音】");
+        sb.append(I18n.t("【12 录音】"));
         sb.append(permLineText(Manifest.permission.RECORD_AUDIO));
         try {
             File last = sp.getString("last_rec", null) == null ? null : new File(sp.getString("last_rec", ""));
-            sb.append("　上一段录音：").append(last == null || !last.exists()
-                    ? "没有" : RemoteFiles.human(last.length())).append('\n');
+            sb.append(I18n.t("　上一段录音：")).append(last == null || !last.exists()
+                    ? I18n.t("没有") : RemoteFiles.human(last.length())).append('\n');
         } catch (Throwable ignored) {
-            sb.append("　上一段录音：读不到\n");
+            sb.append(I18n.t("　上一段录音：读不到\n"));
         }
 
-        sb.append("\n建议：");
-        if (Build.VERSION.SDK_INT < 26) sb.append("系统太老，模拟来电只能用应用内自绘界面。");
+        sb.append(I18n.t("\n建议："));
+        if (Build.VERSION.SDK_INT < 26) sb.append(I18n.t("系统太老，模拟来电只能用应用内自绘界面。"));
         else if (SimCallConnectionService.canUseSystemCall(this))
-            sb.append("IK 的通话提供方账号已注册，来电会交给系统电话界面响铃；如果系统界面被你在「通话账户」里关掉，记得打开。");
+            sb.append(I18n.t("IK 的通话提供方账号已注册，来电会交给系统电话界面响铃；如果系统界面被你在「通话账户」里关掉，记得打开。"));
         else
-            sb.append("来电由 IK 全屏界面弹出：铃声、接听、通话计时、对白全都有，锁屏/后台/息屏也会弹；若点了没反应，先开「来电弹出权限」里的悬浮窗与全屏通知，再试菜单里的锁屏来电测试。");
+            sb.append(I18n.t("来电由 IK 全屏界面弹出：铃声、接听、通话计时、对白全都有，锁屏/后台/息屏也会弹；若点了没反应，先开「来电弹出权限」里的悬浮窗与全屏通知，再试菜单里的锁屏来电测试。"));
 
         final String report = sb.toString();
         AlertDialog d = new AlertDialog.Builder(this)
-                .setTitle("模拟来电 · 一键诊断")
+                .setTitle(I18n.t("模拟来电 · 一键诊断"))
                 .setMessage(report)
-                .setPositiveButton("知道了", null)
-                .setNeutralButton("复制整段", (dd, w) -> {
+                .setPositiveButton(I18n.t("知道了"), null)
+                .setNeutralButton(I18n.t("复制整段"), (dd, w) -> {
                     try {
                         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik_simcall_check", report));
-                        toast("已复制 " + report.length() + " 字，直接发我");
+                        toast(I18n.t("已复制 ") + report.length() + I18n.t(" 字，直接发我"));
                     } catch (Throwable ignored) {}
                 })
                 .create();
@@ -3131,22 +3131,22 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     private String permLine(String perm) {
         try {
-            if (Build.VERSION.SDK_INT < 23) return "　" + perm.substring(perm.lastIndexOf('.') + 1) + "：安装即授予";
+            if (Build.VERSION.SDK_INT < 23) return "　" + perm.substring(perm.lastIndexOf('.') + 1) + I18n.t("：安装即授予");
             boolean g = checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED;
-            return "　" + perm.substring(perm.lastIndexOf('.') + 1) + "：" + (g ? "已给" : "未给");
+            return "　" + perm.substring(perm.lastIndexOf('.') + 1) + "：" + (g ? I18n.t("已给") : I18n.t("未给"));
         } catch (Throwable t) {
-            return "　" + perm + "：读取失败";
+            return "　" + perm + I18n.t("：读取失败");
         }
     }
 
     /** 同一行里用的短版：麦克风：已给 */
     private String permLineText(String perm) {
         try {
-            if (Build.VERSION.SDK_INT < 23) return "麦克风：安装即授予";
+            if (Build.VERSION.SDK_INT < 23) return I18n.t("麦克风：安装即授予");
             boolean g = checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED;
-            return "麦克风：" + (g ? "已给" : "未给（录音会报 E-R1）");
+            return I18n.t("麦克风：") + (g ? I18n.t("已给") : I18n.t("未给（录音会报 E-R1）"));
         } catch (Throwable t) {
-            return "麦克风：读取失败";
+            return I18n.t("麦克风：读取失败");
         }
     }
 
@@ -3172,8 +3172,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             i.setAction(Intent.ACTION_VIEW);
             i.putExtra("quick", true);
             ShortcutInfo si = new ShortcutInfo.Builder(this, "ik_simcall_quick")
-                    .setShortLabel("模拟来电")
-                    .setLongLabel("一键模拟来电")
+                    .setShortLabel(I18n.t("模拟来电"))
+                    .setLongLabel(I18n.t("一键模拟来电"))
                     .setIcon(Icon.createWithResource(this, R.drawable.ic_launcher))
                     .setIntent(i)
                     .build();
@@ -3221,13 +3221,13 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
 
     /** v5.5.207 起不再自绘来电页：这个方法保留只为兼容旧调用点，不再切界面 */
     public void showIncomingUi(String name, String number) {
-        SimCallDiag.note("showIncomingUi 已停用（界面全部交给系统）");
+        SimCallDiag.note(I18n.t("showIncomingUi 已停用（界面全部交给系统）"));
         if (false) legacyShowIncoming(name, number);
     }
 
     private void legacyShowIncoming(String name, String number) {
         SimCallNotifier.dismiss(this);
-        if (name == null || name.isEmpty()) name = number != null ? number : "未知号码";
+        if (name == null || name.isEmpty()) name = number != null ? number : I18n.t("未知号码");
         pendingName = name;
         pendingNumber = number == null ? "" : number;
         callName.setText(name);
@@ -3245,9 +3245,9 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private void updateChannelBadge() {
         if (localBadge == null) return;
         String ch = SimCallDiag.channel;
-        String head = (ch == null || ch.isEmpty()) ? "通道未记录" : ch;
-        String tail = secondScene ? " · 第二次来电"
-                : (demoMode ? " · 一键演练" : " · " + (ringing ? "来电" : "通话"));
+        String head = (ch == null || ch.isEmpty()) ? I18n.t("通道未记录") : ch;
+        String tail = secondScene ? I18n.t(" · 第二次来电")
+                : (demoMode ? I18n.t(" · 一键演练") : " · " + (ringing ? I18n.t("来电") : I18n.t("通话")));
         localBadge.setText(head + " · " + sceneLabel() + tail);
         boolean inSys = SimCallDiag.inSystem();
         localBadge.setTextColor(inSys ? 0xFF34D399 : 0xFFFFD166);
@@ -3258,7 +3258,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     /** 来电界面那一行的文案与可用状态 */
     private void refreshUiToggle() {
         if (uiToggle == null) return;
-        uiToggle.setText("来电界面：系统（IK 不再自绘来电页与通话页，界面全部交给系统）");
+        uiToggle.setText(I18n.t("来电界面：系统（IK 不再自绘来电页与通话页，界面全部交给系统）"));
     }
 
     /**
@@ -3274,12 +3274,12 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = new TextView(this);
-        t.setText("这台机能不能弹出来 · " + SimCallDevices.brand());
+        t.setText(I18n.t("这台机能不能弹出来 · ") + SimCallDevices.brand());
         t.setTextSize(12.5f);
         t.setTextColor(Tools.textColor(this));
         t.setTypeface(Typeface.DEFAULT_BOLD);
         head.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView cp = chip("复制诊断");
+        TextView cp = chip(I18n.t("复制诊断"));
         cp.setTextSize(11);
         cp.setPadding(dp(9), dp(5), dp(9), dp(5));
         cp.setOnClickListener(v -> {
@@ -3287,30 +3287,30 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 android.content.ClipboardManager cm =
                         (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText(
-                        "IK 模拟通话诊断", SimCallDevices.dump(this) + SimCallDiag.dump()));
-                toast("诊断已复制");
+                        I18n.t("IK 模拟通话诊断"), SimCallDevices.dump(this) + SimCallDiag.dump()));
+                toast(I18n.t("诊断已复制"));
             } catch (Throwable ignored) {}
         });
         head.addView(cp);
         devBox.addView(head);
 
-        devRow("显示在其他应用上层（悬浮窗）", SimCallDevices.line(this, "overlay"),
+        devRow(I18n.t("显示在其他应用上层（悬浮窗）"), SimCallDevices.line(this, "overlay"),
                 SimCallDevices.overlayOk(this), () -> SimCallDevices.openOverlay(this));
-        devRow("通知 / 全屏通知", SimCallDevices.line(this, "noti"),
+        devRow(I18n.t("通知 / 全屏通知"), SimCallDevices.line(this, "noti"),
                 SimCallDevices.notiOk(this), () -> SimCallDevices.openNoti(this));
         if (SimCallDevices.hasBgStartGate()) {
-            devRow("后台弹出界面（厂商限制）", SimCallDevices.line(this, "bg"),
+            devRow(I18n.t("后台弹出界面（厂商限制）"), SimCallDevices.line(this, "bg"),
                     false, () -> SimCallDevices.openAppPerm(this));
-            devRow("自启动 / 关联启动", "被系统清后台后定时来电就不响", false,
+            devRow(I18n.t("自启动 / 关联启动"), I18n.t("被系统清后台后定时来电就不响"), false,
                     () -> SimCallDevices.openAutoStart(this));
         }
-        devRow("精确闹钟", SimCallDevices.line(this, "alarm"),
+        devRow(I18n.t("精确闹钟"), SimCallDevices.line(this, "alarm"),
                 SimCallDevices.exactAlarmOk(this), () -> SimCallDevices.openExactAlarm(this));
-        devRow("电池优化白名单", SimCallDevices.line(this, "battery"),
+        devRow(I18n.t("电池优化白名单"), SimCallDevices.line(this, "battery"),
                 SimCallDevices.batteryOk(this), () -> SimCallDevices.openBattery(this));
 
         TextView foot = new TextView(this);
-        foot.setText("小米/红米这两项默认是关的，华为/荣耀默认放行——所以同一版在华为正常、在小米没画面。");
+        foot.setText(I18n.t("小米/红米这两项默认是关的，华为/荣耀默认放行——所以同一版在华为正常、在小米没画面。"));
         foot.setTextSize(10.5f);
         foot.setTextColor(0xFF8AA0B4);
         foot.setPadding(0, dp(6), 0, dp(2));
@@ -3331,7 +3331,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         tv.setLineSpacing(dp(1), 1f);
         row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        TextView go = chip(ok ? "已好" : "去开");
+        TextView go = chip(ok ? I18n.t("已好") : I18n.t("去开"));
         go.setTextSize(11);
         go.setPadding(dp(10), dp(5), dp(10), dp(5));
         go.setOnClickListener(v -> {
@@ -3346,7 +3346,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private void refreshHeatLine() {
         if (heatLine == null) return;
         heatLine.setTextColor(0xFF3DDC97);
-        heatLine.setText("● 界面全部交给系统：来电页、通话页、接听挂断都由系统画，IK 不再弹任何自绘界面 · 点这里看诊断");
+        heatLine.setText(I18n.t("● 界面全部交给系统：来电页、通话页、接听挂断都由系统画，IK 不再弹任何自绘界面 · 点这里看诊断"));
     }
 
     @Override protected void onResume() {

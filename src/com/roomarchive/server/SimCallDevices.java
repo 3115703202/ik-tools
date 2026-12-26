@@ -31,16 +31,16 @@ public final class SimCallDevices {
         String man = safe(Build.MANUFACTURER).toLowerCase();
         String br = safe(Build.BRAND).toLowerCase();
         if (man.contains("xiaomi") || br.contains("xiaomi") || br.contains("redmi")
-                || man.contains("redmi") || !miuiVer().isEmpty()) return "小米 / 红米";
-        if (man.contains("honor") || br.contains("honor")) return "荣耀";
-        if (man.contains("huawei") || br.contains("huawei")) return "华为";
+                || man.contains("redmi") || !miuiVer().isEmpty()) return I18n.t("小米 / 红米");
+        if (man.contains("honor") || br.contains("honor")) return I18n.t("荣耀");
+        if (man.contains("huawei") || br.contains("huawei")) return I18n.t("华为");
         if (man.contains("oppo") || br.contains("oppo") || br.contains("realme")) return "OPPO / realme";
         if (man.contains("vivo") || br.contains("vivo") || br.contains("iqoo")) return "vivo / iQOO";
-        if (man.contains("samsung")) return "三星";
-        if (man.contains("oneplus")) return "一加";
-        if (man.contains("meizu")) return "魅族";
+        if (man.contains("samsung")) return I18n.t("三星");
+        if (man.contains("oneplus")) return I18n.t("一加");
+        if (man.contains("meizu")) return I18n.t("魅族");
         String m = safe(Build.MANUFACTURER);
-        return m.isEmpty() ? "本机" : m;
+        return m.isEmpty() ? I18n.t("本机") : m;
     }
 
     private static String safe(String s) { return s == null ? "" : s; }
@@ -57,13 +57,13 @@ public final class SimCallDevices {
         }
     }
 
-    public static boolean isMiui() { return !miuiVer().isEmpty() || brand().startsWith("小米"); }
+    public static boolean isMiui() { return !miuiVer().isEmpty() || brand().startsWith(I18n.t("小米")); }
 
     /** 这一档厂商是不是有独立的「后台弹出界面」开关 */
     public static boolean hasBgStartGate() {
         String b = brand();
-        return b.startsWith("小米") || b.startsWith("OPPO") || b.startsWith("vivo")
-                || b.startsWith("一加") || b.startsWith("魅族");
+        return b.startsWith(I18n.t("小米")) || b.startsWith("OPPO") || b.startsWith("vivo")
+                || b.startsWith(I18n.t("一加")) || b.startsWith(I18n.t("魅族"));
     }
 
     // ===================== 状态查询 =====================
@@ -160,7 +160,7 @@ public final class SimCallDevices {
             if (go(a, i2)) return;
         }
         String b = brand();
-        if (b.startsWith("华为") || b.startsWith("荣耀")) {
+        if (b.startsWith(I18n.t("华为")) || b.startsWith(I18n.t("荣耀"))) {
             Intent i = new Intent();
             i.setClassName("com.huawei.systemmanager",
                     "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity");
@@ -225,19 +225,19 @@ public final class SimCallDevices {
     public static String line(Context c, String what) {
         switch (what) {
             case "overlay":
-                return overlayOk(c) ? "已允许" : "没开 · 后台/锁屏弹不出全屏";
+                return overlayOk(c) ? I18n.t("已允许") : I18n.t("没开 · 后台/锁屏弹不出全屏");
             case "noti": {
-                if (!notiOk(c)) return "没开 · 横幅和锁屏都收不到";
+                if (!notiOk(c)) return I18n.t("没开 · 横幅和锁屏都收不到");
                 Boolean fs = fullScreenOk(c);
-                if (fs == null) return "已允许";
-                return fs ? "已允许（含全屏通知）" : "通知开了，但「全屏通知」没开";
+                if (fs == null) return I18n.t("已允许");
+                return fs ? I18n.t("已允许（含全屏通知）") : I18n.t("通知开了，但「全屏通知」没开");
             }
             case "bg":
-                return "系统默认关 · 小米/OPPO/vivo 必须手动开";
+                return I18n.t("系统默认关 · 小米/OPPO/vivo 必须手动开");
             case "alarm":
-                return exactAlarmOk(c) ? "已允许" : "没开 · 定时的来电可能不响";
+                return exactAlarmOk(c) ? I18n.t("已允许") : I18n.t("没开 · 定时的来电可能不响");
             case "battery":
-                return batteryOk(c) ? "已忽略电池优化" : "没加白名单 · 息屏久了会被清后台";
+                return batteryOk(c) ? I18n.t("已忽略电池优化") : I18n.t("没加白名单 · 息屏久了会被清后台");
             default:
                 return "";
         }
@@ -246,15 +246,15 @@ public final class SimCallDevices {
     /** 诊断文本，自检里可整段复制 */
     public static String dump(Context c) {
         StringBuilder sb = new StringBuilder();
-        sb.append("品牌：").append(brand());
+        sb.append(I18n.t("品牌：")).append(brand());
         if (isMiui()) sb.append(" · MIUI ").append(miuiVer());
         sb.append(" · Android ").append(Build.VERSION.RELEASE)
                 .append("（API ").append(Build.VERSION.SDK_INT).append("）\n");
-        sb.append("悬浮窗：").append(line(c, "overlay")).append('\n');
-        sb.append("通知：").append(line(c, "noti")).append('\n');
-        if (hasBgStartGate()) sb.append("后台弹出界面：").append(line(c, "bg")).append('\n');
-        sb.append("精确闹钟：").append(line(c, "alarm")).append('\n');
-        sb.append("电池：").append(line(c, "battery")).append('\n');
+        sb.append(I18n.t("悬浮窗：")).append(line(c, "overlay")).append('\n');
+        sb.append(I18n.t("通知：")).append(line(c, "noti")).append('\n');
+        if (hasBgStartGate()) sb.append(I18n.t("后台弹出界面：")).append(line(c, "bg")).append('\n');
+        sb.append(I18n.t("精确闹钟：")).append(line(c, "alarm")).append('\n');
+        sb.append(I18n.t("电池：")).append(line(c, "battery")).append('\n');
         return sb.toString();
     }
 

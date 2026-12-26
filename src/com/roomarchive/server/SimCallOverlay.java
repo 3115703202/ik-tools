@@ -91,11 +91,11 @@ public final class SimCallOverlay {
      * @return 空串表示铺上了，否则是铺不上的原因（页面会把这句原样显示出来）
      */
     public static String show(final Context ctx, String name, String number, boolean ringNow) {
-        if (!supported(ctx)) return "没有悬浮窗权限，全屏通道用不了";
+        if (!supported(ctx)) return I18n.t("没有悬浮窗权限，全屏通道用不了");
         if (showing) return "";
         try {
             final String nm = (name == null || name.trim().isEmpty())
-                    ? (number == null || number.trim().isEmpty() ? "未知号码" : number)
+                    ? (number == null || number.trim().isEmpty() ? I18n.t("未知号码") : number)
                     : name.trim();
             final String no = number == null ? "" : number.trim();
             curName = nm;
@@ -103,7 +103,7 @@ public final class SimCallOverlay {
             ringStart = System.currentTimeMillis();
 
             wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
-            if (wm == null) return "取不到窗口服务";
+            if (wm == null) return I18n.t("取不到窗口服务");
 
             FrameLayout root = build(ctx, nm, no);
             int type = Build.VERSION.SDK_INT >= 26
@@ -124,7 +124,7 @@ public final class SimCallOverlay {
             lp.gravity = Gravity.TOP | Gravity.START;
             lp.x = 0;
             lp.y = 0;
-            lp.setTitle("IK 模拟来电");
+            lp.setTitle(I18n.t("IK 模拟来电"));
             wm.addView(root, lp);
             view = root;
             showing = true;
@@ -150,7 +150,7 @@ public final class SimCallOverlay {
             return "";        } catch (Throwable t) {
             dismissInternal(false);
             String m = t.getMessage();
-            return "悬浮层没铺上 · " + t.getClass().getSimpleName()
+            return I18n.t("悬浮层没铺上 · ") + t.getClass().getSimpleName()
                     + (m == null || m.isEmpty() ? "" : "：" + m);
         }
     }
@@ -234,7 +234,7 @@ public final class SimCallOverlay {
 
         TextView tag = new TextView(ctx);
         // v5.5.194：角标带上本通走的通道，别让人以为这一定进了系统通话
-        tag.setText("模拟来电 · IK · " + SimCallDiag.label());
+        tag.setText(I18n.t("模拟来电 · IK · ") + SimCallDiag.label());
         tag.setTextSize(11.5f);
         tag.setTextColor(0xFF7FE3C8);
         tag.setLetterSpacing(0.14f);
@@ -280,7 +280,7 @@ public final class SimCallOverlay {
                 if (!extra.isEmpty()) sb.append(sb.length() > 0 ? " · " : "").append(extra);
             }
         } catch (Throwable ignored) {}
-        meta.setText(sb.length() == 0 ? "未知号码" : sb.toString());
+        meta.setText(sb.length() == 0 ? I18n.t("未知号码") : sb.toString());
         meta.setTextSize(13f);
         meta.setTextColor(0xFF9FB6C4);
         meta.setGravity(Gravity.CENTER);
@@ -290,7 +290,7 @@ public final class SimCallOverlay {
         col.addView(meta, mlp);
 
         TextView hint = new TextView(ctx);
-        hint.setText("铃声来自本机 · 不会真的拨出去");
+        hint.setText(I18n.t("铃声来自本机 · 不会真的拨出去"));
         hint.setTextSize(10.5f);
         hint.setTextColor(0xFF63798A);
         hint.setGravity(Gravity.CENTER);
@@ -311,15 +311,15 @@ public final class SimCallOverlay {
         blp.bottomMargin = dp(ctx, 26);
         col.addView(btns, blp);
 
-        btns.addView(callBtn(ctx, "挂断", 0xFFF05252, v -> {
+        btns.addView(callBtn(ctx, I18n.t("挂断"), 0xFFF05252, v -> {
             saveMissed(ctx, name, number);
             dismissInternal(true);
-            toastSafe(ctx, "已挂断（记为未接来电）");
+            toastSafe(ctx, I18n.t("已挂断（记为未接来电）"));
         }));
         View gap = new View(ctx);
         btns.addView(gap, new LinearLayout.LayoutParams(dp(ctx, 64), 1));
 
-        btns.addView(callBtn(ctx, "接听", 0xFF25C08A, v -> {
+        btns.addView(callBtn(ctx, I18n.t("接听"), 0xFF25C08A, v -> {
             stopRing();
             stopVibrate();
             dismissInternal(true);
@@ -384,7 +384,7 @@ public final class SimCallOverlay {
             i.putExtra("number", number);
             ctx.startActivity(i);
         } catch (Throwable t) {
-            toastSafe(ctx, "通话页没起来 · " + t.getClass().getSimpleName());
+            toastSafe(ctx, I18n.t("通话页没起来 · ") + t.getClass().getSimpleName());
         }
     }
 
@@ -471,7 +471,7 @@ public final class SimCallOverlay {
         try {
             SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
             String line = (name == null || name.isEmpty() ? number : name) + "|"
-                    + (number == null ? "" : number) + "|未接|"
+                    + (number == null ? "" : number) + I18n.t("|未接|")
                     + new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(new Date()) + "|";
             String all = sp.getString("records", "");
             StringBuilder sb = new StringBuilder(line);
@@ -492,9 +492,9 @@ public final class SimCallOverlay {
             if (nm == null) return;
             String ch = "ik_simcall_missed";
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel c = new NotificationChannel(ch, "模拟来电提醒",
+                NotificationChannel c = new NotificationChannel(ch, I18n.t("模拟来电提醒"),
                         NotificationManager.IMPORTANCE_DEFAULT);
-                c.setDescription("模拟未接来电的提醒");
+                c.setDescription(I18n.t("模拟未接来电的提醒"));
                 nm.createNotificationChannel(c);
             }
             Intent i = new Intent(ctx, SimCallActivity.class);
@@ -505,9 +505,9 @@ public final class SimCallOverlay {
             Notification.Builder b = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(ctx, ch) : new Notification.Builder(ctx);
             b.setSmallIcon(android.R.drawable.sym_call_missed)
-                    .setContentTitle("模拟未接来电")
-                    .setContentText((curName.isEmpty() ? "未知号码" : curName)
-                            + " · 响铃 60 秒无人接")
+                    .setContentTitle(I18n.t("模拟未接来电"))
+                    .setContentText((curName.isEmpty() ? I18n.t("未知号码") : curName)
+                            + I18n.t(" · 响铃 60 秒无人接"))
                     .setAutoCancel(true)
                     .setContentIntent(pi);
             nm.notify(2011, b.build());

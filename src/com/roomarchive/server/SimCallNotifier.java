@@ -55,18 +55,18 @@ public final class SimCallNotifier {
     }
 
     public static String why(Context c) {
-        if (Build.VERSION.SDK_INT < 31) return "系统低于 Android 12，不支持通话样式通知";
+        if (Build.VERSION.SDK_INT < 31) return I18n.t("系统低于 Android 12，不支持通话样式通知");
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return "系统没有通知服务";
-            if (!nm.areNotificationsEnabled()) return "IK 的通知被关了，去设置里打开";
+            if (nm == null) return I18n.t("系统没有通知服务");
+            if (!nm.areNotificationsEnabled()) return I18n.t("IK 的通知被关了，去设置里打开");
             if (Build.VERSION.SDK_INT >= 33
                     && c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                return "没有通知权限，去设置里给 IK 开通知";
+                return I18n.t("没有通知权限，去设置里给 IK 开通知");
             }
         } catch (Throwable t) {
-            return "读通知状态失败：" + t.getClass().getSimpleName();
+            return I18n.t("读通知状态失败：") + t.getClass().getSimpleName();
         }
         return "";
     }
@@ -74,7 +74,7 @@ public final class SimCallNotifier {
     /** 不是默认拨号应用时，系统 InCallUI 不会画自管通话，这条通知就是最接近系统界面的东西。 */
     public static String describeMode(Context c) {
         if (!supported(c)) return why(c);
-        return "系统通话样式通知 · 锁屏为系统来电界面";
+        return I18n.t("系统通话样式通知 · 锁屏为系统来电界面");
     }
 
     /** 发一条系统通话样式来电通知；返回空串表示已发出，否则是原因。 */
@@ -82,17 +82,17 @@ public final class SimCallNotifier {
     public static String show(Context ctx, String name, String number) {
         String bad = why(ctx);
         if (!bad.isEmpty()) return bad;
-        curName = name == null || name.isEmpty() ? "未知号码" : name;
+        curName = name == null || name.isEmpty() ? I18n.t("未知号码") : name;
         curNumber = number == null ? "" : number;
 
         try {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return "系统没有通知服务";
+            if (nm == null) return I18n.t("系统没有通知服务");
             NotificationChannel ch = nm.getNotificationChannel(CH);
             if (ch == null) {
-                ch = new NotificationChannel(CH, "模拟来电（系统样式）",
+                ch = new NotificationChannel(CH, I18n.t("模拟来电（系统样式）"),
                         NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("以系统通话样式在锁屏/横幅上展示模拟来电");
+                ch.setDescription(I18n.t("以系统通话样式在锁屏/横幅上展示模拟来电"));
                 ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
                 ch.enableVibration(false);
                 ch.setSound(null, null);
@@ -157,7 +157,7 @@ public final class SimCallNotifier {
             return "";
         } catch (Throwable t) {
             String m = t.getMessage();
-            return "通话样式通知没发出去 · " + t.getClass().getSimpleName()
+            return I18n.t("通话样式通知没发出去 · ") + t.getClass().getSimpleName()
                     + (m == null || m.isEmpty() ? "" : "：" + m);
         }
     }
@@ -240,7 +240,7 @@ public final class SimCallNotifier {
         try {
             SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
             String line = (name == null || name.isEmpty() ? number : name) + "|"
-                    + (number == null ? "" : number) + "|未接|"
+                    + (number == null ? "" : number) + I18n.t("|未接|")
                     + new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(new Date()) + "|";
             String all = sp.getString("records", "");
             StringBuilder sb = new StringBuilder(line);
@@ -260,9 +260,9 @@ public final class SimCallNotifier {
             if (nm == null) return;
             String ch = "ik_simcall_missed";
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel c = new NotificationChannel(ch, "模拟来电提醒",
+                NotificationChannel c = new NotificationChannel(ch, I18n.t("模拟来电提醒"),
                         NotificationManager.IMPORTANCE_DEFAULT);
-                c.setDescription("模拟未接来电的提醒");
+                c.setDescription(I18n.t("模拟未接来电的提醒"));
                 nm.createNotificationChannel(c);
             }
             Intent i = new Intent(ctx, SimCallActivity.class);
@@ -273,8 +273,8 @@ public final class SimCallNotifier {
             Notification.Builder b = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(ctx, ch) : new Notification.Builder(ctx);
             b.setSmallIcon(android.R.drawable.sym_call_missed)
-                    .setContentTitle("模拟未接来电")
-                    .setContentText((curName.isEmpty() ? "未知号码" : curName) + " · 响铃 60 秒无人接")
+                    .setContentTitle(I18n.t("模拟未接来电"))
+                    .setContentText((curName.isEmpty() ? I18n.t("未知号码") : curName) + I18n.t(" · 响铃 60 秒无人接"))
                     .setAutoCancel(true)
                     .setContentIntent(pi);
             nm.notify(2011, b.build());
