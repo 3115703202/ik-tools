@@ -79,7 +79,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
     private final Object modelLock = new Object();
     boolean firstFrame = true;
     /** 子类可改写顶部标题（上帝模式复用同一套本机视觉能力） */
-    protected String screenTitle() { return "物体识别 · 本机视觉"; }
+    protected String screenTitle() { return I18n.t("物体识别 · 本机视觉"); }
     int previewW = 0, previewH = 0;   // 预览帧尺寸（旋转校正后）
     int viewW = 0, viewH = 0;         // 屏幕视图尺寸
     HandlerThread inferThread;
@@ -171,7 +171,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
             loadLabels();
             loadClsLabels();
         } catch (Exception e) {
-            Toast.makeText(this, "模型加载失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("模型加载失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -204,7 +204,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
     public void onRequestPermissionsResult(int requestCode, String[] perms, int[] results) {
         super.onRequestPermissionsResult(requestCode, perms, results);
         if (results.length == 0 || results[0] != PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, "需要相机权限才能识别物体", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("需要相机权限才能识别物体"), Toast.LENGTH_LONG).show();
             finish();
         } else {
             openCamera(cameraId);
@@ -242,7 +242,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
         title.setShadowLayer(dp(2), 0, dp(1), 0x99000000);
         top.addView(title);
         stateView = new TextView(this);
-        stateView.setText("识别中 · 本机推理");
+        stateView.setText(I18n.t("识别中 · 本机推理"));
         stateView.setTextSize(11);
         stateView.setTextColor(0xFF7CFF9B);
         stateView.setPadding(dp(8), dp(2), dp(8), dp(2));
@@ -269,7 +269,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
 
         TextView btnFlip = new TextView(this);
-        btnFlip.setText("翻转");
+        btnFlip.setText(I18n.t("翻转"));
         btnFlip.setTextSize(13);
         btnFlip.setTextColor(Color.WHITE);
         btnFlip.setGravity(Gravity.CENTER);
@@ -289,7 +289,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
         bar.addView(gap);
 
         TextView btnPause = new TextView(this);
-        btnPause.setText("暂停");
+        btnPause.setText(I18n.t("暂停"));
         btnPause.setTextSize(13);
         btnPause.setTextColor(Color.WHITE);
         btnPause.setGravity(Gravity.CENTER);
@@ -299,9 +299,9 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
             @Override
             public void onClick(View v) {
                 detecting = !detecting;
-                ((TextView) v).setText(detecting ? "暂停" : "继续");
-                stateView.setText(godMode ? (detecting ? "上帝模式 · HUD" : "上帝模式 · 已暂停")
-                        : (detecting ? "识别中 · 本机推理" : "已暂停 · 本机推理"));
+                ((TextView) v).setText(detecting ? I18n.t("暂停") : I18n.t("继续"));
+                stateView.setText(godMode ? (detecting ? I18n.t("上帝模式 · HUD") : I18n.t("上帝模式 · 已暂停"))
+                        : (detecting ? I18n.t("识别中 · 本机推理") : I18n.t("已暂停 · 本机推理")));
             }
         });
         bar.addView(btnPause);
@@ -311,7 +311,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
         bar.addView(gap2);
 
         TextView btnGod = new TextView(this);
-        btnGod.setText("上帝模式");
+        btnGod.setText(I18n.t("上帝模式"));
         btnGod.setTextSize(12);
         btnGod.setTextColor(Color.WHITE);
         btnGod.setGravity(Gravity.CENTER);
@@ -330,7 +330,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
         bar.addView(gap3);
 
         TextView btnClose = new TextView(this);
-        btnClose.setText("关闭");
+        btnClose.setText(I18n.t("关闭"));
         btnClose.setTextSize(13);
         btnClose.setTextColor(Color.WHITE);
         btnClose.setGravity(Gravity.CENTER);
@@ -355,9 +355,9 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
     private void toggleGodMode(TextView btn) {
         godMode = !godMode;
         if (godHud != null) godHud.setVisibility(godMode ? View.VISIBLE : View.GONE);
-        if (btn != null) btn.setText(godMode ? "关闭 HUD" : "上帝模式");
+        if (btn != null) btn.setText(godMode ? I18n.t("关闭 HUD") : I18n.t("上帝模式"));
         if (stateView != null) {
-            stateView.setText(godMode ? "上帝模式 · HUD" : (detecting ? "识别中 · 本机推理" : "已暂停 · 本机推理"));
+            stateView.setText(godMode ? I18n.t("上帝模式 · HUD") : (detecting ? I18n.t("识别中 · 本机推理") : I18n.t("已暂停 · 本机推理")));
         }
         View decor = getWindow().getDecorView();
         if (godMode) {
@@ -431,7 +431,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
                 try { camera.release(); } catch (Throwable ignored) {}
                 camera = null;
             }
-            Toast.makeText(this, "打开相机失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("打开相机失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -518,7 +518,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
             uiHandler.post(new Runnable() {
                 @Override
                 public void run() {
-                    infoView.setText("推理异常：" + err);
+                    infoView.setText(I18n.t("推理异常：") + err);
                 }
             });
         }
@@ -533,7 +533,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
     private void detectInnerLocked(byte[] nv21) {
         if (previewW <= 0 || previewH <= 0) return;
         if (tfLite == null) {
-            uiHandler.post(() -> infoView.setText("模型未加载"));
+            uiHandler.post(() -> infoView.setText(I18n.t("模型未加载")));
             return;
         }
         // 输入尺寸/类型按模型自己声明来，不再写死
@@ -544,7 +544,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
         int[] rgb = nv21ToRgbScaled(nv21, previewW, previewH, Math.max(h, w), true);
         ByteBuffer input = makeInputBuffer(tfLite, rgb, Math.max(h, w));
         if (input == null) {
-            uiHandler.post(() -> infoView.setText("模型输入类型不支持：" + inT.dataType()));
+            uiHandler.post(() -> infoView.setText(I18n.t("模型输入类型不支持：") + inT.dataType()));
             return;
         }
 
@@ -560,7 +560,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
             tfLite.runForMultipleInputsOutputs(new Object[]{input}, map);
         } catch (Throwable e) {
             final String err = e.toString();
-            uiHandler.post(() -> infoView.setText("推理错误：" + err));
+            uiHandler.post(() -> infoView.setText(I18n.t("推理错误：") + err));
             return;
         }
 
@@ -580,7 +580,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
         // 常规顺序兜底（EfficientDet-Lite0）
         if (boxesIdx < 0 && outCount >= 4) { boxesIdx = 0; classesIdx = 1; scoresIdx = 2; numIdx = 3; }
         if (boxesIdx < 0 || classesIdx < 0 || scoresIdx < 0) {
-            uiHandler.post(() -> infoView.setText("模型输出结构不认识，已跳过这一帧"));
+            uiHandler.post(() -> infoView.setText(I18n.t("模型输出结构不认识，已跳过这一帧")));
             return;
         }
         float[] boxes = readFloats(tfLite.getOutputTensor(boxesIdx), outs[boxesIdx]);
@@ -631,7 +631,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
         uiHandler.post(() -> {
             StringBuilder sb = new StringBuilder();
             if (overallText != null && !overallText.isEmpty()) {
-                sb.append("整体：").append(overallText).append("\n");
+                sb.append(I18n.t("整体：")).append(overallText).append("\n");
             }
             if (shown.isEmpty()) {
                 sb.append(I18n.t(this, "画面中物体：未检测到\n"));
@@ -708,11 +708,11 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
 
     String personAction(float[] r) {
         float h = Math.abs(r[2] - r[0]), w = Math.abs(r[3] - r[1]);
-        if (w <= 0.001f) return "人物";
+        if (w <= 0.001f) return I18n.t("人物");
         float ratio = h / w;
-        if (ratio > 1.75f) return "站立";
-        if (ratio < 1.10f) return "坐着/蹲着";
-        return "活动中";
+        if (ratio > 1.75f) return I18n.t("站立");
+        if (ratio < 1.10f) return I18n.t("坐着/蹲着");
+        return I18n.t("活动中");
     }
 
     int labelColor(int cls) {
@@ -989,7 +989,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
 
     private String cnImageLabel(String en) {
         String c = CN_IMAGE.get(en);
-        return c != null ? c : en;
+        return c != null ? I18n.t(c) : en;
     }
 
     Class<?> dtypeClass(DataType dt) {
@@ -1056,7 +1056,7 @@ public class ObjectDetectActivity extends BaseActivity implements TextureView.Su
         br.close();
         // labelmap 索引 0 是 background(???)，模型输出类别号从 1 开始，直接按索引取标签
         if (labels.size() < 91) {
-            throw new Exception("标签文件异常（应含 90 类）");
+            throw new Exception(I18n.t("标签文件异常（应含 90 类）"));
         }
     }
 
