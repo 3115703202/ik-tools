@@ -4092,7 +4092,7 @@ public class RemoteControlActivity extends BaseActivity {
     private void showGroupC() {
         String[] items = new String[PlatformRemote.ALL.length + 1];
         for (int i = 0; i < PlatformRemote.ALL.length; i++) {
-            items[i] = PlatformRemote.ALL[i].label + t(" 专区");
+            items[i] = PlatformRemote.ALL[i].label() + t(" 专区");
         }
         items[PlatformRemote.ALL.length] = t("说明：各平台差异");
         new AlertDialog.Builder(this).setTitle(t("多平台专区"))
@@ -4138,14 +4138,14 @@ public class RemoteControlActivity extends BaseActivity {
         box.setBackgroundColor(0xF5070B12);
 
         TextView title = new TextView(this);
-        title.setText(p.label + t(" · 远程刷"));
+        title.setText(p.label() + t(" · 远程刷"));
         title.setTextSize(17);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
         box.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText(p.hint);
+        sub.setText(p.hint());
         sub.setTextSize(11);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setPadding(0, dp(4), 0, dp(8));
@@ -4203,7 +4203,7 @@ public class RemoteControlActivity extends BaseActivity {
             b.setTextSize(11.5f);
             b.setOnClickListener(v -> {
                 calibPlatformKey = keyPre;
-                startCalib(ck, t("点") + p.label + t("的") + calibNames[keyOf(ck)] + t("按钮位置"));
+                startCalib(ck, t("点") + p.label() + t("的") + calibNames[keyOf(ck)] + t("按钮位置"));
                 if (douyinDialog != null) douyinDialog.dismiss();
             });
             LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -4214,12 +4214,12 @@ public class RemoteControlActivity extends BaseActivity {
 
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setGravity(Gravity.CENTER);
-        TextView open = pillBtn(t("打开") + p.label, 0x3322D3EE);
+        TextView open = pillBtn(t("打开") + p.label(), 0x3322D3EE);
         open.setOnClickListener(v -> douyinWorker.submit(() -> {
             String pkg = PlatformRemote.installed(adb, p);
-            if (pkg.isEmpty()) { ui.post(() -> toast(t("被控机没装") + p.label)); return; }
+            if (pkg.isEmpty()) { ui.post(() -> toast(t("被控机没装") + p.label())); return; }
             PlatformRemote.launch(adb, pkg);
-            ui.post(() -> toast(t("已拉起 ") + p.label));
+            ui.post(() -> toast(t("已拉起 ") + p.label()));
         }));
         TextView grab = pillBtn(t("抓当前作品"), 0x3310B981);
         grab.setOnClickListener(v -> douyinWorker.submit(() -> {
@@ -4312,7 +4312,7 @@ public class RemoteControlActivity extends BaseActivity {
         douyinStop.set(false);
         final int W = devW > 0 ? devW : 1080;
         final int H = devH > 0 ? devH : 2400;
-        setState(p.label + t("刷起"), 0x44FE2C55);
+        setState(p.label() + t("刷起"), 0x44FE2C55);
         douyinWorker.submit(() -> PlatformRemote.run(adb, p, cfg, W, H, douyinStop,
                 step -> ui.post(() -> {
                     setState(step, 0x44FE2C55);
@@ -4331,7 +4331,7 @@ public class RemoteControlActivity extends BaseActivity {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < links.size(); i++) sb.append(i + 1).append(". ").append(links.get(i)).append('\n');
         new AlertDialog.Builder(this)
-                .setTitle(p.label + t(" · 抓到 ") + links.size() + t(" 条"))
+                .setTitle(p.label() + t(" · 抓到 ") + links.size() + t(" 条"))
                 .setMessage(sb.toString().trim())
                 .setPositiveButton(t("全部复制"), (d, w) -> {
                     android.content.ClipboardManager cm =

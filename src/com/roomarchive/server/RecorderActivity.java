@@ -58,7 +58,7 @@ public class RecorderActivity extends BaseActivity {
         root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(16), dp(20), dp(16), dp(16));
-        root.addView(Tools.pageTitle(this, "录音机"));
+        root.addView(Tools.pageTitle(this, I18n.t("录音机")));
 
         timerText = new TextView(this);
         timerText.setText("00:00.0");
@@ -78,7 +78,7 @@ public class RecorderActivity extends BaseActivity {
         root.addView(wave, wp);
 
         status = new TextView(this);
-        status.setText("点击按钮开始录音");
+        status.setText(I18n.t("点击按钮开始录音"));
         status.setTextSize(13);
         status.setGravity(Gravity.CENTER);
         status.setTextColor(Tools.subTextColor(this));
@@ -86,7 +86,7 @@ public class RecorderActivity extends BaseActivity {
         root.addView(status);
 
         recBtn = new Button(this);
-        recBtn.setText("开始录音");
+        recBtn.setText(I18n.t("开始录音"));
         recBtn.setTextSize(18);
         recBtn.setAllCaps(false);
         recBtn.setOnClickListener(v -> {
@@ -95,7 +95,7 @@ public class RecorderActivity extends BaseActivity {
         root.addView(recBtn);
 
         pauseBtn = new Button(this);
-        pauseBtn.setText("暂停");
+        pauseBtn.setText(I18n.t("暂停"));
         pauseBtn.setTextSize(15);
         pauseBtn.setAllCaps(false);
         pauseBtn.setEnabled(false);
@@ -109,11 +109,11 @@ public class RecorderActivity extends BaseActivity {
         if (Build.VERSION.SDK_INT >= 23
                 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 7001);
-            status.setText("等待麦克风授权…");
+            status.setText(I18n.t("等待麦克风授权…"));
             return;
         }
         try {
-            File dir = new File(FileStore.outDir(this), "录音");
+            File dir = new File(FileStore.outDir(this), I18n.t("录音"));
             dir.mkdirs();
             File f = new File(dir, "rec_" + System.currentTimeMillis() + ".m4a");
             mr = new MediaRecorder();
@@ -130,10 +130,10 @@ public class RecorderActivity extends BaseActivity {
             paused = false;
             startAt = System.currentTimeMillis();
             pausedTotal = 0;
-            recBtn.setText("停止录音");
+            recBtn.setText(I18n.t("停止录音"));
             pauseBtn.setEnabled(true);
-            pauseBtn.setText("暂停");
-            status.setText("正在录音 · 保存到 " + f.getName());
+            pauseBtn.setText(I18n.t("暂停"));
+            status.setText(I18n.t("正在录音 · 保存到 ") + f.getName());
             ui.post(tick);
         } catch (Exception e) {
             if (mr != null) {
@@ -141,7 +141,7 @@ public class RecorderActivity extends BaseActivity {
                 try { mr.release(); } catch (Exception ignored) {}
                 mr = null;
             }
-            Toast.makeText(this, "录音失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("录音失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -152,18 +152,18 @@ public class RecorderActivity extends BaseActivity {
                 mr.pause();
                 paused = true;
                 pauseAt = System.currentTimeMillis();
-                pauseBtn.setText("继续");
-                status.setText("已暂停 · 点继续接着录");
+                pauseBtn.setText(I18n.t("继续"));
+                status.setText(I18n.t("已暂停 · 点继续接着录"));
                 wave.setProgress(0);
             } else {
                 mr.resume();
                 pausedTotal += System.currentTimeMillis() - pauseAt;
                 paused = false;
-                pauseBtn.setText("暂停");
-                status.setText("正在录音…");
+                pauseBtn.setText(I18n.t("暂停"));
+                status.setText(I18n.t("正在录音…"));
             }
         } catch (Throwable t) {
-            Toast.makeText(this, "当前机型不支持暂停：" + t.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("当前机型不支持暂停：") + t.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -179,11 +179,11 @@ public class RecorderActivity extends BaseActivity {
         mr = null;
         recording = false;
         paused = false;
-        recBtn.setText("开始录音");
+        recBtn.setText(I18n.t("开始录音"));
         pauseBtn.setEnabled(false);
-        pauseBtn.setText("暂停");
+        pauseBtn.setText(I18n.t("暂停"));
         wave.setProgress(0);
-        status.setText("录音已保存到「我的文件/录音」");
+        status.setText(I18n.t("录音已保存到「我的文件/录音」"));
     }
 
     @Override
@@ -192,8 +192,8 @@ public class RecorderActivity extends BaseActivity {
         if (requestCode == 7001) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) startRec();
             else {
-                status.setText("未授权麦克风，无法录音");
-                Toast.makeText(this, "请在系统设置里允许麦克风权限", Toast.LENGTH_LONG).show();
+                status.setText(I18n.t("未授权麦克风，无法录音"));
+                Toast.makeText(this, I18n.t("请在系统设置里允许麦克风权限"), Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -207,8 +207,8 @@ public class RecorderActivity extends BaseActivity {
                 mr.pause();
                 paused = true;
                 pauseAt = System.currentTimeMillis();
-                pauseBtn.setText("继续");
-                status.setText("切到后台已自动暂停");
+                pauseBtn.setText(I18n.t("继续"));
+                status.setText(I18n.t("切到后台已自动暂停"));
             } catch (Throwable ignored) {
             }
         }

@@ -31,11 +31,11 @@ public class AudioTrimActivity extends BaseActivity {
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(18), dp(24), dp(18), dp(28));
 
-        TextView title = Tools.pageTitle(this, "音频剪切");
+        TextView title = Tools.pageTitle(this, I18n.t("音频剪切"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
         TextView sub = new TextView(this);
-        sub.setText("选音频 → 填起止秒数 → 无损截取");
+        sub.setText(I18n.t("选音频 → 填起止秒数 → 无损截取"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setGravity(Gravity.CENTER);
@@ -50,13 +50,13 @@ public class AudioTrimActivity extends BaseActivity {
         root.addView(card);
 
         info = new TextView(this);
-        info.setText("还没选音频");
+        info.setText(I18n.t("还没选音频"));
         info.setTextSize(13);
         info.setTextColor(Tools.subTextColor(this));
         card.addView(info);
 
         TextView pick = new TextView(this);
-        pick.setText("选择音频");
+        pick.setText(I18n.t("选择音频"));
         pick.setGravity(Gravity.CENTER);
         pick.setTextSize(14);
         pick.setTextColor(0xFFFFFFFF);
@@ -75,12 +75,12 @@ public class AudioTrimActivity extends BaseActivity {
         tl.topMargin = dp(12);
         card.addView(times, tl);
 
-        startEd = field("开始秒", times);
+        startEd = field(I18n.t("开始秒"), times);
         TextView dash = new TextView(this);
         dash.setText("  →  ");
         dash.setTextColor(Tools.subTextColor(this));
         times.addView(dash);
-        endEd = field("结束秒", times);
+        endEd = field(I18n.t("结束秒"), times);
 
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
@@ -90,7 +90,7 @@ public class AudioTrimActivity extends BaseActivity {
         card.addView(bar, bl);
 
         action = new TextView(this);
-        action.setText("开始剪切");
+        action.setText(I18n.t("开始剪切"));
         action.setGravity(Gravity.CENTER);
         action.setTextSize(15);
         action.setTextColor(0xFFFFFFFF);
@@ -102,9 +102,9 @@ public class AudioTrimActivity extends BaseActivity {
         action.setOnClickListener(v -> doTrim());
 
         TextView tip = new TextView(this);
-        tip.setText("· 支持 m4a / aac / mp4 里的音轨，输出 m4a，不重编码\n"
-                + "· mp3 的编码 mp4 容器装不了，会提示失败，可先用视频工具转 m4a\n"
-                + "· 保存到 Download/IK工具箱/音频剪切");
+        tip.setText(I18n.t("· 支持 m4a / aac / mp4 里的音轨，输出 m4a，不重编码\n")
+                + I18n.t("· mp3 的编码 mp4 容器装不了，会提示失败，可先用视频工具转 m4a\n")
+                + I18n.t("· 保存到 Download/IK工具箱/音频剪切"));
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(dp(5), 1f);
@@ -148,25 +148,25 @@ public class AudioTrimActivity extends BaseActivity {
             String d = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
             durationMs = d == null ? 0 : Long.parseLong(d);
             r.release();
-            info.setText("已选 · 总长 " + MediaTrimmer.durationText(durationMs));
+            info.setText(I18n.t("已选 · 总长 ") + MediaTrimmer.durationText(durationMs));
             startEd.setText("0");
             endEd.setText(String.format(java.util.Locale.US, "%.1f", durationMs / 1000.0));
         } catch (Throwable t) {
-            info.setText("读不出音频信息：" + t.getMessage());
+            info.setText(I18n.t("读不出音频信息：") + t.getMessage());
         }
     }
 
     private void doTrim() {
-        if (src == null) { toast("先选音频"); return; }
+        if (src == null) { toast(I18n.t("先选音频")); return; }
         double s, e;
         try {
             s = Double.parseDouble(startEd.getText().toString().trim());
             e = Double.parseDouble(endEd.getText().toString().trim());
-        } catch (Throwable t) { toast("起止秒数填数字"); return; }
-        if (e <= s) { toast("结束要大于开始"); return; }
+        } catch (Throwable t) { toast(I18n.t("起止秒数填数字")); return; }
+        if (e <= s) { toast(I18n.t("结束要大于开始")); return; }
         action.setEnabled(false);
-        action.setText("剪切中…");
-        File out = new File(FileStore.outDir(this), "音频剪切");
+        action.setText(I18n.t("剪切中…"));
+        File out = new File(FileStore.outDir(this), I18n.t("音频剪切"));
         out.mkdirs();
         File dest = new File(out, "剪切_" + System.currentTimeMillis() + ".m4a");
         new Thread(() -> {
@@ -175,14 +175,14 @@ public class AudioTrimActivity extends BaseActivity {
                         p -> runOnUiThread(() -> bar.setProgress(p)));
                 runOnUiThread(() -> {
                     action.setEnabled(true);
-                    action.setText("再剪一个");
-                    toast("完成：" + dest.getAbsolutePath());
+                    action.setText(I18n.t("再剪一个"));
+                    toast(I18n.t("完成：") + dest.getAbsolutePath());
                 });
             } catch (Throwable t) {
                 runOnUiThread(() -> {
                     action.setEnabled(true);
-                    action.setText("开始剪切");
-                    toast("剪切失败：" + t.getMessage());
+                    action.setText(I18n.t("开始剪切"));
+                    toast(I18n.t("剪切失败：") + t.getMessage());
                 });
             }
         }).start();

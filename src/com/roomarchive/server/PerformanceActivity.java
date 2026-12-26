@@ -42,14 +42,14 @@ public class PerformanceActivity extends BaseActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(18));
         scroll.addView(root);
 
-        TextView title = Tools.pageTitle(this, "性能跑分");
+        TextView title = Tools.pageTitle(this, I18n.t("性能跑分"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
         root.addView(spacer(8));
 
         TextView sub = new TextView(this);
-        sub.setText("CPU / 内存 / 存储 综合测试（本地计算，不联网）");
+        sub.setText(I18n.t("CPU / 内存 / 存储 综合测试（本地计算，不联网）"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setGravity(Gravity.CENTER);
@@ -58,7 +58,7 @@ public class PerformanceActivity extends BaseActivity {
         root.addView(spacer(14));
 
         resultBox = new TextView(this);
-        resultBox.setText("点击下方按钮开始跑分\n\n跑分过程约 10~30 秒，请勿锁屏");
+        resultBox.setText(I18n.t("点击下方按钮开始跑分\n\n跑分过程约 10~30 秒，请勿锁屏"));
         resultBox.setTextSize(14);
         resultBox.setTextColor(Tools.textColor(this));
         resultBox.setLineSpacing(dp(4), 1.0f);
@@ -70,7 +70,7 @@ public class PerformanceActivity extends BaseActivity {
         root.addView(spacer(14));
 
         btnRun = new Button(this);
-        btnRun.setText("开始跑分");
+        btnRun.setText(I18n.t("开始跑分"));
         btnRun.setAllCaps(false);
         btnRun.setTextColor(Color.WHITE);
         btnRun.setBackground(Tools.pillButton(this, 52, true));
@@ -82,7 +82,7 @@ public class PerformanceActivity extends BaseActivity {
                 running = true;
                 cancelled = false;
                 btnRun.setEnabled(false);
-                btnRun.setText("跑分中…");
+                btnRun.setText(I18n.t("跑分中…"));
                 new Thread(new Runnable() {
                     @Override
                     public void run() {
@@ -95,7 +95,7 @@ public class PerformanceActivity extends BaseActivity {
         root.addView(spacer(10));
 
         TextView note = new TextView(this);
-        note.setText("评分说明：\n· CPU 整数运算 + 浮点运算，单核与四核并行各测\n· 内存 64MB 读写速度\n· 存储 32MB 顺序写读\n· 总分 0~9999，越高越强，同机型可多次对比");
+        note.setText(I18n.t("评分说明：\n· CPU 整数运算 + 浮点运算，单核与四核并行各测\n· 内存 64MB 读写速度\n· 存储 32MB 顺序写读\n· 总分 0~9999，越高越强，同机型可多次对比"));
         note.setTextSize(11);
         note.setTextColor(Tools.subTextColor(this));
         root.addView(note);
@@ -107,14 +107,14 @@ public class PerformanceActivity extends BaseActivity {
     private void runBenchmark() {
         try {
             // ===== CPU 单核 =====
-            log("① CPU 单核测试…");
+            log(I18n.t("① CPU 单核测试…"));
             long t0 = System.nanoTime();
             cpuWork();
             long t1 = System.nanoTime();
             double cpuSingle = 1e9 * 6.0 / (t1 - t0);   // 越大越快
 
             // ===== CPU 四核并行 =====
-            log("② CPU 四核并行测试…");
+            log(I18n.t("② CPU 四核并行测试…"));
             final long[] times = new long[4];
             Thread[] ts = new Thread[4];
             for (int i = 0; i < 4; i++) {
@@ -136,7 +136,7 @@ public class PerformanceActivity extends BaseActivity {
             double cpuMulti = 1e9 * 6.0 * 4 / minT;   // 并行吞吐
 
             // ===== 内存读写 =====
-            log("③ 内存读写测试…");
+            log(I18n.t("③ 内存读写测试…"));
             int[] mem = new int[4 * 1024 * 1024];   // 16MB，低端机不再被 64MB 临时数组打爆
             long mt0 = System.nanoTime();
             for (int i = 0; i < mem.length; i++) mem[i] = i;
@@ -146,7 +146,7 @@ public class PerformanceActivity extends BaseActivity {
             double memSpeed = mem.length * 2L * 4 * 1e9 / (mt1 - mt0) / 1024 / 1024; // MB/s
 
             // ===== 存储读写 =====
-            log("④ 存储读写测试…");
+            log(I18n.t("④ 存储读写测试…"));
             File f = new File(getCacheDir(), "bench_tmp.bin");
             byte[] data = new byte[8 * 1024 * 1024];
             for (int i = 0; i < data.length; i++) data[i] = (byte) (i & 0xff);
@@ -171,15 +171,15 @@ public class PerformanceActivity extends BaseActivity {
                     + Math.min(writeMb, 3000) * 0.6 + Math.min(readMb, 6000) * 0.25;
             int total = (int) Math.min(9999, score);
             String grade;
-            if (total >= 6000) grade = "旗舰级";
-            else if (total >= 4000) grade = "高性能";
-            else if (total >= 2500) grade = "中高端";
-            else if (total >= 1500) grade = "中端";
-            else grade = "入门级";
+            if (total >= 6000) grade = I18n.t("旗舰级");
+            else if (total >= 4000) grade = I18n.t("高性能");
+            else if (total >= 2500) grade = I18n.t("中高端");
+            else if (total >= 1500) grade = I18n.t("中端");
+            else grade = I18n.t("入门级");
 
             if (cancelled) return;
             final String out = String.format(java.util.Locale.US,
-                    "跑分完成！\n\n总分：%d（%s）\n\nCPU 单核：%.0f 分\nCPU 四核：%.0f 分\n内存读写：%.0f MB/s\n存储写入：%.0f MB/s\n存储读取：%.0f MB/s\n\n跑分结果仅反映本机当前状态，\n可多次测试对比（建议关闭后台应用）。",
+                    I18n.t("跑分完成！\n\n总分：%d（%s）\n\nCPU 单核：%.0f 分\nCPU 四核：%.0f 分\n内存读写：%.0f MB/s\n存储写入：%.0f MB/s\n存储读取：%.0f MB/s\n\n跑分结果仅反映本机当前状态，\n可多次测试对比（建议关闭后台应用）。"),
                     total, grade, cpuSingle * 400, cpuMulti * 120, memSpeed, writeMb, readMb);
 
             handler.post(new Runnable() {
@@ -187,7 +187,7 @@ public class PerformanceActivity extends BaseActivity {
                 public void run() {
                     resultBox.setText(out);
                     btnRun.setEnabled(true);
-                    btnRun.setText("重新跑分");
+                    btnRun.setText(I18n.t("重新跑分"));
                     running = false;
                 }
             });
@@ -195,11 +195,11 @@ public class PerformanceActivity extends BaseActivity {
             handler.post(new Runnable() {
                 @Override
                 public void run() {
-                    resultBox.setText("跑分失败：" + e.getMessage());
+                    resultBox.setText(I18n.t("跑分失败：") + e.getMessage());
                     btnRun.setEnabled(true);
-                    btnRun.setText("开始跑分");
+                    btnRun.setText(I18n.t("开始跑分"));
                     running = false;
-                    Toast.makeText(PerformanceActivity.this, "跑分异常", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(PerformanceActivity.this, I18n.t("跑分异常"), Toast.LENGTH_SHORT).show();
                 }
             });
         }
@@ -223,7 +223,7 @@ public class PerformanceActivity extends BaseActivity {
         handler.post(new Runnable() {
             @Override
             public void run() {
-                resultBox.setText(msg + "\n（正在计算，请稍候…）");
+                resultBox.setText(msg + I18n.t("\n（正在计算，请稍候…）"));
             }
         });
     }
@@ -235,8 +235,8 @@ public class PerformanceActivity extends BaseActivity {
             cancelled = true;
             running = false;
             handler.removeCallbacksAndMessages(null);
-            if (btnRun != null) { btnRun.setEnabled(true); btnRun.setText("开始跑分"); }
-            Toast.makeText(this, "跑分已取消", Toast.LENGTH_SHORT).show();
+            if (btnRun != null) { btnRun.setEnabled(true); btnRun.setText(I18n.t("开始跑分")); }
+            Toast.makeText(this, I18n.t("跑分已取消"), Toast.LENGTH_SHORT).show();
         }
     }
 

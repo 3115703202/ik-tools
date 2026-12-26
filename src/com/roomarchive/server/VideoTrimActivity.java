@@ -32,11 +32,11 @@ public class VideoTrimActivity extends BaseActivity {
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(18), dp(24), dp(18), dp(28));
 
-        TextView title = Tools.pageTitle(this, "视频剪辑");
+        TextView title = Tools.pageTitle(this, I18n.t("视频剪辑"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
         TextView sub = new TextView(this);
-        sub.setText("选视频 → 填起止秒数 → 直接裁，不重新编码");
+        sub.setText(I18n.t("选视频 → 填起止秒数 → 直接裁，不重新编码"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setGravity(Gravity.CENTER);
@@ -51,13 +51,13 @@ public class VideoTrimActivity extends BaseActivity {
         root.addView(card);
 
         info = new TextView(this);
-        info.setText("还没选视频");
+        info.setText(I18n.t("还没选视频"));
         info.setTextSize(13);
         info.setTextColor(Tools.subTextColor(this));
         card.addView(info);
 
         TextView pick = new TextView(this);
-        pick.setText("选择视频");
+        pick.setText(I18n.t("选择视频"));
         pick.setGravity(Gravity.CENTER);
         pick.setTextSize(14);
         pick.setTextColor(0xFFFFFFFF);
@@ -76,12 +76,12 @@ public class VideoTrimActivity extends BaseActivity {
         tl.topMargin = dp(12);
         card.addView(times, tl);
 
-        startEd = timeField("开始秒", times);
+        startEd = timeField(I18n.t("开始秒"), times);
         TextView dash = new TextView(this);
         dash.setText("  →  ");
         dash.setTextColor(Tools.subTextColor(this));
         times.addView(dash);
-        endEd = timeField("结束秒", times);
+        endEd = timeField(I18n.t("结束秒"), times);
 
         final android.widget.SeekBar startBar = new android.widget.SeekBar(this);
         final android.widget.SeekBar endBar = new android.widget.SeekBar(this);
@@ -120,7 +120,7 @@ public class VideoTrimActivity extends BaseActivity {
         card.addView(bar, bl);
 
         action = new TextView(this);
-        action.setText("开始裁剪");
+        action.setText(I18n.t("开始裁剪"));
         action.setGravity(Gravity.CENTER);
         action.setTextSize(15);
         action.setTextColor(0xFFFFFFFF);
@@ -132,9 +132,9 @@ public class VideoTrimActivity extends BaseActivity {
         action.setOnClickListener(v -> doTrim());
 
         TextView tip = new TextView(this);
-        tip.setText("· 输出 MP4，画面/音轨原样拷贝，速度快、画质不掉\n"
-                + "· 起点会对齐到最近关键帧，可能比填的秒数早一点点\n"
-                + "· 保存到 Download/IK工具箱/视频剪辑");
+        tip.setText(I18n.t("· 输出 MP4，画面/音轨原样拷贝，速度快、画质不掉\n")
+                + I18n.t("· 起点会对齐到最近关键帧，可能比填的秒数早一点点\n")
+                + I18n.t("· 保存到 Download/IK工具箱/视频剪辑"));
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setLineSpacing(dp(5), 1f);
@@ -180,26 +180,26 @@ public class VideoTrimActivity extends BaseActivity {
             String w = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH);
             String h = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT);
             r.release();
-            info.setText("已选 · " + (w == null ? "?" : w) + "×" + (h == null ? "?" : h)
-                    + " · 总长 " + MediaTrimmer.durationText(durationMs));
+            info.setText(I18n.t("已选 · ") + (w == null ? "?" : w) + "×" + (h == null ? "?" : h)
+                    + I18n.t(" · 总长 ") + MediaTrimmer.durationText(durationMs));
             startEd.setText("0");
             endEd.setText(String.format(java.util.Locale.US, "%.1f", durationMs / 1000.0));
         } catch (Throwable t) {
-            info.setText("读不出视频信息：" + t.getMessage());
+            info.setText(I18n.t("读不出视频信息：") + t.getMessage());
         }
     }
 
     private void doTrim() {
-        if (src == null) { toast("先选视频"); return; }
+        if (src == null) { toast(I18n.t("先选视频")); return; }
         double s, e;
         try {
             s = Double.parseDouble(startEd.getText().toString().trim());
             e = Double.parseDouble(endEd.getText().toString().trim());
-        } catch (Throwable t) { toast("起止秒数填数字"); return; }
-        if (e <= s) { toast("结束要大于开始"); return; }
+        } catch (Throwable t) { toast(I18n.t("起止秒数填数字")); return; }
+        if (e <= s) { toast(I18n.t("结束要大于开始")); return; }
         action.setEnabled(false);
-        action.setText("裁剪中…");
-        File out = new File(FileStore.outDir(this), "视频剪辑");
+        action.setText(I18n.t("裁剪中…"));
+        File out = new File(FileStore.outDir(this), I18n.t("视频剪辑"));
         out.mkdirs();
         File dest = new File(out, "裁剪_" + System.currentTimeMillis() + ".mp4");
         new Thread(() -> {
@@ -208,14 +208,14 @@ public class VideoTrimActivity extends BaseActivity {
                         p -> runOnUiThread(() -> bar.setProgress(p)));
                 runOnUiThread(() -> {
                     action.setEnabled(true);
-                    action.setText("再裁一个");
-                    toast("完成：" + dest.getAbsolutePath());
+                    action.setText(I18n.t("再裁一个"));
+                    toast(I18n.t("完成：") + dest.getAbsolutePath());
                 });
             } catch (Throwable t) {
                 runOnUiThread(() -> {
                     action.setEnabled(true);
-                    action.setText("开始裁剪");
-                    toast("裁剪失败：" + t.getMessage());
+                    action.setText(I18n.t("开始裁剪"));
+                    toast(I18n.t("裁剪失败：") + t.getMessage());
                 });
             }
         }).start();

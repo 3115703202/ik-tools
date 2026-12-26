@@ -42,12 +42,12 @@ public class SpeedTestActivity extends BaseActivity {
         root.setPadding(dp(18), dp(24), dp(18), dp(24));
         sv.addView(root);
 
-        TextView title = Tools.pageTitle(this, "网络测速");
+        TextView title = Tools.pageTitle(this, I18n.t("网络测速"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("延迟 + 下载速度 · 用的是 CDN 实测，不是估算");
+        sub.setText(I18n.t("延迟 + 下载速度 · 用的是 CDN 实测，不是估算"));
         sub.setTextSize(12);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setGravity(Gravity.CENTER);
@@ -58,9 +58,9 @@ public class SpeedTestActivity extends BaseActivity {
         cards.setOrientation(LinearLayout.HORIZONTAL);
         cards.setGravity(Gravity.CENTER);
         root.addView(cards);
-        pingText = card(cards, "延迟", "-- ms");
-        downText = card(cards, "下载", "-- Mbps");
-        peakText = card(cards, "峰值", "-- Mbps");
+        pingText = card(cards, I18n.t("延迟"), "-- ms");
+        downText = card(cards, I18n.t("下载"), "-- Mbps");
+        peakText = card(cards, I18n.t("峰值"), "-- Mbps");
 
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
@@ -77,7 +77,7 @@ public class SpeedTestActivity extends BaseActivity {
         root.addView(stateText);
 
         btn = new TextView(this);
-        btn.setText("开始测速");
+        btn.setText(I18n.t("开始测速"));
         btn.setTextSize(15);
         btn.setTextColor(0xFFFFFFFF);
         btn.setGravity(Gravity.CENTER);
@@ -88,7 +88,7 @@ public class SpeedTestActivity extends BaseActivity {
         root.addView(btn);
 
         TextView tip = new TextView(this);
-        tip.setText("测试会消耗约 10–20MB 流量，建议 Wi-Fi 下测。延迟取 3 次 TCP 握手平均。");
+        tip.setText(I18n.t("测试会消耗约 10–20MB 流量，建议 Wi-Fi 下测。延迟取 3 次 TCP 握手平均。"));
         tip.setTextSize(12);
         tip.setTextColor(Tools.subTextColor(this));
 
@@ -138,18 +138,18 @@ public class SpeedTestActivity extends BaseActivity {
     private void start() {
         if (running) return;
         running = true;
-        btn.setText("测速中…");
+        btn.setText(I18n.t("测速中…"));
         pingText.setText("-- ms");
         downText.setText("-- Mbps");
         peakText.setText("-- Mbps");
         bar.setProgress(0);
-        stateText.setText("正在测延迟…");
+        stateText.setText(I18n.t("正在测延迟…"));
         new Thread(() -> {
             long ping = ping();
             ui.post(() -> {
                 if (destroyed) return;
-                pingText.setText(ping < 0 ? "不通" : ping + " ms");
-                stateText.setText("正在测下载…");
+                pingText.setText(ping < 0 ? I18n.t("不通") : ping + " ms");
+                stateText.setText(I18n.t("正在测下载…"));
             });
             download(ping);
         }).start();
@@ -182,15 +182,15 @@ public class SpeedTestActivity extends BaseActivity {
                 last = t;
             }
         }
-        final String msg = last == null ? "未知错误" : String.valueOf(last.getMessage());
+        final String msg = last == null ? I18n.t("未知错误") : String.valueOf(last.getMessage());
         ui.post(() -> {
             running = false;
             if (destroyed) return;
-            btn.setText("再测一次");
+            btn.setText(I18n.t("再测一次"));
             bar.setProgress(0);
             downText.setText("--");
             peakText.setText("--");
-            stateText.setText("测速失败：节点不可用（" + msg + "）");
+            stateText.setText(I18n.t("测速失败：节点不可用（") + msg + "）");
         });
     }
 
@@ -229,7 +229,7 @@ public class SpeedTestActivity extends BaseActivity {
                             bar.setProgress(pct);
                             downText.setText(String.format(Locale.US, "%.1f", fAvg));
                             peakText.setText(String.format(Locale.US, "%.1f", fPeak));
-                            stateText.setText("已下载 " + (fTotal / 1024 / 1024) + "MB …");
+                            stateText.setText(I18n.t("已下载 ") + (fTotal / 1024 / 1024) + "MB …");
                         });
                         lastT = now;
                         lastB = total;
@@ -239,7 +239,7 @@ public class SpeedTestActivity extends BaseActivity {
         } finally {
             c.disconnect();
         }
-        if (total <= 0) throw new java.io.IOException("没有收到数据");
+        if (total <= 0) throw new java.io.IOException(I18n.t("没有收到数据"));
         final long dt = Math.max(1, System.currentTimeMillis() - t0);
         final double avg = total * 8.0 / (dt / 1000.0) / 1_000_000;
         final long fTotal = total;
@@ -248,13 +248,13 @@ public class SpeedTestActivity extends BaseActivity {
         ui.post(() -> {
             running = false;
             if (destroyed) return;
-            btn.setText("再测一次");
+            btn.setText(I18n.t("再测一次"));
             bar.setProgress(100);
             downText.setText(String.format(Locale.US, "%.1f", avg));
             peakText.setText(String.format(Locale.US, "%.1f", fPeak));
             stateText.setText(String.format(Locale.US,
-                    "完成 · 下载 %.1f MB / %.1f 秒 · 延迟 %s", fTotal / 1024.0 / 1024.0,
-                    dt / 1000.0, fPing < 0 ? "不通" : fPing + " ms"));
+                    I18n.t("完成 · 下载 %.1f MB / %.1f 秒 · 延迟 %s"), fTotal / 1024.0 / 1024.0,
+                    dt / 1000.0, fPing < 0 ? I18n.t("不通") : fPing + " ms"));
             if (fTotal > 0) saveHistory(fPing, avg, fPeak);
         });
     }
@@ -287,20 +287,20 @@ public class SpeedTestActivity extends BaseActivity {
             org.json.JSONArray arr = new org.json.JSONArray(
                     getSharedPreferences("ik_speed", MODE_PRIVATE).getString("history", "[]"));
             if (arr.length() == 0) {
-                historyText.setText("历史记录：暂无");
+                historyText.setText(I18n.t("历史记录：暂无"));
                 return;
             }
-            StringBuilder sb = new StringBuilder("最近测速\n");
+            StringBuilder sb = new StringBuilder(I18n.t("最近测速\n"));
             for (int i = 0; i < arr.length(); i++) {
                 org.json.JSONObject o = arr.getJSONObject(i);
                 sb.append(o.optString("t")).append("  ↓")
                         .append(o.optDouble("down")).append(" Mbps  ")
-                        .append(o.optLong("ping") < 0 ? "不通" : o.optLong("ping") + " ms")
+                        .append(o.optLong("ping") < 0 ? I18n.t("不通") : o.optLong("ping") + " ms")
                         .append("\n");
             }
             historyText.setText(sb.toString().trim());
         } catch (Exception e) {
-            historyText.setText("历史记录：读取失败");
+            historyText.setText(I18n.t("历史记录：读取失败"));
         }
     }
 

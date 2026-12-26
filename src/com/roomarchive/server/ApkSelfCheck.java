@@ -44,21 +44,21 @@ public final class ApkSelfCheck {
         public boolean tampered() { return !dexOk || !metaOk || !sigOk; }
 
         public String headline() {
-            if (!dexOk) return "dex 校验未通过";
-            if (!metaOk) return "缺少签名文件";
-            if (!sigOk) return "签名与基线不一致";
-            return "完整性正常";
+            if (!dexOk) return I18n.t("dex 校验未通过");
+            if (!metaOk) return I18n.t("缺少签名文件");
+            if (!sigOk) return I18n.t("签名与基线不一致");
+            return I18n.t("完整性正常");
         }
 
         public String report() {
             StringBuilder sb = new StringBuilder();
-            sb.append("dex 完整性：").append(dexOk ? "通过" : "异常").append('\n');
-            sb.append("META-INF 签名：").append(metaOk ? "存在" : "缺失").append('\n');
-            sb.append("签名指纹：").append(sig.isEmpty() ? "读取失败" : sig);
+            sb.append(I18n.t("dex 完整性：")).append(dexOk ? I18n.t("通过") : I18n.t("异常")).append('\n');
+            sb.append(I18n.t("META-INF 签名：")).append(metaOk ? I18n.t("存在") : I18n.t("缺失")).append('\n');
+            sb.append(I18n.t("签名指纹：")).append(sig.isEmpty() ? I18n.t("读取失败") : sig);
             sb.append('\n');
-            sb.append("基线：").append(baselineExists ? (baseline.isEmpty() ? "空" : baseline) : "未建立");
+            sb.append(I18n.t("基线：")).append(baselineExists ? (baseline.isEmpty() ? I18n.t("空") : baseline) : I18n.t("未建立"));
             sb.append('\n');
-            sb.append("结论：").append(headline());
+            sb.append(I18n.t("结论：")).append(headline());
             if (!detail.isEmpty()) sb.append('\n').append(detail);
             return sb.toString();
         }
@@ -82,14 +82,14 @@ public final class ApkSelfCheck {
                     if (e == null) break;
                     anyDex = true;
                     if (e.getCrc() == 0 || e.getSize() <= 0) {
-                        bad.append(name).append(" 损坏；");
+                        bad.append(name).append(I18n.t(" 损坏；"));
                     } else {
                         InputStream in = null;
                         try {
                             in = zip.getInputStream(e);
                             byte[] b = new byte[4];
                             if (in.read(b) < 4 || b[0] != 'd' || b[1] != 'e' || b[2] != 'x' || b[3] != '\n') {
-                                bad.append(name).append(" 魔数异常；");
+                                bad.append(name).append(I18n.t(" 魔数异常；"));
                             }
                         } finally {
                             if (in != null) try { in.close(); } catch (Throwable ignored) {}
@@ -116,13 +116,13 @@ public final class ApkSelfCheck {
             }
         } catch (Throwable t) {
             r.dexOk = false;
-            r.detail = "读取安装包失败：" + P0.errorText(t);
+            r.detail = I18n.t("读取安装包失败：") + P0.errorText(t);
         }
 
         r.sig = signatureSha256(ctx);
         // v2/v3 签名方案不会在 META-INF 里留 .RSA/.SF，所以两条满足一条就算签名在位
         r.metaOk = v1 || !r.sig.isEmpty();
-        if (!r.metaOk) r.detail += (r.detail.isEmpty() ? "" : " ") + "META-INF 无签名文件且读不到签名证书";
+        if (!r.metaOk) r.detail += (r.detail.isEmpty() ? "" : " ") + I18n.t("META-INF 无签名文件且读不到签名证书");
         SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         r.baseline = sp.getString(KEY_SIG, "");
         r.baselineExists = !r.baseline.isEmpty();
@@ -176,9 +176,9 @@ public final class ApkSelfCheck {
             try {
                 Result r = run(ctx);
                 if (r.tampered()) {
-                    DiagLog.mark("自检", "tampered", r.headline() + " · " + r.detail);
+                    DiagLog.mark(I18n.t("自检"), "tampered", r.headline() + " · " + r.detail);
                 } else {
-                    DiagLog.mark("自检", "ok", r.sig.isEmpty() ? "sig-empty" : "sig-ok");
+                    DiagLog.mark(I18n.t("自检"), "ok", r.sig.isEmpty() ? "sig-empty" : "sig-ok");
                 }
             } catch (Throwable ignored) {
             }

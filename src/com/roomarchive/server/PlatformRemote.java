@@ -42,16 +42,21 @@ public final class PlatformRemote {
             this.pkgAlt = pkgAlt;
             this.hint = hint;
         }
+
+        /** 显示用（静态常量存中文，避免类加载时把语言钉死）。 */
+        public String label() { return I18n.t(label); }
+
+        public String hint() { return I18n.t(hint); }
     }
 
-    public static final Platform DOUYIN = new Platform("douyin", I18n.t("抖音"),
-            "com.ss.android.ugc.aweme", "com.ss.android.ugc.aweme.lite", I18n.t("双击中部点赞"));
-    public static final Platform KUAISHOU = new Platform("kuaishou", I18n.t("快手"),
-            "com.smile.gifmaker", "com.kuaishou.nebula", I18n.t("双击中部点赞"));
-    public static final Platform XHS = new Platform("xhs", I18n.t("小红书"),
-            "com.xingin.xhs", "", I18n.t("双击中部点赞，爱心在左下方"));
-    public static final Platform WXCH = new Platform("wxch", I18n.t("微信视频号"),
-            "com.tencent.mm", "", I18n.t("先手动进「发现 → 视频号」，再开始刷"));
+    public static final Platform DOUYIN = new Platform("douyin", "抖音",
+            "com.ss.android.ugc.aweme", "com.ss.android.ugc.aweme.lite", "双击中部点赞");
+    public static final Platform KUAISHOU = new Platform("kuaishou", "快手",
+            "com.smile.gifmaker", "com.kuaishou.nebula", "双击中部点赞");
+    public static final Platform XHS = new Platform("xhs", "小红书",
+            "com.xingin.xhs", "", "双击中部点赞，爱心在左下方");
+    public static final Platform WXCH = new Platform("wxch", "微信视频号",
+            "com.tencent.mm", "", "先手动进「发现 → 视频号」，再开始刷");
 
     public static final Platform[] ALL = {DOUYIN, KUAISHOU, XHS, WXCH};
 
@@ -166,7 +171,7 @@ public final class PlatformRemote {
                            AtomicBoolean stop, Step cb, Done done) {
         if (adb == null || !adb.isReady()) { done.onDone(false, I18n.t("还没连上被控机")); return; }
         String pkg = installed(adb, p);
-        if (pkg.isEmpty()) { done.onDone(false, I18n.t("被控机没装") + p.label); return; }
+        if (pkg.isEmpty()) { done.onDone(false, I18n.t("被控机没装") + p.label()); return; }
         if (w <= 0 || h <= 0) { w = 1080; h = 2400; }
         Random rnd = new Random();
         boolean canChinese = DouyinRemote.hasIK(adb);

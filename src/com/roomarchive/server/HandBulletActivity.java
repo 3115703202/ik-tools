@@ -43,7 +43,7 @@ public class HandBulletActivity extends BaseActivity {
         root.setPadding(dp(16), dp(18), dp(16), dp(16));
 
         TextView title = new TextView(this);
-        title.setText("手持弹幕");
+        title.setText(I18n.t("手持弹幕"));
         title.setTextSize(22);
         title.setTextColor(Tools.textColor(this));
         title.setGravity(Gravity.CENTER);
@@ -54,7 +54,7 @@ public class HandBulletActivity extends BaseActivity {
         root.addView(spacer(10));
 
         final EditText input = new EditText(this);
-        input.setHint("输入弹幕内容，如：我爱你！");
+        input.setHint(I18n.t("输入弹幕内容，如：我爱你！"));
         input.setTextSize(15);
         input.setTextColor(Tools.textColor(this));
         android.graphics.drawable.Drawable inBg = Tools.liquidGlassCard(this, 12);
@@ -92,7 +92,7 @@ public class HandBulletActivity extends BaseActivity {
         root.addView(colorRow);
 
         android.widget.CheckBox mirrorBox = new android.widget.CheckBox(this);
-        mirrorBox.setText("镜像模式（自拍提词用）");
+        mirrorBox.setText(I18n.t("镜像模式（自拍提词用）"));
         mirrorBox.setTextSize(12);
         mirrorBox.setTextColor(Tools.subTextColor(this));
         mirrorBox.setOnCheckedChangeListener((b, checked) -> {
@@ -108,7 +108,7 @@ public class HandBulletActivity extends BaseActivity {
         sizeRow.setOrientation(LinearLayout.HORIZONTAL);
         sizeRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView sizeL = new TextView(this);
-        sizeL.setText("字号");
+        sizeL.setText(I18n.t("字号"));
         sizeL.setTextSize(13);
         sizeL.setTextColor(Tools.subTextColor(this));
         sizeRow.addView(sizeL);
@@ -147,7 +147,7 @@ public class HandBulletActivity extends BaseActivity {
         speedRow.setOrientation(LinearLayout.HORIZONTAL);
         speedRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView speedL = new TextView(this);
-        speedL.setText("速度");
+        speedL.setText(I18n.t("速度"));
         speedL.setTextSize(13);
         speedL.setTextColor(Tools.subTextColor(this));
         speedRow.addView(speedL);
@@ -157,7 +157,7 @@ public class HandBulletActivity extends BaseActivity {
         speedRow.addView(speedBar, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         final TextView speedV = new TextView(this);
-        speedV.setText("中速");
+        speedV.setText(I18n.t("中速"));
         speedV.setTextSize(13);
         speedV.setTextColor(Tools.subTextColor(this));
         speedRow.addView(speedV);
@@ -165,9 +165,9 @@ public class HandBulletActivity extends BaseActivity {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 speed = 10000 - progress * 70; // 慢→快
-                if (progress < 33) speedV.setText("慢速");
-                else if (progress < 66) speedV.setText("中速");
-                else speedV.setText("快速");
+                if (progress < 33) speedV.setText(I18n.t("慢速"));
+                else if (progress < 66) speedV.setText(I18n.t("中速"));
+                else speedV.setText(I18n.t("快速"));
             }
 
             @Override
@@ -185,7 +185,7 @@ public class HandBulletActivity extends BaseActivity {
         LinearLayout btnRow = new LinearLayout(this);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
         final Button btnStart = new Button(this);
-        btnStart.setText("开始滚动");
+        btnStart.setText(I18n.t("开始滚动"));
         btnStart.setAllCaps(false);
         btnStart.setTextColor(Color.WHITE);
         Icons.attachToText(btnStart, "play", Color.WHITE, 16, 6);
@@ -197,7 +197,7 @@ public class HandBulletActivity extends BaseActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         btnRow.addView(spacerH(8));
         final Button btnStop = new Button(this);
-        btnStop.setText("停止");
+        btnStop.setText(I18n.t("停止"));
         btnStop.setAllCaps(false);
         btnStop.setTextColor(Color.WHITE);
         Icons.attachToText(btnStop, "stop", Color.WHITE, 16, 6);
@@ -214,17 +214,17 @@ public class HandBulletActivity extends BaseActivity {
             public void onClick(View v) {
                 String txt = input.getText().toString().trim();
                 if (txt.isEmpty()) {
-                    txt = "手持弹幕";
+                    txt = I18n.t("手持弹幕");
                 }
                 startScroll(txt);
-                btnStart.setText(running ? "重新开始" : "开始滚动");
+                btnStart.setText(running ? I18n.t("重新开始") : I18n.t("开始滚动"));
             }
         });
         btnStop.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 stopScroll();
-                btnStart.setText("开始滚动");
+                btnStart.setText(I18n.t("开始滚动"));
             }
         });
 
@@ -267,7 +267,7 @@ public class HandBulletActivity extends BaseActivity {
         overlay.addView(scrollText);
 
         TextView hint = new TextView(this);
-        hint.setText("点屏幕任意位置退出 · 音量键也可退出");
+        hint.setText(I18n.t("点屏幕任意位置退出 · 音量键也可退出"));
         hint.setTextSize(11);
         hint.setTextColor(0x66FFFFFF);
         hint.setGravity(Gravity.CENTER);

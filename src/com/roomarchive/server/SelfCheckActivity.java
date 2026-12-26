@@ -47,23 +47,23 @@ public class SelfCheckActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(20), dp(16), dp(20));
         sv.addView(root);
-        root.addView(Tools.pageTitle(this, "本机自检"));
+        root.addView(Tools.pageTitle(this, I18n.t("本机自检")));
         TextView sub = new TextView(this);
-        sub.setText("逐项检查存储、网络、权限、传感器和安装环境；只在本机执行，不上传任何数据。");
+        sub.setText(I18n.t("逐项检查存储、网络、权限、传感器和安装环境；只在本机执行，不上传任何数据。"));
         sub.setTextSize(13);
         sub.setTextColor(Tools.subTextColor(this));
         sub.setPadding(0, dp(6), 0, dp(12));
         root.addView(sub);
 
         summary = new TextView(this);
-        summary.setText("准备检测…");
+        summary.setText(I18n.t("准备检测…"));
         summary.setTextSize(14);
         summary.setTextColor(Tools.textColor(this));
         summary.setPadding(dp(14), dp(12), dp(14), dp(12));
         summary.setBackground(Tools.liquidGlassCard(this, 16));
         root.addView(summary);
 
-        rerun = UiKit.button(this, "重新检测", true, this::runChecks);
+        rerun = UiKit.button(this, I18n.t("重新检测"), true, this::runChecks);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(48));
         blp.topMargin = dp(12);
         root.addView(rerun, blp);
@@ -98,7 +98,7 @@ public class SelfCheckActivity extends BaseActivity {
     private void runChecks() {
         rows.removeAllViews();
         pass = warn = fail = 0;
-        summary.setText("检测中…");
+        summary.setText(I18n.t("检测中…"));
         rerun.setEnabled(false);
         new Thread(() -> {
             checkStorage();
@@ -107,9 +107,9 @@ public class SelfCheckActivity extends BaseActivity {
                 checkPermissions();
                 checkSensors();
                 checkEnvironment();
-                summary.setText("完成：通过 " + pass + I18n.t(" 项 · 需注意 ") + warn + I18n.t(" 项 · 失败 ") + fail + " 项");
+                summary.setText(I18n.t("完成：通过 ") + pass + I18n.t(" 项 · 需注意 ") + warn + I18n.t(" 项 · 失败 ") + fail + " 项");
                 rerun.setEnabled(true);
-                if (fail == 0 && warn == 0) summary.setText("全部通过 · 当前版本运行环境正常");
+                if (fail == 0 && warn == 0) summary.setText(I18n.t("全部通过 · 当前版本运行环境正常"));
             });
         }).start();
     }
@@ -177,11 +177,11 @@ public class SelfCheckActivity extends BaseActivity {
             final String failText = bad.toString().trim();
             ui.post(() -> {
                 summary.setText(ok == total
-                        ? (I18n.t("逻辑自检全部通过 · ") + ok + "/" + total + " 项")
+                        ? (I18n.t("逻辑自检全部通过 · ") + ok + "/" + total + I18n.t(" 项"))
                         : (I18n.t("逻辑自检 ") + ok + "/" + total + I18n.t(" 项通过\n") + failText));
                 summary.setTextColor(ok == total ? Tools.textColor(this) : 0xFFDC2626);
                 Toast.makeText(this, ok == total ? (I18n.t("逻辑自检 ") + total + I18n.t(" 项全通过"))
-                        : ("有 " + (total - ok) + I18n.t(" 项没过，详情见顶部")), Toast.LENGTH_SHORT).show();
+                        : (I18n.t("有 ") + (total - ok) + I18n.t(" 项没过，详情见顶部")), Toast.LENGTH_SHORT).show();
             });
         }, "ik-logic-check").start();
     }
@@ -195,7 +195,7 @@ public class SelfCheckActivity extends BaseActivity {
                 I18n.t("打开无障碍设置")
         };
         new AlertDialog.Builder(this)
-                .setTitle("修复权限")
+                .setTitle(I18n.t("修复权限"))
                 .setItems(items, (d, which) -> {
                     try {
                         if (which == 0) {
@@ -203,7 +203,7 @@ public class SelfCheckActivity extends BaseActivity {
                             if (!granted(Manifest.permission.CAMERA)) req.add(Manifest.permission.CAMERA);
                             if (!granted(Manifest.permission.RECORD_AUDIO)) req.add(Manifest.permission.RECORD_AUDIO);
                             if (req.isEmpty()) {
-                                Toast.makeText(this, "相机和麦克风都已授权", Toast.LENGTH_SHORT).show();
+                                Toast.makeText(this, I18n.t("相机和麦克风都已授权"), Toast.LENGTH_SHORT).show();
                             } else {
                                 requestPermissions(req.toArray(new String[0]), REQ_FIX);
                             }
@@ -230,10 +230,10 @@ public class SelfCheckActivity extends BaseActivity {
                             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
                         }
                     } catch (Throwable t) {
-                        Toast.makeText(this, "无法打开系统设置：" + t.getMessage(), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, I18n.t("无法打开系统设置：") + t.getMessage(), Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.t("取消"), null)
                 .show();
     }
 
@@ -241,7 +241,7 @@ public class SelfCheckActivity extends BaseActivity {
     public void onRequestPermissionsResult(int code, String[] p, int[] r) {
         super.onRequestPermissionsResult(code, p, r);
         if (code == REQ_FIX) {
-            Toast.makeText(this, "权限结果已返回，正在重新检测", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("权限结果已返回，正在重新检测"), Toast.LENGTH_SHORT).show();
             runChecks();
         }
     }
@@ -283,21 +283,21 @@ public class SelfCheckActivity extends BaseActivity {
         boolean cam = granted(Manifest.permission.CAMERA);
         add(I18n.t("相机权限"), cam ? I18n.t("已授权，AI 拍照 / 看见可用") : I18n.t("未授权，首次使用会请求"), cam ? 0 : 1, I18n.t("相机：") + (cam ? "已授权" : "未授权"));
         boolean mic = granted(Manifest.permission.RECORD_AUDIO);
-        add(I18n.t("麦克风权限"), mic ? I18n.t("已授权，录音 / 分贝 / 变声可用") : I18n.t("未授权，首次使用会请求"), mic ? 0 : 1, "麦克风：" + (mic ? "已授权" : "未授权"));
+        add(I18n.t("麦克风权限"), mic ? I18n.t("已授权，录音 / 分贝 / 变声可用") : I18n.t("未授权，首次使用会请求"), mic ? 0 : 1, "麦克风：" + (mic ? I18n.t("已授权") : I18n.t("未授权")));
         boolean notify = true;
         if (Build.VERSION.SDK_INT >= 24) {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             notify = nm != null && nm.areNotificationsEnabled();
         }
-        add("通知权限", notify ? I18n.t("通知已开启，公告与下载进度可提醒") : I18n.t("通知被关闭，去系统设置开启"), notify ? 0 : 1, "通知：" + (notify ? "开" : "关"));
+        add(I18n.t("通知权限"), notify ? I18n.t("通知已开启，公告与下载进度可提醒") : I18n.t("通知被关闭，去系统设置开启"), notify ? 0 : 1, I18n.t("通知：") + (notify ? I18n.t("开") : I18n.t("关")));
         boolean overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
-        add(I18n.t("悬浮窗"), overlay ? I18n.t("已允许，灵动岛 / FPS 悬浮可用") : I18n.t("未允许，悬浮类功能需授权"), overlay ? 0 : 1, "悬浮窗：" + (overlay ? "开" : "关"));
+        add(I18n.t("悬浮窗"), overlay ? I18n.t("已允许，灵动岛 / FPS 悬浮可用") : I18n.t("未允许，悬浮类功能需授权"), overlay ? 0 : 1, I18n.t("悬浮窗：") + (overlay ? I18n.t("开") : I18n.t("关")));
         boolean unknown = Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
         add(I18n.t("安装未知应用"), unknown ? I18n.t("已允许，应用内更新可直接安装") : I18n.t("未允许，更新时需手动授权"), unknown ? 0 : 1, I18n.t("安装未知应用：") + (unknown ? "开" : "关"));
         boolean a11y = accessibilityEnabled();
         add(I18n.t("无障碍服务"), a11y ? I18n.t("已开启，自动点击 / 安装确认可用") : I18n.t("未开启，自动点击需手动授权"), a11y ? 0 : 1, I18n.t("无障碍：") + (a11y ? "开" : "关"));
         boolean shizuku = isPackageInstalled("moe.shizuku.privileged.api");
-        add("Shizuku", shizuku ? I18n.t("已安装，可尝试免 root 高级操作") : I18n.t("未安装，不影响普通功能"), shizuku ? 0 : 1, "Shizuku：" + (shizuku ? "已安装" : "未安装"));
+        add("Shizuku", shizuku ? I18n.t("已安装，可尝试免 root 高级操作") : I18n.t("未安装，不影响普通功能"), shizuku ? 0 : 1, "Shizuku：" + (shizuku ? I18n.t("已安装") : I18n.t("未安装")));
     }
 
     private void checkSensors() {
@@ -314,7 +314,7 @@ public class SelfCheckActivity extends BaseActivity {
                 if (wp != null) wv = wp.versionName;
             }
             probe = new WebView(this);
-            if (wv.isEmpty()) wv = "可用";
+            if (wv.isEmpty()) wv = I18n.t("可用");
             add(I18n.t("WebView 内核"), I18n.t("版本 ") + wv, 0, "WebView：" + wv);
         } catch (Throwable t) {
             add(I18n.t("WebView 内核"), I18n.t("初始化失败：") + t.getMessage(), 2, I18n.t("WebView：失败"));
@@ -335,7 +335,7 @@ public class SelfCheckActivity extends BaseActivity {
         try {
             android.os.BatteryManager bm = (android.os.BatteryManager) getSystemService(Context.BATTERY_SERVICE);
             int pct = bm == null ? -1 : bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
-            add("电池状态", pct >= 0 ? "电量 " + pct + "%" : "读取失败", pct >= 0 ? 0 : 1, "电池：" + pct + "%");
+            add(I18n.t("电池状态"), pct >= 0 ? I18n.t("电量 ") + pct + "%" : I18n.t("读取失败"), pct >= 0 ? 0 : 1, I18n.t("电池：") + pct + "%");
         } catch (Throwable ignored) {}
     }
 
@@ -362,7 +362,7 @@ public class SelfCheckActivity extends BaseActivity {
 
     private String report() {
         StringBuilder sb = new StringBuilder(I18n.t("IK工具箱 本机自检\n"));
-        sb.append("版本：").append(Build.MODEL).append(" / Android ").append(Build.VERSION.SDK_INT).append("\n");
+        sb.append(I18n.t("版本：")).append(Build.MODEL).append(" / Android ").append(Build.VERSION.SDK_INT).append("\n");
         sb.append(I18n.t("通过 ")).append(pass).append(I18n.t("，需注意 ")).append(warn).append("，失败 ").append(fail).append("\n\n");
         for (int i = 0; i < rows.getChildCount(); i++) {
             View v = rows.getChildAt(i);

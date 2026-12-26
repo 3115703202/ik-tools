@@ -62,7 +62,7 @@ public class FPS3DActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle s) {
         super.onCreate(s);
-        P0.attach(this, "3D 枪战");
+        P0.attach(this, I18n.t("3D 枪战"));
         if (!PluginGate.ensure(this, "fps")) return;
         final String pageUrl = PluginManager.fileUrl(this, "fps", "fps3d.html");
         if (pageUrl == null) { finish(); return; }
@@ -104,7 +104,7 @@ public class FPS3DActivity extends BaseActivity {
         wv.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 if (url != null && url.contains("fps3d.html")) {
-                    P0.action("3D 枪战", "加载完成", url);
+                    P0.action(I18n.t("3D 枪战"), I18n.t("加载完成"), url);
                     String cb = Telemetry.getBase(FPS3DActivity.this);
                     if (!cb.isEmpty()) {
                         view.evaluateJavascript("window.IK_CLOUD_BASE=" + org.json.JSONObject.quote(cb), null);
@@ -118,14 +118,14 @@ public class FPS3DActivity extends BaseActivity {
             @Override public void onReceivedError(WebView view, int errorCode,
                                                   String description, String failingUrl) {
                 if (failingUrl == null || !failingUrl.equals(view.getUrl())) return;
-                P0.action("3D 枪战", "加载失败", failingUrl + " · " + description + " (" + errorCode + ")");
+                P0.action(I18n.t("3D 枪战"), I18n.t("加载失败"), failingUrl + " · " + description + " (" + errorCode + ")");
                 showLoadError(description);
             }
 
             @Override public boolean onRenderProcessGone(WebView view,
                                                          android.webkit.RenderProcessGoneDetail detail) {
-                P0.action("3D 枪战", "渲染进程退出", detail == null ? "" : detail.toString());
-                showLoadError("渲染进程被系统回收");
+                P0.action(I18n.t("3D 枪战"), I18n.t("渲染进程退出"), detail == null ? "" : detail.toString());
+                showLoadError(I18n.t("渲染进程被系统回收"));
                 return true;
             }
         });
@@ -150,11 +150,11 @@ public class FPS3DActivity extends BaseActivity {
             if (isFinishing() || loadErrorShown) return;
             loadErrorShown = true;
             new AlertDialog.Builder(this)
-                    .setTitle("游戏页面没加载出来")
-                    .setMessage((why == null ? "未知原因" : why)
-                            + "\n\n可以重试；多次失败请检查插件包是否完整。")
-                    .setNegativeButton("退出", (d, w) -> finish())
-                    .setPositiveButton("重试", (d, w) -> {
+                    .setTitle(I18n.t("游戏页面没加载出来"))
+                    .setMessage((why == null ? I18n.t("未知原因") : why)
+                            + I18n.t("\n\n可以重试；多次失败请检查插件包是否完整。"))
+                    .setNegativeButton(I18n.t("退出"), (d, w) -> finish())
+                    .setPositiveButton(I18n.t("重试"), (d, w) -> {
                         loadErrorShown = false;
                         recreate();
                     })
@@ -274,7 +274,7 @@ public class FPS3DActivity extends BaseActivity {
             boolean hot = temp >= 420;
             boolean low = pct <= 15 && plugged == 0;
             if (hot || low) {
-                String why = hot ? "设备温度偏高" : "电量偏低";
+                String why = hot ? I18n.t("设备温度偏高") : I18n.t("电量偏低");
                 wv.evaluateJavascript("(function(){try{window.IKPerf&&IKPerf('low','" + why + "');}catch(e){}})()", null);
             }
         } catch (Throwable ignored) {}
@@ -300,10 +300,10 @@ public class FPS3DActivity extends BaseActivity {
     @Override
     public void onBackPressed() {
         new AlertDialog.Builder(this)
-                .setTitle("退出对局")
-                .setMessage("当前战绩会保存在本机，确定退出 3D 枪战？")
-                .setNegativeButton("继续游戏", null)
-                .setPositiveButton("退出", (d, w) -> {
+                .setTitle(I18n.t("退出对局"))
+                .setMessage(I18n.t("当前战绩会保存在本机，确定退出 3D 枪战？"))
+                .setNegativeButton(I18n.t("继续游戏"), null)
+                .setPositiveButton(I18n.t("退出"), (d, w) -> {
                     try {
                         if (wv != null) wv.evaluateJavascript("(function(){try{window.IKPause&&IKPause();}catch(e){}})()", null);
                     } catch (Throwable ignored) {}
@@ -386,7 +386,7 @@ public class FPS3DActivity extends BaseActivity {
                 } catch (Throwable e) {
                     if (!stopping && !"connected".equals(state)) {
                         state = "error";
-                        detail = "开房失败：" + msg(e);
+                        detail = I18n.t("开房失败：") + msg(e);
                     }
                 }
             }, "ik-lan-host");
@@ -398,7 +398,7 @@ public class FPS3DActivity extends BaseActivity {
         /** 对手侧由网页原生 WebSocket 直连，这里仅做兜底提示 */
         @JavascriptInterface public boolean join(String ip) {
             state = "error";
-            detail = "请用房间码连接";
+            detail = I18n.t("请用房间码连接");
             return false;
         }
 
@@ -436,7 +436,7 @@ public class FPS3DActivity extends BaseActivity {
                     key = line.substring(c + 1).trim();
                 }
             }
-            if (key == null) throw new Exception("不是 WebSocket 握手");
+            if (key == null) throw new Exception(I18n.t("不是 WebSocket 握手"));
             String magic = key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
             byte[] sha = java.security.MessageDigest.getInstance("SHA-1").digest(magic.getBytes("UTF-8"));
             String accept = android.util.Base64.encodeToString(sha, android.util.Base64.NO_WRAP);
@@ -466,7 +466,7 @@ public class FPS3DActivity extends BaseActivity {
                         deliver(m);
                     }
                 } catch (Throwable ignored) {}
-                if (!stopping) { state = "closed"; detail = "对手已断开"; }
+                if (!stopping) { state = "closed"; detail = I18n.t("对手已断开"); }
             }, "ik-lan-read");
             readThread.setDaemon(true);
             readThread.start();
@@ -506,7 +506,7 @@ public class FPS3DActivity extends BaseActivity {
                 len = 0;
                 for (int i = 0; i < 8; i++) len = (len << 8) | (in.read() & 0xff);
             }
-            if (len > 64 * 1024) throw new Exception("帧过大");
+            if (len > 64 * 1024) throw new Exception(I18n.t("帧过大"));
             byte[] mask = new byte[4];
             if (masked) readFully(mask);
             byte[] data = new byte[(int) len];

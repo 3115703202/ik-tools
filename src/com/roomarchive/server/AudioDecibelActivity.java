@@ -45,7 +45,7 @@ public class AudioDecibelActivity extends BaseActivity {
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(16), dp(20), dp(16), dp(18));
 
-        TextView title = Tools.pageTitle(this, "音频分贝测试");
+        TextView title = Tools.pageTitle(this, I18n.t("音频分贝测试"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
@@ -61,7 +61,7 @@ public class AudioDecibelActivity extends BaseActivity {
         root.addView(dbValue);
 
         TextView dbUnit = new TextView(this);
-        dbUnit.setText("分贝 dB");
+        dbUnit.setText(I18n.t("分贝 dB"));
         dbUnit.setTextSize(13);
         dbUnit.setTextColor(Tools.subTextColor(this));
         dbUnit.setGravity(Gravity.CENTER);
@@ -69,7 +69,7 @@ public class AudioDecibelActivity extends BaseActivity {
 
         // 级别
         levelText = new TextView(this);
-        levelText.setText("安静");
+        levelText.setText(I18n.t("安静"));
         levelText.setTextSize(16);
         levelText.setTextColor(Color.rgb(22, 163, 74));
         levelText.setGravity(Gravity.CENTER);
@@ -101,7 +101,7 @@ public class AudioDecibelActivity extends BaseActivity {
 
         // 最大分贝
         maxValue = new TextView(this);
-        maxValue.setText("本次最大分贝：-- dB");
+        maxValue.setText(I18n.t("本次最大分贝：-- dB"));
         maxValue.setTextSize(13);
         maxValue.setTextColor(Tools.subTextColor(this));
         maxValue.setGravity(Gravity.CENTER);
@@ -110,7 +110,7 @@ public class AudioDecibelActivity extends BaseActivity {
         root.addView(spacer(18));
 
         final Button btn = new Button(this);
-        btn.setText("开始检测");
+        btn.setText(I18n.t("开始检测"));
         btn.setAllCaps(false);
         btn.setTextColor(Color.WHITE);
         btn.setBackground(Tools.pillButton(this, 50, true));
@@ -121,10 +121,10 @@ public class AudioDecibelActivity extends BaseActivity {
             public void onClick(View v) {
                 if (measuring) {
                     stopMeasure();
-                    btn.setText("开始检测");
+                    btn.setText(I18n.t("开始检测"));
                 } else {
                     startMeasure();
-                    btn.setText("停止检测");
+                    btn.setText(I18n.t("停止检测"));
                 }
             }
         });
@@ -132,7 +132,7 @@ public class AudioDecibelActivity extends BaseActivity {
         root.addView(spacer(10));
 
         TextView tip = new TextView(this);
-        tip.setText("提示：首次使用需授权麦克风权限。\n检测数据仅在本地计算，不上传。");
+        tip.setText(I18n.t("提示：首次使用需授权麦克风权限。\n检测数据仅在本地计算，不上传。"));
         tip.setTextSize(11);
         tip.setTextColor(Tools.subTextColor(this));
         tip.setGravity(Gravity.CENTER);
@@ -140,7 +140,7 @@ public class AudioDecibelActivity extends BaseActivity {
 
         root.addView(spacer(12));
         final TextView calibLabel = new TextView(this);
-        calibLabel.setText("校准偏移：0 dB（拿标准声级计对比后微调）");
+        calibLabel.setText(I18n.t("校准偏移：0 dB（拿标准声级计对比后微调）"));
         calibLabel.setTextSize(11);
         calibLabel.setTextColor(Tools.subTextColor(this));
         calibLabel.setGravity(Gravity.CENTER);
@@ -154,8 +154,8 @@ public class AudioDecibelActivity extends BaseActivity {
         calibBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar sb, int p, boolean fromUser) {
                 calib = p - 20;
-                calibLabel.setText("校准偏移：" + (calib > 0 ? "+" : "") + calib
-                        + " dB（拿标准声级计对比后微调）");
+                calibLabel.setText(I18n.t("校准偏移：") + (calib > 0 ? "+" : "") + calib
+                        + I18n.t(" dB（拿标准声级计对比后微调）"));
                 if (fromUser) getSharedPreferences("ik_db", MODE_PRIVATE)
                         .edit().putInt("calib", (int) calib).apply();
             }
@@ -170,7 +170,7 @@ public class AudioDecibelActivity extends BaseActivity {
     private void startMeasure() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 100);
-            Toast.makeText(this, "请允许麦克风权限后重试", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("请允许麦克风权限后重试"), Toast.LENGTH_LONG).show();
             return;
         }
         try {
@@ -180,13 +180,13 @@ public class AudioDecibelActivity extends BaseActivity {
                     SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, Math.max(bufSize, SAMPLE_RATE * 2));
             if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
-                Toast.makeText(this, "麦克风初始化失败", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, I18n.t("麦克风初始化失败"), Toast.LENGTH_LONG).show();
                 return;
             }
             recorder.startRecording();
             measuring = true;
             maxDb = 0;
-            maxValue.setText("本次最大分贝：-- dB");
+            maxValue.setText(I18n.t("本次最大分贝：-- dB"));
 
             thread = new Thread(new Runnable() {
                 @Override
@@ -213,7 +213,7 @@ public class AudioDecibelActivity extends BaseActivity {
             });
             thread.start();
         } catch (Exception e) {
-            Toast.makeText(this, "启动失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, I18n.t("启动失败：") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -224,7 +224,7 @@ public class AudioDecibelActivity extends BaseActivity {
         dbValue.setText(String.format(java.util.Locale.US, "%.0f", show));
         if (show > maxDb) {
             maxDb = show;
-            maxValue.setText(String.format(java.util.Locale.US, "本次最大分贝：%.0f dB", maxDb));
+            maxValue.setText(String.format(java.util.Locale.US, I18n.t("本次最大分贝：%.0f dB"), maxDb));
         }
         float ratio = Math.min(1f, show / 100f);
         int h = Math.max(dp(4), (int) (dp(20) * ratio));
@@ -233,19 +233,19 @@ public class AudioDecibelActivity extends BaseActivity {
         barFill.setLayoutParams(lp);
 
         if (show < 30) {
-            levelText.setText("安静");
+            levelText.setText(I18n.t("安静"));
             levelText.setTextColor(Color.rgb(22, 163, 74));
         } else if (show < 50) {
-            levelText.setText("正常交谈");
+            levelText.setText(I18n.t("正常交谈"));
             levelText.setTextColor(Color.rgb(37, 99, 235));
         } else if (show < 70) {
-            levelText.setText("较吵");
+            levelText.setText(I18n.t("较吵"));
             levelText.setTextColor(Color.rgb(217, 119, 6));
         } else if (show < 90) {
-            levelText.setText("很吵");
+            levelText.setText(I18n.t("很吵"));
             levelText.setTextColor(Color.rgb(220, 38, 38));
         } else {
-            levelText.setText("极度嘈杂！");
+            levelText.setText(I18n.t("极度嘈杂！"));
             levelText.setTextColor(Color.rgb(190, 18, 60));
         }
     }

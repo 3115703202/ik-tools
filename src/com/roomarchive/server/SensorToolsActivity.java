@@ -85,7 +85,7 @@ public class SensorToolsActivity extends BaseActivity implements SensorEventList
             root.setPadding(dp(20), dp(20), dp(20), dp(20));
             root.setBackground(Tools.bgWithGlow(this));
             TextView msg = new TextView(this);
-            msg.setText("传感器页面初始化失败：" + t.getMessage() + "\n部分设备不支持对应传感器，不影响其他功能");
+            msg.setText(I18n.t("传感器页面初始化失败：") + t.getMessage() + I18n.t("\n部分设备不支持对应传感器，不影响其他功能"));
             msg.setTextSize(13);
             msg.setTextColor(Tools.subTextColor(this));
             msg.setGravity(Gravity.CENTER);
@@ -100,7 +100,7 @@ public class SensorToolsActivity extends BaseActivity implements SensorEventList
         root.setBackground(Tools.bgWithGlow(this));
         root.setPadding(dp(16), dp(20), dp(16), dp(18));
 
-        TextView title = Tools.pageTitle(this, "传感器工具箱");
+        TextView title = Tools.pageTitle(this, I18n.t("传感器工具箱"));
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
@@ -113,7 +113,7 @@ public class SensorToolsActivity extends BaseActivity implements SensorEventList
         ccP.setMargins(0, dp(16), 0, 0);
         root.addView(compassCard, ccP);
 
-        TextView cHead = Tools.sectionTitle(this, "指南针");
+        TextView cHead = Tools.sectionTitle(this, I18n.t("指南针"));
         compassCard.addView(cHead);
 
         compassView = new CompassView(this);
@@ -121,7 +121,7 @@ public class SensorToolsActivity extends BaseActivity implements SensorEventList
         compassCard.addView(compassView);
 
         compassText = new TextView(this);
-        compassText.setText(hasCompass ? "N 0°" : "设备缺少指南针传感器");
+        compassText.setText(hasCompass ? "N 0°" : I18n.t("设备缺少指南针传感器"));
         compassText.setTextSize(15);
         compassText.setTypeface(Typeface.DEFAULT_BOLD);
         compassText.setTextColor(Tools.accentColor(this));
@@ -132,7 +132,7 @@ public class SensorToolsActivity extends BaseActivity implements SensorEventList
         compassAcc.setTextSize(11);
         compassAcc.setTextColor(Tools.subTextColor(this));
         compassAcc.setGravity(Gravity.CENTER);
-        compassAcc.setText("精度：等待传感器上报（不高时按 8 字形晃动校准）");
+        compassAcc.setText(I18n.t("精度：等待传感器上报（不高时按 8 字形晃动校准）"));
         compassCard.addView(compassAcc);
 
         // ===== 水平仪卡片 =====
@@ -144,7 +144,7 @@ public class SensorToolsActivity extends BaseActivity implements SensorEventList
         lcP.setMargins(0, dp(16), 0, 0);
         root.addView(levelCard, lcP);
 
-        TextView lHead = Tools.sectionTitle(this, "水平仪");
+        TextView lHead = Tools.sectionTitle(this, I18n.t("水平仪"));
         levelCard.addView(lHead);
 
         levelView = new LevelView(this);
@@ -152,7 +152,7 @@ public class SensorToolsActivity extends BaseActivity implements SensorEventList
         levelCard.addView(levelView);
 
         levelText = new TextView(this);
-        levelText.setText(hasLevel ? "水平：0.0° / 0.0°" : "设备缺少加速度传感器");
+        levelText.setText(hasLevel ? I18n.t("水平：0.0° / 0.0°") : I18n.t("设备缺少加速度传感器"));
         levelText.setTextSize(13);
         levelText.setTextColor(Tools.subTextColor(this));
         levelText.setGravity(Gravity.CENTER);
@@ -167,11 +167,11 @@ public class SensorToolsActivity extends BaseActivity implements SensorEventList
         tcP.setMargins(0, dp(16), 0, 0);
         root.addView(torchCard, tcP);
 
-        TextView tHead = Tools.sectionTitle(this, "手电筒");
+        TextView tHead = Tools.sectionTitle(this, I18n.t("手电筒"));
         torchCard.addView(tHead);
 
         torchBtn = new Button(this);
-        torchBtn.setText(torchCam == null ? "设备不支持闪光灯" : "点击开启");
+        torchBtn.setText(torchCam == null ? I18n.t("设备不支持闪光灯") : I18n.t("点击开启"));
         torchBtn.setTextSize(16);
         torchBtn.setTypeface(Typeface.DEFAULT_BOLD);
         torchBtn.setTextColor(Color.WHITE);
@@ -199,7 +199,7 @@ public class SensorToolsActivity extends BaseActivity implements SensorEventList
         try {
             camMgr.setTorchMode(torchCam, on);
             torchOn = on;
-            torchBtn.setText(on ? "点击关闭" : "点击开启");
+            torchBtn.setText(on ? I18n.t("点击关闭") : I18n.t("点击开启"));
             if (on) {
                 torchBtn.setBackground(Tools.pillButton(this, 26, false));
             } else {
@@ -207,7 +207,7 @@ public class SensorToolsActivity extends BaseActivity implements SensorEventList
             }
         } catch (Exception e) {
             torchOn = false;
-            torchBtn.setText("闪光灯被占用");
+            torchBtn.setText(I18n.t("闪光灯被占用"));
         }
     }
 
@@ -287,7 +287,7 @@ public class SensorToolsActivity extends BaseActivity implements SensorEventList
                     public void run() {
                         try {
                             levelView.setTilt(tiltX, tiltY);
-                            levelText.setText(String.format(java.util.Locale.US, "水平：X %.1f° / Y %.1f°", tiltX, tiltY));
+                            levelText.setText(String.format(java.util.Locale.US, I18n.t("水平：X %.1f° / Y %.1f°"), tiltX, tiltY));
                         } catch (Throwable ignored) {
                         }
                     }
@@ -303,14 +303,14 @@ public class SensorToolsActivity extends BaseActivity implements SensorEventList
         if (sensor.getType() != Sensor.TYPE_MAGNETIC_FIELD) return;
         String t;
         switch (accuracy) {
-            case SensorManager.SENSOR_STATUS_ACCURACY_HIGH: t = "高"; break;
-            case SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM: t = "中"; break;
-            case SensorManager.SENSOR_STATUS_ACCURACY_LOW: t = "低"; break;
-            default: t = "不可信";
+            case SensorManager.SENSOR_STATUS_ACCURACY_HIGH: t = I18n.t("高"); break;
+            case SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM: t = I18n.t("中"); break;
+            case SensorManager.SENSOR_STATUS_ACCURACY_LOW: t = I18n.t("低"); break;
+            default: t = I18n.t("不可信");
         }
         final String label = t;
-        runOnUiThread(() -> compassAcc.setText("磁力计精度：" + label
-                + (accuracy >= SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM ? "" : " · 请按 8 字形晃动校准")));
+        runOnUiThread(() -> compassAcc.setText(I18n.t("磁力计精度：") + label
+                + (accuracy >= SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM ? "" : I18n.t(" · 请按 8 字形晃动校准"))));
     }
 
     /** 指南针表盘：刻度 + 方位 + 指向指针（玻璃渐变盘面） */

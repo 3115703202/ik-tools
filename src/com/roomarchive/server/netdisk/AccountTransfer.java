@@ -22,7 +22,7 @@ import java.util.Map;
  * 123 第 2 步先走账号直链，不在这里转存。
  */
 public final class AccountTransfer {
-    public static final String TEMP_DIR = I18n.t("IK临时转存");
+    public static final String TEMP_DIR = "IK临时转存";
     private static final String QUARK_UA =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                     + "(KHTML, like Gecko) quark-cloud-drive/2.5.20 Chrome/100.0.4896.160 "

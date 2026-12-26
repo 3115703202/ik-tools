@@ -89,7 +89,7 @@ public class AIGobangActivity extends BaseActivity {
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(this);
-        title.setText("AI 五子棋");
+        title.setText(I18n.t("AI 五子棋"));
         title.setTextSize(20);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(Tools.textColor(this));
@@ -162,8 +162,8 @@ public class AIGobangActivity extends BaseActivity {
         bar2.setOrientation(LinearLayout.HORIZONTAL);
         barBtn2(I18n.t("双人"), () -> { twoPlayer = !twoPlayer; toast(twoPlayer ? I18n.t("本地双人") : I18n.t("人机对战")); refreshStatus(); }, bar2);
         barBtn2(I18n.t("自走"), this::watchAi, bar2);
-        barBtn2("回放", this::replay, bar2);
-        barBtn2("更多", this::moreMenu, bar2);
+        barBtn2(I18n.t("回放"), this::replay, bar2);
+        barBtn2(I18n.t("更多"), this::moreMenu, bar2);
         root.addView(bar2);
 
         setContentView(root);
@@ -234,7 +234,7 @@ public class AIGobangActivity extends BaseActivity {
 
     private void refreshStatus() {
         int hw = sp.getInt("win", 0), hl = sp.getInt("lose", 0), hd = sp.getInt("draw", 0);
-        scoreView.setText("你 " + hw + I18n.t(" 胜 · ") + hl + I18n.t(" 负 · ") + hd + I18n.t(" 平   难度 ") + diffName()
+        scoreView.setText(I18n.t("你 ") + hw + I18n.t(" 胜 · ") + hl + I18n.t(" 负 · ") + hd + I18n.t(" 平   难度 ") + diffName()
                 + (twoPlayer ? I18n.t(" · 双人") : "") + (forbidden ? I18n.t(" · 禁手") : ""));
         if (gameOver) return;
         if (twoPlayer) status.setText(moves.size() % 2 == 0 ? I18n.t("黑方落子") : I18n.t("白方落子"));
@@ -285,11 +285,11 @@ public class AIGobangActivity extends BaseActivity {
             if (!twoPlayer) {
                 if (color == humanColor) {
                     sp.edit().putInt("win", sp.getInt("win", 0) + 1).apply();
-                    status.setText("你赢了！");
+                    status.setText(I18n.t("你赢了！"));
                     achieve("win" + (sp.getInt("win", 0)));
                 } else {
                     sp.edit().putInt("lose", sp.getInt("lose", 0) + 1).apply();
-                    status.setText("AI 赢了，再来一局？");
+                    status.setText(I18n.t("AI 赢了，再来一局？"));
                 }
             } else status.setText((color == 1 ? I18n.t("黑方") : I18n.t("白方")) + I18n.t("胜"));
             refreshStatus();
@@ -298,7 +298,7 @@ public class AIGobangActivity extends BaseActivity {
         if (moves.size() >= N * N) {
             gameOver = true;
             sp.edit().putInt("draw", sp.getInt("draw", 0) + 1).apply();
-            status.setText("平局");
+            status.setText(I18n.t("平局"));
             refreshStatus();
             return;
         }
@@ -313,12 +313,12 @@ public class AIGobangActivity extends BaseActivity {
 
     private void startThinking() {
         final int gen = ++thinkGen;
-        thinkView.setText("搜索中…（点此停止）");
+        thinkView.setText(I18n.t("搜索中…（点此停止）"));
         thinkView.setOnClickListener(v -> {
             thinkGen++;
             playerTurn = true;
             thinkView.setText("");
-            status.setText("已停止思考，轮到你");
+            status.setText(I18n.t("已停止思考，轮到你"));
         });
         thinkView.animate().alpha(0.35f).setDuration(UiMotion.FADE).setInterpolator(UiMotion.EASE).withEndAction(() ->
                 thinkView.animate().alpha(1f).setDuration(UiMotion.FADE).setInterpolator(UiMotion.EASE).start()).start();
@@ -327,9 +327,9 @@ public class AIGobangActivity extends BaseActivity {
             if (gameOver || gen != thinkGen) return;
             int[] best = bestMove(aiColor);
             if (gen != thinkGen) return;
-            nodeView.setText("节点 " + purple + " · " + (System.currentTimeMillis() - begin) + "ms");
+            nodeView.setText(I18n.t("节点 ") + purple + " · " + (System.currentTimeMillis() - begin) + "ms");
             thinkView.setText("");
-            if (best == null) { gameOver = true; status.setText("无处可下"); return; }
+            if (best == null) { gameOver = true; status.setText(I18n.t("无处可下")); return; }
             drop(best[0], best[1], aiColor);
         }, 70);
     }
@@ -401,7 +401,7 @@ public class AIGobangActivity extends BaseActivity {
         gameOver = false;
         replaying = true;
         winLine = null;
-        status.setText("回放中…");
+        status.setText(I18n.t("回放中…"));
         final int total = copy.size();
         for (int i = 0; i < total; i++) {
             final int idx = i;
@@ -412,7 +412,7 @@ public class AIGobangActivity extends BaseActivity {
                 moves.add(m);
                 gv.invalidate();
                 if (idx == total - 1) {
-                    status.setText("回放结束 · " + total + I18n.t(" 手"));
+                    status.setText(I18n.t("回放结束 · ") + total + I18n.t(" 手"));
                     replaying = false;
                 }
             }, 260L * i);
@@ -434,7 +434,7 @@ public class AIGobangActivity extends BaseActivity {
                 I18n.t("导出 SGF"),
                 I18n.t("清除存档"),
         };
-        new AlertDialog.Builder(this).setTitle("更多")
+        new AlertDialog.Builder(this).setTitle(I18n.t("更多"))
                 .setItems(items, (d, which) -> {
                     switch (which) {
                         case 0: forbidden = !forbidden; sp.edit().putBoolean("forbidden", forbidden).apply(); break;
@@ -480,7 +480,7 @@ public class AIGobangActivity extends BaseActivity {
         board[row][col + (dir == 1 ? 4 : 0)] = aiColor;
         if (dir == 1) board[row][col + 5] = aiColor;
         else { board[row + 4][col] = aiColor; }
-        status.setText("残局：一手取胜，找到唯一成五点");
+        status.setText(I18n.t("残局：一手取胜，找到唯一成五点"));
         gameOver = false;
         playerTurn = true;
         pieceSeq = 0;
@@ -509,8 +509,8 @@ public class AIGobangActivity extends BaseActivity {
         }
         sb.append(I18n.t("\n好棋 ")).append(good).append(I18n.t(" · 疑问手 ")).append(bad)
                 .append(I18n.t("\n（按落点威胁值粗判，仅供参考）"));
-        new AlertDialog.Builder(this).setTitle("复盘分析").setMessage(sb.toString())
-                .setPositiveButton("知道了", null).show();
+        new AlertDialog.Builder(this).setTitle(I18n.t("复盘分析")).setMessage(sb.toString())
+                .setPositiveButton(I18n.t("知道了"), null).show();
     }
 
     private void curve() {
@@ -520,13 +520,13 @@ public class AIGobangActivity extends BaseActivity {
         for (int v : evals) max = Math.max(max, v);
         for (int i = 0; i < evals.size(); i++) {
             int h = (int) (evals.get(i) * 12L / max);
-            sb.append(i % 2 == 0 ? "你 " : "AI ");
+            sb.append(i % 2 == 0 ? I18n.t("你 ") : "AI ");
             for (int k = 0; k < h; k++) sb.append('▇');
             sb.append('\n');
         }
-        new AlertDialog.Builder(this).setTitle("胜率/威胁曲线")
+        new AlertDialog.Builder(this).setTitle(I18n.t("胜率/威胁曲线"))
                 .setMessage(I18n.t("每手威胁值（越高越主动）：\n") + sb)
-                .setPositiveButton("知道了", null).show();
+                .setPositiveButton(I18n.t("知道了"), null).show();
     }
 
     private void exportSgf() {
@@ -544,8 +544,8 @@ public class AIGobangActivity extends BaseActivity {
             FileOutputStream fos = new FileOutputStream(f);
             fos.write(sb.toString().getBytes("UTF-8"));
             fos.close();
-            toast("已导出：" + f.getAbsolutePath());
-        } catch (Throwable t) { toast("导出失败：" + t); }
+            toast(I18n.t("已导出：") + f.getAbsolutePath());
+        } catch (Throwable t) { toast(I18n.t("导出失败：") + t); }
     }
 
     private void achieve(String key) {
@@ -825,9 +825,9 @@ public class AIGobangActivity extends BaseActivity {
             playerTurn = moves.size() % 2 == 0;
             ui.postDelayed(() -> {
                 new AlertDialog.Builder(this)
-                        .setTitle("继续上一局？")
+                        .setTitle(I18n.t("继续上一局？"))
                         .setMessage(I18n.t("检测到未下完的对局（") + moves.size() + I18n.t(" 手）"))
-                        .setPositiveButton("继续", (d, w) -> refreshStatus())
+                        .setPositiveButton(I18n.t("继续"), (d, w) -> refreshStatus())
                         .setNegativeButton(I18n.t("重开"), (d, w) -> reset(true))
                         .show();
             }, 400);
