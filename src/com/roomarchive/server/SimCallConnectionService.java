@@ -572,14 +572,12 @@ public class SimCallConnectionService extends ConnectionService {
     public static class SimConnection extends Connection {
         @Override public void onAnswer() {
             setActive();
+            // v5.5.207：接通后不再是「把 IK 通话页拉起来」，而是后台念台词。
+            // 界面从头到尾归系统，IK 不画任何一屏。
             main.post(() -> {
                 try {
-                    SimCallActivity a = SimCallActivity.current();
-                    if (a != null) a.onSystemAnswered();
-                    else if (appCtx != null) {
-                        // 系统界面响铃的那种：IK 页面没开着，接听后把它拉起来跑对白/录音
-                        SimCallActivity.startAnswered(appCtx, pendingName, pendingNumber);
-                    }
+                    if (appCtx != null) SimCallTalk.start(appCtx, pendingName, pendingNumber);
+                    SimCallDiag.note("系统接听 → 台词后台播报（无界面）");
                 } catch (Throwable ignored) {}
             });
         }
@@ -588,7 +586,7 @@ public class SimCallConnectionService extends ConnectionService {
             setDisconnected(new DisconnectCause(DisconnectCause.REJECTED));
             destroy();
             current = null;
-            if (appCtx != null) SimCallForegroundService.stop(appCtx);
+            if (appCtx != null) { SimCallForegroundService.stop(appCtx); SimCallTalk.stop(appCtx); }
             main.post(() -> {
                 try {
                     SimCallActivity a = SimCallActivity.current();
@@ -601,7 +599,7 @@ public class SimCallConnectionService extends ConnectionService {
             setDisconnected(new DisconnectCause(DisconnectCause.LOCAL));
             destroy();
             current = null;
-            if (appCtx != null) SimCallForegroundService.stop(appCtx);
+            if (appCtx != null) { SimCallForegroundService.stop(appCtx); SimCallTalk.stop(appCtx); }
             main.post(() -> {
                 try {
                     SimCallActivity a = SimCallActivity.current();
@@ -614,7 +612,7 @@ public class SimCallConnectionService extends ConnectionService {
             setDisconnected(new DisconnectCause(DisconnectCause.CANCELED));
             destroy();
             current = null;
-            if (appCtx != null) SimCallForegroundService.stop(appCtx);
+            if (appCtx != null) { SimCallForegroundService.stop(appCtx); SimCallTalk.stop(appCtx); }
         }
     }
 }

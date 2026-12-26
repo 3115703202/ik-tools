@@ -147,7 +147,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     private long statSeconds;
     private AudioManager.OnAudioFocusChangeListener afListener;
 
-    private static final String[][] SCENES = {
+    static final String[][] SCENES = {
             // name, 第一通三句, 第二通三句
             {"快递", "喂，你的快递到楼下了，能下来拿一下吗？", "是个文件袋，要本人签收。", "我等你五分钟，超时就放驿站了。",
                     "刚才忘了说，还有一个大件在车上。", "要搬上去吗？加十块钱。", "那我给你放门口了。"},
@@ -242,16 +242,14 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
                 etName.setText(sp.getString("last_name", "张三"));
             }
             if (getIntent().getBooleanExtra("incoming", false)) {
+                // v5.5.207：旧版全屏通知/悬浮层留下的 incoming 意图不再展开 IK 界面。
+                // answered=true 说明系统那边已经接了，只把台词在后台念起来。
                 final String n = getIntent().getStringExtra("name");
                 final String no = getIntent().getStringExtra("number");
-                final boolean answered = getIntent().getBooleanExtra("answered", false);
-                ui.post(() -> showIncomingUi(n, no));
-                if (answered) {
-                    // 从全屏悬浮层点了接听进来的：界面上来就直接进通话中
-                    ui.postDelayed(() -> {
-                        if (ringing) acceptCall();
-                    }, 260);
+                if (getIntent().getBooleanExtra("answered", false)) {
+                    ui.post(() -> SimCallTalk.start(this, n, no));
                 }
+                SimCallDiag.note("收到旧版 incoming 意图，已忽略（IK 不再自绘来电页）");
             }
         }
     }
@@ -623,19 +621,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         LinearLayout.LayoutParams hlp2 = new LinearLayout.LayoutParams(-1, -2);
         hlp2.topMargin = dp(4);
         heatLine.setLayoutParams(hlp2);
-        heatLine.setOnClickListener(v -> {
-            if (!SimCallOverlay.supported(this)) {
-                try {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            android.net.Uri.parse("package:" + getPackageName())));
-                    toast("把「显示在其他应用上层」打开，全屏来电就能铺满屏幕");
-                } catch (Throwable t) {
-                    toast("打不开悬浮窗设置，去系统设置里搜「悬浮窗」");
-                }
-            } else {
-                showPopupDiag();
-            }
-        });
+        heatLine.setOnClickListener(v -> showPopupDiag());
         setupLayer.addView(heatLine);
         refreshHeatLine();
 
@@ -675,16 +661,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(-1, -2);
         ulp.topMargin = dp(4);
         uiToggle.setLayoutParams(ulp);
-        uiToggle.setOnClickListener(v -> {
-            uiSystem = !uiSystem;
-            sp.edit().putString("ui_mode", uiSystem ? "system" : "overlay").apply();
-            refreshUiToggle();
-            if (uiSystem) {
-                toast("改成「先交给系统」：华为/荣耀用它自己的来电页；1.8 秒没画面自动切回 IK 全屏");
-            } else {
-                toast("来电改回 IK 全屏：每台机器都能弹出来");
-            }
-        });
+        uiToggle.setOnClickListener(null);
         setupLayer.addView(uiToggle);
         refreshUiToggle();
 
@@ -1610,190 +1587,48 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
         final String no = number == null ? "" : number.trim();
         pendingName = nm;
         pendingNumber = no;
+        SimCallTalk.record("来电");
 
-        boolean screenOn = true, locked = false;
-        try {
-            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
-            if (pm != null) screenOn = pm.isInteractive();
-            android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
-            if (km != null) locked = km.isKeyguardLocked();
-        } catch (Throwable ignored) {}
-        final String state = "屏" + (screenOn ? "亮" : "灭") + (locked ? "·已锁" : "·未锁");
-
-        // 只有「系统来电界面」这一档才让系统有机会自己画
-        final boolean handToSystem = systemMode && !demoMode && uiSystem;
-
-        // ① 系统通话通道
+        // v5.5.207：IK 不再画任何来电界面。只有一条路——交给系统。
         boolean sysAccepted = false;
         String sysWhy = "";
-        if (systemMode && !demoMode) {
-            try {
-                if (SimCallConnectionService.ensureRegistered(this)) {
-                    if (handToSystem) {
-                        // 系统档：只走「通话提供方账号」，由 ROM 自己的来电页画。
-                        // 不收就退自管账号——电话照样进系统（通话记录 / 勿扰 / 音量），界面由 IK 画。
-                        sysAccepted = SimCallConnectionService.startIncomingSystem(this, nm, no);
-                        if (!sysAccepted) {
-                            sysWhy = SimCallConnectionService.lastError;
-                            SimCallConnectionService.startIncomingSelfManaged(this, nm, no);
-                        }
-                    } else {
-                        sysAccepted = SimCallConnectionService.startIncomingSelfManaged(this, nm, no);
-                        if (!sysAccepted) sysWhy = SimCallConnectionService.lastError;
-                    }
-                } else {
-                    sysWhy = SimCallConnectionService.lastError;
-                }
-            } catch (Throwable t) {
-                sysWhy = t.getClass().getSimpleName();
+        try {
+            if (SimCallConnectionService.ensureRegistered(this)) {
+                sysAccepted = SimCallConnectionService.startIncoming(this, nm, no);
+                if (!sysAccepted) sysWhy = SimCallConnectionService.lastError;
+            } else {
+                sysWhy = SimCallConnectionService.lastError;
             }
+        } catch (Throwable t) {
+            sysWhy = t.getClass().getSimpleName();
         }
-        if (sysWhy != null && !sysWhy.isEmpty()) SimCallDiag.note("系统通话通道 [E-CH1] " + sysWhy);
         final String sysWhyF = sysWhy == null ? "" : sysWhy;
+        if (!sysWhyF.isEmpty()) SimCallDiag.note("系统通话通道 [E-CH1] " + sysWhyF);
 
-        // ② 系统档：先把画面让给系统，别用自己的页面把它挡住
-        if (handToSystem && sysAccepted) {
-            SimCallDiag.set("等系统来电界面", "OK", "已把来电交给系统（" + state + "），等它自家来电页");
-            reportPop("已交给系统来电界面 · 1.8 秒没画面会自动切回 IK");
-            if (!VISIBLE) {
-                String err = SimCallOverlay.supported(this)
-                        ? SimCallOverlay.show(this, nm, no, false) : "没有悬浮窗权限";
-                if (!err.isEmpty()) SimCallDiag.note("悬浮层 [E-CH5] 静音预铺失败：" + err);
-            } else {
-                accountState.setText("● 已交给系统来电界面，正在等它画出来…"
-                        + "（没画面会在 1.8 秒后自动切回 IK）");
-            }
-            probeSystemUi(VISIBLE, nm, no, true);
-            return;
-        }
-
-        // 系统档没交出去：如果原因是「系统把 IK 的通话账户关了」，直接在页面上给入口
-        if (handToSystem && !sysAccepted && SimCallConnectionService.providerDisabled) {
-            accountState.setText("● 系统把 IK 的通话账户关掉了 · 点这里去开通"
-                    + "（设置→电话→通话账户 里的「" + SimCallConnectionService.ACCOUNT_LABEL + "」）");
-            accountState.setOnClickListener(v -> openSystemPhoneAccounts());
-        }
-
-        // ③ 立刻铺 IK 自己的界面
-        if (!VISIBLE) {
-            if (SimCallOverlay.supported(this)) {
-                String err = SimCallOverlay.show(this, nm, no, true);
-                if (err.isEmpty()) {
-                    SimCallDiag.set("IK 全屏（悬浮层）", sysAccepted ? "OK" : "E-CH6",
-                            "页面不在前台，改用悬浮层铺满（" + state + "）"
-                                    + (sysWhyF.isEmpty() ? "" : " · 系统通道：" + sysWhyF));
-                    reportPop("全屏悬浮层已铺上 · 不受后台启动限制");
-                    return;
-                }
-                SimCallDiag.note("悬浮层 [E-CH5] " + err);
-                String ne = notifyFullScreen(this, nm, no);
-                if (ne.isEmpty()) {
-                    SimCallDiag.set("系统通知", "E-CH5", err + " · 已发全屏通知兜底");
-                    reportPop(err + " · 已发全屏通知兜底（去开悬浮窗就能直接铺满）");
-                } else {
-                    SimCallDiag.set("没弹出来", "E-CH5", err + " · 通知也发不出：" + ne);
-                    reportPop(err + " · 通知也发不出：" + ne + " · 点上面「去开权限」");
-                }
-                return;
-            }
-            String ne = notifyFullScreen(this, nm, no);
-            if (ne.isEmpty()) {
-                SimCallDiag.set("系统通知", "OK", "没有悬浮窗权限，已发全屏通知（" + state + "）");
-                reportPop("没有悬浮窗权限 · 已发全屏通知兜底，去开悬浮窗可让 IK 界面直接铺满");
-            } else {
-                SimCallDiag.set("没弹出来", "E-CH5", "没有悬浮窗权限且通知发不出：" + ne);
-                reportPop("弹不出来：没有悬浮窗权限，通知也发不出（" + ne + "）");
-            }
-            return;
-        }
-
-        // 前台：本页就是全屏来电
-        silentRing = false;
-        placeLocalIncoming(nm, no, true);
         if (sysAccepted) {
-            accountState.setText("● 这通已进系统通话（通话记录 / 勿扰 / 音量生效）· 界面由 IK 显示");
-        }
-        SimCallDiag.set("IK 全屏（本页）", sysAccepted ? "OK" : "E-CH6",
-                "前台直接铺满（" + state + "）" + (sysWhyF.isEmpty() ? "" : " · 系统通道：" + sysWhyF));
-        reportPop(sysAccepted
-                ? "已进系统通话 · 界面由 IK 全屏显示"
-                : "系统通道没收（" + (sysWhyF.isEmpty() ? "无原因" : sysWhyF) + "）· 界面由 IK 全屏显示");
-    }
-
-    /**
-     * v5.5.206：系统档探针。
-     *
-     * 旧写法两个硬伤：
-     * ① 开头 `if (!ringing && !connected) return;`——系统档下 Activity 的 ringing 恒为 false
-     *    （画面要么在系统、要么在静音预铺的悬浮层里），探针直接早退，静音层永远不响。
-     * ② 判成「系统接管」后不复查。有的 ROM 会回调 onShowIncomingCallUi 却因为后台限制
-     *    没真画出来，结果两边都不显示。
-     *
-     * 现在：1.8 秒判一次；判成接管再等 1.8 秒用「系统确实回调了显示」复查，仍未接管就铺 IK 并响铃。
-     */
-    private void probeSystemUi(final boolean onLocalPage, final String nm, final String no,
-                              final boolean secondLook) {
-        ui.postDelayed(() -> {
-            if (connected) return;
-            boolean sysDrawing;
-            String why;
-            boolean uiShown = false;
+            SimCallDiag.set("系统来电界面", "OK", "已把来电交给系统 · IK 不再自绘任何界面");
+            reportPop("已交给系统来电界面 · IK 不再画来电页");
             try {
-                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
-                int mode = am == null ? -1 : am.getMode();
-                boolean ringer = mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL;
-                uiShown = SimCallConnectionService.wasUiShown();
-                sysDrawing = uiShown || (SimCallConnectionService.connectionCreated && ringer);
-                why = "ui=" + uiShown + " connection=" + SimCallConnectionService.connectionCreated
-                        + " mode=" + mode;
-            } catch (Throwable t) {
-                sysDrawing = false;
-                why = t.getClass().getSimpleName();
-            }
-            if (sysDrawing) {
-                SimCallDiag.set("系统来电界面", "OK", "系统接管了这通并自己画界面（" + why + "）");
-                reportPop("已交给系统来电界面");
-                if (secondLook) {
-                    // 只靠音频模式判成接管的，再等 1.8 秒确认它真的回调了「已显示」
-                    probeSystemUi(onLocalPage, nm, no, false);
-                    return;
-                }
-                if (uiShown) return;
-            }
-            // 系统没画：铺 IK 并响铃
-            silentRing = false;
-            if (onLocalPage) {
-                if (callLayer == null || callLayer.getVisibility() != View.VISIBLE) {
-                    placeLocalIncoming(nm, no, true);
-                } else {
-                    startRingVibrate();
-                }
-                accountState.setText("● 这台 ROM 没画系统来电页 · 已切回 IK 全屏（" + SimCallDevices.brand() + "）");
-                SimCallDiag.set("IK 全屏（本页）", "E-CH3", "系统没画（" + why + "）· 已由 IK 显示");
-                reportPop("这台机的拨号器没画系统来电页 · 已由 IK 全屏显示（" + SimCallDevices.brand() + "）");
-            } else {
-                if (SimCallOverlay.isShowing()) {
-                    SimCallOverlay.startRingNow(this);
-                } else {
-                    String oe = SimCallOverlay.show(this, nm, no, true);
-                    if (!oe.isEmpty()) {
-                        String ne = notifyFullScreen(this, nm, no);
-                        SimCallDiag.set("没弹出来", "E-CH5", oe + " · 通知：" + (ne.isEmpty() ? "已发" : ne));
-                        reportPop(oe + " · 已发全屏通知兜底");
-                        return;
-                    }
-                }
-                SimCallDiag.set("IK 全屏（悬浮层）", "E-CH3", "系统没画（" + why + "）· 已由悬浮层显示");
-                reportPop("系统没画来电页 · 已用 IK 悬浮层铺满");
-            }
-            try {
-                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
-                if (am != null && am.getMode() != AudioManager.MODE_IN_CALL) {
-                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                    am.setSpeakerphoneOn(true);
-                }
+                accountState.setTextColor(0xFF38BDF8);
+                accountState.setText("● 这通已交给系统 · 来电页与通话页都由系统绘制");
             } catch (Throwable ignored) {}
-        }, 1800);
+            if (SimCallConnectionService.providerDisabled) {
+                accountState.setText("● 系统把 IK 的通话账户关掉了 · 点这里去开通"
+                        + "（设置→电话→通话账户 里的「" + SimCallConnectionService.ACCOUNT_LABEL + "」）");
+                accountState.setOnClickListener(v -> openSystemPhoneAccounts());
+            }
+            return;
+        }
+
+        // 系统不收：发系统通话样式通知（界面仍是系统的，不是 IK 画的）
+        String ne = SimCallNotifier.show(this, nm, no);
+        if (ne.isEmpty()) {
+            SimCallDiag.set("系统通知", "E-CH6", "系统不收来电请求（" + sysWhyF + "）· 已发系统通话样式通知");
+            reportPop("系统不收这通（" + (sysWhyF.isEmpty() ? "无原因" : sysWhyF) + "）· 已发系统通话样式通知");
+        } else {
+            SimCallDiag.set("没弹出来", "E-CH5", "系统不收（" + sysWhyF + "）· 通知也发不出：" + ne);
+            reportPop("系统不收（" + (sysWhyF.isEmpty() ? "无原因" : sysWhyF) + "）· 通知也发不出：" + ne);
+        }
     }
 
     private void placeLocalIncoming(String name, String number) {
@@ -3378,15 +3213,19 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
             setIntent(intent);
             final String n = intent.getStringExtra("name");
             final String no = intent.getStringExtra("number");
-            final boolean answered = intent.getBooleanExtra("answered", false);
-            ui.post(() -> showIncomingUi(n, no));
-            if (answered) {
-                ui.postDelayed(() -> { if (ringing) acceptCall(); }, 260);
+            if (intent.getBooleanExtra("answered", false)) {
+                ui.post(() -> SimCallTalk.start(this, n, no));
             }
         }
     }
 
+    /** v5.5.207 起不再自绘来电页：这个方法保留只为兼容旧调用点，不再切界面 */
     public void showIncomingUi(String name, String number) {
+        SimCallDiag.note("showIncomingUi 已停用（界面全部交给系统）");
+        if (false) legacyShowIncoming(name, number);
+    }
+
+    private void legacyShowIncoming(String name, String number) {
         SimCallNotifier.dismiss(this);
         if (name == null || name.isEmpty()) name = number != null ? number : "未知号码";
         pendingName = name;
@@ -3419,11 +3258,7 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     /** 来电界面那一行的文案与可用状态 */
     private void refreshUiToggle() {
         if (uiToggle == null) return;
-        if (uiSystem) {
-            uiToggle.setText("☑ 来电界面：系统来电界面（默认 · 华为/荣耀原样 · 1.8 秒没画面自动切回 IK）");
-        } else {
-            uiToggle.setText("☐ 来电界面：IK 全屏（每台机器都弹得出来 · 想看系统原生的点一下切过去）");
-        }
+        uiToggle.setText("来电界面：系统（IK 不再自绘来电页与通话页，界面全部交给系统）");
     }
 
     /**
@@ -3510,18 +3345,8 @@ public class SimCallActivity extends BaseActivity implements TextToSpeech.OnInit
     /** 全屏通道状态行：有权限就是绿的，没有就明显提示去开 */
     private void refreshHeatLine() {
         if (heatLine == null) return;
-        if (uiSystem) {
-            heatLine.setTextColor(0xFFF5A524);
-            heatLine.setText("▲ 当前选的是「先交给系统」：华为/荣耀正常，小米/红米这类拨号器不画第三方来电，1.8 秒后自动切回 IK 全屏 · 点这里看诊断");
-            return;
-        }
-        if (SimCallOverlay.supported(this)) {
-            heatLine.setTextColor(0xFF3DDC97);
-            heatLine.setText("● 全屏来电通道就绪（悬浮层）· 锁屏/切后台都能盖满屏幕 · 点这里看诊断");
-        } else {
-            heatLine.setTextColor(0xFFF5A524);
-            heatLine.setText("▲ 全屏来电通道没开 · 点这里去打开「显示在其他应用上层」，点开就立刻生效");
-        }
+        heatLine.setTextColor(0xFF3DDC97);
+        heatLine.setText("● 界面全部交给系统：来电页、通话页、接听挂断都由系统画，IK 不再弹任何自绘界面 · 点这里看诊断");
     }
 
     @Override protected void onResume() {
