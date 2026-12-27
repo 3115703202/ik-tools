@@ -10842,5 +10842,11 @@
  "APK 不在了，可能被清过缓存": "APK is gone (cache may be cleared)",
  "最近 %s": " · latest %s",
  "%s 天前": "%s d ago",
- "%s 个月前": "%s mo ago"
+ "%s 个月前": "%s mo ago",
+ "复制保存路径": "Copy save path",
+ "这条还没有保存路径": "No saved path yet",
+ "删掉这条记录": "Remove this record",
+ "已经下完了": "Already finished",
+ "旧在前": "Oldest first",
+ "新在前": "Newest first"
 }

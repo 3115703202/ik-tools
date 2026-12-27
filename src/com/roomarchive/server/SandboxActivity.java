@@ -844,6 +844,7 @@ public class SandboxActivity extends BaseActivity {
         list.add(t("诊断信息"));
         list.add(t("复制包名"));
         list.add(t("导出 APK"));
+        list.add(t("分享 APK"));
         list.add(t("清除应用数据"));
         list.add(t("多选管理"));
         list.add(t("删除"));
@@ -885,6 +886,8 @@ public class SandboxActivity extends BaseActivity {
                         Tools.snackbar(this, t("包名已复制"), null, null);
                     } else if (w == i++) {
                         exportApk(a);
+                    } else if (w == i++) {
+                        shareApk(a);
                     } else if (w == i++) {
                         confirmClearData(a);
                     } else if (w == i++) {
@@ -1725,24 +1728,27 @@ public class SandboxActivity extends BaseActivity {
                     Tools.snackbar(this, t("已复制"), null, null);
                 })
                 // 5.6.98：详情页只能看和复制，想把装好的包发给另一台机器还得退出去找文件
-                .setNeutralButton(t("分享 APK"), (d, w) -> {
-                    try {
-                        java.io.File f = a.apk == null ? null : new java.io.File(a.apk);
-                        if (f == null || !f.exists()) {
-                            Tools.snackbar(this, t("APK 不在了，可能被清过缓存"), null, null);
-                            return;
-                        }
-                        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
-                        i.setType("application/vnd.android.package-archive");
-                        i.putExtra(android.content.Intent.EXTRA_STREAM, IkFileProvider.uriFor(this, f));
-                        i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        startActivity(android.content.Intent.createChooser(i, t("分享 APK")));
-                    } catch (Throwable e) {
-                        Tools.snackbar(this, t("分享失败：") + e, null, null);
-                    }
-                })
+                .setNeutralButton(t("分享 APK"), (d, w) -> shareApk(a))
                 .setNegativeButton(t("关闭"), null)
                 .show();
+    }
+
+    /** 5.6.98/99：把沙箱里装好的包发给另一台机器（行菜单与详情页共用一份实现）。 */
+    private void shareApk(final SandboxStore.App a) {
+        try {
+            java.io.File f = a.apk == null ? null : new java.io.File(a.apk);
+            if (f == null || !f.exists()) {
+                Tools.snackbar(this, t("APK 不在了，可能被清过缓存"), null, null);
+                return;
+            }
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            i.setType("application/vnd.android.package-archive");
+            i.putExtra(android.content.Intent.EXTRA_STREAM, IkFileProvider.uriFor(this, f));
+            i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(android.content.Intent.createChooser(i, t("分享 APK")));
+        } catch (Throwable e) {
+            Tools.snackbar(this, t("分享失败：") + e, null, null);
+        }
     }
 
     private void confirmClearData(final SandboxStore.App a) {

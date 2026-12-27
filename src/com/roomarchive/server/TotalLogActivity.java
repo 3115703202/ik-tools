@@ -60,6 +60,8 @@ public class TotalLogActivity extends BaseActivity {
     private boolean onlyWarn = false;
     /** 0 全部 / 1 近 1 小时 / 2 今天：出了事第一件事是「刚刚那几条」，不是翻 800 行 */
     private int timeRange = 0;
+    /** 5.6.99：排查「第一次出错在哪」要正序，平时看是倒序；以前只能自己往下翻。 */
+    private boolean oldestFirst = false;
 
     private TextView summary, emptyTv;
     private EditText search;
@@ -96,6 +98,13 @@ public class TotalLogActivity extends BaseActivity {
         toolRow.addView(btn(I18n.t("刷新"), false, v -> reload()));
         toolRow.addView(btn(I18n.t("复制"), false, v -> copyShown()));
         toolRow.addView(btn(I18n.t("导出"), false, v -> export()));
+        final TextView orderBtn = btn(oldestFirst ? I18n.t("旧在前") : I18n.t("新在前"), false, null);
+        orderBtn.setOnClickListener(v -> {
+            oldestFirst = !oldestFirst;
+            orderBtn.setText(oldestFirst ? I18n.t("旧在前") : I18n.t("新在前"));
+            applyFilter();
+        });
+        toolRow.addView(orderBtn);
         toolRow.addView(btn(I18n.t("清空"), true, v -> confirmClear()));
         root.addView(toolRow);
 
@@ -294,6 +303,8 @@ public class TotalLogActivity extends BaseActivity {
         summary.setText("共 " + all.size() + I18n.t(" 条（错误 ") + errs + I18n.t(" · 警告 ") + wns + "）" + scope + range
                 + I18n.t(" · 文件 ") + (size / 1024) + " KB"
                 + (shown.size() != all.size() ? I18n.t(" · 当前筛出 ") + shown.size() + I18n.t(" 条") : ""));
+        // 5.6.99：正序查看时整体反转（截断仍在最新这一端之后，避免「旧在前」只看到最早那 800 条）
+        if (oldestFirst && shown.size() > 1) java.util.Collections.reverse(shown);
         if (adapter != null) adapter.notifyDataSetChanged();
         if (emptyTv != null) {
             if (shown.isEmpty()) {

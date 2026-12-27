@@ -956,6 +956,11 @@ public class DownloadActivity extends BaseActivity {
                 });
                 row.addView(cancel);
             }
+            // 5.6.99：网盘任务行同样只能「暂停/删」；长按给复制文件名、复制保存路径、重试
+            row.setOnLongClickListener(v -> {
+                panTaskMenu(t);
+                return true;
+            });
             panBox.addView(row);
             panInfoViews.put(t.id, info);
             panAlive.add(t.id);
@@ -970,6 +975,34 @@ public class DownloadActivity extends BaseActivity {
         }
         panLastIds.clear();
         panLastIds.addAll(panAlive);
+    }
+
+    /** 5.6.99：网盘 / 解析任务行长按菜单。 */
+    private void panTaskMenu(final DownloadTaskStore.Task t) {
+        final int iName = 0, iPath = 1, iUrl = 2, iRetry = 3, iCancel = 4;
+        String[] items = {I18n.t("复制文件名"), I18n.t("复制保存路径"), I18n.t("复制下载地址"),
+                I18n.t("重试"), I18n.t("删掉这条记录")};
+        new AlertDialog.Builder(this).setTitle(t.display())
+                .setItems(items, (d, w) -> {
+                    if (w == iName) {
+                        copyText(t.fileName == null || t.fileName.isEmpty() ? t.display() : t.fileName,
+                                I18n.t("已复制文件名"));
+                    } else if (w == iPath) {
+                        String pth = t.destPath == null ? "" : t.destPath;
+                        if (pth.isEmpty()) { toast(I18n.t("这条还没有保存路径")); return; }
+                        copyText(pth, I18n.t("已复制文件路径"));
+                    } else if (w == iUrl) {
+                        if (t.url == null || t.url.isEmpty()) { toast(I18n.t("这条没有保留原始地址")); return; }
+                        copyText(t.url, I18n.t("已复制下载地址"));
+                    } else if (w == iRetry) {
+                        if (t.status == DownloadTaskStore.STATUS_DONE) { toast(I18n.t("已经下完了")); return; }
+                        PanDownloader.resume(this, t.id, panListener);
+                        ui.postDelayed(this::renderPanTasks, 300);
+                    } else {
+                        PanDownloader.cancel(t.id);
+                        ui.postDelayed(this::renderPanTasks, 200);
+                    }
+                }).show();
     }
 
     /** 行文案 + 剩余时间（只在真在跑、且速度有意义时加） */
