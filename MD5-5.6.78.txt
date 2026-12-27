@@ -1,0 +1,15 @@
+IK 工具箱 5.6.78 (638) 校验
+
+IK-5.6.78.apk
+  size   41368849
+  md5    6a0d9cd6ec12c4db4a630407e1c7befb
+  sha256 91f97b73d9db7cb9bfdc6bb49dfafa716e5e0f5bd62a1f9bd361b5f19564bada
+
+IK-5.6.78-full.zip
+  files  1300
+  size   26120046
+  md5    d219923f676a8ecde9a7bdfe28031dee
+  sha256 367219129d418907a147cb9958efc3b453dd9dfbb5115851d9d88a4e4984eb77
+
+证书 SHA-256
+  4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
