@@ -1,0 +1,9 @@
+IK 工具箱 5.6.87 (647)
+APK: IK-5.6.87.apk
+  size  41388769
+  md5   c19ba0e964fecfb06ae62e8b53d18b23
+  sha256 36b12dcadb0cdd57a859d705f8e33a7aa29eb83d8ac9c869b53984c8f7994b32
+FULL: IK-5.6.87-full.zip (1301 files)
+  size  26147152
+  md5   e5fcc967ebb7526bda8484382274ea3c
+CERT-SHA256: 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
