@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.15.0</title>
+<title>建家模拟器 · 3D 1.16.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -216,6 +216,9 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
 #routeCard .sum b{color:var(--amber);font-size:15px;margin-left:3px;font-weight:600;font-variant-numeric:tabular-nums}
 #routeCard .sum i{font-style:normal;color:var(--dim);font-size:10px}
 #routeCard ol{padding:0;margin:7px 0 0;list-style:none;counter-reset:k}
+#routeCard li.prep{background:rgba(255,115,100,.13);color:#ffb3a9}
+#routeCard li.prep:before{content:"先";font-size:7px;background:#ff8d84}
+#routeCard li.prep b{color:#ffd6d1}
 #routeCard li{position:relative;margin:0 0 5px;padding:6px 8px 6px 22px;border-radius:10px;
   background:rgba(255,255,255,.045);color:var(--dim);font-size:10.5px;counter-increment:k}
 #routeCard li:before{content:counter(k);position:absolute;left:7px;top:6px;width:11px;height:11px;
@@ -339,6 +342,8 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
       <svg viewBox="0 0 24 24"><path d="M12 20V6"/><path d="M6 12l6-6 6 6"/></svg>升级</button>
     <button id="btnDel" title="拆除">
       <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>拆除</button>
+    <button id="btnDrag" class="on" title="拖动建造：单指滑动直接铺，关掉则单指转视角">
+      <svg viewBox="0 0 24 24"><path d="M4 20 20 4"/><path d="M4 20h6M4 20v-6"/><path d="M14 4h6v6"/></svg>拖动</button>
     <button id="btnUndo" title="撤销">
       <svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4"/><path d="M4 9h9a5 5 0 0 1 0 10H8"/></svg>撤销</button>
     <div class="div"></div>

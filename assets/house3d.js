@@ -22,7 +22,8 @@
   var EXPL = {
     c4:      { name: 'C4',     short: 'C4',   sulfur: 2200, sec: 8.0, dmg: [550, 550, 250, 250, 250] },
     rocket:  { name: '火箭',   short: '火箭', sulfur: 1400, sec: 2.6, dmg: [275, 275, 125, 125, 125] },
-    satchel: { name: '布袋炸药', short: '布袋', sulfur: 480,  sec: 4.2, dmg: [250, 250, 125, 100, 125] },
+    satchel: { name: '布袋炸药', short: '布袋', sulfur: 480,  sec: 4.2, dmg: [83, 83, 50, 43, 43] },
+    ammo:    { name: '爆炸 5.56', short: '爆弹', sulfur: 25,   sec: 0.4, dmg: [9.5, 5.2, 2.7, 2.5, 2.5] },
     incen:   { name: '燃烧火箭', short: '燃烧', sulfur: 1050, sec: 3.4, dmg: [120, 120, 60, 30, 30] },
     he:      { name: '40mm 高爆', short: 'HE', sulfur: 60,   sec: 1.6, dmg: [60, 60, 30, 20, 20] },
     pick:    { name: '镐',     short: '镐',   sulfur: 0,    sec: 12,  dmg: [10, 6, 3, 1.5, 0.8] }
@@ -41,7 +42,7 @@
       }
     }
   })();
-  var BLAST = ['c4', 'rocket', 'satchel', 'incen'];   // 路线计算只用这四种
+  var BLAST = ['c4', 'rocket', 'satchel', 'incen', 'ammo'];   // 路线计算用这几种，逐块取最省
   // 建造配方（twig 起步，逐级累加）
   var RECIPE = {
     foundation: { wood: 50, stone: 200, metal: 150, hqm: 25 },
@@ -1407,8 +1408,12 @@
   var raidLog = [], raidBase = null, replay = null;
 
   var pointers = {}, dragging = false, moved = 0, lastX = 0, lastY = 0, pinchD = 0, downTime = 0;
+  var lastAvg = null;                                     // 双指中心（旋转用）
   var holdStart = 0, holdLast = 0, holdKey = '', holdHist = false;
   var holdCell = null, holdDirv = null, holdTurnAt = 0;   // 连铺方向锁定
+  // 1.16.0：手机上「点一下再点一下」是最大抱怨——单指滑动直接沿手指铺，不再要求先点一次
+  var dragBuild = true, dragHist = false, dragPlaced = false, dragLast = 0, dragCnt = 0;
+  var lastDragCell = null;                                // 上一格，用来补齐划太快跳过的格子
   var multiUsed = false;        // 本次手势用过双指（缩放），抬手不能算点击
   var ghostAt = 0;              // 幽灵方块的最小重绘间隔
 
@@ -1422,7 +1427,7 @@
     var n = Object.keys(pointers).length;
     if (n === 1) {
       dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY; downTime = Date.now();
-      holdStart = Date.now(); holdKey = ''; holdHist = false; multiUsed = false;
+      holdStart = Date.now(); holdKey = ''; holdHist = false; multiUsed = false; lastDragCell = null;
     }
     if (n === 2) {
       var ids = Object.keys(pointers);
@@ -1431,6 +1436,9 @@
       // 于是缩放手势会顺手放下一个方块 / 打出一发炸药。这里把本次手势标记成双指，
       // 后面一律不再触发 tap。
       multiUsed = true; dragging = false; holdCell = null; holdDirv = null; hideGhost();
+      var ax0 = 0, ay0 = 0;
+      for (var jj = 0; jj < ids.length; jj++) { ax0 += pointers[ids[jj]].x; ay0 += pointers[ids[jj]].y; }
+      lastAvg = { x: ax0 / ids.length, y: ay0 / ids.length };
     }
   });
 
@@ -1441,11 +1449,27 @@
     if (n === 1 && dragging) {
       var dx = e.clientX - lastX, dy = e.clientY - lastY;
       moved += Math.abs(dx) + Math.abs(dy);
+      if (mode === 'build' && tool === 'place' && dragBuild && moved > 10) {
+        // 手指落在地面/建筑上就顺着铺；指到天空才当转视角，手指不会被「抢」走
+        var dh = pick(e.clientX, e.clientY);
+        if (dh) { dragPaint(e.clientX, e.clientY); lastX = e.clientX; lastY = e.clientY; return; }
+        dragLog.push('sky'); if (dragLog.length > 40) dragLog.shift();
+      }
       cam.yaw -= dx * 0.006;
       cam.pitch = Math.max(0.18, Math.min(1.42, cam.pitch + dy * 0.005));
       lastX = e.clientX; lastY = e.clientY;
       updateCamera();
     } else if (n === 2) {
+      // 两根手指：缩放 + 旋转（单指已用于建造，转视角交给双指）
+      if (lastAvg) {
+        var ax = 0, ay = 0;
+        for (var ii = 0; ii < ids.length; ii++) { ax += pointers[ids[ii]].x; ay += pointers[ids[ii]].y; }
+        ax /= ids.length; ay /= ids.length;
+        cam.yaw -= (ax - lastAvg.x) * 0.005;
+        cam.pitch = Math.max(0.18, Math.min(1.42, cam.pitch + (ay - lastAvg.y) * 0.004));
+        lastAvg = { x: ax, y: ay };
+        updateCamera();
+      }
       var d = pointDist(pointers[ids[0]], pointers[ids[1]]);
       if (pinchD > 0) {
         cam.dist = Math.max(7, Math.min(96, cam.dist * (pinchD / Math.max(1, d))));
@@ -1456,7 +1480,7 @@
     if (mode === 'build' && tool === 'place' && dragging) {
       // 按住连铺：超过 380ms 且指针基本没移动，就在经过的格子上连续放
       var held = Date.now() - holdStart;
-      if (held > 380 && moved < 400) {
+      if (!dragBuild && held > 380 && moved < 400) {   // 拖动建造开着时不再走「长按连铺」，避免一次手势放两套
         var now = Date.now();
         if (now - holdLast > 120) {
           holdLast = now;
@@ -1511,10 +1535,52 @@
     }
     if (ids.length <= 1) {
       var isTap = dragging && !multiUsed && moved < 10 && (Date.now() - downTime) < 500;
+      var didDrag = dragPlaced;
       dragging = false; pinchD = 0; holdKey = ''; holdCell = null; holdDirv = null;
-      if (isTap) onTap(e.clientX, e.clientY);
+      lastAvg = null;
+      if (didDrag) { dragPlaced = false; dragHist = false; dragCnt = 0; lastDragCell = null; refreshCost(); }
+      else if (isTap) onTap(e.clientX, e.clientY);
     }
   });
+  // 1.16.0：滑动铺设——同格不重复放，一次手势只压一条撤销记录
+  var dragLog = [];
+  function dragPaint(cx, cy) {
+    var now = Date.now();
+    if (now - dragLast < 28) return;
+    dragLast = now;
+    var hit = pick(cx, cy);
+    if (!hit) return;
+    var pp = resolvePlace(curPart, hit);
+    if (!pp) return;
+    // 手指一划跳过好几格时，把中间缺的格子补齐（快速滑动也能连成一排，而不是一串断续的洞）
+    var prevC = lastDragCell, list = [];
+    if (prevC && prevC.l === pp.l) {
+      var sx = pp.x - prevC.x, sz = pp.z - prevC.z, steps = Math.max(Math.abs(sx), Math.abs(sz));
+      if (steps > 1 && steps <= 14) {
+        for (var q2 = 1; q2 < steps; q2++) {
+          list.push(Object.assign({}, pp, {
+            x: prevC.x + Math.round(sx * q2 / steps),
+            z: prevC.z + Math.round(sz * q2 / steps)
+          }));
+        }
+      }
+    }
+    list.push(pp);
+    for (var li = 0; li < list.length; li++) putOne(list[li]);
+    lastDragCell = { x: pp.x, z: pp.z, l: pp.l };
+  }
+
+  // 放一格：重复格、放不了、非法都安静跳过
+  function putOne(pp) {
+    var k = keyOf(pp);
+    if (state.index[k]) return;
+    if (canPlace(pp)) return;
+    if (!dragHist) { dragHist = true; pushHistory(); }
+    if (addPiece(pp)) { dragPlaced = true; dragCnt++; snd('place'); if (dragCnt % 4 === 0) refreshCost(); dragLog.push('+' + pp.kind + '@' + pp.x + ',' + pp.z); }
+    else dragLog.push('miss:' + pp.kind + '@' + pp.x + ',' + pp.z);
+    if (dragLog.length > 30) dragLog.shift();
+  }
+
   function releaseCapture(e) {
     try { if (canvas.releasePointerCapture && canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId); } catch (err) {}
   }
@@ -1768,8 +1834,30 @@
   }
 
   var _routeSig = '', _routeCache = '__none__';
+  // 1.16.0：参考公开拆家计算器的三条口径——(1) 逐块选最省的炸药组合；(2) 允许搭梯/搭 twig 从顶上进（0 硫）；
+  // (3) 能打到破口的炮塔要先清掉再算钱。两条开关都能关，关了就是「只能从地面炸墙进」。
+  var routeOpts = { boost: true, turrets: true };
+
+  /** 一块建筑最省的打法：按硫磺挑工具，返回 {w, shots, sulfur, sec} */
+  function bestMix(piece) {
+    var gi = (piece.g == null || piece.g < 0) ? 1 : Math.min(4, piece.g);
+    var hp = piece.hpMax || piece.hp || (GRADES[gi] ? GRADES[gi].hp : 250);
+    var best = null;
+    for (var i = 0; i < BLAST.length; i++) {
+      var k = BLAST[i], e = EXPL[k], d = e.dmg[gi];
+      if (!d || d <= 0) continue;
+      var shots = Math.ceil(hp / d);
+      var sul = shots * e.sulfur;
+      if (!best || sul < best.sulfur) best = { w: k, shots: shots, sulfur: sul, sec: shots * e.sec };
+    }
+    return best || { w: 'c4', shots: 1, sulfur: EXPL.c4.sulfur, sec: EXPL.c4.sec };
+  }
+  function brkOfPiece(piece) {
+    var m = bestMix(piece);
+    return { key: piece.key, piece: piece, w: m.w, shots: m.shots, sulfur: m.sulfur, sec: m.sec };
+  }
   function baseSignature() {
-    var a = [];
+    var a = [routeOpts.boost ? 'B1' : 'B0', routeOpts.turrets ? 'T1' : 'T0'];
     for (var i = 0; i < state.pieces.length; i++) {
       var p = state.pieces[i];
       a.push(p.kind.charAt(0) + p.x + ',' + p.z + ',' + p.l + ',' + p.g + ',' + (p.d || 0));
@@ -1913,8 +2001,11 @@
     }
     for (x = minX; x <= maxX; x++) for (z = minZ; z <= maxZ; z++) for (l = L0; l <= L1; l++) idAt(x, z, l);
     var starts = [];
+    // 起点只在地面（人是从外面走进来的）；「顶上进」开着才允许从任意高度的外圈塔上出发
     for (x = minX; x <= maxX; x++) for (z = minZ; z <= maxZ; z++) {
-      if (x === minX || x === maxX || z === minZ || z === maxZ) for (l = L0; l <= L1; l++) starts.push(idAt(x, z, l));
+      if (!(x === minX || x === maxX || z === minZ || z === maxZ)) continue;
+      starts.push(idAt(x, z, L0));
+      if (routeOpts.boost) for (l = L0 + 1; l <= L1; l++) starts.push(idAt(x, z, l));
     }
     var goalI = idAt(goal.x, goal.z, goal.l);
 
@@ -1937,14 +2028,52 @@
           if (nl < L0 || nl > L1) return;
           var ladders = ['ld:' + c.x + ',' + c.z + ',' + c.l + ',0', 'ld:' + c.x + ',' + c.z + ',' + c.l + ',1',
             'ld:' + c.x + ',' + c.z + ',' + c.l + ',2', 'ld:' + c.x + ',' + c.z + ',' + c.l + ',3'];
-          if (!at(cellKey(c.x, c.z, c.l, 'stairs')) && !at(cellKey(c.x, c.z, c.l, 'ramp')) &&
-            !ladders.some(function (k) { return at(k); }) &&
-            !at(cellKey(c.x, c.z, nl, 'floor')) && !at(cellKey(c.x, c.z, nl, 'roof'))) return;
+          var hasPass = !!(at(cellKey(c.x, c.z, c.l, 'stairs')) || at(cellKey(c.x, c.z, c.l, 'ramp')) ||
+            ladders.some(function (k) { return at(k); }));
+          var hasSlab = !!(at(cellKey(c.x, c.z, nl, 'floor')) || at(cellKey(c.x, c.z, nl, 'roof')));
+          // 往下永远能跳下去（破洞/露天的顶）；往上必须手里有梯子楼梯，或者「顶上进」开着
+          if (nl > c.l && !hasPass && !hasSlab && !routeOpts.boost) return;
           link(ci, idAt(c.x, c.z, nl), edgeInfo(c, { x: c.x, z: c.z, l: nl }));
         });
       })(cur, i);
     }
+    // 1.16.0：能搭梯/twig 塔从顶上进的时候，顶上是「不要钱的入口」——只加时间，不加硫磺
+    if (routeOpts.boost) {
+      for (x = minX; x <= maxX; x++) for (z = minZ; z <= maxZ; z++) {
+        if (!(x === minX || x === maxX || z === minZ || z === maxZ)) continue;
+        for (l = L0; l < L1; l++) link(idAt(x, z, l), idAt(x, z, l + 1), { cost: 2 });
+      }
+    }
     return { n: n, nodes: nodes, flat: flat, brkOf: brkOf, starts: starts, goal: goalI, goalInfo: goal };
+  }
+
+  // 相邻两格之间要付什么代价：门 → 墙/窗 → 楼板/屋顶，都没有就是通的
+  function edgeInfo(a, b) {
+    if (a.l !== b.l) {
+      var up = b.l > a.l, lo = up ? a : b, hi = up ? b : a;
+      var pass = !!(at(cellKey(lo.x, lo.z, lo.l, 'stairs')) || at(cellKey(lo.x, lo.z, lo.l, 'ramp')) ||
+        at(cellKey(hi.x, hi.z, hi.l, 'stairs')) || at(cellKey(hi.x, hi.z, hi.l, 'ramp')));
+      if (!pass) {
+        for (var q = 0; q < 4; q++) {
+          if (at('ld:' + lo.x + ',' + lo.z + ',' + lo.l + ',' + q) || at('ld:' + hi.x + ',' + hi.z + ',' + hi.l + ',' + q)) { pass = 1; break; }
+        }
+      }
+      if (pass) return { cost: 1 };            // 楼梯/梯子走上去，只算时间
+      var f = at(cellKey(hi.x, hi.z, hi.l, 'floor')) || at(cellKey(hi.x, hi.z, hi.l, 'roof')) ||
+        at(cellKey(lo.x, lo.z, lo.l, 'platform'));
+      if (!f) return { cost: 1 };              // 头顶是空的，直接翻上去
+      var pb = brkOfPiece(f);
+      return { cost: pb.sulfur + 1, breaks: [pb] };
+    }
+    var dx = b.x - a.x, dz = b.z - a.z, dA, dB;
+    if (dx === 1) { dA = 1; dB = 3; } else if (dx === -1) { dA = 3; dB = 1; }
+    else if (dz === 1) { dA = 2; dB = 0; } else { dA = 0; dB = 2; }
+    var door = at(doorKey(a.x, a.z, a.l, dA)) || at(doorKey(b.x, b.z, b.l, dB));
+    var wall = at(wallKey(a.x, a.z, a.l, dA)) || at(wallKey(b.x, b.z, b.l, dB));
+    if (!door && !wall) return { cost: 1 };
+    if (!door && wall.kind === 'doorway') return { cost: 1 };   // 门框是通的
+    var blk = door || wall, bp = brkOfPiece(blk);
+    return { cost: bp.sulfur + 1, breaks: [bp] };
   }
 
   // 把搜索结果还原成路线 / 破拆清单
@@ -1963,6 +2092,25 @@
         if (pb) pb.forEach(function (b) { if (!seen[b.key]) { seen[b.key] = 1; seq.push(b); } });
       }
     });
+    // 1.16.0：能看见破口的炮塔必须先清掉，钱要算进总价（可以关）
+    if (routeOpts.turrets && seq.length) {
+      var ts = activeTurrets(), hit = {}, pre = [];
+      seq.forEach(function (b) {
+        var sp = breachSpot(b), bp = sp || { x: b.piece.x * CELL, z: b.piece.z * CELL, y: b.piece.l * H };
+        ts.forEach(function (tp) {
+          if (hit[tp.key]) return;
+          var d = Math.hypot(bp.x - (tp.x + 0.5) * CELL, bp.z - (tp.z + 0.5) * CELL);
+          if (d > 26) return;
+          hit[tp.key] = 1;
+          var m = bestMix(tp);
+          pre.push({ key: 't' + tp.id, piece: tp, w: m.w, shots: m.shots, sulfur: m.sulfur, sec: m.sec, turret: true });
+        });
+      });
+      if (pre.length) {
+        pre.forEach(function (b) { b.order = 0; b.prep = true; });
+        seq = pre.concat(seq);
+      }
+    }
     seq.forEach(function (b, k) { b.order = k + 1; });
     var breaks = seq.slice().sort(function (a, b) { return b.sulfur - a.sulfur; });
     var sulfurSum = 0, secSum = 0;
@@ -2110,6 +2258,11 @@
     updateCamera();
     seqIdx = i; seqPaint();
   }
+  function optToggle(k) {
+    routeOpts[k] = !routeOpts[k];
+    _routeSig = ''; _routeCache = '__none__';
+    routeOn();
+  }
   function squadOn() {
     if (!lastRoute) return;
     routeView = 'squad'; buildSquad(lastRoute); renderRouteCard();
@@ -2127,6 +2280,11 @@
       card.innerHTML = html; card.classList.add('on'); return;
     }
     html += '<h4>最省炸家路线</h4>';
+    html += '<div class="seg2" style="margin-bottom:4px">' +
+      '<button class="' + (routeOpts.boost ? 'on' : '') + '" onclick="window.__h3d.opt(\'boost\')">' +
+      (routeOpts.boost ? '✓ ' : '') + '顶上进</button>' +
+      '<button class="' + (routeOpts.turrets ? 'on' : '') + '" onclick="window.__h3d.opt(\'turrets\')">' +
+      (routeOpts.turrets ? '✓ ' : '') + '先清炮塔</button></div>';
     html += '<div class="seg2">' +
       '<button class="' + (raidMode === 'cheap' ? 'on' : '') + '" onclick="window.__h3d.raidMode(\'cheap\')">省钱</button>' +
       '<button class="' + (raidMode === 'fast' ? 'on' : '') + '" onclick="window.__h3d.raidMode(\'fast\')">省时</button></div>';
@@ -2139,11 +2297,20 @@
       rt.seq.forEach(function (b) { shots += b.shots; });
       html += '<div class="sum">总硫磺 <b>' + rt.sulfur.toLocaleString() + '</b><br>' +
         '炸 ' + rt.seq.length + ' 块 · 共 ' + shots + ' 发</div>';
+      var preN = rt.seq.filter(function (b) { return b.prep; }).length;
+      if (preN) html += '<div class="sum" style="color:#ffb3a9">先清 <b>' + preN + '</b> 座炮塔（已在总价里）</div>';
       var t1 = rt.sec;
+      var byTool = {};
+      rt.seq.forEach(function (b) { byTool[b.w] = (byTool[b.w] || 0) + b.shots; });   // 炮塔的弹药也要带
+      var ammoTxt = Object.keys(byTool).map(function (k) {
+        return EXPL[k].short + '×' + byTool[k] + (k === 'ammo' ? ' 发' : '');
+      }).join(' · ');
+      if (ammoTxt) html += '<div class="sum dim">带：' + ammoTxt + '</div>';
       html += '<div class="sum dim">含准备走位 · 单人 <b style="color:#e8c46a">' + fmtT(t1) + '</b> · 2 人 ' + fmtT(t1 / 2) +
         ' · 4 人 ' + fmtT(t1 / 4) + '</div><ol>';
       rt.seq.forEach(function (b, i) {
-        html += '<li onclick="window.__h3d.focusBreach(' + i + ')"><b>' + breachName(b) + '</b> ' + EXPL[b.w].short + '×' + b.shots +
+        html += '<li class="' + (b.prep ? 'prep' : '') + '" onclick="window.__h3d.focusBreach(' + i + ')">' +
+          (b.prep ? '<i>先</i>' : '') + '<b>' + breachName(b) + '</b> ' + EXPL[b.w].short + '×' + b.shots +
           ' · ' + b.sulfur.toLocaleString() + ' 硫 · ' + fmtT(b.sec || 0) + '</li>';
       });
       html += '</ol><div class="cap' + (seqIdx >= 0 ? ' on' : '') + '" id="seqCap"></div>';
@@ -3555,6 +3722,25 @@
   $('#btnUp').onclick = function () { tool = tool === 'upgrade' ? 'place' : 'upgrade'; this.classList.toggle('on', tool === 'upgrade'); };
   $('#btnDel').onclick = function () { tool = tool === 'del' ? 'place' : 'del'; this.classList.toggle('on', tool === 'del'); };
   $('#btnUndo').onclick = undo;
+  // 1.16.0：拖动建造开关（记住上次选择，进游戏默认开着）
+  (function () {
+    var b = document.getElementById('btnDrag');
+    if (!b) return;
+    try { var v = localStorage.getItem('ik_h3d_drag'); if (v === '0') dragBuild = false; } catch (e) {}
+    b.classList.toggle('on', dragBuild);
+    try {
+      if (!localStorage.getItem('ik_h3d_tip_drag') && dragBuild) {
+        localStorage.setItem('ik_h3d_tip_drag', '1');
+        setTimeout(function () { toast('单指滑动直接铺构件，双指转视角/缩放（右侧「拖动」可关）'); }, 1200);
+      }
+    } catch (e) {}
+    b.onclick = function () {
+      dragBuild = !dragBuild;
+      b.classList.toggle('on', dragBuild);
+      try { localStorage.setItem('ik_h3d_drag', dragBuild ? '1' : '0'); } catch (e) {}
+      toast(dragBuild ? '拖动建造已开：单指滑动直接铺，双指转视角' : '拖动建造已关：单指转视角，点一下放一块');
+    };
+  })();
   $('#btnWalk').onclick = function () { if (walk.on) exitWalk(); else enterWalk(); };
   $('#btnRoute').onclick = function () {
     var card = document.getElementById('routeCard');
@@ -3748,7 +3934,7 @@
     },
     routeOn: routeOn, routeOff: routeOff,
     seqPlay: seqPlay, focusBreach: focusBreach,
-    squadOn: squadOn, squadOff: squadOff,
+    squadOn: squadOn, squadOff: squadOff, opt: optToggle, drag: function (v) { dragBuild = v == null ? !dragBuild : !!v; return dragBuild; },
     squadInfo: function () {
       if (!lastRoute) return null;
       var seq = lastRoute.seq || [], spots = seq.map(breachSpot);
@@ -3763,6 +3949,9 @@
     replayOn: replayOn, replayOff: replayOff,
     walkOn: enterWalk, walkOff: exitWalk,
     /* ---- 调试 / 自检钩子 ---- */
+    reset: function () { clearAll(); },
+    dragLog: function () { return dragLog.slice(-20); },
+    dbg: function () { return { drag: dragBuild, mode: mode, tool: tool, part: curPart, grade: curGrade, pieces: state.pieces.length }; },
     addAt: function (kind, x, z, l, g, d, t) {
       return addPiece({ kind: kind, x: x, z: z, l: l, g: g == null ? 1 : g, d: d || 0, t: t || 0 });
     },
