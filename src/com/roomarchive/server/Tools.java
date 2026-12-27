@@ -85,7 +85,7 @@ public class Tools {
             {"应用与安装", "apps", "backup", "installer", "iconhide", "skin"},
             {"玩机与调试", "phonectrl", "phonehost", "sandbox", "fluidglass", "wldbg", "term", "playcmd", "privcore"},
             {"AI 与内容", "ai", "localai", "aiperm"},
-            {"文件与文本", "files", "text"},
+            {"文件与文本", "files", "text", "devbox"},
             {"网络与网页", "server", "browser", "webapp"},
     };
 
@@ -164,6 +164,7 @@ public class Tools {
         PINYIN.put("ai", "neizhixiaoai nzxa");
         PINYIN.put("aiperm", "aiquanxian aqx");
         PINYIN.put("localai", "bendiai bdai");
+        PINYIN.put("devbox", "kaifagongjuxiang kfgjx");
         PINYIN.put("text", "wenbenbianjiqi wbbjq");
         PINYIN.put("files", "wodewenjian wdwj");
         PINYIN.put("apps", "yingyongguanli yygl");
@@ -351,6 +352,8 @@ public class Tools {
                     LocalAiActivity.class, false, SEC_SYS),
             new Tool("text", "文本编辑器", "text", "写文本存成文件", 0xFF16A34A,
                     TextEditorActivity.class, false, SEC_SYS),
+            new Tool("devbox", "开发工具箱", "devbox", "Base64 / URL / Hex / 哈希 / JSON / 时间戳 / 进制 / 正则 · 12 个本地小工具", 0xFF0D9488,
+                    DevBoxActivity.class, false, SEC_SYS),
             new Tool("files", "我的文件", "files", "所有产物都在这里", 0xFF7C3AED,
                     MyFilesActivity.class, false, SEC_SYS),
             new Tool("apps", "应用管理", "apps", "提取 APK / 卸载 / 停用", 0xFF0D9488,

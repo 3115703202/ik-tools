@@ -601,6 +601,7 @@
         <activity android:name=".SelfCheckActivity" android:exported="false" />
         <activity android:name=".CrashLogActivity" android:exported="false" />
         <activity android:name=".TotalLogActivity" android:exported="false" />
+        <activity android:name=".DevBoxActivity" android:exported="false" />
         <activity android:name=".I18nCheckActivity" android:exported="false" />
         <activity android:name=".LicenseActivity" android:exported="false" />
         <activity android:name=".PrivacyCheckActivity" android:exported="false" />
