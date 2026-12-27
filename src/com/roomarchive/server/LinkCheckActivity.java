@@ -89,6 +89,15 @@ public class LinkCheckActivity extends BaseActivity {
         hint.setPadding(0, dp(4), 0, dp(8));
         root.addView(hint);
 
+        // 5.6.74：进页面先给出上次检测的结论（时间 + 通过数），不用等这一轮跑完才知道刚才还好不好
+        TextView last = new TextView(this);
+        last.setTextSize(11.5f);
+        last.setTextColor(Tools.subTextColor(this));
+        last.setGravity(Gravity.CENTER);
+        last.setPadding(0, 0, 0, dp(6));
+        last.setText(lastRoundText());
+        root.addView(last);
+
         summary = new TextView(this);
         summary.setTextSize(13f);
         summary.setTextColor(Tools.textColor(this));
@@ -407,6 +416,30 @@ public class LinkCheckActivity extends BaseActivity {
             summary.setText(I18n.tf(this, "有 %s 条不能用了 · 通过 %s/%s", bad, ok, rows.size()));
         }
         if (pool != null) pool.shutdown();
+        try {
+            getSharedPreferences("ik_linkcheck", MODE_PRIVATE).edit()
+                    .putLong("at", System.currentTimeMillis())
+                    .putInt("ok", ok).putInt("bad", bad).putInt("total", rows.size()).apply();
+        } catch (Throwable ignored) {}
+    }
+
+    /** 「上次检测」那一行：时间 + 通过情况。没有记录时给一句引导。 */
+    private String lastRoundText() {
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("ik_linkcheck", MODE_PRIVATE);
+            long at = sp.getLong("at", 0);
+            if (at <= 0) return I18n.t("还没有检测记录，点下面「重新检测」跑一遍");
+            long min = Math.max(0, (System.currentTimeMillis() - at) / 60000L);
+            String ago = min < 1 ? I18n.t("刚刚")
+                    : (min < 60 ? (min + I18n.t(" 分钟前"))
+                    : ((min / 60) + I18n.t(" 小时前")));
+            int ok = sp.getInt("ok", 0), bad = sp.getInt("bad", 0), total = sp.getInt("total", 0);
+            return I18n.t("上次检测：") + ago + " · "
+                    + (bad == 0 ? I18n.tf(this, "全部通过 %s 项", total)
+                                : I18n.tf(this, "有 %s 条不能用 · 通过 %s/%s", bad, ok, total));
+        } catch (Throwable t) {
+            return "";
+        }
     }
 
     private void copyReport() {

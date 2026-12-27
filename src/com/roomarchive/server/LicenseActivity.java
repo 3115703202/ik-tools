@@ -146,6 +146,21 @@ public class LicenseActivity extends BaseActivity {
     }
 
     /** 5.6.68：一进 App 就弹卡密。命中的是「本机一张有效卡都没有」这种全新机器 */
+    /**
+     * 5.6.74：轻量判定，给 GateKeeper 在每次页面 resume 时用。
+     * 与 needsGateReason 同一套规则，但不写 GateTrace——否则每切一个页面就往 SP 里记一条。
+     */
+    public static String gateRequired(Context c) {
+        try {
+            if (GateGuard.check(c)) return "BYPASS-CRASH";
+            if (LicenseStore.isActive(c, null)) return "PASS";
+            if (LicenseStore.bypassUntil(c) > System.currentTimeMillis()) return "BYPASS";
+            return "GATE";
+        } catch (Throwable t) {
+            return "GATE-ERR:" + t.getClass().getSimpleName();
+        }
+    }
+
     static boolean needsGate(Context c) {
         return needsGateReason(c).startsWith("GATE");
     }

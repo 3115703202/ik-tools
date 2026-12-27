@@ -103,6 +103,19 @@ public class CrashLogActivity extends BaseActivity {
             stateTv.setText(stateTv.getText() + I18n.t("\n口令审计通道：")
                     + (AdminBridge.nativeAuditOff(this) ? I18n.t("native 已降级（改用 Java 链）") : I18n.t("native 正常")));
         } catch (Throwable ignored) {}
+        // 5.6.74：闸门现在由 Application 层兜底，这里把「最近一次是谁触发的兜底」也写出来，
+        // 以及英文模式在本进程里累积的漏词条数——英文残留到底还剩多少，不用再靠我猜。
+        try {
+            String gk = GateKeeper.lastLaunch();
+            stateTv.setText(stateTv.getText() + I18n.t("\n闸门兜底：")
+                    + (gk.isEmpty() ? I18n.t("本次没有触发") : gk));
+        } catch (Throwable ignored) {}
+        try {
+            int miss = I18n.misses().size();
+            String line = I18n.t("\n英文漏词：") + miss + I18n.t(" 条");
+            if (miss > 0) line = line + I18n.t("（切英文点一圈页面后点「复制」，漏词会一起带上）");
+            stateTv.setText(stateTv.getText() + line);
+        } catch (Throwable ignored) {}
         String en = readCrash("last_en.txt");
         if (enBtn != null) enBtn.setVisibility(en.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         if (!en.isEmpty()) {
@@ -154,7 +167,18 @@ public class CrashLogActivity extends BaseActivity {
 
     private void copy() {
         String text = CrashLogger.last(this);
+        if (text == null || text.trim().isEmpty()) text = stateTv.getText().toString();
         if (text == null || text.trim().isEmpty()) { toast(I18n.t("没有可复制的记录")); return; }
+        // 5.6.74：把英文漏词一起附在末尾，用户复制一次就是把「堆栈 + 闸门状态 + 漏词清单」全拿走
+        try {
+            java.util.List<String> m = I18n.misses();
+            if (!m.isEmpty()) {
+                StringBuilder sb = new StringBuilder(text);
+                sb.append("\n\n==== i18n-miss (").append(m.size()).append(") ====\n");
+                for (String x : m) sb.append(x).append("\n");
+                text = sb.toString();
+            }
+        } catch (Throwable ignored) {}
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik_crash", text));

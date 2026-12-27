@@ -79,6 +79,8 @@ public class App extends Application {
         // 5.5.111：启动安全模式。上次没活到界面出来（含渲染线程 native 崩溃）且当前是英文时，
         // 自动回落中文，避免「一开就退」的死循环；崩溃原文另存 crash/last_en.txt。
         SafeMode.onAppStart(this);
+        // 5.6.74：卡密闸门改成 Application 级兜底，恢复任务栈 / onNewIntent 这些不走 onCreate 的入口也能拦住
+        GateKeeper.install(this);
         registerPresenceHeartbeat();
         // 5.x Compose 主壳是深色蓝调；首次安装若用户从未设置过主题，直接落到深色，
         // 避免旧 Java 页面、状态栏仍是浅色导致一打开就割裂。
