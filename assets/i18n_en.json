@@ -7150,6 +7150,7 @@
  "没加白名单 · 息屏久了会被清后台": "not whitelisted · gets killed after long screen-off",
  "没加进来：文件读不出来，或者已被移走": "Not added: the file cannot be read or has moved",
  "没勾": "unchecked",
+ "没卡也能先进去看看，随时可在「我的 → 卡密激活」补上": "You can look around without a code. Activate later in Mine → Activate code.",
  "没开 · 后台/锁屏弹不出全屏": "off · no full-screen pop-up in background/on the lock screen",
  "没开 · 定时的来电可能不响": "off · scheduled calls may not ring",
  "没开 · 横幅和锁屏都收不到": "off · neither banner nor lock screen shows it",

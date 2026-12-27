@@ -1,6 +1,7 @@
 package com.roomarchive.server;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -33,11 +34,14 @@ public class LicenseActivity extends BaseActivity {
     private LinearLayout list;
     private TextView stateTv;
     private EditText input;
+    /** 启动时被拉起来的：必须先把登录框弹出来，负按钮是「稍后再说」而不是「退出」 */
+    private boolean launchGate;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        launchGate = getIntent() != null && getIntent().getBooleanExtra("gate", false);
         P0.attach(this, t("卡密登录"));
         setContentView(buildUi());
         refresh();
@@ -51,6 +55,15 @@ public class LicenseActivity extends BaseActivity {
         if (isFinishing()) return;
         if (!LicenseStore.all(this).isEmpty()) return;
         askLogin(true);
+    }
+
+    /** 5.6.68：一进 App 就弹卡密。命中的是「本机一张有效卡都没有」这种全新机器 */
+    static boolean needsGate(Context c) {
+        try {
+            return LicenseStore.all(c).isEmpty();
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** 登录卡密的弹窗。force=true 时不带「稍后」，取消即退出本页。 */
@@ -100,12 +113,16 @@ public class LicenseActivity extends BaseActivity {
                         : t("输入或粘贴卡密，点「激活」后即可使用。"))
                 .setView(box)
                 .setPositiveButton(t("激活"), null)
-                .setNegativeButton(force ? t("退出") : t("取消"), null)
+                .setNegativeButton(force ? (launchGate ? t("稍后再说") : t("退出")) : t("取消"), null)
                 .setCancelable(!force)
                 .create();
         if (force) d.setCanceledOnTouchOutside(false);
         d.setOnShowListener(x -> {
-            if (force) d.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> finish());
+            if (force) d.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
+                // 启动闸门的「稍后再说」：这次先用，下次冷启动还会弹
+                if (launchGate) Tools.snackbar(this, t("没卡也能先进去看看，随时可在「我的 → 卡密激活」补上"), null, null);
+                finish();
+            });
             d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
             et.requestFocus();
             et.setOnEditorActionListener((tv, action, ev) -> {

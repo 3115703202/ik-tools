@@ -35,7 +35,52 @@ public class CrashLogger implements Thread.UncaughtExceptionHandler {
     @Override
     public void uncaughtException(Thread t, Throwable e) {
         try { write(t, e); } catch (Throwable ignored) {}
+        try { recover(); } catch (Throwable ignored) {}
         if (prev != null) prev.uncaughtException(t, e);
+    }
+
+    /**
+     * 5.6.68 崩溃自愈。
+     *
+     * 现实情况：英文界面在个别机型上还有没定位到的组合期异常，用户看到的就是「切英文 → 点首页 → 秒退」。
+     * 抓不到根因的前提下，至少别让用户每次都白崩一次：
+     *   1) 英文崩 → 自动关掉英文（下次界面是中文，不会再撞同一处）；
+     *   2) 打开稳定模式（关动效、关背景模糊），少一半渲染路径；
+     *   3) 用系统闹钟服务把自己拉起来。进程马上要被系统杀掉，只有系统层面的定时器还活着，
+     *      setAndAllowWhileIdle 不需要精确闹钟权限，1.5 秒后自动回到主界面。
+     * 24 小时内最多自动拉起 2 次，避免真死循环把手机拖垮。
+     */
+    private void recover() {
+        android.content.SharedPreferences cfg = app.getSharedPreferences("ik_crash", Context.MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        long win = cfg.getLong("crash_recover_at", 0L);
+        int cnt = cfg.getInt("crash_recover_n", 0);
+        if (now - win > 24L * 3600_000L) { win = now; cnt = 0; }
+        boolean en = I18n.isEn(app);
+        // 只有英文崩溃才值得自动重来；中文崩了反复重启对用户毫无意义
+        if (!en || cnt >= 2) return;
+        I18n.setEn(app, false);
+        SafeMode.forceCalm(app);
+        cfg.edit().putLong("crash_recover_at", win).putInt("crash_recover_n", cnt + 1).apply();
+        scheduleRelaunch();
+    }
+
+    private void scheduleRelaunch() {
+        try {
+            android.content.Intent i = new android.content.Intent(app, MainActivity.class);
+            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                    | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            int flags = android.os.Build.VERSION.SDK_INT >= 23
+                    ? android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT
+                    : android.app.PendingIntent.FLAG_UPDATE_CURRENT;
+            android.app.PendingIntent pi = android.app.PendingIntent.getActivity(app, 9911, i, flags);
+            android.app.AlarmManager am =
+                    (android.app.AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            long at = System.currentTimeMillis() + 1500L;
+            if (android.os.Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(android.app.AlarmManager.RTC, at, pi);
+            else am.set(android.app.AlarmManager.RTC, at, pi);
+        } catch (Throwable ignored) {}
     }
 
     private void write(Thread t, Throwable e) {

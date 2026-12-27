@@ -95,6 +95,14 @@ public final class SafeMode {
         return false;
     }
 
+    /** 5.6.68：崩溃自愈时主动打开稳定模式（关动效与背景模糊），减少二次崩溃。 */
+    public static void forceCalm(Context c) {
+        try {
+            if (c == null) return;
+            sp(c.getApplicationContext()).edit().putBoolean(KEY_CALM, true).apply();
+        } catch (Throwable ignored) {}
+    }
+
     /** 稳定模式：崩溃回落后自动打开，关动效关模糊，只为保证界面能开。 */
     public static boolean calm(Context c) {
         try {

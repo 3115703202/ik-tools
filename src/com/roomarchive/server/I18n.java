@@ -203,6 +203,18 @@ public final class I18n {
     /** 精确匹配；带数字的句子按模板匹配；都没命中原样返回（不猜、不机翻）。 */
     public static String t(Context c, String zh) {
         if (zh == null || zh.isEmpty()) return zh;
+        // 5.6.68：翻译链路上任何异常都不许冒到界面。英文模式下界面大量走这里，
+        // 一旦字典/正则/日志哪一步抛出来，就会变成「切英文后点首页闪退」这种偶发崩溃。
+        try {
+            return t0(c, zh);
+        } catch (Throwable e) {
+            try { android.util.Log.w("IKI18n", "tr failed: " + zh, e); } catch (Throwable ignored) {}
+            return zh;
+        }
+    }
+
+    private static String t0(Context c, String zh) {
+        if (zh == null || zh.isEmpty()) return zh;
         if (!isEn(c)) return zh;
         Map<String, String> d = dict(c);
         String hit = d.get(zh);
@@ -238,6 +250,37 @@ public final class I18n {
      */
     private static final java.util.LinkedHashSet<String> MISS = new java.util.LinkedHashSet<>();
     private static final int MISS_MAX = 500;
+    private static final java.util.concurrent.ConcurrentLinkedQueue<String> MISS_QUEUE =
+            new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private static volatile boolean draining;
+
+    /** 后台把未命中串一次性写进诊断日志，界面线程不碰文件 */
+    private static void ensureMissDrain() {
+        if (draining) return;
+        draining = true;
+        try {
+            new Thread(() -> {
+                try {
+                    Thread.sleep(1500);   // 攒一会儿，把一批一起写
+                    StringBuilder sb = new StringBuilder();
+                    String x;
+                    int n = 0;
+                    while ((x = MISS_QUEUE.poll()) != null) {
+                        sb.append(x).append("\n");
+                        if (++n >= 60) break;
+                    }
+                    String batch = sb.toString().trim();
+                    if (!batch.isEmpty()) DiagLog.i("i18n-miss", batch);
+                } catch (Throwable ignored) {
+                } finally {
+                    draining = false;
+                    if (!MISS_QUEUE.isEmpty()) ensureMissDrain();
+                }
+            }, "i18n-miss").start();
+        } catch (Throwable t) {
+            draining = false;
+        }
+    }
 
     private static void noteMiss(String zh) {
         try {
@@ -247,7 +290,11 @@ public final class I18n {
                 if (MISS.size() >= MISS_MAX) return;
                 if (!MISS.add(zh)) return;
             }
-            DiagLog.i("i18n-miss", zh);
+            // 5.6.68：以前在这里同步写日志文件。英文模式下界面一次组合会撞上几十个未收录串，
+            // 每个都开一次 FileOutputStream 落盘——主线程被我自己的诊断拖住，长列表直接卡死。
+            // 现在只进内存队列，由后台线程批量写，界面线程一行 IO 都不做。
+            MISS_QUEUE.add(zh);
+            ensureMissDrain();
         } catch (Throwable ignored) {}
     }
 

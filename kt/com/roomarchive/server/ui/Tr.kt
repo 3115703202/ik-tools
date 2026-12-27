@@ -20,7 +20,14 @@ import com.roomarchive.server.I18n
 fun tr(zh: String): String {
     val tick = LangTick.version
     val ctx = LocalContext.current
-    return remember(zh, tick) { I18n.tr(ctx.applicationContext, zh) }
+    // 5.6.68：这里绝不允许抛异常。tr() 在每个页面上被调用几十次，组合期抛一次就是整页闪退。
+    return remember(zh, tick) {
+        try {
+            I18n.tr(ctx.applicationContext, zh)
+        } catch (t: Throwable) {
+            zh
+        }
+    }
 }
 
 /** 非 Composable 场景（数据准备、Toast、日志）用。 */
