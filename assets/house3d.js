@@ -1409,6 +1409,8 @@
   var pointers = {}, dragging = false, moved = 0, lastX = 0, lastY = 0, pinchD = 0, downTime = 0;
   var holdStart = 0, holdLast = 0, holdKey = '', holdHist = false;
   var holdCell = null, holdDirv = null, holdTurnAt = 0;   // 连铺方向锁定
+  var multiUsed = false;        // 本次手势用过双指（缩放），抬手不能算点击
+  var ghostAt = 0;              // 幽灵方块的最小重绘间隔
 
   function pointDist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 
@@ -1420,9 +1422,16 @@
     var n = Object.keys(pointers).length;
     if (n === 1) {
       dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY; downTime = Date.now();
-      holdStart = Date.now(); holdKey = ''; holdHist = false;
+      holdStart = Date.now(); holdKey = ''; holdHist = false; multiUsed = false;
     }
-    if (n === 2) { var ids = Object.keys(pointers); pinchD = pointDist(pointers[ids[0]], pointers[ids[1]]); }
+    if (n === 2) {
+      var ids = Object.keys(pointers);
+      pinchD = pointDist(pointers[ids[0]], pointers[ids[1]]);
+      // 5.6.38：一根手指按着、第二根补上来缩放，抬手时曾被判成一次「点击」，
+      // 于是缩放手势会顺手放下一个方块 / 打出一发炸药。这里把本次手势标记成双指，
+      // 后面一律不再触发 tap。
+      multiUsed = true; dragging = false; holdCell = null; holdDirv = null; hideGhost();
+    }
   });
 
   canvas.addEventListener('pointermove', function (e) {
@@ -1479,8 +1488,12 @@
         return;
       }
       if (moved < 12) {
-        var hit = pick(e.clientX, e.clientY);
-        showGhost(hit ? resolvePlace(curPart, hit) : null);
+        var tnow = Date.now();
+        if (tnow - ghostAt >= 32) {
+          ghostAt = tnow;
+          var hit = pick(e.clientX, e.clientY);
+          showGhost(hit ? resolvePlace(curPart, hit) : null);
+        }
       }
     }
   });
@@ -1489,13 +1502,27 @@
     if (walk.on) return;
     var ids = Object.keys(pointers);
     delete pointers[e.pointerId];
+    releaseCapture(e);
+    if (ids.length === 2 && !walk.on) {
+      // 两指缩放后先抬起一根：剩下的那根继续当拖动用（转视角），但本次手势已标记为双指，
+      // 不会在最后一次抬手时变成点击放方块。
+      dragging = true; lastX = e.clientX; lastY = e.clientY; pinchD = 0;
+      return;
+    }
     if (ids.length <= 1) {
-      var isTap = dragging && moved < 10 && (Date.now() - downTime) < 500;
+      var isTap = dragging && !multiUsed && moved < 10 && (Date.now() - downTime) < 500;
       dragging = false; pinchD = 0; holdKey = ''; holdCell = null; holdDirv = null;
       if (isTap) onTap(e.clientX, e.clientY);
     }
   });
-  canvas.addEventListener('pointercancel', function (e) { delete pointers[e.pointerId]; dragging = false; pinchD = 0; holdKey = ''; holdCell = null; holdDirv = null; });
+  function releaseCapture(e) {
+    try { if (canvas.releasePointerCapture && canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+  }
+  canvas.addEventListener('pointercancel', function (e) {
+    releaseCapture(e);
+    delete pointers[e.pointerId]; dragging = false; pinchD = 0; holdKey = ''; holdCell = null; holdDirv = null;
+    if (!Object.keys(pointers).length) multiUsed = false;
+  });
 
   function onTap(cx, cy) {
     var hit = pick(cx, cy);
@@ -4265,7 +4292,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.14.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.15.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');

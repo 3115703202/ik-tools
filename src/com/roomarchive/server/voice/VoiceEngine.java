@@ -46,7 +46,8 @@ public class VoiceEngine {
     private final Callback callback;
     private volatile VoiceConfig config;
 
-    private AudioRecord record;
+    private volatile AudioRecord record;
+    private volatile boolean swapInFlight = false;
     private AudioTrack monitor;
     private AcousticEchoCanceler aec;
     private NoiseSuppressor ns;
@@ -109,8 +110,11 @@ public class VoiceEngine {
             rvc.setParams(next.rvcPitch, next.rvcIndexRate);
         }
         if (btChanged && running) {
-            // 蓝牙开关涉及录音设备切换，最稳的是重启录音；由服务层负责，这里只抛错提示
-            if (callback != null) callback.onError(I18n.t("蓝牙开关已改变，请停止后重新开始以切换麦克风"));
+            // 5.6.38：以前只抛一句「请停止后重新开始」，实际用户就是要热切换耳机。
+            // 现在自己把输入通道换掉：新建 AudioRecord → 启动 → 换指针 → 释放旧的，
+            // 变声线程一直跑，注入轨道不断，目标 App 那边听不到中断。
+            String err = restartInput();
+            if (err != null && callback != null) callback.onError(err);
         }
         if (monitorChanged && running) {
             if (next.monitor && monitor == null) {
@@ -145,28 +149,12 @@ public class VoiceEngine {
             }
             AudioDeviceInfo bt = c.bluetooth ? findBluetoothInput() : null;
             setupAudioMode(c.bluetooth && bt != null);
-            int minIn = AudioRecord.getMinBufferSize(SR, AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT);
-            int inBuf = Math.max(minIn, CHUNK * 2 * 4); // 约 40 ms，低延迟与抗抖动折中
-            AudioRecord.Builder rb = new AudioRecord.Builder()
-                    .setAudioSource(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
-                    .setAudioFormat(new AudioFormat.Builder()
-                            .setSampleRate(SR)
-                            .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
-                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .build())
-                    .setBufferSizeInBytes(inBuf);
-            if (Build.VERSION.SDK_INT >= 31) {
-                try { rb.setContext(context); } catch (Throwable ignored) {}
+            if (AudioRecord.getMinBufferSize(SR, AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT) <= 0) {
+                restoreAudioMode();
+                return I18n.t("这台设备的麦克风不支持 48kHz 单声道录音，实时变声无法启动（常见于部分定制 ROM 的 USB 声卡）");
             }
-            if (Build.VERSION.SDK_INT >= 30) {
-                // 与目标 App 同时录音时必须声明非隐私敏感，否则系统只允许一路，目标 App 会听不到
-                try { rb.setPrivacySensitive(false); } catch (Throwable ignored) {}
-            }
-            record = rb.build();
-            if (record.getState() != AudioRecord.STATE_INITIALIZED) {
-                throw new IllegalStateException(I18n.t("麦克风初始化失败"));
-            }
+            record = buildRecord(bt);
             if (bt != null) record.setPreferredDevice(bt);
             if (c.noiseSuppress) applyNoiseSuppression(true);
 
@@ -205,13 +193,18 @@ public class VoiceEngine {
         while (running) {
             VoiceConfig cfg = config;
             int read;
+            AudioRecord src = record;
+            if (src == null) { try { Thread.sleep(5); } catch (InterruptedException ignored) {} continue; }
             try {
-                read = record.read(in, 0, CHUNK);
+                read = src.read(in, 0, CHUNK);
             } catch (Throwable t) {
+                // 热切换音频设备时旧轨道会被停掉，这一次 read 报错属于预期，不能当成致命错误
+                if (swapInFlight) { try { Thread.sleep(5); } catch (InterruptedException ignored) {} continue; }
                 fail(I18n.t("麦克风读取失败：") + describe(t));
                 break;
             }
             if (read < 0) {
+                if (swapInFlight) { try { Thread.sleep(5); } catch (InterruptedException ignored) {} continue; }
                 fail(I18n.t("麦克风读取错误码 ") + read);
                 break;
             }
@@ -378,6 +371,100 @@ public class VoiceEngine {
         }
     }
 
+    /** 建一条 48kHz 单声道录音轨道；所有启动/热切换都走这里，避免两套参数漂移。 */
+    private AudioRecord buildRecord(AudioDeviceInfo bt) throws Exception {
+        int minIn = AudioRecord.getMinBufferSize(SR, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT);
+        if (minIn <= 0) throw new IllegalStateException(I18n.t("麦克风不支持 48kHz 单声道录音"));
+        int inBuf = Math.max(minIn, CHUNK * 2 * 4); // 约 40 ms，低延迟与抗抖动折中
+        AudioRecord.Builder rb = new AudioRecord.Builder()
+                .setAudioSource(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
+                .setAudioFormat(new AudioFormat.Builder()
+                        .setSampleRate(SR)
+                        .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .build())
+                .setBufferSizeInBytes(inBuf);
+        if (Build.VERSION.SDK_INT >= 31) {
+            try { rb.setContext(context); } catch (Throwable ignored) {}
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            // 与目标 App 同时录音时必须声明非隐私敏感，否则系统只允许一路，目标 App 会听不到
+            try { rb.setPrivacySensitive(false); } catch (Throwable ignored) {}
+        }
+        AudioRecord r = rb.build();
+        if (r.getState() != AudioRecord.STATE_INITIALIZED) {
+            try { r.release(); } catch (Throwable ignored) {}
+            throw new IllegalStateException(I18n.t("麦克风初始化失败"));
+        }
+        if (bt != null) {
+            try { r.setPreferredDevice(bt); } catch (Throwable ignored) {}
+        }
+        return r;
+    }
+
+    /*
+     * 5.6.38 热切换输入设备：插拔耳机、开关蓝牙时不再让用户「停止再开始」。
+     * 顺序很关键——先建新轨道并开始采集，再换指针，最后停旧的，
+     * 中间不会出现没有任何轨道在录的窗口，注入侧也就不会断流。
+     */
+    private synchronized String restartInput() {
+        VoiceConfig c = config;
+        AudioRecord old = record;
+        AudioDeviceInfo bt = c.bluetooth ? findBluetoothInput() : null;
+        if (bt == null && c.bluetooth) {
+            // 蓝牙刚关/耳机刚拔：先回到手机本机麦克风，通话模式也要退回去
+            restoreAudioMode();
+        } else if (bt != null) {
+            setupAudioMode(true);
+        }
+        AudioRecord fresh;
+        swapInFlight = true;
+        try {
+            try {
+                fresh = buildRecord(bt);
+            } catch (Throwable t) {
+                return I18n.t("切换麦克风失败：") + describe(t);
+            }
+            try {
+                fresh.startRecording();
+            } catch (Throwable t) {
+                try { fresh.release(); } catch (Throwable ignored) {}
+                return I18n.t("切换麦克风失败：") + describe(t);
+            }
+            record = fresh;
+        } finally {
+            swapInFlight = false;
+        }
+        if (old != null) {
+            try { old.stop(); } catch (Throwable ignored) {}
+            // 音频线程可能还压在旧轨道的 read 上；等它退出这一次读取再释放，避免 native 崩
+            final AudioRecord dead = old;
+            Thread dr = new Thread(() -> {
+                try { Thread.sleep(320); } catch (InterruptedException ignored) {}
+                try { dead.release(); } catch (Throwable ignored) {}
+            }, "ik-voice-swap-release");
+            dr.setDaemon(true);
+            dr.start();
+        }
+        // AEC / 降噪绑在旧 session 上，必须按新 session 重建
+        if (aec != null) { try { aec.setEnabled(false); } catch (Throwable ignored) {} try { aec.release(); } catch (Throwable ignored) {} aec = null; }
+        if (ns != null) { try { ns.setEnabled(false); } catch (Throwable ignored) {} try { ns.release(); } catch (Throwable ignored) {} ns = null; }
+        if (c.noiseSuppress) applyNoiseSuppression(true);
+        // 耳返跟着换设备
+        if (monitor != null) {
+            try { monitor.stop(); monitor.release(); } catch (Throwable ignored) {}
+            monitor = null;
+        }
+        if (c.monitor) {
+            try { createMonitor(bt); } catch (Throwable t) {
+                monitor = null;
+                return I18n.t("麦克风已切换，但耳返没打开：") + describe(t);
+            }
+        }
+        return null;
+    }
+
     private void createMonitor(AudioDeviceInfo bt) throws Exception {
         int minOut = AudioTrack.getMinBufferSize(SR, AudioFormat.CHANNEL_OUT_MONO,
                 AudioFormat.ENCODING_PCM_16BIT);
@@ -508,7 +595,23 @@ public class VoiceEngine {
             try { bridge.close(); } catch (Throwable ignored) {}
         }
         if (t != null) {
-            try { t.join(180); } catch (InterruptedException ignored) {}
+            try { t.join(200); } catch (InterruptedException ignored) {}
+            if (t.isAlive()) {
+                // 音频线程可能正卡在某次 read / write 上，这里再等一会儿；
+                // 仍然没退就把释放交给它自己，避免在别的线程里 release 造成 native 崩溃。
+                try { t.join(700); } catch (InterruptedException ignored) {}
+                if (t.isAlive()) {
+                    stopRecording();
+                    final Thread fin = t;
+                    Thread reaper = new Thread(() -> {
+                        try { fin.join(4000); } catch (InterruptedException ignored) {}
+                        release();
+                    }, "ik-voice-release");
+                    reaper.setDaemon(true);
+                    reaper.start();
+                    return;
+                }
+            }
         }
         stopRecording();
         release();

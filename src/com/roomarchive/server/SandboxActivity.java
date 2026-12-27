@@ -1004,6 +1004,33 @@ public class SandboxActivity extends BaseActivity {
     }
 
     private void startSandbox(SandboxStore.App a) {
+        // 5.6.38：虚拟机是「宿主进程里再跑一个 App」，内存不够时起不来会表现为闪退，
+        // 以前只能事后看错误码。这里先看一次可用内存，能救就直接告诉用户怎么救。
+        try {
+            android.app.ActivityManager am =
+                    (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            if (am != null) {
+                android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                long avail = mi.availMem / 1048576L;
+                long thr = mi.lowMemory ? 260L : 160L;
+                if (avail < thr) {
+                    new AlertDialog.Builder(this)
+                            .setTitle(t("内存不太够"))
+                            .setMessage(tf(I18n.t("现在系统只剩 %s MB 可用，虚拟机里的应用很容易被系统直接杀掉。\n\n建议：关掉后台的其他应用，或者先把沙箱里不用的应用删掉，再打开它。"),
+                                    String.valueOf(avail)))
+                            .setPositiveButton(t("仍然启动"), (d, w) -> doStartSandbox(a))
+                            .setNegativeButton(t("先算了"), null)
+                            .show();
+                    return;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        doStartSandbox(a);
+    }
+
+    private void doStartSandbox(SandboxStore.App a) {
         String broken = SandboxStore.integrity(this, a.pkg);
         if (!broken.isEmpty()) {
             new AlertDialog.Builder(this)
