@@ -3321,7 +3321,7 @@
   }
 
   // ---------------- 第一人称漫游 ----------------
-  var walk = { on: false, x: 0, z: 0, l: 0, yaw: 0.6, pitch: -0.05, eye: 1.62, vx: 0, vz: 0, h: 0, hInit: false, stick: { x: 0, y: 0 } };
+  var walk = { on: false, x: 0, z: 0, l: 0, yaw: 0.6, pitch: -0.05, eye: 1.62, vx: 0, vz: 0, h: 0, hInit: false, stick: { x: 0, y: 0 }, _aimTick: 0 };
   function wallRect(p) {
     var t = 0.2;
     if (p.d === 0) return { x0: p.x * CELL, x1: (p.x + 1) * CELL, z0: p.z * CELL - t, z1: p.z * CELL + t };
@@ -3416,7 +3416,7 @@
     document.getElementById('btnWalk').classList.add('on');
     if (mode !== 'build') setMode('build');
     updateWalkLevel();
-    toast('进屋了：左下摇杆走路，右侧拖动看');
+    toast('进屋了：左下走路、右侧拖动看，准星对准就能放构件');
   }
   function exitWalk() {
     markDirty();
@@ -3430,6 +3430,8 @@
     document.getElementById('btnWalk').classList.remove('on');
     var stickDot = document.querySelector('#stick i');
     stickDot.style.transform = '';
+    hideGhost();
+    var aimEl = document.getElementById('aim'); if (aimEl) aimEl.className = '';
     updateCamera();
   }
   function updateWalkLevel() {
@@ -3472,6 +3474,7 @@
     camera.rotation.z = 0;
     walkLight.position.set(walk.x, walk.h + 2.1, walk.z);
     walkLight.intensity = 1.7;
+    if (++walk._aimTick % 2 === 0) walkAimPaint();   // 隔帧刷准星幽灵，省一点
   }
 
   // 摇杆
@@ -3503,17 +3506,150 @@
   // 漫游转头
   canvas.addEventListener('pointerdown', function (e) {
     if (!walk.on) return;
-    walk._drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    walk._drag = { x: e.clientX, y: e.clientY, id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: 0, t: Date.now() };
     canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', function (e) {
     if (!walk.on || !walk._drag || e.pointerId !== walk._drag.id) return;
     var dx = e.clientX - walk._drag.x, dy = e.clientY - walk._drag.y;
+    walk._drag.moved += Math.abs(dx) + Math.abs(dy);
     walk._drag.x = e.clientX; walk._drag.y = e.clientY;
     walk.yaw -= dx * 0.004;
     walk.pitch = Math.max(-1.1, Math.min(1.1, walk.pitch - dy * 0.004));
   });
-  canvas.addEventListener('pointerup', function (e) { if (walk._drag && e.pointerId === walk._drag.id) walk._drag = null; });
+  canvas.addEventListener('pointerup', function (e) {
+    if (!walk._drag || e.pointerId !== walk._drag.id) return;
+    var d = walk._drag; walk._drag = null;
+    // 没怎么动就是「点了一下」，准星对着哪就放哪——和外面拖动建造一样，不用先点一下再点一下
+    // 判断只看「有没有动」：慢机器按下抬起的间隔也能到一两秒，不能用时长当门
+    if (d.moved < 12) walkPlace();
+  });
+
+  // ---------------- 第一人称建造（1.17.0） ----------------
+  var wbParts = ['wall', 'doorway', 'window', 'door', 'foundation', 'floor', 'roof', 'ladder'];
+  var wbIdx = 0, wbGrade = 1, wbHold = 0, wbHoldKind = '';
+  var WB_NAME = { wall: '墙', doorway: '门框', window: '窗', door: '门', foundation: '地基', floor: '楼板', roof: '屋顶', ladder: '梯子' };
+  var WB_GRADE = ['木', '木', '石', '金属', '装甲'];
+
+  function wbRefresh() {
+    var a = document.querySelector('#wbPart b'), b = document.querySelector('#wbGrade b');
+    if (a) a.textContent = WB_NAME[wbParts[wbIdx]] || '墙';
+    if (b) b.textContent = WB_GRADE[wbGrade] || '木';
+  }
+  // 准星射线：从眼睛看出去，停在建筑或地面上
+  function walkAimHit() {
+    raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+    var meshes = [];
+    for (var i = 0; i < state.pieces.length; i++) if (state.pieces[i].mesh) meshes.push(state.pieces[i].mesh);
+    var hits = raycaster.intersectObjects(meshes, false);
+    if (hits.length) {
+      return { point: hits[0].point.clone(), piece: hits[0].object.userData.piece };
+    }
+    var plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), pt = new THREE.Vector3();
+    if (raycaster.ray.intersectPlane(plane, pt)) return { point: pt, piece: null, ground: true };
+    return null;
+  }
+  // 算出准星上要放的那一块：墙类贴「朝着自己的那条边」，层数跟着眼睛高度走
+  function walkTargetPiece() {
+    var hit = walkAimHit();
+    if (!hit) return null;
+    var kind = wbParts[wbIdx];
+    var p = resolvePlace(kind, hit);
+    if (kind === 'wall' || kind === 'doorway' || kind === 'window' || kind === 'door' || kind === 'ladder') {
+      var gx = Math.floor(hit.point.x / CELL), gz = Math.floor(hit.point.z / CELL);
+      var dxp = walk.x - (gx * CELL + CELL / 2), dzp = walk.z - (gz * CELL + CELL / 2), d;
+      if (Math.abs(dxp) >= Math.abs(dzp)) d = dxp >= 0 ? 1 : 3; else d = dzp >= 0 ? 2 : 0;
+      p.d = d;
+      if (Math.abs(p.l - walk.l) > 1) p.l = walk.l;
+      if (kind === 'door') p.g = 1;
+    }
+    p.g = kind === 'door' ? 1 : wbGrade;
+    return { piece: p, hit: hit };
+  }
+  function walkAimPaint() {
+    var aim = document.getElementById('aim');
+    if (!walk.on) { hideGhost(); if (aim) aim.className = ''; return; }
+    var t = walkTargetPiece();
+    if (aim) aim.className = 'on';
+    if (!t) { hideGhost(); if (aim) aim.className = 'on bad'; return; }
+    var why = canPlace(t.piece), taken = !!state.index[keyOf(t.piece)];
+    var bad = why || taken;
+    if (aim) aim.className = bad ? 'on bad' : 'on ok';
+    if (taken) { hideGhost(); return; }              // 已经有块的地方不叠一层绿影子，看着糊
+    showGhost(t.piece);
+    ghostMat.color.setHex(why ? 0xe2483f : 0x4fc08d);
+  }
+  var WB_WALLISH = { wall: 1, doorway: 1, window: 1, ladder: 1 };
+  var wbLast = '';
+  function walkPlace() {
+    if (!walk.on) { wbLast = 'not-walking'; return false; }
+    var t = walkTargetPiece();
+    if (!t) { wbLast = 'no-target'; toast('准星没对着地面或建筑'); return false; }
+    var p = t.piece;
+    // 同一格那条边已经有了，就绕到这一格的下一条空边，按住不放能绕着围一圈
+    if (state.index[keyOf(p)] && WB_WALLISH[p.kind]) {
+      for (var k = 1; k <= 3; k++) {
+        var q = { x: p.x, z: p.z, l: p.l, d: (p.d + k) % 4, g: p.g, kind: p.kind, t: p.t };
+        if (!state.index[keyOf(q)] && !canPlace(q)) { p = q; break; }
+      }
+    }
+    if (state.index[keyOf(p)]) {
+      wbLast = 'occupied:' + keyOf(p);
+      toast(WB_WALLISH[p.kind] ? '这一格四边都围满了，走两步换个位置' : '这一格已经有了');
+      return false;
+    }
+    var bad = canPlace(p);
+    if (bad) { wbLast = 'rule:' + bad; toast(bad); return false; }
+    pushHistory();
+    var made = addPiece(p);
+    if (!made) { wbLast = 'add-failed:' + keyOf(p); return false; }
+    wbLast = 'ok:' + keyOf(p);
+    snd('place'); refreshCost();
+    return true;
+  }
+  function walkBreak() {
+    if (!walk.on) return false;
+    var hit = walkAimHit();
+    if (!hit) { toast('准星没对着建筑'); return false; }
+    var target = hit.piece;
+    if (!target) {
+      // 准星对着地板/地面：拆脚下这一格的地基或楼板
+      var gx = Math.floor(hit.point.x / CELL), gz = Math.floor(hit.point.z / CELL);
+      var lv = Math.max(0, Math.round(hit.point.y / H - 0.45));
+      target = at(cellKey(gx, gz, lv, 'foundation')) || at(cellKey(gx, gz, lv, 'floor')) || at(cellKey(gx, gz, 0, 'foundation'));
+      if (!target) { toast('这一格没什么可拆的'); return false; }
+    }
+    pushHistory();
+    removePiece(target);
+    snd('break'); refreshCost();
+    return true;
+  }
+  (function bindWalkBuild() {
+    var pb = document.getElementById('wbPlace'), bb = document.getElementById('wbBreak');
+    if (!pb || !bb) return;
+    function hold(btn, fn, gap) {
+      btn.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); fn();
+        clearInterval(wbHold);
+        wbHold = setInterval(fn, gap);
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+        btn.addEventListener(ev, function () { clearInterval(wbHold); wbHold = 0; });
+      });
+    }
+    hold(pb, walkPlace, 170);     // 按住不放就一路往里堆
+    hold(bb, walkBreak, 200);
+    document.getElementById('wbPart').onclick = function () {
+      wbIdx = (wbIdx + 1) % wbParts.length; wbRefresh();
+      toast('构件：' + WB_NAME[wbParts[wbIdx]]);
+    };
+    document.getElementById('wbGrade').onclick = function () {
+      wbGrade = wbGrade >= 4 ? 1 : wbGrade + 1; wbRefresh();
+      toast('材质：' + WB_GRADE[wbGrade]);
+    };
+    document.getElementById('wbUndo').onclick = function () { undo(); };
+    wbRefresh();
+  })();
 
   document.getElementById('walkUp').onclick = function () { walkChangeLevel(1); };
   document.getElementById('walkDown').onclick = function () { walkChangeLevel(-1); };
@@ -3947,7 +4083,7 @@
       };
     },
     replayOn: replayOn, replayOff: replayOff,
-    walkOn: enterWalk, walkOff: exitWalk,
+    walkOn: enterWalk, walkOff: exitWalk, walkPlace: walkPlace, walkBreak: walkBreak, wbLast: function () { return wbLast; }, ghostDbg: function () { return ghost && ghost.mesh ? { key: ghost.key, pos: ghost.mesh.position.toArray(), vis: ghost.mesh.visible, color: ghostMat.color.getHexString(), op: ghostMat.opacity, dw: ghostMat.depthWrite, dt: ghostMat.depthTest } : null; }, walkDbg: function () { return { on: walk.on, drag: !!walk._drag, x: walk.x, z: walk.z, l: walk.l, yaw: walk.yaw, pitch: walk.pitch }; }, walkAim: walkTargetPiece, walkLook: function (pitch, yaw) { if (typeof pitch === 'number') walk.pitch = pitch; if (typeof yaw === 'number') walk.yaw = yaw; updateCamera(); }, walkGoto: function (x, z, l) { walk.x = x; walk.z = z; walk.l = l || 0; walk.hInit = false; updateWalkLevel(); updateCamera(); }, camDbg: function () { return { pos: camera.position.toArray(), rot: [camera.rotation.x, camera.rotation.y, camera.rotation.z], up: camera.up.toArray(), zoom: camera.zoom, fov: camera.fov, near: camera.near, far: camera.far, walk: { x: walk.x, z: walk.z, h: walk.h, l: walk.l, yaw: walk.yaw, pitch: walk.pitch, eye: walk.eye } }; },
     /* ---- 调试 / 自检钩子 ---- */
     reset: function () { clearAll(); },
     dragLog: function () { return dragLog.slice(-20); },
@@ -4481,7 +4617,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.16.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.17.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');

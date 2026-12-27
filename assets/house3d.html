@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.16.0</title>
+<title>建家模拟器 · 3D 1.17.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -280,6 +280,27 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
   box-shadow:var(--shadow),var(--inset);backdrop-filter:blur(14px)}
 #walkInfo button.exit{width:50px;height:34px;border-radius:12px;font-size:10.5px;color:#ffb3a9;
   border-color:rgba(255,115,100,.42)}
+#aim{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;display:none;pointer-events:none}
+#aim.on{display:block}
+#aim:before,#aim:after{content:"";position:absolute;background:rgba(255,255,255,.82);box-shadow:0 0 3px rgba(0,0,0,.8)}
+#aim:before{left:50%;top:0;width:1px;height:5px;margin-left:-.5px}
+#aim:after{left:0;top:50%;height:1px;width:5px;margin-top:-.5px}
+#aim b{position:absolute;left:5px;top:5px;width:8px;height:8px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.9);box-shadow:0 0 3px rgba(0,0,0,.8);transition:border-color .12s,background .12s}
+#aim.bad b{border-color:#ff8d84;background:rgba(255,115,100,.35)}
+#aim.ok b{border-color:#7ee0a8;background:rgba(79,192,141,.35)}
+#walkBuild{position:absolute;left:158px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:180px;
+  display:grid;grid-template-columns:1fr 1fr;gap:5px;pointer-events:auto}
+#walkBuild button{height:38px;border-radius:11px;border:1px solid var(--line2);
+  background:var(--glass-soft);color:var(--ink);font-size:11.5px;font-family:inherit;backdrop-filter:blur(14px);
+  box-shadow:var(--shadow),var(--inset);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.15}
+#walkBuild button:active{transform:scale(.94)}
+#walkBuild button em{font-style:normal;font-size:7.5px;opacity:.45;letter-spacing:.6px}
+#walkBuild button b{font-weight:600;font-size:12.5px;color:var(--ink)}
+#walkBuild .wb2{grid-column:span 2;height:42px}
+#walkBuild button.pri{background:linear-gradient(180deg,rgba(243,203,132,.3),rgba(216,165,85,.16));
+  border-color:rgba(243,203,132,.58);color:#ffe6bd;font-weight:700;font-size:13px}
+#walkBuild button.bad{color:#ffb3a9;border-color:rgba(255,115,100,.38)}
 #walkInfo .chip{font-size:11px;padding:5px 10px;border-radius:999px;color:#ffe2b0;
   background:var(--glass-soft);border:1px solid var(--line2);font-variant-numeric:tabular-nums;
   box-shadow:var(--shadow)}
@@ -385,7 +406,15 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
 </div>
 
 <div id="walkHud">
+  <div id="aim"><b></b></div>
   <div id="stick"><i></i></div>
+  <div id="walkBuild">
+    <button id="wbPart"><em>构件</em><b>墙</b></button>
+    <button id="wbGrade"><em>材质</em><b>木</b></button>
+    <button id="wbUndo" style="grid-column:span 2;height:32px">撤回上一次</button>
+    <button id="wbBreak" class="bad">拆</button>
+    <button id="wbPlace" class="pri">放</button>
+  </div>
   <div id="walkInfo">
     <div class="chip" id="walkLevel">1F</div>
     <button id="walkUp">▲</button>
