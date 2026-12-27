@@ -285,10 +285,10 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             }
         )
 
-        // 卡密激活：本体 / 单个插件的授权状态与到期日都在这页看
+        // 卡密登录：本体 / 单个插件的授权状态与到期日都在这页看
         MineRow(
             icon = Icons.Filled.Star,
-            label = tr("卡密激活"),
+            label = tr("卡密登录"),
             delayMs = 285,
             sub = tr("本体 · 插件授权 · 到期提醒"),
             onClick = {

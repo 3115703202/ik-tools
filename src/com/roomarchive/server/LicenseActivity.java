@@ -9,6 +9,7 @@ import android.os.Looper;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -34,9 +35,105 @@ public class LicenseActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        P0.attach(this, t("卡密激活"));
+        P0.attach(this, t("卡密登录"));
         setContentView(buildUi());
         refresh();
+        // 进页面先登录：本机还没激活任何卡密时，直接把登录框弹出来，不让人对着空列表发呆
+        input.postDelayed(this::maybeLogin, 220);
+    }
+
+    /** 一进来就要登录卡密；已经有卡的人不打扰，只是页面顶部能看到状态。 */
+    private void maybeLogin() {
+        if (isFinishing()) return;
+        if (!LicenseStore.all(this).isEmpty()) return;
+        askLogin(true);
+    }
+
+    /** 登录卡密的弹窗。force=true 时不带「稍后」，取消即退出本页。 */
+    private void askLogin(boolean force) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(10), dp(20), 0);
+
+        final EditText et = new EditText(this);
+        et.setHint("IK1-XXXX-XXXX-…");
+        et.setSingleLine(true);
+        et.setTextSize(15);
+        et.setTextColor(Color.WHITE);
+        et.setHintTextColor(0x668A94A6);
+        et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        box.addView(et);
+
+        TextView paste = new TextView(this);
+        paste.setText(t("从剪贴板粘贴"));
+        paste.setTextSize(13);
+        paste.setTextColor(0xFF66D9FF);
+        paste.setPadding(0, dp(10), 0, dp(2));
+        paste.setOnClickListener(v -> et.setText(clipText()));
+        box.addView(paste);
+
+        AlertDialog d = new AlertDialog.Builder(this)
+                .setTitle(t("登录卡密"))
+                .setMessage(t("输入或粘贴卡密，点「激活」后即可使用。"))
+                .setView(box)
+                .setPositiveButton(t("激活"), null)
+                .setNegativeButton(force ? t("退出") : t("取消"), null)
+                .setCancelable(!force)
+                .create();
+        if (force) d.setCanceledOnTouchOutside(false);
+        d.setOnShowListener(x -> {
+            if (force) d.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> finish());
+            d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+            et.requestFocus();
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                String code = et.getText() == null ? "" : et.getText().toString().trim();
+                if (code.isEmpty()) {
+                    et.setError(t("先把卡密贴进来"));
+                    return;
+                }
+                try {
+                    License.Info info = LicenseStore.activate(this, code);
+                    d.dismiss();
+                    input.setText("");
+                    refresh();
+                    new AlertDialog.Builder(this)
+                            .setTitle(t("激活成功"))
+                            .setMessage(descOf(info))
+                            .setPositiveButton(t("好"), null)
+                            .show();
+                } catch (License.Err e) {
+                    new AlertDialog.Builder(this)
+                            .setTitle(t("这张卡用不了"))
+                            .setMessage(e.getMessage())
+                            .setPositiveButton(t("知道了"), null)
+                            .show();
+                } catch (Throwable e) {
+                    Tools.snackbar(this, t("激活失败：") + e, null, null);
+                }
+            });
+        });
+        d.show();
+    }
+
+    private String clipText() {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    getSystemService(CLIPBOARD_SERVICE);
+            CharSequence s = cm == null || cm.getPrimaryClip() == null ? null
+                    : cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+            if (s != null && s.length() > 0) return s.toString().trim();
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
+    private String descOf(License.Info info) {
+        String what = info.kind == License.KIND_PLUGIN
+                ? (t("插件 ") + (info.plugin.isEmpty() ? "?" : info.plugin))
+                : t("IK 本体");
+        String when = info.permanent ? t("永久有效")
+                : tf("有效期至 %s（剩 %s 天）", License.dayStr(info.expire),
+                     String.valueOf(Math.max(0, info.expire - License.dayOf(System.currentTimeMillis()))));
+        return what + "\n" + when;
     }
 
     private int dp(float v) { return Tools.dp(this, v); }
@@ -59,7 +156,7 @@ public class LicenseActivity extends BaseActivity {
         back.setOnClickListener(v -> finish());
         bar.addView(back);
         TextView title = new TextView(this);
-        title.setText(t("卡密激活"));
+        title.setText(t("卡密登录"));
         title.setTextSize(19);
         title.setTextColor(Tools.textColor(this));
         bar.addView(title);
@@ -82,7 +179,7 @@ public class LicenseActivity extends BaseActivity {
         box.setBackground(bg);
 
         TextView lab = new TextView(this);
-        lab.setText(t("粘贴或输入卡密"));
+        lab.setText(t("登录卡密"));
         lab.setTextSize(13);
         lab.setTextColor(0xFFB9C4D6);
         box.addView(lab);
@@ -115,15 +212,7 @@ public class LicenseActivity extends BaseActivity {
         paste.setTextColor(0xFF66D9FF);
         paste.setGravity(Gravity.CENTER);
         paste.setPadding(0, dp(10), 0, dp(2));
-        paste.setOnClickListener(v -> {
-            try {
-                android.content.ClipboardManager cm = (android.content.ClipboardManager)
-                        getSystemService(CLIPBOARD_SERVICE);
-                CharSequence s = cm == null ? null : cm.getPrimaryClip() == null ? null
-                        : cm.getPrimaryClip().getItemAt(0).coerceToText(this);
-                if (s != null && s.length() > 0) input.setText(s.toString().trim());
-            } catch (Throwable ignored) {}
-        });
+        paste.setOnClickListener(v -> input.setText(clipText()));
         box.addView(paste);
         root.addView(box);
 
@@ -185,15 +274,9 @@ public class LicenseActivity extends BaseActivity {
         try {
             License.Info info = LicenseStore.activate(this, code);
             input.setText("");
-            String what = info.kind == License.KIND_PLUGIN
-                    ? (t("插件 ") + (info.plugin.isEmpty() ? "?" : info.plugin))
-                    : t("IK 本体");
-            String when = info.permanent ? t("永久有效")
-                    : tf("有效期至 %s（剩 %s 天）", License.dayStr(info.expire),
-                         String.valueOf(Math.max(0, info.expire - License.dayOf(System.currentTimeMillis()))));
             new AlertDialog.Builder(this)
                     .setTitle(t("激活成功"))
-                    .setMessage(what + "\n" + when)
+                    .setMessage(descOf(info))
                     .setPositiveButton(t("好"), null)
                     .show();
             refresh();
