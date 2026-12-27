@@ -261,8 +261,24 @@ public class SandboxActivity extends BaseActivity {
                 if (okN == 0) {
                     Tools.snackbar(this, t("导入失败：") + (err == null ? t("未知原因") : err), null, null);
                 } else if (okN == 1) {
-                    Tools.snackbar(this, tf(I18n.t("已装进沙箱：%s（同包导入会保留原数据）"), okNames), null, null);
-                    if (a != null) askPin(a);
+                    // C 段：降级覆盖要单独说一句，否则用户以为是升级成功，打开发现存档读不回来
+                    if (a != null && a.downgrade) {
+                        new AlertDialog.Builder(this)
+                                .setTitle(t("这次装的是更低的版本"))
+                                .setMessage(tf(I18n.t("原来的版本是 %s，这次导入的是 %s。"),
+                                                String.valueOf(a.oldCode), String.valueOf(a.code))
+                                        + "\n" + t("沙箱是覆盖安装、原数据会留着，但新装的旧版本可能读不回旧版本的存档或数据库，表现为闪退、列表空。\n\n建议先「清数据」再打开它。"))
+                                .setPositiveButton(t("知道了"), (d, w) -> askPin(a))
+                                .setNeutralButton(t("直接清数据"), (d, w) -> {
+                                    long freed = SandboxStore.clearData(this, a.pkg);
+                                    refresh();
+                                    Tools.snackbar(this, tf(I18n.t("已清掉 %s MB 数据"), String.format(java.util.Locale.US, "%.1f", freed / 1048576f)), null, null);
+                                })
+                                .show();
+                    } else {
+                        Tools.snackbar(this, tf(I18n.t("已装进沙箱：%s（同包导入会保留原数据）"), okNames), null, null);
+                        if (a != null) askPin(a);
+                    }
                 } else {
                     String msg = tf(I18n.t("已装进沙箱 %s 个：%s"), String.valueOf(okN), okNames);
                     if (err != null) msg = msg + tf(I18n.t("\n有 1 个失败：%s"), err);

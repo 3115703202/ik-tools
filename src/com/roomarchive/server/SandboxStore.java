@@ -66,15 +66,29 @@ public final class SandboxStore {
         public long installedAt = 0, lastRunAt = 0;
         public int runCount = 0, crashCount = 0;
         public Bitmap icon;
+        /** 分包/分进程组件个数（Activity/Service/Receiver/Provider 里带 android:process 的）。
+         *  以前只数 Service，把「推送/拉起/独立进程」类的也算漏了。 */
+        public int procCount = 0;
+        /** 引擎：Unity / Unreal / Flutter / React Native / Cocos，空表示原生或纯 Java（H 段）。 */
+        public String engine = "";
+        /** 本次导入是不是「降级覆盖」：装的版本比原来的低，旧数据可能读不回来。只在导入结果里用，不写盘。 */
+        public boolean downgrade = false;
+        public int oldCode = 0;
 
         /** 0–100 的兼容性自评：扣分项全部可在界面上解释，不做玄学。 */
         public int score() {
             int v = 100;
             if (nativeLib) v -= 35;
             if (multiProc) v -= 25;
+            if (heavyEngine()) v -= 25;
             if (targetSdk > 30) v -= 10;
             if (lastError != null && !lastError.isEmpty()) v -= 20;
             return Math.max(0, v);
+        }
+
+        /** 自带渲染循环的重型引擎：单进程沙箱里基本起不来，别让人白试半小时。 */
+        public boolean heavyEngine() {
+            return "Unity".equals(engine) || "Unreal".equals(engine);
         }
 
         public String scoreWord() {
@@ -86,8 +100,15 @@ public final class SandboxStore {
         }
 
         public String why() {
+            if (heavyEngine()) {
+                return I18n.t("这是 ") + engine + I18n.t(" 引擎做的应用：自带渲染与线程循环，沙箱里通常只出黑屏或直接退出");
+            }
             if (nativeLib) return I18n.t("带原生库：会自动解压并预装基础库，它自己的 so 仍需它自己按沙箱路径加载");
-            if (multiProc) return I18n.t("需要多进程，单进程沙箱跑不了它的分进程组件");
+            if (multiProc) {
+                return I18n.t("需要多进程（")
+                        + (procCount > 0 ? procCount + I18n.t(" 个分进程组件") : I18n.t("分进程组件"))
+                        + I18n.t("），单进程沙箱跑不了它的分进程");
+            }
             if (targetSdk > 30) return "targetSdk " + targetSdk + I18n.t("，高版本限制多，可能起不来");
             return "";
         }
@@ -657,6 +678,8 @@ public final class SandboxStore {
                 a.launch = o.optString("launch", "");
                 a.nativeLib = o.optBoolean("nativeLib");
                 a.multiProc = o.optBoolean("multiProc");
+                a.engine = o.optString("engine", "");
+                a.procCount = o.optInt("procCount", 0);
                 a.lastError = o.optString("lastError", "");
                 a.sha256 = o.optString("sha256", "");
                 a.installedAt = o.optLong("installedAt");
@@ -811,6 +834,11 @@ public final class SandboxStore {
         o.put("launch", parsed.launch);
         o.put("nativeLib", parsed.nativeLib);
         o.put("multiProc", parsed.multiProc);
+        o.put("engine", parsed.engine == null ? "" : parsed.engine);
+        o.put("procCount", parsed.procCount);
+        // 降级覆盖：装的版本比原来低，旧数据（数据库/存档）可能读不回来。只在这次导入结果里提示，不写盘。
+        parsed.oldCode = old == null ? 0 : old.code;
+        parsed.downgrade = old != null && parsed.code > 0 && old.code > 0 && parsed.code < old.code;
         parsed.sha256 = sha256Of(dest);
         parsed.installedAt = System.currentTimeMillis();
         o.put("sha256", parsed.sha256);
@@ -834,7 +862,8 @@ public final class SandboxStore {
         try {
             PackageManager pm = c.getPackageManager();
             PackageInfo pi = pm.getPackageArchiveInfo(path,
-                    PackageManager.GET_ACTIVITIES | PackageManager.GET_SERVICES);
+                    PackageManager.GET_ACTIVITIES | PackageManager.GET_SERVICES
+                            | PackageManager.GET_RECEIVERS | PackageManager.GET_PROVIDERS);
             if (pi == null || pi.applicationInfo == null) return null;
             ApplicationInfo ai = pi.applicationInfo;
             ai.sourceDir = path;
@@ -858,10 +887,26 @@ public final class SandboxStore {
 
             if (pi.services != null) {
                 for (ServiceInfo s : pi.services) {
-                    if (s.processName != null && s.processName.contains(":")) { a.multiProc = true; break; }
+                    if (s.processName != null && s.processName.contains(":")) {
+                        a.multiProc = true; a.procCount++;
+                    }
                 }
             }
+            // 5.6.45：分进程不只出现在 Service 上，推送/拉起/独立 UI 常常挂在 Activity / Receiver /
+            // Provider 的 android:process 上，只数 Service 会把「明明有多进程却提示能跑」漏过去。
+            try {
+                if (pi.activities != null) for (android.content.pm.ActivityInfo x : pi.activities) {
+                    if (x.processName != null && x.processName.contains(":")) { a.multiProc = true; a.procCount++; }
+                }
+                if (pi.receivers != null) for (android.content.pm.ActivityInfo x : pi.receivers) {
+                    if (x.processName != null && x.processName.contains(":")) { a.multiProc = true; a.procCount++; }
+                }
+                if (pi.providers != null) for (android.content.pm.ProviderInfo x : pi.providers) {
+                    if (x.processName != null && x.processName.contains(":")) { a.multiProc = true; a.procCount++; }
+                }
+            } catch (Throwable ignored) {}
             a.nativeLib = hasSo(path);
+            a.engine = engineOf(path);
             a.launch = resolveLaunch(path, pi, ai);
             if (a.launch == null || a.launch.isEmpty()) return null;
             return a;
@@ -879,6 +924,51 @@ public final class SandboxStore {
             }
         } catch (Throwable ignored) {}
         return false;
+    }
+
+    /**
+     * H 段：按 APK 里的标志性文件认出引擎。用户最常问的就是「为什么这个游戏装进来点开就黑屏」——
+     * Unity / Unreal 这类自带渲染线程与 GL 上下文的，在单进程沙箱里基本只有黑屏一条路，
+     * 先认出来直接告诉他，比让他反复试半小时强。
+     */
+    public static String engineOf(String path) {
+        boolean unity = false, unreal = false, flutter = false, rn = false, cocos = false, hermes = false, bundle = false;
+        try (ZipFile z = new ZipFile(path)) {
+            Enumeration<? extends ZipEntry> en = z.entries();
+            while (en.hasMoreElements()) {
+                String n = en.nextElement().getName();
+                if (n.startsWith("lib/")) {
+                    String f = n.substring(n.lastIndexOf('/') + 1);
+                    if (f.equals("libunity.so") || f.equals("libil2cpp.so") || f.equals("libmonobdwgc-2.0.so")) unity = true;
+                    else if (f.startsWith("libUE4") || f.startsWith("libUnreal")) unreal = true;
+                    else if (f.equals("libflutter.so")) flutter = true;
+                    else if (f.equals("libhermes.so") || f.equals("libhermes-executor.so")
+                            || f.equals("libreactnativejni.so")) { rn = true; hermes = true; }
+                    else if (f.equals("libcocos2djs.so") || f.equals("libcocos2d.so")
+                            || f.equals("libcocos.so")) cocos = true;
+                } else if (n.equals("assets/index.android.bundle")) {
+                    bundle = true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        if (unreal) return "Unreal";
+        if (unity) return "Unity";
+        if (flutter) return "Flutter";
+        if (rn || (bundle && hermes)) return "React Native";
+        if (bundle) return "React Native";
+        if (cocos) return "Cocos";
+        return "";
+    }
+
+    /** 引擎的中文说明，给详情页与启动前提示用。 */
+    public static String engineWord(String engine) {
+        if (engine == null || engine.isEmpty()) return I18n.t("原生或纯 Java（最好跑的一类）");
+        if ("Unity".equals(engine)) return I18n.t("Unity 游戏引擎（自带渲染线程，沙箱里通常黑屏）");
+        if ("Unreal".equals(engine)) return I18n.t("Unreal 引擎（对 GL/多线程要求高，沙箱里基本起不来）");
+        if ("Flutter".equals(engine)) return I18n.t("Flutter（自带 Skia 渲染，多数能跑，个别版本白屏）");
+        if ("React Native".equals(engine)) return I18n.t("React Native（JS 引擎 + 原生桥，界面类通常能跑）");
+        if ("Cocos".equals(engine)) return I18n.t("Cocos 引擎（2D 小游戏居多，多数能跑）");
+        return engine;
     }
 
     /** 先按 PackageParser 找带 LAUNCHER 的 Activity，反射不成再按名字猜。 */
@@ -1036,6 +1126,12 @@ public final class SandboxStore {
         sb.append(I18n.t("本机 ")).append(android.os.Build.SUPPORTED_ABIS.length > 0 ? android.os.Build.SUPPORTED_ABIS[0] : "?").append("\n");
         int[] dex = dexStats(apk);
         sb.append("\n【DEX】").append(dex[1]).append(I18n.t(" 个文件 · 方法数 ")).append(dex[0]).append("\n");
+        // H 段：引擎与分进程，这两条最能解释「为什么点开黑屏 / 为什么后台功能不工作」
+        sb.append(I18n.t("\n【引擎】")).append(engineWord(a.engine)).append("\n");
+        if (a.multiProc) {
+            sb.append(I18n.t("【多进程】")).append(a.procCount > 0 ? a.procCount : 1)
+              .append(I18n.t(" 个分进程组件：主进程能跑，分进程（推送/拉起/独立界面）不会起来")).append("\n");
+        }
         sb.append(I18n.t("\n【沙箱数据】")).append(String.format("%.1f MB", dataSize(c, pkg) / 1048576f))
           .append(I18n.t(" · 缓存 ")).append(String.format("%.1f MB", cacheSize(c, pkg) / 1048576f)).append("\n");
         if (a.incognito) sb.append(I18n.t("【无痕】退出后自动清缓存与 WebView 数据")).append("\n");
@@ -1211,6 +1307,8 @@ public final class SandboxStore {
                 o.put("lastError", a.lastError == null ? "" : a.lastError);
                 o.put("dataSize", dataSize(c, a.pkg));
                 o.put("nativeLib", a.nativeLib);
+                o.put("engine", a.engine == null ? "" : a.engine);
+                o.put("procCount", a.procCount);
                 o.put("pinned", a.pinned);
                 o.put("runCount", a.runCount);
                 o.put("installedAt", a.installedAt);
