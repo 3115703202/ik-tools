@@ -10799,5 +10799,13 @@
  "崩溃归档（": "Crash archive (",
  "崩溃归档（最近 ": "Crash archive (latest ",
  "没有历史归档": "No archived crashes",
- "（空文件）": "(empty file)"
+ "（空文件）": "(empty file)",
+ "最近搜过": "Recent searches",
+ "已复制 %s 个包名": "Copied %s package name(s)",
+ "装入　": "Installed  ",
+ "上次打开　": "Last opened  ",
+ "还没打开过": "never opened",
+ " · 打开 ": " · opened ",
+ " 天前": " d ago",
+ "还没打开过任何应用": "No app opened yet"
 }

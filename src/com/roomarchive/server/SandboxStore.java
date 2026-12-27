@@ -1200,6 +1200,17 @@ public final class SandboxStore {
 
     /** 沙箱里这个应用占了多大（含解出来的 so 和它自己的数据）。 */
     /** 应用信息：权限、组件、签名、ABI —— 都是只读 apk 就能拿到的，用来判断「这个包能不能进来」。 */
+    /** 毫秒差变「3 天 / 2 小时」；没有时返回空串，别在界面上写一串 0。 */
+    static String days96(long ms) {
+        if (ms < 0) return "";
+        long min = ms / 60000L;
+        if (min < 1) return I18n.t("刚刚");
+        if (min < 60) return min + I18n.t(" 分钟前");
+        long h = min / 60;
+        if (h < 24) return h + I18n.t(" 小时前");
+        return (h / 24) + I18n.t(" 天前");
+    }
+
     public static String info(Context c, String pkg) {
         StringBuilder sb = new StringBuilder();
         App a = get(c, pkg);
@@ -1211,7 +1222,17 @@ public final class SandboxStore {
           .append("（").append(a.code).append("）\n")
           .append("targetSdk ").append(a.targetSdk).append(" · minSdk ")
           .append(a.minSdk > 0 ? a.minSdk : "?").append("\n")
-          .append(I18n.t("大小　")).append(String.format("%.1f MB", a.size / 1048576f)).append("\n\n");
+          .append(I18n.t("大小　")).append(String.format("%.1f MB", a.size / 1048576f)).append("\n");
+        // 5.6.94：装进来多久、上次什么时候真的点过——判断「要不要清」比看安装包大小有用
+        java.text.SimpleDateFormat f94 = new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA);
+        sb.append(I18n.t("装入　")).append(a.installedAt > 0 ? f94.format(new java.util.Date(a.installedAt)) : "?")
+          .append(a.installedAt > 0 ? "（" + days96(System.currentTimeMillis() - a.installedAt) + "）" : "")
+          .append("\n")
+          .append(I18n.t("上次打开　")).append(a.lastRunAt > 0 ? f94.format(new java.util.Date(a.lastRunAt))
+                  + "（" + days96(System.currentTimeMillis() - a.lastRunAt) + "）" : I18n.t("还没打开过"))
+          .append(I18n.t(" · 打开 ")).append(a.runCount).append(I18n.t(" 次"))
+          .append(a.crashCount > 0 ? I18n.t(" · 崩 ") + a.crashCount + I18n.t(" 次") : "")
+          .append("\n\n");
         try {
             PackageManager pm = c.getPackageManager();
             PackageInfo pi = pm.getPackageArchiveInfo(apk.getAbsolutePath(),

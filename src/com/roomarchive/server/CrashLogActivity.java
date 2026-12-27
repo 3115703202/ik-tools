@@ -214,9 +214,11 @@ public class CrashLogActivity extends BaseActivity {
         String body = readAll(f);
         String time = "";
         String cause = "";
+        String ver = "";
         String[] lines = body.split("\n");
         for (String ln : lines) {
             if (ln.startsWith("time: ")) time = ln.substring(6).trim();
+            else if (ln.startsWith("version: ")) ver = ln.substring(9).trim();
             else if (ln.startsWith("---") && lines.length > 0) { /* 后面才是堆栈 */ }
         }
         int cut = body.indexOf("---\n");
@@ -229,7 +231,8 @@ public class CrashLogActivity extends BaseActivity {
         if (cause.length() > 60) cause = cause.substring(0, 60) + "…";
         String when = time.length() >= 16 ? time.substring(5, 16) : new java.text.SimpleDateFormat(
                 "MM-dd HH:mm", java.util.Locale.CHINA).format(new java.util.Date(f.lastModified()));
-        return when + " · " + cause;
+        // 5.6.94：带上版本号，才分得清「上一版崩、这版还崩不崩」
+        return when + (ver.isEmpty() ? "" : " · v" + ver) + " · " + cause;
     }
 
     /** 崩溃归档：最多 3 份历史备份，点一条看全文，省得去文件管理器里翻。 */

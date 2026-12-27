@@ -42,6 +42,7 @@ public class SandboxActivity extends BaseActivity {
     /** 0 默认（置顶·最近）/ 1 名称 / 2 大小 */
     private int sortBy = 0;
     private android.widget.EditText search;
+    private LinearLayout histBar;
     private List<SandboxStore.App> all = new java.util.ArrayList<>();
     private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -49,7 +50,12 @@ public class SandboxActivity extends BaseActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         P0.attach(this, t("虚拟机"));
-        compact = getSharedPreferences("ik_sandbox_ui", 0).getBoolean("compact", false);
+        android.content.SharedPreferences ui94 = getSharedPreferences("ik_sandbox_ui", 0);
+        compact = ui94.getBoolean("compact", false);
+        // 5.6.94：筛选与排序记下来。以前每次进来都回到「全部 · 置顶最近」，
+        // 想持续盯着「崩溃过」或「内存休眠」那批，得每次重设一遍
+        filter = ui94.getInt("filter", 0);
+        sortBy = ui94.getInt("sort", 0);
         setContentView(buildUi());
         refresh();
     }
@@ -190,6 +196,18 @@ public class SandboxActivity extends BaseActivity {
         slp.topMargin = dp(8);
         root.addView(search, slp);
 
+        // 5.6.94：搜过的词留一行。反复找同一个应用时不用每次重新打字
+        histBar = new LinearLayout(this);
+        histBar.setOrientation(LinearLayout.HORIZONTAL);
+        histBar.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.HorizontalScrollView hhs = new android.widget.HorizontalScrollView(this);
+        hhs.setHorizontalScrollBarEnabled(false);
+        hhs.addView(histBar);
+        LinearLayout.LayoutParams hlp94 = new LinearLayout.LayoutParams(-1, -2);
+        hlp94.topMargin = dp(6);
+        root.addView(hhs, hlp94);
+        refreshHist();
+
         empty = new TextView(this);
         empty.setText(t("三步：① 点「选 APK 装进沙箱」 ② 等它装好 ③ 点应用直接跑\n"
                 + t("只跑普通应用；带原生库 / 要多进程 / 依赖 Google 服务的可能起不来，列表会标红并写清原因。\n")
@@ -208,6 +226,74 @@ public class SandboxActivity extends BaseActivity {
         lp.topMargin = dp(10);
         root.addView(sv, lp);
         return root;
+    }
+
+    /** 搜索历史：最多 6 个词，去重、新词在前，只存本地。 */
+    private java.util.List<String> searchHist() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try {
+            String raw = getSharedPreferences("ik_sandbox_ui", 0).getString("hist", "");
+            if (raw != null) for (String x : raw.split("\n")) if (!x.trim().isEmpty()) out.add(x.trim());
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    private void rememberSearch(String q) {
+        if (q == null || q.length() < 2) return;
+        java.util.List<String> h = searchHist();
+        if (!h.isEmpty() && h.get(0).equals(q)) return;
+        h.remove(q);
+        h.add(0, q);
+        while (h.size() > 6) h.remove(h.size() - 1);
+        StringBuilder sb = new StringBuilder();
+        for (String x : h) sb.append(x).append('\n');
+        getSharedPreferences("ik_sandbox_ui", 0).edit().putString("hist", sb.toString()).apply();
+        ui.post(this::refreshHist);
+    }
+
+    private void refreshHist() {
+        if (histBar == null) return;
+        histBar.removeAllViews();
+        final java.util.List<String> h = searchHist();
+        if (h.isEmpty()) {
+            histBar.setVisibility(android.view.View.GONE);
+            return;
+        }
+        histBar.setVisibility(android.view.View.VISIBLE);
+        TextView lbl = new TextView(this);
+        lbl.setText(t("最近搜过"));
+        lbl.setTextSize(10.5f);
+        lbl.setTextColor(Tools.subTextColor(this));
+        lbl.setPadding(0, 0, dp(6), 0);
+        histBar.addView(lbl);
+        for (String w : h) {
+            TextView chip = new TextView(this);
+            chip.setText(w);
+            chip.setTextSize(11);
+            chip.setTextColor(Tools.textColor(this));
+            chip.setBackground(Tools.liquidGlassCard(this, 10));
+            chip.setPadding(dp(9), dp(4), dp(9), dp(4));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
+            cp.rightMargin = dp(6);
+            chip.setLayoutParams(cp);
+            chip.setOnClickListener(v -> {
+                if (search != null) {
+                    search.setText(w);
+                    search.setSelection(w.length());
+                }
+            });
+            histBar.addView(chip);
+        }
+        TextView clr = new TextView(this);
+        clr.setText(t("清空"));
+        clr.setTextSize(10.5f);
+        clr.setTextColor(Tools.subTextColor(this));
+        clr.setPadding(dp(6), dp(4), 0, dp(4));
+        clr.setOnClickListener(v -> {
+            getSharedPreferences("ik_sandbox_ui", 0).edit().remove("hist").apply();
+            refreshHist();
+        });
+        histBar.addView(clr);
     }
 
     private void pickApk() {
@@ -399,6 +485,7 @@ public class SandboxActivity extends BaseActivity {
     /** 按搜索框过滤后重画列表。 */
     private void render() {
         String q = search == null ?"" : search.getText().toString().trim().toLowerCase();
+        rememberSearch(q);
         list.removeAllViews();
         if (firstLoad) {
             for (int i = 0; i < 3; i++) list.addView(skeleton());
@@ -984,7 +1071,7 @@ public class SandboxActivity extends BaseActivity {
         if (sel.isEmpty()) return;
         final String[] items = {
                 t("删除（进回收站）"), t("导出 APK"), t("置顶"), t("取消置顶"),
-                t("冻结"), t("解冻"), t("建桌面图标")
+                t("冻结"), t("解冻"), t("建桌面图标"), t("复制包名")
         };
         new AlertDialog.Builder(this)
                 .setTitle(tf(I18n.t("已选 %s 个 · 批量操作"), String.valueOf(sel.size())))
@@ -1009,6 +1096,12 @@ public class SandboxActivity extends BaseActivity {
                             } catch (Throwable ignored) {}
                         }
                         Tools.snackbar(this, tf(I18n.t("已请求添加 %s 个图标，去桌面确认"), String.valueOf(ok)), null, null);
+                    } else if (w == 7) {
+                        // 报 Bug 时对方要的就是一串包名，一个个长按复制太慢
+                        StringBuilder sb = new StringBuilder();
+                        for (SandboxStore.App a : all) if (sel.contains(a.pkg)) sb.append(a.pkg).append('\n');
+                        copyText(sb.toString().trim());
+                        Tools.snackbar(this, tf(I18n.t("已复制 %s 个包名"), String.valueOf(sel.size())), null, null);
                     }
                     sel.clear();
                     multi = false;
@@ -1425,6 +1518,7 @@ public class SandboxActivity extends BaseActivity {
                 .setTitle(t("筛选"))
                 .setSingleChoiceItems(f, filter, (d, w) -> {
                     filter = w;
+                    getSharedPreferences("ik_sandbox_ui", 0).edit().putInt("filter", w).apply();
                     shownLimit = PAGE;
                     render();
                     d.dismiss();
@@ -1438,6 +1532,7 @@ public class SandboxActivity extends BaseActivity {
                 .setTitle(t("排序"))
                 .setSingleChoiceItems(f, sortBy, (d, w) -> {
                     sortBy = w;
+                    getSharedPreferences("ik_sandbox_ui", 0).edit().putInt("sort", w).apply();
                     shownLimit = PAGE;
                     render();
                     d.dismiss();

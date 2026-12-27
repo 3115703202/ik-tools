@@ -251,6 +251,15 @@ public class DiagCenterActivity extends BaseActivity {
             return tf(I18n.t("%s 个 · 崩溃过 %s 个"), String.valueOf(l.size()), String.valueOf(crash));
         }));
         kv("运行中", safe(() -> tf(I18n.t("%s 个"), String.valueOf(SandboxRuntime.runningCount()))));
+        // 5.6.94：沙箱里最后动过的是哪个应用——「是不是最近都没碰过」一眼能看出来
+        kv("最近打开", safe(() -> {
+            SandboxStore.App top = null;
+            for (SandboxStore.App a : SandboxStore.list(this)) {
+                if (a.lastRunAt > 0 && (top == null || a.lastRunAt > top.lastRunAt)) top = a;
+            }
+            if (top == null) return t("还没打开过任何应用");
+            return top.label + " · " + SandboxStore.days96(System.currentTimeMillis() - top.lastRunAt);
+        }), () -> open(SandboxActivity.class));
         // 5.6.93：崩一次是偶发，崩三次就是它跑不起来。这一项以前得自己进虚拟机一个个看
         kv("反复崩溃", safe(() -> {
             int n = 0;
