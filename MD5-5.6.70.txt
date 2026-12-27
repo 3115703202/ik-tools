@@ -1,0 +1,8 @@
+IK-5.6.70.apk        41339969 bytes  md5 bed59c27fd62895e3ca660e13d8e5dc2
+IK-5.6.70-full.zip   26078030 bytes  md5 5674f0ed1369d9cf173d6749d13ad7e7
+
+sha256 IK-5.6.70.apk       ddd06bcb5ea921a130d0ef6f1cbbc7d3b00ceb1f672b197e1a27cc57fd38133a
+sha256 IK-5.6.70-full.zip  34ffab1d027db1a1487d47cb841185922bcbc74e8db6a5c6d6e6140e027de463
+
+证书 SHA-256 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598
+versionCode 630 / versionName 5.6.70 / minSdk 24 / targetSdk 33
