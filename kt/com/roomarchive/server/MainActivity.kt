@@ -104,6 +104,8 @@ class MainActivity : ComponentActivity() {
         // 首次安装弹一次公告（旧逻辑：noticed_v316 标记）
         host.notice = !sp.getBoolean("noticed_v316", false)
 
+        // 5.6.76：主界面第一帧画完就结算一次冷启动耗时（只记进程新起后的第一次）
+        com.roomarchive.server.Boot.armFirstFrame(this)
         setContent {
             IKTheme {
                 IKApp(startTab = tabFromIntent(intent), lastModule = host.lastModule)

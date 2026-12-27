@@ -255,6 +255,7 @@ public class AboutActivity extends BaseActivity {
             try { o.put("gatePage", LicenseActivity.GateGuard.describe(this)); } catch (Throwable ignored) {}
             try { o.put("auditChannel", AdminBridge.nativeAuditOff(this) ? "java-fallback" : "native"); } catch (Throwable ignored) {}
             try { o.put("license", LicenseStore.word(this, null)); } catch (Throwable ignored) { }
+            try { o.put("coldStartMs", Boot.lastMs(this)); } catch (Throwable ignored) {}
             String json = o.toString(2);
             java.io.File dir = getExternalFilesDir("diag");
             if (dir != null) {

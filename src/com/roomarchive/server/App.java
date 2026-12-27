@@ -65,6 +65,8 @@ public class App extends Application {
     public void onCreate() {
         super.onCreate();
         instance = this;
+        // 5.6.76：冷启动耗时起点（后面主界面第一帧画完时结算）
+        Boot.markProcessStart(this);
         PanDownloader.AppCtx.set(this);
         DownloadCenter.init(this);
         AccountStore.init(this);

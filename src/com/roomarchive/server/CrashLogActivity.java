@@ -116,6 +116,10 @@ public class CrashLogActivity extends BaseActivity {
             if (miss > 0) line = line + I18n.t("（切英文点一圈页面后点「复制」，漏词会一起带上）");
             stateTv.setText(stateTv.getText() + line);
         } catch (Throwable ignored) {}
+        try {
+            String boot = Boot.describe(this);
+            if (!boot.isEmpty()) stateTv.setText(stateTv.getText() + I18n.t("\n冷启动耗时：") + boot);
+        } catch (Throwable ignored) {}
         String en = readCrash("last_en.txt");
         if (enBtn != null) enBtn.setVisibility(en.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         if (!en.isEmpty()) {

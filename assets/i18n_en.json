@@ -10520,5 +10520,13 @@
 "只重测失败的": "Retry failed only",
 "没有失败的条目": "Nothing failed",
 "正在重测 %s 条…": "Retrying %s…",
-"你刚才的页面被卡密闸门暂停了，激活后自动回到那一页。": "The page you were on is paused by the license gate — you'll return there after activation."
+"你刚才的页面被卡密闸门暂停了，激活后自动回到那一页。": "The page you were on is paused by the license gate — you'll return there after activation.",
+"有 %s 张卡已过期，相关插件会停用": "%s card(s) expired — related plugins are disabled",
+"今天到期，记得续期": "Expires today — remember to renew",
+"最快 %s 天后到期，记得续期": "Soonest expires in %s day(s) — remember to renew",
+"到期提醒需要通知权限，点这里开启": "Renewal reminders need notification permission — tap to enable",
+"系统没有弹出授权框，请到系统设置里给通知权限": "No permission dialog appeared — grant notifications in system settings",
+"已开启到期提醒": "Reminders enabled",
+"没有授权，到期提醒暂时发不出来": "Not granted — reminders can't be delivered yet",
+"冷启动耗时：": "Cold start: "
 }

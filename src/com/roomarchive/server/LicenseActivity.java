@@ -71,6 +71,68 @@ public class LicenseActivity extends BaseActivity {
         try { input.postDelayed(this::maybeLogin, 220); } catch (Throwable ignored) {}
     }
 
+    /** 到期色带：只剩 7 天内是黄条，已经过期的卡是红条；都没有则不出这条。 */
+    private View expiryBand() {
+        int today = License.dayOf(System.currentTimeMillis());
+        int minLeft = Integer.MAX_VALUE, expired = 0;
+        for (License.Info i : LicenseStore.all(this)) {
+            if (i.permanent) continue;
+            int left = i.expire - today;
+            if (left < 0) { expired++; continue; }
+            if (left < minLeft) minLeft = left;
+        }
+        String text = null;
+        int bg = 0, fg = 0;
+        if (expired > 0) {
+            text = I18n.tf(this, "有 %s 张卡已过期，相关插件会停用", expired);
+            bg = 0x33FF5A6E; fg = 0xFFFF8A9B;
+        } else if (minLeft != Integer.MAX_VALUE && minLeft <= 7) {
+            text = minLeft <= 0 ? I18n.t("今天到期，记得续期")
+                    : I18n.tf(this, "最快 %s 天后到期，记得续期", minLeft);
+            bg = 0x33FFC24B; fg = 0xFFFFD98A;
+        }
+        if (text == null) return null;
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(12.5f);
+        tv.setTextColor(fg);
+        tv.setPadding(dp(12), dp(9), dp(12), dp(9));
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(bg);
+        d.setCornerRadius(dp(12));
+        tv.setBackground(d);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(8);
+        tv.setLayoutParams(lp);
+        return tv;
+    }
+
+    /** Android 13+ 没给通知权限时，说清楚「到期提醒发不出来」，点一下直接去申请。 */
+    private View notifyNudge() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return null;
+        if (!LicenseRemind.enabled(this)) return null;
+        try {
+            if (checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) return null;
+        } catch (Throwable t) {
+            return null;
+        }
+        TextView tv = new TextView(this);
+        tv.setText(I18n.t("到期提醒需要通知权限，点这里开启"));
+        tv.setTextSize(12.5f);
+        tv.setTextColor(0xFF66D9FF);
+        tv.setPadding(dp(12), dp(7), dp(12), dp(7));
+        tv.setOnClickListener(v -> {
+            try {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7311);
+            } catch (Throwable t) {
+                Toast.makeText(this, I18n.t("系统没有弹出授权框，请到系统设置里给通知权限"), Toast.LENGTH_LONG).show();
+            }
+        });
+        return tv;
+    }
+
     /**
      * 5.6.72：极简登录页。卡密页主界面 buildUi() 依赖主题、玻璃样式、公告条等一堆东西，
      * 只要其中一处抛异常，硬闸就变成「App 打不开」。这里只用系统原生控件拼一个能用的登录框。
@@ -134,6 +196,19 @@ public class LicenseActivity extends BaseActivity {
         ScrollView sv = new ScrollView(this);
         sv.addView(box);
         setContentView(sv);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] p, int[] r) {
+        super.onRequestPermissionsResult(req, p, r);
+        if (req == 7311) {
+            try {
+                boolean ok = r != null && r.length > 0 && r[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+                Toast.makeText(this, ok ? I18n.t("已开启到期提醒") : I18n.t("没有授权，到期提醒暂时发不出来"),
+                        Toast.LENGTH_SHORT).show();
+                recreate();
+            } catch (Throwable ignored) {}
+        }
     }
 
     /**
@@ -575,6 +650,15 @@ public class LicenseActivity extends BaseActivity {
         stateTv.setTextColor(0xFF66D9FF);
         stateTv.setPadding(dp(8), dp(6), dp(8), dp(10));
         root.addView(stateTv);
+
+        // 5.6.76：到期状态用一条色带直接顶在页面上，不用用户自己算日期。
+        // 剩 7 天内黄条、已过期红条、通知权限没开时给一句可点的提示（Android 13+ 要运行时授权）。
+        try {
+            View band = expiryBand();
+            if (band != null) root.addView(band);
+            View nudge = notifyNudge();
+            if (nudge != null) root.addView(nudge);
+        } catch (Throwable ignored) {}
 
         // 输入卡密
         LinearLayout box = new LinearLayout(this);
