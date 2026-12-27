@@ -41,6 +41,8 @@ public final class I18n {
     private static int epochSeen = -1;
 
     private static final Pattern NUM = Pattern.compile("\\d+(?:\\.\\d+)?");
+    /** 判断一条原文里到底有没有中文：没有中文的回落（英文串、符号、纯数字）不算漏词 */
+    private static final Pattern CJK = Pattern.compile("[\\u4e00-\\u9fff]");
 
     private I18n() {}
 
@@ -207,7 +209,7 @@ public final class I18n {
         if (hit != null) return hit;
 
         Matcher m = NUM.matcher(zh);
-        if (!m.find()) return zh;
+        if (!m.find()) { noteMiss(zh); return zh; }
         StringBuilder key = new StringBuilder();
         List<String> nums = new ArrayList<>();
         int last = 0;
@@ -219,10 +221,41 @@ public final class I18n {
         }
         key.append(zh.substring(last));
         String tpl = d.get(key.toString());
-        if (tpl == null) return zh;
+        if (tpl == null) { noteMiss(zh); return zh; }
         String out = tpl;
         for (String n : nums) out = out.replaceFirst("\\{n}", Matcher.quoteReplacement(n));
         return out;
+    }
+
+    /*
+     * 5.6.37：英文界面下的「漏词自检」。
+     *
+     * t() 查不到词条时，原文会原样回落到界面——这正是英文模式里冒中文的唯一来源。
+     * 这里把没命中的原文按「首次出现」记一条诊断日志（去重、上限 500 条），
+     * 用户切英文把页面点一圈，然后到「我的 → 总日志」里搜 i18n-miss，
+     * 看到的就是这个版本真实漏掉的全部字串，不用再靠代码扫描去猜。
+     * 只写本地诊断日志，不联网、不上传。
+     */
+    private static final java.util.LinkedHashSet<String> MISS = new java.util.LinkedHashSet<>();
+    private static final int MISS_MAX = 500;
+
+    private static void noteMiss(String zh) {
+        try {
+            if (zh == null || zh.isEmpty()) return;
+            if (!CJK.matcher(zh).find()) return;
+            synchronized (MISS) {
+                if (MISS.size() >= MISS_MAX) return;
+                if (!MISS.add(zh)) return;
+            }
+            DiagLog.i("i18n-miss", zh);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 供诊断页取用：本进程里累积的漏词条数与原文。 */
+    public static java.util.List<String> misses() {
+        synchronized (MISS) {
+            return new java.util.ArrayList<>(MISS);
+        }
     }
 
     /** 带参数的句子：先按中文模板查英文模板，再格式化，参数顺序不变。 */
