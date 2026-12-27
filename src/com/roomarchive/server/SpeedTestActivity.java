@@ -21,8 +21,8 @@ import java.util.Locale;
 public class SpeedTestActivity extends BaseActivity {
 
     private static final String[] TEST_URLS = {
-            "https://aka.doubaocdn.com/s/UJHdONTjaZ",
-            "https://aka.doubaocdn.com/s/Oeg0Yn6mk6"
+            Links.SPEED_GITHUB,
+            Links.SPEED_CDN
     };
     private static final String HOST = "223.5.5.5";
 

@@ -1,0 +1,363 @@
+package com.roomarchive.server;
+
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * 链接体检（5.6.69）。
+ *
+ * 背景：CDN 短链（aka.doubaocdn.com/s/xxxx）会被清理，插件清单、下载中心、
+ * 穿透内核这些地方的地址一旦过期，用户端就是「点了没反应」或者「下载失败」。
+ * 这个页面把 Links 里登记的全部对外地址并发探一遍，逐条给出状态码和耗时，
+ * 一眼看出哪条已经不能用了，并可复制报告。
+ *
+ * 判定口径：GET + Range 取前 1KB。200/206 算通过；403/404 算失效（短链被清理的典型）；
+ * 连不上或有异常算超时。私有云配置只记录状态、不判负（服务器可能有意停机）。
+ */
+public class LinkCheckActivity extends BaseActivity {
+
+    private static final int TIMEOUT_MS = 12000;
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final List<Row> rows = new ArrayList<>();
+    private LinearLayout list;
+    private TextView summary;
+    private TextView hint;
+    private boolean running = false;
+    private ExecutorService pool;
+
+    private static class Row {
+        String name, url, expect;
+        int code = -1;
+        long ms = -1;
+        String err;
+        TextView badge;
+        TextView meta;
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        P0.attach(this, I18n.t("链接体检"));
+        buildUi();
+        start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (pool != null) pool.shutdownNow();
+        super.onDestroy();
+    }
+
+    private void buildUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackground(Tools.bgWithGlow(this));
+        root.setPadding(dp(14), dp(18), dp(14), dp(10));
+
+        TextView title = Tools.pageTitle(this, I18n.t("链接体检"));
+        title.setGravity(Gravity.CENTER);
+        root.addView(title);
+
+        hint = new TextView(this);
+        hint.setText(I18n.t("逐条探测官网、清单、下载与镜像地址；403/404 就是短链被清理了，需要换新链"));
+        hint.setTextSize(12f);
+        hint.setTextColor(Tools.subTextColor(this));
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(0, dp(4), 0, dp(8));
+        root.addView(hint);
+
+        summary = new TextView(this);
+        summary.setTextSize(13f);
+        summary.setTextColor(Tools.textColor(this));
+        summary.setGravity(Gravity.CENTER);
+        summary.setPadding(0, dp(2), 0, dp(10));
+        summary.setText(I18n.t("正在检测…"));
+        root.addView(summary);
+
+        ScrollView sv = new ScrollView(this);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        sv.addView(list);
+        root.addView(sv, slp);
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setPadding(0, dp(8), 0, 0);
+        TextView again = pill(I18n.t("重新检测"));
+        again.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                start();
+            }
+        });
+        TextView copy = pill(I18n.t("复制报告"));
+        copy.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                copyReport();
+            }
+        });
+        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp1.setMargins(0, 0, dp(6), 0);
+        bar.addView(again, lp1);
+        bar.addView(copy, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(bar);
+
+        setContentView(root);
+    }
+
+    private TextView pill(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(14f);
+        t.setTextColor(Tools.textColor(this));
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(11), 0, dp(11));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(14));
+        g.setColor(Tools.isDark(this) ? 0x33FFFFFF : 0x22000000);
+        t.setBackground(g);
+        return t;
+    }
+
+    private void start() {
+        if (running) return;
+        running = true;
+        list.removeAllViews();
+        rows.clear();
+        summary.setText(I18n.t("正在检测…"));
+        for (String[] p : Links.PROBES) {
+            Row r = new Row();
+            r.name = I18n.t(p[0]);
+            r.url = p[1];
+            r.expect = p[2];
+            rows.add(r);
+            list.addView(rowView(r));
+        }
+        pool = Executors.newFixedThreadPool(6);
+        for (final Row r : rows) {
+            pool.execute(new Runnable() {
+                @Override
+                public void run() {
+                    probe(r);
+                    ui.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            paint(r);
+                            if (allDone()) finishRound();
+                        }
+                    });
+                }
+            });
+        }
+    }
+
+    private boolean allDone() {
+        for (Row r : rows) if (r.ms < 0 && r.err == null) return false;
+        return true;
+    }
+
+    private void probe(Row r) {
+        long t0 = System.currentTimeMillis();
+        HttpURLConnection conn = null;
+        try {
+            URL u = new URL(r.url);
+            conn = (HttpURLConnection) u.openConnection();
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(TIMEOUT_MS);
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestProperty("User-Agent", "IKToolbox/linkcheck");
+            conn.setRequestProperty("Range", "bytes=0-1023");
+            conn.setRequestProperty("Cache-Control", "no-cache");
+            r.code = conn.getResponseCode();
+            InputStream in = null;
+            try {
+                in = r.code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+                if (in != null) {
+                    byte[] buf = new byte[1024];
+                    int n;
+                    int total = 0;
+                    while (total < 1024 && (n = in.read(buf, 0, 1024 - total)) > 0) total += n;
+                }
+            } finally {
+                if (in != null) try { in.close(); } catch (Throwable ignored) { }
+            }
+        } catch (Throwable t) {
+            r.err = t.getClass().getSimpleName() + (t.getMessage() == null ? "" : ": " + t.getMessage());
+        } finally {
+            if (conn != null) conn.disconnect();
+            r.ms = System.currentTimeMillis() - t0;
+        }
+    }
+
+    private boolean pass(Row r) {
+        if (r.err != null) return false;
+        if ("any".equals(r.expect)) return true;
+        return r.code == 200 || r.code == 206;
+    }
+
+    private View rowView(final Row r) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setPadding(dp(12), dp(10), dp(12), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(14));
+        bg.setColor(Tools.isDark(this) ? 0x22FFFFFF : 0x11000000);
+        box.setBackground(bg);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.setMargins(0, 0, 0, dp(6));
+        box.setLayoutParams(blp);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView name = new TextView(this);
+        name.setText(r.name);
+        name.setTextSize(14f);
+        name.setTextColor(Tools.textColor(this));
+        col.addView(name);
+        r.meta = new TextView(this);
+        r.meta.setText(I18n.t("检测中…"));
+        r.meta.setTextSize(11f);
+        r.meta.setTextColor(Tools.subTextColor(this));
+        col.addView(r.meta);
+        box.addView(col, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        r.badge = new TextView(this);
+        r.badge.setText("—");
+        r.badge.setTextSize(12f);
+        r.badge.setTextColor(0xFFFFFFFF);
+        r.badge.setGravity(Gravity.CENTER);
+        r.badge.setPadding(dp(10), dp(4), dp(10), dp(4));
+        box.addView(r.badge);
+
+        box.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                copyToClip(r.url);
+                Toast.makeText(LinkCheckActivity.this, I18n.t("地址已复制"), Toast.LENGTH_SHORT).show();
+                return true;
+            }
+        });
+        box.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                copyToClip(r.url);
+                Toast.makeText(LinkCheckActivity.this, I18n.t("地址已复制"), Toast.LENGTH_SHORT).show();
+            }
+        });
+        return box;
+    }
+
+    private void paint(Row r) {
+        if (r.badge == null) return;
+        boolean ok = pass(r);
+        String badge;
+        int color;
+        if (r.err != null) {
+            badge = I18n.t("失败");
+            color = 0xFFD08A2E;
+        } else if (r.code == 200 || r.code == 206) {
+            badge = String.valueOf(r.code);
+            color = 0xFF2E9E5B;
+        } else if ("any".equals(r.expect)) {
+            badge = String.valueOf(r.code);
+            color = 0xFF6B7A8F;
+        } else {
+            badge = String.valueOf(r.code);
+            color = 0xFFC0392B;
+        }
+        r.badge.setText(badge);
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(9));
+        g.setColor(color);
+        r.badge.setBackground(g);
+
+        StringBuilder sb = new StringBuilder();
+        sb.append(shortUrl(r.url));
+        if (r.ms >= 0) sb.append(" · ").append(r.ms).append("ms");
+        if (r.err != null) sb.append(" · ").append(r.err);
+        else if (!ok && !"any".equals(r.expect)) sb.append(" · ").append(I18n.t("这条需要换链"));
+        r.meta.setText(sb.toString());
+        r.meta.setTextColor(ok ? Tools.subTextColor(this) : 0xFFD08A2E);
+    }
+
+    private String shortUrl(String u) {
+        String s = u.replace("https://", "").replace("http://", "");
+        if (s.length() > 46) s = s.substring(0, 44) + "…";
+        return s;
+    }
+
+    private void finishRound() {
+        running = false;
+        int ok = 0, bad = 0;
+        for (Row r : rows) {
+            if (pass(r)) ok++;
+            else if (!"any".equals(r.expect)) bad++;
+        }
+        if (bad == 0) {
+            summary.setText(I18n.tf(this, "全部通过 · %s 项", rows.size()));
+        } else {
+            summary.setText(I18n.tf(this, "有 %s 条不能用了 · 通过 %s/%s", bad, ok, rows.size()));
+        }
+        if (pool != null) pool.shutdown();
+    }
+
+    private void copyReport() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(I18n.t("链接体检报告")).append("\n");
+        String ver = "";
+        try {
+            ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable ignored) {
+        }
+        sb.append("v").append(ver).append("\n");
+        for (Row r : rows) {
+            sb.append(pass(r) ? "[OK] " : "[!!] ").append(r.name).append("  ")
+                    .append(r.err != null ? r.err : ("HTTP " + r.code))
+                    .append(r.ms >= 0 ? ("  " + r.ms + "ms") : "")
+                    .append("  ").append(r.url).append("\n");
+        }
+        copyToClip(sb.toString());
+        Toast.makeText(this, I18n.t("报告已复制"), Toast.LENGTH_SHORT).show();
+    }
+
+    private void copyToClip(String s) {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik-linkcheck", s));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private int dp(float v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+}

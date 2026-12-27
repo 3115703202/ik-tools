@@ -32,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
@@ -72,6 +73,7 @@ import com.roomarchive.server.AdminBridge
 import com.roomarchive.server.Brand
 import com.roomarchive.server.FileStore
 import com.roomarchive.server.BrowserActivity
+import com.roomarchive.server.LinkCheckActivity
 import com.roomarchive.server.NoticeCenter
 import com.roomarchive.server.SelfCheckActivity
 import com.roomarchive.server.ShizukuManager
@@ -226,6 +228,20 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             onClick = {
                 try {
                     ctx.startActivity(Intent(ctx, AboutActivity::class.java))
+                } catch (_: Throwable) {
+                }
+            }
+        )
+
+        // 5.6.69 链接体检：CDN 短链会被清理，这里一键探一遍全部对外地址
+        MineRow(
+            icon = Icons.Filled.Done,
+            label = tr("链接体检"),
+            delayMs = 140,
+            sub = tr("检查官网 / 清单 / 下载 / 镜像地址是否还能用"),
+            onClick = {
+                try {
+                    ctx.startActivity(Intent(ctx, LinkCheckActivity::class.java))
                 } catch (_: Throwable) {
                 }
             }

@@ -22,18 +22,18 @@ public final class RvcAssets {
     private static final String TAG = "IKRvcAssets";
     public static final String DIR = "rvc";
     /** 与 5.5.53 Release 资产同名；改版本时同步改这里。 */
-    public static final String BASE_URL = "https://aka.doubaocdn.com/s/ifdHhV8gwk";
+    public static final String BASE_URL = com.roomarchive.server.Links.RVC_BASE;
+    /** 5.6.69：旧 CDN 短链已被清理，只保留 GitHub 永久地址。 */
     private static final String[] BASE_URLS = {
-            BASE_URL,
-            "https://github.com/3115703202/ik-tools/releases/download/5.5.53/rvc-base.zip"
+            BASE_URL
     };
     public static final long BASE_SIZE = 243_051_670L;
     /** Apache-2.0 的 VCTK 示例女声（p231），只含 .pth，不含索引。 */
-    public static final String SAMPLE_URL = "https://aka.doubaocdn.com/s/rsACvKqadV";
+    public static final String SAMPLE_URL = com.roomarchive.server.Links.RVC_SAMPLE;
     public static final long SAMPLE_SIZE = 55_193_241L;
+    /** 5.6.69：样例音色改 HuggingFace 永久地址，不再依赖会过期的短链。 */
     private static final String[] SAMPLE_URLS = {
-            SAMPLE_URL,
-            "https://huggingface.co/Nekochu/RVC-VCTK_Voice-sample/resolve/main/F/p231/Fp231.pth?download=true"
+            SAMPLE_URL
     };
     public static final String BASE_SHA256 =
             "2e269d91c3a4d8aa7a854e4aae94b98590485386b0b12f6c17fbd1148f12793a";

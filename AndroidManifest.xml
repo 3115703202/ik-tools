@@ -615,6 +615,7 @@
         <activity android:name=".UsageActivity" android:exported="false" />
         <activity android:name=".I18nCheckActivity" android:exported="false" />
         <activity android:name=".LicenseActivity" android:exported="false" />
+        <activity android:name=".LinkCheckActivity" android:exported="false" />
         <activity android:name=".PrivacyCheckActivity" android:exported="false" />
         <activity android:name=".BatteryHealthActivity" android:exported="false" />
         <activity android:name=".ScreenTestActivity" android:exported="false"

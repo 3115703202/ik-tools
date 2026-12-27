@@ -56,9 +56,9 @@ public class DownloadActivity extends BaseActivity {
 
     private final Plugin[] plugins = {
             new Plugin(I18n.t("IK工具箱最新版"), I18n.t("App 本体更新包 · 自动取线上最新版，覆盖安装保留数据"), I18n.t("IK工具箱-latest.apk"),
-                    "https://aka.doubaocdn.com/s/UJHdONTjaZ"),
+                    Links.APK_LATEST),
             new Plugin(I18n.t("穿透内核"), I18n.t("内网穿透必需 · cloudflared + frpc · 约 14MB"), "kernel.zip",
-                    "https://aka.doubaocdn.com/s/Oeg0Yn6mk6"),
+                    Links.TUNNEL),
     };
 
     static class AiModel {
