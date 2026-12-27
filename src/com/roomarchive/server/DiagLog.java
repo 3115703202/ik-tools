@@ -42,7 +42,7 @@ public final class DiagLog {
                 logFile = new File(dir, "session.log");
                 rotateIfNeeded();
                 initialized = true;
-                mark("系统", "诊断日志", "初始化");
+                mark("系统", I18n.t("诊断日志"), I18n.t("初始化"));
             } catch (Throwable t) {
                 Log.w(TAG, "init failed", t);
             }

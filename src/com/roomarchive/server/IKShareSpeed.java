@@ -94,6 +94,6 @@ public class IKShareSpeed extends View {
         area.close();
         cv.drawPath(area, fill);
         cv.drawPath(path, line);
-        cv.drawText(String.format(java.util.Locale.US, "峰值 %.1f MB/s", peak), dp(2), h - dp(2), text);
+        cv.drawText(String.format(java.util.Locale.US, I18n.t("峰值 %.1f MB/s"), peak), dp(2), h - dp(2), text);
     }
 }

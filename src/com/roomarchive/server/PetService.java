@@ -16,7 +16,7 @@ public class PetService extends Service {
     private WindowManager wm; private PetView view;
     @Override public void onCreate() {
         super.onCreate();
-        Fg.go(this, "overlay", "桌面宠物运行中", 32);
+        Fg.go(this, "overlay", I18n.t("桌面宠物运行中"), 32);
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         view = new PetView(this);
         int sz = getSharedPreferences("ik_pet", MODE_PRIVATE).getInt("pet_size", 120);

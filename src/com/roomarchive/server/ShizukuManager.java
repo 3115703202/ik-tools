@@ -345,7 +345,7 @@ public class ShizukuManager {
     /** 给界面看的来源名 */
     public static String sourceLabel(Context ctx) {
         String pkg = currentSourcePackage(ctx);
-        if (CORE_PACKAGE.equals(pkg)) return "内置核心";
+        if (CORE_PACKAGE.equals(pkg)) return I18n.t("内置核心");
         if (SHIZUKU_PACKAGE.equals(pkg)) return "官方 Shizuku";
         return "";
     }

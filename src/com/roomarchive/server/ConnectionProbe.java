@@ -41,32 +41,32 @@ public final class ConnectionProbe {
             try {
                 Info info = info(app, url, referer);
                 if (!info.ranges || info.total <= 0) {
-                    ui.post(() -> cb.onError("该直链不支持 Range 分片，连接数无效"));
+                    ui.post(() -> cb.onError(I18n.t("该直链不支持 Range 分片，连接数无效")));
                     return;
                 }
                 long cap = Math.min(MAX_BYTES, Math.max(8L * 1024L * 1024L, info.total / 8));
                 StringBuilder sb = new StringBuilder();
-                sb.append("文件：").append(mb(info.total)).append(" MB\n");
+                sb.append(I18n.t("文件：")).append(mb(info.total)).append(" MB\n");
                 double[] speeds = new double[TIERS.length];
                 int best = 0;
                 for (int i = 0; i < TIERS.length; i++) {
                     speeds[i] = measure(app, url, referer, info.total, TIERS[i], cap);
-                    sb.append(TIERS[i]).append(" 条：")
+                    sb.append(TIERS[i]).append(I18n.t(" 条："))
                             .append(String.format(Locale.US, "%.2f", speeds[i])).append(" MB/s\n");
                     if (speeds[i] > speeds[best]) best = i;
                     try { Thread.sleep(2000); } catch (InterruptedException ignored) {}
                 }
-                sb.append("\n建议：").append(TIERS[best]).append(" 条");
+                sb.append(I18n.t("\n建议：")).append(TIERS[best]).append(I18n.t(" 条连接"));
                 if (best == 0 && speeds[1] < speeds[0] * 1.05 && speeds[2] < speeds[0] * 1.05) {
-                    sb.append("（继续加连接不涨，服务端更像按 IP 总量限速）");
+                    sb.append(I18n.t("（继续加连接不涨，服务端更像按 IP 总量限速）"));
                 } else {
-                    sb.append("（加到 ").append(TIERS[best]).append(" 条收益最高）");
+                    sb.append(I18n.t("（加到 ")).append(TIERS[best]).append(I18n.t(" 条收益最高）"));
                 }
                 final String text = sb.toString();
                 ui.post(() -> cb.onResult(text));
             } catch (Throwable t) {
                 String m = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
-                ui.post(() -> cb.onError("测速失败：" + m));
+                ui.post(() -> cb.onError(I18n.t("测速失败：") + m));
             }
         }, "ik-conn-probe").start();
     }
@@ -94,7 +94,7 @@ public final class ConnectionProbe {
             } else {
                 throw new Exception("HTTP " + code);
             }
-            if (info.total <= 0) throw new Exception("拿不到文件大小");
+            if (info.total <= 0) throw new Exception(I18n.t("拿不到文件大小"));
             return info;
         } finally {
             try { c.disconnect(); } catch (Throwable ignored) {}

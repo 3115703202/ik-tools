@@ -45,10 +45,10 @@ public final class NativeEngineSlot {
     /** 给 UI 的一行状态：不夸大、不假装 native 已接管。 */
     public static String status(Context c) {
         if (present(c)) {
-            return "Native 槽位已发现 " + LIB_NAME + "（" + abi()
-                    + "），等待自研引擎注册；当前仍由 Java 引擎接管";
+            return I18n.t("Native 槽位已发现 " + LIB_NAME + "（" + abi()
+                    + I18n.t("），等待自研引擎注册；当前仍由 Java 引擎接管"));
         }
-        return "Native 未加载（" + abi() + "）· Java 多线程 / HLS 接管";
+        return I18n.t("Native 未加载（" + abi() + I18n.t("）· Java 多线程 / HLS 接管"));
     }
 
     /**
@@ -64,8 +64,8 @@ public final class NativeEngineSlot {
 
     public static String routeLabel(String route) {
         if ("java-hls".equals(route)) return "Java HLS";
-        if ("java-mux".equals(route)) return "Java 合轨";
-        if ("java-range".equals(route)) return "Java 分片";
-        return "Java 多线程";
+        if ("java-mux".equals(route)) return I18n.t("Java 合轨");
+        if ("java-range".equals(route)) return I18n.t("Java 分片");
+        return I18n.t("Java 多线程");
     }
 }

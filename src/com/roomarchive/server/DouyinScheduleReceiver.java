@@ -68,11 +68,11 @@ public class DouyinScheduleReceiver extends BroadcastReceiver {
     public static String describe(Context c) {
         try {
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-            if (am == null) return "系统没有闹钟服务";
+            if (am == null) return I18n.t("系统没有闹钟服务");
             PendingIntent p = pi(c);
-            return p == null ? "没有定时任务" : "已设好，到点自动开刷";
+            return p == null ? I18n.t("没有定时任务") : I18n.t("已设好，到点自动开刷");
         } catch (Throwable t) {
-            return "没有定时任务";
+            return I18n.t("没有定时任务");
         }
     }
 }

@@ -45,11 +45,11 @@ public final class Safety {
             Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + a.getPackageName()));
             a.startActivity(i);
-            DiagLog.mark("安装器", "安装权限", "打开系统授权页");
+            DiagLog.mark("安装器", I18n.t("安装权限"), I18n.t("打开系统授权页"));
         } catch (Throwable t) {
             try {
                 a.startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
-                DiagLog.mark("安装器", "安装权限", "退回安全设置");
+                DiagLog.mark("安装器", I18n.t("安装权限"), I18n.t("退回安全设置"));
             } catch (Throwable t2) {
                 DiagLog.e("Safety", "open install permission failed", t2);
             }

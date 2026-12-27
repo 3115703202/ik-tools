@@ -27,14 +27,14 @@ public final class LanzouPlatformResolver implements PlatformResolver {
         String[] err = new String[1];
         String direct = LanzouResolver.resolve(url, pwd, err);
         if (direct == null || direct.length() == 0) {
-            d.error = err[0] == null ? "蓝奏云直链解析失败" : err[0];
+            d.error = err[0] == null ? I18n.t("蓝奏云直链解析失败") : err[0];
             return d;
         }
         String name = LanzouResolver.fileName(url);
         if (name == null || name.length() == 0) name = "蓝奏云文件";
         FileNode n = new FileNode();
         n.name = name;
-        n.displayName = name + "（直链已解析）";
+        n.displayName = name + I18n.t("（直链已解析）");
         n.directUrl = direct;
         n.referer = url;
         n.cookie = NetDiskResolver.seedCookie();

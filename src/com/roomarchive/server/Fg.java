@@ -25,7 +25,7 @@ public final class Fg {
     public static void go(Service s, String channelId, String content, int id) {
         try {
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel(channelId, "IK 悬浮工具",
+                NotificationChannel ch = new NotificationChannel(channelId, I18n.t("IK 悬浮工具"),
                         NotificationManager.IMPORTANCE_LOW);
                 ch.setShowBadge(false);
                 NotificationManager nm = (NotificationManager) s.getSystemService(Context.NOTIFICATION_SERVICE);

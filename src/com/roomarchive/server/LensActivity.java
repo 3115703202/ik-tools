@@ -65,7 +65,7 @@ public class LensActivity extends BaseActivity {
             new android.app.AlertDialog.Builder(this)
                     .setTitle("自定义网页地址")
                     .setView(input)
-                    .setPositiveButton("加载", (d, w) -> {
+                    .setPositiveButton(I18n.t("加载"), (d, w) -> {
                         String u = input.getText().toString().trim();
                         if (!u.startsWith("http")) u = "https://" + u;
                         url = u;

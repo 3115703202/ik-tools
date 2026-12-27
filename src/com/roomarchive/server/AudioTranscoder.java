@@ -55,7 +55,7 @@ public class AudioTranscoder {
                     break;
                 }
             }
-            if (track < 0 || fmt == null) throw new IOException("这个文件里没有音轨");
+            if (track < 0 || fmt == null) throw new IOException(I18n.t("这个文件里没有音轨"));
             ex.selectTrack(track);
 
             String mime = fmt.getString(MediaFormat.KEY_MIME, "");
@@ -71,7 +71,7 @@ public class AudioTranscoder {
                 remux(ex, fmt, track, out);
                 r.file = out;
                 r.transcoded = false;
-                r.note = "直接重封装（无需转码）";
+                r.note = I18n.t("直接重封装（无需转码）");
                 return r;
             }
 
@@ -80,7 +80,7 @@ public class AudioTranscoder {
             r.sampleRate = DEFAULT_RATE;
             r.channels = outCh;
             r.transcoded = true;
-            r.note = "已转码为 AAC 44.1kHz " + (outCh == 1 ? "单声道" : "立体声");
+            r.note = I18n.t("已转码为 AAC 44.1kHz ") + (outCh == 1 ? I18n.t("单声道") : I18n.t("立体声"));
             return r;
         } finally {
             try {

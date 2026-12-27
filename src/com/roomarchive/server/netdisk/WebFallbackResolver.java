@@ -1,5 +1,6 @@
 package com.roomarchive.server.netdisk;
 
+import com.roomarchive.server.I18n;
 import java.util.Locale;
 
 /**
@@ -34,8 +35,8 @@ final class WebFallbackResolver implements PlatformResolver {
         d.sourceUrl = url == null ? "" : url;
         d.pwd = pwd == null ? "" : pwd;
         d.needsLogin = true;
-        d.note = name + " 暂未接入原生直链协议，已切到应用内网页。登录后点页面下载，"
-                + "或在右上角“直链”里选择抓到的地址。";
+        d.note = name + I18n.t(" 暂未接入原生直链协议，已切到应用内网页。登录后点页面下载，")
+                + I18n.t("或在右上角“直链”里选择抓到的地址。");
         return d;
     }
 }

@@ -78,7 +78,7 @@ public class DouyinTaskService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (running.get()) {
-            notify("已经在跑了", "抖音任务正在进行");
+            notify(I18n.t("已经在跑了"), I18n.t("抖音任务正在进行"));
             return START_NOT_STICKY;
         }
         SharedPreferences sp = getSharedPreferences("ik_douyin_task", MODE_PRIVATE);
@@ -86,7 +86,7 @@ public class DouyinTaskService extends Service {
         final int port = sp.getInt("port", 5555);
         final DouyinRemote.Config cfg = loadConfig(this);
 
-        startForeground(NID, buildNotification("准备连接 " + host + ":" + port, 0));
+        startForeground(NID, buildNotification(I18n.t("准备连接 ") + host + ":" + port, 0));
         running.set(true);
         stopFlag.set(false);
 
@@ -110,14 +110,14 @@ public class DouyinTaskService extends Service {
                     }
                 }
                 if (!adb.isReady()) {
-                    notify("没连上被控机", adb.lastError() == null ? "检查那台机是否还在同一 Wi-Fi" : adb.lastError());
+                    notify(I18n.t("没连上被控机"), adb.lastError() == null ? I18n.t("检查那台机是否还在同一 Wi-Fi") : adb.lastError());
                     return;
                 }
                 int[] size = sizeOf(adb);
                 final AtomicInteger idx = new AtomicInteger(0);
                 DouyinRemote.run(adb, cfg, size[0], size[1], stopFlag,
                         step -> startForeground(NID, buildNotification(step, idx.incrementAndGet())),
-                        (success, msg) -> notify(success ? "抖音任务结束" : "抖音任务失败", msg));
+                        (success, msg) -> notify(success ? I18n.t("抖音任务结束") : I18n.t("抖音任务失败"), msg));
             } finally {
                 try { adb.close(); } catch (Throwable ignored) {}
                 running.set(false);
@@ -152,7 +152,7 @@ public class DouyinTaskService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         b.setSmallIcon(R.drawable.ic_launcher)
-                .setContentTitle("抖音任务进行中")
+                .setContentTitle(I18n.t("抖音任务进行中"))
                 .setContentText(text)
                 .setOngoing(true)
                 .setContentIntent(pi);
@@ -164,7 +164,7 @@ public class DouyinTaskService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm == null) return;
         if (nm.getNotificationChannel(CHANNEL) == null) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "抖音任务", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch = new NotificationChannel(CHANNEL, I18n.t("抖音任务"), NotificationManager.IMPORTANCE_LOW);
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }

@@ -32,13 +32,13 @@ public class MediaTrimmer {
                 }
             }
             if (track < 0 || fmt == null) {
-                throw new Exception(videoTrack ? "这个文件里没有视频轨" : "这个文件里没有音频轨");
+                throw new Exception(videoTrack ? I18n.t("这个文件里没有视频轨") : I18n.t("这个文件里没有音频轨"));
             }
             long startUs = Math.max(0, startMs) * 1000L;
             long endUs = endMs * 1000L;
             long durUs = 0;
             try { durUs = fmt.getLong(MediaFormat.KEY_DURATION); } catch (Throwable ignored) {}
-            if (endUs <= startUs) throw new Exception("结束时间要大于开始时间");
+            if (endUs <= startUs) throw new Exception(I18n.t("结束时间要大于开始时间"));
             if (durUs > 0 && endUs > durUs) endUs = durUs;
 
             mux = new MediaMuxer(out.getAbsolutePath(),
@@ -78,7 +78,7 @@ public class MediaTrimmer {
                     l.onProgress(Math.max(0, p));
                 }
             }
-            if (wrote == 0) throw new Exception("这个时间段里没有可写的数据");
+            if (wrote == 0) throw new Exception(I18n.t("这个时间段里没有可写的数据"));
             mux.stop();
             if (l != null) l.onProgress(100);
         } finally {

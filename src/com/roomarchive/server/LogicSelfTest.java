@@ -37,7 +37,7 @@ public final class LogicSelfTest {
         list.add(test(I18n.t("进度文案"), () -> {
             String s = RemoteTransfer.label(1L << 20, 2L << 20);
             boolean ok = s.contains("50") || s.contains("1.0");
-            return ok ? null : ("返回 " + s);
+            return ok ? null : (I18n.t("返回 ") + s);
         }));
 
         list.add(test(I18n.t("同名文件去重"), () -> {
@@ -66,7 +66,7 @@ public final class LogicSelfTest {
         list.add(test(I18n.t("shell 引号转义"), () -> {
             String q = RemoteFiles.quote("/sdcard/My Files/a.txt");
             boolean ok = q != null && q.contains("'");
-            return ok ? null : ("返回 " + q);
+            return ok ? null : (I18n.t("返回 ") + q);
         }));
 
         list.add(test(I18n.t("去扩展名"), () -> {
@@ -119,7 +119,7 @@ public final class LogicSelfTest {
                 com.google.zxing.BinaryBitmap bb = new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(src));
                 String text = new com.google.zxing.qrcode.QRCodeReader().decode(bb).getText();
                 boolean ok = "ik://roundtrip".equals(text);
-                return ok ? null : ("解出 " + text);
+                return ok ? null : (I18n.t("解出 ") + text);
             } catch (Throwable t) {
                 return t.toString();
             }
@@ -138,7 +138,7 @@ public final class LogicSelfTest {
             d.port = 5555;
             String label = d.label();
             boolean ok = label != null && label.contains("10.0.0.9");
-            return ok ? null : ("标签 " + label);
+            return ok ? null : (I18n.t("标签 ") + label);
         }));
 
         list.add(test(I18n.t("灰度转换一致性"), () -> {

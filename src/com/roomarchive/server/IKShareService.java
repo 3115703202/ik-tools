@@ -76,7 +76,7 @@ public class IKShareService extends Service {
         super.onCreate();
         alive = true;
         ensureChannel();
-        try { startForeground(NOTI_ID, build("IK 快传运行中", -1)); } catch (Throwable ignored) {}
+        try { startForeground(NOTI_ID, build(I18n.t("IK 快传运行中"), -1)); } catch (Throwable ignored) {}
         acquire();
     }
 
@@ -88,7 +88,7 @@ public class IKShareService extends Service {
         }
         String text = intent == null ? null : intent.getStringExtra(EXTRA_TEXT);
         int p = intent == null ? -1 : intent.getIntExtra(EXTRA_PROGRESS, -1);
-        if (text == null || text.isEmpty()) text = "IK 快传运行中";
+        if (text == null || text.isEmpty()) text = I18n.t("IK 快传运行中");
         try {
             Notification n = build(text, p);
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -144,7 +144,7 @@ public class IKShareService extends Service {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm == null) return;
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "IK 快传传输中",
+            NotificationChannel ch = new NotificationChannel(CHANNEL, I18n.t("IK 快传传输中"),
                     NotificationManager.IMPORTANCE_LOW);
             ch.setShowBadge(false);
             ch.setSound(null, null);

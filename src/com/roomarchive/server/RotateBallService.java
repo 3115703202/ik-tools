@@ -30,7 +30,7 @@ public class RotateBallService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
-        Fg.go(this, "overlay", "旋转悬浮球运行中", 34);
+        Fg.go(this, "overlay", I18n.t("旋转悬浮球运行中"), 34);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         ball = new TextView(this);
         ball.setText("↻");

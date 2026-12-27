@@ -37,7 +37,7 @@ class LanzouResolver {
         try {
             String cookie = cookie();
             Page page = get(shareUrl, shareUrl, cookie);
-            if (page == null) return fail(err, "分享页打不开");
+            if (page == null) return fail(err, I18n.t("分享页打不开"));
             if (page.direct.length() > 0) return page.direct;
 
             // 需要密码：提交一次
@@ -46,7 +46,7 @@ class LanzouResolver {
                 page = post(shareUrl, shareUrl, body, cookie);
                 if (page != null && page.direct.length() > 0) return page.direct;
             }
-            if (page == null) return fail(err, "密码提交失败");
+            if (page == null) return fail(err, I18n.t("密码提交失败"));
 
             // iframe 页面（/fn?xxxx）
             String iframe = match(page.html, "src=\"(//[^\"]+/fn\\?[^\"]+)\"");
@@ -58,7 +58,7 @@ class LanzouResolver {
                 if (u.startsWith("//")) u = "https:" + u;
                 else if (u.startsWith("/")) u = origin(shareUrl) + u;
                 iframePage = get(u, shareUrl, cookie);
-                if (iframePage == null) return fail(err, "下载页打不开");
+                if (iframePage == null) return fail(err, I18n.t("下载页打不开"));
                 if (iframePage.direct.length() > 0) return iframePage.direct;
             }
 
@@ -69,21 +69,21 @@ class LanzouResolver {
             String sign = match(html, "'sign'\\s*:\\s*'([^']+)'");
             if (sign == null) sign = match(html, "sign\\s*:\\s*'([^']+)'");
             if (sign == null) sign = match(html, "name=\"sign\"\\s+value=\"([^\"]+)\"");
-            if (ajax == null || sign == null) return fail(err, "页面结构已变化，未找到下载参数");
+            if (ajax == null || sign == null) return fail(err, I18n.t("页面结构已变化，未找到下载参数"));
 
             String base = origin(shareUrl);
             String ajaxUrl = ajax.startsWith("http") ? ajax : (ajax.startsWith("//") ? "https:" + ajax : base + ajax);
             String body = "action=downprocess&sign=" + URLEncoder.encode(sign, "UTF-8")
                     + "&websign=&websignkey=&ves=1&kd=1";
             Page ajaxPage = post(ajaxUrl, shareUrl, body, cookie);
-            if (ajaxPage == null) return fail(err, "下载接口无响应");
+            if (ajaxPage == null) return fail(err, I18n.t("下载接口无响应"));
             String json = ajaxPage.html;
 
             String dom = match(json, "\"dom\"\\s*:\\s*\"([^\"]+)\"");
             String path = match(json, "\"url\"\\s*:\\s*\"([^\"]+)\"");
             if (dom == null || path == null) {
                 String msg = match(json, "\"inf\"\\s*:\\s*\"([^\"]+)\"");
-                return fail(err, msg != null ? msg : "未返回下载地址（可能需要密码或已被删除）");
+                return fail(err, msg != null ? msg : I18n.t("未返回下载地址（可能需要密码或已被删除）"));
             }
             if (dom.startsWith("//")) dom = "https:" + dom;
             String finalUrl = dom + path;
@@ -102,7 +102,7 @@ class LanzouResolver {
             if (p == null) return "";
             if (p.fileName.length() > 0) return p.fileName;
             String t = match(p.html, "<title>([^<]+)</title>");
-            if (t != null) return t.replace("- 蓝奏云", "").replace("蓝奏云", "").trim();
+            if (t != null) return t.replace(I18n.t("- 蓝奏云"), "").replace("蓝奏云", "").trim();
         } catch (Throwable ignored) {}
         return "";
     }

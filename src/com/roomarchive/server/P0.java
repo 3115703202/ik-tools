@@ -343,7 +343,7 @@ public final class P0 {
     }
 
     public static String errorText(Throwable t) {
-        if (t == null) return "未知错误";
+        if (t == null) return I18n.t("未知错误");
         String m = t.getMessage();
         return m == null || m.trim().isEmpty() ? t.getClass().getSimpleName() : m;
     }

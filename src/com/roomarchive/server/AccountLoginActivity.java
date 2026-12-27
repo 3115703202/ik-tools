@@ -237,7 +237,7 @@ public class AccountLoginActivity extends BaseActivity {
             return;
         }
         if ("baidu".equals(platform) && !cookie.contains("BDUSS=")) {
-            fail("没有读到百度 BDUSS，请确认页面显示已登录");
+            fail(I18n.t("没有读到百度 BDUSS，请确认页面显示已登录"));
             return;
         }
         if ("pan115".equals(platform) && cookie.length() < 10) {

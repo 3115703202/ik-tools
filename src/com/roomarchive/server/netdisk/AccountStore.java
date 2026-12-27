@@ -1,5 +1,6 @@
 package com.roomarchive.server.netdisk;
 
+import com.roomarchive.server.I18n;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
@@ -150,7 +151,7 @@ public final class AccountStore extends SQLiteOpenHelper {
         ContentValues v = new ContentValues();
         v.put("id", id);
         v.put("platform", platform);
-        v.put("display_name", nickname == null || nickname.length() == 0 ? platform + " 账号" : nickname);
+        v.put("display_name", nickname == null || nickname.length() == 0 ? platform + I18n.t(" 账号") : nickname);
         v.put("nickname", nickname == null ? "" : nickname);
         v.put("remark", "");
         v.put("primary_account", makePrimary || old == null);
@@ -233,9 +234,9 @@ public final class AccountStore extends SQLiteOpenHelper {
     }
 
     private String decrypt(String raw) throws Exception {
-        if (raw == null || !raw.startsWith(PREFIX)) throw new Exception("账号密文格式不支持");
+        if (raw == null || !raw.startsWith(PREFIX)) throw new Exception(I18n.t("账号密文格式不支持"));
         byte[] all = Base64.decode(raw.substring(PREFIX.length()), Base64.NO_WRAP);
-        if (all.length < 13) throw new Exception("账号密文长度异常");
+        if (all.length < 13) throw new Exception(I18n.t("账号密文长度异常"));
         byte[] iv = new byte[12];
         byte[] ct = new byte[all.length - 12];
         System.arraycopy(all, 0, iv, 0, 12);

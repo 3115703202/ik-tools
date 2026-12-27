@@ -173,7 +173,7 @@ public final class DownloadTuning {
     }
 
     public static String label(int connections) {
-        return connections + " 条";
+        return connections + I18n.t(" 条连接");
     }
 
     private static int clamp(int v, int lo, int hi) {

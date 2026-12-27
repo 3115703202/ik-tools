@@ -64,7 +64,7 @@ public class UpdateChecker {
     public static final String FALLBACK_VERSION = "v5.5.83";
     public static final int FALLBACK_CODE = 424;
     public static final String FALLBACK_URL = "https://aka.doubaocdn.com/s/fgvd9NBWUi";
-    public static final String FALLBACK_NOTE = "网络受限，已切换到内置镜像；装好后可再检查更新";
+    public static final String FALLBACK_NOTE = I18n.t("网络受限，已切换到内置镜像；装好后可再检查更新");
 
     /** 判断是否为官网地址（递给自定义地址的失败仍如实报错） */
     private static boolean isOfficial(String url) {
@@ -292,7 +292,7 @@ public class UpdateChecker {
             // 主下载地址失败（短链到期 403 / 签名超时）→ 先试清单里的 GitHub Release 备用源
             String mirror = mirrorFor(ctx);
             if (mirror != null && mirror.length() > 0 && !mirror.equals(apkUrl)) {
-                DiagLog.mark("更新", "主源失败换备用源", mirror);
+                DiagLog.mark("更新", I18n.t("主源失败换备用源"), mirror);
                 f = doDownload(ctx, mirror, myVersion, progress);
             }
         }

@@ -15,7 +15,7 @@ public class InstallResultReceiver extends BroadcastReceiver {
         String msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
         String text;
         if (status == PackageInstaller.STATUS_SUCCESS) {
-            text = "恢复安装成功";
+            text = I18n.t("恢复安装成功");
         } else if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             // 系统安装器需要用户确认时，把它转成 Activity 打开
             Intent confirm = (Intent) intent.getParcelableExtra(Intent.EXTRA_INTENT);
@@ -25,7 +25,7 @@ public class InstallResultReceiver extends BroadcastReceiver {
             }
             return;
         } else {
-            text = "恢复失败：" + (msg == null ? "系统拒绝安装" : msg);
+            text = "恢复失败：" + (msg == null ? I18n.t("系统拒绝安装") : msg);
         }
         Toast.makeText(context, text, Toast.LENGTH_LONG).show();
     }

@@ -396,7 +396,7 @@ public class IconHideActivity extends BaseActivity {
                     .append(it.ok ? "" : "  FAIL").append("\n");
         }
         new AlertDialog.Builder(this)
-                .setTitle(I18n.t("全部记录 · ") + items.size() + " 条")
+                .setTitle(I18n.t("全部记录 · ") + items.size() + I18n.t(" 条"))
                 .setView(sv)
                 .setNegativeButton(I18n.t("关闭"), null)
                 .setNeutralButton(I18n.t("复制全部"), (d, w) -> {

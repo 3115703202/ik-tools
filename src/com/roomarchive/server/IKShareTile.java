@@ -43,7 +43,7 @@ public class IKShareTile extends TileService {
             boolean on = e.isRunning() && e.allowReceive;
             t.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
             t.setLabel("IK 快传");
-            try { t.setSubtitle(on ? "接收已开" : "点开接收"); } catch (Throwable ignored) {}
+            try { t.setSubtitle(on ? I18n.t("接收已开") : I18n.t("点开接收")); } catch (Throwable ignored) {}
             t.updateTile();
         } catch (Throwable ignored) {}
     }

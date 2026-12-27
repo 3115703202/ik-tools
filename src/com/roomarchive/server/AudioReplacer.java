@@ -72,7 +72,7 @@ public class AudioReplacer {
             }
         } catch (Throwable t) {
             out.delete();
-            throw new IOException(t.getMessage() == null ? "转码失败" : t.getMessage());
+            throw new IOException(t.getMessage() == null ? I18n.t("转码失败") : t.getMessage());
         } finally {
             src.delete();
         }
@@ -94,7 +94,7 @@ public class AudioReplacer {
             }
         } catch (Throwable t) {
             out.delete();
-            throw new IOException(t.getMessage() == null ? "转码失败" : t.getMessage());
+            throw new IOException(t.getMessage() == null ? I18n.t("转码失败") : t.getMessage());
         } finally {
             src.delete();
         }
@@ -109,7 +109,7 @@ public class AudioReplacer {
         } catch (Throwable t) {
             src.delete();
             out.delete();
-            throw new IOException("这段音频无法封装为 M4A（需要 AAC 音轨），请先转成 M4A 再选");
+            throw new IOException(I18n.t("这段音频无法封装为 M4A（需要 AAC 音轨），请先转成 M4A 再选"));
         } finally {
             src.delete();
         }
@@ -153,7 +153,7 @@ public class AudioReplacer {
                     break;
                 }
             }
-            if (track < 0 || fmt == null) throw new IOException("没有音轨");
+            if (track < 0 || fmt == null) throw new IOException(I18n.t("没有音轨"));
             ex.selectTrack(track);
             mux = new MediaMuxer(out.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
             int outTrack = mux.addTrack(fmt);
@@ -181,7 +181,7 @@ public class AudioReplacer {
         FileOutputStream out = null;
         try {
             in = c.getContentResolver().openInputStream(uri);
-            if (in == null) throw new IOException("读不到音频");
+            if (in == null) throw new IOException(I18n.t("读不到音频"));
             out = new FileOutputStream(dst);
             byte[] b = new byte[8192];
             int n;

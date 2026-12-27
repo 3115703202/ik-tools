@@ -16,7 +16,7 @@ public class IconRecoverActivity extends Activity {
         super.onCreate(savedInstanceState);
         boolean restored = IconHideActivity.restoreSelf(this);
         Toast.makeText(this,
-                restored ? "IK 桌面图标已恢复" : "恢复失败，请到应用设置里检查",
+                restored ? I18n.t("IK 桌面图标已恢复") : I18n.t("恢复失败，请到应用设置里检查"),
                 Toast.LENGTH_LONG).show();
         Intent open = new Intent(this, SplashActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);

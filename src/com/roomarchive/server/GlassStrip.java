@@ -243,10 +243,10 @@ public final class GlassStrip {
     private static String fallbackText(Context c) {
         try {
             org.json.JSONObject o = new org.json.JSONObject(GlassStats.json(c));
-            return "沙箱 " + o.optString("apps", "0") + " 个 · 占用 " + o.optString("mb", "0")
-                    + " MB · 插件 " + o.optString("plugins", "0") + " 个 · v" + o.optString("ver", "?");
+            return I18n.t("沙箱 ") + o.optString("apps", "0") + I18n.t(" 个 · 占用 ") + o.optString("mb", "0")
+                    + I18n.t(" MB · 插件 ") + o.optString("plugins", "0") + I18n.t(" 个 · v") + o.optString("ver", "?");
         } catch (Throwable t) {
-            return "沙箱与插件统计暂不可用";
+            return I18n.t("沙箱与插件统计暂不可用");
         }
     }
 

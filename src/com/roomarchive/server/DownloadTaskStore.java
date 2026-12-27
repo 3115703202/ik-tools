@@ -254,7 +254,7 @@ public final class DownloadTaskStore extends SQLiteOpenHelper {
     public synchronized void markInterrupted(long id) {
         ContentValues v = new ContentValues();
         v.put("status", STATUS_PAUSED);
-        v.put("error", "上次下载被系统中断，点继续可续传");
+        v.put("error", I18n.t("上次下载被系统中断，点继续可续传"));
         v.put("updated_at", System.currentTimeMillis());
         getWritableDatabase().update("download_task", v, "id=?", new String[]{String.valueOf(id)});
     }
@@ -287,7 +287,7 @@ public final class DownloadTaskStore extends SQLiteOpenHelper {
     public synchronized void fail(long id, int gen, String error) {
         ContentValues v = new ContentValues();
         v.put("status", STATUS_FAILED);
-        v.put("error", error == null ? "未知错误" : error);
+        v.put("error", error == null ? I18n.t("未知错误") : error);
         v.put("updated_at", System.currentTimeMillis());
         getWritableDatabase().update("download_task", v,
                 "id=? AND attempt_generation=?", new String[]{String.valueOf(id), String.valueOf(gen)});

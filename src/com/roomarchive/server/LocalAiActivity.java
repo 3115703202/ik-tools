@@ -443,7 +443,7 @@ public class LocalAiActivity extends BaseActivity {
                     toast(I18n.t(getApplicationContext(), "模型下载完成"));
                     logText.setText(I18n.t(getApplicationContext(), "模型已就绪，可以离线对话了"));
                 } else {
-                    P0.action(I18n.t(getApplicationContext(), "本地 AI"), I18n.t(getApplicationContext(), "模型下载"), "失败，保留断点 " + selectedModel());
+                    P0.action(I18n.t(getApplicationContext(), "本地 AI"), I18n.t(getApplicationContext(), "模型下载"), I18n.t("失败，保留断点 ") + selectedModel());
                     logText.setText(I18n.t(getApplicationContext(), "下载失败：网络或镜像不可用，可稍后重试（支持断点续传）"));
                 }
                 refreshState();

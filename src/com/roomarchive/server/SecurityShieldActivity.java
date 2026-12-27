@@ -577,7 +577,7 @@ public class SecurityShieldActivity extends BaseActivity {
             hrow.setGravity(Gravity.CENTER_VERTICAL);
             hrow.setPadding(0, dp(10), 0, dp(4));
             TextView head = new TextView(this);
-            head.setText(I18n.t("显示 ") + log.size() + I18n.t(" / 共 ") + hitTotal + " 条"
+            head.setText(I18n.t("显示 ") + log.size() + I18n.t(" / 共 ") + hitTotal + I18n.t(" 条")
                     + (logFilter.isEmpty() ? "" : " · " + logFilter)
                     + (logQuery.isEmpty() ? "" : I18n.t(" · 搜「") + logQuery + "」")
                     + I18n.t("　保留 ") + CommandGate.KEEP_DAYS + I18n.t(" 天"));
@@ -616,7 +616,7 @@ public class SecurityShieldActivity extends BaseActivity {
         List<String[]> blocked = CommandGate.blocked(this);
         if (!blocked.isEmpty()) {
             TextView bh = new TextView(this);
-            bh.setText(I18n.t("等你决定的拦截 · ") + blocked.size() + " 条");
+            bh.setText(I18n.t("等你决定的拦截 · ") + blocked.size() + I18n.t(" 条"));
             bh.setTextSize(11);
             bh.setTextColor(0xFFF59E0B);
             bh.setPadding(0, dp(14), 0, dp(4));
@@ -656,8 +656,8 @@ public class SecurityShieldActivity extends BaseActivity {
                 } else {
                     TextView once = UiKit.button(this, I18n.t("这一类操作放行一次"), false, () -> UiKit.sheet(this,
                             I18n.t(this, "放行一次？"),
-                            I18n.t(this, I18n.t("这一类操作只放行一次，15 分钟内重做那个功能才有效，执行完自动失效，照样写审计。")
-                                    + I18n.t("具体这条命令不会自动重跑，你需要回去自己再点一次。")),
+                            I18n.t(this, "这一类操作只放行一次，15 分钟内重做那个功能才有效，执行完自动失效，照样写审计。")
+                                    + I18n.t("具体这条命令不会自动重跑，你需要回去自己再点一次。"),
                             I18n.t(this, "放行一次"), () -> {
                                 CommandGate.grantOnce(kind);
                                 CommandGate.dropBlocked(this, kind, cmd);

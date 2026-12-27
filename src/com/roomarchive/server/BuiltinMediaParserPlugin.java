@@ -4,7 +4,7 @@ package com.roomarchive.server;
 public final class BuiltinMediaParserPlugin implements ParserPlugin {
 
     @Override public String id() { return "builtin.media"; }
-    @Override public String name() { return "内置媒体解析"; }
+    @Override public String name() { return I18n.t("内置媒体解析"); }
     @Override public String version() { return "5.5"; }
     @Override public int priority() { return 0; }
 

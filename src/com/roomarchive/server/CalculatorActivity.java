@@ -34,7 +34,7 @@ public class CalculatorActivity extends BaseActivity {
         history.setPadding(0, dp(6), 0, 0);
         history.setText(String.join("\n", hist));
         history.setOnLongClickListener(v -> {
-            P2.copy(this, "计算器历史", history.getText().toString());
+            P2.copy(this, I18n.t("计算器历史"), history.getText().toString());
             return true;
         });
         root.addView(history);
@@ -83,7 +83,7 @@ public class CalculatorActivity extends BaseActivity {
         root.addView(share, shp);
         share.setOnClickListener(v -> {
             String text = display.getText().toString();
-            if (!hist.isEmpty()) text = hist.get(0) + "\n\n当前：" + text;
+            if (!hist.isEmpty()) text = hist.get(0) + I18n.t("\n\n当前：") + text;
             P2.shareText(this, "计算器", text);
         });
         setContentView(root);
@@ -117,7 +117,7 @@ public class CalculatorActivity extends BaseActivity {
             } catch (Exception e) {
                 display.setText("错误");
                 justEvaluated = false;
-                P2.toast(this, "算式不完整或除零，检查括号和运算符");
+                P2.toast(this, I18n.t("算式不完整或除零，检查括号和运算符"));
             }
             return;
         }

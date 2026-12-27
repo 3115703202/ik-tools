@@ -172,7 +172,7 @@ public class AudioEngine {
     public static boolean play(Context c, Uri uri, String name) {
         stop();
         if (uri == null) {
-            notifyState(false, "没有可播放的音频");
+            notifyState(false, I18n.t("没有可播放的音频"));
             return false;
         }
         try {
@@ -184,7 +184,7 @@ public class AudioEngine {
             p.setDataSource(c, uri);
             p.setLooping(looping);
             p.setOnCompletionListener(mp -> {
-                if (!looping) notifyState(false, "播放结束");
+                if (!looping) notifyState(false, I18n.t("播放结束"));
             });
             p.setOnErrorListener((mp, what, extra) -> {
                 notifyState(false, "播放失败：" + what + "/" + extra);
@@ -202,7 +202,7 @@ public class AudioEngine {
             p.start();
             player = p;
             applyParams();
-            notifyState(true, looping ? "循环内放中…" : "内放中…");
+            notifyState(true, looping ? I18n.t("循环内放中…") : I18n.t("内放中…"));
             return true;
         } catch (Throwable t) {
             stop();

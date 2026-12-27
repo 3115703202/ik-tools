@@ -50,7 +50,7 @@ public final class SecuritySweep {
         long days = (System.currentTimeMillis() - at) / 86400000L;
         String when = new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA)
                 .format(new java.util.Date(at));
-        return when + (days <= 0 ? "（今天）" : "（" + days + " 天前）");
+        return when + (days <= 0 ? "（今天）" : "（" + days + I18n.t(" 天前）"));
     }
 
     /** App 启动时调：距上次超过 7 天才跑，跑在后台线程。 */
@@ -104,7 +104,7 @@ public final class SecuritySweep {
                     .setContentTitle(I18n.t(c, "有 " + count + " 个高风险应用"))
                     .setContentText(I18n.isEn(c)
                             ? "e.g. " + sample + "　tap for reasons; nothing is uninstalled"
-                            : "例如：" + sample + "　点开看评分理由，不会自动卸载")
+                            : I18n.t("例如：") + sample + I18n.t("　点开看评分理由，不会自动卸载"))
                     .setAutoCancel(true)
                     .setContentIntent(pi);
             nm.notify(NOTIFY_ID, b.build());

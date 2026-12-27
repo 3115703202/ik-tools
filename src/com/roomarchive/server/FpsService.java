@@ -27,7 +27,7 @@ public class FpsService extends Service implements Choreographer.FrameCallback {
 
     @Override public void onCreate() {
         super.onCreate();
-        Fg.go(this, "overlay", "FPS 悬浮窗运行中", 31);
+        Fg.go(this, "overlay", I18n.t("FPS 悬浮窗运行中"), 31);
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         view = new TextView(this);
         view.setText("FPS  --");

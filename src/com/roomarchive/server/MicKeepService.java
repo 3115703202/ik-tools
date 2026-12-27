@@ -131,7 +131,7 @@ public class MicKeepService extends Service {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "虚拟麦克风保流", NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel ch = new NotificationChannel(CHANNEL, I18n.t("虚拟麦克风保流"), NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
         nm.createNotificationChannel(ch);
     }
@@ -155,13 +155,13 @@ public class MicKeepService extends Service {
 
         String name = AudioEngine.lastName();
         b.setSmallIcon(R.drawable.ic_launcher)
-                .setContentTitle("虚拟麦克风保流中")
-                .setContentText(AudioEngine.isPlaying() ? ("正在内放：" + (name.isEmpty() ? "音频" : name)) : "已就绪，等待内放")
+                .setContentTitle(I18n.t("虚拟麦克风保流中"))
+                .setContentText(AudioEngine.isPlaying() ? (I18n.t("正在内放：") + (name.isEmpty() ? I18n.t("音频") : name)) : I18n.t("已就绪，等待内放"))
                 .setOngoing(true)
                 .setShowWhen(false)
                 .setContentIntent(pi)
-                .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_play, AudioEngine.isPlaying() ? "停止" : "播放", pt).build())
-                .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "关闭保流", ps).build());
+                .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_play, AudioEngine.isPlaying() ? I18n.t("停止") : I18n.t("播放"), pt).build())
+                .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, I18n.t("关闭保流"), ps).build());
         if (Build.VERSION.SDK_INT >= 21) b.setVisibility(Notification.VISIBILITY_PUBLIC);
         return b.build();
     }

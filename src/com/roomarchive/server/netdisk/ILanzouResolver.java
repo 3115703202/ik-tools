@@ -1,5 +1,6 @@
 package com.roomarchive.server.netdisk;
 
+import com.roomarchive.server.I18n;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -51,12 +52,12 @@ public final class ILanzouResolver {
         d.pwd = pwd == null ? "" : pwd;
         try {
             String shareId = shareId(shareUrl);
-            if (shareId.length() == 0) throw new Exception("没识别到蓝奏优享分享 ID");
+            if (shareId.length() == 0) throw new Exception(I18n.t("没识别到蓝奏优享分享 ID"));
             d.shareId = shareId;
             String uuid = uuid(cookie);
             String userId = userId(cookie);
             collect(d, shareId, uuid, userId, "0", "", cookie, 0);
-            if (d.items.isEmpty()) d.note = "蓝奏优享分享是空的，或链接已失效";
+            if (d.items.isEmpty()) d.note = I18n.t("蓝奏优享分享是空的，或链接已失效");
         } catch (Throwable t) {
             d.error = clean(t.getMessage());
         }
@@ -79,7 +80,7 @@ public final class ILanzouResolver {
             JSONObject root = getJson(url, cookie);
             int code = root.optInt("code", -1);
             if (code != 200) {
-                throw new Exception(firstText(root.optString("message"), "蓝奏优享列表读取失败（" + code + "）"));
+                throw new Exception(firstText(root.optString("message"), I18n.t("蓝奏优享列表读取失败（") + code + "）"));
             }
             JSONArray list = root.optJSONArray("list");
             if (list == null || list.length() == 0) break;
@@ -146,9 +147,9 @@ public final class ILanzouResolver {
             JSONObject data = root.optJSONObject("data");
             if (data != null) direct = data.optString("url");
         }
-        if (direct.length() == 0) throw new Exception(firstText(root.optString("message"), "蓝奏优享没有返回下载地址"));
+        if (direct.length() == 0) throw new Exception(firstText(root.optString("message"), I18n.t("蓝奏优享没有返回下载地址")));
         if (!direct.startsWith("http")) direct = maybeDecrypt(direct);
-        if (!direct.startsWith("http")) throw new Exception("蓝奏优享下载地址无效");
+        if (!direct.startsWith("http")) throw new Exception(I18n.t("蓝奏优享下载地址无效"));
         return direct;
     }
 
@@ -217,7 +218,7 @@ public final class ILanzouResolver {
         String body = read(code >= 400 ? c.getErrorStream() : c.getInputStream());
         c.disconnect();
         JSONObject root = json(body);
-        if (root.length() == 0) throw new Exception("蓝奏优享返回空响应（HTTP " + code + "）");
+        if (root.length() == 0) throw new Exception(I18n.t("蓝奏优享返回空响应（HTTP ") + code + "）");
         return root;
     }
 
@@ -305,7 +306,7 @@ public final class ILanzouResolver {
     }
 
     private static String clean(String s) {
-        if (s == null || s.length() == 0) return "蓝奏优享解析失败";
+        if (s == null || s.length() == 0) return I18n.t("蓝奏优享解析失败");
         return s.replace("\n", " ").trim();
     }
 }

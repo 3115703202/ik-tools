@@ -162,8 +162,8 @@ public class HttpProxy {
             }
         }
         StringBuilder sb = new StringBuilder();
-        sb.append("解析=[").append(parsed.isEmpty() ? "全部失败" : parsed.toString()).append("]");
-        sb.append(" 备用IP=[").append(CLOUDFLARE_FALLBACK_IPS.length).append("个]");
+        sb.append(I18n.t("解析=[")).append(parsed.isEmpty() ? I18n.t("全部失败") : parsed.toString()).append("]");
+        sb.append(I18n.t(" 备用IP=[")).append(CLOUDFLARE_FALLBACK_IPS.length).append(I18n.t("个]"));
         return sb.toString();
     }
 

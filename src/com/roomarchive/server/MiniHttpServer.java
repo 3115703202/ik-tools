@@ -206,9 +206,9 @@ public class MiniHttpServer {
                 if (semi >= 0) given = given.substring(0, semi);
             }
             if (!pw.equals(given)) {
-                String html = "<!doctype html><meta charset=utf-8><title>需要访问密码</title>"
+                String html = I18n.t("<!doctype html><meta charset=utf-8><title>需要访问密码</title>")
                         + "<div style='font:16px system-ui;max-width:360px;margin:20vh auto;text-align:center'>"
-                        + "<h3>IK 文件服务器</h3><p>请输入访问密码</p>"
+                        + I18n.t("<h3>IK 文件服务器</h3><p>请输入访问密码</p>")
                         + "<form method=get><input name=p type=password autofocus style='padding:10px;width:70%'>"
                         + "<button style='padding:10px'>进入</button></form></div>";
                 writeResponse(out, 401, "text/html; charset=utf-8", html.getBytes("UTF-8"), false);
@@ -321,7 +321,7 @@ public class MiniHttpServer {
         while ((n = is.read(buf)) > 0) {
             bos.write(buf, 0, n);
             if (bos.size() > 64 * 1024 * 1024) {
-                throw new IOException("文件过大");
+                throw new IOException(I18n.t("文件过大"));
             }
         }
         return bos.toByteArray();

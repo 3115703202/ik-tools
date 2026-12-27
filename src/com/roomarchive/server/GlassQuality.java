@@ -53,14 +53,14 @@ public final class GlassQuality {
     public static String describe(Context c) {
         String q = decide(c);
         StringBuilder sb = new StringBuilder(q);
-        sb.append(reduced(c) ? " · 减动效" : "");
+        sb.append(reduced(c) ? I18n.t(" · 减动效") : "");
         try {
             PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
-            if (pm != null && pm.isPowerSaveMode()) sb.append(" · 省电模式");
+            if (pm != null && pm.isPowerSaveMode()) sb.append(I18n.t(" · 省电模式"));
         } catch (Throwable ignored) {}
         try {
             ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
-            if (am != null && am.isLowRamDevice()) sb.append(" · 低内存机");
+            if (am != null && am.isLowRamDevice()) sb.append(I18n.t(" · 低内存机"));
         } catch (Throwable ignored) {}
         if (Build.VERSION.SDK_INT >= 31) sb.append(" · API").append(Build.VERSION.SDK_INT);
         return sb.toString();

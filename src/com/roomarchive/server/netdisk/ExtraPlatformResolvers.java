@@ -79,7 +79,7 @@ public final class ExtraPlatformResolvers {
             if (html.contains("请输入提取码") || html.contains("提取码")) {
                 throw new Exception(I18n.t("百度分享需要提取码，或提取码不正确"));
             }
-            if (html.contains("验证") || html.contains("安全验证")) throw new Exception("百度触发安全验证，请先登录账号");
+            if (html.contains("验证") || html.contains("安全验证")) throw new Exception(I18n.t("百度触发安全验证，请先登录账号"));
             throw new Exception(I18n.t("百度页面没有返回分享数据，可能需要登录或链接已失效"));
         }
         r.shareId = sid;

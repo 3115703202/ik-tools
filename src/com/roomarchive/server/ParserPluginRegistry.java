@@ -90,7 +90,7 @@ public final class ParserPluginRegistry {
         if (initialized) return;
         Entry builtin = new Entry();
         builtin.id = "builtin.media";
-        builtin.name = "内置媒体解析";
+        builtin.name = I18n.t("内置媒体解析");
         builtin.version = "5.5";
         builtin.builtin = true;
         builtin.enabled = true;
@@ -124,7 +124,7 @@ public final class ParserPluginRegistry {
             if (e.fileName.length() == 0) continue;
             File f = new File(dir, e.fileName);
             if (!f.isFile()) {
-                e.error = "插件文件已丢失";
+                e.error = I18n.t("插件文件已丢失");
                 entries.add(e);
                 continue;
             }
@@ -227,13 +227,13 @@ public final class ParserPluginRegistry {
 
     /** 导入本地插件文件。调用方负责把 SAF Uri 复制成临时文件。 */
     public Entry importFile(File src, String displayName) throws Exception {
-        if (src == null || !src.isFile()) throw new Exception("插件文件不存在");
+        if (src == null || !src.isFile()) throw new Exception(I18n.t("插件文件不存在"));
         String lower = src.getName().toLowerCase(Locale.US);
         if (!lower.endsWith(".apk") && !lower.endsWith(".jar")) {
-            throw new Exception("只支持 .apk 或 .jar 插件");
+            throw new Exception(I18n.t("只支持 .apk 或 .jar 插件"));
         }
         if (src.length() <= 0 || src.length() > MAX_PLUGIN_BYTES) {
-            throw new Exception("插件文件需在 12MB 以内");
+            throw new Exception(I18n.t("插件文件需在 12MB 以内"));
         }
         String safe = displayName == null ? src.getName() : displayName;
         safe = safe.replaceAll("[^A-Za-z0-9._-]", "_");
@@ -258,10 +258,10 @@ public final class ParserPluginRegistry {
 
     private Entry install(File f) throws Exception {
         ParserPlugin p = loadFirst(f);
-        if (p == null) throw new Exception("没有找到实现 ParserPlugin 的类");
+        if (p == null) throw new Exception(I18n.t("没有找到实现 ParserPlugin 的类"));
         String id = p.id();
         if (id == null || !id.matches("[A-Za-z0-9._-]{3,80}")) {
-            throw new Exception("插件 id 不合法：" + id);
+            throw new Exception(I18n.t("插件 id 不合法：") + id);
         }
         for (Entry old : new ArrayList<>(entries)) {
             if (!old.builtin && id.equals(old.id)) {
@@ -319,7 +319,7 @@ public final class ParserPluginRegistry {
             }
         }
         ParserPlugin p = loadFirst(f);
-        if (p == null) throw new Exception("插件类加载失败");
+        if (p == null) throw new Exception(I18n.t("插件类加载失败"));
         return p;
     }
 
@@ -451,7 +451,7 @@ public final class ParserPluginRegistry {
     }
 
     private static String msg(Throwable t) {
-        if (t == null) return "未知错误";
+        if (t == null) return I18n.t("未知错误");
         String s = t.getMessage();
         return s == null || s.length() == 0 ? t.getClass().getSimpleName() : s;
     }

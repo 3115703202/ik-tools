@@ -44,11 +44,11 @@ public class AiAgentService extends AccessibilityService {
     /** 把当前屏幕读成给模型看的文字清单 */
     public String screenText() {
         AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null) return "读不到屏幕内容（当前页面可能禁止读取）";
+        if (root == null) return I18n.t("读不到屏幕内容（当前页面可能禁止读取）");
         List<String> out = new ArrayList<>();
         walk(root, out, 0);
-        if (out.isEmpty()) return "当前屏幕没有可读文字";
-        StringBuilder sb = new StringBuilder("当前屏幕（包名 " + root.getPackageName() + "）：\n");
+        if (out.isEmpty()) return I18n.t("当前屏幕没有可读文字");
+        StringBuilder sb = new StringBuilder(I18n.t("当前屏幕（包名 ") + root.getPackageName() + "）：\n");
         for (String s : out) sb.append(s).append('\n');
         return sb.toString();
     }
@@ -62,7 +62,7 @@ public class AiAgentService extends AccessibilityService {
         if (!t.isEmpty() && t.length() < 60) {
             Rect r = new Rect();
             n.getBoundsInScreen(r);
-            String tag = n.isClickable() ? "可点" : "";
+            String tag = n.isClickable() ? I18n.t("可点") : "";
             out.add("· " + t + "  (" + r.centerX() + "," + r.centerY() + ")" + tag);
         }
         for (int i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), out, depth + 1);

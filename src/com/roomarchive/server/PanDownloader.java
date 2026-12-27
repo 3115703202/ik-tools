@@ -1060,7 +1060,7 @@ public class PanDownloader {
     private static String brief(Throwable e) {
         String m = e.getMessage();
         if (m == null) m = e.getClass().getSimpleName();
-        if (m.contains("Unable to resolve host") || m.contains("UnknownHost")) return "无法解析下载域名";
+        if (m.contains("Unable to resolve host") || m.contains("UnknownHost")) return I18n.t("无法解析下载域名");
         if (e instanceof java.net.SocketTimeoutException) return I18n.t("网络超时");
         if (m.contains("ENOSPC") || m.contains("No space")) return "存储空间不足";
         return m.length() > 80 ? m.substring(0, 80) : m;

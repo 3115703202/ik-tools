@@ -17,19 +17,19 @@ public final class PluginGate {
             return true;
         }
         final PluginManager.Plugin p = PluginManager.find(id);
-        String name = p == null ? "扩展包" : p.name;
-        String size = p == null ? "" : "（约 " + PluginManager.formatSize(p.bytes) + "）";
+        String name = p == null ? I18n.t("扩展包") : p.name;
+        String size = p == null ? "" : I18n.t("（约 ") + PluginManager.formatSize(p.bytes) + "）";
         new AlertDialog.Builder(a)
                 .setTitle("需要下载" + name)
-                .setMessage("为了把安装包压小，这个功能改成按需扩展包" + size + "。\n\n"
-                        + "下载后直接解压到 IK 私有目录，不会额外安装 APK，也不会在桌面多图标。")
+                .setMessage(I18n.t("为了把安装包压小，这个功能改成按需扩展包") + size + "。\n\n"
+                        + I18n.t("下载后直接解压到 IK 私有目录，不会额外安装 APK，也不会在桌面多图标。"))
                 .setPositiveButton("去下载", (d, w) -> {
                     Intent it = new Intent(a, PluginCenterActivity.class);
                     if (id != null) it.putExtra(PluginManager.EXTRA_PLUGIN, id);
                     a.startActivity(it);
                     a.finish();
                 })
-                .setNegativeButton("先不装", (d, w) -> a.finish())
+                .setNegativeButton(I18n.t("先不装"), (d, w) -> a.finish())
                 .setCancelable(false)
                 .show();
         return false;

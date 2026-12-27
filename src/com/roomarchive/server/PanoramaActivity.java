@@ -815,7 +815,7 @@ public class PanoramaActivity extends BaseActivity implements SensorEventListene
                             os.flush();
                         }
                     }
-                    return "已存入相册 Pictures/IK全景";
+                    return I18n.t("已存入相册 Pictures/IK全景");
                 }
             }
             File dir = new File(FileStore.outDir(this), "全景");

@@ -68,7 +68,7 @@ public class DownloadService extends Service {
         lastSync = now;
         acquireWake(c);
         if (pct <= 0 && total > 0) pct = (int) (done * 100 / total);
-        Notification n = build(c, active == 1 && name != null ? name : ("正在下载 " + active + " 个文件"),
+        Notification n = build(c, active == 1 && name != null ? name : (I18n.t("正在下载 ") + active + " 个文件"),
                 pct, total <= 0 && panActive == 0);
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -96,7 +96,7 @@ public class DownloadService extends Service {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) {
-                NotificationChannel ch = new NotificationChannel(CH, "下载保活", NotificationManager.IMPORTANCE_LOW);
+                NotificationChannel ch = new NotificationChannel(CH, I18n.t("下载保活"), NotificationManager.IMPORTANCE_LOW);
                 ch.setShowBadge(false);
                 nm.createNotificationChannel(ch);
             }
@@ -121,7 +121,7 @@ public class DownloadService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         acquireWake(this);
-        startForeground(ID, build(this, "准备下载…", 0, true));
+        startForeground(ID, build(this, I18n.t("准备下载…"), 0, true));
         return START_STICKY;
     }
 

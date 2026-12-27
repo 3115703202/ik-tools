@@ -30,14 +30,14 @@ public class KernelInstaller {
         File zip = new File(ctx.getCacheDir(), "kernel_dl.zip");
         try {
             if (zip.exists()) zip.delete();
-            log.log("自动下载穿透内核…");
+            log.log(I18n.t("自动下载穿透内核…"));
             HttpURLConnection c = (HttpURLConnection) new URL(zipUrl).openConnection();
             c.setConnectTimeout(15000);
             c.setReadTimeout(90000);
             c.setInstanceFollowRedirects(true);
             int code = c.getResponseCode();
             if (code != 200) {
-                log.log("内核下载失败: HTTP " + code);
+                log.log(I18n.t("内核下载失败: HTTP ") + code);
                 return false;
             }
             InputStream in = c.getInputStream();
@@ -50,13 +50,13 @@ public class KernelInstaller {
             }
             out.close();
             in.close();
-            log.log("内核包下载完成: " + String.format(java.util.Locale.US, "%.1f", total / 1048576f) + "MB，正在安装…");
+            log.log(I18n.t("内核包下载完成: ") + String.format(java.util.Locale.US, "%.1f", total / 1048576f) + I18n.t("MB，正在安装…"));
 
             boolean ok = installFromZip(ctx, zip, log);
             zip.delete();
             return ok;
         } catch (Exception e) {
-            log.log("内核自动下载失败: " + e.getMessage());
+            log.log(I18n.t("内核自动下载失败: ") + e.getMessage());
             try {
                 if (zip.exists()) zip.delete();
             } catch (Exception ignore) {
@@ -90,10 +90,10 @@ public class KernelInstaller {
             }
             zf.close();
             KernelPaths.ensureBoth(ctx); // 同步外部存储副本
-            if (log != null) log.log("穿透内核已安装（" + installed + " 个组件）");
+            if (log != null) log.log(I18n.t("穿透内核已安装（") + installed + I18n.t(" 个组件）"));
             return installed > 0;
         } catch (Exception e) {
-            if (log != null) log.log("内核安装失败: " + e.getMessage());
+            if (log != null) log.log(I18n.t("内核安装失败: ") + e.getMessage());
             return false;
         }
     }
