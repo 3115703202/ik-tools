@@ -1724,6 +1724,23 @@ public class SandboxActivity extends BaseActivity {
                     if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText(t("IK 应用信息"), text));
                     Tools.snackbar(this, t("已复制"), null, null);
                 })
+                // 5.6.98：详情页只能看和复制，想把装好的包发给另一台机器还得退出去找文件
+                .setNeutralButton(t("分享 APK"), (d, w) -> {
+                    try {
+                        java.io.File f = a.apk == null ? null : new java.io.File(a.apk);
+                        if (f == null || !f.exists()) {
+                            Tools.snackbar(this, t("APK 不在了，可能被清过缓存"), null, null);
+                            return;
+                        }
+                        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                        i.setType("application/vnd.android.package-archive");
+                        i.putExtra(android.content.Intent.EXTRA_STREAM, IkFileProvider.uriFor(this, f));
+                        i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(android.content.Intent.createChooser(i, t("分享 APK")));
+                    } catch (Throwable e) {
+                        Tools.snackbar(this, t("分享失败：") + e, null, null);
+                    }
+                })
                 .setNegativeButton(t("关闭"), null)
                 .show();
     }

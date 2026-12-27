@@ -10829,5 +10829,18 @@
  "按大小（大的在前）": "By size (largest)",
  " 个 · 合计 ": " file(s) · ",
  "只看这个模块": "Only this module",
- "%s 个 · 进行中 %s · 失败 %s · 完成 %s": "%s · running %s · failed %s · done %s"
+ "%s 个 · 进行中 %s · 失败 %s · 完成 %s": "%s · running %s · failed %s · done %s",
+ "复制下载地址": "Copy download URL",
+ "复制文件名": "Copy file name",
+ "清掉这条": "Remove this",
+ "这条没有保留原始地址": "This task has no saved URL",
+ "已复制下载地址": "Download URL copied",
+ "已复制文件名": "File name copied",
+ "这条没失败，不用重试": "This task did not fail",
+ "已复制文件路径": "File path copied",
+ "重置筛选": "Reset filters",
+ "APK 不在了，可能被清过缓存": "APK is gone (cache may be cleared)",
+ "最近 %s": " · latest %s",
+ "%s 天前": "%s d ago",
+ "%s 个月前": "%s mo ago"
 }

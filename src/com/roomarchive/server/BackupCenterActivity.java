@@ -435,12 +435,19 @@ public class BackupCenterActivity extends BaseActivity {
         if (statTv != null) {
             long total = 0;
             int cnt = 0;
-            if (fs != null) for (File f : fs) { total += f.length(); cnt++; }
+            long newest = 0;
+            if (fs != null) for (File f : fs) {
+                total += f.length();
+                cnt++;
+                if (f.lastModified() > newest) newest = f.lastModified();
+            }
             if (cnt == 0) {
                 statTv.setText(t("还没有备份，占 0 B"));
                 statTv.setTextColor(0xFF6B7688);
             } else {
                 String line = tf(I18n.t("共 %s 个备份 · 合计 %s"), String.valueOf(cnt), sizeText(total));
+                // 5.6.98：光有总数看不出「上一次备份是多久前」，换机前最怕的是以为备了
+                line += tf(I18n.t(" · 最近 %s"), ago(newest));
                 statTv.setText(total > 300L * 1024 * 1024
                         ? line + t("（超过 300 MB，旧备份可以删几个）") : line);
                 statTv.setTextColor(total > 300L * 1024 * 1024 ? 0xFFF5B94A : 0xFF9AA6BA);
@@ -654,6 +661,20 @@ public class BackupCenterActivity extends BaseActivity {
     }
 
     // ---------------------------------------------------------------- 杂项
+
+    /** 5.6.98：备份时间用相对说法，「3 天前」比一个日期更能判断要不要重备。 */
+    private String ago(long ms) {
+        long d = System.currentTimeMillis() - ms;
+        if (d < 0) d = 0;
+        long m = d / 60000L;
+        if (m < 1) return t("刚刚");
+        if (m < 60) return tf(I18n.t("%s 分钟前"), String.valueOf(m));
+        long h = m / 60;
+        if (h < 24) return tf(I18n.t("%s 小时前"), String.valueOf(h));
+        long day = h / 24;
+        if (day < 30) return tf(I18n.t("%s 天前"), String.valueOf(day));
+        return tf(I18n.t("%s 个月前"), String.valueOf(day / 30));
+    }
 
     private String sizeText(long bytes) {
         if (bytes < 1024) return bytes + " B";

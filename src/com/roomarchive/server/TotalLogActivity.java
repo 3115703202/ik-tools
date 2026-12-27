@@ -210,7 +210,20 @@ public class TotalLogActivity extends BaseActivity {
         List<Map.Entry<String, Integer>> es = new ArrayList<>(count.entrySet());
         java.util.Collections.sort(es, (a, b) -> b.getValue() - a.getValue());
 
-        chipBox.addView(chip(I18n.t("全部"), tagFilter.length() == 0 && !onlyError && !onlyWarn, v -> {
+        // 5.6.98：模块 + 级别 + 时间 + 搜索能叠四层，叠完经常忘了自己叠了什么；只要有任何筛选就出一条「重置筛选」
+        if (tagFilter.length() > 0 || onlyError || onlyWarn || timeRange != 0 || query.length() > 0) {
+            chipBox.addView(chip(I18n.t("重置筛选"), false, v -> {
+                tagFilter = "";
+                onlyError = false;
+                onlyWarn = false;
+                timeRange = 0;
+                query = "";
+                if (search != null) search.setText("");
+                rebuildChips();
+                applyFilter();
+            }));
+        }
+        chipBox.addView(chip(I18n.t("全部"), tagFilter.length() == 0 && !onlyError && !onlyWarn && timeRange == 0, v -> {
             tagFilter = "";
             onlyError = false;
             onlyWarn = false;

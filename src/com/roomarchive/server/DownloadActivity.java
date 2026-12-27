@@ -830,6 +830,11 @@ public class DownloadActivity extends BaseActivity {
                 renderTasks();
             });
             row.addView(pause);
+            // 5.6.98：任务行以前只有「暂停/清」一个动作；想把这个直链发给别人、或者任务名被截断时抄全名，没地方下手
+            row.setOnLongClickListener(v -> {
+                taskMenu(t);
+                return true;
+            });
             taskBox.addView(row);
             taskInfoViews.put(t.id, info);
             aliveIds.add(t.id);
@@ -1088,8 +1093,41 @@ public class DownloadActivity extends BaseActivity {
         return "📄";
     }
 
+    /** 5.6.98：任务行长按 → 复制直链 / 复制文件名 / 重试 / 清掉。 */
+    private void taskMenu(final DownloadCenter.Task t) {
+        java.util.List<String> items = new java.util.ArrayList<>();
+        final int iUrl = items.size(); items.add(I18n.t("复制下载地址"));
+        final int iName = items.size(); items.add(I18n.t("复制文件名"));
+        final int iRetry = items.size(); items.add(I18n.t("重试"));
+        final int iClear = items.size(); items.add(I18n.t("清掉这条"));
+        new AlertDialog.Builder(this).setTitle(t.display())
+                .setItems(items.toArray(new String[0]), (d, w) -> {
+                    if (w == iUrl) {
+                        if (t.urls == null || t.urls.length == 0) { toast(I18n.t("这条没有保留原始地址")); return; }
+                        // 多源镜像只抄第一条：发出去的那条能用就够，全抄一坨反而没法直接用
+                        copyText(t.urls[0], I18n.t("已复制下载地址"));
+                    } else if (w == iName) {
+                        copyText(t.name == null ? "" : t.name, I18n.t("已复制文件名"));
+                    } else if (w == iRetry) {
+                        if (t.error == null) { toast(I18n.t("这条没失败，不用重试")); return; }
+                        retryFailed();
+                    } else {
+                        DownloadCenter.cancel(t);
+                        renderTasks();
+                    }
+                }).show();
+    }
+
+    private void copyText(String v, String tip) {
+        android.content.ClipboardManager cm =
+                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (cm == null) { toast(I18n.t("复制失败")); return; }
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("ik_dl", v));
+        toast(tip);
+    }
+
     private void fileMenu(final File f) {
-        String[] items = {I18n.t("打开"), I18n.t("分享"), I18n.t("重命名"), I18n.t("删除")};
+        String[] items = {I18n.t("打开"), I18n.t("分享"), I18n.t("复制文件路径"), I18n.t("重命名"), I18n.t("删除")};
         new AlertDialog.Builder(this).setTitle(f.getName())
                 .setItems(items, (d, w) -> {
                     switch (w) {
@@ -1103,8 +1141,9 @@ public class DownloadActivity extends BaseActivity {
                                 startActivity(Intent.createChooser(i, I18n.t("分享文件")));
                             } catch (Throwable t) { toast("分享失败：" + t); }
                             break;
-                        case 2: rename(f); break;
-                        case 3:
+                        case 2: copyText(f.getAbsolutePath(), I18n.t("已复制文件路径")); break;
+                        case 3: rename(f); break;
+                        case 4:
                             new AlertDialog.Builder(this).setTitle(I18n.t("删除 ") + f.getName() + "？")
                                     .setPositiveButton(I18n.t("删除"), (d2, w2) -> {
                                         f.delete();
