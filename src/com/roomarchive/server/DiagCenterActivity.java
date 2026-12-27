@@ -1,0 +1,315 @@
+package com.roomarchive.server;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.io.File;
+
+/**
+ * 诊断中心（5.6.88）。
+ *
+ * 之前的状态全散在各处：卡密在卡密页、崩溃在崩溃记录、坏链在链接巡检、词典漏词在英文漏词页、
+ * 快传接收箱、虚拟机占用、冷启动耗时……一个「它到底怎么了」要开七八个页面才拼得出来，
+ * 我这边每次都要让你去找，来回两轮才拿到一条线索。
+ *
+ * 这一页只做一件事：把已经算好的状态**摆在一屏里**，加一句结论（几项要注意），
+ * 点「复制全部」就是一份能直接发我的文本。不联网、不新增采集，只读本机已有数据。
+ */
+public class DiagCenterActivity extends BaseActivity {
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private LinearLayout body;
+    private TextView verdict;
+    private StringBuilder plain = new StringBuilder();
+    private int warns = 0;
+
+    private String t(String zh) { return I18n.tr(this, zh); }
+    private String tf(String zhTpl, Object... args) { return I18n.tf(this, zhTpl, args); }
+    private int dp(float v) { return Tools.dp(this, v); }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Tools.applyStatusBar(this);
+
+        ScrollView sv = new ScrollView(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(18), dp(16), dp(28));
+        root.setBackground(Tools.bgWithGlow(this));
+
+        root.addView(Tools.pageTitle(this, t("诊断中心")));
+
+        TextView hint = new TextView(this);
+        hint.setText(t("本机各模块的当前状态，只读，不上传。出问题时点「复制全部」发我，比来回问快。"));
+        hint.setTextSize(12);
+        hint.setTextColor(Tools.subTextColor(this));
+        hint.setPadding(0, dp(6), 0, dp(10));
+        root.addView(hint);
+
+        verdict = new TextView(this);
+        verdict.setTextSize(13.5f);
+        verdict.setTypeface(Typeface.DEFAULT_BOLD);
+        verdict.setTextColor(Tools.textColor(this));
+        verdict.setPadding(dp(14), dp(12), dp(14), dp(12));
+        verdict.setBackground(Tools.liquidGlassCard(this, 16));
+        verdict.setText(t("正在读取…"));
+        root.addView(verdict);
+
+        LinearLayout row1 = new LinearLayout(this);
+        row1.setPadding(0, dp(10), 0, 0);
+        row1.addView(pill(t("复制全部"), () -> {
+            copyText(plain.toString());
+            Tools.snackbar(this, tf(I18n.t("已复制 %s 行"), String.valueOf(plain.toString().split("\n").length)), null, null);
+        }));
+        row1.addView(pill(t("刷新"), this::reload));
+        row1.addView(pill(t("导出文件"), this::exportFile));
+        root.addView(row1);
+
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setPadding(0, dp(6), 0, 0);
+        row2.addView(pill(t("崩溃记录"), () -> open(CrashLogActivity.class)));
+        row2.addView(pill(t("总日志"), () -> open(TotalLogActivity.class)));
+        row2.addView(pill(t("链接巡检"), () -> open(LinkCheckActivity.class)));
+        root.addView(row2);
+
+        body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(0, dp(10), 0, 0);
+        root.addView(body);
+
+        sv.addView(root);
+        setContentView(sv);
+
+        reload();
+    }
+
+    private TextView pill(String label, Runnable r) {
+        TextView v = new TextView(this);
+        v.setText(label);
+        v.setTextSize(12.5f);
+        v.setGravity(Gravity.CENTER);
+        v.setTextColor(Tools.textColor(this));
+        v.setPadding(dp(14), dp(8), dp(14), dp(8));
+        v.setBackground(Tools.pillButton(this, 34, false));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.rightMargin = dp(8);
+        lp.bottomMargin = dp(4);
+        v.setLayoutParams(lp);
+        v.setOnClickListener(x -> r.run());
+        return v;
+    }
+
+    private void open(Class<?> c) {
+        try { startActivity(new Intent(this, c)); } catch (Throwable ignored) {}
+    }
+
+    /** 整页重算：数据全部来自本机已有的静态方法，单个取不到只让那一行显示「读取失败」 */
+    private void reload() {
+        body.removeAllViews();
+        plain.setLength(0);
+        warns = 0;
+        plain.append("IK 工具箱诊断 · ")
+             .append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.CHINA)
+                     .format(new java.util.Date()))
+             .append('\n');
+
+        section("安装与启动");
+        kv("版本", safe(() -> versionName() + " · " + versionCode()));
+        kv("机型", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+                + " · Android " + android.os.Build.VERSION.RELEASE
+                + " · sdk " + android.os.Build.VERSION.SDK_INT
+                + " · " + android.os.Build.SUPPORTED_ABIS[0]);
+        kv("冷启动", safe(() -> Boot.describe(this)));
+        kv("完整性", safe(() -> {
+            ApkSelfCheck.Result r = ApkSelfCheck.run(this);
+            return (r.tampered() ? t("异常 · ") : t("正常 · ")) + (r.detail == null ? "" : r.detail);
+        }));
+
+        section("卡密");
+        kv("本体卡", safe(() -> LicenseStore.word(this, null)));
+        kv("闸门", safe(() -> LicenseStore.enforce(this) ? t("开启（未激活直接拦）") : t("关闭")));
+        kv("临时放行", safe(() -> {
+            long until = LicenseStore.bypassUntil(this);
+            long left = until - System.currentTimeMillis();
+            return left > 0 ? tf(I18n.t("还剩 %s 分钟"), String.valueOf(left / 60000))
+                    : t("无");
+        }));
+
+        section("稳定性");
+        kv("稳定模式", safe(() -> Stability.isLocked(this) ? t("已进入（关动效/跳后台任务）") : t("未进入")));
+        kv("崩溃计数", safe(() -> Stability.winText(this)));
+        kv("静默恢复", safe(() -> CrashLogger.silentState(this)));
+        kv("最近崩溃", safe(() -> {
+            String s = Stability.recentCrashLine(this);
+            return s.isEmpty() ? t("无") : s;
+        }));
+
+        section("语言");
+        kv("当前", safe(() -> I18n.isEn(this) ? "English" : "中文"));
+        kv("词典", safe(() -> I18n.dictCount(this) + t(" 条")));
+        kv("漏词", safe(() -> I18n.misses().size() + t(" 条")));
+
+        section("网络与链接");
+        kv("坏链巡检", safe(() -> LinkWatch.notifyState(this)));
+
+        section("IK 快传");
+        kv("接收", safe(() -> {
+            IKShare e = IKShare.get(this);
+            return e != null && e.allowReceive ? t("正在接收（别人可以推进来）") : t("未开启");
+        }));
+        kv("接收箱", safe(() -> {
+            IKShare e = IKShare.get(this);
+            long used = e == null ? 0 : e.inboxUsed();
+            return String.format(java.util.Locale.CHINA, "%.1f MB · 剩余 %.1f GB",
+                    used / 1048576f, (e == null ? 0 : e.freeSpace()) / 1073741824f);
+        }));
+
+        section("虚拟机");
+        kv("应用", safe(() -> {
+            java.util.List<SandboxStore.App> l = SandboxStore.list(this);
+            int crash = 0;
+            for (SandboxStore.App a : l) if (a.crashCount > 0) crash++;
+            return tf(I18n.t("%s 个 · 崩溃过 %s 个"), String.valueOf(l.size()), String.valueOf(crash));
+        }));
+        kv("运行中", safe(() -> tf(I18n.t("%s 个"), String.valueOf(SandboxRuntime.runningCount()))));
+        kv("回收站", safe(() -> tf(I18n.t("%s 个 · %.1f MB"),
+                String.valueOf(SandboxStore.trashList(this).size()),
+                SandboxStore.trashSize(this) / 1048576f)));
+
+        section("存储");
+        kv("App 数据", safe(() -> {
+            long n = dirSize(getFilesDir());
+            return String.format(java.util.Locale.CHINA, "%.1f MB", n / 1048576f);
+        }));
+        kv("缓存", safe(() -> String.format(java.util.Locale.CHINA, "%.1f MB",
+                dirSize(getCacheDir()) / 1048576f)));
+
+        String head = warns == 0
+                ? t("全部正常 · 没有需要处理的项")
+                : tf(I18n.t("%s 项需要注意（下面标了「注意」）"), String.valueOf(warns));
+        verdict.setText(head);
+        verdict.setTextColor(warns == 0 ? 0xFF10B981 : 0xFFF59E0B);
+        plain.append("\n结论: ").append(head).append('\n');
+        ui.post(() -> Tools.snackbar(this, t("已读取本机状态"), null, null));
+    }
+
+    private void section(String name) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(dp(14), dp(10), dp(14), dp(10));
+        wrap.setBackground(Tools.liquidGlassCard(this, 16));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(10);
+        wrap.setLayoutParams(lp);
+
+        TextView h = new TextView(this);
+        h.setText(name);
+        h.setTextSize(13f);
+        h.setTypeface(Typeface.DEFAULT_BOLD);
+        h.setTextColor(0xFF8B5CF6);
+        h.setPadding(0, 0, 0, dp(4));
+        wrap.addView(h);
+        body.addView(wrap);
+        plain.append('\n').append("[").append(name).append("]").append('\n');
+        wrap.setTag(h);
+    }
+
+    /** 一行键值；值里带「注意」前缀的会算进结论条 */
+    private void kv(String key, String value) {
+        LinearLayout wrap = (LinearLayout) body.getChildAt(body.getChildCount() - 1);
+        if (wrap == null) return;
+        TextView row = new TextView(this);
+        row.setText(key + "：" + (value == null ? t("读取失败") : value));
+        row.setTextSize(12f);
+        row.setTextColor(Tools.textColor(this));
+        row.setLineSpacing(dp(2), 1f);
+        row.setPadding(0, dp(3), 0, dp(3));
+        wrap.addView(row);
+        plain.append(key).append(": ").append(value == null ? "-" : value).append('\n');
+    }
+
+    private String safe(Throwing s) {
+        try {
+            String v = s.get();
+            if (v == null) return t("读取失败");
+            if (v.contains("注意")) warns++;
+            return v;
+        } catch (Throwable e) {
+            return t("读取失败");
+        }
+    }
+
+    private interface Throwing { String get() throws Throwable; }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    private String versionCode() {
+        try {
+            android.content.pm.PackageInfo pi =
+                    getPackageManager().getPackageInfo(getPackageName(), 0);
+            return String.valueOf(android.os.Build.VERSION.SDK_INT >= 28
+                    ? pi.getLongVersionCode() : pi.versionCode);
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    private static long dirSize(File d) {
+        if (d == null || !d.exists()) return 0;
+        if (d.isFile()) return d.length();
+        long n = 0;
+        File[] fs = d.listFiles();
+        if (fs != null) for (File f : fs) n += dirSize(f);
+        return n;
+    }
+
+    private void exportFile() {
+        new Thread(() -> {
+            String msg;
+            File dir = new File(android.os.Environment.getExternalStorageDirectory(),
+                    "Download/IK工具箱/诊断");
+            if (!dir.isDirectory() && !dir.mkdirs()) {
+                msg = t("导出失败：Download/IK工具箱 写不进去");
+            } else {
+                String name = "诊断-" + new java.text.SimpleDateFormat("MMdd-HHmm", java.util.Locale.CHINA)
+                        .format(new java.util.Date()) + ".txt";
+                File f = new File(dir, name);
+                try {
+                    java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+                    out.write(plain.toString().getBytes("UTF-8"));
+                    out.close();
+                    msg = tf(I18n.t("已导出 %s（%.1f KB）"), name, f.length() / 1024f);
+                } catch (Throwable e) {
+                    msg = tf(I18n.t("导出失败：%s"), String.valueOf(e.getMessage()));
+                }
+            }
+            final String m = msg;
+            ui.post(() -> Tools.snackbar(this, m, null, null));
+        }, "diag-export").start();
+    }
+
+    private void copyText(String s) {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Activity.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik-diag", s));
+        } catch (Throwable ignored) {}
+    }
+}

@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
@@ -358,6 +359,21 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             onClick = {
                 try {
                     ctx.startActivity(Intent(ctx, SelfCheckActivity::class.java))
+                } catch (_: Throwable) {
+                }
+            }
+        )
+
+        // 诊断中心（5.6.88）：卡密/稳定性/语言/坏链/快传/虚拟机/存储在**一屏**里，
+        // 点「复制全部」就是一份能直接发人的文本——以前这些要开七八个页面才拼得出来。
+        MineRow(
+            icon = Icons.Filled.List,
+            label = tr("诊断中心"),
+            delayMs = 268,
+            sub = tr("全部状态一屏 · 一键复制发人"),
+            onClick = {
+                try {
+                    ctx.startActivity(Intent(ctx, com.roomarchive.server.DiagCenterActivity::class.java))
                 } catch (_: Throwable) {
                 }
             }
