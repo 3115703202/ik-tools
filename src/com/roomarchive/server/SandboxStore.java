@@ -52,6 +52,10 @@ public final class SandboxStore {
         public int fdGrow = 0;
         /** 崩溃归档最近一次的摘要（204）。 */
         public String lastCrashBrief = "";
+        /** 已冻结：数据留着，ClassLoader 已释放（165 / 166）。 */
+        public boolean frozen = false;
+        /** 距上次使用多少天，用来判断「已休眠」（201）。 */
+        public int idleDays = 0;
         public long installedAt = 0, lastRunAt = 0;
         public int runCount = 0, crashCount = 0;
         public Bitmap icon;
@@ -177,6 +181,27 @@ public final class SandboxStore {
 
     public static void setSoReport(Context c, String pkg, String text) {
         putField(c, pkg, "soReport", text == null ? "" : text);
+    }
+
+    /** 冻结（165）：数据留着，只释放加载器与句柄；点开就解冻。 */
+    public static void setFrozen(Context c, String pkg, boolean frozen) {
+        putField(c, pkg, "frozen", frozen);
+    }
+
+    /** 自动休眠开关（202）：默认开，30 天没用过的在列表上标「已休眠」。 */
+    public static boolean autoSleep(Context c) {
+        try { return c.getSharedPreferences("ik_sandbox_ui", 0).getBoolean("autosleep", true); }
+        catch (Throwable t) { return true; }
+    }
+
+    public static void setAutoSleep(Context c, boolean on) {
+        try { c.getSharedPreferences("ik_sandbox_ui", 0).edit().putBoolean("autosleep", on).apply(); }
+        catch (Throwable ignored) {}
+    }
+
+    /** 是否算「已休眠」：30 天没用且自动休眠开着。 */
+    public static boolean dormant(Context c, App a) {
+        return a != null && autoSleep(c) && a.idleDays >= 30;
     }
 
     /** 无痕开关（174）。 */
@@ -555,6 +580,9 @@ public final class SandboxStore {
                 a.watch = o.optString("watch", "");
                 a.fdGrow = o.optInt("fdGrow");
                 a.lastCrashBrief = o.optString("lastCrashBrief", "");
+                a.frozen = o.optBoolean("frozen");
+                if (a.lastRunAt > 0)
+                    a.idleDays = (int) Math.max(0, (System.currentTimeMillis() - a.lastRunAt) / 86400000L);
             }
             File icon = new File(d, "icon.png");
             if (icon.exists()) {

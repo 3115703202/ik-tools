@@ -289,6 +289,8 @@ public class SandboxActivity extends BaseActivity {
         String statText = tf(I18n.t("%s 个应用 · 共占 %s MB"), apps.size(), String.format("%.1f", total / 1048576f));
         if (cache > 0) statText = statText + tf(I18n.t("（缓存 %s MB）"), String.format("%.0f", cache / 1048576f));
         if (!apps.isEmpty()) statText = statText + tf(I18n.t(" · 能跑 %s · 有问题 %s"), okCount, badCount);
+        int run = SandboxRuntime.runningCount();
+        if (run > 0) statText = statText + tf(I18n.t(" · 运行中 %s"), run);
         statTv.setText(statText);
         }
         firstLoad = false;
@@ -449,6 +451,29 @@ public class SandboxActivity extends BaseActivity {
         name.setMaxLines(1);
         name.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         nameRow.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (SandboxRuntime.isRunning(a.pkg)) {
+            TextView runTag = new TextView(this);
+            runTag.setText(t("运行中"));
+            runTag.setTextSize(9.5f);
+            runTag.setTextColor(0xFF66D9A0);
+            runTag.setPadding(dp(6), 0, 0, 0);
+            nameRow.addView(runTag);
+        }
+        if (a.frozen) {
+            TextView fzTag = new TextView(this);
+            fzTag.setText(t("已冻结"));
+            fzTag.setTextSize(9.5f);
+            fzTag.setTextColor(0xFF8AB4F8);
+            fzTag.setPadding(dp(6), 0, 0, 0);
+            nameRow.addView(fzTag);
+        } else if (SandboxStore.dormant(this, a)) {
+            TextView slTag = new TextView(this);
+            slTag.setText(t("已休眠"));
+            slTag.setTextSize(9.5f);
+            slTag.setTextColor(0xFFB0B7C3);
+            slTag.setPadding(dp(6), 0, 0, 0);
+            nameRow.addView(slTag);
+        }
         if (a.pinned) {
             TextView pinTag = new TextView(this);
             pinTag.setText(t("置顶"));
@@ -560,6 +585,7 @@ public class SandboxActivity extends BaseActivity {
         list.add(a.pinned ? t("取消置顶") : t("置顶"));
         if (hasLast) list.add(t("从上次的页面继续"));
         list.add(a.incognito ? t("关闭无痕（退出不清缓存）") : t("开启无痕（退出清缓存）"));
+        list.add(a.frozen ? t("解冻") : t("冻结（释放内存）"));
         list.add(t("应用信息"));
         list.add(t("诊断信息"));
         list.add(t("清除应用数据"));
@@ -583,6 +609,8 @@ public class SandboxActivity extends BaseActivity {
                                 ? t("无痕已关闭：退出后缓存留着，下次开更快")
                                 : t("无痕已开启：退出后自动清缓存与网页数据"), null, null);
                     } else if (w == i++) {
+                        freezeToggle(a);
+                    } else if (w == i++) {
                         showInfo(a);
                     } else if (w == i++) {
                         showDiag(a);
@@ -596,8 +624,31 @@ public class SandboxActivity extends BaseActivity {
                 }).show();
     }
 
+    /** 冻结 / 解冻（165 / 166）：冻结只放掉加载器与句柄，APK 与数据一分不动。 */
+    private void freezeToggle(final SandboxStore.App a) {
+        if (a.frozen) {
+            SandboxStore.setFrozen(this, a.pkg, false);
+            refresh();
+            Tools.snackbar(this, t("已解冻，下次打开会重新加载"), null, null);
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(tf(I18n.t("冻结「%s」？"), a.label))
+                .setMessage(t("冻结会把它的类加载器和占用的句柄放掉，数据、登录态、存档都保留。") + "\n"
+                        + t("再点开会自动解冻，只是那次启动会慢一点。"))
+                .setNegativeButton(t("取消"), null)
+                .setPositiveButton(t("冻结"), (d, w) -> {
+                    SandboxRuntime.forget(a.pkg);
+                    SandboxStore.setFrozen(this, a.pkg, true);
+                    refresh();
+                    Tools.snackbar(this, t("已冻结：内存和句柄已释放，数据保留"), null, null);
+                })
+                .show();
+    }
+
     /** 从指定页面启动（走「上次的页面继续」时用）。 */
     private void startSandboxAt(SandboxStore.App a, String cls) {
+        if (a.frozen) SandboxStore.setFrozen(this, a.pkg, false);
         SandboxStore.markRun(this, a.pkg);
         try {
             Intent i = new Intent(this, SandboxEntryActivity.class);
@@ -761,6 +812,10 @@ public class SandboxActivity extends BaseActivity {
                         SandboxStore.trashSize(this) / 1048576f) : t("回收站（空）"),
                t("清沙箱缓存"),
                t("清理残留锁文件"),
+               SandboxRuntime.runningCount() > 0
+                       ? tf(I18n.t("停止全部运行中的沙箱（%s 个）"), SandboxRuntime.runningCount())
+                       : t("停止全部运行中的沙箱（没有在跑的）"),
+               tf(I18n.t("自动休眠：%s（30 天未用标「已休眠」）"), SandboxStore.autoSleep(this) ? t("开") : t("关")),
                t("导出清单（JSON）"),
                t("导出全部诊断"),
                t("校验全部完整性"),
@@ -774,11 +829,42 @@ public class SandboxActivity extends BaseActivity {
                     else if (w == 2) openTrash();
                     else if (w == 3) clearSandboxCache();
                     else if (w == 4) cleanStaleAll();
-                    else if (w == 5) exportManifest();
-                    else if (w == 6) exportAllDiag();
-                    else if (w == 7) verifyAll();
+                    else if (w == 5) stopAllSandbox();
+                    else if (w == 6) toggleAutoSleep();
+                    else if (w == 7) exportManifest();
+                    else if (w == 8) exportAllDiag();
+                    else if (w == 9) verifyAll();
                     else clearAll();
                 }).show();
+    }
+
+    /** 建议 183/184：一键停止，走正常生命周期（温和停止），不硬杀宿主进程。 */
+    private void stopAllSandbox() {
+        int n = SandboxRuntime.runningCount();
+        if (n <= 0) {
+            Tools.snackbar(this, t("现在没有在跑的沙箱应用"), null, null);
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(t("停止全部沙箱？"))
+                .setMessage(tf(I18n.t("会关掉现在运行中的 %s 个沙箱页面，并释放它们占的内存。"), n) + "\n"
+                        + t("数据、登录态都保留，下次打开照旧。"))
+                .setNegativeButton(t("取消"), null)
+                .setPositiveButton(t("停止"), (d, w) -> {
+                    SandboxRuntime.stopAll();
+                    Tools.snackbar(this, t("已停止，内存已释放"), null, null);
+                    ui.postDelayed(this::refresh, 900);
+                })
+                .show();
+    }
+
+    private void toggleAutoSleep() {
+        boolean on = SandboxStore.autoSleep(this);
+        SandboxStore.setAutoSleep(this, !on);
+        refresh();
+        Tools.snackbar(this, on
+                ? t("自动休眠已关：不再标「已休眠」")
+                : t("自动休眠已开：30 天没用的应用会标「已休眠」"), null, null);
     }
 
     /** 建议 185：应用被杀后留下的 .tmp/.lock 会让人以为「打不开了」，这里手动扫一遍。 */
@@ -1185,6 +1271,7 @@ public class SandboxActivity extends BaseActivity {
                     .show();
             return;
         }
+        if (a.frozen) SandboxStore.setFrozen(this, a.pkg, false);
         SandboxStore.markRun(this, a.pkg);
         try {
             Intent i = new Intent(this, SandboxEntryActivity.class);

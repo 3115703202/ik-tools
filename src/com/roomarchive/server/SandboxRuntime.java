@@ -216,6 +216,39 @@ public final class SandboxRuntime {
 
     public static SandboxEnv env() { return env; }
 
+    /** 这个包现在是不是开着（列表上打「运行中」用）。 */
+    public static boolean isRunning(String pkg) {
+        return pkg != null && ENVS.containsKey(pkg);
+    }
+
+    public static int runningCount() { return ENVS.size(); }
+
+    /**
+     * 一键停止（建议 183/184 的「温和停止」）：先让沙箱里那个页面正常走完 onPause→onStop→onDestroy，
+     * 再把加载器一起释放。之前只能靠用户自己返回，退出后 ClassLoader 还钉在宿主里。
+     */
+    public static boolean stopAll() {
+        boolean any = lastSandboxActivity != null || !ENVS.isEmpty();
+        final Activity a = lastSandboxActivity;
+        if (a != null) {
+            try { a.runOnUiThread(a::finish); } catch (Throwable ignored) {}
+        }
+        try {
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                try { releaseAll(); } catch (Throwable ignored) {}
+            }, 700);
+        } catch (Throwable ignored) {}
+        return any;
+    }
+
+    /** 把所有沙箱环境的 ClassLoader 关掉，内存和句柄一起还回去（建议 166 冻结/停止共用）。 */
+    public static void releaseAll() {
+        for (SandboxEnv e : new java.util.ArrayList<>(ENVS.values())) closeQuietly(e);
+        ENVS.clear();
+        env = null;
+        restore();
+    }
+
     /** 建环境：资源、ClassLoader、Application 一次性装好。 */
 
 
