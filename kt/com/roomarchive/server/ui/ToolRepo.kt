@@ -152,9 +152,17 @@ object ToolRepo {
         return now
     }
 
+    /**
+     * 5.6.61：真的按收藏先后排——用 Tools.favTs 的记录倒序；
+     * 老版本收的没有时间戳（0），排在后面并保持工具表内顺序。
+     */
     fun favorites(c: Context): List<ToolItem> {
         val set = Tools.favSet(c)
         return all.filter { set.contains(it.id) }
+            .sortedWith(
+                compareByDescending<ToolItem> { Tools.favTs(c, it.id) }
+                    .thenBy { it.rank }
+            )
     }
 
     /** 5.6.57：最近打开过、且确实存在的工具，最新在前 */

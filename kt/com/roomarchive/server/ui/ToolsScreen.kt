@@ -182,7 +182,11 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                if (searching) tr("找到 ${items.size} 项") else tr("共 ${ToolRepo.all.size} 项"),
+                when {
+                    searching -> tr("找到 ${items.size} 项")
+                    unusedOnly -> trf("未用过 {n} 项", items.size)
+                    else -> tr("共 ${ToolRepo.all.size} 项")
+                },
                 modifier = Modifier.weight(1f),
                 fontSize = Tok.fsSub,
                 color = Tok.dim
@@ -210,14 +214,21 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
 
         if (!searching) {
             // 5.6.57：最近打开过的工具做一条横向捷径，省得翻分组
-            val recent = remember(items) { ToolRepo.recent(ctx, 6) }
-            if (recent.isNotEmpty()) RecentStrip(recent, onOpenTool)
+            var recentVer by remember { mutableStateOf(0) }
+            val recent = remember(items, recentVer) { ToolRepo.recent(ctx, 6) }
+            if (recent.isNotEmpty()) {
+                RecentStrip(recent, onOpenTool) { tool ->
+                    Usage.forget(ctx, tool.id)
+                    recentVer++
+                }
+            }
             // 分类 Tab
             SectionTabs(
                 sections = ToolRepo.sections,
                 current = sectionKey,
                 onSelect = {
                     sectionKey = it
+                    unusedOnly = false   // 5.6.61：切分类时退出筛选，否则可能落进一个空列表
                     prefs.edit().putString("tool_section", it).apply()
                 }
             )
@@ -277,6 +288,16 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
                 ) {
                     // 按「高频入口 / 影音媒体 / 设备检测 …」分组，组内按 Tools.rankOf 的顺序；
                     // 不再把 70+ 个按钮平铺成一条没有层次的流水线。
+                    if (list.isEmpty()) {
+                        item(key = "empty") {
+                            Text(
+                                if (unusedOnly) tr("这一分类都用过了") else tr("这一分类还没有工具"),
+                                fontSize = Tok.fsBody,
+                                color = Tok.dim,
+                                modifier = Modifier.padding(horizontal = Tok.pad, vertical = 24.dp)
+                            )
+                        }
+                    }
                     val grouped = list.groupBy { it.group.ifBlank { "其他" } }
                     grouped.forEach { (group, tools) ->
                         item(key = "group_$group") {
@@ -633,8 +654,13 @@ private fun GroupMore(open: Boolean, rest: Int, onToggle: () -> Unit) {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun RecentStrip(items: List<ToolItem>, onOpen: (ToolItem) -> Unit) {
+private fun RecentStrip(
+    items: List<ToolItem>,
+    onOpen: (ToolItem) -> Unit,
+    onRemove: (ToolItem) -> Unit
+) {
     Column {
         Text(
             tr("最近使用"),
@@ -650,11 +676,16 @@ private fun RecentStrip(items: List<ToolItem>, onOpen: (ToolItem) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items.forEach { tool ->
+                // 5.6.61：和台账同源，长按就把这一条从「最近使用」里拿掉
                 GlassCard(
-                    onClick = { onOpen(tool) },
                     fluid = false,
                     shape = RoundedCornerShape(Tok.rPill),
-                    padding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
+                    padding = PaddingValues(horizontal = 10.dp, vertical = 7.dp),
+                    // onClick 留给 combinedClickable 统一处理，避免两套手势叠加
+                    modifier = Modifier.combinedClickable(
+                        onClick = { onOpen(tool) },
+                        onLongClick = { onRemove(tool) }
+                    )
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ToolIconBlock(tool, 22.dp)

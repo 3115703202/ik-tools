@@ -468,7 +468,17 @@ public class Tools {
         SharedPreferences.Editor e = c.getSharedPreferences(SP, Context.MODE_PRIVATE).edit();
         Set<String> s = new HashSet<>(favSet(c));
         if (fav) s.add(id); else s.remove(id);
-        e.putStringSet(KEY_FAV, s).apply();
+        e.putStringSet(KEY_FAV, s);
+        // 5.6.61：记下收藏时间。以前「按收藏」其实是按工具表顺序，跟文案说的不是一回事
+        SharedPreferences sp = c.getSharedPreferences(SP, Context.MODE_PRIVATE);
+        if (fav) sp.edit().putLong("fav_ts_" + id, System.currentTimeMillis()).apply();
+        else sp.edit().remove("fav_ts_" + id).apply();
+        e.apply();
+    }
+
+    /** 收藏时间（毫秒），0 表示没有记录——老版本收藏的没有这个时间 */
+    public static long favTs(Context c, String id) {
+        return c.getSharedPreferences(SP, Context.MODE_PRIVATE).getLong("fav_ts_" + id, 0L);
     }
 
     public static boolean isFav(Context c, String id) {

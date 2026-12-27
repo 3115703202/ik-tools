@@ -115,8 +115,13 @@ fun HomeScreen(
         // 5.6.59：一行很轻的统计，把「93 项里已经上手几项」露出来
         Reveal(entered, 45) {
             Text(
-                trf("{n} 项工具", ToolRepo.all.size) + " · " +
-                    trf("用过 {n} 项", remember(lastTool?.id) { Usage.distinct(ctx) }),
+                run {
+                    val used = remember(lastTool?.id) { Usage.distinct(ctx) }
+                    val all = ToolRepo.all.size
+                    trf("{n} 项工具", all) + " · " +
+                        trf("用过 {n} 项", used) + " · " +
+                        trf("未用过 {n} 项", (all - used).coerceAtLeast(0))
+                },
                 fontSize = Tok.fsSub,
                 color = Tok.dim,
                 modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)

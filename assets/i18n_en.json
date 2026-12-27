@@ -9195,6 +9195,8 @@
  "还没选视频": "No video selected",
  "还没选音频": "No audio selected",
  "这 ": "this ",
+ "这一分类还没有工具": "No tools in this category yet",
+ "这一分类都用过了": "Every tool here has been opened",
  "这一类操作只放行一次，15 分钟内重做那个功能才有效，执行完自动失效，照样写审计。": "Operations of this class are allowed once; it stays valid only if you redo that feature within 15 minutes, then expires — still audited.",
  "这一类操作只放行一次，15 分钟内重做那个功能才有效，执行完自动失效，照样写审计。具体这条命令不会自动重跑，你需要回去自己再点一次。": "This kind of operation is allowed once, only for 15 minutes, then the permit expires and the audit entry is still written. The exact command is not re-run — go back and trigger the feature yourself.",
  "这一类操作只放行一次，{n} 分钟内重做那个功能才有效，执行完自动失效，照样写审计。": "this kind of operation is allowed once, valid only if you repeat that feature within {n} minutes, expires right after it runs, and is still audited.",
