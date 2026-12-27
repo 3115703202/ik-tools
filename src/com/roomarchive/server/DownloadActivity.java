@@ -42,6 +42,9 @@ public class DownloadActivity extends BaseActivity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences sp;
     private LinearLayout listRoot, taskBox, panBox, fileBox, historyBox;
+    /** 5.6.95：任务多了以后，「只看失败的」比在一长串里找红字快得多。 */
+    private int taskFilter = 0;
+    private LinearLayout taskChipRow;
     private TextView spaceView, latestHint;
     private volatile boolean destroyed;
 
@@ -289,6 +292,11 @@ public class DownloadActivity extends BaseActivity {
         for (AiModel m : aiModels) addAiModelCard(m);
 
         section(I18n.t("下载队列"));
+        taskChipRow = new LinearLayout(this);
+        taskChipRow.setOrientation(LinearLayout.HORIZONTAL);
+        taskChipRow.setPadding(0, 0, 0, dp(6));
+        listRoot.addView(taskChipRow);
+        buildTaskChips();
         taskBox = new LinearLayout(this);
         taskBox.setOrientation(LinearLayout.VERTICAL);
         listRoot.addView(taskBox);
@@ -356,6 +364,57 @@ public class DownloadActivity extends BaseActivity {
         sv.addView(listRoot);
         setContentView(sv);
         refreshLatestApkUrl();
+    }
+
+    private void buildTaskChips() {
+        if (taskChipRow == null) return;
+        taskChipRow.removeAllViews();
+        String[] names = {I18n.t("全部"), I18n.t("进行中"), I18n.t("失败"), I18n.t("已完成")};
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            TextView c = new TextView(this);
+            c.setText(names[i]);
+            c.setTextSize(11);
+            c.setSingleLine(true);
+            c.setGravity(Gravity.CENTER);
+            c.setPadding(dp(12), dp(6), dp(12), dp(6));
+            c.setTextColor(idx == taskFilter ? 0xFFFFFFFF : Tools.subTextColor(this));
+            c.setBackground(Tools.pillButton(this, 28, idx == taskFilter));
+            c.setClickable(true);
+            c.setOnClickListener(v -> {
+                taskFilter = idx;
+                taskSig = null;
+                buildTaskChips();
+                renderTasks();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = dp(6);
+            c.setLayoutParams(lp);
+            taskChipRow.addView(c);
+        }
+    }
+
+    /** 失败的多是自己能恢复的（网络抖、链接过期没变）；原样重排一遍比让用户重贴链接省事。 */
+    private void retryFailed() {
+        java.util.List<DownloadCenter.Task> bad = new java.util.ArrayList<>();
+        for (DownloadCenter.Task t : DownloadCenter.tasks()) if (t.error != null) bad.add(t);
+        if (bad.isEmpty()) {
+            toast(I18n.t("没有失败的任务"));
+            return;
+        }
+        int n = 0;
+        for (DownloadCenter.Task t : bad) {
+            try {
+                if (t.urls == null || t.urls.length == 0 || t.dest == null) continue;
+                DownloadCenter.enqueue(this, t.name, t.dest, t.urls);
+                DownloadCenter.cancel(t);
+                n++;
+            } catch (Throwable ignored) {}
+        }
+        P0.action(I18n.t("下载中心"), I18n.t("重试失败"), n + I18n.t(" 个"));
+        toast(n > 0 ? I18n.t("已重新排队 ") + n + I18n.t(" 个") : I18n.t("这些任务缺少原始链接，没法自动重试"));
+        taskSig = null;
+        renderTasks();
     }
 
     private void section(String text) {
@@ -683,16 +742,52 @@ public class DownloadActivity extends BaseActivity {
             }
             return;
         }
+        // 5.6.95：先按状态筛一遍再画；筛选切换时不改集合，因此要手动清签名强制重建
+        java.util.List<DownloadCenter.Task> vis = new java.util.ArrayList<>();
+        int failN = 0;
+        for (DownloadCenter.Task t : DownloadCenter.tasks()) {
+            if (t.error != null) failN++;
+            boolean keep = taskFilter == 0
+                    || (taskFilter == 1 && !t.finished && t.error == null)
+                    || (taskFilter == 2 && t.error != null)
+                    || (taskFilter == 3 && t.finished);
+            if (keep) vis.add(t);
+        }
         taskSig = sig;
         taskBox.removeAllViews();
         java.util.HashSet<Integer> aliveIds = new java.util.HashSet<>();
+        if (failN > 0 && taskFilter != 3) {
+            TextView retry = new TextView(this);
+            retry.setText(I18n.t("重试失败的 ") + failN + I18n.t(" 个任务"));
+            retry.setTextSize(12);
+            retry.setTextColor(Tools.accentColor(this));
+            retry.setGravity(Gravity.CENTER);
+            retry.setPadding(dp(10), dp(9), dp(10), dp(9));
+            retry.setBackground(Tools.liquidGlassCard(this, 12));
+            retry.setOnClickListener(v -> retryFailed());
+            LinearLayout.LayoutParams rlp95 = new LinearLayout.LayoutParams(-1, -2);
+            rlp95.topMargin = dp(4);
+            retry.setLayoutParams(rlp95);
+            taskBox.addView(retry);
+        }
+        if (vis.isEmpty()) {
+            TextView none = new TextView(this);
+            none.setText(taskFilter == 0 ? I18n.t("队列为空") : I18n.t("这一档没有任务"));
+            none.setTextSize(11.5f);
+            none.setTextColor(Tools.subTextColor(this));
+            none.setPadding(dp(4), dp(12), dp(4), dp(12));
+            taskBox.addView(none);
+            taskInfoViews.clear();
+            taskLastIds.clear();
+            return;
+        }
         if (DownloadCenter.tasks().isEmpty()) {
             taskInfoViews.clear();
             taskLastIds.clear();
             taskBox.addView(Skeleton.empty(this, I18n.t("队列为空"), I18n.t("浏览器抓到的直链、网盘解析的下载都会出现在这里")));
             return;
         }
-        for (final DownloadCenter.Task t : DownloadCenter.tasks()) {
+        for (final DownloadCenter.Task t : vis) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);

@@ -451,6 +451,19 @@ public class TotalLogActivity extends BaseActivity {
             body.setTextColor(Tools.textColor(TotalLogActivity.this));
             final Line fl = l;
             row.setOnClickListener(v -> showDetail(fl));
+            // 5.6.95：只想把某一条发给别人时，不必先打开详情再点复制
+            row.setOnLongClickListener(v -> {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                try {
+                    android.content.ClipboardManager cm =
+                            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik_log", fl.full));
+                    toast(I18n.t("已复制这一条"));
+                } catch (Throwable t) {
+                    toast(I18n.t("复制失败：") + t.getClass().getSimpleName());
+                }
+                return true;
+            });
             return row;
         }
     }

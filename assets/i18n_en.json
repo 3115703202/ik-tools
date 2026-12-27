@@ -10807,5 +10807,12 @@
  "还没打开过": "never opened",
  " · 打开 ": " · opened ",
  " 天前": " d ago",
- "还没打开过任何应用": "No app opened yet"
+ "还没打开过任何应用": "No app opened yet",
+ "这一档没有任务": "No tasks in this filter",
+ "重试失败的 ": "Retry ",
+ " 个任务": " failed task(s)",
+ "没有失败的任务": "No failed tasks",
+ "已重新排队 ": "Re-queued ",
+ "这些任务缺少原始链接，没法自动重试": "These tasks have no original URL; cannot retry automatically",
+ "已复制这一条": "Copied this entry"
 }
