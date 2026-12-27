@@ -1439,6 +1439,15 @@ public class AdminBridge {
 
     private static final String NATIVE_AUDIT_MARKER = "audit-native.pending";
 
+    /** 给崩溃记录页看：native 审计通道是不是已经被自愈机制关掉了。 */
+    public static boolean nativeAuditOff(Context c) {
+        try {
+            return c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean("no_native_audit", false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private boolean nativeAuditAllowed() {
         try {
             return !ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean("no_native_audit", false);

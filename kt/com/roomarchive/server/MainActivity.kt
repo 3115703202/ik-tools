@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
         // 逃生口在卡密页（标题连点 5 下 + 开发者口令，放行 30 分钟），见 LicenseActivity.devUnlock。
         if (LicenseActivity.needsGate(this)) {
             try {
+                LicenseActivity.GateGuard.arm(this)
                 startActivity(Intent(this, LicenseActivity::class.java).putExtra("gate", true))
             } catch (_: Throwable) {
             }

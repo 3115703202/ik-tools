@@ -33,6 +33,9 @@ public class SplashActivity extends Activity {
         // 原来只拦 MainActivity，一旦 MainActivity 那层判定被异常静默放行，用户就直接进主界面了。
         if (LicenseActivity.needsGate(this)) {
             try {
+                // 落一个存活标记：卡密页真画出来了才会删掉它。连续两次没删 = 卡密页起不来，
+                // 下一次判定会自动放行 30 分钟，避免硬闸把 App 变成打不开的砖头。
+                LicenseActivity.GateGuard.arm(this);
                 startActivity(new Intent(this, LicenseActivity.class).putExtra("gate", true));
             } catch (Throwable ignored) {}
             finish();

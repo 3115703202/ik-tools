@@ -94,6 +94,15 @@ public class CrashLogActivity extends BaseActivity {
         try {
             stateTv.setText(stateTv.getText() + I18n.t("\n启动闸门：") + LicenseActivity.GateTrace.describe(this));
         } catch (Throwable ignored) {}
+        // 5.6.72：把两条最容易「看不见」的状态也摆出来——
+        // 卡密页自己有没有起不来（失败几次、是否已自动放行），以及口令审计的 native 通道是不是已经降级。
+        try {
+            stateTv.setText(stateTv.getText() + I18n.t("\n卡密页：") + LicenseActivity.GateGuard.describe(this));
+        } catch (Throwable ignored) {}
+        try {
+            stateTv.setText(stateTv.getText() + I18n.t("\n口令审计通道：")
+                    + (AdminBridge.nativeAuditOff(this) ? I18n.t("native 已降级（改用 Java 链）") : I18n.t("native 正常")));
+        } catch (Throwable ignored) {}
         String en = readCrash("last_en.txt");
         if (enBtn != null) enBtn.setVisibility(en.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         if (!en.isEmpty()) {

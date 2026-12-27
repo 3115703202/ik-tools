@@ -43,12 +43,96 @@ public class LicenseActivity extends BaseActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         launchGate = getIntent() != null && getIntent().getBooleanExtra("gate", false);
-        P0.attach(this, t("卡密登录"));
-        setContentView(buildUi());
-        refresh();
-        try { LicenseRemind.schedule(this); } catch (Throwable ignored) {}
+        // 5.6.72：这一页现在是硬闸的唯一入口，它自己要是起不来，App 就等于打不开了。
+        // 所以整套渲染包一层兜底，真出错就退到「极简登录页」，至少还能把卡密贴进去。
+        boolean ok = false;
+        try {
+            P0.attach(this, t("卡密登录"));
+            setContentView(buildUi());
+            refresh();
+            try { LicenseRemind.schedule(this); } catch (Throwable ignored) {}
+            ok = true;
+        } catch (Throwable t) {
+            try { DiagLog.mark("卡密", "gate-page-err", t.getClass().getSimpleName()); } catch (Throwable ignored) {}
+        }
+        if (!ok) {
+            try { buildFallbackUi(); } catch (Throwable t) {
+                android.widget.Toast.makeText(this, "卡密页渲染失败：" + t.getClass().getSimpleName(), android.widget.Toast.LENGTH_LONG).show();
+                finish();
+                return;
+            }
+        }
+        // 页面真的画出来了，才算「闸门这次没把 App 弄坏」
+        GateGuard.ok(this);
         // 进页面先登录：本机还没激活任何卡密时，直接把登录框弹出来，不让人对着空列表发呆
-        input.postDelayed(this::maybeLogin, 220);
+        try { input.postDelayed(this::maybeLogin, 220); } catch (Throwable ignored) {}
+    }
+
+    /**
+     * 5.6.72：极简登录页。卡密页主界面 buildUi() 依赖主题、玻璃样式、公告条等一堆东西，
+     * 只要其中一处抛异常，硬闸就变成「App 打不开」。这里只用系统原生控件拼一个能用的登录框。
+     */
+    private void buildFallbackUi() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(48), dp(24), dp(24));
+        box.setBackgroundColor(0xFF0A0F1E);
+
+        TextView title = new TextView(this);
+        title.setText(I18n.t("登录卡密"));
+        title.setTextSize(20);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(0xFFFFFFFF);
+        box.addView(title);
+
+        TextView tip = new TextView(this);
+        tip.setText(I18n.t("卡密页换了简化版显示：正式界面这次没画出来，但激活照常可用。"));
+        tip.setTextSize(12.5f);
+        tip.setTextColor(0xFF9AA4B5);
+        tip.setPadding(0, dp(8), 0, dp(14));
+        box.addView(tip);
+
+        final EditText et = new EditText(this);
+        et.setHint(I18n.t("卡密"));
+        et.setSingleLine(true);
+        et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        box.addView(et);
+
+        TextView btn = new TextView(this);
+        btn.setText(I18n.t("激活"));
+        btn.setTextSize(15);
+        btn.setGravity(Gravity.CENTER);
+        btn.setTextColor(0xFF04121F);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF66D9FF);
+        bg.setCornerRadius(dp(12));
+        btn.setBackground(bg);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        bp.topMargin = dp(16);
+        box.addView(btn, bp);
+        btn.setOnClickListener(v -> {
+            String code = et.getText() == null ? "" : et.getText().toString().trim();
+            if (code.isEmpty()) { Toast.makeText(this, I18n.t("先把卡密贴进来"), Toast.LENGTH_SHORT).show(); return; }
+            try {
+                LicenseStore.activate(this, code);
+                if (LicenseStore.isActive(this, null)) {
+                    Toast.makeText(this, I18n.t("激活成功"), Toast.LENGTH_SHORT).show();
+                    startActivity(new Intent(this, MainActivity.class)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+                    finish();
+                } else {
+                    Toast.makeText(this, I18n.t("这张卡用不了，检查是不是抄错或已过期"), Toast.LENGTH_LONG).show();
+                }
+            } catch (Throwable t) {
+                Toast.makeText(this, I18n.t("激活失败：") + t.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+        // 简化版没有列表，input 也得给个非空对象，免得后面 refresh 之类再踩空
+        if (input == null) input = et;
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        setContentView(sv);
     }
 
     /** 一进来就要登录卡密；已经有卡的人不打扰，只是页面顶部能看到状态。 */
@@ -81,7 +165,11 @@ public class LicenseActivity extends BaseActivity {
     static String needsGateReason(Context c) {
         String code;
         try {
-            if (LicenseStore.isActive(c, null)) {
+            // 5.6.72：先看上次拉卡密页到底有没有成功画出来。连续两次没画出来就说明闸门把 App 弄坏了，
+            // 这种时候宁可临时放行 30 分钟，也不能让用户对着一个打不开的 App 干瞪眼。
+            if (GateGuard.check(c)) {
+                code = "BYPASS-CRASH";
+            } else if (LicenseStore.isActive(c, null)) {
                 code = "PASS";
             } else if (LicenseStore.bypassUntil(c) > System.currentTimeMillis()) {
                 code = "BYPASS";
@@ -124,6 +212,77 @@ public class LicenseActivity extends BaseActivity {
                 String meaning = last.startsWith("GATE") ? I18n.t("启动被卡密页拦住")
                         : ("BYPASS".equals(last) ? I18n.t("逃生口放行中") : I18n.t("已激活，直接进主界面"));
                 return when + " · " + meaning + " · " + last + " · #" + n;
+            } catch (Throwable t) {
+                return "--";
+            }
+        }
+    }
+
+    /**
+     * 5.6.72：闸门防变砖守卫。
+     *
+     * 硬闸把「进主界面」这条路完全交给了卡密页，于是卡密页一旦渲染失败（主题、玻璃样式、公告条任一抛异常），
+     * App 就等于彻底打不开。这里用一个标记文件做存活探针：
+     *   拉起卡密页之前 arm() 落标记；卡密页画完 ok() 删标记；
+     *   下次判定时标记还在 = 上次卡密页没活下来。累计两次就自动放行 30 分钟并记诊断。
+     */
+    public static final class GateGuard {
+        private static final String MARKER = "gate-page.pending";
+        private static final String PREF = "ik_gate_guard";
+
+        private static java.io.File marker(Context c) {
+            java.io.File dir = c.getFilesDir();
+            return dir == null ? null : new java.io.File(dir, MARKER);
+        }
+
+        public static void arm(Context c) {
+            try {
+                java.io.File f = marker(c);
+                if (f == null) return;
+                java.io.FileOutputStream o = new java.io.FileOutputStream(f, false);
+                o.write(1);
+                o.getFD().sync();
+                o.close();
+            } catch (Throwable ignored) {}
+        }
+
+        public static void ok(Context c) {
+            try {
+                java.io.File f = marker(c);
+                if (f != null && f.exists()) f.delete();
+                c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putInt("fail", 0).apply();
+            } catch (Throwable ignored) {}
+        }
+
+        /** 返回 true 表示这次已经自动放行（调用方不用再拦）。 */
+        public static boolean check(Context c) {
+            try {
+                java.io.File f = marker(c);
+                if (f == null || !f.exists()) return false;
+                f.delete();
+                android.content.SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                int n = sp.getInt("fail", 0) + 1;
+                sp.edit().putInt("fail", n).apply();
+                DiagLog.mark("卡密", "gate-page-crash", "n=" + n);
+                if (n >= 2) {
+                    LicenseStore.setBypass(c, 30 * 60000L);
+                    DiagLog.mark("卡密", "gate-auto-bypass", "n=" + n);
+                    return true;
+                }
+            } catch (Throwable ignored) {}
+            return false;
+        }
+
+        /** 给崩溃记录页看的一句话。 */
+        public static String describe(Context c) {
+            try {
+                int n = c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt("fail", 0);
+                long until = LicenseStore.bypassUntil(c);
+                long left = until - System.currentTimeMillis();
+                String s = n == 0 ? I18n.t("卡密页渲染正常")
+                        : (I18n.t("卡密页失败 ") + n + I18n.t(" 次"));
+                if (left > 0) s = s + I18n.t("，逃生放行中");
+                return s;
             } catch (Throwable t) {
                 return "--";
             }
