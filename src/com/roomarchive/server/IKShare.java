@@ -717,8 +717,14 @@ public class IKShare {
                         send(out, 409, "text/plain; charset=utf-8", ("size:" + part.length()).getBytes("UTF-8"));
                         return;
                     }
-                    String got = sha256(part);
-                    if (!wantSha.isEmpty() && !wantSha.equalsIgnoreCase(got)) {
+                    // 5.6.85：只有 64 位十六进制（真 sha256）才做整份内容校验。
+                    // 网页端传的是「采样指纹」（几 KB 头中尾算出来的 8 位），只用于
+                    // 区分同名不同内容、决定分片目录，跟整份 sha256 永远不相等——
+                    // 以前拿它去比，网页端传完必被当成脏数据删掉。
+                    // 顺带省掉一次整份读盘：网页端大文件不用再为了校验重读一遍。
+                    boolean fullSha = wantSha != null && wantSha.matches("[0-9a-fA-F]{64}");
+                    String got = fullSha ? sha256(part) : "";
+                    if (fullSha && !wantSha.equalsIgnoreCase(got)) {
                         // 指纹不符：这份脏数据直接作废，不用半截文件糊弄人
                         part.delete(); meta.delete();
                         send(out, 409, "text/plain; charset=utf-8", ("sha:" + got).getBytes("UTF-8"));
@@ -740,8 +746,11 @@ public class IKShare {
                     final File ff = dst;
                     final long sz = dst.length();
                     final boolean fok = ok;
+                    final boolean fpOk = fullSha;
                     if (l != null) ui.post(() -> l.done(fn, ff, fok,
-                            fok ? I18n.t("已收到 ") + RemoteFiles.human(sz) + I18n.t("（指纹校验通过）") : I18n.t("落盘失败")));
+                            fok ? I18n.t("已收到 ") + RemoteFiles.human(sz)
+                                    + I18n.t(fpOk ? "（指纹校验通过）" : "（网页上传）")
+                                : I18n.t("落盘失败")));
                     send(out, 200, "text/plain; charset=utf-8", (ok ? "ok" : "rename fail").getBytes("UTF-8"));
                     return;
                 }

@@ -181,6 +181,36 @@ function hid(s) {          // 与 App 侧同一套稳定 id：名字+大小+修�
   for (i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
   return ('00000000' + h.toString(16)).slice(-8);
 }
+/* 5.6.85：内容指纹（采样 FNV-1a）。目的不是校验，是让「同名同大小但内容不同」的文件
+   落到不同的分片目录：以前 id 只由 名字+大小+修改时间 推，重导出的照片/剪辑过的视频
+   一旦前两项撞上，就会接着旧分片传，最后拼出一个前后两段内容不同的文件。 */
+function fpOf(file, cb) {
+  if (!file || !file.size) { cb('00000000'); return; }
+  var head = Math.min(65536, file.size);
+  var midAt = Math.max(0, Math.floor(file.size / 2) - 32768);
+  var mid = Math.min(65536, Math.max(0, file.size - midAt));
+  var tailAt = Math.max(0, file.size - 65536);
+  var tail = Math.min(65536, file.size - tailAt);
+  var parts = [[0, head], [midAt, mid], [tailAt, tail]];
+  var buf = [], left = parts.length;
+  parts.forEach(function (pp) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      buf.push(new Uint8Array(fr.result));
+      if (--left === 0) {
+        var h = 5381, i, j, a;
+        for (i = 0; i < buf.length; i++) {
+          a = buf[i];
+          for (j = 0; j < a.length; j++) h = ((h * 33) ^ a[j]) >>> 0;
+        }
+        cb(('00000000' + h.toString(16)).slice(-8));
+      }
+    };
+    fr.onerror = function () { if (--left === 0) cb('00000000'); };
+    fr.readAsArrayBuffer(file.slice(pp[0], pp[0] + pp[1]));
+  });
+}
+
 function getRaw(url, cb) {      // 需要读非 200 的正文（空间不够时服务端回 507 + 说明）
   var x = new XMLHttpRequest();
   x.open('GET', url);
@@ -210,7 +240,7 @@ function addFiles(list) {
     var f = list[i];
     if (!f || (!f.size && f.size !== 0)) continue;
     items.push({
-      f: f, id: hid(f.name + '|' + f.size + '|' + (f.lastModified || 0)),
+      f: f, id: null, fp: null, done: {},
       size: f.size, sent: 0, state: 'wait', msg: human(f.size)
     });
     added++;
@@ -340,12 +370,33 @@ function finishAll() {
 }
 
 function upOne(it, done) {
+  if (it.id) { upOneGo(it, done); return; }
+  it.state = 'stat';
+  it.msg = T('正在算内容指纹…');
+  render();
+  fpOf(it.f, function (fp) {
+    it.fp = fp;
+    var id = fp + it.size.toString(16);
+    it.id = /^[0-9a-f]{4,40}$/.test(id) ? id
+      : hid(it.f.name + '|' + it.size + '|' + (it.f.lastModified || 0));
+    upOneGo(it, done);
+  });
+}
+
+function calcSent(it, total) {
+  var t = 0, k;
+  for (k in it.done) t += Math.min(CH, total - (+k));
+  return t;
+}
+
+function upOneGo(it, done) {
   var file = it.f, total = it.size, id = it.id;
   it.state = 'stat';
   it.msg = T('检查对方已经收了哪些片…');
   render();
 
-  getRaw('/c?act=stat&id=' + id + '&size=' + total + '&code=' + encodeURIComponent(CODE), function (code, st) {
+  getRaw('/c?act=stat&id=' + id + '&size=' + total
+         + '&sha=' + (it.fp || '') + '&code=' + encodeURIComponent(CODE), function (code, st) {
     if (cancelled) { done(false); return; }
     if (st && st.indexOf('NOSPACE') === 0) {
       it.state = 'fail';
@@ -376,9 +427,9 @@ function upOne(it, done) {
     }
     var q = [];
     for (i = 0; i * CH < total; i++) if (!have[i * CH]) q.push(i * CH);
-    var sent = 0;
-    for (var k in have) sent += Math.min(CH, total - (+k));
-    it.sent = sent;
+    it.done = have;                 // 5.6.85：以「对方已确认的片」为唯一账本
+    it.sent = calcSent(it, total);
+    var sent = it.sent;
 
     if (!q.length) {           // 对方已经整份收完了
       verify(it, total, id, done);
@@ -418,11 +469,15 @@ function upOne(it, done) {
           var x = new XMLHttpRequest();
           running++;
           x.open('POST', '/c?act=chunk&id=' + id + '&code=' + encodeURIComponent(CODE)
-                 + '&name=' + encodeURIComponent(file.name) + '&size=' + total + '&off=' + off);
+                 + '&name=' + encodeURIComponent(file.name) + '&size=' + total + '&off=' + off
+                 + '&sha=' + (it.fp || ''));
           x.onload = function () {
             running--;
             if (x.status === 200) {
-              it.sent += len;
+              // 5.6.85：以前是 it.sent += len。响应丢包重试后会把这同一片加两次，
+              // 进度能冲到 100% 以上；现在只认 offset 集合。
+              it.done[off] = 1;
+              it.sent = calcSent(it, total);
               paint();
             } else if (tries < 2) {
               it.rt = it.rt || {}; it.rt[off] = tries + 1; q.splice(qi, 0, off);
@@ -472,7 +527,13 @@ function verify(it, total, id, done) {
       done(true);
     } else {
       it.state = 'fail';
-      it.msg = T('对方没确认：') + (r || T('无响应'));
+      var why = r || '';
+      if (!why) why = T('对方没响应，点一次开始上传会接着传');
+      else if (why.indexOf('size:') === 0) why = T('还有片没到（已到的保留着），再点一次开始上传接着传');
+      else if (why.indexOf('sha:') === 0) why = T('对方核对内容不对，已清掉这次的分片，请重传一遍');
+      else if (why.indexOf('no part') === 0) why = T('对方没收到任何分片，重传一遍');
+      else why = T('对方没确认：') + why;
+      it.msg = why;
       render();
       done(false);
     }
