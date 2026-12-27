@@ -174,10 +174,19 @@ object ToolRepo {
      * 还是没有记录就回落到写死的四项，保证首装不是空白。
      */
     fun quickOf(c: Context): List<ToolItem> {
+        // 5.6.64：自己钉住的排最前，剩下的才按最近 / 累计 / 默认补
+        val pins = pins(c)
         val rec = recent(c, 4)
         val top = Usage.topAll(c, 8).mapNotNull { byId(it) }
-        return (rec + top + quick).distinctBy { it.id }.take(4)
+        return (pins + rec + top + quick).distinctBy { it.id }.take(4)
     }
+
+    /** 钉在首页 2×2 的工具，按钉的顺序 */
+    fun pins(c: Context): List<ToolItem> = Tools.homePins(c).mapNotNull { byId(it) }
+
+    fun isPinned(c: Context, id: String): Boolean = Tools.isPinned(c, id)
+
+    fun togglePin(c: Context, id: String): Boolean = Tools.togglePin(c, id)
 
     /** 游戏库：娱乐板块里的游戏类功能 */
     val gameIds = listOf("fps", "gobang", "arcade", "jump", "naWa", "snake", "g2048", "tetris", "duo")

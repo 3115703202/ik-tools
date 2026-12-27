@@ -49,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -131,6 +132,8 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
     var byUse by remember { mutableStateOf(prefs.getBoolean("tool_sort", false)) }
     // 忘掉记录后要重排 / 刷「已用」判断，单独一个版本号推动重算
     var usageVer by remember { mutableStateOf(0) }
+    // 5.6.64：分类 → 上次滚到的第一个可见项
+    val posMap = remember { mutableStateMapOf<String, Int>() }
     val baseItems = if (searching) ToolRepo.search(query) else ToolRepo.ofSection(sectionKey)
     val unusedIds = remember(baseItems, usageVer) {
         baseItems.filter { Usage.count(ctx, it.id) == 0L }.map { it.id }.toSet()
@@ -308,13 +311,21 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
                         query = ""
                     },
                     suggestions = if (key == "search") ToolRepo.hot().take(3) else emptyList(),
-                    onOpen = onOpenTool
+                    onOpen = onOpenTool,
+                    // 5.6.64：搜不到时把最近搜过的词摆出来，一点就换个词试
+                    recentQueries = if (key == "search") Usage.searches(ctx).take(4) else emptyList(),
+                    onPickQuery = { rawQuery = it }
                 )
             } else {
-                val listState = rememberLazyListState()
-                // 新内容首次展开 / 搜索词变化时回到顶部，避免沿用上一分类的滚动位置。
+                // 5.6.64：每个分类记住自己滚到哪，切回来不用重新找位置；搜索仍从头看
+                val listState = rememberLazyListState(initialFirstVisibleItemIndex = posMap[key] ?: 0)
                 LaunchedEffect(key, query) {
-                    listState.scrollToItem(0)
+                    if (query.isEmpty()) listState.scrollToItem(posMap[key] ?: 0) else listState.scrollToItem(0)
+                }
+                LaunchedEffect(listState) {
+                    snapshotFlow { listState.firstVisibleItemIndex }.collect {
+                        if (query.isEmpty()) posMap[key] = it
+                    }
                 }
                 LazyColumn(
                     state = listState,
@@ -785,7 +796,9 @@ private fun RecentStrip(
 private fun EmptySearch(
     onClear: () -> Unit,
     suggestions: List<ToolItem> = emptyList(),
-    onOpen: (ToolItem) -> Unit = {}
+    onOpen: (ToolItem) -> Unit = {},
+    recentQueries: List<String> = emptyList(),
+    onPickQuery: (String) -> Unit = {}
 ) {
     Column(
         Modifier.fillMaxSize().padding(Tok.pad),
@@ -802,6 +815,24 @@ private fun EmptySearch(
             padding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
         ) {
             Text(tr("清空搜索"), fontSize = Tok.fsBody, color = Tok.text)
+        }
+        if (recentQueries.isNotEmpty()) {
+            Spacer(Modifier.height(Tok.gap))
+            Text(tr("换个词试试"), fontSize = Tok.fsSub, color = Tok.dim)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                recentQueries.take(4).forEach { q ->
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(Tok.rPill))
+                            .background(Tok.glass)
+                            .clickable(onClick = { onPickQuery(q) })
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(q, fontSize = Tok.fsSub, color = Tok.sub, maxLines = 1)
+                    }
+                }
+            }
         }
         if (suggestions.isNotEmpty()) {
             Spacer(Modifier.height(Tok.gap))

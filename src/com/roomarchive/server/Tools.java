@@ -485,6 +485,49 @@ public class Tools {
         return favSet(c).contains(id);
     }
 
+    // ---------------------------------------------------- 5.6.64 首页 2×2 固定项
+
+    /** 首页四个大卡里被钉住的那些，按钉的顺序排；存在 ik_tools 的 home_pins（逗号分隔） */
+    public static List<String> homePins(Context c) {
+        List<String> out = new ArrayList<>();
+        try {
+            String s = c.getSharedPreferences(SP, Context.MODE_PRIVATE).getString("home_pins", "");
+            if (s == null || s.isEmpty()) return out;
+            for (String p : s.split(",")) {
+                String id = p.trim();
+                if (!id.isEmpty() && !out.contains(id)) out.add(id);
+                if (out.size() >= 4) break;
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    public static boolean isPinned(Context c, String id) {
+        return homePins(c).contains(id);
+    }
+
+    /** 钉住 / 取消钉住。最多 4 个，钉第 5 个时挤掉最早钉的那个 */
+    public static boolean togglePin(Context c, String id) {
+        if (c == null || id == null || id.isEmpty()) return false;
+        List<String> list = homePins(c);
+        boolean now;
+        if (list.remove(id)) {
+            now = false;
+        } else {
+            list.add(id);
+            now = true;
+            while (list.size() > 4) list.remove(0);
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String x : list) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(x);
+        }
+        c.getSharedPreferences(SP, Context.MODE_PRIVATE).edit().putString("home_pins", sb.toString()).apply();
+        return now;
+    }
+
     /** 主题：0 浅色 / 1 深色。切换时递增 theme_epoch，各页面据此判断需要重绘 */
     public static void setDark(Context c, boolean dark) {
         boolean now = isDark(c);

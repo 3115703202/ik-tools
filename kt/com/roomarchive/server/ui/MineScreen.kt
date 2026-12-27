@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -74,6 +75,7 @@ import com.roomarchive.server.BrowserActivity
 import com.roomarchive.server.NoticeCenter
 import com.roomarchive.server.SelfCheckActivity
 import com.roomarchive.server.ShizukuManager
+import com.roomarchive.server.Usage
 import com.roomarchive.server.Tools
 import com.roomarchive.server.Telemetry
 import com.roomarchive.server.ProfileCenterActivity
@@ -169,6 +171,11 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
                 }
             }
         }
+        }
+
+        // 5.6.64：本周小结——这周开了几次、动了几个工具、最常用的是哪个
+        Reveal(entered, 22) {
+            WeeklyCard(onOpenTool)
         }
 
         // 5.6.60：从没备份过就在最上面提一句——换机、刷机前最容易忘的就是这一步
@@ -736,6 +743,66 @@ private fun NoticeDialog(version: String, onDismiss: () -> Unit) {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(tr("知道了"), color = Color.White, fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+/** 5.6.64：我的页顶部「本周小结」，数据全部来自本地台账，点一下进使用台账 */
+@Composable
+private fun WeeklyCard(onOpenTool: (ToolItem) -> Unit) {
+    val ctx = LocalContext.current
+    val times = remember { Usage.weekTotal(ctx) }
+    val tools = remember { Usage.distinctWeek(ctx) }
+    val topId = remember { Usage.topWeek(ctx, 1).firstOrNull() }
+    val top = topId?.let { ToolRepo.byId(it) }
+    val usageTool = remember { ToolRepo.byId("usage") }
+    GlassCard(
+        shape = CardShape,
+        modifier = Modifier.fillMaxWidth().padding(top = Tok.gap),
+        onClick = { usageTool?.let(onOpenTool) }
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    tr("本周小结"),
+                    fontSize = Tok.fsBody,
+                    fontWeight = FontWeight.Bold,
+                    color = Tok.text,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(tr("查看台账"), fontSize = Tok.fsSub, color = Tok.accent)
+                Icon(
+                    Icons.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = Tok.accent,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            if (times <= 0) {
+                Text(
+                    tr("这周还没开过工具，挑一个常驻的先用起来"),
+                    fontSize = Tok.fsSub,
+                    color = Tok.dim
+                )
+            } else {
+                Text(
+                    trf("开过 {n} 次", times) + " · " + trf("{n} 个工具", tools),
+                    fontSize = Tok.fsH,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Tok.text
+                )
+                if (top != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        tr("最常用") + "：" + top.enName() + " · " +
+                            trf("{n} 次", Usage.weekCount(ctx, top.id)),
+                        fontSize = Tok.fsSub,
+                        color = Tok.sub,
+                        maxLines = 1
+                    )
                 }
             }
         }

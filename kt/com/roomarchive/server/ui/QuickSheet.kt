@@ -51,7 +51,10 @@ fun ToolQuickSheet(
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
     onToggleFav: () -> Unit,
-    onForget: () -> Unit
+    onForget: () -> Unit,
+    // 只有首页 2×2 会传这两项；传 null 表示不显示「固定到首页」
+    pinned: Boolean? = null,
+    onTogglePin: (() -> Unit)? = null
 ) {
     val ctx = LocalContext.current
     val clip = LocalClipboardManager.current
@@ -134,6 +137,15 @@ fun ToolQuickSheet(
                                 onDismiss()
                             }
                         )
+                        if (pinned != null && onTogglePin != null) {
+                            SheetAction(
+                                label = if (pinned) tr("从首页移除") else tr("固定到首页"),
+                                onClick = {
+                                    onTogglePin()
+                                    onDismiss()
+                                }
+                            )
+                        }
                         if (total > 0) {
                             SheetAction(
                                 label = tr("忘掉这条记录"),

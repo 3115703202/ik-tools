@@ -8,7 +8,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,6 +64,7 @@ import com.roomarchive.server.Usage
 import dev.chrisbanes.haze.HazeState
 
 /** 首页：顶栏 → 搜索胶囊 → 188dp 液态玻璃主视觉 → 2×2 常用大卡 → 全部服务 → 全部工具 CTA */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     onOpenTool: (ToolItem) -> Unit,
@@ -73,8 +76,12 @@ fun HomeScreen(
 ) {
     val ctx = LocalContext.current
     val entered = rememberEntered()
-    // 5.6.57：常用 2×2 不再写死，按本地台账排序；lastTool 变了就重算一次
-    val quick = remember(lastTool?.id) { ToolRepo.quickOf(ctx) }
+    // 5.6.64：长按大卡可钉住 / 移除；钉住后立刻重排
+    var sheetTool by remember { mutableStateOf<ToolItem?>(null) }
+    var pinVer by remember { mutableStateOf(0) }
+    val pinIds = remember(pinVer) { ToolRepo.pins(ctx).map { it.id }.toSet() }
+    // 5.6.57：常用 2×2 不再写死，按本地台账排序；lastTool 变了或钉住变了就重算一次
+    val quick = remember(lastTool?.id, pinVer) { ToolRepo.quickOf(ctx) }
     // 5.6.58：全部服务也按本月使用排，不再只是一张固定热门表
     // 5.6.60：每个服务卡右上角标一下本月次数，用得多的自己看得出来
     val useCounts = remember(lastTool?.id) {
@@ -181,7 +188,13 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     row.forEach { tool ->
-                        QuickCard(tool, Modifier.weight(1f), onOpenTool)
+                        QuickCard(
+                            tool = tool,
+                            modifier = Modifier.weight(1f),
+                            onOpenTool = onOpenTool,
+                            onLongPress = { sheetTool = tool },
+                            fixed = tool.id in pinIds
+                        )
                     }
                     if (row.size == 1) Box(Modifier.weight(1f))
                 }
@@ -211,6 +224,28 @@ fun HomeScreen(
         Box(Modifier.height(14.dp))
 
         Reveal(entered, 540) { CTA(onAllTools) }
+    }
+
+    // 5.6.64：长按大卡弹的快捷面板；这里额外给「固定到首页 / 从首页移除」
+    sheetTool?.let { tool ->
+        ToolQuickSheet(
+            tool = tool,
+            fav = ToolRepo.isFav(ctx, tool.id),
+            total = Usage.count(ctx, tool.id),
+            month = Usage.monthCount(ctx, tool.id),
+            onDismiss = { sheetTool = null },
+            onOpen = { onOpenTool(tool) },
+            onToggleFav = { ToolRepo.toggleFav(ctx, tool.id) },
+            onForget = {
+                Usage.forget(ctx, tool.id)
+                pinVer++
+            },
+            pinned = tool.id in pinIds,
+            onTogglePin = {
+                ToolRepo.togglePin(ctx, tool.id)
+                pinVer++
+            }
+        )
     }
 }
 
@@ -451,15 +486,24 @@ private fun StatDivider() {
     )
 }
 
-/** 2×2 常用大卡：名称 + 一句用途，右上角收藏星，切换即时刷新 */
+/** 2×2 常用大卡：名称 + 一句用途，右上角收藏星，切换即时刷新；钉住过的描边会亮一格 */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun QuickCard(tool: ToolItem, modifier: Modifier, onOpenTool: (ToolItem) -> Unit) {
+private fun QuickCard(
+    tool: ToolItem,
+    modifier: Modifier,
+    onOpenTool: (ToolItem) -> Unit,
+    onLongPress: () -> Unit = {},
+    fixed: Boolean = false
+) {
     val ctx = LocalContext.current
     var fav by remember(tool.id) { mutableStateOf(ToolRepo.isFav(ctx, tool.id)) }
     GlassCard(
         shape = CardShape,
-        onClick = { onOpenTool(tool) },
-        modifier = modifier.height(108.dp),
+        edge = if (fixed) Tok.accentSoft.copy(alpha = 0.55f) else Tok.glassEdge,
+        modifier = modifier
+            .height(108.dp)
+            .combinedClickable(onClick = { onOpenTool(tool) }, onLongClick = onLongPress),
         padding = PaddingValues(13.dp)
     ) {
         Column(Modifier.fillMaxSize()) {
