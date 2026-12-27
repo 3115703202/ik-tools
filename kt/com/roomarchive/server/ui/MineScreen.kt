@@ -96,6 +96,16 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
     }
 
     var dark by remember { mutableStateOf(Tools.isDark(ctx)) }
+    // 5.6.66：主题改成三档，多一个「跟随系统」
+    var themeMode by remember { mutableStateOf(Tools.themeMode(ctx)) }
+    val setMode: (Int) -> Unit = { mode ->
+        Tools.setThemeMode(ctx, mode)
+        themeMode = mode
+        dark = Tools.isDark(ctx)
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            (ctx as? Activity)?.recreate()
+        }
+    }
     var showNotice by remember { mutableStateOf(false) }
     var devGate by remember { mutableStateOf(false) }
     var devUnlocked by remember { mutableStateOf(false) }
@@ -221,18 +231,52 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             }
         )
 
-        // 深 / 浅色切换：调 Tools.setDark，themeEpoch 由 MainActivity 监听后 recreate
+        // 5.6.66 主题三档：浅色 / 深色 / 跟随系统。选了「跟随系统」后系统换深色会自动跟。
         MineRow(
             icon = Icons.Filled.Settings,
-            label = tr("深色主题"),
+            label = tr("主题"),
             delayMs = 165,
-            sub = if (dark) tr("当前深色 · 点击切回浅色") else tr("当前浅色 · 点击切换深色"),
-            onClick = { applyDark(!dark) },
+            sub = when (themeMode) {
+                Tools.THEME_SYSTEM -> tr("跟随系统") + " · " + (if (dark) tr("当前深色") else tr("当前浅色"))
+                Tools.THEME_DARK -> tr("当前深色")
+                else -> tr("当前浅色")
+            },
+            onClick = {
+                val next = when (themeMode) {
+                    Tools.THEME_DARK -> Tools.THEME_LIGHT
+                    Tools.THEME_LIGHT -> Tools.THEME_SYSTEM
+                    else -> Tools.THEME_DARK
+                }
+                setMode(next)
+            },
             right = {
-                Switch(
-                    checked = dark,
-                    onCheckedChange = { applyDark(it) }
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    listOf(
+                        Tools.THEME_LIGHT to tr("浅"),
+                        Tools.THEME_DARK to tr("深"),
+                        Tools.THEME_SYSTEM to tr("系统")
+                    ).forEach { (mode, label) ->
+                        val on = themeMode == mode
+                        Box(
+                            Modifier
+                                .padding(start = 6.dp)
+                                .clip(RoundedCornerShape(Tok.rPill))
+                                .background(if (on) Tok.accent.copy(alpha = 0.85f) else Tok.glass)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { setMode(mode) }
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                label,
+                                fontSize = Tok.fsSub,
+                                fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                                color = if (on) Color.White else Tok.sub
+                            )
+                        }
+                    }
+                }
             }
         )
 

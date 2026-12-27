@@ -121,6 +121,7 @@ fun HomeScreen(
 
         // 5.6.59：一行很轻的统计，把「93 项里已经上手几项」露出来
         Reveal(entered, 45) {
+            val usageTool = remember { ToolRepo.byId("usage") }
             Text(
                 run {
                     val used = remember(lastTool?.id) { Usage.distinct(ctx) }
@@ -131,7 +132,12 @@ fun HomeScreen(
                 },
                 fontSize = Tok.fsSub,
                 color = Tok.dim,
-                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
+                modifier = Modifier
+                    .padding(top = 2.dp, bottom = 8.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { usageTool?.let(onOpenTool) }
             )
         }
 
@@ -177,7 +183,10 @@ fun HomeScreen(
             }
         }
 
-        Reveal(entered, 255) { SectionHeader(tr("常用工具"), onAllTools) }
+        // 5.6.66：把「长按可钉」写在标题下，否则没人知道大卡能钉
+        Reveal(entered, 255) {
+            SectionHeader(tr("常用工具"), onAllTools, tr("长按钉住 · ⋯ 更多操作"))
+        }
 
         quick.chunked(2).forEachIndexed { index, row ->
             Reveal(entered, 285 + index * 42) {

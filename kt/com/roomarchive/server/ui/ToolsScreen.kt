@@ -126,7 +126,8 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
         }
     }
     // 5.6.60：按「有没有用过」筛一遍，帮用户发现那批从没点开过的工具
-    var unusedOnly by remember { mutableStateOf(false) }
+    // 5.6.66：筛选状态也记住，下次进来还是刚才那套（分类切走时会自动退出，避免落进空列表）
+    var unusedOnly by remember { mutableStateOf(prefs.getBoolean("tool_unused", false)) }
     // 5.6.63：长按任意一行弹快捷面板（打开 / 收藏 / 复制名字 / 忘掉记录）
     var sheetTool by remember { mutableStateOf<ToolItem?>(null) }
     // 5.6.63：分类内按本月使用次数排，常用的自动落到每组前四个，不用先展开
@@ -267,6 +268,7 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
                 onSelect = {
                     sectionKey = it
                     unusedOnly = false   // 5.6.61：切分类时退出筛选，否则可能落进一个空列表
+                    prefs.edit().putBoolean("tool_unused", false).apply()
                     prefs.edit().putString("tool_section", it).apply()
                 }
             )
@@ -277,7 +279,10 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
                         .padding(horizontal = Tok.pad, vertical = 2.dp)
                 ) {
                     GlassCard(
-                        onClick = { unusedOnly = !unusedOnly },
+                        onClick = {
+                            unusedOnly = !unusedOnly
+                            prefs.edit().putBoolean("tool_unused", unusedOnly).apply()
+                        },
                         fluid = false,
                         shape = RoundedCornerShape(Tok.rPill),
                         padding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)

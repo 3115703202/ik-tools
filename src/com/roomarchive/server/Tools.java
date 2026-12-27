@@ -528,17 +528,69 @@ public class Tools {
         return now;
     }
 
-    /** 主题：0 浅色 / 1 深色。切换时递增 theme_epoch，各页面据此判断需要重绘 */
-    public static void setDark(Context c, boolean dark) {
-        boolean now = isDark(c);
+    // 主题三档：0 浅色 / 1 深色 / 2 跟随系统
+    public static final int THEME_LIGHT = 0, THEME_DARK = 1, THEME_SYSTEM = 2;
+
+    /** 主题模式（兼容老版本：以前只存 0/1，读出来照旧当浅/深用） */
+    public static int themeMode(Context c) {
+        int m = c.getSharedPreferences(SP, Context.MODE_PRIVATE).getInt("theme", 1);
+        return (m < 0 || m > 2) ? 1 : m;
+    }
+
+    /** 设置主题档位；实际明暗变化或档位变化都递增 theme_epoch，各页面据此重建 */
+    public static void setThemeMode(Context c, int mode) {
+        if (mode < 0 || mode > 2) return;
+        boolean before = isDark(c);
+        boolean after = (mode == THEME_SYSTEM) ? systemDark(c) : mode == THEME_DARK;
         android.content.SharedPreferences.Editor e = c.getSharedPreferences(SP, Context.MODE_PRIVATE).edit();
-        e.putInt("theme", dark ? 1 : 0);
-        if (now != dark) e.putInt("theme_epoch", themeEpoch(c) + 1);
+        e.putInt("theme", mode);
+        if (before != after || themeMode(c) != mode) e.putInt("theme_epoch", themeEpoch(c) + 1);
         e.apply();
+        // 跟随系统时记下这次用的明暗，系统切换后好判断要不要重建
+        syncSystemTheme(c);
+    }
+
+    public static void setDark(Context c, boolean dark) {
+        setThemeMode(c, dark ? THEME_DARK : THEME_LIGHT);
     }
 
     public static boolean isDark(Context c) {
-        return c.getSharedPreferences(SP, Context.MODE_PRIVATE).getInt("theme", 1) == 1;
+        int m = themeMode(c);
+        if (m == THEME_SYSTEM) return systemDark(c);
+        return m == THEME_DARK;
+    }
+
+    /** 系统是否处于深色（读不到就按深色，和默认档一致） */
+    public static boolean systemDark(Context c) {
+        try {
+            int f = c.getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+            return f == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        } catch (Throwable e) {
+            return true;
+        }
+    }
+
+    /**
+     * 5.6.66：跟随系统模式下，系统明暗变了就 bump 一次 theme_epoch，
+     * BaseActivity.onResume 据此重建页面。首次没有记录时只记不动，避免一进来就重建。
+     */
+    public static void syncSystemTheme(Context c) {
+        try {
+            android.content.SharedPreferences sp = c.getSharedPreferences(SP, Context.MODE_PRIVATE);
+            boolean now = systemDark(c);
+            int last = sp.getInt("sys_dark_last", -1);
+            if (last < 0) {
+                sp.edit().putInt("sys_dark_last", now ? 1 : 0).apply();
+                return;
+            }
+            if ((last == 1) == now) return;
+            android.content.SharedPreferences.Editor e = sp.edit().putInt("sys_dark_last", now ? 1 : 0);
+            // 只有「跟随系统」时系统明暗变化才值得重建；手选浅/深的用户不受影响
+            if (themeMode(c) == THEME_SYSTEM) e.putInt("theme_epoch", themeEpoch(c) + 1);
+            e.apply();
+        } catch (Throwable ignored) {
+        }
     }
 
     /** 主题版本号：切换一次 +1，页面在 onResume 里对比，发现变了就重建，避免退回旧配色 */
