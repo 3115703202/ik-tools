@@ -370,7 +370,7 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             icon = Icons.Filled.List,
             label = tr("诊断中心"),
             delayMs = 268,
-            sub = tr("全部状态一屏 · 一键复制发人"),
+            sub = com.roomarchive.server.DiagCenterActivity.quickSummary(ctx),
             onClick = {
                 try {
                     ctx.startActivity(Intent(ctx, com.roomarchive.server.DiagCenterActivity::class.java))

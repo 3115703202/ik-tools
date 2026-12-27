@@ -864,8 +864,90 @@ public class SandboxActivity extends BaseActivity {
         if (multiBtn != null) multiBtn.setText(sel.isEmpty() ?t("退出多选") :t("退出多选 · 已选 ") + sel.size());
         render();
         if (!sel.isEmpty()) {
-            Tools.snackbar(this, tf(I18n.t("已选 %s 个"), sel.size()), t("删除"), () -> confirmDeleteSel());
+            Tools.snackbar(this, tf(I18n.t("已选 %s 个"), sel.size()), t("批量…"), this::batchMenu);
         }
+    }
+
+    /** 多选以前只能批量删——「装了一批要全导出」「清理时想全冻结」都得一个个点。这里补齐。 */
+    private void batchMenu() {
+        if (sel.isEmpty()) return;
+        final String[] items = {
+                t("删除（进回收站）"), t("导出 APK"), t("置顶"), t("取消置顶"),
+                t("冻结"), t("解冻"), t("建桌面图标")
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(tf(I18n.t("已选 %s 个 · 批量操作"), String.valueOf(sel.size())))
+                .setItems(items, (d, w) -> {
+                    if (w == 0) { confirmDeleteSel(); return; }
+                    if (w == 1) { exportSel(); return; }
+                    java.util.List<String> ps = new java.util.ArrayList<>(sel);
+                    if (w == 2 || w == 3) {
+                        boolean pin = w == 2;
+                        for (String pkg : ps) SandboxStore.setPinned(this, pkg, pin);
+                        Tools.snackbar(this, tf(I18n.t("已置顶 %s 个"), String.valueOf(ps.size())), null, null);
+                    } else if (w == 4 || w == 5) {
+                        boolean fz = w == 4;
+                        for (String pkg : ps) SandboxStore.setFrozen(this, pkg, fz);
+                        Tools.snackbar(this, tf(I18n.t("已处理 %s 个"), String.valueOf(ps.size())), null, null);
+                    } else if (w == 6) {
+                        int ok = 0;
+                        for (SandboxStore.App a : all) {
+                            if (!sel.contains(a.pkg)) continue;
+                            try {
+                                if (Shortcuts.install(this, a.pkg, a.label, a.launch, a.icon)) ok++;
+                            } catch (Throwable ignored) {}
+                        }
+                        Tools.snackbar(this, tf(I18n.t("已请求添加 %s 个图标，去桌面确认"), String.valueOf(ok)), null, null);
+                    }
+                    sel.clear();
+                    multi = false;
+                    if (multiBtn != null) multiBtn.setText(t("多选"));
+                    refresh();
+                }).show();
+    }
+
+    /** 批量导出：一个线程拷完再报一次总数，不逐条弹 snackbar 刷屏 */
+    private void exportSel() {
+        final java.util.List<SandboxStore.App> picks = new java.util.ArrayList<>();
+        for (SandboxStore.App a : all) if (sel.contains(a.pkg)) picks.add(a);
+        if (picks.isEmpty()) return;
+        new Thread(() -> {
+            java.io.File dir = new java.io.File(android.os.Environment.getExternalStorageDirectory(),
+                    "Download/IK工具箱/虚拟机导出");
+            int ok = 0, miss = 0;
+            if (!dir.isDirectory() && !dir.mkdirs()) {
+                runOnUiThread(() -> Tools.snackbar(this, t("导出失败：Download/IK工具箱 写不进去"), null, null));
+                return;
+            }
+            for (SandboxStore.App a : picks) {
+                java.io.File src = new java.io.File(a.apk);
+                if (!src.isFile()) { miss++; continue; }
+                String base = (a.label == null || a.label.isEmpty() ? a.pkg : a.label)
+                        .replaceAll("[\\/:*?\"<>|]", "_");
+                java.io.File dst = new java.io.File(dir, base + "-" + a.ver + ".apk");
+                try {
+                    java.io.FileInputStream in = new java.io.FileInputStream(src);
+                    java.io.FileOutputStream out = new java.io.FileOutputStream(dst);
+                    byte[] b = new byte[65536];
+                    int n;
+                    while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                    try { in.close(); } catch (Throwable ignored) {}
+                    try { out.close(); } catch (Throwable ignored) {}
+                    ok++;
+                } catch (Throwable e) { miss++; }
+            }
+            final int fok = ok, fmiss = miss;
+            runOnUiThread(() -> {
+                Tools.snackbar(this, fmiss == 0
+                        ? tf(I18n.t("已导出 %s 个到 虚拟机导出/"), String.valueOf(fok))
+                        : tf(I18n.t("导出 %s 个，%s 个没成（APK 不在了或写不进）"),
+                             String.valueOf(fok), String.valueOf(fmiss)), null, null);
+                sel.clear();
+                multi = false;
+                if (multiBtn != null) multiBtn.setText(t("多选"));
+                refresh();
+            });
+        }, "sb-export-sel").start();
     }
 
     private void confirmDeleteSel() {

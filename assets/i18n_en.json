@@ -10735,5 +10735,15 @@
  "分享诊断": "Share diagnostics",
  "这台机器上找不到可分享的应用": "No app available to share with",
  "只看警告": "Warnings only",
- " · 警告 ": " · warnings "
+ " · 警告 ": " · warnings ",
+ "批量…": "Bulk…",
+ "删除（进回收站）": "Delete (to trash)",
+ "已选 %s 个 · 批量操作": "%s selected · bulk actions",
+ "已置顶 %s 个": "Pinned %s",
+ "已处理 %s 个": "Processed %s",
+ "已请求添加 %s 个图标，去桌面确认": "Requested %s shortcut(s); confirm on your home screen",
+ "已导出 %s 个到 虚拟机导出/": "Exported %s to 虚拟机导出/",
+ "导出 %s 个，%s 个没成（APK 不在了或写不进）": "Exported %s, %s failed (APK missing or not writable)",
+ "全部正常 · 一键复制发人": "All good · one-tap copy",
+ "%s 项注意 · 点开处理": "%s issue(s) · tap to fix"
 }

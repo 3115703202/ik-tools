@@ -39,6 +39,28 @@ public class DiagCenterActivity extends BaseActivity {
     private final java.util.List<Object[]> issues = new java.util.ArrayList<>();
     private int warns = 0;
 
+    /**
+     * 我的页入口的副标题：只算「注意项个数」，不建视图、不读大文件。
+     * 入口上直接写「3 项注意」比「全部状态一屏」有用——不用点进去才知道有事。
+     */
+    public static String quickSummary(android.content.Context c) {
+        int n = 0;
+        try { if (!LicenseStore.isActive(c, null)) n++; } catch (Throwable ignored) {}
+        try {
+            PowerManager pm = (PowerManager) c.getSystemService(android.content.Context.POWER_SERVICE);
+            if (pm != null && !pm.isIgnoringBatteryOptimizations(c.getPackageName())) n++;
+        } catch (Throwable ignored) {}
+        try {
+            StatFs sf = new StatFs(android.os.Environment.getExternalStorageDirectory().getPath());
+            if (sf.getAvailableBytes() < 1073741824L) n++;
+        } catch (Throwable ignored) {}
+        try { if (I18n.misses().size() > 0) n++; } catch (Throwable ignored) {}
+        try { if (!Stability.recentCrashLine(c).isEmpty()) n++; } catch (Throwable ignored) {}
+        try { if (Stability.isLocked(c)) n++; } catch (Throwable ignored) {}
+        return n == 0 ? I18n.tr(c, "全部正常 · 一键复制发人")
+                : I18n.tf(c, I18n.t("%s 项注意 · 点开处理"), String.valueOf(n));
+    }
+
     private String t(String zh) { return I18n.tr(this, zh); }
     private String tf(String zhTpl, Object... args) { return I18n.tf(this, zhTpl, args); }
     private int dp(float v) { return Tools.dp(this, v); }
@@ -254,7 +276,7 @@ public class DiagCenterActivity extends BaseActivity {
         wrap.setPadding(dp(14), dp(10), dp(14), dp(10));
         wrap.setBackground(Tools.liquidGlassCard(this, 16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(10);
+        lp.topMargin = dp(8);
         wrap.setLayoutParams(lp);
 
         TextView h = new TextView(this);
@@ -336,7 +358,7 @@ public class DiagCenterActivity extends BaseActivity {
         row.setTextSize(12f);
         row.setTextColor(Tools.textColor(this));
         row.setLineSpacing(dp(2), 1f);
-        row.setPadding(0, dp(3), 0, dp(3));
+        row.setPadding(0, dp(2), 0, dp(2));
         wrap.addView(row);
         plain.append(key).append(": ").append(value == null ? "-" : value).append('\n');
     }
