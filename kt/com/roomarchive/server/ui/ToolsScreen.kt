@@ -79,7 +79,7 @@ import kotlinx.coroutines.delay
  * 数据唯一来源 ToolRepo.all（当前 81 项），收藏读写 Tools.isFav/setFav 同一份 SP。
  */
 @Composable
-fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
+fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
     val ctx = LocalContext.current
     // 5.6.59：记住上次停留的分类，下次进来直接回到那一类
     val prefs = remember { ctx.getSharedPreferences("ik_tools", 0) }
@@ -93,6 +93,17 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
     var rawQuery by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
+
+    // 5.6.62：首页点搜索直接进来就弹键盘；等翻页动画起步一下，避免焦点抢在页面前面
+    LaunchedEffect(focusSearchTick) {
+        if (focusSearchTick > 0) {
+            delay(260)
+            try {
+                focusRequester.requestFocus()
+            } catch (_: Throwable) {
+            }
+        }
+    }
 
     // 160ms 防抖：输入停顿后再进搜索
     LaunchedEffect(rawQuery) {
@@ -169,6 +180,10 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
                 onPick = { rawQuery = it },
                 onRemove = {
                     Usage.removeSearch(ctx, it)
+                    histVer++
+                },
+                onClearAll = {
+                    Usage.clearSearches(ctx)
                     histVer++
                 }
             )
@@ -272,7 +287,9 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
                     onClear = {
                         rawQuery = ""
                         query = ""
-                    }
+                    },
+                    suggestions = if (key == "search") ToolRepo.hot().take(3) else emptyList(),
+                    onOpen = onOpenTool
                 )
             } else {
                 val listState = rememberLazyListState()
@@ -608,7 +625,8 @@ fun ToolIconBlock(tool: ToolItem, size: androidx.compose.ui.unit.Dp = 40.dp) {
 private fun SearchHistoryStrip(
     items: List<String>,
     onPick: (String) -> Unit,
-    onRemove: (String) -> Unit
+    onRemove: (String) -> Unit,
+    onClearAll: () -> Unit
 ) {
     Row(
         Modifier
@@ -631,6 +649,16 @@ private fun SearchHistoryStrip(
             ) {
                 Text(q, fontSize = Tok.fsSub, color = Tok.sub, maxLines = 1)
             }
+        }
+        // 5.6.62：不想一个个长按，给一个总清
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(Tok.rPill))
+                .background(Tok.glass)
+                .clickable(onClick = onClearAll)
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Text(tr("清空"), fontSize = Tok.fsSub, color = Tok.dim, maxLines = 1)
         }
     }
 }
@@ -700,7 +728,11 @@ private fun RecentStrip(
 }
 
 @Composable
-private fun EmptySearch(onClear: () -> Unit) {
+private fun EmptySearch(
+    onClear: () -> Unit,
+    suggestions: List<ToolItem> = emptyList(),
+    onOpen: (ToolItem) -> Unit = {}
+) {
     Column(
         Modifier.fillMaxSize().padding(Tok.pad),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -716,6 +748,23 @@ private fun EmptySearch(onClear: () -> Unit) {
             padding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
         ) {
             Text(tr("清空搜索"), fontSize = Tok.fsBody, color = Tok.text)
+        }
+        if (suggestions.isNotEmpty()) {
+            Spacer(Modifier.height(Tok.gap))
+            Text(tr("也可以直接打开这些"), fontSize = Tok.fsSub, color = Tok.dim)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                suggestions.take(3).forEach { t ->
+                    GlassCard(
+                        onClick = { onOpen(t) },
+                        fluid = false,
+                        shape = RoundedCornerShape(Tok.rPill),
+                        padding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text(t.enName(), fontSize = Tok.fsSub, color = Tok.text, maxLines = 1)
+                    }
+                }
+            }
         }
     }
 }

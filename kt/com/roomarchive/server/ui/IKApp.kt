@@ -147,6 +147,8 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
         val jumpTo = TabJump.consume() ?: return@LaunchedEffect
         goTab(jumpTo)
     }
+    // 5.6.62：首页点搜索不再只翻到工具页——还要把搜索框点亮，少一次点击
+    var searchTick by remember { mutableStateOf(0) }
     BackHandler(enabled = tab != Tab.Home) { goTab(Tab.Home) }
     val onOpen: (ToolItem) -> Unit = remember(ctx) {
         { t ->
@@ -177,12 +179,15 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
                         Tab.Home -> HomeScreen(
                             onOpenTool = onOpen,
                             onAllTools = { goTab(Tab.Tools) },
-                            onSearch = { goTab(Tab.Tools) },
+                            onSearch = {
+                                searchTick++
+                                goTab(Tab.Tools)
+                            },
                             onOpenMine = { goTab(Tab.Mine) },
                             hazeState = hazeState,
                             lastTool = ToolRepo.byLabel(lastModule)
                         )
-                        Tab.Tools -> ToolsScreen(onOpenTool = onOpen)
+                        Tab.Tools -> ToolsScreen(onOpenTool = onOpen, focusSearchTick = searchTick)
                         Tab.Fav -> FavoritesScreen(onOpenTool = onOpen, onAllTools = { goTab(Tab.Tools) })
                         Tab.Games -> GamesScreen(onOpenTool = onOpen)
                         Tab.Mine -> MineScreen(onOpenTool = onOpen)

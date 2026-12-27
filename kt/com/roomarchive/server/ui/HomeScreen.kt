@@ -190,7 +190,7 @@ fun HomeScreen(
 
         Box(Modifier.height(6.dp))
 
-        Reveal(entered, 390) { SectionHeader(tr("全部服务"), onAllTools) }
+        Reveal(entered, 390) { SectionHeader(tr("全部服务"), onAllTools, tr("按本月使用排序")) }
 
         serviceTools.chunked(4).forEachIndexed { index, row ->
             Reveal(entered, 420 + index * 38) {
@@ -281,20 +281,29 @@ private fun LastUsedCard(tool: ToolItem, onOpenTool: (ToolItem) -> Unit) {
 }
 
 @Composable
-private fun SectionHeader(title: String, onAll: () -> Unit) {
+private fun SectionHeader(title: String, onAll: () -> Unit, sub: String = "") {
     Row(
         Modifier
             .fillMaxWidth()
             .padding(top = 14.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            title,
-            fontSize = Tok.fsH,
-            fontWeight = FontWeight.Bold,
-            color = Tok.text,
-            modifier = Modifier.weight(1f)
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                fontSize = Tok.fsH,
+                fontWeight = FontWeight.Bold,
+                color = Tok.text
+            )
+            if (sub.isNotEmpty()) {
+                Text(
+                    sub,
+                    fontSize = Tok.fsSub,
+                    color = Tok.dim,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+        }
         Text(tr("全部 →"),
             color = Tok.accentSoft,
             fontSize = Tok.fsSub,
