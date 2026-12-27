@@ -225,6 +225,75 @@ public final class SandboxStore {
         } catch (Throwable ignored) {}
     }
 
+    /** 回收站里的应用：删掉但还没到期的，按删除时间（目录 mtime）从新到旧。 */
+    public static List<App> trashList(Context c) {
+        List<App> out = new ArrayList<>();
+        try {
+            File dir = new File(root(c), ".trash");
+            File[] kids = dir.listFiles();
+            if (kids == null) return out;
+            for (File k : kids) {
+                if (!k.isDirectory()) continue;
+                App a = read(c, k);
+                if (a == null) {
+                    // APK 被系统清掉但目录还在，也列出来，至少能让用户看到并彻底删掉
+                    a = new App();
+                    a.pkg = k.getName();
+                    a.label = k.getName();
+                }
+                a.installedAt = k.lastModified();
+                out.add(a);
+            }
+            java.util.Collections.sort(out, (x, y) -> x.installedAt > y.installedAt ? -1 : 1);
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    /** 从回收站还原一个应用；返回空串表示成功，否则是原因。 */
+    public static String restore(Context c, String pkg) {
+        try {
+            File src = new File(new File(root(c), ".trash"), pkg);
+            if (!src.isDirectory()) return I18n.t("回收站里已经没有这个应用了");
+            File dst = dirOf(c, pkg);
+            if (dst.exists()) deleteDir(dst);
+            if (!src.renameTo(dst)) return I18n.t("还原失败：目录被占用，先关掉沙箱里正在运行的应用再试");
+            return "";
+        } catch (Throwable t) {
+            return I18n.t("还原失败：") + (t.getMessage() == null ? t.toString() : t.getMessage());
+        }
+    }
+
+    /** 彻底删掉回收站里的一个应用。 */
+    public static void deleteTrashEntry(Context c, String pkg) {
+        try { deleteDir(new File(new File(root(c), ".trash"), pkg)); } catch (Throwable ignored) {}
+    }
+
+    /** 彻底清空回收站（不是只清 7 天前的），返回释放的字节数。 */
+    public static long purgeTrashAll(Context c) {
+        long freed = 0;
+        try {
+            File dir = new File(root(c), ".trash");
+            File[] kids = dir.listFiles();
+            if (kids == null) return 0;
+            for (File k : kids) {
+                freed += sizeOf(k);
+                deleteDir(k);
+            }
+        } catch (Throwable ignored) {
+        }
+        return freed;
+    }
+
+    /** 回收站占用。 */
+    public static long trashSize(Context c) {
+        try {
+            return sizeOf(new File(root(c), ".trash"));
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
     public static void purgeTrash(Context c) {
         try {
             File dir = new File(root(c), ".trash");

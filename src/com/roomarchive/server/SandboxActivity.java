@@ -207,6 +207,8 @@ public class SandboxActivity extends BaseActivity {
         i.setType("*/*");
         i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
                "application/vnd.android.package-archive","application/octet-stream"});
+        // 5.6.39：允许一次选多个 APK，配方迁移时不用一个一个点
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         try {
             startActivityForResult(i, REQ_APK);
         } catch (Throwable t) {
@@ -217,25 +219,54 @@ public class SandboxActivity extends BaseActivity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req != REQ_APK || res != Activity.RESULT_OK || data == null || data.getData() == null) return;
-        final Uri uri = data.getData();
-        Tools.snackbar(this, t("正在解析安装包…"), null, null);
-        new Thread(() -> {
-            String err = null;
-            SandboxStore.App app = null;
-            try {
-                app = SandboxStore.importApk(this, uri);
-            } catch (Throwable t) {
-                err = t.getMessage() == null ? t.toString() : t.getMessage();
+        if (req != REQ_APK || res != Activity.RESULT_OK || data == null) return;
+        // 5.6.39：支持一次选多个 APK，串行导入（同时解包会让低内存机型更卡）
+        final java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+        if (data.getClipData() != null) {
+            android.content.ClipData cd = data.getClipData();
+            for (int i = 0; i < cd.getItemCount(); i++) {
+                Uri u = cd.getItemAt(i).getUri();
+                if (u != null) uris.add(u);
             }
-            final String e = err;
-            final SandboxStore.App a = app;
+        } else if (data.getData() != null) {
+            uris.add(data.getData());
+        }
+        if (uris.isEmpty()) return;
+        Tools.snackbar(this, uris.size() > 1
+                ? tf(I18n.t("正在解析 %s 个安装包…"), String.valueOf(uris.size()))
+                : t("正在解析安装包…"), null, null);
+        new Thread(() -> {
+            final StringBuilder okSb = new StringBuilder();
+            int okCount = 0;
+            String lastErr = null;
+            SandboxStore.App lastOk = null;
+            for (int i = 0; i < uris.size(); i++) {
+                try {
+                    SandboxStore.App app = SandboxStore.importApk(this, uris.get(i));
+                    if (app != null) {
+                        okCount++;
+                        lastOk = app;
+                        if (okSb.length() > 0) okSb.append("、");
+                        okSb.append(app.label);
+                    }
+                } catch (Throwable t) {
+                    lastErr = (t.getMessage() == null ? t.toString() : t.getMessage());
+                }
+            }
+            final int okN = okCount;
+            final String okNames = okSb.toString();
+            final String err = lastErr;
+            final SandboxStore.App a = lastOk;
             ui.post(() -> {
-                if (e != null) {
-                    Tools.snackbar(this, t("导入失败：") + e, null, null);
+                if (okN == 0) {
+                    Tools.snackbar(this, t("导入失败：") + (err == null ? t("未知原因") : err), null, null);
+                } else if (okN == 1) {
+                    Tools.snackbar(this, tf(I18n.t("已装进沙箱：%s（同包导入会保留原数据）"), okNames), null, null);
+                    if (a != null) askPin(a);
                 } else {
-                    Tools.snackbar(this, tf(I18n.t("已装进沙箱：%s（同包导入会保留原数据）"), a.label), null, null);
-                    askPin(a);
+                    String msg = tf(I18n.t("已装进沙箱 %s 个：%s"), String.valueOf(okN), okNames);
+                    if (err != null) msg = msg + tf(I18n.t("\n有 1 个失败：%s"), err);
+                    Tools.snackbar(this, msg, null, null);
                 }
                 refresh();
             });
@@ -682,15 +713,17 @@ public class SandboxActivity extends BaseActivity {
     }
 
     private void showMore() {
+        int trashCount = SandboxStore.trashList(this).size();
         final String[] items = {
                t("筛选：") + (filter == 0 ?t("全部") : filter == 1 ?t("能跑") :t("有问题")),
                t("排序：") + (sortBy == 0 ?t("置顶·最近") : sortBy == 1 ?t("名称")
                         : sortBy == 2 ?t("大小") :t("安装时间")),
+               trashCount > 0 ? tf(I18n.t("回收站（%s 个·%.1f MB）"), String.valueOf(trashCount),
+                        SandboxStore.trashSize(this) / 1048576f) : t("回收站（空）"),
                t("清沙箱缓存"),
                t("导出清单（JSON）"),
                t("导出全部诊断"),
                t("校验全部完整性"),
-               t("清空回收站"),
                t("清空全部")
         };
         new AlertDialog.Builder(this)
@@ -698,13 +731,69 @@ public class SandboxActivity extends BaseActivity {
                 .setItems(items, (d, w) -> {
                     if (w == 0) pickFilter();
                     else if (w == 1) pickSort();
-                    else if (w == 2) clearSandboxCache();
-                    else if (w == 3) exportManifest();
-                    else if (w == 4) exportAllDiag();
-                    else if (w == 5) verifyAll();
-                    else if (w == 6) purgeTrash();
+                    else if (w == 2) openTrash();
+                    else if (w == 3) clearSandboxCache();
+                    else if (w == 4) exportManifest();
+                    else if (w == 5) exportAllDiag();
+                    else if (w == 6) verifyAll();
                     else clearAll();
                 }).show();
+    }
+
+    /** 回收站：删掉的应用在这里留 7 天，能单个还原，也能彻底删。 */
+    private void openTrash() {
+        final java.util.List<SandboxStore.App> ts = SandboxStore.trashList(this);
+        if (ts.isEmpty()) {
+            new AlertDialog.Builder(this)
+                    .setTitle(t("回收站是空的"))
+                    .setMessage(t("在列表里删掉的应用会先放到这里，7 天内都能还原。"))
+                    .setPositiveButton(t("知道了"), null)
+                    .show();
+            return;
+        }
+        final String[] items = new String[ts.size()];
+        for (int i = 0; i < ts.size(); i++) {
+            SandboxStore.App a = ts.get(i);
+            long left = 7L * 24 * 3600 * 1000 - (System.currentTimeMillis() - a.installedAt);
+            long days = Math.max(0, left / (24L * 3600 * 1000));
+            items[i] = a.label + " · " + String.format("%.1f MB", a.size / 1048576f)
+                    + tf(I18n.t(" · 还剩 %s 天"), String.valueOf(days));
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(tf(I18n.t("回收站 · %s 个"), String.valueOf(ts.size())))
+                .setItems(items, (d, w) -> askTrashAction(ts.get(w)))
+                .setNeutralButton(t("清空回收站"), (d, w) -> purgeTrash())
+                .setNegativeButton(t("关闭"), null)
+                .show();
+    }
+
+    private void askTrashAction(final SandboxStore.App a) {
+        new AlertDialog.Builder(this)
+                .setTitle(a.label)
+                .setMessage(tf(I18n.t("这个应用现在在回收站里，%s。\n\n还原后原来的数据（存档、登录状态）都还在。"),
+                        String.format("%.1f MB", a.size / 1048576f)))
+                .setPositiveButton(t("还原"), (d, w) -> {
+                    String err = SandboxStore.restore(this, a.pkg);
+                    if (err.isEmpty()) {
+                        Tools.snackbar(this, tf(I18n.t("已还原 %s"), a.label), null, null);
+                        refresh();
+                    } else {
+                        Tools.snackbar(this, err, null, null);
+                    }
+                })
+                .setNeutralButton(t("彻底删除"), (d, w) -> new AlertDialog.Builder(this)
+                        .setTitle(tf(I18n.t("彻底删除「%s」？"), a.label))
+                        .setMessage(t("它的 APK 和沙箱数据会一起删掉，不能再恢复。"))
+                        .setNegativeButton(t("取消"), null)
+                        .setPositiveButton(t("删除"), (d2, w2) -> {
+                            SandboxStore.deleteTrashEntry(this, a.pkg);
+                            Tools.snackbar(this, t("已彻底删除"), null, null);
+                            openTrash();
+                            refresh();
+                        })
+                        .show())
+                .setNegativeButton(t("关闭"), null)
+                .show();
     }
 
     private void pickFilter() {
@@ -904,8 +993,10 @@ public class SandboxActivity extends BaseActivity {
                 .setMessage(t("删除过的应用会在回收站留 7 天，清空后就彻底找不回来了。"))
                 .setNegativeButton(t("取消"), null)
                 .setPositiveButton(t("清空"), (d, w) -> {
-                    SandboxStore.purgeTrash(this);
-                    Tools.snackbar(this, t("回收站已清空"), null, null);
+                    long freed = SandboxStore.purgeTrashAll(this);
+                    Tools.snackbar(this, tf(I18n.t("回收站已清空，释放 %s MB"),
+                            String.format("%.1f", freed / 1048576f)), null, null);
+                    refresh();
                 }).show();
     }
 
