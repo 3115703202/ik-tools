@@ -1399,7 +1399,7 @@
     var bad = canPlace(p);
     ghostMat.color.setHex(bad ? 0xe2483f : 0x4fc08d);
   }
-  function hideGhost() { if (ghost && ghost.mesh) { scene.remove(ghost.mesh); ghost.mesh = null; ghost.key = ''; } }
+  function hideGhost() { ghostMat.opacity = 0.42; if (ghost && ghost.mesh) { scene.remove(ghost.mesh); ghost.mesh = null; ghost.key = ''; } }
 
   // ---------------- 交互 ----------------
   var curPart = 'foundation', curGrade = 1, curTri = 0, curDir = 0;
@@ -3576,6 +3576,7 @@
     var bad = why || taken;
     if (aim) aim.className = bad ? 'on bad' : 'on ok';
     if (taken) { hideGhost(); return; }              // 已经有块的地方不叠一层绿影子，看着糊
+    ghostMat.opacity = 0.26;                          // 第一人称站位紧，影子淡一点不糊屏
     showGhost(t.piece);
     ghostMat.color.setHex(why ? 0xe2483f : 0x4fc08d);
   }
