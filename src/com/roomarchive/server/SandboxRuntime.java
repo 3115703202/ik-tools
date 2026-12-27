@@ -249,6 +249,44 @@ public final class SandboxRuntime {
 
         File data() { return dataDir; }
 
+        /** 目标 Activity 在它自己 manifest 里声明的方向 / 软键盘模式（H 段），按类名缓存。 */
+        private final java.util.HashMap<String, int[]> winCfg = new java.util.HashMap<>();
+
+        /**
+         * 沙箱页实际跑的是宿主窗口，目标应用 manifest 里的 android:screenOrientation 和
+         * windowSoftInputMode 都不会自动生效：
+         *  - 不设方向：横屏游戏被按当前方向挤压、裁切成一条；
+         *  - 不设软输入：登录框被键盘整个盖住（宿主 Proxy 没声明 adjustResize，默认是 pan）。
+         * 这里按目标 Activity 自己声明的值补上。返回 {screenOrientation, softInputMode}。
+         */
+        int[] winCfg(String cls) {
+            if (cls == null) return new int[]{-1, 0};
+            synchronized (winCfg) {
+                int[] hit = winCfg.get(cls);
+                if (hit != null) return hit;
+            }
+            // screenOrientation 未声明是 SCREEN_ORIENTATION_UNSPECIFIED(-1)，横屏是 0 —— 0 不能当「没设」
+            int[] val = new int[]{-1, 0};
+            try {
+                PackageInfo pi = (hostRef == null ? null : hostRef.getPackageManager())
+                        .getPackageArchiveInfo(apk, PackageManager.GET_ACTIVITIES);
+                if (pi != null && pi.activities != null) {
+                    for (android.content.pm.ActivityInfo ai : pi.activities) {
+                        if (ai == null || ai.name == null) continue;
+                        String full = ai.name.startsWith(".") ? pkg + ai.name
+                                : (ai.name.indexOf('.') < 0 ? pkg + "." + ai.name : ai.name);
+                        if (full.equals(cls)) {
+                            val[0] = ai.screenOrientation;
+                            val[1] = ai.softInputMode;
+                            break;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+            synchronized (winCfg) { winCfg.put(cls, val); }
+            return val;
+        }
+
         /**
          * 宿主的字体大小 / 深色模式 / 语言变了，沙箱里那份 Resources 还是旧的。
          * 这里按新 Configuration 重建一份并替换掉，长按详情里的「配置」也能看出来。
@@ -910,6 +948,17 @@ public final class SandboxRuntime {
                     activity.getWindow().setFlags(
                             android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                             android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+                } catch (Throwable ignored) {}
+                // H 段：把目标 Activity 自己声明的屏幕方向、软键盘模式补上（宿主 Proxy 上没有这两项）
+                try {
+                    String cls = ACT_CLASS.get(activity);
+                    int[] wc = own.winCfg(cls);
+                    if (wc[0] != -1 && wc[0] != android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
+                        activity.setRequestedOrientation(wc[0]);
+                    }
+                    if (wc[1] != 0) {
+                        activity.getWindow().setSoftInputMode(wc[1]);
+                    }
                 } catch (Throwable ignored) {}
                 // 隐私模式（176）：这一页不许截屏，最近任务里也不留内容
                 if (own.secure) {

@@ -1212,7 +1212,8 @@ public final class SandboxStore {
         if (cf > 0) sb.append(I18n.t("【崩溃归档】")).append(cf).append(I18n.t(" 份")).append("\n");
         // C 段：把「沙箱能做什么、不能做什么」写在详情里，省得一个个试
         sb.append(I18n.t("【沙箱边界】")).append(I18n.t("同一个包只能开一个实例（不能双开）；没有 Google 服务；"
-                + "沙箱里起不了独立的 native 进程。")).append("\n");
+                + "沙箱里起不了独立的 native 进程。")).append("\n")
+          .append(I18n.t("它的网页界面（WebView）和 IK 共用同一份网页缓存，登录态可能互相串；要彻底分开请单独装一个。")).append("\n");
         return sb.toString();
     }
 

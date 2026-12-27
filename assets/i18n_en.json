@@ -3856,6 +3856,7 @@
  "存方案": "Save preset",
  "存相册没成功，文件仍在接收箱": "Saving to the gallery failed; the file is still in the inbox",
  "它的 APK 和沙箱数据会一起删掉，不能再恢复。": "Its APK and sandbox data will both be removed. This cannot be undone.",
+ "它的网页界面（WebView）和 IK 共用同一份网页缓存，登录态可能互相串；要彻底分开请单独装一个。": "Its web UI (WebView) shares one cookie/cache store with IK, so logins may bleed into each other; install it separately if you need a clean split.",
  "安": "Save",
  "安全": "Safety",
  "安全与限制": "Security and limits",
