@@ -13,6 +13,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -111,7 +112,13 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
             Usage.noteSearch(ctx, query)
         }
     }
-    val items = if (searching) ToolRepo.search(query) else ToolRepo.ofSection(sectionKey)
+    // 5.6.60：按「有没有用过」筛一遍，帮用户发现那批从没点开过的工具
+    var unusedOnly by remember { mutableStateOf(false) }
+    val baseItems = if (searching) ToolRepo.search(query) else ToolRepo.ofSection(sectionKey)
+    val unusedIds = remember(baseItems) {
+        baseItems.filter { Usage.count(ctx, it.id) == 0L }.map { it.id }.toSet()
+    }
+    val items = if (!searching && unusedOnly) baseItems.filter { it.id in unusedIds } else baseItems
 
     // 收藏状态本地缓存，切换即时刷新；底层仍是 Tools 的 SP
     val favs = remember { mutableStateMapOf<String, Boolean>() }
@@ -155,8 +162,16 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
 
         // 搜索历史：只在刚点开搜索框、还没输入时占位
         if (focused && rawQuery.isEmpty()) {
-            val hist = remember(focused) { Usage.searches(ctx) }
-            if (hist.isNotEmpty()) SearchHistoryStrip(hist) { rawQuery = it }
+            var histVer by remember { mutableStateOf(0) }
+            val hist = remember(focused, histVer) { Usage.searches(ctx) }
+            if (hist.isNotEmpty()) SearchHistoryStrip(
+                hist,
+                onPick = { rawQuery = it },
+                onRemove = {
+                    Usage.removeSearch(ctx, it)
+                    histVer++
+                }
+            )
         }
 
         // 计数行（右侧多一个「展开全部 / 收起全部」，长分组多的时候不用一组组点）
@@ -206,6 +221,26 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
                     prefs.edit().putString("tool_section", it).apply()
                 }
             )
+            if (!searching && unusedIds.isNotEmpty()) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Tok.pad, vertical = 2.dp)
+                ) {
+                    GlassCard(
+                        onClick = { unusedOnly = !unusedOnly },
+                        fluid = false,
+                        shape = RoundedCornerShape(Tok.rPill),
+                        padding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            if (unusedOnly) tr("只看未用过") else trf("未用过 {n} 项", unusedIds.size),
+                            fontSize = Tok.fsSub,
+                            color = if (unusedOnly) Tok.accent else Tok.sub
+                        )
+                    }
+                }
+            }
         }
 
         val contentKey = if (searching) "search" else sectionKey
@@ -547,8 +582,13 @@ fun ToolIconBlock(tool: ToolItem, size: androidx.compose.ui.unit.Dp = 40.dp) {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun SearchHistoryStrip(items: List<String>, onPick: (String) -> Unit) {
+private fun SearchHistoryStrip(
+    items: List<String>,
+    onPick: (String) -> Unit,
+    onRemove: (String) -> Unit
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -557,11 +597,16 @@ private fun SearchHistoryStrip(items: List<String>, onPick: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items.forEach { q ->
-            GlassCard(
-                onClick = { onPick(q) },
-                fluid = false,
-                shape = RoundedCornerShape(Tok.rPill),
-                padding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+            // 5.6.60：长按删掉这一个词，不用为删一个词去清空全部
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(Tok.rPill))
+                    .background(Tok.glass)
+                    .combinedClickable(
+                        onClick = { onPick(q) },
+                        onLongClick = { onRemove(q) }
+                    )
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Text(q, fontSize = Tok.fsSub, color = Tok.sub, maxLines = 1)
             }

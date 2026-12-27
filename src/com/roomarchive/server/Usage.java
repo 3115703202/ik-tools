@@ -224,6 +224,20 @@ public final class Usage {
         return out;
     }
 
+    /** 5.6.60：长按胶囊单独删一个词 */
+    public static void removeSearch(Context c, String q) {
+        if (c == null || q == null) return;
+        try {
+            SharedPreferences p = sp(c);
+            List<String> list = searches(c);
+            list.remove(q);
+            JSONArray arr = new JSONArray();
+            for (String s : list) arr.put(s);
+            p.edit().putString("searches", arr.toString()).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void clearSearches(Context c) {
         try {
             sp(c).edit().remove("searches").apply();

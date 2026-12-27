@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import com.roomarchive.server.AboutActivity
 import com.roomarchive.server.AdminBridge
 import com.roomarchive.server.Brand
+import com.roomarchive.server.FileStore
 import com.roomarchive.server.BrowserActivity
 import com.roomarchive.server.NoticeCenter
 import com.roomarchive.server.SelfCheckActivity
@@ -151,6 +152,26 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
                 }
             }
         }
+        }
+
+        // 5.6.60：从没备份过就在最上面提一句——换机、刷机前最容易忘的就是这一步
+        val backupTool = remember { ToolRepo.byId("databk") }
+        val hasBackup = remember {
+            try {
+                val d = java.io.File(FileStore.outDir(ctx), "数据备份")
+                (d.listFiles() ?: emptyArray()).any { it.isFile && it.name.lowercase().endsWith(".zip") }
+            } catch (_: Throwable) {
+                true
+            }
+        }
+        if (!hasBackup && backupTool != null) {
+            MineRow(
+                icon = Icons.Filled.Warning,
+                label = tr("还没有备份"),
+                delayMs = 30,
+                sub = tr("换机前先存一份 · 点这里打开备份与恢复中心"),
+                onClick = { onOpenTool(backupTool) }
+            )
         }
 
         // 公告：读 NoticeCenter 本地缓存，文案兜底与旧版一致

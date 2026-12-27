@@ -78,6 +78,28 @@ public class UsageActivity extends BaseActivity {
         row.addView(statCell(t("用过的工具"), String.valueOf(Usage.distinct(this))),
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         stat.addView(row);
+
+        // 5.6.60：加一条覆盖率进度，一眼看到 93 项里还剩多少没碰过
+        int usedN = Usage.distinct(this);
+        int allN = Math.max(Tools.ALL.length, 1);
+        android.widget.ProgressBar pb = new android.widget.ProgressBar(this, null,
+                android.R.attr.progressBarStyleHorizontal);
+        pb.setMax(allN);
+        pb.setProgress(Math.min(usedN, allN));
+        pb.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF3BD68A));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(4));
+        plp.topMargin = dp(12);
+        stat.addView(pb, plp);
+
+        TextView cov = new TextView(this);
+        cov.setText(tf("%s / %s 项已用过", String.valueOf(usedN), String.valueOf(allN))
+                + " · " + tf("还剩 %s 项没碰过", String.valueOf(Math.max(allN - usedN, 0))));
+        cov.setTextSize(11.5f);
+        cov.setTextColor(Tools.subTextColor(this));
+        cov.setPadding(0, dp(6), 0, 0);
+        stat.addView(cov);
+
         root.addView(stat, cardLp());
 
         // 分段

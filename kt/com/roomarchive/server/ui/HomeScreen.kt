@@ -76,6 +76,10 @@ fun HomeScreen(
     // 5.6.57：常用 2×2 不再写死，按本地台账排序；lastTool 变了就重算一次
     val quick = remember(lastTool?.id) { ToolRepo.quickOf(ctx) }
     // 5.6.58：全部服务也按本月使用排，不再只是一张固定热门表
+    // 5.6.60：每个服务卡右上角标一下本月次数，用得多的自己看得出来
+    val useCounts = remember(lastTool?.id) {
+        ToolRepo.all.associate { it.id to Usage.monthCount(ctx, it.id) }
+    }
     val serviceTools = remember(quick) {
         val quickIds = quick.map { it.id }.toSet()
         ToolRepo.serviceTop(ctx, 8 + quickIds.size).filterNot { it.id in quickIds }.take(8)
@@ -192,7 +196,7 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     row.forEach { tool ->
-                        ServiceTile(tool, Modifier.weight(1f), onOpenTool)
+                        ServiceTile(tool, Modifier.weight(1f), onOpenTool, useCounts[tool.id] ?: 0)
                     }
                     repeat(4 - row.size) { Box(Modifier.weight(1f)) }
                 }
@@ -492,7 +496,12 @@ private fun QuickCard(tool: ToolItem, modifier: Modifier, onOpenTool: (ToolItem)
 
 /** 全部服务：4 列紧凑玻璃格，首页就能看到主要功能，不用先跳全部工具 */
 @Composable
-private fun ServiceTile(tool: ToolItem, modifier: Modifier, onOpenTool: (ToolItem) -> Unit) {
+private fun ServiceTile(
+    tool: ToolItem,
+    modifier: Modifier,
+    onOpenTool: (ToolItem) -> Unit,
+    cnt: Int = 0
+) {
     GlassCard(
         shape = RoundedCornerShape(Tok.rTile),
         onClick = { onOpenTool(tool) },
@@ -525,6 +534,14 @@ private fun ServiceTile(tool: ToolItem, modifier: Modifier, onOpenTool: (ToolIte
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 5.dp)
+            )
+        }
+        if (cnt > 0) {
+            Text(
+                "×$cnt",
+                color = Tok.dim,
+                fontSize = 9.sp,
+                modifier = Modifier.align(Alignment.TopEnd)
             )
         }
     }
