@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -65,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.roomarchive.server.Icons as AppIcons
+import com.roomarchive.server.Usage
 import kotlinx.coroutines.delay
 
 /**
@@ -86,6 +88,17 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
     }
 
     val searching = query.isNotEmpty()
+    // 5.6.58：分组折叠状态与搜索框焦点（搜索历史只在聚焦且空输入时出现）
+    var focused by remember { mutableStateOf(false) }
+    val expanded = remember { mutableStateMapOf<String, Boolean>() }
+
+    // 输入停顿后再记进搜索历史，避免把打一半的词也存进去
+    LaunchedEffect(query) {
+        if (query.isNotEmpty()) {
+            delay(900)
+            Usage.noteSearch(ctx, query)
+        }
+    }
     val items = if (searching) ToolRepo.search(query) else ToolRepo.ofSection(sectionKey)
 
     // 收藏状态本地缓存，切换即时刷新；底层仍是 Tools 的 SP
@@ -124,16 +137,49 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
             query = rawQuery,
             onQueryChange = { rawQuery = it },
             focusRequester = focusRequester,
-            hint = trf("搜索 {n} 项工具", ToolRepo.all.size)
+            hint = trf("搜索 {n} 项工具", ToolRepo.all.size),
+            onFocus = { focused = it }
         )
 
-        // 计数行
-        Text(
-            if (searching) tr("找到 ${items.size} 项") else tr("共 ${ToolRepo.all.size} 项"),
-            fontSize = Tok.fsSub,
-            color = Tok.dim,
-            modifier = Modifier.padding(horizontal = Tok.pad, vertical = 8.dp)
-        )
+        // 搜索历史：只在刚点开搜索框、还没输入时占位
+        if (focused && rawQuery.isEmpty()) {
+            val hist = remember(focused) { Usage.searches(ctx) }
+            if (hist.isNotEmpty()) SearchHistoryStrip(hist) { rawQuery = it }
+        }
+
+        // 计数行（右侧多一个「展开全部 / 收起全部」，长分组多的时候不用一组组点）
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Tok.pad, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                if (searching) tr("找到 ${items.size} 项") else tr("共 ${ToolRepo.all.size} 项"),
+                modifier = Modifier.weight(1f),
+                fontSize = Tok.fsSub,
+                color = Tok.dim
+            )
+            if (!searching) {
+                val foldables = remember(items) {
+                    items.groupBy { it.group.ifBlank { "其他" } }.filter { it.value.size > 4 }
+                }
+                if (foldables.isNotEmpty()) {
+                    val allOpen = foldables.all { expanded[it.key] == true }
+                    Text(
+                        if (allOpen) tr("收起全部") else tr("展开全部"),
+                        fontSize = Tok.fsSub,
+                        color = Tok.accent,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(Tok.rPill))
+                            .clickable {
+                                foldables.forEach { (k, _) -> expanded[k] = !allOpen }
+                            }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
 
         if (!searching) {
             // 5.6.57：最近打开过的工具做一条横向捷径，省得翻分组
@@ -186,8 +232,11 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
                         item(key = "group_$group") {
                             GroupHeader(tr(group), tools.size)
                         }
-                        items(tools.size, key = { tools[it].id }) { idx ->
-                            val tool = tools[idx]
+                        // 5.6.58：长分组默认只露 4 个，点「展开」看全部；搜索时不折叠
+                        val open = searching || expanded[group] == true
+                        val shown = if (open) tools else tools.take(4)
+                        items(shown.size, key = { shown[it].id }) { idx ->
+                            val tool = shown[idx]
                             ToolRow(
                                 tool = tool,
                                 fav = favs[tool.id] == true,
@@ -197,6 +246,13 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
                                     favs[tool.id] = now
                                 }
                             )
+                        }
+                        if (!searching && tools.size > 4) {
+                            item(key = "more_$group") {
+                                GroupMore(open = open, rest = tools.size - 4) {
+                                    expanded[group] = !open
+                                }
+                            }
                         }
                     }
                 }
@@ -210,7 +266,8 @@ private fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     focusRequester: FocusRequester,
-    hint: String
+    hint: String,
+    onFocus: (Boolean) -> Unit = {}
 ) {
     Box(
         Modifier
@@ -232,7 +289,7 @@ private fun SearchField(
                     singleLine = true,
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(Tok.accentSoft),
                     textStyle = androidx.compose.ui.text.TextStyle(color = Tok.text, fontSize = Tok.fsBody),
-                    modifier = Modifier.focusRequester(focusRequester)
+                    modifier = Modifier.focusRequester(focusRequester).onFocusChanged { onFocus(it.isFocused) }
                 )
             }
             if (query.isNotEmpty()) {
@@ -445,6 +502,47 @@ fun ToolIconBlock(tool: ToolItem, size: androidx.compose.ui.unit.Dp = 40.dp) {
             bitmap = bitmap,
             contentDescription = tool.enName(),
             modifier = Modifier.size(22.dp)
+        )
+    }
+}
+
+@Composable
+private fun SearchHistoryStrip(items: List<String>, onPick: (String) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = Tok.pad, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items.forEach { q ->
+            GlassCard(
+                onClick = { onPick(q) },
+                fluid = false,
+                shape = RoundedCornerShape(Tok.rPill),
+                padding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(q, fontSize = Tok.fsSub, color = Tok.sub, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupMore(open: Boolean, rest: Int, onToggle: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp)
+            .clip(RoundedCornerShape(Tok.rPill))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggle)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            if (open) tr("收起") else trf("展开其余 {n} 个", rest),
+            fontSize = Tok.fsSub,
+            color = Tok.dim
         )
     }
 }

@@ -165,6 +165,15 @@ object ToolRepo {
     val gameIds = listOf("fps", "gobang", "arcade", "jump", "naWa", "snake", "g2048", "tetris", "duo")
     fun games(): List<ToolItem> = gameIds.mapNotNull { byId(it) }
 
+    /**
+     * 首页「全部服务」：本月最常用的排在前面，剩下的用热门补。
+     * 网盘解析仍然钉在第一位——它是被挤掉过入口的那个。
+     */
+    fun serviceTop(c: Context, n: Int = 8): List<ToolItem> {
+        val used = Usage.topMonth(c, 12).mapNotNull { byId(it) }
+        return (listOfNotNull(byId("netdisk")) + used + hot()).distinctBy { it.id }.take(n)
+    }
+
     /** 打开旧功能页（Java Activity），失败不闪退 */
     fun launch(c: Context, t: ToolItem): Boolean {
         val cls = t.activity ?: return false

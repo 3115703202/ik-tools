@@ -747,6 +747,7 @@ public class IKShare {
                 String name = param(query, "name");
                 if (name == null || name.isEmpty()) name = "file_" + System.currentTimeMillis();
                 name = new File(name).getName();  // 防目录穿越
+                name = clipName(name);            // 5.6.58 超长名截断，否则落盘直接抛异常
                 File part = new File(inbox(), name + ".part");
                 File dst = new File(inbox(), name);
                 int seq = 1;
@@ -1111,6 +1112,31 @@ public class IKShare {
         long free = freeSpace();
         if (free > 0 && free < size + size / 8 + 100L * 1024 * 1024) return "NOSPACE " + free;
         return null;
+    }
+
+    /** 5.6.58：有些机型/浏览器会把整个路径或超长中文名当文件名发过来，落盘会直接抛异常 */
+    private static String clipName(String n) {
+        if (n == null || n.isEmpty()) return "file";
+        try {
+            if (n.getBytes("UTF-8").length <= 180) return n;
+        } catch (Throwable ignored) {
+            return n.length() <= 60 ? n : n.substring(0, 60);
+        }
+        int dot = n.lastIndexOf('.');
+        String ext = (dot > 0 && n.length() - dot <= 12) ? n.substring(dot) : "";
+        String base = dot > 0 ? n.substring(0, dot) : n;
+        StringBuilder sb = new StringBuilder();
+        int bytes = 0;
+        for (int i = 0; i < base.length(); ) {
+            int cp = base.codePointAt(i);
+            int w = new String(Character.toChars(cp)).getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+            if (bytes + w > 160) break;
+            sb.appendCodePoint(cp);
+            bytes += w;
+            i += Character.charCount(cp);
+        }
+        if (sb.length() == 0) sb.append("file");
+        return sb + ext;
     }
 
     /** 只允许 inbox 里的直接子文件，挡掉 ../ 之类的路径 */

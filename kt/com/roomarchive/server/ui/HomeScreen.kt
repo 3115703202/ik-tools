@@ -74,11 +74,10 @@ fun HomeScreen(
     val entered = rememberEntered()
     // 5.6.57：常用 2×2 不再写死，按本地台账排序；lastTool 变了就重算一次
     val quick = remember(lastTool?.id) { ToolRepo.quickOf(ctx) }
+    // 5.6.58：全部服务也按本月使用排，不再只是一张固定热门表
     val serviceTools = remember(quick) {
         val quickIds = quick.map { it.id }.toSet()
-        val hot = ToolRepo.hot().filterNot { it.id in quickIds }
-        // 网盘解析固定放首位，避免被 8 个热门位挤掉后找不到入口
-        (listOfNotNull(ToolRepo.byId("netdisk")) + hot).distinctBy { it.id }.take(8)
+        ToolRepo.serviceTop(ctx, 8 + quickIds.size).filterNot { it.id in quickIds }.take(8)
     }
     Column(
         Modifier

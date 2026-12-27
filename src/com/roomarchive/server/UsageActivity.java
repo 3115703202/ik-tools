@@ -120,6 +120,15 @@ public class UsageActivity extends BaseActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(ops);
 
+        // 5.6.58：搜索框记下的词单独清，不连带台账
+        if (!Usage.searches(this).isEmpty()) {
+            TextView cs = UiKit.button(this, t("清空搜索历史"), false, this::confirmClearSearch);
+            LinearLayout.LayoutParams csp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            csp.topMargin = dp(8);
+            root.addView(cs, csp);
+        }
+
         return sv;
     }
 
@@ -320,6 +329,23 @@ public class UsageActivity extends BaseActivity {
             Tools.snackbar(this, t("台账已复制"), null, null);
         } catch (Throwable e) {
             Tools.snackbar(this, t("复制失败：") + e.getMessage(), null, null);
+        }
+    }
+
+    private void confirmClearSearch() {
+        try {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle(t("清空搜索历史"))
+                    .setMessage(t("只清掉工具页搜索框里记下的词，使用次数和台账不受影响。"))
+                    .setPositiveButton(t("清空"), (d, w) -> {
+                        Usage.clearSearches(this);
+                        render();
+                        Tools.snackbar(this, t("已清空搜索历史"), null, null);
+                    })
+                    .setNegativeButton(t("取消"), null)
+                    .show();
+        } catch (Throwable e) {
+            Tools.snackbar(this, t("打不开确认框：") + e.getMessage(), null, null);
         }
     }
 

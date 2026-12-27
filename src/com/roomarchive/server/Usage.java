@@ -191,6 +191,46 @@ public final class Usage {
         }
     }
 
+    /** 搜索历史：记下用户真的搜过的词，最多 8 个 */
+    public static void noteSearch(Context c, String q) {
+        if (c == null || q == null) return;
+        String k = q.trim();
+        if (k.isEmpty() || k.length() > 32) return;
+        try {
+            SharedPreferences p = sp(c);
+            List<String> list = searches(c);
+            list.remove(k);
+            list.add(0, k);
+            while (list.size() > 8) list.remove(list.size() - 1);
+            JSONArray arr = new JSONArray();
+            for (String s : list) arr.put(s);
+            p.edit().putString("searches", arr.toString()).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static List<String> searches(Context c) {
+        List<String> out = new ArrayList<>();
+        try {
+            String s = sp(c).getString("searches", "");
+            if (s == null || s.isEmpty()) return out;
+            JSONArray arr = new JSONArray(s);
+            for (int i = 0; i < arr.length(); i++) {
+                String v = arr.optString(i, "");
+                if (!v.isEmpty() && !out.contains(v)) out.add(v);
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    public static void clearSearches(Context c) {
+        try {
+            sp(c).edit().remove("searches").apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static String monthKey() {
         return new SimpleDateFormat("yyyyMM", Locale.US).format(new Date());
     }
