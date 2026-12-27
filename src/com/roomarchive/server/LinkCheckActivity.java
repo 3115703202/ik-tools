@@ -223,6 +223,32 @@ public class LinkCheckActivity extends BaseActivity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(bar);
 
+        // 5.6.81：坏链单独复制，粘到聊天框里就是一条条「名字 / 原因 / 地址」，不用手抄
+        LinearLayout bar2 = new LinearLayout(this);
+        bar2.setOrientation(LinearLayout.HORIZONTAL);
+        bar2.setPadding(0, dp(6), 0, 0);
+        TextView badCopy = pill(I18n.t("复制坏链"));
+        badCopy.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                copyBadLinks();
+            }
+        });
+        bar2.addView(badCopy, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView site = pill(I18n.t("打开官网"));
+        site.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openInBrowser("https://3115703202.github.io/ik-tools/");
+            }
+        });
+        LinearLayout.LayoutParams slp2 = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        slp2.setMargins(dp(6), 0, 0, 0);
+        bar2.addView(site, slp2);
+        root.addView(bar2);
+
         setContentView(root);
     }
 
@@ -378,6 +404,58 @@ public class LinkCheckActivity extends BaseActivity {
         }
     }
 
+    /** 5.6.81：只重测一条。不启整轮、不动别的行，跑完顺手重算汇总。 */
+    private void retestOne(final Row r) {
+        if (running) {
+            Toast.makeText(this, I18n.t("整轮还在跑，等它结束再单独测"), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        r.code = 0;
+        r.ms = -1;
+        r.err = null;
+        paint(r);
+        summary.setText(I18n.tf(this, "正在重测 %s …", r.name));
+        new Thread(() -> {
+            probe(r);
+            ui.post(() -> {
+                paint(r);
+                finishRound();
+                Toast.makeText(LinkCheckActivity.this,
+                        pass(r) ? I18n.tf(this, "%s 通过", r.name)
+                                : I18n.tf(this, "%s 仍然不通", r.name),
+                        Toast.LENGTH_SHORT).show();
+            });
+        }, "lc-one").start();
+    }
+
+    private void openInBrowser(String url) {
+        try {
+            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(url)));
+        } catch (Throwable t) {
+            Toast.makeText(this, I18n.t("这台手机没有能打开网页的应用"), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** 5.6.81：只复制坏的那几条（名字 + 原因 + 地址），比复制整份报告更好用。 */
+    private void copyBadLinks() {
+        StringBuilder sb = new StringBuilder();
+        int n = 0;
+        for (Row r : rows) {
+            if (pass(r) || "any".equals(r.expect)) continue;
+            n++;
+            sb.append("· ").append(r.name).append("  ")
+                    .append(r.err != null ? r.err : ("HTTP " + r.code)).append("\n")
+                    .append("    ").append(r.url).append("\n");
+        }
+        if (n == 0) {
+            Toast.makeText(this, I18n.t("这一轮没有坏链"), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        copyToClip(sb.toString().trim());
+        Toast.makeText(this, I18n.tf(this, "已复制 %s 条坏链", n), Toast.LENGTH_SHORT).show();
+    }
+
     private boolean allDone() {
         for (Row r : rows) if (r.ms < 0 && r.err == null) return false;
         return true;
@@ -467,11 +545,26 @@ public class LinkCheckActivity extends BaseActivity {
                 return true;
             }
         });
+        // 5.6.81：点一行不再只是「复制地址」——短按给菜单，其中「只重测这一条」最常用：
+        // 十几条一起跑的时候，某条偶发超时想单独确认一次，以前只能整轮重来或只重测全部失败的。
         box.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                copyToClip(r.url);
-                Toast.makeText(LinkCheckActivity.this, I18n.t("地址已复制"), Toast.LENGTH_SHORT).show();
+                final String[] items = new String[]{
+                        I18n.t("只重测这一条"),
+                        I18n.t("复制地址"),
+                        I18n.t("用浏览器打开")
+                };
+                new android.app.AlertDialog.Builder(LinkCheckActivity.this)
+                        .setTitle(r.name)
+                        .setItems(items, (d, which) -> {
+                            if (which == 0) retestOne(r);
+                            else if (which == 1) {
+                                copyToClip(r.url);
+                                Toast.makeText(LinkCheckActivity.this, I18n.t("地址已复制"), Toast.LENGTH_SHORT).show();
+                            } else openInBrowser(r.url);
+                        })
+                        .show();
             }
         });
         return box;

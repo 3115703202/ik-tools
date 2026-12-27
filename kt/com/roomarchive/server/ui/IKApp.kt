@@ -149,6 +149,19 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
         val jumpTo = TabJump.consume() ?: return@LaunchedEffect
         goTab(jumpTo)
     }
+    // 5.6.81：记下「最后停在哪个页签」。崩溃摘要里带上这一行之后，
+    // 「是不是切回首页那一下崩的」不用再靠回忆，摘要直接写着 last tab: Home。
+    LaunchedEffect(pager.currentPage) {
+        try {
+            ctx.getSharedPreferences("ik", android.content.Context.MODE_PRIVATE).edit()
+                .putString("last_tab", Tab.entries.getOrElse(pager.currentPage) { Tab.Home }.labelZh)
+                .putString("last_tab_at", java.text.SimpleDateFormat("HH:mm:ss",
+                    java.util.Locale.CHINA).format(java.util.Date()))
+                .apply()
+        } catch (_: Throwable) {
+        }
+    }
+
     // 5.6.79：英文自检驱动。点了「英文自检」之后语言被强制切英文并重启到主界面，
     // 这里自动每 1.4 秒翻一个页签；每翻一页之前先把「现在到哪一步」落盘。
     // 如果某一页把进程搞崩，下次启动读到的最后一步就是崩在哪一页——比等用户猜强。

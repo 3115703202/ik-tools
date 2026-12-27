@@ -239,6 +239,10 @@ public class SandboxActivity extends BaseActivity {
             final StringBuilder okSb = new StringBuilder();
             int okCount = 0;
             String lastErr = null;
+            // 5.6.81：多选导入时把每一条失败都记下来。原来只留「最后一条」的
+            // 错误信息，选五个包坏了两个、两个原因还不一样的时候，用户只能看到
+            // 其中一个——等于白丢一半信息。
+            final java.util.ArrayList<String> fails = new java.util.ArrayList<>();
             SandboxStore.App lastOk = null;
             for (int i = 0; i < uris.size(); i++) {
                 try {
@@ -250,7 +254,12 @@ public class SandboxActivity extends BaseActivity {
                         okSb.append(app.label);
                     }
                 } catch (Throwable t) {
-                    lastErr = (t.getMessage() == null ? t.toString() : t.getMessage());
+                    String m = (t.getMessage() == null ? t.toString() : t.getMessage());
+                    lastErr = m;
+                    if (uris.size() > 1) {
+                        String tag = uris.get(i).getLastPathSegment();
+                        fails.add((tag == null ? ("#" + (i + 1)) : tag) + "：" + m);
+                    }
                 }
             }
             final int okN = okCount;
@@ -259,6 +268,22 @@ public class SandboxActivity extends BaseActivity {
             final SandboxStore.App a = lastOk;
             ui.post(() -> {
                 if (okN == 0) {
+                    if (fails.size() > 1) {
+                        StringBuilder fb = new StringBuilder(t("导入失败："));
+                        int lim = Math.min(fails.size(), 3);
+                        for (int i = 0; i < lim; i++) {
+                            if (i > 0) fb.append("\n");
+                            fb.append("· ").append(fails.get(i));
+                        }
+                        if (fails.size() > lim) fb.append("\n").append(tf(I18n.t("…还有 %s 条"), String.valueOf(fails.size() - lim)));
+                        new AlertDialog.Builder(this)
+                                .setTitle(tf(I18n.t("%s 个安装包都没进来"), String.valueOf(fails.size())))
+                                .setMessage(fb.toString())
+                                .setPositiveButton(t("知道了"), null)
+                                .show();
+                        refresh();
+                        return;
+                    }
                     Tools.snackbar(this, t("导入失败：") + (err == null ? t("未知原因") : err), null, null);
                 } else if (okN == 1) {
                     // C 段：降级覆盖要单独说一句，否则用户以为是升级成功，打开发现存档读不回来
@@ -281,7 +306,14 @@ public class SandboxActivity extends BaseActivity {
                     }
                 } else {
                     String msg = tf(I18n.t("已装进沙箱 %s 个：%s"), String.valueOf(okN), okNames);
-                    if (err != null) msg = msg + tf(I18n.t("\n有 1 个失败：%s"), err);
+                    if (!fails.isEmpty()) {
+                        StringBuilder fb = new StringBuilder(tf(I18n.t("\n%s 个没进来："), String.valueOf(fails.size())));
+                        int lim = Math.min(fails.size(), 3);
+                        for (int i = 0; i < lim; i++) fb.append("\n· ").append(fails.get(i));
+                        msg = msg + fb;
+                    } else if (err != null) {
+                        msg = msg + tf(I18n.t("\n有 1 个失败：%s"), err);
+                    }
                     Tools.snackbar(this, msg, null, null);
                 }
                 refresh();

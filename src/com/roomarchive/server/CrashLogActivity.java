@@ -43,38 +43,41 @@ public class CrashLogActivity extends BaseActivity {
         stateTv.setPadding(0, dp(6), 0, dp(10));
         root.addView(stateTv);
 
+        // 5.6.81：按钮从四排零散改成三排、按语义分组。
+        // 原来第一排是「复制/分享/清空」——把「清空」和复制放一起，手滑一下证据就没了；
+        // 导出、自检、解除稳定模式又各自独占一排，四行按钮加起来比正文还高。
+        // 现在：取证一排、诊断一排、逃生一排。
         LinearLayout btnRow = new LinearLayout(this);
         btnRow.setGravity(Gravity.CENTER_VERTICAL);
         btnRow.addView(btn(I18n.t("复制"), 0x3310B981, v -> copy()));
+        btnRow.addView(btn(I18n.t("复制全部"), 0x338B5CF6, v -> copyAllDiag()));
         btnRow.addView(btn(I18n.t("分享"), 0x3310B981, v -> share()));
-        btnRow.addView(btn(I18n.t("清空"), 0x33EF4444, v -> clearAll()));
         root.addView(btnRow);
 
-        // 5.5.111：留一个自助出口。英文界面真崩在渲染线程时（Java 抓不到），
-        // 这里能一键切回中文并重启，不至于被卡在闪退循环里。
-        LinearLayout btnRow2 = new LinearLayout(this);
-        btnRow2.setGravity(Gravity.CENTER_VERTICAL);
-        btnRow2.setPadding(0, dp(8), 0, 0);
-        btnRow2.addView(btn(I18n.t("切回中文并重启"), 0x33F59E0B, v -> forceZh()));
-        enBtn = btn(I18n.t("复制英文留档"), 0x3310B981, v -> copyEn());
-        enBtn.setVisibility(android.view.View.GONE);
-        btnRow2.addView(enBtn);
-        root.addView(btnRow2);
-
-        // 5.6.78：导出 + 解除稳定模式。
-        // 导出＝把崩溃摘要、堆栈、状态行、英文漏词、诊断日志合成一个 txt，存到 Download/IK工具箱，
-        // 再拉起系统分享面板，用户可以直接发给我，不用再截图对字。
         LinearLayout btnRow3 = new LinearLayout(this);
         btnRow3.setGravity(Gravity.CENTER_VERTICAL);
         btnRow3.setPadding(0, dp(8), 0, 0);
         btnRow3.addView(btn(I18n.t("导出诊断文件"), 0x3322C55E, v -> exportDiag()));
         // 5.6.79：英文自检。英文那条路上的偶发崩溃一直拿不到坐标，这里让 App 自己跑一遍
         // 五个页签，每翻一页落一次盘——崩在哪页，下次打开这页就能看到。
-        LinearLayout btnRow4 = new LinearLayout(this);
-        btnRow4.setGravity(Gravity.CENTER_VERTICAL);
-        btnRow4.setPadding(0, dp(8), 0, 0);
-        btnRow4.addView(btn(I18n.t("英文自检"), 0x334C6FFF, v -> startEnProbe()));
-        root.addView(btnRow4);
+        btnRow3.addView(btn(I18n.t("英文自检"), 0x334C6FFF, v -> startEnProbe()));
+        enBtn = btn(I18n.t("复制英文留档"), 0x3310B981, v -> copyEn());
+        enBtn.setVisibility(android.view.View.GONE);
+        btnRow3.addView(enBtn);
+        root.addView(btnRow3);
+
+        // 5.5.111：留一个自助出口。英文界面真崩在渲染线程时（Java 抓不到），
+        // 这里能一键切回中文并重启，不至于被卡在闪退循环里。
+        // 清空挪到这一排最后、和两个逃生按钮放一起，不再和「复制」做邻居。
+        LinearLayout btnRow2 = new LinearLayout(this);
+        btnRow2.setGravity(Gravity.CENTER_VERTICAL);
+        btnRow2.setPadding(0, dp(8), 0, 0);
+        btnRow2.addView(btn(I18n.t("切回中文并重启"), 0x33F59E0B, v -> forceZh()));
+        stabilityBtn = btn(I18n.t("解除稳定模式"), 0x33F59E0B, v -> unlockStability());
+        stabilityBtn.setVisibility(android.view.View.GONE);
+        btnRow2.addView(stabilityBtn);
+        btnRow2.addView(btn(I18n.t("清空"), 0x33EF4444, v -> clearAll()));
+        root.addView(btnRow2);
 
         // 5.6.80：诊断摘要改成键值两列。原来十几条状态全拼进一个 TextView，一堆 \n 挤在一起，
         // 既不好读也不好复制——这是被反复吐槽的「字挤成一坨」。现在一行一项，左键右值，
@@ -86,11 +89,6 @@ public class CrashLogActivity extends BaseActivity {
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-1, -2);
         dlp.topMargin = dp(10);
         root.addView(diagBox, dlp);
-        LinearLayout.LayoutParams stLp = null;
-        stabilityBtn = btn(I18n.t("解除稳定模式"), 0x33F59E0B, v -> unlockStability());
-        btnRow3.addView(stabilityBtn);
-        root.addView(btnRow3);
-
         body = new TextView(this);
         body.setTextSize(11.5f);
         body.setTextColor(Tools.textColor(this));
@@ -116,7 +114,9 @@ public class CrashLogActivity extends BaseActivity {
             body.setText(I18n.t("（空）"));
         } else {
             String first = text.contains("\n") ? text.substring(0, text.indexOf('\n')) : text;
-            stateTv.setText(I18n.t("最近一次崩溃：") + first.replace("time: ", "")
+            String when = first.replace("time: ", "").trim();
+            stateTv.setText(I18n.t("最近一次崩溃：") + agoWord(when)
+                    + I18n.t("（") + when + I18n.t("）")
                     + I18n.t("\n目录文件数 ") + n + I18n.t("（只留最近 3 份，不上传）"));
             body.setText(text);
         }
@@ -130,6 +130,14 @@ public class CrashLogActivity extends BaseActivity {
             String gk = GateKeeper.lastLaunch();
             return gk == null || gk.isEmpty() ? I18n.t("本次没有触发") : gk;
         }), true);
+        addKv("最近页签", safe(() -> {
+            android.content.SharedPreferences ikp = getSharedPreferences("ik", MODE_PRIVATE);
+            String tab = ikp.getString("last_tab", "");
+            String at = ikp.getString("last_tab_at", "");
+            if (tab == null || tab.isEmpty()) return "";
+            return I18n.t(tab) + (at == null || at.isEmpty() ? "" : " · " + at);
+        }), false);
+        addKv("最近翻译", safe(() -> I18n.lastTranslate(this)), true);
         addKv("英文漏词", safe(() -> I18n.misses().size() + I18n.t(" 条")), false);
         addKv("冷启动", safe(() -> Boot.describe(this)), false);
         addKv("英文自检", safe(() -> Probe.describe(this)), true);
@@ -154,6 +162,78 @@ public class CrashLogActivity extends BaseActivity {
             boolean locked = false;
             try { locked = Stability.isLocked(this); } catch (Throwable ignored) {}
             stabilityBtn.setVisibility(locked ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /** 5.6.81：「2026-12-28 21:14:03」这种绝对时间对判断没有用，人想知道的是「多久以前」。 */
+    private String agoWord(String when) {
+        try {
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",
+                    java.util.Locale.CHINA);
+            java.util.Date d = f.parse(when.trim());
+            if (d == null) return when.trim();
+            long ms = System.currentTimeMillis() - d.getTime();
+            if (ms < 0) return I18n.t("刚刚");
+            long min = ms / 60000L;
+            if (min < 1) return I18n.t("刚刚");
+            if (min < 60) return min + I18n.t(" 分钟前");
+            long h = min / 60;
+            if (h < 24) return h + I18n.t(" 小时前");
+            long day = h / 24;
+            if (day < 30) return day + I18n.t(" 天前");
+            return I18n.t("很久以前");
+        } catch (Throwable t) {
+            return when.trim();
+        }
+    }
+
+    /**
+     * 5.6.81：一键把所有诊断贴进剪贴板。
+     *
+     * 之前只有「导出诊断文件」——先落盘、再弹分享面板、再选发到哪。用户反复卡在
+     * 「你得告诉我崩在哪」这一步，其实就是取证据太麻烦。现在按一下，版式与页面上一模一样，
+     * 直接粘到聊天框里就能发，不用找文件。
+     */
+    private void copyAllDiag() {
+        StringBuilder sb = new StringBuilder();
+        try {
+            sb.append("IK 工具箱 · 崩溃诊断\n");
+            sb.append("ver: ").append(getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName).append("\n");
+            sb.append("model: ").append(android.os.Build.MODEL).append(" / sdk ")
+                    .append(android.os.Build.VERSION.SDK_INT).append("\n");
+            sb.append("lang: ").append(I18n.isEn(this) ? "en" : "zh").append("\n\n");
+            if (stateTv != null && stateTv.getText() != null) {
+                sb.append(stateTv.getText().toString().trim()).append("\n\n");
+            }
+            if (diagBox != null && diagBox.getChildCount() > 0) {
+                for (int i = 0; i < diagBox.getChildCount(); i++) {
+                    android.view.View row = diagBox.getChildAt(i);
+                    if (!(row instanceof android.view.ViewGroup)) continue;
+                    android.view.ViewGroup g = (android.view.ViewGroup) row;
+                    if (g.getChildCount() < 2) continue;
+                    android.view.View k0 = g.getChildAt(0), v0 = g.getChildAt(1);
+                    if (!(k0 instanceof TextView) || !(v0 instanceof TextView)) continue;
+                    String k = ((TextView) k0).getText().toString();
+                    String v = ((TextView) v0).getText().toString();
+                    if (v == null || v.trim().isEmpty()) continue;
+                    sb.append(k).append("：").append(v).append("\n");
+                }
+                sb.append("\n");
+            }
+            if (body != null && body.getText() != null && !body.getText().toString().equals(I18n.t("（空）"))) {
+                sb.append("--- 最近一次崩溃全文 ---\n").append(body.getText().toString().trim()).append("\n");
+            }
+        } catch (Throwable t) {
+            sb.append("\n(拼装诊断时出错: ").append(t.getClass().getSimpleName()).append(")");
+        }
+        try {
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik_diag", sb.toString()));
+            toast(I18n.t("已复制全部诊断（") + sb.length() + I18n.t(" 字）"));
+        } catch (Throwable t) {
+            toast(I18n.t("复制失败：") + t.getClass().getSimpleName());
         }
     }
 

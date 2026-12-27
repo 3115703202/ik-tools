@@ -364,11 +364,15 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
         )
 
         // 崩溃记录：把 files/crash/last.txt 里那份堆栈露出来，报 Bug 不用再猜
+        // 5.6.81：入口本身就是仪表——有崩溃时直接写「12 分钟前 · 首页 · 英文模式」，
+        // 不用点进去才知道到底崩过没有。只在进页面时算一次，不在每帧读文件。
+        val crashLine = remember(ctx) { com.roomarchive.server.Stability.recentCrashLine(ctx) }
         MineRow(
             icon = Icons.Filled.Warning,
             label = tr("崩溃记录"),
             delayMs = 275,
-            sub = tr("看最近一次崩溃堆栈 · 可复制 / 分享 / 清空"),
+            sub = if (crashLine.isEmpty()) tr("暂无崩溃记录 · 可跑英文自检")
+                  else tr("最近一次：") + crashLine,
             onClick = {
                 try {
                     ctx.startActivity(Intent(ctx, com.roomarchive.server.CrashLogActivity::class.java))

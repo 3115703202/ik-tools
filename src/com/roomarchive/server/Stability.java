@@ -152,6 +152,20 @@ public final class Stability {
             sb.append("\nmain: ").append(t != null && android.os.Looper.getMainLooper().getThread() == t ? "yes" : "no");
             sb.append("\ncrash: ").append(head).append(msg == null ? "" : (": " + msg));
             sb.append("\nframe: ").append(where);
+            // 5.6.81：把「最后停在哪一页」「最后翻译的是哪一句」写进摘要。
+            // 前者回答「是不是切回首页那一下崩的」，后者回答「是不是某串英文崩的」。
+            try {
+                android.content.SharedPreferences ikp = a.getSharedPreferences("ik", Context.MODE_PRIVATE);
+                String tab = ikp.getString("last_tab", "");
+                String tabAt = ikp.getString("last_tab_at", "");
+                if (tab != null && !tab.isEmpty()) {
+                    sb.append("\ntab: ").append(tab).append(tabAt == null || tabAt.isEmpty() ? "" : (" @" + tabAt));
+                }
+            } catch (Throwable ignored) {}
+            try {
+                String lz = I18n.lastTranslateRaw();
+                if (lz != null && !lz.isEmpty()) sb.append("\ni18n: ").append(lz);
+            } catch (Throwable ignored) {}
             sb.append("\nver: ").append(ver(a));
             sb.append("\nmodel: ").append(android.os.Build.MODEL).append(" / sdk ").append(android.os.Build.VERSION.SDK_INT);
             try {
@@ -187,6 +201,57 @@ public final class Stability {
             // 也要让下一次启动能算进 strike。
             sp(a).edit().putLong(K_READY, 0L).apply();
         } catch (Throwable ignored) {}
+    }
+
+    /**
+     * 5.6.81：一句话概括最近一次崩溃，给「我的 → 崩溃记录」那一行用。
+     * 形如「12 分钟前 · 首页 · 英文」。没有崩溃记录返回空串。
+     * 用户不用点进去才知道到底崩过没有——入口本身就是一块仪表。
+     */
+    public static String recentCrashLine(Context c) {
+        try {
+            String sum = summary(c);
+            if (sum == null || sum.trim().isEmpty()) return "";
+            String time = null, lang = null, tab = null;
+            for (String ln : sum.split("\n")) {
+                if (ln.startsWith("time: ")) time = ln.substring(6).trim();
+                else if (ln.startsWith("lang: ")) lang = ln.substring(6).trim();
+                else if (ln.startsWith("tab: ")) tab = ln.substring(5).trim();
+                if (time != null && lang != null && tab != null) break;
+            }
+            StringBuilder sb = new StringBuilder(agoWord(time));
+            if (tab != null && !tab.isEmpty()) {
+                // tab 里可能带着 @HH:mm:ss，只取页签名
+                int at = tab.indexOf('@');
+                sb.append(" · ").append(I18n.t(at > 0 ? tab.substring(0, at).trim() : tab));
+            }
+            if ("en".equals(lang)) sb.append(" · ").append(I18n.t("英文模式"));
+            return sb.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** 「2026-12-28 21:14:03」→「12 分钟前」。 */
+    private static String agoWord(String when) {
+        if (when == null || when.isEmpty()) return I18n.t("最近");
+        try {
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",
+                    java.util.Locale.CHINA);
+            java.util.Date d = f.parse(when);
+            if (d == null) return when;
+            long ms = System.currentTimeMillis() - d.getTime();
+            if (ms < 60000L) return I18n.t("刚刚");
+            long min = ms / 60000L;
+            if (min < 60) return min + I18n.t(" 分钟前");
+            long h = min / 60;
+            if (h < 24) return h + I18n.t(" 小时前");
+            long day = h / 24;
+            if (day < 30) return day + I18n.t(" 天前");
+            return I18n.t("很久以前");
+        } catch (Throwable t) {
+            return when;
+        }
     }
 
     /** 崩溃摘要文本（没有返回空串）。 */

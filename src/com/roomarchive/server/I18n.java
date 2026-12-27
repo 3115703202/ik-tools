@@ -213,12 +213,51 @@ public final class I18n {
         }
     }
 
+    /**
+     * 5.6.81：记住「最后一次翻译的中文键」。
+     *
+     * 「英文下切回首页还是崩」追了四五个版本都停在同一个死结：拿不到崩溃前那一刻
+     * 界面在翻哪一句。崩溃堆栈只会告诉我在 Compose 的测量/布局里炸了，不会说是哪串字。
+     * 这里在每次翻译时把中文键与命中的英文记进两个 volatile 字段（只存引用，不拼接、
+     * 不分配对象，调用开销可以忽略）。崩溃时由 Stability 写进摘要，就能看到
+     * 「崩之前最后翻译的是哪一句」——如果每次都固定同一串，那就是那串英文的问题；
+     * 如果每次都不一样，说明问题不在文案而在线路本身。
+     */
+    private static volatile String LAST_ZH = "";
+    private static volatile String LAST_TR = "";
+    private static volatile long LAST_AT = 0L;
+
+    private static void noteLast(String zh, String tr) {
+        LAST_ZH = zh == null ? "" : zh;
+        LAST_TR = tr == null ? "" : tr;
+        LAST_AT = android.os.SystemClock.elapsedRealtime();
+    }
+
+    /** 「中文键 → 英文」加上距今多久；没翻译过返回空串。 */
+    public static String lastTranslate(Context c) {
+        String zh = LAST_ZH;
+        if (zh == null || zh.isEmpty()) return "";
+        String tr = LAST_TR;
+        long ago = android.os.SystemClock.elapsedRealtime() - LAST_AT;
+        String sec = ago < 0 ? "?" : String.format(java.util.Locale.US, "%.1f", ago / 1000f);
+        return zh + (tr == null || tr.isEmpty() ? I18n.t("（未命中，回落中文）") : " → " + tr)
+                + " · " + sec + I18n.t(" 秒前");
+    }
+
+    /** 崩溃摘要用：一行原文，不带本地化后缀。 */
+    public static String lastTranslateRaw() {
+        String zh = LAST_ZH;
+        if (zh == null || zh.isEmpty()) return "";
+        long ago = android.os.SystemClock.elapsedRealtime() - LAST_AT;
+        return zh + " => " + LAST_TR + " @" + (ago < 0 ? -1 : ago) + "ms";
+    }
+
     private static String t0(Context c, String zh) {
         if (zh == null || zh.isEmpty()) return zh;
         if (!isEn(c)) return zh;
         Map<String, String> d = dict(c);
         String hit = d.get(zh);
-        if (hit != null) return hit;
+        if (hit != null) { noteLast(zh, hit); return hit; }
 
         Matcher m = NUM.matcher(zh);
         if (!m.find()) { noteMiss(zh); return zh; }
@@ -233,9 +272,10 @@ public final class I18n {
         }
         key.append(zh.substring(last));
         String tpl = d.get(key.toString());
-        if (tpl == null) { noteMiss(zh); return zh; }
+        if (tpl == null) { noteLast(zh, ""); noteMiss(zh); return zh; }
         String out = tpl;
         for (String n : nums) out = out.replaceFirst("\\{n}", Matcher.quoteReplacement(n));
+        noteLast(zh, out);
         return out;
     }
 
