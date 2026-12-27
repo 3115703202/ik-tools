@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IK工具箱 · 86 项系统级安卓工具</title>
 <meta name="description" content="IK工具箱：86 项安卓工具，Shizuku 无线调试、内置特权核心、图标隐身、本机 GGUF 大模型、3D 枪战、局域网互传。核心功能离线运行。">
-<!-- IK-OTA:VER=v5.6.46|CODE=606|URL=https://aka.doubaocdn.com/s/iDh32Onel5 -->
+<!-- IK-OTA:VER=v5.6.47|CODE=607|URL=https://aka.doubaocdn.com/s/O1Wa5gjoFP -->
 <meta name="theme-color" content="#05070d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23070b12'/%3E%3Cpath d='M17 46V18h8v28zM31 46V18h18v8h-10v5h9v7h-9v8z' fill='%235eead4'/%3E%3C/svg%3E">
 <style>
@@ -486,7 +486,7 @@ h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue)
 
   <section id="download">
     <div class="sec-head">
-      <div><div class="sec-k">DOWNLOAD / 606</div><h2>下载 IK工具箱 5.6.46</h2><p>覆盖安装保留数据；装完先开无线调试授权，再装核心。</p></div>
+      <div><div class="sec-k">DOWNLOAD / 607</div><h2>下载 IK工具箱 5.6.47</h2><p>覆盖安装保留数据；装完先开无线调试授权，再装核心。</p></div>
       <div class="sec-num">04 / DOWNLOAD</div>
     </div>
     <div class="download">
@@ -500,13 +500,13 @@ h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue)
         <div class="hash"><b>MD5</b> 8514638ab152a11081eab9f845179b43<br><b>签名 SHA-256</b> 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598</div>
       </div>
       <div class="dl-list">
-        <div class="dl-row"><div><b>APK 直链</b><small>39.29 MB · 5.6.46 · 606</small></div><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
+        <div class="dl-row"><div><b>APK 直链</b><small>39.29 MB · 5.6.47 · 607</small></div><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
         <div class="dl-row"><div><b>完整包与源码</b><small>全部源码与文档 · 1280 文件 · 26.03 MB</small></div><a href="https://aka.doubaocdn.com/s/PdfgRUqfgV">打开</a></div>
         <div class="dl-row"><div><b>内置特权核心 1.0</b><small>插件包 · 4.3 MB · 免 Shizuku 换图标</small></div><a href="https://aka.doubaocdn.com/s/H5Sy7EgsaM">下载</a></div>
         <div class="dl-row"><div><b>穿透内核</b><small>cloudflared + frpc · arm64 · 14.2 MB</small></div><a href="https://aka.doubaocdn.com/s/Oeg0Yn6mk6">下载</a></div>
-        <div class="dl-row"><div><b>更新说明</b><small>5.6.46 改了什么</small></div><a href="https://aka.doubaocdn.com/s/22atAcboBX">查看</a></div>
+        <div class="dl-row"><div><b>更新说明</b><small>5.6.47 改了什么</small></div><a href="https://aka.doubaocdn.com/s/mzhnLZr11V">查看</a></div>
         <div class="dl-row"><div><b>源码备份</b><small>GitHub 仓库 main 分支</small></div><a href="https://github.com/3115703202/ik-tools">打开</a></div>
-        <div class="dl-row"><div><b>MD5 校验</b><small>APK 的 MD5 与签名指纹</small></div><a href="MD5-5.6.46.txt">查看</a></div>
+        <div class="dl-row"><div><b>MD5 校验</b><small>APK 的 MD5 与签名指纹</small></div><a href="MD5-5.6.47.txt">查看</a></div>
         <div class="dl-row"><div><b>魔方还原器 · 网页版</b><small>2×2 / 3×3 / 4×4 / 5×5 · 齿轮 180° · 金字塔 · 免安装</small></div><a href="cube.html">打开</a></div>
         <div class="dl-row"><div><b>世界大战 9.27.0 · 在线体验</b><small>真实世界地图 · 四大时代 · 浏览器直接玩</small></div><a href="assets/worldwar.html">打开</a></div>
       </div>
@@ -519,19 +519,20 @@ h1 span{background:linear-gradient(96deg,var(--mint),var(--cyan) 55%,var(--blue)
       <div class="sec-num">05 / LOG<br><a href="https://github.com/3115703202/ik-tools/releases" style="color:var(--mint);border-bottom:1px dashed rgba(94,234,212,.45)">全部历史版本 →</a></div>
     </div>
     <div class="timeline">
-<div class="tl"><b>v5.6.46</b> <span>606</span><p>「装得进去、点开就崩」第一次能看清原因了：应用运行时缺哪个 so，沙箱直接列出库名（libc++_shared.so 这类最常见）；基础库预装失败也带上 dlopen 的具体报错。「界面能点、画面全黑」的问题从根上修了一层：沙箱页强制硬件加速，SurfaceView/TextureView 不再走软件路径。详情页新增【图形】行显示设备 OpenGL ES 版本，显卡太老也能对上号。</p><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
-<div class="tl"><b>v5.6.45</b> <span>605</span><p>导进来点开就黑屏的，现在能提前知道为什么了：导入时认出 Unity / Unreal / Flutter / RN / Cocos 引擎，Unity 和 Unreal 直接说明「自带渲染线程，沙箱里只会黑屏」，不再让你反复试。分进程检测补齐到 Activity/Receiver/Provider 三类，推送类应用的判断终于准了。装比原来更低版本时会单独警告：旧版本读不回新存档，可以一键清数据。</p><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
-<div class="tl"><b>v5.6.44</b> <span>604</span><p>沙箱里「点了没反应、回来还是已取消」的那条链路修好了：同一页面挂多个请求码时不再互相顶掉（选图和二级页都用 1，以前后发起的会把先发起的顶下去）。请求 3 分钟没回传记 E-VM-020，不再无声无息挂内存里。新增「更多 → 请求回传记录」，选图/拍照/回跳每一步都有据可查，断了能看出断在哪一环。同一个应用不会再开成两个实例抢同一份数据。</p><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
-<div class="tl"><b>v5.6.43</b> <span>603</span><p>虚拟机补上启动性能可见：区分冷/热启动并记首帧时间，「应用信息」直接看到「冷启动 1.4s · 首帧 2.1s」。新增隐私模式：长按开启后该应用页面加 FLAG_SECURE，禁止截屏、最近任务不留内容预览，列表带 🔒 标记。线程看门狗：进程线程超 250 弹一次提示并记 E-VM-019，不硬杀但告诉你去哪自救。</p><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
-<div class="tl"><b>v5.6.42</b> <span>602</span><p>虚拟机开始「看得见运行态」：列表标「运行中」、顶部统计带运行中数量。「更多」里可一键停止全部运行中的沙箱（走正常生命周期后释放类加载器，IK 不重启、数据不动）。新增冻结：长按释放加载器与句柄、数据保留，点开自动解冻；30 天未用的应用标「已休眠」，可一键关掉自动休眠。</p><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
-<div class="tl"><b>v5.6.41</b> <span>601</span><p>修掉沙箱把「最近装上的环境」套到所有页面上的串资源问题（A 应用跳到 B 后界面错乱、崩溃记错应用）。启动前清掉被系统杀掉后残留的 .tmp/.lock，不再卡在加载页；更多菜单可手动清理。退出时量一次 fd/线程/可用内存，连续三次上涨判定疑似泄漏（E-VM-018）。崩溃按次归档留 5 份，含机型、页面、资源快照。新增无痕模式：退出自动清缓存与 WebView 数据，登录态保留。</p><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
-<div class="tl"><b>v5.6.40</b> <span>600</span><p>沙箱启动异常分成三类给出错误码（找不到启动类 E-VM-006 / 构造失败 E-VM-015 / 类加载异常 E-VM-016、017），不再一律变成「应用已停止」。转屏、改字体、切深浅色后在 onResume 重新挂回应用自己的 Resources，页面不会变回 IK 样式。新增「从上次的页面继续」：每次进入的 Activity 类名记进 meta，长按应用可直接回到上次那一页。</p><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
-<div class="tl"><b>v5.6.39</b> <span>599</span><p>虚拟机回收站补齐闭环：删掉的应用能在「更多 → 回收站」里看到（含大小与剩余天数），支持单个还原（数据还在）、单个彻底删除；「清空回收站」原来只清 7 天前的却谎报已清空，现在真清空并给出释放了多少 MB。导入安装包支持一次多选，串行装入并汇总结果，其中一个坏包不再吞掉整批。</p><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
-<div class="tl"><b>v5.6.38</b> <span>598</span><p>变声器支持输入设备热切换：插拔耳机、开关蓝牙自己换轨，先建新轨再换指针最后停旧轨，链路不断；旧轨道延迟释放、切换期读取报错不再终止变声，停止时线程没退不再抢着 release（防 native 崩）。设备不支持 48kHz 单声道时给出可判断的原因。虚拟机启动前查可用内存，不够就提示并给「仍然启动」。建家 1.15.0 修双指缩放抬手误放方块/误打炸药，指针捕获释放，幽灵方块重绘节流。</p><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
-<div class="tl"><b>v5.6.37</b> <span>597</span><p>英文模式改成运行期自检：I18n 查不到的含中文原文，按首次出现记进诊断日志（标签 i18n-miss，去重、上限 500、不联网），切英文点一圈页面就能在「我的 → 总日志」里拿到真实漏词清单，不再靠扫代码猜。内置小AI 补 15 组英文意图别名（who are you / how to use / features / server / unzip / joke …），联网模式新增 system 提示按界面语言回答。</p><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
-<div class="tl"><b>v5.6.36</b> <span>596</span><p>英文化收口：服务与通知层（抖音定时任务、穿透内核安装日志、虚拟麦保流、奶蛙提醒、FPS/宠物/悬浮球/快传常驻通知）、弹窗（计算器、广告拦截适用范围、扩展包提示、图标恢复、安装结果、网盘解析失败原因）、诊断行（直链测速报告、Native 槽位、DNS 诊断、玻璃状态条、迷你 HTTP 密码页）全部入词典，词典 9157 → 9330。新增精确校验口径：扫 8223 个中文调用点，仅 3 个文件名后缀未命中（故意保留）。</p><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
-<div class="tl"><b>v5.6.35</b> <span>595</span><p>修正版：5.6.34 关于页有 76 条长文因译文 key 与源码原串不一致而未真正命中（时间轴只渲染最新 40 条，正好压在最新一段），本版按源码原串逐条补译并改为程序配对写入，精确校验 260 条 → 0 缺失；词典 9081 → 9157。</p><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
-<div class="tl"><b>v5.6.34</b> <span>594</span><p>关于页长文全量英文化（版本更新记录约 190 条 + 功能清单 8 行 + 隐私声明 5 条，走 display 收口不动常量）；历史上的今天界面串英文化，事件库正文保留中文；网盘 10 个平台名英文化。词典 8851 → 9081。</p><a href="https://aka.doubaocdn.com/s/iDh32Onel5">下载</a></div>
+<div class="tl"><b>v5.6.47</b> <span>607</span><p>横屏游戏被压成一条、登录框被键盘整个盖住——两个老问题同源：沙箱页跑的是宿主窗口，应用的 android:screenOrientation 和 windowSoftInputMode 压根没生效。现在页面创建时按它自己 manifest 里的声明补上方向与软键盘模式。注意踩到的坑：screenOrientation 未声明是 -1、横屏是 0，0 不能当「没设」跳过。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
+<div class="tl"><b>v5.6.46</b> <span>606</span><p>「装得进去、点开就崩」第一次能看清原因了：应用运行时缺哪个 so，沙箱直接列出库名（libc++_shared.so 这类最常见）；基础库预装失败也带上 dlopen 的具体报错。「界面能点、画面全黑」的问题从根上修了一层：沙箱页强制硬件加速，SurfaceView/TextureView 不再走软件路径。详情页新增【图形】行显示设备 OpenGL ES 版本，显卡太老也能对上号。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
+<div class="tl"><b>v5.6.45</b> <span>605</span><p>导进来点开就黑屏的，现在能提前知道为什么了：导入时认出 Unity / Unreal / Flutter / RN / Cocos 引擎，Unity 和 Unreal 直接说明「自带渲染线程，沙箱里只会黑屏」，不再让你反复试。分进程检测补齐到 Activity/Receiver/Provider 三类，推送类应用的判断终于准了。装比原来更低版本时会单独警告：旧版本读不回新存档，可以一键清数据。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
+<div class="tl"><b>v5.6.44</b> <span>604</span><p>沙箱里「点了没反应、回来还是已取消」的那条链路修好了：同一页面挂多个请求码时不再互相顶掉（选图和二级页都用 1，以前后发起的会把先发起的顶下去）。请求 3 分钟没回传记 E-VM-020，不再无声无息挂内存里。新增「更多 → 请求回传记录」，选图/拍照/回跳每一步都有据可查，断了能看出断在哪一环。同一个应用不会再开成两个实例抢同一份数据。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
+<div class="tl"><b>v5.6.43</b> <span>603</span><p>虚拟机补上启动性能可见：区分冷/热启动并记首帧时间，「应用信息」直接看到「冷启动 1.4s · 首帧 2.1s」。新增隐私模式：长按开启后该应用页面加 FLAG_SECURE，禁止截屏、最近任务不留内容预览，列表带 🔒 标记。线程看门狗：进程线程超 250 弹一次提示并记 E-VM-019，不硬杀但告诉你去哪自救。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
+<div class="tl"><b>v5.6.42</b> <span>602</span><p>虚拟机开始「看得见运行态」：列表标「运行中」、顶部统计带运行中数量。「更多」里可一键停止全部运行中的沙箱（走正常生命周期后释放类加载器，IK 不重启、数据不动）。新增冻结：长按释放加载器与句柄、数据保留，点开自动解冻；30 天未用的应用标「已休眠」，可一键关掉自动休眠。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
+<div class="tl"><b>v5.6.41</b> <span>601</span><p>修掉沙箱把「最近装上的环境」套到所有页面上的串资源问题（A 应用跳到 B 后界面错乱、崩溃记错应用）。启动前清掉被系统杀掉后残留的 .tmp/.lock，不再卡在加载页；更多菜单可手动清理。退出时量一次 fd/线程/可用内存，连续三次上涨判定疑似泄漏（E-VM-018）。崩溃按次归档留 5 份，含机型、页面、资源快照。新增无痕模式：退出自动清缓存与 WebView 数据，登录态保留。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
+<div class="tl"><b>v5.6.40</b> <span>600</span><p>沙箱启动异常分成三类给出错误码（找不到启动类 E-VM-006 / 构造失败 E-VM-015 / 类加载异常 E-VM-016、017），不再一律变成「应用已停止」。转屏、改字体、切深浅色后在 onResume 重新挂回应用自己的 Resources，页面不会变回 IK 样式。新增「从上次的页面继续」：每次进入的 Activity 类名记进 meta，长按应用可直接回到上次那一页。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
+<div class="tl"><b>v5.6.39</b> <span>599</span><p>虚拟机回收站补齐闭环：删掉的应用能在「更多 → 回收站」里看到（含大小与剩余天数），支持单个还原（数据还在）、单个彻底删除；「清空回收站」原来只清 7 天前的却谎报已清空，现在真清空并给出释放了多少 MB。导入安装包支持一次多选，串行装入并汇总结果，其中一个坏包不再吞掉整批。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
+<div class="tl"><b>v5.6.38</b> <span>598</span><p>变声器支持输入设备热切换：插拔耳机、开关蓝牙自己换轨，先建新轨再换指针最后停旧轨，链路不断；旧轨道延迟释放、切换期读取报错不再终止变声，停止时线程没退不再抢着 release（防 native 崩）。设备不支持 48kHz 单声道时给出可判断的原因。虚拟机启动前查可用内存，不够就提示并给「仍然启动」。建家 1.15.0 修双指缩放抬手误放方块/误打炸药，指针捕获释放，幽灵方块重绘节流。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
+<div class="tl"><b>v5.6.37</b> <span>597</span><p>英文模式改成运行期自检：I18n 查不到的含中文原文，按首次出现记进诊断日志（标签 i18n-miss，去重、上限 500、不联网），切英文点一圈页面就能在「我的 → 总日志」里拿到真实漏词清单，不再靠扫代码猜。内置小AI 补 15 组英文意图别名（who are you / how to use / features / server / unzip / joke …），联网模式新增 system 提示按界面语言回答。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
+<div class="tl"><b>v5.6.36</b> <span>596</span><p>英文化收口：服务与通知层（抖音定时任务、穿透内核安装日志、虚拟麦保流、奶蛙提醒、FPS/宠物/悬浮球/快传常驻通知）、弹窗（计算器、广告拦截适用范围、扩展包提示、图标恢复、安装结果、网盘解析失败原因）、诊断行（直链测速报告、Native 槽位、DNS 诊断、玻璃状态条、迷你 HTTP 密码页）全部入词典，词典 9157 → 9330。新增精确校验口径：扫 8223 个中文调用点，仅 3 个文件名后缀未命中（故意保留）。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
+<div class="tl"><b>v5.6.35</b> <span>595</span><p>修正版：5.6.34 关于页有 76 条长文因译文 key 与源码原串不一致而未真正命中（时间轴只渲染最新 40 条，正好压在最新一段），本版按源码原串逐条补译并改为程序配对写入，精确校验 260 条 → 0 缺失；词典 9081 → 9157。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
+<div class="tl"><b>v5.6.34</b> <span>594</span><p>关于页长文全量英文化（版本更新记录约 190 条 + 功能清单 8 行 + 隐私声明 5 条，走 display 收口不动常量）；历史上的今天界面串英文化，事件库正文保留中文；网盘 10 个平台名英文化。词典 8851 → 9081。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
 <div class="tl"><b>v5.6.33</b> <span>593</span><p>本体英文化第十六批：16 页约 176 处，词典 8851；拦下 7 类误翻（备份文件名、module.prop、色名数组、默认城市、总日志- 前缀）。</p><a href="https://aka.doubaocdn.com/s/QRYuSHxzgo">下载</a></div>
 
 <div class="tl"><b>v5.6.32</b> <span>592</span><p>本体英文化第十五批：15 页约 215 处，词典 8793；拦下 5 处数据键/产物前缀误翻。</p><a href="https://aka.doubaocdn.com/s/QRYuSHxzgo">下载</a></div>
