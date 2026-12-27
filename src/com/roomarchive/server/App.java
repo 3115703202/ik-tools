@@ -32,6 +32,8 @@ public class App extends Application {
     /** 任意页面在前台时每 60 秒补一次匿名心跳，游戏页/工具页也算在线。 */
     private final Handler heartbeatHandler = new Handler(Looper.getMainLooper());
     private int resumedActivities = 0;
+    /** 5.6.86：崩溃自愈判定用——当前有没有页面在前台。后台崩了不自动重进，免得更烦。 */
+    public static volatile boolean uiVisible = false;
     private final Runnable heartbeat = new Runnable() {
         @Override public void run() {
             Presence.ping(App.this);
@@ -204,6 +206,7 @@ public class App extends Application {
             @Override public void onActivityStarted(android.app.Activity a) {}
             @Override public void onActivityResumed(android.app.Activity a) {
                 resumedActivities++;
+                uiVisible = true;
                 heartbeatHandler.removeCallbacks(heartbeat);
                 // 5.6.78：稳定模式不发匿名心跳，少一条后台请求就少一个变数
                 if (!Stability.skipAuto(App.this)) heartbeatHandler.post(heartbeat);
@@ -212,6 +215,7 @@ public class App extends Application {
                 resumedActivities--;
                 if (resumedActivities <= 0) {
                     resumedActivities = 0;
+                    uiVisible = false;
                     heartbeatHandler.removeCallbacks(heartbeat);
                 }
             }

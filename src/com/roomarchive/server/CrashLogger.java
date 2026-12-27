@@ -34,11 +34,91 @@ public class CrashLogger implements Thread.UncaughtExceptionHandler {
 
     @Override
     public void uncaughtException(Thread t, Throwable e) {
+        boolean silent = false;
+        try { silent = wantSilent(t); } catch (Throwable ignored) {}
         try { write(t, e); } catch (Throwable ignored) {}
         // 5.6.78：先留一份「一眼能看懂」的摘要（语言/线程/异常首行/最近日志），长堆栈照样存
-        try { Stability.noteCrash(app, t, e); } catch (Throwable ignored) {}
-        try { recover(); } catch (Throwable ignored) {}
+        try { Stability.noteCrash(app, t, e, silent); } catch (Throwable ignored) {}
+        boolean handled = false;
+        try { handled = recover(silent, e); } catch (Throwable ignored) {}
+        if (handled) { killSelf(); return; }
         if (prev != null) prev.uncaughtException(t, e);
+    }
+
+    /**
+     * 5.6.86：静默恢复（这一版的核心）。
+     *
+     * 以前不管恢不恢复，最后都把异常交回系统 → 用户先看到系统弹的「IK 工具箱 已停止」，
+     * 点了才退，1.5 秒后再自己起来。所以之前十几版里「自愈」明明写了，
+     * 用户的感受仍然是「还是闪退」——那一屏已经弹出来了。
+     *
+     * 现在的判定：只有「界面在前台 + 主线程崩 + 24 小时内第 1/2 次」才静默，
+     * 我们自己写堆栈、自己排重启、自己结束进程，系统不会弹任何框。
+     * 第 3 次起照旧交回系统：真死循环不能一直藏，得让用户看见。
+     */
+    private boolean wantSilent(Thread t) {
+        if (!App.uiVisible) return false;
+        if (t == null) return false;
+        if (android.os.Looper.getMainLooper().getThread() != t) return false;
+        android.content.SharedPreferences cfg =
+                app.getSharedPreferences("ik_crash", Context.MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        long win = cfg.getLong("silent_win", 0L);
+        int n = cfg.getInt("silent_n", 0);
+        if (now - win > 24L * 3600_000L) { win = now; n = 0; }
+        return n < 2;
+    }
+
+    /** 记录一次自动恢复：次数、时间、异常首行，界面上「崩溃记录」能读到 */
+    private void markSilent(Throwable e) {
+        android.content.SharedPreferences cfg =
+                app.getSharedPreferences("ik_crash", Context.MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        long win = cfg.getLong("silent_win", 0L);
+        int n = cfg.getInt("silent_n", 0);
+        if (now - win > 24L * 3600_000L) { win = now; n = 0; }
+        String brief = e == null ? "?" : (e.getClass().getSimpleName()
+                + (e.getMessage() == null ? "" : (": " + e.getMessage())));
+        if (brief.length() > 80) brief = brief.substring(0, 80);
+        String at = new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(new Date(now));
+        cfg.edit().putLong("silent_win", win).putInt("silent_n", n + 1)
+                .putString("silent_at", at).putString("silent_last", brief)
+                .putBoolean("silent_tip", true).apply();
+    }
+
+    /** 自己结束进程：AlarmManager 的闹钟在系统进程里，进程死了照样会到点把我们拉起来 */
+    private void killSelf() {
+        try { android.os.Process.killProcess(android.os.Process.myPid()); } catch (Throwable ignored) {}
+    }
+
+    /** 「我的 → 崩溃记录」里那行「静默恢复」 */
+    public static String silentState(Context c) {
+        try {
+            android.content.SharedPreferences cfg =
+                    c.getSharedPreferences("ik_crash", Context.MODE_PRIVATE);
+            long win = cfg.getLong("silent_win", 0L);
+            int n = cfg.getInt("silent_n", 0);
+            if (n <= 0 || System.currentTimeMillis() - win > 24L * 3600_000L) return "0 次";
+            String at = cfg.getString("silent_at", "");
+            String last = cfg.getString("silent_last", "");
+            return "24 小时内 " + n + " 次" + (at.isEmpty() ? "" : (" · 最近 " + at))
+                    + (last.isEmpty() ? "" : (" · " + last));
+        } catch (Throwable t) {
+            return "读取失败";
+        }
+    }
+
+    /** 下次进主界面时消费一次「上次已自动恢复」的提示，返回 true 表示要提示 */
+    public static boolean consumeTip(Context c) {
+        try {
+            android.content.SharedPreferences cfg =
+                    c.getSharedPreferences("ik_crash", Context.MODE_PRIVATE);
+            if (!cfg.getBoolean("silent_tip", false)) return false;
+            cfg.edit().putBoolean("silent_tip", false).apply();
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /**
@@ -52,22 +132,28 @@ public class CrashLogger implements Thread.UncaughtExceptionHandler {
      *      setAndAllowWhileIdle 不需要精确闹钟权限，1.5 秒后自动回到主界面。
      * 24 小时内最多自动拉起 2 次，避免真死循环把手机拖垮。
      */
-    private void recover() {
+    private boolean recover(boolean silent, Throwable e) {
         android.content.SharedPreferences cfg = app.getSharedPreferences("ik_crash", Context.MODE_PRIVATE);
         long now = System.currentTimeMillis();
         long win = cfg.getLong("crash_recover_at", 0L);
         int cnt = cfg.getInt("crash_recover_n", 0);
         if (now - win > 24L * 3600_000L) { win = now; cnt = 0; }
         boolean en = I18n.isEn(app);
-        // 只有英文崩溃才值得自动重来；中文崩了反复重启对用户毫无意义
-        if (!en || cnt >= 2) return;
-        I18n.setEn(app, false);
-        SafeMode.forceCalm(app);
-        cfg.edit().putLong("crash_recover_at", win).putInt("crash_recover_n", cnt + 1).apply();
-        scheduleRelaunch();
+        // 英文崩了值得回中文重来；中文再反复无脑重启对用户没意义，所以「回中文」还是限 2 次
+        boolean doEn = en && cnt < 2;
+        if (!doEn && !silent) return false;
+        if (doEn) {
+            I18n.setEn(app, false);
+            SafeMode.forceCalm(app);
+            cfg.edit().putLong("crash_recover_at", win).putInt("crash_recover_n", cnt + 1).apply();
+        }
+        if (silent) markSilent(e);
+        // 排不上闹钟就不能结束进程——否则进程一死就再也起不来，比闪退更糟。这时退回系统弹框。
+        if (!scheduleRelaunch()) return false;
+        return true;
     }
 
-    private void scheduleRelaunch() {
+    private boolean scheduleRelaunch() {
         try {
             android.content.Intent i = new android.content.Intent(app, MainActivity.class);
             i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
@@ -78,11 +164,14 @@ public class CrashLogger implements Thread.UncaughtExceptionHandler {
             android.app.PendingIntent pi = android.app.PendingIntent.getActivity(app, 9911, i, flags);
             android.app.AlarmManager am =
                     (android.app.AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
-            if (am == null) return;
+            if (am == null) return false;
             long at = System.currentTimeMillis() + 1500L;
             if (android.os.Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(android.app.AlarmManager.RTC, at, pi);
             else am.set(android.app.AlarmManager.RTC, at, pi);
-        } catch (Throwable ignored) {}
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private void write(Thread t, Throwable e) {

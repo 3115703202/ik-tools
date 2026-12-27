@@ -10650,5 +10650,9 @@
  "对方没响应，点一次开始上传会接着传": "No response from the other side — press Start upload again to resume",
  "还有片没到（已到的保留着），再点一次开始上传接着传": "Some chunks are still missing (received ones are kept) — press Start upload again to resume",
  "对方核对内容不对，已清掉这次的分片，请重传一遍": "The other side's check failed and discarded these chunks — please send again",
- "对方没收到任何分片，重传一遍": "The other side received no chunks — please send again"
+ "对方没收到任何分片，重传一遍": "The other side received no chunks — please send again",
+ "上次界面渲染出错，已自动恢复到主界面。详情在「我的 → 崩溃记录」": "The last screen crashed while rendering; the home screen has been restored automatically. Details: Me → Crash log",
+ "24 小时内 ": "within 24h: ",
+ " 次": " times",
+ " · 最近 ": " · last "
 }

@@ -219,6 +219,17 @@ class MainActivity : ComponentActivity() {
                 Toast.LENGTH_LONG
             ).show()
         }
+        // 5.6.86：上一轮界面在渲染时崩过，系统没弹「已停止」，是我们自己把主界面重新拉起来的
+        try {
+            if (com.roomarchive.server.CrashLogger.consumeTip(this)) {
+                Toast.makeText(
+                    this,
+                    tr(this, "上次界面渲染出错，已自动恢复到主界面。详情在「我的 → 崩溃记录」"),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        } catch (_: Throwable) {
+        }
         checkClipboardForLink()
         checkShizukuStatus()
         // 回前台顺手检查扩展包更新：内部有 10 分钟节流，不会每次回来都弹

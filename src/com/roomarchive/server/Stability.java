@@ -136,6 +136,15 @@ public final class Stability {
 
     /** 崩溃时调用（CrashLogger 里）：记一份能一眼看懂的摘要，不依赖长堆栈。 */
     public static void noteCrash(Context app, Thread t, Throwable e) {
+        noteCrash(app, t, e, false);
+    }
+
+    /**
+     * 5.6.86：多带两个判定，回答「是不是界面在前台崩的」「有没有被静默恢复吞掉」。
+     * 这两个字段决定下一版该往哪查：前台 + 静默 = 用户看不见的那类，
+     * 后台 + 没静默 = 用户看到「已停止」的那类，两者的修法完全不同。
+     */
+    public static void noteCrash(Context app, Thread t, Throwable e, boolean silent) {
         try {
             if (app == null || e == null) return;
             Context a = app.getApplicationContext();
@@ -151,6 +160,7 @@ public final class Stability {
             sb.append("\nthread: ").append(t == null ? "?" : t.getName());
             sb.append("\nmain: ").append(t != null && android.os.Looper.getMainLooper().getThread() == t ? "yes" : "no");
             sb.append("\ncrash: ").append(head).append(msg == null ? "" : (": " + msg));
+            sb.append("\nui: ").append(App.uiVisible ? "前台" : "后台").append(silent ? " · 已静默恢复" : "");
             sb.append("\nframe: ").append(where);
             // 5.6.81：把「最后停在哪一页」「最后翻译的是哪一句」写进摘要。
             // 前者回答「是不是切回首页那一下崩的」，后者回答「是不是某串英文崩的」。
