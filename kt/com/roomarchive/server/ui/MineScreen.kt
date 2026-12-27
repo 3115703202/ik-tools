@@ -1,11 +1,16 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package com.roomarchive.server.ui
 
 import android.app.Activity
 import android.content.Intent
+import android.widget.Toast
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,7 +60,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -143,11 +150,21 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
                         fontWeight = FontWeight.Bold,
                         color = Tok.text
                     )
+                    // 5.6.63：长按版本号直接复制「5.6.63 / 623」，反馈问题时不用手抄
+                    val clip = LocalClipboardManager.current
                     Text(
                         "$versionName / $versionCode",
                         color = Tok.sub,
                         fontSize = Tok.fsSub,
-                        modifier = Modifier.padding(top = 3.dp)
+                        modifier = Modifier
+                            .padding(top = 3.dp)
+                            .combinedClickable(
+                                onClick = {},
+                                onLongClick = {
+                                    clip.setText(AnnotatedString("$versionName / $versionCode"))
+                                    Toast.makeText(ctx, tr(ctx, "已复制版本号"), Toast.LENGTH_SHORT).show()
+                                }
+                            )
                     )
                 }
             }

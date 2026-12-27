@@ -1,7 +1,9 @@
 package com.roomarchive.server.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,10 +45,13 @@ import com.roomarchive.server.Usage
  * 收藏页：与 Java 侧 Tools.isFav/setFav 同一份 SharedPreferences，
  * 取消收藏立即从列表移除；空态引导去全部工具。
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
     val ctx = LocalContext.current
     var favList by remember { mutableStateOf(ToolRepo.favorites(ctx)) }
+    // 5.6.63：长按行也能取消收藏 / 复制名字，不用先点进去
+    var sheetTool by remember { mutableStateOf<ToolItem?>(null) }
     // 5.6.59：收藏多了以后，按「最近用得多的」排比按收藏先后更实用
     var byUse by remember { mutableStateOf(false) }
     val shown = remember(favList, byUse) {
@@ -121,9 +126,13 @@ fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
                 items(shown.size) { idx ->
                     val tool = shown[idx]
                     GlassCard(
-                        onClick = { onOpenTool(tool) },
                         padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .combinedClickable(
+                                onClick = { onOpenTool(tool) },
+                                onLongClick = { sheetTool = tool }
+                            )
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             ToolIconBlock(tool)
@@ -167,6 +176,22 @@ fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
                     }
                 }
             }
+        }
+
+        sheetTool?.let { tool ->
+            ToolQuickSheet(
+                tool = tool,
+                fav = true,
+                total = Usage.count(ctx, tool.id),
+                month = Usage.monthCount(ctx, tool.id),
+                onDismiss = { sheetTool = null },
+                onOpen = { onOpenTool(tool) },
+                onToggleFav = {
+                    ToolRepo.toggleFav(ctx, tool.id)
+                    favList = favList.filter { it.id != tool.id }
+                },
+                onForget = { Usage.forget(ctx, tool.id) }
+            )
         }
     }
 }

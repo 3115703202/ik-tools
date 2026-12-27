@@ -125,8 +125,14 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
     }
     // 5.6.60：按「有没有用过」筛一遍，帮用户发现那批从没点开过的工具
     var unusedOnly by remember { mutableStateOf(false) }
+    // 5.6.63：长按任意一行弹快捷面板（打开 / 收藏 / 复制名字 / 忘掉记录）
+    var sheetTool by remember { mutableStateOf<ToolItem?>(null) }
+    // 5.6.63：分类内按本月使用次数排，常用的自动落到每组前四个，不用先展开
+    var byUse by remember { mutableStateOf(prefs.getBoolean("tool_sort", false)) }
+    // 忘掉记录后要重排 / 刷「已用」判断，单独一个版本号推动重算
+    var usageVer by remember { mutableStateOf(0) }
     val baseItems = if (searching) ToolRepo.search(query) else ToolRepo.ofSection(sectionKey)
-    val unusedIds = remember(baseItems) {
+    val unusedIds = remember(baseItems, usageVer) {
         baseItems.filter { Usage.count(ctx, it.id) == 0L }.map { it.id }.toSet()
     }
     val items = if (!searching && unusedOnly) baseItems.filter { it.id in unusedIds } else baseItems
@@ -207,6 +213,19 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
                 color = Tok.dim
             )
             if (!searching) {
+                Text(
+                    if (byUse) tr("按常用") else tr("按默认"),
+                    fontSize = Tok.fsSub,
+                    color = if (byUse) Tok.accent else Tok.dim,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Tok.rPill))
+                        .clickable {
+                            byUse = !byUse
+                            prefs.edit().putBoolean("tool_sort", byUse).apply()
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+                Spacer(Modifier.width(4.dp))
                 val foldables = remember(items) {
                     items.groupBy { it.group.ifBlank { "其他" } }.filter { it.value.size > 4 }
                 }
@@ -315,7 +334,17 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
                             )
                         }
                     }
-                    val grouped = list.groupBy { it.group.ifBlank { "其他" } }
+                    val grouped0 = list.groupBy { it.group.ifBlank { "其他" } }
+                    // 按常用排序时保留分组，只调整组内顺序——跨组重排会让分组标题失去意义
+                    val grouped = if (byUse) {
+                        @Suppress("UNUSED_EXPRESSION") usageVer
+                        grouped0.mapValues { (_, ts) ->
+                            ts.sortedWith(
+                                compareByDescending<ToolItem> { Usage.monthCount(ctx, it.id) }
+                                    .thenBy { it.rank }
+                            )
+                        }
+                    } else grouped0
                     grouped.forEach { (group, tools) ->
                         item(key = "group_$group") {
                             GroupHeader(tr(group), tools.size)
@@ -330,6 +359,7 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
                                 query = query,
                                 fav = favs[tool.id] == true,
                                 onOpen = { onOpenTool(tool) },
+                                onLongPress = { sheetTool = tool },
                                 onToggleFav = {
                                     val now = ToolRepo.toggleFav(ctx, tool.id)
                                     favs[tool.id] = now
@@ -346,6 +376,26 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
                     }
                 }
             }
+        }
+
+        // 5.6.63：长按面板（Dialog 独立窗口，不占列表布局）
+        sheetTool?.let { tool ->
+            ToolQuickSheet(
+                tool = tool,
+                fav = favs[tool.id] == true,
+                total = Usage.count(ctx, tool.id),
+                month = Usage.monthCount(ctx, tool.id),
+                onDismiss = { sheetTool = null },
+                onOpen = { onOpenTool(tool) },
+                onToggleFav = {
+                    val now = ToolRepo.toggleFav(ctx, tool.id)
+                    favs[tool.id] = now
+                },
+                onForget = {
+                    Usage.forget(ctx, tool.id)
+                    usageVer++
+                }
+            )
         }
     }
 }
@@ -510,18 +560,22 @@ private fun GroupHeader(name: String, count: Int) {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ToolRow(
     tool: ToolItem,
     query: String = "",
     fav: Boolean,
     onOpen: () -> Unit,
+    onLongPress: () -> Unit = {},
     onToggleFav: () -> Unit
 ) {
     GlassCard(
-        onClick = onOpen,
         padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        modifier = Modifier.fillMaxWidth()
+        // onClick 交给 combinedClickable 统一处理，避免和地方面板的手势叠一层
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = onOpen, onLongClick = onLongPress)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ToolIconBlock(tool)

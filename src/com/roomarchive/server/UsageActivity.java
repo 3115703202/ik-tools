@@ -29,13 +29,14 @@ import java.util.Locale;
  */
 public class UsageActivity extends BaseActivity {
 
+    private static final int TAB_WEEK = 3;
     private static final int TAB_MONTH = 0;
     private static final int TAB_ALL = 1;
     private static final int TAB_RECENT = 2;
 
     private int tab = TAB_MONTH;
     private LinearLayout listBox;
-    private TextView tabMonth, tabAll, tabRecent;
+    private TextView tabMonth, tabAll, tabRecent, tabWeek;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -71,11 +72,12 @@ public class UsageActivity extends BaseActivity {
         LinearLayout stat = card();
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.addView(statCell(t("累计打开"), String.valueOf(Usage.total(this))),
+        // 5.6.63：第一格换成「本周打开」，最近习惯比历史总量更值得看
+        row.addView(statCell(t("本周打开"), String.valueOf(Usage.weekTotal(this))),
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(statCell(t("本月打开"), String.valueOf(monthTotal())),
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(statCell(t("用过的工具"), String.valueOf(Usage.distinct(this))),
+        row.addView(statCell(t("累计打开"), String.valueOf(Usage.total(this))),
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         stat.addView(row);
 
@@ -93,7 +95,8 @@ public class UsageActivity extends BaseActivity {
         stat.addView(pb, plp);
 
         TextView cov = new TextView(this);
-        cov.setText(tf("%s / %s 项已用过", String.valueOf(usedN), String.valueOf(allN))
+        cov.setText(tf("本周用过 %s 项", String.valueOf(Usage.distinctWeek(this)))
+                + " · " + tf("%s / %s 项已用过", String.valueOf(usedN), String.valueOf(allN))
                 + " · " + tf("还剩 %s 项没碰过", String.valueOf(Math.max(allN - usedN, 0))));
         cov.setTextSize(11.5f);
         cov.setTextColor(Tools.subTextColor(this));
@@ -105,9 +108,14 @@ public class UsageActivity extends BaseActivity {
         // 分段
         LinearLayout tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabWeek = UiKit.button(this, t("本周榜"), false, () -> setTab(TAB_WEEK));
         tabMonth = UiKit.button(this, t("本月榜"), false, () -> setTab(TAB_MONTH));
         tabAll = UiKit.button(this, t("累计榜"), false, () -> setTab(TAB_ALL));
         tabRecent = UiKit.button(this, t("最近"), false, () -> setTab(TAB_RECENT));
+        LinearLayout.LayoutParams t0 = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        t0.rightMargin = dp(8);
+        tabs.addView(tabWeek, t0);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         tp.rightMargin = dp(8);
@@ -197,6 +205,7 @@ public class UsageActivity extends BaseActivity {
     }
 
     private void paintTabs() {
+        paintTab(tabWeek, tab == TAB_WEEK);
         paintTab(tabMonth, tab == TAB_MONTH);
         paintTab(tabAll, tab == TAB_ALL);
         paintTab(tabRecent, tab == TAB_RECENT);
@@ -224,7 +233,9 @@ public class UsageActivity extends BaseActivity {
         listBox.removeAllViews();
         List<String> ids;
         boolean byCount = true;
-        if (tab == TAB_MONTH) {
+        if (tab == TAB_WEEK) {
+            ids = Usage.topWeek(this, 20);
+        } else if (tab == TAB_MONTH) {
             ids = Usage.topMonth(this, 20);
         } else if (tab == TAB_ALL) {
             ids = Usage.topAll(this, 20);
@@ -247,8 +258,13 @@ public class UsageActivity extends BaseActivity {
             Tools.Tool tool = findTool(id);
             if (tool == null) continue;
             rank++;
-            listBox.addView(row(rank, tool, byCount ? (tab == TAB_MONTH
-                    ? Usage.monthCount(this, id) : Usage.count(this, id)) : -1));
+            long cnt = -1;
+            if (byCount) {
+                if (tab == TAB_WEEK) cnt = Usage.weekCount(this, id);
+                else if (tab == TAB_MONTH) cnt = Usage.monthCount(this, id);
+                else cnt = Usage.count(this, id);
+            }
+            listBox.addView(row(rank, tool, cnt));
         }
     }
 

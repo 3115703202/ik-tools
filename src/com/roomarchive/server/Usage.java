@@ -34,7 +34,7 @@ public final class Usage {
         return c.getApplicationContext().getSharedPreferences(PREF, Context.MODE_PRIVATE);
     }
 
-    /** 记一次打开。计数、时间、本月计数、最近列表一次写完。 */
+    /** 记一次打开。计数、时间、本月计数、本周按天计数、最近列表一次写完。 */
     public static void open(Context c, String id) {
         if (c == null || id == null || id.isEmpty()) return;
         try {
@@ -42,18 +42,25 @@ public final class Usage {
             long now = System.currentTimeMillis();
             String mk = monthKey();
             String mkey = "m:" + mk + ":" + id;
+            String dk = "d:" + dayKey() + ":" + id;
             List<String> rec = rawRecent(p);
             rec.remove(id);
             rec.add(0, id);
             while (rec.size() > RECENT_MAX) rec.remove(rec.size() - 1);
             JSONArray arr = new JSONArray();
             for (String s : rec) arr.put(s);
-            p.edit()
+            SharedPreferences.Editor ed = p.edit()
                     .putLong("c:" + id, p.getLong("c:" + id, 0) + 1)
                     .putLong("t:" + id, now)
                     .putInt(mkey, p.getInt(mkey, 0) + 1)
-                    .putString("recent", arr.toString())
-                    .apply();
+                    .putInt(dk, p.getInt(dk, 0) + 1)
+                    .putString("recent", arr.toString());
+            // 5.6.63：按天记录会一直长，每天第一次打开时顺手把 30 天前的清掉
+            if (!dayKey().equals(p.getString("purgeDay", ""))) {
+                ed.putString("purgeDay", dayKey());
+                for (String k : oldDayKeys(p, 30)) ed.remove(k);
+            }
+            ed.apply();
         } catch (Throwable ignored) {
         }
     }
@@ -80,6 +87,112 @@ public final class Usage {
         } catch (Throwable e) {
             return 0;
         }
+    }
+
+    // ------------------------------------------------------------ 5.6.63 周视图
+
+    /** 最近 7 天（含今天）这个工具开了几次。 */
+    public static int weekCount(Context c, String id) {
+        int n = 0;
+        try {
+            SharedPreferences p = sp(c);
+            for (String d : lastDays(7)) n += p.getInt("d:" + d + ":" + id, 0);
+        } catch (Throwable ignored) {
+        }
+        return n;
+    }
+
+    /** 最近 7 天一共开了几次（所有工具合计）。 */
+    public static int weekTotal(Context c) {
+        int n = 0;
+        try {
+            SharedPreferences p = sp(c);
+            for (String d : lastDays(7)) {
+                String prefix = "d:" + d + ":";
+                for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
+                    if (!e.getKey().startsWith(prefix)) continue;
+                    Object v = e.getValue();
+                    if (v instanceof Integer) n += (Integer) v;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return n;
+    }
+
+    /** 最近 7 天用过多少个不同工具。 */
+    public static int distinctWeek(Context c) {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        try {
+            SharedPreferences p = sp(c);
+            for (String d : lastDays(7)) {
+                String prefix = "d:" + d + ":";
+                for (String k : p.getAll().keySet()) {
+                    if (k.startsWith(prefix)) ids.add(k.substring(prefix.length()));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return ids.size();
+    }
+
+    /** 最近 7 天打开次数榜，最多 n 个。 */
+    public static List<String> topWeek(Context c, int n) {
+        java.util.Map<String, Integer> acc = new java.util.HashMap<>();
+        try {
+            SharedPreferences p = sp(c);
+            for (String d : lastDays(7)) {
+                String prefix = "d:" + d + ":";
+                for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
+                    if (!e.getKey().startsWith(prefix)) continue;
+                    Object v = e.getValue();
+                    if (!(v instanceof Integer)) continue;
+                    int cnt = (Integer) v;
+                    if (cnt <= 0) continue;
+                    String id = e.getKey().substring(prefix.length());
+                    Integer old = acc.get(id);
+                    acc.put(id, (old == null ? 0 : old) + cnt);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        List<String[]> rows = new ArrayList<>();
+        for (Map.Entry<String, Integer> e : acc.entrySet()) {
+            rows.add(new String[]{e.getKey(), String.valueOf(e.getValue())});
+        }
+        return rank(rows, n);
+    }
+
+    /** 最近 days 天的日期键，今天在前。 */
+    private static List<String> lastDays(int days) {
+        List<String> out = new ArrayList<>();
+        SimpleDateFormat f = new SimpleDateFormat("yyyyMMdd", Locale.US);
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < days; i++) {
+            out.add(f.format(new Date(now - i * 86400000L)));
+        }
+        return out;
+    }
+
+    /** 早于 keepDays 天的按天键，用于清理。 */
+    private static List<String> oldDayKeys(SharedPreferences p, int keepDays) {
+        List<String> out = new ArrayList<>();
+        try {
+            java.util.Set<String> alive = new java.util.HashSet<>(lastDays(keepDays));
+            for (String k : p.getAll().keySet()) {
+                if (!k.startsWith("d:")) continue;
+                int i = k.indexOf(':', 2);
+                if (i < 0) continue;
+                String day = k.substring(2, i);
+                if (!alive.contains(day)) out.add(k);
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    public static String dayKey() {
+        return new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
     }
 
     /** 最近打开过的 id，最新在前。 */
@@ -174,6 +287,10 @@ public final class Usage {
             List<String> rec = rawRecent(p);
             boolean changed = rec.remove(id);
             SharedPreferences.Editor ed = p.edit().remove("c:" + id).remove("t:" + id);
+            // 5.6.63：本月/本周的计数也一起忘掉，否则台账里还会剩一条零散记录
+            for (String k : p.getAll().keySet()) {
+                if ((k.startsWith("m:") || k.startsWith("d:")) && k.endsWith(":" + id)) ed.remove(k);
+            }
             if (changed) {
                 JSONArray arr = new JSONArray();
                 for (String s : rec) arr.put(s);
