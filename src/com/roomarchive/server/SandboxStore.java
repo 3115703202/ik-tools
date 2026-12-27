@@ -189,6 +189,15 @@ public final class SandboxStore {
         } catch (Throwable ignored) {}
     }
 
+    /** 5.6.87：改显示名。写进 meta 的 label，重进列表/诊断/分享都跟着变；
+     *  再次导入 APK 时 read() 优先用 meta 里的 label，所以名字不会被覆盖回去。 */
+    public static void setLabel(Context c, String pkg, String name) {
+        if (c == null || pkg == null || pkg.isEmpty()) return;
+        String v = name == null ? "" : name.trim();
+        if (v.length() > 40) v = v.substring(0, 40);
+        putField(c, pkg, "label", v);
+    }
+
     /** 置顶 / 取消置顶。 */
     public static void setPinned(Context c, String pkg, boolean pinned) {
         putField(c, pkg, "pinned", pinned);

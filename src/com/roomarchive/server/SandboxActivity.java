@@ -58,6 +58,15 @@ public class SandboxActivity extends BaseActivity {
 
     private String t(String zh) { return I18n.tr(this, zh); }
 
+    /** 5.6.87：本页统一剪贴板写入（Tools 里没有这个辅助，之前几处分头写过一遍） */
+    private void copyText(String s) {
+        try {
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("ik", s));
+        } catch (Throwable ignored) {}
+    }
+
     private String tf(String zhTpl, Object... args) { return I18n.tf(this, zhTpl, args); }
 
     private View buildUi() {
@@ -402,6 +411,7 @@ public class SandboxActivity extends BaseActivity {
                     && (a.lastError == null || a.lastError.isEmpty()))) continue;
             if (filter == 2 && !(a.score() < 50 || a.crashCount > 0
                     || (a.lastError != null && !a.lastError.isEmpty()))) continue;
+            if (filter == 3 && a.crashCount <= 0) continue;
             pool.add(a);
         }
         if (sortBy == 1) {
@@ -419,7 +429,8 @@ public class SandboxActivity extends BaseActivity {
             for (String w : words) {
                 String name = a.label.toLowerCase();
                 String pkg = a.pkg.toLowerCase();
-                if (!name.contains(w) && !pkg.contains(w)) { ok = false; break; }
+                String ver = a.ver == null ? "" : a.ver.toLowerCase();
+                if (!name.contains(w) && !pkg.contains(w) && !ver.contains(w)) { ok = false; break; }
             }
             if (!ok) continue;
             hit.add(a);
@@ -444,6 +455,7 @@ public class SandboxActivity extends BaseActivity {
         }
         if (filter != 0 && shown == 0 && hit.isEmpty() && !all.isEmpty() && q.isEmpty()) {
             empty.setText(t(filter == 1 ?t("现在没有「能跑」的应用：跑通过的才进这一档\n点「更多」里改回「全部」看看")
+                    : filter == 3 ? t("这里一个都没崩过，挺稳\n点「更多」里改回「全部」看看")
                     :t("现在没有「有问题」的应用，好事\n点「更多」里改回「全部」看看")));
         } else
         empty.setText(all.isEmpty()
@@ -639,12 +651,15 @@ public class SandboxActivity extends BaseActivity {
         boolean hasLast = a.lastCls != null && !a.lastCls.isEmpty() && !a.lastCls.equals(a.launch);
         java.util.ArrayList<String> list = new java.util.ArrayList<>();
         list.add(a.pinned ? t("取消置顶") : t("置顶"));
+        list.add(t("重命名"));
         if (hasLast) list.add(t("从上次的页面继续"));
         list.add(a.incognito ? t("关闭无痕（退出不清缓存）") : t("开启无痕（退出清缓存）"));
         list.add(a.secure ? t("关闭隐私模式（允许截屏）") : t("开启隐私模式（禁止截屏）"));
         list.add(a.frozen ? t("解冻") : t("冻结（释放内存）"));
         list.add(t("应用信息"));
         list.add(t("诊断信息"));
+        list.add(t("复制包名"));
+        list.add(t("导出 APK"));
         list.add(t("清除应用数据"));
         list.add(t("多选管理"));
         list.add(t("删除"));
@@ -657,6 +672,8 @@ public class SandboxActivity extends BaseActivity {
                         SandboxStore.setPinned(this, a.pkg, !a.pinned);
                         refresh();
                         Tools.snackbar(this, a.pinned ?t("已取消置顶") :t("已置顶"), null, null);
+                    } else if (w == i++) {
+                        askRename(a);
                     } else if (hasLast && w == i++) {
                         startSandboxAt(a, a.lastCls);
                     } else if (w == i++) {
@@ -678,12 +695,109 @@ public class SandboxActivity extends BaseActivity {
                     } else if (w == i++) {
                         showDiag(a);
                     } else if (w == i++) {
+                        copyText(a.pkg);
+                        Tools.snackbar(this, t("包名已复制"), null, null);
+                    } else if (w == i++) {
+                        exportApk(a);
+                    } else if (w == i++) {
                         confirmClearData(a);
                     } else if (w == i++) {
                         toggleMulti();
                     } else {
                         confirmDelete(a);
                     }
+                }).show();
+    }
+
+    /** 5.6.87：改显示名。名字只是标签，包名、数据、存档都不动。 */
+    private void askRename(final SandboxStore.App a) {
+        android.widget.EditText et = new android.widget.EditText(this);
+        et.setText(a.label);
+        et.setSingleLine(true);
+        et.setSelection(et.getText().length());
+        et.setTextColor(Tools.textColor(this));
+        new AlertDialog.Builder(this)
+                .setTitle(t("改个名字"))
+                .setView(et)
+                .setNegativeButton(t("取消"), null)
+                .setPositiveButton(t("保存"), (d, w) -> {
+                    String v = et.getText().toString().trim();
+                    if (v.isEmpty()) { Tools.snackbar(this, t("名字不能为空"), null, null); return; }
+                    SandboxStore.setLabel(this, a.pkg, v);
+                    refresh();
+                    Tools.snackbar(this, tf(I18n.t("已改名为「%s」"), v), null, null);
+                }).show();
+    }
+
+    /**
+     * 5.6.87：把沙箱里的 apk 导出去。
+     * 以前装进沙箱的包只进不出——想发同事、想留个备份，只能去翻文件管理器找私有目录（普通文件管理器还进不去）。
+     */
+    private void exportApk(final SandboxStore.App a) {
+        new Thread(() -> {
+            java.io.File src = new java.io.File(a.apk);
+            String msg;
+            if (!src.isFile()) {
+                msg = t("这个应用的 APK 已经不在了（可能被清过）");
+            } else {
+                java.io.File dir = new java.io.File(android.os.Environment.getExternalStorageDirectory(),
+                        "Download/IK工具箱/虚拟机导出");
+                if (!dir.isDirectory() && !dir.mkdirs()) {
+                    msg = t("导出失败：Download/IK工具箱 写不进去");
+                } else {
+                    String base = (a.label == null || a.label.isEmpty() ? a.pkg : a.label)
+                            .replaceAll("[\\\\/:*?\"<>|]", "_");
+                    java.io.File dst = new java.io.File(dir, base + "-" + a.ver + ".apk");
+                    try {
+                        java.io.FileInputStream in = new java.io.FileInputStream(src);
+                        java.io.FileOutputStream out = new java.io.FileOutputStream(dst);
+                        byte[] b = new byte[65536];
+                        int n;
+                        while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                        try { in.close(); } catch (Throwable ignored) {}
+                        try { out.close(); } catch (Throwable ignored) {}
+                        msg = tf(I18n.t("已导出 %s（%.1f MB）"), dst.getName(), dst.length() / 1048576f);
+                    } catch (Throwable e) {
+                        msg = tf(I18n.t("导出失败：%s"), String.valueOf(e.getMessage()));
+                    }
+                }
+            }
+            final String m = msg;
+            runOnUiThread(() -> Tools.snackbar(this, m, t("复制路径"), () -> {
+                copyText(android.os.Environment.getExternalStorageDirectory()
+                        + "/Download/IK工具箱/虚拟机导出");
+            }));
+        }, "sb-export").start();
+    }
+
+    /** 5.6.87：「更多 → 启动最慢」：谁拖时间一目了然，不用一个个点进详情。 */
+    private void showSlowStart() {
+        java.util.List<SandboxStore.App> pool = new java.util.ArrayList<>();
+        for (SandboxStore.App a : all) if (a.lastStartMs > 0) pool.add(a);
+        if (pool.isEmpty()) {
+            Tools.snackbar(this, t("还没有启动记录：先任意打开一个应用再回来"), null, null);
+            return;
+        }
+        java.util.Collections.sort(pool, (x, y) -> x.lastStartMs > y.lastStartMs ? -1
+                : (x.lastStartMs == y.lastStartMs ? 0 : 1));
+        StringBuilder sb = new StringBuilder();
+        int n = Math.min(8, pool.size());
+        for (int i = 0; i < n; i++) {
+            SandboxStore.App a = pool.get(i);
+            sb.append(i + 1).append(". ").append(a.label)
+              .append(" · ").append(a.lastStartMs).append(t(" ms"))
+              .append(a.lastCold ? t(" · 冷启动") : t(" · 热启动"));
+            if (a.lastFrameMs > 0) sb.append(t(" · 首帧 ")).append(a.lastFrameMs).append(t(" ms"));
+            sb.append("\n");
+        }
+        final String text = sb.toString().trim();
+        new AlertDialog.Builder(this)
+                .setTitle(t("启动最慢的几个"))
+                .setMessage(text)
+                .setNegativeButton(t("关闭"), null)
+                .setPositiveButton(t("复制"), (d, w) -> {
+                    copyText(text);
+                    Tools.snackbar(this, t("已复制"), null, null);
                 }).show();
     }
 
@@ -868,7 +982,8 @@ public class SandboxActivity extends BaseActivity {
     private void showMore() {
         int trashCount = SandboxStore.trashList(this).size();
         final String[] items = {
-               t("筛选：") + (filter == 0 ?t("全部") : filter == 1 ?t("能跑") :t("有问题")),
+               t("筛选：") + (filter == 0 ?t("全部") : filter == 1 ?t("能跑")
+                        : filter == 2 ?t("有问题") : t("崩溃过")),
                t("排序：") + (sortBy == 0 ?t("置顶·最近") : sortBy == 1 ?t("名称")
                         : sortBy == 2 ?t("大小") :t("安装时间")),
                trashCount > 0 ? tf(I18n.t("回收站（%s 个·%.1f MB）"), String.valueOf(trashCount),
@@ -884,6 +999,7 @@ public class SandboxActivity extends BaseActivity {
                t("校验全部完整性"),
                tf(I18n.t("请求回传记录（%s 条）"), String.valueOf(SandboxStore.asks(this).size())),
                t("存储占用排行"),
+               t("启动最慢的几个"),
                t("清空全部")
         };
         new AlertDialog.Builder(this)
@@ -901,6 +1017,7 @@ public class SandboxActivity extends BaseActivity {
                     else if (w == 9) verifyAll();
                     else if (w == 10) openAsks();
                     else if (w == 11) showStorageRank();
+                    else if (w == 12) showSlowStart();
                     else clearAll();
                 }).show();
     }
@@ -1036,7 +1153,7 @@ public class SandboxActivity extends BaseActivity {
     }
 
     private void pickFilter() {
-        String[] f = {t("全部"), t("只看能跑"), t("只看有问题")};
+        String[] f = {t("全部"), t("只看能跑"), t("只看有问题"), t("只看崩溃过的")};
         new AlertDialog.Builder(this)
                 .setTitle(t("筛选"))
                 .setSingleChoiceItems(f, filter, (d, w) -> {

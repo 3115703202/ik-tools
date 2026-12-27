@@ -10654,5 +10654,21 @@
  "上次界面渲染出错，已自动恢复到主界面。详情在「我的 → 崩溃记录」": "The last screen crashed while rendering; the home screen has been restored automatically. Details: Me → Crash log",
  "24 小时内 ": "within 24h: ",
  " 次": " times",
- " · 最近 ": " · last "
+ " · 最近 ": " · last ",
+ "只看崩溃过的": "Crashed only",
+ "崩溃过": "Crashed",
+ "复制包名": "Copy package name",
+ "导出 APK": "Export APK",
+ "改个名字": "Rename",
+ "已改名为「%s」": "Renamed to \"%s\"",
+ "这个应用的 APK 已经不在了（可能被清过）": "This app's APK is gone (probably cleaned up)",
+ "虚拟机导出": "VM exports",
+ "已导出 %s（%.1f MB）": "Exported %s (%.1f MB)",
+ "导出失败：%s": "Export failed: %s",
+ "启动最慢的几个": "Slowest to start",
+ "还没有启动记录：先任意打开一个应用再回来": "No launch records yet — open any app first",
+ " ms": " ms",
+ " · 冷启动": " · cold start",
+ " · 热启动": " · warm start",
+ "这里一个都没崩过，挺稳\n点「更多」里改回「全部」看看": "Nothing has crashed here — nice\nSwitch the filter back to \"All\" under More"
 }
