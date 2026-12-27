@@ -814,10 +814,14 @@ public class IKShareActivity extends Activity implements IKShare.L {
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == REQ_SCAN_JOIN) {
-            if (res == RESULT_OK && data != null) {
-                String t = data.getStringExtra(QrScanActivity.EXTRA_TEXT);
-                if (t != null && !t.trim().isEmpty()) joinFromUri(t);
+            if (res != RESULT_OK || data == null) return;
+            String t = data.getStringExtra(QrScanActivity.EXTRA_TEXT);
+            // 5.6.83：扫完什么都没扫到，以前是「静默返回」——用户以为点错了，只会反复扫。
+            if (t == null || t.trim().isEmpty()) {
+                toast(I18n.t("没扫到内容，对准二维码再扫一次"));
+                return;
             }
+            joinFromUri(t);
             return;
         }
         if (res != RESULT_OK || data == null) return;
@@ -1249,9 +1253,48 @@ public class IKShareActivity extends Activity implements IKShare.L {
     private void joinFromUri(String raw) {
         try {
             Uri u = Uri.parse(raw.trim());
+            String sch = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
+            // 5.6.83：最容易扫到的其实是对方「接收页」的二维码，那是一条 http 网页接收链接
+            // （http://对方IP:端口/s/令牌）。以前这里只查 ssid，查到没有就回一句
+            // 「这个码不是热点连接码」，等于最常用的那条路直接堵死。
+            // 现在按链接类型分流：网页链接直接开浏览器（在里面就能选文件发给对方）。
+            if (sch.startsWith("http")) {
+                showTab(0);
+                String tip = I18n.t("这是对方的网页接收链接：用浏览器打开，在里面选文件就能传过去。");
+                new AlertDialog.Builder(this)
+                        .setTitle(I18n.t("网页接收链接"))
+                        .setMessage(raw.trim() + "\n\n" + tip)
+                        .setPositiveButton(I18n.t("用浏览器打开"), (d, w) -> {
+                            try {
+                                startActivity(new Intent(Intent.ACTION_VIEW, u));
+                            } catch (Throwable t) {
+                                copyToClip(raw.trim());
+                                toast(I18n.t("没有可用浏览器，链接已复制"));
+                            }
+                        })
+                        .setNeutralButton(I18n.t("复制链接"), (d, w) -> {
+                            copyToClip(raw.trim());
+                            toast(I18n.t("链接已复制"));
+                        })
+                        .setNegativeButton(I18n.t("关闭"), null)
+                        .show();
+                return;
+            }
             String ssid = u.getQueryParameter("ssid");
             String pwd = u.getQueryParameter("pwd");
-            if (ssid == null || ssid.isEmpty()) { toast(I18n.t("这个码不是热点连接码")); return; }
+            if (ssid == null || ssid.isEmpty()) {
+                // 不是网页链接、也没带热点信息：把扫到的东西原样给出来，别只说一句「不是热点码」
+                new AlertDialog.Builder(this)
+                        .setTitle(I18n.t("扫到的内容"))
+                        .setMessage(raw.trim())
+                        .setPositiveButton(I18n.t("复制"), (d, w) -> copyToClip(raw.trim()))
+                        .setNeutralButton(I18n.t("打开或分享"), (d, w) -> {
+                            try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Throwable ignored) {}
+                        })
+                        .setNegativeButton(I18n.t("关闭"), null)
+                        .show();
+                return;
+            }
             hotSsid = ssid;
             hotPwd = pwd == null ? "" : pwd;
             showTab(0);
@@ -1280,7 +1323,21 @@ public class IKShareActivity extends Activity implements IKShare.L {
 
         LinearLayout c = card();
         recvSwitch = bigBtn(I18n.t("开始接收"), 0, 0xFF04121C, v -> {
-            if (receiving) stopReceive(); else startReceive();
+            if (!receiving) { startReceive(); return; }
+            // 5.6.83：有没传完的分片时直接关端口，对方那一头就是「对方没回应」，
+            // 白传一大截还要重来。先问一句，把代价说清楚。
+            int pending = 0;
+            try { pending = eng.pending().size(); } catch (Throwable ignored) {}
+            if (pending > 0) {
+                new AlertDialog.Builder(this)
+                        .setTitle(I18n.t("还有 ") + pending + I18n.t(" 个文件没传完"))
+                        .setMessage(I18n.t("现在停止接收会断开连接，对方那边会显示失败。已收到的分片会留着，对方重发同一个文件能接着传。"))
+                        .setPositiveButton(I18n.t("仍然停止"), (d, w) -> stopReceive())
+                        .setNegativeButton(I18n.t("继续收"), null)
+                        .show();
+                return;
+            }
+            stopReceive();
         });
         c.addView(recvSwitch);
 

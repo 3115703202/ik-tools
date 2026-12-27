@@ -9178,7 +9178,7 @@
  "还是空的。\\n\\n在手机控手机里连上对方 → 工具页「文件管理」→ 选一个文件「下载」，拉回来就会出现在这儿；对方机器上的安装包也会自动被认出来。": "Still empty.\n\nIn Phone control, connect to the other phone → Files → download a file and it appears here; APKs on the other device are detected automatically.",
  "还是起不来，通常是这三种：\n": "Still won't start — usually one of these three:\n",
  "还是起不来，通常是这三种：\\n": "Still not starting — usually one of three:\n",
- "还有 ": "More  ",
+ "还有 ": "",
  "还有权限未授权，全部通过后才能启动": "Some permissions are still missing; all must pass before it starts",
  "还没存过方案": "No presets saved yet",
  "还没开始收": "Not receiving yet",
@@ -10629,5 +10629,16 @@
  " 次（满 ": " crashes (after ",
  " 次自动进稳定模式）": " the app drops into stability mode)",
  "线程提前退出，还有 ": "Worker threads exited early — ",
- " 片没发，已并入补传清单": " chunk(s) unsent, added to the retry list"
+ " 片没发，已并入补传清单": " chunk(s) unsent, added to the retry list",
+ "没扫到内容，对准二维码再扫一次": "Nothing scanned — aim at the QR code and try again",
+ "这是对方的网页接收链接：用浏览器打开，在里面选文件就能传过去。": "This is the other device's web-receive link: open it in a browser and pick files there to send.",
+ "网页接收链接": "Web receive link",
+ "没有可用浏览器，链接已复制": "No browser available — link copied",
+ "链接已复制": "Link copied",
+ "扫到的内容": "Scanned content",
+ "打开或分享": "Open or share",
+ " 个文件没传完": " file(s) still transferring",
+ "现在停止接收会断开连接，对方那边会显示失败。已收到的分片会留着，对方重发同一个文件能接着传。": "Stopping now breaks the connection and the sender will see a failure. Received chunks are kept, so resending the same file resumes.",
+ "仍然停止": "Stop anyway",
+ "继续收": "Keep receiving"
 }

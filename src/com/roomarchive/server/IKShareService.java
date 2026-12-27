@@ -86,6 +86,16 @@ public class IKShareService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        // 5.6.83：这里原来是 START_STICKY。服务被系统回收后，Android 会拿一个 null intent
+        // 把它重新拉起来——于是「没有接收、也没有发送」的状态下也会挂一个前台服务，
+        // 还顺手 acquire 了 2 小时的 PARTIAL_WAKE_LOCK 和 WIFI_MODE_FULL_HIGH_PERF，
+        // 用户看到的就是「快传明明关了，通知栏一直挂着、电也掉得快」。
+        // 真正需要它时（开始接收 / 开始发送 / 传输进度）Activity 会主动 start，
+        // 所以这里不需要粘性重启。
+        if (intent == null) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         String text = intent == null ? null : intent.getStringExtra(EXTRA_TEXT);
         int p = intent == null ? -1 : intent.getIntExtra(EXTRA_PROGRESS, -1);
         if (text == null || text.isEmpty()) text = I18n.t("IK 快传运行中");
@@ -102,6 +112,13 @@ public class IKShareService extends Service {
     @Override public void onDestroy() {
         alive = false;
         release();
+        // 5.6.83：以前只 release 锁，通知交给系统去收——部分机型（尤其 MIUI / EMUI）
+        // 前台服务停了通知还挂在通知栏，点进去是一个已经没在传的快传页。
+        try { stopForeground(true); } catch (Throwable ignored) {}
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(NOTI_ID);
+        } catch (Throwable ignored) {}
         super.onDestroy();
     }
 
