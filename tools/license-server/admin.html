@@ -145,10 +145,14 @@
         </div>
         <button class="ghost" onclick="loadCards()">刷新</button>
         <button class="ghost" onclick="exportCsv()">导出 CSV</button>
+        <button class="mini bad" id="bulkBad" onclick="bulkRevoke(1)">批量作废</button>
+        <button class="mini ghost" id="bulkOk" onclick="bulkRevoke(0)">批量解封</button>
+        <span class="hint" id="selInfo" style="margin:0 0 0 6px">未选</span>
       </div>
       <div class="scroller">
         <table>
           <thead><tr>
+            <th><input type="checkbox" id="selAll" onchange="toggleAll(this.checked)"></th>
             <th>卡密</th><th>适用</th><th>到期</th><th>状态</th><th>设备</th><th>用次</th><th>备注</th><th>操作</th>
           </tr></thead>
           <tbody id="cards"></tbody>
@@ -216,7 +220,10 @@ function renderStats(s){
     <div class="stat"><b>${s.used}</b><span>被用过</span></div>
     <div class="stat"><b>${s.bound}</b><span>已绑机</span></div>
     <div class="stat"><b>${s.revoked}</b><span>已作废</span></div>
-    <div class="stat"><b>${s.hits}</b><span>累计校验次数</span></div>`;
+    <div class="stat"><b>${s.hits}</b><span>累计校验次数</span></div>
+    <div class="stat"><b>${s.todayIssued ?? 0}</b><span>今日签发</span></div>
+    <div class="stat"><b>${s.soon7 ?? 0}</b><span>7 天内到期</span></div>
+    <div class="stat"><b>${s.soon30 ?? 0}</b><span>30 天内到期</span></div>`;
 }
 
 $('#kind').addEventListener('change', e=>{
@@ -292,6 +299,7 @@ function renderCards(){
     const what = c.kind===0 ? '本体' : '插件 '+ (c.plugin||'?');
     const exp = c.permanent ? '永久' : new Date(c.expire*86400000).toISOString().slice(0,10);
     return `<tr>
+      <td><input type="checkbox" class="pick" value="${c.code}" onchange="syncSel()"></td>
       <td class="mono">${c.code}</td>
       <td>${what}</td>
       <td>${exp}</td>
@@ -303,9 +311,40 @@ function renderCards(){
         ${c.revoked
           ? `<button class="mini ghost" onclick="revoke('${c.code}',0)">解封</button>`
           : `<button class="mini bad" onclick="revoke('${c.code}',1)">作废</button>`}
+        <button class="mini ghost" onclick="copyOne('${c.code}')">复制</button>
         ${c.bound_device?`<button class="mini ghost" onclick="rebind('${c.code}')">解绑</button>`:''}
       </td></tr>`;
-  }).join('') || `<tr><td colspan="8" style="color:var(--dim)">没有符合条件的卡</td></tr>`;
+  }).join('') || `<tr><td colspan="9" style="color:var(--dim)">没有符合条件的卡</td></tr>`;
+  syncSel();
+}
+
+function picks(){
+  return Array.from(document.querySelectorAll('.pick:checked')).map(x=>x.value);
+}
+function syncSel(){
+  const n = picks().length;
+  $('#selInfo').textContent = n ? ('已选 '+n+' 张') : '未选';
+  $('#bulkBad').disabled = !n;
+  $('#bulkOk').disabled = !n;
+}
+function toggleAll(on){
+  document.querySelectorAll('.pick').forEach(x=>x.checked=on);
+  syncSel();
+}
+async function bulkRevoke(on){
+  const codes = picks();
+  if(!codes.length) return;
+  if(!confirm((on?'作废':'解封')+' 选中的 '+codes.length+' 张卡？')) return;
+  try{
+    await api(on?'/api/revoke':'/api/revoke_off', {codes});
+    loadCards();
+  }catch(e){ alert(e.message); }
+}
+function copyOne(code){
+  navigator.clipboard.writeText(code).then(()=>{
+    $('#selInfo').textContent = '已复制 '+code.slice(0,10)+'…';
+    setTimeout(syncSel, 1200);
+  });
 }
 
 async function revoke(code, on){

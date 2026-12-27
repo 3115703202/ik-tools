@@ -30,6 +30,7 @@ import sqlite3
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs
 
 import license_core as L
 
@@ -253,15 +254,41 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, body=f.read(), ctype="text/html; charset=utf-8")
         if path == "/health":
             return self._send(200, {"ok": True})
-        if path == "/api/cards":
+        if path.startswith("/api/cards"):
             if not self._auth():
                 return self._send(401, {"error": "unauthorized"})
+            qs = parse_qs(urlparse(self.path).query)
+            q = (qs.get("q", [""])[0] or "").strip().lower()
+            st = (qs.get("state", [""])[0] or "").strip()
+            limit = min(5000, max(1, int(qs.get("limit", ["2000"])[0] or 2000)))
+            today = int(time.time() // 86400)
+            where, args = [], []
+            if q:
+                where.append("(lower(code) LIKE ? OR lower(plugin) LIKE ? OR lower(note) LIKE ?"
+                             " OR lower(bound_device) LIKE ?)")
+                like = "%" + q + "%"
+                args += [like, like, like, like]
+            if st == "revoked":
+                where.append("revoked=1")
+            elif st == "expired":
+                where.append("revoked=0 AND permanent=0 AND expire<?")
+                args.append(today)
+            elif st == "bound":
+                where.append("revoked=0 AND bound_device<>''")
+            elif st == "ok":
+                where.append("revoked=0 AND (permanent=1 OR expire>=?)")
+                args.append(today)
+            sql = "SELECT * FROM cards"
+            if where:
+                sql += " WHERE " + " AND ".join(where)
+            sql += " ORDER BY created_at DESC LIMIT ?"
+            args.append(limit)
             with DB_LOCK, db() as conn:
-                rows = [dict(r) for r in conn.execute(
-                    "SELECT * FROM cards ORDER BY created_at DESC LIMIT 2000")]
+                rows = [dict(r) for r in conn.execute(sql, args)]
+                total = conn.execute("SELECT COUNT(*) c FROM cards").fetchone()["c"]
             for r in rows:
                 r["code"] = self._pretty(r["code"])
-            return self._send(200, {"cards": rows})
+            return self._send(200, {"cards": rows, "total": total, "matched": len(rows)})
         if path == "/api/stats":
             if not self._auth():
                 return self._send(401, {"error": "unauthorized"})
@@ -274,8 +301,20 @@ class Handler(BaseHTTPRequestHandler):
                 hits = conn.execute("SELECT COALESCE(SUM(used_count),0) s FROM cards").fetchone()["s"]
                 per_kind = [dict(r) for r in conn.execute(
                     "SELECT kind, plugin, COUNT(*) n FROM cards GROUP BY kind, plugin")]
+                today = int(time.time() // 86400)
+                today_issued = conn.execute(
+                    "SELECT COUNT(*) c FROM cards WHERE created_at>=?",
+                    (int(time.time()) - 86400,)).fetchone()["c"]
+                soon7 = conn.execute(
+                    "SELECT COUNT(*) c FROM cards WHERE revoked=0 AND permanent=0"
+                    " AND expire>=? AND expire<?", (today, today + 7)).fetchone()["c"]
+                soon30 = conn.execute(
+                    "SELECT COUNT(*) c FROM cards WHERE revoked=0 AND permanent=0"
+                    " AND expire>=? AND expire<?", (today, today + 30)).fetchone()["c"]
             return self._send(200, {"total": total, "revoked": rev, "bound": bound,
-                                    "used": used, "hits": hits, "perKind": per_kind})
+                                    "used": used, "hits": hits, "perKind": per_kind,
+                                    "todayIssued": today_issued, "soon7": soon7,
+                                    "soon30": soon30})
         return self._send(404, {"error": "not found"})
 
     def do_POST(self):

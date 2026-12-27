@@ -290,7 +290,16 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             icon = Icons.Filled.Star,
             label = tr("卡密登录"),
             delayMs = 285,
-            sub = tr("本体 · 插件授权 · 到期提醒"),
+            sub = run {
+                val cards = com.roomarchive.server.LicenseStore.all(ctx)
+                if (cards.isEmpty()) tr("未激活 · 点这里登录卡密")
+                else {
+                    val body = com.roomarchive.server.LicenseStore.word(ctx, "")
+                    val pn = cards.count { it.kind == com.roomarchive.server.License.KIND_PLUGIN }
+                    if (pn > 0) tr("本体：") + body + " · " + pn + tr(" 个插件")
+                    else tr("本体：") + body
+                }
+            },
             onClick = {
                 try {
                     ctx.startActivity(Intent(ctx, com.roomarchive.server.LicenseActivity::class.java))

@@ -1,6 +1,7 @@
 package com.roomarchive.server;
 
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -55,6 +56,10 @@ public class LicenseActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(10), dp(20), 0);
 
+        String fromClip = extractCode(clipText());
+        final boolean autoFilled = fromClip.toUpperCase(java.util.Locale.US).startsWith("IK1-")
+                && fromClip.length() >= 20;
+
         final EditText et = new EditText(this);
         et.setHint("IK1-XXXX-XXXX-…");
         et.setSingleLine(true);
@@ -62,6 +67,11 @@ public class LicenseActivity extends BaseActivity {
         et.setTextColor(Color.WHITE);
         et.setHintTextColor(0x668A94A6);
         et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        et.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        if (autoFilled) {
+            et.setText(fromClip);
+            et.setSelection(fromClip.length());
+        }
         box.addView(et);
 
         TextView paste = new TextView(this);
@@ -69,12 +79,22 @@ public class LicenseActivity extends BaseActivity {
         paste.setTextSize(13);
         paste.setTextColor(0xFF66D9FF);
         paste.setPadding(0, dp(10), 0, dp(2));
-        paste.setOnClickListener(v -> et.setText(clipText()));
+        paste.setOnClickListener(v -> {
+            String got = extractCode(clipText());
+            if (got.isEmpty()) {
+                Tools.snackbar(this, t("剪贴板里没有内容"), null, null);
+                return;
+            }
+            et.setText(got);
+            et.setSelection(got.length());
+        });
         box.addView(paste);
 
         AlertDialog d = new AlertDialog.Builder(this)
                 .setTitle(t("登录卡密"))
-                .setMessage(t("输入或粘贴卡密，点「激活」后即可使用。"))
+                .setMessage(autoFilled
+                        ? t("检测到剪贴板里的卡密，已自动填入，点「激活」即可。")
+                        : t("输入或粘贴卡密，点「激活」后即可使用。"))
                 .setView(box)
                 .setPositiveButton(t("激活"), null)
                 .setNegativeButton(force ? t("退出") : t("取消"), null)
@@ -85,8 +105,12 @@ public class LicenseActivity extends BaseActivity {
             if (force) d.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> finish());
             d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
             et.requestFocus();
+            et.setOnEditorActionListener((tv, action, ev) -> {
+                d.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                return true;
+            });
             d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                String code = et.getText() == null ? "" : et.getText().toString().trim();
+                String code = extractCode(et.getText() == null ? "" : et.getText().toString());
                 if (code.isEmpty()) {
                     et.setError(t("先把卡密贴进来"));
                     return;
@@ -124,6 +148,34 @@ public class LicenseActivity extends BaseActivity {
             if (s != null && s.length() > 0) return s.toString().trim();
         } catch (Throwable ignored) {}
         return "";
+    }
+
+    /** 从一段随便的文字里（分享文案、聊天记录）把卡密抽出来。 */
+    private String extractCode(String s) {
+        if (s == null) return "";
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("IK1-[0-9A-Za-z\\-]{16,}").matcher(s);
+        if (m.find()) return m.group().trim();
+        return s.trim();
+    }
+
+    /** 列表里不裸露整串卡密，防截图外泄：前 8 位 + 后 4 位。 */
+    private String mask(String code) {
+        if (code == null) return "";
+        String c = code.trim();
+        if (c.length() <= 14) return c;
+        return c.substring(0, 8) + "…" + c.substring(c.length() - 4);
+    }
+
+    private void copyCode(String code) {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("IK license", code));
+            Tools.snackbar(this, t("卡密已复制"), null, null);
+        } catch (Throwable e) {
+            Tools.snackbar(this, t("复制失败：") + e, null, null);
+        }
     }
 
     private String descOf(License.Info info) {
@@ -190,6 +242,11 @@ public class LicenseActivity extends BaseActivity {
         input.setTextColor(Color.WHITE);
         input.setTextSize(14);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        input.setOnEditorActionListener((tv, action, ev) -> {
+            doActivate();
+            return true;
+        });
         input.setPadding(0, dp(8), 0, dp(8));
         box.addView(input);
 
@@ -251,6 +308,14 @@ public class LicenseActivity extends BaseActivity {
         server.setOnClickListener(v -> askServer());
         foot.addView(server);
 
+        TextView export = new TextView(this);
+        export.setText(t("导出卡密备份"));
+        export.setTextSize(13);
+        export.setTextColor(0xFF9AA6BA);
+        export.setPadding(0, 0, 0, dp(10));
+        export.setOnClickListener(v -> exportBackup());
+        foot.addView(export);
+
         TextView note = new TextView(this);
         note.setText(t("卡密在本机离线校验：断网也能用，改了本地文件也骗不过签名。\n"
                 + "联网时点「联网核对一次」会向发卡端确认是否作废；联不上不会影响已激活的功能。"));
@@ -266,7 +331,7 @@ public class LicenseActivity extends BaseActivity {
     }
 
     private void doActivate() {
-        String code = input.getText() == null ? "" : input.getText().toString().trim();
+        String code = extractCode(input.getText() == null ? "" : input.getText().toString());
         if (code.isEmpty()) {
             Tools.snackbar(this, t("先把卡密贴进来"), null, null);
             return;
@@ -306,6 +371,32 @@ public class LicenseActivity extends BaseActivity {
         }, "ik-license-sync").start();
     }
 
+    /** 把本机所有卡密整理成一段文本，交给系统分享（换机、备份用）。 */
+    private void exportBackup() {
+        List<License.Info> cards = LicenseStore.all(this);
+        if (cards.isEmpty()) {
+            Tools.snackbar(this, t("还没有激活任何卡密"), null, null);
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append(t("IK 卡密备份")).append(" · ")
+          .append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+                  .format(new java.util.Date())).append("\n\n");
+        for (License.Info i : cards) {
+            sb.append(descOf(i)).append("\n").append(i.code).append("\n\n");
+        }
+        sb.append(t("凭这些卡密可以在新机器上恢复授权；别发给陌生人。"));
+        Intent it = new Intent(Intent.ACTION_SEND);
+        it.setType("text/plain");
+        it.putExtra(Intent.EXTRA_SUBJECT, t("IK 卡密备份"));
+        it.putExtra(Intent.EXTRA_TEXT, sb.toString());
+        try {
+            startActivity(Intent.createChooser(it, t("导出卡密备份")));
+        } catch (Throwable e) {
+            Tools.snackbar(this, t("没有可用的分享应用"), null, null);
+        }
+    }
+
     private void askServer() {
         EditText et = new EditText(this);
         et.setText(LicenseStore.serverUrl(this));
@@ -329,12 +420,28 @@ public class LicenseActivity extends BaseActivity {
         list.removeAllViews();
         List<License.Info> cards = LicenseStore.all(this);
         if (cards.isEmpty()) {
+            LinearLayout emptyBox = new LinearLayout(this);
+            emptyBox.setOrientation(LinearLayout.VERTICAL);
+            emptyBox.setPadding(dp(8), dp(10), dp(8), dp(10));
             TextView empty = new TextView(this);
-            empty.setText(t("还没有激活任何卡密"));
+            empty.setText(t("还没有激活任何卡密：本体和插件都能正常用，卡密只是授权凭证。"));
             empty.setTextSize(13);
             empty.setTextColor(0xFF7E889B);
-            empty.setPadding(dp(8), dp(6), dp(8), dp(6));
-            list.addView(empty);
+            empty.setPadding(0, 0, 0, dp(10));
+            emptyBox.addView(empty);
+            TextView goLogin = new TextView(this);
+            goLogin.setText(t("去登录卡密"));
+            goLogin.setTextSize(14);
+            goLogin.setGravity(Gravity.CENTER);
+            goLogin.setTextColor(Color.WHITE);
+            goLogin.setPadding(0, dp(11), 0, dp(11));
+            GradientDrawable g2 = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{0xFF4A8CFF, 0xFF8B5CF6});
+            g2.setCornerRadius(dp(12));
+            goLogin.setBackground(g2);
+            goLogin.setOnClickListener(v -> askLogin(false));
+            emptyBox.addView(goLogin);
+            list.addView(emptyBox);
             return;
         }
         java.util.Set<String> bad = LicenseStore.revoked(this);
@@ -362,19 +469,41 @@ public class LicenseActivity extends BaseActivity {
 
             TextView sub = new TextView(this);
             sub.setTextSize(12);
-            sub.setTextColor(0xFF9AA6BA);
             String when = info.permanent ? t("永久有效")
                     : tf("到期 %s · 剩 %s 天", License.dayStr(info.expire),
                          String.valueOf(Math.max(0, info.expire - now)));
-            sub.setText(when + "\n" + info.code);
+            sub.setText(when + "\n" + mask(info.code));
             sub.setPadding(0, dp(6), 0, 0);
+            sub.setTextColor(info.permanent || expired || revoked ? 0xFF9AA6BA
+                    : (info.expire - now) <= 7 ? 0xFFFFB454 : 0xFF9AA6BA);
+            sub.setOnClickListener(v -> {
+                // 点一下在「掩码」和「完整」之间切换
+                boolean full = sub.getText().toString().endsWith(info.code);
+                sub.setText(when + "\n" + (full ? mask(info.code) : info.code));
+            });
+            sub.setOnLongClickListener(v -> {
+                copyCode(info.code);
+                return true;
+            });
             row.addView(sub);
+
+            LinearLayout acts = new LinearLayout(this);
+            acts.setOrientation(LinearLayout.HORIZONTAL);
+            acts.setPadding(0, dp(8), 0, 0);
+
+            TextView cp = new TextView(this);
+            cp.setText(t("复制卡密"));
+            cp.setTextSize(12);
+            cp.setTextColor(0xFF66D9FF);
+            cp.setPadding(0, 0, dp(18), 0);
+            cp.setOnClickListener(v -> copyCode(info.code));
+            acts.addView(cp);
 
             TextView del = new TextView(this);
             del.setText(t("移除这张卡"));
             del.setTextSize(12);
             del.setTextColor(0xFF66D9FF);
-            del.setPadding(0, dp(8), 0, 0);
+            del.setPadding(0, 0, 0, 0);
             del.setOnClickListener(v -> new AlertDialog.Builder(this)
                     .setTitle(t("移除这张卡？"))
                     .setMessage(t("只是从这台机器上删掉，卡本身没作废；重新贴回来还能用。"))
@@ -384,7 +513,8 @@ public class LicenseActivity extends BaseActivity {
                     })
                     .setNegativeButton(t("取消"), null)
                     .show());
-            row.addView(del);
+            acts.addView(del);
+            row.addView(acts);
 
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -411,6 +541,16 @@ public class LicenseActivity extends BaseActivity {
                 sb.append(plugins.get(i)).append(" ").append(LicenseStore.word(this, plugins.get(i)));
             }
         }
+        int soon = 0, over = 0;
+        int today = License.dayOf(System.currentTimeMillis());
+        for (License.Info i : LicenseStore.all(this)) {
+            if (i.permanent) continue;
+            int left = i.expire - today;
+            if (left <= 0) over++;
+            else if (left <= 7) soon++;
+        }
+        if (over > 0) sb.append("\n").append(tf("有 %s 张卡已过期", String.valueOf(over)));
+        if (soon > 0) sb.append("\n").append(tf("有 %s 张卡将在 7 天内到期，记得续", String.valueOf(soon)));
         String server = LicenseStore.serverUrl(this);
         sb.append("\n").append(server.isEmpty() ? t("服务器：未配置（只做离线校验）")
                 : t("服务器：") + server);
