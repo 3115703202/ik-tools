@@ -10814,5 +10814,15 @@
  "没有失败的任务": "No failed tasks",
  "已重新排队 ": "Re-queued ",
  "这些任务缺少原始链接，没法自动重试": "These tasks have no original URL; cannot retry automatically",
- "已复制这一条": "Copied this entry"
+ "已复制这一条": "Copied this entry",
+ "点一项恢复；长按分享 / 复制路径 / 删除。恢复前会先自动备份当前状态。": "Tap to restore; long-press to share / copy path / delete. Current state is backed up first.",
+ "还没有备份，占 0 B": "No backups yet, 0 B",
+ "共 %s 个备份 · 合计 %s": "%s backup(s) · %s total",
+ "（超过 300 MB，旧备份可以删几个）": " (over 300 MB; consider deleting old ones)",
+ "分享这个备份": "Share this backup",
+ "复制文件路径": "Copy file path",
+ "分享备份": "Share backup",
+ "已复制路径，去聊天窗粘贴": "Path copied; paste it in the chat",
+ "本地备份": "Local backups",
+ "%s 个 · %.1f MB · 最近 %s": "%s · %.1f MB · latest %s"
 }

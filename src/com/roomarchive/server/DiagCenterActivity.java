@@ -272,6 +272,15 @@ public class DiagCenterActivity extends BaseActivity {
                 SandboxStore.trashSize(this) / 1048576f)),
                 () -> open(SandboxActivity.class));
 
+        section("备份");
+        kv("本地备份", safe(() -> {
+            long[] st = BackupCenterActivity.backupStat(this);
+            if (st[0] == 0) return t("还没有备份");
+            return tf(I18n.t("%s 个 · %.1f MB · 最近 %s"),
+                    String.valueOf(st[0]), st[1] / 1048576f,
+                    SandboxStore.days96(System.currentTimeMillis() - st[2]));
+        }), () -> open(BackupCenterActivity.class));
+
         section("存储");
         kv("可用空间", safe(() -> {
             StatFs sf = new StatFs(android.os.Environment.getExternalStorageDirectory().getPath());

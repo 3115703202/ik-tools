@@ -60,6 +60,7 @@ public class BackupCenterActivity extends BaseActivity {
     private final List<Mod> mods = new ArrayList<>();
     private LinearLayout listBox;
     private LinearLayout rowsBox;
+    private TextView statTv;
     private TextView state;
     private TextView dirTv;
 
@@ -188,11 +189,18 @@ public class BackupCenterActivity extends BaseActivity {
         listCard.addView(head);
 
         TextView tip = new TextView(this);
-        tip.setText(t("点一项恢复；长按删除。恢复前会先自动备份当前状态。"));
+        tip.setText(t("点一项恢复；长按分享 / 复制路径 / 删除。恢复前会先自动备份当前状态。"));
         tip.setTextSize(11.5f);
         tip.setTextColor(0xFF6B7688);
         tip.setPadding(0, dp(6), 0, dp(6));
         listCard.addView(tip);
+
+        // 5.6.96：备份越攒越多，占了多少、要不要清一清，以前只能自己进目录看
+        statTv = new TextView(this);
+        statTv.setTextSize(11.5f);
+        statTv.setTextColor(0xFF9AA6BA);
+        statTv.setPadding(0, 0, 0, dp(6));
+        listCard.addView(statTv);
 
         final LinearLayout rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
@@ -301,6 +309,23 @@ public class BackupCenterActivity extends BaseActivity {
 
     // ---------------------------------------------------------------- 目录
 
+    /** 5.6.96：诊断中心要一行「备份」，这里给个数、总量与最近一次时间。 */
+    public static long[] backupStat(android.content.Context c) {
+        long cnt = 0, total = 0, latest = 0;
+        try {
+            File base = FileStore.outDir(c);
+            if (base == null) base = new File(c.getFilesDir(), "IK工具箱");
+            File d = new File(base, DIRNAME);
+            File[] fs = d.listFiles((dd, n) -> n.toLowerCase(Locale.US).endsWith(".zip"));
+            if (fs != null) for (File f : fs) {
+                cnt++;
+                total += f.length();
+                if (f.lastModified() > latest) latest = f.lastModified();
+            }
+        } catch (Throwable ignored) {}
+        return new long[]{cnt, total, latest};
+    }
+
     private File backupDir() {
         File base = FileStore.outDir(this);
         if (base == null) base = new File(getFilesDir(), "IK工具箱");
@@ -407,6 +432,20 @@ public class BackupCenterActivity extends BaseActivity {
         if (rows == null) return;
         rows.removeAllViews();
         File[] fs = backupDir().listFiles((d, n) -> n.toLowerCase(Locale.US).endsWith(".zip"));
+        if (statTv != null) {
+            long total = 0;
+            int cnt = 0;
+            if (fs != null) for (File f : fs) { total += f.length(); cnt++; }
+            if (cnt == 0) {
+                statTv.setText(t("还没有备份，占 0 B"));
+                statTv.setTextColor(0xFF6B7688);
+            } else {
+                String line = tf(I18n.t("共 %s 个备份 · 合计 %s"), String.valueOf(cnt), sizeText(total));
+                statTv.setText(total > 300L * 1024 * 1024
+                        ? line + t("（超过 300 MB，旧备份可以删几个）") : line);
+                statTv.setTextColor(total > 300L * 1024 * 1024 ? 0xFFF5B94A : 0xFF9AA6BA);
+            }
+        }
         if (fs == null || fs.length == 0) {
             TextView none = new TextView(this);
             none.setText(t("还没有备份，上面点「导出备份」生成第一个。"));
@@ -444,13 +483,38 @@ public class BackupCenterActivity extends BaseActivity {
         row.addView(meta);
 
         row.setOnClickListener(x -> confirmRestore(f));
+        // 5.6.96：换机前最常见的动作是「把这个 zip 发出去」，原来只能先去文件管理器里找
         row.setOnLongClickListener(x -> {
+            final String[] acts = {t("分享这个备份"), t("复制文件路径"), t("删除")};
             new android.app.AlertDialog.Builder(this)
-                    .setTitle(t("删除这个备份？"))
-                    .setMessage(f.getName())
-                    .setPositiveButton(t("删除"), (d, w) -> {
-                        try { f.delete(); } catch (Throwable ignored) {}
-                        refreshList();
+                    .setTitle(f.getName())
+                    .setItems(acts, (d, w) -> {
+                        if (w == 0) {
+                            try {
+                                android.content.Intent i = new android.content.Intent(
+                                        android.content.Intent.ACTION_SEND);
+                                i.setType("application/zip");
+                                android.net.Uri u = android.net.Uri.fromFile(f);
+                                i.putExtra(android.content.Intent.EXTRA_STREAM, u);
+                                i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                startActivity(android.content.Intent.createChooser(i, t("分享备份")));
+                            } catch (Throwable t2) {
+                                // 7.0+ 直接传 file:// 会被拦，退回复制路径让用户自己挑应用发送
+                                copyText(f.getAbsolutePath(), t("已复制路径，去聊天窗粘贴"));
+                            }
+                        } else if (w == 1) {
+                            copyText(f.getAbsolutePath(), t("路径已复制"));
+                        } else {
+                            new android.app.AlertDialog.Builder(this)
+                                    .setTitle(t("删除这个备份？"))
+                                    .setMessage(f.getName())
+                                    .setPositiveButton(t("删除"), (d2, w2) -> {
+                                        try { f.delete(); } catch (Throwable ignored) {}
+                                        refreshList();
+                                    })
+                                    .setNegativeButton(t("取消"), null)
+                                    .show();
+                        }
                     })
                     .setNegativeButton(t("取消"), null)
                     .show();
