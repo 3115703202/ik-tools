@@ -289,6 +289,52 @@ public final class SandboxStore {
     }
 
     /**
+     * 请求回传流水（D 段）：沙箱里点「选图片 / 拍照 / 登录回跳 / 应用内二级页」都要靠 requestCode 回传，
+     * 这条链路断了表现就是「点了没反应」「回来还是已取消」。日志落在沙箱根目录 asks.log，只留最近 40 行。
+     */
+    public static void appendAsk(Context c, String line) {
+        if (c == null || line == null || line.isEmpty()) return;
+        try {
+            File f = new File(root(c), "asks.log");
+            java.util.ArrayList<String> keep = new java.util.ArrayList<>();
+            if (f.exists()) {
+                try (java.io.BufferedReader r = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(new java.io.FileInputStream(f), "UTF-8"))) {
+                    String s;
+                    while ((s = r.readLine()) != null) if (!s.trim().isEmpty()) keep.add(s);
+                }
+            }
+            keep.add(line);
+            while (keep.size() > 40) keep.remove(0);
+            StringBuilder sb = new StringBuilder();
+            for (String s : keep) sb.append(s).append('\n');
+            try (java.io.OutputStream out = new java.io.FileOutputStream(f)) {
+                out.write(sb.toString().getBytes("UTF-8"));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** 读回传流水（最近 40 条，旧→新）。 */
+    public static java.util.List<String> asks(Context c) {
+        java.util.ArrayList<String> out = new java.util.ArrayList<>();
+        try {
+            File f = new File(root(c), "asks.log");
+            if (!f.exists()) return out;
+            try (java.io.BufferedReader r = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(new java.io.FileInputStream(f), "UTF-8"))) {
+                String s;
+                while ((s = r.readLine()) != null) if (!s.trim().isEmpty()) out.add(s);
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    /** 清掉回传流水。 */
+    public static void clearAsks(Context c) {
+        try { new File(root(c), "asks.log").delete(); } catch (Throwable ignored) {}
+    }
+
+    /**
      * 崩溃归档（204）：每次崩溃写 crashes/<时间>.txt，只留最近 5 份。
      * 以前只保留「最后一条错误」，同一个应用崩第二次就把第一次的现场盖掉了。
      */
@@ -1000,6 +1046,9 @@ public final class SandboxStore {
         if (a.watch != null && !a.watch.isEmpty()) sb.append(I18n.t("【上次退出】")).append(a.watch).append("\n");
         int cf = crashFiles(c, pkg);
         if (cf > 0) sb.append(I18n.t("【崩溃归档】")).append(cf).append(I18n.t(" 份")).append("\n");
+        // C 段：把「沙箱能做什么、不能做什么」写在详情里，省得一个个试
+        sb.append(I18n.t("【沙箱边界】")).append(I18n.t("同一个包只能开一个实例（不能双开）；没有 Google 服务；"
+                + "沙箱里起不了独立的 native 进程。")).append("\n");
         return sb.toString();
     }
 

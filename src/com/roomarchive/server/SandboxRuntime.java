@@ -67,11 +67,134 @@ public final class SandboxRuntime {
             m.invoke(e.loader);
         } catch (Throwable ignored) {}
     }
-    /** 请求码回传：沙箱应用 startActivityForResult 打开自己的另一个页面时，结果要还给发起者。 */
-    private static final java.util.HashMap<String, java.lang.ref.WeakReference<Activity>> WAITERS =
-            new java.util.HashMap<>();
+    /**
+     * 请求码回传（D 段）：沙箱应用 startActivityForResult 打开自己的另一个页面时，结果要还给发起者。
+     * 5.6.44 起改成「一个 pkg#req 可以挂多个发起者」：同一个页面可能同时挂着选图和应用内二级页，
+     * 都用 requestCode=1，以前单值映射后发起的会把先发起的顶掉，回传就送给了错的页面。
+     */
+    private static final class Wait {
+        final java.lang.ref.WeakReference<Activity> ref;
+        final long at;
+        final int code;
+        Wait(Activity a, int code) {
+            this.ref = new java.lang.ref.WeakReference<>(a);
+            this.at = System.currentTimeMillis();
+            this.code = code;
+        }
+    }
+    private static final java.util.HashMap<String, java.util.ArrayList<Wait>> WAITERS = new java.util.HashMap<>();
+    /** 最近 12 条请求回传事件：发起 → 登记 → 回传/取消/超时，链路断在哪一环一眼能看。 */
+    private static final java.util.ArrayDeque<String> ASKS = new java.util.ArrayDeque<>();
+    private static final int ASK_KEEP = 12;
+    /** 超过 3 分钟没回传的请求按超时处理并丢掉（E-VM-020），否则表会一直涨。 */
+    private static final long WAIT_TTL = 180_000L;
     private static volatile Activity lastSandboxActivity;
     private static volatile Context hostRef;
+
+    // ---------- 请求回传记录（D 段，可验证） ----------
+
+    private static void ask(String pkg, int req, String what, String state) {
+        String line;
+        try {
+            line = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+                    .format(new java.util.Date())
+                    + "  " + (pkg == null ? "?" : pkg) + "  #" + req
+                    + "  " + what + " → " + state;
+        } catch (Throwable t) {
+            line = pkg + " #" + req + " " + what + " → " + state;
+        }
+        synchronized (ASKS) {
+            ASKS.addFirst(line);
+            while (ASKS.size() > ASK_KEEP) ASKS.removeLast();
+        }
+        try { if (hostRef != null) SandboxStore.appendAsk(hostRef, line); } catch (Throwable ignored) {}
+    }
+
+    /** 虚拟机列表里「请求回传记录」用：最近 12 条，新的在上。 */
+    public static java.util.List<String> asks() {
+        synchronized (ASKS) { return new java.util.ArrayList<>(ASKS); }
+    }
+
+    public static void clearAsks() {
+        synchronized (ASKS) { ASKS.clear(); }
+    }
+
+    private static void putWait(String pkg, int req, Activity a) {
+        if (pkg == null || a == null) return;
+        String k = pkg + "#" + req;
+        synchronized (WAITERS) {
+            java.util.ArrayList<Wait> l = WAITERS.get(k);
+            if (l == null) { l = new java.util.ArrayList<>(2); WAITERS.put(k, l); }
+            java.util.ArrayList<Wait> keep = new java.util.ArrayList<>(l.size() + 1);
+            for (Wait w : l) if (w.ref.get() != null) keep.add(w);
+            keep.add(new Wait(a, req));
+            WAITERS.put(k, keep);
+        }
+    }
+
+    /** 取最晚登记的那个发起者（同一 pkg#req 多个时，后发起的先收结果）。 */
+    private static Activity popWait(String pkg, int req) {
+        String k = pkg + "#" + req;
+        synchronized (WAITERS) {
+            java.util.ArrayList<Wait> l = WAITERS.get(k);
+            if (l == null) return null;
+            for (int i = l.size() - 1; i >= 0; i--) {
+                Activity a = l.get(i).ref.get();
+                l.remove(i);
+                if (a != null) {
+                    if (l.isEmpty()) WAITERS.remove(k);
+                    return a;
+                }
+            }
+            WAITERS.remove(k);
+            return null;
+        }
+    }
+
+    /** 每 60s 扫一次：超过 3 分钟没回传的请求记超时（E-VM-020）并丢掉。 */
+    private static void pruneWaits() {
+        long now = System.currentTimeMillis();
+        java.util.ArrayList<String> gone = new java.util.ArrayList<>();
+        synchronized (WAITERS) {
+            java.util.Iterator<java.util.Map.Entry<String, java.util.ArrayList<Wait>>> it =
+                    WAITERS.entrySet().iterator();
+            while (it.hasNext()) {
+                java.util.Map.Entry<String, java.util.ArrayList<Wait>> en = it.next();
+                java.util.ArrayList<Wait> l = en.getValue();
+                for (int i = l.size() - 1; i >= 0; i--) {
+                    Wait w = l.get(i);
+                    if (w.ref.get() == null) { l.remove(i); continue; }
+                    if (now - w.at > WAIT_TTL) {
+                        l.remove(i);
+                        String pkg = en.getKey();
+                        int h = pkg.lastIndexOf('#');
+                        gone.add((h > 0 ? pkg.substring(0, h) : pkg) + "|" + w.code);
+                    }
+                }
+                if (l.isEmpty()) it.remove();
+            }
+        }
+        for (String g : gone) {
+            int p = g.lastIndexOf('|');
+            ask(g.substring(0, p), Integer.parseInt(g.substring(p + 1)),
+                    I18n.t("等待结果"), I18n.t("超时未回传 E-VM-020"));
+            try {
+                DiagLog.e(I18n.t("沙箱"), I18n.t("E-VM-020 请求超时未回传：") + g, null);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    static {
+        try {
+            final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            h.postDelayed(new Runnable() {
+                @Override public void run() {
+                    try { pruneWaits(); } catch (Throwable ignored) {}
+                    h.postDelayed(this, 60_000);
+                }
+            }, 60_000);
+        } catch (Throwable ignored) {}
+    }
 
     // ================= 环境 =================
 
@@ -239,6 +362,26 @@ public final class SandboxRuntime {
     }
 
     public static int runningCount() { return ENVS.size(); }
+
+    /**
+     * C 段：同一个包已经开着页面时再点开，会新起一个 Activity 实例，两个实例共用同一个 Application 单例，
+     * 静态状态互相「以为已经初始化过了」，表现是列表空、页面串、登录态打架。这里先把旧页面关掉。
+     * @return 关掉的页面数
+     */
+    public static int finishFor(String pkg) {
+        if (pkg == null) return 0;
+        int n = 0;
+        try {
+            for (java.util.Map.Entry<Activity, SandboxEnv> en
+                    : new java.util.ArrayList<>(ENVOF.entrySet())) {
+                SandboxEnv e = en.getValue();
+                Activity a = en.getKey();
+                if (e == null || a == null || !pkg.equals(e.pkg)) continue;
+                try { a.runOnUiThread(a::finish); n++; } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        return n;
+    }
 
     /**
      * 一键停止（建议 183/184 的「温和停止」）：先让沙箱里那个页面正常走完 onPause→onStop→onDestroy，
@@ -890,8 +1033,8 @@ public final class SandboxRuntime {
                         // 记下发起者与请求码：桩页退出时把结果（或「已取消」）还回去，
                         // 否则应用内选图、登录回跳这类流程永远停在「已取消」。
                         p.putExtra("req", requestCode);
-                        WAITERS.put(e.pkg + "#" + requestCode,
-                                new java.lang.ref.WeakReference<>(target));
+                        putWait(e.pkg, requestCode, target);
+                        ask(e.pkg, requestCode, I18n.t("沙箱页 ") + cn.getClassName(), I18n.t("已登记等待"));
                         target.startActivityForResult(p, requestCode);
                     } else {
                         who.startActivity(p);
@@ -904,7 +1047,11 @@ public final class SandboxRuntime {
                 // 系统把结果交给桩页后，deliverResult 会按 pkg#req 送回沙箱里那个页面。
                 String cp = who == null ? null : who.getPackageName();
                 if (cp != null && ENVS.containsKey(cp) && requestCode >= 0 && target != null) {
-                    WAITERS.put(cp + "#" + requestCode, new java.lang.ref.WeakReference<>(target));
+                    putWait(cp, requestCode, target);
+                    String what = intent == null ? I18n.t("外部页面")
+                            : (intent.getAction() != null ? intent.getAction()
+                               : String.valueOf(intent.getComponent()));
+                    ask(cp, requestCode, I18n.t("外部选择 ") + what, I18n.t("已登记等待"));
                 }
             } catch (Throwable ignored) {}
             try {
@@ -963,10 +1110,13 @@ public final class SandboxRuntime {
         try {
             String pkg = proxy.getIntent() == null ? null : proxy.getIntent().getStringExtra("pkg");
             if (pkg == null) return;
-            String key = pkg + "#" + req;
-            java.lang.ref.WeakReference<Activity> ref = WAITERS.remove(key);
-            Activity target = ref == null ? null : ref.get();
-            if (target == null) return;
+            Activity target = popWait(pkg, req);
+            if (target == null) {
+                ask(pkg, req, I18n.t("回传"), I18n.t("没有等待中的发起者，结果丢弃"));
+                return;
+            }
+            ask(pkg, req, I18n.t("回传"), (res == Activity.RESULT_OK ? "OK" : "code " + res)
+                    + (data == null ? I18n.t(" · 无数据") : ""));
             java.lang.reflect.Method m = Activity.class.getDeclaredMethod("onActivityResult",
                     int.class, int.class, Intent.class);
             m.setAccessible(true);

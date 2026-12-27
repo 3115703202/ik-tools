@@ -833,6 +833,7 @@ public class SandboxActivity extends BaseActivity {
                t("导出清单（JSON）"),
                t("导出全部诊断"),
                t("校验全部完整性"),
+               tf(I18n.t("请求回传记录（%s 条）"), String.valueOf(SandboxStore.asks(this).size())),
                t("清空全部")
         };
         new AlertDialog.Builder(this)
@@ -848,8 +849,41 @@ public class SandboxActivity extends BaseActivity {
                     else if (w == 7) exportManifest();
                     else if (w == 8) exportAllDiag();
                     else if (w == 9) verifyAll();
+                    else if (w == 10) openAsks();
                     else clearAll();
                 }).show();
+    }
+
+    /**
+     * D 段：请求回传记录。沙箱里点「选图片 / 拍照 / 登录回跳 / 应用内二级页」全靠 requestCode 回传，
+     * 断了的表现就是「点了没反应」「回来还是已取消」。这里把发起→登记→回传/取消/超时串起来给人看。
+     */
+    private void openAsks() {
+        final java.util.List<String> all = SandboxStore.asks(this);
+        if (all.isEmpty()) {
+            new AlertDialog.Builder(this)
+                    .setTitle(t("请求回传记录"))
+                    .setMessage(t("还没有记录。\n\n沙箱里操作一次「选图片」「拍照」「分享回跳」或打开应用内二级页，这里就会出现一条：谁发起、请求码多少、有没有收到结果。"))
+                    .setPositiveButton(t("知道了"), null)
+                    .show();
+            return;
+        }
+        int n = Math.min(all.size(), 15);
+        StringBuilder sb = new StringBuilder();
+        for (int i = all.size() - n; i < all.size(); i++) {
+            sb.append(all.get(i)).append('\n');
+        }
+        sb.append('\n').append(t("超时未回传（E-VM-020）= 应用发了请求但系统没把结果送回来，\n通常是那个应用依赖了沙箱里没有的服务。"));
+        new AlertDialog.Builder(this)
+                .setTitle(tf(I18n.t("请求回传记录（最近 %s 条）"), String.valueOf(n)))
+                .setMessage(sb.toString())
+                .setNeutralButton(t("清空记录"), (d, w) -> {
+                    SandboxStore.clearAsks(this);
+                    SandboxRuntime.clearAsks();
+                    Tools.snackbar(this, t("已清空请求回传记录"), null, null);
+                })
+                .setPositiveButton(t("关闭"), null)
+                .show();
     }
 
     /** 建议 183/184：一键停止，走正常生命周期（温和停止），不硬杀宿主进程。 */
@@ -1287,6 +1321,18 @@ public class SandboxActivity extends BaseActivity {
         }
         if (a.frozen) SandboxStore.setFrozen(this, a.pkg, false);
         SandboxStore.markRun(this, a.pkg);
+        // C 段：这个包刚才还开着页面（用户按 Home 回过桌面再点回来），直接再开会得到第二个实例，
+        // 两个实例共用同一个 Application 单例，静态状态互相当成「已经初始化过」，表现是列表空/页面串。
+        final int closed = SandboxRuntime.finishFor(a.pkg);
+        if (closed > 0) {
+            Tools.snackbar(this, t("已关掉这个应用留下的旧页面，避免两个实例抢同一份数据"), null, null);
+            ui.postDelayed(() -> reallyStart(a), 420);
+            return;
+        }
+        reallyStart(a);
+    }
+
+    private void reallyStart(SandboxStore.App a) {
         try {
             Intent i = new Intent(this, SandboxEntryActivity.class);
             i.putExtra("pkg", a.pkg);
