@@ -1,11 +1,16 @@
 {
- "acceptance": "https://aka.doubaocdn.com/s/AK8HYtoCGe",
- "apk": "https://aka.doubaocdn.com/s/w4WTX7SuVC",
- "apkUrl": "https://aka.doubaocdn.com/s/w4WTX7SuVC",
- "code": 644,
- "full": "https://aka.doubaocdn.com/s/p67UVdIVyY",
- "md5": "https://aka.doubaocdn.com/s/7gDTpYIsqW",
- "notes": "https://aka.doubaocdn.com/s/VeCMqEsyQ9",
- "release": "https://github.com/3115703202/ik-tools/releases/tag/5.6.84",
- "version": "5.6.84"
+ "version": "5.6.85",
+ "code": 645,
+ "apk": "https://aka.doubaocdn.com/s/TZlg62ODIi",
+ "full": "https://aka.doubaocdn.com/s/sbhmj9cI0u",
+ "notes": "https://aka.doubaocdn.com/s/xikGePOW8v",
+ "acceptance": "https://aka.doubaocdn.com/s/uOLEMQA1Gr",
+ "md5": "https://aka.doubaocdn.com/s/u0XwfON7fT",
+ "apk_latest": "https://github.com/3115703202/ik-tools/releases/download/latest/IK-latest.apk",
+ "full_latest": "https://github.com/3115703202/ik-tools/releases/download/latest/IK-latest-full.zip",
+ "size": 41385961,
+ "full_size": 26142823,
+ "full_files": 1301,
+ "md5_apk": "f5b237223101fc45a3fa3b6d1b24421e",
+ "md5_full": "69fcbcae6f2f0ec5131550367908a021"
 }
