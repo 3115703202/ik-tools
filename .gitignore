@@ -24,3 +24,8 @@ IK-*-full.zip
 
 # 5.5.186：后台明文源与密钥流程脚本，绝不进仓库
 .priv/
+
+# 卡密系统：密钥、发卡库、管理口令都不入版本库
+tools/license-server/secret.txt
+tools/license-server/licenses.db
+tools/license-server/admin_token.txt

@@ -1,0 +1,342 @@
+package com.roomarchive.server;
+
+import android.app.AlertDialog;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.List;
+
+/**
+ * 卡密激活页。
+ *
+ * 三项必须让用户一眼看清：
+ *  1. 现在激活了什么、还剩几天（卡密是「限时有效」，到期日要明写）；
+ *  2. 一张卡只对「本体」或「某个插件」有效，给错了要当场说清楚；
+ *  3. 离线能验、联网才校准 —— 断网不能变成「功能突然没了」。
+ */
+public class LicenseActivity extends BaseActivity {
+
+    private LinearLayout list;
+    private TextView stateTv;
+    private EditText input;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        P0.attach(this, t("卡密激活"));
+        setContentView(buildUi());
+        refresh();
+    }
+
+    private int dp(float v) { return Tools.dp(this, v); }
+    private String t(String zh) { return I18n.tr(this, zh); }
+    private String tf(String tpl, Object... a) { return I18n.tf(this, tpl, a); }
+
+    private View buildUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(14), dp(10), dp(14), dp(16));
+        root.setBackground(Tools.bgWithGlow(this));
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        TextView back = new TextView(this);
+        back.setText("‹");
+        back.setTextSize(30);
+        back.setTextColor(Tools.textColor(this));
+        back.setPadding(dp(6), 0, dp(14), dp(2));
+        back.setOnClickListener(v -> finish());
+        bar.addView(back);
+        TextView title = new TextView(this);
+        title.setText(t("卡密激活"));
+        title.setTextSize(19);
+        title.setTextColor(Tools.textColor(this));
+        bar.addView(title);
+        root.addView(bar);
+
+        stateTv = new TextView(this);
+        stateTv.setTextSize(13);
+        stateTv.setTextColor(0xFF66D9FF);
+        stateTv.setPadding(dp(8), dp(6), dp(8), dp(10));
+        root.addView(stateTv);
+
+        // 输入卡密
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(14), dp(14), dp(14), dp(14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0x14FFFFFF);
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(dp(1), 0x22FFFFFF);
+        box.setBackground(bg);
+
+        TextView lab = new TextView(this);
+        lab.setText(t("粘贴或输入卡密"));
+        lab.setTextSize(13);
+        lab.setTextColor(0xFFB9C4D6);
+        box.addView(lab);
+
+        input = new EditText(this);
+        input.setHint("IK1-XXXX-XXXX-…");
+        input.setHintTextColor(0x668A94A6);
+        input.setTextColor(Color.WHITE);
+        input.setTextSize(14);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setPadding(0, dp(8), 0, dp(8));
+        box.addView(input);
+
+        TextView go = new TextView(this);
+        go.setText(t("激活"));
+        go.setTextSize(15);
+        go.setGravity(Gravity.CENTER);
+        go.setTextColor(Color.WHITE);
+        go.setPadding(0, dp(12), 0, dp(12));
+        GradientDrawable gbg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xFF4A8CFF, 0xFF8B5CF6});
+        gbg.setCornerRadius(dp(12));
+        go.setBackground(gbg);
+        go.setOnClickListener(v -> doActivate());
+        box.addView(go);
+
+        TextView paste = new TextView(this);
+        paste.setText(t("从剪贴板粘贴"));
+        paste.setTextSize(13);
+        paste.setTextColor(0xFF66D9FF);
+        paste.setGravity(Gravity.CENTER);
+        paste.setPadding(0, dp(10), 0, dp(2));
+        paste.setOnClickListener(v -> {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                        getSystemService(CLIPBOARD_SERVICE);
+                CharSequence s = cm == null ? null : cm.getPrimaryClip() == null ? null
+                        : cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+                if (s != null && s.length() > 0) input.setText(s.toString().trim());
+            } catch (Throwable ignored) {}
+        });
+        box.addView(paste);
+        root.addView(box);
+
+        stateTv.post(this::refreshState);
+
+        // 已激活列表
+        TextView h = new TextView(this);
+        h.setText(t("已激活"));
+        h.setTextSize(15);
+        h.setTextColor(Tools.textColor(this));
+        h.setPadding(dp(6), dp(18), dp(6), dp(8));
+        root.addView(h);
+
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        root.addView(list);
+
+        // 底部：在线兜底 + 开关
+        LinearLayout foot = new LinearLayout(this);
+        foot.setOrientation(LinearLayout.VERTICAL);
+        foot.setPadding(dp(6), dp(18), dp(6), dp(8));
+
+        TextView sync = new TextView(this);
+        sync.setText(t("联网核对一次"));
+        sync.setTextSize(13);
+        sync.setTextColor(0xFF66D9FF);
+        sync.setPadding(0, dp(8), 0, dp(10));
+        sync.setOnClickListener(v -> doSync());
+        foot.addView(sync);
+
+        TextView server = new TextView(this);
+        server.setText(t("设置发卡服务器地址"));
+        server.setTextSize(13);
+        server.setTextColor(0xFF9AA6BA);
+        server.setPadding(0, 0, 0, dp(10));
+        server.setOnClickListener(v -> askServer());
+        foot.addView(server);
+
+        TextView note = new TextView(this);
+        note.setText(t("卡密在本机离线校验：断网也能用，改了本地文件也骗不过签名。\n"
+                + "联网时点「联网核对一次」会向发卡端确认是否作废；联不上不会影响已激活的功能。"));
+        note.setTextSize(12);
+        note.setTextColor(0xFF7E889B);
+        note.setLineSpacing(dp(3), 1f);
+        foot.addView(note);
+        root.addView(foot);
+
+        ScrollView sv = new ScrollView(this);
+        sv.addView(root);
+        return sv;
+    }
+
+    private void doActivate() {
+        String code = input.getText() == null ? "" : input.getText().toString().trim();
+        if (code.isEmpty()) {
+            Tools.snackbar(this, t("先把卡密贴进来"), null, null);
+            return;
+        }
+        try {
+            License.Info info = LicenseStore.activate(this, code);
+            input.setText("");
+            String what = info.kind == License.KIND_PLUGIN
+                    ? (t("插件 ") + (info.plugin.isEmpty() ? "?" : info.plugin))
+                    : t("IK 本体");
+            String when = info.permanent ? t("永久有效")
+                    : tf("有效期至 %s（剩 %s 天）", License.dayStr(info.expire),
+                         String.valueOf(Math.max(0, info.expire - License.dayOf(System.currentTimeMillis()))));
+            new AlertDialog.Builder(this)
+                    .setTitle(t("激活成功"))
+                    .setMessage(what + "\n" + when)
+                    .setPositiveButton(t("好"), null)
+                    .show();
+            refresh();
+        } catch (License.Err e) {
+            new AlertDialog.Builder(this)
+                    .setTitle(t("这张卡用不了"))
+                    .setMessage(e.getMessage())
+                    .setPositiveButton(t("知道了"), null)
+                    .show();
+        } catch (Throwable e) {
+            Tools.snackbar(this, t("激活失败：") + e, null, null);
+        }
+    }
+
+    private void doSync() {
+        Tools.snackbar(this, t("正在向服务器核对…"), null, null);
+        new Thread(() -> {
+            final String msg = LicenseStore.sync(this);
+            ui.post(() -> {
+                new AlertDialog.Builder(this)
+                        .setTitle(t("核对结果"))
+                        .setMessage(msg)
+                        .setPositiveButton(t("知道了"), null)
+                        .show();
+                refresh();
+            });
+        }, "ik-license-sync").start();
+    }
+
+    private void askServer() {
+        EditText et = new EditText(this);
+        et.setText(LicenseStore.serverUrl(this));
+        et.setHint("http://你的服务器:8787");
+        et.setTextSize(14);
+        new AlertDialog.Builder(this)
+                .setTitle(t("发卡服务器地址"))
+                .setView(et)
+                .setPositiveButton(t("保存"), (d, w) -> {
+                    LicenseStore.setServerUrl(this, et.getText() == null ? "" : et.getText().toString());
+                    Tools.snackbar(this, t("已保存"), null, null);
+                    refreshState();
+                })
+                .setNegativeButton(t("取消"), null)
+                .show();
+    }
+
+    private void refresh() {
+        refreshState();
+        if (list == null) return;
+        list.removeAllViews();
+        List<License.Info> cards = LicenseStore.all(this);
+        if (cards.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText(t("还没有激活任何卡密"));
+            empty.setTextSize(13);
+            empty.setTextColor(0xFF7E889B);
+            empty.setPadding(dp(8), dp(6), dp(8), dp(6));
+            list.addView(empty);
+            return;
+        }
+        java.util.Set<String> bad = LicenseStore.revoked(this);
+        int now = License.dayOf(System.currentTimeMillis());
+        for (License.Info info : cards) {
+            boolean expired = !info.permanent && now > info.expire;
+            boolean revoked = bad.contains(info.code);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(dp(14), dp(12), dp(14), dp(12));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0x10FFFFFF);
+            bg.setCornerRadius(dp(14));
+            bg.setStroke(dp(1), expired || revoked ? 0x33FF6B6B : 0x1AFFFFFF);
+            row.setBackground(bg);
+
+            TextView name = new TextView(this);
+            String what = info.kind == License.KIND_PLUGIN
+                    ? t("插件 ") + (info.plugin.isEmpty() ? "?" : info.plugin)
+                    : t("IK 本体");
+            name.setText(what + (revoked ? t(" · 已作废") : expired ? t(" · 已过期") : ""));
+            name.setTextSize(14);
+            name.setTextColor(revoked || expired ? 0xFFFF8A8A : Color.WHITE);
+            row.addView(name);
+
+            TextView sub = new TextView(this);
+            sub.setTextSize(12);
+            sub.setTextColor(0xFF9AA6BA);
+            String when = info.permanent ? t("永久有效")
+                    : tf("到期 %s · 剩 %s 天", License.dayStr(info.expire),
+                         String.valueOf(Math.max(0, info.expire - now)));
+            sub.setText(when + "\n" + info.code);
+            sub.setPadding(0, dp(6), 0, 0);
+            row.addView(sub);
+
+            TextView del = new TextView(this);
+            del.setText(t("移除这张卡"));
+            del.setTextSize(12);
+            del.setTextColor(0xFF66D9FF);
+            del.setPadding(0, dp(8), 0, 0);
+            del.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setTitle(t("移除这张卡？"))
+                    .setMessage(t("只是从这台机器上删掉，卡本身没作废；重新贴回来还能用。"))
+                    .setPositiveButton(t("移除"), (d, w) -> {
+                        LicenseStore.remove(this, info.code);
+                        refresh();
+                    })
+                    .setNegativeButton(t("取消"), null)
+                    .show());
+            row.addView(del);
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(10);
+            list.addView(row, lp);
+        }
+    }
+
+    private void refreshState() {
+        if (stateTv == null) return;
+        String body = LicenseStore.word(this, "");
+        StringBuilder sb = new StringBuilder();
+        sb.append(t("本体：")).append(body);
+        java.util.List<String> plugins = new java.util.ArrayList<>();
+        for (License.Info i : LicenseStore.all(this)) {
+            if (i.kind == License.KIND_PLUGIN && !i.plugin.isEmpty() && !plugins.contains(i.plugin)) {
+                plugins.add(i.plugin);
+            }
+        }
+        if (!plugins.isEmpty()) {
+            sb.append("\n").append(t("插件："));
+            for (int i = 0; i < plugins.size(); i++) {
+                if (i > 0) sb.append(" · ");
+                sb.append(plugins.get(i)).append(" ").append(LicenseStore.word(this, plugins.get(i)));
+            }
+        }
+        String server = LicenseStore.serverUrl(this);
+        sb.append("\n").append(server.isEmpty() ? t("服务器：未配置（只做离线校验）")
+                : t("服务器：") + server);
+        long last = LicenseStore.lastSync(this);
+        if (last > 0) {
+            sb.append(" · ").append(t("上次核对 ")
+                    + new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+                    .format(new java.util.Date(last)));
+        }
+        stateTv.setText(sb.toString());
+    }
+}

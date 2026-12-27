@@ -33,6 +33,9 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -213,7 +216,7 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
 
         // 匿名使用统计：只上报工具 ID / 版本 / 时间，不读取已安装应用列表
         MineRow(
-            icon = Icons.Filled.Lock,
+            icon = Icons.Filled.Share,
             label = tr("匿名使用统计"),
             delayMs = 185,
             sub = if (statsOn) tr("开启 · 只报工具 ID / 版本") else tr("已关闭 · 不再上报"),
@@ -282,9 +285,23 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             }
         )
 
+        // 卡密激活：本体 / 单个插件的授权状态与到期日都在这页看
+        MineRow(
+            icon = Icons.Filled.Star,
+            label = tr("卡密激活"),
+            delayMs = 285,
+            sub = tr("本体 · 插件授权 · 到期提醒"),
+            onClick = {
+                try {
+                    ctx.startActivity(Intent(ctx, com.roomarchive.server.LicenseActivity::class.java))
+                } catch (_: Throwable) {
+                }
+            }
+        )
+
         // 开发者入口：复用后台口令，进入后集中打开内置网页
         MineRow(
-            icon = Icons.Filled.Lock,
+            icon = Icons.Filled.Build,
             label = tr("开发者入口"),
             delayMs = 245,
             sub = tr("密码进入 · 内置网页 / 测试页"),
