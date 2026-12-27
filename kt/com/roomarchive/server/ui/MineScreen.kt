@@ -532,6 +532,9 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
     // 5.6.70：口令校验放到后台线程。PBKDF2 一轮三十万次迭代，主线程里跑就是几百毫秒到几秒的卡死，
     // 连着错几次、再叠上审计写盘，系统直接按「无响应」把进程收掉——这就是「输错密码直接闪退」。
     var busy by remember { mutableStateOf(false) }
+    // 5.6.71：自检也在往 native、审计链、日志文件里翻，原来直接在主线程跑「自检」按钮点一下就是一次卡顿，
+    // 这次的「闪退」很可能就是自检那条链路把界面卡死后被系统收掉的。统一挪到后台线程。
+    var diagBusy by remember { mutableStateOf(false) }
     val gateHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     if (diag.isNotEmpty()) {
         AlertDialog(
@@ -583,7 +586,11 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
                         false
                     }
                     val msg = if (ok) "" else try {
-                        tr(ctx, "密码不正确，失败多次将临时锁定")
+                        val left = try {
+                            AdminBridge.entryPauseSeconds(ctx).toIntOrNull() ?: 0
+                        } catch (t: Throwable) { 0 }
+                        if (left > 0) tr(ctx, "口令不对，入口已暂停") + " " + left + "s"
+                        else tr(ctx, "密码不正确，失败多次将临时锁定")
                     } catch (t: Throwable) {
                         "密码不正确"
                     }
@@ -597,7 +604,21 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
         dismissButton = {
             Row {
                 // 5.5.166：打不开后台时先自己看状态，不用猜
-                TextButton(onClick = { diag = AdminBridge.diag(ctx) }) { Text(tr("自检")) }
+                TextButton(onClick = {
+                    if (diagBusy) return@TextButton
+                    diagBusy = true
+                    Thread({
+                        val text = try {
+                            AdminBridge.diag(ctx)
+                        } catch (t: Throwable) {
+                            "自检失败：" + t.javaClass.simpleName
+                        }
+                        gateHandler.post {
+                            diagBusy = false
+                            diag = text
+                        }
+                    }, "dev-gate-diag").start()
+                }) { Text(if (diagBusy) tr("自检中…") else tr("自检")) }
                 TextButton(onClick = onClose) { Text(tr("取消")) }
             }
         }

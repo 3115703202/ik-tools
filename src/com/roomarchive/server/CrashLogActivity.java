@@ -88,6 +88,12 @@ public class CrashLogActivity extends BaseActivity {
                     + I18n.t("\n目录文件数 ") + n + I18n.t("（只留最近 3 份，不上传）"));
             body.setText(text);
         }
+        // 5.6.71：把「本次冷启动闸门怎么判的」也摆在这一页。
+        // 「还是不弹卡密」这种问题原来是纯猜——现在这里直接写清楚是 GATE（拦了）、
+        // PASS（有可用本体卡所以放行）还是 BYPASS（逃生口放行中），一眼能定位。
+        try {
+            stateTv.setText(stateTv.getText() + I18n.t("\n启动闸门：") + LicenseActivity.GateTrace.describe(this));
+        } catch (Throwable ignored) {}
         String en = readCrash("last_en.txt");
         if (enBtn != null) enBtn.setVisibility(en.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         if (!en.isEmpty()) {

@@ -54,20 +54,79 @@ public class LicenseActivity extends BaseActivity {
     /** 一进来就要登录卡密；已经有卡的人不打扰，只是页面顶部能看到状态。 */
     private void maybeLogin() {
         if (isFinishing()) return;
+        // 5.6.71：被闸门拉起来的这一次，不管本地有没有过期卡/插件卡，都直接把登录框弹出来。
+        // 原来判的是「一张卡都没存过」，于是「存了张过期卡」的机器会被静默当成已登录。
+        if (launchGate) { askLogin(true); return; }
         if (!LicenseStore.all(this).isEmpty()) return;
         askLogin(true);
     }
 
     /** 5.6.68：一进 App 就弹卡密。命中的是「本机一张有效卡都没有」这种全新机器 */
     static boolean needsGate(Context c) {
+        return needsGateReason(c).startsWith("GATE");
+    }
+
+    /**
+     * 5.6.71：闸门判定改成一个能说话的函数，返回原因码，同时留一条诊断。
+     *
+     * 原来 needsGate 里那句 catch { return false } 是「静默放行」：只要 SharedPreferences、
+     * 卡密解析、I18n 任何一处抛异常（哪怕只是一次 OOM），闸门就整套失效，用户看到的就是
+     * 「还是直接进主界面」。现在反过来——判定过程出任何错都按「要拦」处理（fail-closed），
+     * 把异常写进诊断，人还能通过卡密页标题连点 5 下的逃生口进来。
+     *
+     * GATE   = 该拦（没可用本体卡 / 判定异常）
+     * PASS   = 有可用本体卡
+     * BYPASS = 开发者逃生口放行中
+     */
+    static String needsGateReason(Context c) {
+        String code;
         try {
-            // 5.6.70：从「一张卡都没激活」升级成「没有一张还能用的本体卡」——
-            // 过期卡、只剩插件卡、被吊销的卡，一律当没登录处理。
-            if (LicenseStore.isActive(c, null)) return false;
-            if (LicenseStore.bypassUntil(c) > System.currentTimeMillis()) return false;
-            return true;
+            if (LicenseStore.isActive(c, null)) {
+                code = "PASS";
+            } else if (LicenseStore.bypassUntil(c) > System.currentTimeMillis()) {
+                code = "BYPASS";
+            } else {
+                code = "GATE";
+            }
         } catch (Throwable t) {
-            return false;
+            code = "GATE-ERR:" + t.getClass().getSimpleName();
+            try { DiagLog.mark("卡密", "gate-err", t.getClass().getSimpleName()); } catch (Throwable ignored) {}
+        }
+        try { GateTrace.record(c, code); } catch (Throwable ignored) {}
+        return code;
+    }
+
+    /** 闸门判定留痕：让「到底是没拦还是拦了又放」这种问题下一次能直接查，不用靠猜。 */
+    public static final class GateTrace {
+        private static final String PREF = "ik_gate_trace";
+
+        static void record(Context c, String code) {
+            try {
+                android.content.SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                int n = sp.getInt("n", 0) + 1;
+                sp.edit().putString("last", code)
+                        .putLong("lastAt", System.currentTimeMillis())
+                        .putInt("n", n)
+                        .apply();
+            } catch (Throwable ignored) {}
+        }
+
+        /** 「我的 → 崩溃记录」里展示的一行。 */
+        public static String describe(Context c) {
+            try {
+                android.content.SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                String last = sp.getString("last", "");
+                long at = sp.getLong("lastAt", 0);
+                int n = sp.getInt("n", 0);
+                if (last.isEmpty()) return I18n.t("还没有记录（更新后第一次冷启动会写）");
+                String when = at == 0 ? "--" : new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+                        .format(new java.util.Date(at));
+                String meaning = last.startsWith("GATE") ? I18n.t("启动被卡密页拦住")
+                        : ("BYPASS".equals(last) ? I18n.t("逃生口放行中") : I18n.t("已激活，直接进主界面"));
+                return when + " · " + meaning + " · " + last + " · #" + n;
+            } catch (Throwable t) {
+                return "--";
+            }
         }
     }
 

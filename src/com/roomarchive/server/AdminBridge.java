@@ -527,6 +527,9 @@ public class AdminBridge {
         if (p != null) {
             int iter = PBKDF2_ITER;
             try { iter = Integer.parseInt(p[0]); } catch (Throwable ignored) {}
+            // 5.6.71：哈希头里的迭代次数只允许落在合理区间。原来存了个被改坏的巨大值（或负数）时，
+            // 这里会老老实实算上几分钟，界面看起来就是「点了没反应 / 卡死」。
+            if (iter < 1000 || iter > 2000000) iter = PBKDF2_ITER;
             String calc = pbkdf2(clean, unhex(p[1]), iter);
             // 5.5.162：常量时间比对，别让「前几位对得上会快一点点」变成可测的侧信道
             return !calc.isEmpty() && ctEq(calc, p[2]);
@@ -848,6 +851,14 @@ public class AdminBridge {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * 5.6.71：给「我的」页口令框用的公开版本——入口暂停还剩几秒。
+     * entryLockLeft 是包内方法，Compose 那边在 ui 包够不着，这里开一个只读转发。
+     */
+    public static String entryPauseSeconds(Context c) {
+        try { return entryLockLeft(c); } catch (Throwable t) { return "0"; }
+    }
+
     /** 「我的」页面口令框用：只验密码，不建立会话（后台页自己要再验一次）。 */
     public static boolean verifyPassword(Context c, String pwd) {
         // 5.5.177：这里原来直接调 auth()，验对就把全局会话建起来了 ——
@@ -1030,7 +1041,7 @@ public class AdminBridge {
             sp.edit().putInt("fail", fail)
                     .putLong("until", lock > 0 ? wallNow() + lock : 0).apply();
             DiagLog.mark("本地工具", "entry-fail", "n=" + fail);
-            audit(I18n.t("入口口令错误（连续第 ") + fail + I18n.t(" 次）")
+            auditSoft(I18n.t("入口口令错误（连续第 ") + fail + I18n.t(" 次）")
                     + (lock > 0 ? I18n.t("，入口暂停 ") + (lock / 60000) + I18n.t(" 分钟") : ""));
         } else {
             int fail = (int) lk[0] + 1;
@@ -1416,6 +1427,100 @@ public class AdminBridge {
         }
     }
 
+    // ---------------- 5.6.71：审计 MAC 的 crash 自愈 ----------------
+    //
+    // 「开发者密码输错就闪退」这条排查到最后，Java 侧能包的都包了（verifyPassword 已经只返回对/错），
+    // 唯一一种 catch 不住的情况是：audit 里的 native 调用（PanelLoader.auditMac → libikguard）
+    // 直接把进程打死（SIGSEGV / abort），这时候抛的是信号，不是异常，try/catch 一行都不生效。
+    // 所以给这条调用加一个「上次是不是死在这儿」的探针：
+    //   调之前先落一个标记文件（同步入盘），活着回来就删；
+    //   下次再进来发现标记还在 = 上一次进程就是死在这个 native 调用里，
+    //   于是永久关掉 native 通道，改用纯 Java 哈希链，进程不再有机会死第二次。
+
+    private static final String NATIVE_AUDIT_MARKER = "audit-native.pending";
+
+    private boolean nativeAuditAllowed() {
+        try {
+            return !ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean("no_native_audit", false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void disableNativeAudit(String why) {
+        try {
+            ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+                    .putBoolean("no_native_audit", true).apply();
+            DiagLog.mark("本地工具", "native-audit-off", why == null ? "" : why);
+        } catch (Throwable ignored) {}
+    }
+
+    private java.io.File nativeMarker() {
+        java.io.File dir = ctx.getFilesDir();
+        return dir == null ? null : new java.io.File(dir, NATIVE_AUDIT_MARKER);
+    }
+
+    /**
+     * 带自愈的审计 MAC：能走 native 就走 native（链式密钥在 so 里），
+     * 一旦发现上次死在 native 里就永久降级到 Java 链，保证不再第二次闪退。
+     */
+    private String auditMacGuarded(String prev, String ts, String what) {
+        java.io.File marker = null;
+        try {
+            marker = nativeMarker();
+            if (marker != null && marker.exists()) {
+                // 上次调用没回来 → 这条链路会把进程打死
+                //noinspection ResultOfMethodCallIgnored
+                marker.delete();
+                disableNativeAudit("marker-left");
+                return sha256Hex(ts + "|" + what + "|" + prev);
+            }
+        } catch (Throwable ignored) {}
+        if (!nativeAuditAllowed()) return sha256Hex(ts + "|" + what + "|" + prev);
+        try {
+            if (marker != null) {
+                java.io.FileOutputStream o = new java.io.FileOutputStream(marker, false);
+                o.write(1);
+                o.getFD().sync();
+                o.close();
+            }
+            String mac = PanelLoader.auditMac(prev, ts, what);
+            return mac == null ? "" : mac;
+        } catch (Throwable t) {
+            DiagLog.mark("本地工具", "audit-mac-err", t.getClass().getSimpleName());
+            return "";
+        } finally {
+            try { if (marker != null && marker.exists()) marker.delete(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /**
+     * 「只记一条，不碰 native」的审计：入口口令失败这条路专用。
+     * 失败提示要立刻回到界面上，不值得为了链式 MAC 赌一次 native 崩溃。
+     */
+    private void auditSoft(String what) {
+        try {
+            android.content.SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            JSONArray arr;
+            try { arr = new JSONArray(sp.getString("audit", "[]")); } catch (Throwable t) { arr = new JSONArray(); }
+            JSONObject o = new JSONObject();
+            String ts = new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+                    .format(new java.util.Date());
+            o.put("t", ts);
+            o.put("w", what);
+            String prev = "";
+            JSONObject newest = arr.optJSONObject(0);
+            if (newest != null) prev = newest.optString("h", "");
+            o.put("h", sha256Hex(ts + "|" + what + "|" + prev));
+            o.put("v", 1);
+            JSONArray out = new JSONArray();
+            out.put(o);
+            for (int i = 0; i < arr.length() && i < 49; i++) out.put(arr.get(i));
+            sp.edit().putString("audit", out.toString()).apply();
+        } catch (Throwable ignored) {}
+    }
+
+
     private void audit(String what) {
         try {
             android.content.SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
@@ -1430,7 +1535,8 @@ public class AdminBridge {
             String prev = "";
             JSONObject newest = arr.optJSONObject(0);
             if (newest != null) prev = newest.optString("h", "");
-            String mac = PanelLoader.auditMac(prev, ts, what);
+            // 5.6.71：走带自愈的通道，上次要是死在这个 native 调用里就永久改走 Java 链
+            String mac = auditMacGuarded(prev, ts, what);
             if (mac.length() == 64) {
                 o.put("h", mac);
                 o.put("v", 2);

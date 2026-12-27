@@ -28,6 +28,16 @@ public class SplashActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 5.6.71：闸门前移到开屏页。桌面图标全指向 SplashActivity（十几个 alias 都是），
+        // 在这里拦一次，等于「不管从哪个图标、哪种方式冷启动」都先过卡密这道门；
+        // 原来只拦 MainActivity，一旦 MainActivity 那层判定被异常静默放行，用户就直接进主界面了。
+        if (LicenseActivity.needsGate(this)) {
+            try {
+                startActivity(new Intent(this, LicenseActivity.class).putExtra("gate", true));
+            } catch (Throwable ignored) {}
+            finish();
+            return;
+        }
         if (Build.VERSION.SDK_INT >= 21) {
             getWindow().setStatusBarColor(0xFF0A0F1E);
             getWindow().setNavigationBarColor(0xFF04050A);
