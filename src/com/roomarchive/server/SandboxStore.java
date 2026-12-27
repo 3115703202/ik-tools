@@ -747,10 +747,44 @@ public final class SandboxStore {
                 } catch (Throwable ignored) {}
             }
             if (a.label == null || a.label.isEmpty()) a.label = a.pkg;
+            // 5.6.70：老版本装进来的包没有 icon.png（那会儿解析失败就没写），这里补一张并存回去
+            if (a.icon == null) {
+                a.icon = placeholder(a.label);
+                try (OutputStream o = new FileOutputStream(icon)) {
+                    a.icon.compress(Bitmap.CompressFormat.PNG, 100, o);
+                } catch (Throwable ignored) {}
+            }
             return a;
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /**
+     * 5.6.70：图标兜底。
+     * 未安装的 APK 用 PackageManager.loadIcon() 经常拿不到图（自适应图标、分包资源、
+     * 某些手机 rom 直接返回默认 icon 或抛异常），以前 a.icon 就是 null，
+     * 沙箱列表那一格空着，看着像「装了但没图标」，桌面快捷方式也可能没图。
+     * 这里统一生成一张首字色块，保证任何情况下都有东西可画。
+     */
+    public static Bitmap placeholder(String label) {
+        int size = 96;
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bmp);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        int[] pal = {0xFF4C6FFF, 0xFF8B5CF6, 0xFF12B886, 0xFFE8590C,
+                0xFFE03131, 0xFF0CA678, 0xFF7048E8, 0xFF1C7ED6};
+        String s = label == null ? "" : label.trim();
+        p.setColor(pal[Math.abs((s.isEmpty() ? "?" : s).hashCode()) % pal.length]);
+        cv.drawRoundRect(0, 0, size, size, size * 0.3f, size * 0.3f, p);
+        p.setColor(0xFFFFFFFF);
+        p.setTextSize(size * 0.5f);
+        p.setTextAlign(android.graphics.Paint.Align.CENTER);
+        p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        String ch = s.isEmpty() ? "?" : s.substring(0, 1).toUpperCase(java.util.Locale.US);
+        android.graphics.Paint.FontMetrics fm = p.getFontMetrics();
+        cv.drawText(ch, size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, p);
+        return bmp;
     }
 
     /** 从系统文件选择器拿到的 APK 导入沙箱，返回解析结果。 */
@@ -924,6 +958,7 @@ public final class SandboxStore {
             try {
                 a.icon = toBitmap(ai.loadIcon(pm));
             } catch (Throwable ignored) {}
+            if (a.icon == null) a.icon = placeholder(a.label);
 
             if (pi.services != null) {
                 for (ServiceInfo s : pi.services) {

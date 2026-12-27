@@ -335,9 +335,9 @@ public class SandboxActivity extends BaseActivity {
             chip.setGravity(Gravity.CENTER_VERTICAL);
             chip.setPadding(dp(8), dp(4), dp(10), dp(4));
             chip.setBackground(Tools.liquidGlassCard(this, 12));
-            if (a.icon != null) {
+            {
                 ImageView iv = new ImageView(this);
-                iv.setImageBitmap(a.icon);
+                iv.setImageBitmap(a.icon != null ? a.icon : SandboxStore.placeholder(a.label));
                 LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(18), dp(18));
                 ilp.rightMargin = dp(6);
                 chip.addView(iv, ilp);
@@ -447,7 +447,8 @@ public class SandboxActivity extends BaseActivity {
         ilp.rightMargin = dp(compact ? 7 : 10);
         iv.setLayoutParams(ilp);
         Bitmap icon = a.icon;
-        if (icon != null) iv.setImageBitmap(icon);
+        if (icon == null) icon = SandboxStore.placeholder(a.label);
+        iv.setImageBitmap(icon);
         top.addView(iv);
 
         LinearLayout mid = new LinearLayout(this);

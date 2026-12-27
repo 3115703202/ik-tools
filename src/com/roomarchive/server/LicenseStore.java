@@ -177,11 +177,30 @@ public final class LicenseStore {
      * 先在开发者后台里手动打开，确认发卡端和客户端对得上，再正式启用。
      */
     public static boolean enforce(Context c) {
-        return sp(c).getBoolean(K_ENFORCE, false);
+        // 5.6.70：默认改成开。卡密现在是进 App 的硬闸（见 LicenseActivity.needsGate），
+        // 这个开关留着只是给「功能级」拦截用，默认与闸门一致，别再一个开一个关。
+        return sp(c).getBoolean(K_ENFORCE, true);
     }
 
     public static void setEnforce(Context c, boolean on) {
         sp(c).edit().putBoolean(K_ENFORCE, on).apply();
+    }
+
+    /**
+     * 5.6.70：开发者逃生口。卡密成了硬闸以后，万一发卡端和客户端对不上、
+     * 或者开发机自己没卡，就会连 App 都进不去。这里记一个到期时间戳，
+     * 只有「我的 → 开发者入口」里那套口令校验通过才会写，普通人拿不到。
+     */
+    public static long bypassUntil(Context c) {
+        return sp(c).getLong("bypass_until", 0);
+    }
+
+    public static void setBypass(Context c, long ms) {
+        sp(c).edit().putLong("bypass_until", System.currentTimeMillis() + Math.max(60000L, ms)).apply();
+    }
+
+    public static void clearBypass(Context c) {
+        sp(c).edit().remove("bypass_until").apply();
     }
 
     public static String serverUrl(Context c) {

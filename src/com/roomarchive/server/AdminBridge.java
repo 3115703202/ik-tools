@@ -856,10 +856,15 @@ public class AdminBridge {
         // 原来没有会话，验完也没有；原来已经有会话（人在后台里），不会被这条路径顺手清掉。
         boolean wasUnlocked = unlocked;
         long wasUntil = sessionUntil, wasStart = sessionStart;
-        boolean ok;
+        boolean ok = false;
         try {
             // 5.5.182（0006）：入口走独立计数，试错不再锁后台，试对也不再洗白后台的失败次数
             ok = new AdminBridge(c, null).verify(norm(pwd), true);
+        } catch (Throwable t) {
+            // 5.6.70：输错密码时曾经整条链路能把进程带崩（审计/诊断里任何一处抛 Error 都会一路冒到 UI 线程）。
+            // 校验函数只允许回答「对/不对」，绝不允许把异常抛给调用方。
+            try { DiagLog.mark("本地工具", "entry-verify-err", t.getClass().getSimpleName()); } catch (Throwable ignored) {}
+            ok = false;
         } finally {
             unlocked = wasUnlocked;
             sessionUntil = wasUntil;

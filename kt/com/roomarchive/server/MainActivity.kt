@@ -80,6 +80,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 5.6.70：卡密改成硬闸——没有可用的本体卡就直接去登录页，主界面这一层根本不渲染。
+        // 这里不再留「稍后再说」：不登录就退出，激活成功后由卡密页把主界面重新拉起来。
+        // 逃生口在卡密页（标题连点 5 下 + 开发者口令，放行 30 分钟），见 LicenseActivity.devUnlock。
+        if (LicenseActivity.needsGate(this)) {
+            try {
+                startActivity(Intent(this, LicenseActivity::class.java).putExtra("gate", true))
+            } catch (_: Throwable) {
+            }
+            finish()
+            return
+        }
         Tok.setDarkMode(Tools.isDark(this))
         Tools.applyStatusBar(this)
         epoch = Tools.themeEpoch(this)
@@ -126,20 +137,6 @@ class MainActivity : ComponentActivity() {
 
         // 5.5.111：界面真正画出来之后再标记「这次启动是好的」，安全模式靠它判断上次是否异常退出
         Handler(Looper.getMainLooper()).postDelayed({ SafeMode.onUiReady(this) }, 1200L)
-
-        // 5.6.68：一进 App 就弹卡密登录——本机一张有效卡都没有时才拉起来，
-        // 有卡的人不受打扰；「稍后再说」可以先进去用，下次冷启动还会弹。
-        if (savedInstanceState == null && LicenseActivity.needsGate(this)) {
-            Handler(Looper.getMainLooper()).postDelayed({
-                if (isFinishing || isDestroyed) return@postDelayed
-                try {
-                    startActivity(
-                        Intent(this, LicenseActivity::class.java).putExtra("gate", true)
-                    )
-                } catch (_: Throwable) {
-                }
-            }, 260L)
-        }
 
         // 后台拉取最新公告，有新版本公告再弹一次
         NoticeCenter.fetch(this) {

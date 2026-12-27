@@ -18,6 +18,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.List;
 
@@ -60,7 +61,11 @@ public class LicenseActivity extends BaseActivity {
     /** 5.6.68：一进 App 就弹卡密。命中的是「本机一张有效卡都没有」这种全新机器 */
     static boolean needsGate(Context c) {
         try {
-            return LicenseStore.all(c).isEmpty();
+            // 5.6.70：从「一张卡都没激活」升级成「没有一张还能用的本体卡」——
+            // 过期卡、只剩插件卡、被吊销的卡，一律当没登录处理。
+            if (LicenseStore.isActive(c, null)) return false;
+            if (LicenseStore.bypassUntil(c) > System.currentTimeMillis()) return false;
+            return true;
         } catch (Throwable t) {
             return false;
         }
@@ -113,15 +118,15 @@ public class LicenseActivity extends BaseActivity {
                         : t("输入或粘贴卡密，点「激活」后即可使用。"))
                 .setView(box)
                 .setPositiveButton(t("激活"), null)
-                .setNegativeButton(force ? (launchGate ? t("稍后再说") : t("退出")) : t("取消"), null)
+                .setNegativeButton(force ? t("退出") : t("取消"), null)
                 .setCancelable(!force)
                 .create();
         if (force) d.setCanceledOnTouchOutside(false);
         d.setOnShowListener(x -> {
             if (force) d.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
-                // 启动闸门的「稍后再说」：这次先用，下次冷启动还会弹
-                if (launchGate) Tools.snackbar(this, t("没卡也能先进去看看，随时可在「我的 → 卡密激活」补上"), null, null);
-                finish();
+                // 5.6.70：硬闸，不给「稍后再说」。不登录就退出 App，主界面根本不会渲染。
+                d.dismiss();
+                finishAffinity();
             });
             d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
             et.requestFocus();
@@ -140,6 +145,18 @@ public class LicenseActivity extends BaseActivity {
                     d.dismiss();
                     input.setText("");
                     refresh();
+                    // 5.6.70：启动闸门里激活成功就直接进主界面，不再让人多点一次「好」
+                    if (launchGate && LicenseStore.isActive(this, null)) {
+                        Toast.makeText(this, descOf(info).replace("\n", " · "), Toast.LENGTH_LONG).show();
+                        ui.postDelayed(() -> {
+                            try {
+                                startActivity(new Intent(LicenseActivity.this, MainActivity.class)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+                            } catch (Throwable ignored) {}
+                            finish();
+                        }, 260);
+                        return;
+                    }
                     new AlertDialog.Builder(this)
                             .setTitle(t("激活成功"))
                             .setMessage(descOf(info))
@@ -154,6 +171,53 @@ public class LicenseActivity extends BaseActivity {
                 } catch (Throwable e) {
                     Tools.snackbar(this, t("激活失败：") + e, null, null);
                 }
+            });
+        });
+        d.show();
+    }
+
+    /** 只认开发者口令的逃生口：通过后放行 30 分钟，不写任何「已激活」假卡。 */
+    private void devUnlock() {
+        EditText et = new EditText(this);
+        et.setHint(t("开发者密码"));
+        et.setSingleLine(true);
+        et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(dp(20), dp(10), dp(20), 0);
+        box.addView(et);
+        AlertDialog d = new AlertDialog.Builder(this)
+                .setTitle(t("开发者口令"))
+                .setMessage(t("校验通过后放行 30 分钟，主界面可进。正式发版后请用卡密，不要长期挂着这个口子。"))
+                .setView(box)
+                .setPositiveButton(t("进入"), null)
+                .setNegativeButton(t("取消"), null)
+                .create();
+        d.setOnShowListener(x -> {
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                final String pwd = et.getText() == null ? "" : et.getText().toString().trim();
+                if (pwd.isEmpty()) { et.setError(t("先输口令")); return; }
+                d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                new Thread(() -> {
+                    boolean ok = false;
+                    try { ok = AdminBridge.verifyPassword(this, pwd); } catch (Throwable ignored) {}
+                    final boolean pass = ok;
+                    ui.post(() -> {
+                        if (isFinishing()) return;
+                        if (pass) {
+                            LicenseStore.setBypass(this, 30L * 60000L);
+                            d.dismiss();
+                            Toast.makeText(this, t("已放行 30 分钟"), Toast.LENGTH_SHORT).show();
+                            try {
+                                startActivity(new Intent(LicenseActivity.this, MainActivity.class)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+                            } catch (Throwable ignored) {}
+                            finish();
+                        } else {
+                            d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                            et.setError(t("口令不正确"));
+                        }
+                    });
+                }, "license-dev-unlock").start();
             });
         });
         d.show();
@@ -231,6 +295,22 @@ public class LicenseActivity extends BaseActivity {
         title.setText(t("卡密登录"));
         title.setTextSize(19);
         title.setTextColor(Tools.textColor(this));
+        // 5.6.70：卡密成了硬闸，得给自己留一条只认开发者口令的暗道——
+        // 标题连点 5 下弹口令框，校验通过放行 30 分钟（写进 LicenseStore.bypassUntil）。
+        title.setOnClickListener(new View.OnClickListener() {
+            private int hits = 0;
+            private long last = 0;
+
+            @Override
+            public void onClick(View v) {
+                long now = System.currentTimeMillis();
+                if (now - last > 1200L) hits = 0;
+                last = now;
+                if (++hits < 5) return;
+                hits = 0;
+                devUnlock();
+            }
+        });
         bar.addView(title);
         root.addView(bar);
 

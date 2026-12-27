@@ -412,7 +412,7 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             delayMs = 285,
             sub = run {
                 val cards = com.roomarchive.server.LicenseStore.all(ctx)
-                if (cards.isEmpty()) tr("未激活 · 点这里登录卡密")
+                if (cards.isEmpty()) tr("未激活 · 必须登录卡密才能使用")
                 else {
                     val body = com.roomarchive.server.LicenseStore.word(ctx, "")
                     val pn = cards.count { it.kind == com.roomarchive.server.License.KIND_PLUGIN }
@@ -529,6 +529,10 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
     var pwd by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var diag by remember { mutableStateOf("") }
+    // 5.6.70：口令校验放到后台线程。PBKDF2 一轮三十万次迭代，主线程里跑就是几百毫秒到几秒的卡死，
+    // 连着错几次、再叠上审计写盘，系统直接按「无响应」把进程收掉——这就是「输错密码直接闪退」。
+    var busy by remember { mutableStateOf(false) }
+    val gateHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     if (diag.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { diag = "" },
@@ -568,9 +572,27 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
         },
         confirmButton = {
             TextButton(onClick = {
-                if (AdminBridge.verifyPassword(ctx, pwd)) onSuccess()
-                else error = tr(ctx, "密码不正确，失败多次将临时锁定")
-            }) { Text(tr("进入")) }
+                if (busy) return@TextButton
+                val attempt = pwd
+                busy = true
+                error = ""
+                Thread({
+                    val ok = try {
+                        AdminBridge.verifyPassword(ctx, attempt)
+                    } catch (t: Throwable) {
+                        false
+                    }
+                    val msg = if (ok) "" else try {
+                        tr(ctx, "密码不正确，失败多次将临时锁定")
+                    } catch (t: Throwable) {
+                        "密码不正确"
+                    }
+                    gateHandler.post {
+                        busy = false
+                        if (ok) onSuccess() else error = msg
+                    }
+                }, "dev-gate-verify").start()
+            }) { Text(if (busy) tr("校验中…") else tr("进入")) }
         },
         dismissButton = {
             Row {
