@@ -58,6 +58,8 @@ public class TotalLogActivity extends BaseActivity {
     private String tagFilter = "";
     private boolean onlyError = false;
     private boolean onlyWarn = false;
+    /** 0 全部 / 1 近 1 小时 / 2 今天：出了事第一件事是「刚刚那几条」，不是翻 800 行 */
+    private int timeRange = 0;
 
     private TextView summary, emptyTv;
     private EditText search;
@@ -212,6 +214,7 @@ public class TotalLogActivity extends BaseActivity {
             tagFilter = "";
             onlyError = false;
             onlyWarn = false;
+            timeRange = 0;
             rebuildChips();
             applyFilter();
         }));
@@ -225,6 +228,16 @@ public class TotalLogActivity extends BaseActivity {
         chipBox.addView(chip(I18n.t("只看警告"), onlyWarn, v -> {
             onlyWarn = !onlyWarn;
             if (onlyWarn) onlyError = false;
+            rebuildChips();
+            applyFilter();
+        }));
+        chipBox.addView(chip(I18n.t("近 1 小时"), timeRange == 1, v -> {
+            timeRange = timeRange == 1 ? 0 : 1;
+            rebuildChips();
+            applyFilter();
+        }));
+        chipBox.addView(chip(I18n.t("今天"), timeRange == 2, v -> {
+            timeRange = timeRange == 2 ? 0 : 2;
             rebuildChips();
             applyFilter();
         }));
@@ -244,6 +257,8 @@ public class TotalLogActivity extends BaseActivity {
         for (Line l : all) {
             if (onlyError && !"E".equals(l.level)) continue;
             if (onlyWarn && !"W".equals(l.level)) continue;
+            if (timeRange == 1 && lineMs(l.time) < System.currentTimeMillis() - 3600000L) continue;
+            if (timeRange == 2 && lineMs(l.time) < startOfToday()) continue;
             if (tagFilter.length() > 0 && !l.tag.equals(tagFilter)) continue;
             if (query.length() > 0) {
                 String hay = (l.tag + " " + l.msg).toLowerCase(Locale.US);
@@ -262,7 +277,8 @@ public class TotalLogActivity extends BaseActivity {
         if (!all.isEmpty()) {
             range = " · " + all.get(all.size() - 1).time + I18n.t(" 起");
         }
-        summary.setText("共 " + all.size() + I18n.t(" 条（错误 ") + errs + I18n.t(" · 警告 ") + wns + "）" + range
+        String scope = timeRange == 1 ? I18n.t(" · 近 1 小时") : timeRange == 2 ? I18n.t(" · 今天") : "";
+        summary.setText("共 " + all.size() + I18n.t(" 条（错误 ") + errs + I18n.t(" · 警告 ") + wns + "）" + scope + range
                 + I18n.t(" · 文件 ") + (size / 1024) + " KB"
                 + (shown.size() != all.size() ? I18n.t(" · 当前筛出 ") + shown.size() + I18n.t(" 条") : ""));
         if (adapter != null) adapter.notifyDataSetChanged();
@@ -276,6 +292,26 @@ public class TotalLogActivity extends BaseActivity {
                 emptyTv.setVisibility(View.GONE);
             }
         }
+    }
+
+    /** 日志行只有「月-日 时:分:秒」，补上当年再比；解析失败当成 0（最老），不会被误筛进「近 1 小时」 */
+    private static long lineMs(String t) {
+        try {
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
+            String y = String.valueOf(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR));
+            return f.parse(y + "-" + t.substring(0, Math.min(14, t.length()))).getTime();
+        } catch (Throwable e) {
+            return 0L;
+        }
+    }
+
+    private static long startOfToday() {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        c.set(java.util.Calendar.MINUTE, 0);
+        c.set(java.util.Calendar.SECOND, 0);
+        c.set(java.util.Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
     }
 
     // ===================== 交互 =====================
@@ -399,10 +435,11 @@ public class TotalLogActivity extends BaseActivity {
             }
             Line l = shown.get(i);
             boolean err = "E".equals(l.level);
-            time.setText(l.time + (err ? I18n.t("  ·  错误") : ""));
-            time.setTextColor(err ? 0xFFFF8080 : Tools.subTextColor(TotalLogActivity.this));
+            boolean wns = "W".equals(l.level);
+            time.setText(l.time + (err ? I18n.t("  ·  错误") : wns ? I18n.t("  ·  警告") : ""));
+            time.setTextColor(err ? 0xFFFF8080 : wns ? 0xFFF5B94A : Tools.subTextColor(TotalLogActivity.this));
             head.setText(l.tag);
-            head.setTextColor(err ? 0xFFFF8080 : Tools.accentColor(TotalLogActivity.this));
+            head.setTextColor(err ? 0xFFFF8080 : wns ? 0xFFF5B94A : Tools.accentColor(TotalLogActivity.this));
             body.setText(l.msg);
             body.setTextColor(Tools.textColor(TotalLogActivity.this));
             final Line fl = l;

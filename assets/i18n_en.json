@@ -10745,5 +10745,17 @@
  "已导出 %s 个到 虚拟机导出/": "Exported %s to 虚拟机导出/",
  "导出 %s 个，%s 个没成（APK 不在了或写不进）": "Exported %s, %s failed (APK missing or not writable)",
  "全部正常 · 一键复制发人": "All good · one-tap copy",
- "%s 项注意 · 点开处理": "%s issue(s) · tap to fix"
+ "%s 项注意 · 点开处理": "%s issue(s) · tap to fix",
+ "近 1 小时": "Last hour",
+ " · 近 1 小时": " · last hour",
+ " · 今天": " · today",
+ "  ·  警告": "  ·  warning",
+ "这是第一次体检，下次会显示与本次的对比": "First check-up; next time you'll see a comparison",
+ "%s 分钟前": "%s min ago",
+ "%s 小时前": "%s h ago",
+ "上次 %s：%s 项": "Last check %s: %s item(s)",
+ " · 比上次多 %s 项": " · %s more than last time",
+ " · 比上次少 %s 项": " · %s fewer than last time",
+ " · 与上次持平": " · same as last time",
+ "对比: ": "Trend: "
 }

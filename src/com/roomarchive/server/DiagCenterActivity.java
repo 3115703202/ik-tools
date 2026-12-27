@@ -34,6 +34,7 @@ public class DiagCenterActivity extends BaseActivity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private LinearLayout body;
     private TextView verdict;
+    private TextView trend;
     private StringBuilder plain = new StringBuilder();
     /** 问题清单：label / 值 / 跳转动作，点一行直接去处理，不用自己找页面 */
     private final java.util.List<Object[]> issues = new java.util.ArrayList<>();
@@ -93,6 +94,12 @@ public class DiagCenterActivity extends BaseActivity {
         verdict.setBackground(Tools.liquidGlassCard(this, 16));
         verdict.setText(t("正在读取…"));
         root.addView(verdict);
+
+        trend = new TextView(this);
+        trend.setTextSize(11.5f);
+        trend.setTextColor(Tools.subTextColor(this));
+        trend.setPadding(dp(16), dp(4), dp(16), 0);
+        root.addView(trend);
 
         LinearLayout row1 = new LinearLayout(this);
         row1.setPadding(0, dp(10), 0, 0);
@@ -266,8 +273,39 @@ public class DiagCenterActivity extends BaseActivity {
         verdict.setText(head);
         verdict.setTextColor(warns == 0 ? 0xFF10B981 : 0xFFF59E0B);
         plain.append("\n结论: ").append(head).append('\n');
+        noteTrend();
         renderIssues();
         ui.post(() -> Tools.snackbar(this, t("已读取本机状态"), null, null));
+    }
+
+    /**
+     * 与上次体检对比：只看「注意项个数」的走势。
+     * 只存两个数（时间 + 个数），不存任何内容；用来回答「这次比上次是好了还是坏了」。
+     */
+    private void noteTrend() {
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("ik_diag", MODE_PRIVATE);
+            int prevN = sp.getInt("last_n", -1);
+            long prevAt = sp.getLong("last_at", 0L);
+            String txt;
+            if (prevN < 0) {
+                txt = t("这是第一次体检，下次会显示与本次的对比");
+            } else {
+                long mins = Math.max(0L, (System.currentTimeMillis() - prevAt) / 60000L);
+                String ago = mins < 60 ? tf(I18n.t("%s 分钟前"), String.valueOf(mins))
+                        : tf(I18n.t("%s 小时前"), String.valueOf(mins / 60));
+                int d = warns - prevN;
+                txt = tf(I18n.t("上次 %s：%s 项"), ago, String.valueOf(prevN))
+                        + (d > 0 ? tf(I18n.t(" · 比上次多 %s 项"), String.valueOf(d))
+                        : d < 0 ? tf(I18n.t(" · 比上次少 %s 项"), String.valueOf(-d))
+                        : t(" · 与上次持平"));
+            }
+            trend.setText(txt);
+            plain.append(I18n.t("对比: ")).append(txt).append('\n');
+            sp.edit().putInt("last_n", warns).putLong("last_at", System.currentTimeMillis()).apply();
+        } catch (Throwable ignored) {
+            trend.setText("");
+        }
     }
 
     private void section(String name) {
