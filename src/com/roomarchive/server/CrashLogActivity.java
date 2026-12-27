@@ -4,6 +4,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.os.Bundle;
+import android.app.AlertDialog;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -24,6 +25,7 @@ public class CrashLogActivity extends BaseActivity {
     private TextView stateTv;
     private TextView enBtn;
     private TextView stabilityBtn;
+    private TextView archiveBtn;
     private LinearLayout diagBox;
 
     @Override protected void onCreate(Bundle b) {
@@ -72,6 +74,10 @@ public class CrashLogActivity extends BaseActivity {
         LinearLayout btnRow2 = new LinearLayout(this);
         btnRow2.setGravity(Gravity.CENTER_VERTICAL);
         btnRow2.setPadding(0, dp(8), 0, 0);
+        // 5.6.93：以前只留最近一份全文，前两次崩在哪儿是查不到的
+        archiveBtn = btn(I18n.t("崩溃归档"), 0x336366F1, v -> showArchives());
+        archiveBtn.setVisibility(android.view.View.GONE);
+        btnRow2.addView(archiveBtn);
         btnRow2.addView(btn(I18n.t("切回中文并重启"), 0x33F59E0B, v -> forceZh()));
         stabilityBtn = btn(I18n.t("解除稳定模式"), 0x33F59E0B, v -> unlockStability());
         stabilityBtn.setVisibility(android.view.View.GONE);
@@ -161,11 +167,103 @@ public class CrashLogActivity extends BaseActivity {
         if (!en.isEmpty()) {
             stateTv.setText(stateTv.getText() + I18n.t("\n另有英文界面崩溃留档 last_en.txt（安全模式自动回落前存下的那份）"));
         }
+        if (archiveBtn != null) {
+            int hist = histFiles().size();
+            archiveBtn.setVisibility(hist > 0 ? View.VISIBLE : View.GONE);
+            if (hist > 0) archiveBtn.setText(I18n.t("崩溃归档（") + hist + I18n.t("）"));
+        }
         if (stabilityBtn != null) {
             boolean locked = false;
             try { locked = Stability.isLocked(this); } catch (Throwable ignored) {}
             stabilityBtn.setVisibility(locked ? View.VISIBLE : View.GONE);
         }
+    }
+
+    /** 崩溃目录里真正的历史备份（排除 last/summary/en 三份专用文件），按时间新在前。 */
+    private java.util.List<File> histFiles() {
+        java.util.List<File> out = new java.util.ArrayList<>();
+        try {
+            File dir = new File(getFilesDir(), "crash");
+            File[] fs = dir.listFiles();
+            if (fs != null) for (File f : fs) {
+                String nm = f.getName();
+                if ("last.txt".equals(nm) || "last_en.txt".equals(nm) || "summary.txt".equals(nm)) continue;
+                out.add(f);
+            }
+            out.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    private String readAll(File f) {
+        try {
+            java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(
+                    new java.io.FileInputStream(f), "UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            String ln;
+            while ((ln = r.readLine()) != null) sb.append(ln).append('\n');
+            r.close();
+            return sb.toString();
+        } catch (Throwable t) {
+            return "(" + t.getClass().getSimpleName() + ")";
+        }
+    }
+
+    /** 「12-27 21:14 · java.lang.NullPointerException: …」——一眼能认出是哪一类崩。 */
+    private String histLabel(File f) {
+        String body = readAll(f);
+        String time = "";
+        String cause = "";
+        String[] lines = body.split("\n");
+        for (String ln : lines) {
+            if (ln.startsWith("time: ")) time = ln.substring(6).trim();
+            else if (ln.startsWith("---") && lines.length > 0) { /* 后面才是堆栈 */ }
+        }
+        int cut = body.indexOf("---\n");
+        if (cut >= 0) {
+            String rest = body.substring(cut + 4).trim();
+            int nl = rest.indexOf('\n');
+            cause = nl > 0 ? rest.substring(0, nl) : rest;
+        }
+        if (cause.isEmpty()) cause = body.isEmpty() ? I18n.t("（空文件）") : body.split("\n")[0];
+        if (cause.length() > 60) cause = cause.substring(0, 60) + "…";
+        String when = time.length() >= 16 ? time.substring(5, 16) : new java.text.SimpleDateFormat(
+                "MM-dd HH:mm", java.util.Locale.CHINA).format(new java.util.Date(f.lastModified()));
+        return when + " · " + cause;
+    }
+
+    /** 崩溃归档：最多 3 份历史备份，点一条看全文，省得去文件管理器里翻。 */
+    private void showArchives() {
+        final java.util.List<File> hist = histFiles();
+        if (hist.isEmpty()) {
+            toast(I18n.t("没有历史归档"));
+            return;
+        }
+        final String[] items = new String[hist.size()];
+        for (int i = 0; i < hist.size(); i++) items[i] = histLabel(hist.get(i));
+        new AlertDialog.Builder(this)
+                .setTitle(I18n.t("崩溃归档（最近 ") + hist.size() + I18n.t(" 次）"))
+                .setItems(items, (d, w) -> {
+                    final String text = readAll(hist.get(w));
+                    new AlertDialog.Builder(this)
+                            .setTitle(items[w])
+                            .setMessage(text)
+                            .setPositiveButton(I18n.t("复制"), (dd, ww) -> {
+                                try {
+                                    android.content.ClipboardManager cm =
+                                            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                                    if (cm != null) cm.setPrimaryClip(
+                                            ClipData.newPlainText("ik_crash_hist", text));
+                                    toast(I18n.t("已复制 ") + text.length() + I18n.t(" 字"));
+                                } catch (Throwable t2) {
+                                    toast(I18n.t("复制失败：") + t2.getClass().getSimpleName());
+                                }
+                            })
+                            .setNegativeButton(I18n.t("关闭"), null)
+                            .show();
+                })
+                .setNegativeButton(I18n.t("关闭"), null)
+                .show();
     }
 
     /** 5.6.81：「2026-12-28 21:14:03」这种绝对时间对判断没有用，人想知道的是「多久以前」。 */

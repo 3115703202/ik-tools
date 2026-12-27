@@ -58,6 +58,9 @@ public class DiagCenterActivity extends BaseActivity {
         try { if (I18n.misses().size() > 0) n++; } catch (Throwable ignored) {}
         try { if (!Stability.recentCrashLine(c).isEmpty()) n++; } catch (Throwable ignored) {}
         try { if (Stability.isLocked(c)) n++; } catch (Throwable ignored) {}
+        try {
+            for (SandboxStore.App a : SandboxStore.list(c)) if (a.crashCount >= 3) { n++; break; }
+        } catch (Throwable ignored) {}
         return n == 0 ? I18n.tr(c, "全部正常 · 一键复制发人")
                 : I18n.tf(c, I18n.t("%s 项注意 · 点开处理"), String.valueOf(n));
     }
@@ -248,6 +251,13 @@ public class DiagCenterActivity extends BaseActivity {
             return tf(I18n.t("%s 个 · 崩溃过 %s 个"), String.valueOf(l.size()), String.valueOf(crash));
         }));
         kv("运行中", safe(() -> tf(I18n.t("%s 个"), String.valueOf(SandboxRuntime.runningCount()))));
+        // 5.6.93：崩一次是偶发，崩三次就是它跑不起来。这一项以前得自己进虚拟机一个个看
+        kv("反复崩溃", safe(() -> {
+            int n = 0;
+            for (SandboxStore.App a : SandboxStore.list(this)) if (a.crashCount >= 3) n++;
+            return n == 0 ? t("没有（最多崩 2 次）")
+                    : warn(tf(I18n.t("%s 个应用崩过 3 次以上"), String.valueOf(n)));
+        }), () -> open(SandboxActivity.class));
         kv("回收站", safe(() -> tf(I18n.t("%s 个 · %.1f MB"),
                 String.valueOf(SandboxStore.trashList(this).size()),
                 SandboxStore.trashSize(this) / 1048576f)),

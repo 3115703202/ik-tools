@@ -413,6 +413,8 @@ public class SandboxActivity extends BaseActivity {
                     || (a.lastError != null && !a.lastError.isEmpty()))) continue;
             if (filter == 3 && a.crashCount <= 0) continue;
             if (filter == 4 && a.installedAt < System.currentTimeMillis() - 7L * 86400000L) continue;
+            // 5.6.93：休眠档。装了一堆「半年没点」比「崩溃过」更常见，但以前只能靠记忆判断
+            if (filter == 5 && a.idleDays < 30) continue;
             pool.add(a);
         }
         if (sortBy == 1) {
@@ -428,6 +430,9 @@ public class SandboxActivity extends BaseActivity {
         } else if (sortBy == 5) {
             // 启动慢的排前面，没启动过的（0）排最后
             java.util.Collections.sort(pool, (x, y) -> Long.compare(y.lastStartMs, x.lastStartMs));
+        } else if (sortBy == 6) {
+            // 最近打开过谁：想接着用昨天那个，不用在几百个名字里翻
+            java.util.Collections.sort(pool, (x, y) -> Long.compare(y.lastRunAt, x.lastRunAt));
         }
         final String[] words = q.isEmpty() ? new String[0] : q.split("\\s+");
         java.util.List<SandboxStore.App> hit = new java.util.ArrayList<>();
@@ -580,6 +585,8 @@ public class SandboxActivity extends BaseActivity {
         }
         String delta = startDelta(a);
         if (!delta.isEmpty()) mtext.append(" · ").append(delta);
+        String ago = agoShort(a.lastRunAt);
+        if (!ago.isEmpty()) mtext.append(" · ").append(ago);
         meta.setText(mtext.toString());
         meta.setTextSize(compact ? 9.5f : 10.5f);
         meta.setTextColor(Tools.subTextColor(this));
@@ -658,6 +665,53 @@ public class SandboxActivity extends BaseActivity {
         if (Math.abs(d) < 50) return "";
         return d > 0 ? tf(I18n.t("比上次慢 %s ms"), String.valueOf(d))
                 : tf(I18n.t("比上次快 %s ms"), String.valueOf(-d));
+    }
+
+    /** 5.6.93：时间戳对人没用，「3 小时前打开」才好判断这个应用还新不新。 */
+    private String agoShort(long ms) {
+        if (ms <= 0) return "";
+        long d = System.currentTimeMillis() - ms;
+        if (d < 60000L) return t("刚刚打开");
+        long min = d / 60000L;
+        if (min < 60) return tf(I18n.t("%s 分钟前打开"), String.valueOf(min));
+        long h = min / 60;
+        if (h < 24) return tf(I18n.t("%s 小时前打开"), String.valueOf(h));
+        long day = h / 24;
+        if (day < 30) return tf(I18n.t("%s 天前打开"), String.valueOf(day));
+        return tf(I18n.t("%s 个月前打开"), String.valueOf(day / 30));
+    }
+
+    /** 最近真的用过哪几个：一屏看完，可整段复制，不必按排序一页页翻。 */
+    private void showRecentRank() {
+        java.util.List<SandboxStore.App> l = new java.util.ArrayList<>(all);
+        l.sort((x, y) -> Long.compare(y.lastRunAt, x.lastRunAt));
+        int n = 0;
+        StringBuilder sb = new StringBuilder();
+        java.util.List<String> labels = new java.util.ArrayList<>();
+        for (SandboxStore.App a : l) {
+            if (a.lastRunAt <= 0) continue;
+            if (n >= 10) break;
+            n++;
+            String line = a.label + " · " + agoShort(a.lastRunAt)
+                    + tf(I18n.t(" · 打开 %s 次"), String.valueOf(a.runCount))
+                    + (a.crashCount > 0 ? tf(I18n.t(" · 崩过 %s 次"), String.valueOf(a.crashCount)) : "");
+            sb.append(n).append(". ").append(line).append('\n');
+            labels.add(line);
+        }
+        if (labels.isEmpty()) {
+            Tools.snackbar(this, t("还没有打开记录，进一个应用再回来"), null, null);
+            return;
+        }
+        final String text = t("最近打开（前 10）\n") + sb;
+        new AlertDialog.Builder(this)
+                .setTitle(t("最近打开排行"))
+                .setMessage(text)
+                .setPositiveButton(t("复制"), (d, w) -> {
+                    copyText(text);
+                    Tools.snackbar(this, t("已复制"), null, null);
+                })
+                .setNegativeButton(t("关闭"), null)
+                .show();
     }
 
     private long[] parseStarts(String raw) {
@@ -1155,6 +1209,7 @@ public class SandboxActivity extends BaseActivity {
                frozenCount() > 0
                        ? tf(I18n.t("解除全部冻结（%s 个）"), String.valueOf(frozenCount()))
                        : t("解除全部冻结（没有冻结的）"),
+               t("最近打开排行"),
                t("清空全部")
         };
         new AlertDialog.Builder(this)
@@ -1174,6 +1229,7 @@ public class SandboxActivity extends BaseActivity {
                     else if (w == 11) showStorageRank();
                     else if (w == 12) showSlowStart();
                     else if (w == 13) unfreezeAll();
+                    else if (w == 14) showRecentRank();
                     else clearAll();
                 }).show();
     }
@@ -1315,6 +1371,7 @@ public class SandboxActivity extends BaseActivity {
             case 2: return t("有问题");
             case 3: return t("崩溃过");
             case 4: return t("最近 7 天装的");
+            case 5: return t("30 天没用（休眠）");
             default: return t("全部");
         }
     }
@@ -1326,6 +1383,7 @@ public class SandboxActivity extends BaseActivity {
             case 3: return t("安装时间");
             case 4: return t("崩溃次数");
             case 5: return t("启动耗时");
+            case 6: return t("最近打开");
             default: return t("置顶·最近");
         }
     }
@@ -1362,7 +1420,7 @@ public class SandboxActivity extends BaseActivity {
 
     private void pickFilter() {
         String[] f = {t("全部"), t("只看能跑"), t("只看有问题"), t("只看崩溃过的"),
-                t("只看最近 7 天装的")};
+                t("只看最近 7 天装的"), t("只看 30 天没用的（休眠）")};
         new AlertDialog.Builder(this)
                 .setTitle(t("筛选"))
                 .setSingleChoiceItems(f, filter, (d, w) -> {
@@ -1375,7 +1433,7 @@ public class SandboxActivity extends BaseActivity {
 
     private void pickSort() {
         String[] f = {t("置顶 · 最近运行"), t("按名称"), t("按大小"), t("按安装时间（新在前）"),
-                t("按崩溃次数（多的在前）"), t("按启动耗时（慢的在前）")};
+                t("按崩溃次数（多的在前）"), t("按启动耗时（慢的在前）"), t("按最近打开（新的在前）")};
         new AlertDialog.Builder(this)
                 .setTitle(t("排序"))
                 .setSingleChoiceItems(f, sortBy, (d, w) -> {
