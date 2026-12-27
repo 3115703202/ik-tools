@@ -42,6 +42,8 @@ public final class SandboxStore {
         public String launchReport = "";
         /** 原生库预装明细：缺哪些、失败哪些、慢库几个。 */
         public String soReport = "";
+        /** 上次退出时停在哪一页（Activity 类名）；为空表示只在首页待过。 */
+        public String lastCls = "";
         public long installedAt = 0, lastRunAt = 0;
         public int runCount = 0, crashCount = 0;
         public Bitmap icon;
@@ -150,6 +152,19 @@ public final class SandboxStore {
 
     public static void setLaunchReport(Context c, String pkg, String text) {
         putField(c, pkg, "launchReport", text == null ? "" : text);
+    }
+
+    /** 记下这个应用停在哪个页面，下次能「从上次页面继续」。 */
+    public static void setLastCls(Context c, String pkg, String cls) {
+        try {
+            File d = dirOf(c, pkg);
+            File meta = new File(d, "meta.json");
+            if (!meta.exists()) return;
+            JSONObject o = new JSONObject(new String(readAll(new java.io.FileInputStream(meta)), "UTF-8"));
+            if (cls != null && cls.equals(o.optString("lastCls", ""))) return;
+            o.put("lastCls", cls == null ? "" : cls);
+            writeMeta(d, o);
+        } catch (Throwable ignored) {}
     }
 
     public static void setSoReport(Context c, String pkg, String text) {
@@ -333,6 +348,8 @@ public final class SandboxStore {
         sb.append(I18n.t("上次错误：")).append(a.lastError.isEmpty() ? I18n.t("无") : a.lastError).append("\n");
         sb.append(I18n.t("完整性：")).append(integrity(c, pkg).isEmpty() ? "OK" : integrity(c, pkg)).append("\n");
         sb.append(I18n.t("置顶：")).append(a.pinned ? I18n.t("是") : I18n.t("否")).append("\n");
+        if (a.lastCls != null && !a.lastCls.isEmpty() && !a.lastCls.equals(a.launch))
+            sb.append(I18n.t("上次页面：")).append(shortName(a.lastCls)).append("\n");
         if (a.launchReport != null && !a.launchReport.isEmpty()) sb.append(I18n.t("上次启动：")).append(a.launchReport).append("\n");
         if (a.soReport != null && !a.soReport.isEmpty()) sb.append(I18n.t("原生库：")).append(a.soReport).append("\n");
         try {
@@ -377,6 +394,7 @@ public final class SandboxStore {
                 a.pinned = o.optBoolean("pinned");
                 a.launchReport = o.optString("launchReport", "");
                 a.soReport = o.optString("soReport", "");
+                a.lastCls = o.optString("lastCls", "");
             }
             File icon = new File(d, "icon.png");
             if (icon.exists()) {

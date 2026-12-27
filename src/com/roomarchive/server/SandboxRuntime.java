@@ -609,8 +609,28 @@ public final class SandboxRuntime {
                 SandboxEnv e = pkg == null ? env : ENVS.get(pkg);
                 if (e == null) throw new InstantiationException(I18n.t("E-VM-009 沙箱环境已释放，重新点一次应用"));
                 if (cls == null || cls.isEmpty()) cls = e.launch;
-                Activity a = (Activity) e.loader.loadClass(cls).newInstance();
+                // 5.6.40：异常分三类，别再一律抛给系统变成「应用已停止」
+                Class<?> k;
+                try {
+                    k = e.loader.loadClass(cls);
+                } catch (ClassNotFoundException cnf) {
+                    throw new ClassNotFoundException(I18n.t("E-VM-006 找不到启动类 ") + cls
+                            + I18n.t("（多半是加固壳或入口被抽走）"), cnf);
+                } catch (Throwable t) {
+                    throw new InstantiationException(I18n.t("E-VM-016 类加载异常：") + deepReason(t));
+                }
+                Activity a;
+                try {
+                    a = (Activity) k.newInstance();
+                } catch (InstantiationException | IllegalAccessException ie) {
+                    throw new InstantiationException(I18n.t("E-VM-015 页面构造失败（可能构造函数私有、或做了签名校验）：")
+                            + deepReason(ie));
+                } catch (Throwable t) {
+                    throw new InstantiationException(I18n.t("E-VM-017 页面实例化异常：") + deepReason(t));
+                }
                 ACT_CLASS.put(a, cls);
+                // 记住停在哪一页：应用把二级页当首页用时，下次能直接回去
+                try { SandboxStore.setLastCls(hostRef, e.pkg, cls); } catch (Throwable ignored) {}
                 lastSandboxActivity = a;
                 Intent orig = intent == null ? null : (Intent) intent.getParcelableExtra("orig");
                 if (orig != null) {
@@ -643,6 +663,11 @@ public final class SandboxRuntime {
 
         @Override
         public void callActivityOnResume(Activity activity) {
+            // 5.6.40：转屏 / 改字体 / 切深色后，Activity 的 Resources 会被系统换回宿主的，
+            // 不重新挂一次就会看到「设置页变成 IK 的样子」「文字大小突然变回默认」。
+            if (ACT_CLASS.containsKey(activity) && env != null) {
+                try { env.fixActivity(activity); } catch (Throwable ignored) {}
+            }
             try {
                 base.callActivityOnResume(activity);
             } catch (Throwable t) {

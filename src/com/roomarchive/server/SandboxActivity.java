@@ -554,26 +554,52 @@ public class SandboxActivity extends BaseActivity {
     }
 
     private void showRowMenu(final SandboxStore.App a) {
-        String[] items = {a.pinned ?t("取消置顶") :t("置顶"), t("应用信息"), t("诊断信息"), t("清除应用数据"), t("多选管理"), t("删除")};
+        // 5.6.40：能回到上次那一页（应用内二级页当首页用的时候很省事）
+        boolean hasLast = a.lastCls != null && !a.lastCls.isEmpty() && !a.lastCls.equals(a.launch);
+        java.util.ArrayList<String> list = new java.util.ArrayList<>();
+        list.add(a.pinned ? t("取消置顶") : t("置顶"));
+        if (hasLast) list.add(t("从上次的页面继续"));
+        list.add(t("应用信息"));
+        list.add(t("诊断信息"));
+        list.add(t("清除应用数据"));
+        list.add(t("多选管理"));
+        list.add(t("删除"));
+        final String[] items = list.toArray(new String[0]);
         new AlertDialog.Builder(this)
                 .setTitle(a.label)
                 .setItems(items, (d, w) -> {
-                    if (w == 0) {
+                    int i = 0;
+                    if (w == i++) {
                         SandboxStore.setPinned(this, a.pkg, !a.pinned);
                         refresh();
                         Tools.snackbar(this, a.pinned ?t("已取消置顶") :t("已置顶"), null, null);
-                    } else if (w == 1) {
+                    } else if (hasLast && w == i++) {
+                        startSandboxAt(a, a.lastCls);
+                    } else if (w == i++) {
                         showInfo(a);
-                    } else if (w == 2) {
+                    } else if (w == i++) {
                         showDiag(a);
-                    } else if (w == 3) {
+                    } else if (w == i++) {
                         confirmClearData(a);
-                    } else if (w == 4) {
+                    } else if (w == i++) {
                         toggleMulti();
                     } else {
                         confirmDelete(a);
                     }
                 }).show();
+    }
+
+    /** 从指定页面启动（走「上次的页面继续」时用）。 */
+    private void startSandboxAt(SandboxStore.App a, String cls) {
+        SandboxStore.markRun(this, a.pkg);
+        try {
+            Intent i = new Intent(this, SandboxEntryActivity.class);
+            i.putExtra("pkg", a.pkg);
+            i.putExtra("cls", cls);
+            startActivity(i);
+        } catch (Throwable t) {
+            Tools.snackbar(this, t("启动失败：") + t, null, null);
+        }
     }
 
     private void toggleMulti() {
