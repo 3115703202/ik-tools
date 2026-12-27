@@ -634,6 +634,13 @@ public class Icons {
                     r(slits, 36, 44, 41, 78); r(slits, 48, 44, 53, 78); r(slits, 60, 44, 65, 78);
                     hole(p, slits); }
                 break;
+            case "clean":
+                // 斜扫帚 + 两个星点：比垃圾桶更能表达「把空间扫出来」
+                poly(p, 60, 10, 72, 17, 66, 32, 54, 25);
+                poly(p, 26, 56, 54, 40, 70, 66, 42, 82);
+                c(p, 86, 24, 4);
+                c(p, 78, 40, 2.5f);
+                break;
             case "edit": case "pen":
                 poly(p, 62, 12, 88, 38, 42, 84, 20, 92, 28, 70);
                 break;

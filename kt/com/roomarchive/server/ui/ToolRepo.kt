@@ -67,6 +67,8 @@ object ToolRepo {
             "虚拟麦克风" -> "voicechanger"
             "服务器" -> "server"
             "应用备份" -> "backup"
+            "备份与恢复" -> "databk"
+            "空间清理" -> "clean"
             "隐私检查" -> "privacy"
             "世界大战" -> "worldwar"
             "3D 枪战" -> "fps"
@@ -99,13 +101,32 @@ object ToolRepo {
     fun search(q: String): List<ToolItem> {
         val k = q.trim()
         if (k.isEmpty()) return emptyList()
-        return all.filter { t ->
-            t.name.contains(k, true) || t.desc.contains(k, true) ||
-                t.id.contains(k, true) || t.group.contains(k, true) ||
-                sectionLabel(t.section).contains(k, true) ||
-                I18n.t(t.name).contains(k, true) || I18n.t(t.desc).contains(k, true) ||
-                I18n.t(t.group).contains(k, true) || I18n.t(sectionLabel(t.section)).contains(k, true)
+        val kl = k.lowercase()
+        fun hit(s0: String) = s0.lowercase().contains(kl)
+        // 5.6.56：加拼音（Tools.PINYIN 里的全拼 + 首字母），并给命中位置打分排序。
+        // 打「bf」能直接出「备份与恢复」，打「kjql」出「空间清理」；完全同名的永远排第一。
+        val scored = all.mapNotNull { t ->
+            val py = Tools.pinyinOf(t.id).lowercase()
+            val n0 = t.name
+            val n1 = I18n.t(t.name)
+            val s = when {
+                t.id.equals(kl, true) -> 130
+                n0.equals(k, true) || n1.equals(k, true) -> 120
+                n0.startsWith(k, true) || n1.startsWith(k, true) -> 95
+                py.split(" ").any { it.isNotEmpty() && it.startsWith(kl) } -> 80
+                py.contains(kl) -> 70
+                hit(n0) || hit(n1) -> 60
+                hit(t.id) -> 55
+                hit(t.group) || hit(I18n.t(t.group)) -> 45
+                hit(sectionLabel(t.section)) || hit(I18n.t(sectionLabel(t.section))) -> 40
+                hit(t.desc) || hit(I18n.t(t.desc)) -> 30
+                else -> 0
+            }
+            if (s == 0) null else t to s
         }
+        return scored
+            .sortedWith(compareByDescending<Pair<ToolItem, Int>> { it.second }.thenBy { it.first.rank })
+            .map { it.first }
     }
 
     fun sectionLabel(section: String): String =

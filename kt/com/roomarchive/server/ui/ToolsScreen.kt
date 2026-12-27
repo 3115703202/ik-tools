@@ -153,7 +153,8 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
             },
             label = "toolsList"
         ) { key ->
-            val list = if (key == "search") ToolRepo.search(query) else ToolRepo.ofSection(key)
+            // distinctBy：以后万一再有人给两个工具起同一个 id，列表也不会因重复 key 直接崩
+            val list = (if (key == "search") ToolRepo.search(query) else ToolRepo.ofSection(key)).distinctBy { it.id }
             if (list.isEmpty()) {
                 EmptySearch(
                     onClear = {
@@ -451,6 +452,8 @@ private fun EmptySearch(onClear: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Text(tr("没有匹配的工具"), fontSize = Tok.fsH, color = Tok.sub)
+        Spacer(Modifier.height(6.dp))
+        Text(tr("可以只打拼音首字母，例如 bf 找备份、kjql 找空间清理"), fontSize = Tok.fsSub, color = Tok.dim)
         Spacer(Modifier.height(Tok.gap))
         GlassCard(
             onClick = onClear,

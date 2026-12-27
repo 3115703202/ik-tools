@@ -73,7 +73,7 @@ public class Tools {
                     "translate", "wifi", "speed", "screenrec", "autoclick"},
             {"声音与语音", "realtimevoice", "voicechanger", "recorder", "audiotrim", "db"},
             {"视觉与拍摄", "lens", "objdetect", "aicamera", "panorama"},
-            {"屏幕与桌面", "screen", "longshot", "danmu", "rotate", "desktop", "island", "pet", "fpsmon"},
+            {"屏幕与桌面", "screen", "longshot", "danmu", "rotate", "desktop", "island", "pet", "fpsmon", "shortcuts"},
             {"设备与检测", "bench", "sensor", "metal"},
             {"生活与查询", "weather", "express", "phonelookup", "almanac", "history", "daily"},
             {"计算与时间", "calc", "convert", "stopwatch", "timecalc"},
@@ -81,12 +81,12 @@ public class Tools {
             {"网络与安全", "adblock", "shield"},
 
             // 系统：设备状态 → 应用安装 → 玩机调试 → AI/文件/网页
-            {"设备与状态", "device", "sysinfo", "battery", "wall", "privacy"},
+            {"设备与状态", "device", "sysinfo", "battery", "wall", "privacy", "clean"},
             {"应用与安装", "apps", "backup", "installer", "iconhide", "skin"},
             {"玩机与调试", "phonectrl", "phonehost", "sandbox", "fluidglass", "wldbg", "term", "playcmd", "privcore"},
             {"AI 与内容", "ai", "localai", "aiperm"},
-            {"文件与文本", "files", "text", "devbox", "backup"},
-            {"网络与网页", "server", "browser", "webapp"},
+            {"文件与文本", "files", "text", "devbox", "databk", "inbox"},
+            {"网络与网页", "server", "browser", "webapp", "ikshare"},
     };
 
     private static final java.util.LinkedHashMap<String, String> GROUP_MAP =
@@ -164,7 +164,8 @@ public class Tools {
         PINYIN.put("ai", "neizhixiaoai nzxa");
         PINYIN.put("aiperm", "aiquanxian aqx");
         PINYIN.put("localai", "bendiai bdai");
-        PINYIN.put("backup", "beifenyuhuifu bfyhf");
+        PINYIN.put("databk", "beifenyuhuifu bfyhf");
+        PINYIN.put("clean", "kongjianqingli kjql");
         PINYIN.put("devbox", "kaifagongjuxiang kfgjx");
         PINYIN.put("text", "wenbenbianjiqi wbbjq");
         PINYIN.put("files", "wodewenjian wdwj");
@@ -355,8 +356,10 @@ public class Tools {
                     TextEditorActivity.class, false, SEC_SYS),
             new Tool("devbox", "开发工具箱", "devbox", "Base64 / URL / Hex / 哈希 / JSON / 时间戳 / 进制 / 正则 · 12 个本地小工具", 0xFF0D9488,
                     DevBoxActivity.class, false, SEC_SYS),
-            new Tool("backup", "备份与恢复", "databk", "卡密 / 隐藏应用 / 快传设置导出成 zip，换机重装导回来", 0xFF0EA5E9,
+            new Tool("databk", "备份与恢复", "databk", "卡密 / 隐藏应用 / 快传设置导出成 zip，换机重装导回来", 0xFF0EA5E9,
                     BackupCenterActivity.class, false, SEC_SYS),
+            new Tool("clean", "空间清理", "clean", "缓存 / 日志 / 半截文件一键放掉，设置与产物不动", 0xFF14B8A6,
+                    StorageCleanActivity.class, false, SEC_SYS),
             new Tool("files", "我的文件", "files", "所有产物都在这里", 0xFF7C3AED,
                     MyFilesActivity.class, false, SEC_SYS),
             new Tool("apps", "应用管理", "apps", "提取 APK / 卸载 / 停用", 0xFF0D9488,
