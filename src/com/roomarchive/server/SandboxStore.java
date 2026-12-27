@@ -63,6 +63,10 @@ public final class SandboxStore {
         public boolean lastCold = true;
         /** 上次首帧耗时（放开屏用了多久）。 */
         public long lastFrameMs = 0;
+        /** 最近 8 次启动：`毫秒c` / `毫秒h`（c 冷 h 热），逗号分隔、新的在前。 */
+        public String starts = "";
+        /** 最近 12 次「启动 / 崩溃」事件：`epoch毫秒S` 或 `epoch毫秒C`，逗号分隔、新的在前。 */
+        public String events = "";
         public long installedAt = 0, lastRunAt = 0;
         public int runCount = 0, crashCount = 0;
         public Bitmap icon;
@@ -284,6 +288,17 @@ public final class SandboxStore {
             o.put("startCold", cold);
             o.put("startCount", o.optInt("startCount") + 1);
             o.put("frameMs", 0);
+            // 5.6.92：留最近 8 次耗时，详情里能看出「越来越慢」还是「装完第一次慢」
+            String[] old = o.optString("starts", "").split(",");
+            StringBuilder sb = new StringBuilder(ms + (cold ? "c" : "h"));
+            int keep = 0;
+            for (String x : old) {
+                if (x.isEmpty()) continue;
+                if (keep >= 7) break;
+                sb.append(',').append(x);
+                keep++;
+            }
+            o.put("starts", sb.toString());
             writeMeta(d, o);
         } catch (Throwable ignored) {}
     }
@@ -516,10 +531,33 @@ public final class SandboxStore {
     /** 记一次运行 / 一次崩溃，用于列表排序和"这个包崩过几次"。 */
     public static void markRun(Context c, String pkg) {
         bump(c, pkg, "runCount", "lastRunAt");
+        noteEvent(c, pkg, 'S');
     }
 
     public static void markCrash(Context c, String pkg) {
         bump(c, pkg, "crashCount", "lastRunAt");
+        noteEvent(c, pkg, 'C');
+    }
+
+    /** 最近 12 次「启动/崩溃」时间点，用来回答「什么时候开始崩的」。 */
+    private static void noteEvent(Context c, String pkg, char kind) {
+        try {
+            File d = dirOf(c, pkg);
+            File meta = new File(d, "meta.json");
+            if (!meta.exists()) return;
+            JSONObject o = new JSONObject(new String(readAll(new java.io.FileInputStream(meta)), "UTF-8"));
+            String[] old = o.optString("events", "").split(",");
+            StringBuilder sb = new StringBuilder(System.currentTimeMillis() + String.valueOf(kind));
+            int keep = 0;
+            for (String x : old) {
+                if (x.isEmpty()) continue;
+                if (keep >= 11) break;
+                sb.append(',').append(x);
+                keep++;
+            }
+            o.put("events", sb.toString());
+            writeMeta(d, o);
+        } catch (Throwable ignored) {}
     }
 
     private static void bump(Context c, String pkg, String counter, String stamp) {
@@ -746,6 +784,8 @@ public final class SandboxStore {
                 a.lastStartMs = o.optLong("startMs");
                 a.lastCold = o.optBoolean("startCold", true);
                 a.lastFrameMs = o.optLong("frameMs");
+                a.starts = o.optString("starts", "");
+                a.events = o.optString("events", "");
                 if (a.lastRunAt > 0)
                     a.idleDays = (int) Math.max(0, (System.currentTimeMillis() - a.lastRunAt) / 86400000L);
             }
@@ -1251,6 +1291,10 @@ public final class SandboxStore {
         if (a.lastStartMs > 0) {
             sb.append(launchWord(a)).append("\n");
         }
+        String trend = startTrend(a);
+        if (!trend.isEmpty()) sb.append(I18n.t("【启动趋势】")).append(trend).append("\n");
+        String tl = timelineText(a);
+        if (!tl.isEmpty()) sb.append(I18n.t("【活动时间线】")).append("\n").append(tl);
         if (a.watch != null && !a.watch.isEmpty()) sb.append(I18n.t("【上次退出】")).append(a.watch).append("\n");
         int cf = crashFiles(c, pkg);
         if (cf > 0) sb.append(I18n.t("【崩溃归档】")).append(cf).append(I18n.t(" 份")).append("\n");
@@ -1259,6 +1303,60 @@ public final class SandboxStore {
                 + "沙箱里起不了独立的 native 进程。")).append("\n")
           .append(I18n.t("它的网页界面（WebView）和 IK 共用同一份网页缓存，登录态可能互相串；要彻底分开请单独装一个。")).append("\n");
         return sb.toString();
+    }
+
+    /** 最近几次启动的走势：拿最新两次比，涨跌写清多少毫秒。 */
+    public static String startTrend(App a) {
+        long[] xs = parseStarts(a.starts);
+        if (xs.length < 2) return "";
+        long now = xs[0], prev = xs[1];
+        long d = now - prev;
+        if (Math.abs(d) < 50) return I18n.t("和上次差不多");
+        return String.format(java.util.Locale.US, "%.2fs → %.2fs（%s %d ms）", prev / 1000f, now / 1000f,
+                d > 0 ? I18n.t("慢了") : I18n.t("快了"), Math.abs(d));
+    }
+
+    private static long[] parseStarts(String raw) {
+        if (raw == null || raw.isEmpty()) return new long[0];
+        String[] ps = raw.split(",");
+        java.util.List<Long> out = new java.util.ArrayList<>();
+        for (String p : ps) {
+            if (p.isEmpty()) continue;
+            try {
+                out.add(Long.parseLong(p.substring(0, p.length() - 1)));
+            } catch (Throwable ignored) {}
+        }
+        long[] r = new long[out.size()];
+        for (int i = 0; i < r.length; i++) r[i] = out.get(i);
+        return r;
+    }
+
+    /** 「12-27 18:40 启动 / 12-27 18:41 崩溃」的时间线纯文本，新的在前、最多 12 条。 */
+    public static String timelineText(App a) {
+        if (a.events == null || a.events.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US);
+        int n = 0;
+        for (String p : a.events.split(",")) {
+            if (p.length() < 2) continue;
+            char k = p.charAt(p.length() - 1);
+            long t;
+            try {
+                t = Long.parseLong(p.substring(0, p.length() - 1));
+            } catch (Throwable e) {
+                continue;
+            }
+            sb.append("· ").append(f.format(new java.util.Date(t)))
+              .append(' ').append(k == 'C' ? I18n.t("崩溃") : I18n.t("启动")).append('\n');
+            if (++n >= 12) break;
+        }
+        return sb.toString();
+    }
+
+    /** 给界面用：读某个包的 App（不扫全目录）。 */
+    public static App peek(Context c, String pkg) {
+        for (App a : list(c)) if (a.pkg.equals(pkg)) return a;
+        return null;
     }
 
     /** 「冷启动 1.2s · 首帧 1.8s」这种人话（198）。 */

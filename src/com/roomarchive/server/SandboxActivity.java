@@ -578,6 +578,8 @@ public class SandboxActivity extends BaseActivity {
         if (a.crashCount > 0) {
             mtext.append(" · ").append(tf(I18n.t("崩过 %s 次"), String.valueOf(a.crashCount)));
         }
+        String delta = startDelta(a);
+        if (!delta.isEmpty()) mtext.append(" · ").append(delta);
         meta.setText(mtext.toString());
         meta.setTextSize(compact ? 9.5f : 10.5f);
         meta.setTextColor(Tools.subTextColor(this));
@@ -648,6 +650,31 @@ public class SandboxActivity extends BaseActivity {
         return card;
     }
 
+    /** 列表里的涨跌提示：只写方向与毫秒差，不重复整段耗时 */
+    private String startDelta(SandboxStore.App a) {
+        long[] xs = parseStarts(a.starts);
+        if (xs.length < 2) return "";
+        long d = xs[0] - xs[1];
+        if (Math.abs(d) < 50) return "";
+        return d > 0 ? tf(I18n.t("比上次慢 %s ms"), String.valueOf(d))
+                : tf(I18n.t("比上次快 %s ms"), String.valueOf(-d));
+    }
+
+    private long[] parseStarts(String raw) {
+        if (raw == null || raw.isEmpty()) return new long[0];
+        String[] ps = raw.split(",");
+        java.util.ArrayList<Long> out = new java.util.ArrayList<>();
+        for (String p : ps) {
+            if (p.isEmpty()) continue;
+            try {
+                out.add(Long.parseLong(p.substring(0, p.length() - 1)));
+            } catch (Throwable ignored) {}
+        }
+        long[] r = new long[out.size()];
+        for (int i = 0; i < r.length; i++) r[i] = out.get(i);
+        return r;
+    }
+
     /** 绿=跑过没崩，黄=崩过一次，红=评分低，灰=还没跑过。 */
     private boolean tooNew(SandboxStore.App a) {
         return a.minSdk > 0 && a.minSdk > android.os.Build.VERSION.SDK_INT;
@@ -672,6 +699,7 @@ public class SandboxActivity extends BaseActivity {
         list.add(a.secure ? t("关闭隐私模式（允许截屏）") : t("开启隐私模式（禁止截屏）"));
         list.add(a.frozen ? t("解冻") : t("冻结（释放内存）"));
         list.add(t("应用信息"));
+        list.add(t("活动时间线"));
         list.add(t("诊断信息"));
         list.add(t("复制包名"));
         list.add(t("导出 APK"));
@@ -708,6 +736,8 @@ public class SandboxActivity extends BaseActivity {
                     } else if (w == i++) {
                         showInfo(a);
                     } else if (w == i++) {
+                        showTimeline(a);
+                    } else if (w == i++) {
                         showDiag(a);
                     } else if (w == i++) {
                         copyText(a.pkg);
@@ -722,6 +752,33 @@ public class SandboxActivity extends BaseActivity {
                         confirmDelete(a);
                     }
                 }).show();
+    }
+
+    /**
+     * 活动时间线（5.6.92）：最近 12 次「启动 / 崩溃」的时间点 + 最近 8 次启动耗时走势。
+     * 用来回答「它是从什么时候开始崩的」「装完第一次慢不慢」，比只给一个 lastError 有用。
+     */
+    private void showTimeline(final SandboxStore.App a) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(tf(I18n.t("累计打开 %s 次，崩过 %s 次"), String.valueOf(a.runCount), String.valueOf(a.crashCount)))
+          .append('\n');
+        String trend = SandboxStore.startTrend(a);
+        if (!trend.isEmpty()) sb.append(t("启动趋势：")).append(trend).append('\n');
+        String tl = SandboxStore.timelineText(a);
+        if (tl.isEmpty()) {
+            sb.append('\n').append(t("还没有启动记录，打开一次再回来看。"));
+        } else {
+            sb.append('\n').append(t("最近事件：")).append('\n').append(tl);
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(tf(I18n.t("活动时间线 · %s"), a.label))
+                .setMessage(sb.toString())
+                .setPositiveButton(t("复制"), (d, w) -> {
+                    copyText(sb.toString());
+                    Tools.snackbar(this, t("已复制"), null, null);
+                })
+                .setNegativeButton(t("关闭"), null)
+                .show();
     }
 
     /** 5.6.87：改显示名。名字只是标签，包名、数据、存档都不动。 */

@@ -345,7 +345,14 @@ public class TotalLogActivity extends BaseActivity {
             String stamp = new SimpleDateFormat("MMdd-HHmm", Locale.US).format(new Date());
             File f = new File(dir, "总日志-" + stamp + ".txt");
             StringBuilder sb = new StringBuilder(I18n.t("IK工具箱 总日志 · ")
-                    + Brand.name(this) + I18n.t("\n导出时间：") + stamp + "\n\n");
+                    + Brand.name(this) + I18n.t("\n导出时间：") + stamp + "\n");
+            // 导出件自己说明按什么筛的，否则别人拿到一份「只有 20 条」的日志会以为是全部
+            sb.append(I18n.t("筛选："))
+              .append(tagFilter.isEmpty() ? I18n.t("全部模块") : tagFilter)
+              .append(onlyError ? I18n.t(" · 只看错误") : onlyWarn ? I18n.t(" · 只看警告") : "")
+              .append(timeRange == 1 ? I18n.t(" · 近 1 小时") : timeRange == 2 ? I18n.t(" · 今天") : "")
+              .append(query.isEmpty() ? "" : I18n.t(" · 关键词 ") + query)
+              .append(I18n.t(" · 共 ")).append(shown.size()).append(I18n.t(" 条\n\n"));
             for (int i = shown.size() - 1; i >= 0; i--) sb.append(shown.get(i).full).append('\n');
             FileOutputStream out = new FileOutputStream(f);
             out.write(sb.toString().getBytes("UTF-8"));

@@ -266,6 +266,12 @@ public class DiagCenterActivity extends BaseActivity {
         }));
         kv("缓存", safe(() -> String.format(java.util.Locale.CHINA, "%.1f MB",
                 dirSize(getCacheDir()) / 1048576f)));
+        kv("可清理", safe(() -> {
+            long n = dirSize(getCacheDir()) + dirSize(getCodeCacheDir())
+                    + DiagLog.fileSize() + SandboxStore.trashSize(this);
+            String v = String.format(java.util.Locale.CHINA, "%.1f MB", n / 1048576f);
+            return n > 524288000L ? warn(v + t("（超过 500 MB，建议清一次）")) : v;
+        }), () -> open(StorageCleanActivity.class));
 
         String head = warns == 0
                 ? t("全部正常 · 没有需要处理的项")
