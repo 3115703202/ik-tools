@@ -3,7 +3,9 @@ package com.roomarchive.server;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -39,6 +41,7 @@ public class LicenseActivity extends BaseActivity {
         P0.attach(this, t("卡密登录"));
         setContentView(buildUi());
         refresh();
+        try { LicenseRemind.schedule(this); } catch (Throwable ignored) {}
         // 进页面先登录：本机还没激活任何卡密时，直接把登录框弹出来，不让人对着空列表发呆
         input.postDelayed(this::maybeLogin, 220);
     }
@@ -441,86 +444,310 @@ public class LicenseActivity extends BaseActivity {
             goLogin.setBackground(g2);
             goLogin.setOnClickListener(v -> askLogin(false));
             emptyBox.addView(goLogin);
+            emptyBox.addView(remindBox());
+            emptyBox.addView(deviceBox());
             list.addView(emptyBox);
             return;
         }
         java.util.Set<String> bad = LicenseStore.revoked(this);
-        int now = License.dayOf(System.currentTimeMillis());
+        final int now = License.dayOf(System.currentTimeMillis());
+        List<License.Info> ok = new java.util.ArrayList<>();
+        List<License.Info> soon = new java.util.ArrayList<>();
+        List<License.Info> dead = new java.util.ArrayList<>();
         for (License.Info info : cards) {
             boolean expired = !info.permanent && now > info.expire;
-            boolean revoked = bad.contains(info.code);
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(dp(14), dp(12), dp(14), dp(12));
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0x10FFFFFF);
-            bg.setCornerRadius(dp(14));
-            bg.setStroke(dp(1), expired || revoked ? 0x33FF6B6B : 0x1AFFFFFF);
-            row.setBackground(bg);
-
-            TextView name = new TextView(this);
-            String what = info.kind == License.KIND_PLUGIN
-                    ? t("插件 ") + (info.plugin.isEmpty() ? "?" : info.plugin)
-                    : t("IK 本体");
-            name.setText(what + (revoked ? t(" · 已作废") : expired ? t(" · 已过期") : ""));
-            name.setTextSize(14);
-            name.setTextColor(revoked || expired ? 0xFFFF8A8A : Color.WHITE);
-            row.addView(name);
-
-            TextView sub = new TextView(this);
-            sub.setTextSize(12);
-            String when = info.permanent ? t("永久有效")
-                    : tf("到期 %s · 剩 %s 天", License.dayStr(info.expire),
-                         String.valueOf(Math.max(0, info.expire - now)));
-            sub.setText(when + "\n" + mask(info.code));
-            sub.setPadding(0, dp(6), 0, 0);
-            sub.setTextColor(info.permanent || expired || revoked ? 0xFF9AA6BA
-                    : (info.expire - now) <= 7 ? 0xFFFFB454 : 0xFF9AA6BA);
-            sub.setOnClickListener(v -> {
-                // 点一下在「掩码」和「完整」之间切换
-                boolean full = sub.getText().toString().endsWith(info.code);
-                sub.setText(when + "\n" + (full ? mask(info.code) : info.code));
-            });
-            sub.setOnLongClickListener(v -> {
-                copyCode(info.code);
-                return true;
-            });
-            row.addView(sub);
-
-            LinearLayout acts = new LinearLayout(this);
-            acts.setOrientation(LinearLayout.HORIZONTAL);
-            acts.setPadding(0, dp(8), 0, 0);
-
-            TextView cp = new TextView(this);
-            cp.setText(t("复制卡密"));
-            cp.setTextSize(12);
-            cp.setTextColor(0xFF66D9FF);
-            cp.setPadding(0, 0, dp(18), 0);
-            cp.setOnClickListener(v -> copyCode(info.code));
-            acts.addView(cp);
-
-            TextView del = new TextView(this);
-            del.setText(t("移除这张卡"));
-            del.setTextSize(12);
-            del.setTextColor(0xFF66D9FF);
-            del.setPadding(0, 0, 0, 0);
-            del.setOnClickListener(v -> new AlertDialog.Builder(this)
-                    .setTitle(t("移除这张卡？"))
-                    .setMessage(t("只是从这台机器上删掉，卡本身没作废；重新贴回来还能用。"))
-                    .setPositiveButton(t("移除"), (d, w) -> {
-                        LicenseStore.remove(this, info.code);
-                        refresh();
-                    })
-                    .setNegativeButton(t("取消"), null)
-                    .show());
-            acts.addView(del);
-            row.addView(acts);
-
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = dp(10);
-            list.addView(row, lp);
+            if (bad.contains(info.code) || expired) dead.add(info);
+            else if (!info.permanent && info.expire - now <= 7) soon.add(info);
+            else ok.add(info);
         }
+        java.util.Comparator<License.Info> byEnd = (a, b) -> Integer.compare(
+                a.permanent ? Integer.MAX_VALUE : a.expire,
+                b.permanent ? Integer.MAX_VALUE : b.expire);
+        java.util.Collections.sort(ok, byEnd);
+        java.util.Collections.sort(soon, byEnd);
+        java.util.Collections.sort(dead, byEnd);
+
+        // 顶部汇总
+        LinearLayout sum = new LinearLayout(this);
+        sum.setOrientation(LinearLayout.VERTICAL);
+        sum.setPadding(dp(14), dp(12), dp(14), dp(12));
+        GradientDrawable sbg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0x334A8CFF, 0x228B5CF6});
+        sbg.setCornerRadius(dp(14));
+        sum.setBackground(sbg);
+        TextView st = new TextView(this);
+        st.setText(LicenseRemind.summary(this));
+        st.setTextSize(13.5f);
+        st.setTextColor(Color.WHITE);
+        sum.addView(st);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        slp.bottomMargin = dp(12);
+        list.addView(sum, slp);
+
+        addGroup(t("可用"), ok, bad, now);
+        addGroup(t("7 天内到期"), soon, bad, now);
+        addGroup(t("已过期 / 已作废"), dead, bad, now);
+        list.addView(remindBox());
+        list.addView(deviceBox());
+    }
+
+    private void addGroup(String title, List<License.Info> group,
+                          java.util.Set<String> bad, int now) {
+        if (group.isEmpty()) return;
+        TextView h = new TextView(this);
+        h.setText(title + " · " + group.size());
+        h.setTextSize(11.5f);
+        h.setTextColor(0xFF7E889B);
+        h.setPadding(dp(4), dp(2), dp(4), dp(8));
+        list.addView(h);
+        for (License.Info info : group) addCardRow(info, bad, now);
+    }
+
+    private void addCardRow(License.Info info, java.util.Set<String> bad, int now) {
+        boolean expired = !info.permanent && now > info.expire;
+        boolean revoked = bad.contains(info.code);
+        int left = info.permanent ? -1 : Math.max(0, info.expire - now);
+        boolean soon = !info.permanent && !expired && left <= 7;
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(14), dp(12), dp(14), dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0x10FFFFFF);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), expired || revoked ? 0x33FF6B6B
+                : soon ? 0x40FFB454 : 0x1AFFFFFF);
+        row.setBackground(bg);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView name = new TextView(this);
+        String what = info.kind == License.KIND_PLUGIN
+                ? t("插件 ") + (info.plugin.isEmpty() ? "?" : info.plugin)
+                : t("IK 本体");
+        name.setText(what + (revoked ? t(" · 已作废") : expired ? t(" · 已过期") : ""));
+        name.setTextSize(14);
+        name.setTextColor(revoked || expired ? 0xFFFF8A8A : Color.WHITE);
+        top.addView(name, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView tail = new TextView(this);
+        tail.setText(info.permanent ? t("永久") : (tf("剩 %s 天", String.valueOf(left))));
+        tail.setTextSize(12f);
+        tail.setTypeface(Typeface.DEFAULT_BOLD);
+        tail.setTextColor(revoked || expired ? 0xFFFF8A8A
+                : info.permanent ? 0xFF3BD68A : soon ? 0xFFFFB454 : 0xFF9AA6BA);
+        top.addView(tail);
+        row.addView(top);
+
+        // 到期进度条（永久卡不画）
+        if (!info.permanent) {
+            int total = Math.max(1, info.expire - info.issued);
+            int used = Math.max(0, Math.min(total, now - info.issued));
+            float ratio = Math.max(0.02f, Math.min(1f, used * 1f / total));
+            LinearLayout bar = new LinearLayout(this);
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            GradientDrawable track = new GradientDrawable();
+            track.setColor(0x1AFFFFFF);
+            track.setCornerRadius(dp(2));
+            bar.setBackground(track);
+            View fg = new View(this);
+            GradientDrawable fgd = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    revoked || expired ? new int[]{0xFF7F1D1D, 0xFFEF4444}
+                            : soon ? new int[]{0xFFF59E0B, 0xFFEF4444}
+                            : new int[]{0xFF22D3EE, 0xFF34D399});
+            fgd.setCornerRadius(dp(2));
+            fg.setBackground(fgd);
+            bar.addView(fg, new LinearLayout.LayoutParams(0, dp(4), ratio));
+            View rest = new View(this);
+            bar.addView(rest, new LinearLayout.LayoutParams(0, dp(4), 1f - ratio));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(4));
+            blp.topMargin = dp(8);
+            row.addView(bar, blp);
+        }
+
+        TextView sub = new TextView(this);
+        sub.setTextSize(12);
+        String when = info.permanent ? t("永久有效")
+                : tf("到期 %s · 剩 %s 天", License.dayStr(info.expire), String.valueOf(left));
+        sub.setText(when + "\n" + mask(info.code));
+        sub.setPadding(0, dp(6), 0, 0);
+        sub.setTextColor(info.permanent || expired || revoked ? 0xFF9AA6BA
+                : soon ? 0xFFFFB454 : 0xFF9AA6BA);
+        sub.setOnClickListener(v -> {
+            boolean full = sub.getText().toString().endsWith(info.code);
+            sub.setText(when + "\n" + (full ? mask(info.code) : info.code));
+        });
+        sub.setOnLongClickListener(v -> {
+            copyCode(info.code);
+            return true;
+        });
+        row.addView(sub);
+
+        LinearLayout acts = new LinearLayout(this);
+        acts.setOrientation(LinearLayout.HORIZONTAL);
+        acts.setPadding(0, dp(8), 0, 0);
+
+        TextView cp = new TextView(this);
+        cp.setText(t("复制卡密"));
+        cp.setTextSize(12);
+        cp.setTextColor(0xFF66D9FF);
+        cp.setPadding(0, 0, dp(18), 0);
+        cp.setOnClickListener(v -> copyCode(info.code));
+        acts.addView(cp);
+
+        TextView renew = new TextView(this);
+        renew.setText(t("复制续期信息"));
+        renew.setTextSize(12);
+        renew.setTextColor(0xFF66D9FF);
+        renew.setPadding(0, 0, dp(18), 0);
+        renew.setOnClickListener(v -> copyRenew(info));
+        acts.addView(renew);
+
+        TextView del = new TextView(this);
+        del.setText(t("移除这张卡"));
+        del.setTextSize(12);
+        del.setTextColor(0xFF66D9FF);
+        del.setPadding(0, 0, 0, 0);
+        del.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle(t("移除这张卡？"))
+                .setMessage(t("只是从这台机器上删掉，卡本身没作废；重新贴回来还能用。"))
+                .setPositiveButton(t("移除"), (d, w) -> {
+                    LicenseStore.remove(this, info.code);
+                    refresh();
+                })
+                .setNegativeButton(t("取消"), null)
+                .show());
+        acts.addView(del);
+        row.addView(acts);
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(10);
+        list.addView(row, lp);
+    }
+
+    /** 续期时把「卡号 + 到期 + 设备号」一次复制给对方。 */
+    private void copyRenew(License.Info info) {
+        String what = info.kind == License.KIND_PLUGIN
+                ? t("插件 ") + (info.plugin.isEmpty() ? "?" : info.plugin)
+                : t("IK 本体");
+        String txt = tf("续期申请：%s，卡号 %s，%s，设备号 %s", what, info.code,
+                info.permanent ? t("永久有效") : tf("到期 %s", License.dayStr(info.expire)),
+                LicenseStore.deviceId(this));
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("ik-license", txt));
+            Tools.snackbar(this, t("续期信息已复制，直接发给发卡方"), null, null);
+        } catch (Throwable e) {
+            Tools.snackbar(this, t("复制失败：") + e, null, null);
+        }
+    }
+
+    /** 到期提醒开关。 */
+    private View remindBox() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setPadding(dp(14), dp(12), dp(14), dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0x0DFFFFFF);
+        bg.setCornerRadius(dp(14));
+        box.setBackground(bg);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView lab = new TextView(this);
+        lab.setText(t("到期前 7 / 3 / 1 天提醒一次"));
+        lab.setTextSize(13f);
+        lab.setTextColor(Color.WHITE);
+        col.addView(lab);
+        TextView note = new TextView(this);
+        note.setText(t("每天 09:00 检查一次本地卡密，不联网也能算"));
+        note.setTextSize(11.5f);
+        note.setTextColor(0xFF7E889B);
+        note.setPadding(0, dp(4), 0, 0);
+        col.addView(note);
+        box.addView(col, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView sw = new TextView(this);
+        boolean on = LicenseRemind.enabled(this);
+        sw.setText(on ? t("已开") : t("已关"));
+        sw.setTextSize(12f);
+        sw.setTypeface(Typeface.DEFAULT_BOLD);
+        sw.setGravity(Gravity.CENTER);
+        sw.setPadding(dp(12), dp(6), dp(12), dp(6));
+        sw.setTextColor(on ? 0xFF0A1020 : Color.WHITE);
+        sw.setBackground(on ? Tools.pillButton(this, 28, true) : Tools.liquidGlassCard(this, 14));
+        sw.setOnClickListener(v -> {
+            boolean now = LicenseRemind.enabled(this);
+            if (!now && Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                LicenseRemind.setEnabled(this, true);
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 0x91);
+            } else {
+                LicenseRemind.setEnabled(this, !now);
+            }
+            boolean after = LicenseRemind.enabled(this);
+            sw.setText(after ? t("已开") : t("已关"));
+            sw.setTextColor(after ? 0xFF0A1020 : Color.WHITE);
+            sw.setBackground(after ? Tools.pillButton(this, 28, true)
+                    : Tools.liquidGlassCard(this, 14));
+        });
+        box.addView(sw);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(10);
+        box.setLayoutParams(lp);
+        return box;
+    }
+
+    /** 本机设备号：换机或被服务器要求绑定时要报这个。 */
+    private View deviceBox() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(14), dp(12), dp(14), dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0x0DFFFFFF);
+        bg.setCornerRadius(dp(14));
+        box.setBackground(bg);
+        TextView lab = new TextView(this);
+        lab.setText(t("本机设备号（换机绑定、找发卡方核对时报这个）"));
+        lab.setTextSize(12f);
+        lab.setTextColor(0xFF7E889B);
+        box.addView(lab);
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setPadding(0, dp(6), 0, 0);
+        TextView id = new TextView(this);
+        id.setText(LicenseStore.deviceId(this));
+        id.setTextSize(13f);
+        id.setTypeface(Typeface.MONOSPACE);
+        id.setTextColor(Color.WHITE);
+        line.addView(id, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView cp = new TextView(this);
+        cp.setText(t("复制"));
+        cp.setTextSize(12f);
+        cp.setTextColor(0xFF66D9FF);
+        cp.setOnClickListener(v -> {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                        getSystemService(CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("ik-device",
+                        LicenseStore.deviceId(this)));
+                Tools.snackbar(this, t("设备号已复制"), null, null);
+            } catch (Throwable e) {
+                Tools.snackbar(this, t("复制失败：") + e, null, null);
+            }
+        });
+        line.addView(cp);
+        box.addView(line);
+        return box;
     }
 
     private void refreshState() {
