@@ -474,6 +474,13 @@ public class SandboxActivity extends BaseActivity {
             slTag.setPadding(dp(6), 0, 0, 0);
             nameRow.addView(slTag);
         }
+        if (a.secure) {
+            TextView scTag = new TextView(this);
+            scTag.setText("🔒");
+            scTag.setTextSize(9.5f);
+            scTag.setPadding(dp(6), 0, 0, 0);
+            nameRow.addView(scTag);
+        }
         if (a.pinned) {
             TextView pinTag = new TextView(this);
             pinTag.setText(t("置顶"));
@@ -585,6 +592,7 @@ public class SandboxActivity extends BaseActivity {
         list.add(a.pinned ? t("取消置顶") : t("置顶"));
         if (hasLast) list.add(t("从上次的页面继续"));
         list.add(a.incognito ? t("关闭无痕（退出不清缓存）") : t("开启无痕（退出清缓存）"));
+        list.add(a.secure ? t("关闭隐私模式（允许截屏）") : t("开启隐私模式（禁止截屏）"));
         list.add(a.frozen ? t("解冻") : t("冻结（释放内存）"));
         list.add(t("应用信息"));
         list.add(t("诊断信息"));
@@ -608,6 +616,12 @@ public class SandboxActivity extends BaseActivity {
                         Tools.snackbar(this, a.incognito
                                 ? t("无痕已关闭：退出后缓存留着，下次开更快")
                                 : t("无痕已开启：退出后自动清缓存与网页数据"), null, null);
+                    } else if (w == i++) {
+                        SandboxStore.setSecure(this, a.pkg, !a.secure);
+                        refresh();
+                        Tools.snackbar(this, a.secure
+                                ? t("隐私模式已关：可以截屏了")
+                                : t("隐私模式已开：下次打开禁止截屏，最近任务不留预览"), null, null);
                     } else if (w == i++) {
                         freezeToggle(a);
                     } else if (w == i++) {

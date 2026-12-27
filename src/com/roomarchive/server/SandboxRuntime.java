@@ -43,6 +43,10 @@ public final class SandboxRuntime {
                     return true;
                 }
             };
+    /** 本次启动从哪一刻开始算（198 冷/热启动耗时）。 */
+    private static volatile long bootAt = 0;
+    private static volatile boolean bootCold = true;
+    private static volatile boolean warnedThreads = false;
     /** 兼容旧调用：最近一次装上的环境。业务逻辑一律走 ENVS。 */
     private static volatile SandboxEnv env;
     private static volatile Instrumentation original;
@@ -83,6 +87,10 @@ public final class SandboxRuntime {
         private final File dataDir;
         /** 降级启动的原因：非空表示 Application 没按原样跑起来，但页面已经拉起来了。 */
         public final String degraded;
+        /** 隐私模式（176）：页面创建时加 FLAG_SECURE，最近任务里不留内容。 */
+        public boolean secure = false;
+        /** 首帧是否已经记过（只记第一次 resume）。 */
+        boolean frameDone = false;
 
         private SandboxEnv(String pkg, String apk, String launch, ClassLoader loader,
                            Resources res, AssetManager assets, Application app, Context ctx,
@@ -214,6 +222,15 @@ public final class SandboxRuntime {
         }
     }
 
+    /** create() 收尾统一走这里：记一次冷启动耗时。 */
+    private static SandboxEnv done(Context host, String pkg, SandboxEnv e) {
+        try {
+            e.secure = SandboxStore.isSecure(host, pkg);
+            SandboxStore.recordStart(host, pkg, Math.max(1, System.currentTimeMillis() - bootAt), bootCold);
+        } catch (Throwable ignored) {}
+        return e;
+    }
+
     public static SandboxEnv env() { return env; }
 
     /** 这个包现在是不是开着（列表上打「运行中」用）。 */
@@ -260,8 +277,16 @@ public final class SandboxRuntime {
 
     public static SandboxEnv create(Context host, String pkg) throws Exception {
         hostRef = host.getApplicationContext();
+        bootAt = System.currentTimeMillis();
         SandboxEnv hit = ENVS.get(pkg);
-        if (hit != null) return hit;
+        if (hit != null) {
+            // 热启动：环境已经在内存里，基本是 0 成本
+            bootCold = false;
+            try { SandboxStore.recordStart(host, pkg, Math.max(0, System.currentTimeMillis() - bootAt), false); }
+            catch (Throwable ignored) {}
+            return hit;
+        }
+        bootCold = true;
         SandboxStore.App meta = SandboxStore.get(host, pkg);
         if (meta == null) throw new VmError("E-VM-001", I18n.t("沙箱里没有这个包：") + pkg);
         String apk = meta.apk;
@@ -404,7 +429,7 @@ public final class SandboxRuntime {
                     t1 - t0, ts2 - t1, t3 - ts2, t3 - t0));
             if (soReport != null && soReport.length() > 0) SandboxStore.setSoReport(host, pkg, soReport);
         } catch (Throwable ignored) {}
-        return made;
+        return done(host, pkg, made);
     }
 
     /**
@@ -700,6 +725,13 @@ public final class SandboxRuntime {
             SandboxEnv own = ENVOF.get(activity);
             if (ACT_CLASS.containsKey(activity) && own != null) {
                 try { own.fixActivity(activity); } catch (Throwable ignored) {}
+                // 隐私模式（176）：这一页不许截屏，最近任务里也不留内容
+                if (own.secure) {
+                    try {
+                        activity.getWindow().addFlags(
+                                android.view.WindowManager.LayoutParams.FLAG_SECURE);
+                    } catch (Throwable ignored) {}
+                }
             }
             try {
                 base.callActivityOnCreate(activity, icicle);
@@ -722,6 +754,25 @@ public final class SandboxRuntime {
                 base.callActivityOnResume(activity);
             } catch (Throwable t) {
                 fail(activity, t);
+            }
+            // 首帧耗时（198）：只记第一次 resume，冷/热启动都能看出放开屏用了多久
+            if (own != null && !own.frameDone && bootAt > 0) {
+                own.frameDone = true;
+                try { SandboxStore.recordFrame(hostRef, own.pkg, Math.max(1, System.currentTimeMillis() - bootAt)); }
+                catch (Throwable ignored) {}
+            }
+            // 线程看门狗（214/215）：沙箱和 IK 同进程，线程爆了会先卡死宿主
+            if (!warnedThreads) {
+                int th = SandboxWatch.threadCount();
+                if (th > 250) {
+                    warnedThreads = true;
+                    try {
+                        android.widget.Toast.makeText(hostRef,
+                                I18n.t("这个应用开了 ") + th + I18n.t(" 个线程，IK 可能会变卡；卡住了可以在虚拟机列表里「停止全部沙箱」。"),
+                                android.widget.Toast.LENGTH_LONG).show();
+                        DiagLog.e(I18n.t("沙箱"), I18n.t("E-VM-019 线程数过多：") + th, null);
+                    } catch (Throwable ignored) {}
+                }
             }
         }
 

@@ -56,6 +56,13 @@ public final class SandboxStore {
         public boolean frozen = false;
         /** 距上次使用多少天，用来判断「已休眠」（201）。 */
         public int idleDays = 0;
+        /** 隐私模式：这个应用在最近任务里不留截图、也不许截屏（176）。 */
+        public boolean secure = false;
+        /** 上次启动耗时与是冷是热（198）。 */
+        public long lastStartMs = 0;
+        public boolean lastCold = true;
+        /** 上次首帧耗时（放开屏用了多久）。 */
+        public long lastFrameMs = 0;
         public long installedAt = 0, lastRunAt = 0;
         public int runCount = 0, crashCount = 0;
         public Bitmap icon;
@@ -181,6 +188,43 @@ public final class SandboxStore {
 
     public static void setSoReport(Context c, String pkg, String text) {
         putField(c, pkg, "soReport", text == null ? "" : text);
+    }
+
+    /** 隐私模式（176）：最近任务的缩略图不留内容，也禁止截屏。 */
+    public static void setSecure(Context c, String pkg, boolean on) {
+        putField(c, pkg, "secure", on);
+    }
+
+    /** 快速判断（沙箱页每次创建都要问一次，别每次都解析整份 meta）。 */
+    public static boolean isSecure(Context c, String pkg) {
+        try {
+            File meta = new File(dirOf(c, pkg), "meta.json");
+            if (!meta.exists()) return false;
+            JSONObject o = new JSONObject(new String(readAll(new java.io.FileInputStream(meta)), "UTF-8"));
+            return o.optBoolean("secure");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 记录一次启动耗时（198）：冷启动还是热启动分开记。 */
+    public static void recordStart(Context c, String pkg, long ms, boolean cold) {
+        try {
+            File d = dirOf(c, pkg);
+            File meta = new File(d, "meta.json");
+            if (!meta.exists()) return;
+            JSONObject o = new JSONObject(new String(readAll(new java.io.FileInputStream(meta)), "UTF-8"));
+            o.put("startMs", ms);
+            o.put("startCold", cold);
+            o.put("startCount", o.optInt("startCount") + 1);
+            o.put("frameMs", 0);
+            writeMeta(d, o);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 首帧时间：从开始装环境到页面第一次 resume。 */
+    public static void recordFrame(Context c, String pkg, long ms) {
+        putField(c, pkg, "frameMs", ms);
     }
 
     /** 冻结（165）：数据留着，只释放加载器与句柄；点开就解冻。 */
@@ -524,6 +568,7 @@ public final class SandboxStore {
         sb.append(I18n.t("完整性：")).append(integrity(c, pkg).isEmpty() ? "OK" : integrity(c, pkg)).append("\n");
         sb.append(I18n.t("置顶：")).append(a.pinned ? I18n.t("是") : I18n.t("否")).append("\n");
         sb.append(I18n.t("无痕（退出清缓存）：")).append(a.incognito ? I18n.t("开") : I18n.t("关")).append("\n");
+        if (a.lastStartMs > 0) sb.append(launchWord(a)).append("\n");
         if (a.watch != null && !a.watch.isEmpty())
             sb.append(I18n.t("上次退出：")).append(a.watch)
                     .append(a.fdGrow >= 3 ? I18n.t("（fd 连续上涨，疑似泄漏）") : "").append("\n");
@@ -581,6 +626,10 @@ public final class SandboxStore {
                 a.fdGrow = o.optInt("fdGrow");
                 a.lastCrashBrief = o.optString("lastCrashBrief", "");
                 a.frozen = o.optBoolean("frozen");
+                a.secure = o.optBoolean("secure");
+                a.lastStartMs = o.optLong("startMs");
+                a.lastCold = o.optBoolean("startCold", true);
+                a.lastFrameMs = o.optLong("frameMs");
                 if (a.lastRunAt > 0)
                     a.idleDays = (int) Math.max(0, (System.currentTimeMillis() - a.lastRunAt) / 86400000L);
             }
@@ -944,10 +993,23 @@ public final class SandboxStore {
         sb.append(I18n.t("\n【沙箱数据】")).append(String.format("%.1f MB", dataSize(c, pkg) / 1048576f))
           .append(I18n.t(" · 缓存 ")).append(String.format("%.1f MB", cacheSize(c, pkg) / 1048576f)).append("\n");
         if (a.incognito) sb.append(I18n.t("【无痕】退出后自动清缓存与 WebView 数据")).append("\n");
+        if (a.secure) sb.append(I18n.t("【隐私模式】最近任务不留截图，禁止截屏")).append("\n");
+        if (a.lastStartMs > 0) {
+            sb.append(launchWord(a)).append("\n");
+        }
         if (a.watch != null && !a.watch.isEmpty()) sb.append(I18n.t("【上次退出】")).append(a.watch).append("\n");
         int cf = crashFiles(c, pkg);
         if (cf > 0) sb.append(I18n.t("【崩溃归档】")).append(cf).append(I18n.t(" 份")).append("\n");
         return sb.toString();
+    }
+
+    /** 「冷启动 1.2s · 首帧 1.8s」这种人话（198）。 */
+    private static String launchWord(App a) {
+        String w = (a.lastCold ? I18n.t("冷启动 ") : I18n.t("热启动 "))
+                + String.format(java.util.Locale.US, "%.1fs", a.lastStartMs / 1000f);
+        if (a.lastFrameMs > 0)
+            w += I18n.t(" · 首帧 ") + String.format(java.util.Locale.US, "%.1fs", a.lastFrameMs / 1000f);
+        return I18n.t("【启动耗时】") + w;
     }
 
     /** 数 apk 里 classes*.dex 的方法数（dex 头 0x58 处是 method_ids_size），顺带数文件个数。 */
