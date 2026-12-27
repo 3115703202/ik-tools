@@ -105,7 +105,82 @@ public class LicenseActivity extends BaseActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = dp(8);
         tv.setLayoutParams(lp);
+        // 5.6.78：这条色带原来只是「告诉你快到期了」，点它没反应——用户第一个反应就是去点。
+        // 现在点开一张续期说明：到底哪张卡过期、还剩几天、续期要给对方什么信息、粘到哪。
+        final int fLeft = minLeft, fExp = expired;
+        tv.setOnClickListener(v -> showRenewGuide(fLeft, fExp));
         return tv;
+    }
+
+    /** 5.6.78：续期说明。卡密是「对方签发、你粘贴」，所以这里把要提供的信息整理成一段可直接复制的话。 */
+    private void showRenewGuide(int minLeft, int expired) {
+        try {
+            StringBuilder msg = new StringBuilder();
+            int body = 0, plug = 0, perm = 0, leftMin = Integer.MAX_VALUE;
+            for (License.Info i : LicenseStore.all(this)) {
+                if (i.permanent) { perm++; continue; }
+                if (i.kind == 0) body++; else plug++;
+                int left = i.expire - License.dayOf(System.currentTimeMillis());
+                if (left < leftMin) leftMin = left;
+            }
+            msg.append(t("续期前先看清楚这几项：")).append("\n\n");
+            msg.append(t("卡数量：")).append(t("本体卡 ")).append(body)
+                    .append(" / ").append(t("插件卡 ")).append(plug)
+                    .append(" / ").append(t("永久卡 ")).append(perm).append("\n");
+            if (expired > 0) msg.append("· ").append(t("已过期张数：")).append(expired)
+                    .append("，").append(t("对应插件已经停用")).append("\n");
+            if (leftMin != Integer.MAX_VALUE && leftMin >= 0) {
+                msg.append(leftMin <= 0 ? t("有一张今天到期")
+                        : (t("最快到期还有 ") + leftMin + t(" 天后到期")));
+                msg.append("\n");
+            }
+            if (body == 0 && perm == 0) {
+                msg.append("\n").append(t("⚠ 没有本体卡：本体卡一旦为空，App 会在启动时停在卡密页。"));
+                msg.append("\n");
+            }
+            msg.append("\n").append(t("续期方法：让发卡方按「版本 + 类型 + 插件 id + 天数」重新签发一张，"
+                    + "拿到 IK1- 开头的那串粘到下面输入框，点「登录卡密」就会叠加上去。永久卡不需要续期。"));
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle(t("续期说明"))
+                    .setMessage(msg.toString())
+                    .setPositiveButton(t("复制续期信息"), (d, w) -> {
+                        copyRenewText();
+                    })
+                    .setNegativeButton(t("知道了"), null)
+                    .show();
+        } catch (Throwable e) {
+            try {
+                Toast.makeText(this, t("打开失败：") + e, Toast.LENGTH_SHORT).show();
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 把「续期要提供的信息」复制成一段话，直接发给发卡方就行。 */
+    private void copyRenewText() {
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append("IK 工具箱 续期信息").append("\n");
+            String ver = "?";
+            try {
+                ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Throwable ignored) {}
+            sb.append("版本：").append(ver).append("\n");
+            int today = License.dayOf(System.currentTimeMillis());
+            for (License.Info i : LicenseStore.all(this)) {
+                sb.append(i.kind == 0 ? "本体卡：" : "插件卡：");
+                sb.append(i.plugin == null || i.plugin.isEmpty() ? "-" : i.plugin).append("  ");
+                sb.append(i.permanent ? "永久" : (Math.max(0, i.expire - today) + " 天"));
+                sb.append("  到期日 ").append(i.expire).append("\n");
+            }
+            sb.append("需要：按上面类型续发，粘回卡密页即可");
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(
+                    android.content.ClipData.newPlainText("ik_renew", sb.toString()));
+            Toast.makeText(this, t("续期信息已复制"), Toast.LENGTH_SHORT).show();
+        } catch (Throwable e) {
+            Toast.makeText(this, t("复制失败"), Toast.LENGTH_SHORT).show();
+        }
     }
 
     /** Android 13+ 没给通知权限时，说清楚「到期提醒发不出来」，点一下直接去申请。 */

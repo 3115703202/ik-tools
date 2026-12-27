@@ -23,6 +23,7 @@ public class CrashLogActivity extends BaseActivity {
     private TextView body;
     private TextView stateTv;
     private TextView enBtn;
+    private TextView stabilityBtn;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -58,6 +59,18 @@ public class CrashLogActivity extends BaseActivity {
         enBtn.setVisibility(android.view.View.GONE);
         btnRow2.addView(enBtn);
         root.addView(btnRow2);
+
+        // 5.6.78：导出 + 解除稳定模式。
+        // 导出＝把崩溃摘要、堆栈、状态行、英文漏词、诊断日志合成一个 txt，存到 Download/IK工具箱，
+        // 再拉起系统分享面板，用户可以直接发给我，不用再截图对字。
+        LinearLayout btnRow3 = new LinearLayout(this);
+        btnRow3.setGravity(Gravity.CENTER_VERTICAL);
+        btnRow3.setPadding(0, dp(8), 0, 0);
+        btnRow3.addView(btn(I18n.t("导出诊断文件"), 0x3322C55E, v -> exportDiag()));
+        LinearLayout.LayoutParams stLp = null;
+        stabilityBtn = btn(I18n.t("解除稳定模式"), 0x33F59E0B, v -> unlockStability());
+        btnRow3.addView(stabilityBtn);
+        root.addView(btnRow3);
 
         body = new TextView(this);
         body.setTextSize(11.5f);
@@ -120,10 +133,29 @@ public class CrashLogActivity extends BaseActivity {
             String boot = Boot.describe(this);
             if (!boot.isEmpty()) stateTv.setText(stateTv.getText() + I18n.t("\n冷启动耗时：") + boot);
         } catch (Throwable ignored) {}
+        // 5.6.78：稳定模式与崩溃摘要。摘要比长堆栈先看——它一行就说清「中文/英文崩的、崩在哪个类」。
+        try {
+            String st = Stability.describe(this);
+            if (!st.isEmpty()) stateTv.setText(stateTv.getText() + I18n.t("\n") + st);
+        } catch (Throwable ignored) {}
+        try {
+            String sum = Stability.summary(this);
+            if (!sum.trim().isEmpty()) {
+                String head = sum;
+                int cut = sum.indexOf("--- ");
+                if (cut > 0) head = sum.substring(0, cut);
+                stateTv.setText(stateTv.getText() + "\n" + I18n.t("最近一次崩溃摘要：") + "\n" + head.trim());
+            }
+        } catch (Throwable ignored) {}
         String en = readCrash("last_en.txt");
         if (enBtn != null) enBtn.setVisibility(en.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         if (!en.isEmpty()) {
             stateTv.setText(stateTv.getText() + I18n.t("\n另有英文界面崩溃留档 last_en.txt（安全模式自动回落前存下的那份）"));
+        }
+        if (stabilityBtn != null) {
+            boolean locked = false;
+            try { locked = Stability.isLocked(this); } catch (Throwable ignored) {}
+            stabilityBtn.setVisibility(locked ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -155,6 +187,96 @@ public class CrashLogActivity extends BaseActivity {
         } catch (Throwable t) {
             toast(I18n.t("切换失败：") + t);
         }
+    }
+
+    /** 5.6.78：一键导出诊断文件并拉起分享面板。 */
+    private void exportDiag() {
+        toast(I18n.t("正在导出…"));
+        final android.content.Context ctx = this;
+        new Thread(() -> {
+            File f = null;
+            try {
+                StringBuilder sb = new StringBuilder();
+                sb.append("IK 工具箱 诊断导出\n");
+                String ver = "?";
+                try {
+                    android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                    ver = pi.versionName + " (" + pi.versionCode + ")";
+                } catch (Throwable ignored) {}
+                sb.append("版本：").append(ver).append("\n");
+                sb.append("时间：").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",
+                        java.util.Locale.CHINA).format(new java.util.Date())).append("\n");
+                sb.append("机型：").append(android.os.Build.MODEL).append(" / sdk ")
+                        .append(android.os.Build.VERSION.SDK_INT).append("\n");
+                sb.append("语言：").append(I18n.isEn(this) ? "en" : "zh").append("\n\n");
+
+                String sum = Stability.summary(this);
+                if (!sum.trim().isEmpty()) sb.append("==== 崩溃摘要 ====\n").append(sum.trim()).append("\n\n");
+                String crash = CrashLogger.last(this);
+                if (!crash.trim().isEmpty()) sb.append("==== 崩溃堆栈 ====\n").append(crash.trim()).append("\n\n");
+                sb.append("==== 状态 ====\n").append(stateTv == null ? "" :
+                        stateTv.getText().toString()).append("\n\n");
+                java.util.List<String> miss = I18n.misses();
+                if (!miss.isEmpty()) {
+                    sb.append("==== 英文漏词 (").append(miss.size()).append(") ====\n");
+                    for (String x : miss) sb.append(x).append("\n");
+                    sb.append("\n");
+                }
+                try {
+                    String tail = DiagLog.tail(8000);
+                    if (tail != null && !tail.trim().isEmpty()) {
+                        sb.append("==== 诊断日志 tail ====\n").append(tail.trim()).append("\n");
+                    }
+                } catch (Throwable ignored) {}
+
+                File dir = FileStore.publicDir(this);
+                if (dir == null || !FileStore.writable(dir)) dir = FileStore.outDir(this);
+                if (dir != null && !dir.exists()) dir.mkdirs();
+                String name = "IK-诊断-" + new java.text.SimpleDateFormat("MMdd-HHmmss",
+                        java.util.Locale.CHINA).format(new java.util.Date()) + ".txt";
+                f = new File(dir, name);
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
+                    out.write(sb.toString().getBytes("UTF-8"));
+                }
+            } catch (Throwable t) {
+                f = null;
+            }
+            final File outFile = f;
+            runOnUiThread(() -> {
+                if (outFile == null) {
+                    toast(I18n.t("导出失败：写文件被拒"));
+                    return;
+                }
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain");
+                    android.net.Uri u = IkFileProvider.uriFor(ctx, outFile);
+                    if (u != null) {
+                        i.putExtra(Intent.EXTRA_STREAM, u);
+                        i.setClipData(ClipData.newRawUri("diag", u));
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    }
+                    i.putExtra(Intent.EXTRA_SUBJECT, I18n.t("IK 工具箱 诊断"));
+                    startActivity(Intent.createChooser(i, I18n.t("导出诊断文件")));
+                    toast(I18n.t("已导出：") + outFile.getName());
+                } catch (Throwable t) {
+                    toast(I18n.t("文件已保存：") + outFile.getAbsolutePath());
+                }
+            });
+        }, "ik-diag-export").start();
+    }
+
+    /** 5.6.78：解除稳定模式（清计数、恢复自动任务与动效）。 */
+    private void unlockStability() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(I18n.t("解除稳定模式"))
+                .setMessage(I18n.t("解除后恢复动效与自动后台任务。如果 App 又开始闪退，会再次自动进入稳定模式。继续？"))
+                .setPositiveButton(I18n.t("解除"), (d, w) -> {
+                    Stability.unlock(this);
+                    refresh();
+                    toast(I18n.t("已解除稳定模式"));
+                })
+                .setNegativeButton(I18n.t("取消"), null).show();
     }
 
     private void copyEn() {

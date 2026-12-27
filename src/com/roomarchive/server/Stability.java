@@ -1,0 +1,254 @@
+package com.roomarchive.server;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.io.File;
+import java.io.FileOutputStream;
+
+/**
+ * 5.6.78：崩溃熔断（Stability）。
+ *
+ * 为什么还要再加一层：SafeMode 只看「上次没活到界面出来」，且只对英文回落中文。
+ * 但真机上「切英文 → 回首页 → 秒退」反复出现，用户又从来没把堆栈发出来，说明
+ * 光「回落一次语言」不够——崩溃可能是同一个原因连崩好几次，用户连崩溃记录页都进不去。
+ *
+ * 这一层只看结果，不猜原因：
+ *   - 每次进程起来记 bootAt；主界面真正画完记 readyAt；
+ *   - 下次启动时如果「上回 bootAt 在、readyAt 没跟上」或「上回有崩溃落盘」，算一次异常启动；
+ *   - 连续两次异常启动 → 进「稳定模式」：强制中文 + 关动效与背景模糊 + 跳过所有自动网络任务
+ *     （后台巡检、插件自动检查、匿名心跳），只保留手动功能，保证用户至少能进到「崩溃记录」；
+ *   - 每崩溃一次留一份「崩溃摘要」（时间/语言/线程/异常首行/最近日志尾），
+ *     一句话就能判断是中文还是英文崩的、崩在哪个模块。
+ *
+ * 稳定模式是可见的：主界面顶部会出现一条可点的横幅，点开就是崩溃记录页，
+ * 那里能一键导出成 txt 分享出来。用户不进设置也能脱困，也能把证据拿出来。
+ */
+public final class Stability {
+
+    private static final String SP = "ik_stab";
+    private static final String K_BOOT = "bootAt";
+    private static final String K_READY = "readyAt";
+    private static final String K_STRIKE = "strikes";
+    private static final String K_LOCKED = "locked";
+    private static final String K_LOCK_AT = "lockedAt";
+    private static final String K_LAST = "lastExit";
+
+    /** 连续几次异常启动后进稳定模式。2 次足够：一次可能是偶发，两次就是必现。 */
+    private static final int LOCK_AFTER = 2;
+
+    private static boolean lockedThisRun = false;
+    private static boolean checked = false;
+
+    private Stability() {}
+
+    private static SharedPreferences sp(Context c) {
+        return c.getApplicationContext().getSharedPreferences(SP, Context.MODE_PRIVATE);
+    }
+
+    /** App.onCreate 里调（放在 SafeMode 之后、所有自动任务之前）。 */
+    public static void onAppStart(Context c) {
+        try {
+            if (c == null) return;
+            Context app = c.getApplicationContext();
+            SharedPreferences p = sp(app);
+            long bootAt = p.getLong(K_BOOT, 0L);
+            long readyAt = p.getLong(K_READY, 0L);
+            long crashAt = crashFileAt(app);
+
+            boolean badExit = false;
+            if (bootAt > 0L && readyAt < bootAt) badExit = true;         // 上次没活到第一帧
+            if (crashAt > 0L && crashAt >= bootAt && bootAt > 0L) badExit = true; // 上次有崩溃落盘
+
+            int strikes = p.getInt(K_STRIKE, 0);
+            if (badExit) strikes++; else strikes = 0;
+            if (strikes >= LOCK_AFTER && !p.getBoolean(K_LOCKED, false)) {
+                lock(app, p, strikes);
+            }
+            lockedThisRun = p.getBoolean(K_LOCKED, false);
+            p.edit()
+                    .putLong(K_BOOT, System.currentTimeMillis())
+                    .putLong(K_READY, 0L)
+                    .putInt(K_STRIKE, Math.min(strikes, 9))
+                    .apply();
+            checked = true;
+        } catch (Throwable ignored) {}
+    }
+
+    /** 主界面第一帧画完之后调（与 SafeMode.onUiReady 同一处）。 */
+    public static void onUiReady(Context c) {
+        try {
+            if (c == null) return;
+            sp(c).edit().putLong(K_READY, System.currentTimeMillis()).apply();
+        } catch (Throwable ignored) {}
+    }
+
+    private static void lock(Context app, SharedPreferences p, int strikes) {
+        try {
+            // 1) 语言回中文：英文是已知最容易崩的那条路，先排除变量
+            I18n.setEn(app, false);
+            // 2) 关动效与背景模糊
+            SafeMode.forceCalm(app);
+            // 3) 跳过所有自动网络任务（App 里各模块会读这个开关）
+            p.edit().putBoolean("skipAuto", true)
+                    .putBoolean(K_LOCKED, true)
+                    .putLong(K_LOCK_AT, System.currentTimeMillis())
+                    .apply();
+            // 4) 留一条诊断：这次是因为连着崩了几次才进来的
+            DiagLog.i("stability", "locked after " + strikes + " bad startups");
+        } catch (Throwable ignored) {}
+    }
+
+    /** 稳定模式是否开着。 */
+    public static boolean isLocked(Context c) {
+        if (c == null) return false;
+        try {
+            return sp(c).getBoolean(K_LOCKED, false);
+        } catch (Throwable t) {
+            return lockedThisRun;
+        }
+    }
+
+    /** 稳定模式里跳过自动任务（后台巡检 / 插件自动检查 / 静默安全巡检）。 */
+    public static boolean skipAuto(Context c) {
+        if (c == null) return false;
+        try {
+            return sp(c).getBoolean("skipAuto", false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 用户手动解除：清计数、解锁、恢复自动任务。 */
+    public static void unlock(Context c) {
+        try {
+            sp(c).edit().putBoolean(K_LOCKED, false).putBoolean("skipAuto", false)
+                    .putInt(K_STRIKE, 0).putLong(K_LOCK_AT, 0).apply();
+            SafeMode.clearCalm(c);
+            DiagLog.i("stability", "unlocked by user");
+        } catch (Throwable ignored) {}
+    }
+
+    /** 崩溃时调用（CrashLogger 里）：记一份能一眼看懂的摘要，不依赖长堆栈。 */
+    public static void noteCrash(Context app, Thread t, Throwable e) {
+        try {
+            if (app == null || e == null) return;
+            Context a = app.getApplicationContext();
+            boolean en = I18n.isEn(a);
+            String head = e.getClass().getName();
+            String msg = e.getMessage();
+            if (msg != null && msg.length() > 120) msg = msg.substring(0, 120);
+            String where = topFrame(e);
+            StringBuilder sb = new StringBuilder();
+            sb.append("time: ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",
+                    java.util.Locale.CHINA).format(new java.util.Date()));
+            sb.append("\nlang: ").append(en ? "en" : "zh");
+            sb.append("\nthread: ").append(t == null ? "?" : t.getName());
+            sb.append("\nmain: ").append(t != null && android.os.Looper.getMainLooper().getThread() == t ? "yes" : "no");
+            sb.append("\ncrash: ").append(head).append(msg == null ? "" : (": " + msg));
+            sb.append("\nframe: ").append(where);
+            sb.append("\nver: ").append(ver(a));
+            sb.append("\nmodel: ").append(android.os.Build.MODEL).append(" / sdk ").append(android.os.Build.VERSION.SDK_INT);
+            try {
+                String tail = DiagLog.tail(900);
+                if (tail != null && !tail.trim().isEmpty()) {
+                    sb.append("\n--- 最近日志 ---\n").append(tail.trim());
+                }
+            } catch (Throwable ignored) {}
+            String s = sb.toString();
+            writeFile(new File(new File(a.getFilesDir(), "crash"), "summary.txt"), s);
+
+            // 英文崩 → 立刻回落，不等下一次启动（用户这次崩溃后重开就是中文）
+            if (en) {
+                I18n.setEn(a, false);
+                SafeMode.forceCalm(a);
+                DiagLog.i("stability", "en crash -> fallback zh");
+            }
+            // 记一次异常启动事实：即便这次是前台崩溃而不是「没活到第一帧」，
+            // 也要让下一次启动能算进 strike。
+            sp(a).edit().putLong(K_READY, 0L).apply();
+        } catch (Throwable ignored) {}
+    }
+
+    /** 崩溃摘要文本（没有返回空串）。 */
+    public static String summary(Context c) {
+        try {
+            File f = new File(new File(c.getFilesDir(), "crash"), "summary.txt");
+            if (!f.exists()) return "";
+            return readFile(f);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** 稳定模式那行说明，供界面展示。 */
+    public static String describe(Context c) {
+        try {
+            SharedPreferences p = sp(c);
+            if (!p.getBoolean(K_LOCKED, false)) return "";
+            long at = p.getLong(K_LOCK_AT, 0);
+            String when = at <= 0 ? "" : new java.text.SimpleDateFormat("MM-dd HH:mm",
+                    java.util.Locale.CHINA).format(new java.util.Date(at));
+            return I18n.t("稳定模式") + (when.isEmpty() ? "" : " · " + when)
+                    + I18n.t("：已切回中文、关闭动效与自动后台任务");
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static String topFrame(Throwable e) {
+        try {
+            StackTraceElement[] st = e.getStackTrace();
+            for (StackTraceElement el : st) {
+                String cn = el.getClassName();
+                if (cn == null) continue;
+                if (cn.startsWith("java.") || cn.startsWith("android.") || cn.startsWith("kotlin.")) continue;
+                return cn + "#" + el.getMethodName() + ":" + el.getLineNumber();
+            }
+            return st.length > 0 ? st[0].toString() : "";
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static String ver(Context c) {
+        try {
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            return pi.versionName + " (" + pi.versionCode + ")";
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    private static long crashFileAt(Context app) {
+        try {
+            File f = new File(new File(app.getFilesDir(), "crash"), "last.txt");
+            return f.exists() ? f.lastModified() : 0L;
+        } catch (Throwable t) {
+            return 0L;
+        }
+    }
+
+    private static void writeFile(File f, String s) {
+        try {
+            File dir = f.getParentFile();
+            if (dir != null && !dir.exists()) dir.mkdirs();
+            try (FileOutputStream out = new FileOutputStream(f)) {
+                out.write(s.getBytes("UTF-8"));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static String readFile(File f) {
+        try {
+            byte[] b = new byte[(int) Math.min(f.length(), 64 * 1024)];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                int off = 0, r;
+                while (off < b.length && (r = in.read(b, off, b.length - off)) > 0) off += r;
+                return new String(b, 0, off, "UTF-8");
+            }
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+}

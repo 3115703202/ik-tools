@@ -42,6 +42,8 @@ public class LinkCheckActivity extends BaseActivity {
     private final List<Row> rows = new ArrayList<>();
     private LinearLayout list;
     private TextView summary;
+    /** 5.6.78：坏链明细。原来只报「有 3 条不能用了」，用户还得一条条往下翻才知道是哪三条。 */
+    private TextView badDetail;
     private TextView hint;
     private boolean running = false;
     /** 5.6.73：latest.json 那五条还没回来时，先别把这一轮判结束（否则 pool 被关、后加的行探不了）。 */
@@ -137,6 +139,14 @@ public class LinkCheckActivity extends BaseActivity {
         summary.setPadding(0, dp(2), 0, dp(10));
         summary.setText(I18n.t("正在检测…"));
         root.addView(summary);
+
+        badDetail = new TextView(this);
+        badDetail.setTextSize(11.5f);
+        badDetail.setTextColor(0xFFD08A2E);
+        badDetail.setPadding(dp(6), 0, dp(6), dp(8));
+        badDetail.setTextIsSelectable(true);
+        badDetail.setVisibility(View.GONE);
+        root.addView(badDetail);
 
         ScrollView sv = new ScrollView(this);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
@@ -486,8 +496,22 @@ public class LinkCheckActivity extends BaseActivity {
         }
         if (bad == 0) {
             summary.setText(I18n.tf(this, "全部通过 · %s 项", rows.size()));
+            if (badDetail != null) badDetail.setVisibility(View.GONE);
         } else {
             summary.setText(I18n.tf(this, "有 %s 条不能用了 · 通过 %s/%s", bad, ok, rows.size()));
+            // 5.6.78：把坏的那几条名字 + 状态 + 完整地址摊开，能直接复制去查
+            if (badDetail != null) {
+                StringBuilder sb = new StringBuilder();
+                sb.append(I18n.t("坏链明细（可直接复制）：")).append("\n");
+                for (Row r : rows) {
+                    if (pass(r) || "any".equals(r.expect)) continue;
+                    sb.append("· ").append(r.name).append("  ")
+                            .append(r.err != null ? r.err : ("HTTP " + r.code)).append("\n");
+                    sb.append("    ").append(r.url).append("\n");
+                }
+                badDetail.setText(sb.toString().trim());
+                badDetail.setVisibility(View.VISIBLE);
+            }
         }
         if (pool != null) pool.shutdown();
         try {

@@ -35,6 +35,8 @@ public class CrashLogger implements Thread.UncaughtExceptionHandler {
     @Override
     public void uncaughtException(Thread t, Throwable e) {
         try { write(t, e); } catch (Throwable ignored) {}
+        // 5.6.78：先留一份「一眼能看懂」的摘要（语言/线程/异常首行/最近日志），长堆栈照样存
+        try { Stability.noteCrash(app, t, e); } catch (Throwable ignored) {}
         try { recover(); } catch (Throwable ignored) {}
         if (prev != null) prev.uncaughtException(t, e);
     }

@@ -139,7 +139,10 @@ class MainActivity : ComponentActivity() {
         }
 
         // 5.5.111：界面真正画出来之后再标记「这次启动是好的」，安全模式靠它判断上次是否异常退出
-        Handler(Looper.getMainLooper()).postDelayed({ SafeMode.onUiReady(this) }, 1200L)
+        Handler(Looper.getMainLooper()).postDelayed({
+            SafeMode.onUiReady(this)
+            com.roomarchive.server.Stability.onUiReady(this)
+        }, 1200L)
 
         // 后台拉取最新公告，有新版本公告再弹一次
         NoticeCenter.fetch(this) {

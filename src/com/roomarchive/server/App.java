@@ -76,15 +76,19 @@ public class App extends Application {
         CrashLogger.install(this);
         // 5.5.151：启动后后台核对一次 dex 与签名基线，异常只记审计不打断
         ApkSelfCheck.ensureAsync(this);
-        // 5.5.153：每周一次后台静默巡检，只有出现高风险应用才发一条通知
-        SecuritySweep.maybeRun(this);
         // 5.5.111：启动安全模式。上次没活到界面出来（含渲染线程 native 崩溃）且当前是英文时，
         // 自动回落中文，避免「一开就退」的死循环；崩溃原文另存 crash/last_en.txt。
         SafeMode.onAppStart(this);
+        // 5.6.78：崩溃熔断。连续两次「启动即崩」就进稳定模式：强制中文、关动效、跳过自动后台任务。
+        // 必须排在所有自动任务之前，否则这一轮已经跑出去的网络请求收不回来。
+        Stability.onAppStart(this);
+        // 5.5.153：每周一次后台静默巡检，只有出现高风险应用才发一条通知
+        // 5.6.78：稳定模式下跳过所有自动后台任务（它们是最容易在「语言/网络」边界上出错的那批）
+        if (!Stability.skipAuto(this)) SecuritySweep.maybeRun(this);
         // 5.6.74：卡密闸门改成 Application 级兜底，恢复任务栈 / onNewIntent 这些不走 onCreate 的入口也能拦住
         GateKeeper.install(this);
         // 5.6.77：每 24 小时后台探一遍对外链接，坏了发通知（有网才跑，单次约 16 个请求）
-        LinkWatch.maybeRun(this);
+        if (!Stability.skipAuto(this)) LinkWatch.maybeRun(this);
         registerPresenceHeartbeat();
         // 5.x Compose 主壳是深色蓝调；首次安装若用户从未设置过主题，直接落到深色，
         // 避免旧 Java 页面、状态栏仍是浅色导致一打开就割裂。
@@ -199,7 +203,8 @@ public class App extends Application {
             @Override public void onActivityResumed(android.app.Activity a) {
                 resumedActivities++;
                 heartbeatHandler.removeCallbacks(heartbeat);
-                heartbeatHandler.post(heartbeat);
+                // 5.6.78：稳定模式不发匿名心跳，少一条后台请求就少一个变数
+                if (!Stability.skipAuto(App.this)) heartbeatHandler.post(heartbeat);
             }
             @Override public void onActivityPaused(android.app.Activity a) {
                 resumedActivities--;

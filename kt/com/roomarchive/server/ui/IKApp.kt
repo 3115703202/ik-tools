@@ -55,6 +55,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -202,6 +204,42 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
                 motion = motion,
                 hazeState = hazeState
             )
+        }
+
+        // 5.6.78：稳定模式横幅。连续两次启动即崩之后 App 会降级运行（强制中文、关动效、
+        // 停掉全部自动后台任务），这里必须让用户看见，否则会以为「功能莫名其妙没了」。
+        // 点一下直达崩溃记录页，那里能一键导出诊断文件。
+        val stabCtx = LocalContext.current
+        val stabLocked = remember(stabCtx) { com.roomarchive.server.Stability.isLocked(stabCtx) }
+        if (stabLocked) {
+            Row(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xE6F59E0B))
+                    .clickable {
+                        try {
+                            stabCtx.startActivity(
+                                android.content.Intent(
+                                    stabCtx,
+                                    com.roomarchive.server.CrashLogActivity::class.java
+                                )
+                            )
+                        } catch (_: Throwable) {
+                        }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    tr("稳定模式：已切回中文并停掉自动后台任务，点这里导出诊断"),
+                    color = Color(0xFF1A1A1A),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
     }
 }
