@@ -70,57 +70,45 @@ h1 span{color:var(--ink)}
 .meta b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
 .hero-note{margin-top:20px;justify-content:center;text-align:center;font-size:11.5px;color:var(--dim);display:flex;gap:7px;align-items:flex-start}
 
-/* phone */
-.phone-stage{position:relative;display:flex;justify-content:center;perspective:1200px}
-.phone-stage::before{content:"";position:absolute;inset:8% 4% 12%;background:radial-gradient(circle,rgba(14,17,22,.07),transparent 66%);filter:blur(24px)}
-.phone{
-  position:relative;z-index:1;width:min(342px,100%);height:690px;border-radius:42px;padding:9px;
-  background:linear-gradient(155deg,#20303e,#070b11 55%,#15232e);
-  border:1px solid rgba(198,230,238,.32);
-  box-shadow:0 48px 100px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.14),inset 0 0 26px rgba(255,255,255,.06);
-  transform:rotateY(-7deg) rotateX(2deg) rotateZ(1.5deg);
+/* 首屏双机（移植自官网方案 D） */
+.dstage{position:relative;margin:44px auto 0;display:flex;justify-content:center;align-items:flex-end;gap:8px}
+.dphone{
+  width:300px;border-radius:42px;background:#0b0e14;padding:11px;
+  box-shadow:0 40px 70px -28px rgba(12,15,20,.5),0 0 0 1px rgba(12,15,20,.08);
+  transform:rotate(-2.6deg);transition:transform .5s cubic-bezier(.22,.7,.2,1);
 }
-.screen{height:100%;border-radius:33px;background:#eff6f3;color:#0b1914;overflow:hidden;position:relative;display:flex;flex-direction:column}
-.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:86px;height:25px;border-radius:16px;background:#030507;z-index:4;border:1px solid rgba(120,180,190,.22)}
-.status{display:flex;justify-content:space-between;padding:15px 20px 2px;font-size:10px;color:#2e443a;font-variant-numeric:tabular-nums;z-index:3}
-.status .r{display:flex;gap:4px;align-items:center}
-.status i{display:inline-block;width:9px;height:6px;border:1px solid #2e443a;border-radius:2px;position:relative}
-.status i::after{content:"";position:absolute;inset:1px;background:#2e443a;border-radius:1px}
-.app-head{display:flex;align-items:center;gap:9px;padding:18px 18px 8px}
-.app-ic{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#2f7dff,#1543a8);display:grid;place-items:center;color:#fff;font-weight:900;font-size:13px;box-shadow:0 6px 18px rgba(31,100,255,.28)}
-.app-title{font-size:15px;font-weight:900;letter-spacing:-.3px}
-.app-title small{display:block;font-size:8px;color:#7b948a;letter-spacing:1.4px;font-weight:600}
-.live{margin-left:auto;font-size:9px;font-weight:800;color:#147a4f;background:#d9f7e8;border:1px solid #b9ebd3;padding:3px 8px;border-radius:999px;display:flex;align-items:center;gap:4px}
-.live::before{content:"";width:5px;height:5px;border-radius:50%;background:#16a34a}
-.search{margin:8px 16px 0;height:34px;border-radius:12px;background:#e3eee8;border:1px solid #d6e4dc;display:flex;align-items:center;padding:0 10px;color:#8aa096;font-size:9.5px;gap:6px}
-.search svg{width:12px;height:12px;stroke:#6c897c}
-.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 0}
-.mini{border-radius:14px;padding:11px 11px 10px;background:#fff;border:1px solid #dfeae4;min-height:82px;position:relative;overflow:hidden}
-.mini::after{content:"";position:absolute;right:-18px;top:-18px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle,rgba(94,234,212,.28),transparent 68%)}
-.mini .mi{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:#e4fbf4;color:#0f8f70;font-size:11px;font-weight:900;margin-bottom:7px}
-.mini b{display:block;font-size:11px;letter-spacing:-.2px}
-.mini span{display:block;font-size:8px;color:#7b948a;margin-top:2px}
-.mini .num{position:absolute;right:10px;bottom:9px;font-size:17px;font-weight:900;color:#11896c;letter-spacing:-.8px}
-.mini.warn .mi{background:#fff2dc;color:#b46a00}
-.mini.warn .num{color:#b46a00}
-.mini.blue .mi{background:#e6efff;color:#2b62d9}
-.mini.blue .num{color:#2b62d9}
-.recent{padding:12px 16px 0}
-.recent h4{font-size:10px;color:#5c776b;font-weight:800;display:flex;justify-content:space-between;margin-bottom:6px}
-.recent h4 span{color:#a0b2aa;font-weight:500}
-.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #e3ede7;font-size:9.5px}
-.row .ri{width:24px;height:24px;border-radius:7px;background:#edf5f1;display:grid;place-items:center;font-size:8px;color:#37705c;flex:0 0 24px}
-.row b{font-size:10px;display:block;line-height:1.2}
-.row small{font-size:8px;color:#8ca299}
-.row .go{margin-left:auto;color:#15926d;font-size:8px;font-weight:800}
-.tabbar{margin-top:auto;display:flex;border-top:1px solid #dfeae4;padding:8px 4px 10px;font-size:8px;color:#80988e;background:#f8fcfa}
-.tabbar div{flex:1;text-align:center}
-.tabbar b{display:block;font-size:11px;color:#15926d;margin-bottom:1px}
-.floating{position:absolute;z-index:3;right:8px;bottom:108px;background:rgba(8,15,22,.9);border:1px solid var(--line2);backdrop-filter:blur(14px);border-radius:13px;padding:11px 14px;box-shadow:0 18px 44px rgba(0,0,0,.45);font-size:10px;color:#b9ced8;line-height:1.5}
-.floating b{color:var(--mint);font-size:12px}
-.floating small{display:block;color:#748797;font-size:8.5px}
-
-
+.dstage:hover .dphone{transform:rotate(-1.4deg) translateY(-4px)}
+.dphone .dscr{
+  border-radius:33px;overflow:hidden;background:
+    radial-gradient(120% 90% at 10% 0%,rgba(77,141,255,.32),transparent 58%),
+    radial-gradient(110% 80% at 95% 6%,rgba(154,99,255,.26),transparent 60%),#080b11;
+  padding:20px 16px 16px;min-height:498px;display:flex;flex-direction:column;gap:10px;
+}
+.dphone .dbar{display:flex;justify-content:space-between;font-size:10px;color:#8592a6;font-variant-numeric:tabular-nums}
+.dphone .dttl{font-size:20px;font-weight:760;color:#fff;margin-top:6px;letter-spacing:-.02em}
+.dphone .dst{font-size:10.5px;color:#7d8a9d;margin-top:-3px}
+.dmini{border-radius:13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);padding:10px 11px;display:flex;align-items:center;gap:10px}
+.dmini i{width:25px;height:25px;border-radius:8px;font-style:normal;display:grid;place-items:center;font-size:8.5px;font-weight:800;color:#0a1220;background:linear-gradient(140deg,#9fd6ff,#a68bff);flex:0 0 auto}
+.dmini b{font-size:11.5px;color:#e8eefb;font-weight:620;display:block;line-height:1.3}
+.dmini s{text-decoration:none;font-size:9px;color:#71809a;display:block;margin-top:1px}
+.dph2{
+  width:204px;border-radius:31px;background:#0b0e14;padding:9px;
+  box-shadow:0 30px 56px -26px rgba(12,15,20,.45);
+  transform:rotate(3.4deg) translateY(22px);transition:transform .5s cubic-bezier(.22,.7,.2,1);
+}
+.dstage:hover .dph2{transform:rotate(2deg) translateY(16px)}
+.dph2 .dscr{
+  border-radius:24px;overflow:hidden;background:#0a0d13;padding:15px 11px;min-height:388px;
+  display:flex;flex-direction:column;gap:8px;
+  background-image:radial-gradient(100% 70% at 90% 0%,rgba(199,255,61,.14),transparent 60%);
+}
+.drow2{border-radius:10px;background:rgba(255,255,255,.06);height:34px;display:flex;align-items:center;padding:0 9px;font-size:9px;color:#9fb0c8}
+.dbadge{
+  position:absolute;right:2%;bottom:7%;background:#fff;border-radius:13px;padding:9px 13px;
+  box-shadow:0 16px 34px -14px rgba(12,15,20,.4);font-size:11px;font-weight:650;color:var(--ink);
+  display:flex;align-items:center;gap:7px;border:1px solid var(--line);
+}
+.dbadge u{text-decoration:none;width:7px;height:7px;border-radius:50%;background:#22c55e}
 
 /* stats */
 .stats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:18px;background:#fff;overflow:hidden;box-shadow:0 1px 2px rgba(14,17,22,.04)}
@@ -247,8 +235,17 @@ footer b{color:var(--muted);font-weight:650}
 @media (max-width:1100px){.floating{display:none}}
 @media (max-width:980px){
   .hero{grid-template-columns:1fr;gap:38px;padding:48px 0 36px}
-  .phone-stage{justify-content:center;padding-left:0;margin-top:36px}
-  .phone{width:min(330px,100%);height:660px;transform:none}
+  .dstage{margin-top:32px;gap:12px}
+  .dphone{width:208px;border-radius:33px;padding:8px}
+  .dphone .dscr{min-height:352px;padding:15px 12px 12px;border-radius:26px;gap:8px}
+  .dphone .dttl{font-size:16px}.dphone .dbar{font-size:8.5px}.dphone .dst{font-size:8.5px}
+  .dmini{padding:8px 9px;border-radius:10px;gap:8px}
+  .dmini i{width:19px;height:19px;font-size:7.5px}
+  .dmini b{font-size:9.5px}.dmini s{font-size:7.5px}
+  .dph2{width:140px;border-radius:23px;padding:7px;transform:rotate(3.4deg) translateY(14px)}
+  .dph2 .dscr{min-height:250px;padding:11px 8px;gap:6px;border-radius:17px}
+  .drow2{height:24px;font-size:7.5px}
+  .dbadge{padding:7px 10px;font-size:10px;right:2%;bottom:-10px}
   .floating{right:-8px;bottom:92px}
   .links{display:none}
   .span7,.span5{grid-column:span 12}
@@ -269,8 +266,6 @@ footer b{color:var(--muted);font-weight:650}
   h1{letter-spacing:-1.2px;margin-top:12px}
   .lede{font-size:14px}
   .hero{padding-top:34px}
-  .phone-stage{justify-content:center;padding-left:0}
-  .phone{height:640px;width:min(320px,100%)}
   .floating{display:none}
   .stats{grid-template-columns:1fr 1fr}
   .stat{padding:18px 16px}
@@ -292,8 +287,6 @@ footer b{color:var(--muted);font-weight:650}
   footer{display:block}.foot-links{margin-top:10px}
 }
 @media (max-width:380px){
-  .phone{height:600px;width:100%}
-  .status{padding-top:12px}
   h1{font-size:33px}
   .actions .btn{padding:12px 16px;font-size:12.5px}
 }
@@ -347,33 +340,29 @@ footer b{color:var(--muted);font-weight:650}
       <div class="hero-note">覆盖安装保留数据 · 不用 root · Shizuku 授权后安装/更新走静默通道</div>
     </div>
 
-    <div class="phone-stage" aria-hidden="true">
-      <div class="phone">
-        <div class="notch"></div>
-        <div class="screen">
-          <div class="status"><span>9:41</span><span class="r">5G <i></i></span></div>
-          <div class="app-head">
-            <div class="app-ic">IK</div>
-            <div class="app-title">IK工具箱<small>89 TOOLS · LOCAL FIRST</small></div>
-            <div class="live">在线</div>
-          </div>
-          <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>搜工具、包名或命令</div>
-          <div class="mini-grid">
-            <div class="mini"><div class="mi">◈</div><b>图标隐身</b><span>桌面入口已停用</span><div class="num">6</div></div>
-            <div class="mini blue"><div class="mi">⌁</div><b>无线调试</b><span>Shizuku v13 · 已授权</span><div class="num">OK</div></div>
-            <div class="mini"><div class="mi">AI</div><b>本机模型</b><span>Qwen2.5 0.5B</span><div class="num">4</div></div>
-            <div class="mini warn"><div class="mi">⇄</div><b>穿透隧道</b><span>cloudflared 待启动</span><div class="num">0</div></div>
-          </div>
-          <div class="recent">
-            <h4>最近使用 <span>全部</span></h4>
-            <div class="row"><div class="ri">◆</div><div><b>内置特权</b><small>核心 1.1 · shell 就绪</small></div><div class="go">打开</div></div>
-            <div class="row"><div class="ri">◉</div><div><b>看见 · LENS</b><small>本机视觉 / 网页版</small></div><div class="go">打开</div></div>
-            <div class="row"><div class="ri">▣</div><div><b>局域网互传</b><small>192.168.2.3:8080</small></div><div class="go">打开</div></div>
-          </div>
-          <div class="tabbar"><div><b>⌂</b>首页</div><div>工具</div><div>AI</div><div>我的</div></div>
-        </div>
-      </div>
-      <div class="floating"><b>0 上传</b><br>画面、对话、文件只在本机<small>本地推理 · 本地传输</small></div>
+    <div class="dstage" aria-hidden="true">
+      <div class="dphone"><div class="dscr">
+        <div class="dbar"><span>9:41</span><span>IK 5.6.48</span></div>
+        <div class="dttl">工具</div>
+        <div class="dst">89 项 · 娱乐 / 工具 / 系统</div>
+        <div class="dmini"><i>VM</i><div><b>内置虚拟机</b><s>装 APK 不落图标</s></div></div>
+        <div class="dmini"><i>MC</i><div><b>实时变声</b><s>挂进微信与游戏</s></div></div>
+        <div class="dmini"><i>PC</i><div><b>手机控手机</b><s>投屏 · 触摸 · 传文件</s></div></div>
+        <div class="dmini"><i>FT</i><div><b>IK 快传</b><s>点对点直传</s></div></div>
+        <div class="dmini"><i>3D</i><div><b>建家模拟</b><s>真 3D · Rust 数值</s></div></div>
+        <div class="dmini"><i>TR</i><div><b>内置终端</b><s>本机 shell · ADB</s></div></div>
+      </div></div>
+      <div class="dph2"><div class="dscr">
+        <div class="drow2">世界大战 9.27.0</div>
+        <div class="drow2">house3d 1.15.0</div>
+        <div class="drow2">魔方还原器</div>
+        <div class="drow2">3D 枪战</div>
+        <div class="drow2">终端 · 玩机指令</div>
+        <div class="drow2">广告拦截</div>
+        <div class="drow2">虚拟麦克风</div>
+        <div class="drow2">3D 壁纸</div>
+      </div></div>
+      <div class="dbadge"><u></u>本机运行 · 不上传</div>
     </div>
   </section>
 
