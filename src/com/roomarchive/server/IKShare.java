@@ -963,6 +963,39 @@ public class IKShare {
 
     // ───────────────────────── 记录 ─────────────────────────
 
+    /**
+     * 5.6.84：给记录行打一个和语言无关的方向标记。
+     *
+     * 以前「发出 / 收到」是靠记录正文里有没有「发送给」「发了」这种中文词判断的，
+     * 而正文本身是写入当时按界面语言翻译过的——切到英文之后再回来看记录，
+     * 老的中文行还在、新写的是 "Sent to"，于是「共 N 条 · 发出 X · 收到 Y」
+     * 和「只发出 / 只收到」两个筛选全乱：中文行被算成收到，英文行被算成发出。
+     *
+     * 现在把标记插在时间后面（"MM-dd HH:mm [S] …"），位置固定、和语言无关，
+     * 时间前缀仍然是前 11 个字符，显示时把标记剥掉。老记录没有标记，按原来的办法兜底。
+     */
+    static final String TAG_OUT = "[S] ";
+    static final String TAG_IN = "[R] ";
+
+    private static String tagDir(String line, boolean out) {
+        if (line == null) return null;
+        String tag = out ? TAG_OUT : TAG_IN;
+        // 前 12 个字符是 "MM-dd HH:mm "，标记插在这之后；不认识的格式就把标记放最前面
+        if (line.length() > 12 && line.charAt(2) == '-' && line.charAt(5) == '-') {
+            return line.substring(0, 12) + tag + line.substring(12);
+        }
+        return tag + line;
+    }
+
+    /** 发出/收到的记录（方向写死在行里，不随界面语言变） */
+    public void saveRecord(String line, boolean out) {
+        saveRecord(tagDir(line, out));
+    }
+
+    public void saveRecordFile(String line, File f, boolean out) {
+        saveRecordFile(tagDir(line, out), f);
+    }
+
     /** 带文件路径的记录：记录页点一行就能打开当时那个文件（v5.5.200） */
     public void saveRecordFile(String line, File f) {
         if (f == null) { saveRecord(line); return; }

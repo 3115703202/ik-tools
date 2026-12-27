@@ -10640,5 +10640,9 @@
  " 个文件没传完": " file(s) still transferring",
  "现在停止接收会断开连接，对方那边会显示失败。已收到的分片会留着，对方重发同一个文件能接着传。": "Stopping now breaks the connection and the sender will see a failure. Received chunks are kept, so resending the same file resumes.",
  "仍然停止": "Stop anyway",
- "继续收": "Keep receiving"
+ "继续收": "Keep receiving",
+ "复制这条记录": "Copy this record",
+ "记录已复制": "Record copied",
+ "再发一次": "Send again",
+ "已加入发送列表，选一台设备就能发": "Added to the send list — pick a device to send"
 }

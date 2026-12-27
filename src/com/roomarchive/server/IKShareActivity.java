@@ -1100,7 +1100,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
                 keepScreenOn(false);
                 if (!receiving) IKShareService.stop(this);
                 String who = targets.size() > 1 ? (targets.size() + I18n.t(" 台设备")) : targets.get(0).name;
-                eng.saveRecord(now() + I18n.t(" 发送给 ") + who + I18n.t(" · 成功 ") + okc + "/" + totalFiles);
+                eng.saveRecord(now() + I18n.t(" 发送给 ") + who + I18n.t(" · 成功 ") + okc + "/" + totalFiles, true);
                 synchronized (picked) { picked.clear(); }
                 selected.clear();
                 refreshPick();
@@ -1133,7 +1133,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
                         boolean ok = eng.sendText(chosen.ip, chosen.port, s, chosen.code);
                         runOnUiThread(() -> {
                             toast(ok ? I18n.t("已发到对方") : I18n.t("发送失败，检查对方是否还开着接收"));
-                            if (ok) eng.saveRecord(now() + I18n.t(" 发了 ") + s.length() + I18n.t(" 字给 ") + chosen.name);
+                            if (ok) eng.saveRecord(now() + I18n.t(" 发了 ") + s.length() + I18n.t(" 字给 ") + chosen.name, true);
                         });
                     }).start();
                 })
@@ -1886,7 +1886,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
         }
         int nOut = 0, nIn = 0;
         for (String s : r) {
-            if (s.contains(I18n.t("发送给")) || s.contains(I18n.t("发了"))) nOut++; else nIn++;
+            if (isOutRecord(s)) nOut++; else nIn++;
         }
         LinearLayout hHead = new LinearLayout(this);
         hHead.setGravity(Gravity.CENTER_VERTICAL);
@@ -1924,10 +1924,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
         }
         histList.addView(hChips);
 
-        int shown = 0;
         for (String s : r) {
-            if (shown++ >= 50) break;
-            boolean out = s.contains(I18n.t("发送给")) || s.contains(I18n.t("发了"));
+            boolean out = isOutRecord(s);
             if (histFilter == 1 && !out) continue;
             if (histFilter == 2 && out) continue;
             LinearLayout row = new LinearLayout(this);
@@ -1940,7 +1938,7 @@ public class IKShareActivity extends Activity implements IKShare.L {
             row.addView(iv, new LinearLayout.LayoutParams(dp(24), dp(24)));
             TextView t = new TextView(this);
             // 前 11 个字是 "MM-dd HH:mm"，单独一段灰字，剩下的正文更清楚
-            String body = s.length() > 12 ? s.substring(12) : s;
+            String body = bodyOf(s);
             int tabAt = body.indexOf('\t');
             if (tabAt >= 0) body = body.substring(0, tabAt);
             t.setText(body);
@@ -1957,6 +1955,37 @@ public class IKShareActivity extends Activity implements IKShare.L {
             row.addView(tm);
             // v5.5.200：记录里带了文件绝对路径的那几行，点一下就能打开当时那个文件
             final String path = pathOf(s);
+            final String rowText = s;
+            // 5.6.84：长按一行给出三个动作。以前记录只能「点一下打开文件」，
+            // 想把一条记录的内容发给人（或者同一张照片再传一遍）只能自己翻文件夹。
+            row.setOnLongClickListener(v -> {
+                final File lf = path == null ? null : new File(path);
+                boolean has = lf != null && lf.isFile();
+                java.util.List<String> acts = new ArrayList<>();
+                acts.add(I18n.t("复制这条记录"));
+                if (has) { acts.add(I18n.t("打开文件")); acts.add(I18n.t("再发一次")); }
+                new AlertDialog.Builder(this)
+                        .setTitle(bodyOf(rowText))
+                        .setItems(acts.toArray(new String[0]), (d, which) -> {
+                            String a = acts.get(which);
+                            if (a.equals(I18n.t("复制这条记录"))) {
+                                copyToClip(rowText.replace("\t", "\n"));
+                                toast(I18n.t("记录已复制"));
+                            } else if (a.equals(I18n.t("打开文件"))) {
+                                openFile(lf);
+                            } else if (a.equals(I18n.t("再发一次"))) {
+                                synchronized (picked) {
+                                    if (!picked.contains(lf)) picked.add(lf);
+                                }
+                                refreshPick();
+                                showTab(0);
+                                toast(I18n.t("已加入发送列表，选一台设备就能发"));
+                            }
+                        })
+                        .setNegativeButton(I18n.t("关闭"), null)
+                        .show();
+                return true;
+            });
             if (path != null) {
                 final File pf = new File(path);
                 tm.setText((s.length() > 11 ? s.substring(0, 11) : "") + (pf.isFile() ? "  ›" : ""));
@@ -2356,8 +2385,8 @@ public class IKShareActivity extends Activity implements IKShare.L {
             } catch (Throwable ignored) {}
         }
         if (ok) {
-            if (f != null && f.isFile()) eng.saveRecordFile(now() + " " + msg + " · " + name, f);
-            else eng.saveRecord(now() + " " + msg + " · " + name);
+            if (f != null && f.isFile()) eng.saveRecordFile(now() + " " + msg + " · " + name, f, false);
+            else eng.saveRecord(now() + " " + msg + " · " + name, false);
             refreshRecvList();
             refreshPending();
             loadHistory();
@@ -2393,6 +2422,27 @@ public class IKShareActivity extends Activity implements IKShare.L {
         synchronized (fs) { snap = new ArrayList<>(fs); }
         for (File f : snap) if (f != null) t += Math.max(0, f.length());
         return t;
+    }
+
+    /**
+     * 5.6.84：记录行方向判定。
+     * 新记录在时间后面固定写了 [S] / [R]；老记录没有标记，退回按正文里的中文词判断，
+     * 这样切过语言的旧数据也不会整批错位。
+     */
+    private static boolean isOutRecord(String s) {
+        if (s == null) return false;
+        if (s.contains(IKShare.TAG_OUT)) return true;
+        if (s.contains(IKShare.TAG_IN)) return false;
+        return s.contains(I18n.t("发送给")) || s.contains(I18n.t("发了"));
+    }
+
+    /** 记录正文：去掉时间前缀和方向标记 */
+    private static String bodyOf(String s) {
+        if (s == null) return "";
+        String b = s.length() > 12 ? s.substring(12) : s;
+        if (b.startsWith(IKShare.TAG_OUT)) b = b.substring(IKShare.TAG_OUT.length());
+        else if (b.startsWith(IKShare.TAG_IN)) b = b.substring(IKShare.TAG_IN.length());
+        return b;
     }
 
     /** 记录行里 \t 后面那段就是文件绝对路径；没有就返回 null（老记录、发送记录） */
