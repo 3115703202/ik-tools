@@ -149,6 +149,26 @@ fun IKApp(startTab: Tab = Tab.Home, lastModule: String = "") {
         val jumpTo = TabJump.consume() ?: return@LaunchedEffect
         goTab(jumpTo)
     }
+    // 5.6.79：英文自检驱动。点了「英文自检」之后语言被强制切英文并重启到主界面，
+    // 这里自动每 1.4 秒翻一个页签；每翻一页之前先把「现在到哪一步」落盘。
+    // 如果某一页把进程搞崩，下次启动读到的最后一步就是崩在哪一页——比等用户猜强。
+    LaunchedEffect(Unit) {
+        if (!com.roomarchive.server.Probe.running(ctx)) return@LaunchedEffect
+        val tabs = Tab.entries
+        for (i in tabs.indices) {
+            com.roomarchive.server.Probe.step(ctx, tabs[i].labelZh)
+            goTab(tabs[i])
+            delay(1400)
+        }
+        com.roomarchive.server.Probe.end(ctx)
+        LangTick.bump()
+        Toast.makeText(
+            ctx,
+            trf(ctx, "英文自检通过：{n} 个页签都正常", tabs.size),
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
     // 5.6.62：首页点搜索不再只翻到工具页——还要把搜索框点亮，少一次点击
     var searchTick by remember { mutableStateOf(0) }
     BackHandler(enabled = tab != Tab.Home) { goTab(Tab.Home) }

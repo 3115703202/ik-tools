@@ -82,6 +82,8 @@ public class App extends Application {
         // 5.6.78：崩溃熔断。连续两次「启动即崩」就进稳定模式：强制中文、关动效、跳过自动后台任务。
         // 必须排在所有自动任务之前，否则这一轮已经跑出去的网络请求收不回来。
         Stability.onAppStart(this);
+        // 5.6.79：上一轮英文自检如果没走完，说明崩在某一页——这里落一条记录，界面会显示在哪一页
+        try { Probe.consumeInterrupted(this); } catch (Throwable ignored) {}
         // 5.5.153：每周一次后台静默巡检，只有出现高风险应用才发一条通知
         // 5.6.78：稳定模式下跳过所有自动后台任务（它们是最容易在「语言/网络」边界上出错的那批）
         if (!Stability.skipAuto(this)) SecuritySweep.maybeRun(this);

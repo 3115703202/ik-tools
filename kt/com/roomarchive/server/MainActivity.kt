@@ -202,6 +202,16 @@ class MainActivity : ComponentActivity() {
             Handler(Looper.getMainLooper()).post { LangTick.bump() }
         }
         // 5.5.111：上次英文界面崩在启动阶段、已被安全模式回落中文时，明确告诉用户去哪看堆栈
+        // 5.6.79：上一轮英文自检如果崩了，这里明确告诉用户崩在第几步哪一页
+        try {
+            if (com.roomarchive.server.Probe.takeNotice(this)) {
+                val d = com.roomarchive.server.Probe.describe(this)
+                if (d.isNotEmpty()) {
+                    Toast.makeText(this, tr(this, "英文自检中断：") + d, Toast.LENGTH_LONG).show()
+                }
+            }
+        } catch (_: Throwable) {
+        }
         if (SafeMode.consumeFallback(this)) {
             Toast.makeText(
                 this,

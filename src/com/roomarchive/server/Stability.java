@@ -33,6 +33,11 @@ public final class Stability {
     private static final String K_LOCKED = "locked";
     private static final String K_LOCK_AT = "lockedAt";
     private static final String K_LAST = "lastExit";
+    /** 5.6.79：运行期崩溃窗口（不只启动即崩）。 */
+    private static final String K_WIN = "crashWin";
+    private static final String K_WIN_N = "crashWinN";
+    /** 运行期 24 小时内崩这么多次也熔断。 */
+    private static final int RUNTIME_LOCK_AFTER = 3;
 
     /** 连续几次异常启动后进稳定模式。2 次足够：一次可能是偶发，两次就是必现。 */
     private static final int LOCK_AFTER = 2;
@@ -164,6 +169,20 @@ public final class Stability {
                 SafeMode.forceCalm(a);
                 DiagLog.i("stability", "en crash -> fallback zh");
             }
+            // 5.6.79：运行期崩溃也计入。启动熔断只看「没活到第一帧」，
+            // 但用户报的很多崩溃是「进了首页、点两下才崩」，那条路原来永远触发不了熔断。
+            SharedPreferences p = sp(a);
+            long now = System.currentTimeMillis();
+            long win = p.getLong(K_WIN, 0L);
+            int n = p.getInt(K_WIN_N, 0);
+            if (now - win > 24L * 3600_000L) { win = now; n = 0; }
+            n++;
+            p.edit().putLong(K_WIN, win).putInt(K_WIN_N, n).apply();
+            if (n >= RUNTIME_LOCK_AFTER && !p.getBoolean(K_LOCKED, false)) {
+                lock(a, p, n);
+                DiagLog.i("stability", "runtime crash x" + n + " -> locked");
+            }
+
             // 记一次异常启动事实：即便这次是前台崩溃而不是「没活到第一帧」，
             // 也要让下一次启动能算进 strike。
             sp(a).edit().putLong(K_READY, 0L).apply();

@@ -851,6 +851,7 @@ public class SandboxActivity extends BaseActivity {
                t("导出全部诊断"),
                t("校验全部完整性"),
                tf(I18n.t("请求回传记录（%s 条）"), String.valueOf(SandboxStore.asks(this).size())),
+               t("存储占用排行"),
                t("清空全部")
         };
         new AlertDialog.Builder(this)
@@ -867,6 +868,7 @@ public class SandboxActivity extends BaseActivity {
                     else if (w == 8) exportAllDiag();
                     else if (w == 9) verifyAll();
                     else if (w == 10) openAsks();
+                    else if (w == 11) showStorageRank();
                     else clearAll();
                 }).show();
     }
@@ -1138,6 +1140,59 @@ public class SandboxActivity extends BaseActivity {
     }
 
     /** 长按应用：一段可复制的诊断，比截图有用。 */
+    /**
+     * 5.6.79：存储占用排行。
+     * 虚拟机用久了，「装了几个小应用，手机却少了一两个 G」是最常见的疑问——
+     * 现有界面只在单个应用详情里显示沙箱占多少，用户没法一眼看出是谁最占地方。
+     * 这里按「APK + 沙箱数据」合计降序排前 12 名，点一项直接进它自己的清数据流程。
+     */
+    private void showStorageRank() {
+        new Thread(() -> {
+            final java.util.List<SandboxStore.App> apps =
+                    new java.util.ArrayList<>(SandboxStore.list(SandboxActivity.this));
+            final long[] data = new long[apps.size()];
+            long totalApk = 0, totalData = 0;
+            for (int i = 0; i < apps.size(); i++) {
+                SandboxStore.App a = apps.get(i);
+                data[i] = SandboxStore.dataSize(SandboxActivity.this, a.pkg);
+                totalApk += a.size;
+                totalData += data[i];
+            }
+            final long fApk = totalApk, fData = totalData;
+            runOnUiThread(() -> {
+                if (apps.isEmpty()) {
+                    Tools.snackbar(this, t("沙箱里还没有应用"), null, null);
+                    return;
+                }
+                Integer[] idx = new Integer[apps.size()];
+                for (int i = 0; i < idx.length; i++) idx[i] = i;
+                java.util.Arrays.sort(idx, (x, y) -> {
+                    long sx = apps.get(x).size + data[x], sy = apps.get(y).size + data[y];
+                    return sx > sy ? -1 : (sx == sy ? 0 : 1);
+                });
+                int n = Math.min(12, idx.length);
+                String[] items = new String[n];
+                for (int i = 0; i < n; i++) {
+                    SandboxStore.App a = apps.get(idx[i]);
+                    float mb = (a.size + data[idx[i]]) / 1048576f;
+                    items[i] = a.label + "　" + String.format(java.util.Locale.CHINA, "%.1f MB", mb)
+                            + t("（应用 ") + String.format(java.util.Locale.CHINA, "%.1f", a.size / 1048576f)
+                            + t(" / 数据 ") + String.format(java.util.Locale.CHINA, "%.1f", data[idx[i]] / 1048576f)
+                            + "）";
+                }
+                new AlertDialog.Builder(SandboxActivity.this)
+                        .setTitle(t("存储占用排行 · 合计 ")
+                                + String.format(java.util.Locale.CHINA, "%.1f MB", (fApk + fData) / 1048576f))
+                        .setItems(items, (d, w) -> {
+                            SandboxStore.App a = apps.get(idx[w]);
+                            if (a != null) showInfo(a);
+                        })
+                        .setNegativeButton(t("关闭"), null)
+                        .show();
+            });
+        }, "ik-sandbox-rank").start();
+    }
+
     private void showInfo(final SandboxStore.App a) {
         final String text = SandboxStore.info(this, a.pkg);
         android.widget.ScrollView sv = new android.widget.ScrollView(this);

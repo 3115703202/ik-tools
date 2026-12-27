@@ -67,6 +67,13 @@ public class CrashLogActivity extends BaseActivity {
         btnRow3.setGravity(Gravity.CENTER_VERTICAL);
         btnRow3.setPadding(0, dp(8), 0, 0);
         btnRow3.addView(btn(I18n.t("导出诊断文件"), 0x3322C55E, v -> exportDiag()));
+        // 5.6.79：英文自检。英文那条路上的偶发崩溃一直拿不到坐标，这里让 App 自己跑一遍
+        // 五个页签，每翻一页落一次盘——崩在哪页，下次打开这页就能看到。
+        LinearLayout btnRow4 = new LinearLayout(this);
+        btnRow4.setGravity(Gravity.CENTER_VERTICAL);
+        btnRow4.setPadding(0, dp(8), 0, 0);
+        btnRow4.addView(btn(I18n.t("英文自检"), 0x334C6FFF, v -> startEnProbe()));
+        root.addView(btnRow4);
         LinearLayout.LayoutParams stLp = null;
         stabilityBtn = btn(I18n.t("解除稳定模式"), 0x33F59E0B, v -> unlockStability());
         btnRow3.addView(stabilityBtn);
@@ -133,6 +140,14 @@ public class CrashLogActivity extends BaseActivity {
             String boot = Boot.describe(this);
             if (!boot.isEmpty()) stateTv.setText(stateTv.getText() + I18n.t("\n冷启动耗时：") + boot);
         } catch (Throwable ignored) {}
+        // 5.6.79：英文自检结果（通过几次 / 上次崩在第几步哪一页）
+        try {
+            String pr = Probe.describe(this);
+            if (!pr.trim().isEmpty()) {
+                stateTv.setText(stateTv.getText() + I18n.t("\n英文自检：") + pr);
+            }
+        } catch (Throwable ignored) {}
+
         // 5.6.78：稳定模式与崩溃摘要。摘要比长堆栈先看——它一行就说清「中文/英文崩的、崩在哪个类」。
         try {
             String st = Stability.describe(this);
@@ -189,6 +204,29 @@ public class CrashLogActivity extends BaseActivity {
         }
     }
 
+    /** 5.6.79：跑一轮英文自检。 */
+    private void startEnProbe() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(I18n.t("英文自检"))
+                .setMessage(I18n.t("会强制切到英文，自动依次打开 5 个页签（每页约 1.4 秒），全程 8 秒左右，结束后自动切回原语言。"
+                        + "如果某一页把 App 搞崩了，下次打开这一页会写明「中断在第几步、哪一页」，那就是崩溃点。要开始吗？"))
+                .setPositiveButton(I18n.t("开始自检"), (d, w) -> {
+                    Probe.clearFail(this);
+                    Probe.begin(this);
+                    try {
+                        Intent i = new Intent(this, MainActivity.class);
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        startActivity(i);
+                    } catch (Throwable t) {
+                        Probe.cancel(this);
+                        toast(I18n.t("启动失败：") + t);
+                    }
+                    finish();
+                })
+                .setNegativeButton(I18n.t("取消"), null)
+                .show();
+    }
+
     /** 5.6.78：一键导出诊断文件并拉起分享面板。 */
     private void exportDiag() {
         toast(I18n.t("正在导出…"));
@@ -210,6 +248,10 @@ public class CrashLogActivity extends BaseActivity {
                         .append(android.os.Build.VERSION.SDK_INT).append("\n");
                 sb.append("语言：").append(I18n.isEn(this) ? "en" : "zh").append("\n\n");
 
+                String probe = Probe.describe(this);
+                if (probe != null && !probe.trim().isEmpty()) {
+                    sb.append("==== 英文自检 ====\n").append(probe.trim()).append("\n\n");
+                }
                 String sum = Stability.summary(this);
                 if (!sum.trim().isEmpty()) sb.append("==== 崩溃摘要 ====\n").append(sum.trim()).append("\n\n");
                 String crash = CrashLogger.last(this);
