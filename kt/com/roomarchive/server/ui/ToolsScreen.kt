@@ -114,6 +114,11 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
     }
 
     val searching = query.isNotEmpty()
+    // 5.6.67：搜索时按返回键先清空搜索，再按一次才退出工具页
+    androidx.activity.compose.BackHandler(enabled = searching) {
+        rawQuery = ""
+        query = ""
+    }
     // 5.6.58：分组折叠状态与搜索框焦点（搜索历史只在聚焦且空输入时出现）
     var focused by remember { mutableStateOf(false) }
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -348,6 +353,17 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
                                 fontSize = Tok.fsBody,
                                 color = Tok.dim,
                                 modifier = Modifier.padding(horizontal = Tok.pad, vertical = 24.dp)
+                            )
+                        }
+                    }
+                    // 5.6.67：搜索时先报一句结果数，太多/太少一眼知道该不该换词
+                    if (searching) {
+                        item(key = "hitcount") {
+                            Text(
+                                trf("{n} 个结果", list.size),
+                                fontSize = Tok.fsSub,
+                                color = Tok.dim,
+                                modifier = Modifier.padding(horizontal = Tok.pad, vertical = 2.dp)
                             )
                         }
                     }
@@ -665,14 +681,40 @@ private fun ToolRow(
 /** 5.6.59：搜索时把名字/描述里命中的那一段染成强调色，扫一眼就知道为什么命中 */
 private fun highlightHit(text: String, query: String): AnnotatedString {
     if (query.isEmpty()) return AnnotatedString(text)
-    val i = text.indexOf(query, ignoreCase = true)
-    if (i < 0) return AnnotatedString(text)
-    return buildAnnotatedString {
-        append(text.substring(0, i))
-        withStyle(SpanStyle(color = Tok.accent, fontWeight = FontWeight.SemiBold)) {
-            append(text.substring(i, i + query.length))
+    // 5.6.66 的搜索是空格分词，高亮也得按词来。以前拿整串 "备份 恢复" 去 indexOf，
+    // 一定找不到，结果是分词搜索下所有行都不高亮。
+    val words = query.trim().split(' ').filter { it.isNotEmpty() }.distinct()
+    if (words.isEmpty()) return AnnotatedString(text)
+    val ranges = ArrayList<IntRange>()
+    for (w in words) {
+        var from = 0
+        while (from <= text.length - w.length) {
+            val i = text.indexOf(w, from, ignoreCase = true)
+            if (i < 0) break
+            val end = (i + w.length).coerceAtMost(text.length)
+            ranges.add(i until end)
+            from = end.coerceAtLeast(i + 1)
         }
-        append(text.substring(i + query.length))
+    }
+    if (ranges.isEmpty()) return AnnotatedString(text)
+    ranges.sortBy { it.first }
+    val merged = ArrayList<IntRange>()
+    for (r in ranges) {
+        val last = merged.lastOrNull()
+        if (last != null && r.first <= last.last + 1) {
+            if (r.last > last.last) merged[merged.size - 1] = last.first..r.last
+        } else merged.add(r)
+    }
+    return buildAnnotatedString {
+        var at = 0
+        for (r in merged) {
+            if (r.first > at) append(text.substring(at, r.first))
+            withStyle(SpanStyle(color = Tok.accent, fontWeight = FontWeight.SemiBold)) {
+                append(text.substring(r.first, (r.last + 1).coerceAtMost(text.length)))
+            }
+            at = r.last + 1
+        }
+        if (at < text.length) append(text.substring(at))
     }
 }
 

@@ -476,6 +476,15 @@ public class Tools {
         e.apply();
     }
 
+    /** 5.6.67：一次清空全部收藏，顺带把收藏时间一起清掉，不留下孤儿键 */
+    public static void clearFav(Context c) {
+        android.content.SharedPreferences sp = c.getSharedPreferences(SP, Context.MODE_PRIVATE);
+        android.content.SharedPreferences.Editor e = sp.edit();
+        for (String id : favSet(c)) e.remove("fav_ts_" + id);
+        e.remove(KEY_FAV);
+        e.apply();
+    }
+
     /** 收藏时间（毫秒），0 表示没有记录——老版本收藏的没有这个时间 */
     public static long favTs(Context c, String id) {
         return c.getSharedPreferences(SP, Context.MODE_PRIVATE).getLong("fav_ts_" + id, 0L);

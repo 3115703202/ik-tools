@@ -97,6 +97,60 @@ fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
             }
             Text(trf("已收藏 {n} 项", favList.size), fontSize = Tok.fsSub, color = Tok.dim)
+            // 5.6.67：收藏一键清空（两步确认，先问再清）
+            if (favList.size > 0) {
+                Spacer(Modifier.width(8.dp))
+                var askClear by remember { mutableStateOf(false) }
+                Text(
+                    tr("清空"),
+                    fontSize = Tok.fsSub,
+                    color = Tok.danger,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Tok.rPill))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { askClear = true }
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                )
+                if (askClear) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { askClear = false },
+                        title = { Text(tr("清空收藏？"), color = Tok.text, fontSize = Tok.fsBody) },
+                        text = {
+                            Text(trf("将取消全部 {n} 个收藏，使用记录不受影响。", favList.size),
+                                color = Tok.sub, fontSize = Tok.fsSub)
+                        },
+                        confirmButton = {
+                            Text(
+                                tr("清空"),
+                                color = Tok.danger,
+                                fontSize = Tok.fsBody,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(Tok.rPill))
+                                    .clickable {
+                                        com.roomarchive.server.Tools.clearFav(ctx)
+                                        favList = emptyList()
+                                        q = ""
+                                        askClear = false
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        },
+                        dismissButton = {
+                            Text(
+                                tr("取消"),
+                                color = Tok.sub,
+                                fontSize = Tok.fsBody,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(Tok.rPill))
+                                    .clickable { askClear = false }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    )
+                }
+            }
         }
 
         if (favList.isNotEmpty()) {

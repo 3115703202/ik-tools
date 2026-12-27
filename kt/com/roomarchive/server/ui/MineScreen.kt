@@ -805,7 +805,16 @@ private fun WeeklyCard(onOpenTool: (ToolItem) -> Unit) {
     GlassCard(
         shape = CardShape,
         modifier = Modifier.fillMaxWidth().padding(top = Tok.gap),
-        onClick = { usageTool?.let(onOpenTool) }
+        // 5.6.67：点「本周小结」直接落在本周榜，不用进去再切一次
+        onClick = {
+            try {
+                ctx.startActivity(
+                    Intent(ctx, com.roomarchive.server.UsageActivity::class.java).putExtra("tab", 3)
+                )
+            } catch (_: Throwable) {
+                usageTool?.let(onOpenTool)
+            }
+        }
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -816,7 +825,7 @@ private fun WeeklyCard(onOpenTool: (ToolItem) -> Unit) {
                     color = Tok.text,
                     modifier = Modifier.weight(1f)
                 )
-                Text(tr("查看台账"), fontSize = Tok.fsSub, color = Tok.accent)
+                Text(tr("本周榜"), fontSize = Tok.fsSub, color = Tok.accent)
                 Icon(
                     Icons.Filled.ArrowForward,
                     contentDescription = null,

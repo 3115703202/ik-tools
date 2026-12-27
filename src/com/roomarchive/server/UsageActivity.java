@@ -41,6 +41,9 @@ public class UsageActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // 5.6.67：从「本周小结」点进来直接落在本周榜
+        tab = getIntent().getIntExtra("tab", TAB_MONTH);
+        if (tab < 0 || tab > 3) tab = TAB_MONTH;
         setContentView(buildUi());
         render();
     }
