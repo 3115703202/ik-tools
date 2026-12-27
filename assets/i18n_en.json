@@ -10623,5 +10623,11 @@
  "%s 个安装包都没进来": "None of the %s packages got in",
  "%s 个没进来：": "%s did not get in:",
  "英文模式": "English",
- "暂无崩溃记录 · 可跑英文自检": "No crashes recorded · you can run the English self-check"
+ "暂无崩溃记录 · 可跑英文自检": "No crashes recorded · you can run the English self-check",
+ "崩溃计数": "Crash count",
+ " 次（已到阈值，会进稳定模式）": " crashes (threshold reached — stability mode will kick in)",
+ " 次（满 ": " crashes (after ",
+ " 次自动进稳定模式）": " the app drops into stability mode)",
+ "线程提前退出，还有 ": "Worker threads exited early — ",
+ " 片没发，已并入补传清单": " chunk(s) unsent, added to the retry list"
 }

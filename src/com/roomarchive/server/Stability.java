@@ -254,6 +254,30 @@ public final class Stability {
         }
     }
 
+    /**
+     * 5.6.82：24 小时内的崩溃次数。次数是「会不会进稳定模式」的直接依据，
+     * 以前只能等它真锁上才知道已经崩了两次。
+     */
+    public static int winCount(Context c) {
+        try {
+            SharedPreferences p = sp(c);
+            long win = p.getLong(K_WIN, 0L);
+            if (win <= 0) return 0;
+            if (System.currentTimeMillis() - win > 24L * 3600_000L) return 0;
+            return p.getInt(K_WIN_N, 0);
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    /** 一句人话：最近 24 小时崩了几次 / 还差几次进稳定模式。 */
+    public static String winText(Context c) {
+        int n = winCount(c);
+        if (n <= 0) return "";
+        if (n >= RUNTIME_LOCK_AFTER) return n + I18n.t(" 次（已到阈值，会进稳定模式）");
+        return n + I18n.t(" 次（满 ") + RUNTIME_LOCK_AFTER + I18n.t(" 次自动进稳定模式）");
+    }
+
     /** 崩溃摘要文本（没有返回空串）。 */
     public static String summary(Context c) {
         try {

@@ -616,9 +616,20 @@ public class IKShare {
                             part.delete();
                             meta.delete();
                             recvBytes.remove(id);
+                            recvOffs.remove(id);
                         }
                     }
-                    List<String> offs = metaOffsets(meta);
+                    // 5.6.82：.meta 还在但 .part 已经不在了（被清理 / 被删 / 上次落盘失败），
+                    // 以前照样把 .meta 里的 offset 全回给对方——对方以为「这片已收」直接跳过，
+                    // 最后 finish 报 size/404，整份白传一遍。现在这种情况按「一片都没收」处理。
+                    if (meta.isFile() && !part.isFile()) {
+                        meta.delete();
+                        recvBytes.remove(id);
+                        recvOffs.remove(id);
+                    }
+                    java.util.Set<Long> have = recvSet(id, meta);
+                    List<Long> offs = new ArrayList<>(have);
+                    java.util.Collections.sort(offs);
                     StringBuilder sb = new StringBuilder("OK ").append(offs.size());
                     if (!offs.isEmpty()) {
                         sb.append('\n');
@@ -639,6 +650,15 @@ public class IKShare {
                     long off = parseLong(param(query, "off"), -1);
                     if (off < 0 || len <= 0) {
                         send(out, 400, "text/plain; charset=utf-8", "bad range".getBytes("UTF-8")); return;
+                    }
+                    // 5.6.82：以前不校验 off/len 和声明的大小。对端（或写错的客户端）报一个
+                    // 巨大的 offset 就能让 raf.seek 把 .part 撑成稀疏大文件，占满存储；
+                    // 声明 10MB 却推 4GB 也照收。现在越界直接 400。
+                    if (size > 0 && (off >= size || len > size - off)) {
+                        send(out, 400, "text/plain; charset=utf-8", "bad range".getBytes("UTF-8")); return;
+                    }
+                    if (len > 64 * 1024 * 1024) {
+                        send(out, 413, "text/plain; charset=utf-8", "chunk too large".getBytes("UTF-8")); return;
                     }
                     if (!meta.isFile()) metaWrite(meta, nm + "\t" + size + "\t" + (sha == null ? "" : sha));
                     java.io.RandomAccessFile raf = new java.io.RandomAccessFile(part, "rw");
@@ -665,8 +685,12 @@ public class IKShare {
                         send(out, 500, "text/plain; charset=utf-8", ("short:" + written).getBytes("UTF-8"));
                         return;
                     }
-                    boolean dup = metaOffsets(meta).contains(String.valueOf(off));
-                    if (!dup) metaAppend(meta, String.valueOf(off));
+                    java.util.Set<Long> haveSet = recvSet(id, meta);
+                    boolean dup = haveSet.contains(off);
+                    if (!dup) {
+                        haveSet.add(off);
+                        metaAppend(meta, String.valueOf(off));
+                    }
                     final String pn = nm;
                     final long psz = size;
                     final java.util.concurrent.atomic.AtomicLong cnt = recvCounter(id);
@@ -701,6 +725,7 @@ public class IKShare {
                         return;
                     }
                     recvBytes.remove(id);
+                    recvOffs.remove(id);
                     File dst = new File(inbox(), nm);
                     int seq = 1;
                     while (dst.exists()) {
@@ -1018,6 +1043,29 @@ public class IKShare {
      *  对方用分片发 1GB 时接收端进度条一直不动，看着像卡死。 */
     private static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>
             recvBytes = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 5.6.82：接收端分片集合放内存。
+     *
+     * 「这一片收过没有」以前每来一片就把整个 .meta 读一遍再线性 contains：
+     * 4GB 的文件按 2MB 切片是 2048 条，6 路并发下等于每秒几百次小文件读 + O(n) 比较，
+     * 而且 metaAppend 是 synchronized 的，读写互相排队。现在内存里存一份 Set，
+     * 命中就是 O(1)，.meta 仍然照写（进程被杀还能续传），只在必要时才回读。
+     */
+    private final java.util.Map<String, java.util.Set<Long>> recvOffs =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private java.util.Set<Long> recvSet(String id, File meta) {
+        java.util.Set<Long> s = recvOffs.get(id);
+        if (s != null) return s;
+        s = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        for (String x : metaOffsets(meta)) {
+            long v = parseLong(x, -1);
+            if (v >= 0) s.add(v);
+        }
+        java.util.Set<Long> old = recvOffs.putIfAbsent(id, s);
+        return old != null ? old : s;
+    }
 
     private static java.util.concurrent.atomic.AtomicLong recvCounter(String id) {
         java.util.concurrent.atomic.AtomicLong a = recvBytes.get(id);
@@ -1506,6 +1554,21 @@ public class IKShare {
             }
             for (Thread t : ts) t.join();
 
+            // 5.6.82：真 bug。工作线程只要有一片三次都失败就 return 退出循环，
+            // 六路全退出时 cur 还没走到头——剩下的分片既没传、也不在 failed 里，
+            // 收尾补传自然补不到，最后 finish 拿大小/指纹一对就报「对方没确认」，
+            // 用户看到的就是「传到 100% 却说失败，重发还得重来」。
+            // 现在把「没被任何线程取到的分片」全部算进待补清单。
+            if (!sendCancel.get() && cur.get() < count) {
+                for (int idx = Math.max(0, cur.get()); idx < count; idx++) {
+                    long off = (long) idx * CH;
+                    if (!doneSet.contains(off)) failed.add(off);
+                }
+                if (l != null) {
+                    final int left = count - Math.max(0, cur.get());
+                    ui.post(() -> l.log(I18n.t("线程提前退出，还有 ") + left + I18n.t(" 片没发，已并入补传清单")));
+                }
+            }
             if (!sendCancel.get() && !failed.isEmpty()) {
                 final int nfail = failed.size();
                 if (l != null) ui.post(() -> l.log(nfail + I18n.t(" 片没传上，正在单路补传")));
@@ -1516,7 +1579,11 @@ public class IKShare {
                     int here2 = (int) Math.min(CH, total - o);
                     boolean okc2 = false;
                     for (int a = 0; a < 3 && !okc2 && !sendCancel.get(); a++) {
-                        try { Thread.sleep(300); } catch (Throwable ignored) {}
+                        // 5.6.82：只有重试才退避，第一次直接发——原来补传每条都先睡 300ms，
+                        // 几十片要白等十几秒，看起来像「卡在 99%」。
+                        if (a > 0) {
+                            try { Thread.sleep(a == 1 ? 300 : 1200); } catch (Throwable ignored) {}
+                        }
                         okc2 = postChunk(fip, fport, f, o, here2, total, id, nm, shaOut, fcode);
                     }
                     if (okc2) sent.addAndGet(here2); else failed.add(o);

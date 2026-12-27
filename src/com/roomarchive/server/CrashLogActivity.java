@@ -146,6 +146,8 @@ public class CrashLogActivity extends BaseActivity {
             String st = Stability.describe(this);
             return st == null || st.isEmpty() ? I18n.t("未开启") : st;
         }), true);
+        // 5.6.82：24 小时崩溃次数——这是「会不会突然进稳定模式」的直接依据
+        addKv("崩溃计数", safe(() -> Stability.winText(this)), false);
         addKv("崩溃摘要", safe(() -> {
             String sum = Stability.summary(this);
             if (sum == null || sum.trim().isEmpty()) return "";
