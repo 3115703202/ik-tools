@@ -44,6 +44,8 @@ public class LinkCheckActivity extends BaseActivity {
     private TextView summary;
     private TextView hint;
     private boolean running = false;
+    /** 5.6.73：latest.json 那五条还没回来时，先别把这一轮判结束（否则 pool 被关、后加的行探不了）。 */
+    private boolean dynamicPending = false;
     private ExecutorService pool;
 
     private static class Row {
@@ -160,6 +162,10 @@ public class LinkCheckActivity extends BaseActivity {
             list.addView(rowView(r));
         }
         pool = Executors.newFixedThreadPool(6);
+        // 5.6.73：静态 11 条之外，再去 latest.json 里把「这一版」的五条 CDN 链也捞出来一起探。
+        // 原来版本一换，这五条（APK / 完整包 / 说明 / 验收 / MD5）就没人验，短链被清理了也发现不了。
+        dynamicPending = true;
+        loadLatestRows();
         for (final Row r : rows) {
             pool.execute(new Runnable() {
                 @Override
@@ -175,6 +181,78 @@ public class LinkCheckActivity extends BaseActivity {
                 }
             });
         }
+    }
+
+    /** 拉 latest.json，把当前版本的五条短链追加成待探行；失败就静默跳过（静态行照常探）。 */
+    private void loadLatestRows() {
+        new Thread(() -> {
+            String body = null;
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(Links.SITE + "latest.json").openConnection();
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(6000);
+                conn.setRequestProperty("Cache-Control", "no-cache");
+                InputStream in = conn.getInputStream();
+                java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = in.read(buf)) > 0 && bos.size() < 64 * 1024) bos.write(buf, 0, n);
+                in.close();
+                body = new String(bos.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (Throwable ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+            if (body == null) {
+                ui.post(() -> { dynamicPending = false; if (allDone()) finishRound(); });
+                return;
+            }
+            final org.json.JSONObject o;
+            try {
+                o = new org.json.JSONObject(body);
+            } catch (Throwable t) {
+                ui.post(() -> { dynamicPending = false; if (allDone()) finishRound(); });
+                return;
+            }
+            final String ver = o.optString("version", "");
+            final String[][] dyn = {
+                    {"最新 APK（CDN）", o.optString("apk", ""), "206"},
+                    {"最新完整包（CDN）", o.optString("full", ""), "206"},
+                    {"更新说明", o.optString("notes", ""), "206"},
+                    {"验收清单", o.optString("acceptance", ""), "206"},
+                    {"MD5 清单", o.optString("md5", ""), "206"},
+            };
+            ui.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                for (String[] d : dyn) {
+                    String url = d[1] == null ? "" : d[1].trim();
+                    if (!url.startsWith("http")) continue;
+                    Row r = new Row();
+                    r.name = I18n.t(d[0]) + (ver.isEmpty() ? "" : " · " + ver);
+                    r.url = url;
+                    r.expect = d[2];
+                    rows.add(r);
+                    list.addView(rowView(r));
+                }
+                dynamicPending = false;
+                summary.setText(I18n.t("正在检测…"));
+                if (pool != null && !pool.isShutdown()) {
+                    for (final Row r : rows) {
+                        if (r.ms >= 0 || r.err != null) continue;
+                        if (r.meta == null) continue;
+                        pool.execute(() -> {
+                            probe(r);
+                            ui.post(() -> {
+                                paint(r);
+                                if (allDone()) finishRound();
+                            });
+                        });
+                    }
+                }
+                if (rows.isEmpty() || allDone()) finishRound();
+            });
+        }, "ik-linkcheck-latest").start();
     }
 
     private boolean allDone() {
@@ -316,6 +394,7 @@ public class LinkCheckActivity extends BaseActivity {
     }
 
     private void finishRound() {
+        if (dynamicPending) return;
         running = false;
         int ok = 0, bad = 0;
         for (Row r : rows) {

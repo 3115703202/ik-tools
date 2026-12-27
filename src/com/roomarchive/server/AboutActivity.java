@@ -249,6 +249,12 @@ public class AboutActivity extends BaseActivity {
             o.put("p0Permissions", P0.permissionSummary(this));
             o.put("p0LastScreen", P0.lastModule(this));
             o.put("p0LastScreenAt", P0.lastAt(this));
+            // 5.6.73：把卡密闸门与口令审计通道的状态也放进诊断文件。
+            // 之前每次报「卡密还是不弹」「输错密码还是闪退」都只能靠来回问，现在这一份 JSON 自带答案。
+            try { o.put("gate", LicenseActivity.GateTrace.describe(this)); } catch (Throwable ignored) {}
+            try { o.put("gatePage", LicenseActivity.GateGuard.describe(this)); } catch (Throwable ignored) {}
+            try { o.put("auditChannel", AdminBridge.nativeAuditOff(this) ? "java-fallback" : "native"); } catch (Throwable ignored) {}
+            try { o.put("license", LicenseStore.word(this, null)); } catch (Throwable ignored) { }
             String json = o.toString(2);
             java.io.File dir = getExternalFilesDir("diag");
             if (dir != null) {

@@ -169,7 +169,7 @@ public final class Telemetry {
         final String t = tool == null ? "" : tool;
         new Thread(() -> {
             String target = resolveBaseBlocking(app);
-            if (!target.isEmpty()) post(target + "/api/ping", id, v, t);
+            if (!target.isEmpty()) post(app, target + "/api/ping", id, v, t, "open");
         }, "ik-telemetry-ping").start();
     }
 
@@ -186,7 +186,7 @@ public final class Telemetry {
         } catch (Throwable ignored) {}
         new Thread(() -> {
             String target = resolveBaseBlocking(app);
-            if (!target.isEmpty()) post(target + "/api/event", id, v, t, e);
+            if (!target.isEmpty()) post(app, target + "/api/event", id, v, t, e);
         }, "ik-telemetry-event").start();
     }
 
@@ -208,12 +208,50 @@ public final class Telemetry {
         }
     }
 
+    // ---------------- 5.6.73：服务器停摆时的退避 ----------------
+    //
+    // 私有云这台机器这段时间一直 503（容器活着、平台接入层不通），但 App 每次开工具还是照常
+    // POST 一次心跳，一次 6 秒超时，白等还费电。改成一个失败就退避：
+    // 连续失败 1 次等 30 秒、2 次 1 分钟……最多 30 分钟；成功一次立刻清零。
+
+    private static final String K_BO_UNTIL = "bo_until";
+    private static final String K_BO_STREAK = "bo_streak";
+
+    private static boolean backedOff(Context c) {
+        try {
+            return System.currentTimeMillis() <
+                    c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getLong(K_BO_UNTIL, 0);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static void noteResult(Context c, boolean ok) {
+        try {
+            android.content.SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            if (ok) {
+                if (sp.getInt(K_BO_STREAK, 0) != 0) sp.edit().putInt(K_BO_STREAK, 0).putLong(K_BO_UNTIL, 0).apply();
+                return;
+            }
+            int streak = Math.min(sp.getInt(K_BO_STREAK, 0) + 1, 8);
+            long wait = Math.min(30L * 60000L, 15000L << Math.min(streak, 7));
+            sp.edit().putInt(K_BO_STREAK, streak)
+                    .putLong(K_BO_UNTIL, System.currentTimeMillis() + wait).apply();
+        } catch (Throwable ignored) {}
+    }
+
     private static void post(String url, String id, String v, String tool) {
         post(url, id, v, tool, "open");
     }
 
     private static void post(String url, String id, String v, String tool, String ev) {
+        post(null, url, id, v, tool, ev);
+    }
+
+    private static void post(Context c, String url, String id, String v, String tool, String ev) {
+        if (c != null && backedOff(c)) return;
         HttpURLConnection conn = null;
+        boolean ok = false;
         try {
             JSONObject o = new JSONObject();
             o.put("id", id);
@@ -232,10 +270,12 @@ public final class Telemetry {
             try (OutputStream os = conn.getOutputStream()) {
                 os.write(body);
             }
-            conn.getResponseCode();
+            int code = conn.getResponseCode();
+            ok = code >= 200 && code < 500;
         } catch (Throwable ignored) {
         } finally {
             if (conn != null) conn.disconnect();
+            if (c != null) noteResult(c, ok);
         }
     }
 }

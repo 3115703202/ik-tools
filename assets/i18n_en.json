@@ -10502,5 +10502,10 @@
 "取消点赞": "Unlike",
 "多线程/单连接": "Multi-thread / single connection",
 "IK 分片": "IK segment",
-"下完了没有、多快、多大": "Done, speed, size"
+"下完了没有、多快、多大": "Done, speed, size",
+"最新 APK（CDN）": "Latest APK (CDN)",
+"最新完整包（CDN）": "Latest full package (CDN)",
+"更新说明": "Release notes",
+"验收清单": "Acceptance checklist",
+"MD5 清单": "MD5 list"
 }

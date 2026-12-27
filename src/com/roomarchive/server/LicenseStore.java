@@ -48,6 +48,7 @@ public final class LicenseStore {
 
     private static void save(Context c, JSONArray arr) {
         sp(c).edit().putString(K_CARDS, arr.toString()).apply();
+        invalidateCache();
     }
 
     /** 所有卡（含已过期 / 验签失败的，界面上要能把「这张卡坏了」说清楚）。 */
@@ -114,6 +115,7 @@ public final class LicenseStore {
     }
 
     public static void remove(Context c, String code) {
+        invalidateCache();
         JSONArray arr = raw(c);
         JSONArray next = new JSONArray();
         for (int i = 0; i < arr.length(); i++) {
@@ -157,7 +159,26 @@ public final class LicenseStore {
         return best;
     }
 
+    // 5.6.73：冷启动时 SplashActivity 和 MainActivity 会各判一次「有没有可用本体卡」，
+    // 每次都要把整张卡列表 JSON 解析一遍（含验签）。加一层 4 秒的进程内缓存，
+    // 激活/删除卡时立刻失效，判定结果不会滞后。
+    private static volatile long bodyAt = 0;
+    private static volatile boolean bodyOk = false;
+
+    /** 卡列表或被吊销表一变就调它，让缓存立刻失效。 */
+    public static void invalidateCache() {
+        bodyAt = 0;
+    }
+
     public static boolean isActive(Context c, String plugin) {
+        if (plugin == null || plugin.isEmpty()) {
+            long now = System.currentTimeMillis();
+            if (bodyAt != 0 && now - bodyAt < 4000) return bodyOk;
+            boolean r = activeFor(c, plugin) != null;
+            bodyOk = r;
+            bodyAt = now;
+            return r;
+        }
         return activeFor(c, plugin) != null;
     }
 
