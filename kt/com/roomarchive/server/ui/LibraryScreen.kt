@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -52,14 +54,21 @@ fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
     var favList by remember { mutableStateOf(ToolRepo.favorites(ctx)) }
     // 5.6.63：长按行也能取消收藏 / 复制名字，不用先点进去
     var sheetTool by remember { mutableStateOf<ToolItem?>(null) }
+    // 5.6.65：收藏多了以后，顶部给个过滤框，免得一条条翻
+    var q by remember { mutableStateOf("") }
     // 5.6.59：收藏多了以后，按「最近用得多的」排比按收藏先后更实用
     var byUse by remember { mutableStateOf(false) }
-    val shown = remember(favList, byUse) {
-        if (!byUse) favList
+    val shown = remember(favList, byUse, q) {
+        val base = if (!byUse) favList
         else favList.sortedWith(
             compareByDescending<ToolItem> { Usage.monthCount(ctx, it.id) }
                 .thenByDescending { Usage.lastTs(ctx, it.id) }
         )
+        if (q.isBlank()) base
+        else {
+            val hit = ToolRepo.search(q.trim()).map { it.id }.toSet()
+            base.filter { it.id in hit }
+        }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -88,6 +97,50 @@ fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
             }
             Text(trf("已收藏 {n} 项", favList.size), fontSize = Tok.fsSub, color = Tok.dim)
+        }
+
+        if (favList.isNotEmpty()) {
+            // 过滤框：只在收藏超过一屏时才值得放
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Tok.pad)
+                    .glassSurface(radius = Tok.rPill, strength = 0.85f)
+                    .padding(horizontal = 14.dp, vertical = 9.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.Search,
+                        contentDescription = null,
+                        tint = Tok.dim,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Spacer(Modifier.width(9.dp))
+                    Box(Modifier.weight(1f)) {
+                        if (q.isEmpty()) {
+                            Text(tr("在收藏里找"), fontSize = Tok.fsBody, color = Tok.dim)
+                        }
+                        androidx.compose.foundation.text.BasicTextField(
+                            value = q,
+                            onValueChange = { q = it },
+                            singleLine = true,
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(Tok.accentSoft),
+                            textStyle = androidx.compose.ui.text.TextStyle(color = Tok.text, fontSize = Tok.fsBody)
+                        )
+                    }
+                    if (q.isNotEmpty()) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = tr("清空"),
+                            tint = Tok.sub,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clickable { q = "" }
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(Tok.gap))
         }
 
         if (favList.isEmpty()) {

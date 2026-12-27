@@ -214,7 +214,12 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     row.forEach { tool ->
-                        ServiceTile(tool, Modifier.weight(1f), onOpenTool, useCounts[tool.id] ?: 0)
+                        ServiceTile(
+                            tool, Modifier.weight(1f), onOpenTool,
+                            useCounts[tool.id] ?: 0,
+                            onLongPress = { sheetTool = tool },
+                            fixed = tool.id in pinIds
+                        )
                     }
                     repeat(4 - row.size) { Box(Modifier.weight(1f)) }
                 }
@@ -553,17 +558,22 @@ private fun QuickCard(
 }
 
 /** 全部服务：4 列紧凑玻璃格，首页就能看到主要功能，不用先跳全部工具 */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ServiceTile(
     tool: ToolItem,
     modifier: Modifier,
     onOpenTool: (ToolItem) -> Unit,
-    cnt: Int = 0
+    cnt: Int = 0,
+    onLongPress: () -> Unit = {},
+    fixed: Boolean = false
 ) {
     GlassCard(
         shape = RoundedCornerShape(Tok.rTile),
-        onClick = { onOpenTool(tool) },
-        modifier = modifier.height(84.dp),
+        edge = if (fixed) Tok.accentSoft.copy(alpha = 0.55f) else Tok.glassEdge,
+        modifier = modifier
+            .height(84.dp)
+            .combinedClickable(onClick = { onOpenTool(tool) }, onLongClick = onLongPress),
         padding = PaddingValues(8.dp)
     ) {
         Column(

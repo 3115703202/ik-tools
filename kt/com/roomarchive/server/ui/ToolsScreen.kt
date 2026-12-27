@@ -41,6 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -371,6 +372,7 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit, focusSearchTick: Int = 0) {
                                 fav = favs[tool.id] == true,
                                 onOpen = { onOpenTool(tool) },
                                 onLongPress = { sheetTool = tool },
+                                onMenu = { sheetTool = tool },
                                 onToggleFav = {
                                     val now = ToolRepo.toggleFav(ctx, tool.id)
                                     favs[tool.id] = now
@@ -579,6 +581,7 @@ private fun ToolRow(
     fav: Boolean,
     onOpen: () -> Unit,
     onLongPress: () -> Unit = {},
+    onMenu: () -> Unit = {},
     onToggleFav: () -> Unit
 ) {
     GlassCard(
@@ -631,12 +634,25 @@ private fun ToolRow(
                     modifier = Modifier.size(20.dp).scale(starScale.value)
                 )
             }
-            Icon(
-                Icons.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = Tok.dim,
-                modifier = Modifier.size(20.dp)
-            )
+            // 5.6.65：长按菜单藏得深，行末给一个看得见的「⋯」，点它同样弹面板
+            Box(
+                Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(50))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onMenu
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.MoreVert,
+                    contentDescription = tr("更多操作"),
+                    tint = Tok.dim,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
