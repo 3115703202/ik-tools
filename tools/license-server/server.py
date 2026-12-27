@@ -22,6 +22,7 @@ App 端在「我的 → 卡密激活 → 设置发卡服务器地址」填 http:
     token 首次启动自动生成到 admin_token.txt，别外传；用 --token 可指定。
 """
 import argparse
+import hashlib
 import hmac
 import json
 import os
@@ -47,6 +48,15 @@ DB_LOCK = threading.Lock()
 # 每个 IP 每分钟允许的校验次数：卡密是「离线也能验」的，这里只挡批量扫卡
 RATE_PER_MIN = 60
 RATE = {}
+
+# 5.6.52 加固：管理口令失败锁定（ip → [连续失败次数, 解封时间戳]）
+AUTH_FAIL = {}
+# 5.6.52 加固：校验接口失败锁定（ip → [失败次数, 本轮起始, 解封时间戳]）
+VERIFY_FAIL = {}
+VERIFY_FAIL_WINDOW = 600      # 10 分钟一个统计窗口
+VERIFY_FAIL_MAX = 30          # 窗口内失败 30 次锁 10 分钟
+# 审计表只留最近这么多条
+AUDIT_MAX = 5000
 
 
 # ---------------------------------------------------------------- 数据库
@@ -78,12 +88,38 @@ CREATE TABLE IF NOT EXISTS cards (
 );
 CREATE INDEX IF NOT EXISTS idx_cards_plugin ON cards(plugin);
 CREATE INDEX IF NOT EXISTS idx_cards_device ON cards(bound_device);
+CREATE TABLE IF NOT EXISTS audit (
+    id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts     INTEGER NOT NULL,
+    ip     TEXT NOT NULL DEFAULT '',
+    action TEXT NOT NULL DEFAULT '',
+    target TEXT NOT NULL DEFAULT '',
+    result TEXT NOT NULL DEFAULT '',
+    detail TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit(ts);
 """
 
 
 def init_db():
     with DB_LOCK, db() as conn:
         conn.executescript(SCHEMA)
+
+
+def audit(ip, action, target, result, detail=""):
+    """写一条审计：谁、什么时候、做了什么、结果。只留最近 AUDIT_MAX 条。"""
+    try:
+        with DB_LOCK, db() as conn:
+            conn.execute(
+                "INSERT INTO audit(ts,ip,action,target,result,detail) VALUES(?,?,?,?,?,?)",
+                (int(time.time()), str(ip or "")[:64], str(action)[:32],
+                 str(target)[:128], str(result)[:16], str(detail)[:400]))
+            conn.execute(
+                "DELETE FROM audit WHERE id <= (SELECT COALESCE(MAX(id),0) FROM audit) - ?",
+                (AUDIT_MAX,))
+            conn.commit()
+    except Exception:
+        pass
 
 
 def mask(code):
@@ -195,6 +231,18 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+                         "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+                         "connect-src 'self'; font-src 'self'; object-src 'none'; "
+                         "base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+        self.send_header("Permissions-Policy",
+                         "geolocation=(), microphone=(), camera=(), payment=()")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("X-XSS-Protection", "0")
+        if (self.headers.get("X-Forwarded-Proto") or "").lower() == "https":
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
@@ -216,12 +264,50 @@ class Handler(BaseHTTPRequestHandler):
             return {}
 
     def _auth(self):
+        """管理口令校验 + 失败锁定：同一 IP 连错 5 次锁 5 分钟，再错翻倍，最多 1 小时。"""
+        ip = self.client_address[0]
+        now = time.time()
+        st = AUTH_FAIL.get(ip) or [0, 0.0]
+        if st[1] > now:
+            self._retry = int(st[1] - now) + 1
+            return False
         tok = self.headers.get("Authorization") or ""
         if tok.lower().startswith("bearer "):
             tok = tok[7:].strip()
         if not tok:
             tok = (self.headers.get("X-Admin-Token") or "").strip()
-        return bool(ADMIN_TOKEN) and hmac.compare_digest(tok, ADMIN_TOKEN)
+        ok = bool(ADMIN_TOKEN) and hmac.compare_digest(tok, ADMIN_TOKEN)
+        self._retry = 0
+        if ok:
+            AUTH_FAIL.pop(ip, None)
+            return True
+        n = int(st[0] or 0) + 1
+        wait = 0
+        if n >= 5:
+            wait = min(3600, 300 * (2 ** (n - 5)))
+            AUTH_FAIL[ip] = [0, now + wait]
+        else:
+            AUTH_FAIL[ip] = [n, 0.0]
+        if len(AUTH_FAIL) > 4096:
+            for k in [k for k, v in AUTH_FAIL.items() if v[1] and v[1] <= now]:
+                AUTH_FAIL.pop(k, None)
+        audit(ip, "auth", "-", "fail", "attempt=%d lock=%ds" % (n, wait))
+        return False
+
+    def _deny(self):
+        """口令不对 → 401；处于锁定期 → 429 带 Retry-After。"""
+        if getattr(self, "_retry", 0) > 0:
+            return self._send(429, {"error": "too many attempts", "retry": self._retry},
+                              extra={"Retry-After": str(self._retry)})
+        return self._send(401, {"error": "unauthorized"})
+
+    def _csrf_ok(self):
+        """写操作必须带自定义头：跨站表单/图片伪造不出这个头，等于一道 CSRF 闸。"""
+        return (self.headers.get("X-IK-Request") or "").strip() == "admin"
+
+    def _confirm_ok(self):
+        """作废 / 解绑 / 导入这类破坏性操作，必须显式 confirm。"""
+        return (self.headers.get("X-IK-Confirm") or "").strip().lower() in ("yes", "1", "true")
 
     def _rate_ok(self):
         ip = self.client_address[0]
@@ -254,9 +340,26 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, body=f.read(), ctype="text/html; charset=utf-8")
         if path == "/health":
             return self._send(200, {"ok": True})
+        if path == "/api/audit":
+            if not self._auth():
+                return self._deny()
+            qs = parse_qs(urlparse(self.path).query)
+            limit = min(500, max(1, int(qs.get("limit", ["100"])[0] or 100)))
+            act = (qs.get("action", [""])[0] or "").strip()
+            with DB_LOCK, db() as conn:
+                if act:
+                    rows = [dict(r) for r in conn.execute(
+                        "SELECT * FROM audit WHERE action=? ORDER BY id DESC LIMIT ?", (act, limit))]
+                    total = conn.execute("SELECT COUNT(*) c FROM audit").fetchone()["c"]
+                else:
+                    rows = [dict(r) for r in conn.execute(
+                        "SELECT * FROM audit ORDER BY id DESC LIMIT ?", (limit,))]
+                    total = conn.execute("SELECT COUNT(*) c FROM audit").fetchone()["c"]
+            return self._send(200, {"rows": rows, "total": total})
+
         if path.startswith("/api/cards"):
             if not self._auth():
-                return self._send(401, {"error": "unauthorized"})
+                return self._deny()
             qs = parse_qs(urlparse(self.path).query)
             q = (qs.get("q", [""])[0] or "").strip().lower()
             st = (qs.get("state", [""])[0] or "").strip()
@@ -291,7 +394,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"cards": rows, "total": total, "matched": len(rows)})
         if path == "/api/stats":
             if not self._auth():
-                return self._send(401, {"error": "unauthorized"})
+                return self._deny()
             with DB_LOCK, db() as conn:
                 total = conn.execute("SELECT COUNT(*) c FROM cards").fetchone()["c"]
                 rev = conn.execute("SELECT COUNT(*) c FROM cards WHERE revoked=1").fetchone()["c"]
@@ -314,21 +417,46 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"total": total, "revoked": rev, "bound": bound,
                                     "used": used, "hits": hits, "perKind": per_kind,
                                     "todayIssued": today_issued, "soon7": soon7,
-                                    "soon30": soon30})
+                                    "soon30": soon30,
+                                    "fp": hashlib.sha256(ADMIN_TOKEN.encode()).hexdigest()[:8]})
         return self._send(404, {"error": "not found"})
 
     def do_POST(self):
         path = self.path.split("?")[0]
-        if path != "/api/verify" and not self._auth():
-            return self._send(401, {"error": "unauthorized"})
+        if path != "/api/verify":
+            if not self._auth():
+                return self._deny()
+            if not self._csrf_ok():
+                audit(self.client_address[0], "csrf", path, "block")
+                return self._send(403, {"error": "missing X-IK-Request header"})
+            if path in ("/api/revoke", "/api/revoke_off", "/api/rebind", "/api/import") \
+                    and not self._confirm_ok():
+                audit(self.client_address[0], "confirm", path, "block")
+                return self._send(403, {"error": "confirm required"})
         if not self._rate_ok():
             return self._send(429, {"valid": False, "reason": "请求太频繁，稍后再试"})
         body = self._json_body()
 
         if path == "/api/verify":
+            ip = self.client_address[0]
+            now = time.time()
+            vst = VERIFY_FAIL.get(ip) or [0, now, 0.0]
+            if vst[2] > now:
+                return self._send(429, {"valid": False, "reason": "失败次数过多，稍后再试",
+                                        "retry": int(vst[2] - now) + 1})
             code = body.get("code") or body.get("key") or ""
             status, resp = do_verify(code, str(body.get("device") or ""),
-                                     str(body.get("plugin") or ""), self.client_address[0])
+                                     str(body.get("plugin") or ""), ip)
+            if not resp.get("valid"):
+                if now - vst[1] > VERIFY_FAIL_WINDOW:
+                    vst = [0, now, 0.0]
+                n = vst[0] + 1
+                lock = now + VERIFY_FAIL_WINDOW if n >= VERIFY_FAIL_MAX else 0.0
+                VERIFY_FAIL[ip] = [n, vst[1], lock]
+                if lock:
+                    audit(ip, "verify", mask(code), "lock", "fail=%d" % n)
+            else:
+                VERIFY_FAIL.pop(ip, None)
             print("  verify %s → %s" % (mask(code), resp.get("valid")), flush=True)
             return self._send(status, resp)
 
@@ -345,6 +473,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(400, {"error": "天数 0–65535，0 表示永久"})
             cards = issue(kind, plugin, days, count, str(body.get("note") or ""),
                           int(body.get("require_bind") or 0))
+            audit(self.client_address[0], "issue",
+                  ("plugin:" + plugin) if kind else "body", "ok",
+                  "count=%d days=%d" % (len(cards), days))
             return self._send(200, {"cards": cards})
 
         if path in ("/api/revoke", "/api/revoke_off"):
@@ -361,6 +492,8 @@ class Handler(BaseHTTPRequestHandler):
                         (on, note if on else "", info_code(c)))
                     n += cur.rowcount
                 conn.commit()
+            audit(self.client_address[0], "revoke" if on else "revoke_off",
+                  "%d codes" % len(codes), "ok", "changed=%d" % n)
             return self._send(200, {"changed": n})
 
         if path == "/api/import":
@@ -375,6 +508,8 @@ class Handler(BaseHTTPRequestHandler):
                            info["serial"], info["expire"], info["permanent"],
                            str(body.get("note") or "导入"))
                 ok.append(c)
+            audit(self.client_address[0], "import", "%d codes" % len(ok), "ok",
+                  "failed=%d" % len(bad))
             return self._send(200, {"imported": len(ok), "failed": bad})
 
         if path == "/api/rebind":
@@ -382,6 +517,8 @@ class Handler(BaseHTTPRequestHandler):
             with DB_LOCK, db() as conn:
                 cur = conn.execute("UPDATE cards SET bound_device='' WHERE code=?", (code,))
                 conn.commit()
+            audit(self.client_address[0], "rebind", mask(code), "ok",
+                  "changed=%d" % cur.rowcount)
             return self._send(200, {"changed": cur.rowcount})
 
         return self._send(404, {"error": "not found"})
@@ -423,9 +560,18 @@ def main():
         raise SystemExit("管理口令太短，至少 16 位")
 
     init_db()
+    # 5.6.52 加固：密钥 / 口令 / 数据库统一收成 600，别的用户读不到
+    for _p in (SECRET_PATH, TOKEN_PATH, DB_PATH):
+        try:
+            if os.path.exists(_p):
+                os.chmod(_p, 0o600)
+        except Exception:
+            pass
+    fp = hashlib.sha256(ADMIN_TOKEN.encode()).hexdigest()[:8]
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     print("IK 发卡后台已启动：http://%s:%d  管理页 /admin" % (args.host, args.port))
-    print("管理口令在 %s（别外传）" % TOKEN_PATH)
+    print("管理口令在 %s（别外传），指纹 %s（对页面上显示的前 8 位即可）" % (TOKEN_PATH, fp))
+    print("加固项：口令失败锁定 / 校验失败锁定 / 写操作 CSRF 头 / 审计日志 / CSP 头")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

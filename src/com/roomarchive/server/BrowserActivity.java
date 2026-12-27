@@ -396,6 +396,13 @@ public class BrowserActivity extends BaseActivity {
         try { wv.setBackgroundColor(android.graphics.Color.rgb(5, 7, 13)); } catch (Throwable ignored) {}
         if (adminMode) {
             wv.setTag("admin");
+            // 5.6.52：后台页里是卡密、设备号、密钥状态，一律不让截屏/录屏，
+            // 顺带把「最近任务」预览也糊掉，人离开时不会在任务列表里露出卡密
+            try {
+                getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+            } catch (Throwable ignored) {}
+            // 后台页没有任何外链图片，直接禁掉网络图片加载，少一个外发面
+            try { s.setBlockNetworkImage(true); } catch (Throwable ignored) {}
             // 5.5.157：后台页面不吃自动填充，别让输入法/密码管理器把内容记下来
             try {
                 if (Build.VERSION.SDK_INT >= 26) {

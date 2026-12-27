@@ -83,11 +83,17 @@
       <div class="f"><label>管理口令</label><input id="token" type="password" placeholder="admin_token.txt 里的那一串"></div>
       <button onclick="saveToken()">进入</button>
     </div>
-    <div class="hint">口令只存在本浏览器 localStorage，不上传别处。忘了就重开服务看 <code>admin_token.txt</code>。</div>
+    <div class="hint">口令只存在本页面的会话存储（关标签页即清），12 小时或空闲 30 分钟自动退出；连错 5 次锁 5 分钟。忘了就重开服务看 <code>admin_token.txt</code> 启动时打印的指纹。</div>
     <div class="err hide" id="loginErr"></div>
   </div>
 
   <div id="main" class="hide">
+    <div class="card" style="padding:11px 14px">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div class="hint" id="sessInfo" style="margin:0">—</div>
+        <button class="mini ghost" onclick="logout()">退出登录</button>
+      </div>
+    </div>
     <div class="card">
       <div class="stats" id="stats"></div>
     </div>
@@ -169,103 +175,196 @@
       <div class="hint">库外的卡密在联网校验时会被判「没有在本站登记」；离线自验仍然按签名和日期走。</div>
       <div class="err hide" id="impErr"></div>
     </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <div class="f-sm"><label>动作</label>
+          <select id="auditAct" onchange="loadAudit()">
+            <option value="">全部</option>
+            <option value="issue">签发</option>
+            <option value="revoke">作废</option>
+            <option value="revoke_off">解封</option>
+            <option value="rebind">解绑</option>
+            <option value="import">导入</option>
+            <option value="auth">口令失败</option>
+            <option value="verify">校验异常</option>
+            <option value="csrf">CSRF 拦截</option>
+          </select>
+        </div>
+        <button class="ghost" onclick="loadAudit()">刷新审计</button>
+        <span class="hint" id="auditInfo" style="margin:0 0 0 6px"></span>
+      </div>
+      <div class="scroller">
+        <table>
+          <thead><tr><th>时间</th><th>来源</th><th>动作</th><th>对象</th><th>结果</th><th>详情</th></tr></thead>
+          <tbody id="auditRows"></tbody>
+        </table>
+      </div>
+      <div class="hint">只记最近 5000 条，落库不上云；口令失败、校验爆破、CSRF 拦截都在这里。</div>
+    </div>
   </div>
 </div>
 
 <script>
 const $ = s => document.querySelector(s);
-let TOKEN = localStorage.getItem('ik_lic_token') || '';
-let CARDS = [];
+const TK = 'ik_lic_token', TK_AT = 'ik_lic_token_at';
+const ABS_MS = 12 * 3600 * 1000;   // 会话最长 12 小时
+const IDLE_MS = 30 * 60 * 1000;    // 空闲 30 分钟自动锁
+let TOKEN = '', TOKEN_AT = 0, LAST_ACT = Date.now(), CARDS = [], LEFT = 0, FP = '';
 
-function headers(){
-  return {'Content-Type':'application/json','Authorization':'Bearer '+TOKEN};
+function esc(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-async function api(path, body){
+
+function loadToken(){
+  try{
+    TOKEN = sessionStorage.getItem(TK) || '';
+    TOKEN_AT = parseInt(sessionStorage.getItem(TK_AT) || '0', 10) || 0;
+  }catch(e){ TOKEN = ''; TOKEN_AT = 0; }
+}
+function keepToken(t){
+  TOKEN = t; TOKEN_AT = Date.now();
+  try{ sessionStorage.setItem(TK, t); sessionStorage.setItem(TK_AT, String(TOKEN_AT)); }catch(e){}
+}
+function dropToken(){
+  TOKEN = ''; TOKEN_AT = 0;
+  try{ sessionStorage.removeItem(TK); sessionStorage.removeItem(TK_AT); }catch(e){}
+}
+function leftMs(){
+  if(!TOKEN || !TOKEN_AT) return 0;
+  return Math.min(TOKEN_AT + ABS_MS, LAST_ACT + IDLE_MS) - Date.now();
+}
+function paintSession(){
+  const ms = leftMs();
+  const el = $('#sessInfo');
+  if(!el) return;
+  if(ms <= 0){ el.textContent = '会话已过期'; return; }
+  const m = Math.floor(ms / 60000), hh = Math.floor(m / 60), mm = m % 60;
+  el.textContent = '会话剩余 ' + (hh ? hh + ' 小时 ' + mm + ' 分' : mm + ' 分') +
+    (FP ? ' · 口令指纹 ' + FP : '') + ' · 12 小时或空闲 30 分钟自动退出';
+}
+function logout(){
+  dropToken(); CARDS = [];
+  $('#main').classList.add('hide');
+  $('#loginCard').classList.remove('hide');
+  $('#token').value = '';
+  $('#loginErr').classList.add('hide');
+}
+function showLogin(msg){
+  $('#loginErr').textContent = msg || '';
+  $('#loginErr').classList.toggle('hide', !msg);
+  $('#loginCard').classList.remove('hide');
+  $('#main').classList.add('hide');
+}
+
+function headers(confirm){
+  const h = {'Content-Type':'application/json', 'Authorization':'Bearer ' + TOKEN,
+             'X-IK-Request':'admin'};
+  if(confirm) h['X-IK-Confirm'] = 'yes';
+  return h;
+}
+async function api(path, body, confirm){
+  LAST_ACT = Date.now();
+  if(TOKEN && leftMs() <= 0){ logout(); throw new Error('会话已过期，请重新输入口令'); }
   const r = await fetch(path, {
-    method: body===undefined ? 'GET' : 'POST',
-    headers: headers(),
-    body: body===undefined ? undefined : JSON.stringify(body)
+    method: body === undefined ? 'GET' : 'POST',
+    headers: headers(confirm),
+    body: body === undefined ? undefined : JSON.stringify(body)
   });
-  if(r.status===401) throw new Error('口令不对');
-  const j = await r.json().catch(()=>({error:'返回不是 JSON'}));
-  if(!r.ok) throw new Error(j.error || ('HTTP '+r.status));
+  if(r.status === 401){ dropToken(); showLogin('口令不对'); throw new Error('口令不对'); }
+  if(r.status === 429){
+    const j = await r.json().catch(() => ({}));
+    const w = j.retry || 300;
+    throw new Error('尝试太频繁，等 ' + w + ' 秒再试');
+  }
+  const j = await r.json().catch(() => ({error:'返回不是 JSON'}));
+  if(!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  paintSession();
   return j;
 }
 
-function loadTokenValue(){ $('#token').value = TOKEN; if(TOKEN) boot(); }
+function loadTokenValue(){
+  loadToken();
+  if(TOKEN){
+    LAST_ACT = Date.now();
+    $('#token').value = TOKEN;
+    boot();
+  }
+}
 function saveToken(){
-  TOKEN = $('#token').value.trim();
-  localStorage.setItem('ik_lic_token', TOKEN);
+  keepToken($('#token').value.trim());
+  LAST_ACT = Date.now();
   boot();
 }
 async function boot(){
   try{
     const st = await api('/api/stats');
+    FP = st.fp || '';
     $('#loginCard').classList.add('hide');
     $('#main').classList.remove('hide');
     renderStats(st);
+    paintSession();
     loadCards();
+    loadAudit();
   }catch(e){
-    $('#loginErr').textContent = e.message;
-    $('#loginErr').classList.remove('hide');
-    localStorage.removeItem('ik_lic_token');
-    TOKEN='';
+    if(e.message !== '口令不对') showLogin(e.message);
+    else { $('#loginErr').textContent = e.message; $('#loginErr').classList.remove('hide'); }
   }
 }
 
 function renderStats(s){
-  const box = $('#stats');
-  box.innerHTML = `
-    <div class="stat"><b>${s.total}</b><span>已发出</span></div>
-    <div class="stat"><b>${s.used}</b><span>被用过</span></div>
-    <div class="stat"><b>${s.bound}</b><span>已绑机</span></div>
-    <div class="stat"><b>${s.revoked}</b><span>已作废</span></div>
-    <div class="stat"><b>${s.hits}</b><span>累计校验次数</span></div>
-    <div class="stat"><b>${s.todayIssued ?? 0}</b><span>今日签发</span></div>
-    <div class="stat"><b>${s.soon7 ?? 0}</b><span>7 天内到期</span></div>
-    <div class="stat"><b>${s.soon30 ?? 0}</b><span>30 天内到期</span></div>`;
+  $('#stats').innerHTML = `
+    <div class="stat"><b>${esc(s.total)}</b><span>已发出</span></div>
+    <div class="stat"><b>${esc(s.used)}</b><span>被用过</span></div>
+    <div class="stat"><b>${esc(s.bound)}</b><span>已绑机</span></div>
+    <div class="stat"><b>${esc(s.revoked)}</b><span>已作废</span></div>
+    <div class="stat"><b>${esc(s.hits)}</b><span>累计校验次数</span></div>
+    <div class="stat"><b>${esc(s.todayIssued ?? 0)}</b><span>今日签发</span></div>
+    <div class="stat"><b>${esc(s.soon7 ?? 0)}</b><span>7 天内到期</span></div>
+    <div class="stat"><b>${esc(s.soon30 ?? 0)}</b><span>30 天内到期</span></div>`;
 }
 
 $('#kind').addEventListener('change', e=>{
-  $('#pluginWrap').classList.toggle('hide', e.target.value!=='plugin');
+  $('#pluginWrap').classList.toggle('hide', e.target.value !== 'plugin');
 });
 
 async function issue(){
   const kind = $('#kind').value;
   const body = {
-    kind,
-    plugin: kind==='plugin' ? $('#plugin').value.trim() : '',
-    days: parseInt($('#days').value,10),
-    count: parseInt($('#count').value,10)||1,
+    kind: kind,
+    plugin: kind === 'plugin' ? $('#plugin').value.trim() : '',
+    days: parseInt($('#days').value, 10),
+    count: parseInt($('#count').value, 10) || 1,
     note: $('#note').value.trim(),
     require_bind: $('#bind').checked ? 1 : 0
   };
-  if(kind==='plugin' && !body.plugin){ alert('插件卡必须填插件 id'); return; }
+  if(kind === 'plugin' && !body.plugin){ alert('插件卡必须填插件 id'); return; }
   try{
     const r = await api('/api/issue', body);
-    const lines = r.cards.map(c=>c.code);
+    const lines = r.cards.map(c => c.code);
     const out = $('#out');
     out.classList.remove('hide');
     out.textContent = lines.join('\n');
     const h = $('#outHint');
     h.classList.remove('hide');
-    h.innerHTML = `共 ${r.cards.length} 张，${body.days===0?'永久有效':body.days+' 天'}。` +
+    h.innerHTML = `共 ${r.cards.length} 张，${body.days === 0 ? '永久有效' : body.days + ' 天'}。` +
       ` <a href="#" onclick="copyOut();return false;" style="color:var(--acc)">复制全部</a> · ` +
       ` <a href="#" onclick="dlOut();return false;" style="color:var(--acc)">下载 txt</a>`;
     window.__lastOut = lines.join('\n');
-    loadCards();
-  }catch(e){ alert('生成失败：'+e.message); }
+    loadCards(); loadAudit();
+  }catch(e){ alert('生成失败：' + e.message); }
 }
 function copyOut(){
-  navigator.clipboard.writeText(window.__lastOut||'').then(()=>{
+  navigator.clipboard.writeText(window.__lastOut || '').then(()=>{
     $('#outHint').insertAdjacentHTML('beforeend',' <span style="color:var(--ok)">已复制</span>');
   });
 }
 function dlOut(){
-  const blob = new Blob([window.__lastOut||''], {type:'text/plain'});
+  const blob = new Blob([window.__lastOut || ''], {type:'text/plain'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'ik-codes-'+new Date().toISOString().slice(0,10)+'.txt';
+  a.download = 'ik-codes-' + new Date().toISOString().slice(0,10) + '.txt';
   a.click();
 }
 
@@ -274,12 +373,12 @@ async function loadCards(){
     const r = await api('/api/cards');
     CARDS = r.cards;
     renderCards();
-    const st = await api('/api/stats'); renderStats(st);
+    renderStats(await api('/api/stats'));
   }catch(e){ console.warn(e); }
 }
 
 function stateOf(c){
-  const now = Math.floor(Date.now()/86400000);
+  const now = Math.floor(Date.now() / 86400000);
   if(c.revoked) return ['revoked','已作废','t-bad'];
   if(!c.permanent && now > c.expire) return ['expired','已过期','t-warn'];
   if(c.bound_device) return ['bound','已绑机','t-ok'];
@@ -289,30 +388,32 @@ function renderCards(){
   const q = $('#q').value.trim().toLowerCase();
   const f = $('#filter').value;
   const rows = CARDS.filter(c=>{
-    const [st] = stateOf(c);
-    if(f && f!==st) return false;
+    const st = stateOf(c)[0];
+    if(f && f !== st) return false;
     if(!q) return true;
-    return (c.code+c.plugin+c.bound_device+c.note).toLowerCase().includes(q);
+    return (c.code + c.plugin + c.bound_device + c.note).toLowerCase().includes(q);
   });
   $('#cards').innerHTML = rows.map(c=>{
     const [st,label,cls] = stateOf(c);
-    const what = c.kind===0 ? '本体' : '插件 '+ (c.plugin||'?');
-    const exp = c.permanent ? '永久' : new Date(c.expire*86400000).toISOString().slice(0,10);
+    const code = esc(c.code), note = esc(c.note || ''), dev = esc(c.bound_device || '');
+    const what = c.kind === 0 ? '本体' : '插件 ' + esc(c.plugin || '?');
+    const exp = c.permanent ? '永久' : new Date(c.expire * 86400000).toISOString().slice(0,10);
+    const codeJs = JSON.stringify(String(c.code));
     return `<tr>
-      <td><input type="checkbox" class="pick" value="${c.code}" onchange="syncSel()"></td>
-      <td class="mono">${c.code}</td>
+      <td><input type="checkbox" class="pick" value="${code}" onchange="syncSel()"></td>
+      <td class="mono">${code}</td>
       <td>${what}</td>
       <td>${exp}</td>
       <td><span class="tag ${cls}">${label}</span></td>
-      <td class="mono">${c.bound_device||'—'}</td>
-      <td>${c.used_count}</td>
-      <td>${c.note||''}</td>
+      <td class="mono">${dev || '—'}</td>
+      <td>${esc(c.used_count)}</td>
+      <td>${note}</td>
       <td>
         ${c.revoked
-          ? `<button class="mini ghost" onclick="revoke('${c.code}',0)">解封</button>`
-          : `<button class="mini bad" onclick="revoke('${c.code}',1)">作废</button>`}
-        <button class="mini ghost" onclick="copyOne('${c.code}')">复制</button>
-        ${c.bound_device?`<button class="mini ghost" onclick="rebind('${c.code}')">解绑</button>`:''}
+          ? `<button class="mini ghost" onclick='revoke(${codeJs},0)'>解封</button>`
+          : `<button class="mini bad" onclick='revoke(${codeJs},1)'>作废</button>`}
+        <button class="mini ghost" onclick='copyOne(${codeJs})'>复制</button>
+        ${c.bound_device ? `<button class="mini ghost" onclick='rebind(${codeJs})'>解绑</button>` : ''}
       </td></tr>`;
   }).join('') || `<tr><td colspan="9" style="color:var(--dim)">没有符合条件的卡</td></tr>`;
   syncSel();
@@ -323,65 +424,109 @@ function picks(){
 }
 function syncSel(){
   const n = picks().length;
-  $('#selInfo').textContent = n ? ('已选 '+n+' 张') : '未选';
+  $('#selInfo').textContent = n ? ('已选 ' + n + ' 张') : '未选';
   $('#bulkBad').disabled = !n;
   $('#bulkOk').disabled = !n;
 }
 function toggleAll(on){
-  document.querySelectorAll('.pick').forEach(x=>x.checked=on);
+  document.querySelectorAll('.pick').forEach(x=>x.checked = on);
   syncSel();
 }
 async function bulkRevoke(on){
   const codes = picks();
   if(!codes.length) return;
-  if(!confirm((on?'作废':'解封')+' 选中的 '+codes.length+' 张卡？')) return;
+  if(!confirm((on ? '作废' : '解封') + ' 选中的 ' + codes.length + ' 张卡？')) return;
   try{
-    await api(on?'/api/revoke':'/api/revoke_off', {codes});
-    loadCards();
+    await api(on ? '/api/revoke' : '/api/revoke_off', {codes}, true);
+    loadCards(); loadAudit();
   }catch(e){ alert(e.message); }
 }
 function copyOne(code){
   navigator.clipboard.writeText(code).then(()=>{
-    $('#selInfo').textContent = '已复制 '+code.slice(0,10)+'…';
+    $('#selInfo').textContent = '已复制 ' + code.slice(0,10) + '…';
     setTimeout(syncSel, 1200);
   });
 }
 
 async function revoke(code, on){
   if(on && !confirm('作废后这台机器联网核验就会失效，确定？')) return;
-  try{ await api(on?'/api/revoke':'/api/revoke_off', {code}); loadCards(); }
+  try{ await api(on ? '/api/revoke' : '/api/revoke_off', {code}, true); loadCards(); loadAudit(); }
   catch(e){ alert(e.message); }
 }
 async function rebind(code){
   if(!confirm('解绑后这张卡能在别的机器上首次激活，确定？')) return;
-  try{ await api('/api/rebind', {code}); loadCards(); }
+  try{ await api('/api/rebind', {code}, true); loadCards(); loadAudit(); }
   catch(e){ alert(e.message); }
 }
 async function doImport(){
   const codes = $('#imp').value.split(/\s+/).filter(Boolean);
   if(!codes.length) return;
   try{
-    const r = await api('/api/import', {codes});
-    $('#impErr').classList.remove('hide');
-    $('#impErr').style.color = 'var(--ok)';
-    $('#impErr').textContent = `登记 ${r.imported} 张` +
+    const r = await api('/api/import', {codes}, true);
+    const box = $('#impErr');
+    box.classList.remove('hide');
+    box.style.color = 'var(--ok)';
+    box.textContent = `登记 ${r.imported} 张` +
       (r.failed.length ? `，失败 ${r.failed.length} 张：${r.failed[0].error}` : '');
-    $('#imp').value='';
-    loadCards();
-  }catch(e){ $('#impErr').classList.remove('hide'); $('#impErr').textContent = e.message; }
+    $('#imp').value = '';
+    loadCards(); loadAudit();
+  }catch(e){
+    const box = $('#impErr');
+    box.classList.remove('hide');
+    box.style.color = 'var(--bad)';
+    box.textContent = e.message;
+  }
 }
 function exportCsv(){
   const head = 'code,kind,plugin,expire,permanent,revoked,bound_device,used_count,note\n';
   const body = CARDS.map(c=>[
-    c.code, c.kind, c.plugin, c.permanent?'':c.expire, c.permanent, c.revoked,
-    c.bound_device, c.used_count, (c.note||'').replace(/,/g,'，')
+    c.code, c.kind, c.plugin, c.permanent ? '' : c.expire, c.permanent, c.revoked,
+    c.bound_device, c.used_count, (c.note || '').replace(/,/g,'，')
   ].join(',')).join('\n');
-  const blob = new Blob(['\ufeff'+head+body], {type:'text/csv'});
+  const blob = new Blob(['\ufeff' + head + body], {type:'text/csv'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'ik-licenses-'+new Date().toISOString().slice(0,10)+'.csv';
+  a.download = 'ik-licenses-' + new Date().toISOString().slice(0,10) + '.csv';
   a.click();
 }
+
+const ACT_NAME = {issue:'签发', revoke:'作废', revoke_off:'解封', rebind:'解绑',
+                  import:'导入', auth:'口令失败', verify:'校验异常', csrf:'CSRF 拦截',
+                  confirm:'缺确认'};
+async function loadAudit(){
+  try{
+    const act = $('#auditAct').value;
+    const r = await api('/api/audit?limit=60' + (act ? '&action=' + encodeURIComponent(act) : ''));
+    const rows = r.rows || [];
+    $('#auditRows').innerHTML = rows.map(x=>{
+      const t = new Date(x.ts * 1000);
+      const pad = n => String(n).padStart(2,'0');
+      const ts = `${t.getMonth()+1}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`;
+      const cls = x.result === 'ok' ? 't-ok' : (x.result === 'fail' || x.result === 'block') ? 't-bad' : 't-warn';
+      return `<tr>
+        <td style="white-space:nowrap">${ts}</td>
+        <td class="mono">${esc(x.ip)}</td>
+        <td>${esc(ACT_NAME[x.action] || x.action)}</td>
+        <td class="mono">${esc(x.target)}</td>
+        <td><span class="tag ${cls}">${esc(x.result)}</span></td>
+        <td class="mono">${esc(x.detail)}</td></tr>`;
+    }).join('') || `<tr><td colspan="6" style="color:var(--dim)">还没有记录</td></tr>`;
+    $('#auditInfo').textContent = '共 ' + esc(r.total) + ' 条，显示最近 ' + rows.length + ' 条';
+  }catch(e){ console.warn(e); }
+}
+
+document.addEventListener('click', ()=>{ LAST_ACT = Date.now(); }, true);
+setInterval(()=>{
+  if(!TOKEN) return;
+  if(leftMs() <= 0){
+    if(!$('#main').classList.contains('hide')){
+      alert('会话已过期（12 小时或空闲 30 分钟），请重新输入管理口令');
+    }
+    logout();
+    return;
+  }
+  paintSession();
+}, 10000);
 
 loadTokenValue();
 </script>
