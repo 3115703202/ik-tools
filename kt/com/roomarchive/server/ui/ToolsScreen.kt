@@ -62,7 +62,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.roomarchive.server.Icons as AppIcons
@@ -76,7 +80,15 @@ import kotlinx.coroutines.delay
 @Composable
 fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
     val ctx = LocalContext.current
-    var sectionKey by remember { mutableStateOf(ToolRepo.sections.first().first) }
+    // 5.6.59：记住上次停留的分类，下次进来直接回到那一类
+    val prefs = remember { ctx.getSharedPreferences("ik_tools", 0) }
+    var sectionKey by remember {
+        val saved = prefs.getString("tool_section", null)
+        mutableStateOf(
+            if (saved != null && ToolRepo.sections.any { it.first == saved }) saved
+            else ToolRepo.sections.first().first
+        )
+    }
     var rawQuery by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
@@ -189,7 +201,10 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
             SectionTabs(
                 sections = ToolRepo.sections,
                 current = sectionKey,
-                onSelect = { sectionKey = it }
+                onSelect = {
+                    sectionKey = it
+                    prefs.edit().putString("tool_section", it).apply()
+                }
             )
         }
 
@@ -239,6 +254,7 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
                             val tool = shown[idx]
                             ToolRow(
                                 tool = tool,
+                                query = query,
                                 fav = favs[tool.id] == true,
                                 onOpen = { onOpenTool(tool) },
                                 onToggleFav = {
@@ -424,6 +440,7 @@ private fun GroupHeader(name: String, count: Int) {
 @Composable
 private fun ToolRow(
     tool: ToolItem,
+    query: String = "",
     fav: Boolean,
     onOpen: () -> Unit,
     onToggleFav: () -> Unit
@@ -437,9 +454,19 @@ private fun ToolRow(
             ToolIconBlock(tool)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(tool.enName(), fontSize = Tok.fsBody, fontWeight = FontWeight.SemiBold, color = Tok.text)
+                Text(
+                    highlightHit(tool.enName(), query),
+                    fontSize = Tok.fsBody,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Tok.text
+                )
                 if (tool.enDesc().isNotEmpty()) {
-                    Text(tool.enDesc(), fontSize = Tok.fsSub, color = Tok.sub, maxLines = 1)
+                    Text(
+                        highlightHit(tool.enDesc(), query),
+                        fontSize = Tok.fsSub,
+                        color = Tok.sub,
+                        maxLines = 1
+                    )
                 }
             }
             Box(
@@ -473,6 +500,20 @@ private fun ToolRow(
                 modifier = Modifier.size(20.dp)
             )
         }
+    }
+}
+
+/** 5.6.59：搜索时把名字/描述里命中的那一段染成强调色，扫一眼就知道为什么命中 */
+private fun highlightHit(text: String, query: String): AnnotatedString {
+    if (query.isEmpty()) return AnnotatedString(text)
+    val i = text.indexOf(query, ignoreCase = true)
+    if (i < 0) return AnnotatedString(text)
+    return buildAnnotatedString {
+        append(text.substring(0, i))
+        withStyle(SpanStyle(color = Tok.accent, fontWeight = FontWeight.SemiBold)) {
+            append(text.substring(i, i + query.length))
+        }
+        append(text.substring(i + query.length))
     }
 }
 

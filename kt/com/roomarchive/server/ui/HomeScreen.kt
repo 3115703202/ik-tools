@@ -58,6 +58,7 @@ import androidx.core.graphics.drawable.toBitmap
 import com.roomarchive.server.Brand
 import com.roomarchive.server.Icons as ServerIcons
 import com.roomarchive.server.R
+import com.roomarchive.server.Usage
 import dev.chrisbanes.haze.HazeState
 
 /** 首页：顶栏 → 搜索胶囊 → 188dp 液态玻璃主视觉 → 2×2 常用大卡 → 全部服务 → 全部工具 CTA */
@@ -105,6 +106,17 @@ fun HomeScreen(
                 Box(Modifier.width(Tok.gap))
                 TopIconButton(Icons.Filled.Search, tr("搜索"), onSearch)
             }
+        }
+
+        // 5.6.59：一行很轻的统计，把「93 项里已经上手几项」露出来
+        Reveal(entered, 45) {
+            Text(
+                trf("{n} 项工具", ToolRepo.all.size) + " · " +
+                    trf("用过 {n} 项", remember(lastTool?.id) { Usage.distinct(ctx) }),
+                fontSize = Tok.fsSub,
+                color = Tok.dim,
+                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
+            )
         }
 
         // 搜索条：胶囊玻璃，点击跳工具页

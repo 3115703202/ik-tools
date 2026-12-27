@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.roomarchive.server.Usage
 
 /**
  * 收藏页：与 Java 侧 Tools.isFav/setFav 同一份 SharedPreferences，
@@ -46,6 +47,15 @@ import androidx.compose.ui.unit.dp
 fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
     val ctx = LocalContext.current
     var favList by remember { mutableStateOf(ToolRepo.favorites(ctx)) }
+    // 5.6.59：收藏多了以后，按「最近用得多的」排比按收藏先后更实用
+    var byUse by remember { mutableStateOf(false) }
+    val shown = remember(favList, byUse) {
+        if (!byUse) favList
+        else favList.sortedWith(
+            compareByDescending<ToolItem> { Usage.monthCount(ctx, it.id) }
+                .thenByDescending { Usage.lastTs(ctx, it.id) }
+        )
+    }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -58,6 +68,20 @@ fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
                 color = Tok.text,
                 modifier = Modifier.weight(1f)
             )
+            if (favList.size > 1) {
+                GlassCard(
+                    onClick = { byUse = !byUse },
+                    shape = RoundedCornerShape(Tok.rPill),
+                    padding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        if (byUse) tr("按最近") else tr("按收藏"),
+                        fontSize = Tok.fsSub,
+                        color = if (byUse) Tok.accent else Tok.sub
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+            }
             Text(trf("已收藏 {n} 项", favList.size), fontSize = Tok.fsSub, color = Tok.dim)
         }
 
@@ -94,8 +118,8 @@ fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
                 contentPadding = PaddingValues(horizontal = Tok.pad, vertical = Tok.gap),
                 verticalArrangement = Arrangement.spacedBy(Tok.gap)
             ) {
-                items(favList.size) { idx ->
-                    val tool = favList[idx]
+                items(shown.size) { idx ->
+                    val tool = shown[idx]
                     GlassCard(
                         onClick = { onOpenTool(tool) },
                         padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
@@ -109,6 +133,15 @@ fun FavoritesScreen(onOpenTool: (ToolItem) -> Unit, onAllTools: () -> Unit) {
                                 if (tool.enDesc().isNotEmpty()) {
                                     Text(tool.enDesc(), fontSize = Tok.fsSub, color = Tok.sub, maxLines = 1)
                                 }
+                                // 分组名 + 本月次数：收藏夹里也看得出这东西平时用得多不多
+                                val cnt = Usage.monthCount(ctx, tool.id)
+                                val grp = tr(tool.group).ifBlank { tr("其他") }
+                                Text(
+                                    if (cnt > 0) "$grp · ${trf("本月 {n} 次", cnt)}" else grp,
+                                    fontSize = Tok.fsSub,
+                                    color = Tok.dim,
+                                    maxLines = 1
+                                )
                             }
                             Box(
                                 Modifier

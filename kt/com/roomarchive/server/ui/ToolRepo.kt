@@ -105,6 +105,14 @@ object ToolRepo {
         if (k.isEmpty()) return emptyList()
         val kl = k.lowercase()
         fun hit(s0: String) = s0.lowercase().contains(kl)
+        // 5.6.59：只要命中的是「分组名 / 分类名」，整组工具都列出来——搜「玩机」应该看到玩机与调试的一整组，
+        // 而不是只有 group 字段里恰好带这两个字的那几个。
+        val hitGroups = all.map { it.group }.filter { it.isNotEmpty() }.distinct()
+            .filter { it.contains(k, true) || I18n.t(it).contains(k, true) }.toSet()
+        val hitSections = sections.map { it.first }.distinct()
+            .filter { it.contains(k, true) || sectionLabel(it).contains(k, true) || I18n.t(sectionLabel(it)).contains(k, true) }
+            .toSet()
+
         // 5.6.56：加拼音（Tools.PINYIN 里的全拼 + 首字母），并给命中位置打分排序。
         // 打「bf」能直接出「备份与恢复」，打「kjql」出「空间清理」；完全同名的永远排第一。
         val scored = all.mapNotNull { t ->
@@ -119,6 +127,8 @@ object ToolRepo {
                 py.contains(kl) -> 70
                 hit(n0) || hit(n1) -> 60
                 hit(t.id) -> 55
+                t.group in hitGroups -> 52
+                t.section in hitSections -> 50
                 hit(t.group) || hit(I18n.t(t.group)) -> 45
                 hit(sectionLabel(t.section)) || hit(I18n.t(sectionLabel(t.section))) -> 40
                 hit(t.desc) || hit(I18n.t(t.desc)) -> 30

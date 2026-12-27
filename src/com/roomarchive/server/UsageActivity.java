@@ -287,6 +287,23 @@ public class UsageActivity extends BaseActivity {
         num.setTextSize(12.5f);
         num.setTextColor(0xFFB8C2D4);
         r.addView(num);
+
+        // 5.6.59：最近这一栏允许单条移除——Usage.forget 早就有了，之前没有入口
+        if (cnt < 0) {
+            TextView del = new TextView(this);
+            del.setText("✕");
+            del.setTextSize(13f);
+            del.setTextColor(0xFF7E889B);
+            del.setGravity(Gravity.CENTER);
+            del.setPadding(dp(10), dp(2), 0, dp(2));
+            del.setClickable(true);
+            del.setOnClickListener(v -> {
+                Usage.forget(this, tool.id);
+                render();
+                Tools.snackbar(this, t("已从最近移除"), null, null);
+            });
+            r.addView(del);
+        }
         return r;
     }
 
