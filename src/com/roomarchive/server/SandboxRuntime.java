@@ -48,6 +48,11 @@ public final class SandboxRuntime {
     private static volatile Instrumentation original;
     /** 某个 Activity 实例对应的目标类名（不再用全局变量，两个应用同时开着也不会串）。 */
     private static final java.util.WeakHashMap<Activity, String> ACT_CLASS = new java.util.WeakHashMap<>();
+    /**
+     * 某个 Activity 属于哪个沙箱环境。5.6.41 起不再用「最近一次装上的 env」去挂资源／记崩溃：
+     * A 应用跳到 B 应用、或两个沙箱 App 同时开着时，旧写法会把 B 的资源挂到 A 的页面上。
+     */
+    private static final java.util.WeakHashMap<Activity, SandboxEnv> ENVOF = new java.util.WeakHashMap<>();
 
     static void closeQuietly(SandboxEnv e) {
         if (e == null) return;
@@ -230,6 +235,13 @@ public final class SandboxRuntime {
 
         File dataDir = new File(SandboxStore.dirOf(host, pkg), "data");
         dataDir.mkdirs();
+        // 5.6.41（建议 185）：上次被系统杀掉时留的 .tmp / .lock 会让应用自锁在「加载中」，
+        // 启动前先扫一遍清掉；只动这些残留文件，files / databases 不碰。
+        try {
+            long stale = SandboxStore.cleanStale(host, pkg);
+            if (stale > 0) DiagLog.mark(I18n.t("沙箱"), I18n.t("清掉残留锁/临时文件"),
+                    pkg + " " + stale + " B");
+        } catch (Throwable ignored) {}
 
         long t0 = System.currentTimeMillis();
         // 资源
@@ -629,6 +641,7 @@ public final class SandboxRuntime {
                     throw new InstantiationException(I18n.t("E-VM-017 页面实例化异常：") + deepReason(t));
                 }
                 ACT_CLASS.put(a, cls);
+                ENVOF.put(a, e);
                 // 记住停在哪一页：应用把二级页当首页用时，下次能直接回去
                 try { SandboxStore.setLastCls(hostRef, e.pkg, cls); } catch (Throwable ignored) {}
                 lastSandboxActivity = a;
@@ -651,8 +664,9 @@ public final class SandboxRuntime {
 
         @Override
         public void callActivityOnCreate(Activity activity, Bundle icicle) {
-            if (activity == lastSandboxActivity) {
-                try { env.fixActivity(activity); } catch (Throwable ignored) {}
+            SandboxEnv own = ENVOF.get(activity);
+            if (ACT_CLASS.containsKey(activity) && own != null) {
+                try { own.fixActivity(activity); } catch (Throwable ignored) {}
             }
             try {
                 base.callActivityOnCreate(activity, icicle);
@@ -665,8 +679,11 @@ public final class SandboxRuntime {
         public void callActivityOnResume(Activity activity) {
             // 5.6.40：转屏 / 改字体 / 切深色后，Activity 的 Resources 会被系统换回宿主的，
             // 不重新挂一次就会看到「设置页变成 IK 的样子」「文字大小突然变回默认」。
-            if (ACT_CLASS.containsKey(activity) && env != null) {
-                try { env.fixActivity(activity); } catch (Throwable ignored) {}
+            // 5.6.41：按 Activity 自己的环境挂，不再用「最近装上的那个环境」。
+            SandboxEnv own = ENVOF.get(activity);
+            if (own == null) own = env;
+            if (ACT_CLASS.containsKey(activity) && own != null) {
+                try { own.fixActivity(activity); } catch (Throwable ignored) {}
             }
             try {
                 base.callActivityOnResume(activity);
@@ -720,9 +737,16 @@ public final class SandboxRuntime {
                 String msg = deepReason(t);
                 android.widget.Toast.makeText(activity.getApplicationContext(),
                         I18n.t("这个页面在沙箱里崩了：") + msg, android.widget.Toast.LENGTH_LONG).show();
-                SandboxEnv e = env;
+                SandboxEnv e = ENVOF.get(activity);
+                if (e == null) e = env;
                 if (e != null) {
-                    SandboxStore.setLastError(hostRef, e.pkg, "E-VM-010 " + msg);
+                    // 5.6.41：带机型/方向/内存的完整现场按次归档，别让第二次崩溃盖掉第一次
+                    String ctx = I18n.t("机型：") + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+                            + " · SDK " + android.os.Build.VERSION.SDK_INT
+                            + I18n.t(" · 页面：") + ACT_CLASS.get(activity)
+                            + "\n" + I18n.t("资源：") + SandboxWatch.sample(hostRef)
+                            + "\n" + I18n.t("原因：") + msg;
+                    SandboxStore.recordCrash(hostRef, e.pkg, "E-VM-010 " + ctx);
                     SandboxStore.markCrash(hostRef, e.pkg);
                 }
                 activity.finish();
@@ -731,10 +755,14 @@ public final class SandboxRuntime {
 
         @Override
         public void callActivityOnDestroy(Activity activity) {
+            SandboxEnv own = ENVOF.remove(activity);
             try { base.callActivityOnDestroy(activity); } catch (Throwable ignored) {}
             if (activity == lastSandboxActivity) {
                 lastSandboxActivity = null;
                 restore();
+                // 沙箱最后一个页面退出：量一次 fd / 线程，并按无痕开关决定要不要清缓存
+                SandboxEnv e = own != null ? own : env;
+                if (e != null && hostRef != null) SandboxWatch.afterExit(hostRef, e.pkg);
             }
         }
 
@@ -816,7 +844,8 @@ public final class SandboxRuntime {
         Activity a = lastSandboxActivity;
         if (a != null) {
             try {
-                SandboxEnv e = ENVS.get(a.getPackageName());
+                SandboxEnv e = ENVOF.get(a);
+                if (e == null) e = ENVS.get(a.getPackageName());
                 if (e != null) e.fixActivity(a);
             } catch (Throwable ignored) {}
         }

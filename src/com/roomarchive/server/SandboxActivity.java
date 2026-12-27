@@ -559,6 +559,7 @@ public class SandboxActivity extends BaseActivity {
         java.util.ArrayList<String> list = new java.util.ArrayList<>();
         list.add(a.pinned ? t("取消置顶") : t("置顶"));
         if (hasLast) list.add(t("从上次的页面继续"));
+        list.add(a.incognito ? t("关闭无痕（退出不清缓存）") : t("开启无痕（退出清缓存）"));
         list.add(t("应用信息"));
         list.add(t("诊断信息"));
         list.add(t("清除应用数据"));
@@ -575,6 +576,12 @@ public class SandboxActivity extends BaseActivity {
                         Tools.snackbar(this, a.pinned ?t("已取消置顶") :t("已置顶"), null, null);
                     } else if (hasLast && w == i++) {
                         startSandboxAt(a, a.lastCls);
+                    } else if (w == i++) {
+                        SandboxStore.setIncognito(this, a.pkg, !a.incognito);
+                        refresh();
+                        Tools.snackbar(this, a.incognito
+                                ? t("无痕已关闭：退出后缓存留着，下次开更快")
+                                : t("无痕已开启：退出后自动清缓存与网页数据"), null, null);
                     } else if (w == i++) {
                         showInfo(a);
                     } else if (w == i++) {
@@ -648,7 +655,13 @@ public class SandboxActivity extends BaseActivity {
                 + t("⑤ 沙箱占多少空间？\n")
                 + t("· 每个应用独立目录，列表里写着「沙箱占」。删掉就回收，回收站还能捞回来。\n\n")
                 + t("⑥ 能不能同时开两个应用？\n")
-                + t("· 本版单栈：A 跳到 B 可以，但不能同时在两个窗口里跑；多开要改数据目录与 Provider 安装路径，还没做。");
+                + t("· 本版单栈：A 跳到 B 可以，但不能同时在两个窗口里跑；多开要改数据目录与 Provider 安装路径，还没做。") + "\n\n"
+                + t("⑦ 这只是虚拟机，不是安全容器") + "\n"
+                + t("· 沙箱应用和 IK 跑在同一个进程、同一个 uid 下，只做了文件命名空间隔离；") + "\n"
+                + t("· 密码、证件照这类敏感东西别只靠沙箱藏。") + "\n\n"
+                + t("⑧ 无痕有什么用？") + "\n"
+                + t("· 长按应用 →「开启无痕」，退出后自动清掉缓存和网页数据（登录态保留）；") + "\n"
+                + t("· 想让登录态也没，配合「清除应用数据」用。");
         new AlertDialog.Builder(this)
                 .setTitle(t("虚拟机 · 常见问题"))
                 .setMessage(t(text))
@@ -747,6 +760,7 @@ public class SandboxActivity extends BaseActivity {
                trashCount > 0 ? tf(I18n.t("回收站（%s 个·%.1f MB）"), String.valueOf(trashCount),
                         SandboxStore.trashSize(this) / 1048576f) : t("回收站（空）"),
                t("清沙箱缓存"),
+               t("清理残留锁文件"),
                t("导出清单（JSON）"),
                t("导出全部诊断"),
                t("校验全部完整性"),
@@ -759,11 +773,25 @@ public class SandboxActivity extends BaseActivity {
                     else if (w == 1) pickSort();
                     else if (w == 2) openTrash();
                     else if (w == 3) clearSandboxCache();
-                    else if (w == 4) exportManifest();
-                    else if (w == 5) exportAllDiag();
-                    else if (w == 6) verifyAll();
+                    else if (w == 4) cleanStaleAll();
+                    else if (w == 5) exportManifest();
+                    else if (w == 6) exportAllDiag();
+                    else if (w == 7) verifyAll();
                     else clearAll();
                 }).show();
+    }
+
+    /** 建议 185：应用被杀后留下的 .tmp/.lock 会让人以为「打不开了」，这里手动扫一遍。 */
+    private void cleanStaleAll() {
+        long[] r = SandboxStore.cleanStaleAll(this);
+        if (r[1] <= 0) {
+            Tools.snackbar(this, t("没有残留的锁/临时文件，很干净"), null, null);
+        } else {
+            Tools.snackbar(this, tf(I18n.t("清掉 %s 个残留文件，释放 %s KB"),
+                    String.valueOf(r[1]),
+                    String.format(java.util.Locale.US, "%.0f", r[0] / 1024f)), null, null);
+        }
+        refresh();
     }
 
     /** 回收站：删掉的应用在这里留 7 天，能单个还原，也能彻底删。 */

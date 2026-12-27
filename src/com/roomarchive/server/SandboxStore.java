@@ -44,6 +44,14 @@ public final class SandboxStore {
         public String soReport = "";
         /** 上次退出时停在哪一页（Activity 类名）；为空表示只在首页待过。 */
         public String lastCls = "";
+        /** 无痕：退出就清缓存、WebView 数据，data 保留（174）。 */
+        public boolean incognito = false;
+        /** 上次退出的 fd/线程/可用内存快照（216）。 */
+        public String watch = "";
+        /** fd 连续上涨次数：满 3 次提示疑似泄漏（217）。 */
+        public int fdGrow = 0;
+        /** 崩溃归档最近一次的摘要（204）。 */
+        public String lastCrashBrief = "";
         public long installedAt = 0, lastRunAt = 0;
         public int runCount = 0, crashCount = 0;
         public Bitmap icon;
@@ -169,6 +177,148 @@ public final class SandboxStore {
 
     public static void setSoReport(Context c, String pkg, String text) {
         putField(c, pkg, "soReport", text == null ? "" : text);
+    }
+
+    /** 无痕开关（174）。 */
+    public static void setIncognito(Context c, String pkg, boolean on) {
+        putField(c, pkg, "incognito", on);
+    }
+
+    /** 退出时的 fd / 线程快照，并按「连续上涨」计泄漏可疑度（216 / 217）。 */
+    public static void recordWatch(Context c, String pkg, String snap, int fd, int threads) {
+        try {
+            File d = dirOf(c, pkg);
+            File meta = new File(d, "meta.json");
+            if (!meta.exists()) return;
+            JSONObject o = new JSONObject(new String(readAll(new java.io.FileInputStream(meta)), "UTF-8"));
+            int last = o.optInt("fdLast", 0);
+            int grow = o.optInt("fdGrow", 0);
+            // 涨 8 个 fd 以上才计数：正常应用上下浮动几个是缓存池，不算泄漏
+            if (last > 0 && fd > last + 8) grow++;
+            else if (last > 0) grow = 0;
+            o.put("watch", snap == null ? "" : snap);
+            o.put("fdLast", fd > 0 ? fd : last);
+            o.put("threadLast", threads > 0 ? threads : o.optInt("threadLast"));
+            o.put("fdGrow", grow);
+            writeMeta(d, o);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 往这个包的备注里追加一句（同一句不重复写）。 */
+    public static void appendNote(Context c, String pkg, String note) {
+        if (note == null || note.isEmpty()) return;
+        try {
+            File d = dirOf(c, pkg);
+            File meta = new File(d, "meta.json");
+            if (!meta.exists()) return;
+            JSONObject o = new JSONObject(new String(readAll(new java.io.FileInputStream(meta)), "UTF-8"));
+            String old = o.optString("lastError", "");
+            if (old.contains(note)) return;
+            o.put("lastError", note);
+            writeMeta(d, o);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * 崩溃归档（204）：每次崩溃写 crashes/<时间>.txt，只留最近 5 份。
+     * 以前只保留「最后一条错误」，同一个应用崩第二次就把第一次的现场盖掉了。
+     */
+    public static void recordCrash(Context c, String pkg, String text) {
+        if (c == null || pkg == null || pkg.isEmpty()) return;
+        String body = text == null ? "" : text;
+        setLastError(c, pkg, body);
+        try {
+            File dir = new File(dirOf(c, pkg), "crashes");
+            if (!dir.exists()) dir.mkdirs();
+            String name = new java.text.SimpleDateFormat("MMdd-HHmmss", java.util.Locale.US)
+                    .format(new java.util.Date()) + ".txt";
+            String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+                    .format(new java.util.Date());
+            try (OutputStream out = new FileOutputStream(new File(dir, name))) {
+                out.write((stamp + "\n" + body + "\n").getBytes("UTF-8"));
+            }
+            File[] fs = dir.listFiles();
+            if (fs != null && fs.length > 5) {
+                java.util.Arrays.sort(fs, (x, y) -> Long.compare(x.lastModified(), y.lastModified()));
+                for (int i = 0; i < fs.length - 5; i++) fs[i].delete();
+            }
+            String brief = body.length() > 120 ? body.substring(0, 120) : body;
+            putField(c, pkg, "lastCrashBrief", brief);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 归档了几份崩溃日志。 */
+    public static int crashFiles(Context c, String pkg) {
+        File[] fs = new File(dirOf(c, pkg), "crashes").listFiles();
+        return fs == null ? 0 : fs.length;
+    }
+
+    /**
+     * 启动前清残留（185）：应用上次被系统杀掉时，data 里常留 .tmp / .lock，
+     * 再打开就自锁在「加载中」。这一步只清这些残留，不碰 files / databases。
+     */
+    public static long cleanStale(Context c, String pkg) {
+        File data = new File(dirOf(c, pkg), "data");
+        long[] acc = new long[]{0, 0};
+        cleanStaleIn(data, acc, 0);
+        return acc[0];
+    }
+
+    /** 一次清掉所有沙箱应用的残留锁/临时文件，返回 {释放字节, 文件个数}。 */
+    public static long[] cleanStaleAll(Context c) {
+        long bytes = 0, files = 0;
+        for (App a : list(c)) {
+            long[] r = cleanStale2(c, a.pkg);
+            bytes += r[0];
+            files += r[1];
+        }
+        return new long[]{bytes, files};
+    }
+
+    private static long[] cleanStale2(Context c, String pkg) {
+        File data = new File(dirOf(c, pkg), "data");
+        long[] acc = new long[]{0, 0};
+        cleanStaleIn(data, acc, 0);
+        return acc;
+    }
+
+    private static void cleanStaleIn(File dir, long[] acc, int depth) {
+        if (dir == null || depth > 3) return;
+        File[] fs = dir.listFiles();
+        if (fs == null) return;
+        for (File f : fs) {
+            if (f.isDirectory()) {
+                // dex 产物目录只清里面的 .tmp；缓存与 webview 交给无痕／清缓存
+                cleanStaleIn(f, acc, depth + 1);
+                continue;
+            }
+            String n = f.getName().toLowerCase(java.util.Locale.US);
+            boolean stale = n.endsWith(".lock") || n.endsWith(".lck") || n.endsWith(".tmp")
+                    || n.endsWith(".lock~") || n.startsWith("tmp_");
+            if (stale) {
+                long len = f.length();
+                if (f.delete()) acc[0] += len;
+            }
+        }
+    }
+
+    /**
+     * 无痕清空（174 / 175）：cache、code_cache、WebView 数据、外部缓存全删；
+     * files / databases（登录态、存档）按用户选择保留——文档里也是这个口径。
+     */
+    public static long incognitoWipe(Context c, String pkg) {
+        File data = new File(dirOf(c, pkg), "data");
+        long freed = 0;
+        String[] dirs = {"cache", "code_cache", "app_webview", "app_textures",
+                "external_cache", "app_webview_tmp", "tmp"};
+        for (String d : dirs) {
+            File f = new File(data, d);
+            if (f.exists()) {
+                freed += sizeOf(f);
+                deleteChildren(f);
+            }
+        }
+        return freed;
     }
 
     private static void putField(Context c, String pkg, String k, Object v) {
@@ -348,6 +498,12 @@ public final class SandboxStore {
         sb.append(I18n.t("上次错误：")).append(a.lastError.isEmpty() ? I18n.t("无") : a.lastError).append("\n");
         sb.append(I18n.t("完整性：")).append(integrity(c, pkg).isEmpty() ? "OK" : integrity(c, pkg)).append("\n");
         sb.append(I18n.t("置顶：")).append(a.pinned ? I18n.t("是") : I18n.t("否")).append("\n");
+        sb.append(I18n.t("无痕（退出清缓存）：")).append(a.incognito ? I18n.t("开") : I18n.t("关")).append("\n");
+        if (a.watch != null && !a.watch.isEmpty())
+            sb.append(I18n.t("上次退出：")).append(a.watch)
+                    .append(a.fdGrow >= 3 ? I18n.t("（fd 连续上涨，疑似泄漏）") : "").append("\n");
+        int cf = crashFiles(c, pkg);
+        if (cf > 0) sb.append(I18n.t("崩溃归档：")).append(cf).append(I18n.t(" 份（最多留 5 份）")).append("\n");
         if (a.lastCls != null && !a.lastCls.isEmpty() && !a.lastCls.equals(a.launch))
             sb.append(I18n.t("上次页面：")).append(shortName(a.lastCls)).append("\n");
         if (a.launchReport != null && !a.launchReport.isEmpty()) sb.append(I18n.t("上次启动：")).append(a.launchReport).append("\n");
@@ -395,6 +551,10 @@ public final class SandboxStore {
                 a.launchReport = o.optString("launchReport", "");
                 a.soReport = o.optString("soReport", "");
                 a.lastCls = o.optString("lastCls", "");
+                a.incognito = o.optBoolean("incognito");
+                a.watch = o.optString("watch", "");
+                a.fdGrow = o.optInt("fdGrow");
+                a.lastCrashBrief = o.optString("lastCrashBrief", "");
             }
             File icon = new File(d, "icon.png");
             if (icon.exists()) {
@@ -755,6 +915,10 @@ public final class SandboxStore {
         sb.append("\n【DEX】").append(dex[1]).append(I18n.t(" 个文件 · 方法数 ")).append(dex[0]).append("\n");
         sb.append(I18n.t("\n【沙箱数据】")).append(String.format("%.1f MB", dataSize(c, pkg) / 1048576f))
           .append(I18n.t(" · 缓存 ")).append(String.format("%.1f MB", cacheSize(c, pkg) / 1048576f)).append("\n");
+        if (a.incognito) sb.append(I18n.t("【无痕】退出后自动清缓存与 WebView 数据")).append("\n");
+        if (a.watch != null && !a.watch.isEmpty()) sb.append(I18n.t("【上次退出】")).append(a.watch).append("\n");
+        int cf = crashFiles(c, pkg);
+        if (cf > 0) sb.append(I18n.t("【崩溃归档】")).append(cf).append(I18n.t(" 份")).append("\n");
         return sb.toString();
     }
 
