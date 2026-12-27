@@ -10824,5 +10824,10 @@
  "分享备份": "Share backup",
  "已复制路径，去聊天窗粘贴": "Path copied; paste it in the chat",
  "本地备份": "Local backups",
- "%s 个 · %.1f MB · 最近 %s": "%s · %.1f MB · latest %s"
+ "%s 个 · %.1f MB · 最近 %s": "%s · %.1f MB · latest %s",
+ "按时间（新在前）": "By time (newest)",
+ "按大小（大的在前）": "By size (largest)",
+ " 个 · 合计 ": " file(s) · ",
+ "只看这个模块": "Only this module",
+ "%s 个 · 进行中 %s · 失败 %s · 完成 %s": "%s · running %s · failed %s · done %s"
 }

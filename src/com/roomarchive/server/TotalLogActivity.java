@@ -390,6 +390,15 @@ public class TotalLogActivity extends BaseActivity {
         new AlertDialog.Builder(this)
                 .setTitle(l.tag + " · " + l.time)
                 .setView(sv)
+                // 5.6.97：看到一条异常，下个念头就是「这个模块还报了什么」；以前得自己去找 chip
+                .setPositiveButton(I18n.t("只看这个模块"), (d, w) -> {
+                    tagFilter = l.tag;
+                    onlyError = false;
+                    onlyWarn = false;
+                    query = "";
+                    rebuildChips();
+                    applyFilter();
+                })
                 .setNegativeButton(I18n.t("关闭"), null)
                 .setNeutralButton(I18n.t("复制这条"), (d, w) -> {
                     ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);

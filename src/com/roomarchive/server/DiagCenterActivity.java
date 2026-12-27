@@ -272,6 +272,21 @@ public class DiagCenterActivity extends BaseActivity {
                 SandboxStore.trashSize(this) / 1048576f)),
                 () -> open(SandboxActivity.class));
 
+        section("下载");
+        kv("下载队列", safe(() -> {
+            int run = 0, fail = 0, done = 0;
+            for (DownloadCenter.Task t : DownloadCenter.tasks()) {
+                if (t.error != null) fail++;
+                else if (t.finished) done++;
+                else run++;
+            }
+            if (run + fail + done == 0) return t("队列为空");
+            String v = tf(I18n.t("%s 个 · 进行中 %s · 失败 %s · 完成 %s"),
+                    String.valueOf(run + fail + done), String.valueOf(run),
+                    String.valueOf(fail), String.valueOf(done));
+            return fail > 0 ? warn(v) : v;
+        }), () -> open(DownloadActivity.class));
+
         section("备份");
         kv("本地备份", safe(() -> {
             long[] st = BackupCenterActivity.backupStat(this);

@@ -44,7 +44,10 @@ public class DownloadActivity extends BaseActivity {
     private LinearLayout listRoot, taskBox, panBox, fileBox, historyBox;
     /** 5.6.95：任务多了以后，「只看失败的」比在一长串里找红字快得多。 */
     private int taskFilter = 0;
-    private LinearLayout taskChipRow;
+    /** 5.6.97：已下载文件按时间（0）/ 大小（1）排，文件一多「哪个占地方」要先看出来。 */
+    private int fileSort = 0;
+    private LinearLayout taskChipRow, fileSortRow;
+    private TextView fileStat;
     private TextView spaceView, latestHint;
     private volatile boolean destroyed;
 
@@ -350,6 +353,16 @@ public class DownloadActivity extends BaseActivity {
         }));
 
         section(I18n.t("已下载文件"));
+        fileStat = new TextView(this);
+        fileStat.setTextSize(11.5f);
+        fileStat.setTextColor(Tools.subTextColor(this));
+        fileStat.setPadding(0, 0, 0, dp(6));
+        listRoot.addView(fileStat);
+        fileSortRow = new LinearLayout(this);
+        fileSortRow.setOrientation(LinearLayout.HORIZONTAL);
+        fileSortRow.setPadding(0, 0, 0, dp(4));
+        listRoot.addView(fileSortRow);
+        buildFileSortChips();
         fileBox = new LinearLayout(this);
         fileBox.setOrientation(LinearLayout.VERTICAL);
         listRoot.addView(fileBox);
@@ -976,6 +989,33 @@ public class DownloadActivity extends BaseActivity {
         return (sec / 3600) + I18n.t(" 小时 ") + ((sec % 3600) / 60) + I18n.t(" 分");
     }
 
+    private void buildFileSortChips() {
+        if (fileSortRow == null) return;
+        fileSortRow.removeAllViews();
+        String[] names = {I18n.t("按时间（新在前）"), I18n.t("按大小（大的在前）")};
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            TextView c = new TextView(this);
+            c.setText(names[i]);
+            c.setTextSize(11);
+            c.setSingleLine(true);
+            c.setGravity(Gravity.CENTER);
+            c.setPadding(dp(12), dp(6), dp(12), dp(6));
+            c.setTextColor(idx == fileSort ? 0xFFFFFFFF : Tools.subTextColor(this));
+            c.setBackground(Tools.pillButton(this, 28, idx == fileSort));
+            c.setClickable(true);
+            c.setOnClickListener(v -> {
+                fileSort = idx;
+                buildFileSortChips();
+                refreshFiles();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = dp(6);
+            c.setLayoutParams(lp);
+            fileSortRow.addView(c);
+        }
+    }
+
     private void refreshFiles() {
         if (fileBox == null) return;
         fileBox.removeAllViews();
@@ -989,7 +1029,22 @@ public class DownloadActivity extends BaseActivity {
             fileBox.addView(empty);
             return;
         }
-        java.util.Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        long totalFile = 0;
+        int cntFile = 0;
+        for (File f : files) {
+            if (f.getName().endsWith(".part")) continue;
+            totalFile += f.length();
+            cntFile++;
+        }
+        if (fileStat != null) {
+            fileStat.setText(I18n.t("共 ") + cntFile + I18n.t(" 个 · 合计 ")
+                    + String.format(Locale.US, "%.1f MB", totalFile / 1048576f));
+        }
+        if (fileSort == 1) {
+            java.util.Arrays.sort(files, (a, b) -> Long.compare(b.length(), a.length()));
+        } else {
+            java.util.Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        }
         for (final File f : files) {
             if (f.getName().endsWith(".part")) continue;
             LinearLayout row = new LinearLayout(this);
