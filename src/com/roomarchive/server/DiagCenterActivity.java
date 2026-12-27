@@ -5,6 +5,9 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.os.PowerManager;
+import android.os.StatFs;
+import android.provider.Settings;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -32,6 +35,8 @@ public class DiagCenterActivity extends BaseActivity {
     private LinearLayout body;
     private TextView verdict;
     private StringBuilder plain = new StringBuilder();
+    /** 问题清单：label / 值 / 跳转动作，点一行直接去处理，不用自己找页面 */
+    private final java.util.List<Object[]> issues = new java.util.ArrayList<>();
     private int warns = 0;
 
     private String t(String zh) { return I18n.tr(this, zh); }
@@ -73,16 +78,29 @@ public class DiagCenterActivity extends BaseActivity {
             copyText(plain.toString());
             Tools.snackbar(this, tf(I18n.t("已复制 %s 行"), String.valueOf(plain.toString().split("\n").length)), null, null);
         }));
-        row1.addView(pill(t("刷新"), this::reload));
-        row1.addView(pill(t("导出文件"), this::exportFile));
+        row1.addView(pill(t("复制问题"), () -> {
+            if (issues.isEmpty()) {
+                Tools.snackbar(this, t("没有需要注意的项"), null, null);
+                return;
+            }
+            copyText(issueText());
+            Tools.snackbar(this, tf(I18n.t("已复制 %s 项"), String.valueOf(issues.size())), null, null);
+        }));
+        row1.addView(pill(t("分享"), this::share));
         root.addView(row1);
 
         LinearLayout row2 = new LinearLayout(this);
         row2.setPadding(0, dp(6), 0, 0);
+        row2.addView(pill(t("刷新"), this::reload));
+        row2.addView(pill(t("导出文件"), this::exportFile));
         row2.addView(pill(t("崩溃记录"), () -> open(CrashLogActivity.class)));
-        row2.addView(pill(t("总日志"), () -> open(TotalLogActivity.class)));
-        row2.addView(pill(t("链接巡检"), () -> open(LinkCheckActivity.class)));
         root.addView(row2);
+
+        LinearLayout row3 = new LinearLayout(this);
+        row3.setPadding(0, dp(6), 0, 0);
+        row3.addView(pill(t("总日志"), () -> open(TotalLogActivity.class)));
+        row3.addView(pill(t("链接巡检"), () -> open(LinkCheckActivity.class)));
+        root.addView(row3);
 
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -119,6 +137,7 @@ public class DiagCenterActivity extends BaseActivity {
     private void reload() {
         body.removeAllViews();
         plain.setLength(0);
+        issues.clear();
         warns = 0;
         plain.append("IK 工具箱诊断 · ")
              .append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.CHINA)
@@ -138,7 +157,8 @@ public class DiagCenterActivity extends BaseActivity {
         }));
 
         section("卡密");
-        kv("本体卡", safe(() -> LicenseStore.word(this, null)));
+        kv("本体卡", safe(() -> LicenseStore.word(this, null)),
+                () -> open(LicenseActivity.class));
         kv("闸门", safe(() -> LicenseStore.enforce(this) ? t("开启（未激活直接拦）") : t("关闭")));
         kv("临时放行", safe(() -> {
             long until = LicenseStore.bypassUntil(this);
@@ -151,24 +171,39 @@ public class DiagCenterActivity extends BaseActivity {
         kv("稳定模式", safe(() -> Stability.isLocked(this) ? t("已进入（关动效/跳后台任务）") : t("未进入")));
         kv("崩溃计数", safe(() -> Stability.winText(this)));
         kv("静默恢复", safe(() -> CrashLogger.silentState(this)));
+        kv("电池", safe(() -> {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            if (pm == null) return t("读不到");
+            boolean ok = pm.isIgnoringBatteryOptimizations(getPackageName());
+            return ok ? t("已加入白名单（后台任务不会被系统掐）")
+                    : warn(t("未加入白名单，后台任务可能被系统掐"));
+        }), () -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (Throwable ignored) {}
+        });
         kv("最近崩溃", safe(() -> {
             String s = Stability.recentCrashLine(this);
-            return s.isEmpty() ? t("无") : s;
-        }));
+            return s.isEmpty() ? t("无") : warn(s);
+        }), () -> open(CrashLogActivity.class));
 
         section("语言");
         kv("当前", safe(() -> I18n.isEn(this) ? "English" : "中文"));
         kv("词典", safe(() -> I18n.dictCount(this) + t(" 条")));
-        kv("漏词", safe(() -> I18n.misses().size() + t(" 条")));
+        kv("漏词", safe(() -> {
+            int n = I18n.misses().size();
+            return n > 0 ? warn(n + t(" 条")) : n + t(" 条");
+        }), () -> open(CrashLogActivity.class));
 
         section("网络与链接");
-        kv("坏链巡检", safe(() -> LinkWatch.notifyState(this)));
+        kv("坏链巡检", safe(() -> LinkWatch.notifyState(this)),
+                () -> open(LinkCheckActivity.class));
 
         section("IK 快传");
         kv("接收", safe(() -> {
             IKShare e = IKShare.get(this);
             return e != null && e.allowReceive ? t("正在接收（别人可以推进来）") : t("未开启");
-        }));
+        }), () -> open(IKShareActivity.class));
         kv("接收箱", safe(() -> {
             IKShare e = IKShare.get(this);
             long used = e == null ? 0 : e.inboxUsed();
@@ -186,9 +221,16 @@ public class DiagCenterActivity extends BaseActivity {
         kv("运行中", safe(() -> tf(I18n.t("%s 个"), String.valueOf(SandboxRuntime.runningCount()))));
         kv("回收站", safe(() -> tf(I18n.t("%s 个 · %.1f MB"),
                 String.valueOf(SandboxStore.trashList(this).size()),
-                SandboxStore.trashSize(this) / 1048576f)));
+                SandboxStore.trashSize(this) / 1048576f)),
+                () -> open(SandboxActivity.class));
 
         section("存储");
+        kv("可用空间", safe(() -> {
+            StatFs sf = new StatFs(android.os.Environment.getExternalStorageDirectory().getPath());
+            long free = sf.getAvailableBytes();
+            String v = String.format(java.util.Locale.CHINA, "%.1f GB", free / 1073741824d);
+            return free < 1073741824L ? warn(t("余量不足 1 GB，装包/导出可能失败") + " · " + v) : v;
+        }));
         kv("App 数据", safe(() -> {
             long n = dirSize(getFilesDir());
             return String.format(java.util.Locale.CHINA, "%.1f MB", n / 1048576f);
@@ -202,6 +244,7 @@ public class DiagCenterActivity extends BaseActivity {
         verdict.setText(head);
         verdict.setTextColor(warns == 0 ? 0xFF10B981 : 0xFFF59E0B);
         plain.append("\n结论: ").append(head).append('\n');
+        renderIssues();
         ui.post(() -> Tools.snackbar(this, t("已读取本机状态"), null, null));
     }
 
@@ -226,6 +269,64 @@ public class DiagCenterActivity extends BaseActivity {
         wrap.setTag(h);
     }
 
+    private String warn(String s) { return t("注意") + " · " + s; }
+
+    private String issueText() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(I18n.t("IK 工具箱 · 需要注意的项")).append('\n');
+        for (Object[] it : issues) sb.append("- ").append(it[0]).append("：").append(it[1]).append('\n');
+        return sb.toString();
+    }
+
+    /** 把「注意」项单独列一张卡：每条都能点，直接到处理它的那个页面 */
+    private void renderIssues() {
+        if (issues.isEmpty()) return;
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(dp(14), dp(10), dp(14), dp(10));
+        wrap.setBackground(Tools.liquidGlassCard(this, 16));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(10);
+        wrap.setLayoutParams(lp);
+
+        TextView h = new TextView(this);
+        h.setText(tf(I18n.t("问题清单（%s 项）· 点一行直接去处理"), String.valueOf(issues.size())));
+        h.setTextSize(13f);
+        h.setTypeface(Typeface.DEFAULT_BOLD);
+        h.setTextColor(0xFFF59E0B);
+        h.setPadding(0, 0, 0, dp(4));
+        wrap.addView(h);
+
+        for (Object[] it : issues) {
+            TextView row = new TextView(this);
+            row.setText("• " + it[0] + "：" + it[1]);
+            row.setTextSize(12f);
+            row.setTextColor(Tools.textColor(this));
+            row.setPadding(dp(8), dp(7), dp(8), dp(7));
+            row.setBackground(Tools.pillButton(this, 30, false));
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+            rlp.topMargin = dp(5);
+            row.setLayoutParams(rlp);
+            row.setOnClickListener(v -> {
+                try { ((Runnable) it[2]).run(); } catch (Throwable ignored) {}
+            });
+            wrap.addView(row);
+        }
+        body.addView(wrap);
+    }
+
+    private void share() {
+        try {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_SUBJECT, t("IK 工具箱诊断"));
+            i.putExtra(Intent.EXTRA_TEXT, plain.toString());
+            startActivity(Intent.createChooser(i, t("分享诊断")));
+        } catch (Throwable e) {
+            Tools.snackbar(this, t("这台机器上找不到可分享的应用"), null, null);
+        }
+    }
+
     /** 一行键值；值里带「注意」前缀的会算进结论条 */
     private void kv(String key, String value) {
         LinearLayout wrap = (LinearLayout) body.getChildAt(body.getChildCount() - 1);
@@ -238,6 +339,13 @@ public class DiagCenterActivity extends BaseActivity {
         row.setPadding(0, dp(3), 0, dp(3));
         wrap.addView(row);
         plain.append(key).append(": ").append(value == null ? "-" : value).append('\n');
+    }
+
+    private void kv(String key, String value, Runnable go) {
+        kv(key, value);
+        if (value != null && value.contains(t("注意")) && go != null) {
+            issues.add(new Object[]{key, value, go});
+        }
     }
 
     private String safe(Throwing s) {

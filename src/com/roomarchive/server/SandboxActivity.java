@@ -412,6 +412,7 @@ public class SandboxActivity extends BaseActivity {
             if (filter == 2 && !(a.score() < 50 || a.crashCount > 0
                     || (a.lastError != null && !a.lastError.isEmpty()))) continue;
             if (filter == 3 && a.crashCount <= 0) continue;
+            if (filter == 4 && a.installedAt < System.currentTimeMillis() - 7L * 86400000L) continue;
             pool.add(a);
         }
         if (sortBy == 1) {
@@ -421,6 +422,12 @@ public class SandboxActivity extends BaseActivity {
         } else if (sortBy == 3) {
             java.util.Collections.sort(pool, (x, y) -> x.installedAt > y.installedAt ? -1
                     : (x.installedAt == y.installedAt ? 0 : 1));
+        } else if (sortBy == 4) {
+            // 崩得多的排前面：同一批应用里先把「反复起不来」的挑出来，不用一页页翻红字
+            java.util.Collections.sort(pool, (x, y) -> y.crashCount - x.crashCount);
+        } else if (sortBy == 5) {
+            // 启动慢的排前面，没启动过的（0）排最后
+            java.util.Collections.sort(pool, (x, y) -> Long.compare(y.lastStartMs, x.lastStartMs));
         }
         final String[] words = q.isEmpty() ? new String[0] : q.split("\\s+");
         java.util.List<SandboxStore.App> hit = new java.util.ArrayList<>();
@@ -564,6 +571,14 @@ public class SandboxActivity extends BaseActivity {
                 a.pkg, a.ver.isEmpty() ?"?" : a.ver, String.format("%.1f", a.size / 1048576f),
                 String.format("%.1f", SandboxStore.dataSize(this, a.pkg) / 1048576f),
                 a.targetSdk, a.score(), a.scoreWord()));
+        StringBuilder mtext = new StringBuilder(meta.getText());
+        if (a.lastStartMs > 0) {
+            mtext.append(" · ").append(tf(I18n.t("上次启动 %s ms"), String.valueOf(a.lastStartMs)));
+        }
+        if (a.crashCount > 0) {
+            mtext.append(" · ").append(tf(I18n.t("崩过 %s 次"), String.valueOf(a.crashCount)));
+        }
+        meta.setText(mtext.toString());
         meta.setTextSize(compact ? 9.5f : 10.5f);
         meta.setTextColor(Tools.subTextColor(this));
         meta.setPadding(0, dp(compact ? 1 : 3), 0, 0);
@@ -982,10 +997,8 @@ public class SandboxActivity extends BaseActivity {
     private void showMore() {
         int trashCount = SandboxStore.trashList(this).size();
         final String[] items = {
-               t("筛选：") + (filter == 0 ?t("全部") : filter == 1 ?t("能跑")
-                        : filter == 2 ?t("有问题") : t("崩溃过")),
-               t("排序：") + (sortBy == 0 ?t("置顶·最近") : sortBy == 1 ?t("名称")
-                        : sortBy == 2 ?t("大小") :t("安装时间")),
+               t("筛选：") + filterWord(),
+               t("排序：") + sortWord(),
                trashCount > 0 ? tf(I18n.t("回收站（%s 个·%.1f MB）"), String.valueOf(trashCount),
                         SandboxStore.trashSize(this) / 1048576f) : t("回收站（空）"),
                t("清沙箱缓存"),
@@ -1000,6 +1013,9 @@ public class SandboxActivity extends BaseActivity {
                tf(I18n.t("请求回传记录（%s 条）"), String.valueOf(SandboxStore.asks(this).size())),
                t("存储占用排行"),
                t("启动最慢的几个"),
+               frozenCount() > 0
+                       ? tf(I18n.t("解除全部冻结（%s 个）"), String.valueOf(frozenCount()))
+                       : t("解除全部冻结（没有冻结的）"),
                t("清空全部")
         };
         new AlertDialog.Builder(this)
@@ -1018,6 +1034,7 @@ public class SandboxActivity extends BaseActivity {
                     else if (w == 10) openAsks();
                     else if (w == 11) showStorageRank();
                     else if (w == 12) showSlowStart();
+                    else if (w == 13) unfreezeAll();
                     else clearAll();
                 }).show();
     }
@@ -1152,8 +1169,61 @@ public class SandboxActivity extends BaseActivity {
                 .show();
     }
 
+    /** 「更多」里那两行摘要用同一份词，避免筛选/排序扩档后文案漏改 */
+    private String filterWord() {
+        switch (filter) {
+            case 1: return t("能跑");
+            case 2: return t("有问题");
+            case 3: return t("崩溃过");
+            case 4: return t("最近 7 天装的");
+            default: return t("全部");
+        }
+    }
+
+    private String sortWord() {
+        switch (sortBy) {
+            case 1: return t("名称");
+            case 2: return t("大小");
+            case 3: return t("安装时间");
+            case 4: return t("崩溃次数");
+            case 5: return t("启动耗时");
+            default: return t("置顶·最近");
+        }
+    }
+
+    private int frozenCount() {
+        int n = 0;
+        for (SandboxStore.App a : all) if (a.frozen) n++;
+        return n;
+    }
+
+    /** 应用一多，冻结是一个个点的；这里一次解掉，省得翻列表找那几个「已冻结」 */
+    private void unfreezeAll() {
+        int n = frozenCount();
+        if (n == 0) {
+            Tools.snackbar(this, t("现在没有冻结的应用"), null, null);
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(t("解除全部冻结？"))
+                .setMessage(tf(I18n.t("会把 %s 个应用的「已冻结」标记去掉，应用本身和数据都不动。"), String.valueOf(n)))
+                .setNegativeButton(t("取消"), null)
+                .setPositiveButton(t("解除"), (d, w) -> {
+                    int c = 0;
+                    for (SandboxStore.App a : all) {
+                        if (a.frozen) {
+                            SandboxStore.setFrozen(this, a.pkg, false);
+                            c++;
+                        }
+                    }
+                    refresh();
+                    Tools.snackbar(this, tf(I18n.t("已解除 %s 个"), String.valueOf(c)), null, null);
+                }).show();
+    }
+
     private void pickFilter() {
-        String[] f = {t("全部"), t("只看能跑"), t("只看有问题"), t("只看崩溃过的")};
+        String[] f = {t("全部"), t("只看能跑"), t("只看有问题"), t("只看崩溃过的"),
+                t("只看最近 7 天装的")};
         new AlertDialog.Builder(this)
                 .setTitle(t("筛选"))
                 .setSingleChoiceItems(f, filter, (d, w) -> {
@@ -1165,7 +1235,8 @@ public class SandboxActivity extends BaseActivity {
     }
 
     private void pickSort() {
-        String[] f = {t("置顶 · 最近运行"), t("按名称"), t("按大小"), t("按安装时间（新在前）")};
+        String[] f = {t("置顶 · 最近运行"), t("按名称"), t("按大小"), t("按安装时间（新在前）"),
+                t("按崩溃次数（多的在前）"), t("按启动耗时（慢的在前）")};
         new AlertDialog.Builder(this)
                 .setTitle(t("排序"))
                 .setSingleChoiceItems(f, sortBy, (d, w) -> {

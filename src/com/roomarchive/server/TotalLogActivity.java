@@ -57,6 +57,7 @@ public class TotalLogActivity extends BaseActivity {
     private String query = "";
     private String tagFilter = "";
     private boolean onlyError = false;
+    private boolean onlyWarn = false;
 
     private TextView summary, emptyTv;
     private EditText search;
@@ -207,14 +208,23 @@ public class TotalLogActivity extends BaseActivity {
         List<Map.Entry<String, Integer>> es = new ArrayList<>(count.entrySet());
         java.util.Collections.sort(es, (a, b) -> b.getValue() - a.getValue());
 
-        chipBox.addView(chip(I18n.t("全部"), tagFilter.length() == 0 && !onlyError, v -> {
+        chipBox.addView(chip(I18n.t("全部"), tagFilter.length() == 0 && !onlyError && !onlyWarn, v -> {
             tagFilter = "";
             onlyError = false;
+            onlyWarn = false;
             rebuildChips();
             applyFilter();
         }));
         chipBox.addView(chip(I18n.t("只看错误"), onlyError, v -> {
             onlyError = !onlyError;
+            if (onlyError) onlyWarn = false;
+            rebuildChips();
+            applyFilter();
+        }));
+        // W 档以前只能靠搜索「W」碰运气，现在独立一档：警告多是「能用但不对」的事，比错误更常先露头
+        chipBox.addView(chip(I18n.t("只看警告"), onlyWarn, v -> {
+            onlyWarn = !onlyWarn;
+            if (onlyWarn) onlyError = false;
             rebuildChips();
             applyFilter();
         }));
@@ -233,6 +243,7 @@ public class TotalLogActivity extends BaseActivity {
         shown.clear();
         for (Line l : all) {
             if (onlyError && !"E".equals(l.level)) continue;
+            if (onlyWarn && !"W".equals(l.level)) continue;
             if (tagFilter.length() > 0 && !l.tag.equals(tagFilter)) continue;
             if (query.length() > 0) {
                 String hay = (l.tag + " " + l.msg).toLowerCase(Locale.US);
@@ -241,14 +252,17 @@ public class TotalLogActivity extends BaseActivity {
             shown.add(l);
             if (shown.size() >= MAX_SHOW) break;
         }
-        int errs = 0;
-        for (Line l : all) if ("E".equals(l.level)) errs++;
+        int errs = 0, wns = 0;
+        for (Line l : all) {
+            if ("E".equals(l.level)) errs++;
+            else if ("W".equals(l.level)) wns++;
+        }
         long size = DiagLog.fileSize();
         String range = "";
         if (!all.isEmpty()) {
             range = " · " + all.get(all.size() - 1).time + I18n.t(" 起");
         }
-        summary.setText("共 " + all.size() + I18n.t(" 条（错误 ") + errs + "）" + range
+        summary.setText("共 " + all.size() + I18n.t(" 条（错误 ") + errs + I18n.t(" · 警告 ") + wns + "）" + range
                 + I18n.t(" · 文件 ") + (size / 1024) + " KB"
                 + (shown.size() != all.size() ? I18n.t(" · 当前筛出 ") + shown.size() + I18n.t(" 条") : ""));
         if (adapter != null) adapter.notifyDataSetChanged();
