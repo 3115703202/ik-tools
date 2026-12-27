@@ -980,7 +980,7 @@ public class NetDiskActivity extends BaseActivity {
         card.setPadding(dp(18), dp(18), dp(18), dp(18));
         card.setBackground(Tools.liquidGlassCard(this, 22));
         TextView head = new TextView(this);
-        head.setText("正在解析 蓝奏云");
+        head.setText(I18n.t("正在解析 蓝奏云"));
         head.setTextSize(15);
         head.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         head.setTextColor(Tools.accentColor(this));

@@ -216,7 +216,7 @@ public class HistoryTodayActivity extends BaseActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
         shp.topMargin = dp(10);
         root.addView(share, shp);
-        share.setOnClickListener(v -> P2.shareText(this, "历史上的今天 " + currentMd,
+        share.setOnClickListener(v -> P2.shareText(this, I18n.t("历史上的今天 ") + currentMd,
                 resultView.getText().toString()));
 
         final EditText search = new EditText(this);
@@ -252,8 +252,8 @@ public class HistoryTodayActivity extends BaseActivity {
                                 .append(en.getValue().replace("\n", "；")).append("\n");
                     }
                 }
-                searchOut.setText(hits == 0 ? "没有含「" + q + "」的条目"
-                        : "命中 " + hits + " 条\n" + out.toString().trim());
+                searchOut.setText(hits == 0 ? I18n.t("没有含「") + q + I18n.t("」的条目")
+                        : I18n.t("命中 ") + hits + I18n.t(" 条\n") + out.toString().trim());
             }
         });
 
@@ -290,7 +290,7 @@ public class HistoryTodayActivity extends BaseActivity {
             public void onClick(View v) {
                 String q = input.getText().toString().trim();
                 if (q.isEmpty()) {
-                    Toast.makeText(HistoryTodayActivity.this, "请输入日期，如 10-15", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(HistoryTodayActivity.this, I18n.t("请输入日期，如 10-15"), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 showDate(q);
@@ -313,7 +313,7 @@ public class HistoryTodayActivity extends BaseActivity {
         currentMd = md == null ? "" : md.trim();
         String v = EVENTS.get(currentMd);
         if (v == null || v.trim().isEmpty()) {
-            String empty = "「" + currentMd + "」暂无内置记录。\n\n可换一天查询，或输入其他日期；内置事件库已收录 104 个常见日期。";
+            String empty = "「" + currentMd + I18n.t("」暂无内置记录。\n\n可换一天查询，或输入其他日期；内置事件库已收录 104 个常见日期。");
             resultView.setText(empty);
             resultView.setContentDescription(empty);
             P2.put(this, "历史上的今天", "last", currentMd);

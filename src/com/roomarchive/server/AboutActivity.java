@@ -576,7 +576,7 @@ public class AboutActivity extends BaseActivity {
         content.addView(pill);
 
         TextView det = new TextView(this);
-        det.setText(detail);
+        det.setText(I18n.t(detail));
         det.setTextSize(13);
         det.setTextColor(Tools.textColor(this));
         det.setLineSpacing(dp(3), 1.0f);
@@ -594,7 +594,7 @@ public class AboutActivity extends BaseActivity {
         box.addView(Tools.sectionTitle(this, title));
         for (String l : lines) {
             TextView line = new TextView(this);
-            line.setText("· " + l);
+            line.setText("· " + I18n.t(l));
             line.setTextSize(13);
             line.setTextColor(Tools.subTextColor(this));
             line.setLineSpacing(dp(3), 1.0f);

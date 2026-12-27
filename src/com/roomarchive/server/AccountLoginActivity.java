@@ -154,16 +154,16 @@ public class AccountLoginActivity extends BaseActivity {
 
     private String platformName() {
         if ("uc".equals(platform)) return "UC";
-        if ("pan123".equals(platform)) return "123 云盘";
-        if ("baidu".equals(platform)) return "百度网盘";
-        if ("pan115".equals(platform)) return "115 网盘";
-        if ("xunlei".equals(platform)) return "迅雷云盘";
-        if ("guangya".equals(platform)) return "光鸭云盘";
-        if ("c139".equals(platform)) return "139 云盘";
-        if ("lanzou".equals(platform)) return "蓝奏云";
-        if ("ilanzou".equals(platform)) return "蓝奏优享";
-        if ("feijipan".equals(platform)) return "小飞机网盘";
-        if ("ctfile".equals(platform)) return "城通网盘";
+        if ("pan123".equals(platform)) return I18n.t("123 云盘");
+        if ("baidu".equals(platform)) return I18n.t("百度网盘");
+        if ("pan115".equals(platform)) return I18n.t("115 网盘");
+        if ("xunlei".equals(platform)) return I18n.t("迅雷云盘");
+        if ("guangya".equals(platform)) return I18n.t("光鸭云盘");
+        if ("c139".equals(platform)) return I18n.t("139 云盘");
+        if ("lanzou".equals(platform)) return I18n.t("蓝奏云");
+        if ("ilanzou".equals(platform)) return I18n.t("蓝奏优享");
+        if ("feijipan".equals(platform)) return I18n.t("小飞机网盘");
+        if ("ctfile".equals(platform)) return I18n.t("城通网盘");
         return I18n.t("夸克");
     }
 
