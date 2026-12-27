@@ -283,8 +283,14 @@ public class TotalLogActivity extends BaseActivity {
             if (timeRange == 2 && lineMs(l.time) < startOfToday()) continue;
             if (tagFilter.length() > 0 && !l.tag.equals(tagFilter)) continue;
             if (query.length() > 0) {
+                // 5.6.100：空格分词，全部命中才算（「下载 失败」这种组合以前得搜两遍自己心里对照）
                 String hay = (l.tag + " " + l.msg).toLowerCase(Locale.US);
-                if (!hay.contains(query)) continue;
+                boolean hit = true;
+                for (String w : query.split("\\s+")) {
+                    if (w.length() == 0) continue;
+                    if (!hay.contains(w)) { hit = false; break; }
+                }
+                if (!hit) continue;
             }
             shown.add(l);
             if (shown.size() >= MAX_SHOW) break;

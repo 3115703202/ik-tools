@@ -1052,6 +1052,54 @@ public class DownloadActivity extends BaseActivity {
             c.setLayoutParams(lp);
             fileSortRow.addView(c);
         }
+        // 5.6.100：下载目录越攒越多，清理以前只能一个个长按删
+        TextView clean = new TextView(this);
+        clean.setText(I18n.t("清理…"));
+        clean.setTextSize(11);
+        clean.setSingleLine(true);
+        clean.setGravity(Gravity.CENTER);
+        clean.setPadding(dp(12), dp(6), dp(12), dp(6));
+        clean.setTextColor(0xFFF5B94A);
+        clean.setBackground(Tools.pillButton(this, 28, false));
+        clean.setClickable(true);
+        clean.setOnClickListener(v -> cleanMenu());
+        fileSortRow.addView(clean);
+    }
+
+    /** 5.6.100：三种清理都先报数量与体积，再让你点头。 */
+    private void cleanMenu() {
+        final File dir = new File(FileStore.outDir(this), I18n.t("下载"));
+        String[] items = {I18n.t("清理 .part 残留（1 小时前的）"), I18n.t("清理 30 天前的文件"), I18n.t("删除全部已下载")};
+        new AlertDialog.Builder(this).setTitle(I18n.t("清理下载目录"))
+                .setItems(items, (d, w) -> {
+                    long now = System.currentTimeMillis();
+                    long cut = w == 0 ? now - 3600000L : (w == 1 ? now - 30L * 86400000L : Long.MAX_VALUE);
+                    File[] all = dir.listFiles();
+                    if (all == null || all.length == 0) { toast(I18n.t("下载目录是空的")); return; }
+                    final java.util.List<File> pick = new java.util.ArrayList<>();
+                    long bytes = 0;
+                    for (File f : all) {
+                        if (w == 0 && !f.getName().endsWith(".part")) continue;
+                        if (w != 0 && f.getName().endsWith(".part")) continue; // 正在下的分片不动
+                        if (f.lastModified() > cut) continue;
+                        pick.add(f);
+                        bytes += f.length();
+                    }
+                    if (pick.isEmpty()) { toast(I18n.t("没有符合条件的文件")); return; }
+                    final long fb = bytes;
+                    new AlertDialog.Builder(DownloadActivity.this)
+                            .setTitle(I18n.t("删除 ") + pick.size() + I18n.t(" 个文件？"))
+                            .setMessage(I18n.t("合计 ") + String.format(Locale.US, "%.1f MB", fb / 1048576f)
+                                    + "\n" + I18n.t("删除不能撤销；正在下载的分片不会被动。"))
+                            .setNegativeButton(I18n.t("取消"), null)
+                            .setPositiveButton(I18n.t("删除"), (d2, w2) -> {
+                                int ok = 0;
+                                for (File f : pick) if (f.delete()) ok++;
+                                refreshFiles();
+                                toast(I18n.t("已删除 ") + ok + I18n.t(" 个，腾出 ")
+                                        + String.format(Locale.US, "%.1f MB", fb / 1048576f));
+                            }).show();
+                }).show();
     }
 
     private void refreshFiles() {

@@ -843,6 +843,7 @@ public class SandboxActivity extends BaseActivity {
         list.add(t("活动时间线"));
         list.add(t("诊断信息"));
         list.add(t("复制包名"));
+        list.add(t("复制版本号"));
         list.add(t("导出 APK"));
         list.add(t("分享 APK"));
         list.add(t("清除应用数据"));
@@ -884,6 +885,10 @@ public class SandboxActivity extends BaseActivity {
                     } else if (w == i++) {
                         copyText(a.pkg);
                         Tools.snackbar(this, t("包名已复制"), null, null);
+                    } else if (w == i++) {
+                        String v = (a.ver == null || a.ver.isEmpty() ? "?" : a.ver);
+                        copyText(a.pkg + " " + v);
+                        Tools.snackbar(this, tf(I18n.t("已复制 %s"), a.pkg + " " + v), null, null);
                     } else if (w == i++) {
                         exportApk(a);
                     } else if (w == i++) {

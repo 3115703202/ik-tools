@@ -1,5 +1,6 @@
 package com.roomarchive.server;
 
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -201,6 +202,16 @@ public class BackupCenterActivity extends BaseActivity {
         statTv.setTextColor(0xFF9AA6BA);
         statTv.setPadding(0, 0, 0, dp(6));
         listCard.addView(statTv);
+
+        // 5.6.100：备份只会越攒越多，清理以前得一个个长按删
+        TextView clean = new TextView(this);
+        clean.setText(t("清理旧备份（保留最近 3 个）"));
+        clean.setTextSize(11.5f);
+        clean.setTextColor(0xFFF5B94A);
+        clean.setPadding(dp(2), 0, dp(2), dp(8));
+        clean.setClickable(true);
+        clean.setOnClickListener(v -> cleanOld());
+        listCard.addView(clean);
 
         final LinearLayout rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
@@ -464,6 +475,33 @@ public class BackupCenterActivity extends BaseActivity {
         }
         java.util.Arrays.sort(fs, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
         for (File f : fs) addRow(rows, f);
+    }
+
+    /** 5.6.100：保留最近 3 个，其余按时间从旧到新列出来确认后删除。 */
+    private void cleanOld() {
+        File[] fs = backupDir().listFiles((d, n) -> n.toLowerCase(Locale.US).endsWith(".zip"));
+        if (fs == null || fs.length <= 3) {
+            Tools.snackbar(this, t("备份不超过 3 个，不用清理"), null, null);
+            return;
+        }
+        java.util.Arrays.sort(fs, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        long bytes = 0;
+        int cnt = 0;
+        for (int i = 3; i < fs.length; i++) { bytes += fs[i].length(); cnt++; }
+        final int keep = 3;
+        final long fbytes = bytes;
+        final int fcnt = cnt;
+        new AlertDialog.Builder(this)
+                .setTitle(t("清理旧备份？"))
+                .setMessage(tf(I18n.t("会删掉最早的 %s 个备份，腾出 %s；\n最近 %s 个保留不动。删除不能撤销。"),
+                        String.valueOf(fcnt), sizeText(fbytes), String.valueOf(keep)))
+                .setNegativeButton(t("取消"), null)
+                .setPositiveButton(t("清理"), (d, w) -> {
+                    int ok = 0;
+                    for (int i = keep; i < fs.length; i++) if (fs[i].delete()) ok++;
+                    refreshList();
+                    Tools.snackbar(this, tf(I18n.t("已清理 %s 个，腾出 %s"), String.valueOf(ok), sizeText(fbytes)), null, null);
+                }).show();
     }
 
     private void addRow(LinearLayout parent, File f) {
