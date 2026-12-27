@@ -89,6 +89,38 @@ public class LinkCheckActivity extends BaseActivity {
         hint.setPadding(0, dp(4), 0, dp(8));
         root.addView(hint);
 
+        // 5.6.77：后台每日巡检开关（默认开）。关掉以后不再自动探，只剩手动「重新检测」。
+        LinearLayout watchRow = new LinearLayout(this);
+        watchRow.setGravity(Gravity.CENTER_VERTICAL);
+        watchRow.setPadding(dp(12), dp(6), dp(12), dp(6));
+        GradientDrawable wbg = new GradientDrawable();
+        wbg.setCornerRadius(dp(14));
+        wbg.setColor(Tools.isDark(this) ? 0x22FFFFFF : 0x11000000);
+        watchRow.setBackground(wbg);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wlp.setMargins(0, 0, 0, dp(8));
+        watchRow.setLayoutParams(wlp);
+        LinearLayout wcol = new LinearLayout(this);
+        wcol.setOrientation(LinearLayout.VERTICAL);
+        android.widget.TextView wname = new android.widget.TextView(this);
+        wname.setText(I18n.t("后台每日巡检"));
+        wname.setTextSize(13.5f);
+        wname.setTextColor(Tools.textColor(this));
+        wcol.addView(wname);
+        android.widget.TextView wsub = new android.widget.TextView(this);
+        wsub.setText(I18n.t("每 24 小时自动探一遍，坏了发通知；关掉就只手动检测"));
+        wsub.setTextSize(11f);
+        wsub.setTextColor(Tools.subTextColor(this));
+        wcol.addView(wsub);
+        watchRow.addView(wcol, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        android.widget.Switch wsw = new android.widget.Switch(this);
+        wsw.setChecked(LinkWatch.enabled(this));
+        wsw.setOnCheckedChangeListener((btn, checked) -> LinkWatch.setEnabled(this, checked));
+        watchRow.addView(wsw);
+        root.addView(watchRow);
+
         // 5.6.74：进页面先给出上次检测的结论（时间 + 通过数），不用等这一轮跑完才知道刚才还好不好
         TextView last = new TextView(this);
         last.setTextSize(11.5f);

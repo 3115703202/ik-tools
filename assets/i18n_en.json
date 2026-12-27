@@ -10528,5 +10528,11 @@
 "系统没有弹出授权框，请到系统设置里给通知权限": "No permission dialog appeared — grant notifications in system settings",
 "已开启到期提醒": "Reminders enabled",
 "没有授权，到期提醒暂时发不出来": "Not granted — reminders can't be delivered yet",
-"冷启动耗时：": "Cold start: "
+"冷启动耗时：": "Cold start: ",
+"后台每日巡检": "Daily background check",
+"每 24 小时自动探一遍，坏了发通知；关掉就只手动检测": "Probes every 24 hours and notifies on failures; off = manual only",
+"链接巡检": "Link watch",
+"发现下载链接失效时提醒一次": "Notifies once when a download link breaks",
+"有 %s 条链接不能用了（共 %s 条）": "%s link(s) broken (of %s)",
+"有下载链接失效了": "A download link broke"
 }

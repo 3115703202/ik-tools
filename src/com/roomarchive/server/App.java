@@ -83,6 +83,8 @@ public class App extends Application {
         SafeMode.onAppStart(this);
         // 5.6.74：卡密闸门改成 Application 级兜底，恢复任务栈 / onNewIntent 这些不走 onCreate 的入口也能拦住
         GateKeeper.install(this);
+        // 5.6.77：每 24 小时后台探一遍对外链接，坏了发通知（有网才跑，单次约 16 个请求）
+        LinkWatch.maybeRun(this);
         registerPresenceHeartbeat();
         // 5.x Compose 主壳是深色蓝调；首次安装若用户从未设置过主题，直接落到深色，
         // 避免旧 Java 页面、状态栏仍是浅色导致一打开就割裂。
