@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IK工具箱 · 89 项系统级安卓工具</title>
 <meta name="description" content="IK工具箱：89 项安卓工具，Shizuku 无线调试、内置特权核心、图标隐身、本机 GGUF 大模型、3D 枪战、局域网互传。核心功能离线运行。">
-<!-- IK-OTA:VER=v5.6.49|CODE=609|URL=https://aka.doubaocdn.com/s/Gx0KDZbRVD -->
+<!-- IK-OTA:VER=v5.6.50|CODE=610|URL=https://aka.doubaocdn.com/s/xot5Z99CUJ -->
 <meta name="theme-color" content="#05070d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23070b12'/%3E%3Cpath d='M17 46V18h8v28zM31 46V18h18v8h-10v5h9v7h-9v8z' fill='%235eead4'/%3E%3C/svg%3E">
 <style>:root{
@@ -331,6 +331,15 @@ footer b{color:var(--muted);font-weight:650}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}
   .reveal{opacity:1;transform:none}}
+.logbar{display:flex;align-items:center;gap:12px;margin:22px 0 6px;flex-wrap:wrap}
+.logbar input{flex:1 1 320px;min-width:220px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:14px;color:var(--ink)}
+.logbar input:focus{outline:none;border-color:rgba(14,17,22,.32)}
+.logcnt{font-size:12.5px;color:var(--muted);letter-spacing:.02em}
+.logmore{padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;color:var(--ink);cursor:pointer}
+.logmore:hover{border-color:rgba(14,17,22,.32)}
+.totop{position:fixed;right:22px;bottom:86px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);color:var(--ink);font-size:16px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;transform:translateY(6px);z-index:60;text-decoration:none}
+.totop.on{opacity:1;pointer-events:auto;transform:none}
+@media(max-width:560px){.totop{right:14px;bottom:78px;width:38px;height:38px}}
 </style>
 </head>
 <body>
@@ -341,8 +350,8 @@ footer b{color:var(--muted);font-weight:650}
     <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round"><path d="M4 17V7h3v10M11 17V7h6v3h-4v2h3v2h-3v3"/></svg></div>
     <div class="brand">IK工具箱<small>IK TOOLBOX</small></div>
     <div class="links"><a href="#core">核心</a><a href="#ability">能力</a><a href="#priority">安装</a><a href="#download">下载</a><a href="#log">更新</a></div>
-    <span class="ver">v5.6.49 · 609</span>
-    <a class="dl-top" href="https://aka.doubaocdn.com/s/Gx0KDZbRVD" aria-label="下载 APK 安装包">下载 APK</a>
+    <span class="ver">v5.6.50 · 610</span>
+    <a class="dl-top" href="https://aka.doubaocdn.com/s/xot5Z99CUJ" aria-label="下载 APK 安装包">下载 APK</a>
   </div>
 </nav>
 
@@ -353,7 +362,7 @@ footer b{color:var(--muted);font-weight:650}
       <h1>手机里<br>真正能用的<br><span>系统级工具</span></h1>
       <p class="lede">不是网页套壳。Shizuku 无线调试、内置特权核心、图标隐身、本机 GGUF 大模型、3D 5V5、局域网互传，全部接真实系统能力。<b>核心功能离线运行，文件不上传。</b></p>
       <div class="actions">
-        <a class="btn btn-main" href="https://aka.doubaocdn.com/s/Gx0KDZbRVD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载最新 APK</a>
+        <a class="btn btn-main" href="https://aka.doubaocdn.com/s/xot5Z99CUJ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载最新 APK</a>
         <a class="btn btn-ghost" href="#ability">看看能做什么</a>
       </div>
       <div class="meta"><span><b>89</b>项工具</span><span><b>4</b>个本地模型</span><span><b>0</b>广告</span><span><b>Android 7+</b></span></div>
@@ -362,7 +371,7 @@ footer b{color:var(--muted);font-weight:650}
 
     <div class="dstage" aria-hidden="true">
       <div class="dwrap w1"><div class="dphone"><div class="dscr">
-        <div class="dbar"><span>9:41</span><span>IK 5.6.49</span></div>
+        <div class="dbar"><span>9:41</span><span>IK 5.6.50</span></div>
         <div class="dttl">工具</div>
         <div class="dst">89 项 · 娱乐 / 工具 / 系统</div>
         <div class="dmini"><i>VM</i><div><b>内置虚拟机</b><s>装 APK 不落图标</s></div></div>
@@ -488,7 +497,7 @@ footer b{color:var(--muted);font-weight:650}
 
   <section id="download">
     <div class="sec-head">
-      <div><div class="sec-k">DOWNLOAD / 609</div><h2>下载 IK工具箱 5.6.49</h2><p>覆盖安装保留数据；装完先开无线调试授权，再装核心。</p></div>
+      <div><div class="sec-k">DOWNLOAD / 610</div><h2>下载 IK工具箱 5.6.50</h2><p>覆盖安装保留数据；装完先开无线调试授权，再装核心。</p></div>
       <div class="sec-num">04 / DOWNLOAD</div>
     </div>
     <div class="download">
@@ -496,19 +505,19 @@ footer b{color:var(--muted);font-weight:650}
         <h2>一个 APK，<br>89 项工具。</h2>
         <p>Android 7.0 及以上 · targetSdk 33 · 39.30 MB · 不用 root。签名与内置核心一致，覆盖安装不会掉数据。</p>
         <div class="actions">
-          <a class="btn btn-main" href="https://aka.doubaocdn.com/s/Gx0KDZbRVD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载 APK</a>
-          <a class="btn btn-ghost" href="https://aka.doubaocdn.com/s/xHbwApYat3">完整包（源码，24.76 MB）</a>
+          <a class="btn btn-main" href="https://aka.doubaocdn.com/s/xot5Z99CUJ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载 APK</a>
+          <a class="btn btn-ghost" href="https://aka.doubaocdn.com/s/vaTUjgLd6s">完整包（源码，24.76 MB）</a>
         </div>
         <div class="hash"><b>MD5</b> 19fa245148f85955d9ac01a7c3eabdb2<br><b>签名 SHA-256</b> 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598</div>
       </div>
       <div class="dl-list">
-        <div class="dl-row"><div><b>APK 直链</b><small>39.30 MB · 5.6.49 · 609</small></div><a href="https://aka.doubaocdn.com/s/Gx0KDZbRVD">下载</a></div>
-        <div class="dl-row"><div><b>完整包与源码</b><small>全部源码与文档 · 1285 文件 · 24.76 MB</small></div><a href="https://aka.doubaocdn.com/s/xHbwApYat3">打开</a></div>
+        <div class="dl-row"><div><b>APK 直链</b><small>39.30 MB · 5.6.50 · 610</small></div><a href="https://aka.doubaocdn.com/s/xot5Z99CUJ">下载</a></div>
+        <div class="dl-row"><div><b>完整包与源码</b><small>全部源码与文档 · 1285 文件 · 24.76 MB</small></div><a href="https://aka.doubaocdn.com/s/vaTUjgLd6s">打开</a></div>
         <div class="dl-row"><div><b>内置特权核心 1.0</b><small>插件包 · 4.3 MB · 免 Shizuku 换图标</small></div><a href="https://aka.doubaocdn.com/s/H5Sy7EgsaM">下载</a></div>
         <div class="dl-row"><div><b>穿透内核</b><small>cloudflared + frpc · arm64 · 14.2 MB</small></div><a href="https://aka.doubaocdn.com/s/Oeg0Yn6mk6">下载</a></div>
-        <div class="dl-row"><div><b>更新说明</b><small>5.6.49 改了什么</small></div><a href="https://aka.doubaocdn.com/s/S94KU9W5eW">查看</a></div>
+        <div class="dl-row"><div><b>更新说明</b><small>5.6.50 改了什么</small></div><a href="https://aka.doubaocdn.com/s/MfB4yMs9Qr">查看</a></div>
         <div class="dl-row"><div><b>源码备份</b><small>GitHub 仓库 main 分支</small></div><a href="https://github.com/3115703202/ik-tools">打开</a></div>
-        <div class="dl-row"><div><b>MD5 校验</b><small>APK 的 MD5 与签名指纹</small></div><a href="MD5-5.6.49.txt">查看</a></div>
+        <div class="dl-row"><div><b>MD5 校验</b><small>APK 的 MD5 与签名指纹</small></div><a href="MD5-5.6.50.txt">查看</a></div>
         <div class="dl-row"><div><b>魔方还原器 · 网页版</b><small>2×2 / 3×3 / 4×4 / 5×5 · 齿轮 180° · 金字塔 · 免安装</small></div><a href="cube.html">打开</a></div>
         <div class="dl-row"><div><b>世界大战 9.27.0 · 在线体验</b><small>真实世界地图 · 四大时代 · 浏览器直接玩</small></div><a href="assets/worldwar.html">打开</a></div>
       </div>
@@ -520,9 +529,15 @@ footer b{color:var(--muted);font-weight:650}
       <div><div class="sec-k">CHANGELOG / 版本日志 103 条</div><h2>每次只修真问题</h2><p>不写“优化体验”这种废话，写清楚是哪个调用、哪条命令、哪个状态错了。</p></div>
       <div class="sec-num">05 / LOG<br><a href="https://github.com/3115703202/ik-tools/releases" style="color:var(--mint);border-bottom:1px dashed rgba(94,234,212,.45)">全部历史版本 →</a></div>
     </div>
-    <div class="timeline">
-<div class="tl"><b>v5.6.49</b> <span>609</span><p>卡密页改成「一进去就登录」：本机还没有任何卡密时，打开「我的 → 卡密登录」立刻弹出登录框，输入框自动聚焦、键盘自动弹起，弹窗里自带「从剪贴板粘贴」，没有卡的人点「退出」直接关页、点弹窗外也不会误关。已经激活过的人进页面不再被打扰，仍可在页面中间输入区再加卡。入口名、页面标题、输入区标题统一叫「卡密登录」。enforce 仍默认关闭，没登录不锁任何功能。</p><a href="https://aka.doubaocdn.com/s/Gx0KDZbRVD">下载</a></div>
-<div class="tl"><b>v5.6.48</b> <span>608</span><p>卡密系统落地：我的页新增「卡密激活」，离线验签（HMAC 截断 80bit，断网照常可用、改本地到期时间无效），支持本体卡与单插件卡、限时/永久、激活后明写到期日与剩余天数；联网点一次就把本机所有卡拿到发卡端核对是否作废、是否是这台机器，联不上不影响已用功能。配套发卡后台（Python 零依赖 + 管理页）：发卡、绑定设备、作废/解封/解绑、用量统计、导入已有卡。顺手把「我的」页三行共用的那把锁分开（分享/星/扳手/锁各归各位），关于页「卡密都是诈骗」的旧口径改成「本体免费、卡密仅用于授权，私人转账才是冒充」。词典 9469 → 9510。</p><a href="https://aka.doubaocdn.com/s/Gx0KDZbRVD">下载</a></div>
+    <div class="logbar">
+      <input id="logq" type="search" placeholder="在版本日志里搜：卡密 / 虚拟机 / 闪传 / 横屏…" aria-label="搜索版本日志">
+      <span id="logcnt" class="logcnt"></span>
+      <button id="logmore" type="button" class="logmore">展开全部</button>
+    </div>
+    <div class="timeline" id="tlbox">
+<div class="tl"><b>v5.6.50</b> <span>610</span><p>卡密页 11 项增强：卡密打码显示（前 8 后 4，点一下看全）、行内与长按复制、剩余 ≤7 天变琥珀色并在顶部汇总「有 N 张将在 7 天内到期」、登录框自动识别剪贴板里的卡密、粘贴整段话也能抽出 IK1- 串、键盘完成键直接激活、空列表给「去登录卡密」出口、底部可导出卡密备份走系统分享。我的页卡密行改成动态状态（未激活 / 本体剩 N 天 · N 个插件）。发卡后台加复选框批量作废解封、行内复制、服务端 ?q= 检索与 ?state= 过滤、今日签发 / 7 天 / 30 天到期统计。官网日志 227 条可搜索、默认只显示最近 12 条。词典 9515 → 9549，补齐计数后缀（个/天/次/秒/分钟/行）。</p><a href="https://aka.doubaocdn.com/s/xot5Z99CUJ">下载</a></div>
+<div class="tl"><b>v5.6.49</b> <span>609</span><p>卡密页改成「一进去就登录」：本机还没有任何卡密时，打开「我的 → 卡密登录」立刻弹出登录框，输入框自动聚焦、键盘自动弹起，弹窗里自带「从剪贴板粘贴」，没有卡的人点「退出」直接关页、点弹窗外也不会误关。已经激活过的人进页面不再被打扰，仍可在页面中间输入区再加卡。入口名、页面标题、输入区标题统一叫「卡密登录」。enforce 仍默认关闭，没登录不锁任何功能。</p><a href="https://aka.doubaocdn.com/s/xot5Z99CUJ">下载</a></div>
+<div class="tl"><b>v5.6.48</b> <span>608</span><p>卡密系统落地：我的页新增「卡密激活」，离线验签（HMAC 截断 80bit，断网照常可用、改本地到期时间无效），支持本体卡与单插件卡、限时/永久、激活后明写到期日与剩余天数；联网点一次就把本机所有卡拿到发卡端核对是否作废、是否是这台机器，联不上不影响已用功能。配套发卡后台（Python 零依赖 + 管理页）：发卡、绑定设备、作废/解封/解绑、用量统计、导入已有卡。顺手把「我的」页三行共用的那把锁分开（分享/星/扳手/锁各归各位），关于页「卡密都是诈骗」的旧口径改成「本体免费、卡密仅用于授权，私人转账才是冒充」。词典 9469 → 9510。</p><a href="https://aka.doubaocdn.com/s/xot5Z99CUJ">下载</a></div>
 <div class="tl"><b>v5.6.47</b> <span>607</span><p>横屏游戏被压成一条、登录框被键盘整个盖住——两个老问题同源：沙箱页跑的是宿主窗口，应用的 android:screenOrientation 和 windowSoftInputMode 压根没生效。现在页面创建时按它自己 manifest 里的声明补上方向与软键盘模式。注意踩到的坑：screenOrientation 未声明是 -1、横屏是 0，0 不能当「没设」跳过。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
 <div class="tl"><b>v5.6.46</b> <span>606</span><p>「装得进去、点开就崩」第一次能看清原因了：应用运行时缺哪个 so，沙箱直接列出库名（libc++_shared.so 这类最常见）；基础库预装失败也带上 dlopen 的具体报错。「界面能点、画面全黑」的问题从根上修了一层：沙箱页强制硬件加速，SurfaceView/TextureView 不再走软件路径。详情页新增【图形】行显示设备 OpenGL ES 版本，显卡太老也能对上号。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
 <div class="tl"><b>v5.6.45</b> <span>605</span><p>导进来点开就黑屏的，现在能提前知道为什么了：导入时认出 Unity / Unreal / Flutter / RN / Cocos 引擎，Unity 和 Unreal 直接说明「自带渲染线程，沙箱里只会黑屏」，不再让你反复试。分进程检测补齐到 Activity/Receiver/Provider 三类，推送类应用的判断终于准了。装比原来更低版本时会单独警告：旧版本读不回新存档，可以一键清数据。</p><a href="https://aka.doubaocdn.com/s/O1Wa5gjoFP">下载</a></div>
@@ -762,11 +777,39 @@ document.querySelectorAll('a[href^="#"]').forEach(function(a){
   });
 });
 </script>
+<a class="totop" id="totop" href="#core" aria-label="回到顶部">↑</a>
 <div class="bottom-cta" role="region" aria-label="下载最新版">
-  <a class="b-main" href="https://aka.doubaocdn.com/s/Gx0KDZbRVD" aria-label="下载 IK工具箱 5.6.49 安装包">下载最新版 APK</a>
+  <a class="b-main" href="https://aka.doubaocdn.com/s/xot5Z99CUJ" aria-label="下载 IK工具箱 5.6.50 安装包">下载最新版 APK</a>
   <a class="b-git" href="https://github.com/3115703202/ik-tools/releases" aria-label="打开 GitHub Releases">GitHub</a>
 </div>
 
+<script>
+(function(){
+  var box=document.getElementById('tlbox'); if(!box) return;
+  var items=[].slice.call(box.querySelectorAll('.tl'));
+  var q=document.getElementById('logq'), cnt=document.getElementById('logcnt'),
+      more=document.getElementById('logmore');
+  var LIMIT=12, expanded=false;
+  function apply(){
+    var kw=(q.value||'').trim().toLowerCase(), shown=0, hit=0;
+    items.forEach(function(el){
+      if(kw && el.textContent.toLowerCase().indexOf(kw)<0){ el.style.display='none'; return; }
+      hit++;
+      if(kw || expanded || shown<LIMIT){ el.style.display=''; shown++; } else el.style.display='none';
+    });
+    cnt.textContent = kw ? ('匹配 '+hit+' 条')
+      : (expanded ? ('共 '+hit+' 条，点收起可只看最近 '+LIMIT+' 条')
+                  : ('显示最近 '+Math.min(LIMIT,hit)+' 条 / 共 '+hit+' 条'));
+    more.style.display = kw ? 'none' : '';
+    more.textContent = expanded ? '收起' : '展开全部 '+hit+' 条';
+  }
+  var sk=document.querySelector('#log .sec-k');
+  if(sk) sk.textContent=sk.textContent.replace(/\d+\s*条/, items.length+' 条');
+  q.addEventListener('input', apply);
+  more.addEventListener('click', function(){ expanded=!expanded; apply(); });
+  apply();
+})();
+</script>
 <script>
 (function(){
   var bar=document.getElementById('pgbar'),nav=document.querySelector('.nav');
@@ -775,6 +818,7 @@ document.querySelectorAll('a[href^="#"]').forEach(function(a){
     var y=window.scrollY||document.documentElement.scrollTop;
     if(bar) bar.style.width=(h>0?(y/h*100):0)+'%';
     if(nav) nav.classList.toggle('solid',y>24);
+    var tt=document.getElementById('totop'); if(tt) tt.classList.toggle('on',y>720);
   }
   window.addEventListener('scroll',onScroll,{passive:true});onScroll();
   var els=document.querySelectorAll('.card,.tl,.cap,.download,.stat,.circle');
