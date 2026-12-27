@@ -992,6 +992,15 @@ public class LicenseActivity extends BaseActivity {
         st.setTextSize(13.5f);
         st.setTextColor(Color.WHITE);
         sum.addView(st);
+        // 5.6.80：再写一行「下次检查时间」，让用户知道到期提醒确实在跑
+        try {
+            TextView next = new TextView(this);
+            next.setText(LicenseRemind.nextAtText(this));
+            next.setTextSize(11f);
+            next.setTextColor(0xCCFFFFFF);
+            next.setPadding(0, dp(4), 0, 0);
+            sum.addView(next);
+        } catch (Throwable ignored) {}
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         slp.bottomMargin = dp(12);

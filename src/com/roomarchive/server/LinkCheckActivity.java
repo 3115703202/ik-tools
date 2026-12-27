@@ -123,6 +123,36 @@ public class LinkCheckActivity extends BaseActivity {
         watchRow.addView(wsw);
         root.addView(watchRow);
 
+        // 5.6.80：没给通知权限时，后台巡检就算发现坏链也提醒不到人——这里摆一行可点的提示，
+        // 点一下直接去系统里要权限，不用用户自己翻设置。
+        if (LinkWatch.enabled(this) && LinkWatch.notifyBlocked(this)) {
+            TextView nw = new TextView(this);
+            nw.setText(I18n.t("巡检发现坏链时想提醒你，但没给通知权限。点这里去开。"));
+            nw.setTextSize(11.5f);
+            nw.setTextColor(0xFFFFD98A);
+            nw.setPadding(dp(10), dp(8), dp(10), dp(8));
+            android.graphics.drawable.GradientDrawable ng = new android.graphics.drawable.GradientDrawable();
+            ng.setColor(0x33FFC24B);
+            ng.setCornerRadius(dp(10));
+            nw.setBackground(ng);
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-1, -2);
+            nlp.bottomMargin = dp(8);
+            nw.setLayoutParams(nlp);
+            nw.setOnClickListener(v -> {
+                try {
+                    if (android.os.Build.VERSION.SDK_INT >= 33) {
+                        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7361);
+                    } else {
+                        android.content.Intent i = new android.content.Intent(
+                                android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                        i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+                        startActivity(i);
+                    }
+                } catch (Throwable ignored) {}
+            });
+            root.addView(nw);
+        }
+
         // 5.6.74：进页面先给出上次检测的结论（时间 + 通过数），不用等这一轮跑完才知道刚才还好不好
         TextView last = new TextView(this);
         last.setTextSize(11.5f);
@@ -564,6 +594,15 @@ public class LinkCheckActivity extends BaseActivity {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik-linkcheck", s));
         } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] p, int[] r) {
+        super.onRequestPermissionsResult(req, p, r);
+        if (req == 7361) {
+            // 给了权限就重建一次，把那行「没给通知权限」的提示撤掉
+            try { recreate(); } catch (Throwable ignored) {}
         }
     }
 

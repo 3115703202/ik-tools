@@ -24,6 +24,7 @@ public class CrashLogActivity extends BaseActivity {
     private TextView stateTv;
     private TextView enBtn;
     private TextView stabilityBtn;
+    private LinearLayout diagBox;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -74,6 +75,17 @@ public class CrashLogActivity extends BaseActivity {
         btnRow4.setPadding(0, dp(8), 0, 0);
         btnRow4.addView(btn(I18n.t("英文自检"), 0x334C6FFF, v -> startEnProbe()));
         root.addView(btnRow4);
+
+        // 5.6.80：诊断摘要改成键值两列。原来十几条状态全拼进一个 TextView，一堆 \n 挤在一起，
+        // 既不好读也不好复制——这是被反复吐槽的「字挤成一坨」。现在一行一项，左键右值，
+        // 超长的（兜底原因、崩溃摘要）最多占 3 行，点一下弹全文。
+        diagBox = new LinearLayout(this);
+        diagBox.setOrientation(LinearLayout.VERTICAL);
+        diagBox.setPadding(dp(14), dp(10), dp(14), dp(10));
+        diagBox.setBackground(cardBg());
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-1, -2);
+        dlp.topMargin = dp(10);
+        root.addView(diagBox, dlp);
         LinearLayout.LayoutParams stLp = null;
         stabilityBtn = btn(I18n.t("解除稳定模式"), 0x33F59E0B, v -> unlockStability());
         btnRow3.addView(stabilityBtn);
@@ -108,60 +120,31 @@ public class CrashLogActivity extends BaseActivity {
                     + I18n.t("\n目录文件数 ") + n + I18n.t("（只留最近 3 份，不上传）"));
             body.setText(text);
         }
-        // 5.6.71：把「本次冷启动闸门怎么判的」也摆在这一页。
-        // 「还是不弹卡密」这种问题原来是纯猜——现在这里直接写清楚是 GATE（拦了）、
-        // PASS（有可用本体卡所以放行）还是 BYPASS（逃生口放行中），一眼能定位。
-        try {
-            stateTv.setText(stateTv.getText() + I18n.t("\n启动闸门：") + LicenseActivity.GateTrace.describe(this));
-        } catch (Throwable ignored) {}
-        // 5.6.72：把两条最容易「看不见」的状态也摆出来——
-        // 卡密页自己有没有起不来（失败几次、是否已自动放行），以及口令审计的 native 通道是不是已经降级。
-        try {
-            stateTv.setText(stateTv.getText() + I18n.t("\n卡密页：") + LicenseActivity.GateGuard.describe(this));
-        } catch (Throwable ignored) {}
-        try {
-            stateTv.setText(stateTv.getText() + I18n.t("\n口令审计通道：")
-                    + (AdminBridge.nativeAuditOff(this) ? I18n.t("native 已降级（改用 Java 链）") : I18n.t("native 正常")));
-        } catch (Throwable ignored) {}
-        // 5.6.74：闸门现在由 Application 层兜底，这里把「最近一次是谁触发的兜底」也写出来，
-        // 以及英文模式在本进程里累积的漏词条数——英文残留到底还剩多少，不用再靠我猜。
-        try {
+        // 5.6.80：状态区改成键值行渲染
+        if (diagBox != null) diagBox.removeAllViews();
+        addKv("启动闸门", safe(() -> LicenseActivity.GateTrace.describe(this)), false);
+        addKv("卡密页", safe(() -> LicenseActivity.GateGuard.describe(this)), true);
+        addKv("口令审计通道", safe(() -> AdminBridge.nativeAuditOff(this)
+                ? I18n.t("native 已降级（改用 Java 链）") : I18n.t("native 正常")), false);
+        addKv("闸门兜底", safe(() -> {
             String gk = GateKeeper.lastLaunch();
-            stateTv.setText(stateTv.getText() + I18n.t("\n闸门兜底：")
-                    + (gk.isEmpty() ? I18n.t("本次没有触发") : gk));
-        } catch (Throwable ignored) {}
-        try {
-            int miss = I18n.misses().size();
-            String line = I18n.t("\n英文漏词：") + miss + I18n.t(" 条");
-            if (miss > 0) line = line + I18n.t("（切英文点一圈页面后点「复制」，漏词会一起带上）");
-            stateTv.setText(stateTv.getText() + line);
-        } catch (Throwable ignored) {}
-        try {
-            String boot = Boot.describe(this);
-            if (!boot.isEmpty()) stateTv.setText(stateTv.getText() + I18n.t("\n冷启动耗时：") + boot);
-        } catch (Throwable ignored) {}
-        // 5.6.79：英文自检结果（通过几次 / 上次崩在第几步哪一页）
-        try {
-            String pr = Probe.describe(this);
-            if (!pr.trim().isEmpty()) {
-                stateTv.setText(stateTv.getText() + I18n.t("\n英文自检：") + pr);
-            }
-        } catch (Throwable ignored) {}
-
-        // 5.6.78：稳定模式与崩溃摘要。摘要比长堆栈先看——它一行就说清「中文/英文崩的、崩在哪个类」。
-        try {
+            return gk == null || gk.isEmpty() ? I18n.t("本次没有触发") : gk;
+        }), true);
+        addKv("英文漏词", safe(() -> I18n.misses().size() + I18n.t(" 条")), false);
+        addKv("冷启动", safe(() -> Boot.describe(this)), false);
+        addKv("英文自检", safe(() -> Probe.describe(this)), true);
+        addKv("坏链通知", safe(() -> LinkWatch.notifyState(this)), false);
+        addKv("稳定模式", safe(() -> {
             String st = Stability.describe(this);
-            if (!st.isEmpty()) stateTv.setText(stateTv.getText() + I18n.t("\n") + st);
-        } catch (Throwable ignored) {}
-        try {
+            return st == null || st.isEmpty() ? I18n.t("未开启") : st;
+        }), true);
+        addKv("崩溃摘要", safe(() -> {
             String sum = Stability.summary(this);
-            if (!sum.trim().isEmpty()) {
-                String head = sum;
-                int cut = sum.indexOf("--- ");
-                if (cut > 0) head = sum.substring(0, cut);
-                stateTv.setText(stateTv.getText() + "\n" + I18n.t("最近一次崩溃摘要：") + "\n" + head.trim());
-            }
-        } catch (Throwable ignored) {}
+            if (sum == null || sum.trim().isEmpty()) return "";
+            int cut = sum.indexOf("--- ");
+            return (cut > 0 ? sum.substring(0, cut) : sum).trim();
+        }), true);
+        if (diagBox != null && diagBox.getChildCount() == 0) diagBox.setVisibility(View.GONE);
         String en = readCrash("last_en.txt");
         if (enBtn != null) enBtn.setVisibility(en.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         if (!en.isEmpty()) {
@@ -172,6 +155,63 @@ public class CrashLogActivity extends BaseActivity {
             try { locked = Stability.isLocked(this); } catch (Throwable ignored) {}
             stabilityBtn.setVisibility(locked ? View.VISIBLE : View.GONE);
         }
+    }
+
+    private interface Getter { String get() throws Throwable; }
+
+    /** 任何一条状态取值抛异常都不许影响整页渲染。 */
+    private String safe(Getter g) {
+        try {
+            String v = g.get();
+            return v == null ? "" : v;
+        } catch (Throwable t) {
+            return I18n.t("读取失败");
+        }
+    }
+
+    /** 一行「键 : 值」。空值直接跳过（不占一行空白）。长文本最多 3 行，点击看全文。 */
+    private void addKv(String k, String v, boolean longText) {
+        if (diagBox == null || v == null) return;
+        String val = v.trim();
+        if (val.isEmpty()) return;
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(3), 0, dp(3));
+
+        TextView kt = new TextView(this);
+        kt.setText(I18n.t(k));
+        kt.setTextSize(11f);
+        kt.setTextColor(Tools.subTextColor(this));
+        LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(dp(84), -2);
+        kt.setLayoutParams(klp);
+        row.addView(kt);
+
+        TextView vt = new TextView(this);
+        vt.setText(val);
+        vt.setTextSize(12f);
+        vt.setTextColor(Tools.textColor(this));
+        vt.setMaxLines(longText ? 3 : 2);
+        vt.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        vt.setTextIsSelectable(true);
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        vt.setLayoutParams(vlp);
+        if (longText || val.length() > 40) {
+            vt.setOnClickListener(x -> new android.app.AlertDialog.Builder(this)
+                    .setTitle(k)
+                    .setMessage(val)
+                    .setPositiveButton(I18n.t("复制"), (d, w) -> {
+                        try {
+                            android.content.ClipboardManager cm =
+                                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("ik_kv", val));
+                            toast(I18n.t("已复制"));
+                        } catch (Throwable ignored) {}
+                    })
+                    .setNegativeButton(I18n.t("关闭"), null)
+                    .show());
+        }
+        row.addView(vt);
+        diagBox.addView(row);
     }
 
     /** 读 crash 目录下指定文件，没有就返回空串 */
@@ -204,12 +244,18 @@ public class CrashLogActivity extends BaseActivity {
         }
     }
 
+    private boolean isLockedNow() {
+        try { return Stability.isLocked(this); } catch (Throwable t) { return false; }
+    }
+
     /** 5.6.79：跑一轮英文自检。 */
     private void startEnProbe() {
         new android.app.AlertDialog.Builder(this)
                 .setTitle(I18n.t("英文自检"))
                 .setMessage(I18n.t("会强制切到英文，自动依次打开 5 个页签（每页约 1.4 秒），全程 8 秒左右，结束后自动切回原语言。"
-                        + "如果某一页把 App 搞崩了，下次打开这一页会写明「中断在第几步、哪一页」，那就是崩溃点。要开始吗？"))
+                        + "如果某一页把 App 搞崩了，下次打开这一页会写明「中断在第几步、哪一页」，那就是崩溃点。要开始吗？")
+                        + (isLockedNow() ? "\n\n" + I18n.t("注意：当前在稳定模式下（动效与背景模糊已关），自检环境与正常使用时不同，"
+                        + "通过也不代表正常模式一定不崩。建议解除稳定模式后再跑一次。") : ""))
                 .setPositiveButton(I18n.t("开始自检"), (d, w) -> {
                     Probe.clearFail(this);
                     Probe.begin(this);

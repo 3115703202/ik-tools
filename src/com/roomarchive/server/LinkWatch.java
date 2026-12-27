@@ -187,6 +187,36 @@ public final class LinkWatch {
         }
     }
 
+    /**
+     * 5.6.80：坏链通知到底能不能发出去。
+     * 返回一行状态：开关关着 / 没给通知权限（发不出去）/ 正常。
+     */
+    public static String notifyState(Context c) {
+        try {
+            if (!enabled(c)) return I18n.t("后台巡检已关闭");
+            boolean off = sp(c).getBoolean("notifyOff", false);
+            if (off && Build.VERSION.SDK_INT >= 33
+                    && c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                return I18n.t("没给通知权限，坏链只在链接体检页显示");
+            }
+            return I18n.t("正常");
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** 通知是不是真的发得出去（链接体检页顶部提示用）。 */
+    public static boolean notifyBlocked(Context c) {
+        try {
+            if (Build.VERSION.SDK_INT < 33) return false;
+            return c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static void notify(Context c, int bad, int total, List<String> failed) {
         try {
             long now = System.currentTimeMillis();
@@ -198,6 +228,16 @@ public final class LinkWatch {
 
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
+            // 5.6.80：Android 13+ 没给通知权限时，nm.notify() 会静默失败——坏链永远提醒不到人，
+            // 而界面上看起来「巡检跑了、也没坏」。这里把状态记下来，让链接体检页和崩溃记录页写明。
+            if (Build.VERSION.SDK_INT >= 33
+                    && c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                sp(c).edit().putBoolean("notifyOff", true).apply();
+                DiagLog.i("linkwatch", "notify skipped: no POST_NOTIFICATIONS");
+                return;
+            }
+            sp(c).edit().putBoolean("notifyOff", false).apply();
             if (Build.VERSION.SDK_INT >= 26) {
                 NotificationChannel ch = new NotificationChannel(CH, I18n.t("链接巡检"),
                         NotificationManager.IMPORTANCE_DEFAULT);

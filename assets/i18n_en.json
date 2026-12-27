@@ -10583,5 +10583,18 @@
  "（应用 ": " (app ",
  " / 数据 ": " / data ",
  "通过次数：": "Passed: ",
- " 步，页面：": " step, tab: "
+ " 步，页面：": " step, tab: ",
+ "启动闸门": "Launch gate",
+ "卡密页": "License page",
+ "口令审计通道": "Passcode audit",
+ "闸门兜底": "Gate fallback",
+ "英文漏词": "English gaps",
+ "冷启动": "Cold start",
+ "坏链通知": "Broken-link alerts",
+ "后台巡检已关闭": "Background check is off",
+ "下次检查 ": "Next check ",
+ "到期提醒已关闭": "Expiry alerts are off",
+ "没给通知权限，坏链只在链接体检页显示": "No notification permission — broken links only show on the link-check page",
+ "巡检发现坏链时想提醒你，但没给通知权限。点这里去开。": "The background check wants to alert you when a link breaks, but notification permission is missing. Tap to grant it.",
+ "注意：当前在稳定模式下（动效与背景模糊已关），自检环境与正常使用时不同，通过也不代表正常模式一定不崩。建议解除稳定模式后再跑一次。": "Note: stability mode is on (motion and backdrop blur are off). The self-check runs in a different environment than normal use, so passing does not prove the normal path is safe. Clear stability mode and run again."
 }

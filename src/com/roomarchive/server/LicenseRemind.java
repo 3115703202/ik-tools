@@ -110,6 +110,27 @@ public final class LicenseRemind {
         return n + " " + tail;
     }
 
+    /**
+     * 5.6.80：下次检查时间。原来只显示「卡还剩几天」，用户不知道提醒到底还在不在跑。
+     * 这里按 schedule() 的同一套算法算出下一次 09:00，界面直接写出来。
+     */
+    public static String nextAtText(Context c) {
+        if (!enabled(c)) return I18n.t("到期提醒已关闭");
+        try {
+            Calendar cal = Calendar.getInstance();
+            cal.set(Calendar.HOUR_OF_DAY, 9);
+            cal.set(Calendar.MINUTE, 0);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            if (cal.getTimeInMillis() <= System.currentTimeMillis()) cal.add(Calendar.DAY_OF_MONTH, 1);
+            String when = new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA)
+                    .format(cal.getTime());
+            return I18n.t("下次检查 ") + when;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
     /** 检查一次并提醒；返回本次提醒的卡数（0 表示没到节点或已提醒过）。 */
     public static int check(Context c) {
         if (!enabled(c)) return 0;

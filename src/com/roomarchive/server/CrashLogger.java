@@ -105,13 +105,25 @@ public class CrashLogger implements Thread.UncaughtExceptionHandler {
             fos.write(sw.toString().getBytes("UTF-8"));
         } catch (Throwable ignored) {}
         try { com.roomarchive.server.DiagLog.crash(sw.toString()); } catch (Throwable ignored) {}
-        // 只留最近一份，避免占空间
-        File[] all = dir.listFiles();
-        if (all != null && all.length > 3) {
-            for (int i = 0; i < all.length - 3; i++) {
-                if (!all[i].equals(f)) all[i].delete();
+        // 5.6.80：清理历史备份时把关键文件排除掉。
+        // 原来的写法是「listFiles() 超过 3 个就删前面几个」，而 listFiles 顺序不保证，
+        // last_en.txt（英文崩溃留档）和 summary.txt（崩溃摘要）很可能被自己删掉——
+        // 那正是我们最需要留下的证据。现在只轮换真正的历史备份，按修改时间保留最近 3 个。
+        try {
+            File[] all = dir.listFiles();
+            if (all != null) {
+                java.util.List<File> hist = new java.util.ArrayList<>();
+                for (File x : all) {
+                    String nm = x.getName();
+                    if ("last.txt".equals(nm) || "last_en.txt".equals(nm) || "summary.txt".equals(nm)) continue;
+                    hist.add(x);
+                }
+                hist.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+                for (int i = 3; i < hist.size(); i++) {
+                    try { hist.get(i).delete(); } catch (Throwable ignored) {}
+                }
             }
-        }
+        } catch (Throwable ignored) {}
     }
 
     /** 给反馈页读取最近一次崩溃文本 */
