@@ -1,0 +1,342 @@
+package com.roomarchive.server;
+
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * 5.6.57：使用台账。
+ *
+ * 92 个工具，真正每天用的往往不到十个，剩下的只是想不起来在哪。
+ * 这一页把本地记录摊开：本月开过几次、累计几次、最后一次什么时候、最近按顺序用过哪些。
+ * 数据在 Usage（ik_usage）里，和「匿名统计」是两回事 —— 关掉上报不影响这里。
+ */
+public class UsageActivity extends BaseActivity {
+
+    private static final int TAB_MONTH = 0;
+    private static final int TAB_ALL = 1;
+    private static final int TAB_RECENT = 2;
+
+    private int tab = TAB_MONTH;
+    private LinearLayout listBox;
+    private TextView tabMonth, tabAll, tabRecent;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        setContentView(buildUi());
+        render();
+    }
+
+    private String t(String zh) { return I18n.tr(this, zh); }
+    private String tf(String tpl, Object... a) { return I18n.tf(this, tpl, a); }
+    private int dp(float v) { return Tools.dp(this, v); }
+
+    // ---------------------------------------------------------------- 界面
+
+    private View buildUi() {
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(14), dp(16), dp(28));
+        sv.addView(root);
+
+        root.addView(Tools.pageTitle(this, t("使用台账")));
+        TextView sub = new TextView(this);
+        sub.setText(t("只记录工具 id 与打开次数，存在本机。关掉匿名统计也不影响这里的排序。"));
+        sub.setTextSize(12.5f);
+        sub.setTextColor(Tools.subTextColor(this));
+        sub.setPadding(0, dp(6), 0, dp(12));
+        sub.setLineSpacing(dp(2), 1f);
+        root.addView(sub);
+
+        // 三个数字
+        LinearLayout stat = card();
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.addView(statCell(t("累计打开"), String.valueOf(Usage.total(this))),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(statCell(t("本月打开"), String.valueOf(monthTotal())),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(statCell(t("用过的工具"), String.valueOf(Usage.distinct(this))),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        stat.addView(row);
+        root.addView(stat, cardLp());
+
+        // 分段
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabMonth = UiKit.button(this, t("本月榜"), false, () -> setTab(TAB_MONTH));
+        tabAll = UiKit.button(this, t("累计榜"), false, () -> setTab(TAB_ALL));
+        tabRecent = UiKit.button(this, t("最近"), false, () -> setTab(TAB_RECENT));
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        tp.rightMargin = dp(8);
+        tabs.addView(tabMonth, tp);
+        LinearLayout.LayoutParams tp2 = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        tp2.rightMargin = dp(8);
+        tabs.addView(tabAll, tp2);
+        tabs.addView(tabRecent, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tlp.bottomMargin = dp(12);
+        root.addView(tabs, tlp);
+
+        LinearLayout list = card();
+        listBox = new LinearLayout(this);
+        listBox.setOrientation(LinearLayout.VERTICAL);
+        list.addView(listBox);
+        root.addView(list, cardLp());
+
+        // 操作
+        LinearLayout ops = new LinearLayout(this);
+        ops.setOrientation(LinearLayout.HORIZONTAL);
+        TextView exp = UiKit.button(this, t("复制台账"), false, this::exportText);
+        TextView clr = UiKit.button(this, t("清空记录"), false, this::confirmClear);
+        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        ep.rightMargin = dp(8);
+        ops.addView(exp, ep);
+        ops.addView(clr, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(ops);
+
+        return sv;
+    }
+
+    private LinearLayout card() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(14), dp(12), dp(14), dp(12));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0x0DFFFFFF);
+        g.setCornerRadius(dp(16));
+        c.setBackground(g);
+        return c;
+    }
+
+    private LinearLayout.LayoutParams cardLp() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(12);
+        return lp;
+    }
+
+    private View statCell(String label, String value) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView v = new TextView(this);
+        v.setText(value);
+        v.setTextSize(20f);
+        v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setTextColor(0xFF3BD68A);
+        c.addView(v);
+        TextView l = new TextView(this);
+        l.setText(label);
+        l.setTextSize(11.5f);
+        l.setTextColor(0xFF7E889B);
+        l.setPadding(0, dp(2), 0, 0);
+        c.addView(l);
+        return c;
+    }
+
+    private void setTab(int which) {
+        tab = which;
+        render();
+    }
+
+    private void paintTabs() {
+        paintTab(tabMonth, tab == TAB_MONTH);
+        paintTab(tabAll, tab == TAB_ALL);
+        paintTab(tabRecent, tab == TAB_RECENT);
+    }
+
+    private void paintTab(TextView v, boolean on) {
+        if (v == null) return;
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(999));
+        if (on) {
+            g.setColor(0xFF14B8A6);
+            v.setTextColor(Color.WHITE);
+        } else {
+            g.setColor(0x14FFFFFF);
+            g.setStroke(dp(1), 0x33FFFFFF);
+            v.setTextColor(0xFFB8C2D4);
+        }
+        v.setBackground(g);
+    }
+
+    // ---------------------------------------------------------------- 列表
+
+    private void render() {
+        paintTabs();
+        listBox.removeAllViews();
+        List<String> ids;
+        boolean byCount = true;
+        if (tab == TAB_MONTH) {
+            ids = Usage.topMonth(this, 20);
+        } else if (tab == TAB_ALL) {
+            ids = Usage.topAll(this, 20);
+        } else {
+            ids = Usage.recent(this);
+            byCount = false;
+        }
+        if (ids.isEmpty()) {
+            TextView e = new TextView(this);
+            e.setText(t("还没有记录。随便打开几个工具，这里就会有数据。"));
+            e.setTextSize(12.5f);
+            e.setTextColor(0xFF7E889B);
+            e.setPadding(0, dp(6), 0, dp(6));
+            e.setLineSpacing(dp(2), 1f);
+            listBox.addView(e);
+            return;
+        }
+        int rank = 0;
+        for (String id : ids) {
+            Tools.Tool tool = findTool(id);
+            if (tool == null) continue;
+            rank++;
+            listBox.addView(row(rank, tool, byCount ? (tab == TAB_MONTH
+                    ? Usage.monthCount(this, id) : Usage.count(this, id)) : -1));
+        }
+    }
+
+    private Tools.Tool findTool(String id) {
+        for (Tools.Tool t0 : Tools.ALL) if (t0.id.equals(id)) return t0;
+        return null;
+    }
+
+    private View row(int rank, Tools.Tool tool, long cnt) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, dp(7), 0, dp(7));
+        r.setClickable(true);
+        r.setOnClickListener(v -> {
+            try {
+                Usage.open(this, tool.id);
+                Intent i = new Intent(this, tool.activity);
+                startActivity(i);
+                render();
+            } catch (Throwable e) {
+                Tools.snackbar(this, t("打不开：") + e.getMessage(), null, null);
+            }
+        });
+
+        TextView idx = new TextView(this);
+        idx.setText(String.valueOf(rank));
+        idx.setTextSize(12f);
+        idx.setTextColor(rank <= 3 ? 0xFF3BD68A : 0xFF7E889B);
+        idx.setGravity(Gravity.CENTER);
+        idx.setWidth(dp(24));
+        r.addView(idx);
+
+        LinearLayout mid = new LinearLayout(this);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        mid.setPadding(dp(6), 0, dp(8), 0);
+        TextView name = new TextView(this);
+        name.setText(I18n.t(tool.name));
+        name.setTextSize(13.5f);
+        name.setTextColor(Color.WHITE);
+        name.setSingleLine(true);
+        mid.addView(name);
+        TextView meta = new TextView(this);
+        long last = Usage.lastTs(this, tool.id);
+        meta.setText(last > 0 ? t("最后 ") + timeText(last) : t("没有时间记录"));
+        meta.setTextSize(11f);
+        meta.setTextColor(0xFF7E889B);
+        mid.addView(meta);
+        r.addView(mid, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView num = new TextView(this);
+        if (cnt >= 0) {
+            num.setText(tf("%s 次", String.valueOf(cnt)));
+        } else {
+            num.setText(t("最近"));
+        }
+        num.setTextSize(12.5f);
+        num.setTextColor(0xFFB8C2D4);
+        r.addView(num);
+        return r;
+    }
+
+    private int monthTotal() {
+        int s = 0;
+        for (Tools.Tool tool : Tools.ALL) s += Usage.monthCount(this, tool.id);
+        return s;
+    }
+
+    private String timeText(long ms) {
+        return new SimpleDateFormat("MM-dd HH:mm", Locale.US).format(new Date(ms));
+    }
+
+    // ---------------------------------------------------------------- 操作
+
+    private void exportText() {
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append(tf("IK 工具箱使用台账 · %s", Usage.monthKey())).append('\n');
+            sb.append(tf("累计打开 %s 次，用过 %s 个工具", String.valueOf(Usage.total(this)),
+                    String.valueOf(Usage.distinct(this)))).append('\n');
+            sb.append("---- ").append(t("本月榜")).append(" ----\n");
+            List<String> m = Usage.topMonth(this, 20);
+            for (int i = 0; i < m.size(); i++) {
+                Tools.Tool tool = findTool(m.get(i));
+                if (tool == null) continue;
+                sb.append(i + 1).append(". ").append(I18n.t(tool.name)).append("  ")
+                        .append(Usage.monthCount(this, m.get(i))).append(t(" 次")).append('\n');
+            }
+            sb.append("---- ").append(t("累计榜")).append(" ----\n");
+            List<String> a = Usage.topAll(this, 20);
+            for (int i = 0; i < a.size(); i++) {
+                Tools.Tool tool = findTool(a.get(i));
+                if (tool == null) continue;
+                sb.append(i + 1).append(". ").append(I18n.t(tool.name)).append("  ")
+                        .append(Usage.count(this, a.get(i))).append(t(" 次")).append('\n');
+            }
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(ClipData.newPlainText("ik-usage", sb.toString()));
+            Tools.snackbar(this, t("台账已复制"), null, null);
+        } catch (Throwable e) {
+            Tools.snackbar(this, t("复制失败：") + e.getMessage(), null, null);
+        }
+    }
+
+    private void confirmClear() {
+        try {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle(t("清空使用记录"))
+                    .setMessage(t("清空后首页「常用工具」会回到默认的四项，最近使用也会清空。工具本身不受影响。"))
+                    .setPositiveButton(t("清空"), (d, w) -> {
+                        Usage.clear(this);
+                        render();
+                        Tools.snackbar(this, t("已清空"), null, null);
+                    })
+                    .setNegativeButton(t("取消"), null)
+                    .show();
+        } catch (Throwable e) {
+            Tools.snackbar(this, t("打不开确认框：") + e.getMessage(), null, null);
+        }
+    }
+}

@@ -15,6 +15,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -134,6 +136,9 @@ fun ToolsScreen(onOpenTool: (ToolItem) -> Unit) {
         )
 
         if (!searching) {
+            // 5.6.57：最近打开过的工具做一条横向捷径，省得翻分组
+            val recent = remember(items) { ToolRepo.recent(ctx, 6) }
+            if (recent.isNotEmpty()) RecentStrip(recent, onOpenTool)
             // 分类 Tab
             SectionTabs(
                 sections = ToolRepo.sections,
@@ -441,6 +446,41 @@ fun ToolIconBlock(tool: ToolItem, size: androidx.compose.ui.unit.Dp = 40.dp) {
             contentDescription = tool.enName(),
             modifier = Modifier.size(22.dp)
         )
+    }
+}
+
+@Composable
+private fun RecentStrip(items: List<ToolItem>, onOpen: (ToolItem) -> Unit) {
+    Column {
+        Text(
+            tr("最近使用"),
+            fontSize = Tok.fsSub,
+            color = Tok.dim,
+            modifier = Modifier.padding(horizontal = Tok.pad, vertical = 2.dp)
+        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = Tok.pad, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items.forEach { tool ->
+                GlassCard(
+                    onClick = { onOpen(tool) },
+                    fluid = false,
+                    shape = RoundedCornerShape(Tok.rPill),
+                    padding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ToolIconBlock(tool, 22.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(tool.enName(), fontSize = Tok.fsSub, color = Tok.text, maxLines = 1)
+                    }
+                }
+            }
+        }
+        Box(Modifier.height(4.dp))
     }
 }
 

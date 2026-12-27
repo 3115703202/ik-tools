@@ -5,6 +5,7 @@ import android.content.Intent
 import com.roomarchive.server.I18n
 import com.roomarchive.server.Tools
 import com.roomarchive.server.Telemetry
+import com.roomarchive.server.Usage
 
 /**
  * Compose 与 Java 功能注册表（Tools.ALL，当前 81 项）之间的唯一桥。
@@ -69,6 +70,7 @@ object ToolRepo {
             "应用备份" -> "backup"
             "备份与恢复" -> "databk"
             "空间清理" -> "clean"
+            "使用台账" -> "usage"
             "隐私检查" -> "privacy"
             "世界大战" -> "worldwar"
             "3D 枪战" -> "fps"
@@ -145,6 +147,20 @@ object ToolRepo {
         return all.filter { set.contains(it.id) }
     }
 
+    /** 5.6.57：最近打开过、且确实存在的工具，最新在前 */
+    fun recent(c: Context, n: Int = 6): List<ToolItem> =
+        Usage.recent(c).mapNotNull { byId(it) }.take(n)
+
+    /**
+     * 首页「常用工具」的 2×2：先用最近打开的，凑不满就补累计最常打开的，
+     * 还是没有记录就回落到写死的四项，保证首装不是空白。
+     */
+    fun quickOf(c: Context): List<ToolItem> {
+        val rec = recent(c, 4)
+        val top = Usage.topAll(c, 8).mapNotNull { byId(it) }
+        return (rec + top + quick).distinctBy { it.id }.take(4)
+    }
+
     /** 游戏库：娱乐板块里的游戏类功能 */
     val gameIds = listOf("fps", "gobang", "arcade", "jump", "naWa", "snake", "g2048", "tetris", "duo")
     fun games(): List<ToolItem> = gameIds.mapNotNull { byId(it) }
@@ -153,6 +169,8 @@ object ToolRepo {
     fun launch(c: Context, t: ToolItem): Boolean {
         val cls = t.activity ?: return false
         return try {
+            // 本地台账先记，避免上报被关掉时首页「常用」失去依据
+            Usage.open(c, t.id)
             Telemetry.event(c, t.id, "open")
             Telemetry.ping(c, t.id)
             val i = Intent(c, cls)

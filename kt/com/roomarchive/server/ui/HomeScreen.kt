@@ -72,8 +72,10 @@ fun HomeScreen(
 ) {
     val ctx = LocalContext.current
     val entered = rememberEntered()
-    val serviceTools = remember {
-        val quickIds = ToolRepo.quick.map { it.id }.toSet()
+    // 5.6.57：常用 2×2 不再写死，按本地台账排序；lastTool 变了就重算一次
+    val quick = remember(lastTool?.id) { ToolRepo.quickOf(ctx) }
+    val serviceTools = remember(quick) {
+        val quickIds = quick.map { it.id }.toSet()
         val hot = ToolRepo.hot().filterNot { it.id in quickIds }
         // 网盘解析固定放首位，避免被 8 个热门位挤掉后找不到入口
         (listOfNotNull(ToolRepo.byId("netdisk")) + hot).distinctBy { it.id }.take(8)
@@ -150,7 +152,7 @@ fun HomeScreen(
 
         Reveal(entered, 255) { SectionHeader(tr("常用工具"), onAllTools) }
 
-        ToolRepo.quick.chunked(2).forEachIndexed { index, row ->
+        quick.chunked(2).forEachIndexed { index, row ->
             Reveal(entered, 285 + index * 42) {
                 Row(
                     Modifier

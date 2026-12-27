@@ -81,7 +81,7 @@ public class Tools {
             {"网络与安全", "adblock", "shield"},
 
             // 系统：设备状态 → 应用安装 → 玩机调试 → AI/文件/网页
-            {"设备与状态", "device", "sysinfo", "battery", "wall", "privacy", "clean"},
+            {"设备与状态", "device", "sysinfo", "battery", "wall", "privacy", "clean", "usage"},
             {"应用与安装", "apps", "backup", "installer", "iconhide", "skin"},
             {"玩机与调试", "phonectrl", "phonehost", "sandbox", "fluidglass", "wldbg", "term", "playcmd", "privcore"},
             {"AI 与内容", "ai", "localai", "aiperm"},
@@ -166,6 +166,7 @@ public class Tools {
         PINYIN.put("localai", "bendiai bdai");
         PINYIN.put("databk", "beifenyuhuifu bfyhf");
         PINYIN.put("clean", "kongjianqingli kjql");
+        PINYIN.put("usage", "shiyongtaizhang sytz");
         PINYIN.put("devbox", "kaifagongjuxiang kfgjx");
         PINYIN.put("text", "wenbenbianjiqi wbbjq");
         PINYIN.put("files", "wodewenjian wdwj");
@@ -360,6 +361,8 @@ public class Tools {
                     BackupCenterActivity.class, false, SEC_SYS),
             new Tool("clean", "空间清理", "clean", "缓存 / 日志 / 半截文件一键放掉，设置与产物不动", 0xFF14B8A6,
                     StorageCleanActivity.class, false, SEC_SYS),
+            new Tool("usage", "使用台账", "usage", "本月 / 累计打开次数、最近用过哪些工具 · 只存本机", 0xFF8B5CF6,
+                    UsageActivity.class, false, SEC_SYS),
             new Tool("files", "我的文件", "files", "所有产物都在这里", 0xFF7C3AED,
                     MyFilesActivity.class, false, SEC_SYS),
             new Tool("apps", "应用管理", "apps", "提取 APK / 卸载 / 停用", 0xFF0D9488,

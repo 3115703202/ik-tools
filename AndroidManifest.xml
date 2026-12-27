@@ -612,6 +612,7 @@
         <activity android:name=".DevBoxActivity" android:exported="false" />
         <activity android:name=".BackupCenterActivity" android:exported="false" />
         <activity android:name=".StorageCleanActivity" android:exported="false" />
+        <activity android:name=".UsageActivity" android:exported="false" />
         <activity android:name=".I18nCheckActivity" android:exported="false" />
         <activity android:name=".LicenseActivity" android:exported="false" />
         <activity android:name=".PrivacyCheckActivity" android:exported="false" />

@@ -641,6 +641,12 @@ public class Icons {
                 c(p, 86, 24, 4);
                 c(p, 78, 40, 2.5f);
                 break;
+            case "usage":
+                // 三根递增柱：看看自己到底在用哪几个
+                rr(p, 16, 58, 28, 86, 3);
+                rr(p, 38, 40, 50, 86, 3);
+                rr(p, 60, 22, 72, 86, 3);
+                break;
             case "edit": case "pen":
                 poly(p, 62, 12, 88, 38, 42, 84, 20, 92, 28, 70);
                 break;
