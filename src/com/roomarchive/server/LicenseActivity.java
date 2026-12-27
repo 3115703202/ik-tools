@@ -37,12 +37,15 @@ public class LicenseActivity extends BaseActivity {
     private EditText input;
     /** 启动时被拉起来的：必须先把登录框弹出来，负按钮是「稍后再说」而不是「退出」 */
     private boolean launchGate;
+    /** 5.6.75：这次是盖在用户原有页面上（GateKeeper 拉起），激活后回到原页而不是重开主界面 */
+    private boolean coverGate;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         launchGate = getIntent() != null && getIntent().getBooleanExtra("gate", false);
+        coverGate = getIntent() != null && getIntent().getBooleanExtra("cover", false);
         // 5.6.72：这一页现在是硬闸的唯一入口，它自己要是起不来，App 就等于打不开了。
         // 所以整套渲染包一层兜底，真出错就退到「极简登录页」，至少还能把卡密贴进去。
         boolean ok = false;
@@ -118,9 +121,7 @@ public class LicenseActivity extends BaseActivity {
                 LicenseStore.activate(this, code);
                 if (LicenseStore.isActive(this, null)) {
                     Toast.makeText(this, I18n.t("激活成功"), Toast.LENGTH_SHORT).show();
-                    startActivity(new Intent(this, MainActivity.class)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
-                    finish();
+                    leaveAfterUnlock();
                 } else {
                     Toast.makeText(this, I18n.t("这张卡用不了，检查是不是抄错或已过期"), Toast.LENGTH_LONG).show();
                 }
@@ -133,6 +134,37 @@ public class LicenseActivity extends BaseActivity {
         ScrollView sv = new ScrollView(this);
         sv.addView(box);
         setContentView(sv);
+    }
+
+    /**
+     * 5.6.75：解锁后怎么走。
+     * 盖在工具页上的（cover）：直接 finish，用户回到原来那一页继续用，进度不丢；
+     * 启动时被拦的：拉起主界面，这是正常入口。
+     */
+    private void leaveAfterUnlock() {
+        if (isFinishing()) return;
+        if (coverGate) {
+            finish();
+            return;
+        }
+        try {
+            startActivity(new Intent(this, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+        } catch (Throwable ignored) {}
+        finish();
+    }
+
+    /**
+     * 5.6.75：硬闸状态下按返回键 = 退出 App，而不是退回被盖住的页面（退回去也会被立刻再拦一次，
+     * 表现就是「一直自己弹回来」，反而更像卡死）。
+     */
+    @Override
+    public void onBackPressed() {
+        if (launchGate && !LicenseStore.isActive(this, null)) {
+            finishAffinity();
+            return;
+        }
+        super.onBackPressed();
     }
 
     /** 一进来就要登录卡密；已经有卡的人不打扰，只是页面顶部能看到状态。 */
@@ -348,7 +380,8 @@ public class LicenseActivity extends BaseActivity {
                 .setTitle(t("登录卡密"))
                 .setMessage(autoFilled
                         ? t("检测到剪贴板里的卡密，已自动填入，点「激活」即可。")
-                        : t("输入或粘贴卡密，点「激活」后即可使用。"))
+                        : (coverGate ? t("你刚才的页面被卡密闸门暂停了，激活后自动回到那一页。")
+                                     : t("输入或粘贴卡密，点「激活」后即可使用。")))
                 .setView(box)
                 .setPositiveButton(t("激活"), null)
                 .setNegativeButton(force ? t("退出") : t("取消"), null)
@@ -381,13 +414,7 @@ public class LicenseActivity extends BaseActivity {
                     // 5.6.70：启动闸门里激活成功就直接进主界面，不再让人多点一次「好」
                     if (launchGate && LicenseStore.isActive(this, null)) {
                         Toast.makeText(this, descOf(info).replace("\n", " · "), Toast.LENGTH_LONG).show();
-                        ui.postDelayed(() -> {
-                            try {
-                                startActivity(new Intent(LicenseActivity.this, MainActivity.class)
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
-                            } catch (Throwable ignored) {}
-                            finish();
-                        }, 260);
+                        ui.postDelayed(this::leaveAfterUnlock, 260);
                         return;
                     }
                     new AlertDialog.Builder(this)
@@ -440,11 +467,7 @@ public class LicenseActivity extends BaseActivity {
                             LicenseStore.setBypass(this, 30L * 60000L);
                             d.dismiss();
                             Toast.makeText(this, t("已放行 30 分钟"), Toast.LENGTH_SHORT).show();
-                            try {
-                                startActivity(new Intent(LicenseActivity.this, MainActivity.class)
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
-                            } catch (Throwable ignored) {}
-                            finish();
+                            leaveAfterUnlock();
                         } else {
                             d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
                             et.setError(t("口令不正确"));

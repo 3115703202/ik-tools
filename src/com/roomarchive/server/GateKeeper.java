@@ -69,6 +69,10 @@ public final class GateKeeper {
 
             Intent i = new Intent(a, LicenseActivity.class);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            // gate：强制弹登录框（本机可能存着过期卡，不能按「有卡」静默放过）
+            // cover：这次是盖在用户原有页面上，激活后应该回到那一页，而不是重开主界面
+            i.putExtra("gate", true);
+            i.putExtra("cover", true);
             a.startActivity(i);
 
             // 主界面这种壳可以直接结束；工具页保留，让卡密页盖在上面

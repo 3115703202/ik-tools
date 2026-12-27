@@ -124,6 +124,14 @@ public class LinkCheckActivity extends BaseActivity {
                 start();
             }
         });
+        // 5.6.75：一次跑十几条，坏一两链时不用整轮重来——只把没通过的再探一遍，省流量省时间
+        TextView retry = pill(I18n.t("只重测失败的"));
+        retry.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                retryFailed();
+            }
+        });
         TextView copy = pill(I18n.t("复制报告"));
         copy.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -134,7 +142,11 @@ public class LinkCheckActivity extends BaseActivity {
         LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         lp1.setMargins(0, 0, dp(6), 0);
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp2.setMargins(0, 0, dp(6), 0);
         bar.addView(again, lp1);
+        bar.addView(retry, lp2);
         bar.addView(copy, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(bar);
@@ -262,6 +274,36 @@ public class LinkCheckActivity extends BaseActivity {
                 if (rows.isEmpty() || allDone()) finishRound();
             });
         }, "ik-linkcheck-latest").start();
+    }
+
+    /** 只重测没通过的行：清状态 → 重新入池 → 结果照常回写。 */
+    private void retryFailed() {
+        try {
+            int n = 0;
+            for (Row r : rows) if (!pass(r)) n++;
+            if (n == 0) {
+                Toast.makeText(this, I18n.t("没有失败的条目"), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (pool == null || pool.isShutdown()) pool = Executors.newFixedThreadPool(6);
+            for (final Row r : rows) {
+                if (pass(r)) continue;
+                r.ms = -1;
+                r.err = null;
+                r.code = 0;
+                paint(r);
+                pool.execute(() -> {
+                    probe(r);
+                    ui.post(() -> {
+                        paint(r);
+                        if (allDone()) finishRound();
+                    });
+                });
+            }
+            summary.setText(I18n.tf(this, "正在重测 %s 条…", n));
+        } catch (Throwable t) {
+            Toast.makeText(this, I18n.t("重测失败：") + t, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private boolean allDone() {
