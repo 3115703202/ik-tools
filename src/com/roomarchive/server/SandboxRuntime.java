@@ -571,6 +571,9 @@ public final class SandboxRuntime {
                     I18n.t("资源 %dms · 解 so %dms · 建加载器+App %dms · 合计 %dms"),
                     t1 - t0, ts2 - t1, t3 - ts2, t3 - t0));
             if (soReport != null && soReport.length() > 0) SandboxStore.setSoReport(host, pkg, soReport);
+            if (soCount > 0) SandboxStore.setLibStat(host, pkg, soCount);
+            String miss = drainMissing();
+            if (!miss.isEmpty()) SandboxStore.setMissingSo(host, pkg, miss);
         } catch (Throwable ignored) {}
         return done(host, pkg, made);
     }
@@ -593,8 +596,35 @@ public final class SandboxRuntime {
                 String n = name.startsWith("lib") ? name : "lib" + name;
                 File f = new File(libDir, n.endsWith(".so") ? n : n + ".so");
                 if (f.isFile()) return f.getAbsolutePath();
+                // E 段：App 明确要了某个 so 但沙箱 lib 目录里没有 —— 这就是「装了打不开」
+                // 最常见的原因（dlopen failed: library "libX.so" not found）。记下名字，启动后汇总给用户。
+                noteMissing(n.endsWith(".so") ? n : n + ".so");
             } catch (Throwable ignored) {}
             return super.findLibrary(name);
+        }
+    }
+
+    /** 本次启动里 App 请求过、但沙箱里没有的原生库（E 段）。 */
+    private static final java.util.LinkedHashSet<String> MISSING_SO = new java.util.LinkedHashSet<>();
+
+    static void noteMissing(String so) {
+        if (so == null || so.isEmpty()) return;
+        synchronized (MISSING_SO) {
+            if (MISSING_SO.size() >= 20) return;
+            MISSING_SO.add(so);
+        }
+    }
+
+    static String drainMissing() {
+        synchronized (MISSING_SO) {
+            if (MISSING_SO.isEmpty()) return "";
+            StringBuilder sb = new StringBuilder();
+            for (String s : MISSING_SO) {
+                if (sb.length() > 0) sb.append("、");
+                sb.append(s);
+            }
+            MISSING_SO.clear();
+            return sb.toString();
         }
     }
 
@@ -697,8 +727,13 @@ public final class SandboxRuntime {
                 if (cost > 1500L) slow++;
             } catch (Throwable t) {
                 bad++;
+                // E 段：以前只说「X 失败」，用户看不出是缺依赖还是 ABI 不对。带上错误首行。
+                String why = deepReason(t);
+                int cut = why.indexOf('\n');
+                if (cut > 0) why = why.substring(0, cut);
+                if (why.length() > 70) why = why.substring(0, 70) + "…";
                 if (sb.length() > 0) sb.append("、");
-                sb.append(name).append(I18n.t(" 失败"));
+                sb.append(name).append(I18n.t(" 失败（")).append(why).append("）");
             }
         }
         if (sb.length() == 0) sb.append(I18n.t("基础库缺 ")).append(miss).append(I18n.t(" 个，装上 ")).append(ok).append(I18n.t(" 个"));
@@ -868,6 +903,14 @@ public final class SandboxRuntime {
             SandboxEnv own = ENVOF.get(activity);
             if (ACT_CLASS.containsKey(activity) && own != null) {
                 try { own.fixActivity(activity); } catch (Throwable ignored) {}
+                // H 段：沙箱页的窗口是宿主的窗口，硬件加速开关跟着宿主 Activity 走。
+                // 不开的话 SurfaceView / TextureView 会走软件路径——界面在跑、按钮能点，画面全黑，
+                // 这就是很多人说的「进游戏只有声音没有画面」。这里显式打开。
+                try {
+                    activity.getWindow().setFlags(
+                            android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                            android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+                } catch (Throwable ignored) {}
                 // 隐私模式（176）：这一页不许截屏，最近任务里也不留内容
                 if (own.secure) {
                     try {
@@ -989,7 +1032,15 @@ public final class SandboxRuntime {
                 restore();
                 // 沙箱最后一个页面退出：量一次 fd / 线程，并按无痕开关决定要不要清缓存
                 SandboxEnv e = own != null ? own : env;
-                if (e != null && hostRef != null) SandboxWatch.afterExit(hostRef, e.pkg);
+                if (e != null && hostRef != null) {
+                    SandboxWatch.afterExit(hostRef, e.pkg);
+                    // E 段：整场下来缺过的库再收一次 —— 很多应用是点进某个功能才 loadLibrary 的，
+                    // 只在启动时收会漏掉这些。
+                    String miss = drainMissing();
+                    if (!miss.isEmpty()) {
+                        try { SandboxStore.setMissingSo(hostRef, e.pkg, miss); } catch (Throwable ignored) {}
+                    }
+                }
             }
         }
 

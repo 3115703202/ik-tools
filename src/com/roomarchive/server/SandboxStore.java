@@ -69,6 +69,10 @@ public final class SandboxStore {
         /** 分包/分进程组件个数（Activity/Service/Receiver/Provider 里带 android:process 的）。
          *  以前只数 Service，把「推送/拉起/独立进程」类的也算漏了。 */
         public int procCount = 0;
+        /** 解出来的原生库个数（E 段）。 */
+        public int libCount = 0;
+        /** App 请求过但沙箱里没有的 so，顿号分隔（E 段）。 */
+        public String missingSo = "";
         /** 引擎：Unity / Unreal / Flutter / React Native / Cocos，空表示原生或纯 Java（H 段）。 */
         public String engine = "";
         /** 本次导入是不是「降级覆盖」：装的版本比原来的低，旧数据可能读不回来。只在导入结果里用，不写盘。 */
@@ -209,6 +213,38 @@ public final class SandboxStore {
 
     public static void setSoReport(Context c, String pkg, String text) {
         putField(c, pkg, "soReport", text == null ? "" : text);
+    }
+
+    /** 这个包解出来多少个原生库（E 段，详情页显示用）。 */
+    public static void setLibStat(Context c, String pkg, int count) {
+        putField(c, pkg, "libCount", count);
+    }
+
+    /**
+     * App 请求过、但沙箱里没有的原生库（E 段）。
+     * 这是「装得进去、点开就崩」最常见的原因：dlopen failed，库名对不上。
+     * 有了这份清单，用户能直接看到缺的是哪个 so，而不用去猜。
+     */
+    public static void setMissingSo(Context c, String pkg, String list) {
+        if (list == null || list.isEmpty()) return;
+        try {
+            String old = "";
+            App a = get(c, pkg);
+            if (a != null) old = a.missingSo == null ? "" : a.missingSo;
+            java.util.LinkedHashSet<String> set = new java.util.LinkedHashSet<>();
+            for (String s : (old + "、" + list).split("、")) {
+                String t = s.trim();
+                if (!t.isEmpty()) set.add(t);
+            }
+            StringBuilder sb = new StringBuilder();
+            int n = 0;
+            for (String s : set) {
+                if (n++ >= 20) break;
+                if (sb.length() > 0) sb.append("、");
+                sb.append(s);
+            }
+            putField(c, pkg, "missingSo", sb.toString());
+        } catch (Throwable ignored) {}
     }
 
     /** 隐私模式（176）：最近任务的缩略图不留内容，也禁止截屏。 */
@@ -679,6 +715,8 @@ public final class SandboxStore {
                 a.nativeLib = o.optBoolean("nativeLib");
                 a.multiProc = o.optBoolean("multiProc");
                 a.engine = o.optString("engine", "");
+                a.libCount = o.optInt("libCount", 0);
+                a.missingSo = o.optString("missingSo", "");
                 a.procCount = o.optInt("procCount", 0);
                 a.lastError = o.optString("lastError", "");
                 a.sha256 = o.optString("sha256", "");
@@ -835,6 +873,8 @@ public final class SandboxStore {
         o.put("nativeLib", parsed.nativeLib);
         o.put("multiProc", parsed.multiProc);
         o.put("engine", parsed.engine == null ? "" : parsed.engine);
+        o.put("libCount", parsed.libCount);
+        o.put("missingSo", parsed.missingSo == null ? "" : parsed.missingSo);
         o.put("procCount", parsed.procCount);
         // 降级覆盖：装的版本比原来低，旧数据（数据库/存档）可能读不回来。只在这次导入结果里提示，不写盘。
         parsed.oldCode = old == null ? 0 : old.code;
@@ -958,6 +998,22 @@ public final class SandboxStore {
         if (bundle) return "React Native";
         if (cocos) return "Cocos";
         return "";
+    }
+
+    /** 设备支持的 OpenGL ES 版本，形如 3.2（H 段）。 */
+    public static String glWord(Context c) {
+        try {
+            android.app.ActivityManager am =
+                    (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am != null) {
+                android.content.pm.ConfigurationInfo ci = am.getDeviceConfigurationInfo();
+                if (ci != null && ci.reqGlEsVersion > 0) {
+                    int v = ci.reqGlEsVersion;
+                    return ((v >> 16) & 0xffff) + "." + ((v >> 12) & 0xf);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return "?";
     }
 
     /** 引擎的中文说明，给详情页与启动前提示用。 */
@@ -1126,6 +1182,18 @@ public final class SandboxStore {
         sb.append(I18n.t("本机 ")).append(android.os.Build.SUPPORTED_ABIS.length > 0 ? android.os.Build.SUPPORTED_ABIS[0] : "?").append("\n");
         int[] dex = dexStats(apk);
         sb.append("\n【DEX】").append(dex[1]).append(I18n.t(" 个文件 · 方法数 ")).append(dex[0]).append("\n");
+        // E 段：原生库。缺库是「装得进去、点开就崩」最常见的解释，清单直接列出来
+        if (a.libCount > 0 || (a.missingSo != null && !a.missingSo.isEmpty())) {
+            sb.append(I18n.t("\n【原生库】")).append(a.libCount).append(I18n.t(" 个"))
+              .append(a.soReport != null && !a.soReport.isEmpty() ? " · " + a.soReport : "").append("\n");
+            if (a.missingSo != null && !a.missingSo.isEmpty()) {
+                sb.append(I18n.t("缺少被请求的库：")).append(a.missingSo).append("\n")
+                  .append(I18n.t("（这几只库它运行时要用，沙箱里没有，通常就是它闪退的原因）")).append("\n");
+            }
+        }
+        // H 段：设备图形能力。沙箱页已强制硬件加速，显卡太老时 GL 版本能直接解释黑屏/花屏。
+        sb.append(I18n.t("【图形】")).append("OpenGL ES ").append(glWord(c))
+          .append(I18n.t(" · 沙箱页已强制硬件加速")).append("\n");
         // H 段：引擎与分进程，这两条最能解释「为什么点开黑屏 / 为什么后台功能不工作」
         sb.append(I18n.t("\n【引擎】")).append(engineWord(a.engine)).append("\n");
         if (a.multiProc) {
@@ -1250,6 +1318,7 @@ public final class SandboxStore {
         long after = dataSize(c, pkg);
         putField(c, pkg, "lastError", "");
         putField(c, pkg, "crashCount", 0);
+        putField(c, pkg, "missingSo", "");
         return Math.max(0, before - after);
     }
 
@@ -1309,6 +1378,8 @@ public final class SandboxStore {
                 o.put("nativeLib", a.nativeLib);
                 o.put("engine", a.engine == null ? "" : a.engine);
                 o.put("procCount", a.procCount);
+                o.put("libCount", a.libCount);
+                o.put("missingSo", a.missingSo == null ? "" : a.missingSo);
                 o.put("pinned", a.pinned);
                 o.put("runCount", a.runCount);
                 o.put("installedAt", a.installedAt);
