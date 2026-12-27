@@ -1,0 +1,3 @@
+1de70e2e40ba64d7377110b4d2119235  IK-5.6.68.apk
+6cae5f59b1ccf0951cd2a35d6a27bf63  IK-5.6.68-full.zip
+4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598  apk signing cert SHA-256
