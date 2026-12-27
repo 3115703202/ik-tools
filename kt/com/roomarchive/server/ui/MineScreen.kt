@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Build
@@ -280,6 +281,20 @@ fun MineScreen(onOpenTool: (ToolItem) -> Unit) {
             onClick = {
                 try {
                     ctx.startActivity(Intent(ctx, com.roomarchive.server.TotalLogActivity::class.java))
+                } catch (_: Throwable) {
+                }
+            }
+        )
+
+        // 英文漏词自检：把 i18n-miss 诊断记录直接摆成一页，切英文点一圈就能收清单
+        MineRow(
+            icon = Icons.Filled.Search,
+            label = tr("英文漏词自检"),
+            delayMs = 282,
+            sub = tr("切英文点一圈 · 看还剩哪些原文没词条 · 一键复制 / 导出"),
+            onClick = {
+                try {
+                    ctx.startActivity(Intent(ctx, com.roomarchive.server.I18nCheckActivity::class.java))
                 } catch (_: Throwable) {
                 }
             }

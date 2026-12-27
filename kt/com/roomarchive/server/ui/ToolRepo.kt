@@ -2,6 +2,7 @@ package com.roomarchive.server.ui
 
 import android.content.Context
 import android.content.Intent
+import com.roomarchive.server.I18n
 import com.roomarchive.server.Tools
 import com.roomarchive.server.Telemetry
 
@@ -90,11 +91,20 @@ object ToolRepo {
         return (pinned + rest).distinctBy { it.id }
     }
 
+    /**
+     * 搜索：中文名 / 描述 / 板块，加上 id、分组、以及英文词条。
+     * 5.6.51：英文界面下输入 "cube" "battery" "wireless" 也要能搜到对应功能，
+     * 所以除了原文，还拿 I18n 翻出来的英文名、英文描述、英文分组一起比。
+     */
     fun search(q: String): List<ToolItem> {
         val k = q.trim()
         if (k.isEmpty()) return emptyList()
-        return all.filter {
-            it.name.contains(k, true) || it.desc.contains(k, true) || sectionLabel(it.section).contains(k, true)
+        return all.filter { t ->
+            t.name.contains(k, true) || t.desc.contains(k, true) ||
+                t.id.contains(k, true) || t.group.contains(k, true) ||
+                sectionLabel(t.section).contains(k, true) ||
+                I18n.t(t.name).contains(k, true) || I18n.t(t.desc).contains(k, true) ||
+                I18n.t(t.group).contains(k, true) || I18n.t(sectionLabel(t.section)).contains(k, true)
         }
     }
 

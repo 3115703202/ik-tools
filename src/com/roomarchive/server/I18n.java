@@ -258,6 +258,31 @@ public final class I18n {
         }
     }
 
+    /** 漏词自检页：清空本进程累积，方便重新走查一遍页面。 */
+    public static void clearMisses() {
+        synchronized (MISS) {
+            MISS.clear();
+        }
+    }
+
+    /** 当前词条总数（内置表 + assets/i18n_en.json 合并后的真实条数）。 */
+    public static int dictCount(Context c) {
+        try {
+            return dict(c).size();
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    /** 词典覆盖率用：内置表与 assets 文件里各自有多少条。 */
+    public static int builtinCount() {
+        try {
+            return builtin().size();
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
     /** 带参数的句子：先按中文模板查英文模板，再格式化，参数顺序不变。 */
     public static String tf(Context c, String zhTpl, Object... args) {
         if (zhTpl == null) return null;
