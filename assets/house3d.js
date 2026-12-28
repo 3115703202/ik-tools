@@ -1988,7 +1988,12 @@
     if (SCAN.on) {
       var sh = pick(cx, cy);
       if (!sh) return;
-      scanMark(scanResolve(curPart, sh));
+      if (sh.piece) {
+        var pc = sh.piece;                      // 点到哪块就抄哪块，不用先选构件
+        scanMark({ kind: pc.kind, x: pc.x, z: pc.z, l: pc.l, g: pc.g, d: pc.d || 0, t: pc.t || 0 });
+      } else {
+        scanMark(scanResolve(curPart, sh));
+      }
       return;
     }
     if (mode !== 'raid' && tool !== 'del' && tool !== 'upgrade' && fixTap(cx, cy)) return;
@@ -3889,7 +3894,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.34.0';
+  var VER = '1.35.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -6596,6 +6601,188 @@
   }
 
   // ————— 1.31.0（#3685–#3692）：补差二维码 / 多单并行 —————
+
+  // ————— 1.35.0（#3717–#3724）：照图复刻 —— 把截图贴到地上当图纸 —————
+  var TRACE = { on: false, rot: 0, op: 0.34, cells: 8, ox: 0, oz: 0, mesh: null, tex: null, img: null, data: '', ratio: 1 };
+  var traceGroup = new THREE.Group();
+  traceGroup.name = 'traceGroup';
+  scene.add(traceGroup);
+  function traceApply() {
+    if (!TRACE.mesh) return;
+    var w = TRACE.cells * CELL, h = w * (TRACE.ratio || 1);
+    TRACE.mesh.scale.set(w, h, 1);
+    TRACE.mesh.position.set(TRACE.ox, 0.035, TRACE.oz);
+    TRACE.mesh.rotation.set(-Math.PI / 2, 0, TRACE.rot * Math.PI / 180);
+    TRACE.mesh.material.opacity = TRACE.op;
+    var btn = document.getElementById('trBtn');
+    if (btn) btn.className = 'trbtn' + (TRACE.on ? ' on' : '');
+  }
+  function traceOn(b) {
+    TRACE.on = !!b;
+    if (TRACE.mesh) TRACE.mesh.visible = TRACE.on;
+    if (propGroup) propGroup.visible = !TRACE.on;              // #3721：图纸模式把树石收起来，别挡视线
+    traceSyncDiff();
+    traceApply();
+    traceSave();
+    toast(TRACE.on ? '图纸已显示（树石已隐藏）' : '图纸已隐藏');
+  }
+  function traceSyncDiff() {                                    // #3723：图纸亮着时把差异线调淡
+    if (diffMatMiss) diffMatMiss.opacity = TRACE.on ? 0.5 : 0.95;
+    if (diffMatExtra) diffMatExtra.opacity = TRACE.on ? 0.45 : 0.9;
+  }
+  function traceSetImage(dataURL, done) {
+    var img = new Image();
+    img.onload = function () {
+      if (TRACE.tex) TRACE.tex.dispose();
+      var tex = new THREE.Texture(img);
+      tex.needsUpdate = true;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      TRACE.img = img;
+      TRACE.tex = tex;
+      TRACE.data = dataURL;
+      TRACE.ratio = Math.max(0.2, Math.min(3, img.height / Math.max(1, img.width)));
+      if (TRACE.mesh) {
+        traceGroup.remove(TRACE.mesh);
+        TRACE.mesh.geometry.dispose();
+        TRACE.mesh.material.dispose();
+      }
+      var mat = new THREE.MeshBasicMaterial({
+        map: tex, transparent: true, opacity: TRACE.op, depthWrite: false, side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      });
+      TRACE.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+      TRACE.mesh.renderOrder = 2;
+      TRACE.mesh.visible = TRACE.on;
+      traceGroup.add(TRACE.mesh);
+      traceApply();
+      traceSave();
+      if (done) done();
+    };
+    img.onerror = function () { toast('这张图读不出来，换一张试试'); };
+    img.src = dataURL;
+  }
+  function traceSave() {
+    if (!TRACE.data) return;
+    idbSet('trace', {
+      data: TRACE.data, rot: TRACE.rot, op: TRACE.op, cells: TRACE.cells,
+      ox: TRACE.ox, oz: TRACE.oz, on: TRACE.on
+    }).catch(function () { });
+  }
+  function traceLoad() {
+    idbGet('trace').then(function (v) {
+      if (!v || !v.data) return;
+      TRACE.rot = v.rot || 0; TRACE.op = v.op || 0.34; TRACE.cells = v.cells || 8;
+      TRACE.ox = v.ox || 0; TRACE.oz = v.oz || 0;
+      traceSetImage(v.data, function () {
+        if (v.on) traceOn(true);
+      });
+    }).catch(function () { });
+  }
+  function tracePick() {
+    var el = document.getElementById('trFile');
+    if (!el) return;
+    el.value = '';
+    el.click();
+  }
+  function traceFile(inp) {
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    if (f.size > 8 * 1024 * 1024) return toast('图太大了，8MB 以内');
+    var rd = new FileReader();
+    rd.onload = function () {
+      traceSetImage(rd.result, function () {
+        TRACE.on = true;
+        if (TRACE.mesh) TRACE.mesh.visible = true;
+        if (propGroup) propGroup.visible = false;
+        traceSyncDiff(); traceApply(); traceSave();
+        traceSheet();
+        toast('图纸已贴到地上，用缩放/旋转对到房子上');
+      });
+    };
+    rd.readAsDataURL(f);
+  }
+  function traceStep(kind) {
+    if (!TRACE.mesh) return tracePick();
+    if (kind === 'cells+' && TRACE.cells < 16) TRACE.cells += 2;
+    if (kind === 'cells-' && TRACE.cells > 4) TRACE.cells -= 2;
+    if (kind === 'rot') TRACE.rot = (TRACE.rot + 90) % 360;
+    if (kind === 'op+' && TRACE.op < 0.7) TRACE.op = Math.round((TRACE.op + 0.08) * 100) / 100;
+    if (kind === 'op-' && TRACE.op > 0.1) TRACE.op = Math.round((TRACE.op - 0.08) * 100) / 100;
+    if (kind === 'x+') TRACE.ox += CELL;
+    if (kind === 'x-') TRACE.ox -= CELL;
+    if (kind === 'z+') TRACE.oz += CELL;
+    if (kind === 'z-') TRACE.oz -= CELL;
+    if (kind === 'center') { TRACE.ox = 0; TRACE.oz = 0; }
+    traceApply(); traceSave();
+    var sh = document.getElementById('sheet');
+    if (sh && sh.className.indexOf('on') >= 0) traceSheet();
+  }
+  function traceClearAsk() {
+    var h = '<h3>清掉图纸？</h3><div style="font-size:11.5px;color:#8fa0b8;margin:0 0 9px">' +
+      '贴的参考图会一起删掉，房子和抄录不受影响。</div>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.traceClear()">清掉</button>' +
+      '<button class="sb" onclick="window.__h3d.traceSheet()">返回</button></div>';
+    openSheet(h);
+  }
+  function traceClear() {
+    if (TRACE.mesh) {
+      traceGroup.remove(TRACE.mesh);
+      TRACE.mesh.geometry.dispose();
+      TRACE.mesh.material.dispose();
+      TRACE.mesh = null;
+    }
+    if (TRACE.tex) { TRACE.tex.dispose(); TRACE.tex = null; }
+    TRACE.on = false; TRACE.data = '';
+    if (propGroup) propGroup.visible = true;
+    traceSyncDiff(); traceApply(); closeSheet();
+    idbSet('trace', null).catch(function () { });
+    toast('图纸已清掉');
+  }
+  function traceSheet() {
+    var h = '<h3>照图复刻</h3>';
+    if (!TRACE.mesh) {
+      h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 8px">把游戏里截图得到的俯拍图、平面图、别人房子的照片贴到地上当图纸，对着它一块块摆。图只给你看，不影响造价、不参与点击。</div>' +
+        '<div class="row"><button class="pri" onclick="window.__h3d.tracePick()">选一张图</button>' +
+        '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>' +
+        '<input id="trFile" type="file" accept="image/*" style="display:none" onchange="window.__h3d.traceFile(this)">';
+      openSheet(h);
+      return;
+    }
+    h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 6px">覆盖 ' + TRACE.cells + ' × ' +
+      Math.max(1, Math.round(TRACE.cells * TRACE.ratio)) + ' 格 · 旋转 ' + TRACE.rot + '° · 透明度 ' +
+      Math.round(TRACE.op * 100) / 100 + '</div>';
+    h += '<div class="row"><button class="pri" onclick="window.__h3d.traceOn(' + (TRACE.on ? 'false' : 'true') + ')">' +
+      (TRACE.on ? '隐藏图纸' : '显示图纸') + '</button>' +
+      '<button onclick="window.__h3d.tracePick()">换一张</button></div>';
+    h += '<input id="trFile" type="file" accept="image/*" style="display:none" onchange="window.__h3d.traceFile(this)">';
+    h += '<div class="row"><button class="sb" onclick="window.__h3d.traceStep(\'cells-\')">缩小</button>' +
+      '<button class="sb" onclick="window.__h3d.traceStep(\'cells+\')">放大</button>' +
+      '<button class="sb" onclick="window.__h3d.traceStep(\'rot\')">转 90°</button></div>';
+    h += '<div class="row"><button class="sb" onclick="window.__h3d.traceStep(\'op-\')">更淡</button>' +
+      '<button class="sb" onclick="window.__h3d.traceStep(\'op+\')">更实</button>' +
+      '<button class="sb" onclick="window.__h3d.traceStep(\'center\')">回正中</button></div>';
+    h += '<div class="row"><button class="sb" onclick="window.__h3d.traceStep(\'x-\')">左移一格</button>' +
+      '<button class="sb" onclick="window.__h3d.traceStep(\'x+\')">右移一格</button></div>';
+    h += '<div class="row"><button class="sb" onclick="window.__h3d.traceStep(\'z-\')">上移一格</button>' +
+      '<button class="sb" onclick="window.__h3d.traceStep(\'z+\')">下移一格</button></div>';
+    h += '<div class="row"><button class="sb" onclick="window.__h3d.scanSheet()">去抄录</button>' +
+      '<button class="sb" onclick="window.__h3d.scanCsv()">抄录导出 CSV</button></div>';
+    h += '<div class="row"><button class="gray" onclick="window.__h3d.traceClearAsk()">清掉图纸</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  function scanCsv() {
+    if (!SCAN.list.length) return toast('还没抄东西，导不了');
+    var L = ['构件,格x,格z,层,朝向,三角'];
+    SCAN.list.forEach(function (p) {
+      L.push([nameOf(p.kind), p.x, p.z, (p.l | 0) + 1, p.d || 0, p.t || 0].join(','));
+    });
+    fixCopyStr(L.join('\n'), '抄录 CSV 已复制（' + SCAN.list.length + ' 行）');
+  }
+
   function fixTasksSheet() {
     var h = '<h3>我的补差单</h3>';
     h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 7px">最多跟 ' + FIX_MAX + ' 张单，同时改几栋房也不丢进度；点一张切过去。</div>';
@@ -7098,6 +7285,8 @@
   })();
   var btnLayerEl = document.getElementById('btnLayer');
   if (btnLayerEl) btnLayerEl.onclick = layerSheet;
+  var btnTraceEl = document.getElementById('trBtn');
+  if (btnTraceEl) btnTraceEl.onclick = traceSheet;
   $('#btnWalk').onclick = function () { if (walk.on) exitWalk(); else enterWalk(); };
   $('#btnRoute').onclick = function () {
     var card = document.getElementById('routeCard');
@@ -7276,7 +7465,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -7413,6 +7602,7 @@
   loadTplMy();
   fixLoad();
   scanLoad();
+  traceLoad();
   if (FIX.miss.length || FIX.extra.length) { FIX.on = true; fixPaint(); }
   buildParts(); buildDeploys(); buildTpl(); buildGrades(); buildRaidbar();
   applySize(); fitCamera((innerWidth / Math.max(1, innerHeight)) < 0.72 ? 0.96 : 0.86); refreshCost(); refreshHud();
@@ -8036,7 +8226,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.34.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.35.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
