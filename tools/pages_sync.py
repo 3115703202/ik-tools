@@ -15,19 +15,23 @@ def sh(*a, cwd=None, check=False):
     return r
 
 def summary(md, pid):
-    """从发布说明里提一句摘要：优先第一条 ## 小标题，其次第一条 - 列表项。"""
+    """摘要优先级：一级标题后的第一段正文 → 第一条加粗列表项 → 第一个小标题。"""
     if not os.path.isfile(md):
         return "发布说明缺失"
     txt = open(md, encoding="utf-8", errors="ignore").read()
+    for ln in txt.splitlines():
+        t = ln.strip()
+        if not t or t.startswith("#"):
+            continue
+        if t.startswith(("-", "*", "|", "```", ">")):
+            break
+        return re.sub(r"[*`]", "", t)[:60]
+    m = re.search(r'^-\s+\*\*(.+?)\*\*', txt, re.M)
+    if m:
+        return re.sub(r"[*`]", "", m.group(1))[:60]
     m = re.search(r'^##\s+(.+)$', txt, re.M)
     if m:
         return m.group(1).strip()[:60]
-    m = re.search(r'^-\s+\*\*(.+?)\*\*', txt, re.M)
-    if m:
-        return re.sub(r'[*`]', '', m.group(1))[:60]
-    m = re.search(r'^-\s+(.+)$', txt, re.M)
-    if m:
-        return re.sub(r'[*`]', '', m.group(1))[:60]
     return "版本更新"
 
 def main():
