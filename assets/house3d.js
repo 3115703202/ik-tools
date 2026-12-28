@@ -1720,6 +1720,115 @@
       } catch (e) { toast('读档失败'); }
     });
   }
+  // ---------------- 房屋体检 ----------------
+  // 只报「按你自己放置规则本来就不该存在」的块，不瞎猜：
+  // 墙/门框/窗 缺地板支撑、楼板悬空、屋顶没落在楼板地基上、门没装在门框上、梯子没贴墙
+  function focusCell(x, z, l) {
+    cam.tx = (x + 0.5) * CELL; cam.tz = (z + 0.5) * CELL;
+    cam.ty = (l || 0) * H + 1.2;
+    cam.dist = Math.max(12, Math.min(22, cam.dist * 0.55));
+    if (mode === 'walk' && walk.on) exitWalk();
+    updateCamera();
+  }
+  function checkHouse() {
+    var out = [], walls = 0, fnd = 0;
+    state.pieces.forEach(function (p) {
+      if (p.kind === 'foundation') { fnd++; return; }
+      if (p.kind === 'wall' || p.kind === 'doorway' || p.kind === 'window') {
+        walls++;
+        if (!floorAt(p.x, p.z, p.l)) out.push({ p: p, why: '缺地板支撑（悬空墙）' });
+        return;
+      }
+      if (p.kind === 'floor') {
+        if (p.l > 0 && !floorAt(p.x, p.z, p.l - 1) && !at(cellKey(p.x, p.z, p.l - 1, 'floor')))
+          out.push({ p: p, why: '悬空楼板（下面空着）' });
+        return;
+      }
+      if (p.kind === 'roof') {
+        if (!floorAt(p.x, p.z, p.l)) out.push({ p: p, why: '屋顶没落在楼板/地基上' });
+        return;
+      }
+      if (p.kind === 'door') {
+        var fr = at(wallKey(p.x, p.z, p.l, p.d));
+        if (!fr || fr.kind !== 'doorway') out.push({ p: p, why: '门没装在门框上' });
+        return;
+      }
+      if (p.kind === 'ladder') {
+        var wl = at(wallKey(p.x, p.z, p.l, p.d));
+        if (!wl || (wl.kind !== 'wall' && wl.kind !== 'doorway' && wl.kind !== 'window'))
+          out.push({ p: p, why: '梯子没贴着墙' });
+        return;
+      }
+    });
+    return { total: state.pieces.length, walls: walls, fnd: fnd, bad: out };
+  }
+  function checkSheet() {
+    var r = checkHouse(), bad = r.bad;
+    var head = '共 ' + r.total + ' 块：地基 ' + r.fnd + ' · 墙系 ' + r.walls + ' · 问题 <b>' + bad.length + '</b>';
+    var rows = bad.slice(0, 14).map(function (b, i) {
+      var p = b.p;
+      return '<div style="display:flex;gap:6px;align-items:center;margin:0 0 6px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.06);text-align:left">' +
+        '<div style="flex:1;font-size:12px;line-height:1.45"><b>' + (b.p.kind === 'wall' ? '墙' : b.p.kind) + '</b> ' +
+        p.x + ',' + p.z + ' 第' + (p.l + 1) + '层<br><span style="opacity:.7">' + b.why + '</span></div>' +
+        '<button class="sb" style="flex:0 0 46px" onclick="window.__h3d.lookAtPiece(' + i + ')">看</button></div>';
+    }).join('');
+    window.__badList = bad;
+    openSheet('<h3>房屋体检</h3>' +
+      '<p style="font-size:12px;opacity:.78;margin:0 0 10px">' + head + (bad.length > 14 ? '（下面只列前 14 处）' : '') + '</p>' +
+      (bad.length ? rows : '<p style="font-size:13px;opacity:.8">没有不合规的块，这房子结构上是干净的。</p>') +
+      (r.fnd === 0 ? '<p style="font-size:12px;opacity:.7">提示：一块地基都没有，先铺地基再往上盖。</p>' : '') +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  function lookAtPiece(i) {
+    var b = (window.__badList || [])[i];
+    if (!b) return;
+    closeSheet();
+    focusCell(b.p.x, b.p.z, b.p.l);
+    toast('已定位到 ' + b.p.x + ',' + b.p.z + ' 第' + (b.p.l + 1) + '层');
+  }
+
+  // ---------------- 一键统一材质 ----------------
+  function unifySheet() {
+    var cnt = {};
+    state.pieces.forEach(function (p) {
+      if (p.kind === 'wall' || p.kind === 'doorway' || p.kind === 'window') cnt[p.g] = (cnt[p.g] || 0) + 1;
+    });
+    var list = [1, 2, 3, 4].map(function (g) {
+      var n = cnt[g] || 0;
+      return '<div class="row"><button onclick="window.__h3d.unifyGrade(' + g + ')">全部换成 ' +
+        WB_GRADE[g] + '（现在 ' + n + ' 块）</button></div>';
+    }).join('');
+    openSheet('<h3>统一材质</h3>' +
+      '<p style="font-size:12px;opacity:.75;margin:0 0 8px">把全场的墙 / 门框 / 窗 一次性换成同一种材质，换完可「撤回上一次」。硫磺和血量按新材质重算。</p>' +
+      list + '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  function unifyGrade(g) {
+    g = g | 0;
+    if (g < 1 || g > 4) return;
+    var list = state.pieces.filter(function (p) {
+      return (p.kind === 'wall' || p.kind === 'doorway' || p.kind === 'window') && p.g !== g;
+    });
+    if (!list.length) return toast('已经是 ' + WB_GRADE[g] + ' 了');
+    pushHistory();
+    var n = 0;
+    list.forEach(function (p) {
+      var keep = { kind: p.kind, x: p.x, z: p.z, l: p.l, g: g, d: p.d || 0, t: p.t || 0 };
+      removePiece(p, true);
+      if (addPiece(keep, true)) n++;
+    });
+    recomputeSupport(); refreshCost(); refreshHud(); markDirty();
+    closeSheet();
+    toast('换成 ' + WB_GRADE[g] + '：' + n + ' 块');
+  }
+
+  // ---------------- 左手模式 ----------------
+  try { if (localStorage.getItem('ik_h3d_hand') === 'L') document.body.classList.add('lefty'); } catch (e) {}
+  function handToggle() {
+    var on = document.body.classList.toggle('lefty');
+    try { localStorage.setItem('ik_h3d_hand', on ? 'L' : 'R'); } catch (e) {}
+    toast(on ? '左手模式：摇杆在右、建造条在左' : '右手模式：摇杆在左、建造条在右');
+  }
+
   // ---------------- 三槽存档 ----------------
   function slotKey(n) { return 'ik_h3d_slot' + n; }
   function slotMeta(n) {
@@ -4133,11 +4242,14 @@
       '<div class="row"><button onclick="window.__h3d.mirrorX()">镜像左右</button>' +
       '<button onclick="window.__h3d.duplicate()">复制一份</button></div>' +
       '<div class="row"><button onclick="window.__h3d.buildPlan()">施工清单</button>' +
-      '<button onclick="window.__h3d.terrainSheet()">地形</button></div>' +
-      '<div class="row"><button onclick="window.__h3d.damageTable()">拆家对照表</button>' +
-      '<button onclick="window.__h3d.poster()">生成海报</button></div>' +
-      '<div class="row"><button onclick="window.__h3d.toggleSound()">音效开 / 关</button>' +
-      '<button onclick="window.__h3d.setPerf(!window.__h3dPerf)">极速模式</button></div>' +
+      '<button onclick="window.__h3d.checkSheet()">房屋体检</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.unifySheet()">统一材质</button>' +
+      '<button onclick="window.__h3d.handToggle()">左手 / 右手</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.terrainSheet()">地形</button>' +
+      '<button onclick="window.__h3d.damageTable()">拆家对照表</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.poster()">生成海报</button>' +
+      '<button onclick="window.__h3d.toggleSound()">音效开 / 关</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.setPerf(!window.__h3dPerf)">极速模式</button></div>' +
       '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
   };
 
@@ -4295,7 +4407,7 @@
         '<div class="row"><button class="pri" onclick="window.__h3d.importCode()">导入</button>' +
         '<button onclick="window.__h3d.closeSheet()">关闭</button></div>');
     },
-    save: save, load: load, share: share, openSlots: openSlots, slotSave: slotSave, slotLoad: slotLoad, slotClear: slotClear, slotMeta: slotMeta, shareDecode: shareDecode, shareEncode: shareEncode,
+    save: save, load: load, share: share, openSlots: openSlots, slotSave: slotSave, slotLoad: slotLoad, slotClear: slotClear, slotMeta: slotMeta, shareDecode: shareDecode, shareEncode: shareEncode, checkHouse: checkHouse, checkSheet: checkSheet, lookAtPiece: lookAtPiece, unifySheet: unifySheet, unifyGrade: unifyGrade, handToggle: handToggle, focusCell: focusCell,
     copyShare: function () {
       var ta = document.querySelector('#sheetBox textarea');
       if (!ta) return;
@@ -4851,7 +4963,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.18.1 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.18.2 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');

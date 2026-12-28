@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.18.1</title>
+<title>建家模拟器 · 3D 1.18.2</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -282,6 +282,10 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
   box-shadow:var(--shadow),var(--inset);backdrop-filter:blur(14px)}
 #walkInfo button.exit{width:50px;height:34px;border-radius:12px;font-size:10.5px;color:#ffb3a9;
   border-color:rgba(255,115,100,.42)}
+/* 左手模式：摇杆、建造条、上下楼整组镜像，右手拇指专心看视角 */
+body.lefty #stick{left:auto;right:20px}
+body.lefty #walkBuild{left:96px;right:auto}
+body.lefty #walkInfo{right:auto;left:12px;align-items:flex-start}
 #aim{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;display:none;pointer-events:none}
 #aim.on{display:block}
 #aim:before,#aim:after{content:"";position:absolute;background:rgba(255,255,255,.82);box-shadow:0 0 3px rgba(0,0,0,.8)}
