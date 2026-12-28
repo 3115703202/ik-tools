@@ -242,6 +242,10 @@ if [ "$FEISHU" = "1" ] && [ "$DRY" != "1" ]; then
   if command -v lark-cli >/dev/null 2>&1; then
     say "lark-cli 可用，执行上传（失败请手动补传）"
     lark-cli drive +upload --folder-token EMNufKgQBl6dB0d18UMcfC1Mnxh --file "$LOCAL_COPY" || say "上传失败，请手动补传"
+    # 说明 md 也一并进 111，保持目录条目数恒定
+    if [ -n "$NOTES" ] && [ -f "$NOTES" ]; then
+      lark-cli drive +upload --folder-token EMNufKgQBl6dB0d18UMcfC1Mnxh --file "$NOTES" >/dev/null 2>&1 && ok "上传说明 $(basename "$NOTES")" || say "说明上传失败，可手动补"
+    fi
     # #3788：111 只保留最新版——同 id 的旧版本 zip / notes 一并清掉，目录恒定条目数
     lark-cli drive files list --params '{"folder_token":"EMNufKgQBl6dB0d18UMcfC1Mnxh","page_size":200}' --format json > /tmp/fs.json 2>/dev/null || true
     python3 - "$ID" "$VER" > /tmp/feishu_old.txt 2>/dev/null <<'PYFS' || true
