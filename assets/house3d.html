@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.36.0</title>
+<title>建家模拟器 · 3D 1.37.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -403,6 +403,30 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
 #fixHud .fxBar{height:5px;border-radius:999px;background:rgba(255,255,255,.12);margin:6px 0 0;overflow:hidden}
 #fixHud .fxBar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#7ee0a8,#5ad1ff);transition:width .25s}
 #fixHud .fxDep{font-size:9px;color:#8fa0b8;margin-top:3px;min-height:10px}
+/* 1.37.0：谁在用它就按谁来排 —— 平板 / 横屏 / 折叠屏 */
+@media (min-width:820px){
+  .leftcol{left:14px}
+  .leftcol .card{width:176px}
+  .tools button{width:52px;height:52px}
+  .dockinner{max-width:900px}
+}
+@media (min-width:1100px){
+  .leftcol .card{width:196px}
+  .tools button{width:56px;height:56px}
+}
+@media (orientation:landscape) and (max-height:600px){
+  .leftcol{top:calc(env(safe-area-inset-top) + 44px)}
+  .leftcol .card{width:170px}
+  .right{top:calc(env(safe-area-inset-top) + 44px)}
+  .tools{flex-direction:row;flex-wrap:wrap;width:101px;gap:3px}
+  .tools .div{display:none}
+  .tools button{width:46px;height:46px;border-radius:11px}
+  .tools button svg{width:16px;height:16px}
+  #toast{bottom:calc(env(safe-area-inset-bottom) + 92px);max-width:56vw}
+  #fixHud{bottom:calc(env(safe-area-inset-bottom) + 104px);width:210px}
+  #sheet .box{max-height:92vh}
+  .dock{transform:scale(.86);transform-origin:bottom center}
+}
 </style>
 </head>
 <body>

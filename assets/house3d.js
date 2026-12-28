@@ -1814,10 +1814,13 @@
   function pointDist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 
   canvas.addEventListener('pointerdown', function (e) {
+    // 1.37.0（#3739）：接了鼠标的平板/桌面——右键拆、左键放，和电脑上一样
+    if (e.pointerType === 'mouse' && e.button === 2) { e.preventDefault(); mouseDel(e); return; }
     if (walk.on) return;
     if (SIM.on) return;
-    canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); } catch (err) {}
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === 'pen') penP = { p: (typeof e.pressure === 'number' ? e.pressure : 0.5), t: Date.now() };
     var n = Object.keys(pointers).length;
     if (n === 1) {
       dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY; downTime = Date.now();
@@ -1933,7 +1936,7 @@
       dragging = false; pinchD = 0; holdKey = ''; holdCell = null; holdDirv = null;
       lastAvg = null;
       if (didDrag) { dragPlaced = false; dragHist = false; dragCnt = 0; lastDragCell = null; refreshCost(); }
-      else if (isTap) onTap(e.clientX, e.clientY);
+      else if (isTap) { onTap(e.clientX, e.clientY); penAfterTap(e); }
     }
   });
   // 1.16.0：滑动铺设——同格不重复放，一次手势只压一条撤销记录
@@ -3894,7 +3897,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.36.0';
+  var VER = '1.37.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -4779,7 +4782,7 @@
   canvas.addEventListener('pointerdown', function (e) {
     if (!walk.on) return;
     walk._drag = { x: e.clientX, y: e.clientY, id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: 0, t: Date.now() };
-    canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); } catch (err) {}
   });
   canvas.addEventListener('pointermove', function (e) {
     if (!walk.on || !walk._drag || e.pointerId !== walk._drag.id) return;
@@ -5030,8 +5033,25 @@
     toastEl.textContent = msg; toastEl.classList.add('on');
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 1900);
   }
-  function openSheet(html) { $('#sheetBox').innerHTML = html; $('#sheet').classList.add('on'); }
-  function closeSheet() { try { fixScanStop(); } catch (e) { } $('#sheet').classList.remove('on'); }
+  // 1.37.0（#3737）：记住最后一张面板，屏幕尺寸一变（折叠屏展开/横竖屏切换）就按新尺寸重排，
+  // 面板不关、里面填的数字也不丢——折叠屏折一下不用重新点一遍
+  var sheetLast = null;
+  function openSheet(html) { sheetLast = html; $('#sheetBox').innerHTML = html; $('#sheet').classList.add('on'); }
+  function closeSheet() { try { fixScanStop(); } catch (e) { } sheetLast = null; $('#sheet').classList.remove('on'); }
+  function sheetRedraw() {
+    var box = document.getElementById('sheetBox');
+    if (!box || !sheetLast || document.getElementById('sheet').className.indexOf('on') < 0) return false;
+    var els = box.querySelectorAll('input,select'), vals = [], i;
+    for (i = 0; i < els.length; i++) vals.push({ v: els[i].value, c: els[i].checked, ty: els[i].type });
+    var sc = box.scrollTop;
+    box.innerHTML = sheetLast;
+    var e2 = box.querySelectorAll('input,select');
+    for (i = 0; i < e2.length && i < vals.length; i++) {
+      if (vals[i].ty === 'checkbox' || vals[i].ty === 'radio') e2[i].checked = vals[i].c; else e2[i].value = vals[i].v;
+    }
+    box.scrollTop = sc;
+    return true;
+  }
   $('#sheet').addEventListener('click', function (e) { if (e.target.id === 'sheet') closeSheet(); });
 
   // 线性图标（24 网格，stroke 由 CSS 控制）
@@ -7532,7 +7552,8 @@
       '<button onclick="window.__h3d.damageTable()">拆家对照表</button></div>' +
       '<div class="row"><button onclick="window.__h3d.poster()">生成海报</button>' +
       '<button onclick="window.__h3d.toggleSound()">音效开 / 关</button></div>' +
-      '<div class="row"><button onclick="window.__h3d.setPerf(!window.__h3dPerf)">极速模式</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.perfToggle()">' + (perfLow ? '退出极速' : '极速模式') + '</button>' +
+      '<button onclick="window.__h3d.adaptSheet()">设备适配</button></div>' +
       '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
   };
 
@@ -7548,7 +7569,16 @@
   };
   $('#rpExit').onclick = replayOff;
 
-  window.addEventListener('resize', function () { applySize(); if (!walk.on) focusBaseSoon(); });
+  var vpTimer = 0;
+  function onViewport() {
+    applySize();
+    if (!walk.on) focusBaseSoon();
+    clearTimeout(vpTimer);
+    vpTimer = setTimeout(function () { applySize(); sheetRedraw(); if (!walk.on) focusBaseSoon(); }, 170);
+  }
+  window.addEventListener('resize', onViewport);
+  window.addEventListener('orientationchange', onViewport);
+  try { if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewport); } catch (e) {}
   var refitT = 0;
   function focusBaseSoon() { clearTimeout(refitT); refitT = setTimeout(function () { focusBase(); }, 160); }
   function applySize() {
@@ -7673,7 +7703,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, MAT: function () { return MAT; }, matSheet: matSheet, matTripsSheet: matTripsSheet, matConvSheet: matConvSheet, matConvDo: matConvDo, matSetInv: matSetInv, matSetTrip: matSetTrip, matSrc: matSrc, matCopy: matCopy, matCopyText: matCopyText, matSum: matSum, matTrips: matTrips, matPieces: matPieces, matGap: matGap, matCanBuild: matCanBuild, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, MAT: function () { return MAT; }, matSheet: matSheet, matTripsSheet: matTripsSheet, matConvSheet: matConvSheet, matConvDo: matConvDo, matSetInv: matSetInv, matSetTrip: matSetTrip, matSrc: matSrc, matCopy: matCopy, matCopyText: matCopyText, matSum: matSum, matTrips: matTrips, matPieces: matPieces, matGap: matGap, matCanBuild: matCanBuild, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf, adaptSheet: adaptSheet, adaptReflow: adaptReflow, penToggle: penToggle, perfToggle: perfToggle, diagCopy: diagCopy, diagnoseText: diagnoseText, hash32: hash32, saveHash: saveHash, ADAPT: function () { return ADAPT; }, PAD: function () { return PAD; }, sheetRedraw: sheetRedraw,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -8435,7 +8465,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.36.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.37.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
@@ -8579,8 +8609,201 @@
   var dirty = true, lastDraw = 0;
   function markDirty() { dirty = true; }
   function fadeBusy() { return false; }
+
+  // ————— 1.37.0（#3733–#3740）：谁在用它就按谁来排（设备适配） —————
+  // #3733 诊断导出带存档哈希 / #3734 低端机自动极速 / #3735 平板两侧留视野
+  // #3736 横屏 HUD 重排（走 CSS）/ #3737 折叠屏重排不丢状态（见 sheetRedraw）
+  // #3738 触控笔压感连放 / #3739 鼠标右键拆 / #3740 手柄摇杆
+  var ADAPT = {
+    mem: (navigator.deviceMemory || 0), cores: (navigator.hardwareConcurrency || 0),
+    pen: false, lowAuto: false, padOk: false, padId: '', errs: []
+  };
+  var penP = null;
+
+  // FNV-1a 32 位：同一个存档永远同一个哈希，用来判断「和上次导出的那份是不是同一个房子」
+  function hash32(str) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
+    }
+    return ('0000000' + h.toString(16)).slice(-8);
+  }
+  function saveHash() { return hash32(snapshot()); }
+
+  function adaptLoad() {
+    try {
+      var d = JSON.parse(localStorage.getItem('ik_h3d_dev') || '{}');
+      if (d.pen) ADAPT.pen = true;
+      if (d.autoDone) ADAPT.autoDone = true;
+      if (d.perf) ADAPT.autoDone = true;
+    } catch (e) {}
+  }
+  function adaptSave() {
+    try { localStorage.setItem('ik_h3d_dev', JSON.stringify({ pen: ADAPT.pen, autoDone: ADAPT.autoDone })); } catch (e) {}
+  }
+
+  // #3734：4G 内存 / 4 核以下的机器，第一次打开就先进极速（省得先卡三秒才降档）；用户手动改过就不再自动
+  function adaptAuto() {
+    adaptLoad();
+    if (ADAPT.autoDone) return;
+    var low = (ADAPT.mem > 0 && ADAPT.mem <= 4) || (ADAPT.cores > 0 && ADAPT.cores <= 4);
+    if (!low) return;
+    ADAPT.lowAuto = true; ADAPT.autoDone = true;
+    try { setQuality('low'); } catch (e) {}
+    try { setPerf(true); } catch (e) {}
+    adaptSave();
+    setTimeout(function () {
+      toast('这台机子 ' + (ADAPT.mem ? ADAPT.mem + 'G 内存' : ADAPT.cores + ' 核') + '，已先进极速模式（设置里可关）');
+    }, 900);
+  }
+
+  // #3739：鼠标右键拆一块
+  function mouseDel(e) {
+    var pc = null, hit = null;
+    if (walk.on) { hit = walkAimHit(); pc = hit && hit.piece; }
+    else { hit = pick(e.clientX, e.clientY); pc = hit && hit.piece; }
+    if (!pc) { toast('右键点在建筑上才能拆'); return; }
+    if (lockedAt(pc.l)) { lockWarn(pc.l); return; }
+    var nm = KIND_NAME[pc.kind] || pc.kind;
+    pushHistory();
+    removePiece(pc); recomputeSupport(); refreshCost(); snd('up');
+    toast('右键拆了一块（' + nm + '）');
+  }
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // #3738：触控笔重按 = 顺手再放一块（沿镜头朝向的后一格）
+  function penAfterTap(e) {
+    if (!ADAPT.pen || !penP) return;
+    var pr = penP.p; penP = null;
+    if (pr < 0.55) return;
+    if (walk.on || SIM.on || SCAN.on || mode !== 'build' || tool !== 'place') return;
+    var hit = pick(e.clientX, e.clientY); if (!hit) return;
+    var st = faceStep(), p0 = resolvePlace(curPart, hit);
+    if (!p0 || isDeploy(p0.kind)) return;
+    var q = Object.assign({}, p0, { x: p0.x + st.dx, z: p0.z + st.dz });
+    if (state.index[keyOf(q)] || canPlace(q)) { toast('笔压重按：后面那格放不下'); return; }
+    pushHistory();
+    if (addPiece(q, true)) { recomputeSupport(); refreshCost(); snd('place'); toast('笔压重按，顺带再放一块'); }
+  }
+
+  // #3740：手柄——左摇杆挪镜头、右摇杆转视角、A 放、B 拆
+  var PAD = { on: false, b0: false, b1: false };
+  function padPoll() {
+    if (!navigator.getGamepads) return;
+    var gs, g = null, i;
+    try { gs = navigator.getGamepads(); } catch (e) { return; }
+    if (!gs) return;
+    for (i = 0; i < gs.length; i++) if (gs[i] && gs[i].connected) { g = gs[i]; break; }
+    if (!g) { if (PAD.on) { PAD.on = false; ADAPT.padOk = false; toast('手柄断开了'); } return; }
+    if (!PAD.on) { PAD.on = true; ADAPT.padOk = true; ADAPT.padId = g.id || '手柄'; toast('手柄已连接：' + String(g.id || '').slice(0, 20)); }
+    if (walk.on || SIM.on) return;
+    var ax = g.axes || [], b = g.buttons || [];
+    var lx = ax[0] || 0, ly = ax[1] || 0, rx = ax[2] || 0, ry = ax[3] || 0;
+    var moved = false;
+    if (Math.abs(lx) > 0.18 || Math.abs(ly) > 0.18) {
+      var sp = Math.max(0.6, cam.dist * 0.016);
+      var fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), sx = Math.cos(cam.yaw), sz = -Math.sin(cam.yaw);
+      cam.tx += (fx * -ly + sx * lx) * sp;
+      cam.tz += (fz * -ly + sz * lx) * sp;
+      moved = true;
+    }
+    if (Math.abs(rx) > 0.16) { cam.yaw -= rx * 0.045; moved = true; }
+    if (Math.abs(ry) > 0.16) { cam.pitch = Math.max(0.18, Math.min(1.42, cam.pitch + ry * 0.035)); moved = true; }
+    if (moved) updateCamera();
+    var b0 = !!(b[0] && b[0].pressed), b1 = !!(b[1] && b[1].pressed);
+    if (b0 && !PAD.b0) onTap(innerWidth / 2, innerHeight * 0.46);
+    if (b1 && !PAD.b1) {
+      var h = pick(innerWidth / 2, innerHeight * 0.46);
+      if (h && h.piece) { pushHistory(); removePiece(h.piece); recomputeSupport(); refreshCost(); snd('up'); toast('手柄 B：拆了一块'); }
+      else toast('准星里没有建筑');
+    }
+    PAD.b0 = b0; PAD.b1 = b1;
+  }
+
+  // #3733：诊断导出——版本/设备/存档哈希/最近报错，粘给谁都能一眼看明白
+  function diagnoseText() {
+    var d = {
+      app: 'house3d', ver: VER, at: new Date().toISOString(),
+      saveHash: saveHash(), pieces: state.pieces.length, levels: (state.pieces.reduce(function (m, q) { return Math.max(m, q.l); }, 0) + 1),
+      quality: (typeof quality === 'string' ? quality : autoQ), perfLow: !!perfLow,
+      mem: ADAPT.mem, cores: ADAPT.cores, dpr: window.devicePixelRatio || 1,
+      w: innerWidth, h: innerHeight,
+      pad: PAD.on ? ADAPT.padId : '', pen: !!ADAPT.pen,
+      fix: FIX.on ? { miss: FIX.miss.length, done: FIX.done.length } : null,
+      scan: SCAN.on ? SCAN.list.length : 0,
+      errors: ADAPT.errs.slice(-5)
+    };
+    return JSON.stringify(d, null, 1);
+  }
+  function diagCopy() {
+    var t = diagnoseText();
+    try { localStorage.setItem('ik_h3d_diag', t); } catch (e) {}
+    var ok = false;
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t); ok = true; } } catch (e) {}
+    if (!ok) {
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    toast(ok ? '诊断已复制（' + t.length + ' 字符）· 存档哈希 ' + saveHash() : '诊断已存到本机 ik_h3d_diag');
+  }
+
+  function penToggle() {
+    ADAPT.pen = !ADAPT.pen; adaptSave(); adaptSheet();
+    toast(ADAPT.pen ? '笔压连放：开（笔重按一下放两块）' : '笔压连放：关');
+  }
+  function perfToggle() { setPerf(!perfLow); adaptSheet(); }
+
+  function devRow() {
+    var qn = { low: '低', mid: '中', high: '高' };
+    return '<div class="row" style="display:block;font-size:11px;line-height:1.9;color:#b9c8dd">' +
+      '内存 ' + (ADAPT.mem ? ADAPT.mem + 'G' : '未知') + ' · ' + (ADAPT.cores || '?') + ' 核 · ' +
+      '屏 ' + innerWidth + '×' + innerHeight + ' · ' + Math.round((window.devicePixelRatio || 1) * 100) / 100 + 'x<br>' +
+      '画质 ' + (qn[quality] || quality) + ' · 极速 ' + (perfLow ? '开' : '关') +
+      ' · 笔压 ' + (ADAPT.pen ? '开' : '关') +
+      ' · 手柄 ' + (PAD.on ? '已连' : '未接') +
+      (ADAPT.lowAuto ? '<br><span style="color:#f3cb84">这台机身是低配，已自动进过极速</span>' : '') +
+      '</div>';
+  }
+  function adaptSheet() {
+    var h = '<h3>设备适配</h3>' +
+      '<p>同一个房子，手机、平板、折叠屏、横屏、手柄、鼠标、笔都是同一套存档。这里看它认成了什么，也能改。</p>' +
+      devRow() +
+      '<div class="row"><button onclick="window.__h3d.perfToggle()">' + (perfLow ? '退出极速模式' : '进极速模式') + '</button>' +
+      '<button onclick="window.__h3d.penToggle()">笔压连放：' + (ADAPT.pen ? '开' : '关') + '</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.adaptReflow()">按当前屏幕重排</button>' +
+      '<button class="sb" onclick="window.__h3d.diagCopy()">复制诊断</button></div>' +
+      '<div style="font-size:10.5px;color:#8fa0b8;line-height:1.8;margin:8px 0 0">' +
+      '· 鼠标：左键放、右键拆<br>· 手柄：左摇杆挪、右摇杆转、A 放、B 拆<br>' +
+      '· 笔：重按（压力 &gt; 0.55）会顺着朝向再放一块<br>· 存档哈希 ' + saveHash() + '</div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  function adaptReflow() {
+    applySize(); if (!walk.on) focusBase();
+    sheetRedraw();
+    toast('已按 ' + innerWidth + '×' + innerHeight + ' 重排');
+  }
+
+  try {
+    window.addEventListener('error', function (ev) {
+      ADAPT.errs.push({ t: Date.now(), m: String(ev.message || '').slice(0, 160), at: (ev.filename || '').split('/').pop() + ':' + ev.lineno });
+      if (ADAPT.errs.length > 20) ADAPT.errs.shift();
+    });
+    window.addEventListener('unhandledrejection', function (ev) {
+      ADAPT.errs.push({ t: Date.now(), m: 'promise: ' + String((ev.reason && ev.reason.message) || ev.reason || '').slice(0, 160) });
+      if (ADAPT.errs.length > 20) ADAPT.errs.shift();
+    });
+  } catch (e) {}
+  setTimeout(adaptAuto, 700);
+
+  var padTick = 0;
   (function loop(now) {
     requestAnimationFrame(loop);
+    if ((padTick++ % 4) === 0) padPoll();
     var t = (typeof now === 'number') ? now : performance.now();
     var raw = (t - lastT) / 1000;
     var dt = Math.min(0.05, raw);
