@@ -60,7 +60,7 @@
   };
   var PARTS = [
     { k: 'foundation', n: '地基',   i: '▢' },
-    { k: 'tri',        n: '三角',   i: '◺' },
+    { k: 'tri',      n: '三角',   i: '◺' },
     { k: 'wall',       n: '墙',     i: '▮' },
     { k: 'doorway',    n: '门框',   i: '⌷' },
     { k: 'door',       n: '门',     i: '▯' },
@@ -3943,7 +3943,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.39.0';
+  var VER = '1.40.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -4448,20 +4448,20 @@
 
   // ---------------- 现成模板 ----------------
   var TPL = [
-    { k: 'solo',     n: '独狼小屋',  d: '2×2 木屋 · 一个门 · 核心在里',       ppl: '1 人',  pros: '最便宜、30 秒能起', cons: '一发烧穿，别放箱子' },
-    { k: 'duo',      n: '双人两层',  d: '3×4 石屋 · 上下两层 · 门+两窗',     ppl: '2 人',  pros: '有楼能分床，性价比高', cons: '侧面窗户是突破口' },
-    { k: 'box3',     n: '3×3 石屋',  d: '9 地基 · 石墙 · 门+窗 · 二层楼板',   ppl: '1-2 人', pros: '经典尺寸，什么资源都够', cons: '一层箱位少' },
-    { k: 'tri',      n: '三层收顶',  d: '3×3 打底 · 逐层收小 · 顶楼看视野',   ppl: '2 人',  pros: '屋顶难贴，狙击位高', cons: '内部窄，梯子占位' },
-    { k: 'bunker',   n: '金属地堡',  d: '4×4 双层金属 · 单门无窗',            ppl: '2-3 人', pros: '门要 8 发 C4，正面最硬', cons: '只有一个门，被架就进出不了' },
-    { k: 'honey',    n: '5×5 蜂窝',  d: '核心 3×3 + 外圈 16 格独立小间（要炸 16 次）', ppl: '3-4 人', pros: '外圈小间逼人一间间炸', cons: '耗料翻倍，起得慢' },
-    { k: 'tower',    n: '炮塔堡垒',  d: '5×5 地基 · 金属核心 · 四角炮塔',    ppl: '3-4 人', pros: '四角交叉火力', cons: '炮塔要电，断电就哑' },
-    { k: 'turret4',  n: '陷阱炮阵',  d: '5×5 石墙 · 四角炮塔 + 门口陷阱',    ppl: '3-4 人', pros: '进门先踩雷，守得省人', cons: '陷阱自己也会被炸掉' },
-    { k: 'uz',       n: 'U 型半开',  d: '5×4 · 南面留大口 · 北墙厚',         ppl: '2-3 人', pros: '进出快，能架枪守正面', cons: '背后无墙，抄家从后面来' },
-    { k: 'cross',    n: '十字四房',  d: '5×5 · 内墙十字 · 四间各一门',        ppl: '4 人',  pros: '四人各一间，互不抢箱', cons: '墙多，材料要得多' },
-    { k: 'garage',   n: '车库宅',    d: '4×5 · 南面大开口 · 内停载具',        ppl: '2-3 人', pros: '载具能推进屋，出门就是路', cons: '正面大口子最好炸' },
-    { k: 'trapring', n: '陷阱环宅',  d: '4×4 内房 + 外圈 8 个陷阱',           ppl: '2 人',  pros: '绕着房子贴墙就会踩', cons: '占地方，外圈易被清' }
+    { k: 'solo', tag:['wood'],pplMin:1,pplMax:1,dif:1,v:'1.0',sul:820,     n: '独狼小屋',  d: '2×2 木屋 · 一个门 · 核心在里',       ppl: '1 人',  pros: '最便宜、30 秒能起', cons: '一发烧穿，别放箱子' },
+    { k: 'duo', tag:['stone','two'],pplMin:2,pplMax:2,dif:2,v:'1.0',sul:20420,      n: '双人两层',  d: '3×4 石屋 · 上下两层 · 门+两窗',     ppl: '2 人',  pros: '有楼能分床，性价比高', cons: '侧面窗户是突破口' },
+    { k: 'box3', tag:['stone'],pplMin:1,pplMax:2,dif:1,v:'1.1',sul:12220,     n: '3×3 石屋',  d: '9 地基 · 石墙 · 门+窗 · 二层楼板',   ppl: '1-2 人', pros: '经典尺寸，什么资源都够', cons: '一层箱位少' },
+    { k: 'tri', tag:['stone','two'],pplMin:2,pplMax:2,dif:2,v:'1.0',sul:13670,      n: '三层收顶',  d: '3×3 打底 · 逐层收小 · 顶楼看视野',   ppl: '2 人',  pros: '屋顶难贴，狙击位高', cons: '内部窄，梯子占位' },
+    { k: 'bunker', tag:['metal','two'],pplMin:2,pplMax:3,dif:3,v:'1.0',sul:54420,   n: '金属地堡',  d: '4×4 双层金属 · 单门无窗',            ppl: '2-3 人', pros: '门要 8 发 C4，正面最硬', cons: '只有一个门，被架就进出不了' },
+    { k: 'honey', tag:['stone'],pplMin:3,pplMax:4,dif:3,v:'1.1',sul:29340,    n: '5×5 蜂窝',  d: '核心 3×3 + 外圈 16 格独立小间（要炸 16 次）', ppl: '3-4 人', pros: '外圈小间逼人一间间炸', cons: '耗料翻倍，起得慢' },
+    { k: 'tower', tag:['stone'],pplMin:3,pplMax:4,dif:2,v:'1.1',sul:21520,    n: '炮塔堡垒',  d: '5×5 地基 · 金属核心 · 四角炮塔',    ppl: '3-4 人', pros: '四角交叉火力', cons: '炮塔要电，断电就哑' },
+    { k: 'turret4', tag:['stone','trap'],pplMin:3,pplMax:4,dif:3,v:'1.0',sul:19520,  n: '陷阱炮阵',  d: '5×5 石墙 · 四角炮塔 + 门口陷阱',    ppl: '3-4 人', pros: '进门先踩雷，守得省人', cons: '陷阱自己也会被炸掉' },
+    { k: 'uz', tag:['stone'],pplMin:2,pplMax:3,dif:1,v:'1.0',sul:15250,       n: 'U 型半开',  d: '5×4 · 南面留大口 · 北墙厚',         ppl: '2-3 人', pros: '进出快，能架枪守正面', cons: '背后无墙，抄家从后面来' },
+    { k: 'cross', tag:['stone'],pplMin:4,pplMax:4,dif:2,v:'1.0',sul:20970,    n: '十字四房',  d: '5×5 · 内墙十字 · 四间各一门',        ppl: '4 人',  pros: '四人各一间，互不抢箱', cons: '墙多，材料要得多' },
+    { k: 'garage', tag:['stone','garage'],pplMin:2,pplMax:3,dif:2,v:'1.0',sul:20200,   n: '车库宅',    d: '4×5 · 南面大开口 · 内停载具',        ppl: '2-3 人', pros: '载具能推进屋，出门就是路', cons: '正面大口子最好炸' },
+    { k: 'trapring', tag:['stone','trap'],pplMin:2,pplMax:2,dif:1,v:'1.0',sul:4820, n: '陷阱环宅',  d: '4×4 内房 + 外圈 8 个陷阱',           ppl: '2 人',  pros: '绕着房子贴墙就会踩', cons: '占地方，外圈易被清' }
   ];
-  function tplBuild(k) {
+  function tplBuild(k, quiet) {
     pushHistory();
     clearAll();
     var add = function (kind, x, z, l, g, d, t) {
@@ -4639,7 +4639,7 @@
     }
     recomputeSupport(); refreshCost(); focusBase();
     var tp = TPL.filter(function (t) { return t.k === k; })[0] || {};
-    toast('已生成 ' + (tp.n || '模板') + (tp.ppl ? '（' + tp.ppl + '）' : '') +
+    if (!quiet) toast('已生成 ' + (tp.n || '模板') + (tp.ppl ? '（' + tp.ppl + '）' : '') +
       ' · 共 ' + state.pieces.length + ' 块');
   }
 
@@ -5291,6 +5291,284 @@
   // 1.25.0（清单 #3626 / #3634）：模板先算「这栋要多少料、多少硫当量」，再让人决定盖不盖
   var TPL_BUD = {};
   function mmssOf(t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
+
+  // ---------------- 1.40.0（#3757–#3764）：模板库升级 ----------------
+  var TPLQ = { q: '', tag: 'all' };
+  var TPL_SNAP = {};
+  var TPH = {};
+  var TPL_CHIPS = [
+    { k: 'all', n: '全部' }, { k: 'hot', n: '本周热门' },
+    { k: 'wood', n: '木屋' }, { k: 'stone', n: '石屋' }, { k: 'metal', n: '金属' },
+    { k: 'trap', n: '带陷阱' }, { k: 'two', n: '双层' }, { k: 'garage', n: '车库' },
+    { k: 'p12', n: '1-2 人' }, { k: 'p34', n: '3-4 人' },
+    { k: 'cheap', n: '≤1 万硫' }, { k: 'big', n: '≥2.5 万硫' }
+  ];
+  function tphLoad() {
+    TPH = {};
+    try {
+      var j = JSON.parse(localStorage.getItem('ik_h3d_tphit') || '{}');
+      var cut = Date.now() - 7 * 864e5;
+      Object.keys(j).forEach(function (k) {
+        var v = j[k];
+        if (v && v.t > cut && v.n > 0) TPH[k] = v;
+      });
+    } catch (err) {}
+  }
+  function tphSave() { try { localStorage.setItem('ik_h3d_tphit', JSON.stringify(TPH)); } catch (err) {} }
+  function tplHit(k) {
+    var v = TPH[k] || { n: 0, t: 0 };
+    v.n++; v.t = Date.now(); TPH[k] = v; tphSave();
+  }
+  function tplHotN(k) { return (TPH[k] && TPH[k].n) || 0; }
+  function tplMatch(t) {
+    var q = (TPLQ.q || '').trim();
+    if (q) {
+      var hay = (t.n + ' ' + t.d + ' ' + (t.pros || '') + ' ' + (t.cons || '') + ' ' + (t.tag || []).join(' ')).toLowerCase();
+      if (hay.indexOf(q.toLowerCase()) < 0) return false;
+    }
+    var g = TPLQ.tag;
+    if (!g || g === 'all' || g === 'hot') return true;
+    if (g === 'p12') return t.pplMin <= 2 && t.pplMax <= 3 && t.pplMin <= 2;
+    if (g === 'p34') return t.pplMax >= 3;
+    if (g === 'cheap') return (t.sul || 0) <= 10000;
+    if (g === 'big') return (t.sul || 0) >= 25000;
+    return (t.tag || []).indexOf(g) >= 0;
+  }
+  function tplVisible() {
+    var list = TPL.filter(tplMatch);
+    if (TPLQ.tag === 'hot') {
+      list = list.slice().sort(function (a, b) { return tplHotN(b.k) - tplHotN(a.k); });
+    }
+    return list;
+  }
+  function tplBars() {
+    var bar = document.getElementById('tplBar');
+    var chips = document.getElementById('tplChips');
+    var inp = document.getElementById('tplQ');
+    var clr = document.getElementById('tplQClear');
+    if (!bar || !chips || !inp) return;
+    if (!chips.dataset.on) {
+      chips.dataset.on = '1';
+      inp.addEventListener('input', function () {
+        TPLQ.q = inp.value;
+        if (TPLQ.q && TPLQ.tag === 'all') {}
+        buildTpl();
+      });
+      clr.onclick = function () { inp.value = ''; TPLQ.q = ''; buildTpl(); };
+    }
+    chips.innerHTML = TPL_CHIPS.map(function (c) {
+      return '<button data-tg="' + c.k + '" class="' + (TPLQ.tag === c.k ? 'on' : '') + '">' + c.n + '</button>';
+    }).join('');
+    [].forEach.call(chips.querySelectorAll('button'), function (b) {
+      b.onclick = function () {
+        TPLQ.tag = b.dataset.tg;
+        buildTpl();
+      };
+    });
+  }
+  function tplSnap(k) {
+    if (TPL_SNAP[k]) return TPL_SNAP[k];
+    var snap = snapshot(), hLen = history.length, fLen = future.length;
+    tplBuild(k, true);                       // 静默生成，只取块
+    var arr = JSON.parse(snapshot());
+    restore(snap);
+    history.length = hLen; future.length = fLen;
+    refreshHud(); refreshCost();
+    TPL_SNAP[k] = arr;
+    return arr;
+  }
+  function tplDetail(k) {
+    tplHit(k);
+    var t = TPL.filter(function (x) { return x.k === k; })[0];
+    if (!t) return;
+    var b = tplBudget(k);
+    TPLQ.open = k; TPLQ.lv = 0;
+    var h = '<h3>' + t.n + ' <span style="font-size:10px;color:#8fa0b8;font-weight:400">v' + (t.v || '1.0') + '</span></h3>' +
+      '<div class="pjhd">' + (t.ppl || '') + ' · ' + b.blocks + ' 块 · ≈' + fmtN(b.sul) + ' 硫 · 单人 ' +
+      mmssOf(b.sec) + ' · 难度 ' + new Array(4).join('★').slice(0, (t.dif || 2)) + '☆☆☆'.slice(0, 3 - (t.dif || 2)) + '</div>' +
+      '<div style="font-size:11px;color:#9fb0c8;line-height:1.7;margin-bottom:6px">优点：' + (t.pros || '—') +
+      '<br>缺点：' + (t.cons || '—') + '<br>' + t.d + '</div>' +
+      '<div class="pjlv" id="pjLv"></div>' +
+      '<canvas class="pjcv" id="pjCv" width="680" height="470"></canvas>' +
+      '<div class="sugg" id="pjSugg"></div>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.tplGo()">套到场地</button>' +
+      '<button onclick="window.__h3d.tplSaveAs()">存为我的模板</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+    tplLvRender();
+  }
+  function tplLvRender() {
+    var arr = tplSnap(TPLQ.open) || [];
+    var lvs = {};
+    arr.forEach(function (a) { lvs[a[3] | 0] = 1; });
+    var keys = Object.keys(lvs).map(Number).sort(function (a, b) { return a - b; });
+    var box = document.getElementById('pjLv');
+    if (box) {
+      box.innerHTML = keys.map(function (l) {
+        return '<button class="' + (TPLQ.lv === l ? 'on' : '') + '" onclick="window.__h3d.tplLv(' + l + ')">' +
+          (l === 0 ? '一层' : l === 1 ? '二层' : l + 1 + ' 层') + '</button>';
+      }).join('') + '<button onclick="window.__h3d.tplLv(9)">全部层</button>';
+    }
+    pjDraw();
+    pjSuggRender();
+  }
+  function tplLv(l) { TPLQ.lv = l; tplLvRender(); }
+  function pjDraw() {
+    var cv = document.getElementById('pjCv');
+    if (!cv) return;
+    var arr = tplSnap(TPLQ.open) || [];
+    var xs = [], zs = [];
+    arr.forEach(function (a) { xs.push(a[1]); zs.push(a[2]); });
+    if (!xs.length) return;
+    var mnx = Math.min.apply(null, xs) - 0.7, mxx = Math.max.apply(null, xs) + 1.7;
+    var mnz = Math.min.apply(null, zs) - 0.7, mxz = Math.max.apply(null, zs) + 1.7;
+    // 画布高度跟着房型长宽比走，别留一大片空
+    var bw = mxx - mnx, bh = mxz - mnz;
+    cv.height = Math.round(Math.min(560, Math.max(230, (cv.width - 60) * bh / bw + 56)));
+    var ctx = cv.getContext('2d');
+    var W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    var cs = Math.min((W - 60) / (mxx - mnx), (H - 60) / (mxz - mnz));
+    var ox = (W - (mxx - mnx) * cs) / 2, oz = (H - (mxz - mnz) * cs) / 2;
+    function X(x) { return ox + (x - mnx) * cs; }
+    function Z(z) { return oz + (z - mnz) * cs; }
+    var showAll = TPLQ.lv === 9;
+    // 底：地基/楼板
+    arr.forEach(function (a) {
+      var lv = a[3] | 0;
+      if (!showAll && lv !== TPLQ.lv) return;
+      var k = a[0];
+      if (k !== 'foundation' && k !== 'floor' && k !== 'platform') return;
+      var x = X(a[1]), z = Z(a[2]);
+      ctx.fillStyle = k === 'foundation' ? 'rgba(46,62,80,.98)' : (lv ? 'rgba(88,116,146,.5)' : 'rgba(46,62,80,.75)');
+      ctx.fillRect(x + 1, z + 1, cs - 2, cs - 2);
+      ctx.strokeStyle = 'rgba(170,205,240,.10)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 1, z + 1, cs - 2, cs - 2);
+    });
+    var GC = { 0: '#e0ab6c', 1: '#e7b878', 2: '#c6d4e3', 3: '#9fb6cc', 4: '#8290a0', '-1': '#c6d4e3' };
+    // 墙 / 门 / 窗
+    arr.forEach(function (a) {
+      var lv = a[3] | 0, k = a[0];
+      if (!showAll && lv !== TPLQ.lv) return;
+      var x = X(a[1]), z = Z(a[2]), d = a[5] | 0, col = GC[a[4] == null ? 2 : a[4]] || '#9aa9ba';
+      var x2 = x + cs, z2 = z + cs, lw = Math.max(4, cs * 0.17);
+      ctx.lineCap = 'round';
+      if (k === 'wall') {
+        ctx.strokeStyle = col; ctx.lineWidth = lw;
+        ctx.beginPath();
+        if (d === 0) { ctx.moveTo(x, z); ctx.lineTo(x2, z); }
+        else if (d === 2) { ctx.moveTo(x, z2); ctx.lineTo(x2, z2); }
+        else if (d === 3) { ctx.moveTo(x, z); ctx.lineTo(x, z2); }
+        else { ctx.moveTo(x2, z); ctx.lineTo(x2, z2); }
+        ctx.stroke();
+      } else if (k === 'doorway' || k === 'door') {
+        ctx.strokeStyle = k === 'door' ? '#c8763f' : 'rgba(200,118,63,.55)';
+        ctx.lineWidth = lw;
+        ctx.setLineDash(k === 'door' ? [] : [cs * .22, cs * .18]);
+        ctx.beginPath();
+        if (d === 0) { ctx.moveTo(x, z); ctx.lineTo(x2, z); }
+        else if (d === 2) { ctx.moveTo(x, z2); ctx.lineTo(x2, z2); }
+        else if (d === 3) { ctx.moveTo(x, z); ctx.lineTo(x, z2); }
+        else { ctx.moveTo(x2, z); ctx.lineTo(x2, z2); }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (k === 'window') {
+        ctx.strokeStyle = '#6fd3ff'; ctx.lineWidth = Math.max(2, lw * .8);
+        ctx.beginPath();
+        if (d === 0) { ctx.moveTo(x + cs * .2, z); ctx.lineTo(x2 - cs * .2, z); }
+        else if (d === 2) { ctx.moveTo(x + cs * .2, z2); ctx.lineTo(x2 - cs * .2, z2); }
+        else if (d === 3) { ctx.moveTo(x, z + cs * .2); ctx.lineTo(x, z2 - cs * .2); }
+        else { ctx.moveTo(x2, z + cs * .2); ctx.lineTo(x2, z2 - cs * .2); }
+        ctx.stroke();
+      }
+    });
+    // 部署
+    arr.forEach(function (a) {
+      var lv = a[3] | 0, k = a[0];
+      if (!showAll && lv !== TPLQ.lv) return;
+      if (k !== 'tc' && k !== 'box' && k !== 'turret' && k !== 'trap') return;
+      var cx = X(a[1]) + cs / 2, cz = Z(a[2]) + cs / 2, r = cs * .22;
+      ctx.beginPath();
+      ctx.arc(cx, cz, r, 0, Math.PI * 2);
+      ctx.fillStyle = k === 'tc' ? '#ffffff' : k === 'box' ? '#ff9e5e' : k === 'turret' ? '#ff6b6b' : '#ffd45e';
+      ctx.fill();
+      if (k === 'tc') {
+        ctx.strokeStyle = '#1a2430'; ctx.lineWidth = 2; ctx.stroke();
+      }
+    });
+    ctx.fillStyle = 'rgba(160,180,200,.75)';
+    ctx.font = '16px system-ui';
+    ctx.fillText(showAll ? '全部层叠看' : (TPLQ.lv === 0 ? '一层俯视' : (TPLQ.lv + 1) + ' 层俯视'), 16, 26);
+  }
+  function tplSuggList(k) {
+    var t = TPL.filter(function (x) { return x.k === k; })[0] || {};
+    var tag = t.tag || [];
+    var out = [];
+    if (tag.indexOf('trap') < 0) out.push({ id: 'trap', t: '门口补 2 个陷阱', d: '贴门炸门的人先踩' });
+    if (tag.indexOf('two') < 0) out.push({ id: 'floor', t: '加一层楼板当狙击位', d: '站高处看墙外' });
+    out.push({ id: 'door', t: '外门换金属门', d: '多扛 2 发 C4' });
+    out.push({ id: 'box', t: '再放 2 个箱子', d: '分散物资，别一锅端' });
+    return out.slice(0, 3);
+  }
+  function pjSuggRender() {
+    var box = document.getElementById('pjSugg');
+    if (!box) return;
+    var list = tplSuggList(TPLQ.open);
+    box.innerHTML = '<div style="font-size:10px;color:#8fa0b8;margin:10px 0 0">一键改造建议</div>' +
+      list.map(function (s) {
+        return '<button onclick="window.__h3d.tplFix(\'' + s.id + '\')" class="' + (TPLQ.fixed && TPLQ.fixed[s.id] ? 'done' : '') + '">' +
+          '<span>' + s.t + '</span><b>' + (TPLQ.fixed && TPLQ.fixed[s.id] ? '已加' : '套用') + '</b></button>';
+      }).join('');
+  }
+  function tplFix(id) {
+    var k = TPLQ.open;
+    tplBuild(k, true);
+    TPLQ.fixed = TPLQ.fixed || {};
+    if (id === 'trap') {
+      var doors = state.pieces.filter(function (p) { return p.kind === 'door'; });
+      doors.slice(0, 2).forEach(function (p) {
+        var d = p.d | 0, ox = d === 3 ? -1 : (d === 1 ? 1 : 0), oz = d === 0 ? -1 : (d === 2 ? 1 : 0);
+        var tx = p.x + ox, tz = p.z + oz;
+        addPiece({ kind: 'trap', x: tx, z: tz, l: 0, g: 2, d: 0 }, true);
+        addPiece({ kind: 'trap', x: tx + (ox || 1), z: tz + (oz ? 0 : 1), l: 0, g: 2, d: 0 }, true);
+      });
+      if (!doors.length) {
+        addPiece({ kind: 'trap', x: 1, z: 1, l: 0, g: 2, d: 0 }, true);
+        addPiece({ kind: 'trap', x: 2, z: 1, l: 0, g: 2, d: 0 }, true);
+      }
+    } else if (id === 'floor') {
+      var cells = {};
+      state.pieces.forEach(function (p) {
+        if (p.l === 0 && (p.kind === 'foundation' || p.kind === 'floor')) cells[p.x + ',' + p.z] = 1;
+      });
+      Object.keys(cells).forEach(function (c) {
+        var xy = c.split(',');
+        addPiece({ kind: 'floor', x: +xy[0], z: +xy[1], l: 1, g: 2, d: 0 }, true);
+      });
+    } else if (id === 'door') {
+      state.pieces.forEach(function (p) { if (p.kind === 'door') p.g = 3; });
+    } else if (id === 'box') {
+      addPiece({ kind: 'box', x: 0, z: 0, l: 0, g: -1, d: 0 }, true);
+      addPiece({ kind: 'box', x: 2, z: 2, l: 0, g: -1, d: 0 }, true);
+    }
+    TPLQ.fixed[id] = 1;
+    recomputeSupport(); refreshCost(); focusBase();
+    toast('已套用：' + (tplSuggList(k).filter(function (s) { return s.id === id; })[0] || {}).t);
+    pjSuggRender();
+  }
+  function tplGo() {
+    var k = TPLQ.open;
+    closeSheet();
+    tplBuild(k);
+  }
+  function tplSaveAs() {
+    var k = TPLQ.open;
+    closeSheet();
+    tplBuild(k, true);
+    myTplSaveSheet();
+  }
+
   function tplBudget(k) {
     if (TPL_BUD[k]) return TPL_BUD[k];
     var snap = snapshot(), hLen = history.length, fLen = future.length;
@@ -7469,16 +7747,34 @@
   function buildTpl() {
     var box = document.getElementById('tplPanel');
     if (!box) return;
+    tplBars();
     box.innerHTML = '';
-    TPL.forEach(function (t) {
+    var vis = tplVisible();
+    if (!vis.length) {
+      var em = document.createElement('button');
+      em.className = 'part slim';
+      em.innerHTML = '<span class="t1">空</span><small>换个筛选</small>';
+      em.onclick = function () { TPLQ.q = ''; TPLQ.tag = 'all'; var i2 = document.getElementById('tplQ'); if (i2) i2.value = ''; buildTpl(); };
+      box.appendChild(em);
+    }
+    vis.forEach(function (t) {
       var b = document.createElement('button');
       b.className = 'part';
       b.dataset.k = t.k;
+      var hot = tplHotN(t.k);
       b.innerHTML = '<span class="pp">' + (t.ppl || '').replace(' 人', '') + '</span>' +
+        (hot > 0 ? '<span class="tplhot">热' + hot + '</span>' : '') +
         '<span class="t1">' + t.n + '</span><small>' + t.d + '</small>' +
-        '<span class="tb" data-bud="' + t.k + '"></span>';
-      b.title = t.n + '（' + (t.ppl || '') + '）\n' + t.d + '\n优点：' + (t.pros || '—') + '\n缺点：' + (t.cons || '—');
-      b.onclick = function () { tplBuild(t.k); };
+        '<span class="tb" data-bud="' + t.k + '"></span>' +
+        '<span class="tplx" data-dt="' + t.k + '">⋯</span>';
+      b.title = t.n + ' v' + (t.v || '1.0') + '（' + (t.ppl || '') + '）\n' + t.d +
+        '\n优点：' + (t.pros || '—') + '\n缺点：' + (t.cons || '—') + '\n点 ⋯ 看拆解图';
+      b.onclick = function (ev) {
+        var dt = ev.target && ev.target.dataset && ev.target.dataset.dt;
+        if (dt) { tplDetail(dt); return; }
+        tplHit(t.k);
+        tplBuild(t.k);
+      };
       box.appendChild(b);
     });
     var addB = document.createElement('button');
@@ -7487,7 +7783,7 @@
     addB.onclick = function () { tplMoreSheet(); };
     box.appendChild(addB);
     setTimeout(function () {
-      TPL.forEach(function (t) {
+      vis.forEach(function (t) {
         var bd = tplBudget(t.k);
         var el = box.querySelector('[data-bud="' + t.k + '"]');
         if (!el) return;
@@ -7624,7 +7920,8 @@
     $('#tabs').style.display = raid ? 'none' : 'flex';
     if (!raid) syncTab();
     else { $('#parts').classList.add('hide'); $('#deploys').classList.add('hide');
-      document.getElementById('tplPanel').classList.add('hide'); }
+      document.getElementById('tplPanel').classList.add('hide');
+      var tb2 = document.getElementById('tplBar'); if (tb2) tb2.classList.add('hide'); }
     hideGhost(); clearRouteVisual();
     refreshRaidSum();
     if (raid) toast('抄家模式：选炸药，点建筑');
@@ -7643,12 +7940,14 @@
     $('#deploys').classList.toggle('hide', mode === 'raid' || tab !== 'deploy');
     var tp = document.getElementById('tplPanel');
     if (tp) tp.classList.toggle('hide', mode === 'raid' || tab !== 'tpl');
+    var tb = document.getElementById('tplBar');
+    if (tb) tb.classList.toggle('hide', mode === 'raid' || tab !== 'tpl');
   }
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     tab = b.dataset.tab;
     if (mode === 'raid') setMode('build');
-    if (tab === 'tpl') { syncTab(); return; }
+    if (tab === 'tpl') { syncTab(); tplBars(); return; }
     curPart = tab === 'build' ? 'foundation' : 'tc';
     tool = 'place';
     document.querySelectorAll('.part').forEach(function (x) { x.classList.remove('on'); });
@@ -7891,7 +8190,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, MAT: function () { return MAT; }, matSheet: matSheet, matTripsSheet: matTripsSheet, matConvSheet: matConvSheet, matConvDo: matConvDo, matSetInv: matSetInv, matSetTrip: matSetTrip, matSrc: matSrc, matCopy: matCopy, matCopyText: matCopyText, matSum: matSum, matTrips: matTrips, matPieces: matPieces, matGap: matGap, matCanBuild: matCanBuild, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf, adaptSheet: adaptSheet, adaptReflow: adaptReflow, frSet: frSet, uiSet: uiSet, FR: function () { return FR; }, UIK: function () { return UIK; }, keepCam: keepCam, penToggle: penToggle, perfToggle: perfToggle, diagCopy: diagCopy, diagnoseText: diagnoseText, hash32: hash32, saveHash: saveHash, ADAPT: function () { return ADAPT; }, PAD: function () { return PAD; }, LITE: function () { return LITE; }, fxToggle: fxToggle, liteAsk: liteAsk, liteSheet: liteSheet, TPL: function () { return TPL; }, sheetRedraw: sheetRedraw,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, MAT: function () { return MAT; }, matSheet: matSheet, matTripsSheet: matTripsSheet, matConvSheet: matConvSheet, matConvDo: matConvDo, matSetInv: matSetInv, matSetTrip: matSetTrip, matSrc: matSrc, matCopy: matCopy, matCopyText: matCopyText, matSum: matSum, matTrips: matTrips, matPieces: matPieces, matGap: matGap, matCanBuild: matCanBuild, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf, adaptSheet: adaptSheet, adaptReflow: adaptReflow, frSet: frSet, uiSet: uiSet, FR: function () { return FR; }, UIK: function () { return UIK; }, keepCam: keepCam, penToggle: penToggle, perfToggle: perfToggle, diagCopy: diagCopy, diagnoseText: diagnoseText, hash32: hash32, saveHash: saveHash, ADAPT: function () { return ADAPT; }, PAD: function () { return PAD; }, LITE: function () { return LITE; }, fxToggle: fxToggle, liteAsk: liteAsk, liteSheet: liteSheet, TPL: function () { return TPL; }, TPLQ: function () { return TPLQ; }, tplDetail: tplDetail, tplLv: tplLv, tplGo: tplGo, tplSaveAs: tplSaveAs, tplFix: tplFix, tplVisible: tplVisible, tplSnap: tplSnap, tplHotN: tplHotN, tplHit: tplHit, tplBars: tplBars, sheetRedraw: sheetRedraw,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -8031,7 +8330,7 @@
   traceLoad();
   matLoad();
   if (FIX.miss.length || FIX.extra.length) { FIX.on = true; fixPaint(); }
-  buildParts(); buildDeploys(); buildTpl(); buildGrades(); buildRaidbar();
+  tphLoad(); buildParts(); buildDeploys(); buildTpl(); buildGrades(); buildRaidbar();
   applySize(); fitCamera((innerWidth / Math.max(1, innerHeight)) < 0.72 ? 0.96 : 0.86); refreshCost(); refreshHud();
   // 默认演示房：3x3 石屋，双门 + 两窗 + 内隔间 + 半层楼板（开顶方便看内部）
   (function demo() {
@@ -8653,7 +8952,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.39.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.40.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');

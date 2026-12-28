@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.39.0</title>
+<title>建家模拟器 · 3D 1.40.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -504,6 +504,34 @@ body.nogest #fixHud{bottom:calc(env(safe-area-inset-bottom,0px) + 292px)}
 /* 模板卡上的人数角标 */
 .part .pp{position:absolute;right:5px;top:4px;font-size:8px;color:#9fe3c8;opacity:.85}
 .part[data-k]{position:relative}
+
+/* 1.40.0（#3757–#3764）：模板库筛选条 / 搜索框 / 详情 / 拆解图 / 改造建议 */
+.tplbar{display:flex;gap:8px;align-items:center;max-width:760px;width:100%;padding:0 2px 2px}
+.tplbar.hide{display:none}
+.tsearch{position:relative;flex:0 0 150px;height:30px}
+.tsearch input{width:100%;height:30px;border:0;border-radius:10px;background:rgba(24,34,48,.62);
+  color:var(--ink);font-size:10.5px;padding:0 22px 0 10px;outline:none}
+.tsearch input::placeholder{color:#7f90a8}
+.tsearch .qclr{position:absolute;right:2px;top:2px;width:24px;height:26px;border:0;background:transparent;
+  color:#8fa0b8;font-size:14px;line-height:1;border-radius:8px}
+.tchips{display:flex;gap:6px;overflow-x:auto;flex:1 1 0;min-width:0;padding-bottom:1px}
+.tchips button{flex:0 0 auto;height:28px;padding:0 10px;border:0;border-radius:9px;
+  background:rgba(24,34,48,.55);color:#c4d2e4;font-size:10.5px;white-space:nowrap}
+.tchips button.on{background:rgba(255,196,92,.92);color:#20190e;font-weight:600}
+.tplx{position:absolute;right:4px;bottom:4px;width:20px;height:18px;border-radius:6px;background:rgba(0,0,0,.32);
+  color:#cfdcec;font-size:10px;line-height:18px;text-align:center}
+#tplPanel .part .tb{padding-right:20px}
+.tplhot{position:absolute;left:5px;top:4px;font-size:8px;color:#ffb4a1;opacity:.95}
+.pjhd{font-size:10px;color:#8fa0b8;margin:2px 0 6px}
+.pjlv{display:flex;gap:6px;margin:0 0 6px}
+.pjlv button{height:26px;padding:0 9px;border:0;border-radius:8px;background:rgba(24,34,48,.6);color:#c4d2e4;font-size:10px}
+.pjlv button.on{background:rgba(255,196,92,.9);color:#20190e}
+.pjcv{width:100%;background:rgba(12,18,26,.6);border-radius:10px;display:block}
+.sugg{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.sugg button{display:flex;justify-content:space-between;align-items:center;height:38px;padding:0 11px;
+  border:0;border-radius:10px;background:rgba(255,196,92,.14);color:#ffe2b0;font-size:11.5px;text-align:left}
+.sugg button b{color:#fff;font-weight:600}
+.sugg button.done{background:rgba(120,220,170,.14);color:#9fe3c8}
 </style>
 </head>
 <body>
@@ -575,6 +603,13 @@ body.nogest #fixHud{bottom:calc(env(safe-area-inset-bottom,0px) + 292px)}
   </div>
   <div class="partrow" id="parts"></div>
   <div class="partrow hide" id="deploys"></div>
+  <div class="tplbar hide" id="tplBar">
+    <div class="tsearch">
+      <input id="tplQ" placeholder="搜房型：石屋 / 陷阱 / 车库…" autocomplete="off">
+      <button id="tplQClear" class="qclr">×</button>
+    </div>
+    <div class="tchips" id="tplChips"></div>
+  </div>
   <div class="partrow hide" id="tplPanel"></div>
   <div class="raidsum hide" id="raidSum"></div>
   <div class="partrow hide" id="raidbar"></div>
