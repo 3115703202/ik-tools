@@ -405,6 +405,293 @@
   else if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
   if (THREE.ACESFilmicToneMapping) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06; }
 
+  // ---------------- 1.42.0（#3773–#3780）：中英双语 ----------------
+  // 词典以「中文原文」为键，英文为值；DOM 文本节点与 title/placeholder 都按它替换。
+  var LANG = 'zh', LANG_KEY = 'ik_h3d_lang';
+  var EN = {
+    "建家模拟器": "Base Simulator",
+    "照图": "Trace",
+    "建造": "Build",
+    "抄家": "Raid",
+    "造价": "Cost",
+    "木": "Wood",
+    "石": "Stone",
+    "金属": "Metal",
+    "高金": "HQM",
+    "树枝": "Twig",
+    "装甲": "Armored",
+    "稳": "Stable",
+    "升级": "Upgrade",
+    "拆除": "Demolish",
+    "拖动": "Drag",
+    "撤销": "Undo",
+    "进屋": "Enter",
+    "火力": "Turrets",
+    "路线": "Route",
+    "回放": "Replay",
+    "层": "Layers",
+    "存档": "Saves",
+    "建筑": "Build",
+    "部署": "Deploy",
+    "模板": "Templates",
+    "地基": "Foundation",
+    "三角": "Triangle",
+    "墙": "Wall",
+    "门框": "Doorway",
+    "门": "Door",
+    "窗": "Window",
+    "楼板": "Floor",
+    "楼梯": "Stairs",
+    "屋顶": "Roof",
+    "梯子": "Ladder",
+    "斜坡": "Ramp",
+    "跳台": "Deck",
+    "领地柜": "TC",
+    "箱子": "Boxes",
+    "炮塔": "Turret",
+    "地雷": "Mine",
+    "全部": "All",
+    "本周热门": "Hot",
+    "木屋": "Wood",
+    "石屋": "Stone",
+    "金属屋": "Metal",
+    "带陷阱": "Traps",
+    "双层": "2-Story",
+    "车库": "Garage",
+    "1-2 人": "1-2P",
+    "3-4 人": "3-4P",
+    "≤1 万硫": "≤10k S",
+    "≥2.5 万硫": "≥25k S",
+    "简单": "Easy",
+    "中等": "Medium",
+    "硬核": "Hard",
+    "搜索模板": "Search templates",
+    "搜索": "Search",
+    "原地套": "Apply here",
+    "点场地放": "Place",
+    "存为我的模板": "Save as mine",
+    "存平面图": "Save image",
+    "我的模板": "My templates",
+    "模板库": "Template library",
+    "一层": "Floor 1",
+    "全部层": "All floors",
+    "整栋": "Whole",
+    "只一层": "Only 1F",
+    "不带部署": "Skip deploy",
+    "套用范围": "Scope",
+    "一键改造建议": "Quick fixes",
+    "套用": "Apply",
+    "已加": "Added",
+    "难度": "Difficulty",
+    "优点": "Pros",
+    "缺点": "Cons",
+    "人": "ppl",
+    "进柜": "to TC",
+    "回本": "payback",
+    "关闭": "Close",
+    "取消": "Cancel",
+    "确定": "OK",
+    "保存": "Save",
+    "删除": "Delete",
+    "重命名": "Rename",
+    "分享": "Share",
+    "导出": "Export",
+    "导入": "Import",
+    "复制": "Copy",
+    "清空": "Clear",
+    "更多": "More",
+    "设置": "Settings",
+    "语言": "Language",
+    "中文": "Chinese",
+    "英文": "English",
+    "说明": "Notes",
+    "注意": "Note",
+    "提示": "Tip",
+    "存档与编辑": "Saves & tools",
+    "管理存档（3 槽）": "Save slots (3)",
+    "分享码": "Share code",
+    "导入码": "Import code",
+    "镜像左右": "Mirror X",
+    "复制一份": "Duplicate",
+    "施工清单": "Build list",
+    "房屋体检": "House check",
+    "材料换算": "Materials",
+    "存档槽": "Slots",
+    "方案对图": "Plan diff",
+    "补差执行": "Fix gaps",
+    "部署物一览": "Deploy list",
+    "楼层与批量": "Layers & batch",
+    "地形": "Terrain",
+    "拆家对照表": "Raid table",
+    "生成海报": "Poster",
+    "音效开 / 关": "Sound on/off",
+    "极速模式": "Turbo",
+    "退出极速": "Exit turbo",
+    "设备适配": "Devices",
+    "场上还没有房子": "Nothing on the lot yet",
+    "已取消放置": "Placement cancelled",
+    "点在地面上": "Tap the ground",
+    "这套几乎不费硫": "This one barely costs sulfur",
+    "场上没房子，没法比": "No house on the lot to compare",
+    "比现在多": "more than now",
+    "比现在省": "less than now",
+    "硫和现在一样": "same sulfur as now",
+    "离线模式 · 断网也能玩": "Offline ready",
+    "有新版本，点此刷新": "New version — tap to refresh",
+    "还没算出抄家路线": "No raid route yet",
+    "搜房型：石屋 / 陷阱 / 车库…": "Search: stone / traps / garage…",
+    "拖动建造：单指滑动直接铺，关掉则单指转视角": "Drag to build: one finger paints; off = orbit",
+    "楼层与批量：锁层 / 复制层 / 清空层 / 整栋升降 / 连放": "Layers: lock / copy / clear / raise / chain",
+    "升级材质": "Upgrade material",
+    "第一人称进屋": "First-person walk-in",
+    "炮塔射界": "Turret coverage",
+    "最省炸家路线": "Cheapest raid route",
+    "爆炸回放": "Blast replay",
+    "存档与编辑": "Saves & tools",
+    "离线模式 · 断网也能玩": "Offline — still playable",
+    "单人": "solo",
+    "造价 0": "Cost 0",
+  };
+  // 1.42.0（#3775）：带数字/变量的句式用正则翻，避免「只翻一半」
+  var EN_RE = [
+    [/^朝向 (\d+)$/, 'Face $1'],
+    [/^(\d+) 层$/, 'Floor $1'],
+    [/^(\d+) 人$/, '$1P'],
+    [/^(\d+) 块$/, '$1 blocks'],
+    [/^≈?([\d.]+k?) 硫$/, '≈$1 sulfur'],
+    [/^已放下 (\d+)\/(\d+) 块.*$/, 'Placed $1/$2 blocks'],
+    [/^按这个范围套 (\d+) 段构件 · 整栋 (\d+) 段$/, 'Scope $1 parts · whole $2 parts'],
+    [/^(\d+) 段构件$/, '$1 parts'],
+    [/^这个范围会套 (\d+) 块$/, 'this scope: $1 parts'],
+    [/^我的基地 (\d+)$/, 'My base $1']
+  ];
+  // 句子里的中文单位/词，按整词替换（只动带边界的，别把「人」错切）
+  var EN_FRAG = [
+    [' 块', ' blocks'], [' 硫', ' sulfur'], [' 段构件', ' parts'],
+    [' 人', ' ppl'], [' 格', ' cells'], [' 米', ' m'],
+    ['单人', 'solo'], [' 秒', 's'], ['单层', 'single floor'], ['双层', 'two floor'], ['难度', 'Difficulty'],
+    ['优点', 'Pros'], ['缺点', 'Cons'], ['进柜', 'to TC'], ['回本', 'payback']
+  ];
+  function trRe(k) {
+    for (var i = 0; i < EN_RE.length; i++) {
+      var m = EN_RE[i][0].exec(k);
+      if (m) return EN_RE[i][1].replace(/\$(\d)/g, function (_, d) { return m[+d] || ''; });
+    }
+    return null;
+  }
+  function trFrag(k) {
+    var out = k;
+    for (var i = 0; i < EN_FRAG.length; i++) out = out.split(EN_FRAG[i][0]).join(EN_FRAG[i][1]);
+    return out === k ? null : out;
+  }
+  function tr(s) {
+    if (LANG !== 'en' || s == null) return s;
+    var t = EN[s];
+    if (t) return t;
+    var r = trRe(String(s));
+    if (r) return r;
+    var k = String(s), n = k.length;
+    if (n > 24) return s;
+    var hit = null;
+    for (var key in EN) {
+      if (key.length >= 2 && k.indexOf(key) >= 0 && (!hit || key.length > hit.length)) hit = key;
+    }
+    return hit ? k.split(hit).join(EN[hit]) : s;
+  }
+  function loadLang() {
+    var v = '';
+    try { v = localStorage.getItem(LANG_KEY) || ''; } catch (e) {}
+    if (!v) {
+      var nl = (navigator.languages && navigator.languages[0]) || navigator.language || 'zh';
+      v = /^zh/i.test(nl) ? 'zh' : 'en';
+    }
+    LANG = (v === 'en') ? 'en' : 'zh';
+    return LANG;
+  }
+  function walkI18n(root) {
+    if (!root || LANG !== 'en') return;
+    var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var n, list = [];
+    while ((n = tw.nextNode())) {
+      var pn = n.parentNode && n.parentNode.nodeName;
+      if (pn === 'SCRIPT' || pn === 'STYLE' || pn === 'TEXTAREA') continue;
+      if (!n.nodeValue || !n.nodeValue.trim()) continue;
+      list.push(n);
+    }
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i], raw = t.nodeValue, k = raw.trim();
+      var en = EN[k];
+      if (!en) en = trRe(k);
+      if (!en) en = trFrag(k);
+      if (!en) continue;
+      if (t.__zh == null) t.__zh = raw;
+      t.nodeValue = raw.replace(k, en);
+    }
+    var els = root.querySelectorAll ? root.querySelectorAll('[title],[placeholder],[aria-label]') : [];
+    for (var j = 0; j < els.length; j++) {
+      var attrs = ['title', 'placeholder', 'aria-label'];
+      for (var m = 0; m < attrs.length; m++) {
+        var v = els[j].getAttribute(attrs[m]);
+        if (!v) continue;
+        var e2 = EN[v.trim()];
+        if (e2) els[j].setAttribute(attrs[m], e2);
+      }
+    }
+  }
+  function restoreZh() {
+    if (!document.body) return;
+    var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var n, list = [];
+    while ((n = tw.nextNode())) if (n.__zh != null) list.push(n);
+    for (var i = 0; i < list.length; i++) { list[i].nodeValue = list[i].__zh; list[i].__zh = null; }
+  }
+  var _i18nT = 0;
+  function applyLang() {
+    if (!document.body) return;
+    var isEN = LANG === 'en';
+    document.documentElement.lang = isEN ? 'en' : 'zh-CN';
+    document.body.classList.toggle('en', isEN);
+    if (isEN) walkI18n(document.body); else restoreZh();
+  }
+  function setLang(v) {
+    LANG = (v === 'en') ? 'en' : 'zh';
+    try { localStorage.setItem(LANG_KEY, LANG); } catch (e) {}
+    applyLang();
+    try { if (document.getElementById('tplPanel')) buildTpl(); } catch (e) {}
+    try { refreshHud(); refreshCost(); } catch (e) {}
+  }
+  function langSheet() {
+    var h = '<h3>' + (LANG === 'en' ? 'Language' : '语言') + '</h3>' +
+      '<p style="font-size:12px;opacity:.85;margin:0 0 8px">' +
+      (LANG === 'en' ? 'Interface language. Chinese keeps all original wording.' : '界面语言。选英文后按钮、提示、海报都换英文；选中文恢复原文。') + '</p>' +
+      '<div class="row"><button class="' + (LANG === 'zh' ? 'pri' : '') + '" onclick="window.__h3d.setLang(\'zh\')">中文</button>' +
+      '<button class="' + (LANG === 'en' ? 'pri' : '') + '" onclick="window.__h3d.setLang(\'en\')">English</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">' + (LANG === 'en' ? 'Close' : '关闭') + '</button></div>';
+    openSheet(h);
+  }
+  function startI18nObserver() {
+    if (typeof MutationObserver === 'undefined') return;
+    var mo = new MutationObserver(function () {
+      if (LANG !== 'en' || _i18nT) return;
+      _i18nT = setTimeout(function () { _i18nT = 0; walkI18n(document.body); }, 90);
+    });
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  // 1.42.0（#3780）：日期统一格式，中文「12月29日 03:23」、英文「Dec 29, 03:23」
+  var EN_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function fmtDate(ts) {
+    var d = ts ? new Date(ts) : new Date();
+    if (isNaN(d.getTime())) return '';
+    var hh = ('0' + d.getHours()).slice(-2), mm = ('0' + d.getMinutes()).slice(-2);
+    if (LANG === 'en') return EN_MON[d.getMonth()] + ' ' + d.getDate() + ', ' + hh + ':' + mm;
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hh + ':' + mm;
+  }
+  try {
+    loadLang();
+    applyLang();
+    startI18nObserver();
+  } catch (e) {}
+
   var scene = new THREE.Scene();
   var skyDome = null;
   (function sky() {
@@ -1848,6 +2135,18 @@
   canvas.addEventListener('pointerdown', function (e) {
     // 1.37.0（#3739）：接了鼠标的平板/桌面——右键拆、左键放，和电脑上一样
     if (e.pointerType === 'mouse' && e.button === 2) { e.preventDefault(); mouseDel(e); return; }
+    // 1.41.0（#3765）：模板放置模式——按下即预览落点，抬手落下
+    if (TPLP.on) {
+      try { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (Object.keys(pointers).length === 1) {
+        dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY; downTime = Date.now(); multiUsed = false;
+        tplpHover(e.clientX, e.clientY);
+      } else {
+        multiUsed = true; dragging = false;
+      }
+      return;
+    }
     if (walk.on) return;
     if (SIM.on) return;
     try { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); } catch (err) {}
@@ -1883,6 +2182,14 @@
     if (!pointers[e.pointerId]) return;
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
     var ids = Object.keys(pointers), n = ids.length;
+    if (TPLP.on) {
+      if (n === 1 && dragging) {
+        moved += Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY);
+        lastX = e.clientX; lastY = e.clientY;
+        tplpHover(e.clientX, e.clientY);
+      }
+      return;
+    }
     if (n === 1 && dragging) {
       var dx = e.clientX - lastX, dy = e.clientY - lastY;
       moved += Math.abs(dx) + Math.abs(dy);
@@ -1964,6 +2271,16 @@
   });
 
   canvas.addEventListener('pointerup', function (e) {
+    if (TPLP.on) {
+      var idsP = Object.keys(pointers);
+      delete pointers[e.pointerId];
+      releaseCapture(e);
+      if (idsP.length <= 1) {
+        dragging = false;
+        if (moved < 12 && !multiUsed) tplpDrop(e.clientX, e.clientY);
+      }
+      return;
+    }
     if (walk.on) return;
     var ids = Object.keys(pointers);
     delete pointers[e.pointerId];
@@ -3943,7 +4260,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.40.0';
+  var VER = '1.42.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -4461,6 +4778,25 @@
     { k: 'garage', tag:['stone','garage'],pplMin:2,pplMax:3,dif:2,v:'1.0',sul:20200,   n: '车库宅',    d: '4×5 · 南面大开口 · 内停载具',        ppl: '2-3 人', pros: '载具能推进屋，出门就是路', cons: '正面大口子最好炸' },
     { k: 'trapring', tag:['stone','trap'],pplMin:2,pplMax:2,dif:1,v:'1.0',sul:4820, n: '陷阱环宅',  d: '4×4 内房 + 外圈 8 个陷阱',           ppl: '2 人',  pros: '绕着房子贴墙就会踩', cons: '占地方，外圈易被清' }
   ];
+
+  // 1.42.0（#3777）：12 套模板的英文名与简介，保证英文版不混排
+  var TPL_EN = {
+    solo:     { n: 'Solo shack',  d: '2x2 wood, one door, TC inside',            ppl: '1p',   pros: 'cheapest, up in 30s',      cons: 'one C4 blows through' },
+    duo:      { n: 'Duo two-story', d: '3x4 stone, two floors, door+2 windows',   ppl: '2p',   pros: 'sleep apart, good value',  cons: 'side windows are the hole' },
+    box3:     { n: '3x3 stone',   d: '9 foundations, stone walls, door+window, 2nd slab', ppl: '1-2p', pros: 'classic size, fits any loot', cons: 'few box spots on floor 1' },
+    tri:      { n: 'Tiered roof', d: '3x3 base shrinking upward, top lookout',   ppl: '2p',   pros: 'roof hard to raid, high angle', cons: 'tight inside, ladder eats space' },
+    bunker:   { n: 'Metal bunker', d: '4x4 two-floor metal, single door no window', ppl: '2-3p', pros: 'door takes 8 C4, hardest front', cons: 'one door only, camped = stuck' },
+    honey:    { n: '5x5 honeycomb', d: '3x3 core + 16 separate outer cells (16 busts)', ppl: '3-4p', pros: 'forces cell-by-cell raid', cons: 'double cost, slow to build' },
+    tower:    { n: 'Turret fort', d: '5x5 base, metal core, four corner turrets', ppl: '3-4p', pros: 'crossfire on four corners', cons: 'turrets need power' },
+    turret4:  { n: 'Trap turret grid', d: '5x5 stone, 4 turrets + door traps',   ppl: '3-4p', pros: 'step on a mine at the door', cons: 'traps get blown too' },
+    uz:       { n: 'U-shape open', d: '5x4, wide south opening, thick north wall', ppl: '2-3p', pros: 'fast in/out, hold the front', cons: 'no back wall' },
+    cross:    { n: 'Cross four-room', d: '5x5, cross inner walls, one door each', ppl: '4p',   pros: 'four rooms, own boxes',    cons: 'many walls, lots of mats' },
+    garage:   { n: 'Garage home', d: '4x5, big south opening for a vehicle',     ppl: '2-3p', pros: 'drive right in',           cons: 'big front hole is the weak spot' },
+    trapring: { n: 'Trap ring',   d: '4x4 room + 8 traps in a ring',             ppl: '2p',   pros: 'hugging the wall sets them off', cons: 'takes space, ring easy to clear' }
+  };
+  function tplName(t) { return (LANG === 'en' && TPL_EN[t.k]) ? TPL_EN[t.k].n : t.n; }
+  function tplField(t, f) { return (LANG === 'en' && TPL_EN[t.k] && TPL_EN[t.k][f]) ? TPL_EN[t.k][f] : t[f]; }
+
   function tplBuild(k, quiet) {
     pushHistory();
     clearAll();
@@ -5197,13 +5533,17 @@
   var $ = function (s) { return document.querySelector(s); };
   var toastEl = $('#toast'), toastT = 0;
   function toast(msg) {
+    msg = tr(msg);
     toastEl.textContent = msg; toastEl.classList.add('on');
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 1900);
   }
   // 1.37.0（#3737）：记住最后一张面板，屏幕尺寸一变（折叠屏展开/横竖屏切换）就按新尺寸重排，
   // 面板不关、里面填的数字也不丢——折叠屏折一下不用重新点一遍
   var sheetLast = null;
-  function openSheet(html) { sheetLast = html; $('#sheetBox').innerHTML = html; $('#sheet').classList.add('on'); }
+  function openSheet(html) {
+    sheetLast = html; $('#sheetBox').innerHTML = html; $('#sheet').classList.add('on');
+    if (LANG === 'en') { try { walkI18n(document.getElementById('sheetBox')); } catch (e) {} }
+  }
   function closeSheet() { try { fixScanStop(); } catch (e) { } sheetLast = null; $('#sheet').classList.remove('on'); }
   function sheetRedraw() {
     var box = document.getElementById('sheetBox');
@@ -5293,7 +5633,7 @@
   function mmssOf(t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
 
   // ---------------- 1.40.0（#3757–#3764）：模板库升级 ----------------
-  var TPLQ = { q: '', tag: 'all' };
+  var TPLQ = { q: '', tag: 'all', onlyWall: false, lvFrom: 0, lvTo: 99 };
   var TPL_SNAP = {};
   var TPH = {};
   var TPL_CHIPS = [
@@ -5301,7 +5641,8 @@
     { k: 'wood', n: '木屋' }, { k: 'stone', n: '石屋' }, { k: 'metal', n: '金属' },
     { k: 'trap', n: '带陷阱' }, { k: 'two', n: '双层' }, { k: 'garage', n: '车库' },
     { k: 'p12', n: '1-2 人' }, { k: 'p34', n: '3-4 人' },
-    { k: 'cheap', n: '≤1 万硫' }, { k: 'big', n: '≥2.5 万硫' }
+    { k: 'cheap', n: '≤1 万硫' }, { k: 'big', n: '≥2.5 万硫' },
+    { k: 'd1', n: '简单' }, { k: 'd2', n: '中等' }, { k: 'd3', n: '硬核' }
   ];
   function tphLoad() {
     TPH = {};
@@ -5332,6 +5673,9 @@
     if (g === 'p34') return t.pplMax >= 3;
     if (g === 'cheap') return (t.sul || 0) <= 10000;
     if (g === 'big') return (t.sul || 0) >= 25000;
+    if (g === 'd1') return (t.dif || 2) === 1;
+    if (g === 'd2') return (t.dif || 2) === 2;
+    if (g === 'd3') return (t.dif || 2) === 3;
     return (t.tag || []).indexOf(g) >= 0;
   }
   function tplVisible() {
@@ -5377,22 +5721,167 @@
     TPL_SNAP[k] = arr;
     return arr;
   }
+
+  // ---------------- 1.41.0（#3765–#3772）：套到指定位置 / 部分套用 / 只套墙 / 存图 ----------------
+  var TPLP = { on: false, k: null, snap: [], grp: null, minX: 0, minZ: 0 };
+  function tplScope() {
+    var arr = tplSnap(TPLQ.open) || [];
+    return arr.filter(function (a) {
+      if (TPLQ.onlyWall && isDeploy(a[0])) return false;
+      var l = a[3] | 0;
+      return l >= TPLQ.lvFrom && l <= TPLQ.lvTo;
+    });
+  }
+  function tplScopeSet(a, b) {
+    if (a < 0) { TPLQ.lvFrom = 0; TPLQ.lvTo = 99; }
+    else { TPLQ.lvFrom = a; TPLQ.lvTo = b; }
+    tplScopeRender();
+  }
+  function tplScopeWall() { TPLQ.onlyWall = !TPLQ.onlyWall; tplScopeRender(); }
+  function tplScopeRender() {
+    var box = document.getElementById('pjScope');
+    if (!box) return;
+    var arr = tplSnap(TPLQ.open) || [];
+    var lvs = {};
+    arr.forEach(function (a) { lvs[a[3] | 0] = 1; });
+    var keys = Object.keys(lvs).map(Number).sort(function (a, b) { return a - b; });
+    var all = (TPLQ.lvFrom === 0 && TPLQ.lvTo === 99);
+    var h = '<button class="' + (all ? 'on' : '') + '" onclick="window.__h3d.tplScopeSet(-1,-1)">整栋</button>';
+    keys.forEach(function (l) {
+      var on = (TPLQ.lvFrom === l && TPLQ.lvTo === l);
+      h += '<button class="' + (on ? 'on' : '') + '" onclick="window.__h3d.tplScopeSet(' + l + ',' + l + ')">' +
+        (l === 0 ? '只一层' : '只 ' + (l + 1) + ' 层') + '</button>';
+    });
+    h += '<button class="' + (TPLQ.onlyWall ? 'on' : '') + '" onclick="window.__h3d.tplScopeWall()">' +
+      (TPLQ.onlyWall ? '不带部署 ✔' : '不带部署') + '</button>';
+    box.innerHTML = h;
+    var cnt = tplScope().length;
+    var tip = document.getElementById('pjScopeTip');
+    if (tip) tip.textContent = '按这个范围套 ' + cnt + ' 段构件 · 整栋 ' + arr.length + ' 段';
+  }
+  function tplPlaceStart() {
+    var arr = tplScope();
+    if (!arr.length) { toast('按当前范围一块都没选上，换个范围'); return; }
+    closeSheet();
+    TPLP.on = true; TPLP.k = TPLQ.open; TPLP.snap = arr;
+    var mnx = 1e9, mnz = 1e9, mxx = -1e9, mxz = -1e9;
+    arr.forEach(function (a) {
+      mnx = Math.min(mnx, a[1]); mxx = Math.max(mxx, a[1]);
+      mnz = Math.min(mnz, a[2]); mxz = Math.max(mxz, a[2]);
+    });
+    TPLP.minX = mnx; TPLP.minZ = mnz;
+    hideGhost();
+    tplpGhost();
+    if (!document.getElementById('placeCancel')) {
+      var b = document.createElement('button');
+      b.id = 'placeCancel';
+      b.textContent = '取消放置';
+      b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);' +
+        'bottom:calc(env(safe-area-inset-bottom,0px) + 152px);z-index:80;height:40px;padding:0 18px;' +
+        'border:0;border-radius:12px;background:rgba(255,110,80,.94);color:#fff;font-size:12.5px;' +
+        'box-shadow:0 6px 20px rgba(0,0,0,.35)';
+      b.onclick = function () { tplpEnd(); toast('已取消放置'); };
+      document.body.appendChild(b);
+    }
+    toast('手指点地面放下 · ' + (mxx - mnx + 1) + '×' + (mxz - mnz + 1) + ' 格 · 绿色框就是落点');
+  }
+  function tplpKillGhost() {
+    if (TPLP.grp) {
+      try { scene.remove(TPLP.grp); } catch (err) {}
+      TPLP.grp = null;
+    }
+  }
+  function tplpGhost() {
+    tplpKillGhost();
+    var g = new THREE.Group();
+    TPLP.snap.forEach(function (a) {
+      var p = { kind: a[0], x: a[1], z: a[2], l: a[3], g: a[4], d: a[5] | 0 };
+      var q = posOf(p);
+      var sz = [CELL, H, CELL];
+      if (p.kind === 'foundation' || p.kind === 'floor' || p.kind === 'roof' || p.kind === 'tri') sz = [CELL, .3, CELL];
+      else if (p.kind === 'wall' || p.kind === 'doorway' || p.kind === 'window' || p.kind === 'door') sz = [CELL, H, .3];
+      else if (p.kind === 'ladder') sz = [.8, H, .4];
+      else if (isDeploy(p.kind)) sz = [.9, .9, .9];
+      var geo = new THREE.BoxGeometry(sz[0], sz[1], sz[2]);
+      var ln = new THREE.LineSegments(new THREE.EdgesGeometry(geo),
+        new THREE.LineBasicMaterial({ color: 0x6bffb0, transparent: true, opacity: .8 }));
+      ln.position.set(q.x, q.y, q.z);
+      ln.rotation.y = q.rot || 0;
+      g.add(ln);
+    });
+    scene.add(g);
+    TPLP.grp = g;
+  }
+  function tplpAt(cx, cy) {
+    var hit = pick(cx, cy);
+    if (!hit || !hit.point) return null;
+    return { gx: Math.floor(hit.point.x / CELL), gz: Math.floor(hit.point.z / CELL) };
+  }
+  function tplpHover(cx, cy) {
+    if (!TPLP.on || !TPLP.grp) return;
+    var a = tplpAt(cx, cy);
+    if (!a) return;
+    TPLP.grp.position.set((a.gx - TPLP.minX) * CELL, 0, (a.gz - TPLP.minZ) * CELL);
+  }
+  function tplpDrop(cx, cy) {
+    var a = tplpAt(cx, cy);
+    if (!a) { toast('点在地面上'); return; }
+    var dx = a.gx - TPLP.minX, dz = a.gz - TPLP.minZ;
+    var snap = TPLP.snap.slice();
+    pushHistory();
+    var n = 0;
+    snap.forEach(function (b) {
+      if (addPiece({ kind: b[0], x: b[1] + dx, z: b[2] + dz, l: b[3], g: b[4], d: b[5] | 0, t: b[6] | 0 }, true)) n++;
+    });
+    recomputeSupport(); refreshCost(); focusBase();
+    tplpEnd();
+    toast('已放下 ' + n + '/' + snap.length + ' 块' + (n < snap.length ? '（出界或重叠的跳过了）' : ''));
+  }
+  function tplpEnd() {
+    TPLP.on = false;
+    tplpKillGhost();
+    var b = document.getElementById('placeCancel');
+    if (b) b.remove();
+  }
+  function tplSavePng() {
+    var cv = document.getElementById('pjCv');
+    if (!cv) return;
+    try {
+      var a = document.createElement('a');
+      a.download = 'house3d-' + (TPLQ.open || 'plan') + '.png';
+      a.href = cv.toDataURL('image/png');
+      document.body.appendChild(a); a.click(); a.remove();
+      toast('平面图已导出到下载目录');
+    } catch (err) { toast('导出失败：' + (err.message || err)); }
+  }
+
   function tplDetail(k) {
     tplHit(k);
     var t = TPL.filter(function (x) { return x.k === k; })[0];
     if (!t) return;
     var b = tplBudget(k);
     TPLQ.open = k; TPLQ.lv = 0;
-    var h = '<h3>' + t.n + ' <span style="font-size:10px;color:#8fa0b8;font-weight:400">v' + (t.v || '1.0') + '</span></h3>' +
-      '<div class="pjhd">' + (t.ppl || '') + ' · ' + b.blocks + ' 块 · ≈' + fmtN(b.sul) + ' 硫 · 单人 ' +
-      mmssOf(b.sec) + ' · 难度 ' + new Array(4).join('★').slice(0, (t.dif || 2)) + '☆☆☆'.slice(0, 3 - (t.dif || 2)) + '</div>' +
-      '<div style="font-size:11px;color:#9fb0c8;line-height:1.7;margin-bottom:6px">优点：' + (t.pros || '—') +
-      '<br>缺点：' + (t.cons || '—') + '<br>' + t.d + '</div>' +
+    var h = '<h3>' + tplName(t) + ' <span style="font-size:10px;color:#8fa0b8;font-weight:400">v' + (t.v || '1.0') + '</span></h3>' +
+      '<div class="pjhd">' + (LANG === 'en'
+        ? tplField(t, 'ppl') + ' · ' + b.blocks + ' blocks · ≈' + fmtN(b.sul) + ' sulfur · solo ' + mmssOf(b.sec) + ' · ' +
+          new Array(4).join('★').slice(0, (t.dif || 2)) + '☆☆☆'.slice(0, 3 - (t.dif || 2))
+        : (t.ppl || '') + ' · ' + b.blocks + ' 块 · ≈' + fmtN(b.sul) + ' 硫 · 单人 ' + mmssOf(b.sec) + ' · 难度 ' +
+          new Array(4).join('★').slice(0, (t.dif || 2)) + '☆☆☆'.slice(0, 3 - (t.dif || 2))) + '</div>' +
+      '<div style="font-size:11px;color:#9fb0c8;line-height:1.7;margin-bottom:6px">' +
+      (LANG === 'en'
+        ? 'Pros: ' + tplField(t, 'pros') + '<br>Cons: ' + tplField(t, 'cons') + '<br>' + tplField(t, 'd')
+        : '优点：' + (t.pros || '—') + '<br>缺点：' + (t.cons || '—') + '<br>' + t.d) + '</div>' +
       '<div class="pjlv" id="pjLv"></div>' +
       '<canvas class="pjcv" id="pjCv" width="680" height="470"></canvas>' +
+      '<div style="display:flex;align-items:center;gap:6px;margin:2px 0 0">' +
+      '<span style="font-size:11px;color:#8fa0b8">套用范围</span>' +
+      '<div class="pjlv" id="pjScope" style="margin:0"></div></div>' +
+      '<div class="pjhd" id="pjScopeTip" style="margin:4px 0 8px"></div>' +
       '<div class="sugg" id="pjSugg"></div>' +
-      '<div class="row"><button class="pri" onclick="window.__h3d.tplGo()">套到场地</button>' +
-      '<button onclick="window.__h3d.tplSaveAs()">存为我的模板</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.tplGo()">原地套</button>' +
+      '<button class="pri" onclick="window.__h3d.tplPlaceStart()">点场地放</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.tplSaveAs()">存为我的模板</button>' +
+      '<button class="sb" onclick="window.__h3d.tplSavePng()">存平面图</button></div>' +
       '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
     openSheet(h);
     tplLvRender();
@@ -5410,6 +5899,7 @@
       }).join('') + '<button onclick="window.__h3d.tplLv(9)">全部层</button>';
     }
     pjDraw();
+    tplScopeRender();
     pjSuggRender();
   }
   function tplLv(l) { TPLQ.lv = l; tplLvRender(); }
@@ -5433,6 +5923,10 @@
     function X(x) { return ox + (x - mnx) * cs; }
     function Z(z) { return oz + (z - mnz) * cs; }
     var showAll = TPLQ.lv === 9;
+    var enD = LANG === 'en';
+    var pjNote = enD
+      ? '1 cell = 3m · ' + Math.round(mxx - mnx - 1) + ' × ' + Math.round(mxz - mnz - 1) + ' cells'
+      : '1 格 = 3m · 横向 ' + Math.round(mxx - mnx - 1) + ' × 纵深 ' + Math.round(mxz - mnz - 1) + ' 格';
     // 底：地基/楼板
     arr.forEach(function (a) {
       var lv = a[3] | 0;
@@ -5473,6 +5967,20 @@
         else { ctx.moveTo(x2, z); ctx.lineTo(x2, z2); }
         ctx.stroke();
         ctx.setLineDash([]);
+        // 1.41.0（#3772）：门朝向箭头，指在墙外侧
+        if (k === 'door') {
+          var mmx = (d === 0 || d === 2) ? (x + x2) / 2 : (d === 3 ? x + cs * .1 : x2 - cs * .1);
+          var mmz = (d === 0 || d === 2) ? (d === 0 ? z + cs * .1 : z2 - cs * .1) : (z + z2) / 2;
+          var ax = (d === 3 ? -1 : (d === 1 ? 1 : 0)), az = (d === 0 ? -1 : (d === 2 ? 1 : 0));
+          var LL = cs * .34;
+          ctx.fillStyle = '#ffb27a';
+          ctx.beginPath();
+          ctx.moveTo(mmx + ax * LL, mmz + az * LL);
+          ctx.lineTo(mmx - ax * LL * .5 + az * LL * .5, mmz - az * LL * .5 + ax * LL * .5);
+          ctx.lineTo(mmx - ax * LL * .5 - az * LL * .5, mmz - az * LL * .5 - ax * LL * .5);
+          ctx.closePath();
+          ctx.fill();
+        }
       } else if (k === 'window') {
         ctx.strokeStyle = '#6fd3ff'; ctx.lineWidth = Math.max(2, lw * .8);
         ctx.beginPath();
@@ -5499,16 +6007,24 @@
     });
     ctx.fillStyle = 'rgba(160,180,200,.75)';
     ctx.font = '16px system-ui';
-    ctx.fillText(showAll ? '全部层叠看' : (TPLQ.lv === 0 ? '一层俯视' : (TPLQ.lv + 1) + ' 层俯视'), 16, 26);
+    ctx.fillText(enD
+      ? (showAll ? 'All floors stacked' : 'Floor ' + ((TPLQ.lv | 0) + 1) + ' plan')
+      : (showAll ? '全部层叠看' : (TPLQ.lv === 0 ? '一层俯视' : (TPLQ.lv + 1) + ' 层俯视')), 16, 26);
+    ctx.fillStyle = 'rgba(150,172,196,.62)';
+    ctx.font = '15px system-ui';
+    ctx.textAlign = 'right';
+    ctx.fillText(pjNote, W - 14, H - 12);
+    ctx.textAlign = 'left';
   }
   function tplSuggList(k) {
     var t = TPL.filter(function (x) { return x.k === k; })[0] || {};
     var tag = t.tag || [];
     var out = [];
-    if (tag.indexOf('trap') < 0) out.push({ id: 'trap', t: '门口补 2 个陷阱', d: '贴门炸门的人先踩' });
-    if (tag.indexOf('two') < 0) out.push({ id: 'floor', t: '加一层楼板当狙击位', d: '站高处看墙外' });
-    out.push({ id: 'door', t: '外门换金属门', d: '多扛 2 发 C4' });
-    out.push({ id: 'box', t: '再放 2 个箱子', d: '分散物资，别一锅端' });
+    var enS = LANG === 'en';
+    if (tag.indexOf('trap') < 0) out.push(enS ? { id: 'trap', t: 'Add 2 traps at the door', d: 'they step on it first' } : { id: 'trap', t: '门口补 2 个陷阱', d: '贴门炸门的人先踩' });
+    if (tag.indexOf('two') < 0) out.push(enS ? { id: 'floor', t: 'Add a slab as a sniper spot', d: 'look over the wall' } : { id: 'floor', t: '加一层楼板当狙击位', d: '站高处看墙外' });
+    out.push(enS ? { id: 'door', t: 'Swap the door to metal', d: 'soaks 2 more C4' } : { id: 'door', t: '外门换金属门', d: '多扛 2 发 C4' });
+    out.push(enS ? { id: 'box', t: 'Add 2 more boxes', d: 'spread the loot' } : { id: 'box', t: '再放 2 个箱子', d: '分散物资，别一锅端' });
     return out.slice(0, 3);
   }
   function pjSuggRender() {
@@ -5647,11 +6163,16 @@
       if (JSON.stringify(TPL_MY[i].pieces) === json) { toast('这套和「' + TPL_MY[i].name + '」一模一样，不用重复存'); return; }
     }
     var st = myTplStats(snap);
+    // 1.41.0（#3768/#3769）：同名再存 = 覆盖，版本号 +1
+    var oldT = null;
+    for (var q2 = 0; q2 < TPL_MY.length; q2++) if (TPL_MY[q2].name === name.slice(0, 20)) oldT = TPL_MY[q2];
+    var newV = oldT ? ((oldT.v || 1) + 1) : 1;
+    if (oldT) TPL_MY.splice(TPL_MY.indexOf(oldT), 1);
     TPL_MY.unshift({ id: Date.now(), name: name.slice(0, 20), at: Date.now(), pieces: snap,
-      blocks: st.blocks, sul: st.sul, sec: st.sec });
+      blocks: st.blocks, sul: st.sul, sec: st.sec, v: newV });
     if (!saveTplMy()) { TPL_MY.shift(); return; }
     closeSheet(); buildTpl();
-    toast('已存为「' + name.slice(0, 20) + '」· ' + st.blocks + ' 块 · ≈' + fmtN(st.sul) + ' 硫');
+    toast((oldT ? '已覆盖「' : '已存为「') + name.slice(0, 20) + '」v' + newV + ' · ' + st.blocks + ' 块 · ≈' + fmtN(st.sul) + ' 硫');
   }
   function tplMoreSheet() {
     var h = '<h3>模板</h3>' +
@@ -5669,8 +6190,7 @@
       h += '<p style="font-size:12.5px;opacity:.85;margin:0 0 8px">还没有自己的模板。在「模板」页点「＋ 存为模板」把现在这栋存进来。</p>';
     }
     TPL_MY.forEach(function (t) {
-      var d = t.at ? new Date(t.at) : null;
-      var when = d ? (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) : '';
+      var when = fmtDate(t.at);
       var diff = cur && cur.sul ? (t.sul - cur.sul) : 0;
       var cmp = '';
       if (!cur) cmp = '<span style="color:#8fa0b8">场上没房子，没法比</span>';
@@ -5678,6 +6198,7 @@
       else cmp = diff > 0 ? '<span style="color:#ffad9f">比现在多 ≈' + fmtN(diff) + ' 硫</span>'
         : (diff < 0 ? '<span style="color:#8fe6b8">比现在省 ≈' + fmtN(-diff) + ' 硫</span>' : '<span style="color:#8fa0b8">硫和现在一样</span>');
       h += '<div style="padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);margin:0 0 6px">' +
+        '<span style="font-size:9px;color:#8fe6b8;margin-right:4px">v' + (t.v || 1) + '</span>' +
         '<div style="display:flex;align-items:baseline;gap:6px"><b style="font-size:12.5px;color:#e8f1ff">' + t.name + '</b>' +
         '<span style="font-size:9.5px;color:#6f829c;margin-left:auto">' + when + '</span></div>' +
         '<div style="font-size:10.5px;color:#9fb0c6;margin:3px 0 5px">' + t.blocks + ' 块 · ≈' + fmtN(t.sul) + ' 硫 · 单人 ' +
@@ -7764,10 +8285,10 @@
       var hot = tplHotN(t.k);
       b.innerHTML = '<span class="pp">' + (t.ppl || '').replace(' 人', '') + '</span>' +
         (hot > 0 ? '<span class="tplhot">热' + hot + '</span>' : '') +
-        '<span class="t1">' + t.n + '</span><small>' + t.d + '</small>' +
+        '<span class="t1">' + tplName(t) + '</span><small>' + tplField(t, 'd') + '</small>' +
         '<span class="tb" data-bud="' + t.k + '"></span>' +
         '<span class="tplx" data-dt="' + t.k + '">⋯</span>';
-      b.title = t.n + ' v' + (t.v || '1.0') + '（' + (t.ppl || '') + '）\n' + t.d +
+      b.title = tplName(t) + ' v' + (t.v || '1.0') + (LANG === 'en' ? ' · ' : '（') + tplField(t, 'ppl') + (LANG === 'en' ? '' : '）') + '\n' + tplField(t, 'd') +
         '\n优点：' + (t.pros || '—') + '\n缺点：' + (t.cons || '—') + '\n点 ⋯ 看拆解图';
       b.onclick = function (ev) {
         var dt = ev.target && ev.target.dataset && ev.target.dataset.dt;
@@ -7792,6 +8313,7 @@
           (bd.mats.metal ? ' · 金属 ' + fmtN(bd.mats.metal) : '') + ' · ' + bd.blocks + ' 块';
       });
     }, 60);
+    if (LANG === 'en') { try { walkI18n(document.body); } catch (e) {} }
   }
   function buildGrades() {
     var box = $('#grades');
@@ -7872,8 +8394,10 @@
     planVisSync();
   }
   function fmtN(n) {
-    if (n < 10000) return n.toLocaleString();
-    if (n < 1000000) return (n / 1000).toFixed(n < 100000 ? 1 : 0) + 'k';
+    // 1.42.0（#3779）：数字与单位本地化——英文用 K/M，中文用 k/万量级保持
+    var K = LANG === 'en' ? 'K' : 'k';
+    if (n < 10000) return n.toLocaleString(LANG === 'en' ? 'en-US' : 'zh-CN');
+    if (n < 1000000) return (n / 1000).toFixed(n < 100000 ? 1 : 0) + K;
     return (n / 1000000).toFixed(1) + 'M';
   }
   var _lastCostSul = null, _cdTimer = 0;
@@ -8000,6 +8524,7 @@
       '<p>存档存在本机浏览器里，三个槽各放一套房子。</p>' +
       '<p style="font-size:10.5px;color:#8fa0b8;margin:0 0 8px">house3d ' + VER + ' · PWA 离线可用</p>' +
       '<div class="row"><button class="pri" onclick="window.__h3d.openSlots()">管理存档（3 槽）</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.langSheet()">语言 / Language: ' + (LANG === 'en' ? 'English' : '中文') + '</button></div>' +
       '<div class="row"><button onclick="window.__h3d.share()">分享码</button>' +
       '<button onclick="window.__h3d.importSheet()">导入码</button></div>' +
       '<div class="row"><button onclick="window.__h3d.mirrorX()">镜像左右</button>' +
@@ -8190,7 +8715,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, MAT: function () { return MAT; }, matSheet: matSheet, matTripsSheet: matTripsSheet, matConvSheet: matConvSheet, matConvDo: matConvDo, matSetInv: matSetInv, matSetTrip: matSetTrip, matSrc: matSrc, matCopy: matCopy, matCopyText: matCopyText, matSum: matSum, matTrips: matTrips, matPieces: matPieces, matGap: matGap, matCanBuild: matCanBuild, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf, adaptSheet: adaptSheet, adaptReflow: adaptReflow, frSet: frSet, uiSet: uiSet, FR: function () { return FR; }, UIK: function () { return UIK; }, keepCam: keepCam, penToggle: penToggle, perfToggle: perfToggle, diagCopy: diagCopy, diagnoseText: diagnoseText, hash32: hash32, saveHash: saveHash, ADAPT: function () { return ADAPT; }, PAD: function () { return PAD; }, LITE: function () { return LITE; }, fxToggle: fxToggle, liteAsk: liteAsk, liteSheet: liteSheet, TPL: function () { return TPL; }, TPLQ: function () { return TPLQ; }, tplDetail: tplDetail, tplLv: tplLv, tplGo: tplGo, tplSaveAs: tplSaveAs, tplFix: tplFix, tplVisible: tplVisible, tplSnap: tplSnap, tplHotN: tplHotN, tplHit: tplHit, tplBars: tplBars, sheetRedraw: sheetRedraw,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, MAT: function () { return MAT; }, matSheet: matSheet, matTripsSheet: matTripsSheet, matConvSheet: matConvSheet, matConvDo: matConvDo, matSetInv: matSetInv, matSetTrip: matSetTrip, matSrc: matSrc, matCopy: matCopy, matCopyText: matCopyText, matSum: matSum, matTrips: matTrips, matPieces: matPieces, matGap: matGap, matCanBuild: matCanBuild, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf, adaptSheet: adaptSheet, adaptReflow: adaptReflow, frSet: frSet, uiSet: uiSet, FR: function () { return FR; }, UIK: function () { return UIK; }, keepCam: keepCam, penToggle: penToggle, perfToggle: perfToggle, diagCopy: diagCopy, diagnoseText: diagnoseText, hash32: hash32, saveHash: saveHash, ADAPT: function () { return ADAPT; }, PAD: function () { return PAD; }, LITE: function () { return LITE; }, fxToggle: fxToggle, liteAsk: liteAsk, liteSheet: liteSheet, TPL: function () { return TPL; }, TPLQ: function () { return TPLQ; }, tplDetail: tplDetail, tplLv: tplLv, tplGo: tplGo, tplSaveAs: tplSaveAs, tplFix: tplFix, tplVisible: tplVisible, tplSnap: tplSnap, tplHotN: tplHotN, tplHit: tplHit, tplBars: tplBars, langSheet: langSheet, setLang: setLang, LANG: function () { return LANG; }, tr: tr, fmtDate: fmtDate, tplPlaceStart: tplPlaceStart, tplPlaceEnd: tplpEnd, tplScope: tplScope, tplScopeSet: tplScopeSet, tplScopeWall: tplScopeWall, tplSavePng: tplSavePng, tplpDrop: tplpDrop, TPLP: function () { return TPLP; }, sheetRedraw: sheetRedraw,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -8939,20 +9464,28 @@
     g.addColorStop(0, 'rgba(4,9,16,0)'); g.addColorStop(1, 'rgba(4,9,16,.94)');
     x.fillStyle = g; x.fillRect(0, H * 0.45, W, H * 0.55);
     var cost = totalCost(), tc = tcPiece(), rt2 = computeRoute();
+    // 1.42.0（#3776）：海报分中英两套模板
+    var enP = LANG === 'en';
     x.fillStyle = '#f3cb84'; x.font = 'bold 44px -apple-system,"PingFang SC",sans-serif';
-    x.fillText('IK 建家模拟器 · 3D', 64, H - 250);
-    x.fillStyle = '#dbe6f5'; x.font = '30px -apple-system,"PingFang SC",sans-serif';
-    x.fillText(state.pieces.length + ' 块 · 木 ' + fmtN(cost.wood) + ' / 石 ' + fmtN(cost.stone) + ' / 金属 ' + fmtN(cost.metal) + ' / 高金 ' + fmtN(cost.hqm), 64, H - 190);
+    x.fillText(enP ? 'IK Base Simulator' : 'IK 建家模拟器 · 3D', 64, H - 250);
+    x.fillStyle = '#dbe6f5'; x.font = (enP ? '27px' : '30px') + ' -apple-system,"PingFang SC",sans-serif';
+    x.fillText(enP
+      ? state.pieces.length + ' blocks · Wood ' + fmtN(cost.wood) + ' / Stone ' + fmtN(cost.stone) + ' / Metal ' + fmtN(cost.metal) + ' / HQM ' + fmtN(cost.hqm)
+      : state.pieces.length + ' 块 · 木 ' + fmtN(cost.wood) + ' / 石 ' + fmtN(cost.stone) + ' / 金属 ' + fmtN(cost.metal) + ' / 高金 ' + fmtN(cost.hqm),
+      64, H - 190);
     if (rt2 && rt2.ok) {
       var sc = scoreBase();
       x.fillStyle = '#ffd08a';
-      x.fillText('抄家进柜 ' + rt2.sulfur.toLocaleString() + ' 硫 · ' + fmtT(rt2.sec) + ' · 回本 ' + Math.round(totalLoot() * 100 / (rt2.sulfur || 1)) + '%' +
-        (sc ? ' · 评分 ' + sc.grade : ''), 64, H - 130);
+      x.fillText(enP
+        ? 'Raid cost ' + rt2.sulfur.toLocaleString('en-US') + ' sulfur · ' + fmtT(rt2.sec) + ' · Payback ' + Math.round(totalLoot() * 100 / (rt2.sulfur || 1)) + '%' + (sc ? ' · Grade ' + sc.grade : '')
+        : '抄家进柜 ' + rt2.sulfur.toLocaleString() + ' 硫 · ' + fmtT(rt2.sec) + ' · 回本 ' + Math.round(totalLoot() * 100 / (rt2.sulfur || 1)) + '%' +
+          (sc ? ' · 评分 ' + sc.grade : ''),
+        64, H - 130);
     } else {
-      x.fillText('还没算出抄家路线', 64, H - 130);
+      x.fillText(enP ? 'No raid route yet' : '还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.40.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK Toolbox · house3d 1.42.0 · ' + (enP ? new Date().toLocaleDateString('en-US') : new Date().toLocaleDateString('zh-CN')), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
@@ -9141,7 +9674,9 @@
     try { setPerf(true); } catch (e) {}
     adaptSave();
     setTimeout(function () {
-      toast('这台机子 ' + (ADAPT.mem ? ADAPT.mem + 'G 内存' : ADAPT.cores + ' 核') + '，已先进极速模式（设置里可关）');
+      toast(LANG === 'en'
+        ? 'This device (' + (ADAPT.mem ? ADAPT.mem + 'GB' : ADAPT.cores + ' cores') + ') switched to Turbo; can turn off in settings'
+        : '这台机子 ' + (ADAPT.mem ? ADAPT.mem + 'G 内存' : ADAPT.cores + ' 核') + '，已先进极速模式（设置里可关）');
     }, 900);
   }
 
