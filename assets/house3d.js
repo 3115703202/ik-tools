@@ -3894,7 +3894,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.35.0';
+  var VER = '1.36.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -5800,7 +5800,8 @@
       '<button class="sb" onclick="window.__h3d.scanUndo()">撤销上一块</button></div>' +
       '<div class="row"><button class="sb" onclick="window.__h3d.scanLandSheet()">落地建成</button>' +
       '<button class="sb" onclick="window.__h3d.scanDiff()">按抄录算差</button></div>' +
-      '<div class="row"><button class="sb" onclick="window.__h3d.scanCopy()">复制抄录清单</button>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.matSheet()">要带多少料</button>' +
+      '<button class="sb" onclick="window.__h3d.scanCopy()">复制抄录清单</button>' +
       '<button class="sb" onclick="window.__h3d.scanClearAsk()">清空抄录</button></div>' +
       '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
     openSheet(h);
@@ -6541,7 +6542,15 @@
     if (!SCAN.list.length) return toast('还没抄东西');
     var h = '<h3>把抄录落地</h3>';
     h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 7px">抄录只是「记在这儿」，落地才会真建出来、算材料、走支撑。</div>';
-    h += '<div style="font-size:11.5px;color:#dbe6f5;margin:0 0 8px">将建出 <b>' + SCAN.list.length + '</b> 块，材质按当前档（' + (GRADES[curGrade] ? GRADES[curGrade].name : '木') + '）。</div>';
+    var sul = 0, mats = { wood: 0, stone: 0, metal: 0, hqm: 0 };
+    SCAN.list.forEach(function (p) {
+      var c = recipeOf(curGrade, p.kind);
+      mats.wood += c.wood; mats.stone += c.stone; mats.metal += c.metal; mats.hqm += c.hqm;
+      sul += matSul(c);
+    });
+    h += '<div style="font-size:11.5px;color:#dbe6f5;margin:0 0 6px">将建出 <b>' + SCAN.list.length + '</b> 块，材质按当前档（' + (GRADES[curGrade] ? GRADES[curGrade].name : '木') + '）。</div>';
+    h += '<div style="font-size:10.5px;color:#9fe0ff;margin:0 0 8px">这次要花 ≈' + fmtN(sul) + ' 硫：木 ' + fmtN(mats.wood) +
+      ' · 石 ' + fmtN(mats.stone) + (mats.metal ? ' · 金属 ' + fmtN(mats.metal) : '') + (mats.hqm ? ' · 高金 ' + fmtN(mats.hqm) : '') + '</div>';
     h += '<div class="row"><button class="pri" onclick="window.__h3d.scanLandDo(0)">落地，不清抄录</button>' +
       '<button class="sb" onclick="window.__h3d.scanLandDo(1)">落地并清空</button></div>' +
       '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">先不落地</button></div>';
@@ -6781,6 +6790,205 @@
       L.push([nameOf(p.kind), p.x, p.z, (p.l | 0) + 1, p.d || 0, p.t || 0].join(','));
     });
     fixCopyStr(L.join('\n'), '抄录 CSV 已复制（' + SCAN.list.length + ' 行）');
+  }
+
+
+  // ————— 1.36.0（#3725–#3732）：要带多少料 · 分几趟搬 —————
+  var MAT = { inv: { wood: 0, stone: 0, metal: 0, hqm: 0 }, trip: 2000, src: 'fix' };
+  function matLoad() {
+    try {
+      var d = JSON.parse(localStorage.getItem('ik_h3d_inv') || 'null');
+      if (d) {
+        MAT.inv.wood = Math.max(0, d.wood | 0); MAT.inv.stone = Math.max(0, d.stone | 0);
+        MAT.inv.metal = Math.max(0, d.metal | 0); MAT.inv.hqm = Math.max(0, d.hqm | 0);
+        MAT.trip = Math.max(200, (d.trip | 0) || 2000);
+      }
+    } catch (e) { }
+  }
+  function matSave() {
+    try {
+      localStorage.setItem('ik_h3d_inv', JSON.stringify({
+        wood: MAT.inv.wood, stone: MAT.inv.stone, metal: MAT.inv.metal, hqm: MAT.inv.hqm, trip: MAT.trip
+      }));
+    } catch (e) { }
+  }
+  function matArrToP(a) { return { kind: a[0], x: a[1], z: a[2], l: a[3], g: a[4], d: a[5] || 0, t: a[6] || 0 }; }
+  function matPieces() {
+    if (MAT.src === 'fix' && FIX && FIX.miss && FIX.miss.length) return FIX.miss.map(matArrToP);
+    if (MAT.src === 'scan' && SCAN.list.length) return SCAN.list.map(function (p) { return { kind: p.kind, x: p.x, z: p.z, l: p.l, g: p.g }; });
+    return state.pieces.slice();
+  }
+  function matSum(list) {
+    var t = { blocks: 0, wood: 0, stone: 0, metal: 0, hqm: 0, sul: 0, hp: 0, by: {} };
+    list.forEach(function (p) {
+      var c = costOf(p), g = Math.max(0, Math.min(4, p.g | 0));
+      t.blocks++;
+      t.wood += c.wood; t.stone += c.stone; t.metal += c.metal; t.hqm += c.hqm;
+      t.sul += matSul(c);
+      if (!isDeploy(p.kind)) {
+        t.hp += (p.hpMax || (GRADES[g] ? GRADES[g].hp : 250));
+        var nm = planName({ kind: p.kind, g: g });
+        t.by[nm] = (t.by[nm] || 0) + 1;
+      }
+    });
+    return t;
+  }
+  function matTrips(list, trip) {
+    var out = [], cur = { list: [], sul: 0, mats: { wood: 0, stone: 0, metal: 0, hqm: 0 } };
+    list.forEach(function (p) {
+      var c = costOf(p), s = matSul(c);
+      if (cur.sul > 0 && cur.sul + s > trip) { out.push(cur); cur = { list: [], sul: 0, mats: { wood: 0, stone: 0, metal: 0, hqm: 0 } }; }
+      cur.list.push(p); cur.sul += s;
+      cur.mats.wood += c.wood; cur.mats.stone += c.stone; cur.mats.metal += c.metal; cur.mats.hqm += c.hqm;
+    });
+    if (cur.list.length) out.push(cur);
+    return out;
+  }
+  function matGap(t) {
+    var g = { wood: 0, stone: 0, metal: 0, hqm: 0 }, extra = { wood: 0, stone: 0, metal: 0, hqm: 0 };
+    ['wood', 'stone', 'metal', 'hqm'].forEach(function (k) {
+      var d = t[k] - MAT.inv[k];
+      if (d > 0) g[k] = d; else extra[k] = -d;
+    });
+    return { gap: g, extra: extra };
+  }
+  function matCanBuild(list) {
+    // 按现有库存顺序消耗，算出能盖到第几块（#3728）
+    var inv = { wood: MAT.inv.wood, stone: MAT.inv.stone, metal: MAT.inv.metal, hqm: MAT.inv.hqm }, n = 0;
+    for (var i = 0; i < list.length; i++) {
+      var c = costOf(list[i]);
+      if (c.wood > inv.wood || c.stone > inv.stone || c.metal > inv.metal || c.hqm > inv.hqm) break;
+      inv.wood -= c.wood; inv.stone -= c.stone; inv.metal -= c.metal; inv.hqm -= c.hqm; n++;
+    }
+    return { can: n, left: inv };
+  }
+  function matSetInv(inp, k) {
+    var v = Math.max(0, parseInt(inp.value, 10) || 0);
+    MAT.inv[k] = v; matSave();
+    matSheet();
+  }
+  function matSetTrip(n) { MAT.trip = Math.max(200, n | 0); matSave(); matSheet(); }
+  function matSrc(kind) { MAT.src = kind; matSheet(); }
+  function matSheet() {
+    var list = matPieces();
+    var h = '<h3>要带多少料</h3>';
+    if (!list.length) {
+      h += '<div style="font-size:11.5px;color:#8fa0b8;margin:0 0 9px">现在没有可算的东西：先盖几块房子，或者先做一次「方案对图」拿到补差单。</div>' +
+        '<div class="row"><button class="pri" onclick="window.__h3d.diffSheet()">去方案对图</button>' +
+        '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+      openSheet(h);
+      return;
+    }
+    var t = matSum(list), gap = matGap(t), can = matCanBuild(list), trips = matTrips(list, MAT.trip);
+    h += '<div class="row" style="margin-bottom:6px">' +
+      '<button class="sb' + (MAT.src === 'fix' ? ' on' : '') + '" onclick="window.__h3d.matSrc(\'fix\')">补差单' + (FIX.miss.length ? ' ' + FIX.miss.length + ' 块' : '') + '</button>' +
+      '<button class="sb' + (MAT.src === 'scan' ? ' on' : '') + '" onclick="window.__h3d.matSrc(\'scan\')">抄录 ' + SCAN.list.length + ' 块</button>' +
+      '<button class="sb' + (MAT.src === 'house' ? ' on' : '') + '" onclick="window.__h3d.matSrc(\'house\')">整栋 ' + state.pieces.length + ' 块</button></div>';
+    h += '<div style="display:flex;gap:6px;margin:0 0 7px">' +
+      '<div style="flex:1;padding:7px 9px;border-radius:12px;background:rgba(90,209,255,.1);color:#9fe0ff;font-size:11px">' +
+      '要带 <b>' + fmtN(t.sul) + '</b> 硫<br><span style="font-size:9.5px;opacity:.85">' + t.blocks + ' 块 · ' + fmtN(t.hp) + ' 血</span></div>' +
+      '<div style="flex:1;padding:7px 9px;border-radius:12px;background:rgba(126,224,168,.1);color:#9fe6c0;font-size:11px">' +
+      '分 <b>' + trips.length + '</b> 趟<br><span style="font-size:9.5px;opacity:.85">每趟 ≤ ' + fmtN(MAT.trip) + ' 硫</span></div></div>';
+    h += '<div style="font-size:11px;color:#dbe6f5;line-height:1.7;margin:0 0 8px">木 ' + fmtN(t.wood) +
+      ' · 石 ' + fmtN(t.stone) + ' · 金属 ' + fmtN(t.metal) + ' · 高金 ' + fmtN(t.hqm) + '</div>';
+    // 库存
+    h += '<div style="font-size:10.5px;color:#8fa0b8;margin:6px 0 4px">手里已经有（填了才能算缺口）</div>';
+    h += '<div style="display:flex;gap:5px;margin:0 0 6px">' +
+      ['wood', 'stone', 'metal', 'hqm'].map(function (k) {
+        var nm = { wood: '木', stone: '石', metal: '金属', hqm: '高金' }[k];
+        return '<div style="flex:1"><div style="font-size:9px;color:#8fa0b8;margin-bottom:2px">' + nm + '</div>' +
+          '<input type="number" min="0" step="100" value="' + (MAT.inv[k] || '') + '" ' +
+          'onchange="window.__h3d.matSetInv(this,\'' + k + '\')" style="width:100%;height:34px;border-radius:10px;' +
+          'border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e8f1ff;font-size:12px;padding:0 6px;outline:none"></div>';
+      }).join('') + '</div>';
+    var anyGap = gap.gap.wood + gap.gap.stone + gap.gap.metal + gap.gap.hqm > 0;
+    if (anyGap) {
+      h += '<div style="font-size:11px;color:#ffb0a6;line-height:1.7;margin:0 0 4px">还缺：' +
+        ['wood', 'stone', 'metal', 'hqm'].filter(function (k) { return gap.gap[k] > 0; })
+          .map(function (k) { return ({ wood: '木 ', stone: '石 ', metal: '金属 ', hqm: '高金 ' })[k] + fmtN(gap.gap[k]); }).join(' · ') + '</div>';
+      h += '<div style="font-size:11px;color:#9fe6c0;margin:0 0 6px">按现有库存能先盖 ' + can.can + ' / ' + t.blocks + ' 块</div>';
+    } else if (MAT.inv.wood + MAT.inv.stone + MAT.inv.metal + MAT.inv.hqm > 0) {
+      h += '<div style="font-size:11px;color:#9fe6c0;margin:0 0 6px">库存够了，直接开工 · 盖完还能剩木 ' + fmtN(gap.extra.wood) + ' · 石 ' + fmtN(gap.extra.stone) + '</div>';
+    }
+    // 每趟硫上限
+    h += '<div class="row" style="margin-bottom:6px">' +
+      [1000, 2000, 5000, 10000].map(function (n) {
+        return '<button class="sb' + (MAT.trip === n ? ' on' : '') + '" onclick="window.__h3d.matSetTrip(' + n + ')">' + (n / 1000) + 'k</button>';
+      }).join('') + '</div>';
+    h += '<div class="row"><button class="pri" onclick="window.__h3d.matTripsSheet()">看每趟带什么</button>' +
+      '<button onclick="window.__h3d.matCopy()">复制采购单</button></div>';
+    h += '<div class="row"><button class="sb" onclick="window.__h3d.matConvSheet()">换算器</button>' +
+      '<button class="sb" onclick="window.__h3d.buildPlan()">施工清单</button></div>';
+    h += '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  function matTripsSheet() {
+    var list = matPieces(), trips = matTrips(list, MAT.trip);
+    var h = '<h3>分 ' + trips.length + ' 趟搬</h3>';
+    h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 7px">每趟上限 ' + fmtN(MAT.trip) + ' 硫；按构件顺序切，够一趟就开下一趟。</div>';
+    h += '<div style="overflow:auto;max-height:62vh">';
+    trips.slice(0, 12).forEach(function (tp, i) {
+      h += '<div style="padding:7px 9px;border-radius:12px;background:rgba(255,255,255,.05);margin:0 0 5px">' +
+        '<div style="font-size:11.5px;color:#cfe0f5;margin:0 0 3px">第 ' + (i + 1) + ' 趟 · ' + tp.list.length + ' 块 · ≈' + fmtN(tp.sul) + ' 硫</div>' +
+        '<div style="font-size:10px;color:#8fa0b8">木 ' + fmtN(tp.mats.wood) + ' · 石 ' + fmtN(tp.mats.stone) +
+        (tp.mats.metal ? ' · 金属 ' + fmtN(tp.mats.metal) : '') + (tp.mats.hqm ? ' · 高金 ' + fmtN(tp.mats.hqm) : '') + '</div>' +
+        '<div style="font-size:10px;color:#9fe0ff;margin-top:3px">' + tp.list.slice(0, 6).map(function (p) {
+          return nameOf(p.kind) + (p.l ? ' L' + ((p.l | 0) + 1) : '');
+        }).join(' · ') + (tp.list.length > 6 ? ' …' : '') + '</div></div>';
+    });
+    if (trips.length > 12) h += '<div style="font-size:10px;color:#8fa0b8;padding:4px 2px">… 还有 ' + (trips.length - 12) + ' 趟</div>';
+    h += '</div><div class="row"><button class="sb" onclick="window.__h3d.matSheet()">返回</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  function matConvSheet() {
+    var h = '<h3>材料换算</h3>';
+    h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 8px">按熔炉近似：木 1 硫 / 石 2 硫 / 金属 4 硫 / 高金 8 硫（1 硫 = 2 石 = 4 木）。</div>';
+    h += '<div style="display:flex;gap:5px;margin:0 0 6px">' +
+      ['wood', 'stone', 'metal', 'hqm'].map(function (k) {
+        var nm = { wood: '木', stone: '石', metal: '金属', hqm: '高金' }[k];
+        return '<div style="flex:1"><div style="font-size:9px;color:#8fa0b8;margin-bottom:2px">' + nm + '</div>' +
+          '<input id="cv_' + k + '" type="number" min="0" step="100" oninput="window.__h3d.matConvDo()" ' +
+          'style="width:100%;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.16);' +
+          'background:rgba(255,255,255,.05);color:#e8f1ff;font-size:12px;padding:0 6px;outline:none"></div>';
+      }).join('') + '</div>';
+    h += '<div id="cvOut" style="font-size:12px;color:#9fe0ff;line-height:1.8;min-height:40px"></div>';
+    h += '<div class="row"><button class="gray" onclick="window.__h3d.matSheet()">返回</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  function matConvDo() {
+    var out = 0, parts = [];
+    [['wood', 1], ['stone', 2], ['metal', 4], ['hqm', 8]].forEach(function (kv) {
+      var el = document.getElementById('cv_' + kv[0]);
+      var v = el ? (parseInt(el.value, 10) || 0) : 0;
+      if (v > 0) { out += v * kv[1]; parts.push(({ wood: '木', stone: '石', metal: '金属', hqm: '高金' })[kv[0]] + ' ' + v); }
+    });
+    var box = document.getElementById('cvOut');
+    if (!box) return;
+    box.innerHTML = out ? ('≈ <b>' + fmtN(out) + '</b> 硫（' + parts.join(' + ') + '）<br>' +
+      '折成石头 ≈ ' + fmtN(Math.round(out / 2)) + ' · 折成木头 ≈ ' + fmtN(out * 4)) : '填一项就有结果';
+  }
+  function matCopyText() {
+    var list = matPieces(), t = matSum(list), gap = matGap(t), trips = matTrips(list, MAT.trip);
+    var L = ['# 备料清单 · house3d', ''];
+    L.push('- 目标：' + (MAT.src === 'fix' ? '补差单还差 ' : (MAT.src === 'scan' ? '抄录 ' : '整栋房子 ')) + t.blocks + ' 块');
+    L.push('- 需要：木 ' + t.wood + ' · 石 ' + t.stone + ' · 金属 ' + t.metal + ' · 高金 ' + t.hqm);
+    L.push('- 硫当量：≈' + Math.round(t.sul) + ' · 血量 ' + Math.round(t.hp));
+    if (gap.gap.wood + gap.gap.stone + gap.gap.metal + gap.gap.hqm > 0) {
+      L.push('- 还缺：' + ['wood', 'stone', 'metal', 'hqm'].filter(function (k) { return gap.gap[k] > 0; })
+        .map(function (k) { return ({ wood: '木', stone: '石', metal: '金属', hqm: '高金' })[k] + ' ' + gap.gap[k]; }).join(' · '));
+    }
+    L.push('- 分 ' + trips.length + ' 趟（每趟 ≤ ' + MAT.trip + ' 硫）');
+    trips.forEach(function (tp, i) {
+      L.push('  ' + (i + 1) + '. ' + tp.list.length + ' 块 · ≈' + Math.round(tp.sul) + ' 硫 · 木' + tp.mats.wood + '/石' + tp.mats.stone +
+        (tp.mats.metal ? '/金属' + tp.mats.metal : '') + (tp.mats.hqm ? '/高金' + tp.mats.hqm : ''));
+    });
+    return L.join('\n');
+  }
+  function matCopy() {
+    var t = matCopyText();
+    fixCopyStr(t, '备料清单已复制');
   }
 
   function fixTasksSheet() {
@@ -7465,7 +7673,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, MAT: function () { return MAT; }, matSheet: matSheet, matTripsSheet: matTripsSheet, matConvSheet: matConvSheet, matConvDo: matConvDo, matSetInv: matSetInv, matSetTrip: matSetTrip, matSrc: matSrc, matCopy: matCopy, matCopyText: matCopyText, matSum: matSum, matTrips: matTrips, matPieces: matPieces, matGap: matGap, matCanBuild: matCanBuild, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -7603,6 +7811,7 @@
   fixLoad();
   scanLoad();
   traceLoad();
+  matLoad();
   if (FIX.miss.length || FIX.extra.length) { FIX.on = true; fixPaint(); }
   buildParts(); buildDeploys(); buildTpl(); buildGrades(); buildRaidbar();
   applySize(); fitCamera((innerWidth / Math.max(1, innerHeight)) < 0.72 ? 0.96 : 0.86); refreshCost(); refreshHud();
@@ -8226,7 +8435,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.35.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.36.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
