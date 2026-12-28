@@ -1,11 +1,11 @@
 {
- "id": "2026-12-26-5.5.217",
- "title": "5.5.217 修上一版英文没进包",
- "version": "5.5.217",
- "versionCode": 558,
- "time": "2026-12-26",
- "date": "2026-12-26",
- "url": "https://aka.doubaocdn.com/s/RYm1Nkwii8",
- "body": "修 5.5.216 英文没进包：prepareAssets 每次构建清空 build-assets，词条写进临时目录被删，包内仍是 2254 条旧词典（已解包核对）。本版词条写回 assets/i18n_en.json 并恢复丢失内容，包内 2598 条；手机控手机 RemoteHost/RemotePick/RemoteInbox/AdbTerminal 四页完成英文化；终端错误高亮正则还原为纯字符串。主控台 RemoteControlActivity 583 条含命令模板，待分类后再包。",
- "content": "修 5.5.216 英文没进包：prepareAssets 每次构建清空 build-assets，词条写进临时目录被删，包内仍是 2254 条旧词典（已解包核对）。本版词条写回 assets/i18n_en.json 并恢复丢失内容，包内 2598 条；手机控手机 RemoteHost/RemotePick/RemoteInbox/AdbTerminal 四页完成英文化；终端错误高亮正则还原为纯字符串。主控台 RemoteControlActivity 583 条含命令模板，待分类后再包。"
+ "id": "2026-12-28-5.6.100",
+ "title": "5.6.100 下载/备份清理 + 日志搜索",
+ "version": "5.6.100",
+ "versionCode": 660,
+ "time": "2026-12-28",
+ "date": "2026-12-28",
+ "url": "https://aka.doubaocdn.com/s/6rkLrlNMbb",
+ "body": "下载页新增「清理…」：可清 1 小时前的 .part 残留（正在下的分片不动），删完统计同步；备份页新增「清理旧备份（保留最近 3 个）」，≤3 个时提示不用清；日志支持多关键词同时搜索（如「下载 失败」）+ 一键重置筛选；虚拟机长按应用可复制「包名 版本号」。冷启动仍停在卡密页。",
+ "content": "下载页新增「清理…」：可清 1 小时前的 .part 残留（正在下的分片不动），删完统计同步；备份页新增「清理旧备份（保留最近 3 个）」，≤3 个时提示不用清；日志支持多关键词同时搜索（如「下载 失败」）+ 一键重置筛选；虚拟机长按应用可复制「包名 版本号」。冷启动仍停在卡密页。"
 }
