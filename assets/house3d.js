@@ -3883,7 +3883,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.31.0';
+  var VER = '1.32.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -5802,7 +5802,7 @@
     else fail();
   }
   // ————— 1.30.0（#3677–#3684）：补差任务码 / 队伍进度 —————
-  var FIX_TAG = 'IKFIX1';
+  var FIX_TAG = 'IKFIX1', FIX_TAG3 = 'IKFIX3';
   function fixWho() { try { return localStorage.getItem('ik_h3d_who') || '我'; } catch (e) { return '我'; } }
   function fixSetWho(n) {
     n = String(n || '').trim().slice(0, 8) || '我';
@@ -5816,13 +5816,110 @@
     return crc16(ks.join('|')).toString(36).toUpperCase();
   }
   function fixMask() { return fixMaskOf(FIX.miss, FIX.extra); }
+  // 1.32.0（清单 #3693）：短码 IKFIX3 —— 构件按种类成组 + 30 位/件位打包 + 勾选存序号
+  var FIX_KLIST = ['foundation', 'tri', 'wall', 'doorway', 'door', 'window', 'floor', 'stairs', 'roof',
+    'ladder', 'ramp', 'platform', 'tc', 'box', 'turret', 'trap'];
+  var FIX_KIDX = {};
+  FIX_KLIST.forEach(function (k, i) { FIX_KIDX[k] = i; });
+  // 30 位/件：x 10 位、z 10 位、层 l+1 4 位、材质 3 位、朝向 2 位、三角位 1 位
+  function bitsPut(w, v, n) {
+    var t = (Math.max(0, v | 0)).toString(2);
+    while (t.length < n) t = '0' + t;
+    w.bits += t.slice(t.length - n > 0 ? t.length - n : 0);
+  }
+  function bitsBytes(bits) {
+    while (bits.length % 8) bits += '0';
+    var out = '', i;
+    for (i = 0; i < bits.length; i += 8) out += String.fromCharCode(parseInt(bits.substr(i, 8), 2));
+    return out;
+  }
+  function fixRunPack(list) {
+    var groups = {}, order = [];
+    list.forEach(function (a) {
+      if (FIX_KIDX[a[0]] == null) return;
+      if (!groups[a[0]]) { groups[a[0]] = []; order.push(a[0]); }
+      groups[a[0]].push(a);
+    });
+    order.sort(function (p, q) { return FIX_KIDX[p] - FIX_KIDX[q]; });
+    var runs = '', arr = [];
+    order.forEach(function (k) {
+      var g = groups[k];
+      runs += String.fromCharCode(FIX_KIDX[k]) + String.fromCharCode(g.length & 0xff, (g.length >> 8) & 0xff);
+      g.forEach(function (a) { arr.push(a); });
+    });
+    return { runs: runs, arr: arr, n: order.length };
+  }
   function fixCodeBuild() {
-    var keys = Object.keys(FIX.done);
+    var items = FIX.miss.concat(FIX.extra);
+    var okShape = items.every(function (a) {
+      return FIX_KIDX[a[0]] != null && a[1] >= 0 && a[2] >= 0 && a[1] < 1024 && a[2] < 1024 && (a[3] | 0) >= -1 && (a[3] | 0) < 15 && (a[4] | 0) >= -1 && (a[4] | 0) < 7;
+    });
+    if (!okShape) return fixCodeBuildLong();
+    var pm = fixRunPack(FIX.miss), pe = fixRunPack(FIX.extra);
+    var order = pm.arr.concat(pe.arr), idx = {};
+    order.forEach(function (a, j) { idx[fixKeyOf(a)] = j; });
+    var w = { bits: '' };
+    order.forEach(function (a) {
+      bitsPut(w, a[1], 10); bitsPut(w, a[2], 10); bitsPut(w, (a[3] | 0) + 1, 4);
+      bitsPut(w, (a[4] | 0) + 1, 3); bitsPut(w, a[5] || 0, 2); bitsPut(w, a[6] || 0, 1);
+    });
+    var doneKeys = Object.keys(FIX.done).filter(function (k) { return idx[k] != null; });
+    var head = String.fromCharCode(pm.n, pe.n) + pm.runs + pe.runs +
+      String.fromCharCode(doneKeys.length & 0xff) +
+      doneKeys.map(function (k) {
+        var j = idx[k];
+        return String.fromCharCode((j >> 8) & 0xff, j & 0xff);
+      }).join('');
+    var meta = utf8Of(JSON.stringify({ w: fixWho(), l: FIX.label, h: fixMask() }));
+    var body = String.fromCharCode(meta.length >> 8 & 0xff, meta.length & 0xff) + meta + head + bitsBytes(w.bits);
+    var b64 = btoa(body).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return FIX_TAG3 + '.' + crc16(body).toString(36).toUpperCase() + '.' + b64;
+  }
+  function fixCodeDecode3(body) {
+    if (body.length < 3) return { ok: false, why: '短码太短' };
+    var mlen = (body.charCodeAt(0) << 8) | body.charCodeAt(1);
+    var meta;
+    try { meta = JSON.parse(strOfBytes(body.substr(2, mlen))); } catch (e) { return { ok: false, why: '短码头损坏' }; }
+    var p = 2 + mlen;
+    function rd() { if (p >= body.length) return -1; return body.charCodeAt(p++); }
+    var nM = rd(), nE = rd(), i, k, cnt, missTotal = 0;
+    if (nM < 0 || nE < 0 || nM > 16 || nE > 16) return { ok: false, why: '短码分组不对' };
+    var kinds = [];
+    for (i = 0; i < nM + nE; i++) {
+      var ki = rd();
+      if (ki < 0 || ki >= FIX_KLIST.length) return { ok: false, why: '短码里有未知构件' };
+      cnt = (rd() & 0xff) | ((rd() & 0xff) << 8);
+      if (i < nM) missTotal += cnt;
+      for (k = 0; k < cnt; k++) kinds.push(FIX_KLIST[ki]);
+    }
+    var nDone = rd();
+    if (nDone < 0) return { ok: false, why: '短码缺勾选段' };
+    var doneIdx = [];
+    for (i = 0; i < nDone; i++) doneIdx.push(((rd() & 0xff) << 8) | (rd() & 0xff));
+    var total = kinds.length, bits = '';
+    for (i = p; i < body.length; i++) {
+      var b = body.charCodeAt(i).toString(2);
+      while (b.length < 8) b = '0' + b;
+      bits += b;
+    }
+    if (bits.length < total * 30) return { ok: false, why: '短码坐标段不完整' };
+    var out = [];
+    for (i = 0; i < total; i++) {
+      var o = i * 30;
+      out.push([kinds[i], parseInt(bits.substr(o, 10), 2), parseInt(bits.substr(o + 10, 10), 2),
+        parseInt(bits.substr(o + 20, 4), 2) - 1, parseInt(bits.substr(o + 24, 3), 2) - 1,
+        parseInt(bits.substr(o + 27, 2), 2), parseInt(bits.substr(o + 29, 1), 2), 0, '']);
+    }
+    var keys = [];
+    doneIdx.forEach(function (j) { if (out[j]) keys.push(fixKeyOf(out[j])); });
+    return { ok: true, d: { v: 3, w: meta.w, l: meta.l, h: meta.h, m: out.slice(0, missTotal), e: out.slice(missTotal), k: keys } };
+  }
+  function fixCodeBuildLong() {
     var payload = {
       v: 1, w: fixWho(), l: FIX.label, h: fixMask(),
       m: FIX.miss.map(function (a) { return [a[0], a[1], a[2], a[3], a[4], a[5] || 0, a[6] || 0]; }),
       e: FIX.extra.map(function (a) { return [a[0], a[1], a[2], a[3], a[4], a[5] || 0, a[6] || 0]; }),
-      k: keys
+      k: Object.keys(FIX.done)
     };
     var bin = lzwPack(utf8Of(JSON.stringify(payload)));
     var b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -5830,12 +5927,14 @@
   }
   function fixDecode(raw) {
     var code = String(raw || '').replace(/[\s\u0000]+/g, '');
-    if (code.indexOf(FIX_TAG + '.') !== 0) return { ok: false, why: '不是 IKFIX1 任务码' };
-    var m = code.slice(FIX_TAG.length + 1).match(/^([0-9A-Z]{1,5})\.([A-Za-z0-9\-_]+)$/);
+    var tag = code.indexOf(FIX_TAG3 + '.') === 0 ? FIX_TAG3 : (code.indexOf(FIX_TAG + '.') === 0 ? FIX_TAG : '');
+    if (!tag) return { ok: false, why: '不是 IKFIX 任务码' };
+    var m = code.slice(tag.length + 1).match(/^([0-9A-Z]{1,5})\.([A-Za-z0-9\-_]+)$/);
     if (!m) return { ok: false, why: '任务码格式不对' };
     var bin;
     try { bin = atob(m[2].replace(/-/g, '+').replace(/_/g, '/')); } catch (e) { return { ok: false, why: '字符不合法' }; }
     if (crc16(bin).toString(36).toUpperCase() !== m[1]) return { ok: false, why: '校验不过——码被截断或抄错' };
+    if (tag === FIX_TAG3) return fixCodeDecode3(bin);
     var json = lzwUnpack(bin);
     if (!json) return { ok: false, why: '解压失败' };
     try {
@@ -5860,6 +5959,8 @@
       '<button onclick="window.__h3d.fixCopyInvite()">复制邀请话</button></div>' +
       '<div class="row"><button onclick="window.__h3d.fixQRSheet()">出二维码</button>' +
       '<button onclick="window.__h3d.fixImportSheet()">导入队友的码</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.fixCopyCodeLong()">复制长码（旧版 1.31 队友用）</button></div>' +
+      '<div style="font-size:9px;color:#8fa0b8;margin:-3px 0 5px;text-align:center">短码只有新版认，队友没升级就发长码</div>' +
       '<div class="row"><button class="sb" onclick="window.__h3d.fixCrewSheet()">队伍进度</button>' +
       '<button class="sb" onclick="window.__h3d.fixTasksSheet()">我的单 ' + FIXLIST.length + '</button></div>' +
       '<div class="row"><button class="gray" onclick="window.__h3d.fixSheet()">回补差清单</button>' +
@@ -5882,6 +5983,10 @@
   function fixCopyCode() {
     var c = window.__h3d._fixCode || fixCodeBuild();
     fixCopyStr(c, '任务码已复制，发群里让队友导入');
+  }
+  function fixCopyCodeLong() {
+    var c = fixCodeBuildLong();
+    fixCopyStr(c, '长码已复制（' + c.length + ' 字符），旧版 1.31 及以前能认');
   }
   function fixCopyInvite() {
     var st = fixStats();
@@ -6070,7 +6175,11 @@
       if (qr.isDark(r, c)) ctx.fillRect((c + 4) * sc, (r + 4) * sc, sc, sc);
     }
     var info = document.getElementById('fxQRMsg');
-    if (info) info.textContent = '版本 ' + (n - 17) / 4 + ' · ' + n + '×' + n + ' 模块 · ' + code.length + ' 字符（扫不出来就让对方复制文本）';
+    var ver = (n - 17) / 4;
+    if (info) info.textContent = (code.indexOf(FIX_TAG3 + '.') === 0 ? '短码' : '长码') + ' · 版本 ' + ver + ' · ' + n + '×' + n +
+      ' 模块 · ' + code.length + ' 字符（扫不出来就让对方复制文本）';
+    var warn = document.getElementById('fxQRWarn');
+    if (warn) warn.textContent = ver > 22 ? '码很密，要贴脸扫、屏幕调最亮；实在扫不动就发文字码' : '';
   }
   function fixQRSheet() {
     if (!FIX.miss.length && !FIX.extra.length) { toast('先开始一次补差'); return; }
@@ -6080,7 +6189,8 @@
     h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 7px">让对方用相机/微信扫这张，或反过来扫他的。任务 #' + fixMask() +
       ' · ' + st.total + ' 块 · 已补 ' + st.done + '</div>';
     h += '<div style="text-align:center;background:#fff;border-radius:14px;padding:8px"><canvas id="fxQR"></canvas></div>' +
-      '<div id="fxQRMsg" style="font-size:9.5px;color:#8fa0b8;margin:5px 0 0;text-align:center">生成中…</div>';
+      '<div id="fxQRMsg" style="font-size:9.5px;color:#8fa0b8;margin:5px 0 0;text-align:center">生成中…</div>' +
+      '<div id="fxQRWarn" style="font-size:10px;color:#ffb98f;margin:4px 0 0;text-align:center"></div>';
     h += '<div class="row"><button class="pri" onclick="window.__h3d.fixSaveQR()">存二维码图</button>' +
       '<button onclick="window.__h3d.fixCopyCode()">复制任务码</button></div>' +
       '<div class="row"><button onclick="window.__h3d.fixScanSheet()">扫队友的码</button>' +
@@ -6111,50 +6221,99 @@
   }
   function fixScanSheet() {
     var h = '<h3>扫队友的码</h3>';
-    h += '<div id="fxScanMsg" style="font-size:11px;color:#8fa0b8;margin:0 0 7px">把队友手机上的二维码放进取景框，认出来自动导入。</div>';
+    h += '<div id="fxScanMsg" style="font-size:11px;color:#8fa0b8;margin:0 0 7px">把队友手机上的二维码放进取景框，认出来自动导入；也可以从相册/截图里认。</div>';
     h += '<video id="fxVid" playsinline muted style="width:100%;height:220px;object-fit:cover;border-radius:14px;background:#000"></video>';
     h += '<div class="row"><button class="pri" onclick="window.__h3d.fixScanStart()">开摄像头扫</button>' +
       '<button class="sb" onclick="window.__h3d.fixScanStop()">停</button></div>' +
-      '<div class="row"><button onclick="window.__h3d.fixImportSheet()">手粘文字码</button>' +
-      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+      '<div class="row"><button onclick="window.__h3d.fixPhotoPick()">从相册 / 截图认</button>' +
+      '<button onclick="window.__h3d.fixImportSheet()">手粘文字码</button></div>' +
+      '<input id="fxPhoto" type="file" accept="image/*" style="display:none" onchange="window.__h3d.fixPhotoFile(this)">' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
     openSheet(h);
+  }
+  function fixScanFrame(src, w, h, maxW) {
+    var sc = Math.min(1, maxW / Math.max(w, h));
+    var cw = Math.max(80, Math.round(w * sc)), ch = Math.max(80, Math.round(h * sc));
+    var cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    var ctx = cv.getContext('2d');
+    ctx.drawImage(src, 0, 0, cw, ch);
+    var img = ctx.getImageData(0, 0, cw, ch);
+    if (typeof jsQR !== 'function') return null;
+    return jsQR(img.data, cw, ch, { inversionAttempts: 'attemptBoth' });
   }
   function fixScanStart() {
     var msg = document.getElementById('fxScanMsg');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      if (msg) msg.textContent = '这台设备不给网页用摄像头，用系统相机/微信扫，再把文字码粘进来';
+      if (msg) msg.textContent = '这台设备不给网页用摄像头，用「从相册 / 截图认」或让队友发文字码';
       return;
     }
-    if (!('BarcodeDetector' in window)) {
-      if (msg) msg.textContent = '这台机没有内置二维码识别，用系统相机/微信扫，再点「手粘文字码」';
+    if (typeof jsQR !== 'function') {
+      if (msg) msg.textContent = '识别组件没加载出来，刷新一下插件再试；也可以手粘文字码';
       return;
     }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (st) {
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } }).then(function (st) {
       fixScanStream = st;
       var v = document.getElementById('fxVid');
       if (!v) { fixScanStop(); return; }
       v.srcObject = st;
       v.play().catch(function () { });
-      try { fixScanDet = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { fixScanDet = new BarcodeDetector(); }
-      if (msg) msg.textContent = '对着二维码…';
-      var tick = function () {
-        if (!fixScanStream || !fixScanDet) return;
-        fixScanDet.detect(v).then(function (codes) {
-          if (codes && codes.length) {
-            var txt = codes[0].rawValue || '';
-            var r = fixDecode(txt);
+      if (msg) msg.textContent = '对着二维码，尽量占满取景框…';
+      var last = 0;
+      var tick = function (now) {
+        if (!fixScanStream) return;
+        if (!last || now - last > 180) {
+          last = now;
+          var hit = null;
+          try { hit = fixScanFrame(v, v.videoWidth || 640, v.videoHeight || 480, 640); } catch (e) { hit = null; }
+          if (hit && hit.data) {
             fixScanStop();
+            var r = fixDecode(hit.data);
             if (!r.ok) { toast('扫到了但不是任务码：' + r.why); return; }
             fixTakeCode(r.d, false);
             return;
           }
-          fixScanRAF = requestAnimationFrame(tick);
-        }).catch(function () { fixScanRAF = requestAnimationFrame(tick); });
+        }
+        fixScanRAF = requestAnimationFrame(tick);
       };
       fixScanRAF = requestAnimationFrame(tick);
     }).catch(function () {
-      if (msg) msg.textContent = '摄像头没开成（权限或占用），用系统相机扫再粘文本码';
+      if (msg) msg.textContent = '摄像头没开成（权限或占用），改用「从相册 / 截图认」';
     });
+  }
+  function fixPhotoPick() {
+    var el = document.getElementById('fxPhoto');
+    if (el) el.click();
+  }
+  function fixPhotoFile(inp) {
+    var f = inp && inp.files && inp.files[0];
+    if (!f) return;
+    var msg = document.getElementById('fxScanMsg');
+    if (msg) msg.textContent = '正在认图…';
+    var url = URL.createObjectURL(f);
+    var img = new Image();
+    img.onload = function () {
+      var hit = null;
+      try { hit = fixScanFrame(img, img.naturalWidth, img.naturalHeight, 1200); } catch (e) { hit = null; }
+      URL.revokeObjectURL(url);
+      if (!hit || !hit.data) {
+        if (msg) msg.textContent = '这张图里没认到二维码——换一张更清楚、或裁到只剩二维码再试';
+        toast('没认到二维码');
+        return;
+      }
+      var r = fixDecode(hit.data);
+      if (!r.ok) {
+        if (msg) msg.textContent = '认到码但读不出来：' + r.why;
+        toast('读不出来：' + r.why);
+        return;
+      }
+      fixTakeCode(r.d, false);
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      if (msg) msg.textContent = '图片读不进来，换一张试试';
+    };
+    img.src = url;
   }
 
   function fixEnd() {
@@ -6594,7 +6753,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -7353,7 +7512,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.31.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.32.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
