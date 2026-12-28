@@ -253,7 +253,9 @@ echo "== 7/11 git 提交与推送 =="
 if [ "$DRY" = "1" ]; then
   say "dry-run 跳过提交"
 else
-  git add plugins.json "release-$ID-$VER.txt" "$LOCAL_COPY"
+  # zip 被 .gitignore 挡着，必须 -f 强制加入
+  git add plugins.json "release-$ID-$VER.txt"
+  git add -f "$LOCAL_COPY"
   git commit -q -m "plugin $ID $VER: catalog $CATVER" || say "无改动可提交"
   git push -q origin HEAD || die "git push 失败"
   ok "已推送 $(git rev-parse --short HEAD)"
