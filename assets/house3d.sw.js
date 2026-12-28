@@ -1,5 +1,5 @@
 // 建家模拟器离线缓存：断网也能开，装到桌面像原生一样
-var CACHE = 'ik-house3d-1.23.0';
+var CACHE = 'ik-house3d-1.24.0';
 var ASSETS = ['./house3d.html', './house3d.js', './three.min.js', './house3d.webmanifest', './house3d-icon.png'];
 
 self.addEventListener('install', function (e) {

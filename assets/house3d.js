@@ -1130,6 +1130,7 @@
     state.pieces = []; state.index = {}; state.seq = 1;
     raidLog.length = 0; raidBase = null;
     recomputeSupport(); refreshHud();
+    _lastCostSul = null;
   }
 
   // ---------------- 领地柜保护圈 ----------------
@@ -2114,6 +2115,7 @@
       if (made && a[8]) { made.name = a[8]; refreshBoxLabel(made); }
     });
     recomputeSupport(); refreshCost();
+    _lastCostSul = null;
   }
   function undo() {
     if (!history.length) return toast('没有可撤销的操作');
@@ -4978,6 +4980,7 @@
     else if (autoQ === 'low') qTarget = 'low';
     else if (autoQ === 'mid' && qTarget === 'high') qTarget = 'mid';
     setQuality(qTarget);
+    refreshCost();
     window.__h3dMinStab = minStab; window.__h3dOut = outN;
     $('#cBlocks').innerHTML = '<i class="dot"></i><b>' + state.pieces.length + '</b>' +
       (dep ? '<span style="color:#7f93ab;font-size:9px">+' + dep + '</span>' : '');
@@ -4993,6 +4996,7 @@
     if (n < 1000000) return (n / 1000).toFixed(n < 100000 ? 1 : 0) + 'k';
     return (n / 1000000).toFixed(1) + 'M';
   }
+  var _lastCostSul = null, _cdTimer = 0;
   function refreshCost() {
     markDirty();
     var t = totalCost();
@@ -5000,6 +5004,20 @@
     $('#kStone').textContent = fmtN(t.stone);
     $('#kMetal').textContent = fmtN(t.metal);
     $('#kHqm').textContent = fmtN(t.hqm);
+    // 1.24.0（清单 #3638）：每次改动后给一句造价变化，2.6 秒后淡出
+    var sul = t.wood * SUL_RATE.wood + t.stone * SUL_RATE.stone + t.metal * SUL_RATE.metal + t.hqm * SUL_RATE.hqm;
+    var el = document.getElementById('costDelta');
+    if (el) {
+      if (_lastCostSul != null && sul !== _lastCostSul) {
+        var d = sul - _lastCostSul;
+        el.textContent = (d > 0 ? '+' : '') + fmtN(Math.abs(d));
+        el.style.color = d > 0 ? '#ffad9f' : '#8fe6b8';
+        el.classList.add('on');
+        clearTimeout(_cdTimer);
+        _cdTimer = setTimeout(function () { el.classList.remove('on'); }, 2600);
+      }
+      _lastCostSul = sul;
+    }
   }
   function refreshRaid() {
     refreshHud();
@@ -5239,7 +5257,7 @@
   window.__h3d = {
     closeSheet: closeSheet,
     importCode: importCode,
-    budget: budget, score: score, defense: defense, defenseOff: defenseOff,
+    budget: budget, score: score, scoreCopy: scoreCopy, lookAtFacade: lookAtFacade, facadeInfo: facadeInfo, weakUpgrade: weakUpgrade, scoreBase: scoreBase, scoreText: scoreText, defense: defense, defenseOff: defenseOff,
     damageTable: damageTable, poster: poster, toggleSound: toggleSound,
     powerCut: powerCut, powerFull: powerFull,
     activeTurrets: function () {
@@ -5719,11 +5737,85 @@
   function defenseOff() { clearDefense(); var c = document.getElementById('routeCard'); if (c) c.classList.remove('on'); }
 
   // ---------------- 基地评分 ----------------
+  // ================================================================
+  //  基地体检（1.24.0）：最脆一面 / 四面造价 / 升级能涨几分 / 历史趋势
+  // ================================================================
+  var FACE_DEF = [
+    { k: 'N', n: '北', axis: 'z', dir: -1 },
+    { k: 'S', n: '南', axis: 'z', dir: 1 },
+    { k: 'W', n: '西', axis: 'x', dir: -1 },
+    { k: 'E', n: '东', axis: 'x', dir: 1 }
+  ];
+  function wallPieces() {
+    return state.pieces.filter(function (p) {
+      return !isDeploy(p) && ['wall', 'window', 'doorway', 'door'].indexOf(p.kind) >= 0;
+    });
+  }
+  function c4OfPiece(p) {
+    var gi = Math.max(0, Math.min(4, p.g | 0));
+    var dmg = (EXPL.c4.dmg && EXPL.c4.dmg[gi]) || 550;
+    var hp = p.hpMax || (GRADES[gi] ? GRADES[gi].hp : 250);
+    return Math.max(1, Math.ceil(hp / dmg));
+  }
+  function facadeInfo() {
+    var ws = wallPieces();
+    if (!ws.length) return null;
+    var ext = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 };
+    ws.forEach(function (p) {
+      ext.x0 = Math.min(ext.x0, p.x); ext.x1 = Math.max(ext.x1, p.x);
+      ext.z0 = Math.min(ext.z0, p.z); ext.z1 = Math.max(ext.z1, p.z);
+    });
+    var faces = FACE_DEF.map(function (f) {
+      var v = f.dir < 0 ? (f.axis === 'x' ? ext.x0 : ext.z0) : (f.axis === 'x' ? ext.x1 : ext.z1);
+      var arr = ws.filter(function (p) { return p[f.axis] === v; });
+      var shots = 0, sul = 0, top = 0, lay = {};
+      arr.forEach(function (p) {
+        var sh = c4OfPiece(p);
+        shots += sh; sul += sh * EXPL.c4.sulfur; top = Math.max(top, sh); lay[p.l | 0] = 1;
+      });
+      return { k: f.k, n: f.n, cells: arr.length, shots: shots, sulfur: sul, top: top,
+        layers: Object.keys(lay).length, pieces: arr };
+    });
+    var weak = null;
+    faces.forEach(function (f) { if (f.cells && (!weak || f.sulfur < weak.sulfur)) weak = f; });
+    return { faces: faces, weak: weak, ext: ext };
+  }
+  function lookAtFacade(k) {
+    var fi = facadeInfo(); if (!fi) return;
+    var f = fi.faces.filter(function (x) { return x.k === k; })[0] || fi.weak;
+    if (!f || !f.pieces.length) return toast('这面没有外墙');
+    var sx = 0, sz = 0, sl = 0;
+    f.pieces.forEach(function (p) { sx += p.x; sz += p.z; sl += (p.l | 0); });
+    var n = f.pieces.length;
+    cam.tx = (sx / n + 0.5) * CELL; cam.tz = (sz / n + 0.5) * CELL;
+    cam.ty = ((sl / n) | 0) * H + 1.7;
+    cam.dist = Math.max(20, Math.min(30, cam.dist * 0.9));
+    // 站到这面墙的外面去看它：北 z-、南 z+、东 x+、西 x-
+    cam.yaw = { N: Math.PI, S: 0, E: Math.PI / 2, W: -Math.PI / 2 }[f.k] || cam.yaw;
+    cam.pitch = 0.34;
+    updateCamera();
+    toast(f.n + '面 · ' + f.cells + ' 块 · C4 要 ' + f.shots + ' 发 · ' + f.sulfur.toLocaleString() + ' 硫');
+  }
+  function costAt(kind, g) {
+    var r = RECIPE[kind] || RECIPE.wall, o = { wood: 0, stone: 0, metal: 0, hqm: 0 };
+    o.wood += r.wood;
+    if (g >= 1) o.wood += r.wood;
+    if (g >= 2) o.stone += r.stone;
+    if (g >= 3) o.metal += r.metal;
+    if (g >= 4) o.hqm += r.hqm;
+    return o;
+  }
+  function scoreOf(cost, coverPct, loot) {
+    var costScore = Math.max(0, Math.min(100, 50 + (cost - 960) * 50 / 2400));
+    var payback = cost ? loot / cost : (loot ? 9 : 0);
+    var total = Math.round(costScore * 0.5 + coverPct * 100 * 0.3 + (1 - Math.min(1, payback)) * 100 * 0.2);
+    var grade = total >= 85 ? 'S' : total >= 70 ? 'A' : total >= 52 ? 'B' : 'C';
+    return { total: total, grade: grade, costScore: Math.round(costScore), payback: payback, cost: cost };
+  }
   function scoreBase() {
     var rt = lastRoute && lastRoute.ok ? lastRoute : computeRoute();
     if (!rt || !rt.ok) return null;
     var cost = rt.sulfur || 0;
-    var costScore = Math.max(0, Math.min(100, 50 + (cost - 960) * 50 / 2400));  // 960 硫 = 50 分，3,360 硫 = 100 分
     var cells = rt.cells || [], ts = activeTurrets(), cover = 0;
     cells.forEach(function (c) {
       var cx = c.x * CELL + CELL / 2, cz = c.z * CELL + CELL / 2;
@@ -5731,32 +5823,120 @@
     });
     var coverPct = cells.length ? cover / cells.length : 0;
     var loot = totalLoot();
-    var payback = cost ? loot / cost : (loot ? 9 : 0);
-    var payScore = Math.min(100, payback * 100);
-    var total = Math.round(costScore * 0.5 + coverPct * 100 * 0.3 + (1 - Math.min(1, payback)) * 100 * 0.2);
-    var grade = total >= 85 ? 'S' : total >= 70 ? 'A' : total >= 52 ? 'B' : 'C';
+    var st = scoreOf(cost, coverPct, loot);
     return {
-      ok: true, total: total, grade: grade, cost: cost, costScore: Math.round(costScore),
-      coverPct: Math.round(coverPct * 100), payback: Math.round(payback * 100), loot: loot,
-      cells: cells.length, turrets: ts.length
+      ok: true, total: st.total, grade: st.grade, cost: cost, costScore: st.costScore,
+      coverPct: Math.round(coverPct * 100), payback: Math.round(st.payback * 100), loot: loot,
+      cells: cells.length, turrets: ts.length, cover: coverPct
     };
+  }
+  // 最脆一面整面升一级：料差多少、硫要涨多少、分数能涨几分（按当前路线估算）
+  function weakUpgrade(sc) {
+    var fi = facadeInfo();
+    if (!fi || !fi.weak) return null;
+    var w = fi.weak, gs = {}, mats = { wood: 0, stone: 0, metal: 0, hqm: 0 }, okN = 0, blocked = 0;
+    var newSul = 0, oldSul = 0;
+    w.pieces.forEach(function (p) {
+      var g = Math.max(0, Math.min(4, p.g | 0));
+      if (g >= 4) { blocked++; return; }
+      okN++;
+      var a = costAt(p.kind, g), b = costAt(p.kind, g + 1);
+      mats.wood += b.wood - a.wood; mats.stone += b.stone - a.stone;
+      mats.metal += b.metal - a.metal; mats.hqm += b.hqm - a.hqm;
+      gs[g + 1] = 1;
+      var dmgNew = (EXPL.c4.dmg && EXPL.c4.dmg[g + 1]) || 550;
+      var hpNew = GRADES[g + 1] ? GRADES[g + 1].hp : 250;
+      newSul += Math.max(1, Math.ceil(hpNew / dmgNew)) * EXPL.c4.sulfur;
+      oldSul += c4OfPiece(p) * EXPL.c4.sulfur;
+    });
+    if (!okN) return { blocked: blocked, none: true };
+    var newCost = Math.max(0, sc.cost - oldSul + newSul);
+    var st = scoreOf(newCost, sc.cover, sc.loot);
+    var matSul = mats.wood * SUL_RATE.wood + mats.stone * SUL_RATE.stone + mats.metal * SUL_RATE.metal + mats.hqm * SUL_RATE.hqm;
+    return { face: w, n: okN, blocked: blocked, mats: mats, newCost: newCost, newTotal: st.total,
+      delta: st.total - sc.total, matSul: matSul, newGrade: st.grade,
+      toName: Object.keys(gs).map(function (g) { return GRADES[g] ? GRADES[g].name : g; }).join('/') };
+  }
+  function scoreHistory() {
+    try { return JSON.parse(localStorage.getItem('ik_h3d_score') || 'null'); } catch (e) { return null; }
+  }
+  function recordScore(total, cost) {
+    try { localStorage.setItem('ik_h3d_score', JSON.stringify({ total: total, cost: cost, at: Date.now() })); } catch (e) { }
+  }
+  function scoreText(sc, fi, up, prev) {
+    var L = ['【基地体检 · house3d】'];
+    L.push('综合 ' + sc.grade + ' · ' + sc.total + '/100 · 炸到柜 ' + sc.cost.toLocaleString() + ' 硫 · 炮塔覆盖 ' + sc.coverPct + '% · 回本 ' + sc.payback + '%');
+    if (fi && fi.weak) {
+      var w = fi.weak;
+      L.push('最脆一面：' + w.n + ' · ' + w.cells + ' 块 · C4 要 ' + w.shots + ' 发 / ' + w.sulfur.toLocaleString() + ' 硫 · 最多单块 ' + w.top + ' 发');
+      fi.faces.forEach(function (f) {
+        if (!f.cells) return;
+        L.push('  ' + f.n + ' ' + f.cells + ' 块 · C4×' + f.shots + ' · ' + f.sulfur.toLocaleString() + ' 硫' + (f.k === w.k ? '（最脆）' : ''));
+      });
+    }
+    if (up && !up.none) L.push('把' + up.face.n + '面 ' + up.n + ' 块升到' + up.toName + '：料 ≈' + Math.round(up.matSul).toLocaleString() + ' 硫当量，抄家成本 ' + sc.cost.toLocaleString() + '→' + up.newCost.toLocaleString() + '，评分 ' + sc.total + '→' + up.newTotal + '（' + (up.delta >= 0 ? '+' : '') + up.delta + '）');
+    if (prev) L.push('上次评分 ' + prev.total + '（' + new Date(prev.at).toLocaleString() + '）→ 这次 ' + sc.total + '（' + (sc.total - prev.total >= 0 ? '+' : '') + (sc.total - prev.total) + '）');
+    try { L.push('分享码：' + shareEncode(snapshot())); } catch (e) { }
+    return L.join('\n');
   }
   function score() {
     var sc = scoreBase();
     if (!sc) return toast('先搭基地再评分');
+    var fi = facadeInfo(), up = fi ? weakUpgrade(sc) : null, prev = scoreHistory();
     var card = document.getElementById('routeCard');
-    var h = '<span class="x" onclick="window.__h3d.routeOff()">✕</span><h4>基地评分</h4>';
-    h += '<div class="sum">综合 <b style="font-size:22px">' + sc.grade + '</b> · ' + sc.total + ' / 100</div>';
+    var h = '<span class="x" onclick="window.__h3d.routeOff()">✕</span><h4>基地体检</h4>';
+    h += '<div class="sum">综合 <b style="font-size:22px">' + sc.grade + '</b> · ' + sc.total + ' / 100 · 回本 ' + sc.payback + '%</div>';
+    if (prev) {
+      var d = sc.total - prev.total;
+      h += '<div class="sum dim">上次 ' + prev.total + ' → 这次 <b style="color:' + (d >= 0 ? '#8fe6b8' : '#ffad9f') + '">' +
+        (d >= 0 ? '+' : '') + d + '</b>（' + new Date(prev.at).toLocaleDateString() + '）</div>';
+    }
     h += '<ol>';
-    h += '<li>抄家成本 <b>' + sc.costScore + '</b>/100 · 炸到柜要 ' + sc.cost.toLocaleString() + ' 硫（蜂窝基准 960）</li>';
+    h += '<li>抗抄 <b>' + sc.costScore + '</b>/100 · 炸到柜要 ' + sc.cost.toLocaleString() + ' 硫（蜂窝基准 960）</li>';
     h += '<li>炮塔覆盖 <b>' + sc.coverPct + '%</b> 的进路步数（带电炮塔 ' + sc.turrets + ' 座）</li>';
-    h += '<li>回本率 <b>' + sc.payback + '%</b> · 箱子战利品 ' + sc.loot.toLocaleString() + ' 硫当量</li>';
-    h += '</ol><div class="sum dim">成本占 50%、覆盖占 30%、回本占 20%；' +
-      '低于 52 分基本是送快递，85 分以上算铁桶。</div>';
+    h += '</ol>';
+    // 最脆一面（清单 #3628）
+    if (fi && fi.weak) {
+      var w = fi.weak;
+      h += '<div class="sum" style="margin-top:4px">最脆一面 <b style="color:#ffad9f">' + w.n + '</b> · ' + w.cells +
+        ' 块 · C4×<b>' + w.shots + '</b> · ' + w.sulfur.toLocaleString() + ' 硫（整面全炸的价）</div>';
+      h += '<div class="sum dim">四面 C4：' + fi.faces.map(function (f) {
+        return f.cells ? '<span style="cursor:pointer;text-decoration:underline" onclick="window.__h3d.lookAtFacade(\'' + f.k + '\')">' +
+          f.n + f.shots + '</span>' : (f.n + '—');
+      }).join(' · ') + '（点数字看那面）</div>';
+      // 升级能涨几分（清单 #3638）
+      if (up && !up.none) {
+        h += '<div class="sum dim" style="color:#cfd9e8">' + w.n + '面 ' + up.n + ' 块→' + up.toName + '：料≈' +
+          Math.round(up.matSul).toLocaleString() + ' 硫当量，成本 ' + sc.cost.toLocaleString() + '→' +
+          '<b>' + up.newCost.toLocaleString() + '</b>，评分 <b style="color:' + (up.delta >= 0 ? '#8fe6b8' : '#ffad9f') + '">' +
+          up.newTotal + '（' + (up.delta >= 0 ? '+' : '') + up.delta + '）</b>' + (up.blocked ? ' · ' + up.blocked + ' 块已是装甲' : '') + '</div>';
+      } else if (up && up.none) {
+        h += '<div class="sum dim">最脆一面已经是装甲，没得再升</div>';
+      }
+    }
+    h += '<div class="sum dim" style="margin-top:3px">成本 50% · 覆盖 30% · 回本 20%；&lt;52 是送快递，85+ 算铁桶</div>';
+    h += '<div class="row2"><button onclick="window.__h3d.lookAtFacade(\'' + (fi && fi.weak ? fi.weak.k : 'N') + '\')">看最脆一面</button>' +
+      '<button onclick="window.__h3d.scoreCopy()">复制体检</button></div>';
     card.innerHTML = h; card.classList.add('on');
     window.__h3dScore = sc;
+    window.__h3dFacade = fi;
+    window.__h3dUp = up;
+    recordScore(sc.total, sc.cost);
+    try { window.__h3dScoreText = scoreText(sc, fi, up, prev); } catch (e) { }
   }
-
+  function scoreCopy() {
+    var t = window.__h3dScoreText;
+    if (!t) { score(); t = window.__h3dScoreText; }
+    if (!t) return toast('先评分');
+    var done = function () { toast('体检已复制'); };
+    var fail = function () {
+      var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败'); }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fail); else fail();
+  }
   // ---------------- 预算反解 ----------------
   function budget(n) {
     if (!lastRoute || !lastRoute.ok) { toast('先算一次路线'); return; }
@@ -5845,7 +6025,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.23.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.24.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.23.0</title>
+<title>建家模拟器 · 3D 1.24.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -66,6 +66,8 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
   box-shadow:var(--shadow),var(--inset);backdrop-filter:blur(18px) saturate(150%);overflow:hidden}
 .card .hd{display:flex;align-items:center;gap:7px;padding:8px 9px 7px;white-space:nowrap;overflow:hidden}
 .card .hd span{font-size:9.5px;letter-spacing:1.4px;color:var(--dim2);font-weight:600;flex:0 0 auto}
+.card .hd .cdelta{font-style:normal;font-size:8.5px;margin-left:3px;letter-spacing:0;opacity:0;transition:opacity .3s}
+.card .hd .cdelta.on{opacity:1}
 .stat{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--dim);flex:0 0 auto;
   font-variant-numeric:tabular-nums}
 .stat b{font-size:12px;color:var(--ink);font-weight:600;letter-spacing:0}
@@ -374,7 +376,7 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
 <div class="leftcol">
   <div class="card">
     <div class="hd">
-      <span>造价</span>
+      <span>造价<i id="costDelta" class="cdelta"></i></span>
       <div class="sp"></div>
       <div class="stat" id="cBlocks"><i class="dot"></i><b>0</b></div>
       <div class="stat" id="cStab"><b>—</b></div>
