@@ -205,7 +205,8 @@ echo "== 8/9 GitHub Release =="
 if [ "$RELEASE" = "1" ] && [ "$DRY" != "1" ]; then
   # #3787：Release 资产统一 ASCII 名（中文名会被 GitHub 改名成 IK.-xxx，镜像地址就对不上）
   REL_ASSET="$ID-$VER.zip"
-  cp -f "$ZIP" "$REL_ASSET"
+  # zip 名恰好就是 ASCII 名时不要自己拷贝自己
+  if [ "$(basename "$ZIP")" != "$REL_ASSET" ]; then cp -f "$ZIP" "$REL_ASSET"; TMP_ASSET=1; else TMP_ASSET=0; fi
   if gh release view "$ID-$VER" >/dev/null 2>&1; then
     say "Release $ID-$VER 已存在，补传 / 覆盖 ASCII 资产"
     gh release upload "$ID-$VER" "$REL_ASSET" --clobber >/dev/null || say "补传失败，请手动处理"
@@ -231,7 +232,7 @@ PYREL
     [ -n "${aid:-}" ] || continue
     gh api -X DELETE "repos/3115703202/ik-tools/releases/assets/$aid" >/dev/null 2>&1 && ok "清掉非 ASCII 资产 $aname"
   done < /tmp/rel_bad.txt
-  rm -f "$REL_ASSET"
+  [ "$TMP_ASSET" = "1" ] && rm -f "$REL_ASSET"
 elif [ "$DRY" = "1" ]; then
   say "dry-run 跳过 Release"
 fi
