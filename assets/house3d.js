@@ -3883,7 +3883,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.29.0';
+  var VER = '1.30.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -5526,7 +5526,7 @@
   }
 
   // ---------------- 1.29.0（清单 #3669 – #3676）：补差执行（把对图结果变成能勾、能定位、能自动核对的活） ----------------
-  var FIX = { on: false, label: '', miss: [], extra: [], done: {}, at: 0 };
+  var FIX = { on: false, label: '', miss: [], extra: [], done: {}, crew: {}, at: 0 };
   var fixLayer = new THREE.Group();
   fixLayer.name = 'fixLayer';
   scene.add(fixLayer);
@@ -5549,7 +5549,7 @@
   }
   function fixSave() {
     try {
-      localStorage.setItem('ik_h3d_fix', JSON.stringify({ label: FIX.label, miss: FIX.miss, extra: FIX.extra, done: FIX.done, at: Date.now() }));
+      localStorage.setItem('ik_h3d_fix', JSON.stringify({ label: FIX.label, miss: FIX.miss, extra: FIX.extra, done: FIX.done, crew: FIX.crew, at: Date.now() }));
     } catch (e) { }
   }
   function fixLoad() {
@@ -5560,16 +5560,30 @@
       FIX.miss = Array.isArray(d.miss) ? d.miss : [];
       FIX.extra = Array.isArray(d.extra) ? d.extra : [];
       FIX.done = d.done || {};
+      FIX.crew = d.crew || {};
     } catch (e) { }
   }
-  function fixStats() {
-    var total = FIX.miss.length + FIX.extra.length, done = 0, sul = 0;
-    FIX.miss.forEach(function (a) {
-      if (FIX.done[fixKeyOf(a)]) done++;
-      else { var g = Math.max(0, Math.min(4, a[4] | 0)); sul += matSul(recipeOf(g, a[0])); }
+  function fixDoneAll() {
+    var all = {};
+    Object.keys(FIX.done).forEach(function (k) { all[k] = 1; });
+    Object.keys(FIX.crew).forEach(function (n) {
+      var m = FIX.crew[n] || {};
+      Object.keys(m).forEach(function (k) { all[k] = 1; });
     });
-    FIX.extra.forEach(function (a) { if (FIX.done[fixKeyOf(a)]) done++; });
-    return { total: total, done: done, left: total - done, sul: sul, pct: total ? Math.round(done / total * 100) : 0 };
+    return all;
+  }
+  function fixStats() {
+    var all = fixDoneAll();
+    var total = FIX.miss.length + FIX.extra.length, done = 0, mine = 0, sul = 0;
+    FIX.miss.forEach(function (a) {
+      var k = fixKeyOf(a);
+      if (all[k]) done++;
+      else { var g = Math.max(0, Math.min(4, a[4] | 0)); sul += matSul(recipeOf(g, a[0])); }
+      if (FIX.done[k]) mine++;
+    });
+    FIX.extra.forEach(function (a) { var k = fixKeyOf(a); if (all[k]) done++; if (FIX.done[k]) mine++; });
+    return { total: total, done: done, mine: mine, crewDone: done - mine, left: total - done,
+      sul: sul, pct: total ? Math.round(done / total * 100) : 0 };
   }
   function recipeOf(g, kind) {
     var r = RECIPE[kind] || RECIPE.wall, c = { wood: r.wood, stone: 0, metal: 0, hqm: 0 };
@@ -5615,8 +5629,9 @@
       fixLayer.add(ln);
       n++;
     }
-    FIX.miss.forEach(function (a) { put(a, FIX.done[fixKeyOf(a)] ? fixMatDone : fixMatMiss); });
-    FIX.extra.forEach(function (a) { put(a, FIX.done[fixKeyOf(a)] ? fixMatDone : fixMatExtra); });
+    var all = fixDoneAll();
+    FIX.miss.forEach(function (a) { put(a, all[fixKeyOf(a)] ? fixMatDone : fixMatMiss); });
+    FIX.extra.forEach(function (a) { put(a, all[fixKeyOf(a)] ? fixMatDone : fixMatExtra); });
     markDirty();
     fixHudRefresh();
   }
@@ -5627,12 +5642,16 @@
     if (!FIX.on) return;
     var st = fixStats();
     var t = document.getElementById('fxTxt'), f = document.getElementById('fxFill'), pc = document.getElementById('fxPct'), dep = document.getElementById('fxDep');
-    if (t) t.textContent = '补差 ' + st.done + '/' + st.total + ' 块';
+    if (t) t.textContent = '补差 ' + st.done + '/' + st.total + ' 块' + (st.crewDone ? '（我 ' + st.mine + '）' : '');
     if (pc) pc.textContent = st.pct + '%';
     if (f) f.style.width = st.pct + '%';
     if (dep) {
       if (!st.left) { dep.textContent = '全补完了，和「' + FIX.label + '」对上了'; dep.style.color = '#8fe6b8'; }
-      else { dep.textContent = '还差 ' + st.left + ' 块 · ≈' + fmtN(st.sul) + ' 硫 · 蓝=要补 红=要拆'; dep.style.color = '#8fa0b8'; }
+      else {
+        dep.textContent = '还差 ' + st.left + ' 块 · ≈' + fmtN(st.sul) + ' 硫' +
+          (st.crewDone ? ' · 队友已 ' + st.crewDone : '') + ' · 蓝=要补 红=要拆';
+        dep.style.color = '#8fa0b8';
+      }
     }
   }
   function fixNext(dir) {
@@ -5695,20 +5714,27 @@
       '<div class="row"><button class="sb" onclick="window.__h3d.fixNext(-1)">上一个</button>' +
       '<button class="sb" onclick="window.__h3d.fixCopy()">复制清单</button></div>';
     var rows = fixSorted(FIX.miss.concat(FIX.extra)).slice(0, 60);
-    h += '<div id="fxList" style="max-height:34vh;overflow:auto;margin:6px 0 0">';
+    var doneAll = fixDoneAll(), whoOf = {};
+    Object.keys(FIX.crew).forEach(function (n) {
+      Object.keys(FIX.crew[n] || {}).forEach(function (k) { if (!FIX.done[k]) whoOf[k] = n; });
+    });
+    h += '<div id="fxList" style="max-height:30vh;overflow:auto;margin:6px 0 0">';
     rows.forEach(function (a) {
-      var k = fixKeyOf(a), done = !!FIX.done[k], isMiss = FIX.miss.indexOf(a) >= 0;
+      var k = fixKeyOf(a), done = !!doneAll[k], mine = !!FIX.done[k], isMiss = FIX.miss.indexOf(a) >= 0;
+      var tag = done && !mine ? '<span style="font-size:9px;color:#9fe0ff;background:rgba(90,209,255,.18);border-radius:6px;padding:1px 4px;margin-left:4px">' + whoOf[k] + ' ✓</span>' : '';
       h += '<div style="display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:9px;margin:0 0 4px;background:' +
         (done ? 'rgba(99,230,160,.1)' : (isMiss ? 'rgba(90,209,255,.09)' : 'rgba(255,107,90,.09)')) + '">' +
         '<span style="flex:0 0 16px;text-align:center;font-size:12px;color:' + (done ? '#8fe6b8' : (isMiss ? '#9fe0ff' : '#ffb0a6')) + '">' + (done ? '✓' : (isMiss ? '+' : '−')) + '</span>' +
         '<span style="flex:1;font-size:11px;color:' + (done ? '#8fa0b8' : '#dbe6f5') + ';text-decoration:' + (done ? 'line-through' : 'none') + '">' +
-        diffLineOf(a, '').replace(/^\+ |^- /, '') + '</span>' +
+        diffLineOf(a, '').replace(/^\+ |^- /, '') + tag + '</span>' +
         '<button class="sb" style="flex:0 0 34px;min-height:24px;padding:0" onclick="window.__h3d.fixGotoKey(\'' + k.replace(/'/g, "\\'") + '\')">看</button>' +
-        '<button class="sb" style="flex:0 0 40px;min-height:24px;padding:0" onclick="window.__h3d.fixTick(\'' + k.replace(/'/g, "\\'") + '\')">' + (done ? '撤回' : '勾掉') + '</button></div>';
+        '<button class="sb" style="flex:0 0 46px;min-height:24px;padding:0;font-size:10px;white-space:nowrap" onclick="window.__h3d.fixTick(\'' + k.replace(/'/g, "\\'") + '\')">' + (mine ? '撤回' : (done ? '认领' : '勾掉')) + '</button></div>';
     });
     if (st.total > 60) h += '<div style="font-size:10px;color:#8fa0b8;padding:4px 2px">… 还有 ' + (st.total - 60) + ' 块，用「下一个」一块块走</div>';
     h += '</div>';
-    h += '<div class="row"><button class="sb" onclick="window.__h3d.buildPlan()">施工清单</button>' +
+    h += '<div class="row"><button onclick="window.__h3d.fixCodeSheet()">任务码 · 发队友</button>' +
+      '<button onclick="window.__h3d.fixCrewSheet()">队伍进度</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.buildPlan()">施工清单</button>' +
       '<button class="sb" onclick="window.__h3d.diffSheet()">重新对图</button></div>';
     h += '<div class="row"><button class="gray" onclick="window.__h3d.fixEnd()">结束补差</button>' +
       '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
@@ -5727,7 +5753,7 @@
     if (!st.total) return toast('还没有补差单');
     var L = ['补差执行：' + FIX.label, '总共 ' + st.total + ' 块，已补 ' + st.done + ' 块，还差 ' + st.left + ' 块（≈' + fmtN(st.sul) + ' 硫）'];
     fixSorted(FIX.miss.concat(FIX.extra)).forEach(function (a) {
-      L.push((FIX.done[fixKeyOf(a)] ? '[x] ' : '[ ] ') + diffLineOf(a, '').replace(/^\+ |^- /, ''));
+      L.push((fixDoneAll()[fixKeyOf(a)] ? '[x] ' : '[ ] ') + diffLineOf(a, '').replace(/^\+ |^- /, ''));
     });
     var t = L.join('\n');
     var done = function () { toast('补差清单已复制（[x]=已补）'); };
@@ -5741,6 +5767,185 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fail);
     else fail();
   }
+  // ————— 1.30.0（#3677–#3684）：补差任务码 / 队伍进度 —————
+  var FIX_TAG = 'IKFIX1';
+  function fixWho() { try { return localStorage.getItem('ik_h3d_who') || '我'; } catch (e) { return '我'; } }
+  function fixSetWho(n) {
+    n = String(n || '').trim().slice(0, 8) || '我';
+    try { localStorage.setItem('ik_h3d_who', n); } catch (e) { }
+    toast('这段进度记在「' + n + '」名下');
+    fixCrewSheet();
+  }
+  function fixMask() {
+    var ks = FIX.miss.concat(FIX.extra).map(fixKeyOf);
+    ks.sort();
+    return crc16(ks.join('|')).toString(36).toUpperCase();
+  }
+  function fixCodeBuild() {
+    var keys = Object.keys(FIX.done);
+    var payload = {
+      v: 1, w: fixWho(), l: FIX.label, h: fixMask(),
+      m: FIX.miss.map(function (a) { return [a[0], a[1], a[2], a[3], a[4], a[5] || 0, a[6] || 0]; }),
+      e: FIX.extra.map(function (a) { return [a[0], a[1], a[2], a[3], a[4], a[5] || 0, a[6] || 0]; }),
+      k: keys
+    };
+    var bin = lzwPack(utf8Of(JSON.stringify(payload)));
+    var b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return FIX_TAG + '.' + crc16(bin).toString(36).toUpperCase() + '.' + b64;
+  }
+  function fixDecode(raw) {
+    var code = String(raw || '').replace(/[\s\u0000]+/g, '');
+    if (code.indexOf(FIX_TAG + '.') !== 0) return { ok: false, why: '不是 IKFIX1 任务码' };
+    var m = code.slice(FIX_TAG.length + 1).match(/^([0-9A-Z]{1,5})\.([A-Za-z0-9\-_]+)$/);
+    if (!m) return { ok: false, why: '任务码格式不对' };
+    var bin;
+    try { bin = atob(m[2].replace(/-/g, '+').replace(/_/g, '/')); } catch (e) { return { ok: false, why: '字符不合法' }; }
+    if (crc16(bin).toString(36).toUpperCase() !== m[1]) return { ok: false, why: '校验不过——码被截断或抄错' };
+    var json = lzwUnpack(bin);
+    if (!json) return { ok: false, why: '解压失败' };
+    try {
+      var d = JSON.parse(strOfBytes(json));
+      if (!d || !Array.isArray(d.m)) return { ok: false, why: '码里没有补差单' };
+      return { ok: true, d: d };
+    } catch (e) { return { ok: false, why: '内容损坏' }; }
+  }
+  function fixCodeSheet() {
+    if (!FIX.miss.length && !FIX.extra.length) { toast('先开始一次补差'); return; }
+    var st = fixStats(), code = fixCodeBuild();
+    var h = '<h3>补差任务码</h3>';
+    h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 6px">任务 #' + fixMask() + ' · 「' + FIX.label + '」· ' + st.total +
+      ' 块 · 已补 ' + st.done + '<br>把码发给队友，他导入就能看到同一张清单，各勾各的，回头再合并。</div>';
+    h += '<div class="row"><input id="fxWho" value="' + fixWho().replace(/"/g, '&quot;') + '" maxlength="8" placeholder="你的名字" ' +
+      'style="flex:1;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e8f1ff;font-size:12px;padding:0 9px;outline:none">' +
+      '<button class="sb" style="flex:0 0 54px" onclick="window.__h3d.fixSetWho(document.getElementById(\'fxWho\').value)">记名</button></div>';
+    h += '<textarea id="fxCode" readonly style="width:100%;height:60px;border-radius:11px;border:1px solid rgba(255,255,255,.16);' +
+      'background:rgba(255,255,255,.05);color:#9fe0ff;font-size:10px;padding:7px;outline:none;resize:none;word-break:break-all">' + code + '</textarea>';
+    h += '<div style="font-size:9.5px;color:#8fa0b8;margin:2px 0 0">' + code.length + ' 字符 · 码里带你这份进度（' + Object.keys(FIX.done).length + ' 块）</div>';
+    h += '<div class="row"><button class="pri" onclick="window.__h3d.fixCopyCode()">复制任务码</button>' +
+      '<button onclick="window.__h3d.fixCopyInvite()">复制邀请话</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.fixImportSheet()">导入队友的码</button>' +
+      '<button class="sb" onclick="window.__h3d.fixCrewSheet()">队伍进度</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.fixSheet()">回补差清单</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+    window.__h3d._fixCode = code;
+  }
+  function fixCopyStr(t, okMsg) {
+    var done = function () { toast(okMsg); };
+    var fail = function () {
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，长按自己抄'); }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fail);
+    else fail();
+  }
+  function fixCopyCode() {
+    var c = window.__h3d._fixCode || fixCodeBuild();
+    fixCopyStr(c, '任务码已复制，发群里让队友导入');
+  }
+  function fixCopyInvite() {
+    var st = fixStats();
+    var t = '【补差任务 #' + fixMask() + '】' + FIX.label + '：共 ' + st.total + ' 块，还差 ' + st.left + ' 块（≈' + fmtN(st.sul) + ' 硫）。\n' +
+      '在「建家模拟器 → 设置 → 补差执行 → 任务码 → 导入队友的码」粘下面这串，各补各的，补完把码发回来合并：\n' +
+      (window.__h3d._fixCode || fixCodeBuild());
+    fixCopyStr(t, '邀请话已复制（带任务码）');
+  }
+  function fixImportSheet(pre) {
+    var h = '<h3>导入队友的码</h3>' +
+      '<div style="font-size:11px;color:#8fa0b8;margin:0 0 6px">同一个任务码导入会把他的勾并进来；不是同一个任务，会让你选「换单」还是「只并进度」。</div>' +
+      '<textarea id="fxIn" placeholder="IKFIX1.XXXX.xxxx" style="width:100%;height:66px;border-radius:11px;border:1px solid rgba(255,255,255,.16);' +
+      'background:rgba(255,255,255,.05);color:#dbe6f5;font-size:11px;padding:8px;outline:none;resize:none">' + (pre || '') + '</textarea>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.fixImportDo()">读这张单</button>' +
+      '<button class="sb" onclick="window.__h3d.fixCodeSheet()">返回任务码</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  function fixImportDo() {
+    var ta = document.getElementById('fxIn');
+    var r = fixDecode((ta && ta.value) || '');
+    if (!r.ok) return toast('读不出来：' + r.why);
+    fixTakeCode(r.d, false);
+  }
+  function fixTakeCode(d, force) {
+    var same = fixMask() === (d.h || '') && FIX.miss.length + FIX.extra.length > 0;
+    if (!same && !force) {
+      var st = fixStats(), n = d.m.length + (d.e || []).length;
+      var h = '<h3>不是同一个任务</h3>' +
+        '<div style="font-size:11.5px;color:#dbe6f5;margin:0 0 4px">我这边：#' + (FIX.miss.length + FIX.extra.length ? fixMask() : '空') + ' · 「' + (FIX.label || '未开始') + '」· ' + st.total + ' 块</div>' +
+        '<div style="font-size:11.5px;color:#dbe6f5;margin:0 0 8px">他发来：#' + (d.h || '?') + ' · 「' + (d.l || '未命名') + '」· ' + n + ' 块</div>' +
+        '<div class="row"><button class="pri" onclick="window.__h3d.fixTakeCodeForce(1)">按他的单重开</button>' +
+        '<button class="sb" onclick="window.__h3d.fixTakeCodeForce(0)">只并他的进度</button></div>' +
+        '<div class="row"><button class="gray" onclick="window.__h3d.fixCodeSheet()">返回</button></div>';
+      openSheet(h);
+      window.__h3d._pendingFix = d;
+      return;
+    }
+    var name = String(d.w || '队友').slice(0, 8);
+    if (!same && force === 1) {
+      FIX.label = d.l || '队友任务';
+      FIX.miss = d.m.map(function (a) { return [a[0], a[1], a[2], a[3], a[4] | 0, a[5] | 0, a[6] | 0, 0, '']; });
+      FIX.extra = (d.e || []).map(function (a) { return [a[0], a[1], a[2], a[3], a[4] | 0, a[5] | 0, a[6] | 0, 0, '']; });
+      FIX.done = {}; FIX.crew = {};
+    }
+    if (name === fixWho()) {
+      (d.k || []).forEach(function (k) { FIX.done[k] = 1; });
+    } else {
+      var box = FIX.crew[name] || {};
+      (d.k || []).forEach(function (k) { box[k] = 1; });
+      FIX.crew[name] = box;
+    }
+    FIX.on = true;
+    fixSave(); fixPaint(); fixHudRefresh();
+    closeSheet(); fixSheet();
+    toast(same || force === 1 ? '已并入「' + name + '」的 ' + (d.k || []).length + ' 块进度' : '只并了「' + name + '」的进度，任务没换');
+  }
+  function fixTakeCodeForce(mode) {
+    var d = window.__h3d._pendingFix;
+    if (!d) return;
+    window.__h3d._pendingFix = null;
+    fixTakeCode(d, mode === 1 ? 1 : 0);
+  }
+  function fixCrewSheet() {
+    var st = fixStats();
+    var h = '<h3>队伍进度</h3>';
+    h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 6px">任务 #' + fixMask() + ' · 「' + (FIX.label || '未开始') + '」· ' + st.total + ' 块，已补 ' + st.done + '</div>';
+    // 分段条
+    if (st.total) {
+      var segs = '';
+      var minePct = Math.round((st.mine / st.total) * 100);
+      segs += '<i style="display:block;height:100%;width:' + minePct + '%;background:#7ee0a8"></i>';
+      var cols = ['#5ad1ff', '#ffd06a', '#c58bff', '#ff9f7a', '#8af0d0'];
+      Object.keys(FIX.crew).forEach(function (n, i) {
+        var c = 0, m = FIX.crew[n] || {};
+        Object.keys(m).forEach(function (k) { if (!FIX.done[k]) c++; });
+        segs += '<i style="display:block;height:100%;width:' + Math.round(c / st.total * 100) + '%;background:' + cols[i % cols.length] + '"></i>';
+      });
+      h += '<div style="height:7px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;display:flex;margin:0 0 8px">' + segs + '</div>';
+    }
+    h += '<div style="display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:10px;background:rgba(126,224,168,.12);margin:0 0 5px">' +
+      '<span style="flex:1;font-size:11.5px;color:#c8f3dc">我（' + fixWho() + '）<span style="font-size:9.5px;color:#8fa0b8"> · ' + st.mine + ' 块</span></span></div>';
+    Object.keys(FIX.crew).forEach(function (n, i) {
+      var m = FIX.crew[n] || {}, c = Object.keys(m).length;
+      h += '<div style="display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.06);margin:0 0 5px">' +
+        '<span style="flex:1;font-size:11.5px;color:#e8f1ff">' + n + '<span style="font-size:9.5px;color:#8fa0b8"> · 报 ' + c + ' 块</span></span>' +
+        '<button class="sb" style="flex:0 0 44px;min-height:24px;padding:0" onclick="window.__h3d.fixCrewClear(\'' + String(n).replace(/'/g, "\\'") + '\')">清掉</button></div>';
+    });
+    if (!Object.keys(FIX.crew).length) h += '<div style="font-size:10.5px;color:#8fa0b8;margin:2px 0 6px">还没有队友的进度；把任务码发出去，收回来导入就会显示在这。</div>';
+    h += '<div class="row"><button class="pri" onclick="window.__h3d.fixCodeSheet()">任务码</button>' +
+      '<button onclick="window.__h3d.fixImportSheet()">导入队友码</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.fixEnd()">收起补差</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  function fixCrewClear(name) {
+    if (FIX.crew[name]) { delete FIX.crew[name]; fixSave(); fixPaint(); fixHudRefresh(); }
+    toast('已清掉「' + name + '」的进度记录');
+    fixCrewSheet();
+  }
+
   function fixEnd() {
     FIX.on = false;
     fixLayer.clear(); fixSave(); fixHudRefresh(); markDirty(); closeSheet();
@@ -5759,13 +5964,13 @@
     var all = FIX.miss.concat(FIX.extra), hit = null;
     for (var i = 0; i < all.length; i++) { if (fixKeyOf(all[i]) === key) { hit = all[i]; break; } }
     if (!hit) return false;
-    var isMiss = FIX.miss.indexOf(hit) >= 0, done = !!FIX.done[key];
+    var isMiss = FIX.miss.indexOf(hit) >= 0, done = !!fixDoneAll()[key], mine = !!FIX.done[key];
     var h = '<h3>' + (isMiss ? '要补这一块' : '要拆这一块') + '</h3>' +
       '<div style="font-size:12px;color:#dbe6f5;margin:0 0 4px">' + diffLineOf(hit, '').replace(/^\+ |^- /, '') + '</div>' +
       '<div style="font-size:10.5px;color:#8fa0b8;margin:0 0 8px">' +
       (isMiss ? '对方在这儿有这一块，你这栋没有——照着这个坐标和朝向补上。' : '你比对方多出这一块，想对齐就拆掉它。') +
       (done ? '（已标成完成）' : '') + '</div>' +
-      '<div class="row"><button class="pri" onclick="window.__h3d.fixTick(\'' + key.replace(/'/g, "\\'") + '\')">' + (done ? '撤销勾选' : (isMiss ? '已补上' : '已拆掉')) + '</button>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.fixTick(\'' + key.replace(/'/g, "\\'") + '\')">' + (mine ? '撤销勾选' : (done ? '我也勾上' : (isMiss ? '已补上' : '已拆掉'))) + '</button>' +
       '<button class="sb" onclick="window.__h3d.fixGotoKey(\'' + key.replace(/'/g, "\\'") + '\')">定位</button></div>' +
       '<div class="row"><button class="gray" onclick="window.__h3d.fixSheet()">补差清单</button>' +
       '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
@@ -6178,7 +6383,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: FIX, diffToTpl: diffToTpl, fixTap: fixTap, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: FIX, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyInvite: fixCopyInvite, fixMask: fixMask, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -6937,7 +7142,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.29.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.30.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
