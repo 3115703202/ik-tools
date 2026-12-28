@@ -22,7 +22,7 @@ ID="${1:-}"; ZIP="${2:-}"; VER="${3:-}"
 shift 3 2>/dev/null || true
 
 NAME=""; DESC=""; NOTES=""; URL=""; MIRROR=""; MINAPP=""
-BUMP="--bump"; RELEASE=1; FEISHU=0; DRY=0
+BUMP="--bump"; RELEASE=1; FEISHU=0; DRY=0; PAGES=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --url) URL="$2"; shift 2;;
@@ -35,6 +35,7 @@ while [ $# -gt 0 ]; do
     --no-release) RELEASE=0; shift;;
     --feishu) FEISHU=1; shift;;
     --dry-run) DRY=1; shift;;
+    --no-pages) PAGES=0; shift;;
     *) echo "未知参数：$1" >&2; exit 2;;
   esac
 done
@@ -46,9 +47,33 @@ say() { echo "· $*"; }
 [ -n "$ID" ] && [ -n "$ZIP" ] && [ -n "$VER" ] || die "用法：release-plugin.sh <id> <zip> <version> [--url ...]"
 [ -f "$ZIP" ] || die "找不到 zip：$ZIP"
 command -v python3 >/dev/null || die "缺 python3"
+# #3792 失败保留中间产物；#3796 失败自动回滚清单
+STAGE="准备"
+CATBAK=""
+PUBLISHED=0
+on_err() {
+  code=$?
+  echo
+  echo "✗ 发布中断（阶段：$STAGE，退出码 $code）"
+  echo "  中间产物保留：zip=$ZIP  catalog后=$CATVER/${CATVER:-?}"
+  printf '{"stage":"%s","exit":%s,"zip":"%s","ver":"%s","at":"%s"}\n' \
+    "$STAGE" "$code" "$ZIP" "$VER" "$(date +%FT%T)" > "/tmp/release-$ID-$VER.state"
+  echo "  断点文件：/tmp/release-$ID-$VER.state"
+  if [ -n "$CATBAK" ] && [ -f "$CATBAK" ] && [ "$PUBLISHED" = "0" ]; then
+    cp -f "$CATBAK" plugins.json
+    if python3 "$ROOT/tools/plugin_catalog.py" verify >/dev/null 2>&1; then
+      echo "  ✓ 已把 plugins.json 回滚到本次发布前（#3796）"
+    else
+      echo "  ! 回滚后签名校验未过，请手动核对 plugins.json"
+    fi
+  fi
+  echo "  续跑：同一条命令重跑即可（#3792）"
+  exit "$code"
+}
+trap on_err ERR
 PY="$ROOT/tools/plugin_catalog.py"
 
-echo "== 1/9 包体校验 =="
+echo "== 1/11 包体校验 =="
 python3 - "$ZIP" "$VER" "$ID" <<'PY'
 import sys, zipfile, hashlib, re, json
 z, ver, pid = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -90,7 +115,7 @@ MD5=$(echo "$BODY_MD5" | awk '{print $1}')
 SIZE=$(echo "$BODY_MD5" | awk '{print $2}')
 ok "MD5=$MD5  大小=$SIZE"
 
-echo "== 2/9 源码自检（#3784 语法 / #3785 版本号一致） =="
+echo "== 2/11 源码自检（#3784 语法 / #3785 版本号一致） =="
 TMPD=$(mktemp -d)
 trap 'rm -rf "$TMPD"' EXIT
 unzip -q -o "$ZIP" -d "$TMPD" 2>/dev/null || die "解压失败，无法自检"
@@ -135,7 +160,7 @@ print('✓ 版本号一致（VER / title / sw 均为 %s）' % ver)
 PYVER
 [ "$FAIL" = "0" ] || die "自检不通过，按上一步提示修好再发"
 
-echo "== 3/9 CDN 探活 =="
+echo "== 3/11 CDN 探活 =="
 if [ -z "$URL" ]; then
   if [ "$DRY" = "1" ]; then
     say "dry-run 跳过探活（未给 --url）"
@@ -152,7 +177,13 @@ else
   ok "CDN 200，字节与 md5 都一致（$REMOTE / $RMD5）"
 fi
 
-echo "== 4/9 清单改版并重签 =="
+STAGE="清单改版"
+OLD_CATVER=$(python3 "$PY" catver)
+CATBAK="$(mktemp)"
+cp plugins.json "$CATBAK"
+say "改版前 catalogVersion=$OLD_CATVER（备份 $CATBAK）"
+
+echo "== 4/11 清单改版并重签 =="
 ARGS=(set --id "$ID" --version "$VER" --md5 "$MD5" --size "$SIZE" --generated "$(date +%F)")
 [ -n "$URL" ] && ARGS+=(--url "$URL")
 [ -n "$MIRROR" ] && ARGS+=(--mirror "$MIRROR")
@@ -173,8 +204,35 @@ else
   ok "清单签名校验通过"
 fi
 CATVER=$(python3 "$PY" catver)
-
-echo "== 5/9 发布说明 =="
+if [ "$DRY" != "1" ]; then
+  # #3789 catalogVersion 必须严格递增 1（--no-bump 时不变）
+  if [ -n "$BUMP" ]; then
+    [ "$CATVER" = "$((OLD_CATVER + 1))" ] || die "catalogVersion 没递增：$OLD_CATVER → $CATVER（应 +1）"
+    ok "catalogVersion 递增正确 $OLD_CATVER → $CATVER"
+  else
+    [ "$CATVER" = "$OLD_CATVER" ] || die "--no-bump 但 catalogVersion 变了：$OLD_CATVER → $CATVER"
+    ok "catalogVersion 未变（--no-bump）$CATVER"
+  fi
+  # #3795 清单里记录的 md5 / size 必须与实际包一致
+  python3 - "$PY" "$ID" "$MD5" "$SIZE" <<'PYMD5' || die "清单 md5/大小 与实际包不一致"
+import json, subprocess, sys
+py, pid, md5, size = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+out = subprocess.run([sys.executable, py, "dump"], capture_output=True, text=True).stdout
+p = json.loads(out)
+for it in p.get("plugins", []):
+    if it.get("id") == pid:
+        if it.get("md5") != md5 or int(it.get("size", 0)) != size:
+            print("✗ 清单 %s md5=%s size=%s，实际 md5=%s size=%s"
+                  % (pid, it.get("md5"), it.get("size"), md5, size))
+            sys.exit(1)
+        print("✓ 清单 md5/大小与包体一致（%s / %s）" % (md5, size))
+        break
+else:
+    print("✗ 清单里找不到 %s" % pid)
+    sys.exit(1)
+PYMD5
+fi
+echo "== 5/11 发布说明 =="
 NOTEFILE="release-$ID-$VER.txt"
 [ "$DRY" = "1" ] && NOTEFILE="/tmp/release-$ID-$VER.txt"
 if [ -n "$NOTES" ]; then
@@ -185,13 +243,13 @@ else
   say "未给 --notes，已生成模板 $NOTEFILE"
 fi
 
-echo "== 6/9 归档 zip 进仓库 =="
+echo "== 6/11 归档 zip 进仓库 =="
 LOCAL_COPY="IK插件-$ID-$VER.zip"
 [ "$DRY" = "1" ] && LOCAL_COPY="/tmp/IK插件-$ID-$VER.zip"
 [ "$ZIP" = "$LOCAL_COPY" ] || cp -f "$ZIP" "$LOCAL_COPY"
 ok "$LOCAL_COPY"
 
-echo "== 7/9 git 提交与推送 =="
+echo "== 7/11 git 提交与推送 =="
 if [ "$DRY" = "1" ]; then
   say "dry-run 跳过提交"
 else
@@ -201,7 +259,7 @@ else
   ok "已推送 $(git rev-parse --short HEAD)"
 fi
 
-echo "== 8/9 GitHub Release =="
+echo "== 8/11 GitHub Release =="
 if [ "$RELEASE" = "1" ] && [ "$DRY" != "1" ]; then
   # #3787：Release 资产统一 ASCII 名（中文名会被 GitHub 改名成 IK.-xxx，镜像地址就对不上）
   REL_ASSET="$ID-$VER.zip"
@@ -280,10 +338,36 @@ PYFS
   fi
 fi
 
+STAGE="台账与官网"
+if [ "$DRY" != "1" ]; then
+  # #3791 台账：每发一版自动记一行，md5/大小/链接/清单版本/git
+  python3 - "$ID" "$VER" "$SIZE" "$MD5" "${URL:-}" "${MIRROR:-}" "$CATVER" "$(git rev-parse --short HEAD)" <<'PYLEDGER'
+import json, os, sys, datetime
+pid, ver, size, md5, url, mirror, cat, sha = sys.argv[1:9]
+row = {"at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "id": pid, "version": ver,
+       "size": int(size), "md5": md5, "url": url, "mirror": mirror,
+       "catalogVersion": int(cat), "git": sha}
+p = "tools/release-ledger.jsonl"
+with open(p, "a", encoding="utf-8") as f:
+    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+print("✓ 台账追加一行 → %s" % p)
+PYLEDGER
+  git add tools/release-ledger.jsonl >/dev/null 2>&1 || true
+  git commit -q -m "ledger: $ID $VER" >/dev/null 2>&1 || true
+  git push -q origin HEAD >/dev/null 2>&1 || true
+
+  # #3790 官网日志自动从发布说明生成（不再手抄 index.html）
+  if [ "$PAGES" = "1" ] && [ -f "$ROOT/tools/pages_sync.py" ]; then
+    python3 "$ROOT/tools/pages_sync.py" --id "$ID" --ver "$VER" --notes "$NOTEFILE" \
+      --pages "${PAGES_DIR:-/home/user/ikpages614}" || say "官网自动同步失败，可手动补一条日志"
+  fi
+fi
+PUBLISHED=1
+
 echo
 echo "──────────────────────────────"
 echo "插件发布完成：$ID $VER"
 echo "  catalogVersion : $CATVER"
 echo "  size / md5     : $SIZE / $MD5"
 echo "  url            : ${URL:-<未填>}"
-echo "  下一步          : 官网日志补一条、必要时同步 APK 侧 minApp"
+echo "  官网 / 台账     : 已自动写入（可加 --no-pages 关掉）"
