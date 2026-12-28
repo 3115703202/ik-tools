@@ -3882,7 +3882,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.27.0';
+  var VER = '1.28.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -5208,6 +5208,7 @@
         '<button class="sb on" style="flex:1" onclick="window.__h3d.myTplUseAsk(' + t.id + ')">套用</button>' +
         '<button class="sb" style="flex:0 0 56px" onclick="window.__h3d.myTplRename(' + t.id + ')">改名</button>' +
         '<button class="sb" style="flex:0 0 56px" onclick="window.__h3d.myTplShare(' + t.id + ')">分享</button>' +
+        '<button class="sb" style="flex:0 0 50px" onclick="window.__h3d.diffWithTpl(' + t.id + ')">对图</button>' +
         '<button class="sb" style="flex:0 0 46px;color:#ffad9f" onclick="window.__h3d.myTplDelAsk(' + t.id + ')">删</button>' +
         '</div></div>';
     });
@@ -5314,6 +5315,209 @@
     if (!saveTplMy()) { TPL_MY.shift(); return; }
     buildTpl(); myTplSheet();
     toast('已存成模板：' + st.blocks + ' 块 · ≈' + fmtN(st.sul) + ' 硫');
+  }
+
+  // ---------------- 1.28.0（清单 #3661 – #3668）：方案对图（拿别人的码和自己这栋逐块比） ----------------
+  var diffLayer = new THREE.Group();
+  diffLayer.name = 'diffLayer';
+  scene.add(diffLayer);
+  var diffMatMiss = new THREE.LineBasicMaterial({ color: 0x5ad1ff, transparent: true, opacity: 0.95 });
+  var diffMatExtra = new THREE.LineBasicMaterial({ color: 0xff6b5a, transparent: true, opacity: 0.9 });
+  var diffLast = null;
+  function keyOfArr(a) {
+    var kind = a[0], x = a[1], z = a[2], l = a[3], d = a[5] || 0, t = a[6] || 0;
+    if (isDeploy(kind)) return 'd:' + x + ',' + z + ',' + l + ':' + kind;
+    if (kind === 'door') return 'dr:' + x + ',' + z + ',' + l + ',' + d;
+    if (kind === 'wall' || kind === 'doorway' || kind === 'window') return 'w:' + x + ',' + z + ',' + l + ',' + d;
+    if (kind === 'ladder') return 'ld:' + x + ',' + z + ',' + l + ',' + d;
+    if (kind === 'tri') return 'c:' + x + ',' + z + ',' + l + ':tri' + (t | 0);
+    return 'c:' + x + ',' + z + ',' + l + ':' + kind;
+  }
+  function diffOf(mineArr, otherArr) {
+    var mine = {}, other = {};
+    mineArr.forEach(function (a) { mine[keyOfArr(a)] = a; });
+    otherArr.forEach(function (a) { other[keyOfArr(a)] = a; });
+    var miss = [], extra = [], same = 0;
+    Object.keys(other).forEach(function (k) { if (!mine[k]) miss.push(other[k]); else same++; });
+    Object.keys(mine).forEach(function (k) { if (!other[k]) extra.push(mine[k]); });
+    function pack(list) {
+      var st = { blocks: 0, hp: 0, sul: 0, by: {} };
+      list.forEach(function (a) {
+        var kind = a[0], g = Math.max(0, Math.min(4, a[4] | 0));
+        if (!isDeploy(kind)) {
+          var r = RECIPE[kind] || RECIPE.wall, c = { wood: r.wood, stone: 0, metal: 0, hqm: 0 };
+          if (g >= 1) c.wood += r.wood;
+          if (g >= 2) c.stone += r.stone;
+          if (g >= 3) c.metal += r.metal;
+          if (g >= 4) c.hqm += r.hqm;
+          st.sul += matSul(c);
+          st.hp += (GRADES[g] ? GRADES[g].hp : 250);
+        }
+        st.blocks++;
+        var nm = isDeploy(kind) ? nameOf(kind) : planName({ kind: kind, g: g });
+        st.by[nm] = (st.by[nm] || 0) + 1;
+      });
+      return st;
+    }
+    return { miss: miss, extra: extra, same: same, missSt: pack(miss), extraSt: pack(extra),
+      mineSt: pack(mineArr), otherSt: pack(otherArr), other: otherArr, mineArr: mineArr };
+  }
+  function diffLineOf(a, sign) {
+    var kind = a[0], g = Math.max(0, Math.min(4, a[4] | 0));
+    return sign + (isDeploy(kind) ? nameOf(kind) : planName({ kind: kind, g: g })) + ' ' + a[1] + ',' + a[2] + ' · 第 ' + ((a[3] | 0) + 1) + ' 层';
+  }
+  function diffRender(d, label) {
+    diffLast = { d: d, label: label };
+    var mmss = function (t) { return mmssOf(t); };
+    var h = '<h3>和「' + label + '」比</h3>';
+    h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 6px">' +
+      '对方 ' + d.otherSt.blocks + ' 块 · ≈' + fmtN(d.otherSt.sul) + ' 硫 ｜ 我方 ' + d.mineSt.blocks + ' 块 · ≈' + fmtN(d.mineSt.sul) + ' 硫</div>';
+    h += '<div style="display:flex;gap:6px;margin:0 0 8px">' +
+      '<div style="flex:1;padding:7px 9px;border-radius:11px;background:rgba(90,209,255,.12);color:#9fe0ff;font-size:11px">要补 <b>' + d.miss.length + '</b> 块<br><span style="font-size:9.5px;opacity:.8">≈' + fmtN(d.missSt.sul) + ' 硫 · ' + fmtN(d.missSt.hp) + ' 血</span></div>' +
+      '<div style="flex:1;padding:7px 9px;border-radius:11px;background:rgba(255,107,90,.12);color:#ffb0a6;font-size:11px">多出 <b>' + d.extra.length + '</b> 块<br><span style="font-size:9.5px;opacity:.8">≈' + fmtN(d.extraSt.sul) + ' 硫</span></div>' +
+      '<div style="flex:1;padding:7px 9px;border-radius:11px;background:rgba(255,255,255,.06);color:#cfe0f5;font-size:11px">一样 <b>' + d.same + '</b> 块<br><span style="font-size:9.5px;opacity:.8">两边完全重合</span></div></div>';
+    function byLines(st, color) {
+      var keys = Object.keys(st.by);
+      if (!keys.length) return '';
+      keys.sort(function (a, b) { return st.by[b] - st.by[a]; });
+      return '<div style="font-size:10.5px;color:' + color + ';line-height:1.6">' +
+        keys.slice(0, 8).map(function (k) { return k + ' ×' + st.by[k]; }).join(' · ') +
+        (keys.length > 8 ? ' …' : '') + '</div>';
+    }
+    if (d.miss.length) h += '<div style="margin:0 0 4px;font-size:10px;color:#8fa0b8">对方有、我没有：</div>' + byLines(d.missSt, '#9fe0ff');
+    if (d.extra.length) h += '<div style="margin:6px 0 4px;font-size:10px;color:#8fa0b8">我有、对方没有：</div>' + byLines(d.extraSt, '#ffb0a6');
+    var lines = [];
+    d.miss.slice(0, 20).forEach(function (a) { lines.push(diffLineOf(a, '+ ')); });
+    if (d.miss.length > 20) lines.push('… 还有 ' + (d.miss.length - 20) + ' 块要补');
+    d.extra.slice(0, 20).forEach(function (a) { lines.push(diffLineOf(a, '- ')); });
+    if (d.extra.length > 20) lines.push('… 还有 ' + (d.extra.length - 20) + ' 块多出');
+    h += '<div style="margin:6px 0 4px;font-size:10px;color:#8fa0b8">逐块清单（+ 补 / - 拆，最多各 20 条）</div>' +
+      '<div style="max-height:26vh;overflow:auto;font-size:10.5px;line-height:1.65;color:#cfe0f5;background:rgba(255,255,255,.04);border-radius:10px;padding:6px 8px">' +
+      (lines.length ? lines.join('<br>') : '两边一块都不差，完全一样') + '</div>';
+    h += '<div class="row"><button class="pri" onclick="window.__h3d.diffPaint3D()">在 3D 里看差异</button>' +
+      '<button onclick="window.__h3d.diffCopy()">复制补差清单</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.baseSave()">存为基线</button>' +
+      '<button class="gray" onclick="window.__h3d.diffOff()">关掉差异层</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  function diffPaint3D() {
+    if (!diffLast) return;
+    closeSheet();
+    diffLayer.clear();
+    var d = diffLast.d, n = 0, cap = 700;
+    function put(a, mat) {
+      if (n >= cap) return;
+      var p = { kind: a[0], x: a[1], z: a[2], l: a[3], g: a[4], d: a[5] || 0, t: a[6] || 0 };
+      var eg = edgeOf(p.kind, p.t);
+      if (!eg) return;
+      var pos = posOf(p);
+      var ln = new THREE.LineSegments(eg, mat);
+      ln.position.set(pos.x, pos.y, pos.z);
+      ln.rotation.y = pos.rot;
+      ln.scale.setScalar(1.03);
+      ln.renderOrder = 4;
+      diffLayer.add(ln);
+      n++;
+    }
+    d.miss.forEach(function (a) { put(a, diffMatMiss); });
+    d.extra.forEach(function (a) { put(a, diffMatExtra); });
+    markDirty();
+    toast('蓝=要补 ' + d.miss.length + ' 块，红=多出 ' + d.extra.length + ' 块');
+  }
+  function diffOff() {
+    diffLayer.clear(); diffLast = null; markDirty(); closeSheet();
+  }
+  function diffText() {
+    if (!diffLast) return '';
+    var d = diffLast.d, L = [];
+    L.push('方案对图：' + diffLast.label);
+    L.push('对方 ' + d.otherSt.blocks + ' 块 · ≈' + fmtN(d.otherSt.sul) + ' 硫 ｜ 我方 ' + d.mineSt.blocks + ' 块 · ≈' + fmtN(d.mineSt.sul) + ' 硫');
+    L.push('要补 ' + d.miss.length + ' 块（≈' + fmtN(d.missSt.sul) + ' 硫）· 多出 ' + d.extra.length + ' 块 · 一样 ' + d.same + ' 块');
+    d.miss.slice(0, 40).forEach(function (a) { L.push(diffLineOf(a, '+ ')); });
+    if (d.miss.length > 40) L.push('… 还有 ' + (d.miss.length - 40) + ' 块要补');
+    d.extra.slice(0, 40).forEach(function (a) { L.push(diffLineOf(a, '- ')); });
+    if (d.extra.length > 40) L.push('… 还有 ' + (d.extra.length - 40) + ' 块多出');
+    return L.join('\n');
+  }
+  function diffCopy() {
+    var t = diffText();
+    if (!t) return toast('先比一次再复制');
+    var done = function () { toast('补差清单已复制，直接发群'); };
+    var fail = function () {
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，长按清单自己抄'); }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fail);
+    else fail();
+  }
+  function baseSave() {
+    if (!diffLast) return toast('先比一次');
+    try {
+      localStorage.setItem('ik_h3d_base', JSON.stringify({ name: diffLast.label, at: Date.now(), pieces: diffLast.d.other }));
+      toast('已存基线「' + diffLast.label + '」，随时可以再比');
+    } catch (e) { toast('基线存不下，清一点浏览器空间'); }
+  }
+  function baseGet() {
+    try {
+      var b = JSON.parse(localStorage.getItem('ik_h3d_base') || 'null');
+      if (b && Array.isArray(b.pieces) && b.pieces.length) return b;
+    } catch (e) { }
+    return null;
+  }
+  function baseClear() {
+    try { localStorage.removeItem('ik_h3d_base'); } catch (e) { }
+    toast('基线已清掉');
+  }
+  function diffSheet() {
+    var b = baseGet();
+    var h = '<h3>方案对图</h3>';
+    h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 8px">拿队友的分享码（或自己存的模板、基线）逐块比：蓝=要补，红=多出</div>';
+    if (b) {
+      h += '<div style="padding:8px 10px;border-radius:12px;background:rgba(90,209,255,.1);margin:0 0 7px">' +
+        '<div style="font-size:11.5px;color:#bfe8ff">基线：' + b.name + ' · ' + b.pieces.length + ' 块</div>' +
+        '<div class="row" style="margin:6px 0 0"><button class="sb on" style="flex:1" onclick="window.__h3d.diffWithBase()">和基线比</button>' +
+        '<button class="sb" style="flex:0 0 70px" onclick="window.__h3d.baseClear()">清基线</button></div></div>';
+    }
+    h += '<div style="font-size:10.5px;color:#8fa0b8;margin:6px 0 4px">粘贴对方的 IK3D1 分享码：</div>' +
+      '<textarea id="diffCode" placeholder="IK3D1.XXXX.xxxx" style="width:100%;height:66px;border-radius:11px;border:1px solid rgba(255,255,255,.16);' +
+      'background:rgba(255,255,255,.05);color:#dbe6f5;font-size:11px;padding:8px;outline:none;resize:none"></textarea>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.diffWithCode()">和这码比</button>' +
+      '<button onclick="window.__h3d.diffWithMine()">和我的模板比</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  function diffWithCode() {
+    var ta = document.getElementById('diffCode');
+    var r = shareDecode((ta && ta.value) || '');
+    if (!r.ok) return toast('读不出来：' + r.why);
+    var arr = JSON.parse(r.json);
+    if (!arr.length) return toast('码里没有构件');
+    diffRender(diffOf(JSON.parse(snapshot()), arr), '对方分享码');
+  }
+  function diffWithBase() {
+    var b = baseGet();
+    if (!b) return toast('还没有基线');
+    diffRender(diffOf(JSON.parse(snapshot()), b.pieces), b.name + '（基线）');
+  }
+  function diffWithMine() {
+    if (!TPL_MY.length) { toast('模板库是空的，先存一套'); return; }
+    var h = '<h3>和我的模板比</h3>';
+    TPL_MY.forEach(function (t) {
+      h += '<div style="display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.05);margin:0 0 5px">' +
+        '<span style="flex:1;font-size:11.5px;color:#e8f1ff">' + t.name + '<span style="font-size:9.5px;color:#8fa0b8"> · ' + t.blocks + ' 块</span></span>' +
+        '<button class="sb" style="flex:0 0 62px" onclick="window.__h3d.diffWithTpl(' + t.id + ')">对比</button></div>';
+    });
+    h += '<div class="row"><button class="gray" onclick="window.__h3d.diffSheet()">返回</button></div>';
+    openSheet(h);
+  }
+  function diffWithTpl(id) {
+    var t = myTplFind(id);
+    if (!t) return;
+    diffRender(diffOf(JSON.parse(snapshot()), t.pieces), t.name);
   }
 
   function buildTpl() {
@@ -5555,6 +5759,8 @@
       '<button onclick="window.__h3d.checkSheet()">房屋体检</button></div>' +
       '<div class="row"><button onclick="window.__h3d.matSheet()">材料换算</button>' +
       '<button onclick="window.__h3d.openSlots()">存档槽</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.diffSheet()">方案对图</button>' +
+      '<button onclick="window.__h3d.tplMoreSheet()">模板库</button></div>' +
       '<div class="row"><button onclick="window.__h3d.unifySheet()">统一材质</button>' +
       '<button onclick="window.__h3d.handToggle()">左手 / 右手</button></div>' +
       '<div class="row"><button onclick="window.__h3d.deploySheet()">部署物一览</button>' +
@@ -5704,7 +5910,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -6461,7 +6667,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.27.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.28.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
