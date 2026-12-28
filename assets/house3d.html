@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.28.0</title>
+<title>建家模拟器 · 3D 1.29.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -385,6 +385,19 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
 #planHud .phBar{height:5px;border-radius:999px;background:rgba(255,255,255,.12);margin:6px 0 0;overflow:hidden}
 #planHud .phBar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#7ee0a8,#4fb3ff);transition:width .25s}
 #planHud .phDep{font-size:9px;color:#8fa0b8;margin-top:3px;min-height:10px}
+#fixHud{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 278px);transform:translateX(-50%) translateY(8px);
+  z-index:30;width:238px;padding:7px 9px 8px;border-radius:16px;background:rgba(14,22,34,.76);
+  border:1px solid rgba(120,205,255,.32);backdrop-filter:blur(14px);box-shadow:0 10px 26px rgba(0,0,0,.45);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#fixHud.on{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+#fixHud .fxRow{display:flex;align-items:center;gap:5px}
+#fixHud .fxRow span{font-size:11px;color:#dbe6f5}
+#fixHud #fxPct{margin-left:auto;font-weight:700;color:#9fe0ff;font-size:11.5px}
+#fixHud button{border:0;border-radius:9px;font-size:10px;padding:4px 6px;color:#06131f;background:linear-gradient(160deg,#a8e4ff,#5cb8e6)}
+#fixHud #fxClose{background:rgba(255,255,255,.1);color:#c9dbf1;padding:4px 7px}
+#fixHud .fxBar{height:5px;border-radius:999px;background:rgba(255,255,255,.12);margin:6px 0 0;overflow:hidden}
+#fixHud .fxBar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#7ee0a8,#5ad1ff);transition:width .25s}
+#fixHud .fxDep{font-size:9px;color:#8fa0b8;margin-top:3px;min-height:10px}
 </style>
 </head>
 <body>
@@ -518,6 +531,13 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
     <button id="phClose" onclick="window.__h3d.planVisOff()">×</button></div>
   <div class="phBar"><i id="phFill"></i></div>
   <div class="phDep" id="phDep"></div>
+</div>
+<div id="fixHud">
+  <div class="fxRow"><span id="fxTxt">补差 0/0 块</span><span id="fxPct">0%</span>
+    <button id="fxNext" onclick="window.__h3d.fixNext(1)">下一个</button>
+    <button id="fxClose" onclick="window.__h3d.fixHudOff()">×</button></div>
+  <div class="fxBar"><i id="fxFill"></i></div>
+  <div class="fxDep" id="fxDep"></div>
 </div>
 <div id="netTip">离线模式 · 断网也能玩</div>
 <div id="swTip">有新版本，点此刷新</div>
