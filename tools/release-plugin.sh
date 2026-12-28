@@ -48,7 +48,7 @@ say() { echo "· $*"; }
 command -v python3 >/dev/null || die "缺 python3"
 PY="$ROOT/tools/plugin_catalog.py"
 
-echo "== 1/7 包体校验 =="
+echo "== 1/9 包体校验 =="
 python3 - "$ZIP" "$VER" "$ID" <<'PY'
 import sys, zipfile, hashlib, re, json
 z, ver, pid = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -90,7 +90,52 @@ MD5=$(echo "$BODY_MD5" | awk '{print $1}')
 SIZE=$(echo "$BODY_MD5" | awk '{print $2}')
 ok "MD5=$MD5  大小=$SIZE"
 
-echo "== 2/7 CDN 探活 =="
+echo "== 2/9 源码自检（#3784 语法 / #3785 版本号一致） =="
+TMPD=$(mktemp -d)
+trap 'rm -rf "$TMPD"' EXIT
+unzip -q -o "$ZIP" -d "$TMPD" 2>/dev/null || die "解压失败，无法自检"
+FAIL=0
+if command -v node >/dev/null 2>&1; then
+  while IFS= read -r -d '' f; do
+    if ! node --check "$f" >/dev/null 2>/tmp/js.err; then
+      echo "✗ JS 语法错误：$(basename "$f")"
+      sed -n '1,6p' /tmp/js.err
+      FAIL=1
+    fi
+  done < <(find "$TMPD" -name '*.js' -print0)
+  [ "$FAIL" = "1" ] || ok "JS 语法检查通过"
+else
+  say "本机无 node，跳过 JS 语法检查"
+fi
+python3 - "$TMPD" "$VER" <<'PYVER' || FAIL=1
+import sys, re, os, glob
+d, ver = sys.argv[1], sys.argv[2]
+bad = []
+for p in glob.glob(d + '/**/*', recursive=True):
+    if not os.path.isfile(p) or not p.endswith(('.js', '.html')):
+        continue
+    try:
+        t = open(p, encoding='utf-8', errors='ignore').read()
+    except Exception:
+        continue
+    base = os.path.basename(p)
+    for m in re.finditer(r"var\s+VER\s*=\s*['\"]([^'\"]+)['\"]", t):
+        if m.group(1) != ver:
+            bad.append(base + ' VER=' + m.group(1))
+    if base.endswith('.html'):
+        m = re.search(r'<title>([^<]*)</title>', t)
+        if m:
+            tv = re.search(r'(\d+\.\d+\.\d+)', m.group(1))
+            if tv and tv.group(1) != ver:
+                bad.append(base + ' title=' + tv.group(1))
+if bad:
+    print('✗ 版本号不一致：' + ' | '.join(sorted(set(bad))))
+    sys.exit(1)
+print('✓ 版本号一致（VER / title / sw 均为 %s）' % ver)
+PYVER
+[ "$FAIL" = "0" ] || die "自检不通过，按上一步提示修好再发"
+
+echo "== 3/9 CDN 探活 =="
 if [ -z "$URL" ]; then
   if [ "$DRY" = "1" ]; then
     say "dry-run 跳过探活（未给 --url）"
@@ -102,10 +147,12 @@ else
   [ "$CODE" = "200" ] || die "CDN 探活失败 HTTP $CODE  $URL"
   REMOTE=$(curl -sS -L --max-time 60 "$URL" | wc -c | tr -d ' ')
   [ "$REMOTE" = "$SIZE" ] || die "远程长度 $REMOTE ≠ 本地 $SIZE，疑似传到一半或缓存了旧包"
-  ok "CDN 200，字节一致（$REMOTE）"
+  RMD5=$(curl -sS -L --max-time 90 "$URL" | md5sum | awk '{print $1}')
+  [ "$RMD5" = "$MD5" ] || die "远程 md5 $RMD5 ≠ 本地 $MD5，CDN 上是旧包或传到一半"
+  ok "CDN 200，字节与 md5 都一致（$REMOTE / $RMD5）"
 fi
 
-echo "== 3/7 清单改版并重签 =="
+echo "== 4/9 清单改版并重签 =="
 ARGS=(set --id "$ID" --version "$VER" --md5 "$MD5" --size "$SIZE" --generated "$(date +%F)")
 [ -n "$URL" ] && ARGS+=(--url "$URL")
 [ -n "$MIRROR" ] && ARGS+=(--mirror "$MIRROR")
@@ -127,7 +174,7 @@ else
 fi
 CATVER=$(python3 "$PY" catver)
 
-echo "== 4/7 发布说明 =="
+echo "== 5/9 发布说明 =="
 NOTEFILE="release-$ID-$VER.txt"
 [ "$DRY" = "1" ] && NOTEFILE="/tmp/release-$ID-$VER.txt"
 if [ -n "$NOTES" ]; then
@@ -138,13 +185,13 @@ else
   say "未给 --notes，已生成模板 $NOTEFILE"
 fi
 
-echo "== 5/7 归档 zip 进仓库 =="
+echo "== 6/9 归档 zip 进仓库 =="
 LOCAL_COPY="IK插件-$ID-$VER.zip"
 [ "$DRY" = "1" ] && LOCAL_COPY="/tmp/IK插件-$ID-$VER.zip"
 [ "$ZIP" = "$LOCAL_COPY" ] || cp -f "$ZIP" "$LOCAL_COPY"
 ok "$LOCAL_COPY"
 
-echo "== 6/7 git 提交与推送 =="
+echo "== 7/9 git 提交与推送 =="
 if [ "$DRY" = "1" ]; then
   say "dry-run 跳过提交"
 else
@@ -154,14 +201,37 @@ else
   ok "已推送 $(git rev-parse --short HEAD)"
 fi
 
-echo "== 7/7 GitHub Release =="
+echo "== 8/9 GitHub Release =="
 if [ "$RELEASE" = "1" ] && [ "$DRY" != "1" ]; then
+  # #3787：Release 资产统一 ASCII 名（中文名会被 GitHub 改名成 IK.-xxx，镜像地址就对不上）
+  REL_ASSET="$ID-$VER.zip"
+  cp -f "$ZIP" "$REL_ASSET"
   if gh release view "$ID-$VER" >/dev/null 2>&1; then
-    say "Release $ID-$VER 已存在，跳过"
+    say "Release $ID-$VER 已存在，补传 / 覆盖 ASCII 资产"
+    gh release upload "$ID-$VER" "$REL_ASSET" --clobber >/dev/null || say "补传失败，请手动处理"
   else
-    gh release create "$ID-$VER" "$LOCAL_COPY" --title "$ID $VER" --notes-file "$NOTEFILE" >/dev/null
-    ok "Release $ID-$VER 已创建"
+    gh release create "$ID-$VER" "$REL_ASSET" --title "$ID $VER" --notes-file "$NOTEFILE" >/dev/null
+    ok "Release $ID-$VER 已创建（资产 $REL_ASSET）"
   fi
+  gh api "repos/3115703202/ik-tools/releases/tags/$ID-$VER" > /tmp/rel.json 2>/dev/null || true
+  python3 - "$ID" "$VER" > /tmp/rel_bad.txt 2>/dev/null <<'PYREL' || true
+import json, sys
+pid, ver = sys.argv[1], sys.argv[2]
+try:
+    data = json.load(open('/tmp/rel.json'))
+except Exception:
+    sys.exit(0)
+want = '%s-%s.zip' % (pid, ver)
+for a in data.get('assets', []):
+    n = a.get('name', '')
+    if n != want and (n.endswith('.zip') or '插件' in n):
+        print(a.get('id'), n)
+PYREL
+  while read -r aid aname; do
+    [ -n "${aid:-}" ] || continue
+    gh api -X DELETE "repos/3115703202/ik-tools/releases/assets/$aid" >/dev/null 2>&1 && ok "清掉非 ASCII 资产 $aname"
+  done < /tmp/rel_bad.txt
+  rm -f "$REL_ASSET"
 elif [ "$DRY" = "1" ]; then
   say "dry-run 跳过 Release"
 fi
@@ -171,6 +241,34 @@ if [ "$FEISHU" = "1" ] && [ "$DRY" != "1" ]; then
   if command -v lark-cli >/dev/null 2>&1; then
     say "lark-cli 可用，执行上传（失败请手动补传）"
     lark-cli drive +upload --folder-token EMNufKgQBl6dB0d18UMcfC1Mnxh --file "$LOCAL_COPY" || say "上传失败，请手动补传"
+    # #3788：111 只保留最新版——同 id 的旧版本 zip / notes 一并清掉，目录恒定条目数
+    lark-cli drive files list --params '{"folder_token":"EMNufKgQBl6dB0d18UMcfC1Mnxh","page_size":200}' --format json > /tmp/fs.json 2>/dev/null || true
+    python3 - "$ID" "$VER" > /tmp/feishu_old.txt 2>/dev/null <<'PYFS' || true
+import sys, json
+pid, ver = sys.argv[1], sys.argv[2]
+try:
+    data = json.load(open('/tmp/fs.json'))
+except Exception:
+    sys.exit(0)
+items = data.get('data', {}).get('files') or data.get('files') or []
+for f in items:
+    n = f.get('name') or ''
+    if not (n.endswith('.zip') or n.endswith('.md')):
+        continue
+    if pid not in n or ver in n:
+        continue
+    tok = f.get('token') or f.get('file_token')
+    if tok:
+        print(tok, n)
+PYFS
+    while read -r tok nm; do
+      [ -n "${tok:-}" ] || continue
+      if lark-cli drive +delete --file-token "$tok" --type file --yes >/dev/null 2>&1; then
+        ok "清掉旧版 $nm"
+      else
+        say "旧件删除失败（可手动清）：$nm"
+      fi
+    done < /tmp/feishu_old.txt
   else
     say "本机无 lark-cli，跳过；需要时手动上传 $LOCAL_COPY 到 111"
   fi

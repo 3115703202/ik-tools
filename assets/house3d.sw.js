@@ -1,5 +1,5 @@
-// 建家模拟器离线缓存（1.42.0）：HTML 走网络优先，资源走缓存优先 —— 避免半新半旧
-var VER = '1.42.0';
+// 建家模拟器离线缓存（1.43.0）：HTML 走网络优先，资源走缓存优先 —— 避免半新半旧
+var VER = '1.43.0';
 var C_HTML = 'ik-h3d-html-' + VER;
 var C_ASSET = 'ik-h3d-asset-' + VER;
 var HTML_FILES = ['./house3d.html', './house3d.sw.js'];

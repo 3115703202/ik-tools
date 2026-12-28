@@ -584,6 +584,35 @@
     for (var i = 0; i < EN_FRAG.length; i++) out = out.split(EN_FRAG[i][0]).join(EN_FRAG[i][1]);
     return out === k ? null : out;
   }
+  // 1.43.0（#3781）：错误码统一带中英说明，不再只有一句中文
+  var ERR = {
+    'E-RANGE':   ['超出平地施工范围（半径 31m），往中间挪一点', 'Out of the 31m flat area — move toward the middle'],
+    'E-SCOPE':   ['按当前范围一块都没选上，换个范围', 'Nothing in this scope — pick another'],
+    'E-TPLMAX':  ['模板库满了（' + TPL_MY_MAX + ' 套），先在「我的模板」里删一套', 'Template slots full (' + TPL_MY_MAX + ') — delete one first'],
+    'E-EMPTY':   ['场上还没有房子', 'Nothing built on the lot yet'],
+    'E-GROUND':  ['点在地面上', 'Tap on the ground'],
+    'E-EXIST':   ['这套和「%s」一模一样，不用重复存', 'Identical to "%s" — no need to save again'],
+    'E-CELL':    ['这一格已经放了东西', 'This cell is already taken'],
+    'E-COPY':    ['场上没房子，先从模板或存档来一套', 'No house yet — load a template or save first']
+  };
+  function err(code, a) {
+    var e = ERR[code] || [String(code), String(code)];
+    var txt = (LANG === 'en' ? e[1] : e[0]).replace('%s', a == null ? '' : a);
+    toast(code + ' · ' + txt);
+  }
+  // 1.43.0（#3782）：单位做成可替换字典，换单位只改这一张表
+  var UNIT = {
+    sul:   ['硫', 'sulfur'],
+    block: ['块', 'blocks'],
+    cell:  ['格', 'cells'],
+    ppl:   ['人', 'ppl'],
+    sec:   ['秒', 's'],
+    m:     ['米', 'm']
+  };
+  function U(k) {
+    var u = UNIT[k] || [k, k];
+    return LANG === 'en' ? u[1] : u[0];
+  }
   function tr(s) {
     if (LANG !== 'en' || s == null) return s;
     var t = EN[s];
@@ -1376,7 +1405,7 @@
     // 平地施工范围：超过 31m 地面开始起伏，落上去会陷进土里
     var ccx = (p.x + 0.5) * CELL, ccz = (p.z + 0.5) * CELL;
     if (Math.hypot(ccx, ccz) > 31.5) {
-      if (!silent) toast('超出平地施工范围（半径 31m），往中间挪一点');
+      if (!silent) err('E-RANGE');
       return null;
     }
     p.id = state.seq++;
@@ -4260,7 +4289,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.42.0';
+  var VER = '1.43.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -5761,7 +5790,7 @@
   }
   function tplPlaceStart() {
     var arr = tplScope();
-    if (!arr.length) { toast('按当前范围一块都没选上，换个范围'); return; }
+    if (!arr.length) { err('E-SCOPE'); return; }
     closeSheet();
     TPLP.on = true; TPLP.k = TPLQ.open; TPLP.snap = arr;
     var mnx = 1e9, mnz = 1e9, mxx = -1e9, mxz = -1e9;
@@ -5783,7 +5812,9 @@
       b.onclick = function () { tplpEnd(); toast('已取消放置'); };
       document.body.appendChild(b);
     }
-    toast('手指点地面放下 · ' + (mxx - mnx + 1) + '×' + (mxz - mnz + 1) + ' 格 · 绿色框就是落点');
+    // 1.43.0（#3783）：长句拆短，英文更易读
+    if (LANG === 'en') toast('Tap ground to place · ' + (mxx - mnx + 1) + '×' + (mxz - mnz + 1) + ' cells · green = landing');
+    else toast('点地面放下 · ' + (mxx - mnx + 1) + '×' + (mxz - mnz + 1) + ' 格 · 绿框是落点');
   }
   function tplpKillGhost() {
     if (TPLP.grp) {
@@ -5825,7 +5856,7 @@
   }
   function tplpDrop(cx, cy) {
     var a = tplpAt(cx, cy);
-    if (!a) { toast('点在地面上'); return; }
+    if (!a) { err('E-GROUND'); return; }
     var dx = a.gx - TPLP.minX, dz = a.gz - TPLP.minZ;
     var snap = TPLP.snap.slice();
     pushHistory();
@@ -5835,7 +5866,8 @@
     });
     recomputeSupport(); refreshCost(); focusBase();
     tplpEnd();
-    toast('已放下 ' + n + '/' + snap.length + ' 块' + (n < snap.length ? '（出界或重叠的跳过了）' : ''));
+    if (LANG === 'en') toast('Placed ' + n + '/' + snap.length + ' blocks' + (n < snap.length ? ' · rest out of range' : ''));
+    else toast('已放下 ' + n + '/' + snap.length + ' 块' + (n < snap.length ? '（出界或重叠的跳过了）' : ''));
   }
   function tplpEnd() {
     TPLP.on = false;
@@ -6153,14 +6185,14 @@
     if (i) { i.focus(); i.select(); }
   }
   function myTplSave() {
-    if (!state.pieces.length) { toast('场上还没有房子'); return; }
-    if (TPL_MY.length >= TPL_MY_MAX) { toast('模板库满了（' + TPL_MY_MAX + ' 套），先在「我的模板」里删一套'); return; }
+    if (!state.pieces.length) { err('E-EMPTY'); return; }
+    if (TPL_MY.length >= TPL_MY_MAX) { err('E-TPLMAX'); return; }
     var inp = document.getElementById('tplName');
     var name = String((inp && inp.value) || '').trim() || ('我的基地 ' + (TPL_MY.length + 1));
     var snap = JSON.parse(snapshot());
     var json = JSON.stringify(snap);
     for (var i = 0; i < TPL_MY.length; i++) {
-      if (JSON.stringify(TPL_MY[i].pieces) === json) { toast('这套和「' + TPL_MY[i].name + '」一模一样，不用重复存'); return; }
+      if (JSON.stringify(TPL_MY[i].pieces) === json) { err('E-EXIST', TPL_MY[i].name); return; }
     }
     var st = myTplStats(snap);
     // 1.41.0（#3768/#3769）：同名再存 = 覆盖，版本号 +1
@@ -8715,7 +8747,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, MAT: function () { return MAT; }, matSheet: matSheet, matTripsSheet: matTripsSheet, matConvSheet: matConvSheet, matConvDo: matConvDo, matSetInv: matSetInv, matSetTrip: matSetTrip, matSrc: matSrc, matCopy: matCopy, matCopyText: matCopyText, matSum: matSum, matTrips: matTrips, matPieces: matPieces, matGap: matGap, matCanBuild: matCanBuild, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf, adaptSheet: adaptSheet, adaptReflow: adaptReflow, frSet: frSet, uiSet: uiSet, FR: function () { return FR; }, UIK: function () { return UIK; }, keepCam: keepCam, penToggle: penToggle, perfToggle: perfToggle, diagCopy: diagCopy, diagnoseText: diagnoseText, hash32: hash32, saveHash: saveHash, ADAPT: function () { return ADAPT; }, PAD: function () { return PAD; }, LITE: function () { return LITE; }, fxToggle: fxToggle, liteAsk: liteAsk, liteSheet: liteSheet, TPL: function () { return TPL; }, TPLQ: function () { return TPLQ; }, tplDetail: tplDetail, tplLv: tplLv, tplGo: tplGo, tplSaveAs: tplSaveAs, tplFix: tplFix, tplVisible: tplVisible, tplSnap: tplSnap, tplHotN: tplHotN, tplHit: tplHit, tplBars: tplBars, langSheet: langSheet, setLang: setLang, LANG: function () { return LANG; }, tr: tr, fmtDate: fmtDate, tplPlaceStart: tplPlaceStart, tplPlaceEnd: tplpEnd, tplScope: tplScope, tplScopeSet: tplScopeSet, tplScopeWall: tplScopeWall, tplSavePng: tplSavePng, tplpDrop: tplpDrop, TPLP: function () { return TPLP; }, sheetRedraw: sheetRedraw,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, MAT: function () { return MAT; }, matSheet: matSheet, matTripsSheet: matTripsSheet, matConvSheet: matConvSheet, matConvDo: matConvDo, matSetInv: matSetInv, matSetTrip: matSetTrip, matSrc: matSrc, matCopy: matCopy, matCopyText: matCopyText, matSum: matSum, matTrips: matTrips, matPieces: matPieces, matGap: matGap, matCanBuild: matCanBuild, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf, adaptSheet: adaptSheet, adaptReflow: adaptReflow, frSet: frSet, uiSet: uiSet, FR: function () { return FR; }, UIK: function () { return UIK; }, keepCam: keepCam, penToggle: penToggle, perfToggle: perfToggle, diagCopy: diagCopy, diagnoseText: diagnoseText, hash32: hash32, saveHash: saveHash, ADAPT: function () { return ADAPT; }, PAD: function () { return PAD; }, LITE: function () { return LITE; }, fxToggle: fxToggle, liteAsk: liteAsk, liteSheet: liteSheet, TPL: function () { return TPL; }, TPLQ: function () { return TPLQ; }, tplDetail: tplDetail, tplLv: tplLv, tplGo: tplGo, tplSaveAs: tplSaveAs, tplFix: tplFix, tplVisible: tplVisible, tplSnap: tplSnap, tplHotN: tplHotN, tplHit: tplHit, tplBars: tplBars, err: err, U: U, UNIT: function () { return UNIT; }, ERR: function () { return ERR; }, langSheet: langSheet, setLang: setLang, LANG: function () { return LANG; }, tr: tr, fmtDate: fmtDate, tplPlaceStart: tplPlaceStart, tplPlaceEnd: tplpEnd, tplScope: tplScope, tplScopeSet: tplScopeSet, tplScopeWall: tplScopeWall, tplSavePng: tplSavePng, tplpDrop: tplpDrop, TPLP: function () { return TPLP; }, sheetRedraw: sheetRedraw,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -9485,7 +9517,7 @@
       x.fillText(enP ? 'No raid route yet' : '还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK Toolbox · house3d 1.42.0 · ' + (enP ? new Date().toLocaleDateString('en-US') : new Date().toLocaleDateString('zh-CN')), 64, H - 74);
+    x.fillText('IK Toolbox · house3d 1.43.0 · ' + (enP ? new Date().toLocaleDateString('en-US') : new Date().toLocaleDateString('zh-CN')), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
