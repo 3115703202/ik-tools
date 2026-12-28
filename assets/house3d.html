@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.26.0</title>
+<title>建家模拟器 · 3D 1.27.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -155,13 +155,17 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
 .part.on{border-color:rgba(243,203,132,.55);color:#ffe2b0;
   background:linear-gradient(170deg,rgba(243,203,132,.24),rgba(243,203,132,.06));
   box-shadow:0 0 16px rgba(243,203,132,.18),inset 0 1px 0 rgba(255,255,255,.2)}
-#tplPanel{-webkit-mask-image:none;mask-image:none}
+#tplPanel{-webkit-mask-image:none;mask-image:none;scroll-snap-type:x proximity}
+#tplPanel .part{scroll-snap-align:start}
 #tplPanel .part{width:auto;flex:1 1 0;min-width:0;height:58px;padding:6px 8px;align-items:flex-start;
   justify-content:center;gap:2px}
 #tplPanel .part .t1{font-size:10.5px;color:var(--ink);font-weight:600;white-space:normal;line-height:1.25;text-align:left}
 #tplPanel .part small{white-space:normal;line-height:1.25;text-align:left;opacity:.55}
-#tplPanel .part{height:72px}
-#tplPanel .part .tb{display:block;font-size:8px;line-height:1.25;margin-top:2px;color:#8fe6b8;text-align:left;white-space:normal}
+#tplPanel .part{height:80px}
+#tplPanel .part.slim{flex:0 0 56px;align-items:center;justify-content:center;padding:4px}
+#tplPanel .part.slim .t1{font-size:17px;text-align:center;line-height:1}
+#tplPanel .part.slim small{font-size:8px;text-align:center;line-height:1.2;margin-top:3px}
+#tplPanel .part .tb{display:block;font-size:7.5px;line-height:1.2;margin-top:2px;color:#8fe6b8;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wpn{flex:0 0 auto;width:62px;height:58px;border-radius:15px;border:1px solid rgba(255,255,255,.07);
   background:linear-gradient(170deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
   color:var(--dim);font-size:10.5px;font-family:inherit;display:flex;flex-direction:column;

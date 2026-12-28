@@ -3882,7 +3882,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.26.0';
+  var VER = '1.27.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -5104,6 +5104,218 @@
     TPL_BUD[k] = res;
     return res;
   }
+  // ---------------- 1.27.0（清单 #3653 – #3660）：把自家的房子存成模板 ----------------
+  var TPL_MY_MAX = 12;
+  var TPL_MY = [];
+  function loadTplMy() {
+    TPL_MY.length = 0;            // 原地清空：对外暴露的引用不能换掉
+    try {
+      var j = JSON.parse(localStorage.getItem('ik_h3d_mytpl') || '[]');
+      if (Array.isArray(j)) {
+        j.forEach(function (t) {
+          if (t && Array.isArray(t.pieces) && t.pieces.length && t.name && TPL_MY.length < TPL_MY_MAX) TPL_MY.push(t);
+        });
+      }
+    } catch (e) { }
+  }
+  function saveTplMy() {
+    try { localStorage.setItem('ik_h3d_mytpl', JSON.stringify(TPL_MY)); return true; }
+    catch (e) { toast('模板库放不下了，先删一两套'); return false; }
+  }
+  function myTplStats(pieces) {
+    var st = { blocks: 0, hp: 0, sec: 0, sul: 0, mats: { wood: 0, stone: 0, metal: 0, hqm: 0 } };
+    pieces.forEach(function (a) {
+      var kind = a[0], g = Math.max(0, Math.min(4, a[4] | 0));
+      if (isDeploy(kind)) return;
+      var r = RECIPE[kind] || RECIPE.wall, c = { wood: r.wood, stone: 0, metal: 0, hqm: 0 };
+      if (g >= 1) c.wood += r.wood;
+      if (g >= 2) c.stone += r.stone;
+      if (g >= 3) c.metal += r.metal;
+      if (g >= 4) c.hqm += r.hqm;
+      st.blocks++;
+      st.hp += (GRADES[g] ? GRADES[g].hp : 250);
+      st.sec += (BUILD_SEC[g] || 3) + (kind === 'foundation' ? 2 : 0);
+      st.sul += matSul(c);
+      st.mats.wood += c.wood; st.mats.stone += c.stone; st.mats.metal += c.metal; st.mats.hqm += c.hqm;
+    });
+    return st;
+  }
+  function myTplFind(id) {
+    for (var i = 0; i < TPL_MY.length; i++) if (String(TPL_MY[i].id) === String(id)) return TPL_MY[i];
+    return null;
+  }
+  function myTplSaveSheet() {
+    if (!state.pieces.length) { toast('场上还没有房子，先盖几块'); return; }
+    var st = myTplStats(JSON.parse(snapshot()));
+    var def = '我的基地 ' + (TPL_MY.length + 1);
+    openSheet('<h3>存为模板</h3>' +
+      '<div style="font-size:11px;color:#8fa0b8;margin:0 0 8px">把现在这栋存进本机模板库（最多 ' + TPL_MY_MAX + ' 套）· 现在 ' +
+      st.blocks + ' 块 · ≈' + fmtN(st.sul) + ' 硫 · 单人 ' + mmssOf(st.sec) + '</div>' +
+      '<input id="tplName" style="width:100%;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.16);' +
+      'background:rgba(255,255,255,.05);color:#e8f1ff;font-size:13px;padding:0 10px;outline:none" value="' + def + '">' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.myTplSave()">存进模板库</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">取消</button></div>');
+    var i = document.getElementById('tplName');
+    if (i) { i.focus(); i.select(); }
+  }
+  function myTplSave() {
+    if (!state.pieces.length) { toast('场上还没有房子'); return; }
+    if (TPL_MY.length >= TPL_MY_MAX) { toast('模板库满了（' + TPL_MY_MAX + ' 套），先在「我的模板」里删一套'); return; }
+    var inp = document.getElementById('tplName');
+    var name = String((inp && inp.value) || '').trim() || ('我的基地 ' + (TPL_MY.length + 1));
+    var snap = JSON.parse(snapshot());
+    var json = JSON.stringify(snap);
+    for (var i = 0; i < TPL_MY.length; i++) {
+      if (JSON.stringify(TPL_MY[i].pieces) === json) { toast('这套和「' + TPL_MY[i].name + '」一模一样，不用重复存'); return; }
+    }
+    var st = myTplStats(snap);
+    TPL_MY.unshift({ id: Date.now(), name: name.slice(0, 20), at: Date.now(), pieces: snap,
+      blocks: st.blocks, sul: st.sul, sec: st.sec });
+    if (!saveTplMy()) { TPL_MY.shift(); return; }
+    closeSheet(); buildTpl();
+    toast('已存为「' + name.slice(0, 20) + '」· ' + st.blocks + ' 块 · ≈' + fmtN(st.sul) + ' 硫');
+  }
+  function tplMoreSheet() {
+    var h = '<h3>模板</h3>' +
+      '<div style="font-size:11px;color:#8fa0b8;margin:0 0 8px">内置三套是现成的；自己盖的房子可以存进本机模板库反复用</div>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.myTplSaveSheet()">＋ 存当前房子为模板</button>' +
+      '<button onclick="window.__h3d.myTplSheet()">我的模板 ' + TPL_MY.length + '</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  function myTplSheet() {
+    var cur = state.pieces.length ? myTplStats(JSON.parse(snapshot())) : null;
+    var h = '<h3>我的模板</h3>';
+    h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 8px">存在本机 · 最多 ' + TPL_MY_MAX + ' 套（现在 ' + TPL_MY.length + ' 套）· 套用会替换当前场地，可撤销</div>';
+    if (!TPL_MY.length) {
+      h += '<p style="font-size:12.5px;opacity:.85;margin:0 0 8px">还没有自己的模板。在「模板」页点「＋ 存为模板」把现在这栋存进来。</p>';
+    }
+    TPL_MY.forEach(function (t) {
+      var d = t.at ? new Date(t.at) : null;
+      var when = d ? (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) : '';
+      var diff = cur && cur.sul ? (t.sul - cur.sul) : 0;
+      var cmp = '';
+      if (!cur) cmp = '<span style="color:#8fa0b8">场上没房子，没法比</span>';
+      else if (!cur.sul) cmp = '<span style="color:#8fa0b8">场上这套几乎不费硫</span>';
+      else cmp = diff > 0 ? '<span style="color:#ffad9f">比现在多 ≈' + fmtN(diff) + ' 硫</span>'
+        : (diff < 0 ? '<span style="color:#8fe6b8">比现在省 ≈' + fmtN(-diff) + ' 硫</span>' : '<span style="color:#8fa0b8">硫和现在一样</span>');
+      h += '<div style="padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);margin:0 0 6px">' +
+        '<div style="display:flex;align-items:baseline;gap:6px"><b style="font-size:12.5px;color:#e8f1ff">' + t.name + '</b>' +
+        '<span style="font-size:9.5px;color:#6f829c;margin-left:auto">' + when + '</span></div>' +
+        '<div style="font-size:10.5px;color:#9fb0c6;margin:3px 0 5px">' + t.blocks + ' 块 · ≈' + fmtN(t.sul) + ' 硫 · 单人 ' +
+        mmssOf(t.sec) + ' · ' + cmp + '</div>' +
+        '<div style="display:flex;gap:5px">' +
+        '<button class="sb on" style="flex:1" onclick="window.__h3d.myTplUseAsk(' + t.id + ')">套用</button>' +
+        '<button class="sb" style="flex:0 0 56px" onclick="window.__h3d.myTplRename(' + t.id + ')">改名</button>' +
+        '<button class="sb" style="flex:0 0 56px" onclick="window.__h3d.myTplShare(' + t.id + ')">分享</button>' +
+        '<button class="sb" style="flex:0 0 46px;color:#ffad9f" onclick="window.__h3d.myTplDelAsk(' + t.id + ')">删</button>' +
+        '</div></div>';
+    });
+    h += '<div style="font-size:10.5px;color:#8fa0b8;margin:9px 0 4px">收到别人的分享码，先存成模板再挑着套：</div>' +
+      '<textarea id="tplCode" placeholder="粘贴 IK3D1 分享码" style="width:100%;height:64px;border-radius:11px;border:1px solid rgba(255,255,255,.16);' +
+      'background:rgba(255,255,255,.05);color:#dbe6f5;font-size:11px;padding:8px;outline:none;resize:none"></textarea>' +
+      '<div class="row"><button onclick="window.__h3d.myTplImport()">存为模板</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  function myTplUseAsk(id) {
+    var t = myTplFind(id);
+    if (!t) return;
+    openSheet('<h3>套用「' + t.name + '」？</h3>' +
+      '<div style="font-size:11.5px;color:#cfe0f5;margin:0 0 6px">' + t.blocks + ' 块 · ≈' + fmtN(t.sul) + ' 硫 · 单人 ' + mmssOf(t.sec) + '</div>' +
+      '<p style="font-size:11.5px;color:#ffad9f;margin:0 0 8px">当前场上的房子会被替换（可以撤销回来）。</p>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.myTplUse(' + t.id + ')">替换并套用</button>' +
+      '<button class="gray" onclick="window.__h3d.myTplSheet()">再看看</button></div>');
+  }
+  function myTplUse(id) {
+    var t = myTplFind(id);
+    if (!t) return;
+    pushHistory();
+    restore(JSON.stringify(t.pieces));
+    refreshHud(); markDirty(); fitCamera(1.18);
+    closeSheet();
+    toast('已套用「' + t.name + '」· ' + t.blocks + ' 块（可撤销）');
+  }
+  function myTplRename(id) {
+    var t = myTplFind(id);
+    if (!t) return;
+    openSheet('<h3>改名</h3><input id="tplName2" style="width:100%;height:40px;border-radius:12px;' +
+      'border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e8f1ff;font-size:13px;' +
+      'padding:0 10px;outline:none" value="' + t.name + '">' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.myTplRenameDo(' + t.id + ')">保存</button>' +
+      '<button class="gray" onclick="window.__h3d.myTplSheet()">返回</button></div>');
+    var i = document.getElementById('tplName2');
+    if (i) { i.focus(); i.select(); }
+  }
+  function myTplRenameDo(id) {
+    var t = myTplFind(id);
+    if (!t) return;
+    var i = document.getElementById('tplName2');
+    var nm = String((i && i.value) || '').trim();
+    if (!nm) return toast('名字不能空着');
+    t.name = nm.slice(0, 20);
+    if (!saveTplMy()) return;
+    buildTpl(); myTplSheet();
+    toast('已改名：' + t.name);
+  }
+  function myTplDelAsk(id) {
+    var t = myTplFind(id);
+    if (!t) return;
+    openSheet('<h3>删掉「' + t.name + '」？</h3>' +
+      '<p style="font-size:11.5px;color:#ffad9f;margin:0 0 8px">删了就找不回来，分享码如果发过别人还能再存。</p>' +
+      '<div class="row"><button class="pri" style="background:linear-gradient(160deg,#ffb2a8,#e06a5c)" onclick="window.__h3d.myTplDel(' + t.id + ')">确认删除</button>' +
+      '<button class="gray" onclick="window.__h3d.myTplSheet()">不了</button></div>');
+  }
+  function myTplDel(id) {
+    for (var i = TPL_MY.length - 1; i >= 0; i--) if (String(TPL_MY[i].id) === String(id)) TPL_MY.splice(i, 1);
+    if (!saveTplMy()) return;
+    buildTpl(); myTplSheet();
+    toast('已删除');
+  }
+  function myTplShare(id) {
+    var t = myTplFind(id);
+    if (!t) return;
+    var code;
+    try { code = shareEncode(JSON.stringify(t.pieces)); } catch (e) { return toast('生成分享码失败'); }
+    openSheet('<h3>分享「' + t.name + '」</h3>' +
+      '<div style="font-size:11px;color:#8fa0b8;margin:0 0 6px">' + t.blocks + ' 块 · 码长 ' + code.length + ' 字符 · 对方在「我的模板 → 粘贴分享码」存进库</div>' +
+      '<textarea readonly style="width:100%;height:96px;border-radius:11px;border:1px solid rgba(255,255,255,.16);' +
+      'background:rgba(20,28,40,.7);color:#9fd8ff;font-size:10.5px;padding:8px;outline:none;resize:none">' + code + '</textarea>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.myTplCopy(' + t.id + ')">复制分享码</button>' +
+      '<button class="gray" onclick="window.__h3d.myTplSheet()">返回</button></div>');
+    window.__tplCode = code;
+  }
+  function myTplCopy(id) {
+    var t = myTplFind(id);
+    var code = window.__tplCode || (t ? shareEncode(JSON.stringify(t.pieces)) : '');
+    if (!code) return toast('没有可复制的码');
+    var done = function () { toast('分享码已复制，发给对方就行'); };
+    var fail = function () {
+      var ta = document.createElement('textarea');
+      ta.value = code; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，长按码自己抄一下'); }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, fail);
+    else fail();
+  }
+  function myTplImport() {
+    var ta = document.getElementById('tplCode');
+    var r = shareDecode((ta && ta.value) || '');
+    if (!r.ok) return toast('读不出来：' + r.why);
+    var n = shareCount(r.json);
+    if (!n) return toast('码里没有构件');
+    if (TPL_MY.length >= TPL_MY_MAX) return toast('模板库满了（' + TPL_MY_MAX + ' 套），先删一套');
+    var snap = JSON.parse(r.json);
+    var st = myTplStats(snap);
+    TPL_MY.unshift({ id: Date.now(), name: '导入 ' + st.blocks + ' 块', at: Date.now(), pieces: snap,
+      blocks: st.blocks, sul: st.sul, sec: st.sec });
+    if (!saveTplMy()) { TPL_MY.shift(); return; }
+    buildTpl(); myTplSheet();
+    toast('已存成模板：' + st.blocks + ' 块 · ≈' + fmtN(st.sul) + ' 硫');
+  }
+
   function buildTpl() {
     var box = document.getElementById('tplPanel');
     if (!box) return;
@@ -5117,6 +5329,11 @@
       b.onclick = function () { tplBuild(t.k); };
       box.appendChild(b);
     });
+    var addB = document.createElement('button');
+    addB.className = 'part slim';
+    addB.innerHTML = '<span class="t1">＋</span><small>存模板 / 我的 ' + TPL_MY.length + '</small>';
+    addB.onclick = function () { tplMoreSheet(); };
+    box.appendChild(addB);
     setTimeout(function () {
       TPL.forEach(function (t) {
         var bd = tplBudget(t.k);
@@ -5487,7 +5704,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -5621,6 +5838,7 @@
 
   // ---------------- 启动 ----------------
   buildScatter();
+  loadTplMy();
   buildParts(); buildDeploys(); buildTpl(); buildGrades(); buildRaidbar();
   applySize(); fitCamera((innerWidth / Math.max(1, innerHeight)) < 0.72 ? 0.96 : 0.86); refreshCost(); refreshHud();
   // 默认演示房：3x3 石屋，双门 + 两窗 + 内隔间 + 半层楼板（开顶方便看内部）
@@ -6243,7 +6461,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.26.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.27.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
