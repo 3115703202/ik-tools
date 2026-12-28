@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.38.0</title>
+<title>建家模拟器 · 3D 1.39.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -162,10 +162,10 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
   box-shadow:0 0 16px rgba(243,203,132,.18),inset 0 1px 0 rgba(255,255,255,.2)}
 #tplPanel{-webkit-mask-image:none;mask-image:none;scroll-snap-type:x proximity}
 #tplPanel .part{scroll-snap-align:start}
-#tplPanel .part{width:auto;flex:1 1 0;min-width:0;height:58px;padding:6px 8px;align-items:flex-start;
+#tplPanel .part{width:100px;flex:0 0 100px;min-width:100px;height:58px;padding:6px 8px;align-items:flex-start;
   justify-content:center;gap:2px}
 #tplPanel .part .t1{font-size:10.5px;color:var(--ink);font-weight:600;white-space:normal;line-height:1.25;text-align:left}
-#tplPanel .part small{white-space:normal;line-height:1.25;text-align:left;opacity:.55}
+#tplPanel .part small{white-space:normal;line-height:1.2;text-align:left;opacity:.55;font-size:8px;max-height:19px;overflow:hidden}
 #tplPanel .part{height:80px}
 #tplPanel .part.slim{flex:0 0 56px;align-items:center;justify-content:center;padding:4px}
 #tplPanel .part.slim .t1{font-size:17px;text-align:center;line-height:1}
@@ -463,6 +463,47 @@ body.ui-l #sheet .box{font-size:14.2px}
 body.ui-l #sheet .box h3{font-size:17px}
 body.ui-s .part{width:50px;height:50px;border-radius:13px;font-size:9.4px}
 body.ui-s .tools button{width:42px;height:42px}
+
+/* 1.39.0（#3749–#3756）：老内核轻量模式 / 手势条留白 / 5 寸小屏 / 7 寸大屏 / 模板卡人数 */
+body.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+body.lite .card,body.lite .dock,body.lite .top,body.lite #sheet .box{background:#101720f2!important}
+body.lite .brand .dot{animation:none!important}
+
+/* 全面屏手势条：没有 safe-area 的机型单独再垫 18px，免得建造条压在小白条上 */
+body.nogest .dock{padding-bottom:calc(10px + 18px)}
+body.nogest #walkBuild{bottom:calc(env(safe-area-inset-bottom,0px) + 34px)}
+body.nogest #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 262px)}
+body.nogest #fixHud{bottom:calc(env(safe-area-inset-bottom,0px) + 292px)}
+
+/* 5 寸小屏（≤360px）：整体缩一档，别让三列挤成一条缝 */
+@media (max-width:360px){
+  .leftcol .card{width:150px}
+  .top{padding:0 8px}
+  .brand b{font-size:12.5px}
+  .brand small{font-size:8px}
+  .tools button{width:40px;height:40px;border-radius:11px}
+  .tools button svg{width:17px;height:17px}
+  .part{width:50px;height:50px;border-radius:13px}
+  .part svg{width:17px;height:17px}
+  .part .t1,.part small{font-size:8.4px}
+  .seg button{font-size:11px;padding:5px 10px}
+  .trbtn{height:27px;padding:0 7px;font-size:10px}
+  #parts{gap:5px}
+  .tabs button{height:25px;padding:0 9px;font-size:10.5px}
+  #sheet .box{font-size:12.4px}
+  #walkBuild{width:154px;left:132px}
+}
+/* 7 寸及以上：按钮放大到好点 */
+@media (min-width:900px){
+  .part{width:64px;height:64px}
+  .part svg{width:22px;height:22px}
+  .tools button{width:50px;height:50px}
+  .tools button svg{width:20px;height:20px}
+}
+@media (max-width:360px){#tplPanel .part{width:92px;flex:0 0 92px;min-width:92px}}
+/* 模板卡上的人数角标 */
+.part .pp{position:absolute;right:5px;top:4px;font-size:8px;color:#9fe3c8;opacity:.85}
+.part[data-k]{position:relative}
 </style>
 </head>
 <body>
