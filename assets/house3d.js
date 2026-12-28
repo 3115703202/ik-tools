@@ -2388,6 +2388,42 @@
       '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
   }
 
+  // ---------------- 材料换算（#3634） ----------------
+  function matSheet() {
+    var tplLines = Object.keys(TPL_BUD).map(function (k) {
+      var n = (TPL.filter(function (x) { return x.k === k; })[0] || { n: k }).n, b = TPL_BUD[k];
+      return '<div style="font-size:10.5px;color:#9fb0c6;margin:0 0 3px">' + n + '：≈' + fmtN(b.sul) + ' 硫 · 木 ' +
+        fmtN(b.mats.wood) + ' · 石 ' + fmtN(b.mats.stone) + (b.mats.metal ? ' · 金属 ' + fmtN(b.mats.metal) : '') + '</div>';
+    }).join('');
+    openSheet('<h3>材料换算</h3>' +
+      '<div style="font-size:11px;color:#8fa0b8;margin:0 0 8px">按熔炉近似：木 1 · 石 2 · 金属 4 · 高金 8 硫每单位（只用来比贵贱）</div>' +
+      '<div class="row"><input id="msSul" type="number" min="0" step="100" placeholder="有多少硫" ' +
+      'style="flex:1;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e8f1ff;font-size:13px;padding:0 10px;outline:none" ' +
+      'oninput="window.__h3d.matCalc()"><button class="sb" style="flex:0 0 62px" onclick="window.__h3d.matCalc()">算</button></div>' +
+      '<div id="msOut" style="font-size:12px;color:#dbe6f5;margin:6px 0 2px;line-height:1.7">输入硫磺总量，换成木/石/金属/高金各能买多少</div>' +
+      (tplLines ? '<div style="margin-top:8px"><div style="font-size:10px;color:#8fa0b8;margin-bottom:3px">模板整栋的料（本机算出来的）</div>' + tplLines + '</div>' : '') +
+      '<div style="font-size:10.5px;color:#8fa0b8;margin-top:8px">反向：' +
+      '<span style="cursor:pointer;text-decoration:underline" onclick="window.__h3d.matCalc(1000)">1k 石</span> / ' +
+      '<span style="cursor:pointer;text-decoration:underline" onclick="window.__h3d.matCalc(5000)">5k 石</span> 换成硫看看</div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  function matCalc(stoneN) {
+    var out = document.getElementById('msOut');
+    if (!out) return;
+    if (stoneN) {
+      out.innerHTML = '石 ' + stoneN.toLocaleString() + ' ≈ <b>' + (stoneN * SUL_RATE.stone).toLocaleString() + '</b> 硫当量' +
+        '<div style="font-size:10.5px;color:#8fa0b8;margin-top:4px">同样的硫去换：木 ' + (stoneN * 2).toLocaleString() +
+        ' · 金属 ' + Math.round(stoneN / 2).toLocaleString() + ' · 高金 ' + Math.round(stoneN / 4).toLocaleString() + '</div>';
+      return;
+    }
+    var i = document.getElementById('msSul');
+    var n = Math.max(0, Math.round(+((i && i.value) || 0)));
+    if (!n) { out.textContent = '输入硫磺总量，换成木/石/金属/高金各能买多少'; return; }
+    out.innerHTML = '硫 ' + n.toLocaleString() + ' 能换：木 <b>' + n.toLocaleString() + '</b> · 石 <b>' +
+      Math.floor(n / 2).toLocaleString() + '</b> · 金属 <b>' + Math.floor(n / 4).toLocaleString() + '</b> · 高金 <b>' +
+      Math.floor(n / 8).toLocaleString() + '</b>';
+  }
+
   // ---------------- 分享码 v2：LZW + base64url + CRC16 ----------------
   // 1.18 及以前是小写不动的裸 base64（= JSON），块一多能到一两万字符，抄错一位也只会静默导入半座房子。
   // 现在：IK3D1.<CRC16>.<LZW 压缩后 base64url>，400 块从 1.6 万字符压到 4 千，抄错直接报校验不过。
@@ -3846,6 +3882,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
+  var VER = '1.25.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -4901,6 +4938,22 @@
       box.appendChild(b);
     });
   }
+  // 1.25.0（清单 #3626 / #3634）：模板先算「这栋要多少料、多少硫当量」，再让人决定盖不盖
+  var TPL_BUD = {};
+  function mmssOf(t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
+  function tplBudget(k) {
+    if (TPL_BUD[k]) return TPL_BUD[k];
+    var snap = snapshot(), hLen = history.length, fLen = future.length;
+    tplBuild(k);                       // 借真实建房流程量尺寸，量完就撤回
+    var rows = planRows(), st = planStats(rows);
+    var res = { blocks: st.blocks, hp: st.hp, sul: st.sul, sec: st.sec, mats: st.mats };
+    restore(snap);
+    history.length = hLen; future.length = fLen;
+    _lastCostSul = null;
+    refreshHud(); refreshCost();
+    TPL_BUD[k] = res;
+    return res;
+  }
   function buildTpl() {
     var box = document.getElementById('tplPanel');
     if (!box) return;
@@ -4909,10 +4962,21 @@
       var b = document.createElement('button');
       b.className = 'part';
       b.dataset.k = t.k;
-      b.innerHTML = '<span class="t1">' + t.n + '</span><small>' + t.d + '</small>';
+      b.innerHTML = '<span class="t1">' + t.n + '</span><small>' + t.d + '</small>' +
+        '<span class="tb" data-bud="' + t.k + '"></span>';
       b.onclick = function () { tplBuild(t.k); };
       box.appendChild(b);
     });
+    setTimeout(function () {
+      TPL.forEach(function (t) {
+        var bd = tplBudget(t.k);
+        var el = box.querySelector('[data-bud="' + t.k + '"]');
+        if (!el) return;
+        el.textContent = '≈' + fmtN(bd.sul) + ' 硫 · 单人 ' + mmssOf(bd.sec);
+        el.title = '木 ' + fmtN(bd.mats.wood) + ' · 石 ' + fmtN(bd.mats.stone) +
+          (bd.mats.metal ? ' · 金属 ' + fmtN(bd.mats.metal) : '') + ' · ' + bd.blocks + ' 块';
+      });
+    }, 60);
   }
   function buildGrades() {
     var box = $('#grades');
@@ -5113,6 +5177,7 @@
   $('#btnFile').onclick = function () {
     openSheet('<h3>存档与编辑</h3>' +
       '<p>存档存在本机浏览器里，三个槽各放一套房子。</p>' +
+      '<p style="font-size:10.5px;color:#8fa0b8;margin:0 0 8px">house3d ' + VER + ' · PWA 离线可用</p>' +
       '<div class="row"><button class="pri" onclick="window.__h3d.openSlots()">管理存档（3 槽）</button></div>' +
       '<div class="row"><button onclick="window.__h3d.share()">分享码</button>' +
       '<button onclick="window.__h3d.importSheet()">导入码</button></div>' +
@@ -5120,6 +5185,8 @@
       '<button onclick="window.__h3d.duplicate()">复制一份</button></div>' +
       '<div class="row"><button onclick="window.__h3d.buildPlan()">施工清单</button>' +
       '<button onclick="window.__h3d.checkSheet()">房屋体检</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.matSheet()">材料换算</button>' +
+      '<button onclick="window.__h3d.openSlots()">存档槽</button></div>' +
       '<div class="row"><button onclick="window.__h3d.unifySheet()">统一材质</button>' +
       '<button onclick="window.__h3d.handToggle()">左手 / 右手</button></div>' +
       '<div class="row"><button onclick="window.__h3d.deploySheet()">部署物一览</button>' +
@@ -5269,7 +5336,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -6025,7 +6092,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.24.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.25.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.24.0</title>
+<title>建家模拟器 · 3D 1.25.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -160,6 +160,8 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
   justify-content:center;gap:2px}
 #tplPanel .part .t1{font-size:10.5px;color:var(--ink);font-weight:600;white-space:normal;line-height:1.25;text-align:left}
 #tplPanel .part small{white-space:normal;line-height:1.25;text-align:left;opacity:.55}
+#tplPanel .part{height:72px}
+#tplPanel .part .tb{display:block;font-size:8px;line-height:1.25;margin-top:2px;color:#8fe6b8;text-align:left;white-space:normal}
 .wpn{flex:0 0 auto;width:62px;height:58px;border-radius:15px;border:1px solid rgba(255,255,255,.07);
   background:linear-gradient(170deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
   color:var(--dim);font-size:10.5px;font-family:inherit;display:flex;flex-direction:column;
@@ -357,6 +359,15 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
 #simBar .r2 button.on{background:linear-gradient(160deg,#ffe1a8,#e2b266);color:#20180a;border:0;font-weight:600}
 #simBar .prog{position:absolute;left:0;bottom:0;height:2px;width:0;
   background:linear-gradient(90deg,#f3cb84,#ff7364);box-shadow:0 0 10px rgba(243,203,132,.7)}
+#netTip{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%) translateY(-8px);
+  z-index:30;padding:4px 10px;border-radius:999px;background:rgba(255,150,140,.16);border:1px solid rgba(255,150,140,.38);
+  color:#ffc3ba;font-size:10px;letter-spacing:.5px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#netTip.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#swTip{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 196px);transform:translateX(-50%) translateY(6px);
+  z-index:31;padding:7px 14px;border-radius:999px;background:linear-gradient(160deg,#ffe1a8,#e2b266);color:#20180a;
+  font-size:11.5px;font-weight:600;box-shadow:0 8px 22px rgba(0,0,0,.35);opacity:0;pointer-events:none;
+  transition:opacity .25s,transform .25s;cursor:pointer}
+#swTip.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
 </style>
 </head>
 <body>
@@ -484,6 +495,9 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
   <div class="box" id="sheetBox"></div>
 </div>
 
+<div id="netTip">离线模式 · 断网也能玩</div>
+<div id="swTip">有新版本，点此刷新</div>
+
 <script src="three.min.js"></script>
 <script src="house3d.js"></script>
 <script>
@@ -493,8 +507,31 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
     var http = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
     if (!http) return;
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('house3d.sw.js').catch(function () { });
+      navigator.serviceWorker.register('house3d.sw.js').then(function (reg) {
+        // 1.25.0（清单 #3643）：装好新版并且已经有旧版在跑，就给「点此刷新」
+        reg.addEventListener('updatefound', function () {
+          var nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', function () {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              var tip = document.getElementById('swTip');
+              if (!tip) return;
+              tip.classList.add('on');
+              tip.onclick = function () { location.reload(); };
+            }
+          });
+        });
+      }).catch(function () { });
     });
+    // 1.25.0（清单 #3644）：离线时顶部标一行，别让人以为是卡住了
+    var net = function () {
+      var el = document.getElementById('netTip');
+      if (!el) return;
+      el.classList.toggle('on', !navigator.onLine);
+    };
+    window.addEventListener('online', net);
+    window.addEventListener('offline', net);
+    setTimeout(net, 1200);
   } catch (e) { }
 })();
 </script>
