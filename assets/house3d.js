@@ -775,6 +775,74 @@
   }
 
   // ---------------- 几何 ----------------
+  // 1.21.0（清单 #2850）：箱子名字标签——宽条文字精灵，浮在箱子上面
+  function nameSprite(text) {
+    var fs = 26, pad = 12;
+    var c = document.createElement('canvas'), g = c.getContext('2d');
+    g.font = '600 ' + fs + 'px -apple-system,"PingFang SC",sans-serif';
+    var w = Math.max(64, Math.ceil(g.measureText(text).width) + pad * 2), h = fs + pad * 2;
+    c.width = w; c.height = h; g = c.getContext('2d');
+    g.font = '600 ' + fs + 'px -apple-system,"PingFang SC",sans-serif';
+    var r = h / 2;
+    g.beginPath();
+    g.moveTo(r, 1); g.lineTo(w - r, 1); g.arc(w - r, r, r - 1, -Math.PI / 2, Math.PI / 2);
+    g.lineTo(r, h - 1); g.arc(r, r, r - 1, Math.PI / 2, -Math.PI / 2);
+    g.closePath();
+    g.fillStyle = 'rgba(7,12,20,.86)'; g.fill();
+    g.lineWidth = 2; g.strokeStyle = 'rgba(127,214,255,.55)'; g.stroke();
+    g.fillStyle = '#dff1ff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, w / 2, h / 2 + 1);
+    var t = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false }));
+    var k = 0.62 / h;                       // 约 0.6m 高的标签，别再糊住半个屏
+    sp.scale.set(w * k, h * k, 1);
+    sp.renderOrder = 9;
+    return sp;
+  }
+  function refreshBoxLabel(p) {
+    if (!p || !p.mesh) return;
+    if (p._lbl) { p.mesh.remove(p._lbl); if (p._lbl.material.map) p._lbl.material.map.dispose(); p._lbl.material.dispose(); p._lbl = null; }
+    if (!p.name) return;
+    var sp = nameSprite(p.name);
+    sp.position.set(0, 0.7, 0);
+    p.mesh.add(sp);
+    p._lbl = sp;
+  }
+
+  // 1.21.0（清单 #2847 / #2848）：部署物有效半径圈 + 炮塔扇形射界预览
+  var dvRing = null, dvFanG = null;
+  function ensureDeployPreview() {
+    if (dvRing) return;
+    dvRing = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 96),
+      new THREE.MeshBasicMaterial({ color: 0x7fd6ff, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false }));
+    dvRing.rotation.x = -Math.PI / 2; dvRing.visible = false;
+    scene.add(dvRing);
+    var fan = new THREE.Mesh(new THREE.CircleGeometry(1, 56, -Math.PI / 3, Math.PI * 2 / 3),
+      new THREE.MeshBasicMaterial({ color: 0xffb64d, transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false }));
+    fan.rotation.x = -Math.PI / 2;
+    dvFanG = new THREE.Group(); dvFanG.add(fan); dvFanG.visible = false;
+    scene.add(dvFanG);
+  }
+  function deployPreview(p, on) {
+    ensureDeployPreview();
+    if (!on || !p || !isDeploy(p.kind)) { dvRing.visible = false; dvFanG.visible = false; return; }
+    var pos = posOf(p);
+    var r = p.kind === 'tc' ? TC_R : (p.kind === 'turret' ? DEPLOY_MAP.turret.range : 0);
+    if (!r) { dvRing.visible = false; dvFanG.visible = false; return; }
+    // 地基顶面在 0.3，圈和扇区要画在上面，否则被楼板整个盖住看不见
+    var yy = (p.l || 0) * H + 0.34;
+    dvRing.visible = true;
+    dvRing.position.set(pos.x, yy, pos.z);
+    dvRing.scale.set(r, r, 1);
+    if (p.kind === 'turret') {
+      dvFanG.visible = true;
+      dvFanG.position.set(pos.x, yy + 0.02, pos.z);
+      dvFanG.scale.set(r, 1, r);
+      dvFanG.rotation.y = (1 - (p.d || 0)) * (Math.PI / 2);
+    } else dvFanG.visible = false;
+  }
+
   function box(w, h, d, x, y, z) {
     var g = new THREE.BoxGeometry(w, h, d);
     g.translate(x || 0, y || 0, z || 0);
@@ -1429,6 +1497,8 @@
     var bad = canPlace(p);
     ghostMat.color.setHex(bad ? 0xe2483f : 0x4fc08d);
     ghostTip(p, bad);
+    // 1.21.0（#2847 / #2848）：放部署物时直接画出它的有效半径，炮塔再叠加扇形射界
+    deployPreview(p, true);
     // 1.20.0（清单 #2833）：施工边界圈一直画着，不用等超范围才提示
     ensureBoundRing().visible = true;
   }
@@ -1437,6 +1507,7 @@
     if (ghost && ghost.mesh) { scene.remove(ghost.mesh); ghost.mesh = null; ghost.key = ''; }
     var t = document.getElementById('ghostTip'); if (t) t.classList.remove('on');
     if (boundRing) boundRing.visible = false;
+    if (dvRing) { dvRing.visible = false; dvFanG.visible = false; }
   }
 
   // 1.20.0（清单 #2832）：放置前就给出这块的材料与血量，以及连放档位
@@ -1458,6 +1529,20 @@
     var line = nameOf(p.kind) + (isDeploy(p.kind) ? '' : ' · ' + GRADES[p.g].name) +
       '｜' + (bits.length ? bits.join(' · ') : '无材料') + '｜' + hp + ' HP';
     if (chainN > 1 && !isDeploy(p.kind)) line += '｜<em>连放 ×' + chainN + '</em>';
+    // 1.21.0（#2847 / #2848）：部署物把有效范围写进提示
+    if (p.kind === 'tc') line += '｜<em>保护圈 ' + TC_R + 'm</em>';
+    if (p.kind === 'turret') line += '｜<em>射界 120° · ' + DEPLOY_MAP.turret.range + 'm（朝 ' + DIRN[p.d || 0] + '）</em>';
+    // 1.21.0（#2849）：地雷会踩到自己人
+    if (p.kind === 'trap') line += '｜<b>自己人也会踩到</b>';
+    // 1.21.0（#2864）：整栋还没有门的时候继续封墙，先提醒一句（不拦）
+    if (p.kind === 'wall' || p.kind === 'doorway' || p.kind === 'window') {
+      var opens = 0, wallsN = 0;
+      state.pieces.forEach(function (q) {
+        if (q.kind === 'door' || q.kind === 'doorway') opens++;
+        else if (q.kind === 'wall' || q.kind === 'window') wallsN++;
+      });
+      if (opens === 0 && wallsN >= 6) line += '｜<b>整栋还没有门，再封就进不去了</b>';
+    }
     tipEl0.innerHTML = line;
     tipEl0.classList.remove('bad'); tipEl0.classList.add('on');
   }
@@ -1583,6 +1668,102 @@
   function gotoLayer(l) { closeSheet(); cam.ty = l * H + 1.2; updateCamera(); toast('镜头移到第 ' + (l + 1) + ' 层'); }
   function toggleLock(l) { layerLock[l] = !layerLock[l]; saveLock(); toast(layerLock[l] ? ('第 ' + (l + 1) + ' 层已锁定') : ('第 ' + (l + 1) + ' 层已解锁')); layerSheet(); }
   function setChain(n) { chainN = n; saveChain(); toast('连放 ×' + n); layerSheet(); }
+  // 1.21.0（#2850）：箱子改名——名字会存进存档与分享码，并在箱子上方挂标签
+  function boxRenameSheet(p) {
+    var name = (p && p.name) || '';
+    openSheet('<h3>给箱子起个名</h3>' +
+      '<p style="font-size:12px;opacity:.78;margin:0 0 10px">名字挂在箱子上方，存档 / 导出分享码都会带上；留空就是取消名字。</p>' +
+      '<input id="boxNameIn" maxlength="12" placeholder="例如：硫磺 / 枪 / 备用甲" value="' + name.replace(/"/g, '&quot;') + '" ' +
+      'style="width:100%;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e8f1ff;font-size:14px;padding:0 12px;outline:none">' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.boxRenameDo(' + p.id + ')">保存名字</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+    setTimeout(function () { var i = document.getElementById('boxNameIn'); if (i) { i.focus(); i.select(); } }, 120);
+  }
+  function boxRenameDo(id) {
+    var p = null;
+    state.pieces.forEach(function (q) { if (q.id === id) p = q; });
+    if (!p) { closeSheet(); return toast('箱子找不到了'); }
+    var i = document.getElementById('boxNameIn');
+    var nm = i ? i.value.trim().slice(0, 12) : '';
+    pushHistory();
+    p.name = nm;
+    refreshBoxLabel(p);
+    closeSheet();
+    toast(nm ? ('箱子改名为「' + nm + '」') : '已清空箱子名字');
+  }
+  // 1.21.0：部署物一览（抄家前先看对面有什么）
+  function deploySheet() {
+    var ds = state.pieces.filter(function (p) { return isDeploy(p.kind); });
+    if (!ds.length) {
+      openSheet('<h3>部署物一览</h3><p style="font-size:13px;opacity:.8">现在一个部署物都没有：部署栏里可以放领地柜、箱子、炮塔、地雷。</p>' +
+        '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+      return;
+    }
+    window.__deployList = ds;
+    var rows = ds.slice(0, 30).map(function (p, i) {
+      var extra = p.kind === 'turret' ? ('电量 ' + Math.round(p.power) + '% · 备弹 ' + p.shots) : (Math.round(p.hp) + ' / ' + p.hpMax + ' HP');
+      return '<div style="display:flex;gap:6px;align-items:center;margin:0 0 4px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.055);text-align:left">' +
+        '<div style="flex:1;min-width:0;font-size:11.5px;line-height:1.4"><b>' + nameOf(p.kind) + (p.name ? '「' + p.name + '」' : '') + '</b>' +
+        ' <span style="opacity:.58">' + p.x + ',' + p.z + '·L' + (p.l + 1) + '</span> <span style="opacity:.66">' + extra + '</span></div>' +
+        (p.kind === 'box' ? '<button class="sb" style="flex:0 0 40px;min-height:26px;padding:0" onclick="window.__h3d.boxRenameById(' + p.id + ')">改名</button>' : '') +
+        '<button class="sb" style="flex:0 0 36px;min-height:26px;padding:0" onclick="window.__h3d.lookAtDeploy(' + i + ')">看</button></div>';
+    }).join('');
+    var tc = tcPiece();
+    openSheet('<h3>部署物一览</h3>' +
+      '<p style="font-size:11.5px;opacity:.76;margin:0 0 7px">共 ' + ds.length + ' 个' + (tc ? '，领地柜在 ' + tc.x + ',' + tc.z : '，还没有领地柜（没有保护圈）') + '。</p>' +
+      rows + '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  // 部署物一览里直接改名：点箱子容易偏到地基上，这里给一条稳的路
+  function boxRenameById(id) {
+    var p = null;
+    state.pieces.forEach(function (q) { if (q.id === id) p = q; });
+    if (!p || p.kind !== 'box') return toast('这个箱子已经不在了');
+    boxRenameSheet(p);
+  }
+  function lookAtDeploy(i) {
+    var p = (window.__deployList || [])[i];
+    if (!p) return;
+    closeSheet(); focusCell(p.x, p.z, p.l);
+    toast(nameOf(p.kind) + (p.name ? '「' + p.name + '」' : '') + ' 已定位');
+  }
+  // 1.21.0（#2852 / #2853）：整栋镜像 / 旋转 90°，都是一次重建
+  function rebuildPieces(arr, label) {
+    pushHistory();
+    state.pieces.slice().forEach(function (p) { removePiece(p, true); });
+    state.pieces = []; state.index = {}; state.seq = 1;
+    var n = 0;
+    arr.forEach(function (a) {
+      var np = { kind: a.kind, x: a.x, z: a.z, l: a.l, g: a.g, d: a.d || 0, t: a.t || 0, name: a.name };
+      var made = addPiece(np, true);
+      if (made) { n++; if (a.name) { made.name = a.name; refreshBoxLabel(made); } }
+    });
+    recomputeSupport(); refreshCost(); refreshHud(); markDirty(); updateGroundShadow();
+    toast(label + '（' + n + ' / ' + arr.length + ' 块）');
+    return n;
+  }
+  function mirrorBase() {
+    if (!state.pieces.length) { toast('还没有建筑可以镜像'); return 0; }
+    var sx = 0, n = 0;
+    state.pieces.forEach(function (p) { sx += p.x; n++; });
+    var m = Math.round(sx / n);
+    var DM = [2, 3, 0, 1];
+    var arr = state.pieces.map(function (p) {
+      return { kind: p.kind, x: 2 * m - 1 - p.x, z: p.z, l: p.l, g: p.g, d: DM[p.d || 0], t: p.t || 0, name: p.name };
+    });
+    return rebuildPieces(arr, '整栋已左右镜像');
+  }
+  function rotateBase() {
+    if (!state.pieces.length) { toast('还没有建筑可以旋转'); return 0; }
+    var sx = 0, sz = 0, n = 0;
+    state.pieces.forEach(function (p) { sx += p.x; sz += p.z; n++; });
+    var m = Math.round(sx / n), k = Math.round(sz / n);
+    var arr = state.pieces.map(function (p) {
+      var dx = p.x - m, dz = p.z - k;
+      return { kind: p.kind, x: m - dz, z: k + dx, l: p.l, g: p.g, d: ((p.d || 0) + 1) % 4, t: p.t || 0, name: p.name };
+    });
+    return rebuildPieces(arr, '整栋已旋转 90°');
+  }
+
   function layerSheet() {
     var l = curLayer();
     var rows = layerList().map(function (n) {
@@ -1605,6 +1786,8 @@
       '<button class="sb" onclick="window.__h3d.unifyLayer(' + l + ',2)">石</button>' +
       '<button class="sb" onclick="window.__h3d.unifyLayer(' + l + ',3)">金属</button>' +
       '<button class="sb" onclick="window.__h3d.unifyLayer(' + l + ',4)">装甲</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.mirrorBase()">整栋左右镜像</button>' +
+      '<button class="sb" onclick="window.__h3d.rotateBase()">旋转 90°</button></div>' +
       '<div style="font-size:11px;opacity:.7;margin:10px 0 0">整栋移动（会重建所有块的网格）</div>' +
       '<div class="row"><button onclick="window.__h3d.shiftAll(1)">整栋抬高一层</button>' +
       '<button class="sb" onclick="window.__h3d.shiftAll(-1)">整栋下沉</button></div>' +
@@ -1832,6 +2015,13 @@
       removePiece(hit.piece); refreshCost();
       return;
     }
+    // 1.21.0（清单 #2850）：部署栏选着「箱子」时，点箱子本体或它脚下那一格 = 给它改名
+    if (curPart === 'box') {
+      if (hit.piece && hit.piece.kind === 'box') return boxRenameSheet(hit.piece);
+      var cbox = resolvePlace('box', hit);
+      var found = cbox ? at(keyOf(cbox)) : null;
+      if (found && found.kind === 'box') return boxRenameSheet(found);
+    }
     var p = resolvePlace(curPart, hit);
     var bad = canPlace(p);
     if (bad) return toast(bad);
@@ -1884,7 +2074,14 @@
     if (piece.hp <= 0) {
       if (!quiet) raidStats.broke++;
       removePiece(piece, true);
-      if (!quiet) toast('打穿一块（' + EXPL[w].name + ' ×' + raidStats.swings + '）');
+      if (!quiet) {
+        var _lv = lootOf(piece);
+        // 1.22.0（清单 #3234）：破的这块值多少 vs 这一发花了多少，记进拆家账，汇总那条一起说
+        if (_lv) raidStats.lastGain = { loot: _lv, cost: EXPL[w].sulfur, name: breachName({ piece: piece }) };
+        toast('打穿一块（' + EXPL[w].name + ' ×' + raidStats.swings + '）' +
+          (_lv ? ' · 箱里约 ' + _lv.toLocaleString() + ' 硫，这一发花 ' + EXPL[w].sulfur.toLocaleString() + '，' +
+            (_lv >= EXPL[w].sulfur ? '赚了' : '亏了') : ''));
+      }
     } else if (!quiet) {
       toast(GRADES[piece.g < 0 ? 1 : piece.g].name + ' 剩 ' + Math.max(0, Math.round(piece.hp)) + ' / ' + piece.hpMax +
         '，还差 ' + Math.ceil(piece.hp / d) + ' 发');
@@ -1897,7 +2094,8 @@
   // ---------------- 撤销 ----------------
   function snapshot() {
     return JSON.stringify(state.pieces.map(function (p) {
-      return [p.kind, p.x, p.z, p.l, p.g, p.d || 0, p.t || 0, p.hp | 0];
+      // 1.21.0（#2850）：第 9 位带箱子名字，老存档/老分享码没有这一位也照常读
+      return [p.kind, p.x, p.z, p.l, p.g, p.d || 0, p.t || 0, p.hp | 0, p.name || ''];
     }));
   }
   function pushHistory() {
@@ -1910,9 +2108,10 @@
     state.pieces.slice().forEach(function (p) { removePiece(p, true); });
     state.pieces = []; state.index = {}; state.seq = 1;
     arr.forEach(function (a) {
-      var p = { kind: a[0], x: a[1], z: a[2], l: a[3], g: a[4], d: a[5], t: a[6], hp: a[7] };
+      var p = { kind: a[0], x: a[1], z: a[2], l: a[3], g: a[4], d: a[5], t: a[6], hp: a[7], name: a[8] || '' };
       var made = addPiece(p, true);
       if (made && a[7] != null && a[7] > 0) made.hp = a[7];
+      if (made && a[8]) { made.name = a[8]; refreshBoxLabel(made); }
     });
     recomputeSupport(); refreshCost();
   }
@@ -2229,8 +2428,12 @@
     }
     return out;
   }
+  // 1.21.0（#2850）：箱子名字是中文，LZW 只认 0–255，先转成 UTF-8 字节串再压；
+  // 老码全是 ASCII，字节串与原串一致，所以旧码照常能解
+  function utf8Of(s) { try { return unescape(encodeURIComponent(s)); } catch (e) { return s; } }
+  function strOfBytes(b) { try { return decodeURIComponent(escape(b)); } catch (e) { return b; } }
   function shareEncode(json) {
-    var bin = lzwPack(json);
+    var bin = lzwPack(utf8Of(json));
     var b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     return SHARE_TAG + '.' + crc16(bin).toString(36).toUpperCase() + '.' + b64;
   }
@@ -2246,6 +2449,7 @@
       if (crc16(bin).toString(36).toUpperCase() !== m[1]) return { ok: false, why: '校验不过——码被截断或抄错了' };
       var json = lzwUnpack(bin);
       if (!json) return { ok: false, why: '解压失败，码不完整' };
+      json = strOfBytes(json);
       try { JSON.parse(json); } catch (e) { return { ok: false, why: '内容损坏' }; }
       return { ok: true, json: json, v: 2 };
     }
@@ -2400,6 +2604,32 @@
       if (!best || sul < best.sulfur) best = { w: k, shots: shots, sulfur: sul, sec: shots * e.sec };
     }
     return best || { w: 'c4', shots: 1, sulfur: EXPL.c4.sulfur, sec: EXPL.c4.sec };
+  }
+  // 1.22.0（清单 #3183 / #3214）：这一发组合下去这块剩多少血
+  function pieceAfterHp(b) {
+    var gi = (b.piece.g == null || b.piece.g < 0) ? 1 : Math.min(4, b.piece.g);
+    var hp = b.piece.hp != null ? b.piece.hp : (b.piece.hpMax || 0);
+    var d = ((EXPL[b.w] || {}).dmg ? EXPL[b.w].dmg[gi] : 0) * (b.shots || 1);
+    return Math.max(0, Math.round(hp - d));
+  }
+  // 1.22.0（清单 #3232）：这块在不在领地柜保护圈里（圈内才炸得到柜）
+  function inTcCircle(p) {
+    var tc = tcPiece();
+    if (!tc || !p) return false;
+    return Math.hypot((p.x - tc.x) * CELL, (p.z - tc.z) * CELL) <= TC_R + 0.01;
+  }
+  // 1.22.0（清单 #3182 / #3228）：只用一种炸药要几发、多少硫
+  function ammoAlt(rt, k) {
+    var n = 0, sul = 0, bad = false;
+    (rt.seq || []).forEach(function (b) {
+      var gi = (b.piece.g == null || b.piece.g < 0) ? 1 : Math.min(4, b.piece.g);
+      var d = EXPL[k] ? EXPL[k].dmg[gi] : 0;
+      if (!d) { bad = true; return; }
+      var hp = b.piece.hp != null ? b.piece.hp : (b.piece.hpMax || 0);
+      var sh = Math.ceil(hp / d);
+      n += sh; sul += sh * EXPL[k].sulfur;
+    });
+    return { n: n, sulfur: sul, bad: bad };
   }
   function brkOfPiece(piece) {
     var m = bestMix(piece);
@@ -2812,6 +3042,45 @@
     _routeSig = ''; _routeCache = '__none__';
     routeOn();
   }
+  // 1.22.0（清单 #3237 / #3222）：路线一键复制成文字，方便发群里
+  function routeText(rt) {
+    if (!rt || !rt.ok) return '';
+    var L = [];
+    L.push('【最省炸家路线 · house3d】');
+    L.push('总硫磺 ' + rt.sulfur.toLocaleString() + ' · 炸 ' + rt.seq.length + ' 块 · 单人约 ' + fmtT(rt.sec));
+    var byTool = {};
+    rt.seq.forEach(function (b) { byTool[b.w] = (byTool[b.w] || 0) + b.shots; });
+    var ammo = Object.keys(byTool).map(function (k) { return EXPL[k].name + '×' + byTool[k]; }).join('，');
+    if (ammo) L.push('带：' + ammo);
+    var c4 = ammoAlt(rt, 'c4'), rk = ammoAlt(rt, 'rocket');
+    L.push('只带 C4：' + c4.n + ' 发（' + c4.sulfur.toLocaleString() + ' 硫）／只带火箭：' + rk.n + ' 发（' + rk.sulfur.toLocaleString() + ' 硫）');
+    var tc = tcPiece(), inN = tc ? rt.seq.filter(function (b) { return inTcCircle(b.piece); }).length : 0;
+    if (tc) L.push('领地柜在 ' + tc.x + ',' + tc.z + ' · 圈内破口 ' + inN + '/' + rt.seq.length);
+    rt.seq.forEach(function (b, i) {
+      var sp = breachSpot(b);
+      L.push((i + 1) + (b.prep ? '（先）' : '') + ' ' + breachName(b) + ' ' + EXPL[b.w].short + '×' + b.shots +
+        ' · ' + b.sulfur.toLocaleString() + ' 硫 · 破口 ' + sp.x.toFixed(1) + ',' + sp.z.toFixed(1) + ' · L' + (b.piece.l + 1) +
+        ' · 打完剩 ' + pieceAfterHp(b) + ' 血' + (inTcCircle(b.piece) ? ' · 圈内' : ''));
+    });
+    var loot = totalLoot();
+    L.push('箱子战利品约 ' + loot.toLocaleString() + ' 硫当量 · ' +
+      (rt.sulfur ? '回本 ' + Math.round(loot * 100 / rt.sulfur) + '%' : '不用炸，走进去就有'));
+    return L.join('\n');
+  }
+  function routeCopy() {
+    var t = routeText(lastRoute);
+    if (!t) return toast('先算一条路线再复制');
+    var done = function () { toast('路线已复制，直接发群'); };
+    var fail = function () {
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，长按路线卡自己抄一下'); }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fail);
+    else fail();
+  }
   function squadOn() {
     if (!lastRoute) return;
     routeView = 'squad'; buildSquad(lastRoute); renderRouteCard();
@@ -2837,6 +3106,8 @@
     html += '<div class="seg2">' +
       '<button class="' + (raidMode === 'cheap' ? 'on' : '') + '" onclick="window.__h3d.raidMode(\'cheap\')">省钱</button>' +
       '<button class="' + (raidMode === 'fast' ? 'on' : '') + '" onclick="window.__h3d.raidMode(\'fast\')">省时</button></div>';
+    // 1.23.0（清单 #3636）：施工清单 ⇄ 最省路线互跳，按钮放顶部，滚动也看得见
+    html += '<div class="row2" style="margin:2px 0 6px"><button class="sb" onclick="window.__h3d.buildPlan()">看这栋的施工清单</button></div>';
     if (!rt.ok) {
       html += '<div class="sum">' + rt.reason + '</div>';
     } else if (!rt.seq.length) {
@@ -2855,12 +3126,29 @@
         return EXPL[k].short + '×' + byTool[k] + (k === 'ammo' ? ' 发' : '');
       }).join(' · ');
       if (ammoTxt) html += '<div class="sum dim">带：' + ammoTxt + '</div>';
+      // 1.22.0（清单 #3182 / #3228）：单一弹药的两套答案
+      var c4o = ammoAlt(rt, 'c4'), rko = ammoAlt(rt, 'rocket');
+      html += '<div class="sum dim">只带 C4：<b style="font-size:12px">' + c4o.n + '</b> 发 · ' +
+        c4o.sulfur.toLocaleString() + ' 硫</div>';
+      html += '<div class="sum dim">只带火箭：<b style="font-size:12px">' + rko.n + '</b> 发 · ' +
+        rko.sulfur.toLocaleString() + ' 硫</div>';
+      // 1.22.0（清单 #3232）：圈内外统计
+      var _tc = tcPiece();
+      if (_tc) {
+        var inN = rt.seq.filter(function (b) { return inTcCircle(b.piece); }).length;
+        html += '<div class="sum dim">柜在 ' + _tc.x + ',' + _tc.z + ' · 破口在保护圈内 <b style="font-size:12px">' +
+          inN + '/' + rt.seq.length + '</b>' + (inN < rt.seq.length ? '（圈外的只是开路）' : '') + '</div>';
+      }
       html += '<div class="sum dim">含准备走位 · 单人 <b style="color:#e8c46a">' + fmtT(t1) + '</b> · 2 人 ' + fmtT(t1 / 2) +
         ' · 4 人 ' + fmtT(t1 / 4) + '</div><ol>';
       rt.seq.forEach(function (b, i) {
+        var _sp = breachSpot(b), _left = pieceAfterHp(b);
         html += '<li class="' + (b.prep ? 'prep' : '') + '" onclick="window.__h3d.focusBreach(' + i + ')">' +
           (b.prep ? '<i>先</i>' : '') + '<b>' + breachName(b) + '</b> ' + EXPL[b.w].short + '×' + b.shots +
-          ' · ' + b.sulfur.toLocaleString() + ' 硫 · ' + fmtT(b.sec || 0) + '</li>';
+          ' · ' + b.sulfur.toLocaleString() + ' 硫 · ' + fmtT(b.sec || 0) +
+          '<span style="display:block;font-size:9px;color:#8fa0b8;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">破口 ' +
+          _sp.x.toFixed(1) + ',' + _sp.z.toFixed(1) + ' · L' + (b.piece.l + 1) + ' · 打完剩 ' + _left + '/' + (b.piece.hpMax || 0) +
+          (inTcCircle(b.piece) ? ' · 柜圈内' : '') + '</span></li>';
       });
       html += '</ol><div class="cap' + (seqIdx >= 0 ? ' on' : '') + '" id="seqCap"></div>';
       html += '<div class="row2"><button class="g" onclick="window.__h3d.simStart()">▶ 实战推演</button></div>';
@@ -2871,16 +3159,23 @@
     var exN = rt.ok ? routeExposure(rt.cells) : 0;
     if (exN) html += '<div class="sum" style="color:#ff8d84;margin-top:4px">⚠ 这条进路会穿过 ' + exN + ' 座炮塔的射界</div>';
     if (rt.ok) {
-      var loot = totalLoot(), cost = rt.sulfur || 1;
-      var pct = Math.round(loot * 100 / cost);
+      var loot = totalLoot(), cost = rt.sulfur || 0;
+      var pct = cost ? Math.round(loot * 100 / cost) : 0;
       var boxN = state.pieces.filter(function (q) { return q.kind === 'box'; }).length;
-      html += '<div class="sum dim" style="margin-top:3px">箱子 ' + boxN + ' 个 · 战利品约 ' + loot.toLocaleString() + ' 硫当量 · 回本 <b style="color:' +
-        (pct >= 100 ? '#7ee0a8' : '#ff9e93') + '">' + pct + '%</b></div>';
-      html += '<div class="row2" style="margin-top:6px">' +
-        '<button onclick="window.__h3d.budget(500)">预算 500</button>' +
-        '<button onclick="window.__h3d.budget(2000)">2000</button>' +
-        '<button onclick="window.__h3d.budget(5000)">5000</button></div>';
-      html += '<div class="cap" id="budCap" style="margin-top:6px"></div>';
+      html += '<div class="sum dim" style="margin-top:3px">箱子 ' + boxN + ' 个 · 战利品约 ' + loot.toLocaleString() + ' 硫当量 · ' +
+        (cost ? '回本 <b style="color:' + (pct >= 100 ? '#7ee0a8' : '#ff9e93') + '">' + pct + '%</b>'
+              : '<b style="color:#7ee0a8">不用炸，走进去就有</b>') + '</div>';
+      if (rt.ok && rt.seq.length) {
+        html += '<div class="row2" style="margin-top:6px">' +
+          '<button onclick="window.__h3d.budget(500)">预算 500</button>' +
+          '<button onclick="window.__h3d.budget(2000)">2000</button>' +
+          '<button onclick="window.__h3d.budget(5000)">5000</button></div>';
+        html += '<div class="cap" id="budCap" style="margin-top:6px"></div>';
+      }
+      // 1.22.0（清单 #3219）：地形/炮塔多时给一句偏差说明，别让人以为是精确值
+      if (rt.cells.length > 40 || turrets().length >= 2)
+        html += '<div class="sum dim" style="color:#9aa8bd">地形/炮塔较多，这条是按最短代价估的，实际可能偏差约 ±10%</div>';
+      if (rt.seq.length) html += '<div class="row2"><button onclick="window.__h3d.routeCopy()">复制路线文字</button></div>';
       html += '<div class="row2"><button onclick="window.__h3d.score()">给基地打分</button>' +
         '<button onclick="window.__h3d.defense()">验防</button></div>';
     }
@@ -3547,46 +3842,270 @@
   }
 
   // ================================================================
-  //  施工清单：材料、阶段、工时
+  //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
-  function buildPlan() {
-    var mats = { wood: 0, stone: 0, metal: 0, hqm: 0 };
-    var sec = 0, n = 0;
-    var stageOrder = ['foundation', 'tri', 'wall', 'doorway', 'window', 'door', 'floor', 'stairs', 'roof', 'ladder', 'ramp', 'platform'];
-    var stages = {};
-    stageOrder.forEach(function (k) { stages[k] = { n: 0, sec: 0 }; });
-    var dep = 0;
+  // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
+  var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
+  var STAGE_ORDER = ['foundation', 'tri', 'wall', 'doorway', 'window', 'door', 'floor', 'stairs', 'roof', 'ladder', 'ramp', 'platform'];
+  var planUI = { sort: 'order', budget: 0, tick: {} };
+  (function loadPlanUI() {
+    try {
+      var j = JSON.parse(localStorage.getItem('ik_h3d_plan') || '{}');
+      if (j && typeof j === 'object') {
+        planUI.sort = j.sort === 'budget' ? 'budget' : 'order';
+        planUI.budget = Math.max(0, j.budget | 0);
+        planUI.tick = (j.tick && typeof j.tick === 'object') ? j.tick : {};
+      }
+    } catch (e) { }
+  })();
+  function savePlanUI() {
+    try { localStorage.setItem('ik_h3d_plan', JSON.stringify(planUI)); } catch (e) { }
+  }
+  function matSul(c) {
+    return c.wood * SUL_RATE.wood + c.stone * SUL_RATE.stone + c.metal * SUL_RATE.metal + c.hqm * SUL_RATE.hqm;
+  }
+  function planRows() {
+    var rows = {};
     state.pieces.forEach(function (p) {
-      if (isDeploy(p.kind)) { dep++; return; }
+      if (isDeploy(p.kind)) return;
+      var g = Math.max(0, Math.min(4, p.g | 0));
+      var key = g + '|' + p.kind;
+      var r = rows[key];
+      if (!r) r = rows[key] = { key: key, g: g, kind: p.kind, n: 0, hp: 0, sec: 0, wood: 0, stone: 0, metal: 0, hqm: 0, sul: 0 };
       var c = costOf(p);
-      mats.wood += c.wood; mats.stone += c.stone; mats.metal += c.metal; mats.hqm += c.hqm;
-      var s = BUILD_SEC[Math.max(0, Math.min(4, p.g | 0))] || 3;
-      if (p.kind === 'foundation') s += 2;
-      sec += s; n++;
-      var st = stages[p.kind] || (stages[p.kind] = { n: 0, sec: 0 });
-      st.n++; st.sec += s;
+      r.n++;
+      r.hp += (p.hpMax || (GRADES[g] ? GRADES[g].hp : 250));
+      r.sec += (BUILD_SEC[g] || 3) + (p.kind === 'foundation' ? 2 : 0);
+      r.wood += c.wood; r.stone += c.stone; r.metal += c.metal; r.hqm += c.hqm;
+      r.sul += matSul(c);
     });
+    return Object.keys(rows).map(function (k) { return rows[k]; });
+  }
+  function planLayers() {
+    var out = {};
+    state.pieces.forEach(function (p) {
+      if (isDeploy(p.kind)) return;
+      var l = p.l | 0;
+      var o = out[l] || (out[l] = { l: l, n: 0, walls: 0, hp: 0 });
+      o.n++; o.hp += (p.hpMax || 0);
+      if (p.kind === 'wall' || p.kind === 'window' || p.kind === 'doorway' || p.kind === 'door') o.walls++;
+    });
+    return Object.keys(out).map(function (k) { return out[k]; }).sort(function (a, b) { return a.l - b.l; });
+  }
+  function planOrdered(rows) {
+    if (planUI.sort === 'budget') {
+      // 清单 #3632 / #3640：按预算优先 = 每块硫当量从便宜到贵，钱少时先盖能盖满的
+      return rows.slice().sort(function (a, b) {
+        var pa = a.sul / Math.max(1, a.n), pb = b.sul / Math.max(1, b.n);
+        if (pa !== pb) return pa - pb;
+        return a.n - b.n;
+      });
+    }
+    // 清单 #3619 + #3631：先按材质分组（树枝→木→石→金属→装甲），组内按建造顺序（地基→墙→门窗→屋顶）
+    return rows.slice().sort(function (a, b) {
+      if (a.g !== b.g) return a.g - b.g;
+      var ia = STAGE_ORDER.indexOf(a.kind), ib = STAGE_ORDER.indexOf(b.kind);
+      if (ia < 0) ia = 99; if (ib < 0) ib = 99;
+      return ia - ib;
+    });
+  }
+  function planStats(rows) {
+    var st = { blocks: 0, hp: 0, sec: 0, sul: 0, mats: { wood: 0, stone: 0, metal: 0, hqm: 0 }, tickN: 0, tickBlocks: 0 };
+    rows.forEach(function (r) {
+      st.blocks += r.n; st.hp += r.hp; st.sec += r.sec; st.sul += r.sul;
+      st.mats.wood += r.wood; st.mats.stone += r.stone; st.mats.metal += r.metal; st.mats.hqm += r.hqm;
+      if (planUI.tick[r.key]) { st.tickN++; st.tickBlocks += r.n; }
+    });
+    st.pct = st.blocks ? Math.round(st.tickBlocks * 100 / st.blocks) : 0;
+    return st;
+  }
+  function planBudgetWalk(rows, budget) {
+    // 清单 #3622 / #3623：给定硫磺总量，按当前排序从前往后盖，算出能盖到哪、还差多少
+    var spent = 0, canN = 0, canBlocks = 0, partial = null, inKeys = {}, overKeys = {};
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], all = r.sul;
+      if (spent + all <= budget) { spent += all; canN++; canBlocks += r.n; inKeys[r.key] = 1; continue; }
+      overKeys[r.key] = 1;
+      var per = r.sul / Math.max(1, r.n), left = budget - spent;
+      var fit = Math.floor(left / Math.max(1, per));
+      if (fit > 0) { partial = { key: r.key, fit: fit, of: r.n, name: planName(r), spent: Math.round(fit * per) }; spent += fit * per; canBlocks += fit; inKeys[r.key] = 1; }
+      break;
+    }
+    for (var j = i + 1; j < rows.length; j++) overKeys[rows[j].key] = 1;
+    var saved = 0;
+    rows.forEach(function (q) {
+      if (!overKeys[q.key]) return;
+      if (partial && q.key === partial.key) saved += q.sul * (q.n - partial.fit) / Math.max(1, q.n);
+      else saved += q.sul;
+    });
+    return { spent: Math.round(spent), left: Math.max(0, budget - Math.round(spent)), canN: canN, canBlocks: canBlocks, partial: partial,
+      inKeys: inKeys, overKeys: overKeys, saved: Math.round(saved), over: spent > budget };
+  }
+  function planName(r) {
+    var nm = (PARTS.filter(function (x) { return x.k === r.kind; })[0] || { n: r.kind }).n;
+    return (GRADES[r.g] ? GRADES[r.g].name : '') + nm;
+  }
+  function buildPlan() {
+    var rows = planRows();
+    if (!rows.length) {
+      openSheet('<h3>施工清单</h3><p style="font-size:13px;opacity:.8">现在场上没有建筑，先盖几块再看清单。</p>' +
+        '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+      return;
+    }
+    var st = planStats(rows);
+    var list = planOrdered(rows);
+    var bud = planUI.budget ? planBudgetWalk(list, planUI.budget) : null;
     var h = '<h3>施工清单</h3>';
-    h += '<div class="sum dim">按 Rust 锤子节奏估：树枝 1s / 木 3s / 石 6s / 金属 10s / 装甲 14s，地基 +2s；不含跑图和采集。</div>';
-    h += '<div style="display:flex;gap:6px;margin:8px 0 4px">' +
-      ['木 ' + fmtN(mats.wood), '石 ' + fmtN(mats.stone), '金属 ' + fmtN(mats.metal), '高金 ' + fmtN(mats.hqm)]
-        .map(function (x) { return '<span style="flex:1;text-align:center;padding:6px 2px;border-radius:9px;background:rgba(255,255,255,.06);font-size:10.5px;color:#dbe6f5">' + x + '</span>'; }).join('') + '</div>';
-    h += '<div style="overflow:auto;max-height:38vh;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:11px">';
-    h += '<tr><th style="text-align:left;padding:4px;color:#8fa0b8">阶段</th><th style="color:#8fa0b8">块</th><th style="color:#8fa0b8">单人</th><th style="color:#8fa0b8">4 人</th></tr>';
-    stageOrder.forEach(function (k) {
-      var s = stages[k]; if (!s || !s.n) return;
-      var nm = (PARTS.filter(function (x) { return x.k === k; })[0] || { n: k }).n;
-      h += '<tr><td style="padding:4px">' + nm + '</td><td style="text-align:center">' + s.n + '</td>' +
-        '<td style="text-align:center">' + Math.round(s.sec) + 's</td><td style="text-align:center">' + Math.round(s.sec / 4) + 's</td></tr>';
+    h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 6px">按材质分组 · 勾掉算已完工 · 硫当量按熔炉近似 木1/石2/金属4/高金8 估</div>';
+    // 清单 #3620 / #3635 / #3641：进度条 + 完成度
+    h += '<div style="height:7px;border-radius:999px;background:rgba(255,255,255,.13);overflow:hidden;margin:3px 0 4px;border-radius:999px">' +
+      '<div style="height:100%;width:' + st.pct + '%;background:linear-gradient(90deg,#7ee0a8,#4fb3ff)"></div></div>' +
+      '<div style="font-size:11px;color:#dbe6f5;margin:0 0 8px">已完工 <b style="color:#7ee0a8">' + st.tickBlocks + '</b> / ' + st.blocks +
+      ' 块（' + st.pct + '%）· 还差 <b style="color:#e8c46a">' + (st.blocks - st.tickBlocks) + '</b> 块</div>';
+    // 排序切换（清单 #3631 / #3632 / #3640）
+    h += '<div class="row" style="margin-bottom:4px">' +
+      '<button class="sb' + (planUI.sort === 'order' ? ' on' : '') + '" onclick="window.__h3d.planSort(\'order\')">建造顺序</button>' +
+      '<button class="sb' + (planUI.sort === 'budget' ? ' on' : '') + '" onclick="window.__h3d.planSort(\'budget\')">按预算优先</button></div>';
+    // 预算器（清单 #3622 / #3623 / #3639）
+    h += '<div style="display:flex;gap:6px;margin:0 0 6px">' +
+      '<input id="planBud" type="number" min="0" step="100" placeholder="手里有多少硫" value="' + (planUI.budget || '') + '" ' +
+      'style="flex:1;height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e8f1ff;font-size:13px;padding:0 10px;outline:none">' +
+      '<button class="sb" style="flex:0 0 62px" onclick="window.__h3d.planBudget()">算</button></div>';
+    if (bud) {
+      var over = bud.over;
+      h += '<div style="font-size:11.5px;margin:0 0 6px;color:' + (over ? '#ff9e93' : '#cfe0f5') + '">' +
+        '预算 ' + planUI.budget.toLocaleString() + ' 硫：' + (over ? '<b style="color:#ff7364">超支了</b> ' : '') +
+        '能盖 <b style="color:#7ee0a8">' + bud.canBlocks + '</b> / ' + st.blocks + ' 块 · 花 <b>' + bud.spent.toLocaleString() + '</b> 硫 · 剩 ' +
+        bud.left.toLocaleString() + '</div>';
+      if (bud.partial) h += '<div style="font-size:11px;color:#9aa8bd;margin:0 0 6px">最后一行只能盖一半：' + bud.partial.name + ' ' +
+        bud.partial.fit + '/' + bud.partial.of + ' 块（约 ' + bud.partial.spent.toLocaleString() + ' 硫）</div>';
+      if (bud.saved) h += '<div style="font-size:10.5px;color:#ffad9f;margin:0 0 6px">标「先省」的部分先别盖，能省 <b>' + bud.saved.toLocaleString() + '</b> 硫（等有钱再补）</div>';
+    }
+    // 分组表（清单 #3619 / #3624）
+    h += '<div style="overflow:auto;max-height:44vh">';
+    var groupNow = -1;
+    list.forEach(function (r) {
+      if (r.g !== groupNow) {
+        groupNow = r.g;
+        var gRows = list.filter(function (x) { return x.g === groupNow; });
+        var gn = 0, gs = 0, gsul = 0;
+        gRows.forEach(function (x) { gn += x.n; gs += x.hp; gsul += x.sul; });
+        h += '<div style="display:flex;align-items:baseline;gap:6px;margin:8px 0 3px">' +
+          '<b style="font-size:12px;color:#e8c46a">' + (GRADES[r.g] ? GRADES[r.g].name : '-') + '</b>' +
+          '<span style="font-size:10px;color:#8fa0b8">' + gn + ' 块 · ' + fmtN(gs) + ' 血 · ≈' + fmtN(gsul) + ' 硫</span></div>';
+      }
+      var on = !!planUI.tick[r.key];
+      var sulPer = Math.round(r.sul / Math.max(1, r.n));
+      h += '<div onclick="window.__h3d.planTick(\'' + r.key + '\')" style="display:flex;gap:8px;align-items:center;padding:6px 8px;margin:0 0 4px;border-radius:10px;' +
+        'background:' + (on ? 'rgba(126,224,168,.13)' : 'rgba(255,255,255,.05)') + ';cursor:pointer">' +
+        '<span style="flex:0 0 16px;height:16px;border-radius:5px;border:1px solid ' + (on ? '#7ee0a8' : 'rgba(255,255,255,.28)') +
+        ';background:' + (on ? '#7ee0a8' : 'transparent') + ';color:#0b1420;font-size:12px;text-align:center;line-height:15px">' + (on ? '✓' : '') + '</span>' +
+        '<span style="flex:1;min-width:0;font-size:11.5px;color:' + (on ? '#9fe8c0' : '#dbe6f5') + '">' + planName(r) +
+        (on ? '<span style="font-size:9px;color:#7ee0a8"> 已完工</span>' : '') + '</span>' +
+        '<span style="font-size:10.5px;color:#8fa0b8">' + r.n + ' 块 · ' + fmtN(r.hp) + ' 血 · ≈' + fmtN(r.sul) + ' 硫</span>' +
+        '<span style="flex:0 0 46px;text-align:right;font-size:9.5px;color:#6f829c">' + sulPer + '/块</span>' +
+        ((bud && !on) ? (bud.inKeys[r.key] ? '<span style="flex:0 0 34px;text-align:center;font-size:9px;padding:1px 0;border-radius:6px;background:rgba(126,224,168,.16);color:#8fe6b8">先盖</span>'
+              : '<span style="flex:0 0 34px;text-align:center;font-size:9px;padding:1px 0;border-radius:6px;background:rgba(255,150,140,.14);color:#ffad9f">先省</span>') : '') + '</div>';
     });
-    h += '</table></div>';
-    h += '<div class="sum" style="margin-top:8px">合计 <b>' + n + '</b> 块 · 单人 <b>' + Math.round(sec / 60) + ' 分 ' + (sec % 60) + ' 秒</b> · 2 人 ' + Math.round(sec / 120) + ' 分 · 4 人 <b>' + Math.round(sec / 240) + ' 分</b>（' + sec + ' 秒工时）</div>';
-    if (dep) h += '<div class="sum dim">另有部署物 ' + dep + ' 件（柜/箱/炮塔/地雷）不占锤子工时。</div>';
-    h += '<div class="sum dim" style="margin-top:4px">照这个数先备料：石 ' + fmtN(mats.stone) + '、木 ' + fmtN(mats.wood) + ' 是主要缺口。</div>';
-    h += '<div class="row"><button class="pri" onclick="window.__h3d.closeSheet()">知道了</button></div>';
+    h += '</div>';
+    // 分层（清单 #3624 / #3642）
+    var lyr = planLayers();
+    if (lyr.length) {
+      h += '<div style="font-size:10.5px;color:#8fa0b8;margin:7px 0 3px">分层 · 层高 ' + H + 'm</div>';
+      h += '<div style="display:flex;gap:5px;flex-wrap:wrap">';
+      lyr.forEach(function (o) {
+        h += '<span style="font-size:10px;padding:4px 8px;border-radius:9px;background:rgba(255,255,255,.06);color:#c9dbf1">第 ' +
+          (o.l + 1) + ' 层 · 墙 ' + o.walls + ' · ' + fmtN(o.hp) + ' 血</span>';
+      });
+      h += '</div>';
+    }
+    // 汇总
+    var mmss = function (t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); };
+    h += '<div style="font-size:11.5px;color:#dbe6f5;margin:8px 0 4px">合计 <b>' + st.blocks + '</b> 块 · <b>' + fmtN(st.hp) + '</b> 血 · ≈<b>' +
+      fmtN(st.sul) + '</b> 硫 · 单人锤 <b>' + mmss(st.sec) + '</b> · 4 人 ' + mmss(st.sec / 4) + '</div>';
+    // 清单 #3627：哪种材质每点血最便宜
+    var best = null;
+    rows.forEach(function (r) {
+      if (!r.hp) return;
+      var v = r.sul / r.hp;
+      if (!best || v < best.v) best = { v: v, g: r.g };
+    });
+    if (best) h += '<div style="font-size:10.5px;color:#8fa0b8">性价比最高的材质：<b style="color:#8fe6b8">' +
+      (GRADES[best.g] ? GRADES[best.g].name : '-') + '</b> ≈ ' + (best.v < 10 ? best.v.toFixed(3) : best.v.toFixed(1)) + ' 硫/血</div>';
+    h += '<div style="font-size:10.5px;color:#8fa0b8">备料：木 ' + fmtN(st.mats.wood) + ' · 石 ' + fmtN(st.mats.stone) +
+      ' · 金属 ' + fmtN(st.mats.metal) + ' · 高金 ' + fmtN(st.mats.hqm) + '</div>';
+    // 导出 + 互跳（清单 #3621 / #3637 / #3636）
+    h += '<div class="row"><button class="pri" onclick="window.__h3d.planCopyText()">导出文字</button>' +
+      '<button onclick="window.__h3d.planCsv()">导出 CSV</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.planToRoute()">看最省炸家路线</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
     openSheet(h);
-    window.__h3dPlan = { blocks: n, sec: sec, mats: mats, stages: stages };
+    window.__h3dPlan = { blocks: st.blocks, hp: st.hp, sul: st.sul, sec: st.sec, mats: st.mats, pct: st.pct, rows: list, budget: bud };
+  }
+  function planTick(key) {
+    planUI.tick[key] = planUI.tick[key] ? 0 : 1;
+    if (!planUI.tick[key]) delete planUI.tick[key];
+    savePlanUI();
+    buildPlan();
+  }
+  function planSort(mode) {
+    planUI.sort = mode === 'budget' ? 'budget' : 'order';
+    savePlanUI(); buildPlan();
+  }
+  function planBudget() {
+    var i = document.getElementById('planBud');
+    planUI.budget = Math.max(0, Math.round(+((i && i.value) || 0) / 10) * 10);
+    savePlanUI(); buildPlan();
+  }
+  function planText() {
+    var rows = planRows(); if (!rows.length) return '';
+    var st = planStats(rows), list = planOrdered(rows), L = [];
+    L.push('【施工清单 · house3d】');
+    L.push('共 ' + st.blocks + ' 块 · ' + st.hp.toLocaleString() + ' 血 · ≈' + st.sul.toLocaleString() + ' 硫 · 单人锤子 ' + fmtT(st.sec));
+    L.push('已完工 ' + st.tickBlocks + '/' + st.blocks + '（' + st.pct + '%）');
+    L.push('备料：木 ' + st.mats.wood.toLocaleString() + ' · 石 ' + st.mats.stone.toLocaleString() + ' · 金属 ' + st.mats.metal.toLocaleString() + ' · 高金 ' + st.mats.hqm.toLocaleString());
+    list.forEach(function (r) {
+      L.push((planUI.tick[r.key] ? '[✓] ' : '[ ] ') + planName(r) + ' ×' + r.n + ' · ' + r.hp.toLocaleString() + ' 血 · ≈' +
+        r.sul.toLocaleString() + ' 硫（' + Math.round(r.sul / Math.max(1, r.n)) + '/块）');
+    });
+    if (planUI.budget) {
+      var b = planBudgetWalk(list, planUI.budget);
+      L.push('预算 ' + planUI.budget.toLocaleString() + ' 硫：能盖 ' + b.canBlocks + ' 块，花 ' + b.spent.toLocaleString() + '，剩 ' + b.left.toLocaleString());
+    }
+    return L.join('\n');
+  }
+  function planCopyText() {
+    var t = planText(); if (!t) return toast('场上没建筑');
+    var done = function () { toast('清单已复制'); };
+    var fail = function () {
+      var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败'); }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fail); else fail();
+  }
+  function planCsv() {
+    var rows = planRows(); if (!rows.length) return toast('场上没建筑');
+    var list = planOrdered(rows);
+    var head = ['材质', '构件', '块数', '总血量', '硫当量', '硫/块', '木', '石', '金属', '高金', '完工'];
+    var lines = [head.join(',')];
+    list.forEach(function (r) {
+      lines.push([(GRADES[r.g] ? GRADES[r.g].name : ''), planName(r), r.n, r.hp, r.sul,
+        Math.round(r.sul / Math.max(1, r.n)), r.wood, r.stone, r.metal, r.hqm, planUI.tick[r.key] ? 1 : 0].join(','));
+    });
+    var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'house3d-施工清单.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 800);
+    toast('CSV 已导出');
+  }
+  function planToRoute() {
+    closeSheet();
+    routeOn();
   }
 
   // ================================================================
@@ -4424,8 +4943,32 @@
       box.appendChild(b);
     });
   }
+  // 1.22.0（清单 #3204）：拆家模式顶上一行账——总血量 / 造价 / 优先目标
+  function refreshRaidSum() {
+    var box = document.getElementById('raidSum');
+    if (!box) return;
+    if (mode !== 'raid') { box.classList.add('hide'); return; }
+    box.classList.remove('hide');
+    var hp = 0, n = 0, dep = 0, depHp = 0;
+    state.pieces.forEach(function (p) {
+      if (isDeploy(p.kind)) { dep++; depHp += (p.hp || 0); return; }
+      n++; hp += (p.hp != null ? p.hp : (p.hpMax || 0));
+    });
+    var tc = tcPiece(), tN = turrets().length, boxN = 0;
+    state.pieces.forEach(function (p) { if (p.kind === 'box') boxN++; });
+    var c = totalCost(), loot = totalLoot();
+    var mat = (c.wood + c.stone + c.metal + c.hqm);
+    box.innerHTML =
+      '<i>本体 <b>' + n + '</b> 块 · <b>' + hp.toLocaleString() + '</b> 血</i>' +
+      '<i>部署 <b>' + dep + '</b> 个 · <b>' + depHp.toLocaleString() + '</b> 血</i>' +
+      (tN ? '<i class="hot">炮塔 <b>' + tN + '</b> 座 · 先清</i>' : '') +
+      (tc ? '<i>柜 <b>' + tc.x + ',' + tc.z + '</b></i>' : '<i class="hot">没柜 · 随便炸</i>') +
+      '<i>箱子 <b>' + boxN + '</b> · 约 <b>' + loot.toLocaleString() + '</b> 硫</i>' +
+      '<i>造价 <b>' + mat.toLocaleString() + '</b> 料</i>';
+  }
   function refreshHud() {
     markDirty();
+    refreshRaidSum();
     var unstable = state.pieces.filter(function (p) { return !isDeploy(p.kind) && p.support <= 0; }).length;
     var dep = state.pieces.filter(function (p) { return isDeploy(p.kind); }).length;
     var minStab = 100; state.pieces.forEach(function (p) { if (!isDeploy(p.kind) && p.stab != null && p.stab < minStab) minStab = p.stab; });
@@ -4441,7 +4984,7 @@
     var st = $('#cStab');
     st.className = 'stat' + (unstable ? ' bad' : '');
     st.innerHTML = unstable
-      ? '<i class="dot bad"></i><b>' + unstable + '</b><span style="font-size:9.5px;color:#8ba0ba">不稳</span>'
+      ? '<i class="dot bad"></i><b>' + unstable + '</b><span style="font-size:9px;color:#8ba0ba">不稳</span>'
       : '<i class="dot"></i><b>' + (minStab >= 100 ? '稳' : '<span style="font-size:11px">' + minStab + '%</span>') + '</b>';
     updateGroundShadow();
   }
@@ -4462,7 +5005,10 @@
     refreshHud();
     var parts = [];
     Object.keys(raidStats.by).forEach(function (k) { parts.push(EXPL[k].short + ' ×' + raidStats.by[k]); });
-    toast('已打 ' + raidStats.swings + ' 次 · 破 ' + raidStats.broke + ' 块 · 硫磺 ' + raidStats.sulfur.toLocaleString());
+    var g = raidStats.lastGain, tail = '';
+    if (g) tail = ' · 刚破的' + g.name + '：箱里 ' + g.loot.toLocaleString() + ' 硫，花了 ' + g.cost.toLocaleString() +
+      (g.loot >= g.cost ? '，赚了' : '，亏了');
+    toast('已打 ' + raidStats.swings + ' 次 · 破 ' + raidStats.broke + ' 块 · 硫磺 ' + raidStats.sulfur.toLocaleString() + tail);
   }
 
   function setMode(m) {
@@ -4478,6 +5024,7 @@
     else { $('#parts').classList.add('hide'); $('#deploys').classList.add('hide');
       document.getElementById('tplPanel').classList.add('hide'); }
     hideGhost(); clearRouteVisual();
+    refreshRaidSum();
     if (raid) toast('抄家模式：选炸药，点建筑');
   }
   $('#modeSeg').addEventListener('click', function (e) {
@@ -4557,6 +5104,8 @@
       '<button onclick="window.__h3d.checkSheet()">房屋体检</button></div>' +
       '<div class="row"><button onclick="window.__h3d.unifySheet()">统一材质</button>' +
       '<button onclick="window.__h3d.handToggle()">左手 / 右手</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.deploySheet()">部署物一览</button>' +
+      '<button onclick="window.__h3d.layerSheet()">楼层与批量</button></div>' +
       '<div class="row"><button onclick="window.__h3d.terrainSheet()">地形</button>' +
       '<button onclick="window.__h3d.damageTable()">拆家对照表</button></div>' +
       '<div class="row"><button onclick="window.__h3d.poster()">生成海报</button>' +
@@ -4702,7 +5251,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -4713,6 +5262,7 @@
     },
     loot: totalLoot,
     tcOut: function () { return window.__h3dOut || 0; },
+    clearAll: clearAll, snapshot: snapshot, restore: restore, save: save, load: load,
     addAt2: function (kind, x, z, l, g, d) { return addPiece({ kind: kind, x: x, z: z, l: l, g: g == null ? 1 : g, d: d || 0 }); },
     importSheet: function () {
       openSheet('<h3>导入分享码</h3><textarea placeholder="粘贴分享码"></textarea>' +
@@ -4724,7 +5274,19 @@
     layerSheet: layerSheet, copyLayerTo: copyLayerTo, shiftAll: shiftAll, clearLayer: clearLayer,
     clearLayerAsk: clearLayerAsk, clearLayerDo: clearLayerDo, unifyLayer: unifyLayer, gotoLayer: gotoLayer,
     toggleLock: toggleLock, setChain: setChain, layerLocked: function (l) { return lockedAt(l); }, layerState: function () { return { chainN: chainN, lock: layerLock, memo: gradeMemo, layer: curLayer(), counts: layerList().map(function (l) { return { l: l, n: layerCount(l) }; }) }; },
-    alignDir: alignDir, resolveAt: function (kind, hit) { return resolvePlace(kind, hit); }, ghostTipText: function () { var t = document.getElementById('ghostTip'); return t ? (t.classList.contains('on') ? t.textContent : '') : ''; },
+    alignDir: alignDir, resolveAt: function (kind, hit) { return resolvePlace(kind, hit); },
+    // 1.21.0 新增：箱子改名 / 部署物一览 / 整栋镜像与旋转
+    boxRenameSheet: boxRenameSheet, boxRenameDo: boxRenameDo, boxRenameById: boxRenameById,
+    routeCopy: routeCopy, routeText: function () { return routeText(lastRoute); },
+    ammoAlt: function (k) { return ammoAlt(lastRoute || { seq: [] }, k); }, refreshRaidSum: refreshRaidSum, deploySheet: deploySheet, lookAtDeploy: lookAtDeploy,
+    mirrorBase: mirrorBase, rotateBase: rotateBase, rebuildPieces: rebuildPieces,
+    deployPreviewState: function () { return { ring: !!(dvRing && dvRing.visible), fan: !!(dvFanG && dvFanG.visible), ringR: dvRing ? +(dvRing.scale.x).toFixed(2) : 0 }; },
+    names: function () { return state.pieces.filter(function (p) { return p.name; }).map(function (p) { return { kind: p.kind, x: p.x, z: p.z, l: p.l, name: p.name, lbl: !!p._lbl }; }); },
+    pickAt: function (cx, cy) { var h = pick(cx, cy); if (!h) return null; return { piece: h.piece ? { kind: h.piece.kind, x: h.piece.x, z: h.piece.z, l: h.piece.l, name: h.piece.name || '' } : null, ground: !!h.ground, point: { x: +h.point.x.toFixed(2), y: +h.point.y.toFixed(2), z: +h.point.z.toFixed(2) } }; },
+    pieceList: function () { return state.pieces.map(function (p) { return { id: p.id, kind: p.kind, x: p.x, z: p.z, l: p.l, g: p.g, d: p.d || 0, hp: Math.round(p.hp), name: p.name || '' }; }); },
+    screenOf: function (x, z, l) { var v = new THREE.Vector3((x + 0.5) * CELL, (l || 0) * H + 0.6, (z + 0.5) * CELL).project(camera); var r = canvas.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, inFront: v.z < 1 }; },
+    setDeployFacing: function (k) { curDir = k % 4; return curDir; },
+    zoom: function (d, yaw, pitch) { if (d) cam.dist = d; if (yaw != null) cam.yaw = yaw; if (pitch != null) cam.pitch = pitch; updateCamera(); return { d: cam.dist, yaw: cam.yaw, pitch: cam.pitch }; }, ghostTipText: function () { var t = document.getElementById('ghostTip'); return t ? (t.classList.contains('on') ? t.textContent : '') : ''; },
     ghostVisible: function () { return !!(ghost && ghost.mesh); },
     canPlaceAt: function (p) { return canPlace(p); },
     save: save, load: load, share: share, openSlots: openSlots, slotSave: slotSave, slotLoad: slotLoad, slotClear: slotClear, slotMeta: slotMeta, shareDecode: shareDecode, shareEncode: shareEncode, checkHouse: checkHouse, checkSheet: checkSheet, lookAtPiece: lookAtPiece, unifySheet: unifySheet, unifyGrade: unifyGrade, handToggle: handToggle, focusCell: focusCell,
@@ -5283,7 +5845,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.20.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.23.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');

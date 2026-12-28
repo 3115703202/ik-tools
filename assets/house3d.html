@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.20.0</title>
+<title>建家模拟器 · 3D 1.23.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -59,7 +59,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
 /* ============ 左列 ============ */
 .leftcol{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 54px);z-index:19;
   display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-height:calc(100% - 250px);pointer-events:none}
-.leftcol .card{width:132px}
+.leftcol .card{width:154px}
 .leftcol>*{pointer-events:auto}
 
 .card{border-radius:var(--r);background:var(--glass);border:1px solid var(--line);
@@ -137,6 +137,11 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
   mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent)}
 .partrow::-webkit-scrollbar{display:none}
 .partrow.hide{display:none}
+.raidsum{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:0 4px 7px}
+.raidsum.hide{display:none}
+.raidsum i{font-style:normal;font-size:10.5px;color:#c9dbf1;background:rgba(9,14,22,.62);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:4px 10px;backdrop-filter:blur(10px);font-variant-numeric:tabular-nums}
+.raidsum i b{color:#e8c46a;font-weight:600}
+.raidsum i.hot b{color:#ff9e93}
 .part{flex:0 0 auto;width:58px;height:58px;border-radius:15px;border:1px solid rgba(255,255,255,.07);
   background:linear-gradient(170deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
   color:var(--dim);font-size:10px;font-family:inherit;display:flex;flex-direction:column;
@@ -421,6 +426,7 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
   <div class="partrow" id="parts"></div>
   <div class="partrow hide" id="deploys"></div>
   <div class="partrow hide" id="tplPanel"></div>
+  <div class="raidsum hide" id="raidSum"></div>
   <div class="partrow hide" id="raidbar"></div>
   </div>
 </div>
