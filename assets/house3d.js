@@ -4289,7 +4289,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.43.0';
+  var VER = '1.43.1';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -5804,7 +5804,7 @@
     if (!document.getElementById('placeCancel')) {
       var b = document.createElement('button');
       b.id = 'placeCancel';
-      b.textContent = '取消放置';
+      b.textContent = LANG === 'en' ? 'Cancel' : '取消放置';
       b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);' +
         'bottom:calc(env(safe-area-inset-bottom,0px) + 152px);z-index:80;height:40px;padding:0 18px;' +
         'border:0;border-radius:12px;background:rgba(255,110,80,.94);color:#fff;font-size:12.5px;' +
@@ -9517,7 +9517,7 @@
       x.fillText(enP ? 'No raid route yet' : '还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK Toolbox · house3d 1.43.0 · ' + (enP ? new Date().toLocaleDateString('en-US') : new Date().toLocaleDateString('zh-CN')), 64, H - 74);
+    x.fillText('IK Toolbox · house3d 1.43.1 · ' + (enP ? new Date().toLocaleDateString('en-US') : new Date().toLocaleDateString('zh-CN')), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
