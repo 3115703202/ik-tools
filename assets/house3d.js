@@ -3897,7 +3897,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.37.0';
+  var VER = '1.38.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -7572,9 +7572,24 @@
   var vpTimer = 0;
   function onViewport() {
     applySize();
-    if (!walk.on) focusBaseSoon();
+    if (!walk.on) keepCamSoon();
     clearTimeout(vpTimer);
-    vpTimer = setTimeout(function () { applySize(); sheetRedraw(); if (!walk.on) focusBaseSoon(); }, 170);
+    vpTimer = setTimeout(function () { applySize(); sheetRedraw(); if (!walk.on) keepCamSoon(); }, 170);
+  }
+  // 1.38.0（#3747）：折叠屏展开/收起、横竖屏切换时不再重取景——角度和距离原样保留，
+  // 只在房子整个跑出画面时把中心拉回来（不动 yaw/pitch/dist）
+  var keepT = 0;
+  function keepCamSoon() { clearTimeout(keepT); keepT = setTimeout(keepCam, 180); }
+  function keepCam() {
+    if (!state.pieces.length) { focusBase(); return; }
+    var box = new THREE.Box3();
+    for (var i = 0; i < state.pieces.length; i++) if (state.pieces[i].mesh) box.expandByObject(state.pieces[i].mesh);
+    if (box.isEmpty()) return;
+    var c = box.getCenter(new THREE.Vector3());
+    camera.updateMatrixWorld();
+    var v = c.clone().project(camera);
+    if (Math.abs(v.x) > 0.5 || Math.abs(v.y) > 0.55) { cam.tx = c.x; cam.tz = c.z; cam.ty = Math.max(1.1, c.y * 0.5); }
+    updateCamera();
   }
   window.addEventListener('resize', onViewport);
   window.addEventListener('orientationchange', onViewport);
@@ -7583,6 +7598,10 @@
   function focusBaseSoon() { clearTimeout(refitT); refitT = setTimeout(function () { focusBase(); }, 160); }
   function applySize() {
     var w = window.innerWidth, h = window.innerHeight;
+    // 1.38.0（#3748）：高 DPI 屏渲染倍率上限 2，屏换了（外接屏/投屏）也不会把 dpr 抬上去
+    var pr = renderer.getPixelRatio ? renderer.getPixelRatio() : 1;
+    var wantPr = quality === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, quality === 'mid' ? 1.35 : 2);
+    if (Math.abs(pr - wantPr) > 0.01) renderer.setPixelRatio(wantPr);
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     cam.ox = null; cam.oy = null;
@@ -7703,7 +7722,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, MAT: function () { return MAT; }, matSheet: matSheet, matTripsSheet: matTripsSheet, matConvSheet: matConvSheet, matConvDo: matConvDo, matSetInv: matSetInv, matSetTrip: matSetTrip, matSrc: matSrc, matCopy: matCopy, matCopyText: matCopyText, matSum: matSum, matTrips: matTrips, matPieces: matPieces, matGap: matGap, matCanBuild: matCanBuild, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf, adaptSheet: adaptSheet, adaptReflow: adaptReflow, penToggle: penToggle, perfToggle: perfToggle, diagCopy: diagCopy, diagnoseText: diagnoseText, hash32: hash32, saveHash: saveHash, ADAPT: function () { return ADAPT; }, PAD: function () { return PAD; }, sheetRedraw: sheetRedraw,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, MAT: function () { return MAT; }, matSheet: matSheet, matTripsSheet: matTripsSheet, matConvSheet: matConvSheet, matConvDo: matConvDo, matSetInv: matSetInv, matSetTrip: matSetTrip, matSrc: matSrc, matCopy: matCopy, matCopyText: matCopyText, matSum: matSum, matTrips: matTrips, matPieces: matPieces, matGap: matGap, matCanBuild: matCanBuild, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf, adaptSheet: adaptSheet, adaptReflow: adaptReflow, frSet: frSet, uiSet: uiSet, FR: function () { return FR; }, UIK: function () { return UIK; }, keepCam: keepCam, penToggle: penToggle, perfToggle: perfToggle, diagCopy: diagCopy, diagnoseText: diagnoseText, hash32: hash32, saveHash: saveHash, ADAPT: function () { return ADAPT; }, PAD: function () { return PAD; }, sheetRedraw: sheetRedraw,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -8465,7 +8484,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.37.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.38.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
@@ -8730,6 +8749,7 @@
       mem: ADAPT.mem, cores: ADAPT.cores, dpr: window.devicePixelRatio || 1,
       w: innerWidth, h: innerHeight,
       pad: PAD.on ? ADAPT.padId : '', pen: !!ADAPT.pen,
+      cam: { dist: Math.round(cam.dist * 10) / 10, yaw: Math.round(cam.yaw * 100) / 100, pitch: Math.round(cam.pitch * 100) / 100 },
       fix: FIX.on ? { miss: FIX.miss.length, done: FIX.done.length } : null,
       scan: SCAN.on ? SCAN.list.length : 0,
       errors: ADAPT.errs.slice(-5)
@@ -8757,11 +8777,68 @@
   }
   function perfToggle() { setPerf(!perfLow); adaptSheet(); }
 
+  // #3741：帧率上限（高刷屏省电）+ 屏幕刷新率读数
+  var FR = { cap: 60, last: 0, hz: 0, gaps: [], prev: 0 };
+  (function frLoad() {
+    try { var c = parseInt(localStorage.getItem('ik_h3d_fr') || '60', 10); if (c === 0 || c === 60 || c === 90 || c === 120) FR.cap = c; } catch (e) {}
+  })();
+  function frSet(c) {
+    FR.cap = c;
+    try { localStorage.setItem('ik_h3d_fr', String(c)); } catch (e) {}
+    adaptSheet();
+    toast(c ? ('帧率上限 ' + c + 'Hz' + (FR.hz && FR.hz > c + 10 ? '（屏幕是 ' + FR.hz + 'Hz，省点电）' : '')) : '帧率跟随屏幕');
+  }
+  function rafHz(t) {
+    if (FR.prev) { FR.gaps.push(t - FR.prev); if (FR.gaps.length > 60) FR.gaps.shift(); }
+    FR.prev = t;
+    if (FR.gaps.length >= 10) {
+      var a = FR.gaps.slice().sort(function (x, y) { return x - y; });
+      var m = a[Math.floor(a.length / 2)];
+      if (m > 3) FR.hz = Math.round(1000 / m);
+    }
+  }
+
+  // #3746：平板 UI 档（紧凑 / 标准 / 放大），双指在屏幕顶部捏合也能切
+  var UIK = { k: 'n' };
+  function uiApply() {
+    var b = document.body;
+    b.classList.remove('ui-s', 'ui-l');
+    if (UIK.k === 's') b.classList.add('ui-s');
+    if (UIK.k === 'l') b.classList.add('ui-l');
+  }
+  function uiSet(k) {
+    UIK.k = (k === 's' || k === 'l') ? k : 'n';
+    try { localStorage.setItem('ik_h3d_ui', UIK.k); } catch (e) {}
+    uiApply(); applySize(); adaptSheet();
+    toast(UIK.k === 'l' ? '界面放大' : (UIK.k === 's' ? '界面紧凑' : '界面标准'));
+  }
+  (function uiLoad() {
+    try { var k = localStorage.getItem('ik_h3d_ui'); if (k === 's' || k === 'l') UIK.k = k; } catch (e) {}
+    uiApply();
+  })();
+  var uiPinch = null;
+  document.addEventListener('touchstart', function (e) {
+    if (innerWidth < 700 || e.touches.length !== 2) return;
+    if (e.touches[0].clientY > 90 || e.touches[1].clientY > 90) return;
+    uiPinch = { d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY), done: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!uiPinch || e.touches.length !== 2 || uiPinch.done) return;
+    var d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    var r = d / Math.max(1, uiPinch.d);
+    if (r > 1.4) { uiPinch.done = true; uiSet('l'); }
+    else if (r < 0.7) { uiPinch.done = true; uiSet('s'); }
+  }, { passive: true });
+  document.addEventListener('touchend', function () { uiPinch = null; }, { passive: true });
+
   function devRow() {
     var qn = { low: '低', mid: '中', high: '高' };
+    var pr = renderer.getPixelRatio ? renderer.getPixelRatio() : 1;
     return '<div class="row" style="display:block;font-size:11px;line-height:1.9;color:#b9c8dd">' +
       '内存 ' + (ADAPT.mem ? ADAPT.mem + 'G' : '未知') + ' · ' + (ADAPT.cores || '?') + ' 核 · ' +
       '屏 ' + innerWidth + '×' + innerHeight + ' · ' + Math.round((window.devicePixelRatio || 1) * 100) / 100 + 'x<br>' +
+      '屏刷新 ' + (FR.hz ? FR.hz + 'Hz' : '—') + ' · 帧率上限 ' + (FR.cap ? FR.cap : '跟随') + ' · 渲染 ' + pr.toFixed(2) + 'x（上限 2）<br>' +
+      '界面 ' + (UIK.k === 'l' ? '放大' : (UIK.k === 's' ? '紧凑' : '标准')) + ' · 实际 fps ' + (window.__h3dFps || '—') + '<br>' +
       '画质 ' + (qn[quality] || quality) + ' · 极速 ' + (perfLow ? '开' : '关') +
       ' · 笔压 ' + (ADAPT.pen ? '开' : '关') +
       ' · 手柄 ' + (PAD.on ? '已连' : '未接') +
@@ -8774,6 +8851,14 @@
       devRow() +
       '<div class="row"><button onclick="window.__h3d.perfToggle()">' + (perfLow ? '退出极速模式' : '进极速模式') + '</button>' +
       '<button onclick="window.__h3d.penToggle()">笔压连放：' + (ADAPT.pen ? '开' : '关') + '</button></div>' +
+      '<div style="font-size:10px;color:#8fa0b8;margin:6px 0 4px">帧率上限（高刷屏省电）</div>' +
+      '<div class="row">' + [0, 60, 90, 120].map(function (c) {
+        return '<button class="' + (FR.cap === c ? '' : 'sb') + '" onclick="window.__h3d.frSet(' + c + ')">' + (c ? c + 'Hz' : '跟随') + '</button>';
+      }).join('') + '</div>' +
+      '<div style="font-size:10px;color:#8fa0b8;margin:6px 0 4px">界面大小（平板可在屏幕顶部双指捏合）</div>' +
+      '<div class="row">' + [['s', '紧凑'], ['n', '标准'], ['l', '放大']].map(function (p) {
+        return '<button class="' + (UIK.k === p[0] ? '' : 'sb') + '" onclick="window.__h3d.uiSet(\'' + p[0] + '\')">' + p[1] + '</button>';
+      }).join('') + '</div>' +
       '<div class="row"><button onclick="window.__h3d.adaptReflow()">按当前屏幕重排</button>' +
       '<button class="sb" onclick="window.__h3d.diagCopy()">复制诊断</button></div>' +
       '<div style="font-size:10.5px;color:#8fa0b8;line-height:1.8;margin:8px 0 0">' +
@@ -8785,7 +8870,7 @@
   function adaptReflow() {
     applySize(); if (!walk.on) focusBase();
     sheetRedraw();
-    toast('已按 ' + innerWidth + '×' + innerHeight + ' 重排');
+    toast('已按 ' + innerWidth + '×' + innerHeight + ' 重排并重新取景');
   }
 
   try {
@@ -8803,6 +8888,7 @@
   var padTick = 0;
   (function loop(now) {
     requestAnimationFrame(loop);
+    rafHz(typeof now === 'number' ? now : performance.now());
     if ((padTick++ % 4) === 0) padPoll();
     var t = (typeof now === 'number') ? now : performance.now();
     var raw = (t - lastT) / 1000;
@@ -8823,6 +8909,9 @@
     if (arrowTex && routeGroup) arrowTex.offset.y = (arrowTex.offset.y - dt * 1.15) % 1;
     tickBoom();
     syncBatch();
+    // #3741：高刷屏按上限节流渲染（逻辑照跑，只是少画几帧）
+    if (FR.cap && (t - FR.last) < (1000 / FR.cap) - 2) { dirty = true; return; }
+    FR.last = t;
     renderer.render(scene, camera);
     dirty = false; lastDraw = t;
     // 自适应画质：只看降档，不来回抖（3.5s 预热后开始统计）
