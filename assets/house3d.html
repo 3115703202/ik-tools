@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.25.0</title>
+<title>建家模拟器 · 3D 1.26.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -368,6 +368,19 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
   font-size:11.5px;font-weight:600;box-shadow:0 8px 22px rgba(0,0,0,.35);opacity:0;pointer-events:none;
   transition:opacity .25s,transform .25s;cursor:pointer}
 #swTip.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+#planHud{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 214px);transform:translateX(-50%) translateY(8px);
+  z-index:29;width:232px;padding:7px 9px 8px;border-radius:16px;background:rgba(16,23,34,.72);
+  border:1px solid rgba(140,230,180,.28);backdrop-filter:blur(14px);box-shadow:0 10px 26px rgba(0,0,0,.4);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#planHud.on{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+#planHud .phRow{display:flex;align-items:center;gap:6px}
+#planHud .phRow span{font-size:11px;color:#dbe6f5}
+#planHud #phPct{margin-left:auto;font-weight:700;color:#8fe6b8;font-size:11.5px}
+#planHud button{border:0;border-radius:9px;font-size:10.5px;padding:4px 8px;color:#06131f;background:linear-gradient(160deg,#9df0c2,#59c98c)}
+#planHud #phClose{background:rgba(255,255,255,.1);color:#c9dbf1;padding:4px 7px}
+#planHud .phBar{height:5px;border-radius:999px;background:rgba(255,255,255,.12);margin:6px 0 0;overflow:hidden}
+#planHud .phBar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#7ee0a8,#4fb3ff);transition:width .25s}
+#planHud .phDep{font-size:9px;color:#8fa0b8;margin-top:3px;min-height:10px}
 </style>
 </head>
 <body>
@@ -495,6 +508,13 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
   <div class="box" id="sheetBox"></div>
 </div>
 
+<div id="planHud">
+  <div class="phRow"><span id="phTxt">0/0 块</span><span id="phPct">0%</span>
+    <button id="phNext" onclick="window.__h3d.planNext()">下一块</button>
+    <button id="phClose" onclick="window.__h3d.planVisOff()">×</button></div>
+  <div class="phBar"><i id="phFill"></i></div>
+  <div class="phDep" id="phDep"></div>
+</div>
 <div id="netTip">离线模式 · 断网也能玩</div>
 <div id="swTip">有新版本，点此刷新</div>
 

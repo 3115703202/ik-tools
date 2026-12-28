@@ -1630,7 +1630,7 @@
     state.pieces = []; state.index = {}; state.seq = 1;
     var n = 0;
     arr.forEach(function (a) { if (addPiece({ kind: a.kind, x: a.x, z: a.z, l: a.l, g: a.g, d: a.d, t: a.t }, true)) n++; });
-    recomputeSupport(); refreshCost(); refreshHud(); markDirty(); updateGroundShadow();
+    recomputeSupport(); refreshCost(); refreshHud(); markDirty(); updateGroundShadow(); planVisSync();
     toast(delta > 0 ? ('整栋抬高了 1 层（' + n + ' 块）') : ('整栋下沉了 1 层（' + n + ' 块）'));
     return n;
   }
@@ -3882,7 +3882,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.25.0';
+  var VER = '1.26.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -3996,7 +3996,7 @@
     var list = planOrdered(rows);
     var bud = planUI.budget ? planBudgetWalk(list, planUI.budget) : null;
     var h = '<h3>施工清单</h3>';
-    h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 6px">按材质分组 · 勾掉算已完工 · 硫当量按熔炉近似 木1/石2/金属4/高金8 估</div>';
+    h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 6px">按材质分组 · 勾掉算已完工 · 点材质名只看这一种 · 硫当量按熔炉近似 木1/石2/金属4/高金8 估</div>';
     // 清单 #3620 / #3635 / #3641：进度条 + 完成度
     h += '<div style="height:7px;border-radius:999px;background:rgba(255,255,255,.13);overflow:hidden;margin:3px 0 4px;border-radius:999px">' +
       '<div style="height:100%;width:' + st.pct + '%;background:linear-gradient(90deg,#7ee0a8,#4fb3ff)"></div></div>' +
@@ -4006,6 +4006,10 @@
     h += '<div class="row" style="margin-bottom:4px">' +
       '<button class="sb' + (planUI.sort === 'order' ? ' on' : '') + '" onclick="window.__h3d.planSort(\'order\')">建造顺序</button>' +
       '<button class="sb' + (planUI.sort === 'budget' ? ' on' : '') + '" onclick="window.__h3d.planSort(\'budget\')">按预算优先</button></div>';
+    // 1.26.0（#3647 / #3650 / #3652）：进度投到房子上 / 清空进度
+    h += '<div class="row" style="margin-bottom:6px">' +
+      '<button class="' + (planVis.on ? 'sb on' : 'sb') + '" onclick="window.__h3d.planVisToggle()">' + (planVis.on ? '关掉 3D 进度' : '投到房子上') + '</button>' +
+      '<button class="gray" onclick="window.__h3d.planClear()">清空进度</button></div>';
     // 预算器（清单 #3622 / #3623 / #3639）
     h += '<div style="display:flex;gap:6px;margin:0 0 6px">' +
       '<input id="planBud" type="number" min="0" step="100" placeholder="手里有多少硫" value="' + (planUI.budget || '') + '" ' +
@@ -4030,7 +4034,7 @@
         var gRows = list.filter(function (x) { return x.g === groupNow; });
         var gn = 0, gs = 0, gsul = 0;
         gRows.forEach(function (x) { gn += x.n; gs += x.hp; gsul += x.sul; });
-        h += '<div style="display:flex;align-items:baseline;gap:6px;margin:8px 0 3px">' +
+        h += '<div onclick="window.__h3d.planFocus(\'' + r.g + '\')" style="display:flex;align-items:baseline;gap:6px;margin:8px 0 3px;cursor:pointer">' +
           '<b style="font-size:12px;color:#e8c46a">' + (GRADES[r.g] ? GRADES[r.g].name : '-') + '</b>' +
           '<span style="font-size:10px;color:#8fa0b8">' + gn + ' 块 · ' + fmtN(gs) + ' 血 · ≈' + fmtN(gsul) + ' 硫</span></div>';
       }
@@ -4045,7 +4049,8 @@
         '<span style="font-size:10.5px;color:#8fa0b8">' + r.n + ' 块 · ' + fmtN(r.hp) + ' 血 · ≈' + fmtN(r.sul) + ' 硫</span>' +
         '<span style="flex:0 0 46px;text-align:right;font-size:9.5px;color:#6f829c">' + sulPer + '/块</span>' +
         ((bud && !on) ? (bud.inKeys[r.key] ? '<span style="flex:0 0 34px;text-align:center;font-size:9px;padding:1px 0;border-radius:6px;background:rgba(126,224,168,.16);color:#8fe6b8">先盖</span>'
-              : '<span style="flex:0 0 34px;text-align:center;font-size:9px;padding:1px 0;border-radius:6px;background:rgba(255,150,140,.14);color:#ffad9f">先省</span>') : '') + '</div>';
+              : '<span style="flex:0 0 34px;text-align:center;font-size:9px;padding:1px 0;border-radius:6px;background:rgba(255,150,140,.14);color:#ffad9f">先省</span>') : '') +
+        '<span onclick="event.stopPropagation();window.__h3d.planGoto(\'' + r.key + '\')" style="flex:0 0 26px;text-align:center;font-size:9.5px;color:#8fd8ff;padding:1px 0;border-radius:6px;background:rgba(79,179,255,.14)">定位</span></div>';
     });
     h += '</div>';
     // 分层（清单 #3624 / #3642）
@@ -4087,6 +4092,151 @@
     if (!planUI.tick[key]) delete planUI.tick[key];
     savePlanUI();
     buildPlan();
+    planVisSync();
+  }
+
+  // ---------------- 1.26.0（清单 #3647 – #3652）：进度直接投到 3D 房子上 ----------------
+  var planVis = { on: false, focus: '', sig: '' };
+  var planLayer = new THREE.Group();
+  planLayer.name = 'planLayer';
+  scene.add(planLayer);
+  var planMatDone = new THREE.LineBasicMaterial({ color: 0x63e6a0, transparent: true, opacity: 0.95 });
+  var planMatTodo = new THREE.LineBasicMaterial({ color: 0xffb457, transparent: true, opacity: 0.62 });
+  var planMatDim = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.06 });
+  var planVisT = 0, planVisTimer = 0;
+
+  function planRowKeyOf(p) { return Math.max(0, Math.min(4, p.g | 0)) + '|' + p.kind; }
+  function planVisSync() {
+    if (!planVis.on) return;
+    clearTimeout(planVisTimer);
+    planVisTimer = setTimeout(planVisPaint, 120);
+  }
+  function planVisPaint() {
+    if (!planVis.on) { planLayer.clear(); return; }
+    planLayer.clear();
+    var n = 0, cap = 900;
+    for (var i = 0; i < state.pieces.length; i++) {
+      var p = state.pieces[i];
+      if (!p.mesh || isDeploy(p.kind)) continue;
+      if (n >= cap) break;
+      var k = planRowKeyOf(p);
+      var done = !!planUI.tick[k];
+      var mat = (planVis.focus !== '' && String(p.g | 0) !== planVis.focus) ? planMatDim : (done ? planMatDone : planMatTodo);
+      var eg = edgeOf(p.kind, p.t);
+      if (!eg) continue;
+      var ln = new THREE.LineSegments(eg, mat);
+      ln.position.copy(p.mesh.position);
+      ln.rotation.y = p.mesh.rotation.y;
+      ln.scale.setScalar(1.02);
+      ln.renderOrder = 3;
+      planLayer.add(ln);
+      n++;
+    }
+    markDirty();
+    planHudRefresh();
+  }
+  function planHudRefresh() {
+    var hud = document.getElementById('planHud');
+    if (!hud) return;
+    hud.classList.toggle('on', planVis.on);
+    if (!planVis.on) return;
+    var rows = planRows(), st = planStats(rows);
+    var t = document.getElementById('phTxt'), f = document.getElementById('phFill'), pc = document.getElementById('phPct');
+    if (t) t.textContent = st.tickBlocks + '/' + st.blocks + ' 块';
+    if (pc) pc.textContent = st.pct + '%';
+    if (f) f.style.width = st.pct + '%';
+    var dep = document.getElementById('phDep');
+    if (dep) {
+      var changed = planVis.sig && planVis.sig !== baseSignature();
+      var leftSul = 0;
+      rows.forEach(function (r) { if (!planUI.tick[r.key]) leftSul += r.sul; });
+      dep.textContent = planVis.focus !== '' ? '只看 ' + ((GRADES[planVis.focus | 0] || {}).name || '')
+        : (changed ? '方案改过 · 勾选按材质沿用' : '还差 ' + (st.blocks - st.tickBlocks) + ' 块 · ≈' + fmtN(leftSul) + ' 硫');
+      dep.style.color = changed ? '#ffb98f' : '#8fa0b8';
+    }
+  }
+  function planVisOn() {
+    if (!state.pieces.length) { toast('场上还没有房子，先盖几块'); return; }
+    planVis.on = true;
+    planVis.sig = baseSignature();
+    planVisPaint();
+    toast('进度已投到房子上：绿=已盖，橙=待盖');
+  }
+  function planVisOff() {
+    planVis.on = false; planVis.focus = '';
+    clearTimeout(planVisTimer);
+    planLayer.clear();
+    planHudRefresh();
+    markDirty();
+  }
+  function planVisToggle() {
+    if (planVis.on) planVisOff(); else { closeSheet(); planVisOn(); }
+  }
+  function planFocus(g) {
+    g = String(g | 0);
+    planVis.focus = planVis.focus === g ? '' : g;
+    if (!planVis.on) planVis.on = true;
+    planVisPaint();
+    var nm = (GRADES[g | 0] || {}).name || '';
+    toast(planVis.focus !== '' ? '只看' + nm + '（再点一次取消）' : '显示全部材质');
+  }
+  function planNext() {
+    var rows = planOrdered(planRows());
+    var r = null;
+    for (var i = 0; i < rows.length; i++) { if (!planUI.tick[rows[i].key]) { r = rows[i]; break; } }
+    if (!r) { toast('全都勾完了，这一栋盖完了'); return; }
+    var target = null;
+    for (var j = 0; j < state.pieces.length; j++) {
+      var p = state.pieces[j];
+      if (isDeploy(p.kind)) continue;
+      if (planRowKeyOf(p) === r.key) { target = p; break; }
+    }
+    if (!target) { toast('这一组还没在场上'); return; }
+    if (planVis.focus !== '' && planVis.focus !== String(r.g | 0)) planVis.focus = '';
+    if (planVis.on) planVisPaint();
+    focusCell(target.x, target.z, target.l);
+    planBeacon(target);
+    toast('下一块：' + planName(r) + ' · 坐标 ' + target.x + ',' + target.z + ' · 第 ' + ((target.l | 0) + 1) + ' 层');
+  }
+  function planBeacon(p) {
+    var pos = posOf(p);
+    var ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 40),
+      new THREE.MeshBasicMaterial({ color: 0x7ee0a8, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false }));
+    ring.position.set(pos.x, pos.y + 0.45, pos.z);
+    ring.rotation.x = -Math.PI / 2;
+    scene.add(ring);
+    var t0 = performance.now();
+    (function tick(now) {
+      var k = Math.min(1, (now - t0) / 2000);
+      ring.scale.setScalar(1 + k * 1.6);
+      ring.material.opacity = 0.95 * (1 - k);
+      ring.position.y = pos.y + 0.45 + k * 0.9;
+      if (k < 1) requestAnimationFrame(tick);
+      else { scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); }
+    })(t0);
+  }
+  function planGoto(key) {
+    var target = null;
+    for (var j = 0; j < state.pieces.length; j++) {
+      var p = state.pieces[j];
+      if (isDeploy(p.kind)) continue;
+      if (planRowKeyOf(p) === key) { target = p; break; }
+    }
+    if (!target) { toast('这一组还没在场上'); return; }
+    closeSheet();
+    if (!planVis.on) planVis.on = true;
+    planVisPaint();
+    focusCell(target.x, target.z, target.l);
+    planBeacon(target);
+    var nm = (GRADES[key.split('|')[0] | 0] || {}).name || '';
+    toast(nm + ' · 坐标 ' + target.x + ',' + target.z + ' · 第 ' + ((target.l | 0) + 1) + ' 层');
+  }
+  function planClear() {
+    planUI.tick = {};
+    savePlanUI();
+    if (planVis.on) planVisPaint();
+    buildPlan();
+    toast('进度已清空');
   }
   function planSort(mode) {
     planUI.sort = mode === 'budget' ? 'budget' : 'order';
@@ -5054,6 +5204,7 @@
       ? '<i class="dot bad"></i><b>' + unstable + '</b><span style="font-size:9px;color:#8ba0ba">不稳</span>'
       : '<i class="dot"></i><b>' + (minStab >= 100 ? '稳' : '<span style="font-size:11px">' + minStab + '%</span>') + '</b>';
     updateGroundShadow();
+    planVisSync();
   }
   function fmtN(n) {
     if (n < 10000) return n.toLocaleString();
@@ -5336,7 +5487,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -6092,7 +6243,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.25.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.26.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
