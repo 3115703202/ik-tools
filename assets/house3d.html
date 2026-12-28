@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.18.2</title>
+<title>建家模拟器 · 3D 1.20.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -170,6 +170,17 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
   opacity:0;transition:.24s cubic-bezier(.2,.9,.3,1);pointer-events:none;white-space:nowrap;
   max-width:88vw;overflow:hidden;text-overflow:ellipsis}
 #toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+
+/* 1.20.0（清单 #2832）：放置前先告诉你这块要多少材料、多少血 */
+#ghostTip{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 176px);transform:translate(-50%,8px) scale(.97);
+  z-index:29;padding:7px 13px;border-radius:14px;font-size:11px;letter-spacing:.1px;color:#d8e8fb;
+  background:linear-gradient(165deg,rgba(26,40,58,.93),rgba(8,13,20,.94));border:1px solid var(--line2);
+  box-shadow:0 10px 26px rgba(0,0,0,.45),var(--inset);backdrop-filter:blur(14px);
+  opacity:0;transition:.16s ease;pointer-events:none;max-width:70vw;text-align:center;line-height:1.45}
+#ghostTip.on{opacity:1;transform:translate(-50%,0) scale(1)}
+#ghostTip b{color:#ffb4ae;font-weight:600}
+#ghostTip em{font-style:normal;color:#8fd6ff}
+.sheet .sb.on{border-color:rgba(127,214,255,.5);color:#bdeaff;background:rgba(127,214,255,.16)}
 
 /* ============ 弹层 ============ */
 .sheet{position:fixed;inset:0;z-index:40;display:none;align-items:flex-end;justify-content:center;
@@ -393,6 +404,8 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
     <div class="div"></div>
     <button id="btnReplay" class="warn" title="爆炸回放">
       <svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></svg>回放</button>
+    <button id="btnLayer" title="楼层与批量：锁层 / 复制层 / 清空层 / 整栋升降 / 连放">
+      <svg viewBox="0 0 24 24"><path d="M12 4 4 8l8 4 8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg>层</button>
     <button id="btnFile" title="存档与编辑">
       <svg viewBox="0 0 24 24"><path d="M4 8h16v11H4z"/><path d="M4 8l4-3h8l4 3"/><path d="M10 12h4"/></svg>存档</button>
   </div>
@@ -457,6 +470,7 @@ body.walking .leftcol,body.walking .right,body.walking .dock,body.walking .card{
 </div>
 
 <div id="toast"></div>
+<div id="ghostTip"></div>
 
 <div class="sheet" id="sheet">
   <div class="box" id="sheetBox"></div>
