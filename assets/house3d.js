@@ -1635,9 +1635,10 @@
       raidLog.push({ w: w, key: piece.key });
     }
     snd(w === 'he' ? 'break' : 'boom');
+    // 爆炸特效：位置要在用之前先取——以前 var c 写在下面，这里永远拿到 undefined，特效其实一直没放
+    var c = piece.mesh ? piece.mesh.position : null;
     if (c) burst(c, piece.g, w === 'he' ? 1.25 : 1);
     // 溅射：贴墙角打能带伤相邻墙（1.6m 内 50%，2.8m 内 22%），部署物不参与
-    var c = piece.mesh ? piece.mesh.position : null;
     if (c) {
       state.pieces.forEach(function (o) {
         if (o === piece || !o.mesh || isDeploy(o.kind)) return;
@@ -1719,21 +1720,157 @@
       } catch (e) { toast('读档失败'); }
     });
   }
+  // ---------------- 三槽存档 ----------------
+  function slotKey(n) { return 'ik_h3d_slot' + n; }
+  function slotMeta(n) {
+    try {
+      var raw = localStorage.getItem(slotKey(n));
+      if (!raw && n === 1) raw = localStorage.getItem('ik_h3d_a');   // 老版本单槽，算槽 1
+      if (!raw) return null;
+      var d = JSON.parse(raw);
+      return { at: d.at || 0, cnt: (d.pieces || []).length };
+    } catch (e) { return null; }
+  }
+  function slotSave(n) {
+    var data = { v: 2, name: state.name, at: Date.now(), pieces: JSON.parse(snapshot()) };
+    try { localStorage.setItem(slotKey(n), JSON.stringify(data)); }
+    catch (e) { return toast('存档失败：本机空间不够'); }
+    if (n === 1) { try { idbSet('a', data); } catch (e) {} }
+    toast('已存到槽 ' + n + ' · ' + data.pieces.length + ' 块');
+    openSlots();
+  }
+  function slotLoad(n) {
+    try {
+      var raw = localStorage.getItem(slotKey(n));
+      if (!raw && n === 1) raw = localStorage.getItem('ik_h3d_a');
+      if (!raw) return toast('槽 ' + n + ' 还是空的');
+      var d = JSON.parse(raw);
+      restore(JSON.stringify(d.pieces || [])); pushHistory();
+      closeSheet();
+      toast('已读槽 ' + n + ' · ' + (d.pieces || []).length + ' 块 · ' + new Date(d.at).toLocaleString());
+    } catch (e) { toast('读档失败'); }
+  }
+  function slotClear(n) {
+    try { localStorage.removeItem(slotKey(n)); } catch (e) {}
+    if (n === 1) { try { localStorage.removeItem('ik_h3d_a'); } catch (e) {} }
+    toast('槽 ' + n + ' 已清空'); openSlots();
+  }
+  function openSlots() {
+    var rows = [1, 2, 3].map(function (n) {
+      var m = slotMeta(n);
+      var line = m ? (m.cnt + ' 块 · ' + new Date(m.at).toLocaleString()) : '空';
+      return '<div style="display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06)">' +
+        '<div style="flex:1;text-align:left"><b>槽 ' + n + '</b>' +
+        '<div style="font-size:12px;opacity:.7;margin-top:2px">' + line + '</div></div>' +
+        '<button class="sb" style="flex:0 0 46px" onclick="window.__h3d.slotSave(' + n + ')">存</button>' +
+        '<button class="sb" style="flex:0 0 46px" onclick="window.__h3d.slotLoad(' + n + ')">读</button>' +
+        '<button class="sb" style="flex:0 0 46px" onclick="window.__h3d.slotClear(' + n + ')">清</button>' +
+        '</div>';
+    }).join('');
+    openSheet('<h3>存档</h3>' +
+      '<p style="font-size:12px;opacity:.75;margin:0 0 10px">三个槽各放一套房子，随时来回换。槽 1 会另外写一份到浏览器持久存储，清缓存也不至于全丢。</p>' +
+      rows +
+      '<div class="row"><button onclick="window.__h3d.share()">分享码</button>' +
+      '<button onclick="window.__h3d.importSheet()">导入码</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+
+  // ---------------- 分享码 v2：LZW + base64url + CRC16 ----------------
+  // 1.18 及以前是小写不动的裸 base64（= JSON），块一多能到一两万字符，抄错一位也只会静默导入半座房子。
+  // 现在：IK3D1.<CRC16>.<LZW 压缩后 base64url>，400 块从 1.6 万字符压到 4 千，抄错直接报校验不过。
+  var SHARE_TAG = 'IK3D1';
+  function crc16(str) {
+    var crc = 0xFFFF;
+    for (var i = 0; i < str.length; i++) {
+      crc ^= str.charCodeAt(i) & 0xFF;
+      for (var k = 0; k < 8; k++) crc = (crc & 1) ? ((crc >>> 1) ^ 0x8408) : (crc >>> 1);
+    }
+    return crc & 0xFFFF;
+  }
+  function lzwPack(s) {
+    var dict = {}, out = [], code = 256;
+    if (!s.length) return '';
+    var w = s.charAt(0);
+    for (var i = 1; i < s.length; i++) {
+      var ch = s.charAt(i), wc = w + ch;
+      if (dict[wc] !== undefined) { w = wc; continue; }
+      out.push(w.length === 1 ? w.charCodeAt(0) : dict[w]);
+      dict[wc] = code++;
+      w = ch;
+    }
+    out.push(w.length === 1 ? w.charCodeAt(0) : dict[w]);
+    var bin = '';
+    for (var j = 0; j < out.length; j++) { var v = out[j] & 0xFFFF; bin += String.fromCharCode(v >> 8, v & 0xFF); }
+    return bin;
+  }
+  function lzwUnpack(bin) {
+    var dict = [], out = '', prev = null, next = 256;
+    for (var i = 0; i < 256; i++) dict[i] = String.fromCharCode(i);
+    for (var p = 0; p + 1 < bin.length; p += 2) {
+      var code = (bin.charCodeAt(p) << 8) | bin.charCodeAt(p + 1), entry;
+      if (code < next && dict[code] !== undefined) entry = dict[code];
+      else if (code === next && prev) entry = prev + prev.charAt(0);
+      else return null;
+      out += entry;
+      if (prev != null && next < 65535) dict[next++] = prev + entry.charAt(0);
+      prev = entry;
+    }
+    return out;
+  }
+  function shareEncode(json) {
+    var bin = lzwPack(json);
+    var b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return SHARE_TAG + '.' + crc16(bin).toString(36).toUpperCase() + '.' + b64;
+  }
+  function shareDecode(raw) {
+    var code = String(raw || '').replace(/[\s\u0000]+/g, '');
+    if (!code) return { ok: false, why: '码是空的' };
+    if (code.indexOf(SHARE_TAG + '.') === 0) {
+      var rest = code.slice(SHARE_TAG.length + 1);
+      var m = rest.match(/^([0-9A-Z]{1,5})\.([A-Za-z0-9\-_]+)$/);
+      if (!m) return { ok: false, why: 'IK3D1 码格式不对（少了校验段或字符不合法）' };
+      var bin;
+      try { bin = atob(m[2].replace(/-/g, '+').replace(/_/g, '/')); } catch (e) { return { ok: false, why: '字符不合法，不是完整码' }; }
+      if (crc16(bin).toString(36).toUpperCase() !== m[1]) return { ok: false, why: '校验不过——码被截断或抄错了' };
+      var json = lzwUnpack(bin);
+      if (!json) return { ok: false, why: '解压失败，码不完整' };
+      try { JSON.parse(json); } catch (e) { return { ok: false, why: '内容损坏' }; }
+      return { ok: true, json: json, v: 2 };
+    }
+    // 兼容 1.18 及以前的旧码（裸 base64 JSON）
+    try {
+      var j2 = decodeURIComponent(escape(atob(code)));
+      JSON.parse(j2);
+      return { ok: true, json: j2, v: 1 };
+    } catch (e) {
+      return { ok: false, why: '既不是新版 IK3D1 码，也不是旧版分享码' };
+    }
+  }
+  function shareCount(json) {
+    try { return JSON.parse(json).length; } catch (e) { return 0; }
+  }
   function share() {
     var s = snapshot();
-    var code = btoa(unescape(encodeURIComponent(s)));
-    openSheet('<h3>分享码</h3><textarea readonly>' + code + '</textarea>' +
+    var code = shareEncode(s);
+    var n = shareCount(s);
+    openSheet('<h3>分享码</h3>' +
+      '<p style="margin:0 0 6px;font-size:12px;opacity:.72">IK3D1 码 · ' + n + ' 块 · ' + code.length +
+      ' 字符（旧的裸 base64 同规模要 ' + btoa(unescape(encodeURIComponent(s))).length + ' 字符）</p>' +
+      '<textarea readonly>' + code + '</textarea>' +
       '<div class="row"><button class="pri" onclick="window.__h3d.copyShare()">复制</button>' +
       '<button onclick="window.__h3d.closeSheet()">关闭</button></div>');
     window.__h3d._shareCode = code;
+    return code;
   }
   function importCode() {
     var ta = document.querySelector('#sheetBox textarea');
     if (!ta) return;
-    try {
-      var s = decodeURIComponent(escape(atob(ta.value.trim())));
-      restore(s); pushHistory(); toast('导入成功'); closeSheet();
-    } catch (e) { toast('码无效'); }
+    var r = shareDecode(ta.value);
+    if (!r.ok) return toast('导入失败：' + r.why);
+    var n = shareCount(r.json);
+    if (!n) return toast('导入失败：码里没有构件');
+    restore(r.json); pushHistory(); closeSheet();
+    toast('导入 ' + n + ' 块' + (r.v === 1 ? '（旧版码，建议重新导出成 IK3D1 码）' : ''));
   }
 
   // ---------------- 最省炸家路线 ----------------
@@ -3437,6 +3574,8 @@
   function updateWalkLevel() {
     var el = document.getElementById('walkLevel');
     if (el) el.textContent = (walk.l + 1) + 'F';
+    var t = document.getElementById('wtLv');
+    if (t) t.textContent = (walk.l + 1) + 'F';
   }
   function walkChangeLevel(dl) {
     var nl = walk.l + dl;
@@ -3474,7 +3613,7 @@
     camera.rotation.z = 0;
     walkLight.position.set(walk.x, walk.h + 2.1, walk.z);
     walkLight.intensity = 1.7;
-    if (++walk._aimTick % 2 === 0) walkAimPaint();   // 隔帧刷准星幽灵，省一点
+    if (++walk._aimTick % 3 === 0) walkAimPaint();   // 三帧一刷准星，省一点
   }
 
   // 摇杆
@@ -3527,21 +3666,44 @@
 
   // ---------------- 第一人称建造（1.17.0） ----------------
   var wbParts = ['wall', 'doorway', 'window', 'door', 'foundation', 'floor', 'roof', 'ladder'];
-  var wbIdx = 0, wbGrade = 1, wbHold = 0, wbHoldKind = '';
+  var wbIdx = 0, wbGrade = 1, wbHold = 0, wbAuto = false;
+  // 上次用的构件/材质记在本地，下次进屋还是那套（换房型不用每次从头点）
+  function wbRemember() {
+    try { localStorage.setItem('ik_h3d_wb', JSON.stringify({ i: wbIdx, g: wbGrade })); } catch (e) {}
+  }
+  try {
+    var _wbMem = JSON.parse(localStorage.getItem('ik_h3d_wb') || '{}');
+    if (typeof _wbMem.i === 'number' && _wbMem.i >= 0 && _wbMem.i < 8) wbIdx = _wbMem.i;
+    if (typeof _wbMem.g === 'number' && _wbMem.g >= 1 && _wbMem.g <= 4) wbGrade = _wbMem.g;
+  } catch (e) {}
   var WB_NAME = { wall: '墙', doorway: '门框', window: '窗', door: '门', foundation: '地基', floor: '楼板', roof: '屋顶', ladder: '梯子' };
   var WB_GRADE = ['木', '木', '石', '金属', '装甲'];
 
   function wbRefresh() {
     var a = document.querySelector('#wbPart b'), b = document.querySelector('#wbGrade b');
-    if (a) a.textContent = WB_NAME[wbParts[wbIdx]] || '墙';
+    var n = WB_NAME[wbParts[wbIdx]] || '墙';
+    if (a) a.textContent = n;
     if (b) b.textContent = WB_GRADE[wbGrade] || '木';
+    var t = document.getElementById('wtPart');
+    if (t) t.textContent = n + ' · ' + (WB_GRADE[wbGrade] || '木');
+    var lv = document.getElementById('wtLv');
+    if (lv) lv.textContent = (walk.l + 1) + 'F';
   }
   // 准星射线：从眼睛看出去，停在建筑或地面上
+  var wbMeshes = [], wbHitList = [];
   function walkAimHit() {
     raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-    var meshes = [];
-    for (var i = 0; i < state.pieces.length; i++) if (state.pieces[i].mesh) meshes.push(state.pieces[i].mesh);
-    var hits = raycaster.intersectObjects(meshes, false);
+    // 只对 18m 内的构件求交：上千块基地也不至于每帧把全场景射线算一遍
+    wbMeshes.length = 0;
+    var px = camera.position.x, pz = camera.position.z;
+    for (var i = 0; i < state.pieces.length; i++) {
+      var m = state.pieces[i].mesh;
+      if (!m) continue;
+      var dx = m.position.x - px, dz = m.position.z - pz;
+      if (dx * dx + dz * dz > 324) continue;
+      wbMeshes.push(m);
+    }
+    var hits = raycaster.intersectObjects(wbMeshes, false);
     if (hits.length) {
       return { point: hits[0].point.clone(), piece: hits[0].object.userData.piece };
     }
@@ -3594,10 +3756,32 @@
         if (!state.index[keyOf(q)] && !canPlace(q)) { p = q; break; }
       }
     }
+    if (state.index[keyOf(p)] && WB_WALLISH[p.kind] && wbAuto) {
+      // 按住不放时：这一格围满了就顺着视线方向推进到下一格，一面墙能一口气砌到底
+      var fx = -Math.sin(walk.yaw), fz = -Math.cos(walk.yaw);
+      var sx = Math.abs(fx) >= Math.abs(fz) ? (fx >= 0 ? 1 : -1) : 0;
+      var sz = sx === 0 ? (fz >= 0 ? 1 : -1) : 0;
+      for (var st = 1; st <= 2; st++) {
+        var q2 = { x: p.x + sx * st, z: p.z + sz * st, l: p.l, d: p.d, g: p.g, kind: p.kind, t: p.t };
+        for (var k2 = 0; k2 < 4; k2++) {
+          var q3 = { x: q2.x, z: q2.z, l: q2.l, d: (q2.d + k2) % 4, g: q2.g, kind: q2.kind, t: q2.t };
+          if (!state.index[keyOf(q3)] && !canPlace(q3)) { p = q3; st = 9; break; }
+        }
+      }
+    }
     if (state.index[keyOf(p)]) {
       wbLast = 'occupied:' + keyOf(p);
       toast(WB_WALLISH[p.kind] ? '这一格四边都围满了，走两步换个位置' : '这一格已经有了');
       return false;
+    }
+    // 别把自己封在墙里：站位就在这一格里又贴墙，先别放
+    if (WB_WALLISH[p.kind]) {
+      var ccx2 = p.x * CELL + CELL / 2, ccz2 = p.z * CELL + CELL / 2;
+      if (Math.abs(walk.x - ccx2) < 0.42 && Math.abs(walk.z - ccz2) < 0.42) {
+        wbLast = 'self-lock';
+        toast('这块会把自己封在这儿，走开半步再放');
+        return false;
+      }
     }
     var bad = canPlace(p);
     if (bad) { wbLast = 'rule:' + bad; toast(bad); return false; }
@@ -3606,6 +3790,27 @@
     if (!made) { wbLast = 'add-failed:' + keyOf(p); return false; }
     wbLast = 'ok:' + keyOf(p);
     snd('place'); refreshCost();
+    return true;
+  }
+  function walkBlast() {
+    if (!walk.on) return false;
+    var hit = walkAimHit();
+    var target = hit && hit.piece;
+    if (!target) {
+      var t2 = walkTargetPiece();
+      if (t2) target = at(cellKey(t2.piece.x, t2.piece.z, t2.piece.l, t2.piece.kind));
+    }
+    if (!target || isDeploy(target.kind)) { toast('准星对着一块墙/门/楼板再点炸'); return false; }
+    var spot = target.mesh ? target.mesh.position.clone() : new THREE.Vector3();
+    // 直接把炸药贴在构件表面：炸前后各闪一次红，1.2 秒后按 C4 威力结算
+    burst(spot, target.g < 0 ? 1 : target.g, 0.3);
+    toast('C4 贴好了，1.2 秒引爆');
+    setTimeout(function () {
+      try {
+        doExplode(target, 'c4');
+        refreshCost();
+      } catch (e) { toast('爆炸出错：' + e.message); }
+    }, 1200);
     return true;
   }
   function walkBreak() {
@@ -3625,27 +3830,56 @@
     snd('break'); refreshCost();
     return true;
   }
+  function walkTemplate() {
+    if (!walk.on) return false;
+    var gx = Math.floor(walk.x / CELL), gz = Math.floor(walk.z / CELL);
+    var n = 1;                                   // 3×3，中心就是你脚下这一格
+    pushHistory();
+    var made = 0;
+    for (var x = gx - n; x <= gx + n; x++) {
+      for (var z = gz - n; z <= gz + n; z++) {
+        if (at(cellKey(x, z, 0, 'foundation'))) continue;
+        if (addPiece({ kind: 'foundation', x: x, z: z, l: 0, g: wbGrade, d: 0, t: 0 })) made++;
+      }
+    }
+    var d = Math.abs(-Math.sin(walk.yaw)) >= Math.abs(-Math.cos(walk.yaw))
+      ? (-Math.sin(walk.yaw) >= 0 ? 1 : 3) : (-Math.cos(walk.yaw) >= 0 ? 2 : 0);
+    var ring = [];
+    for (var i = -n; i <= n; i++) ring.push([gx + i, gz - n, 0], [gx + i, gz + n, 2], [gx - n, gz + i, 1], [gx + n, gz + i, 3]);
+    ring.forEach(function (c) {
+      var dd = c[2], kind = (dd === d && (c[0] === gx || c[1] === gz)) ? 'doorway' : 'wall';
+      if (at(wallKey(c[0], c[1], 0, dd))) return;
+      if (addPiece({ kind: kind, x: c[0], z: c[1], l: 0, g: wbGrade, d: dd, t: 0 })) made++;
+    });
+    recomputeSupport(); refreshCost(); snd('place');
+    toast(made ? '套上 3×3 小屋，' + made + ' 块' : '这里已经有一套了');
+    return made > 0;
+  }
   (function bindWalkBuild() {
     var pb = document.getElementById('wbPlace'), bb = document.getElementById('wbBreak');
     if (!pb || !bb) return;
-    function hold(btn, fn, gap) {
+    function hold(btn, fn, gap, auto) {
       btn.addEventListener('pointerdown', function (e) {
-        e.preventDefault(); fn();
+        e.preventDefault(); wbAuto = !!auto; fn();
         clearInterval(wbHold);
         wbHold = setInterval(fn, gap);
       });
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
-        btn.addEventListener(ev, function () { clearInterval(wbHold); wbHold = 0; });
+        btn.addEventListener(ev, function () { clearInterval(wbHold); wbHold = 0; wbAuto = false; });
       });
     }
-    hold(pb, walkPlace, 170);     // 按住不放就一路往里堆
-    hold(bb, walkBreak, 200);
+    hold(pb, walkPlace, 170, true);   // 按住不放就一路往里堆，满格自动推进
+    hold(bb, walkBreak, 200, false);
+    var bl = document.getElementById('wbBlast');
+    if (bl) bl.onclick = function () { walkBlast(); };
+    var tp = document.getElementById('wbTpl');
+    if (tp) tp.onclick = function () { walkTemplate(); };
     document.getElementById('wbPart').onclick = function () {
-      wbIdx = (wbIdx + 1) % wbParts.length; wbRefresh();
+      wbIdx = (wbIdx + 1) % wbParts.length; wbRefresh(); wbRemember();
       toast('构件：' + WB_NAME[wbParts[wbIdx]]);
     };
     document.getElementById('wbGrade').onclick = function () {
-      wbGrade = wbGrade >= 4 ? 1 : wbGrade + 1; wbRefresh();
+      wbGrade = wbGrade >= 4 ? 1 : wbGrade + 1; wbRefresh(); wbRemember();
       toast('材质：' + WB_GRADE[wbGrade]);
     };
     document.getElementById('wbUndo').onclick = function () { undo(); };
@@ -3892,9 +4126,8 @@
   };
   $('#btnFile').onclick = function () {
     openSheet('<h3>存档与编辑</h3>' +
-      '<p>存档存在本机浏览器里，双槽备份：新存档会先把上一份挪到备份槽。</p>' +
-      '<div class="row"><button class="pri" onclick="window.__h3d.save()">存档</button>' +
-      '<button onclick="window.__h3d.load()">读档</button></div>' +
+      '<p>存档存在本机浏览器里，三个槽各放一套房子。</p>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.openSlots()">管理存档（3 槽）</button></div>' +
       '<div class="row"><button onclick="window.__h3d.share()">分享码</button>' +
       '<button onclick="window.__h3d.importSheet()">导入码</button></div>' +
       '<div class="row"><button onclick="window.__h3d.mirrorX()">镜像左右</button>' +
@@ -4062,7 +4295,7 @@
         '<div class="row"><button class="pri" onclick="window.__h3d.importCode()">导入</button>' +
         '<button onclick="window.__h3d.closeSheet()">关闭</button></div>');
     },
-    save: save, load: load, share: share,
+    save: save, load: load, share: share, openSlots: openSlots, slotSave: slotSave, slotLoad: slotLoad, slotClear: slotClear, slotMeta: slotMeta, shareDecode: shareDecode, shareEncode: shareEncode,
     copyShare: function () {
       var ta = document.querySelector('#sheetBox textarea');
       if (!ta) return;
@@ -4084,7 +4317,7 @@
       };
     },
     replayOn: replayOn, replayOff: replayOff,
-    walkOn: enterWalk, walkOff: exitWalk, walkPlace: walkPlace, walkBreak: walkBreak, wbLast: function () { return wbLast; }, ghostDbg: function () { return ghost && ghost.mesh ? { key: ghost.key, pos: ghost.mesh.position.toArray(), vis: ghost.mesh.visible, color: ghostMat.color.getHexString(), op: ghostMat.opacity, dw: ghostMat.depthWrite, dt: ghostMat.depthTest } : null; }, walkDbg: function () { return { on: walk.on, drag: !!walk._drag, x: walk.x, z: walk.z, l: walk.l, yaw: walk.yaw, pitch: walk.pitch }; }, walkAim: walkTargetPiece, walkLook: function (pitch, yaw) { if (typeof pitch === 'number') walk.pitch = pitch; if (typeof yaw === 'number') walk.yaw = yaw; updateCamera(); }, walkGoto: function (x, z, l) { walk.x = x; walk.z = z; walk.l = l || 0; walk.hInit = false; updateWalkLevel(); updateCamera(); }, camDbg: function () { return { pos: camera.position.toArray(), rot: [camera.rotation.x, camera.rotation.y, camera.rotation.z], up: camera.up.toArray(), zoom: camera.zoom, fov: camera.fov, near: camera.near, far: camera.far, walk: { x: walk.x, z: walk.z, h: walk.h, l: walk.l, yaw: walk.yaw, pitch: walk.pitch, eye: walk.eye } }; },
+    walkOn: enterWalk, walkOff: exitWalk, walkPlace: walkPlace, walkBreak: walkBreak, walkBlast: walkBlast, walkTpl: walkTemplate, walkAuto: function (v) { wbAuto = !!v; }, wbLast: function () { return wbLast; }, ghostDbg: function () { return ghost && ghost.mesh ? { key: ghost.key, pos: ghost.mesh.position.toArray(), vis: ghost.mesh.visible, color: ghostMat.color.getHexString(), op: ghostMat.opacity, dw: ghostMat.depthWrite, dt: ghostMat.depthTest } : null; }, walkDbg: function () { return { on: walk.on, drag: !!walk._drag, x: walk.x, z: walk.z, l: walk.l, yaw: walk.yaw, pitch: walk.pitch }; }, walkAim: walkTargetPiece, walkLook: function (pitch, yaw) { if (typeof pitch === 'number') walk.pitch = pitch; if (typeof yaw === 'number') walk.yaw = yaw; updateCamera(); }, walkGoto: function (x, z, l) { walk.x = x; walk.z = z; walk.l = l || 0; walk.hInit = false; updateWalkLevel(); updateCamera(); }, camDbg: function () { return { pos: camera.position.toArray(), rot: [camera.rotation.x, camera.rotation.y, camera.rotation.z], up: camera.up.toArray(), zoom: camera.zoom, fov: camera.fov, near: camera.near, far: camera.far, walk: { x: walk.x, z: walk.z, h: walk.h, l: walk.l, yaw: walk.yaw, pitch: walk.pitch, eye: walk.eye } }; },
     /* ---- 调试 / 自检钩子 ---- */
     reset: function () { clearAll(); },
     dragLog: function () { return dragLog.slice(-20); },
@@ -4618,7 +4851,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.17.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.18.1 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
