@@ -1,9 +1,9 @@
-// 建家模拟器离线缓存（1.30.0）：HTML 走网络优先，资源走缓存优先 —— 避免半新半旧
-var VER = '1.30.0';
+// 建家模拟器离线缓存（1.31.0）：HTML 走网络优先，资源走缓存优先 —— 避免半新半旧
+var VER = '1.31.0';
 var C_HTML = 'ik-h3d-html-' + VER;
 var C_ASSET = 'ik-h3d-asset-' + VER;
 var HTML_FILES = ['./house3d.html', './house3d.sw.js'];
-var ASSETS = ['./house3d.js', './three.min.js', './house3d.webmanifest', './house3d-icon.png'];
+var ASSETS = ['./house3d.js', './three.min.js', './qrcode.js', './house3d.webmanifest', './house3d-icon.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(Promise.all([

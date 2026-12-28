@@ -3883,7 +3883,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.30.0';
+  var VER = '1.31.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -5020,7 +5020,7 @@
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 1900);
   }
   function openSheet(html) { $('#sheetBox').innerHTML = html; $('#sheet').classList.add('on'); }
-  function closeSheet() { $('#sheet').classList.remove('on'); }
+  function closeSheet() { try { fixScanStop(); } catch (e) { } $('#sheet').classList.remove('on'); }
   $('#sheet').addEventListener('click', function (e) { if (e.target.id === 'sheet') closeSheet(); });
 
   // 线性图标（24 网格，stroke 由 CSS 控制）
@@ -5526,7 +5526,16 @@
   }
 
   // ---------------- 1.29.0（清单 #3669 – #3676）：补差执行（把对图结果变成能勾、能定位、能自动核对的活） ----------------
-  var FIX = { on: false, label: '', miss: [], extra: [], done: {}, crew: {}, at: 0 };
+  var FIX = { id: '', on: false, label: '', miss: [], extra: [], done: {}, crew: {}, at: 0 };
+  var FIXLIST = [];
+  var FIX_MAX = 5;
+  function fixNewEntry(label, miss, extra) {
+    return { id: Date.now() + Math.floor(Math.random() * 1000), on: false, label: label || '补差单', miss: miss || [], extra: extra || [], done: {}, crew: {}, at: Date.now() };
+  }
+  function fixCurIndex() {
+    for (var i = 0; i < FIXLIST.length; i++) if (FIXLIST[i].id === FIX.id) return i;
+    return -1;
+  }
   var fixLayer = new THREE.Group();
   fixLayer.name = 'fixLayer';
   scene.add(fixLayer);
@@ -5549,39 +5558,54 @@
   }
   function fixSave() {
     try {
-      localStorage.setItem('ik_h3d_fix', JSON.stringify({ label: FIX.label, miss: FIX.miss, extra: FIX.extra, done: FIX.done, crew: FIX.crew, at: Date.now() }));
+      if (!FIX.id) FIX.id = Date.now();
+      var i = fixCurIndex();
+      if (i < 0) FIXLIST.unshift(FIX); else FIXLIST[i] = FIX;
+      FIX.at = Date.now();
+      localStorage.setItem('ik_h3d_fix2', JSON.stringify({ v: 2, cur: FIX.id, list: FIXLIST }));
+      localStorage.setItem('ik_h3d_fix', JSON.stringify({ label: FIX.label, miss: FIX.miss, extra: FIX.extra, done: FIX.done, crew: FIX.crew, at: FIX.at }));
     } catch (e) { }
   }
   function fixLoad() {
     try {
-      var d = JSON.parse(localStorage.getItem('ik_h3d_fix') || 'null');
-      if (!d) return;
-      FIX.label = d.label || '';
-      FIX.miss = Array.isArray(d.miss) ? d.miss : [];
-      FIX.extra = Array.isArray(d.extra) ? d.extra : [];
-      FIX.done = d.done || {};
-      FIX.crew = d.crew || {};
+      var pack = JSON.parse(localStorage.getItem('ik_h3d_fix2') || 'null');
+      if (pack && pack.list && pack.list.length) {
+        FIXLIST = pack.list;
+        var hit = null;
+        for (var i = 0; i < FIXLIST.length; i++) if (String(FIXLIST[i].id) === String(pack.cur)) hit = FIXLIST[i];
+        FIX = hit || FIXLIST[0];
+      } else {
+        var d = JSON.parse(localStorage.getItem('ik_h3d_fix') || 'null');
+        if (d && (d.miss || d.extra)) {
+          var e0 = fixNewEntry(d.label, d.miss, d.extra);
+          e0.done = d.done || {}; e0.crew = d.crew || {}; e0.at = d.at || Date.now();
+          FIXLIST = [e0]; FIX = e0;
+          localStorage.setItem('ik_h3d_fix2', JSON.stringify({ v: 2, cur: e0.id, list: FIXLIST }));
+        }
+      }
     } catch (e) { }
   }
-  function fixDoneAll() {
+  function fixDoneAll(f) {
+    f = f || FIX;
     var all = {};
-    Object.keys(FIX.done).forEach(function (k) { all[k] = 1; });
-    Object.keys(FIX.crew).forEach(function (n) {
-      var m = FIX.crew[n] || {};
+    Object.keys(f.done || {}).forEach(function (k) { all[k] = 1; });
+    Object.keys(f.crew || {}).forEach(function (n) {
+      var m = f.crew[n] || {};
       Object.keys(m).forEach(function (k) { all[k] = 1; });
     });
     return all;
   }
-  function fixStats() {
-    var all = fixDoneAll();
-    var total = FIX.miss.length + FIX.extra.length, done = 0, mine = 0, sul = 0;
-    FIX.miss.forEach(function (a) {
+  function fixStats(f) {
+    f = f || FIX;
+    var all = fixDoneAll(f);
+    var total = f.miss.length + f.extra.length, done = 0, mine = 0, sul = 0;
+    f.miss.forEach(function (a) {
       var k = fixKeyOf(a);
       if (all[k]) done++;
       else { var g = Math.max(0, Math.min(4, a[4] | 0)); sul += matSul(recipeOf(g, a[0])); }
-      if (FIX.done[k]) mine++;
+      if ((f.done || {})[k]) mine++;
     });
-    FIX.extra.forEach(function (a) { var k = fixKeyOf(a); if (all[k]) done++; if (FIX.done[k]) mine++; });
+    f.extra.forEach(function (a) { var k = fixKeyOf(a); if (all[k]) done++; if ((f.done || {})[k]) mine++; });
     return { total: total, done: done, mine: mine, crewDone: done - mine, left: total - done,
       sul: sul, pct: total ? Math.round(done / total * 100) : 0 };
   }
@@ -5597,17 +5621,25 @@
     if (!diffLast) { toast('先比一次，才有补差清单'); return; }
     var d = diffLast.d;
     if (!d.miss.length && !d.extra.length) { toast('两边一块都不差，不用补'); return; }
-    FIX.label = diffLast.label;
-    FIX.miss = fixSorted(d.miss);
-    FIX.extra = fixSorted(d.extra);
-    FIX.done = {};
-    FIX.on = true;
+    var mask = fixMaskOf(d.miss, d.extra), exist = null;
+    FIXLIST.forEach(function (t) { if (!exist && fixMaskOf(t.miss, t.extra) === mask) exist = t; });
+    if (exist) {
+      FIX = exist; FIX.on = true;
+      fixSave(); closeSheet(); diffOff2(); fixPaint(); fixHudRefresh(); fixSheet();
+      var e0 = fixStats();
+      toast('这张单之前建过（#' + mask + '），接着干：' + e0.done + '/' + e0.total);
+      return;
+    }
+    if (FIXLIST.length >= FIX_MAX) { fixTasksSheet(); toast('最多跟 ' + FIX_MAX + ' 张单，先删一张'); return; }
+    var e = fixNewEntry(diffLast.label, fixSorted(d.miss), fixSorted(d.extra));
+    e.on = true;
+    FIXLIST.unshift(e); FIX = e;
     fixSave();
     closeSheet();
     diffOff2();
     fixPaint();
     fixHudRefresh();
-    toast('补差开始：' + FIX.miss.length + ' 块要补、' + FIX.extra.length + ' 块要拆');
+    toast('新补差单：' + FIX.miss.length + ' 块要补、' + FIX.extra.length + ' 块要拆（#' + mask + '）');
   }
   function diffOff2() { diffLayer.clear(); }
   function fixPaint() {
@@ -5642,7 +5674,7 @@
     if (!FIX.on) return;
     var st = fixStats();
     var t = document.getElementById('fxTxt'), f = document.getElementById('fxFill'), pc = document.getElementById('fxPct'), dep = document.getElementById('fxDep');
-    if (t) t.textContent = '补差 ' + st.done + '/' + st.total + ' 块' + (st.crewDone ? '（我 ' + st.mine + '）' : '');
+    if (t) t.textContent = (FIXLIST.length > 1 ? '「' + (FIX.label || '单') + '」' : '补差 ') + st.done + '/' + st.total + ' 块' + (st.crewDone ? '（我 ' + st.mine + '）' : '');
     if (pc) pc.textContent = st.pct + '%';
     if (f) f.style.width = st.pct + '%';
     if (dep) {
@@ -5718,7 +5750,7 @@
     Object.keys(FIX.crew).forEach(function (n) {
       Object.keys(FIX.crew[n] || {}).forEach(function (k) { if (!FIX.done[k]) whoOf[k] = n; });
     });
-    h += '<div id="fxList" style="max-height:30vh;overflow:auto;margin:6px 0 0">';
+    h += '<div id="fxList" style="max-height:22vh;overflow:auto;margin:6px 0 0">';
     rows.forEach(function (a) {
       var k = fixKeyOf(a), done = !!doneAll[k], mine = !!FIX.done[k], isMiss = FIX.miss.indexOf(a) >= 0;
       var tag = done && !mine ? '<span style="font-size:9px;color:#9fe0ff;background:rgba(90,209,255,.18);border-radius:6px;padding:1px 4px;margin-left:4px">' + whoOf[k] + ' ✓</span>' : '';
@@ -5733,7 +5765,9 @@
     if (st.total > 60) h += '<div style="font-size:10px;color:#8fa0b8;padding:4px 2px">… 还有 ' + (st.total - 60) + ' 块，用「下一个」一块块走</div>';
     h += '</div>';
     h += '<div class="row"><button onclick="window.__h3d.fixCodeSheet()">任务码 · 发队友</button>' +
-      '<button onclick="window.__h3d.fixCrewSheet()">队伍进度</button></div>' +
+      '<button onclick="window.__h3d.fixQRSheet()">二维码</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.fixCrewSheet()">队伍进度</button>' +
+      '<button class="sb" onclick="window.__h3d.fixTasksSheet()">我的单 ' + FIXLIST.length + '</button></div>' +
       '<div class="row"><button class="sb" onclick="window.__h3d.buildPlan()">施工清单</button>' +
       '<button class="sb" onclick="window.__h3d.diffSheet()">重新对图</button></div>';
     h += '<div class="row"><button class="gray" onclick="window.__h3d.fixEnd()">结束补差</button>' +
@@ -5776,11 +5810,12 @@
     toast('这段进度记在「' + n + '」名下');
     fixCrewSheet();
   }
-  function fixMask() {
-    var ks = FIX.miss.concat(FIX.extra).map(fixKeyOf);
+  function fixMaskOf(miss, extra) {
+    var ks = (miss || []).concat(extra || []).map(fixKeyOf);
     ks.sort();
     return crc16(ks.join('|')).toString(36).toUpperCase();
   }
+  function fixMask() { return fixMaskOf(FIX.miss, FIX.extra); }
   function fixCodeBuild() {
     var keys = Object.keys(FIX.done);
     var payload = {
@@ -5823,8 +5858,10 @@
     h += '<div style="font-size:9.5px;color:#8fa0b8;margin:2px 0 0">' + code.length + ' 字符 · 码里带你这份进度（' + Object.keys(FIX.done).length + ' 块）</div>';
     h += '<div class="row"><button class="pri" onclick="window.__h3d.fixCopyCode()">复制任务码</button>' +
       '<button onclick="window.__h3d.fixCopyInvite()">复制邀请话</button></div>' +
-      '<div class="row"><button onclick="window.__h3d.fixImportSheet()">导入队友的码</button>' +
-      '<button class="sb" onclick="window.__h3d.fixCrewSheet()">队伍进度</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.fixQRSheet()">出二维码</button>' +
+      '<button onclick="window.__h3d.fixImportSheet()">导入队友的码</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.fixCrewSheet()">队伍进度</button>' +
+      '<button class="sb" onclick="window.__h3d.fixTasksSheet()">我的单 ' + FIXLIST.length + '</button></div>' +
       '<div class="row"><button class="gray" onclick="window.__h3d.fixSheet()">回补差清单</button>' +
       '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
     openSheet(h);
@@ -5944,6 +5981,180 @@
     if (FIX.crew[name]) { delete FIX.crew[name]; fixSave(); fixPaint(); fixHudRefresh(); }
     toast('已清掉「' + name + '」的进度记录');
     fixCrewSheet();
+  }
+
+  // ————— 1.31.0（#3685–#3692）：补差二维码 / 多单并行 —————
+  function fixTasksSheet() {
+    var h = '<h3>我的补差单</h3>';
+    h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 7px">最多跟 ' + FIX_MAX + ' 张单，同时改几栋房也不丢进度；点一张切过去。</div>';
+    if (!FIXLIST.length) {
+      h += '<div style="font-size:11.5px;color:#8fa0b8;margin:0 0 8px">还没有补差单。先「方案对图」比一次，再点「开始补差」。</div>' +
+        '<div class="row"><button class="pri" onclick="window.__h3d.diffSheet()">去方案对图</button></div>';
+    }
+    FIXLIST.forEach(function (t, i) {
+      var st = fixStats(t), cur = t.id === FIX.id, mask = fixMaskOf(t.miss, t.extra);
+      h += '<div style="padding:8px 9px;border-radius:12px;margin:0 0 6px;background:' +
+        (cur ? 'rgba(90,209,255,.13)' : 'rgba(255,255,255,.06)') + ';border:1px solid ' +
+        (cur ? 'rgba(90,209,255,.4)' : 'rgba(255,255,255,.08)') + '">' +
+        '<div style="display:flex;align-items:center;gap:6px"><b style="flex:1;font-size:12px;color:#e8f1ff">' + (t.label || '补差单') +
+        '<span style="font-size:9.5px;color:#8fa0b8"> #' + mask + '</span></b>' +
+        '<span style="font-size:10px;color:' + (cur ? '#9fe0ff' : '#8fa0b8') + '">' + (cur ? '当前' : '切换') + '</span></div>' +
+        '<div style="height:4px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin:5px 0 3px">' +
+        '<i style="display:block;height:100%;width:' + st.pct + '%;background:linear-gradient(90deg,#7ee0a8,#5ad1ff)"></i></div>' +
+        '<div style="display:flex;align-items:center;gap:6px"><span style="flex:1;font-size:10px;color:#8fa0b8">' +
+        st.done + '/' + st.total + ' 块 · 还差 ' + st.left + ' 块 · ≈' + fmtN(st.sul) + ' 硫</span>' +
+        (cur ? '' : '<button class="sb" style="flex:0 0 44px;min-height:24px;padding:0;font-size:10px" onclick="window.__h3d.fixSwitch(' + t.id + ')">切</button>') +
+        '<button class="sb" style="flex:0 0 44px;min-height:24px;padding:0;font-size:10px" onclick="window.__h3d.fixDelTask(' + t.id + ')">删</button></div></div>';
+    });
+    h += '<div class="row"><button onclick="window.__h3d.fixSheet()">当前单清单</button>' +
+      '<button class="sb" onclick="window.__h3d.fixSummaryCopy()">导出全部摘要</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  function fixSwitch(id) {
+    if (String(FIX.id) === String(id)) return fixSheet();
+    fixSave();
+    var hit = null;
+    FIXLIST.forEach(function (t) { if (String(t.id) === String(id)) hit = t; });
+    if (!hit) return;
+    FIX = hit; FIX.on = true;
+    fixSave(); fixPaint(); fixHudRefresh(); fixSheet();
+    toast('切到「' + (FIX.label || '补差单') + '」· ' + fixStats().done + '/' + fixStats().total);
+  }
+  function fixDelTask(id) {
+    var i = -1;
+    FIXLIST.forEach(function (t, j) { if (String(t.id) === String(id)) i = j; });
+    if (i < 0) return;
+    var wasCur = String(FIXLIST[i].id) === String(FIX.id);
+    FIXLIST.splice(i, 1);
+    if (wasCur) {
+      if (FIXLIST.length) { FIX = FIXLIST[0]; FIX.on = true; }
+      else FIX = { id: '', on: false, label: '', miss: [], extra: [], done: {}, crew: {}, at: 0 };
+    }
+    try { localStorage.setItem('ik_h3d_fix2', JSON.stringify({ v: 2, cur: FIX.id, list: FIXLIST })); } catch (e) { }
+    fixLayer.clear(); fixPaint(); fixHudRefresh(); markDirty();
+    fixTasksSheet();
+    toast('这张单删了' + (wasCur ? '（已切到另一张）' : ''));
+  }
+  function fixSummaryCopy() {
+    if (!FIXLIST.length) return toast('还没有补差单');
+    var L = ['补差单总览（' + FIXLIST.length + ' 张）'];
+    FIXLIST.forEach(function (t) {
+      var st = fixStats(t);
+      L.push('· #' + fixMaskOf(t.miss, t.extra) + ' ' + (t.label || '补差单') + '：' + st.done + '/' + st.total +
+        ' 块，还差 ' + st.left + '（≈' + fmtN(st.sul) + ' 硫），队友 ' + Object.keys(t.crew || {}).length + ' 人');
+    });
+    fixCopyStr(L.join('\n'), '四张单的摘要都复制了');
+  }
+  function fixQRDraw(code) {
+    var cv = document.getElementById('fxQR');
+    if (!cv) return;
+    var qr;
+    try {
+      qr = qrcode(0, 'L');
+      qr.addData(code);
+      qr.make();
+    } catch (e) {
+      var msg = document.getElementById('fxQRMsg');
+      if (msg) msg.textContent = '这段码太长，二维码塞不下，用「复制任务码」发文字';
+      return;
+    }
+    var n = qr.getModuleCount(), sc = Math.max(4, Math.floor(430 / (n + 8))), px = (n + 8) * sc;
+    cv.width = px; cv.height = px;
+    cv.style.width = Math.min(292, px) + 'px';
+    cv.style.height = cv.style.width;
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, px, px);
+    ctx.fillStyle = '#0b1522';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+      if (qr.isDark(r, c)) ctx.fillRect((c + 4) * sc, (r + 4) * sc, sc, sc);
+    }
+    var info = document.getElementById('fxQRMsg');
+    if (info) info.textContent = '版本 ' + (n - 17) / 4 + ' · ' + n + '×' + n + ' 模块 · ' + code.length + ' 字符（扫不出来就让对方复制文本）';
+  }
+  function fixQRSheet() {
+    if (!FIX.miss.length && !FIX.extra.length) { toast('先开始一次补差'); return; }
+    var code = fixCodeBuild(), st = fixStats();
+    window.__h3d._fixCode = code;
+    var h = '<h3>扫一扫加任务</h3>';
+    h += '<div style="font-size:11px;color:#8fa0b8;margin:0 0 7px">让对方用相机/微信扫这张，或反过来扫他的。任务 #' + fixMask() +
+      ' · ' + st.total + ' 块 · 已补 ' + st.done + '</div>';
+    h += '<div style="text-align:center;background:#fff;border-radius:14px;padding:8px"><canvas id="fxQR"></canvas></div>' +
+      '<div id="fxQRMsg" style="font-size:9.5px;color:#8fa0b8;margin:5px 0 0;text-align:center">生成中…</div>';
+    h += '<div class="row"><button class="pri" onclick="window.__h3d.fixSaveQR()">存二维码图</button>' +
+      '<button onclick="window.__h3d.fixCopyCode()">复制任务码</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.fixScanSheet()">扫队友的码</button>' +
+      '<button class="sb" onclick="window.__h3d.fixCodeSheet()">任务码页</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+    setTimeout(function () { fixQRDraw(code); }, 40);
+  }
+  function fixSaveQR() {
+    var cv = document.getElementById('fxQR');
+    if (!cv || !cv.width) return toast('二维码还没出来');
+    try {
+      var a = document.createElement('a');
+      a.download = 'IK补差-' + fixMask() + '.png';
+      a.href = cv.toDataURL('image/png');
+      a.click();
+      toast('二维码图已存到下载目录');
+    } catch (e) { toast('存图失败，长按二维码截图也行'); }
+  }
+  var fixScanStream = null, fixScanRAF = 0, fixScanDet = null;
+  function fixScanStop() {
+    if (fixScanRAF) { cancelAnimationFrame(fixScanRAF); fixScanRAF = 0; }
+    if (fixScanStream) {
+      try { fixScanStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
+      fixScanStream = null;
+    }
+    fixScanDet = null;
+  }
+  function fixScanSheet() {
+    var h = '<h3>扫队友的码</h3>';
+    h += '<div id="fxScanMsg" style="font-size:11px;color:#8fa0b8;margin:0 0 7px">把队友手机上的二维码放进取景框，认出来自动导入。</div>';
+    h += '<video id="fxVid" playsinline muted style="width:100%;height:220px;object-fit:cover;border-radius:14px;background:#000"></video>';
+    h += '<div class="row"><button class="pri" onclick="window.__h3d.fixScanStart()">开摄像头扫</button>' +
+      '<button class="sb" onclick="window.__h3d.fixScanStop()">停</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.fixImportSheet()">手粘文字码</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  function fixScanStart() {
+    var msg = document.getElementById('fxScanMsg');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (msg) msg.textContent = '这台设备不给网页用摄像头，用系统相机/微信扫，再把文字码粘进来';
+      return;
+    }
+    if (!('BarcodeDetector' in window)) {
+      if (msg) msg.textContent = '这台机没有内置二维码识别，用系统相机/微信扫，再点「手粘文字码」';
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (st) {
+      fixScanStream = st;
+      var v = document.getElementById('fxVid');
+      if (!v) { fixScanStop(); return; }
+      v.srcObject = st;
+      v.play().catch(function () { });
+      try { fixScanDet = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { fixScanDet = new BarcodeDetector(); }
+      if (msg) msg.textContent = '对着二维码…';
+      var tick = function () {
+        if (!fixScanStream || !fixScanDet) return;
+        fixScanDet.detect(v).then(function (codes) {
+          if (codes && codes.length) {
+            var txt = codes[0].rawValue || '';
+            var r = fixDecode(txt);
+            fixScanStop();
+            if (!r.ok) { toast('扫到了但不是任务码：' + r.why); return; }
+            fixTakeCode(r.d, false);
+            return;
+          }
+          fixScanRAF = requestAnimationFrame(tick);
+        }).catch(function () { fixScanRAF = requestAnimationFrame(tick); });
+      };
+      fixScanRAF = requestAnimationFrame(tick);
+    }).catch(function () {
+      if (msg) msg.textContent = '摄像头没开成（权限或占用），用系统相机扫再粘文本码';
+    });
   }
 
   function fixEnd() {
@@ -6383,7 +6594,7 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: FIX, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyInvite: fixCopyInvite, fixMask: fixMask, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -7142,7 +7353,7 @@
       x.fillText('还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK 工具箱 · house3d 1.30.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
+    x.fillText('IK 工具箱 · house3d 1.31.0 · ' + new Date().toLocaleDateString(), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
