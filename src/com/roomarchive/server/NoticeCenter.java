@@ -14,7 +14,48 @@ import java.net.URL;
 public class NoticeCenter {
 
     static final String URL = "https://3115703202.github.io/ik-tools/notice.json";
+    /** 5.6.101：公告三个源依次重试。Pages 偶发 502 时以前直接放弃、继续用旧缓存，
+     *  结果新公告永远弹不出来（5.6.100 真机就弹回了 5.5.217）。 */
+    static final String[] SOURCES = {
+            "https://3115703202.github.io/ik-tools/notice.json",
+            "https://raw.githubusercontent.com/3115703202/ik-tools/gh-pages/notice.json",
+            "https://cdn.jsdelivr.net/gh/3115703202/ik-tools@gh-pages/notice.json"
+    };
+    /** 包内自带的最新公告（构建时从线上 notice.json 同步），断网/全源挂掉时的兜底 */
+    private static final String BUILTIN = "notice_builtin.json";
+    private static String builtinRaw = null;
     private static final String PREF = "ik_notice";
+
+    /** 读 assets 里自带的那份公告；只读一次，之后用内存副本 */
+    static String builtin(Context c) {
+        if (builtinRaw != null) return builtinRaw;
+        if (c == null) return "";
+        try {
+            java.io.InputStream in = c.getAssets().open(BUILTIN);
+            BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line);
+            br.close();
+            builtinRaw = sb.toString().trim();
+            return builtinRaw;
+        } catch (Throwable t) {
+            builtinRaw = "";
+            return "";
+        }
+    }
+
+    /** 包内公告比本地缓存新就覆盖（断网也能弹对的那一条） */
+    static boolean adoptBuiltin(Context c) {
+        String raw = builtin(c);
+        if (raw == null || !raw.startsWith("{")) return false;
+        try {
+            JSONObject o = new JSONObject(raw);
+            if (o.optString("title", "").length() == 0) return false;
+            if (idOf(o) >= idOf(latest(c))) { save(c, o.toString()); return true; }
+        } catch (Throwable ignored) {}
+        return false;
+    }
 
     public static JSONObject latest(Context c) {
         String raw = c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("json", "");
@@ -98,33 +139,43 @@ public class NoticeCenter {
         return s == null ? "" : s;
     }
 
-    /** 后台拉一次最新公告，缓存到本地 */
+    /** 后台拉一次最新公告，缓存到本地；三个源依次试，全失败就用包内兜底 */
     public static void fetch(Context c, Runnable done) {
         new Thread(() -> {
-            try {
-                HttpURLConnection conn = (HttpURLConnection) new URL(URL + "?t=" + System.currentTimeMillis()).openConnection();
-                conn.setConnectTimeout(8000);
-                conn.setReadTimeout(8000);
-                conn.setRequestProperty("User-Agent", "IK-Tools");
-                if (conn.getResponseCode() == 200) {
-                    BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
-                    StringBuilder sb = new StringBuilder();
-                    String line;
-                    while ((line = br.readLine()) != null) sb.append(line);
-                    br.close();
-                    String raw = sb.toString().trim();
-                    if (raw.startsWith("{")) {
-                        JSONObject o = new JSONObject(raw);
-                        // 5.5.178：只收不比本地新的公告，避免服务端回滚/缓存错位把新公告覆盖成旧的
-                        if (o.optString("title", "").length() > 0
-                                && idOf(o) >= idOf(latest(c))) {
-                            save(c, o.toString());
+            boolean ok = false;
+            for (int i = 0; i < SOURCES.length && !ok; i++) {
+                String src = SOURCES[i];
+                HttpURLConnection conn = null;
+                try {
+                    String sep = src.contains("?") ? "&" : "?";
+                    conn = (HttpURLConnection) new URL(src + sep + "t=" + System.currentTimeMillis()).openConnection();
+                    conn.setConnectTimeout(6000);
+                    conn.setReadTimeout(6000);
+                    conn.setRequestProperty("User-Agent", "IK-Tools");
+                    conn.setInstanceFollowRedirects(true);
+                    if (conn.getResponseCode() == 200) {
+                        BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = br.readLine()) != null) sb.append(line);
+                        br.close();
+                        String raw = sb.toString().trim();
+                        if (raw.startsWith("{")) {
+                            JSONObject o = new JSONObject(raw);
+                            // 只收不比本地新的公告，避免服务端回滚/缓存错位把新公告覆盖成旧的
+                            if (o.optString("title", "").length() > 0
+                                    && idOf(o) >= idOf(latest(c))) {
+                                save(c, o.toString());
+                                ok = true;
+                            }
                         }
                     }
+                } catch (Throwable ignored) {
+                } finally {
+                    if (conn != null) { try { conn.disconnect(); } catch (Throwable ignored) {} }
                 }
-                conn.disconnect();
-            } catch (Throwable ignored) {
             }
+            if (!ok) adoptBuiltin(c);
             if (done != null) done.run();
         }).start();
     }

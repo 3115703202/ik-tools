@@ -363,6 +363,11 @@ private fun GlassDialogShell(onDismiss: () -> Unit, content: @Composable ColumnS
                 Modifier
                     .fillMaxWidth()
                     .heightIn(max = maxHeight * 0.86f)
+                    .clip(RoundedCornerShape(Tok.rSheet))
+                    .background(
+                        if (Tok.dark) Color(0xFF141924).copy(alpha = 0.95f)
+                        else Color(0xFFFCFDFF).copy(alpha = 0.97f)
+                    )
                     .glassSurface(radius = Tok.rSheet, strength = 1.25f)
                     // 只保留这一层滚动。之前公告正文里又套了一层 verticalScroll，
                     // 内外同向嵌套会抢手势，长公告看起来“划不动”。
@@ -445,7 +450,7 @@ private fun NoticeDialog(onDismiss: () -> Unit) {
         Column {
             Text(title, color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.Bold)
             Box(Modifier.height(6.dp))
-            Text(body, color = Tok.danger, fontSize = Tok.fsSub)
+            Text(body, color = Tok.text, fontSize = Tok.fsBody)
             Box(Modifier.height(10.dp))
             Text(time, color = Tok.sub, fontSize = Tok.fsSub)
             if (body.length > 320) {

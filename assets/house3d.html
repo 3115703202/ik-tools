@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.43.1</title>
+<title>建家模拟器 · 3D 1.58.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -156,6 +156,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
 .part svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.6;fill:none;
   stroke-linecap:round;stroke-linejoin:round}
 .part small{font-size:8px;opacity:.62;line-height:1}
+#parts{padding-bottom:14px}   /* 1.49.0（#3829）：三角「朝向」小字被底栏压住，整体上移 */
 .part:active{transform:scale(.95)}
 .part.on{border-color:rgba(243,203,132,.55);color:#ffe2b0;
   background:linear-gradient(170deg,rgba(243,203,132,.24),rgba(243,203,132,.06));
@@ -230,6 +231,10 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
 .sheet .row button:active{transform:scale(.98)}
 .sheet .sb{height:38px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.08);color:var(--ink);font-size:14px}
 .sheet .sb:active{transform:scale(.98);background:rgba(255,255,255,.14)}
+.sheet .lb2{display:flex;gap:6px;margin:0 0 5px}
+.sheet .lb2>button{flex:1;height:33px;border-radius:11px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);font-size:12.5px;line-height:1}
+.sheet .lb2>button:active{background:rgba(255,255,255,.14);transform:scale(.985)}
+.sheet .lb2>button.on{background:rgba(255,214,121,.16);border-color:rgba(255,214,121,.5);color:#ffe4ad}
 .sheet .row button.pri{background:linear-gradient(160deg,#ffe1a8,#e2b266);border-color:rgba(255,225,168,.7);
   color:#22190a;font-weight:600;box-shadow:0 6px 18px rgba(224,173,92,.26)}
 .sheet .row button.gray{color:var(--dim)}
@@ -552,6 +557,20 @@ body.en .hint,body.en .pjhd{letter-spacing:0}
 body.en .tl span{letter-spacing:0}
 /* 英文长词不撑破卡片：任何按钮都可断行 */
 .tools button,#sheet button,.seg button,.tabs button{overflow-wrap:anywhere}
+
+  /* 1.51.0（#3850）两侧面板可以收起来；#3851 材质按钮带持有量 */
+  .foldbtn{position:fixed;top:33%;left:0;z-index:30;width:17px;height:56px;padding:0;border-radius:0 9px 9px 0;
+    border:1px solid rgba(255,255,255,.16);border-left:0;background:rgba(18,22,28,.5);color:#e8e2d6;
+    font-size:12px;line-height:56px;text-align:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    box-shadow:0 2px 10px rgba(0,0,0,.28)}
+  .foldbtn.right{left:auto;right:0;border-radius:9px 0 0 9px;border-left:1px solid rgba(255,255,255,.16);border-right:0}
+  .foldbtn.act{background:rgba(228,154,74,.34);color:#fff6e6}
+  #grades{transition:transform .18s ease,opacity .18s ease}
+  #grades.fold{transform:translateX(calc(-100% - 12px));opacity:0;pointer-events:none}
+  .tools{transition:transform .18s ease,opacity .18s ease}
+  .tools.fold{transform:translateX(calc(100% + 12px));opacity:0;pointer-events:none}
+  #grades .grade small.inv{display:block;font-size:9px;line-height:1.1;opacity:.5;margin-top:1px;letter-spacing:.2px}
+  #grades .grade small.inv.low{color:#ff9a86;opacity:.95}
 </style>
 </head>
 <body>

@@ -796,6 +796,11 @@ private fun NoticeDialog(version: String, onDismiss: () -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .fillMaxHeight(0.88f)
+                    .clip(RoundedCornerShape(Tok.rSheet))
+                    .background(
+                        if (Tok.dark) Color(0xFF141924).copy(alpha = 0.95f)
+                        else Color(0xFFFCFDFF).copy(alpha = 0.97f)
+                    )
                     .glassSurface(radius = Tok.rSheet, strength = 1.25f)
                     .padding(22.dp)
             ) {
@@ -824,7 +829,7 @@ private fun NoticeDialog(version: String, onDismiss: () -> Unit) {
                 ) {
                     Text(title, color = Tok.text, fontSize = Tok.fsBody, fontWeight = FontWeight.Bold)
                     Box(Modifier.height(6.dp))
-                    Text(bodyText, color = Tok.danger, fontSize = Tok.fsSub)
+                    Text(bodyText, color = Tok.text, fontSize = Tok.fsBody)
                     Box(Modifier.height(10.dp))
                     Text(timeText, color = Tok.sub, fontSize = Tok.fsSub)
                     if (bodyRaw.length > 320) {

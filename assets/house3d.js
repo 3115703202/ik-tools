@@ -47,6 +47,7 @@
   var RECIPE = {
     foundation: { wood: 50, stone: 200, metal: 150, hqm: 25 },
     tri:        { wood: 35, stone: 150, metal: 110, hqm: 20 },
+    pillar:     { wood: 20, stone: 100, metal: 80,  hqm: 15 },
     wall:       { wood: 25, stone: 150, metal: 100, hqm: 20 },
     doorway:    { wood: 25, stone: 150, metal: 100, hqm: 20 },
     window:     { wood: 25, stone: 150, metal: 100, hqm: 20 },
@@ -60,6 +61,7 @@
   };
   var PARTS = [
     { k: 'foundation', n: '地基',   i: '▢' },
+    { k: 'pillar',   n: '支柱',   i: '❙' },
     { k: 'tri',      n: '三角',   i: '◺' },
     { k: 'wall',       n: '墙',     i: '▮' },
     { k: 'doorway',    n: '门框',   i: '⌷' },
@@ -1240,6 +1242,12 @@
   function partGeo(kind, sub) {
     if (DEPLOY_MAP[kind]) return deployGeo(kind);
     if (kind === 'foundation') return box(CELL, 0.3, CELL, 0, 0.15, 0);
+    // 1.55.0（#3883）：支柱——0.46 见方的柱身 + 上下托盘，撑上层楼板用
+    if (kind === 'pillar') return mergeGeos([
+      box(0.46, H, 0.46, 0, 0, 0),
+      box(0.78, 0.16, 0.78, 0, -H / 2 + 0.08, 0),
+      box(0.62, 0.14, 0.62, 0, H / 2 - 0.07, 0)
+    ]);
     if (kind === 'tri') return triGeo(sub | 0);
     if (kind === 'floor') return box(CELL, 0.15, CELL, 0, 0, 0);
     if (kind === 'wall') return mergeGeos([
@@ -1327,7 +1335,8 @@
     var k = grade + (unstable ? ':u' : '') + ':' + (variant || 0);
     if (!matCache[k]) {
       var g = GRADES[grade];
-      var tint = { twig: 0xffe6c8, wood: 0xffd9ae, stone: 0xe6e3dc, sheet: 0xdfe9f2, armor: 0xcfd6de }[grade] || 0xffffff;
+      // 1.54.0 修：tint 表的键是材质 id，以前直接拿数字索引去查，永远落到白色
+      var tint = { twig: 0xffe6c8, wood: 0xffd9ae, stone: 0xe6e3dc, sheet: 0xdfe9f2, armor: 0xcfd6de }[GRADES[grade] ? GRADES[grade].id : 'wood'] || 0xffffff;
       matCache[k] = new THREE.MeshStandardMaterial({
         map: TEX[g.tex + (variant ? '2' : '')], color: unstable ? 0xe0655c : tint,
         roughness: g.rough, metalness: g.metal,
@@ -1350,6 +1359,20 @@
       });
     }
     return matCache[k];
+  }
+  // #3882 孤悬块：洋红 + 自发光，和「支撑偏弱」的暗红区分开
+  var dangCache = {};
+  function dangMatOf(grade) {
+    var k = 'd' + grade;
+    if (!dangCache[k]) {
+      var m = matOf(grade, true).clone();
+      m.color = new THREE.Color(0xff2f6b);
+      m.emissive = new THREE.Color(0x6b0024);
+      m.emissiveIntensity = 0.75;
+      m.roughness = 0.95; m.metalness = 0.02;
+      dangCache[k] = m;
+    }
+    return dangCache[k];
   }
   var edgeCache = {}, edgeMat = new THREE.LineBasicMaterial({ color: 0x0a1018, transparent: true, opacity: 0.18 });
   function edgeOf(kind, sub) {
@@ -1392,6 +1415,7 @@
       return { x: px, y: y + (p.kind === 'ladder' ? H / 2 + 0.02 : H / 2), z: pz, rot: rot };
     }
     if (p.kind === 'foundation') return { x: cx, y: y, z: cz, rot: 0 };
+    if (p.kind === 'pillar') return { x: cx, y: y + H / 2 + 0.15, z: cz, rot: 0 };
     if (p.kind === 'floor') return { x: cx, y: y, z: cz, rot: 0 };
     if (p.kind === 'platform') return { x: cx, y: y + 0.09, z: cz, rot: 0 };
     if (p.kind === 'ramp') return { x: cx, y: y + H / 2 - 0.05, z: cz, rot: (p.d || 0) * (Math.PI / 2) };
@@ -1399,6 +1423,27 @@
     if (p.kind === 'roof') return { x: cx, y: y + 0.1, z: cz, rot: 0 };
     if (p.kind === 'tri') return { x: cx, y: y, z: cz, rot: 0 };
     return { x: cx, y: y, z: cz, rot: 0 };
+  }
+
+  // ---------------- 1.45.0（#3802）：落块升起动画 ----------------
+  var RISE = { on: true, list: [] };
+  function risePush(mesh, y) {
+    if (!RISE.on || !mesh) return;
+    if (RISE.list.length > 220) return;            // 一次上千块的模板套用不排队，免得卡顿
+    mesh.position.y = y - H * 0.96;
+    RISE.list.push({ m: mesh, y: y, t: 0, d: 0.24 });
+  }
+  function stepRise(dt) {
+    if (!RISE.list.length) return;
+    for (var i = RISE.list.length - 1; i >= 0; i--) {
+      var r = RISE.list[i];
+      r.t += dt;
+      var k = r.t / r.d;
+      if (k >= 1) { r.m.position.y = r.y; RISE.list.splice(i, 1); continue; }
+      var e = 1 - Math.pow(1 - k, 3);              // easeOutCubic：先快后缓，落地更有分量
+      r.m.position.y = r.y - H * 0.96 * (1 - e);
+    }
+    markDirty();
   }
 
   function addPiece(p, silent) {
@@ -1412,12 +1457,12 @@
     p.key = keyOf(p);
     if (state.index[p.key]) return null;
     var dep = DEPLOY_MAP[p.kind];
-    p.hp = p.hpMax = dep ? dep.hp : (p.kind === 'door' ? 250 : GRADES[p.g].hp);
+    p.hp = p.hpMax = dep ? dep.hp : hpOf(p.kind, p.g);
     if (p.kind === 'turret') { p.power = p.power == null ? 100 : p.power; p.shots = p.shots == null ? 30 : p.shots; }
     var pos = posOf(p);
     var dg = p.kind === 'door' ? 1 : p.g;
     var hv = 0; for (var ci = 0; ci < p.key.length; ci++) hv = (hv * 31 + p.key.charCodeAt(ci)) | 0;
-    var variant = Math.abs(hv) % 2;
+    var variant = Math.abs(hv) % 2; p._dv = variant;
     var mesh = new THREE.Mesh(geoOf(p.kind, p.t), dep ? matDeploy(p.kind) : matOf(dg, p.unstable, variant));
     mesh.position.set(pos.x, pos.y, pos.z);
     mesh.rotation.y = pos.rot;
@@ -1426,18 +1471,31 @@
     var eg = edgeOf(p.kind, p.t);
     if (eg) { var line = new THREE.LineSegments(eg, edgeMat); mesh.add(line); }
     scene.add(mesh);
+    risePush(mesh, pos.y);
     p.mesh = mesh;
+    randTint(p);                                   // #3848：调试时按格上色
+    if (!silent) bldNote('add', p);                 // #3847：搭一块记一步
     state.pieces.push(p);
     state.index[p.key] = p;
+    if (!silent && state.pieces.length > 800 && state.pieces.length > capWarned) {
+      capWarned = state.pieces.length;         // #3837：每过 100 块提醒一次
+      if (state.pieces.length % 100 < 2) toast(LANG === 'en' ? state.pieces.length + ' pieces · over 800 may lag' : '已经 ' + state.pieces.length + ' 块了，超过 800 块手机可能开始卡');
+    }
+    markStabAdd(p);
     if (!silent) recomputeSupport();
+    // 1.52.0：开关开着时，新块（含读档重建的）马上补上 C4 发数与耐久条
+    if (C4TAG.on) c4TagOf(p);
+    if (HPBAR.on) hpBarOf(p);
     if (p.kind === 'foundation' || p.kind === 'floor') scheduleAO();
     return p;
   }
   function removePiece(p, silent) {
+    if (!silent) bldNote('del', p);                 // #3847：拆一块也记一步
     var i = state.pieces.indexOf(p);
     if (i >= 0) state.pieces.splice(i, 1);
     delete state.index[p.key];
     if (p.mesh) { scene.remove(p.mesh); p.mesh = null; }
+    markStabDel();
     if (!silent) recomputeSupport();
     if (p.kind === 'foundation' || p.kind === 'floor') scheduleAO();
   }
@@ -1496,46 +1554,981 @@
   }
 
   // ---------------- 支撑 ----------------
-  function recomputeSupport() {
-    var i, p;
-    for (i = 0; i < state.pieces.length; i++) {
-      p = state.pieces[i];
-      if (isDeploy(p.kind)) { p.support = 6; continue; }
-      p.support = (p.kind === 'foundation' || p.kind === 'tri') ? 6 : -99;
-      p.stab = (p.kind === 'foundation' || p.kind === 'tri') ? 100 : 0;
+  // ============ 1.56.0（#3885 #3888 #3892）：支撑算法收成一份纯函数 ============
+  // 主线程与后台线程跑同一份代码（supportPure.toString() 注入 Worker），不会算出两个结果
+  var STAB_STAT = { cache: 0, full: 0, local: 0 };
+  var STAB = { decay: 1, span: 4, heat: false, solo: -1, ms: 0, wMs: 0, wLoad: 0, autoW: true, warn: true, skipWarn: false, free: false, fast: true, mode: 'full' };
+  function nowMs() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
+  function loadStabCfg() {
+    try {
+      var raw = localStorage.getItem('ik_h3d_stab');
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (o && o.decay >= 1 && o.decay <= 3) STAB.decay = o.decay | 0;
+      if (o && o.span >= 1 && o.span <= 8) STAB.span = o.span | 0;
+      if (o && typeof o.warn === 'boolean') STAB.warn = o.warn;
+      if (o && typeof o.free === 'boolean') STAB.free = o.free;
+      if (o && typeof o.fast === 'boolean') STAB.fast = o.fast;
+    } catch (e) {}
+  }
+  function saveStabCfg() {
+    try { localStorage.setItem('ik_h3d_stab', JSON.stringify({ decay: STAB.decay, span: STAB.span, warn: STAB.warn, free: STAB.free, fast: STAB.fast })); } catch (e) {}
+  }
+  /**
+   * 纯函数：给一批块算支撑值（不碰 mesh、不碰全局 state）
+   * P = [{ key, kind, x, z, l, sup }]，返回 { key: support }
+   */
+  function supportPure(P, decay) {
+    var idx = {}, i, p, k;
+    for (i = 0; i < P.length; i++) idx[P[i].key] = P[i];
+    function ck(x, z, l, kind) { return 'c:' + x + ',' + z + ',' + l + ':' + kind; }
+    function flr(x, z, l) {
+      return idx[ck(x, z, l, 'foundation')] || idx[ck(x, z, l, 'platform')] ||
+        idx[ck(x, z, l, 'ramp')] || idx[ck(x, z, l, 'floor')] || idx[ck(x, z, l, 'stairs')] || null;
     }
-    for (var it = 0; it < 40; it++) {
+    var DEP = { tc: 1, box: 1, turret: 1, trap: 1 };
+    for (i = 0; i < P.length; i++) {
+      p = P[i];
+      p.sup = p.fz ? (typeof p.sup === 'number' ? p.sup : -99)
+        : (DEP[p.kind] ? 6 : ((p.kind === 'foundation' || p.kind === 'tri') ? 6 : -99));
+    }
+    var NB = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (var it = 0; it < 60; it++) {
       var changed = false;
-      for (i = 0; i < state.pieces.length; i++) {
-        p = state.pieces[i];
-        if (isDeploy(p.kind) || p.kind === 'foundation' || p.kind === 'tri') continue;
-        var best = -99;
-        var cellGround = floorAt(p.x, p.z, p.l);
-        if (cellGround && cellGround !== p) best = Math.max(best, cellGround.support - 1);
-        if (p.kind === 'floor' || p.kind === 'stairs' || p.kind === 'roof' || p.kind === 'platform' || p.kind === 'ramp') {
-          var below = floorAt(p.x, p.z, p.l - 1);
-          if (below) best = Math.max(best, below.support - 1);
-          var nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-          for (var k = 0; k < 4; k++) {
-            var nx = p.x + nb[k][0], nz = p.z + nb[k][1];
-            var q = at(cellKey(nx, nz, p.l, 'floor')) || at(cellKey(nx, nz, p.l, 'stairs')) ||
-              at(cellKey(nx, nz, p.l, 'platform')) || at(cellKey(nx, nz, p.l, 'ramp'));
-            if (q) best = Math.max(best, q.support - 1);
+      for (i = 0; i < P.length; i++) {
+        p = P[i];
+        if (p.fz) continue;
+        if (DEP[p.kind] || p.kind === 'foundation' || p.kind === 'tri') continue;
+        var best = -99, q, nx, nz, dd;
+        // #3901：木头传力差每层多掉一档，钢架传力好少掉一档，石/装甲照常
+        var dEff = Math.max(1, decay + ((p.g | 0) === 1 ? 1 : 0) - ((p.g | 0) === 3 ? 1 : 0));
+        var cg = flr(p.x, p.z, p.l);
+        if (cg && cg !== p) best = Math.max(best, cg.sup - dEff);
+        if (p.kind === 'pillar') {
+          var pb = idx[ck(p.x, p.z, p.l - 1, 'pillar')];
+          if (pb && pb !== p) best = Math.max(best, pb.sup - dEff);
+        }
+        var isFloor = (p.kind === 'floor' || p.kind === 'stairs' || p.kind === 'roof' || p.kind === 'platform' || p.kind === 'ramp');
+        if (isFloor) {
+          var below = flr(p.x, p.z, p.l - 1) || idx[ck(p.x, p.z, p.l - 1, 'pillar')];
+          if (below) best = Math.max(best, below.sup - dEff);
+          for (k = 0; k < 4; k++) {
+            var pl = idx[ck(p.x + NB[k][0], p.z + NB[k][1], p.l - 1, 'pillar')];
+            if (pl) best = Math.max(best, pl.sup - dEff);
+          }
+          for (k = 0; k < 4; k++) {
+            nx = p.x + NB[k][0]; nz = p.z + NB[k][1];
+            q = idx[ck(nx, nz, p.l, 'floor')] || idx[ck(nx, nz, p.l, 'stairs')] ||
+              idx[ck(nx, nz, p.l, 'platform')] || idx[ck(nx, nz, p.l, 'ramp')];
+            if (q) best = Math.max(best, q.sup - dEff);
           }
         }
-        if (best > p.support) { p.support = best; changed = true; }
+        // #3892：#3893：连成一片的墙（含门框/窗/门）算同一结构，互相往上传导支撑
+        if (p.kind === 'wall' || p.kind === 'doorway' || p.kind === 'window' || p.kind === 'door') {
+          for (k = 0; k < 4; k++) {
+            nx = p.x + NB[k][0]; nz = p.z + NB[k][1];
+            for (dd = 0; dd < 4; dd++) {
+              var wq = idx['w:' + nx + ',' + nz + ',' + p.l + ',' + dd] || idx['dr:' + nx + ',' + nz + ',' + p.l + ',' + dd];
+              if (wq && wq !== p) best = Math.max(best, wq.sup - dEff);
+            }
+          }
+        }
+        if (best > p.sup) { p.sup = best; changed = true; }
       }
       if (!changed) break;
     }
+    var out = {};
+    for (i = 0; i < P.length; i++) out[P[i].key] = P[i].sup;
+    return out;
+  }
+  function supList() {
+    var out = [], i, p;
     for (i = 0; i < state.pieces.length; i++) {
       p = state.pieces[i];
-      if (isDeploy(p.kind) || !p.mesh) continue;
-      p.stab = Math.max(0, Math.min(100, 100 + (p.support - 6) * 18));
-      if (p._fade) continue;
-      var want = matOf(p.kind === 'door' ? 1 : p.g, p.support <= 0);
-      if (p.mesh.material !== want) p.mesh.material = want;
+      out.push({ key: p.key, kind: p.kind, x: p.x, z: p.z, l: p.l, g: (p.g | 0), sup: 0 });
     }
+    return out;
+  }
+  function applySup(sup) {
+    var i, p;
+    for (i = 0; i < state.pieces.length; i++) {
+      p = state.pieces[i];
+      var v = sup[p.key];
+      p.support = (v == null) ? -99 : v;
+      if (isDeploy(p.kind)) { p.support = 6; continue; }
+      p.stab = Math.max(0, Math.min(100, 100 + (p.support - 6) * 18));
+      // 1.55.0（#3882）：孤悬——整块跟地基彻底断链（不是「支撑偏弱」，是根本没接上）
+      p.dang = (!STAB.free && p.kind !== 'foundation' && p.kind !== 'tri' && p.support <= -50);
+      if (!p.mesh || p._fade) continue;
+      var want = p.dang ? dangMatOf(p.kind === 'door' ? 1 : p.g)
+        : matOf(p.kind === 'door' ? 1 : p.g, p.support <= 0);
+      if (p.mesh.material !== want) p.mesh.material = want;
+      if (HEAT.on || FILT.g >= 0) { p._look = null; applyLook(p); }
+    }
+  }
+  var SUPC = { sig: '', map: null };
+  // #3903：只重算受影响区域（连续放块时，删除走全量）
+  var SUPL = { add: [], del: false };
+  function markStabAdd(p) {
+    if (!p) return;
+    SUPL.add.push({ x: p.x, z: p.z, l: p.l });
+    if (SUPL.add.length > 8) SUPL.add = SUPL.add.slice(-8);
+  }
+  function markStabDel() { SUPL.del = true; }
+  function supLocal(addCells) {
+    var win = {}, i, p, k, q, dx, dz, dl;
+    for (i = 0; i < addCells.length; i++) {
+      for (dx = -3; dx <= 3; dx++) for (dz = -3; dz <= 3; dz++) for (dl = -4; dl <= 4; dl++) {
+        win[(addCells[i].x + dx) + ',' + (addCells[i].z + dz) + ',' + (addCells[i].l + dl)] = 1;
+      }
+    }
+    var inside = [], insideKey = {};
+    for (i = 0; i < state.pieces.length; i++) {
+      p = state.pieces[i];
+      if (win[p.x + ',' + p.z + ',' + p.l]) { inside.push(p); insideKey[p.key] = 1; }
+    }
+    var P2 = [], frozen = {};
+    function addSrc(src) {
+      if (!src || insideKey[src.key] || frozen[src.key]) return;
+      var v = SUPC.map[src.key];
+      if (v == null) return;
+      frozen[src.key] = 1;
+      P2.push({ key: src.key, kind: src.kind, x: src.x, z: src.z, l: src.l, g: src.g, sup: v, fz: 1 });
+    }
+    var NB = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (i = 0; i < inside.length; i++) {
+      p = inside[i];
+      addSrc(floorAt(p.x, p.z, p.l));
+      addSrc(floorAt(p.x, p.z, p.l - 1));
+      addSrc(at(cellKey(p.x, p.z, p.l - 1, 'pillar')));
+      for (k = 0; k < 4; k++) {
+        var nx = p.x + NB[k][0], nz = p.z + NB[k][1];
+        addSrc(at(cellKey(nx, nz, p.l, 'floor')));
+        addSrc(at(cellKey(nx, nz, p.l, 'stairs')));
+        addSrc(at(cellKey(nx, nz, p.l, 'platform')));
+        addSrc(at(cellKey(nx, nz, p.l, 'ramp')));
+        addSrc(at(cellKey(nx, nz, p.l - 1, 'pillar')));
+      }
+    }
+    for (i = 0; i < inside.length; i++) {
+      P2.push({ key: inside[i].key, kind: inside[i].kind, x: inside[i].x, z: inside[i].z, l: inside[i].l, g: inside[i].g, sup: 0 });
+    }
+    var res = supportPure(P2, STAB.decay), n = 0;
+    for (i = 0; i < inside.length; i++) {
+      var kk = inside[i].key;
+      if (frozen[kk]) continue;
+      if (res[kk] != null) { SUPC.map[kk] = res[kk]; n++; }
+    }
+    return n;
+  }
+  function supSig(list) {
+    var h = 5381, i, k;
+    for (i = 0; i < list.length; i++) {
+      k = list[i].key + '|' + (list[i].kind || '') + '|' + (list[i].g == null ? 0 : list[i].g);
+      for (var j = 0; j < k.length; j++) h = ((h * 33) ^ k.charCodeAt(j)) | 0;
+    }
+    return list.length + ':' + (STAB.decay | 0) + ':' + h;
+  }
+  function recomputeSupport() {
+    var t0 = nowMs();
+    loadStabCfg();
+    var list = supList(), sig = supSig(list), hit = (SUPC.sig === sig && SUPC.map);
+    if (hit) {
+      STAB.mode = 'cache'; STAB_STAT.cache++;
+    } else if (STAB.fast && SUPC.map && !SUPL.del && SUPL.add.length && SUPL.add.length <= 6 && list.length > 120) {
+      supLocal(SUPL.add);
+      SUPC.sig = sig;
+      STAB.mode = 'local'; STAB_STAT.local++;
+    } else {
+      SUPC.map = supportPure(list, STAB.decay);
+      SUPC.sig = sig;
+      STAB.mode = 'full'; STAB_STAT.full++;
+    }
+    SUPL.add.length = 0; SUPL.del = false;
+    applySup(SUPC.map);
+    STAB.ms = Math.max(1, Math.round(nowMs() - t0));
     refreshHud();
+    refreshUnstable();
+    refreshSolo();
+  }
+  // ---- #3888 大建筑把重算丢给后台线程 ----
+  var stabW = null, stabJob = 0;
+  function ensureStabWorker() {
+    if (stabW || typeof Worker === 'undefined' || typeof Blob === 'undefined' || !URL.createObjectURL) return stabW;
+    try {
+      var src = 'var supportPure=' + supportPure.toString() + ';\n' +
+        'onmessage=function(e){var d=e.data,t=Date.now();var r=supportPure(d.list,d.decay);' +
+        'postMessage({id:d.id,sup:r,ms:Date.now()-t});};';
+      stabW = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    } catch (e) { stabW = null; }
+    return stabW;
+  }
+  function stabAsync(cb) {
+    var w = ensureStabWorker();
+    if (!w) { if (cb) cb(null); return; }
+    var id = ++stabJob, list = supList(), n0 = state.pieces.length;
+    var onMsg = function (e) {
+      if (!e.data || e.data.id !== id) return;
+      w.removeEventListener('message', onMsg);
+      if (state.pieces.length !== n0) { if (cb) cb(null); return; }   // 期间动过场景，结果作废
+      applySup(e.data.sup);
+      STAB.wMs = e.data.ms;
+      refreshHud(); refreshUnstable(); refreshSolo();
+      if (cb) cb(e.data);
+    };
+    w.addEventListener('message', onMsg);
+    var t0 = nowMs();
+    w.postMessage({ id: id, list: list, decay: STAB.decay });
+    STAB.wLoad = 0;
+    return t0;
+  }
+  // ---- #3886 稳定性热力图 ----
+  var HEAT = { on: false }, heatCache = {};
+  function heatMatOf(grade, stab) {
+    var band = stab >= 82 ? 0 : (stab >= 50 ? 1 : 2);
+    var k = 'h' + grade + ':' + band;
+    if (!heatCache[k]) {
+      var m = matOf(grade, 0).clone();
+      m.color = new THREE.Color(band === 0 ? 0x46d98a : (band === 1 ? 0xf2c14e : 0xe4574f));
+      m.emissive = new THREE.Color(band === 0 ? 0x0b3a22 : (band === 1 ? 0x3a2a06 : 0x3a0c0a));
+      m.emissiveIntensity = 0.55;
+      heatCache[k] = m;
+    }
+    return heatCache[k];
+  }
+  function toggleHeat() {
+    HEAT.on = !HEAT.on;
+    state.pieces.forEach(function (p) { if (p.mesh && !isDeploy(p.kind)) { p._look = null; applyLook(p); } });
+    toast(HEAT.on ? '热力图：开（绿稳 / 黄偏弱 / 红危险）' : '热力图关了');
+    if (sheetLast && document.getElementById('sheet').className.indexOf('on') >= 0) unsSheet();
+  }
+  // ---- #3889 结构分层视图 ----
+  function refreshSolo() {
+    var on = STAB.solo >= 0;
+    state.pieces.forEach(function (p) {
+      if (!p.mesh) return;
+      p.mesh.visible = !on || (p.l | 0) === STAB.solo;
+    });
+  }
+  function setDecay(d) {
+    STAB.decay = d | 0; saveStabCfg();
+    recomputeSupport();
+    toast('支撑衰减 ×' + STAB.decay + ' · 重算 ' + STAB.ms + 'ms');
+    unsSheet();
+  }
+  function setSpan(n) {
+    STAB.span = n | 0; saveStabCfg();
+    toast('悬挑上限 ' + STAB.span + ' 格');
+    unsSheet();
+  }
+  function stabRun() {
+    var n0 = state.pieces.length;
+    var t0 = nowMs();
+    stabAsync(function (res) {
+      if (!res) return toast('这个环境跑不了后台线程，已用主线程算');
+      unsSheet();
+      toast('后台算完 ' + res.ms + 'ms（' + n0 + ' 块，主线程只等结果）');
+    });
+  }
+  function weakChain() {
+    var p = weakest();
+    if (!p) return toast('场上还没有块');
+    var path = chainShow(p);
+    closeSheet();
+    if (!path || path.length < 2) return toast('这块下面没有可追的承重链');
+    var lines = path.map(function (q, i) {
+      return '<div style="display:flex;gap:8px;padding:5px 0;border-top:1px solid rgba(255,255,255,.07);font-size:11.5px">' +
+        '<span style="flex:0 0 16px;opacity:.55">' + (i + 1) + '</span>' +
+        '<span style="flex:1">第 ' + (q.l + 1) + ' 层 · ' + nameOf(q.kind) + '</span>' +
+        '<span style="opacity:.7">支撑 ' + (q.support <= -50 ? '—' : Math.max(0, q.support)) + '</span></div>';
+    }).join('');
+    openSheet('<h3>承重链</h3>' +
+      '<p style="font-size:11.5px;opacity:.75;margin:0 0 8px">从这块一路往下追到地基，链路上任何一环被炸，上面就跟着塌。</p>' +
+      lines +
+      '<div class="row" style="margin-top:10px"><button class="sb" onclick="window.__h3d.clearChain();window.__h3d.unsSheet()">收起链路</button>' +
+      '<button class="gray" onclick="window.__h3d.clearChain();window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  function setSolo(l) {
+    STAB.solo = (l == null ? -1 : (l | 0));
+    refreshSolo();
+    toast(STAB.solo < 0 ? '显示全部层' : ('只看第 ' + (STAB.solo + 1) + ' 层'));
+    if (sheetLast && document.getElementById('sheet').className.indexOf('on') >= 0) unsSheet();
+  }
+  // 1.45.0（#3803）：悬空构件提示——没支撑的块会画红，HUD 给一条可点的警示
+  function unstableList() {
+    var out = [];
+    for (var i = 0; i < state.pieces.length; i++) {
+      var p = state.pieces[i];
+      if (!isDeploy(p.kind) && p.support <= 0) out.push(p);
+    }
+    return out;
+  }
+  function refreshUnstable() {
+    if (typeof DRILL !== 'undefined' && DRILL.on) drillTick();
+    var el = document.getElementById('unsChip');
+    if (!el) return;
+    var n = unstableList().length;
+    el.textContent = n ? (LANG === 'en' ? '⚠ ' + n + ' floating' : '⚠ ' + n + ' 块悬空') : '';
+    el.style.display = n ? 'block' : 'none';
+  }
+  // ---- #3890 承重链：从这块往下追到地基 ----
+  function chainOf(p) {
+    var path = [], cur = p, guard = 0, NB = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    var isFloor = function (q) { return q.kind === 'floor' || q.kind === 'stairs' || q.kind === 'roof' || q.kind === 'platform' || q.kind === 'ramp'; };
+    while (cur && guard++ < 24) {
+      path.push(cur);
+      if (cur.kind === 'foundation' || cur.kind === 'tri') break;
+      var cands = [];
+      var cg = floorAt(cur.x, cur.z, cur.l);
+      if (cg && cg !== cur) cands.push(cg);
+      if (isFloor(cur)) {
+        var below = floorAt(cur.x, cur.z, cur.l - 1);
+        if (below) cands.push(below);
+      }
+      var pv = at(cellKey(cur.x, cur.z, cur.l - 1, 'pillar'));
+      if (pv) cands.push(pv);
+      for (var k = 0; k < 4; k++) {
+        var nx = cur.x + NB[k][0], nz = cur.z + NB[k][1];
+        var q = at(cellKey(nx, nz, cur.l, 'floor')) || at(cellKey(nx, nz, cur.l, 'stairs')) ||
+          at(cellKey(nx, nz, cur.l, 'platform')) || at(cellKey(nx, nz, cur.l, 'ramp'));
+        if (q) cands.push(q);
+        var pl = at(cellKey(nx, nz, cur.l - 1, 'pillar'));
+        if (pl) cands.push(pl);
+        if (cur.kind === 'wall' || cur.kind === 'doorway' || cur.kind === 'window') {
+          for (var d2 = 0; d2 < 4; d2++) {
+            var wq = at(wallKey(nx, nz, cur.l, d2));
+            if (wq) cands.push(wq);
+          }
+        }
+      }
+      var nxt = null, bv = cur.support;
+      for (var j = 0; j < cands.length; j++) {
+        if (cands[j] === cur) continue;
+        if (cands[j].support > bv) { bv = cands[j].support; nxt = cands[j]; }
+      }
+      if (!nxt) break;
+      cur = nxt;
+    }
+    return path;
+  }
+  var chainGrp = null;
+  function clearChain() {
+    if (!chainGrp) return;
+    scene.remove(chainGrp);
+    chainGrp = null;
+    markDirty();
+  }
+  function chainShow(p) {
+    clearChain();
+    if (!p) return;
+    var path = chainOf(p);
+    var pts = [], i, q;
+    for (i = 0; i < path.length; i++) {
+      q = path[i];
+      pts.push(new THREE.Vector3(q.x * CELL + CELL / 2, q.l * H + H / 2, q.z * CELL + CELL / 2));
+    }
+    if (pts.length < 2) return false;
+    var grp = new THREE.Group();
+    var geo = new THREE.BufferGeometry().setFromPoints(pts);
+    var mat = new THREE.LineBasicMaterial({ color: 0x39e6ff, transparent: true, opacity: 0.98, depthTest: false });
+    grp.add(new THREE.Line(geo, mat));
+    var sg = new THREE.SphereGeometry(0.17, 12, 10);
+    for (i = 0; i < pts.length; i++) {
+      var dot = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: i === 0 ? 0xff4d6d : (i === pts.length - 1 ? ((path[i].kind === 'foundation' || path[i].kind === 'tri') ? 0x46d98a : 0xffa22e) : 0x39e6ff), depthTest: false, transparent: true, opacity: 0.99 }));
+      dot.position.copy(pts[i]);
+      dot.renderOrder = 9;
+      grp.add(dot);
+    }
+    chainGrp = grp;
+    scene.add(chainGrp);
+    markDirty();
+    return path;
+  }
+  // ---- #3887 一键加固建议：加一根柱子能救回几块 ----
+  function reinforceScan() {
+    var base = supportPure(supList(), STAB.decay);
+    var seen = {}, cands = [];
+    state.pieces.forEach(function (p) {
+      if (p.kind !== 'foundation' && p.kind !== 'tri') return;
+      var kk = p.x + ',' + p.z + ',' + p.l;
+      if (seen[kk]) return;
+      if (at(cellKey(p.x, p.z, p.l, 'pillar'))) return;   // 已经有柱子
+      seen[kk] = 1;
+      cands.push(p);
+    });
+    var out = [];
+    for (var i = 0; i < cands.length && i < 18; i++) {
+      var c = cands[i];
+      var list = supList();
+      list.push({ key: 'c:' + c.x + ',' + c.z + ',' + c.l + ':pillar', kind: 'pillar', x: c.x, z: c.z, l: c.l, sup: 0 });
+      var sup = supportPure(list, STAB.decay);
+      var gain = 0, fix = 0, low = 0;
+      state.pieces.forEach(function (p) {
+        var a = base[p.key] == null ? -99 : base[p.key], b = sup[p.key] == null ? -99 : sup[p.key];
+        if (b > a) { gain += (b - a); if (a <= 0 && b > 0) fix++; }
+        if (a <= 0) low++;
+      });
+      if (gain > 0) out.push({ x: c.x, z: c.z, l: c.l, gain: gain, fix: fix, low: low });
+    }
+    out.sort(function (a, b) { return b.fix - a.fix || b.gain - a.gain; });
+    return out;
+  }
+  function reinforceSheet() {
+    var list = reinforceScan();
+    var h = '<h3>一键加固建议</h3>';
+    if (!list.length) {
+      h += '<p style="font-size:12.5px;opacity:.85">现在没有能靠加柱子救回来的块——要么全稳，要么缺的是地基而不是柱子。</p>' +
+        '<div class="row"><button class="gray" onclick="window.__h3d.unsSheet()">回结构诊断</button></div>';
+      return openSheet(h);
+    }
+    h += '<p style="font-size:11.5px;opacity:.75;margin:0 0 8px">按「加一根柱子能救回几块」排的，柱子落在该格地基上。</p>';
+    list.slice(0, 6).forEach(function (r, i) {
+      var t = (r.fix > 0 ? ('救回 <b>' + r.fix + '</b> 块') : ('支撑合计 +' + r.gain));
+      h += '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.07)">' +
+        '<span style="flex:0 0 20px;opacity:.6;font-size:11px">' + (i + 1) + '</span>' +
+        '<span style="flex:1;font-size:12px">第 ' + (r.l + 1) + ' 层 · 格 (' + r.x + ', ' + r.z + ') → ' + t + '</span>' +
+        '<button class="sb" style="flex:0 0 58px;height:30px;font-size:11px" onclick="window.__h3d.reinforceGo(' + r.x + ',' + r.z + ',' + r.l + ')">去放</button></div>';
+    });
+    h += '<div class="row" style="margin-top:10px"><button class="gray" onclick="window.__h3d.unsSheet()">回结构诊断</button></div>';
+    openSheet(h);
+  }
+  function reinforceGo(x, z, l) {
+    closeSheet();
+    curPart = 'pillar'; tool = 'place';
+    buildParts();
+    cam.tx = x * CELL + CELL / 2; cam.tz = z * CELL + CELL / 2; cam.ty = l * H + 1.4;
+    cam.pitch = 0.5; cam.dist = 14; placeCamera(); markDirty();
+    toast('已切到支柱，镜头对准 (' + x + ', ' + z + ')');
+  }
+  // 1.55.0（#3881）：不光给总分，直接指出「最薄弱的一块」是哪块、缺什么
+  function weakest() {
+    var best = null, bs = 1e9;
+    for (var i = 0; i < state.pieces.length; i++) {
+      var p = state.pieces[i];
+      if (isDeploy(p.kind) || !p.mesh) continue;
+      var v = p.dang ? -1 : (p.support <= 0 ? 0 : p.stab);
+      if (v < bs) { bs = v; best = p; }
+    }
+    return best;
+  }
+  function weakWhy(p) {
+    if (!p) return '';
+    if (p.kind === 'foundation' || p.kind === 'tri') return '地基，本身就满支撑';
+    if (p.dang) return '跟地基彻底断链，孤悬在空中';
+    if (p.support <= 0) return '下面和四周都没接上承重';
+    return '支撑只有 ' + Math.max(0, p.support) + '/6，比常规少一档';
+  }
+  function weakFocus() {
+    var p = weakest();
+    if (!p) return toast(LANG === 'en' ? 'Nothing built yet' : '场上还没有块');
+    closeSheet();
+    cam.tx = p.x * CELL + CELL / 2; cam.tz = p.z * CELL + CELL / 2;
+    cam.ty = Math.max(1.2, p.l * H + 1.2); cam.pitch = 0.42; cam.dist = 12;
+    placeCamera(); markDirty();
+    toast((LANG === 'en' ? 'Weakest: ' : '最薄弱：') + nameOf(p.kind) + ' · 第 ' + (p.l + 1) + ' 层');
+  }
+  // ============ 1.57.0（#3894）：拆这块会连带塌几块 ============
+  function removeImpact(p) {
+    if (!p) return 0;
+    if (p.kind === 'tri' || isDeploy(p.kind)) return 0;
+    var list = [], i, q;
+    for (i = 0; i < state.pieces.length; i++) {
+      q = state.pieces[i];
+      if (q.key === p.key) continue;
+      list.push({ key: q.key, kind: q.kind, x: q.x, z: q.z, l: q.l, g: (q.g | 0), sup: 0 });
+    }
+    var after = supportPure(list, STAB.decay), n = 0;
+    for (i = 0; i < state.pieces.length; i++) {
+      q = state.pieces[i];
+      if (q.key === p.key) continue;
+      var now = after[q.key];
+      if (now == null) continue;
+      if ((q.support > -50) && now <= -50) n++;
+    }
+    return n;
+  }
+  var ASKP = null;
+  function fallWarnSheet(p, n) {
+    ASKP = p;
+    openSheet('<h3>拆之前先说清楚</h3>' +
+      '<div style="background:rgba(240,163,94,.12);border-radius:12px;padding:10px 12px;margin:0 0 12px">' +
+      '<div style="font-size:13.5px;line-height:1.7">拆掉这块 <b>' + nameOf(p.kind) + ' · 第 ' + (p.l + 1) + ' 层</b>，' +
+      '会连带 <b style="color:#f0a35e">' + n + ' 块</b>跟着塌。</div>' +
+      '<div style="font-size:11px;color:#9fb0c6;margin-top:5px">它们靠这块撑着，拆完就整片掉下来。</div></div>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.delConfirm()">还是拆（连带 ' + n + ' 块）</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.delCancel()">先留着</button>' +
+      '<button class="sb" onclick="window.__h3d.weakChain()">看承重链</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.toggleWarn()">以后不再提醒（可在诊断里开回来）</button></div>');
+  }
+  function delConfirm() {
+    var p = ASKP; ASKP = null; closeSheet();
+    if (!p) return;
+    doDelPiece(p);
+  }
+  function delCancel() { ASKP = null; closeSheet(); toast('没拆'); }
+  function toggleWarn(v) {
+    STAB.warn = (v == null) ? !STAB.warn : !!v;
+    saveStabCfg();
+    closeSheet();
+    toast('塌方预警：' + (STAB.warn ? '开' : '关'));
+    return STAB.warn;
+  }
+  function doDelPiece(pc) {
+    if (!pc) return;
+    pushHistory(); eraHist = true;
+    delFlash(pc); snd('break'); vib(12);
+    removePiece(pc); refreshCost();
+    eraCnt++; lastEraCell = { x: pc.x, z: pc.z, l: pc.l };
+  }
+  // ============ 1.57.0（#3895）：结构快照，改造前后对比分数 ============
+  var SNAPS = [], SNAP_MAX = 8;
+  (function () {
+    try {
+      var a = JSON.parse(localStorage.getItem('ik_h3d_snaps') || '[]');
+      if (Object.prototype.toString.call(a) === '[object Array]') SNAPS = a.slice(-SNAP_MAX);
+    } catch (e) {}
+  })();
+  function snapPersist() { try { localStorage.setItem('ik_h3d_snaps', JSON.stringify(SNAPS.slice(-SNAP_MAX))); } catch (e) {} }
+  function stabScore() {
+    var n = state.pieces.length;
+    if (!n) return 0;
+    var sum = 0, bad = 0;
+    for (var i = 0; i < n; i++) {
+      var p = state.pieces[i];
+      sum += Math.max(0, Math.min(100, p.stab || 0));
+      if (p.dang) bad++;
+    }
+    return Math.max(0, Math.min(100, Math.round(sum / n - bad * 2)));
+  }
+  function snapCount() { return SNAPS.length; }
+  function snapSave() {
+    var d = 0;
+    state.pieces.forEach(function (p) { if (p.dang) d++; });
+    SNAPS.push({ t: Date.now(), n: state.pieces.length, sc: stabScore(), dang: d });
+    if (SNAPS.length > SNAP_MAX) SNAPS.shift();
+    snapPersist();
+    toast('存了快照：' + SNAPS[SNAPS.length - 1].sc + ' 分');
+    snapSheet();
+    return SNAPS.length;
+  }
+  function snapDelAll() { SNAPS = []; snapPersist(); snapSheet(); return 0; }
+  function snapSheet() {
+    var now = stabScore(), n0 = state.pieces.length;
+    var h = '<h3>结构快照</h3>' +
+      '<p style="font-size:12px;opacity:.8;margin:0 0 10px">现在：<b>' + now + ' 分</b> · ' + n0 + ' 块。存一张，改造完再对比。</p>';
+    if (!SNAPS.length) {
+      h += '<p style="font-size:12.5px;opacity:.7">还没存过快照。</p>';
+    } else {
+      h += SNAPS.slice().reverse().map(function (s) {
+        var d = now - s.sc;
+        var col = d > 0 ? '#46d98a' : (d < 0 ? '#ff6b6b' : '#9fb0c6');
+        var ds = (d > 0 ? '+' : '') + d;
+        return '<div style="background:rgba(255,255,255,.05);border-radius:10px;padding:8px 11px;margin:0 0 7px;font-size:12px">' +
+          '<b>' + s.sc + ' 分</b> · ' + s.n + ' 块 · 悬空 ' + s.dang + '<span style="float:right;color:' + col + '">现在 ' + now + '（' + ds + '）</span></div>';
+      }).join('');
+    }
+    h += '<div class="row"><button class="pri" onclick="window.__h3d.snapSave()">存当前快照</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button>' +
+      (SNAPS.length ? '<button class="sb" onclick="window.__h3d.snapDelAll()">清空快照</button>' : '') + '</div>';
+    openSheet(h);
+  }
+
+  // ============ 1.57.0（#3896）：承重柱自动补齐 ============
+  function autoPillarFill(maxN) {
+    var list = reinforceScan().filter(function (r) { return r.fix > 0; });
+    if (!list.length) return toast('没有需要补柱的格位');
+    maxN = maxN || 3;
+    var n = 0, i, r;
+    pushHistory();
+    for (i = 0; i < list.length && i < maxN; i++) {
+      r = list[i];
+      if (at(cellKey(r.x, r.z, r.l, 'pillar'))) continue;
+      if (addPiece({ kind: 'pillar', x: r.x, z: r.z, l: r.l, g: Math.max(1, Math.min(4, curGrade | 0)), d: 0, t: 0 }, true)) n++;
+    }
+    recomputeSupport(); refreshCost(); refreshHud(); markDirty(); closeSheet();
+    toast('补了 ' + n + ' 根柱子');
+    return n;
+  }
+  // ============ 1.57.0（#3898）：结构允许的最大层数 ============
+  function maxHeight() {
+    var dec = Math.max(1, STAB.decay | 0);
+    var cap = Math.ceil(6 / dec);            // 地基支撑 6，每上一层掉 dec 档
+    var top = 0, grounded = 0;
+    state.pieces.forEach(function (p) {
+      if (p.l + 1 > top) top = p.l + 1;
+      if (p.kind === 'foundation' || p.kind === 'tri') grounded++;
+    });
+    return { cap: cap, top: top, left: Math.max(0, cap - top), grounded: grounded };
+  }
+  // ============ 1.57.0（#3897）：按层管理 ============
+  function floorRows() {
+    var map = {};
+    state.pieces.forEach(function (p) {
+      var r = map[p.l] || (map[p.l] = { n: 0, dang: 0, sum: 0 });
+      r.n++;
+      if (p.dang) r.dang++;
+      r.sum += Math.max(0, Math.min(100, p.stab || 0));
+    });
+    return Object.keys(map).sort(function (a, b) { return a - b; }).map(function (l) {
+      var r = map[l];
+      return { l: l | 0, n: r.n, dang: r.dang, avg: Math.round(r.sum / r.n) };
+    });
+  }
+  function floorSheet() {
+    var li = floorRows(), mh = maxHeight();
+    var h = '<h3>楼层管理</h3>' +
+      '<p style="font-size:12px;opacity:.82;margin:0 0 10px">最高 <b>' + mh.top + '</b> 层 · 结构允许 <b>' + mh.cap + '</b> 层 · 还能加 <b>' + mh.left + '</b> 层（衰减 ×' + STAB.decay + '）</p>';
+    if (!li.length) h += '<p style="font-size:12.5px;opacity:.7">还没有任何块。</p>';
+    else h += li.map(function (r) {
+      return '<div class="row"><button class="sb" onclick="window.__h3d.floorPick(' + r.l + ')">第 ' + (r.l + 1) + ' 层 · ' + r.n + ' 块 · ' + r.avg + ' 分' +
+        (r.dang ? ' · 悬空 ' + r.dang : '') + '</button>' +
+        '<button class="sb" style="flex:0 0 60px" onclick="window.__h3d.setSolo(' + r.l + ')">只看</button></div>';
+    }).join('');
+    h += '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button>' +
+      '<button class="sb" onclick="window.__h3d.setSolo(-1)">全看</button></div>';
+    openSheet(h);
+  }
+  function floorPick(l) {
+    closeSheet();
+    cam.tx = 0; cam.tz = 0; cam.ty = l * H + 1.2; cam.pitch = 0.5; cam.dist = 26;
+    placeCamera(); markDirty();
+    toast('镜头对准第 ' + (l + 1) + ' 层');
+    return l;
+  }
+  // ============ 1.57.0（#3899）：地震测试 ============
+  function shakeCam(ms) {
+    var el = (typeof canvas !== 'undefined' && canvas) ? canvas : null;
+    if (!el) return;
+    var t0 = nowMs(), dur = ms || 460;
+    (function step() {
+      var k = (nowMs() - t0) / dur;
+      if (k >= 1) { el.style.transform = ''; return; }
+      var amp = (1 - k) * 7;
+      el.style.transform = 'translate(' + ((Math.random() * 2 - 1) * amp).toFixed(1) + 'px,' +
+        ((Math.random() * 2 - 1) * amp).toFixed(1) + 'px)';
+      requestAnimationFrame(step);
+    })();
+  }
+  function quakeRun(n) {
+    if (COL.busy) return 0;
+    closeSheet();
+    shakeCam(560); snd('boom'); vib(26);
+    var cand = [];
+    state.pieces.forEach(function (p) {
+      if (p.kind === 'tri' || isDeploy(p.kind)) return;
+      if (p.kind !== 'foundation' && p.support <= -50) return;      // 本来就悬着的不算震裂
+      cand.push(p);
+    });
+    cand.sort(function (a, b) { return (a.support - b.support) || ((a.l | 0) - (b.l | 0)); });
+    var crack = cand.slice(0, Math.max(1, n || 3));
+    if (!crack.length) { toast('空场，没得震'); return 0; }
+    pushHistory();
+    crack.forEach(function (p) { delFlash(p); removePiece(p, true); });
+    recomputeSupport(); refreshCost(); refreshHud();
+    setTimeout(function () {
+      var before = unstableList().length;
+      collapseRun();
+      if (before > 0) toast('地震：震裂 ' + crack.length + ' 处，连锁塌落');
+      else toast('地震：震裂 ' + crack.length + ' 处，其余都还站得住');
+    }, 220);
+    return crack.length;
+  }
+  // ============ 1.57.0（#3900）：稳定性影响因子 ============
+  var NB4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  function factorStats() {
+    var dec = Math.max(1, STAB.decay | 0), mh = maxHeight();
+    var walls = 0, links = 0, spans = 0, k, d, nx, nz;
+    state.pieces.forEach(function (p) {
+      var w = (p.kind === 'wall' || p.kind === 'doorway' || p.kind === 'window' || p.kind === 'door');
+      if (!w) {
+        if ((p.kind === 'floor' || p.kind === 'roof' || p.kind === 'platform' || p.kind === 'ramp' || p.kind === 'stairs') &&
+            spanDist(p.x, p.z, p.l) >= 2) spans++;
+        return;
+      }
+      walls++;
+      for (k = 0; k < 4; k++) {
+        nx = p.x + NB4[k][0]; nz = p.z + NB4[k][1];
+        for (d = 0; d < 4; d++) {
+          if (at(wallKey(nx, nz, p.l, d)) || at(doorKey(nx, nz, p.l, d))) links++;
+        }
+      }
+    });
+    return { layers: mh.top, cap: mh.cap, walls: walls, links: Math.round(links / 2), spans: spans, dec: dec, score: stabScore() };
+  }
+  function factorSheet() {
+    var f = factorStats();
+    function row(t, v, d, bad) {
+      return '<div style="background:rgba(255,255,255,.05);border-radius:12px;padding:9px 11px;margin:0 0 8px">' +
+        '<div style="font-size:11px;opacity:.62">' + t + '</div>' +
+        '<div style="font-size:14px;margin:1px 0 3px;color:' + (bad ? '#f0a35e' : '#dfe9f3') + '">' + v + '</div>' +
+        '<div style="font-size:11px;color:#9fb0c6;line-height:1.6">' + d + '</div></div>';
+    }
+    openSheet('<h3>稳定性影响因子</h3>' +
+      '<p style="font-size:12px;opacity:.82;margin:0 0 10px">当前 <b>' + f.score + ' 分</b>。压着你分数的三件事：</p>' +
+      row('层数', f.layers + ' / ' + f.cap + ' 层', '每上一层，支撑掉 ' + f.dec + ' 档；到底就是悬空。', f.layers >= f.cap) +
+      row('悬挑', f.spans + ' 块超过 2 格', '离最近支撑越远越脆，上限 ' + STAB.span + ' 格，超了不让放。', f.spans > 0) +
+      row('连接', f.links + ' 处墙/门相连', '相邻墙、门框、窗互相传支撑，围成一圈最稳。', f.links === 0 && f.walls > 3) +
+      '<div class="row"><button class="sb" onclick="window.__h3d.unsSheet()">回结构诊断</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+
+  // ============ 1.58.0（#3905）：稳定性排行，最脆弱的 10 块 ============
+  function weakTop(n) {
+    n = n || 10;
+    var arr = [];
+    state.pieces.forEach(function (p) {
+      if (p.kind === 'foundation' || p.kind === 'tri' || isDeploy(p.kind)) return;
+      arr.push(p);
+    });
+    arr.sort(function (a, b) {
+      var sa = (a.dang ? -1000 : 0) + (a.support | 0), sb = (b.dang ? -1000 : 0) + (b.support | 0);
+      if (sa !== sb) return sa - sb;
+      return (b.l | 0) - (a.l | 0);
+    });
+    return arr.slice(0, n).map(function (p) {
+      return { key: p.key, kind: p.kind, x: p.x, z: p.z, l: p.l, g: p.g, sup: p.support, stab: p.stab, dang: !!p.dang, why: weakWhy(p) };
+    });
+  }
+  function rankSheet() {
+    var list = weakTop(10), mh = maxHeight();
+    var h = '<h3>稳定性排行</h3>' +
+      '<p style="font-size:12px;opacity:.82;margin:0 0 10px">最脆弱的 10 块 · 全楼 ' + state.pieces.length + ' 块 · ' + mh.top + ' 层</p>';
+    if (!list.length) h += '<p style="font-size:12.5px;opacity:.7">还没有可排的块。</p>';
+    else h += list.map(function (r, i) {
+      return '<div class="row"><button class="sb" onclick="window.__h3d.rankGo(' + r.x + ',' + r.z + ',' + r.l + ')">' +
+        (i + 1) + '. ' + nameOf(r.kind) + ' · 第 ' + (r.l + 1) + ' 层 · ' + (r.g === 0 ? '树枝' : GRADES[Math.max(0, Math.min(4, r.g | 0))].name) +
+        ' · 支撑 ' + r.sup + (r.dang ? ' · 孤悬' : '') + '</button></div>';
+    }).join('');
+    h += '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button>' +
+      '<button class="sb" onclick="window.__h3d.unsSheet()">结构诊断</button></div>';
+    openSheet(h);
+  }
+  function rankGo(x, z, l) {
+    closeSheet();
+    cam.tx = x * CELL + CELL / 2; cam.tz = z * CELL + CELL / 2;
+    cam.ty = Math.max(1.2, l * H + 1.4); cam.pitch = 0.42; cam.dist = 12;
+    placeCamera(); markDirty();
+    return true;
+  }
+  // ============ 1.58.0（#3906）：加固前后对比 ============
+  function meanStabOf(map, pieces) {
+    var sum = 0, n = 0;
+    pieces.forEach(function (p) {
+      var v = map[p.key];
+      if (v == null) return;
+      if (isDeploy(p.kind)) v = 6;
+      sum += Math.max(0, Math.min(100, 100 + (v - 6) * 18));
+      n++;
+    });
+    return n ? Math.round(sum / n) : 0;
+  }
+  function reinforceCompare() {
+    var base = supportPure(supList(), STAB.decay);
+    var before = meanStabOf(base, state.pieces);
+    var cands = reinforceScan().filter(function (r) { return r.fix > 0; }).slice(0, 3);
+    if (!cands.length) return { before: before, after: before, gain: 0, pillars: 0 };
+    var list = supList(), i, r;
+    for (i = 0; i < cands.length; i++) {
+      r = cands[i];
+      list.push({ key: cellKey(r.x, r.z, r.l, 'pillar'), kind: 'pillar', x: r.x, z: r.z, l: r.l, sup: 0 });
+    }
+    var after = meanStabOf(supportPure(list, STAB.decay), state.pieces);
+    return { before: before, after: after, gain: after - before, pillars: cands.length };
+  }
+  function reinforceCompareSheet() {
+    var c = reinforceCompare();
+    var col = c.gain > 0 ? '#46d98a' : '#9fb0c6';
+    openSheet('<h3>加固前后对比</h3>' +
+      '<p style="font-size:12px;opacity:.82;margin:0 0 12px">' + (c.pillars ? ('按「在建议位置补 ' + c.pillars + ' 根柱子」模拟：') : '现在没有需要补柱的格位。') + '</p>' +
+      '<div style="display:flex;gap:10px;margin:0 0 12px">' +
+      '<div style="flex:1;background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px">' +
+      '<div style="font-size:11px;opacity:.62">现在</div><div style="font-size:20px">' + c.before + '</div></div>' +
+      '<div style="flex:1;background:rgba(70,217,138,.10);border-radius:12px;padding:10px 12px">' +
+      '<div style="font-size:11px;opacity:.62">加固后</div><div style="font-size:20px;color:' + col + '">' + c.after + '</div></div>' +
+      '</div>' +
+      '<p style="font-size:12.5px">提升 <b style="color:' + col + '">' + (c.gain > 0 ? '+' : '') + c.gain + ' 分</b>' +
+      (c.pillars ? ' · 补 ' + c.pillars + ' 根柱子' : ' · 换『一键加固建议』看看别的位置') + '</p>' +
+      (c.pillars
+        ? '<div class="row"><button class="pri" onclick="window.__h3d.autoPillarFill(3)">直接补上</button></div>'
+        : '<div class="row"><button class="sb" onclick="window.__h3d.reinforceSheet()">看一键加固建议</button></div>') +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button>' +
+      '<button class="sb" onclick="window.__h3d.unsSheet()">结构诊断</button></div>');
+  }
+  // ============ 1.58.0（#3907）：稳定性算法自检（5 个固定样例） ============
+  var STAB_CASES = [
+    { name: '地基单块', decay: 1, want: 'f=6', list: function () { return [{ key: 'c:0,0,0:foundation', kind: 'foundation', x: 0, z: 0, l: 0, sup: 0, g: 2 }]; } },
+    { name: '地基 + 一层墙', decay: 1, want: 'w=5', list: function () { return [{ key: 'c:0,0,0:foundation', kind: 'foundation', x: 0, z: 0, l: 0, sup: 0, g: 2 }, { key: 'w:0,0,0,0', kind: 'wall', x: 0, z: 0, l: 0, sup: 0, g: 2 }]; } },
+    { name: '地基 + 两层楼板递减', decay: 1, want: 'f2=5,f3=4', list: function () { return [{ key: 'c:0,0,0:foundation', kind: 'foundation', x: 0, z: 0, l: 0, sup: 0, g: 2 }, { key: 'c:0,0,1:floor', kind: 'floor', x: 0, z: 0, l: 1, sup: 0, g: 2 }, { key: 'c:0,0,2:floor', kind: 'floor', x: 0, z: 0, l: 2, sup: 0, g: 2 }]; } },
+    { name: '木结构比石结构掉得快', decay: 1, want: 'wood<stone', list: function () { return [{ key: 'c:0,0,0:foundation', kind: 'foundation', x: 0, z: 0, l: 0, sup: 0, g: 2 }, { key: 'c:0,0,1:floor', kind: 'floor', x: 0, z: 0, l: 1, sup: 0, g: 2 }, { key: 'c:1,0,0:foundation', kind: 'foundation', x: 1, z: 0, l: 0, sup: 0, g: 2 }, { key: 'c:1,0,1:floor', kind: 'floor', x: 1, z: 0, l: 1, sup: 0, g: 2 }, { key: 'w:0,0,1,0', kind: 'wall', x: 0, z: 0, l: 1, sup: 0, g: 1 }, { key: 'w:1,0,1,0', kind: 'wall', x: 1, z: 0, l: 1, sup: 0, g: 2 }]; } },
+    { name: '悬空块判负（无支撑）', decay: 1, want: 'solo<=-50', list: function () { return [{ key: 'w:5,5,3,0', kind: 'wall', x: 5, z: 5, l: 3, sup: 0, g: 2 }]; } }
+  ];
+  function runStabTests() {
+    var out = [], pass = 0;
+    STAB_CASES.forEach(function (c) {
+      var r = null, ok = false, got = '';
+      try {
+        r = supportPure(c.list(), c.decay);
+        var m = {};
+        Object.keys(r).forEach(function (k) { m[k] = r[k]; });
+        if (c.name === '地基单块') { got = 'f=' + m['c:0,0,0:foundation']; ok = m['c:0,0,0:foundation'] === 6; }
+        else if (c.name === '地基 + 一层墙') { got = 'w=' + m['w:0,0,0,0']; ok = m['w:0,0,0,0'] === 5; }
+        else if (c.name === '地基 + 两层楼板递减') { got = 'f2=' + m['c:0,0,1:floor'] + ',f3=' + m['c:0,0,2:floor']; ok = m['c:0,0,1:floor'] === 5 && m['c:0,0,2:floor'] === 4; }
+        else if (c.name === '木结构比石结构掉得快') { got = 'wood=' + m['w:0,0,1,0'] + ',stone=' + m['w:1,0,1,0']; ok = m['w:0,0,1,0'] < m['w:1,0,1,0']; }
+        else { got = 'solo=' + m['w:5,5,3,0']; ok = m['w:5,5,3,0'] <= -50; }
+      } catch (e) { got = 'ERR ' + e.message; ok = false; }
+      if (ok) pass++;
+      out.push({ name: c.name, ok: ok, got: got, want: c.want });
+    });
+    out.push({ name: '合计', ok: pass === STAB_CASES.length, got: pass + '/' + STAB_CASES.length, want: 'all' });
+    return out;
+  }
+  function stabTestSheet() {
+    var r = runStabTests(), bad = 0;
+    r.forEach(function (x) { if (!x.ok && x.name !== '合计') bad++; });
+    var h = '<h3>稳定性算法自检</h3>' +
+      '<p style="font-size:12px;opacity:.82;margin:0 0 10px">固定 ' + STAB_CASES.length + ' 个样例建筑，跑一遍 supportPure 看结果对不对。' +
+      (bad ? ' <b style="color:#ff6b6b">' + bad + ' 项没通过</b>' : ' <b style="color:#46d98a">全通过</b>') + '</p>';
+    h += r.map(function (x) {
+      return '<div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.07)">' +
+        '<span style="color:' + (x.ok ? '#46d98a' : '#ff6b6b') + ';width:14px">' + (x.ok ? '✓' : '✕') + '</span>' +
+        '<span style="flex:1">' + x.name + '</span>' +
+        '<span style="opacity:.7;font-size:11px">' + x.got + '</span></div>';
+    }).join('');
+    h += '<div class="row"><button class="sb" onclick="window.__h3d.stabTestSheet()">再跑一遍</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    openSheet(h);
+  }
+  // ============ 1.58.0（#3904）：结构导出 ============
+  function structuralExport() {
+    var mh = maxHeight();
+    return {
+      app: 'house3d', ver: (typeof VER !== 'undefined' ? VER : ''), at: Date.now(),
+      count: state.pieces.length, layers: mh.top, cap: mh.cap, score: stabScore(),
+      decay: STAB.decay, span: STAB.span, free: !!STAB.free,
+      pieces: state.pieces.map(function (p) {
+        return { x: p.x, z: p.z, l: p.l, kind: p.kind, g: (p.g | 0), sup: (p.support | 0), stab: (p.stab | 0), dang: !!p.dang };
+      })
+    };
+  }
+  function copyText(t) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t); return true; }
+    } catch (e) {}
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e2) { return false; }
+  }
+  function exportCopy() {
+    var t = JSON.stringify(structuralExport());
+    var ok = copyText(t);
+    toast(ok ? ('已复制 ' + t.length + ' 字符的结构数据') : '复制失败：长按下面的文本手动复制');
+    return ok;
+  }
+  function exportSheet() {
+    var d = structuralExport(), t = JSON.stringify(d, null, 1);
+    var head = '// ' + d.count + ' 块 · ' + d.layers + ' 层 · ' + d.score + ' 分 · 衰减 ×' + d.decay + String.fromCharCode(10);
+    openSheet('<h3>结构导出</h3>' +
+      '<p style="font-size:12px;opacity:.82;margin:0 0 10px">块坐标 + 材质 + 支撑/稳定度，可直接粘到别处分析。</p>' +
+      '<textarea id="expTa" readonly style="width:100%;height:220px;box-sizing:border-box;background:rgba(255,255,255,.05);' +
+      'border:1px solid rgba(255,255,255,.12);border-radius:12px;color:#dfe9f3;font-size:10.5px;padding:9px;line-height:1.5">' +
+      (head + t).replace(/</g, '&lt;') + '</textarea>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.exportCopy()">复制 JSON</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button>' +
+      '<button class="sb" onclick="window.__h3d.rankSheet()">稳定性排行</button></div>');
+  }
+  // ============ 1.58.0（#3908）：自由模式开关 ============
+  function toggleFree(v) {
+    STAB.free = (v == null) ? !STAB.free : !!v;
+    saveStabCfg();
+    recomputeSupport(); refreshHud(); refreshUnstable();
+    closeSheet();
+    toast('结构模式：' + (STAB.free ? '自由搭建（不限制悬空）' : '正常（按支撑判定）'));
+    return STAB.free;
+  }
+  function toggleFast(v) {
+    STAB.fast = (v == null) ? !STAB.fast : !!v;
+    saveStabCfg();
+    toast('结构计算缓存：' + (STAB.fast ? '开' : '关'));
+    return STAB.fast;
+  }
+
+  function unsSheet() {
+    var list = unstableList();
+    var h = '<h3>' + (LANG === 'en' ? 'Structure check' : '结构诊断') + '</h3>';
+    var wp = weakest();
+    if (wp && (wp.dang || wp.support <= 4)) {
+      var gi = Math.max(0, Math.min(GRADES.length - 1, wp.g | 0));
+      h += '<div style="background:rgba(255,255,255,.05);border-radius:12px;padding:9px 11px;margin:0 0 10px">' +
+        '<div style="font-size:10.5px;opacity:.62;margin:0 0 2px">当前最薄弱的一块</div>' +
+        '<div style="font-size:13.5px;margin:0 0 3px"><b>' + nameOf(wp.kind) + '</b> · 第 ' + (wp.l + 1) + ' 层 · ' +
+        (wp.kind === 'door' ? '木' : GRADES[gi].name) + '</div>' +
+        '<div style="font-size:11px;color:' + (wp.dang || wp.support <= 0 ? '#f0a35e' : '#9fc6e8') + '">' + weakWhy(wp) + '</div>' +
+        '<div class="row" style="margin-top:8px"><button class="sb" onclick="window.__h3d.weakFocus()">跳到这一块</button>' +
+        '<button class="sb" onclick="window.__h3d.weakChain()">看承重链</button></div>' +
+        '</div>';
+    }
+    if (!list.length) {
+      h += '<p style="font-size:12.5px;opacity:.85">现在没有悬空块，整栋都有支撑。</p>';
+    } else {
+      var byL = {};
+      list.forEach(function (p) { byL[p.l] = (byL[p.l] || 0) + 1; });
+      var rows = Object.keys(byL).sort().map(function (l) {
+        return '第 ' + (Number(l) + 1) + ' 层 ' + byL[l] + ' 块';
+      }).join(' · ');
+      h += '<p style="font-size:12.5px;line-height:1.9;margin:0 0 8px">共 <b>' + list.length + '</b> 块没有支撑，抄家时先炸这些就整片塌。<br>' +
+        '<span style="color:#9fb0c6;font-size:11px">' + rows + '</span></p>' +
+        '<p style="font-size:11px;color:#9fb0c6;line-height:1.8">底下补地基 / 楼板、或者和相邻的墙连上，支撑值就会回正。</p>';
+    }
+    // 1.56.0（#3885 #3886 #3887 #3888 #3889）：结构诊断中枢
+    h += '<div style="height:1px;background:rgba(255,255,255,.1);margin:6px 0 10px"></div>' +
+      '<div style="font-size:11px;opacity:.7;margin:0 0 5px">最高 ' + maxHeight().top + ' 层 · 结构允许 ' + maxHeight().cap + ' 层 · 还能加 ' + maxHeight().left + ' 层</div>' +
+      '<div style="font-size:11px;opacity:.7;margin:0 0 5px">支撑衰减 · 每上一层掉几档（' + STAB.ms + 'ms · ' + (STAB.mode === 'cache' ? '缓存命中' : (STAB.mode === 'local' ? '增量重算' : '全量重算')) + '）</div>' +
+      '<div class="row"><button class="sb' + (STAB.decay === 1 ? ' on' : '') + '" onclick="window.__h3d.setDecay(1)">×1（6 层见底）</button>' +
+      '<button class="sb' + (STAB.decay === 2 ? ' on' : '') + '" onclick="window.__h3d.setDecay(2)">×2（3 层见底）</button>' +
+      '<button class="sb' + (STAB.decay === 3 ? ' on' : '') + '" onclick="window.__h3d.setDecay(3)">×3（2 层见底）</button></div>' +
+      '<div style="font-size:11px;opacity:.7;margin:8px 0 5px">悬挑上限 · 离最近支撑最多几格</div>' +
+      '<div class="row"><button class="sb' + (STAB.span === 2 ? ' on' : '') + '" onclick="window.__h3d.setSpan(2)">2 格</button>' +
+      '<button class="sb' + (STAB.span === 3 ? ' on' : '') + '" onclick="window.__h3d.setSpan(3)">3 格</button>' +
+      '<button class="sb' + (STAB.span === 4 ? ' on' : '') + '" onclick="window.__h3d.setSpan(4)">4 格</button>' +
+      '<button class="sb' + (STAB.span === 6 ? ' on' : '') + '" onclick="window.__h3d.setSpan(6)">6 格</button></div>' +
+      '<div class="row"><button class="' + (HEAT.on ? '' : 'gray') + '" onclick="window.__h3d.toggleHeat()">热力图：' + (HEAT.on ? '开' : '关') + '</button>' +
+      '<button class="sb" onclick="window.__h3d.reinforceSheet()">一键加固建议</button></div>' +
+      '<div style="font-size:11px;opacity:.7;margin:8px 0 5px">结构分层视图 · 只看一层（看穿复杂的楼）</div>' +
+      '<div class="row"><button class="' + (STAB.solo < 0 ? '' : 'gray') + '" onclick="window.__h3d.setSolo(-1)">全看</button>' +
+      layerList().slice(0, 4).map(function (n) {
+        return '<button class="sb' + (STAB.solo === n ? ' on' : '') + '" onclick="window.__h3d.setSolo(' + n + ')">' + (n + 1) + ' 层</button>';
+      }).join('') + '</div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.stabRun()">后台重算（' + state.pieces.length + ' 块）</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.snapSheet()">结构快照（' + SNAPS.length + '）</button>' +
+      '<button class="sb" onclick="window.__h3d.factorSheet()">影响因子</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.autoPillarFill(3)">自动补柱（前 3 处）</button>' +
+      '<button class="sb" onclick="window.__h3d.floorSheet()">楼层管理</button></div>' +
+      '<div class="row"><button class="' + (STAB.warn ? '' : 'gray') + '" onclick="window.__h3d.toggleWarn()">塌方预警：' + (STAB.warn ? '开' : '关') + '</button>' +
+      '<button class="sb" onclick="window.__h3d.quakeRun()">地震测试</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.rankSheet()">稳定性排行</button>' +
+      '<button class="sb" onclick="window.__h3d.reinforceCompareSheet()">加固前后对比</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.exportSheet()">结构导出</button>' +
+      '<button class="sb" onclick="window.__h3d.stabTestSheet()">算法自检</button></div>' +
+      '<div class="row"><button class="' + (STAB.free ? 'pri' : 'gray') + '" onclick="window.__h3d.toggleFree()">自由模式：' + (STAB.free ? '开（不限悬空）' : '关') + '</button>' +
+      '<button class="gray" onclick="window.__h3d.clearDebris()">清残骸（' + DEB.length + '）</button></div>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.collapseRun()">' +
+      (LANG === 'en' ? 'Collapse now' : '直接塌给我看') + '</button></div>';
+    openSheet(h);
+  }
+  function unsFocus() {
+    var list = unstableList();
+    if (!list.length) return toast(LANG === 'en' ? 'Nothing floating' : '没有悬空块');
+    var p = list[0];
+    closeSheet();
+    cam.tx = p.x * CELL + CELL / 2; cam.tz = p.z * CELL + CELL / 2;
+    cam.ty = Math.max(1.2, p.l * H + 1.4); cam.pitch = 0.45; cam.dist = 13;
+    placeCamera(); markDirty();
   }
 
   // ---------------- 造价 ----------------
@@ -1579,6 +2572,64 @@
   }
 
   // ---------------- 放置解析 ----------------
+  // ============ 1.49.0（#3832）：吸附 —— 点墙时沿已有的那面墙接着铺 ============
+  function wallAlong(p) {                       // 这条边两端有没有同向的墙
+    var along = ((p.d || 0) === 0 || (p.d || 0) === 2) ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]];
+    for (var i = 0; i < 2; i++) {
+      var nb = at(wallKey(p.x + along[i][0], p.z + along[i][1], p.l, p.d || 0));
+      if (nb && (nb.kind === 'wall' || nb.kind === 'window' || nb.kind === 'doorway')) return true;
+    }
+    return false;
+  }
+  function autoAlign(p) {
+    if (!AUTO.on || !p) return p;
+    if (p.kind !== 'wall' && p.kind !== 'window' && p.kind !== 'doorway') return p;
+    if (!canPlace(p) && wallAlong(p)) return p;      // 能放、而且已经接着那面墙
+    for (var dd = 0; dd < 4; dd++) {
+      if (dd === (p.d || 0)) continue;
+      var q = Object.assign({}, p, { d: dd });
+      if (canPlace(q)) continue;                     // 这一边有冲突，换下一个
+      if (!floorAt(q.x, q.z, q.l)) continue;         // 站不住
+      if (wallAlong(q)) return q;                    // 能放 + 沿已有墙 → 吸过去
+    }
+    return p;
+  }
+
+  // ============ 1.49.0（#3834）：放一块，对称位置上跟着放一块 ============
+  function mirrorPut(p) {
+    if (!MIR.on || !p) return 0;
+    if (p.kind === 'door') return 0;            // 门跟门框一起镜像，不单独来
+    var q = Object.assign({}, p);
+    if (MIR.axis === 'x') { q.x = -p.x; q.d = (4 - (p.d || 0)) % 4; }
+    else { q.z = -p.z; q.d = ((p.d || 0) + 2) % 4; }
+    if (!canPlace(q)) return 0;
+    if (!addPiece(q, true)) return 0;
+    mirrorCnt++;
+    var dr = null;
+    if (p.kind === 'doorway') {
+      dr = Object.assign({}, q, { kind: 'door', g: 0 });
+      if (!canPlace(dr)) { addPiece(dr, true); dr = null; }
+    }
+    recomputeSupport();                     // 镜像的块也要重算支撑，不然 HUD 报假悬空
+    return 1;
+  }
+
+  // ============ 1.49.0（#3831）：一键铺满地基（以镜头中心为准） ============
+  function fillBase(n) {
+    n = n || 5;
+    var cx = Math.round(cam.tx / CELL - 0.5), cz = Math.round(cam.tz / CELL - 0.5);
+    var l = curLayer(), g = curGrade, half = (n - 1) / 2, added = 0;
+    pushHistory();
+    for (var ix = -half; ix <= half; ix++) for (var iz = -half; iz <= half; iz++) {
+      var p = { kind: 'foundation', x: cx + ix, z: cz + iz, l: l, g: g, d: 0, t: 0 };
+      if (at(cellKey(p.x, p.z, p.l, 'foundation'))) continue;
+      if (addPiece(p, true)) { added++; }
+    }
+    recomputeSupport(); refreshCost(); closeSheet();
+    toast((LANG === 'en' ? 'Foundation ' : '铺了 ') + n + '×' + n + (LANG === 'en' ? ' · ' + added + ' new' : ' 地基，新加 ' + added + ' 块'));
+    return added;
+  }
+
   function resolvePlace(kind, hit) {
     var p = hit.point;
     var gx = Math.floor(p.x / CELL), gz = Math.floor(p.z / CELL);
@@ -1633,6 +2684,23 @@
     return { x: cand.x, z: cand.z, l: lvl, g: curGrade, kind: kind, t: 0, d: cand.d };
   }
 
+  // 1.56.0（#3891）：这块楼板离「下方有支撑」的最近格有几格（0 = 正下方有）
+  function spanDist(x, z, l) {
+    var q = [[x, z, 0]], seen = {}, NB = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    seen[x + ',' + z] = 1;
+    while (q.length) {
+      var cur = q.shift();
+      if (floorAt(cur[0], cur[1], l - 1)) return cur[2];
+      if (cur[2] >= 9) continue;
+      for (var k = 0; k < 4; k++) {
+        var nx = cur[0] + NB[k][0], nz = cur[1] + NB[k][1];
+        if (seen[nx + ',' + nz]) continue;
+        seen[nx + ',' + nz] = 1;
+        q.push([nx, nz, cur[2] + 1]);
+      }
+    }
+    return -1;
+  }
   function canPlace(p) {
     // 1.20.0（清单 #2855）：锁住的层不允许放置，连滑动铺设也一并挡住
     if (lockedAt(p.l)) return '第 ' + (p.l + 1) + ' 层已锁定（先在「层」面板解锁）';
@@ -1663,11 +2731,12 @@
     if (p.kind === 'floor' || p.kind === 'stairs' || p.kind === 'ramp' || p.kind === 'platform') {
       if (at(cellKey(p.x, p.z, p.l, p.kind))) return '这一格已经有' + nameOf(p.kind) + '了';
       if (floorAt(p.x, p.z, p.l - 1)) return null;
-      // 1.19.0（清单 #2829）：允许悬挑一格，相邻四格有楼板就算有支撑
-      var NB = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-      for (var ni = 0; ni < NB.length; ni++)
-        if (floorAt(p.x + NB[ni][0], p.z + NB[ni][1], p.l - 1)) return null;
-      return '下面没有支撑：悬挑最多一格，相邻格得先有一块楼板';
+      if (STAB.free) return null;                 // #3908：自由模式不限制悬空
+      // 1.56.0（#3891）：悬挑上限可调，超过就拦
+      var sp = spanDist(p.x, p.z, p.l);
+      if (sp < 0) return '下面没有支撑，四周也找不到能挂的楼板（悬挑上限 ' + STAB.span + ' 格）';
+      if (sp > STAB.span) return '悬挑太长：这块离最近的支撑 ' + sp + ' 格，上限 ' + STAB.span + ' 格';
+      return null;
     }
     if (p.kind === 'roof') {
       if (at(cellKey(p.x, p.z, p.l, 'roof'))) return '这一格已经有屋顶了';
@@ -1842,8 +2911,9 @@
     if (c.stone) bits.push('石 ' + c.stone);
     if (c.metal) bits.push('金 ' + c.metal);
     if (c.hqm) bits.push('高金 ' + c.hqm);
-    var hp = isDeploy(p.kind) ? DEPLOY_MAP[p.kind].hp : (p.kind === 'door' ? 250 : GRADES[p.g].hp);
-    var line = nameOf(p.kind) + (isDeploy(p.kind) ? '' : ' · ' + GRADES[p.g].name) +
+    var hp = hpOf(p.kind, p.g);
+    var line = '(' + p.x + ', ' + p.z + ') 第' + (p.l + 1) + '层｜' +
+      nameOf(p.kind) + (isDeploy(p.kind) ? '' : ' · ' + GRADES[p.g].name) +
       '｜' + (bits.length ? bits.join(' · ') : '无材料') + '｜' + hp + ' HP';
     if (chainN > 1 && !isDeploy(p.kind)) line += '｜<em>连放 ×' + chainN + '</em>';
     // 1.21.0（#2847 / #2848）：部署物把有效范围写进提示
@@ -1975,8 +3045,8 @@
     if (!list.length) { toast('第 ' + (l + 1) + ' 层没有可换材质的块'); return 0; }
     pushHistory();
     list.forEach(function (p) {
-      p.g = g; p.hpMax = GRADES[g].hp; p.hp = p.hpMax;
-      if (p.mesh) p.mesh.material = matOf(p.kind === 'door' ? 1 : g, p.support <= 0);
+      p.g = g; p.hpMax = hpOf(p.kind, g); p.hp = p.hpMax;
+      if (p.mesh) { p.mesh.material = matOf(p.kind === 'door' ? 1 : g, p.support <= 0); relook(p); }
     });
     recomputeSupport(); refreshCost(); snd('up');
     toast('第 ' + (l + 1) + ' 层换成了 ' + GRADES[g].name + '（' + list.length + ' 块）');
@@ -2105,14 +3175,45 @@
       '<button class="sb" onclick="window.__h3d.unifyLayer(' + l + ',4)">装甲</button></div>' +
       '<div class="row"><button onclick="window.__h3d.mirrorBase()">整栋左右镜像</button>' +
       '<button class="sb" onclick="window.__h3d.rotateBase()">旋转 90°</button></div>' +
+      '<div style="font-size:11px;opacity:.7;margin:10px 0 0">整片铺地基（以镜头中心为准）</div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.fillBase(5)">5×5</button>' +
+      '<button class="sb" onclick="window.__h3d.fillBase(7)">7×7</button>' +
+      '<button class="sb" onclick="window.__h3d.fillBase(9)">9×9</button></div>' +
+      '<div style="font-size:11px;opacity:.7;margin:10px 0 0">放置辅助</div>' +
+      '<div class="row"><button class="' + (AUTO.on ? '' : 'gray') + '" onclick="window.__h3d.toggleAuto()">吸附：' + (AUTO.on ? '开' : '关') + '</button>' +
+      '<button class="' + (MIR.on ? '' : 'gray') + '" onclick="window.__h3d.toggleMirror()">镜像：' + (MIR.on ? (MIR.axis === 'x' ? '左右' : '前后') : '关') + '</button></div>' +
       '<div style="font-size:11px;opacity:.7;margin:10px 0 0">整栋移动（会重建所有块的网格）</div>' +
       '<div class="row"><button onclick="window.__h3d.shiftAll(1)">整栋抬高一层</button>' +
       '<button class="sb" onclick="window.__h3d.shiftAll(-1)">整栋下沉</button></div>' +
+      '<div style="font-size:11px;opacity:.7;margin:12px 0 0">材质与显示</div>' +
+      '<div class="row"><button onclick="window.__h3d.costSheet()">材质成本表</button>' +
+      '<button class="sb" onclick="window.__h3d.switchesSheet()">显示开关</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.bulkSheet()">批量升级 · 预算</button>' +
+      '<button class="sb" onclick="window.__h3d.statsSheet()">材质统计</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.ceilingSheet()">屋顶/地板/地基材质</button>' +
+      '<button class="sb" onclick="window.__h3d.mixSheet()">夹层提示</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.costCompareSheet()">材质成本对比</button>' +
+      '<button class="sb" onclick="window.__h3d.filterSheet()">按材质筛选</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.numSheet()">数值表（' + (RUST_NUM.custom ? '自定义' : '官方') + '）</button>' +
+      '<button class="sb" onclick="window.__h3d.ammoSheet()">弹药伤害表</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.bldSheet()">建造回放（' + BLD.length + ' 步）</button>' +
+      '<button class="sb" onclick="window.__h3d.unsSheet()">结构诊断</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.floorSheet()">楼层管理（最高 ' + maxHeight().top + ' 层）</button>' +
+      '<button class="sb" onclick="window.__h3d.factorSheet()">影响因子</button></div>' +
       '<div style="font-size:11px;opacity:.7;margin:12px 0 6px">各层一览</div>' + rows +
       '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
   }
 
   var curPart = 'foundation', curGrade = 1, curTri = 0, curDir = 0;
+  // 1.49.0（#3832 / #3834）：放墙时贴已有墙自动共线 / 边放边镜像
+  var AUTO = { on: true }, MIR = { on: false, axis: 'x' }, mirrorCnt = 0, triClickAt = 0;
+  // 1.50.0：上限提示 / 振动 / 预设 / 长按菜单 / 批量升级
+  var VIB = { on: true }, capWarned = 0, holdMenuTim = 0, PRESET = { on: null };
+  // 1.51.0：建造记录 / 随机材质 / 轮廓线 / 模拟库存
+  var BLD = [], bldRec = true, bldTim = 0, bldMax = 500;
+  var RAND = { on: false }, EDGE2 = { on: false };
+  var INV_CAP = [99999, 26000, 20000, 12000, 6000];   // 树枝 / 木 / 石 / 金属 / 装甲 的模拟持有上限
+  var upHist = false, upCnt = 0, upAt2 = 0, upDone = null;
   var mode = 'build', tool = 'place', wpn = 'c4';
   var raidStats = { swings: 0, sulfur: 0, broke: 0, by: {} };
   var raidLog = [], raidBase = null, replay = null;
@@ -2158,12 +3259,20 @@
   var lastDragCell = null;                                // 上一格，用来补齐划太快跳过的格子
   var multiUsed = false;        // 本次手势用过双指（缩放），抬手不能算点击
   var ghostAt = 0;              // 幽灵方块的最小重绘间隔
+  // 1.48.0（#3825 / #3826）：删除/擦除这条线
+  var eraHist = false, eraCnt = 0, lastEraCell = null, eraAt = 0, delGhostM = null;
 
   function pointDist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 
   canvas.addEventListener('pointerdown', function (e) {
     // 1.37.0（#3739）：接了鼠标的平板/桌面——右键拆、左键放，和电脑上一样
     if (e.pointerType === 'mouse' && e.button === 2) { e.preventDefault(); mouseDel(e); return; }
+    // 1.51.0（#3846）：手指从底栏边缘滑到画布上，不算建造——先看是不是贴着停靠栏
+    var dkEl = document.querySelector('.dock');
+    if (dkEl && !(mode === 'raid')) {
+      var dkR = dkEl.getBoundingClientRect();
+      if (dkR.height && e.clientY >= dkR.top - 4) return;
+    }
     // 1.41.0（#3765）：模板放置模式——按下即预览落点，抬手落下
     if (TPLP.on) {
       try { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2188,9 +3297,19 @@
       // 1.39.0（#3751）：打炸药 / 拆 / 升级这三种不用等抬手，按下就动。
       // 拆和升级留了后悔药——手指一划超过 12px 就当误触，立刻撤回；炸出去的收不回。
       tapEarly = null;
+      if (holdMenuTim) { clearTimeout(holdMenuTim); holdMenuTim = 0; }
+      if (mode === 'build' && tool === 'place') {          // #3838：按住一块别动，700ms 弹菜单
+        var mpx = e.clientX, mpy = e.clientY;
+        holdMenuTim = setTimeout(function () {
+          holdMenuTim = 0;
+          if (!dragging || moved > 12) return;
+          var mh = pick(mpx, mpy);
+          if (mh && mh.piece) { actionSheet(mh.piece); vib(12); }
+        }, 700);
+      }
       if (!(SCAN && SCAN.on) && !(SIM && SIM.on) && cam && !(TRACE && TRACE.on) &&
           (mode === 'raid' || (mode === 'build' && (tool === 'del' || tool === 'upgrade')))) {
-        tapEarly = { x: e.clientX, y: e.clientY, undoable: mode === 'build' };
+        tapEarly = { x: e.clientX, y: e.clientY, undoable: mode === 'build' && tool !== 'del' };
         onTap(e.clientX, e.clientY);
       }
     }
@@ -2223,7 +3342,8 @@
       var dx = e.clientX - lastX, dy = e.clientY - lastY;
       moved += Math.abs(dx) + Math.abs(dy);
       if (tapEarly && moved > 12) {                 // #3751 误触回滚
-        if (tapEarly.undoable) { try { undo(); } catch (err) {} }
+        // 1.50.0（#3839）：升级模式划一片要连续升，不能一划就把第一块撤回去
+        if (tapEarly.undoable && tool !== 'upgrade') { try { undo(); } catch (err) {} }
         tapEarly = null;
       }
       if (mode === 'build' && tool === 'place' && dragBuild && moved > 10) {
@@ -2254,6 +3374,14 @@
       }
       pinchD = d;
     }
+    if (mode === 'build' && tool === 'del' && dragging && moved > 8) {
+      dragErase(e.clientX, e.clientY);          // #3826：按住划一片，划过就拆
+      return;
+    }
+    if (mode === 'build' && tool === 'upgrade' && dragging && moved > 8) {
+      dragUpgrade(e.clientX, e.clientY);        // #3839：升级模式划过一片 = 一片一起升
+      return;
+    }
     if (mode === 'build' && tool === 'place' && dragging) {
       // 按住连铺：超过 380ms 且指针基本没移动，就在经过的格子上连续放
       var held = Date.now() - holdStart;
@@ -2270,7 +3398,8 @@
               var step = Math.abs(sdx) + Math.abs(sdz);
               if (step === 1) {
                 var same = holdDirv && holdDirv.dx === sdx && holdDirv.dz === sdz;
-                if (!same && now - holdTurnAt > 260) { holdDirv = { dx: sdx, dz: sdz }; holdTurnAt = now; }
+                // #3822：方向锁定窗口 260 → 900ms，连铺时手指抖一下不会把一排墙摆歪
+                if (!same && now - holdTurnAt > 900) { holdDirv = { dx: sdx, dz: sdz }; holdTurnAt = now; }
               } else if (step > 1 && holdDirv) {
                 pp = Object.assign({}, pp, { x: holdCell.x + holdDirv.dx, z: holdCell.z + holdDirv.dz });
               }
@@ -2327,12 +3456,1067 @@
       tapEarly = null;
       dragging = false; pinchD = 0; holdKey = ''; holdCell = null; holdDirv = null;
       lastAvg = null;
+      if (eraCnt) toast((LANG === 'en' ? 'Erased ' + eraCnt + ' · one undo brings them back' : '拆了 ' + eraCnt + ' 块，撤销一次全退回来'));
+      if (upCnt) toast('升了 ' + upCnt + ' 块，撤销一次全退回来');
+      eraHist = false; eraCnt = 0; lastEraCell = null; eraAt = 0; delGhostOf(null);
+      upHist = false; upCnt = 0; upAt2 = 0; upDone = null;
+      if (holdMenuTim) { clearTimeout(holdMenuTim); holdMenuTim = 0; }
       if (didDrag) { dragPlaced = false; dragHist = false; dragCnt = 0; lastDragCell = null; refreshCost(); }
       else if (isTap) { if (!early) onTap(e.clientX, e.clientY); penAfterTap(e); }
     }
   });
   // 1.16.0：滑动铺设——同格不重复放，一次手势只压一条撤销记录
   var dragLog = [];
+  // ============ 1.48.0（#3825）：拆掉的块闪一下 ============
+  function delFlash(piece) {
+    try {
+      if (!piece || !piece.mesh) return;
+      var mat = new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.5, depthWrite: false });
+      var m = new THREE.Mesh(piece.mesh.geometry, mat);
+      m.position.copy(piece.mesh.position); m.rotation.copy(piece.mesh.rotation); m.scale.copy(piece.mesh.scale);
+      scene.add(m);
+      var t0 = Date.now();
+      (function fade() {
+        var k = (Date.now() - t0) / 300;
+        if (k >= 1) { scene.remove(m); mat.dispose(); return; }
+        mat.opacity = 0.55 * (1 - k);
+        m.scale.multiplyScalar(0.994);
+        if (window.requestAnimationFrame) requestAnimationFrame(fade);
+      })();
+    } catch (e) {}
+  }
+
+  // ============ 1.48.0（#3828）：拆之前先红一下，告诉你拆的是这块 ============
+  function delGhostOf(piece) {
+    try {
+      if (!piece) { if (delGhostM) { scene.remove(delGhostM); delGhostM = null; } return; }
+      if (!delGhostM) {
+        delGhostM = new THREE.Mesh(piece.mesh.geometry,
+          new THREE.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: 0.4, depthWrite: false }));
+        scene.add(delGhostM);
+      }
+      delGhostM.geometry = piece.mesh.geometry;
+      delGhostM.position.copy(piece.mesh.position); delGhostM.rotation.copy(piece.mesh.rotation); delGhostM.scale.copy(piece.mesh.scale);
+    } catch (e) {}
+  }
+
+  // ============ 1.51.0（#3850）：两侧面板收起 ============
+  function foldL() {
+    var g = document.getElementById('grades'), b = document.getElementById('foldL');
+    if (!g || !b) return;
+    var on = g.classList.toggle('fold');
+    b.textContent = on ? '›' : '‹';
+    b.classList.toggle('act', on);
+  }
+  function foldR() {
+    var t = document.querySelector('.right .tools'), b = document.getElementById('foldR');
+    if (!t || !b) return;
+    var on = t.classList.toggle('fold');
+    b.textContent = on ? '‹' : '›';
+    b.classList.toggle('act', on);
+  }
+  // ============ 1.54.0（#3875 / #3876）：数值表外置 + 可改 ============
+  // 一张表把「按哪一版 Rust、每种材质多少血、每种炸药多少伤害」放在一起，改数值只碰这里。
+  var RUST_NUM = {
+    version: 'Rust 2026-12 现行',
+    base: 'Rust 2026-12 现行',
+    doorRatio: 0.6,
+    hp: {},
+    dmg: {},
+    custom: false
+  };
+  GRADES.forEach(function (g) { RUST_NUM.hp[g.id] = g.hp; });
+  Object.keys(EXPL).forEach(function (k) { RUST_NUM.dmg[k] = EXPL[k].dmg.slice(); });
+  (function loadNum() {
+    try {
+      var raw = localStorage.getItem('ik_h3d_num');
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (o && o.hp) Object.keys(o.hp).forEach(function (k) {
+        if (RUST_NUM.hp[k] != null && +o.hp[k] > 0) RUST_NUM.hp[k] = +o.hp[k];
+      });
+      if (o && o.dmg) Object.keys(o.dmg).forEach(function (k) {
+        if (!RUST_NUM.dmg[k] || !Array.isArray(o.dmg[k])) return;
+        for (var i = 0; i < 5; i++) if (+o.dmg[k][i] > 0) RUST_NUM.dmg[k][i] = +o.dmg[k][i];
+      });
+      RUST_NUM.custom = true;
+      if (o.version) RUST_NUM.version = o.version;
+    } catch (e) {}
+  })();
+  function numHp(g) {
+    var G = GRADES[g < 0 ? 1 : g] || GRADES[1];
+    var v = RUST_NUM.hp[G.id];
+    return v != null ? v : G.hp;
+  }
+  function numDmg(w, g) {
+    var a = RUST_NUM.dmg[w];
+    if (a && a[g] != null) return a[g];
+    return EXPL[w] ? EXPL[w].dmg[g] : 250;
+  }
+  function saveNum() {
+    try {
+      localStorage.setItem('ik_h3d_num', JSON.stringify({ version: RUST_NUM.version, hp: RUST_NUM.hp, dmg: RUST_NUM.dmg }));
+    } catch (e) {}
+  }
+  function resetNum() {
+    GRADES.forEach(function (g) { RUST_NUM.hp[g.id] = g.hp; });
+    Object.keys(EXPL).forEach(function (k) { RUST_NUM.dmg[k] = EXPL[k].dmg.slice(); });
+    RUST_NUM.custom = false; RUST_NUM.version = 'Rust 2026-12 现行';
+    try { localStorage.removeItem('ik_h3d_num'); } catch (e) {}
+    closeSheet(); toast('数值已恢复官方');
+  }
+  function numSheet() {
+    var E = LANG === 'en';
+    var hpRows = GRADES.map(function (g, i) {
+      var id = (g.id || ('g' + i));
+      return '<div style="display:flex;align-items:center;gap:8px;margin:0 0 6px">' +
+        '<i class="sw" style="flex:0 0 20px;width:20px;height:20px;border-radius:6px;background:' + g.sw + '"></i>' +
+        '<span style="flex:0 0 44px;font-size:12px">' + g.name + '</span>' +
+        '<input data-nk="hp:' + id + '" type="number" min="1" step="10" value="' + numHp(i) + '" style="flex:1;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e8f1ff;font-size:13px;padding:0 8px;outline:none">' +
+        '</div>';
+    }).join('');
+    var dmgRows = ['c4', 'rocket', 'satchel'].map(function (w) {
+      var arr = RUST_NUM.dmg[w] || [];
+      var cells = [1, 2, 3, 4].map(function (g) {
+        return '<input data-nk="dmg:' + w + ':' + g + '" type="number" min="1" step="5" value="' + (arr[g] || 0) + '" style="flex:1;min-width:0;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#e8f1ff;font-size:12px;padding:0 5px;outline:none">';
+      }).join('');
+      return '<div style="margin:0 0 6px"><div style="font-size:10.5px;opacity:.7;margin:0 0 3px">' + (EXPL[w] ? EXPL[w].name : w) + ' · 木/石/金属/装甲</div>' +
+        '<div style="display:flex;gap:4px">' + cells + '</div></div>';
+    }).join('');
+    openSheet('<h3>' + (E ? 'Numbers' : '数值表') + '</h3>' +
+      '<div style="display:flex;align-items:center;gap:8px;margin:0 0 8px">' +
+      '<span style="flex:0 0 auto;font-size:11px;opacity:.75">数值版本</span>' +
+      '<input data-nk="ver" type="text" maxlength="28" value="' + (RUST_NUM.version || '').replace(/"/g, '&quot;') + '" ' +
+      'placeholder="例如 Rust 2026-12 现行" style="flex:1;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e8f1ff;font-size:12.5px;padding:0 8px;outline:none">' +
+      '</div>' +
+      '<p style="font-size:11.5px;opacity:.76;margin:0 0 4px">当前按 <b>' + numTag() + '</b> 算' +
+      (RUST_NUM.custom ? '（你改过，只在本机生效）' : '') + '</p>' +
+      '<div style="font-size:11px;opacity:.66;margin:0 0 8px">改完点「应用」：算发数、成本表、批量升级的预算全部按新值走；不动存档里的血量比例。</div>' +
+      hpRows + '<div style="height:1px;background:rgba(255,255,255,.1);margin:8px 0"></div>' + dmgRows +
+      '<div class="row" style="margin-top:8px"><button class="pri" onclick="window.__h3d.numApply()">应用</button>' +
+      '<button class="sb" onclick="window.__h3d.resetNum()">恢复官方</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  function numApply() {
+    var box = document.getElementById('sheetBox');
+    if (!box) return;
+    box.querySelectorAll('input[data-nk]').forEach(function (inp) {
+      var k = inp.getAttribute('data-nk').split(':');
+      var v = +inp.value;
+      if (!(v > 0)) return;
+      if (k[0] === 'hp') { if (RUST_NUM.hp[k[1]] != null) RUST_NUM.hp[k[1]] = v; }
+      else if (k[0] === 'dmg') { if (RUST_NUM.dmg[k[1]]) RUST_NUM.dmg[k[1]][+k[2]] = v; }
+    });
+    var vIn = box.querySelector('input[data-nk="ver"]');
+    if (vIn && vIn.value.trim()) RUST_NUM.version = vIn.value.trim();
+    RUST_NUM.custom = true;
+    saveNum();
+    state.pieces.forEach(function (p) { if (p.mesh) relook(p); });
+    refreshCost(); closeSheet();
+    toast('数值已应用（' + numTag() + '）· C4 破 ' + GRADES.map(function (g, i) {
+      return g.name + Math.max(1, Math.ceil(numHp(i) / numDmg('c4', i)));
+    }).join(' / '));
+  }
+  // ---- #3877 版本标注：每个用数值的面板都写清按哪一版算 ----
+  function numTag() {
+    return RUST_NUM.custom ? ('自定义 · 基于 ' + (RUST_NUM.base || RUST_NUM.version)) : (RUST_NUM.version || RUST_NUM.base);
+  }
+  // ---- #3878 弹药伤害表 / #3879 性价比排序 ----
+  function numOfAmmo(w) { return EXPL[w] ? (EXPL[w].sulfur || 0) : 0; }
+  function ammoRank() {
+    var out = [];
+    for (var k in EXPL) {
+      var e = EXPL[k];
+      if (!e.dmg || !e.dmg.length) continue;
+      var d1 = numDmg(k, 1);
+      var per = e.sulfur > 0 ? d1 / e.sulfur : 0;
+      out.push({ k: k, name: e.name, short: e.short || e.name, sulfur: e.sulfur, d1: d1, per: per });
+    }
+    out.sort(function (a, b) { return b.per - a.per; });
+    return out;
+  }
+  function ammoSheet() {
+    var E = LANG === 'en';
+    var order = ['c4', 'rocket', 'satchel', 'incen', 'ammo', 'he', 'pick'];
+    var keys = order.filter(function (k) { return EXPL[k]; });
+    var head = '<tr style="font-size:10.5px;opacity:.66"><th style="text-align:left;padding:4px 2px">弹药</th>' +
+      '<th>木</th><th>石</th><th>金属</th><th>装甲</th><th>硫*</th></tr>';
+    var body = keys.map(function (k) {
+      var e = EXPL[k];
+      var cells = [1, 2, 3, 4].map(function (g) {
+        var d = numDmg(k, g);
+        if (!(d > 0)) return '<td style="text-align:center">—</td>';
+        var n = Math.ceil(numHp(g) / d);
+        var col = n <= 2 ? '#7ddc9b' : (n <= 8 ? '#e8f1ff' : '#f0a35e');
+        return '<td style="text-align:center;color:' + col + '">' + n + '</td>';
+      }).join('');
+      return '<tr><td style="padding:5px 2px;font-size:11.5px">' + e.name + '</td>' + cells +
+        '<td style="text-align:center;font-size:10.5px;opacity:.7">' + (e.sulfur || 0) + '</td></tr>';
+    }).join('');
+    var rank = ammoRank().map(function (r, i) {
+      var medal = i === 0 ? '#ffd27a' : (i === 1 ? '#dbe6f2' : (i === 2 ? '#e0a56b' : '#9fb0c6'));
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:11.5px' +
+        (i === 0 ? ';border-bottom:1px dashed rgba(255,255,255,.12)' : '') + '">' +
+        '<span style="color:' + medal + '">' + (i + 1) + '. ' + r.name + '</span>' +
+        '<span style="font-size:10.5px;opacity:.8">' + r.per.toFixed(2) + ' 伤害/硫 · 打木 ' + Math.ceil(numHp(1) / Math.max(0.01, r.d1)) + ' 发</span></div>';
+    }).join('');
+    var top = ammoRank()[0];
+    openSheet('<h3>' + (E ? 'Ammo table' : '弹药伤害表') + '</h3>' +
+      '<p style="font-size:11px;opacity:.72;margin:0 0 8px">按 <b>' + numTag() + '</b> 算 · 数字是「打穿一块要几发」</p>' +
+      '<table style="width:100%;border-collapse:collapse;margin:0 0 10px">' + head + body + '</table>' +
+      '<p style="font-size:10.5px;opacity:.6;margin:0 0 10px;line-height:1.7">硫* 是这一发要多少硫当量（镐为 0）。数字越小越好打，绿色 = 两发以内。</p>' +
+      '<div style="height:1px;background:rgba(255,255,255,.1);margin:0 0 8px"></div>' +
+      '<div style="font-size:11.5px;opacity:.72;margin:0 0 4px">性价比：每 1 硫当量能打掉多少血（对木）</div>' + rank +
+      (top ? '<p style="font-size:11px;opacity:.8;margin:8px 0 0;line-height:1.8">结论：<b>' + top.name + '</b> 每硫伤害最高；' +
+        'C4 / 火箭贵在「一发顶多块」，算总破家成本时别只看单块。</p>' : '') +
+      '<div class="row" style="margin-top:10px"><button class="pri" onclick="window.__h3d.numSheet()">改数值</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  // ---- #3873 按材质筛选高亮 ----
+  var FILT = { g: -1 };
+  function setFilter(g) {
+    FILT.g = (g == null ? -1 : g);
+    state.pieces.forEach(function (p) { if (p.mesh && !isDeploy(p.kind)) { p._look = null; applyLook(p); } });
+    closeSheet();
+    if (FILT.g < 0) return toast('筛选关了');
+    var n = state.pieces.filter(function (p) { return !isDeploy(p.kind) && (p.g | 0) === FILT.g; }).length;
+    toast('高亮 ' + GRADES[FILT.g].name + '：' + n + ' 块');
+    return n;
+  }
+  function filterSheet() {
+    var E = LANG === 'en';
+    var bs = GRADES.map(function (g, i) {
+      var n = state.pieces.filter(function (p) { return !isDeploy(p.kind) && (p.g | 0) === i; }).length;
+      return '<button class="sb' + (FILT.g === i ? ' on' : '') + '" onclick="window.__h3d.setFilter(' + i + ')">' + g.name + ' ' + n + '</button>';
+    }).join('');
+    openSheet('<h3>' + (E ? 'Filter by material' : '按材质筛选') + '</h3>' +
+      '<p style="font-size:11.5px;opacity:.76;margin:0 0 8px">' +
+      (E ? 'Highlights one grade in the scene; press again to turn it off.'
+         : '选一种材质，场上这类块会亮起来，其余的保持原样——找木墙补升级最快。') + '</p>' +
+      '<div class="row">' + bs + '</div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.setFilter(-1)">关掉高亮</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  // ---- #3874 材质成本对比 ----
+  function cmpHtml() {
+    var inv = { wood: 0, stone: 0, metal: 0, hqm: 0 };
+    var cap = { wood: 99999, stone: 26000, metal: 20000, hqm: 12000 };
+    var used = totalCost();
+    cap.wood = 99999; // 树枝上限
+    inv.wood = Math.max(0, 26000 - used.wood);
+    inv.stone = Math.max(0, 18000 - used.stone);
+    inv.metal = Math.max(0, 12000 - used.metal);
+    inv.hqm = Math.max(0, 6000 - used.hqm);
+    var rows = [1, 2, 3, 4].map(function (g) {
+      var c = costOf({ kind: 'wall', g: g });
+      var lim = Infinity;
+      if (c.wood) lim = Math.min(lim, Math.floor(inv.wood / c.wood));
+      if (c.stone) lim = Math.min(lim, Math.floor(inv.stone / c.stone));
+      if (c.metal) lim = Math.min(lim, Math.floor(inv.metal / c.metal));
+      if (c.hqm) lim = Math.min(lim, Math.floor(inv.hqm / c.hqm));
+      if (!isFinite(lim)) lim = 0;
+      var sul = c.wood * 1 + c.stone * 2 + c.metal * 4 + c.hqm * 8;
+      var hp = numHp(g) * lim;
+      var shots = Math.max(1, Math.ceil(numHp(g) / numDmg('c4', g))) * lim;
+      return { name: GRADES[g].name, n: lim, hp: hp, shots: shots, sul: sul,
+               eff: sul ? (numHp(g) / sul).toFixed(2) : '—' };
+    });
+    var lines = rows.map(function (r) {
+      return '<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:5px 6px;border-radius:9px;background:rgba(255,255,255,.05);margin:0 0 4px">' +
+        '<span>' + r.name + '墙 · 单块 ' + r.sul + ' 硫当量</span>' +
+        '<span style="opacity:.85">可起 ' + r.n.toLocaleString() + ' 块 · ' + Math.round(r.hp).toLocaleString() + ' HP · 挡 ' + r.shots.toLocaleString() + ' 发</span></div>';
+    }).join('');
+    var best = rows.slice().sort(function (a, b) { return parseFloat(b.eff) - parseFloat(a.eff); })[0];
+    return '<div style="font-size:10.5px;opacity:.66;margin:0 0 8px">按当前剩余料（木 ' + Math.round(inv.wood).toLocaleString() +
+      ' · 石 ' + inv.stone.toLocaleString() + ' · 金 ' + inv.metal.toLocaleString() + ' · 高金 ' + inv.hqm.toLocaleString() + '）算</div>' +
+      lines +
+      '<p style="font-size:11px;opacity:.8;margin:6px 0 0">每单位料换血最多的：<b>' + best.name + '</b>（' + best.eff + ' HP / 硫当量）。' +
+      '木多石少就堆木墙保数量，石/金属多就往耐炸走；装甲最贵，只值给承重和门。</p>';
+  }
+  function costCompareSheet() {
+    var E = LANG === 'en';
+    openSheet('<h3>' + (E ? 'Cost compare' : '材质成本对比') + '</h3>' +
+      '<p style="font-size:11.5px;opacity:.76;margin:0 0 8px">' +
+      (E ? 'Same budget, more wood or more stone — what each choice buys you.'
+         : '同样的料，堆木还是堆石：下面直接算这堆料各能起多少块、共多少血、挡几发。') + '</p>' +
+      cmpHtml() +
+      '<div class="row" style="margin-top:8px"><button onclick="window.__h3d.switchesSheet()">显示开关</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  // ---- #3871 降级 + 退回料 ----
+  var REFUND = { wood: 0, stone: 0, metal: 0, hqm: 0 };
+  (function loadRefund() {
+    try {
+      var o = JSON.parse(localStorage.getItem('ik_h3d_refund') || 'null');
+      if (o) ['wood', 'stone', 'metal', 'hqm'].forEach(function (k) { if (+o[k] > 0) REFUND[k] = +o[k]; });
+    } catch (e) {}
+  })();
+  function refundOf(p, targetG) {
+    var a = costOf(p), b = costOf({ kind: p.kind, g: targetG });
+    return {
+      wood: Math.round(Math.max(0, a.wood - b.wood) * 0.6),
+      stone: Math.round(Math.max(0, a.stone - b.stone) * 0.6),
+      metal: Math.round(Math.max(0, a.metal - b.metal) * 0.6),
+      hqm: Math.round(Math.max(0, a.hqm - b.hqm) * 0.6)
+    };
+  }
+  function refundLine(r) {
+    var bits = [];
+    ['wood', 'stone', 'metal', 'hqm'].forEach(function (k) {
+      if (r[k]) bits.push(({ wood: '木', stone: '石', metal: '金', hqm: '高金' })[k] + ' ' + r[k]);
+    });
+    return bits.length ? bits.join(' · ') : '没有可退的料';
+  }
+  function actDown(k) {
+    var q = at(k); if (!q) return closeSheet();
+    if (lockedAt(q.l)) return toast('这一层锁着');
+    if (isDeploy(q.kind)) return toast('部署物不能降级');
+    if ((q.g | 0) <= 1) return toast('已经是最低档了');
+    if (q.matLock) return toast('这块材质锁着');
+    var old = q.mesh && q.mesh.material && q.mesh.material.color ? q.mesh.material.color.getHex() : null;
+    var r = refundOf(q, q.g - 1);
+    pushHistory();
+    q.g = q.g - 1;
+    q.hpMax = hpOf(q.kind, q.g); q.hp = q.hpMax;
+    if (q.mesh) { q.mesh.material = matOf(q.kind === 'door' ? 1 : q.g, q.unstable | 0, q._dv | 0); relook(q); upAnim(q, old); }
+    ['wood', 'stone', 'metal', 'hqm'].forEach(function (kk) { REFUND[kk] += r[kk]; });
+    try { localStorage.setItem('ik_h3d_refund', JSON.stringify(REFUND)); } catch (e) {}
+    recomputeSupport(); refreshCost(); snd('up'); closeSheet();
+    toast('降到 ' + GRADES[q.g].name + ' · 退回 ' + refundLine(r) + '（60% 折）');
+    return q.g;
+  }
+  // ---- #3872 材质锁 ----
+  function toggleMatLock(k) {
+    var q = at(k); if (!q) return closeSheet();
+    q.matLock = !q.matLock;
+    toast((q.matLock ? '这块材质锁住了：批量升级/降级/筛选替换都不动它' : '解除材质锁'));
+    return !!q.matLock;
+  }
+  // ---- #3870 升级动画（0.2 秒从旧色渐变） ----
+  function upAnim(p, fromHex) {
+    if (!p || !p.mesh || !p.mesh.material || !p.mesh.material.color) return;
+    p._anim = { t: 0, from: new THREE.Color(fromHex == null ? 0xffffff : fromHex), to: p.mesh.material.color.clone() };
+  }
+  function stepUpAnim(dt) {
+    var any = false;
+    for (var i = 0; i < state.pieces.length; i++) {
+      var p = state.pieces[i];
+      if (!p._anim) continue;
+      any = true;
+      p._anim.t += dt;
+      var k = Math.min(1, p._anim.t / 0.2);
+      if (p.mesh && p.mesh.material && p.mesh.material.color) {
+        p.mesh.material.color = p._anim.from.clone().lerp(p._anim.to, k);
+      }
+      if (k >= 1) {
+        if (p.mesh && p.mesh.material) p.mesh.material.color = p._anim.to.clone();
+        p._anim = null;
+      }
+    }
+    if (any) dirty = true;
+  }
+  // ---- #3869 材质快捷键 ----
+  function setGrade(i) {
+    i = Math.max(0, Math.min(GRADES.length - 1, i | 0));
+    curGrade = i;
+    if (typeof curPart !== 'undefined' && !isDeploy(curPart)) { gradeMemo[curPart] = i; if (typeof saveGradeMemo === 'function') saveGradeMemo(); }
+    var els = document.querySelectorAll('.grade');
+    for (var k = 0; k < els.length; k++) els[k].classList.toggle('on', k === i);
+    return curGrade;
+  }
+  function gradeByKey(digit) {
+    var i = digit - 1;
+    if (i < 0 || i > 4) return;
+    setGrade(i);
+    toast('材质：' + GRADES[i].name);
+  }
+
+  // ============ 1.53.0（#3861–#3868）：批量升级 / 预算 / 材质分工 ============
+  /** #3862：把「升到某材质」要花的料算出来（只算还没到那级的块，锁住层跳过） */
+  function upBudget(targetG, onlyKind) {
+    var out = { n: 0, wood: 0, stone: 0, metal: 0, hqm: 0 };
+    state.pieces.forEach(function (p) {
+      if (isDeploy(p.kind) || p.g >= targetG || lockedAt(p.l) || p.matLock) return;
+      if (onlyKind && p.kind !== onlyKind) return;
+      var a = costOf(p), b = costOf({ kind: p.kind, g: targetG });
+      out.n++;
+      out.wood += Math.max(0, b.wood - a.wood);
+      out.stone += Math.max(0, b.stone - a.stone);
+      out.metal += Math.max(0, b.metal - a.metal);
+      out.hqm += Math.max(0, b.hqm - a.hqm);
+    });
+    return out;
+  }
+  function budLine(b) {
+    var bits = [];
+    if (b.wood) bits.push('木 ' + b.wood.toLocaleString());
+    if (b.stone) bits.push('石 ' + b.stone.toLocaleString());
+    if (b.metal) bits.push('金 ' + b.metal.toLocaleString());
+    if (b.hqm) bits.push('高金 ' + b.hqm.toLocaleString());
+    return bits.length ? bits.join(' · ') : '不用料';
+  }
+  /** #3861：一键把全场升到目标材质（锁住的层不动） */
+  function bulkUpgradeTo(g) {
+    var b = upBudget(g);
+    if (!b.n) { toast('没有需要升到 ' + GRADES[g].name + ' 的块'); return 0; }
+    pushHistory();
+    var n = 0;
+    state.pieces.forEach(function (p) {
+      if (isDeploy(p.kind) || p.g >= g || lockedAt(p.l) || p.matLock) return;
+      p.g = g; p.hpMax = hpOf(p.kind, g); p.hp = p.hpMax;
+      if (p.mesh) { p.mesh.material = matOf(p.kind === 'door' ? 1 : g, p.unstable | 0, p._dv | 0); relook(p); }
+      n++;
+    });
+    recomputeSupport(); refreshCost(); snd('up'); vib(12); closeSheet();
+    toast(n + ' 块升到 ' + GRADES[g].name + ' · 花 ' + budLine(b));
+    return n;
+  }
+  function bulkSheet() {
+    var E = LANG === 'en';
+    var rows = [1, 2, 3, 4].map(function (g) {
+      var b = upBudget(g);
+      return '<div class="row"><button' + (b.n ? '' : ' class="gray"') + ' onclick="window.__h3d.bulkUpgradeTo(' + g + ')">升到 ' + GRADES[g].name +
+        (b.n ? '（' + b.n + ' 块）' : '（无需）') + '</button></div>' +
+        '<div style="font-size:10.5px;opacity:.7;margin:-4px 0 6px 6px">预算：' + budLine(b) + ' · C4 打穿 ' +
+        Math.ceil(hpOf('wall', g) / EXPL.c4.dmg[g]) + ' 发</div>';
+    }).join('');
+    openSheet('<h3>' + (E ? 'Bulk upgrade' : '批量升级 · 预算') + '</h3>' +
+      '<p style="font-size:11.5px;opacity:.76;margin:0 0 8px">' +
+      (E ? 'Upgrades everything below the target grade; locked layers and deployables are skipped.'
+         : '把全场低于目标材质的块一次升上去，锁住的层和部署物跳过。锁层可以留着做对比。') + '</p>' + rows +
+      '<div class="row"><button onclick="window.__h3d.statsSheet()">材质统计</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  // ---- #3865 / #3866：屋顶、地板、地基各自一套材质 ----
+  function unifyKind(kind, g) {
+    var n = 0;
+    pushHistory();
+    state.pieces.forEach(function (p) {
+      if (p.kind !== kind || lockedAt(p.l) || p.matLock) return;
+      p.g = g; p.hpMax = hpOf(p.kind, g); p.hp = p.hpMax;
+      if (p.mesh) { p.mesh.material = matOf(p.kind === 'door' ? 1 : g, p.unstable | 0, p._dv | 0); relook(p); }
+      n++;
+    });
+    recomputeSupport(); refreshCost(); closeSheet();
+    toast(KIND_NAME[kind] + ' 换成 ' + GRADES[g].name + '（' + n + ' 块）');
+    return n;
+  }
+  function ceilingSheet() {
+    var E = LANG === 'en';
+    function line(kind, label, tip) {
+      var cnt = state.pieces.filter(function (p) { return p.kind === kind; }).length;
+      var bs = [1, 2, 3, 4].map(function (g) {
+        return '<button class="sb" onclick="window.__h3d.unifyKind(\'' + kind + '\',' + g + ')">' + GRADES[g].name + '</button>';
+      }).join('');
+      return '<div style="font-size:11px;opacity:.7;margin:8px 0 4px">' + label + ' · ' + cnt + ' 块' +
+        (tip ? '<span style="opacity:.7">（' + tip + '）</span>' : '') + '</div><div class="row">' + bs + '</div>';
+    }
+    openSheet('<h3>' + (E ? 'Ceiling / floor / base' : '屋顶 · 地板 · 地基材质') + '</h3>' +
+      '<p style="font-size:11.5px;opacity:.76;margin:0 0 4px">' +
+      (E ? 'These three keep their own material; changing walls never drags them along.'
+         : '这三类各留一套材质，换墙的材质不会带着它们一起变。') + '</p>' +
+      line('roof', '屋顶', '只防上方炸穿') + line('floor', '地板', '上下都算') + line('foundation', '地基', '越硬越难被从上炸穿') +
+      '<p style="font-size:10.5px;opacity:.62;margin:8px 0 0">地基通常不升级：料贵，但被抄家时地基才是最后一道。石地基吃 2 发 C4，装甲 8 发。</p>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  // ---- #3868：材质统计 ----
+  function matStats() {
+    var out = [];
+    GRADES.forEach(function (g, i) { out.push({ g: i, name: g.name, n: 0, hp: 0, hpMax: 0, sw: g.sw }); });
+    var dep = 0, depHp = 0;
+    state.pieces.forEach(function (p) {
+      if (isDeploy(p.kind)) { dep++; depHp += (p.hp || 0); return; }
+      var i = p.g < 0 ? 1 : p.g;
+      out[i].n++; out[i].hp += Math.max(0, p.hp || 0); out[i].hpMax += (p.hpMax || 0);
+    });
+    return { rows: out, dep: dep, depHp: depHp, total: state.pieces.length };
+  }
+  function statsSheet() {
+    var E = LANG === 'en';
+    var st = matStats();
+    var maxN = Math.max(1, Math.max.apply(null, st.rows.map(function (r) { return r.n; })));
+    var bars = st.rows.map(function (r) {
+      var w = Math.round(r.n / maxN * 100);
+      return '<div style="margin:0 0 7px">' +
+        '<div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px">' +
+        '<span><i class="sw" style="display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;background:' + r.sw + '"></i> ' + r.name + '</span>' +
+        '<span style="opacity:.75">' + r.n + ' 块 · ' + Math.round(r.hp).toLocaleString() + ' / ' + r.hpMax.toLocaleString() + ' HP</span></div>' +
+        '<div style="height:6px;border-radius:4px;background:rgba(255,255,255,.09)"><div style="height:6px;border-radius:4px;width:' + w + '%;background:' + (r.n ? 'linear-gradient(90deg,#6fd0ff,#a6f0b6)' : 'transparent') + '"></div></div>' +
+        '</div>';
+    }).join('');
+    var totalHp = st.rows.reduce(function (a, r) { return a + r.hp; }, 0);
+    var totalMax = st.rows.reduce(function (a, r) { return a + r.hpMax; }, 0);
+    openSheet('<h3>' + (E ? 'Material stats' : '材质统计') + '</h3>' +
+      '<p style="font-size:11.5px;opacity:.78;margin:0 0 10px">全场 <b>' + st.total + '</b> 块（含部署 ' + st.dep + '）· 建筑总血量 <b>' +
+      Math.round(totalHp).toLocaleString() + ' / ' + totalMax.toLocaleString() + ' HP</b></p>' + bars +
+      '<div class="row"><button onclick="window.__h3d.bulkSheet()">批量升级 · 预算</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  // ---- #3864：混合材质（夹层）提示 ----
+  function mixScan() {
+    var byCol = {}, out = { n: 0, hq: 0, samples: [] };
+    state.pieces.forEach(function (p) {
+      if (isDeploy(p.kind) || p.kind === 'foundation') return;
+      var k = p.kind + ':' + p.x + ',' + p.z;
+      (byCol[k] = byCol[k] || []).push(p);
+    });
+    Object.keys(byCol).forEach(function (k) {
+      var list = byCol[k].sort(function (a, b) { return a.l - b.l; });
+      for (var i = 1; i < list.length; i++) {
+        var lo = list[i - 1], hi = list[i];
+        if (hi.l !== lo.l + 1) continue;
+        if (Math.abs((hi.g | 0) - (lo.g | 0)) >= 1) {
+          out.n++;
+          if (lo.g >= 2 || hi.g >= 2) out.hq++;
+          if (out.samples.length < 3) out.samples.push(GRADES[Math.min(lo.g, hi.g)].name + '+' + GRADES[Math.max(lo.g, hi.g)].name + ' 第' + (lo.l + 1) + '/' + (hi.l + 1) + ' 层');
+        }
+      }
+    });
+    return out;
+  }
+  function mixSheet() {
+    var E = LANG === 'en';
+    var m = mixScan();
+    openSheet('<h3>' + (E ? 'Layered walls' : '混合材质 · 夹层') + '</h3>' +
+      '<p style="font-size:11.5px;opacity:.78;margin:0 0 8px">' +
+      (E ? 'Wood outside, stone inside: the outer skin eats the first C4, the stone takes two more.'
+         : '外层木、内层石：外面那一层先吃一发 C4，里面的石再吃两发——同一面墙要 3 发才通。纯木 1 发、纯石 2 发，夹层挡得更多，但料也要两套。') + '</p>' +
+      '<div style="font-size:12px;margin:0 0 6px">当前建筑夹层：<b>' + m.n + '</b> 处（其中含石/金属/装甲 <b>' + m.hq + '</b> 处）</div>' +
+      (m.samples.length ? '<div style="font-size:10.5px;opacity:.66">例如：' + m.samples.join(' · ') + '</div>' : '') +
+      '<p style="font-size:10.5px;opacity:.6;margin:10px 0 0">做法：内墙用石、外墙用木，或者一层木一层石往上叠；拆的时候从外层开始拆，否则内层就白挡了。</p>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  /** #3863：这块升级一级之后，C4 打穿发数怎么变 */
+  function upPreview(piece) {
+    if (!piece || isDeploy(piece.kind) || piece.g >= 4) return '';
+    var now = c4Shots(piece), nx = piece.g + 1;
+    var after = Math.max(1, Math.ceil(hpOf(piece.kind, nx) / (EXPL.c4.dmg[nx] || 250)));
+    return '升到 ' + GRADES[nx].name + '：C4 ' + now + ' 发 → ' + after + ' 发';
+  }
+
+  // ============ 1.52.0（#3853–#3860）：材质信息可视化 + 血量口径对齐 ============
+  var DOOR_RATIO = 0.6;            // #3858：门比同材质墙薄，血量按 60%
+  function hpOf(kind, g) {          // #3855–#3858：唯一血量入口（Rust 真值：木 250 / 石 500 / 金属 1000 / 装甲 2000）
+    if (isDeploy(kind)) return DEPLOY_MAP[kind].hp;
+    var base = numHp(g < 0 ? 1 : g);
+    return kind === 'door' ? Math.round(base * DOOR_RATIO) : base;
+  }
+  /** #3853：这块现在满血打穿要几发 C4（跟着当前血量走，不是初始血量） */
+  function c4Shots(p) {
+    if (!p || isDeploy(p.kind)) return 0;
+    var g = p.g < 0 ? 1 : p.g;
+    var d = numDmg('c4', g);
+    var hp = (p.hp != null ? p.hp : hpOf(p.kind, p.g));
+    return Math.max(1, Math.ceil(Math.max(0, hp) / d));
+  }
+  function canvasTex2(w, h, draw) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var x = c.getContext('2d'); draw(x, w, h);
+    var t = new THREE.CanvasTexture(c); t.anisotropy = 2; t.needsUpdate = true; return t;
+  }
+  // ---- #3853 块上标 C4 发数（按发数共享贴图，几百块也只有十几张） ----
+  var C4TAG = { on: false, cache: {} };
+  function c4Mat(n) {
+    var k = 'c' + n;
+    if (C4TAG.cache[k]) return C4TAG.cache[k];
+    var tex = canvasTex2(144, 56, function (x, w, h) {
+      x.clearRect(0, 0, w, h);
+      x.fillStyle = 'rgba(8,12,18,.84)';
+      rrect(x, 3, 3, w - 6, h - 6, 16); x.fill();
+      x.lineWidth = 3.5;
+      x.strokeStyle = n <= 1 ? 'rgba(122,230,168,.9)' : n <= 2 ? 'rgba(160,220,255,.9)' : n <= 4 ? 'rgba(255,206,120,.92)' : 'rgba(255,116,104,.95)';
+      rrect(x, 3, 3, w - 6, h - 6, 16); x.stroke();
+      x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = 'bold 26px -apple-system,system-ui,sans-serif';
+      x.fillText(n + (n === 1 ? ' 发' : ' 发'), w / 2, h / 2 + 1);
+    });
+    var m = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+    C4TAG.cache[k] = m; return m;
+  }
+  function c4TagOf(p) {
+    if (!p || !p.mesh || isDeploy(p.kind)) return null;
+    if (!p._c4spr) {
+      var sp = new THREE.Sprite(c4Mat(c4Shots(p)));
+      sp.scale.set(1.35, 0.52, 1); sp.position.set(0, 1.62, 0); sp.renderOrder = 8;
+      p.mesh.add(sp); p._c4spr = sp;
+    }
+    return p._c4spr;
+  }
+  function refreshC4(p) {
+    if (!p || !p._c4spr || !C4TAG.on) return;
+    p._c4spr.material = c4Mat(c4Shots(p));
+  }
+  function toggleC4() {
+    C4TAG.on = !C4TAG.on;
+    state.pieces.forEach(function (p) {
+      if (!p.mesh || isDeploy(p.kind)) return;
+      if (C4TAG.on) c4TagOf(p);
+      else if (p._c4spr) { p.mesh.remove(p._c4spr); p._c4spr = null; }
+    });
+    toast(C4TAG.on ? '块上标 C4 发数：开（数字 = 这块当前血量还要几发 C4）' : '块上标 C4 发数：关');
+    closeSheet();
+    return C4TAG.on;
+  }
+  // ---- #3859 耐久条（受损块才出现） ----
+  var HPBAR = { on: false, cache: {} };
+  function hpBarMat(p) {
+    var r = (p.hpMax ? Math.max(0, Math.min(1, p.hp / p.hpMax)) : 1);
+    var k = 'h' + Math.round(r * 20);
+    if (HPBAR.cache[k]) return HPBAR.cache[k];
+    var col = r >= 0.6 ? ['#2fbf71', '#7ef0b0'] : r >= 0.3 ? ['#d9a13a', '#ffe08a'] : ['#c8362c', '#ff8b7e'];
+    var tex = canvasTex2(176, 30, function (x, w, h) {
+      x.clearRect(0, 0, w, h);
+      x.fillStyle = 'rgba(6,10,16,.82)'; rrect(x, 2, 2, w - 4, h - 4, 13); x.fill();
+      var fw = Math.max(0, Math.round((w - 12) * r));
+      if (fw > 0) {
+        var gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, col[0]); gr.addColorStop(1, col[1]);
+        x.fillStyle = gr; rrect(x, 6, 6, fw, h - 12, 8); x.fill();
+      }
+      x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = 'bold 15px -apple-system,system-ui,sans-serif';
+      var pct = Math.round(r * 100) + '%';
+      if (r > 0.28) x.fillText(pct, w / 2, h / 2 + 1);
+      else { x.fillStyle = '#ffb3ab'; x.fillText(pct, w / 2, h / 2 + 1); x.fillStyle = '#fff'; }
+    });
+    var m = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+    HPBAR.cache[k] = m; return m;
+  }
+  function hpBarOf(p) {
+    if (!p || !p.mesh || isDeploy(p.kind)) return null;
+    var r = (p.hpMax ? p.hp / p.hpMax : 1);
+    if (r >= 0.995) {                       // 满血不画条
+      if (p._hpspr) { p.mesh.remove(p._hpspr); p._hpspr = null; }
+      return null;
+    }
+    if (!p._hpspr) {
+      var sp = new THREE.Sprite(hpBarMat(p));
+      sp.scale.set(1.7, 0.30, 1); sp.position.set(0, 1.18, 0); sp.renderOrder = 9;
+      p.mesh.add(sp); p._hpspr = sp;
+    } else p._hpspr.material = hpBarMat(p);
+    return p._hpspr;
+  }
+  function refreshHpBar(p) { if (!p || !p.mesh) return; if (HPBAR.on) hpBarOf(p); }
+  function toggleHpBar() {
+    HPBAR.on = !HPBAR.on;
+    state.pieces.forEach(function (p) {
+      if (!p.mesh || isDeploy(p.kind)) return;
+      if (HPBAR.on) hpBarOf(p);
+      else if (p._hpspr) { p.mesh.remove(p._hpspr); p._hpspr = null; }
+    });
+    toast(HPBAR.on ? '耐久条：开（受损的块顶上显示剩余血量 %）' : '耐久条：关');
+    closeSheet();
+    return HPBAR.on;
+  }
+  // ---- #3860 三档着色：完好 / 受损（偏黄）/ 危险（偏红） ----
+  function dmgTier(p) {
+    if (!p || !p.hpMax || isDeploy(p.kind)) return 0;
+    var r = p.hp / p.hpMax;
+    return r >= 0.995 ? 0 : (r >= 0.4 ? 1 : 2);
+  }
+  var DMG_COL = { 1: new THREE.Color(0xffcc70), 2: new THREE.Color(0xff5348) };
+  var PART_HI = 0x58b6ff;   // 1.54.0（#3873）：筛选命中的块发蓝光
+  function applyLook(p) {
+    if (!p || !p.mesh || isDeploy(p.kind)) return;
+    // 1.55.0（#3882）：孤悬块优先压成洋红，别被随机着色/损坏着色刷回去
+    if (p.dang) {
+      if (p._look !== 'dang') { p._look = 'dang'; p.mesh.material = dangMatOf(p.kind === 'door' ? 1 : p.g); p._tint = false; }
+      return;
+    }
+    // 1.56.0（#3886）：热力图——绿稳 / 黄偏弱 / 红危险
+    if (typeof HEAT !== 'undefined' && HEAT.on) {
+      var hk = 'h' + (p.stab | 0);
+      if (p._look !== hk) { p._look = hk; p.mesh.material = heatMatOf(p.kind === 'door' ? 1 : p.g, p.stab || 0); p._tint = false; }
+      return;
+    }
+    var bad = p.support <= 0;
+    var tier = dmgTier(p), hits = Math.min(5, p.hits | 0), key = (RAND.on ? 'r' : '-') + tier + ':h' + hits + (FILT.g >= 0 ? ':f' + FILT.g : '') + (bad ? ':u' : '');
+    if (p._look === key) return;
+    p._look = key;
+    if (!RAND.on && tier === 0 && !hits && FILT.g < 0) { p.mesh.material = matOf(p.kind === 'door' ? 1 : p.g, bad ? 1 : 0, p._dv | 0); p._tint = false; return; }
+    var m = matOf(p.kind === 'door' ? 1 : p.g, bad ? 1 : 0, p._dv | 0).clone();
+    m.color = m.color.clone();
+    if (RAND.on) {
+      var h = Math.abs((p.x * 13 + p.z * 29 + p.l * 7)) % 12;
+      m.color.offsetHSL((h / 12) - 0.45, 0.22, (h % 3 - 1) * 0.1);
+    }
+    if (tier === 1) m.color.lerp(DMG_COL[1], 0.20);
+    else if (tier === 2) { m.color.lerp(DMG_COL[2], 0.46); m.color.multiplyScalar(0.88); }
+    if (hits) {                       // #3867：挨过炸的块越打越旧——更粗糙、更不发亮、更暗
+      m.roughness = Math.min(1, (m.roughness == null ? 0.9 : m.roughness) + hits * 0.035);
+      m.metalness = Math.max(0, (m.metalness || 0) * (1 - hits * 0.18));
+      m.color.multiplyScalar(1 - hits * 0.022);
+    }
+    if (FILT.g >= 0) {
+      m.emissive = new THREE.Color(PART_HI);
+      m.emissiveIntensity = ((p.g | 0) === FILT.g) ? 0.95 : 0.0;
+    } else if (m.emissive) { m.emissiveIntensity = 0; }
+    p.mesh.material = m;
+    p._tint = (RAND.on || tier > 0 || FILT.g >= 0);
+  }
+  /** 一块的任何可见状态变了（血量/材质/随机），统一走这里 */
+  function relook(p) { if (!p || !p.mesh) return; p._look = null; applyLook(p); refreshC4(p); refreshHpBar(p); }
+  // ---- #3854 材质成本表 / 显示开关 ----
+  function hpAudit() {
+    var need = [1, 1, 2, 4, 8];
+    return GRADES.map(function (g, i) {
+      var sh = Math.ceil(numHp(i) / numDmg('c4', i));
+      var door = Math.round(g.hp * DOOR_RATIO);
+      return { name: g.name, hp: numHp(i), c4: sh, c4ok: sh === need[i], door: door,
+               doorC4: Math.max(1, Math.ceil(door / EXPL.c4.dmg[i])),
+               rocket: Math.ceil(numHp(i) / numDmg('rocket', i)),
+               satchel: Math.ceil(numHp(i) / numDmg('satchel', i)) };
+    });
+  }
+  function costSheet() {
+    var E = LANG === 'en';
+    var adv = hpAudit();
+    var rows = adv.map(function (a, i) {
+      var c = costOf({ kind: 'wall', g: i, x: 0, z: 0, l: 0 });
+      var bits = [];
+      if (c.wood) bits.push('木 ' + c.wood);
+      if (c.stone) bits.push('石 ' + c.stone);
+      if (c.metal) bits.push('金 ' + c.metal);
+      if (c.hqm) bits.push('高金 ' + c.hqm);
+      var r = a.hp / 250;
+      return '<div style="display:flex;align-items:center;gap:6px;padding:6px 6px;border-radius:10px;background:rgba(255,255,255,.05);margin:0 0 4px">' +
+        '<i class="sw" style="flex:0 0 22px;width:22px;height:22px;border-radius:7px;background:' + GRADES[i].sw + '"></i>' +
+        '<div style="flex:1;min-width:0">' +
+          '<div style="font-size:12.5px;font-weight:600">' + GRADES[i].name + ' · ' + a.hp + ' HP <span style="opacity:.6;font-weight:400">（C4 ' + a.c4 + ' 发 · 火箭 ' + a.rocket + ' · 布袋 ' + a.satchel + '）</span></div>' +
+          '<div style="font-size:11px;opacity:.72;margin-top:2px">' + (bits.length ? bits.join(' · ') : '无材料') +
+          ' · 门 ' + a.door + ' HP（' + a.doorC4 + ' 发） · 耐炸 ×' + r.toFixed(1) + '</div>' +
+        '</div></div>';
+    }).join('');
+    var bad = adv.filter(function (a) { return !a.c4ok; });
+    openSheet('<h3>' + (E ? 'Material table' : '材质成本表') + '</h3>' +
+      '<p style="font-size:11.5px;opacity:.76;margin:0 0 8px">' +
+      (E ? 'HP follows Rust live values; C4 = one C4 (550 vs wood/twig, 250 vs stone and above).'
+         : '血量按 Rust 现行真值：树枝 10 / 木 250 / 石 500 / 金属 1000 / 装甲 2000。C4 对木类是 550，对石及以上是 250。门是同材质墙的 60%。') + '</p>' +
+      rows +
+      '<p style="font-size:11px;margin:8px 0 0;color:' + (bad.length ? '#ff9b8f' : '#7be0a8') + '">' +
+      (bad.length ? ('血量自检异常：' + bad.map(function (a) { return a.name; }).join('、'))
+                  : '血量自检通过：木 1 发 / 石 2 发 / 金属 4 发 / 装甲 8 发') + '</p>' +
+      '<div class="row" style="margin-top:10px"><button onclick="window.__h3d.switchesSheet()">显示开关</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+  /** 诊断/自测用：读一格里每块的血量、档位、发数、贴图状态 */
+  function probe(x, z, l) {
+    return piecesInCell(x, z, l).map(function (p) {
+      return { key: p.key, kind: p.kind, g: p.g, hp: Math.round(p.hp), hpMax: p.hpMax, tier: dmgTier(p),
+               c4: c4Shots(p), spriteC4: !!p._c4spr, spriteHp: !!p._hpspr, hits: (p.hits | 0),
+               rough: p.mesh && p.mesh.material ? +(p.mesh.material.roughness || 0).toFixed(3) : null,
+               glow: p.mesh && p.mesh.material ? +(p.mesh.material.emissiveIntensity || 0).toFixed(2) : 0,
+               lock: !!p.matLock, sup: p.support, dang: !!p.dang, vis: !!(p.mesh && p.mesh.visible),
+               color: (p.mesh && p.mesh.material && p.mesh.material.color) ? p.mesh.material.color.getHex() : null };
+    });
+  }
+  function switchesSheet() {
+    var E = LANG === 'en';
+    openSheet('<h3>' + (E ? 'Display' : '显示开关') + '</h3>' +
+      '<p style="font-size:11.5px;opacity:.76;margin:0 0 8px">' +
+      (E ? 'These only change what you see; hp, cost and saves are untouched.'
+         : '这几个只改显示，不动血量、造价和存档。') + '</p>' +
+      '<div class="row"><button class="' + (C4TAG.on ? '' : 'gray') + '" onclick="window.__h3d.toggleC4()">C4 发数：' + (C4TAG.on ? '开' : '关') + '</button>' +
+      '<button class="' + (HPBAR.on ? '' : 'gray') + '" onclick="window.__h3d.toggleHpBar()">耐久条：' + (HPBAR.on ? '开' : '关') + '</button></div>' +
+      '<div class="row"><button class="' + (RAND.on ? '' : 'gray') + '" onclick="window.__h3d.toggleRand()">随机材质：' + (RAND.on ? '开' : '关') + '</button>' +
+      '<button class="' + (EDGE2.on ? '' : 'gray') + '" onclick="window.__h3d.toggleEdge()">轮廓线：' + (EDGE2.on ? '开' : '关') + '</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.costSheet()">材质成本表</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
+  }
+
+  function buildFold() {
+    if (document.getElementById('foldL')) return;
+    var a = document.createElement('button');
+    a.id = 'foldL'; a.className = 'foldbtn'; a.textContent = '‹'; a.setAttribute('aria-label', '收起材质条');
+    a.onclick = foldL; document.body.appendChild(a);
+    var b = document.createElement('button');
+    b.id = 'foldR'; b.className = 'foldbtn right'; b.textContent = '›'; b.setAttribute('aria-label', '收起工具条');
+    b.onclick = foldR; document.body.appendChild(b);
+  }
+
+  // ============ 1.51.0（#3847）：建造回放——把这次搭建录成操作时间线 ============
+  function bldNote(op, p, silent) {
+    if (!bldRec || !p || silent) return;
+    BLD.push({ op: op, k: p.kind, x: p.x, z: p.z, l: p.l, g: p.g, d: p.d, t: p.t });
+    if (BLD.length > bldMax) BLD.shift();
+  }
+  function bldSheet() {
+    var E = LANG === 'en';
+    openSheet('<h3>' + (E ? 'Build replay · ' : '建造回放 · ') + BLD.length + (E ? ' steps' : ' 步') + '</h3>' +
+      '<p style="font-size:12px;opacity:.78;margin:0 0 10px">' +
+      (E ? 'Every piece you put down or tore off in this session, in order. Playing it back clears the ground first.'
+        : '这一局里你放下的每一块、拆掉的每一块都按顺序记着。回放会先清空地面，再一步一步还原出来。') + '</p>' +
+      '<div class="row"><button' + (BLD.length ? '' : ' class="gray" disabled') + ' onclick="window.__h3d.bldPlay()">' + (E ? 'Replay all' : '回放这次搭建') + '</button>' +
+      '<button onclick="window.__h3d.bldPlay(60)">' + (E ? 'Last 60' : '只看最后 60 步') + '</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.bldClear()">' + (E ? 'Clear log' : '清空记录') + '</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>');
+  }
+  function bldClear() { BLD.length = 0; closeSheet(); toast('记录清空了'); }
+  function bldPlay(lastN) {
+    var list = lastN ? BLD.slice(-lastN) : BLD.slice();
+    if (!list.length) return toast('还没有记录');
+    closeSheet();
+    if (bldTim) { clearInterval(bldTim); bldTim = 0; }
+    clearAll();
+    bldRec = false;
+    var i = 0, total = list.length;
+    bldTim = setInterval(function () {
+      if (i >= total) {
+        clearInterval(bldTim); bldTim = 0; bldRec = true;
+        recomputeSupport(); refreshCost(); refreshHud();
+        toast('回放完了 · ' + total + ' 步');
+        return;
+      }
+      var e = list[i++];
+      if (e.op === 'add') addPiece({ kind: e.k, x: e.x, z: e.z, l: e.l, g: e.g, d: e.d, t: e.t }, true);
+      if (i % 8 === 0) { recomputeSupport(); refreshHud(); }
+    }, 46);
+  }
+  function bldStop() { if (bldTim) { clearInterval(bldTim); bldTim = 0; bldRec = true; toast('回放停了'); } }
+
+  // ============ 1.51.0（#3848）：随机化材质——看清结构分块 ============
+  function randTint(p) { applyLook(p); }
+  function toggleRand() {
+    RAND.on = !RAND.on;
+    state.pieces.forEach(function (p) {
+      if (!p.mesh || isDeploy(p.kind)) return;
+      p._look = null;
+      applyLook(p);
+    });
+    toast(RAND.on ? '随机材质：开（看清分块，关掉即恢复）' : '随机材质：关');
+    return RAND.on;
+  }
+
+  // ============ 1.51.0（#3849）：结构轮廓线 ============
+  function toggleEdge() {
+    EDGE2.on = !EDGE2.on;
+    if (EDGE2.on) { edgeMat.color.setHex(0xd8f0ff); edgeMat.opacity = 0.62; }
+    else { edgeMat.color.setHex(0x0a1018); edgeMat.opacity = 0.18; }
+    toast(EDGE2.on ? '轮廓线：开（暗光下看边界）' : '轮廓线：关');
+    return EDGE2.on;
+  }
+
+  // ============ 1.51.0（#3845）：斜顶预设 ============
+  function roofSlope(l) {
+    var cells = {}, minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9, any = 0;
+    state.pieces.forEach(function (p) {
+      if (p.l !== l) return;
+      if (p.kind !== 'foundation' && p.kind !== 'floor' && p.kind !== 'platform') return;
+      if (cells[p.x + ',' + p.z]) return;
+      cells[p.x + ',' + p.z] = 1; any++;
+      if (p.x < minx) minx = p.x; if (p.x > maxx) maxx = p.x;
+      if (p.z < minz) minz = p.z; if (p.z > maxz) maxz = p.z;
+    });
+    if (!any) { toast('第 ' + (l + 1) + ' 层还没有地基或楼板'); return 0; }
+    pushHistory();
+    var n = fillRoof(l) || 0, m = 0;
+    var cx = Math.round((minx + maxx) / 2);
+    for (var z = minz; z <= maxz; z++) {
+      var pf = { kind: 'floor', x: cx, z: z, l: l, g: curGrade, d: 0, t: 0 };
+      if (!at(cellKey(cx, z, l, 'floor'))) addPiece(pf, true);   // 先垫一块楼板，脊才有地方站
+      var q = { kind: 'roof', x: cx, z: z, l: l + 1, g: curGrade, d: 0, t: 0 };
+      if (addPiece(q, true)) m++;
+    }
+    recomputeSupport(); refreshCost(); snd('place', curGrade); vib(14);
+    toast('斜顶：平铺 ' + n + ' 块 + 起脊 ' + m + ' 块');
+    return n + m;
+  }
+
+  // ============ 1.51.0（#3851 #3852）：模拟持有量 / 材质性价比 ============
+  function refreshInv() {
+    var t = totalCost();
+    var used = [0, t.wood, t.stone, t.metal, t.hqm];
+    var bs = document.querySelectorAll('#grades .grade');
+    for (var i = 0; i < bs.length; i++) {
+      var sm = bs[i].querySelector('small.inv');
+      if (!sm) continue;
+      var cap = INV_CAP[i] || 0;
+      if (i === 0) { sm.textContent = '∞'; sm.classList.remove('low'); continue; }
+      var left = cap - used[i];
+      sm.textContent = fmtN(Math.abs(left)) + (left < 0 ? ' 缺' : '');
+      sm.classList.toggle('low', left < 0 || left < cap * 0.15);
+    }
+  }
+  function matAdvice() {
+    var price = [0, 60, 130, 300, 700];
+    return [1, 2, 3, 4].map(function (g) {
+      return GRADES[g].name + ' ' + (numHp(g) / price[g]).toFixed(1);
+    }).join(' ｜ ');
+  }
+
+  // ============ 1.50.0（#3838）：长按一块，问要升级 / 拆掉 / 照它复制 ============
+  function actionSheet(piece) {
+    if (!piece) return;
+    var E = LANG === 'en';
+    var gname = piece.g > 0 ? GRADES[piece.g].name : '部署';
+    openSheet('<h3>' + (E ? 'Piece · ' : '这一块：') + nameOf(piece.kind) + ' · ' + gname + '</h3>' +
+      '<p style="font-size:11px;opacity:.72;margin:0 0 4px">第 ' + (piece.l + 1) + ' 层｜(' + piece.x + ', ' + piece.z + ')｜' + (piece.hp | 0) + ' / ' + (piece.hpMax | 0) + ' HP</p>' +
+      '<p style="font-size:10.5px;opacity:.6;margin:0 0 8px">血／材料：' + matAdvice() + '（越往后越贵）</p>' +
+      (upPreview(piece) ? '<p style="font-size:10.5px;opacity:.72;margin:0 0 6px">' + upPreview(piece) + '</p>' : '') +
+      '<div class="row"><button onclick="window.__h3d.actUp(\'' + piece.key + '\')">' + (E ? 'Upgrade' : '升一级') + '</button>' +
+      '<button class="sb" onclick="window.__h3d.actDel(\'' + piece.key + '\')">' + (E ? 'Remove' : '拆掉') + '</button></div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.actDown(\'' + piece.key + '\')">' + (E ? 'Downgrade' : '降一级（退料 60%）') + '</button></div>' +
+      '<div class="row"><button class="' + (piece.matLock ? 'pri' : 'sb') + '" onclick="window.__h3d.toggleMatLock(\'' + piece.key + '\')">' +
+      (piece.matLock ? '材质已锁 · 点一下解开' : '锁住这块材质') + '</button></div>' +
+      '<div class="row"><button onclick="window.__h3d.actCopy(\'' + piece.key + '\')">' + (E ? 'Copy as brush' : '照它复制（当画笔）') + '</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>');
+  }
+  function actUp(k) {
+    var q = at(k); if (!q) return closeSheet();
+    if (lockedAt(q.l)) return toast('这一层锁着');
+    if (isDeploy(q.kind)) return toast('部署物不能升级');
+    if (q.g >= 4) return toast('已经是装甲了');
+    pushHistory();
+    var _old = q.mesh && q.mesh.material && q.mesh.material.color ? q.mesh.material.color.getHex() : null;
+    q.g = Math.min(4, q.g + 1); q.hpMax = hpOf(q.kind, q.g); q.hp = q.hpMax;
+    q.mesh.material = matOf(q.g, q.unstable | 0, q._dv | 0); relook(q); upAnim(q, _old);
+    recomputeSupport(); refreshCost(); snd('up'); vib(10); closeSheet();
+    toast('升到 ' + GRADES[q.g].name);
+  }
+  function actDel(k) {
+    var q = at(k); if (!q) return closeSheet();
+    if (lockedAt(q.l)) return toast('这一层锁着');
+    pushHistory(); delFlash(q); snd('break'); vib(14);
+    removePiece(q); refreshCost(); closeSheet();
+  }
+  function actCopy(k) {
+    var q = at(k); if (!q) return closeSheet();
+    curPart = q.kind; tool = 'place'; curDir = q.d || 0;
+    if (isDeploy(q.kind)) curGrade = -1; else if (q.g > 0) curGrade = q.g;
+    closeSheet(); buildParts();
+    toast('画笔换成 ' + nameOf(q.kind) + (q.g > 0 ? ' · ' + GRADES[q.g].name : ''));
+  }
+
+  // ============ 1.50.0（#3839）：升级模式划一片，一片一起升 ============
+  function upgradeAt(x, z, l) {
+    var arr = piecesInCell(x, z, l), n = 0;
+    for (var i = 0; i < arr.length; i++) {
+      var q = arr[i];
+      if (lockedAt(q.l) || isDeploy(q.kind) || q.g >= 4 || q.matLock) continue;
+      if (!upHist) { upHist = true; pushHistory(); }
+      var _old = q.mesh && q.mesh.material && q.mesh.material.color ? q.mesh.material.color.getHex() : null;
+      q.g = Math.min(4, q.g + 1); q.hpMax = hpOf(q.kind, q.g); q.hp = q.hpMax;
+      q.mesh.material = matOf(q.g); relook(q); upAnim(q, _old); n++;
+    }
+    upCnt += n;
+    return n;
+  }
+  function dragUpgrade(cx, cy) {
+    var now = Date.now();
+    if (now - upAt2 < 60) return;
+    upAt2 = now;
+    var hit = pick(cx, cy);
+    if (!hit || !hit.piece) { delGhostOf(null); return; }
+    var pc = hit.piece, cell = { x: pc.x, z: pc.z, l: pc.l };
+    delGhostOf(pc);
+    if (!upDone) upDone = {};
+    var uk = cell.x + ',' + cell.z + ',' + cell.l;
+    if (upDone[uk]) { lastEraCell = cell; return; }   // 一次手势同一格只升一级
+    upDone[uk] = 1;
+    if (lastEraCell && lastEraCell.l === cell.l) {
+      var sx = cell.x - lastEraCell.x, sz = cell.z - lastEraCell.z, steps = Math.max(Math.abs(sx), Math.abs(sz));
+      if (steps > 1 && steps <= 8) {
+        for (var i = 1; i < steps; i++) upgradeAt(lastEraCell.x + Math.round(sx * i / steps), lastEraCell.z + Math.round(sz * i / steps), cell.l);
+      }
+    }
+    upgradeAt(cell.x, cell.z, cell.l);
+    if (upCnt) { snd('up'); refreshCost(); }
+    lastEraCell = cell;
+  }
+
+  // ============ 1.50.0（#3843 #3844）：门洞 / 直梯 / 转梯 预设 ============
+  function presetBtnGo(kind) {
+    PRESET.on = kind; tool = 'place';
+    toast(kind === 'door3' ? '点一格：沿当前朝向放三格门洞' : kind === 'stair' ? '点一格：沿当前朝向放三格直梯' : '点一格：放一套转角梯');
+  }
+  function applyPreset(hit) {
+    PRESET.dbg = { base: null, fails: [] };
+    var base = (hit && hit.piece) ? { x: hit.piece.x, z: hit.piece.z, l: hit.piece.l, g: curGrade, d: (hit.piece.d != null ? hit.piece.d : curDir), t: 0 }
+                                  : resolvePlace('wall', hit);
+    PRESET.dbg.base = base ? { x: base.x, z: base.z, l: base.l, d: base.d } : null;
+    if (!base) { PRESET.on = null; toast('这里放不了'); return PRESET.dbg; }
+    var d = base.d || 0, horiz = (d === 0 || d === 2);
+    var try1 = function (q) {
+      var r = canPlace(q);
+      if (r) { PRESET.dbg.fails.push(q.kind + '@' + q.x + ',' + q.z + ',L' + q.l + ':' + r); return false; }
+      if (!addPiece(q, true)) { PRESET.dbg.fails.push(q.kind + '@' + q.x + ',' + q.z + ',L' + q.l + ':add-null'); return false; }
+      return true;
+    };
+    var dx = horiz ? 1 : 0, dz = horiz ? 0 : 1, i, q, n = 0;
+    pushHistory();
+    if (PRESET.on === 'door3') {
+      for (i = -1; i <= 1; i++) {
+        q = { kind: i === 0 ? 'doorway' : 'wall', x: base.x + dx * i, z: base.z + dz * i, l: base.l, g: curGrade, d: d, t: 0 };
+        if (try1(q)) n++;
+      }
+      q = { kind: 'door', x: base.x, z: base.z, l: base.l, g: 0, d: d, t: 0 };
+      if (try1(q)) n++;
+    } else if (PRESET.on === 'stair') {
+      var ls = Math.max(1, base.l);
+      for (i = 0; i < 3; i++) {
+        q = { kind: 'stairs', x: base.x + dx * i, z: base.z + dz * i, l: ls, g: curGrade, d: d, t: 0 };
+        if (try1(q)) n++;
+      }
+    } else {
+      var lt = Math.max(1, base.l);
+      for (i = 0; i < 2; i++) {
+        q = { kind: 'stairs', x: base.x + dx * i, z: base.z + dz * i, l: lt, g: curGrade, d: d, t: 0 };
+        if (try1(q)) n++;
+      }
+      var nx = horiz ? 0 : 1, nz = horiz ? 1 : 0;   // 侧向一格，摆转向那一段
+      q = { kind: 'stairs', x: base.x + dx + nx, z: base.z + dz + nz, l: lt, g: curGrade, d: (d + 1) % 4, t: 0 };
+      if (try1(q)) n++;
+    }
+    recomputeSupport(); refreshCost(); snd('place', curGrade); vib(12);
+    PRESET.on = null;
+    toast(n ? '放了 ' + n + ' 块' : '这里放不下');
+    return PRESET.dbg;
+  }
+
+  function piecesInCell(x, z, l) {
+    var out = [];
+    for (var i = 0; i < state.pieces.length; i++) {
+      var q = state.pieces[i];
+      if (q.x === x && q.z === z && q.l === l) out.push(q);
+    }
+    return out;
+  }
+
+  // ============ 1.48.0（#3826）：一格全拆（墙、门、楼板、部署一起） ============
+  function eraseAt(x, z, l) {
+    var arr = piecesInCell(x, z, l), n = 0;
+    for (var i = 0; i < arr.length; i++) {
+      var q = arr[i];
+      if (lockedAt(q.l)) continue;
+      if (!eraHist) { eraHist = true; pushHistory(); }
+      delFlash(q); removePiece(q, true); n++;
+    }
+    eraCnt += n;
+    return n;
+  }
+
+  // ============ 1.48.0（#3826）：划一片删一片，跳格按直线补齐 ============
+  function dragErase(cx, cy) {
+    var now = Date.now();
+    if (now - eraAt < 40) return;
+    eraAt = now;
+    var hit = pick(cx, cy);
+    if (!hit || !hit.piece) { delGhostOf(null); return; }
+    var pc = hit.piece, cell = { x: pc.x, z: pc.z, l: pc.l };
+    delGhostOf(pc);
+    if (lastEraCell && lastEraCell.l === cell.l) {
+      var sx = cell.x - lastEraCell.x, sz = cell.z - lastEraCell.z;
+      var steps = Math.max(Math.abs(sx), Math.abs(sz));
+      if (steps > 1 && steps <= 10) {
+        for (var i = 1; i < steps; i++) {
+          eraseAt(lastEraCell.x + Math.round(sx * i / steps), lastEraCell.z + Math.round(sz * i / steps), cell.l);
+        }
+      }
+    }
+    eraseAt(cell.x, cell.z, cell.l);
+    if (eraCnt) { snd('break'); refreshCost(); }
+    lastEraCell = cell;
+  }
+
   function dragPaint(cx, cy) {
     var now = Date.now();
     if (now - dragLast < 28) return;
@@ -2361,11 +4545,12 @@
 
   // 放一格：重复格、放不了、非法都安静跳过
   function putOne(pp) {
+    pp = autoAlign(pp);                           // #3832
     var k = keyOf(pp);
     if (state.index[k]) return;
     if (canPlace(pp)) return;
     if (!dragHist) { dragHist = true; pushHistory(); }
-    if (addPiece(pp)) { dragPlaced = true; dragCnt++; snd('place'); if (dragCnt % 4 === 0) refreshCost(); dragLog.push('+' + pp.kind + '@' + pp.x + ',' + pp.z); }
+    if (addPiece(pp)) { mirrorPut(pp); dragPlaced = true; dragCnt++; snd('place', pp.g); vib(8); if (dragCnt % 4 === 0) refreshCost(); dragLog.push('+' + pp.kind + '@' + pp.x + ',' + pp.z); }
     else dragLog.push('miss:' + pp.kind + '@' + pp.x + ',' + pp.z);
     if (dragLog.length > 30) dragLog.shift();
   }
@@ -2376,6 +4561,7 @@
   canvas.addEventListener('pointercancel', function (e) {
     releaseCapture(e);
     delete pointers[e.pointerId]; dragging = false; pinchD = 0; holdKey = ''; holdCell = null; holdDirv = null;
+    eraHist = false; eraCnt = 0; lastEraCell = null; eraAt = 0; delGhostOf(null);
     if (!Object.keys(pointers).length) multiUsed = false;
   });
 
@@ -2391,6 +4577,7 @@
       }
       return;
     }
+    if (PRESET.on) { var hpz = pick(cx, cy); if (hpz) applyPreset(hpz); else { PRESET.on = null; toast('点在地面上'); } return; }
     if (mode !== 'raid' && tool !== 'del' && tool !== 'upgrade' && fixTap(cx, cy)) return;
     var hit = pick(cx, cy);
     if (!hit) return;
@@ -2419,8 +4606,9 @@
     if (tool === 'del') {
       if (!hit.piece) return;
       if (lockedAt(hit.piece.l)) return lockWarn(hit.piece.l);
-      pushHistory();
-      removePiece(hit.piece); refreshCost();
+      var impact = STAB.warn ? removeImpact(hit.piece) : 0;   // #3894：先算这一拆会连带塌几块
+      if (impact > 0) return fallWarnSheet(hit.piece, impact);
+      doDelPiece(hit.piece);
       return;
     }
     // 1.21.0（清单 #2850）：部署栏选着「箱子」时，点箱子本体或它脚下那一格 = 给它改名
@@ -2430,7 +4618,7 @@
       var found = cbox ? at(keyOf(cbox)) : null;
       if (found && found.kind === 'box') return boxRenameSheet(found);
     }
-    var p = resolvePlace(curPart, hit);
+    var p = autoAlign(resolvePlace(curPart, hit));       // #3832：贴已有墙自动共线
     var bad = canPlace(p);
     if (bad) return toast(bad);
     // 1.20.0（清单 #2835 / #2851）：连放档位——一次点击顺着镜头朝向连放 N 格
@@ -2445,9 +4633,9 @@
     }
     pushHistory();
     var placedN = 0;
-    batch.forEach(function (q) { if (addPiece(q, true)) placedN++; });
+    batch.forEach(function (q) { if (addPiece(q, true)) { placedN++; mirrorPut(q); } });   // #3834
     if (!placedN) return toast('这里已经有同类构件了');
-    recomputeSupport(); refreshCost(); snd('place');
+    recomputeSupport(); refreshCost(); snd('place', p.g); vib(10);
     if (placedN > 1) toast('一次放了 ' + placedN + ' 块' + (placedN < chainN ? '（后面有阻碍，只放到这）' : ''));
   }
 
@@ -2457,6 +4645,7 @@
     var gi = piece.g < 0 ? 1 : piece.g;
     var d = EXPL[w].dmg[gi];
     piece.hp -= d;
+    piece.hits = (piece.hits || 0) + 1;   // #3867：留痕，外观会变旧
     if (!quiet) {
       if (!raidBase) raidBase = snapshot();
       raidStats.swings++;
@@ -2476,6 +4665,7 @@
         if (dist < 3.15 && dist > 0.01) {
           var f = dist < 1.7 ? 0.5 : 0.3;
           o.hp -= d * f;
+          o.hits = (o.hits || 0) + 1;
         }
       });
     }
@@ -2497,6 +4687,9 @@
     // 清理被打碎的邻居
     state.pieces.slice().forEach(function (o) { if (o.hp <= 0) { if (!quiet) raidStats.broke++; removePiece(o, true); } });
     recomputeSupport(); if (!quiet) refreshRaid();
+    // 1.52.0 / 1.53.0：这一发之后的重算——放在 support/raid 之后，否则材质又被它们刷回原样
+    if (piece.mesh) relook(piece);
+    state.pieces.forEach(function (o) { if (o.mesh && !isDeploy(o.kind) && (dmgTier(o) > 0 || (o.hits | 0) > 0)) relook(o); });
   }
 
   // ---------------- 撤销 ----------------
@@ -2508,7 +4701,7 @@
   }
   function pushHistory() {
     history.push(snapshot());
-    if (history.length > 60) history.shift();
+    if (history.length > 80) history.shift();   // #3823：60 → 80 步
     future.length = 0;
   }
   function restore(json) {
@@ -2522,12 +4715,14 @@
       if (made && a[8]) { made.name = a[8]; refreshBoxLabel(made); }
     });
     recomputeSupport(); refreshCost();
+    state.pieces.forEach(relook);      // 1.52.0：读档/撤销后，损伤着色与标签跟血量对齐
     _lastCostSul = null;
   }
   function undo() {
     if (!history.length) return toast('没有可撤销的操作');
     future.push(snapshot());
     restore(history.pop());
+    if (history.length) toast((LANG === 'en' ? 'Undone · ' : '撤销了 · 还能退 ') + history.length + (LANG === 'en' ? ' left' : ' 步'));
   }
   function redo() {
     if (!future.length) return;
@@ -2610,11 +4805,13 @@
       return '<div class="row"><button' + (left ? '' : ' class="gray" disabled') + ' onclick="window.__h3d.fillRoofInto(' + l + ')">第 ' + (l + 1) + ' 层：' +
         (left ? '盖满屋顶（还差 ' + left + ' 块 / 共 ' + lv[l] + ' 格）' : '已经盖满（' + lv[l] + ' 格）') + '</button></div>';
     }).join('');
-    openSheet('<h3>一键盖满屋顶</h3><p style="font-size:12px;opacity:.8;margin:0 0 10px">按本层已有地基/楼板的范围自动铺屋顶，铺完可以撤销。</p>' +
+    openSheet('<h3>一键盖满屋顶</h3><p style="font-size:12px;opacity:.8;margin:0 0 10px">按本层已有地基/楼板的范围自动铺屋顶，铺完可以撤销。斜顶＝先平铺，再沿中线起一道脊。</p>' +
       (rows || '<p style="font-size:13px;opacity:.8">现在还没有地基或楼板，先铺一层再回来。</p>') +
+      '<div class="row"><button onclick="window.__h3d.roofSlopeInto(' + (order.length ? order[order.length - 1] : 0) + ')">斜顶（中间起脊）</button></div>' +
       '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>');
   }
   function fillRoofInto(l) { closeSheet(); fillRoof(l); }
+  function roofSlopeInto(l) { closeSheet(); roofSlope(l); }
 
   // 清单 #2866：地基 3×3 一次铺（以镜头中心格为正中）
   function floorPatch() {
@@ -2919,7 +5116,11 @@
       ' 字符（旧的裸 base64 同规模要 ' + btoa(unescape(encodeURIComponent(s))).length + ' 字符）</p>' +
       '<textarea readonly>' + code + '</textarea>' +
       '<div class="row"><button class="pri" onclick="window.__h3d.copyShare()">复制</button>' +
-      '<button onclick="window.__h3d.closeSheet()">关闭</button></div>');
+      '<button onclick="window.__h3d.closeSheet()">关闭</button></div>' +
+      '<div style="font-size:10.5px;color:#8fa0b8;margin:8px 0 2px">接力改同一栋：先记基准，改完导补丁发到另一台</div>' +
+      '<div class="row"><button class="sb" onclick="window.__h3d.collabMark()">记基准</button>' +
+      '<button class="sb" onclick="window.__h3d.collabExport()">导补丁</button>' +
+      '<button class="sb" onclick="window.__h3d.collabApplySheet()">套补丁</button></div>');
     window.__h3d._shareCode = code;
     return code;
   }
@@ -4289,7 +6490,7 @@
   // ================================================================
   //  施工清单 v2（1.23.0）：按材质分组 / 勾进度 / 预算器 / 导出
   // ================================================================
-  var VER = '1.43.1';
+  var VER = '1.58.0';
   var BUILD_SEC = [1, 3, 6, 10, 14];   // 树枝/木/石/金属/装甲 单块锤子时间（秒）
   // 清单 #3634：材料换算成硫当量（熔炉近似：木 1、石 2、金属 4、高金 8 硫/单位），只是估算口径
   var SUL_RATE = { wood: 1, stone: 2, metal: 4, hqm: 8 };
@@ -5223,6 +7424,54 @@
     updateWalkLevel();
     toast('进屋了：左下走路、右侧拖动看，准星对准就能放构件');
   }
+  // ---------------- 1.45.0（#3804）：第一人称手持工具 ----------------
+  var heldTool = null, heldShown = false, heldBob = 0, heldKind = 'hammer', heldShownKind = '';
+  function setHeld(k) {                            // 1.47.0（#3815）：进屋后按手里的东西切模型
+    heldKind = k;
+    var gh = document.getElementById('heldG');
+    if (gh) gh.setAttribute('style', k === 'hammer' ? '' : 'display:none');
+    var gb = document.getElementById('heldB');
+    if (gb) gb.setAttribute('style', k === 'bomb' ? '' : 'display:none');
+  }
+  function buildHeldTool() {
+    if (heldTool) return heldTool;
+    var d = document.createElement('div');
+    d.id = 'heldTool';
+    d.style.cssText = 'position:fixed;right:6px;bottom:214px;width:104px;height:104px;pointer-events:none;' +
+      'z-index:6;display:none;opacity:.86;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))';
+    d.innerHTML = '<svg viewBox="0 0 132 132" width="104" height="104">' +
+      '<g id="heldG">' +
+      '<rect x="70" y="26" width="15" height="46" rx="4" fill="#8a6a44"/>' +
+      '<rect x="74" y="30" width="4" height="40" rx="2" fill="#a5835a" opacity=".8"/>' +
+      '<path d="M62 16 h30 a6 6 0 0 1 6 6 v14 a6 6 0 0 1 -6 6 h-30 a6 6 0 0 1 -6 -6 v-14 a6 6 0 0 1 6 -6z" fill="#b7c3d2"/>' +
+      '<path d="M62 16 h30 a6 6 0 0 1 6 6 v4 h-42 v-4 a6 6 0 0 1 6 -6z" fill="#d7e1ee"/>' +
+      '<rect x="58" y="22" width="8" height="18" rx="3" fill="#8e9aab"/>' +
+      '</g>' +
+      '<g id="heldB" style="display:none">' +                       // 1.47.0（#3815）：抄家时手里换成炸药
+      '<rect x="56" y="30" width="24" height="44" rx="8" fill="#c8432f"/>' +
+      '<rect x="56" y="30" width="24" height="12" rx="8" fill="#e2604a"/>' +
+      '<rect x="64" y="40" width="8" height="26" rx="3" fill="#f2e7c8" opacity=".7"/>' +
+      '<path d="M68 30 v-8 q0 -6 8 -8" stroke="#d9d2bb" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="77" cy="13" r="4" fill="#ffd479"/>' +
+      '</g></svg>';
+    document.body.appendChild(d);
+    heldTool = d;
+    return d;
+  }
+  function updateHeldTool(on, dt) {
+    if (on !== heldShown) {
+      var d = buildHeldTool();
+      d.style.display = on ? 'block' : 'none';
+      heldShown = on;
+    }
+    if (!on || !heldTool) return;
+    if (heldKind !== heldShownKind) { heldShownKind = heldKind; setHeld(heldKind); }
+    heldBob += dt * (Math.abs(walk.vx) + Math.abs(walk.vz) > 0.4 ? 6.4 : 1.2);
+    var ry = Math.sin(heldBob) * 3.2, tx = Math.cos(heldBob * 0.5) * 2.4;
+    var g = document.getElementById('heldG');
+    if (g) g.setAttribute('transform', 'rotate(' + ry.toFixed(2) + ' 92 52) translate(0 ' + tx.toFixed(2) + ')');
+  }
+
   function exitWalk() {
     markDirty();
     walk.on = false; walk.stick.x = 0; walk.stick.y = 0;
@@ -5536,10 +7785,12 @@
         btn.addEventListener(ev, function () { clearInterval(wbHold); wbHold = 0; wbAuto = false; });
       });
     }
+    pb.addEventListener('pointerdown', function () { setHeld('hammer'); });
+    bb.addEventListener('pointerdown', function () { setHeld('hammer'); });
     hold(pb, walkPlace, 170, true);   // 按住不放就一路往里堆，满格自动推进
     hold(bb, walkBreak, 200, false);
     var bl = document.getElementById('wbBlast');
-    if (bl) bl.onclick = function () { walkBlast(); };
+    if (bl) bl.onclick = function () { walkBlast(); setHeld('bomb'); };
     var tp = document.getElementById('wbTpl');
     if (tp) tp.onclick = function () { walkTemplate(); };
     document.getElementById('wbPart').onclick = function () {
@@ -5593,6 +7844,7 @@
   // 线性图标（24 网格，stroke 由 CSS 控制）
   var ICON = {
     foundation: '<rect x="4" y="12" width="16" height="7" rx="1.6"/>',
+    pillar: '<rect x="9.6" y="3.4" width="4.8" height="17.2" rx="1.2"/><path d="M7.4 6.6h9.2M7.4 17.4h9.2"/>',
     tri: '<path d="M12 5.5 19.5 19h-15z"/>',
     wall: '<rect x="5" y="6.5" width="14" height="11" rx="1.6"/><path d="M5 12h14"/>',
     doorway: '<path d="M6.5 20V7.5h11V20"/><path d="M3.5 20h17"/>',
@@ -5618,6 +7870,9 @@
       b.innerHTML = ico(p.k) + '<span>' + p.n + '</span>' + (p.k === 'tri' ? '<small id="triDir">朝向 1</small>' : '');
       b.onclick = function () {
         if (p.k === 'tri' && curPart === 'tri') {   // 再点一次 = 换朝向
+          var tn = Date.now();
+          if (tn - triClickAt < 330) return;        // #3830：双击只转一格，别一下转两格
+          triClickAt = tn;
           curTri = (curTri + 1) % 4;
           var sd = document.getElementById('triDir');
           if (sd) sd.textContent = '朝向 ' + (curTri + 1);
@@ -5638,6 +7893,22 @@
       };
       box.appendChild(b);
     });
+    // 1.50.0（#3843 #3844）：门洞 / 直梯 / 转梯 预设
+    var PRE = [['door3', '门洞×3'], ['stair', '直梯×3'], ['turn', '转梯']];
+    for (var pi = 0; pi < PRE.length; pi++) {
+      (function (pr) {
+        var pb = document.createElement('button');
+        pb.className = 'part' + (PRESET.on === pr[0] ? ' on' : '');
+        var psvg = pr[0] === 'door3'
+          ? '<svg viewBox="0 0 24 24"><path d="M4 20V8.5h5.6V20M14.4 20V8.5H20V20"/><path d="M3 20h18"/></svg>'
+          : pr[0] === 'stair'
+            ? '<svg viewBox="0 0 24 24"><path d="M4 19.5h4.2v-4.4h4.2v-4.4h4.2V6.3H20"/></svg>'
+            : '<svg viewBox="0 0 24 24"><path d="M4 19.5h4.2v-4.4h4.2"/><path d="M12.4 15.1h4.2v-4.4H20"/></svg>';
+        pb.innerHTML = psvg + '<span>' + pr[1] + '</span>';
+        pb.onclick = function () { presetBtnGo(pr[0]); buildParts(); };
+        box.appendChild(pb);
+      })(PRE[pi]);
+    }
   }
   function buildDeploys() {
     var box = $('#deploys');
@@ -5671,7 +7942,8 @@
     { k: 'trap', n: '带陷阱' }, { k: 'two', n: '双层' }, { k: 'garage', n: '车库' },
     { k: 'p12', n: '1-2 人' }, { k: 'p34', n: '3-4 人' },
     { k: 'cheap', n: '≤1 万硫' }, { k: 'big', n: '≥2.5 万硫' },
-    { k: 'd1', n: '简单' }, { k: 'd2', n: '中等' }, { k: 'd3', n: '硬核' }
+    { k: 'd1', n: '简单' }, { k: 'd2', n: '中等' }, { k: 'd3', n: '硬核' },
+    { k: '__lib', n: '房型库 ★' }
   ];
   function tphLoad() {
     TPH = {};
@@ -5734,6 +8006,7 @@
     }).join('');
     [].forEach.call(chips.querySelectorAll('button'), function (b) {
       b.onclick = function () {
+        if (b.dataset.tg === '__lib') return libSheet();     // 1.45.0（#3801）房型库入口
         TPLQ.tag = b.dataset.tg;
         buildTpl();
       };
@@ -6207,13 +8480,910 @@
     toast((oldT ? '已覆盖「' : '已存为「') + name.slice(0, 20) + '」v' + newV + ' · ' + st.blocks + ' 块 · ≈' + fmtN(st.sul) + ' 硫');
   }
   function tplMoreSheet() {
-    var h = '<h3>模板</h3>' +
-      '<div style="font-size:11px;color:#8fa0b8;margin:0 0 8px">内置三套是现成的；自己盖的房子可以存进本机模板库反复用</div>' +
-      '<div class="row"><button class="pri" onclick="window.__h3d.myTplSaveSheet()">＋ 存当前房子为模板</button>' +
-      '<button onclick="window.__h3d.myTplSheet()">我的模板 ' + TPL_MY.length + '</button></div>' +
-      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">关闭</button></div>';
+    var E = LANG === 'en';
+    var h = '<h3>' + (E ? 'Templates' : '模板') + '</h3>' +
+      '<div style="font-size:11px;color:#8fa0b8;margin:0 0 8px">' +
+      (E ? 'Built-in ones are ready to use; save your own to reuse.' : '内置的是现成的；自己盖的房子可以存进本机模板库反复用') + '</div>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.myTplSaveSheet()">' +
+      (E ? '+ Save current as template' : '＋ 存当前房子为模板') + '</button>' +
+      '<button onclick="window.__h3d.myTplSheet()">' + (E ? 'Mine' : '我的模板') + ' ' + TPL_MY.length + '</button></div>' +
+      '<div style="font-size:10.5px;color:#8fa0b8;margin:11px 0 5px">' + (E ? 'Lab' : '实验室') + '</div>' +
+      '<div class="lb2"><button onclick="window.__h3d.drillSheet()">' + (E ? 'Drill raid' : '练拆') + '</button>' +
+      '<button onclick="window.__h3d.seasonSheet()">' + (E ? 'Weekly season' : '本周赛季') + '</button></div>' +
+      '<div class="lb2"><button onclick="window.__h3d.bpSheet()">' + (E ? 'Blueprint' : '蓝图模式') + '</button>' +
+      '<button onclick="window.__h3d.slotSheet()">' + (E ? 'Multi saves' : '多存档') + '</button></div>' +
+      '<div class="lb2"><button onclick="window.__h3d.cmdSheet()">' + (E ? 'Commands' : '口令') + '</button>' +
+      '<button onclick="window.__h3d.favSheet()">' + (E ? 'Favourites' : '收藏') + '</button></div>' +
+      '<div class="lb2"><button onclick="window.__h3d.genSheet()">' + (E ? 'Generate house' : '生成房型') + '</button>' +
+      '<button onclick="window.__h3d.recSheet()">' + (E ? 'Replay' : '录像回放') + '</button></div>' +
+      '<div class="lb2"><button onclick="window.__h3d.arSheet()">' + (E ? 'Projection' : '桌面投影') + '</button>' +
+      '<button onclick="window.__h3d.liveSheet()">' + (E ? 'Realtime coop' : '实时共建') + '</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>';
     openSheet(h);
   }
+  // ---------------- 1.45.0（#3799）：分享码自检 ----------------
+  function selfCodeTest() {
+    var snap = snapshot(), n = JSON.parse(snap).length;
+    var code = shareEncode(snap);
+    var back = shareDecode(code);
+    var ok = back.ok && back.json === snap;
+    return { ok: ok, n: n, len: code.length, why: ok ? '' : (back.why || '内容不一致') };
+  }
+
+  // ---------------- 1.45.0（#3800）：协作补丁（接力改房子） ----------------
+  var COLLAB = { base: null, code: '' };
+  function collabMark() {
+    COLLAB.base = snapshot();
+    toast(LANG === 'en' ? 'Base marked — build now, then export' : '已记下基准，改完再导补丁');
+  }
+  function keySetOf(arr) {
+    var m = {};
+    for (var i = 0; i < arr.length; i++) m[keyOfArr(arr[i])] = arr[i];   // 复用 keyOfArr，别另造键规则
+    return m;
+  }
+  function collabExport() {
+    if (!COLLAB.base) return toast(LANG === 'en' ? 'Mark a base first' : '先点「记基准」再改');
+    var base = JSON.parse(COLLAB.base), now = JSON.parse(snapshot());
+    var bm = keySetOf(base), nm = keySetOf(now), add = [], del = [];
+    Object.keys(nm).forEach(function (k) { if (!bm[k]) add.push(nm[k]); });
+    Object.keys(bm).forEach(function (k) { if (!nm[k]) del.push(k); });
+    if (!add.length && !del.length) return toast(LANG === 'en' ? 'No change since base' : '自基准以来没改动，不用导');
+    var code = 'IKC1.' + shareEncode(JSON.stringify({ a: add, r: del }));
+    COLLAB.code = code;
+    openSheet('<h3>' + (LANG === 'en' ? 'Collab patch' : '协作补丁') + '</h3>' +
+      '<p style="font-size:11.5px;color:#9fb0c6;line-height:1.8;margin:0 0 6px">' +
+      (LANG === 'en'
+        ? 'Only the diff since the base: ' + add.length + ' added, ' + del.length + ' removed.'
+        : '只含自基准以来的差异：新增 ' + add.length + ' 块、拆掉 ' + del.length + ' 块。') +
+      '<br>' + (LANG === 'en' ? 'Send it to the other phone and apply there.' : '发到另一台手机，在那边「套用补丁」即可接力改同一栋。') + '</p>' +
+      '<textarea readonly>' + code + '</textarea>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.copyText(window.__h3d.collabCode())">' +
+      (LANG === 'en' ? 'Copy' : '复制') + '</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">' + (LANG === 'en' ? 'Close' : '关闭') + '</button></div>');
+    return code;
+  }
+  function collabApplySheet() {
+    openSheet('<h3>' + (LANG === 'en' ? 'Apply collab patch' : '套用协作补丁') + '</h3>' +
+      '<p style="font-size:11.5px;color:#9fb0c6;margin:0 0 6px">' +
+      (LANG === 'en' ? 'Paste an IKC1 patch from the other phone.' : '把另一台手机发来的 IKC1 补丁粘进来。') + '</p>' +
+      '<textarea placeholder="IKC1.XXXX.xxxx"></textarea>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.collabApply()">' +
+      (LANG === 'en' ? 'Apply' : '套用') + '</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">' + (LANG === 'en' ? 'Close' : '关闭') + '</button></div>');
+  }
+  function collabApply() {
+    var ta = document.querySelector('#sheetBox textarea');
+    if (!ta) return;
+    var raw = String(ta.value || '').replace(/[\s]+/g, '');
+    if (raw.indexOf('IKC1.') !== 0) return toast(LANG === 'en' ? 'Not an IKC1 patch' : '这不是 IKC1 协作补丁码');
+    var r = shareDecode(raw.slice(5));
+    if (!r.ok) return toast((LANG === 'en' ? 'Patch rejected: ' : '补丁解析失败：') + r.why);
+    var d;
+    try { d = JSON.parse(r.json); } catch (e) { return toast(LANG === 'en' ? 'Patch content broken' : '补丁内容损坏'); }
+    var nd = 0, na = 0;
+    (d.r || []).forEach(function (k) { var p = state.index[k]; if (p) { removePiece(p, true); nd++; } });
+    (d.a || []).forEach(function (a) {
+      // snapshot 顺序：[kind,x,z,l,g,d,t,hp,name]，别把 g 和 d 弄反
+      var o = { kind: a[0], x: a[1], z: a[2], l: a[3], g: a[4] == null ? 1 : a[4], d: a[5] || 0, t: a[6] || 0 };
+      if (a[7] != null) o.hp = a[7];
+      if (a[8]) o.name = a[8];
+      if (!addPiece(o, true)) return;
+      na++;
+    });
+    recomputeSupport(); pushHistory(); closeSheet();
+    toast(LANG === 'en'
+      ? 'Patch applied: +' + na + ' / -' + nd
+      : '补丁已套用：加 ' + na + ' 块、拆 ' + nd + ' 块');
+  }
+
+  // ============ 1.46.0（#3805）：练拆 —— 随机出一套让你炸 ============
+  var DRILL = { on: false, t0: 0, dif: 2, k: '', sul0: 0, swings0: 0 };
+  function drillBook() {
+    try { return JSON.parse(localStorage.getItem('ik_h3d_drill') || '{}'); } catch (e) { return {}; }
+  }
+  function drillRecord(dif, sec, sul) {
+    var b = drillBook(), k = 'd' + dif, cur = b[k];
+    if (!cur || sec < cur.sec) b[k] = { sec: Math.round(sec), sul: sul, at: Date.now() };
+    try { localStorage.setItem('ik_h3d_drill', JSON.stringify(b)); } catch (e) {}
+  }
+  function drillSheet() {
+    var E = LANG === 'en', b = drillBook();
+    var h = '<h3>' + (E ? 'Raid drill' : '练拆') + '</h3>' +
+      '<p style="font-size:11.5px;color:#9fb0c6;line-height:1.8;margin:0 0 8px">' +
+      (E ? 'A random house is rolled for you (a few walls knocked out). Blow every block to finish; time and sulfur are recorded.'
+         : '随机抽一套房型、顺手敲掉几道墙，炸光所有块算完成，记用时与耗硫。') + '</p>';
+    [1, 2, 3].forEach(function (d) {
+      var nm = { 1: ['简单', 'Easy'], 2: ['中等', 'Medium'], 3: ['硬核', 'Hard'] }[d];
+      var rec = b['d' + d];
+      h += '<div class="row" style="align-items:center"><button class="sb on" style="flex:1" onclick="window.__h3d.drillStart(' + d + ')">' +
+        (E ? nm[1] : nm[0]) + '</button>' +
+        '<span style="flex:0 0 108px;font-size:10.5px;color:#8fa0b8;text-align:right">' +
+        (rec ? (E ? 'best ' : '最好 ') + mmssOf(rec.sec) + ' · ' + fmtN(rec.sul) : (E ? 'no record' : '还没记录')) +
+        '</span></div>';
+    });
+    h += '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>';
+    openSheet(h);
+  }
+  function drillStart(dif) {
+    var pool = TPL.filter(function (t) { return (t.dif || 2) === dif; });
+    if (!pool.length) pool = TPL;
+    var t = pool[Math.floor(Math.random() * pool.length)];
+    clearAll();
+    tplBuild(t.k, true);
+    var walls = state.pieces.filter(function (p) { return p.kind === 'wall'; });
+    for (var i = 0; i < 3 && walls.length > 1; i++) {
+      var w = walls.splice(Math.floor(Math.random() * walls.length), 1)[0];
+      removePiece(w, true);                       // 敲掉几道墙，让它不是原版
+    }
+    recomputeSupport(); refreshHud(); refreshCost();
+    raidStats.swings = 0; raidStats.sulfur = 0; raidStats.broke = 0; raidStats.by = {};
+    DRILL = { on: true, t0: Date.now(), dif: dif, k: t.k, sul0: 0, swings0: 0 };
+    setMode('raid');
+    closeSheet();
+    toast((LANG === 'en' ? 'Drill: ' : '练拆开始：') + tplName(t) + (LANG === 'en' ? ' · blow every block' : ' · 炸光所有块'));
+  }
+  function drillLeft() {           // 地基炸不掉，完成条件看「还能炸的块」
+    var n = 0;
+    for (var i = 0; i < state.pieces.length; i++) if (state.pieces[i].kind !== 'foundation') n++;
+    return n;
+  }
+  function drillTick() {
+    if (!DRILL.on || drillLeft()) return;
+    if (Date.now() - DRILL.t0 < 800) return;                 // 防开局误判
+    {
+      var sec = (Date.now() - DRILL.t0) / 1000;
+      var sw = (typeof raidStats !== 'undefined') ? (raidStats.swings | 0) : 0;
+      var sul = (typeof raidStats !== 'undefined') ? (raidStats.sulfur | 0) : 0;
+      DRILL.on = false;
+      if (sw > 0) {                                  // 没用炸药就清空的不算成绩，免得脏数据
+        if (DRILL.season) seasonRecord(sec, sul); else drillRecord(DRILL.dif, sec, sul);
+      }
+      var E = LANG === 'en';
+      openSheet('<h3>' + (DRILL.season ? (E ? 'Week done' : '本周打完了') : (E ? 'Drill done' : '练拆完成')) + '</h3>' +
+        '<p style="font-size:13px;line-height:2;margin:0 0 8px">' +
+        (E ? 'Time ' : '用时 ') + '<b>' + mmssOf(Math.round(sec)) + '</b><br>' +
+        (E ? 'Sulfur ' : '耗硫 ') + '<b>' + fmtN(sul) + '</b><br>' +
+        (E ? 'Swings ' : '起爆 ') + '<b>' + sw + '</b></p>' +
+        (sw > 0 ? '' : '<p style="font-size:11px;color:#ffcf9f;margin:0 0 8px">' +
+          (E ? 'Cleared without explosives — not counted as a record.' : '没用炸药就清空了，这一局不记成绩。') + '</p>') +
+        '<div class="row"><button class="pri" onclick="window.__h3d.drillSheet()">' + (E ? 'Again' : '再来一局') + '</button>' +
+        '<button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>');
+    }
+  }
+  function drillCheck() { return drillTick(); }
+  setInterval(function () { if (DRILL.on && !drillLeft()) drillTick(); }, 500);   // 主循环会 idle 早退，独立计时兜住结算     // 兼容旧入口，实际判定走 drillTick
+
+  // ============ 1.46.0（#3806）：口令（语音指令的接口层） ============
+  var CMD_PART = {
+    '地基': 'foundation', '三角': 'tri', '墙': 'wall', '门框': 'doorway', '门': 'door',
+    '窗': 'window', '楼板': 'floor', '楼梯': 'stairs', '台阶': 'stairs', '屋顶': 'roof',
+    '梯子': 'ladder', '坡道': 'ramp', '平台': 'platform'
+  };
+  function cmdRun(txt) {
+    var E = LANG === 'en', t = String(txt || '').trim();
+    if (!t) return toast(E ? 'Empty command' : '口令是空的');
+    var low = t.toLowerCase();
+    if (CMD_PART[t] || CMD_PART[low]) {
+      var k = CMD_PART[t] || CMD_PART[low];
+      if (tab !== 'build') { tab = 'build'; syncTab(); }
+      var b = document.querySelector('#parts .part[data-k="' + k + '"]');
+      if (b) { b.click(); closeSheet(); return toast((E ? 'Tool: ' : '切到构件：') + (nameOf(k) || k)); }
+    }
+    var acts = {
+      '建造': function () { setMode('build'); }, 'build': function () { setMode('build'); },
+      '抄家': function () { setMode('raid'); }, 'raid': function () { setMode('raid'); },
+      '撤销': function () { undo(); }, 'undo': function () { undo(); },
+      '进屋': function () { enterWalk(); }, 'walk': function () { enterWalk(); },
+      '拆': function () { tool = 'remove'; toast(E ? 'Remove tool' : '切到拆除'); },
+      '放': function () { tool = 'place'; toast(E ? 'Place tool' : '切到放置'); },
+      '存档': function () { save(); }, 'save': function () { save(); },
+      '练拆': function () { drillStart(2); }, 'drill': function () { drillStart(2); }
+    };
+    if (acts[t] || acts[low]) { var f = acts[t] || acts[low]; closeSheet(); return f(); }
+    toast(E ? 'Unknown command: ' + t : '没听懂这个口令：' + t);
+  }
+  function cmdSheet() {
+    var E = LANG === 'en';
+    var voice = (typeof window.IKVoice !== 'undefined' && window.IKVoice && window.IKVoice.start);
+    var h = '<h3>' + (E ? 'Commands' : '口令') + '</h3>' +
+      '<p style="font-size:11.5px;color:#9fb0c6;line-height:1.8;margin:0 0 6px">' +
+      (E ? 'Type what you would say: "wall", "door", "raid", "undo", "walk".'
+         : '把要说的话打进去：门框 / 墙 / 窗 / 抄家 / 撤销 / 进屋 / 练拆。') + '<br>' +
+      (E ? 'Voice input: ' : '语音输入：') +
+      (voice ? (E ? 'native bridge detected — usable.' : '检测到原生桥，可直接说。')
+             : (E ? 'no native bridge in this webview — text only for now.' : '本 WebView 没有原生语音桥，先只能用文字；桥接好后同一套口令即可开口说。')) +
+      '</p>' +
+      '<textarea style="height:62px" placeholder="' + (E ? 'e.g. doorway' : '例如：门框') + '"></textarea>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.cmdRun(document.querySelector(\'#sheetBox textarea\').value)">' +
+      (E ? 'Run' : '执行') + '</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>';
+    openSheet(h);
+  }
+
+  // ============ 1.46.0（#3808）：蓝图模式（先按格画墙，再生成 3D） ============
+  var BP = { n: 6, cells: [], on: false };
+  function bpInit() {
+    BP.cells = [];
+    for (var i = 0; i < BP.n * BP.n; i++) BP.cells.push(0);
+    BP.tool = BP.tool || 1;
+    BP.hist = [];
+  }
+  function bpColor(v) {
+    return v === 1 ? 'rgba(150,196,255,.8)' : v === 2 ? 'rgba(255,206,140,.85)'
+      : v === 3 ? 'rgba(150,232,206,.8)' : v === 4 ? 'rgba(196,170,255,.75)' : 'rgba(255,255,255,.07)';
+  }
+  function bpSheet() {
+    var E = LANG === 'en';
+    if (!BP.cells.length) bpInit();
+    if (!BP.cells.length) BP.hist = BP.hist || [];
+    var h = '<h3>' + (E ? 'Blueprint' : '蓝图模式') + '</h3>' +
+      '<p style="font-size:10.5px;color:#9fb0c6;margin:0 0 5px">' +
+      (E ? 'Pick a type, tap cells, generate. Existing house is kept.'
+         : '先选类型再点格子，生成会叠在现有房子上，想干净先清空。') + '</p>' +
+      bpBarHtml(E) +
+      '<div id="bpGrid" style="display:grid;grid-template-columns:repeat(' + BP.n + ',1fr);gap:2px;' +
+      'background:rgba(255,255,255,.05);padding:3px;border-radius:10px">';
+    for (var z = 0; z < BP.n; z++) for (var x = 0; x < BP.n; x++) {
+      var v = BP.cells[z * BP.n + x];
+      h += '<div onclick="window.__h3d.bpToggle(' + x + ',' + z + ')" style="aspect-ratio:1;border-radius:3px;cursor:pointer;' +
+        'background:' + bpColor(v) + '"></div>';
+    }
+    h += '</div>' +
+      '<div class="lb2" style="margin-top:6px"><button onclick="window.__h3d.bpSize()">' +
+      (E ? 'Grid ' : '网格 ') + BP.n + '×' + BP.n + '</button>' +
+      '<button onclick="window.__h3d.bpUndo()">' + (E ? 'Undo' : '撤销') + '</button>' +
+      '<button onclick="window.__h3d.bpClear()">' + (E ? 'Clear' : '清空') + '</button></div>' +
+      '<div class="lb2"><button class="pri" onclick="window.__h3d.bpGen()">' + (E ? 'Clear & build' : '清空后生成') + '</button>' +
+      '<button onclick="window.__h3d.bpGen(1)">' + (E ? 'Stack on top' : '叠在旧房上') + '</button>' +
+      '<button onclick="window.__h3d.closeSheet();window.__h3d.topView()">' + (E ? 'Top view' : '俯视看') + '</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>';
+    openSheet(h);
+  }
+  function bpToggle(x, z) {
+    if (x < 0 || z < 0 || x >= BP.n || z >= BP.n) return;
+    var i = z * BP.n + x, t = BP.tool || 1;
+    BP.hist = BP.hist || [];
+    BP.hist.push(BP.cells.slice());
+    if (BP.hist.length > 20) BP.hist.shift();
+    BP.cells[i] = BP.cells[i] === t ? 0 : t;      // 再点同类型 = 擦掉
+    bpSheet();
+  }
+  function bpSize() {
+    BP.n = BP.n >= 10 ? 4 : BP.n + 2;
+    bpInit(); bpSheet();
+  }
+  function bpClear() { bpInit(); bpSheet(); }
+  function bpGen(keep) {
+    var n = 0, c = 0, gb = GEN && GEN.g != null ? GEN.g : 1;
+    if (!keep) clearAll();               // 默认先把旧房子清掉，不然叠成一团
+    var ox = Math.floor(BP.n / 2), oz = Math.floor(BP.n / 2);
+    for (var z = 0; z < BP.n; z++) for (var x = 0; x < BP.n; x++) {
+      var t = BP.cells[z * BP.n + x];
+      if (!t) continue;
+      var gx = x - ox, gz = z - oz;
+      if (!at(cellKey(gx, gz, 0, 'foundation'))) {
+        if (addPiece({ kind: 'foundation', x: gx, z: gz, l: 0, g: gb, d: 0 }, true)) n++;
+      }
+      if (t === 1 && addPiece({ kind: 'wall', x: gx, z: gz, l: 0, g: gb, d: 0 }, true)) c++;
+      if (t === 2) {                                  // 门框 + 门，两件一起放才有洞
+        addPiece({ kind: 'doorway', x: gx, z: gz, l: 0, g: gb, d: 0 }, true);
+        addPiece({ kind: 'door', x: gx, z: gz, l: 0, g: 0, d: 0 }, true);
+        c++;
+      }
+      if (t === 3 && addPiece({ kind: 'window', x: gx, z: gz, l: 0, g: gb, d: 0 }, true)) c++;
+      if (t === 4 && addPiece({ kind: 'floor', x: gx, z: gz, l: 0, g: gb, d: 0 }, true)) c++;
+    }
+    recomputeSupport(); pushHistory(); refreshHud(); refreshCost(); closeSheet();
+    toast((LANG === 'en' ? 'Blueprint built: ' : '蓝图生成：') + c + (LANG === 'en' ? ' pieces' : ' 个构件') +
+      (n ? (LANG === 'en' ? ', ' + n + ' floors' : '、' + n + ' 块地基') : ''));
+  }
+
+  // ============ 1.46.0（#3809）：本周赛季 ============
+  function weekNo() {
+    var d = new Date(), one = new Date(d.getFullYear(), 0, 1);
+    return Math.ceil((((d - one) / 864e5) + one.getDay() + 1) / 7);
+  }
+  function seasonPick() {
+    var wk = weekNo();
+    return { wk: wk, k: TPL[(wk * 7) % TPL.length].k };
+  }
+  function seasonBook() {
+    try { return JSON.parse(localStorage.getItem('ik_h3d_season') || '{}'); } catch (e) { return {}; }
+  }
+  function seasonSheet() {
+    var E = LANG === 'en', sp = seasonPick();
+    var t = TPL.filter(function (x) { return x.k === sp.k; })[0] || TPL[0];
+    var book = seasonBook()['w' + sp.wk];
+    var h = '<h3>' + (E ? 'Week ' + sp.wk : '第 ' + sp.wk + ' 周赛季') + '</h3>' +
+      '<p style="font-size:12px;line-height:1.9;margin:0 0 8px">' +
+      (E ? 'This week: ' : '本周限定：') + '<b>' + tplName(t) + '</b><br>' +
+      '<span style="font-size:11px;color:#9fb0c6">' + (E ? 'Build it, then blow it up as fast as you can. Only this week counts.'
+        : '先按它建出来，再自己炸光，比用时和耗硫。只算本周成绩。') + '</span></p>' +
+      (book ? '<p style="font-size:11px;color:#8fe6b8">' + (E ? 'Your record: ' : '本周你的成绩：') +
+        mmssOf(book.sec) + ' · ' + fmtN(book.sul) + '</p>' : '') +
+      '<div class="lb2"><button class="pri" onclick="window.__h3d.seasonStart()">' + (E ? 'Start' : '开始本赛季') + '</button>' +
+      '<button onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>';
+    var bk = seasonBook(), keys = Object.keys(bk).filter(function (k2) { return k2.indexOf('w') === 0; })
+      .sort(function (a, b) { return (+b.slice(1)) - (+a.slice(1)); });
+    if (keys.length) {
+      h += '<div style="font-size:10.5px;color:#8fa0b8;margin:8px 0 4px">' + (E ? 'Past weeks (this phone)' : '往周成绩（本机）') + '</div>';
+      keys.slice(0, 6).forEach(function (k2) {
+        var r = bk[k2];
+        h += '<div style="display:flex;gap:6px;padding:3px 7px;border-radius:8px;background:rgba(255,255,255,.045);margin:0 0 3px">' +
+          '<span style="font-size:10.5px;color:#dbe8ff;flex:1">' + (E ? 'Week ' : '第 ') + k2.slice(1) + (E ? '' : ' 周') + '</span>' +
+          '<span style="font-size:10px;color:#8fa0b8">' + mmssOf(r.sec) + ' · ' + fmtN(r.sul) + '</span></div>';
+      });
+    }
+    openSheet(h);
+  }
+  function seasonStart() {
+    var sp = seasonPick();
+    clearAll(); tplBuild(sp.k, true);
+    recomputeSupport(); refreshHud(); refreshCost();
+    raidStats.swings = 0; raidStats.sulfur = 0; raidStats.broke = 0; raidStats.by = {};
+    DRILL = { on: true, t0: Date.now(), dif: 0, k: sp.k, sul0: 0, swings0: 0, season: sp.wk };
+    setMode('raid'); closeSheet();
+    toast((LANG === 'en' ? 'Week ' + sp.wk + ' started' : '第 ' + sp.wk + ' 周开打'));
+  }
+  function seasonRecord(sec, sul) {
+    var sp = seasonPick(), b = seasonBook(), key = 'w' + sp.wk, cur = b[key];
+    if (!cur || sec < cur.sec) b[key] = { sec: Math.round(sec), sul: sul, at: Date.now() };
+    try { localStorage.setItem('ik_h3d_season', JSON.stringify(b)); } catch (e) {}
+  }
+
+  // ============ 1.46.0（#3810）：多存档 ============
+  function slotList() {
+    var out = [];
+    for (var i = 0; i < 8; i++) {
+      var d = null;
+      try { d = JSON.parse(localStorage.getItem('ik_h3d_slot' + i) || 'null'); } catch (e) {}
+      out.push(d);
+    }
+    return out;
+  }
+  function slotSave(i) {
+    var d = { v: 1, name: state.name || ('槽 ' + (i + 1)), at: Date.now(), pieces: JSON.parse(snapshot()) };
+    try { localStorage.setItem('ik_h3d_slot' + i, JSON.stringify(d)); } catch (e) { return toast(LANG === 'en' ? 'Storage full' : '本地空间满了'); }
+    toast((LANG === 'en' ? 'Saved to slot ' : '存进槽 ') + (i + 1));
+    slotSheet();
+  }
+  function slotLoad(i) {
+    var d = slotList()[i];
+    if (!d || !d.pieces) return toast(LANG === 'en' ? 'Empty slot' : '这个槽是空的');
+    restore(JSON.stringify(d.pieces)); pushHistory(); closeSheet();
+    toast((LANG === 'en' ? 'Loaded slot ' : '读档槽 ') + (i + 1) + ' · ' + fmtDate(d.at));
+  }
+  function slotDel(i) {
+    try { localStorage.removeItem('ik_h3d_slot' + i); } catch (e) {}
+    toast(LANG === 'en' ? 'Slot cleared' : '已清空该槽'); slotSheet();
+  }
+  function slotExport(i) {
+    var d = slotList()[i];
+    if (!d || !d.pieces) return toast(LANG === 'en' ? 'Empty slot' : '这个槽是空的');
+    var code = shareEncode(JSON.stringify(d.pieces));
+    openSheet('<h3>' + (LANG === 'en' ? 'Slot code' : '槽位分享码') + '</h3>' +
+      '<p style="font-size:11px;color:#9fb0c6;margin:0 0 6px">' +
+      (LANG === 'en' ? 'Send it to another phone and import as a slot.' : '发到别的手机，用「导入码」存成槽。') + '</p>' +
+      '<textarea readonly>' + code + '</textarea>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.copyText(window.__h3d._slotCode)">' +
+      (LANG === 'en' ? 'Copy' : '复制') + '</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">' + (LANG === 'en' ? 'Close' : '关闭') + '</button></div>');
+    window.__h3d._slotCode = code;
+  }
+  function slotImport(i) {
+    var ta = document.querySelector('#sheetBox textarea');
+    var raw = ta ? ta.value : '';
+    var r = shareDecode(raw);
+    if (!r.ok) return toast((LANG === 'en' ? 'Bad code: ' : '码不对：') + r.why);
+    var d = { v: 1, name: '导入 ' + (i + 1), at: Date.now(), pieces: JSON.parse(r.json) };
+    try { localStorage.setItem('ik_h3d_slot' + i, JSON.stringify(d)); } catch (e) {}
+    toast(LANG === 'en' ? 'Imported into slot ' + (i + 1) : '已导入到槽 ' + (i + 1)); slotSheet();
+  }
+  var SLOT_ALL = false;
+  function slotRow(d, i, E) {
+    return '<div style="display:flex;align-items:center;gap:3px;padding:3px 7px;border-radius:9px;' +
+      'background:rgba(255,255,255,.045);margin:0 0 3px">' +
+      '<b style="font-size:11px;color:#e8f1ff;flex:0 0 30px">' + (E ? 'S' : '槽') + (i + 1) + '</b>' +
+      '<span style="font-size:9.5px;color:#8fa0b8;flex:1;line-height:1.2">' +
+      (d ? (d.pieces ? d.pieces.length : 0) + (E ? ' blk ' : ' 块 ') + fmtDate(d.at) : (E ? 'empty' : '空')) + '</span>' +
+      (d ? miniBtn(E ? 'Save' : '存', 'window.__h3d.slotSave(' + i + ')', 36) +
+           miniBtn(E ? 'Load' : '读', 'window.__h3d.slotLoad(' + i + ')', 36) +
+           miniBtn(E ? 'Code' : '码', 'window.__h3d.slotExport(' + i + ')', 36) +
+           miniBtn(E ? 'Clr' : '清', 'window.__h3d.slotDel(' + i + ')', 32, '#ffad9f')
+         : miniBtn(E ? 'Save here' : '存到这里', 'window.__h3d.slotSave(' + i + ')', 62)) +
+      '</div>';
+  }
+  function slotSheet(all) {
+    var E = LANG === 'en', list = slotList(), used = [];
+    if (typeof all === 'boolean') SLOT_ALL = all;
+    list.forEach(function (d, i) { if (d) used.push(i); });
+    var h = '<h3>' + (E ? 'Multi saves' : '多存档') + '</h3>' +
+      '<div style="font-size:11px;color:#8fa0b8;margin:0 0 7px">' +
+      (E ? '8 slots on this phone, each keeps time and block count.' : '本机 8 个槽，各自记时间与块数。') + '</div>';
+    if (!used.length) {
+      for (var i = 0; i < 8; i++) h += slotRow(null, i, E);
+    } else if (!SLOT_ALL) {
+      used.forEach(function (i) { h += slotRow(list[i], i, E); });
+      var free = 8 - used.length;
+      if (free > 0) h += '<div class="row" style="margin-top:5px"><button onclick="window.__h3d.slotSheet(true)">' +
+        (E ? '+ Save to a free slot (' + free + ' left)' : '＋ 存到空槽（还剩 ' + free + ' 个）') + '</button></div>';
+    } else {
+      for (var k = 0; k < 8; k++) h += slotRow(list[k], k, E);
+      h += '<div class="row" style="margin-top:5px"><button onclick="window.__h3d.slotSheet(false)">' +
+        (E ? 'Show used only' : '只看已用的') + '</button></div>';
+    }
+    h += '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>';
+    openSheet(h);
+  }
+
+  // ============ 1.46.0（#3811）：收藏（房型市场的最小版） ============
+  function miniBtn(label, onclick, w, color) {
+    return '<button onclick="' + onclick + '" style="flex:0 0 ' + (w || 50) + 'px;height:27px;border-radius:8px;' +
+      'font-size:10.5px;line-height:1;padding:0!important;min-height:0!important;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.07);' +
+      'color:' + (color || '#dbe8ff') + '">' + label + '</button>';
+  }
+  function favList() {
+    try { return JSON.parse(localStorage.getItem('ik_h3d_fav') || '[]'); } catch (e) { return []; }
+  }
+  function favToggle(k) {
+    var a = favList(), i = a.indexOf(k);
+    if (i >= 0) a.splice(i, 1); else a.push(k);
+    try { localStorage.setItem('ik_h3d_fav', JSON.stringify(a)); } catch (e) {}
+    var el = document.getElementById('fav_' + k);
+    if (el) el.textContent = i >= 0 ? '☆' : '★';
+    else libSheet();
+  }
+  function favSheet() {
+    var E = LANG === 'en', a = favList();
+    var h = '<h3>' + (E ? 'Favourites' : '收藏') + '</h3>' +
+      '<div style="font-size:11px;color:#8fa0b8;margin:0 0 8px">' +
+      (E ? 'Starred blueprints, in one place. Stored on this phone.'
+         : '打了星标的房型都在这。只存本机，没有服务器。') + '</div>';
+    if (!a.length) {
+      h += '<p style="font-size:12px;opacity:.85">' + (E ? 'Nothing starred yet — open Blueprint library and tap ☆.' : '还没有收藏，去「房型库」点卡片右上角的 ☆。') + '</p>';
+    }
+    a.forEach(function (k) {
+      var t = TPL.filter(function (x) { return x.k === k; })[0];
+      if (!t) return;
+      h += '<div style="display:flex;align-items:center;gap:5px;padding:5px 8px;border-radius:10px;background:rgba(255,255,255,.05);margin:0 0 4px">' +
+        '<b style="font-size:11.5px;color:#e8f1ff;flex:1">' + tplName(t) + '</b>' +
+        '<span style="font-size:9.5px;color:#8fa0b8">≈' + fmtN(t.sul || 0) + '</span>' +
+        miniBtn(E ? 'Apply' : '套用', 'window.__h3d.tplGo(\'' + k + '\')', 44) +
+        miniBtn('★', 'window.__h3d.favToggle(\'' + k + '\')', 30, '#ffd479') + '</div>';
+    });
+    h += '<div class="row"><button onclick="window.__h3d.libSheet()">' + (E ? 'Library' : '房型库') + '</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>';
+    openSheet(h);
+  }
+
+  // ============ 1.46.0（#3807）：桌面投影（AR 的可行替代） ============
+  function topView() {
+    closeSheet();
+    cam.yaw = 0; cam.pitch = 1.40;
+    fitCamera(0.94);                 // 先按房子包围盒取全景，再从正上方压下去
+    cam.pitch = 1.40; cam.yaw = 0; cam.dist *= 1.04;
+    updateCamera();
+    toast(LANG === 'en' ? 'Top-down projection' : '俯视投影：像把图纸摊在桌上');
+  }
+  function arSheet() {
+    var E = LANG === 'en';
+    openSheet('<h3>' + (E ? 'Projection / AR' : '桌面投影 / AR') + '</h3>' +
+      '<p style="font-size:11.5px;color:#9fb0c6;line-height:1.85;margin:0 0 8px">' +
+      (E ? 'Real AR needs WebXR + ARCore inside the webview, which this WebView does not expose. What works: a top-down projection you can treat as a paper plan.'
+         : '真 AR 要靠 WebXR + ARCore，这个 WebView 里拿不到相机与空间锚点，做不到。能做的是「俯视投影」：把房子压成一张从上往下看的图纸。') + '</p>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.topView()">' + (E ? 'Top-down' : '俯视投影') + '</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>');
+  }
+
+  // ============ 1.46.0（#3812）：实时共建说明（本版做不到） ============
+  function liveSheet() {
+    var E = LANG === 'en';
+    openSheet('<h3>' + (E ? 'Realtime coop' : '实时共建') + '</h3>' +
+      '<p style="font-size:11.5px;color:#9fb0c6;line-height:1.85;margin:0 0 8px">' +
+      (E ? 'Two phones editing one house live needs a server (websocket relay) or LAN discovery; a pure web plugin cannot hold that. What exists now: collab patches — mark a base, edit, send the diff, apply on the other phone.'
+         : '两台手机同屏改一栋房子，必须有服务器（WebSocket 中转）或局域网发现，纯网页插件自己撑不起来。现在能做的是「协作补丁」：记基准 → 改 → 发差异 → 另一台套用，效果是接力改，不是同时改。') + '</p>' +
+      '<div class="row"><button class="pri" onclick="window.__h3d.share()">' + (E ? 'Collab patch' : '协作补丁') + '</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>');
+  }
+
+  // ============ 1.47.0（#3813）：房型生成器（本地程序化，不是大模型） ============
+  var GEN = { w: 4, d: 4, style: 0, two: false, g: 2, ppl: 4 };
+  function genName(i) {
+    var zh = ['方屋', '带院', '长仓', '塔楼'], en = ['Box', 'Courtyard', 'Shed', 'Tower'];
+    return LANG === 'en' ? en[i] : zh[i];
+  }
+  function genSheet() {
+    var E = LANG === 'en';
+    var h = '<h3>' + (E ? 'Generate house' : '生成房型') + '</h3>' +
+      '<p style="font-size:11px;color:#9fb0c6;line-height:1.75;margin:0 0 7px">' +
+      (E ? 'Built by rules on this phone (no server, no model): pick size, style, material, then generate. The demo house gets replaced.'
+         : '本机按规则拼出来的，不联网、不走大模型：选尺寸、样式、材质，点生成会替换掉现在的房子。') + '</p>' +
+      '<div class="lb2"><button class="' + (GEN.style === 0 ? 'on' : '') + '" onclick="window.__h3d.genSet(\'style\',0)">' + genName(0) + '</button>' +
+      '<button class="' + (GEN.style === 1 ? 'on' : '') + '" onclick="window.__h3d.genSet(\'style\',1)">' + genName(1) + '</button></div>' +
+      '<div class="lb2"><button class="' + (GEN.style === 2 ? 'on' : '') + '" onclick="window.__h3d.genSet(\'style\',2)">' + genName(2) + '</button>' +
+      '<button class="' + (GEN.style === 3 ? 'on' : '') + '" onclick="window.__h3d.genSet(\'style\',3)">' + genName(3) + '</button></div>' +
+      '<div class="lb2"><button onclick="window.__h3d.genSet(\'size\',-1)">' + (E ? 'Size ' : '尺寸 ') + GEN.w + '×' + GEN.d + '</button>' +
+      '<button onclick="window.__h3d.genSet(\'grade\',0)">' + (E ? 'Grade ' : '材质 ') + (GRADES[GEN.g] ? GRADES[GEN.g].name : '') + '</button></div>' +
+      '<div class="row" style="margin-top:6px"><button class="pri" onclick="window.__h3d.genBuild()">' +
+      (E ? 'Generate' : '生成') + '</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>';
+    openSheet(h);
+  }
+  function genSet(k, v) {
+    if (k === 'style') GEN.style = v;
+    if (k === 'size') { GEN.w = GEN.w >= 6 ? 3 : GEN.w + 1; GEN.d = GEN.w; }
+    if (k === 'grade') GEN.g = (GEN.g + 1) % 5;
+    genSheet();
+  }
+  function genBuild() {
+    var E = LANG === 'en', G = GEN.g, w = GEN.w, d = GEN.d, st = GEN.style, n = 0, i, x, z;
+    clearAll();
+    var ox = Math.floor(w / 2), oz = Math.floor(d / 2);
+    for (x = 0; x < w; x++) for (z = 0; z < d; z++) {
+      if (st === 1 && x > 0 && x < w - 1 && z > 0 && z < d - 1) continue;   // 带院：中间空出来
+      if (addPiece({ kind: 'foundation', x: x - ox, z: z - oz, l: 0, g: G }, true)) n++;
+    }
+    for (x = 0; x < w; x++) {
+      if (st === 1 && x > 0 && x < w - 1) { /* 院子前后留空 */ } else {
+        if (x !== Math.floor(w / 2)) addPiece({ kind: 'wall', x: x - ox, z: -oz, l: 0, g: G, d: 0 }, true);
+      }
+      if (x !== Math.floor(w / 2)) addPiece({ kind: 'wall', x: x - ox, z: d - 1 - oz, l: 0, g: G, d: 2 }, true);
+    }
+    for (z = 0; z < d; z++) {
+      if (z !== Math.floor(d / 2)) {
+        addPiece({ kind: 'wall', x: -ox, z: z - oz, l: 0, g: G, d: 3 }, true);
+        addPiece({ kind: 'wall', x: w - 1 - ox, z: z - oz, l: 0, g: G, d: 1 }, true);
+      } else {
+        addPiece({ kind: 'window', x: -ox, z: z - oz, l: 0, g: G, d: 3 }, true);
+        addPiece({ kind: 'window', x: w - 1 - ox, z: z - oz, l: 0, g: G, d: 1 }, true);
+      }
+    }
+    // 正面门框 + 门
+    addPiece({ kind: 'doorway', x: Math.floor(w / 2) - ox, z: d - 1 - oz, l: 0, g: G, d: 2 }, true);
+    addPiece({ kind: 'door', x: Math.floor(w / 2) - ox, z: d - 1 - oz, l: 0, g: 0, d: 2 }, true);
+    // 塔楼：铺二层楼板 + 二层墙 + 屋顶
+    if (st === 3) {
+      for (x = 0; x < w; x++) for (z = 0; z < d; z++) {
+        addPiece({ kind: 'floor', x: x - ox, z: z - oz, l: 1, g: G }, true);
+      }
+      for (x = 0; x < w; x++) {
+        addPiece({ kind: 'wall', x: x - ox, z: -oz, l: 1, g: G, d: 0 }, true);
+        if (x !== Math.floor(w / 2)) addPiece({ kind: 'wall', x: x - ox, z: d - 1 - oz, l: 1, g: G, d: 2 }, true);
+      }
+      for (z = 0; z < d; z++) {
+        addPiece({ kind: 'wall', x: -ox, z: z - oz, l: 1, g: G, d: 3 }, true);
+        addPiece({ kind: 'wall', x: w - 1 - ox, z: z - oz, l: 1, g: G, d: 1 }, true);
+      }
+      addPiece({ kind: 'stairs', x: Math.floor(w / 2) - ox, z: Math.floor(d / 2) - oz, l: 0, g: G }, true);
+      for (x = 0; x < w; x++) for (z = 0; z < d; z++) {
+        addPiece({ kind: 'roof', x: x - ox, z: z - oz, l: 2, g: G, d: 0 }, true);   // 顶上封一层，才像个塔
+      }
+    }
+    // 难度装备：箱子 / 炮塔
+    if (d >= 3) {
+      addPiece({ kind: 'box', x: -ox + 1, z: -oz + 1, l: 0, g: -1 }, true);
+      if (st !== 1) addPiece({ kind: 'turret', x: w - 1 - ox, z: d - 2 - oz, l: st === 3 ? 1 : 0, g: -1 }, true);
+    }
+    recomputeSupport(); pushHistory(); refreshHud(); refreshCost();
+    fitCamera(0.9); closeSheet();
+    toast((E ? 'Generated: ' : '生成了：') + genName(st) + ' ' + w + '×' + d + (E ? ' · ' : ' · ') + state.pieces.length + (E ? ' blocks' : ' 块'));
+  }
+
+  // ============ 1.47.0（#3814）：结构塌陷（支撑不足真会掉） ============
+  var COL = { busy: false, n: 0 };
+  // 1.55.0（#3884）：塌方动画——失去承重的块真的往下掉、翻滚、落地压扁再淡出
+  var FALL = { list: [] };
+  function fallPiece(p, delay) {
+    if (!p || !p.mesh) return false;
+    var m = p.mesh;
+    var i = state.pieces.indexOf(p);
+    if (i >= 0) state.pieces.splice(i, 1);
+    delete state.index[p.key];
+    p.mesh = null;
+    var mat = m.material, mt = null;
+    try {
+      mt = mat.clone(); mt.transparent = true; mt.depthWrite = false; m.material = mt; mt.opacity = 1;
+    } catch (e) { mt = null; }
+    FALL.list.push({
+      m: m, mat: mt, t: -(delay || 0), v: 0,
+      y0: m.position.y, yLand: Math.max(0.12, m.position.y - H * 0.95),
+      rx: (Math.random() - .5) * 6.4, rz: (Math.random() - .5) * 6.4,
+      dx: (Math.random() - .5) * 1.1, dz: (Math.random() - .5) * 1.1, land: 0
+    });
+    if (FALL.list.length > 48) { var f0 = FALL.list.shift(); scene.remove(f0.m); }
+    return true;
+  }
+  // ============ 1.58.0（#3902）：塌方残骸，不再直接消失 ============
+  var DEB = [], DEB_MAX = 60, DEBT_TTL = 14;
+  function debrisAt(pos, mat) {
+    if (!pos) return 0;
+    var n = 2 + Math.floor(Math.random() * 4), i;
+    for (i = 0; i < n; i++) {
+      var w = 0.16 + Math.random() * 0.26, d = 0.16 + Math.random() * 0.26;
+      var g2 = new THREE.BoxGeometry(w, 0.1 + Math.random() * 0.1, d);
+      var m2 = null;
+      try { m2 = mat ? mat.clone() : null; } catch (e) { m2 = null; }
+      if (!m2) m2 = new THREE.MeshBasicMaterial({ color: 0x8d8578 });
+      m2.transparent = true; m2.opacity = 1; m2.depthWrite = true;
+      var mesh = new THREE.Mesh(g2, m2);
+      mesh.position.set(pos.x + (Math.random() - 0.5) * 1.1, 0.07 + Math.random() * 0.1, pos.z + (Math.random() - 0.5) * 1.1);
+      mesh.rotation.y = Math.random() * 6.28;
+      mesh.castShadow = false; mesh.receiveShadow = true;
+      scene.add(mesh);
+      DEB.push({ m: mesh, t: 0 });
+      if (DEB.length > DEB_MAX) { var d0 = DEB.shift(); scene.remove(d0.m); if (d0.m.geometry) d0.m.geometry.dispose(); }
+    }
+    return n;
+  }
+  function debrisCount() { return DEB.length; }
+  function clearDebris() {
+    DEB.forEach(function (d) { scene.remove(d.m); if (d.m.geometry) d.m.geometry.dispose(); });
+    DEB.length = 0;
+    markDirty();
+    return 0;
+  }
+  function stepDebris(dt) {
+    if (!DEB.length) return;
+    for (var i = DEB.length - 1; i >= 0; i--) {
+      var d = DEB[i];
+      d.t += dt;
+      if (d.t > DEBT_TTL - 2) {
+        var mt = d.m.material;
+        if (mt) mt.opacity = Math.max(0, (DEBT_TTL - d.t) / 2);
+      }
+      if (d.t > DEBT_TTL) { scene.remove(d.m); if (d.m.geometry) d.m.geometry.dispose(); DEB.splice(i, 1); }
+    }
+  }
+  function stepFall(dt) {
+    if (!FALL.list.length) return;
+    for (var i = FALL.list.length - 1; i >= 0; i--) {
+      var f = FALL.list[i];
+      f.t += dt;
+      if (f.t < 0) continue;
+      if (!f.land) {
+        f.v += 24 * dt;
+        f.m.position.y -= f.v * dt;
+        f.m.position.x += f.dx * dt * 0.5;
+        f.m.position.z += f.dz * dt * 0.5;
+        f.m.rotation.x += f.rx * dt * 0.6;
+        f.m.rotation.z += f.rz * dt * 0.6;
+        if (f.m.position.y <= f.yLand) {
+          // 落地：压扁一点，然后塌成尘
+          f.m.position.y = f.yLand - 0.06;
+          f.m.scale.y = 0.42;
+          f.m.scale.x = 1.18; f.m.scale.z = 1.18;
+          burst(f.m.position.clone(), 1, 0.5);
+          debrisAt(f.m.position, f.mat);          // #3902：塌完地上留下碎块
+          f.land = 0.0001;
+        }
+      } else {
+        f.land += dt;
+        if (f.land > 0.16 && f.mat) f.mat.opacity = Math.max(0, 1 - (f.land - 0.16) / 0.4);
+        if (f.land > 0.62) { scene.remove(f.m); FALL.list.splice(i, 1); }
+      }
+    }
+    markDirty();
+  }
+  function collapseRun() {
+    if (COL.busy) return;
+    if (!unstableList().length) return toast(LANG === 'en' ? 'Nothing will fall' : '没有会塌的块');
+    closeSheet();
+    COL.busy = true; COL.n = 0;
+    var round = 0;
+    (function step() {
+      var list = unstableList();
+      if (!list.length || round >= 8) {
+        COL.busy = false;
+        recomputeSupport(); refreshCost(); refreshHud();
+        toast((LANG === 'en' ? 'Collapsed ' : '塌了 ') + COL.n + (LANG === 'en' ? ' blocks' : ' 块'));
+        return;
+      }
+      round++;
+      var chunk = list.slice(0, 5);          // 一轮 5 块，看着一层层塌，不是一下消失
+      chunk.forEach(function (p, i) {
+        setTimeout(function () {
+          if (!p.mesh) return;
+          fallPiece(p, 0);
+          COL.n++;
+          refreshCost();
+        }, i * 80);
+      });
+      setTimeout(function () {
+        recomputeSupport(); refreshHud();
+        setTimeout(step, 235);
+      }, chunk.length * 80 + 110);
+    })();
+  }
+
+  // ============ 1.47.0（#3817）：蓝图加门窗与楼板 ============
+  var BP_T = [['1', '墙', 'Wall'], ['2', '门框', 'Door'], ['3', '窗', 'Window'], ['4', '楼板', 'Floor']];
+  function bpBarHtml(E) {
+    var h = '<div class="lb2" style="margin:4px 0 5px">';
+    for (var i = 0; i < BP_T.length; i++) {
+      h += '<button class="' + (BP.tool === (i + 1) ? 'on' : '') + '" onclick="window.__h3d.bpTool(' + (i + 1) + ')">' +
+        (E ? BP_T[i][2] : BP_T[i][1]) + '</button>';
+    }
+    h += '</div>';
+    return h;
+  }
+  function bpTool(t) { BP.tool = t; bpSheet(); }
+  function bpUndo() {
+    if (!BP.hist.length) return toast(LANG === 'en' ? 'Nothing to undo' : '没有可撤的');
+    BP.cells = BP.hist.pop();
+    bpSheet();
+  }
+
+  // ============ 1.47.0（#3819）：录像与回放 ============
+  var REC = { on: false, frames: [], t0: 0, tim: 0, play: 0 };
+  var REC_KEY = 'ik_h3d_rec', REC_MAX = 24;
+  function recStart() {
+    REC.on = true; REC.t0 = Date.now();
+    REC.frames = [JSON.parse(snapshot())];
+    clearInterval(REC.tim);
+    REC.tim = setInterval(function () {
+      if (!REC.on) return;
+      var cur = snapshot();
+      var last = REC.frames.length ? JSON.stringify(REC.frames[REC.frames.length - 1]) : '';
+      if (cur !== last && REC.frames.length < REC_MAX) REC.frames.push(JSON.parse(cur));
+    }, 700);
+    toast(LANG === 'en' ? 'Recording… build or blow things up' : '录像中… 去盖或去炸');
+  }
+  function recStop(silent) {
+    if (!REC.on) { if (!silent) toast(LANG === 'en' ? 'Not recording' : '现在没在录'); return null; }
+    REC.on = false; clearInterval(REC.tim);
+    var nowSnap = JSON.parse(snapshot());
+    if (!REC.frames.length || JSON.stringify(REC.frames[REC.frames.length - 1]) !== JSON.stringify(nowSnap)) {
+      REC.frames.push(nowSnap);                  // 结束这一下也算一帧，不然只录到开头
+    }
+    var pack = { at: Date.now(), n: REC.frames.length, frames: REC.frames };
+    try { localStorage.setItem(REC_KEY, JSON.stringify(pack)); } catch (e) {}
+    if (!silent) toast((LANG === 'en' ? 'Saved ' : '存下了 ') + pack.n + (LANG === 'en' ? ' frames' : ' 帧'));
+    return pack;
+  }
+  function recLoad() {
+    try { return JSON.parse(localStorage.getItem(REC_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function recPlay() {
+    var pack = recLoad();
+    if (!pack || !pack.frames || pack.frames.length < 2) return toast(LANG === 'en' ? 'No replay saved' : '还没有录像');
+    clearInterval(REC.play);
+    var i = 0;
+    (function tick() {
+      if (i >= pack.frames.length) { toast(LANG === 'en' ? 'Replay done' : '回放完了'); return; }
+      restore(JSON.stringify(pack.frames[i]));
+      i++;
+      REC.play = setTimeout(tick, 420);
+    })();
+  }
+  function recSheet() {
+    var E = LANG === 'en', pack = recLoad();
+    var h = '<h3>' + (E ? 'Replay' : '录像回放') + '</h3>' +
+      '<p style="font-size:11px;color:#9fb0c6;line-height:1.75;margin:0 0 7px">' +
+      (E ? 'Records up to ' + REC_MAX + ' keyframes (one every 0.7s while it changes), stored on this phone, then plays them back.'
+         : '最多录 ' + REC_MAX + ' 张关键帧（有变化才每 0.7 秒存一张），存本机，回放就是按顺序重放。') + '</p>' +
+      '<p style="font-size:11px;color:' + (REC.on ? '#8fe6b8' : '#8fa0b8') + ';margin:0 0 8px">' +
+      (REC.on ? (E ? '● recording · ' : '● 录像中 · ') + REC.frames.length + (E ? ' frames' : ' 帧')
+              : (pack ? (E ? 'Saved: ' : '已存：') + pack.n + (E ? ' frames · ' : ' 帧 · ') + fmtDate(pack.at)
+                      : (E ? 'Nothing recorded yet' : '还没录过'))) + '</p>' +
+      '<div class="lb2">' + (REC.on
+        ? '<button onclick="window.__h3d.recStopUI()">' + (E ? 'Stop & save' : '停止并保存') + '</button>'
+        : '<button onclick="window.__h3d.recStartUI()">' + (E ? 'Start recording' : '开始录像') + '</button>') +
+      '<button onclick="window.__h3d.recPlay()">' + (E ? 'Play' : '回放') + '</button></div>' +
+      '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>';
+    openSheet(h);
+  }
+  function recStartUI() { recStart(); recSheet(); }
+  function recStopUI() { recStop(); recSheet(); }
+
+  // ============ 1.47.0（#3820）：房型评论（本机） ============
+  var CMT_KEY = 'ik_h3d_cmt';
+  function cmtMap() {
+    try { return JSON.parse(localStorage.getItem(CMT_KEY) || '{}'); } catch (e) { return {}; }
+  }
+  function cmtOf(k) { var m = cmtMap(); return m[k] || []; }
+  function cmtAdd(k, txt) {
+    var t = String(txt || '').trim();
+    if (!t) return toast(LANG === 'en' ? 'Empty' : '写点字再发');
+    var m = cmtMap(), a = m[k] || [];
+    a.unshift({ t: t.slice(0, 120), at: Date.now() });
+    m[k] = a.slice(0, 20);
+    try { localStorage.setItem(CMT_KEY, JSON.stringify(m)); } catch (e) {}
+    cmtSheet(k);
+  }
+  function cmtDel(k, i) {
+    var m = cmtMap(), a = m[k] || [];
+    a.splice(i, 1); m[k] = a;
+    try { localStorage.setItem(CMT_KEY, JSON.stringify(m)); } catch (e) {}
+    cmtSheet(k);
+  }
+  function cmtSheet(k) {
+    var E = LANG === 'en', t = TPL.filter(function (x) { return x.k === k; })[0];
+    var a = cmtOf(k);
+    var h = '<h3>' + (t ? tplName(t) : k) + ' · ' + (E ? 'notes' : '笔记') + '</h3>' +
+      '<p style="font-size:10.5px;color:#8fa0b8;margin:0 0 6px">' +
+      (E ? 'Your own notes about this blueprint, kept on this phone.' : '自己对这个房型的笔记，只存本机。') + '</p>' +
+      '<textarea style="height:60px" placeholder="' + (E ? 'e.g. the west wall is weak' : '例如：西墙是弱点') + '"></textarea>' +
+      '<div class="row" style="margin:5px 0 8px"><button class="pri" onclick="window.__h3d.cmtAdd(\'' + k + '\', document.querySelector(\'#sheetBox textarea\').value)">' +
+      (E ? 'Add' : '记一条') + '</button></div>';
+    if (!a.length) h += '<p style="font-size:11.5px;opacity:.8">' + (E ? 'No notes yet.' : '还没有笔记。') + '</p>';
+    a.forEach(function (c, i) {
+      h += '<div style="display:flex;align-items:flex-start;gap:5px;padding:5px 8px;border-radius:9px;background:rgba(255,255,255,.045);margin:0 0 4px">' +
+        '<span style="font-size:11px;color:#dbe8ff;flex:1;line-height:1.5">' + c.t.replace(/</g, '&lt;') +
+        '<br><span style="font-size:9px;color:#8fa0b8">' + fmtDate(c.at) + '</span></span>' +
+        miniBtn(E ? 'Del' : '删', 'window.__h3d.cmtDel(\'' + k + '\',' + i + ')', 32, '#ffad9f') + '</div>';
+    });
+    h += '<div class="row"><button class="gray" onclick="window.__h3d.closeSheet()">' + (E ? 'Close' : '关闭') + '</button></div>';
+    openSheet(h);
+  }
+
+  // ---------------- 1.45.0（#3801）：房型库（本地评分） ----------------
+  function rateMap() {
+    try { return JSON.parse(localStorage.getItem('ik_h3d_rate') || '{}'); } catch (e) { return {}; }
+  }
+  function rateOf(k) { var m = rateMap(); return m[k] || 0; }
+  function rateSet(k, v) {
+    var m = rateMap();
+    if (m[k] === v) delete m[k]; else m[k] = v;
+    try { localStorage.setItem('ik_h3d_rate', JSON.stringify(m)); } catch (e) {}
+    // 原位刷新星星，别整页重绘（重绘会把滚动位置弹回顶部）
+    var el = document.getElementById('st_' + k);
+    if (el) el.innerHTML = innerStars(k);
+    else libSheet();
+  }
+  function difOf(d) {
+    var m = { 1: ['简单', 'Easy'], 2: ['中等', 'Medium'], 3: ['硬核', 'Hard'] };
+    var v = m[d || 2] || m[2];
+    return LANG === 'en' ? v[1] : v[0];
+  }
+  function innerStars(k) {
+    var r = rateOf(k), h = '';
+    for (var i = 1; i <= 5; i++) {
+      h += '<span onclick="window.__h3d.rateSet(\'' + k + '\',' + i + ')" style="cursor:pointer;font-size:16px;' +
+        'line-height:19px;padding-right:7px;color:' + (i <= r ? '#ffd479' : '#4d5d73') + '">★</span>';
+    }
+    return h;
+  }
+  function starsOf(k) { return '<span id="st_' + k + '">' + innerStars(k) + '</span>'; }
+  function libSheet() {
+    var h = '<h3>' + (LANG === 'en' ? 'Blueprint library' : '房型库') + '</h3>' +
+      '<div style="font-size:11px;color:#8fa0b8;margin:0 0 8px">' +
+      (LANG === 'en' ? 'Tap stars to rate. Ratings stay on this phone.' : '点星星打分，评分只存本机。') + '</div>';
+    var rows = TPL.map(function (t) {
+      var s = rateOf(t.k);
+      return '<div style="padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);margin:0 0 6px">' +
+        '<div style="display:flex;align-items:baseline;gap:6px"><b style="font-size:12.5px;color:#e8f1ff">' + tplName(t) + '</b>' +
+        '<span id="fav_' + t.k + '" onclick="window.__h3d.favToggle(\'' + t.k + '\')" style="cursor:pointer;font-size:13px;color:#ffd479">' +
+        (favList().indexOf(t.k) >= 0 ? '★' : '☆') + '</span>' +
+        '<span style="font-size:9.5px;color:#6f829c;margin-left:auto">≈' + fmtN(t.sul || 0) + ' 硫 · ' + (t.ppl || '') + ' · ' + difOf(t.dif) + '</span></div>' +
+        '<div style="margin:3px 0 5px">' + starsOf(t.k) + '</div>' +
+        '<div style="display:flex;gap:5px"><button class="sb on" style="flex:1" onclick="window.__h3d.tplDetail(\'' + t.k + '\')">' +
+        (LANG === 'en' ? 'Details' : '看详情') + '</button>' +
+        '<button class="sb" style="flex:1" onclick="window.__h3d.tplGo(\'' + t.k + '\')">' +
+        (LANG === 'en' ? 'Apply' : '套用') + '</button>' +
+        '<button class="sb" style="flex:0 0 58px" onclick="window.__h3d.cmtSheet(\'' + t.k + '\')">' +
+        (LANG === 'en' ? 'Notes' : '笔记') + (cmtOf(t.k).length ? ' ' + cmtOf(t.k).length : '') + '</button></div></div>';
+    }).join('');
+    h += rows;
+    h += '<div style="font-size:11px;color:#8fa0b8;margin:10px 0 4px">' +
+      (LANG === 'en' ? 'My saved ones' : '我存的') + ' · ' + TPL_MY.length + ' / ' + TPL_MY_MAX + '</div>';
+    if (!TPL_MY.length) h += '<p style="font-size:11.5px;opacity:.8;margin:0 0 8px">' +
+      (LANG === 'en' ? 'Nothing saved yet.' : '还没有，去「模板」页存一套。') + '</p>';
+    TPL_MY.forEach(function (t) {
+      h += '<div style="padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);margin:0 0 6px">' +
+        '<div style="display:flex;align-items:baseline;gap:6px"><b style="font-size:12.5px;color:#e8f1ff">' + t.name + '</b>' +
+        '<span style="font-size:9.5px;color:#6f829c;margin-left:auto">' + fmtN(t.sul) + ' 硫 · ' + t.blocks + ' 块</span></div>' +
+        '<div style="display:flex;gap:5px;margin-top:5px">' +
+        '<button class="sb on" style="flex:1" onclick="window.__h3d.myTplUseAsk(' + t.id + ')">' +
+        (LANG === 'en' ? 'Apply' : '套用') + '</button>' +
+        '<button class="sb" style="flex:0 0 60px" onclick="window.__h3d.myTplShare(' + t.id + ')">' +
+        (LANG === 'en' ? 'Share' : '分享') + '</button></div></div>';
+    });
+    h += '<div class="row"><button onclick="window.__h3d.myTplSheet()">' +
+      (LANG === 'en' ? 'Manage mine' : '管理我的') + '</button>' +
+      '<button class="gray" onclick="window.__h3d.closeSheet()">' + (LANG === 'en' ? 'Close' : '关闭') + '</button></div>';
+    openSheet(h);
+  }
+
   function myTplSheet() {
     var cur = state.pieces.length ? myTplStats(JSON.parse(snapshot())) : null;
     var h = '<h3>我的模板</h3>';
@@ -8353,12 +11523,8 @@
     GRADES.forEach(function (g, i) {
       var b = document.createElement('button');
       b.className = 'grade' + (i === curGrade ? ' on' : '');
-      b.innerHTML = '<i class="sw" style="background:' + g.sw + '"></i><span>' + g.name + '</span>';
-      b.onclick = function () {
-        curGrade = i;
-        document.querySelectorAll('.grade').forEach(function (x) { x.classList.remove('on'); });
-        b.classList.add('on');
-      };
+      b.innerHTML = '<i class="sw" style="background:' + g.sw + '"></i><span>' + g.name + '</span><small class="inv">—</small>';
+      b.onclick = function () { setGrade(i); };
       box.appendChild(b);
     });
   }
@@ -8454,6 +11620,7 @@
       }
       _lastCostSul = sul;
     }
+    refreshInv();                     // #3851：材质按钮上的模拟持有量跟着造价走
   }
   function refreshRaid() {
     refreshHud();
@@ -8480,7 +11647,7 @@
       var tb2 = document.getElementById('tplBar'); if (tb2) tb2.classList.add('hide'); }
     hideGhost(); clearRouteVisual();
     refreshRaidSum();
-    if (raid) toast('抄家模式：选炸药，点建筑');
+    if (raid) { toast('抄家模式：选炸药，点建筑'); setHeld('bomb'); } else setHeld('hammer');
   }
   $('#modeSeg').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -8728,6 +11895,10 @@
       if (curPart === 'tri') { curTri = (curTri + 1) % 4; toast('三角朝向 ' + (curTri + 1)); }
       else { curDir = (curDir + 1) % 4; toast('朝向 ' + DIRN[curDir]); }
     }
+    if (e.key >= '1' && e.key <= '4') {
+      var ae = document.activeElement;
+      if (!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA'))) gradeByKey(+e.key);
+    }
     if (e.key === 'Escape') { closeSheet(); if (walk.on) exitWalk(); }
   });
 
@@ -8747,7 +11918,60 @@
     simSpeed: function () { SIM.speed = SIM.speed === 1 ? 2 : (SIM.speed === 2 ? 4 : 1); simHud(); },
     simPause: function () { SIM.paused = !SIM.paused; simHud(); },
     simFollow: function () { SIM.follow = !SIM.follow; simHud(); },
-    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, MAT: function () { return MAT; }, matSheet: matSheet, matTripsSheet: matTripsSheet, matConvSheet: matConvSheet, matConvDo: matConvDo, matSetInv: matSetInv, matSetTrip: matSetTrip, matSrc: matSrc, matCopy: matCopy, matCopyText: matCopyText, matSum: matSum, matTrips: matTrips, matPieces: matPieces, matGap: matGap, matCanBuild: matCanBuild, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf, adaptSheet: adaptSheet, adaptReflow: adaptReflow, frSet: frSet, uiSet: uiSet, FR: function () { return FR; }, UIK: function () { return UIK; }, keepCam: keepCam, penToggle: penToggle, perfToggle: perfToggle, diagCopy: diagCopy, diagnoseText: diagnoseText, hash32: hash32, saveHash: saveHash, ADAPT: function () { return ADAPT; }, PAD: function () { return PAD; }, LITE: function () { return LITE; }, fxToggle: fxToggle, liteAsk: liteAsk, liteSheet: liteSheet, TPL: function () { return TPL; }, TPLQ: function () { return TPLQ; }, tplDetail: tplDetail, tplLv: tplLv, tplGo: tplGo, tplSaveAs: tplSaveAs, tplFix: tplFix, tplVisible: tplVisible, tplSnap: tplSnap, tplHotN: tplHotN, tplHit: tplHit, tplBars: tplBars, err: err, U: U, UNIT: function () { return UNIT; }, ERR: function () { return ERR; }, langSheet: langSheet, setLang: setLang, LANG: function () { return LANG; }, tr: tr, fmtDate: fmtDate, tplPlaceStart: tplPlaceStart, tplPlaceEnd: tplpEnd, tplScope: tplScope, tplScopeSet: tplScopeSet, tplScopeWall: tplScopeWall, tplSavePng: tplSavePng, tplpDrop: tplpDrop, TPLP: function () { return TPLP; }, sheetRedraw: sheetRedraw,
+    buildPlan: buildPlan, planSort: planSort, planTick: planTick, planBudget: planBudget, planCopyText: planCopyText, planCsv: planCsv, planToRoute: planToRoute, planText: planText, planRows: planRows, planUI: planUI, planVisOn: planVisOn, planVisOff: planVisOff, planVisToggle: planVisToggle, planFocus: planFocus, planNext: planNext, planGoto: planGoto, planClear: planClear, tplMoreSheet: tplMoreSheet, diffSheet: diffSheet, diffWithCode: diffWithCode, diffWithBase: diffWithBase, diffWithMine: diffWithMine, diffWithTpl: diffWithTpl, diffPaint3D: diffPaint3D, diffCopy: diffCopy, diffOff: diffOff, diffText: diffText, diffOf: diffOf, baseSave: baseSave, baseGet: baseGet, baseClear: baseClear, diffLast: function () { return diffLast; }, myTplSheet: myTplSheet, myTplSaveSheet: myTplSaveSheet, myTplSave: myTplSave, myTplUseAsk: myTplUseAsk, myTplUse: myTplUse, myTplRename: myTplRename, myTplRenameDo: myTplRenameDo, myTplDelAsk: myTplDelAsk, myTplDel: myTplDel, myTplShare: myTplShare, myTplCopy: myTplCopy, myTplImport: myTplImport, TPL_MY: TPL_MY, myTplStats: myTplStats, fixSheet: fixSheet, diffRender: diffRender, fixStart: fixStart, fixNext: fixNext, fixTick: fixTick, fixRecheck: fixRecheck, fixCopy: fixCopy, fixGotoKey: fixGotoKey, fixEnd: fixEnd, fixHudOff: fixEnd, fixPaint: fixPaint, fixHudRefresh: fixHudRefresh, fixStats: fixStats, FIX: function () { return FIX; }, diffToTpl: diffToTpl, fixTap: fixTap, fixCodeSheet: fixCodeSheet, fixCodeBuild: fixCodeBuild, fixDecode: fixDecode, fixImportSheet: fixImportSheet, fixImportDo: fixImportDo, fixTakeCode: fixTakeCode, fixTakeCodeForce: fixTakeCodeForce, fixCrewSheet: fixCrewSheet, fixCrewClear: fixCrewClear, fixDeltaBuild: fixDeltaBuild, fixDeltaDecode: fixDeltaDecode, fixDeltaApply: fixDeltaApply, fixDeltaSheet: fixDeltaSheet, fixDeltaQR: fixDeltaQR, fixCopyCode2: fixCopyCode2, fixDeltaCopy: fixDeltaCopy, fixDeltaTake: fixDeltaTake, fixDeltaTakeDo: fixDeltaTakeDo, fixDeltaSheetClose: fixCrewSheet, fixShout: fixShout, fixCrewJump: fixCrewJump, fixLogSheet: fixLogSheet, fixLogPush: fixLogPush, fixCmeta: fixCmeta, fixWhen: fixWhen, fixIdxMap: fixIdxMap, b32enc: b32enc, b32dec: b32dec, fixBcast: fixBcast, SCAN: function () { return SCAN; }, scanSheet: scanSheet, scanStart: scanStart, scanEnd: scanEnd, scanUndo: scanUndo, scanMark: scanMark, scanPaint: scanPaint, scanResolve: scanResolve, scanArr: scanArr, scanDiff: scanDiff, scanLandSheet: scanLandSheet, scanLandDo: scanLandDo, scanText: scanText, scanCopy: scanCopy, TRACE: function () { return TRACE; }, traceSheet: traceSheet, traceOn: traceOn, tracePick: tracePick, traceFile: traceFile, traceStep: traceStep, traceClearAsk: traceClearAsk, traceClear: traceClear, traceSetImage: traceSetImage, traceSyncDiff: traceSyncDiff, traceApply: traceApply, scanCsv: scanCsv, MAT: function () { return MAT; }, matSheet: matSheet, matTripsSheet: matTripsSheet, matConvSheet: matConvSheet, matConvDo: matConvDo, matSetInv: matSetInv, matSetTrip: matSetTrip, matSrc: matSrc, matCopy: matCopy, matCopyText: matCopyText, matSum: matSum, matTrips: matTrips, matPieces: matPieces, matGap: matGap, matCanBuild: matCanBuild, traceDebug: function () { return idbGet('trace').then(function (v) { return v ? { keys: Object.keys(v), len: (v.data || '').length, on: v.on, rot: v.rot, cells: v.cells } : null; }); }, scanClearAsk: scanClearAsk, scanClearDo: scanClearDo, scanHudRefresh: scanHudRefresh, scanKeyOf: scanKeyOf, scanSave: scanSave, fixBcastInit: fixBcastInit, fixSetWho: fixSetWho, fixWho: fixWho, fixCopyCode: fixCopyCode, fixCopyCodeLong: fixCopyCodeLong, fixCopyInvite: fixCopyInvite, fixMask: fixMask, fixMaskOf: fixMaskOf, fixTasksSheet: fixTasksSheet, fixSwitch: fixSwitch, fixDelTask: fixDelTask, fixSummaryCopy: fixSummaryCopy, fixQRSheet: fixQRSheet, fixQRDraw: fixQRDraw, fixSaveQR: fixSaveQR, fixScanSheet: fixScanSheet, fixScanStart: fixScanStart, fixScanStop: fixScanStop, fixPhotoPick: fixPhotoPick, fixPhotoFile: fixPhotoFile, fixScanFrame: fixScanFrame, fixScanText: fixScanText, fixCodeBuildLong: fixCodeBuildLong, fixCodeDecode3: fixCodeDecode3, FIXLIST: function () { return FIXLIST; }, fixNewEntry: fixNewEntry, planVis: planVis, planHudRefresh: planHudRefresh, matSheet: matSheet, matCalc: matCalc, tplBudget: tplBudget, TPL_BUD: TPL_BUD, VER: VER, terrainSheet: terrainSheet, setTerrain: setTerrain, setPerf: setPerf, adaptSheet: adaptSheet, adaptReflow: adaptReflow, frSet: frSet, uiSet: uiSet, FR: function () { return FR; }, UIK: function () { return UIK; }, keepCam: keepCam, penToggle: penToggle, perfToggle: perfToggle, diagCopy: diagCopy, diagnoseText: diagnoseText, hash32: hash32, saveHash: saveHash, ADAPT: function () { return ADAPT; }, PAD: function () { return PAD; }, LITE: function () { return LITE; }, fxToggle: fxToggle, liteAsk: liteAsk, liteSheet: liteSheet, TPL: function () { return TPL; }, TPLQ: function () { return TPLQ; }, tplDetail: tplDetail, tplLv: tplLv, tplGo: tplGo, tplSaveAs: tplSaveAs, tplFix: tplFix, tplVisible: tplVisible, tplSnap: tplSnap, tplHotN: tplHotN, tplHit: tplHit, tplBars: tplBars, err: err, U: U, UNIT: function () { return UNIT; }, ERR: function () { return ERR; }, langSheet: langSheet, setLang: setLang,
+    setHeld: setHeld, heldDebug: function () { return { kind: heldKind, mode: mode, on: walk.on, shown: heldShown }; },
+    delFlash: delFlash, eraseAt: eraseAt, dragErase: dragErase,
+    autoAlign: autoAlign, mirrorPut: mirrorPut, fillBase: fillBase,
+    actionSheet: actionSheet, actUp: actUp, actDel: actDel, actCopy: actCopy,
+    upgradeAt: upgradeAt, dragUpgrade: dragUpgrade, applyPreset: applyPreset, presetBtnGo: presetBtnGo,
+    PRESETON: function () { return PRESET.on; }, PRESETDBG: function () { return PRESET.dbg || null; },
+    bldSheet: bldSheet, bldPlay: bldPlay, bldStop: bldStop, bldClear: bldClear,
+    hpOf: hpOf, c4Shots: c4Shots, toggleC4: toggleC4, C4ON: function () { return C4TAG.on; },
+    toggleHpBar: toggleHpBar, HPON: function () { return HPBAR.on; }, hpBarOf: hpBarOf,
+    dmgTier: dmgTier, applyLook: applyLook, relook: relook, hpAudit: hpAudit,
+    costSheet: costSheet, switchesSheet: switchesSheet, probe: probe,
+    relookAt: function (x, z, l) { piecesInCell(x, z, l).forEach(relook); return true; },
+    upBudget: upBudget, bulkUpgradeTo: bulkUpgradeTo, bulkSheet: bulkSheet,
+    unifyKind: unifyKind, ceilingSheet: ceilingSheet, matStats: matStats, statsSheet: statsSheet,
+    mixScan: mixScan, mixSheet: mixSheet, upPreview: upPreview,
+    actDown: actDown, toggleMatLock: toggleMatLock, setGrade: setGrade, gradeByKey: gradeByKey,
+    setFilter: setFilter, filterSheet: filterSheet, costCompareSheet: costCompareSheet, cmpHtml: cmpHtml,
+    numSheet: numSheet, numApply: numApply, resetNum: resetNum, numTag: numTag, ammoSheet: ammoSheet, ammoRank: ammoRank, weakest: weakest, weakFocus: weakFocus, weakChain: weakChain, chainOf: chainOf, chainShow: chainShow, chainByCell: function (x, z, l) { var best = null; state.pieces.forEach(function (p) { if (p.x === x && p.z === z && p.l === l && !best) best = p; }); return best ? chainShow(best) : null; }, clearChain: clearChain, reinforceScan: reinforceScan, reinforceSheet: reinforceSheet, reinforceGo: reinforceGo, setDecay: setDecay, setSpan: setSpan, setSolo: setSolo, refreshSolo: refreshSolo, toggleHeat: toggleHeat, stabRun: stabRun, stabAsync: stabAsync, supportPure: supportPure, spanDist: spanDist, canPlace: canPlace, weakTop: weakTop, rankSheet: rankSheet, rankGo: rankGo, reinforceCompare: reinforceCompare, reinforceCompareSheet: reinforceCompareSheet, runStabTests: runStabTests, stabTestSheet: stabTestSheet, structuralExport: structuralExport, exportSheet: exportSheet, exportCopy: exportCopy, copyText: copyText, debrisAt: debrisAt, debrisCount: debrisCount, clearDebris: clearDebris, toggleFree: toggleFree, toggleFast: toggleFast, stabMode: function () { return STAB.mode; }, stabStat: function () { return { cache: STAB_STAT.cache, full: STAB_STAT.full, local: STAB_STAT.local }; }, supMapCopy: function () { var o = {}; if (SUPC.map) Object.keys(SUPC.map).forEach(function (k) { o[k] = SUPC.map[k]; }); return o; }, supCacheSize: function () { return SUPC.map ? Object.keys(SUPC.map).length : 0; }, STAB_CASES: function () { return STAB_CASES.map(function (c) { return c.name; }); }, pieceAt: function (x, z, l, kind) { return at(cellKey(x, z, l, kind || 'floor')); }, removeImpact: removeImpact, fallWarnSheet: fallWarnSheet, delConfirm: delConfirm, delCancel: delCancel, toggleWarn: toggleWarn, doDelPiece: doDelPiece, autoPillarFill: autoPillarFill, maxHeight: maxHeight, floorRows: floorRows, floorSheet: floorSheet, floorPick: floorPick, quakeRun: quakeRun, shakeCam: shakeCam, factorStats: factorStats, factorSheet: factorSheet, snapSave: snapSave, snapSheet: snapSheet, snapDelAll: snapDelAll, snapCount: snapCount, stabScore: stabScore, fitView: function (pad) { fitCamera(pad == null ? 0.96 : pad); return true; }, STAB: function () { return STAB; }, HEAT: function () { return HEAT; },
+    RUSTNUM: function () { return RUST_NUM; }, FILT: function () { return FILT.g; }, REFUND: function () { return REFUND; },
+    BLDN: function () { return { n: BLD.length, cap: bldMax, rec: bldRec, playing: !!bldTim }; },
+    toggleRand: toggleRand, RANDON: function () { return RAND.on; },
+    toggleEdge: toggleEdge, EDGEON: function () { return EDGE2.on; },
+    roofSlope: roofSlope, roofSlopeInto: roofSlopeInto, refreshInv: refreshInv, matAdvice: matAdvice,
+    foldL: foldL, foldR: foldR, UPC: function () { return { n: upCnt, hist: upHist }; },
+    CAPW: function () { return capWarned; },
+    toggleVib: function () { VIB.on = !VIB.on; toast(VIB.on ? '振动已开' : '振动已关'); },
+    toggleAuto: function () { AUTO.on = !AUTO.on; layerSheet(); toast(AUTO.on ? '吸附已开：贴墙自动共线' : '吸附已关：按当前朝向放'); },
+    toggleMirror: function () { MIR.on = !MIR.on; layerSheet(); toast(MIR.on ? '镜像已开：对称位置同时放' : '镜像已关'); },
+    MIRROR: function () { return { on: MIR.on, axis: MIR.axis, n: mirrorCnt }; },
+    AUTOON: function () { return AUTO.on; },
+    ERASE: function () { return { cnt: eraCnt, hist: eraHist, cell: lastEraCell }; },
+    pick: pick,
+    projectOf: function (x, y, z) {
+      var v = new THREE.Vector3(x, y, z).project(camera);
+      return { x: (v.x + 1) / 2 * canvas.clientWidth, y: (1 - v.y) / 2 * canvas.clientHeight };
+    },
+    genSheet: genSheet, genSet: genSet, genBuild: genBuild, GEN: function () { return GEN; },
+    collapseRun: collapseRun, COL: function () { return COL; }, fallPiece: fallPiece, stepFall: stepFall, FALL: function () { return FALL; },
+    bpTool: bpTool, bpUndo: bpUndo,
+    recStart: recStart, recStop: recStop, recSheet: recSheet, recPlay: recPlay, recLoad: recLoad, recStartUI: recStartUI, recStopUI: recStopUI,
+    cmtSheet: cmtSheet, cmtAdd: cmtAdd, cmtDel: cmtDel, cmtOf: cmtOf,
+    drillSheet: drillSheet, drillStart: drillStart, drillCheck: drillCheck,
+    cmdSheet: cmdSheet, cmdRun: cmdRun,
+    bpSheet: bpSheet, bpToggle: bpToggle, bpSize: bpSize, bpClear: bpClear, bpGen: bpGen,
+    seasonSheet: seasonSheet, seasonStart: seasonStart, weekNo: weekNo, seasonPick: seasonPick,
+    slotSheet: slotSheet, slotSave: slotSave, slotLoad: slotLoad, slotDel: slotDel, slotExport: slotExport, slotImport: slotImport,
+    favSheet: favSheet, favToggle: favToggle, favList: favList,
+    topView: topView, arSheet: arSheet, liveSheet: liveSheet, DRILL: function () { return DRILL; },
+    selfCodeTest: selfCodeTest, collabMark: collabMark, collabExport: collabExport,
+    collabCode: function () { return COLLAB.code; }, collabApplySheet: collabApplySheet, collabApply: collabApply,
+    libSheet: libSheet, rateSet: rateSet, rateOf: rateOf, starsOf: starsOf,
+    unstableList: function () { return unstableList(); }, unsSheet: unsSheet, unsFocus: unsFocus,
+    RISE: function () { return RISE; }, heldTool: function () { return heldTool; }, LANG: function () { return LANG; }, tr: tr, fmtDate: fmtDate, tplPlaceStart: tplPlaceStart, tplPlaceEnd: tplpEnd, tplScope: tplScope, tplScopeSet: tplScopeSet, tplScopeWall: tplScopeWall, tplSavePng: tplSavePng, tplpDrop: tplpDrop, TPLP: function () { return TPLP; }, sheetRedraw: sheetRedraw,
     fadeInfo: function () { return { n: fadeSet.length, keys: fadeSet.map(function (p) { return p.key; }) }; },
     calls: function () { return renderer.info.render.calls; },
     routeDbg: function () {
@@ -8813,7 +12037,9 @@
     dragLog: function () { return dragLog.slice(-20); },
     dbg: function () { return { drag: dragBuild, mode: mode, tool: tool, part: curPart, grade: curGrade, pieces: state.pieces.length }; },
     addAt: function (kind, x, z, l, g, d, t) {
-      return addPiece({ kind: kind, x: x, z: z, l: l, g: g == null ? 1 : g, d: d || 0, t: t || 0 });
+      var made = addPiece({ kind: kind, x: x, z: z, l: l, g: g == null ? 1 : g, d: d || 0, t: t || 0 });
+      recomputeSupport(); refreshCost();          // 1.50.0：脚本化放块也把支撑算对，HUD 别报假悬空
+      return made;
     },
     addDeploy: function (kind, x, z, l) {
       return addPiece({ kind: kind, x: x, z: z, l: l, g: -1, d: 0, t: 0 });
@@ -8888,6 +12114,7 @@
   matLoad();
   if (FIX.miss.length || FIX.extra.length) { FIX.on = true; fixPaint(); }
   tphLoad(); buildParts(); buildDeploys(); buildTpl(); buildGrades(); buildRaidbar();
+  buildFold(); refreshInv();     // 1.51.0：两侧收起把手 + 材质按钮持有量
   applySize(); fitCamera((innerWidth / Math.max(1, innerHeight)) < 0.72 ? 0.96 : 0.86); refreshCost(); refreshHud();
   // 默认演示房：3x3 石屋，双门 + 两窗 + 内隔间 + 半层楼板（开顶方便看内部）
   (function demo() {
@@ -9070,7 +12297,10 @@
     }
     return noiseBuf;
   }
-  function snd(kind) {
+  function vib(ms) {
+    try { if (VIB.on && navigator.vibrate) navigator.vibrate(ms || 10); } catch (e) {}
+  }
+  function snd(kind, g) {
     if (!sndOn) return;
     var a = ac(); if (!a) return;
     try {
@@ -9082,8 +12312,11 @@
         src.connect(f); f.connect(g); g.connect(a.destination); src.start();
       } else {
         var o = a.createOscillator(), gg = a.createGain();
-        var base = kind === 'place' ? 520 : kind === 'up' ? 300 : 760;
-        o.type = 'triangle';
+        // #3840：木闷、石沉、金属脆
+        var mt = (g == null ? 1 : g);
+        var base = kind === 'place' ? (mt <= 1 ? 360 : mt === 2 ? 520 : mt === 3 ? 780 : 940)
+                 : kind === 'up' ? 300 : 760;
+        o.type = kind === 'place' ? (mt <= 1 ? 'sine' : mt === 2 ? 'triangle' : 'square') : 'triangle';
         o.frequency.setValueAtTime(base, a.currentTime);
         o.frequency.exponentialRampToValueAtTime(kind === 'place' ? base * 1.6 : base * 0.7, a.currentTime + 0.09);
         gg.gain.setValueAtTime(0.10, a.currentTime);
@@ -9517,7 +12750,7 @@
       x.fillText(enP ? 'No raid route yet' : '还没算出抄家路线', 64, H - 130);
     }
     x.fillStyle = '#7f93ab'; x.font = '24px -apple-system,sans-serif';
-    x.fillText('IK Toolbox · house3d 1.43.1 · ' + (enP ? new Date().toLocaleDateString('en-US') : new Date().toLocaleDateString('zh-CN')), 64, H - 74);
+    x.fillText('IK Toolbox · house3d 1.58.0 · ' + (enP ? new Date().toLocaleDateString('en-US') : new Date().toLocaleDateString('zh-CN')), 64, H - 74);
     var a = document.createElement('a');
     a.download = 'ik-house3d-' + Date.now() + '.png';
     a.href = c.toDataURL('image/png');
@@ -9939,6 +13172,17 @@
       if (ADAPT.errs.length > 20) ADAPT.errs.shift();
     });
   } catch (e) {}
+  // 1.45.0（#3803）：悬空提示 chip 挂在左上造价卡下方
+  (function () {
+    if (document.getElementById('unsChip')) return;
+    var c = document.createElement('div');
+    c.id = 'unsChip';
+    c.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:150px;z-index:8;display:none;' +
+      'padding:5px 11px;border-radius:11px;background:rgba(214,92,72,.9);color:#fff;font-size:11px;font-weight:600;' +
+      'letter-spacing:.2px;box-shadow:0 6px 16px rgba(0,0,0,.34)';
+    c.onclick = function () { unsSheet(); };
+    document.body.appendChild(c);
+  })();
   setTimeout(adaptAuto, 700);
 
   var padTick = 0;
@@ -9950,9 +13194,14 @@
     var raw = (t - lastT) / 1000;
     var dt = Math.min(0.05, raw);
     lastT = t;
-    var animating = SIM.on || walk.on || FX.length > 0 || shakeT > 0 || fadeBusy() || (routeGroup && arrowTex);
+    var animating = SIM.on || walk.on || FX.length > 0 || shakeT > 0 || FALL.list.length > 0 || fadeBusy() || (routeGroup && arrowTex);
     if (!dirty && !animating && (t - lastDraw) < 700) return;
+    if (RISE.list.length) stepRise(dt);
+    if (FALL.list.length) stepFall(dt);
+    if (DEB.length) stepDebris(dt);
+    stepUpAnim(dt);
     if (walk.on) walkStep(dt);
+    updateHeldTool(walk.on, dt);
     updateFade(dt);
     updateFX(dt);
     if (shakeOff) { camera.position.sub(shakeOff); shakeOff = null; }
