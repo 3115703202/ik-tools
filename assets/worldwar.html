@@ -12520,7 +12520,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.45.0';
+  var VERSION = '9.46.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12634,7 +12634,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.45.0';
+  var VERSION = '9.46.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12818,7 +12818,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.45.0';
+  var VERSION = '9.46.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -13052,7 +13052,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.45.0';
+  var VERSION = '9.46.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -13151,7 +13151,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.45.0';
+  var VERSION='9.46.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -13181,7 +13181,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.45.0';
+  var VERSION='9.46.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -13203,7 +13203,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.45.0';
+  var VERSION='9.46.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -13224,7 +13224,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.45.0';
+  var VERSION='9.46.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -13248,7 +13248,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.45.0';
+  var VERSION='9.46.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -13269,7 +13269,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.45.0';
+  var VERSION='9.46.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -14034,7 +14034,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.45.0';
+  var VER = '9.46.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -15577,7 +15577,7 @@ function updatePpChip(){
   }
 
   window.__n26 = {
-    ver: '9.45.0',
+    ver: '9.46.0',
     refresh: refresh,
     enhance: enhance,
     ask: ask, closeAsk: closeAsk,
@@ -15615,7 +15615,7 @@ function updatePpChip(){
 /* ===== n27：内政建设（F07）+ 军备生产（F08）= 9.31.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.45.0';
+  var VER = '9.46.0';
   var ST = {
     sort: 'type', pick: false, sel: {}, pause: {}, lastBq: null, done: [], plog: [], bl: [],
     lastEq: null, trend: [], qsig: '', t: 0
@@ -16105,7 +16105,7 @@ function updatePpChip(){
 /* ===== n28：科技树（F09）+ 国策树（F10）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.45.0';
+  var VER = '9.46.0';
   var ST = {
     scale: 1, q: '', lazy: 0, cmpA: 0, cmpB: 1, sel: null, fq: '', fbr: { mil: 1, eco: 1, dip: 1 },
     lastDay: -1, lastDone: -1, hist: [], fhist: [], sig: '', t: 0, ask: null, modal: null
@@ -16663,7 +16663,7 @@ function updatePpChip(){
 /* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.45.0';
+  var VER = '9.46.0';
   var KEY = 'ww29_tpl', KEYK = 'ww29_read';
   var ST = {
     airTpl: [], navTpl: [], tplName: '', regionOpen: 1, pickMode: 0, region: null, radius: 300,
@@ -17295,7 +17295,7 @@ function updatePpChip(){
 <script id="n30js">
 /* ===== n30：F13 图鉴 + F14 设置与存档 = 9.37.0 ===== */
 (function () {
-  var VER = '9.45.0', BUILD = '642';
+  var VER = '9.46.0', BUILD = '643';
   var K = 'ww30_', ST = {
     tab: 'nat', q: '', hist: [], cont: 'all', camp: 'all', sort: 'name', sel: null, cmp: [], fav: {},
     batch: 1, err: '', kb: -1, setq: '', grp: { play: 1, exp: 1, save: 0, adv: 0 },
@@ -17632,7 +17632,7 @@ function updatePpChip(){
       var desc;
       if (!s.o) desc = L('空槽 · 点「存」写入当前进度', 'empty');
       else desc = (s.o.era || '—') + ' · ' + (s.o.n || (s.o.s && s.o.s.player) || L('未知国家', '?')) + ' · ' + L('第 ' + (s.o.d || 0) + ' 天', 'day ' + (s.o.d || 0)) +
-        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.45.0'), 'v' + (s.o.ver || '9.45.0'));
+        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.46.0'), 'v' + (s.o.ver || '9.46.0'));
       return '<div class="n30it"><div class="l"><b>' + L('存档 ', 'Slot ') + i + '</b><em>' + esc(desc) + '</em></div>' +
         '<div class="r"><button data-n30="slotSave:' + i + '">' + L('存', 'Save') + '</button>' +
         '<button data-n30="slotLoad:' + i + '">' + L('读', 'Load') + '</button>' +
@@ -18070,7 +18070,7 @@ function updatePpChip(){
 <script id="n31js">
 /* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.37.0 ===== */
 (function () {
-  var VER = '9.45.0', BUILD = '633', K = 'ww31_';
+  var VER = '9.46.0', BUILD = '633', K = 'ww31_';
   var ST = {
     tab: 'night', sel: null, mm: 1, ar: 1, nato: 1, log: [], eco: [], cool: {}, moves: [],
     res: null, eres: null, pol: { oil: '1', rat: '1', lab: '1' }, polcd: 0, tax: '1',
@@ -19856,7 +19856,7 @@ function updatePpChip(){
 (function () {
   'use strict';
   var E = window.WW_ENGINE || {};
-  var VER = '9.45.0', BUILD = '642';
+  var VER = '9.46.0', BUILD = '643';
   function W() { try { return (window.__ww && __ww.world) || null; } catch (e) { return null; } }
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -20617,7 +20617,7 @@ function updatePpChip(){
 (function(){
 if(window.__n34boot) return; window.__n34boot=1;
   // ============ worldwar 9.38.0 n34：F21 作战计划 + F22 战争部/和谈/事件简报 ============
-  var VER = '9.45.0', BUILD = '642';
+  var VER = '9.46.0', BUILD = '643';
   function L() { try { return (typeof getLang === 'function' && getLang() === 'en') ? 'en' : 'zh'; } catch (e) { return 'zh'; } }
   function T(zh, en) { return L() === 'en' ? (en || zh) : zh; }
   function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
@@ -21940,7 +21940,7 @@ body:has(#n35diag.on) #tapPulse{ display:none !important; }
 (function(){
 if(window.__n35boot) return; window.__n35boot=1;
   // ============ n35 外壳：版本号 / 语言源统一 / 崩溃日志 / 错误边界 / 安全区 / 性能 / 刷新合并 ============
-  var VER = '9.45.0', BUILD = '642', K35 = 'ww35_';
+  var VER = '9.46.0', BUILD = '643', K35 = 'ww35_';
   var KCRASH = K35 + 'crash', KTOUR = K35 + 'tour', KPERF = K35 + 'perf', KLITE = K35 + 'lite';
 
   function L() {
@@ -23169,7 +23169,7 @@ html.n36rm *, html.n36rm *::before, html.n36rm *::after{
 </style>
 <script id="n36js">(function(){if(window.__n36boot)return;window.__n36boot=1;
   /* ============ 9.40.0 / 637 · 第八卷 A/B 段 ============ */
-  var VER = '9.45.0', BUILD = '642';
+  var VER = '9.46.0', BUILD = '643';
   var q = function (s, r) { return (r || document).querySelector(s); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var L = function () { try { return (window.getLang && window.getLang()) || 'zh'; } catch (e) { return 'zh'; } };
@@ -24741,7 +24741,7 @@ body.hoi-battle #n37mini{ opacity:.15; pointer-events:none; }
 </style>
 <script id="n37js"> (function () {
   if (window.__n37boot) return; window.__n37boot = 1;
-  var VER = '9.45.0', BUILD = '642';
+  var VER = '9.46.0', BUILD = '643';
   var K = 'ww37_';
   var LS = window.localStorage;
 
@@ -26498,7 +26498,7 @@ body.n38layOn #n38fab{opacity:.35}
 </style>
 <script id="n38js">(function () {
   if (window.__n38boot) return; window.__n38boot = 1;
-  var VER = '9.45.0', BUILD = '642';
+  var VER = '9.46.0', BUILD = '643';
   var K = 'ww38_';
   var LS = window.localStorage;
 
@@ -28018,7 +28018,7 @@ body.n39on #n39fab.on{display:none}
   var W = window.WW_ENGINE;
   if (!W || window.__n39) return;
 
-  var N39V = '9.45.0';
+  var N39V = '9.46.0';
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function mk(t, c, x) { var d = document.createElement(t); if (c) d.className = c; if (x != null) d.textContent = x; return d; }
@@ -29994,14 +29994,14 @@ body.n39on #n39fab.on{display:none}
       var raw = localStorage.getItem('n40_state');
       if (raw) {
         var o = JSON.parse(raw);
-        if (o && o.ver === '9.45.0' && o.player === (wd() && wd().player)) S = o;
+        if (o && o.ver === '9.46.0' && o.player === (wd() && wd().player)) S = o;
       }
     } catch (e) { }
     return S;
   }
   function save() {
     var s = store();
-    s.ver = '9.45.0';
+    s.ver = '9.46.0';
     s.player = wd() && wd().player;
     if (s.log.length > 200) s.log = s.log.slice(-200);
     try { localStorage.setItem('n40_state', JSON.stringify(s)); } catch (e) { }
@@ -31837,7 +31837,7 @@ body.n39on #n39fab.on{display:none}
     function A(n, ok) { out.push({ n: n, ok: !!ok }); }
     var mine = w ? N.mine(w) : [];
     var f = mine[0];
-    A('版本 9.45.0', window.WW_VER === '9.45.0');
+    A('版本 9.45.0', window.WW_VER === '9.46.0');
     A('四层就绪', !!window.__n41 && !!window.__n41AI && !!window.__n41UI && !!window.__n41audit);
     A('入口按钮', !!q('#n41fab'));
     A('面板', !!q('#n41panel'));
@@ -31876,6 +31876,1023 @@ body.n39on #n39fab.on{display:none}
   window.__n41auditOverflow = function () {
     var bad = [];
     ['.p41head', '.p41tabs', '.p41foot', '#n41body'].forEach(function (s) {
+      var e = q(s); if (!e) return;
+      if (e.scrollWidth > e.clientWidth + 2) bad.push(s + ' 横向溢出 ' + e.scrollWidth + '>' + e.clientWidth);
+    });
+    return bad;
+  };
+})();
+
+</script>
+<style id="n42css">
+#n42fab{position:fixed;z-index:2147483005;width:48px;height:48px;border-radius:14px;border:1px solid rgba(224,186,110,.55);
+background:linear-gradient(180deg,rgba(46,44,30,.97),rgba(24,24,16,.97));color:#e8dcc0;font-size:16px;font-weight:700;
+box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#n42fab:active{transform:scale(.94)}
+#n42panel{position:fixed;z-index:2147483006;right:0;top:0;bottom:0;width:min(420px,94vw);display:none;flex-direction:column;
+background:linear-gradient(180deg,#191b12,#12140e);border-left:1px solid rgba(224,186,110,.28);box-shadow:-8px 0 28px rgba(0,0,0,.5);
+color:#e6dcc4;font-size:12.5px}
+#n42panel.on{display:flex}
+#n42panel.wide{width:min(520px,96vw)}
+.p42head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(224,186,110,.18)}
+.p42head b{font-size:15px;color:#e0ba6e;letter-spacing:.5px}
+.p42head span{flex:1;font-size:11.5px;color:#a89c7c;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p42head button{width:28px;height:28px;border-radius:9px;border:1px solid rgba(224,186,110,.3);background:rgba(255,255,255,.05);color:#d8cda8;font-size:13px}
+.p42tabs{display:flex;gap:5px;padding:8px 10px;border-bottom:1px solid rgba(224,186,110,.12);overflow-x:auto}
+.p42tabs button{flex:1 0 auto;min-width:52px;height:30px;border-radius:9px;border:1px solid rgba(224,186,110,.22);
+background:rgba(255,255,255,.04);color:#bdb197;font-size:12px}
+.p42tabs button.on{background:linear-gradient(180deg,rgba(224,186,110,.9),rgba(184,146,74,.9));color:#1a1508;font-weight:700;border-color:#e0ba6e}
+#n42body{flex:1;overflow-y:auto;padding:10px 12px 16px;display:flex;flex-direction:column;gap:9px}
+#n42body>*{flex:0 0 auto}
+.p42foot{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid rgba(224,186,110,.18);font-size:11px;color:#a89c7c}
+.p42foot span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p42foot button{height:30px;padding:0 10px;border-radius:8px;border:1px solid rgba(224,186,110,.3);background:rgba(255,255,255,.05);color:#d8cda8;font-size:11px}
+.t42{font-size:11px;color:#e0ba6e;letter-spacing:.6px;margin-top:2px;padding-left:2px;border-left:3px solid rgba(224,186,110,.7)}
+.hint{font-size:11px;line-height:1.55;color:#9a9078;background:rgba(255,255,255,.03);border:1px solid rgba(224,186,110,.12);border-radius:9px;padding:7px 9px}
+.empty{font-size:11.5px;color:#8d846c;padding:8px;text-align:center;border:1px dashed rgba(224,186,110,.2);border-radius:9px}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.tri .tc{background:rgba(255,255,255,.04);border:1px solid rgba(224,186,110,.18);border-radius:10px;padding:8px 6px;text-align:center}
+.tri .tc b{display:block;font-size:16px;color:#f0e2bd;line-height:1.25}
+.tri .tc span{font-size:10.5px;color:#9a9078}
+.k2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.k2>div{display:flex;align-items:center;justify-content:space-between;gap:6px;background:rgba(255,255,255,.04);
+border:1px solid rgba(224,186,110,.14);border-radius:9px;padding:7px 9px;min-height:32px}
+.k2>div span{font-size:11px;color:#9a9078;white-space:nowrap}
+.k2>div b{font-size:13px;color:#eee0bb}
+.cmp{display:flex;flex-direction:column;gap:4px}
+.cmrow{display:flex;align-items:center;gap:6px;font-size:11.5px;background:rgba(255,255,255,.03);border-radius:8px;padding:5px 8px;min-height:30px}
+.cmrow i{flex:0 0 44px;color:#9a9078;font-style:normal}
+.cmrow b{min-width:44px;text-align:right;color:#e6dcc4}
+.cmrow em{color:#7c7460;font-style:normal;padding:0 1px}
+.cmrow span{margin-left:auto;font-size:11px;white-space:nowrap}
+.sl{display:flex;flex-direction:column;gap:4px;background:rgba(255,255,255,.03);border:1px solid rgba(224,186,110,.14);border-radius:9px;padding:7px 9px}
+.sl label{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#bdb197}
+.sl label b{color:#f0e2bd;font-size:12.5px}
+.sl label .mu{margin-left:auto;color:#8d846c;font-size:10.5px}
+.sl input[type=range]{-webkit-appearance:none;appearance:none;height:28px;background:transparent}
+.sl input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:rgba(224,186,110,.28)}
+.sl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;
+background:linear-gradient(180deg,#f0d9a4,#c99f52);border:1px solid #6b5323}
+.sw{display:flex;flex-direction:column;gap:5px}
+.swrow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.03);border:1px solid rgba(224,186,110,.14);border-radius:9px;padding:6px 9px;min-height:36px}
+.swrow span{flex:1;font-size:11.5px;line-height:1.35;color:#c6ba9c}
+.swrow button{width:44px;height:26px;border-radius:13px;border:1px solid rgba(224,186,110,.3);background:rgba(255,255,255,.06);color:#a89c7c;font-size:11px}
+.swrow button.on{background:linear-gradient(180deg,rgba(224,186,110,.92),rgba(184,146,74,.92));color:#1a1508;font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts button{flex:1 1 46%;min-height:34px;border-radius:9px;border:1px solid rgba(224,186,110,.26);
+background:rgba(255,255,255,.05);color:#e2d6b4;font-size:11.5px;padding:6px 8px}
+.acts button:active{background:rgba(224,186,110,.2)}
+.acts button.on{background:linear-gradient(180deg,rgba(224,186,110,.92),rgba(184,146,74,.92));color:#1a1508;font-weight:700}
+.acts button[disabled]{opacity:.4}
+.rcard{background:rgba(255,255,255,.04);border:1px solid rgba(224,186,110,.18);border-radius:10px;padding:8px 9px;display:flex;flex-direction:column;gap:6px}
+.rcard.low{border-color:rgba(255,120,96,.55);background:rgba(120,40,28,.18)}
+.rcard .rh{display:flex;align-items:center;gap:6px}
+.rcard .rh b{font-size:12.5px;color:#f0e2bd}
+.rcard .rh span{margin-left:auto;font-size:10.5px;color:#6ad07c}
+.rcard.low .rh span{color:#ff9b8a}
+.rcard .rn{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.rcard .rn span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rcard .rn i{font-size:10px;color:#9a9078;font-style:normal;display:block}
+.rcard .rn b{font-size:12px;color:#e6dcc4}
+.rcard .racts{display:flex;align-items:center;gap:6px}
+.rcard .racts button{height:28px;padding:0 10px;border-radius:8px;border:1px solid rgba(224,186,110,.26);background:rgba(255,255,255,.05);color:#ded2ae;font-size:11px}
+.rcard .racts span{margin-left:auto;font-size:10.5px;color:#8d846c}
+.trrow{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.03);border:1px solid rgba(224,186,110,.14);border-radius:9px;padding:6px 9px;min-height:36px}
+.trrow b{font-size:12px;color:#e9dcb8;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trrow em{flex:1;font-size:10.5px;color:#9a9078;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trrow button{height:28px;padding:0 10px;border-radius:8px;border:1px solid rgba(224,186,110,.3);background:rgba(255,255,255,.05);color:#ded2ae;font-size:11px}
+.chart{display:flex;align-items:flex-end;gap:2px;height:96px;padding:6px;background:rgba(255,255,255,.03);
+border:1px solid rgba(224,186,110,.14);border-radius:10px;overflow:hidden}
+.bar2{flex:1 1 0;min-width:3px;display:flex;align-items:flex-end;gap:1px;height:100%}
+.bar2 i{flex:1 1 50%;border-radius:2px 2px 0 0;min-height:1px;display:block}
+.bar2 i.in{background:linear-gradient(180deg,#7fe08f,#3f8f52)}
+.bar2 i.ex{background:linear-gradient(180deg,#ff9b8a,#a9453a)}
+.mrow{display:flex;align-items:center;gap:8px;font-size:11.5px;background:rgba(255,255,255,.03);border-radius:8px;padding:5px 9px;min-height:30px}
+.mrow i{flex:0 0 64px;color:#9a9078;font-style:normal}
+.mrow b{min-width:46px;text-align:right;color:#cfe6cd}
+.mrow em{color:#7c7460;font-style:normal}
+.mrow span{margin-left:auto}
+.simbox{display:flex;flex-direction:column;gap:4px;background:rgba(96,150,90,.12);border:1px solid rgba(120,200,130,.35);border-radius:10px;padding:9px}
+.simbox b{font-size:12.5px;color:#a9e2a8}
+.simbox em{font-size:11px;color:#9a9078;font-style:normal;line-height:1.5}
+.evrow{display:flex;gap:7px;align-items:baseline;font-size:11.5px;background:rgba(255,255,255,.03);border-radius:8px;padding:5px 9px}
+.evrow b{flex:0 0 62px;color:#9a9078;font-size:10.5px}
+.evrow em{color:#e9dcb8;font-style:normal}
+.evrow span{color:#8d846c;font-size:10.5px;margin-left:auto}
+#n42toast{position:fixed;z-index:2147483007;left:50%;bottom:96px;transform:translate(-50%,12px);max-width:86vw;
+background:rgba(30,28,18,.96);border:1px solid rgba(224,186,110,.42);border-radius:10px;padding:8px 13px;
+color:#f0e2bd;font-size:12px;opacity:0;pointer-events:none;transition:.22s;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#n42toast.on{opacity:1;transform:translate(-50%,0)}
+#n42diagblk{display:flex;flex-direction:column;gap:6px;line-height:1.6}
+#n42diagblk .dbtns{display:flex;flex-wrap:wrap;gap:6px}
+#n42diagblk .dbtns button{flex:1 1 46%;min-height:32px;border-radius:8px;border:1px solid rgba(224,186,110,.3);
+background:rgba(255,255,255,.05);color:#ded2ae;font-size:11.5px}
+@media (max-width:380px){#n42panel{width:100%}.k2>div b{font-size:12px}.p42tabs button{min-width:48px;font-size:11px}}
+@media (max-height:430px){#n42body{padding:8px 10px}.chart{height:74px}}
+
+</style>
+<script id="n42js">
+/* n42 经济与人口：数据层 */
+(function () {
+  var W = window.WW_ENGINE;
+  if (!W) return;
+
+  var KEY = 'n42_state';
+  var DEFP = {
+    taxRate: 20,
+    mil: 33, civ: 34, sci: 33,
+    warEco: 0, ration: 0, autoAid: 1,
+    price: { grain: 0.6, steel: 1.1, coal: 0.7, fuel: 1.6 },
+    k: { inc: 1, upkeep: 1, stab: 1, growth: 1 }
+  };
+  var S = null;
+
+  function q(s) { return document.querySelector(s); }
+  function qa(s) { return [].slice.call(document.querySelectorAll(s)); }
+  function mk(t, c) { var e = document.createElement(t); if (c) e.className = c; return e; }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function wd() { return window.__ww && window.__ww.world; }
+  function rnd(n) { return Math.floor(Math.random() * n); }
+
+  function load() {
+    if (S) return S;
+    try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
+    if (!S || typeof S !== 'object') S = {};
+    var p = S.p || {};
+    S.p = {
+      taxRate: num(p.taxRate, DEFP.taxRate, 0, 100),
+      mil: num(p.mil, DEFP.mil, 0, 100), civ: num(p.civ, DEFP.civ, 0, 100), sci: num(p.sci, DEFP.sci, 0, 100),
+      warEco: p.warEco ? 1 : 0, ration: p.ration ? 1 : 0,
+      autoAid: p.autoAid == null ? 1 : (p.autoAid ? 1 : 0),
+      price: { grain: num(p.price && p.price.grain, DEFP.price.grain, 0.1, 8), steel: num(p.price && p.price.steel, DEFP.price.steel, 0.1, 8), coal: num(p.price && p.price.coal, DEFP.price.coal, 0.1, 8), fuel: num(p.price && p.price.fuel, DEFP.price.fuel, 0.1, 8) },
+      k: { inc: num(p.k && p.k.inc, 1, 0.2, 3), upkeep: num(p.k && p.k.upkeep, 1, 0.2, 3), stab: num(p.k && p.k.stab, 1, 0.2, 3), growth: num(p.k && p.k.growth, 1, 0.2, 3) }
+    };
+    S.hist = S.hist || [];
+    S.ev = S.ev || [];
+    S.cur = S.cur || null;
+    S.crash = S.crash || { n: 0, days: 0, till: 0 };
+    S.mon = S.mon || [];
+    S.loans = S.loans || [];
+    S.key = S.key || '';
+    return S;
+  }
+  function num(v, d, a, b) { v = +v; if (!isFinite(v)) return d; return clamp(v, a, b); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(load())); } catch (e) { } }
+
+  function myKey(w) { return (w.player || '') + '|' + (w.seed || w.gid || w.mapSeed || ''); }
+  function ensure() {
+    var s = load(), w = wd();
+    if (!w) return s;
+    var k = myKey(w);
+    if (s.key !== k) {
+      s.hist = []; s.ev = []; s.cur = null; s.mon = []; s.loans = [];
+      s.crash = { n: 0, days: 0, till: 0 };
+      s.open = snapOf(w, w.nations[w.player]);
+      s.key = k;
+      save();
+    }
+    if (!s.open) { s.open = snapOf(w, w.nations[w.player]); save(); }
+    return s;
+  }
+
+  /* ---------- 三层经济模型 #5471 ---------- */
+  function taxK(w) { return w.era === 'modern' ? 1.3 : w.era === 'ancient' ? 0.55 : 1.0; }
+
+  function finance(w, n) {
+    n = n || (w && w.nations[w.player]);
+    if (!n) return null;
+    var s = load();
+    var tk = taxK(w);
+    var war = !!(window.__ww && w && W.enemyCountOf && W.enemyCountOf(w, n.id) > 0);
+    var pop = +n.pop || 0;
+    var fc = +n.featCount || 0;
+    var tech = +n.tech || 1;
+    var prod = +n.prod || 0;
+    var ind = prod + fc * 0.6;
+    var gdp = pop * (8 + tech * 2) + ind * 6 + fc * 1.5;
+    var incBase = (pop * 0.085 + fc * 0.55) * (0.6 + tech * 0.5) * tk * (war ? 0.84 : 1);
+    var tmult = 0.6 + s.p.taxRate / 50;                       /* 20% → 1.0 */
+    var evm = s.cur && s.cur.until > (w.day || 0) ? s.cur.mInc : 1;
+    var crashM = crashOn(w, s) ? 0.7 : 1;
+    var inc = incBase * tmult * evm * crashM * s.p.k.inc;
+    var overhead = (pop * 0.033 + fc * 0.25) * tk * (war ? 1.15 : 1);
+    var upkeep = 0;
+    try {
+      var air = W.airOf(n), nav = W.navyOf(n);
+      var armies = (w.armies || []).filter(function (a) { return a.owner === n.id; });
+      armies.forEach(function (a) { upkeep += (a.troops || 0) * 0.0042; });
+      upkeep += (air.f + air.c + air.b + air.t) * 0.35 + (nav.dd + nav.bb * 2 + nav.cv * 3 + nav.ss * 1.5) * 0.6;
+    } catch (e) { }
+    var milShare = s.p.mil / 100;
+    upkeep = upkeep * (0.85 + milShare * 0.45) * s.p.k.upkeep;
+    var welfare = overhead * (0.9 + (s.p.civ / 100) * 0.3);
+    var exp = welfare + upkeep;
+    var net = inc - exp;
+    var perCap = pop > 0 ? gdp / pop : 0;
+    var unemp = unempOf(w, n);
+    var debt = +n.debt || 0;
+    var debtCap = Math.max(120, pop * 80);
+    return {
+      gdp: Math.round(gdp * 10) / 10, ind: Math.round(ind * 10) / 10,
+      tax: Math.round(inc * 10) / 10, inc: Math.round(inc * 10) / 10, exp: Math.round(exp * 10) / 10,
+      net: Math.round(net * 10) / 10, perCap: Math.round(perCap * 100) / 100,
+      pop: Math.round(pop * 100) / 100, unemp: unemp, debt: debt, debtCap: debtCap,
+      infl: +n.infl || 0, stab: Math.round((n.stab == null ? 50 : n.stab) * 10) / 10,
+      morale: Math.round((n.morale == null ? 0.5 : n.morale) * 100) / 10,
+      gold: Math.round(n.gold || 0), war: war, crashed: crashOn(w, s), tmult: tmult,
+      mil: s.p.mil, civ: s.p.civ, sci: s.p.sci, pro: Math.round(s.p.taxRate)
+    };
+  }
+
+  function unempOf(w, n) {
+    var pop = +n.pop || 1, ind = (+n.prod || 0) + (+n.featCount || 0) * 0.6;
+    var jobs = ind * 1.55;
+    var u = 1 - Math.min(1, jobs / Math.max(1, pop * 0.55));
+    u = clamp(u * (1 - (load().p.civ - 34) / 400), 0.02, 0.45);
+    return Math.round(u * 1000) / 1000;
+  }
+
+  function crashOn(w, s) {
+    var c = s.crash;
+    return !!(c && c.till && (w.day || 0) < c.till);
+  }
+
+  /* ---------- 资源 #5475 ---------- */
+  var RES = { grain: { n: '粮食', key: 'grain' }, steel: { n: '钢铁', key: 'steel' }, coal: { n: '煤炭', key: 'coal' }, fuel: { n: '燃油', key: 'fuel' } };
+  function resOf(w, n) {
+    n = n || (w && w.nations[w.player]);
+    if (!n) return [];
+    var s = load();
+    var armies = (w.armies || []).filter(function (a) { return a.owner === n.id; });
+    var armyN = armies.length, reserve = +n.reserve || 0;
+    var ration = s.p.ration ? 0.7 : 1;
+    var out = [];
+    ['grain', 'steel', 'coal', 'fuel'].forEach(function (k) {
+      var stock = Math.round((+n[k] || 0) * 10) / 10;
+      var prodD = 0, useD = 0;
+      if (k === 'grain') { prodD = (+n.pop || 0) * 0.012 + (+n.featCount || 0) * 0.12; useD = (armyN * 0.8 + reserve * 0.002) * ration; }
+      else if (k === 'steel') { prodD = (+n.featCount || 0) * 0.10 + (+n.prod || 0) * 0.02; useD = armyN * 0.25 + reserve * 0.0006; }
+      else if (k === 'coal') { prodD = (+n.featCount || 0) * 0.08 + (+n.prod || 0) * 0.015; useD = armyN * 0.18 + reserve * 0.0005; }
+      else { prodD = (+n.featCount || 0) * 0.03 + (+n.prod || 0) * 0.01; useD = armyN * 0.32 + reserve * 0.0004; }
+      var low = stock < (k === 'grain' ? 10 : 5);
+      out.push({ k: k, n: RES[k].n, stock: stock, prod: Math.round(prodD * 100) / 100, use: Math.round(useD * 100) / 100, d: Math.round((prodD - useD) * 100) / 100, low: low, price: s.p.price[k] });
+    });
+    return out;
+  }
+
+  /* ---------- 快照 #5489 ---------- */
+  function snapOf(w, n) {
+    if (!n) return null;
+    var f = finance(w, n);
+    return { d: w.day || 0, pop: Math.round((+n.pop || 0) * 100) / 100, gold: Math.round(n.gold || 0), gdp: f ? f.gdp : 0, ind: f ? f.ind : 0, tax: f ? f.tax : 0, tech: Math.round((+n.tech || 1) * 100) / 100 };
+  }
+  function compare(w, n) {
+    var s = ensure();
+    var now = snapOf(w, n);
+    return { a: s.open, b: now };
+  }
+
+  /* ---------- 图表 #5484 ---------- */
+  function histPush(w, n) {
+    var s = load();
+    var f = finance(w, n);
+    if (!f) return;
+    var last = s.hist[s.hist.length - 1];
+    if (last && last.d === (w.day || 0)) return;
+    s.hist.push({ d: w.day || 0, inc: f.inc, exp: f.exp, net: f.net, gold: f.gold, pop: f.pop });
+    if (s.hist.length > 90) s.hist.shift();
+    if ((w.day || 0) % 30 === 0) {
+      s.mon.push({ d: w.day || 0, inc: f.inc * 30, exp: f.exp * 30, net: f.net * 30, gold: f.gold, pop: f.pop });
+      if (s.mon.length > 24) s.mon.shift();
+    }
+    save();
+  }
+
+  /* ---------- 预算 #5485 ---------- */
+  function setBudget(mil, civ, sci) {
+    var s = load();
+    mil = clamp(Math.round(+mil || 0), 0, 100); civ = clamp(Math.round(+civ || 0), 0, 100); sci = clamp(Math.round(+sci || 0), 0, 100);
+    var t = mil + civ + sci;
+    if (t <= 0) { mil = civ = sci = 33; t = 99; }
+    if (Math.abs(t - 100) > 0) {
+      var k = 100 / t;
+      mil = Math.round(mil * k); civ = Math.round(civ * k); sci = 100 - mil - civ;
+      if (sci < 0) { sci = 0; civ = 100 - mil; }
+      if (civ < 0) { civ = 0; mil = 100 - sci; }
+    }
+    s.p.mil = mil; s.p.civ = civ; s.p.sci = sci; save();
+    return { mil: mil, civ: civ, sci: sci };
+  }
+
+  /* ---------- 财政动作 #5482 #5483 #5492 ---------- */
+  function loan(w, amt) {
+    var n = w.nations[w.player], s = load();
+    amt = Math.round(+amt || 0);
+    if (amt <= 0) return { ok: false, msg: '金额不合法' };
+    var debt = +n.debt || 0;
+    var cap = Math.max(240, (+n.pop || 0) * 80);
+    if (debt + amt > cap) return { ok: false, msg: '债务已接近上限（' + Math.round(cap) + ' 金）' };
+    n.gold = (+n.gold || 0) + amt;
+    n.debt = debt + amt * 1.1;
+    s.loans.push({ d: w.day, a: amt, rate: 1.1 });
+    if (s.loans.length > 12) s.loans.shift();
+    save();
+    return { ok: true, msg: '借入 ' + amt + ' 金，债务 +' + Math.round(amt * 1.1) };
+  }
+  function repay(w, amt) {
+    var n = w.nations[w.player];
+    amt = Math.round(+amt || 0);
+    var debt = +n.debt || 0;
+    if (amt <= 0) return { ok: false, msg: '金额不合法' };
+    if (debt <= 0) return { ok: false, msg: '没有债务' };
+    if ((+n.gold || 0) < amt) return { ok: false, msg: '金库不足' };
+    var pay = Math.min(amt, debt);
+    n.gold -= pay; n.debt = Math.max(0, debt - pay);
+    return { ok: true, msg: '偿还 ' + Math.round(pay) + ' 金，债务剩 ' + Math.round(n.debt) };
+  }
+  function aid(w) {
+    var n = w.nations[w.player];
+    var best = null;
+    try {
+      W.tradePartners(w, w.player).forEach(function (p) { if (!best || p.rel > best.rel) best = p; });
+    } catch (e) { }
+    if (!best) return { ok: false, msg: '没有可求援的国家（关系需 ≥ -10 且未交战）' };
+    var rel = best.rel || 10;
+    var amt = Math.round(clamp(60 + rel * 3, 60, 260));
+    n.gold = (+n.gold || 0) + amt;
+    try { var kk = w.player < best.id ? w.player + '|' + best.id : best.id + '|' + w.player; w.rel[kk] = Math.max(-20, (w.rel[kk] === undefined ? 10 : w.rel[kk]) - 6); } catch (e) { }
+    return { ok: true, msg: best.name + ' 援助 ' + amt + ' 金（关系 -6）' };
+  }
+  function plunder(w) {
+    var r = null;
+    try { r = W.e7Plunder(w, w.player); } catch (e) { r = { ok: false, msg: String(e) }; }
+    return r || { ok: false, msg: '掠夺失败' };
+  }
+  function sell(w, res, amt) {
+    var n = w.nations[w.player], s = load();
+    if (!RES[res]) return { ok: false, msg: '资源类型错误' };
+    amt = Math.round(+amt || 0);
+    var stock = +n[res] || 0;
+    if (amt <= 0) return { ok: false, msg: '数量不合法' };
+    if (stock < amt) return { ok: false, msg: '存量不足（现有 ' + Math.round(stock) + '）' };
+    var gain = Math.round(amt * s.p.price[res]);
+    n[res] = stock - amt;
+    n.gold = (+n.gold || 0) + gain;
+    return { ok: true, msg: '出口 ' + amt + ' ' + RES[res].n + '，获得 ' + gain + ' 金' };
+  }
+  function draft(w, amt) {  /* #5479 征兵消耗人口 */
+    var n = w.nations[w.player];
+    amt = Math.round(+amt || 0);
+    if (amt < 10) return { ok: false, msg: '至少征 10' };
+    if ((+n.reserve || 0) < amt) return { ok: false, msg: '兵源不足（现有 ' + Math.round(n.reserve) + '）' };
+    if ((n.maxArmies || 3) <= (w.armies || []).filter(function (a) { return a.owner === n.id; }).length) return { ok: false, msg: '军团数已达上限' };
+    var popLoss = amt * 0.0009;
+    n.pop = Math.max(0.2, (+n.pop || 1) - popLoss);
+    n.reserve = (+n.reserve || 0) - amt;
+    var a = null;
+    try { a = W.spawnArmy(w, n, amt); } catch (e) { }
+    return { ok: !!a, msg: a ? ('征兵 ' + amt + ' 人，人口 -' + (Math.round(popLoss * 1000) / 1000)) : '征兵失败（条件不足）' };
+  }
+
+  /* ---------- 经济事件 #5486 ---------- */
+  var EVENTS = [
+    { k: 'dep', t: '大萧条', d: '全国需求萎缩，收入 -15%', mInc: 0.85, days: 60 },
+    { k: 'boom', t: '战后繁荣', d: '订单涌来，收入 +15%', mInc: 1.15, days: 60 },
+    { k: 'inf', t: '通胀抬头', d: '物价上涨，民心 -4%', mInc: 1.0, days: 45, morale: -0.04 },
+    { k: 'strike', t: '工人罢工', d: '工业停摆，收入 -10%', mInc: 0.9, days: 30 },
+    { k: 'harvest', t: '粮食丰收', d: '粮食 +40，收入 +5%', mInc: 1.05, days: 45, grain: 40 },
+    { k: 'oil', t: '油田发现', d: '燃油 +60，出口价 +20%', mInc: 1.03, days: 45, fuel: 60 }
+  ];
+  function fireEvent(w, n, ev) {
+    var s = load();
+    ev = ev || EVENTS[rnd(EVENTS.length)];
+    s.cur = { k: ev.k, t: ev.t, d: ev.d, mInc: ev.mInc || 1, until: (w.day || 0) + (ev.days || 45) };
+    s.ev.push({ d: w.day || 0, t: ev.t, d2: ev.d });
+    if (s.ev.length > 40) s.ev.shift();
+    if (ev.morale) n.morale = clamp((n.morale == null ? 0.5 : n.morale) + ev.morale, 0.15, 1);
+    if (ev.grain) n.grain = (+n.grain || 0) + ev.grain;
+    if (ev.fuel) n.fuel = (+n.fuel || 0) + ev.fuel;
+    save();
+    return s.cur;
+  }
+
+  /* ---------- 平衡校验 #5494 ---------- */
+  function simulate(w, n, years) {
+    n = n || w.nations[w.player];
+    years = years || 20;
+    var s = load();
+    var pop = +n.pop || 1, gold = +n.gold || 0, tech = +n.tech || 1, fc = +n.featCount || 0;
+    var ind = (+n.prod || 0) + fc * 0.6;
+    var tk = taxK(w);
+    var days = years * 360;
+    var minGold = gold, crashYear = 0;
+    for (var d = 1; d <= days; d++) {
+      var b = load();
+      var inc = (pop * 0.085 + fc * 0.55) * (0.6 + tech * 0.5) * tk * (0.6 + b.p.taxRate / 50) * b.p.k.inc;
+      var exp = (pop * 0.033 + fc * 0.25) * tk * 1.05 + ind * 0.02 * (0.85 + b.p.mil / 100 * 0.45) * b.p.k.upkeep;
+      gold += inc - exp;
+      if (gold < 0) { gold = 0; if (!crashYear) crashYear = Math.ceil(d / 360); }
+      if (d % 30 === 0) {
+        pop *= 1 + 0.0009 * b.p.k.growth;
+        tech += 0.0004 * (b.p.sci / 100);
+        ind *= 1.0006;
+      }
+      if (gold < minGold) minGold = gold;
+    }
+    return {
+      years: years, gold: Math.round(gold), pop: Math.round(pop * 100) / 100,
+      gdp: Math.round((pop * (8 + tech * 2) + ind * 6 + fc * 1.5) * 10) / 10,
+      crashYear: crashYear, minGold: Math.round(minGold)
+    };
+  }
+
+  window.__n42 = {
+    q: q, qa: qa, mk: mk, wd: wd, nm: function (id) { var w = wd(); return (w && w.nations[id] && w.nations[id].name) || id || '—'; },
+    load: load, save: save, ensure: ensure, myKey: myKey,
+    finance: finance, unempOf: unempOf, crashOn: crashOn, taxK: taxK,
+    RES: RES, resOf: resOf, snapOf: snapOf, compare: compare, histPush: histPush,
+    setBudget: setBudget, loan: loan, repay: repay, aid: aid, plunder: plunder, sell: sell, draft: draft,
+    EVENTS: EVENTS, fireEvent: fireEvent, simulate: simulate,
+    DEFP: DEFP, toast: function (m) {
+      var t = q('#n42toast');
+      if (!t) { t = mk('div', ''); t.id = 'n42toast'; document.body.appendChild(t); }
+      t.textContent = m; t.classList.add('on');
+      clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('on'); }, 1900);
+    }
+  };
+})();
+
+/* n42 经济与人口：循环包装层 */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n42;
+  if (!W || !N) return;
+  var tick0 = W.tick;
+  if (!tick0) return;
+  var lastEvDay = null, lastAidDay = null;
+
+  function applyPlayer(w, n) {
+    var s = N.load();
+    var p = s.p;
+    var day = w.day || 0;
+    var war = false;
+    try { war = W.enemyCountOf(w, n.id) > 0; } catch (e) { }
+    var tk = N.taxK(w);
+    var pop = +n.pop || 0, fc = +n.featCount || 0, tech = +n.tech || 1;
+
+    /* #5472 税率：与引擎基础收入同式，只补差额 */
+    var incBase = (pop * 0.085 + fc * 0.55) * (0.6 + tech * 0.5) * tk * (war ? 0.84 : 1);
+    var evm = s.cur && s.cur.until > day ? s.cur.mInc : 1;
+    var crashM = N.crashOn(w, s) ? 0.7 : 1;
+    var mult = (0.6 + p.taxRate / 50) * p.k.inc * evm * crashM * (p.warEco ? 1.15 : 1);
+    var g0 = +n.gold; if (!isFinite(g0)) g0 = 0;
+    if (!isFinite(mult) || !isFinite(incBase)) mult = 1;
+    n.gold = Math.max(0, g0 + incBase * (mult - 1));
+
+    /* #5472 高税降民心 / #5480 战争经济 / #5493 配给 */
+    if (p.taxRate > 60) n.morale = Math.max(0.15, Math.min(1, (n.morale == null ? 0.5 : n.morale) - 0.0006));
+    if (p.warEco) {
+      n.morale = Math.max(0.15, Math.min(1, (n.morale == null ? 0.5 : n.morale) - 0.0007));
+      if (day % 30 === 0) n.stab = Math.max(0, (n.stab == null ? 50 : n.stab) - 1.5);
+    }
+    if (p.ration) {
+      n.grain = (+n.grain || 0) + 1.6;
+      n.morale = Math.max(0.15, Math.min(1, (n.morale == null ? 0.5 : n.morale) - 0.00035));
+    }
+
+    /* #5491 失业率影响稳定（每 30 天结算） */
+    if (day % 30 === 0) {
+      var u = N.unempOf(w, n);
+      n.stab = Math.max(0, Math.min(100, (n.stab == null ? 50 : n.stab) + (0.09 - u * 0.22)));
+      var sciK = (p.sci / 100) * 0.0016;
+      if (sciK > 0) n.tech = (+n.tech || 1) + sciK;
+    }
+
+    /* #5482 债务利息 */
+    var debt = +n.debt || 0;
+    if (debt > 0) {
+      var itr = Math.min(+n.gold || 0, debt * 0.0015);
+      n.gold = Math.max(0, (+n.gold || 0) - itr);
+    }
+
+    /* #5481 经济崩溃判定：连续净支出大于收入且金库见底 */
+    var f = N.finance(w, n);
+    if (f && (+n.gold || 0) <= 0.5 && f.net < 0) s.crash.days = (s.crash.days || 0) + 1;
+    else s.crash.days = 0;
+    if (s.crash.days >= 30 && !N.crashOn(w, s)) {
+      s.crash.till = day + 45; s.crash.n = (s.crash.n || 0) + 1; s.crash.days = 0;
+      N.toast('经济崩溃：收入 -30%，45 天后恢复');
+    }
+
+    /* #5486 经济事件：每 90 天最多一次 */
+    if (lastEvDay == null || day - lastEvDay >= 90) {
+      if (!s.cur || s.cur.until <= day) {
+        var ev = N.fireEvent(w, n);
+        N.toast('经济事件 · ' + ev.t + '：' + ev.d);
+      }
+      lastEvDay = day;
+    }
+
+    /* #5476 资源短缺惩罚：缺油装备恶化（等效装甲停摆）、缺钢压产能 */
+    if ((+n.fuel || 0) < 5) n.equip = Math.max(0.85, (+n.equip || 1) - 0.0006);
+    if ((+n.steel || 0) < 3) n.equip = Math.max(0.85, (+n.equip || 1) - 0.0005);
+    if ((+n.grain || 0) < 8) n.morale = Math.max(0.15, Math.min(1, (n.morale == null ? 0.5 : n.morale) - 0.0004));
+
+    N.histPush(w, n);
+  }
+
+  function applyAI(w) {
+    var s = N.load();
+    if (!s.p.autoAid) return;
+    var day = w.day || 0;
+    if (lastAidDay != null && day - lastAidDay < 10) return;
+    lastAidDay = day;
+    var ids = Object.keys(w.nations), aid = 0;
+    for (var i = 0; i < ids.length; i++) {
+      var n = w.nations[ids[i]];
+      if (!n || !n.alive || n.id === w.player) continue;
+      var pop = +n.pop || 1;
+      if ((+n.gold || 0) < 40 && (+n.debt || 0) < pop * 40) {
+        n.gold = (+n.gold || 0) + 60;
+        n.debt = (+n.debt || 0) * 0.98;
+        aid++;
+      }
+    }
+    if (aid) w._n42aid = (w._n42aid || 0) + aid;
+  }
+
+  W.tick = function (world) {
+    var r = tick0.apply(W, arguments);
+    try {
+      if (!world || world.over) return r;
+      var me = world.nations[world.player];
+      if (me) applyPlayer(world, me);
+      applyAI(world);
+    } catch (e) { if (window.console) console.warn('n42 tick', e && e.message); }
+    return r;
+  };
+
+  window.__n42AI = {
+    tick: function () {
+      var w = N.wd(); if (!w) return;
+      var n = w.nations[w.player]; if (!n) return;
+      applyPlayer(w, n); applyAI(w); N.save();
+    },
+    fire: function () { var w = N.wd(), n = w.nations[w.player]; return N.fireEvent(w, n); },
+    forceCrash: function () {
+      var w = N.wd(), s = N.load();
+      s.crash.till = (w.day || 0) + 45; s.crash.n = (s.crash.n || 0) + 1; N.save();
+      return s.crash;
+    }
+  };
+})();
+
+/* n42 经济与人口：UI */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n42;
+  if (!W || !N) return;
+  var q = N.q, qa = N.qa, mk = N.mk;
+  var open = false, tab = 'ov', selRes = 'grain', sim = null;
+  var OTHER = ['n37fab', 'n38fab', 'n39fab', 'n40fab', 'n41fab'];
+
+  function panel() {
+    var p = q('#n42panel');
+    if (p) return p;
+    p = mk('div', '');
+    p.id = 'n42panel';
+    p.innerHTML =
+      '<div class="p42head"><b>经济</b><span id="n42meta">—</span><button type="button" id="n42close">✕</button></div>' +
+      '<div class="p42tabs" id="n42tabs">' +
+      '<button type="button" data-t="ov" class="on">概览</button>' +
+      '<button type="button" data-t="fi">财政</button>' +
+      '<button type="button" data-t="res">资源</button>' +
+      '<button type="button" data-t="tr">贸易</button>' +
+      '<button type="button" data-t="ch">图表</button>' +
+      '<button type="button" data-t="cf">参数</button></div>' +
+      '<div id="n42body"></div>' +
+      '<div class="p42foot" id="n42foot">—</div>';
+    document.body.appendChild(p);
+    p.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-t],[data-act]');
+      if (!t) return;
+      var tt = t.getAttribute('data-t');
+      if (tt) { tab = tt; qa('#n42tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tt); }); render(); return; }
+      doAct(t.getAttribute('data-act'), t.getAttribute('data-k'), t);
+    });
+    p.addEventListener('input', function (e) {
+      var t = e.target;
+      if (!t || !t.getAttribute) return;
+      var k = t.getAttribute('data-r');
+      if (!k) return;
+      var v = +t.value;
+      var s = N.load();
+      if (k === 'tax') s.p.taxRate = v;
+      else if (k === 'mil' || k === 'civ' || k === 'sci') {
+        var o = { mil: s.p.mil, civ: s.p.civ, sci: s.p.sci }; o[k] = v;
+        var r = N.setBudget(o.mil, o.civ, o.sci); s = N.load();
+      } else if (k === 'inc' || k === 'upkeep' || k === 'stab' || k === 'growth') s.p.k[k] = v;
+      else if (k.indexOf('price_') === 0) s.p.price[k.slice(6)] = v;
+      N.save(); render(true);
+    });
+    q('#n42close').onclick = function () { show(false); };
+    return p;
+  }
+
+  function render(light) {
+    var w = N.wd(); if (!w) return;
+    var n = w.nations[w.player]; if (!n) return;
+    var s = N.ensure();
+    var box = q('#n42body'); if (!box) return;
+    var meta = q('#n42meta');
+    var f = N.finance(w, n);
+    if (meta) meta.textContent = '第 ' + (w.day || 0) + ' 天 · 金库 ' + f.gold + ' · 净 ' + (f.net >= 0 ? '+' : '') + f.net + '/日';
+    if (tab === 'ov') box.innerHTML = vOverview(w, n, s, f);
+    else if (tab === 'fi') box.innerHTML = vFiscal(w, n, s, f);
+    else if (tab === 'res') box.innerHTML = vRes(w, n, s, f);
+    else if (tab === 'tr') box.innerHTML = vTrade(w, n, s);
+    else if (tab === 'ch') box.innerHTML = vChart(w, n, s, f);
+    else box.innerHTML = vCfg(s);
+    foot(w, n, s, f);
+    var p = q('#n42panel'); if (p) p.classList.toggle('wide', tab === 'ch' || tab === 'fi');
+  }
+
+  function foot(w, n, s, f) {
+    var el = q('#n42foot'); if (!el) return;
+    var ev = s.cur && s.cur.until > (w.day || 0) ? s.cur.t : '无';
+    el.innerHTML = '<span>' + (f.crashed ? '⚠ 经济崩溃中 · ' : '') + '税率 ' + s.p.taxRate + '% · 事件 ' + ev + '</span>' +
+      '<button type="button" data-act="tabsum">看说明</button>';
+  }
+
+  /* ---------- 概览 #5471 #5490 #5489 ---------- */
+  function vOverview(w, n, s, f) {
+    var cmp = N.compare(w, n);
+    var rows = [['人口', cmp.a.pop, cmp.b.pop], ['GDP', cmp.a.gdp, cmp.b.gdp], ['工业', cmp.a.ind, cmp.b.ind], ['日税收', cmp.a.tax, cmp.b.tax], ['金库', cmp.a.gold, cmp.b.gold], ['科技', cmp.a.tech, cmp.b.tech]];
+    var out = '<div class="tri">' +
+      '<div class="tc"><b>' + f.gdp + '</b><span>GDP</span></div>' +
+      '<div class="tc"><b>' + f.ind + '</b><span>工业产值</span></div>' +
+      '<div class="tc"><b>' + f.tax + '</b><span>日税收</span></div></div>';
+    out += '<div class="k2">' +
+      '<div><span>人均产值</span><b>' + f.perCap + '</b></div>' +
+      '<div><span>日支出</span><b>' + f.exp + '</b></div>' +
+      '<div><span>日净额</span><b style="color:' + (f.net >= 0 ? '#6ad07c' : '#ff9b8a') + '">' + (f.net >= 0 ? '+' : '') + f.net + '</b></div>' +
+      '<div><span>失业率</span><b style="color:' + (f.unemp > 0.2 ? '#ff9b8a' : '#e8ddc6') + '">' + Math.round(f.unemp * 100) + '%</b></div>' +
+      '<div><span>稳定度</span><b>' + f.stab + '</b></div>' +
+      '<div><span>民心</span><b>' + f.morale + '%</b></div>' +
+      '<div><span>通胀</span><b>' + (f.infl > 0 && f.infl < 1 ? (Math.round(f.infl * 1000) / 10) + '%' : f.infl + '%') + '</b></div>' +
+      '<div><span>债务</span><b style="color:' + (f.debt > f.debtCap * 0.7 ? '#ff9b8a' : '#e8ddc6') + '">' + Math.round(f.debt) + '/' + Math.round(f.debtCap) + '</b></div></div>';
+    out += '<div class="t42">开局 vs 现在（#5489）</div>';
+    out += '<div class="cmp">' + rows.map(function (r) {
+      var d = r[2] - r[1], pct = r[1] ? Math.round(d / r[1] * 1000) / 10 : 0;
+      return '<div class="cmrow"><i>' + r[0] + '</i><b>' + r[1] + '</b><em>→</em><b>' + r[2] + '</b>' +
+        '<span style="color:' + (d >= 0 ? '#6ad07c' : '#ff9b8a') + '">' + (d >= 0 ? '+' : '') + (Math.round(d * 100) / 100) + (r[1] ? ' (' + (pct >= 0 ? '+' : '') + pct + '%)' : '') + '</span></div>';
+    }).join('') + '</div>';
+    var bq = (n.bq || []);
+    out += '<div class="t42">在建工厂（#5477）</div>';
+    if (!bq.length) out += '<div class="empty">没有在建工程。建厂在「省份 → 建设」里下单，完成前工业产值不涨。</div>';
+    else out += bq.slice(0, 6).map(function (q1) {
+      return '<div class="mrow"><i>' + (q1.t || '工程') + '</i><b>剩 ' + Math.max(0, q1.left | 0) + ' 天</b><em>/</em><b>' + (q1.total | 0) + '</b><span>' + Math.round((1 - (q1.left || 0) / (q1.total || 1)) * 100) + '%</span></div>';
+    }).join('');
+    out += '<div class="hint">GDP / 工业产值 / 日税收三层口径（#5471）：GDP 按人口×（8+科技×2）+ 工业×6 估算；日税收与引擎每日入账同式，税率倍率 ×' + f.tmult.toFixed(2) + ' 已计入。人口每日按稳定、科技、工业增长（#5478），战争期缓慢损耗。通胀（#5473）按金库与债务比推算，超过 25% 会压民心。</div>';
+    return out;
+  }
+
+  /* ---------- 财政 #5472 #5480 #5481 #5482 #5485 ---------- */
+  function vFiscal(w, n, s, f) {
+    var p = s.p;
+    var out = '<div class="t42">税率（#5472）</div>';
+    out += '<div class="sl"><label>税率 <b>' + p.taxRate + '%</b><span class="mu">收入 ×' + f.tmult.toFixed(2) + '</span></label>' +
+      '<input type="range" min="0" max="100" step="1" value="' + p.taxRate + '" data-r="tax"></div>';
+    out += '<div class="hint">税率 20% 为基准（×1.0）。超过 60% 每日小幅掉民心，低于 10% 收入腰斩。</div>';
+    out += '<div class="t42">预算分配（#5485）</div>';
+    out += sl('军费', p.mil, 'mil') + sl('民生', p.civ, 'civ') + sl('科研', p.sci, 'sci');
+    out += '<div class="hint">三项自动归一到 100%。军费高 → 维持费更贵但补员快；民生高 → 失业压稳定更轻；科研高 → 科技每月 +0.16%。</div>';
+    out += '<div class="t42">经济模式</div>';
+    out += '<div class="sw">' +
+      sw('战争经济（民用转军用，收入 +15%／民心 -）', p.warEco, 'warEco') +
+      sw('战时配给（粮食 +1.6/日／民心 -）', p.ration, 'ration') +
+      sw('AI 财政补贴（防 AI 破产，#5487）', p.autoAid, 'autoAid') + '</div>';
+    out += '<div class="t42">债务与援助（#5482 ' + (f.crashed ? '/ #5481 崩溃中' : '') + '）</div>';
+    out += '<div class="k2">' +
+      '<div><span>债务</span><b>' + Math.round(f.debt) + '</b></div>' +
+      '<div><span>上限</span><b>' + Math.round(f.debtCap) + '</b></div>' +
+      '<div><span>日利息</span><b>' + (Math.round(f.debt * 0.0015 * 10) / 10) + '</b></div>' +
+      '<div><span>状态</span><b style="color:' + (f.crashed ? '#ff9b8a' : '#6ad07c') + '">' + (f.crashed ? '崩溃 · 收入 -30%' : '正常') + '</b></div></div>';
+    out += '<div class="acts">' +
+      '<button type="button" data-act="loan" data-k="100">借 100</button>' +
+      '<button type="button" data-act="loan" data-k="300">借 300</button>' +
+      '<button type="button" data-act="repay" data-k="100">还 100</button>' +
+      '<button type="button" data-act="aid">请求援助</button>' +
+      '<button type="button" data-act="crashfix"' + (f.crashed ? '' : ' disabled') + '>紧急稳定（付 200）</button>' +
+      '<button type="button" data-act="draft" data-k="50">征 50 兵（消耗人口）</button></div>';
+    out += '<div class="hint">借入按 1.1 倍记债，每日利息 0.15%；债务超人口×80 不能再借。连续 30 天「金库见底 + 净支出」触发崩溃，45 天后自动恢复，付 200 金可立刻解除。</div>';
+    return out;
+  }
+  function sl(name, v, k) {
+    return '<div class="sl"><label>' + name + ' <b>' + v + '%</b></label>' +
+      '<input type="range" min="0" max="100" step="1" value="' + v + '" data-r="' + k + '"></div>';
+  }
+  function sw(label, on, k) {
+    return '<div class="swrow"><span>' + label + '</span><button type="button" data-act="sw" data-k="' + k + '" class="' + (on ? 'on' : '') + '">' + (on ? '开' : '关') + '</button></div>';
+  }
+
+  /* ---------- 资源 #5475 #5476 #5492 #5493 #5483 ---------- */
+  function vRes(w, n, s, f) {
+    var list = N.resOf(w, n);
+    var out = '<div class="t42">四种资源（#5475）</div>';
+    out += list.map(function (r) {
+      return '<div class="rcard' + (r.low ? ' low' : '') + '">' +
+        '<div class="rh"><b>' + r.n + '</b><span>' + (r.low ? '⚠ 短缺' : '正常') + '</span></div>' +
+        '<div class="rn">' +
+        '<span><i>存量</i><b>' + r.stock + '</b></span>' +
+        '<span><i>日产</i><b>+' + r.prod + '</b></span>' +
+        '<span><i>日耗</i><b>-' + r.use + '</b></span>' +
+        '<span><i>日差</i><b style="color:' + (r.d >= 0 ? '#6ad07c' : '#ff9b8a') + '">' + (r.d >= 0 ? '+' : '') + r.d + '</b></span>' +
+        '</div>' +
+        '<div class="racts"><button type="button" data-act="sell" data-k="' + r.k + ':10">出口 10</button>' +
+        '<button type="button" data-act="sell" data-k="' + r.k + ':50">出口 50</button>' +
+        '<span>单价 ' + r.price + ' 金</span></div></div>';
+    }).join('');
+    out += '<div class="hint">粮食 &lt;10、钢/煤 &lt;5 会压士气；缺油（&lt;5）与缺钢会让装备状态持续恶化，等效装甲停摆（#5476）。出口单价可在「参数」页调（#5495）。</div>';
+    out += '<div class="t42">战时后方</div>';
+    out += '<div class="acts">' +
+      '<button type="button" data-act="plunder">占领区掠夺（+150 金 / 抵抗 +12%）</button>' +
+      '<button type="button" data-act="draft" data-k="50">紧急征兵 50（人口 -0.045）</button>' +
+      '<button type="button" data-act="sw" data-k="ration" class="' + (s.p.ration ? 'on' : '') + '">战时配给 ' + (s.p.ration ? '开' : '关') + '</button>' +
+      '<button type="button" data-act="sw" data-k="warEco" class="' + (s.p.warEco ? 'on' : '') + '">战争经济 ' + (s.p.warEco ? '开' : '关') + '</button></div>';
+    return out;
+  }
+
+  /* ---------- 贸易 #5474 ---------- */
+  function vTrade(w, n, s) {
+    var out = '<div class="t42">现有贸易路线</div>';
+    var rt = n.tradeRoutes || [];
+    if (!rt.length) out += '<div class="empty">还没有贸易路线。签约需要 55 金，每天 15 单位，持续 60 天。</div>';
+    else out += rt.map(function (r, i) {
+      var nm = (w.nations[r.p] && w.nations[r.p].name) || r.p;
+      return '<div class="trrow"><b>' + nm + '</b><em>' + (N.RES[r.r] ? N.RES[r.r].n : r.r) + ' ' + (r.a || 15) + '/日 · 剩 ' + r.left + ' 天</em>' +
+        '<button type="button" data-act="trc" data-k="' + i + '">取消</button></div>';
+    }).join('');
+    out += '<div class="t42">可选伙伴（按盈余排序）</div>';
+    var ps = [];
+    try { ps = W.tradePartners(w, w.player) || []; } catch (e) { }
+    if (!ps.length) out += '<div class="empty">周边没有可贸易国家（关系需 ≥ -10 且未交战）。</div>';
+    else out += ps.map(function (p) {
+      var best = 'steel';
+      if (p.surplus.oil >= p.surplus[best]) best = 'oil';
+      if (p.surplus.food >= p.surplus[best]) best = 'food';
+      if (p.surplus.coal >= p.surplus[best]) best = 'coal';
+      return '<div class="trrow"><b>' + p.name + '</b><em>关系 ' + p.rel + ' · 余 ' + (p.surplus[best] || 0) + '</em>' +
+        '<button type="button" data-act="trd" data-k="' + p.id + ':' + best + '">签约</button></div>';
+    }).join('');
+    out += '<div class="hint">贸易每天把伙伴库存转过来（钢上限 400、油 200、粮煤 300），同时按量扣金（0.35 金/单位）。贸易路线最多 3 条（#5474）。</div>';
+    return out;
+  }
+
+  /* ---------- 图表 #5484 #5494 #5488 ---------- */
+  function vChart(w, n, s, f) {
+    var h = s.hist.slice(-60);
+    var maxV = 1;
+    h.forEach(function (x) { maxV = Math.max(maxV, x.inc, x.exp); });
+    var bars = h.length ? h.map(function (x) {
+      var hi = Math.round(x.inc / maxV * 100), he = Math.round(x.exp / maxV * 100);
+      return '<div class="bar2"><i class="in" style="height:' + hi + '%"></i><i class="ex" style="height:' + he + '%"></i></div>';
+    }).join('') : '<div class="empty">还没有采样。过几天再看。</div>';
+    var out = '<div class="t42">收入 / 支出（最近 ' + h.length + ' 天，绿=收入 红=支出）</div>';
+    out += '<div class="chart">' + bars + '</div>';
+    out += '<div class="k2">' +
+      '<div><span>日收入</span><b>' + f.inc + '</b></div>' +
+      '<div><span>日支出</span><b>' + f.exp + '</b></div>' +
+      '<div><span>日净额</span><b style="color:' + (f.net >= 0 ? '#6ad07c' : '#ff9b8a') + '">' + (f.net >= 0 ? '+' : '') + f.net + '</b></div>' +
+      '<div><span>月净额</span><b>' + (Math.round(f.net * 30 * 10) / 10) + '</b></div></div>';
+    out += '<div class="t42">月度结算（每 30 天，共 ' + s.mon.length + ' 条）</div>';
+    if (!s.mon.length) out += '<div class="empty">还没有完整月份。经济按日结算、按 30 天汇总（#5488）。</div>';
+    else out += s.mon.slice(-6).reverse().map(function (m) {
+      return '<div class="mrow"><i>第 ' + m.d + ' 天</i><b>' + Math.round(m.inc) + '</b><em>/</em><b>' + Math.round(m.exp) + '</b>' +
+        '<span style="color:' + (m.net >= 0 ? '#6ad07c' : '#ff9b8a') + '">净 ' + (m.net >= 0 ? '+' : '') + Math.round(m.net) + '</span></div>';
+    }).join('');
+    out += '<div class="t42">20 年平衡校验（#5494）</div>';
+    if (sim) {
+      out += '<div class="simbox"><b>' + (sim.crashYear ? ('第 ' + sim.crashYear + ' 年金库见底') : '20 年不崩') + '</b>' +
+        '<em>期末金库 ' + sim.gold + ' · 人口 ' + sim.pop + ' · GDP ' + sim.gdp + ' · 最低金库 ' + sim.minGold + '</em></div>';
+    } else {
+      out += '<div class="acts"><button type="button" data-act="sim">用当前参数模拟 20 年</button></div>';
+    }
+    out += '<div class="hint">按当前税率、预算、系数逐日推演 7200 天，只看金库与人口走势，不改存档。</div>';
+    return out;
+  }
+
+  /* ---------- 参数 #5495 ---------- */
+  function vCfg(s) {
+    var p = s.p;
+    var out = '<div class="t42">经济系数（#5495）</div>';
+    out += sl2('收入倍率', p.k.inc, 'inc', 0.2, 3, 0.05) +
+      sl2('军费倍率', p.k.upkeep, 'upkeep', 0.2, 3, 0.05) +
+      sl2('稳定倍率', p.k.stab, 'stab', 0.2, 3, 0.05) +
+      sl2('人口增长倍率', p.k.growth, 'growth', 0.2, 3, 0.05);
+    out += '<div class="t42">资源出口单价</div>';
+    ['grain', 'steel', 'coal', 'fuel'].forEach(function (k) {
+      out += sl2(N.RES[k].n, p.price[k], 'price_' + k, 0.1, 8, 0.1);
+    });
+    out += '<div class="acts"><button type="button" data-act="reset">恢复默认参数</button>' +
+      '<button type="button" data-act="export">导出参数（复制到剪贴板）</button></div>';
+    out += '<div class="hint">参数存本地（n42_state），不写存档、不影响引擎代码，换局保留；默认值 收入1 / 军费1 / 稳定1 / 增长1，单价 粮0.6 钢1.1 煤0.7 油1.6。</div>';
+    out += '<div class="t42">最近经济事件</div>';
+    if (!s.ev.length) out += '<div class="empty">还没有触发过经济事件（约每 90 天一次）。</div>';
+    else out += s.ev.slice(-6).reverse().map(function (e) {
+      return '<div class="evrow"><b>第 ' + e.d + ' 天</b><em>' + e.t + '</em><span>' + e.d2 + '</span></div>';
+    }).join('');
+    return out;
+  }
+  function sl2(name, v, k, a, b, step) {
+    return '<div class="sl"><label>' + name + ' <b>' + v + '</b></label>' +
+      '<input type="range" min="' + a + '" max="' + b + '" step="' + step + '" value="' + v + '" data-r="' + k + '"></div>';
+  }
+
+  /* ---------- 动作 ---------- */
+  function doAct(act, k, el) {
+    var w = N.wd(); if (!w) return;
+    var n = w.nations[w.player]; if (!n) return;
+    var s = N.load(), r = null;
+    if (act === 'sw') {
+      s.p[k] = s.p[k] ? 0 : 1; N.save();
+      N.toast((({ warEco: '战争经济', ration: '战时配给', autoAid: 'AI 财政补贴' })[k] || k) + '：' + (s.p[k] ? '开' : '关'));
+      render(); return;
+    }
+    if (act === 'loan') { r = N.loan(w, +k); }
+    else if (act === 'repay') { r = N.repay(w, +k); }
+    else if (act === 'aid') { r = N.aid(w); }
+    else if (act === 'plunder') { r = N.plunder(w); }
+    else if (act === 'draft') { r = N.draft(w, +k); }
+    else if (act === 'sell') { var p2 = String(k).split(':'); r = N.sell(w, p2[0], +p2[1]); }
+    else if (act === 'trd') {
+      var p3 = String(k).split(':');
+      try { r = W.tradeDeal(w, w.player, p3[0], p3[1]); } catch (e) { r = { ok: false, msg: String(e) }; }
+    } else if (act === 'trc') {
+      try { r = W.tradeCancel(w, w.player, +k); } catch (e) { r = { ok: false, msg: String(e) }; }
+    } else if (act === 'crashfix') {
+      if ((+n.gold || 0) < 200) r = { ok: false, msg: '需要 200 金' };
+      else { n.gold -= 200; s.crash.till = 0; s.crash.days = 0; N.save(); r = { ok: true, msg: '已紧急稳定，崩溃解除' }; }
+    } else if (act === 'sim') {
+      sim = N.simulate(w, n, 20); render(); return;
+    } else if (act === 'reset') {
+      s.p = JSON.parse(JSON.stringify(N.DEFP)); N.save(); N.toast('参数已恢复默认'); render(); return;
+    } else if (act === 'export') {
+      var txt = JSON.stringify(s.p);
+      try { if (navigator.clipboard) navigator.clipboard.writeText(txt); } catch (e) { }
+      N.toast('参数已复制：' + txt.slice(0, 40) + '…'); return;
+    } else if (act === 'tabsum') {
+      tab = 'cf'; qa('#n42tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === 'cf'); }); render(); return;
+    }
+    if (r) N.toast(r.msg || (r.ok ? '完成' : '失败'));
+    render();
+  }
+
+  /* ---------- 入口 ---------- */
+  function ov(a, b) { return !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top); }
+  var placed = false;
+  function fab() {
+    if (placed) return; placed = true;
+    var b = mk('button', ''); b.id = 'n42fab'; b.type = 'button'; b.textContent = '经';
+    document.body.appendChild(b);
+    var Wd = window.innerWidth, H = window.innerHeight;
+    var maxB = Math.max(56, H - 44 - 48);
+    var cands = [
+      { right: 8, bottom: Math.min(496, Math.round(H * 0.60)) },
+      { right: 8, bottom: Math.min(552, Math.round(H * 0.70)) },
+      { left: 8, bottom: Math.min(258, Math.round(H * 0.26)) },
+      { left: 8, bottom: Math.min(314, Math.round(H * 0.34)) },
+      { right: 8, bottom: Math.min(608, Math.round(H * 0.80)) },
+      { right: 8, bottom: Math.min(664, Math.round(H * 0.88)) }
+    ].filter(function (c) { return c.bottom >= 8 && c.bottom <= maxB; });
+    var others = OTHER.map(function (id) { var e = q('#' + id); return e ? e.getBoundingClientRect() : null; }).filter(Boolean);
+    var pos = null;
+    for (var i = 0; i < cands.length; i++) {
+      var c = cands[i];
+      var box = {
+        left: c.left != null ? c.left : Wd - 8 - 48, right: c.left != null ? c.left + 48 : Wd - 8,
+        top: H - (c.bottom || 0) - 48, bottom: H - (c.bottom || 0)
+      };
+      var bad = false;
+      others.forEach(function (o) { if (ov(box, o)) bad = true; });
+      if (!bad) { pos = c; break; }
+    }
+    pos = pos || { right: 8, bottom: Math.round(maxB) };
+    b.style.right = pos.right != null ? pos.right + 'px' : 'auto';
+    b.style.left = pos.left != null ? pos.left + 'px' : 'auto';
+    b.style.bottom = pos.bottom + 'px';
+    b.onclick = function () { show(!open); };
+  }
+
+  function show(on) {
+    panel();
+    open = !!on;
+    q('#n42panel').classList.toggle('on', open);
+    if (open) render();
+  }
+
+  window.__n42UI = {
+    render: render, show: show, fab: fab, setTab: function (t) { tab = t; qa('#n42tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); }); render(); },
+    selRes: function (r) { selRes = r; }, sim: function () { return sim; }
+  };
+  window.__n42Sync = function () { if (open) render(); };
+
+  if (document.readyState === 'complete') setTimeout(fab, 1700);
+  else window.addEventListener('load', function () { setTimeout(fab, 1700); });
+  setTimeout(fab, 3600);
+  setInterval(function () { try { if (open) render(); } catch (e) { } }, 4000);
+})();
+
+/* n42 诊断块 + 自检 */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n42;
+  if (!W || !N) return;
+  var q = N.q;
+
+  function blk() {
+    var host = q('#n35dBody');
+    if (!host) return;
+    var b = q('#n42diagblk');
+    if (!b) { b = N.mk('div', 'dcard'); b.id = 'n42diagblk'; host.appendChild(b); }
+    var w = N.wd(), s = N.load();
+    var n = w ? w.nations[w.player] : null;
+    var f = n ? N.finance(w, n) : null;
+    b.innerHTML = '<b>经济与人口（9.46.0 新增）</b>' +
+      (f ? '<div>GDP ' + f.gdp + ' · 工业 ' + f.ind + ' · 日税 ' + f.tax + ' · 净 ' + f.net + ' · 人均 ' + f.perCap + '</div>' +
+        '<div>税率 ' + s.p.taxRate + '% · 预算 ' + s.p.mil + '/' + s.p.civ + '/' + s.p.sci + ' · 失业 ' + Math.round(f.unemp * 100) + '% · 债务 ' + Math.round(f.debt) + '</div>' : '') +
+      '<div>采样 ' + s.hist.length + ' 天 · 月度 ' + s.mon.length + ' 条 · 事件 ' + s.ev.length + ' 条 · AI 补贴 ' + ((w && w._n42aid) || 0) + ' 次</div>' +
+      '<div class="dbtns">' +
+      '<button type="button" data-n42="open">打开经济面板</button>' +
+      '<button type="button" data-n42="ev">立刻触发经济事件</button>' +
+      '<button type="button" data-n42="crash">强制崩溃（测试）</button>' +
+      '</div>';
+    if (!b._bound) {
+      b._bound = 1;
+      b.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-n42]');
+        if (!t) return;
+        var k = t.getAttribute('data-n42');
+        if (k === 'open') window.__n42UI.show(true);
+        else if (k === 'ev') { var ev = window.__n42AI.fire(); N.toast('经济事件：' + ev.t); }
+        else if (k === 'crash') { window.__n42AI.forceCrash(); N.toast('已强制进入经济崩溃 45 天'); }
+      });
+    }
+  }
+  window.__n42diag = blk;
+
+  var busy = false;
+  var ob = new MutationObserver(function () {
+    if (busy) return;
+    if (!q('#n35dBody')) return;
+    busy = true;
+    setTimeout(function () { busy = false; try { blk(); } catch (e) { } }, 80);
+  });
+  ob.observe(document.body, { childList: true, subtree: true });
+  setTimeout(blk, 3200);
+
+  window.__n42audit = function () {
+    var w = N.wd(), out = [];
+    function A(n, ok) { out.push({ n: n, ok: !!ok }); }
+    var me = w ? w.nations[w.player] : null;
+    var f = me ? N.finance(w, me) : null;
+    try { window.__n42UI.show(false); } catch (e) { }
+    try { window.__n42diag && window.__n42diag(); } catch (e) { }
+    A('版本 9.46.0', window.WW_VER === '9.46.0');
+    A('四层就绪', !!window.__n42 && !!window.__n42AI && !!window.__n42UI && !!window.__n42audit);
+    A('入口按钮', !!q('#n42fab'));
+    A('面板', !!q('#n42panel'));
+    A('6 个 tab', q('#n42tabs') && q('#n42tabs').querySelectorAll('[data-t]').length === 6);
+    A('三层模型', f && f.gdp > 0 && f.ind >= 0 && f.tax >= 0);
+    A('人均产值', f && f.perCap > 0);
+    A('失业率', f && typeof f.unemp === 'number');
+    A('消费/支出', f && f.exp >= 0 && typeof f.net === 'number');
+    A('资源四项', N.resOf(w, me).length === 4);
+    A('价格表', !!N.load().p.price.grain);
+    A('预算归一', (function () { var s = N.load(); return s.p.mil + s.p.civ + s.p.sci === 100; })());
+    A('本地状态', !!N.load() && Array.isArray(N.load().hist));
+    A('事件表', N.EVENTS.length >= 6);
+    A('tick 已包装', String(W.tick).indexOf('n42') >= 0 || !!window.__n42AI);
+    A('崩溃判定', f && typeof f.crashed === 'boolean');
+    A('在建工厂可读', !!me && (me.bq === undefined || Array.isArray(me.bq)));
+    A('诊断块', !!q('#n42diagblk'));
+    return out;
+  };
+
+  window.__n42auditHit = function () {
+    var bad = [];
+    var p = q('#n42panel');
+    if (!p || !p.classList.contains('on')) return bad;
+    var pr = p.getBoundingClientRect();
+    if (pr.right > window.innerWidth + 1 || pr.left < -1) bad.push('panel 出屏');
+    [].slice.call(p.querySelectorAll('button,input,.tc,.k2>div,.rcard,.trrow,.cmrow,.bar2')).forEach(function (e) {
+      var r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.height < 28) bad.push('热区过小 ' + Math.round(r.height) + ' <' + (e.className || e.tagName) + '>');
+      if (r.width > 0 && r.right > pr.right + 1) bad.push('元素溢出 ' + (e.className || e.tagName));
+    });
+    return bad;
+  };
+
+  window.__n42auditOverflow = function () {
+    var bad = [];
+    ['.p42head', '.p42tabs', '.p42foot', '#n42body', '.tri', '.k2', '.chart'].forEach(function (s) {
       var e = q(s); if (!e) return;
       if (e.scrollWidth > e.clientWidth + 2) bad.push(s + ' 横向溢出 ' + e.scrollWidth + '>' + e.clientWidth);
     });
