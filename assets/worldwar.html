@@ -2331,6 +2331,58 @@ body.hoi-left-collapsed #hud25More{ display:none !important; }
 }
 
 </style>
+<style id="n30css">
+/* ===== n30 图鉴 / 设置与存档 ===== */
+[data-n30blk]{margin:6px 0 10px}
+.n30pr{display:flex;align-items:center;gap:8px;margin:4px 0 8px}
+.n30pr .bar{flex:1;height:7px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden}
+.n30pr .bar i{display:block;height:100%;background:linear-gradient(90deg,#fbbf24,#22c55e)}
+.n30pr b{font-size:12px;white-space:nowrap}
+.n30seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.n30seg button{font-size:11.5px;padding:5px 10px;border-radius:18px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:inherit}
+.n30seg button.on{background:rgba(250,204,21,.20);border-color:rgba(250,204,21,.55)}
+.n30row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}
+.n30row input[type=text],.n30row input:not([type]){flex:1;min-width:130px;font-size:12px;padding:6px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.28);color:inherit}
+.n30row button{font-size:11.5px;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:inherit;white-space:nowrap}
+.n30grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.n30grid.two{grid-template-columns:repeat(2,1fr)}
+.n30c{border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:6px;background:rgba(255,255,255,.04);display:flex;gap:6px;align-items:center;cursor:pointer}
+.n30c.sel{border-color:rgba(250,204,21,.7);background:rgba(250,204,21,.12)}
+.n30c canvas{width:32px;height:21px;border:1px solid rgba(255,255,255,.25);flex:none}
+.n30c .n{font-size:11px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.n30c .n em{display:block;font-style:normal;font-size:9.5px;opacity:.6}
+.n30c .st{margin-left:auto;font-size:11px;color:#fbbf24;flex:none}
+.n30det{border:1px solid rgba(250,204,21,.45);background:rgba(250,204,21,.08);border-radius:10px;padding:8px;margin:6px 0}
+.n30det .t{display:flex;justify-content:space-between;gap:6px;font-size:12.5px}
+.n30det .kv{font-size:11px;line-height:1.7;opacity:.85;margin-top:6px;text-align:left;display:block}
+.n30det .b{display:flex;gap:6px;margin-top:6px}
+.n30det .b button{flex:1;font-size:11px;padding:5px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:inherit}
+.n30msg{border:1px solid rgba(248,113,113,.4);background:rgba(248,113,113,.10);border-radius:9px;padding:7px 8px;margin:6px 0;font-size:11.5px}
+.n30msg button{margin-top:6px;font-size:11px;padding:5px 9px;border-radius:7px;border:1px solid rgba(248,113,113,.5);background:rgba(248,113,113,.18);color:inherit}
+.n30grp{border:1px solid rgba(255,255,255,.12);border-radius:10px;margin:6px 0;overflow:hidden;background:rgba(255,255,255,.03)}
+.n30grp>.h{display:flex;justify-content:space-between;padding:8px;font-size:12px;cursor:pointer;background:rgba(255,255,255,.05)}
+.n30grp>.h em{font-style:normal;font-size:10px;opacity:.6}
+.n30grp>.body{padding:2px 8px 8px}
+.n30it{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+.n30it:last-child{border-bottom:0}
+.n30it .l{font-size:11.5px;line-height:1.35;min-width:0}
+.n30it .l em{display:block;font-style:normal;font-size:10px;opacity:.6;margin-top:2px}
+.n30it .r{display:flex;gap:4px;flex:none}
+.n30it .r button{font-size:10.5px;padding:4px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:inherit}
+.n30it .r button.on{background:rgba(250,204,21,.22);border-color:rgba(250,204,21,.6)}
+.n30hint{font-size:10px;opacity:.55;margin-top:4px;line-height:1.45}
+.n30cb{filter:hue-rotate(160deg) saturate(.8)}
+body.n30cb #sysBody{filter:hue-rotate(150deg) saturate(.75)}
+body.n30fs1 #sysBody{font-size:13px}
+body.n30fs2 #sysBody{font-size:14.5px}
+body.n30fs2 #sysBody .n30c .n{font-size:12px}
+@media(max-width:520px){
+  .n30grid{grid-template-columns:repeat(2,1fr)}
+  .n30det .b{flex-direction:column}
+  .n30it{flex-wrap:wrap}
+}
+
+</style>
 </head>
 <body>
 <div id="hoiHud" aria-hidden="true">
@@ -12338,7 +12390,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.33.0';
+  var VERSION = '9.34.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12452,7 +12504,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.33.0';
+  var VERSION = '9.34.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12636,7 +12688,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.33.0';
+  var VERSION = '9.34.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -12870,7 +12922,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.33.0';
+  var VERSION = '9.34.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -12969,7 +13021,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.33.0';
+  var VERSION='9.34.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -12999,7 +13051,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.33.0';
+  var VERSION='9.34.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -13021,7 +13073,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.33.0';
+  var VERSION='9.34.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -13042,7 +13094,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.33.0';
+  var VERSION='9.34.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -13066,7 +13118,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.33.0';
+  var VERSION='9.34.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -13087,7 +13139,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.33.0';
+  var VERSION='9.34.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -13852,7 +13904,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.33.0';
+  var VER = '9.34.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -15395,7 +15447,7 @@ function updatePpChip(){
   }
 
   window.__n26 = {
-    ver: '9.33.0',
+    ver: '9.34.0',
     refresh: refresh,
     enhance: enhance,
     ask: ask, closeAsk: closeAsk,
@@ -15433,7 +15485,7 @@ function updatePpChip(){
 /* ===== n27：内政建设（F07）+ 军备生产（F08）= 9.31.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.33.0';
+  var VER = '9.34.0';
   var ST = {
     sort: 'type', pick: false, sel: {}, pause: {}, lastBq: null, done: [], plog: [], bl: [],
     lastEq: null, trend: [], qsig: '', t: 0
@@ -15920,10 +15972,10 @@ function updatePpChip(){
 
 </script>
 <script id="n28js">
-/* ===== n28：科技树（F09）+ 国策树（F10）= 9.33.0 ===== */
+/* ===== n28：科技树（F09）+ 国策树（F10）= 9.34.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.33.0';
+  var VER = '9.34.0';
   var ST = {
     scale: 1, q: '', lazy: 0, cmpA: 0, cmpB: 1, sel: null, fq: '', fbr: { mil: 1, eco: 1, dip: 1 },
     lastDay: -1, lastDone: -1, hist: [], fhist: [], sig: '', t: 0, ask: null, modal: null
@@ -16478,10 +16530,10 @@ function updatePpChip(){
 
 </script>
 <script id="n29js">
-/* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.33.0 ===== */
+/* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.34.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.33.0';
+  var VER = '9.34.0';
   var KEY = 'ww29_tpl', KEYK = 'ww29_read';
   var ST = {
     airTpl: [], navTpl: [], tplName: '', regionOpen: 1, pickMode: 0, region: null, radius: 300,
@@ -17103,6 +17155,781 @@ function updatePpChip(){
     if (tabs) new MutationObserver(function () { ST.sig = ''; setTimeout(enhance, 60); }).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
     setInterval(function () { enhance(); }, 900);
     setInterval(tick, 700);
+    enhance();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
+<script id="n30js">
+/* ===== n30：F13 图鉴 + F14 设置与存档 = 9.34.0 ===== */
+(function () {
+  var VER = '9.34.0', BUILD = '631';
+  var K = 'ww30_', ST = {
+    tab: 'nat', q: '', hist: [], cont: 'all', camp: 'all', sort: 'name', sel: null, cmp: [], fav: {},
+    batch: 1, err: '', kb: -1, setq: '', grp: { play: 1, exp: 1, save: 0, adv: 0 },
+    diag: '', ver: '', toast: 1
+  };
+  window.__n30 = { ver: VER, st: ST, refresh: refresh, enhance: enhance, reset: resetAll, sfx: function () { return getSfx(); }, save: function () { return mainSave(); } };
+
+  function WD() { try { return window.__ww ? window.__ww.world : null; } catch (e) { return null; } }
+  function ME() { var w = WD(); return w && w.player ? w.nations[w.player] : null; }
+  function EN() { try { return typeof getLang === 'function' && getLang() === 'en'; } catch (e) { return false; } }
+  function L(zh, en) { return EN() ? en : zh; }
+  function GB() { return document.getElementById('sysBody'); }
+  function TAB() { var b = document.querySelector('#sysTabs button.on'); return b ? String(b.getAttribute('data-a') || '').replace('tab:', '') : ''; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function n0(v) { return String(Math.round(Number(v) || 0)); }
+  function LSget(k, d) { try { var v = localStorage.getItem(K + k); return v == null ? d : v; } catch (e) { return d; } }
+  function LSset(k, v) { try { localStorage.setItem(K + k, v); } catch (e) { } }
+  function toast(t, k) {
+    try {
+      var d = document.getElementById('n30toast');
+      if (!d) {
+        d = document.createElement('div'); d.id = 'n30toast';
+        d.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:99999;max-width:86vw;padding:9px 14px;border-radius:12px;font-size:12.5px;line-height:1.4;box-shadow:0 6px 22px rgba(0,0,0,.45);transition:opacity .25s';
+        document.body.appendChild(d);
+      }
+      d.style.background = k === 'bad' ? 'rgba(120,32,32,.96)' : 'rgba(24,52,44,.96)';
+      d.style.color = '#eaf3ee'; d.style.border = '1px solid ' + (k === 'bad' ? 'rgba(248,113,113,.6)' : 'rgba(34,197,94,.55)');
+      d.textContent = t; d.style.opacity = '1';
+      clearTimeout(d._tm);
+      d._tm = setTimeout(function () { d.style.opacity = '0'; }, 2200);
+    } catch (e) { }
+  }
+
+  /* ---------- 图鉴数据 ---------- */
+  var CONT = { EU: '欧洲', AS: '亚洲', AF: '非洲', AM: '美洲', ME: '中东', OC: '大洋洲' };
+  var IDEO = { dem: '民主', fas: '法西斯', com: '共产', mon: '君主', aut: '威权' };
+  function natList() {
+    var w = WD(); if (!w) return [];
+    return Object.keys(w.nations || {}).map(function (k) {
+      var n = w.nations[k];
+      var feats = (w.feats || []).filter(function (f) { return f.own === k; }).length;
+      var arm = (w.armies || []).filter(function (a) { return a.owner === k; }).length;
+      return {
+        id: k, name: n.name || k, alive: !!n.alive, cont: guessCont(k, n.capital), ideo: n.ideo || 'dem',
+        feats: feats, pop: Math.round(n.pop || 0), gold: Math.round(n.gold || 0), tech: +(n.tech || 1).toFixed(2),
+        arms: arm, power: Math.round((E_airPower(n) + E_navyPower(n) + feats * 3 + arm * 2)),
+        cap: n.capital || '', fac: Math.round(n.prod || 0), mp: Math.round(n.mpPool || 0)
+      };
+    });
+  }
+  function E_airPower(n) { try { return window.WW_ENGINE && WW_ENGINE.airPower ? WW_ENGINE.airPower(n) : 0; } catch (e) { return 0; } }
+  function E_navyPower(n) { try { return window.WW_ENGINE && WW_ENGINE.navyPower ? WW_ENGINE.navyPower(n) : 0; } catch (e) { return 0; } }
+  // 按首都经纬度判洲：capital 为 [lon, lat]
+  function guessCont(k, cap) {
+    if (cap && cap.length === 2 && isFinite(cap[0]) && isFinite(cap[1])) {
+      var lon = +cap[0], lat = +cap[1];
+      if (lon < -30) return 'AM';
+      if (lon > 110 && lat < -10) return 'OC';
+      if (lat >= 12 && lat <= 40 && lon >= 34 && lon <= 60) return 'ME';
+      if (lat >= 35 && lon >= -25 && lon <= 45) return 'EU';
+      if (lat >= -36 && lat <= 37 && lon >= -20 && lon <= 52) return 'AF';
+      if (lon >= 45) return 'AS';
+      if (lon >= -20 && lon <= 45) return lat < 12 ? (lon > 95 ? 'AS' : 'AF') : 'EU';
+      return 'EU';
+    }
+    if (false) return 'EU';
+    if (/^(CN|JP|IN|KR|MN|TH|VN|MM|ID|PH|MY)$/.test(k)) return 'AS';
+    if (/^(EG|ZA|NG|ET|KE|MA|DZ|LY)$/.test(k)) return 'AF';
+    if (/^(US|CA|BR|AR|MX|CL|PE|CO|VE)$/.test(k)) return 'AM';
+    if (/^(SA|IR|IQ|IL|SY|AE)$/.test(k)) return 'ME';
+    return 'EU';
+  }
+  function fmtCap(cap) {
+    if (!cap) return L('—', '-');
+    if (cap && cap.length === 2 && isFinite(cap[0]) && isFinite(cap[1])) {
+      var lon = +cap[0], lat = +cap[1];
+      return Math.abs(lat).toFixed(1) + '°' + (lat >= 0 ? 'N' : 'S') + ' ' + Math.abs(lon).toFixed(1) + '°' + (lon >= 0 ? 'E' : 'W');
+    }
+    return String(cap);
+  }
+  function unitList() {
+    var out = [];
+    var E = window.WW_ENGINE || {};
+    var A = E.AIRK || {}, N = E.NAVK || {};
+    Object.keys(A).forEach(function (k) { out.push({ id: 'a_' + k, name: A[k].n || k, kind: 'air', cost: A[k].c || 0 }); });
+    Object.keys(N).forEach(function (k) { out.push({ id: 'n_' + k, name: N[k].n || k, kind: 'nav', cost: N[k].c || 0 }); });
+    var P = E.PROD || {};
+    Object.keys(P).forEach(function (k) {
+      var p = P[k] || {};
+      out.push({ id: 'u_' + k, name: p.n || k, kind: 'land', cost: p.c || 0 });
+    });
+    if (!out.filter(function (x) { return x.kind === 'land'; }).length) {
+      [['inf', '步兵'], ['tank', '坦克'], ['art', '炮兵'], ['cav', '骑兵']].forEach(function (x) { out.push({ id: 'u_' + x[0], name: x[1], kind: 'land', cost: 0 }); });
+    }
+    return out;
+  }
+  function evtList() {
+    var w = WD(); if (!w) return [];
+    var seen = {}, out = [];
+    (w.log || []).slice(-200).forEach(function (l) {
+      var key = (l.k || 'info');
+      if (seen[key]) return; seen[key] = 1;
+      out.push({ id: 'e_' + key, name: L('事件类型：', 'Event: ') + key, src: l.t, kind: key });
+    });
+    if (!out.length) out.push({ id: 'e_none', name: L('暂无事件记录', 'No events'), src: L('开局推进会解锁', 'play to unlock'), kind: 'info' });
+    return out;
+  }
+  function achList() {
+    var w = WD(), me = ME();
+    var got = {};
+    if (w && me) {
+      var feats = (w.feats || []).filter(function (f) { return f.own === me.id; }).length;
+      var kill = (w.grave || []).some(function (g) { return g.by === me.name || g.by === me.id; });
+      var deb = 0;
+      if (w.log) w.log.forEach(function (l) { var m = String(l.t || '').match(/损失\s*(\d+)/); if (m) deb += +m[1]; });
+      got = {
+        first: feats > 0 && (me.gold || 0) >= 0 && (w.log || []).some(function (l) { return /占领|攻占/.test(String(l.t)); }),
+        kill: kill,
+        rich: (me.gold || 0) >= 2000,
+        tech: (me.tech || 1) >= 1.5,
+        ally: ((E_allies(me) || 0) >= 2),
+        peace: (w.log || []).some(function (l) { return /和平|和约/.test(String(l.t)); }),
+        empire: feats >= 20,
+        long: (w.day || 0) >= 300,
+        win: !!(me.win || (w.goal && me.goals && me.goals.done)),
+        blitz: (w.day || 0) <= 100 && feats * 2 >= Math.max(4, feats)
+      };
+    }
+    var defs = [
+      ['first', L('第一滴血', 'First blood'), L('首次占领他国领土', 'first conquest')],
+      ['kill', L('灭国之刃', 'Nation killer'), L('亲手灭掉一国', 'destroy a nation')],
+      ['rich', L('战争财阀', 'War profiteer'), L('金库突破 2000', 'gold over 2000')],
+      ['tech', L('技术先手', 'Tech lead'), L('科技达到 1.50', 'tech 1.50')],
+      ['ally', L('纵横捭阖', 'Diplomat'), L('同时 2 个盟友', 'two allies')],
+      ['peace', L('谈判桌', 'Negotiator'), L('谈成一次和约', 'sign a peace')],
+      ['empire', L('帝国雏形', 'Empire'), L('领土达到 20 块', '20 provinces')],
+      ['long', L('百年孤独', 'Long game'), L('存活 300 天', '300 days')],
+      ['win', L('天下归一', 'Unifier'), L('完成当前目标', 'reach goal')],
+      ['blitz', L('闪电战', 'Blitz'), L('100 天内领土翻倍', 'double in 100 days')]
+    ];
+    return defs.map(function (d) { return { id: d[0], name: d[1], desc: d[2], got: !!got[d[0]] }; });
+  }
+  function E_allies(me) {
+    try { var w = WD(); return window.WW_ENGINE && WW_ENGINE.alliesOf ? WW_ENGINE.alliesOf(w, w.player).length : 0; } catch (e) { return 0; }
+  }
+
+  function codexAll() {
+    return {
+      nat: natList().map(function (x) { return { id: x.id, name: x.name, o: x }; }),
+      unit: unitList(),
+      evt: evtList(),
+      ach: achList().map(function (a) { return { id: a.id, name: a.name, got: a.got, o: a }; })
+    };
+  }
+  function progressOf(all) {
+    var w = WD();
+    var nat = all.nat.length ? all.nat.filter(function (x) { return x.o.alive; }).length : 0;
+    var ach = all.ach.filter(function (a) { return a.got; }).length;
+    return { got: nat + ach + all.unit.length, total: Math.max(1, all.nat.length + all.unit.length + all.ach.length), nat: nat, natTot: all.nat.length, ach: ach, achTot: all.ach.length };
+  }
+
+  function filt(arr) {
+    var q = ST.q.toLowerCase();
+    return arr.filter(function (x) {
+      if (q && (x.name || '').toLowerCase().indexOf(q) < 0) return false;
+      if (ST.cont !== 'all' && x.o && x.o.cont && x.o.cont !== ST.cont) return false;
+      if (ST.camp !== 'all' && x.o) {
+        if (!x.o.alive && ST.camp === 'alive') return false;
+        if (x.o.alive && ST.camp === 'dead') return false;
+      }
+      if (ST.camp !== 'all' && !x.o) return ST.camp === 'alive' || ST.camp === 'all';
+      return true;
+    }).sort(function (a, b) {
+      if (ST.sort === 'power') return ((b.o && b.o.power) || 0) - ((a.o && a.o.power) || 0);
+      if (ST.sort === 'cont') return String((a.o && a.o.cont) || '').localeCompare(String((b.o && b.o.cont) || '')) || String(a.name).localeCompare(String(b.name));
+      return String(a.name).localeCompare(String(b.name), 'zh');
+    });
+  }
+
+  /* ---------- 图鉴渲染 ---------- */
+  function codexHTML() {
+    var all = codexAll(), pr = progressOf(all);
+    var arr = filt(all[ST.tab] || []);
+    var shown = arr.slice(0, 24 * ST.batch);
+
+    var h = '<div data-n30blk="codex">';
+    h += '<div class="n30pr"><b>' + L('解锁进度', 'Unlocked') + ' ' + pr.got + '/' + pr.total + '</b>' +
+      '<div class="bar"><i style="width:' + Math.round((pr.got / pr.total) * 100) + '%"></i></div>' +
+      '<span class="n30hint">' + L('数据版本 9.34.0', 'data v9.34.0') + '</span></div>';
+
+    h += '<div class="n30seg">' +
+      [['nat', L('国家 ' + pr.nat + '/' + pr.natTot, 'Nations')], ['unit', L('单位 ' + all.unit.length, 'Units')],
+      ['evt', L('事件 ' + all.evt.length, 'Events')], ['ach', L('成就 ' + pr.ach + '/' + pr.achTot, 'Ach')]].map(function (x) {
+        return '<button class="' + (ST.tab === x[0] ? 'on' : '') + '" data-n30="tab:' + x[0] + '">' + x[1] + '</button>';
+      }).join('') + '</div>';
+
+    h += '<div class="n30row"><input id="n30q" placeholder="' + L('搜索名称，回车记入历史', 'Search') + '" value="' + esc(ST.q) + '">' +
+      '<button data-n30="clearq">' + L('清空', 'Clear') + '</button></div>';
+    if (ST.hist.length) {
+      h += '<div class="n30seg">' + ST.hist.slice(-6).map(function (w) {
+        return '<button data-n30="hist:' + esc(w) + '">' + esc(w) + '</button>';
+      }).join('') + '<button data-n30="clearhist">' + L('清历史', 'Clear history') + '</button></div>';
+    }
+    if (ST.tab === 'nat') {
+      h += '<div class="n30seg">' + [['all', L('全部洲', 'All')], ['EU', L('欧洲', 'EU')], ['AS', L('亚洲', 'AS')], ['AF', L('非洲', 'AF')], ['AM', L('美洲', 'AM')], ['ME', L('中东', 'ME')]].map(function (x) {
+        return '<button class="' + (ST.cont === x[0] ? 'on' : '') + '" data-n30="cont:' + x[0] + '">' + x[1] + '</button>';
+      }).join('') +
+        [['all', L('阵营不限', 'Any')], ['alive', L('存活', 'Alive')], ['dead', L('已亡', 'Fallen')]].map(function (x) {
+          return '<button class="' + (ST.camp === x[0] ? 'on' : '') + '" data-n30="camp:' + x[0] + '">' + x[1] + '</button>';
+        }).join('') +
+        '<button data-n30="sort:' + (ST.sort === 'name' ? 'power' : (ST.sort === 'power' ? 'cont' : 'name')) + '">' +
+        L('排序：' + ({ name: '名称', power: '实力', cont: '洲' })[ST.sort], 'Sort: ' + ST.sort) + '</button>' +
+        '<button data-n30="cmpmode">' + L('对比 ' + (ST.cmp.length ? '（' + ST.cmp.length + '/2）' : ''), 'Compare') + '</button></div>';
+    }
+
+    if (ST.err) {
+      h += '<div class="n30msg"><b>' + L('图鉴加载失败：', 'Load failed: ') + '</b>' + esc(ST.err) +
+        '<br><button data-n30="retry">' + L('重试', 'Retry') + '</button></div>';
+    }
+
+    if (!arr.length) {
+      h += '<p class="n30hint">' + L('这里还没有条目 —— 继续游戏解锁：打下一块地、签一次和约、研究一项科技，图鉴会自己长出来。', 'Nothing here yet — keep playing to unlock.') + '</p>';
+    } else {
+      h += '<div class="n30grid">' + shown.map(function (x, i) {
+        var sel = ST.sel === x.id;
+        var st = ST.fav[x.id] ? '★' : '';
+        var sub = x.o ? (x.o.alive === false ? L('已灭亡', 'fallen') : (CONT[x.o.cont] ? L(CONT[x.o.cont], x.o.cont) : '') + ' · ' + n0(x.o.feats) + L(' 块', '')) : (x.kind === 'air' ? L('空军', 'Air') : x.kind === 'nav' ? L('海军', 'Navy') : x.kind === 'land' ? L('陆军', 'Land') : L('记录', 'Log'));
+        var tip = x.o ? L('来源：图鉴 · 国家档案（领土 ' + n0(x.o.feats) + ' 块 / 实力 ' + n0(x.o.power) + '）', 'source: nation archive') : L('来源：' + (x.src || '事件记录').slice(0, 30), 'source: log');
+        return '<div class="n30c' + (sel ? ' sel' : '') + '" data-n30="open:' + esc(x.id) + '" title="' + esc(tip) + '" role="button" aria-label="' + esc(x.name) + '">' +
+          (ST.tab === 'nat' ? '<canvas data-flag="' + esc(x.id) + '" width="66" height="44"></canvas>' : '<canvas width="1" height="1" style="display:none"></canvas>') +
+          '<div class="n"><span>' + esc(x.name) + '</span><em>' + esc(sub) + '</em></div>' +
+          '<span class="st">' + st + '</span></div>';
+      }).join('') + '</div>';
+      if (arr.length > shown.length) {
+        h += '<div class="n30row"><button data-n30="more">' + L('继续加载（还剩 ' + (arr.length - shown.length) + '）', 'Load more') + '</button></div>';
+      }
+    }
+
+    /* 详情 */
+    var cur = (all[ST.tab] || []).filter(function (x) { return x.id === ST.sel; })[0];
+    if (cur) {
+      if (ST.tab === 'nat' && cur.o) {
+        var o = cur.o;
+        h += '<div class="n30det"><div class="t"><b>' + esc(o.name) + '</b><em>' + (o.alive ? L('存活', 'alive') : L('已灭亡', 'fallen')) + '</em></div>' +
+          '<canvas data-flagbig="' + esc(o.id) + '" width="132" height="88" style="width:66px;height:44px;border:1px solid rgba(255,255,255,.3);margin-top:4px"></canvas>' +
+          '<div class="kv">' + L('首都', 'Capital') + '：' + esc(fmtCap(o.cap)) + '<br>' +
+          L('政体', 'Government') + '：' + L(IDEO[o.ideo] || o.ideo, o.ideo) + '<br>' +
+          L('工厂/产能', 'Factories') + '：' + n0(o.fac) + '<br>' +
+          L('人力', 'Manpower') + '：' + n0(o.mp) + '<br>' +
+          L('领土', 'Territory') + '：' + n0(o.feats) + L(' 块', '') + ' · ' + L('军团', 'Armies') + '：' + n0(o.arms) + ' · ' + L('科技', 'Tech') + '：' + o.tech.toFixed(2) + '</div>' +
+          '<div class="b"><button data-n30="fav:' + esc(o.id) + '">' + (ST.fav[o.id] ? L('取消收藏', 'Unstar') : L('收藏', 'Star')) + '</button>' +
+          '<button data-n30="both:' + esc(o.id) + '">' + L('加入对比', 'Compare') + '</button>' +
+          '<button data-n30="locate:' + esc(o.id) + '">' + L('定位地图', 'Locate') + '</button>' +
+          '<button data-n30="share:' + esc(o.id) + '">' + L('分享', 'Share') + '</button></div></div>';
+      } else {
+        h += '<div class="n30det"><div class="t"><b>' + esc(cur.name) + '</b><em>' + esc(cur.desc || cur.src || '') + '</em></div>' +
+          '<div class="b"><button data-n30="fav:' + esc(cur.id) + '">' + (ST.fav[cur.id] ? L('取消收藏', 'Unstar') : L('收藏', 'Star')) + '</button>' +
+          '<button data-n30="share:' + esc(cur.id) + '">' + L('分享单条', 'Share') + '</button></div></div>';
+      }
+    }
+    /* 对比 */
+    if (ST.cmp.length) {
+      var two = ST.cmp.map(function (id) { return natList().filter(function (n) { return n.id === id; })[0]; }).filter(Boolean);
+      if (two.length === 2) {
+        var a = two[0], b = two[1];
+        h += '<div class="n30det"><div class="t"><b>' + esc(a.name) + ' vs ' + esc(b.name) + '</b><em>' + L('两国对比', 'Compare') + '</em></div>' +
+          '<div class="kv">' + L('领土', 'Territory') + '：' + a.feats + ' vs ' + b.feats + '（' + sign(a.feats - b.feats) + '）<br>' +
+          L('兵力池', 'Manpower') + '：' + n0(a.mp) + ' vs ' + n0(b.mp) + '（' + sign(a.mp - b.mp) + '）<br>' +
+          L('工厂', 'Factories') + '：' + n0(a.fac) + ' vs ' + n0(b.fac) + '（' + sign(a.fac - b.fac) + '）<br>' +
+          L('空海战力', 'Air+Naval') + '：' + n0(a.power) + ' vs ' + n0(b.power) + '<br>' +
+          L('结论：', 'Verdict: ') + (a.power > b.power ? L(a.name + ' 综合更强', a.name + ' stronger') : L(b.name + ' 综合更强', b.name + ' stronger')) + '</div>' +
+          '<div class="b"><button data-n30="cmpclear">' + L('清空对比', 'Clear') + '</button></div></div>';
+      }
+    }
+    h += '<p class="n30hint">' + L('键盘：←→↑↓ 移动选择，Enter 打开详情。', 'Keys: arrows to move, Enter to open.') + '</p>';
+    h += '</div>';
+    return h;
+  }
+  function sign(v) { return (v > 0 ? '+' : '') + Math.round(v); }
+
+  /* ---------- 设置 ---------- */
+  var SLOTS = [1, 2, 3, 4];
+  function slotInfo(i) {
+    var raw = null; try { raw = localStorage.getItem('ww_slot_' + i); } catch (e) { }
+    var o = null; try { o = raw ? JSON.parse(raw) : null; } catch (e) { o = null; }
+    var ts = '';
+    if (o && o.t) { try { ts = new Date(o.t).toISOString().replace('T', ' ').slice(0, 16); } catch (e) { ts = ''; } }
+    if (!ts) ts = LSget('slot_ts_' + i, '');
+    return { raw: raw, o: o, ts: ts };
+  }
+  function settingDefs() {
+    return [
+      { g: 'play', k: 'diff', n: L('难度', 'Difficulty'), d: L('影响 AI 侵略性与资源产出', 'AI aggression & output'), type: 'seg', opts: [[0, L('轻松', 'Easy')], [1, L('标准', 'Standard')], [2, L('硬核', 'Hard')]], cur: function () { var w = WD(); return (w && w.diff) || 1; } },
+      { g: 'play', k: 'hist', n: L('历史准确', 'Historical accuracy'), d: L('开启后剧本边界与初始兵力贴近史实；关闭更随机', 'Sharper historical borders when on'), type: 'bool', cur: function () { var w = WD(); return !!(w && w.hist); } },
+      { g: 'play', k: 'quality', n: L('画面质量', 'Graphics'), d: L('流畅=关阴影与高光，低端机更稳；高清=开全部特效', 'Smooth disables effects'), type: 'seg', opts: [[0, L('流畅', 'Smooth')], [1, L('均衡', 'Balanced')], [2, L('高清', 'HD')]], cur: function () { return +(LSget('quality', 1)); } }
+    ];
+  }
+  function getSfx() { try { return localStorage.getItem('ww_sfx') !== '0'; } catch (e) { return true; } }
+  function expDefs() {
+    return [
+      { g: 'exp', k: 'cb', n: L('色盲友好', 'Colorblind'), d: L('降低红绿对比，改用黄蓝区分', 'Shift hues for red/green'), type: 'bool', cur: function () { return LSget('cb', '0') === '1'; } },
+      { g: 'exp', k: 'fs', n: L('字号', 'Font size'), d: L('小 / 标准 / 大', 'Small / normal / large'), type: 'seg', opts: [[0, L('小', 'S')], [1, L('标准', 'M')], [2, L('大', 'L')]], cur: function () { return +(LSget('fs', 1)); } },
+      { g: 'exp', k: 'sfx', n: L('音效', 'Sound'), d: L('开炮、占领、提示音', 'Cannon and alerts'), type: 'bool', cur: getSfx },
+      { g: 'exp', k: 'haptic', n: L('触觉反馈', 'Haptics'), d: L('手机震动提示（支持设备才生效）', 'Vibrate on supported devices'), type: 'bool', cur: function () { return LSget('haptic', '1') === '1'; } }
+    ];
+  }
+  function setHTML() {
+    var w = WD(), me = ME();
+    if (!w) return '';
+    var h = '<div data-n30blk="set">';
+    h += '<div class="n30row"><input id="n30setq" placeholder="' + L('搜索设置：难度 / 语言 / 音效 / 存档', 'Search settings') + '" value="' + esc(ST.setq) + '">' +
+      '<button data-n30="setqclear">' + L('清空', 'Clear') + '</button></div>';
+    if (ST.diag) h += '<div class="n30msg" style="border-color:rgba(96,165,250,.45);background:rgba(96,165,250,.10)"><b>' + L('诊断已生成', 'Diagnostics ready') + '</b>（' + ST.diag.length + L(' 字符）', ' chars') + '<br><button data-n30="diagcopy">' + L('复制', 'Copy') + '</button><button data-n30="diagdl">' + L('下载', 'Download') + '</button></div>';
+
+    var q = ST.setq.toLowerCase();
+    var match = function (x) { return !q || (x.n + ' ' + x.d + ' ' + x.k).toLowerCase().indexOf(q) >= 0; };
+
+    var play = settingDefs().filter(match), exp = expDefs().filter(match);
+    var showPlay = play.length > 0 || (ST.grp.play && !q), showExp = exp.length > 0 || (ST.grp.exp && !q);
+
+    if (showPlay) h += grp('play', L('玩法', 'Gameplay'), play.concat(q ? [] : []), function () {
+      var out = '';
+      play.forEach(function (x) { out += item(x); });
+      out += '<div class="n30hint">' + L('改完立即写本地存档，下次进入自动沿用；地图重绘后完全应用，不用重开游戏。', 'Saved locally, applied on next map redraw.') + '</div>';
+      return out;
+    });
+    if (showExp) h += grp('exp', L('体验', 'Experience'), exp, function () {
+      return exp.map(item).join('') + '<div class="n30hint">' + L('这些设置写进本地存档，重启后保留。', 'Saved locally, kept after restart.') + '</div>';
+    });
+
+    /* 存档 */
+    var saveBody = SLOTS.map(function (i) {
+      var s = slotInfo(i);
+      var desc;
+      if (!s.o) desc = L('空槽 · 点「存」写入当前进度', 'empty');
+      else desc = (s.o.era || '—') + ' · ' + (s.o.n || (s.o.s && s.o.s.player) || L('未知国家', '?')) + ' · ' + L('第 ' + (s.o.d || 0) + ' 天', 'day ' + (s.o.d || 0)) +
+        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.34.0'), 'v' + (s.o.ver || '9.34.0'));
+      return '<div class="n30it"><div class="l"><b>' + L('存档 ', 'Slot ') + i + '</b><em>' + esc(desc) + '</em></div>' +
+        '<div class="r"><button data-n30="slotSave:' + i + '">' + L('存', 'Save') + '</button>' +
+        '<button data-n30="slotLoad:' + i + '">' + L('读', 'Load') + '</button>' +
+        '<button data-n30="slotDel:' + i + '">' + L('清', 'Clear') + '</button></div></div>';
+    }).join('');
+    if (q && '存档本机备份云备份导入导出诊断版本隐私恢复默认'.indexOf(q) < 0 && !match({ n: '存档', d: '本机备份', k: 'save' })) { }
+    saveBody += '<div class="n30hint">' + L('本机备份 = 存进浏览器 localStorage，换设备/清缓存就没了；云备份 = 导出成文件自己传网盘，换机可用。两者不是同一个东西。', 'Local backup vs cloud backup are different things.') + '</div>';
+    saveBody += '<div class="n30row"><button data-n30="export">' + L('导出存档（云备份）', 'Export save') + '</button>' +
+      '<button data-n30="import">' + L('导入存档', 'Import save') + '</button>' +
+      '<button data-n30="clearall">' + L('清空全部存档', 'Clear all') + '</button></div>' +
+      '<textarea id="n30imp" style="width:100%;height:54px;margin-top:6px;font-size:11px;background:rgba(0,0,0,.28);color:inherit;border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:6px" placeholder="' + L('粘贴存档 JSON 后点导入', 'paste save JSON') + '"></textarea>';
+
+    h += grp('save', L('存档与备份', 'Saves'), [], function () { return saveBody; });
+
+    /* 高级 */
+    var advBody = '';
+    advBody += '<div class="n30it"><div class="l"><b>' + L('版本', 'Version') + '</b><em>' + L('插件 9.34.0 · 构建 ' + BUILD + ' · 数据格式 v1', 'plugin 9.34.0 build ' + BUILD) + '</em></div></div>';
+    advBody += '<div class="n30it"><div class="l"><b>' + L('导出诊断', 'Export diagnostics') + '</b><em>' + L('含设置、版本、天数、最近的错误', 'settings, version, errors') + '</em></div>' +
+      '<div class="r"><button data-n30="diag">' + L('生成', 'Build') + '</button></div></div>';
+    advBody += '<div class="n30it"><div class="l"><b>' + L('匿名统计', 'Anonymous stats') + '</b><em>' + L('默认关闭。开启后只上报「崩溃次数/机型档位」，不含存档、国名、任何个人信息', 'Off by default; counts crashes only') + '</em></div>' +
+      '<div class="r"><button class="' + (LSget('priv', '0') === '1' ? 'on' : '') + '" data-n30="priv">' + (LSget('priv', '0') === '1' ? L('已开', 'On') : L('已关', 'Off')) + '</button></div></div>';
+    advBody += '<div class="n30it"><div class="l"><b>' + L('恢复默认设置', 'Reset settings') + '</b><em>' + L('只重置设置，不动存档', 'settings only') + '</em></div>' +
+      '<div class="r"><button data-n30="reset">' + L('恢复', 'Reset') + '</button></div></div>';
+    advBody += '<div class="n30hint">' + L('设置搜索支持：难度、语言、音效、字号、色盲、存档、诊断。', 'Search supports difficulty/lang/sound/font/save.') + '</div>';
+    h += grp('adv', L('高级与信息', 'Advanced'), [], function () { return advBody; });
+
+    h += '</div>';
+    return h;
+  }
+  function item(x) {
+    var cur = x.cur();
+    var right;
+    if (x.type === 'bool') {
+      right = '<button class="' + (cur ? 'on' : '') + '" data-n30="set:' + x.k + '">' + (cur ? L('已开', 'On') : L('已关', 'Off')) + '</button>';
+    } else {
+      right = (x.opts || []).map(function (o) {
+        return '<button class="' + (String(cur) === String(o[0]) ? 'on' : '') + '" data-n30="setv:' + x.k + ':' + o[0] + '">' + o[1] + '</button>';
+      }).join('');
+    }
+    return '<div class="n30it"><div class="l"><b>' + esc(x.n) + '</b><em>' + esc(x.d) + '</em></div><div class="r">' + right + '</div></div>';
+  }
+  function grp(id, title, list, bodyFn) {
+    var open = ST.grp[id];
+    return '<div class="n30grp"><div class="h" data-n30="grp:' + id + '"><span>' + esc(title) + '</span><em>' + (open ? '▾' : '▸') + '</em></div>' +
+      (open ? '<div class="body">' + bodyFn() + '</div>' : '') + '</div>';
+  }
+
+  /* ---------- 注入 ---------- */
+  function clear() { var gb = GB(); if (!gb) return; Array.prototype.forEach.call(gb.querySelectorAll('[data-n30blk]'), function (n) { n.remove(); }); }
+  function enhance() {
+    var gb = GB(), tab = TAB(), w = WD();
+    if (!gb || !w) return;
+    if (tab !== 'codex' && tab !== 'set') { clear(); return; }
+    var html = tab === 'codex' ? codexHTML() : setHTML();
+    var sig = tab + '|' + html.length + '|' + ST.tab + ST.q + ST.cont + ST.camp + ST.sort + ST.sel + ST.cmp.join() + Object.keys(ST.fav).length + ST.batch + ST.setq + ST.grp.play + ST.grp.exp + ST.grp.save + ST.grp.adv + ST.diag.length;
+    if (ST.sig === sig) return;
+    ST.sig = sig;
+    clear();
+    var d = document.createElement('div'); d.innerHTML = html;
+    var first = gb.firstElementChild;
+    if (first) gb.insertBefore(d.firstChild, first); else gb.appendChild(d.firstChild);
+    hideOld(gb);
+    paintFlags(gb);
+    bind(gb);
+  }
+  function hideOld(gb) {
+    Array.prototype.forEach.call(gb.children, function (el) {
+      if (el.getAttribute && el.getAttribute('data-n30blk')) return;
+      el.style.display = 'none';
+    });
+  }
+  var PAL = [['#8b1a1a', '#f2e6d0'], ['#1c3f7a', '#f2f2f2'], ['#1f5c2a', '#f0e7cf'], ['#3a3a3a', '#e8c46a'],
+    ['#6b1f6b', '#f3e9f3'], ['#8a4000', '#f6ecd8'], ['#0d5c5c', '#ecf6f6'], ['#5a2f7a', '#f0eafa']];
+  function hashStr(str) { var h = 0; for (var i = 0; i < str.length; i++) { h = (h * 31 + str.charCodeAt(i)) & 0xffff; } return h; }
+  function drawFlag(c, id, name, W, H) {
+    var g = c.getContext('2d'); if (!g) return;
+    var h = hashStr(String(id || name) + ''),
+      p = PAL[h % PAL.length], p2 = PAL[(h >> 3) % PAL.length];
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = p[1]; g.fillRect(0, 0, W, H);
+    g.fillStyle = p[0];
+    var style = (h >> 5) % 4;
+    if (style === 0) { g.fillRect(0, 0, W, H / 3); g.fillRect(0, H * 2 / 3, W, H / 3); }
+    else if (style === 1) { g.fillRect(0, 0, W / 3, H); }
+    else if (style === 2) { g.fillRect(0, H / 2 - H / 8, W, H / 4); g.fillRect(W / 2 - W / 10, 0, W / 5, H); }
+    else { g.fillRect(0, 0, W, H / 2); g.fillStyle = p2[0]; g.fillRect(0, H / 2, W, H / 2); }
+    g.fillStyle = (style === 3 ? p[1] : p[1]); g.globalAlpha = 0.9;
+    g.font = 'bold ' + Math.round(H * 0.44) + 'px sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    var ch = String(name || id || '?').trim().charAt(0);
+    g.fillText(ch, W / 2, H / 2 + 1);
+    g.globalAlpha = 1;
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.strokeRect(.5, .5, W - 1, H - 1);
+  }
+  function paintFlags(gb) {
+    Array.prototype.forEach.call(gb.querySelectorAll('canvas[data-flag]'), function (c) {
+      var id = c.getAttribute('data-flag');
+      var w = WD(); var n = w && w.nations ? w.nations[id] : null;
+      drawFlag(c, id, (n && n.name) || id, 66, 44);
+    });
+    Array.prototype.forEach.call(gb.querySelectorAll('canvas[data-flagbig]'), function (c) {
+      var id = c.getAttribute('data-flagbig');
+      var w = WD(); var n = w && w.nations ? w.nations[id] : null;
+      drawFlag(c, id, (n && n.name) || id, 132, 88);
+    });
+  }
+  function bind(gb) {
+    var q = gb.querySelector('#n30q');
+    if (q) q.onkeydown = function (e) { if (e.key === 'Enter') { ST.q = this.value.trim(); if (ST.q) addHist(ST.q); ST.sig = ''; enhance(); } };
+    var sq = gb.querySelector('#n30setq');
+    if (sq) sq.oninput = function () { ST.setq = this.value.trim(); ST.sig = ''; schedule(); };
+  }
+  function addHist(w) {
+    if (!w) return;
+    ST.hist = ST.hist.filter(function (x) { return x !== w; });
+    ST.hist.push(w);
+    if (ST.hist.length > 12) ST.hist = ST.hist.slice(-12);
+    LSset('hist', JSON.stringify(ST.hist));
+  }
+  var pend = 0;
+  function schedule() { if (pend) return; pend = setTimeout(function () { pend = 0; enhance(); }, 140); }
+
+  /* ---------- 动作 ---------- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-n30]') : null;
+    if (!b) return;
+    var a = String(b.getAttribute('data-n30')).split(':'), act = a[0], arg = a.slice(1);
+    var w = WD(); if (!w) return;
+    e.preventDefault(); e.stopPropagation();
+    ST.sig = '';
+
+    if (act === 'tab') { ST.tab = arg[0]; ST.sel = null; ST.batch = 1; enhance(); return; }
+    if (act === 'cont') { ST.cont = arg[0]; enhance(); return; }
+    if (act === 'camp') { ST.camp = arg[0]; enhance(); return; }
+    if (act === 'sort') { ST.sort = arg[0]; enhance(); return; }
+    if (act === 'more') { ST.batch += 1; enhance(); return; }
+    if (act === 'clearq') { ST.q = ''; enhance(); return; }
+    if (act === 'hist') { ST.q = arg[0]; enhance(); return; }
+    if (act === 'clearhist') { ST.hist = []; LSset('hist', '[]'); toast(L('搜索历史已清空', 'History cleared'), 'ok'); enhance(); return; }
+    if (act === 'open') {
+      ST.sel = ST.sel === arg[0] ? null : arg[0];
+      if (ST.cmpMode && ST.tab === 'nat') { toggleCmp(arg[0]); }
+      enhance(); return;
+    }
+    if (act === 'cmpmode') { ST.cmpMode = !ST.cmpMode; toast(L(ST.cmpMode ? '对比模式：点两个国家' : '已退出对比模式', 'compare mode'), 'ok'); enhance(); return; }
+    if (act === 'both') { toggleCmp(arg[0]); enhance(); return; }
+    if (act === 'cmpclear') { ST.cmp = []; enhance(); return; }
+    if (act === 'fav') {
+      var id = arg[0];
+      if (ST.fav[id]) delete ST.fav[id]; else ST.fav[id] = 1;
+      LSset('fav', JSON.stringify(ST.fav));
+      toast(ST.fav[id] ? L('已收藏', 'Starred') : L('已取消收藏', 'Unstarred'), 'ok');
+      enhance(); return;
+    }
+    if (act === 'locate') {
+      var n = w.nations[arg[0]];
+      if (n && typeof __ww !== 'undefined' && __ww.setCam && n.capital) {
+        var f = (w.feats || []).filter(function (x) { return x.isCap && x.own === arg[0]; })[0];
+        if (f) { __ww.setCam(f.x || f.cx || 0, f.y || f.cy || 0, 2.2); toast(L('已定位到首都', 'Located'), 'ok'); }
+        else toast(L('该国已无领土可定位', 'no territory'), 'bad');
+      } else toast(L('无法定位：首都缺失', 'cannot locate'), 'bad');
+      return;
+    }
+    if (act === 'share') {
+      var all = codexAll();
+      var it = (all[ST.tab] || []).filter(function (x) { return x.id === arg[0]; })[0];
+      if (!it) return;
+      var txt = L('世界大战图鉴 · ', 'WorldWar codex · ') + it.name + (it.o ? L('（领土 ' + it.o.feats + ' 块，实力 ' + it.o.power + '）', '') : '') + ' · v9.34.0';
+      if (navigator.share) navigator.share({ title: it.name, text: txt }).catch(function () { copy(txt); });
+      else copy(txt);
+      return;
+    }
+    if (act === 'retry') { ST.err = ''; enhance(); return; }
+
+    /* 设置 */
+    if (act === 'grp') { ST.grp[arg[0]] = ST.grp[arg[0]] ? 0 : 1; enhance(); return; }
+    if (act === 'setqclear') { ST.setq = ''; enhance(); return; }
+    if (act === 'set') { toggleSetting(arg[0]); return; }
+    if (act === 'setv') { applySetting(arg[0], arg[1]); return; }
+    if (act === 'slotSave') { saveSlot(+arg[0]); return; }
+    if (act === 'slotLoad') { loadSlot(+arg[0]); return; }
+    if (act === 'slotDel') { delSlot(+arg[0]); return; }
+    if (act === 'export') { exportSave(); return; }
+    if (act === 'import') { importSave(); return; }
+    if (act === 'clearall') { clearAll(); return; }
+    if (act === 'diag') { buildDiag(); return; }
+    if (act === 'diagcopy') { copy(ST.diag); toast(L('诊断已复制', 'Copied'), 'ok'); return; }
+    if (act === 'diagdl') { download('worldwar-diagnostics.txt', ST.diag); return; }
+    if (act === 'priv') {
+      var v = LSget('priv', '0') === '1' ? '0' : '1';
+      LSset('priv', v);
+      toast(v === '1' ? L('已开启匿名统计（只报崩溃次数）', 'Stats on') : L('已关闭匿名统计', 'Stats off'), 'ok');
+      enhance(); return;
+    }
+    if (act === 'reset') {
+      ask(L('恢复默认设置？', 'Reset settings?'), '<p style="font-size:12px;opacity:.8">' + L('难度回到「标准」，画质「均衡」，色盲关、字号标准、音效开、触觉开；存档不受影响。', 'Saves are not touched.') + '</p>',
+        function () { resetAll(); toast(L('已恢复默认设置', 'Settings reset'), 'ok'); enhance(); });
+      return;
+    }
+    if (act === 'slotLoad') return;
+  }, true);
+
+  function toggleCmp(id) {
+    var i = ST.cmp.indexOf(id);
+    if (i >= 0) ST.cmp.splice(i, 1);
+    else { ST.cmp.push(id); if (ST.cmp.length > 2) ST.cmp.shift(); }
+  }
+
+  function applySetting(k, v) {
+    if (k === 'diff') {
+      var w = WD();
+      try { if (window.__dbg && __dbg.setDiff) __dbg.setDiff(+v); else w.diff = +v; } catch (e) { w.diff = +v; }
+      try { localStorage.setItem('ww_diff', v); } catch (e) { }
+      toast(L('难度：' + ['轻松', '标准', '硬核'][+v] + '（AI 侵略性与资源产出随之变化，立即生效）', 'Difficulty ' + v), 'ok');
+    } else if (k === 'quality') {
+      LSset('quality', v);
+      try { localStorage.setItem('ww_perf', +v === 0 ? 'low' : 'high'); } catch (e) { }
+      toast(L('画质：' + ['流畅', '均衡', '高清'][+v] + '（下次进地图完全生效）', 'Quality ' + v), 'ok');
+    } else if (k === 'fs') {
+      LSset('fs', v);
+      document.body.classList.remove('n30fs1', 'n30fs2');
+      if (+v === 0) { } else if (+v === 1) { } else document.body.classList.add(+v === 2 ? 'n30fs2' : 'n30fs1');
+      toast(L('字号已切换', 'Font size'), 'ok');
+    } else {
+      LSset(k, v); toast(L('已保存', 'Saved'), 'ok');
+    }
+    ST.sig = ''; enhance();
+  }
+  function toggleSetting(k) {
+    if (k === 'hist') {
+      var w = WD(); w.hist = !w.hist;
+      toast(w.hist ? L('历史准确：开（边界与初始兵力贴近史实）', 'Historical on') : L('历史准确：关（边界随机化，更自由）', 'Historical off'), 'ok');
+    } else if (k === 'sfx') {
+      var cur = getSfx();
+      try { localStorage.setItem('ww_sfx', cur ? '0' : '1'); } catch (e) { }
+      toast(!cur ? L('音效已开（下次进入生效）', 'Sound on (next launch)') : L('音效已关（下次进入生效）', 'Sound off (next launch)'), 'ok');
+    } else if (k === 'cb') {
+      var on = LSget('cb', '0') === '1' ? '0' : '1';
+      LSset('cb', on);
+      document.body.classList.toggle('n30cb', on === '1');
+      toast(on === '1' ? L('色盲友好已开（黄蓝替代红绿）', 'Colorblind on') : L('色盲友好已关', 'off'), 'ok');
+    } else if (k === 'haptic') {
+      var hv = LSget('haptic', '1') === '1' ? '0' : '1';
+      LSset('haptic', hv);
+      try { if (hv === '1' && navigator.vibrate) navigator.vibrate(30); } catch (e) { }
+      toast(hv === '1' ? L('触觉反馈已开', 'Haptics on') : L('触觉反馈已关', 'Haptics off'), 'ok');
+    }
+    ST.sig = ''; enhance();
+  }
+  function resetAll() {
+    var w = WD();
+    if (w) { w.diff = 1; w.hist = false; }
+    LSset('quality', '1'); LSset('cb', '0'); LSset('fs', '1'); LSset('haptic', '1'); LSset('priv', '0');
+    try { localStorage.setItem('ww_sfx', '1'); } catch (e) { }
+    document.body.classList.remove('n30cb', 'n30fs1', 'n30fs2');
+    ST.sig = '';
+  }
+
+  /* ---------- 存档 ---------- */
+  function mainSave() {
+    try { if (window.__dbg && __dbg.save) __dbg.save(); } catch (e) { }
+    try { return localStorage.getItem('ww_save_v1'); } catch (e) { return null; }
+  }
+  function saveSlot(i) {
+    var w = WD(), me = ME();
+    if (!w || !me) return;
+    var raw = mainSave();
+    if (!raw) { toast(L('保存失败：没有可写的存档（本机存储不可用）', 'save failed'), 'bad'); return; }
+    var o = null; try { o = JSON.parse(raw); } catch (e) { o = null; }
+    var pack = { s: (o && (o.s || o)) || raw, d: w.day || 0, era: w.era || '', n: me.name || '', t: Date.now(), ver: VER };
+    var ts = new Date().toISOString().replace('T', ' ').slice(0, 16);
+    try {
+      localStorage.setItem('ww_slot_' + i, JSON.stringify(pack));
+      LSset('slot_ts_' + i, ts);
+    } catch (e) { toast(L('保存失败：存储已满', 'storage full'), 'bad'); return; }
+    toast(L('已存入存档 ' + i + '（' + ts + ' · 第 ' + pack.d + ' 天）', 'Saved slot ' + i), 'ok');
+    ST.sig = ''; enhance();
+  }
+  function loadSlot(i) {
+    var s = slotInfo(i);
+    if (!s.o) { toast(L('存档 ' + i + ' 是空的', 'slot empty'), 'bad'); return; }
+    var o = s.o, payload = o.s != null ? JSON.stringify(o.s) : (o.raw || null);
+    if (!payload) { toast(L('读档失败：槽内没有世界数据（可能是旧版格式）', 'no world data'), 'bad'); return; }
+    try {
+      localStorage.setItem('ww_save_v1', payload);
+      if (window.__dbg && __dbg.load) { __dbg.load(); toast(L('已读档 ' + i + ' · 第 ' + (o.d || 0) + ' 天', 'Loaded'), 'ok'); }
+      else toast(L('已写入，返回主菜单后读档生效', 'reload to apply'), 'ok');
+    } catch (e) { toast(L('读档失败：' + (e && e.message ? e.message : e), 'load failed'), 'bad'); }
+    ST.sig = ''; enhance();
+  }
+  function delSlot(i) {
+    ask(L('清空存档 ' + i + '？', 'Clear slot ' + i + '?'),
+      '<p style="font-size:12px;opacity:.8">' + L('会先导出备份再删除，删掉就找不回来了。', 'Exports a backup first.') + '</p>',
+      function () {
+        var s = slotInfo(i);
+        if (s.raw) download('worldwar-slot' + i + '-backup.json', s.raw);
+        try { localStorage.removeItem('ww_slot_' + i); LSset('slot_ts_' + i, ''); } catch (e) { }
+        toast(L('存档 ' + i + ' 已清空（备份已下载）', 'cleared'), 'ok');
+        enhance();
+      });
+  }
+  function exportSave() {
+    var raw = mainSave();
+    if (!raw) { toast(L('导出失败：当前没有存档', 'nothing to export'), 'bad'); return; }
+    download('worldwar-save-' + (new Date().toISOString().slice(0, 10)) + '.json', raw);
+    toast(L('已导出存档（云备份：自己传到网盘才算云备份）', 'exported'), 'ok');
+  }
+  function importSave() {
+    var box = document.getElementById('n30imp');
+    var txt = box ? box.value.trim() : '';
+    if (!txt) { toast(L('先粘贴存档 JSON', 'paste JSON first'), 'bad'); return; }
+    var o = null;
+    try { o = JSON.parse(txt); } catch (e) { toast(L('导入失败：不是合法 JSON（' + e.message + '）', 'invalid JSON'), 'bad'); return; }
+    if (!o || typeof o !== 'object') { toast(L('导入失败：内容不是存档对象', 'not an object'), 'bad'); return; }
+    var miss = [];
+    var world = o.s || o;
+    if (world == null || typeof world !== 'object') { toast(L('导入失败：内容不是世界数据', 'not world data'), 'bad'); return; }
+    if (world.nations == null) miss.push('nations');
+    if (world.player == null) miss.push('player');
+    if (world.day == null && world.d == null) miss.push('day');
+    if (miss.length) { toast(L('导入失败：缺字段 ' + miss.join('、'), 'missing fields'), 'bad'); return; }
+    if (o.ver && String(o.ver).slice(0, 4) !== '9.34') {
+      ask(L('版本不一致，仍要导入？', 'Version mismatch'),
+        '<p style="font-size:12px;opacity:.8">' + L('存档来自 v' + o.ver + '，当前 v' + VER + '。可能读不出来或数值错乱，建议先导出当前存档备份。', 'May break.') + '</p>',
+        function () { doImport(o); });
+      return;
+    }
+    doImport(o);
+  }
+  function doImport(o) {
+    try {
+      localStorage.setItem('ww_save_v1', JSON.stringify(o));
+      toast(L('已导入存档（第 ' + (o.day || 0) + ' 天），回主菜单读档生效', 'imported'), 'ok');
+      ST.sig = ''; enhance();
+    } catch (e) { toast(L('导入失败：' + e.message, 'import failed'), 'bad'); }
+  }
+  function clearAll() {
+    ask(L('清空全部存档？', 'Clear all saves?'),
+      '<p style="font-size:12px;opacity:.8">' + L('会先导出一份完整备份（含 4 个槽位），然后删除本机所有存档。', 'Backup then wipe.') + '</p>',
+      function () {
+        var pack = {};
+        SLOTS.forEach(function (i) { var s = slotInfo(i); if (s.raw) pack['slot' + i] = s.raw; });
+        try { var cur = localStorage.getItem('ww_save_v1'); if (cur) pack.current = cur; } catch (e) { }
+        download('worldwar-all-saves-backup.json', JSON.stringify(pack));
+        SLOTS.forEach(function (i) { try { localStorage.removeItem('ww_slot_' + i); LSset('slot_ts_' + i, ''); } catch (e) { } });
+        try { localStorage.removeItem('ww_save_v1'); } catch (e) { }
+        toast(L('全部存档已清空（备份已下载）', 'all cleared'), 'ok');
+        enhance();
+      });
+  }
+  function download(name, txt) {
+    try {
+      var blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a'); a.href = url; a.download = name; a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+      return true;
+    } catch (e) { toast(L('下载失败：' + e.message, 'download failed'), 'bad'); return false; }
+  }
+  function copy(txt) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt); return; }
+    } catch (e) { }
+    try { var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } catch (e) { }
+  }
+
+  function buildDiag() {
+    var w = WD(), me = ME(), g = ST.grp;
+    var rows = [];
+    rows.push('worldwar 9.34.0 (build ' + BUILD + ')');
+    rows.push('ua: ' + (navigator.userAgent || '').slice(0, 120));
+    rows.push('lang: ' + (EN() ? 'en' : 'zh') + ' | diff: ' + ((w && w.diff) || 1) + ' | hist: ' + !!(w && w.hist));
+    rows.push('quality: ' + LSget('quality', '1') + ' | cb: ' + LSget('cb', '0') + ' | fs: ' + LSget('fs', '1') + ' | haptic: ' + LSget('haptic', '1') + ' | priv: ' + LSget('priv', '0'));
+    rows.push('day: ' + ((w && w.day) || 0) + ' | era: ' + ((w && w.era) || '-') + ' | nation: ' + (me ? me.name : '-'));
+    rows.push('nations: ' + Object.keys((w && w.nations) || {}).length + ' | log: ' + ((w && w.log && w.log.length) || 0));
+    rows.push('slots: ' + SLOTS.map(function (i) { var s = slotInfo(i); return i + (s.o ? '(d' + (s.o.d || 0) + ')' : '()'); }).join(' '));
+    rows.push('errs: ' + (window.__wwErr || 'none'));
+    rows.push('codex tab: ' + ST.tab + ' | entries: ' + JSON.stringify(progressOf(codexAll())));
+    ST.diag = rows.join('\n');
+    toast(L('诊断已生成', 'Diagnostics ready'), 'ok');
+    ST.sig = ''; enhance();
+  }
+
+  function ask(title, body, yes) {
+    var old = document.querySelector('#n30ask'); if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'n30ask';
+    d.style.cssText = 'position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:18px';
+    d.innerHTML = '<div style="width:min(400px,92vw);background:#16202c;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:14px;color:#e8eef7">' +
+      '<h4 style="margin:0 0 6px;font-size:15px">' + esc(title) + '</h4>' + body +
+      '<div style="display:flex;gap:8px;margin-top:10px"><button data-n30ask="no" style="flex:1;font-size:13px;padding:8px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit">' + L('再想想', 'Back') + '</button>' +
+      '<button data-n30ask="yes" style="flex:1;font-size:13px;padding:8px;border-radius:9px;border:0;background:#3b82f6;color:#fff">' + L('确认', 'Confirm') + '</button></div></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-n30ask]');
+      if (!b) { if (e.target === d) d.remove(); return; }
+      var v = b.getAttribute('data-n30ask'); d.remove();
+      if (v === 'yes' && yes) yes();
+    });
+    return d;
+  }
+
+  /* ---------- 键盘 ---------- */
+  document.addEventListener('keydown', function (e) {
+    if (TAB() !== 'codex') return;
+    if (e.target && /input|textarea/i.test(e.target.tagName || '')) return;
+    var all = codexAll(), arr = filt(all[ST.tab] || []);
+    if (!arr.length) return;
+    if (ST.kb < 0) { var idx = -1; for (var i = 0; i < arr.length; i++) { if (arr[i].id === ST.sel) { idx = i; break; } } ST.kb = idx; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { ST.kb = (ST.kb + 1) % arr.length; ST.sel = arr[ST.kb].id; ST.sig = ''; enhance(); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { ST.kb = (ST.kb - 1 + arr.length) % arr.length; ST.sel = arr[ST.kb].id; ST.sig = ''; enhance(); e.preventDefault(); }
+    else if (e.key === 'Enter') { if (ST.kb >= 0 && arr[ST.kb]) { ST.sel = arr[ST.kb].id; ST.sig = ''; enhance(); } e.preventDefault(); }
+  });
+
+  function refresh() { ST.sig = ''; enhance(); }
+
+  function boot() {
+    try { ST.hist = JSON.parse(LSget('hist', '[]')) || []; } catch (e) { ST.hist = []; }
+    try { ST.fav = JSON.parse(LSget('fav', '{}')) || {}; } catch (e) { ST.fav = {}; }
+    try { if (LSget('cb', '0') === '1') document.body.classList.add('n30cb'); } catch (e) { }
+    try { var f = LSget('fs', '1'); if (f === '0') document.body.classList.add('n30fs1'); if (f === '2') document.body.classList.add('n30fs2'); } catch (e) { }
+    var gb = GB();
+    if (!gb) return setTimeout(boot, 500);
+    new MutationObserver(function () { schedule(); }).observe(gb, { childList: true });
+    var tabs = document.getElementById('sysTabs');
+    if (tabs) new MutationObserver(function () { ST.sig = ''; setTimeout(enhance, 60); }).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    setInterval(function () { enhance(); }, 900);
     enhance();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
