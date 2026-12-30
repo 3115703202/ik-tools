@@ -2056,6 +2056,79 @@ body.hoi-left-collapsed #hud25More{ display:none !important; }
 .hud25-mask.on{ display:block; }
 
 </style>
+<style>
+/* ================= 9.30.0（#4901–#4940）国情档案 + 贸易与人力 ================= */
+#sysBody .n26card{border:1px solid rgba(160,140,100,.3);border-radius:10px;background:rgba(255,255,255,.035);padding:9px 10px;margin:8px 0}
+#sysBody .n26lead{display:flex;align-items:center;gap:9px}
+#sysBody .n26ava{width:42px;height:42px;flex:0 0 auto;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:17px;font-weight:700;color:#101614;background:linear-gradient(160deg,#e8c46a,#b49152);letter-spacing:.5px}
+#sysBody .n26ava.flag{background:#1b2228;border:1px solid #4f5c68;color:#e9dcc0;font-size:10px}
+#sysBody .n26lname{min-width:0;flex:1}
+#sysBody .n26lname b{display:block;font-size:14px;color:#f3e4bd;letter-spacing:.3px}
+#sysBody .n26lname span{display:block;font-size:10px;color:#9fb2c5;margin-top:2px;line-height:1.35}
+#sysBody .n26grade{font-style:normal;font-size:15px;font-weight:700;padding:3px 8px;border-radius:6px;border:1px solid rgba(232,196,106,.45);color:#f3dfaa}
+#sysBody .n26grade.gS{background:rgba(232,196,106,.22)}#sysBody .n26grade.gA{background:rgba(232,196,106,.14)}
+#sysBody .n26grade.gB{background:rgba(159,178,197,.12);color:#c7d3de}#sysBody .n26grade.gC,#sysBody .n26grade.gD{background:rgba(230,154,134,.14);color:#f0b6a6;border-color:rgba(230,154,134,.45)}
+#sysBody .n26gwhy{font-size:10px;color:#9fb2c5;line-height:1.5;margin:7px 0 0}
+#sysBody .n26kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+#sysBody .n26kv>div{padding:6px;border:1px solid rgba(160,140,100,.22);border-radius:7px;background:rgba(0,0,0,.18);min-width:0}
+#sysBody .n26kv span{display:block;font-size:9px;color:#8da2b8;letter-spacing:.4px}
+#sysBody .n26kv b{display:block;font-size:11px;color:#f0dcae;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sysBody .n26ar{font-style:normal;font-size:9px;margin-left:3px}
+#sysBody .n26ar.up{color:#7fd6a0}#sysBody .n26ar.down{color:#f0a08e}#sysBody .n26ar.flat{color:#7f8ea0}
+#sysBody .n26sp{display:flex;align-items:flex-start;gap:7px;padding:6px 0;border-bottom:1px dashed rgba(160,140,100,.2)}
+#sysBody .n26sp:last-child{border-bottom:0}
+#sysBody .n26sp>b{font-size:11.5px;color:#f0dcae;flex:0 0 auto;min-width:62px}
+#sysBody .n26sp.bad>b{color:#f0a08e}
+#sysBody .n26sp span{font-size:10px;color:#9fb2c5;line-height:1.42;min-width:0;flex:1}
+#sysBody .n26sp button{flex:0 0 auto;font-size:9px;padding:3px 6px;border-radius:6px;border:1px solid rgba(160,140,100,.35);background:rgba(255,255,255,.05);color:#e9dcc0}
+#sysBody .n26pain{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#sysBody .n26pain button{font-size:10.5px;padding:6px 9px;border-radius:7px;border:1px solid rgba(160,140,100,.35);background:rgba(255,255,255,.05);color:#e9dcc0;min-height:32px}
+#sysBody .n26pain button.on{border-color:rgba(232,196,106,.65);background:rgba(232,196,106,.18);color:#f3dfaa}
+#sysBody .n26pain button.bad{border-color:rgba(230,154,134,.45);color:#f0b6a6}
+#sysBody .n26note{font-size:9.5px;color:#8da2b8;line-height:1.5;margin:6px 0 0}
+#sysBody .n26chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+#sysBody .n26chips button{font-size:9.5px;padding:4px 8px;border-radius:999px;border:1px solid rgba(160,140,100,.32);background:rgba(255,255,255,.04);color:#c3d0dc;min-height:26px}
+#sysBody .n26chips button.on{border-color:rgba(232,196,106,.6);background:rgba(232,196,106,.16);color:#f3dfaa}
+#sysBody .n26route{border:1px solid rgba(160,140,100,.3);border-radius:9px;background:rgba(255,255,255,.03);padding:8px 9px;margin:6px 0}
+#sysBody .n26route.sel{border-color:rgba(232,196,106,.7);background:rgba(232,196,106,.1)}
+#sysBody .n26route.warn{border-color:rgba(230,154,134,.6)}
+#sysBody .n26route b{font-size:12px;color:#f0dcae}
+#sysBody .n26route p{font-size:10px;color:#9fb2c5;line-height:1.5;margin:4px 0 0}
+#sysBody .n26route .n26row{display:flex;gap:6px;margin-top:6px}
+#sysBody .n26route .n26row button{flex:1;font-size:10px;padding:5px;border-radius:6px;border:1px solid rgba(160,140,100,.35);background:rgba(255,255,255,.05);color:#e9dcc0;min-height:30px}
+#sysBody .n26route .n26row button.bad{border-color:rgba(230,154,134,.45);color:#f0b6a6}
+#sysBody .n26slider{display:flex;align-items:center;gap:8px;margin:6px 0}
+#sysBody .n26slider input[type=range]{flex:1;accent-color:#e8c46a;height:26px}
+#sysBody .n26slider em{font-style:normal;font-size:11px;color:#f0dcae;min-width:52px;text-align:right}
+#sysBody .n26gap{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+#sysBody .n26gap button{font-size:10px;padding:5px 8px;border-radius:6px;border:1px solid rgba(127,214,160,.45);background:rgba(127,214,160,.12);color:#bfe9cf;min-height:30px}
+#sysBody .n26hist{font-size:10px;color:#9fb2c5;line-height:1.55}
+#sysBody .n26hist i{font-style:normal;color:#8da2b8}
+@media (max-width:560px){
+  #sysBody .n26kv{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #sysBody .n26route{padding:9px 9px}
+  #sysBody .n26sp{flex-wrap:wrap}
+}
+#n26ask{position:fixed;inset:0;z-index:9990;display:none;align-items:center;justify-content:center;background:rgba(4,7,10,.62)}
+#n26ask.on{display:flex}
+#n26ask .bx{width:min(92vw,420px);border:1px solid #6d5b3c;border-radius:12px;background:linear-gradient(180deg,#20262a,#141a1e);padding:14px 14px 12px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+#n26ask h4{margin:0 0 8px;font-size:14px;color:#f3e4bd;letter-spacing:.4px}
+#n26ask p{margin:0 0 10px;font-size:11.5px;color:#b9c8d6;line-height:1.6}
+#n26ask ul{margin:0 0 10px;padding-left:18px;font-size:11px;color:#cbb98f;line-height:1.6}
+#n26ask .rw{display:flex;gap:8px}
+#n26ask .rw button{flex:1;min-height:40px;border-radius:8px;font-size:12.5px;border:1px solid #6d5b3c;background:rgba(255,255,255,.06);color:#e9dcc0}
+#n26ask .rw button.pri{background:linear-gradient(180deg,#e8c46a,#b49152);border-color:#e8c46a;color:#171a12;font-weight:700}
+#n26ask .rw button.bad{border-color:rgba(230,154,134,.6);color:#f0b6a6}
+#n26tip{position:fixed;z-index:9991;left:0;top:0;display:none;width:min(84vw,300px);border:1px solid #6d5b3c;border-radius:10px;
+  background:linear-gradient(180deg,#232a2e,#141a1e);padding:10px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+#n26tip.on{display:block}
+#n26tip b{display:block;font-size:12px;color:#f3e4bd}
+#n26tip .r{display:flex;gap:6px;margin-top:5px;font-size:10px;color:#9fb2c5;line-height:1.45}
+#n26tip .r i{font-style:normal;color:#8da2b8;flex:0 0 52px}
+#n26tip .r b{font-size:10px;color:#e9dcc0;margin:0;flex:1;text-align:right}
+
+</style>
 </head>
 <body>
 <div id="hoiHud" aria-hidden="true">
@@ -12063,7 +12136,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.29.0';
+  var VERSION = '9.30.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12177,7 +12250,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.29.0';
+  var VERSION = '9.30.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12361,7 +12434,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.29.0';
+  var VERSION = '9.30.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -12595,7 +12668,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.29.0';
+  var VERSION = '9.30.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -12694,7 +12767,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.29.0';
+  var VERSION='9.30.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -12724,7 +12797,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.29.0';
+  var VERSION='9.30.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -12746,7 +12819,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.29.0';
+  var VERSION='9.30.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -12767,7 +12840,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.29.0';
+  var VERSION='9.30.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -12791,7 +12864,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.29.0';
+  var VERSION='9.30.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -12812,7 +12885,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.29.0';
+  var VERSION='9.30.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -13577,7 +13650,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.29.0';
+  var VER = '9.30.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -14284,6 +14357,873 @@ function updatePpChip(){
       });
     }
   };
+})();
+
+</script>
+<script>
+/* ================= 9.30.0（#4901–#4940）国情档案 + 贸易与人力 ================= */
+(function(){
+  if (window.__n26) return;
+  var LS = window.localStorage;
+
+  function $(i){ return document.getElementById(i); }
+  function world(){ try { return window.__ww && window.__ww.world; } catch(e){ return null; } }
+  function me(){ var w = world(); return (w && w.player) ? w.nations[w.player] : null; }
+  function ENF(){
+    try {
+      var m = LS.getItem('ww_lang_mode') || '', l = LS.getItem('ww_lang') || '';
+      if (m === 'en') return true;
+      if (m === 'zh') return false;
+      if (m === 'auto') return String(navigator.language || '').toLowerCase().indexOf('zh') !== 0;
+      return l === 'en';
+    } catch(e){ return false; }
+  }
+  function T(zh, en){ return ENF() ? (en || zh) : zh; }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+  function E(){ return window.WW_ENGINE || {}; }
+  function fmt(n){ n = Math.round(n || 0); return n >= 10000 ? (n/1000).toFixed(1) + 'k' : String(n); }
+  function clamp(v,a,b){ return v < a ? a : (v > b ? b : v); }
+
+  /* ---------- 采样（趋势，12 点） ---------- */
+  var H = { stab: [], war: [], legit: [], trd: [], mp: [] };
+  function push(k, v){
+    var a = H[k]; if (!a) return;
+    if (a.length && a[a.length-1] === v) return;
+    a.push(v); if (a.length > 12) a.shift();
+  }
+  function trend(k){
+    var a = H[k] || [];
+    if (a.length < 2) return { c: 'flat', d: 0 };
+    var d = a[a.length-1] - a[a.length-2];
+    return { c: d > 0 ? 'up' : (d < 0 ? 'down' : 'flat'), d: d };
+  }
+  function arrow(k){
+    var t = trend(k);
+    return '<i class="n26ar ' + t.c + '">' + (t.c === 'up' ? '▲' : (t.c === 'down' ? '▼' : '—')) + '</i>';
+  }
+  function tick(){
+    var w = world(), m = me();
+    if (!w || !m) return;
+    var cs = E().countryStats ? E().countryStats(w, m.id) : null;
+    if (!cs) return;
+    push('stab', cs.stab||0); push('war', cs.warSup||0); push('legit', cs.legit||0);
+    push('trd', (cs.income && cs.income.trade) || 0);
+    push('mp', (m.mpPool||0));
+  }
+
+  /* ---------- 静态字典 ---------- */
+  var LEAD_EN = {
+    DE: ['Hitler','NSDAP'], SU: ['Stalin','Communist Party'], US: ['Roosevelt','Democratic Party'],
+    UK: ['Churchill','Conservative Party'], JP: ['Tojo','Imperial Rule Assistance Association'], CN: ['Chiang Kai-shek','Kuomintang'],
+    FR: ['Petain','French State'], IT: ['Mussolini','National Fascist Party'], PL: ['Moscicki','Sanacja'],
+    ES: ['Franco','Falange'], TR: ['Kemal','CHP'], BR: ['Vargas','Estado Novo']
+  };
+  var TRAIT_EN = { '闪击':'Blitzkrieg','人海':'Human Wave','工业':'Industry','海权':'Sea Power','航母':'Carrier Force',
+    '动员':'Mobilisation','要塞':'Fortress','山地':'Mountain Troops','军团':'Corps System','骑射':'Horse Archery' };
+  var LEAD = {
+    DE: ['希特勒','民族社会主义德国工人党'], SU: ['斯大林','苏联共产党'], US: ['罗斯福','民主党'],
+    UK: ['丘吉尔','保守党'], JP: ['东条英机','大政翼赞会'], CN: ['蒋介石','国民党'],
+    FR: ['贝当','法兰西国家'], IT: ['墨索里尼','国家法西斯党'], PL: ['莫希齐茨基','卫生部内阁'],
+    ES: ['佛朗哥','长枪党'], TR: ['凯末尔','共和人民党'], BR: ['瓦加斯','新国家派']
+  };
+  var IDEO_N = { fascist: ['法西斯','Fascist'], dem: ['民主','Democracy'], red: ['共产主义','Communist'],
+    imperial: ['帝国','Imperial'], monarchy: ['君主制','Monarchy'], neutral: ['中立','Neutral'] };
+  var PARTY_N = { fascist: ['民族社会主义','National Socialist'], dem: ['国民大会','National Assembly'],
+    red: ['共产党','Communist Party'], imperial: ['皇室内阁','Imperial Court'], monarchy: ['王室内阁','Royal Court'] };
+  var TRAIT_D = {
+    '闪击': ['装甲与空军协同，开战首月推进加成', '进攻 +8%，推进 +1 格', '国家特色 · 开局生效', '永久'],
+    '人海': ['步兵数量压制，人力补充更快', '师数上限 +10%，补充 +15%', '国家特色 · 开局生效', '永久'],
+    '工业': ['工厂流水线，产能长期领先', '工厂产出 +10%，建造 -1 天', '国家特色 · 开局生效', '永久'],
+    '海权': ['主力舰与护航体系', '海军战力 +12%，海运 +1', '国家特色 · 开局生效', '永久'],
+    '航母': ['舰载航空兵优先', '航母战力 +15%，空军 +5%', '国家特色 · 开局生效', '永久'],
+    '动员': ['全民动员体制', '人力池增长 +20%，稳定 -1/月', '国家特色 · 开局生效', '永久'],
+    '要塞': ['边境筑垒与纵深防御', '防御 +12%，要塞建造 -30% 金', '国家特色 · 开局生效', '永久'],
+    '山地': ['山地师与轻装部队', '山地作战 +15%，补给消耗 -10%', '国家特色 · 开局生效', '永久'],
+    '军团': ['军团制编成与协同', '军团上限 +1，协同 +6%', '国家特色 · 开局生效', '永久'],
+    '骑射': ['机动骑兵传统', '骑兵机动 +15%，侦察 +1', '国家特色 · 开局生效', '永久']
+  };
+  var GRADE_X = {
+    S: ['第一梯队：工业、兵力、科技都在前列，能撑两线作战。','Tier 1: industry, manpower and tech all top; can fight two fronts.'],
+    A: ['强国：正面能压住邻国，长期消耗还要看后勤。','Strong: can push neighbours; endurance depends on supply.'],
+    B: ['中等：守得住本土，进攻要挑软目标。','Mid: can hold home soil; pick soft targets when attacking.'],
+    C: ['偏弱：先稳边境与内政，别主动开战。','Weak: stabilise borders first; avoid starting wars.'],
+    D: ['危险：兵力与工业都吃紧，靠外交拖时间。','Critical: thin army and industry; buy time with diplomacy.']
+  };
+  var CONTINENT = {
+    DE:'eu',FR:'eu',UK:'eu',IT:'eu',PL:'eu',ES:'eu',PT:'eu',NL:'eu',BE:'eu',CH:'eu',AT:'eu',CZ:'eu',YU:'eu',GR:'eu',BG:'eu',RO:'eu',HU:'eu',FI:'eu',NO:'eu',DK:'eu',SE:'eu',IE:'eu',LT:'eu',LV:'eu',EE:'eu',AL:'eu',
+    SU:'eu',TR:'as',IR:'as',IN:'as',CN:'as',JP:'as',KR:'as',SA:'as',IQ:'as',AF:'as',TH:'as',VN:'as',MM:'as',ID:'as',MY:'as',PH:'as',PK:'as',
+    US:'am',CA:'am',MX:'am',BR:'am',AR:'am',CL:'am',PE:'am',CO:'am',VE:'am',CU:'am',
+    EG:'af',ZA:'af',ET:'af',NG:'af',LY:'af',DZ:'af',MA:'af',KE:'af',SD:'af',CD:'af'
+  };
+  var CONT_N = { all:['全部','All'], eu:['欧洲','Europe'], as:['亚洲','Asia'], am:['美洲','Americas'], af:['非洲','Africa'] };
+
+  function nationName(id){ var w = world(); return (w && w.nations[id]) ? w.nations[id].name : id; }
+  function capitalOf(id){ var w = world(); var n = w && w.nations[id]; return (n && n.capital) ? n.capital : null; }
+  function leadOf(m){
+    var x = LEAD[m.id];
+    if (x){
+      var y = LEAD_EN[m.id];
+      return (ENF() && y) ? { name: y[0], party: y[1] } : { name: x[0], party: x[1] };
+    }
+    return { name: T(m.name + ' 元首', m.name + ' leader'), party: T('临时内阁','Provisional cabinet') };
+  }
+  function partyOf(m){
+    var ld = leadOf(m);
+    if (ld && ld.party) return ld.party;
+    var ide = m.ideology || 'monarchy';
+    var p = PARTY_N[ide] || PARTY_N.monarchy;
+    var fixed = LEAD[m.id];
+    return fixed ? T(fixed[1], fixed[1]) : T(p[0], p[1]);
+  }
+  function govEn(m){
+    var ide = (m && m.ideology) || 'monarchy';
+    return ({ fascist: 'Fascist State', red: 'Socialist Republic', dem: 'Democracy', imperial: 'Empire', monarchy: 'Monarchy', neutral: 'Neutral State' })[ide] || 'Government';
+  }
+  function ideoOf(m){
+    var i = IDEO_N[m.ideology] || IDEO_N.monarchy;
+    return T(i[0], i[1]);
+  }
+  function spiritsOf(m, cs){
+    var out = [];
+    if (m.trait){
+      var d = TRAIT_D[m.trait] || ['国家特色', 'National trait', '国家特色 · 开局生效', '永久'];
+      out.push({ n: ENF() ? (TRAIT_EN[m.trait] || m.trait) : m.trait, d: ENF() ? ('National trait: ' + (TRAIT_EN[m.trait]||m.trait)) : d[0],
+        e: ENF() ? 'See national trait effects' : d[1], src: ENF() ? 'National trait · from start' : d[2],
+        until: ENF() ? 'Permanent' : d[3], bad: false });
+    }
+    if ((cs.stab||50) < 40) out.push({ n: T('政局动荡','Political unrest'), d: T('稳定过低，征兵与建造变慢','Low stability slows recruitment and building'), e: T('建造 +1 天 · 抵抗上升','Build +1 day; resistance up'), src: T('状态触发 · 稳定 < 40','Triggered: stability < 40'), until: T('稳定回到 40 以上','Until stability ≥ 40'), bad: true });
+    if ((cs.warSup||50) < 35) out.push({ n: T('厌战情绪','War weariness'), d: T('战争支持过低，进攻命令会被拖延','Low war support delays offensive orders'), e: T('进攻推进 -1 格','Offensive advance -1'), src: T('状态触发 · 战争支持 < 35','Triggered: war support < 35'), until: T('战争支持回到 35 以上','Until war support ≥ 35'), bad: true });
+    if ((cs.corrupt||10) > 25) out.push({ n: T('贪腐蔓延','Rampant corruption'), d: T('腐败偏高，税收被侵吞','High corruption eats tax income'), e: T('税收 -8%','Tax -8%'), src: T('状态触发 · 腐败 > 25','Triggered: corruption > 25'), until: T('腐败降到 25 以下','Until corruption ≤ 25'), bad: true });
+    if ((m.fuel||0) < 5 && (m.convoyN||0) === 0) out.push({ n: T('燃油短缺','Fuel shortage'), d: T('燃油见底，装甲与空军出动受限','Fuel nearly empty; armour and air limited'), e: T('装甲机动 -20%','Armour mobility -20%'), src: T('状态触发 · 燃油 < 5','Triggered: fuel < 5'), until: T('燃油回到 5 以上','Until fuel ≥ 5'), bad: true });
+    out.sort(function(a,b){ return (b.bad?1:0) - (a.bad?1:0); });
+    return out;
+  }
+  function gradeOf(){ try { return E().grade ? E().grade(world()) : 'B'; } catch(e){ return 'B'; } }
+  function gradeWhy(g){
+    var x = GRADE_X[g] || GRADE_X.B;
+    return T(x[0], x[1]);
+  }
+
+  /* ---------- 弹层 ---------- */
+  function ensureAsk(){
+    var d = $('n26ask');
+    if (d) return d;
+    d = document.createElement('div');
+    d.id = 'n26ask';
+    d.innerHTML = '<div class="bx"><h4 id="n26askT"></h4><p id="n26askP"></p><ul id="n26askL"></ul>' +
+      '<div class="rw"><button type="button" id="n26askNo"></button><button type="button" class="pri" id="n26askYes"></button></div></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function(e){
+      if (e.target === d || e.target.id === 'n26askNo') { closeAsk(); return; }
+      if (e.target.id === 'n26askYes') { var f = d._fn; closeAsk(); if (f) f(); }
+    });
+    return d;
+  }
+  function ask(opt){
+    var d = ensureAsk();
+    $('n26askT').textContent = opt.title || '';
+    $('n26askP').innerHTML = opt.body || '';
+    var ul = $('n26askL');
+    if (opt.list && opt.list.length){
+      ul.style.display = '';
+      ul.innerHTML = opt.list.map(function(x){ return '<li>' + x + '</li>'; }).join('');
+    } else { ul.style.display = 'none'; ul.innerHTML = ''; }
+    var yes = $('n26askYes');
+    yes.textContent = opt.yes || T('确认','Confirm');
+    yes.className = 'pri' + (opt.danger ? ' bad' : '');
+    $('n26askNo').textContent = opt.no || T('取消','Cancel');
+    d._fn = opt.fn;
+    d.classList.add('on');
+    return d;
+  }
+  function closeAsk(){ var d = $('n26ask'); if (d) { d.classList.remove('on'); d._fn = null; } }
+  function ensureTip(){
+    var d = $('n26tip');
+    if (d) return d;
+    d = document.createElement('div');
+    d.id = 'n26tip';
+    document.body.appendChild(d);
+    return d;
+  }
+  function showTip(x, y, html){
+    var d = ensureTip();
+    d.innerHTML = html;
+    d.classList.add('on');
+    var w = d.offsetWidth, h = d.offsetHeight;
+    var left = clamp(x - w/2, 8, Math.max(8, window.innerWidth - w - 8));
+    var top = y - h - 10;
+    if (top < 8) top = y + 14;
+    top = clamp(top, 8, Math.max(8, window.innerHeight - h - 8));
+    d.style.left = Math.round(left) + 'px';
+    d.style.top = Math.round(top) + 'px';
+  }
+  function hideTip(){ var d = $('n26tip'); if (d) d.classList.remove('on'); }
+
+  /* ---------- 着色 / 迷雾 ---------- */
+  function paintRow(){
+    var w = world();
+    var modes = [['pol','政治','Political'],['ter','地形','Terrain'],['pop','人口','Population'],['dev','开发','Development'],['war','战争','War'],['sup','补给','Supply']];
+    var cur = 'pol';
+    try {
+      var onb = document.querySelector('[data-hoi-mode].on');
+      if (onb) cur = onb.getAttribute('data-hoi-mode');
+    } catch(e){}
+    return '<div class="n26pain">' + modes.map(function(m){
+      return '<button type="button" data-n26="paint:' + m[0] + '"' + (cur === m[0] ? ' class="on"' : '') + '>' + T(m[1], m[2]) + '</button>';
+    }).join('') + '<button type="button" data-n26="paint:def">' + T('恢复默认','Reset') + '</button></div>' +
+    '<p class="n26note">' + T('着色只改地图取色，不改数据；切换即时生效。','Map colours only; switching applies instantly.') + '</p>';
+  }
+  function fogRow(){
+    var w = world();
+    var on = !!(w && w.fogOn);
+    return '<div class="n26pain"><button type="button" data-n26="fog" class="' + (on ? 'on' : '') + '">' +
+      T('迷雾：' + (on ? '开' : '关'), 'Fog: ' + (on ? 'On' : 'Off')) + '</button></div>' +
+      '<p class="n26note">' + T('迷雾开启时，未与我国接壤、也没有我军或盟友军队的省份会变暗，看不到敌方兵力和部署；已侦察过的省份保持可见。',
+        'With fog on, provinces not bordering us and without our troops go dark; enemy strength stays hidden until scouted.') + '</p>';
+  }
+
+  /* ---------- 国家面板增强 ---------- */
+  function enhanceNat(c2){
+    var w = world(), m = me();
+    if (!w || !m || !c2) return;
+    var cs = E().countryStats ? (E().countryStats(w, m.id) || {}) : {};
+    var lead = leadOf(m), g = gradeOf();
+
+    /* 档案块 */
+    var ava = (m.id || '').slice(0,2);
+    var html = '<div class="n26card" data-n26blk="1">' +
+      '<div class="n26lead"><div class="n26ava">' + esc(ava) + '</div>' +
+      '<div class="n26lname"><b>' + esc(lead.name) + '</b><span>' + esc(ideoOf(m)) + ' · ' + esc(partyOf(m)) + '</span></div>' +
+      '<i class="n26grade g' + g + '">' + g + '</i></div>' +
+      '<p class="n26gwhy">' + esc(gradeWhy(g)) + '</p>' +
+      '<div class="n26kv">' +
+        '<div><span>' + T('政体','Government') + '</span><b>' + esc(T(cs.gov || '—', govEn(m))) + '</b></div>' +
+        '<div><span>' + T('意识形态','Ideology') + '</span><b>' + esc(ideoOf(m)) + '</b></div>' +
+        '<div><span>' + T('执政党','Ruling party') + '</span><b>' + esc(partyOf(m)) + '</b></div>' +
+      '</div></div>';
+    c2.insertAdjacentHTML('afterbegin', html);
+
+    /* 稳定/战争支持/合法性 趋势箭头 */
+    var cells = c2.querySelectorAll('.v7stat .cell');
+    for (var i = 0; i < cells.length; i++){
+      var lab = (cells[i].querySelector('span') || {}).textContent || '';
+      var b = cells[i].querySelector('b');
+      if (!b) continue;
+      var k = null;
+      if (/稳定|Stab/.test(lab)) k = 'stab';
+      else if (/战争支持|War/.test(lab)) k = 'war';
+      else if (/合法性|Legit/.test(lab)) k = 'legit';
+      if (k && !b.querySelector('.n26ar')) b.insertAdjacentHTML('beforeend', arrow(k));
+    }
+
+    /* 国家精神 */
+    var sp = spiritsOf(m, cs);
+    var spHtml = '<div class="n26card" data-n26blk="1"><div class="h5">' + T('国家精神（' + sp.length + '）','National spirits (' + sp.length + ')') + '</div>' +
+      (sp.length ? sp.map(function(x, i){
+        return '<div class="n26sp' + (x.bad ? ' bad' : '') + '"><b>' + esc(x.n) + '</b><span>' + esc(x.d) + '</span>' +
+          '<button type="button" data-n26="sp:' + i + '">' + T('来源','Details') + '</button></div>';
+      }).join('') : '<p class="n26note">' + T('暂无数据','No data') + '</p>') + '</div>';
+    c2.insertAdjacentHTML('beforeend', spHtml);
+    c2._n26sp = sp;
+
+    /* 理念：价格动态 + 已采纳可展开 */
+    var ideas = c2.querySelectorAll('.v7idea .ic');
+    var adopted = (cs.ideas || []).length;
+    var imap = {}; (E().IDEAS || []).forEach(function(x){ imap[x.id] = x; });
+    for (var j = 0; j < ideas.length; j++){
+      var bt = ideas[j].querySelector('button');
+      var p = ideas[j].querySelector('p');
+      if (bt && p){
+        var nextCost = 100 + (adopted + 1) * 40;
+        var curCost = 100 + adopted * 40;
+        var old = bt.textContent || '';
+        var isCool = old.indexOf('冷却') >= 0;
+        bt.textContent = T('采纳 ' + curCost + ' 金（下一档 ' + nextCost + '）', 'Adopt ' + curCost + 'g (next ' + nextCost + 'g)') +
+          (isCool ? ' · ' + T('冷却中','cooling') : '');
+        if (bt.disabled) bt.classList.add('n26cool');
+      } else if (p && !bt && (p.textContent || '').indexOf('未采纳') < 0 && (p.textContent || '').indexOf('Not adopted') < 0){
+        /* 已采纳：默认折叠描述，点开看（只初始化一次） */
+        if (!p.getAttribute('data-full')){
+          var full = p.textContent || '';
+          p.setAttribute('data-full', full);
+          p.textContent = T('已采纳 · 点开看效果','Adopted · tap for effect');
+          p.style.cursor = 'pointer';
+        }
+        ideas[j].setAttribute('data-n26-adopt', '1');
+        if (ideas[j].getAttribute('data-n26-bound') === '1') continue;
+        ideas[j].setAttribute('data-n26-bound', '1');
+        ideas[j].addEventListener('click', (function(el, para){
+          return function(){
+            if (para.getAttribute('data-open') === '1'){
+              para.textContent = T('已采纳 · 点开看效果','Adopted · tap for effect');
+              para.removeAttribute('data-open');
+            } else {
+              para.textContent = para.getAttribute('data-full') || '';
+              para.setAttribute('data-open', '1');
+            }
+          };
+        })(ideas[j], p));
+      }
+    }
+
+    /* 国家操作增强 */
+    var ops = '<div class="n26card" data-n26blk="1"><div class="h5">' + T('地图着色与迷雾','Map paint & fog') + '</div>' + paintRow() +
+      '<div style="height:8px"></div><div class="h5">' + T('迷雾','Fog of war') + '</div>' + fogRow() +
+      '<div style="height:8px"></div><div class="h5">' + T('政体变动（有代价）','Regime change (costly)') + '</div>' +
+      '<div class="n26pain">' +
+        '<button type="button" data-n26="coup">' + T('政变 · 120 金 / 稳定 -15','Coup · 120g / stab -15') + '</button>' +
+        '<button type="button" data-n26="elect">' + T('选举 · 80 金 / 稳定 +6','Election · 80g / stab +6') + '</button>' +
+      '</div>' + coupNote(m) + '</div>';
+    c2.insertAdjacentHTML('beforeend', ops);
+
+    /* 盟友 / 敌国 增强 */
+    var al = [];
+    try { al = E().alliesOf ? E().alliesOf(w, m.id) : []; } catch(e){}
+    var en = [];
+    try { en = E().enemiesOf ? E().enemiesOf(w, m.id) : []; } catch(e){}
+    var allyHtml = '<div class="n26card" data-n26blk="1"><div class="h5">' + T('盟友（' + al.length + '）','Allies (' + al.length + ')') + '</div>' +
+      (al.length ? al.map(function(id){
+        var c = capitalOf(id);
+        var vas = (w.nations[id] && w.nations[id].vassalOf) ? T('附庸','Vassal') : T('同盟','Alliance');
+        return '<div class="n26sp"><b>' + esc(nationName(id)) + '</b><span>' + vas + ' · ' + T('无固定期限','No expiry') + '</span>' +
+          (c ? '<button type="button" data-n26="loc:' + id + '">' + T('定位','Locate') + '</button>' : '') + '</div>';
+      }).join('') : '<p class="n26note">' + T('暂无数据 · 暂无盟友','No data · no allies') + '</p>') + '</div>';
+    c2.insertAdjacentHTML('beforeend', allyHtml);
+
+    var enHtml = '<div class="n26card" data-n26blk="1"><div class="h5">' + T('敌国（' + en.length + '）','Enemies (' + en.length + ')') + '</div>' +
+      (en.length ? en.map(function(id){
+        var st = null; try { st = E().wscore(w, m.id, id); } catch(e){}
+        var days = st ? st.days : 0, ratio = st ? st.ratio : 1, occ = st ? st.occ : 0;
+        var peace = (ratio < 0.75 || days > 60) ? T('可谈：力比与战线都对你不利时可以停战','Negotiable') : T('僵持：现在停战对方不会接','Stalemate');
+        return '<div class="n26sp"><b>' + esc(nationName(id)) + '</b><span>' + T('交战中 ' + days + ' 天 · 占 ' + occ + ' 块 · 力比 ' + ratio.toFixed(1),
+          'At war ' + days + 'd · holds ' + occ + ' · ratio ' + ratio.toFixed(1)) + '<br>' + peace + '</span></div>';
+      }).join('') : '<p class="n26note">' + T('暂无数据 · 没有交战','No data · at peace') + '</p>') + '</div>';
+    c2.insertAdjacentHTML('beforeend', enHtml);
+
+    /* 与顶栏同源说明 */
+    c2.insertAdjacentHTML('beforeend', '<p class="n26note" data-n26blk="1">' +
+      T('以上资源、工厂、人力与顶栏取自同一份国家统计，同一天内不会出现两套数。','Resources, factories and manpower come from the same country stats as the top HUD; no two numbers in one day.') + '</p>');
+  }
+
+  function coupNote(m){
+    var w = world(), v3 = (w && w.v3) || {};
+    var d = w ? w.day : 0;
+    var cd = Math.max(0, 90 - (d - (v3.lastCoup || 0)));
+    var ed = Math.max(0, 120 - (d - (v3.lastElect || 0)));
+    return '<p class="n26note">' + T('政变：切换意识形态（民主/法西斯/共产主义轮换），金 -120，稳定 -15，冷却 90 天' + (cd ? '（还剩 ' + cd + ' 天）' : ''),
+        'Coup: rotates ideology, -120g, -15 stability, 90-day cooldown' + (cd ? ' (' + cd + 'd left)' : '')) +
+      ' · ' + T('选举：金 -80，稳定 +6，合法性 +5，冷却 120 天' + (ed ? '（还剩 ' + ed + ' 天）' : ''),
+      'Election: -80g, +6 stability, +5 legitimacy, 120-day cooldown' + (ed ? ' (' + ed + 'd left)' : '')) + '</p>';
+  }
+
+  /* ---------- 贸易面板增强 ---------- */
+  function routesOf(m){ return (m && m.tradeRoutes) || []; }
+  var TR_HIS = [];
+  var tradeFilter = 'all', tradeSel = -1;
+
+  function convoyCap(m){ return 3 + (m.convoyN || 0); }
+  function surplusGap(m){
+    var need = { steel: 60, oil: 40, food: 60, coal: 40 };
+    var cur = { steel: m.steel, oil: m.fuel, food: m.grain, coal: m.coal };
+    var out = [];
+    Object.keys(need).forEach(function(k){
+      var v = Number.isFinite(cur[k]) ? cur[k] : 0;
+      if (v < need[k]) out.push({ r: k, gap: Math.round(need[k] - v) });
+    });
+    return out;
+  }
+  function resN(r){
+    var map = { steel: ['钢','Steel'], oil: ['油','Oil'], food: ['粮','Food'], grain: ['粮','Food'], coal: ['煤','Coal'] };
+    var x = map[r] || [r, r];
+    return T(x[0], x[1]);
+  }
+
+  function enhanceTrade(c2){
+    var w = world(), m = me();
+    if (!w || !m || !c2) return;
+    var cs = E().countryStats ? (E().countryStats(w, m.id) || {}) : {};
+    var routes = routesOf(m);
+    var cap = cs.routeCap || 3;
+    var conv = convoyCap(m);
+    var used = routes.length;
+
+    /* 顶部总览 */
+    var t = trend('trd');
+    var html = '<div class="n26card" data-n26blk="1">' +
+      '<div class="n26lead"><div class="n26ava">' + used + '/' + cap + '</div>' +
+      '<div class="n26lname"><b>' + T('贸易路线 ' + used + '/' + cap, 'Trade routes ' + used + '/' + cap) + '</b>' +
+      '<span>' + T('运输队 ' + (conv - used >= 0 ? (conv - used) : 0) + '/' + conv + ' 可用 · 每条路线占 1 队', 'Convoys ' + Math.max(0, conv - used) + '/' + conv + ' free · 1 per route') + '</span></div>' +
+      '<i class="n26grade g' + gradeOf() + '" style="font-size:12px">' + (t.c === 'up' ? '▲' : (t.c === 'down' ? '▼' : '—')) + '</i></div>' +
+      '<p class="n26gwhy">' + T('贸易收入 ' + ((cs.income && cs.income.trade) || 0) + ' 金/天，趋势' + (t.c === 'up' ? '上升' : (t.c === 'down' ? '下降' : '持平')) + '；最近 ' + H.trd.length + ' 次采样。','Trade income ' + ((cs.income && cs.income.trade) || 0) + ' g/day, trend ' + t.c + '.') + '</p>';
+    /* 到期提醒 */
+    var soon = routes.filter(function(r){ return (r.left || 0) <= 3; });
+    if (soon.length){
+      html += '<p class="n26gwhy" style="color:#f0b6a6">' + T('有 ' + soon.length + ' 条合同 3 天内到期，下面卡片可续签。', soon.length + ' contract(s) expire within 3 days; renew below.') + '</p>';
+    }
+    if (used >= cap) html += '<p class="n26gwhy" style="color:#f0b6a6">' + T('已达上限：再签约需先取消一条，或采纳「自由贸易」理念 +1。','Route cap reached: cancel one or adopt Free Trade for +1.') + '</p>';
+    html += '</div>';
+    c2.insertAdjacentHTML('afterbegin', html);
+
+    /* 路线卡片 */
+    var cards = '<div class="n26card" data-n26blk="1"><div class="h5">' + T('路线明细（点卡片选中，键盘 ↑↓ 切换，Delete 取消）','Route cards (tap to select, ↑↓ to move, Delete to cancel)') + '</div>' +
+      (routes.length ? routes.map(function(rt, i){
+        var pn = nationName(rt.p);
+        var warn = (rt.left || 0) <= 3;
+        return '<div class="n26route' + (warn ? ' warn' : '') + (tradeSel === i ? ' sel' : '') + '" data-n26-route="' + i + '">' +
+          '<b>' + resN(rt.r) + ' · ' + esc(pn) + '</b>' +
+          '<p>' + T('收益 ' + rt.a + '/天 · 成本 55 金（已付）· 剩 ' + rt.left + ' 天 · 运输队 1',
+            '+' + rt.a + '/day · 55g paid · ' + rt.left + 'd left · 1 convoy') + '</p>' +
+          '<div class="n26row">' +
+            (warn ? '<button type="button" data-n26="renew:' + i + '">' + T('续签 55 金','Renew 55g') + '</button>' : '') +
+            '<button type="button" class="bad" data-n26="cancel:' + i + '">' + T('取消','Cancel') + '</button>' +
+          '</div></div>';
+      }).join('') : '<p class="n26note">' + T('暂无数据 · 还没有路线，从下面的伙伴里选一个资源签约。','No data · pick a partner below to sign.') + '</p>') + '</div>';
+    c2.insertAdjacentHTML('beforeend', cards);
+
+    /* 招募滑杆 */
+    var mp = m.mpPool || 0;
+    var batches = 1;
+    var need = batches * 400;
+    var canRec = Math.floor(mp) >= 400 * batches;
+    var html2 = '<div class="n26card" data-n26blk="1"><div class="h5">' + T('人力招募','Manpower recruitment') + '</div>' +
+      '<div class="n26slider"><input type="range" id="n26mpRange" min="1" max="3" step="1" value="' + batches + '"><em id="n26mpVal">' + batches + ' 批</em></div>' +
+      '<p class="n26note" id="n26mpPrev">' + T('每批 400 人 · 稳定 -3/批 · 预览：人力池 ' + fmt(mp) + ' → ' + fmt(Math.max(0, mp - 400)) + '，兵源 +400',
+        '400 per batch · stability -3 · pool ' + fmt(mp) + ' → ' + fmt(Math.max(0, mp - 400)) + ', reserve +400') + '</p>' +
+      '<div class="n26pain"><button type="button" data-n26="recruit" id="n26mpGo"' + (canRec ? '' : ' disabled') + '>' +
+        (canRec ? T('招募 ' + (400*batches) + ' 人','Recruit ' + (400*batches)) : T('人力不足（差 ' + Math.max(0, 400*batches - Math.floor(mp)) + '）','Not enough manpower (short ' + Math.max(0, 400*batches - Math.floor(mp)) + ')')) + '</button></div>' +
+      (cs.mpPolicy ? '<p class="n26note">' + T('当前兵役：' + cs.mpPolicy, 'Conscription: ' + cs.mpPolicy) + '</p>' : '') + '</div>';
+    c2.insertAdjacentHTML('beforeend', html2);
+
+    /* 缺口一键补足 */
+    var gaps = surplusGap(m);
+    var gHtml = '<div class="n26card" data-n26blk="1"><div class="h5">' + T('库存缺口','Stock gaps') + '</div>' +
+      (gaps.length ? '<p class="n26note">' + T('低于安全线：' + gaps.map(function(g){ return resN(g.r) + ' 差 ' + g.gap; }).join(' · '),
+          'Below safe line: ' + gaps.map(function(g){ return resN(g.r) + ' short ' + g.gap; }).join(' · ')) + '</p>' +
+        '<div class="n26gap">' + gaps.map(function(g){
+          return '<button type="button" data-n26="fill:' + g.r + '">' + T('补' + resN(g.r) + ' · 找伙伴','Fill ' + resN(g.r)) + '</button>';
+        }).join('') + '</div>' : '<p class="n26note">' + T('暂无数据 · 钢/油/粮/煤都在安全线以上','No data · all stocks above the safe line') + '</p>') + '</div>';
+    c2.insertAdjacentHTML('beforeend', gHtml);
+
+    /* 历史 */
+    var his = TR_HIS.slice(-10).reverse();
+    c2.insertAdjacentHTML('beforeend', '<div class="n26card" data-n26blk="1"><div class="h5">' + T('最近贸易记录（最多 10 条）','Recent trade log (max 10)') + '</div>' +
+      (his.length ? his.map(function(h, i){
+        return '<div class="n26hist">' + esc(h.t) + ' <i>' + esc(h.d) + '</i></div>';
+      }).join('') + (TR_HIS.length && TR_HIS[TR_HIS.length-1].undo ? '<div class="n26pain"><button type="button" data-n26="undoSign">' + T('撤销上一条未执行合同','Undo last unstarted contract') + '</button></div>' : '')
+        : '<p class="n26note">' + T('暂无数据 · 还没有签约记录','No data · no trades yet') + '</p>') + '</div>');
+
+    /* 伙伴筛选（在原伙伴块前插 chips） */
+    var partnerRows = c2.querySelectorAll('.traderow');
+    if (partnerRows.length){
+      var chips = '<div class="n26card" data-n26blk="1"><div class="h5">' + T('按洲 / 阵营 / 关系筛选','Filter by continent / bloc / relations') + '</div>' +
+        '<div class="n26chips">' + Object.keys(CONT_N).map(function(k){
+          return '<button type="button" data-n26="filter:' + k + '"' + (tradeFilter === k ? ' class="on"' : '') + '>' + T(CONT_N[k][0], CONT_N[k][1]) + '</button>';
+        }).join('') + '<button type="button" data-n26="filter:close"' + (tradeFilter === 'close' ? ' class="on"' : '') + '>' + T('关系 ≥ 20','Relations ≥ 20') + '</button></div></div>';
+      partnerRows[0].insertAdjacentHTML('beforebegin', chips);
+
+      /* 冲突检测：同一资源已签 → 标已签 */
+      var sig = {};
+      routes.forEach(function(r){ sig[r.r] = (sig[r.r] || 0) + 1; });
+      for (var pi = 0; pi < partnerRows.length; pi++){
+        var btns = partnerRows[pi].querySelectorAll('button[data-a^="trd:"]');
+        for (var bi = 0; bi < btns.length; bi++){
+          var act = btns[bi].getAttribute('data-a') || '';
+          var res = act.split(':')[2];
+          if (sig[res]) { btns[bi].textContent = resN(res) + ' · ' + T('已签','signed'); btns[bi].disabled = true; btns[bi].classList.add('n26cool'); }
+          else if (used >= cap) { btns[bi].textContent = resN(res) + ' · ' + T('已达上限','cap reached'); btns[bi].disabled = true; }
+        }
+      }
+    }
+
+    /* 空态指引 */
+    if (!partnerRows.length){
+      c2.insertAdjacentHTML('beforeend', '<div class="n26card" data-n26blk="1"><p class="n26note">' +
+        T('暂时没有可贸易的国家：先在地图上与之建交、改善关系（外交面板），或等交战国停战后再签。','No trade partners: improve relations in Diplomacy, or wait for wars to end.') + '</p></div>');
+    }
+  }
+
+  /* ---------- 交互 ---------- */
+  function refresh(tab){ try { if (window.__ui && window.__ui.tab) window.__ui.tab(tab || 'trade'); } catch(e){} }
+  var lastToast = '';
+  function toast(msg, kind){ lastToast = String(msg || ''); window.__n26 && (window.__n26.lastToast = lastToast); try { (window.showToast || function(){}) (msg, kind || 'cap'); } catch(e){} }
+
+  function paint(mode){
+    try { if (window.__ui && window.__ui.mode) window.__ui.mode(mode === 'def' ? 'pol' : mode); } catch(e){}
+    try {
+      var m = document.querySelector('body');
+      /* 同步内部按钮状态 */
+      var btns = document.querySelectorAll('[data-hoi-mode]');
+      for (var i = 0; i < btns.length; i++){
+        btns[i].classList.toggle('on', btns[i].getAttribute('data-hoi-mode') === (mode === 'def' ? 'pol' : mode));
+      }
+    } catch(e){}
+    refresh(curTab());
+  }
+  function curTab(){
+    var b = document.querySelector('#sysTabs button.on');
+    if (!b) return '';
+    var a = b.getAttribute('data-a') || '';
+    return a.indexOf('tab:') === 0 ? a.slice(4) : '';
+  }
+
+  function doCoup(){
+    var w = world(), m = me();
+    if (!w || !m) return;
+    var v3 = w.v3 || (w.v3 = {});
+    var d = w.day || 0;
+    if ((m.gold || 0) < 120) { toast(T('金库不足 120','Need 120 gold'), 'war'); return; }
+    if (d - (v3.lastCoup || 0) < 90) { toast(T('政变冷却中（还剩 ' + (90 - (d - (v3.lastCoup||0))) + ' 天）','Coup cooling down'), 'war'); return; }
+    var order = ['dem','fascist','red','imperial','monarchy'];
+    var cur = order.indexOf(m.ideology || 'monarchy');
+    var nxt = order[(cur < 0 ? 0 : cur + 1) % order.length];
+    m.gold -= 120;
+    if (E().ideologySet) E().ideologySet(w, m.id, nxt);
+    m.stab = clamp((m.stab || 50) - 15, 0, 100);
+    m.corrupt = clamp((m.corrupt || 10) + 4, 0, 100);
+    v3.lastCoup = d;
+    toast(T('政变成功：意识形态转为 ' + ideoOf(m) + '，稳定 -15','Coup: ideology changed, stability -15'), 'cap');
+    refresh('nat');
+  }
+  function doElect(){
+    var w = world(), m = me();
+    if (!w || !m) return;
+    var v3 = w.v3 || (w.v3 = {});
+    var d = w.day || 0;
+    if ((m.gold || 0) < 80) { toast(T('金库不足 80','Need 80 gold'), 'war'); return; }
+    if (d - (v3.lastElect || 0) < 120) { toast(T('离上次选举不足 120 天','Election cooling down'), 'war'); return; }
+    m.gold -= 80;
+    m.stab = clamp((m.stab || 50) + 6, 0, 100);
+    m.legit = clamp((m.legit || 50) + 5, 0, 100);
+    v3.lastElect = d;
+    toast(T('选举完成：稳定 +6，合法性 +5','Election done: stability +6, legitimacy +5'), 'peace');
+    refresh('nat');
+  }
+
+  function doRenew(i){
+    var w = world(), m = me(); if (!w || !m) return;
+    var rt = (m.tradeRoutes || [])[i]; if (!rt) return;
+    if ((m.gold || 0) < 55) { toast(T('金库不足 55','Need 55 gold'), 'war'); return; }
+    m.gold -= 55;
+    rt.left = 60;
+    TR_HIS.push({ t: T('续签 ' + resN(rt.r) + ' · ' + nationName(rt.p), 'Renewed ' + rt.r), d: T('第 ' + w.day + ' 天','Day ' + w.day), undo: false });
+    toast(T('已续签 60 天','Renewed for 60 days'), 'peace');
+    refresh('trade');
+  }
+  function doCancel(i){
+    var w = world(), m = me(); if (!w || !m) return;
+    var rt = (m.tradeRoutes || [])[i]; if (!rt) return;
+    ask({
+      title: T('取消这条路线？','Cancel this route?'),
+      body: T('取消后这条合同立即作废，已经付的 55 金不退。','The contract ends immediately; the 55g fee is not refunded.'),
+      list: [T('将失去：每天 ' + rt.a + ' ' + resN(rt.r) + ' × 剩余 ' + rt.left + ' 天 ≈ ' + (rt.a * rt.left) + ' ' + resN(rt.r),
+          'You lose: ' + rt.a + ' ' + resN(rt.r) + '/day × ' + rt.left + ' days ≈ ' + (rt.a * rt.left))],
+      yes: T('确认取消','Cancel route'), danger: true,
+      fn: function(){
+        var r = E().tradeCancel(w, m.id, i);
+        if (r && r.ok){
+          TR_HIS.push({ t: T('取消 ' + resN(rt.r) + ' · ' + nationName(rt.p), 'Cancelled ' + rt.r), d: T('第 ' + w.day + ' 天','Day ' + w.day), undo: false });
+          toast(T('已取消','Cancelled'), 'cap'); refresh('trade');
+        } else toast((r && r.msg) || T('取消失败','Cancel failed'), 'war');
+      }
+    });
+  }
+  function doFill(res){
+    var w = world(), m = me(); if (!w || !m) return;
+    var ps = E().tradePartners ? E().tradePartners(w, m.id) : [];
+    var best = null;
+    for (var i = 0; i < ps.length; i++){
+      if (!best || (ps[i].surplus[res] || 0) > (best.surplus[res] || 0)) best = ps[i];
+    }
+    if (!best || (best.surplus[res] || 0) < 8) { toast(T('没有能供' + resN(res) + '的伙伴，先改善关系','No partner can supply; improve relations'), 'war'); return; }
+    var r = E().tradeDeal(w, m.id, best.id, res);
+    if (r && r.ok){
+      TR_HIS.push({ t: T('签约 ' + resN(res) + ' · ' + best.name, 'Signed ' + res), d: T('第 ' + w.day + ' 天','Day ' + w.day), undo: true });
+      toast(r.msg, 'peace'); refresh('trade');
+    } else toast(classifyErr(r && r.msg), 'war');
+  }
+  function classifyErr(msg){
+    msg = String(msg || '');
+    if (/路线已满|已满/.test(msg)) return T('失败：路线已满，先取消一条','Failed: route cap reached');
+    if (/库存不足/.test(msg)) return T('失败：对象库存不足','Failed: partner out of stock');
+    if (/金/.test(msg)) return T('失败：金库不足，需要 55 金','Failed: not enough gold');
+    if (/不存在|交战/.test(msg)) return T('失败：没有可贸易对象','Failed: no valid partner');
+    if (/运输队/.test(msg)) return T('失败：运输队不足','Failed: not enough convoys');
+    return msg || T('失败：原因未知','Failed: unknown');
+  }
+  function doRecruit(n){
+    var w = world(), m = me(); if (!w || !m) return;
+    var done = 0;
+    for (var i = 0; i < n; i++){
+      var r = E().mobilize(w, m.id);
+      if (!r || !r.ok) break;
+      done++;
+    }
+    if (!done) { toast(T('人力池不足 50，无法征召','Manpower below 50'), 'war'); return; }
+    TR_HIS.push({ t: T('征召 ' + (done * 400) + ' 人','Recruited ' + done * 400), d: T('第 ' + w.day + ' 天','Day ' + w.day), undo: false });
+    toast(T('已征召 ' + done + ' 批（' + done * 400 + ' 人），稳定 -' + done * 3, 'Recruited ' + done + ' batches'), 'peace');
+    refresh('trade');
+  }
+
+  /* ---------- 点击委托（捕获阶段） ---------- */
+  function onClickCapture(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var nb = t.closest('[data-n26]');
+    if (nb){
+      e.preventDefault(); e.stopPropagation();
+      var act = nb.getAttribute('data-n26') || '';
+      var a = act.split(':');
+      if (a[0] === 'paint'){ paint(a[1]); return; }
+      if (a[0] === 'fog'){ var w0 = world(); if (w0){ w0.fogOn = !w0.fogOn; try { if (w0.fogOn && E().fogUpdate) E().fogUpdate(w0); } catch(x){} } try { window.__ww && window.__ww.redraw && window.__ww.redraw(); } catch(x){} refresh(curTab()); return; }
+      if (a[0] === 'coup'){
+        ask({ title: T('发动政变？','Launch a coup?'), body: T('金 -120，稳定 -15，腐败 +4，90 天内不能再政变。','-120g, -15 stability, +4 corruption, 90-day cooldown.'),
+          yes: T('确认政变','Coup'), danger: true, fn: doCoup }); return;
+      }
+      if (a[0] === 'elect'){
+        ask({ title: T('举行选举？','Hold an election?'), body: T('金 -80，稳定 +6，合法性 +5，120 天内不能再选。','-80g, +6 stability, +5 legitimacy, 120-day cooldown.'),
+          yes: T('确认选举','Hold'), fn: doElect }); return;
+      }
+      if (a[0] === 'loc'){
+        var c = capitalOf(a[1]);
+        if (c && window.__ww && window.__ww.setCam){
+          window.__ww.setCam(c[0], c[1], 2);
+          toast(T('已定位到 ' + nationName(a[1]), 'Located ' + nationName(a[1])), 'cap');
+        } else toast(T('该国没有首都坐标','No capital data'), 'war');
+        return;
+      }
+      if (a[0] === 'sp'){
+        var sp = (document.querySelector('#sysBody .c2') || {})._n26sp || [];
+        var it = sp[+a[1]];
+        if (it){
+          var r = t.getBoundingClientRect();
+          hideTip();
+          showTip(r.left + r.width/2, r.top, '<b>' + esc(it.n) + '</b>' +
+            '<div class="r"><i>' + T('来源','Source') + '</i><b>' + esc(it.src) + '</b></div>' +
+            '<div class="r"><i>' + T('效果','Effect') + '</i><b>' + esc(it.e) + '</b></div>' +
+            '<div class="r"><i>' + T('到期','Expires') + '</i><b>' + esc(it.until) + '</b></div>');
+        }
+        return;
+      }
+      if (a[0] === 'renew'){ doRenew(+a[1]); return; }
+      if (a[0] === 'cancel'){ doCancel(+a[1]); return; }
+      if (a[0] === 'fill'){ doFill(a[1]); return; }
+      if (a[0] === 'recruit'){ var rg = $('n26mpRange'); doRecruit(rg ? +rg.value : 1); return; }
+      if (a[0] === 'undoSign'){
+        var w1 = world(), m1 = me();
+        var last = TR_HIS[TR_HIS.length - 1];
+        if (w1 && m1 && last && last.undo && (m1.tradeRoutes || []).length){
+          var idx = m1.tradeRoutes.length - 1;
+          E().tradeCancel(w1, m1.id, idx);
+          last.undo = false;
+          toast(T('已撤销最近一次签约','Last signing undone'), 'cap');
+          refresh('trade');
+        } else toast(T('没有可撤销的合同','Nothing to undo'), 'war');
+        return;
+      }
+      if (a[0] === 'filter'){
+        tradeFilter = a[1];
+        applyFilter();
+        return;
+      }
+      return;
+    }
+    /* 拦截内部 trx：二次确认 */
+    var trx = t.closest('[data-a^="trx:"]');
+    if (trx){
+      e.preventDefault(); e.stopPropagation();
+      doCancel(+(trx.getAttribute('data-a') || '').split(':')[1]);
+      return;
+    }
+    /* 拦截内部 trd：冲突 / 分类报错 */
+    var trd = t.closest('[data-a^="trd:"]');
+    if (trd){
+      var w2 = world(), m2 = me();
+      var parts = (trd.getAttribute('data-a') || '').split(':');
+      var pid = parts[1], res = parts[2];
+      var routes = (m2 && m2.tradeRoutes) || [];
+      var cap2 = 3 + ((m2 && m2.ideaTrade) ? 1 : 0);
+      if (routes.length >= cap2){
+        e.preventDefault(); e.stopPropagation();
+        toast(T('失败：路线已满（' + cap2 + ' 条），先取消一条','Failed: route cap reached'), 'war'); return;
+      }
+      if (routes.some(function(r){ return r.r === res; })){
+        e.preventDefault(); e.stopPropagation();
+        toast(T('失败：' + resN(res) + ' 已经有路线，不能重复签','Failed: already signed for this resource'), 'war'); return;
+      }
+      /* 运输队检查 */
+      if (routes.length + 1 > convoyCap(m2 || {})){
+        e.preventDefault(); e.stopPropagation();
+        toast(T('失败：运输队不足，需要 ' + (routes.length + 1 - convoyCap(m2 || {})) + ' 队','Failed: need more convoys'), 'war'); return;
+      }
+      /* 放行给内部逻辑 */
+      return;
+    }
+    /* 拦截 idea：二次确认 */
+    var idea = t.closest('[data-a^="idea:"]');
+    if (idea && !idea.getAttribute('data-n26ok')){
+      e.preventDefault(); e.stopPropagation();
+      var w3 = world(), m3 = me();
+      var id = (idea.getAttribute('data-a') || '').split(':')[1];
+      var adopted = (m3 && m3.ideas) || [];
+      var cost = 100 + adopted.length * 40;
+      var offer = []; try { offer = E().ideaOffer(w3, m3.id) || []; } catch(x){}
+      var imap = {}; (E().IDEAS || []).forEach(function(x){ imap[x.id] = x; });
+      var name = (imap[id] || {}).n || id;
+      var lose = offer.filter(function(x){ return x !== id; }).map(function(x){ return (imap[x] || {}).n || x; });
+      ask({
+        title: T('采纳「' + name + '」？','Adopt "' + name + '"?'),
+        body: T('花费 ' + cost + ' 金，采纳后 90 天内不能再选理念；最多 3 个。','Costs ' + cost + 'g; 90-day cooldown; max 3 ideas.'),
+        list: [T('采纳后可选理念剩 ' + Math.max(0, 3 - adopted.length - 1) + ' 个', Math.max(0, 3 - adopted.length - 1) + ' idea slots left'),
+               T('本轮会失去的备选：' + (lose.length ? lose.join('、') : '无'), 'Offers you give up: ' + (lose.length ? lose.join(', ') : 'none'))],
+        yes: T('确认采纳','Adopt'),
+        fn: function(){ idea.setAttribute('data-n26ok', '1'); idea.click(); }
+      });
+      return;
+    }
+  }
+
+  function applyFilter(){
+    var rows = document.querySelectorAll('#sysBody .traderow');
+    var w = world(), m = me();
+    for (var i = 0; i < rows.length; i++){
+      var btn = rows[i].querySelector('button[data-a^="trd:"]');
+      var pid = btn ? (btn.getAttribute('data-a') || '').split(':')[1] : '';
+      var cont = CONTINENT[pid] || '';
+      var rel = 0;
+      try { var k = (m.id < pid ? m.id + '|' + pid : pid + '|' + m.id); rel = (w.rel[k] === undefined ? 10 : w.rel[k]); } catch(e){}
+      var show = true;
+      if (tradeFilter === 'close') show = rel >= 20;
+      else if (tradeFilter !== 'all') show = (cont === tradeFilter);
+      rows[i].style.display = show ? '' : 'none';
+    }
+  }
+
+  /* ---------- 键盘（贸易面板） ---------- */
+  function onKey(e){
+    if (e.key === 'Escape'){
+      var ad = $('n26ask');
+      if (ad && ad.classList.contains('on')){ e.preventDefault(); e.stopPropagation(); closeAsk(); return; }
+      hideTip();
+    }
+    if (curTab() !== 'trade') return;
+    var sys = $('sys');
+    if (!sys || getComputedStyle(sys).display === 'none') return;
+    var tg = e.target;
+    if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return;
+    var cards = document.querySelectorAll('#sysBody .n26route[data-n26-route]');
+    if (!cards.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+      e.preventDefault();
+      tradeSel = clamp(tradeSel + (e.key === 'ArrowDown' ? 1 : -1), 0, cards.length - 1);
+      for (var i = 0; i < cards.length; i++) cards[i].classList.toggle('sel', i === tradeSel);
+      try { cards[tradeSel].scrollIntoView({ block: 'nearest' }); } catch(x){}
+      return;
+    }
+    if (e.key === 'Delete' || e.key === 'Backspace'){
+      if (tradeSel >= 0 && tradeSel < cards.length){ e.preventDefault(); doCancel(tradeSel); }
+    }
+  }
+
+  /* ---------- 观察与 boot ---------- */
+  var lastSig = '';
+  function sigOf(body){
+    var c2 = body.querySelector('.c2');
+    if (!c2) return '';
+    var m = me();
+    var blk = c2.querySelectorAll('[data-n26blk]').length;
+    var nrows = c2.querySelectorAll('.v7stat .cell, .r2, .h5, .traderow, .v7idea .ic, .manrow').length;
+    return curTab() + '|' + (c2.childNodes.length - blk) + '|' + nrows + '|' + (m ? m.id + ':' + (m.gold||0) + ':' + ((m.tradeRoutes||[]).length) + ':' + (m.ideas||[]).length : '') + '|' + (ENF() ? 'en' : 'zh');
+  }
+  function enhance(){
+    var body = $('sysBody');
+    if (!body) return;
+    var tab = curTab();
+    if (tab !== 'nat' && tab !== 'trade') return;
+    var sig = sigOf(body);
+    if (!sig) return;
+    if (sig === lastSig && body.querySelector('[data-n26blk]')) return;
+    lastSig = sig;
+    var old = body.querySelectorAll('[data-n26blk]');
+    for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
+    var c2 = body.querySelector('.c2');
+    if (!c2) return;
+    if (tab === 'nat') enhanceNat(c2);
+    else enhanceTrade(c2);
+  }
+
+  function boot(){
+    document.addEventListener('click', onClickCapture, true);
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('click', function(e){
+      var tg = e.target;
+      if (!tg || !tg.closest) return;
+      if (tg.closest('#n26tip')) return;
+      if (tg.closest('[data-n26^="sp:"]')) return;
+      hideTip();
+    }, false);
+    var body = $('sysBody');
+    if (body && window.MutationObserver){
+      new MutationObserver(function(){ setTimeout(enhance, 0); }).observe(body, { childList: true, subtree: false });
+    }
+    var sys = $('sys');
+    if (sys && window.MutationObserver){
+      new MutationObserver(function(){ setTimeout(enhance, 0); }).observe(sys, { attributes: true, attributeFilter: ['class','style'] });
+    }
+    setInterval(function(){ tick(); }, 900);
+    setInterval(function(){ enhance(); }, 1200);
+    /* 招募滑杆预览 */
+    document.addEventListener('input', function(e){
+      if (e.target && e.target.id === 'n26mpRange'){
+        var n = +e.target.value;
+        var m = me();
+        var mp = m ? (m.mpPool || 0) : 0;
+        var val = $('n26mpVal'); if (val) val.textContent = T(n + ' 批', n + ' batch');
+        var prev = $('n26mpPrev');
+        if (prev) prev.textContent = T('每批 400 人 · 稳定 -' + (n*3) + ' · 预览：人力池 ' + fmt(mp) + ' → ' + fmt(Math.max(0, mp - 400*n)) + '，兵源 +' + (400*n),
+          '400 per batch · stability -' + (n*3) + ' · pool ' + fmt(mp) + ' → ' + fmt(Math.max(0, mp - 400*n)));
+        var go = $('n26mpGo');
+        if (go){
+          var ok = mp >= 400 * n;
+          go.disabled = !ok;
+          go.textContent = ok ? T('招募 ' + (400*n) + ' 人','Recruit ' + (400*n)) : T('人力不足（差 ' + Math.max(0, 400*n - Math.floor(mp)) + '）','Not enough (short ' + Math.max(0, 400*n - Math.floor(mp)) + ')');
+        }
+      }
+    }, true);
+    tick();
+  }
+
+  window.__n26 = {
+    ver: '9.30.0',
+    refresh: refresh,
+    enhance: enhance,
+    ask: ask, closeAsk: closeAsk,
+    trend: trend, tick: tick,
+    spirits: function(){ var w = world(), m = me(); return m ? spiritsOf(m, (E().countryStats ? E().countryStats(w, m.id) : {}) || {}) : []; },
+    routes: function(){ return routesOf(me()); },
+    convoyCap: function(){ return convoyCap(me() || {}); },
+    gaps: function(){ return surplusGap(me() || {}); },
+    history: function(){ return TR_HIS.slice(); },
+    setFilter: function(f){ tradeFilter = f; applyFilter(); return tradeFilter; },
+    filter: function(){ return tradeFilter; },
+    sel: function(i){ tradeSel = i; return tradeSel; },
+    coup: doCoup, elect: doElect, recruit: doRecruit, fill: doFill,
+    classify: classifyErr,
+    forceTrade: function(pid, res){
+      var w = world(), m = me(); if (!w || !m) return null;
+      var r = E().tradeDeal(w, m.id, pid, res);
+      if (r && r.ok) TR_HIS.push({ t: T('签约 ' + resN(res) + ' · ' + nationName(pid), 'Signed ' + res + ' with ' + nationName(pid)), d: T('第 ' + w.day + ' 天','Day ' + w.day), undo: true });
+      return r;
+    },
+    setRouteLeft: function(i, v){ var m = me(); if (m && m.tradeRoutes[i]) m.tradeRoutes[i].left = v; refresh('trade'); },
+    state: function(){
+      var m = me();
+      return { tab: curTab(), en: ENF(), routes: m ? (m.tradeRoutes||[]).length : 0, cap: m ? (3 + (m.ideaTrade?1:0)) : 0,
+        conv: m ? convoyCap(m) : 0, mp: m ? Math.round(m.mpPool||0) : 0, ideas: m ? (m.ideas||[]).length : 0,
+        spirits: window.__n26.spirits().length, history: TR_HIS.length };
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
 
 </script>
