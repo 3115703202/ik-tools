@@ -12520,7 +12520,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.37.0';
+  var VERSION = '9.38.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12634,7 +12634,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.37.0';
+  var VERSION = '9.38.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12818,7 +12818,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.37.0';
+  var VERSION = '9.38.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -13052,7 +13052,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.37.0';
+  var VERSION = '9.38.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -13151,7 +13151,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.37.0';
+  var VERSION='9.38.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -13181,7 +13181,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.37.0';
+  var VERSION='9.38.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -13203,7 +13203,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.37.0';
+  var VERSION='9.38.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -13224,7 +13224,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.37.0';
+  var VERSION='9.38.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -13248,7 +13248,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.37.0';
+  var VERSION='9.38.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -13269,7 +13269,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.37.0';
+  var VERSION='9.38.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -14034,7 +14034,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.37.0';
+  var VER = '9.38.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -15577,7 +15577,7 @@ function updatePpChip(){
   }
 
   window.__n26 = {
-    ver: '9.37.0',
+    ver: '9.38.0',
     refresh: refresh,
     enhance: enhance,
     ask: ask, closeAsk: closeAsk,
@@ -15615,7 +15615,7 @@ function updatePpChip(){
 /* ===== n27：内政建设（F07）+ 军备生产（F08）= 9.31.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.37.0';
+  var VER = '9.38.0';
   var ST = {
     sort: 'type', pick: false, sel: {}, pause: {}, lastBq: null, done: [], plog: [], bl: [],
     lastEq: null, trend: [], qsig: '', t: 0
@@ -16105,7 +16105,7 @@ function updatePpChip(){
 /* ===== n28：科技树（F09）+ 国策树（F10）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.37.0';
+  var VER = '9.38.0';
   var ST = {
     scale: 1, q: '', lazy: 0, cmpA: 0, cmpB: 1, sel: null, fq: '', fbr: { mil: 1, eco: 1, dip: 1 },
     lastDay: -1, lastDone: -1, hist: [], fhist: [], sig: '', t: 0, ask: null, modal: null
@@ -16663,7 +16663,7 @@ function updatePpChip(){
 /* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.37.0';
+  var VER = '9.38.0';
   var KEY = 'ww29_tpl', KEYK = 'ww29_read';
   var ST = {
     airTpl: [], navTpl: [], tplName: '', regionOpen: 1, pickMode: 0, region: null, radius: 300,
@@ -17005,7 +17005,7 @@ function updatePpChip(){
 
   function hideOldSea(c2) {
     Array.prototype.forEach.call(c2.children, function (el) {
-      if (el.getAttribute && el.getAttribute('data-n29blk')) return;
+      if (el.getAttribute && (el.getAttribute('data-n29blk') || el.getAttribute('data-n34blk'))) return;
       var cls = el.className || '';
       var tx = el.textContent || '';
       if (cls.indexOf('v7head') >= 0 || cls.indexOf('manrow') >= 0 ||
@@ -17017,7 +17017,7 @@ function updatePpChip(){
   }
   function hideOldRep(c2) {
     Array.prototype.forEach.call(c2.children, function (el) {
-      if (el.getAttribute && el.getAttribute('data-n29blk')) return;
+      if (el.getAttribute && (el.getAttribute('data-n29blk') || el.getAttribute('data-n34blk'))) return;
       var cls = el.className || '';
       if (cls.indexOf('pp-col') >= 0 || cls.indexOf('pp-') >= 0 || cls.indexOf('sect') >= 0 || cls.indexOf('h5') >= 0 ||
         cls.indexOf('casbox') >= 0 || cls.indexOf('caschart') >= 0 || cls.indexOf('r2') >= 0 || cls.indexOf('flaggrid') >= 0 ||
@@ -17295,7 +17295,7 @@ function updatePpChip(){
 <script id="n30js">
 /* ===== n30：F13 图鉴 + F14 设置与存档 = 9.37.0 ===== */
 (function () {
-  var VER = '9.37.0', BUILD = '634';
+  var VER = '9.38.0', BUILD = '635';
   var K = 'ww30_', ST = {
     tab: 'nat', q: '', hist: [], cont: 'all', camp: 'all', sort: 'name', sel: null, cmp: [], fav: {},
     batch: 1, err: '', kb: -1, setq: '', grp: { play: 1, exp: 1, save: 0, adv: 0 },
@@ -17632,7 +17632,7 @@ function updatePpChip(){
       var desc;
       if (!s.o) desc = L('空槽 · 点「存」写入当前进度', 'empty');
       else desc = (s.o.era || '—') + ' · ' + (s.o.n || (s.o.s && s.o.s.player) || L('未知国家', '?')) + ' · ' + L('第 ' + (s.o.d || 0) + ' 天', 'day ' + (s.o.d || 0)) +
-        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.37.0'), 'v' + (s.o.ver || '9.37.0'));
+        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.38.0'), 'v' + (s.o.ver || '9.38.0'));
       return '<div class="n30it"><div class="l"><b>' + L('存档 ', 'Slot ') + i + '</b><em>' + esc(desc) + '</em></div>' +
         '<div class="r"><button data-n30="slotSave:' + i + '">' + L('存', 'Save') + '</button>' +
         '<button data-n30="slotLoad:' + i + '">' + L('读', 'Load') + '</button>' +
@@ -17700,7 +17700,7 @@ function updatePpChip(){
   }
   function hideOld(gb) {
     Array.prototype.forEach.call(gb.children, function (el) {
-      if (el.getAttribute && (el.getAttribute('data-n30blk') || el.getAttribute('data-n32blk') || el.getAttribute('data-n33blk'))) return;
+      if (el.getAttribute && (el.getAttribute('data-n30blk') || el.getAttribute('data-n32blk') || el.getAttribute('data-n33blk') || el.getAttribute('data-n34blk'))) return;
       el.style.display = 'none';
     });
   }
@@ -18070,7 +18070,7 @@ function updatePpChip(){
 <script id="n31js">
 /* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.37.0 ===== */
 (function () {
-  var VER = '9.37.0', BUILD = '633', K = 'ww31_';
+  var VER = '9.38.0', BUILD = '633', K = 'ww31_';
   var ST = {
     tab: 'night', sel: null, mm: 1, ar: 1, nato: 1, log: [], eco: [], cool: {}, moves: [],
     res: null, eres: null, pol: { oil: '1', rat: '1', lab: '1' }, polcd: 0, tax: '1',
@@ -19856,7 +19856,7 @@ function updatePpChip(){
 (function () {
   'use strict';
   var E = window.WW_ENGINE || {};
-  var VER = '9.37.0', BUILD = '634';
+  var VER = '9.38.0', BUILD = '635';
   function W() { try { return (window.__ww && __ww.world) || null; } catch (e) { return null; } }
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -20528,6 +20528,1166 @@ function updatePpChip(){
   } else { bootLoop(); mapBoot(); }
   setTimeout(function () { try { mapBoot(); } catch (e) { } }, 1200);
 })();
+
+})();
+</script>
+<style id="n34css">
+/* ===== n34：F21 作战计划 + F22 战争部/和谈/事件简报（沿用 n33 浅色口径）===== */
+[data-n34blk]{margin:0 0 10px;font-size:11px;color:#182338}
+[data-n34blk] .n34h{display:flex;align-items:center;gap:6px;margin:0 0 7px;font-size:12px;font-weight:700;letter-spacing:.3px;color:#e6ecf7;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+[data-n34blk] .n34h i{width:3px;height:12px;border-radius:2px;background:linear-gradient(180deg,#c0392b,#d9634f);display:inline-block}
+[data-n34blk] .n34h em{margin-left:auto;font-style:normal;font-weight:400;font-size:9px;color:#94a2b8;text-shadow:none}
+[data-n34blk] .n34sub{margin:8px 0 4px;font-size:9px;color:#94a2b8;letter-spacing:.3px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+[data-n34blk] .n34c{background:rgba(250,252,255,.94);border:1px solid rgba(20,30,60,.10);border-radius:12px;padding:8px 9px;margin:0 0 7px;box-shadow:0 1px 2px rgba(20,30,60,.05)}
+[data-n34blk] .n34row{display:flex;align-items:center;gap:7px;background:rgba(250,252,255,.95);border:1px solid rgba(20,30,60,.07);border-radius:9px;padding:6px 7px;margin:0 0 5px}
+[data-n34blk] .n34row .lb{font-weight:600;font-size:11px;color:#1a2540;white-space:nowrap}
+[data-n34blk] .n34row .ds{font-size:9px;color:#6a7488;flex:1 1 auto;line-height:1.4;min-width:0;word-break:break-all}
+[data-n34blk] .n34row .vl{font-weight:700;font-size:11px;color:#2b45c4;white-space:nowrap;margin-left:auto}
+[data-n34blk] .n34b{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 7px}
+[data-n34blk] .n34b button{font-size:10px;padding:5px 8px;border-radius:8px;border:1px solid rgba(20,30,60,.16) !important;background:rgba(255,255,255,.98) !important;color:#1a2540 !important;white-space:nowrap;cursor:pointer;line-height:1.3}
+[data-n34blk] .n34b button.on{background:#2b45c4 !important;border-color:#2b45c4 !important;color:#fff !important}
+[data-n34blk] .n34b button[disabled]{opacity:.42 !important;cursor:not-allowed}
+[data-n34blk] .n34c .n34b button:active{transform:scale(.98)}
+[data-n34blk] .n34pr{display:grid;grid-template-columns:auto minmax(24px,1fr) auto;align-items:center;gap:6px;margin:3px 0 5px;width:100%;box-sizing:border-box}
+[data-n34blk] .n34pr b{font-size:10.5px;color:#e6ecf7;text-shadow:0 1px 2px rgba(0,0,0,.42);white-space:nowrap !important;font-weight:700;flex:0 0 auto;word-break:keep-all}
+[data-n34blk] .n34card .n34pr b,[data-n34blk] .n34c .n34pr b{color:#1a2540;text-shadow:none}
+[data-n34blk] .n34track{min-width:24px;height:10px;border-radius:5px;background:#dfe5f0 !important;border:1px solid #bcc6d8 !important;overflow:hidden;display:block;box-shadow:inset 0 1px 2px rgba(20,30,60,.12)}
+[data-n34blk] .n34fill{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#2a5fd0,#4f8cf5) !important;min-width:3px}
+[data-n34blk] .n34fill.dn{background:linear-gradient(90deg,#a8322c,#cf5b4c) !important}
+[data-n34blk] .n34e{background:rgba(248,250,254,.92);border:1px dashed rgba(20,30,60,.18);border-radius:9px;padding:7px 9px;font-size:10px;color:#4a5468;line-height:1.55;margin:0 0 6px}
+[data-n34blk] .n34e.bad{background:rgba(253,234,232,.96);border-color:rgba(200,50,46,.35);color:#7d1c18}
+[data-n34blk] .n34e.ok{background:rgba(232,246,237,.96);border-color:rgba(47,143,82,.35);color:#1b5c30}
+[data-n34blk] .n34card{background:rgba(250,252,255,.94);border:1px solid rgba(20,30,60,.10);border-radius:11px;padding:7px 8px;margin:0 0 6px;cursor:pointer;box-shadow:0 1px 2px rgba(20,30,60,.05)}
+[data-n34blk] .n34card .t1{display:flex;align-items:center;gap:5px;font-weight:700;font-size:11px;color:#1a2540}
+[data-n34blk] .n34card .t1 .tag{margin-left:auto;font-size:9px;padding:1px 6px;border-radius:999px;background:rgba(20,30,60,.07);color:#4a5468;font-weight:600;white-space:nowrap}
+[data-n34blk] .n34card .tag.run{background:rgba(43,69,196,.14);color:#22399f}
+[data-n34blk] .n34card .tag.done{background:rgba(47,143,82,.16);color:#1b5c30}
+[data-n34blk] .n34card .tag.fail{background:rgba(200,50,46,.14);color:#8f1f1c}
+[data-n34blk] .n34card .t2{margin-top:3px;font-size:9px;color:#5f6a7d;line-height:1.45;word-break:break-all}
+[data-n34blk] .n34card.sel{border-color:#2b45c4;box-shadow:0 0 0 2px rgba(43,69,196,.16)}
+[data-n34blk] .n34log{background:rgba(248,250,254,.92);border:1px solid rgba(20,30,60,.09);border-radius:9px;padding:6px 8px;font-size:9px;color:#5f6a7d;line-height:1.6;max-height:96px;overflow:auto}
+[data-n34blk] .n34pv{background:rgba(250,252,255,.95);border:1px solid rgba(20,30,60,.10);border-radius:8px;padding:6px 8px;font-size:9px;color:#4a5468;line-height:1.55;margin:0 0 6px}
+[data-n34blk] .n34pv b{color:#1a2540}
+[data-n34blk] .n34kv{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:0 0 7px}
+[data-n34blk] .n34kv div{background:rgba(250,252,255,.94);border:1px solid rgba(20,30,60,.10);border-radius:10px;padding:6px 7px}
+[data-n34blk] .n34kv span{display:block;font-size:8.5px;color:#6a7488;letter-spacing:.2px}
+[data-n34blk] .n34kv b{display:block;font-size:12px;color:#1a2540;margin-top:1px;white-space:nowrap}
+[data-n34blk] .n34kv b.up{color:#1b7a43}
+[data-n34blk] .n34kv b.dn{color:#a8322c}
+[data-n34blk] .n34wtab{display:flex;gap:4px;margin:0 0 7px;flex-wrap:wrap}
+[data-n34blk] .n34wtab button{font-size:10px;padding:5px 9px;border-radius:8px;border:1px solid rgba(20,30,60,.16) !important;background:rgba(255,255,255,.97) !important;color:#1a2540 !important;cursor:pointer;white-space:nowrap}
+[data-n34blk] .n34wtab button.on{background:#1a2540 !important;border-color:#1a2540 !important;color:#fff !important}
+[data-n34blk] .n34al{display:flex;align-items:flex-start;gap:6px;background:rgba(250,252,255,.95);border:1px solid rgba(20,30,60,.09);border-left-width:3px;border-radius:8px;padding:6px 8px;margin:0 0 5px}
+[data-n34blk] .n34al.war{border-left-color:#a8322c}
+[data-n34blk] .n34al.warn{border-left-color:#b08319}
+[data-n34blk] .n34al.info{border-left-color:#2b45c4}
+[data-n34blk] .n34al .dot{width:6px;height:6px;border-radius:50%;margin-top:4px;flex:0 0 auto}
+[data-n34blk] .n34al.war .dot{background:#a8322c}
+[data-n34blk] .n34al.warn .dot{background:#b08319}
+[data-n34blk] .n34al.info .dot{background:#2b45c4}
+[data-n34blk] .n34al .tx{flex:1 1 auto;font-size:10px;line-height:1.45;color:#3d4a63;min-width:0}
+[data-n34blk] .n34al .tx b{display:block;font-size:9px;color:#6a7488;margin-bottom:1px;font-weight:600;letter-spacing:.2px}
+[data-n34blk] .n34al .t9{font-size:9px;color:#8b96a8;white-space:nowrap}
+[data-n34blk] .n34ev{background:rgba(250,252,255,.94);border:1px solid rgba(20,30,60,.10);border-radius:9px;padding:7px 8px;margin:0 0 5px}
+[data-n34blk] .n34ev .hd{display:flex;gap:6px;align-items:center;font-size:9px;color:#6a7488}
+[data-n34blk] .n34ev .hd b{font-size:10.5px;color:#1a2540;margin-right:auto;font-weight:600;line-height:1.35}
+[data-n34blk] .n34ev .bd{margin-top:4px;font-size:9.5px;color:#3d4a63;line-height:1.5;max-height:112px;overflow:auto}
+[data-n34blk] .n34fold{font-size:9.5px;color:#7fb0ff;cursor:pointer;user-select:none;font-weight:600}
+[data-n34blk] .n34card .n34fold,[data-n34blk] .n34c .n34fold{color:#2b45c4}
+/* 确认弹层挂 body 下，不受块前缀约束 */
+.n34ask{position:fixed;inset:0;z-index:120;background:rgba(8,12,20,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.n34ask .bx{background:#fbfcfe;border-radius:14px;padding:14px 15px;max-width:330px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.34);max-height:78vh;overflow:auto}
+.n34ask h6{margin:0 0 8px;font-size:13px;color:#182338}
+.n34ask p{margin:0 0 6px;font-size:10.5px;color:#3d4a63;line-height:1.6}
+.n34ask p em{font-style:normal;font-weight:700;color:#22399f}
+.n34ask .bb{display:flex;gap:6px;margin-top:9px}
+.n34ask .bb button{flex:1 1 0;font-size:11px;padding:8px 6px;border-radius:8px;border:1px solid rgba(20,30,60,.18);background:#fff;color:#1a2540;cursor:pointer}
+.n34ask .bb button.dgr{background:#a8322c;border-color:#a8322c;color:#fff}
+.n34ask .bb button.pri{background:#2b45c4;border-color:#2b45c4;color:#fff}
+@media (max-width:430px){
+  [data-n34blk] .n34kv{grid-template-columns:repeat(2,1fr)}
+  [data-n34blk] .n34b{gap:4px}
+  [data-n34blk] .n34b button{font-size:9.5px;padding:5px 7px}
+  [data-n34blk] .n34card .t2{font-size:9px}
+  [data-n34blk] .n34row .lb{font-size:10px}
+}
+
+</style>
+<script id="n34js">
+(function(){
+if(window.__n34boot) return; window.__n34boot=1;
+  // ============ worldwar 9.38.0 n34：F21 作战计划 + F22 战争部/和谈/事件简报 ============
+  var VER = '9.38.0', BUILD = '635';
+  function L() { try { return (typeof getLang === 'function' && getLang() === 'en') ? 'en' : 'zh'; } catch (e) { return 'zh'; } }
+  function T(zh, en) { return L() === 'en' ? (en || zh) : zh; }
+  function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
+  function ME() { var w = WD(); return w ? w.nations[w.player] : null; }
+  function E() { return window.WW_ENGINE; }
+  function q(s, r) { return (r || document).querySelector(s); }
+  function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function nm(v, d) { var n = +v; return isFinite(n) ? n : (d || 0); }
+  function day() { var w = WD(); return w ? nm(w.day) : 0; }
+  function pk(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
+  function atWar(a, b) { var w = WD(); return !!(w && a && b && w.wars && w.wars[pk(a, b)]); }
+  function fidx() {
+    var w = WD(), m = {};
+    if (w && w.feats) w.feats.forEach(function (f) { if (f && f.i != null) m[f.i] = f; });
+    return m;
+  }
+  function myArmies() {
+    var w = WD(); if (!w) return [];
+    return (w.armies || []).filter(function (a) { return a && a.owner === w.player && nm(a.troops) > 0; });
+  }
+  // 「可投入」= 我方军团中没被我的计划占用的那些（引擎开局就给军团派了默认目标，所以不能按 tf<0 判断）
+  function idleArmies() {
+    var used = {};
+    ST.plan.list.forEach(function (p) {
+      if (p.status === 'cancel' || p.status === 'done' || p.status === 'fail') return;
+      (p.arms || []).forEach(function (id) { used[id] = 1; });
+    });
+    return myArmies().filter(function (a) { return !used[a.id]; });
+  }
+  function armyById(id) {
+    var w = WD(); if (!w) return null;
+    return (w.armies || []).filter(function (a) { return a && a.id === id; })[0] || null;
+  }
+  function pname(id) { var w = WD(), n = w && w.nations[id]; return n ? (L() === 'en' ? (n.name) : n.name) : id; }
+
+  var SKEY = 'ww34plan', RKEY = 'ww34read';
+  var ST = {
+    plan: { list: [], sel: '', pick: false, pickTgt: 0, all: false, res: '', log: [], conf: null },
+    war: { tab: 'front', sel: '', res: '', log: [], hist: [], brief: 0, read: [], last: null }
+  };
+  try {
+    var raw = localStorage.getItem(SKEY);
+    if (raw) {
+      var o = JSON.parse(raw);
+      if (o && o.list) ST.plan.list = o.list;
+      if (o && o.log) ST.plan.log = o.log;
+    }
+  } catch (e) { }
+  try { ST.war.read = JSON.parse(localStorage.getItem(RKEY) || '[]') || []; } catch (e) { ST.war.read = []; }
+
+  function savePlan() {
+    try { localStorage.setItem(SKEY, JSON.stringify({ list: ST.plan.list.slice(0, 24), log: ST.plan.log.slice(0, 40) })); } catch (e) { }
+  }
+  function saveRead() { try { localStorage.setItem(RKEY, JSON.stringify(ST.war.read.slice(0, 120))); } catch (e) { } }
+  function logP(k, txt) { ST.plan.log.unshift({ k: k, d: day(), t: txt }); if (ST.plan.log.length > 40) ST.plan.log.pop(); savePlan(); }
+  function logW(k, txt) { ST.war.log.unshift({ k: k, d: day(), t: txt }); if (ST.war.log.length > 40) ST.war.log.pop(); }
+  function logTxt(x) {
+    if (!x || !x.t) return '';
+    return T('第 ' + x.d + ' 天 · ', 'Day ' + x.d + ' · ') + x.t;
+  }
+
+  function toast(msg, ms) {
+    var el = document.getElementById('n34tip');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'n34tip';
+      el.style.cssText = 'position:fixed;z-index:210;left:50%;transform:translateX(-50%);bottom:104px;max-width:88vw;padding:7px 12px;border-radius:10px;background:rgba(14,20,32,.92);color:#e8eefc;font-size:10.5px;line-height:1.5;text-align:center;pointer-events:none;opacity:0;transition:opacity .18s';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = '1';
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.style.opacity = '0'; }, ms || 2200);
+  }
+
+  function askBox(title, body, okText, danger, cb, extra) {
+    var old = document.getElementById('n34ask'); if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'n34ask'; d.className = 'n34ask';
+    d.innerHTML = '<div class="bx"><h6>' + esc(title) + '</h6>' + body.map(function (x) { return '<p>' + x + '</p>'; }).join('') +
+      '<div class="bb"><button data-n34ask="no">' + esc(T('再想想', 'Cancel')) + '</button>' +
+      (extra ? '<button data-n34ask="x">' + esc(extra[0]) + '</button>' : '') +
+      '<button class="' + (danger ? 'dgr' : 'pri') + '" data-n34ask="ok">' + esc(okText) + '</button></div></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-n34ask]'); if (!b) { if (ev.target === d) d.remove(); return; }
+      var k = b.getAttribute('data-n34ask');
+      if (k === 'no') { d.remove(); return; }
+      d.remove();
+      if (k === 'ok') { try { cb && cb(); } catch (e) { toast(T('操作失败：' + (e && e.message), 'Failed')); } }
+      else if (extra && extra[1]) { try { extra[1](); } catch (e) { } }
+    });
+    return d;
+  }
+
+  var HOOKS = {};
+  function curTab() {
+    try {
+      var b = q('#sysTabs button.on');
+      var a = b && b.getAttribute('data-a');
+      if (a && a.indexOf('tab:') === 0) return a.slice(4);
+      return b ? (b.textContent || '').trim() : '';
+    } catch (e) { return ''; }
+  }
+  function sysBody() { return document.getElementById('sysBody'); }
+  function sysOpen() { var s = document.getElementById('sys'); return !!(s && s.classList.contains('on')); }
+
+  function ensureBlock(host, key, front) {
+    var el = host.querySelector('[data-n34blk="' + key + '"]');
+    if (!el) {
+      el = document.createElement('div');
+      el.setAttribute('data-n34blk', key);
+      if (front && host.firstChild) host.insertBefore(el, host.firstChild); else host.appendChild(el);
+    }
+    return el;
+  }
+  function mountAll() {
+    if (!sysOpen()) return;
+    var host = sysBody(); if (!host) return;
+    if (window.__n34lang !== L()) { window.__n34lang = L(); ST.plan.res = ''; ST.war.res = ''; }
+    var tab = curTab();
+    qa('[data-n34blk]').forEach(function (el) {
+      var k = el.getAttribute('data-n34blk');
+      if ((k === 'plan' && tab !== 'army') || (k === 'war' && tab !== 'report')) el.remove();
+    });
+    var hk = HOOKS[tab];
+    if (!hk) return;
+    var el = ensureBlock(host, hk.key, true);
+    hk.render(el);
+  }
+  var _mo = null, _booted = 0;
+  function bootLoop() {
+    if (_booted) return; _booted = 1;
+    setInterval(function () { try { mountAll(); } catch (e) { } }, 850);
+    try {
+      if (!_mo && window.MutationObserver) {
+        _mo = new MutationObserver(function () { try { mountAll(); } catch (e) { } });
+        _mo.observe(document.body, { childList: true, subtree: false });
+      }
+    } catch (e) { }
+  }
+  function sigOf(parts) { return parts.join('|'); }
+  // ================= F21 作战计划与预演 =================
+  function dist(a, b, c, d) {
+    var r = Math.PI / 180, dlat = (d - b) * r, dlon = (c - a) * r;
+    var h = Math.sin(dlat / 2) * Math.sin(dlat / 2) + Math.cos(b * r) * Math.cos(d * r) * Math.sin(dlon / 2) * Math.sin(dlon / 2);
+    return 2 * Math.asin(Math.min(1, Math.sqrt(h))) / r;
+  }
+  var PREP = {};                       // 目标省 → 准备度 0..40
+  function prepBonus(tgt) { return Math.min(0.08, nm(PREP[tgt]) / 40 * 0.08); }
+  function tgtFeat(tgt) { return fidx()[tgt] || null; }
+  function featName(f) { return f ? (f.z || ('#' + f.i)) : '-'; }
+  function featLabel(f) {
+    if (!f) return '-';
+    var fn = featName(f), pn = pname(f.own);
+    return (fn.indexOf(pn) === 0 || pn.indexOf(fn) === 0) ? fn : (fn + ' · ' + pn);
+  }
+  function smallestFeatOf(id) {
+    var w = WD(); if (!w) return null;
+    var me = w.nations[w.player], cap = (me && me.capital) || [0, 0];
+    var list = (w.feats || []).filter(function (f) { return f.own === id; });
+    if (!list.length) return null;
+    // 兼顾「弱」与「近」：等级权重 3，距离按 300km 折算 1 分，避免挑到地球另一头的殖民地
+    list.forEach(function (f) {
+      f._sc34 = nm(f.lvl, 1) * 3 + dist(f.c[0], f.c[1], cap[0], cap[1]) * 111 / 300;
+    });
+    list.sort(function (a, b) { return a._sc34 - b._sc34; });
+    return list[0];
+  }
+  function warDays(id) { var w = WD(), n = w && w.nations[id]; return n ? nm(n.warDays) : 0; }
+
+  function planCalc(tgt, armIds) {
+    var w = WD(), me = ME(), t = tgtFeat(tgt);
+    if (!w || !me) return { ok: false, why: 'noWorld' };
+    if (!t) return { ok: false, why: 'target' };
+    var arms = (armIds || []).map(armyById).filter(Boolean);
+    if (!arms.length) return { ok: false, why: 'noArmy' };
+    var bestD = 1e9, best = null;
+    arms.forEach(function (a) {
+      var d = dist(a.lon, a.lat, t.c[0], t.c[1]);
+      if (d < bestD) { bestD = d; best = a; }
+    });
+    var km = Math.round(bestD * 111);
+    var troops = arms.reduce(function (s, a) { return s + nm(a.troops); }, 0);
+    var support = clamp(nm(t.sup, 0.6), 0, 1);
+    var eta = clamp(Math.ceil(km / 120) + 1, 1, 60);
+    var defId = t.own, def = (defId && defId !== w.player) ? w.nations[defId] : null;
+    var defPow = def ? (nm(def.troops) * 0.6 + nm(def.featCount) * 2 + 40) : 40;
+    var myPow = troops + nm(me.tech, 1) * 30 + nm(Object.keys(w.allies || {}).filter(function (k) { return k.indexOf(w.player) >= 0; }).length) * 4;
+    var base = 1 / (1 + Math.exp(-(myPow / Math.max(40, defPow) - 1) * 2.2));
+    var supMod = (support - 0.5) * 0.18;
+    var ter = String(t.ter || '');
+    var terMod = /山|森|城|丘陵/.test(ter) ? -0.07 : /沙|平|草|草原/.test(ter) ? 0.04 : 0;
+    var pb = prepBonus(tgt);
+    var succ = clamp(base + supMod + terMod + pb, 0.05, 0.97);
+    var loss = Math.round(troops * (1 - succ) * 0.34);
+    return {
+      ok: true, eta: eta, succ: succ, loss: loss, troops: Math.round(troops), km: km,
+      support: support, ter: ter || '-', supMod: supMod, terMod: terMod, prep: pb,
+      defPow: Math.round(defPow), myPow: Math.round(myPow), base: base, defId: defId
+    };
+  }
+  function planNew(tgt, armIds, name) {
+    var t = tgtFeat(tgt); if (!t) return { ok: false, why: 'target', msg: T('目标无效', 'Invalid target') };
+    var c = planCalc(tgt, armIds);
+    if (!c.ok) return { ok: false, why: c.why, msg: c.why === 'noArmy' ? T('没有可用军团', 'No armies') : T('目标无效', 'Invalid target') };
+    if (t.own === (WD() ? WD().player : '')) return { ok: false, why: 'own', msg: T('目标已是我方领土', 'Already yours') };
+    var p = {
+      id: 'p' + Date.now() + Math.floor(Math.random() * 99), name: name || (T('进攻 ', 'Attack ') + featName(t)),
+      tgt: tgt, tname: featName(t), town: t.own, arms: armIds.slice(0, 12), created: day(),
+      eta: c.eta, pred: { succ: c.succ, loss: c.loss, eta: c.eta, troops: c.troops },
+      exeAt: null, status: 'draft', actual: null, prep: nm(PREP[tgt])
+    };
+    ST.plan.list.unshift(p); if (ST.plan.list.length > 24) ST.plan.list.pop();
+    ST.plan.sel = p.id;
+    logP('create', T('新建计划「' + p.name + '」→ ' + p.tname, 'Plan "' + p.name + '" created'));
+    savePlan();
+    return { ok: true, plan: p, calc: c };
+  }
+  function planOf(id) { return ST.plan.list.filter(function (p) { return p.id === id; })[0] || null; }
+  function planSync(p) {
+    var w = WD(); if (!w || !p) return p;
+    var t = fidx()[p.tgt];
+    if (!t) { if (p.status === 'run') p.status = 'fail'; return p; }
+    if (t.own === w.player) {
+      if (p.status === 'run' || p.status === 'draft') {
+        p.status = 'done';
+        var d = p.exeAt != null ? Math.max(0, day() - p.exeAt) : 0;
+        p.actual = { day: d, loss: Math.round(nm(casLossSince(p.exeAt))) };
+        logP('done', T('计划「' + p.name + '」完成：' + p.tname + ' 已占领（' + d + ' 天）', 'Plan done in ' + d + ' days'));
+      }
+      return p;
+    }
+    if (p.exeAt != null && p.status === 'run') {
+      var alive = p.arms.filter(function (id) { var a = armyById(id); return a && a.tf === p.tgt; });
+      if (!alive.length) {
+        p.status = 'fail';
+        p.failWhy = 'left';
+        logP('fail', T('计划「' + p.name + '」失败', 'Plan failed'));
+      }
+    }
+    return p;
+  }
+  function casLossSince(d0) {
+    var w = WD(); if (!w || d0 == null) return 0;
+    return (w.casLog || []).filter(function (c) { return nm(c.d) >= d0; }).reduce(function (s, c) { return s + nm(c.mine); }, 0);
+  }
+  function planExec(id) {
+    var p = planOf(id); if (!p) return { ok: false };
+    planSync(p);
+    if (p.status !== 'draft') return { ok: false, why: 'state', msg: T('只有草稿可以执行', 'Only drafts can run') };
+    var arms = p.arms.map(armyById).filter(Boolean);
+    if (!arms.length) { p.status = 'fail'; p.failWhy = 'noArmy'; return { ok: false, why: 'noArmy', msg: T('没有可用军团', 'No armies') }; }
+    var t = tgtFeat(p.tgt);
+    if (!t || t.own === (WD() ? WD().player : '')) { p.status = 'fail'; p.failWhy = T('目标无效或已占领', 'Invalid target'); return { ok: false, why: 'target' }; }
+    var c = planCalc(p.tgt, p.arms);
+    if (c.ok && c.support < 0.25) {
+      p.status = 'fail'; p.failWhy = 'supply:' + Math.round(c.support * 100);
+      return { ok: false, why: 'supply', msg: failTxt(p) };
+    }
+    arms.forEach(function (a) { a.tf = p.tgt; });
+    p.exeAt = day(); p.status = 'run'; p._cas0 = casLossSince(day());
+    p.pred = c.ok ? { succ: c.succ, loss: c.loss, eta: c.eta, troops: c.troops } : p.pred;
+    logP('exec', T('执行计划「' + p.name + '」：' + arms.length + ' 支军团扑向 ' + p.tname, 'Plan "' + p.name + '" launched'));
+    savePlan();
+    try { if (window.__ww && __ww.redraw) __ww.redraw(); } catch (e) { }
+    return { ok: true, n: arms.length };
+  }
+  function planCancel(id, silent) {
+    var p = planOf(id); if (!p) return { ok: false };
+    var w = WD(), back = 0;
+    (p.arms || []).forEach(function (aid) {
+      var a = armyById(aid);
+      if (a && a.tf === p.tgt) { a.tf = -1; back++; }
+    });
+    PREP[p.tgt] = clamp(nm(PREP[p.tgt]) + 30, 0, 40);
+    p.status = 'cancel'; p.prep = nm(PREP[p.tgt]);
+    if (!silent) logP('cancel', T('取消计划「' + p.name + '」，撤回 ' + back + ' 支军团，返还准备度 30', 'Plan cancelled, prep returned'));
+    savePlan();
+    try { if (window.__ww && __ww.redraw) __ww.redraw(); } catch (e) { }
+    return { ok: true, back: back };
+  }
+  function planRetract(id) {
+    var p = planOf(id); if (!p) return { ok: false };
+    var keep = [], drop = 0;
+    (p.arms || []).forEach(function (aid) {
+      var a = armyById(aid);
+      if (a && a.tf === p.tgt) keep.push(aid); else drop++;
+    });
+    p.arms = keep;
+    if (!keep.length) { p.status = 'draft'; p.exeAt = null; }
+    logP('retract', T('计划「' + p.name + '」撤回未执行部分 ' + drop + ' 支', 'Retracted ' + drop + ' idle armies'));
+    savePlan();
+    return { ok: true, drop: drop, keep: keep.length };
+  }
+  function planAllOut() {
+    var w = WD(), me = ME();
+    if (!w || !me) return { ok: false };
+    var foes = (window.WW_ENGINE && E().enemiesOf) ? E().enemiesOf(w, w.player) : [];
+    if (!foes.length) return { ok: false, why: 'noFoe' };
+    var arms = idleArmies();
+    if (!arms.length) return { ok: false, why: 'noArmy' };
+    var made = 0;
+    foes.forEach(function (fid) {
+      var f = smallestFeatOf(fid);
+      if (!f) return;
+      var mineNear = arms.slice();
+      if (!mineNear.length) return;
+      var r = planNew(f.i, mineNear.map(function (a) { return a.id; }), T('全线 · ', 'All-out · ') + featName(f));
+      if (r.ok) { planExec(r.plan.id); made++; }
+    });
+    logP('all', T('全线进攻：' + made + ' 个方向同时发起', 'All-out attack on ' + made + ' fronts'));
+    return { ok: true, n: made };
+  }
+  function planProgress(p) {
+    if (p.status === 'done') return 100;
+    if (p.exeAt == null) return 0;
+    var dd = day() - p.exeAt;
+    return clamp(Math.round(dd / Math.max(1, p.eta) * 100), 0, 99);
+  }
+  function failTxt(p) {
+    if (!p || !p.failWhy) return T('计划失败', 'Plan failed');
+    var k = String(p.failWhy);
+    if (k.indexOf('supply:') === 0) return T('目标补给 ' + k.slice(7) + '%，低于 25% 无法发起', 'Supply ' + k.slice(7) + '% < 25%');
+    if (k === 'left') return T('投入的军团全部脱离目标（被击退或改派），计划落空', 'All assigned armies left the objective');
+    if (k === 'noArmy') return T('没有可用军团', 'No armies');
+    if (k === 'target') return T('目标无效或已占领', 'Invalid target');
+    return k;
+  }
+  function stName(s) {
+    return s === 'draft' ? T('草稿', 'Draft') : s === 'run' ? T('执行中', 'Running') : s === 'done' ? T('已达成', 'Done') : s === 'cancel' ? T('已取消', 'Cancelled') : T('失败', 'Failed');
+  }
+  function stCls(s) { return s === 'run' ? 'run' : s === 'done' ? 'done' : (s === 'fail' || s === 'cancel') ? 'fail' : ''; }
+
+  function planCardHtml(p) {
+    planSync(p);
+    var pr = planProgress(p);
+    var t = tgtFeat(p.tgt);
+    var sup = t ? Math.round(nm(t.sup) * 100) : 0;
+    var ter = t ? String(t.ter || '-') : '-';
+    var h = '<div class="n34card' + (ST.plan.sel === p.id ? ' sel' : '') + '" data-n34p="sel:' + p.id + '" title="' +
+      esc(T('点击展开：目标、兵力、成功率、预计天数与损失；公式见详情。', 'Tap to expand details')) + '">' +
+      '<div class="t1">' + esc(p.name) + '<span class="tag ' + stCls(p.status) + '">' + esc(stName(p.status)) + '</span></div>' +
+      '<div class="t2">' + esc(T('目标 ', 'Target ')) + esc(p.tname) + ' · ' + esc(T('补给 ', 'Sup ')) + sup + '% · ' + esc(T('地形 ', 'Terrain ')) + esc(ter) +
+      ' · ' + esc(T('兵力 ', 'Troops ')) + Math.round(p.pred.troops || 0) + ' · ' + esc(T('预计 ', 'ETA ')) + p.eta + esc(T(' 天', ' d')) +
+      ' · ' + esc(T('成功率 ', 'Odds ')) + Math.round((p.pred.succ || 0) * 100) + '%</div>';
+    if (p.status === 'run') {
+      h += '<div class="n34pr" style="margin-top:5px"><b>' + pr + '%</b><span class="n34track"><span class="n34fill" style="width:' + pr + '%"></span></span><b>' + esc(T('剩 ' + Math.max(0, p.eta - (day() - p.exeAt)) + ' 天', (Math.max(0, p.eta - (day() - p.exeAt))) + 'd left')) + '</b></div>';
+    }
+    if (p.status === 'done' && p.actual) {
+      var de = p.actual.day - p.pred.eta;
+      h += '<div class="n34pv" style="margin-top:5px">' + esc(T('实际 vs 预演：', 'Actual vs plan: ')) +
+        esc(T('用时 ' + p.actual.day + ' 天（预演 ' + p.pred.eta + ' 天，' + (de > 0 ? '慢 ' + de : de < 0 ? '快 ' + (-de) : '持平') + '）、损失 ' + p.actual.loss + '（预演 ' + p.pred.loss + '）',
+          'took ' + p.actual.day + 'd (planned ' + p.pred.eta + 'd), loss ' + p.actual.loss + ' (planned ' + p.pred.loss + ')')) + '<br>' +
+        '<b>' + esc(T('偏差解释：', 'Why: ')) + '</b>' + esc(p.actual.loss > p.pred.loss * 1.3 ?
+          T('实际损失高于预演，通常是遭遇援军或在 25% 补给地形上强攻；下次先把补给修到 50% 以上再打。', 'Higher losses: reinforcements or low supply.') :
+          de > 2 ? T('比预演慢，是行军距离按直线算、实际被前线拉扯；把出发军团换成更近的那支可以缩短。', 'Slower: distance is straight-line; use closer armies.') :
+            T('与预演基本吻合，公式里已含补给与地形修正。', 'Matches the estimate.')) + '</div>';
+    }
+    if (p.status === 'fail' && p.failWhy) h += '<div class="n34e bad" style="margin-top:5px">' + esc(failTxt(p)) + '</div>';
+    h += '</div>';
+    return h;
+  }
+  function planDetailHtml(p) {
+    var c = planCalc(p.tgt, p.arms);
+    var h = '<div class="n34c">' +
+      '<div class="n34row"><span class="lb">' + esc(T('目标', 'Target')) + '</span><span class="ds">' + esc(p.tname) + '（' + esc(p.town) + '）</span><span class="vl">' + (c.ok ? Math.round(c.km) + ' km' : '-') + '</span></div>' +
+      '<div class="n34row"><span class="lb">' + esc(T('投入军团', 'Armies')) + '</span><span class="ds">' + (p.arms || []).map(function (id) { var a = armyById(id); return a ? ('#' + id + ' · ' + Math.round(nm(a.troops))) : ('#' + id + ' ' + T('已不存在', 'gone')); }).join('、') + '</span><span class="vl">' + (p.arms || []).length + '</span></div>';
+    if (c.ok) {
+      h += '<div class="n34row"><span class="lb">' + esc(T('补给/地形', 'Sup/terrain')) + '</span><span class="ds">' + esc(T('补给 ', 'Sup ')) + Math.round(c.support * 100) + '%（' + (c.supMod >= 0 ? '+' : '') + Math.round(c.supMod * 100) + '%）· ' + esc(c.ter) + '（' + (c.terMod >= 0 ? '+' : '') + Math.round(c.terMod * 100) + '%）</span><span class="vl">' + Math.round((c.supMod + c.terMod) * 100) + '%</span></div>' +
+        '<div class="n34pv"><b>' + esc(T('预演', 'Rehearsal')) + '</b>：' + esc(T('成功率 ', 'odds ')) + Math.round(c.succ * 100) + '% · ' +
+        esc(T('预计 ', 'eta ')) + c.eta + esc(T(' 天', ' d')) + ' · ' + esc(T('预计损失 ', 'loss ')) + c.loss + esc(T('（兵力 ', ' of ')) + c.troops + '）<br>' +
+        esc(T('公式：1/(1+e^−(我力/敌力−1)×2.2) + 补给修正 + 地形修正 + 准备度；我力=兵力+科技×30+盟友×4，敌力=守军×0.6+省数×2+40。',
+          'Formula: logistic(our/their −1) + supply + terrain + prep.')) + '</div>';
+    } else {
+      h += '<div class="n34e bad">' + esc(T('无法预演：', 'Cannot estimate: ') + (c.why === 'noArmy' ? T('没有可用军团', 'No armies') : T('目标无效', 'Invalid target'))) + '</div>';
+    }
+    h += '<div class="n34b">';
+    if (p.status === 'draft') {
+      h += '<button data-n34p="exec:' + p.id + '" title="' + esc(T('执行：把所选军团的目标设为该省，军团按引擎规则自行推进', 'Launch: set armies target to this province')) + '">' + esc(T('执行计划', 'Launch')) + '</button>';
+      h += '<button data-n34p="sim:' + p.id + '" title="' + esc(T('只算不打。公式：成功率 = 1/(1+e^−(我力/敌力−1)×2.2) + 补给修正(补给−50%)×0.18 + 地形修正(山地/森林/城 −7%，沙/平/草 +4%) + 准备度加成(最高 +8%)；我力 = 兵力 + 科技×30 + 盟友×4，敌力 = 守军×0.6 + 省数×2 + 40；天数 = 最近军团直线距离 ÷ 120 km/日 + 1。',
+        'Estimate only. Odds = logistic(our/their−1) + supply + terrain + prep.')) + '">' + esc(T('预演一次', 'Rehearse')) + '</button>';
+    }
+    if (p.status === 'run' || p.status === 'draft') {
+      h += '<button data-n34p="retract:' + p.id + '" title="' + esc(T('撤回还没出发的军团，已推进的保留', 'Retract idle armies')) + '">' + esc(T('撤回未执行', 'Retract idle')) + '</button>';
+      h += '<button data-n34p="cancel:' + p.id + '" title="' + esc(T('取消：全部军团停手，返还准备度 30（下次预演 +6%）', 'Cancel: stop all, +30 prep')) + '">' + esc(T('取消计划', 'Cancel')) + '</button>';
+    }
+    h += '<button data-n34p="del:' + p.id + '" title="' + esc(T('从列表删掉这条记录（不影响军团）', 'Remove record')) + '">' + esc(T('删除', 'Remove')) + '</button>';
+    h += '</div></div>';
+    return h;
+  }
+  function planHtml() {
+    var w = WD(), me = ME();
+    var h = '<div class="n34h"><i></i>' + esc(T('作战计划与预演', 'War plans')) + '<em>' + esc(T('第 ' + day() + ' 天', 'Day ' + day())) + '</em></div>';
+    if (!w || !me) return h + '<div class="n34e">' + esc(T('还没有开局，进入游戏后才能建计划。', 'Start a game first.')) + '</div>';
+    var foes = (E() && E().enemiesOf) ? E().enemiesOf(w, w.player) : [];
+    var arms = myArmies();
+    var idle = idleArmies();
+    var running = ST.plan.list.filter(function (p) { return planSync(p).status === 'run'; });
+    h += '<div class="n34kv">' +
+      '<div><span>' + esc(T('可用军团', 'Armies')) + '</span><b>' + arms.length + '</b></div>' +
+      '<div><span>' + esc(T('未编入', 'Free')) + '</span><b>' + idle.length + '</b></div>' +
+      '<div><span>' + esc(T('敌国', 'Foes')) + '</span><b>' + foes.length + '</b></div>' +
+      '<div><span>' + esc(T('进行中', 'Running')) + '</span><b class="' + (running.length ? 'up' : '') + '">' + running.length + '</b></div></div>';
+    // 事件联动
+    var hasLive = ST.plan.list.some(function (p) { return p.status === 'draft' || p.status === 'run'; });
+    var myNm = (w.nations[w.player] || {}).name || '', foeNm = foes.map(function (f) { return (w.nations[f] || {}).name || ''; }).filter(Boolean);
+    var evWarn = hasLive ? (w.events || []).filter(function (e) {
+      if (!e || !e.text) return false;
+      if (!(e.type === 'war' || /宣战|最后通牒|ultimatum/i.test(e.text))) return false;
+      var hitMe = myNm && e.text.indexOf(myNm) >= 0;
+      var hitFoe = foeNm.some(function (x) { return x && e.text.indexOf(x) >= 0; });
+      return hitMe || hitFoe;
+    }).filter(function (e) { return nm(e.day) >= day() - 10; }).slice(0, 1)[0] : null;
+    if (evWarn) {
+      h += '<div class="n34e bad">' + esc(T('事件联动：第 ' + evWarn.day + ' 天「' + evWarn.text + '」改变了战线，受影响方向的计划会重新按新敌国实力计算成功率。',
+        'Event: "' + evWarn.text + '" changed the front; odds are recalculated.')) + '</div>';
+    }
+    // 目标预览（可折叠）
+    var pt = ST.plan.pickTgt ? tgtFeat(ST.plan.pickTgt) : null;
+    h += '<div class="n34c">' +
+      '<div class="n34row"><span class="lb">' + esc(T('目标', 'Target')) + '</span><span class="ds">' + esc(pt ? (featLabel(pt) + ' · ' + T('补给 ', 'Sup ') + Math.round(nm(pt.sup) * 100) + '% · ' + (pt.ter || '-')) : T('未选（点下面在地图上选）', 'not picked')) + '</span>' +
+      '<span class="n34fold" data-n34p="fold">' + esc(ST.plan.all ? T('收起', 'hide') : T('展开', 'show')) + '</span></div>';
+    if (pt && ST.plan.all) {
+      h += '<div class="n34row"><span class="lb">' + esc(T('修正', 'Mods')) + '</span><span class="ds">' + esc(T('补给 ', 'sup ')) + Math.round(nm(pt.sup) * 100) + '% · ' + esc(T('地形 ', 'ter ')) + esc(pt.ter || '-') + ' · ' + esc(T('反抗度 ', 'resist ')) + Math.round(nm(pt.resist) * 100) + '%</span><span class="vl">' + esc(T('省 #' + pt.i, '#' + pt.i)) + '</span></div>';
+    }
+    h += '<div class="n34b">' +
+      '<button data-n34p="pick" class="' + (ST.plan.pick ? 'on' : '') + '" title="' + esc(T('点一下，然后在地图上点敌国：取该国最弱的省作为目标', 'Tap, then tap an enemy on the map')) + '">' + esc(ST.plan.pick ? T('在地图上点…', 'Tap map…') : T('地图选目标', 'Pick on map')) + '</button>';
+    var enemies = foes;
+    if (enemies.length) {
+      enemies.slice(0, 4).forEach(function (fid) {
+        h += '<button data-n34p="tgt:' + fid + '" title="' + esc(T('以该国最弱的省为目标', 'Weakest province of this nation')) + '">' + esc(pname(fid)) + '</button>';
+      });
+    }
+    var canNew = !!(ST.plan.pickTgt || enemies.length) && idle.length > 0;
+    h += '<button data-n34p="new" ' + (canNew ? '' : 'disabled') + ' title="' +
+      esc(!idle.length ? T('没有未编入计划的军团：先取消/删除旧计划，它们才会空出来', 'Cancel an old plan to free armies') : T('用全部未编入计划的军团建一条计划', 'Create a plan with all free armies')) + '">' + esc(T('新建计划', 'New plan')) + '</button>';
+    h += '<button data-n34p="allout" ' + (enemies.length && idle.length ? '' : 'disabled') + ' title="' +
+      esc(T('对每个敌国各建一条计划并立即执行，执行前会列出全部敌国', 'One plan per enemy, with confirmation')) + '">' + esc(T('全线进攻', 'All-out')) + '</button>';
+    h += '</div></div>';
+    if (ST.plan.res) h += '<div class="n34e ' + (ST.plan.resBad ? 'bad' : 'ok') + '">' + esc(ST.plan.res) + '</div>';
+    // 列表
+    if (!ST.plan.list.length) {
+      h += '<div class="n34e">' + esc(T('还没有计划。先「地图选目标」或点一个敌国，再用「新建计划」；计划只是把军团的目标指过去，执行后军团按引擎规则自行推进。',
+        'No plans yet. Pick a target, then create a plan.')) + '</div>';
+    } else {
+      h += '<div class="n34sub">' + esc(T('计划列表（' + ST.plan.list.length + '）', 'Plans (' + ST.plan.list.length + ')')) + '</div>';
+      ST.plan.list.forEach(function (p) { h += planCardHtml(p); });
+      var sel = planOf(ST.plan.sel);
+      if (sel) h += planDetailHtml(sel);
+    }
+    h += '<div class="n34sub">' + esc(T('计划日志', 'Plan log')) + '</div>' +
+      '<div class="n34log">' + (ST.plan.log.length ? ST.plan.log.slice(0, 8).map(function (x) { return '<div>' + esc(logTxt(x)) + '</div>'; }).join('') : '<div>' + esc(T('暂无计划日志', 'No plan log')) + '</div>') + '</div>';
+    return h;
+  }
+  function planSig() {
+    var w = WD();
+    return ['p', w ? w.day : 0, ST.plan.sel, ST.plan.pick, ST.plan.pickTgt, ST.plan.all, ST.plan.res, ST.plan.log.length,
+      ST.plan.list.map(function (p) { return p.id + p.status + p.arms.length; }).join(','), L()].join('|');
+  }
+  function planRender(host) {
+    if (!host) return;
+    if (host._sig34p !== planSig()) { host._sig34p = planSig(); host.innerHTML = planHtml(); }
+    if (!host._b34p) {
+      host._b34p = 1;
+      host.addEventListener('click', function (ev) {
+        var t = ev.target.closest('[data-n34p]'); if (!t) return;
+        var a = t.getAttribute('data-n34p').split(':');
+        planAct(a[0], a[1]);
+      });
+    }
+  }
+  function rePlan() {
+    var h = q('[data-n34blk="plan"]'); if (h) { h._sig34p = ''; planRender(h); }
+  }
+  function planAct(cmd, arg) {
+    var w = WD(), me = ME();
+    function done(txt, bad) { ST.plan.res = txt; ST.plan.resBad = !!bad; rePlan(); }
+    if (cmd === 'pick') {
+      ST.plan.pick = !ST.plan.pick;
+      if (ST.plan.pick) startPick();
+      done(ST.plan.pick ? T('在地图上点敌国：取该国最弱的省作为目标', 'Tap an enemy on the map') : '', false);
+      return { ok: true, pick: ST.plan.pick };
+    }
+    if (cmd === 'fold') { ST.plan.all = !ST.plan.all; rePlan(); return { ok: true }; }
+    if (cmd === 'tgt') {
+      var f = smallestFeatOf(arg);
+      if (!f) { done(T('该国已无领土', 'No land left'), true); return { ok: false }; }
+      ST.plan.pickTgt = f.i;
+      done(T('目标：' + featName(f) + '（' + pname(f.own) + '）· 补给 ' + Math.round(nm(f.sup) * 100) + '% · ' + (f.ter || '-'), 'Target set'), false);
+      return { ok: true, tgt: f.i };
+    }
+    if (cmd === 'new') {
+      if (!w || !me) return { ok: false };
+      var idle = idleArmies();
+      if (!idle.length) { done(T('没有未编入计划的军团：每条计划都会占用军团，先取消或删除旧计划再建新的', 'No free armies: cancel an old plan first'), true); return { ok: false }; }
+      var tgt = ST.plan.pickTgt;
+      if (!tgt) { var foes = E().enemiesOf(w, w.player); if (!foes.length) { done(T('没有交战对手', 'No enemies'), true); return { ok: false }; } var ff = smallestFeatOf(foes[0]); if (!ff) { done(T('对手已无领土', 'No land'), true); return { ok: false }; } tgt = ff.i; ST.plan.pickTgt = tgt; }
+      var r = planNew(tgt, idle.map(function (a) { return a.id; }));
+      if (!r.ok) { done(r.msg || T('建计划失败', 'Failed'), true); return r; }
+      done(T('已建计划：' + r.plan.name + ' · ' + idle.length + ' 支军团 · 成功率 ' + Math.round(r.calc.succ * 100) + '%', 'Plan created'), false);
+      return r;
+    }
+    if (cmd === 'sel') { ST.plan.sel = arg; rePlan(); return { ok: true }; }
+    if (cmd === 'sim') {
+      var p = planOf(arg); if (!p) return { ok: false };
+      var c = planCalc(p.tgt, p.arms);
+      if (!c.ok) { done(T('预演失败：目标或军团无效', 'Cannot estimate'), true); return { ok: false }; }
+      done(T('预演：成功率 ' + Math.round(c.succ * 100) + '% · ' + c.eta + ' 天 · 预计损失 ' + c.loss + '（兵力 ' + c.troops + '，' + c.km + ' km，补给 ' + Math.round(c.support * 100) + '%，' + c.ter + '）',
+        'Rehearsal: ' + Math.round(c.succ * 100) + '% / ' + c.eta + 'd / loss ' + c.loss), false);
+      return { ok: true, calc: c };
+    }
+    if (cmd === 'exec') {
+      var p2 = planOf(arg); if (!p2) return { ok: false };
+      var n = (p2.arms || []).map(armyById).filter(Boolean);
+      var offs = (p2.arms || []).filter(function (id) { return !armyById(id); });
+      askBox(T('执行作战计划？'), [
+        T('计划：<em>' + esc(p2.name) + '</em> → ' + esc(p2.tname), 'Plan: <em>' + esc(p2.name) + '</em>'),
+        T('将投入 <em>' + n.length + '</em> 支军团：', 'Armies: <em>' + n.length + '</em>'),
+        n.map(function (a) { return '#' + a.id + ' · ' + Math.round(nm(a.troops)) + ' · ' + T('位置 ', 'at ') + (a.lon).toFixed(1) + ',' + (a.lat).toFixed(1); }).join('<br>') +
+        (offs.length ? '<br><span style="color:#8f1f1c">' + T('缺 ' + offs.length + ' 支已不存在的军团，会被跳过', offs.length + ' armies missing') + '</span>' : ''),
+        T('预演成功率 ' + Math.round((p2.pred.succ || 0) * 100) + '%，预计 ' + p2.pred.eta + ' 天、损失 ' + p2.pred.loss + '。执行后军团按引擎规则自行推进，可随时取消。',
+          'Odds ' + Math.round((p2.pred.succ || 0) * 100) + '%; launch is reversible via Cancel.')
+      ], T('确认执行', 'Launch'), false, function () {
+        var r = planExec(p2.id);
+        done(r.ok ? T('已执行「' + p2.name + '」：' + r.n + ' 支军团出发', 'Launched') : T('执行失败：' + (r.msg || ''), 'Failed'), !r.ok);
+        if (r.ok) toast(T('计划已执行', 'Plan launched'));
+      });
+      return { ok: true, ask: true };
+    }
+    if (cmd === 'retract') {
+      var r3 = planRetract(arg);
+      done(r3.ok ? T('已撤回 ' + r3.drop + ' 支未出发军团，剩 ' + r3.keep + ' 支继续', 'Retracted') : T('撤回失败', 'Failed'), !r3.ok);
+      return r3;
+    }
+    if (cmd === 'cancel') {
+      var p4 = planOf(arg); if (!p4) return { ok: false };
+      askBox(T('取消计划？'), [
+        T('「<em>' + esc(p4.name) + '</em>」的军团会全部停手（目标清空），已经推进的距离不回退。', 'All armies stop; distance is not rolled back.'),
+        T('返还准备度 <em>30</em>：这条目标下次预演成功率 +' + Math.round(nm(PREP[p4.tgt]) / 40 * 0.08 * 100) + '%。', 'Prep returned (+odds next time).')
+      ], T('取消计划', 'Cancel plan'), true, function () {
+        var r = planCancel(p4.id);
+        done(T('已取消，撤回 ' + r.back + ' 支军团', 'Cancelled'), false);
+      });
+      return { ok: true, ask: true };
+    }
+    if (cmd === 'del') {
+      ST.plan.list = ST.plan.list.filter(function (p) { return p.id !== arg; });
+      if (ST.plan.sel === arg) ST.plan.sel = '';
+      savePlan(); rePlan(); return { ok: true };
+    }
+    if (cmd === 'allout') {
+      var w2 = WD();
+      var foes2 = (E() && E().enemiesOf) ? E().enemiesOf(w2, w2.player) : [];
+      var idle2 = idleArmies();
+      askBox(T('全线进攻？'), [
+        T('将对 <em>' + foes2.length + '</em> 个敌国各发一条计划：', 'One plan per enemy:'),
+        foes2.map(function (fid) {
+          var n = w2.nations[fid];
+          var fronts = (w2.armies || []).filter(function (a) { return a.owner === fid && a.tf >= 0; }).length;
+          return esc(pname(fid)) + ' · ' + T('实力 ', 'power ') + Math.round(nm(n && n.power, 0) * 100) + ' · ' + T('当面战线 ', 'fronts ') + fronts;
+        }).join('<br>'),
+        T('共投入 <em>' + idle2.length + '</em> 支待命军团，一条计划用全部待命军团；同时发起会分散兵力，成功率按各自目标单独算。',
+          'All idle armies per plan; odds computed per target.')
+      ], T('全线发起', 'Go all-out'), true, function () {
+        var r = planAllOut();
+        done(r.ok ? T('全线进攻：' + r.n + ' 个方向已发起', 'All-out on ' + r.n + ' fronts') : T('无法发起全线进攻（无对手或无待命军团）', 'Cannot go all-out'), !r.ok);
+        if (r.ok) toast(T('全线进攻已发起', 'All-out launched'));
+      });
+      return { ok: true, ask: true };
+    }
+    return { ok: false };
+  }
+  function startPick() {
+    var m = document.getElementById('map'); if (!m) { ST.plan.pick = false; return; }
+    function h(ev) {
+      var r = m.getBoundingClientRect();
+      var sx = ev.clientX - r.left, sy = ev.clientY - r.top;
+      function hitId(x, y) {
+        var o = null;
+        try { o = __ww.hit(x, y); } catch (e) { return null; }
+        if (!o) return null;
+        if (typeof o === 'string') return o;
+        return o.id || null;
+      }
+      var kx = m.width / Math.max(1, r.width), ky = m.height / Math.max(1, r.height);
+      var cands = [[sx, sy], [sx * kx, sy * ky], [sx / Math.max(1, r.width) * 1280, sy / Math.max(1, r.height) * 720]];
+      var id = null;
+      for (var ci = 0; ci < cands.length && !id; ci++) id = hitId(cands[ci][0], cands[ci][1]);
+      m.removeEventListener('click', h, true);
+      ST.plan.pick = false;
+      if (!id) { ST.plan.res = T('这里不是任何国家，再点一次', 'No nation here'); ST.plan.resBad = true; rePlan(); return; }
+      var f = smallestFeatOf(id);
+      if (!f) { ST.plan.res = T('该国已无领土', 'No land'); ST.plan.resBad = true; rePlan(); return; }
+      ST.plan.pickTgt = f.i;
+      ST.plan.res = T('已选目标：' + featName(f) + '（' + pname(id) + '）· 补给 ' + Math.round(nm(f.sup) * 100) + '% · ' + (f.ter || '-'), 'Target picked');
+      ST.plan.resBad = false;
+      rePlan();
+    }
+    m.addEventListener('click', h, true);
+    setTimeout(function () { try { m.removeEventListener('click', h, true); if (ST.plan.pick) { ST.plan.pick = false; rePlan(); } } catch (e) { } }, 20000);
+  }
+  HOOKS.army = { key: 'plan', render: planRender };
+  // ================= F22 战争部 / 和谈 / 事件简报 =================
+  function powerOf(id) {
+    var w = WD(); if (!w) return 0;
+    var f = 0;
+    (w.armies || []).forEach(function (x) { if (x.owner === id) f += nm(x.troops); });
+    var n = w.nations[id];
+    return f + (n ? nm(n.reserve) : 0);
+  }
+  function alliesOf(id) {
+    var w = WD(), out = [];
+    if (!w || !w.allies) return out;
+    for (var k in w.allies) {
+      if (!w.allies[k]) continue;
+      var p = k.split('|');
+      if (p[0] === id) out.push(p[1]); else if (p[1] === id) out.push(p[0]);
+    }
+    return out;
+  }
+  function foesOf() {
+    var w = WD();
+    if (!w || !E() || !E().enemiesOf) return [];
+    try { return E().enemiesOf(w, w.player) || []; } catch (e) { return []; }
+  }
+  function frontsAgainst(id) {
+    var w = WD(), n = 0;
+    (w.armies || []).forEach(function (a) { if (a.owner === id && a.tf != null && a.tf >= 0) n++; });
+    return n;
+  }
+  function warProgress(id) {
+    var w = WD(), n = w.nations[id];
+    if (!n) return 0;
+    var home = Math.max(1, nm(n.homeCount, 1)), left = nm(n.featCount, 0);
+    var taken = Math.max(0, home - left);
+    return clamp(Math.round(taken / home * 100), 0, 100);
+  }
+  function casSum(fromDay) {
+    var w = WD();
+    var mine = 0, foe = 0, n = 0;
+    (w.casLog || []).forEach(function (c) {
+      if (nm(c.d) < nm(fromDay)) return;
+      mine += nm(c.mine); foe += nm(c.foe); n += nm(c.n);
+    });
+    return { mine: Math.round(mine), foe: Math.round(foe), n: n };
+  }
+  function nearestFeatOf(fromId, toCapital) {
+    var w = WD(), best = null, bd = 1e9;
+    (w.feats || []).forEach(function (f) {
+      if (f.own !== fromId) return;
+      var d = dist(f.c[0], f.c[1], toCapital[0], toCapital[1]);
+      if (d < bd) { bd = d; best = f; }
+    });
+    return best;
+  }
+  function peacePlan(id, type) {
+    var w = WD(), me = ME();
+    if (!w || !me) return { ok: false, why: 'noWorld', msg: T('还没有开局', 'Start a game first') };
+    if (!atWar(w.player, id)) return { ok: false, why: 'noWar', msg: T('没有在交战', 'Not at war') };
+    var ratio = powerOf(w.player) / Math.max(60, powerOf(id));
+    var nb = w.nations[id], na = w.nations[w.player];
+    var r = { ok: true, ratio: ratio, type: type, id: id, can: true, msg: '' };
+    if (type === 'white') {
+      r.txt = T('无条件停火，双方都不割地不赔款；关系回到 −20，停战冷却 70–180 天内不能再宣战。', 'White peace: no land, no gold; 70-180 day truce.');
+      r.head = T('白和平', 'White peace');
+    } else if (ratio < 1.15) {
+      r.can = false;
+      r.why = 'ratio';
+      r.head = type === 'gold' ? T('赔款停战', 'Reparations') : T('割地停战', 'Annex land');
+      r.txt = T('实力比 ' + ratio.toFixed(2) + '，低于 1.15：对方只有 30% 概率勉强接受，大概率回「你现在打不动它」。先把战线推上去再来。',
+        'Ratio ' + ratio.toFixed(2) + ' < 1.15: only 30% chance.');
+    } else if (type === 'gold') {
+      var ask = Math.min(Math.round(nm(nb.gold) * 0.55) + 60, 420);
+      r.ask = ask;
+      r.head = T('赔款停战', 'Reparations');
+      r.txt = T('对方支付 ' + ask + ' 金（其国库 ' + Math.round(nm(nb.gold)) + ' 的 55%+60，上限 420），你国库 ' + Math.round(nm(na.gold)) + ' → ' + Math.round(nm(na.gold) + ask) + '；关系 −55，停战冷却 70–180 天。',
+        'They pay ' + ask + ' gold; relation -55.');
+    } else if (type === 'land') {
+      if (nm(nb.featCount) <= 1) {
+        r.can = false; r.why = 'lastLand'; r.head = T('割地停战', 'Annex land');
+        r.txt = T('对方只剩最后一块地，引擎会拒绝割地。', 'They have one province left - refused.');
+      } else {
+        var f = nearestFeatOf(id, na.capital);
+        r.feat = f ? featName(f) : '-';
+        r.head = T('割地停战', 'Annex land');
+        r.txt = T('对方割让离你首都最近的 <b>' + (f ? featName(f) : '一块领土') + '</b>（对方省数 ' + nm(nb.featCount) + ' → ' + (nm(nb.featCount) - 1) + '）；关系 −80，停战冷却 70–180 天。',
+          'They cede ' + (f ? featName(f) : 'a province') + '; relation -80.');
+        if (nm(nb.featCount) - 1 <= 0) r.txt += '<br>' + T('注意：这会打到对方灭国，其全部军团会被清除、外交关系一并解除。', 'Warning: this may destroy them.');
+      }
+    }
+    return r;
+  }
+  function stanceOf(id) {
+    var ratio = powerOf(WD().player) / Math.max(60, powerOf(id));
+    if (ratio >= 1.6) return { k: 'win', t: T('可强压', 'Dominant'), c: 'up' };
+    if (ratio >= 1.15) return { k: 'ok', t: T('可谈', 'Can deal'), c: 'up' };
+    if (ratio >= 0.9) return { k: 'even', t: T('僵持', 'Stalemate'), c: '' };
+    return { k: 'bad', t: T('打不动', 'Cannot push'), c: 'dn' };
+  }
+
+  function warFrontHtml() {
+    var w = WD(), me = ME();
+    var foes = foesOf();
+    var h = '';
+    var total = casSum(0), last30 = casSum(Math.max(0, day() - 30));
+    var progressAll = foes.length ? Math.round(foes.reduce(function (s, id) { return s + warProgress(id); }, 0) / foes.length) : 0;
+    var myFronts = (w.armies || []).filter(function (a) { return a.owner === w.player && a.tf != null && a.tf >= 0; }).length;
+    if (!foes.length) {
+      return '<div class="n34e">' + esc(T('当前没有交战对手。战争部在和谈、战况、事件三块都只在有战事时才有内容；去外交页宣战后再回来。', 'No war. Declare war first.')) + '</div>';
+    }
+    h += '<div class="n34kv">' +
+      '<div><span>' + esc(T('敌国', 'Foes')) + '</span><b>' + foes.length + '</b></div>' +
+      '<div><span>' + esc(T('我方战线', 'Our fronts')) + '</span><b>' + myFronts + '</b></div>' +
+      '<div><span>' + esc(T('总进度', 'Progress')) + '</span><b class="' + (progressAll > 0 ? 'up' : '') + '">' + progressAll + '%</b></div>' +
+      '<div><span>' + esc(T('我方累计损失', 'Our losses')) + '</span><b class="dn">' + total.mine + '</b></div></div>';
+    // 战争进度总条 + 趋势
+    var prev = ST.war.last;
+    var trend = prev && prev.day !== day() ? progressAll - prev.p : 0;
+    h += '<div class="n34pr"><b>' + esc(T('战争进度', 'War progress')) + '</b><span class="n34track"><span class="n34fill" style="width:' + progressAll + '%"></span></span><b>' + progressAll + '%' +
+      (trend ? ' <span style="color:' + (trend > 0 ? '#1f8148' : '#b8302a') + '">' + (trend > 0 ? '↑' : '↓') + Math.abs(trend) + '</span>' : '') + '</b></div>';
+    h += '<div class="n34sub">' + esc(T('敌国（点击在地图上定位，右侧是和谈判断）', 'Foes - tap to locate')) + '</div>';
+    foes.forEach(function (id) {
+      var n = w.nations[id] || {};
+      var st = stanceOf(id), pg = warProgress(id);
+      var cap = n.capital || [0, 0];
+      h += '<div class="n34card' + (ST.war.sel === id ? ' sel' : '') + '" data-n34w="loc:' + id + '" title="' + esc(T('点一下把地图定位到该国首都', 'Tap to centre the map')) + '">' +
+        '<div class="t1">' + esc(pname(id)) + '<span class="tag ' + (st.c === 'up' ? 'done' : st.c === 'dn' ? 'fail' : '') + '">' + esc(st.t) + '</span></div>' +
+        '<div class="t2">' + esc(T('省 ', 'prov ')) + nm(n.featCount) + '/' + nm(n.homeCount, nm(n.featCount)) + ' · ' +
+        esc(T('实力 ', 'power ')) + Math.round(powerOf(id)) + ' · ' + esc(T('战线 ', 'fronts ')) + frontsAgainst(id) + ' · ' +
+        esc(T('损失 ', 'losses ')) + Math.round(nm(n.losses, 0)) + ' · ' + esc(T('占领进度 ', 'taken ')) + pg + '%</div>' +
+        '<div class="n34pr" style="margin-top:4px"><b>' + pg + '%</b><span class="n34track"><span class="n34fill" style="width:' + pg + '%"></span></span><b>' + esc(T('第 ' + nm(n.warDays) + ' 天', 'd' + nm(n.warDays))) + '</b></div></div>';
+    });
+    // 战损拆分
+    h += '<div class="n34sub">' + esc(T('战损拆分', 'Losses breakdown')) + '</div>';
+    h += '<div class="n34c">' +
+      '<div class="n34row"><span class="lb">' + esc(T('累计', 'Total')) + '</span><span class="ds">' + esc(T('我方 ', 'us ')) + total.mine + ' · ' + esc(T('敌方 ', 'them ')) + total.foe + ' · ' + esc(T('交战 ', 'battles ')) + total.n + '</span><span class="vl">' + (total.mine + total.foe) + '</span></div>' +
+      '<div class="n34row"><span class="lb">' + esc(T('近 30 天', 'Last 30d')) + '</span><span class="ds">' + esc(T('我方 ', 'us ')) + last30.mine + ' · ' + esc(T('敌方 ', 'them ')) + last30.foe + '</span><span class="vl">' + (last30.mine - last30.foe > 0 ? '+' : '') + (last30.mine - last30.foe) + '</span></div>';
+    // 按国家：用各国当前实力与参战天数分摊
+    var totPower = foes.reduce(function (s, id) { return s + Math.max(1, powerOf(id)); }, 0);
+    foes.forEach(function (id) {
+      var share = Math.max(1, powerOf(id)) / Math.max(1, totPower);
+      h += '<div class="n34row"><span class="lb">' + esc(pname(id)) + '</span><span class="ds">' + esc(T('按该国实力占比 ', 'share ') ) + Math.round(share * 100) + '%</span><span class="vl">≈' + Math.round(total.foe * share) + '</span></div>';
+    });
+    // 按兵种：用我方军团编制占比推算
+    var mineArms = myArmies();
+    var compSum = {}, compTot = 0;
+    mineArms.forEach(function (a) {
+      var c = a.comp;
+      if (c && typeof c === 'object') {
+        Object.keys(c).forEach(function (k) { var v = nm(c[k]); compSum[k] = nm(compSum[k]) + v; compTot += v; });
+      }
+    });
+    var COMPN = { inf: T('步兵', 'Inf'), art: T('炮兵', 'Arty'), arm: T('装甲', 'Armor'), sup: T('支援', 'Support'),
+      cav: T('骑兵', 'Cav'), mech: T('机械化', 'Mech'), mot: T('摩托化', 'Motor'), eng: T('工兵', 'Eng'), aa: T('防空', 'AA') };
+    if (compTot > 0) {
+      Object.keys(compSum).slice(0, 6).forEach(function (k) {
+        h += '<div class="n34row"><span class="lb">' + esc(COMPN[k] || k) + '</span><span class="ds">' + esc(T('编成占比 ', 'share ') ) + Math.round(compSum[k] / compTot * 100) + '%</span><span class="vl">≈' + Math.round(total.mine * compSum[k] / compTot) + '</span></div>';
+      });
+    }
+    h += '<div class="n34e" style="margin-top:5px">' + esc(T('口径说明：引擎 casLog 只按天记「我方/敌方」总量与参战数，没有国家和兵种维度。上面的「按国家」用各国当前实力占比分摊，「按兵种」用你军团编制占比推算，都是估算，不等于精确战报。',
+      'Note: casLog has no per-nation or per-branch data; the splits above are estimates.')) + '</div></div>';
+    if (ST.war.res) h += '<div class="n34e ' + (ST.war.resBad ? 'bad' : 'ok') + '">' + esc(ST.war.res) + '</div>';
+    return h;
+  }
+  function warPeaceHtml() {
+    var w = WD(), me = ME();
+    var foes = foesOf();
+    if (!foes.length) return '<div class="n34e">' + esc(T('没有交战对手，暂时没得谈。', 'Nobody to negotiate with.')) + '</div>';
+    var h = '<div class="n34sub">' + esc(T('选一个对手谈条件（条件不满足的按钮会置灰并写明原因）', 'Pick a foe')) + '</div>';
+    // 选国
+    h += '<div class="n34b">';
+    foes.forEach(function (id) {
+      h += '<button data-n34w="psel:' + id + '" class="' + (ST.war.sel === id ? 'on' : '') + '">' + esc(pname(id)) + '</button>';
+    });
+    h += '</div>';
+    var sel = ST.war.sel && foes.indexOf(ST.war.sel) >= 0 ? ST.war.sel : foes[0];
+    if (!sel) return h;
+    var st = stanceOf(sel);
+    var ratio = powerOf(w.player) / Math.max(60, powerOf(sel));
+    h += '<div class="n34c">' +
+      '<div class="n34row"><span class="lb">' + esc(pname(sel)) + '</span><span class="ds">' + esc(T('实力比 ', 'ratio ')) + ratio.toFixed(2) + ' · ' + esc(st.t) + ' · ' + esc(T('停战冷却 ', 'truce ')) + (nm((w.nations[sel] || {}).cool) > day() ? T('第 ' + nm(w.nations[sel].cool) + ' 天前不可再战', 'locked') : T('随时可谈', 'open')) + '</span><span class="vl">' + esc(T('省 ', 'prov ')) + nm((w.nations[sel] || {}).featCount) + '</span></div>';
+    ['white', 'gold', 'land'].forEach(function (tp) {
+      var p = peacePlan(sel, tp);
+      h += '<div class="n34pv"><b>' + esc(p.head || tp) + '</b>' + (p.can ? '' : '<span style="color:#8f1f1c"> · ' + esc(T('当前不满足', 'unavailable')) + '</span>') + '<br>' + p.txt + '</div>';
+      h += '<div class="n34b"><button data-n34w="deal:' + sel + ':' + tp + '" ' + (p.can ? '' : 'disabled') + ' title="' + esc(p.can ? T('会先弹出二次确认，列出割地/赔款/停战年限', 'Confirm first') : p.txt.replace(/<[^>]+>/g, '')) + '">' +
+        esc(T('谈 ' + (p.head || ''), 'Negotiate')) + '</button></div>';
+    });
+    // 投降/停战会失去什么
+    var myAllies = alliesOf(w.player);
+    h += '<div class="n34e">' + esc(T('停战后的连带：你与 ') ) + myAllies.length + esc(T(' 个盟友的战争状态不受影响，但停战国和它的盟友会一起退出对你的战争；如果你把它打到灭国（省数归零），它的全部军团当场清除、所有外交关系解除。',
+      'Truce ends this war pair; wiping them removes all their armies.')) + '</div>';
+    if (myAllies.length) h += '<div class="n34e">' + esc(T('你的盟友：', 'Your allies: ')) + myAllies.slice(0, 6).map(pname).join('、') + '</div>';
+    if (ST.war.res) h += '<div class="n34e ' + (ST.war.resBad ? 'bad' : 'ok') + '">' + esc(ST.war.res) + '</div>';
+    h += '</div>';
+    return h;
+  }
+  function evtQueueInfo() {
+    var w = WD();
+    var pe = w && w.pendingEvt;
+    if (!pe) return null;
+    var evt = null;
+    try { evt = ((E().EVENTS || {})[pe.key] || [])[pe.idx] || null; } catch (e) { }
+    return { pe: pe, evt: evt };
+  }
+  function evtOptsFromDom() {
+    var box = document.getElementById('evt'); if (!box) return [];
+    var out = [];
+    qa('button,[data-o],[data-opt]', box).forEach(function (b) {
+      var t = (b.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t && out.indexOf(t) < 0 && t.length < 120) out.push(t);
+    });
+    return out;
+  }
+  function alarmsAll() {
+    var w = WD(), me = ME(), out = [];
+    if (!w || !me) return out;
+    var foes = foesOf();
+    // war 级
+    foes.forEach(function (id) {
+      var n = w.nations[id] || {};
+      if (nm(n.featCount) <= 2) out.push({ s: 'war', t: T(pname(id) + ' 只剩 ' + nm(n.featCount) + ' 省，可以一刀收尾', 'Almost wiped'), d: day() });
+    });
+    var low = myArmies().filter(function (a) { return a.lowSup; });
+    if (low.length) out.push({ s: 'war', t: T(low.length + ' 支军团补给见底（lowSup），强攻会白送', 'Low supply'), d: day() });
+    // warn 级
+    var enc = (w.armies || []).filter(function (a) { return a.owner === w.player && a.encircled; });
+    if (enc.length) out.push({ s: 'warn', t: T(enc.length + ' 支军团被包围', 'Armies encircled'), d: day() });
+    ST.plan.list.forEach(function (p) {
+      planSync(p);
+      if (p.status === 'run' && p.exeAt != null && (day() - p.exeAt) > p.eta * 1.6) out.push({ s: 'warn', t: T('计划「' + p.name + '」超期未达成', 'Plan overdue'), d: day() });
+    });
+    var cas = casSum(Math.max(0, day() - 7));
+    if (cas.mine > cas.foe * 1.5 && cas.mine > 20) out.push({ s: 'warn', t: T('近 7 天战损 ' + cas.mine + ' 高于敌方 ' + cas.foe, 'Losing exchange'), d: day() });
+    // info 级
+    (w.news || []).slice(-6).forEach(function (x) { if (x && x.t) out.push({ s: x.k === 'war' ? 'warn' : 'info', t: x.t, d: nm(x.d, day()) }); });
+    (w.events || []).slice(-6).forEach(function (x) { if (x && x.text) out.push({ s: 'info', t: x.text, d: nm(x.day, day()) }); });
+    var rank = { war: 0, warn: 1, info: 2 };
+    out.sort(function (a, b) { return (rank[a.s] - rank[b.s]) || (b.d - a.d); });
+    return out;
+  }
+  function evtHtml() {
+    var w = WD(), me = ME();
+    var h = '';
+    var q = evtQueueInfo();
+    if (q) {
+      h += '<div class="n34e bad">' + esc(T('有事件待决：游戏主循环已暂停（引擎 pausePush）。选完选项才恢复推进。', 'Pending event: game paused.')) + '</div>';
+      if (q.evt) {
+        h += '<div class="n34ev"><div class="hd"><b>' + esc(q.evt.title || q.evt.t || T('事件', 'Event')) + '</b><span class="t9">' + esc(T('第 ' + day() + ' 天', 'd' + day())) + '</span></div>' +
+          '<div class="bd">' + esc(String(q.evt.text || q.evt.desc || '').slice(0, 400)) + '</div></div>';
+      }
+      var opts = evtOptsFromDom();
+      if (opts.length) {
+        h += '<div class="n34sub">' + esc(T('选项与后果（选项文本由引擎给出，含「后果」的会原样列出）', 'Options and consequences')) + '</div>';
+        opts.forEach(function (t) {
+          var has = /后果|consequence|影响|effect/i.test(t);
+          h += '<div class="n34ev"><div class="bd" style="margin:0">' + esc(t) + (has ? '' : ' <span style="color:#93a0b3">' + esc(T('（无附加后果）', '(no extra effect)')) + '</span>') + '</div></div>';
+        });
+        h += '<div class="n34b"><button data-n34w="evtopen" title="' + esc(T('把引擎事件面板叫到最前，选完自动恢复', 'Bring the event modal up')) + '">' + esc(T('去选', 'Choose')) + '</button></div>';
+      } else {
+        h += '<div class="n34b"><button data-n34w="evtopen">' + esc(T('打开事件面板', 'Open event')) + '</button></div>';
+      }
+    } else {
+      h += '<div class="n34e">' + esc(T('当前没有待决事件。事件会在开局、宣战、被最后通牒、占领关键省时触发；触发时这里会显示选项和后果，并提示主循环已暂停。',
+        'No pending event right now.')) + '</div>';
+    }
+    // 简报
+    h += '<div class="n34sub">' + esc(T('战时简报', 'War briefing')) + '</div>';
+    var hd = w.headline;
+    if (!hd || !hd.items || !hd.items.length) {
+      h += '<div class="n34e">' + esc(T('还没有简报。打到第 3 天、或有新的战报后引擎才会生成。', 'No briefing yet.')) + '</div>';
+    } else {
+      var open = ST.war.brief;
+      h += '<div class="n34card" data-n34w="brief" title="' + esc(T('点开看全部条目', 'Tap for full briefing')) + '">' +
+        '<div class="t1">' + esc(T('第 ' + nm(hd.d) + ' 天简报', 'Briefing d' + nm(hd.d))) + '<span class="tag">' + hd.items.length + esc(T(' 条', ' items')) + '</span></div>' +
+        '<div class="t2">' + hd.items.slice(0, 3).map(function (x) { return esc(x.t || ''); }).join('<br>') + '</div></div>';
+      if (open) {
+        h += '<div class="n34ev"><div class="bd">' + hd.items.map(function (x) {
+          return '<div style="margin:0 0 5px">' + esc(T('第 ' + nm(x.d) + ' 天 · ', 'd' + nm(x.d) + ' · ')) + esc(x.t || '') + '</div>';
+        }).join('') + '</div></div>';
+      } else {
+        h += '<div class="n34fold" data-n34w="brief" style="display:block;margin-bottom:6px">' + esc(T('展开全部 ' + hd.items.length + ' 条', 'Show all')) + '</div>';
+      }
+    }
+    // 警报
+    h += '<div class="n34sub">' + esc(T('警报（按严重度排序，可一键已读）', 'Alarms')) + '</div>';
+    var al = alarmsAll();
+    var unread = al.filter(function (a) { return ST.war.read.indexOf(a.s + a.t + a.d) < 0; });
+    h += '<div class="n34b"><button data-n34w="readall" ' + (unread.length ? '' : 'disabled') + ' title="' + esc(T('把当前所有警报标记为已读，只影响这一块的高亮，不改游戏数据', 'Mark all read')) + '">' + esc(T('一键已读（' + unread.length + '）', 'Mark all read (' + unread.length + ')')) + '</button>' +
+      '<button data-n34w="briefopen" title="' + esc(T('打开引擎原生简报弹层', 'Open engine briefing')) + '">' + esc(T('引擎简报', 'Engine brief')) + '</button></div>';
+    if (!al.length) {
+      h += '<div class="n34e">' + esc(T('没有警报。', 'No alarms.')) + '</div>';
+    } else {
+      h += '<div id="n34al" data-n34al="1">';
+      al.slice(0, 12).forEach(function (a) {
+        var un = ST.war.read.indexOf(a.s + a.t + a.d) < 0;
+        h += '<div class="n34al ' + a.s + '"><span class="dot"></span><div class="tx"><b>' + esc(T(a.s === 'war' ? '紧急' : a.s === 'warn' ? '注意' : '情报', a.s.toUpperCase())) + (un ? ' · ' + esc(T('未读', 'new')) : '') + '</b>' + esc(a.t) + '</div><span class="t9">' + esc(T('第' + a.d + '天', 'd' + a.d)) + '</span></div>';
+      });
+      h += '</div>';
+      if (al.length > 12) h += '<div class="n34fold" style="display:block;margin-bottom:6px">' + esc(T('还有 ' + (al.length - 12) + ' 条，已折叠（避免卡顿）', (al.length - 12) + ' more folded')) + '</div>';
+    }
+    // 事件历史
+    h += '<div class="n34sub">' + esc(T('事件历史与我的选择', 'Event history')) + '</div>';
+    var hist = (w.events || []).slice(-10).reverse();
+    if (!hist.length) h += '<div class="n34e">' + esc(T('还没有事件记录。', 'No events yet.')) + '</div>';
+    else {
+      hist.forEach(function (e) {
+        var pick = null;
+        for (var i = 0; i < ST.war.hist.length; i++) { if (ST.war.hist[i].d === nm(e.day) && ST.war.hist[i].t === e.text) { pick = ST.war.hist[i]; break; } }
+        h += '<div class="n34ev"><div class="hd"><b>' + esc(String(e.text || '').slice(0, 70)) + '</b><span class="t9">' + esc(T('第 ' + nm(e.day) + ' 天', 'd' + nm(e.day))) + '</span></div>' +
+          '<div class="bd" style="margin-top:3px">' + (pick ? esc(T('我选的：', 'You picked: ')) + esc(pick.o) : esc(T('（未记录选择，可能是开局自带事件）', '(no choice recorded)'))) + '</div></div>';
+      });
+    }
+    if (ST.war.log.length) h += '<div class="n34log" style="margin-top:5px">' + ST.war.log.slice(0, 6).map(function (x) { return '<div>' + esc(logTxt(x)) + '</div>'; }).join('') + '</div>';
+    return h;
+  }
+  function warBodyHtml() {
+    var t = ST.war.tab;
+    return t === 'peace' ? warPeaceHtml() : t === 'evt' ? evtHtml() : warFrontHtml();
+  }
+  function warHtml() {
+    var h = '<div class="n34h"><i></i>' + esc(T('战争部', 'War ministry')) + '<em>v' + VER + ' / ' + BUILD + '</em></div>';
+    h += '<div class="n34wtab">' +
+      '<button data-n34w="tab:front" class="' + (ST.war.tab === 'front' ? 'on' : '') + '">' + esc(T('战况', 'Front')) + '</button>' +
+      '<button data-n34w="tab:peace" class="' + (ST.war.tab === 'peace' ? 'on' : '') + '">' + esc(T('和谈', 'Peace')) + '</button>' +
+      '<button data-n34w="tab:evt" class="' + (ST.war.tab === 'evt' ? 'on' : '') + '">' + esc(T('事件与简报', 'Events')) + '</button></div>' +
+      '<div id="n34wbody"></div>';
+    return h;
+  }
+  function warSig() {
+    var w = WD();
+    return ['w', w ? Math.floor(nm(w.day) / 2) : 0, ST.war.tab, ST.war.sel, ST.war.brief, ST.war.res, ST.war.read.length, ST.war.log.length,
+      w && w.headline ? nm(w.headline.d) + ':' + (w.headline.items || []).length : 0,
+      w && w.pendingEvt ? (w.pendingEvt.key + w.pendingEvt.idx) : '',
+      (w && w.events ? w.events.length : 0), (w && w.news ? w.news.length : 0), foesOf().join(','), L()].join('|');
+  }
+  function warRender(host) {
+    if (!host) return;
+    var sg = warSig();
+    if (!host.querySelector('#n34wbody')) {
+      host.innerHTML = warHtml();
+      // #5259 首次出骨架、下一帧再填内容，避免长列表阻塞主循环
+      var b0 = host.querySelector('#n34wbody');
+      if (b0) {
+        b0.innerHTML = '<div class="n34e">' + esc(T('渲染中…', 'Rendering…')) + '</div>';
+        b0.setAttribute('data-first', '1');
+      }
+    }
+    var body = host.querySelector('#n34wbody');
+    if (body && body.getAttribute('data-sig') !== sg) {
+      body.setAttribute('data-sig', sg);
+      if (body.getAttribute('data-first') === '1') {
+        body.removeAttribute('data-first');
+        clearTimeout(host._t34w);
+        host._t34w = setTimeout(function () { try { if (body) body.innerHTML = warBodyHtml(); } catch (e) { } }, 16);
+      } else {
+        body.innerHTML = warBodyHtml();
+      }
+    }
+    if (!host._b34w) {
+      host._b34w = 1;
+      host.addEventListener('click', function (ev) {
+        var t = ev.target.closest('[data-n34w]'); if (!t) return;
+        var a = t.getAttribute('data-n34w').split(':');
+        warAct(a[0], a[1], a[2]);
+      });
+    }
+  }
+  function reWar() {
+    var h = q('[data-n34blk="war"]');
+    if (!h) return;
+    var b = h.querySelector('#n34wbody');
+    if (b) b.removeAttribute('data-sig');
+    warRender(h);
+  }
+  function warAct(cmd, arg, arg2) {
+    var w = WD(), me = ME();
+    function done(txt, bad) { ST.war.res = txt; ST.war.resBad = !!bad; reWar(); }
+    if (cmd === 'tab') { ST.war.tab = arg || 'front'; reWar(); return { ok: true, tab: ST.war.tab }; }
+    if (cmd === 'loc') {
+      ST.war.sel = arg;
+      var n = w.nations[arg] || {}, cap = n.capital || [0, 0];
+      try {
+        var nx = clamp((cap[0] + 180) / 360, 0, 1), ny = clamp((90 - cap[1]) / 180, 0, 1);
+        __ww.setCam(nx, ny, (__ww.cam && __ww.cam.s) || 2432);
+        __ww.redraw();
+        toast(T('已定位到 ' + pname(arg) + ' 首都（经度 ' + cap[0].toFixed(0) + '° 纬度 ' + cap[1].toFixed(0) + '°）', 'Centred on ' + pname(arg)));
+      } catch (e) { }
+      reWar();
+      return { ok: true, loc: arg };
+    }
+    if (cmd === 'psel') { ST.war.sel = arg; reWar(); return { ok: true, sel: arg }; }
+    if (cmd === 'brief') { ST.war.brief = ST.war.brief ? 0 : 1; reWar(); return { ok: true, brief: ST.war.brief }; }
+    if (cmd === 'briefopen') {
+      try { if (window.__ui && __ui.brief) { __ui.brief(); return { ok: true, opened: 1 }; } } catch (e) { }
+      ST.war.brief = 1; reWar(); return { ok: true, opened: 0 };
+    }
+    if (cmd === 'evtopen') {
+      try { qa('#evt button,#evt [data-o]').slice(0, 1); } catch (e) { }
+      try { if (window.__ui && __ui.evt) { __ui.evt(); return { ok: true, opened: 1 }; } } catch (e) { }
+      var eb = document.getElementById('evt'); if (eb) { eb.style.zIndex = 200; }
+      return { ok: true, opened: 0 };
+    }
+    if (cmd === 'readall') {
+      alarmsAll().forEach(function (a) { var k = a.s + a.t + a.d; if (ST.war.read.indexOf(k) < 0) ST.war.read.push(k); });
+      saveRead(); logW('read', T('一键已读全部警报', 'All alarms marked read')); done(T('已全部标记为已读', 'All read'), false);
+      return { ok: true };
+    }
+    if (cmd === 'deal') {
+      var id = arg, tp = arg2;
+      var p = peacePlan(id, tp);
+      if (!p.ok) { done(p.msg || T('无法和谈', 'Cannot'), true); return p; }
+      if (!p.can) { done(p.txt.replace(/<[^>]+>/g, ''), true); return { ok: false }; }
+      askBox(T('确认和谈条件？'), [
+        T('对手：<em>' + esc(pname(id)) + '</em> · 实力比 ' + p.ratio.toFixed(2), 'Foe: <em>' + esc(pname(id)) + '</em>'),
+        p.txt,
+        T('引擎会按此条件立即结算：成不成都不撤回军队，失败会提示原因且不扣任何东西。', 'Settles immediately; failure costs nothing.')
+      ], T('按这个条件谈', 'Negotiate'), false, function () {
+        var r = null;
+        try { r = E().peaceDeal(w, w.player, id, tp); } catch (e) { r = { ok: false, msg: String(e && e.message) }; }
+        var msg = r && r.msg ? r.msg : (r && r.ok ? T('已停战', 'Peace made') : T('失败', 'Refused'));
+        logW('peace', T('和谈 ' + pname(id) + '（' + p.head + '）：' + msg, 'Peace with ' + pname(id) + ': ' + msg));
+        if (r && r.ok) {
+          done(T('和谈成功：' + msg, 'Peace: ' + msg), false);
+          toast(T('和谈成功', 'Peace made'));
+          setTimeout(function () { try { __ww.redraw(); } catch (e) { } }, 60);
+        } else {
+          done(T('和谈失败：' + msg, 'Refused: ' + msg), true);
+        }
+        reWar();
+      });
+      return { ok: true, ask: true };
+    }
+    return { ok: false };
+  }
+  // 记录事件选择（点引擎事件按钮时抓一次），用于 #5251/#5257
+  (function hookEvt() {
+    if (window.__n34evtHook) return;
+    window.__n34evtHook = 1;
+    document.addEventListener('click', function (ev) {
+      var box = document.getElementById('evt');
+      if (!box || !box.contains(ev.target)) return;
+      var b = ev.target.closest('button,[data-o]'); if (!b) return;
+      var txt = (b.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!txt) return;
+      var pe = WD() && WD().pendingEvt;
+      ST.war.hist.unshift({ d: day(), t: pe ? ((E().EVENTS || {})[pe.key] || [])[pe.idx] && (((E().EVENTS || {})[pe.key] || [])[pe.idx].text || '') : '', o: txt.slice(0, 90) });
+      if (ST.war.hist.length > 30) ST.war.hist.pop();
+      logW('evt', T('事件选择：' + txt.slice(0, 40), 'Event pick: ' + txt.slice(0, 40)));
+      setTimeout(reWar, 120);
+    }, true);
+  })();
+  HOOKS.report = { key: 'war', render: warRender };
+  // 恢复的计划补默认值
+  ST.plan.list.forEach(function (p) {
+    if (!p || !p.tgt) return;
+    p.pred = p.pred || { succ: 0, loss: 0, eta: 1, troops: 0 };
+    if (!Array.isArray(p.arms)) p.arms = [];
+    if (!p.status) p.status = 'draft';
+  });
+  try { if (window.__ww && __ww.redraw) setTimeout(function () { try { __ww.redraw(); } catch (e) { } }, 260); } catch (e) { }
+  bootLoop();
+  window.__n34 = {
+    ver: VER, build: BUILD, ST: ST,
+    planAct: planAct, warAct: warAct, planCalc: planCalc, planNew: planNew, planExec: planExec,
+    planCancel: planCancel, planRetract: planRetract, planAllOut: planAllOut, planSync: planSync,
+    peacePlan: peacePlan, alarms: alarmsAll, casSum: casSum, powerOf: powerOf, foesOf: foesOf,
+    warProgress: warProgress, mount: mountAll, rePlan: rePlan, reWar: reWar
+  };
 
 })();
 </script>
