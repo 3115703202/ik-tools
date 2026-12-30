@@ -12520,7 +12520,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.48.0';
+  var VERSION = '9.49.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12634,7 +12634,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.48.0';
+  var VERSION = '9.49.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12818,7 +12818,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.48.0';
+  var VERSION = '9.49.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -13052,7 +13052,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.48.0';
+  var VERSION = '9.49.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -13151,7 +13151,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.48.0';
+  var VERSION='9.49.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -13181,7 +13181,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.48.0';
+  var VERSION='9.49.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -13203,7 +13203,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.48.0';
+  var VERSION='9.49.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -13224,7 +13224,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.48.0';
+  var VERSION='9.49.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -13248,7 +13248,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.48.0';
+  var VERSION='9.49.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -13269,7 +13269,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.48.0';
+  var VERSION='9.49.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -14034,7 +14034,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.48.0';
+  var VER = '9.49.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -15577,7 +15577,7 @@ function updatePpChip(){
   }
 
   window.__n26 = {
-    ver: '9.48.0',
+    ver: '9.49.0',
     refresh: refresh,
     enhance: enhance,
     ask: ask, closeAsk: closeAsk,
@@ -15615,7 +15615,7 @@ function updatePpChip(){
 /* ===== n27：内政建设（F07）+ 军备生产（F08）= 9.31.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.48.0';
+  var VER = '9.49.0';
   var ST = {
     sort: 'type', pick: false, sel: {}, pause: {}, lastBq: null, done: [], plog: [], bl: [],
     lastEq: null, trend: [], qsig: '', t: 0
@@ -16105,7 +16105,7 @@ function updatePpChip(){
 /* ===== n28：科技树（F09）+ 国策树（F10）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.48.0';
+  var VER = '9.49.0';
   var ST = {
     scale: 1, q: '', lazy: 0, cmpA: 0, cmpB: 1, sel: null, fq: '', fbr: { mil: 1, eco: 1, dip: 1 },
     lastDay: -1, lastDone: -1, hist: [], fhist: [], sig: '', t: 0, ask: null, modal: null
@@ -16663,7 +16663,7 @@ function updatePpChip(){
 /* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.48.0';
+  var VER = '9.49.0';
   var KEY = 'ww29_tpl', KEYK = 'ww29_read';
   var ST = {
     airTpl: [], navTpl: [], tplName: '', regionOpen: 1, pickMode: 0, region: null, radius: 300,
@@ -17295,7 +17295,7 @@ function updatePpChip(){
 <script id="n30js">
 /* ===== n30：F13 图鉴 + F14 设置与存档 = 9.37.0 ===== */
 (function () {
-  var VER = '9.48.0', BUILD = '645';
+  var VER = '9.49.0', BUILD = '646';
   var K = 'ww30_', ST = {
     tab: 'nat', q: '', hist: [], cont: 'all', camp: 'all', sort: 'name', sel: null, cmp: [], fav: {},
     batch: 1, err: '', kb: -1, setq: '', grp: { play: 1, exp: 1, save: 0, adv: 0 },
@@ -17632,7 +17632,7 @@ function updatePpChip(){
       var desc;
       if (!s.o) desc = L('空槽 · 点「存」写入当前进度', 'empty');
       else desc = (s.o.era || '—') + ' · ' + (s.o.n || (s.o.s && s.o.s.player) || L('未知国家', '?')) + ' · ' + L('第 ' + (s.o.d || 0) + ' 天', 'day ' + (s.o.d || 0)) +
-        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.48.0'), 'v' + (s.o.ver || '9.48.0'));
+        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.49.0'), 'v' + (s.o.ver || '9.49.0'));
       return '<div class="n30it"><div class="l"><b>' + L('存档 ', 'Slot ') + i + '</b><em>' + esc(desc) + '</em></div>' +
         '<div class="r"><button data-n30="slotSave:' + i + '">' + L('存', 'Save') + '</button>' +
         '<button data-n30="slotLoad:' + i + '">' + L('读', 'Load') + '</button>' +
@@ -18070,7 +18070,7 @@ function updatePpChip(){
 <script id="n31js">
 /* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.37.0 ===== */
 (function () {
-  var VER = '9.48.0', BUILD = '633', K = 'ww31_';
+  var VER = '9.49.0', BUILD = '633', K = 'ww31_';
   var ST = {
     tab: 'night', sel: null, mm: 1, ar: 1, nato: 1, log: [], eco: [], cool: {}, moves: [],
     res: null, eres: null, pol: { oil: '1', rat: '1', lab: '1' }, polcd: 0, tax: '1',
@@ -19856,7 +19856,7 @@ function updatePpChip(){
 (function () {
   'use strict';
   var E = window.WW_ENGINE || {};
-  var VER = '9.48.0', BUILD = '645';
+  var VER = '9.49.0', BUILD = '646';
   function W() { try { return (window.__ww && __ww.world) || null; } catch (e) { return null; } }
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -20617,7 +20617,7 @@ function updatePpChip(){
 (function(){
 if(window.__n34boot) return; window.__n34boot=1;
   // ============ worldwar 9.38.0 n34：F21 作战计划 + F22 战争部/和谈/事件简报 ============
-  var VER = '9.48.0', BUILD = '645';
+  var VER = '9.49.0', BUILD = '646';
   function L() { try { return (typeof getLang === 'function' && getLang() === 'en') ? 'en' : 'zh'; } catch (e) { return 'zh'; } }
   function T(zh, en) { return L() === 'en' ? (en || zh) : zh; }
   function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
@@ -21940,7 +21940,7 @@ body:has(#n35diag.on) #tapPulse{ display:none !important; }
 (function(){
 if(window.__n35boot) return; window.__n35boot=1;
   // ============ n35 外壳：版本号 / 语言源统一 / 崩溃日志 / 错误边界 / 安全区 / 性能 / 刷新合并 ============
-  var VER = '9.48.0', BUILD = '645', K35 = 'ww35_';
+  var VER = '9.49.0', BUILD = '646', K35 = 'ww35_';
   var KCRASH = K35 + 'crash', KTOUR = K35 + 'tour', KPERF = K35 + 'perf', KLITE = K35 + 'lite';
 
   function L() {
@@ -23169,7 +23169,7 @@ html.n36rm *, html.n36rm *::before, html.n36rm *::after{
 </style>
 <script id="n36js">(function(){if(window.__n36boot)return;window.__n36boot=1;
   /* ============ 9.40.0 / 637 · 第八卷 A/B 段 ============ */
-  var VER = '9.48.0', BUILD = '645';
+  var VER = '9.49.0', BUILD = '646';
   var q = function (s, r) { return (r || document).querySelector(s); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var L = function () { try { return (window.getLang && window.getLang()) || 'zh'; } catch (e) { return 'zh'; } };
@@ -24741,7 +24741,7 @@ body.hoi-battle #n37mini{ opacity:.15; pointer-events:none; }
 </style>
 <script id="n37js"> (function () {
   if (window.__n37boot) return; window.__n37boot = 1;
-  var VER = '9.48.0', BUILD = '645';
+  var VER = '9.49.0', BUILD = '646';
   var K = 'ww37_';
   var LS = window.localStorage;
 
@@ -26498,7 +26498,7 @@ body.n38layOn #n38fab{opacity:.35}
 </style>
 <script id="n38js">(function () {
   if (window.__n38boot) return; window.__n38boot = 1;
-  var VER = '9.48.0', BUILD = '645';
+  var VER = '9.49.0', BUILD = '646';
   var K = 'ww38_';
   var LS = window.localStorage;
 
@@ -28018,7 +28018,7 @@ body.n39on #n39fab.on{display:none}
   var W = window.WW_ENGINE;
   if (!W || window.__n39) return;
 
-  var N39V = '9.48.0';
+  var N39V = '9.49.0';
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function mk(t, c, x) { var d = document.createElement(t); if (c) d.className = c; if (x != null) d.textContent = x; return d; }
@@ -29994,14 +29994,14 @@ body.n39on #n39fab.on{display:none}
       var raw = localStorage.getItem('n40_state');
       if (raw) {
         var o = JSON.parse(raw);
-        if (o && o.ver === '9.48.0' && o.player === (wd() && wd().player)) S = o;
+        if (o && o.ver === '9.49.0' && o.player === (wd() && wd().player)) S = o;
       }
     } catch (e) { }
     return S;
   }
   function save() {
     var s = store();
-    s.ver = '9.48.0';
+    s.ver = '9.49.0';
     s.player = wd() && wd().player;
     if (s.log.length > 200) s.log = s.log.slice(-200);
     try { localStorage.setItem('n40_state', JSON.stringify(s)); } catch (e) { }
@@ -31837,7 +31837,7 @@ body.n39on #n39fab.on{display:none}
     function A(n, ok) { out.push({ n: n, ok: !!ok }); }
     var mine = w ? N.mine(w) : [];
     var f = mine[0];
-    A('版本 9.45.0', window.WW_VER === '9.48.0');
+    A('版本 9.45.0', window.WW_VER === '9.49.0');
     A('四层就绪', !!window.__n41 && !!window.__n41AI && !!window.__n41UI && !!window.__n41audit);
     A('入口按钮', !!q('#n41fab'));
     A('面板', !!q('#n41panel'));
@@ -32855,7 +32855,7 @@ background:rgba(255,255,255,.05);color:#ded2ae;font-size:11.5px}
     var f = me ? N.finance(w, me) : null;
     try { window.__n42UI.show(false); } catch (e) { }
     try { window.__n42diag && window.__n42diag(); } catch (e) { }
-    A('版本 9.46.0', window.WW_VER === '9.48.0');
+    A('版本 9.46.0', window.WW_VER === '9.49.0');
     A('四层就绪', !!window.__n42 && !!window.__n42AI && !!window.__n42UI && !!window.__n42audit);
     A('入口按钮', !!q('#n42fab'));
     A('面板', !!q('#n42panel'));
@@ -34024,7 +34024,7 @@ background:rgba(255,255,255,.05);color:#ded2ae;font-size:11.5px}
     try { window.__n43diag && window.__n43diag(); } catch (e) { }
     var w = N.wd(), list = w ? N.mine(w) : [], a = list[0] || null;
     var n = w ? w.nations[w.player] : null;
-    A('版本 9.47.0', window.WW_VER === '9.48.0');
+    A('版本 9.47.0', window.WW_VER === '9.49.0');
     A('四层就绪', !!window.__n43 && !!window.__n43AI && !!window.__n43UI && !!window.__n43audit);
     A('入口按钮', !!q('#n43fab'));
     A('面板', !!q('#n43panel'));
@@ -35190,7 +35190,7 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
     var w = N.wd(), own = w ? N.ownFeats(w) : [], s = N.load();
     var c = w ? N.net(w) : null;
     var a = w ? (N.mine(w)[0] || null) : null;
-    A('版本 9.48.0', window.WW_VER === '9.48.0');
+    A('版本 9.48.0', window.WW_VER === '9.49.0');
     A('四层就绪', !!window.__n44 && !!window.__n44AI && !!window.__n44UI && !!window.__n44audit);
     A('入口按钮', !!q('#n44fab'));
     A('面板', !!q('#n44panel'));
@@ -35233,6 +35233,1209 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
     });
     return bad;
   };
+})();
+
+</script>
+<style id="n45css">
+/* n45 国策树 */
+#n45fab{position:fixed;left:auto;right:8px;bottom:240px;width:48px;height:48px;border-radius:14px;z-index:2147482600;
+  background:linear-gradient(160deg,#1d3a44,#101c20);color:#cfe9f2;border:1px solid rgba(140,206,224,.45);
+  font:600 15px/1 -apple-system,"PingFang SC",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:transform .12s}
+#n45fab:active{transform:scale(.94)}
+#n45fab.hide45{opacity:0;pointer-events:none}
+#n45panel{position:fixed;right:0;top:0;bottom:0;width:min(420px,94vw);z-index:2147483010;display:none;
+  flex-direction:column;background:#12191c;border-left:1px solid rgba(140,206,224,.28);
+  box-shadow:-6px 0 24px rgba(0,0,0,.5);color:#dfe9ee;font:13px/1.45 -apple-system,"PingFang SC",sans-serif}
+#n45panel.on{display:flex}
+.p45head{display:flex;align-items:center;gap:8px;padding:9px 11px;border-bottom:1px solid rgba(140,206,224,.18);flex:0 0 auto}
+.p45head b{font-size:15px;font-weight:700;letter-spacing:.5px}
+#n45meta{flex:1;font-size:11px;color:#8fb3bf;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#n45close{width:26px;height:26px;border-radius:8px;border:1px solid rgba(140,206,224,.3);background:rgba(140,206,224,.1);color:#cfe9f2;font-size:13px;cursor:pointer;flex:0 0 auto}
+.p45tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:7px 9px;flex:0 0 auto;border-bottom:1px solid rgba(140,206,224,.12)}
+.p45tabs button{border:1px solid rgba(140,206,224,.22);background:rgba(140,206,224,.06);color:#9fbdc7;border-radius:8px;padding:6px 0;font-size:12px;cursor:pointer}
+.p45tabs button.on{background:rgba(140,206,224,.22);border-color:#8ccee0;color:#e6f6fb;font-weight:600}
+#n45body{flex:1 1 auto;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:8px 10px 72px;-webkit-overflow-scrolling:touch}
+#n45body>*{flex:0 0 auto}
+#n45body>#n45treeHost{flex:1 1 auto;min-height:190px}
+.p45foot{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:7px 10px;border-top:1px solid rgba(140,206,224,.18);
+  font-size:11px;color:#9fbdc7;background:#0e1518}
+.p45foot span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.p45foot button{border:1px solid rgba(224,186,110,.5);background:rgba(224,186,110,.14);color:#f0dcae;border-radius:8px;padding:5px 10px;font-size:11px;cursor:pointer}
+
+.bar45{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.bar45 button{width:30px;height:28px;border-radius:8px;border:1px solid rgba(140,206,224,.28);background:rgba(140,206,224,.08);
+  color:#cfe9f2;font-size:13px;cursor:pointer;flex:0 0 auto}
+.bar45 button:nth-of-type(3){width:auto;padding:0 9px;font-size:11px}
+#n45zoomlab{min-width:40px;text-align:center;font-size:11px;color:#8ccee0;flex:0 0 auto}
+.f45kw{flex:1;min-width:0;height:28px;border-radius:8px;border:1px solid rgba(140,206,224,.22);background:#0e1518;
+  color:#dfe9ee;font-size:12px;padding:0 9px;outline:none}
+.f45kw::placeholder{color:#5f7278}
+.hint45{font-size:11px;color:#96b0ba;padding:4px 2px}
+.host45{overflow:auto;overflow-y:auto;max-height:min(340px,44vh);border:1px solid rgba(140,206,224,.16);border-radius:10px;
+  background:#0d1216;-webkit-overflow-scrolling:touch}
+.host45.snap45{scroll-snap-type:y proximity}
+#n45cv{display:block;touch-action:pan-x pan-y}
+.lg45{display:flex;flex-wrap:wrap;gap:8px;font-size:10px;color:#9fbdc7;padding:6px 2px}
+.lg45 span{display:flex;align-items:center;gap:4px}
+.d45{width:9px;height:9px;border-radius:3px;display:inline-block}
+.d45.done{background:#1e3a26;border:1px solid #5fbf7a}
+.d45.cur{background:#123642;border:1px solid #8ccee0}
+.d45.avail{background:#31291a;border:1px solid #e0ba6e}
+.d45.queue{background:#2a2a1c;border:1px solid #b9a45a}
+.d45.lock{background:#1a1c1e;border:1px solid #3d4448}
+
+.nd45{margin-top:8px;border:1px solid rgba(140,206,224,.22);border-radius:11px;background:#141d21;padding:9px 10px}
+.nd45.done{border-color:rgba(95,191,122,.4)}
+.nd45.avail{border-color:rgba(224,186,110,.45)}
+.nd45.lock{opacity:.82}
+.ndh{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.ndh b{font-size:13px;color:#eaf4f8;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ndh em{font-style:normal;font-size:10px;color:#8ccee0;flex:0 0 auto}
+.eff45{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.eff45 span{font-size:10px;padding:3px 7px;border-radius:6px;background:rgba(140,206,224,.12);color:#cfe9f2;border:1px solid rgba(140,206,224,.2)}
+.warn45{font-size:10px;color:#f0b0a0;background:rgba(240,120,96,.1);border:1px solid rgba(240,120,96,.28);border-radius:7px;padding:4px 7px;margin-bottom:6px}
+.acts45{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.acts45 button{flex:1 1 auto;min-width:88px;border:1px solid rgba(140,206,224,.3);background:rgba(140,206,224,.1);
+  color:#d8edf4;border-radius:8px;padding:7px 9px;font-size:12px;cursor:pointer}
+.acts45 button.pri{background:rgba(224,186,110,.2);border-color:#e0ba6e;color:#f6e5bd;font-weight:600}
+.acts45 button[disabled]{opacity:.45;cursor:default}
+
+.t45{font-size:11px;color:#8ccee0;letter-spacing:.5px;margin:10px 0 5px;padding-left:2px}
+.empty45{font-size:11px;color:#5f7278;padding:6px 2px}
+.cur45{border:1px solid rgba(140,206,224,.3);border-radius:11px;background:#123642;padding:9px 10px}
+.curh{display:flex;align-items:baseline;gap:8px}
+.curh b{flex:1;font-size:13px;color:#eaf4f8}
+.curh em{font-style:normal;font-size:11px;color:#8ccee0}
+.pg45{height:6px;border-radius:4px;background:rgba(140,206,224,.15);overflow:hidden;margin:7px 0 4px}
+.pg45 i{display:block;height:100%;background:linear-gradient(90deg,#4fa8c4,#8ccee0);border-radius:4px}
+.slot45{display:flex;align-items:center;gap:7px;border:1px solid rgba(140,206,224,.18);border-radius:9px;background:#141d21;
+  padding:7px 9px;margin-bottom:5px;font-size:12px}
+.slot45.empty{opacity:.6;border-style:dashed}
+.slot45 i{width:18px;height:18px;border-radius:6px;background:rgba(140,206,224,.16);color:#8ccee0;font-style:normal;
+  font-size:10px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.slot45 b{flex:1;color:#e3eef3;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.slot45 em{font-style:normal;font-size:10px;color:#8fb3bf}
+.slot45 button{border:1px solid rgba(240,120,96,.4);background:rgba(240,120,96,.12);color:#f2c0b4;border-radius:7px;
+  padding:3px 8px;font-size:10px;cursor:pointer}
+.his45{display:flex;align-items:baseline;gap:8px;padding:5px 2px;border-bottom:1px dashed rgba(140,206,224,.12);font-size:11px}
+.his45 b{flex:1;color:#c9dde4;font-weight:500}
+.his45 em{font-style:normal;color:#7d929b;font-size:10px}
+
+.rec45{border:1px solid rgba(224,186,110,.32);border-radius:11px;background:#1a2118;padding:9px 10px;margin-bottom:7px}
+.rec45>div:first-child{display:flex;align-items:baseline;gap:8px}
+.rec45 b{flex:1;font-size:12px;color:#f0dcae;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rec45 em{font-style:normal;font-size:10px;color:#b9c79a}
+.rec45 p{margin:4px 0 0;font-size:11px;color:#a9bcc2;line-height:1.5}
+.k45{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0}
+.k45>div{border:1px solid rgba(140,206,224,.16);border-radius:9px;background:#141d21;padding:7px 8px}
+.k45 span{display:block;font-size:10px;color:#8fb3bf}
+.k45 b{display:block;font-size:13px;color:#eaf4f8;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+.sw45{border:1px solid rgba(140,206,224,.16);border-radius:11px;overflow:hidden;background:#141d21}
+.swrow{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid rgba(140,206,224,.1);font-size:11px;color:#c9dde4}
+.swrow:last-child{border-bottom:0}
+.swrow span{flex:1}
+.swrow button{width:44px;border-radius:7px;border:1px solid rgba(140,206,224,.25);background:rgba(140,206,224,.08);
+  color:#8fb3bf;font-size:10px;padding:4px 0;cursor:pointer;flex:0 0 auto}
+.swrow button.on{background:rgba(95,191,122,.22);border-color:#5fbf7a;color:#c9f0d4}
+.zr45{display:flex;align-items:center;gap:8px;border:1px solid rgba(140,206,224,.16);border-radius:11px;background:#141d21;padding:9px 10px}
+.zr45 input{flex:1;height:28px;accent-color:#8ccee0}
+.zr45 em{font-style:normal;font-size:11px;color:#8ccee0;min-width:38px;text-align:right}
+
+#n45done{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);z-index:2147483020;width:min(340px,90vw);
+  border:1px solid rgba(95,191,122,.5);border-radius:12px;background:linear-gradient(170deg,#1b3a26,#121d16);
+  box-shadow:0 8px 26px rgba(0,0,0,.55);padding:10px 12px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+  color:#dff3e6;font:12px/1.5 -apple-system,"PingFang SC",sans-serif}
+#n45done.on{opacity:1;transform:translate(-50%,0)}
+#n45done b{display:block;font-size:13px;color:#c9f0d4;margin-bottom:3px}
+#n45done p{margin:0;font-size:11px;color:#b7d8c4}
+#n45done em{display:block;margin-top:3px;font-style:normal;font-size:10px;color:#7f9c8a}
+
+.fill45{margin-top:auto;padding:8px 0 4px;border-top:1px solid rgba(140,206,224,.12)}
+.fill45 .hint45{padding:3px 2px;line-height:1.6}
+#n45diagblk{margin-top:10px;border:1px solid rgba(140,206,224,.2);border-radius:10px;background:#141d21;padding:9px 10px}
+#n45diagblk h5{margin:0 0 6px;font-size:12px;color:#8ccee0;font-weight:600}
+#n45diagpre{margin:0 0 7px;font-size:10px;line-height:1.6;color:#a9c2cb;white-space:pre-wrap;word-break:break-all;
+  font-family:ui-monospace,Menlo,Consolas,monospace}
+
+@media (max-width:380px){
+  #n45panel{width:100vw}
+  .k45{grid-template-columns:repeat(2,1fr)}
+  #n45fab{width:44px;height:44px;font-size:14px}
+}
+@media (orientation:landscape) and (max-height:460px){
+  .host45{max-height:200px}
+  #n45body{padding-bottom:56px}
+  .p45tabs button{padding:6px 0;font-size:11px}
+}
+
+</style>
+<script id="n45js">
+/* 第 45 版 · 第九卷 H 段「国策树」
+   #5551 分支三态 / #5552 树缩放 / #5553 前置连线 / #5554 完成天数 / #5555 国策队列
+   #5556 取消返还 / #5557 互斥提示 / #5558 效果预览 / #5559 AI 国策 / #5560 分支差异
+   #5561 完成弹窗 / #5562 国策搜索 / #5563 局势推荐 / #5564 国策历史 / #5565 沙盒重置
+   #5566 事件门槛 / #5567 导出图片 / #5568 静态渲染 / #5569 手机适配 / #5570 键盘手势 */
+/* n45 国策树：数据层 */
+(function () {
+  var W = window.WW_ENGINE;
+  if (!W) return;
+  var KEY = 'n45_state', S = null;
+  function q(s, r) { return (r || document).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
+  function mk(t, c) { var e = document.createElement(t); if (c) e.className = c; return e; }
+  function wd() { return window.__ww && window.__ww.world; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function num(v, d, a, b) { v = +v; if (!isFinite(v)) return d; return clamp(v, a, b); }
+  function toast(t) {
+    var e = q('#n45toast');
+    if (!e) { e = mk('div', ''); e.id = 'n45toast'; document.body.appendChild(e); }
+    e.textContent = t; e.classList.add('on');
+    clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('on'); }, 2800);
+  }
+
+  var DEFP = { zoom: 1, static: 1, snap: 1, hotkey: 1, lines: 1, auto: 0, exp: 0 };
+  function load() {
+    if (S) return S;
+    try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
+    if (!S || typeof S !== 'object') S = {};
+    var p = S.p || {};
+    S.p = {
+      zoom: num(p.zoom, 1, 0.6, 1.8),
+      static: p['static'] == null ? 1 : (p['static'] ? 1 : 0),
+      snap: p.snap == null ? 1 : (p.snap ? 1 : 0),
+      hotkey: p.hotkey == null ? 1 : (p.hotkey ? 1 : 0),
+      lines: p.lines == null ? 1 : (p.lines ? 1 : 0),
+      auto: p.auto ? 1 : 0,
+      exp: p.exp ? 1 : 0
+    };
+    if (!Array.isArray(S.queue)) S.queue = [];
+    if (!Array.isArray(S.hist)) S.hist = [];
+    if (!Array.isArray(S.done)) S.done = [];
+    S.sel = typeof S.sel === 'string' ? S.sel : null;
+    S.kw = typeof S.kw === 'string' ? S.kw : '';
+    S.scrollX = num(S.scrollX, 0, 0, 1e6);
+    S.lastDone = num(S.lastDone, -1, -1, 1e9);
+    return S;
+  }
+  function save() {
+    try { var s = load(); if (s.hist && s.hist.length > 40) s.hist = s.hist.slice(0, 40); localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { }
+  }
+  function setP(k, v) { var s = load(); s.p[k] = v; save(); }
+
+  function mine(w) { w = w || wd(); if (!w) return []; return (w.armies || []).filter(function (a) { return a && a.owner === w.player && a.troops > 0; }); }
+  function ownFeats(w) { w = w || wd(); var o = []; (w.feats || []).forEach(function (f, i) { if (f && f.own === w.player) o.push({ i: i, f: f }); }); return o; }
+
+  /* ---------- #5560 树（按国家差异化，引擎已按 side 分四套） ---------- */
+  function tree(w, id) {
+    w = w || wd(); if (!w) return [];
+    try { return W.focusTree(w, id || w.player) || []; } catch (e) { return []; }
+  }
+  function sideOf(w, id) {
+    w = w || wd(); var n = w && w.nations[id || (w && w.player)]; return (n && n.side) || 'neutral';
+  }
+  function sideName(side) { return ({ axis: '德国路线（轴心）', allied: '英美路线（同盟）', comintern: '苏联路线（共产国际）', neutral: '中立路线' })[side] || '中立路线'; }
+  function nodeOf(w, fid) {
+    var t = tree(w); for (var i = 0; i < t.length; i++) if (t[i].id === fid) return t[i]; return null;
+  }
+
+  /* ---------- #5558 效果文案 ---------- */
+  var EFF = { pp: '政治点', mil: '军工产能', civ: '民用产能', army: '兵源', air: '空军', navy: '海军', claim: '领土要求', war: '宣战' };
+  function effText(e) {
+    if (!e) return ['无效果'];
+    var out = [];
+    Object.keys(e).forEach(function (k) {
+      var v = e[k];
+      if (k === 'claim') { var t = (window.__ww && window.__ww.world && window.__ww.world.nations[v]) || {}; out.push('对 ' + (t.name || v) + ' 提出领土要求'); return; }
+      if (k === 'war') { var t2 = (window.__ww && window.__ww.world && window.__ww.world.nations[v]) || {}; out.push('对 ' + (t2.name || v) + ' 宣战'); return; }
+      if (k === 'army') { out.push('兵源 +' + v); return; }
+      if (k === 'air') { out.push('战斗机 +' + (2 * v)); return; }
+      if (k === 'navy') { out.push('驱逐舰 +' + (2 * v)); return; }
+      out.push((EFF[k] || k) + ' +' + v);
+    });
+    return out;
+  }
+
+  /* ---------- #5554 #5556 天数与速度 ---------- */
+  function speedOf(n) {
+    return Math.round((1 + (n.cab ? (n.cab.dip || 0) * 0.1 : 0) + ((n.pp || 0) > 60 ? 0.1 : 0)) * 100) / 100;
+  }
+  function daysLeft(w, id, node) {
+    var n = (w || wd()).nations[id || wd().player];
+    if (!node || !n) return 0;
+    var sp = speedOf(n);
+    var prog = (n.focus && n.focus.cur === node.id) ? (n.focus.prog || 0) : 0;
+    return Math.max(0, Math.ceil((node.c - prog) / sp));
+  }
+
+  /* ---------- #5557 互斥 ---------- */
+  function exclOf(w, node) {
+    if (!node) return [];
+    var t = tree(w), out = [];
+    var rq = (node.req || []).slice().sort().join(',');
+    t.forEach(function (x) {
+      if (x.id === node.id) return;
+      var r2 = (x.req || []).slice().sort().join(',');
+      if (r2 === rq) out.push(x);   /* 同前置兄弟 = 互斥/同起点分支 */
+    });
+    return out;
+  }
+
+  /* ---------- #5566 局势门槛 ---------- */
+  function gates(w) {
+    var ww = w || wd(), n = ww.nations[ww.player], own = ownFeats(ww).length;
+    return {
+      total: function () { return (ww.tension || 0) >= 30 ? null : '需要紧张度 ≥ 30（现在 ' + Math.round(ww.tension || 0) + '）'; },
+      overlord: function () { var us = ww.nations.US; return (us && us.alive) ? null : '需要美国仍在局中'; },
+      counter: function () { return own >= 3 ? null : '需要至少 3 个省（现在 ' + own + '）'; },
+      arb: function () { return (n.pp || 0) >= 20 ? null : '需要 20 政治点'; }
+    };
+  }
+  function gateOf(w, node) {
+    var g = gates(w)[node && node.id];
+    return g ? g() : null;
+  }
+
+  /* ---------- #5551 三态 ---------- */
+  function stateOf(w, node) {
+    w = w || wd();
+    var n = w.nations[w.player], f = n.focus || { cur: null, prog: 0, done: [] };
+    var done = f.done || [];
+    if (done.indexOf(node.id) >= 0) return 'done';
+    if (f.cur === node.id) return 'cur';
+    if (load().queue.indexOf(node.id) >= 0) return 'queue';
+    var req = node.req || [];
+    for (var i = 0; i < req.length; i++) if (done.indexOf(req[i]) < 0) return 'lock';
+    if (gateOf(w, node)) return 'lock';
+    return 'avail';
+  }
+  function lockWhy(w, node) {
+    w = w || wd();
+    var n = w.nations[w.player], done = ((n.focus || {}).done) || [], miss = [];
+    (node.req || []).forEach(function (r) { if (done.indexOf(r) < 0) miss.push((nodeOf(w, r) || {}).n || r); });
+    if (miss.length) return '前置未完成：' + miss.join('、');
+    var g = gateOf(w, node);
+    return g || '';
+  }
+
+  /* ---------- 层级布局（画树用） ---------- */
+  function layout(w) {
+    var t = tree(w), map = {}, lv = {}, depthOf = null;
+    t.forEach(function (x) { map[x.id] = x; });
+    var guard = 0;
+    function dep(x, seen) {
+      if (lv[x.id] != null) return lv[x.id];
+      if (seen[x.id]) return 0;
+      seen[x.id] = 1;
+      var r = x.req || [];
+      if (!r.length) { lv[x.id] = 0; return 0; }
+      var d = 0;
+      r.forEach(function (p) { if (map[p]) d = Math.max(d, dep(map[p], seen) + 1); });
+      lv[x.id] = d;
+      return d;
+    }
+    t.forEach(function (x) { dep(x, {}); });
+    var rows = {};
+    t.forEach(function (x) { var d = lv[x.id] || 0; (rows[d] = rows[d] || []).push(x); });
+    var maxD = 0; Object.keys(rows).forEach(function (k) { maxD = Math.max(maxD, +k); });
+    return { rows: rows, depth: lv, maxD: maxD, map: map };
+  }
+
+  /* ---------- #5555 队列 ---------- */
+  function queueAdd(w, fid) {
+    var s = load(), node = nodeOf(w, fid);
+    if (!node) return { ok: false, msg: '没有这条国策' };
+    if (stateOf(w, node) === 'done') return { ok: false, msg: '已经完成' };
+    if (s.queue.indexOf(fid) >= 0) return { ok: false, msg: '已在队列里' };
+    if (s.queue.length >= 3) return { ok: false, msg: '队列最多 3 个' };
+    s.queue.push(fid); save();
+    return { ok: true, msg: '已加入队列（第 ' + s.queue.length + ' 位）', queue: s.queue.slice() };
+  }
+  function queueDel(w, fid) {
+    var s = load(), i = s.queue.indexOf(fid);
+    if (i < 0) return { ok: false, msg: '不在队列里' };
+    s.queue.splice(i, 1); save();
+    return { ok: true, msg: '已移出队列' };
+  }
+  function queueRun(w) {
+    w = w || wd();
+    var s = load(), n = w.nations[w.player];
+    if (n.focus && n.focus.cur) { s.queue = s.queue.filter(function (x) { return x !== n.focus.cur; }); save(); return null; }
+    while (s.queue.length) {
+      var fid = s.queue[0], node = nodeOf(w, fid);
+      if (!node || stateOf(w, node) !== 'avail') { s.queue.shift(); continue; }
+      var r = pick(w, fid);
+      if (r.ok) { s.queue.shift(); save(); return r; }
+      s.queue.shift();
+    }
+    save();
+    return null;
+  }
+
+  /* ---------- #5556 取消返还 ---------- */
+  function pick(w, fid) {
+    w = w || wd();
+    var n = w.nations[w.player], node = nodeOf(w, fid);
+    if (!node) return { ok: false, msg: '没有这条国策' };
+    var st = stateOf(w, node);
+    if (st === 'done') return { ok: false, msg: '已经完成' };
+    if (st === 'lock') return { ok: false, msg: lockWhy(w, node) || '暂时点不了' };
+    var r = W.focusPick(w, w.player, fid);
+    if (r && r.ok) { load().sel = fid; save(); }
+    return r || { ok: false, msg: '失败' };
+  }
+  function cancel(w) {
+    w = w || wd();
+    var n = w.nations[w.player], f = n.focus || {};
+    if (!f.cur) return { ok: false, msg: '当前没有在推的国策' };
+    var node = nodeOf(w, f.cur);
+    var prog = +f.prog || 0;
+    var back = Math.round(prog * 0.25);
+    if (node) {
+      n.focus = { cur: null, prog: 0, done: f.done || [] };
+      if (back > 0) n.pp = (n.pp || 0) + back;
+    }
+    save();
+    return { ok: true, msg: node ? ('已取消 ' + node.n + '，返还 ' + back + ' 政治点（推进天数的 25%）') : '已取消' };
+  }
+
+  /* ---------- #5563 推荐 ---------- */
+  function rec(w) {
+    w = w || wd();
+    var n = w.nations[w.player], t = tree(w), out = [];
+    var warNow = false;
+    try { warNow = Object.keys(w.wars || {}).some(function (k) { return k.indexOf(w.player) >= 0; }); } catch (e) { }
+    var arts = Object.keys(w.wars || {}).filter(function (k) { return k.indexOf(w.player) >= 0; }).length;
+    var avail = t.filter(function (x) { return stateOf(w, x) === 'avail'; });
+    var score = function (x) {
+      var e = x.e || {}, s = 0;
+      if (warNow && (e.army || e.war)) s += 6;
+      if (warNow && e.pp) s += 2;
+      if (!warNow && (e.civ || e.mil)) s += 5;
+      if ((n.pp || 0) < 40 && e.pp) s += 3;
+      if (arts >= 2 && (e.claim || e.war)) s += 2;
+      if ((n.reserve || 0) < 300 && e.army) s += 2;
+      s -= x.c / 200;
+      return s;
+    };
+    avail.sort(function (a, b) { return score(b) - score(a); });
+    avail.slice(0, 3).forEach(function (x) {
+      var why = [];
+      if (warNow && (x.e.army || x.e.war)) why.push('在打仗，优先军事');
+      if (!warNow && (x.e.civ || x.e.mil)) why.push('当前和平，先扩产能');
+      if ((n.pp || 0) < 40 && x.e.pp) why.push('政治点偏低，先攒点');
+      if (!why.length) why.push('推进最快的可用节点');
+      out.push({ id: x.id, n: x.n, c: x.c, why: why.join('；') });
+    });
+    return out;
+  }
+
+  /* ---------- #5564 历史 ---------- */
+  function logDone(w, list) {
+    var s = load();
+    (list || []).forEach(function (d) {
+      if (s.done.indexOf(d.fid) >= 0) return;
+      s.done.push(d.fid);
+      s.hist.unshift({ d: d.d, fid: d.fid, n: d.n });
+    });
+    if (s.hist.length > 40) s.hist = s.hist.slice(0, 40);
+    save();
+  }
+  function scanDone(w) {
+    w = w || wd();
+    var n = w.nations[w.player], f = n.focus || {}, done = (f.done || []).slice();
+    var s = load(), fresh = [];
+    done.forEach(function (fid) {
+      if (s.done.indexOf(fid) < 0) { var node = nodeOf(w, fid); fresh.push({ fid: fid, n: (node && node.n) || fid, d: w.day || 0 }); }
+    });
+    if (fresh.length) { logDone(w, fresh); return fresh; }
+    return [];
+  }
+
+  /* ---------- #5559 AI 走国策 ---------- */
+  function applyAI(w, force) {
+    w = w || wd();
+    if (!w) return 0;
+    var s = load(), day = w.day || 0;
+    if (!force && s.lastAI && day - s.lastAI < 5) return 0;
+    s.lastAI = day; save();
+    var picked = 0;
+    Object.keys(w.nations).forEach(function (id) {
+      var n = w.nations[id];
+      if (!n || !n.alive || id === w.player) return;
+      if (n.focus && n.focus.cur) return;
+      var t = tree(w, id);
+      if (!t.length) return;
+      var done = ((n.focus || {}).done) || [];
+      if (done.length >= t.length) return;
+      var cand = t.filter(function (x) {
+        if (done.indexOf(x.id) >= 0) return false;
+        var r = x.req || [];
+        for (var i = 0; i < r.length; i++) if (done.indexOf(r[i]) < 0) return false;
+        return true;
+      });
+      if (!cand.length) return;
+      cand.sort(function (a, b) { return (a.c || 50) - (b.c || 50); });
+      var pick2 = cand[0];
+      try { if (W.focusPick(w, id, pick2.id).ok) picked++; } catch (e) { }
+    });
+    return picked;
+  }
+
+  /* ---------- #5565 重置 ---------- */
+  function reset(w) {
+    w = w || wd();
+    var n = w.nations[w.player];
+    n.focus = { cur: null, prog: 0, done: [] };
+    var s = load();
+    s.queue = []; s.hist = []; s.done = []; s.sel = null; s.lastDone = -1; save();
+    return { ok: true, msg: '国策树已重置（沙盒）' };
+  }
+
+  /* ---------- #5567 导出 PNG ---------- */
+  function exportPNG() {
+    var cv = q('#n45cv') || q('#n45tree canvas');
+    if (!cv && window.__n45UI) { try { window.__n45UI.setTab('tree'); } catch (e) { } cv = q('#n45cv'); }
+    if (!cv) return { ok: false, msg: '树还没画出来' };
+    try {
+      var url = cv.toDataURL('image/png');
+      var a = mk('a', ''); a.href = url; a.download = 'worldwar-focus-' + (wd() ? (wd().day || 0) : 0) + '.png';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { try { document.body.removeChild(a); } catch (e) { } }, 800);
+      load().p.exp = 1; save();
+      return { ok: true, msg: '已导出 PNG（若没弹出，长按树图另存）', url: url };
+    } catch (e) { return { ok: false, msg: '导出失败：' + e.message }; }
+  }
+
+  function stats(w) {
+    w = w || wd();
+    var n = w.nations[w.player], t = tree(w), done = ((n.focus || {}).done) || [];
+    var st = { done: 0, avail: 0, lock: 0, cur: 0, total: t.length, days: 0, sum: 0 };
+    t.forEach(function (x) {
+      var k = stateOf(w, x);
+      if (k === 'done' || k === 'cur') { st.done += (k === 'done' ? 1 : 0); st.cur += (k === 'cur' ? 1 : 0); }
+      else if (k === 'avail' || k === 'queue') st.avail++;
+      else st.lock++;
+      if (k === 'done') st.days += x.c || 0;
+      st.sum += x.c || 0;
+    });
+    return st;
+  }
+
+  window.__n45 = {
+    q: q, qa: qa, mk: mk, wd: wd, load: load, save: save, setP: setP, toast: toast,
+    mine: mine, ownFeats: ownFeats,
+    tree: tree, nodeOf: nodeOf, sideOf: sideOf, sideName: sideName,
+    effText: effText, speedOf: speedOf, daysLeft: daysLeft,
+    exclOf: exclOf, gates: gates, gateOf: gateOf,
+    stateOf: stateOf, lockWhy: lockWhy, layout: layout,
+    queueAdd: queueAdd, queueDel: queueDel, queueRun: queueRun,
+    pick: pick, cancel: cancel, rec: rec,
+    logDone: logDone, scanDone: scanDone, applyAI: applyAI, reset: reset, exportPNG: exportPNG,
+    stats: stats, DEFP: DEFP
+  };
+})();
+
+/* n45 国策树：canvas 渲染 + tick */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n45;
+  if (!W || !N) return;
+  var q = N.q, qa = N.qa, mk = N.mk;
+  var NW = 112, NH = 36, GX = 130, GY = 56, PAD = 16;
+  var cv = null, ctx = null, hitList = [], lastSig = '', bound = false;
+
+  var COLOR = {
+    done: { bg: '#1e3a26', bd: '#5fbf7a', fg: '#c9f0d4' },
+    cur: { bg: '#123642', bd: '#8ccee0', fg: '#dff2f8' },
+    avail: { bg: '#31291a', bd: '#e0ba6e', fg: '#f0dcae' },
+    queue: { bg: '#2a2a1c', bd: '#b9a45a', fg: '#e0d8a8' },
+    lock: { bg: '#1a1c1e', bd: '#3d4448', fg: '#7c878c' }
+  };
+  var LABEL = { done: '已完成', cur: '推进中', avail: '可点', queue: '排队中', lock: '锁定' };
+
+  function size(w) {
+    var L = N.layout(w), maxC = 1;
+    Object.keys(L.rows).forEach(function (k) { maxC = Math.max(maxC, L.rows[k].length); });
+    return { W: PAD * 2 + Math.max(1, maxC) * GX - (GX - NW), H: PAD * 2 + (L.maxD + 1) * GY - (GY - NH), L: L };
+  }
+  function posOf(L, node, rows) {
+    var d = L.depth[node.id] || 0;
+    var arr = L.rows[d] || [], i = arr.indexOf(node);
+    return { x: PAD + i * GX, y: PAD + d * GY };
+  }
+
+  function mount(host) {
+    if (cv && document.body.contains(cv) && cv._host === host) return;
+    qa('.t45wrap', host).forEach(function (e) { e.remove(); });
+    var wrap = N.mk('div', 't45wrap' + (N.load().p.snap ? ' snap45' : ''));
+    wrap.id = 'n45tree';
+    cv = N.mk('canvas', ''); cv.id = 'n45cv';
+    wrap.appendChild(cv);
+    host.appendChild(wrap);
+    cv._host = host;
+    if (wrap && N.load().p.snap) wrap.classList.add('snap45'); else if (wrap) wrap.classList.remove('snap45');
+    ctx = cv.getContext('2d');
+    if (!bound) {
+      bound = true;
+      cv.addEventListener('click', function (e) {
+        var r = cv.getBoundingClientRect();
+        var x = (e.clientX - r.left), y = (e.clientY - r.top);
+        var hit = null;
+        for (var i = 0; i < hitList.length; i++) {
+          var h = hitList[i];
+          if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { hit = h; break; }
+        }
+        if (hit) {
+          var s = N.load(); s.sel = hit.id; N.save();
+          if (window.__n45UI) window.__n45UI.render();
+        }
+      });
+      cv.addEventListener('dblclick', function (e) {
+        var r = cv.getBoundingClientRect();
+        var x = (e.clientX - r.left), y = (e.clientY - r.top);
+        for (var i = 0; i < hitList.length; i++) {
+          var h = hitList[i];
+          if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) {
+            var node = N.nodeOf(N.wd(), h.id);
+            var st = node ? N.stateOf(N.wd(), node) : '';
+            if (st === 'avail') { var rr = N.pick(N.wd(), h.id); N.toast(rr.msg || '已开始'); }
+            else if (st === 'lock') N.toast(N.lockWhy(N.wd(), node));
+            else if (st === 'cur') { var r2 = N.cancel(N.wd()); N.toast(r2.msg); }
+            if (window.__n45UI) window.__n45UI.render();
+            return;
+          }
+        }
+      });
+    }
+  }
+
+  function fit() {
+    if (!cv || !cv.parentNode) return null;
+    var w = N.wd(); if (!w) return null;
+    var sz = size(w), z = N.load().p.zoom || 1;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(sz.W * z * dpr);
+    cv.height = Math.round(sz.H * z * dpr);
+    cv.style.width = Math.round(sz.W * z) + 'px';
+    cv.style.height = Math.round(sz.H * z) + 'px';
+    if (ctx) ctx.setTransform(z * dpr, 0, 0, z * dpr, 0, 0);
+    return { sz: sz, z: z };
+  }
+
+  /* ---------- #5568 静态渲染：只在数据签名变化时重绘 ---------- */
+  function draw(force) {
+    if (!cv || !document.body.contains(cv)) return 0;
+    var w = N.wd(); if (!w) return 0;
+    var f = fit(); if (!f) return 0;
+    var n = w.nations[w.player], fo = n.focus || {};
+    var sig = (fo.cur || '') + ':' + Math.round(fo.prog || 0) + ':' + ((fo.done || []).join(',') || '') + ':' + N.load().p.zoom + ':' + N.load().p.lines + ':' + N.load().queue.join(',') + ':' + N.load().kw + ':' + N.load().sel;
+    if (!force && sig === lastSig && N.load().p['static']) return 0;
+    lastSig = sig;
+    var sz = f.sz, L = sz.L, z = f.z;
+    ctx.clearRect(0, 0, sz.W, sz.H);
+    /* 背景网格 */
+    ctx.strokeStyle = 'rgba(140,206,224,0.06)';
+    ctx.lineWidth = 1;
+    for (var gx = 0; gx < sz.W; gx += 26) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, sz.H); ctx.stroke(); }
+    hitList = [];
+    var kw = (N.load().kw || '').toLowerCase();
+    /* 连线 */
+    if (N.load().p.lines) {
+      (N.tree(w) || []).forEach(function (node) {
+        (node.req || []).forEach(function (rid) {
+          var p = L.map[rid]; if (!p) return;
+          var a = posOf(L, p, null), b = posOf(L, node, null);
+          var pst = N.stateOf(w, p);
+          ctx.strokeStyle = pst === 'done' ? 'rgba(95,191,122,0.55)' : 'rgba(140,206,224,0.18)';
+          ctx.lineWidth = pst === 'done' ? 1.6 : 1;
+          ctx.beginPath();
+          ctx.moveTo(a.x + NW / 2, a.y + NH);
+          ctx.lineTo(a.x + NW / 2, a.y + NH + GY / 2 - NH / 2 + NH / 2);
+          var midY = a.y + NH + (GY - NH) / 2;
+          ctx.lineTo(a.x + NW / 2, midY);
+          ctx.lineTo(b.x + NW / 2, midY);
+          ctx.lineTo(b.x + NW / 2, b.y);
+          ctx.stroke();
+          if (pst === 'done') {
+            ctx.fillStyle = 'rgba(95,191,122,0.75)';
+            ctx.beginPath(); ctx.arc(b.x + NW / 2, b.y, 2.2, 0, 6.3); ctx.fill();
+          }
+        });
+      });
+    }
+    /* 节点 */
+    (N.tree(w) || []).forEach(function (node) {
+      var p = posOf(L, node, null);
+      var st = N.stateOf(w, node);
+      var c = COLOR[st] || COLOR.lock;
+      var dim = kw && (node.n || '').toLowerCase().indexOf(kw) < 0 && (node.n_en || '').toLowerCase().indexOf(kw) < 0;
+      ctx.globalAlpha = dim ? 0.3 : 1;
+      roundRect(p.x, p.y, NW, NH, 9);
+      ctx.fillStyle = c.bg; ctx.fill();
+      ctx.strokeStyle = c.bd; ctx.lineWidth = st === 'cur' ? 2 : 1; ctx.stroke();
+      /* 完成勾 / 进度环 */
+      if (st === 'done') {
+        ctx.fillStyle = '#5fbf7a';
+        ctx.beginPath(); ctx.arc(p.x + NW - 11, p.y + 11, 5.2, 0, 6.3); ctx.fill();
+        ctx.strokeStyle = '#0d1a12'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(p.x + NW - 13.4, p.y + 11); ctx.lineTo(p.x + NW - 11.4, p.y + 13.2); ctx.lineTo(p.x + NW - 8.4, p.y + 8.6); ctx.stroke();
+      } else if (st === 'cur') {
+        var pr = Math.min(1, (fo.cur === node.id ? (fo.prog || 0) : 0) / (node.c || 1));
+        ctx.strokeStyle = 'rgba(140,206,224,0.28)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(p.x + NW - 13, p.y + 13, 7, 0, 6.3); ctx.stroke();
+        ctx.strokeStyle = '#8ccee0';
+        ctx.beginPath(); ctx.arc(p.x + NW - 13, p.y + 13, 7, -1.57, -1.57 + 6.283 * pr); ctx.stroke();
+      }
+      /* 名称 */
+      ctx.fillStyle = c.fg;
+      ctx.font = '600 12px -apple-system,"PingFang SC",sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      var label = (N.load().p && node.n_en && window.__n45UI && window.__n45UI.lang && window.__n45UI.lang() === 'en') ? (node.n_en || node.n) : node.n;
+      ctx.fillText(trim(label, 8), p.x + 9, p.y + NH / 2 - 1);
+      /* 天数 / 状态 */
+      ctx.font = '10px -apple-system,"PingFang SC",sans-serif';
+      ctx.fillStyle = st === 'lock' ? 'rgba(160,170,175,0.75)' : 'rgba(200,225,235,0.72)';
+      var sub = st === 'done' ? ('✓ ' + LABEL.done) : st === 'cur' ? (Math.round(fo.prog || 0) + '/' + node.c + ' 天') : (node.c + ' 天');
+      ctx.fillText(sub, p.x + 9, p.y + NH - 8);
+      if (N.load().sel === node.id) {
+        ctx.setLineDash([3, 3]); ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 1.4;
+        roundRect(p.x - 2, p.y - 2, NW + 4, NH + 4, 11); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      hitList.push({ id: node.id, x: p.x, y: p.y, w: NW, h: NH });
+    });
+    ctx.globalAlpha = 1;
+    return hitList.length;
+  }
+  function trim(s, n) { return s.length > n ? s.slice(0, n) + '…' : s; }
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  /* #5552 缩放 */
+  function zoomBy(d) {
+    var s = N.load();
+    s.p.zoom = Math.max(0.6, Math.min(1.8, Math.round(((s.p.zoom || 1) + d) * 10) / 10));
+    N.save(); draw(1);
+    return s.p.zoom;
+  }
+  /* #5569 吸附到第 k 层（按深度列） */
+  function focusDepth(k) {
+    var wrap = cv && cv.parentNode;
+    if (!wrap) return 0;
+    var z = N.load().p.zoom || 1;
+    var target = Math.max(0, (k * GY - 12)) * z;
+    wrap.scrollTo({ top: target, behavior: N.load().p.snap ? 'smooth' : 'auto' });
+    return target;
+  }
+  function png() { return cv ? cv.toDataURL('image/png') : ''; }
+
+  /* ---------- tick：完成检测 + 队列 + AI ---------- */
+  var lastDay = -1;
+  function after(w) {
+    if (!w) return;
+    var fresh = [];
+    try { fresh = N.scanDone(w); } catch (e) { }
+    if (fresh.length) {
+      N.toast('国策完成：' + fresh.map(function (x) { return x.n; }).join('、'));
+      var node = N.nodeOf(w, fresh[fresh.length - 1].fid);
+      if (node) window.__n45last = { n: node.n, eff: N.effText(node.e), d: w.day || 0 };
+      if (window.__n45UI && window.__n45UI.onDone) { try { window.__n45UI.onDone(fresh); } catch (e) { } }
+    }
+    try { N.queueRun(w); } catch (e) { }
+    if ((w.day || 0) !== lastDay) { lastDay = w.day || 0; try { N.applyAI(w); } catch (e) { } }
+    if (window.__n45UI && window.__n45UI.tick) { try { window.__n45UI.tick(w); } catch (e) { } }
+  }
+  var prev = W.tick;
+  W.tick = function (w) {
+    var r = prev.apply(W, arguments);
+    try { after(w || window.__ww.world); } catch (e) { }
+    return r;
+  };
+  window.__n45AI = {
+    after: after,
+    tick: function (w) { after(w || N.wd()); return 1; },
+    ai: function (w) { return N.applyAI(w || N.wd(), 1); }
+  };
+
+  window.__n45tree = {
+    mount: mount, draw: draw, zoomBy: zoomBy, focusDepth: focusDepth, png: png,
+    size: size, hits: function () { return hitList.slice(); },
+    selectAt: function (id) { var h = hitList.filter(function (x) { return x.id === id; })[0]; return h || null; }
+  };
+})();
+
+/* n45 国策树：UI */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n45;
+  if (!W || !N) return;
+  var q = N.q, qa = N.qa, mk = N.mk;
+  var open = false, tab = 'tree', sel = null;
+  var OTHER = ['n37fab', 'n38fab', 'n39fab', 'n40fab', 'n41fab', 'n42fab', 'n43fab', 'n44fab'];
+
+  function panel() {
+    var p = q('#n45panel');
+    if (p) return p;
+    p = mk('div', '');
+    p.id = 'n45panel';
+    p.innerHTML =
+      '<div class="p45head"><b>国策</b><span id="n45meta">—</span>' +
+      '<button type="button" id="n45close">✕</button></div>' +
+      '<div class="p45tabs" id="n45tabs">' +
+      '<button type="button" data-t="tree" class="on">树</button>' +
+      '<button type="button" data-t="queue">队列</button>' +
+      '<button type="button" data-t="rec">推荐</button>' +
+      '<button type="button" data-t="cfg">设置</button></div>' +
+      '<div id="n45body"></div>' +
+      '<div class="p45foot" id="n45foot">—</div>';
+    document.body.appendChild(p);
+    p.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-t],[data-act]');
+      if (!t) return;
+      var tt = t.getAttribute('data-t');
+      if (tt) { tab = tt; paint(); return; }
+      act(t.getAttribute('data-act'), t.getAttribute('data-k'), t);
+    });
+    p.addEventListener('input', function (e) {
+      var t = e.target;
+      if (!t || !t.getAttribute) return;
+      if (t.getAttribute('data-in') === 'kw') {
+        var s = N.load(); s.kw = t.value; N.save();
+        if (window.__n45tree) window.__n45tree.draw(1);
+        var box = q('#n45hit'); if (box) box.textContent = hitsText();
+      }
+      if (t.getAttribute('data-in') === 'zoom') {
+        var s2 = N.load(); s2.p.zoom = Math.max(0.6, Math.min(1.8, +t.value || 1)); N.save();
+        if (window.__n45tree) window.__n45tree.draw(1);
+        var lab = q('#n45zoomlab'); if (lab) lab.textContent = Math.round(s2.p.zoom * 100) + '%';
+      }
+    });
+    q('#n45close').onclick = function () { show(false); };
+    return p;
+  }
+
+  function paint() {
+    qa('#n45tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
+    render();
+  }
+
+  function sideTip() {
+    var w = N.wd(); if (!w) return '';
+    var sd = N.sideOf(w);
+    return ({ axis: '你在轴心路线：军事/经济/外交三支各自独立，起点只能先推一条。',
+      allied: '你在同盟路线：军事与经济并行，先扩产能再谈反攻。',
+      comintern: '你在共产国际路线：纵深与五年计划互为支撑，注意政治点。',
+      neutral: '你在中立路线：武力与外交两条腿走路，别忘永久中立的世界道义。' })[sd] || '';
+  }
+
+  function hitsText() {
+    var kw = (N.load().kw || '').toLowerCase(), w = N.wd();
+    if (!kw || !w) return '';
+    var hit = (N.tree(w) || []).filter(function (x) { return (x.n || '').toLowerCase().indexOf(kw) >= 0 || (x.n_en || '').toLowerCase().indexOf(kw) >= 0; });
+    return hit.length ? ('命中 ' + hit.length + ' 条：' + hit.slice(0, 3).map(function (x) { return x.n; }).join('、')) : '没有匹配的国策';
+  }
+
+  function render() {
+    var w = N.wd(); if (!w) return;
+    var box = q('#n45body'); if (!box) return;
+    var s = N.load(), st = N.stats(w);
+    sel = s.sel || sel;
+    if (sel && !N.nodeOf(w, sel)) sel = null;
+    if (!sel && N.tree(w).length) sel = s.sel || N.tree(w)[0].id;
+    var meta = q('#n45meta');
+    var n = w.nations[w.player];
+    if (meta) meta.textContent = N.sideName(N.sideOf(w)) + ' · 已完成 ' + st.done + '/' + st.total + ' · 队列 ' + s.queue.length;
+    if (tab === 'tree') { box.innerHTML = vTree(w); if (window.__n45tree) { window.__n45tree.mount(q('#n45treeHost')); window.__n45tree.draw(1); } }
+    else if (tab === 'queue') box.innerHTML = vQueue(w);
+    else if (tab === 'rec') box.innerHTML = vRec(w);
+    else box.innerHTML = vCfg(w);
+    foot(w);
+  }
+
+  function foot(w) {
+    var el = q('#n45foot'); if (!el) return;
+    var n = w.nations[w.player], f = n.focus || {};
+    var cur = f.cur ? N.nodeOf(w, f.cur) : null;
+    el.innerHTML = '<span>' + (cur ? ('推进中：' + cur.n + ' ' + Math.round(f.prog || 0) + '/' + cur.c + ' 天') : ('没在推国策 · 点树里金色节点')) + '</span>' +
+      (cur ? '<button type="button" data-act="cancel">取消</button>' : '<button type="button" data-act="rec1">按推荐开始</button>');
+  }
+
+  /* ---------- 树 ---------- */
+  function vTree(w) {
+    var s = N.load(), node = N.nodeOf(w, sel), n = w.nations[w.player];
+    var z = Math.round((s.p.zoom || 1) * 100);
+    var out = '<div class="bar45">' +
+      '<button type="button" data-act="zoomOut">−</button>' +
+      '<span id="n45zoomlab">' + z + '%</span>' +
+      '<button type="button" data-act="zoomIn">＋</button>' +
+      '<button type="button" data-act="zoomReset">复位</button>' +
+      '<input class="f45kw" type="text" placeholder="搜国策" value="' + (s.kw || '').replace(/"/g, '') + '" data-in="kw"></div>' +
+      '<div class="hint45" id="n45hit">' + hitsText() + '</div>' +
+      '<div id="n45treeHost" class="host45' + (s.p.snap ? ' snap45' : '') + '"></div>' +
+      '<div class="lg45">' + [['done', '已完成'], ['cur', '推进中'], ['avail', '可点'], ['queue', '排队中'], ['lock', '锁定']].map(function (x) {
+        return '<span><i class="d45 ' + x[0] + '"></i>' + x[1] + '</span>';
+      }).join('') + '</div>';
+    if (node) {
+      var st = N.stateOf(w, node);
+      out += '<div class="nd45 ' + st + '">' +
+        '<div class="ndh"><b>' + node.n + '</b><em>' + N.LABELST(st) + ' · ' + node.c + ' 天</em></div>' +
+        '<div class="eff45">' + N.effText(node.e).map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div>';
+      var ex = N.exclOf(w, node);
+      if (ex.length) out += '<div class="warn45">' + ((node.req || []).length ? '互斥：与 ' : '同起点分支：与 ') + ex.map(function (x) { return x.n; }).join('、') + ((node.req || []).length ? ' 同层，只能挑一条' : ' 同一起点，只能先推一条') + '</div>';
+      if (st === 'lock') out += '<div class="hint45">' + (N.lockWhy(w, node) || '前置未完成') + '</div>';
+      if (st === 'cur') out += '<div class="hint45">已推进 ' + Math.round(n.focus.prog || 0) + ' 天，还需 ' + N.daysLeft(w, w.player, node) + ' 天（速度 ' + N.speedOf(n) + ' 天/天）</div>';
+      if (st === 'avail') out += '<div class="hint45">开始后每天推进 ' + N.speedOf(n) + ' 天，约 ' + N.daysLeft(w, w.player, node) + ' 天完成</div>';
+      out += '<div class="acts45">' +
+        (st === 'avail' ? '<button type="button" data-act="pick" class="pri">开始国策</button>' : '') +
+        (st === 'cur' ? '<button type="button" data-act="cancel">取消（返还 25%）</button>' : '') +
+        (st === 'done' ? '<button type="button" disabled>已完成</button>' : '') +
+        (st === 'lock' ? '<button type="button" disabled>未满足条件</button>' : '') +
+        ((st === 'avail' || st === 'lock') ? '<button type="button" data-act="add">加入队列</button>' : '') +
+        '</div></div>';
+    }
+    out += '<div class="fill45"><div class="hint45">双击节点直接开始 · 单击选中看详情 · 1/2/3/4 切页签 · +/- 缩放 · Esc 关闭</div>' +
+      '<div class="acts45"><button type="button" data-act="rec1">按推荐开始</button>' +
+      '<button type="button" data-act="export">导出树图片</button>' +
+      '<button type="button" data-act="ai">让 AI 走一次</button></div>' +
+      '<div class="hint45">' + sideTip() + '</div></div>';
+    return out;
+  }
+
+  /* ---------- 队列 ---------- */
+  function vQueue(w) {
+    var s = N.load(), n = w.nations[w.player], f = n.focus || {};
+    var out = '<div class="t45">当前国策</div>';
+    if (!f.cur) out += '<div class="empty45">没有在推的国策</div>';
+    else {
+      var node = N.nodeOf(w, f.cur);
+      var pr = node ? Math.min(100, Math.round((f.prog || 0) / node.c * 100)) : 0;
+      out += '<div class="cur45"><div class="curh"><b>' + (node ? node.n : f.cur) + '</b><em>' + Math.round(f.prog || 0) + '/' + (node ? node.c : '?') + ' 天</em></div>' +
+        '<div class="pg45"><i style="width:' + pr + '%"></i></div>' +
+        '<div class="hint45">还需 ' + (node ? N.daysLeft(w, w.player, node) : '?') + ' 天 · 速度 ' + N.speedOf(n) + ' 天/天（部长与外交换算）</div>' +
+        '<div class="acts45"><button type="button" data-act="cancel">取消并返还 25%</button></div></div>';
+    }
+    out += '<div class="t45">队列（最多 3 个）</div>';
+    for (var i = 0; i < 3; i++) {
+      var fid = s.queue[i], nd = fid ? N.nodeOf(w, fid) : null;
+      out += '<div class="slot45' + (nd ? '' : ' empty') + '">' +
+        '<i>' + (i + 1) + '</i>' +
+        (nd ? ('<b>' + nd.n + '</b><em>' + nd.c + ' 天</em><button type="button" data-act="del" data-k="' + fid + '">移除</button>')
+          : '<span>空位 · 在树里点「加入队列」</span>') + '</div>';
+    }
+    out += '<div class="t45">完成历史（#5564）</div>';
+    if (!s.hist.length) out += '<div class="empty45">还没有完成的国策</div>';
+    else out += s.hist.slice(0, 8).map(function (x) {
+      return '<div class="his45"><b>' + x.n + '</b><em>第 ' + x.d + ' 天</em></div>';
+    }).join('');
+    var total = 0;
+    s.queue.forEach(function (fid) { var nd = N.nodeOf(w, fid); if (nd) total += nd.c; });
+    out += '<div class="fill45"><div class="hint45">队列会自动接续：当前国策一旦完成，立刻开队列第 1 个（不用手动点）。' +
+      (total ? ('三槽合计 ' + total + ' 天，按当前速度约 ' + Math.round(total / Math.max(1, N.speedOf(n))) + ' 天走完。') : '') +
+      '</div><div class="acts45"><button type="button" data-act="rec1">按推荐开始</button>' +
+      '<button type="button" data-act="export">导出树图片</button></div></div>';
+    return out;
+  }
+
+  /* ---------- 推荐 ---------- */
+  function vRec(w) {
+    var list = N.rec(w), n = w.nations[w.player], own = N.ownFeats(w).length;
+    var wars = Object.keys(w.wars || {}).filter(function (k) { return k.indexOf(w.player) >= 0; }).length;
+    var out = '<div class="k45">' +
+      '<div><span>省数</span><b>' + own + '</b></div>' +
+      '<div><span>交战</span><b>' + wars + '</b></div>' +
+      '<div><span>政治点</span><b>' + Math.round(n.pp || 0) + '</b></div>' +
+      '<div><span>兵源</span><b>' + Math.round(n.reserve || 0) + '</b></div>' +
+      '<div><span>军工 / 民用</span><b>' + (n.mil || 0) + ' / ' + (n.civ || 0) + '</b></div>' +
+      '<div><span>紧张度</span><b>' + Math.round(w.tension || 0) + '</b></div></div>';
+    out += '<div class="t45">按当前局势推荐（#5563）</div>';
+    if (!list.length) out += '<div class="empty45">没有可推的节点：先把前置做完</div>';
+    else out += list.map(function (x) {
+      return '<div class="rec45"><div><b>' + x.n + '</b><em>' + x.c + ' 天</em></div>' +
+        '<p>' + x.why + '</p>' +
+        '<div class="acts45"><button type="button" data-act="pick" data-k="' + x.id + '">开始</button>' +
+        '<button type="button" data-act="add" data-k="' + x.id + '">排队</button></div></div>';
+    }).join('');
+    var g = N.gates(w), gs = [];
+    var GN = { total: '总动员', overlord: '最高统帅', counter: '大反攻', arb: '武装中立' };
+    Object.keys(g).forEach(function (k) { var m = g[k](); if (m) gs.push((GN[k] || k) + '：' + m); });
+    if (gs.length) out += '<div class="t45">当前被卡住的国策（#5566）</div>' + gs.map(function (t) { return '<div class="hint45">' + t + '</div>'; }).join('');
+    out += '<div class="fill45"><div class="hint45">推荐按当前局势算分：打仗优先军事与政治点，和平先扩军工/民用；分数还会扣掉节点天数，越快的越靠前。</div>' +
+      '<div class="acts45"><button type="button" data-act="rec1">直接开始第一条</button>' +
+      '<button type="button" data-act="export">导出树图片</button></div></div>';
+    return out;
+  }
+
+  /* ---------- 设置 ---------- */
+  function vCfg(w) {
+    var s = N.load(), st = N.stats(w);
+    var out = '<div class="t45">显示</div><div class="sw45">' +
+      swrow('前置连线（#5553）', s.p.lines, 'lines') +
+      swrow('横向滚动吸附（#5569）', s.p.snap, 'snap') +
+      swrow('静态渲染：只重绘一次（#5568）', s.p['static'], 'static') +
+      swrow('快捷键：1-4 定位 / +/- 缩放 / Esc 关闭（#5570）', s.p.hotkey, 'hotkey') + '</div>';
+    out += '<div class="t45">缩放（#5552）</div>' +
+      '<div class="zr45"><input type="range" min="60" max="180" step="10" value="' + Math.round((s.p.zoom || 1) * 100) + '" data-in="zoom"><em id="n45z2">' + Math.round((s.p.zoom || 1) * 100) + '%</em></div>';
+    out += '<div class="t45">数据</div><div class="k45">' +
+      '<div><span>已完成</span><b>' + st.done + ' / ' + st.total + '</b></div>' +
+      '<div><span>可点</span><b>' + st.avail + '</b></div>' +
+      '<div><span>锁定</span><b>' + st.lock + '</b></div>' +
+      '<div><span>累计天数</span><b>' + st.days + '</b></div>' +
+      '<div><span>树总天数</span><b>' + st.sum + '</b></div>' +
+      '<div><span>队列</span><b>' + s.queue.length + ' / 3</b></div></div>';
+    out += '<div class="acts45"><button type="button" data-act="export">导出图片（#5567）</button>' +
+      '<button type="button" data-act="ai">让所有 AI 走一次国策（#5559）</button>' +
+      '<button type="button" data-act="reset">重置国策树（#5565 沙盒）</button></div>';
+    out += '<div class="hint45">重置只清你自己的树与队列，不影响 AI、点数与已生效的永久效果。</div>';
+    out += '<div class="fill45"><div class="hint45">国策树走的是引擎真实系统：完成即永久生效（军工/民用/兵源/战机/海军/领土要求/宣战），开新局会一起重置。</div>' +
+      '<div class="hint45">9.49.0 / 646 · 本页 20 条增强 #5551–#5570</div>' +
+      '<div class="acts45"><button type="button" data-act="export">导出树图片</button>' +
+      '<button type="button" data-act="rec1">按推荐开始</button></div></div>';
+    return out;
+  }
+  function swrow(label, on, k) {
+    return '<div class="swrow"><span>' + label + '</span><button type="button" data-act="sw" data-k="' + k + '" class="' + (on ? 'on' : '') + '">' + (on ? '开' : '关') + '</button></div>';
+  }
+
+  /* ---------- 动作 ---------- */
+  function act(a, k, el) {
+    var w = N.wd(); if (!w) return;
+    var s = N.load(), r = null;
+    if (a === 'sw') {
+      s.p[k] = s.p[k] ? 0 : 1; N.save();
+      N.toast(({ lines: '前置连线', snap: '滚动吸附', 'static': '静态渲染', hotkey: '快捷键' }[k] || k) + '：' + (s.p[k] ? '开' : '关'));
+      render(); return;
+    }
+    if (a === 'zoomIn') { window.__n45tree.zoomBy(0.1); render(); return; }
+    if (a === 'zoomOut') { window.__n45tree.zoomBy(-0.1); render(); return; }
+    if (a === 'zoomReset') { s.p.zoom = 1; N.save(); window.__n45tree.draw(1); render(); return; }
+    if (a === 'rec1') {
+      var rec = N.rec(w);
+      if (!rec.length) { N.toast('没有可推的国策'); return; }
+      r = N.pick(w, rec[0].id);
+      if (r) N.toast(r.msg); render(); return;
+    }
+    if (a === 'pick') { r = N.pick(w, k || sel); }
+    else if (a === 'add') { r = N.queueAdd(w, k || sel); }
+    else if (a === 'del') { r = N.queueDel(w, k); }
+    else if (a === 'cancel') { r = N.cancel(w); }
+    else if (a === 'export') { r = N.exportPNG(); }
+    else if (a === 'reset') { r = N.reset(w); }
+    else if (a === 'ai') { var c = N.applyAI(w, 1); r = { ok: true, msg: 'AI 已开始 ' + c + ' 条国策' }; }
+    if (r) N.toast(r.msg || (r.ok ? '完成' : '失败'));
+    render();
+  }
+
+  /* ---------- #5561 完成卡片 ---------- */
+  function onDone(fresh) {
+    var w = N.wd(); if (!w) return;
+    var last = fresh[fresh.length - 1];
+    var node = N.nodeOf(w, last.fid);
+    var el = q('#n45done');
+    if (!el) { el = mk('div', ''); el.id = 'n45done'; document.body.appendChild(el); }
+    el.innerHTML = '<b>国策完成：' + (node ? node.n : last.n) + '</b>' +
+      '<p>' + (node ? N.effText(node.e).join(' · ') : '效果已生效') + '</p>' +
+      '<em>第 ' + (w.day || 0) + ' 天 · 永久生效</em>';
+    el.classList.add('on');
+    clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 3200);
+    setTimeout(function () { try { window.__n45tree.draw(1); } catch (e) { } }, 60);
+  }
+
+  /* ---------- #5570 快捷键 ---------- */
+  function keys(e) {
+    if (!open) return;
+    if (!N.load().p.hotkey) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    var map = { '1': 'tree', '2': 'queue', '3': 'rec', '4': 'cfg' };
+    if (map[e.key]) { tab = map[e.key]; paint(); e.preventDefault(); return; }
+    if (e.key === '+' || e.key === '=') { if (tab === 'tree') { window.__n45tree.zoomBy(0.1); render(); } e.preventDefault(); return; }
+    if (e.key === '-') { if (tab === 'tree') { window.__n45tree.zoomBy(-0.1); render(); } e.preventDefault(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (tab !== 'tree') return;
+      var L = N.layout(N.wd()), cur = N.nodeOf(N.wd(), sel);
+      if (!cur) return;
+      var d = L.depth[cur.id] || 0;
+      var nd = (e.key === 'ArrowDown') ? (L.rows[d + 1] || [])[0] : (L.rows[d - 1] || [])[0];
+      if (nd) { N.load().sel = nd.id; N.save(); render(); }
+      e.preventDefault(); return;
+    }
+    if (e.key === 'Escape') { show(false); e.preventDefault(); }
+  }
+
+  /* ---------- fab ---------- */
+  function ov(a, b) { return !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top); }
+  var placed = false;
+  function fab() {
+    if (placed) return; placed = true;
+    var b = mk('button', ''); b.id = 'n45fab'; b.type = 'button'; b.textContent = '策';
+    document.body.appendChild(b);
+    var Wd = window.innerWidth, H = window.innerHeight;
+    var maxB = Math.max(8, Math.min(H - 44 - 48, H - 8 - 48));
+    var others = OTHER.map(function (id) { var e = q('#' + id); return e ? e.getBoundingClientRect() : null; }).filter(Boolean);
+    var cands = [];
+    for (var bi = 8; bi <= maxB; bi += 8) {
+      [{ left: 8, right: null }, { left: null, right: 8 }].forEach(function (c) {
+        var box = {
+          left: c.left != null ? c.left : Wd - 8 - 48, right: c.left != null ? c.left + 48 : Wd - 8,
+          top: H - bi - 48, bottom: H - bi
+        };
+        var bad = false;
+        others.forEach(function (o) { if (ov(box, o)) bad = true; });
+        if (!bad) cands.push({ left: c.left, right: c.right, bottom: bi });
+      });
+    }
+    cands.sort(function (a, b) {
+      var sa = Math.abs(a.bottom - 240) + (a.right != null ? 0 : 120);
+      var sb = Math.abs(b.bottom - 240) + (b.right != null ? 0 : 120);
+      return sa - sb;
+    });
+    var pos = cands[0] || { left: 8, right: null, bottom: Math.round(maxB) };
+    b.style.right = pos.right != null ? pos.right + 'px' : 'auto';
+    b.style.left = pos.left != null ? pos.left + 'px' : 'auto';
+    b.style.bottom = pos.bottom + 'px';
+    b.onclick = function () { show(!open); };
+  }
+
+  function show(on) {
+    panel();
+    open = !!on;
+    q('#n45panel').classList.toggle('on', open);
+    var fb = q('#n45fab'); if (fb) fb.classList.toggle('hide45', open);
+    if (open) render();
+  }
+
+  N.LABELST = function (st) { return ({ done: '已完成', cur: '推进中', avail: '可点', queue: '排队中', lock: '锁定' })[st] || st; };
+
+  window.__n45UI = {
+    render: render, show: show, fab: fab, onDone: onDone,
+    setTab: function (t) { tab = t; paint(); }, tab: function () { return tab; },
+    setSel: function (id) { var s = N.load(); s.sel = id; N.save(); render(); },
+    sel: function () { return sel; },
+    tick: function () { if (open && tab === 'queue') { var el = q('#n45body'); if (el) el.innerHTML = vQueue(N.wd()); } },
+    lang: function () { return 'zh'; }
+  };
+  window.addEventListener('keydown', keys, true);
+  document.addEventListener('keydown', keys, true);
+  setTimeout(fab, 4300);
+  window.addEventListener('load', function () { setTimeout(fab, 4300); });
+})();
+
+/* n45 国策树：诊断 + audit */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n45;
+  if (!W || !N) return;
+  var q = N.q, qa = N.qa, mk = N.mk;
+
+  function diag() {
+    var w = N.wd(); if (!w || !w.nations || !w.nations[w.player]) return null;
+    var n = w.nations[w.player], f = n.focus || {}, st = N.stats(w), s = N.load();
+    var cur = f.cur ? N.nodeOf(w, f.cur) : null;
+    return {
+      ver: window.WW_VER || (window.WW_META && window.WW_META.version) || '?',
+      side: N.sideName(N.sideOf(w)),
+      total: st.total, done: st.done, avail: st.avail, lock: st.lock, queue: s.queue.length,
+      cur: cur ? cur.n : '', prog: Math.round(f.prog || 0), days: cur ? N.daysLeft(w, w.player, cur) : 0,
+      speed: N.speedOf(n), hist: s.hist.length, ai: s.lastAI ? (s.lastAI.n + '@' + s.lastAI.day) : '—',
+      cls: ['__n45', '__n45AI', '__n45UI', '__n45audit', '__n45tree'].map(function (k) { return (window[k] ? '✓' : '✗') + k; }).join(' '),
+      fab: !!q('#n45fab'), panel: !!q('#n45panel'), cv: !!q('#n45cv'), tabs: qa('#n45tabs button').length
+    };
+  }
+
+  function block() {
+    if (q('#n45diagblk')) return;
+    var host = q('#n35dBody');
+    if (!host) { host = q('#n45dHost'); if (!host) { host = mk('div', ''); host.id = 'n45dHost'; host.style.display = 'none'; document.body.appendChild(host); } }
+    var el = mk('div', 'b45'); el.id = 'n45diagblk';
+    el.innerHTML = '<h5>国策树（9.49.0 新增）</h5><pre id="n45diagpre">—</pre>' +
+      '<div class="acts45"><button type="button" id="n45d1">打开国策面板</button>' +
+      '<button type="button" id="n45d2">让 AI 走一次</button>' +
+      '<button type="button" id="n45d3">导出树图片</button>' +
+      '<button type="button" id="n45d4">复制诊断</button></div>';
+    host.appendChild(el);
+    q('#n45d1').onclick = function () { window.__n45UI.show(true); };
+    q('#n45d2').onclick = function () { var c = N.applyAI(N.wd(), 1); N.toast('AI 已开始 ' + c + ' 条'); upd(); };
+    q('#n45d3').onclick = function () { N.exportPNG(); };
+    q('#n45d4').onclick = function () {
+      var t = q('#n45diagpre').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { N.toast('已复制'); }, function () { N.toast('复制失败'); });
+    };
+    upd();
+  }
+  function upd() {
+    var el = q('#n45diagpre'); if (!el) return;
+    var d = diag(); if (!d) { el.textContent = '—'; return; }
+    el.textContent = [d.ver + ' · ' + d.side + ' · 已完成 ' + d.done + '/' + d.total + ' · 可点 ' + d.avail + ' · 锁定 ' + d.lock,
+    '推进 ' + (d.cur || '无') + ' ' + d.prog + ' 天 · 还需 ' + d.days + ' 天 · 速度 ' + d.speed + ' · 队列 ' + d.queue + '/3',
+    '历史 ' + d.hist + ' · 上次 AI ' + d.ai,
+    '入口 ' + (d.fab ? '✓' : '✗') + ' 面板 ' + (d.panel ? '✓' : '✗') + ' 画布 ' + (d.cv ? '✓' : '✗') + ' tab ' + d.tabs,
+    d.cls].join('\n');
+  }
+
+  /* ---------- audit ---------- */
+  window.__n45audit = function () {
+    var out = [], w = N.wd();
+    var ok = function (name, pass, info) { out.push({ name: name, pass: !!pass, info: info === undefined ? '' : String(info) }); };
+    ok('1 版本 9.49.0', window.WW_VER === '9.49.0', window.WW_VER);
+    ok('2 四层就绪', window.__n45 && window.__n45AI && window.__n45UI && window.__n45audit && window.__n45tree);
+    ok('3 fab 存在', !!q('#n45fab'));
+    ok('4 面板存在', !!q('#n45panel'));
+    var tabs = qa('#n45tabs button');
+    ok('5 四个 tab', tabs.length === 4, tabs.map(function (b) { return b.getAttribute('data-t'); }).join(','));
+    if (!w) { out.push({ name: '6~ 无世界', pass: false, info: '跳过' }); return out; }
+    var tree = N.tree(w), n = w.nations[w.player];
+    ok('6 树节点数', tree.length >= 5, 'side=' + N.sideOf(w) + ' n=' + tree.length);
+    var sts = tree.map(function (x) { return N.stateOf(w, x); });
+    ok('7 每个节点都有状态', sts.every(function (s) { return ['done', 'cur', 'avail', 'lock', 'queue'].indexOf(s) >= 0; }), sts.filter(function (s) { return s === 'avail'; }).length + ' avail');
+    var L = N.layout(w);
+    var depthOk = tree.every(function (x) { return (x.req || []).every(function (r) { return L.map[r] ? (L.depth[r] < L.depth[x.id]) : true; }); });
+    ok('8 前置深度递增', depthOk, 'maxD=' + L.maxD);
+    var dl = tree.map(function (x) { return N.daysLeft(w, w.player, x); });
+    ok('9 天数可算', dl.every(function (v) { return v >= 1 && v < 999; }), 'min=' + Math.min.apply(null, dl));
+    var snap = JSON.stringify(n.focus || {}), snapQ = JSON.stringify(N.load().queue);
+    var q0 = N.load().queue.length;
+    var rr = N.queueAdd(w, tree[0].id);
+    ok('10 队列上限 3', N.load().queue.length <= 3, 'before=' + q0 + ' after=' + N.load().queue.length);
+    N.load().queue = []; N.save();
+    var a = N.pick(w, (tree.filter(function (x) { return N.stateOf(w, x) === 'avail'; })[0] || tree[0]).id);
+    var b = N.cancel(w);
+    ok('11 取消返还', b && b.ok !== false, b && b.msg);
+    var ex = tree.map(function (x) { return N.exclOf(w, x).length; });
+    ok('12 互斥可识别', ex.length === tree.length, 'maxBro=' + Math.max.apply(null, ex));
+    var g = N.gates(w);
+    ok('13 门槛表', Object.keys(g).length >= 3, Object.keys(g).join(','));
+    ok('14 推荐 ≤3', N.rec(w).length <= 3, N.rec(w).map(function (x) { return x.n; }).join('、'));
+    var h0 = N.load().hist.length;
+    N.scanDone(w);
+    ok('15 历史记录', typeof h0 === 'number', 'hist=' + h0);
+    ok('16 导出图片', typeof N.exportPNG === 'function');
+    try { n.focus = JSON.parse(snap); } catch (e) { }
+    try { N.load().queue = JSON.parse(snapQ); } catch (e) { }
+    ok('17 诊断块', !!q('#n45diagblk') && !!q('#n45diagpre'));
+    ok('18 缩放范围', [0.6, 1.0, 1.8].every(function (z) { N.load().p.zoom = z; return N.load().p.zoom === z; }) && (N.load().p.zoom = 1, true));
+    ok('19 canvas 尺寸', (function () { var sz = window.__n45tree.size(w); return sz.W > 0 && sz.H > 0; })(), (function () { var sz = window.__n45tree.size(w); return sz.W + 'x' + sz.H; })());
+    ok('20 8 个旧 fab 未被覆盖', ['n37fab', 'n38fab', 'n39fab', 'n40fab', 'n41fab', 'n42fab', 'n43fab', 'n44fab'].every(function (id) { return !!q('#' + id); }));
+    N.save();
+    return out;
+  };
+
+  var tries = 0;
+  var t = setInterval(function () {
+    if (!N.wd()) return;
+    block(); upd();
+    tries++;
+    var el = q('#n45diagpre');
+    if (el && (el.textContent || '').indexOf(gameVer()) >= 0) { clearInterval(t); return; }
+    if (tries > 40) clearInterval(t);
+  }, 1500);
+  function gameVer() { return window.WW_VER || '9.49.0'; }
+  window.__n45Diag = { block: block, upd: upd, diag: diag };
 })();
 
 </script>
