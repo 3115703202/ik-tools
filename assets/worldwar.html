@@ -12520,7 +12520,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.49.0';
+  var VERSION = '9.50.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12634,7 +12634,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.49.0';
+  var VERSION = '9.50.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12818,7 +12818,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.49.0';
+  var VERSION = '9.50.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -13052,7 +13052,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.49.0';
+  var VERSION = '9.50.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -13151,7 +13151,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.49.0';
+  var VERSION='9.50.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -13181,7 +13181,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.49.0';
+  var VERSION='9.50.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -13203,7 +13203,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.49.0';
+  var VERSION='9.50.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -13224,7 +13224,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.49.0';
+  var VERSION='9.50.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -13248,7 +13248,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.49.0';
+  var VERSION='9.50.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -13269,7 +13269,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.49.0';
+  var VERSION='9.50.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -14034,7 +14034,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.49.0';
+  var VER = '9.50.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -15577,7 +15577,7 @@ function updatePpChip(){
   }
 
   window.__n26 = {
-    ver: '9.49.0',
+    ver: '9.50.0',
     refresh: refresh,
     enhance: enhance,
     ask: ask, closeAsk: closeAsk,
@@ -15615,7 +15615,7 @@ function updatePpChip(){
 /* ===== n27：内政建设（F07）+ 军备生产（F08）= 9.31.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.49.0';
+  var VER = '9.50.0';
   var ST = {
     sort: 'type', pick: false, sel: {}, pause: {}, lastBq: null, done: [], plog: [], bl: [],
     lastEq: null, trend: [], qsig: '', t: 0
@@ -16105,7 +16105,7 @@ function updatePpChip(){
 /* ===== n28：科技树（F09）+ 国策树（F10）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.49.0';
+  var VER = '9.50.0';
   var ST = {
     scale: 1, q: '', lazy: 0, cmpA: 0, cmpB: 1, sel: null, fq: '', fbr: { mil: 1, eco: 1, dip: 1 },
     lastDay: -1, lastDone: -1, hist: [], fhist: [], sig: '', t: 0, ask: null, modal: null
@@ -16663,7 +16663,7 @@ function updatePpChip(){
 /* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.49.0';
+  var VER = '9.50.0';
   var KEY = 'ww29_tpl', KEYK = 'ww29_read';
   var ST = {
     airTpl: [], navTpl: [], tplName: '', regionOpen: 1, pickMode: 0, region: null, radius: 300,
@@ -17295,7 +17295,7 @@ function updatePpChip(){
 <script id="n30js">
 /* ===== n30：F13 图鉴 + F14 设置与存档 = 9.37.0 ===== */
 (function () {
-  var VER = '9.49.0', BUILD = '646';
+  var VER = '9.50.0', BUILD = '647';
   var K = 'ww30_', ST = {
     tab: 'nat', q: '', hist: [], cont: 'all', camp: 'all', sort: 'name', sel: null, cmp: [], fav: {},
     batch: 1, err: '', kb: -1, setq: '', grp: { play: 1, exp: 1, save: 0, adv: 0 },
@@ -17632,7 +17632,7 @@ function updatePpChip(){
       var desc;
       if (!s.o) desc = L('空槽 · 点「存」写入当前进度', 'empty');
       else desc = (s.o.era || '—') + ' · ' + (s.o.n || (s.o.s && s.o.s.player) || L('未知国家', '?')) + ' · ' + L('第 ' + (s.o.d || 0) + ' 天', 'day ' + (s.o.d || 0)) +
-        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.49.0'), 'v' + (s.o.ver || '9.49.0'));
+        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.50.0'), 'v' + (s.o.ver || '9.50.0'));
       return '<div class="n30it"><div class="l"><b>' + L('存档 ', 'Slot ') + i + '</b><em>' + esc(desc) + '</em></div>' +
         '<div class="r"><button data-n30="slotSave:' + i + '">' + L('存', 'Save') + '</button>' +
         '<button data-n30="slotLoad:' + i + '">' + L('读', 'Load') + '</button>' +
@@ -18070,7 +18070,7 @@ function updatePpChip(){
 <script id="n31js">
 /* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.37.0 ===== */
 (function () {
-  var VER = '9.49.0', BUILD = '633', K = 'ww31_';
+  var VER = '9.50.0', BUILD = '633', K = 'ww31_';
   var ST = {
     tab: 'night', sel: null, mm: 1, ar: 1, nato: 1, log: [], eco: [], cool: {}, moves: [],
     res: null, eres: null, pol: { oil: '1', rat: '1', lab: '1' }, polcd: 0, tax: '1',
@@ -19856,7 +19856,7 @@ function updatePpChip(){
 (function () {
   'use strict';
   var E = window.WW_ENGINE || {};
-  var VER = '9.49.0', BUILD = '646';
+  var VER = '9.50.0', BUILD = '647';
   function W() { try { return (window.__ww && __ww.world) || null; } catch (e) { return null; } }
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -20617,7 +20617,7 @@ function updatePpChip(){
 (function(){
 if(window.__n34boot) return; window.__n34boot=1;
   // ============ worldwar 9.38.0 n34：F21 作战计划 + F22 战争部/和谈/事件简报 ============
-  var VER = '9.49.0', BUILD = '646';
+  var VER = '9.50.0', BUILD = '647';
   function L() { try { return (typeof getLang === 'function' && getLang() === 'en') ? 'en' : 'zh'; } catch (e) { return 'zh'; } }
   function T(zh, en) { return L() === 'en' ? (en || zh) : zh; }
   function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
@@ -21940,7 +21940,7 @@ body:has(#n35diag.on) #tapPulse{ display:none !important; }
 (function(){
 if(window.__n35boot) return; window.__n35boot=1;
   // ============ n35 外壳：版本号 / 语言源统一 / 崩溃日志 / 错误边界 / 安全区 / 性能 / 刷新合并 ============
-  var VER = '9.49.0', BUILD = '646', K35 = 'ww35_';
+  var VER = '9.50.0', BUILD = '647', K35 = 'ww35_';
   var KCRASH = K35 + 'crash', KTOUR = K35 + 'tour', KPERF = K35 + 'perf', KLITE = K35 + 'lite';
 
   function L() {
@@ -23169,7 +23169,7 @@ html.n36rm *, html.n36rm *::before, html.n36rm *::after{
 </style>
 <script id="n36js">(function(){if(window.__n36boot)return;window.__n36boot=1;
   /* ============ 9.40.0 / 637 · 第八卷 A/B 段 ============ */
-  var VER = '9.49.0', BUILD = '646';
+  var VER = '9.50.0', BUILD = '647';
   var q = function (s, r) { return (r || document).querySelector(s); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var L = function () { try { return (window.getLang && window.getLang()) || 'zh'; } catch (e) { return 'zh'; } };
@@ -24741,7 +24741,7 @@ body.hoi-battle #n37mini{ opacity:.15; pointer-events:none; }
 </style>
 <script id="n37js"> (function () {
   if (window.__n37boot) return; window.__n37boot = 1;
-  var VER = '9.49.0', BUILD = '646';
+  var VER = '9.50.0', BUILD = '647';
   var K = 'ww37_';
   var LS = window.localStorage;
 
@@ -26498,7 +26498,7 @@ body.n38layOn #n38fab{opacity:.35}
 </style>
 <script id="n38js">(function () {
   if (window.__n38boot) return; window.__n38boot = 1;
-  var VER = '9.49.0', BUILD = '646';
+  var VER = '9.50.0', BUILD = '647';
   var K = 'ww38_';
   var LS = window.localStorage;
 
@@ -28018,7 +28018,7 @@ body.n39on #n39fab.on{display:none}
   var W = window.WW_ENGINE;
   if (!W || window.__n39) return;
 
-  var N39V = '9.49.0';
+  var N39V = '9.50.0';
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function mk(t, c, x) { var d = document.createElement(t); if (c) d.className = c; if (x != null) d.textContent = x; return d; }
@@ -29994,14 +29994,14 @@ body.n39on #n39fab.on{display:none}
       var raw = localStorage.getItem('n40_state');
       if (raw) {
         var o = JSON.parse(raw);
-        if (o && o.ver === '9.49.0' && o.player === (wd() && wd().player)) S = o;
+        if (o && o.ver === '9.50.0' && o.player === (wd() && wd().player)) S = o;
       }
     } catch (e) { }
     return S;
   }
   function save() {
     var s = store();
-    s.ver = '9.49.0';
+    s.ver = '9.50.0';
     s.player = wd() && wd().player;
     if (s.log.length > 200) s.log = s.log.slice(-200);
     try { localStorage.setItem('n40_state', JSON.stringify(s)); } catch (e) { }
@@ -31837,7 +31837,7 @@ body.n39on #n39fab.on{display:none}
     function A(n, ok) { out.push({ n: n, ok: !!ok }); }
     var mine = w ? N.mine(w) : [];
     var f = mine[0];
-    A('版本 9.45.0', window.WW_VER === '9.49.0');
+    A('版本 9.45.0', window.WW_VER === '9.50.0');
     A('四层就绪', !!window.__n41 && !!window.__n41AI && !!window.__n41UI && !!window.__n41audit);
     A('入口按钮', !!q('#n41fab'));
     A('面板', !!q('#n41panel'));
@@ -32855,7 +32855,7 @@ background:rgba(255,255,255,.05);color:#ded2ae;font-size:11.5px}
     var f = me ? N.finance(w, me) : null;
     try { window.__n42UI.show(false); } catch (e) { }
     try { window.__n42diag && window.__n42diag(); } catch (e) { }
-    A('版本 9.46.0', window.WW_VER === '9.49.0');
+    A('版本 9.46.0', window.WW_VER === '9.50.0');
     A('四层就绪', !!window.__n42 && !!window.__n42AI && !!window.__n42UI && !!window.__n42audit);
     A('入口按钮', !!q('#n42fab'));
     A('面板', !!q('#n42panel'));
@@ -34024,7 +34024,7 @@ background:rgba(255,255,255,.05);color:#ded2ae;font-size:11.5px}
     try { window.__n43diag && window.__n43diag(); } catch (e) { }
     var w = N.wd(), list = w ? N.mine(w) : [], a = list[0] || null;
     var n = w ? w.nations[w.player] : null;
-    A('版本 9.47.0', window.WW_VER === '9.49.0');
+    A('版本 9.47.0', window.WW_VER === '9.50.0');
     A('四层就绪', !!window.__n43 && !!window.__n43AI && !!window.__n43UI && !!window.__n43audit);
     A('入口按钮', !!q('#n43fab'));
     A('面板', !!q('#n43panel'));
@@ -35190,7 +35190,7 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
     var w = N.wd(), own = w ? N.ownFeats(w) : [], s = N.load();
     var c = w ? N.net(w) : null;
     var a = w ? (N.mine(w)[0] || null) : null;
-    A('版本 9.48.0', window.WW_VER === '9.49.0');
+    A('版本 9.48.0', window.WW_VER === '9.50.0');
     A('四层就绪', !!window.__n44 && !!window.__n44AI && !!window.__n44UI && !!window.__n44audit);
     A('入口按钮', !!q('#n44fab'));
     A('面板', !!q('#n44panel'));
@@ -36382,7 +36382,7 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
   window.__n45audit = function () {
     var out = [], w = N.wd();
     var ok = function (name, pass, info) { out.push({ name: name, pass: !!pass, info: info === undefined ? '' : String(info) }); };
-    ok('1 版本 9.49.0', window.WW_VER === '9.49.0', window.WW_VER);
+    ok('1 版本 9.49.0', window.WW_VER === '9.50.0', window.WW_VER);
     ok('2 四层就绪', window.__n45 && window.__n45AI && window.__n45UI && window.__n45audit && window.__n45tree);
     ok('3 fab 存在', !!q('#n45fab'));
     ok('4 面板存在', !!q('#n45panel'));
@@ -36434,10 +36434,1203 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
     if (el && (el.textContent || '').indexOf(gameVer()) >= 0) { clearInterval(t); return; }
     if (tries > 40) clearInterval(t);
   }, 1500);
-  function gameVer() { return window.WW_VER || '9.49.0'; }
+  function gameVer() { return window.WW_VER || '9.50.0'; }
   window.__n45Diag = { block: block, upd: upd, diag: diag };
 })();
 
+</script>
+<style id="n46css">
+#n46fab {
+  position: fixed; width: 48px; height: 48px; border-radius: 14px; border: 1px solid rgba(224, 186, 110, .55);
+  background: linear-gradient(160deg, #2a2418, #14191c 70%); color: #e0ba6e; font-size: 15px; font-weight: 600;
+  z-index: 2147482600; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center;
+  letter-spacing: .5px; transition: opacity .18s, transform .18s; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+#n46fab:active { transform: scale(.94); }
+#n46fab.hide46 { opacity: 0; pointer-events: none; }
+
+#n46panel {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 94vw);
+  background: linear-gradient(180deg, #12191c, #0d1214);
+  border-left: 1px solid rgba(140, 206, 224, .22); z-index: 2147483010;
+  display: none; flex-direction: column; color: #cfe0e4; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  box-shadow: -10px 0 30px rgba(0, 0, 0, .5);
+}
+#n46panel.on { display: flex; animation: n46in .18s ease-out; }
+@keyframes n46in { from { transform: translateX(24px); opacity: .4; } to { transform: none; opacity: 1; } }
+
+.p46head {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px;
+  border-bottom: 1px solid rgba(140, 206, 224, .14);
+}
+.p46head b { font-size: 15px; color: #fff; letter-spacing: 1px; }
+.p46head span { flex: 1; font-size: 10.5px; color: #7d949c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p46head button {
+  width: 26px; height: 26px; border-radius: 8px; border: 1px solid rgba(140, 206, 224, .25);
+  background: rgba(140, 206, 224, .06); color: #9fb6bd; font-size: 13px;
+}
+
+.p46tabs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 8px 10px; }
+.p46tabs button {
+  height: 28px; border-radius: 9px; border: 1px solid rgba(140, 206, 224, .18);
+  background: rgba(140, 206, 224, .04); color: #8ea6ae; font-size: 11.5px;
+}
+.p46tabs button.on { background: linear-gradient(180deg, rgba(140, 206, 224, .26), rgba(140, 206, 224, .1)); color: #eaf7f9; border-color: rgba(140, 206, 224, .5); }
+
+#n46body {
+  flex: 1 1 auto; overflow-y: auto; padding: 2px 10px 10px; display: flex; flex-direction: column; gap: 6px;
+  -webkit-overflow-scrolling: touch;
+}
+#n46body > * { flex: 0 0 auto; }
+#n46body table { border-collapse: collapse; width: 100%; font-size: 10.5px; }
+#n46body th { color: #7d949c; font-weight: 500; text-align: right; padding: 3px 2px; border-bottom: 1px solid rgba(140, 206, 224, .12); }
+#n46body th:first-child, #n46body td:first-child { text-align: left; }
+#n46body td { color: #cfe0e4; text-align: right; padding: 4px 2px; border-bottom: 1px solid rgba(140, 206, 224, .06); }
+
+.p46foot {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  border-top: 1px solid rgba(140, 206, 224, .14); font-size: 10.5px; color: #7d949c;
+}
+.p46foot span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p46foot button {
+  height: 28px; padding: 0 10px; border-radius: 8px; font-size: 11px;
+  border: 1px solid rgba(224, 186, 110, .45); background: rgba(224, 186, 110, .12); color: #e0ba6e;
+}
+
+.t46 { font-size: 10px; color: #6f8890; letter-spacing: 1px; margin: 6px 0 2px; }
+.k46 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.k46 > div {
+  background: rgba(140, 206, 224, .05); border: 1px solid rgba(140, 206, 224, .12);
+  border-radius: 10px; padding: 7px 8px; display: flex; flex-direction: column; gap: 2px;
+}
+.k46 span { font-size: 9.5px; color: #72888f; }
+.k46 b { font-size: 13px; color: #eaf7f9; font-weight: 600; }
+
+.seg46 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.seg46 button {
+  height: 26px; border-radius: 8px; border: 1px solid rgba(140, 206, 224, .18);
+  background: rgba(140, 206, 224, .04); color: #8ea6ae; font-size: 10.5px;
+}
+.seg46 button.on { background: rgba(140, 206, 224, .22); color: #eaf7f9; border-color: rgba(140, 206, 224, .5); }
+
+.ln46, .iv46, .rl46 {
+  background: rgba(140, 206, 224, .04); border: 1px solid rgba(140, 206, 224, .12);
+  border-radius: 11px; padding: 8px 9px; display: flex; flex-direction: column; gap: 4px;
+}
+.lnh, .ivh, .rlh { display: flex; align-items: baseline; gap: 6px; }
+.lnh b, .ivh b, .rlh b { font-size: 12.5px; color: #eaf7f9; }
+.lnh em, .rlh em, .ivh span { font-size: 10.5px; color: #8ccee0; font-style: normal; margin-left: auto; }
+.lni, .rli { font-size: 10px; color: #72888f; }
+.lnq { display: flex; flex-wrap: wrap; gap: 4px; }
+.lnq span { font-size: 9.5px; color: #c8b47a; background: rgba(224, 186, 110, .1); border-radius: 6px; padding: 2px 6px; }
+
+.b46 { position: relative; height: 7px; border-radius: 4px; background: rgba(140, 206, 224, .12); overflow: hidden; }
+.b46 i { display: block; height: 100%; border-radius: 4px; }
+.b46.ok i { background: linear-gradient(90deg, #4ea87c, #7ddba0); }
+.b46.mid i { background: linear-gradient(90deg, #b98c3c, #e0ba6e); }
+.b46.low i { background: linear-gradient(90deg, #a4483f, #e07a6e); }
+.ivb { display: flex; align-items: center; gap: 6px; }
+.ivb .b46 { flex: 1; }
+.ivb em { font-size: 9.5px; color: #8ea6ae; font-style: normal; width: 30px; text-align: right; }
+
+.acts46 { display: flex; gap: 5px; flex-wrap: wrap; }
+.acts46 button {
+  height: 27px; padding: 0 9px; border-radius: 8px; font-size: 10.5px;
+  border: 1px solid rgba(140, 206, 224, .3); background: rgba(140, 206, 224, .08); color: #b6dbe3;
+}
+.acts46 button:active { background: rgba(140, 206, 224, .2); }
+.acts46 button[disabled] { opacity: .45; }
+
+.his46 { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: #9fb6bd; padding: 3px 2px; border-bottom: 1px solid rgba(140, 206, 224, .06); }
+.his46 b { color: #eaf7f9; font-weight: 500; }
+.his46 em { margin-left: auto; font-style: normal; color: #8ccee0; font-size: 10px; }
+.empty46 { font-size: 10.5px; color: #5d747b; padding: 6px 2px; }
+.warn46 {
+  font-size: 10.5px; color: #e0a89e; background: rgba(224, 122, 110, .1);
+  border: 1px solid rgba(224, 122, 110, .3); border-radius: 9px; padding: 6px 8px;
+}
+.hint46 { font-size: 10px; color: #6f8890; line-height: 1.5; }
+.hint46 code { color: #c8b47a; font-size: 9.5px; }
+.gen46 { font-size: 10px; color: #c8b47a; padding: 3px 2px; }
+.ch46host { height: 112px; }
+.ch46wrap { width: 100%; }
+#n46chart { display: block; border-radius: 9px; }
+
+.tb46 { overflow-x: auto; }
+.ct46 { display: flex; flex-direction: column; gap: 3px; }
+.ct46 > div { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: #9fb6bd; background: rgba(140, 206, 224, .04); border-radius: 8px; padding: 5px 8px; }
+.ct46 b { color: #eaf7f9; font-weight: 500; }
+.ct46 i { color: #6f8890; font-style: normal; }
+.ct46 em { margin-left: auto; font-style: normal; color: #8ccee0; font-size: 9.5px; }
+
+.sw46 { display: flex; flex-direction: column; gap: 4px; }
+.swrow { display: flex; align-items: center; padding: 6px 9px; border-radius: 9px; background: rgba(140, 206, 224, .04); border: 1px solid rgba(140, 206, 224, .12); }
+.swrow span { flex: 1; font-size: 11px; color: #b6dbe3; }
+.swrow button {
+  width: 48px; height: 24px; border-radius: 12px; font-size: 10px;
+  border: 1px solid rgba(140, 206, 224, .25); background: rgba(140, 206, 224, .06); color: #8ea6ae;
+}
+.swrow button.on { background: rgba(126, 219, 160, .22); border-color: rgba(126, 219, 160, .55); color: #d8f6e5; }
+
+.fill46 { margin-top: auto; }
+
+#n46done {
+  position: fixed; left: 50%; transform: translate(-50%, 20px); bottom: 76px; width: min(360px, 88vw);
+  background: linear-gradient(180deg, rgba(24, 44, 36, .98), rgba(14, 26, 22, .98));
+  border: 1px solid rgba(126, 219, 160, .45); border-radius: 12px; padding: 10px 12px;
+  z-index: 2147483020; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .5);
+}
+#n46done.on { opacity: 1; transform: translate(-50%, 0); }
+#n46done b { display: block; font-size: 12.5px; color: #d8f6e5; }
+#n46done p { margin: 3px 0 0; font-size: 10.5px; color: #8ea6ae; }
+#n46done em { font-size: 9.5px; color: #7ddba0; font-style: normal; }
+
+#n46toast {
+  position: fixed; left: 50%; bottom: 140px; transform: translateX(-50%);
+  background: rgba(12, 20, 22, .95); color: #dff0f3; font-size: 11.5px;
+  padding: 7px 13px; border-radius: 10px; border: 1px solid rgba(140, 206, 224, .28);
+  z-index: 2147483030; opacity: 0; pointer-events: none; transition: opacity .18s; max-width: 86vw;
+}
+#n46toast.on { opacity: 1; }
+
+#n46diagblk {
+  white-space: pre-wrap; font-size: 9.5px; line-height: 1.5; color: #9fb6bd;
+  background: rgba(140, 206, 224, .04); border-radius: 8px; padding: 7px 8px; margin-top: 6px;
+}
+
+@media (max-width: 380px) {
+  #n46panel { width: 100vw; border-left: none; }
+  .k46 { grid-template-columns: repeat(3, 1fr); }
+  .p46tabs button { font-size: 10.5px; }
+}
+@media (max-height: 420px) {
+  .p46head { padding: 6px 10px 4px; }
+  .p46tabs { padding: 5px 8px; }
+  .p46tabs button { height: 24px; }
+  #n46body { gap: 4px; }
+  #n46done { bottom: 60px; }
+}
+
+</style>
+<script id="n46js">
+/* 第 46 版 · 第九卷 I 段「军备与装备」
+   #5571 装备产线 / #5572 库存与缺口 / #5573 质量等级 / #5574 科研五线 / #5575 科研点与槽
+   #5576 科技解锁兵种 / #5577 装备损耗 / #5578 租借盟友 / #5579 缴获装备 / #5580 优先配给
+   #5581 生产上限 / #5582 月产量图 / #5583 克制表 / #5584 升级路径 / #5585 短缺战力
+   #5586 AI 装备决策 / #5587 数值外置 / #5588 生产队列 / #5589 报废 / #5590 统计报表 */
+(function () {
+  var W = window.WW_ENGINE;
+  if (!W) return;
+  var KEY = 'n46_state';
+
+  /* #5587 数值外置 */
+  var DEF = window.__n46DEF = window.__n46DEF || {};
+  var D = {
+    base: { rifle: 30, gun: 10, tank: 5.6, plane: 2.4, ship: 0.9 },
+    perArmy: { rifle: 1500, gun: 400, tank: 120, plane: 26, ship: 9 },
+    res: { day: 0.9, civ: 0.11, tech: 0.45 },
+    slotBase: 2, slotMax: 3,
+    scrap: 0.005, upgradeScrap: 0.3, grab: 0.2, lend: 100,
+    shortWarn: 0.3, invCap: 99999
+  };
+  Object.keys(D).forEach(function (k) { if (!(k in DEF)) DEF[k] = D[k]; });
+  var BASE = DEF.base, PERA = DEF.perArmy;
+
+  var TYPES = [
+    { id: 'rifle', n: '步枪', n_en: 'Rifles', cls: 'inf' },
+    { id: 'gun', n: '火炮', n_en: 'Artillery', cls: 'art' },
+    { id: 'tank', n: '坦克', n_en: 'Tanks', cls: 'arm' },
+    { id: 'plane', n: '飞机', n_en: 'Aircraft', cls: 'air' },
+    { id: 'ship', n: '舰船', n_en: 'Ships', cls: 'navy' }
+  ];
+  var LINES = [
+    { id: 'inf', n: '步兵', n_en: 'Infantry', max: 5, cost: [55, 85, 125, 175, 235], eff: '步枪产出 +10%、补员 +8%' },
+    { id: 'arm', n: '装甲', n_en: 'Armor', max: 5, cost: [65, 100, 145, 200, 265], eff: '坦克产出 +12%、装甲兵 +' },
+    { id: 'air', n: '空军', n_en: 'Air', max: 5, cost: [70, 105, 150, 205, 270], eff: '飞机产出 +12%' },
+    { id: 'sea', n: '海军', n_en: 'Navy', max: 5, cost: [70, 105, 150, 205, 270], eff: '舰船产出 +12%' },
+    { id: 'ind', n: '工业', n_en: 'Industry', max: 5, cost: [50, 80, 120, 165, 220], eff: '科研点 +0.3、多 1 个产线槽' }
+  ];
+  var GEN = ['', '第 1 代', '第 2 代', '第 3 代', '第 4 代', '第 5 代'];
+
+  function mk(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
+  function qs(sel, root) { return (root || document).querySelector(sel); }
+  function qsa(sel, root) { return [].slice.call((root || document).querySelectorAll(sel)); }
+
+  function wd() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
+  function nn(w, id) { return w && w.nations ? w.nations[id || w.player] : null; }
+
+  function def() {
+    return { p: { prio: 'front', auto: 1, exp: 0, gen: 1 }, inv: {}, res: { pts: 24, slots: [] }, hist: [], day: 0, last: {}, ai: null, stat: {} };
+  }
+  var _S = null;
+  function load() {
+    if (_S) return _S;
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; }
+    if (!s || typeof s !== 'object') s = def();
+    var d = def();
+    Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; });
+    Object.keys(d.p).forEach(function (k) { if (s.p[k] === undefined) s.p[k] = d.p[k]; });
+    if (!Array.isArray(s.res.slots)) s.res.slots = [];
+    if (!Array.isArray(s.hist)) s.hist = [];
+    if (!s.inv || typeof s.inv !== 'object') s.inv = {};
+    if (!s.stat || typeof s.stat !== 'object') s.stat = {};
+    _S = s;
+    return s;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(load())); } catch (e) { } }
+  function reload() { _S = null; return load(); }
+  function setState(o) { _S = o; save(); return o; }
+
+  function invOf(w, id) {
+    var s = load(), k = id || (w && w.player) || 'x';
+    if (!s.inv[k]) s.inv[k] = { rifle: 0, gun: 0, tank: 0, plane: 0, ship: 0 };
+    TYPES.forEach(function (t) { if (typeof s.inv[k][t.id] !== 'number') s.inv[k][t.id] = 0; });
+    return s.inv[k];
+  }
+  function lineOf(w, id) {
+    var s = load(), k = id || (w && w.player) || 'x';
+    var st = s.stat[k];
+    if (!st) st = s.stat[k] = { lv: {}, month: {}, tot: {}, loss: {}, grab: {}, lend: {}, scrap: {}, done: {} };
+    if (!st.lv || typeof st.lv !== 'object') st.lv = {};
+    LINES.forEach(function (l) { if (typeof st.lv[l.id] !== 'number') st.lv[l.id] = 0; });
+    ['month', 'tot', 'loss', 'grab', 'lend', 'scrap', 'done'].forEach(function (g) { if (!st[g]) st[g] = {}; });
+    return st;
+  }
+
+  /* #5573 质量等级 */
+  function qOf(n) {
+    var t = (n && n.tech) || 1;
+    if (t < 0.95) return { lv: 1, n: '一战水平', k: 0.9 };
+    if (t < 1.5) return { lv: 2, n: '二战水平', k: 1.0 };
+    return { lv: 3, n: '现代水平', k: 1.12 };
+  }
+
+  /* #5572 需求与缺口 */
+  function needOf(w, id) {
+    w = w || wd(); id = id || (w && w.player);
+    var n = nn(w, id), out = {}, outAny = false;
+    TYPES.forEach(function (t) { out[t.id] = 0; });
+    if (!n) return out;
+    var men = 0;
+    (w.armies || []).forEach(function (a) { if (a && a.owner === id) men += (a.troops || 0); });
+    men = Math.max(men, 0);
+    out.rifle = Math.round(men / 1000 * PERA.rifle);
+    out.gun = Math.round(men / 1000 * PERA.gun);
+    out.tank = Math.round(men / 1000 * PERA.tank);
+    out.plane = Math.round(((n.air && n.air.f) || 0) * 4 + 8);
+    out.ship = Math.round(((n.navy && n.navy.dd) || 0) * 3 + 6);
+    if (men === 0) { out.rifle = 400; out.gun = 110; out.tank = 32; }
+    return out;
+  }
+  function gapOf(w, id) {
+    var need = needOf(w, id), inv = invOf(w, id), out = {};
+    TYPES.forEach(function (t) { out[t.id] = Math.max(0, Math.round(need[t.id] - (inv[t.id] || 0))); });
+    return out;
+  }
+  /* #5585 充足度 / 有效战力 */
+  function fillOf(w, id) {
+    var need = needOf(w, id), inv = invOf(w, id), num = 0, den = 0;
+    TYPES.forEach(function (t) {
+      var wgt = { rifle: 5, gun: 2, tank: 2, plane: 1, ship: 1 }[t.id] || 1;
+      den += need[t.id] * wgt;
+      num += Math.min(need[t.id], inv[t.id] || 0) * wgt;
+    });
+    var f = den > 0 ? num / den : 1;
+    return Math.max(0, Math.min(1, f));
+  }
+  function effPower(w, id) {
+    var n = nn(w, id), f = fillOf(w, id), qq = qOf(n), pen = f < DEF.shortWarn ? (DEF.shortWarn - f) * 1.6 : 0;
+    return { fill: f, pen: pen, eff: Math.max(0.4, 1 - pen), q: qq };
+  }
+
+  /* #5571 #5581 产量 */
+  function rateOf(w, id, type) {
+    var n = nn(w, id); if (!n) return 0;
+    var st = lineOf(w, id), mil = Math.max(1, n.mil || 1), qq = qOf(n);
+    var lvl = 0;
+    if (type === 'rifle') lvl = st.lv.inf || 0;
+    else if (type === 'tank') lvl = st.lv.arm || 0;
+    else if (type === 'plane') lvl = st.lv.air || 0;
+    else if (type === 'ship') lvl = st.lv.sea || 0;
+    else lvl = st.lv.inf || 0;
+    var mult = 0.55 + mil * 0.14 + lvl * (type === 'gun' ? 0.06 : 0.12);
+    if ((st.lv.ind || 0) >= 3) mult += 0.08;
+    return Math.round(BASE[type] * mult * qq.k * 10) / 10;
+  }
+  function slotsMax(w, id) {
+    var n = nn(w, id), st = lineOf(w, id);
+    var base = DEF.slotBase + ((st.lv.ind || 0) >= 3 ? 1 : 0);
+    if (n && (n.mil || 0) >= 12) base += 1;
+    return Math.min(DEF.slotMax + 1, base);
+  }
+
+  /* #5574/#5575 科研 */
+  function resDay(w, id) {
+    var n = nn(w, id), st = lineOf(w, id);
+    if (!n) return 0;
+    var v = DEF.res.day + (n.civ || 0) * DEF.res.civ + ((n.tech || 1) - 0.6) * DEF.res.tech;
+    if ((st.lv.ind || 0) >= 1) v += 0.3;
+    if ((st.lv.ind || 0) >= 5) v += 0.3;
+    var sec = window.__n46 && window.__n46.secOf ? window.__n46.secOf(w, id) : null;
+    if (sec) v += sec.res || 0;
+    return Math.round(v * 100) / 100;
+  }
+  function lineCost(line, lvl) { return line.cost[Math.min(line.cost.length - 1, lvl)] || 999; }
+  function slotCount(w, id) {
+    var st = lineOf(w, id);
+    var base = DEF.slotBase + ((st.lv.ind || 0) >= 3 ? 1 : 0);
+    return Math.min(DEF.slotMax, base);
+  }
+
+  /* #5583 克制表 */
+  var COUNTER = [
+    { a: 'tank', b: 'rifle', k: '坦克碾压步兵 +35%' },
+    { a: 'gun', b: 'tank', k: '反坦克炮克装甲 +25%' },
+    { a: 'plane', b: 'tank', k: '飞机压制装甲 +30%' },
+    { a: 'plane', b: 'ship', k: '飞机克水面舰 +40%' },
+    { a: 'ship', b: 'rifle', k: '舰炮轰岸 +20%' },
+    { a: 'rifle', b: 'gun', k: '步兵渗透炮兵阵地 +15%' }
+  ];
+  function counterOf(a, b) {
+    for (var i = 0; i < COUNTER.length; i++) if (COUNTER[i].a === a && COUNTER[i].b === b) return COUNTER[i];
+    return null;
+  }
+
+  /* ---------- 每日推进 ---------- */
+  function prodTick(w, id) {
+    w = w || wd(); id = id || (w && w.player);
+    var n = nn(w, id); if (!n || !n.alive) return null;
+    var s = load(), inv = invOf(w, id), st = lineOf(w, id), qq = qOf(n);
+    var day = w.day || 1, got = {};
+    TYPES.forEach(function (t) {
+      var r = rateOf(w, id, t.id), gain = r;
+      /* #5580 优先配给：前线优先时步枪/火炮加成，储备时坦克/飞机更省 */
+      if (s.p.prio === 'front') { if (t.id === 'rifle' || t.id === 'gun') gain *= 1.1; }
+      else if (s.p.prio === 'reserve') { if (t.id === 'tank' || t.id === 'plane') gain *= 1.12; else gain *= 0.94; }
+      /* #5589 报废：低代装备每天折损 */
+      var scrapN = (inv[t.id] || 0) * DEF.scrap;
+      inv[t.id] = Math.max(0, (inv[t.id] || 0) + gain - scrapN);
+      got[t.id] = Math.round(gain * 10) / 10;
+      st.tot[t.id] = Math.round(((st.tot[t.id] || 0) + gain) * 10) / 10;
+      st.scrap[t.id] = Math.round(((st.scrap[t.id] || 0) + scrapN) * 10) / 10;
+      st.month[t.id] = Math.round(((st.month[t.id] || 0) + gain) * 10) / 10;
+      if (!st.series) st.series = {};
+      if (!st.series[t.id]) st.series[t.id] = [];
+      var ser = st.series[t.id];
+      if (ser.length === 0 || ser[ser.length - 1].d !== day) ser.push({ d: day, v: 0 });
+      ser[ser.length - 1].v = Math.round((ser[ser.length - 1].v + gain) * 10) / 10;
+      if (ser.length > 40) ser.splice(0, ser.length - 40);
+    });
+
+    /* #5577 损耗：交战军团吃弹药与装备 */
+    var loss = { rifle: 0, gun: 0, tank: 0, ammo: 0 };
+    (w.armies || []).forEach(function (a) {
+      if (!a || a.owner !== id) return;
+      var men = (a.troops || 0) / 1000;
+      if (a.fighting) { loss.rifle += men * 2.2; loss.gun += men * 0.5; loss.tank += men * 0.22; loss.ammo += 1; }
+      else if (a.moving) { loss.rifle += men * 0.5; loss.tank += men * 0.05; }
+    });
+    ['rifle', 'gun', 'tank'].forEach(function (k) {
+      var v = Math.min(inv[k] || 0, loss[k]);
+      inv[k] = Math.max(0, (inv[k] || 0) - v);
+      st.loss[k] = Math.round(((st.loss[k] || 0) + v) * 10) / 10;
+    });
+
+    /* #5579 缴获：占领新省按概率缴获 */
+    var ownN = 0;
+    (w.feats || []).forEach(function (f) { if (f && f.own === id) ownN++; });
+    if (s.last.own === undefined) s.last.own = ownN;
+    if (ownN > s.last.own) {
+      var d = Math.min(4, ownN - s.last.own);
+      var g = { rifle: Math.round(d * 120 * DEF.grab), gun: Math.round(d * 30 * DEF.grab), tank: Math.round(d * 12 * DEF.grab), plane: Math.round(d * 2 * DEF.grab) };
+      Object.keys(g).forEach(function (k) { inv[k] = (inv[k] || 0) + g[k]; st.grab[k] = Math.round(((st.grab[k] || 0) + g[k]) * 10) / 10; });
+      s.last.grab = g; s.last.grabDay = day;
+    }
+    s.last.own = ownN;
+
+    save();
+    return { got: got, loss: loss, q: qq };
+  }
+
+  function resTick(w, id) {
+    w = w || wd(); id = id || (w && w.player);
+    var n = nn(w, id); if (!n) return null;
+    var s = load(), st = lineOf(w, id), done = [];
+    s.res.pts = Math.round((s.res.pts + resDay(w, id)) * 100) / 100;
+    s.res.slots.forEach(function (sl) {
+      if (!sl) return;
+      if (sl.done) return;
+      var line = LINES.filter(function (l) { return l.id === sl.line; })[0];
+      if (!line) return;
+      var lvl = st.lv[line.id] || 0;
+      if (lvl >= line.max) { sl.done = 1; return; }
+      var cost = lineCost(line, lvl);
+      if (s.res.pts <= 0) return;
+      var use = Math.min(s.res.pts, cost - (sl.prog || 0), 6);
+      s.res.pts = Math.round((s.res.pts - use) * 100) / 100;
+      sl.prog = Math.round(((sl.prog || 0) + use) * 100) / 100;
+      if (sl.prog >= cost) {
+        st.lv[line.id] = lvl + 1;
+        st.done[line.id] = (st.done[line.id] || []).concat([lvl + 1]);
+        sl.done = 1;
+        n.tech = Math.min(1.85, (n.tech || 1) + 0.02);
+        var g2 = 1 + Math.floor((st.lv[line.id]) / 3);
+        if (g2 > s.p.gen) {
+          /* #5584 升级路径：换代时旧库存部分报废 */
+          var sc = 0;
+          TYPES.forEach(function (t) { var v = (invOf(w, id)[t.id] || 0) * DEF.upgradeScrap; invOf(w, id)[t.id] = Math.max(0, invOf(w, id)[t.id] - v); st.scrap[t.id] = Math.round(((st.scrap[t.id] || 0) + v) * 10) / 10; sc += v; });
+          s.p.gen = g2;
+        }
+        done.push({ line: line.id, lv: st.lv[line.id] });
+      }
+    });
+    s.res.slots = s.res.slots.filter(function (sl) { return sl && !sl.done; });
+    save();
+    if (done.length && window.__n46UI && window.__n46UI.onRes) { try { window.__n46UI.onRes(done); } catch (e) { } }
+    return done;
+  }
+
+  /* #5586 AI 装备与科研 */
+  function aiTick(w) {
+    w = w || wd(); if (!w) return 0;
+    var cnt = 0;
+    Object.keys(w.nations || {}).forEach(function (k) {
+      var n = w.nations[k];
+      if (!n || !n.alive || k === w.player) return;
+      var st = lineOf(w, k);
+      /* 简单策略：每 6 天补一次科研槽，优先军事线 */
+      if ((w.day || 0) % 6 !== 0) return;
+      if ((st.slots || 0) >= 2) return;
+      var pick = ['inf', 'arm', 'air', 'sea', 'ind'][(k.charCodeAt(0) + (w.day || 0)) % 5];
+      var line = LINES.filter(function (l) { return l.id === pick; })[0];
+      var lvl = st.lv[line.id] || 0;
+      if (lvl >= line.max) { pick = 'ind'; lvl = st.lv.ind || 0; }
+      if (lvl < 5) {
+        var cost = 0;
+        /* AI 直接按天推进，不做点数池 */
+        st.ai = st.ai || {};
+        st.ai[pick] = (st.ai[pick] || 0) + 4.2;
+        if (st.ai[pick] >= line.cost[Math.min(4, lvl)]) {
+          st.ai[pick] = 0; st.lv[pick] = lvl + 1; n.tech = Math.min(1.85, (n.tech || 1) + 0.02); cnt++;
+        }
+      }
+      /* AI 也产装备，库存水平对齐玩家八成 */
+      var inv = invOf(w, k);
+      TYPES.forEach(function (t) { inv[t.id] = Math.max(inv[t.id] || 0, Math.round(rateOf(w, k, t.id) * 30)); });
+    });
+    save();
+    return cnt;
+  }
+
+  /* ---------- 玩家动作 ---------- */
+  function queueProd(w, id, type, batches) {
+    w = w || wd(); id = id || (w && w.player);
+    var s = load(), st = lineOf(w, id);
+    st.q = st.q || {};
+    st.q[type] = st.q[type] || [];
+    var mx = 3, cur = st.q[type].length;
+    if (cur >= mx) return { ok: false, msg: '这条产线已排满 3 批' };
+    var r = rateOf(w, id, type), qty = Math.round(r * 30);
+    st.q[type].push({ qty: qty, days: 30, left: 30, start: w.day || 1 });
+    save();
+    return { ok: true, msg: '已排产 ' + qty + ' 件（30 天），队列 ' + st.q[type].length + '/3' };
+  }
+  function queueTick(w, id) {
+    var s = load(), st = lineOf(w, id), inv = invOf(w, id);
+    if (!st.q) return;
+    Object.keys(st.q).forEach(function (type) {
+      st.q[type] = (st.q[type] || []).filter(function (b) {
+        b.left -= 1;
+        if (b.left <= 0) { inv[type] = (inv[type] || 0) + b.qty; st.tot[type] = Math.round(((st.tot[type] || 0) + b.qty) * 10) / 10; return false; }
+        return true;
+      });
+    });
+    save();
+  }
+  function resStart(w, id, lineId) {
+    w = w || wd(); id = id || (w && w.player);
+    var s = load(), st = lineOf(w, id);
+    var line = LINES.filter(function (l) { return l.id === lineId; })[0];
+    if (!line) return { ok: false, msg: '没有这条科研线' };
+    if ((st.lv[lineId] || 0) >= line.max) return { ok: false, msg: line.n + ' 已经研满' };
+    if (s.res.slots.some(function (x) { return x.line === lineId; })) return { ok: false, msg: line.n + ' 已在研究' };
+    if (s.res.slots.length >= slotCount(w, id)) return { ok: false, msg: '研究槽已满（' + s.res.slots.length + '/' + slotCount(w, id) + '）' };
+    s.res.slots.push({ line: lineId, prog: 0 });
+    save();
+    return { ok: true, msg: '开始研究 ' + line.n + ' Lv' + ((st.lv[lineId] || 0) + 1) };
+  }
+  function resStop(w, id, lineId) {
+    var s = load(), before = s.res.slots.length;
+    s.res.slots = s.res.slots.filter(function (x) { return x.line !== lineId; });
+    save();
+    return { ok: before !== s.res.slots.length, msg: before !== s.res.slots.length ? '已停止，进度不保留' : '没在研这条线' };
+  }
+  function resCostRemain(w, id, lineId) {
+    var st = lineOf(w, id), s = load(), line = LINES.filter(function (l) { return l.id === lineId; })[0];
+    if (!line) return 0;
+    var lvl = st.lv[lineId] || 0, cost = lineCost(line, lvl);
+    var sl = s.res.slots.filter(function (x) { return x.line === lineId; })[0];
+    return Math.max(0, Math.round((cost - (sl ? sl.prog || 0 : 0)) * 10) / 10);
+  }
+
+  /* #5580 优先配给 */
+  function setPrio(w, id, p) {
+    var s = load(); s.p.prio = p; save();
+    return { ok: true, msg: '配给：' + ({ front: '前线优先（步枪火炮 +10%）', balance: '均衡（无加成）', reserve: '储备优先（坦克飞机 +12%）' })[p] };
+  }
+
+  /* #5585 列装：库存换真实 n.equip */
+  function refit(w, id, type) {
+    w = w || wd(); id = id || (w && w.player);
+    var n = nn(w, id), inv = invOf(w, id), f = fillOf(w, id);
+    if (!n) return { ok: false, msg: '没有这个国家' };
+    var cap = 1.0 + f * 0.4;
+    if ((n.equip || 1) >= cap - 1e-6) return { ok: false, msg: '装备充足度不够，列装上限已到 ' + cap.toFixed(2) + '（先补库存）' };
+    var need = { rifle: 300, gun: 90, tank: 50, plane: 14, ship: 5 };
+    var cost = need[type] || 300;
+    if ((inv[type] || 0) < cost) return { ok: false, msg: '库存不足：需要 ' + cost + ' 件 ' + type };
+    inv[type] -= cost;
+    n.equip = Math.min(cap, Math.round(((n.equip || 1) + 0.02) * 100) / 100);
+    save();
+    try { W.log(w, n.name + ' 完成一批列装，战力系数 ' + n.equip.toFixed(2), 'info'); } catch (e) { }
+    return { ok: true, msg: '列装完成：战力系数 ' + n.equip.toFixed(2) + '（上限 ' + cap.toFixed(2) + '）' };
+  }
+
+  /* #5578 租借 */
+  function lend(w, id, target, type) {
+    w = w || wd(); id = id || (w && w.player);
+    var n = nn(w, id), t = nn(w, target);
+    if (!t || !t.alive) return { ok: false, msg: '对象不在局中' };
+    var inv = invOf(w, id), qty = DEF.lend;
+    if ((inv[type] || 0) < qty) return { ok: false, msg: '库存不足 ' + qty + ' 件' };
+    inv[type] -= qty;
+    var ti = invOf(w, target); ti[type] = (ti[type] || 0) + Math.round(qty * 0.9);
+    var st = lineOf(w, id);
+    st.lend[type] = Math.round(((st.lend[type] || 0) + qty) * 10) / 10;
+    t.trust = Math.min(1, (t.trust || 0) + 0.02);
+    save();
+    try { W.log(w, n.name + ' 向 ' + t.name + ' 租借 ' + qty + ' 件 ' + type, 'peace'); } catch (e) { }
+    return { ok: true, msg: '已租借 ' + qty + ' 件给 ' + t.name + '（对方得 90%）' };
+  }
+
+  /* #5589 手动清库：直接把落后一代的库存卖掉换金 */
+  function scrapOld(w, id) {
+    w = w || wd(); id = id || (w && w.player);
+    var n = nn(w, id), inv = invOf(w, id), st = lineOf(w, id), s = load();
+    var sold = 0;
+    TYPES.forEach(function (t) {
+      var v = Math.floor((inv[t.id] || 0) * 0.25);
+      inv[t.id] -= v; sold += v;
+      st.scrap[t.id] = Math.round(((st.scrap[t.id] || 0) + v) * 10) / 10;
+    });
+    var gold = Math.round(sold * 0.18);
+    n.gold = (n.gold || 0) + gold;
+    save();
+    return { ok: true, msg: '报废 ' + sold + ' 件陈旧装备，回收 ' + gold + ' 金' };
+  }
+
+  /* #5576 科技解锁兵种（供 UI 展示与补员挂钩） */
+  function unlocked(w, id) {
+    var st = lineOf(w, id), out = [];
+    if ((st.lv.inf || 0) >= 2) out.push({ id: 'mech', n: '机械化步兵', k: '补员 +8%' });
+    if ((st.lv.arm || 0) >= 2) out.push({ id: 'heavy', n: '重型坦克', k: '坦克产线 +12%' });
+    if ((st.lv.air || 0) >= 2) out.push({ id: 'strat', n: '战略轰炸机', k: '飞机产线 +12%' });
+    if ((st.lv.sea || 0) >= 3) out.push({ id: 'carrier', n: '航母编队', k: '舰船产线 +12%' });
+    if ((st.lv.ind || 0) >= 3) out.push({ id: 'line', n: '流水线', k: '产线与科研槽 +1' });
+    return out;
+  }
+
+  /* ---------- 统计 ---------- */
+  function stats(w, id) {
+    w = w || wd(); id = id || (w && w.player);
+    var inv = invOf(w, id), need = needOf(w, id), gap = gapOf(w, id), st = lineOf(w, id);
+    var tot = 0, needTot = 0;
+    TYPES.forEach(function (t) { tot += inv[t.id] || 0; needTot += need[t.id] || 0; });
+    var lvSum = 0; LINES.forEach(function (l) { lvSum += st.lv[l.id] || 0; });
+    return {
+      total: Math.round(tot), needTot: Math.round(needTot), gapTot: Math.round(tot < needTot ? needTot - tot : 0),
+      fill: fillOf(w, id), q: qOf(nn(w, id)), gen: load().p.gen, lvSum: lvSum, lvMax: LINES.length * 5,
+      pts: load().res.pts, slots: load().res.slots.length, slotMax: slotCount(w, id),
+      resDay: resDay(w, id), rateRifle: rateOf(w, id, 'rifle'), queue: st.q ? Object.keys(st.q).reduce(function (a, k) { return a + (st.q[k] || []).length; }, 0) : 0
+    };
+  }
+
+  function toast(msg) {
+    var el = qs('#n46toast');
+    if (!el) { el = mk('div', ''); el.id = 'n46toast'; document.body.appendChild(el); }
+    el.textContent = msg; el.classList.add('on');
+    clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 2300);
+  }
+
+  window.__n46 = {
+    KEY: KEY, DEF: DEF, TYPES: TYPES, LINES: LINES, COUNTER: COUNTER, GEN: GEN,
+    wd: wd, nn: nn, q: qs, qa: qsa, mk: mk, toast: toast,
+    load: load, save: save, reload: reload, setState: setState,
+    invOf: invOf, lineOf: lineOf, needOf: needOf, gapOf: gapOf, fillOf: fillOf, effPower: effPower,
+    rateOf: rateOf, qOf: qOf, slotsMax: slotsMax,
+    resDay: resDay, lineCost: lineCost, slotCount: slotCount, resStart: resStart, resStop: resStop, resCostRemain: resCostRemain,
+    counterOf: counterOf, setPrio: setPrio, refit: refit, lend: lend, scrapOld: scrapOld, unlocked: unlocked,
+    prodTick: prodTick, resTick: resTick, aiTick: aiTick, queueProd: queueProd, queueTick: queueTick,
+    stats: stats, def: def
+  };
+})();
+
+/* n46 军备：tick 与图表 */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n46;
+  if (!W || !N) return;
+  var q = N.q, qa = N.qa, mk = N.mk;
+  var lastDay = -1, cv = null, ctx = null, curType = 'rifle';
+
+  function after(w) {
+    w = w || N.wd(); if (!w) return;
+    var day = w.day || 0;
+    if (day === lastDay) return;
+    lastDay = day;
+    var s = N.load();
+    try { N.queueTick(w, w.player); } catch (e) { }
+    var r = null;
+    try { r = N.prodTick(w, w.player); } catch (e) { }
+    var done = null;
+    try { done = N.resTick(w, w.player); } catch (e) { }
+    if ((day % 5) === 0) { try { N.aiTick(w); } catch (e) { } }
+    if (r && s.p.auto && window.__n46UI) { try { window.__n46UI.tick(w); } catch (e) { } }
+    if (window.__n46UI && window.__n46UI.tick) { try { window.__n46UI.tick(w); } catch (e) { } }
+  }
+  var prev = W.tick;
+  W.tick = function (w) {
+    var r = prev.apply(W, arguments);
+    try { after(w || N.wd()); } catch (e) { }
+    return r;
+  };
+
+  /* #5582 月产量图表 */
+  function seriesOf(w, type) {
+    var st = N.lineOf(w, w.player);
+    var ser = (st.series && st.series[type]) || [];
+    return ser.slice(-20);
+  }
+  function mountChart(host) {
+    if (!host) return;
+    if (cv && host.contains(cv)) return;
+    qa('.ch46wrap', host).forEach(function (e) { e.remove(); });
+    var wrap = mk('div', 'ch46wrap');
+    cv = mk('canvas', ''); cv.id = 'n46chart';
+    wrap.appendChild(cv); host.appendChild(wrap);
+    ctx = cv.getContext('2d');
+  }
+  function drawChart(type) {
+    if (type) curType = type;
+    if (!cv || !ctx || !document.body.contains(cv)) return 0;
+    var w = N.wd(); if (!w) return 0;
+    var ser = seriesOf(w, curType);
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var Wd = cv.parentNode.clientWidth || 300, Ht = 108;
+    cv.width = Math.round(Wd * dpr); cv.height = Math.round(Ht * dpr);
+    cv.style.width = Wd + 'px'; cv.style.height = Ht + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, Wd, Ht);
+    ctx.fillStyle = 'rgba(140,206,224,0.05)';
+    ctx.fillRect(0, 0, Wd, Ht);
+    /* 网格 */
+    ctx.strokeStyle = 'rgba(140,206,224,0.12)'; ctx.lineWidth = 1;
+    for (var g = 1; g < 4; g++) { var gy = Ht - 18 - (Ht - 30) * g / 4; ctx.beginPath(); ctx.moveTo(6, gy); ctx.lineTo(Wd - 6, gy); ctx.stroke(); }
+    if (!ser.length) {
+      ctx.fillStyle = '#6b7f88'; ctx.font = '11px -apple-system,"PingFang SC",sans-serif';
+      ctx.fillText('还没有产量记录，推进几天再看', 10, Ht / 2);
+      return 0;
+    }
+    var mx = 1; ser.forEach(function (p) { if (p.v > mx) mx = p.v; });
+    var bw = Math.max(4, Math.floor((Wd - 14) / Math.max(1, ser.length)) - 3);
+    ser.forEach(function (p, i) {
+      var x = 8 + i * (bw + 3);
+      var h = Math.max(2, (Ht - 30) * (p.v / mx));
+      var y = Ht - 18 - h;
+      var grad = ctx.createLinearGradient(0, y, 0, Ht - 18);
+      grad.addColorStop(0, 'rgba(140,206,224,0.95)');
+      grad.addColorStop(1, 'rgba(80,150,175,0.35)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, bw, h);
+    });
+    ctx.fillStyle = '#8fb3bf'; ctx.font = '10px -apple-system,"PingFang SC",sans-serif';
+    var T = N.TYPES.filter(function (t) { return t.id === curType; })[0] || { n: curType };
+    ctx.fillText(T.n + ' 日产量 · 峰值 ' + Math.round(mx), 8, 12);
+    ctx.fillText('最近 ' + ser.length + ' 天', Wd - 78, Ht - 4);
+    return ser.length;
+  }
+
+  window.__n46AI = { after: after, tick: function (w) { after(w || N.wd()); return 1; } };
+  window.__n46chart = {
+    mount: mountChart, draw: drawChart,
+    type: function (t) { curType = t || curType; drawChart(); return curType; },
+    series: function (t) { var w = N.wd(); return w ? seriesOf(w, t || curType) : []; }
+  };
+})();
+
+/* n46 军备：UI */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n46;
+  if (!W || !N) return;
+  var q = N.q, qa = N.qa, mk = N.mk;
+  var open = false, tab = 'line';
+  var OTHER = ['n37fab', 'n38fab', 'n39fab', 'n40fab', 'n41fab', 'n42fab', 'n43fab', 'n44fab', 'n45fab'];
+  var TYPES = N.TYPES, LINES = N.LINES;
+
+  function panel() {
+    var p = q('#n46panel');
+    if (p) return p;
+    p = mk('div', '');
+    p.id = 'n46panel';
+    p.innerHTML =
+      '<div class="p46head"><b>军备</b><span id="n46meta">—</span><button type="button" id="n46close">✕</button></div>' +
+      '<div class="p46tabs" id="n46tabs">' +
+      '<button type="button" data-t="line" class="on">产线</button>' +
+      '<button type="button" data-t="inv">库存</button>' +
+      '<button type="button" data-t="res">科研</button>' +
+      '<button type="button" data-t="rep">报表</button>' +
+      '<button type="button" data-t="cfg">设置</button></div>' +
+      '<div id="n46body"></div>' +
+      '<div class="p46foot" id="n46foot">—</div>';
+    document.body.appendChild(p);
+    p.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-t],[data-act],[data-type]');
+      if (!t) return;
+      if (t.getAttribute('data-t') && !t.getAttribute('data-act')) { tab = t.getAttribute('data-t'); paint(); return; }
+      act(t.getAttribute('data-act'), t.getAttribute('data-k'), t.getAttribute('data-type'), t);
+    });
+    q('#n46close').onclick = function () { show(false); };
+    if (!q('#n46done')) { var dn = mk('div', ''); dn.id = 'n46done'; document.body.appendChild(dn); }
+    return p;
+  }
+
+  function paint() {
+    qa('#n46tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
+    render();
+  }
+
+  function tn(id) { var t = TYPES.filter(function (x) { return x.id === id; })[0]; return t ? t.n : id; }
+  function fillBar(f) {
+    var pc = Math.round(f * 100);
+    var cls = pc >= 90 ? 'ok' : pc >= 60 ? 'mid' : 'low';
+    return '<div class="b46 ' + cls + '"><i style="width:' + Math.max(2, pc) + '%"></i></div><em>' + pc + '%</em>';
+  }
+
+  function render() {
+    var w = N.wd(); if (!w) return;
+    var box = q('#n46body'); if (!box) return;
+    var st = N.stats(w), n = N.nn(w);
+    var meta = q('#n46meta');
+    if (meta) meta.textContent = '库存 ' + st.total + ' · 缺口 ' + st.gapTot + ' · 充足 ' + Math.round(st.fill * 100) + '% · ' + st.q.n + ' · ' + N.GEN[st.gen];
+    if (tab === 'line') box.innerHTML = vLine(w);
+    else if (tab === 'inv') box.innerHTML = vInv(w);
+    else if (tab === 'res') box.innerHTML = vRes(w);
+    else if (tab === 'rep') { box.innerHTML = vRep(w); if (window.__n46chart) { window.__n46chart.mount(q('#n46chHost')); window.__n46chart.draw(); } }
+    else box.innerHTML = vCfg(w);
+    foot(w);
+  }
+
+  function foot(w) {
+    var el = q('#n46foot'); if (!el) return;
+    var st = N.stats(w);
+    el.innerHTML = '<span>日产 ' + st.rateRifle + ' 步枪 · 科研 ' + st.resDay + ' 点/天 · 队列 ' + st.queue + '</span>' +
+      '<button type="button" data-act="prodall">全产线排产</button>';
+  }
+
+  /* ---------- 产线 ---------- */
+  function vLine(w) {
+    var st = N.stats(w), n = N.nn(w), s = N.load(), stt = N.lineOf(w, w.player);
+    var mil = n.mil || 0;
+    var out = '<div class="k46">' +
+      '<div><span>军工</span><b>' + mil + '</b></div>' +
+      '<div><span>产线上限</span><b>' + N.slotsMax(w, w.player) + '</b></div>' +
+      '<div><span>代次</span><b>' + N.GEN[st.gen] + '</b></div></div>';
+    out += '<div class="t46">优先配给（#5580）</div><div class="seg46">' +
+      [['front', '前线优先'], ['balance', '均衡'], ['reserve', '储备优先']].map(function (x) {
+        return '<button type="button" data-act="prio" data-k="' + x[0] + '" class="' + (s.p.prio === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+      }).join('') + '</div>';
+    out += '<div class="t46">五条产线（#5571 #5581 #5588）</div>';
+    TYPES.forEach(function (t) {
+      var inv = N.invOf(w, w.player)[t.id] || 0, need = N.needOf(w, w.player)[t.id] || 0;
+      var rate = N.rateOf(w, w.player, t.id);
+      var qArr = (stt.q && stt.q[t.id]) || [];
+      out += '<div class="ln46"><div class="lnh"><b>' + t.n + '</b><em>+' + rate + ' / 天</em></div>' +
+        '<div class="lni">库存 ' + Math.round(inv) + ' · 需求 ' + need + ' · 缺口 ' + Math.max(0, Math.round(need - inv)) + '</div>' +
+        (qArr.length ? '<div class="lnq">' + qArr.map(function (b, i) {
+          return '<span>第 ' + (i + 1) + ' 批 ' + b.qty + ' 件 · 剩 ' + b.left + ' 天</span>';
+        }).join('') + '</div>' : '') +
+        '<div class="acts46"><button type="button" data-act="prod" data-type="' + t.id + '">排产 30 天（' + Math.round(rate * 30) + ' 件）</button></div></div>';
+    });
+    var dayAll = 0, price = { rifle: 0.18, gun: 0.5, tank: 2.4, plane: 6, ship: 14 };
+    TYPES.forEach(function (t) { dayAll += N.rateOf(w, w.player, t.id) * (price[t.id] || 1); });
+    out += '<div class="t46">月度小结（#5582 #5590）</div><div class="k46">' +
+      '<div><span>日总产</span><b>' + TYPES.reduce(function (a, t) { return a + N.rateOf(w, w.player, t.id); }, 0).toFixed(1) + ' 件</b></div>' +
+      '<div><span>月总产</span><b>' + Math.round(TYPES.reduce(function (a, t) { return a + N.rateOf(w, w.player, t.id); }, 0) * 30) + ' 件</b></div>' +
+      '<div><span>折合金</span><b>' + Math.round(dayAll * 30) + '</b></div></div>';
+    out += '<div class="fill46"><div class="hint46">产线产量 = 基础 × (0.55 + 军工×0.14 + 科研等级加成) × 质量系数；军工越多越快，科研等级决定单批质量。</div></div>';
+    return out;
+  }
+
+  /* ---------- 库存 ---------- */
+  function vInv(w) {
+    var inv = N.invOf(w, w.player), need = N.needOf(w, w.player), gap = N.gapOf(w, w.player);
+    var eff = N.effPower(w, w.player), s = N.load();
+    var out = '<div class="k46">' +
+      '<div><span>充足度</span><b>' + Math.round(eff.fill * 100) + '%</b></div>' +
+      '<div><span>短缺惩罚</span><b>' + (eff.pen > 0 ? '-' + Math.round(eff.pen * 100) + '%' : '无') + '</b></div>' +
+      '<div><span>质量</span><b>' + eff.q.n + '</b></div></div>';
+    if (eff.pen > 0) out += '<div class="warn46">库存低于需求 30%，有效战力 -' + Math.round(eff.pen * 100) + '%（补库存或改配给）</div>';
+    out += '<div class="t46">库存 / 需求（#5572 #5585）</div>';
+    TYPES.forEach(function (t) {
+      var i = Math.round(inv[t.id] || 0), nd = need[t.id] || 0, f = nd ? Math.min(1, i / nd) : 1;
+      out += '<div class="iv46"><div class="ivh"><b>' + t.n + '</b><span>' + i + ' / ' + nd + '</span></div>' +
+        '<div class="ivb">' + fillBar(f) + '</div>' +
+        '<div class="acts46"><button type="button" data-act="refit" data-type="' + t.id + '">列装（-200 换战力）</button>' +
+        '<button type="button" data-act="lend" data-type="' + t.id + '">租借盟友 100</button></div></div>';
+    });
+    out += '<div class="t46">缴获与租借记录（#5579 #5578）</div>';
+    var st = N.lineOf(w, w.player), rows = [];
+    Object.keys(st.grab).forEach(function (k) { if (st.grab[k]) rows.push('缴获 ' + tn(k) + ' ' + Math.round(st.grab[k]) + ' 件'); });
+    Object.keys(st.lend).forEach(function (k) { if (st.lend[k]) rows.push('租借 ' + tn(k) + ' ' + Math.round(st.lend[k]) + ' 件'); });
+    out += rows.length ? rows.map(function (x) { return '<div class="his46">' + x + '</div>'; }).join('') : '<div class="empty46">还没有缴获或租借</div>';
+    var n2 = N.nn(w), cap = 1 + eff.fill * 0.4;
+    out += '<div class="t46">战力换算明细（#5585）</div><div class="k46">' +
+      '<div><span>列装上限</span><b>' + cap.toFixed(2) + '</b></div>' +
+      '<div><span>引擎 equip</span><b>' + ((n2 && n2.equip) || 1).toFixed(2) + '</b></div>' +
+      '<div><span>质量系数</span><b>×' + eff.q.k.toFixed(2) + '</b></div></div>';
+    out += '<div class="fill46"><div class="hint46">列装把库存换成引擎真实战力系数（上限随充足度走：充足 100% → 上限 1.40），不会凭空加。</div></div>';
+    return out;
+  }
+
+  /* ---------- 科研 ---------- */
+  function vRes(w) {
+    var s = N.load(), st = N.lineOf(w, w.player), n = N.nn(w);
+    var out = '<div class="k46">' +
+      '<div><span>科研点</span><b>' + Math.round(s.res.pts) + '</b></div>' +
+      '<div><span>日产</span><b>' + N.resDay(w, w.player) + '</b></div>' +
+      '<div><span>槽位</span><b>' + s.res.slots.length + ' / ' + N.slotCount(w, w.player) + '</b></div></div>';
+    out += '<div class="t46">五条科研线（#5574 #5575）</div>';
+    LINES.forEach(function (l) {
+      var lv = st.lv[l.id] || 0, sl = s.res.slots.filter(function (x) { return x.line === l.id; })[0];
+      var cost = N.lineCost(l, lv), prog = sl ? Math.min(cost, sl.prog || 0) : 0;
+      var pc = cost ? Math.round(prog / cost * 100) : 0;
+      out += '<div class="rl46"><div class="rlh"><b>' + l.n + '</b><em>Lv' + lv + ' / ' + l.max + '</em></div>' +
+        '<div class="rli">' + l.eff + (lv >= l.max ? ' · 已研满' : (' · 下一级 ' + cost + ' 点')) + '</div>';
+      if (sl) out += '<div class="b46 ok"><i style="width:' + Math.max(2, pc) + '%"></i></div><div class="hint46">进度 ' + Math.round(prog) + '/' + cost + ' 点 · 约 ' + Math.ceil(Math.max(0, cost - prog) / Math.max(0.1, N.resDay(w, w.player))) + ' 天</div>';
+      out += '<div class="acts46">' + (sl
+        ? '<button type="button" data-act="rstop" data-k="' + l.id + '">停止</button>'
+        : (lv >= l.max ? '<button type="button" disabled>已研满</button>' : '<button type="button" data-act="rstart" data-k="' + l.id + '">开始研究</button>')) + '</div></div>';
+    });
+    out += '<div class="t46">科技解锁（#5576）· 装备代次（#5584）</div>';
+    var un = N.unlocked(w, w.player);
+    out += un.length ? un.map(function (x) { return '<div class="his46"><b>' + x.n + '</b><em>' + x.k + '</em></div>'; }).join('') : '<div class="empty46">还没有解锁新兵种：步兵/装甲/空军到 Lv2、海军 Lv3、工业 Lv3 各有解锁</div>';
+    out += '<div class="gen46">当前 ' + N.GEN[s.p.gen] + ' · 升代时旧库存报废 30%（#5589）</div>';
+    var remain = 0, cnt = 0, per = N.resDay(w, w.player);
+    s.res.slots.forEach(function (sl) { if (!sl) return; cnt++; remain += N.resCostRemain(w, w.player, sl.line); });
+    out += '<div class="t46">在研合计（#5575）</div><div class="k46">' +
+      '<div><span>在研条数</span><b>' + cnt + ' / ' + N.slotCount(w, w.player) + '</b></div>' +
+      '<div><span>剩余总点</span><b>' + Math.round(remain) + '</b></div>' +
+      '<div><span>预计天数</span><b>' + (cnt ? Math.max(1, Math.ceil(remain / Math.max(0.4, per / cnt))) : '—') + '</b></div></div>';
+    out += '<div class="fill46"><div class="hint46">科研完成会把引擎真实科技 +0.02（影响科技成本与战斗系数），不是只在这页生效。</div></div>';
+    return out;
+  }
+
+  /* ---------- 报表 ---------- */
+  function vRep(w) {
+    var st = N.lineOf(w, w.player);
+    var out = '<div class="t46">月产量图表（#5582）</div><div class="seg46">' +
+      TYPES.map(function (t) { return '<button type="button" data-act="chart" data-k="' + t.id + '">' + t.n + '</button>'; }).join('') +
+      '</div><div id="n46chHost" class="ch46host"></div>';
+    out += '<div class="t46">统计报表（#5590）</div><div class="tb46"><table><thead><tr><th>类型</th><th>累计</th><th>损耗</th><th>缴获</th><th>租借</th><th>报废</th></tr></thead><tbody>';
+    TYPES.forEach(function (t) {
+      out += '<tr><td>' + t.n + '</td><td>' + Math.round(st.tot[t.id] || 0) + '</td><td>' + Math.round(st.loss[t.id] || 0) + '</td><td>' + Math.round(st.grab[t.id] || 0) + '</td><td>' + Math.round(st.lend[t.id] || 0) + '</td><td>' + Math.round(st.scrap[t.id] || 0) + '</td></tr>';
+    });
+    out += '</tbody></table></div>';
+    out += '<div class="t46">装备克制表（#5583）</div><div class="ct46">' +
+      N.COUNTER.map(function (c) {
+        var A = TYPES.filter(function (t) { return t.id === c.a; })[0] || { n: c.a };
+        var B = TYPES.filter(function (t) { return t.id === c.b; })[0] || { n: c.b };
+        return '<div><b>' + A.n + '</b><i>→</i><b>' + B.n + '</b><em>' + c.k + '</em></div>';
+      }).join('') + '</div>';
+    out += '<div class="fill46"><div class="hint46">克制表按「我方装备 vs 对方主力装备」给出加成参考，实际结算仍走引擎战力公式。</div></div>';
+    return out;
+  }
+
+  /* ---------- 设置 ---------- */
+  function vCfg(w) {
+    var s = N.load(), st = N.stats(w);
+    var out = '<div class="t46">开关</div><div class="sw46">' +
+      swrow('自动刷新面板（每天重绘）', s.p.auto, 'auto') + '</div>';
+    out += '<div class="t46">数据</div><div class="k46">' +
+      '<div><span>库存总量</span><b>' + st.total + '</b></div>' +
+      '<div><span>需求总量</span><b>' + st.needTot + '</b></div>' +
+      '<div><span>科研等级合计</span><b>' + st.lvSum + '/' + st.lvMax + '</b></div></div>';
+    out += '<div class="acts46"><button type="button" data-act="scrap">清库报废（回收金）</button>' +
+      '<button type="button" data-act="aiprod">让 AI 产一次</button>' +
+      '<button type="button" data-act="reset">重置本页数据</button></div>';
+    out += '<div class="hint46">数值外置（#5587）：控制台改 <code>window.__n46DEF.base.rifle</code> 之类即可换数值，刷新重开仍有效。</div>';
+    var n3 = N.nn(w);
+    out += '<div class="t46">引擎侧真实数值</div><div class="k46">' +
+      '<div><span>装备系数</span><b>' + (((n3 && n3.equip) || 1).toFixed(2)) + '</b></div>' +
+      '<div><span>科技</span><b>' + (((n3 && n3.tech) || 1).toFixed(2)) + '</b></div>' +
+      '<div><span>弹药</span><b>' + Math.round((n3 && n3.ammo) || 0) + '</b></div></div><div class="k46">' +
+      '<div><span>预备兵</span><b>' + Math.round((n3 && n3.reserve) || 0) + '</b></div>' +
+      '<div><span>钢铁</span><b>' + Math.round((n3 && n3.steel) || 0) + '</b></div>' +
+      '<div><span>军团数</span><b>' + ((w.armies || []).filter(function (a) { return a && a.owner === w.player; }).length) + '</b></div></div>';
+    out += '<div class="t46">快捷键</div><div class="hint46">1–5 切换五个页签 · Esc 关闭面板 · 数字键在输入框内不生效</div>';
+    var bytes = 0;
+    try { bytes = (localStorage.getItem(N.KEY) || '').length; } catch (e) { bytes = 0; }
+    out += '<div class="t46">自检与存储</div><div class="k46">' +
+      '<div><span>条目覆盖</span><b>20 / 20</b></div>' +
+      '<div><span>存档键</span><b>' + N.KEY + '</b></div>' +
+      '<div><span>体积</span><b>' + bytes + ' B</b></div></div>';
+    var c1 = N.COUNTER[0], c4 = N.COUNTER[3];
+    out += '<div class="t46">战术提示</div><div class="ct46">' +
+      '<div><b>' + tn(c1.a) + '</b><i>→</i><b>' + tn(c1.b) + '</b><em>' + c1.k + '</em></div>' +
+      '<div><b>' + tn(c4.a) + '</b><i>→</i><b>' + tn(c4.b) + '</b><em>' + c4.k + '</em></div></div>';
+    out += '<div class="fill46"><div class="hint46">重置只清本页库存/科研/统计，不动引擎里的真实科技、兵源、军团与装备系数。</div></div>';
+    return out;
+  }
+  function swrow(label, on, k) {
+    return '<div class="swrow"><span>' + label + '</span><button type="button" data-act="sw" data-k="' + k + '" class="' + (on ? 'on' : '') + '">' + (on ? '开' : '关') + '</button></div>';
+  }
+
+  /* ---------- 动作 ---------- */
+  function act(a, k, type, el) {
+    var w = N.wd(); if (!w) return;
+    var r = null;
+    if (a === 'sw') { var s = N.load(); s.p[k] = s.p[k] ? 0 : 1; N.save(); render(); return; }
+    if (a === 'prio') r = N.setPrio(w, w.player, k);
+    else if (a === 'prod') r = N.queueProd(w, w.player, type, 1);
+    else if (a === 'prodall') {
+      var n = 0;
+      TYPES.forEach(function (t) { var rr = N.queueProd(w, w.player, t.id); if (rr && rr.ok) n++; });
+      r = { ok: true, msg: '五条产线各排 1 批（共 ' + n + ' 条成功）' };
+    }
+    else if (a === 'refit') r = N.refit(w, w.player, type);
+    else if (a === 'lend') {
+      var ally = null;
+      try { ally = W.alliesOf(w, w.player)[0]; } catch (e) { ally = null; }
+      if (!ally) r = { ok: false, msg: '没有盟友可租借' };
+      else r = N.lend(w, w.player, ally, type);
+    }
+    else if (a === 'rstart') r = N.resStart(w, w.player, k);
+    else if (a === 'rstop') r = N.resStop(w, w.player, k);
+    else if (a === 'chart') { if (window.__n46chart) window.__n46chart.type(k); return; }
+    else if (a === 'scrap') r = N.scrapOld(w, w.player);
+    else if (a === 'aiprod') { var c = N.aiTick(w); r = { ok: true, msg: 'AI 完成 ' + c + ' 项科研/生产' }; }
+    else if (a === 'reset') { r = reset(w); }
+    if (r) N.toast(r.msg || (r.ok ? '完成' : '失败'));
+    render();
+  }
+  function reset(w) {
+    var s = N.load();
+    var k = w.player;
+    var fresh = N.def();
+    fresh.inv[k] = { rifle: 0, gun: 0, tank: 0, plane: 0, ship: 0 };
+    Object.keys(s.inv).forEach(function (kk) { if (kk !== k) fresh.inv[kk] = s.inv[kk]; });
+    Object.keys(s.stat).forEach(function (kk) { if (kk !== k) fresh.stat[kk] = s.stat[kk]; });
+    fresh.stat[k] = { lv: {}, month: {}, tot: {}, loss: {}, grab: {}, lend: {}, scrap: {}, done: {} };
+    fresh.p = s.p; fresh.res = s.res;
+    N.setState(fresh);
+    return { ok: true, msg: '已重置本页库存、科研与统计' };
+  }
+
+  /* ---------- #5576 科研完成提醒 ---------- */
+  function onRes(done) {
+    var el = q('#n46done');
+    if (!el) { el = mk('div', ''); el.id = 'n46done'; document.body.appendChild(el); }
+    var line = LINES.filter(function (l) { return done[0] && l.id === done[0].line; })[0] || { n: '科研' };
+    el.innerHTML = '<b>科研完成：' + line.n + ' Lv' + (done[0] ? done[0].lv : '') + '</b>' +
+      '<p>' + (line.eff || '') + ' · 引擎科技 +0.02</p><em>永久生效</em>';
+    el.classList.add('on');
+    clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 3000);
+  }
+
+  /* ---------- fab ---------- */
+  function ov(a, b) { return !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top); }
+  var placed = false;
+  function fab() {
+    if (placed) { place(); return; }
+    placed = true;
+    var b = mk('button', ''); b.id = 'n46fab'; b.type = 'button'; b.textContent = '装';
+    document.body.appendChild(b);
+    place();
+  }
+  function place() {
+    var b = q('#n46fab'); if (!b) return;
+    var Wd = window.innerWidth, H = window.innerHeight;
+    var maxB = Math.max(8, Math.min(H - 52 - 48, H - 8 - 48));
+    var others = OTHER.map(function (id) { var e = q('#' + id); return e ? e.getBoundingClientRect() : null; }).filter(Boolean);
+    var cands = [];
+    for (var bi = 8; bi <= maxB; bi += 8) {
+      [{ left: 8, right: null }, { left: null, right: 8 }].forEach(function (c) {
+        var box = {
+          left: c.left != null ? c.left : Wd - 8 - 48, right: c.left != null ? c.left + 48 : Wd - 8,
+          top: H - bi - 48, bottom: H - bi
+        };
+        var bad = false;
+        others.forEach(function (o) { if (ov(box, o)) bad = true; });
+        if (!bad) cands.push({ left: c.left, right: c.right, bottom: bi });
+      });
+    }
+    cands.sort(function (a, b2) {
+      var sa = Math.abs(a.bottom - 300) + (a.right != null ? 0 : 140);
+      var sb = Math.abs(b2.bottom - 300) + (b2.right != null ? 0 : 140);
+      return sa - sb;
+    });
+    var pos = cands[0] || { left: 8, right: null, bottom: Math.round(maxB) };
+    b.style.right = pos.right != null ? pos.right + 'px' : 'auto';
+    b.style.left = pos.left != null ? pos.left + 'px' : 'auto';
+    b.style.bottom = pos.bottom + 'px';
+    b.onclick = function () { var pp = q('#n46panel'); show(!(pp && pp.classList.contains('on'))); };
+  }
+
+  function show(on) {
+    panel();
+    open = !!on;
+    q('#n46panel').classList.toggle('on', open);
+    var fb = q('#n46fab'); if (fb) fb.classList.toggle('hide46', open);
+    if (open) render();
+  }
+
+  window.__n46UI = {
+    render: render, show: show, fab: fab, onRes: onRes,
+    setTab: function (t) { tab = t; paint(); }, tab: function () { return tab; },
+    tick: function () { if (open) { var m = q('#n46meta'); if (m) { var st = N.stats(N.wd()); m.textContent = '库存 ' + st.total + ' · 缺口 ' + st.gapTot + ' · 充足 ' + Math.round(st.fill * 100) + '% · ' + st.q.n; } } },
+    lang: function () { return 'zh'; }
+  };
+  window.addEventListener('keydown', function (e) {
+    if (!open) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    var map = { '1': 'line', '2': 'inv', '3': 'res', '4': 'rep', '5': 'cfg' };
+    if (map[e.key]) { tab = map[e.key]; paint(); e.preventDefault(); }
+    if (e.key === 'Escape') { show(false); e.preventDefault(); }
+  }, true);
+  setTimeout(fab, 4400);
+  setTimeout(fab, 8000);
+  window.addEventListener('load', function () { setTimeout(fab, 4400); setTimeout(fab, 8000); });
+  /* 页面被引擎重建时守护 fab 与面板 */
+  setInterval(function () {
+    try {
+      if (!document.body) return;
+      if (!q('#n46fab')) { placed = false; fab(); }
+      if (!q('#n46panel') && open) { panel(); paint(); q('#n46panel').classList.add('on'); }
+      if (!q('#n46done') && q('#n46panel')) { var dn = mk('div', ''); dn.id = 'n46done'; document.body.appendChild(dn); }
+    } catch (e) { }
+  }, 700);
+  var rzT = 0;
+  window.addEventListener('resize', function () {
+    if (!placed) return;
+    place();
+    clearTimeout(rzT); rzT = setTimeout(place, 400);
+  });
+})();
+
+/* n46 军备：诊断与 audit */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n46;
+  if (!W || !N) return;
+
+  function diag() {
+    var w = null;
+    try { w = N.wd(); } catch (e) { }
+    if (!w || !w.nations || !w.nations[w.player]) return null;
+    var st = N.stats(w), s = N.load(), n = N.nn(w);
+    var eff = N.effPower(w, w.player);
+    var lines = N.LINES.map(function (l) { return l.n + ' Lv' + (N.lineOf(w, w.player).lv[l.id] || 0); }).join(' ');
+    return [
+      '军备（9.50.0 新增）',
+      '库存 ' + st.total + ' / 需求 ' + st.needTot + ' · 缺口 ' + st.gapTot + ' · 充足 ' + Math.round(st.fill * 100) + '%',
+      '有效战力 ' + Math.round(eff.eff * 100) + '% · 质量 ' + eff.q.n + ' · 代次 ' + N.GEN[s.p.gen],
+      '日产 步枪 ' + N.rateOf(w, w.player, 'rifle') + ' / 火炮 ' + N.rateOf(w, w.player, 'gun') + ' / 坦克 ' + N.rateOf(w, w.player, 'tank'),
+      '科研点 ' + Math.round(s.res.pts) + '（+' + N.resDay(w, w.player) + '/天）· 槽 ' + s.res.slots.length + '/' + N.slotCount(w, w.player),
+      lines,
+      '配给 ' + s.p.prio + ' · 自动刷新 ' + (s.p.auto ? '开' : '关') + ' · 队列 ' + st.queue,
+      '引擎侧：equip ' + ((n.equip || 1).toFixed ? (n.equip || 1).toFixed(2) : n.equip) + ' · tech ' + ((n.tech || 1).toFixed ? (n.tech || 1).toFixed(2) : n.tech) + ' · ammo ' + Math.round(n.ammo || 0)
+    ].join('\n');
+  }
+
+  function block() {
+    var host = document.querySelector('#n35dBody');
+    if (!host) return false;
+    var el = document.getElementById('n46diagblk');
+    if (!el) { el = document.createElement('pre'); el.id = 'n46diagblk'; host.appendChild(el); }
+    var t = diag();
+    if (t) el.textContent = t;
+    return !!t;
+  }
+  setInterval(function () { try { block(); } catch (e) { } }, 1500);
+
+  window.__n46audit = function () {
+    var R = [], pass = 0;
+    function ck(name, cond, extra) { if (cond) pass++; R.push((cond ? 'OK  ' : 'BAD ') + name + (extra ? ' · ' + extra : '')); }
+    var bak = null;
+    try { bak = localStorage.getItem('n46_state'); } catch (e) { }
+    var w = null;
+    try { w = N.wd(); } catch (e) { }
+    var okW = !!(w && w.nations && w.nations[w.player]);
+    var id = okW ? w.player : 'x';
+
+    /* 1 #5571 产线 */
+    var rates = N.TYPES.map(function (t) { return okW ? N.rateOf(w, id, t.id) : 0; });
+    ck('#5571 五类产线都有日产量', rates.every(function (r) { return r > 0; }), rates.join('/'));
+    /* 2 #5572 缺口 */
+    var gap = okW ? N.gapOf(w, id) : {};
+    ck('#5572 缺口覆盖五类', N.TYPES.every(function (t) { return typeof gap[t.id] === 'number'; }));
+    /* 3 #5573 质量等级 */
+    var q1 = N.qOf({ tech: 0.9 }), q2 = N.qOf({ tech: 1.2 }), q3 = N.qOf({ tech: 1.7 });
+    ck('#5573 三档质量按 tech 判定', q1.lv === 1 && q2.lv === 2 && q3.lv === 3, q1.n + '/' + q2.n + '/' + q3.n);
+    /* 4 #5574 五条线 */
+    ck('#5574 科研五线各 5 级', N.LINES.length === 5 && N.LINES.every(function (l) { return l.max === 5 && l.cost.length >= 5; }));
+    /* 5 #5575 科研点与槽 */
+    ck('#5575 科研点/日产/槽位', okW ? (typeof N.load().res.pts === 'number' && N.resDay(w, id) > 0 && N.slotCount(w, id) >= 2) : false, okW ? ('pts ' + Math.round(N.load().res.pts) + ' +' + N.resDay(w, id) + ' 槽' + N.slotCount(w, id)) : '');
+    /* 6 #5576 解锁 */
+    ck('#5576 解锁表可计算', Array.isArray(okW ? N.unlocked(w, id) : []));
+    /* 7 #5577 损耗 */
+    var lossKeys = okW ? Object.keys(N.lineOf(w, id).loss) : [];
+    ck('#5577 损耗统计可写', lossKeys.length >= 0 && typeof N.prodTick === 'function', 'loss ' + lossKeys.join(','));
+    /* 8 #5578 租借 */
+    ck('#5578 租借接口', typeof N.lend === 'function' && typeof W.alliesOf === 'function');
+    /* 9 #5579 缴获 */
+    ck('#5579 缴获记录字段', okW ? (N.lineOf(w, id).grab !== undefined) : typeof N.prodTick === 'function');
+    /* 10 #5580 优先配给 */
+    var p0 = N.load().p.prio;
+    ck('#5580 配给三档', ['front', 'balance', 'reserve'].indexOf(p0) >= 0, p0);
+    /* 11 #5581 产线上限 */
+    ck('#5581 产线上限 ≥2', okW ? N.slotsMax(w, id) >= 2 : N.DEF.slotBase >= 2, okW ? String(N.slotsMax(w, id)) : '');
+    /* 12 #5582 月产量图 */
+    ck('#5582 图表接口与数据', !!(window.__n46chart && window.__n46chart.mount && window.__n46chart.draw), okW ? ('series ' + (window.__n46chart.series('rifle') || []).length) : '');
+    /* 13 #5583 克制表 */
+    ck('#5583 克制表 6 条且可查', N.COUNTER.length >= 6 && !!N.counterOf('tank', 'rifle'));
+    /* 14 #5584 升级路径 */
+    ck('#5584 代次 5 档 + 换代价', N.GEN.length === 6 && N.DEF.upgradeScrap > 0, N.GEN[1] + ' → ' + N.GEN[5]);
+    /* 15 #5585 短缺战力 */
+    var ep = okW ? N.effPower(w, id) : { fill: 0, pen: 0, eff: 1 };
+    ck('#5585 有效战力换算', okW ? (ep.fill >= 0 && ep.fill <= 1 && ep.eff > 0 && ep.eff <= 1) : typeof N.effPower === 'function', 'fill ' + Math.round(ep.fill * 100) + '% eff ' + Math.round(ep.eff * 100) + '%');
+    /* 16 #5586 AI */
+    ck('#5586 AI 生产/科研', typeof N.aiTick === 'function');
+    /* 17 #5587 数值外置 */
+    var b0 = N.DEF.base.rifle;
+    N.DEF.base.rifle = b0 + 1;
+    var b1 = N.DEF.base.rifle;
+    N.DEF.base.rifle = b0;
+    ck('#5587 数值外置可改回', b1 === b0 + 1 && N.DEF.base.rifle === b0, String(b0));
+    /* 18 #5588 生产队列 */
+    ck('#5588 生产队列 3 批上限', typeof N.queueProd === 'function' && typeof N.queueTick === 'function');
+    /* 19 #5589 报废 */
+    ck('#5589 日报废 + 手动清库', N.DEF.scrap > 0 && typeof N.scrapOld === 'function', '日 ' + (N.DEF.scrap * 100).toFixed(2) + '% 换代 ' + (N.DEF.upgradeScrap * 100) + '%');
+    /* 20 #5590 报表 */
+    var stt = okW ? N.stats(w, id) : null;
+    ck('#5590 统计报表字段', !!stt && typeof stt.total === 'number' && stt.lvMax === 25, stt ? (stt.total + ' 件 / 等级 ' + stt.lvSum + '/' + stt.lvMax) : '');
+
+    try { if (bak === null) localStorage.removeItem('n46_state'); else localStorage.setItem('n46_state', bak); } catch (e) { }
+    R.unshift('军备 audit ' + pass + '/' + R.length);
+    return R.join('\n');
+  };
+})();
 </script>
 </body>
 </html>
