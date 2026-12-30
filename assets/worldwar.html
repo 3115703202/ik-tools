@@ -12520,7 +12520,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.38.0';
+  var VERSION = '9.39.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12634,7 +12634,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.38.0';
+  var VERSION = '9.39.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12818,7 +12818,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.38.0';
+  var VERSION = '9.39.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -13052,7 +13052,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.38.0';
+  var VERSION = '9.39.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -13151,7 +13151,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.38.0';
+  var VERSION='9.39.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -13181,7 +13181,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.38.0';
+  var VERSION='9.39.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -13203,7 +13203,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.38.0';
+  var VERSION='9.39.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -13224,7 +13224,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.38.0';
+  var VERSION='9.39.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -13248,7 +13248,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.38.0';
+  var VERSION='9.39.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -13269,7 +13269,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.38.0';
+  var VERSION='9.39.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -14034,7 +14034,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.38.0';
+  var VER = '9.39.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -15577,7 +15577,7 @@ function updatePpChip(){
   }
 
   window.__n26 = {
-    ver: '9.38.0',
+    ver: '9.39.0',
     refresh: refresh,
     enhance: enhance,
     ask: ask, closeAsk: closeAsk,
@@ -15615,7 +15615,7 @@ function updatePpChip(){
 /* ===== n27：内政建设（F07）+ 军备生产（F08）= 9.31.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.38.0';
+  var VER = '9.39.0';
   var ST = {
     sort: 'type', pick: false, sel: {}, pause: {}, lastBq: null, done: [], plog: [], bl: [],
     lastEq: null, trend: [], qsig: '', t: 0
@@ -16105,7 +16105,7 @@ function updatePpChip(){
 /* ===== n28：科技树（F09）+ 国策树（F10）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.38.0';
+  var VER = '9.39.0';
   var ST = {
     scale: 1, q: '', lazy: 0, cmpA: 0, cmpB: 1, sel: null, fq: '', fbr: { mil: 1, eco: 1, dip: 1 },
     lastDay: -1, lastDone: -1, hist: [], fhist: [], sig: '', t: 0, ask: null, modal: null
@@ -16663,7 +16663,7 @@ function updatePpChip(){
 /* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.38.0';
+  var VER = '9.39.0';
   var KEY = 'ww29_tpl', KEYK = 'ww29_read';
   var ST = {
     airTpl: [], navTpl: [], tplName: '', regionOpen: 1, pickMode: 0, region: null, radius: 300,
@@ -17295,7 +17295,7 @@ function updatePpChip(){
 <script id="n30js">
 /* ===== n30：F13 图鉴 + F14 设置与存档 = 9.37.0 ===== */
 (function () {
-  var VER = '9.38.0', BUILD = '635';
+  var VER = '9.39.0', BUILD = '636';
   var K = 'ww30_', ST = {
     tab: 'nat', q: '', hist: [], cont: 'all', camp: 'all', sort: 'name', sel: null, cmp: [], fav: {},
     batch: 1, err: '', kb: -1, setq: '', grp: { play: 1, exp: 1, save: 0, adv: 0 },
@@ -17632,7 +17632,7 @@ function updatePpChip(){
       var desc;
       if (!s.o) desc = L('空槽 · 点「存」写入当前进度', 'empty');
       else desc = (s.o.era || '—') + ' · ' + (s.o.n || (s.o.s && s.o.s.player) || L('未知国家', '?')) + ' · ' + L('第 ' + (s.o.d || 0) + ' 天', 'day ' + (s.o.d || 0)) +
-        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.38.0'), 'v' + (s.o.ver || '9.38.0'));
+        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.39.0'), 'v' + (s.o.ver || '9.39.0'));
       return '<div class="n30it"><div class="l"><b>' + L('存档 ', 'Slot ') + i + '</b><em>' + esc(desc) + '</em></div>' +
         '<div class="r"><button data-n30="slotSave:' + i + '">' + L('存', 'Save') + '</button>' +
         '<button data-n30="slotLoad:' + i + '">' + L('读', 'Load') + '</button>' +
@@ -18070,7 +18070,7 @@ function updatePpChip(){
 <script id="n31js">
 /* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.37.0 ===== */
 (function () {
-  var VER = '9.38.0', BUILD = '633', K = 'ww31_';
+  var VER = '9.39.0', BUILD = '633', K = 'ww31_';
   var ST = {
     tab: 'night', sel: null, mm: 1, ar: 1, nato: 1, log: [], eco: [], cool: {}, moves: [],
     res: null, eres: null, pol: { oil: '1', rat: '1', lab: '1' }, polcd: 0, tax: '1',
@@ -19856,7 +19856,7 @@ function updatePpChip(){
 (function () {
   'use strict';
   var E = window.WW_ENGINE || {};
-  var VER = '9.38.0', BUILD = '635';
+  var VER = '9.39.0', BUILD = '636';
   function W() { try { return (window.__ww && __ww.world) || null; } catch (e) { return null; } }
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -20617,7 +20617,7 @@ function updatePpChip(){
 (function(){
 if(window.__n34boot) return; window.__n34boot=1;
   // ============ worldwar 9.38.0 n34：F21 作战计划 + F22 战争部/和谈/事件简报 ============
-  var VER = '9.38.0', BUILD = '635';
+  var VER = '9.39.0', BUILD = '636';
   function L() { try { return (typeof getLang === 'function' && getLang() === 'en') ? 'en' : 'zh'; } catch (e) { return 'zh'; } }
   function T(zh, en) { return L() === 'en' ? (en || zh) : zh; }
   function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
@@ -21690,6 +21690,1305 @@ if(window.__n34boot) return; window.__n34boot=1;
   };
 
 })();
+</script>
+
+<style id="n35css">
+/* ============ n35：帮助中心 · 新手引导 · 经典模式 · 移动端/i18n/性能（F23+F24） ============ */
+
+/* ---- 帮助中心改造：目录 + 正文，可折叠、可搜索 ---- */
+#hoiHelp .box{ width:min(720px,94vw); max-height:88vh; padding:0; display:flex; flex-direction:column; overflow:hidden; }
+#hoiHelp .n35htop{ padding:12px 14px 8px; border-bottom:1px solid rgba(150,125,80,.22); flex:0 0 auto; }
+#hoiHelp .n35htop h3{ margin:0 0 3px; }
+#hoiHelp .n35htop .sub{ margin-bottom:8px; }
+#hoiHelp .n35hver{ color:#e7c887; letter-spacing:.6px; }
+#hoiHelp .n35hsearch{ display:flex; gap:6px; align-items:center; width:100%; box-sizing:border-box; }
+#hoiHelp .n35hsearch input{ flex:1 1 0; box-sizing:border-box; min-width:0; height:36px; padding:0 10px; border:1px solid #6f5c3c;
+  background:#241c10; color:#e9d9b4; font-size:12px; border-radius:3px; outline:none; }
+#hoiHelp .n35hsearch input:focus{ border-color:#c8a55e; box-shadow:0 0 0 2px rgba(200,165,94,.25); }
+#hoiHelp .n35hsearch input::placeholder{ color:#8c7c60; }
+#hoiHelp .n35hsearch button{ margin:0; float:none; height:36px; min-width:44px; padding:0 10px; }
+#hoiHelp .n35hmain{ flex:1 1 auto; display:grid; grid-template-columns:186px minmax(0,1fr); min-height:0; overflow:hidden; }
+#hoiHelp .n35hnav{ overflow:auto; padding:8px 6px 12px; border-right:1px solid rgba(150,125,80,.18); }
+#hoiHelp .n35hnav button{ display:block; width:100%; float:none; margin:0 0 3px; height:auto; min-height:38px;
+  padding:7px 9px; text-align:left; border:1px solid transparent; background:transparent; color:#c3b394;
+  font-size:11.5px; line-height:1.35; border-radius:3px; }
+#hoiHelp .n35hnav button:hover{ background:rgba(200,165,94,.10); }
+#hoiHelp .n35hnav button[aria-current="true"]{ background:rgba(200,165,94,.18); border-color:#8c7145; color:#f0dcae; }
+#hoiHelp .n35hnav button i{ display:block; font-style:normal; font-size:9.5px; color:#8d7e63; margin-top:2px; }
+#hoiHelp .n35hbody{ overflow:auto; padding:10px 14px 16px; min-height:0; }
+#hoiHelp .n35hsec{ margin:0 0 4px; font-size:12.5px; color:#e7d2a1; letter-spacing:.6px; }
+#hoiHelp .n35hsec em{ font-style:normal; color:#8d7e63; font-size:10px; margin-left:6px; }
+#hoiHelp .n35hrow{ display:flex; gap:10px; padding:8px 0; border-bottom:1px solid rgba(150,125,80,.14); font-size:11.5px; line-height:1.62; }
+#hoiHelp .n35hrow b{ flex:0 0 86px; color:#d9c193; font-weight:600; }
+#hoiHelp .n35hrow span{ color:#b3a78c; min-width:0; overflow-wrap:anywhere; }
+#hoiHelp .n35hrow span .n35t{ border-bottom:1px dotted #c8a55e; color:#e0cfa8; cursor:help; }
+#hoiHelp .n35hhit{ background:rgba(232,190,96,.22); color:#ffe6ae; border-radius:2px; }
+#hoiHelp .n35hempty{ padding:26px 8px; text-align:center; color:#8d7e63; font-size:11.5px; line-height:1.7; }
+#hoiHelp .n35hfold{ display:flex; justify-content:space-between; align-items:center; width:100%; margin:12px 0 0;
+  min-height:38px; padding:0 10px; background:#241c10; border:1px solid #5b4c33; color:#c9b992; font-size:11px; }
+#hoiHelp .n35hfoot{ flex:0 0 auto; padding:9px 14px 12px; border-top:1px solid rgba(150,125,80,.22);
+  display:flex; gap:8px; flex-wrap:wrap; }
+#hoiHelp .n35hfoot button{ margin:0; float:none; min-height:38px; padding:0 14px; }
+
+/* 小屏：单列，目录折叠成横向 chips */
+@media (max-width:620px){
+  #hoiHelp .box{ width:96vw; max-height:92vh; }
+  #hoiHelp .n35hmain{ grid-template-columns:minmax(0,1fr); }
+  #hoiHelp .n35hnav{ display:flex; gap:6px; overflow-x:auto; overflow-y:hidden; border-right:0;
+    border-bottom:1px solid rgba(150,125,80,.18); padding:7px 8px; flex-wrap:nowrap; }
+  #hoiHelp .n35hnav button{ flex:0 0 auto; width:auto; margin:0; white-space:nowrap; }
+  #hoiHelp .n35hnav button i{ display:none; }
+  #hoiHelp .n35hnav.n35folded{ display:none; }
+  #hoiHelp .n35hrow{ flex-direction:column; gap:3px; }
+  #hoiHelp .n35hrow b{ flex:0 0 auto; }
+  #hoiHelp .n35hrow span{ font-size:11px; }
+}
+
+/* ---- 新手引导：高亮目标，不挡操作 ---- */
+#n35tour{ position:fixed; inset:0; z-index:90; pointer-events:none; display:none; }
+#n35tour.on{ display:block; }
+#n35tour .n35spot{ position:fixed; border:2px solid #e8be60; border-radius:6px; pointer-events:none;
+  box-shadow:0 0 0 9999px rgba(6,10,18,.62), 0 0 18px rgba(232,190,96,.55) inset;
+  transition:left .22s ease, top .22s ease, width .22s ease, height .22s ease; }
+#n35tour .n35bub{ position:fixed; pointer-events:auto; width:min(330px,88vw); padding:12px 13px 11px;
+  background:#1b2436; border:1px solid #4d6491; border-radius:8px; box-shadow:0 12px 34px rgba(0,0,0,.5);
+  color:#e9eefb; font-size:12.5px; line-height:1.6; }
+#n35tour .n35bub h4{ margin:0 0 5px; font-size:13.5px; color:#ffd98a; letter-spacing:.4px; }
+#n35tour .n35bub p{ margin:0 0 9px; color:#c8d4ea; }
+#n35tour .n35prog{ height:4px; background:rgba(255,255,255,.12); border-radius:2px; overflow:hidden; margin:0 0 4px; }
+#n35tour .n35prog i{ display:block; height:100%; background:#e8be60; width:20%; transition:width .2s; }
+#n35tour .n35step{ font-size:10.5px; color:#93a4c4; letter-spacing:.5px; margin:0 0 9px; }
+#n35tour .n35btns{ display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap; }
+#n35tour .n35btns button{ min-height:36px; min-width:64px; padding:0 12px; border-radius:5px; border:1px solid #55688f;
+  background:#2a3550; color:#dbe4f6; font-size:11.5px; cursor:pointer; }
+#n35tour .n35btns button[data-tour="next"]{ background:#3b5bd0; border-color:#4a6ae0; color:#fff; }
+#n35tour .n35btns button:disabled{ opacity:.42; cursor:default; }
+
+/* ---- 诊断与关于 ---- */
+#n35diag{ position:fixed; inset:0; z-index:95; display:none; align-items:center; justify-content:center;
+  background:rgba(4,8,14,.66); }
+#n35diag.on{ display:flex; }
+#n35diag .dbox{ width:min(560px,94vw); max-height:88vh; display:flex; flex-direction:column;
+  background:#121a28; border:1px solid #35456a; border-radius:10px; overflow:hidden;
+  box-shadow:0 18px 48px rgba(0,0,0,.55); }
+#n35diag header{ padding:12px 14px; border-bottom:1px solid #24314c; display:flex; align-items:center; gap:8px; }
+#n35diag header b{ font-size:14px; color:#e8eefc; letter-spacing:.5px; flex:1 1 auto; }
+#n35diag header button{ min-width:44px; min-height:44px; border:1px solid #3a4a6d; background:#1d283c;
+  color:#cbd7ee; border-radius:6px; font-size:13px; cursor:pointer; }
+#n35diag .dbody{ overflow:auto; padding:12px 14px 16px; font-size:12px; line-height:1.6; color:#c3cfe6; }
+#n35diag .dsec{ margin:14px 0 6px; font-size:11px; letter-spacing:1px; color:#7f92b8; text-transform:uppercase; }
+#n35diag .dsec:first-child{ margin-top:0; }
+#n35diag .dkv{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 10px; }
+#n35diag .dkv b{ color:#9fb0d2; font-weight:500; font-size:11.5px; }
+#n35diag .dkv span{ color:#e3eafb; word-break:break-all; }
+#n35diag .drow{ display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0; }
+#n35diag .drow button{ min-height:44px; padding:0 12px; border-radius:6px; border:1px solid #3a4a6d;
+  background:#1d283c; color:#cfdbf2; font-size:11.5px; cursor:pointer; }
+#n35diag .drow button.pri{ background:#2f4fb8; border-color:#3b62d4; color:#fff; }
+#n35diag .dlist{ margin:6px 0 0; padding:0; list-style:none; }
+#n35diag .dlist li{ padding:6px 0; border-bottom:1px solid #1f2a40; font-size:11.5px; color:#b9c6de; }
+#n35diag .dlist li em{ font-style:normal; color:#e2a3a3; }
+#n35diag .dok{ color:#7ddba0; } #n35diag .dbad{ color:#f0a0a0; }
+#n35diag .dchk{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:3px 8px; font-size:11px; }
+#n35diag .dchk i{ font-style:normal; color:#6f82a8; }
+#n35diag pre{ margin:6px 0 0; padding:8px 10px; background:#0b121e; border:1px solid #223049; border-radius:6px;
+  font-size:10.5px; line-height:1.55; color:#a9b8d2; max-height:180px; overflow:auto; white-space:pre-wrap; word-break:break-all; }
+
+/* ---- 经典模式：保留旧布局，修重叠 ---- */
+body.hoi-classic #pBelt{ flex-wrap:wrap; position:static; width:100%; height:auto; margin-top:4px; row-gap:2px; }
+body.hoi-classic .top{ height:auto; min-height:0; padding-bottom:4px; flex-wrap:wrap; row-gap:2px; }
+body.hoi-classic .top .date{ font-size:12px; }
+body.hoi-classic .top .spd b{ font-size:12px; }
+body.hoi-classic #pBelt .pill{ flex:0 1 auto; }
+body.hoi-classic #hoiRestore{ right:8px; bottom:88px; z-index:40; min-height:40px; }
+/* 第 33 版右侧图层条（#n33bar, top:118）与经典顶栏（103 高）贴边 → 下移 10px 并收窄，避免压住顶栏下沿 */
+body.hoi-classic #n33bar{ top:110px; right:4px; }
+body.hoi-classic #n33bar button{ min-width:54px; font-size:9px; }
+body.hoi-classic .side{ right:4px; }
+/* 旧「上手三步」模态在经典模式下居中盖地图 → 上移贴顶，限高可滚，点开始后不再出现 */
+body.hoi-classic #guide{ align-items:flex-start; padding-top:calc(103px + 8px); overflow:auto; }
+
+/* ---- 移动端：安全区、热区、字号下限 ---- */
+body.n35-sa #hoiHud header#hoiTop{ padding-top:calc(6px + env(safe-area-inset-top, 0px)); }
+body.n35-sa #hoiBottom{ padding-bottom:calc(6px + env(safe-area-inset-bottom, 0px)); }
+body.n35-sa #hoiMapbar{ bottom:calc(64px + env(safe-area-inset-bottom, 0px)); }
+body.n35-sa #hoiRail{ padding-left:env(safe-area-inset-left, 0px); }
+body.n35-sa #hoiOut{ padding-right:env(safe-area-inset-right, 0px); }
+body.n35-sa #hoiRestore{ bottom:calc(88px + env(safe-area-inset-bottom, 0px)); }
+
+/* 触控热区 ≥44×44（只放大可点元素的可点面积，不改视觉密度） */
+#hoiHud #hoiSpeed{ min-width:44px; min-height:44px; }
+#hoiHud #hoiTension{ min-width:48px; min-height:44px; }
+#hoiHud #hoiAlerts .hoi-alert{ min-height:44px; padding-top:4px; padding-bottom:4px; }
+#hoiHud #hoiLeftToggle{ min-width:44px; min-height:44px; width:44px; }
+/* 左栏竖排标签容器跟着热区加宽，避免文字被 overflow 裁掉 */
+#hoiHud #hoiRail{ width:48px; }
+#hoiHud .hoi-rail{ width:44px; min-height:44px; font-size:11px; }
+body.hoi-left-collapsed #hoiHud #hoiRail{ width:44px; }
+#hoiHud #hoiRightTab{ min-width:44px; }
+#hoiHud #hoiOutHead{ min-height:44px; }
+#hoiHud #hoiOutTabs button{ min-height:44px; min-width:44px; }
+#hoiHud #hoiBottom .hoi-gen, #hoiHud #hoiBottom .hoi-stance{ min-height:44px; min-width:44px; }
+#hoiHud #hoiFlag{ min-width:60px; }
+#hoiHud #hoiDate{ min-width:88px; min-height:44px; }
+#hoiHud #hoiTen{ min-width:44px; min-height:44px; }
+#hoiHud #hoiMenu{ min-width:44px; min-height:44px; }
+#hoiHud #hoiStats .hoi-stat{ min-height:44px; }
+#hoiHud #hoiMapbar button{ min-height:44px; min-width:44px; }
+#hoiHud #hoiOutFoot button{ min-height:44px; }
+#hoiHud .hoi-btn{ min-height:44px; min-width:56px; }
+#hoiHud #hoiFlag{ min-height:44px; }
+
+/* 面板内容纵向滚动，不撑破横屏 */
+#hoiHud #hoiOut, #hoiHud #hoiOut #hoiArmyList{ overflow-y:auto; min-height:0; }
+#hoiHud #hoiSet, #hoiHud .hoi-sheet{ overflow-y:auto; max-height:calc(100vh - 96px); }
+@media (orientation:landscape) and (max-height:520px){
+  #hoiHud header#hoiTop{ position:relative; }
+  #hoiHud #hoiOut{ max-height:calc(100vh - 104px); }
+  #n35tour .n35bub{ font-size:12px; }
+}
+
+/* 小屏字号下限：11px / 关键数值 13px */
+@media (max-width:600px){
+  #hoiHud #hoiRail .hoi-rail{ font-size:11px; }
+  #hoiHud #hoiOut{ font-size:11px; }
+  #hoiHud #hoiMapbar button{ font-size:11px; }
+  #hoiHud #hoiStats .hoi-stat i{ font-size:9.5px; }
+  #hoiHud #hoiStats .hoi-stat b{ font-size:13px; }
+  #hoiHud #hoiDateTxt{ font-size:13px; }
+  #hoiHud #hoiTen{ font-size:13px; }
+  #hoiHud #hoiBottom .hoi-btn{ font-size:11px; }
+  #hoiHud #hoiSelName{ font-size:12.5px; }
+}
+
+/* 英文长度预留 1.4×：按钮不截断、可换行 */
+html[lang^="en"] #hoiHud #hoiRail .hoi-rail,
+html[lang^="en"] #hoiHud .hoi-btn,
+html[lang^="en"] #hoiHud #hoiMapbar button,
+html[lang^="en"] #hoiHud #hoiOutFoot button{ min-width:calc(1.4em * 4); white-space:normal; line-height:1.25;
+  overflow-wrap:anywhere; height:auto; min-height:44px; padding-top:4px; padding-bottom:4px; }
+html[lang^="en"] #hoiHud #hoiStats .hoi-stat{ min-width:calc(1.4em * 3); }
+html[lang^="en"] #hoiHelp .n35hrow b{ flex-basis:112px; }
+html[lang^="en"] #hoiHelp .n35hrow span{ font-size:11.5px; }
+
+/* 键盘焦点环（所有 n35 与帮助控件） */
+#hoiHelp button:focus-visible, #hoiHelp input:focus-visible, #n35tour button:focus-visible,
+#n35diag button:focus-visible, #hoiHud button:focus-visible{ outline:2px solid #ffd98a; outline-offset:2px; }
+
+/* 触控热区：HUD 内所有按钮兜底 ≥44×44（#5283） */
+#hoiHud button{ min-height:44px; min-width:44px; }
+@media (max-width:640px){ #hoiSelName{ font-size:11px !important; } }
+#hoiHud #hoiStats .hoi-stat{ min-width:48px; }
+#hoiHud #hoiRightToggle{ min-width:44px; min-height:44px; }
+#hoiHud #hoiRightTab{ width:44px; }
+#hoiHud #w911Home{ min-width:44px; min-height:44px; }
+/* 补给汇总 4 格在 174px 右栏里装不下 44px 热区，改 2×2 */
+#hoiHud #w911Summary{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+#hoiHud #w911Summary button{ min-width:0; height:44px; }
+#hoiHud #hoiLeftToggle{ min-width:44px; min-height:44px; width:44px; }
+/* 左栏竖排标签容器跟着热区加宽，避免文字被 overflow 裁掉 */
+#hoiHud #hoiRail{ width:48px; }
+#hoiHud .hoi-rail{ width:44px; min-height:44px; font-size:11px; }
+body.hoi-left-collapsed #hoiHud #hoiRail{ width:44px; }
+/* 地图模式条：英文变长时允许换行，不往左溢出 */
+#hoiHud #hoiMapbar{ height:auto; min-height:44px; max-width:calc(100vw - 84px); flex-wrap:wrap; row-gap:3px; }
+#hoiHud #hoiMapbar button{ min-width:44px; min-height:44px; }
+html[lang^="en"] #hoiHud #hoiMapbar button{ min-width:44px; padding-left:6px; padding-right:6px; }
+html[lang^="en"] #hoiHud #hoiMapbar{ right:auto; left:8px; }
+html[lang^="en"] #hoiHud #hoiStats .hoi-stat{ min-width:0; }
+html[lang^="en"] #hoiHud #hoiStats{ max-width:calc(100vw - 210px); }
+/* 关键数值字号下限 13px（#5284 / #5290） */
+#hoiHud #hoiStats .hoi-stat b{ font-size:15px; }
+#hoiHud #hoiDateTxt{ font-size:13px; }
+#hoiHud #hoiTen{ font-size:13px; }
+
+/* 手册/诊断打开时，压掉会穿过浮层的 HUD 浮件 #5286 */
+body:has(#hoiHelp.on) #hoiMapbar,
+body:has(#hoiHelp.on) #hoiRightTab,
+body:has(#hoiHelp.on) #hoiOut,
+body:has(#hoiHelp.on) #hoiRail,
+body:has(#hoiHelp.on) #hoiLeftToggle,
+body:has(#hoiHelp.on) #n33bar,
+body:has(#hoiHelp.on) #hoiAlerts,
+body:has(#hoiHelp.on) #w911Home,
+body:has(#hoiHelp.on) #hoiBottom,
+body:has(#hoiHelp.on) #hoiPauseBig,
+body:has(#n35diag.on) #hoiMapbar,
+body:has(#n35diag.on) #hoiRightTab,
+body:has(#n35diag.on) #hoiOut,
+body:has(#n35diag.on) #hoiRail,
+body:has(#n35diag.on) #hoiLeftToggle,
+body:has(#n35diag.on) #n33bar,
+body:has(#n35diag.on) #hoiAlerts,
+body:has(n35diag.on) #w911Home,
+body:has(#n35diag.on) #w911Home,
+body:has(#n35diag.on) #hoiBottom,
+body:has(#n35diag.on) #hoiPauseBig{ visibility:hidden !important; }
+body:has(#hoiHelp.on) #hoiPauseBig,
+body:has(#n35diag.on) #hoiPauseBig{ display:none !important; }
+body:has(#hoiHelp.on) #toast,
+body:has(#n35diag.on) #toast{ display:none !important; }
+body:has(#hoiHelp.on) #tapPulse,
+body:has(#n35diag.on) #tapPulse{ display:none !important; }
+/* 搜索框：清空按钮留在框内 */
+#hoiHelp .n35hsearch{ display:grid; grid-template-columns:1fr 44px; gap:6px; align-items:center; width:100%; box-sizing:border-box; }
+#hoiHelp .n35hsearch input{ width:100%; min-width:0; box-sizing:border-box; }
+#hoiHelp .n35hsearch button{ width:44px; min-width:44px; padding:0; margin:0; float:none; }
+
+</style>
+<script id="n35js">
+(function(){
+if(window.__n35boot) return; window.__n35boot=1;
+  // ============ n35 外壳：版本号 / 语言源统一 / 崩溃日志 / 错误边界 / 安全区 / 性能 / 刷新合并 ============
+  var VER = '9.39.0', BUILD = '636', K35 = 'ww35_';
+  var KCRASH = K35 + 'crash', KTOUR = K35 + 'tour', KPERF = K35 + 'perf', KLITE = K35 + 'lite';
+
+  function L() {
+    try { if (typeof getLang === 'function') { var g = getLang(); if (g) return g === 'en' ? 'en' : 'zh'; } } catch (e) { }
+    try { if (typeof langEN === 'function') return langEN() ? 'en' : 'zh'; } catch (e) { }
+    return 'zh';
+  }
+  function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
+  function T(zh, en) { return L() === 'en' ? (en || zh) : zh; }
+  function q(s, r) { return (r || document).querySelector(s); }
+  function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function nm(v, d) { var n = +v; return isFinite(n) ? n : (d || 0); }
+  /* 数字/日期按语言本地化：#5290 —— 不写死「第N天」 */
+  function num(v) { var n = nm(v); return L() === 'en' ? n.toLocaleString('en-US') : String(n); }
+  function dayTxt(d) { return L() === 'en' ? ('Day ' + num(d)) : ('第 ' + num(d) + ' 天'); }
+  function pct(v) { return Math.round(nm(v)) + '%'; }
+
+  function toast(msg) { try { if (typeof showToast === 'function') showToast(msg, 'cap'); } catch (e) { } }
+  /* 自持提示条：不受游戏 toast 队列影响，用于「请旋转手机」这类必须看见的提示 */
+  function n35Tip(msg, ms) {
+    var el = document.getElementById('n35tip');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'n35tip';
+      el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 56px);'
+        + 'z-index:99;max-width:min(420px,90vw);padding:9px 13px;border-radius:8px;background:rgba(18,26,40,.96);'
+        + 'border:1px solid #4d6491;color:#e9eefb;font-size:12px;line-height:1.5;text-align:center;'
+        + 'box-shadow:0 8px 24px rgba(0,0,0,.45);display:none;pointer-events:none';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.display = 'block';
+    if (el._t) clearTimeout(el._t);
+    el._t = setTimeout(function () { el.style.display = 'none'; }, ms || 4200);
+  }
+
+  /* ---- 崩溃日志 #5295：版本 / 构建 / 面板 / 动作 / 栈，最多 20 条 ---- */
+  function crashAdd(panel, act, err) {
+    try {
+      var arr = JSON.parse(localStorage.getItem(KCRASH) || '[]');
+      if (!Array.isArray(arr)) arr = [];
+      var e = err || {};
+      arr.unshift({
+        t: Date.now(), v: VER, b: BUILD, p: String(panel || '?'), a: String(act || '?'),
+        m: String(e.message || e || '').slice(0, 400),
+        s: String(e.stack || '').slice(0, 1400)
+      });
+      if (arr.length > 20) arr.length = 20;
+      localStorage.setItem(KCRASH, JSON.stringify(arr));
+    } catch (x) { }
+    try { window.__n35LastCrash = (err && err.message) || String(err); } catch (x) { }
+  }
+  function crashList() { try { var a = JSON.parse(localStorage.getItem(KCRASH) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function crashClear() { try { localStorage.removeItem(KCRASH); } catch (e) { } }
+
+  /* ---- 错误边界 #5294：单块渲染失败不白屏，失败原因写在块里可重试 ---- */
+  function guard(name, fn) {
+    return function () {
+      try { return fn.apply(this, arguments); }
+      catch (e) { crashAdd(name, 'render', e); return null; }
+    };
+  }
+  window.addEventListener('error', function (ev) {
+    if (!ev) return;
+    crashAdd('window', 'error', { message: ev.message + ' @' + (ev.filename || '') + ':' + (ev.lineno || 0), stack: ev.error && ev.error.stack });
+  }, true);
+  window.addEventListener('unhandledrejection', function (ev) {
+    var r = ev && ev.reason;
+    crashAdd('window', 'promise', { message: (r && r.message) || String(r), stack: r && r.stack });
+  });
+
+  /* ---- 语言源统一 #5287/#5288：UI_LANG 与存档 e7.lang 不一致会让界面半中半英，启动时对齐 ---- */
+  function syncLangSource() {
+    var want = L();
+    var changed = false;
+    try {
+      var wl = localStorage.getItem('ww_lang');
+      if (wl !== want) { localStorage.setItem('ww_lang', want); changed = true; }
+    } catch (e) { }
+    if (changed) {
+      try { if (typeof setLang === 'function') setLang(want); } catch (e) { }
+      try { if (window.__hud25 && __hud25.refresh) __hud25.refresh(); } catch (e) { }
+      try { if (window.__n31 && __n31.refresh) { } } catch (e) { }
+      try { if (window.__n33 && __n33.refresh) { } } catch (e) { }
+    }
+    try { document.documentElement.lang = want === 'en' ? 'en-US' : 'zh-CN'; } catch (e) { }
+    return { want: want, changed: changed };
+  }
+  /* 语言切换：即时刷新 n35 全部界面，不需要重开游戏 #5288 */
+  function switchLang(v) {
+    v = v === 'en' ? 'en' : 'zh';
+    try { if (typeof setLang === 'function') setLang(v); } catch (e) { crashAdd('lang', 'setLang', e); }
+    try { if (window.__hud25 && __hud25.refresh) __hud25.refresh(); } catch (e) { }
+    try { document.documentElement.lang = v === 'en' ? 'en-US' : 'zh-CN'; } catch (e) { }
+    try { renderHelp(); } catch (e) { crashAdd('help', 'relang', e); }
+    try { if (TOUR.on) tourShow(); } catch (e) { }
+    try { if (DIAG.on) diagRender(); } catch (e) { }
+    try { paintLangChip(); } catch (e) { }
+    toast(v === 'en' ? 'Language switched to English' : '已切换为中文界面');
+  }
+
+  /* ---- 安全区 #5282 ---- */
+  function safeInsets() {
+    var out = { t: 0, b: 0, l: 0, r: 0 };
+    try {
+      var p = document.createElement('div');
+      p.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;'
+        + 'padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);'
+        + 'padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)';
+      document.body.appendChild(p);
+      var cs = getComputedStyle(p);
+      out.t = parseFloat(cs.paddingTop) || 0; out.b = parseFloat(cs.paddingBottom) || 0;
+      out.l = parseFloat(cs.paddingLeft) || 0; out.r = parseFloat(cs.paddingRight) || 0;
+      p.remove();
+    } catch (e) { }
+    return out;
+  }
+  function applySafeArea() {
+    var ins = safeInsets();
+    var has = (ins.t + ins.b + ins.l + ins.r) > 0;
+    document.body.classList.toggle('n35-sa', has);
+    return ins;
+  }
+
+  /* ---- 横屏锁定失败提示 #5281 ---- */
+  function tryLockLandscape() {
+    var done = function (ok, why) {
+      setOrientState(ok ? 'ok' : 'fail', why || '');
+      n35Tip(ok ? T('已锁定横屏', 'Landscape locked')
+        : T('请旋转手机：当前浏览器不支持自动横屏锁定', 'Please rotate your phone: this browser cannot lock orientation'), ok ? 2400 : 5200);
+      return ok;
+    };
+    try {
+      if (window.screen && screen.orientation && typeof screen.orientation.lock === 'function') {
+        return screen.orientation.lock('landscape').then(function () { return done(true, ''); })
+          .catch(function (e) { return done(false, (e && e.message) || 'lock rejected'); });
+      }
+    } catch (e) { return done(false, (e && e.message) || 'no orientation api'); }
+    return done(false, 'no orientation api');
+  }
+  var ORIENT = { state: 'idle', why: '' };
+  function setOrientState(s, w) {
+    ORIENT.state = s; ORIENT.why = w || '';
+    try { localStorage.setItem(K35 + 'orient', s + '|' + (w || '')); } catch (e) { }
+  }
+
+  /* ---- 性能 #5291：30fps 目标，持续低于 22fps 自动降特效 ---- */
+  var PERF = { fps: 0, min: 999, samples: 0, lite: false, lowSince: 0, autoOff: false };
+  try { PERF.lite = localStorage.getItem(KLITE) === '1'; } catch (e) { }
+  function applyLite() {
+    document.body.classList.toggle('n35-lite', !!PERF.lite);
+    try { localStorage.setItem(KLITE, PERF.lite ? '1' : '0'); } catch (e) { }
+  }
+  var _fr = 0, _f0 = 0;
+  function perfTick(ts) {
+    _fr++;
+    if (!_f0) _f0 = ts;
+    if (ts - _f0 >= 1000) {
+      PERF.fps = Math.round(_fr * 1000 / (ts - _f0));
+      PERF.samples++;
+      if (PERF.samples > 2) PERF.min = Math.min(PERF.min, PERF.fps);
+      _fr = 0; _f0 = ts;
+      if (DIAG.on) diagTick();
+      /* 自动降级：连续 6 秒 <22fps */
+      if (!PERF.lite && !PERF.autoOff) {
+        if (PERF.fps < 22) {
+          if (!PERF.lowSince) PERF.lowSince = Date.now();
+          else if (Date.now() - PERF.lowSince > 6000) {
+            PERF.lite = true; PERF.autoOff = true; applyLite();
+            try { localStorage.setItem(KPERF, JSON.stringify({ fps: PERF.fps, at: Date.now(), auto: 1 })); } catch (e) { }
+            if (!PERF.warned) { PERF.warned = 1; toast(T('帧率偏低，已自动降低特效（诊断页可恢复）', 'Low FPS: effects reduced automatically (restore in Diagnostics)')); }
+          }
+        } else PERF.lowSince = 0;
+      }
+    }
+    try { requestAnimationFrame(perfTick); } catch (e) { }
+  }
+
+  /* ---- 刷新合并 #5292：同一帧多次请求只渲染一次；同类 200ms 内合并 ---- */
+  var PEND = {}, PTIMER = 0;
+  function sched(key, fn, delay) {
+    PEND[key] = fn;
+    if (PTIMER) return;
+    PTIMER = setTimeout(function () {
+      PTIMER = 0;
+      var jobs = PEND; PEND = {};
+      Object.keys(jobs).forEach(function (k) {
+        try { jobs[k](); } catch (e) { crashAdd(k, 'refresh', e); }
+      });
+    }, delay == null ? 180 : delay);
+  }
+
+  /* ---- 触控热区与字号审计 #5283/#5284（供诊断页展示真实测量值） ---- */
+  function auditHit() {
+    var bad = [];
+    qa('#hoiHud button, #hoiHelp button, #n35diag button').forEach(function (b) {
+      if (!b || !b.getBoundingClientRect) return;
+      var r = b.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      if (getComputedStyle(b).visibility === 'hidden' || getComputedStyle(b).display === 'none') return;
+      if (r.width < 43.5 || r.height < 43.5) {
+        bad.push((b.id ? '#' + b.id : b.className.toString().slice(0, 24)) + ' ' + Math.round(r.width) + '×' + Math.round(r.height) + ' <' + (b.parentNode && b.parentNode.id ? b.parentNode.id : b.parentNode.className) + '>');
+      }
+    });
+    return bad;
+  }
+  function auditFont() {
+    var bad = [], narrow = window.innerWidth <= 640;
+    var keyEls = qa('#hoiHud #hoiStats .hoi-stat b, #hoiHud #hoiDateTxt, #hoiHud #hoiTen');
+    keyEls.forEach(function (b) {
+      if (!b || b.getBoundingClientRect().width <= 0) return;
+      var fs = parseFloat(getComputedStyle(b).fontSize) || 0;
+      if (fs < 12.5) bad.push('key ' + (b.id || b.className || b.tagName) + '=' + fs.toFixed(1) + 'px');
+    });
+    if (narrow) {
+      qa('#hoiHud .hoi-rail, #hoiHud #hoiMapbar button, #hoiHud .hoi-btn, #hoiHud #hoiOutFoot button, #hoiHud #hoiSelName').forEach(function (b) {
+        if (!b || b.getBoundingClientRect().width <= 0) return;
+        var fs = parseFloat(getComputedStyle(b).fontSize) || 0;
+        if (fs < 10.8) bad.push('small ' + (b.id || b.className || b.tagName).toString().slice(0, 18) + '=' + fs.toFixed(1) + 'px');
+      });
+    }
+    return bad;
+  }
+
+  /* ---- 内存与数组增长 #5293 ---- */
+  function memInfo() {
+    var w = WD();
+    var o = { armies: 0, feats: 0, news: 0, log: 0, casLog: 0, events: 0, heap: null };
+    if (w) {
+      o.armies = (w.armies || []).length; o.feats = (w.feats || []).length;
+      o.news = (w.news || []).length; o.log = (w.log || []).length;
+      o.casLog = (w.casLog || []).length; o.events = (w.events || []).length;
+    }
+    try { if (performance && performance.memory) o.heap = Math.round(performance.memory.usedJSHeapSize / 1048576 * 10) / 10; } catch (e) { }
+    return o;
+  }
+  var MEM0 = null, MEMT = Date.now();
+  function memWatch() {
+    var m = memInfo();
+    if (!MEM0) { MEM0 = m; MEMT = Date.now(); return; }
+    m.d1 = m.armies - MEM0.armies; m.d2 = m.log - MEM0.log; m.d3 = m.casLog - MEM0.casLog;
+    m.mins = Math.round((Date.now() - MEMT) / 60000);
+    window.__n35mem = m;
+    /* 数组异常增长：casLog 每 30 分钟涨超 3000 条就记一条崩溃日志方便复盘 */
+    if (m.casLog > MEM0.casLog + 3000) {
+      crashAdd('mem', 'growth', { message: 'casLog ' + MEM0.casLog + '→' + m.casLog + ' in ' + m.mins + 'min' });
+      MEM0 = m; MEMT = Date.now();
+    }
+  }
+
+  // ============ F23 #5261–#5266 #5276–#5279：帮助中心 ============
+  var TERMS = {
+    'PP': { zh: '政治点数（Political Power）：国策、宣战借口、内阁与外交行动都花它，每天 +2，受稳定度影响。', en: 'Political Power: spent on focuses, war goals, cabinet and diplomacy; +2/day, scaled by stability.' },
+    '补给': { zh: '补给：军团离己方控制区越远、地形越差，补给越低；补给差会持续掉兵，先修农田/工坊再看天候。', en: 'Supply: drops with distance from friendly-controlled land and rough terrain; low supply bleeds troops — build farms/workshops first.' },
+    '围城': { zh: '围城：军团抵达敌省后自动包围，守军补给耗尽才会投降；城市省围得更久。', en: 'Siege: armies auto-encircle an enemy province; the garrison surrenders when supply runs out. City provinces hold longer.' },
+    '包围口袋': { zh: '包围口袋：敌军与我方控制区断开时形成口袋，口袋内军团会被围歼。', en: 'Pocket: enemy units cut off from their own controlled land; pockets get destroyed.' },
+    'NATO': { zh: 'NATO 军标：不是阵营名，是北约制式兵种符号——方框 + 叉 + 兵力百人数。', en: 'NATO symbol: not an alliance name — standard military symbology (box + cross + hundreds of troops).' },
+    '纵深': { zh: '战争纵深：第二层界面，6 个页签（经济/外交/内政/军事/AI 与内容/设置），打开时游戏自动暂停。', en: 'War depth: the second-layer UI with 6 tabs (economy/diplomacy/domestic/military/AI & content/settings); pauses the game while open.' },
+    '作战预演': { zh: '作战预演：点敌方省份先算概率、天数、补给与地形修正，确认后才真正下进攻令。', en: 'Battle preview: tapping an enemy province computes odds, days, supply and terrain before you commit.' },
+    '紧张度': { zh: '世界紧张度：战争、宣战与侵略行动会推高它；部分外交行动需要达到门槛。', en: 'World tension: wars and declarations raise it; some diplomatic actions need a threshold.' },
+    '成功率': { zh: '成功率 = 1/(1+e^−(我力/敌力−1)×2.2) 再叠加补给与地形修正；我力 = 兵力 + 科技×30 + 盟友×4，敌力 = 守军×0.6 + 省数×2 + 40。', en: 'Odds = 1/(1+e^−(our/their−1)×2.2) plus supply and terrain modifiers; ours = troops + tech×30 + allies×4, theirs = garrison×0.6 + provinces×2 + 40.' }
+  };
+  function termWrap(text) {
+    var out = esc(text);
+    Object.keys(TERMS).forEach(function (k) {
+      var tip = L() === 'en' ? TERMS[k].en : TERMS[k].zh;
+      var re = new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+      out = out.replace(re, '<span class="n35t" title="' + esc(tip) + '">' + k + '</span>');
+    });
+    return out;
+  }
+
+  var HELP = [
+    {
+      id: 'top', zh: '顶栏', en: 'Top bar', sub: { zh: '9 个资源 + 3 个全局', en: '9 resources + 3 globals' },
+      items: [
+        { zh: '政治点数（PP）', en: 'Political power', d: { zh: '国策、宣战借口、内阁与外交行动都花它。每天 +2，受稳定度与国策影响。点数值直接开政治页。', en: 'Focuses, war goals, cabinet and diplomacy spend it. +2/day, scaled by stability and focuses.' }, t: ['PP'] },
+        { zh: '稳定度', en: 'Stability', d: { zh: '低于 50% 会削弱工厂产出、政治点数与战争支持；高压统治会加速当地抵抗。', en: 'Below 50% cuts factory output, political power and war support; heavy-handed rule speeds up resistance.' } },
+        { zh: '战争支持', en: 'War support', d: { zh: '影响动员速度、指挥点数与核心领土防御。发动进攻战争会降低支持。', en: 'Affects mobilisation speed, command points and core defence. Starting an offensive war lowers it.' } },
+        { zh: '人力', en: 'Manpower', d: { zh: '可补充到军团与新建师的总兵源；征兵法案、领土与伤亡都会改变它。', en: 'Pool for reinforcing armies and new divisions; conscription laws, land and casualties change it.' } },
+        { zh: '工厂', en: 'Factories', d: { zh: '民用工厂负责建造与贸易，军用工厂造装备，船坞造舰船。', en: 'Civilian factories build and trade, military factories make equipment, dockyards make ships.' } },
+        { zh: '燃料', en: 'Fuel', d: { zh: '机械化部队与空军消耗燃料，短缺会降低推进速度与战斗力。', en: 'Mechanised units and air force burn fuel; shortages slow advances and cut combat power.' } },
+        { zh: '运输队', en: 'Convoys', d: { zh: '跨海运输、海外贸易与部分海军行动需要运输队。', en: 'Overseas transport, trade and some naval actions need convoys.' } },
+        { zh: '指挥点数', en: 'Command points', d: { zh: '用于临场指挥、将领晋升与部分战术行动；上限受学说与国策影响。', en: 'Used for field orders, promoting generals and some tactics; cap depends on doctrine and focuses.' } },
+        { zh: '世界紧张度', en: 'World tension', d: { zh: '战争、宣战与侵略行动推高它；部分外交行动需要达到门槛。点它看全球态势。', en: 'Wars and declarations raise it; some diplomatic actions need a threshold.' }, t: ['紧张度'] },
+        { zh: '日期与天数', en: 'Date and day', d: { zh: '左边是当前日期，右边是开局至今的天数；点一下打开战况与战报。', en: 'Date on the left, days since start on the right; tap to open war report.' } },
+        { zh: '时间速度', en: 'Game speed', d: { zh: '在 1× / 2× / 4× / 8× / 16× 之间循环；暂停时点它先恢复运行再加速。', en: 'Cycles 1× / 2× / 4× / 8× / 16×; while paused it resumes first, then speeds up.' } },
+        { zh: '主菜单 ☰', en: 'Menu ☰', d: { zh: '右上角 ☰ 打开本手册；手册打开时世界暂停，关掉后继续。', en: 'The ☰ at top-right opens this handbook; the world pauses while it is open.' } }
+      ]
+    },
+    {
+      id: 'rail', zh: '左栏', en: 'Left rail', sub: { zh: '9 个入口 + 收起', en: '9 entries + collapse' },
+      items: [
+        { zh: '政治 Q', en: 'Politics Q', d: { zh: '领袖、意识形态、稳定度、战争支持与内阁。', en: 'Leader, ideology, stability, war support and cabinet.' } },
+        { zh: '生产 W', en: 'Production W', d: { zh: '民用工厂、军用工厂、建设队列与租借法案。', en: 'Civilian and military factories, build queue, lend-lease.' } },
+        { zh: '科研 E', en: 'Research E', d: { zh: '陆军、海军、空军与工业科技；经验可加速研究。', en: 'Army, navy, air and industry tech; experience speeds research.' } },
+        { zh: '外交 R', en: 'Diplomacy R', d: { zh: '宣战借口、同盟、保障独立、志愿军与和谈。', en: 'War goals, alliances, guarantees, volunteers and peace talks.' } },
+        { zh: '省务 O', en: 'Province O', d: { zh: '省份建筑槽、地方投资、安抚抵抗、地方守备队；先在地图长按省份再点。', en: 'Building slots, local investment, resistance, garrisons; long-press a province on the map first.' } },
+        { zh: '军事 T', en: 'Military T', d: { zh: '师编制、将领、生产队列、征兵与部署；军备页首屏是作战计划。', en: 'Division templates, generals, production, conscription and deployment; the army page opens with war plans.' } },
+        { zh: '国策 Y', en: 'Focus Y', d: { zh: '按树状顺序解锁工业、军政与扩张路线。', en: 'Tree-ordered industrial, political and expansion routes.' } },
+        { zh: '后勤 U', en: 'Logistics U', d: { zh: '补给、运输队、港口与战区补给状况。', en: 'Supply, convoys, ports and theatre supply.' } },
+        { zh: '手册 I（?）', en: 'Handbook I (?)', d: { zh: '就是这一页；打开时世界暂停，关掉恢复。', en: 'This page; pauses the world while open.' } },
+        { zh: '收起侧栏 ‹ ›', en: 'Collapse ‹ ›', d: { zh: '左栏顶部 ‹、右栏顶部 › 分别收起；收起后留一条竖标签，点一下展开。快捷键 [ 收左栏、] 收右栏，小屏默认收起。', en: 'Collapse left with ‹, right with ›; a vertical tab stays. Hotkeys [ and ], collapsed by default on small screens.' } }
+      ]
+    },
+    {
+      id: 'panel', zh: '面板', en: 'Panels', sub: { zh: '作战序列 / 地图 / 预演 / 战争部', en: 'Order of battle / map / preview / war ministry' },
+      items: [
+        { zh: '作战序列（右栏）', en: 'Order of battle (right)', d: { zh: '按陆军、海军、空军切换；顶部状态下拉可筛危险/交战/围城/行军/驻防/欠编/低补给/回撤/断补；点军团定位到地图；「下个危险」按危险优先级跳下一支。', en: 'Switch army/navy/air; the state filter covers danger/combat/siege/move/garrison/understrength/low supply/retreat/cut off; tap a unit to locate it; “Next danger” jumps by risk.' } },
+        { zh: '地图模式', en: 'Map modes', d: { zh: '政治、补给、战争、人口、开发；「战线」叠加前线、箭头与包围口袋。', en: 'Political, supply, war, population, development; “Front” overlays fronts, arrows and pockets.' }, t: ['包围口袋'] },
+        { zh: '作战预演', en: 'Battle preview', d: { zh: '点敌方省份先出预演：我军、守军、地形、要塞、补给、预测试算与预计天数；确认后才下进攻令。', en: 'Tap an enemy province for a preview: our force, garrison, terrain, forts, supply, odds and days; only then commit.' }, t: ['作战预演', '成功率'] },
+        { zh: '作战计划（军备页首屏）', en: 'War plans (army page)', d: { zh: '地图选目标 → 新建计划 → 预演成功率/天数/损失 → 二次确认后执行；可撤回、取消、全线进攻；目标省归你后自动转「已达成」并给实际 vs 预演对比。', en: 'Pick a target on the map → new plan → preview odds/days/losses → confirm to execute; retract, cancel, all-out; captured objectives turn “done” with actual vs plan.' } },
+        { zh: '战争部（战报页首屏）', en: 'War ministry (report page)', d: { zh: '战况 / 和谈 / 事件三页签：敌国卡点一下定位到首都；和谈三档（白和平/赔款/割地）都给完整预览；战损按国家与按兵种是估算（引擎只记我方/敌方总量）。', en: 'Front / peace / events: tap an enemy card to focus its capital; three peace options fully previewed; loss split by country and branch is estimated (engine only stores a total per side).' } },
+        { zh: '底部选中军团条', en: 'Selected unit bar', d: { zh: '显示旗帜、番号、兵力条、将领与姿态；固守 / 进攻 / 战况 / 作战计划四个按钮。', en: 'Flag, name, strength bar, general and stance; Hold / Attack / War / War plan buttons.' } },
+        { zh: '右侧图层条', en: 'Right layer bar', d: { zh: '着色三态（不着色/战争/补给）、迷雾开关、NATO 军标、小地图、复位；面板打开时自动隐藏。', en: 'Colour cycle, fog toggle, NATO icons, minimap, reset; hides while a panel is open.' }, t: ['NATO'] }
+      ]
+    },
+    {
+      id: 'keys', zh: '快捷键', en: 'Hotkeys', sub: { zh: '键位表 + 鼠标/触控', en: 'Keyboard + pointer' },
+      items: [
+        { zh: 'Q W E R T Y U I', en: 'Q W E R T Y U I', d: { zh: '依次开：政治 / 生产 / 科研 / 外交 / 军事 / 国策 / 后勤 / 手册。', en: 'Open politics / production / research / diplomacy / military / focus / logistics / handbook in order.' } },
+        { zh: '省务 O', en: 'Province O', d: { zh: '省务页固定用 O，不在上面那串里；先在地图长按省份再按 O。', en: 'Province is always O — outside the sequence above; long-press a province first.' } },
+        { zh: '[ 和 ]', en: '[ and ]', d: { zh: '分别收起 / 展开左栏与右栏。', en: 'Collapse / expand the left and right rails.' } },
+        { zh: 'Esc', en: 'Esc', d: { zh: '取消计划模式、关闭最上层弹窗（事件 / 和谈 / 手册 / 本对话框只关最上面那层）。', en: 'Cancel plan mode and close only the topmost layer (event / peace / handbook).' } },
+        { zh: 'D', en: 'D', d: { zh: '跳到下一支危险军团。', en: 'Jump to the next endangered unit.' } },
+        { zh: '双击地图', en: 'Double-tap map', d: { zh: '放大 1.3 倍，再双击复位；小地图点任意位置直接跳视口。', en: 'Zoom 1.3×, double-tap again to reset; tap the minimap to jump.' } },
+        { zh: '滚轮 / 方向键', en: 'Wheel / arrows', d: { zh: '滚轮缩放（不会把页面带着滚）；方向键平移、加减号缩放。输入框聚焦时不抢键。', en: 'Wheel zooms without scrolling the page; arrows pan, +/- zoom; ignored while typing.' } }
+      ]
+    },
+    {
+      id: 'deep', zh: '战争纵深', en: 'War depth', sub: { zh: '6 个页签', en: '6 tabs' },
+      items: [
+        { zh: '经济', en: 'Economy', d: { zh: '工厂分配、建设队列、贸易与租借；页内分区可折叠。', en: 'Factory allocation, build queue, trade and lend-lease.' } },
+        { zh: '外交', en: 'Diplomacy', d: { zh: '关系与条约、结盟/背叛、保障中立、志愿军与情报行动；每次操作都给成功率与代价。', en: 'Relations and treaties, alliance/betrayal, guarantees, volunteers, intel; each action shows odds and cost.' } },
+        { zh: '内政', en: 'Domestic', d: { zh: '占领政策四档、审判/警察/掠夺/重建、民族与人口、议会席位、腐败与教育。', en: 'Occupation policy, courts/police/looting/rebuild, ethnicity and population, parliament, corruption and education.' } },
+        { zh: '军事', en: 'Military', d: { zh: '师编制、将领、生产队列、征兵与部署；战术指挥块给临场加成。', en: 'Templates, generals, production, conscription, deployment; tactical command block gives field bonuses.' } },
+        { zh: 'AI 与内容', en: 'AI & content', d: { zh: 'AI 倾向四项、决策统计、自定义事件、条件测试、剧本导出导入、随机种子。', en: 'Four AI tendencies, decision stats, custom events, condition tester, scenario export/import, RNG seed.' } },
+        { zh: '设置', en: 'Settings', d: { zh: '难度三档、字号 85%–140%、色盲预览、音效与触觉、语言切换、地图图层；右上角写版本与构建号。', en: 'Difficulty, font scale, colour-blind preview, sound and haptics, language, map layers; version and build at top-right.' }, t: ['纵深'] },
+        { zh: '打开即暂停', en: 'Pauses while open', d: { zh: '所有纵深页、手册、事件、和谈打开时世界都会暂停，关掉后恢复进入前的状态（原本就手动暂停的仍然是暂停）。', en: 'Depth tabs, handbook, events and peace talks pause the world; closing restores the previous state.' } }
+      ]
+    }
+  ];
+
+  var HSTATE = { sec: 'top', q: '', folded: false, lang: '', wasOpen: false };
+  /* 原帮助页三个按钮的 onclick 由引擎闭包持有（系统设置/切换经典/关闭）；
+     重建 DOM 会丢，所以首次抓一次引用，之后重建都复用 */
+  var ORIG = { set: null, cls: null, close: null, got: false };
+  function captureOrig() {
+    if (ORIG.got) return;
+    var a = q('#hoiSettingsBtn'), b = q('#hoiClassicSwitch'), c = q('#hoiHelpClose');
+    if (a) ORIG.set = a.onclick;
+    if (b) ORIG.cls = b.onclick;
+    if (c) ORIG.close = c.onclick;
+    ORIG.got = true;
+  }
+  function helpHits(qstr) {
+    var ql = String(qstr || '').trim().toLowerCase();
+    if (!ql) return null;
+    var res = [];
+    HELP.forEach(function (sec) {
+      var hits = [];
+      sec.items.forEach(function (it) {
+        var hay = (it.zh + ' ' + it.en + ' ' + it.d.zh + ' ' + it.d.en).toLowerCase();
+        if (hay.indexOf(ql) >= 0) hits.push(it);
+      });
+      if (hits.length) res.push({ sec: sec, hits: hits });
+    });
+    return res;
+  }
+  function hl(text, qstr) {
+    var e = esc(text);
+    var ql = String(qstr || '').trim();
+    if (!ql) return e;
+    try {
+      var re = new RegExp('(' + ql.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+      return e.replace(re, '<span class="n35hhit">$1</span>');
+    } catch (x) { return e; }
+  }
+  function buildHelpShell() {
+    var box = q('#hoiHelp .box'); if (!box) return false;
+    if (box.getAttribute('data-n35') === '1') return true;
+    captureOrig();
+    box.setAttribute('data-n35', '1');
+    box.innerHTML =
+      '<div class="n35htop">'
+      + '<h3 id="n35hTitle">' + T('大战略指挥手册', 'Grand strategy handbook') + '</h3>'
+      + '<div class="sub">HOI4-STYLE COMMAND HUD · <span class="n35hver">' + VER + ' / ' + BUILD + '</span> · WAR PLANNING</div>'
+      + '<div class="n35hsearch"><input id="n35hq" type="search" autocomplete="off" placeholder="'
+      + esc(T('搜索：补给 / 快捷键 / 作战计划…', 'Search: supply / hotkeys / war plan…')) + '" aria-label="'
+      + esc(T('搜索手册', 'Search handbook')) + '"><button type="button" id="n35hqClr" aria-label="' + esc(T('清空搜索', 'Clear search')) + '">×</button></div>'
+      + '</div>'
+      + '<div class="n35hmain"><nav class="n35hnav" id="n35hNav" aria-label="' + esc(T('手册目录', 'Handbook contents')) + '"></nav>'
+      + '<div class="n35hbody" id="n35hBody" tabindex="0" role="region" aria-live="polite"></div></div>'
+      + '<div class="n35hfoot">'
+      + '<button type="button" id="n35diagBtn" style="border-color:#4d6491;color:#c9d7f0">' + T('诊断与关于', 'Diagnostics & about') + '</button>'
+      + '<button type="button" id="n35hSet" style="border-color:#8a7244">' + T('系统设置', 'Settings') + '</button>'
+      + '<button type="button" id="n35hCls" style="border-color:#5b5140;color:#a99b80">' + T('切换经典界面', 'Classic UI') + '</button>'
+      + '<button type="button" id="n35hClose">' + T('知道了', 'Got it') + '</button>'
+      + '</div>';
+    /* 目录 */
+    var nav = q('#n35hNav');
+    nav.innerHTML = HELP.map(function (sec) {
+      return '<button type="button" data-sec="' + sec.id + '" aria-current="false"><b>' + esc(L() === 'en' ? sec.en : sec.zh)
+        + '</b><i>' + esc(L() === 'en' ? sec.sub.en : sec.sub.zh) + ' · ' + sec.items.length + '</i></button>';
+    }).join('') + '<button type="button" class="n35hfold" id="n35hFold">' + T('收起目录', 'Collapse') + '</button>';
+    qa('#n35hNav button[data-sec]').forEach(function (b) {
+      b.onclick = function () { HSTATE.sec = b.getAttribute('data-sec'); HSTATE.q = ''; q('#n35hq').value = ''; paintNav(); paintBody(); };
+    });
+    var fold = q('#n35hFold');
+    fold.onclick = function () {
+      HSTATE.folded = !HSTATE.folded;
+      nav.classList.toggle('n35folded', HSTATE.folded);
+      fold.textContent = HSTATE.folded ? T('展开目录', 'Expand') : T('收起目录', 'Collapse');
+    };
+    /* 搜索：输入即过滤，全部条目一次性对比，命中高亮 */
+    var inp = q('#n35hq');
+    inp.oninput = function () { HSTATE.q = inp.value; paintBody(); };
+    inp.onkeydown = function (ev) { if (ev.key === 'Escape') { ev.stopPropagation(); inp.value = ''; HSTATE.q = ''; paintBody(); } };
+    q('#n35hqClr').onclick = function () { inp.value = ''; HSTATE.q = ''; paintBody(); try { inp.focus(); } catch (e) { } };
+    /* 底部按钮：原 onclick 原样接回 */
+    var fSet = ORIG.set, fCls = ORIG.cls, fClose = ORIG.close;
+    if (fSet) q('#n35hSet').onclick = fSet;
+    q('#n35hCls').onclick = function (e) { askClassic(fCls, e); };
+    if (fClose) q('#n35hClose').onclick = fClose;
+    else q('#n35hClose').onclick = function () { closeHelpIfOpen(); };
+    q('#n35diagBtn').onclick = function () { openDiag(); };
+    /* a11y #5279 */
+    var hp = q('#hoiHelp');
+    if (hp) {
+      hp.setAttribute('role', 'dialog');
+      hp.setAttribute('aria-modal', 'true');
+      hp.setAttribute('aria-labelledby', 'n35hTitle');
+      hp.onkeydown = function (ev) {
+        if (ev.key === 'Escape') { ev.preventDefault(); try { fClose && fClose(); } catch (e) { } }
+      };
+    }
+    return true;
+  }
+  function paintNav() {
+    qa('#n35hNav button[data-sec]').forEach(function (b) {
+      var on = b.getAttribute('data-sec') === HSTATE.sec;
+      b.setAttribute('aria-current', on ? 'true' : 'false');
+    });
+  }
+  function paintBody() {
+    var host = q('#n35hBody'); if (!host) return;
+    var hits = helpHits(HSTATE.q);
+    if (hits) {
+      if (!hits.length) {
+        host.innerHTML = '<div class="n35hempty">' + T('没有匹配「', 'No match for “') + esc(HSTATE.q) + T('」的条目。试试：补给 / 快捷键 / 作战计划 / 和谈 / 语言。',
+          '”. Try: supply / hotkeys / war plan / peace / language.') + '</div>';
+        return;
+      }
+      var h = '<div class="n35hsec">' + T('搜索：', 'Search: ') + esc(HSTATE.q) + '<em>' + hits.reduce(function (a, x) { return a + x.hits.length; }, 0) + '</em></div>';
+      hits.forEach(function (g) {
+        h += '<div class="n35hsec" style="margin-top:10px">' + esc(L() === 'en' ? g.sec.en : g.sec.zh) + '</div>';
+        g.hits.forEach(function (it) {
+          h += '<div class="n35hrow"><b>' + hl(L() === 'en' ? it.en : it.zh, HSTATE.q) + '</b><span>'
+            + hl(L() === 'en' ? it.d.en : it.d.zh, HSTATE.q) + '</span></div>';
+        });
+      });
+      host.innerHTML = h;
+      return;
+    }
+    var sec = null;
+    HELP.forEach(function (s) { if (s.id === HSTATE.sec) sec = s; });
+    if (!sec) sec = HELP[0];
+    /* 懒渲染 #5278：只渲染当前分区，首开不一次性铺全部长文 */
+    var out = '<div class="n35hsec">' + esc(L() === 'en' ? sec.en : sec.zh) + '<em>' + esc(L() === 'en' ? sec.sub.en : sec.sub.zh) + '</em></div>';
+    sec.items.forEach(function (it) {
+      out += '<div class="n35hrow"><b>' + termWrap(L() === 'en' ? it.en : it.zh) + '</b><span>' + termWrap(L() === 'en' ? it.d.en : it.d.zh) + '</span></div>';
+    });
+    out += '<div class="n35hfold" style="font-size:10.5px;color:#8d7e63;border:0;background:transparent;justify-content:flex-start">'
+      + esc(T('共 5 个分区：顶栏 / 左栏 / 面板 / 快捷键 / 战争纵深。点左侧切换，或在上面搜索。',
+        '5 sections: top bar / left rail / panels / hotkeys / war depth. Switch on the left or search above.')) + '</div>';
+    host.innerHTML = out;
+  }
+  function renderHelp() {
+    var box = q('#hoiHelp .box');
+    /* 语言变了就整体重建，保证目录、按钮、分区标题一起换语言 #5288 */
+    if (box && box.getAttribute('data-n35') === '1' && HSTATE.lang !== L()) box.removeAttribute('data-n35');
+    if (!buildHelpShell()) return;
+    HSTATE.lang = L();
+    paintNav(); paintBody();
+    var hv = q('#hoiHelpVer'); if (hv) hv.textContent = VER;
+    var hp = q('#hoiHelp');
+    var on = !!(hp && hp.classList.contains('on'));
+    if (on && !HSTATE.wasOpen) { try { var ip = q('#n35hq'); ip && ip.focus(); } catch (e) { } }
+    HSTATE.wasOpen = on;
+    if (TOUR.on) HSTATE.wasOpen = false;
+  }
+  var _rHelp = guard('help', function () { renderHelp(); });
+  /* 打开手册时接管：hoiOpen('help') 由引擎执行，n35 在点开后补渲染 */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var b = t.closest('[data-hoi-open="help"]');
+    if (b) { setTimeout(function () { try { _rHelp(); } catch (e) { crashAdd('help', 'open', e); } }, 30); }
+  }, true);
+  /* 手册首次打开时若还没建骨架，直接建 */
+  setInterval(function () {
+    var hp = q('#hoiHelp');
+    if (hp && hp.classList.contains('on')) {
+      var box = q('#hoiHelp .box');
+      if (box && box.getAttribute('data-n35') !== '1') { try { _rHelp(); } catch (e) { } }
+    }
+  }, 700);
+
+  // ============ F23 #5267–#5272：新手引导（升级到当前顶栏 / 左栏 / 战争部 / 作战预演） ============
+  var TOUR = { on: false, i: 0, before: false, el: null };
+  var TOUR_STEPS = [
+    {
+      sel: '#hoiStats', alt: '#pBelt', zh: { t: '顶栏：9 个资源', d: '政治点数、稳定度、战争支持、人力、工厂、燃料、运输队、指挥点数都在这里实时变化，点任一数值直接打开对应面板。右边是紧张度、日期和速度。' },
+      en: { t: 'Top bar: 9 resources', d: 'Political power, stability, war support, manpower, factories, fuel, convoys, command points — live, and tapping one opens its panel. Tension, date and speed sit on the right.' }
+    },
+    {
+      sel: '#hoiRail', alt: '#navBar', zh: { t: '左栏：9 个入口', d: '政治 Q、生产 W、科研 E、外交 R、军事 T、国策 Y、后勤 U、手册 I；省务是 O。顶部 ‹ 收起左栏，快捷键 [ ]。' },
+      en: { t: 'Left rail: 9 entries', d: 'Q politics, W production, E research, R diplomacy, T military, Y focus, U logistics, I handbook; province is O. Collapse with ‹ (hotkey [ ]).' }
+    },
+    {
+      sel: '#hoiWarBtn', alt: '#navBar [data-nav="report"]', zh: { t: '战争部：战况 / 和谈 / 事件', d: '点「战况」进战争部：每张敌国卡点一下定位到首都，和谈有三档完整预览，事件待决时主循环会暂停等你的选择。' },
+      en: { t: 'War ministry: front / peace / events', d: 'Tap “War”: each enemy card focuses its capital, peace has three fully previewed options, and pending events pause the loop until you choose.' }
+    },
+    {
+      sel: '#hoiPlan', alt: '#navBar [data-nav="army"]', zh: { t: '作战预演与计划', d: '点「作战计划」：地图选目标 → 预演成功率与天数 → 二次确认才执行；也能一键全线进攻。预演会算补给、地形和准备度。' },
+      en: { t: 'Battle preview and plans', d: 'Tap “War plan”: pick a target on the map → preview odds and days → confirm to execute; all-out attack is one click. Preview factors supply, terrain and readiness.' }
+    },
+    {
+      sel: '#map', alt: '.side', zh: { t: '地图：点、长按、双击', d: '点国家看详情，长按省份开省务，双击放大 1.3 倍再双击复位，滚轮缩放不会把页面带着滚。右边图层条可切着色、迷雾和 NATO 军标。' },
+      en: { t: 'Map: tap, long-press, double-tap', d: 'Tap a nation for details, long-press a province for province options, double-tap to zoom 1.3×, wheel zooms without scrolling the page. The layer bar cycles colour, fog and NATO icons.' }
+    }
+  ];
+  var tourGuard = 0;
+  function tourPauseOn() {
+    try {
+      var st = window.__ww911 && __ww911.state && __ww911.state();
+      TOUR.before = !!(st && st.paused);
+      if (window.__ww911 && __ww911.setPaused) __ww911.setPaused(true);
+      else if (window.__dbg && __dbg.pauseSet) __dbg.pauseSet(true);
+    } catch (e) { crashAdd('tour', 'pause', e); }
+    /* 开局流程结束时会无条件 paused=false 把引导的暂停顶掉 → 引导期间每 400ms 守住 */
+    if (!tourGuard) tourGuard = setInterval(function () {
+      if (!TOUR.on) return;
+      try {
+        var s2 = window.__ww911 && __ww911.state && __ww911.state();
+        if (s2 && !s2.paused) __ww911.setPaused(true);
+      } catch (e) { }
+    }, 400);
+  }
+  function tourPauseOff() {
+    if (tourGuard) { clearInterval(tourGuard); tourGuard = 0; }
+    try {
+      if (window.__ww911 && __ww911.setPaused) __ww911.setPaused(!!TOUR.before);
+      else if (window.__dbg && __dbg.pauseSet) __dbg.pauseSet(!!TOUR.before);
+    } catch (e) { crashAdd('tour', 'unpause', e); }
+  }
+  function tourEl() {
+    if (TOUR.el) return TOUR.el;
+    var d = document.createElement('div');
+    d.id = 'n35tour';
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-label', T('新手引导', 'Quick tour'));
+    d.innerHTML = '<div class="n35spot"></div><div class="n35bub" role="document">'
+      + '<h4></h4><p></p><div class="n35prog"><i></i></div><div class="n35step"></div>'
+      + '<div class="n35btns"><button type="button" data-tour="prev"></button><button type="button" data-tour="skip"></button><button type="button" data-tour="next"></button></div>'
+      + '</div>';
+    document.body.appendChild(d);
+    TOUR.el = d;
+    qa('[data-tour]', d).forEach(function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-tour');
+        if (k === 'skip') return tourClose(true);
+        if (k === 'prev') { if (TOUR.i > 0) { TOUR.i--; tourShow(); } return; }
+        if (TOUR.i >= TOUR_STEPS.length - 1) return tourClose(true);
+        TOUR.i++; tourShow();
+      };
+    });
+    return d;
+  }
+  function tourShow() {
+    var d = tourEl();
+    var st = TOUR_STEPS[TOUR.i] || TOUR_STEPS[0];
+    var en = L() === 'en';
+    var txt = en ? st.en : st.zh;
+    d.classList.add('on');
+    TOUR.on = true;
+    q('h4', d).textContent = txt.t;
+    q('p', d).textContent = txt.d;
+    q('.n35step', d).textContent = (TOUR.i + 1) + ' / ' + TOUR_STEPS.length;
+    q('.n35prog i', d).style.width = Math.round((TOUR.i + 1) / TOUR_STEPS.length * 100) + '%';
+    var prev = q('[data-tour="prev"]', d), skip = q('[data-tour="skip"]', d), next = q('[data-tour="next"]', d);
+    prev.textContent = T('上一步', 'Back'); prev.disabled = TOUR.i === 0;
+    skip.textContent = T('跳过', 'Skip');
+    next.textContent = TOUR.i >= TOUR_STEPS.length - 1 ? T('完成', 'Done') : T('下一步', 'Next');
+    /* 高亮目标控件：只画框，不拦截操作 #5271 */
+    var spot = q('.n35spot', d), bub = q('.n35bub', d);
+    var target = null;
+    try { target = q(st.sel); } catch (e) { }
+    if (target) {
+      var r0 = target.getBoundingClientRect();
+      if ((r0.width <= 0 || r0.height <= 0) && st.alt) {
+        try { var a2 = q(st.alt); if (a2) { var r2 = a2.getBoundingClientRect(); if (r2.width > 0 && r2.height > 0) target = a2; } } catch (e) { }
+      }
+    }
+    var vw = window.innerWidth, vh = window.innerHeight;
+    if (target) {
+      var r = target.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        var x = Math.max(2, r.left - 6), y = Math.max(2, r.top - 6);
+        var w = Math.min(vw - x - 2, r.width + 12), h = Math.min(vh - y - 2, r.height + 12);
+        spot.style.display = 'block';
+        spot.style.left = x + 'px'; spot.style.top = y + 'px';
+        spot.style.width = w + 'px'; spot.style.height = h + 'px';
+        spot.dataset.r = [x, y, w, h].join(',');
+      } else { spot.style.display = 'none'; spot.dataset.r = ''; }
+    } else { spot.style.display = 'none'; spot.dataset.r = ''; }
+    /* 气泡：优先目标下方，放不下改上方，左右夹在视口内，不压住目标 */
+    requestAnimationFrame(function () {
+      var bh = bub.offsetHeight || 150, bw = bub.offsetWidth || Math.min(330, vw * 0.88);
+      var sp = spot.style.display === 'none' ? null : { l: parseFloat(spot.style.left), t: parseFloat(spot.style.top), w: parseFloat(spot.style.width), h: parseFloat(spot.style.height) };
+      var top, left;
+      if (sp) {
+        top = sp.t + sp.h + 12;
+        if (top + bh > vh - 8) top = Math.max(8, sp.t - bh - 12);
+        left = sp.l + sp.w / 2 - bw / 2;
+      } else {
+        top = (vh - bh) / 2; left = (vw - bw) / 2;
+      }
+      left = Math.max(8, Math.min(vw - bw - 8, left));
+      top = Math.max(8, Math.min(vh - bh - 8, top));
+      bub.style.left = left + 'px'; bub.style.top = top + 'px';
+    });
+    try { next.focus(); } catch (e) { }
+  }
+  function tourOpen(auto) {
+    if (!window.__ww || !__ww.world) return false;
+    if (document.getElementById('n35tour') && TOUR.on) return true;
+    TOUR.i = 0; tourPauseOn(); tourShow();
+    try { localStorage.setItem(KTOUR, '1'); } catch (e) { }
+    return true;
+  }
+  function tourClose(done) {
+    if (TOUR.el) TOUR.el.classList.remove('on');
+    TOUR.on = false;
+    tourPauseOff();
+    try { localStorage.setItem(KTOUR, '1'); } catch (e) { }
+    if (done) toast(T('引导已结束，可在手册里重看', 'Tour finished — reopen it from the handbook'));
+    return true;
+  }
+  /* 兼容旧入口：window.__tut 指向新引导 #5267 */
+  window.__tut = function () { return tourOpen(false); };
+  /* 旧「上手三步」模态：关掉，交给新引导 */
+  function killOldGuide() {
+    var g = document.getElementById('guide');
+    if (g && g.classList.contains('on')) { g.classList.remove('on'); }
+    var ok = document.getElementById('guideOk');
+    if (ok && !ok.getAttribute('data-n35')) { ok.setAttribute('data-n35', '1'); ok.onclick = function () { var gg = document.getElementById('guide'); if (gg) gg.classList.remove('on'); return tourOpen(false); }; }
+  }
+  /* #5268：引导打开暂停、关闭恢复；#5273 首开自动弹一次 */
+  function bootTour() {
+    killOldGuide();
+    var seen = '';
+    try { seen = localStorage.getItem(KTOUR) || ''; } catch (e) { }
+    if (seen) return;
+    /* 只在真正进入游戏（day ≥ 1）且没有别的浮层打开时弹一次，避免和帮助/系统页抢暂停 */
+    var tries = 0;
+    var t = setInterval(function () {
+      tries++;
+      if (tries > 80) { clearInterval(t); return; }
+      var w = WD();
+      if (!w || nm(w.day) < 1) return;
+      var busy = (q('#hoiHelp') && q('#hoiHelp').classList.contains('on'))
+        || (q('#sys') && q('#sys').classList.contains('on'))
+        || (q('#n35ask') && q('#n35ask').style.display === 'flex')
+        || (q('#evt') && q('#evt').classList.contains('on'));
+      if (busy) return;
+      clearInterval(t);
+      setTimeout(function () { try { tourOpen(true); } catch (e) { crashAdd('tour', 'auto', e); } }, 600);
+    }, 500);
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (!TOUR.on) return;
+    if (ev.key === 'Escape') { ev.preventDefault(); tourClose(true); }
+    else if (ev.key === 'ArrowRight') { ev.preventDefault(); if (TOUR.i < TOUR_STEPS.length - 1) { TOUR.i++; tourShow(); } }
+    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); if (TOUR.i > 0) { TOUR.i--; tourShow(); } }
+  }, true);
+  window.addEventListener('resize', function () { if (TOUR.on) { try { tourShow(); } catch (e) { } } });
+
+  // ============ F23 #5273–#5275 经典模式 + F24 #5281–#5300 ============
+
+  /* ---- 通用二次确认弹层（不用系统 confirm，游戏内样式） ---- */
+  var ASK = { open: false, el: null, onOk: null, onCancel: null };
+  function askEl() {
+    if (ASK.el) return ASK.el;
+    var d = document.createElement('div');
+    d.id = 'n35ask';
+    d.style.cssText = 'position:fixed;inset:0;z-index:98;display:none;align-items:center;justify-content:center;background:rgba(4,8,14,.7)';
+    d.innerHTML = '<div style="width:min(420px,92vw);background:#161f2f;border:1px solid #3c4f78;border-radius:10px;'
+      + 'box-shadow:0 18px 48px rgba(0,0,0,.55);padding:14px 15px;color:#dbe4f6;font-size:12.5px;line-height:1.6">'
+      + '<h4 style="margin:0 0 8px;font-size:13.5px;color:#ffd98a" data-ask="t"></h4>'
+      + '<div data-ask="b"></div>'
+      + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap">'
+      + '<button type="button" data-ask="no" style="min-height:40px;min-width:76px;padding:0 14px;border-radius:6px;border:1px solid #46587d;background:#1e293c;color:#cbd7ee;font-size:12px;cursor:pointer"></button>'
+      + '<button type="button" data-ask="ok" style="min-height:40px;min-width:76px;padding:0 14px;border-radius:6px;border:1px solid #3b62d4;background:#2f4fb8;color:#fff;font-size:12px;cursor:pointer"></button>'
+      + '</div></div>';
+    document.body.appendChild(d);
+    ASK.el = d;
+    d.querySelector('[data-ask="no"]').onclick = function () { askClose(false); };
+    d.querySelector('[data-ask="ok"]').onclick = function () { askClose(true); };
+    d.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); askClose(false); } });
+    return d;
+  }
+  function askOpen(o) {
+    var d = askEl();
+    d.querySelector('[data-ask="t"]').textContent = o.title || '';
+    d.querySelector('[data-ask="b"]').innerHTML = o.body || '';
+    d.querySelector('[data-ask="no"]').textContent = o.cancel || T('再想想', 'Cancel');
+    d.querySelector('[data-ask="ok"]').textContent = o.ok || T('确认', 'Confirm');
+    ASK.open = true; ASK.onOk = o.onOk; ASK.onCancel = o.onCancel;
+    d.style.display = 'flex';
+    try { d.querySelector('[data-ask="ok"]').focus(); } catch (e) { }
+  }
+  function askClose(ok) {
+    var d = askEl();
+    d.style.display = 'none'; ASK.open = false;
+    var cb = ok ? ASK.onOk : ASK.onCancel;
+    ASK.onOk = ASK.onCancel = null;
+    if (cb) { try { cb(); } catch (e) { crashAdd('ask', 'callback', e); } }
+  }
+
+  /* ---- #5273 经典模式切换：二次确认 + 布局预览缩略图 ---- */
+  function miniPreview(kind) {
+    var w = 118, h = 74, c = '#22304a', s = '#4a6bb0', t = '#e8be60';
+    var body = kind === 'hoi'
+      ? '<rect x="0" y="0" width="' + w + '" height="10" fill="' + s + '"/>'
+      + '<rect x="0" y="12" width="20" height="' + (h - 12) + '" fill="' + c + '"/>'
+      + '<rect x="' + (w - 22) + '" y="12" width="22" height="' + (h - 12) + '" fill="' + c + '"/>'
+      + '<rect x="22" y="12" width="' + (w - 44) + '" height="' + (h - 12) + '" fill="#101a2b"/>'
+      + '<rect x="22" y="' + (h - 12) + '" width="' + (w - 44) + '" height="12" fill="' + s + '"/>'
+      : '<rect x="0" y="0" width="' + w + '" height="16" fill="' + s + '"/>'
+      + '<rect x="0" y="18" width="' + w + '" height="' + (h - 40) + '" fill="#101a2b"/>'
+      + '<rect x="' + (w - 22) + '" y="20" width="20" height="' + (h - 46) + '" fill="' + c + '"/>'
+      + '<rect x="6" y="' + (h - 20) + '" width="' + (w - 12) + '" height="18" fill="' + t + '" opacity=".35"/>';
+    return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="border-radius:6px;display:block">'
+      + '<rect width="' + w + '" height="' + h + '" fill="#0c1420"/>' + body + '</svg>';
+  }
+  function askClassic(origHandler, ev) {
+    var body = '<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">'
+      + '<div style="flex:1 1 0;text-align:center"><div style="font-size:10.5px;color:#93a4c4;margin-bottom:4px">'
+      + esc(T('当前：HOI4 指挥台', 'Now: HOI4 command HUD')) + '</div>' + miniPreview('hoi') + '</div>'
+      + '<div style="flex:1 1 0;text-align:center"><div style="font-size:10.5px;color:#93a4c4;margin-bottom:4px">'
+      + esc(T('切换后：经典界面', 'After: classic UI')) + '</div>' + miniPreview('cls') + '</div></div>'
+      + '<div style="color:#b9c6de;font-size:11.5px">'
+      + esc(T('经典界面保留旧的顶部资源条、左栏入口和底部导航，只是把原来互相压住的地方分开（资源条改成自动换行、图层条下移、上手引导贴顶）。随时可以从右下角「恢复仿真 HUD」切回。',
+        'The classic UI keeps the old top resource strip, left entries and bottom nav, with the overlapping spots fixed (resources wrap, layer bar moved down, guide pinned to top). Switch back anytime via “Restore HUD”.'))
+      + '</div>';
+    askOpen({
+      title: T('切换到经典界面？', 'Switch to classic UI?'),
+      body: body, ok: T('切换', 'Switch'),
+      onOk: function () {
+        try { if (typeof origHandler === 'function') origHandler(ev); }
+        catch (e) { crashAdd('classic', 'switch', e); }
+        try { localStorage.setItem(K35 + 'classic', '1'); } catch (e) { }
+        setTimeout(function () { try { applySafeArea(); fixDayTxt(); } catch (e) { } }, 400);
+      }
+    });
+  }
+  /* #5275 经典模式随时切回：补一次按钮语义与位置，确保可点 */
+  function armRestoreBtn() {
+    var r = document.getElementById('hoiRestore');
+    if (r && !r.getAttribute('data-n35')) {
+      r.setAttribute('data-n35', '1');
+      r.setAttribute('aria-label', T('恢复仿真 HUD', 'Restore HUD'));
+      var orig = r.onclick;
+      r.onclick = function (ev) {
+        try { if (typeof orig === 'function') orig(ev); } catch (e) { crashAdd('classic', 'restore', e); }
+        try { localStorage.removeItem(K35 + 'classic'); } catch (e) { }
+        setTimeout(function () { try { applySafeArea(); fixDayTxt(); } catch (e) { } }, 300);
+      };
+    }
+  }
+
+  /* ---- 顶栏天数本地化 #5290：英文界面不写死「第N天」 ---- */
+  function fixDayTxt() {
+    var w = WD(); if (!w) return;
+    var el = document.getElementById('hoiDayTxt'); if (!el) return;
+    var want = dayTxt(w.day);
+    if (el.textContent !== want) el.textContent = want;
+  }
+
+  /* ---- #5286 横竖屏切换不丢面板 / 暂停状态 ---- */
+  var ROT = { w: 0, h: 0, snap: null };
+  function snapState() {
+    return {
+      sysOn: !!(q('#sys') && q('#sys').classList.contains('on')),
+      helpOn: !!(q('#hoiHelp') && q('#hoiHelp').classList.contains('on')),
+      tourOn: !!TOUR.on,
+      paused: (function () { try { var s = window.__ww911 && __ww911.state(); return !!(s && s.paused); } catch (e) { return false; } })()
+    };
+  }
+  function onResize() {
+    var w = window.innerWidth, h = window.innerHeight;
+    var flipped = (ROT.w > 0) && ((w > h) !== (ROT.w > ROT.h));
+    if (!ROT.snap) ROT.snap = snapState();
+    ROT.w = w; ROT.h = h;
+    sched('safearea', function () { applySafeArea(); }, 260);
+    if (flipped) {
+      var sn = ROT.snap || {};
+      setTimeout(function () {
+        try {
+          /* 面板在旋转后若被浏览器收起就重开 */
+          if (sn.sysOn && q('#sys') && !q('#sys').classList.contains('on') && window.__ui && __ui.sys) __ui.sys();
+          if (sn.helpOn && q('#hoiHelp') && !q('#hoiHelp').classList.contains('on')) { q('#hoiHelp').classList.add('on'); _rHelp(); }
+          if (TOUR.on) tourShow();
+          if (window.__ww911 && __ww911.setPaused) __ww911.setPaused(!!sn.paused);
+        } catch (e) { crashAdd('rotate', 'restore', e); }
+        ROT.snap = null;
+      }, 420);
+    } else {
+      setTimeout(function () { ROT.snap = null; }, 700);
+    }
+  }
+
+  /* ---- #5299 设置页写入版本与构建号 ---- */
+  function tagSetPage() {
+    var body = document.getElementById('sysBody');
+    var sys = document.getElementById('sys');
+    if (!body || !sys || !sys.classList.contains('on')) return;
+    if (body.querySelector('#n35ver')) return;
+    var row = document.createElement('div');
+    row.id = 'n35ver';
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 9px;margin:0 0 8px;border-radius:8px;'
+      + 'background:rgba(20,30,60,.06);border:1px solid rgba(20,30,60,.10);font-size:11.5px;color:#33507f';
+    row.innerHTML = '<b style="font-size:11.5px;color:#1a2540">' + esc(T('版本', 'Version')) + '</b><span>'
+      + VER + ' / ' + BUILD + '</span><span style="margin-left:auto;color:#6a7488">' + esc(T('诊断与关于在「手册」里', 'Diagnostics live in the handbook')) + '</span>';
+    body.insertBefore(row, body.firstChild);
+  }
+
+  /* ---- 24 个功能面验收清单 #5300 ---- */
+  var CHECK24 = [
+    { id: 'F01', zh: '顶栏与 HUD', en: 'Top bar & HUD', f: function () { return !!q('#hoiHud') && qa('#hoiStats .hoi-stat').length >= 8; } },
+    { id: 'F02', zh: '左栏与侧栏收起', en: 'Left rail & collapse', f: function () { return qa('#hoiRail .hoi-rail').length >= 9; } },
+    { id: 'F03', zh: '作战序列', en: 'Order of battle', f: function () { return !!q('#hoiArmyList') && !!q('#hoiOutFoot'); } },
+    { id: 'F04', zh: '地图模式与图层', en: 'Map modes & layers', f: function () { return qa('#hoiMapbar button').length >= 6; } },
+    { id: 'F05', zh: '作战预演', en: 'Battle preview', f: function () { return !!q('#hoiBattle') && !!q('#hbProb'); } },
+    { id: 'F06', zh: '战争部战况', en: 'War ministry', f: function () { return !!q('#hoiWar'); } },
+    { id: 'F07', zh: '经济页', en: 'Economy', f: function () { return !!(window.__x7 && __x7.open); } },
+    { id: 'F08', zh: '外交与条约', en: 'Diplomacy', f: function () { return !!(window.__n32 && __n32.dip); } },
+    { id: 'F09', zh: '内政与社会', en: 'Domestic', f: function () { return !!(window.__n32 && __n32.soc); } },
+    { id: 'F10', zh: '军事与战术指挥', en: 'Military & tactics', f: function () { return !!(window.__n31 && __n31.tac); } },
+    { id: 'F11', zh: 'AI 与内容工具', en: 'AI & content tools', f: function () { return !!(window.__n32 && __n32.tool); } },
+    { id: 'F12', zh: '设置与成就', en: 'Settings & achievements', f: function () { return !!(window.__n33 && __n33.ach); } },
+    { id: 'F13', zh: '地图图层与手势', en: 'Layers & gestures', f: function () { return !!(window.__n33 && __n33.map); } },
+    { id: 'F14', zh: '帮助中心 5 分区', en: 'Handbook 5 sections', f: function () { return qa('#n35hNav button[data-sec]').length === 5; } },
+    { id: 'F15', zh: '经典模式切换', en: 'Classic UI switch', f: function () { return !!q('#n35hCls') || !!q('#hoiClassicSwitch'); } },
+    { id: 'F16', zh: '移动端热区与字号', en: 'Hit areas & fonts', f: function () { return auditHit().length === 0; } },
+    { id: 'F17', zh: 'i18n 词典', en: 'i18n dictionary', f: function () { return !!(window.WWI18N && WWI18N.en && Object.keys(WWI18N.en).length > 60); } },
+    { id: 'F18', zh: '性能采样', en: 'Performance sampling', f: function () { return PERF.samples > 0; } },
+    { id: 'F19', zh: '错误边界与崩溃日志', en: 'Error boundary & crash log', f: function () { return typeof crashList === 'function'; } },
+    { id: 'F20', zh: '存档与暂停', en: 'Save & pause', f: function () { return !!(window.__dbg && __dbg.loadUI); } },
+    { id: 'F21', zh: '作战计划', en: 'War plans', f: function () { return !!(window.__n34 && __n34.planAct); } },
+    { id: 'F22', zh: '和谈与事件简报', en: 'Peace & briefings', f: function () { return !!(window.__n34 && __n34.peacePlan); } },
+    { id: 'F23', zh: '手册无障碍', en: 'Handbook a11y', f: function () { return !!(q('#hoiHelp') && q('#hoiHelp').getAttribute('role') === 'dialog'); } },
+    { id: 'F24', zh: '本清单整体', en: 'Whole checklist', f: function () { return true; } }
+  ];
+  function runCheck24() {
+    var out = [], pass = 0;
+    CHECK24.forEach(function (c) {
+      var ok = false;
+      try { ok = !!c.f(); } catch (e) { ok = false; }
+      if (c.id === 'F24') ok = pass >= 22;
+      if (ok) pass++;
+      out.push({ id: c.id, name: L() === 'en' ? c.en : c.zh, ok: ok });
+    });
+    return { list: out, pass: pass, total: CHECK24.length };
+  }
+
+  /* ---- 诊断与关于 #5294–#5300 ---- */
+  var DIAG = { on: false };
+  function diagEl() {
+    if (DIAG.el) return DIAG.el;
+    var d = document.createElement('div');
+    d.id = 'n35diag';
+    d.innerHTML = '<div class="dbox" role="dialog" aria-modal="true" aria-labelledby="n35dTitle">'
+      + '<header><b id="n35dTitle">' + esc(T('诊断与关于', 'Diagnostics & about')) + '</b><button type="button" id="n35dX" aria-label="' + esc(T('关闭', 'Close')) + '">×</button></header>'
+      + '<div class="dbody" id="n35dBody"></div></div>';
+    document.body.appendChild(d);
+    DIAG.el = d;
+    d.querySelector('#n35dX').onclick = closeDiag;
+    d.onclick = function (ev) { if (ev.target === d) closeDiag(); };
+    d.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeDiag(); });
+    return d;
+  }
+  function openDiag() {
+    var d = diagEl();
+    d.classList.add('on'); DIAG.on = true;
+    diagRender();
+  }
+  function closeDiag() {
+    if (DIAG.el) DIAG.el.classList.remove('on');
+    DIAG.on = false;
+  }
+  function diagTick() {
+    if (!DIAG.on) return;
+    sched('diag', function () {
+      var f = q('#n35dFps'); if (f) f.textContent = PERF.fps + ' fps' + (PERF.min < 999 ? ' · min ' + PERF.min : '');
+    }, 320);
+  }
+  function diagRender() {
+    var host = q('#n35dBody'); if (!host) return;
+    var w = WD();
+    var ins = safeInsets();
+    var mem = memInfo();
+    var hit = auditHit(), font = auditFont();
+    var chk = runCheck24();
+    var me = w && w.player ? w.nations[w.player] : null;
+    var lang = L();
+    var h = '';
+    h += '<div class="dsec">' + esc(T('版本', 'Version')) + '</div><div class="dkv">'
+      + '<b>' + esc(T('世界war', 'worldwar')) + '</b><span>' + VER + ' / ' + BUILD + '</span>'
+      + '<b>' + esc(T('语言', 'Language')) + '</b><span>' + (lang === 'en' ? 'English' : '中文') + ' · html[lang]=' + esc(document.documentElement.lang || '-') + '</span>'
+      + '<b>' + esc(T('视口', 'Viewport')) + '</b><span>' + window.innerWidth + '×' + window.innerHeight + ' · dpr ' + (window.devicePixelRatio || 1) + '</span>'
+      + '<b>' + esc(T('安全区', 'Safe area')) + '</b><span>' + [ins.t, ins.r, ins.b, ins.l].join(' / ') + ' px · ' + (document.body.classList.contains('n35-sa') ? 'on' : 'off') + '</span>'
+      + '<b>' + esc(T('界面模式', 'UI mode')) + '</b><span>' + (document.body.classList.contains('hoi-mode') ? 'HOI4' : document.body.classList.contains('hoi-classic') ? (lang === 'en' ? 'Classic' : '经典') : '-') + '</span>'
+      + '<b>' + esc(T('横屏锁定', 'Landscape lock')) + '</b><span>' + esc(ORIENT.state + (ORIENT.why ? ' · ' + ORIENT.why : '')) + '</span>'
+      + '</div>';
+    h += '<div class="dsec">' + esc(T('性能', 'Performance')) + '</div><div class="dkv">'
+      + '<b>' + esc(T('帧率', 'FPS')) + '</b><span id="n35dFps">' + PERF.fps + ' fps' + (PERF.min < 999 ? ' · min ' + PERF.min : '') + ' · ' + (PERF.lite ? esc(T('已降特效', 'effects reduced')) : esc(T('全特效', 'full effects'))) + '</span>'
+      + '<b>' + esc(T('目标', 'Target')) + '</b><span>30 fps · &lt;22fps 连续 6 秒自动降特效</span>'
+      + '</div><div class="drow"><button type="button" id="n35dLite">' + esc(PERF.lite ? T('恢复全特效', 'Restore effects') : T('手动降低特效', 'Reduce effects')) + '</button>'
+      + '<button type="button" id="n35dLand">' + esc(T('锁定横屏', 'Lock landscape')) + '</button></div>';
+    h += '<div class="dsec">' + esc(T('运行数据', 'Runtime')) + '</div><div class="dkv">'
+      + '<b>' + esc(T('天数', 'Day')) + '</b><span>' + (w ? dayTxt(w.day) : '-') + '</span>'
+      + '<b>' + esc(T('国家', 'Nation')) + '</b><span>' + esc(me ? me.name : '-') + '</span>'
+      + '<b>' + esc(T('军团 / 省份', 'Armies / provinces')) + '</b><span>' + mem.armies + ' / ' + mem.feats + '</span>'
+      + '<b>' + esc(T('日志 / 战损 / 新闻', 'Log / cas / news')) + '</b><span>' + mem.log + ' / ' + mem.casLog + ' / ' + mem.news + '</span>'
+      + '<b>' + esc(T('JS 堆', 'JS heap')) + '</b><span>' + (mem.heap == null ? '-' : mem.heap + ' MB') + '</span>'
+      + '</div>';
+    h += '<div class="dsec">' + esc(T('触控热区（≥44×44）', 'Hit areas (≥44×44)')) + '</div>'
+      + (hit.length ? '<ul class="dlist">' + hit.slice(0, 8).map(function (x) { return '<li><em>' + esc(x) + '</em></li>'; }).join('') + '</ul>'
+        : '<div class="dok">' + esc(T('全部达标', 'All pass')) + '</div>');
+    h += '<div class="dsec">' + esc(T('小屏字号（≥11px / 数值≥13px）', 'Font floors')) + '</div>'
+      + (font.length ? '<ul class="dlist">' + font.slice(0, 8).map(function (x) { return '<li><em>' + esc(x) + '</em></li>'; }).join('') + '</ul>'
+        : '<div class="dok">' + esc(T('全部达标', 'All pass')) + '</div>');
+    h += '<div class="dsec">' + esc(T('24 个功能面验收', '24 feature checks')) + ' · ' + chk.pass + '/' + chk.total + '</div><div class="dchk">';
+    chk.list.forEach(function (c) {
+      h += '<i>' + c.id + '</i><span class="' + (c.ok ? 'dok' : 'dbad') + '">' + (c.ok ? '✓ ' : '✗ ') + esc(c.name) + '</span>';
+    });
+    h += '</div>';
+    var cr = crashList();
+    h += '<div class="dsec">' + esc(T('崩溃日志', 'Crash log')) + ' · ' + cr.length + '</div>';
+    if (cr.length) {
+      h += '<ul class="dlist">' + cr.slice(0, 5).map(function (c) {
+        return '<li>' + esc(new Date(c.t).toLocaleString()) + ' · <em>' + esc(c.p + '/' + c.a) + '</em> · ' + esc(c.m) + '</li>';
+      }).join('') + '</ul><pre>' + esc((cr[0].s || '').slice(0, 700)) + '</pre>';
+    } else h += '<div class="dok">' + esc(T('没有记录', 'None')) + '</div>';
+    h += '<div class="drow"><button type="button" id="n35dCopy">' + esc(T('复制诊断报告', 'Copy report')) + '</button>'
+      + '<button type="button" id="n35dClr">' + esc(T('清空崩溃日志', 'Clear crash log')) + '</button>'
+      + '<button type="button" id="n35dTour">' + esc(T('重看新手引导', 'Replay tour')) + '</button></div>';
+    h += '<div class="dsec">' + esc(T('语言', 'Language')) + '</div><div class="drow">'
+      + '<button type="button" data-n35lang="zh"' + (lang === 'zh' ? ' class="pri"' : '') + '>中文</button>'
+      + '<button type="button" data-n35lang="en"' + (lang === 'en' ? ' class="pri"' : '') + '>English</button></div>';
+    h += '<div class="dsec">' + esc(T('回滚包 #5298', 'Rollback build')) + '</div>'
+      + '<div style="font-size:11px;color:#9fb0d2;line-height:1.6">' + esc(T('上一版 9.38.0 保留为回滚包：把这一版的包体换回下面这个文件即可。', 'Previous build 9.38.0 is kept as a rollback:'))
+      + '<br><span style="word-break:break-all;color:#cfe0ff">https://aka.doubaocdn.com/s/SlbD2cRusw</span><br>md5 b241d382d9e5621b5845000e1d6eb1dd</div>';
+    host.innerHTML = h;
+    /* 绑定 */
+    var lite = q('#n35dLite');
+    if (lite) lite.onclick = function () { PERF.lite = !PERF.lite; PERF.autoOff = true; applyLite(); diagRender(); toast(PERF.lite ? T('已降低特效', 'Effects reduced') : T('已恢复全特效', 'Effects restored')); };
+    var land = q('#n35dLand');
+    if (land) land.onclick = function () { tryLockLandscape(); setTimeout(diagRender, 700); };
+    var cp = q('#n35dCopy');
+    if (cp) cp.onclick = function () {
+      var rep = 'worldwar ' + VER + '/' + BUILD + ' · ' + window.innerWidth + '×' + window.innerHeight
+        + ' · fps ' + PERF.fps + ' · checks ' + runCheck24().pass + '/24\n'
+        + 'mode ' + document.body.className + '\n'
+        + runCheck24().list.map(function (c) { return (c.ok ? 'OK ' : 'FAIL ') + c.id + ' ' + c.name; }).join('\n')
+        + '\n--- crash ---\n' + (crashList()[0] ? crashList()[0].m + '\n' + crashList()[0].s : 'none');
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(rep);
+        else {
+          var t = document.createElement('textarea'); t.value = rep; document.body.appendChild(t);
+          t.select(); document.execCommand('copy'); t.remove();
+        }
+        toast(T('诊断报告已复制', 'Report copied'));
+      } catch (e) { crashAdd('diag', 'copy', e); }
+    };
+    var clr = q('#n35dClr');
+    if (clr) clr.onclick = function () { crashClear(); diagRender(); toast(T('崩溃日志已清空', 'Crash log cleared')); };
+    var tr = q('#n35dTour');
+    if (tr) tr.onclick = function () { closeDiag(); closeHelpIfOpen(); tourOpen(false); };
+    qa('[data-n35lang]').forEach(function (b) {
+      b.onclick = function () { switchLang(b.getAttribute('data-n35lang')); };
+    });
+  }
+  function closeHelpIfOpen() {
+    var hp = q('#hoiHelp');
+    if (!hp || !hp.classList.contains('on')) return;
+    var c = q('#n35hClose') || q('#hoiHelpClose');
+    if (c) { try { c.click(); return; } catch (e) { } }
+    hp.classList.remove('on');
+  }
+  function paintLangChip() { if (DIAG.on) diagRender(); }
+
+  /* ---- 启动 ---- */
+  function boot() {
+    var sync = syncLangSource();
+    applySafeArea();
+    applyLite();
+    killOldGuide();
+    armRestoreBtn();
+    bootTour();
+    try { requestAnimationFrame(perfTick); } catch (e) { }
+    try { setInterval(memWatch, 60000); memWatch(); } catch (e) { }
+    try { setInterval(fixDayTxt, 2200); } catch (e) { }
+    try { setInterval(tagSetPage, 900); } catch (e) { }
+    try { setInterval(function () { armRestoreBtn(); }, 3000); } catch (e) { }
+    try { renderHelp(); } catch (e) { crashAdd('help', 'boot', e); }
+    window.addEventListener('resize', onResize, { passive: true });
+    try { window.addEventListener('orientationchange', function () { setTimeout(onResize, 220); }, { passive: true }); } catch (e) { }
+    /* 开局后（world 出现）再统一一次语言源，避免开局前后语言状态不同 */
+    var t0 = setInterval(function () {
+      if (!WD()) return;
+      clearInterval(t0);
+      try { syncLangSource(); applySafeArea(); fixDayTxt(); armRestoreBtn(); } catch (e) { }
+    }, 900);
+    return sync;
+  }
+  var BOOTED = boot();
+
+  window.__n35 = {
+    ver: VER, build: BUILD,
+    help: renderHelp, tour: function (auto) { return tourOpen(auto); }, tourClose: tourClose,
+    tourStep: function (i) { TOUR.i = Math.max(0, Math.min(TOUR_STEPS.length - 1, i | 0)); if (TOUR.on) tourShow(); return TOUR.i; },
+    diag: openDiag, diagClose: closeDiag,
+    crash: crashList, crashAdd: crashAdd, crashClear: crashClear,
+    lang: switchLang, langSync: syncLangSource,
+    perf: function () { return { fps: PERF.fps, min: PERF.min, samples: PERF.samples, lite: PERF.lite }; },
+    mem: memInfo, check24: runCheck24, auditHit: auditHit, auditFont: auditFont,
+    safe: safeInsets, lockLand: tryLockLandscape, orient: function () { return ORIENT; },
+    ask: askOpen, askClassic: askClassic,
+    hstate: function () { return { sec: HSTATE.sec, q: HSTATE.q, folded: HSTATE.folded, tourOn: TOUR.on, diagOn: DIAG.on }; },
+    booted: BOOTED
+  };
+
+})();
+
 </script>
 </body>
 </html>
