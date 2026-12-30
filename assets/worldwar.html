@@ -12520,7 +12520,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.47.0';
+  var VERSION = '9.48.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12634,7 +12634,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.47.0';
+  var VERSION = '9.48.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12818,7 +12818,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.47.0';
+  var VERSION = '9.48.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -13052,7 +13052,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.47.0';
+  var VERSION = '9.48.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -13151,7 +13151,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.47.0';
+  var VERSION='9.48.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -13181,7 +13181,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.47.0';
+  var VERSION='9.48.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -13203,7 +13203,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.47.0';
+  var VERSION='9.48.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -13224,7 +13224,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.47.0';
+  var VERSION='9.48.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -13248,7 +13248,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.47.0';
+  var VERSION='9.48.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -13269,7 +13269,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.47.0';
+  var VERSION='9.48.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -14034,7 +14034,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.47.0';
+  var VER = '9.48.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -15577,7 +15577,7 @@ function updatePpChip(){
   }
 
   window.__n26 = {
-    ver: '9.47.0',
+    ver: '9.48.0',
     refresh: refresh,
     enhance: enhance,
     ask: ask, closeAsk: closeAsk,
@@ -15615,7 +15615,7 @@ function updatePpChip(){
 /* ===== n27：内政建设（F07）+ 军备生产（F08）= 9.31.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.47.0';
+  var VER = '9.48.0';
   var ST = {
     sort: 'type', pick: false, sel: {}, pause: {}, lastBq: null, done: [], plog: [], bl: [],
     lastEq: null, trend: [], qsig: '', t: 0
@@ -16105,7 +16105,7 @@ function updatePpChip(){
 /* ===== n28：科技树（F09）+ 国策树（F10）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.47.0';
+  var VER = '9.48.0';
   var ST = {
     scale: 1, q: '', lazy: 0, cmpA: 0, cmpB: 1, sel: null, fq: '', fbr: { mil: 1, eco: 1, dip: 1 },
     lastDay: -1, lastDone: -1, hist: [], fhist: [], sig: '', t: 0, ask: null, modal: null
@@ -16663,7 +16663,7 @@ function updatePpChip(){
 /* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.47.0';
+  var VER = '9.48.0';
   var KEY = 'ww29_tpl', KEYK = 'ww29_read';
   var ST = {
     airTpl: [], navTpl: [], tplName: '', regionOpen: 1, pickMode: 0, region: null, radius: 300,
@@ -17295,7 +17295,7 @@ function updatePpChip(){
 <script id="n30js">
 /* ===== n30：F13 图鉴 + F14 设置与存档 = 9.37.0 ===== */
 (function () {
-  var VER = '9.47.0', BUILD = '644';
+  var VER = '9.48.0', BUILD = '645';
   var K = 'ww30_', ST = {
     tab: 'nat', q: '', hist: [], cont: 'all', camp: 'all', sort: 'name', sel: null, cmp: [], fav: {},
     batch: 1, err: '', kb: -1, setq: '', grp: { play: 1, exp: 1, save: 0, adv: 0 },
@@ -17632,7 +17632,7 @@ function updatePpChip(){
       var desc;
       if (!s.o) desc = L('空槽 · 点「存」写入当前进度', 'empty');
       else desc = (s.o.era || '—') + ' · ' + (s.o.n || (s.o.s && s.o.s.player) || L('未知国家', '?')) + ' · ' + L('第 ' + (s.o.d || 0) + ' 天', 'day ' + (s.o.d || 0)) +
-        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.47.0'), 'v' + (s.o.ver || '9.47.0'));
+        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.48.0'), 'v' + (s.o.ver || '9.48.0'));
       return '<div class="n30it"><div class="l"><b>' + L('存档 ', 'Slot ') + i + '</b><em>' + esc(desc) + '</em></div>' +
         '<div class="r"><button data-n30="slotSave:' + i + '">' + L('存', 'Save') + '</button>' +
         '<button data-n30="slotLoad:' + i + '">' + L('读', 'Load') + '</button>' +
@@ -18070,7 +18070,7 @@ function updatePpChip(){
 <script id="n31js">
 /* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.37.0 ===== */
 (function () {
-  var VER = '9.47.0', BUILD = '633', K = 'ww31_';
+  var VER = '9.48.0', BUILD = '633', K = 'ww31_';
   var ST = {
     tab: 'night', sel: null, mm: 1, ar: 1, nato: 1, log: [], eco: [], cool: {}, moves: [],
     res: null, eres: null, pol: { oil: '1', rat: '1', lab: '1' }, polcd: 0, tax: '1',
@@ -19856,7 +19856,7 @@ function updatePpChip(){
 (function () {
   'use strict';
   var E = window.WW_ENGINE || {};
-  var VER = '9.47.0', BUILD = '644';
+  var VER = '9.48.0', BUILD = '645';
   function W() { try { return (window.__ww && __ww.world) || null; } catch (e) { return null; } }
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -20617,7 +20617,7 @@ function updatePpChip(){
 (function(){
 if(window.__n34boot) return; window.__n34boot=1;
   // ============ worldwar 9.38.0 n34：F21 作战计划 + F22 战争部/和谈/事件简报 ============
-  var VER = '9.47.0', BUILD = '644';
+  var VER = '9.48.0', BUILD = '645';
   function L() { try { return (typeof getLang === 'function' && getLang() === 'en') ? 'en' : 'zh'; } catch (e) { return 'zh'; } }
   function T(zh, en) { return L() === 'en' ? (en || zh) : zh; }
   function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
@@ -21940,7 +21940,7 @@ body:has(#n35diag.on) #tapPulse{ display:none !important; }
 (function(){
 if(window.__n35boot) return; window.__n35boot=1;
   // ============ n35 外壳：版本号 / 语言源统一 / 崩溃日志 / 错误边界 / 安全区 / 性能 / 刷新合并 ============
-  var VER = '9.47.0', BUILD = '644', K35 = 'ww35_';
+  var VER = '9.48.0', BUILD = '645', K35 = 'ww35_';
   var KCRASH = K35 + 'crash', KTOUR = K35 + 'tour', KPERF = K35 + 'perf', KLITE = K35 + 'lite';
 
   function L() {
@@ -23169,7 +23169,7 @@ html.n36rm *, html.n36rm *::before, html.n36rm *::after{
 </style>
 <script id="n36js">(function(){if(window.__n36boot)return;window.__n36boot=1;
   /* ============ 9.40.0 / 637 · 第八卷 A/B 段 ============ */
-  var VER = '9.47.0', BUILD = '644';
+  var VER = '9.48.0', BUILD = '645';
   var q = function (s, r) { return (r || document).querySelector(s); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var L = function () { try { return (window.getLang && window.getLang()) || 'zh'; } catch (e) { return 'zh'; } };
@@ -24741,7 +24741,7 @@ body.hoi-battle #n37mini{ opacity:.15; pointer-events:none; }
 </style>
 <script id="n37js"> (function () {
   if (window.__n37boot) return; window.__n37boot = 1;
-  var VER = '9.47.0', BUILD = '644';
+  var VER = '9.48.0', BUILD = '645';
   var K = 'ww37_';
   var LS = window.localStorage;
 
@@ -26498,7 +26498,7 @@ body.n38layOn #n38fab{opacity:.35}
 </style>
 <script id="n38js">(function () {
   if (window.__n38boot) return; window.__n38boot = 1;
-  var VER = '9.47.0', BUILD = '644';
+  var VER = '9.48.0', BUILD = '645';
   var K = 'ww38_';
   var LS = window.localStorage;
 
@@ -28018,7 +28018,7 @@ body.n39on #n39fab.on{display:none}
   var W = window.WW_ENGINE;
   if (!W || window.__n39) return;
 
-  var N39V = '9.47.0';
+  var N39V = '9.48.0';
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function mk(t, c, x) { var d = document.createElement(t); if (c) d.className = c; if (x != null) d.textContent = x; return d; }
@@ -29994,14 +29994,14 @@ body.n39on #n39fab.on{display:none}
       var raw = localStorage.getItem('n40_state');
       if (raw) {
         var o = JSON.parse(raw);
-        if (o && o.ver === '9.47.0' && o.player === (wd() && wd().player)) S = o;
+        if (o && o.ver === '9.48.0' && o.player === (wd() && wd().player)) S = o;
       }
     } catch (e) { }
     return S;
   }
   function save() {
     var s = store();
-    s.ver = '9.47.0';
+    s.ver = '9.48.0';
     s.player = wd() && wd().player;
     if (s.log.length > 200) s.log = s.log.slice(-200);
     try { localStorage.setItem('n40_state', JSON.stringify(s)); } catch (e) { }
@@ -31837,7 +31837,7 @@ body.n39on #n39fab.on{display:none}
     function A(n, ok) { out.push({ n: n, ok: !!ok }); }
     var mine = w ? N.mine(w) : [];
     var f = mine[0];
-    A('版本 9.45.0', window.WW_VER === '9.47.0');
+    A('版本 9.45.0', window.WW_VER === '9.48.0');
     A('四层就绪', !!window.__n41 && !!window.__n41AI && !!window.__n41UI && !!window.__n41audit);
     A('入口按钮', !!q('#n41fab'));
     A('面板', !!q('#n41panel'));
@@ -32855,7 +32855,7 @@ background:rgba(255,255,255,.05);color:#ded2ae;font-size:11.5px}
     var f = me ? N.finance(w, me) : null;
     try { window.__n42UI.show(false); } catch (e) { }
     try { window.__n42diag && window.__n42diag(); } catch (e) { }
-    A('版本 9.46.0', window.WW_VER === '9.47.0');
+    A('版本 9.46.0', window.WW_VER === '9.48.0');
     A('四层就绪', !!window.__n42 && !!window.__n42AI && !!window.__n42UI && !!window.__n42audit);
     A('入口按钮', !!q('#n42fab'));
     A('面板', !!q('#n42panel'));
@@ -34024,7 +34024,7 @@ background:rgba(255,255,255,.05);color:#ded2ae;font-size:11.5px}
     try { window.__n43diag && window.__n43diag(); } catch (e) { }
     var w = N.wd(), list = w ? N.mine(w) : [], a = list[0] || null;
     var n = w ? w.nations[w.player] : null;
-    A('版本 9.47.0', window.WW_VER === '9.47.0');
+    A('版本 9.47.0', window.WW_VER === '9.48.0');
     A('四层就绪', !!window.__n43 && !!window.__n43AI && !!window.__n43UI && !!window.__n43audit);
     A('入口按钮', !!q('#n43fab'));
     A('面板', !!q('#n43panel'));
@@ -34062,6 +34062,1172 @@ background:rgba(255,255,255,.05);color:#ded2ae;font-size:11.5px}
   window.__n43auditOverflow = function () {
     var bad = [];
     ['.p43head', '.p43tabs', '.p43foot', '#n43body', '.tri43', '.k43', '.tline', '.keymap'].forEach(function (s) {
+      var e = q(s); if (!e) return;
+      if (e.scrollWidth > e.clientWidth + 2) bad.push(s + ' 横向溢出 ' + e.scrollWidth + '>' + e.clientWidth);
+    });
+    return bad;
+  };
+})();
+
+</script>
+<style id="n44css">
+#n44fab{position:fixed;z-index:2147483005;width:48px;height:48px;border-radius:14px;border:1px solid rgba(140,206,224,.55);
+background:linear-gradient(180deg,rgba(28,44,50,.97),rgba(16,24,28,.97));color:#cfe6ef;font-size:16px;font-weight:700;
+box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#n44fab:active{transform:scale(.94)}
+#n44panel{position:fixed;z-index:2147483006;right:0;top:0;bottom:0;width:min(420px,94vw);display:none;flex-direction:column;
+background:linear-gradient(180deg,#12191c,#0e1417);border-left:1px solid rgba(140,206,224,.26);box-shadow:-8px 0 28px rgba(0,0,0,.5);
+color:#dbe8ee;font-size:12.5px}
+#n44panel.on{display:flex}
+#n44panel.fold{width:min(300px,86vw)}
+#n44panel.fold #n44body{font-size:11.5px}
+.p44head{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid rgba(140,206,224,.18)}
+.p44head b{font-size:15px;color:#8ccee0;letter-spacing:.5px}
+.p44head span{flex:1;font-size:11.5px;color:#87a0aa;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p44head button{width:28px;height:28px;border-radius:9px;border:1px solid rgba(140,206,224,.28);background:rgba(255,255,255,.05);color:#b9d3dd;font-size:12px}
+.p44tabs{display:flex;gap:5px;padding:8px 10px;border-bottom:1px solid rgba(140,206,224,.12);overflow-x:auto}
+.p44tabs button{flex:1 0 auto;min-width:52px;height:30px;border-radius:9px;border:1px solid rgba(140,206,224,.2);
+background:rgba(255,255,255,.04);color:#a7bec7;font-size:12px}
+.p44tabs button.on{background:linear-gradient(180deg,rgba(140,206,224,.92),rgba(74,146,168,.92));color:#08171c;font-weight:700;border-color:#8ccee0}
+#n44body{flex:1;overflow-y:auto;padding:10px 12px 16px;display:flex;flex-direction:column;gap:8px}
+#n44body>*{flex:0 0 auto}
+.p44foot{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid rgba(140,206,224,.18);font-size:11px;color:#87a0aa}
+.p44foot span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p44foot button{height:30px;padding:0 10px;border-radius:8px;border:1px solid rgba(140,206,224,.3);background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11px}
+.t44{font-size:11px;color:#8ccee0;letter-spacing:.6px;margin-top:2px;padding-left:6px;border-left:3px solid rgba(140,206,224,.7)}
+.hint{font-size:11px;line-height:1.55;color:#86989f;background:rgba(255,255,255,.03);border:1px solid rgba(140,206,224,.12);border-radius:9px;padding:7px 9px}
+.empty{font-size:11.5px;color:#75868c;padding:8px;text-align:center;border:1px dashed rgba(140,206,224,.2);border-radius:9px}
+.warn{font-size:11px;line-height:1.5;color:#f0c0a8;background:rgba(150,60,40,.2);border:1px solid rgba(255,120,96,.4);border-radius:9px;padding:7px 9px}
+.k44{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.k44>div{display:flex;align-items:center;justify-content:space-between;gap:6px;background:rgba(255,255,255,.04);
+border:1px solid rgba(140,206,224,.13);border-radius:9px;padding:6px 9px;min-height:31px}
+.k44 span{font-size:11px;color:#86989f;white-space:nowrap}
+.k44 b{font-size:12.5px;color:#d6e8f0}
+.lv44{display:flex;flex-direction:column;gap:4px}
+.lvrow{display:flex;align-items:center;gap:7px;min-height:26px}
+.lvrow i{flex:0 0 74px;font-style:normal;font-size:11px;color:#a7bec7}
+.lvrow .lbar{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
+.lvrow .lbar b{display:block;height:100%}
+.lvrow em{flex:0 0 26px;text-align:right;font-style:normal;font-size:11px;color:#b9d3dd}
+.c1{background:#d0503f}.c2{background:#e88a5a}.c3{background:#e8c56a}.c4{background:#b9d06a}.c5{background:#7ad07f}
+.cut44{display:flex;align-items:center;gap:7px;background:rgba(130,44,32,.16);border:1px solid rgba(255,120,96,.3);border-radius:9px;padding:6px 9px;min-height:36px}
+.cut44 b{flex:1;font-size:12px;color:#f0c0a8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cut44 em{font-style:normal;font-size:10.5px;color:#9a8a80}
+.cut44 button{height:28px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,150,130,.4);background:rgba(255,255,255,.06);color:#f0c0a8;font-size:11px}
+.st44{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.03);border:1px solid rgba(140,206,224,.14);border-radius:9px;padding:6px 9px;min-height:34px}
+.st44 b{font-size:12px;color:#d6e8f0}
+.st44 em{flex:1;font-style:normal;font-size:10.5px;color:#86989f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st44 span{font-size:10.5px;color:#e8c56a;white-space:nowrap}
+.f44kw{height:32px;border-radius:9px;border:1px solid rgba(140,206,224,.2);background:rgba(255,255,255,.05);color:#dbe8ee;padding:0 10px;font-size:12px;width:100%}
+.f44bar{display:flex;gap:5px}
+.f44bar button{flex:1;height:30px;border-radius:8px;border:1px solid rgba(140,206,224,.22);background:rgba(255,255,255,.04);color:#a7bec7;font-size:11px}
+.f44bar button.on{background:linear-gradient(180deg,rgba(140,206,224,.92),rgba(74,146,168,.92));color:#08171c;font-weight:700}
+.path44{display:flex;flex-wrap:wrap;gap:4px;background:rgba(255,255,255,.03);border:1px solid rgba(140,206,224,.14);border-radius:9px;padding:7px 9px}
+.path44 span{font-size:10.5px;color:#b9d3dd;background:rgba(140,206,224,.12);border-radius:6px;padding:2px 6px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.path44 span.st{background:rgba(140,206,224,.3);color:#dff2f8}
+.pg44{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.03);border:1px solid rgba(140,206,224,.14);border-radius:9px;padding:6px 9px;min-height:36px}
+.pg44.on{border-color:rgba(140,206,224,.7);background:rgba(140,206,224,.09)}
+.pg44 b{flex:1;font-size:12px;color:#d6e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg44 em{font-style:normal;font-size:10.5px;color:#86989f;white-space:nowrap}
+.pg44 span{min-width:42px;text-align:center;font-size:10.5px;color:#0c171b;border-radius:6px;padding:1px 5px}
+.en44{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.03);border:1px solid rgba(140,206,224,.14);border-radius:9px;padding:6px 9px;min-height:36px}
+.en44 b{flex:1;font-size:12px;color:#d6e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.en44 em{font-style:normal;font-size:10.5px;color:#86989f}
+.en44 button{height:28px;padding:0 9px;border-radius:8px;border:1px solid rgba(140,206,224,.32);background:rgba(140,206,224,.1);color:#bfe0ec;font-size:11px}
+.arm44{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.03);border:1px solid rgba(140,206,224,.14);border-radius:9px;padding:6px 9px;min-height:36px}
+.arm44.bad{border-color:rgba(255,120,96,.42);background:rgba(130,44,32,.16)}
+.arm44 b{flex:1;font-size:12px;color:#d6e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arm44 em{font-style:normal;font-size:10.5px;color:#86989f}
+.arm44 span{font-size:10.5px;color:#e8c56a;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts button{flex:1 1 46%;min-height:34px;border-radius:9px;border:1px solid rgba(140,206,224,.24);
+background:rgba(255,255,255,.05);color:#cfe6ef;font-size:11.5px;padding:6px 8px}
+.acts button.on{background:linear-gradient(180deg,rgba(140,206,224,.92),rgba(74,146,168,.92));color:#08171c;font-weight:700}
+.row44{display:flex;align-items:center;gap:7px}
+.row44 b{font-size:12.5px;color:#d6e8f0}
+.row44 em{font-size:11px;color:#86989f;font-style:normal;margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw44{display:flex;flex-direction:column;gap:5px}
+.swrow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.03);border:1px solid rgba(140,206,224,.14);
+border-radius:9px;padding:6px 9px;min-height:36px}
+.swrow span{flex:1;font-size:11.5px;line-height:1.35;color:#a7bec7}
+.swrow button{width:44px;height:26px;border-radius:13px;border:1px solid rgba(140,206,224,.3);background:rgba(255,255,255,.06);color:#86989f;font-size:11px}
+.swrow button.on{background:linear-gradient(180deg,rgba(140,206,224,.94),rgba(74,146,168,.94));color:#08171c;font-weight:700}
+.ch44{display:flex;align-items:flex-end;gap:4px;height:52px;background:rgba(255,255,255,.03);border:1px solid rgba(140,206,224,.12);border-radius:9px;padding:4px 6px}
+.ch44 i{flex:1;min-width:6px;background:linear-gradient(180deg,#8ccee0,#3f7f93);border-radius:3px 3px 0 0}
+#n44layer{position:fixed;left:0;top:0;z-index:2147482999;pointer-events:none;display:none}
+#n44toast{position:fixed;z-index:2147483007;left:50%;bottom:96px;transform:translate(-50%,12px);max-width:86vw;
+background:rgba(16,26,30,.96);border:1px solid rgba(140,206,224,.42);border-radius:10px;padding:8px 13px;
+color:#d6e8f0;font-size:12px;opacity:0;pointer-events:none;transition:.22s;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#n44toast.on{opacity:1;transform:translate(-50%,0)}
+#n44diagblk{display:flex;flex-direction:column;gap:6px;line-height:1.6}
+#n44diagblk .dbtns{display:flex;flex-wrap:wrap;gap:6px}
+#n44diagblk .dbtns button{flex:1 1 30%;min-height:32px;border-radius:8px;border:1px solid rgba(140,206,224,.3);
+background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
+@media (max-width:380px){#n44panel{width:100%}.p44tabs button{min-width:48px;font-size:11px}}
+@media (max-height:430px){#n44body{padding:8px 10px}}
+
+</style>
+<script id="n44js">
+/* n44 补给与包围：数据层 */
+(function () {
+  var W = window.WW_ENGINE;
+  if (!W) return;
+  var KEY = 'n44_state', S = null;
+  function q(s, r) { return (r || document).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
+  function mk(t, c) { var e = document.createElement(t); if (c) e.className = c; return e; }
+  function wd() { return window.__ww && window.__ww.world; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function num(v, d, a, b) { v = +v; if (!isFinite(v)) return d; return clamp(v, a, b); }
+  function toast(t) {
+    var e = q('#n44toast');
+    if (!e) { e = mk('div', ''); e.id = 'n44toast'; document.body.appendChild(e); }
+    e.textContent = t; e.classList.add('on');
+    clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('on'); }, 2600);
+  }
+
+  var DEFP = { overlay: 0, prio: 'front', autoSurr: 0, encLoss: 1, lengthPen: 1, repair: 1, hotkey: 1, layer: 1 };
+  function load() {
+    if (S) return S;
+    try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
+    if (!S || typeof S !== 'object') S = {};
+    var p = S.p || {};
+    S.p = {
+      overlay: p.overlay ? 1 : 0,
+      prio: (p.prio === 'cut' || p.prio === 'even') ? p.prio : 'front',
+      autoSurr: p.autoSurr ? 1 : 0,
+      encLoss: p.encLoss == null ? 1 : (p.encLoss ? 1 : 0),
+      lengthPen: p.lengthPen == null ? 1 : (p.lengthPen ? 1 : 0),
+      repair: p.repair == null ? 1 : (p.repair ? 1 : 0),
+      layer: p.layer == null ? 1 : (p.layer ? 1 : 0),
+      hotkey: p.hotkey == null ? 1 : (p.hotkey ? 1 : 0)
+    };
+    ['st', 'bomb', 'part', 'sea', 'air', 'repairAt', 'enc', 'hist', 'lost'].forEach(function (k) {
+      S[k] = S[k] && typeof S[k] === 'object' && !Array.isArray(S[k]) ? S[k] : {};
+    });
+    S.airLeft = num(S.airLeft, 3, 0, 9);
+    S.airMonth = num(S.airMonth, -1, -1, 1e6);
+    S.reorgDay = num(S.reorgDay, 0, 0, 1e9);
+    S.netDay = num(S.netDay, -1, -1, 1e9);
+    S.node = S.node || {};
+    S.base = S.base || {};
+    S.baseD = S.baseD || {};
+    S.seaLines = num(S.seaLines, 0, 0, 999);
+    S.cost = num(S.cost, 0, 0, 1e9);
+    S.costDay = num(S.costDay, -1, -1, 1e9);
+    return S;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(load())); } catch (e) { } }
+  function setP(k, v) { var s = load(); s.p[k] = v; save(); }
+
+  function mine(w) { w = w || wd(); if (!w) return []; return (w.armies || []).filter(function (a) { return a && a.owner === w.player && a.troops > 0; }); }
+  function armyOf(w, id) { w = w || wd(); if (!w) return null; for (var i = 0; i < (w.armies || []).length; i++) if (String(w.armies[i].id) === String(id)) return w.armies[i]; return null; }
+  function featAt(w, i) { return (w && w.feats && w.feats[i]) ? w.feats[i] : null; }
+  function fname(w, i) { var f = featAt(w, i); return f ? (f.z || '省份') : '—'; }
+  function ownFeats(w) { w = w || wd(); var o = []; (w.feats || []).forEach(function (f, i) { if (f && f.own === w.player) o.push({ i: i, f: f }); }); return o; }
+  function portOf(f) { try { return (typeof provBS === 'function') ? (provBS(f) || []).indexOf('port') >= 0 : false; } catch (e) { return false; } }
+  function capitalIdx(w) {
+    var n = w.nations[w.player], cap = n.capital || [0, 0], best = -1, bd = 1e9;
+    (w.feats || []).forEach(function (f, i) {
+      if (!f || f.own !== w.player) return;
+      var d = (f.c[0] - cap[0]) * (f.c[0] - cap[0]) + (f.c[1] - cap[1]) * (f.c[1] - cap[1]);
+      if (d < bd) { bd = d; best = i; }
+    });
+    return best;
+  }
+
+  /* ---------- #5546 连通分量（并查集，不逐条寻路） ---------- */
+  function compsOf(w) {
+    var AP = w.adjP || [], N = (w.feats || []).length;
+    var par = new Array(N), sz = new Array(N);
+    for (var i = 0; i < N; i++) { par[i] = i; sz[i] = 1; }
+    function find(x) { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; }
+    function uni(a, b) { a = find(a); b = find(b); if (a === b) return; if (sz[a] < sz[b]) { var t = a; a = b; b = t; } par[b] = a; sz[a] += sz[b]; }
+    for (var k = 0; k < N; k++) {
+      var f = w.feats[k]; if (!f || f.own !== w.player) continue;
+      var nb = AP[k] || [];
+      for (var j = 0; j < nb.length; j++) {
+        var g = w.feats[nb[j]];
+        if (!g || g.own !== w.player) continue;
+        if (f.supD >= 99 || g.supD >= 99) continue;   /* 断开的边不连 */
+        uni(k, nb[j]);
+      }
+    }
+    var groups = {};
+    for (var k2 = 0; k2 < N; k2++) {
+      var f2 = w.feats[k2]; if (!f2 || f2.own !== w.player) continue;
+      var r = find(k2); (groups[r] = groups[r] || []).push(k2);
+    }
+    return groups;
+  }
+
+  /* ---------- #5547 #5539 #5526 网络（每 3 天重算） ---------- */
+  function net(w, force) {
+    w = w || wd(); if (!w) return null;
+    var s = load(), day = w.day || 0;
+    if (!force && s.netDay === day) return s.cache || null;
+    if (!s.netDay || day - s.netDay >= 3 || day < s.netDay) {
+      try { W.supplyNet(w); } catch (e) { }
+      s.netDay = day;
+    }
+    var own = ownFeats(w), groups = compsOf(w);
+    var dist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, cutList = [], byIdx = {};
+    own.forEach(function (o) {
+      var lv = lvlOf(o.f.sup);
+      dist[lv] = (dist[lv] || 0) + 1;
+      byIdx[o.i] = { lvl: lv, sup: r2(o.f.sup), supD: o.f.supD, pen: penOf(w, o.f) };
+      if (o.f.supD >= 99 || o.f._cut) cutList.push(o.i);
+    });
+    var ncomp = Object.keys(groups).length;
+    s.cache = { day: day, own: own.length, dist: dist, cut: cutList, comps: ncomp, byIdx: byIdx };
+    save();
+    return s.cache;
+  }
+  function r2(v) { return Math.round((+v || 0) * 100) / 100; }
+
+  /* ---------- #5528 补给等级 1-5 ---------- */
+  function lvlOf(sup) {
+    var v = +sup;
+    if (!isFinite(v)) return 1;
+    if (v >= 0.9) return 5;
+    if (v >= 0.72) return 4;
+    if (v >= 0.52) return 3;
+    if (v >= 0.35) return 2;
+    return 1;
+  }
+  function lvlMul(lv) { return Math.round((0.7 + 0.06 * lv) * 100) / 100; }
+  function lvlName(lv) { return ['', '枯竭', '紧张', '正常', '充足', '充裕'][lv] || '—'; }
+
+  /* ---------- #5549 #5550 长度惩罚 + 铁路国策 ---------- */
+  function penOf(w, f) {
+    if (!f) return 1;
+    var s = load(), d = (+f.supD === 99 ? 12 : +f.supD || 0);
+    var pen = 0;
+    if (s.p.lengthPen && d > 6) pen = Math.min(0.3, (d - 6) * 0.03);
+    var rail = w ? ((w.nations[w.player] || {}).rail || 0) : 0;
+    var cut = Math.min(0.6, rail * 0.2);
+    return Math.round((1 - pen * (1 - cut)) * 100) / 100;
+  }
+
+  /* ---------- #5526 补给线回溯 ---------- */
+  function lineOf(w, idx) {
+    w = w || wd(); if (!w) return [];
+    var AP = w.adjP || [], path = [], cur = idx, seen = {}, guard = 0;
+    while (cur != null && guard++ < 14) {
+      var f = featAt(w, cur); if (!f) break;
+      path.push({ i: cur, z: f.z || '省份', supD: f.supD, lvl: lvlOf(f.sup), station: !!(load().st[cur]) });
+      if ((+f.supD || 0) <= 0) break;
+      if (seen[cur]) break;
+      seen[cur] = 1;
+      var nb = AP[cur] || [], next = null, best = 1e9;
+      for (var j = 0; j < nb.length; j++) {
+        var g = featAt(w, nb[j]);
+        if (!g || g.own !== w.player) continue;
+        var d = (+g.supD === 99 ? 99 : +g.supD || 0);
+        if (d < best) { best = d; next = nb[j]; }
+      }
+      if (next == null || best >= (+f.supD || 0)) break;
+      cur = next;
+    }
+    return path;
+  }
+
+  /* ---------- #5529 补给站 / 仓库 ---------- */
+  var ST_COST = { gold: 140, steel: 40 };
+  function buildStation(w, idx) {
+    w = w || wd();
+    var s = load(), f = featAt(w, idx), n = w.nations[w.player];
+    if (!f || f.own !== w.player) return { ok: false, msg: '只能在自家省建站' };
+    if (s.st[idx]) return { ok: false, msg: '这里已经有补给站' };
+    if ((+n.gold || 0) < ST_COST.gold) return { ok: false, msg: '需要 ' + ST_COST.gold + ' 金' };
+    if ((+n.steel || 0) < ST_COST.steel) return { ok: false, msg: '需要 ' + ST_COST.steel + ' 钢' };
+    n.gold -= ST_COST.gold; n.steel -= ST_COST.steel;
+    s.st[idx] = { d: w.day || 0 };
+    save();
+    return { ok: true, msg: '补给站已建成（' + (f.z || '省份') + '，-' + ST_COST.gold + ' 金 / -' + ST_COST.steel + ' 钢）' };
+  }
+  function stationCount() { return Object.keys(load().st).length; }
+
+  /* ---------- #5530 海运补给 ---------- */
+  function seaRun(w, idx) {
+    w = w || wd();
+    var s = load(), f = featAt(w, idx), n = w.nations[w.player];
+    if (!f || f.own !== w.player) return { ok: false, msg: '只能给自家省派海运' };
+    if (!portOf(f)) return { ok: false, msg: '这里不是港口省' };
+    if ((+n.gold || 0) < 30) return { ok: false, msg: '需要 30 金' };
+    if ((+n.fuel || 0) < 15) return { ok: false, msg: '需要 15 燃油' };
+    n.gold -= 30; n.fuel -= 15;
+    s.sea[idx] = { d: w.day || 0, until: (w.day || 0) + 10 };
+    s.seaLines++;
+    save();
+    return { ok: true, msg: '海运已开通 10 天（' + (f.z || '港口') + '）' };
+  }
+
+  /* ---------- #5531 空投补给 ---------- */
+  function airDrop(w, army) {
+    w = w || wd();
+    var s = load(), n = w.nations[w.player];
+    var month = Math.floor((w.day || 0) / 30);
+    if (s.airMonth !== month) { s.airMonth = month; s.airLeft = 3; save(); }
+    if (!army) return { ok: false, msg: '先选一支军团' };
+    if (s.airLeft <= 0) return { ok: false, msg: '本月空投次数用完（3 次/月）' };
+    if ((+n.gold || 0) < 60) return { ok: false, msg: '需要 60 金' };
+    if ((+n.fuel || 0) < 30) return { ok: false, msg: '需要 30 燃油' };
+    n.gold -= 60; n.fuel -= 30;
+    s.airLeft--;
+    if (army.tf != null && army.tf >= 0) s.air[army.tf] = { d: w.day || 0, until: (w.day || 0) + 6, by: army.id };
+    save();
+    return { ok: true, msg: '空投完成（剩余 ' + s.airLeft + ' 次）' };
+  }
+
+  /* ---------- #5541 战略轰炸 / #5542 游击破坏 ---------- */
+  function bombProv(w, idx) {
+    w = w || wd();
+    var n = w.nations[w.player], f = featAt(w, idx);
+    if (!f) return { ok: false, msg: '没有这个省' };
+    if (f.own === w.player) return { ok: false, msg: '不能炸自家省' };
+    if ((+n.gold || 0) < 80) return { ok: false, msg: '需要 80 金' };
+    if ((+n.fuel || 0) < 40) return { ok: false, msg: '需要 40 燃油' };
+    n.gold -= 80; n.fuel -= 40;
+    load().bomb[idx] = { d: w.day || 0, until: (w.day || 0) + 8 };
+    save();
+    return { ok: true, msg: '轰炸 ' + (f.z || '敌省') + '：补给 ×0.6 持续 8 天' };
+  }
+  function partisan(w, idx) {
+    w = w || wd();
+    var n = w.nations[w.player], f = featAt(w, idx);
+    if (!f) return { ok: false, msg: '没有这个省' };
+    if (f.own === w.player) return { ok: false, msg: '自家省不用打游击' };
+    if ((+n.gold || 0) < 40) return { ok: false, msg: '需要 40 金' };
+    n.gold -= 40;
+    load().part[idx] = { d: w.day || 0, until: (w.day || 0) + 10 };
+    save();
+    return { ok: true, msg: '游击队已渗透 ' + (f.z || '敌省') + '：补给 ×0.85 持续 10 天' };
+  }
+
+  /* ---------- #5532 包围判定（军团级） ---------- */
+  function encircle(w, a) {
+    w = w || wd();
+    if (!w || !a) return { pocket: 0, hostile: 0, mine: 0, neutral: 0, days: 0 };
+    var idx = (a.tf != null && a.tf >= 0) ? a.tf : null;
+    var AP = w.adjP || [], hostile = 0, mineN = 0, neutral = 0;
+    if (idx != null) {
+      var nb = AP[idx] || [];
+      for (var j = 0; j < nb.length; j++) {
+        var g = featAt(w, nb[j]); if (!g) continue;
+        if (g.own === w.player) mineN++;
+        else if (!g.own) neutral++;
+        else if (W.atWar && W.atWar(w, w.player, g.own)) hostile++;
+        else neutral++;
+      }
+    }
+    var f = idx != null ? featAt(w, idx) : null;
+    var pocket = (hostile >= 2 && mineN === 0) || (f && f.pocket) ? 1 : 0;
+    var s = load();
+    var days = s.enc[a.id] || 0;
+    return { idx: idx, pocket: pocket, hostile: hostile, mine: mineN, neutral: neutral, days: days, sup: f ? r2(f.sup) : 0, supD: f ? f.supD : 99 };
+  }
+
+  /* ---------- #5534 突围 ---------- */
+  function breakout(w, a) {
+    w = w || wd();
+    if (!a) return { ok: false, msg: '先选一支军团' };
+    var e = encircle(w, a);
+    if (!e.pocket && e.hostile < 2) return { ok: false, msg: '这支部队没被围' };
+    var idx = e.idx, tgt = -1, best = 1e9;
+    var AP = w.adjP || [];
+    (AP[idx] || []).forEach(function (j) {
+      var g = featAt(w, j); if (!g || g.own !== w.player) return;
+      var d = (+g.supD === 99 ? 99 : +g.supD || 0);
+      if (d < best) { best = d; tgt = j; }
+    });
+    if (tgt < 0) {
+      ownFeats(w).forEach(function (o) { if (o.f.supD < best) { best = o.f.supD; tgt = o.i; } });
+    }
+    if (tgt < 0) return { ok: false, msg: '没有可突围的方向' };
+    var lose = Math.round((a.troops || 0) * 0.1);
+    a.troops = Math.max(1, (a.troops || 0) - lose);
+    a.fatigue = Math.min(1, (a.fatigue || 0) + 0.2);
+    a.retreat = true; a.fighting = false;
+    a.rpath = [idx, tgt]; a.rpi = 0; a.rtx = tgt; a.rtr = 0;
+    return { ok: true, msg: '突围方向 ' + fname(w, tgt) + (lose ? ('，损失 ' + lose + ' 兵') : '') };
+  }
+
+  /* ---------- #5535 投降判定 ---------- */
+  function surrenderCheck(w) {
+    w = w || wd();
+    var s = load(), out = [];
+    if (!s.p.autoSurr) return out;
+    mine(w).forEach(function (a) {
+      var e = encircle(w, a);
+      if (e.pocket && e.days >= 15 && (a.troops || 0) < (a.max || 100) * 0.3) {
+        s.enc[a.id] = 0;
+        a.troops = 0;
+        out.push({ id: a.id, name: a.name || ('#' + a.id), z: fname(w, e.idx) });
+      }
+    });
+    if (out.length) save();
+    return out;
+  }
+
+  /* ---------- #5533 包围损耗 ---------- */
+  function decay(w) {
+    w = w || wd();
+    var s = load();
+    if (!s.p.encLoss) return 0;
+    var lost = 0;
+    mine(w).forEach(function (a) {
+      var e = encircle(w, a);
+      if (e.pocket) {
+        a.lowSup = 1;
+        var d = Math.max(1, Math.round((a.troops || 0) * 0.006));
+        a.troops = Math.max(1, (a.troops || 0) - d);
+        lost += d;
+        s.enc[a.id] = (s.enc[a.id] || 0) + 1;
+      } else if (s.enc[a.id]) {
+        delete s.enc[a.id];
+      }
+    });
+    save();
+    return lost;
+  }
+
+  /* ---------- #5536 补给驱动补员（全军） ---------- */
+  function supReplenish(w) {
+    w = w || wd();
+    var s = load(), n = w.nations[w.player];
+    var list = mine(w).filter(function (a) {
+      if ((a.troops || 0) >= (a.max || 0)) return false;
+      if (a.fighting || a.encircled || a.lowSup) return false;
+      var f = (a.tf >= 0) ? featAt(w, a.tf) : null;
+      if (f && lvlOf(f.sup) <= 1) return false;
+      return true;
+    });
+    if (!list.length) return { ok: false, msg: '没有可补的军团（满编 / 断补 / 交战）' };
+    if (s.p.prio === 'cut') list.sort(function (x, y) { return fill(x) - fill(y); });
+    else if (s.p.prio === 'even') list.sort(function (x, y) { return String(x.id) < String(y.id) ? -1 : 1; });
+    else list.sort(function (x, y) { return x.troops - y.troops; });
+    var done = 0, hit = 0;
+    list.forEach(function (a) {
+      var f = (a.tf >= 0) ? featAt(w, a.tf) : null;
+      var lv = f ? lvlOf(f.sup) : 3;
+      var need = Math.max(0, (a.max || 0) - (a.troops || 0));
+      var take = Math.min(need, Math.round((a.max || 0) * 0.02 * lvlMul(lv)));
+      if (take < 5) return;
+      if ((+n.reserve || 0) < take) return;
+      n.reserve -= take; a.troops = (a.troops || 0) + take; done += take; hit++;
+    });
+    if (!done) return { ok: false, msg: '兵源不足' };
+    return { ok: true, msg: '按补给等级补员 ' + done + ' 兵 / ' + hit + ' 支' };
+  }
+  function fill(a) { var m = +a.max || 0; return m ? (+a.troops || 0) / m : 1; }
+
+  /* ---------- #5538 连锁断补提示 ---------- */
+  function starved(w) {
+    w = w || wd();
+    var out = [];
+    mine(w).forEach(function (a) {
+      if (a.tf == null || a.tf < 0) return;
+      var f = featAt(w, a.tf); if (!f) return;
+      var lv = lvlOf(f.sup);
+      if (lv <= 2 || f.supD >= 99 || f._cut || f._enc) out.push({ id: a.id, name: a.name || ('#' + a.id), z: f.z || '省份', lvl: lv, supD: f.supD });
+    });
+    return out;
+  }
+
+  /* ---------- #5540 消耗统计 ---------- */
+  function stats(w) {
+    w = w || wd();
+    var s = load(), day = w.day || 0;
+    var list = mine(w), sum = 0;
+    list.forEach(function (a) {
+      var f = (a.tf >= 0) ? featAt(w, a.tf) : null;
+      var lv = f ? lvlOf(f.sup) : 2;
+      sum += Math.round((a.troops || 0) / 1000 * (0.6 + lv * 0.2) * 10) / 10;
+    });
+    s.hist[day] = Math.round(sum * 10) / 10;
+    var ks = Object.keys(s.hist).map(Number).sort(function (a, b) { return b - a; }).slice(0, 30);
+    var trimmed = {};
+    ks.forEach(function (k) { trimmed[k] = s.hist[k]; });
+    s.hist = trimmed; save();
+    return { day: day, today: s.hist[day] || 0, days: ks.reverse().map(function (k) { return { d: k, v: s.hist[k] }; }) };
+  }
+
+  /* ---------- #5548 替代方案 ---------- */
+  function advise(w, a) {
+    var out = [];
+    var e = a ? encircle(w, a) : null;
+    if (e && e.pocket) {
+      out.push('被围：点「突围」向补给最好的邻省强行军（掉 10% 兵）');
+      out.push('有燃油就用「空投」直接把补给拉回来，撑到突围');
+    }
+    if (a && a.tf >= 0) {
+      var f = featAt(w, a.tf);
+      if (f && f.supD >= 99) out.push('这支部队已与首都断开：先在中间省建「补给站」重建通路');
+      else if (f && (+f.supD || 0) > 6) out.push('补给线太长：把部队往前挪或在中段建站，长度惩罚会明显下降');
+      if (f && portOf(f)) out.push('这里是港口：开「海运」10 天，补给 +0.2，比空投便宜');
+    }
+    if (!out.length) out.push('补给正常，不用管；想省心可开「自动按补给补员」');
+    out.push('断补省份列表在「总览」页，红色那几个优先处理');
+    return out;
+  }
+
+  /* ---------- #5529 #5541 #5542 #5543 #5544 #5549 #5550 生效 ---------- */
+  function applyMods(w) {
+    w = w || wd();
+    var s = load(), day = w.day || 0;
+    var rail = (w.nations[w.player] || {}).rail || 0;
+    var reorg = s.reorgDay > day ? 0.92 : 1;
+    var own = ownFeats(w);
+    own.forEach(function (o) {
+      var f = o.f, idx = o.i;
+      if (w.day % 15 === 0 || w.day === 1) { delete s.base[idx]; delete s.baseD[idx]; }
+      if (s.base[idx] == null) s.base[idx] = +f.sup || 0.5;
+      if (s.baseD[idx] == null) s.baseD[idx] = +f.supD === 99 ? 99 : (+f.supD || 0);
+      var base = s.base[idx];
+      var mul = 1;
+      /* 补给站：本站 +0.18，相邻自家省 +0.06 */
+      if (s.st[idx]) mul += 0.18;
+      else {
+        var nb = (w.adjP || [])[idx] || [];
+        for (var j = 0; j < nb.length; j++) if (s.st[nb[j]] && featAt(w, nb[j]) && featAt(w, nb[j]).own === w.player) { mul += 0.06; }
+      }
+      if (s.sea[idx] && s.sea[idx].until >= day) mul += 0.2;
+      if (s.air[idx] && s.air[idx].until >= day) mul += 0.28;
+      if (s.bomb[idx] && s.bomb[idx].until >= day) mul *= 0.6;
+      if (s.part[idx] && s.part[idx].until >= day) mul *= 0.85;
+      /* #5543 修复时间：断补省重新连通后 4 天线性恢复 */
+      if (f.supD < 99) {
+        if (s.repairAt[idx] == null) { if (f._cut || f._enc) s.repairAt[idx] = day; }
+        else {
+          var el = day - s.repairAt[idx];
+          if (el >= 4) delete s.repairAt[idx];
+          else mul *= 0.5 + 0.125 * el;
+        }
+      } else {
+        if (s.repairAt[idx] != null) delete s.repairAt[idx];
+      }
+      var sup = clamp(base * mul, 0.12, 1.05);
+      f.sup = r2(sup);
+      var bd = s.baseD[idx];
+      f.supD = bd >= 99 ? 99 : Math.max(0, r2(bd - (s.st[idx] ? 1.2 : 0)));
+    });
+    if (s.p.lengthPen) {
+      own.forEach(function (o) {
+        var f = o.f, pen = penOf(w, f);
+        if (pen < 1) f.sup = r2(clamp((+f.sup || 0.5) * pen, 0.12, 1.05));
+      });
+    }
+    if (reorg < 1) own.forEach(function (o) { o.f.sup = r2(clamp((+o.f.sup || 0.5) * reorg, 0.12, 1.05)); });
+    save();
+    return own.length;
+  }
+
+  /* ---------- #5544 补给中心失守 ---------- */
+  function checkLost(w) {
+    w = w || wd();
+    var s = load(), out = [];
+    Object.keys(s.st).forEach(function (k) {
+      var f = featAt(w, +k);
+      if (f && f.own !== w.player) { out.push({ idx: +k, z: f.z || '省份' }); delete s.st[k]; }
+    });
+    if (out.length) { s.reorgDay = (w.day || 0) + 6; save(); }
+    return out;
+  }
+
+  function railOf(w) { return ((w || wd()).nations[w.player] || {}).rail || 0; }
+
+  window.__n44 = {
+    q: q, qa: qa, mk: mk, wd: wd, load: load, save: save, setP: setP, toast: toast,
+    mine: mine, armyOf: armyOf, featAt: featAt, fname: fname, ownFeats: ownFeats, portOf: portOf, capitalIdx: capitalIdx,
+    net: net, compsOf: compsOf, lvlOf: lvlOf, lvlMul: lvlMul, lvlName: lvlName, penOf: penOf, lineOf: lineOf,
+    buildStation: buildStation, stationCount: stationCount, ST_COST: ST_COST,
+    seaRun: seaRun, airDrop: airDrop, bombProv: bombProv, partisan: partisan,
+    encircle: encircle, breakout: breakout, surrenderCheck: surrenderCheck, decay: decay, supReplenish: supReplenish,
+    starved: starved, stats: stats, advise: advise, applyMods: applyMods, checkLost: checkLost,
+    railOf: railOf, fill: fill, r2: r2, DEFP: DEFP
+  };
+})();
+
+/* n44 补给与包围：tick 层 + 棋盘叠加层 */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n44;
+  if (!W || !N) return;
+  var lastDay = -1, lastToastDay = -99;
+
+  function after(w) {
+    if (!w) return;
+    try { N.applyMods(w); } catch (e) { }
+    var day = w.day || 0;
+    if (day !== lastDay) {
+      lastDay = day;
+      try { N.decay(w); } catch (e) { }
+      try {
+        var l = N.checkLost(w);
+        if (l.length) N.toast('补给中心失守：' + l.map(function (x) { return x.z; }).join('、') + ' · 网络重组 6 天');
+      } catch (e) { }
+      try {
+        var sur = N.surrenderCheck(w);
+        if (sur.length) N.toast('被围投降：' + sur.map(function (x) { return x.name; }).join('、'));
+      } catch (e) { }
+      try { N.stats(w); } catch (e) { }
+      try {
+        var st = N.starved(w);
+        if (st.length && day - lastToastDay >= 5) {
+          lastToastDay = day;
+          N.toast(st.length + ' 个军团补给不足：' + st.slice(0, 2).map(function (x) { return x.name; }).join('、') + (st.length > 2 ? ' 等' : ''));
+        }
+      } catch (e) { }
+    }
+    if (day % 3 === 0) { try { N.net(w, 1); } catch (e) { } }
+    if (day % 3 === 0) { try { N.supReplenish(w); } catch (e) { } }
+  }
+
+  var prev = W.tick;
+  W.tick = function (w) {
+    var r = prev.apply(W, arguments);
+    try { after(w || window.__ww.world); } catch (e) { }
+    return r;
+  };
+  window.__n44AI = { after: after, tick: function (w) { after(w || N.wd()); return 1; } };
+
+  /* ---------- #5539 补给叠加层 ---------- */
+  var cv = null, ctx = null;
+  function ensure() {
+    if (cv && document.body.contains(cv)) return;
+    cv = N.mk('canvas', '');
+    cv.id = 'n44layer';
+    document.body.appendChild(cv);
+    ctx = cv.getContext('2d');
+  }
+  function color(lv) { return ['', '#d0503f', '#e88a5a', '#e8c56a', '#b9d06a', '#7ad07f'][lv] || '#e8c56a'; }
+  function draw() {
+    var s = N.load(), w = N.wd();
+    if (!s.p.overlay || !s.p.layer || !w) { if (cv) cv.style.display = 'none'; return; }
+    ensure();
+    cv.style.display = 'block';
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var Wd = window.innerWidth, Ht = window.innerHeight;
+    if (cv.width !== Math.round(Wd * dpr) || cv.height !== Math.round(Ht * dpr)) {
+      cv.width = Math.round(Wd * dpr); cv.height = Math.round(Ht * dpr);
+      cv.style.width = Wd + 'px'; cv.style.height = Ht + 'px';
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, Wd, Ht);
+    var scr = window.__ww && window.__ww.toScreen;
+    if (!scr) return;
+    var own = N.ownFeats(w);
+    own.forEach(function (o) {
+      var f = o.f, bb = f._bb;
+      if (!bb) return;
+      var p1, p2;
+      try { p1 = scr(bb[0], bb[3]); p2 = scr(bb[1], bb[2]); } catch (e) { return; }
+      if (!p1 || !p2) return;
+      var x = Math.min(p1[0], p2[0]), y = Math.min(p1[1], p2[1]);
+      var ww = Math.abs(p2[0] - p1[0]), hh = Math.abs(p2[1] - p1[1]);
+      if (ww < 1 || hh < 1) return;
+      if (x + ww < -40 || y + hh < -40 || x > Wd + 40 || y > Ht + 40) return;
+      var lv = N.lvlOf(f.sup);
+      ctx.fillStyle = color(lv);
+      ctx.globalAlpha = 0.26;
+      ctx.fillRect(x, y, ww, hh);
+      ctx.globalAlpha = 1;
+      if (f.pocket) {
+        ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, Math.max(1, ww - 2), Math.max(1, hh - 2));
+      }
+    });
+    /* 选中军团的补给线 */
+    var sel = (window.__n44UI && window.__n44UI.selId && window.__n44UI.selId()) || null;
+    var a = sel ? N.armyOf(w, sel) : null;
+    if (a && a.tf != null && a.tf >= 0) {
+      var path = N.lineOf(w, a.tf);
+      if (path.length > 1) {
+        ctx.strokeStyle = 'rgba(224,186,110,.95)'; ctx.lineWidth = 2.4; ctx.beginPath();
+        path.forEach(function (p, i) {
+          var f = N.featAt(w, p.i); if (!f) return;
+          var sp; try { sp = scr(f.c[0], f.c[1]); } catch (e) { return; }
+          if (!sp) return;
+          if (i === 0) ctx.moveTo(sp[0], sp[1]); else ctx.lineTo(sp[0], sp[1]);
+        });
+        ctx.stroke();
+      }
+    }
+  }
+  var lastDraw = 0;
+  function loop(ts) {
+    if (!lastDraw || ts - lastDraw > 160) { lastDraw = ts; try { draw(); } catch (e) { } }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+
+/* n44 补给与包围：UI */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n44;
+  if (!W || !N) return;
+  var q = N.q, qa = N.qa, mk = N.mk;
+  var open = false, tab = 'net', selId = null, provIdx = null, kw = '';
+  var OTHER = ['n37fab', 'n38fab', 'n39fab', 'n40fab', 'n41fab', 'n42fab', 'n43fab'];
+
+  function panel() {
+    var p = q('#n44panel');
+    if (p) return p;
+    p = mk('div', '');
+    p.id = 'n44panel';
+    p.innerHTML =
+      '<div class="p44head"><b>补给</b><span id="n44meta">—</span>' +
+      '<button type="button" id="n44fold" title="收起">▤</button>' +
+      '<button type="button" id="n44close">✕</button></div>' +
+      '<div class="p44tabs" id="n44tabs">' +
+      '<button type="button" data-t="net" class="on">总览</button>' +
+      '<button type="button" data-t="line">补给线</button>' +
+      '<button type="button" data-t="act">行动</button>' +
+      '<button type="button" data-t="enc">包围</button>' +
+      '<button type="button" data-t="cfg">设置</button></div>' +
+      '<div id="n44body"></div>' +
+      '<div class="p44foot" id="n44foot">—</div>';
+    document.body.appendChild(p);
+    p.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-t],[data-act]');
+      if (!t) return;
+      var tt = t.getAttribute('data-t');
+      if (tt) { tab = tt; paint(); return; }
+      act(t.getAttribute('data-act'), t.getAttribute('data-k'), t);
+    });
+    p.addEventListener('input', function (e) {
+      var t = e.target;
+      if (!t || !t.getAttribute) return;
+      var k = t.getAttribute('data-in');
+      if (k === 'kw') { kw = t.value; render(); }
+    });
+    q('#n44close').onclick = function () { show(false); };
+    q('#n44fold').onclick = function () { p.classList.toggle('fold'); render(); };
+    return p;
+  }
+
+  function paint() {
+    qa('#n44tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
+    render();
+  }
+
+  function render() {
+    var w = N.wd(); if (!w) return;
+    var box = q('#n44body'); if (!box) return;
+    var c = N.net(w);
+    var own = N.ownFeats(w);
+    if (selId && !N.armyOf(w, selId)) selId = null;
+    if (!selId && N.mine(w).length) selId = N.mine(w)[0].id;
+    if (provIdx == null && own.length) provIdx = own[0].i;
+    var meta = q('#n44meta');
+    if (meta) meta.textContent = own.length + ' 省 · 断补 ' + ((c && c.cut.length) || 0) + ' · 站 ' + N.stationCount() + ' · 空投 ' + N.load().airLeft;
+    if (tab === 'net') box.innerHTML = vNet(w, c);
+    else if (tab === 'line') box.innerHTML = vLine(w);
+    else if (tab === 'act') box.innerHTML = vAct(w);
+    else if (tab === 'enc') box.innerHTML = vEnc(w);
+    else box.innerHTML = vCfg(w);
+    foot(w);
+  }
+  function foot(w) {
+    var el = q('#n44foot'); if (!el) return;
+    var s = N.load();
+    var st = N.starved(w);
+    el.innerHTML = '<span>' + (s.p.overlay ? '叠加层 开' : '叠加层 关') + ' · 断补 ' + st.length + ' 支</span>' +
+      '<button type="button" data-act="sw" data-k="overlay">' + (s.p.overlay ? '关叠加' : '开叠加') + '</button>';
+  }
+
+  /* ---------- 总览 #5527 #5528 #5538 #5546 #5547 #5539 #5540 ---------- */
+  function vNet(w, c) {
+    var s = N.load(), own = N.ownFeats(w);
+    var lvCount = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    own.forEach(function (o) { lvCount[N.lvlOf(o.f.sup)]++; });
+    var maxc = Math.max(1, lvCount[1], lvCount[2], lvCount[3], lvCount[4], lvCount[5]);
+    var cut = c ? c.cut : [];
+    var out = '<div class="k44">' +
+      '<div><span>自家省</span><b>' + own.length + '</b></div>' +
+      '<div><span>连通分量（#5546）</span><b>' + ((c && c.comps) || 0) + '</b></div>' +
+      '<div><span>断补省</span><b style="color:' + (cut.length ? '#ff9b8a' : '#7fd08c') + '">' + cut.length + '</b></div>' +
+      '<div><span>补给站（#5529）</span><b>' + N.stationCount() + '</b></div></div>';
+    out += '<div class="t44">补给等级分布 1–5（#5528）</div><div class="lv44">';
+    for (var i = 5; i >= 1; i--) {
+      out += '<div class="lvrow"><i>Lv' + i + ' ' + N.lvlName(i) + '</i>' +
+        '<span class="lbar"><b class="c' + i + '" style="width:' + Math.round(lvCount[i] / maxc * 100) + '%"></b></span>' +
+        '<em>' + lvCount[i] + '</em></div>';
+    }
+    out += '</div>';
+    out += '<div class="hint">补给等级由「到首都的连通距离」+ 地形 + 抵抗度算出（引擎 supplyNet），Lv5 战力系数 1.00，Lv1 只有 0.76。每 3 天重算一次（#5547），分量用并查集统计（#5546）。</div>';
+    if (cut.length) {
+      out += '<div class="t44">断补省（#5527 预警）</div>';
+      out += cut.slice(0, 6).map(function (i) {
+        var f = N.featAt(w, i);
+        return '<div class="cut44"><b>⚠ ' + ((f && f.z) || '省份') + '</b><em>supD ' + ((f && f.supD) || 99) + '</em>' +
+          '<button type="button" data-act="goLine" data-k="' + i + '">处理</button></div>';
+      }).join('');
+    }
+    var st = N.starved(w);
+    out += '<div class="t44">连锁提示（#5538）</div>';
+    if (!st.length) out += '<div class="empty">全军补给正常</div>';
+    else out += st.slice(0, 4).map(function (x) {
+      return '<div class="st44"><b>' + x.name + '</b><em>' + x.z + ' · Lv' + x.lvl + '</em>' +
+        '<span>' + (x.supD >= 99 ? '与首都断开' : 'supD ' + x.supD) + '</span></div>';
+    }).join('') + (st.length > 4 ? '<div class="hint">还有 ' + (st.length - 4) + ' 支同样断补</div>' : '');
+    out += '<div class="sw44">' + swrow('地图叠加层（#5539）：按补给等级给自家省上色，被围省红框', s.p.overlay, 'overlay') + '</div>';
+    out += '<div class="t44">今日消耗估算（#5540）</div>' +
+      '<div class="k44"><div><span>补给日耗</span><b>' + (s.hist[(w.day || 0)] || 0) + '</b></div>' +
+      '<div><span>前线军团</span><b>' + N.mine(w).length + '</b></div></div>';
+    return out;
+  }
+
+  /* ---------- 补给线 #5526 #5529 #5530 #5543 #5544 #5549 #5550 ---------- */
+  function vLine(w) {
+    var own = N.ownFeats(w), s = N.load();
+    var list = own.filter(function (o) {
+      if (kw && (o.f.z || '').toLowerCase().indexOf(kw.toLowerCase()) < 0) return false;
+      return true;
+    }).sort(function (a, b) { return (+b.f.supD || 0) - (+a.f.supD || 0); });
+    var out = '<input class="f44kw" type="text" placeholder="按省名找" value="' + kw.replace(/"/g, '') + '" data-in="kw">';
+    if (provIdx != null) {
+      var f = N.featAt(w, provIdx);
+      if (f && f.own === w.player) {
+        var path = N.lineOf(w, provIdx);
+        var lv = N.lvlOf(f.sup);
+        var pen = N.penOf(w, f);
+        out += '<div class="t44">' + (f.z || '省份') + ' 的补给线（#5526）</div>';
+        out += '<div class="path44">' + path.map(function (p, i) {
+          return '<span class="' + (p.station ? 'st' : '') + '">' + (i ? '› ' : '') + p.z + '</span>';
+        }).join('') + '</div>';
+        out += '<div class="k44">' +
+          '<div><span>补给等级</span><b>Lv' + lv + ' · ' + N.lvlName(lv) + '</b></div>' +
+          '<div><span>补给距离</span><b>' + f.supD + '</b></div>' +
+          '<div><span>长度惩罚（#5549）</span><b>' + (pen < 1 ? ('×' + pen) : '无') + '</b></div>' +
+          '<div><span>铁路国策（#5550）</span><b>等级 ' + N.railOf(w) + '</b></div></div>';
+        if (pen < 1) out += '<div class="hint">这条线太长：每超 1 点距离扣 3% 补给，铁路国策每级减免 20% 惩罚。中段建补给站可以直接把距离压下来。</div>';
+        var rep = s.repairAt[provIdx];
+        if (rep != null) out += '<div class="warn">断补修复中（#5543）：第 ' + (rep + 4) + ' 天恢复，现在只有 ' + Math.round((0.5 + 0.125 * Math.max(0, (w.day || 0) - rep)) * 100) + '% 补给</div>';
+        if (s.reorgDay > (w.day || 0)) out += '<div class="warn">补给中心失守，网络重组中（#5544）：第 ' + s.reorgDay + ' 天恢复，全军补给 ×0.92</div>';
+        out += '<div class="acts">' +
+          '<button type="button" data-act="build">建补给站（' + N.ST_COST.gold + ' 金 / ' + N.ST_COST.steel + ' 钢）</button>' +
+          (N.portOf(f) ? '<button type="button" data-act="sea">开海运 10 天（30 金 / 15 油）</button>' : '') +
+          '<button type="button" data-act="air">空投到这里（60 金 / 30 油）</button>' +
+          '</div>';
+      }
+    }
+    out += '<div class="t44">自家省（按补给距离排序）</div>';
+    if (!list.length) out += '<div class="empty">没有匹配的省</div>';
+    list.slice(0, 9).forEach(function (o) {
+      var lv = N.lvlOf(o.f.sup);
+      out += '<div class="pg44' + (o.i === provIdx ? ' on' : '') + '" data-act="selProv" data-k="' + o.i + '">' +
+        '<b>' + (o.f.z || '省份') + (s.st[o.i] ? ' ⛳' : '') + '</b>' +
+        '<em>Lv' + lv + ' · supD ' + o.f.supD + '</em>' +
+        '<span class="c' + lv + '">' + Math.round((+o.f.sup || 0) * 100) + '%</span></div>';
+    });
+    out += '<div class="hint">补给只走自家领土（#5546 连通分量），被切断的省 supD 记 99；建站后该省 supD −1.2、补给 +0.18，相邻自家省 +0.06。</div>';
+    return out;
+  }
+
+  /* ---------- 行动 #5530 #5531 #5541 #5542 #5534 #5536 ---------- */
+  function vAct(w) {
+    var s = N.load(), a = N.armyOf(w, selId);
+    var out = '<div class="t44">对选中军团</div>';
+    if (!a) out += '<div class="empty">先在总览下方或包围页选一支军团</div>';
+    else {
+      var e = N.encircle(w, a);
+      out += '<div class="row44"><b>' + (a.name || ('#' + a.id)) + '</b>' +
+        '<em>' + N.fname(w, a.tf) + ' · ' + Math.round(a.troops) + ' 兵 · ' + (e.pocket ? '被围 ' + e.days + ' 天' : '未被围') + '</em></div>';
+      out += '<div class="acts">' +
+        '<button type="button" data-act="air">空投（剩 ' + s.airLeft + '/3）</button>' +
+        '<button type="button" data-act="brk">突围（掉 10% 兵）</button>' +
+        '<button type="button" data-act="rep" class="' + (s.p.prio ? 'on' : '') + '">按补给补员</button>' +
+        '</div>';
+      var adv = N.advise(w, a);
+      out += '<div class="hint">' + adv.join('<br>') + '</div>';
+    }
+    out += '<div class="t44">对敌省行动（#5541 #5542）</div>';
+    var cands = [], seen = {};
+    (w.feats || []).forEach(function (f, i) {
+      if (!f || !f.own || f.own === w.player) return;
+      var t = (w.nations[f.own] || {});
+      if (W.atWar && !W.atWar(w, w.player, f.own)) return;
+      if (cands.length >= 6) return;
+      if (seen[f.own + ':' + i]) return;
+      seen[f.own + ':' + i] = 1;
+      cands.push(i);
+    });
+    if (!cands.length) out += '<div class="empty">周边没有交战国省份</div>';
+    else out += cands.map(function (i) {
+      var f = N.featAt(w, i);
+      return '<div class="en44"><b>' + ((f && f.z) || '省份') + '</b><em>Lv' + N.lvlOf(f && f.sup) + '</em>' +
+        '<button type="button" data-act="bomb" data-k="' + i + '">轰炸</button>' +
+        '<button type="button" data-act="part" data-k="' + i + '">游击</button></div>';
+    }).join('');
+    out += '<div class="hint">轰炸 80 金 + 40 油 → 该省补给 ×0.6 持续 8 天；游击 40 金 → ×0.85 持续 10 天。两者都是「打补给」而不是打兵，适合拖住对手的进攻节奏。</div>';
+    return out;
+  }
+
+  /* ---------- 包围 #5532 #5533 #5534 #5535 ---------- */
+  function vEnc(w) {
+    var s = N.load(), out = '';
+    var pockets = [];
+    N.ownFeats(w).forEach(function (o) { if (o.f.pocket) pockets.push(o); });
+    out += '<div class="k44">' +
+      '<div><span>被围省（#5532）</span><b style="color:' + (pockets.length ? '#ff9b8a' : '#7fd08c') + '">' + pockets.length + '</b></div>' +
+      '<div><span>被围军团</span><b>' + N.mine(w).filter(function (a) { return N.encircle(w, a).pocket; }).length + '</b></div></div>';
+    if (pockets.length) {
+      out += '<div class="t44">被围省</div>';
+      out += pockets.slice(0, 5).map(function (o) {
+        return '<div class="cut44"><b>' + (o.f.z || '省份') + '</b><em>supD ' + o.f.supD + ' · Lv' + N.lvlOf(o.f.sup) + '</em>' +
+          '<button type="button" data-act="goLine" data-k="' + o.i + '">处理</button></div>';
+      }).join('');
+    }
+    out += '<div class="t44">军团包围状态（每日损耗 #5533）</div>';
+    var m = N.mine(w);
+    if (!m.length) out += '<div class="empty">没有军团</div>';
+    else out += m.slice(0, 5).map(function (a) {
+      var e = N.encircle(w, a);
+      var lf = s.p.autoSurr ? Math.max(0, 15 - e.days) : null;
+      return '<div class="arm44' + (e.pocket ? ' bad' : '') + '" data-act="sel" data-k="' + a.id + '">' +
+        '<b>' + (a.name || ('#' + a.id)) + '</b>' +
+        '<em>' + (e.pocket ? (e.hostile ? ('邻敌 ' + e.hostile + ' · 第 ' + e.days + ' 天') : ('补给断绝 · 第 ' + e.days + ' 天')) : ('Lv' + N.lvlOf(e.sup) + ' · supD ' + e.supD)) + '</em>' +
+        '<span>' + (e.pocket ? ('投降 ' + lf + ' 天') : '安全') + '</span></div>';
+    }).join('');
+    out += '<div class="sw44">' +
+      swrow('包围每日损耗（0.6% / 天，最低留 1 兵）', s.p.encLoss, 'encLoss') +
+      swrow('被围 15 天且 < 30% 兵力自动投降（#5535）', s.p.autoSurr, 'autoSurr') + '</div>';
+    out += '<div class="acts"><button type="button" data-act="brk">选中军团突围（#5534）</button></div>';
+    out += '<div class="hint">包围判定：所在省的邻居里敌对 ≥2 且没有自家省（#5532），或引擎已标 pocket。突围会向补给最好的邻省强行军，代价是 10% 兵力和 0.2 疲劳。</div>';
+    return out;
+  }
+
+  /* ---------- 设置 #5537 #5540 #5545 #5548 ---------- */
+  function vCfg(w) {
+    var s = N.load(), hist = N.stats(w).days.slice(-8);
+    var mx = Math.max(1, ...hist.map(function (h) { return h.v; }));
+    var out = '<div class="t44">补给优先级（#5537）</div><div class="f44bar">' +
+      [['front', '前线优先'], ['cut', '断补优先'], ['even', '平均分配']].map(function (x) {
+        return '<button type="button" data-act="prio" data-k="' + x[0] + '"' + (s.p.prio === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>';
+      }).join('') + '</div>';
+    out += '<div class="t44">开关</div><div class="sw44">' +
+      swrow('补给线长度惩罚（>6 距离，每点 3%）', s.p.lengthPen, 'lengthPen') +
+      swrow('断补恢复需 4 天（#5543）', s.p.repair, 'repair') +
+      swrow('地图叠加层（#5539）', s.p.overlay, 'overlay') +
+      swrow('快捷键（面板打开时 1-5 切页 / Esc 关闭）', s.p.hotkey, 'hotkey') +
+      '</div>';
+    out += '<div class="t44">近 8 天补给消耗（#5540）</div><div class="ch44">' +
+      (hist.length ? hist.map(function (h) {
+        return '<i style="height:' + Math.max(4, Math.round(h.v / mx * 44)) + 'px" title="第 ' + h.d + ' 天 ' + h.v + '"></i>';
+      }).join('') : '<span class="empty">还没有统计</span>') + '</div>';
+    out += '<div class="k44">' +
+      '<div><span>补给站</span><b>' + N.stationCount() + '</b></div>' +
+      '<div><span>海运线（#5530）</span><b>' + s.seaLines + '</b></div>' +
+      '<div><span>本月空投</span><b>' + s.airLeft + ' / 3</b></div>' +
+      '<div><span>网络重组</span><b>' + (s.reorgDay > (w.day || 0) ? ('剩 ' + (s.reorgDay - (w.day || 0)) + ' 天') : '无') + '</b></div>' +
+      '<div><span>铁路国策</span><b>Lv ' + N.railOf(w) + '</b></div>' +
+      '<div><span>面板</span><b>' + (q('#n44panel').classList.contains('fold') ? '收起' : '展开') + '</b></div></div>';
+    out += '<div class="acts"><button type="button" data-act="reset">恢复默认设置</button>' +
+      '<button type="button" data-act="netnow">立刻重算补给网</button></div>';
+    out += '<div class="hint">补给不足时的建议（#5548）：先处理「断补省」列表里最上面那个（建站最便宜），其次给港口开海运，最后用空投救急——空投每月只有 3 次。</div>';
+    return out;
+  }
+  function swrow(label, on, k) {
+    return '<div class="swrow"><span>' + label + '</span><button type="button" data-act="sw" data-k="' + k + '" class="' + (on ? 'on' : '') + '">' + (on ? '开' : '关') + '</button></div>';
+  }
+
+  /* ---------- 动作 ---------- */
+  function act(a, k, el) {
+    var w = N.wd(); if (!w) return;
+    var s = N.load(), r = null;
+    if (a === 'sel') { selId = +k; tab = 'act'; paint(); return; }
+    if (a === 'selProv') { provIdx = +k; render(); return; }
+    if (a === 'goLine') { provIdx = +k; tab = 'line'; paint(); return; }
+    if (a === 'sw') {
+      s.p[k] = s.p[k] ? 0 : 1; N.save();
+      N.toast(({ overlay: '叠加层', encLoss: '包围损耗', autoSurr: '自动投降', lengthPen: '长度惩罚', repair: '断补恢复', hotkey: '快捷键', layer: '图层' }[k] || k) + '：' + (s.p[k] ? '开' : '关'));
+      render(); return;
+    }
+    if (a === 'prio') { s.p.prio = k; N.save(); N.toast('补给优先级：' + ({ front: '前线优先', cut: '断补优先', even: '平均分配' }[k])); render(); return; }
+    if (a === 'reset') { var d = N.DEFP; s.p = JSON.parse(JSON.stringify(d)); N.save(); N.toast('已恢复默认'); render(); return; }
+    if (a === 'netnow') { N.net(w, 1); N.applyMods(w); N.toast('补给网已重算'); render(); return; }
+    var cur = N.armyOf(w, selId);
+    if (a === 'build') r = N.buildStation(w, provIdx);
+    else if (a === 'sea') r = N.seaRun(w, provIdx);
+    else if (a === 'air') r = N.airDrop(w, cur);
+    else if (a === 'brk') r = N.breakout(w, cur);
+    else if (a === 'rep') r = N.supReplenish(w);
+    else if (a === 'bomb') r = N.bombProv(w, +k);
+    else if (a === 'part') r = N.partisan(w, +k);
+    if (r) N.toast(r.msg || (r.ok ? '完成' : '失败'));
+    N.applyMods(w);
+    render();
+  }
+
+  /* ---------- 快捷键 #5545 ---------- */
+  function keys(e) {
+    if (!open) return;
+    if (!N.load().p.hotkey) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    var map = { '1': 'net', '2': 'line', '3': 'act', '4': 'enc', '5': 'cfg' };
+    if (map[e.key]) { tab = map[e.key]; paint(); e.preventDefault(); return; }
+    if (e.key === 'Escape') { show(false); e.preventDefault(); }
+  }
+
+  /* ---------- fab ---------- */
+  function ov(a, b) { return !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top); }
+  var placed = false;
+  function fab() {
+    if (placed) return; placed = true;
+    var b = mk('button', ''); b.id = 'n44fab'; b.type = 'button'; b.textContent = '补';
+    document.body.appendChild(b);
+    var Wd = window.innerWidth, H = window.innerHeight;
+    var maxB = Math.max(56, H - 44 - 48);
+    var cands = [
+      { left: 8, bottom: Math.min(538, Math.round(H * 0.64)) },
+      { right: 8, bottom: Math.min(664, Math.round(H * 0.84)) },
+      { right: 8, bottom: Math.min(720, Math.round(H * 0.90)) },
+      { left: 8, bottom: Math.min(594, Math.round(H * 0.70)) },
+      { left: 8, bottom: Math.min(650, Math.round(H * 0.76)) },
+      { left: 8, bottom: Math.min(706, Math.round(H * 0.82)) },
+      { right: 8, bottom: Math.min(240, Math.round(H * 0.26)) },
+      { right: 8, bottom: Math.min(184, Math.round(H * 0.20)) },
+      { left: 8, bottom: Math.min(770, Math.round(H * 0.88)) }
+    ].filter(function (c) { return c.bottom >= 8 && c.bottom <= maxB; });
+    var others = OTHER.map(function (id) { var e = q('#' + id); return e ? e.getBoundingClientRect() : null; }).filter(Boolean);
+    var pos = null;
+    for (var i = 0; i < cands.length; i++) {
+      var c = cands[i];
+      var box = {
+        left: c.left != null ? c.left : Wd - 8 - 48, right: c.left != null ? c.left + 48 : Wd - 8,
+        top: H - (c.bottom || 0) - 48, bottom: H - (c.bottom || 0)
+      };
+      var bad = false;
+      others.forEach(function (o) { if (ov(box, o)) bad = true; });
+      if (!bad) { pos = c; break; }
+    }
+    pos = pos || { left: 8, bottom: Math.round(maxB) };
+    b.style.right = pos.right != null ? pos.right + 'px' : 'auto';
+    b.style.left = pos.left != null ? pos.left + 'px' : 'auto';
+    b.style.bottom = pos.bottom + 'px';
+    b.onclick = function () { show(!open); };
+  }
+
+  function show(on) {
+    panel();
+    open = !!on;
+    q('#n44panel').classList.toggle('on', open);
+    if (open) render();
+  }
+
+  window.__n44UI = {
+    render: render, show: show, fab: fab,
+    selId: function () { return selId; }, setSel: function (id) { selId = id; },
+    setTab: function (t) { tab = t; paint(); }, setProv: function (i) { provIdx = i; render(); },
+    tab: function () { return tab; }
+  };
+  document.addEventListener('keydown', keys, true);
+  setTimeout(fab, 4200);
+  window.addEventListener('load', function () { setTimeout(fab, 4200); });
+  setInterval(function () { try { if (open) render(); } catch (e) { } }, 6000);
+})();
+
+/* n44 诊断块 + 自检 */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n44;
+  if (!W || !N) return;
+  var q = N.q;
+
+  function blk() {
+    var host = q('#n35dBody');
+    var b = q('#n44diagblk');
+    if (!host) {
+      host = q('#n44dHost');
+      if (!host) { host = N.mk('div', ''); host.id = 'n44dHost'; host.style.display = 'none'; document.body.appendChild(host); }
+    }
+    if (!b) { b = N.mk('div', 'dcard'); b.id = 'n44diagblk'; }
+    if (b.parentNode !== host) host.appendChild(b);
+    var w = N.wd(), s = N.load();
+    if (!w) { b.textContent = '补给：世界未就绪'; return; }
+    var c = N.net(w), st = N.starved(w), own = N.ownFeats(w);
+    var cut = c ? c.cut.length : 0;
+    b.innerHTML = '<b>补给与包围（9.48.0 新增）</b>' +
+      '<div>自家省 ' + own.length + ' · 连通分量 ' + ((c && c.comps) || 0) + ' · 断补 ' + cut + ' · 补给站 ' + N.stationCount() + '</div>' +
+      '<div>Lv5/4/3/2/1 = ' + [5, 4, 3, 2, 1].map(function (i) { return (c && c.dist[i]) || 0; }).join(' / ') + ' · 今日消耗 ' + (s.hist[(w.day || 0)] || 0) + '</div>' +
+      '<div>空投 ' + s.airLeft + '/3 · 海运线 ' + s.seaLines + ' · 重组 ' + (s.reorgDay > (w.day || 0) ? ('剩 ' + (s.reorgDay - (w.day || 0)) + ' 天') : '无') + ' · 铁路 Lv' + N.railOf(w) + '</div>' +
+      '<div>断补军团 ' + st.length + ' · 包围损耗 ' + (s.p.encLoss ? '开' : '关') + ' · 叠加层 ' + (s.p.overlay ? '开' : '关') + '</div>' +
+      '<div class="dbtns">' +
+      '<button type="button" data-n44="open">打开补给面板</button>' +
+      '<button type="button" data-n44="net">重算补给网</button>' +
+      '<button type="button" data-n44="overlay">切换叠加层</button>' +
+      '</div>';
+    if (!b._bound) {
+      b._bound = 1;
+      b.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-n44]');
+        if (!t) return;
+        var k = t.getAttribute('data-n44');
+        if (k === 'open') window.__n44UI.show(true);
+        else if (k === 'net') { N.net(N.wd(), 1); N.applyMods(N.wd()); N.toast('补给网已重算'); }
+        else if (k === 'overlay') { var s2 = N.load(); s2.p.overlay = s2.p.overlay ? 0 : 1; N.save(); N.toast('叠加层：' + (s2.p.overlay ? '开' : '关')); blk(); }
+      });
+    }
+  }
+  window.__n44diag = blk;
+
+  var busy = false;
+  var ob = new MutationObserver(function () {
+    if (busy) return;
+    if (!q('#n35dBody')) return;
+    busy = true;
+    setTimeout(function () { busy = false; try { blk(); } catch (e) { } }, 80);
+  });
+  ob.observe(document.body, { childList: true, subtree: true });
+  setTimeout(blk, 4600);
+
+  window.__n44audit = function () {
+    var out = [];
+    function A(n, ok) { out.push({ n: n, ok: !!ok }); }
+    try { window.__n44UI.show(false); } catch (e) { }
+    try { window.__n44diag && window.__n44diag(); } catch (e) { }
+    var w = N.wd(), own = w ? N.ownFeats(w) : [], s = N.load();
+    var c = w ? N.net(w) : null;
+    var a = w ? (N.mine(w)[0] || null) : null;
+    A('版本 9.48.0', window.WW_VER === '9.48.0');
+    A('四层就绪', !!window.__n44 && !!window.__n44AI && !!window.__n44UI && !!window.__n44audit);
+    A('入口按钮', !!q('#n44fab'));
+    A('面板', !!q('#n44panel'));
+    A('5 个 tab', q('#n44tabs') && q('#n44tabs').querySelectorAll('[data-t]').length === 5);
+    A('网络缓存', !!c && typeof c.comps === 'number');
+    A('连通分量 > 0', !!c && c.comps >= 1);
+    A('等级分布齐', !!c && [1, 2, 3, 4, 5].every(function (i) { return typeof c.dist[i] === 'number'; }));
+    A('补给等级 1-5', !!own.length && own.every(function (o) { var l = N.lvlOf(o.f.sup); return l >= 1 && l <= 5; }));
+    A('补给线回溯', !!own.length && N.lineOf(w, own[0].i).length >= 1);
+    A('长度惩罚', typeof N.penOf(w, own[0] && own[0].f) === 'number');
+    A('补给站计数', typeof N.stationCount() === 'number');
+    A('空投次数', typeof s.airLeft === 'number' && s.airLeft >= 0);
+    A('包围判定', !!a ? typeof N.encircle(w, a).pocket === 'number' : true);
+    A('损耗开关', s.p.encLoss === 0 || s.p.encLoss === 1);
+    A('消耗统计', !!s.hist && typeof s.hist === 'object');
+    A('叠加层画布', s.p.overlay ? !!q('#n44layer') : true);
+    A('诊断块', !!q('#n44diagblk'));
+    return out;
+  };
+
+  window.__n44auditHit = function () {
+    var bad = [];
+    var p = q('#n44panel');
+    if (!p || !p.classList.contains('on')) return bad;
+    var pr = p.getBoundingClientRect();
+    if (pr.right > window.innerWidth + 1 || pr.left < -1) bad.push('panel 出屏');
+    [].slice.call(p.querySelectorAll('button,input,.pg44,.cut44,.st44,.en44,.arm44,.swrow button,.f44bar button')).forEach(function (e) {
+      var r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.height < 26) bad.push('热区过小 ' + Math.round(r.height) + ' <' + (e.className || e.tagName) + '>');
+      if (r.width > 0 && r.right > pr.right + 1) bad.push('元素溢出 ' + (e.className || e.tagName));
+    });
+    return bad;
+  };
+
+  window.__n44auditOverflow = function () {
+    var bad = [];
+    ['.p44head', '.p44tabs', '.p44foot', '#n44body', '.k44', '.lv44', '.path44', '.ch44', '.f44bar'].forEach(function (s) {
       var e = q(s); if (!e) return;
       if (e.scrollWidth > e.clientWidth + 2) bad.push(s + ' 横向溢出 ' + e.scrollWidth + '>' + e.clientWidth);
     });
