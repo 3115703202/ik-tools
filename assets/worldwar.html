@@ -12520,7 +12520,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.41.0';
+  var VERSION = '9.42.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12634,7 +12634,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.41.0';
+  var VERSION = '9.42.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12818,7 +12818,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.41.0';
+  var VERSION = '9.42.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -13052,7 +13052,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.41.0';
+  var VERSION = '9.42.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -13151,7 +13151,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.41.0';
+  var VERSION='9.42.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -13181,7 +13181,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.41.0';
+  var VERSION='9.42.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -13203,7 +13203,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.41.0';
+  var VERSION='9.42.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -13224,7 +13224,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.41.0';
+  var VERSION='9.42.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -13248,7 +13248,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.41.0';
+  var VERSION='9.42.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -13269,7 +13269,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.41.0';
+  var VERSION='9.42.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -14034,7 +14034,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.41.0';
+  var VER = '9.42.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -15577,7 +15577,7 @@ function updatePpChip(){
   }
 
   window.__n26 = {
-    ver: '9.41.0',
+    ver: '9.42.0',
     refresh: refresh,
     enhance: enhance,
     ask: ask, closeAsk: closeAsk,
@@ -15615,7 +15615,7 @@ function updatePpChip(){
 /* ===== n27：内政建设（F07）+ 军备生产（F08）= 9.31.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.41.0';
+  var VER = '9.42.0';
   var ST = {
     sort: 'type', pick: false, sel: {}, pause: {}, lastBq: null, done: [], plog: [], bl: [],
     lastEq: null, trend: [], qsig: '', t: 0
@@ -16105,7 +16105,7 @@ function updatePpChip(){
 /* ===== n28：科技树（F09）+ 国策树（F10）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.41.0';
+  var VER = '9.42.0';
   var ST = {
     scale: 1, q: '', lazy: 0, cmpA: 0, cmpB: 1, sel: null, fq: '', fbr: { mil: 1, eco: 1, dip: 1 },
     lastDay: -1, lastDone: -1, hist: [], fhist: [], sig: '', t: 0, ask: null, modal: null
@@ -16663,7 +16663,7 @@ function updatePpChip(){
 /* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.41.0';
+  var VER = '9.42.0';
   var KEY = 'ww29_tpl', KEYK = 'ww29_read';
   var ST = {
     airTpl: [], navTpl: [], tplName: '', regionOpen: 1, pickMode: 0, region: null, radius: 300,
@@ -17295,7 +17295,7 @@ function updatePpChip(){
 <script id="n30js">
 /* ===== n30：F13 图鉴 + F14 设置与存档 = 9.37.0 ===== */
 (function () {
-  var VER = '9.41.0', BUILD = '638';
+  var VER = '9.42.0', BUILD = '639';
   var K = 'ww30_', ST = {
     tab: 'nat', q: '', hist: [], cont: 'all', camp: 'all', sort: 'name', sel: null, cmp: [], fav: {},
     batch: 1, err: '', kb: -1, setq: '', grp: { play: 1, exp: 1, save: 0, adv: 0 },
@@ -17632,7 +17632,7 @@ function updatePpChip(){
       var desc;
       if (!s.o) desc = L('空槽 · 点「存」写入当前进度', 'empty');
       else desc = (s.o.era || '—') + ' · ' + (s.o.n || (s.o.s && s.o.s.player) || L('未知国家', '?')) + ' · ' + L('第 ' + (s.o.d || 0) + ' 天', 'day ' + (s.o.d || 0)) +
-        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.41.0'), 'v' + (s.o.ver || '9.41.0'));
+        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.42.0'), 'v' + (s.o.ver || '9.42.0'));
       return '<div class="n30it"><div class="l"><b>' + L('存档 ', 'Slot ') + i + '</b><em>' + esc(desc) + '</em></div>' +
         '<div class="r"><button data-n30="slotSave:' + i + '">' + L('存', 'Save') + '</button>' +
         '<button data-n30="slotLoad:' + i + '">' + L('读', 'Load') + '</button>' +
@@ -18070,7 +18070,7 @@ function updatePpChip(){
 <script id="n31js">
 /* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.37.0 ===== */
 (function () {
-  var VER = '9.41.0', BUILD = '633', K = 'ww31_';
+  var VER = '9.42.0', BUILD = '633', K = 'ww31_';
   var ST = {
     tab: 'night', sel: null, mm: 1, ar: 1, nato: 1, log: [], eco: [], cool: {}, moves: [],
     res: null, eres: null, pol: { oil: '1', rat: '1', lab: '1' }, polcd: 0, tax: '1',
@@ -19856,7 +19856,7 @@ function updatePpChip(){
 (function () {
   'use strict';
   var E = window.WW_ENGINE || {};
-  var VER = '9.41.0', BUILD = '638';
+  var VER = '9.42.0', BUILD = '639';
   function W() { try { return (window.__ww && __ww.world) || null; } catch (e) { return null; } }
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -20617,7 +20617,7 @@ function updatePpChip(){
 (function(){
 if(window.__n34boot) return; window.__n34boot=1;
   // ============ worldwar 9.38.0 n34：F21 作战计划 + F22 战争部/和谈/事件简报 ============
-  var VER = '9.41.0', BUILD = '638';
+  var VER = '9.42.0', BUILD = '639';
   function L() { try { return (typeof getLang === 'function' && getLang() === 'en') ? 'en' : 'zh'; } catch (e) { return 'zh'; } }
   function T(zh, en) { return L() === 'en' ? (en || zh) : zh; }
   function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
@@ -21940,7 +21940,7 @@ body:has(#n35diag.on) #tapPulse{ display:none !important; }
 (function(){
 if(window.__n35boot) return; window.__n35boot=1;
   // ============ n35 外壳：版本号 / 语言源统一 / 崩溃日志 / 错误边界 / 安全区 / 性能 / 刷新合并 ============
-  var VER = '9.41.0', BUILD = '638', K35 = 'ww35_';
+  var VER = '9.42.0', BUILD = '639', K35 = 'ww35_';
   var KCRASH = K35 + 'crash', KTOUR = K35 + 'tour', KPERF = K35 + 'perf', KLITE = K35 + 'lite';
 
   function L() {
@@ -23169,7 +23169,7 @@ html.n36rm *, html.n36rm *::before, html.n36rm *::after{
 </style>
 <script id="n36js">(function(){if(window.__n36boot)return;window.__n36boot=1;
   /* ============ 9.40.0 / 637 · 第八卷 A/B 段 ============ */
-  var VER = '9.41.0', BUILD = '638';
+  var VER = '9.42.0', BUILD = '639';
   var q = function (s, r) { return (r || document).querySelector(s); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var L = function () { try { return (window.getLang && window.getLang()) || 'zh'; } catch (e) { return 'zh'; } };
@@ -24741,7 +24741,7 @@ body.hoi-battle #n37mini{ opacity:.15; pointer-events:none; }
 </style>
 <script id="n37js"> (function () {
   if (window.__n37boot) return; window.__n37boot = 1;
-  var VER = '9.41.0', BUILD = '638';
+  var VER = '9.42.0', BUILD = '639';
   var K = 'ww37_';
   var LS = window.localStorage;
 
@@ -26386,6 +26386,1453 @@ body.hoi-battle #n37mini{ opacity:.15; pointer-events:none; }
     equip: function (w, n) { return window.__n37_4.equip(w || WD(), n || WD().nations[WD().player]); },
     trade: function (w, n) { return window.__n37_4.trade(w || WD(), n || WD().nations[WD().player]); },
     ai: function (w, n) { return window.__n37_4.ai(w || WD(), n || WD().nations[WD().player]); }
+  };
+})();
+</script>
+<style id="n38css">/* n38 css —— 地图图层叠层、图层面板、导航钮、比例尺、坐标、标注输入 */
+#n38map{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:block}
+#n38scale{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 242px);z-index:24;pointer-events:none;
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:5px 9px 6px;border-radius:8px;
+  background:rgba(8,13,22,.62);border:1px solid rgba(120,160,215,.28);backdrop-filter:blur(6px);
+  font-size:10px;color:#c2d2e8;letter-spacing:.3px;font-variant-numeric:tabular-nums;pointer-events:none}
+#n38scale .n38sc{display:flex;align-items:center;gap:6px}
+#n38scale .n38sc span{color:#c2d2e8}
+#n38coord{position:static;padding:0;border:0;background:none;font-size:10px;color:#a9bdd8;letter-spacing:.2px}
+#n38scale i{display:block;height:7px;border-left:1.5px solid #aecbe8;border-right:1.5px solid #aecbe8;border-bottom:1.5px solid #aecbe8}
+
+#n38nav{position:fixed;right:8px;top:132px;z-index:26;display:flex;flex-direction:column;gap:6px}
+#n38nav button{width:42px;height:42px;border-radius:11px;border:1px solid rgba(130,170,225,.34);
+  background:rgba(14,21,34,.82);color:#d7e5f8;font-size:16px;font-weight:700;line-height:1;
+  backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center}
+#n38nav button:active{background:rgba(52,86,132,.9)}
+#n38fab{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 300px);z-index:26;width:48px;height:48px;border-radius:14px;
+  border:1px solid rgba(130,170,225,.4);background:linear-gradient(180deg,rgba(28,44,70,.94),rgba(14,22,36,.94));
+  color:#dbe8fb;font-size:16px;font-weight:800;letter-spacing:1px;backdrop-filter:blur(10px);
+  box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#n38fab:active{transform:scale(.96)}
+#n38fab.on{background:linear-gradient(180deg,#2b4a76,#182a44);border-color:#7fb3e8}
+
+/* 图层面板 */
+#n38lay{position:fixed;left:0;right:0;bottom:0;z-index:60;transform:translateY(102%);
+  transition:transform .26s cubic-bezier(.3,.9,.3,1);max-height:82vh;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,rgba(12,18,29,.98),rgba(9,14,22,.99));
+  border-top:1px solid rgba(130,170,225,.3);border-radius:16px 16px 0 0;
+  box-shadow:0 -14px 40px rgba(0,0,0,.5)}
+#n38lay.on{transform:translateY(0)}
+#n38lay .n38hd{display:flex;align-items:center;gap:8px;padding:12px 14px 8px}
+#n38lay .n38hd b{font-size:14px;color:#e8f1ff;letter-spacing:.3px}
+#n38lay .n38ver{font-size:10px;color:#7f92ad;letter-spacing:.4px}
+#n38lay .n38x{margin-left:auto;width:44px;height:44px;border-radius:9px;border:1px solid rgba(130,170,225,.3);
+  background:rgba(255,255,255,.05);color:#c6d6ec;font-size:17px;line-height:1}
+#n38lay .n38body{overflow:auto;padding:0 14px calc(14px + env(safe-area-inset-bottom))}
+#n38lay .n38sub{font-size:10.5px;color:#8ea1bd;letter-spacing:.6px;margin:10px 0 6px}
+#n38chips,#n38layChips,#n38gestChips,#n38qChips,#n38diagChips{display:flex;flex-wrap:wrap;gap:6px}
+#n38lay .n38chips button,#n38diagChips button{min-height:40px;min-width:64px;padding:0 11px;border-radius:9px;
+  border:1px solid rgba(120,160,215,.3);background:rgba(255,255,255,.04);color:#b9c9df;font-size:11.5px}
+#n38lay .n38chips button.on,#n38diagChips button.on{background:rgba(58,104,164,.55);border-color:#6fa6de;color:#eaf3ff}
+#n38lay .n38sep{flex-basis:100%;height:0}
+#n38lay .n38tools{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:2px 0 4px}
+#n38lay .n38tools button{min-height:44px;border-radius:10px;border:1px solid rgba(120,160,215,.34);
+  background:rgba(255,255,255,.045);color:#cfe0f5;font-size:12px}
+#n38lay .n38tools button:active{background:rgba(58,104,164,.5)}
+#n38lay .n38mkList{border:1px solid rgba(120,160,215,.2);border-radius:10px;overflow:hidden}
+#n38lay .n38mk{display:flex;align-items:center;border-bottom:1px solid rgba(120,160,215,.14)}
+#n38lay .n38mk:last-child{border-bottom:0}
+#n38lay .n38mkGo{flex:1;text-align:left;min-height:42px;padding:0 11px;border:0;background:transparent;color:#cfdff3;font-size:12px}
+#n38lay .n38mkX{width:42px;min-height:42px;border:0;background:transparent;color:#e08a7e;font-size:15px}
+#n38lay .n38empty{padding:10px 11px;font-size:11.5px;color:#7d8fa8}
+#n38lay .n38perf{font-size:10px;color:#7b8ea7;margin-top:8px;font-variant-numeric:tabular-nums}
+body.n38layOn #n38fab{opacity:.35}
+
+/* 标注输入 */
+#n38ask{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+  background:rgba(4,8,14,.62);backdrop-filter:blur(3px);padding:18px}
+#n38ask.on{display:flex}
+#n38ask .n38askbox{width:100%;max-width:340px;background:#101a28;border:1px solid rgba(130,170,225,.34);
+  border-radius:14px;padding:14px}
+#n38ask .n38askt{font-size:12px;color:#a9bdd8;margin-bottom:8px}
+#n38ask input{width:100%;height:44px;border-radius:10px;border:1px solid rgba(130,170,225,.34);
+  background:#0c1420;color:#e6f0ff;font-size:13px;padding:0 11px}
+#n38ask .n38askb{display:flex;gap:8px;margin-top:11px}
+#n38ask .n38askb button{flex:1;min-height:44px;border-radius:10px;border:1px solid rgba(130,170,225,.3);
+  background:rgba(255,255,255,.05);color:#c8d8ee;font-size:12.5px}
+#n38ask .n38askb button.ok{background:linear-gradient(180deg,#2f5c96,#1e3d68);border-color:#5f93cd;color:#f0f7ff}
+
+/* 提示条 */
+#n38hint{position:fixed;left:50%;transform:translate(-50%,8px);bottom:118px;z-index:70;
+  padding:7px 13px;border-radius:9px;background:rgba(16,26,40,.94);border:1px solid rgba(130,170,225,.36);
+  color:#dceafb;font-size:11.5px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:82vw;text-align:center}
+#n38hint.on{opacity:1;transform:translate(-50%,0)}
+#n38load{position:fixed;left:50%;transform:translateX(-50%);top:52px;z-index:70;
+  padding:5px 11px;border-radius:8px;background:rgba(16,26,40,.9);border:1px solid rgba(130,170,225,.3);
+  color:#bed2ea;font-size:10.5px;opacity:0;transition:opacity .25s;pointer-events:none}
+#n38load.on{opacity:1}
+
+/* 诊断页块 */
+#n38diag{padding:2px 0 4px}
+#n38diag .n38row{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#93a7c1;padding:3px 0}
+#n38diag .n38row b{color:#cfdff3;font-weight:600;font-variant-numeric:tabular-nums}
+#n38diag .n38btn2{display:flex;gap:7px;margin-top:8px}
+#n38diag .n38btn2 button{flex:1;min-height:42px;border-radius:9px;border:1px solid rgba(130,170,225,.3);
+  background:rgba(255,255,255,.045);color:#c8d8ee;font-size:11.5px}
+
+/* 小屏与横屏适配 */
+@media (max-height:440px){
+  #n38scale{bottom:calc(env(safe-area-inset-bottom,0px) + 204px);font-size:9px;padding:3px 6px 4px}
+
+  /* 横屏空间紧：只留一个「图」钮在右上，放大/缩小/全球视图收进面板工具区 */
+  #n38nav{display:none}
+  #n38scale{bottom:calc(env(safe-area-inset-bottom,0px) + 196px)}
+  #n38fab{top:5px;left:116px;right:auto;bottom:auto;width:44px;height:44px;border-radius:12px;font-size:14px;z-index:70}
+}
+@media (max-width:400px){
+  #n38scale{max-width:150px}
+  #n38nav button{width:40px;height:40px}
+}
+@media (min-width:900px){
+  #n38scale{left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 250px)}
+  #n38fab{right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 240px);width:52px;height:52px}
+  #n38nav{right:16px;top:140px}
+  #n38nav button{width:46px;height:46px}
+}
+</style>
+<script id="n38js">(function () {
+  if (window.__n38boot) return; window.__n38boot = 1;
+  var VER = '9.42.0', BUILD = '639';
+  var K = 'ww38_';
+  var LS = window.localStorage;
+
+  function q(s, r) { return (r || document).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
+  function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
+  function CAM() { try { return window.__ww && window.__ww.cam; } catch (e) { return null; } }
+  function L() { try { if (typeof getLang === 'function') { var g = getLang(); if (g) return g === 'en' ? 'en' : 'zh'; } } catch (e) { } return 'zh'; }
+  function EN() { return L() === 'en'; }
+  function T(zh, en) { return EN() ? (en || zh) : zh; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function num(n) { if (n == null || isNaN(n)) return '—'; n = +n; if (Math.abs(n) >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k'; return Math.abs(n % 1) < .05 ? String(Math.round(n)) : n.toFixed(1); }
+  function pct(n) { return Math.round((+n || 0) * 100) + '%'; }
+  function g2(k, d) { try { var v = LS.getItem(K + k); return v == null ? d : v; } catch (e) { return d; } }
+  function s2(k, v) { try { LS.setItem(K + k, v); } catch (e) { } }
+  function gn(k, d) { var v = +g2(k, d); return isNaN(v) ? d : v; }
+  function toast(m, k) { try { showToast(m, k || 'info'); } catch (e) { hint(m); } }
+  var HT = 0;
+  function hint(msg) {
+    var h = q('#n38hint');
+    if (!h) { h = document.createElement('div'); h.id = 'n38hint'; document.body.appendChild(h); }
+    h.textContent = msg; h.classList.add('on');
+    clearTimeout(HT); HT = setTimeout(function () { h.classList.remove('on'); }, 2400);
+  }
+  function guard(tag, fn) {
+    return function () { try { return fn.apply(this, arguments); } catch (e) { try { window.__n35 && window.__n35.crashAdd && window.__n35.crashAdd(tag, 'n38', e); } catch (x) { } } };
+  }
+  function el(tag, cls, html) { var d = document.createElement(tag); if (cls) d.className = cls; if (html != null) d.innerHTML = html; return d; }
+
+  /* ---------------- 投影（与引擎同一套墨卡托） ---------------- */
+  function projX(lon) { return (lon + 180) / 360; }
+  function projY(lat) {
+    var s = Math.sin(Math.max(-85, Math.min(85, lat)) * Math.PI / 180);
+    return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+  }
+  function unprojY(y) {
+    var n = Math.PI - 2 * Math.PI * y;
+    return Math.atan(.5 * (Math.exp(n) - Math.exp(-n))) * 180 / Math.PI;
+  }
+
+  /* ---------- 地图区尺寸 ---------- */
+  function scr() {
+    var c = q('#map'); if (!c) return { w: window.innerWidth, h: window.innerHeight, left: 0, top: 0 };
+    var r = c.getBoundingClientRect();
+    return { w: Math.round(r.width) || window.innerWidth, h: Math.round(r.height) || window.innerHeight, left: r.left, top: r.top };
+  }
+  var DPRW = Math.min(2, window.devicePixelRatio || 1);
+
+  /* ---------- 世界 → 屏幕 ---------- */
+  function W2S(wx, wy) {
+    var c = CAM(), s = scr();
+    if (!c) return [0, 0];
+    var u = (wx - c.x) * c.s, v = (wy - c.y) * c.s, rot = c.rot || 0;
+    if (rot) {
+      var co = Math.cos(rot), si = Math.sin(rot);
+      return [s.w / 2 + (u * co - v * si), s.h / 2 + (c.oy || 0) + (u * si + v * co)];
+    }
+    return [s.w / 2 + u, s.h / 2 + (c.oy || 0) + v];
+  }
+  function S2W(px, py) {
+    var c = CAM(), s = scr();
+    if (!c) return [0, 0];
+    var u = (px - s.w / 2), v = (py - s.h / 2 - (c.oy || 0)), rot = c.rot || 0;
+    if (rot) {
+      var co = Math.cos(-rot), si = Math.sin(-rot);
+      var a = u * co - v * si, b = u * si + v * co;
+      u = a; v = b;
+    }
+    return [u / c.s + c.x, v / c.s + c.y];
+  }
+  function worldT(g) {
+    var c = CAM(), s = scr();
+    g.translate(s.w / 2, s.h / 2 + (c.oy || 0));
+    if (c.rot) g.rotate(c.rot);
+    g.scale(c.s, c.s);
+    g.translate(-c.x, -c.y);
+  }
+
+  /* ---------------- 设置 ---------------- */
+  var DEF = {
+    edge: 'off', terr: 'off', grid: 'off', halo: 'off', land: 'on', city: 'on', cap: 'on', mark: 'on', fog: 'off',
+    scale: 'on', coord: 'on', snapZoom: 'on', smooth: 'on', inertia: 'on', edgeSnap: 'on', lockRot: 'off',
+    dblProv: 'off', camMem: 'on', fps: '60', quality: 'normal'
+  };
+  var M = {};
+  function loadM() {
+    for (var k in DEF) {
+      if (typeof DEF[k] === 'number') M[k] = gn(k, DEF[k]);
+      else if (k === 'fps' || k === 'quality') M[k] = g2(k, DEF[k]);
+      else M[k] = g2(k, DEF[k]) === 'on' ? 'on' : 'off';
+    }
+    if (M.fps !== '30' && M.fps !== '60') M.fps = '60';
+    if (['min', 'normal', 'high'].indexOf(M.quality) < 0) M.quality = 'normal';
+  }
+  loadM();
+  function setM(k, v) {
+    M[k] = v; s2(k, String(v)); tileDirty = true;
+    if (k === 'fog') {
+      try {
+        var w = WD();
+        if (w) {
+          var onf = (v === 'on');
+          w.fogOn = onf;
+          try { if (onf && window.WW_ENGINE && WW_ENGINE.fogUpdate) WW_ENGINE.fogUpdate(w); } catch (e5) { }
+          try { window.__ww.redraw(); } catch (e2) { }
+        }
+      } catch (e3) { }
+    }
+    try { window.__n38Sync && window.__n38Sync(); } catch (e) { }
+  }
+  function isOn(k) { return M[k] === 'on'; }
+
+  /* ---------------- 标注数据（#5369） ---------------- */
+  var MKS = [];
+  try { MKS = JSON.parse(LS.getItem(K + 'marks') || '[]') || []; } catch (e) { MKS = []; }
+  function mkSave() { try { LS.setItem(K + 'marks', JSON.stringify(MKS)); } catch (e) { } }
+  function mkAdd(x, y, txt) {
+    if (MKS.length >= 40) MKS.shift();
+    for (var i = 0; i < MKS.length; i++) MKS[i].i = i;
+    MKS.push({ i: MKS.length, x: x, y: y, txt: txt || '', t: Date.now() });
+    for (var j = 0; j < MKS.length; j++) MKS[j].i = j;
+    mkSave(); tileDirty = true;
+    return MKS[MKS.length - 1];
+  }
+  function mkDel(id) { MKS = MKS.filter(function (m) { return m.i !== id; }); for (var i = 0; i < MKS.length; i++) MKS[i].i = i; mkSave(); tileDirty = true; }
+
+  /* ---------------- 省份命中索引（#5378） ---------------- */
+  var IDX = { n: 32, cell: null, sig: '', w: null };
+  function buildIdx(w) {
+    var N = 32, cell = new Array(N * N);
+    for (var i = 0; i < cell.length; i++) cell[i] = [];
+    for (var k = 0; k < w.feats.length; k++) {
+      var f = w.feats[k], bb = f._bb; if (!bb) continue;
+      var x0 = projX(bb[0]), x1 = projX(bb[1]), y0 = projY(bb[3]), y1 = projY(bb[2]);
+      var cx0 = Math.max(0, Math.floor(x0 * N)), cx1 = Math.min(N - 1, Math.floor(x1 * N));
+      var cy0 = Math.max(0, Math.floor(y0 * N)), cy1 = Math.min(N - 1, Math.floor(y1 * N));
+      if (cx1 - cx0 > 4 || cy1 - cy0 > 4) { continue; }
+      for (var cy = cy0; cy <= cy1; cy++) for (var cx = cx0; cx <= cx1; cx++) cell[cy * N + cx].push(k);
+    }
+    IDX = { n: N, cell: cell, sig: String(w._wv || 0) + '|' + w.feats.length, w: w };
+  }
+  function pickAt(px, py) {
+    var w = WD(); if (!w) return null;
+    if (IDX.sig !== String(w._wv || 0) + '|' + w.feats.length) buildIdx(w);
+    var p = S2W(px, py);
+    var cx = Math.floor(p[0] * IDX.n), cy = Math.floor(p[1] * IDX.n);
+    if (cx < 0 || cy < 0 || cx >= IDX.n || cy >= IDX.n) return null;
+    var list = IDX.cell[cy * IDX.n + cx] || [], best = null, bd = 1e9;
+    for (var i = 0; i < list.length; i++) {
+      var f = w.feats[list[i]];
+      var d = (projX(f.c[0]) - p[0]) * (projX(f.c[0]) - p[0]) + (projY(f.c[1]) - p[1]) * (projY(f.c[1]) - p[1]);
+      if (d < bd) { bd = d; best = f; }
+    }
+    return best;
+  }
+
+  /* ---------------- 图层 canvas ---------------- */
+  var cv = null, ctx = null, S = { w: 0, h: 0 };
+  var drawn = 0, frameCount = 0, fpsWin = [], lastT = 0, lastPaint = 0;
+  var perf = { paint: 0, tileMs: 0, tiles: 0, fps: 0, dynMs: 0 };
+
+  function layer() {
+    if (cv && document.body.contains(cv)) { if (!cv.parentNode) document.body.appendChild(cv); return cv; }
+    cv = document.getElementById('n38map');
+    if (!cv) {
+      cv = el('canvas'); cv.id = 'n38map';
+      cv.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(cv);
+    }
+    ctx = cv.getContext('2d');
+    return cv;
+  }
+  function fit() {
+    layer();
+    var s = scr();
+    var w = Math.round(s.w * DPRW), h = Math.round(s.h * DPRW);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    S = { w: s.w, h: s.h };
+    cv.style.width = s.w + 'px'; cv.style.height = s.h + 'px';
+  }
+
+  /* ---------------- tile 静态层缓存（#5373 #5374 #5353 #5354） ---------------- */
+  var tile = { cv: null, ctx: null, x0: 0, y0: 0, tw: 0, th: 0, s: 0, pw: 0, ph: 0, ready: false, sig: '' };
+  var tileDirty = true;
+  var BLK = 4;
+  function tilePx() {
+    var s = scr(), k = M.quality === 'min' ? 0.9 : (M.quality === 'high' ? 1.6 : 1.25);
+    return [Math.min(2200, Math.max(320, Math.round(s.w * k * DPRW))), Math.min(2200, Math.max(320, Math.round(s.h * k * DPRW)))];
+  }
+  function needTile() {
+    var c = CAM(), s = scr(); if (!c) return false;
+    if (!tile.ready) return true;
+    var vr = (c.s / tile.s);
+    if (vr > 1.16 || vr < 0.86) return true;
+    var twv = s.w / c.s, thv = s.h / c.s;
+    if (Math.abs(c.x - (tile.x0 + tile.tw / 2)) > twv * 0.12) return true;
+    if (Math.abs(c.y - (tile.y0 + tile.th / 2)) > thv * 0.12) return true;
+    return tileDirty;
+  }
+  var blkSig = [];
+  function pieCeil(f) { return Math.min(20, Math.max(4, Math.round(Math.log((f.p || 1) + 1.2) * 3))); }
+
+  function buildTile() {
+    var c = CAM(), s = scr(); if (!c || !WD()) return;
+    var px = tilePx(), pw = px[0], ph = px[1];
+    var sxW = s.w / c.s, syW = s.h / c.s, k = 1.42;
+    var tw = sxW * k, th = syW * k;
+    var x0 = c.x - tw / 2, y0 = c.y - th / 2;
+    var reuse = tile.ready && Math.abs(tile.tw - tw) < tw * 0.02 && Math.abs(tile.s - c.s) < c.s * 0.02;
+    var t0 = performance.now();
+    if (!reuse) {
+      if (!tile.cv) tile.cv = document.createElement('canvas');
+      tile.cv.width = pw; tile.cv.height = ph;
+      tile.ctx = tile.cv.getContext('2d');
+      blkSig = [];
+    }
+    tile.x0 = x0; tile.y0 = y0; tile.tw = tw; tile.th = th; tile.s = c.s; tile.pw = pw; tile.ph = ph;
+    var g = tile.ctx;
+    var w = WD(), feats = w.feats || [];
+    var scx = pw / tw, scy = ph / th;
+    // 4×4 块，未变的块保留旧像素（#5374 脏块重绘）
+    var bw = pw / BLK, bh = ph / BLK;
+    var newSig = [];
+    for (var by = 0; by < BLK; by++) for (var bx = 0; bx < BLK; bx++) {
+      var sig = blockSig(w, bx, by, x0 + bx * tw / BLK, y0 + by * th / BLK, tw / BLK, th / BLK);
+      newSig[by * BLK + bx] = sig;
+      var same = reuse && blkSig[by * BLK + bx] === sig && !tileDirty2;
+      if (!same) {
+        g.save();
+        g.beginPath(); g.rect(bx * bw, by * bh, bw + 1, bh + 1); g.clip();
+        g.clearRect(bx * bw, by * bh, bw + 1, bh + 1);
+        g.setTransform(scx, 0, 0, scy, -x0 * scx, -y0 * scy);
+        paintStatic(g, feats, 1 / scx, camVis());
+        g.restore();
+      }
+    }
+    blkSig = newSig;
+    tileDirty = false; tileDirty2 = false;
+    tile.ready = true; perf.tileMs = performance.now() - t0; perf.tiles++;
+  }
+  var tileDirty2 = false;
+  function blockSig(w, bx, by, x, y, ww, wh) {
+    var acc = bx + '|' + by + '|' + (M.edge + M.terr + M.grid + M.halo + M.land);
+    var n = 0, ns = 0;
+    var feats = w.feats || [];
+    for (var i = 0; i < feats.length; i++) {
+      var f = feats[i], bb = f._bb;
+      if (!bb) continue;
+      var fx = projX(f.c[0]), fy = projY(f.c[1]);
+      if (fx < x || fx > x + ww || fy < y || fy > y + wh) continue;
+      n++; ns += (f.own || '').length * 7 + (f.own || '').charCodeAt(0);
+    }
+    return acc + '|' + n + '|' + ns;
+  }
+  function camVis() { var c = CAM(); return { s: c ? c.s : 1 }; }
+
+  function paintStatic(g, feats, unit, vis) {
+    var w = WD(); if (!w) return;
+    var me = w.player, wars = w.wars || {}, ally = {};
+    try { (window.WW_ENGINE.alliesOf ? window.WW_ENGINE.alliesOf(w, me) : []).forEach(function (a) { ally[a] = 1; }); } catch (e) { }
+    var foe = {};
+    for (var k2 in wars) { if (!wars[k2]) continue; var pp = k2.split('|'); if (pp[0] === me) foe[pp[1]] = 1; if (pp[1] === me) foe[pp[0]] = 1; }
+
+    // #5365 陆地提亮：给每个省填一层极淡亮色，海陆对比拉开
+    if (isOn('land')) {
+      g.fillStyle = 'rgba(190,225,255,.045)';
+      for (var i0 = 0; i0 < feats.length; i0++) { var p0 = pathOf(feats[i0]); if (p0) g.fill(p0); }
+    }
+    // #5366 省界线
+    if (isOn('edge')) {
+      g.lineWidth = 1.0 * unit;
+      g.strokeStyle = 'rgba(150,190,240,.30)';
+      for (var i1 = 0; i1 < feats.length; i1++) { var p1 = pathOf(feats[i1]); if (p1) g.stroke(p1); }
+    }
+    // #5370 经纬细分网格
+    if (isOn('grid')) {
+      g.strokeStyle = 'rgba(130,180,230,.16)'; g.lineWidth = 1 * unit;
+      for (var lo = -180; lo <= 180; lo += 15) { g.beginPath(); g.moveTo(projX(lo), 0); g.lineTo(projX(lo), 1); g.stroke(); }
+      for (var la = -75; la <= 80; la += 15) { var yy = projY(la); g.beginPath(); g.moveTo(0, yy); g.lineTo(1, yy); g.stroke(); }
+      g.strokeStyle = 'rgba(200,225,255,.34)'; g.lineWidth = 1.4 * unit;
+      g.beginPath(); g.moveTo(0, projY(0)); g.lineTo(1, projY(0)); g.stroke();
+      g.beginPath(); g.moveTo(projX(0), 0); g.lineTo(projX(0), 1); g.stroke();
+    }
+    // #5364 地形纹理（放大才画，避免世界视图糊成一片）
+    if (isOn('terr') && vis.s > 780) {
+      var sz = 5.5 / 1; // 世界像素尺度由 unit 决定
+      for (var i2 = 0; i2 < feats.length; i2++) {
+        var f2 = feats[i2], cx = projX(f2.c[0]), cy = projY(f2.c[1]);
+        var ter = f2.ter || '';
+        if (!ter || ter === '平原') continue;
+        var n2 = pieCeil(f2);
+        if (n2 > 14) n2 = 14;
+        g.globalAlpha = 0.5;
+        if (ter === '山地') {
+          g.strokeStyle = 'rgba(226,240,255,.72)'; g.lineWidth = 0.9 * unit;
+          g.beginPath();
+          var m = 4 * unit; g.moveTo(cx - m, cy + m * 0.7); g.lineTo(cx, cy - m); g.lineTo(cx + m, cy + m * 0.7); g.stroke();
+        } else if (ter === '森林') {
+          g.fillStyle = 'rgba(150,220,160,.55)';
+          for (var t2 = 0; t2 < 3; t2++) { g.beginPath(); g.moveTo(cx + (-4 + t2 * 4) * unit, cy + 3 * unit); g.lineTo(cx + (-1.6 + t2 * 4) * unit, cy - 3.4 * unit); g.lineTo(cx + (0.8 + t2 * 4) * unit, cy + 3 * unit); g.closePath(); g.fill(); }
+        } else if (ter === '沙漠') {
+          g.fillStyle = 'rgba(235,206,140,.5)';
+          for (var d2 = -1; d2 <= 1; d2++) { g.beginPath(); g.arc(cx + d2 * 4.4 * unit, cy + (d2 % 2) * 2.6 * unit, 1.1 * unit, 0, 6.283); g.fill(); }
+        } else if (ter === '丘陵') {
+          g.strokeStyle = 'rgba(205,225,250,.55)'; g.lineWidth = 0.9 * unit;
+          g.beginPath(); g.moveTo(cx - 5 * unit, cy + 2 * unit); g.quadraticCurveTo(cx - 2.5 * unit, cy - 3.2 * unit, cx, cy + 2 * unit); g.quadraticCurveTo(cx + 2.5 * unit, cy - 3.2 * unit, cx + 5 * unit, cy + 2 * unit); g.stroke();
+        }
+        g.globalAlpha = 1;
+      }
+    }
+    // #5367 势力范围光晕（盟友国虚线描边）
+    if (isOn('halo')) {
+      g.strokeStyle = 'rgba(127,209,255,.78)'; g.lineWidth = 2.2 * unit;
+      g.setLineDash([6 * unit, 5 * unit]);
+      for (var i3 = 0; i3 < feats.length; i3++) {
+        var f3 = feats[i3];
+        if (!ally[f3.own]) continue;
+        var p3 = pathOf(f3); if (p3) g.stroke(p3);
+      }
+      g.setLineDash([]);
+    }
+  }
+  function pathOf(f) {
+    if (f._pw) return f._pw;
+    var rings = f.r; if (!rings || !rings.length) return null;
+    var pth = new Path2D();
+    for (var k = 0; k < rings.length; k++) {
+      var r = rings[k]; if (!r || r.length < 6) continue;
+      pth.moveTo(projX(r[0]), projY(r[1]));
+      for (var i = 2; i < r.length; i += 2) pth.lineTo(projX(r[i]), projY(r[i + 1]));
+      pth.closePath();
+    }
+    f._pw = pth;
+    return pth;
+  }
+
+  /* ---------------- 动态层 ---------------- */
+  var ownPrev = {}, ghost = [], picks = [];
+  function diffOwn(w) {
+    var ch = 0;
+    for (var i = 0; i < w.feats.length; i++) {
+      var f = w.feats[i];
+      var p = ownPrev[i];
+      if (p != null && p !== f.own) { ghost.push({ i: i, t: performance.now(), own: f.own }); ch++; }
+      ownPrev[i] = f.own;
+    }
+    if (ghost.length > 60) ghost = ghost.slice(-60);
+    return ch;
+  }
+
+  function paintDyn(t) {
+    var c = CAM(), s = S, w = WD();
+    if (!c || !w) return;
+    var g = ctx;
+    var t0 = performance.now();
+    g.setTransform(DPRW, 0, 0, DPRW, 0, 0);
+    g.clearRect(0, 0, s.w, s.h);
+
+    // #5362 占领渐变（0.4s 金光淡出）
+    if (ghost.length) {
+      g.save(); worldT(g);
+      for (var gi = 0; gi < ghost.length; gi++) {
+        var gh = ghost[gi], age = (t - gh.t) / 400;
+        if (age >= 1) continue;
+        var f = w.feats[gh.i]; if (!f) continue;
+        var pth = pathOf(f); if (!pth) continue;
+        /* #5362 渐变过渡 + #5363 保留新归属国的主色 */
+        var col = '#f0d478';
+        try { var nn = w.nations[gh.own]; if (nn && nn.color) col = nn.color; } catch (e2) { }
+        g.globalAlpha = (1 - age) * 0.6;
+        g.fillStyle = col;
+        g.fill(pth);
+        g.globalAlpha = (1 - age) * 0.22;
+        g.strokeStyle = 'rgba(255,255,255,.9)';
+        g.lineWidth = 1.6 / (c.s || 1);
+        g.stroke(pth);
+        g.globalAlpha = 0;
+      }
+      g.restore();
+      ghost = ghost.filter(function (x) { return (t - x.t) < 460; });
+    }
+
+    // #5371 首都星 + #5372 城市点位（按人口缩放大小，带避让）
+    var placed = [];
+    function free(x, y, r) {
+      for (var i = 0; i < placed.length; i++) {
+        var p = placed[i];
+        if (Math.abs(p[0] - x) < (p[2] + r) * 0.85 && Math.abs(p[1] - y) < (p[2] + r) * 0.85) return false;
+      }
+      return true;
+    }
+    if (isOn('cap')) {
+      for (var k in w.nations) {
+        var n = w.nations[k]; if (!n || !n.alive) continue;
+        var cp = n.capital; if (!cp || (cp[0] === 0 && cp[1] === 0)) continue;
+        var sp = W2S(projX(cp[0]), projY(cp[1]));
+        if (sp[0] < -20 || sp[1] < -20 || sp[0] > s.w + 20 || sp[1] > s.h + 20) continue;
+        if (!free(sp[0], sp[1], 9)) continue;
+        placed.push([sp[0], sp[1], 9]);
+        drawStar(g, sp[0], sp[1], k === w.player ? 5.6 : 4.4, k === w.player ? '#ffd66b' : 'rgba(255,255,255,.82)');
+      }
+    }
+    if (isOn('city')) {
+      var cs = w.feats.filter(function (f) { return (f.p || 0) >= 6; }).sort(function (a, b) { return (b.p || 0) - (a.p || 0); });
+      var maxN = c.s > 1500 ? 90 : 40;
+      for (var ci = 0; ci < cs.length && ci < maxN; ci++) {
+        var f2 = cs[ci];
+        var sp2 = W2S(projX(f2.c[0]), projY(f2.c[1]));
+        if (sp2[0] < -20 || sp2[1] < -20 || sp2[0] > s.w + 20 || sp2[1] > s.h + 20) continue;
+        var r2 = Math.min(7.2, Math.max(2.2, Math.log((f2.p || 1) + 1.2) * 1.45));
+        if (!free(sp2[0], sp2[1], r2)) continue;
+        placed.push([sp2[0], sp2[1], r2]);
+        g.beginPath(); g.arc(sp2[0], sp2[1], r2, 0, 6.283);
+        g.fillStyle = f2.own === w.player ? 'rgba(255,235,180,.72)' : 'rgba(220,235,255,.52)';
+        g.fill();
+        if (f2.own === w.player && c.s > 2000) {
+          g.strokeStyle = 'rgba(255,235,180,.5)'; g.lineWidth = 1; g.stroke();
+        }
+      }
+    }
+    // #5369 标注
+    if (isOn('mark') && MKS.length) {
+      for (var mi = 0; mi < MKS.length; mi++) {
+        var mk = MKS[mi];
+        var p3 = W2S(mk.x, mk.y);
+        if (p3[0] < -30 || p3[1] < -30 || p3[0] > s.w + 30 || p3[1] > s.h + 30) continue;
+        g.beginPath(); g.moveTo(p3[0], p3[1]); g.lineTo(p3[0] - 5, p3[1] - 11); g.lineTo(p3[0] + 5, p3[1] - 11); g.closePath();
+        g.fillStyle = 'rgba(255,120,96,.92)'; g.fill();
+        g.beginPath(); g.arc(p3[0], p3[1] - 14, 7, 0, 6.283);
+        g.fillStyle = 'rgba(255,120,96,.92)'; g.fill();
+        g.fillStyle = '#fff'; g.font = '700 9px/1 system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(String(mk.i + 1), p3[0], p3[1] - 14);
+        placed.push([p3[0], p3[1] - 14, 8]);
+      }
+    }
+    // #5383 比例尺 + #5384 视角坐标
+    scaleDraw(g);
+    perf.dynMs = performance.now() - t0;
+  }
+  function drawStar(g, x, y, r, col) {
+    g.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var ang = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r;
+      var px = x + Math.cos(ang) * rr, py = y + Math.sin(ang) * rr;
+      i ? g.lineTo(px, py) : g.moveTo(px, py);
+    }
+    g.closePath();
+    g.fillStyle = col; g.fill();
+    g.strokeStyle = 'rgba(20,28,40,.55)'; g.lineWidth = 0.8; g.stroke();
+  }
+  function kmPerPx() {
+    var c = CAM(), s = S; if (!c) return 0;
+    // 世界经度 1.0 = 360°，总长 40075km；屏幕 1 世界单位 = c.s px
+    return 40075 / (c.s * 1);
+  }
+  function scaleDraw(g) {
+    if (!isOn('scale')) { var b0 = q('#n38scale'); if (b0) b0.style.display = 'none'; return; }
+    var b = q('#n38scale');
+    if (!b) {
+      b = el('div'); b.id = 'n38scale'; b.setAttribute('role', 'status');
+      document.body.appendChild(b);
+    }
+    b.style.display = 'block';
+    var kpp = kmPerPx(); if (!kpp) return;
+    var want = 74 * kpp; // 目标 74px 的长度对应多少 km
+    var pow = Math.pow(10, Math.floor(Math.log(want) / Math.LN10));
+    var mult = [1, 2, 5, 10].filter(function (m) { return m * pow <= want * 1.25; }).pop() || 1;
+    var km = pow * mult;
+    var px = Math.max(26, Math.min(160, km / kpp));
+    var sig = km + '|' + px.toFixed(0);
+    if (b._sig === sig && q('#n38coord')) return;
+    b._sig = sig;
+    b.style.width = Math.max(78, Math.min(210, px + 46)) + 'px';
+    b.innerHTML = '<div id="n38coord">' + coordText() + '</div>'
+      + '<div class="n38sc"><i style="width:' + px.toFixed(0) + 'px"></i><span>' + km + ' km</span></div>';
+  }
+  function coordText() {
+    var c = CAM(); if (!c) return '—';
+    var lon = c.x * 360 - 180, lat = unprojY(c.y);
+    var zoom = (c.s / (Math.max(S.w, 260) * 0.95)).toFixed(2);
+    return (lon >= 0 ? 'E' : 'W') + Math.abs(lon).toFixed(1) + '° · ' + (lat >= 0 ? 'N' : 'S') + Math.abs(lat).toFixed(1) + '° · ×' + zoom;
+  }
+
+  /* ---------------- 帧循环 ---------------- */
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    var w = WD();
+    if (!w) return;
+    var lim = M.fps === '30' ? 33.4 : (M.fps === '60' ? 16.4 : 0);
+    if (lim && ts - lastPaint < lim - 1.5) return;
+    lastPaint = ts;
+    if (!S.w || S.w !== scr().w || S.h !== scr().h) fit();
+    if (!camAnimGuard(ts)) return;
+    try {
+      if (needTile() && hasFocus()) buildTile();
+      ctx.setTransform(DPRW, 0, 0, DPRW, 0, 0);
+      ctx.clearRect(0, 0, S.w, S.h);
+      if (tile.ready) {
+        ctx.save(); worldT(ctx);
+        ctx.imageSmoothingEnabled = M.quality !== 'min' ? true : false;
+        ctx.drawImage(tile.cv, 0, 0, tile.pw, tile.ph, tile.x0, tile.y0, tile.tw, tile.th);
+        ctx.restore();
+      }
+      paintDyn(ts);
+      drawn++;
+      // fps 计算
+      fpsWin.push(ts);
+      while (fpsWin.length && ts - fpsWin[0] > 1000) fpsWin.shift();
+      perf.fps = fpsWin.length;
+      var cT = q('#n38coord');
+      if (cT) cT.textContent = coordText();
+      var pT = q('#n38perf');
+      if (pT && ts - (pT._t || 0) > 700) { pT._t = ts; pT.textContent = perf.fps + ' fps · 叠层 ' + perf.dynMs.toFixed(0) + 'ms · 缓存 ' + (tile.ready ? tile.pw + '×' + tile.ph : '—'); }
+    } catch (e) {
+      if (window.__n38errs) window.__n38errs.push(String(e)); else window.__n38errs = [String(e)];
+    }
+  }
+  function camAnimGuard(ts) { return !document.hidden; }
+  function hasFocus() { return !document.hidden && WD() != null; }
+
+  /* ---------------- 世界事件挂钩 ---------------- */
+  var ownStart = 0;
+  function tickSlow() {
+    var w = WD(); if (!w) return;
+    if (!ownStart) { for (var i = 0; i < w.feats.length; i++) ownPrev[i] = w.feats[i].own; ownStart = 1; return; }
+    if (w.fogOn !== (M.fog === 'on')) { w.fogOn = (M.fog === 'on'); try { window.__ww.redraw(); } catch (e4) { } }
+    diffOwn(w);
+  }
+
+  window.__n38 = {
+    VER: VER, BUILD: BUILD, M: M, perf: perf,
+    tile: function () { return tile; },
+    needTile: needTile, buildTile: buildTile,
+    w2s: function (a, b) { return W2S(a, b); }, s2w: function (a, b) { return S2W(a, b); },
+    pathOf: pathOf, setM: setM, isOn: isOn,
+    tileDirty: function () { tileDirty = true; tileDirty2 = true; },
+    pick: function (x, y) { return pickAt(x, y); },
+    marks: function () { return MKS; }, mkAdd: mkAdd, mkDel: mkDel, mkSave: mkSave, mkReload: function(){ try{ MKS = JSON.parse(LS.getItem(K+'marks')||'[]')||[]; }catch(e){} return MKS; },
+    ownPrev: function () { return ownPrev; },
+    perf2: function () { return { fps: perf.fps, paint: perf.dynMs, tileMs: perf.tileMs, tiles: perf.tiles, drawn: drawn }; }
+  };
+
+  /* ---------------- 启动 ---------------- */
+  var bootT = performance.now();
+  function boot() {
+    if (!WD()) { setTimeout(boot, 400); return; }
+    fit();
+    requestAnimationFrame(loop);
+    setInterval(tickSlow, 620);
+    setInterval(function () { if (needTile() && hasFocus()) buildTile(); }, 900);
+    ['resize', 'orientationchange'].forEach(function (ev) { window.addEventListener(ev, function () { setTimeout(fit, 120); tileDirty = true; }, { passive: true }); });
+    try { window.__n38bootMs = Math.round(performance.now() - bootT); } catch (e) { }
+    if (window.__n38onBoot) window.__n38onBoot();
+  }
+  setTimeout(boot, 300);
+})();
+
+/* n38 手势与镜头：档位吸附、中点锚点锁定、阻尼、惯性、边缘吸附、旋转锁定、缩放记忆、全球视图 */
+(function () {
+  var N = window.__n38; if (!N || window.__n38g) return; window.__n38g = 1;
+  var K = 'ww38_';
+  function LSg(k) { try { return window.localStorage.getItem(K + k); } catch (e) { return null; } }
+  function LSs(k, v) { try { window.localStorage.setItem(K + k, v); } catch (e) { } }
+  function q(s) { return document.querySelector(s); }
+  function EL(t, c, h) { var d = document.createElement(t); if (c) d.className = c; if (h != null) d.innerHTML = h; return d; }
+  function L() { try { if (typeof getLang === 'function') { var g = getLang(); if (g) return g === 'en' ? 'en' : 'zh'; } } catch (e) { } return 'zh'; }
+  function T(zh, en) { return L() === 'en' ? (en || zh) : zh; }
+  function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
+  function CAM() { try { return window.__ww && window.__ww.cam; } catch (e) { return null; } }
+  function M() { return N.M; }
+  function on(k) { return M()[k] === 'on'; }
+  function mapEl() { return document.getElementById('map'); }
+
+  function minS() { var w = Math.max(window.innerWidth, 260); return w * 0.95; }
+  function maxS() { return minS() * 14; }
+  function clamp01(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  /* ---------- 相机补间（自建，跟引擎的 camAnim 并行时以我们为准，手指一按即取消） ---------- */
+  var anim = { id: 0, f: null };
+  function ensureDirty() { try { window.__ww && window.__ww.redraw && window.__ww.redraw(); } catch (e) { } }
+  function stopAnim() { if (anim.id) { cancelAnimationFrame(anim.id); anim.id = 0; } anim.f = null; }
+  function tween(fn, ms, ease) {
+    stopAnim();
+    var t0 = performance.now(), dur = ms || 240;
+    function step(t) {
+      var k = clamp01((t - t0) / dur, 0, 1);
+      var e2 = ease ? ease(k) : (1 - Math.pow(1 - k, 2.2));
+      try { fn(e2); } catch (e) { return; }
+      ensureDirty();
+      if (k < 1) anim.id = requestAnimationFrame(step); else { anim.id = 0; anim.f = null; }
+    }
+    anim.id = requestAnimationFrame(step);
+  }
+  function easeOut(k) { return 1 - Math.pow(1 - k, 2.6); }
+  function easeDamp(k) { return 1 - Math.pow(1 - k, 3); }
+
+  /* ---------- 档位吸附（#5351） ---------- */
+  var STEP = 1.34;
+  function snapS(s) {
+    var lo = minS(), hi = maxS();
+    var k = Math.round(Math.log(clamp01(s, lo, hi) / lo) / Math.log(STEP));
+    return clamp01(lo * Math.pow(STEP, k), lo, hi);
+  }
+  function zoomToS(want, px, py) {
+    var c = CAM(); if (!c) return;
+    var w = window.__ww;
+    var before = c.s, target = clamp01(want, minS(), maxS());
+    // 以(px,py)为锚点：换算世界坐标后按比例改 cam.x/y，保证锚点不动
+    var p = N.s2w(px, py), s0 = before;
+    tween(function (k) {
+      var s = s0 + (target - s0) * k;
+      c.s = s;
+      var u = (px - window.innerWidth / 2), v = (py - window.innerHeight / 2 - (c.oy || 0));
+      var r = c.rot || 0, co = Math.cos(-r), si = Math.sin(-r);
+      var a = u * co - v * si, b = u * si + v * co;
+      c.x = p[0] - a / s; c.y = p[1] - b / s;
+      try { clampSoft(c); } catch (e) { }
+    }, 260, easeOut);
+  }
+  /* 与引擎 clampCam 一致的软钳位（我们不直接调引擎函数，自己复刻） */
+  function clampSoft(c) {
+    var W = window.innerWidth, H = window.innerHeight;
+    c.s = Math.max(minS(), Math.min(maxS(), c.s));
+    var hw = (W / 2) / c.s, hh = (H / 2) / c.s, pad = 0.015;
+    if (hw * 2 >= 1) c.x = 0.5; else c.x = Math.max(hw - pad, Math.min(1 - hw + pad, c.x));
+    if (hh * 2 >= 1) c.y = 0.5; else c.y = Math.max(hh - pad, Math.min(1 - hh + pad, c.y));
+  }
+
+  /* ---------- 手势嗅探 ---------- */
+  var pts = {}, nPts = 0, pinch = null, lastX = 0, lastY = 0, lastT = 0, vx = 0, vy = 0, dragMoved = 0;
+  var dblLast = 0, dblT = 0, pinchEndAt = 0, downAt = 0;
+  var inertiaId = 0;
+
+  function killInertia() { if (inertiaId) { cancelAnimationFrame(inertiaId); inertiaId = 0; } }
+
+  function listen() {
+    var cv = mapEl(); if (!cv) return false;
+    var opt = { capture: true, passive: true };
+    window.addEventListener('pointerdown', function (e) {
+      if (e.target !== cv) { return; }
+      stopAnim(); killInertia();
+      try { pts[e.pointerId] = { x: e.clientX, y: e.clientY }; } catch (er) { }
+      nPts = Object.keys(pts).length;
+      if (nPts === 2) {
+        var ks = Object.keys(pts), a = pts[ks[0]], b = pts[ks[1]];
+        var d = Math.hypot(a.x - b.x, a.y - b.y);
+        var mid = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+        var anc = N.s2w(mid[0], mid[1]);
+        pinch = { d0: d, mid: mid, anc: anc, s0: (CAM() || {}).s || minS() };
+      }
+      lastX = e.clientX; lastY = e.clientY; lastT = performance.now(); vx = 0; vy = 0; dragMoved = 0;
+      downAt = performance.now();
+    }, opt);
+
+    window.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return;
+      var prev = pts[e.pointerId];
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ks = Object.keys(pts);
+      nPts = ks.length;
+      if (nPts >= 2 && pinch) {
+        var a = pts[ks[0]], b = pts[ks[1]];
+        var d = Math.hypot(a.x - b.x, a.y - b.y);
+        pinch.lastMid = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+        pinch.lastD = d;
+      } else {
+        var now = performance.now(), dt = Math.max(1, now - lastT);
+        vx = (e.clientX - lastX) / dt; vy = (e.clientY - lastY) / dt;
+        lastX = e.clientX; lastY = e.clientY; lastT = now;
+        dragMoved += Math.abs(e.clientX - prev.x) + Math.abs(e.clientY - prev.y);
+      }
+    }, opt);
+
+    window.addEventListener('pointerup', function (e) {
+      if (!pts[e.pointerId]) { delete pts[e.pointerId]; nPts = Object.keys(pts).length; return; }
+      delete pts[e.pointerId];
+      nPts = Object.keys(pts).length;
+      if (nPts >= 1) return;
+      var wasPinch = !!pinch;
+      if (wasPinch) {
+        pinchEndAt = performance.now();
+        /* #5352 中点锚点锁定：松手时把手指中点对应的世界点拉回原屏幕位置 */
+        try { anchorLock(); } catch (er) { }
+        /* #5351 缩放档位吸附 + #5356 阻尼 */
+        if (on('snapZoom')) {
+          var c = CAM();
+          if (c) {
+            var want = snapS(c.s);
+            if (Math.abs(want - c.s) > c.s * 0.015) {
+              var mx = (pinch.lastMid ? pinch.lastMid[0] : pinch.mid[0]);
+              var my = (pinch.lastMid ? pinch.lastMid[1] : pinch.mid[1]);
+              zoomToS(want, mx, my);
+            }
+          }
+        } else if (on('smooth')) {
+          var c2 = CAM();
+          if (c2) { var tw2 = clamp01(Math.round(c2.s), minS(), maxS()); if (Math.abs(tw2 - c2.s) > 0.5) zoomToS(tw2, pinch.mid[0], pinch.mid[1]); }
+        }
+        pinch = null;
+      } else {
+        /* 单指：惯性 + 边缘吸附 */
+        var now2 = performance.now();
+        var v = Math.hypot(vx, vy);
+        if (on('inertia') && v > 0.14 && dragMoved > 22 && now2 - pinchEndAt > 260 && now2 - downAt > 90) {
+          flick(vx, vy);
+        } else if (on('edgeSnap')) {
+          edgeSnap();
+        }
+      }
+      if (on('lockRot')) rotLock();
+    }, opt);
+
+    window.addEventListener('pointercancel', function (e) {
+      try { delete pts[e.pointerId]; } catch (er) { }
+      nPts = Object.keys(pts).length;
+      if (nPts === 0) pinch = null;
+    }, opt);
+
+    /* #5357 双击飞到省（默认关；开启后接管引擎的双击缩放） */
+    var dblOpt = { capture: true, passive: false };
+    function dblRoute(e) {
+      if (!on('dblProv')) return;
+      var t = e.target; if (t !== cv) return;
+      var now = Date.now();
+      if (now - pinchEndAt < 420) return;
+      if (e.type === 'dblclick' || now - dblLast < 380) {
+        dblLast = 0;
+        e.stopPropagation(); e.preventDefault();
+        var f = N.pick(e.clientX, e.clientY);
+        if (!f) return;
+        var p = [((f.c[0] + 180) / 360), 0];
+        var c = CAM(); if (!c) return;
+        c._dblBase = 0;
+        var tx = (f.c[0] + 180) / 360, ty = mercY(f.c[1]);
+        tween(function (k) {
+          c.s = c.s + (Math.min(maxS(), Math.max(minS() * 5.4, minS() * 5.4)) - c.s) * k;
+          c.x = c.x + (tx - c.x) * k; c.y = c.y + (ty - c.y) * k;
+          clampSoft(c);
+        }, 320, easeDamp);
+        try { showToast('已定位到省 · ' + (f.z || ''), 'ok'); } catch (er) { }
+        return;
+      }
+      dblLast = now;
+    }
+    window.addEventListener('touchend', dblRoute, dblOpt);
+    window.addEventListener('dblclick', dblRoute, dblOpt);
+
+    return true;
+  }
+  function mercY(lat) {
+    var s = Math.sin(Math.max(-85, Math.min(85, lat)) * Math.PI / 180);
+    return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+  }
+
+  /* 中点锚点锁定：pinch 起点世界点应停在"当前中点"的屏幕位置 */
+  function anchorLock() {
+    var c = CAM(); if (!c || !pinch || !pinch.anc) return;
+    var mid = pinch.lastMid || pinch.mid;
+    var sp = N.w2s(pinch.anc[0], pinch.anc[1]);
+    var dx = sp[0] - mid[0], dy = sp[1] - mid[1];
+    if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
+    var W = window.innerWidth, H = window.innerHeight;
+    c.x += dx / c.s; c.y += dy / c.s;
+    clampSoft(c); ensureDirty();
+    window.__n38anchorFix = (window.__n38anchorFix || 0) + 1;
+  }
+
+  /* ---------- #5379 惯性 ---------- */
+  function flick(vx0, vy0) {
+    var c = CAM(); if (!c) return;
+    var vxx = vx0, vyy = vy0;
+    var W = window.innerWidth, H = window.innerHeight;
+    killInertia();
+    var prev = { x: c.x, y: c.y };
+    function step() {
+      vxx *= 0.90; vyy *= 0.90;
+      if (Math.hypot(vxx, vyy) < 0.02) { inertiaId = 0; if (on('edgeSnap')) edgeSnap(); return; }
+      c.x -= (vxx * 16) / c.s;
+      c.y -= (vyy * 16) / c.s;
+      var bx = c.x, by = c.y;
+      var hw = (W / 2) / c.s, hh = (H / 2) / c.s;
+      clampSoft(c);
+      ensureDirty();
+      if (Math.abs(c.x - bx) > 1e-9 || Math.abs(c.y - by) > 1e-9) { inertiaId = 0; return; }
+      prev.x = c.x; prev.y = c.y;
+      inertiaId = requestAnimationFrame(step);
+    }
+    inertiaId = requestAnimationFrame(step);
+    window.__n38flicks = (window.__n38flicks || 0) + 1;
+  }
+
+  /* ---------- #5380 边缘吸附 ---------- */
+  function edgeSnap() {
+    var c = CAM(); if (!c) return;
+    var W = window.innerWidth, H = window.innerHeight;
+    var hw = (W / 2) / c.s, hh = (H / 2) / c.s;
+    var tx = c.x, ty = c.y, ch = false;
+    if (c.x < hw + 0.02 && c.x > hw - 0.02) { tx = hw; ch = true; }
+    else if (c.x > 1 - hw - 0.02 && c.x < 1 - hw + 0.02) { tx = 1 - hw; ch = true; }
+    if (c.y < hh + 0.02 && c.y > hh - 0.02) { ty = hh; ch = true; }
+    else if (c.y > 1 - hh - 0.02 && c.y < 1 - hh + 0.02) { ty = 1 - hh; ch = true; }
+    if (!ch) return;
+    var sx = c.x, sy = c.y;
+    tween(function (k) { c.x = sx + (tx - sx) * k; c.y = sy + (ty - sy) * k; clampSoft(c); }, 200, easeOut);
+  }
+
+  /* ---------- #5381 旋转锁定 ---------- */
+  function rotLock() {
+    var c = CAM(); if (!c) return;
+    if (!c.rot || Math.abs(c.rot) < 0.004) return;
+    var r0 = c.rot;
+    tween(function (k) { c.rot = r0 * (1 - k); }, 260, easeOut);
+  }
+
+  /* ---------- #5355 缩放档位记忆 ---------- */
+  var memTimer = setInterval(function () {
+    var c = CAM(); var w = WD(); if (!c || !w) return;
+    if (!on('camMem')) return;
+    try { LSs('cam', JSON.stringify({ x: +c.x.toFixed(5), y: +c.y.toFixed(5), s: Math.round(c.s), d: w.day })); } catch (e) { }
+  }, 2200);
+  function camRestore() {
+    var c = CAM(); if (!c || !on('camMem')) return;
+    var raw = LSg('cam'); if (!raw) return;
+    var o = null; try { o = JSON.parse(raw); } catch (e) { return; }
+    if (!o || !isFinite(o.x) || !isFinite(o.y) || !isFinite(o.s)) return;
+    if (window.__n38camRestored) return;
+    window.__n38camRestored = 1;
+    c.x = o.x; c.y = o.y; c.s = clamp01(o.s, minS(), maxS());
+    clampSoft(c); ensureDirty();
+  }
+
+  /* ---------- #5358 回全球视图 / 档位按钮 ---------- */
+  function btns() {
+    var host = q('#n38nav');
+    if (!host) {
+      host = EL('div', 'n38nav'); host.id = 'n38nav';
+      host.innerHTML = '<button type="button" id="n38zOut" aria-label="' + T('缩小', 'Zoom out') + '">−</button>'
+        + '<button type="button" id="n38zIn" aria-label="' + T('放大', 'Zoom in') + '">+</button>'
+        + '<button type="button" id="n38zHome" aria-label="' + T('全球视图', 'World view') + '">◎</button>';
+      document.body.appendChild(host);
+    }
+    if (host._b) return;
+    host._b = 1;
+    host.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : e.target;
+      if (!b) return;
+      var c = CAM(); if (!c) return;
+      if (b.id === 'n38zIn') zoomToS(snapS(c.s * 1.34), window.innerWidth / 2, window.innerHeight / 2);
+      else if (b.id === 'n38zOut') zoomToS(snapS(c.s / 1.34), window.innerWidth / 2, window.innerHeight / 2);
+      else {
+        var s0 = c.s, x0 = c.x, y0 = c.y;
+        c._dblBase = 0;
+        tween(function (k) { c.s = s0 + (minS() - s0) * k; c.x = x0 + (0.5 - x0) * k; c.y = y0 + (0.4 - y0) * k; clampSoft(c); }, 340, easeDamp);
+      }
+    });
+    /* 坐标显示已并入比例尺浮件（#n38coord 由 scaleDraw 生成），此处仅在缺失时兜底 */
+    if (!q('#n38coord') && !on('scale')) {
+      var co = EL('div'); co.id = 'n38coord';
+      co.setAttribute('aria-live', 'off');
+      document.body.appendChild(co);
+    }
+  }
+
+  /* ---------- 启动 ---------- */
+  var tries = 0;
+  function boot() {
+    if (!listen()) { if (++tries < 40) return setTimeout(boot, 350); return; }
+    btns();
+    setTimeout(camRestore, 2500);
+    window.__n38gReady = 1;
+    window.__n38gInfo = function () {
+      return {
+        snap: on('snapZoom'), smooth: on('smooth'), inertia: on('inertia'), edge: on('edgeSnap'),
+        lockRot: on('lockRot'), dblProv: on('dblProv'), camMem: on('camMem'),
+        minS: Math.round(minS()), maxS: Math.round(maxS()), step: STEP,
+        anchorFix: window.__n38anchorFix || 0, flicks: window.__n38flicks || 0,
+        cam: (function () { var c = CAM(); return c ? { x: +c.x.toFixed(4), y: +c.y.toFixed(4), s: Math.round(c.s), rot: +(c.rot || 0).toFixed(3) } : null; })()
+      };
+    };
+  }
+  setTimeout(boot, 600);
+})();
+
+/* n38 图层面板、诊断页设置、截图导出、标注、载入进度 */
+(function () {
+  var N = window.__n38; if (!N || window.__n38p) return; window.__n38p = 1;
+  var K = 'ww38_';
+  function q(s) { return document.querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
+  function EL(t, c, h) { var d = document.createElement(t); if (c) d.className = c; if (h != null) d.innerHTML = h; return d; }
+  function L() { try { if (typeof getLang === 'function') { var g = getLang(); if (g) return g === 'en' ? 'en' : 'zh'; } } catch (e) { } return 'zh'; }
+  function T(zh, en) { return L() === 'en' ? (en || zh) : zh; }
+  function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
+  function CAM() { try { return window.__ww && window.__ww.cam; } catch (e) { return null; } }
+  function toast(m, k) { try { showToast(m, k || 'info'); } catch (e) { hint(m); } }
+  var HT = 0;
+  function hint(msg) {
+    var h = q('#n38hint');
+    if (!h) { h = EL('div'); h.id = 'n38hint'; document.body.appendChild(h); }
+    h.textContent = msg; h.classList.add('on');
+    clearTimeout(HT); HT = setTimeout(function () { h.classList.remove('on'); }, 2600);
+  }
+  function M() { return N.M; }
+  function on(k) { return M()[k] === 'on'; }
+  function tog(k) { N.setM(k, on(k) ? 'off' : 'on'); }
+
+  /* ---------------- 图层开关表 ---------------- */
+  var LAYERS = [
+    ['edge', '省界线', 'Province borders'],
+    ['terr', '地形纹理', 'Terrain'],
+    ['grid', '经纬网格', 'Grid'],
+    ['halo', '势力范围光晕', 'Allied halo'],
+    ['land', '陆地提亮', 'Land contrast'],
+    ['city', '城市点位', 'City dots'],
+    ['cap', '首都星标', 'Capital star'],
+    ['mark', '地图标注', 'My marks'],
+    ['scale', '比例尺', 'Scale bar'],
+    ['coord', '视角坐标', 'Coordinates'],
+    ['fog', '战争迷雾', 'Fog of war']
+  ];
+  var GEST = [
+    ['snapZoom', '缩放档位吸附', 'Snap zoom'],
+    ['smooth', '缩放阻尼', 'Smooth zoom'],
+    ['inertia', '拖拽惯性', 'Drag inertia'],
+    ['edgeSnap', '边缘吸附', 'Edge snap'],
+    ['lockRot', '锁定旋转', 'Lock rotation'],
+    ['dblProv', '双击飞到省', 'Dbl-click province'],
+    ['camMem', '记住视角', 'Remember view']
+  ];
+
+  /* ---------------- 面板 ---------------- */
+  var open = false;
+  function panel() {
+    var p = q('#n38lay');
+    if (!p) {
+      p = EL('div'); p.id = 'n38lay';
+      p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', T('地图图层', 'Map layers'));
+      p.innerHTML = '<div class="n38hd"><b>' + T('地图图层', 'Map layers') + '</b>'
+        + '<span class="n38ver">' + N.VER + ' / ' + N.BUILD + '</span>'
+        + '<button type="button" class="n38x" id="n38layX" aria-label="' + T('关闭', 'Close') + '">×</button></div>'
+        + '<div class="n38body">'
+        + '<div class="n38sub">' + T('图层', 'Layers') + '</div>'
+        + '<div class="n38chips" id="n38layChips"></div>'
+        + '<div class="n38sub">' + T('手势', 'Gestures') + '</div>'
+        + '<div class="n38chips" id="n38gestChips"></div>'
+        + '<div class="n38sub">' + T('画质与帧率', 'Quality & FPS') + '</div>'
+        + '<div class="n38chips" id="n38qChips"></div>'
+        + '<div class="n38sub">' + T('工具', 'Tools') + '</div>'
+        + '<div class="n38tools">'
+        + '<button type="button" id="n38shot">' + T('截图导出', 'Snapshot') + '</button>'
+        + '<button type="button" id="n38mkAdd">' + T('放标注', 'Add mark') + '</button>'
+        + '<button type="button" id="n38mkClear">' + T('清空标注', 'Clear marks') + '</button>'
+        + '<button type="button" id="n38home">' + T('全球视图', 'World view') + '</button>'
+        + '<button type="button" id="n38zIn2">' + T('放大', 'Zoom in') + '</button>'
+        + '<button type="button" id="n38zOut2">' + T('缩小', 'Zoom out') + '</button>'
+        + '</div>'
+        + '<div class="n38sub" id="n38mkSub">' + T('我的标注', 'My marks') + '</div>'
+        + '<div class="n38mkList" id="n38mkList"></div>'
+        + '<div class="n38perf" id="n38perf2">—</div>'
+        + '</div>';
+      document.body.appendChild(p);
+      p.addEventListener('click', onPanel);
+      syncChips();
+    }
+    return p;
+  }
+  function syncChips() {
+    var c = q('#n38layChips'); if (c) {
+      c.innerHTML = LAYERS.map(function (x) {
+        return '<button type="button" data-l="' + x[0] + '" aria-pressed="' + (on(x[0]) ? 'true' : 'false') + '" class="' + (on(x[0]) ? 'on' : '') + '">' + T(x[1], x[2]) + '</button>';
+      }).join('');
+    }
+    var g = q('#n38gestChips'); if (g) {
+      g.innerHTML = GEST.map(function (x) {
+        return '<button type="button" data-k="' + x[0] + '" aria-pressed="' + (on(x[0]) ? 'true' : 'false') + '" class="' + (on(x[0]) ? 'on' : '') + '">' + T(x[1], x[2]) + '</button>';
+      }).join('');
+    }
+    var qq = q('#n38qChips'); if (qq) {
+      var qs = [['min', T('极简', 'Min')], ['normal', T('均衡', 'Normal')], ['high', T('精细', 'High')]];
+      qq.innerHTML = qs.map(function (x) {
+        return '<button type="button" data-q="' + x[0] + '" aria-pressed="' + (M().quality === x[0] ? 'true' : 'false') + '" class="' + (M().quality === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+      }).join('') + '<span class="n38sep"></span>' + [['30', '30fps'], ['60', '60fps'], ['0', T('不限', 'Uncapped')]].map(function (x) {
+        return '<button type="button" data-f="' + x[0] + '" aria-pressed="' + (M().fps === x[0] ? 'true' : 'false') + '" class="' + (M().fps === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+      }).join('');
+    }
+    var curl = q('#n38mkList');
+    if (curl) {
+      var MKS = N.marks();
+      curl.innerHTML = MKS.length ? MKS.map(function (m) {
+        return '<div class="n38mk"><button type="button" class="n38mkGo" data-go="' + m.i + '">' + (m.i + 1) + '. ' + (m.txt || T('标记', 'Mark')) + '</button>'
+          + '<button type="button" class="n38mkX" data-del="' + m.i + '" aria-label="' + T('删除', 'Delete') + '">×</button></div>';
+      }).join('') : '<div class="n38empty">' + T('还没有标注。点「放标注」再点地图。', 'No marks yet. Tap "Add mark" then the map.') + '</div>';
+    }
+    var pf = q('#n38perf2');
+    if (pf) pf.textContent = 'fps ' + (N.perf.fps || '—') + ' · 叠层 ' + (N.perf.dynMs || 0).toFixed(0) + 'ms · 缓存 ' + (N.tile().ready ? (N.tile().pw + '×' + N.tile().ph) : '—');
+  }
+  function show(v) {
+    var p = panel();
+    open = v;
+    p.classList.toggle('on', v);
+    document.body.classList.toggle('n38layOn', v);
+    if (v) syncChips();
+  }
+  var placing = false;
+  function onPanel(e) {
+    var t = e.target.closest ? e.target.closest('button') : e.target;
+    if (!t) return;
+    if (t.id === 'n38layX') { show(false); return; }
+    if (t.getAttribute('data-l')) {
+      var lk = t.getAttribute('data-l');
+      tog(lk);
+      t.classList.toggle('on', on(lk));
+      t.setAttribute('aria-pressed', on(lk) ? 'true' : 'false');
+      return;
+    }
+    if (t.getAttribute('data-k')) {
+      var kk = t.getAttribute('data-k');
+      tog(kk);
+      t.classList.toggle('on', on(kk));
+      t.setAttribute('aria-pressed', on(kk) ? 'true' : 'false');
+      return;
+    }
+    if (t.getAttribute('data-q')) { N.setM('quality', t.getAttribute('data-q')); syncChips(); return; }
+    if (t.getAttribute('data-f')) { N.setM('fps', t.getAttribute('data-f')); syncChips(); return; }
+    if (t.id === 'n38shot') { shot(); return; }
+    if (t.id === 'n38mkAdd') { placing = !placing; hint(placing ? T('点地图任意位置放下标注', 'Tap the map to drop a mark') : T('已退出标注模式', 'Mark mode off')); if (placing) show(false); return; }
+    if (t.id === 'n38mkClear') { N.marks().length = 0; N.mkSave(); syncChips(); toast(T('标注已清空', 'Marks cleared'), 'ok'); return; }
+    if (t.id === 'n38home') { home(); return; }
+    if (t.id === 'n38zIn2' || t.id === 'n38zOut2') {
+      var b0 = document.getElementById(t.id === 'n38zIn2' ? 'n38zIn' : 'n38zOut');
+      if (b0) { b0.click(); } else {
+        var c9 = CAM(); if (c9) {
+          var mn0 = Math.max(window.innerWidth, 260) * 0.95;
+          var k9 = Math.round(Math.log(c9.s / mn0) / Math.log(1.34)) + (t.id === 'n38zIn2' ? 1 : -1);
+          var want9 = Math.max(mn0, Math.min(mn0 * 14, mn0 * Math.pow(1.34, k9)));
+          c9.s = want9;
+          try { window.__ww.setCam && window.__ww.setCam(c9.x, c9.y, want9); } catch (e) { }
+        }
+      }
+      return;
+    }
+    if (t.getAttribute('data-go') != null) {
+      var id = +t.getAttribute('data-go'), m = N.marks()[id];
+      if (m) { show(false); var c = CAM(); if (c) { c.x = m.x; c.y = m.y; c.s = Math.max(c.s, 2600); try { window.__ww.setCam && window.__ww.setCam(c.x, c.y, c.s); } catch (er) { } } }
+      return;
+    }
+    if (t.getAttribute('data-del') != null) { N.mkDel(+t.getAttribute('data-del')); syncChips(); return; }
+  }
+  function home() {
+    var c = CAM(); if (!c) return;
+    show(false);
+    try { window.__ww.setCam && window.__ww.setCam(0.5, 0.4, Math.max(window.innerWidth, 260) * 0.95); } catch (e) { }
+    toast(T('已回到全球视图', 'World view'), 'ok');
+  }
+
+  /* ---------------- 地图上放标注 ---------------- */
+  function mapTap(ev) {
+    if (!placing) return;
+    var cv = document.getElementById('map');
+    if (ev.target !== cv) return;
+    var px = ev.clientX, py = ev.clientY;
+    var wp = N.s2w(px, py);
+    placing = false;
+    askText(function (txt) {
+      N.mkAdd(wp[0], wp[1], (txt || '').slice(0, 24) || T('标记', 'Mark'));
+      hint(T('已放下标注', 'Mark added'));
+      syncChips();
+    });
+  }
+  function askText(cb) {
+    var m = q('#n38ask');
+    if (!m) {
+      m = EL('div'); m.id = 'n38ask';
+      m.innerHTML = '<div class="n38askbox"><div class="n38askt">' + T('标注文字（最多 24 字）', 'Mark label (24 chars)') + '</div>'
+        + '<input id="n38askI" maxlength="24" placeholder="' + T('比如 主攻方向', 'e.g. main push') + '">'
+        + '<div class="n38askb"><button type="button" id="n38askC">' + T('取消', 'Cancel') + '</button>'
+        + '<button type="button" id="n38askO" class="ok">' + T('放下', 'Drop') + '</button></div></div>';
+      document.body.appendChild(m);
+    }
+    m.classList.add('on');
+    var inp = q('#n38askI'); if (inp) { inp.value = ''; setTimeout(function () { try { inp.focus(); } catch (e) { } }, 60); }
+    m._cb = cb;
+    if (!m._b) {
+      m._b = 1;
+      m.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t.id === 'n38askC') { m.classList.remove('on'); m._cb = null; return; }
+        if (t.id === 'n38askO') { var v = (q('#n38askI').value || '').trim(); m.classList.remove('on'); if (m._cb) { m._cb(v); m._cb = null; } }
+      });
+    }
+  }
+
+  /* ---------------- #5382 截图导出 ---------------- */
+  function shot() {
+    try {
+      var mc = document.getElementById('map');
+      var oc = document.getElementById('n38map');
+      if (!mc) { toast(T('地图还没准备好', 'Map not ready'), 'war'); return; }
+      var out = document.createElement('canvas');
+      out.width = mc.width; out.height = mc.height;
+      var g = out.getContext('2d');
+      g.drawImage(mc, 0, 0);
+      if (oc) g.drawImage(oc, 0, 0, out.width, out.height);
+      // 水印
+      g.fillStyle = 'rgba(6,10,18,.62)';
+      var tw = 210, th2 = 30;
+      g.fillRect(12, out.height - th2 - 12, tw, th2);
+      g.fillStyle = '#e8f0ff'; g.font = '600 13px system-ui,sans-serif'; g.textBaseline = 'middle';
+      var w = WD();
+      g.fillText('IK · 世界大战 ' + N.VER + ' · 第 ' + (w ? w.day : '?') + ' 天', 22, out.height - 12 - th2 / 2);
+      var url = out.toDataURL('image/png');
+      window.__n38shotLen = url.length;
+      var a = document.createElement('a');
+      a.href = url; a.download = 'worldwar-' + N.VER + '-d' + (w ? w.day : 0) + '.png';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { try { document.body.removeChild(a); } catch (e) { } }, 300);
+      toast(T('地图截图已生成（浏览器会存到下载目录）', 'Snapshot saved to downloads'), 'ok');
+      window.__n38shotOk = (window.__n38shotOk || 0) + 1;
+    } catch (e) {
+      toast(T('截图失败：' + e.message, 'Snapshot failed: ' + e.message), 'war');
+    }
+  }
+
+  /* ---------------- 地图上的「图」按钮 ---------------- */
+  function fabPlace() {
+    var b = q('#n38fab'); if (!b) return;
+    if (b.parentNode !== document.body) { document.body.appendChild(b); b.classList.remove('n38in37'); }
+  }
+  function fab() {
+    if (q('#n38fab')) { fabPlace(); return; }
+    var b = EL('button'); b.id = 'n38fab'; b.type = 'button';
+    b.setAttribute('aria-label', T('地图图层', 'Map layers'));
+    b.innerHTML = T('图', 'M');
+    document.body.appendChild(b);
+    b.addEventListener('click', function () { show(!open); });
+    fabPlace();
+    window.addEventListener('resize', function () { setTimeout(fabPlace, 120); }, { passive: true });
+  }
+
+  /* ---------------- 诊断页设置块 ---------------- */
+  function watchDiag() {
+    var body = q('#n35dBody'); if (!body || body._n38w) return;
+    body._n38w = 1;
+    try {
+      var mo = new MutationObserver(function () { if (body.children.length && !q('#n38diag')) { diag(); } });
+      mo.observe(body, { childList: true });
+      body._n38mo = mo;
+    } catch (e) { }
+  }
+  function diag() {
+    var body = q('#n35dBody'); if (!body) return;
+    watchDiag();
+    if (q('#n38diag')) { diagSync(); return; }
+    var wrap = EL('div', 'n38diagw'); wrap.id = 'n38diag';
+    wrap.innerHTML = '<div class="n38sub">' + T('地图图层（9.42.0 新增）', 'Map layers (9.42.0)') + '</div>'
+      + '<div class="n38chips" id="n38diagChips"></div>'
+      + '<div class="n38row"><span>' + T('静态层缓存', 'Static tile') + '</span><b id="n38diagTile">—</b></div>'
+      + '<div class="n38row"><span>' + T('叠层绘制耗时', 'Overlay paint') + '</span><b id="n38diagPaint">—</b></div>'
+      + '<div class="n38row"><span>' + T('地图就绪', 'Map ready') + '</span><b id="n38diagReady">—</b></div>'
+      + '<div class="n38row"><span>' + T('手势接管', 'Gestures') + '</span><b id="n38diagGest">—</b></div>'
+      + '<div class="n38btn2"><button type="button" id="n38diagShot">' + T('导出地图截图', 'Export snapshot') + '</button>'
+      + '<button type="button" id="n38diagHome">' + T('回全球视图', 'World view') + '</button></div>';
+    var anchor = q('#n37cbBox') || q('#n36a11y') || null;
+    if (anchor && anchor.parentNode) anchor.parentNode.appendChild(wrap);
+    else body.appendChild(wrap);
+    wrap.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('button') : e.target;
+      if (!t) return;
+      if (t.id === 'n38diagShot') { shot(); return; }
+      if (t.id === 'n38diagHome') { home(); return; }
+      if (t.getAttribute('data-l')) { var lk2 = t.getAttribute('data-l'); tog(lk2); t.classList.toggle('on', on(lk2)); t.setAttribute('aria-pressed', on(lk2) ? 'true' : 'false'); diagSync(); return; }
+    });
+    diagSync();
+  }
+  function diagSync() {
+    var c = q('#n38diagChips');
+    if (c) c.innerHTML = LAYERS.slice(0, 8).map(function (x) {
+      return '<button type="button" data-l="' + x[0] + '" aria-pressed="' + (on(x[0]) ? 'true' : 'false') + '" class="' + (on(x[0]) ? 'on' : '') + '">' + T(x[1], x[2]) + '</button>';
+    }).join('');
+    var t1 = q('#n38diagTile');
+    if (t1) { var tl = N.tile(); t1.textContent = tl.ready ? (tl.pw + '×' + tl.ph + ' · ' + (N.perf.tileMs || 0).toFixed(0) + 'ms · 重建 ' + (N.perf.tiles || 0)) : T('未就绪', 'not ready'); }
+    var t2 = q('#n38diagPaint'); if (t2) t2.textContent = (N.perf.dynMs || 0).toFixed(1) + 'ms · ' + (N.perf.fps || 0) + 'fps';
+    var t3 = q('#n38diagReady'); if (t3) t3.textContent = readyText();
+    var t4 = q('#n38diagGest'); if (t4) t4.textContent = window.__n38gReady ? T('已接管（档位/惯性/吸附）', 'active') : T('未接管', 'pending');
+  }
+  var bootT0 = performance.now();
+  function readyText() {
+    var w = WD();
+    var stages = (window.__n38bootMs ? 1 : 0) + (N.tile().ready ? 1 : 0) + (w ? 1 : 0) + (window.__n38gReady ? 1 : 0);
+    return stages + '/4 · ' + Math.round(performance.now() - bootT0) + 'ms';
+  }
+
+  /* ---------------- 启动 ---------------- */
+  window.__n38Sync = function () { try { syncChips(); diagSync(); } catch (e) { } };
+  var tries = 0;
+  function boot() {
+    if (!WD()) { if (++tries < 40) return setTimeout(boot, 400); return; }
+    fab();
+    document.addEventListener('pointerup', function (e) { try { mapTap(e); } catch (er) { } }, { capture: true, passive: true });
+    setTimeout(diag, 2600);
+    var iv = setInterval(function () {
+      diag();
+      if (!q('#n38lay.on')) syncChips();
+      if (q('#n38diag') && q('#n38lay')) { clearInterval(iv); iv = 0; }
+    }, 900);
+    window.__n38pShow = show;
+    window.__n38pInfo = function () {
+      return { open: open, placing: placing, layers: LAYERS.map(function (x) { return [x[0], on(x[0])]; }), quality: M().quality, fps: M().fps, shotLen: window.__n38shotLen || 0, marks: N.marks().length };
+    };
+  }
+  setTimeout(boot, 700);
+})();
+
+/* n38 收尾：载入进度、性能统计、审计、词条、导出 */
+(function () {
+  var N = window.__n38; if (!N || window.__n38z) return; window.__n38z = 1;
+  function q(s) { return document.querySelector(s); }
+  function EL(t, c, h) { var d = document.createElement(t); if (c) d.className = c; if (h != null) d.innerHTML = h; return d; }
+  function L() { try { if (typeof getLang === 'function') { var g = getLang(); if (g) return g === 'en' ? 'en' : 'zh'; } } catch (e) { } return 'zh'; }
+  function T(zh, en) { return L() === 'en' ? (en || zh) : zh; }
+  function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
+
+  /* ---------------- #5385 载入进度提示 ---------------- */
+  var st = { doc: 1, eng: 0, firstTile: 0, overlay: 0, t0: performance.now() };
+  function chip() {
+    var d = q('#n38load');
+    if (!d) { d = EL('div'); d.id = 'n38load'; d.setAttribute('role', 'status'); document.body.appendChild(d); }
+    return d;
+  }
+  function stageNote(msg) {
+    var d = chip();
+    d.textContent = msg;
+    d.classList.add('on');
+    clearTimeout(d._t);
+    d._t = setTimeout(function () { d.classList.remove('on'); }, 1500);
+  }
+  var shown = false;
+  function poll() {
+    var w = WD();
+    if (w && !st.eng) {
+      st.eng = 1;
+      var n = 0;
+      var iv = setInterval(function () {
+        n++;
+        var tl = N.tile();
+        if (tl.ready && !st.firstTile) { st.firstTile = 1; }
+        if (N.perf.fps > 0 && !st.overlay) { st.overlay = 1; }
+        var k = st.doc + st.eng + st.firstTile + st.overlay;
+        if (!shown) {
+          shown = true;
+          stageNote(T('地图图层载入 ' + k + '/4', 'Map layers ' + k + '/4'));
+        }
+        if (k >= 4 || n > 14) {
+          clearInterval(iv);
+          if (k >= 4) stageNote(T('地图图层就绪 · ' + Math.round(performance.now() - st.t0) + 'ms', 'Map layers ready · ' + Math.round(performance.now() - st.t0) + 'ms'));
+        }
+      }, 260);
+    }
+  }
+  setInterval(poll, 500);
+
+  /* ---------------- 审计（供自测与诊断页） ---------------- */
+  window.__n38audit = function () {
+    var out = { bad: [], ok: [] };
+    var tl = N.tile(), w = WD();
+    function A(c, m) { (c ? out.ok : out.bad).push(m); }
+    A(!!N, 'n38 boot');
+    A(tl.ready, 'static tile ready ' + tl.pw + 'x' + tl.ph);
+    A(N.perf.tiles > 0, 'tile builds ' + N.perf.tiles);
+    A(!!tl.cv, 'tile canvas');
+    A(N.marks().length >= 0, 'marks ' + N.marks().length);
+    var mk = N.mkAdd(0.33, 0.4, 'unit-test');
+    A(N.marks().length >= 1, 'mark add');
+    var pid = mk.i;
+    N.mkDel(pid);
+    A(N.marks().length === 0, 'mark del');
+    var p2 = N.pick(window.innerWidth / 2, window.innerHeight / 2);
+    A(!p2 || !!p2.i, 'hit index -> ' + (p2 ? p2.own : 'none'));
+    A(!!N.pathOf(w.feats[0]), 'province path');
+    A(typeof N.w2s(0.5, 0.5)[0] === 'number', 'world->screen');
+    var back = N.s2w(N.w2s(0.42, 0.61)[0], N.w2s(0.42, 0.61)[1]);
+    A(Math.abs(back[0] - 0.42) < 0.004 && Math.abs(back[1] - 0.61) < 0.004, 'screen->world roundtrip');
+    A(!!window.__n38gReady, 'gesture layer');
+    var gi = window.__n38gInfo ? window.__n38gInfo() : null;
+    A(!!gi && gi.minS > 0, 'gesture info minS ' + (gi ? gi.minS : '—'));
+    A(!!window.__n38pShow, 'panel api');
+    A(!!q('#n38fab'), 'layer fab');
+    A(!!q('#n38coord') || !!q('#n38nav'), 'coord/nav');
+    var pi = window.__n38pInfo ? window.__n38pInfo() : null;
+    A(!!pi, 'panel info');
+    A(N.perf.fps > 0, 'fps ' + N.perf.fps);
+    A((window.__n38errs || []).length === 0, 'runtime errors ' + ((window.__n38errs || []).length));
+    return out;
+  };
+
+  /* ---------------- 字体/热区审计（沿用 n37 口径） ---------------- */
+  window.__n38auditHit = function () {
+    var bad = [];
+    ['#n38fab', '#n38nav button', '#n38lay button'].forEach(function (sel) {
+      [].slice.call(document.querySelectorAll(sel)).forEach(function (b) {
+        var r = b.getBoundingClientRect();
+        if (!r.width) return;
+        if (r.width < 40 || r.height < 40) bad.push(sel + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+      });
+    });
+    return bad;
+  };
+  window.__n38auditOverflow = function () {
+    var bad = [];
+    [].slice.call(document.querySelectorAll('#n38lay, #n38lay .n38body, #n38nav, #n38coord, #n38scale, #n38diag')).forEach(function (d) {
+      if (!d) return;
+      if (d.id === 'n38lay' && !d.classList.contains('on')) return;
+      // 位于滚动容器内的元素（诊断页）按宽度判，不看纵向位置
+      var inScroll = false, par = d.parentNode;
+      while (par && par !== document.body) {
+        var ov = ''; try { ov = getComputedStyle(par).overflowY; } catch (e) { }
+        if (ov === 'auto' || ov === 'scroll') { inScroll = true; break; }
+        par = par.parentNode;
+      }
+      if (!d.id && !(d.parentNode && d.parentNode.classList.contains('on'))) return;
+      var r = d.getBoundingClientRect();
+      if (!r.width) return;
+      if (inScroll) { if (r.right > window.innerWidth + 2 || r.left < -2) bad.push(d.id + ' w-overflow ' + Math.round(r.width)); return; }
+      if (r.left < -2 || r.top < -2 || r.right > window.innerWidth + 2 || r.bottom > window.innerHeight + 2) bad.push(d.id + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round).join(','));
+    });
+    return bad;
+  };
+
+  window.__n38zInfo = function () { return { load: st, tile: N.tile().ready, fps: N.perf.fps }; };
+  window.__n38All = function () {
+    return {
+      core: window.__n38 && true, gest: window.__n38gReady || 0, panel: !!window.__n38pShow,
+      ver: N.VER, build: N.BUILD
+    };
   };
 })();
 </script>
