@@ -2384,7 +2384,7 @@ body.n30fs2 #sysBody .n30c .n{font-size:12px}
 
 </style>
 <style id="n31css">
-/* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.36.0 ===== */
+/* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.37.0 ===== */
 [data-n31blk]{margin:0 0 10px}
 .n31hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;font-weight:700;margin:2px 0 8px;color:#f3e7c8}
 .n31hd em{font-style:normal;font-size:10.5px;font-weight:400;opacity:.65}
@@ -12520,7 +12520,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.36.0';
+  var VERSION = '9.37.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12634,7 +12634,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.36.0';
+  var VERSION = '9.37.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12818,7 +12818,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.36.0';
+  var VERSION = '9.37.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -13052,7 +13052,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.36.0';
+  var VERSION = '9.37.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -13151,7 +13151,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.36.0';
+  var VERSION='9.37.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -13181,7 +13181,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.36.0';
+  var VERSION='9.37.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -13203,7 +13203,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.36.0';
+  var VERSION='9.37.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -13224,7 +13224,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.36.0';
+  var VERSION='9.37.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -13248,7 +13248,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.36.0';
+  var VERSION='9.37.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -13269,7 +13269,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.36.0';
+  var VERSION='9.37.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -14034,7 +14034,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.36.0';
+  var VER = '9.37.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -15577,7 +15577,7 @@ function updatePpChip(){
   }
 
   window.__n26 = {
-    ver: '9.36.0',
+    ver: '9.37.0',
     refresh: refresh,
     enhance: enhance,
     ask: ask, closeAsk: closeAsk,
@@ -15615,7 +15615,7 @@ function updatePpChip(){
 /* ===== n27：内政建设（F07）+ 军备生产（F08）= 9.31.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.36.0';
+  var VER = '9.37.0';
   var ST = {
     sort: 'type', pick: false, sel: {}, pause: {}, lastBq: null, done: [], plog: [], bl: [],
     lastEq: null, trend: [], qsig: '', t: 0
@@ -16102,10 +16102,10 @@ function updatePpChip(){
 
 </script>
 <script id="n28js">
-/* ===== n28：科技树（F09）+ 国策树（F10）= 9.36.0 ===== */
+/* ===== n28：科技树（F09）+ 国策树（F10）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.36.0';
+  var VER = '9.37.0';
   var ST = {
     scale: 1, q: '', lazy: 0, cmpA: 0, cmpB: 1, sel: null, fq: '', fbr: { mil: 1, eco: 1, dip: 1 },
     lastDay: -1, lastDone: -1, hist: [], fhist: [], sig: '', t: 0, ask: null, modal: null
@@ -16660,10 +16660,10 @@ function updatePpChip(){
 
 </script>
 <script id="n29js">
-/* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.36.0 ===== */
+/* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.36.0';
+  var VER = '9.37.0';
   var KEY = 'ww29_tpl', KEYK = 'ww29_read';
   var ST = {
     airTpl: [], navTpl: [], tplName: '', regionOpen: 1, pickMode: 0, region: null, radius: 300,
@@ -17293,9 +17293,9 @@ function updatePpChip(){
 
 </script>
 <script id="n30js">
-/* ===== n30：F13 图鉴 + F14 设置与存档 = 9.36.0 ===== */
+/* ===== n30：F13 图鉴 + F14 设置与存档 = 9.37.0 ===== */
 (function () {
-  var VER = '9.36.0', BUILD = '633';
+  var VER = '9.37.0', BUILD = '634';
   var K = 'ww30_', ST = {
     tab: 'nat', q: '', hist: [], cont: 'all', camp: 'all', sort: 'name', sel: null, cmp: [], fav: {},
     batch: 1, err: '', kb: -1, setq: '', grp: { play: 1, exp: 1, save: 0, adv: 0 },
@@ -17484,7 +17484,7 @@ function updatePpChip(){
     var h = '<div data-n30blk="codex">';
     h += '<div class="n30pr"><b>' + L('解锁进度', 'Unlocked') + ' ' + pr.got + '/' + pr.total + '</b>' +
       '<div class="bar"><i style="width:' + Math.round((pr.got / pr.total) * 100) + '%"></i></div>' +
-      '<span class="n30hint">' + L('数据版本 9.36.0', 'data v9.36.0') + '</span></div>';
+      '<span class="n30hint">' + L('数据版本 9.37.0', 'data v9.37.0') + '</span></div>';
 
     h += '<div class="n30seg">' +
       [['nat', L('国家 ' + pr.nat + '/' + pr.natTot, 'Nations')], ['unit', L('单位 ' + all.unit.length, 'Units')],
@@ -17632,7 +17632,7 @@ function updatePpChip(){
       var desc;
       if (!s.o) desc = L('空槽 · 点「存」写入当前进度', 'empty');
       else desc = (s.o.era || '—') + ' · ' + (s.o.n || (s.o.s && s.o.s.player) || L('未知国家', '?')) + ' · ' + L('第 ' + (s.o.d || 0) + ' 天', 'day ' + (s.o.d || 0)) +
-        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.36.0'), 'v' + (s.o.ver || '9.36.0'));
+        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.37.0'), 'v' + (s.o.ver || '9.37.0'));
       return '<div class="n30it"><div class="l"><b>' + L('存档 ', 'Slot ') + i + '</b><em>' + esc(desc) + '</em></div>' +
         '<div class="r"><button data-n30="slotSave:' + i + '">' + L('存', 'Save') + '</button>' +
         '<button data-n30="slotLoad:' + i + '">' + L('读', 'Load') + '</button>' +
@@ -17649,7 +17649,7 @@ function updatePpChip(){
 
     /* 高级 */
     var advBody = '';
-    advBody += '<div class="n30it"><div class="l"><b>' + L('版本', 'Version') + '</b><em>' + L('插件 9.36.0 · 构建 ' + BUILD + ' · 数据格式 v1', 'plugin 9.36.0 build ' + BUILD) + '</em></div></div>';
+    advBody += '<div class="n30it"><div class="l"><b>' + L('版本', 'Version') + '</b><em>' + L('插件 9.37.0 · 构建 ' + BUILD + ' · 数据格式 v1', 'plugin 9.37.0 build ' + BUILD) + '</em></div></div>';
     advBody += '<div class="n30it"><div class="l"><b>' + L('导出诊断', 'Export diagnostics') + '</b><em>' + L('含设置、版本、天数、最近的错误', 'settings, version, errors') + '</em></div>' +
       '<div class="r"><button data-n30="diag">' + L('生成', 'Build') + '</button></div></div>';
     advBody += '<div class="n30it"><div class="l"><b>' + L('匿名统计', 'Anonymous stats') + '</b><em>' + L('默认关闭。开启后只上报「崩溃次数/机型档位」，不含存档、国名、任何个人信息', 'Off by default; counts crashes only') + '</em></div>' +
@@ -17700,7 +17700,7 @@ function updatePpChip(){
   }
   function hideOld(gb) {
     Array.prototype.forEach.call(gb.children, function (el) {
-      if (el.getAttribute && (el.getAttribute('data-n30blk') || el.getAttribute('data-n32blk'))) return;
+      if (el.getAttribute && (el.getAttribute('data-n30blk') || el.getAttribute('data-n32blk') || el.getAttribute('data-n33blk'))) return;
       el.style.display = 'none';
     });
   }
@@ -17800,7 +17800,7 @@ function updatePpChip(){
       var all = codexAll();
       var it = (all[ST.tab] || []).filter(function (x) { return x.id === arg[0]; })[0];
       if (!it) return;
-      var txt = L('世界大战图鉴 · ', 'WorldWar codex · ') + it.name + (it.o ? L('（领土 ' + it.o.feats + ' 块，实力 ' + it.o.power + '）', '') : '') + ' · v9.36.0';
+      var txt = L('世界大战图鉴 · ', 'WorldWar codex · ') + it.name + (it.o ? L('（领土 ' + it.o.feats + ' 块，实力 ' + it.o.power + '）', '') : '') + ' · v9.37.0';
       if (navigator.share) navigator.share({ title: it.name, text: txt }).catch(function () { copy(txt); });
       else copy(txt);
       return;
@@ -18002,7 +18002,7 @@ function updatePpChip(){
   function buildDiag() {
     var w = WD(), me = ME(), g = ST.grp;
     var rows = [];
-    rows.push('worldwar 9.36.0 (build ' + BUILD + ')');
+    rows.push('worldwar 9.37.0 (build ' + BUILD + ')');
     rows.push('ua: ' + (navigator.userAgent || '').slice(0, 120));
     rows.push('lang: ' + (EN() ? 'en' : 'zh') + ' | diff: ' + ((w && w.diff) || 1) + ' | hist: ' + !!(w && w.hist));
     rows.push('quality: ' + LSget('quality', '1') + ' | cb: ' + LSget('cb', '0') + ' | fs: ' + LSget('fs', '1') + ' | haptic: ' + LSget('haptic', '1') + ' | priv: ' + LSget('priv', '0'));
@@ -18068,9 +18068,9 @@ function updatePpChip(){
 
 </script>
 <script id="n31js">
-/* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.36.0 ===== */
+/* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.37.0 ===== */
 (function () {
-  var VER = '9.36.0', BUILD = '633', K = 'ww31_';
+  var VER = '9.37.0', BUILD = '633', K = 'ww31_';
   var ST = {
     tab: 'night', sel: null, mm: 1, ar: 1, nato: 1, log: [], eco: [], cool: {}, moves: [],
     res: null, eres: null, pol: { oil: '1', rat: '1', lab: '1' }, polcd: 0, tax: '1',
@@ -19782,6 +19782,754 @@ function updatePpChip(){
   setInterval(function () { try { if (window.__n32 && window.__n32.ST && !ST.booted) bootLoop(); } catch (e) { } }, 1500);
 })();
 
+</script>
+<!-- ===== n33：F19 设置与成就 + F20 地图图层与手势 = 9.37.0 ===== -->
+<style id="n33css">
+.n33c{margin:6px 0 2px;padding:8px 9px 9px;border-radius:12px;background:rgba(255,255,255,.62);border:1px solid rgba(20,30,60,.10);box-shadow:0 1px 2px rgba(20,30,60,.05)}
+.n33h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin:0 0 6px;color:#182338}
+.n33h i{width:3px;height:11px;border-radius:2px;background:linear-gradient(180deg,#2f8f52,#33b07a);display:inline-block}
+.n33h em{margin-left:auto;font-style:normal;font-size:9px;font-weight:400;color:#6a7488}
+.n33sub{font-size:9px;color:#6a7488;margin:6px 0 3px;letter-spacing:.3px}
+.n33row{display:flex;align-items:center;gap:7px;padding:6px 7px;border-radius:9px;background:rgba(255,255,255,.66);border:1px solid rgba(20,30,60,.07);margin-bottom:5px}
+.n33row .lb{font-size:11px;color:#1a2540;font-weight:600;flex:0 0 62px}
+.n33row .vl{font-size:10px;font-weight:700;color:#2b45c4;flex:0 0 auto;margin-left:auto;text-align:right;white-space:nowrap}
+.n33row .ds{font-size:9px;color:#6a7488;line-height:1.4}
+.n33rg{flex:1 1 auto;min-width:40px}
+.n33c .n33rg input[type=range]{width:100%;height:16px;-webkit-appearance:none;appearance:none;background:transparent !important;border:none !important;padding:0;accent-color:#3350d6}
+.n33c .n33rg input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#cfd7ee}
+.n33c .n33rg input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#fff;border:2px solid #3350d6;margin-top:-5px;box-shadow:0 1px 3px rgba(10,16,30,.28)}
+.n33b{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.n33c .n33b button{font-size:10px;padding:5px 8px;border-radius:8px;border:1px solid rgba(20,30,60,.16);background:rgba(255,255,255,.92) !important;color:#1a2540 !important;white-space:nowrap;cursor:pointer}
+.n33c .n33b button.on{background:#3350d6 !important;border-color:#3350d6 !important;color:#fff !important}
+.n33c .n33b button[disabled]{opacity:.42;cursor:not-allowed}
+.n33c .n33b button.pri{background:#2f8f52 !important;border-color:#2f8f52 !important;color:#fff !important}
+.n33c .n33b button.dgr{background:rgba(200,50,46,.1) !important;border-color:rgba(200,50,46,.4) !important;color:#8f1f1c !important}
+.n33pv{display:block;border-radius:8px;background:#fff;border:1px solid rgba(20,30,60,.1);margin-top:3px}
+.n33pr{display:flex;align-items:center;gap:6px;margin:2px 0 5px}
+[data-n33blk] .n33pr .bar{flex:1 1 auto;height:11px;border-radius:6px;background:#dfe5f0 !important;overflow:hidden;border:1px solid #bcc6d8;box-shadow:inset 0 1px 2px rgba(20,30,60,.12)}
+[data-n33blk] .n33pr .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#2a5fd0,#4f8cf5) !important;min-width:6px}
+.n33pr b{font-size:11px;color:#16213a;white-space:nowrap}
+.n33ac{display:flex;align-items:flex-start;gap:7px;padding:6px 7px;border-radius:9px;background:rgba(255,255,255,.66);border:1px solid rgba(20,30,60,.07);margin-bottom:4px;cursor:pointer}
+.n33ac.got{background:rgba(47,143,82,.11);border-color:rgba(47,143,82,.3)}
+.n33ac .ic{flex:0 0 18px;height:18px;border-radius:5px;background:rgba(20,30,60,.1);display:flex;align-items:center;justify-content:center;font-size:10px;color:#6a7488;margin-top:1px}
+.n33ac.got .ic{background:#2f8f52;color:#fff}
+.n33ac .tx{flex:1 1 auto;min-width:0}
+.n33ac .tx b{display:block;font-size:11px;color:#16213a;font-weight:700;line-height:1.3}
+.n33ac .tx span{display:block;font-size:9px;color:#6a7488;line-height:1.4;margin-top:1px}
+.n33ac .tag{flex:0 0 auto;font-size:8px;padding:1px 4px;border-radius:4px;background:rgba(20,30,60,.08);color:#4a5468;margin-top:1px;white-space:nowrap}
+.n33ac.got .tag{background:rgba(47,143,82,.18);color:#146b38}
+.n33e{font-size:10px;color:#6a7488;padding:7px 8px;border-radius:9px;background:rgba(20,30,60,.04);text-align:center;line-height:1.6}
+.n33log{margin-top:5px;max-height:80px;overflow:auto;font-size:9px;color:#4f5a6e;line-height:1.65}
+.n33log div{padding:1px 0;border-bottom:1px dashed rgba(20,30,60,.08)}
+.n33ask{position:fixed;inset:0;z-index:9999;background:rgba(14,20,34,.42);display:flex;align-items:center;justify-content:center;padding:18px}
+.n33ask .bx{width:100%;max-width:330px;background:#fff;border-radius:14px;padding:13px 14px 12px;box-shadow:0 12px 32px rgba(10,16,30,.28);max-height:78vh;overflow:auto}
+.n33ask h6{margin:0 0 6px;font-size:13px;color:#16213a}
+.n33ask p{font-size:10.5px;color:#4f5a6e;line-height:1.7;margin:3px 0}
+.n33ask em{font-style:normal;color:#8f1f1c}
+.n33ask .bb{display:flex;gap:6px;margin-top:9px}
+.n33ask .bb button{flex:1 1 0;font-size:11px;padding:8px 0;border-radius:9px;border:1px solid rgba(20,30,60,.16);background:#f6f7fa !important;color:#1a2540 !important}
+.n33ask .bb button.ok{background:#3350d6 !important;border-color:#3350d6 !important;color:#fff !important}
+.n33ask .bb button.dgr{background:#b62f2b !important;border-color:#b62f2b !important;color:#fff !important}
+/* 地图工具条 */
+#n33bar{position:fixed;z-index:58;right:6px;top:118px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}
+#n33bar .row{display:flex;flex-direction:column;gap:3px;pointer-events:auto;background:rgba(14,20,32,.72);border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:3px}
+#n33bar button{font-size:9px;padding:5px 7px;border-radius:6px;border:1px solid transparent;background:rgba(255,255,255,.1);color:#dfe6f5;white-space:nowrap;cursor:pointer;line-height:1.2;text-align:center;min-width:58px}
+#n33bar button.on{background:#3350d6;border-color:#5f7bff;color:#fff}
+#n33bar button.mini{padding:4px 5px}
+#n33mini{pointer-events:auto;display:none;border-radius:9px;overflow:hidden;border:1px solid rgba(255,255,255,.18);background:#0b1220}
+#n33mini.on{display:block}
+#n33minic{display:block;width:132px;height:74px;border-radius:8px;background:#0b1220}
+#n33minibox{padding:3px}
+#n33ov{position:fixed;inset:0;z-index:55;pointer-events:none}
+#n33tip{position:fixed;z-index:200;left:50%;transform:translateX(-50%);bottom:96px;max-width:88vw;padding:7px 11px;border-radius:10px;background:rgba(14,20,32,.9);color:#e8eefc;font-size:10px;line-height:1.5;display:none;pointer-events:none;text-align:center}
+#n33tip.on{display:block}
+#n33sr{position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden}
+@media (max-width:420px){
+  #n33bar{top:96px;right:4px}
+  #n33bar button{font-size:8.5px;padding:3px 5px}
+  #n33minic{width:104px;height:58px}
+}
+
+</style>
+<script id="n33js">
+(function(){
+(function () {
+  'use strict';
+  var E = window.WW_ENGINE || {};
+  var VER = '9.37.0', BUILD = '634';
+  function W() { try { return (window.__ww && __ww.world) || null; } catch (e) { return null; } }
+  function q(s, r) { return (r || document).querySelector(s); }
+  function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function nm(v, d) { v = +v; return isFinite(v) ? v : (d || 0); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function pct(v) { return Math.round(nm(v) * 100) + '%'; }
+  function L() { try { if (typeof getLang === 'function') return getLang(); } catch (e) { } return (document.documentElement.getAttribute('lang') || '').indexOf('en') === 0 ? 'en' : 'zh'; }
+  function T(zh, en) { return L() === 'en' ? en : zh; }
+  function me() { var w = W(); return w ? w.nations[w.player] || null : null; }
+
+  var SKEY = 'ww33set', DKEY = 'ww_diff';
+  var DEF = { diff: 1, fs: 100, cbg: false, sfx: true, hap: true };
+  var RDEF = ['diff', 'fs', 'cbg', 'sfx', 'hap'];
+  function loadSettings() {
+    var o = {};
+    try { o = JSON.parse(localStorage.getItem(SKEY) || '{}') || {}; } catch (e) { o = {}; }
+    var s = {};
+    RDEF.forEach(function (k) {
+      var v = o[k];
+      var d = DEF[k];
+      try {
+        if (typeof d === 'number') { s[k] = isFinite(+v) ? +v : d; }
+        else if (typeof d === 'boolean') { s[k] = (v === true || v === false) ? v : d; }
+        else s[k] = d;
+      } catch (e2) { s[k] = d; }
+    });
+    s.diff = clamp(Math.round(nm(s.diff, 1)), 0, 2);
+    s.fs = clamp(Math.round(nm(s.fs, 100)), 85, 140);
+    try { var md = localStorage.getItem(DKEY); if (md != null && isFinite(+md)) s.diff = clamp(Math.round(+md), 0, 2); } catch (e3) { }
+    return s;
+  }
+  var CFG = loadSettings();
+  function saveSettings() {
+    try { localStorage.setItem(SKEY, JSON.stringify(CFG)); } catch (e) { }
+    try { localStorage.setItem(DKEY, String(CFG.diff)); } catch (e) { }
+  }
+  var ST = {
+    set: { log: [], res: '', resBad: false, resetted: false },
+    ach: { cat: 'all', lvl: 'all', sel: '', share: '', notified: [], newBanner: [] },
+    map: { view: 0, arrow: 1, nato: 0, mini: 0, sel: '', err: '', log: [], tip: '' },
+    _lg: '', booted: false, day: -1
+  };
+  function logS(k, v) { ST.set.log.unshift({ k: k, v: v, d: W() ? W().day : 0 }); if (ST.set.log.length > 30) ST.set.log.pop(); }
+  function logTxt(x) {
+    if (typeof x === 'string') return x;
+    if (!x || !x.k) return '';
+    var dayp = T('第 ' + x.d + ' 天 · ', 'Day ' + x.d + ' · ');
+    var m = {
+      diff: function () { return T('难度 → ', 'Difficulty → ') + difName(x.v); },
+      fs: function () { return T('字号 → ', 'Font → ') + x.v + '%'; },
+      cbg: function () { return T('色盲 → ', 'Color-blind → ') + (x.v ? T('开', 'on') : T('关', 'off')); },
+      sfx: function () { return T('音效 → ', 'Sound → ') + (x.v ? T('开', 'on') : T('关', 'off')); },
+      hap: function () { return T('触觉 → ', 'Haptics → ') + (x.v ? T('开', 'on') : T('关', 'off')); },
+      reset: function () { return T('恢复默认设置', 'Restored defaults'); },
+      export: function () { return T('复制设置', 'Settings copied'); }
+    };
+    return dayp + ((m[x.k] || function () { return String(x.k); })());
+  }
+  function logM(txt) { ST.map.log.unshift(txt); if (ST.map.log.length > 20) ST.map.log.pop(); }
+
+  function askBox(title, lines, okText, danger, onOk) {
+    var old = q('#n33ask'); if (old) old.remove();
+    var el = document.createElement('div');
+    el.id = 'n33ask'; el.className = 'n33ask';
+    el.innerHTML = '<div class="bx"><h6>' + esc(title) + '</h6>' +
+      (lines || []).map(function (l) { return '<p>' + l + '</p>'; }).join('') +
+      '<div class="bb"><button data-n33ask="no">' + esc(T('再想想', 'Cancel')) + '</button><button class="' + (danger ? 'dgr' : 'ok') + '" data-n33ask="ok">' + esc(okText || T('确认', 'OK')) + '</button></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (ev) {
+      var t = ev.target.closest('[data-n33ask]'); if (!t) { if (ev.target === el) el.remove(); return; }
+      if (t.getAttribute('data-n33ask') === 'no') { el.remove(); return; }
+      el.remove(); try { onOk && onOk(); } catch (e) { }
+    });
+    return el;
+  }
+  function toast(txt, ms) {
+    var t = q('#n33tip'); if (!t) { t = document.createElement('div'); t.id = 'n33tip'; document.body.appendChild(t); }
+    t.textContent = txt; t.classList.add('on');
+    clearTimeout(t._tm); t._tm = setTimeout(function () { t.classList.remove('on'); }, ms || 2200);
+  }
+  function lgReset() {
+    var l = L();
+    if (ST._lg === l) return;
+    ST._lg = l;
+    ST.set.res = ''; ST.set.resBad = false; ST.ach.share = ''; ST.map.err = '';
+  }
+  function applyFs() {
+    var id = 'n33fssty', el = document.getElementById(id);
+    if (!el) { el = document.createElement('style'); el.id = id; document.head.appendChild(el); }
+    el.textContent = '#sysBody .c2, #sysBody > div, .n33c{zoom:' + (CFG.fs / 100) + '}';
+  }
+  function applySfx() {
+    try { if (typeof setSfx === 'function') setSfx(!!CFG.sfx); } catch (e) { }
+    try { localStorage.setItem('ww_sfx', CFG.sfx ? '1' : '0'); } catch (e) { }
+    try { localStorage.setItem('ww_hap', CFG.hap ? '1' : '0'); } catch (e) { }
+  }
+  function applyDiff() {
+    var w = W(); if (w) w.diff = CFG.diff;
+    try { if (window.__dbg && __dbg.setDiff) __dbg.setDiff(CFG.diff); } catch (e) { }
+    try { localStorage.setItem(DKEY, String(CFG.diff)); } catch (e) { }
+  }
+  function bootCfg() {
+    applyFs(); applySfx(); applyDiff();
+  }
+  // 挂载
+  var HOOKS = {};
+  function curTab() {
+    var b = q('#sysTabs button.on'); if (!b) return '';
+    return (b.getAttribute('data-a') || '').replace('tab:', '');
+  }
+  function mountAll() {
+    var body = q('#sysBody'); if (!body || !window.__ui) return;
+    var t = curTab(); if (!t || !HOOKS[t]) return;
+    var gb = (t === 'set' || t === 'codex') ? body : (body.querySelector('.c2') || body);
+    var key = HOOKS[t].key;
+    var host = gb.querySelector('[data-n33blk="' + key + '"]');
+    if (!host) {
+      host = document.createElement('div');
+      host.setAttribute('data-n33blk', key);
+      host.className = 'n33c';
+      if (t === 'codex') gb.insertBefore(host, gb.firstChild); else gb.appendChild(host);
+      HOOKS[t].render(host);
+      return;
+    }
+    HOOKS[t].render(host);
+  }
+  function bootLoop() {
+    if (ST.booted) return; ST.booted = true;
+    bootCfg();
+    setInterval(function () { try { mountAll(); } catch (e) { } }, 900);
+    try {
+      var mo = new MutationObserver(function () { try { mountAll(); } catch (e) { } });
+      mo.observe(document.body, { childList: true, subtree: true });
+    } catch (e) { }
+    setInterval(function () { try { achNotify(); } catch (e) { } }, 2500);
+  }
+  // ================= 设置 =================
+  function difNames() { return [[T('轻松', 'Easy'), 'owo'], [T('标准', 'Standard'), 'std'], [T('硬核', 'Hard'), 'hrd']]; }
+  function difName(i) { var a = difNames(); return (a[i] || a[1])[0]; }
+  function drawCbg(host) {
+    var cv = host.querySelector('#n33cbgpv'); if (!cv) return;
+    var g = cv.getContext('2d'); if (!g) return;
+    var Wd = cv.width, Ht = cv.height;
+    g.clearRect(0, 0, Wd, Ht);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, Wd, Ht);
+    var ON = ['#d0a11e', '#1f5fa8', '#7a5cb0'], OFF = ['#c8322e', '#2f8f52', '#b47a1e'];
+    var pw = (Wd - 18) / 2, bx = 6, by = Ht * 0.42, bh = Ht * 0.40;
+    function col(x, arr, label) {
+      for (var i = 0; i < 3; i++) {
+        g.fillStyle = arr[i];
+        g.fillRect(x + 4 + i * ((pw - 8) / 3), by, (pw - 8) / 3 - 4, bh);
+      }
+      g.fillStyle = '#6a7488'; g.font = '8px sans-serif';
+      g.fillText(label, x + 4, by - 6);
+    }
+    col(bx, ON, T('开启后：黄 / 蓝 / 紫', 'On: yellow / blue / violet'));
+    col(bx + pw + 6, OFF, T('关闭时：红 / 绿 / 棕', 'Off: red / green / brown'));
+    g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(bx + pw + 2, 4); g.lineTo(bx + pw + 2, Ht - 4); g.stroke();
+    g.fillStyle = '#16213a'; g.font = '600 9px sans-serif';
+    g.fillText(T('我方 · 敌国 · 中立', 'Own · Enemy · Neutral'), 6, 12);
+  }
+
+  function setHtml() {
+    var d = CFG.diff, fs = CFG.fs;
+    var h = '<div class="n33h"><i></i>' + esc(T('设置增强', 'Settings+')) + '<em>v' + esc(VER) + ' / ' + esc(BUILD) + '</em></div>';
+    h += '<div class="n33sub">' + esc(T('难度（与主设置共用 ww_diff）', 'Difficulty (shared via ww_diff)')) + '</div>' +
+      '<div class="n33row" title="' + esc(T('难度同时影响 AI 侵略性与资源产出。轻松 0.88× / 标准 1.00× / 硬核 1.22×（AI 出兵系数）。', 'Difficulty scales AI aggression: 0.88× / 1.00× / 1.22×.')) + '">' +
+      '<span class="lb">' + esc(T('难度', 'Difficulty')) + '</span>' +
+      '<span class="n33rg"><input type="range" min="0" max="2" step="1" id="n33diff" value="' + d + '"></span>' +
+      '<span class="vl">' + esc(difName(d)) + '</span></div>' +
+      '<div class="n33b">' + difNames().map(function (x, i) { return '<button class="' + (i === d ? 'on' : '') + '" data-n33s="diff:' + i + '" title="' + esc(T('切到', 'Switch to ') + x[0]) + '">' + esc(x[0]) + '</button>'; }).join('') + '</div>';
+    h += '<div class="n33sub">' + esc(T('字体缩放（85%–140%）', 'Font scale (85–140%)')) + '</div>' +
+      '<div class="n33row" title="' + esc(T('只缩放面板文字与间距，不改地图渲染。超出范围会被夹到 85%–140%。', 'Scales panel text only; clamped to 85–140%.')) + '">' +
+      '<span class="lb">' + esc(T('字号', 'Font')) + '</span>' +
+      '<span class="n33rg"><input type="range" min="85" max="140" step="5" id="n33fs" value="' + fs + '"></span>' +
+      '<span class="vl">' + fs + '%</span></div>';
+    h += '<div class="n33sub">' + esc(T('色盲模式（左=开启后，右=当前）', 'Color-blind mode (left = on, right = current)')) + '</div>' +
+      '<canvas class="n33pv" id="n33cbgpv" width="360" height="90"></canvas>' +
+      '<div class="n33b"><button class="' + (CFG.cbg ? 'on' : '') + '" data-n33s="cbg" title="' + esc(T('红绿换成黄蓝，降低红绿辨识压力；切换后地图配色立即重绘。', 'Swaps red/green for yellow/blue.')) + '">' +
+      esc(CFG.cbg ? T('已开启', 'On') : T('已关闭', 'Off')) + '</button></div>';
+    h += '<div class="n33sub">' + esc(T('音效与触觉', 'Sound & haptics')) + '</div>' +
+      '<div class="n33row" title="' + esc(T('开炮、占领、提示音的开关；关闭后不写任何音频调用。状态写本地存档，重启保留。', 'Toggles SFX; persisted locally.')) + '">' +
+      '<span class="lb">' + esc(T('音效', 'Sound')) + '</span><span class="ds">' + esc(T('开炮/占领/提示音', 'fire / capture / alerts')) + '</span><span class="vl">' + (CFG.sfx ? T('已开', 'On') : T('已关', 'Off')) + '</span></div>' +
+      '<div class="n33row" title="' + esc(T('手机震动提示，仅支持震动的设备生效；状态写本地存档。', 'Haptic feedback on supported devices.')) + '">' +
+      '<span class="lb">' + esc(T('触觉', 'Haptics')) + '</span><span class="ds">' + esc(T('震动反馈', 'vibration')) + '</span><span class="vl">' + (CFG.hap ? T('已开', 'On') : T('已关', 'Off')) + '</span></div>' +
+      '<div class="n33b"><button class="' + (CFG.sfx ? 'on' : '') + '" data-n33s="sfx" title="' + esc(T('点击切换音效', 'Toggle sound')) + '">' + esc(T('音效：', 'Sound: ') + (CFG.sfx ? T('已开', 'On') : T('已关', 'Off'))) + '</button>' +
+      '<button class="' + (CFG.hap ? 'on' : '') + '" data-n33s="hap" title="' + esc(T('点击切换触觉', 'Toggle haptics')) + '">' + esc(T('触觉：', 'Haptics: ') + (CFG.hap ? T('已开', 'On') : T('已关', 'Off'))) + '</button></div>';
+    h += '<div class="n33b" style="margin-top:7px"><button data-n33s="reset" title="' + esc(T('把所有设置恢复到出厂值（难度标准、字号 100%、色盲关、音效触觉开），会二次确认。', 'Restore all settings to defaults (with confirmation).')) + '">' + esc(T('恢复默认设置', 'Restore defaults')) + '</button>' +
+      '<button data-n33s="exportcfg" title="' + esc(T('把当前设置复制成一行文本，方便换机。', 'Copy settings as text.')) + '">' + esc(T('复制设置', 'Copy settings')) + '</button></div>';
+    var res = ST.set.res ? ('<div id="n33setres" class="n33e" style="' + (ST.set.resBad ? 'color:#8f1f1c;background:rgba(200,50,46,.08)' : '') + '">' + esc(ST.set.res) + '</div>') : '';
+    var logh = '<div class="n33log">' + (ST.set.log.length ? ST.set.log.slice(0, 6).map(function (x) { return '<div>' + esc(logTxt(x)) + '</div>'; }).join('') : '<div>' + esc(T('暂无设置日志', 'No settings log')) + '</div>') + '</div>';
+    return h + res + logh;
+  }
+  function setSig() { return [CFG.diff, CFG.fs, CFG.cbg, CFG.sfx, CFG.hap, ST.set.res, ST.set.log.length, L(), VER, BUILD].join(','); }
+  function setRender(host) {
+    lgReset();
+    if (host._sig33 !== setSig()) { host._sig33 = setSig(); host.innerHTML = setHtml(); }
+    drawCbg(host);
+    if (!host._b33) {
+      host._b33 = 1;
+      host.addEventListener('click', function (ev) {
+        var t = ev.target.closest('[data-n33s]'); if (!t) return;
+        var p = (t.getAttribute('data-n33s') || '').split(':');
+        setAct(p[0], p[1]);
+      });
+      host.addEventListener('input', function (ev) {
+        var id = ev.target.id || '';
+        if (id === 'n33diff') { setAct('diff', String(ev.target.value)); }
+        if (id === 'n33fs') { CFG.fs = clamp(Math.round(+ev.target.value), 85, 140); saveSettings(); applyFs(); logS('fs', CFG.fs); var h = q('[data-n33blk="set"]'); if (h) h._sig33 = ''; }
+      });
+    }
+  }
+  function setAct(cmd, arg) {
+    var old = { diff: CFG.diff, fs: CFG.fs, cbg: CFG.cbg, sfx: CFG.sfx, hap: CFG.hap };
+    function re() { var h = q('[data-n33blk="set"]'); if (h) { h._sig33 = ''; setRender(h); } }
+    if (cmd === 'diff') {
+      var v = clamp(Math.round(nm(arg, 1)), 0, 2);
+      if (v === CFG.diff) { re(); return { ok: true }; }
+      CFG.diff = v; saveSettings(); applyDiff();
+      ST.set.res = T('难度已设为「' + difName(v) + '」，写入 ww_diff 与主设置共用，AI 出兵系数 ' + (v === 0 ? '0.88×' : v === 2 ? '1.22×' : '1.00×'),
+        'Difficulty = ' + difName(v));
+      ST.set.resBad = false;
+      logS('diff', v); re(); return { ok: true };
+    }
+    if (cmd === 'cbg') {
+      CFG.cbg = !CFG.cbg; saveSettings();
+      try { if (window.WW_ENGINE && WW_ENGINE.colorFor) { } } catch (e) { }
+      try { if (window.__ww && __ww.redraw) __ww.redraw(); } catch (e) { }
+      ST.set.res = T(CFG.cbg ? '色盲模式已开启：红绿替换为黄蓝，地图已重绘' : '色盲模式已关闭：恢复红绿配色', CFG.cbg ? 'Color-blind mode on' : 'Color-blind mode off');
+      ST.set.resBad = false;
+      logS('cbg', CFG.cbg ? 1 : 0); re(); return { ok: true };
+    }
+    if (cmd === 'sfx') { CFG.sfx = !CFG.sfx; saveSettings(); applySfx(); ST.set.res = T('音效' + (CFG.sfx ? '已开启' : '已关闭') + '（写本地存档，重启保留）', 'Sound ' + (CFG.sfx ? 'on' : 'off')); logS('sfx', CFG.sfx ? 1 : 0); re(); return { ok: true }; }
+    if (cmd === 'hap') { CFG.hap = !CFG.hap; saveSettings(); applySfx(); ST.set.res = T('触觉' + (CFG.hap ? '已开启' : '已关闭'), 'Haptics ' + (CFG.hap ? 'on' : 'off')); logS('hap', CFG.hap ? 1 : 0); re(); return { ok: true }; }
+    if (cmd === 'reset') {
+      askBox(T('恢复默认设置？'),
+        [T('难度 → <em>标准</em>，字号 → <em>100%</em>，色盲 → <em>关闭</em>，音效/触觉 → <em>开启</em>。', 'Resets to defaults.'),
+         T('只改这 5 项，不动存档与成就。', 'Only these 5 items; save & achievements untouched.')],
+        T('恢复默认', 'Restore'), true, function () {
+          CFG.diff = DEF.diff; CFG.fs = DEF.fs; CFG.cbg = DEF.cbg; CFG.sfx = DEF.sfx; CFG.hap = DEF.hap;
+          saveSettings(); applyFs(); applySfx(); applyDiff();
+          ST.set.res = T('已恢复默认设置（难度标准 / 字号 100% / 色盲关 / 音效触觉开）', 'Defaults restored');
+          ST.set.resBad = false; logS('reset'); re();
+        });
+      return { ok: true, ask: true };
+    }
+    if (cmd === 'exportcfg') {
+      var txt = JSON.stringify({ diff: CFG.diff, fs: CFG.fs, cbg: CFG.cbg, sfx: CFG.sfx, hap: CFG.hap, ver: VER, build: BUILD });
+      ST.set.res = T('设置已复制：' + txt, 'Settings copied: ' + txt);
+      ST.set.resBad = false;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt); } catch (e) { }
+      logS('export'); re(); return { ok: true, txt: txt };
+    }
+    // 兜底：未知命令不崩
+    ST.set.res = T('未知设置项，已忽略（不会影响其它开关）', 'Unknown setting ignored');
+    ST.set.resBad = true; re(); return { ok: false };
+  }
+  // ================= 成就 =================
+  function achData() {
+    var w = W(), m = me();
+    if (!w || !m) return [];
+    var feats = (w.feats || []).filter(function (f) { return f.own === m.id; }).length;
+    var logs = (w.log || []).map(function (l) { return String(l.t || ''); });
+    var grave = (w.grave || []).some(function (g) { return g && (g.by === m.name || g.by === m.id); });
+    var allies = 0;
+    try { allies = (E.alliesOf(w, m.id) || []).length; } catch (e) { }
+    var conquered = logs.some(function (t) { return /占领|攻占|captured/i.test(t); });
+    var peaced = logs.some(function (t) { return /和平|和约|停战/i.test(t); });
+    var defs = [
+      { id: 'first', cat: 'mil', lvl: 1, n: ['第一滴血', 'First blood'], d: ['首次占领他国领土', 'Capture foreign land once'], cur: conquered ? 1 : 0, max: 1, how: ['打下一块不属于自己的省（省务面板点敌方省 → 进攻）', 'Capture a province that is not yours'] },
+      { id: 'kill', cat: 'mil', lvl: 2, n: ['灭国之刃', 'Nation killer'], d: ['亲手灭掉一国', 'Destroy a nation yourself'], cur: grave ? 1 : 0, max: 1, how: ['把某国最后一块领土打下来（记入战报）', 'Take a nation\u2019s last province'] },
+      { id: 'rich', cat: 'eco', lvl: 1, n: ['战争财阀', 'War profiteer'], d: ['金库突破 2000', 'Gold over 2000'], cur: Math.round(nm(m.gold)), max: 2000, how: ['提高税收档位、接租借、抢占领收益', 'Raise taxes, take lend-lease, collect occupation income'] },
+      { id: 'tech', cat: 'eco', lvl: 2, n: ['技术先手', 'Tech lead'], d: ['科技达到 1.50', 'Tech reaches 1.50'], cur: Math.round(nm(m.tech) * 100) / 100, max: 1.5, how: ['科技面板持续投入研发', 'Keep investing in research'] },
+      { id: 'ally', cat: 'dip', lvl: 1, n: ['纵横捭阖', 'Diplomat'], d: ['同时 2 个盟友', 'Two allies at once'], cur: allies, max: 2, how: ['贸易页外交面板，对关系高的国家结盟 150 金', 'Ally with high-relation nations (150 gold)'] },
+      { id: 'peace', cat: 'dip', lvl: 2, n: ['谈判桌', 'Negotiator'], d: ['谈成一次和约', 'Sign a peace once'], cur: peaced ? 1 : 0, max: 1, how: ['交战面板发起和谈并让对方接受', 'Offer peace and get it accepted'] },
+      { id: 'empire', cat: 'exp', lvl: 1, n: ['帝国雏形', 'Empire'], d: ['领土达到 20 块', '20 provinces'], cur: feats, max: 20, how: ['连续进攻扩张到 20 块省', 'Expand to 20 provinces'] },
+      { id: 'long', cat: 'exp', lvl: 2, n: ['百年孤独', 'Long game'], d: ['存活 300 天', 'Survive 300 days'], cur: nm(w.day), max: 300, how: ['不亡国撑到第 300 天', 'Do not die before day 300'] },
+      { id: 'win', cat: 'mil', lvl: 3, n: ['天下归一', 'Unifier'], d: ['完成当前目标', 'Reach the scenario goal'], cur: m.win ? 1 : 0, max: 1, how: ['按开局目标（胜负条件）打完', 'Finish the scenario objective'] },
+      { id: 'blitz', cat: 'mil', lvl: 3, n: ['闪电战', 'Blitz'], d: ['100 天内领土翻倍', 'Double territory in 100 days'], cur: feats, max: Math.max(4, nm(m.homeCount) * 2), how: ['前 100 天内把领土翻到开局的两倍', 'Double your land within 100 days'] }
+    ];
+    return defs.map(function (x) {
+      var got = x.cur >= x.max;
+      return { id: x.id, cat: x.cat, lvl: x.lvl, name: T(x.n[0], x.n[1]), desc: T(x.d[0], x.d[1]), got: got, cur: x.cur, max: x.max, how: T(x.how[0], x.how[1]) };
+    });
+  }
+  function CATN() { return { all: [T('全部', 'All')], mil: [T('军事', 'Military')], exp: [T('扩张', 'Expansion')], eco: [T('经济', 'Economy')], dip: [T('外交', 'Diplomacy')] }; }
+  function LVLN(l) { return l == 1 ? T('简单', 'Easy') : l == 2 ? T('普通', 'Normal') : T('困难', 'Hard'); }
+  function achHtml() {
+    var all = achData();
+    if (!all.length) return '<div class="n33h"><i></i>' + esc(T('成就', 'Achievements')) + '</div><div class="n33e">' + esc(T('还没有成就数据（未进入游戏）。开局后这里会显示 10 个成就与获取条件。', 'No achievement data yet. Start a game to see 10 achievements.')) + '</div>';
+    var got = all.filter(function (a) { return a.got; }).length, tot = all.length;
+    var cat = ST.ach.cat, lvl = ST.ach.lvl;
+    var list = all.filter(function (a) {
+      if (lvl === 'got') return a.got;
+      return (cat === 'all' || a.cat === cat) && (lvl === 'all' || String(a.lvl) === String(lvl));
+    });
+    var h = '<div class="n33h"><i></i>' + esc(T('成就看板', 'Achievements')) + '<em>' + got + ' / ' + tot + '</em></div>';
+    if (ST.ach.newBanner && ST.ach.newBanner.length) {
+      var nbName = ST.ach.newBanner.map(function (id) {
+        var t = all.filter(function (x) { return x.id === id; })[0];
+        return t ? t.name : id;
+      }).join(T('、', ', '));
+      h += '<div class="n33ac got" data-n33a="newonly" title="' + esc(T('点击只看已解锁', 'Tap to show unlocked only')) + '"><span class="ic">*</span><span class="tx"><b>' + esc(T('新解锁：', 'Just unlocked: ') + nbName) + '</b><span>' + esc(T('点这一行只看已解锁的成就', 'Tap to filter unlocked')) + '</span></span></div>';
+    }
+    h +=
+      '<div class="n33pr"><b>' + esc(T('已完成 ', 'Done ') + got) + '</b><span class="bar"><i style="width:' + Math.round(got / tot * 100) + '%"></i></span><b>' + Math.round(got / tot * 100) + '%</b></div>';
+    h += '<div class="n33b">' + Object.keys(CATN()).map(function (k) {
+      return '<button class="' + (cat === k ? 'on' : '') + '" data-n33a="cat:' + k + '">' + esc(CATN()[k][0]) + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="n33b">' + ['all', 1, 2, 3].map(function (k) {
+      return '<button class="' + (String(lvl) === String(k) ? 'on' : '') + '" data-n33a="lvl:' + k + '">' + esc(k === 'all' ? T('全部难度', 'All levels') : LVLN(k)) + '</button>';
+    }).join('') + '</div>';
+    if (!list.length) {
+      h += '<div class="n33e">' + esc(T('这个筛选下没有成就。换成「全部」或「全部难度」看看；成就会在达标时自动解锁并发通知。', 'Nothing under this filter. Switch to All — achievements unlock automatically.')) + '</div>';
+    } else {
+      h += list.map(function (a) {
+        return '<div class="n33ac' + (a.got ? ' got' : '') + '" data-n33a="open:' + a.id + '" title="' + esc(T('点击查看详情与获取方式', 'Tap for details')) + '">' +
+          '<span class="ic">' + (a.got ? '✔' : '·') + '</span>' +
+          '<span class="tx"><b>' + esc(a.name) + '</b><span>' + esc(a.desc) + ' · ' + esc(T('进度 ', 'progress ') + Math.min(a.cur, a.max) + '/' + a.max) + '</span></span>' +
+          '<span class="tag">' + esc(LVLN(a.lvl)) + '</span></div>';
+      }).join('');
+    }
+    if (ST.ach.share) h += '<div class="n33e">' + esc(ST.ach.share) + '</div>';
+    h += '<div class="n33b"><button data-n33a="shareall" title="' + esc(T('把当前成就进度复制成一行文本', 'Copy progress as text')) + '">' + esc(T('复制成就进度', 'Copy progress')) + '</button></div>';
+    return h;
+  }
+  function achSig() { var w = W(); return [w ? w.day : 0, ST.ach.cat, ST.ach.lvl, ST.ach.share, L(), JSON.stringify(achData().map(function (a) { return a.got ? 1 : 0; }))].join(','); }
+  function achRender(host) {
+    lgReset();
+    if (host._sig33a !== achSig()) { host._sig33a = achSig(); host.innerHTML = achHtml(); }
+    if (!host._b33a) {
+      host._b33a = 1;
+      host.addEventListener('click', function (ev) {
+        var t = ev.target.closest('[data-n33a]'); if (!t) return;
+        var p = (t.getAttribute('data-n33a') || '').split(':');
+        achAct(p[0], p[1]);
+      });
+    }
+  }
+  function achAct(cmd, arg) {
+    function re() { var h = q('[data-n33blk="ach"]'); if (h) { h._sig33a = ''; achRender(h); } }
+    if (cmd === 'newonly') { ST.ach.cat = 'all'; ST.ach.lvl = 'got'; re(); return { ok: true }; }
+    if (cmd === 'cat') { ST.ach.cat = arg; re(); return { ok: true }; }
+    if (cmd === 'lvl') { ST.ach.lvl = arg === 'all' ? 'all' : +arg; re(); return { ok: true }; }
+    if (cmd === 'open') {
+      var a = achData().filter(function (x) { return x.id === arg; })[0]; if (!a) return { ok: false };
+      ST.ach.sel = arg;
+      var body = [
+        T('<em>' + a.name + '</em>　' + LVLN(a.lvl) + ' · ' + CATN()[a.cat][0], '<em>' + a.name + '</em> · ' + LVLN(a.lvl)),
+        T('条件：' + a.desc, 'Condition: ' + a.desc),
+        T('进度：<em>' + Math.min(a.cur, a.max) + ' / ' + a.max + '</em>（' + (a.got ? '已达成' : '未达成') + '）', 'Progress: ' + Math.min(a.cur, a.max) + '/' + a.max),
+        T('怎么拿：' + a.how, 'How: ' + a.how)
+      ];
+      var el = askBox(T('成就详情', 'Achievement detail'), body, T('分享这一条', 'Share this'), false, function () { achAct('share', a.id); });
+      var bx = el && el.querySelector('.bb');
+      if (bx) {
+        var no = bx.querySelector('[data-n33ask="no"]'); if (no) no.remove();
+        var close = document.createElement('button');
+        close.textContent = T('关闭', 'Close');
+        close.addEventListener('click', function () { el.remove(); });
+        bx.insertBefore(close, bx.firstChild);
+      }
+      return { ok: true, ask: true };
+    }
+    if (cmd === 'share') {
+      var b = achData().filter(function (x) { return x.id === arg; })[0]; if (!b) return { ok: false };
+      var txt = T('【IK 世界大战】成就「' + b.name + '」' + (b.got ? '已解锁 ' : '进度 ') + Math.min(b.cur, b.max) + '/' + b.max + '（' + b.desc + '）v' + VER,
+        '[World War] "' + b.name + '" ' + (b.got ? 'unlocked ' : 'progress ') + Math.min(b.cur, b.max) + '/' + b.max);
+      ST.ach.share = T('已复制：', 'Copied: ') + txt;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt); } catch (e) { }
+      var hh = q('[data-n33blk="ach"]'); if (hh) { hh._sig33a = ''; achRender(hh); }
+      toast(T('成就已复制到剪贴板', 'Achievement copied'), 1600);
+      return { ok: true, txt: txt };
+    }
+    if (cmd === 'shareall') {
+      var all = achData(), g = all.filter(function (x) { return x.got; }).length;
+      var t2 = T('【IK 世界大战】成就 ' + g + '/' + all.length + ' · ' + all.filter(function (x) { return x.got; }).map(function (x) { return x.name; }).join('、'),
+        '[World War] achievements ' + g + '/' + all.length);
+      ST.ach.share = T('已复制：', 'Copied: ') + t2;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t2); } catch (e) { }
+      re(); return { ok: true };
+    }
+    return { ok: false };
+  }
+  function achNotify() {
+    var all = achData(); if (!all.length) return;
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem('ww33ach') || '[]') || []; } catch (e) { list = []; }
+    var fresh = all.filter(function (a) { return a.got && list.indexOf(a.id) < 0; });
+    if (!fresh.length) return;
+    all.forEach(function (a) { if (a.got && list.indexOf(a.id) < 0) list.push(a.id); });
+    try { localStorage.setItem('ww33ach', JSON.stringify(list)); } catch (e) { }
+    ST.ach.newBanner = fresh.map(function (a) { return a.id; });
+    var nm = fresh.map(function (a) { return a.name; }).join(T('、', ', '));
+    toast(T('成就解锁：' + nm + '（点图鉴 → 成就看板看详情）', 'Achievement unlocked: ' + nm), 3200);
+  }
+  // ================= 地图图层与手势 =================
+  var MAPW = 1280, MAPH = 720;
+  function mapEl() { return document.getElementById('map'); }
+  function mapScale() {
+    var m = mapEl(); if (!m) return [1, 1];
+    return [(m.clientWidth || m.width) / MAPW, (m.clientHeight || m.height) / MAPH];
+  }
+  function ensureMapUI() {
+    if (q('#n33bar')) return;
+    var bar = document.createElement('div'); bar.id = 'n33bar';
+    bar.innerHTML = '<div class="row" id="n33minibox"><canvas id="n33minic" width="264" height="148"></canvas></div>' +
+      '<div class="row" id="n33barrow"></div>';
+    document.body.appendChild(bar);
+    var ov = document.createElement('canvas'); ov.id = 'n33ov';
+    document.body.appendChild(ov);
+    var sr = document.createElement('div'); sr.id = 'n33sr'; sr.setAttribute('aria-live', 'polite'); document.body.appendChild(sr);
+    bar.addEventListener('click', function (ev) {
+      var t = ev.target.closest('[data-n33m]'); if (!t) return;
+      var p = (t.getAttribute('data-n33m') || '').split(':');
+      mapAct(p[0], p[1]); ev.stopPropagation();
+    });
+    var mc = q('#n33minic');
+    if (mc) mc.addEventListener('click', function (ev) {
+      var r = mc.getBoundingClientRect();
+      var nx = clamp((ev.clientX - r.left) / r.width, 0, 1), ny = clamp((ev.clientY - r.top) / r.height, 0, 1);
+      try { __ww.setCam(nx, ny, (__ww.cam && __ww.cam.s) || 2432); } catch (e) { }
+      ST.map.tip = T('跳转到 经度 ' + (nx * 360 - 180).toFixed(0) + '° 纬度 ' + (90 - ny * 180).toFixed(0) + '°', 'Jumped to map point');
+      drawMini(); drawOv();
+    });
+    bindGestures();
+    setInterval(function () { try { drawMini(); drawOv(); } catch (e) { } }, 1200);
+    window.addEventListener('resize', function () { try { drawOv(); } catch (e) { } });
+  }
+  function barRefresh() {
+    var barEl = q('#n33bar');
+    if (barEl) {
+      var sys = document.getElementById('sys');
+      var open = false;
+      try { open = !!(sys && sys.classList.contains('on')); } catch (e) { open = false; }
+      barEl.style.display = open ? 'none' : 'flex';
+      var ovc = q('#n33ov'); if (ovc) ovc.style.display = open ? 'none' : '';
+    }
+    var row = q('#n33barrow'); if (!row) return;
+    var viewName = ST.map.view === 0 ? T('不着色', 'Plain') : ST.map.view === 1 ? T('战争', 'War') : T('补给', 'Supply');
+    var fogOn = false; try { fogOn = !!W().fogOn; } catch (e) { }
+    row.innerHTML =
+      '<button data-n33m="view" class="' + (ST.map.view ? 'on' : '') + '" title="' + esc(T('国家着色：不着色 → 战争（按交战状态红蓝）→ 补给（按补给状况）', 'Colour mode: plain → war → supply')) + '">' + esc(viewName) + '</button>' +
+      '<button data-n33m="fog" class="' + (fogOn ? 'on' : '') + '" title="' + esc(T('战争迷雾：开时未侦察区域被雾遮挡，看不到敌军动向', 'Fog of war: unscouted areas hidden')) + '">' + esc(T('迷雾', 'Fog') + (fogOn ? '·开' : '·关')) + '</button>' +
+      '<button data-n33m="arrow" class="' + (ST.map.arrow ? 'on' : '') + '" title="' + esc(T('战线箭头：从每支我方军队指向进攻目标，长度∝距离', 'Front arrows: army → target')) + '">' + esc(T('箭头', 'Arrows')) + '</button>' +
+      '<button data-n33m="nato" class="' + (ST.map.nato ? 'on' : '') + '" title="' + esc(T('NATO 标识：在军队位置画 NATO 军标（方框+叉+兵力），不是阵营名', 'NATO symbols on armies')) + '">' + esc(T('NATO', 'NATO')) + '</button>' +
+      '<button data-n33m="mini" class="' + (ST.map.mini ? 'on' : '') + '" title="' + esc(T('小地图：显示全图缩略与当前视口框，点小地图可跳转', 'Minimap with viewport box')) + '">' + esc(T('小地图', 'Minimap')) + '</button>' +
+      '<button data-n33m="reset" title="' + esc(T('视图复位：回到全球视角', 'Reset view')) + '">' + esc(T('复位', 'Reset')) + '</button>';
+    var mb = q('#n33minibox'); if (mb) mb.className = 'row' + (ST.map.mini ? '' : '');
+    if (mb) mb.style.display = ST.map.mini ? 'block' : 'none';
+    var err = q('#n33maperr');
+    if (ST.map.err) {
+      if (!err) { err = document.createElement('div'); err.id = 'n33maperr'; err.className = 'row'; err.style.display = 'block'; err.style.maxWidth = '190px'; q('#n33bar').appendChild(err); }
+      err.innerHTML = '<span style="font-size:9px;color:#ffb4b0;line-height:1.4;display:block">' + esc(ST.map.err) + '</span><button data-n33m="reload" style="margin-top:3px">' + esc(T('重新加载地图', 'Reload map')) + '</button>';
+    } else if (err) err.remove();
+  }
+  function drawOv() {
+    var ov = q('#n33ov'), m = mapEl(); if (!ov || !m) return;
+    var cw = window.innerWidth, ch = window.innerHeight;
+    if (ov.width !== cw || ov.height !== ch) { ov.width = cw; ov.height = ch; }
+    var g = ov.getContext('2d'); if (!g) return;
+    g.clearRect(0, 0, cw, ch);
+    if (!ST.map.arrow && !ST.map.nato) return;
+    var w = W(); if (!w) return;
+    var sc = mapScale();
+    function P(lo, la) { var p; try { p = __ww.toScreen(lo, la); } catch (e) { return null; } return [p[0], p[1]]; }
+    var m2 = me(); if (!m2) return;
+    var fidx = {};
+    (w.feats || []).forEach(function (f) { if (f && f.i != null) fidx[f.i] = f; });
+    var arr = (w.armies || []).filter(function (a) { return a && a.owner === w.player && a.troops > 0; });
+    arr.slice(0, 26).forEach(function (a) {
+      var p0 = P(a.lon, a.lat); if (!p0) return;
+      if (ST.map.nato) {
+        g.strokeStyle = 'rgba(20,30,60,.75)'; g.lineWidth = 1.4;
+        g.strokeRect(p0[0] - 6, p0[1] - 4, 12, 8);
+        g.beginPath(); g.moveTo(p0[0] - 6, p0[1] - 4); g.lineTo(p0[0] + 6, p0[1] + 4);
+        g.moveTo(p0[0] + 6, p0[1] - 4); g.lineTo(p0[0] - 6, p0[1] + 4); g.stroke();
+        if (a.troops >= 400) { g.fillStyle = 'rgba(20,30,60,.8)'; g.font = '600 9px sans-serif'; g.fillText(String(Math.round(a.troops / 100) * 100), p0[0] + 8, p0[1] + 3); }
+      }
+      if (ST.map.arrow) {
+        var t = null;
+        var fid = (a.tf != null && a.tf >= 0) ? a.tf : -1;
+        if (fid >= 0 && fidx[fid]) t = fidx[fid].c;
+        else if (m2.capital) t = m2.capital;
+        if (!t) return;
+        var p1 = P(t[0], t[1]); if (!p1) return;
+        var dx = p1[0] - p0[0], dy = p1[1] - p0[1], len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 2) return;
+        var ux = dx / len, uy = dy / len;
+        var drawLen = Math.max(30, len - 5);
+        var ex = p0[0] + ux * drawLen, ey = p0[1] + uy * drawLen;
+        g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 4.4;
+        g.beginPath(); g.moveTo(p0[0] + ux * 5, p0[1] + uy * 5); g.lineTo(ex, ey); g.stroke();
+        g.strokeStyle = a.retreat ? 'rgba(184,112,20,.98)' : 'rgba(214,31,26,.98)'; g.lineWidth = 2.6;
+        g.beginPath(); g.moveTo(p0[0] + ux * 5, p0[1] + uy * 5); g.lineTo(ex, ey); g.stroke();
+        g.fillStyle = a.retreat ? 'rgba(180,120,30,.85)' : 'rgba(200,50,46,.85)';
+        g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex - ux * 6 - uy * 4, ey - uy * 6 + ux * 4); g.lineTo(ex - ux * 6 + uy * 4, ey - uy * 6 - ux * 4); g.closePath(); g.fill();
+      }
+    });
+  }
+  var miniCache = null;
+  function drawMini() {
+    var cv = q('#n33minic'); if (!cv || !ST.map.mini) return;
+    var g = cv.getContext('2d'); if (!g) return;
+    var Wd = cv.width, Ht = cv.height;
+    var w = W(); if (!w) return;
+    if (!miniCache) {
+      var off = document.createElement('canvas'); off.width = Wd; off.height = Ht;
+      var og = off.getContext('2d');
+      og.fillStyle = '#0b1220'; og.fillRect(0, 0, Wd, Ht);
+      (w.feats || []).forEach(function (f) {
+        if (!f || !f.c) return;
+        var own = f.own || f.o; var n = w.nations[own];
+        var x = (f.c[0] + 180) / 360 * Wd, y = (90 - f.c[1]) / 180 * Ht;
+        og.fillStyle = (n && n.color) ? n.color : '#38507a';
+        og.fillRect(x - 1.4, y - 1.4, 2.8, 2.8);
+      });
+      miniCache = off;
+    }
+    g.drawImage(miniCache, 0, 0);
+    var cam = { x: 0.5, y: 0.33, s: 2432 };
+    try { cam = __ww.cam || cam; } catch (e) { }
+    var halfW = clamp(0.167 * 2432 / Math.max(200, cam.s), 0.02, 0.5);
+    var halfH = halfW * (Ht / Wd) * (Wd / Ht) * (MAPH / MAPW) * (MAPW / MAPH);
+    halfH = halfW * (Ht / Wd);
+    var rx = (cam.x - halfW) * Wd, ry = (cam.y - halfH) * Ht, rw = halfW * 2 * Wd, rh = halfH * 2 * Ht;
+    g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3.2; g.strokeRect(rx, ry, rw, rh);
+    g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.5; g.strokeRect(rx, ry, rw, rh);
+  }
+  function bindGestures() {
+    var m = mapEl(); if (!m || m._g33) return; m._g33 = 1;
+    var down = null, moved = 0;
+    m.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; moved = 0; }, true);
+    m.addEventListener('pointermove', function (e) {
+      if (!down) return; moved = Math.max(moved, Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y));
+    }, true);
+    m.addEventListener('pointerup', function (e) {
+      if (down && moved > 12) {
+        var kill = function (ev2) { ev2.stopPropagation(); ev2.preventDefault(); };
+        m.addEventListener('click', kill, { capture: true, once: true });
+        setTimeout(function () { try { m.removeEventListener('click', kill, { capture: true }); } catch (e2) { } }, 60);
+        ST.map.tip = T('拖拽/缩放不触发点选', 'Drag ignored for selection');
+      }
+      down = null;
+    }, true);
+    m.addEventListener('dblclick', function (e) {
+      e.stopPropagation(); e.preventDefault();
+      try {
+        var cam = __ww.cam;
+        if (!ST.map.dblBase) {
+          ST.map.dblBase = cam.s;
+          __ww.setCam(cam.x, cam.y, cam.s * 1.3);
+          ST.map.tip = T('双击放大 1.3×（再双击复位）', 'Zoom 1.3× (double-tap again to reset)');
+        } else {
+          __ww.setCam(cam.x, cam.y, ST.map.dblBase);
+          ST.map.dblBase = 0;
+          ST.map.tip = T('已复位缩放', 'Zoom reset');
+        }
+        drawMini(); drawOv(); toast(ST.map.tip, 1600);
+      } catch (e2) { }
+    }, true);
+    m.addEventListener('click', function (e) {
+      try {
+        var sc = mapScale();
+        var x = e.clientX / (sc[0] || 1), y = e.clientY / (sc[1] || 1);
+        var id = null; try { id = __ww.hit(x, y); } catch (err) { }
+        var w = W();
+        if (id && w && w.nations[id]) { ST.map.sel = w.nations[id].name + ' (' + id + ')'; }
+        else if (!id) { ST.map.sel = ''; }
+        srUpdate();
+      } catch (err2) { }
+    }, true);
+    try {
+      m.addEventListener('wheel', function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false, capture: true });
+    } catch (e) { }
+    document.addEventListener('keydown', function (e) {
+      var tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
+      var w = W(); if (!w || !__ww.cam) return;
+      var cam = __ww.cam, step = 0.035 / Math.max(0.6, cam.s / 2432);
+      var k = e.key;
+      if (k === 'ArrowLeft') { __ww.setCam(clamp(cam.x - step, 0, 1), cam.y, cam.s); }
+      else if (k === 'ArrowRight') { __ww.setCam(clamp(cam.x + step, 0, 1), cam.y, cam.s); }
+      else if (k === 'ArrowUp') { __ww.setCam(cam.x, clamp(cam.y - step, 0, 1), cam.s); }
+      else if (k === 'ArrowDown') { __ww.setCam(cam.x, clamp(cam.y + step, 0, 1), cam.s); }
+      else if (k === '+' || k === '=') { __ww.setCam(cam.x, cam.y, cam.s * 1.25); }
+      else if (k === '-' || k === '_') { __ww.setCam(cam.x, cam.y, cam.s / 1.25); }
+      else return;
+      e.preventDefault(); drawMini(); drawOv(); srUpdate();
+    });
+    setInterval(function () { try { srUpdate(); } catch (e) { } }, 3000);
+  }
+  function srUpdate() {
+    var sr = q('#n33sr'); if (!sr) return;
+    var cam = { x: 0.5, y: 0.33, s: 2432 };
+    try { cam = __ww.cam || cam; } catch (e) { }
+    var lon = (cam.x * 360 - 180).toFixed(1), lat = (90 - cam.y * 180).toFixed(1);
+    var sel = ST.map.sel || T('未选中', 'none');
+    sr.textContent = T('地图视口中心 经度 ' + lon + ' 纬度 ' + lat + '，缩放 ' + Math.round(cam.s) + '，当前选中 ' + sel + '，图层：着色 ' + (ST.map.view ? '开' : '关') + '，箭头 ' + (ST.map.arrow ? '开' : '关') + '，NATO ' + (ST.map.nato ? '开' : '关'),
+      'Map viewport lon ' + lon + ' lat ' + lat + ', zoom ' + Math.round(cam.s) + ', selected ' + sel);
+  }
+  function mapAct(cmd, arg) {
+    var w = W();
+    function re() { barRefresh(); drawMini(); drawOv(); srUpdate(); }
+    try {
+      if (cmd === 'view') {
+        ST.map.view = (ST.map.view + 1) % 3;
+        try { __ui.mode(ST.map.view === 0 ? '' : ST.map.view === 1 ? 'war' : 'sup'); } catch (e) { }
+        logM(T('着色 → ', 'Colour → ') + (ST.map.view === 0 ? 'off' : ST.map.view === 1 ? 'war' : 'supply'));
+        re(); return { ok: true, view: ST.map.view };
+      }
+      if (cmd === 'fog') {
+        var on = !w.fogOn;
+        try { E.setFog(w, on); } catch (e) { w.fogOn = on; }
+        w.fogOn = on;
+        try { if (E.fogUpdate) E.fogUpdate(w); } catch (e) { }
+        ST.map.tip = T(on ? '迷雾已开：未侦察区域被遮挡' : '迷雾已关：全图可见', on ? 'Fog on' : 'Fog off');
+        logM(T('迷雾 ', 'Fog ') + (on ? 'on' : 'off'));
+        re(); toast(ST.map.tip, 1600); return { ok: true, fog: on };
+      }
+      if (cmd === 'arrow') { ST.map.arrow = ST.map.arrow ? 0 : 1; ST.map.tip = T('战线箭头' + (ST.map.arrow ? '开' : '关') + '：从军队指向进攻目标，长度∝距离，橙色=撤退中', 'Arrows ' + (ST.map.arrow ? 'on' : 'off')); re(); return { ok: true }; }
+      if (cmd === 'nato') { ST.map.nato = ST.map.nato ? 0 : 1; ST.map.tip = T('NATO 标识' + (ST.map.nato ? '开' : '关') + '：军队位置画方框+叉，数字为百人兵力', 'NATO symbols ' + (ST.map.nato ? 'on' : 'off')); re(); return { ok: true }; }
+      if (cmd === 'mini') { ST.map.mini = ST.map.mini ? 0 : 1; ST.map.tip = T('小地图' + (ST.map.mini ? '开' : '关'), 'Minimap ' + (ST.map.mini ? 'on' : 'off')); miniCache = miniCache; re(); return { ok: true }; }
+      if (cmd === 'reset') {
+        try { __ww.setCam(0.5, 0.33, 2432); } catch (e) { }
+        ST.map.dblBase = 0;
+        ST.map.tip = T('视图已复位到全球', 'View reset'); re(); return { ok: true };
+      }
+      if (cmd === 'reload') {
+        ST.map.err = '';
+        try { if (__ww.redraw) __ww.redraw(); } catch (e) { }
+        try { if (w && w.feats && w.feats.length) { miniCache = null; drawMini(); } else throw new Error(T('地图数据为空', 'no map data')); }
+        catch (e) { ST.map.err = T('重新加载失败：' + (e && e.message) + '。请存档后刷新页面。', 'Reload failed'); }
+        re(); return { ok: true };
+      }
+      if (cmd === 'sel') { ST.map.sel = arg || ''; srUpdate(); return { ok: true }; }
+    } catch (e) {
+      ST.map.err = T('图层操作失败：' + (e && e.message), 'Layer op failed');
+      re(); return { ok: false, err: String(e && e.message) };
+    }
+    return { ok: false };
+  }
+  function mapBoot() {
+    try {
+      ensureMapUI();
+      if (!mapEl()) { ST.map.err = T('地图未加载：找不到地图画布', 'Map canvas missing'); }
+      var w = W();
+      if (w && !(w.feats && w.feats.length)) { ST.map.err = T('地图数据为空，可点「重新加载地图」', 'No map data — try reload'); }
+      else ST.map.err = '';
+      if (window.innerWidth < 420) { ST.map.arrow = 0; ST.map.nato = 0; }
+      barRefresh(); drawMini(); drawOv(); srUpdate();
+      setInterval(function () { try { barRefresh(); } catch (e) { } }, 500);
+    } catch (e) { ST.map.err = T('地图工具初始化失败：' + (e && e.message), 'Map tools failed'); }
+  }
+  // ================= 注册 =================
+  HOOKS.set = { key: 'set', render: setRender };
+  HOOKS.codex = { key: 'ach', render: achRender };
+  window.__n33 = {
+    VER: VER, BUILD: BUILD, CFG: CFG, ST: ST,
+    set: setAct, ach: achAct, map: mapAct,
+    achData: achData, bar: barRefresh, drawMini: drawMini, drawOv: drawOv,
+    miniReset: function () { miniCache = null; drawMini(); },
+    save: saveSettings, load: loadSettings
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { bootLoop(); mapBoot(); });
+  } else { bootLoop(); mapBoot(); }
+  setTimeout(function () { try { mapBoot(); } catch (e) { } }, 1200);
+})();
+
+})();
 </script>
 </body>
 </html>
