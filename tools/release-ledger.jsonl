@@ -40,3 +40,4 @@
 {"at": "2026-12-30 08:59:18", "id": "ikrc", "version": "2.2.0", "size": 218881, "md5": "5d126dd63a4b2002260d783295bc4b77", "url": "https://aka.doubaocdn.com/s/04cQiaG3se", "mirror": "", "catalogVersion": 165, "git": "e10efa0"}
 {"at": "2026-12-30 09:28:46", "id": "worldwar", "version": "9.28.0", "size": 708838, "md5": "ccf31803fd92411b35a8087eeeda0f6b", "url": "https://aka.doubaocdn.com/s/j5W3wOMmBH", "mirror": "", "catalogVersion": 166, "git": "0b7a364"}
 {"at": "2026-12-30 09:34:32", "id": "worldwar", "version": "9.28.1", "size": 708841, "md5": "ec26089d681f97ed4e9993b5da60270f", "url": "https://aka.doubaocdn.com/s/TprsGLSpKc", "mirror": "", "catalogVersion": 167, "git": "8c9691c"}
+{"at": "2026-12-30 09:38:36", "id": "worldwar", "version": "9.28.2", "size": 708890, "md5": "5e29b8efb548e937b6aaa92603f7f7fd", "url": "https://aka.doubaocdn.com/s/rZ6D4ZWU1a", "mirror": "", "catalogVersion": 168, "git": "554cdcf"}
