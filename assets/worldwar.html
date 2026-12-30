@@ -1850,6 +1850,74 @@ body.hoi-war #hoiWar{ display:flex; }
   #hoiTop{ min-height:0; }
 }
 </style>
+<style>
+/* ================= 9.28.0（#4821–#4860）开局与选国 ================= */
+.wwx{position:fixed;inset:0;z-index:92;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,8,14,.72);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.wwx[hidden]{display:none}
+.wwx-panel{width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#101c2c,#0a1420);border:1px solid rgba(232,196,106,.32);border-radius:18px 18px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.55);padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+.wwx-hd{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.wwx-hd b{font-size:15px;color:#f2e2b8;flex:1;min-width:0}
+.wwx-hd b span{font-size:10.5px;color:#8fa4bf;font-weight:400;margin-left:6px}
+.wwx-hd button,.wwx-foot button,.wwx-cf .ac button{height:32px;padding:0 12px;border-radius:10px;border:1px solid rgba(160,180,210,.28);background:rgba(120,150,200,.10);color:#dbe8f8;font-size:12px;white-space:nowrap}
+.wwx-search{display:flex;gap:7px;margin-bottom:8px}
+.wwx-search input{flex:1;min-width:0;height:34px;border-radius:10px;border:1px solid rgba(160,180,210,.26);background:rgba(8,14,22,.9);color:#e7eef9;padding:0 11px;font-size:13px}
+.wwx-search button{height:34px;padding:0 11px;border-radius:10px;border:1px solid rgba(160,180,210,.26);background:rgba(120,150,200,.10);color:#cfe0f5;font-size:12px}
+.wwx-chips{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding-bottom:7px;margin-bottom:4px;scrollbar-width:none;flex:0 0 auto;min-height:27px}
+.wwx-chips::-webkit-scrollbar{display:none}
+.wwx-chips b{flex:0 0 auto;height:27px;padding:0 11px;line-height:25px;border-radius:999px;border:1px solid rgba(160,180,210,.24);background:rgba(120,150,200,.08);color:#b9cbe2;font-size:11.5px;font-weight:500;cursor:pointer}
+.wwx-chips b.on{background:rgba(232,196,106,.20);border-color:rgba(232,196,106,.62);color:#f6e3b0}
+.wwx-recent{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.wwx-recent i{font-style:normal;font-size:10.5px;color:#8fa4bf}
+.wwx-recent b{font-size:11px;color:#cfe0f5;border:1px dashed rgba(160,180,210,.3);border-radius:8px;padding:3px 8px;cursor:pointer}
+.wwx-panel>*{flex:0 0 auto}
+.wwx-list{flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:min-content;align-content:start;gap:7px;padding-right:2px}
+.wwx-card{border:1px solid rgba(160,180,210,.20);background:rgba(120,150,200,.055);border-radius:12px;padding:8px 9px;cursor:pointer;position:relative;min-width:0}
+.wwx-card.on{border-color:rgba(232,196,106,.72);background:rgba(232,196,106,.13);box-shadow:0 0 0 1px rgba(232,196,106,.24) inset}
+.wwx-card.dead{opacity:.45;cursor:not-allowed}
+.wwx-card .nm{font-size:12.5px;color:#eaf2ff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wwx-card .nm em{font-style:normal;font-size:9.5px;color:#8fa4bf;margin-left:4px}
+.wwx-card .meta{font-size:10px;color:#9db0c8;margin-top:3px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wwx-card .bar{display:flex;gap:6px;margin-top:5px;font-size:9.5px;line-height:13px;min-height:13px;color:#8fa4bf;flex-wrap:wrap}
+.wwx-card .bar u{text-decoration:none;color:#e8c46a}
+.wwx-card .dead-tag{position:absolute;right:7px;top:7px;font-size:9px;color:#ff9d94;border:1px solid rgba(255,120,110,.4);border-radius:6px;padding:1px 5px}
+.wwx-card .act{display:none;gap:5px;margin-top:6px}
+.wwx-card.on .act{display:flex}
+.wwx-card .act button{flex:1;height:25px;font-size:10.5px;border-radius:8px;border:1px solid rgba(160,180,210,.28);background:rgba(120,150,200,.10);color:#dbe8f8}
+.wwx-card .act button.war{border-color:rgba(255,120,110,.45);color:#ffb1a6}
+.wwx-empty{padding:18px 10px;text-align:center;color:#8fa4bf;font-size:12px;line-height:1.7}
+.wwx-empty b{display:block;color:#dbe8f8;font-size:13px;margin-bottom:4px}
+.wwx-foot{display:flex;gap:7px;margin-top:9px}
+.wwx-foot button{flex:1}
+.wwx-foot button.pri,.wwx-cf .ac button.pri{background:linear-gradient(180deg,#e8c46a,#c8a24e);color:#1a1206;font-weight:700;border-color:#f0d489}
+.wwx-sum{margin-top:8px;font-size:10.5px;color:#9db0c8;line-height:1.6;border-top:1px solid rgba(160,180,210,.14);padding-top:7px}
+.wwx-sum b{color:#f2e2b8}
+.wwx-cf{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(4,8,14,.78);backdrop-filter:blur(6px);padding:18px}
+.wwx-cf[hidden]{display:none}
+.wwx-cf .box{width:100%;max-width:360px;background:linear-gradient(180deg,#131f30,#0b1420);border:1px solid rgba(232,196,106,.34);border-radius:16px;padding:14px}
+.wwx-cf .ti{font-size:14px;color:#f4e6bd;font-weight:600;margin-bottom:6px}
+.wwx-cf .de{font-size:12px;color:#a9bcd4;line-height:1.7;margin-bottom:12px;word-break:break-all}
+.wwx-cf .ac{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.wwx-cf .ac button.dg{border-color:rgba(255,120,110,.55);color:#ffb1a6;background:rgba(255,120,110,.12)}
+.wwx-intro{position:fixed;inset:0;z-index:96;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 80% at 50% 30%,#132033 0%,#05090f 70%)}
+.wwx-intro[hidden]{display:none}
+.wwx-intro .in{text-align:center;padding:20px}
+.wwx-intro h2{font-size:26px;color:#f2e2b8;letter-spacing:3px;margin:0 0 8px;animation:wwxFade .9s ease both}
+.wwx-intro p{font-size:11.5px;color:#8fa4bf;letter-spacing:1px;animation:wwxFade 1.2s .2s ease both}
+.wwx-intro button{margin-top:18px;height:34px;padding:0 18px;border-radius:11px;border:1px solid rgba(232,196,106,.5);background:rgba(232,196,106,.14);color:#f2e2b8;font-size:12px}
+@keyframes wwxFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.wwx-prog{height:5px;border-radius:4px;background:rgba(160,180,210,.18);overflow:hidden;margin:8px 0 4px}
+.wwx-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8c46a,#f6e3b0);transition:width .18s}
+.wwx-progtx{font-size:10.5px;color:#9db0c8}
+#eraCards .card .wwx-st{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:8px;font-size:9.5px;color:#a9bcd4;line-height:1.6}
+#eraCards .card .wwx-st span{white-space:nowrap}
+#eraCards .card .wwx-st u{text-decoration:none;color:#e8c46a;margin-left:3px;font-weight:600}
+#eraCards .card .wwx-lock{grid-column:1/-1;font-size:9.5px;color:#ff9d94;margin-top:5px;line-height:1.5}
+#eraCards .card .wwx-last{grid-column:1/-1;font-size:9.5px;color:#9dd6a8;margin-top:4px}
+#start .wwx-foot2{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+#start .wwx-foot2 button{height:30px;padding:0 12px;border-radius:9px;border:1px solid rgba(160,180,210,.26);background:rgba(120,150,200,.08);color:#b9cbe2;font-size:11px}
+#start .wwx-build{margin-top:10px;font-size:9.5px;color:#7f8ea6;text-align:center;letter-spacing:.3px}
+@media (max-width:520px){.wwx-list{grid-template-columns:1fr}}   /* #4846 小屏一列 */
+</style>
 </head>
 <body>
 <div id="hoiHud" aria-hidden="true">
@@ -8593,6 +8661,23 @@ document.addEventListener('visibilitychange', function(){
 });
 window.__dbg = {
   era: function(e){ startEra(e); },
+  /* 9.28.0 开局与选国（外部只读/驱动入口） */
+  wref: function(){ return world; },
+  nats: function(){ return world ? world.nations : null; },
+  pickSel: function(id){ pickNation(id); return pickId; },
+  pickStart: function(){ document.getElementById('pickGo').click(); return world.player; },
+  backEra: function(){
+    mode = 'era'; paused = true; try{ updateSpeedUI(); }catch(x){}
+    document.getElementById('start').classList.remove('hide');
+    document.getElementById('pickbar').classList.remove('on');
+    document.getElementById('sheet').classList.remove('on');
+    try{ refreshContinueBar(); }catch(x){}
+    return mode;
+  },
+  st: function(){ return { mode: mode, era: eraSel, paused: paused, player: world ? world.player : null, day: world ? world.day : -1, diff: world ? world.diff : 0 }; },
+  pauseSet: function(v){ paused = !!v; try{ updateSpeedUI(); }catch(x){} return paused; },
+  setDiff: function(d){ try{ if(world) world.diff = d; LS.setItem('ww_diff', String(d)); }catch(x){} return d; },
+  resave: function(){ try{ return saveGame(); }catch(x){ return false; } },
   pick: function(id){ pickNation(id); document.getElementById('pickGo').click(); },
   run: function(n){ for(var i=0;i<n;i++) E.tick(world); dirty = true; },
   state: function(){ return 'era='+eraSel+' day='+world.day+' nations='+Object.keys(world.nations).length+' player='+world.player+' paused='+paused+' speed='+speed; },
@@ -11840,7 +11925,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.27.0';
+  var VERSION = '9.28.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -11954,7 +12039,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.27.0';
+  var VERSION = '9.28.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12138,7 +12223,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.27.0';
+  var VERSION = '9.28.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -12372,7 +12457,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.27.0';
+  var VERSION = '9.28.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -12471,7 +12556,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.27.0';
+  var VERSION='9.28.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -12501,7 +12586,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.27.0';
+  var VERSION='9.28.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -12523,7 +12608,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.27.0';
+  var VERSION='9.28.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -12544,7 +12629,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.27.0';
+  var VERSION='9.28.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -12568,7 +12653,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.27.0';
+  var VERSION='9.28.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -12589,7 +12674,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.27.0';
+  var VERSION='9.28.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -12651,5 +12736,698 @@ function updatePpChip(){
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',attach); else attach();
 })();
 </script>
+<!-- ===== 9.28.0 开局与选国（#4821–#4860） ===== -->
+<div class="wwx" id="wwxPicker" hidden>
+  <div class="wwx-panel">
+    <div class="wwx-hd"><b>选个国家<span id="wwxEraTag">—</span></b><button id="wwxBack" type="button">← 返回时代</button></div>
+    <div class="wwx-search"><input id="wwxQ" placeholder="中文名 / 英文名 / 代码 / 拼音首字母" autocomplete="off"><button id="wwxQClear" type="button">清空</button></div>
+    <div class="wwx-chips" id="wwxChips"></div>
+    <div class="wwx-recent" id="wwxRecent"></div>
+    <div class="wwx-list" id="wwxList" role="listbox" aria-label="国家列表"></div>
+    <div class="wwx-empty" id="wwxEmpty" hidden></div>
+    <div class="wwx-sum" id="wwxSum">—</div>
+    <div class="wwx-foot">
+      <button id="wwxRandom" type="button">随机</button>
+      <button id="wwxWatch" type="button">观察者模式</button>
+      <button class="pri" id="wwxStart" type="button">开始执政</button>
+    </div>
+  </div>
+</div>
+
+<div class="wwx-cf" id="wwxCf" hidden>
+  <div class="box">
+    <div class="ti" id="wwxCfTi">确认</div>
+    <div class="de" id="wwxCfDe"></div>
+    <div class="ac"><button id="wwxCfNo" type="button">取消</button><button id="wwxCfYes" class="dg" type="button">确定</button></div>
+  </div>
+</div>
+
+<div class="wwx-intro" id="wwxIntro" hidden>
+  <div class="in">
+    <h2>世界大战</h2>
+    <p>WORLD WAR SIMULATOR · 9.28.0</p>
+    <button id="wwxIntroSkip" type="button">跳过</button>
+  </div>
+</div>
+
+<div class="wwx" id="wwxProg" hidden>
+  <div class="wwx-panel" style="max-width:360px;border-radius:16px;margin-bottom:18vh">
+    <div class="wwx-hd"><b id="wwxProgTi">生成世界</b></div>
+    <div class="wwx-prog"><i id="wwxProgBar"></i></div>
+    <div class="wwx-progtx" id="wwxProgTx">准备中</div>
+  </div>
+</div>
+<script>
+/* ================= 9.28.0 开局与选国（#4821–#4860） ================= */
+(function(){
+  var LS = window.localStorage, D = window.__dbg || {}, E = window.WW_ENGINE;
+  var VER = window.WW_VER || '9.28.0';
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function get(k,d){ try{ var v=LS.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }
+  function set(k,v){ try{ LS.setItem(k,JSON.stringify(v)); }catch(e){} }
+  var MON=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  var ERA={ ww2:['二战 1939','1939'], ww1:['一战 1914','1914'], modern:['现代 2020','2020'], ancient:['古典 117','117'] };
+  var SIDE={ allied:'同盟', axis:'轴心', comintern:'共产国际', neutral:'中立' };
+  var IDEO={ monarchy:'君主制', red:'共产', fascist:'法西斯', democracy:'民主', republic:'共和', military:'军政府', theocracy:'神权', one:'一党制', islamic:'神权' };
+  var REG={ eu:'欧洲', as:'亚洲', af:'非洲', am:'美洲', oc:'大洋洲', unknown:'地区未知' };
+  var LOCK_DAYS=30;
+  var SAVE_ENV=4;
+  var SAVE_NAT=1;
+  /* 常见国家的拼音全拼，用于 #4841 拼音首字母搜索 */
+  var PY={ DE:'deguo', GB:'yingguo', FR:'faguo', US:'meiguo', SU:'sulian', RU:'eluosi', JP:'riben', CN:'zhongguo', IT:'yidali',
+    PL:'bolan', ES:'xibanya', PT:'putaoya', NL:'helan', BE:'bilishi', CH:'ruishi', SE:'ruidian', NO:'nuowei', DK:'danmai',
+    FI:'fenlan', CZ:'jieke', AT:'aodili', HU:'xiongyali', RO:'luomaniya', BG:'baojialiya', GR:'xila', TR:'tuerqi', YU:'nan silafu',
+    IN:'yindu', AU:'aodaliya', CA:'jianada', BR:'baxi', AR:'agenting', MX:'moxige', ZA:'nanfei', EG:'aiji', IR:'yilang', IQ:'yilake',
+    KR:'hanguo', VN:'yuenan', TH:'taiguo', ID:'yinni', PH:'feilvbin', MY:'malaixiya', SA:'shate', UA:'wukelan', BY:'baieluosi',
+    KZ:'hasakesitan', ROM:'luoma', PAR:'anxi', HAN:'dahan', KUS:'kus', AH:'aodihunguoli' };
+  /* 中文名逐字拼音首字母（#4841「dg」这类两字母搜索） */
+  var INIT={ DE:'dg', GB:'yg', FR:'fg', US:'mg', SU:'sl', RU:'els', JP:'rb', CN:'zg', IT:'ydl', PL:'bl', ES:'xby',
+    PT:'pty', NL:'hl', BE:'bls', CH:'rs', SE:'rd', NO:'nw', DK:'dm', FI:'fl', CZ:'jk', AT:'adl', HU:'xyl', RO:'lmny',
+    BG:'bjly', GR:'xl', TR:'teq', YU:'nslf', IN:'yd', AU:'adly', CA:'jnd', BR:'bx', AR:'agt', MX:'mxg', ZA:'nf', EG:'aj',
+    IR:'yl', IQ:'ylk', KR:'hg', VN:'yn', TH:'tg', ID:'yn', PH:'flb', MY:'mlxy', SA:'st', UA:'wkl', BY:'bels',
+    KZ:'hskst', ETH:'aseby', NZ:'xld', CL:'zl', PE:'mg', CO:'glby', VE:'wne', CU:'gb', MM:'md', PK:'bjs', AF:'afh',
+    SY:'xl', LB:'blnn', JO:'yyd', IL:'ysl', LY:'lby', TN:'tns', MA:'mgl', DZ:'aerjy', NG:'nry', KE:'nn', SD:'sd',
+    AO:'ad', MZ:'msbk', ZM:'zby', ZW:'jbwb', CD:'gzjl', TZ:'tsny', UG:'wd', GH:'jl', CI:'kty', SN:'sn', ML:'ml',
+    NE:'ne', TD:'zd', CM:'klm', SO:'sl', ER:'eltl' };
+  /* 英文名关键词（DATA 里没有英文名，这里按常见写法补，#4841） */
+  var EN={ DE:'germany deutsch', GB:'britain uk england', FR:'france', US:'america usa united states', SU:'soviet union ussr russia',
+    NL:'netherlands holland', AR:'argentina', CL:'chile', BE:'belgium', IT:'italy', HT:'haiti', DO:'dominican', NO:'norway',
+    DK:'denmark', PT:'portugal', MX:'mexico', UY:'uruguay', BR:'brazil', BO:'bolivia', PE:'peru', CO:'colombia', PA:'panama',
+    CR:'costa rica', NI:'nicaragua', HN:'honduras', SV:'salvador', GT:'guatemala', VE:'venezuela', EC:'ecuador', CU:'cuba',
+    LR:'liberia', ES:'spain', IQ:'iraq', OM:'oman', TH:'thailand siam', JP:'japan', MN:'mongolia', NP:'nepal', AF:'afghanistan',
+    IR:'iran persia', SE:'sweden', PL:'poland', HU:'hungary', RO:'romania', LT:'lithuania', LV:'latvia', EE:'estonia',
+    BG:'bulgaria', GR:'greece', TR:'turkey', AL:'albania', YU:'yugoslavia', CH:'switzerland', LU:'luxembourg', IE:'ireland',
+    CN:'china', FI:'finland', PY:'paraguay', YE:'yemen', SA:'saudi arabia', EG:'egypt', ET:'ethiopia', AT:'austria',
+    CZ:'czechoslovakia', NZ:'new zealand', AU:'australia', CA:'canada', IN:'india', KR:'korea', VN:'vietnam',
+    PH:'philippines', ID:'indonesia', MY:'malaysia', PK:'pakistan', MM:'burma myanmar', UA:'ukraine', BY:'belarus',
+    KZ:'kazakhstan', SY:'syria', LB:'lebanon', JO:'jordan', IL:'israel', LY:'libya', TN:'tunisia', MA:'morocco',
+    DZ:'algeria', NG:'nigeria', KE:'kenya', SD:'sudan', AO:'angola', MZ:'mozambique', ZM:'zambia', ZW:'zimbabwe',
+    CD:'congo', TZ:'tanzania', UG:'uganda', GH:'ghana', CI:'ivory', SN:'senegal', ML:'mali', NE:'niger', TD:'chad',
+    CM:'cameroon', SO:'somalia', ER:'eritrea', RU:'russia' };
+  var W={ sel:null, q:'', f:'all', hist:[], recent:[], era:'ww2', cache:{}, open:0, lastPick:null, ready:0 };
+
+  /* ---------- 时间格式（#4835 统一「第 N 天」+ 日期） ---------- */
+  function day2date(day, era){
+    if(era==='ancient') return '公元 '+(117+Math.floor(day/365))+' 年 · 第'+((day%365)+1)+'天';
+    var base = era==='ww2'?Date.UTC(1939,8,1):era==='ww1'?Date.UTC(1914,6,28):Date.UTC(2020,0,1);
+    var d=new Date(base); d.setUTCDate(d.getUTCDate()+(day||0));
+    return d.getUTCFullYear()+'年'+MON[d.getUTCMonth()]+d.getUTCDate()+'日';
+  }
+  function dayText(day, era){ return '第 '+(day||0)+' 天（'+day2date(day||0,era)+'）'; }
+
+  /* ---------- 存档 ---------- */
+  function readRaw(key){
+    var raw=null; try{ raw=LS.getItem(key||'ww_save_v1'); }catch(e){ return {ok:false,why:'本机存储不可用'} }
+    if(!raw) return {ok:false,empty:1,why:'还没有存档'};
+    var o=null; try{ o=JSON.parse(raw); }catch(e){ return {ok:false,broken:1,why:'存档内容不是合法 JSON（可能写到一半被打断）'} }
+    if(!o||typeof o!=='object'||!o.s||!o.s.nat) return {ok:false,broken:1,why:'存档缺少国家数据'};
+    if(o.v!=null&&o.v<4) return {ok:false,old:1,v:o.v,why:'存档是旧版信封 v'+o.v+'（当前 '+SAVE_ENV+'），读档结构已变'};
+    return {ok:true,o:o};
+  }
+  function bestDay(){ return +(get('ww_best_day',0)||0); }
+  function noteDay(d){ if(d>bestDay()) set('ww_best_day',d); }
+  function natName(o, id){
+    if(!id) return '';
+    if(o&&o.n) return o.n;                     /* 手动存档槽里直接存了名字 */
+    var C=((window.WW_DATA||{}).C)||{}, c=C[id];
+    return (c&&c.z)||id;
+  }
+  function slotInfo(o){
+    var s=(o&&o.s)||{};
+    var era=s.era||'ww2';
+    return { era:era, day:s.day||0, player:s.player||null, name:natName(o,s.player), ts:(o&&o.ts)||0 };
+  }
+
+  /* ---------- 继续卡（#4821 / #4837 / #4832 / #4824） ---------- */
+  function paintCont(){
+    var bar=$('contbar'); if(!bar) return;
+    /* 只在时代选择页显示，进游戏后不再顶在地图上 */
+    if(!$('start')||$('start').classList.contains('hide')){ bar.classList.remove('on'); return; }
+    var r=readRaw();
+    if(!r.ok){
+      if(r.empty){ bar.classList.remove('on'); return; }        /* #4832 空存档不显示假入口 */
+      if(bar.classList.contains('on')||r.broken||r.old){ showBad(r); }
+      return;
+    }
+    var si=slotInfo(r.o);
+    var diff=(function(){ try{ var d=LS.getItem('ww_diff'); return d===null?'标准':({0:'轻松',1:'标准',2:'困难'}[+d]||('难度 '+(+d))); }catch(e){ return '标准'; } })();
+    $('contTitle').textContent='继续上一局 · '+(ERA[si.era]?ERA[si.era][0]:'世界大战');
+    $('contSub').textContent = dayText(si.day,si.era)+(si.name?' · '+si.name:'')+' · 难度 '+diff+' · 存档 v'+SAVE_ENV+' · '+VER;
+    bar.classList.add('on');
+    try{ var ago=si.ts?Math.max(0,Math.round((Date.now()-si.ts)/60000)):0;
+      $('contSub').textContent += ago?(' · '+(ago<60?ago+' 分钟前':Math.round(ago/60)+' 小时前')):''; }catch(e){}
+    set('ww_slot',{ts:si.ts,era:si.era,day:si.day,name:si.name});
+  }
+
+  /* ---------- 坏档三出路（#4824） ---------- */
+  function showBad(r){
+    if($('wwxBad')) return;
+    var d=document.createElement('div');
+    d.id='wwxBad'; d.className='wwx-cf';
+    d.innerHTML='<div class="box"><div class="ti">这份存档读不了</div>'+
+      '<div class="de">'+esc(r.why||'存档损坏')+'<br>旧进度不会被删掉，下面三条路你选一条。</div>'+
+      '<div class="ac"><button type="button" id="wwxBadExp">导出诊断</button>'+
+      '<button type="button" id="wwxBadNew">开新局</button>'+
+      '<button class="dg" type="button" id="wwxBadBak">读取备份</button></div></div>';
+    document.body.appendChild(d);
+    $('wwxBadBak').onclick=function(){
+      var b=readRaw('ww_save_v1_bak');
+      d.remove();
+      if(b.ok){ try{ LS.setItem('ww_save_v1',LS.getItem('ww_save_v1_bak')); }catch(e){} location.reload(); return; }
+      tip('备份也读不了：'+b.why,3200);
+    };
+    $('wwxBadNew').onclick=function(){ d.remove(); openPicker(); };
+    $('wwxBadExp').onclick=function(){
+      var lines=['worldwar '+VER+' 坏档诊断','ua='+navigator.userAgent,'time='+new Date().toISOString(),'reason='+(r.why||''),'raw_len='+(function(){try{return (LS.getItem('ww_save_v1')||'').length}catch(e){return -1}})()];
+      var txt=lines.join('\n'); copy(txt); tip('诊断信息已复制，直接发给开发者',3000);
+      d.remove();
+    };
+  }
+  function copy(t){
+    try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t); return 1; } }catch(e){}
+    try{ var a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); return 1; }catch(e){}
+    return 0;
+  }
+
+  /* ---------- 临时提示（带可选「复制」/动作） ---------- */
+  function tip(msg, ms, copyText){
+    var t=$('wwxTip');
+    if(!t){ t=document.createElement('div'); t.id='wwxTip';
+      t.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:97;max-width:520px;margin:0 auto;padding:10px 12px;border-radius:12px;background:#0e1a28;border:1px solid rgba(232,196,106,.4);color:#e7eef9;font-size:12px;line-height:1.6;box-shadow:0 12px 30px rgba(0,0,0,.5);display:none';
+      document.body.appendChild(t); }
+    t.innerHTML='<div>'+esc(msg)+'</div>'+(copyText?'<div style="margin-top:7px"><button type="button" id="wwxTipCopy" style="height:28px;padding:0 12px;border-radius:9px;border:1px solid rgba(160,180,210,.3);background:rgba(120,150,200,.12);color:#dbe8f8;font-size:11.5px">复制错误信息</button></div>':'');
+    t.style.display='block';
+    if(copyText){ var b=$('wwxTipCopy'); if(b) b.onclick=function(){ copy(copyText); b.textContent='已复制'; }; }
+    clearTimeout(tip._t); tip._t=setTimeout(function(){ t.style.display='none'; }, ms||2800);
+  }
+
+  /* ---------- 通用确认层 ---------- */
+  var CF={cb:null};
+  function confirmW(title, desc, okText, cb, danger){
+    CF.cb=cb;
+    $('wwxCfTi').textContent=title;
+    $('wwxCfDe').innerHTML=desc;
+    var y=$('wwxCfYes'); y.textContent=okText||'确定';
+    y.className=danger?'dg':'pri';
+    $('wwxCf').hidden=false;
+    return 1;
+  }
+  function cfClose(){ CF.cb=null; $('wwxCf').hidden=true; return 0; }
+  $('wwxCfNo').onclick=cfClose;
+  $('wwxCfYes').onclick=function(){ var f=CF.cb; CF.cb=null; $('wwxCf').hidden=true; if(f) f(); return 1; };
+
+  /* ---------- 时代统计（#4822） ---------- */
+  function eraStats(){
+    if(W.cache.stats) return W.cache.stats;
+    var out={};
+    Object.keys(ERA).forEach(function(k){
+      var w=null;
+      try{ w=E.init(k,null); }catch(e){ out[k]={nat:0,land:0,ind:0,army:0,tech:0}; return; }
+      var ids=Object.keys(w.nations).filter(function(id){ var n=w.nations[id]; return n.alive&&n.featCount>=1; });
+      var land=0,ind=0,army=0,tech=0;
+      ids.forEach(function(id){ var n=w.nations[id]; land+=(n.featCount||0); ind+=(n.gdp||0); army+=(n.troops||n.maxT||0); tech+=(n.tech||0); });
+      var c=Math.max(1,ids.length);
+      out[k]={nat:ids.length,land:Math.round(land/c),ind:Math.round(ind/c),army:Math.round(army/c),tech:+(tech/c).toFixed(2)};
+    });
+    W.cache.stats=out; return out;
+  }
+  function locked(era){ return (era==='modern'||era==='ancient') && bestDay()<LOCK_DAYS; }
+  function paintEraCards(){
+    var st=eraStats(), last=get('ww_last',null), best=bestDay();
+    [].forEach.call(document.querySelectorAll('#eraCards .card'),function(c){
+      var era=c.getAttribute('data-era'); if(!era) return;
+      var s=st[era]||{};
+      [].forEach.call(c.querySelectorAll('.wwx-st,.wwx-lock,.wwx-last'),function(x){ x.remove(); });
+      var html='<div class="wwx-st">'+
+        '<span>领土<u>'+(s.land||0)+'</u></span>'+
+        '<span>工业<u>'+(s.ind||0)+'</u></span>'+
+        '<span>军队<u>'+(s.army||0)+'</u></span>'+
+        '<span>科技<u>'+(s.tech||0)+'</u></span>'+
+        '<span>可选<u>'+(s.nat||0)+'</u>国</span></div>';
+      if(locked(era)) html+='<div class="wwx-lock">未解锁 · 解锁条件：任一时代玩满 '+LOCK_DAYS+' 天（当前 '+(best||0)+' 天）</div>';
+      if(last&&last.era===era) html+='<div class="wwx-last">上次玩过这个时代</div>';
+      c.insertAdjacentHTML('beforeend',html);
+      c.setAttribute('aria-label', (ERA[era]?ERA[era][0]:era)+'：'+(s.nat||0)+' 个国家可选'+(locked(era)?'，未解锁':''));
+      c.setAttribute('role','button');
+    });
+  }
+
+  /* ---------- 时代页页脚（#4829 / #4830 / #4834） ---------- */
+  function paintBuild(){
+    var box=$('start'), f=$('wwxFoot');
+    var last=get('ww_last',null);
+    if(!f){
+      f=document.createElement('div'); f.id='wwxFoot'; f.className='wwx-foot2';
+      f.innerHTML='<button type="button" id="wwxLastBtn">上次：—</button><button type="button" id="wwxResetBtn">重置全部进度</button><button type="button" id="wwxHelpBtn">这版本改了什么</button>';
+      var tips=box?box.querySelector('.tips'):null;
+      if(tips&&tips.parentNode) tips.parentNode.insertBefore(f,tips.nextSibling); else if(box) box.appendChild(f);
+      var b=document.createElement('div'); b.id='wwxBuild'; b.className='wwx-build';
+      b.textContent='构建 '+VER+' · 存档格式 v'+SAVE_ENV+' · 资源 Natural Earth + 内置国界';
+      if(box) box.appendChild(b);
+    }
+    var lb=$('wwxLastBtn');
+    if(lb){ lb.textContent = last ? ('上次：'+(ERA[last.era]?ERA[last.era][0]:last.era)+(last.name?' · '+last.name:'')) : '上次：还没有'; }
+    var bl=$('wwxBuild'); if(bl) bl.textContent='构建 '+VER+' · 存档格式 v'+SAVE_ENV+' · 资源 Natural Earth + 内置国界';
+  }
+  function resetAll(){
+    confirmW('重置全部进度？',
+      '会清掉：<br>· 存档与备份（含快速存档）<br>· 最近玩过的国家、上次选择<br>· 累计天数（解锁条件会退回 0）<br><br>成就与设置保留。',
+      '确认重置', function(){
+        ['ww_save_v1','ww_save_v1_tmp','ww_save_v1_bak','ww_recent','ww_last','ww_best_day','ww_slot','ww_hist','ww_intro_seen','ww_recent_q'].forEach(function(k){ try{ LS.removeItem(k); }catch(e){} });
+        W.recent=[]; W.hist=[]; W.cache={};
+        tip('已重置：存档和最近记录都清空了',3000);
+        paintCont(); paintEraCards(); paintBuild(); paintCont();
+        try{ refreshContinueBar(); }catch(e){}
+      }, true);
+  }
+
+  /* ---------- 开局进度与容错（#4825 / #4833 / #4823） ---------- */
+  function progress(steps, done){
+    var box=$('wwxProg'); if(!box){ done(); return; }
+    box.hidden=false;
+    var bar=$('wwxProgBar'), tx=$('wwxProgTx'), ti=$('wwxProgTi');
+    var i=0;
+    if(ti) ti.textContent='生成世界';
+    function step(){
+      if(i>=steps.length){ box.hidden=true; done(); return; }
+      if(bar) bar.style.width=Math.round((i+1)/steps.length*100)+'%';
+      if(tx) tx.textContent=steps[i];
+      i++;
+      setTimeout(step, 180);
+    }
+    step();
+  }
+  function enterEra(era){
+    if(locked(era)){
+      var best=bestDay();
+      confirmW('这个时代还没解锁', '解锁条件：任一时代玩满 '+LOCK_DAYS+' 天。<br>你现在累计 <b>'+best+' 天</b>，还差 <b>'+Math.max(0,LOCK_DAYS-best)+' 天</b>。<br><br>想先看看也行，试玩不影响已有存档。',
+        '仍然试玩', function(){ startEraFlow(era); });
+      return;
+    }
+    var r=readRaw();
+    if(r.ok){
+      var si=slotInfo(r.o);
+      confirmW('开始新局会丢掉现在的进度',
+        '当前存档：'+(ERA[si.era]?ERA[si.era][0]:'')+ (si.name?' · '+si.name:'') +'<br>已经打到 <b>第 '+si.day+' 天</b>，开始新局后这份进度会被覆盖（旧档会另存一份备份）。',
+        '继续新局', function(){ startEraFlow(era); }, true);
+      return;
+    }
+    startEraFlow(era);
+  }
+  function startEraFlow(era){
+    W.era=era;
+    progress(['载入国界数据','生成国家与军团','准备地图图层'], function(){
+      try{
+        D.era(era);
+        noteDay(0);
+        W.nations=D.nats();
+        W.sel=null;
+        openPickerUI(era);
+        set('ww_last',{era:era,name:(function(){var l=get('ww_last',null);return l&&l.name?l.name:''})()});
+        paintEraCards(); paintBuild();
+      }catch(e){
+        var msg='开局失败：'+((e&&e.message)||e);
+        tip(msg,6000,msg+'\nua='+navigator.userAgent);
+        /* #4833 失败不动旧档 */
+      }
+    });
+  }
+
+  /* ---------- 选国面板 ---------- */
+  function openPicker(){
+    var era=$('eraName')?null:null;
+    if(W.nations) { openPickerUI(W.era); return; }
+    tip('先选一个时代再选国家',2600);
+  }
+  function openPickerUI(era){
+    W.era=era||W.era||'ww2';
+    W.nations=D.nats()||(E.init(W.era,null)&&E.init(W.era,null).nations)||{};
+    W.open=1;
+    $('wwxPicker').hidden=false;
+    $('wwxEraTag').textContent=(ERA[W.era]?ERA[W.era][0]:'');
+    $('pickbar').classList.remove('on');           /* 用新面板替掉原生选国条 */
+    $('wwxQ').value=W.q; 
+    W.recent=get('ww_recent',[])||[];
+    W.hist=get('ww_recent_q',[])||[];
+    paintChips(); paintList(); paintSum();
+    if(W.sel) pickOne(W.sel,1);
+  }
+  function closePicker(){
+    W.open=0;
+    $('wwxPicker').hidden=true;
+    try{ D.backEra(); }catch(e){}
+    $('start').classList.remove('hide');
+    paintCont(); paintBuild(); paintEraCards();
+    try{ refreshContinueBar(); }catch(e){ paintCont(); }
+  }
+  function natOf(id){ return (W.nations&&W.nations[id])||null; }
+  function regionOf(n){
+    var c=n&&n.capital; if(!c||(!c[0]&&!c[1])) return 'unknown';
+    if(n.id==='SU'||n.id==='RU') return 'eu';
+    var lon=c[0], lat=c[1];
+    if(lat<-45) return 'oc';
+    if(lon<-25) return 'am';
+    if(lat>36&&lon<45) return 'eu';
+    if(lon>=45&&lat>-10) return 'as';
+    if(lat<=36&&lon>=-25&&lon<45) return 'af';
+    return 'as';
+  }
+  function relOf(n){
+    var w=D.wref();
+    if(!w||!w.player) return '未开局';
+    try{
+      if(w.player===n.id) return '你的国家';
+      if(E.atWar(w,w.player,n.id)) return '交战中';
+      if(w.allies&&w.allies[(w.player<n.id?w.player+'|'+n.id:n.id+'|'+w.player)]) return '同盟';
+      var en=E.enemiesOf(w,w.player).length; return en?'和平（你有 '+en+' 个敌国）':'和平';
+    }catch(e){ return '—'; }
+  }
+  function matchQ(n,q){
+    if(!q) return true;
+    var s=q.toLowerCase().replace(/\s+/g,'');
+    var name=String(n.name||'').toLowerCase();
+    var id=String(n.id||'').toLowerCase();
+    var py=PY[n.id]||'';
+    var ini=py?py.replace(/[^a-z]/g,'').split('').filter(function(c,i,a){return true}).join(''):'';
+    var firsts='';
+    if(py){ var seg=py.split(' '); firsts=seg.map(function(x){return x.charAt(0)}).join(''); }
+    if(name.indexOf(s)>=0) return true;
+    if(id.indexOf(s)>=0) return true;
+    if(py&&(py.indexOf(s)===0||s===firsts)) return true;
+    var ini=INIT[n.id]||'';
+    if(ini&&(ini===s||ini.indexOf(s)===0)) return true;
+    var en=EN[n.id]||'';
+    if(en&&en.indexOf(s)>=0) return true;
+    if(String(n.id||'').toUpperCase().indexOf(q.toUpperCase())===0) return true;
+    return false;
+  }
+  function filtered(){
+    var out=Object.keys(W.nations).map(function(id){return W.nations[id];}).filter(function(n){ return n&&n.name; });
+    out=out.filter(function(n){ return matchQ(n,W.q); });
+    if(W.f!=='all'){
+      var p=W.f.split(':');
+      out=out.filter(function(n){
+        if(p[0]==='side') return (n.side||'neutral')===p[1];
+        if(p[0]==='ideo') return (n.ideology||'')===p[1];
+        if(p[0]==='reg') return regionOf(n)===p[1];
+        return true;
+      });
+    }
+    out.sort(function(a,b){
+      var da=(a.alive&&a.featCount>=1)?0:1, db=(b.alive&&b.featCount>=1)?0:1;
+      if(da!==db) return da-db;
+      return (b.featCount||0)-(a.featCount||0);
+    });
+    return out;
+  }
+  function paintChips(){
+    var box=$('wwxChips');
+    var items=[['all','全部'],['side:allied','同盟'],['side:axis','轴心'],['side:comintern','共产国际'],['side:neutral','中立'],
+      ['ideo:monarchy','君主制'],['ideo:democracy','民主'],['ideo:red','共产'],['ideo:fascist','法西斯'],
+      ['reg:eu','欧洲'],['reg:as','亚洲'],['reg:af','非洲'],['reg:am','美洲'],['reg:oc','大洋洲']];
+    box.innerHTML=items.map(function(it){ return '<b data-f="'+it[0]+'" class="'+(W.f===it[0]?'on':'')+'">'+it[1]+'</b>'; }).join('');
+    if(!box._bd){ box._bd=1; box.addEventListener('click',function(e){
+      var b=e.target.closest?e.target.closest('b[data-f]'):null; if(!b) return;
+      W.f=b.getAttribute('data-f'); paintChips(); paintList();
+    }); }
+    var rec=$('wwxRecent');
+    var arr=(W.recent||[]).filter(function(x){return !!W.nations[x];}).slice(0,3);
+    var html='';
+    if(arr.length){
+      html='<i>最近用过</i>'+arr.map(function(id){ var n=natOf(id); return '<b data-rec="'+esc(id)+'">'+esc(n?n.name:id)+'</b>'; }).join('');
+    } else {
+      var top=Object.keys(W.nations||{}).map(function(k){return W.nations[k];})
+        .filter(function(n){return n&&n.name&&n.alive&&n.featCount>=1;})
+        .sort(function(a,b){return (b.featCount||0)-(a.featCount||0);}).slice(0,4)
+        .map(function(n){return n.name;});
+      html='<i>热门</i>'+(top.length?top.map(function(t){return '<b data-hot="1">'+esc(t)+'</b>'}).join(''):'<b style="opacity:.5;cursor:default">暂无可选国家</b>');
+    }
+    var h=(W.hist||[]).slice(0,3);
+    if(!W.q&&h.length) html+='<i style="margin-left:8px">最近搜索</i>'+h.map(function(t){return '<b data-hist="'+esc(t)+'">'+esc(t)+'</b>'}).join('');
+    rec.innerHTML=html;
+    if(!rec._bd){ rec._bd=1; rec.addEventListener('click',function(e){
+      var b=e.target.closest?e.target.closest('b[data-rec]'):null;
+      if(b){ pickOne(b.getAttribute('data-rec')); return; }
+      var h=e.target.closest?e.target.closest('b[data-hot]'):null;
+      if(h){ var q=h.textContent; $('wwxQ').value=q; W.q=q; paintList(); return; }
+      var hi=e.target.closest?e.target.closest('b[data-hist]'):null;
+      if(hi){ var q2=hi.getAttribute('data-hist'); $('wwxQ').value=q2; W.q=q2; paintList(); }
+    }); }
+  }
+  function cardHTML(n){
+    var dead=!(n.alive&&n.featCount>=1);
+    var cap=(n.capital&&(n.capital[0]||n.capital[1]))?'有':'未知';
+    var meta='首都 '+cap+' · '+(IDEO[n.ideology]||n.ideology||'政体未定')+' · '+relOf(n);
+    var bar='<u>领土 '+(n.featCount||0)+'</u><span>人口 '+Math.round(n.pop||0)+'M</span><span>师 '+((n.divs||[]).length||0)+'</span><span>人力 '+Math.round(n.reserve||0)+'</span>';
+    return '<div class="wwx-card'+(dead?' dead':'')+(W.sel===n.id?' on':'')+'" role="option" aria-selected="'+(W.sel===n.id?'true':'false')+'" aria-label="选择'+esc(n.name)+'" data-id="'+esc(n.id)+'" title="'+esc(n.name)+' · '+esc(n.id)+'">'+
+      (dead?'<span class="dead-tag">已灭亡</span>':'')+
+      '<div class="nm">'+esc(n.name)+'<em>'+esc(n.id)+'</em></div>'+
+      '<div class="meta">'+esc(meta)+'</div>'+
+      '<div class="bar">'+bar+'</div>'+
+      '<div class="act"><button type="button" data-act="view">查看</button><button type="button" data-act="cmp">对比</button><button type="button" data-act="close">关闭</button></div>'+
+      '</div>';
+  }
+  function paintList(){
+    var list=$('wwxList'), arr=filtered(), html=arr.map(cardHTML).join('');
+    list.innerHTML=html;
+    var e=$('wwxEmpty');
+    if(!arr.length){
+      e.hidden=false;
+      e.innerHTML='<b>没有匹配的国家</b>换个词试试：中文名、英文代码（如 GER / USA）、拼音首字母（如 dg / sl）。<br><button type="button" id="wwxEmptyClear" style="margin-top:8px;height:28px;padding:0 12px;border-radius:9px;border:1px solid rgba(160,180,210,.3);background:rgba(120,150,200,.12);color:#dbe8f8;font-size:11.5px">清空搜索</button>';
+      var c=$('wwxEmptyClear'); if(c) c.onclick=clearQ;
+    } else e.hidden=true;
+    if(!list._bd){ list._bd=1;
+      list.addEventListener('click',function(e){
+        var card=e.target.closest?e.target.closest('.wwx-card'):null; if(!card) return;
+        var id=card.getAttribute('data-id');
+        var act=e.target.closest?e.target.closest('button[data-act]'):null;
+        if(act){
+          var k=act.getAttribute('data-act');
+          if(k==='view'){ pickOne(id); }
+          else if(k==='cmp'){ cmpPanel(id); }
+          else if(k==='close'){ W.sel=null; paintList(); paintSum(); }
+          return;
+        }
+        pickOne(id);
+      });
+      list.addEventListener('keydown',function(e){
+        if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'&&e.key!=='Enter') return;
+        var cards=[].slice.call(list.querySelectorAll('.wwx-card'));
+        var i=cards.findIndex(function(c){return c.classList.contains('on')});
+        if(e.key==='Enter'){ if(i>=0) doStart(); return; }
+        e.preventDefault();
+        i = e.key==='ArrowDown' ? Math.min(cards.length-1,i+1) : Math.max(0,i<0?0:i-1);
+        if(cards[i]) pickOne(cards[i].getAttribute('data-id'));
+      });
+    }
+  }
+  function clearQ(){ W.q=''; $('wwxQ').value=''; paintList(); }
+  function pickOne(id, keep){
+    var n=natOf(id);
+    if(!n) return;
+    if(!(n.alive&&n.featCount>=1)){ tip('这个国家已经不在了（无法选择）',2600); return; }
+    W.sel=id;
+    try{ D.pickSel(id); }catch(e){}
+    paintList(); paintSum();
+    if(!keep){ /* 地图会跟着定位 */ }
+    var card=$('wwxList').querySelector('.wwx-card[data-id="'+id+'"]');
+    if(card&&card.scrollIntoView) try{ card.scrollIntoView({block:'nearest'}); }catch(e){}
+  }
+  function paintSum(){
+    var s=$('wwxSum'), n=natOf(W.sel);
+    if(!n){ s.innerHTML='选中一个国家看摘要：资源、难度、胜利条件都会先列出来，进游戏前可核对。'; return; }
+    var diff=(function(){ try{ var d=LS.getItem('ww_diff'); return d===null?'标准':({0:'轻松',1:'标准',2:'困难'}[+d]||('难度 '+(+d))); }catch(e){ return '标准'; } })();
+    var target=Math.max(4,Math.round((n.featCount||1)*(W.era==='modern'?1.6:W.era==='ancient'?1.8:1.9)));
+    s.innerHTML='<b>'+esc(n.name)+'</b> · '+(SIDE[n.side]||'中立')+' · '+(IDEO[n.ideology]||'—')+'<br>'+
+      '资源：人口 '+Math.round(n.pop||0)+'M · 工业 '+Math.round(n.gdp||0)+' · 兵力 '+Math.round(n.troops||0)+' · 储备 '+Math.round(n.reserve||0)+'<br>'+
+      '难度：'+diff+' · 目标：领土 <b>'+(n.featCount||0)+' → '+target+'</b> 块（胜利条件：守住并扩张到这个数）';
+  }
+  function cmpPanel(id){
+    var w=D.wref(), me=(w&&w.player)||null, n=natOf(id);
+    if(!n) return;
+    var pMe=0,pEn=0,divMe=0,divEn=0;
+    if(me&&w.nations[me]){ var a=w.nations[me]; pMe=Math.round((a.troops||0)+(a.divs||[]).length*800+(a.featCount||0)*20); divMe=(a.divs||[]).length; }
+    pEn=Math.round((n.troops||0)+(n.divs||[]).length*800+(n.featCount||0)*20); divEn=(n.divs||[]).length;
+    var ratio = pMe?((pEn/pMe).toFixed(2)):'—';
+    var desc='<div style="line-height:1.8">我方：'+(me?'兵力 '+pMe+' · 师 '+divMe:'还没开局')+'<br>'+
+      esc(n.name)+'：兵力 '+pEn+' · 师 '+divEn+'<br>实力比（敌/我）：<b>'+ratio+'</b> '+(pMe?(pEn>pMe?'（敌方更强，慎战）':'（我方占优）'):'')+'</div>';
+    if(me&&w.player!==id){
+      /* #4853 对比独立一步；#4854 宣战再走二次确认 */
+      confirmW('实力对比：我方 vs '+esc(n.name), desc, '下一步：宣战', function(){
+        confirmW('对 '+esc(n.name)+' 宣战？',
+          '当前实力比（敌/我）：<b>'+ratio+'</b>。宣战后立刻进入交战状态，无法撤回，也不会补签和平。',
+          '确认宣战', function(){
+            try{ E.declareWar(w,w.player,id); tip('已对 '+n.name+' 宣战',3000); }
+            catch(e){ tip('宣战失败：'+((e&&e.message)||e),4000); }
+          }, true);
+      });
+    } else if(me&&w.player===id){
+      confirmW('实力对比', desc+'<br><br>这是你自己的国家。','知道了',function(){});
+    } else {
+      confirmW('实力对比', desc,'知道了', function(){});
+    }
+  }
+  function doStart(){
+    if(!W.sel){ tip('先点一个国家（或用「随机」）',2600); return; }
+    var n=natOf(W.sel); if(!n){ return; }
+    var r=readRaw();
+    var go=function(){
+      try{
+        D.pickSel(W.sel);
+        D.pickStart();
+        var rec=(get('ww_recent',[])||[]).filter(function(x){return x!==W.sel;});
+        rec.unshift(W.sel); rec=rec.slice(0,3); set('ww_recent',rec); W.recent=rec;
+        set('ww_last',{era:W.era,name:n.name});
+        $('wwxPicker').hidden=true; W.open=0;
+        var st=D.st?D.st():{};
+        noteDay(st.day||0);
+        D.pauseSet(true);
+        try{ D.resave(); }catch(e){}
+        set('ww_slot',{ts:Date.now(),era:W.era,day:(st.day||0),name:n.name});
+        paintCont();
+        tip('已开局并先暂停：'+(st.day?dayText(st.day,W.era):'第 0 天')+'，点顶部速度键或「▶」再推进世界',4600);
+      }catch(e){
+        var msg='开局失败：'+((e&&e.message)||e);
+        tip(msg,6000,msg+'\nua='+navigator.userAgent);
+      }
+    };
+    if(r.ok){ go(); return; }
+    go();
+  }
+  function doWatch(){
+    $('wwxPicker').hidden=true; W.open=0;
+    try{ document.getElementById('pickWatch').click(); }catch(e){}
+    D.pauseSet(false);
+    tip('观察者模式：世界自己演进，你可以随时点地图看任何国家',3200);
+  }
+
+  /* ---------- 事件接线 ---------- */
+  window.addEventListener('click', function(e){
+    var card=e.target.closest?e.target.closest('#eraCards .card'):null;
+    if(!card) return;
+    var era=card.getAttribute('data-era'); if(!era) return;
+    e.stopPropagation(); e.preventDefault();
+    [].forEach.call(document.querySelectorAll('#eraCards .card'),function(c){c.classList.remove('sel')});
+    card.classList.add('sel');
+    enterEra(era);
+  }, true);
+
+  $('wwxBack').onclick=closePicker;
+  var _qh=0;
+  $('wwxQ').addEventListener('input', function(){
+    W.q=this.value.trim(); paintList(); paintChips();
+    var q=W.q;
+    clearTimeout(_qh);
+    if(q.length>=2) _qh=setTimeout(function(){
+      var h=(get('ww_recent_q',[])||[]).filter(function(x){return x!==q;});
+      h.unshift(q); h=h.slice(0,6); set('ww_recent_q',h); W.hist=h;
+      if(!W.q) paintChips();
+    },700);
+  });
+  $('wwxQClear').onclick=clearQ;
+  $('wwxRandom').onclick=function(){
+    var arr=filtered().filter(function(n){return n.alive&&n.featCount>=1});
+    if(!arr.length){ tip('没有可随机的国家',2400); return; }
+    pickOne(arr[Math.floor(Math.random()*arr.length)].id);
+    tip('随机到了：'+(natOf(W.sel)?natOf(W.sel).name:''),2400);
+  };
+  $('wwxWatch').onclick=doWatch;
+  $('wwxStart').onclick=doStart;
+
+  document.addEventListener('keydown', function(e){
+    var openStart = !$('start').classList.contains('hide');
+    if(openStart && (e.key==='ArrowLeft'||e.key==='ArrowRight')){
+      var cards=[].slice.call(document.querySelectorAll('#eraCards .card'));
+      var i=cards.findIndex(function(c){return c.classList.contains('sel')});
+      i = e.key==='ArrowRight' ? Math.min(cards.length-1,i+1) : Math.max(0,i<0?0:i-1);
+      if(cards[i]){ [].forEach.call(cards,function(c){c.classList.remove('sel')}); cards[i].classList.add('sel'); try{ cards[i].scrollIntoView({block:'nearest'}); }catch(x){} }
+      e.preventDefault(); return;
+    }
+    if(openStart && e.key==='Enter'){
+      var sel=document.querySelector('#eraCards .card.sel');
+      if(sel){ enterEra(sel.getAttribute('data-era')); e.preventDefault(); }
+      return;
+    }
+    if(!$('wwxPicker').hidden){
+      if(e.key==='Escape'){ closePicker(); return; }
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Enter'){ try{ $('wwxList').dispatchEvent(new KeyboardEvent('keydown',{key:e.key})); }catch(x){} }
+    }
+  });
+
+  /* 地图点选 → 列表同步（#4844 / #4856 同一状态源） */
+  (function(){
+    var name=$('pickName'); if(!name) return;
+    new MutationObserver(function(){
+      var t=name.textContent||''; if(!t||t==='点选一个国家') return;
+      var id=null, keys=Object.keys(W.nations||{});
+      for(var i=0;i<keys.length;i++){ var n=W.nations[keys[i]]; if(n&&n.name===t){ id=keys[i]; break; } }
+      if(id&&id!==W.sel){ W.sel=id; if(!$('wwxPicker').hidden){ paintList(); paintSum(); } }
+    }).observe(name,{childList:true,characterData:true,subtree:true});
+  })();
+
+  /* 继续卡变化 → 重画（#4821 / #4837） */
+  (function(){
+    var bar=$('contbar'); if(!bar) return;
+    new MutationObserver(function(){
+      if(bar.classList.contains('on')) setTimeout(function(){ try{ paintCont(); }catch(e){} },0);
+    }).observe(bar,{attributes:true,attributeFilter:['class']});
+  })();
+
+  /* 开场动画（#4839：可跳过，播过不再强制） */
+  function intro(){
+    var seen=get('ww_intro_seen',0);
+    if(seen) return;
+    var box=$('wwxIntro'); if(!box) return;
+    box.hidden=false;
+    var done=function(){ box.hidden=true; set('ww_intro_seen',1); };
+    $('wwxIntroSkip').onclick=done;
+    setTimeout(done, 2600);
+  }
+
+  /* ---------- 启动 ---------- */
+  function boot(){
+    intro();
+    /* 先画基础（不依赖 world），统计较重放空闲帧 */
+    paintBuild();
+    var idle=window.requestIdleCallback||function(f){ return setTimeout(f,120); };
+    idle(function(){ try{ paintEraCards(); }catch(e){} });
+    var r=readRaw();
+    if(r.ok) paintCont();
+    else if(r.broken||r.old) setTimeout(function(){ showBad(r); },600);
+    $('wwxResetBtn')&&($('wwxResetBtn').onclick=resetAll);
+    $('wwxHelpBtn')&&($('wwxHelpBtn').onclick=function(){
+      confirmW('9.28.0 这版改了什么',
+        '· 时代卡显示领土/工业/军队/科技均值与可选国家数，未解锁写明条件<br>· 继续卡显示天数、国家、难度、版本、多久前存的<br>· 新开局覆盖进度会先说清丢多少天<br>· 坏档给三条出路：读备份 / 开新局 / 导出诊断<br>· 选国面板支持搜索（中文/代码/拼音）、按阵营政体地区筛选、最近三个国家、随机与观者模式<br>· 选中国显示首都/政体/关系/师数/人力，可查看、对比、关闭<br>· 宣战有二次确认和实力比<br>· 开局默认暂停，先看清再推进',
+        '知道了', function(){});
+    });
+    /* 把「上次」按钮做成「恢复默认」 */
+    var lb=$('wwxLastBtn');
+    if(lb) lb.onclick=function(){
+      var l=get('ww_last',null);
+      if(!l){ tip('还没有上次记录：先玩一局就会记住',2600); return; }
+      confirmW('恢复默认选择？','会清掉「上次玩过的时代/国家」记录，解锁进度和成就保留。','恢复默认',function(){
+        try{ LS.removeItem('ww_last'); }catch(e){}
+        paintBuild(); paintEraCards(); tip('已恢复默认',2400);
+      });
+    };
+    var rb=$('wwxResetBtn'); if(rb) rb.onclick=resetAll;
+    var hb=$('wwxHelpBtn'); if(hb) hb.onclick=function(){ 
+      confirmW('9.28.0 这版改了什么',
+        '开局与选国这一块全部重做：时代卡带数据差异与解锁条件、继续卡带天数国家难度版本、覆盖前二次确认、坏档三条出路、选国面板可搜索可筛选可对比、宣战有实力比与确认、开局默认暂停。',
+        '知道了', function(){});
+    };
+  }
+  if(document.readyState==='complete'||document.readyState==='interactive') setTimeout(boot,60);
+  else document.addEventListener('DOMContentLoaded', boot);
+
+  window.WWS_API={ openPicker:openPickerUI, close:closePicker, paintEraCards:paintEraCards, paintCont:paintCont, paintBuild:paintBuild,
+    read:readRaw, slot:slotInfo, dayText:dayText, enterEra:enterEra, reset:resetAll, stats:eraStats, locked:locked,
+    filtered:filtered, match:matchQ, pick:pickOne, start:doStart, watch:doWatch, cmp:cmpPanel, confirm:confirmW, tip:tip,
+    state:function(){ return { sel:W.sel, q:W.q, f:W.f, era:W.era, open:W.open, recent:W.recent, best:bestDay() }; },
+    cfg:{ LOCK_DAYS:LOCK_DAYS, VER:VER } };
+})();
+</script>
+
 </body>
 </html>
