@@ -12520,7 +12520,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.44.0';
+  var VERSION = '9.45.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12634,7 +12634,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.44.0';
+  var VERSION = '9.45.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12818,7 +12818,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.44.0';
+  var VERSION = '9.45.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -13052,7 +13052,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.44.0';
+  var VERSION = '9.45.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -13151,7 +13151,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.44.0';
+  var VERSION='9.45.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -13181,7 +13181,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.44.0';
+  var VERSION='9.45.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -13203,7 +13203,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.44.0';
+  var VERSION='9.45.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -13224,7 +13224,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.44.0';
+  var VERSION='9.45.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -13248,7 +13248,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.44.0';
+  var VERSION='9.45.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -13269,7 +13269,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.44.0';
+  var VERSION='9.45.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -14034,7 +14034,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.44.0';
+  var VER = '9.45.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -15577,7 +15577,7 @@ function updatePpChip(){
   }
 
   window.__n26 = {
-    ver: '9.44.0',
+    ver: '9.45.0',
     refresh: refresh,
     enhance: enhance,
     ask: ask, closeAsk: closeAsk,
@@ -15615,7 +15615,7 @@ function updatePpChip(){
 /* ===== n27：内政建设（F07）+ 军备生产（F08）= 9.31.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.44.0';
+  var VER = '9.45.0';
   var ST = {
     sort: 'type', pick: false, sel: {}, pause: {}, lastBq: null, done: [], plog: [], bl: [],
     lastEq: null, trend: [], qsig: '', t: 0
@@ -16105,7 +16105,7 @@ function updatePpChip(){
 /* ===== n28：科技树（F09）+ 国策树（F10）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.44.0';
+  var VER = '9.45.0';
   var ST = {
     scale: 1, q: '', lazy: 0, cmpA: 0, cmpB: 1, sel: null, fq: '', fbr: { mil: 1, eco: 1, dip: 1 },
     lastDay: -1, lastDone: -1, hist: [], fhist: [], sig: '', t: 0, ask: null, modal: null
@@ -16663,7 +16663,7 @@ function updatePpChip(){
 /* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.44.0';
+  var VER = '9.45.0';
   var KEY = 'ww29_tpl', KEYK = 'ww29_read';
   var ST = {
     airTpl: [], navTpl: [], tplName: '', regionOpen: 1, pickMode: 0, region: null, radius: 300,
@@ -17295,7 +17295,7 @@ function updatePpChip(){
 <script id="n30js">
 /* ===== n30：F13 图鉴 + F14 设置与存档 = 9.37.0 ===== */
 (function () {
-  var VER = '9.44.0', BUILD = '641';
+  var VER = '9.45.0', BUILD = '642';
   var K = 'ww30_', ST = {
     tab: 'nat', q: '', hist: [], cont: 'all', camp: 'all', sort: 'name', sel: null, cmp: [], fav: {},
     batch: 1, err: '', kb: -1, setq: '', grp: { play: 1, exp: 1, save: 0, adv: 0 },
@@ -17632,7 +17632,7 @@ function updatePpChip(){
       var desc;
       if (!s.o) desc = L('空槽 · 点「存」写入当前进度', 'empty');
       else desc = (s.o.era || '—') + ' · ' + (s.o.n || (s.o.s && s.o.s.player) || L('未知国家', '?')) + ' · ' + L('第 ' + (s.o.d || 0) + ' 天', 'day ' + (s.o.d || 0)) +
-        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.44.0'), 'v' + (s.o.ver || '9.44.0'));
+        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.45.0'), 'v' + (s.o.ver || '9.45.0'));
       return '<div class="n30it"><div class="l"><b>' + L('存档 ', 'Slot ') + i + '</b><em>' + esc(desc) + '</em></div>' +
         '<div class="r"><button data-n30="slotSave:' + i + '">' + L('存', 'Save') + '</button>' +
         '<button data-n30="slotLoad:' + i + '">' + L('读', 'Load') + '</button>' +
@@ -18070,7 +18070,7 @@ function updatePpChip(){
 <script id="n31js">
 /* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.37.0 ===== */
 (function () {
-  var VER = '9.44.0', BUILD = '633', K = 'ww31_';
+  var VER = '9.45.0', BUILD = '633', K = 'ww31_';
   var ST = {
     tab: 'night', sel: null, mm: 1, ar: 1, nato: 1, log: [], eco: [], cool: {}, moves: [],
     res: null, eres: null, pol: { oil: '1', rat: '1', lab: '1' }, polcd: 0, tax: '1',
@@ -19856,7 +19856,7 @@ function updatePpChip(){
 (function () {
   'use strict';
   var E = window.WW_ENGINE || {};
-  var VER = '9.44.0', BUILD = '641';
+  var VER = '9.45.0', BUILD = '642';
   function W() { try { return (window.__ww && __ww.world) || null; } catch (e) { return null; } }
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -20617,7 +20617,7 @@ function updatePpChip(){
 (function(){
 if(window.__n34boot) return; window.__n34boot=1;
   // ============ worldwar 9.38.0 n34：F21 作战计划 + F22 战争部/和谈/事件简报 ============
-  var VER = '9.44.0', BUILD = '641';
+  var VER = '9.45.0', BUILD = '642';
   function L() { try { return (typeof getLang === 'function' && getLang() === 'en') ? 'en' : 'zh'; } catch (e) { return 'zh'; } }
   function T(zh, en) { return L() === 'en' ? (en || zh) : zh; }
   function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
@@ -21940,7 +21940,7 @@ body:has(#n35diag.on) #tapPulse{ display:none !important; }
 (function(){
 if(window.__n35boot) return; window.__n35boot=1;
   // ============ n35 外壳：版本号 / 语言源统一 / 崩溃日志 / 错误边界 / 安全区 / 性能 / 刷新合并 ============
-  var VER = '9.44.0', BUILD = '641', K35 = 'ww35_';
+  var VER = '9.45.0', BUILD = '642', K35 = 'ww35_';
   var KCRASH = K35 + 'crash', KTOUR = K35 + 'tour', KPERF = K35 + 'perf', KLITE = K35 + 'lite';
 
   function L() {
@@ -23169,7 +23169,7 @@ html.n36rm *, html.n36rm *::before, html.n36rm *::after{
 </style>
 <script id="n36js">(function(){if(window.__n36boot)return;window.__n36boot=1;
   /* ============ 9.40.0 / 637 · 第八卷 A/B 段 ============ */
-  var VER = '9.44.0', BUILD = '641';
+  var VER = '9.45.0', BUILD = '642';
   var q = function (s, r) { return (r || document).querySelector(s); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var L = function () { try { return (window.getLang && window.getLang()) || 'zh'; } catch (e) { return 'zh'; } };
@@ -24741,7 +24741,7 @@ body.hoi-battle #n37mini{ opacity:.15; pointer-events:none; }
 </style>
 <script id="n37js"> (function () {
   if (window.__n37boot) return; window.__n37boot = 1;
-  var VER = '9.44.0', BUILD = '641';
+  var VER = '9.45.0', BUILD = '642';
   var K = 'ww37_';
   var LS = window.localStorage;
 
@@ -26498,7 +26498,7 @@ body.n38layOn #n38fab{opacity:.35}
 </style>
 <script id="n38js">(function () {
   if (window.__n38boot) return; window.__n38boot = 1;
-  var VER = '9.44.0', BUILD = '641';
+  var VER = '9.45.0', BUILD = '642';
   var K = 'ww38_';
   var LS = window.localStorage;
 
@@ -28018,7 +28018,7 @@ body.n39on #n39fab.on{display:none}
   var W = window.WW_ENGINE;
   if (!W || window.__n39) return;
 
-  var N39V = '9.44.0';
+  var N39V = '9.45.0';
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function mk(t, c, x) { var d = document.createElement(t); if (c) d.className = c; if (x != null) d.textContent = x; return d; }
@@ -29994,14 +29994,14 @@ body.n39on #n39fab.on{display:none}
       var raw = localStorage.getItem('n40_state');
       if (raw) {
         var o = JSON.parse(raw);
-        if (o && o.ver === '9.44.0' && o.player === (wd() && wd().player)) S = o;
+        if (o && o.ver === '9.45.0' && o.player === (wd() && wd().player)) S = o;
       }
     } catch (e) { }
     return S;
   }
   function save() {
     var s = store();
-    s.ver = '9.44.0';
+    s.ver = '9.45.0';
     s.player = wd() && wd().player;
     if (s.log.length > 200) s.log = s.log.slice(-200);
     try { localStorage.setItem('n40_state', JSON.stringify(s)); } catch (e) { }
@@ -30799,6 +30799,1088 @@ body.n39on #n39fab.on{display:none}
 
   if (document.readyState === 'complete') setTimeout(hookDiag, 1000);
   else window.addEventListener('load', function () { setTimeout(hookDiag, 1000); });
+})();
+
+</script>
+<style id="n41css">
+/* n41 省份内政 */
+#n41fab{position:fixed;z-index:9600;width:48px;height:48px;border-radius:50%;
+  border:1px solid rgba(190,150,90,.5);background:linear-gradient(180deg,rgba(96,76,38,.95),rgba(48,38,20,.96));
+  color:#f0d9a4;font:600 15px/1 system-ui;letter-spacing:1px;box-shadow:0 4px 14px rgba(0,0,0,.5);
+  display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;cursor:pointer}
+#n41fab:active{transform:scale(.94)}
+
+#n41panel{position:fixed;z-index:9601;top:0;right:0;height:100%;width:min(430px,96vw);
+  display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(24,22,16,.985),rgba(16,15,11,.99));
+  border-left:1px solid rgba(190,150,90,.3);box-shadow:-8px 0 30px rgba(0,0,0,.6);
+  transform:translateX(102%);transition:transform .24s ease;pointer-events:none;font-family:system-ui,-apple-system,sans-serif}
+#n41panel.on{transform:translateX(0);pointer-events:auto}
+#n41panel.wide{width:min(520px,98vw)}
+
+.p41head{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;flex:0 0 auto;
+  border-bottom:1px solid rgba(190,150,90,.18)}
+.p41head b{font:600 14px/1 system-ui;color:#f0d9a4;letter-spacing:2px}
+.p41head span{flex:1;color:#8a8272;font-size:10px;text-align:right}
+.p41head button{width:30px;height:30px;border:1px solid rgba(190,150,90,.3);background:#15170f;
+  color:#c9bfa6;border-radius:8px;font-size:13px;line-height:1}
+
+.p41tabs{display:flex;gap:5px;padding:8px 10px 7px;flex:0 0 auto}
+.p41tabs button{flex:1;height:32px;border-radius:8px;border:1px solid rgba(190,150,90,.22);
+  background:rgba(32,29,22,.8);color:#a79d86;font:500 11.5px/1 system-ui}
+.p41tabs button.on{background:linear-gradient(180deg,rgba(150,112,50,.55),rgba(96,72,32,.6));
+  border-color:rgba(224,186,110,.55);color:#ffecc4}
+
+#n41body{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:0 10px 10px;-webkit-overflow-scrolling:touch}
+#n41body .empty{padding:26px 14px;text-align:center;color:#7f7866;font-size:11.5px;line-height:1.9}
+#n41body .hint{margin:10px 0 2px;padding-top:8px;border-top:1px dashed rgba(190,150,90,.22);
+  font-size:10.5px;line-height:1.8;color:#a2977e}
+
+.lbar{display:flex;gap:6px;margin-bottom:6px}
+.lbar input{flex:1;height:32px;border-radius:8px;border:1px solid rgba(190,150,90,.22);
+  background:rgba(20,18,13,.9);color:#ddd3bd;font:500 11.5px/1 system-ui;padding:0 10px}
+.lbar input::placeholder{color:#6f6857}
+.lbar button{height:32px;padding:0 10px;border-radius:8px;border:1px solid rgba(190,150,90,.22);
+  background:rgba(32,29,22,.85);color:#a79d86;font:500 11px/1 system-ui}
+.lbar button.on{border-color:rgba(224,186,110,.55);color:#ffecc4}
+
+.sbar{display:flex;gap:5px;margin-bottom:7px}
+.sbar button{flex:1;height:28px;border-radius:7px;border:1px solid rgba(190,150,90,.18);
+  background:rgba(28,25,19,.8);color:#8f8672;font:500 10.5px/1 system-ui}
+.sbar button.on{border-color:rgba(224,186,110,.5);color:#f0d9a4;background:rgba(64,52,32,.7)}
+
+.prow{padding:7px 9px;border-radius:9px;border:1px solid rgba(190,150,90,.14);
+  background:rgba(30,27,20,.72);margin-bottom:6px;cursor:pointer}
+.prow .pl{display:flex;align-items:baseline;gap:6px}
+.prow .pl b{font:600 12px/1.3 system-ui;color:#e8ddc6}
+.prow .pl b .star{color:#e0ba6e;margin-left:3px;font-style:normal}
+.prow .pl b .oc{color:#8fb7d6;margin-left:3px;font-style:normal;font-size:9px;border:1px solid rgba(143,183,214,.5);
+  border-radius:4px;padding:0 3px}
+.prow .pl em{flex:1;font-style:normal;font-size:9.5px;color:#8b8272;text-align:right;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .pl i.tp{font-style:normal;font-size:9px;line-height:1.55;padding:0 4px;border-radius:4px;
+  border:1px solid rgba(190,150,90,.3);white-space:nowrap;opacity:.95}
+.prow .pn{display:flex;gap:8px;margin-top:3px;font-size:10px;color:#a79d86;flex-wrap:wrap}
+.prow .pn .ok{color:#6ad07c}
+.prow .pn .bad{color:#ff9b8a}
+.prow .pn .up{color:#6ad07c;font-style:normal}
+.prow .pn .dn{color:#ff9b8a;font-style:normal}
+.prow .pn .fl{color:#5f594a;font-style:normal}
+.prow .pocc{margin-top:3px;font-size:9.5px;color:#8fb7d6}
+
+.crow2{display:flex;flex-wrap:wrap;gap:5px}
+.pchip{height:28px;padding:0 9px;border-radius:7px;border:1px solid rgba(190,150,90,.2);
+  background:rgba(30,27,20,.8);color:#ddd3bd;font:500 10.5px/1 system-ui}
+.pchip .oc{color:#8fb7d6;margin-left:3px;font-style:normal}
+
+.dhead{display:flex;align-items:center;gap:8px;padding:5px 2px 8px}
+.dhead.small{padding:2px 2px 8px}
+.dhead .nav{width:30px;height:30px;border-radius:8px;border:1px solid rgba(190,150,90,.3);
+  background:rgba(30,27,20,.9);color:#e0ba6e;font:600 15px/1 system-ui}
+.dhead .dz{flex:1;text-align:center}
+.dhead .dz b{display:block;font:600 14px/1.3 system-ui;color:#f0d9a4}
+.dhead .dz span{font-size:10px}
+.dhead .dz em{display:block;font-style:normal;font-size:9.5px;color:#8b8272;margin-top:1px}
+
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.four .fc{background:rgba(38,34,27,.72);border:1px solid rgba(190,150,90,.16);border-radius:9px;
+  padding:7px 6px;text-align:center}
+.four .fc b{display:block;font:600 15px/1.1 system-ui;color:#f0d9a4}
+.four .fc span{display:block;font-size:9px;color:#8b8272;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.drow{display:flex;align-items:baseline;gap:6px;padding:5px 2px;border-bottom:1px solid rgba(190,150,90,.09);font-size:10.5px}
+.drow i{flex:0 0 52px;font-style:normal;color:#8b8272}
+.drow b{color:#e8ddc6;font-weight:600}
+.drow em{flex:1;font-style:normal;color:#7f7866;text-align:right;font-size:9.5px}
+
+.bar{position:relative;height:18px;border-radius:9px;background:rgba(20,18,14,.9);
+  border:1px solid rgba(190,150,90,.16);overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#8a6a34,#e0ba6e)}
+.bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font:600 9.5px/1 system-ui;color:#1a1710}
+.bar.sm{height:16px;margin:0}
+.bar.sm span{font-size:9px;color:#e8ddc6;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.bar.sm i{border-radius:6px}
+
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+.acts button{height:34px;border-radius:8px;border:1px solid rgba(190,150,90,.24);
+  background:rgba(40,35,26,.9);color:#d6cbb2;font:500 11px/1 system-ui}
+.acts button.on{border-color:rgba(224,186,110,.6);color:#ffecc4;background:rgba(64,52,32,.85)}
+
+.qtitle,.gtitle{font-size:11.5px;color:#f0d9a4;font-weight:600;margin:10px 0 6px}
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bcard{background:rgba(33,30,23,.8);border:1px solid rgba(190,150,90,.16);border-radius:10px;padding:8px}
+.bcard.off{opacity:.55}
+.bcard b{display:block;font:600 12px/1.2 system-ui;color:#e8ddc6}
+.bcard em{display:block;font-style:normal;font-size:9.5px;color:#8b8272;margin:2px 0 3px}
+.bcard span{display:block;font-size:10px;color:#c9bfa6}
+.bcard button{width:100%;height:28px;margin-top:5px;border-radius:7px;border:1px solid rgba(190,150,90,.28);
+  background:rgba(56,46,28,.9);color:#e0ba6e;font:500 10.5px/1 system-ui}
+.bcard button[disabled]{color:#6f6857;border-color:rgba(190,150,90,.12);background:rgba(30,27,20,.6)}
+
+.qrow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;
+  border:1px solid rgba(190,150,90,.14);background:rgba(30,27,20,.72);margin-bottom:5px}
+.qrow>div:first-child{flex:0 0 96px}
+.qrow b{display:block;font:600 11px/1.2 system-ui;color:#e8ddc6}
+.qrow em{display:block;font-style:normal;font-size:9px;color:#8b8272}
+.qrow .bar{flex:1;margin:0}
+.qrow button{height:28px;padding:0 8px;border-radius:7px;border:1px solid rgba(190,150,90,.22);
+  background:rgba(40,35,26,.9);color:#a79d86;font:500 10px/1 system-ui}
+
+.grow{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:9px;
+  border:1px solid rgba(190,150,90,.14);background:rgba(30,27,20,.72);margin-bottom:5px}
+.grow b{flex:0 0 104px;font:600 11px/1.2 system-ui;color:#e8ddc6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grow .bar{flex:1;margin:0}
+.grow em{flex:0 0 32px;font-style:normal;font-size:9.5px;color:#a79d86;text-align:right}
+.grow button{height:28px;padding:0 7px;border-radius:7px;border:1px solid rgba(190,150,90,.22);
+  background:rgba(40,35,26,.9);color:#c9bfa6;font:500 10px/1 system-ui}
+
+.evrow{display:flex;align-items:baseline;gap:6px;padding:4px 2px;font-size:10.5px;color:#a79d86;
+  border-bottom:1px solid rgba(190,150,90,.08)}
+.evrow b{color:#e8ddc6;font-weight:600}
+.evrow em{flex:1;font-style:normal;color:#e0ba6e}
+.evrow span{font-size:9px;color:#7f7866}
+
+.best{padding:8px 9px;border-radius:9px;border:1px solid rgba(224,186,110,.4);
+  background:rgba(58,48,28,.7)}
+.best b{font:600 12px/1.3 system-ui;color:#ffecc4}
+.best em{display:block;font-style:normal;font-size:10px;color:#b9ae94;margin:2px 0 6px}
+.best button{height:30px;width:100%;border-radius:7px;border:1px solid rgba(224,186,110,.5);
+  background:rgba(88,68,36,.9);color:#ffecc4;font:600 11px/1 system-ui}
+
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sc{background:rgba(38,34,27,.72);border:1px solid rgba(190,150,90,.16);border-radius:9px;padding:9px 8px}
+.sc b{display:block;font:600 16px/1.1 system-ui;color:#f0d9a4}
+.sc span{display:block;font-size:9.5px;color:#8b8272;margin-top:3px}
+
+.p41foot{flex:0 0 auto;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;
+  border-top:1px solid rgba(190,150,90,.16);font-size:10px;color:#8a8272}
+.p41foot span{flex:1}
+.p41foot button{height:28px;padding:0 9px;border-radius:7px;border:1px solid rgba(190,150,90,.24);
+  background:rgba(40,35,26,.9);color:#c9bfa6;font:500 10px/1 system-ui}
+
+#n41menu{position:fixed;z-index:9700;min-width:132px;padding:6px;border-radius:10px;
+  background:rgba(26,23,17,.98);border:1px solid rgba(190,150,90,.4);box-shadow:0 8px 22px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;gap:4px}
+#n41menu b{padding:3px 6px 5px;font:600 11px/1.2 system-ui;color:#f0d9a4;border-bottom:1px solid rgba(190,150,90,.16)}
+#n41menu button{height:30px;border-radius:7px;border:1px solid rgba(190,150,90,.18);
+  background:rgba(40,35,26,.9);color:#c9bfa6;font:500 10.5px/1 system-ui;text-align:left;padding:0 8px}
+
+#n41toast{position:fixed;z-index:9800;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);
+  transform:translate(-50%,8px);max-width:min(80vw,340px);padding:8px 12px;border-radius:10px;
+  background:rgba(28,24,16,.96);border:1px solid rgba(224,186,110,.4);color:#ffecc4;
+  font:500 11.5px/1.5 system-ui;text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+#n41toast.on{opacity:1;transform:translate(-50%,0)}
+
+#n41diagblk{margin-top:10px}
+#n41diagblk .dbtns{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+#n41diagblk .dbtns button{height:28px;padding:0 9px;border-radius:7px;border:1px solid rgba(190,150,90,.3);
+  background:rgba(40,35,26,.9);color:#c9bfa6;font:500 10.5px/1 system-ui}
+
+@media (max-height:440px){
+  .p41head{height:38px}
+  .p41tabs button{height:28px}
+  .p41foot{height:32px}
+  .four .fc b{font-size:13px}
+  #n41panel{width:min(400px,92vw)}
+}
+@media (max-width:380px){
+  .four{grid-template-columns:repeat(2,1fr)}
+  .bgrid{grid-template-columns:1fr}
+  .acts{grid-template-columns:1fr}
+}
+
+</style>
+<script id="n41js">
+/* n41 省份内政层 —— 第九卷 D 段 #5446-#5470（25 条） */
+(function () {
+  var W = window.WW_ENGINE;
+  if (!W) return;
+  var KEY = 'n41_state';
+
+  function q(s) { return document.querySelector(s); }
+  function qa(s) { return [].slice.call(document.querySelectorAll(s)); }
+  function mk(t, c) { var e = document.createElement(t); if (c) e.className = c; return e; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function wd() { return window.__ww && window.__ww.world; }
+  function nm(id) { var w = wd(); return (w && w.nations[id] && w.nations[id].name) || id || '—'; }
+  function toast(msg) {
+    var t = q('#n41toast');
+    if (!t) { t = mk('div', ''); t.id = 'n41toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(t._tm);
+    t._tm = setTimeout(function () { t.classList.remove('on'); }, 2400);
+  }
+
+  /* ---------- 本地状态 ---------- */
+  var S = null;
+  function load() {
+    if (S) return S;
+    try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
+    if (!S || typeof S !== 'object') S = {};
+    S.focus = S.focus || [];
+    S.renamed = S.renamed || {};
+    S.assim = S.assim || {};
+    S.resv = S.resv || {};
+    S.ev = S.ev || [];
+    S.trend = S.trend || {};
+    S.queue = S.queue || [];
+    S.keep = S.keep || {};
+    S.zones = S.zones || [];
+    S.key = S.key || '';
+    return S;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(load())); } catch (e) { } }
+
+  /* 换局校验：局标识变了就清空本地状态 */
+  function ensure() {
+    var s = load(), w = wd();
+    if (!w) return s;
+    var key = (w.player || '') + '|' + (w.seed || w.gid || w.mapSeed || '');
+    if (s.key !== key) {
+      s.focus = []; s.renamed = {}; s.assim = {}; s.resv = {}; s.ev = []; s.trend = {}; s.queue = []; s.keep = {}; s.zones = [];
+      s.key = key; save();
+    }
+    return s;
+  }
+
+  /* ---------- 省份基础 ---------- */
+  function feats(w) { return (w && w.feats) || []; }
+  function mineFeats(w) { return feats(w).filter(function (f) { return f.own === w.player; }); }
+  function byFid(w, fid) { return feats(w).filter(function (f) { return String(f.i) === String(fid); })[0] || null; }
+  function isOcc(f) { return !!(f && f.o && f.o !== f.own); }
+  function pname(f) { var s = load(); return (s.renamed[f.i] || f.z || '省份'); }
+  function stats(w, f) {
+    var st = { pop: 1, eco: 1, ind: 1, dev: 0 };
+    try { st = W.provinceStats(w, f) || st; } catch (e) { }
+    return st;
+  }
+
+  /* 省份类型 #5447 */
+  function ptype(w, f) {
+    var bs = [];
+    try { bs = W.provinceBuilds(f) || []; } catch (e) { }
+    if (f.isCap) return '首都';
+    if (f.ter === '城市') return '城市';
+    if (bs.indexOf('shop') >= 0 || stats(w, f).ind >= 5) return '工业';
+    if (bs.indexOf('fort') >= 0 || (f.lvl || 0) >= 2) return '军事';
+    if (f.res && f.res !== '粮食') return '资源';
+    return '农业';
+  }
+  var TYPE_COLOR = { '首都': '#e0ba6e', '城市': '#8fb7d6', '工业': '#c98f6a', '军事': '#a8896a', '资源': '#86c08a', '农业': '#9dbb6a' };
+
+  /* 资源存量 #5458 */
+  function resLeft(f) { var s = load(); return s.resv[f.i] == null ? 100 : s.resv[f.i]; }
+  function resDry(f) { return resLeft(f) <= 0; }
+
+  /* 产出：核心 / 占领（减半）、专注、同化、枯竭 */
+  function yields(w, f) {
+    var st = stats(w, f), s = load();
+    var pop = +st.pop || 0, ind = +st.ind || 0, eco = +st.eco || 1;
+    var k = 1;
+    if (isOcc(f) && (s.assim[f.i] || 0) < 1) k *= 0.5 * (0.5 + 0.5 * (s.assim[f.i] || 0));   // #5452 占领区产出减半，随同化回升
+    if (s.focus.indexOf(f.i) >= 0) k *= 1.12;                                               // #5450 专注 +12%
+    if (resDry(f)) k *= 0.5;                                                                 // #5458 资源枯竭
+    var bg = 0;
+    try { bg = (W.provinceBuilds(f) || []).length; } catch (e) { }
+    return {
+      pop: Math.round(pop * 100) / 100,
+      ind: Math.round((ind + bg * 0.5) * k * 10) / 10,
+      res: f.res || '无',
+      resLeft: resLeft(f),
+      fort: (f.lvl || 0) + (bg ? 1 : 0),
+      gold: Math.round((4 + eco * 6 + ind * 2) * k),
+      k: Math.round(k * 100) / 100
+    };
+  }
+
+  /* 趋势 #5464 */
+  function trendOf(w, f) {
+    var s = load(), t = s.trend[f.i];
+    if (!t || !t.length) return { pop: 0, ind: 0 };
+    if (t.length < 2) return { pop: 0, ind: 0 };
+    var a = t[t.length - 2], b = t[t.length - 1];
+    return { pop: b.pop - a.pop, ind: b.ind - a.ind };
+  }
+
+  /* 驻军 #5466 */
+  function garrison(w, f) {
+    var n = 0, t = 0;
+    (w.armies || []).forEach(function (a) { if (a.owner === w.player && a.tf === f.i) { n++; t += a.troops || 0; } });
+    return { n: n, troops: Math.round(t) };
+  }
+
+  /* 补给 / 连接 #5467 #5468 */
+  function supplyOf(f) {
+    if (f._cut || f.pocket) return { ok: false, t: '被切断', v: 0 };
+    var v = (f.sup == null ? 1 : f.sup);
+    if (f.supD === 99 || v <= 0.28) return { ok: false, t: '补给中断', v: v };
+    if (v < 0.6) return { ok: false, t: '补给偏低 ' + Math.round(v * 100) + '%', v: v };
+    return { ok: true, t: '补给正常 ' + Math.round(v * 100) + '%', v: v };
+  }
+
+  /* 合并经济区 #5470 */
+  function zoneOf(f) {
+    var s = load();
+    for (var i = 0; i < s.zones.length; i++) if (s.zones[i].indexOf(f.i) >= 0) return s.zones[i];
+    return null;
+  }
+
+  /* ---------- 建设队列 #5448 #5449 ---------- */
+  var BUILD_KEYS = ['farm', 'shop', 'fort', 'market', 'school', 'port', 'watch'];
+  function bLabel(k) { return (W.BUILD && W.BUILD[k] && W.BUILD[k].n) || k; }
+  function bCost(w, k) { try { return W.buildCost(w, k) || 0; } catch (e) { return 0; } }
+  function bDays(k) { return (W.BUILD_DAYS && W.BUILD_DAYS[k]) || 4; }
+  function bEffect(k) {
+    return { farm: '粮产/人口', shop: '工业 +', fort: '守备 +', market: '税收 +', school: '科研/稳定', port: '海运/补给', watch: '预警/视野' }[k] || '';
+  }
+  function slots(w, f) { try { return W.buildSlots(f); } catch (e) { return 3; } }
+  function built(w, f) { try { return (W.provinceBuilds(f) || []).length; } catch (e) { return 0; } }
+
+  function queueAdd(fid, type) {
+    var s = load();
+    s.queue.push({ id: 'q' + Date.now() + rnd(999), fid: fid, type: type, left: bDays(type), total: bDays(type), paused: false });
+    save();
+    return s.queue[s.queue.length - 1];
+  }
+  function queueOf(fid) { return load().queue.filter(function (it) { return String(it.fid) === String(fid); }); }
+  function queueStep(w) {
+    var s = load();
+    if (!s.queue.length) return 0;
+    var done = 0;
+    for (var i = s.queue.length - 1; i >= 0; i--) {
+      var it = s.queue[i];
+      if (it.paused) continue;
+      it.left--;
+      if (it.left <= 0) {
+        var f = byFid(w, it.fid);
+        if (f && f.own === w.player) {
+          var r = null;
+          try { r = W.build(w, w.player, f.i, it.type); } catch (e) { }
+          if (r && !r.ok) { it.paused = true; it.err = r.msg || '开工失败'; continue; }
+          /* 直接接入引擎队列并把工期压到 1 天，避免二次等待 */
+          try {
+            var n2 = w.nations[w.player];
+            if (n2 && n2.bq && n2.bq.length) {
+              var last = null;
+              n2.bq.forEach(function (qit) { if (String(qit.f) === String(f.i) && qit.t === it.type) last = qit; });
+              if (last) last.left = 1;
+            }
+          } catch (e) { }
+          done++;
+          if (w.nations[w.player]) W.invalidateProvTotals(w.nations[w.player]);
+          s.queue.splice(i, 1);
+        }
+      }
+    }
+    if (done) save(); else save();
+    return done;
+  }
+
+  /* 对外 */
+  window.__n41 = {
+    load: load, save: save, ensure: ensure, feat: feats, mine: mineFeats, byFid: byFid,
+    isOcc: isOcc, ptype: ptype, pname: pname, stats: stats, yields: yields, trendOf: trendOf,
+    garrison: garrison, supplyOf: supplyOf, resLeft: resLeft, resDry: resDry,
+    zoneOf: zoneOf, slots: slots, built: built, bCost: bCost, bDays: bDays, bLabel: bLabel, bEffect: bEffect,
+    BUILD_KEYS: BUILD_KEYS, TYPE_COLOR: TYPE_COLOR,
+    queueAdd: queueAdd, queueOf: queueOf, queueStep: queueStep,
+    toast: toast, q: q, qa: qa, mk: mk, clamp: clamp, wd: wd, nm: nm
+  };
+})();
+
+/* n41 循环层：事件 / 趋势 / 同化 / 资源 / 占领建筑 / 税收加成 */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n41;
+  if (!W || !N) return;
+  var S = N.load;
+
+  /* ---------- 税收：专注 + 同化 真实加成 ---------- */
+  var pt0 = W.provTotals;
+  if (pt0) {
+    W.provTotals = function (w, n) {
+      var t = pt0.apply(W, arguments);
+      if (!t || !n) return t;
+      var s = S();
+      var foc = 0;
+      (s.focus || []).forEach(function (fid) {
+        var f = N.byFid(w, fid);
+        if (f && f.own === n.id) foc++;
+      });
+      var bonus = 1 + Math.min(0.36, foc * 0.12);
+      var out = {};
+      for (var k in t) out[k] = t[k];
+      out.taxGold = Math.round((t.taxGold || 0) * bonus * 100) / 100;
+      return out;
+    };
+  }
+
+  /* ---------- 事件表 #5459 ---------- */
+  var EVENTS = [
+    { k: 'strike', t: '罢工', d: '工人停工，工业产出下滑，抵抗上升', fn: function (w, f) { f.resist = Math.min(0.95, (f.resist || 0) + 0.12); f._n41dip = (w.day || 0); } },
+    { k: 'harvest', t: '丰收', d: '粮食增产，地方经济提振', fn: function (w, f, n) { if (n) n.gold = (n.gold || 0) + 60; f.inv = (f.inv || 0); } },
+    { k: 'boom', t: '工业景气', d: '工厂订单增加，税收上涨', fn: function (w, f, n) { if (n) n.gold = (n.gold || 0) + 90; } },
+    { k: 'unrest', t: '民变', d: '抵抗明显上升，需要镇压', fn: function (w, f) { f.resist = Math.min(0.95, (f.resist || 0) + 0.2); } },
+    { k: 'dry', t: '资源枯竭', d: '老矿产量下滑，资源存量见底', fn: function (w, f) { var s = S(); s.resv[f.i] = 0; } },
+    { k: 'found', t: '新矿脉', d: '探明新储量，资源回升', fn: function (w, f) { var s = S(); s.resv[f.i] = 100; } }
+  ];
+
+  /* ---------- 主循环 ---------- */
+  var lastDay = null, lastEvDay = null;
+
+  function tick() {
+    var w = N.wd();
+    if (!w) return;
+    N.ensure();
+    var s = S();
+    var d = w.day || 0;
+    if (lastDay === d) return;
+
+    /* 趋势采样（每 10 天一次，保留 6 个点）#5464 */
+    if (lastDay == null || d - (lastDay || 0) >= 10 || d < lastDay) {
+      N.mine(w).forEach(function (f) {
+        var st = N.stats(w, f);
+        var arr = s.trend[f.i] || (s.trend[f.i] = []);
+        arr.push({ d: d, pop: Math.round(st.pop * 100) / 100, ind: st.ind });
+        if (arr.length > 6) arr.shift();
+      });
+      lastDay = d;
+    }
+
+    /* 同化推进 #5453：占领区每天 +0.8%，满 1 视为核心 */
+    N.mine(w).forEach(function (f) {
+      if (!N.isOcc(f)) { s.assim[f.i] = 1; return; }
+      var a = s.assim[f.i] == null ? 0 : s.assim[f.i];
+      s.assim[f.i] = Math.min(1, a + 0.008);
+    });
+
+    /* 资源消耗 #5458：每 30 天 -6 */
+    if (d % 30 === 0) {
+      N.mine(w).forEach(function (f) {
+        var r = N.resLeft(f);
+        if (r > 0) s.resv[f.i] = Math.max(0, r - 6);
+      });
+    }
+
+    /* 省份事件 #5459：每 21 天最多一次 */
+    if (lastEvDay == null || d - lastEvDay >= 21) {
+      var pool = N.mine(w);
+      if (pool.length) {
+        var f = pool[Math.floor(Math.random() * pool.length)];
+        var ev = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+        try { ev.fn(w, f, w.nations[w.player]); } catch (e) { }
+        var rec = { d: d, fid: f.i, z: N.pname(f), k: ev.k, t: ev.t, d2: ev.d };
+        s.ev.push(rec);
+        if (s.ev.length > 60) s.ev.shift();
+        N.toast('省事件 · ' + N.pname(f) + '：' + ev.t + '（' + ev.d + '）');
+        lastEvDay = d;
+      }
+    }
+
+    /* 占领后建筑保留 #5460：新占领区 60% 保留、40% 摧毁（只判一次） */
+    N.mine(w).forEach(function (f) {
+      if (!N.isOcc(f) || s.keep[f.i] != null) { return; }
+      var keep = Math.random() < 0.6;
+      s.keep[f.i] = keep ? 1 : 0;
+      if (!keep && (f.b || 0) > 0) { f.b = Math.max(0, Math.floor(f.b / 2)); }
+    });
+
+    /* 建设队列推进 #5448 */
+    var done = N.queueStep(w);
+    if (done) N.toast('建设完成 ' + done + ' 项');
+
+    N.save();
+    if (window.__n41Sync) window.__n41Sync();
+  }
+
+  function drop(w, fid) { /* 测试/工具用：立刻跑一次事件 */ return tick(); }
+
+  window.__n41AI = { tick: tick, EVENTS: EVENTS, force: function () { lastEvDay = null; lastDay = null; tick(); } };
+  setInterval(function () { try { tick(); } catch (e) { if (window.console) console.warn('n41 tick', e && e.message); } }, 1100);
+  setTimeout(function () { try { N.ensure(); tick(); } catch (e) { } }, 2200);
+})();
+
+/* n41 UI：省份面板 5 tab */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n41;
+  if (!W || !N) return;
+  var q = N.q, qa = N.qa, mk = N.mk;
+
+  var open = false, tab = 'list', sel = null, sortKey = 'pop', asc = false, kw = '', collapsed = false, longMenu = null;
+  var OTHER_FABS = ['n37fab', 'n38fab', 'n39fab', 'n40fab'];
+
+  /* ---------------- 骨架 ---------------- */
+  function panel() {
+    var p = q('#n41panel');
+    if (p) return p;
+    p = mk('div', '');
+    p.id = 'n41panel';
+    p.innerHTML =
+      '<div class="p41head"><b>省份</b><span id="n41meta">—</span><button type="button" id="n41close">✕</button></div>' +
+      '<div class="p41tabs" id="n41tabs">' +
+      '<button type="button" data-t="list" class="on">列表</button>' +
+      '<button type="button" data-t="det">详情</button>' +
+      '<button type="button" data-t="build">建设</button>' +
+      '<button type="button" data-t="gov">治理</button>' +
+      '<button type="button" data-t="sum">汇总</button></div>' +
+      '<div id="n41body"></div>' +
+      '<div class="p41foot" id="n41foot">—</div>';
+    document.body.appendChild(p);
+    p.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-t],[data-act]');
+      if (!t) return;
+      var tt = t.getAttribute('data-t');
+      if (tt) { tab = tt; qa('#n41tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tt); }); render(); return; }
+      var act = t.getAttribute('data-act'), id = t.getAttribute('data-id'), k = t.getAttribute('data-k');
+      doAct(act, id, k);
+    });
+    q('#n41close').onclick = function () { show(false); };
+    p.addEventListener('pointerdown', watchLong);
+    p.addEventListener('pointerup', cancelLong);
+    p.addEventListener('pointercancel', cancelLong);
+    p.addEventListener('pointermove', cancelLong);
+    /* 详情页左右滑动切省 #5455 */
+    var sx = 0, sy = 0, tracking = false;
+    p.addEventListener('touchstart', function (e) {
+      if (tab !== 'det' || !e.touches.length) return;
+      var t = e.touches[0]; sx = t.clientX; sy = t.clientY; tracking = true;
+    }, { passive: true });
+    p.addEventListener('touchend', function (e) {
+      if (!tracking || tab !== 'det') return;
+      tracking = false;
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) > 60 && Math.abs(dy) < 50) stepProv(dx > 0 ? -1 : 1);
+    });
+    return p;
+  }
+
+  var longTimer = null, longStart = null;
+  function watchLong(e) {
+    var row = e.target.closest ? e.target.closest('.prow') : null;
+    if (!row) return;
+    longStart = { x: e.clientX, y: e.clientY, fid: row.getAttribute('data-id') };
+    clearTimeout(longTimer);
+    longTimer = setTimeout(function () {
+      if (!longStart) return;
+      openMenu(longStart.fid, longStart.x, longStart.y);
+    }, 480);
+  }
+  function cancelLong(e) {
+    if (longStart && e && (Math.abs(e.clientX - longStart.x) > 12 || Math.abs(e.clientY - longStart.y) > 12)) clearTimeout(longTimer);
+    clearTimeout(longTimer);
+  }
+
+  /* 长按快捷菜单 #5465 */
+  function openMenu(fid, x, y) {
+    closeMenu();
+    var w = N.wd(); var f = N.byFid(w, fid);
+    if (!f) return;
+    var m = mk('div', ''); m.id = 'n41menu';
+    m.innerHTML = '<b>' + N.pname(f) + '</b>' +
+      '<button type="button" data-act="gdet" data-id="' + fid + '">看详情</button>' +
+      '<button type="button" data-act="focus" data-id="' + fid + '">设为专注</button>' +
+      '<button type="button" data-act="inv" data-id="' + fid + '">投资开发</button>' +
+      '<button type="button" data-act="pac" data-id="' + fid + '">镇压抵抗</button>' +
+      '<button type="button" data-act="loc" data-id="' + fid + '">地图定位</button>';
+    document.body.appendChild(m);
+    m.style.left = Math.max(8, Math.min(window.innerWidth - 150, (x || 40) - 40)) + 'px';
+    m.style.top = Math.max(60, Math.min(window.innerHeight - 210, (y || 200) - 20)) + 'px';
+    setTimeout(function () { document.addEventListener('pointerdown', outsideClose, { once: true }); }, 30);
+    longMenu = m;
+  }
+  function outsideClose(e) { if (longMenu && !longMenu.contains(e.target)) closeMenu(); }
+  function closeMenu() { if (longMenu) { longMenu.remove(); longMenu = null; } }
+
+  function show(v) {
+    var p = panel();
+    open = v !== false;
+    p.classList.toggle('on', open);
+    if (open) { N.ensure(); render(); }
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function render() {
+    var w = N.wd();
+    if (!w) return;
+    var box = q('#n41body'); if (!box) return;
+    var mine = N.mine(w);
+    var meta = q('#n41meta');
+    if (meta) meta.textContent = mine.length + ' 省 · 第 ' + (w.day || 0) + ' 天';
+    if (tab === 'list') { box.innerHTML = renderList(w, mine); bindKw(); }
+    else if (tab === 'det') box.innerHTML = renderDet(w, mine);
+    else if (tab === 'build') box.innerHTML = renderBuild(w, mine);
+    else if (tab === 'gov') box.innerHTML = renderGov(w, mine);
+    else box.innerHTML = renderSum(w, mine);
+    renderFoot(w, mine);
+    var p = q('#n41panel'); if (p) p.classList.toggle('wide', tab === 'build');
+  }
+
+  function sortList(w, mine) {
+    var arr = mine.slice();
+    if (kw) {
+      var k = kw.toLowerCase();
+      arr = arr.filter(function (f) { return (N.pname(f) + f.ter + (f.res || '')).toLowerCase().indexOf(k) >= 0; });
+    }
+    arr.sort(function (a, b) {
+      var va, vb;
+      if (sortKey === 'ind') { va = N.stats(w, a).ind; vb = N.stats(w, b).ind; }
+      else if (sortKey === 'resist') { va = a.resist || 0; vb = b.resist || 0; }
+      else if (sortKey === 'dev') { va = N.stats(w, a).dev; vb = N.stats(w, b).dev; }
+      else { va = N.stats(w, a).pop; vb = N.stats(w, b).pop; }
+      return (va - vb) * (asc ? 1 : -1);
+    });
+    return arr;
+  }
+
+  function renderList(w, mine) {
+    var s = N.load();
+    var arr = sortList(w, mine);
+    var out = '<div class="lbar">' +
+      '<input id="n41kw" type="search" placeholder="搜省名 / 地形 / 资源" value="' + kw.replace(/"/g, '') + '">' +
+      '<button type="button" data-act="collapse" class="' + (collapsed ? 'on' : '') + '">' + (collapsed ? '展开' : '收起') + '</button></div>';
+    out += '<div class="sbar">' +
+      ['pop', 'ind', 'resist', 'dev'].map(function (k) {
+        var n = { pop: '人口', ind: '工业', resist: '叛乱', dev: '开发' }[k];
+        return '<button type="button" data-act="sort" data-k="' + k + '" class="' + (sortKey === k ? 'on' : '') + '">' + n + (sortKey === k ? (asc ? ' ↑' : ' ↓') : '') + '</button>';
+      }).join('') + '</div>';
+    if (!arr.length) {
+      out += '<div class="empty">没有匹配的省份。<br>换个关键词，或者清空搜索。</div>';
+      return out;
+    }
+    if (collapsed) {
+      out += '<div class="crow2">' + arr.map(function (f) {
+        var occ = N.isOcc(f);
+        return '<button type="button" class="pchip" data-act="gdet" data-id="' + f.i + '">' + N.pname(f) + (occ ? '<i class="oc">占</i>' : '') + '</button>';
+      }).join('') + '</div>';
+      return out;
+    }
+    out += arr.slice(0, 60).map(function (f) {
+      var y = N.yields(w, f), g = N.garrison(w, f), sup = N.supplyOf(f), tr = N.trendOf(w, f);
+      var foc = s.focus.indexOf(f.i) >= 0;
+      var occ = N.isOcc(f), as = Math.round((s.assim[f.i] || 0) * 100);
+      var arrow = function (v) { return v > 0.01 ? '<i class="up">↑</i>' : v < -0.01 ? '<i class="dn">↓</i>' : '<i class="fl">·</i>'; };
+      return '<div class="prow" data-act="gdet" data-id="' + f.i + '">' +
+        '<div class="pl"><b>' + N.pname(f) + (foc ? '<i class="star">★</i>' : '') + (occ ? '<i class="oc">占</i>' : '') + '</b>' +
+        '<i class="tp" style="color:' + N.TYPE_COLOR[N.ptype(w, f)] + ';border-color:' + N.TYPE_COLOR[N.ptype(w, f)] + '">' + N.ptype(w, f) + '</i>' +
+        '<em>' + f.ter + ' · ' + (y.res && y.res !== '无' ? y.res : '—') + '</em></div>' +
+        '<div class="pn"><span>人 ' + y.pop + arrow(tr.pop) + '</span><span>工 ' + y.ind + arrow(tr.ind) + '</span>' +
+        '<span class="' + (sup.ok ? 'ok' : 'bad') + '">' + (sup.ok ? '●' : '▲') + sup.t + '</span>' +
+        '<span>驻 ' + g.troops + '</span></div>' +
+        (occ ? '<div class="pocc">占领区 · 同化 ' + as + '%</div>' : '') +
+        '</div>';
+    }).join('');
+    return out;
+  }
+
+  function bindKw() { /* #5462 省份搜索 */
+    var inp = q('#n41kw');
+    if (!inp) return;
+    inp.oninput = function () { kw = inp.value; render(); var i2 = q('#n41kw'); if (i2) { i2.focus(); i2.setSelectionRange(i2.value.length, i2.value.length); } };
+  }
+
+  function pickSel(w, mine) {
+    if (sel != null) { var f = N.byFid(w, sel); if (f) return f; }
+    var arr = sortList(w, mine);
+    return arr[0] || null;
+  }
+
+  function stepProv(dir) {
+    var w = N.wd(); if (!w) return;
+    var arr = sortList(w, N.mine(w));
+    var now = arr.map(function (f) { return f.i; });
+    var i = now.indexOf(sel);
+    if (i < 0) i = 0;
+    i = (i + dir + now.length) % now.length;
+    sel = now[i];
+    render();
+  }
+
+  function renderDet(w, mine) {
+    var f = pickSel(w, mine);
+    if (!f) return '<div class="empty">你还没有自己的省份。</div>';
+    sel = f.i;
+    var s = N.load(), y = N.yields(w, f), st = N.stats(w, f), g = N.garrison(w, f), sup = N.supplyOf(f);
+    var occ = N.isOcc(f), as = Math.round((s.assim[f.i] || 0) * 100);
+    var foc = s.focus.indexOf(f.i) >= 0;
+    var zone = N.zoneOf(f);
+    var cap = 3;
+    var out = '<div class="dhead">' +
+      '<button type="button" class="nav" data-act="prev">‹</button>' +
+      '<div class="dz"><b>' + N.pname(f) + '</b><span style="color:' + N.TYPE_COLOR[N.ptype(w, f)] + '">' + N.ptype(w, f) + '</span>' +
+      '<em>' + (occ ? '占领区 · 原属 ' + N.nm(f.o) : '核心领土') + (zone ? ' · 经济区' : '') + '</em></div>' +
+      '<button type="button" class="nav" data-act="next">›</button></div>';
+    out += '<div class="four">' +
+      '<div class="fc"><b>' + y.pop + '</b><span>人口</span></div>' +
+      '<div class="fc"><b>' + y.ind + '</b><span>工业</span></div>' +
+      '<div class="fc"><b>' + ((y.res && y.res !== '无') ? y.resLeft : '—') + '</b><span>' + ((y.res && y.res !== '无') ? '资源 ' + y.res : '无资源') + '</span></div>' +
+      '<div class="fc"><b>' + y.fort + '</b><span>要塞</span></div></div>';
+    out += '<div class="drow"><i>产出系数</i><b>' + Math.round(y.k * 100) + '%</b><em>' +
+      (occ ? '占领区减半' : '核心全额') + (foc ? ' · 专注 +12%' : '') + (N.resDry(f) ? ' · 资源枯竭 -50%' : '') + '</em></div>';
+    if (occ) out += '<div class="bar"><i style="width:' + as + '%"></i><span>同化 ' + as + '%</span></div>';
+    /* #5469 开发上限：投资最多 3 次，之后只能靠建设 */
+    out += '<div class="drow"><i>开发度</i><b>' + (st.dev || 0) + ' / ' + (cap + 1) + '</b><em>投资 ' + (f.inv || 0) + '/3' + ((f.inv || 0) >= 3 ? ' · 已达上限' : '') + '</em></div>';
+    out += '<div class="drow"><i>驻军</i><b>' + g.troops + ' 人 · ' + g.n + ' 支</b><em>' + sup.t + '</em></div>';
+    out += '<div class="drow"><i>抵抗</i><b style="color:' + ((f.resist || 0) > 0.3 ? '#ff9b8a' : '#e0ba6e') + '">' + Math.round((f.resist || 0) * 100) + '%</b><em>超过 30% 会影响产出</em></div>';
+    out += '<div class="acts">' +
+      '<button type="button" data-act="focus" data-id="' + f.i + '" class="' + (foc ? 'on' : '') + '">' + (foc ? '取消专注' : '设为专注') + '</button>' +
+      '<button type="button" data-act="inv" data-id="' + f.i + '">投资开发</button>' +
+      '<button type="button" data-act="pac" data-id="' + f.i + '">镇压抵抗</button>' +
+      '<button type="button" data-act="loc" data-id="' + f.i + '">地图定位</button>' +
+      '<button type="button" data-act="rename" data-id="' + f.i + '">改省名</button>' +
+      '<button type="button" data-act="zone" data-id="' + f.i + '">' + (zone ? '拆出经济区' : '并入经济区') + '</button>' +
+      '</div>';
+    out += '<div class="hint">左右滑动或用 ‹ › 切换相邻省（#5455）</div>';
+    return out;
+  }
+
+  function renderBuild(w, mine) {
+    var f = pickSel(w, mine);
+    if (!f) return '<div class="empty">你还没有自己的省份。</div>';
+    sel = f.i;
+    var s = N.load();
+    var built = N.built(w, f), slots = N.slots(w, f), qs = N.queueOf(f.i);
+    var out = '<div class="dhead small"><b>' + N.pname(f) + '</b><span>槽位 ' + built + '/' + slots + ' · 队列 ' + qs.length + '</span></div>';
+    out += '<div class="bgrid">' + N.BUILD_KEYS.map(function (k) {
+      var cost = N.bCost(w, k), days = N.bDays(k);
+      var can = built + qs.length < slots;
+      return '<div class="bcard' + (can ? '' : ' off') + '">' +
+        '<b>' + N.bLabel(k) + '</b><em>' + N.bEffect(k) + '</em>' +
+        '<span>' + cost + ' 金 · ' + days + ' 天</span>' +
+        '<button type="button" data-act="queue" data-id="' + f.i + '" data-k="' + k + '" ' + (can ? '' : 'disabled') + '>' + (can ? '排入队列' : '槽位已满') + '</button>' +
+        '</div>';
+    }).join('') + '</div>';
+    if (qs.length) {
+      out += '<div class="qtitle">建设队列（#5448）</div>' + qs.map(function (it) {
+        var pct = Math.round((1 - it.left / Math.max(1, it.total)) * 100);
+        return '<div class="qrow"><div><b>' + N.bLabel(it.type) + '</b><em>' + (it.paused ? '已暂停：' + (it.err || '') : '剩 ' + it.left + '/' + it.total + ' 天') + '</em></div>' +
+          '<div class="bar sm"><i style="width:' + pct + '%"></i><span>' + pct + '%</span></div>' +
+          '<button type="button" data-act="qc" data-id="' + it.id + '">取消</button></div>';
+      }).join('');
+    }
+    out += '<div class="hint">占领后建筑 60% 保留、40% 被摧毁，被摧毁的省建筑数直接折半（#5460）。资源枯竭的省产出减半（#5458）。</div>';
+    return out;
+  }
+
+  function renderGov(w, mine) {
+    var s = N.load();
+    var arr = mine.slice().sort(function (a, b) { return (b.resist || 0) - (a.resist || 0); });
+    var out = '<div class="gtitle">叛乱度排行（#5451）</div>';
+    out += arr.slice(0, 12).map(function (f) {
+      var r = Math.round((f.resist || 0) * 100);
+      return '<div class="grow"><b>' + N.pname(f) + '</b>' +
+        '<div class="bar sm"><i style="width:' + Math.min(100, r) + '%;background:' + (r > 40 ? '#a04a44' : r > 20 ? '#c08a3a' : '#4f9c63') + '"></i></div>' +
+        '<em>' + r + '%</em>' +
+        '<button type="button" data-act="pac" data-id="' + f.i + '">镇压</button>' +
+        '<button type="button" data-act="forage" data-id="' + f.i + '">征粮</button></div>';
+    }).join('');
+    out += '<div class="gtitle">一键开发最优省（#5457）</div>' + bestPick(w, mine);
+    out += '<div class="gtitle">最近事件（#5459）</div>';
+    out += s.ev.length ? s.ev.slice(-6).reverse().map(function (e) {
+      return '<div class="evrow"><b>' + e.z + '</b><em>' + e.t + '</em><span>第 ' + e.d + ' 天</span></div>';
+    }).join('') : '<div class="hint">还没有省份事件，每 3 周左右会随机发生一次。</div>';
+    return out;
+  }
+
+  function bestPick(w, mine) {
+    var best = null;
+    mine.forEach(function (f) {
+      if ((f.inv || 0) >= 3) return;
+      var y = N.yields(w, f), st = N.stats(w, f);
+      var gain = (y.gold || 0) * 0.4 + (+st.ind || 0) * 3 + (+st.pop || 0) * 2;
+      var score = gain / (180 + (f.inv || 0) * 90);
+      if (!best || score > best.score) best = { f: f, score: score, gain: Math.round(gain) };
+    });
+    if (!best) return '<div class="hint">所有省都开发到上限了。</div>';
+    var f = best.f;
+    return '<div class="best"><b>' + N.pname(f) + '</b><em>性价比最高：投入 ' + (180 + (f.inv || 0) * 90) + ' 金，预估收益 +' + best.gain + '</em>' +
+      '<button type="button" data-act="inv" data-id="' + f.i + '">直接投资</button></div>';
+  }
+
+  function renderSum(w, mine) {
+    var s = N.load();
+    var tot = { pop: 0, ind: 0, gold: 0, resist: 0, occ: 0, dry: 0, focus: 0, zone: 0 };
+    mine.forEach(function (f) {
+      var y = N.yields(w, f);
+      tot.pop += y.pop; tot.ind += y.ind; tot.gold += y.gold; tot.resist += (f.resist || 0);
+      if (N.isOcc(f)) tot.occ++;
+      if (N.resDry(f)) tot.dry++;
+      if (s.focus.indexOf(f.i) >= 0) tot.focus++;
+      if (N.zoneOf(f)) tot.zone++;
+    });
+    tot.pop = Math.round(tot.pop * 10) / 10;
+    tot.ind = Math.round(tot.ind * 10) / 10;
+    tot.resist = Math.round((tot.resist / Math.max(1, mine.length)) * 100);
+    return '<div class="sgrid">' +
+      '<div class="sc"><b>' + mine.length + '</b><span>省份</span></div>' +
+      '<div class="sc"><b>' + tot.pop + '</b><span>总人口</span></div>' +
+      '<div class="sc"><b>' + tot.ind + '</b><span>总工业</span></div>' +
+      '<div class="sc"><b>' + tot.gold + '</b><span>日税收</span></div>' +
+      '<div class="sc"><b>' + tot.resist + '%</b><span>平均叛乱</span></div>' +
+      '<div class="sc"><b>' + tot.focus + '</b><span>专注省</span></div>' +
+      '<div class="sc"><b>' + tot.occ + '</b><span>占领区</span></div>' +
+      '<div class="sc"><b>' + tot.dry + '</b><span>资源枯竭</span></div>' +
+      '</div>' +
+      '<div class="hint">专注省最多 3 个（+12% 产出）；占领区产出减半，同化满 100% 后恢复正常（#5452 #5453）。经济区只是标记，方便把相邻省一起投资（#5470）。</div>';
+  }
+
+  function renderFoot(w, mine) {
+    var f = q('#n41foot'); if (!f) return;
+    var s = N.load();
+    var qn = s.queue.length;
+    f.innerHTML = '<span>' + mine.length + ' 省 · 专注 ' + s.focus.length + '/3 · 队列 ' + qn + '</span>' +
+      '<button type="button" data-act="tour">看说明</button>';
+  }
+
+  /* ---------------- 动作 ---------------- */
+  function doAct(act, id, k) {
+    var w = N.wd(); if (!w) return;
+    var f = id ? N.byFid(w, id) : null;
+    var s = N.load();
+    closeMenu();
+    if (act === 'sort') { /* #5456 按人口/工业/叛乱/开发排序 */ if (sortKey === k) asc = !asc; else { sortKey = k; asc = false; } render(); return; }
+    if (act === 'collapse') { /* #5461 列表可收起 */ collapsed = !collapsed; render(); return; }
+    if (act === 'gdet') { sel = parseInt(id, 10); tab = 'det'; qa('#n41tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === 'det'); }); render(); return; }
+    if (act === 'prev') { stepProv(-1); return; }
+    if (act === 'next') { stepProv(1); return; }
+    if (act === 'focus') {
+      if (!f) return;
+      var i = s.focus.indexOf(f.i);
+      if (i >= 0) { s.focus.splice(i, 1); N.toast('取消专注：' + N.pname(f)); }
+      else {
+        if (s.focus.length >= 3) { N.toast('专注省最多 3 个，先取消一个'); return; }
+        s.focus.push(f.i); N.toast('已设为专注：' + N.pname(f) + '（+12% 产出）');
+      }
+      N.save(); render(); return;
+    }
+    if (act === 'inv') {
+      if (!f) return;
+      var r = null;
+      try { r = W.investProvince(w, w.player, f.i); } catch (e) { r = { ok: false, msg: String(e) }; }
+      N.toast(r.msg || (r.ok ? '投资完成' : '投资失败'));
+      render(); return;
+    }
+    if (act === 'pac') {
+      if (!f) return;
+      var r2 = null;
+      try { r2 = W.pacifyProvince(w, w.player, f.i); } catch (e) { r2 = { ok: false, msg: String(e) }; }
+      N.toast(r2.msg || '镇压完成');
+      render(); return;
+    }
+    if (act === 'forage') {
+      if (!f) return;
+      var r3 = null;
+      try { r3 = W.forageProvince(w, w.player, f.i); } catch (e) { r3 = { ok: false, msg: String(e) }; }
+      N.toast(r3.msg || '征粮完成');
+      render(); return;
+    }
+    if (act === 'rename') { /* #5454 省份改名 */
+      if (!f) return;
+      var name = window.prompt('新省名（留空恢复原名）', N.pname(f));
+      if (name == null) return;
+      name = String(name).trim().slice(0, 12);
+      if (!name) delete s.renamed[f.i]; else s.renamed[f.i] = name;
+      N.save(); N.toast(name ? '已改名为 ' + name : '已恢复原名'); render(); return;
+    }
+    if (act === 'loc') { /* #5463 小地图定位 */
+      if (!f) return;
+      try { if (typeof centerOn === 'function') centerOn(f.c[0], f.c[1], 1500); } catch (e) { }
+      show(false);
+      N.toast('地图已定位到 ' + N.pname(f));
+      return;
+    }
+    if (act === 'zone') {
+      if (!f) return;
+      var z = N.zoneOf(f);
+      if (z) { s.zones = s.zones.filter(function (a) { return a !== z; }); N.toast('已拆出经济区'); }
+      else {
+        if (s.zones.length >= 4) { N.toast('经济区最多 4 个'); return; }
+        s.zones.push([f.i]); N.toast('已并入新经济区');
+      }
+      N.save(); render(); return;
+    }
+    if (act === 'queue') {
+      if (!f) return;
+      if (N.built(w, f) + N.queueOf(f.i).length >= N.slots(w, f)) { N.toast('槽位已满'); return; }
+      var cost = N.bCost(w, k);
+      if ((w.nations[w.player].gold || 0) < cost) { N.toast('金库不足，需要 ' + cost + ' 金'); return; }
+      N.queueAdd(f.i, k);
+      N.toast('已排入队列：' + N.bLabel(k) + '（' + N.bDays(k) + ' 天）');
+      render(); return;
+    }
+    if (act === 'qc') {
+      s.queue = s.queue.filter(function (it) { return it.id !== id; });
+      N.save(); N.toast('已取消'); render(); return;
+    }
+    if (act === 'tour') { tab = 'sum'; qa('#n41tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === 'sum'); }); render(); return; }
+  }
+
+  /* ---------------- 入口按钮 ---------------- */
+  function overlap(a, b) {
+    return !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+  }
+  var placed = false;
+  function fab() {
+    if (placed) return; placed = true;
+    var b = mk('button', ''); b.id = 'n41fab'; b.type = 'button'; b.textContent = '省';
+    document.body.appendChild(b);
+    var Wd = window.innerWidth, H = window.innerHeight;
+    /* 候选位置按视口高动态生成，横屏也不会跑到屏外 */
+    var maxB = Math.max(56, H - 44 - 48);
+    var cands = [
+      { right: 8, bottom: Math.min(440, Math.round(H * 0.45)) },
+      { right: 8, bottom: Math.min(384, Math.round(H * 0.34)) },
+      { left: 8, bottom: Math.min(202, Math.round(H * 0.18)) },
+      { left: 8, bottom: Math.min(146, Math.round(H * 0.12)) },
+      { right: 8, bottom: Math.min(500, Math.round(H * 0.62)) },
+      { right: 8, bottom: Math.min(500, Math.round(H * 0.74)) }
+    ].filter(function (c) { return c.bottom >= 8 && c.bottom <= maxB; });
+    if (!cands.length) cands = [{ right: 8, bottom: Math.max(8, maxB) }];
+    var others = OTHER_FABS.map(function (id) { var e = q('#' + id); return e ? e.getBoundingClientRect() : null; }).filter(Boolean);
+    var pos = null;
+    for (var i = 0; i < cands.length; i++) {
+      var c = cands[i];
+      var box = {
+        left: c.left != null ? c.left : Wd - 8 - 48, right: c.left != null ? c.left + 48 : Wd - 8,
+        top: H - (c.bottom || 0) - 48, bottom: H - (c.bottom || 0)
+      };
+      var bad = false;
+      others.forEach(function (o) { if (overlap(box, o)) bad = true; });
+      if (!bad) { pos = c; break; }
+    }
+    pos = pos || { right: 8, bottom: 440 };
+    b.style.right = pos.right != null ? pos.right + 'px' : 'auto';
+    b.style.left = pos.left != null ? pos.left + 'px' : 'auto';
+    b.style.bottom = pos.bottom + 'px';
+    b.onclick = function () { show(!open); };
+  }
+
+  window.__n41UI = { render: render, show: show, fab: fab, sel: function () { return sel; }, setTab: function (t) { tab = t; qa('#n41tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); }); render(); } };
+  window.__n41Sync = function () { if (open) render(); };
+
+  if (document.readyState === 'complete') setTimeout(fab, 1500);
+  else window.addEventListener('load', function () { setTimeout(fab, 1500); });
+  setTimeout(fab, 3500);
+})();
+
+/* n41 诊断块 + 自检 */
+(function () {
+  var W = window.WW_ENGINE, N = window.__n41;
+  if (!W || !N) return;
+  var q = N.q;
+
+  function blk() {
+    var host = q('#n35dBody');
+    if (!host) return;
+    var b = q('#n41diagblk');
+    if (!b) {
+      b = N.mk('div', 'dcard');
+      b.id = 'n41diagblk';
+      host.appendChild(b);
+    }
+    var w = N.wd();
+    var s = N.load();
+    var mine = w ? N.mine(w) : [];
+    var occ = mine.filter(function (f) { return N.isOcc(f); }).length;
+    var dry = mine.filter(function (f) { return N.resDry(f); }).length;
+    var qn = s.queue.length;
+    var evn = s.ev.length;
+    b.innerHTML = '<b>省份内政（9.45.0 新增）</b>' +
+      '<div>省份 ' + mine.length + ' · 占领区 ' + occ + ' · 资源枯竭 ' + dry + ' · 专注 ' + s.focus.length + '</div>' +
+      '<div>建设队列 ' + qn + ' 项' + (qn ? '（最近剩 ' + s.queue[qn - 1].left + ' 天）' : '') + ' · 省事件 ' + evn + ' 条 · 经济区 ' + s.zones.length + '</div>' +
+      '<div>开发上限 3 级 · 同化每天 +0.8% · 事件约每 21 天一次</div>' +
+      '<div class="dbtns">' +
+      '<button type="button" data-n41="open">打开省份面板</button>' +
+      '<button type="button" data-n41="best">算最优省</button>' +
+      '<button type="button" data-n41="ev">立刻触发省事件</button>' +
+      '</div>';
+    if (!b._bound) {
+      b._bound = 1;
+      b.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-n41]');
+        if (!t) return;
+        var k = t.getAttribute('data-n41');
+        if (k === 'open') window.__n41UI.show(true);
+        else if (k === 'best') {
+          var w2 = N.wd(); var mine2 = N.mine(w2);
+          var best = null;
+          mine2.forEach(function (f) {
+            if ((f.inv || 0) >= 3) return;
+            var y = N.yields(w2, f);
+            var score = (y.gold * 0.4 + N.stats(w2, f).ind * 3) / (180 + (f.inv || 0) * 90);
+            if (!best || score > best.s) best = { f: f, s: score };
+          });
+          N.toast(best ? '建议优先开发：' + N.pname(best.f) : '所有省都到上限了');
+        } else if (k === 'ev') {
+          window.__n41AI.force();
+          N.toast('已触发一次省事件');
+        }
+      });
+    }
+  }
+  window.__n41diag = blk;
+
+  /* 保活：诊断页打开时补挂（带防重入，避免 innerHTML 触发自身死循环） */
+  var busy = false;
+  var ob = new MutationObserver(function () {
+    if (busy) return;
+    if (!q('#n35dBody')) return;
+    busy = true;
+    setTimeout(function () { busy = false; try { blk(); } catch (e) { } }, 80);
+  });
+  ob.observe(document.body, { childList: true, subtree: true });
+  setTimeout(blk, 3000);
+
+  /* ---------- 自检 ---------- */
+  window.__n41audit = function () {
+    var w = N.wd(), out = [];
+    function A(n, ok) { out.push({ n: n, ok: !!ok }); }
+    var mine = w ? N.mine(w) : [];
+    var f = mine[0];
+    A('版本 9.45.0', window.WW_VER === '9.45.0');
+    A('四层就绪', !!window.__n41 && !!window.__n41AI && !!window.__n41UI && !!window.__n41audit);
+    A('入口按钮', !!q('#n41fab'));
+    A('面板', !!q('#n41panel'));
+    A('5 个 tab', q('#n41tabs') && q('#n41tabs').querySelectorAll('[data-t]').length === 5);
+    A('有省份数据', mine.length > 0);
+    if (f) {
+      A('四项数值', !!N.yields(w, f).pop && !!N.yields(w, f).ind);
+      A('省份类型', !!N.ptype(w, f));
+      A('建设槽位', N.slots(w, f) >= 3);
+      A('成本可算', N.bCost(w, 'farm') > 0);
+      A('资源存量', typeof N.resLeft(f) === 'number');
+      A('补给状态', !!N.supplyOf(f).t);
+      A('驻军统计', typeof N.garrison(w, f).troops === 'number');
+      A('趋势数据', !!N.trendOf(w, f));
+    }
+    A('本地状态', !!N.load() && Array.isArray(N.load().queue));
+    A('事件表', !!(window.__n41AI && window.__n41AI.EVENTS && window.__n41AI.EVENTS.length >= 6));
+    A('诊断块', !!q('#n41diagblk'));
+    return out;
+  };
+
+  window.__n41auditHit = function () {
+    var bad = [];
+    var p = q('#n41panel');
+    if (!p || !p.classList.contains('on')) return bad;
+    var pr = p.getBoundingClientRect();
+    if (pr.right > window.innerWidth + 1 || pr.left < -1) bad.push('panel 出屏');
+    [].slice.call(p.querySelectorAll('.prow,button,.bcard,.grow,input')).forEach(function (e) {
+      var r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.height < 28) bad.push('热区过小 ' + Math.round(r.height) + ' <' + (e.className || e.tagName) + '>');
+      if (r.width > 0 && r.right > pr.right + 1) bad.push('元素溢出');
+    });
+    return bad;
+  };
+
+  window.__n41auditOverflow = function () {
+    var bad = [];
+    ['.p41head', '.p41tabs', '.p41foot', '#n41body'].forEach(function (s) {
+      var e = q(s); if (!e) return;
+      if (e.scrollWidth > e.clientWidth + 2) bad.push(s + ' 横向溢出 ' + e.scrollWidth + '>' + e.clientWidth);
+    });
+    return bad;
+  };
 })();
 
 </script>
