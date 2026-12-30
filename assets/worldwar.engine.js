@@ -2392,7 +2392,8 @@ function packExt(world) {
     var n = world.nations[k];
     nat[k] = { bra: n.bra, un: n.un, g: (n.gens || []).map(function (x) { return [x.n, x.a, x.ok]; }), m: n.morale,
       bf: n.buildFarm || 0, bs: n.buildShop || 0, bm: n.buildMarket || 0, bc: n.buildSchool || 0, cl: n.capLost || 0,
-      bq: (n.bq || []).map(function (q) { return [q.t, q.f, q.left, q.total]; }) };
+      bq: (n.bq || []).map(function (q) { return [q.t, q.f, q.left, q.total]; }),
+      pq: (n.prodQ || []).map(function (q) { return [q.k, q.left, q.d]; }) };
   });
   var b = {}, bm = {}, inv = {}, req = {};
   world.feats.forEach(function (f) {
@@ -2441,6 +2442,9 @@ function unpackExt(world, ex) {
     n.bq = (v.bq || []).filter(function (q) {
       return q && buildTypes.indexOf(q[0]) >= 0 && featByFid(world, String(q[1])) && isFinite(+q[2]) && +q[2] > 0 && isFinite(+q[3]) && +q[3] > 0;
     }).map(function (q) { var total = Math.max(1, Math.round(+q[3])); return { t: q[0], f: String(q[1]), left: Math.min(total, Math.max(1, Math.round(+q[2]))), total: total }; });
+    n.prodQ = (v.pq || []).filter(function (q) {
+      return q && K && K[q[0]] && isFinite(+q[1]) && +q[1] > 0;
+    }).map(function (q) { var d = Math.max(1, Math.round(+q[2] || (K[q[0]] || {}).d || 1)); return { k: q[0], left: Math.min(d, Math.max(1, Math.round(+q[1]))), d: d }; });
     n._provTot = null;
   });
   Object.keys(ex.b || {}).forEach(function (fid) {
