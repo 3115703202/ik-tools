@@ -2393,7 +2393,8 @@ function packExt(world) {
     nat[k] = { bra: n.bra, un: n.un, g: (n.gens || []).map(function (x) { return [x.n, x.a, x.ok]; }), m: n.morale,
       bf: n.buildFarm || 0, bs: n.buildShop || 0, bm: n.buildMarket || 0, bc: n.buildSchool || 0, cl: n.capLost || 0,
       bq: (n.bq || []).map(function (q) { return [q.t, q.f, q.left, q.total]; }),
-      pq: (n.prodQ || []).map(function (q) { return [q.k, q.left, q.d]; }) };
+      pq: (n.prodQ || []).map(function (q) { return [q.k, q.left, q.d]; }),
+      rq: n.resQ ? [n.resQ.k, n.resQ.target, n.resQ.left, n.resQ.total, n.resQ.cost] : null };
   });
   var b = {}, bm = {}, inv = {}, req = {};
   world.feats.forEach(function (f) {
@@ -2445,6 +2446,7 @@ function unpackExt(world, ex) {
     n.prodQ = (v.pq || []).filter(function (q) {
       return q && K && K[q[0]] && isFinite(+q[1]) && +q[1] > 0;
     }).map(function (q) { var d = Math.max(1, Math.round(+q[2] || (K[q[0]] || {}).d || 1)); return { k: q[0], left: Math.min(d, Math.max(1, Math.round(+q[1]))), d: d }; });
+    n.resQ = (v.rq && isFinite(+v.rq[0]) && isFinite(+v.rq[1])) ? { k: Math.max(0, Math.min(3, Math.round(+v.rq[0]))), target: Math.max(1, Math.min(5, Math.round(+v.rq[1]))), left: Math.max(0, Math.round(+v.rq[2] || 0)), total: Math.max(1, Math.round(+v.rq[3] || 4)), cost: Math.max(0, Math.round(+v.rq[4] || 0)) } : null;
     n._provTot = null;
   });
   Object.keys(ex.b || {}).forEach(function (fid) {

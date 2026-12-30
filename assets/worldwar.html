@@ -2184,6 +2184,98 @@ body.hoi-left-collapsed #hud25More{ display:none !important; }
 }
 
 </style>
+<style id="n28css">
+/* ===== n28 科技树 / 国策树增强 ===== */
+[data-n28blk]{margin:8px 0 10px}
+.n28kv{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:6px 0 8px}
+.n28kv .c{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);border-radius:9px;padding:7px 8px}
+.n28kv .c span{display:block;font-size:11px;opacity:.62;line-height:1.3}
+.n28kv .c b{font-size:14px;line-height:1.35}
+.n28kv .c em{font-style:normal;font-size:11px;opacity:.7}
+.n28lead{font-size:11.5px;opacity:.72;line-height:1.5;margin:2px 0 7px}
+.n28chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px;align-items:center}
+.n28chips button{font-size:11.5px;padding:4px 9px;border-radius:20px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:inherit}
+.n28chips button.on{background:rgba(96,165,250,.22);border-color:rgba(96,165,250,.55)}
+.n28q{display:flex;align-items:center;gap:6px;margin:4px 0 8px}
+.n28q input{flex:1;min-width:0;font-size:12px;padding:6px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.28);color:inherit}
+.n28zoom{display:flex;gap:5px}
+.n28zoom button{width:28px;height:26px;font-size:13px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit}
+.n28wrap{overflow:hidden;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(0,0,0,.16)}
+.n28tree{display:flex;gap:8px;padding:8px;transform-origin:0 0;touch-action:pan-x pan-y;min-height:120px}
+.n28col{flex:1 1 0;min-width:120px}
+.n28col .h{font-size:11.5px;opacity:.86;text-align:center;padding:3px 0 5px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:6px}
+.n28col.hl .h{color:#93c5fd}
+.n28tn{position:relative;border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:6px 7px;margin:0 0 18px;background:rgba(255,255,255,.04);cursor:pointer}
+.n28tn::after{content:'';position:absolute;left:50%;bottom:-18px;width:2px;height:18px;background:rgba(255,255,255,.16)}
+.n28tn:last-child::after{display:none}
+.n28tn .t{display:flex;justify-content:space-between;gap:4px;font-size:11.5px;line-height:1.35}
+.n28tn .t em{font-style:normal;font-size:10px;opacity:.7}
+.n28tn .d{font-size:10.5px;opacity:.66;line-height:1.4;margin-top:2px}
+.n28tn .b{margin-top:5px}
+.n28tn .b button{width:100%;font-size:11px;padding:4px;border-radius:7px;border:1px solid rgba(96,165,250,.45);background:rgba(96,165,250,.16);color:inherit}
+.n28tn .b button[disabled]{opacity:.42;border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.05)}
+.n28tn.st-done{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.10)}
+.n28tn.st-done .t b::before{content:'✓ ';color:#4ade80}
+.n28tn.st-run{border-color:rgba(250,204,21,.55);background:rgba(250,204,21,.10)}
+.n28tn.st-run .t b::before{content:'▶ ';color:#fbbf24}
+.n28tn.st-lock{opacity:.5;border-style:dashed}
+.n28tn.st-lock .t b::before{content:'🔒 '}
+.n28tn.hl{box-shadow:0 0 0 2px rgba(96,165,250,.65) inset}
+.n28cn{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}
+.n28cn span{font-size:10.5px;padding:2px 7px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05)}
+.n28cn span.on{border-color:rgba(96,165,250,.5);background:rgba(96,165,250,.18)}
+.n28card{border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px;margin:6px 0;background:rgba(255,255,255,.045)}
+.n28card .t{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
+.n28card .t em{font-style:normal;font-size:11px;opacity:.66}
+.n28card .bar{height:6px;border-radius:4px;background:rgba(255,255,255,.2);margin:6px 0 5px;overflow:hidden}
+.n28card .bar i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#22c55e)}
+.n28card .m{font-size:11px;opacity:.72;line-height:1.45}
+.n28card .b{display:flex;gap:6px;margin-top:6px}
+.n28card .b button{flex:1;font-size:11.5px;padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit}
+.n28card .b button.warn{border-color:rgba(248,113,113,.5);color:#fca5a5}
+.n28card .b button[disabled]{opacity:.42}
+.n28rec{border:1px solid rgba(96,165,250,.3);border-radius:10px;padding:8px;margin:6px 0;background:rgba(96,165,250,.09)}
+.n28rec .h{font-size:12.5px;margin-bottom:4px}
+.n28rec .h b{color:#93c5fd}
+.n28rec .b{display:flex;gap:6px;margin-top:6px}
+.n28rec .b button{flex:1;font-size:11.5px;padding:6px;border-radius:8px;border:1px solid rgba(96,165,250,.45);background:rgba(96,165,250,.16);color:inherit}
+.n28log{font-size:11px;line-height:1.6;opacity:.78;max-height:110px;overflow:auto}
+.n28log div{padding:2px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+.n28pick{border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:6px 8px;margin:4px 0;font-size:11.5px;display:flex;justify-content:space-between;gap:6px;background:rgba(255,255,255,.04)}
+.n28pick em{font-style:normal;opacity:.6;font-size:10.5px}
+.n28ask{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:18px}
+.n28ask .bx{width:min(420px,92vw);background:#16202c;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:14px 15px;color:#e8eef7}
+.n28ask h4{margin:0 0 6px;font-size:15px}
+.n28ask p{margin:0 0 6px;font-size:12.5px;line-height:1.6;opacity:.86}
+.n28ask ul{margin:4px 0 8px;padding-left:16px;font-size:12px;opacity:.8}
+.n28ask .rw{display:flex;gap:8px}
+.n28ask .rw button{flex:1;font-size:13px;padding:8px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit}
+.n28ask .rw button.pri{background:#3b82f6;border-color:#3b82f6}
+.n28modal{position:fixed;left:12px;right:12px;bottom:14px;z-index:99997;background:#16202c;border:1px solid rgba(52,211,153,.5);border-radius:12px;padding:10px 12px;color:#e8eef7;box-shadow:0 8px 26px rgba(0,0,0,.5)}
+.n28modal .t{font-size:13.5px;margin-bottom:4px}
+.n28modal .m{font-size:11.5px;opacity:.8;line-height:1.5}
+.n28modal .b{display:flex;gap:6px;margin-top:8px}
+.n28modal .b button{flex:1;font-size:12px;padding:7px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit}
+.n28cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+@media(max-width:520px){
+  .f7tree{display:flex;flex-direction:column!important;gap:10px}
+  .f7col{min-width:0!important;width:100%!important}
+}
+.n28cmp .k{border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:7px 8px;font-size:11.5px;background:rgba(255,255,255,.04)}
+.n28cmp .k b{font-size:12.5px}
+.n28cmp .df{color:#fca5a5}
+.n28cmp .eq{color:#86efac}
+@media(max-width:520px){
+  .n28tree{flex-direction:column;gap:4px}
+  .n28col{min-width:0}
+  .n28tn{margin-bottom:14px}
+  .n28tn::after{height:14px;bottom:-14px}
+  .n28card .b{flex-direction:column}
+  .n28rec .b{flex-direction:column}
+  .n28cmp{grid-template-columns:1fr}
+}
+
+</style>
 </head>
 <body>
 <div id="hoiHud" aria-hidden="true">
@@ -12191,7 +12283,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.31.0';
+  var VERSION = '9.32.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12305,7 +12397,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.31.0';
+  var VERSION = '9.32.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12489,7 +12581,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.31.0';
+  var VERSION = '9.32.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -12723,7 +12815,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.31.0';
+  var VERSION = '9.32.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -12822,7 +12914,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.31.0';
+  var VERSION='9.32.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -12852,7 +12944,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.31.0';
+  var VERSION='9.32.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -12874,7 +12966,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.31.0';
+  var VERSION='9.32.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -12895,7 +12987,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.31.0';
+  var VERSION='9.32.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -12919,7 +13011,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.31.0';
+  var VERSION='9.32.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -12940,7 +13032,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.31.0';
+  var VERSION='9.32.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -13705,7 +13797,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.31.0';
+  var VER = '9.32.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -15248,7 +15340,7 @@ function updatePpChip(){
   }
 
   window.__n26 = {
-    ver: '9.31.0',
+    ver: '9.32.0',
     refresh: refresh,
     enhance: enhance,
     ask: ask, closeAsk: closeAsk,
@@ -15286,7 +15378,7 @@ function updatePpChip(){
 /* ===== n27：内政建设（F07）+ 军备生产（F08）= 9.31.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.31.0';
+  var VER = '9.32.0';
   var ST = {
     sort: 'type', pick: false, sel: {}, pause: {}, lastBq: null, done: [], plog: [], bl: [],
     lastEq: null, trend: [], qsig: '', t: 0
@@ -15765,6 +15857,564 @@ function updatePpChip(){
     if (tabs) new MutationObserver(function () { ST.qsig = ''; setTimeout(enhance, 60); }).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
     setInterval(function () { enhance(); }, 900);
     setInterval(tick, 600);
+    enhance();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
+<script id="n28js">
+/* ===== n28：科技树（F09）+ 国策树（F10）= 9.32.0 ===== */
+(function () {
+  var E = window.WW_ENGINE || {};
+  var VER = '9.32.0';
+  var ST = {
+    scale: 1, q: '', lazy: 0, cmpA: 0, cmpB: 1, sel: null, fq: '', fbr: { mil: 1, eco: 1, dip: 1 },
+    lastDay: -1, lastDone: -1, hist: [], fhist: [], sig: '', t: 0, ask: null, modal: null
+  };
+  window.__n28 = { ver: VER, st: ST, refresh: refresh, enhance: enhance, res: function () { return ST; } };
+
+  function WD() { try { return window.__ww ? window.__ww.world : null; } catch (e) { return null; } }
+  function ME() { var w = WD(); return w ? w.nations[w.player] : null; }
+  function EN() { try { return typeof getLang === 'function' && getLang() === 'en'; } catch (e) { return false; } }
+  function L(zh, en) { return EN() ? en : zh; }
+  function GB() { return document.getElementById('sysBody'); }
+  function TAB() { var b = document.querySelector('#sysTabs button.on'); return b ? String(b.getAttribute('data-a') || '').replace('tab:', '') : ''; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function n1(v) { return (Math.round((Number(v) || 0) * 10) / 10).toFixed(1); }
+
+  var BR = [
+    { k: 0, zh: '陆军', en: 'Army' },
+    { k: 1, zh: '经济', en: 'Economy' },
+    { k: 2, zh: '民心', en: 'Morale' },
+    { k: 3, zh: '海军', en: 'Navy' }
+  ];
+
+  function lvText(k, lv) {
+    if (k === 0) return L('陆战 +' + (lv * 6) + '%（累计）', 'Land combat +' + (lv * 6) + '%');
+    if (k === 1) return L('税收 +' + (lv * 2.2).toFixed(1) + '%（累计）', 'Tax +' + (lv * 2.2).toFixed(1) + '%');
+    if (k === 2) return L('疲劳 -' + (lv * 5) + '%（累计）', 'Fatigue -' + (lv * 5) + '%');
+    return L('围城耗时 -' + (lv * 4) + '%（累计）', 'Siege time -' + (lv * 4) + '%');
+  }
+  function warsOf(w, id) {
+    var wr = w && w.wars, arr = [];
+    if (Array.isArray(wr)) arr = wr;
+    else if (wr && typeof wr === 'object') arr = Object.keys(wr).map(function (k) { return wr[k]; });
+    return arr.filter(function (x) { return x && (x.a === id || x.b === id) && !x.done; }).length;
+  }
+  /* ---------- 科技 ---------- */
+  function techHTML() {
+    var w = WD(), me = ME(); if (!w || !me) return '';
+    var gold = Math.round(me.gold || 0);
+    var rq = me.resQ || null;
+    var tech = Number(me.tech || 1);
+    var bra = me.bra || [0, 0, 0, 0];
+
+    var h = '<div data-n28blk="tech">';
+    h += '<div class="n28kv">' +
+      '<div class="c"><span>' + L('综合科技', 'Tech level') + '</span><b>' + tech.toFixed(2) + '</b><em> ' + L('四分支独立升级', 'four branches') + '</em></div>' +
+      '<div class="c"><span>' + L('金币', 'Gold') + '</span><b>' + gold + ' ' + L('金', 'g') + '</b></div>' +
+      '<div class="c"><span>' + L('研究队列', 'Research') + '</span><b>' + (rq ? (L('进行中', 'running') + ' ' + rq.left + L(' 天', 'd')) : L('空闲', 'idle')) + '</b><em> ' + L('完成后自动生效', 'auto apply') + '</em></div>' +
+      '<div class="c"><span>' + L('已完成', 'Completed') + '</span><b>' + bra.reduce(function (a, b) { return a + (b || 0); }, 0) + ' ' + L('级', 'lv') + '</b><em> ' + (bra[0] || 0) + '/' + (bra[1] || 0) + '/' + (bra[2] || 0) + '/' + (bra[3] || 0) + ' ' + L('陆/经/心/海', 'army/eco/mor/navy') + '</em></div>' +
+      '</div>';
+
+    /* 队列 */
+    h += '<div class="h5">' + L('研究队列', 'Research queue') + ' <span class="mut">' + L('项目 / 剩余 / 加速', 'item / left / rush') + '</span></div>';
+    if (!rq) {
+      h += '<p class="n28lead">' + L('未选择研究。在下面的树里点「研究」开始，或直接用「推荐研究」。', 'No research selected. Pick a node below.') + '</p>';
+    } else {
+      var b = BR[rq.k] || { zh: '分支', en: 'Branch' };
+      var pct = Math.round((1 - rq.left / Math.max(1, rq.total)) * 100);
+      var rushCost = 60;
+      var refund = Math.round(Math.max(1, rq.total - rq.left) * 25);
+      h += '<div class="n28card"><div class="t"><b>' + L(b.zh, b.en) + ' Lv.' + rq.target + '</b><em>' + pct + '%</em></div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="m">' + L('剩余', 'left') + ' <b>' + rq.left + L(' 天', 'd') + '</b> · ' + L('总成本', 'cost') + ' <b>' + rq.cost + ' ' + L('金', 'g') + '</b> · ' + L('加速 1 天 = 60 金', 'rush 1d = 60g') + '</div>' +
+        '<div class="b"><button data-n28="rush"' + (gold < rushCost || rq.left <= 0 ? ' disabled' : '') + '>' + L('加速 1 天 · 60 金', 'Rush 1d · 60g') + '</button>' +
+        '<button class="warn" data-n28="cancel">' + L('取消 · 返还 ' + refund + ' 金', 'Cancel · +' + refund + 'g') + '</button></div></div>';
+    }
+
+    /* 搜索 + 缩放 */
+    h += '<div class="n28q"><input id="n28q" placeholder="' + L('搜索科技，例：陆军 / Lv.3', 'Search tech') + '" value="' + esc(ST.q) + '">' +
+      '<div class="n28zoom"><button data-n28="zoom:-">−</button><button data-n28="zoom:+">+</button><button data-n28="zoom:0">1×</button></div></div>';
+
+    /* 树 */
+    h += '<div class="n28wrap"><div class="n28tree" id="n28tree" style="transform:scale(' + ST.scale + ')">';
+    var band = ST.lazy >= 2 ? 4 : 2;
+    var cols = BR.slice(0, band).map(function (bb) {
+      var lv = bra[bb.k] || 0;
+      var hl = ST.sel === bb.k ? ' hl' : '';
+      var nodes = '';
+      for (var i = 1; i <= 5; i++) {
+        var done = lv >= i;
+        var run = rq && rq.k === bb.k && rq.target === i;
+        var can = !done && !run && i === lv + 1;
+        var lock = !done && !run && i > lv + 1;
+        var cost = Math.round(((E.branchCost ? E.branchCost(me, bb.k) : 300)) * (i > 1 ? 1 : 1));
+        var cls = 'n28tn' + (done ? ' st-done' : run ? ' st-run' : lock ? ' st-lock' : '') + (ST.sel === bb.k ? ' hl' : '');
+        var btn = done ? '' : run ? '<em>' + rq.left + L(' 天', 'd') + '</em>' :
+          can ? (gold < cost ? '<button disabled>' + L('差 ' + Math.ceil(cost - gold) + ' 金', 'need ' + Math.ceil(cost - gold) + 'g') + '</button>' : '<button data-n28="res:' + bb.k + ':' + i + '">' + L('研究 · ' + cost + ' 金', 'Research · ' + cost + 'g') + '</button>') :
+            '<button disabled>' + L('需 Lv.' + (i - 1), 'needs Lv.' + (i - 1)) + '</button>';
+        nodes += '<div class="' + cls + '" data-n28="pick:' + bb.k + '" title="' + esc(L('Lv.' + i, 'Lv.' + i) + ' · ' + cost + L('金', 'g')) + '">' +
+          '<div class="t"><b>Lv.' + i + '</b><em>' + (done ? L('已研究', 'done') : run ? L('进行中', 'running') : lock ? L('锁定', 'locked') : L('可研究', 'ready')) + '</em></div>' +
+          '<div class="d">' + esc(lvText(bb.k, i)) + (i > lv ? L('（本级新增 ', ' (+') + (bb.k === 1 ? (2.2).toFixed(1) + '%' : ((bb.k === 0 ? 6 : bb.k === 2 ? 5 : 4)) + '%') + L('）', ')') : '') + '</div>' +
+          '<div class="b">' + btn + '</div></div>';
+      }
+      return '<div class="n28col' + hl + '" data-br="' + bb.k + '"><div class="h">' + L(bb.zh, bb.en) + ' Lv.' + lv + '</div>' + nodes + '</div>';
+    }).join('');
+    if (band < 4) { h += cols; setTimeout(function () { ST.lazy = 2; ST.sig = ''; enhance(); }, 260); } else h += cols;
+    h += '</div></div>';
+
+    /* 详情 */
+    if (ST.sel !== null && ST.sel !== undefined) {
+      var selb = BR[ST.sel] || BR[0];
+      var slv = (bra[ST.sel] || 0) + 1;
+      var scost = Math.round(E.branchCost ? E.branchCost(me, ST.sel) : 300);
+      h += '<div class="n28card"><div class="t"><b>' + L(selb.zh, selb.en) + ' Lv.' + slv + '</b><em>' + L('下一级', 'next') + '</em></div>' +
+        '<div class="m">' + L('成本', 'cost') + ' <b>' + scost + ' ' + L('金', 'g') + '</b> · ' + L('时间', 'time') + ' <b>' + Math.max(2, 4 - (me.buildSchool || 0)) + ' ' + L('天', 'd') + '</b> · ' + L('收益', 'gain') + '：' + esc(E.branchText ? E.branchText(me, ST.sel) : '') + '</div>' +
+        '<div class="m">' + L('解锁', 'unlocks') + '：' + L('该分支对应的兵种与工业能力', 'units and industry of this branch') + ' · ' + L('前置', 'requires') + '：Lv.' + (slv - 1) + '</div></div>';
+    }
+
+    /* 对比 */
+    h += '<div class="h5">' + L('两套对比', 'Compare') + '</div>';
+    h += '<div class="n28cn">' + BR.map(function (b, i) {
+      return '<span class="' + (ST.cmpA === i ? 'on' : '') + '" data-n28="cmpa:' + i + '">A · ' + L(b.zh, b.en) + '</span>';
+    }).join('') + '</div>';
+    h += '<div class="n28cn">' + BR.map(function (b, i) {
+      return '<span class="' + (ST.cmpB === i ? 'on' : '') + '" data-n28="cmpb:' + i + '">B · ' + L(b.zh, b.en) + '</span>';
+    }).join('') + '</div>';
+    var la = bra[ST.cmpA] || 0, lb = bra[ST.cmpB] || 0;
+    var ca = Math.round(E.branchCost ? E.branchCost(me, ST.cmpA) : 300), cb = Math.round(E.branchCost ? E.branchCost(me, ST.cmpB) : 300);
+    h += '<div class="n28cmp">' +
+      '<div class="k"><b>A · ' + L(BR[ST.cmpA].zh, BR[ST.cmpA].en) + '</b><br>' + L('等级 ', 'lv ') + la + ' · ' + L('下一级 ', 'next ') + ca + L(' 金', 'g') + '<br>' + esc(E.branchText ? E.branchText(me, ST.cmpA) : '') + '</div>' +
+      '<div class="k"><b>B · ' + L(BR[ST.cmpB].zh, BR[ST.cmpB].en) + '</b><br>' + L('等级 ', 'lv ') + lb + ' · ' + L('下一级 ', 'next ') + cb + L(' 金', 'g') + '<br>' + esc(E.branchText ? E.branchText(me, ST.cmpB) : '') + '</div>' +
+      '</div><p class="n28lead' + (ca === cb ? ' eq" ' : ' df" ') + '>' + L('差异', 'diff') + '：' + (la === lb ? L('等级相同', 'same level') : L('等级差 ' + Math.abs(la - lb), 'level gap ' + Math.abs(la - lb))) + ' · ' + L('成本差 ' + Math.abs(ca - cb) + ' 金', 'cost gap ' + Math.abs(ca - cb)) + '</p>';
+
+    /* 推荐 */
+    var rec = recTech(w, me);
+    h += '<div class="n28rec"><div class="h">' + L('推荐研究', 'Recommended') + ' — <b>' + esc(rec.title) + '</b></div>' +
+      '<div class="n28lead">' + esc(rec.why) + '</div>' +
+      '<div class="b"><button data-n28="recres:' + rec.k + '">' + L('研究' + rec.n, 'Research ' + rec.n) + '</button></div></div>';
+
+    /* 历史 */
+    h += '<div class="h5">' + L('研究历史', 'History') + '</div><div class="n28log">' +
+      (ST.hist.length ? ST.hist.slice(-8).reverse().map(function (x) { return '<div>' + L('第', 'D') + x.d + L(' 天完成 ', 'd: ') + esc(x.n) + '</div>'; }).join('') : '<div class="mut">' + L('暂无完成记录', 'No completions yet') + '</div>') + '</div>';
+    h += '</div>';
+    return h;
+  }
+
+  function recTech(w, me) {
+    var wars = warsOf(w, me.id);
+    var bra = me.bra || [0, 0, 0, 0];
+    if (wars > 0) return { k: 0, n: L('陆军', 'Army'), title: L('正在交战', 'At war'), why: L('有 ' + wars + ' 场进行中的战争，陆军等级最低（Lv.' + bra[0] + '），先补它。', wars + ' wars running; army lv is lowest.') };
+    if ((me.gold || 0) < 400) return { k: 1, n: L('经济', 'Economy'), title: L('金库偏紧', 'Gold tight'), why: L('金币 ' + Math.round(me.gold || 0) + '，经济分支提升税收，回本最快。', 'Gold tight; economy raises tax.') };
+    var mn = 0;
+    for (var i = 1; i < 4; i++) if (bra[i] < bra[mn]) mn = i;
+    return { k: mn, n: L(BR[mn].zh, BR[mn].en), title: L('补齐短板', 'Close the gap'), why: L(BR[mn].zh + ' 分支最低（Lv.' + bra[mn] + '），升一级最划算。', BR[mn].en + ' lags behind.') };
+  }
+
+  /* ---------- 国策 ---------- */
+  function focusHTML() {
+    var w = WD(), me = ME(); if (!w || !me) return '';
+    var f = me.focus || { cur: null, prog: 0, done: [] };
+    var tree = E.focusTree ? E.focusTree(w, me.id) : [];
+    var cur = tree.filter(function (x) { return x.id === f.cur; })[0] || null;
+    var done = f.done || [];
+    var gold = Math.round(me.gold || 0);
+
+    var h = '<div data-n28blk="focus">';
+    h += '<div class="n28kv">' +
+      '<div class="c"><span>' + L('当前国策', 'Current') + '</span><b>' + (cur ? esc(L(cur.n, cur.n_en || cur.n)) : L('未选择', 'none')) + '</b><em> ' + (cur ? Math.round(f.prog) + '/' + cur.c + L(' 天', 'd') : L('点下面节点开始', 'pick a node')) + '</em></div>' +
+      '<div class="c"><span>' + L('进度', 'Progress') + '</span><b>' + (cur ? Math.round(f.prog / Math.max(1, cur.c) * 100) + '%' : '—') + '</b><em> ' + (cur ? L('剩 ' + Math.max(0, Math.ceil(cur.c - f.prog)) + ' 天', 'left ' + Math.max(0, Math.ceil(cur.c - f.prog))) : '') + '</em></div>' +
+      '<div class="c"><span>' + L('已完成', 'Completed') + '</span><b>' + done.length + ' ' + L('项', 'nodes') + '</b><em> ' + L('永久生效', 'permanent') + '</em></div>' +
+      '<div class="c"><span>' + L('金币', 'Gold') + '</span><b>' + gold + ' ' + L('金', 'g') + '</b></div>' +
+      '</div>';
+
+    var cands0 = tree.filter(function (x) {
+      return done.indexOf(x.id) < 0 && (x.req || []).every(function (r) { return done.indexOf(r) >= 0; });
+    });
+    if (!cur) {
+      if (!cands0.length) h += '<p class="n28lead">' + L('暂无可选国策：当前节点全部完成或被前置锁住。', 'Nothing available.') + '</p>';
+      h += '<p class="n28lead">' + L('未选择国策。三条分支独立推进，完成节点永久生效，每天自动 +1 天（部长与高威望会加速）。', 'No focus selected. Three branches run independently.') + '</p>';
+    } else {
+      var pct = Math.round(f.prog / Math.max(1, cur.c) * 100);
+      var rushC = 80;
+      var eDesc = previewText(cur);
+      h += '<div class="n28card"><div class="t"><b>' + esc(L(cur.n, cur.n_en || cur.n)) + '</b><em>' + pct + '% · ' + Math.max(0, Math.ceil(cur.c - f.prog)) + L(' 天', 'd') + '</em></div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="m">' + L('效果预览', 'Preview') + '：' + eDesc + '</div>' +
+        '<div class="b"><button data-n28="frush"' + (gold < rushC ? ' disabled' : '') + '>' + L('加速 2 天 · 80 金', 'Rush 2d · 80g') + '</button>' +
+        '<button class="warn" data-n28="fcancel">' + L('取消国策', 'Cancel focus') + '</button></div></div>';
+    }
+
+    /* 搜索 + 折叠 + 推荐 */
+    h += '<div class="n28q"><input id="n28fq" placeholder="' + L('搜索国策，例：动员 / 工业', 'Search focus') + '" value="' + esc(ST.fq) + '"></div>';
+    h += '<div class="n28chips">' + [['mil', L('军事', 'Military')], ['eco', L('工业', 'Industry')], ['dip', L('外交', 'Diplomacy')]].map(function (x) {
+      return '<button class="' + (ST.fbr[x[0]] ? 'on' : '') + '" data-n28="fbr:' + x[0] + '">' + x[1] + (ST.fbr[x[0]] ? '' : ' ' + L('(折叠)', '(folded)')) + '</button>';
+    }).join('') + '</div>';
+
+    var rec = recFocus(w, me);
+    h += '<div class="n28rec"><div class="h">' + L('推荐国策', 'Recommended') + ' — <b>' + esc(rec.title) + '</b></div>' +
+      '<div class="n28lead">' + esc(rec.why) + '</div>' +
+      '<div class="b"><button data-n28="frp:' + rec.id + '">' + L('选择「' + rec.n + '」', 'Pick ' + rec.n) + '</button></div></div>';
+
+    /* 已选列表 */
+    h += '<div class="h5">' + L('已选国策（按完成顺序）', 'Completed order') + '</div>';
+    if (!done.length) h += '<p class="n28lead">' + L('还没有完成的国策。', 'Nothing completed yet.') + '</p>';
+    else h += done.map(function (id, i) {
+      var nd = tree.filter(function (x) { return x.id === id; })[0] || { n: id };
+      return '<div class="n28pick"><b>' + (i + 1) + '. ' + esc(L(nd.n, nd.n_en || nd.n)) + '</b><em>' + (nd.br || '') + '</em></div>';
+    }).join('');
+
+    /* 历史 */
+    h += '<div class="h5">' + L('国策历史', 'Focus history') + '</div><div class="n28log">' +
+      (ST.fhist.length ? ST.fhist.slice(-8).reverse().map(function (x) { return '<div>' + L('第', 'D') + x.d + L(' 天：', 'd: ') + esc(x.n) + '</div>'; }).join('') : '<div class="mut">' + L('暂无记录', 'No entries') + '</div>') + '</div>';
+    h += '</div>';
+    return h;
+  }
+
+  function previewText(node) {
+    var e = node.e || {}, x = node.x || {}, out = [];
+    var map = { army: L('兵源 +', 'manpower +'), pp: L('威望 +', 'pp +'), mil: L('军工 +', 'mil +'), civ: L('民用 +', 'civ +'), air: L('空军 +', 'air +'), navy: L('海军 +', 'navy +') };
+    Object.keys(e).forEach(function (k) {
+      if (map[k]) out.push(map[k] + e[k] + L('（一次性）', ' (one-off)'));
+      else if (k === 'claim') out.push(L('获得开战借口（一次性）', 'war goal (one-off)'));
+    });
+    var xm = { stab: L('稳定 +', 'stability +'), trade: L('贸易路线 +', 'routes +') };
+    Object.keys(x).forEach(function (k) {
+      if (xm[k]) out.push(xm[k] + x[k] + L('（永久）', ' (permanent)'));
+      else if (k === 'res' && x.res) out.push(L('资源（永久）', 'resources (permanent)') + '：' + Object.keys(x.res).map(function (r) { return r + ' +' + x.res[r]; }).join(' '));
+    });
+    return out.length ? out.join(' · ') : esc(node.d || '');
+  }
+
+  function recFocus(w, me) {
+    var f = me.focus || { done: [] }, done = f.done || [];
+    var tree = E.focusTree ? E.focusTree(w, me.id) : [];
+    var wars = warsOf(w, me.id);
+    var cands = tree.filter(function (x) {
+      return done.indexOf(x.id) < 0 && (x.req || []).every(function (r) { return done.indexOf(r) >= 0; });
+    });
+    if (!cands.length) return { id: '', n: L('无可选', 'none'), title: L('全部完成或锁定', 'all done'), why: L('当前没有可选的国策节点。', 'Nothing available.') };
+    var pick = cands.filter(function (x) { return wars > 0 ? x.br === 'mil' : ((me.gold || 0) < 400 ? x.br === 'eco' : x.br === 'dip'); })[0] || cands[0];
+    return {
+      id: pick.id, n: L(pick.n, pick.n_en || pick.n),
+      title: wars > 0 ? L('战事优先', 'War first') : ((me.gold || 0) < 400 ? L('先补经济', 'Economy first') : L('外交铺路', 'Diplomacy')),
+      why: (wars > 0 ? L('正在打 ' + wars + ' 场仗，军事分支最直接。', wars + ' wars: military first.') : L('当前没有交战，按缺口选了这条。', 'No war; picked by gap.')) + ' ' + L('效果：', 'effect: ') + previewText(pick)
+    };
+  }
+
+  /* ---------- 加工原国策树 ---------- */
+  function decorateFocus(c2, me, w) {
+    var f = me.focus || { cur: null, prog: 0, done: [] };
+    var done = f.done || [];
+    var tree = E.focusTree ? E.focusTree(w, me.id) : [];
+    Array.prototype.forEach.call(c2.querySelectorAll('.f7col'), function (col, ci) {
+      var br = ['mil', 'eco', 'dip'][ci] || 'mil';
+      if (ST.fbr[br] === 0) col.style.display = 'none'; else col.style.display = '';
+      Array.prototype.forEach.call(col.querySelectorAll('.f7node'), function (nd) {
+        var b = nd.querySelector('b');
+        var name = b ? b.textContent : '';
+        var node = tree.filter(function (x) { return (x.n === name) || (x.n_en === name); })[0];
+        if (!node) return;
+        var isDone = done.indexOf(node.id) >= 0, isCur = f.cur === node.id;
+        var reqOk = (node.req || []).every(function (r) { return done.indexOf(r) >= 0; });
+        nd.style.opacity = (!isDone && !isCur && !reqOk) ? '.45' : '';
+        nd.style.borderLeft = isCur ? '3px solid #facc15' : (isDone ? '3px solid #22c55e' : '');
+        // 事件图标
+        if (node.e && node.e.claim && !nd.querySelector('.n28ev')) {
+          var s = document.createElement('span');
+          s.className = 'n28ev';
+          s.textContent = ' ⚡';
+          s.title = L('会触发宣战借口事件', 'triggers war goal');
+          if (b) b.appendChild(s);
+        }
+        // 搜索命中
+        var hit = ST.fq && (name.indexOf(ST.fq) >= 0 || (node.d || '').indexOf(ST.fq) >= 0);
+        if (ST.fq && !hit) nd.style.display = 'none'; else nd.style.display = '';
+        if (hit) nd.style.outline = '2px solid rgba(96,165,250,.7)';
+        else nd.style.outline = '';
+        // tooltip
+        nd.title = L('成本 ', 'cost ') + node.c + L(' 天 · 前置 ', 'd · requires ') + ((node.req || []).join('/') || '—') + L(' · 效果 ', ' · effect ') + (node.d || '');
+      });
+    });
+  }
+
+  /* ---------- 注入 ---------- */
+  function clear(sel) { var gb = GB(); if (!gb) return; Array.prototype.forEach.call(gb.querySelectorAll('[data-n28blk]'), function (n) { n.remove(); }); }
+
+  function enhance() {
+    var gb = GB(), tab = TAB(), w = WD(), me = ME();
+    if (!gb || !w || !me) return;
+    if (tab !== 'tech' && tab !== 'focus') { clear(); return; }
+    var c2 = gb.querySelector('.c2'); if (!c2) return;
+    var html = tab === 'tech' ? techHTML() : focusHTML();
+    var sig = tab + '|' + html.length + '|' + ST.scale + ST.q + ST.fq + ST.sel + JSON.stringify(ST.fbr) + ST.cmpA + ST.cmpB;
+    if (ST.sig === sig) return;
+    ST.sig = sig;
+    clear();
+    var d = document.createElement('div'); d.innerHTML = html;
+    c2.insertBefore(d.firstChild, c2.firstChild);
+    if (tab === 'tech') hideOldTech(c2);
+    else decorateFocus(c2, me, w);
+    bindInput(gb);
+  }
+
+  function hideOldTech(c2) {
+    Array.prototype.forEach.call(c2.children, function (el) {
+      if (el.getAttribute && el.getAttribute('data-n28blk')) return;
+      var cls = el.className || '';
+      if (cls.indexOf('rowp') >= 0 || (cls === 'mut') || (el.tagName === 'P' && (el.textContent || '').indexOf('综合科技') >= 0)) {
+        el.style.display = 'none'; el.setAttribute('data-n28dup', '1');
+      }
+    });
+  }
+
+  function bindInput(gb) {
+    var q = gb.querySelector('#n28q');
+    if (q) q.oninput = function () { ST.q = this.value.trim(); ST.sig = ''; schedule(); };
+    var fq = gb.querySelector('#n28fq');
+    if (fq) fq.oninput = function () { ST.fq = this.value.trim(); ST.sig = ''; schedule(); };
+    var tr = gb.querySelector('#n28tree');
+    if (tr) {
+      // 拖拽
+      var sx = 0, sy = 0, sl = 0, st = 0, drag = false;
+      tr.addEventListener('pointerdown', function (e) { drag = true; sx = e.clientX; sy = e.clientY; });
+      tr.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        var w2 = tr.parentElement;
+        w2.scrollLeft -= (e.clientX - sx) * 0.6;
+        w2.scrollTop -= (e.clientY - sy) * 0.6;
+        sx = e.clientX; sy = e.clientY;
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { tr.addEventListener(ev, function () { drag = false; }); });
+      // 双指缩放
+      var dist0 = 0, sc0 = 1;
+      tr.addEventListener('touchstart', function (e) {
+        if (e.touches.length === 2) {
+          dist0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          sc0 = ST.scale;
+        }
+      }, { passive: true });
+      tr.addEventListener('touchmove', function (e) {
+        if (e.touches.length === 2 && dist0 > 0) {
+          var d2 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          ST.scale = Math.max(0.6, Math.min(1.8, sc0 * d2 / dist0));
+          tr.style.transform = 'scale(' + ST.scale + ')';
+        }
+      }, { passive: true });
+    }
+  }
+
+  var pend = 0;
+  function schedule() { if (pend) return; pend = setTimeout(function () { pend = 0; enhance(); }, 120); }
+
+  /* ---------- 确认层 / 提示 ---------- */
+  function hideModal() {
+    var m = document.querySelector('#n28modal'); if (m) m.remove();
+    var a = document.querySelector('#n28ask'); if (a) a.remove();
+  }
+  function ask(title, bodyHTML, yes, no) {
+    var old = document.querySelector('#n28ask'); if (old) old.remove();
+    var d = document.createElement('div');
+    d.className = 'n28ask'; d.id = 'n28ask';
+    d.innerHTML = '<div class="bx"><h4>' + esc(title) + '</h4>' + bodyHTML +
+      '<div class="rw"><button data-n28ask="no">' + L('再想想', 'Back') + '</button><button class="pri" data-n28ask="yes">' + L('确认', 'Confirm') + '</button></div></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-n28ask]');
+      if (!b) { if (e.target === d) d.remove(); return; }
+      var v = b.getAttribute('data-n28ask');
+      d.remove();
+      if (v === 'yes' && yes) yes();
+      else if (v === 'no' && no) no();
+    });
+  }
+  function modal(title, msg, btns) {
+    hideModal();
+    var d = document.createElement('div');
+    d.className = 'n28modal'; d.id = 'n28modal';
+    d.innerHTML = '<div class="t">' + esc(title) + '</div><div class="m">' + msg + '</div><div class="b">' +
+      (btns || []).map(function (x, i) { return '<button data-n28m="' + i + '">' + esc(x.label) + '</button>'; }).join('') + '</div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-n28m]');
+      if (!b) return;
+      var fn = (btns || [])[+b.getAttribute('data-n28m')];
+      d.remove();
+      if (fn && fn.fn) fn.fn();
+    });
+    setTimeout(function () { var m = document.querySelector('#n28modal'); if (m) m.remove(); }, 12000);
+  }
+  function toast(t, k) { try { if (typeof showToast === 'function') { showToast(t, k === 'ok' ? 'peace' : 'war'); return; } } catch (e) {} }
+
+  /* ---------- 动作 ---------- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-n28]') : null;
+    if (!b) return;
+    var a = String(b.getAttribute('data-n28')).split(':'), act = a[0];
+    var w = WD(), me = ME(); if (!w || !me) return;
+    e.preventDefault(); e.stopPropagation();
+    ST.sig = '';
+
+    if (act === 'zoom') {
+      if (a[1] === '+') ST.scale = Math.min(1.8, ST.scale + 0.15);
+      else if (a[1] === '-') ST.scale = Math.max(0.6, ST.scale - 0.15);
+      else ST.scale = 1;
+      enhance(); return;
+    }
+    if (act === 'pick') { ST.sel = +a[1]; enhance(); return; }
+    if (act === 'cmpa') { ST.cmpA = +a[1]; enhance(); return; }
+    if (act === 'cmpb') { ST.cmpB = +a[1]; enhance(); return; }
+    if (act === 'res') {
+      var k = +a[1], lv = +a[2];
+      var cost = Math.round(E.branchCost ? E.branchCost(me, k) : 300);
+      if ((me.gold || 0) < cost) { toast(L('金币不足（差 ' + Math.ceil(cost - me.gold) + ' 金）', 'Not enough gold'), 'bad'); return; }
+      var days = Math.max(2, 4 - (me.buildSchool || 0));
+      me.resQ = { k: k, target: lv, left: days, total: days, cost: cost };
+      toast(L('已加入研究队列：' + BR[k].zh + ' Lv.' + lv + '（' + days + ' 天）', 'Queued'), 'ok');
+      if (typeof saveGame === 'function') { try { (window.__ww && __ww.save) ? __ww.save() : 0; } catch (er) {} }
+      enhance(); return;
+    }
+    if (act === 'rush') {
+      var rq = me.resQ;
+      if (!rq) return;
+      if ((me.gold || 0) < 60) { toast(L('金币不足（差 ' + Math.ceil(60 - me.gold) + ' 金）', 'Not enough gold'), 'bad'); return; }
+      me.gold -= 60; rq.left = Math.max(0, rq.left - 1);
+      if (rq.left <= 0) finishRes(me, true);
+      toast(L('加速 1 天，花 60 金', 'Rushed 1d'), 'ok');
+      enhance(); return;
+    }
+    if (act === 'cancel') {
+      var rq2 = me.resQ; if (!rq2) return;
+      var back = Math.round(Math.max(1, rq2.total - rq2.left) * 25);
+      ask(L('取消研究？', 'Cancel research?'),
+        '<p>' + L('当前：' + BR[rq2.k].zh + ' Lv.' + rq2.target + '，还剩 ' + rq2.left + ' 天。', 'Current research, ' + rq2.left + ' days left.') + '</p><ul><li>' +
+        L('已投入的进度会返还 ' + back + ' 金（约 50%）。', 'Refund ' + back + 'g (~50%).') + '</li><li>' +
+        L('取消后需要重新排队，费用重算。', 'You must re-queue afterwards.') + '</li></ul>',
+        function () {
+          me.gold = (me.gold || 0) + back;
+          me.resQ = null;
+          toast(L('已取消研究 · 返还 ' + back + ' 金', 'Cancelled · +' + back + 'g'), 'ok');
+          enhance();
+        });
+      return;
+    }
+    if (act === 'recres') { var rk = +a[1]; ST.sel = rk; enhance(); setTimeout(function () { var btn = GB() && GB().querySelector('[data-n28="res:' + rk + ':' + ((me.bra ? me.bra[rk] : 0) + 1) + '"]'); if (btn && !btn.disabled) btn.click(); }, 220); return; }
+    /* 国策 */
+    if (act === 'frush') {
+      var f2 = me.focus;
+      if (!f2 || !f2.cur) return;
+      if ((me.gold || 0) < 80) { toast(L('金币不足（差 ' + Math.ceil(80 - me.gold) + ' 金）', 'Not enough gold'), 'bad'); return; }
+      me.gold -= 80; f2.prog = (f2.prog || 0) + 2;
+      toast(L('国策加速 2 天，花 80 金', 'Focus rushed 2d'), 'ok');
+      enhance(); return;
+    }
+    if (act === 'fcancel') {
+      var f3 = me.focus; if (!f3 || !f3.cur) return;
+      var tree = E.focusTree ? E.focusTree(w, me.id) : [];
+      var nd = tree.filter(function (x) { return x.id === f3.cur; })[0] || { n: f3.cur, c: 1 };
+      ask(L('取消当前国策？', 'Cancel current focus?'),
+        '<p>' + L('当前：' + nd.n + '，进度 ' + Math.round(f3.prog) + '/' + nd.c + ' 天。', 'Current: ' + nd.n) + '</p><ul><li>' +
+        L('取消后进度清零，不返还已投入的时间。', 'Progress resets, no refund.') + '</li><li>' +
+        L('可以改选其他分支，随时切换。', 'You can switch anytime.') + '</li></ul>',
+        function () { f3.cur = null; f3.prog = 0; toast(L('已取消国策', 'Focus cancelled'), 'ok'); enhance(); });
+      return;
+    }
+    if (act === 'frp') { pickFocus(a[1]); return; }
+    if (act === 'fbr') { ST.fbr[a[1]] = ST.fbr[a[1]] ? 0 : 1; enhance(); return; }
+  }, true);
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-a^="focus:"]') : null;
+    if (!b) return;
+    var id = String(b.getAttribute('data-a')).split(':')[1];
+    var me = ME(); if (!me) return;
+    var f = me.focus || {};
+    if (f.cur && f.cur !== id) { e.preventDefault(); e.stopPropagation(); pickFocus(id); }
+  }, true);
+
+  function pickFocus(id) {
+    var w = WD(), me = ME(); if (!w || !me || !id) return;
+    var tree = E.focusTree ? E.focusTree(w, me.id) : [];
+    var node = tree.filter(function (x) { return x.id === id; })[0];
+    if (!node) return;
+    var f = me.focus || { cur: null, prog: 0, done: [] };
+    if (f.cur && f.cur !== id) {
+      var old = tree.filter(function (x) { return x.id === f.cur; })[0] || { n: f.cur, c: 1 };
+      ask(L('切换国策？', 'Switch focus?'),
+        '<p>' + L('将放弃：' + old.n + '（' + Math.round(f.prog) + '/' + old.c + ' 天，进度不返还）。', 'Will abandon ' + old.n) + '</p><ul><li>' +
+        L('新选：' + node.n + '，需要 ' + node.c + ' 天。', 'New: ' + node.n + ', ' + node.c + ' days.') + '</li><li>' +
+        L('效果预览：', 'Preview: ') + previewText(node) + '</li></ul>',
+        function () { doPick(id); });
+      return;
+    }
+    doPick(id);
+  }
+  function doPick(id) {
+    var w = WD(), me = ME();
+    var r = E.focusPick ? E.focusPick(w, me.id, id) : { ok: false, msg: '不可用' };
+    toast(r.msg, r.ok ? 'ok' : 'bad');
+    if (r.ok) { try { (window.__ww && __ww.save) ? __ww.save() : 0; } catch (e) {} }
+    enhance();
+  }
+
+  /* ---------- 完成判定 / 推进 ---------- */
+  function finishRes(me, silent) {
+    var rq = me.resQ; if (!rq) return;
+    var r = E.upBranch ? E.upBranch(WD(), me.id, rq.k) : { ok: false, msg: '不可用' };
+    me.resQ = null;
+    if (r.ok) {
+      ST.hist.push({ d: WD().day || 0, n: BR[rq.k].zh + ' Lv.' + rq.target });
+      if (!silent) modal(L('研究完成', 'Research done'),
+        L(BR[rq.k].zh + ' Lv.' + rq.target + ' 已完成，综合科技 ' + Number(me.tech || 1).toFixed(2) + '。解锁内容已在科技树生效。', 'Done.'),
+        [{ label: L('去军备生产', 'To production'), fn: function () { go('army'); } }, { label: L('知道了', 'OK') }]);
+      else modal(L('研究完成', 'Research done'), L(BR[rq.k].zh + ' Lv.' + rq.target + ' 已完成。', 'Done.'), [{ label: L('知道了', 'OK') }]);
+    } else {
+      toast(r.msg, 'bad');
+    }
+  }
+  function go(tab) {
+    try { window.__ui ? (__ui.close(), setTimeout(function () { __ui.sys(tab); __ui.tab(tab); }, 60)) : 0; } catch (e) {}
+  }
+
+  function tick() {
+    var w = WD(), me = ME(); if (!w || !me) return;
+    var day = w.day || 0;
+    if (ST.lastDay !== day) {
+      if (ST.lastDay >= 0) {
+        if (me.resQ && me.resQ.left > 0) {
+          me.resQ.left -= 1;
+          ST.sig = '';
+          if (me.resQ.left <= 0) finishRes(me);
+        }
+        var done = (me.focus && me.focus.done) || [];
+        if (ST.lastDone >= 0 && done.length > ST.lastDone) {
+          var tree = E.focusTree ? E.focusTree(w, me.id) : [];
+          var last = tree.filter(function (x) { return x.id === done[done.length - 1]; })[0] || { n: '国策' };
+          ST.fhist.push({ d: day, n: last.n });
+          modal(L('国策完成', 'Focus done'), esc(last.n) + L(' 已生效（永久）。', ' is now active.'),
+            [{ label: L('去军备生产', 'To production'), fn: function () { go('army'); } }, { label: L('知道了', 'OK') }]);
+        }
+        ST.lastDone = done.length;
+      } else {
+        ST.lastDone = ((me.focus && me.focus.done) || []).length;
+      }
+      ST.lastDay = day;
+    }
+  }
+
+  function refresh() { ST.sig = ''; enhance(); }
+
+  function boot() {
+    var gb = GB();
+    if (!gb) return setTimeout(boot, 500);
+    new MutationObserver(function () { schedule(); }).observe(gb, { childList: true });
+    var tabs = document.getElementById('sysTabs');
+    if (tabs) new MutationObserver(function () { ST.sig = ''; setTimeout(enhance, 60); }).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    setInterval(function () { enhance(); }, 900);
+    setInterval(tick, 700);
     enhance();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
