@@ -26932,6 +26932,14 @@ body.n38layOn #n38fab{opacity:.35}
         g.fillStyle = '#fff'; g.font = '700 9px/1 system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillText(String(mk.i + 1), p3[0], p3[1] - 14);
         placed.push([p3[0], p3[1] - 14, 8]);
+        if (mk.txt && CAM().s >= 700) {
+          g.font = '600 10px/1 system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+          var tx0 = p3[0] + 11, ty0 = p3[1] - 14, w0 = g.measureText(mk.txt).width;
+          g.fillStyle = 'rgba(12,20,30,.8)';
+          try { g.beginPath(); g.roundRect(tx0 - 4, ty0 - 8, w0 + 8, 16, 4); g.fill(); }
+          catch (e0) { g.fillRect(tx0 - 4, ty0 - 8, w0 + 8, 16); }
+          g.fillStyle = 'rgba(255,205,190,.97)'; g.fillText(mk.txt, tx0, ty0);
+        }
       }
     }
     // #5383 比例尺 + #5384 视角坐标
