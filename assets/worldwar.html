@@ -41679,6 +41679,8 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
 .scrflags canvas{border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .in50{margin-top:7px;font-size:11.5px;line-height:1.55;color:#a8bfc7}
 .src50{margin-top:3px;font-size:10.5px;color:#5f7883}
+.rec50{margin-top:5px;font-size:10.5px;color:#7f9aa4}
+.rec50 i{display:inline-block;font-style:normal;margin-right:5px;padding:1px 7px;border-radius:6px;background:rgba(120,220,190,.13);border:1px solid rgba(120,220,190,.24);color:#9fe6cf}
 .stat50{flex:1;font-size:10.5px;color:#7f9aa4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .tb50{width:100%;border-collapse:collapse;font-size:11.5px}
@@ -42402,6 +42404,7 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
         '<div class="scrflags" data-flags="' + sc.flags.join(',') + '"></div></div>' +
         '<div class="in50">' + esc(sc.intro.slice(0, 62)) + '…</div>' +
         '<div class="src50">' + esc(sc.source) + '</div>' +
+        '<div class="rec50">推荐 ' + sc.rec.map(function (r) { var nm = String(r.why || r.id).split('：')[0]; return '<i title="' + esc(r.why) + '">' + esc(nm.length > 14 ? r.id : nm) + '</i>'; }).join('') + '</div>' +
         '<div class="row50"><span class="stat50">事件 ' + sc.events + ' 个 · 成就 4 个' + (cov ? ' · 进度 ' + cov + '%' : '') + '</span>' +
         '<button type="button" class="b50 main" data-act="open" data-arg="' + sc.key + '">' + (isCur ? '当前' : '进入') + '</button></div></div>' +
         '</div>';
@@ -42878,7 +42881,8 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
 
     /* 5674 推荐国家 */
     var recOk = N.SCRIPTS.every(function (s) { return (s.rec || []).length >= 3 && s.rec.every(function (r) { return r.id && r.why; }); });
-    add('5674', '推荐国家（附理由）', recOk, recOk ? N.SCRIPTS.map(function (s) { return s.name + rec2str(s.rec); }).join('；') : '有剧本缺推荐');
+    var recDom = qa('#n50body .rec50 i').length;
+    add('5674', '推荐国家（附理由）', recOk && recDom >= 15, recOk ? (recDom + ' 个推荐标签 · ' + N.SCRIPTS.map(function (s) { return s.name + rec2str(s.rec); }).join('；')) : '有剧本缺推荐');
 
     /* 5675 更新日志 */
     add('5675', '剧本更新日志', N.CHANGELOG.length >= 3, N.CHANGELOG.length + ' 条');
