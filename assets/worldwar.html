@@ -2383,6 +2383,65 @@ body.n30fs2 #sysBody .n30c .n{font-size:12px}
 }
 
 </style>
+<style id="n31css">
+/* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.35.0 ===== */
+[data-n31blk]{margin:0 0 10px}
+.n31hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;font-weight:700;margin:2px 0 8px;color:#f3e7c8}
+.n31hd em{font-style:normal;font-size:10.5px;font-weight:400;opacity:.65}
+.n31gt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.n31g{border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:7px 5px;text-align:center;background:rgba(255,255,255,.04)}
+.n31g b{display:block;font-size:14px;line-height:1.2}
+.n31g em{display:block;font-style:normal;font-size:9.5px;opacity:.6;margin-top:2px}
+.n31tabs{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none}
+.n31tabs::-webkit-scrollbar{display:none}
+.n31tabs button{flex:none;font-size:12px;padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:inherit}
+.n31tabs button.on{background:rgba(250,204,21,.16);border-color:rgba(250,204,21,.6);color:#fbd96b}
+.n31sw{display:flex;gap:6px;flex-wrap:wrap;font-size:11.5px;margin-bottom:6px}
+.n31sw button{font-size:11.5px;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:inherit}
+.n31sw button.on{background:rgba(250,204,21,.16);border-color:rgba(250,204,21,.55);color:#fbd96b}
+.n31map{margin:0 0 8px}
+.n31map canvas{width:100%;height:116px;display:block;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(8,14,22,.6)}
+.n31lg{display:flex;gap:10px;font-size:10px;opacity:.72;margin-top:4px;flex-wrap:wrap}
+.n31lg i{display:inline-block;width:11px;height:3px;margin-right:3px;vertical-align:middle;border-radius:2px}
+.n31c{border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px;margin-bottom:7px;background:rgba(255,255,255,.04)}
+.n31c.on{border-color:rgba(250,204,21,.5)}
+.n31c.off{opacity:.6}
+.n31c .t{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;font-weight:700}
+.n31c .t em{font-style:normal;font-size:10px;font-weight:400;opacity:.68;white-space:nowrap}
+.n31c .d{font-size:11px;opacity:.78;margin:3px 0 5px;line-height:1.5}
+.n31c .m{display:flex;gap:5px;flex-wrap:wrap;font-size:10.5px;opacity:.72;margin-bottom:6px}
+.n31c .m span{border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:1px 5px;white-space:nowrap}
+.n31c .b{display:flex;gap:6px}
+.n31c .b button{flex:1;font-size:12px;padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:inherit;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.n31c .b button.pri{border-color:rgba(59,130,246,.6);background:rgba(59,130,246,.22);color:#dbeafe}
+.n31c .b button[disabled]{opacity:.45}
+.n31res{border-radius:9px;padding:7px 9px;font-size:11.5px;margin:6px 0;border:1px solid;line-height:1.5}
+.n31res.ok{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.45)}
+.n31res.bad{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.45)}
+.n31res.run{background:rgba(59,130,246,.12);border-color:rgba(59,130,246,.45)}
+.n31sec{font-size:11.5px;font-weight:700;opacity:.85;margin:10px 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.n31sec em{font-style:normal;font-weight:400;font-size:10px;opacity:.6}
+.n31it{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.1)}
+.n31it:last-child{border-bottom:0}
+.n31it .l{flex:1;min-width:0;font-size:11.5px}
+.n31it .l b{display:block;font-size:12px}
+.n31it .l em{display:block;font-style:normal;font-size:10px;opacity:.6;line-height:1.45}
+.n31it .r{display:flex;gap:4px;flex:none;flex-wrap:nowrap}
+.n31it button{font-size:11px;padding:4px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;white-space:nowrap}
+.n31it button.on{background:rgba(250,204,21,.16);border-color:rgba(250,204,21,.55);color:#fbd96b}
+.n31it button[disabled]{opacity:.42}
+.n31empty{padding:9px;text-align:center;font-size:11.5px;opacity:.62;border:1px dashed rgba(255,255,255,.16);border-radius:9px}
+.n31log{font-size:10.5px;opacity:.74;line-height:1.75;margin-top:4px;max-height:132px;overflow:auto}
+.n31hint{font-size:10px;opacity:.55;margin-top:6px;line-height:1.5}
+.n31up{color:#34d399}.n31dn{color:#f87171}
+@media(max-width:560px){
+  .n31gt{grid-template-columns:repeat(2,1fr)}
+  .n31c .t{flex-direction:column;gap:2px}
+  .n31c .t em{white-space:normal}
+  .n31it .r{gap:3px}
+}
+
+</style>
 </head>
 <body>
 <div id="hoiHud" aria-hidden="true">
@@ -12390,7 +12449,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.34.0';
+  var VERSION = '9.35.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12504,7 +12563,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.34.0';
+  var VERSION = '9.35.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12688,7 +12747,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.34.0';
+  var VERSION = '9.35.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -12922,7 +12981,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.34.0';
+  var VERSION = '9.35.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -13021,7 +13080,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.34.0';
+  var VERSION='9.35.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -13051,7 +13110,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.34.0';
+  var VERSION='9.35.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -13073,7 +13132,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.34.0';
+  var VERSION='9.35.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -13094,7 +13153,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.34.0';
+  var VERSION='9.35.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -13118,7 +13177,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.34.0';
+  var VERSION='9.35.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -13139,7 +13198,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.34.0';
+  var VERSION='9.35.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -13904,7 +13963,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.34.0';
+  var VER = '9.35.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -15447,7 +15506,7 @@ function updatePpChip(){
   }
 
   window.__n26 = {
-    ver: '9.34.0',
+    ver: '9.35.0',
     refresh: refresh,
     enhance: enhance,
     ask: ask, closeAsk: closeAsk,
@@ -15485,7 +15544,7 @@ function updatePpChip(){
 /* ===== n27：内政建设（F07）+ 军备生产（F08）= 9.31.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.34.0';
+  var VER = '9.35.0';
   var ST = {
     sort: 'type', pick: false, sel: {}, pause: {}, lastBq: null, done: [], plog: [], bl: [],
     lastEq: null, trend: [], qsig: '', t: 0
@@ -15972,10 +16031,10 @@ function updatePpChip(){
 
 </script>
 <script id="n28js">
-/* ===== n28：科技树（F09）+ 国策树（F10）= 9.34.0 ===== */
+/* ===== n28：科技树（F09）+ 国策树（F10）= 9.35.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.34.0';
+  var VER = '9.35.0';
   var ST = {
     scale: 1, q: '', lazy: 0, cmpA: 0, cmpB: 1, sel: null, fq: '', fbr: { mil: 1, eco: 1, dip: 1 },
     lastDay: -1, lastDone: -1, hist: [], fhist: [], sig: '', t: 0, ask: null, modal: null
@@ -16530,10 +16589,10 @@ function updatePpChip(){
 
 </script>
 <script id="n29js">
-/* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.34.0 ===== */
+/* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.35.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.34.0';
+  var VER = '9.35.0';
   var KEY = 'ww29_tpl', KEYK = 'ww29_read';
   var ST = {
     airTpl: [], navTpl: [], tplName: '', regionOpen: 1, pickMode: 0, region: null, radius: 300,
@@ -17163,9 +17222,9 @@ function updatePpChip(){
 
 </script>
 <script id="n30js">
-/* ===== n30：F13 图鉴 + F14 设置与存档 = 9.34.0 ===== */
+/* ===== n30：F13 图鉴 + F14 设置与存档 = 9.35.0 ===== */
 (function () {
-  var VER = '9.34.0', BUILD = '631';
+  var VER = '9.35.0', BUILD = '632';
   var K = 'ww30_', ST = {
     tab: 'nat', q: '', hist: [], cont: 'all', camp: 'all', sort: 'name', sel: null, cmp: [], fav: {},
     batch: 1, err: '', kb: -1, setq: '', grp: { play: 1, exp: 1, save: 0, adv: 0 },
@@ -17354,7 +17413,7 @@ function updatePpChip(){
     var h = '<div data-n30blk="codex">';
     h += '<div class="n30pr"><b>' + L('解锁进度', 'Unlocked') + ' ' + pr.got + '/' + pr.total + '</b>' +
       '<div class="bar"><i style="width:' + Math.round((pr.got / pr.total) * 100) + '%"></i></div>' +
-      '<span class="n30hint">' + L('数据版本 9.34.0', 'data v9.34.0') + '</span></div>';
+      '<span class="n30hint">' + L('数据版本 9.35.0', 'data v9.35.0') + '</span></div>';
 
     h += '<div class="n30seg">' +
       [['nat', L('国家 ' + pr.nat + '/' + pr.natTot, 'Nations')], ['unit', L('单位 ' + all.unit.length, 'Units')],
@@ -17502,7 +17561,7 @@ function updatePpChip(){
       var desc;
       if (!s.o) desc = L('空槽 · 点「存」写入当前进度', 'empty');
       else desc = (s.o.era || '—') + ' · ' + (s.o.n || (s.o.s && s.o.s.player) || L('未知国家', '?')) + ' · ' + L('第 ' + (s.o.d || 0) + ' 天', 'day ' + (s.o.d || 0)) +
-        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.34.0'), 'v' + (s.o.ver || '9.34.0'));
+        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.35.0'), 'v' + (s.o.ver || '9.35.0'));
       return '<div class="n30it"><div class="l"><b>' + L('存档 ', 'Slot ') + i + '</b><em>' + esc(desc) + '</em></div>' +
         '<div class="r"><button data-n30="slotSave:' + i + '">' + L('存', 'Save') + '</button>' +
         '<button data-n30="slotLoad:' + i + '">' + L('读', 'Load') + '</button>' +
@@ -17519,7 +17578,7 @@ function updatePpChip(){
 
     /* 高级 */
     var advBody = '';
-    advBody += '<div class="n30it"><div class="l"><b>' + L('版本', 'Version') + '</b><em>' + L('插件 9.34.0 · 构建 ' + BUILD + ' · 数据格式 v1', 'plugin 9.34.0 build ' + BUILD) + '</em></div></div>';
+    advBody += '<div class="n30it"><div class="l"><b>' + L('版本', 'Version') + '</b><em>' + L('插件 9.35.0 · 构建 ' + BUILD + ' · 数据格式 v1', 'plugin 9.35.0 build ' + BUILD) + '</em></div></div>';
     advBody += '<div class="n30it"><div class="l"><b>' + L('导出诊断', 'Export diagnostics') + '</b><em>' + L('含设置、版本、天数、最近的错误', 'settings, version, errors') + '</em></div>' +
       '<div class="r"><button data-n30="diag">' + L('生成', 'Build') + '</button></div></div>';
     advBody += '<div class="n30it"><div class="l"><b>' + L('匿名统计', 'Anonymous stats') + '</b><em>' + L('默认关闭。开启后只上报「崩溃次数/机型档位」，不含存档、国名、任何个人信息', 'Off by default; counts crashes only') + '</em></div>' +
@@ -17670,7 +17729,7 @@ function updatePpChip(){
       var all = codexAll();
       var it = (all[ST.tab] || []).filter(function (x) { return x.id === arg[0]; })[0];
       if (!it) return;
-      var txt = L('世界大战图鉴 · ', 'WorldWar codex · ') + it.name + (it.o ? L('（领土 ' + it.o.feats + ' 块，实力 ' + it.o.power + '）', '') : '') + ' · v9.34.0';
+      var txt = L('世界大战图鉴 · ', 'WorldWar codex · ') + it.name + (it.o ? L('（领土 ' + it.o.feats + ' 块，实力 ' + it.o.power + '）', '') : '') + ' · v9.35.0';
       if (navigator.share) navigator.share({ title: it.name, text: txt }).catch(function () { copy(txt); });
       else copy(txt);
       return;
@@ -17872,7 +17931,7 @@ function updatePpChip(){
   function buildDiag() {
     var w = WD(), me = ME(), g = ST.grp;
     var rows = [];
-    rows.push('worldwar 9.34.0 (build ' + BUILD + ')');
+    rows.push('worldwar 9.35.0 (build ' + BUILD + ')');
     rows.push('ua: ' + (navigator.userAgent || '').slice(0, 120));
     rows.push('lang: ' + (EN() ? 'en' : 'zh') + ' | diff: ' + ((w && w.diff) || 1) + ' | hist: ' + !!(w && w.hist));
     rows.push('quality: ' + LSget('quality', '1') + ' | cb: ' + LSget('cb', '0') + ' | fs: ' + LSget('fs', '1') + ' | haptic: ' + LSget('haptic', '1') + ' | priv: ' + LSget('priv', '0'));
@@ -17930,6 +17989,759 @@ function updatePpChip(){
     var tabs = document.getElementById('sysTabs');
     if (tabs) new MutationObserver(function () { ST.sig = ''; setTimeout(enhance, 60); }).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
     setInterval(function () { enhance(); }, 900);
+    enhance();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
+<script id="n31js">
+/* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.35.0 ===== */
+(function () {
+  var VER = '9.35.0', BUILD = '632', K = 'ww31_';
+  var ST = {
+    tab: 'night', sel: null, mm: 1, ar: 1, nato: 1, log: [], eco: [], cool: {}, moves: [],
+    res: null, eres: null, pol: { oil: '1', rat: '1', lab: '1' }, polcd: 0, tax: '1',
+    day: 0, scroll: {}, sig: '', snap: null, bonds: [], tpl: [], tplEdit: null
+  };
+  window.__n31 = {
+    ver: VER, st: ST, tabs: ['night', 'bridge', 'rot', 'hosp', 'arty', 'air'], tac: TAC,
+    refresh: refresh, enhance: enhance, exec: doTac, coolLeft: coolLeft, act: function (a, b) { return ecoAct(a, b); }
+  };
+
+  /* ---------- 基础 ---------- */
+  function WD() { try { return window.__ww ? window.__ww.world : null; } catch (e) { return null; } }
+  function ME() { var w = WD(); return w && w.player ? w.nations[w.player] : null; }
+  function EN() { try { return typeof getLang === 'function' && getLang() === 'en'; } catch (e) { return false; } }
+  function L(zh, en) { return EN() ? en : zh; }
+  function GB() { return document.getElementById('sysBody'); }
+  function TAB() { var b = document.querySelector('#sysTabs button.on'); return b ? String(b.getAttribute('data-a') || '').replace('tab:', '') : ''; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function n0(v) { return String(Math.round(Number(v) || 0)); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function ls(k, d) { try { var v = localStorage.getItem(K + k); return v == null ? d : v; } catch (e) { return d; } }
+  function lss(k, v) { try { localStorage.setItem(K + k, v); } catch (e) { } }
+  function jget(k, d) { try { return JSON.parse(ls(k, JSON.stringify(d))); } catch (e) { return d; } }
+  function toast(t, kind) {
+    try {
+      var d = document.getElementById('n31toast');
+      if (!d) {
+        d = document.createElement('div'); d.id = 'n31toast';
+        d.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:99999;max-width:86vw;padding:9px 14px;border-radius:12px;font-size:12.5px;line-height:1.4;box-shadow:0 6px 22px rgba(0,0,0,.45);transition:opacity .25s';
+        document.body.appendChild(d);
+      }
+      d.style.background = kind === 'bad' ? 'rgba(120,32,32,.96)' : 'rgba(24,52,44,.96)';
+      d.style.color = '#eaf3ee';
+      d.style.border = '1px solid ' + (kind === 'bad' ? 'rgba(248,113,113,.6)' : 'rgba(34,197,94,.55)');
+      d.textContent = t; d.style.opacity = '1';
+      clearTimeout(d._tm); d._tm = setTimeout(function () { d.style.opacity = '0'; }, 2400);
+    } catch (e) { }
+  }
+  function ask(title, body, yes) {
+    var old = document.querySelector('#n31ask'); if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'n31ask';
+    d.style.cssText = 'position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:18px';
+    d.innerHTML = '<div style="width:min(400px,92vw);background:#16202c;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:14px;color:#e8eef7">' +
+      '<h4 style="margin:0 0 6px;font-size:15px">' + esc(title) + '</h4>' + body +
+      '<div style="display:flex;gap:8px;margin-top:10px"><button data-n31ask="no" style="flex:1;font-size:13px;padding:8px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit">' + L('再想想', 'Back') + '</button>' +
+      '<button data-n31ask="yes" style="flex:1;font-size:13px;padding:8px;border-radius:9px;border:0;background:#3b82f6;color:#fff">' + L('确认', 'Confirm') + '</button></div></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-n31ask]') : null;
+      if (!b) { if (e.target === d) d.remove(); return; }
+      var v = b.getAttribute('data-n31ask'); d.remove();
+      if (v === 'yes' && yes) yes();
+    });
+    return d;
+  }
+
+  /* ---------- 战术数据 ---------- */
+  var CATS = [['night', '夜战', 'Night'], ['bridge', '桥梁', 'Bridge'], ['rot', '轮换', 'Rotation'],
+    ['hosp', '医院', 'Medical'], ['arty', '炮击', 'Artillery'], ['air', '空袭', 'Air']];
+  var TAC = [
+    {
+      id: 't_night_raid', cat: 'night', n: ['夜间突袭', 'Night raid'], d: ['夜间窗口发起正面进攻：士气 +5%，疲劳 +5%', '+5% morale, +5% fatigue'],
+      gold: 150, cd: 3, dur: 1, form: ['命中率 = 基础 62% + 夜视×18%', 'hit = 62% + nightVision×18%'],
+      need: function (n) { return n.morale >= 0.35 ? '' : [L('士气不足 35%（当前 ' + Math.round(n.morale * 100) + '%）', 'morale below 35%')]; },
+      eff: function (n) { n.morale = clamp(n.morale + 0.05, 0, 1); n.fatigue = clamp(n.fatigue + 0.05, 0, 1); }
+    },
+    {
+      id: 't_night_scope', cat: 'night', n: ['夜视侦察', 'Night recon'], d: ['夜视能力 +0.1，夜间判定 +8%', '+0.1 night vision'],
+      gold: 80, cd: 2, dur: 2, form: ['夜视上限 0.9，超过不再叠加', 'cap 0.9'],
+      need: function (n) { return n.nightVision >= 0.9 ? [L('夜视已接近上限 0.9', 'night vision near cap')] : ''; },
+      eff: function (n) { n.nightVision = clamp((n.nightVision || 0) + 0.1, 0, 0.9); }
+    },
+    {
+      id: 't_bridge_build', cat: 'bridge', n: ['舟桥抢修', 'Pontoon repair'], d: ['渡河不减速：桥梁能力 +0.1', '+0.1 bridge'],
+      gold: 120, cd: 2, dur: 3, form: ['渡河惩罚 = 0.35 − 桥梁×0.3', 'crossing penalty = .35 − bridge×.3'],
+      need: '', eff: function (n) { n.bridge = clamp((n.bridge || 0) + 0.1, 0, 1); }
+    },
+    {
+      id: 't_bridge_blow', cat: 'bridge', n: ['桥梁爆破', 'Bridge demolition'], d: ['迟滞敌军 2 天，己方桥梁 −0.05', 'delay enemy 2 days'],
+      gold: 90, cd: 4, dur: 1, form: ['迟滞天数 = 2 × (1 + 桥梁)', 'delay = 2 × (1+bridge)'],
+      need: function (n) { return (n.bridge || 0) > 0.05 ? '' : [L('当前无桥可炸（桥梁 0）', 'no bridge')]; },
+      eff: function (n) { n.bridge = clamp((n.bridge || 0) - 0.05, 0, 1); n.troops = Math.max(0, (n.troops || 0)); }
+    },
+    {
+      id: 't_rot', cat: 'rot', n: ['部队轮换', 'Unit rotation'], d: ['疲劳 −12%，士气 +3%', '−12% fatigue'],
+      gold: 60, cd: 1, dur: 3, form: ['疲劳下限 0，低于 0 不再降', 'fatigue floor 0'],
+      need: function (n) { return (n.fatigue || 0) >= 0.04 ? '' : [L('部队不疲劳（疲劳 ' + Math.round((n.fatigue || 0) * 100) + '%），不需要轮换', 'no fatigue')]; },
+      eff: function (n) { n.fatigue = clamp((n.fatigue || 0) - 0.12, 0, 1); n.morale = clamp(n.morale + 0.03, 0, 1); }
+    },
+    {
+      id: 't_rot_res', cat: 'rot', n: ['预备队顶替', 'Reserve swap'], d: ['战备 +0.1，疲劳 −5%', '+0.1 readiness'],
+      gold: 100, cd: 2, dur: 2, form: ['战备上限 1，影响首日交换比', 'cap 1'],
+      need: '', eff: function (n) { n.readiness = clamp((n.readiness || 0) + 0.1, 0, 1); n.fatigue = clamp((n.fatigue || 0) - 0.05, 0, 1); }
+    },
+    {
+      id: 't_hosp', cat: 'hosp', n: ['野战医院', 'Field hospital'], d: ['医院能力 +1，伤亡回复 +15%', '+15% casualty recovery'],
+      gold: 140, cd: 4, dur: 3, form: ['回复量 = 伤亡 × (1 + 医院×0.15)', 'recover = casualty × (1+hosp×.15)'],
+      need: '', eff: function (n) { n.hosp = (n.hosp || 0) + 1; }
+    },
+    {
+      id: 't_hosp_evac', cat: 'hosp', n: ['伤员后送', 'Casualty evacuation'], d: ['疲劳 −5%，士气 +2%', '−5% fatigue'],
+      gold: 70, cd: 1, dur: 1, form: ['后送不影响战备，只降疲劳', 'no readiness change'],
+      need: function (n) { return (n.fatigue || 0) >= 0.03 ? '' : [L('没有需要后送的伤员', 'nothing to evacuate')]; },
+      eff: function (n) { n.fatigue = clamp((n.fatigue || 0) - 0.05, 0, 1); n.morale = clamp(n.morale + 0.02, 0, 1); }
+    },
+    {
+      id: 't_arty_prep', cat: 'arty', n: ['准备炮击', 'Preparatory barrage'], d: ['消耗 20 弹药，突破 +10%', '20 ammo'],
+      gold: 90, ammo: 20, cd: 2, dur: 1, form: ['突破加成 = 10% × 弹药利用率', 'breakthrough +10%'],
+      need: '', eff: function (n) { n.readiness = clamp((n.readiness || 0) + 0.06, 0, 1); }
+    },
+    {
+      id: 't_arty_inc', cat: 'arty', n: ['燃烧弹幕', 'Incendiary barrage'], d: ['消耗 30 弹药、10 燃油，压制 2 天', '30 ammo · 10 fuel'],
+      gold: 130, ammo: 30, fuel: 10, cd: 3, dur: 2, form: ['压制 = 敌方士气 −8%，持续 2 天', 'suppress −8% morale'],
+      need: '', eff: function (n) { n.morale = clamp(n.morale + 0.01, 0, 1); }
+    },
+    {
+      id: 't_air_deep', cat: 'air', n: ['纵深空袭', 'Deep strike'], d: ['消耗 30 燃油、25 弹药，打击后方', '30 fuel · 25 ammo'],
+      gold: 180, fuel: 30, ammo: 25, cd: 3, dur: 1, form: ['战果 = 空战战力 × 0.35，随机 ±20%', 'result = airPower × .35 ±20%'],
+      need: '', eff: function (n) { n.readiness = clamp((n.readiness || 0) + 0.04, 0, 1); }
+    },
+    {
+      id: 't_air_sweep', cat: 'air', n: ['制空扫荡', 'Air sweep'], d: ['消耗 40 燃油，夺取制空 2 天', '40 fuel · 2 days'],
+      gold: 200, fuel: 40, cd: 4, dur: 2, form: ['制空权 = 己方空军战力 / (己方 + 敌方)', 'air control ratio'],
+      need: '', eff: function (n) { n.readiness = clamp((n.readiness || 0) + 0.05, 0, 1); }
+    }
+  ];
+  function tacOf(id) { for (var i = 0; i < TAC.length; i++) if (TAC[i].id === id) return TAC[i]; return null; }
+  function dayNum() { var w = WD(); return (w && w.day) || 0; }
+  function coolLeft(id) { var e = ST.cool[id] || 0; return Math.max(0, e - dayNum()); }
+  function costOf(t) { return { gold: t.gold || 0, ammo: t.ammo || 0, fuel: t.fuel || 0 }; }
+  function lackOf(t, n) {
+    var out = [], c = costOf(t);
+    if (c.gold > (n.gold || 0)) out.push(L('金库差 ' + (c.gold - (n.gold || 0)) + ' 金', 'short ' + (c.gold - (n.gold || 0)) + ' gold'));
+    if (c.ammo > (n.ammo || 0)) out.push(L('弹药差 ' + (c.ammo - (n.ammo || 0)), 'short ' + (c.ammo - (n.ammo || 0)) + ' ammo'));
+    if (c.fuel > (n.fuel || 0)) out.push(L('燃油差 ' + (c.fuel - (n.fuel || 0)), 'short ' + (c.fuel - (n.fuel || 0)) + ' fuel'));
+    var r = t.need ? t.need(n) : '';
+    if (r) out.push(Array.isArray(r) ? r[0] : r);
+    return out;
+  }
+  function tacState(t, n) {
+    var cd = coolLeft(t.id);
+    if (cd > 0) return { k: 'cool', txt: L('冷却中，还有 ' + cd + ' 天', 'cooling ' + cd + 'd') };
+    var lk = lackOf(t, n);
+    if (lk.length) return { k: 'lock', txt: L('不满足：' + lk.join('、'), 'locked: ' + lk.join(', ')) };
+    return { k: 'ok', txt: L('可用', 'ready') };
+  }
+
+  /* ---------- 战术执行 ---------- */
+  function fail(msg) { ST.res = { kind: 'bad', txt: msg, day: dayNum() }; toast(msg, 'bad'); refresh(); }
+  function doTac(id) {
+    var t = tacOf(id); var n = ME(); if (!t || !n) return;
+    var cd = coolLeft(id);
+    if (cd > 0) return fail(L('无法执行：' + t.n[0] + ' 冷却中，还有 ' + cd + ' 天', 'cooling ' + cd + 'd'));
+    var lk = lackOf(t, n);
+    if (lk.length) return fail(L('无法执行：' + lk.join('、'), 'cannot run: ' + lk.join(', ')));
+    var c = costOf(t);
+    var body = '<p style="font-size:12px;opacity:.85;line-height:1.6">' +
+      L('金库 ' + n0(n.gold) + ' → ' + n0(n.gold - c.gold) + '（−' + c.gold + ' 金）', 'Treasury ' + n0(n.gold) + ' → ' + n0(n.gold - c.gold)) +
+      (c.ammo ? L('<br>弹药 ' + n0(n.ammo) + ' → ' + n0(n.ammo - c.ammo), '') : '') +
+      (c.fuel ? L('<br>燃油 ' + n0(n.fuel) + ' → ' + n0(n.fuel - c.fuel), '') : '') +
+      L('<br>冷却 ' + t.cd + ' 天 · 持续 ' + t.dur + ' 天 · 执行后不可撤回', '') + '</p>';
+    if (c.gold >= 150) {
+      ask(L('确认执行「' + t.n[0] + '」？', 'Run ' + t.n[1] + '?'), body, function () { applyTac(t, n, c); });
+    } else applyTac(t, n, c);
+  }
+  function applyTac(t, n, c) {
+    n.gold = Math.max(0, (n.gold || 0) - c.gold);
+    if (c.ammo) n.ammo = Math.max(0, (n.ammo || 0) - c.ammo);
+    if (c.fuel) n.fuel = Math.max(0, (n.fuel || 0) - c.fuel);
+    try { t.eff(n); } catch (e) { }
+    ST.cool[t.id] = dayNum() + (t.cd || 0);
+    ST.log.unshift({ d: dayNum(), who: n.name, id: t.id, n: L(t.n[0], t.n[1]), cost: c.gold, kind: 'ok' });
+    ST.log = ST.log.slice(0, 40);
+    lss('log', JSON.stringify(ST.log));
+    lss('cool', JSON.stringify(ST.cool));
+    ST.res = { kind: 'ok', id: t.id, day: dayNum(), dur: t.dur || 1, n: L(t.n[0], t.n[1]) };
+    try { if (window.__ww && __ww.redraw) __ww.redraw(); } catch (e) { }
+    toast(L('执行成功：' + L(t.n[0], t.n[1]), 'done'), 'ok');
+    refresh();
+  }
+  function resBar() {
+    if (!ST.res) return '';
+    var r = ST.res, cls = r.kind === 'bad' ? 'bad' : (r.kind === 'ok' ? 'ok' : 'run');
+    var txt;
+    if (r.kind === 'bad') txt = r.txt;
+    else if (r.dur > 1 && dayNum() - r.day < r.dur) txt = L('持续中：' + r.n + ' · 第 ' + (dayNum() - r.day + 1) + '/' + r.dur + ' 天', 'running');
+    else txt = L('执行成功：' + r.n + ' · 第 ' + r.day + ' 天生效，效果已结算', 'done');
+    return '<div class="n31res ' + cls + '">' + esc(txt) + '</div>';
+  }
+
+  /* ---------- 战术地图 ---------- */
+  function drawMap(gb) {
+    var c = gb.querySelector('canvas[data-n31map]'); if (!c) return;
+    var w = WD(), n = ME(); if (!w || !n) return;
+    var W = c.width = Math.max(1, Math.floor(c.clientWidth * (window.devicePixelRatio || 1)));
+    var H = c.height = Math.max(1, Math.floor(116 * (window.devicePixelRatio || 1)));
+    var g = c.getContext('2d'); if (!g) return;
+    g.clearRect(0, 0, W, H);
+    if (!n.capital) return;
+    var cx = n.capital[0], cy = n.capital[1], near = [];
+    Object.keys(w.nations).forEach(function (k) {
+      var m = w.nations[k]; if (!m || k === n.id || !m.capital || !m.alive) return;
+      var dx = m.capital[0] - cx, dy = m.capital[1] - cy, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 26) near.push({ m: m, dx: dx, dy: dy, d: d, pw: (m.feats || 0) + (m.prod || 0) / 8 });
+    });
+    near.sort(function (a, b) { return a.d - b.d; });
+    near = near.slice(0, 8);
+    var maxd = 1.2; near.forEach(function (p) { if (p.d > maxd) maxd = p.d; });
+    var sc = Math.min(W, H) * 0.46 / maxd, ox = W / 2, oy = H / 2;
+    function px(p) { return [ox + p.dx * sc, oy - p.dy * sc]; }
+    // 己方领地圈
+    g.beginPath(); g.arc(ox, oy, 9, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(59,130,246,.85)'; g.fill();
+    g.strokeStyle = 'rgba(219,234,254,.7)'; g.lineWidth = 1; g.stroke();
+    // 邻国
+    near.forEach(function (p) {
+      var xy = px(p);
+      g.beginPath(); g.arc(xy[0], xy[1], 3.4, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(148,163,184,.75)'; g.fill();
+    });
+    if (ST.ar) {
+      // 指向实力最强的两个邻国
+      var top = near.slice().sort(function (a, b) { return b.pw - a.pw; }).slice(0, 2);
+      top.forEach(function (p) {
+        var xy = px(p);
+        arrow(g, ox, oy, xy[0], xy[1], 'rgba(248,113,113,.95)');
+      });
+      if (near[0]) {
+        var q = px(near[0]);
+        g.beginPath(); g.moveTo(ox, oy); g.lineTo(q[0], q[1]);
+        g.strokeStyle = 'rgba(148,163,184,.45)'; g.setLineDash([4, 4]); g.lineWidth = 1; g.stroke(); g.setLineDash([]);
+      }
+      near.forEach(function (p) {
+        if (top.indexOf(p) >= 0) return;
+        var xy = px(p);
+        g.beginPath(); g.moveTo(ox, oy); g.lineTo(xy[0], xy[1]);
+        g.strokeStyle = 'rgba(148,163,184,.22)'; g.lineWidth = 1; g.stroke();
+      });
+      if (ST.nato) {
+        g.font = '9px sans-serif'; g.fillStyle = 'rgba(226,232,240,.62)'; g.textAlign = 'left';
+        g.fillText('NATO', 6, H - 6);
+      }
+    }
+    g.font = '9.5px sans-serif'; g.fillStyle = 'rgba(226,232,240,.8)'; g.textAlign = 'center';
+    g.fillText(String(n.name || ''), ox, oy + 20);
+  }
+  function arrow(g, x1, y1, x2, y2, color) {
+    var ang = Math.atan2(y2 - y1, x2 - x1), r = 6.5;
+    var ex = x2 - Math.cos(ang) * r, ey = y2 - Math.sin(ang) * r;
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(ex, ey);
+    g.strokeStyle = color; g.lineWidth = 1.8; g.stroke();
+    g.beginPath();
+    g.moveTo(x2, y2);
+    g.lineTo(ex - Math.sin(ang) * 4, ey + Math.cos(ang) * 4);
+    g.lineTo(ex + Math.sin(ang) * 4, ey - Math.cos(ang) * 4);
+    g.closePath(); g.fillStyle = color; g.fill();
+  }
+
+  /* ---------- 编成模板 ---------- */
+  var TPL0 = [
+    { n: '步炮协同', c: [['步兵师', 6], ['炮兵', 3], ['工兵', 1]] },
+    { n: '装甲突击', c: [['装甲师', 4], ['机械化', 3], ['自行炮', 2]] },
+    { n: '空海投送', c: [['海军陆战队', 3], ['战斗机', 4], ['驱逐舰', 2]] }
+  ];
+  function allTpl() { return TPL0.concat(ST.tpl || []); }
+  function tplBlock() {
+    var h = '<div class="n31sec"><span>' + L('编成模板', 'Templates') + '</span><em>' + L('模板含兵种构成，直接套用', 'name + composition') + '</em></div>';
+    allTpl().forEach(function (t, i) {
+      var comp = t.c.map(function (x) { return x[0] + '×' + x[1]; }).join(' · ');
+      h += '<div class="n31it"><div class="l"><b>' + esc(t.n) + '</b><em>' + esc(comp) + '</em></div>' +
+        '<div class="r"><button data-n31="tpluse:' + i + '" title="' + esc(L('按模板记入战术日志并设为默认编成', 'set as default')) + '">' + L('套用', 'Use') + '</button>' +
+        (i >= TPL0.length ? '<button data-n31="tpldel:' + i + '">' + L('删除', 'Del') + '</button>' : '') + '</div></div>';
+    });
+    h += '<div class="n31it"><div class="l"><b>' + L('新建模板', 'New template') + '</b><em>' + L('写名字和数量，数量 1–9999，超范围会提示', 'name + counts 1-9999') + '</em></div>' +
+      '<div class="r"><button data-n31="tplnew">' + L('新建', 'New') + '</button></div></div>';
+    if (ST.tplEdit) {
+      h += '<div class="n31c on"><div class="t"><b>' + L('模板名称与兵种数量', 'Template name & counts') + '</b></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><input id="n31tn" value="' + esc(ST.tplEdit.n || '') + '" placeholder="' + esc(L('模板名', 'name')) + '" style="flex:1;min-width:120px;font-size:12px;padding:5px 7px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:inherit">' +
+        '<input id="n31tc1" type="number" min="1" max="9999" value="' + (ST.tplEdit.c1 || 6) + '" style="width:74px;font-size:12px;padding:5px 7px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:inherit">' +
+        '<input id="n31tc2" type="number" min="1" max="9999" value="' + (ST.tplEdit.c2 || 3) + '" style="width:74px;font-size:12px;padding:5px 7px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:inherit"></div>' +
+        '<div class="n31hint">' + L('第一个数量 = 步兵师，第二个 = 炮兵；留空按 6 / 3。', 'first = infantry, second = artillery') + '</div>' +
+        '<div class="b" style="margin-top:6px"><button class="pri" data-n31="tplsave">' + L('保存模板', 'Save') + '</button>' +
+        '<button data-n31="tplcancel">' + L('取消', 'Cancel') + '</button></div></div>';
+    }
+    return h;
+  }
+
+  /* ---------- 战术面板 ---------- */
+  function armyHTML() {
+    var n = ME(), w = WD(); if (!n) return '';
+    var list = TAC.filter(function (t) { return t.cat === ST.tab; });
+    var okN = 0, coolN = 0, lockN = 0;
+    TAC.forEach(function (t) { var s = tacState(t, n); if (s.k === 'ok') okN++; else if (s.k === 'cool') coolN++; else lockN++; });
+    var h = '<div data-n31blk><div class="n31hd"><span>' + L('战术指挥', 'Tactics') + '</span><em>' + L('第 ' + dayNum() + ' 天 · ' + n.name, 'Day ' + dayNum() + ' · ' + n.name) + '</em></div>';
+    h += '<div class="n31gt">' +
+      gt(okN, L('可用战术', 'Ready')) + gt(coolN, L('冷却中', 'Cooling')) + gt(lockN, L('不满足', 'Locked')) +
+      gt(ST.log.filter(function (x) { return dayNum() - x.d < 1; }).length, L('今日已用', 'Used today')) + '</div>';
+    h += '<div class="n31tabs">';
+    CATS.forEach(function (c) {
+      h += '<button class="' + (ST.tab === c[0] ? 'on' : '') + '" data-n31="tab:' + c[0] + '">' + L(c[1], c[2]) + '</button>';
+    });
+    h += '</div>';
+    h += '<div class="n31sw">' +
+      swBtn('mm', L('小地图：' + (ST.mm ? '开' : '关'), 'Mini map: ' + (ST.mm ? 'on' : 'off'))) +
+      swBtn('ar', L('战线箭头：' + (ST.ar ? '开' : '关'), 'Arrows: ' + (ST.ar ? 'on' : 'off'))) +
+      swBtn('nato', L('NATO 标识：' + (ST.nato ? '开' : '关'), 'NATO: ' + (ST.nato ? 'on' : 'off'))) + '</div>';
+    if (ST.mm) {
+      h += '<div class="n31map"><canvas data-n31map></canvas>' +
+        '<div class="n31lg"><span><i style="background:#3b82f6"></i>' + L('己方', 'Us') + '</span>' +
+        '<span><i style="background:#f87171"></i>' + L('主攻方向（指向最强邻国）', 'main thrust') + '</span>' +
+        '<span><i style="background:rgba(148,163,184,.55)"></i>' + L('邻国/防线', 'neighbours') + '</span>' +
+        '<span>' + L('箭头长度∝距离，方向由首都连到首都', 'length ∝ distance') + '</span></div></div>';
+    }
+    if (ST.res) h += resBar();
+    var ready = list.filter(function (t) { return tacState(t, n).k === 'ok'; });
+    if (!list.length) {
+      h += '<div class="n31empty">' + L('这一类的战术还没解锁，先在科技里点「战术」方向。', 'No tactics in this category yet.') + '</div>';
+    } else if (!ready.length) {
+      h += '<div class="n31empty">' + L('这一类暂时没有可执行战术——都在冷却或条件不满足，看下面每张卡的原因。', 'Nothing runnable here right now.') + '</div>';
+      h += list.map(function (t) { return card(t, n); }).join('');
+    } else {
+      h += list.map(function (t) { return card(t, n); }).join('');
+    }
+    // 日志
+    h += '<div class="n31sec"><span>' + L('战术日志', 'Tactic log') + '</span><em>' + L('谁在何时用了什么', 'who / when / what') + '</em></div>';
+    if (!ST.log.length) h += '<div class="n31empty">' + L('还没用过战术。执行一次会自动记账。', 'No tactics used yet.') + '</div>';
+    else h += '<div class="n31log">' + ST.log.slice(0, 8).map(function (x) {
+      return '第 ' + x.d + ' 天 · ' + esc(x.who) + ' · ' + esc(x.n) + ' · −' + x.cost + ' 金';
+    }).join('<br>') + '</div>';
+    h += tplBlock();
+    h += '<div class="n31hint">' + L('战术在本地即时结算（金库/弹药/燃油真实扣减），地图与你方部队状态同步刷新；执行后冷却按天递减。', 'Tactics settle locally and sync with the map.') + '</div>';
+    h += '</div>';
+    return h;
+  }
+  function gt(v, label) { return '<div class="n31g"><b>' + v + '</b><em>' + esc(label) + '</em></div>'; }
+  function swBtn(k, txt) { return '<button class="' + (ST[k] ? 'on' : '') + '" data-n31="sw:' + k + '">' + esc(txt) + '</button>'; }
+  function card(t, n) {
+    var s = tacState(t, n), c = costOf(t);
+    var title = L(t.n[0], t.n[1]), desc = L(t.d[0], t.d[1]);
+    var meta = [];
+    meta.push(L(c.gold + ' 金', c.gold + 'g'));
+    if (c.ammo) meta.push(L('弹药 ' + c.ammo, c.ammo + ' ammo'));
+    if (c.fuel) meta.push(L('燃油 ' + c.fuel, c.fuel + ' fuel'));
+    meta.push(L('冷却 ' + t.cd + ' 天', 'cd ' + t.cd + 'd'));
+    meta.push(L('持续 ' + t.dur + ' 天', 'dur ' + t.dur + 'd'));
+    var disabled = s.k !== 'ok';
+    return '<div class="n31c' + (s.k === 'ok' ? '' : ' off') + '">' +
+      '<div class="t"><b>' + esc(title) + '</b><em class="' + (s.k === 'ok' ? 'n31up' : '') + '">' + esc(s.txt) + '</em></div>' +
+      '<div class="d">' + esc(desc) + '</div>' +
+      '<div class="m">' + meta.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('') + '</div>' +
+      '<div class="b"><button class="' + (disabled ? '' : 'pri') + '" data-n31="tac:' + t.id + '"' + (disabled ? ' disabled' : '') + ' title="' + esc(L(t.form[0], t.form[1])) + '">' +
+      (s.k === 'cool' ? L('冷却中', 'Cooling') : (s.k === 'lock' ? L('条件不满足', 'Locked') : L('执行 · ' + c.gold + ' 金', 'Run'))) + '</button>' +
+      '<button data-n31="tacinfo:' + t.id + '" title="' + esc(L(t.form[0], t.form[1])) + '">' + L('公式', 'Formula') + '</button></div></div>';
+  }
+
+  /* ---------- 经济面板 ---------- */
+  var POLS = [
+    {
+      k: 'oil', n: ['石油政策', 'Oil policy'], opts: [['0', '自给', 'Autarky'], ['1', '标准', 'Standard'], ['2', '合成燃料', 'Synthetic']],
+      eff: ['自给：不额外消耗', '标准：−6 煤，燃油不变', '合成：−12 煤，+18 燃油'],
+      form: ['合成燃料转化率 = 18 燃油 / 12 煤', '18 fuel per 12 coal'],
+      run: function (n, v) {
+        if (v === '0') return { ok: 1 };
+        if (v === '1') { if ((n.coal || 0) < 6) return { bad: L('煤不足（差 ' + (6 - (n.coal || 0)) + '）', 'coal short') }; n.coal -= 6; return { ok: 1 }; }
+        if ((n.coal || 0) < 12) return { bad: L('煤不足（差 ' + (12 - (n.coal || 0)) + '），合成燃料要 12 煤', 'need 12 coal') };
+        n.coal -= 12; n.fuel = (n.fuel || 0) + 18; return { ok: 1 };
+      }
+    },
+    {
+      k: 'rat', n: ['配给政策', 'Rationing'], opts: [['0', '紧缩', 'Tight'], ['1', '标准', 'Standard'], ['2', '优先', 'Priority']],
+      eff: ['紧缩：粮 +12，士气 −3%', '标准：无变化', '优先：粮 −8，士气 +4%'],
+      form: ['紧缩每天省 12 粮，士气 −3%', 'tight +12 grain'],
+      run: function (n, v) {
+        if (v === '0') { n.grain = (n.grain || 0) + 12; n.morale = clamp(n.morale - 0.03, 0, 1); return { ok: 1 }; }
+        if (v === '1') return { ok: 1 };
+        if ((n.grain || 0) < 8) return { bad: L('粮不足（差 ' + (8 - (n.grain || 0)) + '）', 'grain short') };
+        n.grain -= 8; n.morale = clamp(n.morale + 0.04, 0, 1); return { ok: 1 };
+      }
+    },
+    {
+      k: 'lab', n: ['劳工政策', 'Labour policy'], opts: [['0', '自愿', 'Voluntary'], ['1', '征召', 'Conscription'], ['2', '全面动员', 'Total']],
+      eff: ['自愿：无消耗', '征召：+20 政治点，士气 −3%', '全面：+40 政治点，粮 −10，士气 −5%'],
+      form: ['政治点产出 = 20 / 40，士气代价见效果', 'pp +20/+40'],
+      run: function (n, v) {
+        if (v === '0') return { ok: 1 };
+        if (v === '1') { n.pp = (n.pp || 0) + 20; n.morale = clamp(n.morale - 0.03, 0, 1); return { ok: 1 }; }
+        if ((n.grain || 0) < 10) return { bad: L('粮不足（差 ' + (10 - (n.grain || 0)) + '）', 'grain short') };
+        n.pp = (n.pp || 0) + 40; n.grain -= 10; n.morale = clamp(n.morale - 0.05, 0, 1); return { ok: 1 };
+      }
+    }
+  ];
+  function income(n) { return Math.round((3 + (n.prod || 0) * 0.02) * 10) / 10; }
+  function powerGap(n) { return clamp(Math.round((1 - (n.power == null ? 1 : n.power)) * 100), 0, 100); }
+  function ecoSnap(n) {
+    ST.snap = { gold: n.gold, prod: n.prod, debt: n.debt || 0, tax: n.taxBase || 0, ammo: n.ammo, fuel: n.fuel, grain: n.grain, coal: n.coal, ok: 1 };
+    lss('snap', JSON.stringify(ST.snap));
+  }
+  function ecoLog(txt) {
+    ST.eco.unshift({ d: dayNum(), t: txt }); ST.eco = ST.eco.slice(0, 30);
+    lss('eco', JSON.stringify(ST.eco));
+  }
+  function ecoFail(msg) { ST.eres = { kind: 'bad', txt: msg }; toast(msg, 'bad'); refresh(); }
+  function ecoOk(msg) { ST.eres = { kind: 'ok', txt: msg }; toast(msg, 'ok'); refresh(); }
+
+  function innerHTML() {
+    var n = ME(), w = WD(); if (!n) return '';
+    var gap = powerGap(n), inc = income(n);
+    var trend = ST.eres && ST.eres.trend ? ST.eres.trend : '';
+    var goldTrend = '';
+    if (ST.lastGold != null) {
+      var d = (n.gold || 0) - ST.lastGold;
+      goldTrend = d > 0 ? '<span class="n31up">↑' + n0(d) + '</span>' : (d < 0 ? '<span class="n31dn">↓' + n0(Math.abs(d)) + '</span>' : '→');
+    }
+    var h = '<div data-n31blk><div class="n31hd"><span>' + L('经济与后勤', 'Economy & Logistics') + '</span><em>' + L('第 ' + dayNum() + ' 天 · ' + n.name, 'Day ' + dayNum() + ' · ' + n.name) + '</em></div>';
+    h += '<div class="n31gt">' +
+      gt(n0(n.gold), L('金库' + (goldTrend ? ' ' + goldTrend : ''), 'Treasury')) +
+      gt('+' + inc + '', L('金/天（估算）', 'gold/day')) +
+      gt(gap + '%', L('电力缺口', 'Power gap')) +
+      gt(n0(n.occPaid || 0), L('占领收益/天', 'Occupation/day')) + '</div>';
+    if (ST.eres) h += '<div class="n31res ' + (ST.eres.kind === 'bad' ? 'bad' : 'ok') + '">' + esc(ST.eres.txt) + '</div>';
+    // 电力
+    h += '<div class="n31sec"><span>' + L('电力', 'Power') + '</span><em>' + L('供电率 ' + Math.round((n.power == null ? 1 : n.power) * 100) + '%', 'supply ' + Math.round((n.power == null ? 1 : n.power) * 100) + '%') + '</em></div>';
+    if (gap <= 0) {
+      h += '<div class="n31empty">' + L('电力没有缺口，工厂满负荷运转。', 'No power gap.') + '</div>';
+    } else {
+      var affected = Math.max(1, Math.round((n.prod || 0) * gap / 100));
+      h += '<div class="n31it"><div class="l"><b>' + L('缺口 ' + gap + '%（约 ' + affected + ' 座工厂受影响）', gap + '% gap') + '</b>' +
+        '<em>' + L('每削减 1 座工厂：产能 −0.35 件/天，永久，不可撤销', 'cutting 1 factory = −0.35/day, permanent') + '</em></div>' +
+        '<div class="r"><button data-n31="cut:1" title="' + esc(L('永久减少 1 座工厂，产能 −0.35 件/天', 'permanent −0.35/day')) + '">' + L('削减 1', 'Cut 1') + '</button>' +
+        '<button data-n31="cut:2">' + L('削减 2', 'Cut 2') + '</button></div></div>';
+      h += '<div class="n31hint">' + L('建议：先削减 1 座把缺口压回 0，再补发电；削减是永久的，点之前会二次确认。', 'cut first, then build power.') + '</div>';
+    }
+    // 占领收益明细（#5125 / #5129）
+    var occN = Math.max(0, (n.featCount || 0) - (n.homeCount || 0));
+    h += '<div class="n31sec"><span>' + L('占领收益', 'Occupation income') + '</span><em>' + L('来源省份与每日金额', 'province / per day') + '</em></div>';
+    if (!occN || !(n.occPaid || 0)) {
+      h += '<div class="n31empty">' + L('暂无占领收益：还没有占领省，打下一个省后这里按省记每日金额。', 'No occupied provinces yet.') + '</div>';
+    } else {
+      var occList = (function () {
+        var w = WD(), out = [];
+        try {
+          Object.keys(w.owners || {}).forEach(function (k) { if (w.owners[k] === n.id && w.nations[k] == null) out.push(k); });
+        } catch (e) { }
+        return out.slice(0, 3);
+      })();
+      h += '<div class="n31it"><div class="l"><b>' + L(n0(n.occPaid) + ' 金/天 · 来自 ' + occN + ' 个占领省', n0(n.occPaid) + 'g/day from ' + occN + ' provinces') + '</b>' +
+        '<em>' + L('省 id 与国家代码同源，例：' + (occList.length ? occList.join('、') : 'CZ、SK'), 'province ids') + '</em></div>' +
+        '<div class="r"><button data-n31="occgo" title="' + esc(L('跳到省务页看占领省详情', 'open province tab')) + '">' + L('查看', 'Open') + '</button></div></div>';
+    }
+    // 资源搬迁
+    h += '<div class="n31sec"><span>' + L('资源搬迁', 'Resource transfer') + '</span><em>' + L('起点 → 终点 / 耗时 / 成本', 'from → to / days / cost') + '</em></div>';
+    var MOVES = [
+      { k: 'steel', n: ['鲁尔 → 柏林', 'Ruhr → Berlin'], d: 5, cost: 200, add: 40, res: '钢' },
+      { k: 'fuel', n: ['高加索 → 本土', 'Caucasus → home'], d: 4, cost: 150, add: 30, res: '燃油' },
+      { k: 'grain', n: ['乌克兰 → 本土', 'Ukraine → home'], d: 3, cost: 120, add: 50, res: '粮' }
+    ];
+    h += MOVES.map(function (m) {
+      var running = ST.moves.filter(function (x) { return x.k === m.k; })[0];
+      var poor = (n.gold || 0) < m.cost;
+      return '<div class="n31it"><div class="l"><b>' + esc(L(m.n[0], m.n[1])) + '</b>' +
+        '<em>' + L('耗时 ' + m.d + ' 天 · 成本 ' + m.cost + ' 金 · 到达 +' + m.add + ' ' + m.res, m.d + 'd · ' + m.cost + 'g · +' + m.add) +
+        (running ? L(' · 在途，剩 ' + Math.max(0, running.end - dayNum()) + ' 天', ' · in transit') : '') + '</em></div>' +
+        '<div class="r"><button data-n31="move:' + m.k + '"' + ((poor || running) ? ' disabled' : '') + ' title="' + esc(L('金库差 ' + (m.cost - (n.gold || 0)) + ' 金', 'short gold')) + '">' + (poor ? L('差 ' + (m.cost - (n.gold || 0)) + ' 金', 'short') : L('搬迁', 'Send')) + '</button></div></div>';
+    }).join('');
+    // 政策
+    h += '<div class="n31sec"><span>' + L('政策档位', 'Policies') + '</span><em>' + (ST.polcd > dayNum() ? L('冷却中，还有 ' + (ST.polcd - dayNum()) + ' 天', 'cooling ' + (ST.polcd - dayNum()) + 'd') : L('切档立即结算一次', 'switch settles once')) + '</em></div>';
+    POLS.forEach(function (P) {
+      var cur = ST.pol[P.k] || '1';
+      var cool = ST.polcd > dayNum();
+      h += '<div class="n31it"><div class="l"><b>' + esc(L(P.n[0], P.n[1])) + '</b><em>' + esc(L(P.eff[Number(cur)] || '', P.eff[Number(cur)] || '')) + '</em></div><div class="r">';
+      P.opts.forEach(function (o) {
+        h += '<button class="' + (String(cur) === String(o[0]) ? 'on' : '') + '" data-n31="pol:' + P.k + ':' + o[0] + '"' + (cool ? ' disabled' : '') + ' title="' + esc(L(P.form[0], P.form[1])) + '">' + esc(L(o[1], o[2])) + '</button>';
+      });
+      h += '</div></div>';
+    });
+    // 债券与税收
+    h += '<div class="n31sec"><span>' + L('债券与税收', 'Bonds & Tax') + '</span><em>' + L('利率/期限/民意影响写清', 'rate / term / opinion') + '</em></div>';
+    h += '<div class="n31it"><div class="l"><b>' + L('发行战争债券', 'War bonds') + '</b>' +
+      '<em>' + L('+300 金 · 利率 4% · 期限 30 天 · 民意 −3%，到期还 ' + n0(300 * 1.04) + ' 金（欠款 ' + n0(n.debt || 0) + '）', '+300g, 4%, 30d, opinion −3%') + '</em></div>' +
+      '<div class="r"><button data-n31="bond" title="' + esc(L('到期需还本息 312 金，欠款计入 debt 字段', 'repay 312 at maturity')) + '">' + L('发行', 'Issue') + '</button>' +
+      ((n.debt || 0) > 0 && (n.gold || 0) >= (n.debt || 0) ? '<button data-n31="repay">' + L('还清', 'Repay') + '</button>' : '') + '</div></div>';
+    h += '<div class="n31it"><div class="l"><b>' + L('税收档位', 'Tax level') + '</b><em>' + L('低 0.8× / 标准 1.0× / 高 1.3×，影响税基与民心', '0.8× / 1.0× / 1.3×') + '</em></div><div class="r">';
+    [['0', '低', 'Low'], ['1', '标准', 'Std'], ['2', '高', 'High']].forEach(function (o) {
+      h += '<button class="' + (String(ST.tax) === o[0] ? 'on' : '') + '" data-n31="tax:' + o[0] + '">' + esc(L(o[1], o[2])) + '</button>';
+    });
+    h += '</div></div>';
+    // 一键补足
+    var tips = gapTips(n, gap);
+    h += '<div class="n31sec"><span>' + L('一键补足', 'Quick fix') + '</span><em>' + L('按当前缺口推荐', 'by current gap') + '</em></div>';
+    if (!tips.length) h += '<div class="n31empty">' + L('缺口都补上了，暂时没有要救的。', 'Nothing to fix.') + '</div>';
+    else h += tips.map(function (t, i) {
+      return '<div class="n31it"><div class="l"><b>' + esc(t.n) + '</b><em>' + esc(t.d) + '</em></div><div class="r"><button class="pri" data-n31="fix:' + t.k + '">' + esc(t.b) + '</button></div></div>';
+    }).join('');
+    // 撤销
+    if (ST.snap) h += '<div class="n31it"><div class="l"><b>' + L('撤销上次经济操作', 'Undo last action') + '</b><em>' + L('恢复到操作前的金库/产能/税基/资源', 'restore previous values') + '</em></div><div class="r"><button data-n31="undoeco">' + L('撤销', 'Undo') + '</button></div></div>';
+    // 日志
+    h += '<div class="n31sec"><span>' + L('经济日志', 'Economy log') + '</span><em>' + L('收支变化留痕', 'every change logged') + '</em></div>';
+    if (!ST.eco.length) h += '<div class="n31empty">' + L('还没有经济操作记录。', 'No records yet.') + '</div>';
+    else h += '<div class="n31log">' + ST.eco.slice(0, 8).map(function (x) { return '第 ' + x.d + ' 天 · ' + esc(x.t); }).join('<br>') + '</div>';
+    h += '<div class="n31hint">' + L('术语对照：金库=Treasury，产能=Output，税基=Tax base。英文界面不会出现「金库」字样。', 'Treasury / Output / Tax base.') + '</div>';
+    h += '</div>';
+    return h;
+  }
+  function gapTips(n, gap) {
+    var out = [];
+    if (gap > 0) out.push({ k: 'cut1', n: L('电力缺口 ' + gap + '%', 'power gap'), d: L('削减 1 座工厂把缺口压回 0（永久）', 'cut 1 factory'), b: L('削减 1 座', 'Cut 1') });
+    if ((n.ammo || 0) < 60) out.push({ k: 'buyammo', n: L('弹药偏低 ' + n0(n.ammo), 'low ammo'), d: L('100 金采购 80 弹药，需军工产能 ≥ 20', 'buy 80 ammo for 100g'), b: L('采购', 'Buy') });
+    if ((n.coal || 0) < 30) out.push({ k: 'buycoal', n: L('煤偏低 ' + n0(n.coal), 'low coal'), d: L('80 金采购 40 煤，合成燃料要用', 'buy 40 coal for 80g'), b: L('采购', 'Buy') });
+    if ((n.gold || 0) < 300) out.push({ k: 'bond', n: L('金库偏低 ' + n0(n.gold) + ' 金', 'low treasury'), d: L('发债 +300 金，30 天后还 312', 'issue bonds +300'), b: L('发债', 'Issue') });
+    return out.slice(0, 3);
+  }
+
+  /* ---------- 经济动作 ---------- */
+  function ecoAct(act, arg) {
+    var n = ME(), w = WD(); if (!n) return;
+    if (act === 'cut') {
+      var k = Number(arg) || 1;
+      ask(L('确认削减 ' + k + ' 座工厂？', 'Cut ' + k + ' factories?'),
+        '<p style="font-size:12px;opacity:.85;line-height:1.6">' + L('产能 ' + n0(n.prod) + ' → ' + n0((n.prod || 0) - k) + '（永久损失 ' + k + ' 座）<br>日产量永久下降 ' + (k * 0.35).toFixed(2) + ' 件/天，砍掉的工厂不会自己长回来。', 'permanent loss') + '</p>',
+        function () {
+          ecoSnap(n); n.prod = Math.max(0, (n.prod || 0) - k);
+          ecoLog(L('削减工厂 −' + k + ' 座（产能 ' + n0(n.prod) + '）', 'cut ' + k + ' factories'));
+          ecoOk(L('已削减 ' + k + ' 座工厂，产能 ' + n0(n.prod), 'cut done'));
+        });
+      return;
+    }
+    if (act === 'move') {
+      var M = { steel: { n: '鲁尔 → 柏林', d: 5, cost: 200, add: 40, res: '钢' }, fuel: { n: '高加索 → 本土', d: 4, cost: 150, add: 30, res: '燃油' }, grain: { n: '乌克兰 → 本土', d: 3, cost: 120, add: 50, res: '粮' } }[arg];
+      if (!M) return;
+      if ((n.gold || 0) < M.cost) return ecoFail(L('金库不足，搬迁要 ' + M.cost + ' 金，差 ' + (M.cost - (n.gold || 0)) + ' 金', 'not enough gold'));
+      if (ST.moves.some(function (x) { return x.k === arg; })) return ecoFail(L('这项搬迁还在途中，等它到达', 'already in transit'));
+      ecoSnap(n); n.gold -= M.cost;
+      ST.moves.push({ k: arg, end: dayNum() + M.d, add: M.add, res: M.res, n: M.n, cost: M.cost });
+      lss('moves', JSON.stringify(ST.moves));
+      ecoLog(L('资源搬迁：' + M.n + '（' + M.d + ' 天，−' + M.cost + ' 金）', 'transfer started'));
+      ecoOk(L('搬迁已发车：' + M.n + '，' + M.d + ' 天后到 ' + M.add + ' ' + M.res, 'in transit'));
+      return;
+    }
+    if (act === 'pol') {
+      var P = POLS.filter(function (x) { return x.k === arg[0]; })[0]; if (!P) return;
+      if (ST.polcd > dayNum()) return ecoFail(L('政策冷却中，还有 ' + (ST.polcd - dayNum()) + ' 天', 'policy cooling'));
+      ecoSnap(n);
+      var r = P.run(n, arg[1]);
+      if (r.bad) { ST.snap = null; return ecoFail(L('政策未生效：' + r.bad, 'policy failed')); }
+      ST.pol[arg[0]] = arg[1]; lss('pol', JSON.stringify(ST.pol));
+      ST.polcd = dayNum() + 5; lss('polcd', String(ST.polcd));
+      ecoLog(L('政策：' + P.n[0] + ' → ' + L(P.opts.filter(function (o) { return o[0] === arg[1]; })[0][1], ''), 'policy switched'));
+      ecoOk(L('已切到「' + P.opts.filter(function (o) { return o[0] === arg[1]; })[0][1] + '」，5 天内不能再切（可撤销）', 'switched'));
+      return;
+    }
+    if (act === 'bond') {
+      ecoSnap(n); n.gold = (n.gold || 0) + 300; n.debt = (n.debt || 0) + 300;
+      ST.bonds.push({ d: dayNum(), due: dayNum() + 30, amt: 300 });
+      lss('bonds', JSON.stringify(ST.bonds));
+      ecoLog(L('发行债券 +300 金，30 天后还 312', 'bonds +300'));
+      ecoOk(L('债券已发行：+300 金，30 天后需还 312 金（利率 4%）', 'bonds issued'));
+      return;
+    }
+    if (act === 'repay') {
+      if ((n.debt || 0) <= 0) return ecoFail(L('没有欠款要还', 'no debt'));
+      if ((n.gold || 0) < (n.debt || 0)) return ecoFail(L('金库不足，要 ' + n0(n.debt) + ' 金，差 ' + n0(n.debt - n.gold), 'not enough'));
+      ecoSnap(n); var amt = n.debt; n.gold -= amt; n.debt = 0;
+      ecoLog(L('还清债券 −' + n0(amt) + ' 金', 'repaid'));
+      ecoOk(L('欠款已还清：−' + n0(amt) + ' 金', 'repaid'));
+      return;
+    }
+    if (act === 'tax') {
+      ecoSnap(n);
+      ST.tax = arg; lss('tax', arg);
+      n.taxBase = Number(arg === '0' ? 0.8 : (arg === '2' ? 1.3 : 1));
+      ecoLog(L('税收档位 → ' + (arg === '0' ? '低 0.8×' : (arg === '2' ? '高 1.3×' : '标准 1.0×')), 'tax changed'));
+      ecoOk(L('税收已改为 ' + (arg === '0' ? '低 0.8×' : (arg === '2' ? '高 1.3×' : '标准 1.0×')) + '，税基 ' + n.taxBase, 'tax changed'));
+      return;
+    }
+    if (act === 'fix') {
+      if (arg === 'cut1') return ecoAct('cut', 1);
+      if (arg === 'bond') return ecoAct('bond');
+      if (arg === 'buyammo') {
+        if ((n.gold || 0) < 100) return ecoFail(L('金库不足，采购要 100 金，差 ' + (100 - (n.gold || 0)), 'gold short'));
+        if ((n.prod || 0) < 20) return ecoFail(L('军工产能不足（' + n0(n.prod) + ' < 20），先建工坊', 'output too low'));
+        ecoSnap(n); n.gold -= 100; n.ammo = (n.ammo || 0) + 80;
+        ecoLog(L('采购弹药 −100 金 +80 弹药', 'buy ammo'));
+        ecoOk(L('采购完成：−100 金，弹药 +80（' + n0(n.ammo) + '）', 'bought'));
+        return;
+      }
+      if (arg === 'buycoal') {
+        if ((n.gold || 0) < 80) return ecoFail(L('金库不足，采购要 80 金，差 ' + (80 - (n.gold || 0)), 'gold short'));
+        ecoSnap(n); n.gold -= 80; n.coal = (n.coal || 0) + 40;
+        ecoLog(L('采购煤 −80 金 +40 煤', 'buy coal'));
+        ecoOk(L('采购完成：−80 金，煤 +40（' + n0(n.coal) + '）', 'bought'));
+        return;
+      }
+    }
+    if (act === 'occgo') {
+      try { __ui.sys('prov'); __ui.tab('prov'); } catch (e) { }
+      return;
+    }
+    if (act === 'undoeco') {
+      var s = ST.snap; if (!s) return ecoFail(L('没有可撤销的操作', 'nothing to undo'));
+      n.gold = s.gold; n.prod = s.prod; n.debt = s.debt; n.taxBase = s.tax; n.ammo = s.ammo; n.fuel = s.fuel; n.grain = s.grain; n.coal = s.coal;
+      ST.snap = null; lss('snap', 'null');
+      ecoLog(L('撤销上一次经济操作', 'undo'));
+      ecoOk(L('已撤销，金库/产能/税基回到操作前', 'undone'));
+      return;
+    }
+  }
+
+  /* ---------- 每日推进 ---------- */
+  function syncDay() {
+    var d = dayNum();
+    if (ST.day === d) return;
+    ST.day = d;
+    var ch = 0;
+    ST.moves = (ST.moves || []).filter(function (m) {
+      if (d >= m.end) {
+        var n = ME();
+        if (n) {
+          if (m.k === 'steel') n.steel = (n.steel || 0) + m.add;
+          if (m.k === 'fuel') n.fuel = (n.fuel || 0) + m.add;
+          if (m.k === 'grain') n.grain = (n.grain || 0) + m.add;
+        }
+        ecoLog(L('搬迁到达：' + m.n + ' +' + m.add + ' ' + m.res, 'transfer arrived'));
+        ch++;
+        return false;
+      }
+      return true;
+    });
+    if (ch) lss('moves', JSON.stringify(ST.moves));
+    // 冷却清理
+    Object.keys(ST.cool).forEach(function (k) { if (ST.cool[k] <= d) delete ST.cool[k]; });
+    lss('cool', JSON.stringify(ST.cool));
+    ST.res = null;
+  }
+
+  /* ---------- 注入 ---------- */
+  function clear() { var gb = GB(); if (!gb) return; Array.prototype.forEach.call(gb.querySelectorAll('[data-n31blk]'), function (e) { e.remove(); }); }
+  function enhance() {
+    var gb = GB(), tab = TAB(), n = ME();
+    if (!gb || !n) return;
+    syncDay();
+    if (tab !== 'army' && tab !== 'inner') { clear(); return; }
+    var html = tab === 'army' ? armyHTML() : innerHTML();
+    var sig = tab + '|' + html.length + '|' + ST.tab + ST.mm + ST.ar + ST.nato + (ST.res && ST.res.kind) + ST.log.length +
+      '|' + n0(n.gold) + n0(n.ammo) + n0(n.fuel) + n0(n.prod) + n0(n.power * 100) + dayNum() + ST.tplEdit + ST.polcd + (ST.snap ? 1 : 0) + ST.eco.length;
+    if (ST.sig === sig) return;
+    ST.sig = sig;
+    clear();
+    var d = document.createElement('div'); d.setAttribute('data-n31blk', '1'); d.innerHTML = html;
+    var first = gb.firstElementChild;
+    if (first) gb.insertBefore(d, first); else gb.appendChild(d);
+    bind(gb);
+    if (tab === 'army' && ST.mm) drawMap(gb);
+  }
+  function bind(gb) {
+    var tn = gb.querySelector('#n31tn'); if (tn && ST.tplEdit) tn.oninput = function () { ST.tplEdit.n = this.value; };
+    var c1 = gb.querySelector('#n31tc1'), c2 = gb.querySelector('#n31tc2');
+    if (c1 && ST.tplEdit) c1.oninput = function () { ST.tplEdit.c1 = this.value; };
+    if (c2 && ST.tplEdit) c2.oninput = function () { ST.tplEdit.c2 = this.value; };
+  }
+  function scrollTop() { try { return (document.scrollingElement || document.body).scrollTop || 0; } catch (e) { return 0; } }
+  function swTab(cat) {
+    ST.scroll[ST.tab] = scrollTop();
+    ST.tab = cat;
+    refresh();
+    setTimeout(function () {
+      try { (document.scrollingElement || document.body).scrollTop = ST.scroll[cat] || 0; } catch (e) { }
+    }, 140);
+  }
+
+  /* ---------- 事件 ---------- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-n31]') : null;
+    if (!b) return;
+    var v = b.getAttribute('data-n31'), a = v.split(':'), act = a[0], arg = a.slice(1);
+    if (b.disabled) return;
+    if (act === 'tab') { swTab(arg[0]); return; }
+    if (act === 'sw') { ST[arg[0]] = ST[arg[0]] ? 0 : 1; lss('ui_' + arg[0], String(ST[arg[0]])); refresh(); return; }
+    if (act === 'tac') { doTac(arg[0]); return; }
+    if (act === 'tacinfo') {
+      var t = tacOf(arg[0]); if (!t) return;
+      ask(L(t.n[0] + ' · 公式', t.n[1] + ' · formula'),
+        '<p style="font-size:12px;line-height:1.7;opacity:.85">' + esc(L(t.form[0], t.form[1])) + '<br>' +
+        L('消耗 ' + t.gold + ' 金 / 弹药 ' + (t.ammo || 0) + ' / 燃油 ' + (t.fuel || 0) + ' · 冷却 ' + t.cd + ' 天 · 持续 ' + t.dur + ' 天', '') + '<br>' +
+        L('适用条件：' + (typeof t.need === 'function' ? '见卡片状态' : '无额外条件'), '') + '</p>', null);
+      return;
+    }
+    if (act === 'tplnew') { ST.tplEdit = { n: '', c1: 6, c2: 3 }; refresh(); return; }
+    if (act === 'tplcancel') { ST.tplEdit = null; refresh(); return; }
+    if (act === 'tplsave') {
+      var e1 = ST.tplEdit || {};
+      var name = String(e1.n || '').trim() || L('未命名模板', 'Untitled');
+      var q1 = Number(e1.c1), q2 = Number(e1.c2);
+      if (!(q1 >= 1 && q1 <= 9999) || !(q2 >= 1 && q2 <= 9999)) {
+        toast(L('数量必须在 1–9999 之间（现在是 ' + (e1.c1 || 0) + ' / ' + (e1.c2 || 0) + '）', 'count must be 1-9999'), 'bad');
+        return;
+      }
+      ST.tpl.push({ n: name, c: [['步兵师', q1], ['炮兵', q2]] });
+      lss('tpl', JSON.stringify(ST.tpl));
+      ST.tplEdit = null; refresh(); toast(L('模板已保存：' + name, 'saved'), 'ok');
+      return;
+    }
+    if (act === 'tpluse') {
+      var idx = Number(arg[0]), all = allTpl(), t2 = all[idx]; if (!t2) return;
+      ST.res = { kind: 'ok', txt: L('已套用编成模板「' + t2.n + '」：' + t2.c.map(function (x) { return x[0] + '×' + x[1]; }).join(' · '), 'template applied'), day: dayNum(), dur: 1, n: t2.n };
+      toast(L('已套用：' + t2.n, 'applied'), 'ok'); refresh();
+      return;
+    }
+    if (act === 'tpldel') {
+      var i2 = Number(arg[0]) - TPL0.length;
+      if (i2 >= 0 && ST.tpl[i2]) { ST.tpl.splice(i2, 1); lss('tpl', JSON.stringify(ST.tpl)); refresh(); toast(L('模板已删除', 'deleted'), 'ok'); }
+      return;
+    }
+    if (act === 'occgo') { try { __ui.sys('prov'); __ui.tab('prov'); } catch (e) { } return; }
+    if (act === 'cut' || act === 'move' || act === 'pol' || act === 'bond' || act === 'repay' || act === 'tax' || act === 'fix' || act === 'undoeco') {
+      ecoAct(act, act === 'pol' ? [arg[0], arg[1]] : arg[0]);
+      return;
+    }
+  }, true);
+
+  function refresh() { ST.lastGold = ME() ? ME().gold : null; ST.sig = ''; enhance(); }
+
+  /* ---------- 启动 ---------- */
+  function boot() {
+    if (window.__n31) window.__n31.tac = TAC;
+    ST.cool = jget('cool', {});
+    ST.log = jget('log', []);
+    ST.eco = jget('eco', []);
+    ST.moves = jget('moves', []);
+    ST.pol = jget('pol', { oil: '1', rat: '1', lab: '1' });
+    ST.tax = ls('tax', '1');
+    ST.tpl = jget('tpl', []);
+    ST.polcd = Number(ls('polcd', '0')) || 0;
+    var ui_mm = ls('ui_mm', '1'), ui_ar = ls('ui_ar', '1'), ui_nato = ls('ui_nato', '1');
+    ST.mm = ui_mm === '1' ? 1 : 0; ST.ar = ui_ar === '1' ? 1 : 0; ST.nato = ui_nato === '1' ? 1 : 0;
+    ST.day = dayNum();
+    var gb = GB();
+    if (!gb) return setTimeout(boot, 500);
+    new MutationObserver(function () { setTimeout(enhance, 40); }).observe(gb, { childList: true });
+    var tabs = document.getElementById('sysTabs');
+    if (tabs) new MutationObserver(function () { ST.sig = ''; setTimeout(enhance, 60); }).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    setInterval(enhance, 900);
     enhance();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
