@@ -1918,6 +1918,144 @@ body.hoi-war #hoiWar{ display:flex; }
 #start .wwx-build{margin-top:10px;font-size:9.5px;color:#7f8ea6;text-align:center;letter-spacing:.3px}
 @media (max-width:520px){.wwx-list{grid-template-columns:1fr}}   /* #4846 小屏一列 */
 </style>
+<style>
+/* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
+#wwxIntro[hidden]{ display:none !important; }
+/* 4861 数值变化箭头/闪烁 · 4862 负值红色 · 4872 阈值警示点 · 4876 图标形状 */
+.hoi-stat{ --hudFs:var(--fs,1); }
+.hoi-stat i{ font-size:calc(8px*var(--fs,1)); }
+.hoi-stat b{ font-size:calc(15px*var(--fs,1)); }
+.hoi-stat i::before{ content:attr(data-ico); display:inline-block; width:9px; margin-right:3px;
+  color:#9b8a63; font-size:calc(8px*var(--fs,1)); text-align:center; }
+.hoi-stat .hudArrow{ position:absolute; right:3px; top:1px; font-size:8px; line-height:1; opacity:0;
+  transition:opacity .15s; pointer-events:none; }
+.hoi-stat.hudUp .hudArrow{ opacity:1; color:#8fc07a; }
+.hoi-stat.hudDown .hudArrow{ opacity:1; color:#d4836f; }
+@keyframes hudFlashUp{ 0%{ background:rgba(120,190,95,.34); } 100%{ background:transparent; } }
+@keyframes hudFlashDown{ 0%{ background:rgba(200,90,70,.34); } 100%{ background:transparent; } }
+.hoi-stat.hudUp{ animation:hudFlashUp .72s ease-out; }
+.hoi-stat.hudDown{ animation:hudFlashDown .72s ease-out; }
+@keyframes hudNumUp{ 0%{ transform:translateY(3px); color:#b6e2a4; } 100%{ transform:none; } }
+@keyframes hudNumDown{ 0%{ transform:translateY(-3px); color:#f0ac9c; } 100%{ transform:none; } }
+.hoi-stat.hudUp b{ animation:hudNumUp .5s ease-out; }
+.hoi-stat.hudDown b{ animation:hudNumDown .5s ease-out; }
+.hoi-stat b.hudNeg{ color:#e0766a !important; }
+.hoi-stat .hudDot{ position:absolute; right:2px; bottom:2px; width:6px; height:6px; border-radius:50%;
+  background:#c2543f; box-shadow:0 0 6px rgba(215,90,65,.9); display:none; }
+.hoi-stat.hudDotOn .hudDot{ display:block; animation:hudDotPulse 1.6s ease-in-out infinite; }
+@keyframes hudDotPulse{ 0%{ opacity:.55 } 50%{ opacity:1 } 100%{ opacity:.55 } }
+
+/* 4863 明细浮层 */
+#hud25Tip{ position:fixed; z-index:96; width:min(290px,86vw); padding:10px 11px 9px;
+  border:1px solid #6d5b3c; border-radius:3px; background:linear-gradient(180deg,rgba(36,41,42,.99),rgba(14,18,20,.99));
+  box-shadow:0 10px 26px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,238,200,.1); color:#d9cfb7;
+  font-size:11px; line-height:1.5; display:none; }
+#hud25Tip.on{ display:block; animation:hudPop .14s ease-out; }
+@keyframes hudPop{ from{ opacity:0; transform:translateY(-4px) } to{ opacity:1; transform:none } }
+#hud25Tip .t1{ font-size:12px; color:#f0dfb5; letter-spacing:.4px; margin-bottom:6px; display:flex; gap:6px; align-items:baseline; }
+#hud25Tip .t1 em{ font-style:normal; font-size:9px; color:#8d8368; letter-spacing:1px; }
+#hud25Tip .tv{ font-size:21px; color:#e9dcbc; font-variant-numeric:tabular-nums; letter-spacing:.5px; }
+#hud25Tip .tv small{ font-size:10px; color:#9a8f74; margin-left:5px; }
+#hud25Tip .r{ display:flex; justify-content:space-between; gap:8px; padding:2px 0; border-bottom:1px dashed rgba(150,130,95,.16); }
+#hud25Tip .r:last-of-type{ border-bottom:0; }
+#hud25Tip .r i{ font-style:normal; color:#8f8570; }
+#hud25Tip .r b{ font-weight:600; color:#dcd2b9; font-variant-numeric:tabular-nums; margin-left:auto; text-align:right; padding-left:10px; }
+#hud25Tip .sp{ font-family:ui-monospace,Menlo,monospace; letter-spacing:1px; color:#a8bda0; font-size:12px; }
+#hud25Tip .bs{ display:flex; gap:6px; margin-top:8px; }
+#hud25Tip .bs button{ flex:1; height:30px; border:1px solid #6d5b3c; background:linear-gradient(180deg,#2b3134,#161b1e);
+  color:#e4d7b4; font-size:11px; border-radius:2px; cursor:pointer; }
+#hud25Tip .bs button.pri{ border-color:#a58a55; background:linear-gradient(180deg,#3a3222,#1d1810); color:#f4dfad; }
+#hud25Tip .tip{ margin-top:6px; font-size:9.5px; color:#8a8170; }
+
+/* 4864 窄屏横向滚动 */
+@media (max-width:620px){
+  #hoiStats .hoi-stat{ flex:0 0 auto; }
+  #hoiFlag{ min-width:104px; flex:0 0 auto; }
+  #hoiFlag b{ max-width:66px; }
+  #hoiFlag canvas{ width:26px; height:18px; }
+}
+@media (max-height:520px){
+  #hoiTop{ height:46px; }
+  #hoiRail{ top:calc(env(safe-area-inset-top) + 54px); }
+}
+
+/* 4874 顶栏空白穿透（不拦地图拖拽） */
+#hoiTop{ pointer-events:none; }
+#hoiTop #hoiFlag, #hoiTop #hoiStats, #hoiTop #hoiRight > *{ pointer-events:auto; }
+#hoiRight{ pointer-events:none; }
+
+/* 4878 断点/异常提示 */
+#hud25Recon{ position:fixed; left:50%; transform:translateX(-50%); top:calc(env(safe-area-inset-top) + 116px);
+  z-index:95; display:none; gap:8px; align-items:center; height:30px; padding:0 12px; font-size:11px;
+  border:1px solid #7a4a3c; border-radius:3px; background:rgba(30,16,14,.95); color:#e8b2a4; }
+#hud25Recon.on{ display:flex; }
+#hud25Recon button{ height:22px; padding:0 9px; border:1px solid #a5664f; background:#2a1512; color:#ffd9cc;
+  font-size:10.5px; border-radius:2px; cursor:pointer; }
+
+/* 4881 左栏图标 + 4887 热区 4888 不重叠 */
+.hoi-rail{ width:44px; min-height:44px; height:auto; padding:4px 1px 3px; font-size:calc(11px*var(--fs,1)); line-height:1.1; }
+.hoi-rail::before{ content:attr(data-ico); display:block; font-size:calc(13px*var(--fs,1)); line-height:1;
+  margin-bottom:2px; color:#a4936c; }
+.hoi-rail.on{ color:#f7e7bf; border-color:#c9a969; border-left-color:#f0cf8a;
+  background:linear-gradient(180deg,#3c3a2b,#1b1d18); box-shadow:0 0 0 1px rgba(240,207,138,.25),0 2px 7px rgba(0,0,0,.45); }
+.hoi-rail.on::before{ color:#f0cf8a; }
+.hoi-rail .hudRd{ position:absolute; right:-2px; top:-2px; width:8px; height:8px; border-radius:50%;
+  background:#c2543f; border:1px solid #1a1414; display:none; }
+.hoi-rail.hudDotOn .hudRd{ display:block; }
+.hoi-rail.hudOff{ opacity:.42; filter:grayscale(.6); }
+.hoi-rail small{ font-size:calc(6px*var(--fs,1)); }
+#hoiRail{ width:50px; gap:4px; }
+body.hoi-left-collapsed #hoiRail{ width:26px; }
+body.hoi-left-collapsed #hoiRail .hoi-rail{ display:none; }
+body.hud25-nokey .hoi-rail small{ display:none; }
+
+@media (pointer:coarse){ .hoi-rail{ min-height:44px; } }
+@media (max-width:620px){
+  #hoiRail{ width:48px; padding:3px 1px; }
+  .hoi-rail{ width:44px; }
+}
+/* 4894 小屏收起低频项 */
+#hud25More{ display:none; width:44px; min-height:44px; align-items:center; justify-content:center;
+  border:1px solid #6d5b3c; border-radius:2px; background:linear-gradient(180deg,#2b3134,#161b1e);
+  color:#e4d7b4; font-size:14px; cursor:pointer; }
+#hoiRail > #hud25More{ position:static; left:auto; top:auto; margin-top:2px; order:99; }
+body.hoi-left-collapsed #hud25More{ display:none !important; }
+@media (max-width:620px){ #hoiRail > #hud25More{ display:flex !important; } }
+@media (max-width:620px){ #hoiRail .hud-low{ display:none; } #hud25More{ display:flex; } }
+#hud25MoreMenu{ position:fixed; left:54px; z-index:96; display:none; flex-direction:column; gap:4px;
+  padding:6px; border:1px solid #6d5b3c; border-radius:3px; background:rgba(16,20,22,.97);
+  box-shadow:0 8px 22px rgba(0,0,0,.6); }
+#hud25MoreMenu.on{ display:flex; }
+#hud25MoreMenu button{ min-width:96px; height:38px; text-align:left; padding:0 10px; border:1px solid #554a36;
+  background:linear-gradient(180deg,#24292b,#111619); color:#d6c9ab; font-size:11.5px; border-radius:2px; cursor:pointer; }
+#hud25MoreMenu button::before{ content:attr(data-ico); margin-right:6px; color:#a4936c; }
+
+/* 通用浮层（设置 / 后勤） */
+.hud25-layer{ position:fixed; z-index:97; display:none; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:min(380px,92vw); max-height:78vh; overflow:auto; padding:13px 14px 12px;
+  border:1px solid #6d5b3c; border-radius:4px; background:linear-gradient(180deg,rgba(33,38,39,.995),rgba(12,16,18,.995));
+  box-shadow:0 16px 42px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,238,200,.1); color:#d9cfb7; font-size:11.5px; }
+.hud25-layer.on{ display:block; animation:hudPop .16s ease-out; }
+.hud25-layer h4{ margin:0 0 10px; font-size:13px; color:#f0dfb5; letter-spacing:.5px; display:flex; justify-content:space-between; align-items:baseline; }
+.hud25-layer h4 em{ font-style:normal; font-size:9px; color:#8d8368; letter-spacing:1px; }
+.hud25-layer .sec{ margin:9px 0 4px; font-size:9.5px; color:#8f8570; letter-spacing:1.2px; }
+.hud25-layer .chips{ display:flex; gap:6px; flex-wrap:wrap; }
+.hud25-layer .chips button{ height:29px; padding:0 11px; border:1px solid #554a36; border-radius:2px;
+  background:linear-gradient(180deg,#24292b,#111619); color:#cbbb99; font-size:11px; cursor:pointer; }
+.hud25-layer .chips button.on{ border-color:#c9a969; color:#f7e7bf; background:linear-gradient(180deg,#3c3a2b,#1b1d18); }
+.hud25-layer .kv{ display:flex; justify-content:space-between; gap:10px; padding:3px 0; border-bottom:1px dashed rgba(150,130,95,.16); }
+.hud25-layer .kv b{ font-variant-numeric:tabular-nums; }
+.hud25-layer .nt{ margin-top:8px; font-size:10px; color:#8a8170; line-height:1.55; }
+.hud25-layer .close{ height:32px; width:100%; margin-top:10px; border:1px solid #6d5b3c; border-radius:2px;
+  background:linear-gradient(180deg,#2b3134,#161b1e); color:#e4d7b4; font-size:11.5px; cursor:pointer; }
+.hud25-layer .kbd{ display:inline-block; min-width:16px; padding:0 4px; margin-right:6px; text-align:center;
+  border:1px solid #554a36; border-radius:2px; background:#181d1f; color:#e6d6ac; font-size:10px; font-family:ui-monospace,monospace; }
+.hud25-layer .kt{ display:flex; justify-content:space-between; gap:8px; padding:2.5px 0; }
+.hud25-layer .kt i{ font-style:normal; color:#a99d80; }
+.hud25-mask{ position:fixed; inset:0; z-index:96; display:none; background:rgba(4,6,8,.45); }
+.hud25-mask.on{ display:block; }
+
+</style>
 </head>
 <body>
 <div id="hoiHud" aria-hidden="true">
@@ -7602,7 +7740,7 @@ function hoiInitSides(){
   var small = (window.innerWidth <= 560 || window.innerHeight <= 380);
   var lv = null, rv = null;
   try{ lv = localStorage.getItem('ww_hoi_left'); rv = localStorage.getItem('ww_hoi_right'); }catch(e){}
-  hoiLeftCollapsed = lv === null ? small : (lv === '1');
+  hoiLeftCollapsed = lv === null ? false : (lv === '1');
   hoiRightCollapsed = rv === null ? small : (rv === '1');
   hoiApplySideState();
 }
@@ -11925,7 +12063,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.28.2';
+  var VERSION = '9.29.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12039,7 +12177,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.28.2';
+  var VERSION = '9.29.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12223,7 +12361,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.28.2';
+  var VERSION = '9.29.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -12457,7 +12595,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.28.2';
+  var VERSION = '9.29.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -12556,7 +12694,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.28.2';
+  var VERSION='9.29.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -12586,7 +12724,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.28.2';
+  var VERSION='9.29.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -12608,7 +12746,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.28.2';
+  var VERSION='9.29.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -12629,7 +12767,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.28.2';
+  var VERSION='9.29.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -12653,7 +12791,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.28.2';
+  var VERSION='9.29.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -12674,7 +12812,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.28.2';
+  var VERSION='9.29.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -13429,5 +13567,725 @@ function updatePpChip(){
 })();
 </script>
 
+<div class="hud25-mask" id="hud25Mask"></div>
+<div id="hud25Tip" role="dialog" aria-label="资源明细"></div>
+<div id="hud25Set" class="hud25-layer" role="dialog" aria-label="HUD 设置"></div>
+<div id="hud25Log" class="hud25-layer" role="dialog" aria-label="后勤补给"></div>
+<button id="hud25More" type="button" aria-label="更多指挥入口">⋯</button>
+<div id="hud25MoreMenu" role="menu" aria-label="更多指挥"></div>
+<div id="hud25Recon" role="status"></div>
+<script>
+/* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
+(function(){
+  var VER = '9.29.0';
+  var $ = function(id){ return document.getElementById(id); };
+  var LSKEY = 'ww_hud25';
+  var cfg = { sortStats:'res', sortRail:'def', keys:1 };
+  try{
+    var raw = localStorage.getItem(LSKEY);
+    if(raw){ var o = JSON.parse(raw); if(o && typeof o === 'object'){
+      cfg.sortStats = o.sortStats || 'res'; cfg.sortRail = o.sortRail || 'def';
+      cfg.keys = (o.keys === 0 || o.keys === '0') ? 0 : 1; } }
+  }catch(e){}
+  function saveCfg(){ try{ localStorage.setItem(LSKEY, JSON.stringify(cfg)); }catch(e){} }
+
+  function isEN(){
+    try{
+      var m = localStorage.getItem('ww_lang_mode'), l = localStorage.getItem('ww_lang');
+      if(m === 'auto') return /^en/i.test(navigator.language || 'zh');
+      if(l === 'en') return true;
+      if(l === 'zh') return false;
+    }catch(e){}
+    return /^en/i.test(navigator.language || 'zh');
+  }
+
+  var STATS = [
+    { k:'pp',   ico:'◆', zh:'政治点数', en:'PP',        full:'政治点数（PP）',   en2:'Political Power' },
+    { k:'stab', ico:'▤', zh:'稳定度',   en:'Stability', full:'稳定度',           en2:'Stability' },
+    { k:'war',  ico:'⚔', zh:'战争支持', en:'WarSup',    full:'战争支持',         en2:'War Support' },
+    { k:'man',  ico:'♟', zh:'人力',     en:'Manpower',  full:'人力池',           en2:'Manpower' },
+    { k:'fac',  ico:'▦', zh:'工厂',     en:'Factories', full:'工厂（民用+军用）', en2:'Factories' },
+    { k:'fuel', ico:'⬢', zh:'燃料',     en:'Fuel',      full:'燃料',             en2:'Fuel' },
+    { k:'conv', ico:'⚓', zh:'运输队',   en:'Convoys',   full:'运输队',           en2:'Convoys' },
+    { k:'cmd',  ico:'✦', zh:'指挥点',   en:'Command',   full:'指挥点数',         en2:'Command' }
+  ];
+  var RAIL = [
+    { open:'nat',   ico:'▣', zh:'政治', en:'Politics',   tip:'政府|领袖、意识形态、稳定度、战争支持与内阁。' },
+    { open:'inner', ico:'⚒', zh:'生产', en:'Production', tip:'生产与建设|民用工厂、军用工厂、建设队列。' },
+    { open:'tech',  ico:'⚗', zh:'科研', en:'Research',   tip:'科研|陆军、海军、空军与工业科技。' },
+    { open:'dip',   ico:'✉', zh:'外交', en:'Diplomacy',  tip:'外交|宣战借口、同盟、保障独立与和谈。' },
+    { open:'prov',  ico:'▤', zh:'省务', en:'Province',   tip:'省务|省份建筑槽、地方投资与守备队。' },
+    { open:'army',  ico:'⚔', zh:'军事', en:'Army',       tip:'军事|师编制、将领、生产队列与部署。' },
+    { open:'focus', ico:'✧', zh:'国策', en:'Focus',      tip:'国策|按树状顺序解锁工业、军政与扩张。' },
+    { open:'log',   ico:'⚑', zh:'后勤', en:'Logistics',  tip:'后勤|补给、运输队、港口与战区补给状况。' },
+    { open:'help',  ico:'？', zh:'帮助', en:'Help',      tip:'指挥手册|HUD 操作、地图模式与战斗计划说明。' }
+  ];
+  var KEYMAP = { q:'nat', w:'inner', e:'tech', r:'dip', o:'prov', t:'army', y:'focus', u:'log', i:'help' };
+  var ORD = {
+    res:['pp','stab','war','man','fac','fuel','conv','cmd'],
+    mil:['war','man','cmd','pp','fac','fuel','conv','stab'],
+    eco:['fac','fuel','conv','pp','stab','war','man','cmd']
+  };
+  var RORD = {
+    def:['nat','inner','tech','dip','prov','army','focus','log','help'],
+    mil:['army','focus','dip','nat','inner','tech','prov','log','help'],
+    eco:['inner','tech','prov','nat','dip','army','focus','log','help']
+  };
+  var TH = { pp:50, stab:40, war:30, man:1, fac:1, fuel:5, conv:1, cmd:0 };
+  var LOWEND = ((navigator.hardwareConcurrency || 8) <= 4) || ((navigator.deviceMemory || 8) <= 4);
+
+  var nodes = {}, last = {}, hist = {}, pass = false, tipFor = null, lang = null;
+
+  function q(s, r){ return (r || document).querySelector(s); }
+  function qa(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function num(t){
+    t = String(t == null ? '' : t).trim();
+    if(!t || t === '—' || t === '-' || t === '无海运') return null;
+    var m = /^(-?[\d.]+)\s*([kKmM])?/.exec(t.replace(/,/g, ''));
+    if(!m) return null;
+    var v = parseFloat(m[1]);
+    if(isNaN(v)) return null;
+    if(m[2]) v *= (m[2].toLowerCase() === 'k' ? 1e3 : 1e6);
+    return v;
+  }
+  function fmt(v){
+    if(v == null) return '—';
+    var a = Math.abs(v);
+    if(a >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+    if(a >= 1e4) return (v / 1e3).toFixed(1) + 'k';
+    return String(Math.round(v));
+  }
+  function toast(t){
+    try{
+      var el = $('toast');
+      if(!el) return;
+      el.textContent = t;
+      el.classList.remove('war', 'cap', 'die');
+      el.classList.add('on');
+      clearTimeout(window.__hud25TT);
+      window.__hud25TT = setTimeout(function(){ el.classList.remove('on'); }, 1900);
+    }catch(e){}
+  }
+
+  /* ---------- 标记 ---------- */
+  function mark(){
+    qa('#hoiStats .hoi-stat').forEach(function(st, i){
+      var d = STATS[i]; if(!d) return;
+      st.setAttribute('data-k', d.k);
+      var ic = q('i', st); if(ic) ic.setAttribute('data-ico', d.ico);
+      if(!q('.hudArrow', st)) st.insertAdjacentHTML('beforeend', '<span class="hudArrow">▲</span><span class="hudDot"></span>');
+    });
+    qa('#hoiRail .hoi-rail').forEach(function(b, i){
+      var d = RAIL[i]; if(!d) return;
+      b.setAttribute('data-open-k', d.open);
+      b.setAttribute('data-ico', d.ico);
+      if(i >= 5) b.classList.add('hud-low');
+      if(!q('.hudRd', b)) b.insertAdjacentHTML('beforeend', '<span class="hudRd"></span>');
+      if(!b.getAttribute('aria-label')) b.setAttribute('aria-label', d.zh + '（' + d.open + '）');
+    });
+    buildMoreMenu();
+    var more = $('hud25More');
+    if(more && !more.dataset.ready){
+      more.dataset.ready = '1';
+      more.addEventListener('click', function(e){
+        e.preventDefault(); e.stopPropagation();
+        var m = $('hud25MoreMenu');
+        if(!m) return;
+        m.classList.toggle('on');
+        if(m.classList.contains('on')) placeMoreMenu();
+      });
+    }
+  }
+
+  function buildMoreMenu(){
+    var m = $('hud25MoreMenu');
+    if(!m || m.dataset.ready) return;
+    m.dataset.ready = '1';
+    m.innerHTML = RAIL.slice(5).map(function(d){
+      return '<button type="button" data-open-k="' + d.open + '" data-ico="' + d.ico + '">' + d.zh + '</button>';
+    }).join('');
+    m.addEventListener('click', function(ev){
+      var b = ev.target.closest ? ev.target.closest('[data-open-k]') : null;
+      if(!b) return;
+      ev.preventDefault(); ev.stopPropagation();
+      m.classList.remove('on');
+      var rail = q('#hoiRail .hoi-rail[data-open-k="' + b.getAttribute('data-open-k') + '"]');
+      if(rail) rail.click();
+    });
+  }
+
+  /* ---------- 拉取 / 闪烁 / 阈值 ---------- */
+  function spark(arr){
+    var chars = '▁▂▃▄▅▆▇█', v = arr.filter(function(x){ return x != null; });
+    if(v.length < 2) return '';
+    var mn = Math.min.apply(null, v), mx = Math.max.apply(null, v), out = '';
+    arr.forEach(function(x){
+      if(x == null){ out += '·'; return; }
+      var t = (mx === mn) ? 0.5 : (x - mn) / (mx - mn);
+      out += chars.charAt(Math.max(0, Math.min(7, Math.round(t * 7))));
+    });
+    return out;
+  }
+  function trend(arr){
+    var v = arr.filter(function(x){ return x != null; });
+    if(v.length < 2) return '—';
+    var a = v[v.length - 1], b = v[0], d = a - b;
+    if(Math.abs(d) < 1e-9) return '→ 持平';
+    return (d > 0 ? '↑ +' : '↓ ') + fmt(d).replace('-', '');
+  }
+  function pull(){
+    if(!document.body.classList.contains('hoi-mode')) return;
+    qa('#hoiStats .hoi-stat').forEach(function(st){
+      var k = st.getAttribute('data-k'); if(!k) return;
+      var b = q('b', st); if(!b) return;
+      var txt = (b.textContent || '').trim();
+      if(last[k] === undefined){ last[k] = txt; hist[k] = [num(txt)]; return; }
+      if(txt !== last[k]){
+        var prev = num(last[k]), now = num(txt);
+        st.classList.remove('hudUp', 'hudDown');
+        var ar = q('.hudArrow', st);
+        if(prev != null && now != null && now !== prev){
+          void st.offsetWidth;
+          var up = now > prev;
+          st.classList.add(up ? 'hudUp' : 'hudDown');
+          if(ar) ar.textContent = up ? '▲' : '▼';
+          clearTimeout(st.__hud25T);
+          st.__hud25T = setTimeout(function(){ st.classList.remove('hudUp', 'hudDown'); }, 760);
+        }
+        last[k] = txt;
+        hist[k] = (hist[k] || []).concat([now]).slice(-12);
+      }
+      var v = num(txt);
+      b.classList.toggle('hudNeg', v != null && v < 0);
+      var th = TH[k];
+      var low = (v != null && th != null && v <= th);
+      st.classList.toggle('hudDotOn', !!low);
+      if(low) st.setAttribute('data-low', '1'); else st.removeAttribute('data-low');
+      var d = null;
+      for(var i = 0; i < STATS.length; i++){ if(STATS[i].k === k){ d = STATS[i]; break; } }
+      if(d) st.setAttribute('data-tip', (isEN() ? d.en2 : d.full) + '|' + (isEN() ? d.en2 : d.full)
+        + (low ? (isEN() ? ' · lower than threshold ' + th : ' · 低于阈值 ' + th) : (isEN() ? ' · normal' : ' · 正常'))
+        + '。' + (isEN() ? 'Click for detail.' : '点一下看收入、趋势与缺口。'));
+    });
+    var ten = q('#hoiTen'), ring = $('hoiRing');
+    if(ten && ring){
+      var tv = num(ten.textContent);
+      ring.style.setProperty('--ten', Math.max(0, Math.min(100, tv == null ? 0 : tv)) + '%');
+    }
+    dots();
+    if(tipFor) paintTip();
+  }
+
+  /* ---------- 4897 左栏状态点 ---------- */
+  function dots(){
+    var al = $('hoiAlerts');
+    var t = al ? al.textContent : '';
+    var pp = num(($('hoiPP') || {}).textContent);
+    var setDot = function(open, on){
+      var b = q('#hoiRail .hoi-rail[data-open-k="' + open + '"]');
+      if(b) b.classList.toggle('hudDotOn', !!on);
+    };
+    setDot('nat', /待处理事件/.test(t));
+    setDot('dip', /交战/.test(t) || /宣战/.test(t));
+    setDot('inner', /装备不足/.test(t) || /稳定度/.test(t));
+    setDot('army', /没有可用军团/.test(t));
+    setDot('focus', pp != null && pp >= 100);
+    setDot('log', /燃料/.test(t) || /补给/.test(t) || (num(($('hoiFuel') || {}).textContent) || 0) <= 5);
+  }
+
+  /* ---------- 4898 观察者置灰 ---------- */
+  var forceObs = null;
+  function hasPlayer(){
+    try{
+      var raw = localStorage.getItem('ww_save_v1');
+      if(!raw) return false;
+      var o = JSON.parse(raw);
+      var sc = (o && o.s) ? o.s : o;
+      return !!(sc && sc.player);
+    }catch(e){ return false; }
+  }
+  function gate(){
+    var cn = $('hoiCountry');
+    var txt = cn ? (cn.textContent || '') : '';
+    var obs = (forceObs === null) ? (!hasPlayer() || /观察者|未执掌|OBSERVER/i.test(txt)) : !!forceObs;
+    qa('#hoiRail .hoi-rail').forEach(function(b){
+      var k = b.getAttribute('data-open-k');
+      var off = obs && k !== 'help';
+      b.classList.toggle('hudOff', off);
+      b.setAttribute('aria-disabled', off ? 'true' : 'false');
+      var d = null;
+      for(var i = 0; i < RAIL.length; i++){ if(RAIL[i].open === k){ d = RAIL[i]; break; } }
+      if(!d) return;
+      b.setAttribute('data-tip', d.tip + (off ? (isEN() ? '|先在地图选一个国家开局；现在只可查看。' : '|先在地图选一个国家开局；现在只可查看。') : ''));
+    });
+  }
+
+  /* ---------- 4863 明细 ---------- */
+  function showTip(st){
+    tipFor = st;
+    var tip = $('hud25Tip');
+    if(!tip) return;
+    paintTip();
+    tip.classList.add('on');
+    var r = st.getBoundingClientRect();
+    var w = tip.offsetWidth || 280, h = tip.offsetHeight || 180;
+    var left = Math.max(8, Math.min(r.left, (window.innerWidth - w - 8)));
+    var top = r.bottom + 6;
+    if(top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+  function paintTip(){
+    var tip = $('hud25Tip'), st = tipFor;
+    if(!tip || !st) return;
+    var k = st.getAttribute('data-k') || '';
+    var d = null;
+    for(var i = 0; i < STATS.length; i++){ if(STATS[i].k === k){ d = STATS[i]; break; } }
+    var b = q('b', st), em = q('em', st);
+    var v = num(b ? b.textContent : '');
+    var rate = em ? (em.textContent || '').trim() : '';
+    var h = hist[k] || [];
+    var th = TH[k];
+    var low = (v != null && th != null && v <= th);
+    var en = isEN();
+    var rows = '';
+    rows += '<div class="r"><i>' + (en ? 'Current' : '当前') + '</i><b>' + ((b ? b.textContent : '—') || '—') + '</b></div>';
+    rows += '<div class="r"><i>' + (en ? 'Per day' : '每日/回合') + '</i><b>' + (rate || '—') + '</b></div>';
+    rows += '<div class="r"><i>' + (en ? 'Trend (last 12)' : '趋势（近 12 次）') + '</i><b>' + (h.length ? trend(h) : '—') + '</b></div>';
+    rows += '<div class="r"><i>' + (en ? 'Threshold' : '警戒阈值') + '</i><b>' + (th == null ? '—' : th) + (low ? (en ? ' · low' : ' · 偏低') : '') + '</div>';
+    rows += '<div class="r"><i>' + (en ? 'State' : '状态') + '</i><b>' + (v == null ? (en ? 'no data' : '无数据') : (v < 0 ? (en ? 'negative' : '为负') : (low ? (en ? 'watch' : '需关注') : (en ? 'normal' : '正常')))) + '</b></div>';
+    tip.innerHTML = '<div class="t1">' + (en ? d.en2 : d.full) + '<em>' + (en ? '' : d.en + ' · ' + k.toUpperCase()) + '</em></div>'
+      + '<div class="tv">' + ((b ? b.textContent : '—') || '—') + (en ? '' : '<small>' + d.zh + '</small>') + '</div>'
+      + (h.length > 1 ? '<div class="sp">' + spark(h) + '</div>' : '')
+      + rows
+      + '<div class="bs"><button type="button" class="pri" data-act="open">' + (en ? 'Open panel' : '打开详细面板') + '</button>'
+      + '<button type="button" data-act="close">' + (en ? 'Close' : '关闭') + '</button></div>'
+      + '<div class="tip">' + (en ? 'Left icon = shape, so colour is not the only cue.' : '图标带形状区分，不只靠颜色；数值变化会闪一下。') + '</div>';
+  }
+
+  /* ---------- 4871 / 4895 排序 ---------- */
+  function applySort(){
+    var order = ORD[cfg.sortStats] || ORD.res;
+    order.forEach(function(k, i){
+      var st = q('#hoiStats .hoi-stat[data-k="' + k + '"]');
+      if(st) st.style.order = String(i + 1);
+    });
+  }
+  function applyRailOrder(){
+    var order = RORD[cfg.sortRail] || RORD.def;
+    order.forEach(function(k, i){
+      var b = q('#hoiRail .hoi-rail[data-open-k="' + k + '"]');
+      if(b) b.style.order = String(i + 10);
+    });
+    var tg = $('hoiLeftToggle'); if(tg) tg.style.order = '1';
+  }
+
+  /* ---------- 4882 / 4899 快捷键提示与语言 ---------- */
+  function applyKeys(){
+    document.body.classList.toggle('hud25-nokey', !cfg.keys);
+  }
+  function applyLang(){
+    var en = isEN();
+    if(en === lang) return;
+    lang = en;
+    qa('#hoiStats .hoi-stat').forEach(function(st){
+      var k = st.getAttribute('data-k'), d = null;
+      for(var i = 0; i < STATS.length; i++){ if(STATS[i].k === k){ d = STATS[i]; break; } }
+      if(!d) return;
+      var ic = q('i', st);
+      if(!ic) return;
+      ic.textContent = en ? d.en : d.zh;
+    });
+    qa('#hoiRail .hoi-rail').forEach(function(b){
+      var k = b.getAttribute('data-open-k'), d = null;
+      for(var i = 0; i < RAIL.length; i++){ if(RAIL[i].open === k){ d = RAIL[i]; break; } }
+      if(!d) return;
+      var sm = q('small', b);
+      var key = sm ? sm.textContent : '';
+      b.childNodes[0] && (b.childNodes[0].nodeValue = (en ? d.en : d.zh));
+      if(sm) sm.textContent = key;
+    });
+    qa('#hud25MoreMenu button[data-open-k]').forEach(function(b){
+      var k = b.getAttribute('data-open-k'), d = null;
+      for(var i = 0; i < RAIL.length; i++){ if(RAIL[i].open === k){ d = RAIL[i]; break; } }
+      if(d) b.textContent = en ? d.en : d.zh;
+    });
+    var sp = $('hoiSpeed');
+    if(sp && sp.classList.contains('pause')) sp.textContent = en ? 'Paused' : '暂停';
+    var lg = $('hud25Log'); if(lg && lg.classList.contains('on')) renderLog();
+    var st2 = $('hud25Set'); if(st2 && st2.classList.contains('on')) renderSet();
+  }
+
+  /* ---------- 4884 后勤面板 ---------- */
+  var LOG_FALLBACK = '—';
+  function armStats(){
+    try{
+      if(window.__ww911 && window.__ww911.counts) return window.__ww911.counts();
+    }catch(e){}
+    return null;
+  }
+  function renderLog(){
+    var el = $('hud25Log'); if(!el) return;
+    var en = isEN();
+    var fuel = ($('hoiFuel') || {}).textContent || LOG_FALLBACK;
+    var conv = ($('hoiConv') || {}).textContent || LOG_FALLBACK;
+    var man = ($('hoiMan') || {}).textContent || LOG_FALLBACK;
+    var fac = ($('hoiFac') || {}).textContent || LOG_FALLBACK;
+    var cnt = ($('hoiOutCount') || {}).textContent || '0 支';
+    var c = armStats();
+    var low = c && c.c ? (c.c.low || c.c.sup || 0) : null;
+    var enc = c && c.c ? (c.c.enc || 0) : null;
+    var html = '<h4>' + (en ? 'Logistics' : '后勤 / 补给') + '<em>U</em></h4>';
+    html += '<div class="kv"><i>' + (en ? 'Fuel' : '燃料') + '</i><b>' + fuel + '</b></div>';
+    html += '<div class="kv"><i>' + (en ? 'Convoys' : '运输队') + '</i><b>' + conv + '</b></div>';
+    html += '<div class="kv"><i>' + (en ? 'Manpower' : '人力池') + '</i><b>' + man + '</b></div>';
+    html += '<div class="kv"><i>' + (en ? 'Factories' : '工厂') + '</i><b>' + fac + '</b></div>';
+    html += '<div class="kv"><i>' + (en ? 'Armies' : '军团') + '</i><b>' + cnt + '</b></div>';
+    if(low != null) html += '<div class="kv"><i>' + (en ? 'Low supply' : '低补给 / 断补') + '</i><b>' + low + '</b></div>';
+    if(enc != null) html += '<div class="kv"><i>' + (en ? 'Encircled' : '被围') + '</i><b>' + enc + '</b></div>';
+    html += '<div class="nt">' + (en
+      ? 'Convoys 0 means no sea lift at all. Open the right-hand order of battle and filter by <b>low supply / cut</b> to find the units that need ports or farms first.'
+      : '运输队为 0 时显示「无海运」，跨海投送与海外贸易都不可用。想看具体哪支军团掉补给：右侧「作战序列」顶部筛选切到「低补给 / 断补」，再去地图修港口或农田。')
+      + '</div>';
+    html += '<div class="chips" style="margin-top:10px"><button type="button" data-act="outlow">' + (en ? 'Filter low supply' : '筛出低补给') + '</button>'
+      + '<button type="button" data-act="outall">' + (en ? 'Show all armies' : '显示全部军团') + '</button></div>';
+    html += '<button type="button" class="close" data-act="close">' + (en ? 'Close' : '关闭') + '</button>';
+    el.innerHTML = html;
+  }
+
+  /* ---------- 4871 / 4895 / 4882 / 4883 设置面板 ---------- */
+  function renderSet(){
+    var el = $('hud25Set'); if(!el) return;
+    var en = isEN();
+    var sb = function(grp, val, label){
+      return '<button type="button" data-grp="' + grp + '" data-val="' + val + '" class="' + (cfg[grp] === val ? 'on' : '') + '">' + label + '</button>';
+    };
+    var html = '<h4>' + (en ? 'HUD settings' : '顶栏与指挥栏设置') + '<em>' + VER + '</em></h4>';
+    html += '<div class="sec">' + (en ? 'TOPBAR ORDER' : '顶栏排序') + '</div><div class="chips">'
+      + sb('sortStats', 'res', en ? 'Resources' : '资源优先')
+      + sb('sortStats', 'mil', en ? 'Military' : '军事优先')
+      + sb('sortStats', 'eco', en ? 'Economy' : '经济优先') + '</div>';
+    html += '<div class="sec">' + (en ? 'LEFT RAIL ORDER' : '左栏排序') + '</div><div class="chips">'
+      + sb('sortRail', 'def', en ? 'Default' : '默认')
+      + sb('sortRail', 'mil', en ? 'Military first' : '军事优先')
+      + sb('sortRail', 'eco', en ? 'Economy first' : '经济优先') + '</div>';
+    html += '<div class="sec">' + (en ? 'KEY HINTS' : '快捷键提示') + '</div><div class="chips">'
+      + '<button type="button" data-grp="keys" data-val="1" class="' + (cfg.keys ? 'on' : '') + '">' + (en ? 'Show' : '显示') + '</button>'
+      + '<button type="button" data-grp="keys" data-val="0" class="' + (!cfg.keys ? 'on' : '') + '">' + (en ? 'Hide' : '隐藏') + '</button></div>';
+    html += '<div class="sec">' + (en ? 'SHORTCUTS' : '快捷键表') + '</div>';
+    var pairs = [[ 'Q', 'nat'], ['W', 'inner'], ['E', 'tech'], ['R', 'dip'], ['O', 'prov'], ['T', 'army'], ['Y', 'focus'], ['U', 'log'], ['I', 'help']];
+    pairs.forEach(function(p){
+      var d = null;
+      for(var i = 0; i < RAIL.length; i++){ if(RAIL[i].open === p[1]){ d = RAIL[i]; break; } }
+      var nm = d ? (en ? d.en : d.zh) : p[1];
+      if(p[1] === 'log') nm = en ? 'Logistics (supply)' : '后勤 / 补给（不是军事）';
+      html += '<div class="kt"><i><span class="kbd">' + p[0] + '</span>' + nm + '</i><b>' + p[1] + '</b></div>';
+    });
+    html += '<div class="kt"><i><span class="kbd">4</span><span class="kbd">9</span>' + (en ? 'System tabs' : '系统页签（内政→战报）') + '</i><b>1-9</b></div>';
+    html += '<div class="kt"><i><span class="kbd">Esc</span>' + (en ? 'Close layer by layer' : '逐层关闭') + '</i><b>Esc</b></div>';
+    html += '<div class="nt">' + (en
+      ? 'Left rail keys are single letters; typing in any text box disables them so search still works.'
+      : '单键快捷键在输入框聚焦时自动失效，搜索/密码框里不会误触；ESC 先关最上层浮层，再关系统面板。') + '</div>';
+    html += '<button type="button" class="close" data-act="reset">' + (en ? 'Reset layout' : '恢复默认布局') + '</button>';
+    html += '<button type="button" class="close" data-act="close">' + (en ? 'Close' : '关闭') + '</button>';
+    el.innerHTML = html;
+  }
+
+  /* ---------- 层管理 ---------- */
+  function openLayer(id){
+    var el = $(id); if(!el) return;
+    el.classList.add('on');
+    var mask = $('hud25Mask'); if(mask) mask.classList.add('on');
+    if(id === 'hud25Set') renderSet();
+    if(id === 'hud25Log') renderLog();
+  }
+  function closeLayers(){
+    ['hud25Tip', 'hud25Set', 'hud25Log', 'hud25MoreMenu'].forEach(function(id){
+      var el = $(id); if(el) el.classList.remove('on');
+    });
+    var mask = $('hud25Mask'); if(mask) mask.classList.remove('on');
+    tipFor = null;
+    railClear();
+  }
+  function anyLayer(){
+    return ['hud25Tip', 'hud25Set', 'hud25Log', 'hud25MoreMenu'].some(function(id){
+      var el = $(id); return el && el.classList.contains('on');
+    });
+  }
+  function placeMore(){
+    var b = $('hud25More'), rail = $('hoiRail');
+    if(!b || !rail) return;
+    if(b.parentNode !== rail) rail.appendChild(b);
+    b.style.top = '';
+    b.style.left = '';
+  }
+  function placeMoreMenu(){
+    var m = $('hud25MoreMenu'), b = $('hud25More');
+    if(!m || !b) return;
+    placeMore();
+    var r = b.getBoundingClientRect();
+    var h = m.offsetHeight || 200;
+    var top = Math.min(r.top, window.innerHeight - h - 10);
+    m.style.top = Math.max(56, Math.round(top)) + 'px';
+    m.style.left = Math.round(r.right + 6) + 'px';
+  }
+
+  /* ---------- 4891 高亮 ---------- */
+  function railOn(open){
+    qa('#hoiRail .hoi-rail').forEach(function(b){
+      b.classList.toggle('on', b.getAttribute('data-open-k') === open);
+    });
+  }
+  function railClear(){
+    qa('#hoiRail .hoi-rail').forEach(function(b){ b.classList.remove('on'); });
+  }
+  var TAB2RAIL = { nat:'nat', inner:'inner', tech:'tech', prov:'prov', army:'army', focus:'focus' };
+
+  /* ---------- 绑定 ---------- */
+  function bind(){
+    var hud = $('hoiHud');
+    if(!hud) return;
+    hud.addEventListener('click', function(ev){
+      var st = ev.target.closest ? ev.target.closest('.hoi-stat') : null;
+      if(st){
+        if(pass){ pass = false; return; }
+        ev.preventDefault(); ev.stopPropagation();
+        showTip(st);
+        return;
+      }
+      var rail = ev.target.closest ? ev.target.closest('#hoiRail .hoi-rail') : null;
+      if(rail){
+        var k = rail.getAttribute('data-open-k');
+        railOn(k);
+        if(k === 'log'){ ev.preventDefault(); ev.stopPropagation(); closeLayers(); openLayer('hud25Log'); railOn('log'); return; }
+        if(k === 'help'){ closeLayers(); toast(isEN() ? 'The handbook pauses the world while open.' : '指挥手册打开时世界会暂停，关掉后继续。'); }
+        return;
+      }
+      var al = ev.target.closest ? ev.target.closest('.hoi-alert') : null;
+      if(al) railClear();
+    }, true);
+
+    var tip = $('hud25Tip');
+    if(tip) tip.addEventListener('click', function(ev){
+      var b = ev.target.closest ? ev.target.closest('[data-act]') : null;
+      if(!b) return;
+      var a = b.getAttribute('data-act');
+      if(a === 'open'){
+        var st = tipFor; closeLayers();
+        if(st){ pass = true; st.click(); }
+      } else closeLayers();
+    });
+    qa('#hud25Set, #hud25Log').forEach(function(el){
+      el.addEventListener('click', function(ev){
+        var b = ev.target.closest ? ev.target.closest('[data-act],[data-grp]') : null;
+        if(!b) return;
+        var grp = b.getAttribute('data-grp');
+        if(grp){
+          var val = b.getAttribute('data-val');
+          if(grp === 'keys') cfg.keys = (val === '1') ? 1 : 0; else cfg[grp] = val;
+          saveCfg(); applySort(); applyRailOrder(); applyKeys(); renderSet(); pull();
+          toast(grp === 'keys' ? (cfg.keys ? '快捷键提示已显示' : '快捷键提示已隐藏') : '布局已保存');
+          return;
+        }
+        var act = b.getAttribute('data-act');
+        if(act === 'close'){ closeLayers(); }
+        else if(act === 'reset'){ cfg.sortStats = 'res'; cfg.sortRail = 'def'; cfg.keys = 1; saveCfg(); applySort(); applyRailOrder(); applyKeys(); renderSet(); toast('已恢复默认布局'); }
+        else if(act === 'outlow' || act === 'outall'){
+          closeLayers();
+          var sel = $('hoiStateFilter');
+          if(sel){ sel.value = act === 'outlow' ? 'low' : ''; }
+          var tabBtn = q('#hoiOutTabs button[data-hoi-filter="army"]');
+          if(tabBtn) tabBtn.click();
+          var chip = q('#hoiRail .hoi-rail[data-open-k="army"]');
+          railOn('army');
+          toast(act === 'outlow' ? '已筛出低补给军团' : '已恢复全部军团');
+        }
+      });
+    });
+    var mask = $('hud25Mask');
+    if(mask) mask.addEventListener('click', function(){ closeLayers(); });
+
+    /* 4892 面板打开时左栏事件隔离：不把指针事件传给地图 */
+    var railBox = $('hoiRail');
+    if(railBox){
+      ['pointerdown', 'pointerup', 'pointermove'].forEach(function(t){
+        railBox.addEventListener(t, function(ev){ ev.stopPropagation(); }, false);
+      });
+    }
+
+    /* 4891 系统页签联动高亮 */
+    var tabs = $('sysTabs');
+    if(tabs) tabs.addEventListener('click', function(ev){
+      var b = ev.target.closest ? ev.target.closest('button[data-a]') : null;
+      if(!b) return;
+      var a = (b.getAttribute('data-a') || '');
+      var m = /^tab:(.+)$/.exec(a);
+      if(m && TAB2RAIL[m[1]]) railOn(TAB2RAIL[m[1]]); else railClear();
+    }, true);
+    var sys = $('sys');
+    if(sys && window.MutationObserver){
+      new MutationObserver(function(){
+        if(!sys.classList.contains('on')) railClear();
+      }).observe(sys, { attributes:true, attributeFilter:['class'] });
+    }
+
+    /* 快捷键 */
+    document.addEventListener('keydown', function(ev){
+      var t = ev.target;
+      if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      if(ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if(ev.key === 'Escape'){
+        if(anyLayer()){ ev.preventDefault(); ev.stopPropagation(); closeLayers(); }
+        return;
+      }
+      if(!document.body.classList.contains('hoi-mode')) return;
+      var key = String(ev.key || '').toLowerCase();
+      if(KEYMAP[key]){
+        ev.preventDefault(); ev.stopPropagation();
+        var b = q('#hoiRail .hoi-rail[data-open-k="' + KEYMAP[key] + '"]');
+        if(b) b.click();
+        return;
+      }
+      if(/^[4-9]$/.test(ev.key)){
+        var map = { '4':'inner', '5':'trade', '6':'prov', '7':'focus', '8':'sea', '9':'report' };
+        var tab = map[ev.key];
+        if(!tab) return;
+        ev.preventDefault(); ev.stopPropagation();
+        openSysTab(tab);
+        return;
+      }
+      if(ev.key === '+' || ev.key === '=' || ev.key === '-'){
+        ev.preventDefault();
+        var sp = $('hoiSpeed');
+        if(sp) sp.click();
+      }
+    }, true);
+
+    /* 4866 速度按钮与旧速度标签同源（点击后统一文案） */
+    var spd = $('hoiSpeed');
+    if(spd) spd.addEventListener('click', function(){ setTimeout(syncSpeed, 0); });
+    var oldSpd = $('spdTxt');
+    if(oldSpd && window.MutationObserver){
+      new MutationObserver(syncSpeed).observe(oldSpd, { childList:true, characterData:true, subtree:true });
+    }
+  }
+  function syncSpeed(){
+    try{
+      var sp = $('hoiSpeed'), old = $('spdTxt');
+      if(!sp || !old) return;
+      if(sp.classList.contains('pause')) return;
+      var t = (old.textContent || '').trim();
+      if(t && sp.textContent !== t) sp.textContent = t;
+    }catch(e){}
+  }
+  function openSysTab(t){
+    var sys = $('sys');
+    if(!sys) return;
+    if(!sys.classList.contains('on')){
+      var sb = $('sysBtn');
+      if(sb) sb.click();
+    }
+    setTimeout(function(){
+      var b = q('#sysTabs button[data-a="tab:' + t + '"]');
+      if(b) b.click();
+    }, 40);
+  }
+
+  /* ---------- 4878 断点提示 ---------- */
+  var breakHold = false;
+  function watchBreak(){
+    var n = 0;
+    setInterval(function(){
+      var rc0 = $('hud25Recon');
+      if(breakHold){ if(rc0) rc0.classList.add('on'); return; }
+      if(!document.body.classList.contains('hoi-mode')) return;
+      var all = qa('#hoiStats .hoi-stat b');
+      var dash = all.length && all.every(function(b){ return (b.textContent || '').trim() === '—'; });
+      var rc = $('hud25Recon');
+      if(!rc) return;
+      if(dash){
+        n++;
+        if(n >= 4){
+          rc.classList.add('on');
+          rc.innerHTML = '<span>' + (isEN() ? 'HUD data not ready' : '顶栏数据未就绪') + '</span><button type="button" data-act="recon">' + (isEN() ? 'Reload' : '重新连接') + '</button>';
+        }
+      } else { n = 0; rc.classList.remove('on'); }
+    }, 600);
+    var rc = $('hud25Recon');
+    if(rc) rc.addEventListener('click', function(ev){
+      if(ev.target.closest && ev.target.closest('[data-act="recon"]')) location.reload();
+    });
+  }
+
+  /* ---------- 4879 语言轮询 ---------- */
+  function watchLang(){
+    setInterval(function(){
+      applyLang();
+      if(document.body.classList.contains('hoi-mode')) gate();
+    }, 700);
+  }
+
+  /* ---------- 启动 ---------- */
+  function boot(){
+    mark();
+    applySort(); applyRailOrder(); applyKeys(); applyLang();
+    bind();
+    pull();
+    setInterval(pull, LOWEND ? 900 : 380);
+    watchBreak(); watchLang();
+    placeMore();
+    window.addEventListener('resize', function(){ placeMore(); });
+    var orig = window.__dbg && window.__dbg.state;
+    if(orig && !window.__hud25StateWrapped){
+      window.__hud25StateWrapped = 1;
+    }
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  window.__hud25 = {
+    ver: VER,
+    cfg: cfg,
+    refresh: function(){ pull(); },
+    sortStats: function(v){ cfg.sortStats = v; saveCfg(); applySort(); },
+    sortRail: function(v){ cfg.sortRail = v; saveCfg(); applyRailOrder(); },
+    keys: function(v){ cfg.keys = v ? 1 : 0; saveCfg(); applyKeys(); },
+    openSet: function(){ openLayer('hud25Set'); },
+    openLog: function(){ openLayer('hud25Log'); },
+    close: function(){ closeLayers(); },
+    tip: function(k){
+      var st = q('#hoiStats .hoi-stat[data-k="' + k + '"]');
+      if(st) showTip(st);
+      return st ? true : false;
+    },
+    gateForce: function(v){ forceObs = (v === null) ? null : !!v; gate(); return forceObs; },
+    breakOff: function(){ breakHold = false; var rc = $('hud25Recon'); if(rc) rc.classList.remove('on'); return true; },
+    simBreak: function(){ breakHold = true; var rc = $('hud25Recon'); if(!rc) return false;
+      rc.innerHTML = '<span>' + (isEN() ? 'HUD data not ready' : '顶栏数据未就绪') + '</span><button type="button" data-act="recon">' + (isEN() ? 'Reload' : '重新连接') + '</button>';
+      rc.classList.add('on'); return true; },
+    layers: function(){
+      return { tip: !!($('hud25Tip') || {}).classList && $('hud25Tip').classList.contains('on'),
+        set: $('hud25Set') && $('hud25Set').classList.contains('on'),
+        log: $('hud25Log') && $('hud25Log').classList.contains('on') };
+    },
+    railState: function(){
+      return qa('#hoiRail .hoi-rail').map(function(b){
+        return { k: b.getAttribute('data-open-k'), on: b.classList.contains('on'), off: b.classList.contains('hudOff'),
+          dot: b.classList.contains('hudDotOn'), h: Math.round(b.getBoundingClientRect().height),
+          w: Math.round(b.getBoundingClientRect().width), order: b.style.order };
+      });
+    },
+    stats: function(){
+      return qa('#hoiStats .hoi-stat').map(function(st){
+        return { k: st.getAttribute('data-k'), v: (q('b', st) || {}).textContent, up: st.classList.contains('hudUp'),
+          down: st.classList.contains('hudDown'), dot: st.classList.contains('hudDotOn'),
+          neg: (q('b', st) || {}).classList ? q('b', st).classList.contains('hudNeg') : false,
+          order: st.style.order, ico: (q('i', st) || {}).getAttribute ? q('i', st).getAttribute('data-ico') : '' };
+      });
+    }
+  };
+})();
+
+</script>
 </body>
 </html>
