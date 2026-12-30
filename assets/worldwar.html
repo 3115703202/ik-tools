@@ -3885,6 +3885,7 @@ function frame(ts){
     g.innerHTML='<span>ERA 0'+(i+1)+'</span><b>'+((window.getLang&&getLang()==='en')?'Open archive →':'进入档案 →')+'</b>'; c.appendChild(g);
   });
   }
+  try{ if(!window.paintFlag && typeof paintFlag === 'function') window.paintFlag = paintFlag; }catch(e){}
   if(!window.__flagsPainted){ window.__flagsPainted = 1;
   document.querySelectorAll('.flags').forEach(function(el){
   if(el.childElementCount) return;
@@ -4580,19 +4581,19 @@ function dateText(w){
     var dd = w.day % 365;
     return '公元 ' + y + ' 年' + (dd === 0 ? '' : ' · 第' + (dd + 1) + '天');
   }
-  var d = new Date(w.era === 'ww2' ? Date.UTC(1939, 8, 1) : w.era === 'ww1' ? Date.UTC(1914, 6, 28) : Date.UTC(2020, 0, 1));
+  var d = new Date(w.era === 'ww2' ? Date.UTC(1939, 8, 1) : w.era === 'ww1' ? Date.UTC(1914, 6, 28) : w.era === 'cold' ? Date.UTC(1955, 4, 14) : Date.UTC(2020, 0, 1));
   d.setUTCDate(d.getUTCDate() + w.day);
   return d.getUTCFullYear() + '年' + MONTH[d.getUTCMonth()] + d.getUTCDate() + '日';
 }
 function dateTextEn(w){
   if(w.era === 'ancient'){ return 'AD ' + (117 + Math.floor(w.day / 365)); }
-  var base = w.era === 'ww2' ? Date.UTC(1939, 8, 1) : w.era === 'ww1' ? Date.UTC(1914, 6, 28) : Date.UTC(2020, 0, 1);
+  var base = w.era === 'ww2' ? Date.UTC(1939, 8, 1) : w.era === 'ww1' ? Date.UTC(1914, 6, 28) : w.era === 'cold' ? Date.UTC(1955, 4, 14) : Date.UTC(2020, 0, 1);
   var d = new Date(base); d.setUTCDate(d.getUTCDate() + w.day);
   return MONTH_EN[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear();
 }
 
 /* ---------------- 开局流程 ---------------- */
-var ERA_LABEL = { ww2:['二战 1939','WORLD WAR II'], ww1:['一战 1914','WORLD WAR I'], modern:['现代 2020','MODERN WORLD'], ancient:['古典 117','CLASSICAL AGE'] };
+var ERA_LABEL = { ww2:['二战 1939','WORLD WAR II'], ww1:['一战 1914','WORLD WAR I'], cold:['冷战 1955','COLD WAR'], modern:['现代 2020','MODERN WORLD'], ancient:['古典 117','CLASSICAL AGE'] };
 function setEraLabel(era){
   var em = ERA_LABEL[era] || ERA_LABEL.ww2;
   document.getElementById('eraName').textContent = em[0];
@@ -12520,7 +12521,7 @@ function updatePpChip(){
 
 /* ================= 9.5 逐省回撤路线与存档 ================= */
 (function(){
-  var VERSION = '9.53.0';
+  var VERSION = '9.54.0';
   var W86 = {
     version: VERSION,
     items: [
@@ -12634,7 +12635,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.10 HUD FIT & READABILITY ===== */
 (function(){
   'use strict';
-  var VERSION = '9.53.0';
+  var VERSION = '9.54.0';
   var W910 = window.W910 = window.W910 || {};
   W910.version = VERSION;
   W910.items = [
@@ -12818,7 +12819,7 @@ function updatePpChip(){
 /* ===== WORLD WAR 9.11 TACTICAL QUICK CONTROL & SITUATION ===== */
 (function(){
   'use strict';
-  var VERSION = '9.53.0';
+  var VERSION = '9.54.0';
   var W911 = window.W911 = window.W911 || {};
   W911.version = VERSION;
   W911.items = [
@@ -13052,7 +13053,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.12.0 危险雷达 ===== */
 (function(){
-  var VERSION = '9.53.0';
+  var VERSION = '9.54.0';
   var W912 = [
     ['危险优先','作战序列按被围/回撤/断补 → 交战 → 围城 → 欠编 → 行军 → 驻防排序，危险军团总在最前。'],
     ['折叠角标','右栏收起时，作战序列标签左上角显示红色被围数；有断补时标签边框同步变红。'],
@@ -13151,7 +13152,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.14.0 帮助条目（功能在主闭包内，本段只挂帮助） ===== */
 (function(){
-  var VERSION='9.53.0';
+  var VERSION='9.54.0';
   var W913=[
     ['危险筛选','状态下拉新增「危险」：只显示被围、回撤或断补的军团，不再从长名单里翻找。'],
     ['下个危险','右栏底部新增「下个危险」按钮：自动展开右栏、切到危险筛选，并选中/定位下一支危险军团。'],
@@ -13181,7 +13182,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 孤军保留、开局军团与存档状态补全 ===== */
 (function(){
-  var VERSION='9.53.0';
+  var VERSION='9.54.0';
   var W915=[
     ['孤军保留','本国只剩一支残兵时，后勤合流不再把它解散；守备队会留在首都或领土内。'],
     ['开局军团','现代时代小国开局也保留守备军团，不会在开局补兵/合流阶段被整队清空。'],
@@ -13203,7 +13204,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 存档恢复消毒与链接参数边界 ===== */
 (function(){
-  var VERSION='9.53.0';
+  var VERSION='9.54.0';
   var W916=[
     ['坏档消毒','读档时校验国家兵力、金库、科技、疲劳、首都与军团坐标；NaN/Infinity 或悬空军团不会进入推演。'],
     ['军团引用','军团目标省份失效时自动清空目标；归属国家已灭亡的军团直接丢弃，避免战后空打。'],
@@ -13224,7 +13225,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.19.0 外交/回撤引用消毒与和平守备队重建 ===== */
 (function(){
-  var VERSION='9.53.0';
+  var VERSION='9.54.0';
   var W917=[
     ['关系消毒','读档时外交关系值按 -100~100 裁剪；已灭亡国家、自我同盟和重复键不会保留为幽灵外交。'],
     ['回撤路径','军团回撤终点、路径省份和路段位置失效时自动清理，旧档不会再沿悬空省份继续撤退。'],
@@ -13248,7 +13249,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.20.0 推演性能与缓存稳定性 ===== */
 (function(){
-  var VERSION='9.53.0';
+  var VERSION='9.54.0';
   var W920=[
     ['省份归属缓存','按国家缓存省份列表，补给、资源、省务和经营统计不再重复扫描全部 1791 省。'],
     ['敌人数组轻量化','敌国统计只取数量，不再每次推演复制完整敌人数组。'],
@@ -13269,7 +13270,7 @@ function updatePpChip(){
 <script>
 /* ===== 9.27.0 帧预算与窄屏操作 ===== */
 (function(){
-  var VERSION='9.53.0';
+  var VERSION='9.54.0';
   var W927=[
     ['地图脏标记','省份归属没变就不重算围困与断联，全地图遍历从每 4 天一次降到真正变化时才做（12 天兜底一次）。'],
     ['AI 分帧','大局（超过 24 国）的外交思考改为入队 + 每 tick 只跑 3 国，单帧不再连跑七八个国家。'],
@@ -13424,6 +13425,7 @@ function updatePpChip(){
 
   /* ---------- 时间格式（#4835 统一「第 N 天」+ 日期） ---------- */
   function day2date(day, era){
+    try { if (window.WW_ENGINE && window.WW_ENGINE.dateOf) { var ds = window.WW_ENGINE.dateOf(era || 'ww2', day || 0); if (ds) return ds; } } catch (e) { }
     if(era==='ancient') return '公元 '+(117+Math.floor(day/365))+' 年 · 第'+((day%365)+1)+'天';
     var base = era==='ww2'?Date.UTC(1939,8,1):era==='ww1'?Date.UTC(1914,6,28):Date.UTC(2020,0,1);
     var d=new Date(base); d.setUTCDate(d.getUTCDate()+(day||0));
@@ -14034,7 +14036,7 @@ function updatePpChip(){
 <script>
 /* ================= 9.29.0（#4861–#4900）顶栏 HUD 资源条 + 左栏指挥栏 ================= */
 (function(){
-  var VER = '9.53.0';
+  var VER = '9.54.0';
   var $ = function(id){ return document.getElementById(id); };
   var LSKEY = 'ww_hud25';
   var cfg = { sortStats:'res', sortRail:'def', keys:1 };
@@ -15577,7 +15579,7 @@ function updatePpChip(){
   }
 
   window.__n26 = {
-    ver: '9.53.0',
+    ver: '9.54.0',
     refresh: refresh,
     enhance: enhance,
     ask: ask, closeAsk: closeAsk,
@@ -15615,7 +15617,7 @@ function updatePpChip(){
 /* ===== n27：内政建设（F07）+ 军备生产（F08）= 9.31.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.53.0';
+  var VER = '9.54.0';
   var ST = {
     sort: 'type', pick: false, sel: {}, pause: {}, lastBq: null, done: [], plog: [], bl: [],
     lastEq: null, trend: [], qsig: '', t: 0
@@ -16105,7 +16107,7 @@ function updatePpChip(){
 /* ===== n28：科技树（F09）+ 国策树（F10）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.53.0';
+  var VER = '9.54.0';
   var ST = {
     scale: 1, q: '', lazy: 0, cmpA: 0, cmpB: 1, sel: null, fq: '', fbr: { mil: 1, eco: 1, dip: 1 },
     lastDay: -1, lastDone: -1, hist: [], fhist: [], sig: '', t: 0, ask: null, modal: null
@@ -16663,7 +16665,7 @@ function updatePpChip(){
 /* ===== n29：空海编成/任务（F11）+ 战报/日报/回放（F12）= 9.37.0 ===== */
 (function () {
   var E = window.WW_ENGINE || {};
-  var VER = '9.53.0';
+  var VER = '9.54.0';
   var KEY = 'ww29_tpl', KEYK = 'ww29_read';
   var ST = {
     airTpl: [], navTpl: [], tplName: '', regionOpen: 1, pickMode: 0, region: null, radius: 300,
@@ -17295,7 +17297,7 @@ function updatePpChip(){
 <script id="n30js">
 /* ===== n30：F13 图鉴 + F14 设置与存档 = 9.37.0 ===== */
 (function () {
-  var VER = '9.53.0', BUILD = '650';
+  var VER = '9.54.0', BUILD = '651';
   var K = 'ww30_', ST = {
     tab: 'nat', q: '', hist: [], cont: 'all', camp: 'all', sort: 'name', sel: null, cmp: [], fav: {},
     batch: 1, err: '', kb: -1, setq: '', grp: { play: 1, exp: 1, save: 0, adv: 0 },
@@ -17632,7 +17634,7 @@ function updatePpChip(){
       var desc;
       if (!s.o) desc = L('空槽 · 点「存」写入当前进度', 'empty');
       else desc = (s.o.era || '—') + ' · ' + (s.o.n || (s.o.s && s.o.s.player) || L('未知国家', '?')) + ' · ' + L('第 ' + (s.o.d || 0) + ' 天', 'day ' + (s.o.d || 0)) +
-        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.53.0'), 'v' + (s.o.ver || '9.53.0'));
+        ' · ' + (s.ts || L('时间未知', 'ts?')) + ' · ' + L('v' + (s.o.ver || '9.54.0'), 'v' + (s.o.ver || '9.54.0'));
       return '<div class="n30it"><div class="l"><b>' + L('存档 ', 'Slot ') + i + '</b><em>' + esc(desc) + '</em></div>' +
         '<div class="r"><button data-n30="slotSave:' + i + '">' + L('存', 'Save') + '</button>' +
         '<button data-n30="slotLoad:' + i + '">' + L('读', 'Load') + '</button>' +
@@ -18070,7 +18072,7 @@ function updatePpChip(){
 <script id="n31js">
 /* ===== n31：F15 军事编成与战术 + F16 经济与后勤 = 9.37.0 ===== */
 (function () {
-  var VER = '9.53.0', BUILD = '633', K = 'ww31_';
+  var VER = '9.54.0', BUILD = '633', K = 'ww31_';
   var ST = {
     tab: 'night', sel: null, mm: 1, ar: 1, nato: 1, log: [], eco: [], cool: {}, moves: [],
     res: null, eres: null, pol: { oil: '1', rat: '1', lab: '1' }, polcd: 0, tax: '1',
@@ -19856,7 +19858,7 @@ function updatePpChip(){
 (function () {
   'use strict';
   var E = window.WW_ENGINE || {};
-  var VER = '9.53.0', BUILD = '650';
+  var VER = '9.54.0', BUILD = '651';
   function W() { try { return (window.__ww && __ww.world) || null; } catch (e) { return null; } }
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -20617,7 +20619,7 @@ function updatePpChip(){
 (function(){
 if(window.__n34boot) return; window.__n34boot=1;
   // ============ worldwar 9.38.0 n34：F21 作战计划 + F22 战争部/和谈/事件简报 ============
-  var VER = '9.53.0', BUILD = '650';
+  var VER = '9.54.0', BUILD = '651';
   function L() { try { return (typeof getLang === 'function' && getLang() === 'en') ? 'en' : 'zh'; } catch (e) { return 'zh'; } }
   function T(zh, en) { return L() === 'en' ? (en || zh) : zh; }
   function WD() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
@@ -21940,7 +21942,7 @@ body:has(#n35diag.on) #tapPulse{ display:none !important; }
 (function(){
 if(window.__n35boot) return; window.__n35boot=1;
   // ============ n35 外壳：版本号 / 语言源统一 / 崩溃日志 / 错误边界 / 安全区 / 性能 / 刷新合并 ============
-  var VER = '9.53.0', BUILD = '650', K35 = 'ww35_';
+  var VER = '9.54.0', BUILD = '651', K35 = 'ww35_';
   var KCRASH = K35 + 'crash', KTOUR = K35 + 'tour', KPERF = K35 + 'perf', KLITE = K35 + 'lite';
 
   function L() {
@@ -23169,7 +23171,7 @@ html.n36rm *, html.n36rm *::before, html.n36rm *::after{
 </style>
 <script id="n36js">(function(){if(window.__n36boot)return;window.__n36boot=1;
   /* ============ 9.40.0 / 637 · 第八卷 A/B 段 ============ */
-  var VER = '9.53.0', BUILD = '650';
+  var VER = '9.54.0', BUILD = '651';
   var q = function (s, r) { return (r || document).querySelector(s); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var L = function () { try { return (window.getLang && window.getLang()) || 'zh'; } catch (e) { return 'zh'; } };
@@ -24741,7 +24743,7 @@ body.hoi-battle #n37mini{ opacity:.15; pointer-events:none; }
 </style>
 <script id="n37js"> (function () {
   if (window.__n37boot) return; window.__n37boot = 1;
-  var VER = '9.53.0', BUILD = '650';
+  var VER = '9.54.0', BUILD = '651';
   var K = 'ww37_';
   var LS = window.localStorage;
 
@@ -26498,7 +26500,7 @@ body.n38layOn #n38fab{opacity:.35}
 </style>
 <script id="n38js">(function () {
   if (window.__n38boot) return; window.__n38boot = 1;
-  var VER = '9.53.0', BUILD = '650';
+  var VER = '9.54.0', BUILD = '651';
   var K = 'ww38_';
   var LS = window.localStorage;
 
@@ -28018,7 +28020,7 @@ body.n39on #n39fab.on{display:none}
   var W = window.WW_ENGINE;
   if (!W || window.__n39) return;
 
-  var N39V = '9.53.0';
+  var N39V = '9.54.0';
   function q(s, r) { return (r || document).querySelector(s); }
   function qa(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function mk(t, c, x) { var d = document.createElement(t); if (c) d.className = c; if (x != null) d.textContent = x; return d; }
@@ -29994,14 +29996,14 @@ body.n39on #n39fab.on{display:none}
       var raw = localStorage.getItem('n40_state');
       if (raw) {
         var o = JSON.parse(raw);
-        if (o && o.ver === '9.53.0' && o.player === (wd() && wd().player)) S = o;
+        if (o && o.ver === '9.54.0' && o.player === (wd() && wd().player)) S = o;
       }
     } catch (e) { }
     return S;
   }
   function save() {
     var s = store();
-    s.ver = '9.53.0';
+    s.ver = '9.54.0';
     s.player = wd() && wd().player;
     if (s.log.length > 200) s.log = s.log.slice(-200);
     try { localStorage.setItem('n40_state', JSON.stringify(s)); } catch (e) { }
@@ -30298,7 +30300,7 @@ body.n39on #n39fab.on{display:none}
       b.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 146px)';
     } else {
       b.style.right = '8px';
-      b.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 384px)';
+      b.style.top = '380px';
     }
   }
   function fab() {
@@ -31837,7 +31839,7 @@ body.n39on #n39fab.on{display:none}
     function A(n, ok) { out.push({ n: n, ok: !!ok }); }
     var mine = w ? N.mine(w) : [];
     var f = mine[0];
-    A('版本 9.45.0', window.WW_VER === '9.53.0');
+    A('版本 9.45.0', window.WW_VER === '9.54.0');
     A('四层就绪', !!window.__n41 && !!window.__n41AI && !!window.__n41UI && !!window.__n41audit);
     A('入口按钮', !!q('#n41fab'));
     A('面板', !!q('#n41panel'));
@@ -32855,7 +32857,7 @@ background:rgba(255,255,255,.05);color:#ded2ae;font-size:11.5px}
     var f = me ? N.finance(w, me) : null;
     try { window.__n42UI.show(false); } catch (e) { }
     try { window.__n42diag && window.__n42diag(); } catch (e) { }
-    A('版本 9.46.0', window.WW_VER === '9.53.0');
+    A('版本 9.46.0', window.WW_VER === '9.54.0');
     A('四层就绪', !!window.__n42 && !!window.__n42AI && !!window.__n42UI && !!window.__n42audit);
     A('入口按钮', !!q('#n42fab'));
     A('面板', !!q('#n42panel'));
@@ -34024,7 +34026,7 @@ background:rgba(255,255,255,.05);color:#ded2ae;font-size:11.5px}
     try { window.__n43diag && window.__n43diag(); } catch (e) { }
     var w = N.wd(), list = w ? N.mine(w) : [], a = list[0] || null;
     var n = w ? w.nations[w.player] : null;
-    A('版本 9.47.0', window.WW_VER === '9.53.0');
+    A('版本 9.47.0', window.WW_VER === '9.54.0');
     A('四层就绪', !!window.__n43 && !!window.__n43AI && !!window.__n43UI && !!window.__n43audit);
     A('入口按钮', !!q('#n43fab'));
     A('面板', !!q('#n43panel'));
@@ -35190,7 +35192,7 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
     var w = N.wd(), own = w ? N.ownFeats(w) : [], s = N.load();
     var c = w ? N.net(w) : null;
     var a = w ? (N.mine(w)[0] || null) : null;
-    A('版本 9.48.0', window.WW_VER === '9.53.0');
+    A('版本 9.48.0', window.WW_VER === '9.54.0');
     A('四层就绪', !!window.__n44 && !!window.__n44AI && !!window.__n44UI && !!window.__n44audit);
     A('入口按钮', !!q('#n44fab'));
     A('面板', !!q('#n44panel'));
@@ -36382,7 +36384,7 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
   window.__n45audit = function () {
     var out = [], w = N.wd();
     var ok = function (name, pass, info) { out.push({ name: name, pass: !!pass, info: info === undefined ? '' : String(info) }); };
-    ok('1 版本 9.49.0', window.WW_VER === '9.53.0', window.WW_VER);
+    ok('1 版本 9.49.0', window.WW_VER === '9.54.0', window.WW_VER);
     ok('2 四层就绪', window.__n45 && window.__n45AI && window.__n45UI && window.__n45audit && window.__n45tree);
     ok('3 fab 存在', !!q('#n45fab'));
     ok('4 面板存在', !!q('#n45panel'));
@@ -36434,7 +36436,7 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
     if (el && (el.textContent || '').indexOf(gameVer()) >= 0) { clearInterval(t); return; }
     if (tries > 40) clearInterval(t);
   }, 1500);
-  function gameVer() { return window.WW_VER || '9.53.0'; }
+  function gameVer() { return window.WW_VER || '9.54.0'; }
   window.__n45Diag = { block: block, upd: upd, diag: diag };
 })();
 
@@ -38914,6 +38916,10 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
 
   /* ---------- fab ---------- */
   function ov(a, b) { return !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top); }
+  var reflow47 = setInterval(function () {
+    try { if (!open && q('#n47fab') && !q('#n47fab').classList.contains('hide47')) place(); } catch (e) { }
+  }, 2600);
+
   var placed = false;
   function fab() {
     if (placed) { place(); return; }
@@ -38926,7 +38932,11 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
     var b = q('#n47fab'); if (!b) return;
     var Wd = window.innerWidth, H = window.innerHeight;
     var maxB = Math.max(8, Math.min(H - 52 - 48, H - 8 - 48));
-    var others = OTHER.map(function (id) { var e = q('#' + id); return e ? e.getBoundingClientRect() : null; }).filter(Boolean);
+    var others = [].slice.call(document.querySelectorAll('[id$=fab]')).filter(function (e) {
+      if (e.id === 'n47fab') return false;
+      var t = e.getBoundingClientRect();
+      return t.width > 0 && t.height > 0;
+    }).map(function (e) { return e.getBoundingClientRect(); });
     var cands = [];
     for (var bi = 8; bi <= maxB; bi += 8) {
       [{ left: 8, right: null }, { left: null, right: 8 }].forEach(function (c) {
@@ -41605,7 +41615,7 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
     var d = document.createElement('div');
     d.id = 'n49diagblk';
     d.style.cssText = 'margin:10px 0;padding:10px 12px;border:1px solid rgba(140,206,224,.3);border-radius:10px;background:rgba(14,26,32,.72);font-size:12px;color:#b6d6de';
-    d.innerHTML = '<div style="font-weight:600;color:#8ccee0;margin-bottom:6px">和谈与吞并（9.53.0 新增）</div>' +
+    d.innerHTML = '<div style="font-weight:600;color:#8ccee0;margin-bottom:6px">和谈与吞并（9.54.0 新增）</div>' +
       '<div id="n49diagbody" style="line-height:1.6;color:#9fc2cc">点下面按钮跑 22 项自检。</div>' +
       '<div style="margin-top:8px"><button type="button" id="n49diagrun" style="padding:5px 12px;border-radius:8px;border:1px solid rgba(140,206,224,.4);background:#14272e;color:#8ccee0">跑自检</button></div>';
     host.appendChild(d);
@@ -41613,6 +41623,1287 @@ background:rgba(255,255,255,.05);color:#b9d3dd;font-size:11.5px}
       var r = window.__n49audit();
       var bad = r.filter(function (x) { return !x.pass; });
       q('#n49diagbody').innerHTML = '自检 ' + (r.length - bad.length) + '/' + r.length + ' 通过' +
+        (bad.length ? '<br>' + bad.map(function (x) { return '✗ ' + x.id + ' ' + x.name + '：' + x.info; }).join('<br>') : '');
+    };
+  }
+  setInterval(function () { try { diag(); } catch (e) { } }, 1200);
+  setTimeout(diag, 5200);
+})();
+
+</script>
+<style id="n50css">
+/* n50 · 时代剧本样式 */
+#n50fab{position:fixed;left:8px;top:44px;z-index:2147482652;width:44px;height:44px;border-radius:14px;border:1px solid rgba(140,206,224,.38);background:linear-gradient(160deg,rgba(24,42,50,.92),rgba(12,20,26,.94));color:#8ccee0;font:700 15px/1 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.5);backdrop-filter:blur(10px);cursor:pointer;padding:0}
+#n50fab:active{transform:scale(.94)}
+#n50panel{position:fixed;inset:0 0 0 auto;width:min(520px,100vw);height:100%;z-index:2147482650;display:none;flex-direction:column;background:linear-gradient(175deg,rgba(14,22,28,.985),rgba(9,14,18,.99));border-left:1px solid rgba(140,206,224,.22);color:#cfe6ec;font:13px/1.5 system-ui,-apple-system,"PingFang SC",sans-serif;box-shadow:-14px 0 46px rgba(0,0,0,.62);transform:translateX(0);transition:transform .22s ease}
+#n50panel.on{display:flex}
+.p50head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(140,206,224,.16);flex:0 0 auto}
+.p50head b{font-size:15px;color:#8ccee0;letter-spacing:.06em}
+.p50head span{flex:1;font-size:11.5px;color:#7f9aa4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p50head button{width:30px;height:30px;border-radius:10px;border:1px solid rgba(140,206,224,.24);background:rgba(20,34,40,.8);color:#9fc2cc;font-size:14px;cursor:pointer}
+.p50tabs{display:flex;gap:4px;padding:8px 10px;flex:0 0 auto;overflow-x:auto;border-bottom:1px solid rgba(140,206,224,.1)}
+.p50tabs button{flex:0 0 auto;padding:7px 11px;border-radius:9px;border:1px solid transparent;background:rgba(255,255,255,.04);color:#8fa7b0;font:600 12px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.p50tabs button.on{background:rgba(60,180,150,.16);border-color:rgba(120,220,190,.4);color:#9fe6cf}
+#n50body{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 12px 18px;-webkit-overflow-scrolling:touch}
+.p50foot{flex:0 0 auto;padding:8px 14px;border-top:1px solid rgba(140,206,224,.14);font-size:11px;color:#7f9aa4;background:rgba(8,12,16,.8)}
+
+.row50{display:flex;align-items:center;gap:8px}
+.row50.wrap{flex-wrap:wrap}
+.row50.kpi{gap:6px;margin-bottom:8px}
+.k50{flex:1;padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(140,206,224,.14);min-width:0}
+.k50 em{display:block;font:400 10.5px/1.3 system-ui,sans-serif;color:#7f9aa4;font-style:normal}
+.k50 b{display:block;font:700 15px/1.35 system-ui,sans-serif;color:#9fe6cf;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec50{margin:14px 0 8px;font:600 11.5px/1 system-ui,sans-serif;color:#7f9aa4;letter-spacing:.04em}
+.sec50:first-child{margin-top:2px}
+.diffrow .b50{flex:1}
+.b50{padding:9px 12px;border-radius:10px;border:1px solid rgba(140,206,224,.24);background:rgba(20,34,40,.72);color:#a8c8d2;font:600 12px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.b50.on{background:rgba(60,180,150,.2);border-color:rgba(120,220,190,.5);color:#9fe6cf}
+.b50.main{background:rgba(56,132,255,.22);border-color:rgba(120,170,255,.5);color:#bcd4ff}
+.b50:active{transform:scale(.97)}
+.inp50{width:78px;padding:8px 9px;border-radius:9px;border:1px solid rgba(140,206,224,.24);background:rgba(10,18,22,.9);color:#cfe6ec;font:600 12px/1 system-ui,sans-serif}
+.cust{gap:6px;flex-wrap:wrap}
+.hint50{margin-top:8px;font-size:11px;line-height:1.55;color:#6e8792}
+.dim{color:#6e8792}
+
+.scrlist{display:flex;flex-direction:column;gap:9px}
+.scr{border-radius:14px;overflow:hidden;border:1px solid rgba(140,206,224,.16);background:rgba(255,255,255,.035)}
+.scr.cur{border-color:rgba(120,220,190,.55);box-shadow:0 0 0 1px rgba(120,220,190,.18) inset}
+.scrcov{position:relative;height:64px;padding:9px 12px;background:linear-gradient(100deg,var(--c1,#1b2a33),var(--c2,#0d1418) 78%);display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.scrcov:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 82% 20%,rgba(255,255,255,.14),transparent 55%)}
+.scrcov .yr{position:absolute;right:8px;top:-6px;font:800 46px/1 system-ui,sans-serif;color:rgba(255,255,255,.13);letter-spacing:-.02em}
+.scrcov .nm{font:700 15px/1.2 system-ui,sans-serif;color:#eaf6f9;position:relative;z-index:1}
+.scrcov .tg{margin-top:3px;font:500 10.5px/1.2 system-ui,sans-serif;color:rgba(234,246,249,.66);position:relative;z-index:1}
+.scrbd{padding:9px 11px 10px}
+.thumb{width:112px;height:64px;border-radius:9px;border:1px solid rgba(140,206,224,.16);background:#141a1f;flex:0 0 auto}
+.scrflags{display:flex;gap:4px;flex-wrap:wrap;flex:1;align-items:center}
+.scrflags canvas{border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.in50{margin-top:7px;font-size:11.5px;line-height:1.55;color:#a8bfc7}
+.src50{margin-top:3px;font-size:10.5px;color:#5f7883}
+.stat50{flex:1;font-size:10.5px;color:#7f9aa4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.tb50{width:100%;border-collapse:collapse;font-size:11.5px}
+.tb50 th{text-align:right;padding:5px 4px;color:#7f9aa4;font-weight:600;border-bottom:1px solid rgba(140,206,224,.18)}
+.tb50 th:first-child,.tb50 td:first-child{text-align:left}
+.tb50 td{text-align:right;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.05);color:#c2dae2;font-variant-numeric:tabular-nums}
+.unit50{display:block;padding:7px 0 8px;border-bottom:1px solid rgba(255,255,255,.05)}
+.unit50 b{display:inline-block;color:#9fe6cf;font-size:11.5px;margin-right:6px}
+.unit50 span{display:block;color:#6e8792;font-size:10.5px;line-height:1.5;margin:2px 0 4px}
+.unit50 i{display:inline-block;font-style:normal;padding:2px 7px;margin:2px 4px 0 0;border-radius:6px;background:rgba(255,255,255,.06);color:#a8c8d2;font-size:10.5px}
+.gen50 .gline{display:flex;gap:7px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:11.5px;color:#a8c8d2}
+.gen50 em{font-style:normal;color:#7f9aa4;flex:0 0 62px}
+.srcline50 div{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:11px;color:#98b2bc}
+.srcline50 b{color:#9fe6cf;margin-right:6px}
+.load50{font-size:11.5px;color:#a8c8d2;line-height:1.6}
+
+.evtop{font-size:11.5px;color:#9fe6cf;padding:2px 0 6px}
+.evlist{display:flex;flex-direction:column;gap:7px}
+.ev50{position:relative;padding:9px 11px;border-radius:11px;border:1px solid rgba(140,206,224,.14);background:rgba(255,255,255,.035)}
+.ev50.done{opacity:.55}
+.ev50 .row50 b{flex:1;font-size:12px;color:#dff0f4}
+.ev50 .row50 em{font-size:10.5px;color:#6e8792;font-style:normal}
+.evb50{margin-top:4px;font-size:11px;line-height:1.55;color:#98b2bc}
+.evo50{margin-top:5px;display:flex;flex-direction:column;gap:2px}
+.evo50 i{font-style:normal;font-size:10.5px;color:#7fb0a0}
+.ok50{position:absolute;right:8px;bottom:7px;font-size:10px;color:#6ad2a8}
+
+.achgrp{margin-bottom:10px;padding:9px 11px;border-radius:12px;border:1px solid rgba(140,206,224,.14);background:rgba(255,255,255,.03)}
+.achgrp .row50 b{flex:1;font-size:12.5px;color:#dff0f4}
+.achgrp .row50 em{font-size:10.5px;color:#7f9aa4;font-style:normal}
+.ach50{display:flex;gap:7px;align-items:baseline;padding:4px 0;font-size:11px;color:#8299a2}
+.ach50 i{font-style:normal;color:#4d6470;width:12px;flex:0 0 12px}
+.ach50 b{font-weight:600;color:#a8bfc7;flex:0 0 auto}
+.ach50 span{color:#5f7883;font-size:10.5px;line-height:1.45}
+.ach50.got i{color:#6ad2a8}
+.ach50.got b{color:#9fe6cf}
+.cov50 b{font-size:15px;color:#9fe6cf}
+.cvline{display:flex;align-items:center;gap:7px;margin-top:5px;font-size:11px}
+.cvline em{font-style:normal;color:#7f9aa4;flex:0 0 66px}
+.cvline span{flex:0 0 34px;text-align:right;color:#a8c8d2;font-variant-numeric:tabular-nums}
+.bar{flex:1;height:6px;border-radius:4px;background:rgba(255,255,255,.09);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#3cb496,#7ed3b9);border-radius:4px}
+.slot50{margin-bottom:8px;padding:8px 11px;border-radius:11px;border:1px solid rgba(140,206,224,.14);background:rgba(255,255,255,.03)}
+.slot50 .row50 b{flex:1;font-size:12px;color:#dff0f4}
+.slot50 .row50 em{font-size:10.5px;color:#7f9aa4;font-style:normal}
+.slot50 .row50:last-child{margin-top:6px;gap:6px}
+.slot50 .b50{flex:1;padding:7px 8px;font-size:11px}
+
+.sim50{margin-top:9px;padding:9px 11px;border-radius:11px;border:1px solid rgba(140,206,224,.14);background:rgba(255,255,255,.03);font-size:11.5px;line-height:1.6;color:#a8c8d2}
+.sim50 .row50{border-bottom:1px dashed rgba(255,255,255,.08);padding-bottom:6px;margin-bottom:6px}
+.sim50 .row50 b{flex:1;color:#9fe6cf}
+.sim50 .row50 em{font-style:normal;color:#7f9aa4;font-size:10.5px}
+.t3{padding:3px 7px;border-radius:7px;background:rgba(255,255,255,.06);font-size:10.5px;color:#a8c8d2}
+.nuke50{font-size:11px;color:#a8c8d2}
+.nkline{display:flex;align-items:center;gap:7px;margin-top:5px}
+.nkline em{font-style:normal;flex:0 0 42px;color:#7f9aa4}
+.nkline span{flex:0 0 50px;text-align:right;font-variant-numeric:tabular-nums;color:#e2b46a}
+.nuke50 .bar i{background:linear-gradient(90deg,#d88a2a,#f0c07a)}
+.log50 div{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:11px;color:#98b2bc}
+.log50 b{color:#9fe6cf;margin-right:7px}
+
+#n50done{position:fixed;inset:0;z-index:2147483094;display:none;align-items:center;justify-content:center;background:rgba(4,8,10,.66);backdrop-filter:blur(3px);padding:18px}
+#n50done.on{display:flex}
+.dh50{width:min(420px,100%);padding:16px 16px 13px;border-radius:16px;border:1px solid rgba(140,206,224,.26);background:linear-gradient(170deg,rgba(20,32,38,.99),rgba(10,16,20,.99));box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.dh50 b{display:block;font:700 14px/1.3 system-ui,sans-serif;color:#ffe0a0;margin-bottom:7px}
+.dh50 span{display:block;font-size:12px;line-height:1.65;color:#a8bfc7}
+.dh50 .btnrow{display:flex;gap:8px;margin-top:13px}
+.b50btn{flex:1;padding:11px 12px;border-radius:11px;border:1px solid rgba(140,206,224,.26);background:rgba(20,34,40,.9);color:#a8c8d2;font:600 12.5px/1 system-ui,sans-serif;cursor:pointer}
+.b50btn.main{background:rgba(56,132,255,.26);border-color:rgba(120,170,255,.55);color:#dce8ff}
+#n50toast{position:fixed;left:50%;bottom:76px;transform:translate(-50%,12px);z-index:2147483104;max-width:88vw;padding:9px 14px;border-radius:11px;background:rgba(12,22,26,.94);border:1px solid rgba(140,206,224,.3);color:#cfe6ec;font:600 12px/1.45 system-ui,sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;text-align:center}
+#n50toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:400px){
+  #n50panel{width:100vw}
+  .k50 b{font-size:13px}
+  .scrbd{padding:8px 9px 9px}
+  #n50body{padding:8px 9px 16px}
+}
+@media (min-width:760px){
+  #n50panel{width:min(560px,68vw)}
+}
+
+</style>
+<script id="n50js">
+/* n50 · 时代剧本 数据层 */
+(function () {
+  if (window.__n50) return;
+  var E = function () { return window.WW_ENGINE; };
+  var KEY = 'n50_state', SLOT = 'n50_slot_', SAVE = 'ww_save_v1';
+  var DEF = {
+    diffGold: [1.35, 1.0, 0.75],      // 难度：玩家起始金倍率（简单/标准/铁血）
+    diffTroop: [1.15, 1.0, 0.92],     // 玩家起始兵倍率
+    diffAggr: [-0.06, 0, 0.14],       // AI 侵略性加减
+    customNoise: 0.35,                // 自定义剧本随机国界抖动
+    simYears: 30, simStride: 8,       // 平衡校验模拟年数 / 每 N 天推进一步
+    simChunk: 120,                    // 每次让出的 tick 数
+    bigShare: 0.42,                   // 一国独大判定：单国占世界省数比例
+    achGold: 3000, achFeat: 3
+  };
+
+  var SCRIPTS = [
+    {
+      key: 'ancient', era: 'ancient', name: '古典 117', year: 117, date: '公元 117 年 1 月 1 日',
+      title: '罗马极盛 · 四境皆敌', shade: ['#2b1d13', '#c9a76a'],
+      tags: ['冷兵器', '方阵与骑兵', '攻城'],
+      intro: '图拉真死后第二年，帝国从泰晤士河一直铺到幼发拉底，五千万人纳税、三十个军团戍边。东边是刚立国的安息，北边是莱茵河对岸还在迁徙的日耳曼诸部，远东的大汉正与贵霜争西域。这是一个没有火药、全靠方阵与补给线的世界。',
+      source: '国界：按公元 117 年罗马、大汉、安息、贵霜极盛范围抽象，非考古精确边界',
+      flags: ['rom', 'han', 'par', 'kus'],
+      rec: [
+        { id: 'ROM', why: '罗马：16 万兵、900 金，四境皆有缓冲，新手最稳' },
+        { id: 'HAN', why: '大汉：人口与科技双高，骑兵强，适合平推' },
+        { id: 'PAR', why: '安息：骑兵质量高但腹背受敌，进阶' }
+      ],
+      units: [['重步兵', 6, 9, 2], ['弓箭手', 5, 3, 3], ['重骑兵', 8, 5, 6], ['攻城槌', 12, 4, 1]],
+      unitNote: '冷兵器：攻城慢、骑兵机动高、无空军',
+      events: 4, ach: ['roman_max', 'han_west', 'no_gunpowder', 'ancient_30y']
+    },
+    {
+      key: 'ww1', era: 'ww1', name: '一战 1914', year: 1914, date: '1914 年 7 月 28 日',
+      title: '萨拉热窝之后', shade: ['#241f18', '#b8a072'],
+      tags: ['堑壕', '机枪', '早期飞机'],
+      intro: '斐迪南大公在萨拉热窝中枪，同盟国与协约国的动员令在两周内把整个欧洲拖进战壕。机枪让冲锋变成送死，铁路让百万人在一周内抵达前线，飞机第一次飞上战场只用来侦察。谁都没料到这一仗会打四年。',
+      source: '国界：按 1914 年同盟国 / 协约国 / 中立国抽象归并，殖民地按宗主国计入',
+      flags: ['reich', 'ah', 'ru', 'uk'],
+      rec: [
+        { id: 'DE', why: '德意志帝国：兵 1.3 万、科技 1.35，两线作战但最能打' },
+        { id: 'GB', why: '大英帝国：金 1200 最富，靠封锁与殖民地耗死对手' },
+        { id: 'RS', why: '塞尔维亚：小国硬扛奥匈，纯挑战' }
+      ],
+      units: [['步兵', 6, 7, 2], ['机枪组', 4, 8, 1], ['早期飞机', 3, 2, 8], ['重炮', 13, 3, 1]],
+      unitNote: '堑壕战：防守加成高、冲锋损耗大、空军只侦察',
+      events: 3, ach: ['trench_hold', 'two_front', 'first_air', 'ww1_30y']
+    },
+    {
+      key: 'ww2', era: 'ww2', name: '二战 1939', year: 1939, date: '1939 年 9 月 1 日',
+      title: '闪击波兰', shade: ['#1e1c1a', '#a89678'],
+      tags: ['装甲集群', '航母', '战略轰炸'],
+      intro: '9 月 1 日凌晨，德国装甲师越过波兰边境，两周后华沙陷落。这一版的世界是完整的 1939 年国界：德意日轴心、英法苏中美同盟、还有一大片殖民地被宗主国攥在手里。装甲与航母第一次同时决定战争走向。',
+      source: '国界：1939 年 9 月，含殖民体系（英属印度、法属北非、荷属东印度等）',
+      flags: ['reich', 'uk', 'ussr', 'jp'],
+      rec: [
+        { id: 'DE', why: '德国：1.2 万兵、科技 1.4，装甲闪击最快出成果' },
+        { id: 'GB', why: '英国：466 省殖民地 + 380 金，全球战场但补给线长' },
+        { id: 'CN', why: '中国：人口 5.2 亿但科技 0.58，靠纵深拖住日本' }
+      ],
+      units: [['步兵师', 6, 7, 2], ['装甲师', 11, 6, 5], ['航母编队', 9, 5, 4], ['战略轰炸机', 12, 2, 7]],
+      unitNote: '二战：装甲突破与航母制海同时成立，空军可战略轰炸',
+      events: 4, ach: ['blitz', 'two_ocean', 'long_march', 'ww2_30y']
+    },
+    {
+      key: 'cold', era: 'cold', name: '冷战 1955', year: 1955, date: '1955 年 5 月 14 日',
+      title: '铁幕两侧', shade: ['#151b1c', '#8fa8a0'],
+      tags: ['核威慑', '代理人战争', '两大阵营'],
+      intro: '5 月 14 日，华约在华沙签字，欧洲被一条铁幕切成两半。美苏各自攥着几千枚核弹，正面开战等于同归于尽，于是战场被推到朝鲜、越南、中东和非洲。这一版的世界是 1955 年的：苏联 366 省，美国 151 省，殖民帝国还没散架，印度刚刚独立。',
+      source: '国界：1955 年近似（苏联整体、东西德合并计为西德、南斯拉夫统一、非洲仍多属殖民地）',
+      flags: ['us', 'ussr', 'uk', 'prc'],
+      rec: [
+        { id: 'US', why: '美国：1400 金、4600 兵、科技 1.28，全球基地网' },
+        { id: 'SU', why: '苏联：366 省、8000 兵，陆权碾压但经济薄' },
+        { id: 'YU', why: '南斯拉夫：不结盟小强，两边都不站，纯挑战' }
+      ],
+      units: [['摩托化步兵', 6, 6, 4], ['主战坦克', 10, 8, 4], ['喷气战斗机', 8, 4, 9], ['核弹', 30, 2, 1]],
+      unitNote: '核威慑：核国之间开战胜率骤降、正面开战需二次确认',
+      events: 4, ach: ['iron_curtain', 'proxy_win', 'no_nuke', 'cold_30y']
+    },
+    {
+      key: 'modern', era: 'modern', name: '现代 2020', year: 2020, date: '2020 年 1 月 1 日',
+      title: '多极世界', shade: ['#141a22', '#88a0b8'],
+      tags: ['导弹', '无人机', '信息战'],
+      intro: '166 个主权国家、78 亿人口，一张按 2020 年真实国界画出来的地图。没有谁是你的天然盟友，也没有谁能一口吃掉谁：导弹与无人机让战争变快，供应链与金融让战争变贵。',
+      source: '国界：Natural Earth 1:110m 现行国界，166 国',
+      flags: ['prc', 'us', 'ru', 'in'],
+      rec: [
+        { id: 'US', why: '美国：科技与金库双高，海空一体' },
+        { id: 'CN', why: '中国：人口 14 亿、工业强，周边压力大' },
+        { id: 'IN', why: '印度：人口第一，两线邻国，进阶' }
+      ],
+      units: [['机械化步兵', 6, 6, 5], ['主战坦克', 10, 8, 5], ['无人机群', 9, 3, 10], ['弹道导弹', 26, 2, 2]],
+      unitNote: '现代：导弹与无人机为主，正面占领成本最高',
+      events: 3, ach: ['multi_pole', 'tech_lead', 'no_nuke_modern', 'modern_30y']
+    }
+  ];
+
+  var ACHDEF = {
+    roman_max: { t: '条条大路', d: '古典剧本领土达到 40 省' },
+    han_west: { t: '凿空西域', d: '古典剧本用大汉占领 30 省' },
+    no_gunpowder: { t: '无火药之世', d: '古典剧本存活 10 年' },
+    ancient_30y: { t: '三十年不改', d: '古典剧本跑满 30 年' },
+    trench_hold: { t: '堑壕死守', d: '一战剧本守住本土 90% 超过 3 年' },
+    two_front: { t: '两线作战', d: '一战剧本同时与 2 国交战并存活 1 年' },
+    first_air: { t: '第一次升空', d: '一战剧本造出侦察机' },
+    ww1_30y: { t: '四年又四年', d: '一战剧本跑满 30 年' },
+    blitz: { t: '闪击得手', d: '二战剧本 60 天内灭掉 1 国' },
+    two_ocean: { t: '两洋舰队', d: '二战剧本海军吨位进入前三' },
+    long_march: { t: '以空间换时间', d: '二战剧本用中国存活 5 年' },
+    ww2_30y: { t: '长战不崩', d: '二战剧本跑满 30 年' },
+    iron_curtain: { t: '铁幕一侧', d: '冷战剧本加入任一军事集团' },
+    proxy_win: { t: '代理人胜利', d: '冷战剧本赢得一场代理人战争' },
+    no_nuke: { t: '一弹未投', d: '冷战剧本 20 年内不投核弹' },
+    cold_30y: { t: '冷战不冷', d: '冷战剧本跑满 30 年' },
+    multi_pole: { t: '多极之一', d: '现代剧本领土进入前五' },
+    tech_lead: { t: '技术代差', d: '现代剧本科技第一' },
+    no_nuke_modern: { t: '常规战争', d: '现代剧本 10 年内不投核弹' },
+    modern_30y: { t: '三十年和平', d: '现代剧本跑满 30 年' }
+  };
+
+  var CHANGELOG = [
+    { v: '9.54.0', d: '新增冷战 1955 剧本（华约成立日）、剧本页、难度三档、30 年平衡校验、自定义随机国界' },
+    { v: '9.53.x', d: '剧本沿用 4 档（古典/一战/二战/现代），无独立入口' },
+    { v: '9.28.0', d: '时代档案四卡改版，加入缩略国旗与简介' }
+  ];
+
+  function load() {
+    var o = null;
+    try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
+    if (!o || typeof o !== 'object') o = {};
+    if (typeof o.diff !== 'number' || o.diff < 0 || o.diff > 2) o.diff = 1;
+    if (!o.ach) o.ach = {};
+    if (!o.play) o.play = {};
+    if (o.free === undefined) o.free = false;
+    if (o.noEvt === undefined) o.noEvt = false;
+    if (!o.loadMs) o.loadMs = 0;
+    return o;
+  }
+  function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o || load())); } catch (e) { } }
+
+  function wd() { try { return window.__ww && window.__ww.world; } catch (e) { return null; } }
+  function info(k) { for (var i = 0; i < SCRIPTS.length; i++) if (SCRIPTS[i].key === k) return SCRIPTS[i]; return null; }
+  function infoOfEra(era) { for (var i = 0; i < SCRIPTS.length; i++) if (SCRIPTS[i].era === era) return SCRIPTS[i]; return null; }
+  function dateOf(era, day) { try { return E().dateOf(era, day || 0); } catch (e) { return ''; } }
+  function yearOf(era, day) { try { return E().yearOf(era, day || 0); } catch (e) { return 0; } }
+  function eraOfWorld() { var w = wd(); return w ? w.era : null; }
+
+  function diffName(i) { return ['简单', '标准', '铁血'][i] || '标准'; }
+  function setDiff(i) { var s = load(); s.diff = cl(i, 0, 2); save(s); try { localStorage.setItem('ww_diff', String(s.diff)); } catch (e) { } return s.diff; }
+  function applyDiff(w) {
+    if (!w || w.n50diff) return null;
+    w.n50diff = 1;
+    var s = load(), d = s.diff | 0, me = w.nations[w.player];
+    var out = { diff: d, gold: 0, troops: 0, aggr: 0 };
+    if (me) {
+      var g0 = me.gold || 0; me.gold = Math.round(g0 * (DEF.diffGold[d] || 1)); out.gold = me.gold - g0;
+      var t0 = me.troops || 0; me.troops = Math.round(t0 * (DEF.diffTroop[d] || 1)); out.troops = me.troops - t0;
+    }
+    var ag = DEF.diffAggr[d] || 0;
+    if (ag) {
+      Object.keys(w.nations).forEach(function (k) {
+        var n = w.nations[k];
+        if (!n || k === w.player) return;
+        n.aggr = Math.max(0.02, Math.min(0.98, (n.aggr || 0.2) + ag));
+      });
+    }
+    out.aggr = ag;
+    return out;
+  }
+
+  function cl(v, a, b) { v = +v || 0; return v < a ? a : v > b ? b : v; }
+
+  /* ---------- 事件 ---------- */
+  function eventsOf(era) {
+    try { var l = E().EVENTS[era] || []; return l.map(function (x) { return { d: x.d, t: x.t, b: x.b, o: (x.o || []).map(function (q) { return q.l; }) }; }); } catch (e) { return []; }
+  }
+  function nextEvent(w) {
+    if (!w) return null;
+    var l = eventsOf(w.era), idx = w.evtIdx || 0;
+    if (idx >= l.length) return null;
+    return { idx: idx, d: l[idx].d, t: l[idx].t, inDays: Math.max(0, l[idx].d - (w.day || 0)), date: dateOf(w.era, l[idx].d) };
+  }
+  function setNoEvt(v) { var s = load(); s.noEvt = !!v; save(s); return s.noEvt; }
+  function suppressEvents(w) {
+    var s = load();
+    if (!s.noEvt || !w) return 0;
+    var n = 0;
+    if (w.pendingEvt) { w.pendingEvt = null; n++; }
+    if (w.evtQueue && w.evtQueue.length) { n += w.evtQueue.length; w.evtQueue = []; }
+    if (w.evtIdx != null) { w.evtIdx = eventsOf(w.era).length; }
+    return n;
+  }
+
+  /* ---------- 完成度 ---------- */
+  function coverage(w) {
+    if (!w || !w.player) return { pct: 0, parts: [] };
+    var me = w.nations[w.player];
+    if (!me) return { pct: 0, parts: [] };
+    var totalFeat = 0, mine = me.featCount || 0;
+    Object.keys(w.nations).forEach(function (k) { if (w.nations[k].alive) totalFeat += (w.nations[k].featCount || 0); });
+    var landPct = totalFeat ? Math.min(1, mine / Math.max(1, totalFeat * 0.25)) : 0;
+    var evList = eventsOf(w.era), evDone = Math.min(evList.length, w.evtIdx || 0), evPct = evList.length ? evDone / evList.length : 1;
+    var dayPct = Math.min(1, (w.day || 0) / (365 * DEF.simYears));
+    var s = load(), got = Object.keys(s.ach).filter(function (k) { return s.ach[k]; }).length, achPct = Math.min(1, got / 20);
+    var pct = Math.round((landPct * 0.4 + evPct * 0.3 + dayPct * 0.2 + achPct * 0.1) * 100);
+    return {
+      pct: pct, parts: [
+        { k: '领土', v: Math.round(landPct * 100), w: 40 },
+        { k: '历史事件', v: Math.round(evPct * 100), w: 30 },
+        { k: '推进天数', v: Math.round(dayPct * 100), w: 20 },
+        { k: '成就', v: Math.round(achPct * 100), w: 10 }
+      ], mine: mine, total: totalFeat, evDone: evDone, evAll: evList.length, day: w.day || 0
+    };
+  }
+
+  /* ---------- 成就 ---------- */
+  function achList(era) {
+    var sc = infoOfEra(era); if (!sc) return [];
+    var s = load();
+    return sc.ach.map(function (id) { var a = ACHDEF[id] || { t: id, d: '' }; return { id: id, t: a.t, d: a.d, got: !!s.ach[id] }; });
+  }
+  function markAch(id) { var s = load(); if (s.ach[id]) return false; s.ach[id] = 1; save(s); return true; }
+  function achCheck(w) {
+    if (!w || !w.player) return [];
+    var me = w.nations[w.player]; if (!me) return [];
+    var got = [], era = w.era, day = w.day || 0;
+    if (era === 'ancient') {
+      if ((me.featCount || 0) >= 40) got.push('roman_max');
+      if (w.player === 'HAN' && (me.featCount || 0) >= 30) got.push('han_west');
+      if (day >= 3650) got.push('no_gunpowder');
+    }
+    if (era === 'ww1') {
+      if (day >= 1095 && (me.homeCount || 1) > 0 && (me.featCount || 0) / (me.homeCount || 1) >= 0.9) got.push('trench_hold');
+      if (Object.keys(w.wars || {}).filter(function (k) { return w.wars[k] && k.indexOf(w.player) >= 0; }).length >= 2 && day >= 365) got.push('two_front');
+    }
+    if (era === 'ww2') {
+      if (day <= 60 && (me.conquered || 0) >= 1) got.push('blitz');
+      if (w.player === 'CN' && day >= 1825) got.push('long_march');
+    }
+    if (era === 'cold') {
+      if (Object.keys(w.allies || {}).some(function (k) { return w.allies[k] && k.indexOf(w.player) >= 0; })) got.push('iron_curtain');
+      if (day >= 365 * 20 && !(w.nukeUsed || 0)) got.push('no_nuke');
+    }
+    if (era === 'modern') {
+      if (day >= 365 * 10 && !(w.nukeUsed || 0)) got.push('no_nuke_modern');
+    }
+    if (day >= 365 * 30) got.push(era + '_30y');
+    var fresh = [];
+    got.forEach(function (id) { if (markAch(id)) fresh.push(id); });
+    return fresh;
+  }
+
+  /* ---------- 核威慑（冷战 / 现代） ---------- */
+  var NUKES = { US: 2600, SU: 1200, GB: 120, FR: 60, CN: 12, IN: 8, PK: 6, IL: 4, KP: 2, BRD: 0 };
+  function hasNuke(id) { return (NUKES[id] || 0) > 0; }
+  function nukeList(era) {
+    var out = [];
+    Object.keys(NUKES).forEach(function (id) { if (NUKES[id] > 0) out.push({ id: id, n: NUKES[id] }); });
+    out.sort(function (a, b) { return b.n - a.n; });
+    return out;
+  }
+  function nukeRisk(w, a, b) {
+    if (!hasNuke(a) && !hasNuke(b)) return 0;
+    var n1 = NUKES[a] || 0, n2 = NUKES[b] || 0;
+    if (n1 && n2) return 0.88;               // 相互确保摧毁
+    return n1 || n2 ? 0.42 : 0;
+  }
+
+  /* ---------- 存档独立 ---------- */
+  function slotSave(era) {
+    try {
+      var raw = localStorage.getItem(SAVE);
+      if (!raw) return { ok: false, msg: '当前没有局面可备份' };
+      var o = JSON.parse(raw);
+      localStorage.setItem(SLOT + era, raw);
+      return { ok: true, msg: '已备份到「' + (infoOfEra(era) ? infoOfEra(era).name : era) + '」槽（' + Math.round(raw.length / 1024) + ' KB）', size: raw.length, era: (o && o.era) || era };
+    } catch (e) { return { ok: false, msg: '备份失败' }; }
+  }
+  function slotLoad(era) {
+    try {
+      var raw = localStorage.getItem(SLOT + era);
+      if (!raw) return { ok: false, msg: '该剧本还没有备份' };
+      localStorage.setItem(SAVE, raw);
+      return { ok: true, msg: '已回填到当前存档，重载页面后生效' };
+    } catch (e) { return { ok: false, msg: '回填失败' }; }
+  }
+  function slotInfo(era) {
+    try {
+      var raw = localStorage.getItem(SLOT + era);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      return { size: raw.length, day: (o && o.day) || 0, era: (o && o.era) || era, player: (o && o.player) || '' };
+    } catch (e) { return null; }
+  }
+  function slotClear(era) { try { localStorage.removeItem(SLOT + era); return true; } catch (e) { return false; } }
+  function saveEra() { try { var o = JSON.parse(localStorage.getItem(SAVE) || 'null'); return o && o.era; } catch (e) { return null; } }
+
+  /* ---------- 自定义剧本：随机国界 ---------- */
+  function customBuild(w, seed, groups) {
+    if (!w || !w.feats) return { ok: false, msg: '没有局面' };
+    seed = (seed | 0) || 20200101;
+    groups = groups || 12;
+    var rnd = mulberry(seed);
+    var ids = Object.keys(w.nations).filter(function (k) { return w.nations[k].alive; });
+    if (ids.length < groups) groups = Math.max(2, ids.length);
+    // 选 groups 个「集团」国家（按省数取前 N）
+    ids.sort(function (a, b) { return (w.nations[b].featCount || 0) - (w.nations[a].featCount || 0); });
+    var bloc = ids.slice(0, groups);
+    var others = ids.slice(groups);
+    var moved = 0;
+    // 每个省按噪声重分配：省中心 + 集团首都最近者胜
+    var bl = bloc.map(function (id) { return { id: id, c: w.nations[id].capital }; });
+    w.feats.forEach(function (f) {
+      if (f.isCap) return;
+      var best = null, bd = 1e9;
+      for (var i = 0; i < bl.length; i++) {
+        var d = dist(f.c, bl[i].c);
+        d = d * (1 + (rnd() - 0.5) * DEF.customNoise * 2);
+        if (d < bd) { bd = d; best = bl[i].id; }
+      }
+      if (!best || best === f.own) return;
+      var from = w.nations[f.own], to = w.nations[best];
+      if (from) from.featCount = Math.max(0, (from.featCount || 1) - 1);
+      if (to) to.featCount = (to.featCount || 0) + 1;
+      f.own = best; f.gov = 'occ'; f.resist = 0.25;
+      w.owners[f.f] = best;
+      moved++;
+    });
+    // 其他小国若被瓜分完则灭国
+    others.forEach(function (id) {
+      var n = w.nations[id];
+      if (n && (n.featCount || 0) <= 0) { n.alive = false; n.conqBy = '自定义剧本'; }
+    });
+    w._ownV = (w._ownV || 1) + 1;
+    try { if (E().invalidateOwnerFeats) E().invalidateOwnerFeats(w); } catch (e) { }
+    var me = w.nations[w.player];
+    return { ok: true, moved: moved, groups: groups, seed: seed, myFeat: me ? me.featCount : 0, msg: '随机国界已生成：挪动 ' + moved + ' 省，' + groups + ' 个集团' };
+  }
+  function dist(a, b) {
+    if (!a || !b) return 999;
+    var dx = (a[0] - b[0]) * Math.cos((a[1] + b[1]) / 2 * Math.PI / 180), dy = a[1] - b[1];
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  function mulberry(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ---------- 平衡校验：跑 N 年 ---------- */
+  function balanceStart(era, years, onTick, onDone, stride) {
+    var Eg = E();
+    var w = Eg.init(era, null);
+    // 给一个玩家（最大国），否则 tick 里玩家分支不跑
+    var ids = Object.keys(w.nations).filter(function (k) { return w.nations[k].alive; })
+      .sort(function (a, b) { return (w.nations[b].featCount || 0) - (w.nations[a].featCount || 0); });
+    w.player = ids[0] || null;
+    var total = Math.round(365 * (years || DEF.simYears));
+    var sp = Math.max(1, stride || DEF.simStride || 1);
+    var st = { t: 0, total: total, era: era, startFeat: {}, wars0: Object.keys(w.wars || {}).length, stride: sp };
+    ids.forEach(function (k) { st.startFeat[k] = w.nations[k].featCount || 0; });
+    function step() {
+      var chunk = DEF.simChunk, i;
+      try {
+        for (i = 0; i < chunk && st.t < total; i++) { Eg.tick(w); st.t += sp; }
+      } catch (e) { return finish('模拟中断：' + (e && e.message)); }
+      if (onTick) onTick(st.t, total);
+      if (st.t < total) { setTimeout(step, 0); return; }
+      finish(null);
+    }
+    function finish(err) {
+      var alive = [], tot = 0;
+      Object.keys(w.nations).forEach(function (k) {
+        var n = w.nations[k];
+        if (n.alive && (n.featCount || 0) > 0) { alive.push({ id: k, name: n.name, feat: n.featCount, gold: Math.round(n.gold || 0), troops: Math.round(n.troops || 0) }); tot += n.featCount; }
+      });
+      alive.sort(function (a, b) { return b.feat - a.feat; });
+      var top = alive[0] || null;
+      var share = tot && top ? top.feat / tot : 0;
+      var ok = !err && share <= DEF.bigShare && alive.length >= 6;
+      var r = {
+        ok: !!ok, err: err || '', era: era, years: years || DEF.simYears, days: st.t, stride: sp,
+        alive: alive.length, totalFeat: tot, share: Math.round(share * 1000) / 10,
+        top: top, top3: alive.slice(0, 3), warsEnd: Object.keys(w.wars || {}).length, wars0: st.wars0,
+        verdict: ok ? '没有一国独大，世界保持多极' : (err ? '模拟中断' : (alive.length < 6 ? '兼并过快：只剩 ' + alive.length + ' 国' : '出现独霸：' + (top ? top.name + ' 占 ' + Math.round(share * 100) + '%' : '—')))
+      };
+      if (onDone) onDone(r);
+    }
+    setTimeout(step, 0);
+    return st;
+  }
+
+  /* ---------- 缩略图数据 ---------- */
+  var thumbCache = {};
+  function thumbOf(era, w) {
+    if (w && w.era === era) return makeThumb(w);
+    if (thumbCache[era]) return thumbCache[era];
+    var Eg = E(), tw = Eg.init(era, null);
+    thumbCache[era] = makeThumb(tw);
+    return thumbCache[era];
+  }
+  function makeThumb(w) {
+    var out = [], colors = {};
+    Object.keys(w.nations).forEach(function (k) { colors[k] = w.nations[k].color || '#888'; });
+    for (var i = 0; i < w.feats.length; i += 3) {
+      var f = w.feats[i];
+      out.push({ x: (f.c[0] + 180) / 360, y: (90 - f.c[1]) / 180, c: colors[f.own] || '#555' });
+    }
+    return out;
+  }
+
+  /* ---------- 数值差异表 ---------- */
+  function numTable() {
+    return SCRIPTS.map(function (s) {
+      return {
+        key: s.key, name: s.name, year: s.year,
+        population: popOf(s.era), gold: goldOf(s.era), troops: troopsOf(s.era), tech: techOf(s.era),
+        units: s.units, unitNote: s.unitNote, events: s.events
+      };
+    });
+  }
+  function popOf(era) { var t = { ancient: 60, ww1: 45, ww2: 79, cold: 190, modern: 331 }; return t[era] || 0; }
+  function goldOf(era) { var t = { ancient: 900, ww1: 900, ww2: 400, cold: 1400, modern: 900 }; return t[era] || 0; }
+  function troopsOf(era) { var t = { ancient: 16000, ww1: 13000, ww2: 12000, cold: 8000, modern: 5200 }; return t[era] || 0; }
+  function techOf(era) { var t = { ancient: 1.3, ww1: 1.35, ww2: 1.4, cold: 1.28, modern: 1.25 }; return t[era] || 1; }
+
+  window.__n50 = {
+    DEF: DEF, SCRIPTS: SCRIPTS, ACHDEF: ACHDEF, CHANGELOG: CHANGELOG, NUKES: NUKES,
+    load: load, save: save, wd: wd, info: info, infoOfEra: infoOfEra,
+    dateOf: dateOf, yearOf: yearOf, eraOfWorld: eraOfWorld, cl: cl,
+    diffName: diffName, setDiff: setDiff, applyDiff: applyDiff,
+    eventsOf: eventsOf, nextEvent: nextEvent, setNoEvt: setNoEvt, suppressEvents: suppressEvents,
+    coverage: coverage, achList: achList, markAch: markAch, achCheck: achCheck,
+    hasNuke: hasNuke, nukeList: nukeList, nukeRisk: nukeRisk,
+    slotSave: slotSave, slotLoad: slotLoad, slotInfo: slotInfo, slotClear: slotClear, saveEra: saveEra,
+    customBuild: customBuild, balanceStart: balanceStart,
+    thumbOf: thumbOf, numTable: numTable,
+    toast: function (m) { var t = document.getElementById('n50toast'); if (!t) { t = document.createElement('div'); t.id = 'n50toast'; document.body.appendChild(t); } t.textContent = m; t.classList.add('on'); clearTimeout(window.__n50tt); window.__n50tt = setTimeout(function () { t.classList.remove('on'); }, 2400); }
+  };
+})();
+
+</script>
+<script id="n50js2">
+/* n50 · 钩子层：难度、自由模式、成就、核战记账、剧本切换 */
+(function () {
+  var N = window.__n50; if (!N || window.__n50Hooked) return;
+  window.__n50Hooked = 1;
+  var E = window.WW_ENGINE;
+
+  /* 年度快照 + 剧本战绩 */
+  N.snap = function (w) {
+    if (!w || !w.player) return null;
+    var s = N.load();
+    s.play = s.play || {};
+    var me = w.nations[w.player];
+    s.play[w.era] = {
+      day: w.day || 0, feat: me ? me.featCount : 0, gold: me ? Math.round(me.gold || 0) : 0,
+      date: N.dateOf(w.era, w.day || 0), player: w.player,
+      cov: N.coverage(w).pct, t: Date.now()
+    };
+    N.save(s);
+    return s.play[w.era];
+  };
+
+  /* 进入某剧本（会丢掉当前进度，UI 负责先确认） */
+  N.startInto = function (era) {
+    var ok = false;
+    try { window.__dbg.era(era); ok = true; } catch (e) { }
+    if (ok) { var s = N.load(); s.lastEra = era; N.save(s); }
+    return { ok: ok, era: era, msg: ok ? '已切到「' + (N.infoOfEra(era) ? N.infoOfEra(era).name : era) + '」，在地图上点你要执掌的国家' : '切换失败' };
+  };
+
+  /* 加载耗时（#5665） */
+  N.markLoad = function () {
+    try {
+      var nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+      var ms = nav ? Math.round(nav.duration || (nav.loadEventEnd - nav.startTime)) : Math.round(performance.now());
+      if (!ms || ms < 0) ms = Math.round(performance.now());
+      var s = N.load(); s.loadMs = ms; N.save(s);
+      return ms;
+    } catch (e) { return 0; }
+  };
+
+  var tick0 = E.tick;
+  E.tick = function (w) {
+    if (w && w.player) {
+      try {
+        N.applyDiff(w);
+        var sup = N.suppressEvents(w);
+        if (sup && !w.n50evil) { w.n50evil = 1; try { N.toast('自由模式：历史事件已关闭'); } catch (e) { } }
+        if (w.n50achDay === undefined || (w.day || 0) - w.n50achDay >= 30) {
+          w.n50achDay = w.day || 0;
+          var fresh = N.achCheck(w);
+          if (fresh.length) {
+            try { if (window.__n50UI && window.__n50UI.achToast) window.__n50UI.achToast(fresh); } catch (e) { }
+          }
+        }
+        if (w.day && w.day % 365 === 0) N.snap(w);
+      } catch (e) { }
+    }
+    return tick0.apply(this, arguments);
+  };
+
+  /* 核战记账：两个核国之间开战 → 记一笔核风险 */
+  if (E.setWar) {
+    var sw = E.setWar;
+    E.setWar = function (w, a, b, on) {
+      var r = sw.apply(this, arguments);
+      try {
+        if (r && on && w && N.hasNuke(a) && N.hasNuke(b)) {
+          w.nukeUsed = (w.nukeUsed || 0) + 1;
+          w.nukeAt = w.day || 0;
+        }
+      } catch (e) { }
+      return r;
+    };
+  }
+})();
+
+</script>
+<script id="n50js3">
+/* n50 · 界面层：第 14 个入口「本」+ 剧本五页 */
+(function () {
+  var N = window.__n50; if (!N || window.__n50UI) return;
+  var W = function () { return window.__ww && window.__ww.world; };
+  var open = false, tab = 'sc', pend = null, sim = null;
+
+  function q(s) { return document.querySelector(s); }
+  function qa(s) { return [].slice.call(document.querySelectorAll(s)); }
+  function mk(t, c) { var e = document.createElement(t); if (c) e.className = c; return e; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function num(v) { return String(Math.round(v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  /* ---------- 面板骨架 ---------- */
+  function ensure() {
+    var p = q('#n50panel');
+    if (p) return p;
+    p = mk('div', ''); p.id = 'n50panel';
+    p.innerHTML =
+      '<div class="p50head"><b>本</b><span id="n50meta">—</span><button type="button" id="n50close">✕</button></div>' +
+      '<div class="p50tabs" id="n50tabs">' +
+      '<button type="button" data-t="sc" class="on">剧本</button>' +
+      '<button type="button" data-t="cmp">对比</button>' +
+      '<button type="button" data-t="ev">事件</button>' +
+      '<button type="button" data-t="ach">成就</button>' +
+      '<button type="button" data-t="cfg">设置</button></div>' +
+      '<div id="n50body"></div>' +
+      '<div class="p50foot" id="n50foot">—</div>';
+    document.body.appendChild(p);
+    p.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-t],[data-act]');
+      if (!t) return;
+      if (t.getAttribute('data-t') && !t.getAttribute('data-act')) { tab = t.getAttribute('data-t'); paint(); return; }
+      act(t.getAttribute('data-act'), t.getAttribute('data-arg'), t);
+    });
+    q('#n50close').onclick = function () { show(false); };
+    if (!q('#n50done')) { var d = mk('div', ''); d.id = 'n50done'; document.body.appendChild(d); }
+    if (!q('#n50toast')) { var t2 = mk('div', ''); t2.id = 'n50toast'; document.body.appendChild(t2); }
+    var dd = q('#n50done');
+    if (dd && !dd._n50bind) {
+      dd._n50bind = 1;
+      dd.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-act]');
+        if (!t) return;
+        act(t.getAttribute('data-act'), t.getAttribute('data-arg'), t);
+      });
+    }
+    return p;
+  }
+
+  function show(v) {
+    var p = ensure();
+    open = !!v;
+    p.classList.toggle('on', open);
+    if (open) { paint(); tickMeta(); }
+    document.body.classList.toggle('n50open', open);
+  }
+
+  function paint() {
+    var p = ensure();
+    qa('#n50tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
+    var box = q('#n50body'); if (!box) return;
+    var w = W();
+    box.scrollTop = 0;
+    if (tab === 'sc') box.innerHTML = viewSc(w);
+    else if (tab === 'cmp') box.innerHTML = viewCmp(w);
+    else if (tab === 'ev') box.innerHTML = viewEv(w);
+    else if (tab === 'ach') box.innerHTML = viewAch(w);
+    else box.innerHTML = viewCfg(w);
+    var foot = q('#n50foot');
+    if (foot) foot.textContent = footText(w);
+    if (tab === 'sc') { paintThumbs(); }
+    if (tab === 'cmp' || tab === 'sc') { paintFlags(); }
+    if (tab === 'cfg') { paintNukeLate(); }
+  }
+
+  function footText(w) {
+    if (!w) return '还没开局 · 选一个剧本进入';
+    var c = N.coverage(w);
+    return '当前：' + (N.infoOfEra(w.era) ? N.infoOfEra(w.era).name : w.era) + ' · ' + N.dateOf(w.era, w.day || 0) +
+      ' · 第 ' + (w.day || 0) + ' 天 · 完成度 ' + c.pct + '%';
+  }
+
+  function tickMeta() {
+    var m = q('#n50meta'); if (!m) return;
+    var w = W();
+    if (!w) { m.textContent = '未开局'; return; }
+    m.textContent = (N.infoOfEra(w.era) ? N.infoOfEra(w.era).name : w.era) + ' · ' + N.dateOf(w.era, w.day || 0) + ' · 难度' + N.diffName(N.load().diff);
+  }
+
+  /* ---------- 剧本页 ---------- */
+  function viewSc(w) {
+    var s = N.load(), cur = w ? w.era : null;
+    var out = '';
+    out += '<div class="row50 kpi">' +
+      kpi('当前剧本', w ? (N.infoOfEra(w.era) ? N.infoOfEra(w.era).name : w.era) : '未开局') +
+      kpi('日期', w ? N.dateOf(w.era, w.day || 0) : '—') +
+      kpi('完成度', w ? N.coverage(w).pct + '%' : '—') + '</div>';
+    out += '<div class="sec50">难度（新开局生效）</div><div class="row50 diffrow">' +
+      [0, 1, 2].map(function (i) {
+        return '<button type="button" class="b50' + (s.diff === i ? ' on' : '') + '" data-act="diff" data-arg="' + i + '">' + N.diffName(i) + '</button>';
+      }).join('') + '</div>';
+    out += '<div class="sec50">五个剧本 · 点卡片进入</div>';
+    out += '<div class="scrlist">';
+    N.SCRIPTS.forEach(function (sc) {
+      var isCur = w && w.era === sc.era;
+      var cov = s.play && s.play[sc.era] ? s.play[sc.era].cov : 0;
+      out += '<div class="scr' + (isCur ? ' cur' : '') + '" data-act="open" data-arg="' + sc.key + '">' +
+        '<div class="scrcov" style="--c1:' + sc.shade[0] + ';--c2:' + sc.shade[1] + '">' +
+        '<span class="yr">' + sc.year + '</span><span class="nm">' + esc(sc.name) + '</span>' +
+        '<span class="tg">' + sc.tags.join(' · ') + '</span></div>' +
+        '<div class="scrbd"><div class="row50"><canvas class="thumb" data-era="' + sc.era + '" width="224" height="128"></canvas>' +
+        '<div class="scrflags" data-flags="' + sc.flags.join(',') + '"></div></div>' +
+        '<div class="in50">' + esc(sc.intro.slice(0, 62)) + '…</div>' +
+        '<div class="src50">' + esc(sc.source) + '</div>' +
+        '<div class="row50"><span class="stat50">事件 ' + sc.events + ' 个 · 成就 4 个' + (cov ? ' · 进度 ' + cov + '%' : '') + '</span>' +
+        '<button type="button" class="b50 main" data-act="open" data-arg="' + sc.key + '">' + (isCur ? '当前' : '进入') + '</button></div></div>' +
+        '</div>';
+    });
+    out += '</div>';
+    out += '<div class="sec50">自定义剧本（随机国界）</div>' +
+      '<div class="row50 cust">' +
+      '<input id="n50year" class="inp50" type="number" min="1000" max="2100" value="' + (w ? N.yearOf(w.era, w.day || 0) : 1500) + '" placeholder="年份">' +
+      '<input id="n50seed" class="inp50" type="number" min="1" max="99999999" value="20200101" placeholder="种子">' +
+      '<input id="n50grp" class="inp50" type="number" min="2" max="40" value="12" placeholder="集团数">' +
+      '<button type="button" class="b50" data-act="custom">生成随机国界</button></div>' +
+      '<div class="hint50">把当前世界的省按「离集团首都最近 + 噪声」重划，年份只写进档案，不改地图边界。</div>';
+    return out;
+  }
+
+  function kpi(k, v) { return '<div class="k50"><em>' + k + '</em><b>' + v + '</b></div>'; }
+
+  function paintThumbs() {
+    qa('#n50body canvas.thumb').forEach(function (cv) {
+      if (cv._drawn) return;
+      cv._drawn = 1;
+      var era = cv.getAttribute('data-era'), w = W();
+      var pts = N.thumbOf(era, w && w.era === era ? w : null);
+      var g = cv.getContext('2d');
+      g.fillStyle = '#141a1f'; g.fillRect(0, 0, cv.width, cv.height);
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i];
+        g.fillStyle = p.c;
+        g.fillRect(p.x * cv.width - 1.4, p.y * cv.height * 0.92 + cv.height * 0.04, 3.2, 3.2);
+      }
+    });
+  }
+
+  function paintFlags() {
+    if (!window.paintFlag) return;
+    qa('#n50body .scrflags').forEach(function (el) {
+      if (el.childElementCount) return;
+      (el.getAttribute('data-flags') || '').split(',').forEach(function (k) {
+        if (!k) return;
+        var c = document.createElement('canvas'); c.width = 66; c.height = 44;
+        c.style.width = '22px'; c.style.height = '14.6px';
+        try { window.paintFlag(c.getContext('2d'), { flag: k, flagCode: k, color: '#333' }, 66, 44); } catch (e) { }
+        el.appendChild(c);
+      });
+    });
+  }
+
+  /* ---------- 对比页 ---------- */
+  function viewCmp(w) {
+    var rows = N.numTable();
+    var out = '<div class="sec50">剧本数值差异表（主要大国的开局值）</div>';
+    out += '<table class="tb50"><thead><tr><th>剧本</th><th>人口</th><th>金</th><th>兵</th><th>科技</th><th>事件</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      out += '<tr><td>' + r.name + '</td><td>' + num(r.population) + 'M</td><td>' + num(r.gold) + '</td><td>' + num(r.troops) + '</td><td>' + r.tech.toFixed(2) + '</td><td>' + r.events + '</td></tr>';
+    });
+    out += '</tbody></table>';
+    out += '<div class="sec50">代表兵种（相对强弱 攻 / 防 / 速）</div>';
+    rows.forEach(function (r) {
+      out += '<div class="unit50"><b>' + r.name + '</b><span>' + r.unitNote + '</span>' +
+        r.units.map(function (u) { return '<i>' + u[0] + ' ' + u[1] + '/' + u[2] + '/' + u[3] + '</i>'; }).join('') + '</div>';
+    });
+    out += '<div class="sec50">将领池按剧本区分</div><div class="gen50">' +
+      ['ancient', 'ww1', 'ww2', 'cold', 'modern'].map(function (e) {
+        var id = e === 'ancient' ? 'ROM' : e === 'ww1' ? 'DE' : e === 'ww2' ? 'DE' : e === 'cold' ? 'SU' : 'US';
+        var pool = [];
+        try { pool = window.WW_ENGINE.genPoolEra(e, id) || []; } catch (x) { }
+        return '<div class="gline"><em>' + (N.infoOfEra(e) ? N.infoOfEra(e).name : e) + '</em>' + esc(pool.join(' · ')) + '</div>';
+      }).join('') + '</div>';
+    out += '<div class="sec50">数据来源</div><div class="srcline50">' +
+      N.SCRIPTS.map(function (s) { return '<div><b>' + s.name + '</b>' + esc(s.source) + '</div>'; }).join('') +
+      '<div class="dim">地图底图 Natural Earth 1:110m，1791 个省级多边形，抽稀后用于本工具，非精确历史边界。</div></div>';
+    var ms = N.load().loadMs;
+    out += '<div class="sec50">加载</div><div class="load50">首屏耗时 <b>' + (ms ? ms : '—') + ' ms</b>' +
+      ' · 地图三层分片（底图 / 归属 / 特效）<div class="dim">缩略图按需生成并缓存，避免一次性渲染五个剧本 1791×5 个省点。</div></div>';
+    return out;
+  }
+
+  /* ---------- 事件页 ---------- */
+  function viewEv(w) {
+    var s = N.load(), era = w ? w.era : 'ww2';
+    var list = N.eventsOf(era), nx = w ? N.nextEvent(w) : null;
+    var out = '<div class="sec50">历史事件（' + (N.infoOfEra(era) ? N.infoOfEra(era).name : era) + '）</div>';
+    out += '<div class="row50 evtop"><span>' + (nx ? '下一个：' + esc(nx.t) + ' · 第 ' + nx.d + ' 天（' + nx.date + '）· 还差 ' + nx.inDays + ' 天' : '本剧本事件已全部触发') + '</span></div>';
+    out += '<div class="row50"><button type="button" class="b50' + (s.noEvt ? ' on' : '') + '" data-act="noevt">自由模式：' + (s.noEvt ? '开（不弹历史事件）' : '关') + '</button></div>';
+    out += '<div class="evlist">';
+    list.forEach(function (e, i) {
+      var done = w && (w.evtIdx || 0) > i;
+      out += '<div class="ev50' + (done ? ' done' : '') + '"><div class="row50"><b>第 ' + e.d + ' 天 · ' + esc(e.t) + '</b><em>' + N.dateOf(era, e.d) + '</em></div>' +
+        '<div class="evb50">' + esc(e.b) + '</div>' +
+        '<div class="evo50">' + (e.o || []).map(function (o) { return '<i>' + esc(o) + '</i>'; }).join('') + '</div>' +
+        (done ? '<span class="ok50">已发生</span>' : '') + '</div>';
+    });
+    out += '</div>';
+    out += '<div class="hint50">自由模式打开后，剧本自带的历史事件不再弹出，其余机制照常。</div>';
+    return out;
+  }
+
+  /* ---------- 成就页 ---------- */
+  function viewAch(w) {
+    var s = N.load(), era = w ? w.era : 'ww2';
+    var all = 0, got = 0;
+    var out = '<div class="sec50">剧本成就</div>';
+    N.SCRIPTS.forEach(function (sc) {
+      var list = N.achList(sc.era);
+      var g = list.filter(function (x) { return x.got; }).length;
+      all += list.length; got += g;
+      out += '<div class="achgrp"><div class="row50"><b>' + sc.name + '</b><em>' + g + ' / ' + list.length + '</em></div>' +
+        list.map(function (x) {
+          return '<div class="ach50' + (x.got ? ' got' : '') + '"><i>' + (x.got ? '✓' : '·') + '</i><b>' + esc(x.t) + '</b><span>' + esc(x.d) + '</span></div>';
+        }).join('') + '</div>';
+    });
+    out += '<div class="sec50">总进度</div><div class="cov50"><b>' + got + ' / ' + all + '</b>' +
+      (w ? N.coverage(w).parts.map(function (p) { return '<div class="cvline"><em>' + p.k + '</em><div class="bar"><i style="width:' + p.v + '%"></i></div><span>' + p.v + '%</span></div>'; }).join('') : '<div class="dim">开局后显示当前剧本完成度</div>') + '</div>';
+    out += '<div class="sec50">剧本存档槽（每剧本独立）</div>';
+    N.SCRIPTS.forEach(function (sc) {
+      var info = N.slotInfo(sc.era);
+      out += '<div class="slot50"><div class="row50"><b>' + sc.name + '</b><em>' + (info ? '备份 ' + Math.round(info.size / 1024) + ' KB · 第 ' + info.day + ' 天' : '无备份') + '</em></div>' +
+        '<div class="row50"><button type="button" class="b50" data-act="slotSave" data-arg="' + sc.era + '">备份当前</button>' +
+        '<button type="button" class="b50" data-act="slotLoad" data-arg="' + sc.era + '">回填</button>' +
+        '<button type="button" class="b50" data-act="slotClear" data-arg="' + sc.era + '">清除</button></div></div>';
+    });
+    return out;
+  }
+
+  /* ---------- 设置页 ---------- */
+  function viewCfg(w) {
+    var s = N.load();
+    var era0 = w ? w.era : 'ww2';
+    var out = '<div class="sec50">平衡校验（每剧本模拟 ' + N.DEF.simYears + ' 年）</div>';
+    out += '<div class="row50 wrap">' + N.SCRIPTS.map(function (sc) {
+      return '<button type="button" class="b50" data-act="sim" data-arg="' + sc.era + '|30">' + sc.name + ' 30 年</button>';
+    }).join('') + '</div>';
+    out += '<div class="row50 wrap"><button type="button" class="b50" data-act="sim" data-arg="' + era0 + '|2">快检 2 年（当前剧本）</button>' +
+      '<span class="stat50">30 年约 30 秒，快检约 5 秒</span></div>';
+    out += '<div id="n50sim" class="sim50">' + (sim ? sim.html : '<span class="dim">点一个剧本，让 AI 自己打 30 年，看会不会打成一家独大</span>') + '</div>';
+    out += '<div class="sec50">核威慑（冷战 / 现代）</div><div id="n50nuke" class="nuke50">' + nukeHtml() + '</div>';
+    out += '<div class="sec50">剧本更新日志</div><div class="log50">' + N.CHANGELOG.map(function (x) {
+      return '<div><b>' + x.v + '</b>' + esc(x.d) + '</div>';
+    }).join('') + '</div>';
+    out += '<div class="sec50">其它</div><div class="row50 wrap">' +
+      '<button type="button" class="b50" data-act="reload">重载页面</button>' +
+      '<button type="button" class="b50" data-act="clearsim">清空模拟结果</button>' +
+      '<button type="button" class="b50" data-act="diff" data-arg="' + (s.diff === 0 ? 1 : 0) + '">难度切到' + N.diffName(s.diff === 0 ? 1 : 0) + '</button></div>';
+    return out;
+  }
+
+  function nukeHtml() {
+    var l = N.nukeList();
+    var mx = l.length ? l[0].n : 1;
+    return '<div class="dim">拥有核武的国家（估算弹头数），两个核国开战记为一次核危机</div>' +
+      l.slice(0, 8).map(function (x) {
+        return '<div class="nkline"><em>' + x.id + '</em><div class="bar"><i style="width:' + Math.round(x.n / mx * 100) + '%"></i></div><span>' + num(x.n) + '</span></div>';
+      }).join('');
+  }
+  function paintNukeLate() { var el = q('#n50nuke'); if (el) el.innerHTML = nukeHtml(); }
+
+  /* ---------- 动作 ---------- */
+  function act(a, arg, el) {
+    var w = W();
+    if (a === 'diff') { N.setDiff(+arg); if (w) { w.n50diff = 0; } paint(); N.toast('难度：' + N.diffName(N.load().diff)); return; }
+    if (a === 'open') {
+      var sc = N.info(arg); if (!sc) return;
+      if (w && w.player) {
+        pend = { k: 'switch', era: sc.era, text: '切到「' + sc.name + '」会重新生成世界，当前局的进度（第 ' + (w.day || 0) + ' 天、' + (w.nations[w.player] ? w.nations[w.player].name : '') + '）会丢掉。' };
+        showDone(pend); return;
+      }
+      var r = N.startInto(sc.era);
+      N.toast(r.msg); show(false); return;
+    }
+    if (a === 'custom') {
+      var yr = +(q('#n50year') && q('#n50year').value) || 1500;
+      var seed = +(q('#n50seed') && q('#n50seed').value) || 20200101;
+      var grp = +(q('#n50grp') && q('#n50grp').value) || 12;
+      if (!w || !w.player) { N.toast('先开局再重划国界'); return; }
+      pend = { k: 'custom', year: yr, seed: seed, groups: grp, text: '按种子 ' + seed + ' 把当前 ' + w.feats.length + ' 个省重划给 ' + grp + ' 个集团（年份记 ' + yr + '），不可撤销。' };
+      showDone(pend); return;
+    }
+    if (a === 'ok') {
+      if (!pend) return;
+      if (pend.k === 'switch') { var r2 = N.startInto(pend.era); hideDone(); N.toast(r2.msg); show(false); return; }
+      if (pend.k === 'custom') {
+        var r3 = N.customBuild(W(), pend.seed, pend.groups);
+        hideDone();
+        if (r3.ok) { try { window.__dbg.pauseSet(true); } catch (e) { } N.toast(r3.msg + ' · 我的省 ' + r3.myFeat); paint(); }
+        else N.toast(r3.msg);
+        return;
+      }
+      if (pend.k === 'slotLoad') { var r4 = N.slotLoad(pend.era); hideDone(); N.toast(r4.msg); paint(); return; }
+      return;
+    }
+    if (a === 'cancel') { pend = null; hideDone(); N.toast('已取消'); return; }
+    if (a === 'noevt') { var v = N.setNoEvt(!N.load().noEvt); N.toast(v ? '自由模式已开 · 历史事件不再弹' : '自由模式已关'); paint(); return; }
+    if (a === 'slotSave') { var rs = N.slotSave(arg); N.toast(rs.msg); paint(); return; }
+    if (a === 'slotLoad') {
+      var inf = N.slotInfo(arg);
+      if (!inf) { N.toast('该剧本没有备份'); return; }
+      pend = { k: 'slotLoad', era: arg, text: '把「' + (N.infoOfEra(arg) ? N.infoOfEra(arg).name : arg) + '」的备份（第 ' + inf.day + ' 天）写回当前存档，重载后覆盖现有进度。' };
+      showDone(pend); return;
+    }
+    if (a === 'slotClear') { N.slotClear(arg); N.toast('已清除该剧本备份'); paint(); return; }
+    if (a === 'sim') { var p2 = String(arg).split('|'); runSim(p2[0], +p2[1] || 30); return; }
+    if (a === 'clearsim') { sim = null; paint(); return; }
+    if (a === 'reload') { location.reload(); return; }
+  }
+
+  function runSim(era, years) {
+    years = years || N.DEF.simYears;
+    sim = { html: '<div class="dim">正在模拟 ' + (N.infoOfEra(era) ? N.infoOfEra(era).name : era) + ' ' + years + ' 年 …</div>' };
+    paint();
+    var st = N.balanceStart(era, years, function (t, total) {
+      var el = q('#n50sim');
+      if (el) el.innerHTML = '<div class="dim">模拟中 ' + Math.round(t / total * 100) + '% · 第 ' + t + ' / ' + total + ' 天</div>' +
+        '<div class="bar"><i style="width:' + Math.round(t / total * 100) + '%"></i></div>';
+    }, function (r) {
+      sim = {
+        r: r, html: '<div class="row50"><b>' + (r.ok ? '平衡通过' : '失衡') + '</b><em>' + r.verdict + '</em></div>' +
+          '<div class="dim">跑完 ' + r.days + ' 天（约 ' + r.years + ' 年，' + (r.stride || 1) + ' 天一步）· 存活 ' + r.alive + ' 国 · 最大国占 ' + r.share + '%</div>' +
+          '<div class="row50 wrap">' + r.top3.map(function (x, i) {
+            return '<span class="t3">' + (i + 1) + '. ' + esc(x.name) + ' ' + x.feat + ' 省</span>';
+          }).join('') + '</div>'
+      };
+      paint();
+    });
+  }
+
+  /* ---------- 确认卡 ---------- */
+  function showDone(p) {
+    var d = q('#n50done'); if (!d) return;
+    d.innerHTML = '<div class="dh50"><b>' + (p.k === 'switch' ? '切换剧本会丢失当前进度' : p.k === 'custom' ? '重划国界（不可撤销）' : '回填存档') + '</b>' +
+      '<span>' + esc(p.text || '') + '</span>' +
+      '<div class="btnrow"><button type="button" class="b50btn main" data-act="ok">确认</button>' +
+      '<button type="button" class="b50btn" data-act="cancel">取消</button></div></div>';
+    d.style.display = '';
+    d.classList.add('on');
+  }
+  function hideDone() { var d = q('#n50done'); if (d) { d.classList.remove('on'); d.style.display = ''; } }
+
+  /* ---------- fab ---------- */
+  function fab() {
+    var b = q('#n50fab');
+    if (!b) {
+      b = mk('button', ''); b.id = 'n50fab'; b.type = 'button'; b.textContent = '本';
+      document.body.appendChild(b);
+    }
+    b.onclick = function () { var p = q('#n50panel'); show(!(p && p.classList.contains('on'))); };
+    place();
+    return b;
+  }
+
+  function place() {
+    var b = q('#n50fab'); if (!b) return;
+    var Wd = window.innerWidth, Ht = window.innerHeight;
+    var others = qa('[id$=fab]').filter(function (e) { return e.id !== 'n50fab'; }).map(function (e) {
+      var t = e.getBoundingClientRect(); return { x: t.left, y: t.top, w: t.width, h: t.height };
+    }).filter(function (o) { return o.w > 0 && o.h > 0; });
+    var bw = 44, bh = 44;
+    function free(x, y) {
+      for (var i = 0; i < others.length; i++) {
+        var o = others[i];
+        if (!(x + bw + 4 <= o.x || x >= o.x + o.w + 4 || y + bh + 4 <= o.y || y >= o.y + o.h + 4)) return false;
+      }
+      return true;
+    }
+    var pick = null;
+    var pref = Ht < 480
+      ? [{ x: 8, y: 8 }, { x: Wd - 8 - bw, y: 8 }, { x: 8, y: Ht - bh - 8 }, { x: Wd - 8 - bw, y: Ht - bh - 8 }]
+      : [{ x: Wd - 8 - bw, y: 112 }, { x: 8, y: 112 }, { x: Wd - 8 - bw, y: 168 }, { x: 8, y: 168 }];
+    for (var p = 0; p < pref.length && !pick; p++) if (free(pref[p].x, pref[p].y)) pick = pref[p];
+    if (!pick) {
+      for (var y = 44; y <= Ht - bh - 8 && !pick; y += 6) {
+        if (free(Wd - 8 - bw, y)) pick = { x: Wd - 8 - bw, y: y };
+        else if (free(8, y)) pick = { x: 8, y: y };
+      }
+    }
+    if (!pick) pick = { x: 8, y: 44 };
+    b.style.left = pick.x + 'px'; b.style.top = pick.y + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto';
+  }
+
+  var guard = setInterval(function () {
+    try {
+      fab();
+      if (open) { place(); tickMeta(); }
+    } catch (e) { }
+  }, 700);
+
+  document.addEventListener('keydown', function (e) {
+    var p = q('#n50panel');
+    if (!p || !p.classList.contains('on')) return;
+    var d = q('#n50done');
+    if (e.key === 'Escape') {
+      if (d && d.classList.contains('on')) { hideDone(); pend = null; }
+      else show(false);
+      e.preventDefault(); return;
+    }
+    var map = { '1': 'sc', '2': 'cmp', '3': 'ev', '4': 'ach', '5': 'cfg' };
+    if (map[e.key]) { tab = map[e.key]; paint(); e.preventDefault(); }
+  });
+
+  window.__n50UI = {
+    show: show, fab: fab, paint: paint, tab: function (v) { if (v) { tab = v; paint(); } return tab; },
+    pend: function () { return pend; }, sim: function () { return sim; },
+    achToast: function (ids) {
+      var names = ids.map(function (id) { return (N.ACHDEF[id] || {}).t || id; });
+      N.toast('成就解锁：' + names.join('、'));
+    }
+  };
+
+  setTimeout(function () { try { fab(); N.markLoad(); } catch (e) { } }, 1200);
+})();
+
+</script>
+<script id="n50js4">
+/* n50 · 自检 25 项（#5651–#5675）+ 诊断块 */
+(function () {
+  var N = window.__n50; if (!N || window.__n50audit) return;
+  var E = window.WW_ENGINE;
+  function q(s) { return document.querySelector(s); }
+  function qa(s) { return [].slice.call(document.querySelectorAll(s)); }
+
+  window.__n50audit = function () {
+    var out = [];
+    function add(id, name, pass, info) { out.push({ id: id, name: name, pass: !!pass, info: info || '' }); }
+    var w = window.__ww && window.__ww.world;
+
+    /* 5651 将领池 */
+    var p1 = [], p2 = [], p3 = [];
+    try { p1 = E.genPoolEra('ww1', 'DE') || []; p2 = E.genPoolEra('ww2', 'DE') || []; p3 = E.genPoolEra('cold', 'SU') || []; } catch (x) { }
+    add('5651', '将领池按剧本区分', p1.length > 0 && p2.length > 0 && p1[0] !== p2[0] && p3.length > 0,
+      '一战DE ' + p1.slice(0, 2).join('/') + '；二战DE ' + p2.slice(0, 2).join('/') + '；冷战SU ' + p3.slice(0, 2).join('/'));
+
+    /* 5652 古典 */
+    var a = null; try { a = E.init('ancient', null); } catch (x) { }
+    add('5652', '古典时代 117 年剧本', !!a && a.feats.length > 0 && N.dateOf('ancient', 0) === '公元117年1月1日',
+      a ? (a.feats.length + ' 省 · ' + N.dateOf('ancient', 0)) : 'init 失败');
+
+    /* 5653/5654/5655/5656 其余剧本 */
+    var w1 = null, w4 = null, m = null;
+    try { w1 = E.init('ww1', null); } catch (x) { }
+    try { w4 = E.init('cold', null); } catch (x) { }
+    try { m = E.init('modern', null); } catch (x) { }
+    add('5653', '一战 1914 剧本', !!w1 && N.dateOf('ww1', 0) === '1914.07.28' && w1.feats.length > 0,
+      w1 ? (w1.feats.length + ' 省 · ' + N.dateOf('ww1', 0)) : 'init 失败');
+    add('5654', '二战 1939 剧本', N.dateOf('ww2', 0) === '1939.09.01' && N.infoOfEra('ww2').year === 1939,
+      N.dateOf('ww2', 0) + ' · 共 ' + N.infoOfEra('ww2').events + ' 个事件');
+    add('5655', '冷战 1955 剧本', !!w4 && Object.keys(w4.nations).length >= 40 && N.dateOf('cold', 0) === '1955.05.14',
+      w4 ? (Object.keys(w4.nations).length + ' 国 · ' + N.dateOf('cold', 0)) : 'init 失败');
+    add('5656', '现代 2020 剧本', !!m && Object.keys(m.nations).length >= 100,
+      m ? (Object.keys(m.nations).length + ' 国 · ' + N.dateOf('modern', 0)) : 'init 失败');
+
+    /* 5657 选择页 */
+    var ui = window.__n50UI;
+    if (ui) { try { ui.tab('sc'); ui.show(true); } catch (x) { } }
+    var cards = qa('#n50body .scr'), thumbs = qa('#n50body canvas.thumb');
+    add('5657', '剧本选择页', !!q('#n50panel') && cards.length === 5 && thumbs.length === 5,
+      cards.length + ' 张卡片 · ' + thumbs.length + ' 个缩略图');
+
+    /* 5658 难度 */
+    var s0 = N.load().diff;
+    N.setDiff(0); var dA = N.load().diff; N.setDiff(2); var dB = N.load().diff; N.setDiff(s0);
+    add('5658', '难度三档（简单/标准/铁血）', dA === 0 && dB === 2 && N.DEF.diffGold[0] > 1 && N.DEF.diffGold[2] < 1,
+      '倍数 ' + N.DEF.diffGold.join('/') + '，兵力 ' + N.DEF.diffTroop.join('/'));
+
+    /* 5659 起始年份 */
+    var yrs = ['ancient', 'ww1', 'ww2', 'cold', 'modern'].map(function (e) { return N.yearOf(e, 0); });
+    add('5659', '起始年份与日期换算', yrs.join(',') === '117,1914,1939,1955,2020' && N.yearOf('ww2', 400) === 1940,
+      yrs.join(' / '));
+
+    /* 5660 历史事件 */
+    var cnt = ['ancient', 'ww1', 'ww2', 'cold', 'modern'].map(function (e) { return N.eventsOf(e).length; });
+    var nx = w ? N.nextEvent(w) : null;
+    add('5660', '历史事件表与倒计时', cnt.every(function (c) { return c >= 3; }),
+      '各剧本 ' + cnt.join('/') + ' 条' + (nx ? '；下一个 ' + nx.t + ' 还差 ' + nx.inDays + ' 天' : '；本局已全触发'));
+
+    /* 5661 自由模式 */
+    var sup = 0, okF = false, supInfo = '';
+    if (w) {
+      var v0 = N.load().noEvt; N.setNoEvt(true);
+      var keep = { i: w.evtIdx, p: w.pendingEvt, q: (w.evtQueue || []).slice() };
+      w.pendingEvt = { i: 0 }; w.evtQueue = [{ i: 1 }, { i: 2 }]; w.evtIdx = 0;
+      sup = N.suppressEvents(w);
+      supInfo = '清了 ' + sup + ' 条（最迟 3 条待触发）';
+      w.evtIdx = keep.i; w.pendingEvt = keep.p; w.evtQueue = keep.q;
+      N.setNoEvt(v0); okF = true;
+    }
+    add('5661', '自由模式（关历史事件）', okF && sup >= 3, supInfo || '未开局');
+
+    /* 5662 数值表 */
+    var tb = N.numTable();
+    add('5662', '数值差异表', tb.length === 5 && tb.every(function (r) { return r.population > 0 && r.gold > 0 && r.troops > 0 && r.units.length >= 2; }),
+      '5 行 · ' + tb.map(function (r) { return r.name + ' ' + Math.round(r.population) + 'M'; }).join(' / '));
+
+    /* 5663 数据来源 */
+    var srcOk = N.SCRIPTS.every(function (s) { return (s.source || '').length >= 8; });
+    add('5663', '剧本数据来源说明', srcOk, srcOk ? '五个剧本均标注来源与近似说明' : '有剧本缺来源');
+
+    /* 5664 国旗 */
+    var fOk = false, finfo = '';
+    try {
+      var cv = document.createElement('canvas'); cv.width = 40; cv.height = 26;
+      var g = cv.getContext('2d');
+      window.paintFlag(g, { flag: 'reich', flagCode: 'reich', color: '#666' }, 40, 26);
+      var px = g.getImageData(0, 0, 40, 26).data, non = 0;
+      for (var i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] > 30) non++;
+      fOk = non > 60; finfo = non + ' 个上色像素';
+    } catch (x) { finfo = 'paintFlag 不可用'; }
+    add('5664', '剧本卡国旗', fOk, finfo);
+
+    /* 5665 加载耗时 */
+    var ms = N.load().loadMs;
+    add('5665', '加载耗时记录', ms > 0, ms ? ms + ' ms' : '未记录');
+
+    /* 5666 剧本存档槽 */
+    var sl = '', slOk = false;
+    if (w) {
+      try {
+        N.slotSave(w.era); var inf = N.slotInfo(w.era);
+        slOk = !!inf && inf.day >= 0;
+        sl = inf ? ('第 ' + inf.day + ' 天 · ' + Math.round(inf.size / 1024) + ' KB') : '无信息';
+        N.slotClear(w.era);
+      } catch (x) { sl = '异常'; }
+    }
+    add('5666', '每剧本独立存档槽', slOk, sl);
+
+    /* 5667 成就 */
+    var total = 0, got = 0;
+    N.SCRIPTS.forEach(function (s) { var l = N.achList(s.era); total += l.length; got += l.filter(function (x) { return x.got; }).length; });
+    add('5667', '成就系统（20 条）', total === 20, got + ' / ' + total + ' 已解锁');
+
+    /* 5668 完成度 */
+    var cov = w ? N.coverage(w) : null;
+    add('5668', '剧本完成度（领土/事件/天数/成就）', !!cov && cov.parts.length === 4 && cov.pct >= 0 && cov.pct <= 100,
+      cov ? (cov.pct + '% · ' + cov.parts.map(function (p) { return p.k + p.v + '%'; }).join(' ')) : '未开局');
+
+    /* 5669 自定义剧本 */
+    var cb = null, cbOk = false;
+    try {
+      var tw = E.init('modern', null);
+      var big = null, bv = -1;
+      Object.keys(tw.nations).forEach(function (k) { var n = tw.nations[k]; if (n.featCount > bv) { bv = n.featCount; big = k; } });
+      tw.player = big;
+      cb = N.customBuild(tw, 777, 10);
+      cbOk = !!cb && cb.ok && cb.groups >= 2;
+    } catch (x) { cb = { msg: '异常 ' + (x && x.message) }; }
+    add('5669', '自定义剧本（随机国界）', cbOk, cb ? cb.msg : '未跑');
+
+    /* 5670 平衡校验 */
+    var bOk = false, bInfo = '';
+    try {
+      var t3 = E.init('modern', null), bg = null, bv3 = -1;
+      Object.keys(t3.nations).forEach(function (k) { var n = t3.nations[k]; if (n.featCount > bv3) { bv3 = n.featCount; bg = k; } });
+      t3.player = bg;
+      for (var k2 = 0; k2 < 366; k2++) E.tick(t3);
+      var mx = 0, tot = 0;
+      Object.keys(t3.nations).forEach(function (k) { var n = t3.nations[k]; if (n.alive !== false && n.featCount > 0) { tot += n.featCount; if (n.featCount > mx) mx = n.featCount; } });
+      var share = tot ? Math.round(mx / tot * 100) : 0;
+      bOk = share <= 80 && typeof N.balanceStart === 'function';
+      bInfo = '1 年试跑最大国占 ' + share + '%（阈值 80%）· 接口 ' + (typeof N.balanceStart === 'function' ? '就绪' : '缺失');
+    } catch (x) { bInfo = '异常 ' + (x && x.message); }
+    add('5670', '平衡校验（自动打 30 年）', bOk, bInfo);
+
+    /* 5671 切换确认 */
+    add('5671', '切剧本二次确认', !!ui && typeof ui.pend === 'function' && !!q('#n50done'),
+      q('#n50done') ? '确认卡就绪' : '确认卡未创建');
+
+    /* 5672 封面 */
+    var cover = q('#n50body .scrcov');
+    var st = cover ? (cover.style.getPropertyValue('--c1') || '') : '';
+    add('5672', '剧本封面图（渐变+年份）', !!cover && !!st && !!cover.querySelector('.yr'),
+      cover ? ('色 ' + st + ' · 年份字 ' + (cover.querySelector('.yr') ? cover.querySelector('.yr').textContent : '')) : '未渲染');
+
+    /* 5673 文字说明 */
+    var txtOk = N.SCRIPTS.every(function (s) { return (s.intro || '').length >= 40 && (s.title || '').length >= 2; });
+    add('5673', '剧本文字说明', txtOk, txtOk ? '五个剧本均有标题与 40 字以上介绍' : '有剧本介绍过短');
+
+    /* 5674 推荐国家 */
+    var recOk = N.SCRIPTS.every(function (s) { return (s.rec || []).length >= 3 && s.rec.every(function (r) { return r.id && r.why; }); });
+    add('5674', '推荐国家（附理由）', recOk, recOk ? N.SCRIPTS.map(function (s) { return s.name + rec2str(s.rec); }).join('；') : '有剧本缺推荐');
+
+    /* 5675 更新日志 */
+    add('5675', '剧本更新日志', N.CHANGELOG.length >= 3, N.CHANGELOG.length + ' 条');
+
+    if (ui && ui.show) { try { ui.show(false); } catch (x) { } }
+    var bad = out.filter(function (x) { return !x.pass; });
+    var s9 = N.load(); s9.lastAudit = { at: Date.now(), ok: out.length - bad.length, total: out.length }; N.save(s9);
+    return out;
+  };
+
+  function rec2str(rec) { return '(' + rec.map(function (r) { return r.id; }).join('/') + ')'; }
+
+  function diag() {
+    var host = q('#n35dBody'); if (!host || q('#n50diagblk')) return;
+    var d = document.createElement('div');
+    d.id = 'n50diagblk';
+    d.style.cssText = 'margin:10px 0;padding:10px 12px;border:1px solid rgba(140,206,224,.3);border-radius:10px;background:rgba(14,26,32,.97);font-size:12px;color:#b6d6de';
+    d.innerHTML = '<div style="font-weight:600;color:#8ccee0;margin-bottom:6px">时代剧本（9.54.0 新增）</div>' +
+      '<div id="n50diagbody" style="line-height:1.6;color:#9fc2cc">点下面按钮跑 25 项自检。</div>' +
+      '<div style="margin-top:8px"><button type="button" id="n50diagrun" style="padding:5px 12px;border-radius:8px;border:1px solid rgba(140,206,224,.4);background:#14272e;color:#8ccee0">跑自检</button></div>';
+    host.appendChild(d);
+    q('#n50diagrun').onclick = function () {
+      var r = window.__n50audit();
+      var bad = r.filter(function (x) { return !x.pass; });
+      q('#n50diagbody').innerHTML = '自检 ' + (r.length - bad.length) + '/' + r.length + ' 通过' +
         (bad.length ? '<br>' + bad.map(function (x) { return '✗ ' + x.id + ' ' + x.name + '：' + x.info; }).join('<br>') : '');
     };
   }

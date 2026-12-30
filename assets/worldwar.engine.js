@@ -14,9 +14,25 @@
   function clampLat(v, d) { var n = clampNum(v, d, -90, 90); return n; }
 
   W.ERAS = {
-    modern: { key: 'modern', name: '现代', date: '2020-01-01', label: '现代世界' },
-    ww2: { key: 'ww2', name: '二战', date: '1939-09-01', label: '二战 1939' }
+    ancient: { key: 'ancient', name: '古典', date: '0117-01-01', label: '古典 117', year: 117 },
+    ww1: { key: 'ww1', name: '一战', date: '1914-07-28', label: '一战 1914', year: 1914 },
+    ww2: { key: 'ww2', name: '二战', date: '1939-09-01', label: '二战 1939', year: 1939 },
+    cold: { key: 'cold', name: '冷战', date: '1955-05-14', label: '冷战 1955', year: 1955 },
+    modern: { key: 'modern', name: '现代', date: '2020-01-01', label: '现代 2020', year: 2020 }
   };
+  W.START = { ancient: [117, 1, 1], ww1: [1914, 7, 28], ww2: [1939, 9, 1], cold: [1955, 5, 14], modern: [2020, 1, 1] };
+  // 第 day 天的真实日期（用于顶栏与剧本页）
+  W.dateOf = function (era, day) {
+    var st = W.START[era] || W.START.ww2;
+    var dt = new Date(0);
+    dt.setUTCHours(0, 0, 0, 0);
+    dt.setUTCFullYear(st[0], st[1] - 1, st[2]);
+    dt.setUTCDate(dt.getUTCDate() + (day || 0));
+    var y = dt.getUTCFullYear(), mo = dt.getUTCMonth() + 1, da = dt.getUTCDate();
+    if (y < 1000) return '公元' + y + '年' + mo + '月' + da + '日';
+    return y + '.' + (mo < 10 ? '0' + mo : mo) + '.' + (da < 10 ? '0' + da : da);
+  };
+  W.yearOf = function (era, day) { return (W.START[era] || W.START.ww2)[0] + Math.floor((day || 0) / 365); };
 
   var PALETTE = [
     '#c1503f', '#3f6fa8', '#4d8a5f', '#b8873c', '#7a5aa8', '#8a4a63',
@@ -249,10 +265,140 @@
   var CL_ALLIES = [['ROM','AKS'],['TRI_NA','TRI_CM']];
   var CL_NEUTRAL = { TRI_NU:1, TRI_SA:1, TRI_NA:1, TRI_CM:1, TRI_SM:1, TRI_EA:1 };
 
+
+  // ---------- 冷战 1955 ----------
+  var COLD_MAP = {
+    RU:'SU', BY:'SU', UA:'SU', KZ:'SU', UZ:'SU', TM:'SU', TJ:'SU', KG:'SU', GE:'SU', AM:'SU', AZ:'SU',
+    EE:'SU', LV:'SU', LT:'SU', MD:'SU',
+    DE:'BRD', CZ:'CZ', SK:'CZ',
+    RS:'YU', HR:'YU', SI:'YU', BA:'YU', MK:'YU', ME:'YU', XK:'YU',
+    BD:'PK', LK:'LK', TW:'CN', MM:'MM',
+    PR:'US', PH:'PH',
+    LY:'LY', ER:'ET', SO:'IT', NA:'ZA', BW:'GB', LS:'GB', SZ:'GB',
+    ZW:'GB', ZM:'GB', MW:'GB', TZ:'GB', KE:'GB', UG:'GB', NG:'GB', GH:'GB', SL:'GB', GM:'GB',
+    SD:'GB', SS:'EG', CY:'GB', MT:'GB', IL:'IL', JO:'JO', KW:'GB', QA:'GB', BH:'GB', AE:'GB',
+    SG:'GB', MY:'GB', BN:'GB', GY:'GB', TT:'GB', JM:'GB', FJ:'GB', PG:'GB', SB:'GB', VU:'GB',
+    FK:'GB', BZ:'GB', BS:'GB',
+    SN:'FR', ML:'FR', NE:'FR', TD:'FR', CF:'FR', CG:'FR', GA:'FR', CI:'FR', BF:'FR', MR:'FR',
+    DJ:'FR', MG:'FR', DZ:'FR', MA:'FR', TN:'FR', VN:'VN', LA:'LA', KH:'KH', SY:'SY', LB:'LB',
+    TF:'FR', NC:'FR', GF:'FR', GN:'FR', TG:'FR', BJ:'FR', CM:'FR',
+    ID:'ID', AO:'PT', MZ:'PT', GW:'PT', TL:'PT', GQ:'ES', EH:'ES', PS:'EG',
+    IR:'IR', IQ:'IQ', SA:'SA', YE:'YE', OM:'OM', AF:'AF', TR:'TR', EG:'EG',
+    PK:'PK', IN:'IN', NP:'NP', BT:'BT', MN:'MN'
+  };
+
+  var COLD_NATIONS = {
+    US:{z:'美国',p:165,g:1400,t:4600,tech:1.28,aggr:0.22,flag:'us',am:8,cap:'US'},
+    SU:{z:'苏联',p:190,g:700,t:8000,tech:1.02,aggr:0.6,flag:'ussr',am:9,cap:'RU'},
+    CN:{z:'中华人民共和国',p:600,g:180,t:6200,tech:0.45,aggr:0.42,flag:'prc',am:8,cap:'CN'},
+    GB:{z:'英国',p:51,g:600,t:1800,tech:1.15,aggr:0.28,flag:'uk',am:6,cap:'GB'},
+    FR:{z:'法国',p:43,g:380,t:1900,tech:1.05,aggr:0.35,flag:'fr',am:6,cap:'FR'},
+    BRD:{z:'西德',p:50,g:420,t:1200,tech:1.10,aggr:0.15,flag:'de',am:4,cap:'DE'},
+    IT:{z:'意大利',p:48,g:260,t:1400,tech:0.95,aggr:0.22,flag:'it',am:5,cap:'IT'},
+    JP:{z:'日本',p:89,g:300,t:1500,tech:0.95,aggr:0.12,flag:'jp',am:5,cap:'JP'},
+    PL:{z:'波兰',p:28,g:90,t:800,tech:0.80,aggr:0.25,flag:'pl',am:3,cap:'PL'},
+    CZ:{z:'捷克斯洛伐克',p:13,g:70,t:600,tech:0.95,aggr:0.2,flag:'cz',am:3,cap:'CZ'},
+    HU:{z:'匈牙利',p:9.8,g:40,t:420,tech:0.82,aggr:0.25,flag:'hu',am:3,cap:'HU'},
+    RO:{z:'罗马尼亚',p:17,g:45,t:520,tech:0.78,aggr:0.25,flag:'ro',am:3,cap:'RO'},
+    BG:{z:'保加利亚',p:7.5,g:25,t:320,tech:0.75,aggr:0.22,flag:'bg',am:3,cap:'BG'},
+    AL:{z:'阿尔巴尼亚',p:1.4,g:5,t:90,tech:0.6,aggr:0.2,flag:'al',am:2,cap:'AL'},
+    YU:{z:'南斯拉夫',p:17,g:60,t:720,tech:0.82,aggr:0.3,flag:'yu',am:4,cap:'RS'},
+    IN:{z:'印度',p:380,g:120,t:2400,tech:0.5,aggr:0.2,flag:'in',am:6,cap:'IN'},
+    PK:{z:'巴基斯坦',p:80,g:50,t:900,tech:0.45,aggr:0.25,flag:'pk',am:4,cap:'PK'},
+    ID:{z:'印度尼西亚',p:77,g:60,t:700,tech:0.4,aggr:0.25,flag:'id',am:4,cap:'ID'},
+    BR:{z:'巴西',p:60,g:120,t:900,tech:0.6,aggr:0.1,flag:'br',am:4,cap:'BR'},
+    MX:{z:'墨西哥',p:30,g:60,t:400,tech:0.55,aggr:0.08,flag:'mx',am:3,cap:'MX'},
+    AR:{z:'阿根廷',p:19,g:50,t:400,tech:0.58,aggr:0.1,flag:'ar',am:3,cap:'AR'},
+    EG:{z:'埃及',p:23,g:50,t:600,tech:0.5,aggr:0.35,flag:'eg',am:4,cap:'EG'},
+    TR:{z:'土耳其',p:24,g:60,t:800,tech:0.65,aggr:0.25,flag:'tr',am:4,cap:'TR'},
+    IR:{z:'伊朗',p:19,g:50,t:600,tech:0.5,aggr:0.2,flag:'ir',am:3,cap:'IR'},
+    IL:{z:'以色列',p:1.7,g:20,t:320,tech:0.9,aggr:0.4,flag:'il',am:3,cap:'IL'},
+    SA:{z:'沙特阿拉伯',p:4,g:30,t:200,tech:0.4,aggr:0.15,flag:'sa',am:2,cap:'SA'},
+    KR:{z:'韩国',p:21,g:30,t:520,tech:0.6,aggr:0.3,flag:'kr',am:4,cap:'KR'},
+    KP:{z:'朝鲜',p:9,g:10,t:700,tech:0.62,aggr:0.65,flag:'kp',am:4,cap:'KP'},
+    VN:{z:'越南',p:25,g:20,t:900,tech:0.42,aggr:0.55,flag:'vn',am:4,cap:'VN'},
+    TH:{z:'泰国',p:20,g:30,t:400,tech:0.5,aggr:0.15,flag:'th',am:3,cap:'TH'},
+    SE:{z:'瑞典',p:7,g:60,t:400,tech:1.0,aggr:0.05,flag:'se',am:3,cap:'SE'},
+    CH:{z:'瑞士',p:5,g:40,t:350,tech:1.0,aggr:0.03,flag:'ch',am:2,cap:'CH'},
+    AT:{z:'奥地利',p:7,g:30,t:250,tech:0.9,aggr:0.03,flag:'at',am:2,cap:'AT'},
+    FI:{z:'芬兰',p:4,g:25,t:300,tech:0.92,aggr:0.08,flag:'fi',am:2,cap:'FI'},
+    NO:{z:'挪威',p:3.4,g:20,t:180,tech:0.95,aggr:0.05,flag:'no',am:2,cap:'NO'},
+    DK:{z:'丹麦',p:4.4,g:20,t:150,tech:0.95,aggr:0.03,flag:'dk',am:2,cap:'DK'},
+    NL:{z:'荷兰',p:10,g:40,t:280,tech:0.98,aggr:0.05,flag:'nl',am:2,cap:'NL'},
+    BE:{z:'比利时',p:8.7,g:30,t:260,tech:0.98,aggr:0.05,flag:'be',am:2,cap:'BE'},
+    LU:{z:'卢森堡',p:0.3,g:5,t:30,tech:0.95,aggr:0.02,flag:'lu',am:1,cap:'LU'},
+    PT:{z:'葡萄牙',p:8.7,g:20,t:220,tech:0.85,aggr:0.05,flag:'pt',am:2,cap:'PT'},
+    GR:{z:'希腊',p:7.8,g:20,t:280,tech:0.8,aggr:0.15,flag:'gr',am:2,cap:'GR'},
+    IE:{z:'爱尔兰',p:3,g:10,t:80,tech:0.85,aggr:0.02,flag:'ie',am:1,cap:'IE'},
+    IS:{z:'冰岛',p:0.16,g:3,t:20,tech:0.85,aggr:0.02,flag:'is',am:1,cap:'IS'},
+    ES:{z:'西班牙',p:29,g:50,t:600,tech:0.75,aggr:0.08,flag:'es',am:3,cap:'ES'},
+    LY:{z:'利比亚',p:1.1,g:5,t:60,tech:0.4,aggr:0.15,flag:'ly',am:2,cap:'LY'},
+    ET:{z:'埃塞俄比亚',p:20,g:10,t:300,tech:0.35,aggr:0.2,flag:'et',am:3,cap:'ET'},
+    ZA:{z:'南非联邦',p:14,g:40,t:400,tech:0.75,aggr:0.1,flag:'za',am:3,cap:'ZA'},
+    CA:{z:'加拿大',p:15,g:120,t:700,tech:1.1,aggr:0.05,flag:'ca',am:3,cap:'CA'},
+    AU:{z:'澳大利亚',p:9,g:80,t:450,tech:1.05,aggr:0.05,flag:'au',am:3,cap:'AU'},
+    NZ:{z:'新西兰',p:2.1,g:20,t:150,tech:1.0,aggr:0.03,flag:'nz',am:2,cap:'NZ'},
+    CU:{z:'古巴',p:6.5,g:20,t:220,tech:0.55,aggr:0.2,flag:'cu',am:2,cap:'CU'},
+    MM:{z:'缅甸',p:20,g:10,t:300,tech:0.35,aggr:0.2,flag:'mm',am:3,cap:'MM'},
+    LK:{z:'锡兰',p:8,g:10,t:150,tech:0.4,aggr:0.1,flag:'lk',am:2,cap:'LK'}
+  };
+  var COLD_WARS = [['FR', 'VN'], ['IL', 'EG']];
+  var COLD_ALLIES = [['US', 'GB'], ['US', 'FR'], ['US', 'BRD'], ['US', 'IT'], ['US', 'CA'], ['US', 'NL'],
+    ['US', 'BE'], ['US', 'DK'], ['US', 'NO'], ['US', 'PT'], ['US', 'GR'], ['US', 'TR'], ['US', 'AU'],
+    ['GB', 'FR'], ['GB', 'BRD'], ['FR', 'BRD'], ['SU', 'PL'], ['SU', 'CZ'], ['SU', 'HU'], ['SU', 'RO'],
+    ['SU', 'BG'], ['SU', 'AL'], ['SU', 'CN']];
+  var COLD_NEUTRAL = { SE:1, CH:1, AT:1, FI:1, IE:1, ES:1, YU:1, IN:1, ID:1, MM:1, AF:1, SA:1,
+    IR:1, BR:1, MX:1, AR:1, CL:1, PE:1, CO:1, VE:1, TH:1, LK:1, ET:1, LY:1, CU:1, SA_:0 };
+
+  // ---------- 按剧本的将领池 ----------
+  var ERA_GEN = {
+    ww2: null,   // 用默认 GEN_POOL
+    ww1: {
+      DE: ['兴登堡', '鲁登道夫', '法尔肯海因', '马肯森'],
+      AH: ['康拉德', '博罗耶维奇', '欧根大公'],
+      FR: ['福煦', '霞飞', '贝当', '尼韦勒'],
+      GB: ['黑格', '弗伦奇', '普卢默'],
+      RU: ['布鲁西洛夫', '尼古拉二世', '萨姆索诺夫'],
+      IT: ['卡多尔纳', '巴多里奥'],
+      TR: ['穆斯塔法·凯末尔', '恩维尔帕夏'],
+      US: ['潘兴', '西姆斯'],
+      JP: ['寺内正毅', '上原勇作'],
+      RS: ['普特尼克', '米希奇'],
+      BG: ['热科夫'], RO: ['阿韦雷斯库'], GR: ['梅塔克萨斯'], BE: ['勒曼'], PL: ['毕苏斯基']
+    },
+    ancient: {
+      ROM: ['凯撒', '图拉真', '马略', '奥古斯都'],
+      HAN: ['卫青', '霍去病', '班超', '李广'],
+      PAR: ['苏雷纳', '阿尔达班四世', '沃洛加西斯'],
+      KUS: ['迦腻色伽', '胡维色迦'],
+      GER: ['阿米尼乌斯', '塞吉默'],
+      SAR: ['萨尔马提亚王', '阿兰骑将'],
+      AKS: ['埃扎纳'], TRI_NU: ['努比亚王'], TRI_WA: ['西非酋长'], TRI_CA: ['中非酋长'],
+      TRI_SA: ['南非酋长'], TRI_NA: ['北美酋长'], TRI_CM: ['中美酋长'], TRI_SM: ['南美酋长'],
+      TRI_SE: ['东南亚王'], TRI_EA: ['东亚王']
+    },
+    cold: {
+      US: ['艾森豪威尔', '李奇微', '柯蒂斯·李梅', '尼米兹'],
+      SU: ['朱可夫', '华西列夫斯基', '科涅夫', '崔可夫'],
+      GB: ['蒙巴顿', '亚历山大'], FR: ['戴高乐', '朱安'],
+      CN: ['彭德怀', '陈毅', '刘伯承'], BRD: ['豪辛格'], IT: ['格拉齐亚尼'],
+      PL: ['罗科索夫斯基', '西科尔斯基'], YU: ['铁托'], IN: ['蒂迈雅'], KR: ['白善烨'],
+      KP: ['金日成', '崔庸健'], VN: ['武元甲'], EG: ['纳赛尔'], IL: ['达扬'],
+      JP: ['吉田茂'], CZ: ['斯沃博达']
+    },
+    modern: {
+      CN: ['东部战区司令', '海军司令', '火箭军司令'],
+      US: ['中央司令部司令', '太平洋司令'], RU: ['总参谋长', '空天军司令'],
+      IN: ['陆军参谋长'], GB: ['国防参谋长'], FR: ['三军参谋长'],
+      DE: ['联邦国防军总监'], JP: ['统合幕僚长'], BR: ['南方司令部司令']
+    }
+  };
+
   var ERA_DEFS = {
     ww2: { map: WW2_MAP, nat: WW2_NATIONS, wars: WW2_WARS, allies: WW2_ALLIES, neutral: NEUTRAL },
     ww1: { map: WW1_MAP, nat: WW1_NATIONS, wars: WW1_WARS, allies: WW1_ALLIES, neutral: WW1_NEUTRAL },
-    ancient: { map: CL_MAP, nat: CL_NATIONS, wars: CL_WARS, allies: CL_ALLIES, neutral: CL_NEUTRAL }
+    ancient: { map: CL_MAP, nat: CL_NATIONS, wars: CL_WARS, allies: CL_ALLIES, neutral: CL_NEUTRAL },
+    cold: { map: COLD_MAP, nat: COLD_NATIONS, wars: COLD_WARS, allies: COLD_ALLIES, neutral: COLD_NEUTRAL }
   };
 
   function hashColor(id) {
@@ -322,7 +468,7 @@
 
   W.init = function (era, player) {
     if (!DATA) DATA = global.WW_DATA;
-    var ERA_KEYS = ['ww2', 'ww1', 'modern', 'ancient'];
+    var ERA_KEYS = ['ww2', 'ww1', 'modern', 'ancient', 'cold'];
     if (ERA_KEYS.indexOf(era) < 0) era = 'ww2';
     var world = {
       era: era, day: 0, feats: [], nations: {}, owners: {},
@@ -441,9 +587,11 @@
       else nn.anchor = nn.capital;
     });
     buildAdj(world);
+    CUR_ERA = era;
     if (era === 'ww2') W.log(world, '1939年9月1日，德国闪击波兰，世界大战爆发。', 'war');
-    if (era === 'ww1') W.log(world, '1914年7月28日，奥匈对塞尔维亚宣战，欧洲滑向大战。', 'war');
-    if (era === 'ancient') W.log(world, '公元117年，罗马帝国疆域极盛，四境皆有强敌。', 'war');
+    else if (era === 'ww1') W.log(world, '1914年7月28日，奥匈对塞尔维亚宣战，欧洲滑向大战。', 'war');
+    else if (era === 'ancient') W.log(world, '公元117年，罗马帝国疆域极盛，四境皆有强敌。', 'war');
+    else if (era === 'cold') W.log(world, '1955年5月14日，华约在华沙成立，铁幕两侧各自结阵。', 'war');
     else W.log(world, '世界进入多极格局，各国蠢蠢欲动。', 'info');
     return world;
   };
@@ -1830,11 +1978,20 @@ var GEN_POOL = {
   SE: ['古斯塔夫'],
   CH: ['吉桑']
 };
-function genPool(id) {
+var CUR_ERA = 'ww2';
+function genPool(id, era) {
+  var e = era || CUR_ERA;
+  var tbl = ERA_GEN[e];
+  if (tbl && tbl[id] && tbl[id].length) return tbl[id];
   var p = GEN_POOL[id];
   if (p && p.length) return p;
+  if (e === 'ancient') return ['凯撒', '汉尼拔', '卫青', '图拉真'];
+  if (e === 'ww1') return ['兴登堡', '福煦', '黑格', '布鲁西洛夫'];
+  if (e === 'cold') return ['朱可夫', '艾森豪威尔', '戴高乐', '蒙巴顿'];
   return ['隆美尔', '朱可夫', '蒙哥马利', '巴顿', '拿破仑', '汉尼拔'];
 }
+// 供外部按剧本取池（剧本页展示用）
+W.genPoolEra = function (era, id) { return genPool(id, era); };
 W.genPool = genPool;
 var BRANCH = ['陆军', '经济', '民心', '海军'];
 var EVENTS = {
@@ -1848,6 +2005,12 @@ var EVENTS = {
     { d: 80, t: '堑壕战', b: '西线陷入僵持，双方开始挖壕沟。', o: [{ l: '强攻突破', a: { fatigue: ['DE', 0.12], fatigue2: ['FR', 0.12] } }, { l: '转入消耗', a: { tech: ['DE', 0.05] } }] },
     { d: 300, t: '意大利倒戈', b: '罗马方面开始与协约国秘密接触。', o: [{ l: '拉拢意大利', a: { rel: ['IT', 'UK', 40] } }, { l: '施压维也纳', a: { rel: ['AH', 'IT', -40] } }] },
     { d: 560, t: '美国参战', b: '无限制潜艇战激怒华盛顿。', o: [{ l: '击沉商船', a: { war: ['DE', 'US'] } }, { l: '克制潜艇', a: { rel: ['DE', 'US', 20] } }] }
+  ],
+  cold: [
+    { d: 90, t: '柏林封锁', b: '西柏林对外通道被切断，空运成为唯一补给线。', o: [{ l: '组织空运', a: { gold: ['US', 320], rel: ['US', 'SU', -25] } }, { l: '默认现状', a: { rel: ['US', 'SU', 15] } }] },
+    { d: 420, t: '匈牙利事件', b: '布达佩斯街头出现大规模示威，华约内部出现裂痕。', o: [{ l: '出兵镇压', a: { war: ['SU', 'HU'], fatigue: ['SU', 0.08] } }, { l: '政治解决', a: { rel: ['SU', 'HU', 30] } }] },
+    { d: 780, t: '古巴导弹危机', b: '侦察机在加勒比海发现了中程导弹发射架。', o: [{ l: '海上封锁', a: { rel: ['US', 'SU', -40], gold: ['US', -260] } }, { l: '秘密交易', a: { rel: ['US', 'SU', 25] } }] },
+    { d: 1150, t: '越南升级', b: '东京湾事件后，华盛顿决定扩大介入。', o: [{ l: '全面介入', a: { war: ['US', 'VN'], gold: ['US', -400] } }, { l: '有限支援', a: { gold: ['VN', 200] } }] }
   ],
   modern: [
     { d: 120, t: '能源危机', b: '油价一夜翻倍，各国金库开始吃紧。', o: [{ l: '战略储备', a: { gold: ['*', 260] } }, { l: '趁乱扩张', a: { gold: ['*', -120], aggr: 0.1 } }] },
@@ -2951,7 +3114,7 @@ W.importSave = function (str) {
     for(var i=0;i<en.length;i++) if(W.distLonLat(en[i].c,f.c)<9) return true;
     return false;
   }
-  var HFIG={ww2:['丘吉尔','罗斯福','斯大林','希特勒','墨索里尼','东条英机'],ww1:['威廉二世','克列孟梭','劳合·乔治','威尔逊','尼古拉二世'],modern:['联合国秘书长','美联储主席','欧盟轮值主席'],ancient:['屋大维','图拉真','戴克里先','沙普尔一世']};
+  var HFIG={cold:['艾森豪威尔','赫鲁晓夫','戴高乐','毛泽东','纳赛尔'],ww2:['丘吉尔','罗斯福','斯大林','希特勒','墨索里尼','东条英机'],ww1:['威廉二世','克列孟梭','劳合·乔治','威尔逊','尼古拉二世'],modern:['联合国秘书长','美联储主席','欧盟轮值主席'],ancient:['屋大维','图拉真','戴克里先','沙普尔一世']};
 
   W.v3Init=function(w){
     w.v3={ pacts:{}, ults:[], claims:{}, dmz:{}, strike:0, coop:0, lastCoup:0, lastElect:0, hist:0, ending:null };
