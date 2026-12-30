@@ -29599,12 +29599,13 @@ body.n39on #n39fab.on{display:none}
   border:1px solid rgba(190,150,90,.3);background:rgba(44,38,28,.9);color:#d9cfb6;font:500 10px/1 system-ui;cursor:pointer}
 .p40foot button.on{border-color:rgba(120,200,150,.5);color:#a8e0bb}
 
-#n40toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);
+#n40toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 78px);
   transform:translate(-50%,14px);z-index:120;max-width:86vw;padding:9px 14px;border-radius:10px;
   background:rgba(24,22,18,.95);border:1px solid rgba(224,186,110,.4);color:#f0ddb0;
   font:400 11.5px/1.5 "Noto Sans SC",system-ui;opacity:0;pointer-events:none;
   transition:opacity .2s,transform .2s;text-align:center}
 #n40toast.on{opacity:1;transform:translate(-50%,0)}
+#n40toast{max-width:min(78vw,340px)}
 
 #n40cf{position:fixed;inset:0;z-index:130;background:rgba(6,8,6,.7);display:flex;align-items:center;justify-content:center}
 #n40cf .cf{width:min(340px,88vw);padding:15px 14px;border-radius:13px;
@@ -30052,7 +30053,7 @@ body.n39on #n39fab.on{display:none}
       if (rec.foeLoss > rec.myLoss) s.stat.win++; else if (rec.myLoss > rec.foeLoss) s.stat.lose++;
       if (rec.foeLoss >= 50000) {
         s.big.push({ d: rec.d, t: nm(foeSide) + ' 被歼 ' + Math.round(rec.foeLoss / 1000) + 'k，' + nm(mySide) + ' 大捷' });
-        toast('大捷！' + nm(foeSide) + ' 损失 ' + Math.round(rec.foeLoss) + ' 人');
+        toast('大捷！' + nm(foeSide) + ' 被歼 ' + (rec.foeLoss >= 10000 ? (Math.round(rec.foeLoss / 1000) + 'k') : Math.round(rec.foeLoss)));
       }
       save();
       if (window.__n40Sync) window.__n40Sync();
@@ -30649,9 +30650,13 @@ body.n39on #n39fab.on{display:none}
     },
     back: function (id) {
       var w = wd(); if (!w) return;
-      w.armies.forEach(function (a) { if (a.tf === parseInt(id, 10) && a.owner === w.player) { a.retreat = true; a.fighting = false; } });
-      N.toast('已下令撤退');
-      render();
+      var prov = (w.feats[parseInt(id, 10)] || {}).z || '该省';
+      confirm2('放弃 ' + prov + '？', '撤退后该省控制权交给敌方，撤出来的部队会有损耗。要撤就点确定。', '确定撤退', function () {
+        var n = 0;
+        w.armies.forEach(function (a) { if (a.tf === parseInt(id, 10) && a.owner === w.player) { a.retreat = true; a.fighting = false; n++; } });
+        N.toast('已下令撤退：' + n + ' 支部队后撤');
+        render();
+      });
     },
     rec: function (id) {
       var w = wd(), s = N.ensure(w);
@@ -30665,7 +30670,7 @@ body.n39on #n39fab.on{display:none}
     try { var f = ACT[a]; if (f) f(id); } catch (e) { if (window.console) console.warn('n40 act', a, e && e.message); }
   }
 
-  window.__n40UI = { render: render, show: show, askDecide: askDecide, fab: fab };
+  window.__n40UI = { render: render, show: show, askDecide: askDecide, confirm2: confirm2, fab: fab };
   window.__n40ask = askDecide;
   window.__n40Sync = function () { if (open) render(); };
 
