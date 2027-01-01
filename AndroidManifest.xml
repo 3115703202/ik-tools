@@ -70,7 +70,8 @@
         android:extractNativeLibs="true"
         android:largeHeap="true"
         android:resizeableActivity="true"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/ik_netsec">
 
         <!-- Shizuku v13 的授权管理只枚举带这个 V3 标记的客户端；
              缺了它，即使声明了 API_V23 权限，IK 也不会出现在 Shizuku 应用管理里。 -->

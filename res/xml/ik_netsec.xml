@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 5.6.108：只为抓包自测——让 IK 自己也信用户装进去的 CA（也就是它自己导出的那张）。
+     别的 App 不受影响，这里也只影响本 App。 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system"/>
+            <certificates src="user"/>
+        </trust-anchors>
+    </base-config>
+</network-security-config>

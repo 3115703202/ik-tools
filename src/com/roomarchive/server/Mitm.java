@@ -1,0 +1,501 @@
+package com.roomarchive.server;
+
+import android.content.Context;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLEngine;
+import javax.net.ssl.SSLEngineResult;
+import javax.net.ssl.SSLParameters;
+import javax.net.ssl.SSLSocket;
+
+/**
+ * 5.6.108：HTTPS 解密转发（MITM）。
+ *
+ * 做法：代理已经跟客户端回过 200 Connection Established，这里就地当 TLS 服务端，
+ * 用「IK 抓包 CA」按目标域名现签的证书完成握手；同时作为 TLS 客户端连上游。
+ * 两边解密后中间是普通 HTTP/1.1，读一遍请求和响应，记进列表，再原样转发。
+ *
+ * 刻意只走 http/1.1：HTTP/2 要做帧层拆解，投入大且这里的价值不大。
+ * 握手失败就记一条错误并关掉连接——不偷偷退回隧道（首包已经消费掉了，退回去只会让对端收到一堆乱字节）。
+ */
+final class Mitm {
+
+    private static final int BUF = 16384;
+    private static final int MAX_CAPTURE = 4096;
+
+    /** 有首包（ClientHello）被代理提前读走过。 */
+    static InputStream prefixed(final InputStream in, final byte[] head) {
+        return new InputStream() {
+            int off;
+            public int read() throws java.io.IOException {
+                if (off < head.length) return head[off++] & 0xFF;
+                return in.read();
+            }
+            public int read(byte[] b, int o, int len) throws java.io.IOException {
+                if (off < head.length) {
+                    int n = Math.min(len, head.length - off);
+                    System.arraycopy(head, off, b, o, n);
+                    off += n;
+                    return n;
+                }
+                return in.read(b, o, len);
+            }
+            public int available() throws java.io.IOException {
+                return (head.length - off) + in.available();
+            }
+            public void close() throws java.io.IOException { in.close(); }
+        };
+    }
+
+    /** 抓一条 HTTPS 连接。返回 false 表示握手就失败了。 */
+    static boolean run(Context app, Socket cli, InputStream rawIn, OutputStream rawOut,
+                       String host, int port, byte[] firstHello, int uid) {
+        long t0 = System.currentTimeMillis();
+        SSLSocket up = null;
+        try {
+            SSLContext sctx = CaptureCa.serverContext(app, host);
+            if (sctx == null) return false;
+            SSLEngine eng = sctx.createSSLEngine();
+            eng.setUseClientMode(false);
+            eng.setNeedClientAuth(false);
+            try {
+                SSLParameters p = eng.getSSLParameters();
+                p.setApplicationProtocols(new String[]{"http/1.1"});
+                eng.setSSLParameters(p);
+            } catch (Throwable ignored) {}
+
+            TlsIO tio = new TlsIO(eng, prefixed(rawIn, firstHello), rawOut);
+            if (!tio.handshake()) {
+                rec(app, host, port, t0, null, null, uid, "HTTPS 握手失败（客户端不信任 IK 抓包 CA 时会这样）", true);
+                return false;
+            }
+
+            SSLContext cctx = CaptureCa.clientContext();
+            if (cctx == null) return false;
+            // VPN 里出站必须先 protect，否则流量回到自己身上；包成 SSLSocket 时顺手把 host 交给它当 SNI
+            Socket plain = new Socket();
+            try { NetCaptureVpnService.protectSocket(plain); } catch (Throwable ignored) {}
+            plain.connect(new InetSocketAddress(host, port), 15000);
+            plain.setSoTimeout(30000);
+            up = (SSLSocket) cctx.getSocketFactory().createSocket(plain, host, port, true);
+            try {
+                SSLParameters p = up.getSSLParameters();
+                p.setApplicationProtocols(new String[]{"http/1.1"});
+                up.setSSLParameters(p);
+            } catch (Throwable ignored) {}
+            up.startHandshake();
+
+            InputStream uin = new java.io.BufferedInputStream(up.getInputStream(), BUF);
+            OutputStream uout = up.getOutputStream();
+
+            int loops = 0;
+            while (loops++ < 60) {
+                byte[] head = readHead(tio.in(), 64 * 1024);
+                if (head == null || head.length == 0) break;
+                Req q = parseReq(head);
+                if (q == null) break;
+
+                // 请求体
+                byte[] reqBody = readBody(tio.in(), q.headers, q.method);
+                uout.write(head);
+                if (reqBody != null && reqBody.length > 0) uout.write(reqBody);
+                uout.flush();
+
+                long t1 = System.currentTimeMillis();
+                byte[] rHead = readHead(uin, 64 * 1024);
+                if (rHead == null) break;
+                Resp r = parseResp(rHead);
+                if (r == null) break;
+                byte[] resBody = readBody(uin, r.headers, q.method, r.status);
+
+                tio.out().write(rHead);
+                if (resBody != null && resBody.length > 0) tio.out().write(resBody);
+                tio.out().flush();
+
+                NetCapture.Rec rec = new NetCapture.Rec();
+                rec.src = NetCapture.SRC_VPN;
+                rec.kind = "https";
+                rec.method = q.method;
+                rec.url = "https://" + host + (port == 443 ? "" : ":" + port) + q.uri;
+                rec.host = host;
+                rec.sni = host;
+                rec.uid = uid;
+                rec.status = r.status;
+                rec.reqHeaders.putAll(q.headers);
+                rec.resHeaders.putAll(r.headers);
+                rec.reqSize = head.length + (reqBody == null ? 0 : reqBody.length);
+                rec.resSize = rHead.length + (resBody == null ? 0 : resBody.length);
+                rec.ms = System.currentTimeMillis() - t1;
+                if (NetCapture.keepBody(app)) {
+                    rec.reqBody = decode(reqBody, q.headers.get("content-type"));
+                    rec.resBody = decode(resBody, rec.mime());
+                }
+                rec.note = "HTTPS 已解密";
+                NetCapture.push(app, rec);
+
+                // 谁说要关就关
+                if ("close".equalsIgnoreCase(q.headers.get("connection"))
+                        || "close".equalsIgnoreCase(r.headers.get("connection"))) break;
+                if (r.status == 101) break;
+            }
+            return true;
+        } catch (Throwable t) {
+            DiagLog.mark("本地工具", "mitm-err", t.getClass().getSimpleName());
+            rec(app, host, port, t0, null, null, uid, "解密失败：" + t.getClass().getSimpleName(), true);
+            return false;
+        } finally {
+            try { if (up != null) up.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static void rec(Context app, String host, int port, long t0, String m, String uri, int uid, String note, boolean err) {
+        try {
+            NetCapture.Rec r = new NetCapture.Rec();
+            r.src = NetCapture.SRC_VPN;
+            r.kind = "https";
+            r.method = "CONNECT";
+            r.url = "https://" + host + (port == 443 ? "" : ":" + port) + "/";
+            r.host = host;
+            r.uid = uid;
+            r.note = note;
+            if (err) r.err = note;
+            r.ms = System.currentTimeMillis() - t0;
+            NetCapture.push(app, r);
+        } catch (Throwable ignored) {}
+    }
+
+    /* ---------------- HTTP/1.1 ---------------- */
+
+    private static final class Req {
+        String method = "", uri = "/";
+        Map<String, String> headers = new LinkedHashMap<>();
+    }
+
+    private static final class Resp {
+        int status;
+        Map<String, String> headers = new LinkedHashMap<>();
+    }
+
+    private static byte[] readHead(InputStream in, int max) throws Exception {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        int a = -1, b = -1, c = -1, d = -1;
+        while (true) {
+            int ch = in.read();
+            if (ch < 0) return o.size() == 0 ? null : o.toByteArray();
+            o.write(ch);
+            a = b; b = c; c = d; d = ch;
+            if (o.size() > max) return o.toByteArray();
+            if (a == '\r' && b == '\n' && c == '\r' && d == '\n') break;
+            // 容忍只发 \n\n 的实现
+            if (b == '\n' && c == '\n') break;
+        }
+        return o.toByteArray();
+    }
+
+    private static Req parseReq(byte[] head) {
+        try {
+            String[] lines = new String(head, StandardCharsets.ISO_8859_1).split("\r?\n");
+            if (lines.length == 0) return null;
+            String[] p = lines[0].split(" ");
+            if (p.length < 2) return null;
+            Req q = new Req();
+            q.method = p[0];
+            q.uri = p[1];
+            for (int i = 1; i < lines.length; i++) {
+                int c = lines[i].indexOf(':');
+                if (c > 0) q.headers.put(lines[i].substring(0, c).trim().toLowerCase(Locale.US), lines[i].substring(c + 1).trim());
+            }
+            return q;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static Resp parseResp(byte[] head) {
+        try {
+            String[] lines = new String(head, StandardCharsets.ISO_8859_1).split("\r?\n");
+            if (lines.length == 0) return null;
+            String[] p = lines[0].split(" ");
+            if (p.length < 2) return null;
+            Resp r = new Resp();
+            r.status = Integer.parseInt(p[1].trim());
+            for (int i = 1; i < lines.length; i++) {
+                int c = lines[i].indexOf(':');
+                if (c > 0) r.headers.put(lines[i].substring(0, c).trim().toLowerCase(Locale.US), lines[i].substring(c + 1).trim());
+            }
+            return r;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static byte[] readBody(InputStream in, Map<String, String> h, String method) throws Exception {
+        if ("HEAD".equalsIgnoreCase(method)) return new byte[0];
+        String te = h.get("transfer-encoding");
+        if (te != null && te.toLowerCase(Locale.US).contains("chunked")) return readChunked(in);
+        String cl = h.get("content-length");
+        if (cl != null) {
+            long n;
+            try { n = Long.parseLong(cl.trim()); } catch (Throwable t) { return new byte[0]; }
+            if (n <= 0) return new byte[0];
+            if (n > 32L * 1024 * 1024) return new byte[0];
+            byte[] b = new byte[(int) n];
+            int off = 0;
+            while (off < b.length) {
+                int r = in.read(b, off, b.length - off);
+                if (r <= 0) break;
+                off += r;
+            }
+            return b;
+        }
+        return new byte[0];
+    }
+
+    private static byte[] readBody(InputStream in, Map<String, String> h, String method, int status) throws Exception {
+        if (status == 204 || status == 304 || (status >= 100 && status < 200)) return new byte[0];
+        return readBody(in, h, method);
+    }
+
+    private static byte[] readChunked(InputStream in) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        while (true) {
+            String line = readLine(in);
+            if (line == null) break;
+            int semi = line.indexOf(';');
+            String hex = (semi > 0 ? line.substring(0, semi) : line).trim();
+            int n;
+            try { n = Integer.parseInt(hex, 16); } catch (Throwable t) { break; }
+            if (n == 0) {
+                readLine(in); // 尾部 CRLF
+                break;
+            }
+            byte[] b = new byte[n];
+            int off = 0;
+            while (off < n) {
+                int r = in.read(b, off, n - off);
+                if (r <= 0) break;
+                off += r;
+            }
+            out.write(b, 0, off);
+            readLine(in);
+            if (out.size() > 32 * 1024 * 1024) break;
+        }
+        return out.toByteArray();
+    }
+
+    private static String readLine(InputStream in) throws Exception {
+        StringBuilder sb = new StringBuilder();
+        while (true) {
+            int ch = in.read();
+            if (ch < 0) return null;
+            if (ch == '\n') break;
+            if (ch != '\r') sb.append((char) ch);
+            if (sb.length() > 8192) break;
+        }
+        return sb.toString();
+    }
+
+    private static String decode(byte[] b, String mime) {
+        if (b == null || b.length == 0) return "";
+        try {
+            String s = new String(b, 0, Math.min(b.length, MAX_CAPTURE), StandardCharsets.UTF_8);
+            int bad = 0;
+            for (int i = 0; i < s.length(); i++) if (s.charAt(i) == '\uFFFD') bad++;
+            if (bad * 8 > s.length()) return "[二进制 " + b.length + " B]";
+            return s;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /* ---------------- SSLEngine 读写 ---------------- */
+
+    private static final class TlsIO {
+        final SSLEngine eng;
+        final InputStream netIn;
+        final OutputStream netOut;
+        ByteBuffer netRead;
+        ByteBuffer netWrite;
+        ByteBuffer appRead;
+        final ByteBuffer empty = ByteBuffer.allocate(0);
+        TlsIn in;
+        TlsOut out;
+
+        TlsIO(SSLEngine e, InputStream ni, OutputStream no) {
+            eng = e;
+            netIn = ni;
+            netOut = no;
+            netRead = ByteBuffer.allocate(eng.getSession().getPacketBufferSize());
+            netWrite = ByteBuffer.allocate(eng.getSession().getPacketBufferSize());
+            appRead = ByteBuffer.allocate(eng.getSession().getApplicationBufferSize());
+            // netRead 全程当「写模式」用：position 就是已收到但还没解掉的字节数。
+            // 别把它切到读模式再 compact，那样第一次 unwrap 会读到 0 字节。
+            in = new TlsIn();
+            out = new TlsOut();
+        }
+
+        InputStream in() { return in; }
+        OutputStream out() { return out; }
+
+        boolean handshake() {
+            try {
+                eng.beginHandshake();
+                int guard = 0;
+                while (guard++ < 80) {
+                    SSLEngineResult.HandshakeStatus hs = eng.getHandshakeStatus();
+                    if (hs == SSLEngineResult.HandshakeStatus.FINISHED
+                            || hs == SSLEngineResult.HandshakeStatus.NOT_HANDSHAKING) return true;
+                    switch (hs) {
+                        case NEED_WRAP: {
+                            netWrite.clear();
+                            SSLEngineResult r = eng.wrap(empty, netWrite);
+                            if (r.getStatus() == SSLEngineResult.Status.BUFFER_OVERFLOW) {
+                                netWrite = ByteBuffer.allocate(netWrite.capacity() * 2);
+                                continue;
+                            }
+                            netWrite.flip();
+                            if (netWrite.hasRemaining()) {
+                                byte[] b = new byte[netWrite.remaining()];
+                                netWrite.get(b);
+                                netOut.write(b);
+                                netOut.flush();
+                            }
+                            break;
+                        }
+                        case NEED_UNWRAP: {
+                            // 先把缓冲里剩下的密文解掉；只有真的不够一个完整记录（UNDERFLOW）才去读网络。
+                            // 原来每轮都先读网络再解，残留数据会让握手卡在「明明有数据却在等数据」上。
+                            if (netRead.position() == 0 && !fillNet()) return false;
+                            netRead.flip();
+                            SSLEngineResult r = eng.unwrap(netRead, appRead);
+                            netRead.compact();
+                            if (r.getStatus() == SSLEngineResult.Status.CLOSED) return false;
+                            if (r.getStatus() == SSLEngineResult.Status.BUFFER_OVERFLOW) {
+                                ByteBuffer bigger = ByteBuffer.allocate(appRead.capacity() * 2);
+                                appRead.flip();
+                                bigger.put(appRead);
+                                appRead = bigger;
+                            } else if (r.getStatus() == SSLEngineResult.Status.BUFFER_UNDERFLOW) {
+                                // 少半个记录，补点字节再解
+                                if (!fillNet()) return false;
+                            }
+                            break;
+                        }
+                        case NEED_TASK: {
+                            Runnable task;
+                            while ((task = eng.getDelegatedTask()) != null) task.run();
+                            break;
+                        }
+                        default:
+                            return false;
+                    }
+                }
+                return false;
+            } catch (Throwable t) {
+                DiagLog.mark("本地工具", "mitm-hs-err", t.getClass().getSimpleName());
+                return false;
+            }
+        }
+
+        /** 把网络数据追加到 netRead（写模式，position 为已有字节数）。返回 false 表示对端关了。 */
+        boolean fillNet() {
+            try {
+                if (netRead.position() >= netRead.capacity()) {
+                    ByteBuffer bigger = ByteBuffer.allocate(netRead.capacity() * 2);
+                    bigger.put(netRead.array(), 0, netRead.position());  // 原地保留已收但未解的字节
+                    netRead = bigger;
+                }
+                int n = netIn.read(netRead.array(), netRead.position(), netRead.capacity() - netRead.position());
+                if (n < 0) return false;
+                netRead.position(netRead.position() + n);
+                return true;
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+
+        final class TlsIn extends InputStream {
+            public int read() {
+                byte[] one = new byte[1];
+                int n = read(one, 0, 1);
+                return n <= 0 ? -1 : (one[0] & 0xFF);
+            }
+
+            public int read(byte[] b, int off, int len) {
+                try {
+                    while (true) {
+                        // 1) 已解出的明文优先交出去
+                        if (appRead.position() > 0) {
+                            appRead.flip();
+                            int n = Math.min(len, appRead.remaining());
+                            appRead.get(b, off, n);
+                            appRead.compact();
+                            return n;
+                        }
+                        // 2) 缓冲里还有密文就接着解，别先去等网络——
+                        //    握手那一步读进来的那段里，往往把客户端第一个请求一起收进来了。
+                        if (netRead.position() > 0) {
+                            netRead.flip();
+                            SSLEngineResult r = eng.unwrap(netRead, appRead);
+                            netRead.compact();
+                            if (r.getStatus() == SSLEngineResult.Status.CLOSED) return -1;
+                            if (r.getStatus() == SSLEngineResult.Status.BUFFER_OVERFLOW) {
+                                ByteBuffer bigger = ByteBuffer.allocate(appRead.capacity() * 2);
+                                appRead.flip();
+                                bigger.put(appRead);
+                                appRead = bigger;
+                                continue;
+                            }
+                            if (appRead.position() > 0) continue;
+                            if (r.getStatus() != SSLEngineResult.Status.BUFFER_UNDERFLOW) continue;
+                        }
+                        // 3) 真的缺字节，才去读网络
+                        if (!fillNet()) return -1;
+                    }
+                } catch (Throwable t) {
+                    return -1;
+                }
+            }
+        }
+
+        final class TlsOut extends OutputStream {
+            public void write(int b) { write(new byte[]{(byte) b}, 0, 1); }
+
+            public void write(byte[] b, int off, int len) {
+                try {
+                    ByteBuffer src = ByteBuffer.wrap(b, off, len);
+                    while (src.hasRemaining()) {
+                        netWrite.clear();
+                        SSLEngineResult r = eng.wrap(src, netWrite);
+                        if (r.getStatus() == SSLEngineResult.Status.BUFFER_OVERFLOW) {
+                            netWrite = ByteBuffer.allocate(netWrite.capacity() * 2);
+                            continue;
+                        }
+                        netWrite.flip();
+                        if (netWrite.hasRemaining()) {
+                            byte[] o = new byte[netWrite.remaining()];
+                            netWrite.get(o);
+                            netOut.write(o);
+                        }
+                        if (r.getStatus() == SSLEngineResult.Status.CLOSED) break;
+                    }
+                } catch (Throwable ignored) {}
+            }
+
+            public void flush() {
+                try { netOut.flush(); } catch (Throwable ignored) {}
+            }
+        }
+    }
+}

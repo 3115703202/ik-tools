@@ -262,15 +262,8 @@ public class NetProxy {
         long t0 = System.currentTimeMillis();
         Socket up = null;
         try {
-            up = new Socket();
-            protect(up);
-            up.connect(new InetSocketAddress(host, port), 15000);
-            up.setSoTimeout(60000);
             cout.write("HTTP/1.1 200 Connection Established\r\n\r\n".getBytes(StandardCharsets.ISO_8859_1));
             cout.flush();
-
-            InputStream uin = new BufferedInputStream(up.getInputStream(), BUF);
-            OutputStream uout = up.getOutputStream();
 
             // 先读一小段客户端首包，看是不是 TLS ClientHello，能读到 SNI
             byte[] firstBuf = new byte[0];
@@ -290,6 +283,24 @@ public class NetProxy {
                     }
                 }
             } catch (Throwable ignored) {}
+
+            // 5.6.108：开了 HTTPS 解密、首包确实是 ClientHello、CA 也还在，就走 MITM；
+            // 这时候还不能连上游——解密后才知道要发什么请求，连早了等于白开一条连接。
+            if (firstBuf.length > 0 && (firstBuf[0] & 0xFF) == 0x16 && NetCapture.mitmOn(app)) {
+                String tlsHost = (sni != null && !sni.isEmpty()) ? sni : host;
+                if (Mitm.run(app, cli, in, cout, tlsHost, port, firstBuf, uid)) {
+                    return;
+                }
+                // 握手没成，MITM 已经记过一条错误，这条连接到此为止
+                return;
+            }
+
+            up = new Socket();
+            protect(up);
+            up.connect(new InetSocketAddress(host, port), 15000);
+            up.setSoTimeout(60000);
+            InputStream uin = new BufferedInputStream(up.getInputStream(), BUF);
+            OutputStream uout = up.getOutputStream();
 
             if (firstBuf.length > 0) uout.write(firstBuf);
             uout.flush();

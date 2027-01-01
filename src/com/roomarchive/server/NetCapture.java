@@ -38,6 +38,7 @@ public class NetCapture {
     public static final String K_WEB = "on_web";
     public static final String K_VPN = "on_vpn";
     public static final String K_BODY = "keep_body";
+    public static final String K_MITM = "mitm_on";
     public static final String K_MAX = "max_items";
 
     /** 环形缓冲上限（条） */
@@ -127,6 +128,15 @@ public class NetCapture {
 
     public static void setVpnOn(Context c, boolean v) {
         try { sp(c).edit().putBoolean(K_VPN, v).apply(); } catch (Throwable ignored) {}
+    }
+
+    /** 5.6.108：HTTPS 解密开关（老库 8888 端口那条路之外，整机抓包的解密态）。默认关，开了才有 MITM。 */
+    public static boolean mitmOn(Context c) {
+        try { return sp(c).getBoolean(K_MITM, false); } catch (Throwable t) { return false; }
+    }
+
+    public static void setMitmOn(Context c, boolean v) {
+        try { sp(c).edit().putBoolean(K_MITM, v).apply(); } catch (Throwable ignored) {}
     }
 
     public static boolean keepBody(Context c) {
@@ -625,7 +635,7 @@ public class NetCapture {
         log.put("version", "1.2");
         JSONObject creator = new JSONObject();
         creator.put("name", "IK 工具箱 · 网络抓包");
-        creator.put("version", "5.6.107");
+        creator.put("version", "5.6.108");
         log.put("creator", creator);
         JSONArray entries = new JSONArray();
         for (Rec r : list) {

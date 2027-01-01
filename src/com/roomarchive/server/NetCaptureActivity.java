@@ -47,7 +47,8 @@ public class NetCaptureActivity extends BaseActivity {
     private TextView big, statLine, subLine, emptyText, listHead;
     private LinearLayout listBox, filterRow;
     private EditText search;
-    private Switch swWeb, swVpn, swBody;
+    private Switch swWeb, swVpn, swBody, swMitm;
+    private TextView caState;
     private boolean updating = false;
     private boolean refreshPending = false;
 
@@ -126,7 +127,7 @@ public class NetCaptureActivity extends BaseActivity {
         view(swPanel, dp(10));
         swVpn = addSwitchRow(swPanel,
                 I18n.t(getApplicationContext(), "整机抓包"),
-                I18n.t(getApplicationContext(), "所有 App 走本地代理：HTTP 看全文，HTTPS 只到域名/SNI/字节（需授权 VPN；与广告拦截互斥）"),
+                I18n.t(getApplicationContext(), "所有 App 走本地代理：HTTP 看全文；开着下面的 HTTPS 解密还能看正文（需授权 VPN；与广告拦截互斥）"),
                 NetCapture.vpnOn(this), v -> onVpn(v));
         view(swPanel, dp(10));
         swBody = addSwitchRow(swPanel,
@@ -134,6 +135,42 @@ public class NetCaptureActivity extends BaseActivity {
                 I18n.t(getApplicationContext(), "关掉只留 URL / 状态 / 耗时，长局更省内存（正文单条上限 4KB）"),
                 NetCapture.keepBody(this), v -> NetCapture.setKeepBody(this, v));
         root.addView(swPanel, lp());
+
+        // 5.6.108：HTTPS 要解出正文，得先有一张能被系统认的 CA。这块专门管它
+        LinearLayout caPanel = UiKit.panel(this);
+        TextView caTitle = new TextView(this);
+        caTitle.setText(I18n.t(getApplicationContext(), "HTTPS 证书"));
+        caTitle.setTextSize(13);
+        caTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        caTitle.setTextColor(Tools.textColor(this));
+        caPanel.addView(caTitle);
+
+        caState = new TextView(this);
+        caState.setTextSize(11);
+        caState.setTextColor(Tools.subTextColor(this));
+        caState.setPadding(0, dp(6), 0, dp(8));
+        caState.setLineSpacing(dp(2), 1f);
+        caPanel.addView(caState);
+
+        swMitm = addSwitchRow(caPanel,
+                I18n.t(getApplicationContext(), "HTTPS 解密"),
+                I18n.t(getApplicationContext(), "开了才解正文：代理按域名现签证书做中间人。不信任用户 CA 的 App 会连不上（Android 7 起大多数第三方 App 都这样），要抓它们得把证书装进系统信任区或 root 后装进系统区"),
+                NetCapture.mitmOn(this), v -> onMitm(v));
+
+        LinearLayout caBtns = new LinearLayout(this);
+        caBtns.setOrientation(LinearLayout.HORIZONTAL);
+        caBtns.setPadding(0, dp(10), 0, 0);
+        caBtns.addView(caBtn(I18n.t(getApplicationContext(), "导出证书"), v -> exportCa()), rowLp());
+        caBtns.addView(caBtn(I18n.t(getApplicationContext(), "去安装"), v -> installCa()), rowLp());
+        caBtns.addView(caBtn(I18n.t(getApplicationContext(), "重建"), v -> resetCa()), rowLp());
+        caPanel.addView(caBtns);
+        root.addView(caPanel, lp());
+        caState.setText(I18n.t(getApplicationContext(), "正在准备证书…"));
+        // RSA 2048 两把钥匙首次生成要几百毫秒，别堵在主线程上
+        new Thread(() -> {
+            try { CaptureCa.ensure(this); } catch (Throwable ignored) {}
+            runOnUiThread(this::refreshCaState);
+        }, "ca-init").start();
 
         // 筛选
         LinearLayout filPanel = UiKit.panel(this);
@@ -257,6 +294,7 @@ public class NetCaptureActivity extends BaseActivity {
                 "能抓到什么\n"
               + "· 网页抓包：插件网页和内置浏览器里 XHR/fetch 的 URL、方法、状态码、耗时、请求头/响应头、请求体/响应体，WebSocket 的握手与断开，还有静态资源的耗时与传输量。\n"
               + "· 整机抓包：所有 App 的 HTTP 明文请求（含头和正文）；HTTPS 只有 CONNECT 隧道、域名、SNI、上下行字节数和耗时。\n\n"
+              + "· HTTPS 解密：开了以后代理才是中间人——按访问的域名现签证书，正文和响应都能看。代价是不信任「IK 抓包 CA」的 App 会连不上（Android 7 起第三方 App 默认不信任用户证书），所以要么把证书装进系统信任区，要么就只在自家 App 里用。\n\n"
               + "为什么 HTTPS 内容看不到\n"
               + "Android 7 起，第三方 App 默认只信任系统 CA，不信任用户自己装的证书。不 root 就没有办法替别的 App 解密 HTTPS——这不是本功能没做，是系统限制。要解内容，得把 CA 装进系统证书区（root 后做），或者在 App 自己的 WebView 里抓（也就是上面的网页抓包）。\n\n"
               + "数据去哪了\n"
@@ -331,6 +369,126 @@ public class NetCaptureActivity extends BaseActivity {
         row.addView(sw);
         panel.addView(row);
         return sw;
+    }
+
+    private LinearLayout.LayoutParams rowLp() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.rightMargin = dp(8);
+        return p;
+    }
+
+    private TextView caBtn(String label, View.OnClickListener l) {
+        TextView b = new TextView(this);
+        b.setText(label);
+        b.setTextSize(12);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(14), dp(9), dp(14), dp(9));
+        b.setTextColor(0xFFFFFFFF);
+        b.setBackground(Tools.pillButton(this, 18, true));
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    private void refreshCaState() {
+        try {
+            if (caState == null) return;
+            if (!CaptureCa.ensure(this)) {
+                caState.setText(I18n.t(getApplicationContext(), "证书生成失败：再点一次「重建」试试"));
+                return;
+            }
+            String fp = CaptureCa.fpSha256(this);
+            String show = fp.length() > 16 ? fp.substring(0, 8) + "…" + fp.substring(fp.length() - 12) : fp;
+            boolean in = CaptureCa.installed(this);
+            caState.setText(I18n.t(getApplicationContext(), "指纹") + " " + show + "\n"
+                    + (in ? I18n.t(getApplicationContext(), "状态：已装进系统信任区，HTTPS 正文可以解")
+                          : I18n.t(getApplicationContext(), "状态：还没装。装完才能解 HTTPS 正文，只抓自己的 App 也要装")));
+        } catch (Throwable ignored) {}
+    }
+
+    private void onMitm(boolean on) {
+        NetCapture.setMitmOn(this, on);
+        if (on && !CaptureCa.installed(this)) {
+            toast(I18n.t(getApplicationContext(), "已开解密，但证书还没装：先点「导出证书」再「去安装」"));
+        } else if (on) {
+            toast(I18n.t(getApplicationContext(), "HTTPS 解密已开：重新去别的 App 里刷新页面才会看到正文"));
+        }
+        refreshCaState();
+    }
+
+    private void exportCa() {
+        try {
+            File f = CaptureCa.exportPem(this);
+            if (f == null) {
+                toast(I18n.t(getApplicationContext(), "导出失败：存储目录不可写，先给个存储权限"));
+                return;
+            }
+            toast(I18n.t(getApplicationContext(), "已导出：") + f.getAbsolutePath());
+            try {
+                android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                i.setType("application/x-x509-ca-cert");
+                i.putExtra(android.content.Intent.EXTRA_STREAM, IkFileProvider.uriFor(this, f));
+                i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(android.content.Intent.createChooser(i, I18n.t(getApplicationContext(), "证书发给谁")));
+            } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            toast(I18n.t(getApplicationContext(), "导出失败：") + t.getClass().getSimpleName());
+        }
+    }
+
+    private void installCa() {
+        try {
+            if (!CaptureCa.ensure(this)) {
+                toast(I18n.t(getApplicationContext(), "证书还没生成"));
+                return;
+            }
+            byte[] der = CaptureCa.caDer(this);
+            java.security.KeyStore ks = java.security.KeyStore.getInstance("PKCS12");
+            ks.load(null, null);
+            java.security.cert.Certificate cert = java.security.cert.CertificateFactory.getInstance("X.509")
+                    .generateCertificate(new java.io.ByteArrayInputStream(der));
+            ks.setCertificateEntry("ik-capture-ca", cert);
+            File p12 = new File(getCacheDir(), "ik-capture-ca.p12");
+            java.io.FileOutputStream o = new java.io.FileOutputStream(p12);
+            ks.store(o, "ik".toCharArray());
+            o.close();
+            byte[] body = new byte[(int) p12.length()];
+            java.io.FileInputStream in = new java.io.FileInputStream(p12);
+            int off = 0;
+            while (off < body.length) {
+                int n = in.read(body, off, body.length - off);
+                if (n <= 0) break;
+                off += n;
+            }
+            in.close();
+            android.content.Intent i = android.security.KeyChain.createInstallIntent();
+            i.putExtra(android.security.KeyChain.EXTRA_PKCS12, body);
+            i.putExtra(android.security.KeyChain.EXTRA_NAME, "IK 抓包 CA");
+            startActivity(i);
+        } catch (Throwable t) {
+            // 有的 ROM 不让直接弹安装器，退一步：把证书导出好，带用户去安全设置自己装
+            try {
+                exportCa();
+                toast(I18n.t(getApplicationContext(), "这台机器不让直接弹安装框：已把证书导出到下载目录，去系统设置里选「安装证书 → CA 证书」"));
+                android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS);
+                i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private void resetCa() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(I18n.t(getApplicationContext(), "重建证书"))
+                .setMessage(I18n.t(getApplicationContext(), "旧的 CA 立即作废：已经装进系统的旧证书要手动删掉再装新的，否则 HTTPS 会全部握手失败。确定重建？"))
+                .setNegativeButton(I18n.t(getApplicationContext(), "算了"), null)
+                .setPositiveButton(I18n.t(getApplicationContext(), "重建"), (d, w) -> {
+                    CaptureCa.reset(this);
+                    CaptureCa.ensure(this);
+                    refreshCaState();
+                    toast(I18n.t(getApplicationContext(), "新的 CA 已生成，记得重新导出安装"));
+                })
+                .show();
     }
 
     private void buildFilterChips() {
@@ -488,6 +646,7 @@ public class NetCaptureActivity extends BaseActivity {
         setSwitch(swWeb, NetCapture.webOn(this));
         setSwitch(swVpn, NetCapture.vpnOn(this));
         setSwitch(swBody, NetCapture.keepBody(this));
+        if (swMitm != null) setSwitch(swMitm, NetCapture.mitmOn(this));
 
         renderList();
         updateWarn();
