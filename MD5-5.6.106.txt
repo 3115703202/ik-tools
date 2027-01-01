@@ -1,0 +1,8 @@
+IK 工具箱 5.6.106（666）校验
+----------------------------------------
+IK-5.6.106.apk            42,278,965 B   3efb60bb06e8dd53ed4d60f690b86c49
+IK-5.6.106-full.zip      172,912,718 B   88a3f203cad9c116263906c6f24db14d   （1955 files）
+build.gradle.kts         versionCode 666 / versionName 5.6.106
+assets/i18n_en.json      11036 条
+assets/notice_builtin.json  公告 id 2027-01-01-5.6.106
+生成时间 2027-01-01 17:32 (UTC+8)
