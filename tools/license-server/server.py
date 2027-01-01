@@ -84,7 +84,9 @@ CREATE TABLE IF NOT EXISTS cards (
     created_at   INTEGER NOT NULL DEFAULT 0,
     used_count   INTEGER NOT NULL DEFAULT 0,
     last_seen    INTEGER NOT NULL DEFAULT 0,
-    last_ip      TEXT NOT NULL DEFAULT ''
+    last_ip      TEXT NOT NULL DEFAULT '',
+    claimed_at   INTEGER NOT NULL DEFAULT 0,
+    claim_ip     TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_cards_plugin ON cards(plugin);
 CREATE INDEX IF NOT EXISTS idx_cards_device ON cards(bound_device);
@@ -104,6 +106,16 @@ CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit(ts);
 def init_db():
     with DB_LOCK, db() as conn:
         conn.executescript(SCHEMA)
+        # 老库补列：官网体验卡池要记「谁什么时候领走的」
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(cards)")}
+        if "claimed_at" not in cols:
+            conn.execute("ALTER TABLE cards ADD COLUMN claimed_at INTEGER NOT NULL DEFAULT 0")
+        if "claim_ip" not in cols:
+            conn.execute("ALTER TABLE cards ADD COLUMN claim_ip TEXT NOT NULL DEFAULT ''")
+        # 索引必须等列补齐后再建，否则老库启动就炸
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_cards_claim ON cards(claimed_at)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_cards_claim_ip ON cards(claim_ip)")
+        conn.commit()
 
 
 def audit(ip, action, target, result, detail=""):
@@ -213,6 +225,86 @@ def issue(kind, plugin, days, count, note="", require_bind=0):
                     "expire": "" if info["permanent"] else L.day_str(info["expire"]),
                     "plugin": info["plugin"], "kind": info["kind"], "days": info["days"]})
     return out
+
+
+# ------------------------------------------------- 官网体验卡（限时卡）
+POOL_TAG = "官网体验池"
+
+
+def fmt_code(key):
+    """库里存的是去掉前缀和分隔符的裸串，给用户看的要还原成 IK1-XXXX-… 分组。"""
+    s = (key or "").strip()
+    if s.upper().startswith(L.PREFIX):
+        s = s[len(L.PREFIX):]
+    groups = [s[i:i + 4] for i in range(0, len(s), 4)]
+    return L.PREFIX + "-" + "-".join(groups)
+
+
+def make_pool(count, days, note="", out=None):
+    """批量预生成体验卡：全部登记进库（require_bind=1），并写一份 JSON 给官网静态站。"""
+    batch = time.strftime("%Y-%m-%d", time.localtime())
+    cards = []
+    for _ in range(max(1, min(int(count or 1), 2000))):
+        code = L.make_code(SECRET, 0, "", days)
+        info = L.parse_code(SECRET, code)
+        store_card(code, info["kind"], "", info["days"], info["issued"], info["serial"],
+                   info["expire"], info["permanent"], POOL_TAG + " · " + batch,
+                   require_bind=1)
+        cards.append({"code": code, "days": info["days"],
+                      "expire": "" if info["permanent"] else L.day_str(info["expire"])})
+    payload = {
+        "batch": batch,
+        "days": days,
+        "count": len(cards),
+        "expire": cards[0]["expire"] if cards else "",
+        "note": note or ("每张 %d 天 · 仅 IK 本体 · 首次联网核对绑定设备" % days),
+        "cards": cards,
+    }
+    if out:
+        tmp = out + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        os.replace(tmp, out)
+    return payload
+
+
+def claim_card(ip, day_seconds=86400):
+    """从体验池里发一张：同一 IP 一天内只给一张，同一张卡只发一次。"""
+    now = int(time.time())
+    today = L.today_day()
+    with DB_LOCK, db() as conn:
+        again = conn.execute(
+            "SELECT code,days,expire FROM cards WHERE claim_ip=? AND claimed_at>? "
+            "ORDER BY claimed_at DESC LIMIT 1", (ip, now - day_seconds)).fetchone()
+        if again:
+            left = 0 if not again["expire"] else max(0, again["expire"] - today)
+            return 200, {"ok": True, "code": fmt_code(again["code"]), "days": again["days"],
+                         "left": left, "again": True,
+                         "expire": "" if not again["expire"] else L.day_str(again["expire"]),
+                         "reason": "你刚领过一张，就是下面这张；同一台机器一天只发一张"}
+        for _ in range(3):
+            row = conn.execute(
+                "SELECT code,days,expire FROM cards WHERE claimed_at=0 AND revoked=0 "
+                "AND note LIKE ? ORDER BY serial LIMIT 1", (POOL_TAG + "%",)).fetchone()
+            if not row:
+                return 404, {"ok": False, "reason": "这批体验卡已经发完了，等下一批"}
+            cur = conn.execute("UPDATE cards SET claimed_at=?, claim_ip=? "
+                               "WHERE code=? AND claimed_at=0", (now, ip, row["code"]))
+            conn.commit()
+            if cur.rowcount:
+                left = 0 if not row["expire"] else max(0, row["expire"] - today)
+                return 200, {"ok": True, "code": fmt_code(row["code"]), "days": row["days"],
+                             "left": left, "again": False,
+                             "expire": "" if not row["expire"] else L.day_str(row["expire"]),
+                             "reason": ""}
+        return 429, {"ok": False, "reason": "领的人太多，稍等几秒再点一次"}
+
+
+def pool_left():
+    with DB_LOCK, db() as conn:
+        return conn.execute("SELECT COUNT(*) FROM cards WHERE claimed_at=0 AND revoked=0 "
+                            "AND note LIKE ?", (POOL_TAG + "%",)).fetchone()[0]
 
 
 # ---------------------------------------------------------------- HTTP
@@ -392,6 +484,15 @@ class Handler(BaseHTTPRequestHandler):
             for r in rows:
                 r["code"] = self._pretty(r["code"])
             return self._send(200, {"cards": rows, "total": total, "matched": len(rows)})
+        if path == "/api/pool":
+            # 公开：官网想知道这批体验卡还剩几张（不暴露卡号）
+            with DB_LOCK, db() as conn:
+                row = conn.execute(
+                    "SELECT days, MAX(expire) FROM cards WHERE note LIKE ?",
+                    (POOL_TAG + "%",)).fetchone()
+            return self._send(200, {"left": pool_left(),
+                                    "days": (row[0] or 0) if row else 0,
+                                    "expire": L.day_str(row[1]) if row and row[1] else ""})
         if path == "/api/stats":
             if not self._auth():
                 return self._deny()
@@ -423,7 +524,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0]
-        if path != "/api/verify":
+        if path not in ("/api/verify", "/api/claim"):
             if not self._auth():
                 return self._deny()
             if not self._csrf_ok():
@@ -458,6 +559,15 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 VERIFY_FAIL.pop(ip, None)
             print("  verify %s → %s" % (mask(code), resp.get("valid")), flush=True)
+            return self._send(status, resp)
+
+        if path == "/api/claim":
+            ip = self.client_address[0]
+            status, resp = claim_card(ip)
+            audit(ip, "claim", "pool", "ok" if resp.get("ok") else "empty",
+                  ("again" if resp.get("again") else "issued"))
+            print("  claim %s → %s" % (ip, "ok" if resp.get("ok") else resp.get("reason")),
+                  flush=True)
             return self._send(status, resp)
 
         if path == "/api/issue":
@@ -540,6 +650,10 @@ def main():
     ap.add_argument("--token", default="")
     ap.add_argument("--gen-secret", action="store_true",
                     help="生成新密钥（换密钥后所有旧卡立即失效，App 里的常量也要换）")
+    ap.add_argument("--make-pool", type=int, default=0,
+                    help="批量预生成官网体验卡，生成完就退出（不起服务）")
+    ap.add_argument("--pool-days", type=int, default=7, help="体验卡天数，默认 7")
+    ap.add_argument("--pool-out", default="", help="体验卡清单 JSON 输出路径（给官网静态站用）")
     args = ap.parse_args()
 
     if args.gen_secret:
@@ -570,6 +684,12 @@ def main():
         except Exception:
             pass
     fp = hashlib.sha256(ADMIN_TOKEN.encode()).hexdigest()[:8]
+    if args.make_pool:
+        p = make_pool(args.make_pool, args.pool_days, "", args.pool_out or None)
+        print("体验卡池已生成：%d 张 · %d 天 · 统一到期 %s" % (p["count"], p["days"], p["expire"]))
+        if args.pool_out:
+            print("清单已写到 %s（官网 fetch 它就行，别放仓库根以外的地方）" % args.pool_out)
+        return
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     print("IK 发卡后台已启动：http://%s:%d  管理页 /admin" % (args.host, args.port))
     print("管理口令在 %s（别外传），指纹 %s（对页面上显示的前 8 位即可）" % (TOKEN_PATH, fp))
