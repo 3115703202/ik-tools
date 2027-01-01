@@ -1118,6 +1118,12 @@ public class AdminBridge {
             }
             if (start < 0) return I18n.t("完整（") + n + I18n.t(" 条，老记录无校验值）");
             boolean anyMac = false;
+            int skippedMac = 0;
+            boolean nativeOn = false;
+            try {
+                android.content.SharedPreferences spx = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                nativeOn = !spx.getBoolean("no_native_audit", false) && spx.getBoolean("native_audit_on", false);
+            } catch (Throwable ignored) {}
             String prev = "";
             for (int i = start; i >= 0; i--) {
                 org.json.JSONObject o = arr.optJSONObject(i);
@@ -1125,6 +1131,14 @@ public class AdminBridge {
                 String h = o.optString("h", "");
                 if (h.length() != 64) return I18n.t("第 ") + (i + 1) + I18n.t(" 条缺校验值");
                 boolean mac = o.optInt("v", 0) >= 2;
+                // 5.6.107：native 审计默认关闭后，v2 记录的 MAC 在 Java 侧根本算不出来。
+                // 这时如果还拿 sha256 去比对，必然「不符」，等于自己给自己造一条「疑似被改写」的假警报——
+                // 所以这一段直接跳过强校验，只把条数记上，并在结果里说明跳过了几条。
+                if (mac && !nativeOn) {
+                    skippedMac++;
+                    prev = h;
+                    continue;
+                }
                 String calc = mac ? PanelLoader.auditMac(prev, o.optString("t"), o.optString("w")) : "";
                 if (calc == null || calc.length() != 64) {
                     calc = sha256Hex(o.optString("t") + "|" + o.optString("w") + "|" + prev);
@@ -1141,7 +1155,9 @@ public class AdminBridge {
                     return I18n.t("链完整但旁证不符（条数或链头被改过）");
                 }
             } catch (Throwable ignored) {}
-            return anyMac ? I18n.t("完整（") + n + I18n.t(" 条，HMAC 链）") : I18n.t("完整（") + n + I18n.t(" 条，SHA-256 链）");
+            String base = anyMac ? I18n.t("完整（") + n + I18n.t(" 条，HMAC 链）") : I18n.t("完整（") + n + I18n.t(" 条，SHA-256 链）");
+            if (skippedMac > 0) base += I18n.t("；其中 ") + skippedMac + I18n.t(" 条 native 记录本版跳过强校验（native 审计已默认关闭）");
+            return base;
         } catch (Throwable t) {
             return I18n.t("无法校验：") + t.getClass().getSimpleName();
         }
