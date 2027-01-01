@@ -52,6 +52,9 @@ public class NetCaptureActivity extends BaseActivity {
 
     private String filter = "all";
     private String query = "";
+    private String appPkg = "";                 // 只看某个应用（点行内图标设置）
+    private TextView appChip;                    // 当前应用筛选的提示胶囊
+    private final java.text.SimpleDateFormat hms = new java.text.SimpleDateFormat("HH:mm:ss", Locale.US);
 
     @Override
     protected void onCreate(Bundle b) {
@@ -127,6 +130,19 @@ public class NetCaptureActivity extends BaseActivity {
         filterRow.setOrientation(LinearLayout.HORIZONTAL);
         filterRow.setPadding(0, dp(10), 0, 0);
         filPanel.addView(filterRow);
+
+        appChip = new TextView(this);
+        appChip.setTextSize(12);
+        appChip.setTypeface(Typeface.DEFAULT_BOLD);
+        appChip.setGravity(Gravity.CENTER);
+        appChip.setPadding(dp(12), dp(7), dp(12), dp(7));
+        appChip.setTextColor(0xFFFFFFFF);
+        appChip.setBackground(Tools.pillButton(this, 18, true));
+        appChip.setVisibility(View.GONE);
+        appChip.setOnClickListener(v -> { appPkg = ""; refreshUI(); });
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-2, -2);
+        alp.topMargin = dp(8);
+        filPanel.addView(appChip, alp);
 
         search = new EditText(this);
         search.setSingleLine(true);
@@ -404,6 +420,10 @@ public class NetCaptureActivity extends BaseActivity {
         sb.append(I18n.t(getApplicationContext(), "平均耗时 ")).append(st.avgMs).append("ms");
         sb.append(" · ").append(st.hosts).append(I18n.t(getApplicationContext(), " 个域名"));
         if (st.apps > 0) sb.append(" · ").append(st.apps).append(I18n.t(getApplicationContext(), " 个应用"));
+        if (!st.topApp.isEmpty()) {
+            sb.append(I18n.t(getApplicationContext(), " · 最频繁应用 ")).append(st.topApp)
+                    .append(" (").append(st.topAppN).append(')');
+        }
         if (!st.topHost.isEmpty()) {
             sb.append(I18n.t(getApplicationContext(), " · 最频繁 ")).append(st.topHost).append(" (").append(st.topHostN).append(')');
         }
@@ -433,6 +453,7 @@ public class NetCaptureActivity extends BaseActivity {
             if ("vpn".equals(filter) && !NetCapture.SRC_VPN.equals(r.src)) continue;
             if ("fail".equals(filter) && !r.failed()) continue;
             if ("slow".equals(filter) && r.ms < 1000) continue;
+            if (!appPkg.isEmpty() && !appPkg.equals(r.pkg)) continue;
             if (!query.isEmpty()) {
                 String hay = (r.url == null ? "" : r.url);
                 String h = (r.host == null ? "" : r.host);
@@ -447,8 +468,24 @@ public class NetCaptureActivity extends BaseActivity {
     private void renderList() {
         List<NetCapture.Rec> list = filtered();
         listBox.removeAllViews();
+        // 折叠：来源 + 方法 + URL + 应用 + 状态 相同的，只铺最新一条，旁边标 ×N
+        java.util.LinkedHashMap<String, Integer> idx = new java.util.LinkedHashMap<>();
+        java.util.HashMap<String, Integer> cnt = new java.util.HashMap<>();
+        List<NetCapture.Rec> uniq = new ArrayList<>();
+        for (NetCapture.Rec r : list) {
+            String k = r.src + "|" + r.method + "|" + r.url + "|" + r.pkg + "|" + r.status;
+            if (!idx.containsKey(k)) {
+                idx.put(k, uniq.size());
+                uniq.add(r);
+                cnt.put(k, 1);
+            } else {
+                cnt.put(k, cnt.get(k) + 1);
+            }
+        }
         listHead.setText(I18n.t(getApplicationContext(), "请求列表") + " · " + list.size()
-                + I18n.t(getApplicationContext(), " 条"));
+                + I18n.t(getApplicationContext(), " 条")
+                + (uniq.size() == list.size() ? "" : " · " + uniq.size() + I18n.t(getApplicationContext(), " 行")));
+        refreshAppChip();
         if (list.isEmpty()) {
             emptyText.setVisibility(View.VISIBLE);
             emptyText.setText(NetCapture.size() == 0
@@ -457,12 +494,17 @@ public class NetCaptureActivity extends BaseActivity {
             return;
         }
         emptyText.setVisibility(View.GONE);
-        int n = Math.min(list.size(), RENDER_MAX);
-        for (int i = 0; i < n; i++) listBox.addView(rowView(list.get(i)));
-        if (list.size() > n) {
+        int n = Math.min(uniq.size(), RENDER_MAX);
+        for (int i = 0; i < n; i++) {
+            NetCapture.Rec r = uniq.get(i);
+            String k = r.src + "|" + r.method + "|" + r.url + "|" + r.pkg + "|" + r.status;
+            Integer c = cnt.get(k);
+            listBox.addView(rowView(r, c == null ? 1 : c));
+        }
+        if (uniq.size() > n) {
             TextView more = new TextView(this);
-            more.setText(I18n.t(getApplicationContext(), "还有 ") + (list.size() - n)
-                    + I18n.t(getApplicationContext(), " 条没铺开（导 HAR 能看全）"));
+            more.setText(I18n.t(getApplicationContext(), "还有 ") + (uniq.size() - n)
+                    + I18n.t(getApplicationContext(), " 行没铺开（导 HAR 能看全）"));
             more.setTextSize(11);
             more.setTextColor(Tools.subTextColor(this));
             more.setPadding(0, dp(8), 0, 0);
@@ -470,7 +512,67 @@ public class NetCaptureActivity extends BaseActivity {
         }
     }
 
-    private View rowView(NetCapture.Rec r) {
+    /** 应用筛选胶囊：只在点了某个应用图标之后出现，点它取消 */
+    private void refreshAppChip() {
+        if (appChip == null) return;
+        if (appPkg.isEmpty()) {
+            appChip.setVisibility(View.GONE);
+            return;
+        }
+        appChip.setVisibility(View.VISIBLE);
+        appChip.setText(I18n.t(getApplicationContext(), "只看 ") + NetCapture.labelOf(this, appPkg) + "  ×");
+    }
+
+    /** 长按一条记录：复制、只看这个应用、删掉这条 */
+    private void showRowMenu(NetCapture.Rec r) {
+        final List<String> items = new ArrayList<>();
+        final List<Runnable> acts = new ArrayList<>();
+        items.add(I18n.t(getApplicationContext(), "复制 URL"));
+        acts.add(() -> { copy(r.url); toast(I18n.t(getApplicationContext(), "URL 已复制")); });
+        items.add(I18n.t(getApplicationContext(), "复制 cURL"));
+        acts.add(() -> { copy(NetCapture.curl(r)); toast(I18n.t(getApplicationContext(), "cURL 已复制")); });
+        items.add(I18n.t(getApplicationContext(), "复制全文"));
+        acts.add(() -> { copy(fullText(r)); toast(I18n.t(getApplicationContext(), "全部内容已复制")); });
+        if (!r.pkg.isEmpty()) {
+            items.add(I18n.t(getApplicationContext(), "只看这个应用：")
+                    + (r.appLabel == null || r.appLabel.isEmpty() ? r.pkg : r.appLabel));
+            acts.add(() -> { appPkg = r.pkg; refreshUI(); });
+        }
+        items.add(I18n.t(getApplicationContext(), "删掉这条"));
+        acts.add(() -> {
+            NetCapture.remove(r.id);
+            refreshUI();
+            toast(I18n.t(getApplicationContext(), "已删掉这条"));
+        });
+        new android.app.AlertDialog.Builder(this)
+                .setItems(items.toArray(new String[0]), (d, i) -> {
+                    try { acts.get(i).run(); } catch (Throwable ignored) {}
+                })
+                .show();
+    }
+
+    /** 导出文件名里的筛选标记，避免几次导出分不清 */
+    private String exportTag() {
+        StringBuilder sb = new StringBuilder();
+        if (!"all".equals(filter)) {
+            if ("web".equals(filter)) sb.append("web");
+            else if ("vpn".equals(filter)) sb.append("vpn");
+            else if ("fail".equals(filter)) sb.append("fail");
+            else if ("slow".equals(filter)) sb.append("slow");
+        }
+        if (!appPkg.isEmpty()) {
+            if (sb.length() > 0) sb.append('-');
+            sb.append(appPkg.replace('.', '_'));
+        }
+        if (!query.isEmpty()) {
+            if (sb.length() > 0) sb.append('-');
+            sb.append(query.replaceAll("[^a-zA-Z0-9]", "_"));
+        }
+        String out = sb.toString();
+        return out.length() > 40 ? out.substring(0, 40) : out;
+    }
+
+    private View rowView(NetCapture.Rec r, int dup) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(12), dp(10), dp(12), dp(10));
@@ -507,8 +609,23 @@ public class NetCaptureActivity extends BaseActivity {
         t.setSingleLine(true);
         t.setPadding(dp(8), 0, 0, 0);
         top.addView(t);
+        if (dup > 1) {
+            TextView dn = new TextView(this);
+            dn.setText("×" + dup);
+            dn.setTextSize(9);
+            dn.setTypeface(Typeface.DEFAULT_BOLD);
+            dn.setTextColor(Tools.accentColor(this));
+            dn.setPadding(dp(8), 0, 0, 0);
+            top.addView(dn);
+        }
         View spacer = new View(this);
         top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
+
+        TextView tt = new TextView(this);
+        tt.setText(hms.format(new java.util.Date(r.ts)));
+        tt.setTextSize(9);
+        tt.setTextColor(Tools.subTextColor(this));
+        top.addView(tt);
         box.addView(top);
 
         // 名称左边挂应用图标：一眼看出这条是谁发的
@@ -521,6 +638,13 @@ public class NetCaptureActivity extends BaseActivity {
             iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(17), dp(17));
             ilp.rightMargin = dp(7);
+            if (!r.pkg.isEmpty()) {
+                iv.setOnClickListener(v -> {
+                    appPkg = r.pkg;
+                    refreshUI();
+                    toast(I18n.t(getApplicationContext(), "只看 ") + r.appLabel);
+                });
+            }
             hostRow.addView(iv, ilp);
         }
         TextView host = new TextView(this);
@@ -567,6 +691,7 @@ public class NetCaptureActivity extends BaseActivity {
         }
 
         box.setOnClickListener(v -> openDetail(r));
+        box.setOnLongClickListener(v -> { showRowMenu(r); return true; });
         Tools.addPressAnimation(box);
         return box;
     }
@@ -728,13 +853,16 @@ public class NetCaptureActivity extends BaseActivity {
 
     private void doExportHar() {
         try {
-            if (NetCapture.size() == 0) {
-                toast(I18n.t(getApplicationContext(), "还没有记录可导"));
+            List<NetCapture.Rec> picked = filtered();
+            if (picked.isEmpty()) {
+                toast(I18n.t(getApplicationContext(), "当前筛选下没有记录可导"));
                 return;
             }
-            File f = NetCapture.exportHar(this);
+            File f = NetCapture.exportHar(this, picked, exportTag());
             UiKit.sheet(this, I18n.t(getApplicationContext(), "已导出 HAR"),
-                    f.getAbsolutePath() + "\n\n" + I18n.t(getApplicationContext(), "Chrome DevTools、Charles、Postman 都能直接导入。"),
+                    I18n.t(getApplicationContext(), "这次只导当前筛选出来的 ") + picked.size()
+                            + I18n.t(getApplicationContext(), " 条（不是全部记录）。\n\n") + f.getAbsolutePath()
+                            + "\n\n" + I18n.t(getApplicationContext(), "Chrome DevTools、Charles、Postman 都能直接导入。"),
                     I18n.t(getApplicationContext(), "知道了"), null, null, null).show();
         } catch (Throwable t) {
             toast(I18n.t(getApplicationContext(), "导出失败：") + P0.errorText(t));
@@ -743,13 +871,16 @@ public class NetCaptureActivity extends BaseActivity {
 
     private void doExportTxt() {
         try {
-            if (NetCapture.size() == 0) {
-                toast(I18n.t(getApplicationContext(), "还没有记录可导"));
+            List<NetCapture.Rec> picked = filtered();
+            if (picked.isEmpty()) {
+                toast(I18n.t(getApplicationContext(), "当前筛选下没有记录可导"));
                 return;
             }
-            File f = NetCapture.exportTxt(this);
+            File f = NetCapture.exportTxt(this, picked, exportTag());
             UiKit.sheet(this, I18n.t(getApplicationContext(), "已导出文本"),
-                    f.getAbsolutePath(), I18n.t(getApplicationContext(), "知道了"), null, null, null).show();
+                    I18n.t(getApplicationContext(), "这次只导当前筛选出来的 ") + picked.size()
+                            + I18n.t(getApplicationContext(), " 条。\n\n") + f.getAbsolutePath(),
+                    I18n.t(getApplicationContext(), "知道了"), null, null, null).show();
         } catch (Throwable t) {
             toast(I18n.t(getApplicationContext(), "导出失败：") + P0.errorText(t));
         }

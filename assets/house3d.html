@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>建家模拟器 · 3D 1.58.0</title>
+<title>建家模拟器 · 3D 1.69.0</title>
 <link rel="icon" href="data:,">
 <link rel="manifest" href="house3d.webmanifest">
 <meta name="theme-color" content="#05080e">
@@ -287,7 +287,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);
   background:rgba(255,255,255,.05);color:var(--dim);font-size:10.5px;font-family:inherit;margin-bottom:7px}
 
 /* ============ 回放条 ============ */
-#replayBar{position:fixed;left:9px;right:9px;bottom:calc(env(safe-area-inset-bottom) + 90px);z-index:23;
+#replayBar{position:fixed;left:9px;right:9px;bottom:calc(env(safe-area-inset-bottom) + 104px);z-index:23;
   display:none;align-items:center;gap:9px;padding:9px 11px;border-radius:16px;
   background:var(--glass);border:1px solid rgba(255,115,100,.34);box-shadow:var(--shadow),var(--inset);
   backdrop-filter:blur(18px) saturate(150%);overflow:hidden}
@@ -619,8 +619,8 @@ body.en .tl span{letter-spacing:0}
     <div class="div"></div>
     <button id="btnWalk" title="第一人称进屋">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 8v6"/><path d="m12 14-3 6"/><path d="m12 14 3 6"/></svg>进屋</button>
-    <button id="btnFire" title="炮塔射界">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg>火力</button>
+    <button id="btnFire" title="爆破 / 抄家：C4、火箭弹、爆速炸药、燃烧瓶">
+      <svg viewBox="0 0 24 24"><circle cx="10.5" cy="14" r="6"/><path d="M15 9.5 20 4.5"/><path d="M18.5 3.5h2v2"/><path d="M10.5 5.5V3"/></svg>爆破</button>
     <button id="btnRoute" title="最省炸家路线">
       <svg viewBox="0 0 24 24"><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="7.5" r="2"/><path d="M8 18.5h5a4 4 0 0 0 4-4V10"/></svg>路线</button>
     <div class="div"></div>

@@ -1,0 +1,12 @@
+{
+  "name": "手机控手机 · IK 快传",
+  "short_name": "IK 快传",
+  "start_url": "ikrc.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1018",
+  "theme_color": "#0e1320",
+  "icons": [
+    { "src": "ikrc-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

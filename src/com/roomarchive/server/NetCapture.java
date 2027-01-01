@@ -98,6 +98,9 @@ public class NetCapture {
         public String topHost = "";
         public int topHostN;
         public int apps;          // 抓到几个应用（整机记录按包名去重）
+        public String topApp = "";     // 最频繁的应用名
+        public int topAppN;
+        public int hook;          // 钩子回执条数（判断网页抓包链路通没通）
     }
 
     private static final ArrayDeque<Rec> LIST = new ArrayDeque<>();
@@ -268,6 +271,17 @@ public class NetCapture {
         return d;
     }
 
+    /** 包名 → 应用名（界面按包名筛的时候要用） */
+    public static String labelOf(Context c, String pkg) {
+        if (pkg == null || pkg.isEmpty() || c == null) return "";
+        try {
+            android.content.pm.PackageManager pm = c.getPackageManager();
+            CharSequence l = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0));
+            if (l != null && l.length() > 0) return l.toString();
+        } catch (Throwable ignored) {}
+        return pkg;
+    }
+
     /** 清空记录时把包名缓存留着（App 不会变），只清图标之外的统计无关 */
     public static void clearAppCache() {
         synchronized (ICONS) { ICONS.clear(); }
@@ -282,6 +296,25 @@ public class NetCapture {
         synchronized (LIST) { return LIST.size(); }
     }
 
+    /** 删掉一条（长按菜单用） */
+    public static boolean remove(long id) {
+        boolean hit = false;
+        synchronized (LIST) {
+            java.util.Iterator<Rec> it = LIST.iterator();
+            while (it.hasNext()) {
+                Rec r = it.next();
+                if (r.id == id) {
+                    bodyChars -= r.reqBody.length() + r.resBody.length();
+                    it.remove();
+                    hit = true;
+                    break;
+                }
+            }
+        }
+        if (hit) fire();
+        return hit;
+    }
+
     public static void clear() {
         synchronized (LIST) {
             LIST.clear();
@@ -294,6 +327,8 @@ public class NetCapture {
         Stats s = new Stats();
         Map<String, Integer> byHost = new TreeMap<>();
         java.util.HashSet<String> byApp = new java.util.HashSet<>();
+        Map<String, Integer> appN = new TreeMap<>();
+        Map<String, String> appName = new TreeMap<>();
         long sum = 0;
         synchronized (LIST) {
             for (Rec r : LIST) {
@@ -304,12 +339,24 @@ public class NetCapture {
                 sum += Math.max(0, r.ms);
                 String h = r.host == null ? "" : r.host;
                 if (!h.isEmpty()) byHost.put(h, byHost.containsKey(h) ? byHost.get(h) + 1 : 1);
-                if (r.pkg != null && !r.pkg.isEmpty()) byApp.add(r.pkg);
+                if (r.pkg != null && !r.pkg.isEmpty()) {
+                    byApp.add(r.pkg);
+                    appN.put(r.pkg, appN.containsKey(r.pkg) ? appN.get(r.pkg) + 1 : 1);
+                    if (r.appLabel != null && !r.appLabel.isEmpty()) appName.put(r.pkg, r.appLabel);
+                }
+                if ("hook".equals(r.kind)) s.hook++;
             }
         }
         s.avgMs = s.total == 0 ? 0 : sum / s.total;
         s.hosts = byHost.size();
         s.apps = byApp.size();
+        for (Map.Entry<String, Integer> e : appN.entrySet()) {
+            if (e.getValue() > s.topAppN) {
+                s.topAppN = e.getValue();
+                String nm = appName.get(e.getKey());
+                s.topApp = nm == null || nm.isEmpty() ? e.getKey() : nm;
+            }
+        }
         for (Map.Entry<String, Integer> e : byHost.entrySet()) {
             if (e.getValue() > s.topHostN) { s.topHostN = e.getValue(); s.topHost = e.getKey(); }
         }
@@ -395,9 +442,19 @@ public class NetCapture {
             Rec r = new Rec();
             r.src = SRC_WEB;
             r.kind = kind == null ? "js" : kind;
-            r.err = msg == null ? "" : msg;
-            r.url = "";
-            r.host = "页面脚本";
+            if ("hook".equals(r.kind)) {
+                // 钩子挂上时回一条：看到这条就说明网页抓包的链路是通的
+                r.status = 200;
+                r.method = "HOOK";
+                r.ms = 0;
+                r.url = msg == null ? "" : msg;
+                r.host = "钩子";
+                r.note = "网页钩子已挂上";
+            } else {
+                r.err = msg == null ? "" : msg;
+                r.url = "";
+                r.host = "页面脚本";
+            }
             NetCapture.push(app, r);
         }
     }
@@ -440,6 +497,7 @@ public class NetCapture {
      */
     public static String js() {
         return "(function(){if(window.__iknet)return;window.__iknet=1;var B=window.IKNet;if(!B)return;"
+            + "try{B.note('hook',location.href);}catch(e){}"
             + "var MAX=4096,QA=[],QT=0;"
             + "function cut(s){s=String(s==null?'':s);return s.length>MAX?(s.slice(0,MAX)+'…(共'+s.length+'字符)'):s;}"
             + "function send(o){try{B.push(JSON.stringify(o));}catch(e){try{B.note('js','push失败 '+e);}catch(x){}}}"
@@ -520,7 +578,15 @@ public class NetCapture {
 
     /** 导出 HAR（Chrome DevTools / Charles / Postman 都能直接导入） */
     public static File exportHar(Context c) throws Exception {
-        List<Rec> list = snapshot();
+        return exportHar(c, snapshot(), "");
+    }
+
+    /**
+     * 只导出给定这批（界面上筛了什么就导什么）。
+     * tag 非空时写进文件名，免得导完分不清是哪一次筛选出来的。
+     */
+    public static File exportHar(Context c, List<Rec> list, String tag) throws Exception {
+        if (list == null) list = snapshot();
         SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US);
         JSONObject log = new JSONObject();
         log.put("version", "1.2");
@@ -599,7 +665,8 @@ public class NetCapture {
 
         File dir = new File(FileStore.outDir(c), "抓包");
         if (!dir.exists()) dir.mkdirs();
-        File f = new File(dir, "netcap-" + new SimpleDateFormat("MMdd-HHmmss", Locale.US).format(new Date()) + ".har");
+        String suffix = (tag == null || tag.isEmpty()) ? "" : "-" + tag;
+        File f = new File(dir, "netcap-" + new SimpleDateFormat("MMdd-HHmmss", Locale.US).format(new Date()) + suffix + ".har");
         FileOutputStream fos = new FileOutputStream(f);
         try {
             fos.write(root.toString(1).getBytes(StandardCharsets.UTF_8));
@@ -611,16 +678,22 @@ public class NetCapture {
 
     /** 导出人读的文本清单（排查时贴给别人看更方便） */
     public static File exportTxt(Context c) throws Exception {
-        List<Rec> list = snapshot();
+        return exportTxt(c, snapshot(), "");
+    }
+
+    public static File exportTxt(Context c, List<Rec> list, String tag) throws Exception {
+        if (list == null) list = snapshot();
         StringBuilder sb = new StringBuilder();
         sb.append("# IK 网络抓包 · ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date())).append('\n');
-        sb.append("# 共 ").append(list.size()).append(" 条\n\n");
+        sb.append("# 共 ").append(list.size()).append(" 条")
+          .append(tag == null || tag.isEmpty() ? "" : "（筛选：" + tag + "）").append("\n\n");
         SimpleDateFormat hms = new SimpleDateFormat("HH:mm:ss.SSS", Locale.US);
         for (Rec r : list) {
             sb.append('[').append(hms.format(new Date(r.ts))).append("] ")
               .append(SRC_VPN.equals(r.src) ? "整机" : "网页").append(" · ")
               .append(r.kind).append(" · ").append(r.method).append(' ')
               .append(r.url).append(" → ").append(r.status)
+              .append(r.appLabel == null || r.appLabel.isEmpty() ? "" : " · " + r.appLabel)
               .append(" · ").append(r.ms).append("ms");
             if (!r.sni.isEmpty()) sb.append(" · SNI=").append(r.sni);
             if (r.resSize >= 0) sb.append(" · ").append(r.resSize).append("B");
@@ -629,7 +702,8 @@ public class NetCapture {
         }
         File dir = new File(FileStore.outDir(c), "抓包");
         if (!dir.exists()) dir.mkdirs();
-        File f = new File(dir, "netcap-" + new SimpleDateFormat("MMdd-HHmmss", Locale.US).format(new Date()) + ".txt");
+        String suffix = (tag == null || tag.isEmpty()) ? "" : "-" + tag;
+        File f = new File(dir, "netcap-" + new SimpleDateFormat("MMdd-HHmmss", Locale.US).format(new Date()) + suffix + ".txt");
         FileOutputStream fos = new FileOutputStream(f);
         try {
             fos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
