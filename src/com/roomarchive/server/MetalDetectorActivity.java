@@ -124,8 +124,9 @@ public class MetalDetectorActivity extends BaseActivity implements SensorEventLi
         final boolean land = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(16), dp(18), dp(28));
+        root.setPadding(dp(18), 0, dp(18), dp(28));
         scroll.addView(root, new ScrollView.LayoutParams(-1, -2));
+        UiKit.skirtBars(this, scroll, dp(16), 0);
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);

@@ -32,8 +32,9 @@ public class FpsActivity extends BaseActivity {
         sv.setBackground(Tools.bgWithGlow(this));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(18), dp(20), dp(32));
+        root.setPadding(dp(20), 0, dp(20), dp(32));
         sv.addView(root, new ScrollView.LayoutParams(-1, -2));
+        UiKit.skirtBars(this, sv, dp(18), 0);
 
         root.addView(UiKit.header(this, "PERFORMANCE", I18n.t("帧率监测"),
                 I18n.t("实时悬浮窗显示 FPS 与每帧耗时；低于 30 帧会变红。进游戏前开，退出后关。")));

@@ -405,6 +405,11 @@ public class NetCapture {
             + "})();";
     }
 
+    /** 已挂上桥的 WebView 数量（抓包页用来判断网页抓包到底有没有挂进页面） */
+    public static int webAttached() {
+        synchronized (ATTACHED) { return ATTACHED.size(); }
+    }
+
     /** 从 Activity 里把现存 WebView 全部挂上（幂等；BaseActivity 每个页面进前台都会调一次） */
     public static void attachAll(Activity a) {
         if (a == null) return;

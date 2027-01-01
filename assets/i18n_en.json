@@ -10973,5 +10973,9 @@
 "隧道建立失败": "Tunnel failed",
 "页面脚本": "Page script",
 "，打开别的 App 用一会儿再回来看": ", use another app for a while, then come back",
-"端到端": "end to end"
+"端到端": "end to end",
+"网页钩子：已挂 ": "Hook attached to ",
+" 个 WebView": " WebView(s)",
+"（回插件页面刷新一下才会挂上）": " (open a plugin page to attach it)",
+"（去插件页面点几下就有记录）": " (tap around in a plugin page to get records)"
 }

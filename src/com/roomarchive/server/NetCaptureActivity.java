@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
@@ -65,8 +66,9 @@ public class NetCaptureActivity extends BaseActivity {
         sv.setBackground(Tools.bgWithGlow(this));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(18), dp(20), dp(34));
+        root.setPadding(dp(20), 0, dp(20), dp(34));
         sv.addView(root, new ScrollView.LayoutParams(-1, -2));
+        UiKit.skirtBars(this, sv, dp(18), 0);
 
         root.addView(UiKit.header(this, "NET CAPTURE", I18n.t(getApplicationContext(), "网络抓包"),
                 I18n.t(getApplicationContext(), "两种抓法：插件网页里的请求（免 root、免证书，连正文都能看）；整机的 HTTP 明文与 HTTPS 连接元数据（域名/SNI/字节数/耗时，内容不解密）。")));
@@ -407,6 +409,11 @@ public class NetCaptureActivity extends BaseActivity {
         sb.append('\n').append(I18n.t(getApplicationContext(), "整机抓包状态："))
                 .append(NetCaptureVpnService.isRunning() ? I18n.t(getApplicationContext(), "运行中 · 端口 ")
                         + NetCaptureVpnService.PORT : I18n.t(getApplicationContext(), "未启动"));
+        int hooked = NetCapture.webAttached();
+        sb.append('\n').append(I18n.t(getApplicationContext(), "网页钩子：已挂 ")).append(hooked)
+                .append(I18n.t(getApplicationContext(), " 个 WebView"));
+        if (hooked == 0) sb.append(I18n.t(getApplicationContext(), "（回插件页面刷新一下才会挂上）"));
+        else if (st.web == 0) sb.append(I18n.t(getApplicationContext(), "（去插件页面点几下就有记录）"));
         subLine.setText(sb.toString());
 
         setSwitch(swWeb, NetCapture.webOn(this));
@@ -490,27 +497,15 @@ public class NetCaptureActivity extends BaseActivity {
         top.addView(m);
 
         TextView t = new TextView(this);
-        t.setText(String.format(Locale.US, "%dms", r.ms));
+        StringBuilder meta = new StringBuilder();
+        meta.append(String.format(Locale.US, "%dms", r.ms));
+        if (r.resSize > 0) meta.append(" · ").append(sizeText(r.resSize));
+        t.setText(meta.toString());
         t.setTextSize(10);
         t.setTextColor(Tools.subTextColor(this));
+        t.setSingleLine(true);
         t.setPadding(dp(8), 0, 0, 0);
         top.addView(t);
-        if (r.resSize > 0) {
-            TextView sz = new TextView(this);
-            sz.setText(sizeText(r.resSize));
-            sz.setTextSize(10);
-            sz.setTextColor(Tools.subTextColor(this));
-            sz.setPadding(dp(8), 0, 0, 0);
-            top.addView(sz);
-        }
-        if (!r.sni.isEmpty()) {
-            TextView sn = new TextView(this);
-            sn.setText("SNI");
-            sn.setTextSize(9);
-            sn.setTextColor(0xFF60A5FA);
-            sn.setPadding(dp(8), 0, 0, 0);
-            top.addView(sn);
-        }
         View spacer = new View(this);
         top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
         box.addView(top);
@@ -521,14 +516,32 @@ public class NetCaptureActivity extends BaseActivity {
         host.setTypeface(Typeface.DEFAULT_BOLD);
         host.setTextColor(Tools.textColor(this));
         host.setSingleLine(true);
+        host.setEllipsize(TextUtils.TruncateAt.END);
         box.addView(host);
 
-        TextView path = new TextView(this);
-        path.setText(pathOf(r.url));
-        path.setTextSize(11);
-        path.setTextColor(Tools.subTextColor(this));
-        path.setSingleLine(true);
-        box.addView(path);
+        // SNI 标记和路径走同一行：放 top 行一旦域名长就把「SNI」挤成竖排单字，很难看
+        String pathStr = pathOf(r.url);
+        boolean showPath = pathStr != null && !pathStr.isEmpty() && !"/".equals(pathStr);
+        if (!r.sni.isEmpty() || showPath) {
+            android.text.SpannableStringBuilder pb = new android.text.SpannableStringBuilder();
+            if (!r.sni.isEmpty()) {
+                int s0 = pb.length();
+                pb.append("SNI");
+                pb.setSpan(new android.text.style.ForegroundColorSpan(0xFF60A5FA), s0, pb.length(),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            if (showPath) {
+                if (pb.length() > 0) pb.append(" · ");
+                pb.append(pathStr);
+            }
+            TextView path = new TextView(this);
+            path.setText(pb);
+            path.setTextSize(11);
+            path.setTextColor(Tools.subTextColor(this));
+            path.setSingleLine(true);
+            path.setEllipsize(TextUtils.TruncateAt.END);
+            box.addView(path);
+        }
 
         if (!r.err.isEmpty()) {
             TextView er = new TextView(this);

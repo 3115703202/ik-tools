@@ -82,8 +82,9 @@ public class SecurityShieldActivity extends BaseActivity {
         sv.setBackground(Tools.bgWithGlow(this));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(18), dp(20), dp(34));
+        root.setPadding(dp(20), 0, dp(20), dp(34));
         sv.addView(root, new ScrollView.LayoutParams(-1, -2));
+        UiKit.skirtBars(this, sv, dp(18), 0);
 
         root.addView(UiKit.header(this, "SECURITY CENTER", I18n.t("安全中心"),
                 I18n.t("看清楚现在能管到什么程度、这份 IK 有没有被动过、哪些应用权限组合有点危险。全部本地计算。")));

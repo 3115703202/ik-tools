@@ -3,9 +3,12 @@ package com.roomarchive.server;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
@@ -16,6 +19,31 @@ import android.widget.TextView;
 public final class UiKit {
 
     private UiKit() {}
+
+    /**
+     * 让滚动根容器避开状态栏 / 导航栏。
+     * 这些页面都开了 SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN，窗口铺到状态栏底下，
+     * 如果只在内容 LinearLayout 上加内边距，滚上去的内容还是会钻到时间栏下面被压住；
+     * 所以内边距要加在 ScrollView 自己身上（clipToPadding 默认开着，内容不越过这条线）。
+     * 只有窗口真的铺到系统栏底下时 inset 才是非 0，普通窗口补 0，不会多出一块空白。
+     */
+    public static void skirtBars(final Activity a, final ScrollView sv, final int extraTop, final int extraBottom) {
+        sv.setClipToPadding(true);
+        sv.setPadding(0, extraTop, 0, extraBottom);
+        if (Build.VERSION.SDK_INT < 21) return;
+        sv.post(new Runnable() {
+            @Override public void run() {
+                try {
+                    WindowInsets wi = a.getWindow().getDecorView().getRootWindowInsets();
+                    if (wi == null) return;
+                    int t = Math.max(0, wi.getSystemWindowInsetTop());
+                    int b = Math.max(0, wi.getSystemWindowInsetBottom());
+                    if (t == 0 && b == 0) return;
+                    sv.setPadding(0, extraTop + t, 0, extraBottom + b);
+                } catch (Throwable ignored) {}
+            }
+        });
+    }
 
     /** 统一页头：返回胶囊 + 小标签 + 渐变标题 + 一句说明。 */
     public static LinearLayout header(Activity a, String kicker, String title, String sub) {

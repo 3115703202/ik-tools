@@ -41,8 +41,9 @@ public class AdBlockActivity extends BaseActivity {
         sv.setBackground(Tools.bgWithGlow(this));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(18), dp(20), dp(34));
+        root.setPadding(dp(20), 0, dp(20), dp(34));
         sv.addView(root, new ScrollView.LayoutParams(-1, -2));
+        UiKit.skirtBars(this, sv, dp(18), 0);
 
         root.addView(UiKit.header(this, "AD BLOCK", I18n.t(getApplicationContext(), "广告拦截"),
                 I18n.t(getApplicationContext(), "双模式：内置浏览器请求级拦截 + 本地 VPN 的全局 DNS 过滤。开了全局模式，其他 App 里的独立广告域名也会被拦，不接管全部流量。")));

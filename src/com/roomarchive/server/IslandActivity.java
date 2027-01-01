@@ -42,8 +42,9 @@ public class IslandActivity extends BaseActivity {
         sv.setBackground(Tools.bgWithGlow(this));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(18), dp(20), dp(36));
+        root.setPadding(dp(20), 0, dp(20), dp(36));
         sv.addView(root);
+        UiKit.skirtBars(this, sv, dp(18), 0);
 
         root.addView(UiKit.header(this, "DYNAMIC ISLAND", I18n.t(getApplicationContext(), "IK 灵动岛"),
                 I18n.t(getApplicationContext(), "把通知、充电、音量、音乐收进顶部胶囊；先完成 5 项必需权限。")));
