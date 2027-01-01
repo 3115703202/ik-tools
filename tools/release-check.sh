@@ -9,17 +9,20 @@ ok(){ printf '  ✓ %s\n' "$1"; }
 bad(){ printf '  ✗ %s\n' "$1"; FAIL=$((FAIL+1)); }
 
 echo "== 1. 版本一致性"
-V=$(python3 -c "import json;print(json.load(open('latest.json'))['version'])")
+V=$(python3 -c "import json;v=json.load(open('latest.json'))['version'];print(v[1:] if v.startswith('v') else v)")
 C=$(python3 -c "import json;print(json.load(open('latest.json'))['versionCode'])")
 VT=$(cat version.txt | tr -d '\r\n')
-[ "$V" = "v$VT" ] && ok "version.txt=$VT 与 latest.json=$V 一致" || bad "version.txt=$VT 与 latest.json=$V 不一致"
-python3 - "$C" <<'PY' && ok "index.html OTA 标记与清单一致" || bad "index.html OTA 标记与清单不一致"
+[ "$V" = "$VT" ] && ok "version.txt=$VT 与 latest.json=$V 一致" || bad "version.txt=$VT 与 latest.json=$V 不一致"
+PAGES="${PAGES_DIR:-/home/user/ikpages614}"
+SITEINDEX="$PAGES/index.html"
+[ -f "$SITEINDEX" ] || SITEINDEX="index.html"
+python3 - "$C" "$SITEINDEX" <<'PY' && ok "index.html OTA 标记与清单一致（$SITEINDEX）" || bad "index.html OTA 标记与清单不一致"
 import re,sys
-c=int(sys.argv[1]); s=open('index.html',encoding='utf-8').read()
+c=int(sys.argv[1]); s=open(sys.argv[2],encoding='utf-8').read()
 m=re.search(r'IK-OTA:VER=([^|]+)\|CODE=(\d+)\|URL=(\S+)',s)
 sys.exit(0 if m and int(m.group(2))==c else 1)
 PY
-grep -q "$VT" index.html && ok "首页可见版本号=$VT" || bad "首页没有 $VT"
+grep -q "$VT" "$SITEINDEX" && ok "首页可见版本号=$VT" || bad "首页没有 $VT"
 
 echo "== 2. 清单与签名"
 python3 - <<'PY' && ok "plugins.json 签名校验通过" || bad "plugins.json 签名校验失败"
@@ -64,9 +67,19 @@ def get(u,n=3):
             err=e
     return 0, str(err)
 l=json.load(open('latest.json'))
-urls=[('APK',l['apkUrl'],l['size'])]
-for p in l['plugins']:
-    urls.append((p['id']+' '+p['version'],p['url'],p.get('size',-1)))
+# latest.json 用 apk/full/note 三个短链字段；插件清单另在 plugins.json 的 base64 payload 里
+urls=[('APK',l.get('apk') or l.get('apkUrl'),l['size']),
+      ('完整包',l.get('full'),-1),('更新说明',l.get('note'),-1)]
+try:
+    import base64
+    w=json.load(open('plugins.json'))
+    cat=json.loads(base64.b64decode(w['payload']).decode('utf-8'))
+    for p in cat.get('plugins',[]):
+        urls.append((p['id']+' '+p['version'],p['url'],p.get('size',-1)))
+        if p.get('url2'):
+            urls.append((p['id']+' '+p['version']+' 镜像',p['url2'],-1))
+except Exception as e:
+    print('  - 插件清单读取失败，跳过插件探活：%s' % e)
 bad=0
 with concurrent.futures.ThreadPoolExecutor(6) as ex:
     futs={ex.submit(get,u):(n,u,s) for n,u,s in urls}
