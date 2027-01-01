@@ -207,6 +207,19 @@ public final class CaptureCa {
         try { return MessageDigest.getInstance("SHA-256").digest(b); } catch (Throwable t) { return new byte[32]; }
     }
 
+    /** 到期时间（毫秒）；0 表示读不出来。 */
+    public static long expireAt(Context c) {
+        try {
+            if (!ensure(c)) return 0;
+            java.security.cert.X509Certificate x = (java.security.cert.X509Certificate)
+                    CertificateFactory.getInstance("X.509")
+                            .generateCertificate(new java.io.ByteArrayInputStream(caDer));
+            return x.getNotAfter().getTime();
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
     /** 系统信任区里有没有这张 CA（用户装过就是 true）。 */
     public static boolean installed(Context c) {
         try {

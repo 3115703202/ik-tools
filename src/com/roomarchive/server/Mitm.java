@@ -77,7 +77,14 @@ final class Mitm {
 
             TlsIO tio = new TlsIO(eng, prefixed(rawIn, firstHello), rawOut);
             if (!tio.handshake()) {
-                rec(app, host, port, t0, null, null, uid, "HTTPS 握手失败（客户端不信任 IK 抓包 CA 时会这样）", true);
+                // 第一道墙：客户端不认这张 CA。记下来，下次同域名直接走隧道，别反复撞
+                NetCapture.addMitmSkip(app, host);
+                boolean ca = false;
+                try { ca = CaptureCa.installed(app); } catch (Throwable ignored) {}
+                rec(app, host, port, t0, null, null, uid,
+                        ca ? "HTTPS 握手失败：客户端不信任 IK 抓包 CA，已把这个域名记进「不再解密」，下次直接走隧道"
+                           : "HTTPS 握手失败：CA 还没装进系统信任区，已把这个域名记进「不再解密」；装完证书后在抓包页点「清空跳过」重试",
+                        true);
                 return false;
             }
 
@@ -152,7 +159,9 @@ final class Mitm {
             return true;
         } catch (Throwable t) {
             DiagLog.mark("本地工具", "mitm-err", t.getClass().getSimpleName());
-            rec(app, host, port, t0, null, null, uid, "解密失败：" + t.getClass().getSimpleName(), true);
+            NetCapture.addMitmSkip(app, host);
+            rec(app, host, port, t0, null, null, uid,
+                    "解密失败：" + t.getClass().getSimpleName() + "（已记进「不再解密」，下次走隧道）", true);
             return false;
         } finally {
             try { if (up != null) up.close(); } catch (Throwable ignored) {}

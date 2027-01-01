@@ -39,6 +39,7 @@ public class NetCapture {
     public static final String K_VPN = "on_vpn";
     public static final String K_BODY = "keep_body";
     public static final String K_MITM = "mitm_on";
+    public static final String K_MITM_SKIP = "mitm_skip";
     public static final String K_MAX = "max_items";
 
     /** 环形缓冲上限（条） */
@@ -102,6 +103,7 @@ public class NetCapture {
         public String topApp = "";     // 最频繁的应用名
         public int topAppN;
         public int hook;          // 钩子回执条数（判断网页抓包链路通没通）
+        public int decrypted;     // 5.6.109：真解出正文的 HTTPS 条数
     }
 
     private static final ArrayDeque<Rec> LIST = new ArrayDeque<>();
@@ -128,6 +130,42 @@ public class NetCapture {
 
     public static void setVpnOn(Context c, boolean v) {
         try { sp(c).edit().putBoolean(K_VPN, v).apply(); } catch (Throwable ignored) {}
+    }
+
+    /**
+     * 5.6.109：「这个域名别再解了」清单。
+     *
+     * 现实：开着解密去抓一个不信任用户 CA 的 App，它只会连不上——这时候最该做的不是让用户
+     * 每次手动关开关，而是第一次撞墙就把域名记下来，之后同域名自动走原隧道。
+     * 所以这条清单是自愈用的：握手失败自动进、抓包页可一键清空重试。
+     */
+    public static java.util.Set<String> mitmSkip(Context c) {
+        try {
+            java.util.Set<String> got = sp(c).getStringSet(K_MITM_SKIP, null);
+            if (got == null) return new java.util.LinkedHashSet<>();
+            return new java.util.LinkedHashSet<>(got);
+        } catch (Throwable t) {
+            return new java.util.LinkedHashSet<>();
+        }
+    }
+
+    public static boolean mitmSkipHas(Context c, String host) {
+        if (host == null || host.isEmpty()) return false;
+        try { return mitmSkip(c).contains(host); } catch (Throwable t) { return false; }
+    }
+
+    public static void addMitmSkip(Context c, String host) {
+        if (host == null || host.isEmpty()) return;
+        try {
+            java.util.Set<String> set = mitmSkip(c);
+            if (set.contains(host) || set.size() > 500) return;
+            set.add(host);
+            sp(c).edit().putStringSet(K_MITM_SKIP, set).apply();
+        } catch (Throwable ignored) {}
+    }
+
+    public static void clearMitmSkip(Context c) {
+        try { sp(c).edit().remove(K_MITM_SKIP).apply(); } catch (Throwable ignored) {}
     }
 
     /** 5.6.108：HTTPS 解密开关（老库 8888 端口那条路之外，整机抓包的解密态）。默认关，开了才有 MITM。 */
@@ -388,6 +426,7 @@ public class NetCapture {
                     if (r.appLabel != null && !r.appLabel.isEmpty()) appName.put(r.pkg, r.appLabel);
                 }
                 if ("hook".equals(r.kind)) s.hook++;
+                if (r.note != null && r.note.startsWith("HTTPS 已解密")) s.decrypted++;
             }
         }
         s.avgMs = s.total == 0 ? 0 : sum / s.total;
@@ -635,7 +674,7 @@ public class NetCapture {
         log.put("version", "1.2");
         JSONObject creator = new JSONObject();
         creator.put("name", "IK 工具箱 · 网络抓包");
-        creator.put("version", "5.6.108");
+        creator.put("version", "5.6.109");
         log.put("creator", creator);
         JSONArray entries = new JSONArray();
         for (Rec r : list) {

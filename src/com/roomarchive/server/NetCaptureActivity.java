@@ -162,8 +162,17 @@ public class NetCaptureActivity extends BaseActivity {
         caBtns.setPadding(0, dp(10), 0, 0);
         caBtns.addView(caBtn(I18n.t(getApplicationContext(), "导出证书"), v -> exportCa()), rowLp());
         caBtns.addView(caBtn(I18n.t(getApplicationContext(), "去安装"), v -> installCa()), rowLp());
+        caBtns.addView(caBtn(I18n.t(getApplicationContext(), "清空跳过"), v -> {
+            NetCapture.clearMitmSkip(this);
+            refreshCaState();
+            toast(I18n.t(getApplicationContext(), "已清空：下次访问会重新尝试解密"));
+        }), rowLp());
         caBtns.addView(caBtn(I18n.t(getApplicationContext(), "重建"), v -> resetCa()), rowLp());
-        caPanel.addView(caBtns);
+        // 四颗按钮一行放不下，包一层横滚，别被屏幕右边裁掉
+        android.widget.HorizontalScrollView caScroll = new android.widget.HorizontalScrollView(this);
+        caScroll.setHorizontalScrollBarEnabled(false);
+        caScroll.addView(caBtns, new android.widget.FrameLayout.LayoutParams(-2, -2));
+        caPanel.addView(caScroll, new LinearLayout.LayoutParams(-1, -2));
         root.addView(caPanel, lp());
         caState.setText(I18n.t(getApplicationContext(), "正在准备证书…"));
         // RSA 2048 两把钥匙首次生成要几百毫秒，别堵在主线程上
@@ -400,9 +409,33 @@ public class NetCaptureActivity extends BaseActivity {
             String fp = CaptureCa.fpSha256(this);
             String show = fp.length() > 16 ? fp.substring(0, 8) + "…" + fp.substring(fp.length() - 12) : fp;
             boolean in = CaptureCa.installed(this);
-            caState.setText(I18n.t(getApplicationContext(), "指纹") + " " + show + "\n"
-                    + (in ? I18n.t(getApplicationContext(), "状态：已装进系统信任区，HTTPS 正文可以解")
-                          : I18n.t(getApplicationContext(), "状态：还没装。装完才能解 HTTPS 正文，只抓自己的 App 也要装")));
+            StringBuilder cs = new StringBuilder();
+            cs.append(I18n.t(getApplicationContext(), "指纹")).append(' ').append(show);
+            long exp = CaptureCa.expireAt(this);
+            if (exp > 0) {
+                long days = Math.max(0, (exp - System.currentTimeMillis()) / 86400000L);
+                String ymd = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                        .format(new java.util.Date(exp));
+                cs.append(" · ").append(I18n.t(getApplicationContext(), "到期 ")).append(ymd)
+                        .append(I18n.t(getApplicationContext(), "（还剩 ")).append(days).append(I18n.t(getApplicationContext(), " 天）"));
+            }
+            cs.append('\n').append(in
+                    ? I18n.t(getApplicationContext(), "状态：已装进系统信任区，HTTPS 正文可以解")
+                    : I18n.t(getApplicationContext(), "状态：还没装。装完才能解 HTTPS 正文，只抓自己的 App 也要装"));
+            int skip = NetCapture.mitmSkip(this).size();
+            if (skip > 0) {
+                cs.append('\n').append(I18n.t(getApplicationContext(), "已跳过 ")).append(skip)
+                        .append(I18n.t(getApplicationContext(), " 个域名（握手失败自动记下，走原隧道）；装好证书后点「清空跳过」重试"));
+            }
+            caState.setText(cs.toString());
+            caState.setOnLongClickListener(v -> {
+                try {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("ca-fp", CaptureCa.fpSha256(this)));
+                    toast(I18n.t(getApplicationContext(), "指纹已复制"));
+                } catch (Throwable ignored) {}
+                return true;
+            });
         } catch (Throwable ignored) {}
     }
 
@@ -618,10 +651,13 @@ public class NetCaptureActivity extends BaseActivity {
         if (big == null) return;
         NetCapture.Stats st = NetCapture.stats();
         big.setText(String.valueOf(st.total));
-        statLine.setText(I18n.t(getApplicationContext(), "网页 ") + st.web
+        String statTxt = I18n.t(getApplicationContext(), "网页 ") + st.web
                 + I18n.t(getApplicationContext(), " · 整机 ") + st.vpn
                 + I18n.t(getApplicationContext(), " · 失败 ") + st.fail
-                + I18n.t(getApplicationContext(), " · 慢请求 ") + st.slow);
+                + I18n.t(getApplicationContext(), " · 慢请求 ") + st.slow;
+        // 5.6.109：解出正文的条数单列出来，一眼知道解密到底有没有生效
+        if (st.decrypted > 0) statTxt += I18n.t(getApplicationContext(), " · 已解密 ") + st.decrypted;
+        statLine.setText(statTxt);
         StringBuilder sb = new StringBuilder();
         sb.append(I18n.t(getApplicationContext(), "平均耗时 ")).append(st.avgMs).append("ms");
         sb.append(" · ").append(st.hosts).append(I18n.t(getApplicationContext(), " 个域名"));
