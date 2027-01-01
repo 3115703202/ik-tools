@@ -1,0 +1,21 @@
+# 用法：放到有 systemd 的机器（VPS / 自己电脑）
+#   sudo cp ik-license.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now ik-license
+# 注意：WorkingDirectory 改成实际目录
+[Unit]
+Description=IK 发卡后台 (license-server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=user
+WorkingDirectory=/home/user/Doubao/chats/21887200059138/ik-tools-release/tools/license-server
+ExecStart=/usr/bin/python3 server.py --port 8787
+Restart=always
+RestartSec=3
+StandardOutput=append:/home/user/Doubao/chats/21887200059138/ik-tools-release/tools/license-server/server.log
+StandardError=append:/home/user/Doubao/chats/21887200059138/ik-tools-release/tools/license-server/server.log
+
+[Install]
+WantedBy=multi-user.target

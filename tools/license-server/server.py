@@ -463,7 +463,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/issue":
             kind = 1 if str(body.get("kind", "body")) in ("1", "plugin") else 0
             plugin = str(body.get("plugin") or "")
-            days = int(body.get("days") or 30)
+            # 注意：days=0 是「永久」，不能用 `or 30` 兜底（会把永久卡发成 30 天）
+            _d = body.get("days", 30)
+            days = 30 if _d is None or str(_d).strip() == "" else int(_d)
             count = int(body.get("count") or 1)
             if kind == 0:
                 plugin = ""
