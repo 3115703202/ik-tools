@@ -78,7 +78,7 @@ public class Tools {
             {"生活与查询", "weather", "express", "phonelookup", "almanac", "history", "daily"},
             {"计算与时间", "calc", "convert", "stopwatch", "timecalc"},
             {"文件与媒体", "medialab", "zip"},
-            {"网络与安全", "adblock", "shield"},
+            {"网络与安全", "adblock", "netcap", "shield"},
 
             // 系统：设备状态 → 应用安装 → 玩机调试 → AI/文件/网页
             {"设备与状态", "device", "sysinfo", "battery", "wall", "privacy", "clean", "usage"},
@@ -151,6 +151,7 @@ public class Tools {
         PINYIN.put("audiotrim", "yinpinjianqie ypjq");
         PINYIN.put("metal", "jinshutance jstc");
         PINYIN.put("adblock", "guanggaolanjie gglj");
+        PINYIN.put("netcap", "wangluozhuabao zhuabao wlzb");
         PINYIN.put("desktop", "shoujibiandiannao sjbdn");
         PINYIN.put("rotate", "qiangzhishuhengping qzshp");
         PINYIN.put("fpsmon", "zhenlvjiance zljc");
@@ -325,6 +326,8 @@ public class Tools {
                     MetalDetectorActivity.class, true, SEC_TOOL),
             new Tool("adblock", "广告拦截", "adblock", "浏览器请求级 + 全局 DNS VPN", 0xFFEF4444,
                     AdBlockActivity.class, true, SEC_TOOL),
+            new Tool("netcap", "网络抓包", "netcap", "网页请求全文 + 整机域名/SNI · 可导 HAR", 0xFF60A5FA,
+                    NetCaptureActivity.class, true, SEC_TOOL),
             new Tool("desktop", "手机变电脑", "desktop", "横屏桌面矩阵 · 键鼠 / 触控", 0xFF3B82F6,
                     DesktopActivity.class, true, SEC_TOOL),
             new Tool("rotate", "强制竖横屏", "rotate", "竖屏 / 横屏 / 反向 · 改系统旋转锁", 0xFF0EA5E9,

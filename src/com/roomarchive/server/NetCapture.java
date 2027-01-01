@@ -1,0 +1,576 @@
+package com.roomarchive.server;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * 网络抓包 · 数据层（5.6.102 / 662 新增）
+ *
+ * 两条来源合到一个环形缓冲里：
+ *   1) web —— 插件网页 / 内置浏览器里的 fetch、XHR、WebSocket、资源加载（JS 钩子 + JS 桥）
+ *   2) vpn —— 整机流量的 HTTP 明文与 HTTPS 连接元数据（本地代理，见 NetProxy / NetCaptureVpnService）
+ *
+ * 只存内存 + 手动导出 HAR，不落库、不上传。条数与正文都有硬上限，长局也不会吃内存。
+ */
+public class NetCapture {
+
+    public static final String PREF = "ik_netcap";
+    public static final String K_WEB = "on_web";
+    public static final String K_VPN = "on_vpn";
+    public static final String K_BODY = "keep_body";
+    public static final String K_MAX = "max_items";
+
+    /** 环形缓冲上限（条） */
+    public static final int DEF_MAX = 800;
+    /** 单条正文最多留多少字符 */
+    public static final int BODY_MAX = 4096;
+    /** 全部正文加起来的内存预算（字符） */
+    public static final int BODY_BUDGET = 4 * 1024 * 1024;
+
+    public static final String SRC_WEB = "web";
+    public static final String SRC_VPN = "vpn";
+
+    /** 一条记录 */
+    public static class Rec {
+        public long id;
+        public long ts;
+        public String src = SRC_WEB;
+        public String kind = "";          // xhr / fetch / ws / res / http / https / dns
+        public String method = "";
+        public String url = "";
+        public String host = "";
+        public int status;
+        public long ms;
+        public long reqSize = -1;
+        public long resSize = -1;
+        public String reqBody = "";
+        public String resBody = "";
+        public String err = "";
+        public String sni = "";
+        public Map<String, String> reqHeaders = new TreeMap<>();
+        public Map<String, String> resHeaders = new TreeMap<>();
+        public String note = "";          // 备注：比如「明文转发」「隧道已建立」
+
+        public boolean failed() {
+            boolean noStatus = status == 0 && !"res".equals(kind) && !"ws".equals(kind);
+            return !err.isEmpty() || status >= 400 || noStatus;
+        }
+
+        public String mime() {
+            String ct = resHeaders.get("content-type");
+            if (ct == null) ct = resHeaders.get("Content-Type");
+            return ct == null ? "" : ct;
+        }
+    }
+
+    /** 汇总统计 */
+    public static class Stats {
+        public int total;
+        public int web;
+        public int vpn;
+        public int fail;
+        public int slow;
+        public long avgMs;
+        public int hosts;
+        public String topHost = "";
+        public int topHostN;
+    }
+
+    private static final ArrayDeque<Rec> LIST = new ArrayDeque<>();
+    private static final AtomicInteger SEQ = new AtomicInteger(0);
+    private static long bodyChars = 0;
+    private static final List<Runnable> LISTENERS = new ArrayList<>();
+
+    private static SharedPreferences sp(Context c) {
+        return c.getApplicationContext().getSharedPreferences(PREF, Context.MODE_PRIVATE);
+    }
+
+    public static boolean webOn(Context c) {
+        try { return sp(c).getBoolean(K_WEB, false); } catch (Throwable t) { return false; }
+    }
+
+    public static boolean vpnOn(Context c) {
+        try { return sp(c).getBoolean(K_VPN, false); } catch (Throwable t) { return false; }
+    }
+
+    public static void setWebOn(Context c, boolean v) {
+        try { sp(c).edit().putBoolean(K_WEB, v).apply(); } catch (Throwable ignored) {}
+        if (!v) clear();   // 关掉就清空，别让上一次的旧数据挂着
+    }
+
+    public static void setVpnOn(Context c, boolean v) {
+        try { sp(c).edit().putBoolean(K_VPN, v).apply(); } catch (Throwable ignored) {}
+    }
+
+    public static boolean keepBody(Context c) {
+        try { return sp(c).getBoolean(K_BODY, true); } catch (Throwable t) { return true; }
+    }
+
+    public static void setKeepBody(Context c, boolean v) {
+        try { sp(c).edit().putBoolean(K_BODY, v).apply(); } catch (Throwable ignored) {}
+    }
+
+    public static int maxItems(Context c) {
+        try { return sp(c).getInt(K_MAX, DEF_MAX); } catch (Throwable t) { return DEF_MAX; }
+    }
+
+    public static void addListener(Runnable r) {
+        if (r != null && !LISTENERS.contains(r)) LISTENERS.add(r);
+    }
+
+    public static void removeListener(Runnable r) {
+        LISTENERS.remove(r);
+    }
+
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    private static void fire() {
+        final List<Runnable> copy = new ArrayList<>(LISTENERS);
+        if (copy.isEmpty()) return;
+        MAIN.post(() -> {
+            for (Runnable r : copy) {
+                try { r.run(); } catch (Throwable ignored) {}
+            }
+        });
+    }
+
+    /** 统一入口：加一条记录 */
+    public static Rec push(Context c, Rec r) {
+        if (r == null) return null;
+        if (r.ts <= 0) r.ts = System.currentTimeMillis();
+        if (r.host == null || r.host.isEmpty()) r.host = hostOf(r.url);
+        if (!keepBody(c)) { r.reqBody = ""; r.resBody = ""; }
+        r.reqBody = cut(r.reqBody, BODY_MAX);
+        r.resBody = cut(r.resBody, BODY_MAX);
+        r.id = SEQ.incrementAndGet();
+
+        synchronized (LIST) {
+            LIST.addLast(r);
+            bodyChars += r.reqBody.length() + r.resBody.length();
+            int cap = Math.max(100, Math.min(3000, maxItems(c)));
+            while (LIST.size() > cap) {
+                Rec old = LIST.pollFirst();
+                if (old != null) bodyChars -= old.reqBody.length() + old.resBody.length();
+            }
+            // 正文总预算超了：从最老的开始丢正文，条数保留（只看 URL/状态也还有用）
+            while (bodyChars > BODY_BUDGET && LIST.size() > 1) {
+                Rec old = LIST.peekFirst();
+                if (old == null) break;
+                int n = old.reqBody.length() + old.resBody.length();
+                if (n == 0) break;
+                old.reqBody = "";
+                old.resBody = "";
+                old.note = old.note.isEmpty() ? "正文已丢弃（超内存预算）" : old.note;
+                bodyChars -= n;
+            }
+        }
+        fire();
+        return r;
+    }
+
+    /** 整机抓包里的连接记录（代理与服务直接调） */
+    public static Rec pushVpn(Context c, String kind, String method, String url, int status,
+                              long ms, long reqSize, long resSize, String sni, String note) {
+        Rec r = new Rec();
+        r.src = SRC_VPN;
+        r.kind = kind;
+        r.method = method;
+        r.url = url;
+        r.status = status;
+        r.ms = ms;
+        r.reqSize = reqSize;
+        r.resSize = resSize;
+        r.sni = sni == null ? "" : sni;
+        r.note = note == null ? "" : note;
+        return push(c, r);
+    }
+
+    public static List<Rec> snapshot() {
+        synchronized (LIST) { return new ArrayList<>(LIST); }
+    }
+
+    public static int size() {
+        synchronized (LIST) { return LIST.size(); }
+    }
+
+    public static void clear() {
+        synchronized (LIST) {
+            LIST.clear();
+            bodyChars = 0;
+        }
+        fire();
+    }
+
+    public static Stats stats() {
+        Stats s = new Stats();
+        Map<String, Integer> byHost = new TreeMap<>();
+        long sum = 0;
+        synchronized (LIST) {
+            for (Rec r : LIST) {
+                s.total++;
+                if (SRC_VPN.equals(r.src)) s.vpn++; else s.web++;
+                if (r.failed()) s.fail++;
+                if (r.ms >= 1000) s.slow++;
+                sum += Math.max(0, r.ms);
+                String h = r.host == null ? "" : r.host;
+                if (!h.isEmpty()) byHost.put(h, byHost.containsKey(h) ? byHost.get(h) + 1 : 1);
+            }
+        }
+        s.avgMs = s.total == 0 ? 0 : sum / s.total;
+        s.hosts = byHost.size();
+        for (Map.Entry<String, Integer> e : byHost.entrySet()) {
+            if (e.getValue() > s.topHostN) { s.topHostN = e.getValue(); s.topHost = e.getKey(); }
+        }
+        return s;
+    }
+
+    public static String hostOf(String url) {
+        if (url == null || url.isEmpty()) return "";
+        try {
+            Uri u = Uri.parse(url);
+            String h = u.getHost();
+            if (h != null && !h.isEmpty()) return h;
+            if (url.startsWith("file://")) return "本地文件";
+            if (url.startsWith("data:")) return "内联数据";
+            return "";
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static String cut(String s, int max) {
+        if (s == null) return "";
+        if (s.length() <= max) return s;
+        return s.substring(0, max) + "…(共 " + s.length() + " 字符)";
+    }
+
+    /* =================== WebView 挂载 + JS 钩子 =================== */
+
+    /** 给页面用的桥对象 */
+    public static class Bridge {
+        private final Context app;
+
+        Bridge(Context c) { this.app = c.getApplicationContext(); }
+
+        @JavascriptInterface
+        public void push(String json) {
+            if (app == null) return;
+            if (!webOn(app)) return;
+            try {
+                JSONObject o = new JSONObject(json == null ? "{}" : json);
+                Rec r = new Rec();
+                r.src = SRC_WEB;
+                r.kind = o.optString("t", "xhr");
+                r.method = o.optString("m", "GET").toUpperCase(Locale.ROOT);
+                r.url = o.optString("u", "");
+                r.status = o.optInt("st", 0);
+                r.ms = o.optLong("ms", 0);
+                r.err = o.optString("err", "");
+                r.sni = o.optString("sni", "");
+                r.reqBody = o.optString("req", "");
+                r.resBody = o.optString("res", "");
+                long sz = o.optLong("sz", -1);
+                r.reqSize = r.reqBody.length();
+                r.resSize = sz >= 0 ? sz : r.resBody.length();
+                JSONObject h = o.optJSONObject("h");
+                if (h != null) {
+                    JSONArray ks = h.names();
+                    if (ks != null) for (int i = 0; i < ks.length(); i++) {
+                        String k = ks.optString(i, "");
+                        r.reqHeaders.put(k, String.valueOf(h.opt(k)));
+                    }
+                }
+                JSONObject rh = o.optJSONObject("rh");
+                if (rh != null) {
+                    JSONArray ks = rh.names();
+                    if (ks != null) for (int i = 0; i < ks.length(); i++) {
+                        String k = ks.optString(i, "");
+                        r.resHeaders.put(k, String.valueOf(rh.opt(k)));
+                    }
+                }
+                // WebSocket 与资源：这类没有正文，别当失败
+                if ("res".equals(r.kind) || "ws".equals(r.kind)) {
+                    if (r.status == 0) r.status = 200;
+                }
+                NetCapture.push(app, r);
+            } catch (Throwable ignored) {}
+        }
+
+        /** 页面里报错也能留一条，排查用 */
+        @JavascriptInterface
+        public void note(String kind, String msg) {
+            if (app == null || !webOn(app)) return;
+            Rec r = new Rec();
+            r.src = SRC_WEB;
+            r.kind = kind == null ? "js" : kind;
+            r.err = msg == null ? "" : msg;
+            r.url = "";
+            r.host = "页面脚本";
+            NetCapture.push(app, r);
+        }
+    }
+
+    /** 已挂过桥的 WebView（WeakHashMap，页面销毁自动回收，不会再挂第二遍） */
+    private static final java.util.WeakHashMap<WebView, Boolean> ATTACHED = new java.util.WeakHashMap<>();
+
+    /** 给一个 WebView 挂桥（幂等，同一个 WebView 只挂一次） */
+    public static void attach(WebView wv) {
+        if (wv == null) return;
+        synchronized (ATTACHED) {
+            if (ATTACHED.containsKey(wv)) { inject(wv); return; }
+        }
+        try {
+            wv.addJavascriptInterface(new Bridge(wv.getContext()), "IKNet");
+        } catch (Throwable ignored) {}
+        synchronized (ATTACHED) { ATTACHED.put(wv, Boolean.TRUE); }
+        inject(wv);
+    }
+
+    /** 把钩子脚本注入页面（页面已加载时立刻生效，之后的请求都会记录） */
+    public static void inject(WebView wv) {
+        if (wv == null) return;
+        final WebView v = wv;
+        for (int delay : new int[]{0, 600, 1500}) {
+            try {
+                v.postDelayed(() -> {
+                    try {
+                        if (!webOn(v.getContext())) return;
+                        v.evaluateJavascript(js(), null);
+                    } catch (Throwable ignored) {}
+                }, delay);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    /**
+     * 页面上挂的钩子：fetch / XHR / WebSocket / 资源计时。
+     * 只读、不改请求本身；正文截到 4KB，避免长响应把内存吃穿。
+     */
+    public static String js() {
+        return "(function(){if(window.__iknet)return;window.__iknet=1;var B=window.IKNet;if(!B)return;"
+            + "var MAX=4096,QA=[],QT=0;"
+            + "function cut(s){s=String(s==null?'':s);return s.length>MAX?(s.slice(0,MAX)+'…(共'+s.length+'字符)'):s;}"
+            + "function send(o){try{B.push(JSON.stringify(o));}catch(e){try{B.note('js','push失败 '+e);}catch(x){}}}"
+            + "function hdrs(h){var o={};try{if(!h)return o;"
+            + "if(typeof h==='string'){h.split(/\\r?\\n/).forEach(function(l){var i=l.indexOf(':');if(i>0)o[l.slice(0,i).trim()]=l.slice(i+1).trim();});return o;}"
+            + "if(typeof h.forEach==='function'&&!Array.isArray(h)){h.forEach(function(v,k){o[k]=String(v);});}"
+            + "else if(Array.isArray(h)){h.forEach(function(p){if(p&&p.length===2)o[p[0]]=String(p[1]);});}"
+            + "else{Object.keys(h).forEach(function(k){o[k]=String(h[k]);});}}catch(e){}return o;}"
+            + "var XO=XMLHttpRequest.prototype.open,XS=XMLHttpRequest.prototype.send,XH=XMLHttpRequest.prototype.setRequestHeader;"
+            + "XMLHttpRequest.prototype.open=function(m,u){this.__ik={t:'xhr',m:m,u:u,h:{},t0:0};return XO.apply(this,arguments);};"
+            + "XMLHttpRequest.prototype.setRequestHeader=function(k,v){try{if(this.__ik)this.__ik.h[k]=String(v);}catch(e){}return XH.apply(this,arguments);};"
+            + "XMLHttpRequest.prototype.send=function(b){var x=this,n=x.__ik||{t:'xhr',m:'GET',u:'',h:{},t0:0};n.t0=Date.now();"
+            + "try{if(typeof b==='string')n.req=cut(b);else if(b)n.req='[非文本请求体]';}catch(e){}"
+            + "function fin(){if(n.done)return;n.done=1;try{n.ms=Date.now()-n.t0;n.st=x.status;try{n.res=cut(x.responseText);}catch(e){n.res='[二进制或不可读]';}"
+            + "try{n.rh=hdrs(x.getAllResponseHeaders());}catch(e){}n.sz=n.res?n.res.length:0;send(n);}catch(e){}}"
+            + "if(x.addEventListener){x.addEventListener('loadend',fin);x.addEventListener('error',function(){n.err='XHR 网络错误';fin();});}"
+            + "return XS.apply(this,arguments);};"
+            + "if(window.fetch){var F=window.fetch;window.fetch=function(inp,init){var u=(typeof inp==='string')?inp:((inp&&inp.url)||'');"
+            + "var m=((init&&init.method)||(inp&&inp.method)||'GET');var t0=Date.now();"
+            + "var o={t:'fetch',m:m,u:u,h:hdrs(init&&init.headers),t0:t0,req:(init&&typeof init.body==='string')?cut(init.body):''};"
+            + "return F.apply(this,arguments).then(function(r){var c=null;try{c=r.clone();}catch(e){}o.st=r.status;o.ms=Date.now()-t0;"
+            + "try{o.rh=hdrs(r.headers);}catch(e){}"
+            + "if(c&&c.text){c.text().then(function(tx){o.res=cut(tx);o.sz=tx.length;send(o);}).catch(function(){send(o);});}else{send(o);}return r;})"
+            + ".catch(function(e){o.ms=Date.now()-t0;o.err=String(e);send(o);throw e;});};}"
+            + "var WO=window.WebSocket;if(WO){window.WebSocket=function(u,p){var w=new WO(u,p);var t0=Date.now();"
+            + "send({t:'ws',m:'WS',u:u,st:101,ms:Date.now()-t0,res:'握手已发出'});"
+            + "try{w.addEventListener('open',function(){send({t:'ws',m:'WS',u:u,st:101,ms:Date.now()-t0,res:'已连接'});});"
+            + "w.addEventListener('close',function(){send({t:'ws',m:'WS',u:u,st:100,ms:Date.now()-t0,res:'已断开'});});}catch(e){}return w;};"
+            + "if(WO.prototype)window.WebSocket.prototype=WO.prototype;window.WebSocket.CONNECTING=0;window.WebSocket.OPEN=1;window.WebSocket.CLOSING=2;window.WebSocket.CLOSED=3;}"
+            + "try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){"
+            + "if(e.initiatorType==='xmlhttprequest'||e.initiatorType==='fetch'||e.initiatorType==='beacon')return;"
+            + "send({t:'res',m:'GET',u:e.name,st:0,ms:Math.round(e.duration||0),sz:Math.round(e.transferSize||0)});});})"
+            + ".observe({entryTypes:['resource']});}catch(e){}"
+            + "window.addEventListener('error',function(ev){try{B.note('js',String(ev.message||'')+' @'+(ev.filename||'')+':'+(ev.lineno||0));}catch(e){}},true);"
+            + "})();";
+    }
+
+    /** 从 Activity 里把现存 WebView 全部挂上（幂等；BaseActivity 每个页面进前台都会调一次） */
+    public static void attachAll(Activity a) {
+        if (a == null) return;
+        try {
+            if (!webOn(a)) return;
+        } catch (Throwable t) {
+            return;
+        }
+        try {
+            for (WebView w : WebViews.find(a)) {
+                attach(w);
+                inject(w);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /* =================== 导出 =================== */
+
+    /** 生成一条的 cURL（方便直接拿去命令行复现） */
+    public static String curl(Rec r) {
+        if (r == null) return "";
+        StringBuilder sb = new StringBuilder("curl -X ").append(r.method.isEmpty() ? "GET" : r.method)
+                .append(" '").append(r.url).append("'");
+        for (Map.Entry<String, String> e : r.reqHeaders.entrySet()) {
+            String k = e.getKey();
+            if (k == null || k.isEmpty()) continue;
+            String lk = k.toLowerCase(Locale.ROOT);
+            if (lk.startsWith(":") || lk.equals("content-length") || lk.equals("host")) continue;
+            sb.append(" \\\n  -H '").append(k).append(": ").append(String.valueOf(e.getValue()).replace("'", "'\\''")).append("'");
+        }
+        if (r.reqBody != null && !r.reqBody.isEmpty() && !r.reqBody.startsWith("[非文本")) {
+            sb.append(" \\\n  --data-raw '").append(r.reqBody.replace("'", "'\\''")).append("'");
+        }
+        return sb.toString();
+    }
+
+    /** 导出 HAR（Chrome DevTools / Charles / Postman 都能直接导入） */
+    public static File exportHar(Context c) throws Exception {
+        List<Rec> list = snapshot();
+        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US);
+        JSONObject log = new JSONObject();
+        log.put("version", "1.2");
+        JSONObject creator = new JSONObject();
+        creator.put("name", "IK 工具箱 · 网络抓包");
+        creator.put("version", "5.6.102");
+        log.put("creator", creator);
+        JSONArray entries = new JSONArray();
+        for (Rec r : list) {
+            JSONObject e = new JSONObject();
+            e.put("startedDateTime", iso.format(new Date(r.ts)));
+            e.put("time", r.ms);
+            JSONObject req = new JSONObject();
+            req.put("method", r.method.isEmpty() ? "GET" : r.method);
+            req.put("url", r.url);
+            req.put("httpVersion", "HTTP/1.1");
+            JSONArray hs = new JSONArray();
+            for (Map.Entry<String, String> x : r.reqHeaders.entrySet()) {
+                JSONObject h = new JSONObject();
+                h.put("name", x.getKey());
+                h.put("value", String.valueOf(x.getValue()));
+                hs.put(h);
+            }
+            req.put("headers", hs);
+            JSONArray qs = new JSONArray();
+            req.put("queryString", qs);
+            JSONObject post = new JSONObject();
+            post.put("mimeType", "text/plain");
+            post.put("text", r.reqBody == null ? "" : r.reqBody);
+            req.put("postData", post);
+            req.put("headersSize", -1);
+            req.put("bodySize", r.reqSize);
+            e.put("request", req);
+
+            JSONObject res = new JSONObject();
+            res.put("status", r.status);
+            res.put("statusText", r.status == 0 ? "" : String.valueOf(r.status));
+            res.put("httpVersion", "HTTP/1.1");
+            JSONArray rhs = new JSONArray();
+            for (Map.Entry<String, String> x : r.resHeaders.entrySet()) {
+                JSONObject h = new JSONObject();
+                h.put("name", x.getKey());
+                h.put("value", String.valueOf(x.getValue()));
+                rhs.put(h);
+            }
+            res.put("headers", rhs);
+            JSONObject content = new JSONObject();
+            content.put("size", r.resSize);
+            content.put("mimeType", r.mime());
+            content.put("text", r.resBody == null ? "" : r.resBody);
+            res.put("content", content);
+            res.put("headersSize", -1);
+            res.put("bodySize", r.resSize);
+            e.put("response", res);
+
+            JSONObject cache = new JSONObject();
+            e.put("cache", cache);
+            JSONObject tim = new JSONObject();
+            tim.put("wait", r.ms);
+            e.put("timings", tim);
+            JSONObject extra = new JSONObject();
+            extra.put("source", r.src);
+            extra.put("kind", r.kind);
+            extra.put("sni", r.sni);
+            extra.put("note", r.note);
+            extra.put("error", r.err);
+            e.put("_ik", extra);
+            entries.put(e);
+        }
+        log.put("entries", entries);
+        JSONObject root = new JSONObject();
+        root.put("log", log);
+
+        File dir = new File(FileStore.outDir(c), "抓包");
+        if (!dir.exists()) dir.mkdirs();
+        File f = new File(dir, "netcap-" + new SimpleDateFormat("MMdd-HHmmss", Locale.US).format(new Date()) + ".har");
+        FileOutputStream fos = new FileOutputStream(f);
+        try {
+            fos.write(root.toString(1).getBytes(StandardCharsets.UTF_8));
+        } finally {
+            try { fos.close(); } catch (Throwable ignored) {}
+        }
+        return f;
+    }
+
+    /** 导出人读的文本清单（排查时贴给别人看更方便） */
+    public static File exportTxt(Context c) throws Exception {
+        List<Rec> list = snapshot();
+        StringBuilder sb = new StringBuilder();
+        sb.append("# IK 网络抓包 · ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date())).append('\n');
+        sb.append("# 共 ").append(list.size()).append(" 条\n\n");
+        SimpleDateFormat hms = new SimpleDateFormat("HH:mm:ss.SSS", Locale.US);
+        for (Rec r : list) {
+            sb.append('[').append(hms.format(new Date(r.ts))).append("] ")
+              .append(SRC_VPN.equals(r.src) ? "整机" : "网页").append(" · ")
+              .append(r.kind).append(" · ").append(r.method).append(' ')
+              .append(r.url).append(" → ").append(r.status)
+              .append(" · ").append(r.ms).append("ms");
+            if (!r.sni.isEmpty()) sb.append(" · SNI=").append(r.sni);
+            if (r.resSize >= 0) sb.append(" · ").append(r.resSize).append("B");
+            if (!r.err.isEmpty()) sb.append(" · 错误:").append(r.err);
+            sb.append('\n');
+        }
+        File dir = new File(FileStore.outDir(c), "抓包");
+        if (!dir.exists()) dir.mkdirs();
+        File f = new File(dir, "netcap-" + new SimpleDateFormat("MMdd-HHmmss", Locale.US).format(new Date()) + ".txt");
+        FileOutputStream fos = new FileOutputStream(f);
+        try {
+            fos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+        } finally {
+            try { fos.close(); } catch (Throwable ignored) {}
+        }
+        return f;
+    }
+
+    /** 自检用：造一条假记录，验证缓冲 / 统计 / 导出链路 */
+    public static Rec fake(Context c, String url, int status, long ms) {
+        Rec r = new Rec();
+        r.src = SRC_WEB;
+        r.kind = "xhr";
+        r.method = "GET";
+        r.url = url;
+        r.status = status;
+        r.ms = ms;
+        r.resBody = "{\"ok\":1}";
+        r.resSize = 8;
+        r.reqSize = 0;
+        return push(c, r);
+    }
+}

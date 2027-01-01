@@ -314,6 +314,7 @@
         <activity android:name=".SecurityShieldActivity" android:screenOrientation="portrait" />
         <activity android:name=".PetActivity" android:screenOrientation="portrait" />
         <activity android:name=".AdBlockActivity" />
+        <activity android:name=".NetCaptureActivity" />
         <activity android:name=".DesktopActivity" android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".LensActivity" android:screenOrientation="portrait" />
         <activity android:name=".ObjectDetectActivity" android:exported="false" />
@@ -533,6 +534,15 @@
 
         <service
             android:name=".AdBlockVpnService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".NetCaptureVpnService"
             android:exported="true"
             android:permission="android.permission.BIND_VPN_SERVICE">
             <intent-filter>

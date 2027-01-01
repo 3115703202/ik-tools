@@ -896,6 +896,13 @@ public class Icons {
                 { Path rg = P(); c(rg, 50, 50, 27); hole(p, rg); }
                 poly(p, 28, 32, 38, 23, 72, 68, 62, 77);
                 break;
+            case "netcap": // 网络抓包：捕获环 + 落下的数据包
+                { Path ring = P(); c(ring, 46, 44, 27); hole(p, ring); }
+                c(p, 46, 44, 8);
+                r(p, 62, 56, 76, 62);
+                c(p, 82, 72, 11);
+                { Path dot = P(); c(dot, 82, 72, 5); hole(p, dot); }
+                break;
             case "aiperm": // AI 权限：一把钥匙
                 c(p, 30, 50, 17);
                 { Path ky = P(); c(ky, 30, 50, 7); hole(p, ky); }

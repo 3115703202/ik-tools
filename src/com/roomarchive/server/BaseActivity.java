@@ -180,6 +180,8 @@ public class BaseActivity extends Activity {
     protected void onResume() {
         super.onResume();
         WebViews.resume(this);
+        // 网络抓包开着时，给本页所有 WebView 补挂钩子（页面进前台就会记请求）
+        try { NetCapture.attachAll(this); } catch (Throwable ignored) {}
         // 5.6.66：跟随系统时，系统切了深色就 bump epoch，下面的比较会触发整页重建
         if (Tools.themeMode(this) == Tools.THEME_SYSTEM) Tools.syncSystemTheme(this);
         int now = Tools.themeEpoch(this);
