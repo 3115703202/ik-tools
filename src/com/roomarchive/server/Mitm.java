@@ -34,6 +34,18 @@ final class Mitm {
     private static final int BUF = 16384;
     private static final int MAX_CAPTURE = 4096;
 
+    /**
+     * 5.6.110：同时解密的连接上限。
+     *
+     * 解密是一条连接一个线程 + 两套 TLS，抓一个大 App 几十条并发就是几十套；不限的话
+     * 老机器会线程爆炸/OOM。到顶之后新连接直接走透明隧道，功能不废、只是看不见正文。
+     */
+    static final int MAX_ACTIVE = 24;
+    private static final java.util.concurrent.atomic.AtomicInteger ACTIVE =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    public static int activeCount() { return ACTIVE.get(); }
+
     /** 有首包（ClientHello）被代理提前读走过。 */
     static InputStream prefixed(final InputStream in, final byte[] head) {
         return new InputStream() {
@@ -63,6 +75,7 @@ final class Mitm {
                        String host, int port, byte[] firstHello, int uid) {
         long t0 = System.currentTimeMillis();
         SSLSocket up = null;
+        ACTIVE.incrementAndGet();
         try {
             SSLContext sctx = CaptureCa.serverContext(app, host);
             if (sctx == null) return false;
@@ -164,6 +177,7 @@ final class Mitm {
                     "解密失败：" + t.getClass().getSimpleName() + "（已记进「不再解密」，下次走隧道）", true);
             return false;
         } finally {
+            ACTIVE.decrementAndGet();
             try { if (up != null) up.close(); } catch (Throwable ignored) {}
         }
     }

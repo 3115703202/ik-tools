@@ -268,7 +268,7 @@ public class NetProxy {
             // 先读一小段客户端首包，看是不是 TLS ClientHello，能读到 SNI
             byte[] firstBuf = new byte[0];
             String sni = "";
-            boolean skipMitm = false;
+            int skipWhy = 0;   // 0=正常解密 1=在「不再解密」清单 2=解密并发到顶
             try {
                 in.mark(BUF);
                 firstBuf = readSome(in, 5);
@@ -290,12 +290,13 @@ public class NetProxy {
             if (firstBuf.length > 0 && (firstBuf[0] & 0xFF) == 0x16 && NetCapture.mitmOn(app)) {
                 String tlsHost = (sni != null && !sni.isEmpty()) ? sni : host;
                 // 5.6.109：撞过墙的域名不再解，直接回原隧道——不然每次开 App 都在同一条路上失败一遍
-                if (!NetCapture.mitmSkipHas(app, tlsHost)) {
+                boolean busy = Mitm.activeCount() >= Mitm.MAX_ACTIVE;
+                if (!busy && !NetCapture.mitmSkipHas(app, tlsHost)) {
                     Mitm.run(app, cli, in, cout, tlsHost, port, firstBuf, uid);
                     return;
                 }
-                // 命中清单：往下走透明转发，记录里会标「已跳过解密」
-                skipMitm = true;
+                // 命中清单 / 并发到顶：往下走透明转发，记录里说明原因
+                skipWhy = busy ? 2 : 1;
             }
 
             up = new Socket();
@@ -351,8 +352,10 @@ public class NetProxy {
             rec.ms = System.currentTimeMillis() - t0;
             rec.reqHeaders.putAll(headers);
             // 备注用固定串，界面按语言取词；SNI 单独放 sni 字段显示
-            rec.note = skipMitm
+            rec.note = skipWhy == 1
                     ? "隧道已建立 · 这个域名在「不再解密」清单里，走原隧道"
+                    : skipWhy == 2
+                    ? "隧道已建立 · 同时解密的连接到顶了（" + Mitm.MAX_ACTIVE + " 条），这条先走原隧道"
                     : "隧道已建立 · 内容未解密（HTTPS 需系统级 CA）";
             NetCapture.push(app, rec);
         } catch (Throwable t) {

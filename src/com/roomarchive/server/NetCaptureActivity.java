@@ -54,8 +54,11 @@ public class NetCaptureActivity extends BaseActivity {
 
     private String filter = "all";
     private String query = "";
-    private String appPkg = "";                 // 只看某个应用（点行内图标设置）
+    private String appPkg = "";
+    /** 5.6.110：只看某个域名（长按记录 → 只看这个域名），和 appPkg 可叠加 */
+    private String hostOnly = "";                 // 只看某个应用（点行内图标设置）
     private TextView appChip;                    // 当前应用筛选的提示胶囊
+    private TextView hostChip;                   // 5.6.110：当前域名筛选的提示胶囊
     private TextView warnBar;                    // 连续失败警示
     private TextView undoBar;                    // 删除后的「撤销」
     private NetCapture.Rec undoRec;              // 刚删掉的那条
@@ -207,9 +210,30 @@ public class NetCaptureActivity extends BaseActivity {
         appChip.setBackground(Tools.pillButton(this, 18, true));
         appChip.setVisibility(View.GONE);
         appChip.setOnClickListener(v -> { appPkg = ""; renderLimit = RENDER_STEP; refreshUI(); });
+        // 两个胶囊并排一行，都不占额外高度
+        LinearLayout chipRow = new LinearLayout(this);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-2, -2);
         alp.topMargin = dp(8);
-        filPanel.addView(appChip, alp);
+        chipRow.addView(appChip, alp);
+
+        hostChip = new TextView(this);
+        hostChip.setTextSize(12);
+        hostChip.setTypeface(Typeface.DEFAULT_BOLD);
+        hostChip.setGravity(Gravity.CENTER);
+        hostChip.setPadding(dp(12), dp(7), dp(12), dp(7));
+        hostChip.setTextColor(0xFFFFFFFF);
+        hostChip.setBackground(Tools.pillButton(this, 18, true));
+        hostChip.setVisibility(View.GONE);
+        hostChip.setMaxWidth(dp(200));
+        hostChip.setSingleLine(true);
+        hostChip.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        hostChip.setOnClickListener(v -> { hostOnly = ""; renderLimit = RENDER_STEP; refreshUI(); });
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-2, -2);
+        hlp.topMargin = dp(8);
+        hlp.leftMargin = dp(8);
+        chipRow.addView(hostChip, hlp);
+        filPanel.addView(chipRow, new LinearLayout.LayoutParams(-1, -2));
 
         search = new EditText(this);
         search.setSingleLine(true);
@@ -533,7 +557,8 @@ public class NetCaptureActivity extends BaseActivity {
                 {"fail", I18n.t(getApplicationContext(), "失败")},
                 {"http4xx", I18n.t(getApplicationContext(), "4xx/5xx")},
                 {"slow", I18n.t(getApplicationContext(), "慢 ≥1s")},
-                {"slow3", I18n.t(getApplicationContext(), "慢 ≥3s")}
+                {"slow3", I18n.t(getApplicationContext(), "慢 ≥3s")},
+                {"dec", I18n.t(getApplicationContext(), "已解密")}
         };
         for (String[] x : f) {
             TextView v = new TextView(this);
@@ -741,6 +766,8 @@ public class NetCaptureActivity extends BaseActivity {
             if ("slow3".equals(filter) && r.ms < 3000) continue;
             if ("http4xx".equals(filter) && r.status < 400) continue;
             if (!appPkg.isEmpty() && !appPkg.equals(r.pkg)) continue;
+            if (!hostOnly.isEmpty() && !hostOnly.equals(r.host)) continue;
+            if ("dec".equals(filter) && (r.note == null || !r.note.startsWith("HTTPS 已解密"))) continue;
             if (!query.isEmpty()) {
                 String hay = (r.url == null ? "" : r.url);
                 String h = (r.host == null ? "" : r.host);
@@ -813,8 +840,20 @@ public class NetCaptureActivity extends BaseActivity {
         }
     }
 
+    /** 域名筛选胶囊：长按记录选了「只看这个域名」之后出现，点掉恢复 */
+    private void refreshHostChip() {
+        if (hostChip == null) return;
+        if (hostOnly.isEmpty()) {
+            hostChip.setVisibility(View.GONE);
+            return;
+        }
+        hostChip.setVisibility(View.VISIBLE);
+        hostChip.setText(hostOnly + "  ×");
+    }
+
     /** 应用筛选胶囊：只在点了某个应用图标之后出现，点它取消 */
     private void refreshAppChip() {
+        refreshHostChip();
         if (appChip == null) return;
         if (appPkg.isEmpty()) {
             appChip.setVisibility(View.GONE);
@@ -838,6 +877,10 @@ public class NetCaptureActivity extends BaseActivity {
             items.add(I18n.t(getApplicationContext(), "只看这个应用：")
                     + (r.appLabel == null || r.appLabel.isEmpty() ? r.pkg : r.appLabel));
             acts.add(() -> { appPkg = r.pkg; renderLimit = RENDER_STEP; refreshUI(); });
+        }
+        if (r.host != null && !r.host.isEmpty()) {
+            items.add(I18n.t(getApplicationContext(), "只看这个域名：") + r.host);
+            acts.add(() -> { hostOnly = r.host; renderLimit = RENDER_STEP; refreshUI(); toast(I18n.t(getApplicationContext(), "只看 ") + r.host); });
         }
         items.add(I18n.t(getApplicationContext(), "删掉这条"));
         acts.add(() -> {
@@ -1338,9 +1381,11 @@ public class NetCaptureActivity extends BaseActivity {
         String hist = historyText(r);
         if (!hist.isEmpty()) add(body, I18n.t(getApplicationContext(), "这个 URL 前几次"), hist);
         if (!r.reqHeaders.isEmpty()) add(body, I18n.t(getApplicationContext(), "请求头"), mapText(r.reqHeaders));
-        if (r.reqBody != null && !r.reqBody.isEmpty()) add(body, I18n.t(getApplicationContext(), "请求体"), r.reqBody);
+        if (r.reqBody != null && !r.reqBody.isEmpty())
+            add(body, I18n.t(getApplicationContext(), "请求体"), prettyBody(r.reqBody, r.reqHeaders));
         if (!r.resHeaders.isEmpty()) add(body, I18n.t(getApplicationContext(), "响应头"), mapText(r.resHeaders));
-        if (r.resBody != null && !r.resBody.isEmpty()) add(body, I18n.t(getApplicationContext(), "响应体"), r.resBody);
+        if (r.resBody != null && !r.resBody.isEmpty())
+            add(body, I18n.t(getApplicationContext(), "响应体"), prettyBody(r.resBody, r.resHeaders));
 
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, 0, 1);
         sp.topMargin = dp(8);
@@ -1370,6 +1415,19 @@ public class NetCaptureActivity extends BaseActivity {
         btns.addView(cpAll, new LinearLayout.LayoutParams(0, dp(46), 1));
         box.addView(btns);
 
+        // 5.6.110：抓包最常干的事就是把返回的正文掏出去，单独给一颗，不用从「全文」里再抠
+        TextView cpBody = UiKit.button(this, I18n.t(getApplicationContext(), "复制响应体"), false, () -> {
+            if (r.resBody == null || r.resBody.isEmpty()) {
+                toast(I18n.t(getApplicationContext(), "这条没有响应正文（可能没解开，或对方没回 body）"));
+                return;
+            }
+            copy(r.resBody);
+            toast(I18n.t(getApplicationContext(), "响应体已复制（") + r.resBody.length() + I18n.t(getApplicationContext(), " 字符）"));
+        });
+        LinearLayout.LayoutParams bp3 = new LinearLayout.LayoutParams(-1, dp(46));
+        bp3.topMargin = dp(8);
+        box.addView(cpBody, bp3);
+
         TextView close = UiKit.button(this, I18n.t(getApplicationContext(), "关闭"), true, d::dismiss);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, dp(46));
         clp.topMargin = dp(10);
@@ -1383,6 +1441,60 @@ public class NetCaptureActivity extends BaseActivity {
                     (int) (getResources().getDisplayMetrics().heightPixels * 0.78f));
         }
         d.show();
+    }
+
+    /**
+     * 5.6.110：正文按内容铺开。
+     * 以前不管什么内容都硬塞进 TextView——JSON 挤成一坨没法看，二进制塞一屏乱码还卡。
+     */
+    private String prettyBody(String body, Map<String, String> headers) {
+        if (body == null || body.isEmpty()) return "";
+        String raw = body;
+        String tail = "";
+        int ci = raw.lastIndexOf("…(共 ");
+        if (ci > 0) {
+            tail = raw.substring(ci);
+            raw = raw.substring(0, ci);
+        }
+        String t = raw.trim();
+        // 二进制判定：控制字符密度高就别当文本铺
+        int scan = Math.min(t.length(), 400);
+        int ctrl = 0;
+        for (int i = 0; i < scan; i++) {
+            char c = t.charAt(i);
+            if (c != '\n' && c != '\r' && c != '\t' && c < 0x20) ctrl++;
+        }
+        if (scan > 0 && ctrl * 20 > scan) {
+            return I18n.t(getApplicationContext(), "（二进制内容 · ") + body.length()
+                    + I18n.t(getApplicationContext(), " 字符，不是文本，这里不铺开）");
+        }
+        if (t.startsWith("{") || t.startsWith("[")) {
+            try {
+                String pretty = t.startsWith("{")
+                        ? new org.json.JSONObject(t).toString(2)
+                        : new org.json.JSONArray(t).toString(2);
+                return tail.isEmpty() ? pretty
+                        : pretty + "\n\n" + I18n.t(getApplicationContext(), "（上面是截断后的片段 · ")
+                                + tail.replace("…(共 ", "").replace(")", "") + "）";
+            } catch (Throwable ignored) { }
+        }
+        String ct = headerOf(headers, "content-type");
+        if (!ct.isEmpty() && (ct.contains("image/") || ct.contains("audio/") || ct.contains("video/")
+                || ct.contains("octet-stream") || ct.contains("zip") || ct.contains("font"))) {
+            return I18n.t(getApplicationContext(), "（") + ct + I18n.t(getApplicationContext(), " 类型的二进制内容 · ")
+                    + body.length() + I18n.t(getApplicationContext(), " 字符，这里不铺开）");
+        }
+        return body;
+    }
+
+    private String headerOf(Map<String, String> headers, String name) {
+        if (headers == null) return "";
+        for (Map.Entry<String, String> e : headers.entrySet()) {
+            if (e.getKey() != null && e.getKey().equalsIgnoreCase(name)) {
+                return e.getValue() == null ? "" : e.getValue().toLowerCase(Locale.ROOT);
+            }
+        }
+        return "";
     }
 
     private void add(LinearLayout parent, String k, String v) {

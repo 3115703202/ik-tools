@@ -11072,5 +11072,18 @@
  "HTTPS 握手失败：客户端不信任 IK 抓包 CA，已把这个域名记进「不再解密」，下次直接走隧道": "HTTPS handshake failed: the client does not trust the IK capture CA. This host is now on the “no decrypt” list and will use the plain tunnel next time",
  "HTTPS 握手失败：CA 还没装进系统信任区，已把这个域名记进「不再解密」；装完证书后在抓包页点「清空跳过」重试": "HTTPS handshake failed: the CA is not installed yet. This host is on the “no decrypt” list; install the CA, then tap “Clear skip” on the capture page",
  "（已记进「不再解密」，下次走隧道）": " (added to “no decrypt”, plain tunnel next time)",
- "隧道已建立 · 这个域名在「不再解密」清单里，走原隧道": "Tunnel established · this host is on the “no decrypt” list, using the plain tunnel"
+ "隧道已建立 · 这个域名在「不再解密」清单里，走原隧道": "Tunnel established · this host is on the “no decrypt” list, using the plain tunnel",
+ "只看这个域名：": "Only this host: ",
+ "已解密": "Decrypted",
+ "复制响应体": "Copy response body",
+ "这条没有响应正文（可能没解开，或对方没回 body）": "This one has no response body (not decrypted, or the server sent none)",
+ "响应体已复制（": "Response body copied (",
+ " 字符）": " chars)",
+ "（二进制内容 · ": "(binary content · ",
+ " 字符，不是文本，这里不铺开）": " chars — not text, not expanded here)",
+ "（上面是截断后的片段 · ": "(above is the truncated fragment · ",
+ " 类型的二进制内容 · ": " binary content · ",
+ " 字符，这里不铺开）": " chars, not expanded here)",
+ "隧道已建立 · 同时解密的连接到顶了（": "Tunnel established · decryption concurrency is at the cap (",
+ " 条），这条先走原隧道": "), this one uses the plain tunnel"
 }

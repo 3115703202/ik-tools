@@ -674,7 +674,7 @@ public class NetCapture {
         log.put("version", "1.2");
         JSONObject creator = new JSONObject();
         creator.put("name", "IK 工具箱 · 网络抓包");
-        creator.put("version", "5.6.109");
+        creator.put("version", "5.6.110");
         log.put("creator", creator);
         JSONArray entries = new JSONArray();
         for (Rec r : list) {
