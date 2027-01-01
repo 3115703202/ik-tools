@@ -1,8 +1,3 @@
-IK 工具箱 5.6.108（668）校验
-----------------------------------------
-IK-5.6.108.apk       42,291,225 B   f211567101ab57361014a7ead3ba5e6f
-IK-5.6.108-full.zip  172,912,082 B  7670130f4ad51788d33061581d8b97c6  （1961 files）
-build.gradle.kts     versionCode 668 / versionName 5.6.108
-assets/i18n_en.json  11061 条
-assets/notice_builtin.json  公告 id 2027-01-02-5.6.108
-生成时间 2027-01-02 02:14 (UTC+8)
+IK-5.6.108.apk
+size: 42291225
+md5:  f211567101ab57361014a7ead3ba5e6f
