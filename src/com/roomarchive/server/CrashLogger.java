@@ -141,7 +141,15 @@ public class CrashLogger implements Thread.UncaughtExceptionHandler {
         boolean en = I18n.isEn(app);
         // 英文崩了值得回中文重来；中文再反复无脑重启对用户没意义，所以「回中文」还是限 2 次
         boolean doEn = en && cnt < 2;
-        if (!doEn && !silent) return false;
+        // 5.6.107：开发者入口这条链路（口令校验 / 入口弹窗 / 后台解密）崩了，中文界面也自动拉起来一次。
+        // 用户看到的就不再是「输完密码秒退」，而是「回到首页 + 一句已自动恢复」，第二次进会走安全通道。
+        boolean doEntry = entryPath(e) && cnt < 2;
+        if (!doEn && !silent && !doEntry) return false;
+        if (doEntry) {
+            cfg.edit().putLong("crash_recover_at", win).putInt("crash_recover_n", cnt + 1)
+                    .putBoolean("silent_tip", true).apply();
+            try { DiagLog.mark("本地工具", "entry-recover", "relaunch"); } catch (Throwable ignored) {}
+        }
         if (doEn) {
             I18n.setEn(app, false);
             SafeMode.forceCalm(app);
@@ -151,6 +159,19 @@ public class CrashLogger implements Thread.UncaughtExceptionHandler {
         // 排不上闹钟就不能结束进程——否则进程一死就再也起不来，比闪退更糟。这时退回系统弹框。
         if (!scheduleRelaunch()) return false;
         return true;
+    }
+
+    /** 这次崩溃是不是发生在开发者入口那条链路上（口令校验 / 入口弹窗 / 后台解密）。 */
+    private boolean entryPath(Throwable e) {
+        try {
+            java.io.StringWriter sw = new java.io.StringWriter();
+            e.printStackTrace(new java.io.PrintWriter(sw));
+            String st = sw.toString();
+            return st.contains("AdminBridge") || st.contains("MineScreen") || st.contains("PanelLoader")
+                    || st.contains("DevGate");
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private boolean scheduleRelaunch() {

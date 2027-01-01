@@ -887,6 +887,32 @@ public class AdminBridge {
         return ok;
     }
 
+    /**
+     * 5.6.107：开发者入口用——「上次是不是崩在这条链路上」，一句话说清。
+     * 以前用户只会说「输密码就闪退」，抓不到是哪一条；现在弹窗里直接写出来，截图就能定位。
+     */
+    public static String entryCrashHint(Context c) {
+        try {
+            String last = CrashLogger.last(c);
+            if (last == null || last.isEmpty()) return "";
+            String mark = null;
+            if (last.contains("AdminBridge")) mark = "AdminBridge";
+            else if (last.contains("MineScreen")) mark = "MineScreen";
+            else if (last.contains("PanelLoader")) mark = "PanelLoader";
+            else if (last.contains("DevGate")) mark = "DevGate";
+            if (mark == null) return "";
+            String time = "";
+            int i = last.indexOf("time: ");
+            if (i >= 0) {
+                int j = last.indexOf('\n', i);
+                if (j > i) time = last.substring(i + 6, j).trim();
+            }
+            return I18n.t("上次崩在开发者入口：") + mark + (time.isEmpty() ? "" : (" · " + time));
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
     /** 会话是否还有效；过期就地锁掉。所有敏感接口都先过这一关。 */
     /** 5.5.171：会话“曾经建立过、现在已过期”——给前台巡检用，用来把还摆在屏上的数据页换掉。 */
     static boolean sessionExpired() { return sessionState() == ST_EXPIRED; }
@@ -1450,7 +1476,13 @@ public class AdminBridge {
 
     private boolean nativeAuditAllowed() {
         try {
-            return !ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean("no_native_audit", false);
+            android.content.SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            // 5.6.107：默认不再走 native。审计链的 MAC 只是「事后能不能证明记录没被改写」，
+            // 换成纯 Java 哈希链完全不影响功能；而 so 里的信号崩溃 try/catch 一行都拦不住，
+            // 这就是「开发者入口输完密码直接闪退」唯一 catch 不住的那条路。
+            // 想要 native 链的人在开发者后台显式打开 native_audit_on 即可；自愈关掉过的仍然优先听它。
+            if (sp.getBoolean("no_native_audit", false)) return false;
+            return sp.getBoolean("native_audit_on", false);
         } catch (Throwable t) {
             return false;
         }

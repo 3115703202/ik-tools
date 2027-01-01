@@ -555,6 +555,8 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
     // 5.6.71：自检也在往 native、审计链、日志文件里翻，原来直接在主线程跑「自检」按钮点一下就是一次卡顿，
     // 这次的「闪退」很可能就是自检那条链路把界面卡死后被系统收掉的。统一挪到后台线程。
     var diagBusy by remember { mutableStateOf(false) }
+    // 5.6.107：把「上次崩没崩在这条链路」直接写在弹窗里，用户截图就能定位，不用再猜
+    val crashHint = remember { com.roomarchive.server.AdminBridge.entryCrashHint(ctx) }
     val gateHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     if (diag.isNotEmpty()) {
         AlertDialog(
@@ -573,6 +575,10 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
         title = { Text(tr("开发者入口"), color = Tok.text, fontWeight = FontWeight.Bold) },
         text = {
             Column {
+                if (crashHint.isNotEmpty()) {
+                    Text(crashHint, color = Tok.sub, fontSize = Tok.fsSub)
+                    Box(Modifier.height(8.dp))
+                }
                 OutlinedTextField(
                     value = pwd,
                     onValueChange = {
@@ -600,9 +606,12 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
                 busy = true
                 error = ""
                 Thread({
+                    var exName = ""
                     val ok = try {
                         AdminBridge.verifyPassword(ctx, attempt)
                     } catch (t: Throwable) {
+                        // 5.6.107：异常类型留下来显示，别再统一吞成「密码不正确」
+                        exName = t.javaClass.simpleName
                         false
                     }
                     val msg = if (ok) "" else try {
@@ -616,7 +625,16 @@ private fun DevGateDialog(onClose: () -> Unit, onSuccess: () -> Unit) {
                     }
                     gateHandler.post {
                         busy = false
-                        if (ok) onSuccess() else error = msg
+                        if (ok) {
+                            // 5.6.107：进后台这一步也包住——渲染/启动里的异常不该把整个进程带走
+                            try {
+                                onSuccess()
+                            } catch (t: Throwable) {
+                                error = tr(ctx, "打开开发者后台失败：") + t.javaClass.simpleName
+                            }
+                        } else {
+                            error = if (exName.isNotEmpty()) tr(ctx, "校验异常：") + exName else msg
+                        }
                     }
                 }, "dev-gate-verify").start()
             }) { Text(if (busy) tr("校验中…") else tr("进入")) }

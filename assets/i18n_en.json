@@ -11034,5 +11034,8 @@
 "8) CSV 汇总导出：": "8) CSV summary export: ",
 "9) 删单条 + 撤销：": "9) Delete one + undo: ",
 "10) 快照对比（应查出 1 条新增）：": "10) Snapshot diff (expects 1 new): ",
-"11) 清理样例：": "11) Clean up samples: "
+"11) 清理样例：": "11) Clean up samples: ",
+"上次崩在开发者入口：": "Last crash was in the developer gate: ",
+"校验异常：": "Verify error: ",
+"打开开发者后台失败：": "Cannot open developer panel: "
 }
