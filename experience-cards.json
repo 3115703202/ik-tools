@@ -1,0 +1,409 @@
+{
+ "batch": "2027-01-01",
+ "days": 14,
+ "count": 80,
+ "expire": "2027-01-15",
+ "note": "每张 14 天 · 仅 IK 本体 · 首次联网核对绑定设备",
+ "cards": [
+  {
+   "code": "IK1-0400-000E-77CS-RAG0-018N-7ZQ1-C5HZ-88VV-CSAQ-T",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-EKPP-E8G0-018N-7M9G-295N-YCZH-ZR1C-T",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-PVPB-ARR0-018N-76BJ-41B4-933Y-Z6QH-C",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-J2JG-3000-018N-7M80-BVVV-0927-F26D-J",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-DS7R-4500-018N-7423-STGS-XMTZ-5BC4-Y",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-Y4V0-TE00-018N-68VR-53JS-5A59-TZBB-8",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-GAKX-2XG0-018N-6NF2-BNH0-SNEB-B7PM-8",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-CNXA-5SG0-018N-6XVH-2VNZ-0A5B-T13V-A",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-02PZ-8Y80-018N-75JD-B9VT-13B9-FXSB-C",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-HPSZ-FTG0-018N-6E6P-WNMM-QRJE-AB13-0",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-WEV4-W000-018N-6C2F-X52F-Y1S0-97EM-J",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-KM8J-F600-018N-7DDJ-VH8Q-CGTZ-RY1Q-R",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-5V09-DG80-018N-7MKC-W55Q-DN6T-QDKW-G",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-J2S3-G8G0-018N-7QJQ-J0FH-KWXJ-B8E8-J",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-4CT1-V680-018N-6YPT-72YN-TSX1-2C1W-P",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-0SC1-N900-018N-6C22-FCAY-H3AN-KQ6Y-E",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-YXRW-N1R0-018N-60KZ-G35D-ZCF3-GAD4-Y",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-966C-PG80-018N-6NQK-AERD-HH9W-XNPH-J",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-7TGA-SV00-018N-6D73-3K9E-CEFE-B69E-8",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-Q8D0-Z9G0-018N-7E5F-A7KV-0KA4-F76B-M",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-HSNA-80G0-018N-72GP-5R47-P6MA-FHF8-4",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-CSRD-AGG0-018N-7CSQ-VM9H-87ME-NMW9-P",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-9ZWY-DRG0-018N-6QSN-BY67-KQDS-7DAD-0",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-3A3A-6SG0-018N-6TFH-V0EV-CZAT-AW62-C",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-2M97-X0G0-018N-7G8E-QF1R-PKAS-KJT2-6",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-SMYT-GH80-018N-667D-4J9E-MPWC-WAD0-Y",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-MTE7-3M80-018N-6QVW-JBHD-Z7RF-YTHD-M",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-45QE-1H00-018N-7ZFM-X758-2P43-4VVQ-G",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-B0WY-NDR0-018N-6B1T-02XB-6AAF-A9HR-W",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-6YK0-88R0-018N-75HA-9YNF-2PJK-A1E4-W",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-WX6A-D6R0-018N-7045-ER3M-9FDS-HA0Y-R",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-TX0X-KG80-018N-7C9F-MX50-2K6Q-DQNP-2",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-DNFT-EDG0-018N-6R4X-KRB7-SFBV-CEN0-C",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-TZXS-TV00-018N-6YM9-PNVY-GA38-HR8K-6",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-SYW7-15R0-018N-7Y4G-CM17-PX39-D5KF-8",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-95WB-AKG0-018N-7ZMH-V0XZ-2STS-MFVS-R",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-MEZA-TRR0-018N-7SYS-M0CN-MGEG-3M1Y-J",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-TSQE-PMR0-018N-64D3-9560-QZG8-T992-P",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-RGFV-XH00-018N-7MVP-6RXA-TR5F-XTD2-A",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-A65A-N9R0-018N-6XE9-4N13-XQJC-MWQR-0",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-4GC5-HVG0-018N-7CXE-9BHY-Y299-WTWA-R",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-K0SF-XS00-018N-7QDW-FJ8V-FEP9-JVAQ-C",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-QP9S-3WR0-018N-6EGV-FBSD-GQWK-0YPC-4",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-MA5M-PV00-018N-7QGQ-47DB-SVKF-8AJK-E",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-MDVP-DT80-018N-7HAC-FE8N-RWY2-59QD-J",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-A1HA-7M80-018N-7652-6QH7-E5DE-6SFT-Y",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-M78Y-K500-018N-7JFT-0A0X-VGZX-G6RP-4",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-K4HB-VA80-018N-70H3-449N-WJC5-MB33-J",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-Y2YF-D300-018N-7PSS-GPET-P80G-88Y7-0",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-506W-RDG0-018N-7P5Q-YATC-W7B3-TYZN-6",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-7AYS-VRR0-018N-7TDB-8EDS-Z299-02DS-M",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-783H-4580-018N-66FT-726K-PHNH-XD5Y-T",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-55NB-CS00-018N-6WBQ-R1Z2-AWYD-E170-C",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-PXYV-PC80-018N-6Z5X-0YKP-3V5K-DGA2-M",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-ZB3K-6JR0-018N-7EG4-WX1G-G5VP-3GS0-R",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-SHF8-6200-018N-72CG-XS4C-7HZ3-C3K7-R",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-E4KN-TC00-018N-61RR-D32W-XE5K-ZDA2-2",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-3XF8-F4G0-018N-66ZZ-RM35-H7H9-45C8-G",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-0WB2-X980-018N-6R7R-YQ7P-YBA7-QH14-C",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-1Q2Y-P600-018N-726J-K41E-A4QN-F6K2-4",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-HJG4-Z100-018N-73SK-WJJC-YWJ5-Z81E-W",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-FT0N-H600-018N-778D-JKCW-B29D-9RZ6-J",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-QGNH-MER0-018N-7W1K-0F5G-8V6V-9A90-A",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-1R4W-SZ00-018N-74RB-BMVW-VEB1-QNKE-J",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-AF67-GR00-018N-6JDB-W3VT-M5SD-CJ7X-M",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-AVHY-DSG0-018N-6ASZ-PK88-8TK2-NN9Z-G",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-WHAZ-YZR0-018N-6YAC-PCNC-6GNC-9XM9-E",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-8YBF-BCR0-018N-6Y96-8W63-HV78-RX9J-0",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-874B-GJ80-018N-7EXH-17A4-YJPB-76EN-R",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-HKJJ-7HG0-018N-7EV2-TZBW-DFR6-FPH8-0",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-P2MJ-1680-018N-6S2M-ZAGB-5Y07-KKT0-6",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-FW71-E700-018N-7C3G-EFZC-8J5Z-MWW2-W",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-X115-JK00-018N-7TVH-NG66-A2VS-VGPT-M",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-4AH3-JC00-018N-72GN-NR94-53FZ-88MT-A",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-YFRD-6P80-018N-78DT-DM9Z-JW85-AZJ4-4",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-Q4SE-D2R0-018N-7TCZ-708S-MBJA-1SXZ-T",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-8HT2-6FG0-018N-6CM6-33AB-SN43-T7JV-8",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-17H7-EPG0-018N-7PV0-Q9CN-EF2C-9PGF-E",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-Y30J-NM80-018N-685B-B2MD-HPQA-PPGM-T",
+   "days": 14,
+   "expire": "2027-01-15"
+  },
+  {
+   "code": "IK1-0400-000E-Z2Q4-HR00-018N-79DF-SQXM-XZK9-8WJB-2",
+   "days": 14,
+   "expire": "2027-01-15"
+  }
+ ]
+}

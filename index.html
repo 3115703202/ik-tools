@@ -340,6 +340,26 @@ footer b{color:var(--muted);font-weight:650}
 .totop{position:fixed;right:22px;bottom:86px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);color:var(--ink);font-size:16px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;transform:translateY(6px);z-index:60;text-decoration:none}
 .totop.on{opacity:1;pointer-events:auto;transform:none}
 @media(max-width:560px){.totop{right:14px;bottom:78px;width:38px;height:38px}}
+
+/* trial / 官网领体验卡 */
+.trial{display:grid;grid-template-columns:1.15fr .85fr;gap:26px;align-items:start;margin-top:6px}
+.trial-main{background:linear-gradient(180deg,#fff,#fbfbfc);border:1px solid var(--line);border-radius:var(--r);padding:26px 26px 24px;box-shadow:0 10px 34px rgba(14,17,22,.06)}
+.trial-main h3{font-size:19px;font-weight:760;letter-spacing:-.01em;margin-bottom:8px}
+.trial-main p.sub{font-size:12.6px;color:var(--muted);line-height:1.85;margin-bottom:18px}
+.trial-badge{display:inline-flex;align-items:center;gap:7px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;letter-spacing:.1em;color:var(--mint);background:rgba(14,143,127,.08);border:1px solid rgba(14,143,127,.22);border-radius:999px;padding:5px 11px;margin-bottom:16px;text-transform:uppercase}
+.trial-out{margin-top:14px;display:none}
+.trial-out.on{display:block}
+.trial-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.4px;letter-spacing:.04em;line-height:1.75;word-break:break-all;color:#0b3d36;background:#effcf9;border:1px dashed rgba(14,143,127,.45);border-radius:12px;padding:14px 15px;user-select:all}
+.trial-out .row{display:flex;gap:9px;align-items:center;margin-top:11px;flex-wrap:wrap}
+.trial-msg{margin-top:13px;font-size:12.2px;line-height:1.8;color:var(--muted);min-height:22px}
+.trial-msg.warn{color:var(--amber)}
+.trial-msg.ok{color:#0b7a52}
+.trial-side{display:flex;flex-direction:column;gap:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.trial-side .dl-row{align-items:flex-start}
+.trial-side .dl-row b{display:block;font-size:12.4px;color:var(--ink)}
+.trial-side .dl-row small{display:block;font-size:10.6px;color:var(--muted);line-height:1.75;margin-top:3px}
+.trial-side .dl-row:last-child{border-bottom:0}
+@media(max-width:820px){.trial{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -349,7 +369,7 @@ footer b{color:var(--muted);font-weight:650}
   <div class="nav-in">
     <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round"><path d="M4 17V7h3v10M11 17V7h6v3h-4v2h3v2h-3v3"/></svg></div>
     <div class="brand">IK工具箱<small>IK TOOLBOX</small></div>
-    <div class="links"><a href="#core">核心</a><a href="#ability">能力</a><a href="#priority">安装</a><a href="#download">下载</a><a href="#log">更新</a></div>
+    <div class="links"><a href="#core">核心</a><a href="#ability">能力</a><a href="#priority">安装</a><a href="#download">下载</a><a href="#trial">领卡</a><a href="#log">更新</a></div>
     <span class="ver">v5.6.106 · 666</span>
     <a class="dl-top" href="https://aka.doubaocdn.com/s/nxBpfaKOet" aria-label="下载 APK 安装包">下载 APK</a>
   </div>
@@ -506,6 +526,7 @@ footer b{color:var(--muted);font-weight:650}
         <p>Android 7.0 及以上 · targetSdk 33 · 40.32 MB · 不用 root。签名与内置核心一致，覆盖安装不会掉数据。</p>
         <div class="actions">
           <a class="btn btn-main" href="https://aka.doubaocdn.com/s/nxBpfaKOet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>下载 APK</a>
+          <a class="btn btn-ghost" href="#trial">先领 14 天体验卡</a>
           <a class="btn btn-ghost" href="https://aka.doubaocdn.com/s/shsAS2sxoO">完整包（源码，164.90 MB）</a>
         </div>
         <div class="hash"><b>MD5</b> 3efb60bb06e8dd53ed4d60f690b86c49<br><b>签名 SHA-256</b> 4018e1d24e6b5b126f41150d1cf40451d04f48e84dc8ba6ead1cfce3699b2598</div>
@@ -524,10 +545,39 @@ footer b{color:var(--muted);font-weight:650}
     </div>
   </section>
 
+  <section id="trial">
+    <div class="sec-head">
+      <div><div class="sec-k">TRIAL / 限时体验卡</div><h2>不想先付钱，就领一张限时卡</h2><p>点一下直接发到你手上。不用注册、不用留手机号、不用加群。</p></div>
+      <div class="sec-num">05 / TRIAL<br><span id="poolLeft" style="color:var(--mint)">本批 80 张</span></div>
+    </div>
+    <div class="trial">
+      <div class="trial-main">
+        <div class="trial-badge">14 DAYS · 本体全功能</div>
+        <h3>先免费用 14 天，再决定要不要长期用</h3>
+        <p class="sub">卡里带签名，装上 App 在「我的 → 卡密登录」粘进去就激活，全程不用联网。到期自动回到未激活，不会偷偷续费，也不会扣任何东西。</p>
+        <button id="claimBtn" class="btn btn-main" type="button">领取 14 天体验卡</button>
+        <div class="trial-out" id="claimOut">
+          <div class="trial-code" id="claimCode"></div>
+          <div class="row">
+            <button id="copyBtn" class="btn btn-ghost" type="button">复制卡号</button>
+            <button id="againBtn" class="btn btn-ghost" type="button">这张被人用了，换一张</button>
+          </div>
+        </div>
+        <div class="trial-msg" id="claimMsg"></div>
+      </div>
+      <div class="trial-side">
+        <div class="dl-row"><div><b>怎么用</b><small>装好 IK工具箱 → 我的 → 卡密登录 → 粘贴卡号 → 激活。离线校验，断网也能激活。</small></div></div>
+        <div class="dl-row"><div><b>能用多少</b><small>本体全部功能和全部工具都开。插件另算，体验卡不含插件。</small></div></div>
+        <div class="dl-row"><div><b>到期怎么办</b><small>到期自动失效，数据不删、不锁机。想接着用再换一张正卡即可。</small></div></div>
+        <div class="dl-row"><div><b>这批到哪天</b><small id="poolExpire">这批卡统一 2027-01-15 到期，早领早用，晚领剩余天数会少。</small></div></div>
+      </div>
+    </div>
+  </section>
+
   <section id="log">
     <div class="sec-head">
       <div><div class="sec-k">CHANGELOG / 版本日志 143 条</div><h2>每次只修真问题</h2><p>不写“优化体验”这种废话，写清楚是哪个调用、哪条命令、哪个状态错了。</p></div>
-      <div class="sec-num">05 / LOG<br><a href="https://github.com/3115703202/ik-tools/releases" style="color:var(--mint);border-bottom:1px dashed rgba(94,234,212,.45)">全部历史版本 →</a></div>
+      <div class="sec-num">06 / LOG<br><a href="https://github.com/3115703202/ik-tools/releases" style="color:var(--mint);border-bottom:1px dashed rgba(94,234,212,.45)">全部历史版本 →</a></div>
     </div>
     <div class="logbar">
       <input id="logq" type="search" placeholder="在版本日志里搜：卡密 / 虚拟机 / 闪传 / 横屏…" aria-label="搜索版本日志">
@@ -994,6 +1044,96 @@ document.querySelectorAll('a[href^="#"]').forEach(function(a){
     });
   }
 })();
+</script>
+
+<script>
+/* ---- 官网领限时体验卡 ----
+   有公网发卡服务器就把地址填进 CLAIM_ENDPOINT（例：https://ik.example.com:8787），
+   页面会走 /api/claim 实时发一张、并做「同一台机器一天一张」的限制；
+   留空则用同目录的 experience-cards.json 池子（静态站也能用，靠 App 端绑定设备兜底）。 */
+const CLAIM_ENDPOINT = "";
+const POOL_FILE = "experience-cards.json";
+const LS_KEY = "ik_trial_card_v1";
+
+const btn = document.getElementById('claimBtn');
+const out = document.getElementById('claimOut');
+const codeEl = document.getElementById('claimCode');
+const msg = document.getElementById('claimMsg');
+const again = document.getElementById('againBtn');
+const copyBtn = document.getElementById('copyBtn');
+const leftEl = document.getElementById('poolLeft');
+
+function say(t, cls){ msg.textContent = t || ''; msg.className = 'trial-msg' + (cls ? ' ' + cls : ''); }
+function show(code, extra){
+  codeEl.textContent = code;
+  out.classList.add('on');
+  if (extra) say(extra, 'ok');
+}
+function remember(code, days, expire){
+  try { localStorage.setItem(LS_KEY, JSON.stringify({code, days, expire, t: Date.now()})); } catch(e){}
+}
+function recall(){
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch(e){ return null; }
+}
+
+async function claimOnline(){
+  const url = CLAIM_ENDPOINT.replace(/\/$/, '') + '/api/claim';
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.reason || '这批卡发完了');
+  remember(j.code, j.days, j.expire);
+  show(j.code, j.reason || ('领到了：' + j.days + ' 天，' + (j.expire ? j.expire + ' 到期' : '')));
+}
+async function claimPool(){
+  const r = await fetch(POOL_FILE + '?t=' + Date.now(), {cache:'no-store'});
+  const j = await r.json();
+  if (!j.cards || !j.cards.length) throw new Error('这批卡发完了，等下一批');
+  let used = [];
+  try { used = JSON.parse(localStorage.getItem('ik_trial_used') || '[]'); } catch(e){}
+  let pool = j.cards.filter(c => used.indexOf(c.code) < 0);
+  if (!pool.length) pool = j.cards;   // 池子都领过一遍，允许重来
+  const c = pool[Math.floor(Math.random() * pool.length)];
+  used.push(c.code);
+  try { localStorage.setItem('ik_trial_used', JSON.stringify(used.slice(-40))); } catch(e){}
+  remember(c.code, c.days, c.expire);
+  show(c.code, '领到了：' + c.days + ' 天 · ' + c.expire + ' 到期 · 这批还剩 ' + (j.cards.length - used.length > 0 ? (j.cards.length - used.length) : 0) + ' 张没用过');
+  if (leftEl) leftEl.textContent = '本批 ' + j.cards.length + ' 张';
+}
+async function doClaim(forceNew){
+  const old = recall();
+  if (old && !forceNew) { show(old.code, '你上次领的是这张（' + old.days + ' 天）。要新的点「换一张」。'); return; }
+  btn.disabled = true;
+  const t0 = btn.textContent; btn.textContent = '正在取卡…';
+  try {
+    if (CLAIM_ENDPOINT) await claimOnline(); else await claimPool();
+  } catch (e) {
+    say(e.message || '取卡失败，刷新再试', 'warn');
+  } finally {
+    btn.disabled = false;
+    if (btn.textContent === '正在取卡…') btn.textContent = t0;
+  }
+}
+
+if (btn) {
+  btn.addEventListener('click', () => doClaim(false));
+  again.addEventListener('click', () => { try{ localStorage.removeItem(LS_KEY); }catch(e){} doClaim(true); });
+  copyBtn.addEventListener('click', async () => {
+    const t = codeEl.textContent || '';
+    try { await navigator.clipboard.writeText(t); say('已复制，去 App 里粘贴就行。', 'ok'); }
+    catch(e){
+      const r = document.createRange(); r.selectNodeContents(codeEl);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      say('已选中，长按复制。', 'ok');
+    }
+  });
+  const old = recall();
+  if (old) show(old.code, '你上次领的是这张（' + old.days + ' 天）。要新的点「换一张」。');
+  if (!CLAIM_ENDPOINT) {
+    fetch(POOL_FILE, {cache:'no-store'}).then(r => r.json()).then(j => {
+      if (leftEl && j.count) leftEl.textContent = '本批 ' + j.count + ' 张 · ' + j.expire + ' 到期';
+    }).catch(()=>{});
+  }
+}
 </script>
 </body>
 </html>
