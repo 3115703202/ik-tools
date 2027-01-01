@@ -403,6 +403,7 @@ public class NetCaptureActivity extends BaseActivity {
         StringBuilder sb = new StringBuilder();
         sb.append(I18n.t(getApplicationContext(), "平均耗时 ")).append(st.avgMs).append("ms");
         sb.append(" · ").append(st.hosts).append(I18n.t(getApplicationContext(), " 个域名"));
+        if (st.apps > 0) sb.append(" · ").append(st.apps).append(I18n.t(getApplicationContext(), " 个应用"));
         if (!st.topHost.isEmpty()) {
             sb.append(I18n.t(getApplicationContext(), " · 最频繁 ")).append(st.topHost).append(" (").append(st.topHostN).append(')');
         }
@@ -510,6 +511,18 @@ public class NetCaptureActivity extends BaseActivity {
         top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
         box.addView(top);
 
+        // 名称左边挂应用图标：一眼看出这条是谁发的
+        LinearLayout hostRow = new LinearLayout(this);
+        hostRow.setGravity(Gravity.CENTER_VERTICAL);
+        android.graphics.drawable.Drawable ic = NetCapture.iconOf(this, r.pkg);
+        if (ic != null) {
+            android.widget.ImageView iv = new android.widget.ImageView(this);
+            iv.setImageDrawable(ic);
+            iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(17), dp(17));
+            ilp.rightMargin = dp(7);
+            hostRow.addView(iv, ilp);
+        }
         TextView host = new TextView(this);
         host.setText(r.host == null || r.host.isEmpty() ? r.url : r.host);
         host.setTextSize(13);
@@ -517,7 +530,8 @@ public class NetCaptureActivity extends BaseActivity {
         host.setTextColor(Tools.textColor(this));
         host.setSingleLine(true);
         host.setEllipsize(TextUtils.TruncateAt.END);
-        box.addView(host);
+        hostRow.addView(host, new LinearLayout.LayoutParams(0, -2, 1));
+        box.addView(hostRow);
 
         // SNI 标记和路径走同一行：放 top 行一旦域名长就把「SNI」挤成竖排单字，很难看
         String pathStr = pathOf(r.url);
@@ -603,6 +617,15 @@ public class NetCaptureActivity extends BaseActivity {
         add(body, I18n.t(getApplicationContext(), "来源"),
                 (NetCapture.SRC_VPN.equals(r.src) ? I18n.t(getApplicationContext(), "整机") : I18n.t(getApplicationContext(), "网页"))
                         + " · " + r.kind);
+        String appText;
+        if (r.appLabel != null && !r.appLabel.isEmpty()) {
+            appText = r.appLabel + (r.pkg.isEmpty() ? "" : "（" + r.pkg + "）")
+                    + (r.uid >= 0 ? " · uid " + r.uid : "");
+        } else {
+            appText = I18n.t(getApplicationContext(), "未知应用")
+                    + (r.uid >= 0 ? " · uid " + r.uid : I18n.t(getApplicationContext(), "（系统未给出归属）"));
+        }
+        add(body, I18n.t(getApplicationContext(), "发起应用"), appText);
         add(body, I18n.t(getApplicationContext(), "方法"), r.method);
         add(body, I18n.t(getApplicationContext(), "URL"), r.url);
         add(body, I18n.t(getApplicationContext(), "状态"), String.valueOf(r.status));
@@ -683,6 +706,8 @@ public class NetCaptureActivity extends BaseActivity {
     private String fullText(NetCapture.Rec r) {
         StringBuilder sb = new StringBuilder();
         sb.append(r.method).append(' ').append(r.url).append('\n');
+        sb.append("app=").append(r.appLabel == null || r.appLabel.isEmpty() ? "?" : r.appLabel)
+                .append(r.pkg.isEmpty() ? "" : " (" + r.pkg + ")").append('\n');
         sb.append("status=").append(r.status).append(" time=").append(r.ms).append("ms\n\n");
         sb.append(I18n.t(getApplicationContext(), "[请求头]\n")).append(mapText(r.reqHeaders)).append("\n\n");
         if (r.reqBody != null && !r.reqBody.isEmpty()) sb.append(I18n.t(getApplicationContext(), "[请求体]\n")).append(r.reqBody).append("\n\n");

@@ -10977,5 +10977,8 @@
 "网页钩子：已挂 ": "Hook attached to ",
 " 个 WebView": " WebView(s)",
 "（回插件页面刷新一下才会挂上）": " (open a plugin page to attach it)",
-"（去插件页面点几下就有记录）": " (tap around in a plugin page to get records)"
+"（去插件页面点几下就有记录）": " (tap around in a plugin page to get records)",
+"未知应用": "Unknown app",
+"（系统未给出归属）": " (system reported no owner)",
+"发起应用": "Source app"
 }

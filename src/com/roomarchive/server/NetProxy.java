@@ -1,6 +1,8 @@
 package com.roomarchive.server;
 
 import android.content.Context;
+import android.net.ConnectivityManager;
+import android.os.Build;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -111,6 +113,7 @@ public class NetProxy {
 
     private void handle(Socket cli) {
         Socket up = null;
+        final int uid = ownerUid(cli);
         try {
             InputStream in = new BufferedInputStream(cli.getInputStream(), BUF);
             OutputStream cout = cli.getOutputStream();
@@ -135,7 +138,7 @@ public class NetProxy {
             }
 
             if ("CONNECT".equals(method)) {
-                handleTunnel(cli, in, cout, target, headers);
+                handleTunnel(cli, in, cout, target, headers, uid);
                 return;
             }
 
@@ -169,6 +172,7 @@ public class NetProxy {
             rec.host = host;
             rec.reqHeaders.putAll(headers);
             rec.sni = "";
+            rec.uid = uid;
 
             // 3) 请求体
             byte[] body = readBody(in, headers);
@@ -247,7 +251,7 @@ public class NetProxy {
     }
 
     /** CONNECT：建隧道，读 ClientHello 里的 SNI，双向计数 */
-    private void handleTunnel(Socket cli, InputStream in, OutputStream cout, String target, Map<String, String> headers) {
+    private void handleTunnel(Socket cli, InputStream in, OutputStream cout, String target, Map<String, String> headers, int uid) {
         String host = target;
         int port = 443;
         int c = target.lastIndexOf(':');
@@ -326,6 +330,7 @@ public class NetProxy {
             rec.url = "https://" + host + (port == 443 ? "" : ":" + port) + "/";
             rec.host = host;
             rec.sni = sni;
+            rec.uid = uid;
             rec.status = 200;
             rec.reqSize = c2u.get();
             rec.resSize = u2c.get();
@@ -341,6 +346,7 @@ public class NetProxy {
             rec.method = "CONNECT";
             rec.url = "https://" + host + ":" + port + "/";
             rec.host = host;
+            rec.uid = uid;
             rec.err = "连接失败: " + t;
             rec.ms = System.currentTimeMillis() - t0;
             NetCapture.push(app, rec);
@@ -348,6 +354,29 @@ public class NetProxy {
         } finally {
             close(up);
             close(cli);
+        }
+    }
+
+    /**
+     * 查这条本地连接是哪个 App 发起的（Android 10 / API 29 起才有这个接口）。
+     * 代理 accept 到的 socket 里，应用那一侧是「对端」，而系统记的是应用视角的连接，
+     * 所以两个顺序都试一遍，谁给出非负 uid 用谁；查不到返回 -1，界面就不画图标，不假装知道。
+     */
+    private int ownerUid(Socket s) {
+        if (Build.VERSION.SDK_INT < 29) return -1;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return -1;
+            java.net.SocketAddress la = s.getLocalSocketAddress();
+            java.net.SocketAddress ra = s.getRemoteSocketAddress();
+            if (!(la instanceof InetSocketAddress) || !(ra instanceof InetSocketAddress)) return -1;
+            InetSocketAddress local = (InetSocketAddress) la;
+            InetSocketAddress remote = (InetSocketAddress) ra;
+            int u = cm.getConnectionOwnerUid(6 /* IPPROTO_TCP */, remote, local);
+            if (u < 0) u = cm.getConnectionOwnerUid(6, local, remote);
+            return u;
+        } catch (Throwable t) {
+            return -1;
         }
     }
 

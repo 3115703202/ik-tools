@@ -70,6 +70,9 @@ public class NetCapture {
         public Map<String, String> reqHeaders = new TreeMap<>();
         public Map<String, String> resHeaders = new TreeMap<>();
         public String note = "";          // 备注：比如「明文转发」「隧道已建立」
+        public int uid = -1;              // 这条请求由哪个 App 发出（-1 = 查不到；网页抓包记本 App）
+        public String pkg = "";           // 包名
+        public String appLabel = "";      // 应用名（跟随当前语言）
 
         public boolean failed() {
             boolean noStatus = status == 0 && !"res".equals(kind) && !"ws".equals(kind);
@@ -94,6 +97,7 @@ public class NetCapture {
         public int hosts;
         public String topHost = "";
         public int topHostN;
+        public int apps;          // 抓到几个应用（整机记录按包名去重）
     }
 
     private static final ArrayDeque<Rec> LIST = new ArrayDeque<>();
@@ -159,6 +163,13 @@ public class NetCapture {
         if (r == null) return null;
         if (r.ts <= 0) r.ts = System.currentTimeMillis();
         if (r.host == null || r.host.isEmpty()) r.host = hostOf(r.url);
+        // 网页抓包一定是本 App 的 WebView 发出去的，整机记录则由代理侧查到的 uid 决定
+        if (r.uid < 0 && SRC_WEB.equals(r.src)) r.uid = android.os.Process.myUid();
+        if (r.pkg == null || r.pkg.isEmpty()) {
+            String[] a = appOf(c, r.uid);
+            r.pkg = a[0];
+            if (r.appLabel == null || r.appLabel.isEmpty()) r.appLabel = a[1];
+        }
         if (!keepBody(c)) { r.reqBody = ""; r.resBody = ""; }
         r.reqBody = cut(r.reqBody, BODY_MAX);
         r.resBody = cut(r.resBody, BODY_MAX);
@@ -205,6 +216,64 @@ public class NetCapture {
         return push(c, r);
     }
 
+    /* =================== App 归属（记录旁边那个应用图标） =================== */
+
+    private static final java.util.HashMap<Integer, String[]> UID_INFO = new java.util.HashMap<>();
+    private static final java.util.HashMap<String, android.graphics.drawable.Drawable> ICONS = new java.util.HashMap<>();
+
+    /**
+     * uid → {包名, 应用名}。解析不到给 {"", ""}。
+     * 结果按 uid 缓存：列表每次重绘都会问，不能每次都去 PackageManager 查。
+     */
+    public static String[] appOf(Context c, int uid) {
+        if (uid < 0 || c == null) return new String[]{"", ""};
+        synchronized (UID_INFO) {
+            String[] hit = UID_INFO.get(uid);
+            if (hit != null) return hit;
+        }
+        String pkg = "";
+        String label = "";
+        try {
+            android.content.pm.PackageManager pm = c.getPackageManager();
+            String n = pm.getNameForUid(uid);
+            if (n != null && !n.isEmpty()) {
+                // 共享 uid 时可能是「包名:共享名」，取冒号前的包名
+                int i = n.indexOf(':');
+                pkg = i > 0 ? n.substring(0, i) : n;
+                try {
+                    android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+                    CharSequence l = pm.getApplicationLabel(ai);
+                    label = l == null ? pkg : l.toString();
+                } catch (Throwable t) {
+                    label = pkg;
+                }
+            }
+        } catch (Throwable ignored) {}
+        String[] out = new String[]{pkg, label};
+        synchronized (UID_INFO) { UID_INFO.put(uid, out); }
+        return out;
+    }
+
+    /** 包名对应的应用图标（按包名缓存，取不到返回 null，界面就不画图标） */
+    public static android.graphics.drawable.Drawable iconOf(Context c, String pkg) {
+        if (pkg == null || pkg.isEmpty() || c == null) return null;
+        synchronized (ICONS) {
+            if (ICONS.containsKey(pkg)) return ICONS.get(pkg);
+        }
+        android.graphics.drawable.Drawable d = null;
+        try {
+            d = c.getPackageManager().getApplicationIcon(pkg);
+        } catch (Throwable ignored) {}
+        synchronized (ICONS) { ICONS.put(pkg, d); }
+        return d;
+    }
+
+    /** 清空记录时把包名缓存留着（App 不会变），只清图标之外的统计无关 */
+    public static void clearAppCache() {
+        synchronized (ICONS) { ICONS.clear(); }
+        synchronized (UID_INFO) { UID_INFO.clear(); }
+    }
+
     public static List<Rec> snapshot() {
         synchronized (LIST) { return new ArrayList<>(LIST); }
     }
@@ -224,6 +293,7 @@ public class NetCapture {
     public static Stats stats() {
         Stats s = new Stats();
         Map<String, Integer> byHost = new TreeMap<>();
+        java.util.HashSet<String> byApp = new java.util.HashSet<>();
         long sum = 0;
         synchronized (LIST) {
             for (Rec r : LIST) {
@@ -234,10 +304,12 @@ public class NetCapture {
                 sum += Math.max(0, r.ms);
                 String h = r.host == null ? "" : r.host;
                 if (!h.isEmpty()) byHost.put(h, byHost.containsKey(h) ? byHost.get(h) + 1 : 1);
+                if (r.pkg != null && !r.pkg.isEmpty()) byApp.add(r.pkg);
             }
         }
         s.avgMs = s.total == 0 ? 0 : sum / s.total;
         s.hosts = byHost.size();
+        s.apps = byApp.size();
         for (Map.Entry<String, Integer> e : byHost.entrySet()) {
             if (e.getValue() > s.topHostN) { s.topHostN = e.getValue(); s.topHost = e.getKey(); }
         }
@@ -454,7 +526,7 @@ public class NetCapture {
         log.put("version", "1.2");
         JSONObject creator = new JSONObject();
         creator.put("name", "IK 工具箱 · 网络抓包");
-        creator.put("version", "5.6.102");
+        creator.put("version", "5.6.104");
         log.put("creator", creator);
         JSONArray entries = new JSONArray();
         for (Rec r : list) {
@@ -510,6 +582,9 @@ public class NetCapture {
             tim.put("wait", r.ms);
             e.put("timings", tim);
             JSONObject extra = new JSONObject();
+            extra.put("app", r.appLabel);
+            extra.put("package", r.pkg);
+            extra.put("uid", r.uid);
             extra.put("source", r.src);
             extra.put("kind", r.kind);
             extra.put("sni", r.sni);
