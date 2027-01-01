@@ -42,6 +42,7 @@ public class NetCaptureActivity extends BaseActivity {
 
     private static final int REQ_VPN = 8802;
     private static final int RENDER_MAX = 200;
+    private static final int RENDER_STEP = 40;   // 首屏先铺 40 行，滚动不用一次建 200 个 View
 
     private TextView big, statLine, subLine, emptyText, listHead;
     private LinearLayout listBox, filterRow;
@@ -54,7 +55,11 @@ public class NetCaptureActivity extends BaseActivity {
     private String query = "";
     private String appPkg = "";                 // 只看某个应用（点行内图标设置）
     private TextView appChip;                    // 当前应用筛选的提示胶囊
-    private final java.text.SimpleDateFormat hms = new java.text.SimpleDateFormat("HH:mm:ss", Locale.US);
+    private TextView warnBar;                    // 连续失败警示
+    private TextView undoBar;                    // 删除后的「撤销」
+    private NetCapture.Rec undoRec;              // 刚删掉的那条
+    private int renderLimit = RENDER_STEP;       // 当前已铺多少行
+    private final java.text.SimpleDateFormat hms = new java.text.SimpleDateFormat("MM-dd HH:mm:ss", Locale.US);
 
     @Override
     protected void onCreate(Bundle b) {
@@ -100,6 +105,18 @@ public class NetCaptureActivity extends BaseActivity {
         hero.addView(subLine);
         root.addView(hero, lp());
 
+        // 连续失败警示：同一个域名最近几条全挂时，不用自己翻列表才发现
+        warnBar = new TextView(this);
+        warnBar.setTextSize(12);
+        warnBar.setTextColor(0xFFF59E0B);
+        warnBar.setPadding(dp(14), dp(9), dp(14), dp(9));
+        warnBar.setBackground(Tools.liquidGlassCard(this, 14));
+        warnBar.setVisibility(View.GONE);
+        warnBar.setOnClickListener(v -> { filter = "fail"; renderLimit = RENDER_STEP; buildFilterChips(); refreshUI(); });
+        LinearLayout.LayoutParams wlp = lp();
+        wlp.topMargin = dp(10);
+        root.addView(warnBar, wlp);
+
         // 开关面板
         LinearLayout swPanel = UiKit.panel(this);
         swWeb = addSwitchRow(swPanel,
@@ -129,7 +146,11 @@ public class NetCaptureActivity extends BaseActivity {
         filterRow = new LinearLayout(this);
         filterRow.setOrientation(LinearLayout.HORIZONTAL);
         filterRow.setPadding(0, dp(10), 0, 0);
-        filPanel.addView(filterRow);
+        // 七档筛选一行放不下，包一层横向滚动，不再被屏幕右边裁掉
+        android.widget.HorizontalScrollView fhs = new android.widget.HorizontalScrollView(this);
+        fhs.setHorizontalScrollBarEnabled(false);
+        fhs.addView(filterRow, new android.widget.FrameLayout.LayoutParams(-2, -2));
+        filPanel.addView(fhs, new LinearLayout.LayoutParams(-1, -2));
 
         appChip = new TextView(this);
         appChip.setTextSize(12);
@@ -139,7 +160,7 @@ public class NetCaptureActivity extends BaseActivity {
         appChip.setTextColor(0xFFFFFFFF);
         appChip.setBackground(Tools.pillButton(this, 18, true));
         appChip.setVisibility(View.GONE);
-        appChip.setOnClickListener(v -> { appPkg = ""; refreshUI(); });
+        appChip.setOnClickListener(v -> { appPkg = ""; renderLimit = RENDER_STEP; refreshUI(); });
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-2, -2);
         alp.topMargin = dp(8);
         filPanel.addView(appChip, alp);
@@ -157,6 +178,7 @@ public class NetCaptureActivity extends BaseActivity {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             public void onTextChanged(CharSequence s, int a, int b, int c) {
                 query = s == null ? "" : s.toString().trim().toLowerCase(Locale.ROOT);
+                renderLimit = RENDER_STEP;
                 refreshUI();
             }
             public void afterTextChanged(Editable s) {}
@@ -190,11 +212,35 @@ public class NetCaptureActivity extends BaseActivity {
         lpp.topMargin = dp(12);
         root.addView(listPanel, lpp);
 
+        // 删除后的撤销条（6 秒内可点回来）
+        undoBar = new TextView(this);
+        undoBar.setTextSize(12);
+        undoBar.setTypeface(Typeface.DEFAULT_BOLD);
+        undoBar.setTextColor(0xFFFFFFFF);
+        undoBar.setGravity(Gravity.CENTER);
+        undoBar.setPadding(dp(14), dp(10), dp(14), dp(10));
+        undoBar.setBackground(Tools.pillButton(this, 18, true));
+        undoBar.setVisibility(View.GONE);
+        undoBar.setOnClickListener(v -> {
+            if (undoRec != null) {
+                NetCapture.restore(undoRec);
+                undoRec = null;
+            }
+            undoBar.setVisibility(View.GONE);
+            refreshUI();
+            toast(I18n.t(getApplicationContext(), "已恢复那条记录"));
+        });
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(-1, -2);
+        ulp.topMargin = dp(10);
+        root.addView(undoBar, ulp);
+
         // 操作
         TextView har = UiKit.button(this, I18n.t(getApplicationContext(), "导出 HAR"), true, this::doExportHar);
         root.addView(har, buttonLp());
         TextView txt = UiKit.button(this, I18n.t(getApplicationContext(), "导出文本清单"), false, this::doExportTxt);
         root.addView(txt, buttonLp());
+        TextView tools = UiKit.button(this, I18n.t(getApplicationContext(), "更多分析：慢请求排行 / 按域名聚合 / 按应用流量 / 快照对比"), false, this::openTools);
+        root.addView(tools, buttonLp());
         TextView test = UiKit.button(this, I18n.t(getApplicationContext(), "自检（造 3 条样例 + 验导出）"), false, this::doSelfTest);
         root.addView(test, buttonLp());
         TextView clr = UiKit.button(this, I18n.t(getApplicationContext(), "清空记录"), false, () -> {
@@ -294,7 +340,9 @@ public class NetCaptureActivity extends BaseActivity {
                 {"web", I18n.t(getApplicationContext(), "网页")},
                 {"vpn", I18n.t(getApplicationContext(), "整机")},
                 {"fail", I18n.t(getApplicationContext(), "失败")},
-                {"slow", I18n.t(getApplicationContext(), "慢 ≥1s")}
+                {"http4xx", I18n.t(getApplicationContext(), "4xx/5xx")},
+                {"slow", I18n.t(getApplicationContext(), "慢 ≥1s")},
+                {"slow3", I18n.t(getApplicationContext(), "慢 ≥3s")}
         };
         for (String[] x : f) {
             TextView v = new TextView(this);
@@ -307,7 +355,7 @@ public class NetCaptureActivity extends BaseActivity {
             v.setTextColor(on ? 0xFFFFFFFF : Tools.subTextColor(this));
             v.setBackground(on ? Tools.pillButton(this, 18, true) : Tools.liquidGlassCard(this, 18));
             final String key = x[0];
-            v.setOnClickListener(y -> { filter = key; buildFilterChips(); refreshUI(); });
+            v.setOnClickListener(y -> { filter = key; renderLimit = RENDER_STEP; buildFilterChips(); refreshUI(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
             p.rightMargin = dp(8);
             filterRow.addView(v, p);
@@ -442,6 +490,48 @@ public class NetCaptureActivity extends BaseActivity {
         setSwitch(swBody, NetCapture.keepBody(this));
 
         renderList();
+        updateWarn();
+    }
+
+    /** 连续失败警示：某个域名最近 3 条以上全挂，直接顶一条，点一下切到「失败」筛选 */
+    private void updateWarn() {
+        if (warnBar == null) return;
+        List<NetCapture.Rec> all = NetCapture.snapshot();
+        java.util.HashMap<String, Integer> streak = new java.util.HashMap<>();
+        java.util.HashSet<String> dead = new java.util.HashSet<>();
+        String pick = "";
+        int pickRun = 0;
+        for (int i = all.size() - 1; i >= 0; i--) {
+            NetCapture.Rec r = all.get(i);
+            String h = r.host == null || r.host.isEmpty() ? I18n.t(getApplicationContext(), "（未知域名）") : r.host;
+            if (dead.contains(h)) continue;
+            if (r.failed()) {
+                int s = streak.containsKey(h) ? streak.get(h) + 1 : 1;
+                streak.put(h, s);
+                if (s >= 3 && pick.isEmpty()) {
+                    pick = h;
+                    pickRun = s;
+                }
+            } else {
+                streak.put(h, 0);
+                dead.add(h);
+            }
+        }
+        if (pick.isEmpty() || "fail".equals(filter)) {
+            warnBar.setVisibility(View.GONE);
+            return;
+        }
+        int failN = 0;
+        for (int i = all.size() - 1; i >= 0; i--) {
+            NetCapture.Rec r = all.get(i);
+            String h = r.host == null || r.host.isEmpty() ? I18n.t(getApplicationContext(), "（未知域名）") : r.host;
+            if (h.equals(pick) && r.failed()) failN++;
+        }
+        warnBar.setText(I18n.t(getApplicationContext(), "⚠ 连续失败：") + pick
+                + I18n.t(getApplicationContext(), " 最近 ") + pickRun
+                + I18n.t(getApplicationContext(), " 条全失败（该域名共失败 ") + failN
+                + I18n.t(getApplicationContext(), " 次）· 点这里只看失败"));
+        warnBar.setVisibility(View.VISIBLE);
     }
 
     private List<NetCapture.Rec> filtered() {
@@ -453,6 +543,8 @@ public class NetCaptureActivity extends BaseActivity {
             if ("vpn".equals(filter) && !NetCapture.SRC_VPN.equals(r.src)) continue;
             if ("fail".equals(filter) && !r.failed()) continue;
             if ("slow".equals(filter) && r.ms < 1000) continue;
+            if ("slow3".equals(filter) && r.ms < 3000) continue;
+            if ("http4xx".equals(filter) && r.status < 400) continue;
             if (!appPkg.isEmpty() && !appPkg.equals(r.pkg)) continue;
             if (!query.isEmpty()) {
                 String hay = (r.url == null ? "" : r.url);
@@ -494,7 +586,8 @@ public class NetCaptureActivity extends BaseActivity {
             return;
         }
         emptyText.setVisibility(View.GONE);
-        int n = Math.min(uniq.size(), RENDER_MAX);
+        int cap = Math.min(uniq.size(), RENDER_MAX);
+        int n = Math.min(cap, renderLimit);
         for (int i = 0; i < n; i++) {
             NetCapture.Rec r = uniq.get(i);
             String k = r.src + "|" + r.method + "|" + r.url + "|" + r.pkg + "|" + r.status;
@@ -502,12 +595,25 @@ public class NetCaptureActivity extends BaseActivity {
             listBox.addView(rowView(r, c == null ? 1 : c));
         }
         if (uniq.size() > n) {
+            boolean capped = n >= cap;
             TextView more = new TextView(this);
-            more.setText(I18n.t(getApplicationContext(), "还有 ") + (uniq.size() - n)
-                    + I18n.t(getApplicationContext(), " 行没铺开（导 HAR 能看全）"));
+            more.setText(capped
+                    ? I18n.t(getApplicationContext(), "还有 ") + (uniq.size() - n)
+                            + I18n.t(getApplicationContext(), " 行没铺开（一次最多铺 ") + RENDER_MAX
+                            + I18n.t(getApplicationContext(), " 行，导 HAR 能看全）")
+                    : I18n.t(getApplicationContext(), "再显示 ") + Math.min(RENDER_STEP, uniq.size() - n)
+                            + I18n.t(getApplicationContext(), " 行 · 还有 ") + (uniq.size() - n) + I18n.t(getApplicationContext(), " 行"));
             more.setTextSize(11);
-            more.setTextColor(Tools.subTextColor(this));
-            more.setPadding(0, dp(8), 0, 0);
+            more.setTypeface(Typeface.DEFAULT_BOLD);
+            more.setTextColor(Tools.accentColor(this));
+            more.setGravity(Gravity.CENTER);
+            more.setPadding(0, dp(10), 0, dp(4));
+            if (!capped) {
+                more.setOnClickListener(v -> {
+                    renderLimit = Math.min(RENDER_MAX, renderLimit + RENDER_STEP);
+                    renderList();
+                });
+            }
             listBox.addView(more);
         }
     }
@@ -536,13 +642,13 @@ public class NetCaptureActivity extends BaseActivity {
         if (!r.pkg.isEmpty()) {
             items.add(I18n.t(getApplicationContext(), "只看这个应用：")
                     + (r.appLabel == null || r.appLabel.isEmpty() ? r.pkg : r.appLabel));
-            acts.add(() -> { appPkg = r.pkg; refreshUI(); });
+            acts.add(() -> { appPkg = r.pkg; renderLimit = RENDER_STEP; refreshUI(); });
         }
         items.add(I18n.t(getApplicationContext(), "删掉这条"));
         acts.add(() -> {
-            NetCapture.remove(r.id);
+            undoRec = NetCapture.removeAndGet(r.id);
             refreshUI();
-            toast(I18n.t(getApplicationContext(), "已删掉这条"));
+            showUndo();
         });
         new android.app.AlertDialog.Builder(this)
                 .setItems(items.toArray(new String[0]), (d, i) -> {
@@ -552,6 +658,276 @@ public class NetCaptureActivity extends BaseActivity {
     }
 
     /** 导出文件名里的筛选标记，避免几次导出分不清 */
+    /** 删除后可撤销：底部条 6 秒内点一下就把那条放回去 */
+    private void showUndo() {
+        if (undoBar == null) return;
+        undoBar.setText(I18n.t(getApplicationContext(), "已删掉这条 · 点这里撤销"));
+        undoBar.setVisibility(View.VISIBLE);
+        if (handler == null) handler = new android.os.Handler(getMainLooper());
+        handler.postDelayed(() -> {
+            if (undoBar != null) undoBar.setVisibility(View.GONE);
+            undoRec = null;
+        }, 6000);
+    }
+
+    /** 把导出文件丢进系统分享面板，不用自己进 Download 目录翻 */
+    private void shareFile(File f, String mime) {
+        try {
+            android.net.Uri u = IkFileProvider.uriFor(this, f);
+            if (u == null) {
+                toast(I18n.t(getApplicationContext(), "分享失败：拿不到文件地址"));
+                return;
+            }
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType(mime);
+            i.putExtra(Intent.EXTRA_STREAM, u);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(i, I18n.t(getApplicationContext(), "分享到")));
+        } catch (Throwable t) {
+            toast(I18n.t(getApplicationContext(), "分享失败：") + P0.errorText(t));
+        }
+    }
+
+    /* ---------------- 更多分析 ---------------- */
+
+    private void openTools() {
+        final List<String> items = new ArrayList<>();
+        final List<Runnable> acts = new ArrayList<>();
+        items.add(I18n.t(getApplicationContext(), "慢请求排行 Top 10"));
+        acts.add(this::showSlowRank);
+        items.add(I18n.t(getApplicationContext(), "按域名聚合"));
+        acts.add(this::showHostGroups);
+        items.add(I18n.t(getApplicationContext(), "按应用流量"));
+        acts.add(this::showAppTraffic);
+        items.add(I18n.t(getApplicationContext(), "连续失败检查"));
+        acts.add(this::showFailChains);
+        items.add(I18n.t(getApplicationContext(), "存一份快照（改版前后对比用）"));
+        acts.add(this::snapNow);
+        items.add(I18n.t(getApplicationContext(), "对比最近两份快照"));
+        acts.add(this::diffSessions);
+        items.add(I18n.t(getApplicationContext(), "导出 CSV 汇总（域名）"));
+        acts.add(this::doExportCsv);
+        new android.app.AlertDialog.Builder(this)
+                .setItems(items.toArray(new String[0]), (d, i) -> {
+                    try { acts.get(i).run(); } catch (Throwable t) { toast(P0.errorText(t)); }
+                })
+                .show();
+    }
+
+    private void showSlowRank() {
+        List<NetCapture.Rec> list = filtered();
+        if (list.isEmpty()) {
+            toast(I18n.t(getApplicationContext(), "当前筛选下没有记录"));
+            return;
+        }
+        java.util.TreeMap<String, long[]> m = new java.util.TreeMap<>();
+        for (NetCapture.Rec r : list) {
+            String k = (r.method == null || r.method.isEmpty() ? "GET" : r.method) + " " + r.url;
+            long[] v = m.get(k);
+            if (v == null) {
+                v = new long[]{0, 0, 0};
+                m.put(k, v);
+            }
+            v[0]++;
+            v[1] = Math.max(v[1], r.ms);
+            v[2] += r.ms;
+        }
+        List<Map.Entry<String, long[]>> es = new ArrayList<>(m.entrySet());
+        es.sort((a, b) -> Long.compare(b.getValue()[1], a.getValue()[1]));
+        StringBuilder sb = new StringBuilder();
+        sb.append("按最大耗时排 · 当前筛选 ").append(list.size())
+          .append(" 条 · 去重 URL ").append(es.size()).append(" 个\n\n");
+        int i = 0;
+        for (Map.Entry<String, long[]> e : es) {
+            if (i >= 10) break;
+            i++;
+            long[] v = e.getValue();
+            sb.append(i).append(". ").append(v[1]).append("ms · ").append(v[0])
+              .append(" 次 · 平均 ").append(v[2] / v[0]).append("ms\n   ").append(e.getKey()).append('\n');
+        }
+        final String txt = sb.toString().trim();
+        UiKit.sheet(this, I18n.t(getApplicationContext(), "慢请求排行"), txt,
+                I18n.t(getApplicationContext(), "复制"), () -> { copy(txt); toast(I18n.t(getApplicationContext(), "已复制")); },
+                I18n.t(getApplicationContext(), "知道了"), null).show();
+    }
+
+    private void showHostGroups() {
+        List<NetCapture.Rec> list = filtered();
+        if (list.isEmpty()) {
+            toast(I18n.t(getApplicationContext(), "当前筛选下没有记录"));
+            return;
+        }
+        java.util.TreeMap<String, long[]> m = new java.util.TreeMap<>();   // 次数 失败 累计耗时 最大 上行 下行
+        for (NetCapture.Rec r : list) {
+            String h = r.host == null || r.host.isEmpty() ? "（未知域名）" : r.host;
+            long[] v = m.get(h);
+            if (v == null) {
+                v = new long[]{0, 0, 0, 0, 0, 0};
+                m.put(h, v);
+            }
+            v[0]++;
+            if (r.failed()) v[1]++;
+            v[2] += Math.max(0, r.ms);
+            v[4] += Math.max(0, r.reqSize);
+            v[5] += Math.max(0, r.resSize);
+            v[3] = Math.max(v[3], r.ms);
+        }
+        List<Map.Entry<String, long[]>> es = new ArrayList<>(m.entrySet());
+        es.sort((a, b) -> Long.compare(b.getValue()[0], a.getValue()[0]));
+        StringBuilder sb = new StringBuilder();
+        sb.append("按请求次数排 · 当前筛选 ").append(list.size()).append(" 条 · ").append(es.size()).append(" 个域名\n\n");
+        for (Map.Entry<String, long[]> e : es) {
+            long[] v = e.getValue();
+            sb.append(e.getKey()).append('\n')
+              .append("   ").append(v[0]).append(" 次 · 失败 ").append(v[1])
+              .append(" · 平均 ").append(v[2] / Math.max(1, v[0])).append("ms · 最大 ").append(v[3]).append("ms")
+              .append(" · ↑").append(sizeText(v[4])).append(" ↓").append(sizeText(v[5])).append('\n');
+        }
+        final String txt = sb.toString().trim();
+        UiKit.sheet(this, I18n.t(getApplicationContext(), "按域名聚合"), txt,
+                I18n.t(getApplicationContext(), "复制"), () -> { copy(txt); toast(I18n.t(getApplicationContext(), "已复制")); },
+                I18n.t(getApplicationContext(), "知道了"), null).show();
+    }
+
+    private void showAppTraffic() {
+        List<NetCapture.Rec> list = filtered();
+        if (list.isEmpty()) {
+            toast(I18n.t(getApplicationContext(), "当前筛选下没有记录"));
+            return;
+        }
+        java.util.TreeMap<String, long[]> m = new java.util.TreeMap<>();   // 次数 上行 下行 失败
+        java.util.TreeMap<String, java.util.HashSet<String>> hosts = new java.util.TreeMap<>();
+        int unknown = 0;
+        for (NetCapture.Rec r : list) {
+            String name = r.appLabel == null || r.appLabel.isEmpty() ? "" : r.appLabel;
+            if (name.isEmpty()) {
+                unknown++;
+                name = "未知应用（系统未给出归属）";
+            }
+            long[] v = m.get(name);
+            if (v == null) {
+                v = new long[]{0, 0, 0, 0};
+                m.put(name, v);
+                hosts.put(name, new java.util.HashSet<>());
+            }
+            v[0]++;
+            v[1] += Math.max(0, r.reqSize);
+            v[2] += Math.max(0, r.resSize);
+            if (r.failed()) v[3]++;
+            if (r.host != null) hosts.get(name).add(r.host);
+        }
+        List<Map.Entry<String, long[]>> es = new ArrayList<>(m.entrySet());
+        es.sort((a, b) -> Long.compare((b.getValue()[1] + b.getValue()[2]), (a.getValue()[1] + a.getValue()[2])));
+        StringBuilder sb = new StringBuilder();
+        sb.append("按上下行字节排 · 当前筛选 ").append(list.size()).append(" 条\n\n");
+        for (Map.Entry<String, long[]> e : es) {
+            long[] v = e.getValue();
+            sb.append(e.getKey()).append('\n')
+              .append("   ↑").append(sizeText(v[1])).append(" ↓").append(sizeText(v[2]))
+              .append(" · ").append(v[0]).append(" 次 · 失败 ").append(v[3])
+              .append(" · ").append(hosts.get(e.getKey()).size()).append(" 个域名\n");
+        }
+        if (unknown > 0) {
+            sb.append("\n其中 ").append(unknown).append(" 条查不到归属（Android 10 以下或连接未走代理）。");
+        }
+        final String txt = sb.toString().trim();
+        UiKit.sheet(this, I18n.t(getApplicationContext(), "按应用流量"), txt,
+                I18n.t(getApplicationContext(), "复制"), () -> { copy(txt); toast(I18n.t(getApplicationContext(), "已复制")); },
+                I18n.t(getApplicationContext(), "知道了"), null).show();
+    }
+
+    private void showFailChains() {
+        List<NetCapture.Rec> all = NetCapture.snapshot();
+        if (all.isEmpty()) {
+            toast(I18n.t(getApplicationContext(), "还没抓到记录"));
+            return;
+        }
+        java.util.TreeMap<String, int[]> m = new java.util.TreeMap<>();   // 失败 总 连续
+        java.util.HashMap<String, Integer> streak = new java.util.HashMap<>();
+        java.util.HashSet<String> dead = new java.util.HashSet<>();
+        for (int i = all.size() - 1; i >= 0; i--) {
+            NetCapture.Rec r = all.get(i);
+            String h = r.host == null || r.host.isEmpty() ? "（未知域名）" : r.host;
+            int[] v = m.get(h);
+            if (v == null) {
+                v = new int[]{0, 0, 0};
+                m.put(h, v);
+            }
+            v[1]++;
+            if (r.failed()) v[0]++;
+            if (!dead.contains(h)) {
+                if (r.failed()) {
+                    int s = streak.containsKey(h) ? streak.get(h) + 1 : 1;
+                    streak.put(h, s);
+                    if (s > v[2]) v[2] = s;
+                } else {
+                    streak.put(h, 0);
+                    dead.add(h);
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        int bad = 0;
+        for (Map.Entry<String, int[]> e : m.entrySet()) {
+            int[] v = e.getValue();
+            if (v[0] == 0) continue;
+            bad++;
+            sb.append(e.getKey()).append('\n')
+              .append("   失败 ").append(v[0]).append(" / 共 ").append(v[1])
+              .append(" 次 · 最近最多连续失败 ").append(v[2]).append(" 次\n");
+        }
+        if (bad == 0) {
+            toast(I18n.t(getApplicationContext(), "没有失败记录"));
+            return;
+        }
+        final String txt = ("有失败的域名 " + bad + " 个（按时间从新到旧统计连续次数）\n\n" + sb.toString().trim());
+        UiKit.sheet(this, I18n.t(getApplicationContext(), "连续失败检查"), txt,
+                I18n.t(getApplicationContext(), "复制"), () -> { copy(txt); toast(I18n.t(getApplicationContext(), "已复制")); },
+                I18n.t(getApplicationContext(), "知道了"), null).show();
+    }
+
+    private void snapNow() {
+        NetCapture.Ses s = NetCapture.snapSession("");
+        toast(I18n.t(getApplicationContext(), "已存快照：") + s.name + I18n.t(getApplicationContext(), " · ") + s.total
+                + I18n.t(getApplicationContext(), " 条（最多留 4 份）"));
+    }
+
+    private void diffSessions() {
+        List<NetCapture.Ses> ss = NetCapture.sessions();
+        if (ss.size() < 2) {
+            toast(I18n.t(getApplicationContext(), "至少存两份快照才能对比（先存一份，改完插件再存一份）"));
+            return;
+        }
+        NetCapture.Ses old = ss.get(ss.size() - 2);
+        NetCapture.Ses now = ss.get(ss.size() - 1);
+        final String txt = NetCapture.diffSessions(old, now);
+        UiKit.sheet(this, I18n.t(getApplicationContext(), "快照对比"), txt,
+                I18n.t(getApplicationContext(), "复制"), () -> { copy(txt); toast(I18n.t(getApplicationContext(), "已复制")); },
+                I18n.t(getApplicationContext(), "知道了"), null).show();
+    }
+
+    private void doExportCsv() {
+        try {
+            List<NetCapture.Rec> picked = filtered();
+            if (picked.isEmpty()) {
+                toast(I18n.t(getApplicationContext(), "当前筛选下没有记录可导"));
+                return;
+            }
+            final File f = NetCapture.exportCsv(this, picked, exportTag());
+            final java.util.HashSet<String> hosts = new java.util.HashSet<>();
+            for (NetCapture.Rec r : picked) if (r.host != null) hosts.add(r.host);
+            UiKit.sheet(this, I18n.t(getApplicationContext(), "已导出 CSV 汇总"),
+                    I18n.t(getApplicationContext(), "当前筛选 ") + picked.size()
+                            + I18n.t(getApplicationContext(), " 条，汇总成 ") + hosts.size()
+                            + I18n.t(getApplicationContext(), " 个域名的一行。\n\n") + f.getAbsolutePath()
+                            + "\n\n" + I18n.t(getApplicationContext(), "带 BOM，Excel / WPS 双击打开不乱码。"),
+                    I18n.t(getApplicationContext(), "分享文件"), () -> shareFile(f, "text/csv"),
+                    I18n.t(getApplicationContext(), "知道了"), null).show();
+        } catch (Throwable t) {
+            toast(I18n.t(getApplicationContext(), "导出失败：") + P0.errorText(t));
+        }
+    }
+
     private String exportTag() {
         StringBuilder sb = new StringBuilder();
         if (!"all".equals(filter)) {
@@ -559,6 +935,8 @@ public class NetCaptureActivity extends BaseActivity {
             else if ("vpn".equals(filter)) sb.append("vpn");
             else if ("fail".equals(filter)) sb.append("fail");
             else if ("slow".equals(filter)) sb.append("slow");
+            else if ("slow3".equals(filter)) sb.append("slow3");
+            else if ("http4xx".equals(filter)) sb.append("http4xx");
         }
         if (!appPkg.isEmpty()) {
             if (sb.length() > 0) sb.append('-');
@@ -641,6 +1019,7 @@ public class NetCaptureActivity extends BaseActivity {
             if (!r.pkg.isEmpty()) {
                 iv.setOnClickListener(v -> {
                     appPkg = r.pkg;
+                    renderLimit = RENDER_STEP;
                     refreshUI();
                     toast(I18n.t(getApplicationContext(), "只看 ") + r.appLabel);
                 });
@@ -761,6 +1140,8 @@ public class NetCaptureActivity extends BaseActivity {
         if (!r.note.isEmpty()) add(body, I18n.t(getApplicationContext(), "备注"),
                 I18n.t(getApplicationContext(), r.note));
         if (!r.err.isEmpty()) add(body, I18n.t(getApplicationContext(), "错误"), r.err);
+        String hist = historyText(r);
+        if (!hist.isEmpty()) add(body, I18n.t(getApplicationContext(), "这个 URL 前几次"), hist);
         if (!r.reqHeaders.isEmpty()) add(body, I18n.t(getApplicationContext(), "请求头"), mapText(r.reqHeaders));
         if (r.reqBody != null && !r.reqBody.isEmpty()) add(body, I18n.t(getApplicationContext(), "请求体"), r.reqBody);
         if (!r.resHeaders.isEmpty()) add(body, I18n.t(getApplicationContext(), "响应头"), mapText(r.resHeaders));
@@ -820,8 +1201,43 @@ public class NetCaptureActivity extends BaseActivity {
         parent.addView(t);
     }
 
-    private String mapText(Map<String, String> m) {
+    /** 同一个方法 + URL 最近几次的耗时与状态，接口抖不抖一眼看到 */
+    private String historyText(NetCapture.Rec r) {
+        if (r.url == null || r.url.isEmpty()) return "";
+        List<NetCapture.Rec> all = NetCapture.snapshot();
+        List<NetCapture.Rec> past = new ArrayList<>();
+        for (int i = all.size() - 1; i >= 0 && past.size() < 4; i--) {
+            NetCapture.Rec x = all.get(i);
+            if (x.id == r.id) continue;
+            if (!r.url.equals(x.url)) continue;
+            if (!String.valueOf(r.method).equals(String.valueOf(x.method))) continue;
+            past.add(x);
+        }
+        if (past.isEmpty()) return "";
         StringBuilder sb = new StringBuilder();
+        long d = r.ms - past.get(0).ms;
+        sb.append("本次 ").append(r.ms).append("ms");
+        if (Math.abs(d) >= 50) {
+            sb.append(d > 0 ? "（比上一次慢 " + d + "ms）" : "（比上一次快 " + (-d) + "ms）");
+        }
+        sb.append(" · 缓冲里最近 ").append(past.size() + 1).append(" 条\n");
+        for (NetCapture.Rec x : past) {
+            long ago = Math.max(0, r.ts - x.ts);
+            sb.append("· ").append(agoText(ago)).append("前 ")
+              .append(x.status == 0 ? "连接" : String.valueOf(x.status))
+              .append(" · ").append(x.ms).append("ms\n");
+        }
+        return sb.toString().trim();
+    }
+
+    private String agoText(long ms) {
+        long s = ms / 1000;
+        if (s < 60) return Math.max(1, s) + " 秒";
+        if (s < 3600) return (s / 60) + " 分";
+        return (s / 3600) + " 小时";
+    }
+
+    private String mapText(Map<String, String> m) {        StringBuilder sb = new StringBuilder();
         for (Map.Entry<String, String> e : m.entrySet()) {
             sb.append(e.getKey()).append(": ").append(e.getValue()).append('\n');
         }
@@ -863,7 +1279,8 @@ public class NetCaptureActivity extends BaseActivity {
                     I18n.t(getApplicationContext(), "这次只导当前筛选出来的 ") + picked.size()
                             + I18n.t(getApplicationContext(), " 条（不是全部记录）。\n\n") + f.getAbsolutePath()
                             + "\n\n" + I18n.t(getApplicationContext(), "Chrome DevTools、Charles、Postman 都能直接导入。"),
-                    I18n.t(getApplicationContext(), "知道了"), null, null, null).show();
+                    I18n.t(getApplicationContext(), "分享文件"), () -> shareFile(f, "application/json"),
+                    I18n.t(getApplicationContext(), "知道了"), null).show();
         } catch (Throwable t) {
             toast(I18n.t(getApplicationContext(), "导出失败：") + P0.errorText(t));
         }
@@ -880,7 +1297,8 @@ public class NetCaptureActivity extends BaseActivity {
             UiKit.sheet(this, I18n.t(getApplicationContext(), "已导出文本"),
                     I18n.t(getApplicationContext(), "这次只导当前筛选出来的 ") + picked.size()
                             + I18n.t(getApplicationContext(), " 条。\n\n") + f.getAbsolutePath(),
-                    I18n.t(getApplicationContext(), "知道了"), null, null, null).show();
+                    I18n.t(getApplicationContext(), "分享文件"), () -> shareFile(f, "text/plain"),
+                    I18n.t(getApplicationContext(), "知道了"), null).show();
         } catch (Throwable t) {
             toast(I18n.t(getApplicationContext(), "导出失败：") + P0.errorText(t));
         }
@@ -923,8 +1341,30 @@ public class NetCaptureActivity extends BaseActivity {
             String sni = NetProxy.sniOf(null);
             sb.append(I18n.t(getApplicationContext(), "7) SNI 解析（空输入不崩）：")).append(sni.isEmpty() ? "通过" : "异常").append('\n');
 
-            // 清掉自检产生的三条，别污染真实记录
-            sb.append(I18n.t(getApplicationContext(), "8) 清理样例：")).append("已清空全部记录（自检会清一次，重新抓即可）").append('\n');
+            File csv = NetCapture.exportCsv(this, NetCapture.snapshot(), "");
+            boolean okCsv = csv.exists() && csv.length() > 40;
+            sb.append(I18n.t(getApplicationContext(), "8) CSV 汇总导出：")).append(okCsv ? "通过 " + csv.length() + " 字节" : "失败").append('\n');
+
+            int sizeBefore = NetCapture.size();
+            NetCapture.Rec victim = now.isEmpty() ? null : now.get(0);
+            NetCapture.Rec got = victim == null ? null : NetCapture.removeAndGet(victim.id);
+            boolean removed = got != null && NetCapture.size() == sizeBefore - 1;
+            NetCapture.restore(got);
+            boolean back = NetCapture.size() == sizeBefore;
+            sb.append(I18n.t(getApplicationContext(), "9) 删单条 + 撤销："))
+              .append(removed && back ? "通过" : "失败（删 " + removed + " / 恢复 " + back + "）").append('\n');
+
+            NetCapture.snapSession("自检 A");
+            NetCapture.fake(this, "https://self-test.ik/only-in-b", 200, 12);
+            NetCapture.snapSession("自检 B");
+            List<NetCapture.Ses> ss = NetCapture.sessions();
+            String diff = ss.size() < 2 ? "" : NetCapture.diffSessions(ss.get(ss.size() - 2), ss.get(ss.size() - 1));
+            boolean okDiff = diff.contains("新增 1") && diff.contains("only-in-b");
+            NetCapture.dropSessions("自检 ");   // 别把自检快照留在用户的历史里
+            sb.append(I18n.t(getApplicationContext(), "10) 快照对比（应查出 1 条新增）：")).append(okDiff ? "通过" : "失败").append('\n');
+
+            // 清掉自检产生的样例，别污染真实记录
+            sb.append(I18n.t(getApplicationContext(), "11) 清理样例：")).append("已清空全部记录（自检会清一次，重新抓即可）").append('\n');
             NetCapture.clear();
         } catch (Throwable t) {
             sb.append(I18n.t(getApplicationContext(), "自检中断：")).append(P0.errorText(t));

@@ -315,6 +315,39 @@ public class NetCapture {
         return hit;
     }
 
+    /** 删掉一条并把被删的那条交回（抓包页「撤销」用） */
+    public static Rec removeAndGet(long id) {
+        Rec hit = null;
+        synchronized (LIST) {
+            java.util.Iterator<Rec> it = LIST.iterator();
+            while (it.hasNext()) {
+                Rec r = it.next();
+                if (r.id == id) {
+                    bodyChars -= r.reqBody.length() + r.resBody.length();
+                    it.remove();
+                    hit = r;
+                    break;
+                }
+            }
+        }
+        if (hit != null) fire();
+        return hit;
+    }
+
+    /** 把删掉的那条按原时间点放回去（撤销） */
+    public static void restore(Rec r) {
+        if (r == null) return;
+        synchronized (LIST) {
+            java.util.ArrayList<Rec> a = new java.util.ArrayList<>(LIST);
+            a.add(r);
+            a.sort((x, y) -> Long.compare(x.ts, y.ts));
+            LIST.clear();
+            LIST.addAll(a);
+            bodyChars += r.reqBody.length() + r.resBody.length();
+        }
+        fire();
+    }
+
     public static void clear() {
         synchronized (LIST) {
             LIST.clear();
@@ -592,7 +625,7 @@ public class NetCapture {
         log.put("version", "1.2");
         JSONObject creator = new JSONObject();
         creator.put("name", "IK 工具箱 · 网络抓包");
-        creator.put("version", "5.6.104");
+        creator.put("version", "5.6.106");
         log.put("creator", creator);
         JSONArray entries = new JSONArray();
         for (Rec r : list) {
@@ -711,6 +744,174 @@ public class NetCapture {
             try { fos.close(); } catch (Throwable ignored) {}
         }
         return f;
+    }
+
+    /** 导出域名汇总 CSV（丢进表格就能排序、画图） */
+    public static File exportCsv(Context c, List<Rec> list, String tag) throws Exception {
+        if (list == null) list = snapshot();
+        java.util.TreeMap<String, long[]> byHost = new java.util.TreeMap<>();   // 次数 成功 失败 累计耗时 最大耗时 上行 下行
+        java.util.TreeMap<String, java.util.TreeSet<String>> apps = new java.util.TreeMap<>();
+        for (Rec r : list) {
+            String h = r.host == null || r.host.isEmpty() ? "（未知域名）" : r.host;
+            long[] v = byHost.get(h);
+            if (v == null) {
+                v = new long[]{0, 0, 0, 0, 0, 0, 0};
+                byHost.put(h, v);
+                apps.put(h, new java.util.TreeSet<>());
+            }
+            v[0]++;
+            if (r.failed()) v[2]++; else v[1]++;
+            v[3] += Math.max(0, r.ms);
+            v[4] = Math.max(v[4], r.ms);
+            v[5] += Math.max(0, r.reqSize);
+            v[6] += Math.max(0, r.resSize);
+            if (r.appLabel != null && !r.appLabel.isEmpty()) apps.get(h).add(r.appLabel);
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append('\uFEFF');   // BOM：Excel 直接双击打开不乱码
+        sb.append("域名,次数,成功,失败,平均耗时ms,最大耗时ms,上行字节,下行字节,涉及应用\n");
+        for (Map.Entry<String, long[]> e : byHost.entrySet()) {
+            long[] v = e.getValue();
+            long avg = v[0] == 0 ? 0 : v[3] / v[0];
+            sb.append(csv(e.getKey())).append(',').append(v[0]).append(',').append(v[1]).append(',')
+              .append(v[2]).append(',').append(avg).append(',').append(v[4]).append(',')
+              .append(v[5]).append(',').append(v[6]).append(',')
+              .append(csv(joinApps(apps.get(e.getKey())))).append('\n');
+        }
+        File dir = new File(FileStore.outDir(c), "抓包");
+        if (!dir.exists()) dir.mkdirs();
+        String suffix = (tag == null || tag.isEmpty()) ? "" : "-" + tag;
+        File f = new File(dir, "netcap-" + new SimpleDateFormat("MMdd-HHmmss", Locale.US).format(new Date()) + suffix + "-域名汇总.csv");
+        FileOutputStream fos = new FileOutputStream(f);
+        try {
+            fos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+        } finally {
+            try { fos.close(); } catch (Throwable ignored) {}
+        }
+        return f;
+    }
+
+    private static String joinApps(java.util.TreeSet<String> s) {
+        if (s == null || s.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        int i = 0;
+        for (String x : s) {
+            if (i > 0) sb.append(' ');
+            sb.append(x);
+            if (++i >= 4) break;
+        }
+        if (s.size() > 4) sb.append(" 等 ").append(s.size()).append(" 个");
+        return sb.toString();
+    }
+
+    private static String csv(String s) {
+        if (s == null) return "";
+        boolean need = s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0;
+        String v = s.replace("\"", "\"\"");
+        return need ? "\"" + v + "\"" : v;
+    }
+
+    /* ---------------- 抓包会话快照（插件改版前后对比） ---------------- */
+
+    /** 一份快照：记下当时每个「方法 + URL」出现几次、最后状态、最后耗时、累计下行 */
+    public static final class Ses {
+        public String name = "";
+        public long ts;
+        public int total;
+        public final java.util.TreeMap<String, long[]> byUrl = new java.util.TreeMap<>();  // 次数 状态 耗时 下行
+    }
+
+    private static final java.util.List<Ses> SES = new java.util.ArrayList<>();
+
+    public static Ses snapSession(String name) {
+        Ses s = new Ses();
+        s.name = (name == null || name.isEmpty())
+                ? new SimpleDateFormat("MM-dd HH:mm", Locale.US).format(new Date()) : name;
+        s.ts = System.currentTimeMillis();
+        List<Rec> all = snapshot();
+        s.total = all.size();
+        for (Rec r : all) {
+            String key = (r.method == null || r.method.isEmpty() ? "GET" : r.method) + " " + (r.url == null ? "" : r.url);
+            long[] v = s.byUrl.get(key);
+            if (v == null) {
+                v = new long[]{0, 0, 0, 0};
+                s.byUrl.put(key, v);
+            }
+            v[0]++;
+            v[1] = r.status;
+            v[2] = r.ms;
+            v[3] += Math.max(0, r.resSize);
+        }
+        synchronized (SES) {
+            SES.add(s);
+            while (SES.size() > 4) SES.remove(0);
+        }
+        return s;
+    }
+
+    public static List<Ses> sessions() {
+        synchronized (SES) { return new ArrayList<>(SES); }
+    }
+
+    /** 自检产生的临时快照不该留在用户的历史里 */
+    public static void dropSessions(String namePrefix) {
+        synchronized (SES) {
+            java.util.Iterator<Ses> it = SES.iterator();
+            while (it.hasNext()) {
+                Ses s = it.next();
+                if (s.name != null && s.name.startsWith(namePrefix)) it.remove();
+            }
+        }
+    }
+
+    /** 两份快照的差异：新出现的请求、消失的请求、状态变了的 */
+    public static String diffSessions(Ses old, Ses now) {
+        if (old == null || now == null) return "";
+        StringBuilder sb = new StringBuilder();
+        sb.append(old.name).append(" → ").append(now.name).append('\n');
+        sb.append("条目 ").append(old.total).append(" → ").append(now.total)
+          .append(" · 去重 URL ").append(old.byUrl.size()).append(" → ").append(now.byUrl.size()).append("\n\n");
+        java.util.List<String> addList = new ArrayList<>();
+        java.util.List<String> goneList = new ArrayList<>();
+        java.util.List<String> chgList = new ArrayList<>();
+        int add = 0, gone = 0, chg = 0;
+        for (Map.Entry<String, long[]> e : now.byUrl.entrySet()) {
+            long[] n = e.getValue();
+            long[] o = old.byUrl.get(e.getKey());
+            if (o == null) {
+                add++;
+                if (addList.size() < 40) addList.add("· " + e.getKey() + " · " + n[0] + " 次 · " + n[1]);
+            } else if (o[1] != n[1]) {
+                chg++;
+                if (chgList.size() < 40) {
+                    chgList.add("· " + e.getKey() + " · " + o[1] + " → " + n[1] + " · " + o[2] + "ms → " + n[2] + "ms");
+                }
+            }
+        }
+        for (String k : old.byUrl.keySet()) {
+            if (!now.byUrl.containsKey(k)) {
+                gone++;
+                if (goneList.size() < 40) goneList.add("· " + k);
+            }
+        }
+        sb.append("新增 ").append(add).append(" · 消失 ").append(gone).append(" · 状态变了 ").append(chg).append("\n\n");
+        if (!addList.isEmpty()) {
+            sb.append("[新增]\n");
+            for (String x : addList) sb.append(x).append('\n');
+            sb.append('\n');
+        }
+        if (!goneList.isEmpty()) {
+            sb.append("[消失]\n");
+            for (String x : goneList) sb.append(x).append('\n');
+            sb.append('\n');
+        }
+        if (!chgList.isEmpty()) {
+            sb.append("[状态变了]\n");
+            for (String x : chgList) sb.append(x).append('\n');
+            sb.append('\n');
+        }
+        if (add == 0 && gone == 0 && chg == 0) sb.append("两次快照的 URL 集合与状态完全一致。");
+        return sb.toString().trim();
     }
 
     /** 自检用：造一条假记录，验证缓冲 / 统计 / 导出链路 */
