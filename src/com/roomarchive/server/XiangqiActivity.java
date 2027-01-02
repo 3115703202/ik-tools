@@ -489,8 +489,8 @@ public class XiangqiActivity extends BaseActivity {
             int mv;
             long t0 = System.currentTimeMillis();
             if (lv == LV_EASY) mv = snap.think(2, 300, 110);
-            else if (lv == LV_MID) mv = snap.think(6, 1600, 25);
-            else mv = snap.think(24, 9000, 0);
+            else if (lv == LV_MID) mv = snap.think(8, 2000, 20);
+            else mv = snap.think(32, 11000, 0);
             final int depth = snap.lastDepth;
             final int deep = snap.lastDeep;
             final long nodes = snap.lastNodes;

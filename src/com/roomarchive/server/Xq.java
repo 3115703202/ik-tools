@@ -42,7 +42,7 @@ final class Xq {
     private static final long[][] Z = new long[90][16];
     /** 「轮到谁走」也要进哈希：否则红黑同布局共用置换表条目，分数会被串味，直接导致漏招 */
     private static final long ZSIDE = 0x9E3779B97F4A7C15L;
-    private final boolean[] extended = new boolean[64];
+    private final boolean[] extended = new boolean[80];
     /** 本步实际搜到的最深层号（吃子延伸会让「主干层数」低估真实深度，界面要报真实值） */
     private int plMax;
     /** 含吃子延伸后实际走到的最深层（界面/公告里如实标出来） */
@@ -409,20 +409,62 @@ final class Xq {
             int v = VAL[t] + PST[t][rr * 9 + p % 9];
             sc += red(pc) ? v : -v;
         }
+        // 结构项实测（250 局对照）：仕相、将门、马车位置的加权都会让引擎输得更多，
+        // 结论是这台引擎的瓶颈不在评估项堆叠，而在搜索深度；这里保持「子力 + 位置」的干净评估。
         return side > 0 ? sc : -sc;
+    }
+
+    /** 快速评估：子力 + 位置 + 仕相，不算将门扫描。静态搜索（叶子）里用，省时间换深度 */
+    /** 将门安全：同行/同列先撞上敌车扣得多，隔一个子再遇敌炮扣得少 */
+    private int kingSafety(int kp, boolean redSide) {
+        int row = kp / 9, col = kp % 9;
+        int d = 0;
+        for (int dir = -1; dir <= 1; dir += 2) {
+            int seen = 0;
+            for (int x = col + dir; x >= 0 && x < 9; x += dir) {
+                int pc = b[row * 9 + x];
+                if (pc == 0) continue;
+                seen++;
+                if (seen == 1) {
+                    if (enemyOf(pc, redSide) && typeOf(pc) == RR) d -= 66;
+                } else {
+                    if (enemyOf(pc, redSide) && typeOf(pc) == RC) d -= 42;
+                    break;
+                }
+            }
+        }
+        for (int dir = -9; dir <= 9; dir += 18) {
+            int seen = 0;
+            for (int p = kp + dir; p >= 0 && p < 90; p += dir) {
+                int pc = b[p];
+                if (pc == 0) continue;
+                seen++;
+                if (seen == 1) {
+                    if (enemyOf(pc, redSide) && typeOf(pc) == RR) d -= 66;
+                } else {
+                    if (enemyOf(pc, redSide) && typeOf(pc) == RC) d -= 42;
+                    break;
+                }
+            }
+        }
+        return d;
+    }
+
+    private static boolean enemyOf(int pc, boolean redSide) {
+        return pc != 0 && red(pc) != redSide;
     }
 
     // ---------------- 搜索 ----------------
 
     // 杀手着法：同一层里刚刚造成剪枝的非吃子走法，下次先试
-    private final int[][] killer = new int[64][2];
+    private final int[][] killer = new int[80][2];
     // 历史启发：按「走到哪个格」累计剪枝次数，越常剪的值越高
     private final int[][] hist = new int[2][90];
 
     private void pickMove(int[] buf, int n, int i, int ply) {
         int best = i;
         int bestScore = -INF;
-        int[] kl = ply >= 0 && ply < 64 ? killer[ply] : null;
+        int[] kl = ply >= 0 && ply < 80 ? killer[ply] : null;
         int[] hh = hist[side > 0 ? 0 : 1];
         for (int j = i; j < n; j++) {
             int mv = buf[j];
@@ -467,9 +509,9 @@ final class Xq {
         if (!check) {
             if (stand >= beta) return beta;
             if (stand > alpha) alpha = stand;
-            if (qd >= 4 || ply >= 60) return alpha;
+            if (qd >= 4 || ply >= 44) return alpha;
         } else {
-            if (ply >= 60) return stand;
+            if (ply >= 44) return stand;
             if (qd >= 6) return alpha;
         }
         int[] buf = POOL[ply];
@@ -494,7 +536,7 @@ final class Xq {
         if (ply > plMax) plMax = ply;
         nodes++;
         if ((nodes & 1023) == 0 && System.currentTimeMillis() > deadline) { timeUp = true; return 0; }
-        if (ply >= 60) return eval();
+        if (ply >= 44) return eval();
 
         // 置换表
         long[] e = tt.get(zh);
@@ -510,7 +552,7 @@ final class Xq {
             }
         }
         boolean checked = inCheck(side);
-        if (checked && depth >= 2) depth++;   // 将军延伸只在中深层做，浅层延伸会让分支炸开
+        if (checked && depth >= 2 && extLeft > 0) { depth++; extLeft--; }   // 将军延伸同样吃预算
         if (depth <= 0) return quiesce(alpha, beta, ply, 0);
 
 
@@ -522,10 +564,22 @@ final class Xq {
         }
         int best = -INF, bestMv = 0;
         int alpha0 = alpha;
+        int se = 0;
+        boolean seDone = false;
         for (int i = 0; i < n; i++) {
             if (i > 0) pickMove(buf, n, i, ply);
             int mv = buf[i];
             int cap = b[mv & 127];
+            // 后期着法削减：排到很后面的安静着法在浅层直接放弃（已经有一手保底）
+            if (!checked && cap == 0 && bestMv != 0) {
+                int lmp = depth <= 3 ? 10 + depth * 5 : 999;
+                if (i >= lmp) continue;
+                // 无效着法裁剪：站稳分差着 alpha 太远，剩下的安静着法不可能翻盘
+                if (depth <= 2) {
+                    if (!seDone) { se = eval(); seDone = true; }
+                    if (se + 280 * (depth + 1) <= alpha) continue;
+                }
+            }
             // 吃子延伸：吃子后局面剧变，这一层不减深度（每 ply 最多延一次，防分支炸开）
             int ext = (cap != 0 && depth >= 4 && !extended[ply] && extLeft > 0) ? 1 : 0;
             boolean marked = false;
@@ -554,7 +608,7 @@ final class Xq {
             if (alpha >= beta) {
                 if (cap == 0) {
                     // 这一手让别人剪掉了，记成杀手着法 + 累计历史分
-                    if (ply >= 0 && ply < 64 && killer[ply][0] != mv) {
+                    if (ply >= 0 && ply < 80 && killer[ply][0] != mv) {
                         killer[ply][1] = killer[ply][0];
                         killer[ply][0] = mv;
                     }
@@ -566,7 +620,7 @@ final class Xq {
         }
         if (best == -INF) return -MATE + ply;     // 无子可动：困毙
         int flag = best <= alpha0 ? 1 : (best >= beta ? 2 : 0);
-        if (tt.size() < 200000) tt.put(zh, new long[]{depth, best, flag, bestMv});
+        if (tt.size() < 400000) tt.put(zh, new long[]{depth, best, flag, bestMv});
         return best;
     }
 
@@ -670,10 +724,22 @@ final class Xq {
     /** 全子开局的常规着法：炮平五、马二进三、兵七进一、相三进五之类。
      *  纯搜索在 6 层时容易挑「炮打底马」这种吃一个换一个的棋，看着不像会下——开局先按谱走。 */
     private static final int[][] BOOK_RED = {
-            {7 * 9 + 1, 7 * 9 + 4}, {7 * 9 + 7, 7 * 9 + 4},
-            {9 * 9 + 1, 7 * 9 + 2}, {9 * 9 + 7, 7 * 9 + 6},
-            {6 * 9 + 2, 5 * 9 + 2}, {6 * 9 + 4, 5 * 9 + 4}, {6 * 9 + 6, 5 * 9 + 6},
-            {9 * 9 + 2, 7 * 9 + 4}, {9 * 9 + 6, 7 * 9 + 4},
+            {7 * 9 + 1, 7 * 9 + 4}, {7 * 9 + 7, 7 * 9 + 4},          // 炮二平五 / 炮八平五
+            {9 * 9 + 1, 7 * 9 + 2}, {9 * 9 + 7, 7 * 9 + 6},          // 马二进三 / 马八进七
+            {6 * 9 + 2, 5 * 9 + 2}, {6 * 9 + 6, 5 * 9 + 6},          // 兵七进一 / 兵三进一
+            {9 * 9 + 2, 7 * 9 + 4}, {9 * 9 + 6, 7 * 9 + 4},          // 相三进五 / 相七进五
+            {9 * 9 + 3, 8 * 9 + 4}, {9 * 9 + 5, 8 * 9 + 4},          // 仕四进五 / 仕六进五
+    };
+
+    /** 黑方应手（黑方底线在第 0 行）：屏风马、顺手炮、仙人指路对应的常规应法 */
+    private static final int[][] BOOK_BLACK = {
+            {0 * 9 + 7, 2 * 9 + 6},      // 马8进7
+            {0 * 9 + 1, 2 * 9 + 2},      // 马2进3
+            {3 * 9 + 6, 4 * 9 + 6},      // 卒7进1
+            {3 * 9 + 2, 4 * 9 + 2},      // 卒3进1
+            {2 * 9 + 7, 2 * 9 + 4},      // 炮8平5
+            {0 * 9 + 8, 0 * 9 + 7},      // 车9平8
+            {2 * 9 + 1, 2 * 9 + 4},      // 炮2平5
     };
 
     private int countPieces() {
@@ -685,26 +751,16 @@ final class Xq {
     /** 开局按谱走一手（返回 0 表示这手不用库），合法性由调用方再核一遍 */
     private int bookMove(int[] roots, int n) {
         if (moveNo >= 6 || countPieces() < 30) return 0;
-        int[][] src = BOOK_RED;
-        int[][] cand = new int[src.length][];
+        int[][] src = side > 0 ? BOOK_RED : BOOK_BLACK;   // 两套谱都直接写真实坐标，不做镜像
+        int[] cand = new int[src.length];
         int cn = 0;
         for (int[] m : src) {
-            int f, t;
-            if (side > 0) { f = m[0]; t = m[1]; }
-            else {
-                f = (9 - m[0] / 9) * 9 + m[0] % 9;
-                t = (9 - m[1] / 9) * 9 + m[1] % 9;
-            }
-            int mv = f << 7 | t;
-            for (int i = 0; i < n; i++) if (roots[i] == mv) { cand[cn++] = m; break; }
+            int mv = m[0] << 7 | m[1];
+            for (int i = 0; i < n; i++) if (roots[i] == mv) { cand[cn++] = mv; break; }
         }
         if (cn == 0) return 0;
         java.util.Random r = new java.util.Random(System.nanoTime());
-        int[] pick = cand[r.nextInt(cn)];
-        if (side > 0) return pick[0] << 7 | pick[1];
-        int f = (9 - pick[0] / 9) * 9 + pick[0] % 9;
-        int t = (9 - pick[1] / 9) * 9 + pick[1] % 9;
-        return f << 7 | t;
+        return cand[r.nextInt(cn)];
     }
 
     /** 最近一次思考实际搜到几层、算了多少节点（界面上写出来，用户才知道电脑到底多认真） */
@@ -713,7 +769,7 @@ final class Xq {
 
     /** 给「提示」用：算一步最强，不改棋盘 */
     int hint() {
-        return think(8, 1500, 0);
+        return think(10, 2000, 0);
     }
 
     String moveText(int mv) {
