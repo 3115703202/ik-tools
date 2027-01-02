@@ -34,6 +34,9 @@ final class Xq {
     /** 最近出现过的局面哈希，由界面层喂进来：走法把局面又转回去的，扣分，别来回晃 */
     long[] recent;
 
+    /** 界面层告诉引擎已经走了几手：开局谱只在前几手用，后面一律自己算 */
+    int moveNo;
+
     private final java.util.HashMap<Long, long[]> tt = new java.util.HashMap<>(4096);
     private long zh;
     private static final long[][] Z = new long[90][16];
@@ -253,6 +256,7 @@ final class Xq {
         y.side = side;
         y.zh = zh;
         y.recent = recent;
+        y.moveNo = moveNo;
         return y;
     }
 
@@ -425,12 +429,19 @@ final class Xq {
     int quiesce(int alpha, int beta, int ply, int qd) {
         nodes++;
         if ((nodes & 1023) == 0 && System.currentTimeMillis() > deadline) { timeUp = true; return 0; }
+        // 被将的时候不能「站着不动」直接给分：必须先把将应掉，否则战术判断会漏
+        boolean check = inCheck(side);
         int stand = eval();
-        if (stand >= beta) return beta;
-        if (stand > alpha) alpha = stand;
-        if (qd >= 4 || ply >= 60) return alpha;
+        if (!check) {
+            if (stand >= beta) return beta;
+            if (stand > alpha) alpha = stand;
+            if (qd >= 4 || ply >= 60) return alpha;
+        } else {
+            if (ply >= 60) return stand;
+            if (qd >= 6) return alpha;
+        }
         int[] buf = POOL[ply];
-        int n = gen(side, buf, true);
+        int n = gen(side, buf, !check);      // 被将时搜全部应将，否则只搜吃子
         for (int i = 0; i < n; i++) {
             pickMove(buf, n, i);
             int mv = buf[i];
@@ -594,7 +605,7 @@ final class Xq {
 
     /** 开局按谱走一手（返回 0 表示这手不用库），合法性由调用方再核一遍 */
     private int bookMove(int[] roots, int n) {
-        if (countPieces() != 32) return 0;
+        if (moveNo >= 6 || countPieces() < 30) return 0;
         int[][] src = BOOK_RED;
         int[][] cand = new int[src.length][];
         int cn = 0;
@@ -610,7 +621,6 @@ final class Xq {
         }
         if (cn == 0) return 0;
         java.util.Random r = new java.util.Random(System.nanoTime());
-        if (r.nextInt(100) < 30) return 0;      // 三成概率不走谱，免得每盘一样
         int[] pick = cand[r.nextInt(cn)];
         if (side > 0) return pick[0] << 7 | pick[1];
         int f = (9 - pick[0] / 9) * 9 + pick[0] % 9;
