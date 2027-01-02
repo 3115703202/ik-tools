@@ -175,6 +175,7 @@ public class NetCaptureActivity extends BaseActivity {
         LinearLayout caBtns = new LinearLayout(this);
         caBtns.setOrientation(LinearLayout.HORIZONTAL);
         caBtns.setPadding(0, dp(10), 0, 0);
+        caBtns.addView(caBtn(I18n.t(getApplicationContext(), "装到系统(root)"), v -> installRootCa()), rowLp());
         caBtns.addView(caBtn(I18n.t(getApplicationContext(), "导出证书"), v -> exportCa()), rowLp());
         caBtns.addView(caBtn(I18n.t(getApplicationContext(), "去安装"), v -> installCa()), rowLp());
         caBtns.addView(caBtn(I18n.t(getApplicationContext(), "清空跳过"), v -> {
@@ -526,7 +527,7 @@ public class NetCaptureActivity extends BaseActivity {
             }
             cs.append('\n').append(in
                     ? I18n.t(getApplicationContext(), "状态：已装进系统信任区，HTTPS 正文可以解")
-                    : I18n.t(getApplicationContext(), "状态：还没装。装完才能解 HTTPS 正文，只抓自己的 App 也要装"));
+                    : I18n.t(getApplicationContext(), "状态：还没进系统信任区。点「装到系统(root)」一步到位；走「去安装」只能装进用户区，多数 App 仍不认（Android 7 起只信任系统 CA）"));
             int skip = NetCapture.mitmSkip(this).size();
             if (skip > 0) {
                 cs.append('\n').append(I18n.t(getApplicationContext(), "已跳过 ")).append(skip)
@@ -547,7 +548,7 @@ public class NetCaptureActivity extends BaseActivity {
     private void onMitm(boolean on) {
         NetCapture.setMitmOn(this, on);
         if (on && !CaptureCa.installed(this)) {
-            toast(I18n.t(getApplicationContext(), "已开解密，但证书还没装：先点「导出证书」再「去安装」"));
+            toast(I18n.t(getApplicationContext(), "已开解密，但证书还没进系统信任区：点上面「装到系统(root)」，没 root 会给你一个 Magisk 模块"));
         } else if (on) {
             toast(I18n.t(getApplicationContext(), "HTTPS 解密已开：重新去别的 App 里刷新页面才会看到正文"));
         }

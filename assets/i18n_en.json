@@ -11276,5 +11276,8 @@
  "64KB（大响应也留）": "64KB (keep large responses)",
  "还需要至少一条": "Need at least one more",
  "选一条比": "Pick one to compare",
- "对比": "Compare"
+ "对比": "Compare",
+ "装到系统(root)": "Install to system (root)",
+ "状态：还没进系统信任区。点「装到系统(root)」一步到位；走「去安装」只能装进用户区，多数 App 仍不认（Android 7 起只信任系统 CA）": "Not in the system trust store yet. Use Install to system (root) for one step; the normal installer only puts it in the user store, which most apps ignore (Android 7+ trusts system CAs only)",
+ "已开解密，但证书还没进系统信任区：点上面「装到系统(root)」，没 root 会给你一个 Magisk 模块": "Decryption is on but the CA is not in the system trust store yet. Tap Install to system (root) above; without root you get a Magisk module"
 }
