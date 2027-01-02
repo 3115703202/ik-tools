@@ -272,6 +272,20 @@ public class NetCapture {
 
     private static Rule RCACHE = null;
 
+    /** 5.6.115：被规则挡掉的累计条数（挡住也要让用户看得见，不然以为抓不到了） */
+    private static final java.util.concurrent.atomic.AtomicInteger BLOCKED =
+            new java.util.concurrent.atomic.AtomicInteger();
+    /** 临时放行：开了之后规则不生效，方便「先看看全量再回去设规则」 */
+    private static volatile boolean bypass;
+
+    public static int blockedCount() { return BLOCKED.get(); }
+
+    public static void clearBlocked() { BLOCKED.set(0); }
+
+    public static boolean ruleBypass() { return bypass; }
+
+    public static void setRuleBypass(boolean on) { bypass = on; }
+
     public static Rule rule(Context c) {
         Rule r = RCACHE;
         if (r != null) return r;
@@ -366,7 +380,10 @@ public class NetCapture {
         }
         try {
             Rule rule = rule(c);
-            if (rule != null && !rule.empty() && !rule.hit(r)) return null;
+            if (!bypass && rule != null && !rule.empty() && !rule.hit(r)) {
+                BLOCKED.incrementAndGet();
+                return null;
+            }
         } catch (Throwable ignored) {}
         if (!keepBody(c)) { r.reqBody = ""; r.resBody = ""; }
         int bmax = bodyMax(c);
@@ -857,7 +874,7 @@ public class NetCapture {
      */
     public static File exportHar(Context c, List<Rec> list, String tag) throws Exception {
         if (list == null) list = snapshot();
-        String json = harJson(list);
+        String json = harJson(c, list);
         File dir = new File(FileStore.outDir(c), "抓包");
         if (!dir.exists()) dir.mkdirs();
         String suffix = (tag == null || tag.isEmpty()) ? "" : "-" + tag;
@@ -873,13 +890,27 @@ public class NetCapture {
 
     /** 5.6.112：同一份 HAR 既能落文件，也能直接给 PC 看板当下载内容 */
     public static String harJson(List<Rec> list) throws Exception {
+        return harJson(null, list);
+    }
+
+    private static String appVer(Context c) {
+        if (c == null) return "?";
+        try {
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            return pi.versionName == null ? "?" : pi.versionName;
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    public static String harJson(Context c, List<Rec> list) throws Exception {
         if (list == null) list = snapshot();
         SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US);
         JSONObject log = new JSONObject();
         log.put("version", "1.2");
         JSONObject creator = new JSONObject();
         creator.put("name", "IK 工具箱 · 网络抓包");
-        creator.put("version", "5.6.111");
+        creator.put("version", appVer(c));
         log.put("creator", creator);
         JSONArray entries = new JSONArray();
         for (Rec r : list) {
@@ -889,7 +920,8 @@ public class NetCapture {
             JSONObject req = new JSONObject();
             req.put("method", r.method.isEmpty() ? "GET" : r.method);
             req.put("url", r.url);
-            req.put("httpVersion", "HTTP/1.1");
+            String hv = "h2".equals(r.kind) ? "HTTP/2" : ("ws".equals(r.kind) ? "HTTP/1.1" : "HTTP/1.1");
+            req.put("httpVersion", hv);
             JSONArray hs = new JSONArray();
             for (Map.Entry<String, String> x : r.reqHeaders.entrySet()) {
                 JSONObject h = new JSONObject();
@@ -927,7 +959,7 @@ public class NetCapture {
             JSONObject res = new JSONObject();
             res.put("status", r.status);
             res.put("statusText", r.status == 0 ? "" : String.valueOf(r.status));
-            res.put("httpVersion", "HTTP/1.1");
+            res.put("httpVersion", "h2".equals(r.kind) ? "HTTP/2" : "HTTP/1.1");
             JSONArray rhs = new JSONArray();
             for (Map.Entry<String, String> x : r.resHeaders.entrySet()) {
                 JSONObject h = new JSONObject();

@@ -11279,5 +11279,22 @@
  "对比": "Compare",
  "装到系统(root)": "Install to system (root)",
  "状态：还没进系统信任区。点「装到系统(root)」一步到位；走「去安装」只能装进用户区，多数 App 仍不认（Android 7 起只信任系统 CA）": "Not in the system trust store yet. Use Install to system (root) for one step; the normal installer only puts it in the user store, which most apps ignore (Android 7+ trusts system CAs only)",
- "已开解密，但证书还没进系统信任区：点上面「装到系统(root)」，没 root 会给你一个 Magisk 模块": "Decryption is on but the CA is not in the system trust store yet. Tap Install to system (root) above; without root you get a Magisk module"
+ "已开解密，但证书还没进系统信任区：点上面「装到系统(root)」，没 root 会给你一个 Magisk 模块": "Decryption is on but the CA is not in the system trust store yet. Tap Install to system (root) above; without root you get a Magisk module",
+ "证书已进系统信任区，已清空 ": "CA is in the system trust store; cleared ",
+ " 个「不再解密」域名：重新打开别的 App 就会解出来": " skipped hosts. Reopen other apps and bodies will decrypt.",
+ "证书已进系统信任区：重新打开别的 App 就会解出来": "CA is in the system trust store. Reopen other apps and bodies will decrypt.",
+ "新的 CA 已生成，跳过清单已清空，记得重新导出/装到系统": "New CA generated, skip list cleared. Export or install it into the system store.",
+ "⚠ 已开「HTTPS 解密」，但证书还没进系统信任区：别的 App 只能看到域名 · 点这里装到系统(root)": "⚠ HTTPS decrypt is on but the CA is not in the system trust store yet: other apps show hostnames only. Tap to install into system (root).",
+ "⏸ 断点有 ": "⏸ ",
+ " 条请求挂着等你处理（60 秒不管会自动放行）· 点这里处理": " request(s) held by breakpoints (auto-released after 60s). Tap to handle.",
+ "抓取规则挡掉 ": "Capture rules blocked ",
+ "（当前临时放行中，规则不生效）": " (temporarily bypassed, rules inactive)",
+ "（工具箱里可临时放行看清全量）": " (bypass temporarily in tools to see everything)",
+ "规则临时放行中 · 点一下恢复规则": "Rules bypassed · tap to restore",
+ "规则临时放行（先看全量）": "Bypass rules temporarily (see everything)",
+ " · 已挡 ": " · blocked ",
+ "规则已临时放行：之后全部流量都抓，再点一次恢复": "Rules bypassed: everything is captured. Tap again to restore.",
+ "规则已恢复生效": "Rules restored",
+ "（预览到 8000 字符，原文 ": "(preview cut at 8000 chars, original ",
+ " 字符；用下面「复制正文」拿全部）": " chars; use Copy body below for the full text)"
 }

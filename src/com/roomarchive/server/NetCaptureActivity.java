@@ -515,6 +515,17 @@ public class NetCaptureActivity extends BaseActivity {
             String fp = CaptureCa.fpSha256(this);
             String show = fp.length() > 16 ? fp.substring(0, 8) + "…" + fp.substring(fp.length() - 12) : fp;
             boolean in = CaptureCa.installed(this);
+            // 5.6.115：证书刚进系统信任区那一刻，把「不再解密」清单清掉——
+            // 以前装完还要自己去点「清空跳过」，不点就仍然只看到域名，最容易被当成"抓包没用"
+            if (lastInstalled != null && !lastInstalled && in) {
+                int n = NetCapture.mitmSkip(this).size();
+                NetCapture.clearMitmSkip(this);
+                toast(n > 0
+                        ? I18n.t(getApplicationContext(), "证书已进系统信任区，已清空 ") + n
+                          + I18n.t(getApplicationContext(), " 个「不再解密」域名：重新打开别的 App 就会解出来")
+                        : I18n.t(getApplicationContext(), "证书已进系统信任区：重新打开别的 App 就会解出来"));
+            }
+            lastInstalled = in;
             StringBuilder cs = new StringBuilder();
             cs.append(I18n.t(getApplicationContext(), "指纹")).append(' ').append(show);
             long exp = CaptureCa.expireAt(this);
@@ -920,8 +931,11 @@ public class NetCaptureActivity extends BaseActivity {
                 .setPositiveButton(I18n.t(getApplicationContext(), "重建"), (d, w) -> {
                     CaptureCa.reset(this);
                     CaptureCa.ensure(this);
+                    // 旧证书签的域名全都解不开了，旧跳过记录没有参考价值，一并清掉
+                    NetCapture.clearMitmSkip(this);
+                    lastInstalled = false;
                     refreshCaState();
-                    toast(I18n.t(getApplicationContext(), "新的 CA 已生成，记得重新导出安装"));
+                    toast(I18n.t(getApplicationContext(), "新的 CA 已生成，跳过清单已清空，记得重新导出/装到系统"));
                 })
                 .show();
     }
@@ -1094,6 +1108,13 @@ public class NetCaptureActivity extends BaseActivity {
         int hooked = NetCapture.webAttached();
         sb.append('\n').append(I18n.t(getApplicationContext(), "网页钩子：已挂 ")).append(hooked)
                 .append(I18n.t(getApplicationContext(), " 个 WebView"));
+        int blocked = NetCapture.blockedCount();
+        if (blocked > 0) {
+            sb.append('\n').append(I18n.t(getApplicationContext(), "抓取规则挡掉 ")).append(blocked)
+              .append(I18n.t(getApplicationContext(), " 条"))
+              .append(NetCapture.ruleBypass() ? I18n.t(getApplicationContext(), "（当前临时放行中，规则不生效）")
+                                             : I18n.t(getApplicationContext(), "（工具箱里可临时放行看清全量）"));
+        }
         if (hooked == 0) sb.append(I18n.t(getApplicationContext(), "（回插件页面刷新一下才会挂上）"));
         else if (st.web == 0) sb.append(I18n.t(getApplicationContext(), "（去插件页面点几下就有记录）"));
         subLine.setText(sb.toString());
@@ -1103,15 +1124,40 @@ public class NetCaptureActivity extends BaseActivity {
         setSwitch(swBody, NetCapture.keepBody(this));
         if (swMitm != null) setSwitch(swMitm, NetCapture.mitmOn(this));
 
+        refreshCaState();   // 放在 renderList 前：装完证书刷新页面时就能检测到跃变并清掉跳过清单
         renderList();
         updateWarn();
         refreshSeg();
         refreshPcAddr();
     }
 
-    /** 连续失败警示：某个域名最近 3 条以上全挂，直接顶一条，点一下切到「失败」筛选 */
+    /** 5.6.115：证书有没有进系统信任区，用它判断跃变（null 表示还没测过） */
+    private Boolean lastInstalled = null;
+
+    /**
+     * 顶部警示条，按「越根本越靠前」排三条：
+     *   1) 开了解密但证书没进系统区 —— 这时所有 HTTPS 都只有域名，最该先修
+     *   2) 断点有请求挂着 —— 不处理的话那条连接就被 60 秒超时放行
+     *   3) 某域名连续失败 —— 点一下切「失败」筛选
+     */
     private void updateWarn() {
         if (warnBar == null) return;
+        boolean caMiss = NetCapture.mitmOn(this) && !CaptureCa.installed(this);
+        if (caMiss) {
+            warnBar.setText(I18n.t(getApplicationContext(), "⚠ 已开「HTTPS 解密」，但证书还没进系统信任区：别的 App 只能看到域名 · 点这里装到系统(root)"));
+            warnBar.setOnClickListener(v -> installRootCa());
+            warnBar.setVisibility(View.VISIBLE);
+            return;
+        }
+        int pend = NetBreak.count();
+        if (pend > 0) {
+            warnBar.setText(I18n.t(getApplicationContext(), "⏸ 断点有 ") + pend
+                    + I18n.t(getApplicationContext(), " 条请求挂着等你处理（60 秒不管会自动放行）· 点这里处理"));
+            warnBar.setOnClickListener(v -> showBreak());
+            warnBar.setVisibility(View.VISIBLE);
+            return;
+        }
+        warnBar.setOnClickListener(v -> { filter = "fail"; renderLimit = RENDER_STEP; buildFilterChips(); refreshUI(); });
         List<NetCapture.Rec> all = NetCapture.snapshot();
         java.util.HashMap<String, Integer> streak = new java.util.HashMap<>();
         java.util.HashSet<String> dead = new java.util.HashSet<>();
@@ -1377,6 +1423,9 @@ public class NetCaptureActivity extends BaseActivity {
         acts.add(this::chooseTimeWin);
         items.add(I18n.t(getApplicationContext(), "抓取规则（" + NetCapture.rule(this).text() + "）"));
         acts.add(this::editRule);
+        items.add(I18n.t(getApplicationContext(), (NetCapture.ruleBypass() ? "规则临时放行中 · 点一下恢复规则" : "规则临时放行（先看全量）"))
+                + (NetCapture.blockedCount() > 0 ? " · 已挡 " + NetCapture.blockedCount() + " 条" : ""));
+        acts.add(this::toggleBypass);
         items.add(I18n.t(getApplicationContext(), "断点拦截（改包 / 丢弃）"
                 + (NetBreak.pending().isEmpty() ? "" : " · 待处理 " + NetBreak.pending().size() + " 条")));
         acts.add(this::showBreak);
@@ -1431,6 +1480,14 @@ public class NetCaptureActivity extends BaseActivity {
     }
 
     /** 抓取规则：四行文本，空 = 不限 */
+    private void toggleBypass() {
+        boolean on = !NetCapture.ruleBypass();
+        NetCapture.setRuleBypass(on);
+        toast(on ? I18n.t(getApplicationContext(), "规则已临时放行：之后全部流量都抓，再点一次恢复")
+                 : I18n.t(getApplicationContext(), "规则已恢复生效"));
+        refreshUI();
+    }
+
     private void editRule() {
         NetCapture.Rule r = NetCapture.rule(this);
         LinearLayout box = new LinearLayout(this);
@@ -1461,11 +1518,13 @@ public class NetCaptureActivity extends BaseActivity {
                     nr.methods = eds[2].getText().toString();
                     nr.codes = eds[3].getText().toString();
                     NetCapture.setRule(this, nr);
+                    NetCapture.clearBlocked();
                     toast(I18n.t(getApplicationContext(), "规则已存：") + nr.text());
                     refreshUI();
                 })
                 .setNeutralButton(I18n.t(getApplicationContext(), "清空（不限）"), (d, w) -> {
                     NetCapture.setRule(this, new NetCapture.Rule());
+                    NetCapture.clearBlocked();
                     toast(I18n.t(getApplicationContext(), "规则已清空，全部流量都抓"));
                     refreshUI();
                 })
@@ -2296,6 +2355,17 @@ public class NetCaptureActivity extends BaseActivity {
      * 5.6.110：正文按内容铺开。
      * 以前不管什么内容都硬塞进 TextView——JSON 挤成一坨没法看，二进制塞一屏乱码还卡。
      */
+    /** 详情页正文最多铺多少字符：64KB 档整段 JSON 展开会把 TextView 拖死，其余靠「复制正文」拿 */
+    private static final int PREVIEW_MAX = 8000;
+
+    private String previewCut(String s, int total) {
+        if (s == null) return "";
+        if (s.length() <= PREVIEW_MAX) return s;
+        return s.substring(0, PREVIEW_MAX) + "\n\n"
+                + I18n.t(getApplicationContext(), "（预览到 8000 字符，原文 ") + total
+                + I18n.t(getApplicationContext(), " 字符；用下面「复制正文」拿全部）");
+    }
+
     private String prettyBody(String body, Map<String, String> headers) {
         if (body == null || body.isEmpty()) return "";
         String raw = body;
@@ -2322,9 +2392,10 @@ public class NetCaptureActivity extends BaseActivity {
                 String pretty = t.startsWith("{")
                         ? new org.json.JSONObject(t).toString(2)
                         : new org.json.JSONArray(t).toString(2);
-                return tail.isEmpty() ? pretty
+                String out = tail.isEmpty() ? pretty
                         : pretty + "\n\n" + I18n.t(getApplicationContext(), "（上面是截断后的片段 · ")
                                 + tail.replace("…(共 ", "").replace(")", "") + "）";
+                return previewCut(out, body.length());
             } catch (Throwable ignored) { }
         }
         String ct = headerOf(headers, "content-type");

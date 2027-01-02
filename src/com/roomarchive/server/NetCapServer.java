@@ -179,7 +179,7 @@ public final class NetCapServer {
             }
             if (path.equals("/api/har")) {
                 List<NetCapture.Rec> all = NetCapture.snapshot();
-                String body = NetCapture.harJson(all);
+                String body = NetCapture.harJson(c, all);
                 send(out, 200, "application/json; charset=utf-8", body);
                 return;
             }
