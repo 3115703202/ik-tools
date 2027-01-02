@@ -9,11 +9,11 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -22,6 +22,8 @@ import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.animation.AnimatorListenerAdapter;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -34,19 +36,24 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 5.6.117：中国象棋（人机 · 三档）。
+ * 5.6.119：中国象棋（人机 · 三档）。
  *
- * 这一版收拾的是界面与手感：
- *  - 三段式布局：难度 → 状态卡（状态 + 战绩 / 手数 / 引擎统计）→ 棋盘 → 四颗操作 → 棋谱折叠
- *  - 棋子底纹连字一起预渲染成 Bitmap 缓存，每帧只 drawBitmap，不再每帧新建渐变色
- *  - 悔棋不等电脑算完，直接打断当前思考退回你该走的那一步；加认输、50 回合无吃子判和
- *  - 走子/将军/终局震动反馈，长按棋谱可复制整局
- * 引擎在 Xq 里，这里只负责棋盘、交互与线程。
+ * 照着你说的三句话改：
+ *  1. 「界面一坨一坨、AI 感重」→ 拆掉玻璃卡片、徽章、大圆角堆叠：标题一行、难度三颗素色胶囊、
+ *     棋盘吃掉全部空白、状态一行裸文字、棋谱一条细字，按钮只有描边和一颗朱砂实心。
+ *  2. 「棋色太浅」→ 棋盘换深胡桃木（#241708 / #6B4724 带木纹），棋子改不透明暖白实心，
+ *     红方朱砂 #B01206、黑方墨 #12181F，外环加粗、投深影，深底上跳出来。
+ *  3. 「下棋动画全没有」→ 落子从起点滑到终点（170ms 减速）并轻微回弹，被吃的子原地缩小淡出，
+ *     上一步落点画细角框，思路提示落点闪一圈。
  */
 public class XiangqiActivity extends BaseActivity {
 
     private static final String PREF = "ik_xiangqi";
     private static final int LV_EASY = 0, LV_MID = 1, LV_HARD = 2;
+
+    private static final int C_RED = 0xFFB01206;
+    private static final int C_BLACK = 0xFF12181F;
+    private static final int C_ACCENT = 0xFF8C1105;
 
     private final Xq game = new Xq();
     private final List<Integer> history = new ArrayList<>();
@@ -90,19 +97,13 @@ public class XiangqiActivity extends BaseActivity {
         newGame(false);
     }
 
-    // ---------------- 界面 ----------------
+    // ---------------- 界面：能省就省 ----------------
 
-    private Drawable chip(boolean on) {
+    private GradientDrawable box(int fill, int stroke, float radius) {
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(12));
-        if (on) {
-            g.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
-            g.setColors(new int[]{0xFFF7CD63, 0xFFDDA23A});
-            g.setStroke(dp(1), 0x66FFFFFF);
-        } else {
-            g.setColor(0x1AFFFFFF);
-            g.setStroke(dp(1), 0x26FFFFFF);
-        }
+        g.setCornerRadius(dp(radius));
+        if (fill != 0) g.setColor(fill);
+        if (stroke != 0) g.setStroke(dp(1), stroke);
         return g;
     }
 
@@ -110,51 +111,53 @@ public class XiangqiActivity extends BaseActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(Tools.bgDrawable(this));
-        root.setPadding(dp(12), dp(8), dp(12), dp(8));
+        root.setPadding(dp(14), dp(8), dp(14), dp(8));
 
-        root.addView(UiKit.header(this, "AI 象棋", "中国象棋 · 人机对弈", I18n.t("你执红先行 · 引擎全在本机算 · 不联网")));
+        // 一行标题：返回 + 名字 +（右侧）战绩
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        TextView back = new TextView(this);
+        back.setText("‹ " + I18n.t("返回"));
+        back.setTextSize(14);
+        back.setTextColor(0xFFB9C2CE);
+        back.setPadding(0, dp(8), dp(10), dp(8));
+        back.setOnClickListener(v -> finish());
+        bar.addView(back);
+        TextView title = new TextView(this);
+        title.setText(I18n.t("中国象棋"));
+        title.setTextSize(17);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(Tools.textColor(this));
+        title.setGravity(Gravity.CENTER);
+        bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        sub = new TextView(this);
+        sub.setTextSize(11);
+        sub.setTextColor(0xFF8A94A2);
+        sub.setGravity(Gravity.RIGHT);
+        sub.setPadding(dp(8), dp(8), 0, dp(8));
+        sub.setOnClickListener(v -> toast(scoreText()));
+        bar.addView(sub);
+        root.addView(bar);
 
-        // 难度三档：选中实心金
+        // 难度：素胶囊，选中朱砂实心
         LinearLayout lvRow = new LinearLayout(this);
         lvRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
-        rowLp.topMargin = dp(8);
-        root.addView(lvRow, rowLp);
-        String[] names = {"初等", "中等", "高等（打不过）"};
+        root.addView(lvRow);
+        String[] names = {"初等", "中等", "高等"};
         for (int i = 0; i < 3; i++) {
             final int idx = i;
             TextView t = new TextView(this);
             t.setText(I18n.t(names[i]));
             t.setTextSize(12);
             t.setGravity(Gravity.CENTER);
-            t.setPadding(dp(4), dp(8), dp(4), dp(8));
+            t.setPadding(dp(4), dp(7), dp(4), dp(7));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-            lp.rightMargin = i < 2 ? dp(7) : 0;
+            lp.rightMargin = i < 2 ? dp(6) : 0;
             lvRow.addView(t, lp);
             t.setOnClickListener(v -> setLevel(idx));
             lvBtns[i] = t;
         }
-
-        // 状态卡
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Tools.liquidGlassCard(this, 14));
-        card.setPadding(dp(13), dp(9), dp(13), dp(9));
-        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(-1, -2);
-        cLp.topMargin = dp(8);
-        root.addView(card, cLp);
-
-        status = new TextView(this);
-        status.setTextSize(14);
-        status.setTypeface(Typeface.DEFAULT_BOLD);
-        status.setTextColor(Tools.textColor(this));
-        card.addView(status);
-
-        sub = new TextView(this);
-        sub.setTextSize(11);
-        sub.setTextColor(Tools.subTextColor(this));
-        sub.setPadding(0, dp(3), 0, 0);
-        card.addView(sub);
 
         // 棋盘
         FrameLayout wrap = new FrameLayout(this);
@@ -164,53 +167,57 @@ public class XiangqiActivity extends BaseActivity {
         wlp.topMargin = dp(8);
         root.addView(wrap, wlp);
 
-        // 操作四颗
-        LinearLayout btns = new LinearLayout(this);
-        btns.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(-1, -2);
-        bLp.topMargin = dp(8);
-        root.addView(btns, bLp);
-        TextView b1 = UiKit.button(this, I18n.t("新局"), true, () -> newGame(true));
-        TextView b2 = UiKit.button(this, I18n.t("悔棋"), false, this::undo);
-        TextView b3 = UiKit.button(this, I18n.t("提示"), false, this::hint);
-        TextView b4 = UiKit.button(this, I18n.t("认输"), false, this::resign);
+        status = new TextView(this);
+        status.setTextSize(13.5f);
+        status.setTypeface(Typeface.DEFAULT_BOLD);
+        status.setTextColor(Tools.textColor(this));
+        LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(-1, -2);
+        stLp.topMargin = dp(6);
+        root.addView(status, stLp);
+
+        LinearLayout foot = new LinearLayout(this);
+        foot.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams fLp = new LinearLayout.LayoutParams(-1, -2);
+        fLp.topMargin = dp(8);
+        root.addView(foot, fLp);
+        TextView b1 = plain(I18n.t("新局"), true, () -> newGame(true));
+        TextView b2 = plain(I18n.t("悔棋"), false, this::undo);
+        TextView b3 = plain(I18n.t("提示"), false, this::hint);
+        TextView b4 = plain(I18n.t("认输"), false, this::resign);
         LinearLayout.LayoutParams q1 = new LinearLayout.LayoutParams(0, -2, 1);
         q1.rightMargin = dp(6);
-        btns.addView(b1, q1);
+        foot.addView(b1, q1);
         LinearLayout.LayoutParams q2 = new LinearLayout.LayoutParams(0, -2, 1);
         q2.rightMargin = dp(6);
-        btns.addView(b2, q2);
+        foot.addView(b2, q2);
         LinearLayout.LayoutParams q3 = new LinearLayout.LayoutParams(0, -2, 1);
         q3.rightMargin = dp(6);
-        btns.addView(b3, q3);
-        btns.addView(b4, new LinearLayout.LayoutParams(0, -2, 1));
+        foot.addView(b3, q3);
+        foot.addView(b4, new LinearLayout.LayoutParams(0, -2, 1));
 
-        // 棋谱：默认一行，点开再铺
         LinearLayout logBox = new LinearLayout(this);
         logBox.setOrientation(LinearLayout.VERTICAL);
-        logBox.setBackground(Tools.liquidGlassCard(this, 12));
-        logBox.setPadding(dp(12), dp(7), dp(12), dp(7));
         LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(-1, -2);
-        lLp.topMargin = dp(8);
+        lLp.topMargin = dp(6);
         root.addView(logBox, lLp);
 
         logHead = new TextView(this);
-        logHead.setTextSize(12);
-        logHead.setTextColor(Tools.subTextColor(this));
+        logHead.setTextSize(11.5f);
+        logHead.setTextColor(0xFF8A94A2);
+        logHead.setPadding(0, dp(6), 0, dp(2));
         logHead.setOnClickListener(v -> toggleLog());
         logBox.addView(logHead);
 
         ScrollView sv = new ScrollView(this);
         logView = new TextView(this);
         logView.setTextSize(11.5f);
-        logView.setTextColor(Tools.subTextColor(this));
-        logView.setPadding(dp(1), dp(4), dp(1), dp(1));
+        logView.setTextColor(0xFF9AA4B2);
         logView.setOnLongClickListener(v -> {
             copy(logText());
             return true;
         });
         sv.addView(logView);
-        logBox.addView(sv, new LinearLayout.LayoutParams(-1, dp(96)));
+        logBox.addView(sv, new LinearLayout.LayoutParams(-1, dp(86)));
         sv.setVisibility(View.GONE);
         logView.setTag(sv);
 
@@ -218,14 +225,29 @@ public class XiangqiActivity extends BaseActivity {
         paintLevels();
     }
 
+    private TextView plain(String text, boolean main, Runnable run) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(13);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(9), 0, dp(9));
+        t.setBackground(main ? box(C_ACCENT, 0, 8) : box(0x14FFFFFF, 0x33FFFFFF, 8));
+        t.setTextColor(main ? 0xFFFFFFFF : 0xFFD5DCE6);
+        t.setOnClickListener(v -> run.run());
+        return t;
+    }
+
     private void paintLevels() {
         for (int i = 0; i < 3 && lvBtns[i] != null; i++) {
             boolean on = i == level;
-            lvBtns[i].setBackground(chip(on));
-            lvBtns[i].setTextColor(on ? 0xFF22190F : Tools.subTextColor(this));
+            lvBtns[i].setBackground(on ? box(C_ACCENT, 0, 8) : box(0x10FFFFFF, 0x28FFFFFF, 8));
+            lvBtns[i].setTextColor(on ? 0xFFFFFFFF : 0xFFB9C2CE);
             lvBtns[i].setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            lvBtns[i].setAlpha(on ? 1f : 0.86f);
         }
+    }
+
+    private String lvName(int l) {
+        return l == LV_EASY ? I18n.t("初等") : l == LV_MID ? I18n.t("中等") : I18n.t("高等");
     }
 
     private void setLevel(int l) {
@@ -233,10 +255,6 @@ public class XiangqiActivity extends BaseActivity {
         sp.edit().putInt("level", l).apply();
         paintLevels();
         toast(I18n.t("难度：") + lvName(l));
-    }
-
-    private String lvName(int l) {
-        return l == LV_EASY ? I18n.t("初等") : l == LV_MID ? I18n.t("中等") : I18n.t("高等（打不过）");
     }
 
     private String scoreText() {
@@ -253,14 +271,10 @@ public class XiangqiActivity extends BaseActivity {
     private void paintStatus() {
         if (status != null) status.setText(statusText);
         if (sub == null) return;
-        StringBuilder sb = new StringBuilder(scoreText());
-        sb.append(" · ").append(I18n.t("第 ")).append((history.size() + 1) / 2).append(I18n.t(" 手"));
-        if (!eatenByRed.isEmpty() || !eatenByBlack.isEmpty()) {
-            sb.append(" · ").append(I18n.t("吃子 ")).append(eatenByRed.size())
-                    .append(':').append(eatenByBlack.size());
-        }
-        if (!lastAiStat.isEmpty()) sb.append(" · ").append(lastAiStat);
-        sub.setText(sb.toString());
+        String st = sp.getInt("wins", 0) + I18n.t(" 胜 ") + sp.getInt("losses", 0)
+                + I18n.t(" 负 ") + sp.getInt("draws", 0) + I18n.t(" 和");
+        if (!lastAiStat.isEmpty()) st = st + " · " + lastAiStat;
+        sub.setText(st);
     }
 
     private void toggleLog() {
@@ -282,8 +296,7 @@ public class XiangqiActivity extends BaseActivity {
         logView.setText(sb.toString());
         String lm = log.isEmpty() ? I18n.t("还没走") : log.get(log.size() - 1);
         logHead.setText((logOpen ? I18n.t("收起棋谱") : I18n.t("棋谱"))
-                + " · " + log.size() + I18n.t(" 手 · 最后：") + lm
-                + (logOpen ? "" : I18n.t("  ▾")));
+                + " · " + log.size() + I18n.t(" 手 · 最后：") + lm);
         if (logOpen && logView.getParent() instanceof ScrollView) {
             final ScrollView s = (ScrollView) logView.getParent();
             s.post(() -> s.fullScroll(View.FOCUS_DOWN));
@@ -298,8 +311,7 @@ public class XiangqiActivity extends BaseActivity {
             sb.append(i % 2 == 0 ? '\n' : "  ");
             i++;
         }
-        sb.append('\n').append(I18n.t("难度 ")).append(lvName(level))
-                .append(" · ").append(scoreText());
+        sb.append('\n').append(I18n.t("难度 ")).append(lvName(level)).append(" · ").append(scoreText());
         return sb.toString();
     }
 
@@ -331,6 +343,7 @@ public class XiangqiActivity extends BaseActivity {
         halfMove = 0;
         lastAiStat = "";
         game.reset();
+        view.clearAnim();
         setStatus(I18n.t("红方先行 · 你先走"));
         paintStatus();
         paintLog();
@@ -366,6 +379,7 @@ public class XiangqiActivity extends BaseActivity {
             targets = new int[ts.size()];
             for (int i = 0; i < ts.size(); i++) targets[i] = ts.get(i);
             if (ts.isEmpty()) toast(I18n.t("这个子现在没处走"));
+            buzz(false);
             view.invalidate();
         } else {
             sel = -1;
@@ -375,20 +389,21 @@ public class XiangqiActivity extends BaseActivity {
     }
 
     private void play(int mv) {
-        int cap = game.b[mv & 127];
+        int from = mv >> 7, to = mv & 127;
+        int capPc = game.b[to];
         String txt = game.moveText(mv);
         game.doMove(mv);
         history.add(mv);
         log.add(txt);
-        if (cap != 0) eatenByRed.add(Xq.name(cap));
-        halfMove = cap != 0 ? 0 : halfMove + 1;
-        lastFrom = mv >> 7;
-        lastTo = mv & 127;
+        if (capPc != 0) eatenByRed.add(Xq.name(capPc));
+        halfMove = capPc != 0 ? 0 : halfMove + 1;
+        lastFrom = from;
+        lastTo = to;
         sel = -1;
         targets = new int[0];
         pushHash();
         paintLog();
-        view.invalidate();
+        view.animateMove(from, to, capPc);
         buzz(false);
         afterMove();
     }
@@ -411,7 +426,7 @@ public class XiangqiActivity extends BaseActivity {
             thinking = false;
             boolean win = game.side < 0;
             bump(win ? "wins" : "losses");
-            setStatus(win ? I18n.t("将死！你赢了 🎉") : I18n.t("你被将死了，这局输了"));
+            setStatus(win ? I18n.t("将死！你赢了") : I18n.t("你被将死了，这局输了"));
             paintStatus();
             buzz(true);
             toast(win ? I18n.t("赢了这局") : I18n.t("这局输了，点「新局」再来"));
@@ -480,7 +495,7 @@ public class XiangqiActivity extends BaseActivity {
             final long ms = System.currentTimeMillis() - t0;
             final int best = mv;
             ui.post(() -> {
-                if (gen != thinkGen) return;            // 期间点了新局/悔棋/认输
+                if (gen != thinkGen) return;
                 thinking = false;
                 ui.removeCallbacks(ticker);
                 if (best == 0) {
@@ -500,21 +515,22 @@ public class XiangqiActivity extends BaseActivity {
                     view.invalidate();
                     return;
                 }
-                int cap = game.b[best & 127];
+                int from = best >> 7, to = best & 127;
+                int capPc = game.b[to];
                 String txt = game.moveText(best);
                 game.doMove(best);
                 history.add(best);
                 log.add("●" + txt);
-                if (cap != 0) eatenByBlack.add(Xq.name(cap));
-                halfMove = cap != 0 ? 0 : halfMove + 1;
-                lastFrom = best >> 7;
-                lastTo = best & 127;
+                if (capPc != 0) eatenByBlack.add(Xq.name(capPc));
+                halfMove = capPc != 0 ? 0 : halfMove + 1;
+                lastFrom = from;
+                lastTo = to;
                 pushHash();
                 lastAiStat = (depth > 0 ? depth + I18n.t(" 层") : I18n.t("开局谱"))
                         + " · " + (nodes / 1000) + "k · " + ms + "ms";
                 paintLog();
                 paintStatus();
-                view.invalidate();
+                view.animateMove(from, to, capPc);
                 buzz(false);
                 afterMove();
             });
@@ -522,7 +538,6 @@ public class XiangqiActivity extends BaseActivity {
     }
 
     private void undo() {
-        // 电脑正在算就打断，不用干等 4 秒
         if (thinking) {
             thinkGen++;
             thinking = false;
@@ -534,7 +549,6 @@ public class XiangqiActivity extends BaseActivity {
         }
         List<Integer> keep = new ArrayList<>(history);
         keep.remove(keep.size() - 1);
-        // 退到「该自己走」的位置：若剩最后一步是电脑的，再退一步
         if (!keep.isEmpty() && keep.size() % 2 == 0) keep.remove(keep.size() - 1);
         int removed = history.size() - keep.size();
         replay(keep);
@@ -584,6 +598,7 @@ public class XiangqiActivity extends BaseActivity {
             lastTo = mv & 127;
             pushHash();
         }
+        view.clearAnim();
         paintLog();
         if (game.side < 0) {
             setStatus(I18n.t("电脑思考中…"));
@@ -621,8 +636,9 @@ public class XiangqiActivity extends BaseActivity {
                 }
                 sel = mv >> 7;
                 targets = new int[]{mv};
+                view.setHint(mv);
                 view.invalidate();
-                setStatus(I18n.t("提示：") + game.moveText(mv) + I18n.t("（点黄圈落子）"));
+                setStatus(I18n.t("提示：") + game.moveText(mv));
                 paintStatus();
             });
         }, "xq-hint").start();
@@ -632,153 +648,268 @@ public class XiangqiActivity extends BaseActivity {
 
     private class BoardView extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Map<String, Bitmap> pieceCache = new HashMap<>();
+        private final Map<String, Bitmap> cache = new HashMap<>();
+        private final Map<String, Bitmap> boardCache = new HashMap<>();
         private float cell, ox, oy;
         private int cachedCell = 0;
+
+        private int aFrom = -1, aTo = -1, aCap = 0;
+        private float aT = 1f, aCapA = 0f;
+        private int hintTo = -1;
+        private android.animation.ValueAnimator anim;
 
         BoardView() {
             super(XiangqiActivity.this);
             setBackgroundColor(Color.TRANSPARENT);
         }
 
+        void clearAnim() {
+            if (anim != null) anim.cancel();
+            anim = null;
+            aFrom = aTo = -1;
+            aCap = 0;
+            aT = 1f;
+            aCapA = 0f;
+            hintTo = -1;
+        }
+
+        void setHint(int mv) { hintTo = mv & 127; }
+
+        /** 棋子从 from 滑到 to；如果这一格原本有子（capPc），让它原地缩小淡出 */
+        void animateMove(int from, int to, int capPc) {
+            if (anim != null) anim.cancel();
+            aFrom = from;
+            aTo = to;
+            aCap = capPc;
+            aT = 0f;
+            aCapA = capPc != 0 ? 1f : 0f;
+            anim = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            anim.setDuration(170);
+            anim.setInterpolator(new DecelerateInterpolator(1.7f));
+            anim.addUpdateListener(a -> {
+                aT = (float) a.getAnimatedValue();
+                if (aCap != 0) aCapA = Math.max(0f, 1f - aT * 1.7f);
+                invalidate();
+            });
+            anim.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(android.animation.Animator a) {
+                    aFrom = aTo = -1;
+                    aCap = 0;
+                    aT = 1f;
+                    aCapA = 0f;
+                    invalidate();
+                }
+            });
+            anim.start();
+            invalidate();
+        }
+
         @Override
         protected void onMeasure(int wSpec, int hSpec) {
             int w = MeasureSpec.getSize(wSpec);
             int h = MeasureSpec.getSize(hSpec);
-            float c = (w - dp(18)) / 9f;
-            if (h > 0) c = Math.min(c, (h - dp(8)) / 10f);
-            setMeasuredDimension(w, (int) (c * 10) + dp(8));
+            float c = (w - dp(16)) / 9f;
+            if (h > 0) c = Math.min(c, (h - dp(6)) / 10f);
+            setMeasuredDimension(w, (int) (c * 10) + dp(6));
         }
 
-        /** 一颗棋子的圆盘 + 双环 + 字，全部画进位图缓存，每帧只贴图 */
-        private Bitmap pieceBmp(int cellPx, int pc) {
+        /** 棋子：暖白实心 + 深环 + 朱砂/墨字，深木上跳得出来 */
+        private Bitmap piece(int cellPx, int pc) {
             String key = pc + "@" + cellPx;
-            Bitmap bm = pieceCache.get(key);
+            Bitmap bm = cache.get(key);
             if (bm != null) return bm;
-            int size = Math.max(8, (int) (cellPx * 0.94f));
+            int size = Math.max(10, (int) (cellPx * 0.92f));
             bm = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
             Canvas cv = new Canvas(bm);
-            float rad = size / 2f - 1.5f;
-            float cx = size / 2f, cy = size / 2f;
             boolean isRed = Xq.red(pc);
+            float cx = size / 2f, cy = size / 2f, rad = size / 2f - size * 0.06f;
             Paint a = new Paint(Paint.ANTI_ALIAS_FLAG);
-            a.setColor(0x55000000);
-            cv.drawCircle(cx + size * 0.03f, cy + size * 0.05f, rad, a);
-            a.setShader(new RadialGradient(cx - rad * 0.32f, cy - rad * 0.36f, rad * 1.6f,
-                    isRed ? 0xFFFDF5E4 : 0xFFF8F4EA,
-                    isRed ? 0xFFE8D2AE : 0xFFE4D9C4, Shader.TileMode.CLAMP));
+            a.setColor(0x77000000);
+            cv.drawCircle(cx + size * 0.035f, cy + size * 0.055f, rad, a);
+            a.setShader(new RadialGradient(cx - rad * 0.35f, cy - rad * 0.4f, rad * 1.55f,
+                    0xFFFFF7E8, 0xFFE6CB9E, Shader.TileMode.CLAMP));
             cv.drawCircle(cx, cy, rad, a);
             a.setShader(null);
             a.setStyle(Paint.Style.STROKE);
-            a.setStrokeWidth(size * 0.055f);
-            a.setColor(isRed ? 0xFFB3261E : 0xFF24303F);
-            cv.drawCircle(cx, cy, rad - size * 0.02f, a);
-            a.setStrokeWidth(size * 0.022f);
-            a.setColor(isRed ? 0x55B3261E : 0x4424303F);
-            cv.drawCircle(cx, cy, rad * 0.82f, a);
+            a.setStrokeWidth(size * 0.075f);
+            a.setColor(isRed ? C_RED : C_BLACK);
+            cv.drawCircle(cx, cy, rad - size * 0.025f, a);
+            a.setStrokeWidth(size * 0.018f);
+            a.setColor(isRed ? 0x66B01206 : 0x5512181F);
+            cv.drawCircle(cx, cy, rad * 0.80f, a);
             a.setStyle(Paint.Style.FILL);
             a.setTextAlign(Paint.Align.CENTER);
             a.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
-            a.setTextSize(size * 0.52f);
-            a.setColor(isRed ? 0xFFA31E17 : 0xFF1B2530);
+            a.setTextSize(size * 0.55f);
+            a.setColor(isRed ? C_RED : C_BLACK);
             Paint.FontMetrics fm = a.getFontMetrics();
             cv.drawText(Xq.name(pc), cx, cy - (fm.ascent + fm.descent) / 2f, a);
-            pieceCache.put(key, bm);
+            cache.put(key, bm);
             return bm;
+        }
+
+        private Bitmap boardBmp(int w, int h, int cellPx) {
+            String key = w + "x" + h + "@" + cellPx;
+            Bitmap bm = boardCache.get(key);
+            if (bm != null) return bm;
+            bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            drawBoard(new Canvas(bm));
+            boardCache.put(key, bm);
+            return bm;
+        }
+
+        private void drawBoard(Canvas cv) {
+            float c = cell;
+            RectF bg = new RectF(ox - c * 0.62f, oy - c * 0.62f,
+                    ox + c * 8 + c * 0.62f, oy + c * 9 + c * 0.62f);
+            p.setShader(new LinearGradient(bg.left, bg.top, bg.right, bg.bottom,
+                    0xFF1E1206, 0xFF3B2715, Shader.TileMode.CLAMP));
+            cv.drawRoundRect(bg, c * 0.22f, c * 0.22f, p);
+            p.setShader(null);
+
+            RectF in = new RectF(bg.left + c * 0.18f, bg.top + c * 0.18f,
+                    bg.right - c * 0.18f, bg.bottom - c * 0.18f);
+            p.setShader(new LinearGradient(in.left, in.top, in.right, in.bottom,
+                    0xFF74501F, 0xFF5A3A18, Shader.TileMode.CLAMP));
+            cv.drawRoundRect(in, c * 0.12f, c * 0.12f, p);
+            p.setShader(null);
+
+            // 木纹
+            p.setStrokeWidth(1f);
+            p.setColor(0x10000000);
+            for (float y = in.top + 5; y < in.bottom; y += 7) {
+                cv.drawLine(in.left, y, in.right, y + 2.5f, p);
+            }
+
+            // 格线
+            p.setStrokeWidth(Math.max(1f, dp(1.0f)));
+            p.setColor(0xB3E8D0A4);
+            for (int r = 0; r < 10; r++) {
+                float y = oy + r * c;
+                cv.drawLine(ox, y, ox + 8 * c, y, p);
+            }
+            for (int col = 0; col < 9; col++) {
+                float x = ox + col * c;
+                if (col == 0 || col == 8) cv.drawLine(x, oy, x, oy + 9 * c, p);
+                else {
+                    cv.drawLine(x, oy, x, oy + 4 * c, p);
+                    cv.drawLine(x, oy + 5 * c, x, oy + 9 * c, p);
+                }
+            }
+            // 外框双线
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dp(2f));
+            p.setColor(0xCCD9BF92);
+            cv.drawRect(new RectF(ox - c * 0.3f, oy - c * 0.3f,
+                    ox + c * 8 + c * 0.3f, oy + c * 9 + c * 0.3f), p);
+            p.setStyle(Paint.Style.FILL);
+
+            // 九宫
+            p.setStrokeWidth(Math.max(1f, dp(1.0f)));
+            cv.drawLine(ox + 3 * c, oy, ox + 5 * c, oy + 2 * c, p);
+            cv.drawLine(ox + 5 * c, oy, ox + 3 * c, oy + 2 * c, p);
+            cv.drawLine(ox + 3 * c, oy + 7 * c, ox + 5 * c, oy + 9 * c, p);
+            cv.drawLine(ox + 5 * c, oy + 7 * c, ox + 3 * c, oy + 9 * c, p);
+
+            mark(cv, 2, 1);
+            mark(cv, 2, 7);
+            mark(cv, 7, 1);
+            mark(cv, 7, 7);
+            for (int col = 0; col <= 8; col += 2) {
+                mark(cv, 3, col);
+                mark(cv, 6, col);
+            }
+
+            // 楚河汉界
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+            p.setTextSize(c * 0.48f);
+            p.setColor(0xB3E8D0A4);
+            float my = oy + 4.5f * c + c * 0.18f;
+            cv.drawText("楚河", ox + 1.9f * c, my, p);
+            cv.drawText("汉界", ox + 6.1f * c, my, p);
+            p.setTypeface(Typeface.DEFAULT);
+        }
+
+        private void mark(Canvas cv, int r, int col) {
+            float x = ox + col * cell, y = oy + r * cell;
+            float g = cell * 0.11f, L = cell * 0.12f;
+            for (int sx = -1; sx <= 1; sx += 2) {
+                if (col == 0 && sx < 0) continue;
+                if (col == 8 && sx > 0) continue;
+                for (int sy = -1; sy <= 1; sy += 2) {
+                    float bx = x + sx * g, by = y + sy * g;
+                    cv.drawLine(bx, by, bx + sx * L, by, p);
+                    cv.drawLine(bx, by, bx, by + sy * L, p);
+                }
+            }
         }
 
         @Override
         protected void onDraw(Canvas cv) {
             int W = getWidth(), H = getHeight();
             if (W <= 0 || H <= 0) return;
-            cell = Math.min((W - dp(18)) / 9f, (H - dp(8)) / 10f);
+            cell = Math.min((W - dp(16)) / 9f, (H - dp(6)) / 10f);
             ox = (W - cell * 8) / 2f;
             oy = (H - cell * 9) / 2f;
             int cellPx = Math.round(cell);
-            if (cellPx != cachedCell) { cachedCell = cellPx; pieceCache.clear(); }
+            if (cellPx != cachedCell) {
+                cachedCell = cellPx;
+                cache.clear();
+                boardCache.clear();
+            }
+            cv.drawBitmap(boardBmp(W, H, cellPx), 0, 0, null);
 
-            // 盘面
-            RectF bg = new RectF(ox - cell * 0.6f, oy - cell * 0.6f,
-                    ox + cell * 8 + cell * 0.6f, oy + cell * 9 + cell * 0.6f);
-            p.setShader(new LinearGradient(bg.left, bg.top, bg.right, bg.bottom,
-                    0xFF241B14, 0xFF3D2E1E, Shader.TileMode.CLAMP));
-            cv.drawRoundRect(bg, cell * 0.26f, cell * 0.26f, p);
-            p.setShader(null);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(dp(1.3f));
-            p.setColor(0x66F6E9CE);
-            cv.drawRoundRect(bg, cell * 0.26f, cell * 0.26f, p);
-            p.setStyle(Paint.Style.FILL);
+            // 上一步：细角框
+            if (lastFrom >= 0 && lastFrom < 90) corner(cv, lastFrom % 9, lastFrom / 9, 0x55F0D9A8);
+            if (lastTo >= 0 && lastTo < 90) corner(cv, lastTo % 9, lastTo / 9, 0xAAF0D9A8);
 
-            // 格线
-            p.setStrokeWidth(Math.max(1f, dp(0.85f)));
-            p.setColor(0x77EAD9BA);
+            // 提示落点
+            if (hintTo >= 0 && hintTo < 90) {
+                float x = ox + (hintTo % 9) * cell, y = oy + (hintTo / 9) * cell;
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(dp(2.4f));
+                p.setColor(0xE6FFD25E);
+                cv.drawCircle(x, y, cell * 0.46f, p);
+                p.setStyle(Paint.Style.FILL);
+            }
+
+            // 棋子（正在滑的那颗跳过）
             for (int r = 0; r < 10; r++) {
-                float y = oy + r * cell;
-                cv.drawLine(ox, y, ox + 8 * cell, y, p);
-            }
-            for (int c = 0; c < 9; c++) {
-                float x = ox + c * cell;
-                if (c == 0 || c == 8) cv.drawLine(x, oy, x, oy + 9 * cell, p);
-                else {
-                    cv.drawLine(x, oy, x, oy + 4 * cell, p);
-                    cv.drawLine(x, oy + 5 * cell, x, oy + 9 * cell, p);
-                }
-            }
-            // 九宫斜线
-            p.setColor(0x55EAD9BA);
-            cv.drawLine(ox + 3 * cell, oy, ox + 5 * cell, oy + 2 * cell, p);
-            cv.drawLine(ox + 5 * cell, oy, ox + 3 * cell, oy + 2 * cell, p);
-            cv.drawLine(ox + 3 * cell, oy + 7 * cell, ox + 5 * cell, oy + 9 * cell, p);
-            cv.drawLine(ox + 5 * cell, oy + 7 * cell, ox + 3 * cell, oy + 9 * cell, p);
-
-            // 炮位兵位的小折角
-            p.setColor(0x66EAD9BA);
-            p.setStrokeWidth(Math.max(1f, dp(0.9f)));
-            mark(cv, 2, 1);
-            mark(cv, 2, 7);
-            mark(cv, 7, 1);
-            mark(cv, 7, 7);
-            for (int c = 0; c <= 8; c += 2) {
-                mark(cv, 3, c);
-                mark(cv, 6, c);
-            }
-
-            // 楚河汉界
-            p.setTextAlign(Paint.Align.CENTER);
-            p.setTextSize(cell * 0.46f);
-            p.setTypeface(Typeface.create(Typeface.SERIF, Typeface.NORMAL));
-            p.setColor(0x88EAD9BA);
-            float my = oy + 4.5f * cell + cell * 0.17f;
-            cv.drawText("楚河", ox + 1.9f * cell, my, p);
-            cv.drawText("汉界", ox + 6.1f * cell, my, p);
-            p.setTypeface(Typeface.DEFAULT);
-
-            // 上一步的两端
-            if (lastFrom >= 0 && lastFrom < 90) soft(cv, lastFrom % 9, lastFrom / 9, 0x33F5C451);
-            if (lastTo >= 0 && lastTo < 90) soft(cv, lastTo % 9, lastTo / 9, 0x55F5C451);
-
-            // 棋子
-            for (int r = 0; r < 10; r++) {
-                for (int c = 0; c < 9; c++) {
-                    int pc = game.b[r * 9 + c];
+                for (int col = 0; col < 9; col++) {
+                    int idx = r * 9 + col;
+                    if (aFrom >= 0 && idx == aTo) continue;
+                    int pc = game.b[idx];
                     if (pc == 0) continue;
-                    Bitmap bm = pieceBmp(cellPx, pc);
-                    cv.drawBitmap(bm, ox + c * cell - bm.getWidth() / 2f,
-                            oy + r * cell - bm.getHeight() / 2f, p);
+                    drawPiece(cv, pc, ox + col * cell, oy + r * cell, 1f, 1f, cellPx);
                 }
             }
 
-            // 选中光晕
+            // 被吃的子：原地缩小 + 淡出
+            if (aCap != 0 && aCapA > 0f && aTo >= 0) {
+                drawPiece(cv, aCap, ox + (aTo % 9) * cell, oy + (aTo / 9) * cell,
+                        0.6f + 0.4f * aCapA, aCapA, cellPx);
+            }
+
+            // 落子滑动 + 到位回弹
+            if (aFrom >= 0 && aTo >= 0) {
+                int pcTo = game.b[aTo];
+                float fx = ox + (aFrom % 9) * cell, fy = oy + (aFrom / 9) * cell;
+                float tx = ox + (aTo % 9) * cell, ty = oy + (aTo / 9) * cell;
+                float x = fx + (tx - fx) * aT;
+                float y = fy + (ty - fy) * aT;
+                float s = aT > 0.75f ? 1f + 0.09f * (float) Math.sin(Math.PI * (1f - aT) / 0.25f) : 1f;
+                if (pcTo != 0) drawPiece(cv, pcTo, x, y, s, 1f, cellPx);
+            }
+
+            // 选中：朱砂圈
             if (sel >= 0 && sel < 90) {
                 float x = ox + (sel % 9) * cell, y = oy + (sel / 9) * cell;
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(dp(3.2f));
-                p.setColor(0xFFF5C451);
-                cv.drawCircle(x, y, cell * 0.46f, p);
-                p.setStrokeWidth(dp(0.9f));
-                p.setColor(0x55F5C451);
-                cv.drawCircle(x, y, cell * 0.53f, p);
+                p.setStrokeWidth(dp(3f));
+                p.setColor(0xFFE2452F);
+                cv.drawCircle(x, y, cell * 0.47f, p);
                 p.setStyle(Paint.Style.FILL);
             }
 
@@ -789,37 +920,47 @@ public class XiangqiActivity extends BaseActivity {
                 float x = ox + (to % 9) * cell, y = oy + (to / 9) * cell;
                 if (game.b[to] != 0) {
                     p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(dp(2.6f));
-                    p.setColor(0xEEF5C451);
+                    p.setStrokeWidth(dp(2.2f));
+                    p.setColor(0xCCE2452F);
                     cv.drawCircle(x, y, cell * 0.47f, p);
                     p.setStyle(Paint.Style.FILL);
                 } else {
-                    p.setColor(0xCCF5C451);
-                    cv.drawCircle(x, y, cell * 0.12f, p);
+                    p.setColor(0xFFE2452F);
+                    cv.drawCircle(x, y, cell * 0.085f, p);
                 }
             }
         }
 
-        private void soft(Canvas cv, int c, int r, int color) {
-            RectF f = new RectF(ox + c * cell - cell * 0.42f, oy + r * cell - cell * 0.42f,
-                    ox + c * cell + cell * 0.42f, oy + r * cell + cell * 0.42f);
-            p.setStyle(Paint.Style.FILL);
+        private void drawPiece(Canvas cv, int pc, float x, float y, float scale, float alpha, int cellPx) {
+            Bitmap bm = piece(cellPx, pc);
+            if (scale == 1f && alpha == 1f) {
+                cv.drawBitmap(bm, x - bm.getWidth() / 2f, y - bm.getHeight() / 2f, p);
+                return;
+            }
+            int w = (int) (bm.getWidth() * scale), h = (int) (bm.getHeight() * scale);
+            int old = p.getAlpha();
+            p.setAlpha((int) (255 * alpha));
+            cv.drawBitmap(bm, null, new RectF(x - w / 2f, y - h / 2f, x + w / 2f, y + h / 2f), p);
+            p.setAlpha(old);
+        }
+
+        private void corner(Canvas cv, int col, int r, int color) {
+            float x = ox + col * cell, y = oy + r * cell;
+            float g = cell * 0.44f, L = cell * 0.12f;
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dp(1.6f));
             p.setColor(color);
-            cv.drawRoundRect(f, cell * 0.2f, cell * 0.2f, p);
-        }
-
-        private void mark(Canvas cv, int r, int c) {
-            float x = ox + c * cell, y = oy + r * cell;
-            float g = cell * 0.12f, L = cell * 0.11f;
+            Path pa = new Path();
             for (int sx = -1; sx <= 1; sx += 2) {
-                if (c == 0 && sx < 0) continue;
-                if (c == 8 && sx > 0) continue;
                 for (int sy = -1; sy <= 1; sy += 2) {
-                    float bx = x + sx * g, by = y + sy * g;
-                    cv.drawLine(bx, by, bx + sx * L, by, p);
-                    cv.drawLine(bx, by, bx, by + sy * L, p);
+                    float cx = x + sx * g, cy = y + sy * g;
+                    pa.moveTo(cx, cy - sy * L);
+                    pa.lineTo(cx, cy);
+                    pa.lineTo(cx - sx * L, cy);
                 }
             }
+            cv.drawPath(pa, p);
+            p.setStyle(Paint.Style.FILL);
         }
 
         @Override
