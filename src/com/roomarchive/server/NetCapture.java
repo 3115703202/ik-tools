@@ -247,6 +247,8 @@ public class NetCapture {
             }
         }
         fire();
+        // 5.6.111：异步落盘（队列 + 后台单线程，抓包线程里不做 IO）
+        try { NetCapStore.append(c, r); } catch (Throwable ignored) {}
         return r;
     }
 
@@ -402,6 +404,43 @@ public class NetCapture {
             bodyChars = 0;
         }
         fire();
+    }
+
+    /**
+     * 5.6.111：把盘上上次的记录灌回内存（界面一开就能看到上次抓的）。
+     * 只恢复最近几百条，且恢复完不清盘——盘上的按天数滚动删。
+     */
+    public static void restore(List<Rec> old) {
+        if (old == null || old.isEmpty()) return;
+        synchronized (LIST) {
+            for (Rec r : old) {
+                if (r == null) continue;
+                r.id = SEQ.incrementAndGet();
+                LIST.addLast(r);
+                bodyChars += r.reqBody.length() + r.resBody.length();
+            }
+            int cap = 3000;
+            while (LIST.size() > cap) {
+                Rec o = LIST.pollFirst();
+                if (o != null) bodyChars -= o.reqBody.length() + o.resBody.length();
+            }
+            while (bodyChars > BODY_BUDGET && LIST.size() > 1) {
+                Rec o = LIST.peekFirst();
+                if (o == null) break;
+                int n = o.reqBody.length() + o.resBody.length();
+                if (n == 0) break;
+                o.reqBody = "";
+                o.resBody = "";
+                bodyChars -= n;
+            }
+        }
+        fire();
+    }
+
+    /** 清空内存 + 清空盘上记录 */
+    public static void clearAll(Context c) {
+        clear();
+        try { NetCapStore.clearAll(c); } catch (Throwable ignored) {}
     }
 
     public static Stats stats() {
@@ -674,7 +713,7 @@ public class NetCapture {
         log.put("version", "1.2");
         JSONObject creator = new JSONObject();
         creator.put("name", "IK 工具箱 · 网络抓包");
-        creator.put("version", "5.6.110");
+        creator.put("version", "5.6.111");
         log.put("creator", creator);
         JSONArray entries = new JSONArray();
         for (Rec r : list) {
@@ -694,6 +733,22 @@ public class NetCapture {
             }
             req.put("headers", hs);
             JSONArray qs = new JSONArray();
+            int qi = r.url == null ? -1 : r.url.indexOf('?');
+            if (qi > 0 && qi < r.url.length() - 1) {
+                for (String kv : r.url.substring(qi + 1).split("&")) {
+                    if (kv.isEmpty()) continue;
+                    int eq = kv.indexOf('=');
+                    JSONObject qp = new JSONObject();
+                    try {
+                        qp.put("name", java.net.URLDecoder.decode(eq < 0 ? kv : kv.substring(0, eq), "UTF-8"));
+                        qp.put("value", eq < 0 ? "" : java.net.URLDecoder.decode(kv.substring(eq + 1), "UTF-8"));
+                    } catch (Throwable ex) {
+                        qp.put("name", eq < 0 ? kv : kv.substring(0, eq));
+                        qp.put("value", eq < 0 ? "" : kv.substring(eq + 1));
+                    }
+                    qs.put(qp);
+                }
+            }
             req.put("queryString", qs);
             JSONObject post = new JSONObject();
             post.put("mimeType", "text/plain");

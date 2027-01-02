@@ -47,7 +47,7 @@ public class NetCaptureActivity extends BaseActivity {
     private TextView big, statLine, subLine, emptyText, listHead;
     private LinearLayout listBox, filterRow;
     private EditText search;
-    private Switch swWeb, swVpn, swBody, swMitm;
+    private Switch swWeb, swVpn, swBody, swMitm, swPersist;
     private TextView caState;
     private boolean updating = false;
     private boolean refreshPending = false;
@@ -137,6 +137,12 @@ public class NetCaptureActivity extends BaseActivity {
                 I18n.t(getApplicationContext(), "保留正文"),
                 I18n.t(getApplicationContext(), "关掉只留 URL / 状态 / 耗时，长局更省内存（正文单条上限 4KB）"),
                 NetCapture.keepBody(this), v -> NetCapture.setKeepBody(this, v));
+        view(swPanel, dp(10));
+        // 5.6.111：记录落盘，重启/被回收后还能捞回来
+        swPersist = addSwitchRow(swPanel,
+                I18n.t(getApplicationContext(), "记住记录"),
+                I18n.t(getApplicationContext(), "记录写进应用私有目录（一天一个文件、只留最近 3 天），重启或被杀后还能看到上次抓的；关掉就只存内存，退出即清"),
+                NetCapStore.persistOn(this), v -> onPersist(v));
         root.addView(swPanel, lp());
 
         // 5.6.108：HTTPS 要解出正文，得先有一张能被系统认的 CA。这块专门管它
@@ -237,7 +243,7 @@ public class NetCaptureActivity extends BaseActivity {
 
         search = new EditText(this);
         search.setSingleLine(true);
-        search.setHint(I18n.t(getApplicationContext(), "按域名或 URL 关键字过滤"));
+        search.setHint(I18n.t(getApplicationContext(), "搜 URL / 域名 / 请求头 / 响应体内容"));
         search.setTextSize(13);
         search.setTextColor(Tools.textColor(this));
         search.setHintTextColor(Tools.subTextColor(this));
@@ -314,7 +320,7 @@ public class NetCaptureActivity extends BaseActivity {
         TextView test = UiKit.button(this, I18n.t(getApplicationContext(), "自检（造 3 条样例 + 验导出）"), false, this::doSelfTest);
         root.addView(test, buttonLp());
         TextView clr = UiKit.button(this, I18n.t(getApplicationContext(), "清空记录"), false, () -> {
-            NetCapture.clear();
+            NetCapture.clearAll(this);
             refreshUI();
             toast(I18n.t(getApplicationContext(), "已清空"));
         });
@@ -340,6 +346,8 @@ public class NetCaptureActivity extends BaseActivity {
         LinearLayout.LayoutParams ip = lp();
         ip.topMargin = dp(12);
         root.addView(info, ip);
+
+        restoreFromDisk();
 
         setContentView(sv);
         hookRefresh();
@@ -534,6 +542,17 @@ public class NetCaptureActivity extends BaseActivity {
         }
     }
 
+    /** 5.6.111：记住记录开关 */
+    private void onPersist(boolean on) {
+        NetCapStore.setPersistOn(this, on);
+        if (on) {
+            toast(I18n.t(getApplicationContext(), "开了：之后的记录会存到应用私有目录（只留最近 3 天）"));
+        } else {
+            toast(I18n.t(getApplicationContext(), "关了：清掉今天已存的，之后只留内存"));
+            NetCapStore.clearAll(this);
+        }
+    }
+
     private void resetCa() {
         new android.app.AlertDialog.Builder(this)
                 .setTitle(I18n.t(getApplicationContext(), "重建证书"))
@@ -637,6 +656,21 @@ public class NetCaptureActivity extends BaseActivity {
                 refreshUI();
             }
         }
+    }
+
+    /** 5.6.111：开页先把上次存的记录捞回来（后台读盘，回主线程灌进内存） */
+    private void restoreFromDisk() {
+        if (!NetCapStore.persistOn(this)) return;
+        new Thread(() -> {
+            final java.util.List<NetCapture.Rec> old = NetCapStore.load(getApplicationContext());
+            if (old.isEmpty()) return;
+            runOnUiThread(() -> {
+                NetCapture.restore(old);
+                refreshUI();
+                toast(I18n.t(getApplicationContext(), "已恢复上次 ") + old.size()
+                        + I18n.t(getApplicationContext(), " 条记录"));
+            });
+        }, "netcap-load").start();
     }
 
     @Override
@@ -768,15 +802,35 @@ public class NetCaptureActivity extends BaseActivity {
             if (!appPkg.isEmpty() && !appPkg.equals(r.pkg)) continue;
             if (!hostOnly.isEmpty() && !hostOnly.equals(r.host)) continue;
             if ("dec".equals(filter) && (r.note == null || !r.note.startsWith("HTTPS 已解密"))) continue;
-            if (!query.isEmpty()) {
-                String hay = (r.url == null ? "" : r.url);
-                String h = (r.host == null ? "" : r.host);
-                if (!hay.toLowerCase(Locale.ROOT).contains(query) && !h.toLowerCase(Locale.ROOT).contains(query)) continue;
-            }
+            if (!query.isEmpty() && !matchQuery(r)) continue;
             out.add(r);
             if (out.size() >= 2000) break;
         }
         return out;
+    }
+
+    /**
+     * 5.6.111：搜索不再只看 URL 和域名。
+     * 抓包里要找一个 token、一个字段名，全在头和正文里，以前只能一条条点开看。
+     */
+    private boolean matchQuery(NetCapture.Rec r) {
+        String q = query;
+        String hay = (r.url == null ? "" : r.url) + "\n" + (r.host == null ? "" : r.host);
+        if (hay.toLowerCase(Locale.ROOT).contains(q)) return true;
+        for (Map.Entry<String, String> e : r.reqHeaders.entrySet()) {
+            if (e.getKey() != null && e.getKey().toLowerCase(Locale.ROOT).contains(q)) return true;
+            if (e.getValue() != null && e.getValue().toLowerCase(Locale.ROOT).contains(q)) return true;
+        }
+        for (Map.Entry<String, String> e : r.resHeaders.entrySet()) {
+            if (e.getKey() != null && e.getKey().toLowerCase(Locale.ROOT).contains(q)) return true;
+            if (e.getValue() != null && e.getValue().toLowerCase(Locale.ROOT).contains(q)) return true;
+        }
+        if (q.length() >= 2) {
+            if (r.reqBody != null && r.reqBody.toLowerCase(Locale.ROOT).contains(q)) return true;
+            if (r.resBody != null && r.resBody.toLowerCase(Locale.ROOT).contains(q)) return true;
+        }
+        String st = String.valueOf(r.status);
+        return q.length() >= 3 && st.contains(q);
     }
 
     private void renderList() {
