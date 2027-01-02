@@ -49,6 +49,11 @@ public class NetCaptureActivity extends BaseActivity {
     private EditText search;
     private Switch swWeb, swVpn, swBody, swMitm, swPersist;
     private TextView caState;
+    /** 5.6.112：当前会话显示 / PC 看板地址 / 自动加载用的滚动容器 */
+    private TextView segLine, pcAddr;
+    private Switch swPc;
+    private ScrollView rootSv;
+    private boolean autoLoadLock = false;
     private boolean updating = false;
     private boolean refreshPending = false;
 
@@ -74,6 +79,7 @@ public class NetCaptureActivity extends BaseActivity {
         }
 
         ScrollView sv = new ScrollView(this);
+        rootSv = sv;
         sv.setFillViewport(true);
         sv.setBackground(Tools.bgWithGlow(this));
         LinearLayout root = new LinearLayout(this);
@@ -184,6 +190,57 @@ public class NetCaptureActivity extends BaseActivity {
         caPanel.addView(caScroll, new LinearLayout.LayoutParams(-1, -2));
         root.addView(caPanel, lp());
         caState.setText(I18n.t(getApplicationContext(), "正在准备证书…"));
+        // 5.6.112：会话分段 —— 一次排查一段，别和上一次的混成一锅
+        LinearLayout segPanel = UiKit.panel(this);
+        TextView segTitle = new TextView(this);
+        segTitle.setText(I18n.t(getApplicationContext(), "抓包分段"));
+        segTitle.setTextSize(13);
+        segTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        segTitle.setTextColor(Tools.textColor(this));
+        segPanel.addView(segTitle);
+        segLine = new TextView(this);
+        segLine.setTextSize(11);
+        segLine.setTextColor(Tools.subTextColor(this));
+        segLine.setPadding(0, dp(6), 0, dp(9));
+        segLine.setLineSpacing(dp(2), 1f);
+        segPanel.addView(segLine);
+        LinearLayout segBtns = new LinearLayout(this);
+        segBtns.setOrientation(LinearLayout.HORIZONTAL);
+        segBtns.addView(caBtn(I18n.t(getApplicationContext(), "开新一段"), v -> newSegment()), rowLp());
+        segBtns.addView(caBtn(I18n.t(getApplicationContext(), "只看本段"), v -> {
+            filter = "sess";
+            renderLimit = RENDER_STEP;
+            buildFilterChips();
+            refreshUI();
+        }), rowLp());
+        segPanel.addView(segBtns, new LinearLayout.LayoutParams(-1, -2));
+        root.addView(segPanel, lp());
+
+        // 5.6.112：电脑上看 —— 手机起个只走局域网的小服务，电脑浏览器里翻记录比手机舒服太多
+        LinearLayout pcPanel = UiKit.panel(this);
+        TextView pcTitle = new TextView(this);
+        pcTitle.setText(I18n.t(getApplicationContext(), "电脑上看（PC 看板）"));
+        pcTitle.setTextSize(13);
+        pcTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        pcTitle.setTextColor(Tools.textColor(this));
+        pcPanel.addView(pcTitle);
+        pcAddr = new TextView(this);
+        pcAddr.setTextSize(11);
+        pcAddr.setTextColor(Tools.subTextColor(this));
+        pcAddr.setPadding(0, dp(0), 0, dp(8));
+        pcAddr.setLineSpacing(dp(2), 1f);
+        pcAddr.setOnClickListener(v -> {
+            if (NetCapServer.isRunning() && !NetCapServer.url().isEmpty()) {
+                copy(NetCapServer.url());
+                toast(I18n.t(getApplicationContext(), "看板地址已复制，粘到电脑浏览器里打开"));
+            }
+        });
+        swPc = addSwitchRow(pcPanel,
+                I18n.t(getApplicationContext(), "开启看板"),
+                I18n.t(getApplicationContext(), "手机和电脑连同一个 WiFi，电脑浏览器打开下面的地址：实时列表、点开看头与正文、复制 cURL、下载 HAR。只接受同网段访问，每次开启换一个 6 位口令，关掉即停"),
+                NetCapServer.isRunning(), v -> onPcBoard(v));
+        pcPanel.addView(pcAddr);
+        root.addView(pcPanel, lp());
         // RSA 2048 两把钥匙首次生成要几百毫秒，别堵在主线程上
         new Thread(() -> {
             try { CaptureCa.ensure(this); } catch (Throwable ignored) {}
@@ -348,6 +405,22 @@ public class NetCaptureActivity extends BaseActivity {
         root.addView(info, ip);
 
         restoreFromDisk();
+
+        // 5.6.112：滚到离底不远就自动再铺一批，不用每次去点「再显示」
+        sv.setOnScrollChangeListener((android.view.View.OnScrollChangeListener) (v, x, y, ox, oy) -> {
+            if (autoLoadLock || rootSv == null) return;
+            int bottom = v.getBottom();
+            View child = rootSv.getChildAt(0);
+            int contentH = child == null ? 0 : child.getHeight();
+            if (contentH <= 0) return;
+            int seen = y + bottom;
+            if (contentH - seen > dp(300)) return;
+            if (renderLimit >= RENDER_MAX) return;
+            autoLoadLock = true;
+            renderLimit = Math.min(RENDER_MAX, renderLimit + RENDER_STEP);
+            renderList();
+            rootSv.postDelayed(() -> autoLoadLock = false, 260);
+        });
 
         setContentView(sv);
         hookRefresh();
@@ -543,6 +616,291 @@ public class NetCaptureActivity extends BaseActivity {
     }
 
     /** 5.6.111：记住记录开关 */
+    /* ---------------- 5.6.112 新功能 ---------------- */
+
+    /** 开新一段：老记录留在磁盘（如果开着「记住记录」），内存里只留新的一段，方便对比改版前后 */
+    private void newSegment() {
+        final long now = NetCapture.sessionId(this);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(I18n.t(getApplicationContext(), "开新一段抓包？"))
+                .setMessage(I18n.t(getApplicationContext(), "当前是第 ") + now + I18n.t(getApplicationContext(), " 段，已抓 ")
+                        + NetCapture.size() + I18n.t(getApplicationContext(), " 条。开新一段会把内存里的列表清空（磁盘上「记住记录」存下的还在），之后抓的都算第 ")
+                        + (now + 1) + I18n.t(getApplicationContext(), " 段。"))
+                .setNegativeButton(I18n.t(getApplicationContext(), "算了"), null)
+                .setPositiveButton(I18n.t(getApplicationContext(), "开新一段"), (d, w) -> {
+                    long v = NetCapture.newSession(this);
+                    NetCapture.clear();
+                    filter = "sess";
+                    renderLimit = RENDER_STEP;
+                    buildFilterChips();
+                    refreshUI();
+                    toast(I18n.t(getApplicationContext(), "第 ") + v + I18n.t(getApplicationContext(), " 段开始"));
+                })
+                .show();
+    }
+
+    private void refreshSeg() {
+        if (segLine == null) return;
+        long cur = NetCapture.sessionId(this);
+        List<NetCapture.Rec> all = NetCapture.snapshot();
+        int inCur = 0;
+        int segs = 0;
+        long last = -1;
+        for (NetCapture.Rec r : all) {
+            if (r.session == cur) inCur++;
+            if (r.session != last) { segs++; last = r.session; }
+        }
+        String t = I18n.t(getApplicationContext(), "当前第 ") + cur + I18n.t(getApplicationContext(), " 段 · 本段 ")
+                + inCur + I18n.t(getApplicationContext(), " 条");
+        if (all.size() > inCur) t += I18n.t(getApplicationContext(), " · 另有 ") + (all.size() - inCur)
+                + I18n.t(getApplicationContext(), " 条来自以前的段");
+        if (segs > 1) t += I18n.t(getApplicationContext(), "（共 ") + segs + I18n.t(getApplicationContext(), " 段）");
+        segLine.setText(t);
+    }
+
+    private void onPcBoard(boolean on) {
+        if (on) {
+            try {
+                NetCapServer.start(this);
+                refreshPcAddr();
+                if (NetCapServer.wifiIp().isEmpty()) {
+                    toast(I18n.t(getApplicationContext(), "看板已在跑，但没拿到 WiFi 地址：先连上 WiFi（别只开热点）再回来看地址"));
+                } else {
+                    toast(I18n.t(getApplicationContext(), "看板已开，电脑浏览器打开下面的地址"));
+                }
+            } catch (Throwable t) {
+                toast(I18n.t(getApplicationContext(), "看板起不来：") + P0.errorText(t));
+            }
+        } else {
+            NetCapServer.stop();
+            refreshPcAddr();
+            toast(I18n.t(getApplicationContext(), "看板已关"));
+        }
+    }
+
+    private void refreshPcAddr() {
+        if (pcAddr == null) return;
+        if (!NetCapServer.isRunning()) {
+            pcAddr.setText(I18n.t(getApplicationContext(), "看板没开。开了以后这里会显示形如 http://192.168.x.x:8788/?k=123456 的地址，点一下复制。"));
+            return;
+        }
+        String u = NetCapServer.url();
+        if (u.isEmpty()) {
+            pcAddr.setText(I18n.t(getApplicationContext(), "看板在跑（端口 8788），但没拿到局域网地址：确认连的是 WiFi 而不是移动数据。"));
+            return;
+        }
+        pcAddr.setText(u + "\n" + I18n.t(getApplicationContext(), "点这里复制 · 只对同一 WiFi 的设备开放 · 口令每次开启都变"));
+        pcAddr.setTextColor(Tools.accentColor(this));
+    }
+
+    /** 重发：抓包最有用的下一步是「改一个参数再打一次」 */
+    private void showReplay(NetCapture.Rec r) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(14), dp(18), dp(6));
+
+        TextView t1 = new TextView(this);
+        t1.setText(I18n.t(getApplicationContext(), "URL"));
+        t1.setTextSize(12);
+        t1.setTextColor(Tools.subTextColor(this));
+        box.addView(t1);
+        final EditText eu = new EditText(this);
+        eu.setText(r.url == null ? "" : r.url);
+        eu.setTextSize(12);
+        eu.setSingleLine(false);
+        eu.setMaxLines(3);
+        eu.setTextColor(Tools.textColor(this));
+        eu.setBackground(Tools.liquidGlassCard(this, 14));
+        eu.setPadding(dp(12), dp(8), dp(12), dp(8));
+        box.addView(eu);
+
+        TextView t2 = new TextView(this);
+        t2.setText(I18n.t(getApplicationContext(), "请求体（GET 可留空）"));
+        t2.setTextSize(12);
+        t2.setTextColor(Tools.subTextColor(this));
+        t2.setPadding(0, dp(10), 0, 0);
+        box.addView(t2);
+        final EditText eb = new EditText(this);
+        eb.setText(r.reqBody == null ? "" : r.reqBody);
+        eb.setTextSize(12);
+        eb.setMinLines(3);
+        eb.setMaxLines(8);
+        eb.setGravity(Gravity.TOP | Gravity.START);
+        eb.setTextColor(Tools.textColor(this));
+        eb.setBackground(Tools.liquidGlassCard(this, 14));
+        eb.setPadding(dp(12), dp(8), dp(12), dp(8));
+        box.addView(eb);
+
+        TextView tip = new TextView(this);
+        tip.setText(I18n.t(getApplicationContext(), "方法沿用 ") + (r.method == null || r.method.isEmpty() ? "GET" : r.method)
+                + I18n.t(getApplicationContext(), "，请求头照原记录抄（去掉 Host / Content-Length）。重发走的不是代理，结果会作为新的一条记录出现在列表里。"));
+        tip.setTextSize(11);
+        tip.setTextColor(Tools.subTextColor(this));
+        tip.setPadding(0, dp(10), 0, 0);
+        tip.setLineSpacing(dp(2), 1f);
+        box.addView(tip);
+
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(I18n.t(getApplicationContext(), "重发请求"))
+                .setView(box)
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
+                .setPositiveButton(I18n.t(getApplicationContext(), "发送"), (d, w) -> {
+                    String u = eu.getText() == null ? "" : eu.getText().toString().trim();
+                    String b = eb.getText() == null ? "" : eb.getText().toString();
+                    if (u.isEmpty()) { toast(I18n.t(getApplicationContext(), "URL 不能空着")); return; }
+                    toast(I18n.t(getApplicationContext(), "已发出，回来在列表里看结果"));
+                    NetReplay.send(this, r, u, r.method, b, (ok, note) -> {
+                        toast(note);
+                        refreshUI();
+                    });
+                })
+                .show();
+    }
+
+    /** 瀑布时序图：一堆请求的先后与重叠，列表里看不出来 */
+    private void showWaterfall() {
+        List<NetCapture.Rec> all = NetCapture.snapshot();
+        if (all.isEmpty()) { toast(I18n.t(getApplicationContext(), "还没有记录")); return; }
+        int from = Math.max(0, all.size() - 40);
+        final List<NetCapture.Rec> sel = new ArrayList<>(all.subList(from, all.size()));
+        java.util.Collections.sort(sel, (a, b) -> Long.compare(a.ts, b.ts));
+
+        Dialog d = new Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(14), dp(16), dp(12));
+        box.setBackground(Tools.liquidGlassCard(this, 22));
+
+        TextView title = new TextView(this);
+        long start = sel.get(0).ts;
+        long end = start;
+        for (NetCapture.Rec r : sel) end = Math.max(end, r.ts + Math.max(r.ms, 1));
+        title.setText(I18n.t(getApplicationContext(), "瀑布时序 · 最近 ") + sel.size()
+                + I18n.t(getApplicationContext(), " 条 · 跨度 ") + (end - start) + "ms");
+        title.setTextSize(14);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(Tools.textColor(this));
+        box.addView(title);
+
+        ScrollView sv = new ScrollView(this);
+        WaterfallView wv = new WaterfallView(sel);
+        sv.addView(wv, new ScrollView.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, 0, 1);
+        sp.topMargin = dp(10);
+        box.addView(sv, sp);
+
+        TextView close = UiKit.button(this, I18n.t(getApplicationContext(), "关闭"), true, d::dismiss);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, dp(46));
+        clp.topMargin = dp(10);
+        box.addView(close, clp);
+
+        d.setContentView(box);
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.94f),
+                    (int) (getResources().getDisplayMetrics().heightPixels * 0.8f));
+        }
+        d.show();
+    }
+
+    /** 横条按时间轴画：左窄条是发出，长度是耗时，颜色区分明文/解密/失败 */
+    private class WaterfallView extends View {
+        private final List<NetCapture.Rec> list;
+        private final android.graphics.Paint bar = new android.graphics.Paint();
+        private final android.graphics.Paint txt = new android.graphics.Paint();
+        private final android.graphics.Paint grid = new android.graphics.Paint();
+        private final int rowH = dp(26);
+        private final int padL = dp(112);
+        private final int padR = dp(10);
+        private final int padT = dp(18);
+        private final long t0;
+        private final long span;
+
+        WaterfallView(List<NetCapture.Rec> l) {
+            super(NetCaptureActivity.this);
+            this.list = l;
+            long s0 = l.isEmpty() ? 0 : l.get(0).ts;
+            long e0 = s0;
+            for (NetCapture.Rec r : l) e0 = Math.max(e0, r.ts + Math.max(r.ms, 1));
+            this.t0 = s0;
+            this.span = Math.max(1, e0 - s0);
+            bar.setAntiAlias(true);
+            txt.setAntiAlias(true);
+            grid.setAntiAlias(true);
+            txt.setTextSize(dp(10));
+            txt.setColor(Tools.subTextColor(NetCaptureActivity.this));
+            grid.setColor(0x22FFFFFF);
+            grid.setStrokeWidth(dp(1));
+        }
+
+        @Override
+        protected void onMeasure(int wSpec, int hSpec) {
+            int w = MeasureSpec.getSize(wSpec);
+            int h = padT + list.size() * rowH + dp(26);
+            setMeasuredDimension(w, h);
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            int w = getWidth();
+            int plotW = Math.max(dp(20), w - padL - padR);
+            // 时间网格：0/25/50/75/100%
+            for (int i = 0; i <= 4; i++) {
+                float x = padL + plotW * i / 4f;
+                c.drawLine(x, padT - dp(6), x, padT + list.size() * rowH, grid);
+                String lb = (span * i / 4) + "ms";
+                c.drawText(lb, x - txt.measureText(lb) / 2f, padT - dp(10), txt);
+            }
+            for (int i = 0; i < list.size(); i++) {
+                NetCapture.Rec r = list.get(i);
+                float y = padT + i * rowH;
+                // 行底细线
+                c.drawLine(0, y + rowH - dp(1), w, y + rowH - dp(1), grid);
+                // 左侧标签：域名（截断）
+                String host = r.host == null || r.host.isEmpty() ? r.url : r.host;
+                if (host == null) host = "";
+                String label = host;
+                while (txt.measureText(label) > padL - dp(46) && label.length() > 4) {
+                    label = label.substring(0, label.length() - 2);
+                }
+                if (!label.equals(host)) label = label + "…";
+                float ty = y + rowH / 2f + dp(4);
+                c.drawText(label, dp(2), ty, txt);
+                // 状态色块
+                int col;
+                String note = r.note == null ? "" : r.note;
+                if (r.failed()) col = 0xFFFF6B6B;
+                else if (note.startsWith("HTTPS 已解密")) col = 0xFF3FD6A4;
+                else if (NetCapture.SRC_WEB.equals(r.src)) col = 0xFF6FA8FF;
+                else col = 0xFFA88BFF;
+                bar.setColor(col);
+                float x0 = padL + plotW * (r.ts - t0) / (float) span;
+                float bw = Math.max(dp(3), plotW * Math.max(r.ms, 1) / (float) span);
+                if (x0 + bw > w - padR) bw = Math.max(dp(3), w - padR - x0);
+                android.graphics.RectF rf = new android.graphics.RectF(
+                        x0, y + dp(6), x0 + bw, y + rowH - dp(7));
+                c.drawRoundRect(rf, dp(3), dp(3), bar);
+                // 右侧耗时
+                String msS = r.ms + "ms";
+                c.drawText(msS, w - padR - txt.measureText(msS), ty, txt);
+            }
+            // 图例
+            float ly = padT + list.size() * rowH + dp(14);
+            String[] lg = {I18n.t(getApplicationContext(), "网页"), I18n.t(getApplicationContext(), "整机"),
+                    I18n.t(getApplicationContext(), "已解密"), I18n.t(getApplicationContext(), "失败")};
+            int[] lc = {0xFF6FA8FF, 0xFFA88BFF, 0xFF3FD6A4, 0xFFFF6B6B};
+            float lx = padL;
+            for (int i = 0; i < lg.length; i++) {
+                bar.setColor(lc[i]);
+                c.drawRoundRect(new android.graphics.RectF(lx, ly - dp(7), lx + dp(9), ly + dp(1)), dp(2), dp(2), bar);
+                c.drawText(lg[i], lx + dp(13), ly, txt);
+                lx += dp(13) + txt.measureText(lg[i]) + dp(14);
+            }
+        }
+    }
+
     private void onPersist(boolean on) {
         NetCapStore.setPersistOn(this, on);
         if (on) {
@@ -577,7 +935,8 @@ public class NetCaptureActivity extends BaseActivity {
                 {"http4xx", I18n.t(getApplicationContext(), "4xx/5xx")},
                 {"slow", I18n.t(getApplicationContext(), "慢 ≥1s")},
                 {"slow3", I18n.t(getApplicationContext(), "慢 ≥3s")},
-                {"dec", I18n.t(getApplicationContext(), "已解密")}
+                {"dec", I18n.t(getApplicationContext(), "已解密")},
+                {"sess", I18n.t(getApplicationContext(), "本段")}
         };
         for (String[] x : f) {
             TextView v = new TextView(this);
@@ -745,6 +1104,8 @@ public class NetCaptureActivity extends BaseActivity {
 
         renderList();
         updateWarn();
+        refreshSeg();
+        refreshPcAddr();
     }
 
     /** 连续失败警示：某个域名最近 3 条以上全挂，直接顶一条，点一下切到「失败」筛选 */
@@ -802,6 +1163,8 @@ public class NetCaptureActivity extends BaseActivity {
             if (!appPkg.isEmpty() && !appPkg.equals(r.pkg)) continue;
             if (!hostOnly.isEmpty() && !hostOnly.equals(r.host)) continue;
             if ("dec".equals(filter) && (r.note == null || !r.note.startsWith("HTTPS 已解密"))) continue;
+            // 5.6.112：只看本段，改版前后对比时不用自己过滤
+            if ("sess".equals(filter) && r.session != NetCapture.sessionId(this)) continue;
             if (!query.isEmpty() && !matchQuery(r)) continue;
             out.add(r);
             if (out.size() >= 2000) break;
@@ -985,6 +1348,8 @@ public class NetCaptureActivity extends BaseActivity {
     private void openTools() {
         final List<String> items = new ArrayList<>();
         final List<Runnable> acts = new ArrayList<>();
+        items.add(I18n.t(getApplicationContext(), "瀑布时序图（最近 40 条的先后与重叠）"));
+        acts.add(this::showWaterfall);
         items.add(I18n.t(getApplicationContext(), "慢请求排行 Top 10"));
         acts.add(this::showSlowRank);
         items.add(I18n.t(getApplicationContext(), "按域名聚合"));
@@ -1481,6 +1846,15 @@ public class NetCaptureActivity extends BaseActivity {
         LinearLayout.LayoutParams bp3 = new LinearLayout.LayoutParams(-1, dp(46));
         bp3.topMargin = dp(8);
         box.addView(cpBody, bp3);
+
+        // 5.6.112：看完就想改一个参数再打一次，这颗按钮就是为了省这一步
+        TextView replay = UiKit.button(this, I18n.t(getApplicationContext(), "重发（可改 URL / 请求体）"), false, () -> {
+            d.dismiss();
+            showReplay(r);
+        });
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, dp(46));
+        rlp.topMargin = dp(8);
+        box.addView(replay, rlp);
 
         TextView close = UiKit.button(this, I18n.t(getApplicationContext(), "关闭"), true, d::dismiss);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, dp(46));

@@ -128,6 +128,7 @@ public final class NetCapStore {
             o.put("uid", r.uid);
             o.put("pkg", r.pkg);
             o.put("lb", r.appLabel);
+            o.put("se", r.session);
             if (r.reqHeaders != null && !r.reqHeaders.isEmpty()) {
                 JSONObject h = new JSONObject();
                 for (java.util.Map.Entry<String, String> e : r.reqHeaders.entrySet())
@@ -270,6 +271,7 @@ public final class NetCapStore {
             r.uid = o.optInt("uid", -1);
             r.pkg = o.optString("pkg", "");
             r.appLabel = o.optString("lb", "");
+            r.session = o.optLong("se", 0);
             JSONObject rh = o.optJSONObject("rh");
             if (rh != null) {
                 java.util.Iterator<String> it = rh.keys();

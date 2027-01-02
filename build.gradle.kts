@@ -14,8 +14,8 @@ android {
         applicationId = "com.roomarchive.server"
         minSdk = 24
         targetSdk = 33
-        versionCode = 671
-        versionName = "5.6.111"
+        versionCode = 672
+        versionName = "5.6.112"
         multiDexEnabled = true
         ndk {
             // 仅保留真机常用 ABI；剔除 x86 / x86_64（避免混入 androidx.graphics.path 等 x86 so）
@@ -76,6 +76,8 @@ android {
 val assetWhitelist = listOf(
     // 本体只留“打开就能用”的小资源；大资源全部走扩展包。
     "plugin_placeholder.html",
+    // 5.6.112：PC 局域网看板页面（手机起服务，电脑浏览器打开）
+    "netcap_board.html",
     // 5.6.101：包内自带最新公告，三个线上源全挂时用它兜底
     "notice_builtin.json",
     // 开发者后台不再是明文 HTML：assets 里只放 AES-GCM 密文 ik_panel.bin，

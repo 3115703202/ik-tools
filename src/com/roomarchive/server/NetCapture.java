@@ -75,6 +75,7 @@ public class NetCapture {
         public int uid = -1;              // 这条请求由哪个 App 发出（-1 = 查不到；网页抓包记本 App）
         public String pkg = "";           // 包名
         public String appLabel = "";      // 应用名（跟随当前语言）
+        public long session;              // 5.6.112：属于第几段抓包（会话分段，便于改版前后对比）
 
         public boolean failed() {
             boolean noStatus = status == 0 && !"res".equals(kind) && !"ws".equals(kind);
@@ -209,6 +210,24 @@ public class NetCapture {
         });
     }
 
+    public static final String K_SESSION = "session_id";
+
+    /** 当前会话号（从 1 开始自增，存在 prefs） */
+    public static long sessionId(Context c) {
+        try { return sp(c).getLong(K_SESSION, 1); } catch (Throwable t) { return 1; }
+    }
+
+    /** 开新一段：返回新的会话号 */
+    public static long newSession(Context c) {
+        try {
+            long v = sessionId(c) + 1;
+            sp(c).edit().putLong(K_SESSION, v).apply();
+            return v;
+        } catch (Throwable t) {
+            return 1;
+        }
+    }
+
     /** 统一入口：加一条记录 */
     public static Rec push(Context c, Rec r) {
         if (r == null) return null;
@@ -225,6 +244,7 @@ public class NetCapture {
         r.reqBody = cut(r.reqBody, BODY_MAX);
         r.resBody = cut(r.resBody, BODY_MAX);
         r.id = SEQ.incrementAndGet();
+        if (r.session <= 0) r.session = sessionId(c);
 
         synchronized (LIST) {
             LIST.addLast(r);
@@ -708,6 +728,23 @@ public class NetCapture {
      */
     public static File exportHar(Context c, List<Rec> list, String tag) throws Exception {
         if (list == null) list = snapshot();
+        String json = harJson(list);
+        File dir = new File(FileStore.outDir(c), "抓包");
+        if (!dir.exists()) dir.mkdirs();
+        String suffix = (tag == null || tag.isEmpty()) ? "" : "-" + tag;
+        File f = new File(dir, "netcap-" + new SimpleDateFormat("MMdd-HHmmss", Locale.US).format(new Date()) + suffix + ".har");
+        FileOutputStream fos = new FileOutputStream(f);
+        try {
+            fos.write(json.getBytes(StandardCharsets.UTF_8));
+        } finally {
+            try { fos.close(); } catch (Throwable ignored) {}
+        }
+        return f;
+    }
+
+    /** 5.6.112：同一份 HAR 既能落文件，也能直接给 PC 看板当下载内容 */
+    public static String harJson(List<Rec> list) throws Exception {
+        if (list == null) list = snapshot();
         SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US);
         JSONObject log = new JSONObject();
         log.put("version", "1.2");
@@ -799,18 +836,7 @@ public class NetCapture {
         log.put("entries", entries);
         JSONObject root = new JSONObject();
         root.put("log", log);
-
-        File dir = new File(FileStore.outDir(c), "抓包");
-        if (!dir.exists()) dir.mkdirs();
-        String suffix = (tag == null || tag.isEmpty()) ? "" : "-" + tag;
-        File f = new File(dir, "netcap-" + new SimpleDateFormat("MMdd-HHmmss", Locale.US).format(new Date()) + suffix + ".har");
-        FileOutputStream fos = new FileOutputStream(f);
-        try {
-            fos.write(root.toString(1).getBytes(StandardCharsets.UTF_8));
-        } finally {
-            try { fos.close(); } catch (Throwable ignored) {}
-        }
-        return f;
+        return root.toString(1);
     }
 
     /** 导出人读的文本清单（排查时贴给别人看更方便） */

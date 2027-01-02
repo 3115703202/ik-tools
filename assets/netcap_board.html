@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>IK 抓包看板</title>
+<style>
+:root{
+  --bg:#0a0d14; --bg2:#121724; --card:rgba(28,34,48,.72); --line:rgba(255,255,255,.09);
+  --ink:#eef3fb; --sub:#9aa6bd; --dim:#6a768c; --ac:#5b8cff; --ac2:#7c5bff;
+  --ok:#3fd6a4; --warn:#ffc457; --bad:#ff6b6b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:
+  radial-gradient(900px 600px at 12% -8%,rgba(92,140,255,.20),transparent 60%),
+  radial-gradient(800px 520px at 92% 4%,rgba(124,91,255,.18),transparent 62%),
+  var(--bg);
+  color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 18px 60px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(140deg,var(--ac),var(--ac2));
+  box-shadow:0 8px 24px rgba(91,140,255,.35);display:grid;place-items:center;font-weight:800;font-size:15px}
+h1{font-size:17px;margin:0;font-weight:750;letter-spacing:.2px}
+.sub{color:var(--sub);font-size:12px;margin-top:2px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(63,214,164,.14);display:inline-block;margin-right:6px}
+.dot.off{background:var(--bad);box-shadow:0 0 0 4px rgba(255,107,107,.14)}
+.tools{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+button{border:1px solid var(--line);background:rgba(255,255,255,.045);color:var(--ink);
+  padding:8px 13px;border-radius:11px;font-size:12.5px;font-weight:650;cursor:pointer;transition:.15s}
+button:hover{background:rgba(255,255,255,.1)}
+button.pri{background:linear-gradient(140deg,var(--ac),var(--ac2));border-color:transparent;color:#fff}
+button.on{background:rgba(91,140,255,.22);border-color:rgba(91,140,255,.5);color:#cfdcff}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input[type=search]{flex:1;min-width:200px;background:rgba(255,255,255,.05);border:1px solid var(--line);
+  color:var(--ink);padding:9px 13px;border-radius:11px;font-size:13px;outline:none}
+input[type=search]:focus{border-color:rgba(91,140,255,.55)}
+.stat{color:var(--sub);font-size:12px;margin-left:6px;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.05);font-variant-numeric:tabular-nums;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+  backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+  box-shadow:0 18px 44px rgba(0,0,0,.34)}
+.row{display:grid;grid-template-columns:62px 1fr 86px 74px 76px;gap:10px;align-items:center;
+  padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:.14s}
+.row:last-child{border-bottom:0}
+.row:hover{background:rgba(255,255,255,.04)}
+.row.sel{background:rgba(91,140,255,.12)}
+.st{font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;text-align:center;background:rgba(255,255,255,.08);color:var(--sub)}
+.st.ok{background:rgba(63,214,164,.16);color:var(--ok)}
+.st.warn{background:rgba(255,196,87,.16);color:var(--warn)}
+.st.bad{background:rgba(255,107,107,.16);color:var(--bad)}
+.main{min-width:0}
+.url{font-weight:650;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.url mark{background:rgba(255,196,87,.28);color:var(--warn);border-radius:3px}
+.meta{color:var(--dim);font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{font-size:12px;color:var(--sub);text-align:right;font-variant-numeric:tabular-nums}
+.tm{color:#5f6b80;margin-right:7px;font-variant-numeric:tabular-nums}
+.tag{font-size:10.5px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.07);color:var(--sub);margin-right:4px}
+.tag.dec{background:rgba(63,214,164,.14);color:var(--ok)}
+.tag.skip{background:rgba(255,196,87,.14);color:var(--warn)}
+.empty{padding:46px 18px;text-align:center;color:var(--dim);font-size:13px}
+.detail{margin-top:16px;padding:0;overflow:hidden}
+.dhead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dtitle{font-weight:700;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dbody{padding:6px 16px 18px}
+.kv{padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.06);font-size:12.5px}
+.kv b{color:var(--sub);font-weight:650;margin-right:8px}
+pre{margin:8px 0 0;padding:12px;background:rgba(0,0,0,.34);border:1px solid var(--line);border-radius:11px;
+  font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#d6e2f5;
+  white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:auto}
+.hd{display:flex;align-items:center;gap:8px;margin:16px 0 4px;font-size:12px;color:var(--sub);font-weight:700}
+.hd span{flex:1}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;
+  background:rgba(20,26,38,.96);border:1px solid var(--line);color:var(--ink);padding:10px 18px;border-radius:12px;
+  font-size:12.5px;transition:.22s;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:720px){
+  .row{grid-template-columns:58px 1fr 66px;gap:8px}
+  .row .num.hide{display:none}
+  .wrap{padding:16px 12px 50px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">IK</div>
+    <div>
+      <h1>IK 抓包看板</h1>
+      <div class="sub"><span id="dot" class="dot"></span><span id="state">连接中…</span></div>
+    </div>
+    <div class="tools">
+      <button id="btnPause">暂停刷新</button>
+      <button id="btnHar">下载 HAR</button>
+      <button id="btnClear">清空</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <input type="search" id="q" placeholder="搜 URL / 域名 / 请求头 / 响应体">
+    <button class="on" data-f="all">全部</button>
+    <button data-f="vpn">整机</button>
+    <button data-f="web">网页</button>
+    <button data-f="fail">失败</button>
+    <button data-f="dec">已解密</button>
+    <div class="stat" id="stat">—</div>
+  </div>
+
+  <div class="card" id="list"><div class="empty">还没有记录。手机那边开着「整机抓包」，这边就会自动冒出来。</div></div>
+  <div class="card detail" id="detail" style="display:none"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+var K = new URLSearchParams(location.search).get('k') || '';
+var rows = [];          // 全部记录（新->旧）
+var lastId = 0;
+var paused = false;
+var filter = 'all';
+var query = '';
+var selId = 0;
+var seen = {};   // 去重：一次重试/重复响应不该在列表里出现两遍
+var timer = null;
+
+function api(path){
+  return path + (path.indexOf('?') < 0 ? '?' : '&') + 'k=' + encodeURIComponent(K);
+}
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 1600);
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+  });
+}
+function hhmmss(ts){
+  var d = new Date(ts);
+  function p(n){ return n < 10 ? '0' + n : '' + n; }
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+function fmtSize(n){
+  if (n == null || n < 0) return '—';
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n/1024).toFixed(1) + ' KB';
+  return (n/1048576).toFixed(2) + ' MB';
+}
+function stClass(st, err){
+  if (err) return 'bad';
+  if (st === 0) return '';
+  if (st >= 400) return 'bad';
+  if (st >= 300) return 'warn';
+  return 'ok';
+}
+function hi(text, q){
+  if (!q) return esc(text);
+  var i = text.toLowerCase().indexOf(q);
+  if (i < 0) return esc(text);
+  return esc(text.slice(0,i)) + '<mark>' + esc(text.slice(i, i+q.length)) + '</mark>' + esc(text.slice(i+q.length));
+}
+function isDec(r){
+  var n = (r.note || '');
+  return n.indexOf('HTTPS 已解密') === 0 || n.toLowerCase().indexOf('decrypted') === 0;
+}
+function match(r){
+  if (filter === 'vpn' && r.src !== 'vpn') return false;
+  if (filter === 'web' && r.src !== 'web') return false;
+  if (filter === 'fail' && !(r.err || r.st >= 400 || (r.st === 0 && r.kind !== 'res' && r.kind !== 'ws'))) return false;
+  if (filter === 'dec' && !isDec(r)) return false;
+  if (query){
+    var hay = ((r.url||'') + ' ' + (r.host||'') + ' ' + (r.note||'') + ' ' + (r.app||'')).toLowerCase();
+    if (hay.indexOf(query) < 0) return false;
+  }
+  return true;
+}
+function render(){
+  var box = document.getElementById('list');
+  var list = rows.filter(match);
+  document.getElementById('stat').textContent =
+    rows.length + ' 条 · 显示 ' + list.length + (paused ? ' · 已暂停' : '');
+  if (!list.length){
+    box.innerHTML = '<div class="empty">' + (rows.length ? '当前筛选下没有记录' : '还没有记录。手机那边开着「整机抓包」，这边就会自动冒出来。') + '</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < list.length; i++){
+    var r = list[i];
+    var cls = stClass(r.st, r.err);
+    var tags = '';
+    if (isDec(r)) tags += '<span class="tag dec">解密</span>';
+    else if ((r.note||'').indexOf('不再解密') >= 0) tags += '<span class="tag skip">跳过</span>';
+    else if ((r.note||'').indexOf('到顶') >= 0) tags += '<span class="tag skip">并发满</span>';
+    html += '<div class="row' + (r.id === selId ? ' sel' : '') + '" data-id="' + r.id + '">'
+      + '<div class="st ' + cls + '">' + (r.st ? r.st : (r.err ? 'ERR' : '—')) + '</div>'
+      + '<div class="main"><div class="url">' + hi((r.host || r.url || ''), query) + '</div>'
+      +   '<div class="meta">' + (r.ts ? '<span class="tm">' + hhmmss(r.ts) + '</span>' : '') + tags + esc(r.m || '') + ' ' + esc((r.path || '/')) + '</div></div>'
+      + '<div class="num hide">' + r.ms + 'ms</div>'
+      + '<div class="num hide">' + fmtSize(r.zs) + '</div>'
+      + '<div class="num">' + esc(r.app || '') + '</div>'
+      + '</div>';
+  }
+  box.innerHTML = html;
+  var nodes = box.querySelectorAll('.row');
+  for (var j = 0; j < nodes.length; j++){
+    nodes[j].addEventListener('click', function(){
+      openDetail(Number(this.getAttribute('data-id')));
+    });
+  }
+}
+function splitUrl(u){
+  try {
+    var x = new URL(u);
+    return { host: x.host, path: x.pathname + (x.search || '') };
+  } catch (e) {
+    return { host: u, path: '' };
+  }
+}
+function refresh(){
+  if (paused) return;
+  fetch(api('/api/list?after=' + lastId), {cache:'no-store'})
+    .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(d){
+      document.getElementById('dot').className = 'dot';
+      document.getElementById('state').textContent = '已连接 · 自动刷新中';
+      if (d.rows && d.rows.length){
+        var batch = [];
+        for (var i = 0; i < d.rows.length; i++){
+          var r = d.rows[i];
+          if (r.id > lastId) lastId = r.id;
+          if (seen[r.id]) continue;
+          seen[r.id] = 1;
+          var sp = splitUrl(r.url || '');
+          r.host = r.host || sp.host;
+          r.path = sp.path;
+          batch.push(r);          // 服务端已按「新 -> 旧」给，直接整批接在前面，别逐条 unshift 把顺序翻过来
+        }
+        if (batch.length) rows = batch.concat(rows);
+        if (rows.length > 3000) rows.length = 3000;
+      }
+      render();
+      if (selId) loadDetail(selId, true);
+    })
+    .catch(function(e){
+      document.getElementById('dot').className = 'dot off';
+      document.getElementById('state').textContent = '连不上手机（' + e.message + '）· 检查同一 WiFi 与口令';
+    });
+}
+
+function loadDetail(id, quiet){
+  fetch(api('/api/rec?id=' + id), {cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){ paintDetail(d); })
+    .catch(function(e){ if (!quiet) toast('取详情失败：' + e.message); });
+}
+function openDetail(id){
+  selId = id;
+  render();
+  document.getElementById('detail').style.display = 'block';
+  loadDetail(id, false);
+}
+function pretty(t){
+  if (!t) return '';
+  var s = String(t).trim();
+  if (s.charAt(0) === '{' || s.charAt(0) === '['){
+    try { return JSON.stringify(JSON.parse(s), null, 2); } catch (e) {}
+  }
+  return t;
+}
+function ctrl(text){
+  var s = String(text || '');
+  var n = 0, max = Math.min(s.length, 400);
+  for (var i = 0; i < max; i++){
+    var c = s.charCodeAt(i);
+    if (c < 32 && c !== 9 && c !== 10 && c !== 13) n++;
+  }
+  return max > 0 && n * 20 > max;
+}
+function paintDetail(d){
+  var box = document.getElementById('detail');
+  var h = '';
+  h += '<div class="dhead"><div class="dtitle">' + esc(d.host || d.url) + '</div>'
+     + '<div style="margin-left:auto;display:flex;gap:8px">'
+     + '<button data-act="curl">复制 cURL</button>'
+     + '<button data-act="body">复制响应体</button>'
+     + '</div></div>';
+  h += '<div class="dbody">';
+  h += '<div class="kv"><b>URL</b>' + esc(d.url) + '</div>';
+  h += '<div class="kv"><b>状态</b>' + esc(d.st) + ' · <b>耗时</b>' + esc(d.ms) + 'ms · <b>应用</b>' + esc(d.app || '—') + '</div>';
+  if (d.note) h += '<div class="kv"><b>备注</b>' + esc(d.note) + '</div>';
+  if (d.err) h += '<div class="kv"><b>错误</b>' + esc(d.err) + '</div>';
+  if (d.rh && Object.keys(d.rh).length){
+    h += '<div class="hd"><span>请求头</span><button data-act="rh">复制</button></div><pre>' + esc(dict(d.rh)) + '</pre>';
+  }
+  if (d.rq) h += '<div class="hd"><span>请求体</span></div><pre>' + esc(pretty(d.rq)) + '</pre>';
+  if (d.sh && Object.keys(d.sh).length){
+    h += '<div class="hd"><span>响应头</span><button data-act="sh">复制</button></div><pre>' + esc(dict(d.sh)) + '</pre>';
+  }
+  if (d.sb){
+    if (ctrl(d.sb)) h += '<div class="hd"><span>响应体</span></div><pre>（二进制内容 · ' + d.sb.length + ' 字符，这里不铺开）</pre>';
+    else h += '<div class="hd"><span>响应体</span></div><pre>' + esc(pretty(d.sb)) + '</pre>';
+  }
+  h += '</div>';
+  box.innerHTML = h;
+  box._d = d;
+  var b = box.querySelectorAll('button[data-act]');
+  for (var i = 0; i < b.length; i++){
+    b[i].addEventListener('click', function(){
+      var a = this.getAttribute('data-act');
+      var dd = box._d || {};
+      if (a === 'curl') copy(dd.curl || '');
+      else if (a === 'body') copy(dd.sb || '');
+      else if (a === 'rh') copy(dict(dd.rh));
+      else if (a === 'sh') copy(dict(dd.sh));
+    });
+  }
+}
+function dict(o){
+  var s = '';
+  for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) s += k + ': ' + o[k] + '\n';
+  return s;
+}
+function copy(text){
+  if (!text){ toast('这条没有可复制的内容'); return; }
+  // 局域网 http 下 navigator.clipboard 不可用，退回选中 + execCommand
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (ok){ toast('已复制'); return; }
+  } catch (e) {}
+  window.prompt('复制这段内容：', text);
+}
+
+document.getElementById('q').addEventListener('input', function(){
+  query = this.value.trim().toLowerCase();
+  render();
+});
+var fbtn = document.querySelectorAll('button[data-f]');
+for (var i = 0; i < fbtn.length; i++){
+  fbtn[i].addEventListener('click', function(){
+    for (var j = 0; j < fbtn.length; j++) fbtn[j].classList.remove('on');
+    this.classList.add('on');
+    filter = this.getAttribute('data-f');
+    render();
+  });
+}
+document.getElementById('btnPause').addEventListener('click', function(){
+  paused = !paused;
+  this.textContent = paused ? '继续刷新' : '暂停刷新';
+  this.classList.toggle('on', paused);
+  render();
+});
+document.getElementById('btnHar').addEventListener('click', function(){
+  location.href = api('/api/har');
+});
+document.getElementById('btnClear').addEventListener('click', function(){
+  if (!confirm('清空手机上的抓包记录？这个不可撤销。')) return;
+  fetch(api('/api/clear'), {method:'POST'})
+    .then(function(){ rows = []; lastId = 0; selId = 0;
+      document.getElementById('detail').style.display = 'none'; render(); toast('已清空'); });
+});
+
+refresh();
+timer = setInterval(refresh, 1500);
+(function(){
+  var m = /(?:^|[#&])id=(\d+)/.exec(location.hash || '');
+  if (m){
+    var id = Number(m[1]);
+    var tries = 0;
+    var iv = setInterval(function(){
+      if (rows.length || ++tries > 8){ clearInterval(iv); if (rows.length) openDetail(id); }
+    }, 400);
+  }
+})();
+</script>
+</body>
+</html>
