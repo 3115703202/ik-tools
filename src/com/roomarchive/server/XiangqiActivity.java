@@ -11,6 +11,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -714,37 +715,58 @@ public class XiangqiActivity extends BaseActivity {
             setMeasuredDimension(w, (int) (c * 10) + dp(6));
         }
 
-        /** 棋子：暖白实心 + 深环 + 朱砂/墨字，深木上跳得出来 */
+        /** 棋子：白桦实木圆片，有厚度、有落影、字是刻进去的 */
         private Bitmap piece(int cellPx, int pc) {
             String key = pc + "@" + cellPx;
             Bitmap bm = cache.get(key);
             if (bm != null) return bm;
-            int size = Math.max(10, (int) (cellPx * 0.92f));
+            int size = Math.max(10, (int) (cellPx * 0.86f));
             bm = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
             Canvas cv = new Canvas(bm);
             boolean isRed = Xq.red(pc);
-            float cx = size / 2f, cy = size / 2f, rad = size / 2f - size * 0.06f;
+            float cx = size / 2f, cy = size / 2f, rad = size / 2f - size * 0.07f;
             Paint a = new Paint(Paint.ANTI_ALIAS_FLAG);
-            a.setColor(0x77000000);
-            cv.drawCircle(cx + size * 0.035f, cy + size * 0.055f, rad, a);
-            a.setShader(new RadialGradient(cx - rad * 0.35f, cy - rad * 0.4f, rad * 1.55f,
-                    0xFFFFF7E8, 0xFFE6CB9E, Shader.TileMode.CLAMP));
+            // 落在木头上的影子
+            a.setColor(0x66000000);
+            cv.drawCircle(cx + size * 0.028f, cy + size * 0.075f, rad, a);
+            // 侧壁：圆片厚度（下移一点的一圈实木色）
+            a.setColor(0xFFC9A26B);
+            cv.drawCircle(cx, cy + size * 0.030f, rad, a);
+            a.setColor(0xFFB8894C);
+            cv.drawCircle(cx, cy + size * 0.016f, rad, a);
+            // 面：白桦，几乎平坦（避免大片渐变带来的塑料感）
+            a.setShader(new RadialGradient(cx - rad * 0.30f, cy - rad * 0.34f, rad * 1.42f,
+                    0xFFFFFCF6, 0xFFEFDDBB, Shader.TileMode.CLAMP));
             cv.drawCircle(cx, cy, rad, a);
             a.setShader(null);
+            // 极淡木纹，让棋子也是木头
             a.setStyle(Paint.Style.STROKE);
-            a.setStrokeWidth(size * 0.075f);
-            a.setColor(isRed ? C_RED : C_BLACK);
-            cv.drawCircle(cx, cy, rad - size * 0.025f, a);
-            a.setStrokeWidth(size * 0.018f);
-            a.setColor(isRed ? 0x66B01206 : 0x5512181F);
-            cv.drawCircle(cx, cy, rad * 0.80f, a);
+            a.setStrokeWidth(Math.max(1f, size * 0.012f));
+            a.setColor(0x14A9782F);
+            for (int i = -2; i <= 2; i++) {
+                float yy = cy + i * size * 0.13f;
+                cv.drawLine(cx - rad * 0.86f, yy - size * 0.02f, cx + rad * 0.86f, yy, a);
+            }
+            // 顶沿高光 + 外沿深线
+            a.setStrokeWidth(Math.max(1f, size * 0.014f));
+            a.setColor(0x55FFF6E2);
+            cv.drawArc(new RectF(cx - rad * 0.94f, cy - rad * 0.96f,
+                    cx + rad * 0.94f, cy + rad * 0.90f), 190, 130, false, a);
+            a.setStrokeWidth(Math.max(1f, size * 0.026f));
+            a.setColor(isRed ? 0xFF7E0E06 : 0xFF0E1319);
+            cv.drawCircle(cx, cy, rad - size * 0.012f, a);
             a.setStyle(Paint.Style.FILL);
+            // 字：按字形包围盒居中，落到圆片正中
             a.setTextAlign(Paint.Align.CENTER);
-            a.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
-            a.setTextSize(size * 0.55f);
-            a.setColor(isRed ? C_RED : C_BLACK);
-            Paint.FontMetrics fm = a.getFontMetrics();
-            cv.drawText(Xq.name(pc), cx, cy - (fm.ascent + fm.descent) / 2f, a);
+            a.setTypeface(Typeface.create(Typeface.SERIF, Typeface.NORMAL));
+            a.setTextSize(size * 0.46f);
+            // 按字形实际包围盒居中，避免中文上下偏
+            String nm = Xq.name(pc);
+            Rect tb = new Rect();
+            a.getTextBounds(nm, 0, nm.length(), tb);
+            float ty = cy - tb.centerY();
+            a.setColor(isRed ? 0xFF9A0F09 : 0xFF12171D);
+            cv.drawText(nm, cx, ty, a);
             cache.put(key, bm);
             return bm;
         }
@@ -754,63 +776,110 @@ public class XiangqiActivity extends BaseActivity {
             Bitmap bm = boardCache.get(key);
             if (bm != null) return bm;
             bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            // 先铺真实木纹（不透明实心木材），再在上面刻线
+            bm.setPixels(woodPixels(w, h, cell), 0, w, 0, 0, w, h);
             drawBoard(new Canvas(bm));
             boardCache.put(key, bm);
             return bm;
         }
 
+        /** 红花梨实木：不透明、带年轮与顺纹丝、稀疏棕眼；外框更深 */
+        private int[] woodPixels(int w, int h, float c) {
+            int[] px = new int[w * h];
+            float oxx = (w - c * 8) / 2f, oyy = (h - c * 9) / 2f;
+            float inr = c * 0.40f;
+            // 年轮圆心放棋盘左上方远处，让纹路斜着铺过盘面
+            float gx = oxx - c * 5.5f, gy = oyy - c * 8f;
+            for (int y = 0; y < h; y++) {
+                int row = y * w;
+                for (int x = 0; x < w; x++) {
+                    boolean inBoard = (x - oxx) > -inr && (x - oxx) < c * 8 + inr
+                            && (y - oyy) > -inr && (y - oyy) < c * 9 + inr;
+                    float ax = x - gx, ay = y - gy;
+                    float r = (float) Math.sqrt(ax * ax + ay * ay);
+                    // 顺纹丝：极细、带轻微起伏
+                    float fib = (float) Math.sin(ay * 1.55f
+                            + Math.sin(ax * 0.006f) * 5.0f + Math.sin(ay * 0.012f) * 8.0f);
+                    // 年轮扰动：低频波让年轮不规整
+                    float wob = (float) (Math.sin(ay * 0.017f) * 24
+                            + Math.sin(ay * 0.043f + 2.1) * 8
+                            + Math.sin(ax * 0.0075f) * 16);
+                    float ring = (float) Math.sin((r + wob) * 0.063f);
+                    float ringS = ring > 0 ? ring * ring * ring : 0f;   // 只留窄暗环
+                    // 低频明暗：整块木料本身的色差，让它不像贴皮
+                    float broad = (float) (Math.sin(ax * 0.0018f + 0.7) * Math.cos(ay * 0.0013f - 1.1) * 0.09);
+                    float t = 0.46f + ringS * 0.50f + fib * 0.13f + broad;
+                    if (t < 0f) t = 0f;
+                    if (t > 1f) t = 1f;
+                    int rgb = inBoard ? lerp(0xFF4E1E0B, 0xFF9A5330, t)
+                            : lerp(0xFF2B1106, 0xFF4C2110, t * 0.62f);
+                    // 棕眼：稀疏暗点，木头的毛孔
+                    int hs = x * 374761393 + y * 668265263;
+                    hs = (hs ^ (hs >> 13)) * 1274126177;
+                    if (((hs & 0x7fffffff) % 397) < 3) rgb = darken(rgb, 0.52f);
+                    px[row + x] = rgb;
+                }
+            }
+            return px;
+        }
+
+        private int lerp(int a, int b, float t) {
+            int ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+            int br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+            int rr = (int) (ar + (br - ar) * t);
+            int gg = (int) (ag + (bg - ag) * t);
+            int bl = (int) (ab + (bb - ab) * t);
+            return 0xFF000000 | (rr << 16) | (gg << 8) | bl;
+        }
+
+        private int darken(int c, float k) {
+            return 0xFF000000 | (int) (((c >> 16) & 255) * k) << 16
+                    | (int) (((c >> 8) & 255) * k) << 8 | (int) ((c & 255) * k);
+        }
+
         private void drawBoard(Canvas cv) {
             float c = cell;
-            RectF bg = new RectF(ox - c * 0.62f, oy - c * 0.62f,
-                    ox + c * 8 + c * 0.62f, oy + c * 9 + c * 0.62f);
-            p.setShader(new LinearGradient(bg.left, bg.top, bg.right, bg.bottom,
-                    0xFF1E1206, 0xFF3B2715, Shader.TileMode.CLAMP));
-            cv.drawRoundRect(bg, c * 0.22f, c * 0.22f, p);
-            p.setShader(null);
+            // 外框外沿做一圈收边阴影，让它像一块有厚度的板
+            RectF edge = new RectF(ox - c * 0.64f, oy - c * 0.64f,
+                    ox + c * 8 + c * 0.64f, oy + c * 9 + c * 0.64f);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dp(1.6f));
+            p.setColor(0x8C1A0803);
+            cv.drawRoundRect(edge, c * 0.20f, c * 0.20f, p);
 
-            RectF in = new RectF(bg.left + c * 0.18f, bg.top + c * 0.18f,
-                    bg.right - c * 0.18f, bg.bottom - c * 0.18f);
-            p.setShader(new LinearGradient(in.left, in.top, in.right, in.bottom,
-                    0xFF74501F, 0xFF5A3A18, Shader.TileMode.CLAMP));
-            cv.drawRoundRect(in, c * 0.12f, c * 0.12f, p);
-            p.setShader(null);
+            // 盘面与框之间的分界线（刻痕）
+            RectF in = new RectF(ox - c * 0.40f, oy - c * 0.40f,
+                    ox + c * 8 + c * 0.40f, oy + c * 9 + c * 0.40f);
+            p.setStrokeWidth(dp(2.6f));
+            p.setColor(0xD8240C04);
+            cv.drawRoundRect(in, c * 0.06f, c * 0.06f, p);
+            p.setStrokeWidth(dp(1.0f));
+            p.setColor(0x40E6C193);
+            RectF in2 = new RectF(in.left + dp(2.2f), in.top + dp(2.2f),
+                    in.right - dp(2.2f), in.bottom - dp(2.2f));
+            cv.drawRoundRect(in2, c * 0.06f, c * 0.06f, p);
+            p.setStyle(Paint.Style.FILL);
 
-            // 木纹
-            p.setStrokeWidth(1f);
-            p.setColor(0x10000000);
-            for (float y = in.top + 5; y < in.bottom; y += 7) {
-                cv.drawLine(in.left, y, in.right, y + 2.5f, p);
-            }
-
-            // 格线
-            p.setStrokeWidth(Math.max(1f, dp(1.0f)));
-            p.setColor(0xB3E8D0A4);
+            // 格线：刻进木头——外深线 + 内浅米色露底
+            float wDark = Math.max(2f, dp(1.9f)), wLight = Math.max(1f, dp(0.95f));
             for (int r = 0; r < 10; r++) {
                 float y = oy + r * c;
-                cv.drawLine(ox, y, ox + 8 * c, y, p);
+                carve(cv, ox, y, ox + 8 * c, y, wDark, wLight);
             }
             for (int col = 0; col < 9; col++) {
                 float x = ox + col * c;
-                if (col == 0 || col == 8) cv.drawLine(x, oy, x, oy + 9 * c, p);
+                if (col == 0 || col == 8) carve(cv, x, oy, x, oy + 9 * c, wDark, wLight);
                 else {
-                    cv.drawLine(x, oy, x, oy + 4 * c, p);
-                    cv.drawLine(x, oy + 5 * c, x, oy + 9 * c, p);
+                    carve(cv, x, oy, x, oy + 4 * c, wDark, wLight);
+                    carve(cv, x, oy + 5 * c, x, oy + 9 * c, wDark, wLight);
                 }
             }
-            // 外框双线
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(dp(2f));
-            p.setColor(0xCCD9BF92);
-            cv.drawRect(new RectF(ox - c * 0.3f, oy - c * 0.3f,
-                    ox + c * 8 + c * 0.3f, oy + c * 9 + c * 0.3f), p);
-            p.setStyle(Paint.Style.FILL);
 
-            // 九宫
-            p.setStrokeWidth(Math.max(1f, dp(1.0f)));
-            cv.drawLine(ox + 3 * c, oy, ox + 5 * c, oy + 2 * c, p);
-            cv.drawLine(ox + 5 * c, oy, ox + 3 * c, oy + 2 * c, p);
-            cv.drawLine(ox + 3 * c, oy + 7 * c, ox + 5 * c, oy + 9 * c, p);
-            cv.drawLine(ox + 5 * c, oy + 7 * c, ox + 3 * c, oy + 9 * c, p);
+            // 九宫斜线
+            carve(cv, ox + 3 * c, oy, ox + 5 * c, oy + 2 * c, wDark, wLight);
+            carve(cv, ox + 5 * c, oy, ox + 3 * c, oy + 2 * c, wDark, wLight);
+            carve(cv, ox + 3 * c, oy + 7 * c, ox + 5 * c, oy + 9 * c, wDark, wLight);
+            carve(cv, ox + 5 * c, oy + 7 * c, ox + 3 * c, oy + 9 * c, wDark, wLight);
 
             mark(cv, 2, 1);
             mark(cv, 2, 7);
@@ -821,27 +890,44 @@ public class XiangqiActivity extends BaseActivity {
                 mark(cv, 6, col);
             }
 
-            // 楚河汉界
+            // 楚河汉界：刻字，槽底露浅木色 + 上沿压深
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
-            p.setTextSize(c * 0.48f);
-            p.setColor(0xB3E8D0A4);
-            float my = oy + 4.5f * c + c * 0.18f;
+            p.setTextSize(c * 0.46f);
+            float my = oy + 4.5f * c + c * 0.16f;
+            p.setColor(0x99230B03);
+            cv.drawText("楚河", ox + 1.9f * c, my + dp(1.4f), p);
+            cv.drawText("汉界", ox + 6.1f * c, my + dp(1.4f), p);
+            p.setColor(0xD9EBCFA4);
             cv.drawText("楚河", ox + 1.9f * c, my, p);
             cv.drawText("汉界", ox + 6.1f * c, my, p);
             p.setTypeface(Typeface.DEFAULT);
         }
 
+        /** 刻线：深色槽壁 + 中间浅色露底 */
+        private void carve(Canvas cv, float x1, float y1, float x2, float y2,
+                           float wDark, float wLight) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(wDark);
+            p.setColor(0xC2240C04);
+            cv.drawLine(x1, y1, x2, y2, p);
+            p.setStrokeWidth(wLight);
+            p.setColor(0xFFC9A97D);
+            cv.drawLine(x1, y1, x2, y2, p);
+            p.setStyle(Paint.Style.FILL);
+        }
+
         private void mark(Canvas cv, int r, int col) {
             float x = ox + col * cell, y = oy + r * cell;
             float g = cell * 0.11f, L = cell * 0.12f;
+            float wDark = Math.max(2f, dp(1.9f)), wLight = Math.max(1f, dp(1.0f));
             for (int sx = -1; sx <= 1; sx += 2) {
                 if (col == 0 && sx < 0) continue;
                 if (col == 8 && sx > 0) continue;
                 for (int sy = -1; sy <= 1; sy += 2) {
                     float bx = x + sx * g, by = y + sy * g;
-                    cv.drawLine(bx, by, bx + sx * L, by, p);
-                    cv.drawLine(bx, by, bx, by + sy * L, p);
+                    carve(cv, bx, by, bx + sx * L, by, wDark, wLight);
+                    carve(cv, bx, by, bx, by + sy * L, wDark, wLight);
                 }
             }
         }
@@ -862,15 +948,15 @@ public class XiangqiActivity extends BaseActivity {
             cv.drawBitmap(boardBmp(W, H, cellPx), 0, 0, null);
 
             // 上一步：细角框
-            if (lastFrom >= 0 && lastFrom < 90) corner(cv, lastFrom % 9, lastFrom / 9, 0x55F0D9A8);
-            if (lastTo >= 0 && lastTo < 90) corner(cv, lastTo % 9, lastTo / 9, 0xAAF0D9A8);
+            if (lastFrom >= 0 && lastFrom < 90) corner(cv, lastFrom % 9, lastFrom / 9, 0x66F6E2BE);
+            if (lastTo >= 0 && lastTo < 90) corner(cv, lastTo % 9, lastTo / 9, 0xDDF6E2BE);
 
             // 提示落点
             if (hintTo >= 0 && hintTo < 90) {
                 float x = ox + (hintTo % 9) * cell, y = oy + (hintTo / 9) * cell;
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(dp(2.4f));
-                p.setColor(0xE6FFD25E);
+                p.setColor(0xFFFFF0D2);
                 cv.drawCircle(x, y, cell * 0.46f, p);
                 p.setStyle(Paint.Style.FILL);
             }
@@ -903,13 +989,16 @@ public class XiangqiActivity extends BaseActivity {
                 if (pcTo != 0) drawPiece(cv, pcTo, x, y, s, 1f, cellPx);
             }
 
-            // 选中：朱砂圈
+            // 选中：暖白亮圈（深红木上只有浅色系读得出来）
             if (sel >= 0 && sel < 90) {
                 float x = ox + (sel % 9) * cell, y = oy + (sel / 9) * cell;
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(dp(3f));
-                p.setColor(0xFFE2452F);
-                cv.drawCircle(x, y, cell * 0.47f, p);
+                p.setStrokeWidth(dp(4.4f));
+                p.setColor(0x66260D05);
+                cv.drawCircle(x, y, cell * 0.485f, p);
+                p.setStrokeWidth(dp(2.6f));
+                p.setColor(0xFFFFEFCF);
+                cv.drawCircle(x, y, cell * 0.485f, p);
                 p.setStyle(Paint.Style.FILL);
             }
 
@@ -920,13 +1009,18 @@ public class XiangqiActivity extends BaseActivity {
                 float x = ox + (to % 9) * cell, y = oy + (to / 9) * cell;
                 if (game.b[to] != 0) {
                     p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(dp(2.2f));
-                    p.setColor(0xCCE2452F);
+                    p.setStrokeWidth(dp(3.6f));
+                    p.setColor(0x55260D05);
+                    cv.drawCircle(x, y, cell * 0.47f, p);
+                    p.setStrokeWidth(dp(2.0f));
+                    p.setColor(0xFFE8CFA2);
                     cv.drawCircle(x, y, cell * 0.47f, p);
                     p.setStyle(Paint.Style.FILL);
                 } else {
-                    p.setColor(0xFFE2452F);
-                    cv.drawCircle(x, y, cell * 0.085f, p);
+                    p.setColor(0x55260D05);
+                    cv.drawCircle(x, y, cell * 0.098f, p);
+                    p.setColor(0xFFEFD8AE);
+                    cv.drawCircle(x, y, cell * 0.078f, p);
                 }
             }
         }
