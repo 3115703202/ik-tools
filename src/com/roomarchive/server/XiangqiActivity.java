@@ -489,9 +489,10 @@ public class XiangqiActivity extends BaseActivity {
             int mv;
             long t0 = System.currentTimeMillis();
             if (lv == LV_EASY) mv = snap.think(2, 300, 110);
-            else if (lv == LV_MID) mv = snap.think(5, 1200, 25);
-            else mv = snap.think(22, 6500, 0);
+            else if (lv == LV_MID) mv = snap.think(6, 1600, 25);
+            else mv = snap.think(24, 9000, 0);
             final int depth = snap.lastDepth;
+            final int deep = snap.lastDeep;
             final long nodes = snap.lastNodes;
             final long ms = System.currentTimeMillis() - t0;
             final int best = mv;
@@ -527,7 +528,9 @@ public class XiangqiActivity extends BaseActivity {
                 lastFrom = from;
                 lastTo = to;
                 pushHash();
-                lastAiStat = (depth > 0 ? depth + I18n.t(" 层") : I18n.t("开局谱"))
+                lastAiStat = (depth > 0
+                        ? depth + I18n.t(" 层") + (deep > depth ? "+" + (deep - depth) + I18n.t(" 延") : "")
+                        : I18n.t("开局谱"))
                         + " · " + (nodes / 1000) + "k · " + ms + "ms";
                 paintLog();
                 paintStatus();

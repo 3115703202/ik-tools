@@ -40,6 +40,15 @@ final class Xq {
     private final java.util.HashMap<Long, long[]> tt = new java.util.HashMap<>(4096);
     private long zh;
     private static final long[][] Z = new long[90][16];
+    /** 「轮到谁走」也要进哈希：否则红黑同布局共用置换表条目，分数会被串味，直接导致漏招 */
+    private static final long ZSIDE = 0x9E3779B97F4A7C15L;
+    private final boolean[] extended = new boolean[64];
+    /** 本步实际搜到的最深层号（吃子延伸会让「主干层数」低估真实深度，界面要报真实值） */
+    private int plMax;
+    /** 含吃子延伸后实际走到的最深层（界面/公告里如实标出来） */
+    int lastDeep;
+    /** 本步搜索还剩几次「吃子延伸」额度：防止连吃链把搜索树拉成无限深 */
+    private int extLeft;
 
     static {
         java.util.Random r = new java.util.Random(20270102L);
@@ -224,6 +233,7 @@ final class Xq {
         b[from] = 0;
         zh ^= Z[to][b[to]];
         side = -side;
+        zh ^= ZSIDE;
         return cap;
     }
 
@@ -237,6 +247,7 @@ final class Xq {
         if (cap != 0) zh ^= Z[to][cap];
         zh ^= Z[from][pc];
         side = -side;
+        zh ^= ZSIDE;
     }
 
     /** 快速撤销到指定深度（搜索提前返回时用） */
@@ -250,6 +261,7 @@ final class Xq {
     void rehash() {
         zh = 0;
         for (int p = 0; p < 90; p++) if (b[p] != 0) zh ^= Z[p][b[p]];
+        if (side < 0) zh ^= ZSIDE;
     }
 
 
@@ -479,6 +491,7 @@ final class Xq {
     }
 
     int alphaBeta(int depth, int alpha, int beta, int ply) {
+        if (ply > plMax) plMax = ply;
         nodes++;
         if ((nodes & 1023) == 0 && System.currentTimeMillis() > deadline) { timeUp = true; return 0; }
         if (ply >= 60) return eval();
@@ -500,6 +513,7 @@ final class Xq {
         if (checked && depth >= 2) depth++;   // 将军延伸只在中深层做，浅层延伸会让分支炸开
         if (depth <= 0) return quiesce(alpha, beta, ply, 0);
 
+
         int[] buf = POOL[ply];
         int n = gen(side, buf, false);
         // 置换表里的走法先试
@@ -512,23 +526,28 @@ final class Xq {
             if (i > 0) pickMove(buf, n, i, ply);
             int mv = buf[i];
             int cap = b[mv & 127];
+            // 吃子延伸：吃子后局面剧变，这一层不减深度（每 ply 最多延一次，防分支炸开）
+            int ext = (cap != 0 && depth >= 4 && !extended[ply] && extLeft > 0) ? 1 : 0;
+            boolean marked = false;
+            if (ext > 0) { extended[ply] = true; marked = true; extLeft--; }
             doMove(mv);
             int sc;
             if (capturedKing(cap)) {
                 sc = MATE - ply;
             } else if (i == 0) {
-                sc = -alphaBeta(depth - 1, -beta, -alpha, ply + 1);
+                sc = -alphaBeta(depth - 1 + ext, -beta, -alpha, ply + 1);
             } else {
                 // PVS：后面的走法先用窄窗口验证「够不够好」，够好才全窗口重搜；
                 // 再叠 LMR：排到第 4 位之后的安静着法先减一层
                 int redu = (i >= 6 && depth >= 4 && cap == 0 && !checked) ? 1 : 0;
-                sc = -alphaBeta(depth - 1 - redu, -alpha - 1, -alpha, ply + 1);
+                sc = -alphaBeta(depth - 1 + ext - redu, -alpha - 1, -alpha, ply + 1);
                 if (sc > alpha && !timeUp) {
-                    if (redu > 0) sc = -alphaBeta(depth - 1, -alpha - 1, -alpha, ply + 1);
-                    if (sc > alpha && !timeUp) sc = -alphaBeta(depth - 1, -beta, -alpha, ply + 1);
+                    if (redu > 0) sc = -alphaBeta(depth - 1 + ext, -alpha - 1, -alpha, ply + 1);
+                    if (sc > alpha && !timeUp) sc = -alphaBeta(depth - 1 + ext, -beta, -alpha, ply + 1);
                 }
             }
             undoMove();
+            if (marked) { extended[ply] = false; extLeft++; }
             if (timeUp) return alpha;
             if (sc > best) { best = sc; bestMv = mv; }
             if (sc > alpha) alpha = sc;
@@ -560,11 +579,14 @@ final class Xq {
      */
     int think(int maxDepth, long timeMs, int randBias) {
         nodes = 0;
+        plMax = 0;
+        extLeft = 8;
         timeUp = false;
         deadline = System.currentTimeMillis() + timeMs;
         tt.clear();
         for (int[] k : killer) { k[0] = 0; k[1] = 0; }
         for (int[] h : hist) java.util.Arrays.fill(h, 0);
+        java.util.Arrays.fill(extended, false);
         int[] roots = new int[160];
         int n = legal(side, roots);
         if (n == 0) return 0;
@@ -572,6 +594,7 @@ final class Xq {
         int bm = bookMove(roots, n);
         if (bm != 0 && randBias >= 0) {
             lastDepth = 0;
+            lastDeep = 0;
             lastNodes = 0;
             return bm;
         }
@@ -615,12 +638,17 @@ final class Xq {
                 if (sc > curScore) { curScore = sc; curBest = mv; }
                 if (sc > alpha) alpha = sc;
             }
-            if (curBest != 0) { bestMv = curBest; bestScore = curScore; depthDone = d; }
+            if (curBest != 0) {
+                bestMv = curBest; bestScore = curScore;
+                depthDone = d;
+                lastDeep = Math.max(1, plMax - 1);
+            }
             if (cut) break;
             if (bestScore > MATE - 100) break;      // 已经算到杀，不用再深
             System.arraycopy(now, 0, scores, 0, n);
         }
         lastDepth = depthDone;
+        if (lastDeep < lastDepth) lastDeep = lastDepth;
         lastNodes = nodes;
         if (randBias > 0) {
             // 初等/中等档：从「离最佳不远」的几步里随机，能赢也会漏招
