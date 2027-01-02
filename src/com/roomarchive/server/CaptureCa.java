@@ -220,6 +220,11 @@ public final class CaptureCa {
         }
     }
 
+    /** 5.6.113：装完系统证书后让下一次检查重新读一遍（AndroidCAStore 会缓存）。 */
+    public static void resetInstalledCache() {
+        // AndroidCAStore 每次 load 都重新读目录，这里不需要动内存里的 CA
+    }
+
     /** 系统信任区里有没有这张 CA（用户装过就是 true）。 */
     public static boolean installed(Context c) {
         try {

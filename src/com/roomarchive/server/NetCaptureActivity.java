@@ -1149,6 +1149,9 @@ public class NetCaptureActivity extends BaseActivity {
         warnBar.setVisibility(View.VISIBLE);
     }
 
+    /** 5.6.113：只看最近一段时间的请求（0 = 全部） */
+    private long timeWin = 0;
+
     private List<NetCapture.Rec> filtered() {
         List<NetCapture.Rec> all = NetCapture.snapshot();
         List<NetCapture.Rec> out = new ArrayList<>();
@@ -1165,6 +1168,7 @@ public class NetCaptureActivity extends BaseActivity {
             if ("dec".equals(filter) && (r.note == null || !r.note.startsWith("HTTPS 已解密"))) continue;
             // 5.6.112：只看本段，改版前后对比时不用自己过滤
             if ("sess".equals(filter) && r.session != NetCapture.sessionId(this)) continue;
+            if (timeWin > 0 && System.currentTimeMillis() - r.ts > timeWin * 1000L) continue;
             if (!query.isEmpty() && !matchQuery(r)) continue;
             out.add(r);
             if (out.size() >= 2000) break;
@@ -1364,11 +1368,427 @@ public class NetCaptureActivity extends BaseActivity {
         acts.add(this::diffSessions);
         items.add(I18n.t(getApplicationContext(), "导出 CSV 汇总（域名）"));
         acts.add(this::doExportCsv);
+        items.add(I18n.t(getApplicationContext(), "正文上限（" + (NetCapture.bodyMax(this) >= 65536 ? "64KB"
+                : NetCapture.bodyMax(this) >= 16384 ? "16KB" : "4KB") + "）"));
+        acts.add(this::chooseBodyMax);
+        items.add(I18n.t(getApplicationContext(), "时间范围（" + (timeWin <= 0 ? "全部" : timeWin < 120 ? "近 1 分钟"
+                : timeWin < 900 ? "近 5 分钟" : "近 1 小时") + "）"));
+        acts.add(this::chooseTimeWin);
+        items.add(I18n.t(getApplicationContext(), "抓取规则（" + NetCapture.rule(this).text() + "）"));
+        acts.add(this::editRule);
+        items.add(I18n.t(getApplicationContext(), "断点拦截（改包 / 丢弃）"
+                + (NetBreak.pending().isEmpty() ? "" : " · 待处理 " + NetBreak.pending().size() + " 条")));
+        acts.add(this::showBreak);
+        items.add(I18n.t(getApplicationContext(), "对比两条记录"));
+        acts.add(this::compareTwo);
+        items.add(I18n.t(getApplicationContext(), "导出脱敏诊断包"));
+        acts.add(this::exportDiag);
+        items.add(I18n.t(getApplicationContext(), "把 CA 装进系统信任区（root · 自担风险）"));
+        acts.add(this::installRootCa);
         new android.app.AlertDialog.Builder(this)
                 .setItems(items.toArray(new String[0]), (d, i) -> {
                     try { acts.get(i).run(); } catch (Throwable t) { toast(P0.errorText(t)); }
                 })
                 .show();
+    }
+
+    /* ---------------- 5.6.113 新增 ---------------- */
+
+    private void chooseBodyMax() {
+        int cur = NetCapture.bodyMax(this);
+        final int[] opts = {4096, 16384, 65536};
+        final String[] show = {"4KB（省内存）", "16KB（看全普通接口）", "64KB（大响应也留）"};
+        int sel = cur >= 65536 ? 2 : cur >= 16384 ? 1 : 0;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(I18n.t(getApplicationContext(), "单条正文上限"))
+                .setSingleChoiceItems(show, sel, (d, i) -> {
+                    NetCapture.setBodyMax(this, opts[i]);
+                    d.dismiss();
+                    toast(I18n.t(getApplicationContext(), "正文上限已改，新抓的请求才生效"));
+                    refreshUI();
+                })
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
+                .show();
+    }
+
+    private void chooseTimeWin() {
+        final long[] opts = {0, 60, 300, 3600};
+        final String[] show = {I18n.t(getApplicationContext(), "全部"), I18n.t(getApplicationContext(), "近 1 分钟"),
+                I18n.t(getApplicationContext(), "近 5 分钟"), I18n.t(getApplicationContext(), "近 1 小时")};
+        int sel = 0;
+        for (int i = 0; i < opts.length; i++) if (timeWin == opts[i]) sel = i;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(I18n.t(getApplicationContext(), "只看最近一段"))
+                .setSingleChoiceItems(show, sel, (d, i) -> {
+                    timeWin = opts[i];
+                    renderLimit = RENDER_STEP;
+                    d.dismiss();
+                    refreshUI();
+                })
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
+                .show();
+    }
+
+    /** 抓取规则：四行文本，空 = 不限 */
+    private void editRule() {
+        NetCapture.Rule r = NetCapture.rule(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(10), dp(18), dp(4));
+        String[] hint = {I18n.t(getApplicationContext(), "App：包名或应用名，逗号分隔"),
+                I18n.t(getApplicationContext(), "域名：片段，逗号分隔"),
+                I18n.t(getApplicationContext(), "方法：GET,POST（空 = 不限）"),
+                I18n.t(getApplicationContext(), "状态码：200,4xx,200-299（空 = 不限）")};
+        String[] val = {r.apps, r.hosts, r.methods, r.codes};
+        final android.widget.EditText[] eds = new android.widget.EditText[4];
+        for (int i = 0; i < 4; i++) {
+            android.widget.EditText e = new android.widget.EditText(this);
+            e.setHint(hint[i]);
+            e.setText(val[i]);
+            e.setTextSize(13);
+            e.setSingleLine(true);
+            eds[i] = e;
+            box.addView(e, new LinearLayout.LayoutParams(-1, -2));
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(I18n.t(getApplicationContext(), "抓取规则（只留下命中的）"))
+                .setView(box)
+                .setPositiveButton(I18n.t(getApplicationContext(), "保存"), (d, w) -> {
+                    NetCapture.Rule nr = new NetCapture.Rule();
+                    nr.apps = eds[0].getText().toString();
+                    nr.hosts = eds[1].getText().toString();
+                    nr.methods = eds[2].getText().toString();
+                    nr.codes = eds[3].getText().toString();
+                    NetCapture.setRule(this, nr);
+                    toast(I18n.t(getApplicationContext(), "规则已存：") + nr.text());
+                    refreshUI();
+                })
+                .setNeutralButton(I18n.t(getApplicationContext(), "清空（不限）"), (d, w) -> {
+                    NetCapture.setRule(this, new NetCapture.Rule());
+                    toast(I18n.t(getApplicationContext(), "规则已清空，全部流量都抓"));
+                    refreshUI();
+                })
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
+                .show();
+    }
+
+    private void showBreak() {
+        final java.util.List<NetBreak.Hit> list = NetBreak.pending();
+        String title = I18n.t(getApplicationContext(), "断点拦截") + (list.isEmpty() ? "" : " · 待处理 " + list.size());
+        StringBuilder sb = new StringBuilder();
+        if (NetBreak.enabled(this)) {
+            sb.append(I18n.t(getApplicationContext(), "已开启")).append(" · ")
+              .append(I18n.t(getApplicationContext(), "只对 HTTP/1.1 生效（h2 只记录不改）")).append('\n');
+            String m = NetBreak.match(this);
+            sb.append(I18n.t(getApplicationContext(), "匹配：")).append(m.isEmpty() ? I18n.t(getApplicationContext(), "全部请求") : m).append('\n');
+        } else {
+            sb.append(I18n.t(getApplicationContext(), "未开启：请求不会停，抓到就记")).append('\n');
+        }
+        sb.append('\n');
+        for (int i = 0; i < Math.min(list.size(), 8); i++) {
+            NetBreak.Hit h = list.get(i);
+            sb.append(i + 1).append(". ").append(h.method).append(' ').append(trim(h.url, 60)).append('\n');
+        }
+        final String txt = sb.toString().trim();
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(txt)
+                .setPositiveButton(NetBreak.enabled(this) ? I18n.t(getApplicationContext(), "关掉") : I18n.t(getApplicationContext(), "开起来"),
+                        (d, w) -> {
+                            boolean on = !NetBreak.enabled(this);
+                            NetBreak.setEnabled(this, on);
+                            toast(on ? I18n.t(getApplicationContext(), "断点已开：匹配的请求会停在这里等你处理")
+                                     : I18n.t(getApplicationContext(), "断点已关，待处理的全部放行"));
+                            refreshUI();
+                        })
+                .setNeutralButton(I18n.t(getApplicationContext(), "匹配关键字"), (d, w) -> editBreakMatch())
+                .setNegativeButton(list.isEmpty() ? I18n.t(getApplicationContext(), "知道了") : I18n.t(getApplicationContext(), "处理待处理"),
+                        (d, w) -> { if (!list.isEmpty()) handleBreak(list); })
+                .show();
+    }
+
+    private void editBreakMatch() {
+        android.widget.EditText e = new android.widget.EditText(this);
+        e.setText(NetBreak.match(this));
+        e.setHint(I18n.t(getApplicationContext(), "URL 含这些词才停，逗号分隔；空 = 全部停"));
+        e.setTextSize(13);
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(dp(18), dp(10), dp(18), dp(4));
+        box.addView(e, new LinearLayout.LayoutParams(-1, -2));
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(I18n.t(getApplicationContext(), "断点匹配"))
+                .setView(box)
+                .setPositiveButton(I18n.t(getApplicationContext(), "保存"), (d, w) -> {
+                    NetBreak.setMatch(this, e.getText().toString());
+                    toast(I18n.t(getApplicationContext(), "已保存"));
+                })
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
+                .show();
+    }
+
+    private void handleBreak(java.util.List<NetBreak.Hit> list) {
+        String[] show = new String[list.size()];
+        for (int i = 0; i < list.size(); i++) {
+            NetBreak.Hit h = list.get(i);
+            show[i] = h.method + " " + trim(h.url, 46) + (h.body != null && h.body.length > 0 ? " · " + h.body.length + "B" : "");
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(I18n.t(getApplicationContext(), "待处理请求"))
+                .setItems(show, (d, i) -> editBreakHit(list.get(i)))
+                .setNeutralButton(I18n.t(getApplicationContext(), "全部放行"), (d, w) -> {
+                    NetBreak.releaseAll();
+                    toast(I18n.t(getApplicationContext(), "全部放行"));
+                    refreshUI();
+                })
+                .show();
+    }
+
+    private void editBreakHit(final NetBreak.Hit h) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(10), dp(18), dp(4));
+        final android.widget.EditText eu = new android.widget.EditText(this);
+        eu.setText(h.url);
+        eu.setTextSize(12);
+        eu.setSingleLine(true);
+        final android.widget.EditText eh = new android.widget.EditText(this);
+        eh.setText(NetBreak.headersText(h.headers));
+        eh.setTextSize(12);
+        eh.setMaxLines(4);
+        final android.widget.EditText eb = new android.widget.EditText(this);
+        eb.setText(h.body == null ? "" : new String(h.body, java.nio.charset.StandardCharsets.UTF_8));
+        eb.setTextSize(12);
+        eb.setMaxLines(4);
+        box.addView(labelBox(I18n.t(getApplicationContext(), "URL")));
+        box.addView(eu);
+        box.addView(labelBox(I18n.t(getApplicationContext(), "请求头（一行一个）")));
+        box.addView(eh);
+        box.addView(labelBox(I18n.t(getApplicationContext(), "请求体")));
+        box.addView(eb);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(h.method + " " + trim(h.url, 40))
+                .setView(box)
+                .setPositiveButton(I18n.t(getApplicationContext(), "改完放行"), (d, w) -> {
+                    NetBreak.answer(h, 2, eu.getText().toString(), eh.getText().toString(), eb.getText().toString());
+                    toast(I18n.t(getApplicationContext(), "已按改后的内容发出去"));
+                    refreshUI();
+                })
+                .setNeutralButton(I18n.t(getApplicationContext(), "原样放行"), (d, w) -> {
+                    NetBreak.answer(h, 1, null, null, null);
+                    refreshUI();
+                })
+                .setNegativeButton(I18n.t(getApplicationContext(), "丢弃"), (d, w) -> {
+                    NetBreak.answer(h, 3, null, null, null);
+                    toast(I18n.t(getApplicationContext(), "这条已丢弃，上游收不到"));
+                    refreshUI();
+                })
+                .show();
+    }
+
+    private TextView labelBox(String s) {
+        TextView v = new TextView(this);
+        v.setText(s);
+        v.setTextSize(11);
+        v.setTextColor(Tools.subTextColor(this));
+        v.setPadding(0, dp(8), 0, dp(2));
+        return v;
+    }
+
+    /** 选两条记录做对比：URL / 状态 / 耗时 / 头 / 正文，逐行标差异 */
+    private void compareTwo() {
+        final List<NetCapture.Rec> list = filtered();
+        if (list.size() < 2) {
+            toast(I18n.t(getApplicationContext(), "至少要有两条记录才能对比"));
+            return;
+        }
+        final List<NetCapture.Rec> top = list.subList(0, Math.min(30, list.size()));
+        String[] show = new String[top.size()];
+        for (int i = 0; i < top.size(); i++) {
+            NetCapture.Rec r = top.get(i);
+            show[i] = "#" + r.id + " " + (r.method.isEmpty() ? "GET" : r.method) + " " + trim(r.url, 44) + " · " + r.status;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(I18n.t(getApplicationContext(), "选第一条"))
+                .setItems(show, (d, i) -> {
+                    final NetCapture.Rec a = top.get(i);
+                    new android.app.AlertDialog.Builder(this)
+                            .setTitle(I18n.t(getApplicationContext(), "选第二条（和 #") + a.id + I18n.t(getApplicationContext(), " 比）"))
+                            .setItems(show, (d2, j) -> showDiff(a, top.get(j)))
+                            .show();
+                })
+                .setNegativeButton(I18n.t(getApplicationContext(), "取消"), null)
+                .show();
+    }
+
+    private void showDiff(NetCapture.Rec a, NetCapture.Rec b) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("#").append(a.id).append("  vs  #").append(b.id).append('\n');
+        diff1(sb, I18n.t(getApplicationContext(), "URL"), a.url, b.url);
+        diff1(sb, I18n.t(getApplicationContext(), "状态"), String.valueOf(a.status), String.valueOf(b.status));
+        diff1(sb, I18n.t(getApplicationContext(), "耗时"), a.ms + "ms", b.ms + "ms");
+        diff1(sb, I18n.t(getApplicationContext(), "上行"), a.reqSize + "B", b.reqSize + "B");
+        diff1(sb, I18n.t(getApplicationContext(), "下行"), a.resSize + "B", b.resSize + "B");
+        sb.append('\n').append(I18n.t(getApplicationContext(), "请求头差异：")).append('\n');
+        diffMap(sb, a.reqHeaders, b.reqHeaders);
+        sb.append('\n').append(I18n.t(getApplicationContext(), "响应头差异：")).append('\n');
+        diffMap(sb, a.resHeaders, b.resHeaders);
+        sb.append('\n').append(I18n.t(getApplicationContext(), "请求体差异：")).append('\n');
+        diff1(sb, "body", a.reqBody, b.reqBody);
+        sb.append('\n').append(I18n.t(getApplicationContext(), "响应体差异：")).append('\n');
+        diff1(sb, "body", a.resBody, b.resBody);
+        final String txt = sb.toString().trim();
+        UiKit.sheet(this, I18n.t(getApplicationContext(), "两条对比"), txt,
+                I18n.t(getApplicationContext(), "复制"), () -> { copy(txt); toast(I18n.t(getApplicationContext(), "已复制")); },
+                I18n.t(getApplicationContext(), "知道了"), null).show();
+    }
+
+    private void diff1(StringBuilder sb, String name, String a, String b) {
+        String x = a == null ? "" : a;
+        String y = b == null ? "" : b;
+        if (x.equals(y)) {
+            sb.append("= ").append(name).append("：").append(trim(x, 90)).append('\n');
+        } else {
+            sb.append("- ").append(name).append("：").append(trim(x, 90)).append('\n');
+            sb.append("+ ").append(name).append("：").append(trim(y, 90)).append('\n');
+        }
+    }
+
+    private void diffMap(StringBuilder sb, Map<String, String> a, Map<String, String> b) {
+        java.util.TreeSet<String> keys = new java.util.TreeSet<>();
+        keys.addAll(a.keySet());
+        keys.addAll(b.keySet());
+        int n = 0;
+        for (String k : keys) {
+            String x = a.get(k), y = b.get(k);
+            if (x == null) {
+                sb.append("+ ").append(k).append(": ").append(trim(y, 60)).append('\n');
+                n++;
+            } else if (y == null) {
+                sb.append("- ").append(k).append(": ").append(trim(x, 60)).append('\n');
+                n++;
+            } else if (!x.equals(y)) {
+                sb.append("~ ").append(k).append(": ").append(trim(x, 40)).append(" → ").append(trim(y, 40)).append('\n');
+                n++;
+            }
+            if (n > 40) { sb.append("…… 差异太多，只列前 40 项\n"); break; }
+        }
+        if (n == 0) sb.append("（完全一致）\n");
+    }
+
+    /** 脱敏：认证类头打码，正文里的 token/password 也打码，再拼成一份可发给别人看的诊断文本 */
+    private void exportDiag() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("IK 工具箱 · 抓包诊断包\n");
+        String ver = "?", vc = "?";
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            ver = pi.versionName == null ? "?" : pi.versionName;
+            vc = String.valueOf(pi.versionCode);
+        } catch (Throwable ignored) {}
+        sb.append("版本：").append(ver).append(" / ").append(vc).append('\n');
+        sb.append("机型：").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
+          .append(" · Android ").append(android.os.Build.VERSION.RELEASE).append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n");
+        sb.append("抓包：网页 ").append(NetCapture.webOn(this) ? "开" : "关").append(" · 整机 ")
+          .append(NetCapture.vpnOn(this) ? "开" : "关").append(" · 解密 ").append(NetCapture.mitmOn(this) ? "开" : "关")
+          .append(" · 正文上限 ").append(NetCapture.bodyMax(this)).append('\n');
+        sb.append("规则：").append(NetCapture.rule(this).text()).append('\n');
+        sb.append("断点：").append(NetBreak.enabled(this) ? "开" : "关").append(" · 匹配 ").append(NetBreak.match(this)).append('\n');
+        sb.append("CA 装进系统信任区：").append(CaptureCa.installed(this) ? "是" : "否").append('\n');
+        sb.append("代理端口：").append(NetCaptureVpnService.PORT).append(" · 看板端口：").append(NetCapServer.PORT).append('\n');
+        List<NetCapture.Rec> list = filtered();
+        sb.append("\n—— 最近 ").append(Math.min(50, list.size())).append(" 条（已脱敏）——\n");
+        for (int i = 0; i < Math.min(50, list.size()); i++) {
+            NetCapture.Rec r = list.get(i);
+            sb.append('\n').append('#').append(r.id).append(' ')
+              .append(r.method.isEmpty() ? "GET" : r.method).append(' ').append(r.url)
+              .append(" · ").append(r.status).append(" · ").append(r.ms).append("ms");
+            if (r.note != null && !r.note.isEmpty()) sb.append(" · ").append(r.note);
+            sb.append('\n');
+            for (Map.Entry<String, String> e : r.reqHeaders.entrySet()) {
+                sb.append("  > ").append(e.getKey()).append(": ").append(maskHeader(e.getKey(), e.getValue())).append('\n');
+            }
+            for (Map.Entry<String, String> e : r.resHeaders.entrySet()) {
+                sb.append("  < ").append(e.getKey()).append(": ").append(maskHeader(e.getKey(), e.getValue())).append('\n');
+            }
+            if (r.reqBody != null && !r.reqBody.isEmpty()) sb.append("  > ").append(maskBody(r.reqBody)).append('\n');
+            if (r.resBody != null && !r.resBody.isEmpty()) sb.append("  < ").append(maskBody(r.resBody)).append('\n');
+        }
+        final String txt = sb.toString();
+        new Thread(() -> {
+            try {
+                File dir = new File(android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOWNLOADS), "IK工具箱/抓包");
+                if (!dir.exists()) dir.mkdirs();
+                String name = "诊断-" + new java.text.SimpleDateFormat("MMdd-HHmmss", java.util.Locale.US).format(new java.util.Date()) + ".txt";
+                File f = new File(dir, name);
+                java.io.FileOutputStream o = new java.io.FileOutputStream(f);
+                o.write(txt.getBytes("UTF-8"));
+                o.getFD().sync();
+                o.close();
+                runOnUiThread(() -> toast(I18n.t(getApplicationContext(), "诊断包已存：") + f.getAbsolutePath()));
+            } catch (Throwable t) {
+                runOnUiThread(() -> toast(P0.errorText(t)));
+            }
+        }).start();
+    }
+
+    private static final String[] SECRET_KEYS = {
+            "authorization", "cookie", "set-cookie", "token", "x-auth", "x-token", "secret",
+            "password", "passwd", "session", "sid", "sign", "signature", "api-key", "apikey", "x-api-key"
+    };
+
+    private String maskHeader(String k, String v) {
+        if (v == null) return "";
+        String key = k == null ? "" : k.toLowerCase(Locale.ROOT);
+        for (String s : SECRET_KEYS) {
+            if (key.contains(s)) {
+                return mask(v);
+            }
+        }
+        return v;
+    }
+
+    private String maskBody(String body) {
+        if (body == null) return "";
+        String out = body;
+        for (String k : new String[]{"password", "passwd", "pwd", "token", "secret", "access_token", "refresh_token", "sid"}) {
+            out = out.replaceAll("(?i)(\"" + k + "\"\\s*[:=]\\s*\")([^\"]{3,})\"", "$1" + "***" + "\"");
+            out = out.replaceAll("(?i)([?&]" + k + "=)([^&\\s]{3,})", "$1***");
+        }
+        return out;
+    }
+
+    private String mask(String v) {
+        if (v == null) return "";
+        String s = v.trim();
+        if (s.length() <= 8) return "***";
+        return s.substring(0, 4) + "***" + s.substring(s.length() - 2);
+    }
+
+    private void installRootCa() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(I18n.t(getApplicationContext(), "把 CA 装进系统信任区"))
+                .setMessage(I18n.t(getApplicationContext(), "需要 root。会先试直接写 /system/etc/security/cacerts，"
+                        + "失败再生成一个 Magisk 模块到 Download/IK工具箱/抓包，你在 Magisk 里刷入后重启。\n\n"
+                        + "装进系统信任区后，绝大多数 App 的 HTTPS 正文就都能看了；也能随时删文件或卸模块撤销。"))
+                .setPositiveButton(I18n.t(getApplicationContext(), "开始"), (d, w) -> {
+                    toast(I18n.t(getApplicationContext(), "正在装，稍等（要 root 授权）"));
+                    new Thread(() -> {
+                        final RootCa.Result r = RootCa.install(this);
+                        runOnUiThread(() -> UiKit.sheet(this,
+                                I18n.t(getApplicationContext(), "装机结果") + (r.ok ? " · 有产出" : " · 没成"),
+                                r.msg,
+                                I18n.t(getApplicationContext(), "复制"), () -> { copy(r.msg); toast(I18n.t(getApplicationContext(), "已复制")); },
+                                I18n.t(getApplicationContext(), "知道了"), () -> refreshUI()).show());
+                    }).start();
+                })
+                .setNegativeButton(I18n.t(getApplicationContext(), "算了"), null)
+                .show();
+    }
+
+    private static String trim(String s, int n) {
+        if (s == null) return "";
+        return s.length() <= n ? s : s.substring(0, n) + "…";
     }
 
     private void showSlowRank() {

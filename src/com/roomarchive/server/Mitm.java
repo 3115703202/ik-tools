@@ -79,14 +79,36 @@ final class Mitm {
         try {
             SSLContext sctx = CaptureCa.serverContext(app, host);
             if (sctx == null) return false;
+
+            // 5.6.113：HTTP/2。双端协议必须一致才能「解密后原样对拷」，
+            // 所以先探一次这个域名支不支持 h2，再决定给客户端开哪个 ALPN。
+            boolean wantsH2 = false;
+            try {
+                if (firstHello != null && firstHello.length > 0) {
+                    wantsH2 = new String(firstHello, StandardCharsets.ISO_8859_1).contains("h2");
+                }
+            } catch (Throwable ignored) {}
+            boolean hostH2 = wantsH2 && probeH2(host, port);
             SSLEngine eng = sctx.createSSLEngine();
             eng.setUseClientMode(false);
             eng.setNeedClientAuth(false);
+            final boolean wantH2 = hostH2;
+            boolean sel = false;
             try {
-                SSLParameters p = eng.getSSLParameters();
-                p.setApplicationProtocols(new String[]{"http/1.1"});
-                eng.setSSLParameters(p);
+                java.lang.reflect.Method m = SSLEngine.class.getMethod(
+                        "setHandshakeApplicationProtocolSelector", java.util.function.BiFunction.class);
+                java.util.function.BiFunction<SSLEngine, java.util.List<String>, String> f =
+                        (e2, list) -> (wantH2 && list != null && list.contains("h2")) ? "h2" : "http/1.1";
+                m.invoke(eng, f);
+                sel = true;
             } catch (Throwable ignored) {}
+            if (!sel) {
+                try {
+                    SSLParameters p = eng.getSSLParameters();
+                    p.setApplicationProtocols(new String[]{"http/1.1"});
+                    eng.setSSLParameters(p);
+                } catch (Throwable ignored) {}
+            }
 
             TlsIO tio = new TlsIO(eng, prefixed(rawIn, firstHello), rawOut);
             if (!tio.handshake()) {
@@ -101,6 +123,9 @@ final class Mitm {
                 return false;
             }
 
+            String proto = "http/1.1";
+            try { String pr = tio.proto(); if (pr != null && !pr.isEmpty()) proto = pr; } catch (Throwable ignored) {}
+
             SSLContext cctx = CaptureCa.clientContext();
             if (cctx == null) return false;
             // VPN 里出站必须先 protect，否则流量回到自己身上；包成 SSLSocket 时顺手把 host 交给它当 SNI
@@ -111,13 +136,29 @@ final class Mitm {
             up = (SSLSocket) cctx.getSocketFactory().createSocket(plain, host, port, true);
             try {
                 SSLParameters p = up.getSSLParameters();
-                p.setApplicationProtocols(new String[]{"http/1.1"});
+                p.setApplicationProtocols("h2".equals(proto) ? new String[]{"h2"} : new String[]{"http/1.1"});
                 up.setSSLParameters(p);
             } catch (Throwable ignored) {}
             up.startHandshake();
 
             InputStream uin = new java.io.BufferedInputStream(up.getInputStream(), BUF);
             OutputStream uout = up.getOutputStream();
+
+            String upProto = null;
+            try { upProto = up.getApplicationProtocol(); } catch (Throwable ignored) {}
+
+            if ("h2".equals(proto) && "h2".equals(upProto)) {
+                return runH2(app, tio, uin, uout, host, port, uid, t0);
+            }
+            if ("h2".equals(proto)) {
+                // 探测说支持、真连却不是（极少见，比如中间有设备改写 ALPN）。
+                // 首包已经消费，退不回透明隧道，只能记一条断开，并把域名降级成 http/1.1。
+                h2Remember(host, false);
+                rec(app, host, port, t0, null, null, uid,
+                        "客户端要用 h2，上游只给 " + (upProto == null || upProto.isEmpty() ? "http/1.1" : upProto)
+                                + "，这条对接不上已断开；该域名后续按 http/1.1 抓", true);
+                return false;
+            }
 
             int loops = 0;
             while (loops++ < 60) {
@@ -128,6 +169,37 @@ final class Mitm {
 
                 // 请求体
                 byte[] reqBody = readBody(tio.in(), q.headers, q.method);
+                String fullUrl = "https://" + host + (port == 443 ? "" : ":" + port) + q.uri;
+                String extra = "";
+
+                // 断点：挂起等指令。超时/没人管就放行，绝不把连接永久卡住
+                if (NetBreak.want(app, fullUrl)) {
+                    if (reqBody == null) reqBody = new byte[0];
+                    NetBreak.Hit h = NetBreak.hold(host, q.method, fullUrl, q.headers, reqBody, 60000);
+                    if (h.action == 3) {
+                        rec(app, host, port, t0, q.method, q.uri, uid, "断点拦截：这条被丢弃，没发往上游", true);
+                        return true;
+                    }
+                    if (h.action == 2) {
+                        String nu = h.newUrl != null && !h.newUrl.isEmpty() ? h.newUrl : fullUrl;
+                        int ix = nu.indexOf('/', nu.indexOf("//") + 2);
+                        q.uri = ix > 0 ? nu.substring(ix) : "/";
+                        if (h.newHeaders != null && !h.newHeaders.trim().isEmpty()) {
+                            q.headers = NetBreak.parseHeaders(h.newHeaders);
+                        }
+                        if (h.newBody != null) {
+                            reqBody = h.newBody.getBytes(StandardCharsets.UTF_8);
+                            q.headers.remove("transfer-encoding");
+                            q.headers.put("content-length", String.valueOf(reqBody.length));
+                        }
+                        head = buildHead(q.method, q.uri, q.headers);
+                        fullUrl = "https://" + host + (port == 443 ? "" : ":" + port) + q.uri;
+                        extra = " · 断点改过";
+                    } else if (h.action == 9) {
+                        extra = " · 断点超时自动放行";
+                    }
+                }
+
                 uout.write(head);
                 if (reqBody != null && reqBody.length > 0) uout.write(reqBody);
                 uout.flush();
@@ -147,7 +219,7 @@ final class Mitm {
                 rec.src = NetCapture.SRC_VPN;
                 rec.kind = "https";
                 rec.method = q.method;
-                rec.url = "https://" + host + (port == 443 ? "" : ":" + port) + q.uri;
+                rec.url = fullUrl;
                 rec.host = host;
                 rec.sni = host;
                 rec.uid = uid;
@@ -161,13 +233,15 @@ final class Mitm {
                     rec.reqBody = decode(reqBody, q.headers.get("content-type"));
                     rec.resBody = decode(resBody, rec.mime());
                 }
-                rec.note = "HTTPS 已解密";
+                rec.note = "HTTPS 已解密" + extra;
                 NetCapture.push(app, rec);
+
+                // 101 = 协议升级（WebSocket），后面跑的不是 HTTP 了，交给帧解析
+                if (r.status == 101) return runWs(app, tio, uin, uout, host, uid, fullUrl);
 
                 // 谁说要关就关
                 if ("close".equalsIgnoreCase(q.headers.get("connection"))
                         || "close".equalsIgnoreCase(r.headers.get("connection"))) break;
-                if (r.status == 101) break;
             }
             return true;
         } catch (Throwable t) {
@@ -195,6 +269,193 @@ final class Mitm {
             if (err) r.err = note;
             r.ms = System.currentTimeMillis() - t0;
             NetCapture.push(app, r);
+        } catch (Throwable ignored) {}
+    }
+
+    private static byte[] buildHead(String method, String uri, Map<String, String> h) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(method).append(' ').append(uri).append(" HTTP/1.1\r\n");
+        for (Map.Entry<String, String> e : h.entrySet()) {
+            sb.append(e.getKey()).append(": ").append(e.getValue()).append("\r\n");
+        }
+        sb.append("\r\n");
+        return sb.toString().getBytes(StandardCharsets.ISO_8859_1);
+    }
+
+    /* ---------------- WebSocket ---------------- */
+
+    /**
+     * 101 之后就是帧流了：两个方向都对拷，顺手把文本帧拼起来。
+     * 连接通常长挂，所以给一个 30 分钟上限，避免一条僵尸连接一直占着线程。
+     */
+    private static boolean runWs(Context app, TlsIO tio, InputStream uin, OutputStream uout,
+                                 String host, int uid, String url) {
+        final boolean keep = NetCapture.keepBody(app);
+        final int cap = NetCapture.bodyMax(app);
+        final Ws.Side c2s = new Ws.Side();
+        final Ws.Side s2c = new Ws.Side();
+        Thread a = new Thread(() -> pumpWs(tio.in(), uout, c2s, cap), "ikcap-ws-c2s");
+        Thread b = new Thread(() -> pumpWs(uin, tio.out(), s2c, cap), "ikcap-ws-s2c");
+        a.setDaemon(true);
+        b.setDaemon(true);
+        a.start();
+        b.start();
+        try {
+            a.join(30 * 60 * 1000L);
+            b.join(30 * 60 * 1000L);
+        } catch (InterruptedException ignored) {}
+        try {
+            NetCapture.Rec r = new NetCapture.Rec();
+            r.src = NetCapture.SRC_VPN;
+            r.kind = "ws";
+            r.method = "WS";
+            r.host = host;
+            r.sni = host;
+            r.uid = uid;
+            r.url = url;
+            r.status = 101;
+            r.reqSize = c2s.bytes;
+            r.resSize = s2c.bytes;
+            if (keep) {
+                r.reqBody = cutText(c2s.summary(), cap);
+                r.resBody = cutText(s2c.summary(), cap);
+            }
+            r.note = "WebSocket 已解密 · 上行 " + c2s.frames + " 帧 / 下行 " + s2c.frames + " 帧";
+            NetCapture.push(app, r);
+        } catch (Throwable ignored) {}
+        return true;
+    }
+
+    private static void pumpWs(InputStream in, OutputStream out, Ws.Side side, int cap) {
+        byte[] buf = new byte[BUF];
+        try {
+            int n;
+            while ((n = in.read(buf, 0, buf.length)) > 0) {
+                try {
+                    out.write(buf, 0, n);
+                    out.flush();
+                } catch (Throwable e) {
+                    break;
+                }
+                try { side.feed(buf, n, cap); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static String cutText(String s, int cap) {
+        if (s == null) return "";
+        return s.length() <= cap ? s : s.substring(0, cap);
+    }
+
+    /* ---------------- HTTP/2 ---------------- */
+
+    /** host -> [是否支持 h2, 探测时间]；10 分钟内复用，别每条连接都去探。 */
+    private static final Map<String, Object[]> H2C = new java.util.HashMap<>();
+
+    private static boolean probeH2(String host, int port) {
+        long now = System.currentTimeMillis();
+        synchronized (H2C) {
+            Object[] v = H2C.get(host);
+            if (v != null && now - ((Long) v[1]) < 10 * 60 * 1000L) return (Boolean) v[0];
+        }
+        boolean ok = false;
+        SSLSocket s = null;
+        try {
+            SSLContext c = CaptureCa.clientContext();
+            if (c != null) {
+                Socket plain = new Socket();
+                try { NetCaptureVpnService.protectSocket(plain); } catch (Throwable ignored) {}
+                plain.connect(new InetSocketAddress(host, port), 3000);
+                plain.setSoTimeout(3000);
+                s = (SSLSocket) c.getSocketFactory().createSocket(plain, host, port, true);
+                try {
+                    SSLParameters p = s.getSSLParameters();
+                    p.setApplicationProtocols(new String[]{"h2"});
+                    s.setSSLParameters(p);
+                } catch (Throwable ignored) {}
+                s.startHandshake();
+                String pr = null;
+                try { pr = s.getApplicationProtocol(); } catch (Throwable ignored) {}
+                ok = "h2".equals(pr);
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            try { if (s != null) s.close(); } catch (Throwable ignored) {}
+        }
+        synchronized (H2C) { H2C.put(host, new Object[]{ok, now}); }
+        return ok;
+    }
+
+    private static void h2Remember(String host, boolean ok) {
+        synchronized (H2C) { H2C.put(host, new Object[]{ok, System.currentTimeMillis()}); }
+    }
+
+    /**
+     * h2 透传：两端都挑到 h2 时，把解密后的明文帧原样对拷。
+     * 客户端与上游本来就是同一对端，SETTINGS/流控/优先级都是逐跳语义，
+     * 所以原样转发等价于直连，不用重算窗口；另开一份解析器旁路记账。
+     */
+    private static boolean runH2(Context app, TlsIO tio, InputStream uin, OutputStream uout,
+                                 String host, int port, int uid, long t0) {
+        final boolean keep = NetCapture.keepBody(app);
+        final int cap = NetCapture.bodyMax(app);
+        H2.Streams st = new H2.Streams(sd -> pushH2(app, host, port, uid, keep, cap, sd), Math.max(4096, cap * 2));
+        final H2.Parser preq = new H2.Parser(true, st);
+        final H2.Parser pres = new H2.Parser(false, st);
+        Thread a = new Thread(() -> pump(tio.in(), uout, preq), "ikcap-h2-c2s");
+        Thread b = new Thread(() -> pump(uin, tio.out(), pres), "ikcap-h2-s2c");
+        a.setDaemon(true);
+        b.setDaemon(true);
+        a.start();
+        b.start();
+        try { a.join(180000); b.join(180000); } catch (InterruptedException ignored) {}
+        for (H2.Streams.S left : st.drain()) pushH2(app, host, port, uid, keep, cap, left);
+        return true;
+    }
+
+    private static void pushH2(Context app, String host, int port, int uid, boolean keep, int cap, H2.Streams.S sd) {
+        try {
+            NetCapture.Rec r = new NetCapture.Rec();
+            r.src = NetCapture.SRC_VPN;
+            r.kind = "h2";
+            r.method = (sd.method == null || sd.method.isEmpty()) ? "GET" : sd.method;
+            r.host = host;
+            r.sni = host;
+            r.uid = uid;
+            String path = (sd.path == null || sd.path.isEmpty()) ? "/" : sd.path;
+            r.url = "https://" + host + (port == 443 ? "" : ":" + port) + path;
+            r.status = sd.status;
+            try { r.reqHeaders.putAll(sd.reqH); } catch (Throwable ignored) {}
+            try { r.resHeaders.putAll(sd.resH); } catch (Throwable ignored) {}
+            r.reqSize = sd.reqB.size();
+            r.resSize = sd.resB.size();
+            r.ms = Math.max(0, sd.t1 - sd.t0);
+            if (keep) {
+                r.reqBody = decode(sd.reqB.toByteArray(), sd.reqH == null ? null : sd.reqH.get("content-type"), cap);
+                r.resBody = decode(sd.resB.toByteArray(), r.mime(), cap);
+            }
+            r.note = (sd.err == null || sd.err.isEmpty()) ? "HTTPS 已解密 · h2" : sd.err;
+            if (sd.err != null && !sd.err.isEmpty()) r.err = sd.err;
+            NetCapture.push(app, r);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 一个方向的对拷线程：转发优先，解析只做旁路，出错不打断转发。 */
+    private static void pump(InputStream in, OutputStream out, H2.Parser p) {
+        byte[] buf = new byte[BUF];
+        try {
+            int n;
+            while ((n = in.read(buf, 0, buf.length)) > 0) {
+                try {
+                    out.write(buf, 0, n);
+                    out.flush();
+                } catch (Throwable e) {
+                    break;
+                }
+                if (p != null) {
+                    try { p.feed(buf, 0, n); } catch (Throwable ignored) {}
+                }
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -330,9 +591,13 @@ final class Mitm {
     }
 
     private static String decode(byte[] b, String mime) {
+        return decode(b, mime, MAX_CAPTURE);
+    }
+
+    private static String decode(byte[] b, String mime, int cap) {
         if (b == null || b.length == 0) return "";
         try {
-            String s = new String(b, 0, Math.min(b.length, MAX_CAPTURE), StandardCharsets.UTF_8);
+            String s = new String(b, 0, Math.min(b.length, cap), StandardCharsets.UTF_8);
             int bad = 0;
             for (int i = 0; i < s.length(); i++) if (s.charAt(i) == '\uFFFD') bad++;
             if (bad * 8 > s.length()) return "[二进制 " + b.length + " B]";
@@ -352,6 +617,9 @@ final class Mitm {
         ByteBuffer netWrite;
         ByteBuffer appRead;
         final ByteBuffer empty = ByteBuffer.allocate(0);
+        /** 5.6.113：h2/WebSocket 是双向同时收发，eng 不是线程安全的，两把方向共享同一把锁。 */
+        final java.util.concurrent.locks.ReentrantLock L = new java.util.concurrent.locks.ReentrantLock();
+        final byte[] tmp = new byte[BUF];
         TlsIn in;
         TlsOut out;
 
@@ -434,18 +702,38 @@ final class Mitm {
         /** 把网络数据追加到 netRead（写模式，position 为已有字节数）。返回 false 表示对端关了。 */
         boolean fillNet() {
             try {
-                if (netRead.position() >= netRead.capacity()) {
-                    ByteBuffer bigger = ByteBuffer.allocate(netRead.capacity() * 2);
-                    bigger.put(netRead.array(), 0, netRead.position());  // 原地保留已收但未解的字节
-                    netRead = bigger;
-                }
-                int n = netIn.read(netRead.array(), netRead.position(), netRead.capacity() - netRead.position());
+                int n = netIn.read(tmp, 0, tmp.length);   // 阻塞读放在锁外，否则双向 pump 会跟 wrap 死锁
                 if (n < 0) return false;
-                netRead.position(netRead.position() + n);
+                L.lock();
+                try { appendNet(tmp, n); } finally { L.unlock(); }
                 return true;
             } catch (Throwable t) {
                 return false;
             }
+        }
+
+        /** 必须在持锁状态下调用。 */
+        void appendNet(byte[] b, int n) {
+            if (netRead.position() + n > netRead.capacity()) {
+                int cap = netRead.capacity();
+                while (cap < netRead.position() + n) cap *= 2;
+                ByteBuffer bigger = ByteBuffer.allocate(cap);
+                bigger.put(netRead.array(), 0, netRead.position());  // 保留已收但未解的字节
+                netRead = bigger;
+            }
+            System.arraycopy(b, 0, netRead.array(), netRead.position(), n);
+            netRead.position(netRead.position() + n);
+        }
+
+        void growApp() {
+            ByteBuffer bigger = ByteBuffer.allocate(appRead.capacity() * 2);
+            appRead.flip();
+            bigger.put(appRead);
+            appRead = bigger;
+        }
+
+        String proto() {
+            try { return eng.getApplicationProtocol(); } catch (Throwable t) { return null; }
         }
 
         final class TlsIn extends InputStream {
@@ -458,33 +746,36 @@ final class Mitm {
             public int read(byte[] b, int off, int len) {
                 try {
                     while (true) {
-                        // 1) 已解出的明文优先交出去
-                        if (appRead.position() > 0) {
-                            appRead.flip();
-                            int n = Math.min(len, appRead.remaining());
-                            appRead.get(b, off, n);
-                            appRead.compact();
-                            return n;
-                        }
-                        // 2) 缓冲里还有密文就接着解，别先去等网络——
-                        //    握手那一步读进来的那段里，往往把客户端第一个请求一起收进来了。
-                        if (netRead.position() > 0) {
-                            netRead.flip();
-                            SSLEngineResult r = eng.unwrap(netRead, appRead);
-                            netRead.compact();
-                            if (r.getStatus() == SSLEngineResult.Status.CLOSED) return -1;
-                            if (r.getStatus() == SSLEngineResult.Status.BUFFER_OVERFLOW) {
-                                ByteBuffer bigger = ByteBuffer.allocate(appRead.capacity() * 2);
+                        boolean need = false;
+                        L.lock();
+                        try {
+                            // 1) 已解出的明文优先交出去
+                            if (appRead.position() > 0) {
                                 appRead.flip();
-                                bigger.put(appRead);
-                                appRead = bigger;
-                                continue;
+                                int n = Math.min(len, appRead.remaining());
+                                appRead.get(b, off, n);
+                                appRead.compact();
+                                return n;
                             }
-                            if (appRead.position() > 0) continue;
-                            if (r.getStatus() != SSLEngineResult.Status.BUFFER_UNDERFLOW) continue;
+                            // 2) 缓冲里还有密文就接着解，别先去等网络
+                            if (netRead.position() > 0) {
+                                netRead.flip();
+                                SSLEngineResult r = eng.unwrap(netRead, appRead);
+                                netRead.compact();
+                                if (r.getStatus() == SSLEngineResult.Status.CLOSED) return -1;
+                                if (r.getStatus() == SSLEngineResult.Status.BUFFER_OVERFLOW) {
+                                    growApp();
+                                    continue;
+                                }
+                                if (appRead.position() > 0) continue;
+                                if (r.getStatus() != SSLEngineResult.Status.BUFFER_UNDERFLOW) continue;
+                            }
+                            // 3) 真缺字节，记下来，到锁外去读
+                            need = true;
+                        } finally {
+                            L.unlock();
                         }
-                        // 3) 真的缺字节，才去读网络
-                        if (!fillNet()) return -1;
+                        if (need && !fillNet()) return -1;
                     }
                 } catch (Throwable t) {
                     return -1;
@@ -496,6 +787,7 @@ final class Mitm {
             public void write(int b) { write(new byte[]{(byte) b}, 0, 1); }
 
             public void write(byte[] b, int off, int len) {
+                L.lock();
                 try {
                     ByteBuffer src = ByteBuffer.wrap(b, off, len);
                     while (src.hasRemaining()) {
@@ -513,7 +805,10 @@ final class Mitm {
                         }
                         if (r.getStatus() == SSLEngineResult.Status.CLOSED) break;
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                } finally {
+                    L.unlock();
+                }
             }
 
             public void flush() {

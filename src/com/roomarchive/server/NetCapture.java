@@ -41,6 +41,10 @@ public class NetCapture {
     public static final String K_MITM = "mitm_on";
     public static final String K_MITM_SKIP = "mitm_skip";
     public static final String K_MAX = "max_items";
+    /** 5.6.113：单条正文上限可调（4KB / 16KB / 64KB） */
+    public static final String K_BODYMAX = "body_max";
+    /** 5.6.113：抓取规则（只抓关心的 App / 域名 / 方法 / 状态码） */
+    public static final String K_RULE = "cap_rule";
 
     /** 环形缓冲上限（条） */
     public static final int DEF_MAX = 800;
@@ -178,6 +182,126 @@ public class NetCapture {
         try { sp(c).edit().putBoolean(K_MITM, v).apply(); } catch (Throwable ignored) {}
     }
 
+    public static int bodyMax(Context c) {
+        try {
+            int v = sp(c).getInt(K_BODYMAX, BODY_MAX);
+            if (v <= 0) return BODY_MAX;
+            return Math.min(v, 65536);
+        } catch (Throwable t) {
+            return BODY_MAX;
+        }
+    }
+
+    public static void setBodyMax(Context c, int v) {
+        try { sp(c).edit().putInt(K_BODYMAX, Math.max(1024, Math.min(65536, v))).apply(); } catch (Throwable ignored) {}
+    }
+
+    /**
+     * 抓取规则：三张表都为空的项表示「不限」，非空项必须命中。
+     * 目的是长局里只留关心的流量，别让无关 App 把 800 条挤满。
+     */
+    public static class Rule {
+        public String apps = "";
+        public String hosts = "";
+        public String methods = "";
+        public String codes = "";
+
+        public boolean empty() { return apps.isEmpty() && hosts.isEmpty() && methods.isEmpty() && codes.isEmpty(); }
+
+        public boolean hit(Rec r) {
+            if (r == null) return true;
+            if (!apps.isEmpty() && !any(apps, (r.pkg == null ? "" : r.pkg) + "|" + (r.appLabel == null ? "" : r.appLabel))) return false;
+            if (!hosts.isEmpty() && !any(hosts, r.host == null ? "" : r.host)) return false;
+            if (!methods.isEmpty() && !anyExact(methods, r.method)) return false;
+            if (!codes.isEmpty() && !codeHit(codes, r.status)) return false;
+            return true;
+        }
+
+        private static boolean any(String list, String v) {
+            String s = v == null ? "" : v.toLowerCase(Locale.US);
+            for (String t : list.split("[,，\\s]+")) {
+                String x = t.trim().toLowerCase(Locale.US);
+                if (!x.isEmpty() && s.contains(x)) return true;
+            }
+            return false;
+        }
+
+        private static boolean anyExact(String list, String v) {
+            String s = v == null ? "" : v.trim().toUpperCase(Locale.US);
+            for (String t : list.split("[,，\\s]+")) {
+                if (t.trim().toUpperCase(Locale.US).equals(s)) return true;
+            }
+            return false;
+        }
+
+        /** 支持 200 / 2xx / 200-299 ，逗号分隔 */
+        static boolean codeHit(String list, int code) {
+            if (code <= 0) return false;
+            for (String t0 : list.split("[,，\\s]+")) {
+                String t = t0.trim().toLowerCase(Locale.US);
+                if (t.isEmpty()) continue;
+                try {
+                    if (t.length() == 3 && t.endsWith("xx")) {
+                        if (code / 100 == t.charAt(0) - '0') return true;
+                    } else {
+                        int d = t.indexOf('-');
+                        if (d > 0) {
+                            int a = Integer.parseInt(t.substring(0, d).trim());
+                            int b = Integer.parseInt(t.substring(d + 1).trim());
+                            if (code >= a && code <= b) return true;
+                        } else if (Integer.parseInt(t) == code) {
+                            return true;
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+            return false;
+        }
+
+        public String text() {
+            if (empty()) return "不限（全部流量）";
+            StringBuilder sb = new StringBuilder();
+            if (!apps.isEmpty()) sb.append("App ").append(apps).append(" · ");
+            if (!hosts.isEmpty()) sb.append("域名 ").append(hosts).append(" · ");
+            if (!methods.isEmpty()) sb.append("方法 ").append(methods).append(" · ");
+            if (!codes.isEmpty()) sb.append("状态 ").append(codes);
+            String s = sb.toString();
+            return s.endsWith(" · ") ? s.substring(0, s.length() - 3) : s;
+        }
+    }
+
+    private static Rule RCACHE = null;
+
+    public static Rule rule(Context c) {
+        Rule r = RCACHE;
+        if (r != null) return r;
+        r = new Rule();
+        try {
+            String j = sp(c).getString(K_RULE, "");
+            if (j != null && !j.isEmpty()) {
+                JSONObject o = new JSONObject(j);
+                r.apps = o.optString("apps", "");
+                r.hosts = o.optString("hosts", "");
+                r.methods = o.optString("methods", "");
+                r.codes = o.optString("codes", "");
+            }
+        } catch (Throwable ignored) {}
+        RCACHE = r;
+        return r;
+    }
+
+    public static void setRule(Context c, Rule r) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("apps", r.apps == null ? "" : r.apps.trim());
+            o.put("hosts", r.hosts == null ? "" : r.hosts.trim());
+            o.put("methods", r.methods == null ? "" : r.methods.trim());
+            o.put("codes", r.codes == null ? "" : r.codes.trim());
+            sp(c).edit().putString(K_RULE, o.toString()).apply();
+        } catch (Throwable ignored) {}
+        RCACHE = r;
+    }
+
     public static boolean keepBody(Context c) {
         try { return sp(c).getBoolean(K_BODY, true); } catch (Throwable t) { return true; }
     }
@@ -240,9 +364,14 @@ public class NetCapture {
             r.pkg = a[0];
             if (r.appLabel == null || r.appLabel.isEmpty()) r.appLabel = a[1];
         }
+        try {
+            Rule rule = rule(c);
+            if (rule != null && !rule.empty() && !rule.hit(r)) return null;
+        } catch (Throwable ignored) {}
         if (!keepBody(c)) { r.reqBody = ""; r.resBody = ""; }
-        r.reqBody = cut(r.reqBody, BODY_MAX);
-        r.resBody = cut(r.resBody, BODY_MAX);
+        int bmax = bodyMax(c);
+        r.reqBody = cut(r.reqBody, bmax);
+        r.resBody = cut(r.resBody, bmax);
         r.id = SEQ.incrementAndGet();
         if (r.session <= 0) r.session = sessionId(c);
 
