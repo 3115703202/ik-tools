@@ -246,6 +246,13 @@ final class Xq {
 
     int mark() { return up; }
 
+    /** 从棋盘重算局面哈希：外部直接改过 b 之后必须调 */
+    void rehash() {
+        zh = 0;
+        for (int p = 0; p < 90; p++) if (b[p] != 0) zh ^= Z[p][b[p]];
+    }
+
+
     /** 当前局面哈希（界面层拿它做「别来回走同一步」的判重） */
     long hash() { return zh; }
 
@@ -337,6 +344,42 @@ final class Xq {
         return out;
     }
 
+
+    // ---------------- 位置价值表 ----------------
+    /**
+     * PST：每类可动子的位置分，索引按「rr*9+c」，rr 是从自己底线数（9=自己底线，0=对方底线），
+     * 红黑共用一张表。只有子力分的话，同分值走法太多，引擎会来回晃；有了位置分才看得出「会下棋」。
+     */
+    private static final int[][] PST = new int[8][90];
+    static {
+        for (int rr = 0; rr < 10; rr++) {
+            for (int c = 0; c < 9; c++) {
+                int cen = 4 - Math.abs(c - 4);          // 0..4，中线最大
+                int idx = rr * 9 + c;
+                // 兵/卒：过河后越来越值钱，靠近九宫最狠
+                PST[RP][idx] = rr <= 4 ? 78 + (4 - rr) * 11 + cen * 4
+                        : -6 + (9 - rr) * 3 + cen * 2;
+                // 马：中段与中路最好，底线与边线贬值
+                int nv = cen * 9;
+                if (rr >= 2 && rr <= 7) nv += 14;
+                if (rr == 9 || rr == 0) nv -= 14;
+                if (c == 0 || c == 8) nv -= 16;
+                PST[RN][idx] = nv;
+                // 车：过河加分、蹲底线扣分、中线加分
+                int rv = cen * 8;
+                if (rr <= 4) rv += 24;
+                if (rr >= 8) rv -= 14;
+                if (c == 0 || c == 8) rv -= 6;
+                PST[RR][idx] = rv;
+                // 炮：中线最值钱，蹲底线贬值
+                int cv = cen * 10;
+                if (rr <= 4) cv += 10;
+                if (rr >= 8) cv -= 12;
+                PST[RC][idx] = cv;
+            }
+        }
+    }
+
     // ---------------- 评估 ----------------
 
     /**
@@ -350,47 +393,8 @@ final class Xq {
             int pc = b[p];
             if (pc == 0) continue;
             int t = typeOf(pc);
-            int v = VAL[t];
-            int r = p / 9, c = p % 9;
-            int rr = red(pc) ? r : 9 - r;      // 统一成「从自己底线往上数」
-            switch (t) {
-                case RP:
-                case BP:
-                    if (rr <= 4) v += 50;                       // 过河
-                    if (rr <= 2) v += 30;                       // 兵临城下
-                    if (c >= 3 && c <= 5) v += 12;
-                    if (c == 0 || c == 8) v -= 8;
-                    break;
-                case RN:
-                case BN:
-                    if (c >= 2 && c <= 6 && rr >= 3 && rr <= 7) v += 16;   // 马往中间走
-                    if (c == 0 || c == 8) v -= 10;
-                    if (rr == 0) v -= 8;
-                    break;
-                case RC:
-                case BC:
-                    if (c == 4) v += 14;
-                    else if (c == 3 || c == 5) v += 9;
-                    else if (c == 0 || c == 8) v -= 8;
-                    if (rr >= 6) v -= 10;                       // 炮别老蹲底线
-                    break;
-                case RR:
-                case BR:
-                    if (rr <= 6) v += 10;                       // 车要出
-                    if (c >= 3 && c <= 5) v += 8;
-                    break;
-                case RA:
-                case BA:
-                    break;
-                case RB:
-                case BB:
-                    if (rr <= 4) v += 4;
-                    break;
-                case RK:
-                case BK:
-                    if (rr >= 8) v -= 12;                       // 帅别乱溜达
-                    break;
-            }
+            int rr = red(pc) ? p / 9 : 9 - p / 9;
+            int v = VAL[t] + PST[t][rr * 9 + p % 9];
             sc += red(pc) ? v : -v;
         }
         return side > 0 ? sc : -sc;
@@ -398,16 +402,32 @@ final class Xq {
 
     // ---------------- 搜索 ----------------
 
-    private void pickMove(int[] buf, int n, int i) {
-        // 简单的选择排序：吃子按「被吃子价值 - 动子价值/10」优先，其余保持生成顺序
-        int best = i, bestScore = -INF;
+    // 杀手着法：同一层里刚刚造成剪枝的非吃子走法，下次先试
+    private final int[][] killer = new int[64][2];
+    // 历史启发：按「走到哪个格」累计剪枝次数，越常剪的值越高
+    private final int[][] hist = new int[2][90];
+
+    private void pickMove(int[] buf, int n, int i, int ply) {
+        int best = i;
+        int bestScore = -INF;
+        int[] kl = ply >= 0 && ply < 64 ? killer[ply] : null;
+        int[] hh = hist[side > 0 ? 0 : 1];
         for (int j = i; j < n; j++) {
             int mv = buf[j];
             int to = mv & 127;
             int cap = b[to];
-            int s = 0;
-            if (cap != 0) s = 10000 + VAL[typeOf(cap)] * 8 - VAL[typeOf(b[mv >> 7])] / 10;
-            if (s > bestScore) { bestScore = s; best = j; }
+            int sc;
+            if (cap != 0) {
+                // MVV-LVA：吃大子优先，用大子去吃降权
+                sc = 10000 + VAL[typeOf(cap)] * 8 - VAL[typeOf(b[mv >> 7])] / 10;
+            } else if (kl != null && mv == kl[0]) {
+                sc = 9000;
+            } else if (kl != null && mv == kl[1]) {
+                sc = 8000;
+            } else {
+                sc = Math.min(7000, hh[to]);
+            }
+            if (sc > bestScore) { bestScore = sc; best = j; }
         }
         if (best != i) {
             int t = buf[i]; buf[i] = buf[best]; buf[best] = t;
@@ -443,7 +463,7 @@ final class Xq {
         int[] buf = POOL[ply];
         int n = gen(side, buf, !check);      // 被将时搜全部应将，否则只搜吃子
         for (int i = 0; i < n; i++) {
-            pickMove(buf, n, i);
+            pickMove(buf, n, i, ply);
             int mv = buf[i];
             int cap = b[mv & 127];
             if (cap == 0) break;
@@ -489,21 +509,41 @@ final class Xq {
         int best = -INF, bestMv = 0;
         int alpha0 = alpha;
         for (int i = 0; i < n; i++) {
-            if (i > 0) pickMove(buf, n, i);
+            if (i > 0) pickMove(buf, n, i, ply);
             int mv = buf[i];
             int cap = b[mv & 127];
             doMove(mv);
             int sc;
             if (capturedKing(cap)) {
                 sc = MATE - ply;
-            } else {
+            } else if (i == 0) {
                 sc = -alphaBeta(depth - 1, -beta, -alpha, ply + 1);
+            } else {
+                // PVS：后面的走法先用窄窗口验证「够不够好」，够好才全窗口重搜；
+                // 再叠 LMR：排到第 4 位之后的安静着法先减一层
+                int redu = (i >= 6 && depth >= 4 && cap == 0 && !checked) ? 1 : 0;
+                sc = -alphaBeta(depth - 1 - redu, -alpha - 1, -alpha, ply + 1);
+                if (sc > alpha && !timeUp) {
+                    if (redu > 0) sc = -alphaBeta(depth - 1, -alpha - 1, -alpha, ply + 1);
+                    if (sc > alpha && !timeUp) sc = -alphaBeta(depth - 1, -beta, -alpha, ply + 1);
+                }
             }
             undoMove();
             if (timeUp) return alpha;
             if (sc > best) { best = sc; bestMv = mv; }
             if (sc > alpha) alpha = sc;
-            if (alpha >= beta) break;
+            if (alpha >= beta) {
+                if (cap == 0) {
+                    // 这一手让别人剪掉了，记成杀手着法 + 累计历史分
+                    if (ply >= 0 && ply < 64 && killer[ply][0] != mv) {
+                        killer[ply][1] = killer[ply][0];
+                        killer[ply][0] = mv;
+                    }
+                    int[] hh = hist[side > 0 ? 0 : 1];     // undoMove 已还原 side，此时就是走子方
+                    hh[mv & 127] = Math.min(8000, hh[mv & 127] + depth * depth);
+                }
+                break;
+            }
         }
         if (best == -INF) return -MATE + ply;     // 无子可动：困毙
         int flag = best <= alpha0 ? 1 : (best >= beta ? 2 : 0);
@@ -523,6 +563,8 @@ final class Xq {
         timeUp = false;
         deadline = System.currentTimeMillis() + timeMs;
         tt.clear();
+        for (int[] k : killer) { k[0] = 0; k[1] = 0; }
+        for (int[] h : hist) java.util.Arrays.fill(h, 0);
         int[] roots = new int[160];
         int n = legal(side, roots);
         if (n == 0) return 0;
@@ -556,7 +598,16 @@ final class Xq {
                 int mv = roots[i];
                 int cap = b[mv & 127];
                 doMove(mv);
-                int sc = capturedKing(cap) ? MATE : -alphaBeta(d - 1, -INF, -alpha, 1);
+                int sc;
+                if (capturedKing(cap)) {
+                    sc = MATE;
+                } else if (i == 0) {
+                    sc = -alphaBeta(d - 1, -INF, -alpha, 1);
+                } else {
+                    // 根节点排序已经很好了：后面先用窄窗口过一遍，能超过当前最优才全窗口
+                    sc = -alphaBeta(d - 1, -alpha - 1, -alpha, 1);
+                    if (sc > alpha && !timeUp) sc = -alphaBeta(d - 1, -INF, -alpha, 1);
+                }
                 if (isRecent(zh)) sc -= 45;      // 回到刚才的局面：不值当
                 undoMove();
                 if (timeUp) { cut = true; break; }
