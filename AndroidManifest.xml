@@ -392,6 +392,8 @@
         </activity>
         <activity android:name=".ParserPluginActivity" android:exported="false" />
         <activity android:name=".GameWebActivity" android:exported="false" />
+        <activity android:name=".XiangqiActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".CubeActivity" android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize" />
