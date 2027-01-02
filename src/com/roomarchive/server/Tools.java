@@ -342,6 +342,8 @@ public class Tools {
                     SensorToolsActivity.class, true, SEC_TOOL),
             new Tool("cube", "魔方还原器", "cube", "3D 上色 · 六面拍照 · 实时扫描 · 自动求解", 0xFF0EA5E9,
                     CubeActivity.class, true, SEC_TOOL),
+            new Tool("xq", "AI 象棋", "game", "中国象棋 · 三档人机 · 高等基本打不过", 0xFFB45309,
+                    XiangqiActivity.class, true, SEC_TOOL),
 
             // ===== 系统功能 =====
             new Tool("server", "服务器", "server", "房型库网页一键分享", 0xFF2563EB,

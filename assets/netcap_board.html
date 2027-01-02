@@ -69,6 +69,22 @@ pre{margin:8px 0 0;padding:12px;background:rgba(0,0,0,.34);border:1px solid var(
   white-space:pre-wrap;word-break:break-all;max-height:420px;overflow:auto}
 .hd{display:flex;align-items:center;gap:8px;margin:16px 0 4px;font-size:12px;color:var(--sub);font-weight:700}
 .hd span{flex:1}
+.brkhead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:750;font-size:13px}
+.brkhead .n{font-size:11px;padding:2px 8px;border-radius:8px;background:rgba(255,196,87,.16);color:var(--warn);font-weight:800}
+.bitem{padding:11px 16px;border-bottom:1px solid var(--line)}
+.bitem:last-child{border-bottom:0}
+.bline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bm{font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;background:rgba(91,140,255,.2);color:#cfdcff}
+.bu{font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#dbe6f7;word-break:break-all;flex:1;min-width:0}
+.bage{font-size:11px;color:var(--warn);white-space:nowrap}
+.bacts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.bacts button{padding:6px 11px;font-size:12px}
+.bacts button.go{background:rgba(63,214,164,.16);border-color:rgba(63,214,164,.45);color:var(--ok)}
+.bacts button.drop{background:rgba(255,107,107,.14);border-color:rgba(255,107,107,.4);color:var(--bad)}
+.bedit{margin-top:9px;display:grid;gap:7px}
+.bedit textarea{width:100%;background:rgba(0,0,0,.34);border:1px solid var(--line);border-radius:10px;
+  color:#d6e2f5;font:12px/1.6 ui-monospace,Menlo,Consolas,monospace;padding:9px 11px;resize:vertical}
+.bedit .lb{font-size:11px;color:var(--dim);margin-bottom:3px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;
   background:rgba(20,26,38,.96);border:1px solid var(--line);color:var(--ink);padding:10px 18px;border-radius:12px;
   font-size:12.5px;transition:.22s;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.4)}
@@ -105,6 +121,11 @@ pre{margin:8px 0 0;padding:12px;background:rgba(0,0,0,.34);border:1px solid var(
     <div class="stat" id="stat">—</div>
   </div>
 
+  <div class="card" id="brk" style="display:none;margin-bottom:14px">
+    <div class="brkhead"><span>断点处理</span><span class="n" id="brkN">0</span><span style="color:var(--dim);font-weight:500;font-size:11.5px">在电脑上改完，手机上那条挂着等着的请求立刻按新内容发出去</span></div>
+    <div id="brkList"></div>
+  </div>
+
   <div class="card" id="list"><div class="empty">还没有记录。手机那边开着「整机抓包」，这边就会自动冒出来。</div></div>
   <div class="card detail" id="detail" style="display:none"></div>
 </div>
@@ -121,6 +142,90 @@ var query = '';
 var selId = 0;
 var seen = {};   // 去重：一次重试/重复响应不该在列表里出现两遍
 var timer = null;
+
+
+
+// ===== 5.6.116 断点处理：手机上开了断点后，请求挂在「发往上游之前」，这里能看清并改掉 ====
+var pends = [];
+var editing = 0;
+
+function loadPending(){
+  fetch(api('/api/pending'), {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+    pends = (d && d.items) ? d.items : [];
+    renderPending();
+  }).catch(function(){});
+}
+
+function renderPending(){
+  var box = document.getElementById('brk');
+  var list = document.getElementById('brkList');
+  var n = pends.length;
+  document.getElementById('brkN').textContent = n;
+  if (!n) { box.style.display = 'none'; if (editing) { editing = 0; } return; }
+  box.style.display = '';
+  var h = '';
+  for (var i = 0; i < pends.length; i++){
+    var p = pends[i];
+    h += '<div class="bitem" data-id="' + p.id + '">'
+       + '<div class="bline"><span class="bm">' + esc(p.method || 'GET') + '</span>'
+       + '<span class="bu">' + esc(p.url || '') + '</span>'
+       + '<span class="bage">等了 ' + p.age + 's</span></div>'
+       + '<div class="bacts">'
+       + '<button class="go" data-act="pass" data-id="' + p.id + '">原样放行</button>'
+       + '<button data-act="edit" data-id="' + p.id + '">改 URL / 头 / 体</button>'
+       + '<button class="drop" data-act="drop" data-id="' + p.id + '">丢弃</button>'
+       + '</div>';
+    if (editing === p.id){
+      h += '<div class="bedit" data-id="' + p.id + '">'
+         + '<div><div class="lb">URL</div><textarea rows="2" data-f="url">' + esc(p.url || '') + '</textarea></div>'
+         + '<div><div class="lb">请求头（一行一个 Header: value）</div><textarea rows="4" data-f="headers">' + esc(p.headers || '') + '</textarea></div>'
+         + '<div><div class="lb">请求体</div><textarea rows="5" data-f="body">' + esc(p.body || '') + '</textarea></div>'
+         + '<div class="bacts"><button class="go" data-act="send" data-id="' + p.id + '">按改后的发出去</button>'
+         + '<button data-act="cancel" data-id="' + p.id + '">不改了</button></div>'
+         + '</div>';
+    }
+    h += '</div>';
+  }
+  list.innerHTML = h;
+}
+
+function release(id, action, extra){
+  var body = {id: id, action: action};
+  if (extra){ for (var k in extra) body[k] = extra[k]; }
+  fetch(api('/api/release'), {method:'POST', headers:{'Content-Type':'application/json'}, cache:'no-store', body: JSON.stringify(body)})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d && d.ok){
+        toast(action === 1 ? '已原样放行' : (action === 3 ? '已丢弃' : '已按改后的内容发出去'));
+        editing = 0;
+        loadPending();
+      } else {
+        toast((d && d.error) ? d.error : '这条已经超时了');
+        loadPending();
+      }
+    }).catch(function(){ toast('发送失败，手机那头还连着吗'); });
+}
+
+document.getElementById('brkList').addEventListener('click', function(ev){
+  var b = ev.target.closest('button[data-act]');
+  if (!b) return;
+  var id = parseInt(b.getAttribute('data-id'), 10);
+  var act = b.getAttribute('data-act');
+  if (act === 'pass'){ release(id, 1, null); return; }
+  if (act === 'drop'){ release(id, 3, null); return; }
+  if (act === 'edit'){ editing = id; renderPending(); return; }
+  if (act === 'cancel'){ editing = 0; renderPending(); return; }
+  if (act === 'send'){
+    var box = b.closest('.bitem');
+    var url = box.querySelector('textarea[data-f="url"]').value;
+    var hs = box.querySelector('textarea[data-f="headers"]').value;
+    var bd = box.querySelector('textarea[data-f="body"]').value;
+    release(id, 2, {url: url, headers: hs, body: bd});
+    return;
+  }
+});
+
+setInterval(function(){ if (K) loadPending(); }, 1200);
 
 function api(path){
   return path + (path.indexOf('?') < 0 ? '?' : '&') + 'k=' + encodeURIComponent(K);

@@ -1538,7 +1538,9 @@ public class NetCaptureActivity extends BaseActivity {
         StringBuilder sb = new StringBuilder();
         if (NetBreak.enabled(this)) {
             sb.append(I18n.t(getApplicationContext(), "已开启")).append(" · ")
-              .append(I18n.t(getApplicationContext(), "只对 HTTP/1.1 生效（h2 只记录不改）")).append('\n');
+              .append(I18n.t(getApplicationContext(), "只对 HTTP/1.1 生效（h2 只记录不改）")).append('\n')
+              .append(I18n.t(getApplicationContext(), "也可以在电脑看板上改：PC 看板开着时，页面上会自己冒出「断点处理」区，改完立刻发出去"))
+              .append('\n');
             String m = NetBreak.match(this);
             sb.append(I18n.t(getApplicationContext(), "匹配：")).append(m.isEmpty() ? I18n.t(getApplicationContext(), "全部请求") : m).append('\n');
         } else {

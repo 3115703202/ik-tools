@@ -132,17 +132,35 @@ public final class NetCapServer {
                 cli.close();
                 return;
             }
-            BufferedReader in = new BufferedReader(new InputStreamReader(cli.getInputStream(), StandardCharsets.UTF_8));
-            String line = in.readLine();
+            // 5.6.116：原来只读请求头、正文直接丢掉；断点改包要能收 POST 的 JSON，改成按 Content-Length 读字节
+            java.io.InputStream raw = cli.getInputStream();
+            String line = readLine(raw);
             if (line == null || line.isEmpty()) { cli.close(); return; }
             String[] parts = line.split(" ");
             if (parts.length < 2) { cli.close(); return; }
             String method = parts[0];
             String target = parts[1];
-            // 读完请求头（不处理 body）
+            int clen = 0;
             String h;
             int guard = 0;
-            while ((h = in.readLine()) != null && !h.isEmpty() && guard++ < 100) { }
+            while ((h = readLine(raw)) != null && !h.isEmpty() && guard++ < 100) {
+                int idx = h.indexOf(':');
+                if (idx > 0 && h.substring(0, idx).trim().equalsIgnoreCase("content-length")) {
+                    try { clen = Integer.parseInt(h.substring(idx + 1).trim()); } catch (Throwable ignored) {}
+                }
+            }
+            String reqBody = "";
+            if (clen > 0) {
+                int cap = Math.min(clen, 512 * 1024);
+                byte[] bb = new byte[cap];
+                int off = 0;
+                while (off < cap) {
+                    int n = raw.read(bb, off, cap - off);
+                    if (n <= 0) break;
+                    off += n;
+                }
+                reqBody = new String(bb, 0, off, StandardCharsets.UTF_8);
+            }
 
             String path = target;
             String qs = "";
@@ -183,6 +201,15 @@ public final class NetCapServer {
                 send(out, 200, "application/json; charset=utf-8", body);
                 return;
             }
+            if (path.equals("/api/pending")) {
+                send(out, 200, "application/json; charset=utf-8", pendingJson());
+                return;
+            }
+            if (path.equals("/api/release")) {
+                String rr = release(reqBody, qs);
+                send(out, 200, "application/json; charset=utf-8", rr);
+                return;
+            }
             if (path.equals("/api/clear")) {
                 NetCapture.clearAll(c);
                 send(out, 200, "application/json; charset=utf-8", "{\"ok\":true}");
@@ -200,6 +227,107 @@ public final class NetCapServer {
         } catch (Throwable ignored) {
         } finally {
             try { cli.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 按 \n 读一行（去掉行尾 \r），非 InputStream 的字符集问题在这儿一次解决 */
+    private static String readLine(java.io.InputStream in) {
+        try {
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            int b;
+            while ((b = in.read()) >= 0) {
+                if (b == '\n') break;
+                if (b != '\r') bo.write(b);
+                if (bo.size() > 8192) break;
+            }
+            if (b < 0 && bo.size() == 0) return null;
+            return new String(bo.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 断点待处理清单：电脑上能看见等着处理的那几条，才谈得上在电脑上处理 */
+    private static String pendingJson() {
+        JSONObject o = new JSONObject();
+        org.json.JSONArray arr = new org.json.JSONArray();
+        java.util.List<NetBreak.Hit> list = NetBreak.pending();
+        long now = System.currentTimeMillis();
+        for (NetBreak.Hit h : list) {
+            try {
+                JSONObject it = new JSONObject();
+                it.put("id", h.id);
+                it.put("ts", h.ts);
+                it.put("age", (now - h.ts) / 1000);
+                it.put("host", h.host == null ? "" : h.host);
+                it.put("method", h.method == null ? "" : h.method);
+                it.put("url", h.url == null ? "" : h.url);
+                StringBuilder hb = new StringBuilder();
+                if (h.headers != null) {
+                    for (java.util.Map.Entry<String, String> e : h.headers.entrySet()) {
+                        hb.append(e.getKey()).append(": ").append(String.valueOf(e.getValue())).append('\n');
+                    }
+                }
+                it.put("headers", hb.toString());
+                String body = "";
+                if (h.body != null && h.body.length > 0) {
+                    body = new String(h.body, StandardCharsets.UTF_8);
+                    if (body.length() > 20000) body = body.substring(0, 20000) + "\n…(已截断)";
+                }
+                it.put("body", body);
+                arr.put(it);
+            } catch (Throwable ignored) {}
+        }
+        try {
+            o.put("ok", true);
+            o.put("n", arr.length());
+            o.put("items", arr);
+        } catch (Throwable ignored) {}
+        return o.toString();
+    }
+
+    /** 电脑端点「放行 / 改后放行 / 丢弃」后落到这里，直接喂给挂在手机上等着的连接 */
+    private static String release(String reqBody, String qs) {
+        JSONObject res = new JSONObject();
+        try {
+            JSONObject in;
+            if (reqBody != null && reqBody.trim().startsWith("{")) in = new JSONObject(reqBody);
+            else {
+                in = new JSONObject();
+                in.put("id", Long.parseLong(param(qs, "id")));
+                in.put("action", Integer.parseInt(param(qs, "action")));
+                String u = param(qs, "url"), hh = param(qs, "headers"), bd = param(qs, "body");
+                if (!u.isEmpty()) in.put("url", u);
+                if (!hh.isEmpty()) in.put("headers", hh);
+                if (!bd.isEmpty()) in.put("body", bd);
+            }
+            long id = in.optLong("id", -1);
+            int act = in.optInt("action", 1);
+            if (id <= 0 || (act != 1 && act != 2 && act != 3)) {
+                res.put("ok", false);
+                res.put("error", "id/action 不对");
+                return res.toString();
+            }
+            NetBreak.Hit hit = null;
+            for (NetBreak.Hit h : NetBreak.pending()) {
+                if (h.id == id) { hit = h; break; }
+            }
+            if (hit == null) {
+                res.put("ok", false);
+                res.put("error", "这条已经超时或已被处理");
+                return res.toString();
+            }
+            String url = in.has("url") ? in.optString("url", null) : null;
+            String hs = in.has("headers") ? in.optString("headers", null) : null;
+            String bd = in.has("body") ? in.optString("body", null) : null;
+            NetBreak.answer(hit, act, url, hs, bd);
+            res.put("ok", true);
+            res.put("id", id);
+            res.put("action", act);
+            return res.toString();
+        } catch (Throwable t) {
+            try { res.put("ok", false); res.put("error", String.valueOf(t)); } catch (Throwable ignored) {}
+            return res.toString();
         }
     }
 
